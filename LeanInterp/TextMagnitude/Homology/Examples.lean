@@ -35,9 +35,11 @@ def bosT : Text Bool 3 := bos.extend (some true) rfl (by decide)
 /-- The text `⊥true true`. -/
 def bosTT : Text Bool 3 := bosT.extend (some true) rfl (by decide)
 
+/-- `⊥true` is `⊥` followed by one symbol. -/
 theorem bos_covBy_bosT : bos ⋖ bosT :=
   Text.covBy_iff_exists_extend.2 ⟨some true, rfl, by decide, rfl⟩
 
+/-- `⊥true true` is `⊥true` followed by one symbol. -/
 theorem bosT_covBy_bosTT : bosT ⋖ bosTT :=
   Text.covBy_iff_exists_extend.2 ⟨some true, rfl, by decide, rfl⟩
 
@@ -45,12 +47,15 @@ theorem bosT_covBy_bosTT : bosT ⋖ bosTT :=
 theorem prob_bosT : model.prob bosT bos = 1 / 3 :=
   (model.prob_extend bos (some true) rfl (by decide)).trans (by rw [uniform_next]; norm_num)
 
+/-- The second step also has probability `1/3`. -/
 theorem prob_bosTT : model.prob bosTT bosT = 1 / 3 :=
   (model.prob_extend bosT (some true) rfl (by decide)).trans (by rw [uniform_next]; norm_num)
 
+/-- The distance `d(⊥, ⊥true)` is finite. -/
 theorem dist_bos_bosT_ne_top : model.dist bos bosT ≠ ⊤ :=
   model.dist_ne_top_iff.2 (by rw [prob_bosT]; norm_num)
 
+/-- The distance `d(⊥, ⊥true true)` is finite: the probability is `1/9`. -/
 theorem dist_bos_bosTT_ne_top : model.dist bos bosTT ≠ ⊤ := by
   refine model.dist_ne_top_iff.2 ?_
   rw [← model.prob_mul bos_covBy_bosT.le bosT_covBy_bosTT.le, prob_bosT, prob_bosTT]

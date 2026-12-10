@@ -2,14 +2,21 @@ import LeanInterp.TextMagnitude.Homology.Complex
 import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
-# Higher magnitude homology vanishes (the conjecture after Remark 3.15)
+# Higher magnitude homology vanishes (the conjecture at the end of Remark 3.15)
 
 The paper conjectures that the magnitude homology groups `H_{k,ℓ}(M)` vanish for `k ≥ 2`.
-We prove it.
+We prove it, with integer coefficients, for every language model, every cutoff `N` and every
+length `ℓ`.
+
+Recall the setting. A text is `⊥` followed by ordinary tokens of `A`, possibly ended by the
+stop symbol `†`. Its length counts `⊥` and `†` as one symbol each. `M` is the set of texts
+with the distance `d(x, y) = -ln π(y | x)`. A generator is a strict chain of prefixes with
+total length `ℓ` (`Generators`).
 
 **The idea.** Fix a generator `y = (y₀, y₁, …, y_k)` with `k ≥ 2`. Its texts form a strict
 chain of prefixes, so `y_k` is at least two symbols longer than `y₀`. Let `v` be the prefix of
-`y_k` that is one symbol longer than `y₀`. Every `y_i` with `i ≥ 1` extends `v`, since the
+`y_k` that is one symbol longer than `y₀`. We call `v` the **step** from `y₀` toward `y_k`
+(`stepToward`, built from `Text.coverToward`). Every `y_i` with `i ≥ 1` extends `v`, since the
 prefixes of `y_k` are totally ordered. So `v` can always be inserted after `y₀`. The
 **cone map** `h` does this:
 
@@ -17,7 +24,8 @@ prefixes of `y_k` are totally ordered. So `v` can always be inserted after `y₀
 * `h(y) = 0` when `y₁ = v` (then `v` is already there).
 
 The inserted text lies on a shortest route (Equation 6), so `h` keeps the length `ℓ`. A
-direct computation gives `∂ h + h ∂ = -id` in every degree `k ≥ 2`. This makes `h` a
+direct computation gives `∂ h + h ∂ = -id` in every degree `k ≥ 2`. The sign is minus because
+`v` sits at index `1`, and deleting it from `h y` carries the sign `(-1)^1`. This makes `h` a
 **contracting homotopy**: a cycle `c` (with `∂ c = 0`) satisfies `c = ∂(-h c)`, so it is a
 boundary. Hence `H_{k,ℓ} = 0`.
 
@@ -37,9 +45,10 @@ namespace Text
 
 variable {A : Type*} {N : ℕ}
 
-/-- **The first step from `a` toward `b`**: the prefix of `b` with one more ordinary token
-than `a`. When `a < b` and `b` is at least two symbols longer than `a`, this is the text
-`v` with `a ⋖ v ≤ b`. -/
+/-- **The first step from `a` toward `b`**: the unfinished prefix of `b` with one more
+ordinary token than `a`. When `a < b` and `b` is at least two symbols longer than `a`, this is
+the text `v` with `a ⋖ v ≤ b`. The gap of two symbols matters: if `b` were `a` followed by
+`†` only, no unfinished text would lie strictly above `a` and below or at `b`. -/
 def coverToward (a b : Text A N) : Text A N where
   body := b.body.take (a.body.length + 1)
   finished := false
@@ -101,7 +110,8 @@ section Tuples
 
 variable {A : Type*} {N : ℕ}
 
-/-- The first step from the first entry of a tuple toward its last entry. -/
+/-- **The step `v` of a tuple**: `coverToward (y₀) (y_k)`, the first step from the first
+entry toward the last entry. -/
 def stepToward {k : ℕ} (y : Fin (k + 1) → Text A N) : Text A N :=
   Text.coverToward (y 0) (y (Fin.last k))
 
@@ -124,7 +134,8 @@ theorem stepToward_removeNth {k : ℕ} {y : Fin (k + 2) → Text A N} {i : Fin (
     (hi : IsInnerIndex i) : stepToward (i.removeNth y) = stepToward y := by
   simp only [stepToward, removeNth_apply_zero hi, removeNth_apply_last hi]
 
-/-- The second entry after deleting an inner entry is at least the old second entry. -/
+/-- After deleting any entry `i` of a tuple, the new index `1` points at the old index `1`
+or later. -/
 theorem one_le_succAbove_one {m : ℕ} (i : Fin (m + 3)) : (1 : Fin (m + 3)) ≤ i.succAbove 1 := by
   rcases lt_or_ge (Fin.castSucc 1) i with h | h
   · rw [Fin.succAbove_of_castSucc_lt _ _ h, Fin.castSucc_one]
@@ -139,7 +150,9 @@ variable {A : Type*} [Fintype A] (p : LanguageModel A) {N : ℕ}
 
 /-- **The cone of a tuple** `(y₀, y₁, …, y_{k+1})`. When the ends are at least two symbols
 apart and `y₁` is not the step `v` from `y₀` toward `y_{k+1}`, it is the tuple
-`(y₀, v, y₁, …, y_{k+1})`. Otherwise it is `0`. -/
+`(y₀, v, y₁, …, y_{k+1})`. Otherwise it is `0`. If the new tuple were not a generator, its
+chain would also be `0` (`tupleChain`); for a generator this never happens
+(`isGenerator_insertSecond`). -/
 noncomputable def coneTuple {k : ℕ} (ℓ : ℝ≥0) (y : Fin (k + 2) → Text A N) :
     p.Chains N (k + 2) ℓ :=
   open scoped Classical in
@@ -148,10 +161,12 @@ noncomputable def coneTuple {k : ℕ} (ℓ : ℝ≥0) (y : Fin (k + 2) → Text 
 
 variable (N) in
 /-- **The cone map `h : MC_{k+1,ℓ} → MC_{k+2,ℓ}`**: the `ℤ`-linear map that sends each
-generator to its cone. -/
+generator to its cone. We call it `homotopy` because it is the contracting homotopy of this
+file. -/
 noncomputable def homotopy (k : ℕ) (ℓ : ℝ≥0) : p.Chains N (k + 1) ℓ →ₗ[ℤ] p.Chains N (k + 2) ℓ :=
   Finsupp.linearCombination ℤ fun y => p.coneTuple ℓ y.val
 
+/-- The cone map sends the basis element of a generator to its cone. -/
 theorem homotopy_tupleChain {k : ℕ} {ℓ : ℝ≥0} {y : Fin (k + 2) → Text A N}
     (hy : p.IsGenerator (k + 1) ℓ y) : p.homotopy N k ℓ (p.tupleChain ℓ y) = p.coneTuple ℓ y := by
   simp [p.tupleChain_of_isGenerator hy, homotopy]
@@ -168,6 +183,7 @@ theorem isGenerator_insertSecond {k : ℕ} {ℓ : ℝ≥0} {y : Fin (k + 2) → 
     (Text.coverToward_le hends hlen (hmono Fin.zero_lt_one) (hmono.monotone (Fin.le_last _)))
     (Ne.symm hne)
   refine p.isGenerator_iff.2 ⟨Fin.strictMono_iff_lt_succ.2 fun i => ?_, by simpa using hdist⟩
+  -- The steps of `(y₀, v, y₁, …)`: first `y₀ < v`, then `v < y₁`, then the old steps of `y`.
   cases i using Fin.cases with
   | zero => simpa using hv₀
   | succ j =>
@@ -246,59 +262,63 @@ theorem coneTuple_removeNth_one_of_eq {n : ℕ} {ℓ : ℝ≥0} {y : Fin (n + 3)
   rw [coneTuple, stepToward_removeNth hi, removeNth_apply_zero hi, removeNth_apply_last hi,
     ite_eq_left ⟨p.length_add_two_le hy, hsecond⟩, ← heq, insertSecond_removeNth_one]
 
+/-- **Matching faces cancel** (case `y₁ ≠ v`). Deleting the entry `y_{j+1}` from the cone
+`h y = (y₀, v, y₁, …)` gives the cone of the face of `y` that deletes `y_{j+1}`. In `h y` the
+entry sits one place later, so the two terms carry opposite signs and cancel. -/
+theorem face_cone_cancel {n : ℕ} {ℓ : ℝ≥0} {y : Fin (n + 3) → Text A N}
+    (hy : p.IsGenerator (n + 2) ℓ y) (hne : y 1 ≠ stepToward y) (j : Fin (n + 2)) :
+    ((-1 : ℤ) ^ ((j.succ.succ : Fin (n + 4)) : ℕ)) • (if IsInnerIndex j.succ.succ then
+        p.tupleChain ℓ (j.succ.succ.removeNth (insertSecond (stepToward y) y)) else 0) +
+      ((-1 : ℤ) ^ ((j.succ : Fin (n + 3)) : ℕ)) • (if IsInnerIndex j.succ then
+        p.coneTuple ℓ (j.succ.removeNth y) else 0) = 0 := by
+  have hiff : IsInnerIndex j.succ.succ ↔ IsInnerIndex j.succ := by
+    simp only [isInnerIndex_iff, Fin.val_succ]
+    omega
+  by_cases hj : IsInnerIndex j.succ
+  · rw [ite_eq_left (hiff.2 hj), ite_eq_left hj, removeNth_insertSecond,
+      p.coneTuple_removeNth_of_ne hy hne hj, ← add_smul]
+    convert zero_smul ℤ _
+    simp only [Fin.val_succ]
+    ring
+  · rw [ite_eq_right (mt hiff.1 hj), ite_eq_right hj, smul_zero, smul_zero, add_zero]
+
 /-- **The homotopy identity on one generator**: `∂ (h y) + h (∂ y) = -y` for a generator `y`
 of degree at least `2`. -/
 theorem boundary_coneTuple_add {n : ℕ} {ℓ : ℝ≥0} {y : Fin (n + 3) → Text A N}
     (hy : p.IsGenerator (n + 2) ℓ y) :
     p.boundary N (n + 2) ℓ (p.coneTuple ℓ y) +
       p.homotopy N n ℓ (p.boundary N (n + 1) ℓ (p.tupleChain ℓ y)) = -p.tupleChain ℓ y := by
-  have hmono := (p.isGenerator_iff.1 hy).1
   have hlen := p.length_add_two_le hy
-  rw [p.homotopy_boundary_tupleChain hy, Fin.sum_univ_succ]
-  by_cases hne : y 1 ≠ stepToward y
-  · -- `h y` inserts the step `v`. Its faces are `y` and the cones of the faces of `y`.
-    have hz := p.isGenerator_insertSecond hy hlen hne
-    rw [coneTuple, ite_eq_left ⟨hlen, hne⟩, p.boundary_tupleChain hz, Fin.sum_univ_succ,
-      Fin.sum_univ_succ]
-    have hterm : ∀ j : Fin (n + 2),
-        ((-1 : ℤ) ^ ((j.succ.succ : Fin (n + 4)) : ℕ)) • (if IsInnerIndex j.succ.succ then
-          p.tupleChain ℓ (j.succ.succ.removeNth (insertSecond (stepToward y) y)) else 0) +
-        ((-1 : ℤ) ^ ((j.succ : Fin (n + 3)) : ℕ)) • (if IsInnerIndex j.succ then
-          p.coneTuple ℓ (j.succ.removeNth y) else 0) = 0 := by
-      intro j
-      have hiff : IsInnerIndex j.succ.succ ↔ IsInnerIndex j.succ := by
-        simp only [isInnerIndex_iff, Fin.val_succ]
-        omega
-      by_cases hj : IsInnerIndex j.succ
-      · rw [ite_eq_left (hiff.2 hj), ite_eq_left hj, removeNth_insertSecond,
-          p.coneTuple_removeNth_of_ne hy hne hj, ← add_smul]
-        convert zero_smul ℤ _
-        simp only [Fin.val_succ]
-        ring
-      · rw [ite_eq_right (mt hiff.1 hj), ite_eq_right hj, smul_zero, smul_zero, add_zero]
-    have hzero : ¬ IsInnerIndex (0 : Fin (n + 3)) := by simp [isInnerIndex_iff]
-    have hzero' : ¬ IsInnerIndex (0 : Fin (n + 4)) := by simp [isInnerIndex_iff]
-    have hone : IsInnerIndex (Fin.succ 0 : Fin (n + 4)) := by simp [isInnerIndex_iff]
-    rw [ite_eq_right hzero, ite_eq_right hzero', ite_eq_left hone, smul_zero, smul_zero,
-      zero_add, zero_add, add_assoc, ← Finset.sum_add_distrib,
-      Finset.sum_eq_zero fun j _ => hterm j, add_zero, Fin.succ_zero_eq_one,
-      removeNth_one_insertSecond]
-    simp
-  · -- `y₁` is the step `v`, so `h y = 0` and only the face deleting `y₁` has a nonzero cone.
-    rw [not_not] at hne
-    have hzero : ¬ IsInnerIndex (0 : Fin (n + 3)) := by simp [isInnerIndex_iff]
-    have hone : IsInnerIndex (Fin.succ 0 : Fin (n + 3)) := by simp [isInnerIndex_iff]
+  -- The first entry is never deleted, and the second one is.
+  have hzero : ¬ IsInnerIndex (0 : Fin (n + 3)) := by simp [isInnerIndex_iff]
+  have hzero' : ¬ IsInnerIndex (0 : Fin (n + 4)) := by simp [isInnerIndex_iff]
+  have hone : IsInnerIndex (Fin.succ 0 : Fin (n + 3)) := by simp [isInnerIndex_iff]
+  have hone' : IsInnerIndex (Fin.succ 0 : Fin (n + 4)) := by simp [isInnerIndex_iff]
+  rw [p.homotopy_boundary_tupleChain hy, Fin.sum_univ_succ, ite_eq_right hzero, smul_zero,
+    zero_add]
+  by_cases heq : y 1 = stepToward y
+  · -- `y₁` is the step `v`, so `h y = 0`. Only the face deleting `y₁` has a nonzero cone,
+    -- and that cone is `y` itself, with sign `(-1)^1`.
     have hrest : ∀ j : Fin (n + 1), ((-1 : ℤ) ^ ((j.succ.succ : Fin (n + 3)) : ℕ)) •
-        (if IsInnerIndex j.succ.succ then p.coneTuple ℓ (j.succ.succ.removeNth y) else 0) = 0 := by
+        (if IsInnerIndex j.succ.succ then p.coneTuple ℓ (j.succ.succ.removeNth y) else 0) =
+          0 := by
       intro j
       by_cases hj : IsInnerIndex j.succ.succ
-      · rw [ite_eq_left hj, p.coneTuple_removeNth_of_eq hne j hj, smul_zero]
+      · rw [ite_eq_left hj, p.coneTuple_removeNth_of_eq heq j hj, smul_zero]
       · rw [ite_eq_right hj, smul_zero]
-    rw [coneTuple, ite_eq_right fun h => h.2 hne, map_zero, zero_add, ite_eq_right hzero,
-      smul_zero, zero_add, Fin.sum_univ_succ, Finset.sum_eq_zero fun j _ => hrest j, add_zero,
-      ite_eq_left hone, Fin.succ_zero_eq_one, p.coneTuple_removeNth_one_of_eq hy hne]
+    rw [coneTuple, ite_eq_right fun h => h.2 heq, map_zero, zero_add, Fin.sum_univ_succ,
+      Finset.sum_eq_zero fun j _ => hrest j, add_zero, ite_eq_left hone, Fin.succ_zero_eq_one,
+      p.coneTuple_removeNth_one_of_eq hy heq]
     simp
-
+  · -- `h y` inserts the step `v`. Deleting `v` again gives `y`, with sign `(-1)^1`. Every
+    -- other face of `h y` cancels a term of `h (∂ y)` (`face_cone_cancel`).
+    have hz := p.isGenerator_insertSecond hy hlen heq
+    rw [coneTuple, ite_eq_left ⟨hlen, heq⟩, p.boundary_tupleChain hz, Fin.sum_univ_succ,
+      Fin.sum_univ_succ, ite_eq_right hzero', ite_eq_left hone', smul_zero, zero_add,
+      add_assoc, ← Finset.sum_add_distrib,
+      Finset.sum_eq_zero fun j _ => p.face_cone_cancel hy heq j, add_zero,
+      Fin.succ_zero_eq_one, removeNth_one_insertSecond]
+    simp
 
 variable (N) in
 /-- **The contracting homotopy: `∂ h + h ∂ = -id`** on `MC_{n+2,ℓ}`, in every degree
@@ -324,7 +344,7 @@ theorem cycles_le_boundaries_of_two_le {k : ℕ} (hk : 2 ≤ k) (ℓ : ℝ≥0) 
   exact ⟨-p.homotopy N (n + 1) ℓ c, by rw [map_neg, hid, neg_neg]⟩
 
 /-- **Higher magnitude homology vanishes: `H_{k,ℓ}(M) = 0` for `k ≥ 2`.** The paper states
-this as a conjecture after Remark 3.15. It holds for every language model, every cutoff `N`
+this as a conjecture at the end of Remark 3.15. It holds for every language model, every cutoff `N`
 and every length `ℓ`. -/
 theorem subsingleton_homology_of_two_le {k : ℕ} (hk : 2 ≤ k) (ℓ : ℝ≥0) :
     Subsingleton (p.Homology N k ℓ) :=

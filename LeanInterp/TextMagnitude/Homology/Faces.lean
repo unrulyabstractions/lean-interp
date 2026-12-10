@@ -30,10 +30,12 @@ namespace TextMagnitude
 differential of Section 3.13 deletes only entries at inner indices. -/
 def IsInnerIndex {m : ℕ} (i : Fin (m + 1)) : Prop := 0 < (i : ℕ) ∧ (i : ℕ) < m
 
+/-- Whether an index is inner can be decided by comparing numbers. -/
 instance {m : ℕ} (i : Fin (m + 1)) : Decidable (IsInnerIndex i) := by
   unfold IsInnerIndex
   infer_instance
 
+/-- Unfold `IsInnerIndex`. -/
 theorem isInnerIndex_iff {m : ℕ} {i : Fin (m + 1)} :
     IsInnerIndex i ↔ 0 < (i : ℕ) ∧ (i : ℕ) < m := Iff.rfl
 
@@ -59,9 +61,11 @@ def swapDeletions (ij : Fin (k + 3) × Fin (k + 2)) : Fin (k + 3) × Fin (k + 2)
   if h : (ij.1 : ℕ) ≤ ij.2 then (⟨ij.2 + 1, by omega⟩, ⟨ij.1, by omega⟩)
   else (⟨ij.2, by omega⟩, ⟨ij.1 - 1, by omega⟩)
 
+/-- The partner of `(i, j)` with `i ≤ j` is `(j + 1, i)`. -/
 theorem swapDeletions_of_le {ij : Fin (k + 3) × Fin (k + 2)} (h : (ij.1 : ℕ) ≤ ij.2) :
     swapDeletions ij = (⟨ij.2 + 1, by omega⟩, ⟨ij.1, by omega⟩) := dite_eq_left h
 
+/-- The partner of `(i, j)` with `j < i` is `(j, i - 1)`. -/
 theorem swapDeletions_of_lt {ij : Fin (k + 3) × Fin (k + 2)} (h : (ij.2 : ℕ) < ij.1) :
     swapDeletions ij = (⟨ij.2, by omega⟩, ⟨ij.1 - 1, by omega⟩) := dite_eq_right (by omega)
 
@@ -145,13 +149,16 @@ def insertSecond {m : ℕ} (v : α) (y : Fin (m + 2) → α) : Fin (m + 3) → �
 
 variable {m : ℕ} (v : α) (y : Fin (m + 2) → α)
 
+/-- The first entry stays first. -/
 @[simp] theorem insertSecond_zero : insertSecond v y 0 = y 0 := by
   simpa [insertSecond] using
     Fin.insertNth_apply_below (α := fun _ => α) (i := 1) (j := 0) Fin.zero_lt_one v y
 
+/-- The inserted entry is second. -/
 @[simp] theorem insertSecond_one : insertSecond v y 1 = v :=
   Fin.insertNth_apply_same (α := fun _ => α) 1 v y
 
+/-- The old entries from the second on move up by one place. -/
 @[simp] theorem insertSecond_succ_succ (i : Fin (m + 1)) :
     insertSecond v y i.succ.succ = y i.succ := by
   have h : (1 : Fin (m + 3)).succAbove i.succ = i.succ.succ :=
@@ -159,6 +166,7 @@ variable {m : ℕ} (v : α) (y : Fin (m + 2) → α)
   rw [← h]
   exact Fin.insertNth_apply_succAbove (α := fun _ => α) 1 v y i.succ
 
+/-- The last entry stays last. -/
 @[simp] theorem insertSecond_last :
     insertSecond v y (Fin.last (m + 2)) = y (Fin.last (m + 1)) := by
   simpa using insertSecond_succ_succ v y (Fin.last m)

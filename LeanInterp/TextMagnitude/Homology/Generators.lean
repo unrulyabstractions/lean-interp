@@ -173,10 +173,12 @@ noncomputable def tupleChain {k : ℕ} (ℓ : ℝ≥0) (y : Fin (k + 1) → Text
   open scoped Classical in
   if h : p.IsGenerator k ℓ y then Finsupp.single ⟨y, h⟩ 1 else 0
 
+/-- A tuple that is a generator has its basis element as chain. -/
 theorem tupleChain_of_isGenerator {k : ℕ} {ℓ : ℝ≥0} {y : Fin (k + 1) → Text A N}
     (h : p.IsGenerator k ℓ y) : p.tupleChain ℓ y = Finsupp.single ⟨y, h⟩ 1 := by
   simp [tupleChain, h]
 
+/-- The chain of a tuple that is not a generator is `0`. -/
 theorem tupleChain_of_not_isGenerator {k : ℕ} {ℓ : ℝ≥0} {y : Fin (k + 1) → Text A N}
     (h : ¬ p.IsGenerator k ℓ y) : p.tupleChain ℓ y = 0 := by
   simp [tupleChain, h]

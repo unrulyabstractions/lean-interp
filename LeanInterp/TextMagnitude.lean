@@ -69,7 +69,7 @@ Section 3, magnitude:
 * `MagnitudeBounds`: the Introduction's bounds `#T(⊥) ≤ Mag(tM) ≤ (1 - n^(1-t)) K + #T(⊥)` for
   `t > 1`, strict monotonicity in one prompt, and the limits `t → ∞` and `t → 0`.
 * `Homology`: magnitude homology (Section 3.13). The complex, `∂ ∘ ∂ = 0`, the groups
-  `H_{0,ℓ}` and `H_{1,ℓ}` with explicit bases (after Remark 3.15), and the vanishing of
+  `H_{0,ℓ}` and `H_{1,ℓ}` with explicit bases (Remark 3.15, items 1 and 2), and the vanishing of
   `H_{k,ℓ}` for `k ≥ 2`, which the paper conjectures, and the magnitude function as a weighted
   sum of Euler characteristics (Proposition 3.14, Equation 14).
 

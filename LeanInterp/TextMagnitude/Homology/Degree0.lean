@@ -4,7 +4,7 @@ import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
-# Magnitude homology in degree 0 (after Remark 3.15, item 1)
+# Magnitude homology in degree 0 (Remark 3.15, item 1)
 
 The paper states that `H_{0,0}(M)` is the free abelian group on the texts `ob(M)`, and that
 `H_{0,ℓ}(M) = 0` for `ℓ > 0` (citing Leinster and Shulman, Theorem 4.1). We prove both
@@ -106,7 +106,7 @@ theorem isEmpty_generator_zero {ℓ : ℝ≥0} (hℓ : 0 < ℓ) : IsEmpty (p.Gen
 
 /-! ### Homology in degree 0 -/
 
-/-- **`H_{0,0}(M) ≅ ℤ[ob(M)]`** (after Remark 3.15, item 1). Every chain of degree `0` is a
+/-- **`H_{0,0}(M) ≅ ℤ[ob(M)]`** (Remark 3.15, item 1). Every chain of degree `0` is a
 cycle and no nonzero chain is a boundary, so `H_{0,0} = MC_{0,0}`, the free group on the
 texts. -/
 noncomputable def homologyZeroZeroEquiv : p.Homology N 0 0 ≃ₗ[ℤ] (Text A N →₀ ℤ) :=
@@ -114,7 +114,7 @@ noncomputable def homologyZeroZeroEquiv : p.Homology N 0 0 ≃ₗ[ℤ] (Text A N
   p.homologyEquivOfKerEq g.toLinearMap g.surjective (p.cycles_zero 0)
     (by rw [LinearEquiv.ker, boundaries_zero])
 
-/-- **The basis of `H_{0,0}(M)` indexed by the texts** (after Remark 3.15, item 1). -/
+/-- **The basis of `H_{0,0}(M)` indexed by the texts** (Remark 3.15, item 1). -/
 noncomputable def basisHomologyZeroZero : Module.Basis (Text A N) ℤ (p.Homology N 0 0) :=
   Finsupp.basisSingleOne.map p.homologyZeroZeroEquiv.symm
 
@@ -131,7 +131,7 @@ theorem finrank_homology_zero_zero :
     Module.finrank ℤ (p.Homology N 0 0) = Fintype.card (Text A N) := by
   rw [p.homologyZeroZeroEquiv.finrank_eq, Module.finrank_finsupp_self]
 
-/-- **`H_{0,ℓ}(M) = 0` for `ℓ > 0`** (after Remark 3.15, item 1). There are no generators. -/
+/-- **`H_{0,ℓ}(M) = 0` for `ℓ > 0`** (Remark 3.15, item 1). There are no generators. -/
 theorem subsingleton_homology_zero {ℓ : ℝ≥0} (hℓ : 0 < ℓ) :
     Subsingleton (p.Homology N 0 ℓ) :=
   p.subsingleton_homology_of_isEmpty (p.isEmpty_generator_zero hℓ)

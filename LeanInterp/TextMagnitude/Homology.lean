@@ -30,5 +30,8 @@ language model.
 * `Examples`: sanity checks on the random model with two tokens and cutoff `3`: a nonzero
   `H_1`, a nonzero `MC_2` with `H_2 = 0`, and a nonzero `H_{0,0}`.
 
-Remark 3.15 is commentary (a link to entropy and to other work); it has no statement to prove.
+Remark 3.15 opens with commentary: Proposition 3.14 links entropy to topological invariants,
+as in other cited work. That paragraph states no result, so there is nothing to formalize. The
+rest of Remark 3.15 is formalized: items 1 and 2 (`Degree0`, `Degree1`), Equation 14
+(`EulerCharacteristic`) and the closing conjecture (`Vanishing`).
 -/

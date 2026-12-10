@@ -6,6 +6,10 @@ import Mathlib.LinearAlgebra.Quotient.Basic
 /-!
 # The magnitude complex and magnitude homology (Section 3.13)
 
+Here `M` is the set of texts with the distance `d(x, y) = -ln π(y | x)` (Section 2.17). The
+chain group `MC_{k,ℓ}` is the free abelian group on the generators `G_{k,ℓ}`: tuples
+`(y₀, …, y_k)` with distinct neighbours and total length `ℓ` (see `Generators`).
+
 Fix a length `ℓ ∈ [0, ∞)`. The **magnitude complex** of `M` at length `ℓ` is the sequence of
 chain groups `MC_{k,ℓ}`, `k = 0, 1, 2, …`, joined by **differentials**
 `∂_k : MC_{k,ℓ} → MC_{k-1,ℓ}`. The differential deletes the inner entries of a tuple one at a
@@ -15,13 +19,17 @@ time, with alternating signs:
 
 Here `∂_k^i (y₀, …, y_k)` drops `y_i` when `y_i` lies on a shortest route from `y_{i-1}` to
 `y_{i+1}`, that is when `d(y_{i-1}, y_i) + d(y_i, y_{i+1}) = d(y_{i-1}, y_{i+1})`. Otherwise
-it is `0`. The ends are never deleted: `∂_k^0 = ∂_k^k = 0`. Deleting `y_i` keeps the total
-length `ℓ` exactly because of this condition.
+it is `0`. The ends are never deleted: `∂_k^0 = ∂_k^k = 0`. This condition keeps the total
+length at `ℓ`.
 
 Applying the differential twice gives zero (`boundary_comp_boundary`). So every **boundary**
 (a chain in the image of `∂_{k+1}`) is a **cycle** (a chain in the kernel of `∂_k`). The
-**magnitude homology** `H_{k,ℓ} = ker ∂_k / im ∂_{k+1}` measures the cycles that are not
-boundaries.
+**magnitude homology** `H_{k,ℓ} = ker ∂_k / im ∂_{k+1}` is the group of cycles, where two
+cycles count as equal when they differ by a boundary. It is zero exactly when every cycle is a
+boundary.
+
+Indexing: in Lean, `boundary N k ℓ` is the paper's `∂_{k+1}`. It lowers the degree from
+`k + 1` to `k`.
 
 In `M` every generator is a strict chain of prefixes. So the condition always holds, and the
 differential simply deletes inner entries (`face_of_isGenerator`).
@@ -46,7 +54,9 @@ variable {A : Type*} [Fintype A] (p : LanguageModel A) {N : ℕ}
 
 /-- **The face map `∂_{k+1}^i`** (Section 3.13) on a tuple `(y₀, …, y_{k+1})`. At an inner
 index `i` it deletes `y_i` when `d(y_{i-1}, y_i) + d(y_i, y_{i+1}) = d(y_{i-1}, y_{i+1})`,
-and gives `0` otherwise. At the two ends it is `0`. The result is a chain of degree `k`. -/
+and gives `0` otherwise. At the two ends it is `0`. The result is a chain of degree `k`. If the
+shorter tuple were not a generator, its chain would also be `0` (`tupleChain`); for a
+generator this never happens (`isGenerator_removeNth`). -/
 noncomputable def face {k : ℕ} (ℓ : ℝ≥0) (i : Fin (k + 2)) (y : Fin (k + 2) → Text A N) :
     p.Chains N k ℓ :=
   open scoped Classical in
@@ -54,9 +64,10 @@ noncomputable def face {k : ℕ} (ℓ : ℝ≥0) (i : Fin (k + 2)) (y : Fin (k +
       p.dist (y (i - 1)) (y i) + p.dist (y i) (y (i + 1)) = p.dist (y (i - 1)) (y (i + 1))
   then p.tupleChain ℓ (i.removeNth y) else 0
 
-/-- **Every inner entry of a strict chain lies on a shortest route.** If `y` increases
-strictly and `i` is inner, then `d(y_{i-1}, y_i) + d(y_i, y_{i+1}) = d(y_{i-1}, y_{i+1})`.
-This is Equation 6 after `-ln`. -/
+/-- **Every inner entry of a chain of prefixes lies on a shortest route.** If `y` is monotone
+(`y₀ ≤ y₁ ≤ ⋯`) and `i` is inner, then
+`d(y_{i-1}, y_i) + d(y_i, y_{i+1}) = d(y_{i-1}, y_{i+1})`. Equation 6 multiplies the
+probabilities along the chain, and `-ln` turns that product into this sum. -/
 theorem dist_add_dist_of_isInnerIndex {k : ℕ} {y : Fin (k + 2) → Text A N}
     (hy : Monotone y) {i : Fin (k + 2)} (hi : IsInnerIndex i) :
     p.dist (y (i - 1)) (y i) + p.dist (y i) (y (i + 1)) = p.dist (y (i - 1)) (y (i + 1)) := by
@@ -122,9 +133,9 @@ theorem boundary_tupleChain {k : ℕ} {ℓ : ℝ≥0} {y : Fin (k + 2) → Text 
   rw [p.tupleChain_of_isGenerator hy, boundary_single]
   simp only [boundaryOfTuple, p.face_of_isGenerator hy]
 
-/-- Applying the differential to one deleted face of a generator, written as a double sum
-term. If `i` is inner, it is the signed sum over the inner `j` of the doubly deleted tuples;
-otherwise both sides vanish. -/
+/-- **One signed summand of `∂(∂ y)`.** Apply the differential to the face of `y` that deletes
+entry `i`, with its sign. The result is the sum over `j` of the tuples with entries `i` and
+then `j` deleted, with sign `(-1)^(i + j)`. Terms where `i` or `j` is not inner are `0`. -/
 theorem smul_boundary_face {k : ℕ} {ℓ : ℝ≥0} {y : Fin (k + 3) → Text A N}
     (hy : p.IsGenerator (k + 2) ℓ y) (i : Fin (k + 3)) :
     ((-1 : ℤ) ^ (i : ℕ)) • p.boundary N k ℓ
@@ -159,14 +170,17 @@ theorem boundary_boundary {k : ℕ} {ℓ : ℝ≥0} (c : p.Chains N (k + 2) ℓ)
 
 variable (N) in
 /-- **The cycles `ker ∂_k`** (Section 3.13): the chains of degree `k` with zero boundary.
-In degree `0` the differential `∂_0` is zero, so every chain is a cycle. -/
+There is no map out of degree `0` in Lean, so we take every chain of degree `0` as a cycle.
+This matches the paper's `∂_0 = 0`. -/
 noncomputable def cycles (k : ℕ) (ℓ : ℝ≥0) : Submodule ℤ (p.Chains N k ℓ) :=
   match k with
   | 0 => ⊤
   | k + 1 => LinearMap.ker (p.boundary N k ℓ)
 
+/-- Every chain of degree `0` is a cycle. -/
 @[simp] theorem cycles_zero (ℓ : ℝ≥0) : p.cycles N 0 ℓ = ⊤ := rfl
 
+/-- A chain of degree `k + 1` is a cycle exactly when its differential is `0`. -/
 theorem mem_cycles_succ {k : ℕ} {ℓ : ℝ≥0} {c : p.Chains N (k + 1) ℓ} :
     c ∈ p.cycles N (k + 1) ℓ ↔ p.boundary N k ℓ c = 0 := Iff.rfl
 
@@ -190,7 +204,8 @@ when they differ by a boundary. -/
 abbrev Homology (k : ℕ) (ℓ : ℝ≥0) : Type _ :=
   p.cycles N k ℓ ⧸ (p.boundaries N k ℓ).comap (p.cycles N k ℓ).subtype
 
-/-- **Homology vanishes when every cycle is a boundary.** -/
+/-- **Homology vanishes when every cycle is a boundary.** `Subsingleton` means the group has
+at most one element, so it is the zero group. -/
 theorem subsingleton_homology_iff {k : ℕ} {ℓ : ℝ≥0} :
     Subsingleton (p.Homology N k ℓ) ↔ p.cycles N k ℓ ≤ p.boundaries N k ℓ := by
   rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top]

@@ -2,7 +2,7 @@ import LeanInterp.TextMagnitude.Homology.Degree0
 import Mathlib.Data.Fin.VecNotation
 
 /-!
-# Magnitude homology in degree 1 (after Remark 3.15, item 2)
+# Magnitude homology in degree 1 (Remark 3.15, item 2)
 
 The paper states that `H_{1,ℓ}(M)` is the free abelian group on the ordered pairs `(x, y)`
 with `x ≠ y`, `d(x, y) = ℓ`, and no point strictly between `x` and `y` in `L` (citing
@@ -78,7 +78,7 @@ followed by one symbol) and `d(x, y) = ℓ`. They index a basis of `H_{1,ℓ}`. 
 abbrev CoveringPair (ℓ : ℝ≥0) : Type _ :=
   {xy : Text A N × Text A N // xy.1 ⋖ xy.2 ∧ p.dist xy.1 xy.2 = ℓ}
 
-/-- **The covering pairs are the paper's pairs** (after Remark 3.15, item 2): `x ⋖ y` and
+/-- **The covering pairs are the paper's pairs** (Remark 3.15, item 2): `x ⋖ y` and
 `d(x, y) = ℓ` exactly when `x ≠ y`, `d(x, y) = ℓ`, and no text lies strictly between `x` and
 `y` in `L`. The finite distance forces `x ≤ y`. -/
 theorem covBy_and_dist_eq_iff {ℓ : ℝ≥0} {x y : Text A N} :
@@ -95,6 +95,7 @@ theorem covBy_and_dist_eq_iff {ℓ : ℝ≥0} {x y : Text A N} :
 def CoveringPair.toGenerator {ℓ : ℝ≥0} (q : p.CoveringPair N ℓ) : p.Generator N 1 ℓ :=
   ⟨![q.val.1, q.val.2], p.isGenerator_pair_iff.2 ⟨q.property.1.lt, q.property.2⟩⟩
 
+/-- Different covering pairs give different generators. -/
 theorem CoveringPair.toGenerator_injective {ℓ : ℝ≥0} :
     Function.Injective (CoveringPair.toGenerator (p := p) (N := N) (ℓ := ℓ)) := by
   intro q q' h
@@ -126,6 +127,8 @@ noncomputable def restrictToCoveringPairs (ℓ : ℝ≥0) :
     p.Chains N 1 ℓ →ₗ[ℤ] (p.CoveringPair N ℓ →₀ ℤ) :=
   Finsupp.lcomapDomain _ (CoveringPair.toGenerator_injective p)
 
+/-- The coefficient of a covering pair `q` after restriction is the coefficient of the
+generator `q` in the chain. -/
 theorem restrictToCoveringPairs_apply {ℓ : ℝ≥0} (c : p.Chains N 1 ℓ) (q : p.CoveringPair N ℓ) :
     p.restrictToCoveringPairs N ℓ c q = c q.toGenerator := rfl
 
@@ -180,7 +183,7 @@ theorem restrictToCoveringPairs_surjective (ℓ : ℝ≥0) :
     Function.Surjective (p.restrictToCoveringPairs N ℓ) :=
   (Finsupp.leftInverse_lcomapDomain_mapDomain _ (CoveringPair.toGenerator_injective p)).surjective
 
-/-- **`H_{1,ℓ}(M) ≅ ℤ[covering pairs of length ℓ]`** (after Remark 3.15, item 2). Every chain
+/-- **`H_{1,ℓ}(M) ≅ ℤ[covering pairs of length ℓ]`** (Remark 3.15, item 2). Every chain
 of degree `1` is a cycle, and the boundaries are the chains that vanish on the covering pairs.
 So reading off the covering pairs identifies `H_{1,ℓ}` with the free group on them. -/
 noncomputable def homologyOneEquiv (ℓ : ℝ≥0) :
@@ -188,7 +191,7 @@ noncomputable def homologyOneEquiv (ℓ : ℝ≥0) :
   p.homologyEquivOfKerEq (p.restrictToCoveringPairs N ℓ)
     (p.restrictToCoveringPairs_surjective ℓ) (p.cycles_one ℓ) (p.ker_restrictToCoveringPairs ℓ)
 
-/-- **The basis of `H_{1,ℓ}(M)` indexed by the covering pairs** (after Remark 3.15,
+/-- **The basis of `H_{1,ℓ}(M)` indexed by the covering pairs** (Remark 3.15,
 item 2). -/
 noncomputable def basisHomologyOne (ℓ : ℝ≥0) :
     Module.Basis (p.CoveringPair N ℓ) ℤ (p.Homology N 1 ℓ) :=

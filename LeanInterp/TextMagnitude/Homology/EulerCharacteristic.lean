@@ -13,10 +13,15 @@ Proposition 3.14 writes the magnitude function of `M` through magnitude homology
 The inner sum is the **Euler characteristic** of the complex at length `ℓ`. The outer sum runs
 over the finitely many lengths `ℓ` that some generator has.
 
+Here `M` is the set of texts with `d(x, y) = -ln π(y | x)`, `Mag(tM)` is its magnitude
+function (the sum of the entries of the inverse of `ζ_t(x, y) = π(y | x)^t`), `#ob(M)` is the
+number of texts, and `x ⋖ y` means that `y` is `x` followed by one symbol. The rank of a free
+abelian group is the number of its basis elements (`Module.finrank`).
+
 The paper derives this from the Möbius inversion formula (Proposition 3.6) and a general fact
-about Euler characteristics of bounded complexes of free groups. We take a shorter route that
-uses the homology we computed. `H_{k,ℓ} = 0` for `k ≥ 2` (`Vanishing`), `H_{0,ℓ}` is free on
-the texts at `ℓ = 0` and zero otherwise (`Degree0`), and `H_{1,ℓ}` is free on the covering
+about Euler characteristics of bounded complexes of free groups. We take a different route,
+through the homology we computed. `H_{k,ℓ} = 0` for `k ≥ 2` (`Vanishing`). `H_{0,ℓ}` is free
+on the texts at `ℓ = 0` and zero otherwise (`Degree0`). `H_{1,ℓ}` is free on the covering
 pairs of length `ℓ` (`Degree1`). So the right side is
 `#ob(M) - ∑_{x ⋖ y} q^{d(x, y)} = #ob(M) - ∑_{x ⋖ y} π(y | x)^t`. This is Equation 10, which
 `MagnitudeFormula` proves from Proposition 3.6. The same computation gives Equation 14,
@@ -45,17 +50,17 @@ variable {A : Type*} [Fintype A] (p : LanguageModel A) {N : ℕ}
 /-! ### The lengths that occur -/
 
 variable (N) in
-/-- **The lengths that occur** (Proposition 3.14): the finite set of `ℓ ∈ [0, ∞)` that are
-finite distances `d(x, y)`. These are exactly the lengths of generators
-(`mem_lengths_iff`). -/
+/-- **The lengths that occur**: the finite set of `ℓ ∈ [0, ∞)` that are finite distances
+`d(x, y)`. This is our description of the range of `ℓ` in Proposition 3.14. These are exactly
+the lengths of generators (`mem_lengths_iff`). -/
 noncomputable def lengths : Finset ℝ≥0 :=
   open scoped Classical in
   (Finset.univ.filter fun xy : Text A N × Text A N => p.dist xy.1 xy.2 ≠ ⊤).image
     fun xy => (p.dist xy.1 xy.2).toNNReal
 
 /-- **`ℓ` occurs exactly when some `G_{k,ℓ}` is nonempty.** A generator of length `ℓ` has
-`d(y₀, y_k) = ℓ`. Conversely a finite distance `d(x, y) = ℓ` gives the generator `(x)` (if
-`x = y`, and then `ℓ = 0`) or `(x, y)`. -/
+`d(y₀, y_k) = ℓ`. Conversely, take a finite distance `d(x, y) = ℓ`. If `x = y`, then `ℓ = 0`
+and `(x)` is a generator. Otherwise `(x, y)` is. -/
 theorem mem_lengths_iff {ℓ : ℝ≥0} :
     ℓ ∈ p.lengths N ↔ ∃ k, Nonempty (p.Generator N k ℓ) := by
   classical
@@ -106,6 +111,7 @@ theorem sum_range_finrank_homology (ℓ : ℝ≥0) :
       ∑ k ∈ Finset.range (max N 2), (-1 : ℝ) ^ k * Module.finrank ℤ (p.Homology N k ℓ) :=
     Finset.sum_subset (Finset.range_subset_range.2 (le_max_right _ _)) fun k _ hk =>
       hzero k (Or.inr (by simp only [Finset.mem_range, not_lt] at hk; omega))
+  -- Both sums extend to `range (max N 2)`, since the extra terms vanish.
   rw [hN, ← h2, Finset.sum_range_succ, Finset.sum_range_one]
   simp only [pow_zero, one_mul, pow_one, neg_one_mul]
   ring
@@ -124,49 +130,55 @@ theorem exp_neg_rpow_dist {t : ℝ} {x y : Text A N} (h : p.dist x y ≠ ⊤) :
     ← Real.exp_mul, Real.rpow_def_of_pos hpos]
   ring_nf
 
-/-- **The weighted count of covering pairs.** Summing `q^ℓ` times the number of covering
-pairs of length `ℓ` gives `∑_{x ⋖ y} π(y | x)^t`, which is the sum over non-terminal texts
-`x` and their children `y` in Equation 10. -/
-theorem sum_lengths_mul_card_coveringPair {t : ℝ} (ht : 0 < t) :
-    ∑ ℓ ∈ p.lengths N, Real.exp (-t) ^ (ℓ : ℝ) * (Nat.card (p.CoveringPair N ℓ) : ℝ) =
-      ∑ x ∈ (Text.nonterminal : Finset (Text A N)), ∑ y ∈ x.children, p.prob y x ^ t := by
-  classical
-  set s := Finset.univ.filter fun xy : Text A N × Text A N =>
-    xy.1 ⋖ xy.2 ∧ p.dist xy.1 xy.2 ≠ ⊤ with hs
-  have hcard : ∀ ℓ : ℝ≥0, (Nat.card (p.CoveringPair N ℓ) : ℝ) =
-      ((s.filter fun xy => (p.dist xy.1 xy.2).toNNReal = ℓ).card : ℝ) := by
-    intro ℓ
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.filter_filter]
-    congr 3
-    ext xy
-    constructor
-    · rintro ⟨hcov, hd⟩
-      exact ⟨⟨hcov, by rw [hd]; exact ENNReal.coe_ne_top⟩, by simp [hd]⟩
-    · rintro ⟨⟨hcov, hfin⟩, hd⟩
-      exact ⟨hcov, by rw [← hd, ENNReal.coe_toNNReal hfin]⟩
-  have hmaps : ∀ xy ∈ s, (p.dist xy.1 xy.2).toNNReal ∈ p.lengths N := fun xy hxy => by
-    simp only [lengths, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨xy, (Finset.mem_filter.1 hxy).2.2, rfl⟩
-  have hterm : ∀ ℓ : ℝ≥0, Real.exp (-t) ^ (ℓ : ℝ) * (Nat.card (p.CoveringPair N ℓ) : ℝ) =
-      ∑ xy ∈ s.filter fun xy => (p.dist xy.1 xy.2).toNNReal = ℓ, Real.exp (-t) ^ (ℓ : ℝ) := by
-    intro ℓ
-    rw [hcard, Finset.sum_const, nsmul_eq_mul, mul_comm]
-  rw [Finset.sum_congr rfl fun ℓ _ => hterm ℓ,
-    Finset.sum_fiberwise_of_maps_to' hmaps (fun ℓ : ℝ≥0 => Real.exp (-t) ^ (ℓ : ℝ))]
-  -- Now a sum over covering pairs with finite distance. Pairs with `d = ∞` add `0^t = 0`.
-  have hall : ∑ xy ∈ s, Real.exp (-t) ^ ((p.dist xy.1 xy.2).toNNReal : ℝ) =
+variable (N) in
+/-- The covering pairs `x ⋖ y` at finite distance, as a finite set of pairs of texts. -/
+noncomputable def finiteCoveringPairs : Finset (Text A N × Text A N) :=
+  open scoped Classical in
+  Finset.univ.filter fun xy => xy.1 ⋖ xy.2 ∧ p.dist xy.1 xy.2 ≠ ⊤
+
+open scoped Classical in
+/-- **Counting covering pairs by length.** The covering pairs of length `ℓ` are the covering
+pairs at finite distance whose distance is `ℓ`. -/
+theorem natCard_coveringPair (ℓ : ℝ≥0) :
+    Nat.card (p.CoveringPair N ℓ) =
+      ((p.finiteCoveringPairs N).filter fun xy => (p.dist xy.1 xy.2).toNNReal = ℓ).card := by
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, finiteCoveringPairs, Finset.filter_filter]
+  congr 1
+  ext xy
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨hcov, hd⟩
+    exact ⟨⟨hcov, by rw [hd]; exact ENNReal.coe_ne_top⟩, by simp [hd]⟩
+  · rintro ⟨⟨hcov, hfin⟩, hd⟩
+    exact ⟨hcov, by rw [← hd, ENNReal.coe_toNNReal hfin]⟩
+
+open scoped Classical in
+/-- **Covering pairs at infinite distance add nothing.** Summing `q^{d(x, y)}` over the
+covering pairs at finite distance is summing `π(y | x)^t` over all covering pairs: a pair with
+`d(x, y) = ∞` has `π(y | x)^t = 0^t = 0`. -/
+theorem sum_finiteCoveringPairs {t : ℝ} (ht : 0 < t) :
+    ∑ xy ∈ p.finiteCoveringPairs N, Real.exp (-t) ^ ((p.dist xy.1 xy.2).toNNReal : ℝ) =
       ∑ xy ∈ Finset.univ.filter fun xy : Text A N × Text A N => xy.1 ⋖ xy.2,
         p.prob xy.2 xy.1 ^ t := by
-    rw [hs, Finset.filter_and]
-    refine Finset.sum_subset_zero_on_sdiff Finset.inter_subset_left (fun xy hxy => ?_)
-      (fun xy hxy => p.exp_neg_rpow_dist (Finset.mem_filter.1 (Finset.mem_inter.1 hxy).2).2)
-    have hinf : p.dist xy.1 xy.2 = ⊤ := by
-      simp only [Finset.mem_sdiff, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ,
-        true_and] at hxy
-      exact not_not.1 fun h => hxy.2 ⟨hxy.1, h⟩
-    have h0 : p.prob xy.2 xy.1 = 0 := not_not.1 fun h => p.dist_ne_top_iff.2 h hinf
-    rw [h0, Real.zero_rpow ht.ne']
-  rw [hall, Finset.sum_filter, Fintype.sum_prod_type]
+  rw [finiteCoveringPairs, Finset.filter_and]
+  refine Finset.sum_subset_zero_on_sdiff Finset.inter_subset_left (fun xy hxy => ?_)
+    (fun xy hxy => p.exp_neg_rpow_dist (Finset.mem_filter.1 (Finset.mem_inter.1 hxy).2).2)
+  have hinf : p.dist xy.1 xy.2 = ⊤ := by
+    simp only [Finset.mem_sdiff, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ,
+      true_and] at hxy
+    exact not_not.1 fun h => hxy.2 ⟨hxy.1, h⟩
+  have h0 : p.prob xy.2 xy.1 = 0 := not_not.1 fun h => p.dist_ne_top_iff.2 h hinf
+  rw [h0, Real.zero_rpow ht.ne']
+
+omit [Fintype A] in
+open scoped Classical in
+/-- **Covering pairs are texts with their children.** A sum over the pairs `x ⋖ y` is a sum
+over the non-terminal texts `x` and their one-symbol extensions `y`. A terminal text has no
+children. -/
+theorem sum_covBy_eq_sum_children [Finite A] (f : Text A N → Text A N → ℝ) :
+    ∑ xy ∈ Finset.univ.filter fun xy : Text A N × Text A N => xy.1 ⋖ xy.2, f xy.1 xy.2 =
+      ∑ x ∈ (Text.nonterminal : Finset (Text A N)), ∑ y ∈ x.children, f x y := by
+  rw [Finset.sum_filter, Fintype.sum_prod_type]
   symm
   refine (Finset.sum_subset (Finset.subset_univ _) fun x _ hx => ?_).trans
     (Finset.sum_congr rfl fun x _ => ?_)
@@ -174,6 +186,30 @@ theorem sum_lengths_mul_card_coveringPair {t : ℝ} (ht : 0 < t) :
       Finset.sum_empty]
   · rw [← Finset.sum_filter]
     exact Finset.sum_congr (by ext y; simp [Text.mem_children]) fun _ _ => rfl
+
+open scoped Classical in
+/-- **The weighted count of covering pairs.** Summing `q^ℓ` times the number of covering
+pairs of length `ℓ` gives `∑_{x ⋖ y} π(y | x)^t`. This is the sum over non-terminal texts `x`
+and their children `y` in Equation 10. -/
+theorem sum_lengths_mul_card_coveringPair {t : ℝ} (ht : 0 < t) :
+    ∑ ℓ ∈ p.lengths N, Real.exp (-t) ^ (ℓ : ℝ) * (Nat.card (p.CoveringPair N ℓ) : ℝ) =
+      ∑ x ∈ (Text.nonterminal : Finset (Text A N)), ∑ y ∈ x.children, p.prob y x ^ t := by
+  -- Each covering pair at finite distance has its distance among the lengths.
+  have hmaps : ∀ xy ∈ p.finiteCoveringPairs N, (p.dist xy.1 xy.2).toNNReal ∈ p.lengths N :=
+    fun xy hxy => by
+      simp only [lengths, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [finiteCoveringPairs, Finset.mem_filter, Finset.mem_univ, true_and] at hxy
+      exact ⟨xy, hxy.2, rfl⟩
+  -- Write `q^ℓ · #(pairs of length ℓ)` as a sum of `q^ℓ` over those pairs.
+  have hterm : ∀ ℓ : ℝ≥0, Real.exp (-t) ^ (ℓ : ℝ) * (Nat.card (p.CoveringPair N ℓ) : ℝ) =
+      ∑ xy ∈ (p.finiteCoveringPairs N).filter fun xy => (p.dist xy.1 xy.2).toNNReal = ℓ,
+        Real.exp (-t) ^ (ℓ : ℝ) := by
+    intro ℓ
+    rw [p.natCard_coveringPair, Finset.sum_const, nsmul_eq_mul, mul_comm]
+  -- Regroup by length, drop infinite distances, and reindex by texts and children.
+  rw [Finset.sum_congr rfl fun ℓ _ => hterm ℓ,
+    Finset.sum_fiberwise_of_maps_to' hmaps (fun ℓ : ℝ≥0 => Real.exp (-t) ^ (ℓ : ℝ)),
+    p.sum_finiteCoveringPairs ht, sum_covBy_eq_sum_children (fun x y => p.prob y x ^ t)]
 
 /-! ### Degree 0 summed over the lengths -/
 
@@ -200,6 +236,7 @@ theorem sum_lengths_mul_finrank_homology_zero (t : ℝ) :
 
 /-! ### Proposition 3.14 and Equation 14 -/
 
+-- `magnitudeFunction` needs decidable equality of tokens.
 variable [DecidableEq A]
 
 /-- **Proposition 3.14.** For `t > 0` and `q = e^{-t}`,
@@ -209,8 +246,8 @@ variable [DecidableEq A]
 The outer sum runs over the finitely many lengths `ℓ` with some `G_{k,ℓ} ≠ ∅`
 (`mem_lengths_iff`). The inner sum runs over `k < N`; every term with `k ≥ N` is zero
 (`finrank_homology_eq_zero_of_le`), so this is the paper's sum over all `k ≥ 0`. The proof
-computes both sides: by our homology results the right side is `#ob(M) - ∑_{x ⋖ y} π(y|x)^t`,
-which is Equation 10. -/
+computes the right side from our homology results: it is `#ob(M) - ∑_{x ⋖ y} π(y|x)^t`. This
+is Equation 10, which `MagnitudeFormula` proves for the left side. -/
 theorem magnitudeFunction_eq_sum_euler {t : ℝ} (ht : 0 < t) :
     p.magnitudeFunction (N := N) t = ∑ ℓ ∈ p.lengths N, Real.exp (-t) ^ (ℓ : ℝ) *
       ∑ k ∈ Finset.range N, (-1 : ℝ) ^ k * Module.finrank ℤ (p.Homology N k ℓ) := by
@@ -221,7 +258,7 @@ theorem magnitudeFunction_eq_sum_euler {t : ℝ} (ht : 0 < t) :
 
 /-- **Equation 14.** For `t > 0` and `q = e^{-t}`,
 `Mag(tM) = rank H_{0,0}(M) - ∑_ℓ q^ℓ rank H_{1,ℓ}(M)`. The paper derives it from the
-descriptions of `H_0` and `H_1` after Remark 3.15. The sum runs over the lengths that occur;
+descriptions of `H_0` and `H_1` in Remark 3.15. The sum runs over the lengths that occur;
 `H_{1,ℓ} = 0` for every other `ℓ` (`finrank_homology_eq_zero_of_notMem_lengths`). -/
 theorem magnitudeFunction_eq_finrank_sub {t : ℝ} (ht : 0 < t) :
     p.magnitudeFunction (N := N) t = Module.finrank ℤ (p.Homology N 0 0) -
