@@ -1,6 +1,7 @@
 import LeanInterp.CompositionalAbstraction.Semantics
 import LeanInterp.CompositionalAbstraction.Semantics.FStoch
 import LeanInterp.CompositionalAbstraction.Free.Cartesian
+import LeanInterp.CompositionalAbstraction.Free.Diagram
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
 import LeanInterp.CompositionalAbstraction.Component
@@ -27,6 +28,9 @@ result of the paper to its Lean name.
 
 * `Semantics`: the semantics categories of Section 2. Copy-discard and Markov categories come from
   Mathlib; this file adds functions (`Type`) as a Markov category and sharp states.
+* `Free.Cartesian`: the free Cartesian category `Cart(S)` on a causal signature, as a term model.
+* `Free.Diagram`: string diagrams on a causal signature as term graphs; equality in `CD(S)`,
+  `Markov(S)` and `Cart(S)`; network diagrams, Definition 65 and Lemma 66.
 * `Model`: signatures, models of queries, compositional models, abstract queries (Section 3).
 * `Abstraction`: type alignments, downward and upward abstractions, their composition, the
   natural-transformation reading, Propositions 17, 18 and 78 (Section 4, Appendix F.1).

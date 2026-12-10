@@ -30,8 +30,14 @@ Three encodings recur.
   built in `Free/Cartesian.lean` by its standard presentation: tuples of terms, composed by
   substitution. Only the category and its terminal object are built; the product structure and
   the universal property among Cartesian categories are not proved, and the presentation serves
-  as the definition. The free cd- and Markov categories are not built. The general results
-  of Section 4 do not need any of them.
+  as the definition. The free cd- and Markov categories are given in `Free/Diagram.lean` by
+  their hom-sets between sets of variables: a morphism is a **term graph** (boxes wired by
+  sources, with copying and discarding free), and the three structure categories differ only in
+  their equality. `CD(S)` identifies isomorphic term graphs, `Markov(S)` identifies term graphs
+  with isomorphic prunings, and `Cart(S)` identifies term graphs whose outputs unfold to the same
+  trees. This is Fritz and Liang's representation; we do not prove the universal properties, so
+  the term model serves as the definition. Composition of term graphs is not built, since no
+  result needs it. The general results of Section 4 do not need any of this.
 
 The causal results are for the deterministic case: the semantics category is `Type` (functions),
 and every model has a well-founded evaluation order, so each hard intervention has one solution.
@@ -152,7 +158,14 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Signature of a causal model, `Cart(S)` (Def. 50, Cartesian case) | `Free.CausalSignature`, `Free.Term`, `Free.FreeCart`, `FreeCart.homEquivTerms`, `FreeCart.homNilUnique`, `FreeCart.boxHom` | `Free/Cartesian.lean` | defined, as a presentation: objects are lists of variables, a morphism is a tuple of terms built from the boxes `c_V : Pa(V) → V`, composition is substitution (category laws proved), and the empty list is terminal. Not built: the Cartesian monoidal structure (products `X ++ Y`, projections, pairing) as a Mathlib instance, and the universal property of the free Cartesian category. Both are standard facts about clones; the term model serves as the definition |
 | Interpretation `[-] : Cart(S) → C` for `C = Type` | `FreeCart.TypeModel`, `FreeCart.interp`, `interp_box`, `interp_map_apply` | `Free/Cartesian.lean` | proved: a functor sending each box to its mechanism. Only into `Type`, not into an arbitrary Cartesian category |
 | Lemma 66 (4) | `FreeCart.hom_subsingleton`, `Term.heq_of_inputs` | `Free/Cartesian.lean` | proved for the term model: from a list of input variables without repeats there is at most one morphism to any list. Needs only that `X` has no repeats, not `Y` |
-| Def. 50 (structurally well-behaved functor), Thm. 51, Lemma 52, Def. 65, Lemma 66 (1) to (3), Prop. 67, and the mechanism-level claims of Exs. 53 and 55 | none | | out of scope: they need the free cd- and Markov categories on a causal signature, whose morphisms are string diagrams modulo the cd axioms, and the notion of a normalized network diagram inside them. Neither Mathlib nor any formalization we found provides a normal form for these (Fritz and Liang build them as quotients of expressions). The Cartesian case of Thm. 51 and Prop. 67 also needs the Do-query functor `|-| : Do(V) → S` and the structure-category version of a causal model, which are not built. Ex. 53 also needs Ex. 27, which is not formalized |
+| Def. 65 (network diagram, normalised) | `Free.Diagram`, `Diagram.IsNetwork`, `Diagram.IsNormalised` | `Free/Diagram.lean` | defined, for diagrams between sets of variables (lists without repeats, up to swaps, as in Lemma 66) |
+| Lemma 66 (1) | `Diagram.isNormalisedNetwork_iff` | `Free/Diagram.lean` | proved; in the term model the wiring is consistent by construction, so the statement is close to Def. 65 |
+| Lemma 66 (2) | `Diagram.exists_node_of_pathAvoiding` | `Free/Diagram.lean` | proved, in a stronger form: the copy of `c_V` also feeds, through a chain of boxes, the output that the path ends at |
+| Lemma 66 (3) | `Diagram.nonempty_iso_of_normalisedNetwork`, `Diagram.range_label_eq`, `Diagram.markovEq_of_isNetwork` | `Free/Diagram.lean` | proved: two normalised network diagrams `A → B` are isomorphic, so equal in `CD(S)`; any two network diagrams are equal in `Markov(S)` |
+| Lemma 66 (4), general form | `Diagram.cartEq_of_avoids`, `Diagram.cartEq_of_subset_inputs`, `Tree.eq_of_avoids` | `Free/Diagram.lean` | proved for term graphs: in `Cart(S)` two diagrams `A → B` that use no box of a variable in `A` are equal. With `A` a set of inputs this is Lemma 66 (4); the general form is how App. A.1 uses it ("Open_S(L)") |
+| existence of a normalised network diagram | `Diagram.net`, `Diagram.exists_normalisedNetwork_iff` | `Free/Diagram.lean` | proved: a normalised network diagram `A → B` exists iff no input variable reaches `B` while avoiding `A` (our addition; the general form of Rem. 56 and Eq. (63)) |
+| meaning of a diagram in `Type` | `Diagram.interp`, `Diagram.interp_eq_of_isFixedPoint` | `Free/Diagram.lean` | proved: a diagram sends the values of any fixed point of its boxes on its inputs to the values on its outputs |
+| Def. 50 (structurally well-behaved functor), Thm. 51, Lemma 52, Prop. 67, and the mechanism-level claims of Exs. 53 and 55 | none | | out of scope: they need the free cd- and Markov categories on a causal signature, whose morphisms are string diagrams modulo the cd axioms, and the notion of a normalized network diagram inside them. Neither Mathlib nor any formalization we found provides a normal form for these (Fritz and Liang build them as quotients of expressions). The Cartesian case of Thm. 51 and Prop. 67 also needs the Do-query functor `|-| : Do(V) → S` and the structure-category version of a causal model, which are not built. Ex. 53 also needs Ex. 27, which is not formalized |
 | graph claims of Exs. 53 and 55 ("π is clearly simple", "not simple since X ∈ π(X) ∩ α(Y)") | none | | not formalized; they can be stated with Def. 49, as Ex. 54 is |
 
 ### Section 7 and the appendices
