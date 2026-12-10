@@ -65,8 +65,10 @@ instance : IsOrderedMonoid TruthValue where
     change toBool v ≤ toBool w → (toBool v && toBool u) ≤ (toBool w && toBool u)
     cases toBool v <;> cases toBool w <;> cases toBool u <;> decide
 
+/-- The unit of the monoidal product is `true`. -/
 theorem one_eq : (1 : TruthValue) = ofBool true := rfl
 
+/-- The monoidal product is "and". -/
 theorem mul_eq (v w : TruthValue) : v * w = ofBool (toBool v && toBool w) := rfl
 
 end TruthValue

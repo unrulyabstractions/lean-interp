@@ -1,5 +1,6 @@
 import LeanInterp.TextMagnitude.Mobius
 import LeanInterp.TextMagnitude.Entropy
+import LeanInterp.TextMagnitude.Counting
 
 /-!
 # The magnitude function of a language model (Proposition 3.10, Remark 3.11)
@@ -202,19 +203,22 @@ theorem magnitudeFunction_cutoff_two {t : ℝ} (ht : 0 < t) :
 
 /-- **The entropy term can be nonzero.** For the model on `{true, false}` that picks each of
 `true`, `false`, `†` with probability `1/3`, the Tsallis entropy `H_2` of the first symbol is
-`2/3`. So at `t = 2` and `N = 2` the magnitude is `2/3 + #T(⊥)`, not `#T(⊥)`. -/
+`2/3`. With `N = 2` there are three terminal texts `⊥true`, `⊥false`, `⊥†`. So at `t = 2`
+the magnitude is `2/3 + 3 = 11/3`, not `#T(⊥) = 3`. -/
 theorem exists_model_magnitudeFunction_cutoff_two :
     ∃ q : LanguageModel Bool, tsallisEntropy 2 (q.next []) = 2 / 3 ∧
-      q.magnitudeFunction (N := 2) 2 =
-        2 / 3 + (Text.root (by norm_num) : Text Bool 2).terminatingStates.card := by
+      q.magnitudeFunction (N := 2) 2 = 11 / 3 := by
   let q : LanguageModel Bool :=
     ⟨fun _ _ => 1 / 3, fun _ _ => by norm_num, fun _ => by simp [Fintype.card_option]⟩
   have hentropy : tsallisEntropy 2 (q.next []) = 2 / 3 := by
     simp only [q, tsallisEntropy, Real.rpow_two, Finset.sum_const, Finset.card_univ,
       Fintype.card_option, Fintype.card_bool, nsmul_eq_mul]
     norm_num
+  have hterminal : #(Text.root (by norm_num) : Text Bool 2).terminatingStates = 3 := by
+    rw [Text.card_terminal]
+    simp
   refine ⟨q, hentropy, ?_⟩
-  rw [q.magnitudeFunction_cutoff_two two_pos, hentropy]
+  rw [q.magnitudeFunction_cutoff_two two_pos, hentropy, hterminal]
   norm_num
 
 end LanguageModel

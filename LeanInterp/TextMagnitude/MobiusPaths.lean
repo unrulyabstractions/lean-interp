@@ -32,8 +32,8 @@ Main declarations:
 * `Text.strictZeta_pow_eq_zero`: `(ζ_w - δ)^k = 0` for `k ≥ N`.
 * `Text.inverse_weightedZeta_eq_geom_sum`: Equation 9 as a finite matrix identity.
 * `LanguageModel.inverse_zeta_apply_eq_sum_chains`: Equation 8.
-* `Text.posetMobius_eq_sum_card_chains`: Philip Hall's theorem for `L`.
-* `LanguageModel.inverse_zeta_eq_prob_mul_posetMobius_via_chains`: Corollary 3.8 by the
+* `Text.inverse_posetZeta_eq_sum_card_chains`: Philip Hall's theorem for `L`.
+* `LanguageModel.inverse_zeta_eq_mul_inverse_posetZeta_via_chains`: Corollary 3.8 by the
   paper's route.
 -/
 
@@ -184,6 +184,15 @@ theorem chains_one [Finite A] {x y : Text A N} (h : x < y) : chains 1 x y = {![x
   · rintro rfl
     exact ⟨rfl, rfl, fun i => by fin_cases i; exact h⟩
 
+/-- **Sanity check: longer chains exist.** For `x < y < z`, the path `x < y < z` is a chain
+of length `2` from `x` to `z`. -/
+theorem mem_chains_two [Finite A] {x y z : Text A N} (hxy : x < y) (hyz : y < z) :
+    ![x, y, z] ∈ chains 2 x z := by
+  refine mem_chains.2 ⟨rfl, rfl, fun i => ?_⟩
+  fin_cases i
+  · exact hxy
+  · exact hyz
+
 variable [Finite A] [DecidableEq A] {w : Text A N → Text A N → ℝ}
 
 /-- **The path expansion of `(ζ_w - δ)^k`** (proof of Proposition 3.6). The entry at
@@ -215,15 +224,19 @@ theorem strictZeta_pow_eq_zero {k : ℕ} (hk : N ≤ k) : strictZeta w ^ k = 0 :
 weight and any `K ≥ N`,
 `ζ_w⁻¹ = ∑_{k < K} (-1)^k (ζ_w - δ)^k`.
 The paper sums over all `k ≥ 0`. The terms with `k ≥ N` vanish, so any `K ≥ N` gives the same
-sum. -/
+sum. The proof uses only the geometric series and the nilpotency of `ζ_w - δ`. It does not use
+the closed form `δ - C_w` of the inverse. -/
 theorem inverse_weightedZeta_eq_geom_sum (hw : IsChainMultiplicative w) {K : ℕ} (hK : N ≤ K) :
     Ring.inverse (weightedZeta w) = ∑ k ∈ Finset.range K, (-1 : ℝ) ^ k • strictZeta w ^ k := by
+  have hnil : (-strictZeta w) ^ K = 0 := by
+    rw [neg_pow_eq_smul, strictZeta_pow_eq_zero hK, smul_zero]
+  -- `ζ_w = δ - (-(ζ_w - δ))`, so the geometric series in `-(ζ_w - δ)` inverts it.
   have hright : weightedZeta w * ∑ k ∈ Finset.range K, (-strictZeta w) ^ k = 1 := by
-    rw [weightedZeta_eq_one_add hw, ← sub_neg_eq_add, mul_neg_geom_sum, neg_pow_eq_smul,
-      strictZeta_pow_eq_zero hK, smul_zero, sub_zero]
+    rw [weightedZeta_eq_one_add hw, ← sub_neg_eq_add, mul_neg_geom_sum, hnil, sub_zero]
+  have hleft : (∑ k ∈ Finset.range K, (-strictZeta w) ^ k) * weightedZeta w = 1 := by
+    rw [weightedZeta_eq_one_add hw, ← sub_neg_eq_add, geom_sum_mul_neg, hnil, sub_zero]
   simp_rw [← neg_pow_eq_smul]
-  rw [inverse_weightedZeta hw]
-  exact left_inv_eq_right_inv (one_sub_coverMatrix_mul_weightedZeta hw) hright
+  exact Ring.inverse_unit ⟨_, _, hright, hleft⟩
 
 /-- Equation 9 evaluated at `(x, y)`: the alternating sum of the chain weights. -/
 theorem inverse_weightedZeta_apply_eq_sum_chains (hw : IsChainMultiplicative w) {K : ℕ}
@@ -236,14 +249,17 @@ theorem inverse_weightedZeta_apply_eq_sum_chains (hw : IsChainMultiplicative w) 
   rw [Matrix.smul_apply, smul_eq_mul, strictZeta_pow_apply]
 
 /-- **Philip Hall's theorem for `L`** (proof of Corollary 3.8, citing Hall 1936 and Stanley,
-Prop. 3.8.5). `μ_L(x, y) = ∑_k (-1)^k c_k`, where `c_k` is the number of chains of length `k`
+Prop. 3.8.5). `ζ_L⁻¹(x, y) = ∑_k (-1)^k c_k`, where `c_k` is the number of chains of length `k`
 from `x` to `y`. Any `K ≥ N` bounds the chain lengths. -/
+theorem inverse_posetZeta_eq_sum_card_chains {K : ℕ} (hK : N ≤ K) (x y : Text A N) :
+    Ring.inverse posetZeta x y = ∑ k ∈ Finset.range K, (-1) ^ k * ((chains k x y).card : ℝ) := by
+  rw [posetZeta, inverse_weightedZeta_apply_eq_sum_chains isChainMultiplicative_one hK x y]
+  simp
+
+/-- Philip Hall's theorem for `L`, with the closed form `μ_L` of Example 3.3. -/
 theorem posetMobius_eq_sum_card_chains {K : ℕ} (hK : N ≤ K) (x y : Text A N) :
     posetMobius x y = ∑ k ∈ Finset.range K, (-1) ^ k * ((chains k x y).card : ℝ) := by
-  have h := inverse_weightedZeta_apply_eq_sum_chains isChainMultiplicative_one hK x y
-  rw [← posetZeta, inverse_posetZeta, Matrix.of_apply] at h
-  rw [h]
-  simp
+  rw [← inverse_posetZeta_eq_sum_card_chains hK, inverse_posetZeta, Matrix.of_apply]
 
 end Text
 
@@ -280,10 +296,13 @@ theorem prod_prob_chain_eq (t : ℝ) {k : ℕ} {x y : Text A N} {ys : Fin (k + 1
 /-- **Corollary 3.8, by the paper's route.** Along each chain from `x` to `y` the product of
 the `π(y_i | y_{i-1})^t` is `π(y | x)^t` (Equation 6), so Equation 8 becomes `π(y | x)^t` times
 the alternating count of chains. Philip Hall's theorem identifies that count with
-`μ_L(x, y)`. This is a second proof of `inverse_zeta_eq_mul_inverse_posetZeta`. -/
-theorem inverse_zeta_eq_prob_mul_posetMobius_via_chains {t : ℝ} (ht : 0 < t) (x y : Text A N) :
-    Ring.inverse (p.zeta t) x y = p.prob y x ^ t * Text.posetMobius x y := by
-  rw [p.inverse_zeta_apply_eq_sum_chains ht le_rfl, Text.posetMobius_eq_sum_card_chains le_rfl,
+`ζ_L⁻¹(x, y)`. This is a second proof of `inverse_zeta_eq_mul_inverse_posetZeta`. It does not
+use the closed forms of Example 3.3 and Corollary 3.9. -/
+theorem inverse_zeta_eq_mul_inverse_posetZeta_via_chains {t : ℝ} (ht : 0 < t)
+    (x y : Text A N) :
+    Ring.inverse (p.zeta t) x y = p.prob y x ^ t * Ring.inverse Text.posetZeta x y := by
+  rw [p.inverse_zeta_apply_eq_sum_chains ht le_rfl,
+    Text.inverse_posetZeta_eq_sum_card_chains le_rfl,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Finset.sum_congr rfl fun ys hys => p.prod_prob_chain_eq t hys, Finset.sum_const, nsmul_eq_mul]
