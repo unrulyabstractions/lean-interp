@@ -6,7 +6,8 @@ import LeanInterp.CompositionalAbstraction.Quantum.Processes
 `QC` has discarding on every system: it is the trace (`QC.discard`). It has copying only on
 classical systems. A classical value can be read twice; by the no-cloning theorem a quantum state
 cannot be duplicated. So `QC` is a terminal symmetric monoidal category, not a Markov category.
-Its classical part is a Markov category: it is the paper's `FStoch` inside `QC`.
+Its classical part is a Markov category. By `Quantum/FStochEmbedding.lean`, its channels between
+finite sets are the stochastic matrices of the paper's `FStoch`.
 
 The classical causal models of Section 7 (Examples 60, 63, 64 and 77) live in this classical part.
 Their diagrams copy classical wires, so we need the copy maps and their laws.
@@ -165,8 +166,9 @@ instance classicalPart_isMonoidal : classicalPart.IsMonoidal where
   prop_unit := ⟨uniqueUnitQuantum⟩
   prop_tensor _ _ := fun ⟨_⟩ ⟨_⟩ ↦ ⟨uniqueTensorQuantum _ _⟩
 
-/-- The **classical part of `QC`**: the full subcategory of classical systems. By Example 57 it is
-the paper's `FStoch`, sitting inside `QC`. -/
+/-- The **classical part of `QC`**: the full subcategory of classical systems. Example 57 says it
+is the paper's `FStoch`; we prove only that its channels between finite sets are stochastic
+matrices (`classicalChannelEquiv`), not an equivalence of categories. -/
 abbrev ClassicalQC : Type 1 := classicalPart.FullSubcategory
 
 /-- The chosen one-element structure on the quantum part of a classical system. -/

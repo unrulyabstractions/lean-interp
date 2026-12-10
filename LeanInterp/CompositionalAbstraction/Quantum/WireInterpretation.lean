@@ -1,4 +1,5 @@
 import LeanInterp.CompositionalAbstraction.Quantum.Classical
+import LeanInterp.CompositionalAbstraction.Quantum.Abstraction
 
 /-!
 # Interpreting wires in a quantum circuit (Lorenz and Tull, Examples 61 and 63)
@@ -36,8 +37,11 @@ extra hypothesis is ours: without it, (57) says nothing about how the circuit pr
 * `TriangleModel.causal` and its query formulas: Equation (55).
 * `QC.interchange_consistent_of_opening`: opening and a consistent marginal give interchange.
 * `TriangleModel.interchange_of_opening`: (57) and a consistent marginal give (56).
-* `TriangleModel.quantumWire`, `quantumWire_opening`: the sanity check. Every classical causal
-  model of `G` is the abstraction of a circuit with a quantum wire at `X`.
+* `TriangleModel.openingModel`, `TriangleModel.openingAbstraction`: opening at `X` as a query
+  model, and Equation (57) as a downward abstraction with channels `τ`.
+* `TriangleModel.quantumWire`, `quantumWire_opening`, `quantumWireAbstraction`: the sanity
+  check. Every classical causal model of `G` abstracts a model of `G` with a quantum wire at `X`,
+  whose `s_X` measures it in a basis.
 -/
 
 namespace CompositionalAbstraction.Quantum
@@ -215,6 +219,49 @@ theorem interchange_of_opening {τI : L.I ⟶ H.I} {τX : L.X ⟶ H.X} {τO : L.
     InterchangeConsistent τI τO :=
   interchange_consistent_of_opening hopen hmarg
 
+/-! ## Opening at `X` as a query model -/
+
+/-- The query types for opening at `X`: the inputs `I ⊗ X` and the output `O`. -/
+inductive OpenType
+  /-- The inputs of `Open(X)`: the input `I` and the opened vertex `X`. -/
+  | inputs
+  /-- The output `O`. -/
+  | output
+
+/-- The single query `Open(X)`. -/
+inductive OpenQuery : OpenType → OpenType → Type
+  /-- The query `Open(X) : I ⊗ X → O`. -/
+  | openX : OpenQuery .inputs .output
+
+/-- The query signature with the one query `Open(X)`. -/
+def openSignature : QuerySignature where
+  Ty := OpenType
+  Query := OpenQuery
+
+/-- A model of `G` answers the query `Open(X)` (Section 7). -/
+def openingModel (M : TriangleModel) : QueryModel openSignature QC where
+  obj
+    | .inputs => M.I ⊗ M.X
+    | .output => M.O
+  sem
+    | .openX => M.openX
+
+/-- **Abstraction by opening at `X`** (Example 63) as a downward abstraction with channels
+`τ` (Definition 15 without determinism): from Equation (57) and epic `τ_I ⊗ τ_X` and `τ_O`. -/
+def openingAbstraction {τI : L.I ⟶ H.I} {τX : L.X ⟶ H.X} {τO : L.O ⟶ H.O}
+    [Epi (τI ⊗ₘ τX)] [Epi τO] (h : OpeningConsistent τI τX τO) :
+    ChannelDownwardAbstraction (openingModel L) (openingModel H) where
+  typeMap := id
+  tau
+    | .inputs => τI ⊗ₘ τX
+    | .output => τO
+  tau_epi
+    | .inputs => inferInstanceAs (Epi (τI ⊗ₘ τX))
+    | .output => inferInstanceAs (Epi τO)
+  queryMap q := q
+  consistent
+    | .openX => h
+
 /-! ## Sanity check: a quantum wire read as a classical variable -/
 
 section QuantumWire
@@ -276,6 +323,24 @@ theorem quantumWire_io :
   rw [Category.comp_id, Category.id_comp, causal_channel]
   change copy I ≫ (I ◁ ((cX ≫ prepareBasis) ≫ measureBasis)) ≫ cO = _
   rw [Category.assoc, prepareBasis_comp_measureBasis, Category.comp_id]
+
+/-- Measuring the quantum wire, with the input unchanged, is a split epimorphism. -/
+instance isSplitEpi_id_tensor_measureBasis :
+    IsSplitEpi (𝟙 I ⊗ₘ (measureBasis : ofQuantum n ⟶ ofClassical n)) :=
+  IsSplitEpi.mk' ⟨𝟙 I ⊗ₘ prepareBasis, by
+    have h := tensorHom_comp_tensorHom (𝟙 I) (prepareBasis : ofClassical n ⟶ ofQuantum n)
+      (𝟙 I) measureBasis
+    rw [Category.comp_id, prepareBasis_comp_measureBasis] at h
+    exact h.trans (tensorHom_id_id _ _)⟩
+
+/-- **Sanity check for `openingAbstraction`.** The model with a quantum wire at `X` abstracts to
+the causal model by opening at `X`, with the basis measurement as `τ_X`: a channel that is not a
+function of the quantum state. -/
+def quantumWireAbstraction :
+    ChannelDownwardAbstraction (openingModel (quantumWire cX cO))
+      (openingModel (causal I (ofClassical n) O cX cO)) :=
+  openingAbstraction (τX := (measureBasis : ofQuantum n ⟶ ofClassical n)) (τO := 𝟙 O)
+    (quantumWire_opening cX cO)
 
 end QuantumWire
 

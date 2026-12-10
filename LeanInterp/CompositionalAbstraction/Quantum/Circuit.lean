@@ -76,12 +76,19 @@ theorem circuit_eq_gates (E : ofClassical X ⟶ ofQuantum n) (U V W T : Matrix.u
     circuit E U N = E ≫ unitaryGate V ≫ unitaryGate W ≫ unitaryGate T ≫ N := by
   rw [circuit, hU, unitaryGate_mul, unitaryGate_mul, Category.assoc, Category.assoc]
 
+/-- **Sanity check for `circuit_eq_gates`** with arbitrary gates: a circuit whose unitary is a
+product `T W V` runs as the three gates in sequence. -/
+theorem circuit_product_gates (E : ofClassical X ⟶ ofQuantum n) (V W T : Matrix.unitaryGroup n ℂ)
+    (N : ofQuantum n ⟶ ofClassical Y) :
+    circuit E (T * W * V) N = E ≫ unitaryGate V ≫ unitaryGate W ≫ unitaryGate T ≫ N :=
+  circuit_eq_gates E _ V W T N rfl
+
 /-- Encoding in a basis, doing nothing, and measuring in the same basis is the identity
 channel. -/
 theorem circuit_basis : circuit prepareBasis 1 measureBasis = 𝟙 (ofClassical n) := by
   rw [circuit, unitaryGate_one, Category.id_comp, prepareBasis_comp_measureBasis]
 
-/-- **Sanity check for `circuit_eq_gates`.** The hypothesis `U = T W V` holds with `V = G`,
+/-- **A second check of `circuit_eq_gates`.** The hypothesis `U = T W V` holds with `V = G`,
 `W = G⁻¹` and `T = 1` for every unitary `G`, so the gates `G`, `G⁻¹`, `1` implement the circuit
 that encodes and measures in one basis. -/
 theorem circuit_basis_gates (G : Matrix.unitaryGroup n ℂ) :

@@ -34,8 +34,9 @@ levels of strength.
 * `DecisionModel.probAB_eq_of_component`, `probBA_eq_of_component`: level 2 implies level 1.
 * `DecisionModel.reduce`, `reduce_component`: level 3.
 * `DecisionModel.quantumRealisation_isComponent`, `quantumRealisation_probAB`,
-  `quantumRealisation_probBA`: the sanity check. Every classical decision model is a
-  component-level abstraction of a quantum model whose channels act diagonally in a basis.
+  `quantumRealisation_probBA`, `quantumRealisationDownward`: the sanity check. Every classical
+  decision model is a component-level abstraction of a quantum model whose channels act
+  diagonally in a basis.
 -/
 
 namespace CompositionalAbstraction.Quantum
@@ -245,6 +246,13 @@ theorem quantumRealisation_probBA {n : Type} [Fintype n] [DecidableEq n]
     (H : DecisionModel XA XB) (e : H.S ≅ ofClassical n) :
     (quantumRealisation H e).probBA = H.probBA :=
   probBA_eq_of_component (quantumRealisation_isComponent H e)
+
+/-- **Sanity check for level 1**: the downward abstraction from the quantum realisation of a
+classical decision model to the model itself. -/
+def quantumRealisationDownward {n : Type} [Fintype n] [DecidableEq n]
+    (H : DecisionModel XA XB) (e : H.S ≅ ofClassical n) :
+    ChannelDownwardAbstraction (quantumRealisation H e).queryModel H.queryModel :=
+  toDownward _ _ (quantumRealisation_probAB H e) (quantumRealisation_probBA H e)
 
 /-! ## Diagonal channels -/
 

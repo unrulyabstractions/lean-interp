@@ -5,9 +5,9 @@ import LeanInterp.CompositionalAbstraction.Component
 
 Definition 14 asks each abstraction map `τ_X` to be an **epic deterministic channel**.
 Determinism (Equation (2)) compares copying before and after a process, so it needs copy maps.
-`QC` has copy maps only on classical systems. In Section 7 the paper uses maps `τ` that are not
-deterministic in any sense: in Example 63 `τ : H_X → X` is "in practice implemented as a
-measurement", and in Example 77 `τ : H → S` is any channel.
+`QC` has copy maps only on classical systems, so determinism is undefined for a map out of a
+quantum system. In Section 7 the paper uses such maps: in Example 63 `τ : H_X → X` is "in
+practice implemented as a measurement", and in Example 77 `τ : H → S` is a channel.
 
 So for Section 7 we use Definitions 14, 15 and 46 with the determinism condition dropped. Every
 other condition is unchanged: `τ_X` is an epimorphism, and consistency (Equation (15)) holds for
@@ -25,7 +25,8 @@ whose outcome is random.
   (Proposition 17) and the inclusion of the paper's downward abstractions
   (`DownwardAbstraction.toChannel`).
 * `ChannelComponentAbstraction`: Definition 46 without determinism, with Proposition 47
-  (`ChannelComponentAbstraction.toDownward`) and strict abstractions (Section 6.1).
+  (`ChannelComponentAbstraction.toDownward`), strict abstractions (Section 6.1) and the
+  inclusion of the paper's component-level abstractions (`ComponentAbstraction.toChannel`).
 -/
 
 namespace CompositionalAbstraction
@@ -222,5 +223,24 @@ theorem strict_isStrict (typeMap : MH.Q.Ty → ML.Q.Ty)
 end ChannelComponentAbstraction
 
 end Component
+
+section ComponentInclusion
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory.{v} C] [CopyDiscardCategory.{v} C]
+
+/-- A component-level abstraction of Definition 46 is a channel component-level abstraction:
+forget that `τ` is deterministic. -/
+def ComponentAbstraction.toChannel {ML : AbstractQueryModel.{w₁, w₂, w₃, w₄} C}
+    {MH : AbstractQueryModel.{w₅, w₆, w₇, w₈} C} (A : ComponentAbstraction ML MH) :
+    ChannelComponentAbstraction ML MH where
+  typeMap := A.typeMap
+  queryMap := A.queryMap
+  structFunctor := A.structFunctor
+  tau := A.tau
+  tau_epi := A.tau_epi
+  square_obj := A.square_obj
+  square_map := A.square_map
+
+end ComponentInclusion
 
 end CompositionalAbstraction

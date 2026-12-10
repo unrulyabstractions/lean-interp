@@ -242,6 +242,12 @@ theorem prepareBasis_comp_measureBasis [Fintype n] [DecidableEq n] :
     simp
   · simp [Ne.symm hxy]
 
+/-- The basis measurement is a split epimorphism: preparing the basis state is a section. So it
+can serve as an abstraction map `τ`, which must be epic (Definition 14). -/
+instance isSplitEpi_measureBasis [Fintype n] [DecidableEq n] :
+    IsSplitEpi (measureBasis : ofQuantum n ⟶ ofClassical n) :=
+  IsSplitEpi.mk' ⟨prepareBasis, prepareBasis_comp_measureBasis⟩
+
 /-! ## Classical channels -/
 
 /-- A **classical probability channel** `c : X → Y` (Figure 2): a stochastic matrix, with
@@ -260,6 +266,11 @@ def stochastic [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] (p : X �
 def distribution [Fintype X] [DecidableEq X] (ω : X → ℝ) (hω : ∀ x, 0 ≤ ω x)
     (hsum : ∑ x, ω x = 1) : unit ⟶ ofClassical X :=
   stochastic (X := Unit) (fun _ x ↦ ω x) (fun _ ↦ hω) fun _ ↦ hsum
+
+/-- **Sanity check for `distribution`**: the point distribution at `x₀`. -/
+def pointDistribution [Fintype X] [DecidableEq X] (x₀ : X) : unit ⟶ ofClassical X :=
+  distribution (fun x ↦ if x = x₀ then 1 else 0) (fun _ ↦ by split_ifs <;> norm_num)
+    (by simp)
 
 /-! ## Partial trace -/
 
