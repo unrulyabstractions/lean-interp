@@ -19,8 +19,10 @@ also show where the proofs of Theorems 16, 17 and 20 need more than their stated
   that the loop step of Theorem 16's proof and the direction "reachable ⇒ `m(µ₀) = h`" of
   Theorem 17 rest on that functoriality, not on Lemma 6 and the Stiefel condition alone.
 * `Wedge`: one fine agent with two variables and two incomparable coarse agents with one variable
-  each, embedded as `e₁` and `e₂`. It respects Definition 7 and is consistent and connected, yet
-  its only vector global section is zero (`finrank_globalSections_eq_zero`).
+  each, embedded as `(3/5, 4/5)` and `(4/5, -3/5)`. Every oriented path has length one, so the
+  functoriality of Definition 7 holds, and every fine variable is relevant to each embedding. It is
+  consistent and connected, yet its only vector global section is zero
+  (`finrank_globalSections_eq_zero`).
 * `Unreachable`: three agents, one not reachable from the coarsest, yet the global sections have
   the largest possible dimension (`finrank_globalSections_eq_one`). This refutes the direction
   "`m(µ₀) = h` ⇒ reachable" of Theorem 17 for networks given by their edges.
@@ -482,15 +484,17 @@ def coarse : Edge → Node
   | .toLeft => .left
   | .toRight => .right
 
-/-- The embedding of the left agent: the first unit vector. -/
-def vLeft : Matrix (Fin 2) (Fin 1) ℝ := !![1; 0]
-/-- The embedding of the right agent: the second unit vector. -/
-def vRight : Matrix (Fin 2) (Fin 1) ℝ := !![0; 1]
+/-- The embedding of the left agent: the unit vector `(3/5, 4/5)`. Both entries are non-zero, so
+both fine variables are relevant, as a CLCA requires (Section 3). -/
+noncomputable def vLeft : Matrix (Fin 2) (Fin 1) ℝ := !![3/5; 4/5]
+/-- The embedding of the right agent: the unit vector `(4/5, -3/5)`, orthogonal to `vLeft`. Both
+entries are non-zero. -/
+noncomputable def vRight : Matrix (Fin 2) (Fin 1) ℝ := !![4/5; -3/5]
 
 /-- The wedge. Its abstraction poset is `fine ⩽ left`, `fine ⩽ right`, with `left` and `right`
 incomparable. Every oriented path has length one, so Definition 7 asks nothing beyond the two
 edges. -/
-def network : CausalAbstractionNetwork Node Edge where
+noncomputable def network : CausalAbstractionNetwork Node Edge where
   dim := dim
   fine _ := .fine
   coarse := coarse
@@ -517,7 +521,7 @@ theorem connected : network.toSheaf.graph.Connected := by
   exact (h u).symm.trans (h v)
 
 /-- **The wedge has only the zero vector global section.** The fine agent would have to hold both
-`(s, 0)` and `(0, t)`, so `s = t = 0`. -/
+`s (3/5, 4/5)` and `t (4/5, -3/5)`. These vectors are independent, so `s = t = 0`. -/
 theorem finrank_globalSections_eq_zero : finrank ℝ network.toSheaf.globalSections = 0 := by
   rw [Submodule.finrank_eq_zero, Submodule.eq_bot_iff]
   intro x hx

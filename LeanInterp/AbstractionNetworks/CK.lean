@@ -27,8 +27,9 @@ A **global section** (Equation 27) is a CK cochain with `χ_i = (V_e)_# χ_j` on
 * The direction `Fix ⊆ Γ` fails at `α_e = 1` (`TwoNodesCK.fixed_not_section`). We state the
   converse with `α_e < 1` as an open problem (`Theorem19Converse`).
 * `isGlobalSection_dirac_zero`: the Dirac measures at the origin always form a global section, so
-  `Fix ≠ ∅` in every consistent network. On the wedge, which respects the paper's Definition 7,
-  the vector global sections are zero, so Theorem 20's direction `Fix ≠ ∅ ⇒ 0 < dim ker L` fails
+  `Fix ≠ ∅` in every consistent network. On the wedge, which respects the functoriality of
+  Definition 7, the vector global sections are zero, so Theorem 20's direction
+  `Fix ≠ ∅ ⇒ 0 < dim ker L` fails
   (`Examples.Wedge.dirac_zero_isFixed`, `not_theorem20Forward`).
 
 We work with measures rather than probability measures so that the operations are sums and scalar
@@ -381,8 +382,8 @@ theorem dirac_zero_isFixed : IsFixed params (fun _ ↦ Measure.dirac 0) :=
 
 end Examples.Wedge
 
-/-- **Theorem 20 fails as stated.** The wedge is consistent and connected, respects the paper's
-Definition 7, and its update has a probability fixed point (the Dirac cochain at the origin), but
+/-- **Theorem 20 fails as stated.** The wedge is consistent and connected, respects the
+functoriality of Definition 7 and the relevance condition of a CLCA, and its update has a probability fixed point (the Dirac cochain at the origin), but
 its space of vector global sections is zero. The wedge has two maximal nodes. If one node lay above
 every other, Definition 7 would give `dim ker L ≥ h > 0` and the direction would hold trivially. -/
 theorem not_theorem20Forward : ¬ Theorem20Forward := by
