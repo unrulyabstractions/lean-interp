@@ -5,9 +5,11 @@ Interpretability* (Yuchen Zhu, Sergio Hernan Garrido Mejia and Dominik Janzing, 
 with Mathlib. The files contain no placeholder proofs and no new axioms. Every precise statement
 of the paper is proved, refuted with a counterexample, or listed as out of scope with a reason.
 Where a proof needs a hypothesis the paper does not state, or one the paper derives but we assume,
-the row names it and the list "Hypotheses we add, collected" repeats it. The one derived fact we
-assume is the continuous dependence of the Theorem 5 trajectories on the noise, used for the Euler
-bound that is uniform over the noise values.
+the row names it and the list "Hypotheses we add, collected" repeats it. For the Euler bound that
+is uniform over the noise values we assume three facts that the paper's proof derives from the
+smoothness in Theorem 5: the trajectories depend continuously on the noise, the velocity field is
+jointly continuous, and its Lipschitz constant on a compact set of states is uniform over the
+noise values.
 
 ## How to read this formalization
 
@@ -109,7 +111,7 @@ scope**: not formalized, with the reason.
 | Eq. (3) satisfies Eq. (2) | `Linear.kernelCondition_canonicalNoise` | `Linear/Basic.lean` | proved |
 | Eq. (1) asked only at solutions | `Linear.macroEquation_onSolutions_not_unique`, `onSolutions_extra_term_ne_zero` | `Linear/Basic.lean` | proved: then `q` is not unique (finding 4) |
 | Eq. (2) together with Eq. (1) at solutions | `Linear.scaledAlternativeNoise`, `kernelCondition_scaledAlternativeNoise`, `proposition1_needs_structural_reading` | `Linear/Basic.lean` | proved: for `c ≠ 0, 1` and `P ≠ 0`, `q + cP((I − A)x − n)` satisfies both and differs from Eq. (3) (finding 4) |
-| Rem. 1, stochastic intervention `do(X ∼ ρ_{X ∣ p(X) = x̄})` | `Stochastic.stochasticIntervention`, `map_stochasticIntervention`, `macroTarget_of_mem_support`, `stochasticIntervention_apply`, `expectation_stochasticIntervention` | `Stochastic.lean` | defined for a discrete observational distribution (`PMF`; the paper sets up no measure); proved: it reaches `x̄` surely, each draw `do(X := x)` meets criterion 1 of Def. 3, and it weights micro states by `ρ` renormalized on the fiber; sanity checks `support_stochasticIntervention_quarterQuarterHalf` and `expectation_stochasticIntervention_quarterQuarterHalf` (three micro states, a proper fiber of two, weights `1/4` renormalized to `1/2`) |
+| Rem. 1, stochastic intervention `do(X ∼ ρ_{X ∣ p(X) = x̄})` | `Stochastic.stochasticIntervention`, `map_stochasticIntervention`, `macroTarget_of_mem_support`, `stochasticIntervention_apply`, `expectation_stochasticIntervention` | `Stochastic.lean` | defined for a discrete observational distribution (`PMF`; the paper sets up no measure); proved: it reaches `x̄` surely, each draw `do(X := x)` meets criterion 1 of Def. 3, and it weights micro states by `ρ` renormalized on the fiber; sanity checks `support_stochasticIntervention_sixthThirdHalf` and `expectation_stochasticIntervention_sixthThirdHalf` (three micro states, a proper fiber of two with unequal weights; the weight `1/6` renormalizes to `1/3`, where a uniform choice of implementation would give `1/2`) |
 | Rem. 1, "`Ā` should describe the effect ... averaged ... over choices of micro-level implementations" | `Stochastic.expectation_outcome_stochasticIntervention`, `expectation_eq_readout_iff` | `Stochastic.lean` | proved for a finite micro space: under the stochastic intervention the expected outcome is `m(x̄)` plus the conditional mean of the residual `q = Y − m ∘ p`, so the readout predicts it exactly when `q` has zero conditional mean at `x̄` (compare finding 7). This is our reading: the paper says "averaged uniformly" and "uncorrelated", while the average here is weighted by `ρ` and the condition is zero conditional mean |
 | Rem. 1, the rest (choice of `Ā` for control or auditing) | none | | out of scope: discussion |
 | Thm. 2 (all macro interventions well-defined) | `Linear.theorem2`, `theorem2_wellDefined` | `Linear/Theorem2.lean` | proved with the added hypothesis `hU`: the intervened macro equation has at most one solution (finding 1); `theorem2_wellDefined` gives Def. 4 when `hU` holds at every macro noise value and an implementation exists |
@@ -320,8 +322,9 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
   `exists_euler_error_le` and `exists_euler_error_le_uniform` these follow for small steps.
 * Continuous dependence of the trajectories on the noise, a jointly continuous field, and one
   Lipschitz constant per compact set of states in `exists_euler_error_le_uniform` and
-  `theorem6_euler_uniform`. The paper derives the first from Theorem 5's smoothness; the last two
-  hold when the field is jointly `C¹`.
+  `theorem6_euler_uniform`. The paper's proof derives all three from the smoothness in Theorem 5
+  ("continuous dependence on the noise", "the velocity field is continuously differentiable on a
+  neighbourhood of this set").
 * `theorem6_euler` takes the uniform Euler constants (`L_V`, `B`, the tube radius) as hypotheses;
   `theorem6_euler_uniform` derives them.
 * `0 ≤ h`, `0 ≤ ε_inv` and a natural-number order `ℓ` in `theorem6_rate`.

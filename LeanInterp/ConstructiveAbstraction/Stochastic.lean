@@ -169,14 +169,14 @@ end Expectation
 
 /-! ## Sanity check -/
 
-/-- An observational distribution on three micro states `0, 1, 2`, with probabilities `1/4`,
-`1/4` and `1/2`. -/
-noncomputable def quarterQuarterHalf : PMF (Fin 3) :=
-  PMF.ofFintype ![1 / 4, 1 / 4, 1 / 2] (by
+/-- An observational distribution on three micro states `0, 1, 2`, with probabilities `1/6`,
+`1/3` and `1/2`. -/
+noncomputable def sixthThirdHalf : PMF (Fin 3) :=
+  PMF.ofFintype ![1 / 6, 1 / 3, 1 / 2] (by
     rw [Fin.sum_univ_three]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
       Matrix.tail_cons]
-    -- Compare the real numbers `1/4 + 1/4 + 1/2` and `1`.
+    -- Compare the real numbers `1/6 + 1/3 + 1/2` and `1`.
     rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) ENNReal.one_ne_top,
       ENNReal.toReal_add (by finiteness) (by finiteness),
       ENNReal.toReal_add (by finiteness) (by finiteness)]
@@ -187,26 +187,27 @@ noncomputable def quarterQuarterHalf : PMF (Fin 3) :=
 def notTwo (i : Fin 3) : Bool := decide (i ≠ 2)
 
 /-- The macro value `true` is reachable: state `0` has positive probability. -/
-theorem quarterQuarterHalf_reachable : Reachable quarterQuarterHalf notTwo true :=
-  ⟨0, by simp [quarterQuarterHalf], by decide⟩
+theorem sixthThirdHalf_reachable : Reachable sixthThirdHalf notTwo true :=
+  ⟨0, by simp [sixthThirdHalf], by decide⟩
 
 /-- **Sanity check, support.** The stochastic intervention for `do(X̄ := true)` keeps exactly the
 two micro states of the fiber, `0` and `1`, and drops state `2`. So it conditions on a proper
 fiber, and it is not a point mass. -/
-theorem support_stochasticIntervention_quarterQuarterHalf :
-    (stochasticIntervention quarterQuarterHalf notTwo true quarterQuarterHalf_reachable).support =
+theorem support_stochasticIntervention_sixthThirdHalf :
+    (stochasticIntervention sixthThirdHalf notTwo true sixthThirdHalf_reachable).support =
       {0, 1} := by
   rw [support_stochasticIntervention]
   ext i
-  fin_cases i <;> simp [quarterQuarterHalf, notTwo]
+  fin_cases i <;> simp [sixthThirdHalf, notTwo]
 
-/-- **Sanity check, weights.** Under the stochastic intervention state `0` has probability `1/2`:
-its observational weight `1/4`, renormalized by the mass `1/2` of the fiber. -/
-theorem expectation_stochasticIntervention_quarterQuarterHalf :
-    expectation (stochasticIntervention quarterQuarterHalf notTwo true quarterQuarterHalf_reachable)
-      (fun i ↦ if i = 0 then 1 else 0) = 1 / 2 := by
+/-- **Sanity check, weights.** Under the stochastic intervention state `0` has probability `1/3`:
+its observational weight `1/6`, renormalized by the mass `1/2` of the fiber. A uniform choice
+between the two implementations `0` and `1` would give `1/2` instead. -/
+theorem expectation_stochasticIntervention_sixthThirdHalf :
+    expectation (stochasticIntervention sixthThirdHalf notTwo true sixthThirdHalf_reachable)
+      (fun i ↦ if i = 0 then 1 else 0) = 1 / 3 := by
   rw [expectation_stochasticIntervention]
-  simp [Finset.sum_filter, Fin.sum_univ_three, quarterQuarterHalf, notTwo]
+  simp [Finset.sum_filter, Fin.sum_univ_three, sixthThirdHalf, notTwo]
   norm_num
 
 end Stochastic
