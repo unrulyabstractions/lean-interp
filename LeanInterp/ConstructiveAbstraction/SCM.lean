@@ -127,6 +127,11 @@ def doIntervention {X : Type u} (c : X) : X → X := fun _ ↦ c
 @[simp] theorem shiftIntervention_apply {X : Type u} [Add X] (c x : X) :
     shiftIntervention c x = x + c := rfl
 
+/-- The shift by zero is no intervention. -/
+@[simp] theorem shiftIntervention_zero {X : Type u} [AddZeroClass X] :
+    shiftIntervention (0 : X) = id :=
+  funext add_zero
+
 /-- A do-intervention returns its constant. -/
 @[simp] theorem doIntervention_apply {X : Type u} (c x : X) : doIntervention c x = c := rfl
 
