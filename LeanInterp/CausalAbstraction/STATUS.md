@@ -1,6 +1,32 @@
 # Status: Geiger et al., Causal Abstraction (arXiv:2301.04709)
 
-Work in progress. This table grows with each landing.
+This folder formalizes *Causal Abstraction: A Theoretical Foundation for Mechanistic
+Interpretability* (Geiger et al., JMLR 26, 2025) in Lean 4 with Mathlib. Every file builds with no
+`sorry`, `admit` or `axiom`.
+
+## How to read this formalization
+
+Start with `CausalModel.lean`. A signature is a type of variables `V` with a value type `Val X` for
+each variable. A total setting gives every variable a value; a partial setting gives some
+variables a value (`Option`). A causal model is a family of mechanisms, one per variable, and its
+solutions are the total settings that every mechanism leaves unchanged.
+
+Then read the files in the order of the paper.
+* `Intervention.lean`: hard interventions, soft interventions and interventionals. All three are
+  functions on mechanisms, and `I * J` means "first `I`, then `J`".
+* `Recursive.lean`: when a model has exactly one solution, and the solution `Solve(M)`.
+* `InterventionAlgebra.lean`: Section 2.2, the algebra of hard interventions.
+* `ExactTransformation.lean`, `BijectiveTranslation.lean`, `ConstructiveAbstraction.lean`:
+  Section 2.3. The central condition is `SolutionsCorrespond`, Equation (3).
+* `Approximate.lean`, `Interchange.lean`: Sections 2.4 and 2.5.
+* `Examples/`: Examples 1, 4 and 5, and the worked example of Section 2.6.
+* `Methods/`: the interpretability methods of Section 3.
+
+Partial maps are functions into `Option`. Where the paper leaves a hypothesis implicit, the Lean
+statement makes it explicit; the findings below list each case. The core files assume nothing
+about the paper's later sections, so other formalizations can import them alone.
+
+## Map from the paper
 
 | Paper | Lean name | File | Status |
 |---|---|---|---|
@@ -65,3 +91,61 @@ Work in progress. This table grows with each landing.
 | Sec. 3.5.1, 3.5.2 (concept erasure, sub-circuits) | `erasureMechanism`, `subcircuitMechanism` | `Methods/Ablation.lean` | defined as instances of the collider |
 | Sec. 3.7 (steering) | `steer`, `steer_mul`, `steer_zero`, `steer_mul_self_ne` | `Methods/Steering.lean` | proved |
 | Sec. 3.7 (interchange cannot move an input-invariant variable) | `IsInputInvariant`, `solve_interchange_of_inputInvariant`, `Knob.knob_interchange_no_effect`, `Knob.knob_steer_changes_output` | `Methods/Steering.lean` | proved |
+| Ex. 4 (maximum network, decomposition) | `Examples.Example4.network_output`, `marginalized_output`, `valueMerged_output`, `valueMerge_reads_order` | `Examples/Maximum.lean` | proved at the level of mechanisms; the paper's value-merge map is corrected (see findings) |
+| Ex. 5 (score 4.5) | `Examples.Example5.example5_score` | `Examples/Approximation.lean` | proved, with the reading of the distribution and values stated in the file |
+| Def. 49 (LIME fidelity) | `limeFidelity`, `lime_eq_approximationScore` | `Methods/Behavioral.lean` | proved: LIME is an approximation score |
+| Def. 50 (integrated gradients) and completeness | `integratedGradient`, `sum_integratedGradient` | `Methods/Behavioral.lean` | proved for continuously differentiable outputs |
+| Rem. 51 (IG computes interventions) | `remark51` | `Methods/Behavioral.lean` | proved for the output as a function of the hidden vector |
+
+## Out of scope
+
+| Paper | Reason |
+|---|---|
+| Rem. 1 (notation) | Notation only. |
+| Rem. 12, 13 (terminology; interventionals as model transformations) | No mathematical claim beyond Def. 11. |
+| Ex. 2 (digit interventionals) | The digit map sends integers to finitely supported digit sequences, so it is not a bijection onto all total settings of the digit signature. Theorem 30 needs a restricted signature first. |
+| Ex. 3 (rotating a conjunction model) | The construction is the rotation translation of `Methods/Features.lean`; the specific numbers of the example were not checked. |
+| Rem. 34, 35 (history, abstract interpretation) | Discussion only. |
+| Rem. 42, 43 (input distributions, d_max approximation) | Remark 42 is a choice of `P`; `approximationScore` accepts it. Remark 43 cites another definition. |
+| Rem. 47 (constructing an alignment for interchange analysis) | A procedure, not a statement. |
+| Sec. 2.6 network of Fig. 2 as printed | Its printed weights have no negative entries and its printed closed form gives wrong labels (proved). We formalize a finite network with the same alignment instead. |
+| Sec. 2.7 (bubble sort and other examples) | Narrative examples without precise statements. |
+| Sec. 3.2 (graded faithfulness) | Discussion of Def. 41. |
+| Sec. 3.3.3 (CEBaB, real-world concepts) | Uses a real data-generating process; the abstraction step is `Alignment.marginalization`. |
+| Sec. 3.5.3 (causal scrubbing) | The paper says it does not fit the framework of Sec. 3.5; its algorithm is not stated precisely. |
+| Sec. 3.6.2 (sparse feature selection, binary masks) | Training procedures; their outputs are alignments, already covered. |
+| Sec. 3.8 (training interpretable models) | Discussion only. |
+
+## Findings
+
+These are places where the paper's statement needed a change or an extra hypothesis.
+
+1. **Def. 8 fails for infinitely many variables.** An acyclic model can have two solutions
+   (`acyclic_infinite_two_solutions`, model `copyChain`). Acyclic models with finitely many
+   variables, and all well-founded (recursive) models, have exactly one
+   (`IsAcyclic.existsUnique_solution`, `existsUnique_solution`).
+2. **Hard interventions as functions collapse on one-valued variables.** If some variable has a
+   single value, the hard intervention fixing it equals the identity (`hard_single_eq_one`). We
+   therefore read intervention algebras over hard-intervention syntax and prove that syntax and
+   function agree when every variable has two values (`hard_injective`).
+3. **Theorem 21 needs two implicit hypotheses.** The generated set must contain the identity, and
+   every variable must have two values.
+4. **Lemma 19** is proved with an order-free normal form (the partial setting a word produces)
+   instead of `Sort ∘ Collapse`.
+5. **Alignment cell maps** are encoded as functions on whole low-level settings that read only
+   their cell (`Alignment.map_local`).
+6. **The printed network of Sec. 2.6** cannot compute its printed closed form, and that closed form
+   ties on inputs whose pairs are both equal (`printedClosedForm_ties`) and is positive on inputs
+   with exactly one equal pair (`printedClosedForm_pos`).
+7. **Example 4's value-merge map is constant.** `δ(y₁, y₂) = 1[y₁ ≥ 0]` is always `1` because
+   `y₁ = ReLU(x₁ - x₂) ≥ 0` (`paper_delta_constant`). The map `1[y₂ = 0]` gives the intended bit
+   (`valueMerge_reads_order`).
+8. **Example 5** states high-level values `{0, 10, 20, …}` but computes with last digits, and its
+   uniform distribution over all natural numbers does not exist. The value `4.5` holds for the
+   uniform distribution over pairs of digits.
+9. **Ablation (Sec. 3.5) needs the ablation to change the component.** The collider abstraction
+   holds on an ablated input exactly when the ablated output is the expected one *and* the
+   ablation changes the component (`collider_correspond_ablated_iff`). If the ablation leaves the
+   component unchanged on some input, `τ` reads `Z = 0` and the abstraction fails.
+10. **Sparse autoencoders** with a linear decoder and more features than neurons are bijective only
+    onto the range of the encoder (`sae_encoder_not_surjective`), as the paper remarks.

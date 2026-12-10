@@ -26,6 +26,7 @@ We prove that the metric really grades Equation (3): when the diagram commutes o
 ## Main declarations
 
 * `expectation`: the statistic "expected value".
+* `uniformPMF`, `expectation_uniformPMF`: the uniform distribution on a finite set and its average.
 * `approximationScore`: Equation (6).
 * `IsApproximateTransformation`: Definition 41's `η`-approximate abstraction.
 * `exactMatch`: the similarity that is `1` on equal settings and `0` otherwise.
@@ -44,6 +45,24 @@ variable {V : Type u} {Val : V → Type v} {V' : Type u'} {Val' : V' → Type v'
 /-- The statistic "expected value" of a real random variable `f` under the distribution `P`. -/
 noncomputable def expectation {ι : Type*} (P : PMF ι) (f : ι → ℝ) : ℝ :=
   ∑' i, (P i).toReal * f i
+
+/-- The uniform distribution on a nonempty finite set. -/
+noncomputable def uniformPMF {ι : Type*} [DecidableEq ι] (s : Finset ι) (hs : s.Nonempty) : PMF ι :=
+  PMF.ofFinset (fun i ↦ if i ∈ s then (s.card : ENNReal)⁻¹ else 0) s
+    (by
+      rw [Finset.sum_congr rfl fun i hi ↦ if_pos hi, Finset.sum_const, nsmul_eq_mul]
+      exact ENNReal.mul_inv_cancel (by simpa using hs.ne_empty) (by simp))
+    (fun i hi ↦ if_neg hi)
+
+/-- The expectation under the uniform distribution on a finite set is the average. -/
+theorem expectation_uniformPMF {ι : Type*} [DecidableEq ι] (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
+    expectation (uniformPMF s hs) f = (∑ i ∈ s, f i) / s.card := by
+  unfold expectation
+  rw [tsum_eq_sum (s := s) fun i hi ↦ by simp [uniformPMF, PMF.ofFinset_apply, hi],
+    Finset.sum_div]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [uniformPMF, PMF.ofFinset_apply, if_pos hi, ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  field_simp
 
 /-- **Equation (6).** The degree to which `M'` approximates `M`. For each intervention name `i`,
 solve `M` under `realize i`, translate the solution with `τ`, and compare it with the solution of
