@@ -1,4 +1,6 @@
 import LeanInterp.TextMagnitude.FinalRemarks
+import LeanInterp.TextMagnitude.MagnitudeFormula
+import LeanInterp.TextMagnitude.Counting
 
 /-!
 # A worked example: a biased coin that may stop
@@ -18,6 +20,8 @@ Main declarations:
 * `textHT`: the text `⊥HT`, with `π(⊥HT | ⊥) = 1/8` (`prob_textHT`).
 * `prob_mul_lt`: the composition law of Proposition 2.16 can be strict.
 * `perplexity_textHT`: Section 4's perplexity formula applied to `⊥HT`.
+* `magnitudeFunction_coin`: `Mag(tM) = 10 - 3 ((1/2)^t + 2 (1/4)^t)` for `t > 0`, by hand
+  from Proposition 3.10. At `t = 1` it is `7`, the number of possible outputs.
 * `diversity_halfHalf`: Section 4's diversity formula on two equally likely outputs.
 -/
 
@@ -119,6 +123,49 @@ theorem diversity_halfHalf : coinModel.diversity 1 halfHalf = Real.log 2 := by
     split_ifs at hy with h
     · rcases h with rfl | rfl <;> exact Or.inl rfl
     · exact absurd rfl hy
+
+/-- **The magnitude function of the coin model**, by hand. There are `10` texts. The three
+non-terminal ones `⊥`, `⊥H`, `⊥T` each contribute `Z(t) = (1/2)^t + (1/4)^t + (1/4)^t` to
+Equation 10. So `Mag(tM) = 10 - 3 ((1/2)^t + 2 (1/4)^t)` for every `t > 0`. -/
+theorem magnitudeFunction_coin {t : ℝ} (ht : 0 < t) :
+    coinModel.magnitudeFunction (N := N) t = 10 - 3 * ((1 / 2 : ℝ) ^ t + 2 * (1 / 4 : ℝ) ^ t) := by
+  obtain ⟨hcard, -, hnon⟩ := Text.card_text_bool_three
+  rw [coinModel.magnitudeFunction_eq_card_sub_sum ht, hcard]
+  have hZ : ∀ x : Text Bool N, ∑ c, coinModel.next x.body c ^ t =
+      (1 / 2 : ℝ) ^ t + 2 * (1 / 4 : ℝ) ^ t := fun x => by
+    rw [Fintype.sum_option]
+    simp [coinModel, coin]
+    ring
+  simp only [hZ, Finset.sum_const, hnon, nsmul_eq_mul]
+  norm_num
+
+/-- **At `t = 1` the coin model has magnitude `7`**, the number `#T(⊥)` of its possible
+outputs `⊥HH, ⊥HT, ⊥H†, ⊥TH, ⊥TT, ⊥T†, ⊥†` (Proposition 3.10 at `t = 1`). -/
+theorem magnitudeFunction_coin_one : coinModel.magnitudeFunction (N := N) 1 = 7 := by
+  rw [magnitudeFunction_coin one_pos, Real.rpow_one, Real.rpow_one]
+  norm_num
+
+/-- **The coin model at `t = 2`**: `Mag(2M) = 10 - 3 (1/4 + 2/16) = 71/8`. Since `t > 1`, this
+exceeds `#T(⊥) = 7`, as the Introduction predicts for a model with uncertainty. -/
+theorem magnitudeFunction_coin_two : coinModel.magnitudeFunction (N := N) 2 = 71 / 8 := by
+  rw [magnitudeFunction_coin two_pos, Real.rpow_two, Real.rpow_two]
+  norm_num
+
+/-- **Proposition 3.10 gives the same value.** Each non-terminal text has
+`H_2(p_x) = 1 - (1/4 + 1/16 + 1/16) = 5/8`, so `(2 - 1) · 3 · 5/8 + #T(⊥) = 15/8 + 7 = 71/8`.
+This computes `Mag(2M)` a second way, through the Tsallis entropy form, and matches
+`magnitudeFunction_coin_two`. -/
+theorem magnitudeFunction_coin_two_via_tsallis :
+    coinModel.magnitudeFunction (N := N) 2 = 71 / 8 := by
+  obtain ⟨-, hterm, hnon⟩ := Text.card_text_bool_three
+  rw [coinModel.magnitudeFunction_eq_tsallis one_le_N two_pos, hterm]
+  have hH : ∀ x : Text Bool N, tsallisEntropy 2 (coinModel.next x.body) = 5 / 8 := fun x => by
+    unfold tsallisEntropy
+    rw [Fintype.sum_option]
+    simp [coinModel, coin]
+    norm_num
+  simp only [hH, Finset.sum_const, hnon, nsmul_eq_mul]
+  norm_num
 
 end WorkedExample
 
