@@ -1,7 +1,13 @@
 import LeanInterp.CompositionalAbstraction.Semantics
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
+import LeanInterp.CompositionalAbstraction.Causal.OpenModel
+import LeanInterp.CompositionalAbstraction.Causal.ExactTransformation
+import LeanInterp.CompositionalAbstraction.Causal.Constructive
+import LeanInterp.CompositionalAbstraction.Causal.Bridge
+import LeanInterp.CompositionalAbstraction.Causal.Interchange
 import LeanInterp.CompositionalAbstraction.Examples.Toy
+import LeanInterp.CompositionalAbstraction.Examples.InputMechanism
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -15,5 +21,15 @@ result of the paper to its Lean name.
 * `Model`: signatures, models of queries, compositional models, abstract queries (Section 3).
 * `Abstraction`: type alignments, downward and upward abstractions, their composition, the
   natural-transformation reading, Propositions 17, 18 and 78 (Section 4, Appendix F.1).
+* `Causal.OpenModel`: deterministic open causal models on top of Geiger et al.'s causal models;
+  input-output and Do-queries (Sections 3.1 and 3.2).
+* `Causal.ExactTransformation`: exact transformations, Proposition 22, strong causal abstraction
+  (Section 5.1).
+* `Causal.Constructive`: disjoint variable alignments, constructive abstraction, Theorem 25 and
+  Corollary 26 (Section 5.2).
+* `Causal.Bridge`: L-T constructive abstraction against Geiger et al.'s Definition 33.
+* `Causal.Interchange`: interchange interventions and queries, Definition 28, Proposition 29,
+  Corollary 30, Remark 31 (Sections 3.2.4 and 5.3).
 * `Examples.Toy`: a downward abstraction between two tiny function models.
+* `Examples.InputMechanism`: Geiger's constructive abstraction is strictly stronger than L-T's.
 -/

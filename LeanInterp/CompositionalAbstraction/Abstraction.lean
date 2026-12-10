@@ -37,6 +37,8 @@ Equation (15) is exactly such a square. So a downward abstraction is a natural t
 * `DownwardAbstraction.comp`, `UpwardAbstraction.comp`, `TypeAlignment.comp`: Proposition 17.
 * `ParamQuerySignature`, `ParamQueryModel.sharpModel`, `ParamDownwardAbstraction.toUpward`:
   Proposition 18, from abstract queries to concrete ones.
+  `ParamDownwardAbstraction.surjectiveOnSharp_types`: its surjectivity hypothesis is automatic in
+  `Type`.
 * `UpwardAbstraction.toSpan`, `UpwardAbstraction.ofSpan`: Proposition 78, an upward abstraction is
   a pair of downward abstractions.
 
@@ -470,5 +472,18 @@ noncomputable def toUpward (hsurj : D.SurjectiveOnSharp) (hinj : D.QueryInjectiv
     exact D.consistent_sharp q s
 
 end ParamDownwardAbstraction
+
+/-! ## In the category of functions -/
+
+/-- In `Type`, the surjectivity hypothesis of Proposition 18 always holds: a sharp state is an
+element, and each `τ` is epic, that is, surjective. -/
+theorem ParamDownwardAbstraction.surjectiveOnSharp_types {QL QH : ParamQuerySignature.{w₁, w₂}}
+    {ML : ParamQueryModel QL (Type u)} {MH : ParamQueryModel QH (Type u)}
+    (D : ParamDownwardAbstraction ML MH) : D.SurjectiveOnSharp := by
+  intro Z sH
+  obtain ⟨w, hw⟩ := (types_epi_iff _).1 (D.tau_epi Z) (sH.state PUnit.unit)
+  refine ⟨⟨TypeCat.ofHom fun _ ↦ w, inferInstance⟩, ?_⟩
+  ext ⟨⟩
+  exact hw
 
 end CompositionalAbstraction
