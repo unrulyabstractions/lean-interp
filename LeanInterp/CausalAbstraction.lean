@@ -5,6 +5,8 @@ import LeanInterp.CausalAbstraction.InterventionAlgebra
 import LeanInterp.CausalAbstraction.ExactTransformation
 import LeanInterp.CausalAbstraction.BijectiveTranslation
 import LeanInterp.CausalAbstraction.ConstructiveAbstraction
+import LeanInterp.CausalAbstraction.Approximate
+import LeanInterp.CausalAbstraction.Interchange
 
 /-!
 # Causal abstraction (Geiger et al., arXiv:2301.04709)
@@ -20,4 +22,6 @@ every definition and result of the paper to its Lean name.
 * `ExactTransformation`: exact transformations and their composition (Section 2.3).
 * `BijectiveTranslation`: bijective translations, Theorem 30 (Section 2.3.1).
 * `ConstructiveAbstraction`: alignments, constructive abstraction, Proposition 40 (Sections 2.3.2, 2.3.3).
+* `Approximate`: approximate transformation and graded faithfulness (Section 2.4).
+* `Interchange`: interchange interventions and their accuracy (Section 2.5).
 -/
