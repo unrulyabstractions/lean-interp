@@ -1,4 +1,4 @@
-import LeanInterp.CompositionalAbstraction.Free.Mechanism
+import LeanInterp.CompositionalAbstraction.Free.MechanismCD
 import Mathlib.Tactic.DeriveFintype
 
 /-!

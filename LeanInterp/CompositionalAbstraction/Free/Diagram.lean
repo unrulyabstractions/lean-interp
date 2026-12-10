@@ -1,5 +1,4 @@
-import LeanInterp.CompositionalAbstraction.Free.Cartesian
-import Mathlib.Logic.Relation
+import LeanInterp.CompositionalAbstraction.Free.CausalGraph
 import Mathlib.Basic.Finite.Sigma
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Logic.Equiv.Set
@@ -28,18 +27,17 @@ no cycles.
 The three structure categories differ only in when two term graphs count as the same diagram.
 
 * In `CD(S)` two term graphs are the same diagram when they are **isomorphic**: they differ by
-  a renaming of the nodes (`Diagram.Iso`).
+  a renaming of the nodes (`Diagram.Iso`, this file).
 * In `Markov(S)` every box is also a channel: a box whose output is discarded can be deleted.
   Two term graphs are the same diagram when their **prunings**, which keep only the nodes with a
-  path to an output, are isomorphic (`Diagram.MarkovEq`).
+  path to an output, are isomorphic (`Diagram.MarkovEq`, in `Free/Pruning.lean`).
 * In `Cart(S)` every box is also deterministic: copying a box's output is the same as running
   the box twice. A diagram is then determined by the tree that each output unfolds to
-  (`Diagram.CartEq`). These trees are the terms of `Free/Cartesian.lean`.
+  (`Diagram.CartEq`, in `Free/Tree.lean`).
 
 Fritz and Liang prove that the first two descriptions present the free cd-category and the free
 Markov category. We do not prove these universal properties: **the term model serves as the
-definition.** We also do not build the categories themselves (composition and tensor of term
-graphs); the results below need only the hom-sets and the three notions of equality.
+definition.**
 
 ## Sets of variables as the boundary
 
@@ -50,19 +48,15 @@ output for each `b ∈ B`. The paper's "lists without repeats, up to swaps" are 
 
 ## Main declarations
 
-* `CausalSignature.Edge`, `PathAvoiding`, `ReachesAvoiding`: the causal graph of a signature,
-  and paths that avoid a set of variables.
 * `Diagram`: a term graph on a causal signature, with inputs `A` and outputs `B`.
-* `Diagram.interp`, `Diagram.interp_eq_of_isFixedPoint`: the meaning of a diagram in `Type`.
 * `Diagram.IsNetwork`, `Diagram.IsNormalised`: Definition 65.
 * `Diagram.isNormalisedNetwork_iff`: Lemma 66 (1).
 * `Diagram.exists_node_of_pathAvoiding`: Lemma 66 (2).
 * `Diagram.Iso`, `Diagram.nonempty_iso_of_normalisedNetwork`: Lemma 66 (3).
 * `Diagram.net`, `Diagram.exists_normalisedNetwork_iff`: a normalised network diagram `A → B`
   exists exactly when no input variable reaches `B` while avoiding `A`.
-* `Diagram.prune`, `Diagram.MarkovEq`: equality in `Markov(S)`.
-* `Tree`, `Diagram.outTree`, `Diagram.CartEq`, `Diagram.cartEq_of_avoids`: equality in
-  `Cart(S)`, and the generalisation of Lemma 66 (4) that the proofs of Appendix A.1 use.
+
+The meaning of a diagram in `Type` is in `Free/DiagramInterp.lean`.
 -/
 
 namespace CompositionalAbstraction.Free
@@ -70,72 +64,6 @@ namespace CompositionalAbstraction.Free
 open Relation
 
 universe u
-
-/-! ## The causal graph of a signature -/
-
-namespace CausalSignature
-
-variable (S : CausalSignature.{u})
-
-/-- The parents `Pa(X)` of a variable, as a set. -/
-def parentSet (X : S.Var) : Set S.Var := {Y | Y ∈ S.parents X}
-
-/-- An **edge** `Y → X` of the causal graph: `X` is a non-input and `Y` is one of its parents.
-Inputs have no box, so no edge enters them. -/
-def Edge (Y X : S.Var) : Prop := Y ∈ S.parents X ∧ ¬ S.IsInput X
-
-/-- The causal graph is **acyclic**: following edges backwards always stops. For finitely many
-variables this says the graph has no directed cycle. -/
-def IsAcyclic : Prop := WellFounded S.Edge
-
-/-- A **directed path from `V` to `W` that avoids `A`**: every vertex of the path, both ends
-included, lies outside `A`. A path of length zero counts. -/
-def PathAvoiding (A : Set S.Var) (V W : S.Var) : Prop :=
-  ReflTransGen (fun P Q ↦ P ∉ A ∧ S.Edge P Q) V W ∧ W ∉ A
-
-/-- `V` **reaches `B` while avoiding `A`**: there is a path from `V` to some variable of `B` with
-every vertex outside `A`. -/
-def ReachesAvoiding (A B : Set S.Var) (V : S.Var) : Prop :=
-  ∃ W ∈ B, S.PathAvoiding A V W
-
-variable {S}
-
-/-- The start of a path that avoids `A` lies outside `A`. -/
-theorem PathAvoiding.start_not_mem {A : Set S.Var} {V W : S.Var} (h : S.PathAvoiding A V W) :
-    V ∉ A := by
-  obtain ⟨hp, hW⟩ := h
-  cases hp.cases_head with
-  | inl h => exact h ▸ hW
-  | inr h => obtain ⟨_, ⟨hV, _⟩, _⟩ := h; exact hV
-
-/-- A variable that reaches `B` while avoiding `A` lies outside `A`. -/
-theorem ReachesAvoiding.not_mem {A B : Set S.Var} {V : S.Var} (h : S.ReachesAvoiding A B V) :
-    V ∉ A := by
-  obtain ⟨_, _, hp⟩ := h
-  exact hp.start_not_mem
-
-/-- Prepending an edge from outside `A` to a path that avoids `A`. -/
-theorem ReachesAvoiding.head {A B : Set S.Var} {V W : S.Var} (hV : V ∉ A) (e : S.Edge V W)
-    (h : S.ReachesAvoiding A B W) : S.ReachesAvoiding A B V := by
-  obtain ⟨Z, hZ, hp, hZA⟩ := h
-  exact ⟨Z, hZ, ReflTransGen.head ⟨hV, e⟩ hp, hZA⟩
-
-/-- One step of reaching: `V` reaches `B` while avoiding `A` exactly when `V` lies outside `A`
-and either lies in `B` or has an edge into a variable that reaches `B` while avoiding `A`. -/
-theorem reachesAvoiding_iff {A B : Set S.Var} {V : S.Var} :
-    S.ReachesAvoiding A B V ↔ V ∉ A ∧ (V ∈ B ∨ ∃ W, S.Edge V W ∧ S.ReachesAvoiding A B W) := by
-  constructor
-  · intro h
-    refine ⟨h.not_mem, ?_⟩
-    obtain ⟨W, hW, hp, hWA⟩ := h
-    rcases hp.cases_head with rfl | ⟨c, ⟨-, e⟩, hc⟩
-    · exact Or.inl hW
-    · exact Or.inr ⟨c, e, W, hW, hc, hWA⟩
-  · rintro ⟨hVA, hV | ⟨W, e, h⟩⟩
-    · exact ⟨V, hV, ReflTransGen.refl, hVA⟩
-    · exact h.head hVA e
-
-end CausalSignature
 
 /-! ## Term graphs -/
 
@@ -204,92 +132,6 @@ theorem edge_of_feeds {m n : D.Node} (h : D.Feeds m n) : S.Edge (D.label m) (D.l
 output of the diagram. -/
 def Reaches (n : D.Node) : Prop :=
   ∃ b m, D.out b = Sum.inr m ∧ ReflTransGen D.Feeds n m
-
-/-! ## Meaning in `Type` -/
-
-section Interp
-
-variable (M : FreeCart.TypeModel S)
-
-/-- Transport a value along an equation of variables. -/
-def castVal {V W : S.Var} (h : V = W) (x : M.Val V) : M.Val W := cast (congrArg M.Val h) x
-
-@[simp] theorem castVal_rfl {V : S.Var} (x : M.Val V) : castVal M rfl x = x := rfl
-
-/-- Transporting the value of a total setting gives its value at the other variable. -/
-theorem castVal_apply {V W : S.Var} (h : V = W) (r : ∀ V, M.Val V) : castVal M h (r V) = r W := by
-  subst h; rfl
-
-/-- The value on the wire `Y` of node `n`, given the inputs `x` and the values of the nodes that
-feed `n`. -/
-def argVal (x : ∀ a : A, M.Val a) (n : D.Node) (ih : ∀ m, D.Feeds m n → M.Val (D.label m))
-    (Y : S.Var) (hY : Y ∈ S.parents (D.label n)) : M.Val Y :=
-  match h : D.arg n Y hY with
-  | .inl a => castVal M (by have := D.srcVar_arg n Y hY; rwa [h] at this) (x a)
-  | .inr m => castVal M (by have := D.srcVar_arg n Y hY; rwa [h] at this) (ih m ⟨Y, hY, h⟩)
-
-/-- **The value of each node**, at inputs `x`: run the boxes in the order of the wiring. Each
-node applies the mechanism of its variable to the values on its input wires. -/
-def nodeVal (x : ∀ a : A, M.Val a) : ∀ n, M.Val (D.label n) :=
-  D.feeds_wf.fix fun n ih ↦
-    M.mech (D.label n) (D.label_box n) fun j ↦ D.argVal M x n ih _ (List.getElem_mem j.isLt)
-
-/-- The unfolding equation of `nodeVal`: a node applies its mechanism to its input wires. -/
-theorem nodeVal_eq (x : ∀ a : A, M.Val a) (n : D.Node) :
-    D.nodeVal M x n = M.mech (D.label n) (D.label_box n) fun j ↦
-      D.argVal M x n (fun m _ ↦ D.nodeVal M x m) _ (List.getElem_mem j.isLt) :=
-  WellFounded.fix_eq _ _ _
-
-/-- The value carried by a source. -/
-def srcVal (x : ∀ a : A, M.Val a) : ∀ s : A ⊕ D.Node, M.Val (D.srcVar s)
-  | .inl a => x a
-  | .inr n => D.nodeVal M x n
-
-/-- **The meaning of a diagram** in `Type`: the function sending input values to output
-values. This is the semantics functor `[-]` of a deterministic model applied to the diagram. -/
-def interp (x : ∀ a : A, M.Val a) (b : B) : M.Val b :=
-  castVal M (D.srcVar_out b) (D.srcVal M x (D.out b))
-
-/-- A total setting `r` is a **fixed point of the boxes of `D`** when, for each node, the value
-of `r` at its variable is the mechanism applied to the values of `r` at the parents. -/
-def IsFixedPoint (r : ∀ V, M.Val V) : Prop :=
-  ∀ n, r (D.label n) = M.mech (D.label n) (D.label_box n) fun j ↦ r (S.parents (D.label n))[j]
-
-/-- If `r` is a fixed point of the boxes, every node computes the value of `r`. -/
-theorem nodeVal_eq_of_isFixedPoint (r : ∀ V, M.Val V) (hr : D.IsFixedPoint M r) (n : D.Node) :
-    D.nodeVal M (fun a ↦ r a) n = r (D.label n) := by
-  induction n using D.feeds_wf.induction with
-  | h n ih =>
-    rw [nodeVal_eq, hr n]
-    congr 1
-    funext j
-    unfold argVal
-    split
-    · exact castVal_apply M _ r
-    · rename_i m hm
-      simp only
-      have := ih m ⟨_, _, hm⟩
-      generalize D.nodeVal M (fun a ↦ r a) m = v at this ⊢
-      subst this
-      exact castVal_apply M _ r
-
-/-- If `r` is a fixed point of the boxes, every source carries the value of `r`. -/
-theorem srcVal_eq_of_isFixedPoint (r : ∀ V, M.Val V) (hr : D.IsFixedPoint M r)
-    (s : A ⊕ D.Node) : D.srcVal M (fun a ↦ r a) s = r (D.srcVar s) := by
-  cases s with
-  | inl a => rfl
-  | inr n => exact D.nodeVal_eq_of_isFixedPoint M r hr n
-
-/-- **Every diagram computes a fixed point.** If `r` is a fixed point of the boxes of `D`, then
-`D` sends the values of `r` on its inputs to the values of `r` on its outputs. In particular
-two diagrams `A → B` whose boxes both fix `r` have the same meaning at the inputs of `r`. -/
-theorem interp_eq_of_isFixedPoint (r : ∀ V, M.Val V) (hr : D.IsFixedPoint M r) (b : B) :
-    D.interp M (fun a ↦ r a) b = r b := by
-  unfold interp
-  rw [D.srcVal_eq_of_isFixedPoint M r hr]
-  exact castVal_apply M _ r
-
-end Interp
 
 /-! ## Network diagrams (Definition 65) and Lemma 66 -/
 
@@ -513,7 +355,6 @@ theorem exists_normalisedNetwork_iff (hS : S.IsAcyclic) :
 
 end Diagram
 
-
 /-! ## Isomorphisms keep the shape of a diagram -/
 
 namespace Diagram.Iso
@@ -558,267 +399,5 @@ theorem isNormalised (i : Iso D D') (h : D'.IsNormalised) : D.IsNormalised := by
   simpa [symm] using this
 
 end Diagram.Iso
-
-/-! ## Equality in `Markov(S)`: pruning -/
-
-namespace Diagram
-
-variable {S : CausalSignature.{u}} {A B : Set S.Var} (D : Diagram S A B)
-
-/-- A node that feeds a node with a path to an output has a path to an output. -/
-theorem reaches_of_feeds {m n : D.Node} (h : D.Feeds m n) (hn : D.Reaches n) : D.Reaches m := by
-  obtain ⟨b, k, hk, hnk⟩ := hn
-  exact ⟨b, k, hk, ReflTransGen.head h hnk⟩
-
-/-- A source of `D`, read as a source of the pruned diagram. -/
-def pruneSrc : (s : A ⊕ D.Node) → (∀ m, s = Sum.inr m → D.Reaches m) → A ⊕ {n // D.Reaches n}
-  | .inl a, _ => Sum.inl a
-  | .inr m, h => Sum.inr ⟨m, h m rfl⟩
-
-theorem pruneSrc_eq_inr {s : A ⊕ D.Node} {h : ∀ m, s = Sum.inr m → D.Reaches m}
-    {m : {n // D.Reaches n}} : D.pruneSrc s h = Sum.inr m ↔ s = Sum.inr m.val := by
-  cases s <;> simp [pruneSrc, Subtype.ext_iff]
-
-theorem srcVar_pruneSrc (s : A ⊕ D.Node) (h : ∀ m, s = Sum.inr m → D.Reaches m) :
-    Sum.elim Subtype.val (fun n : {n // D.Reaches n} ↦ D.label n.val) (D.pruneSrc s h) =
-      D.srcVar s := by
-  cases s <;> rfl
-
-/-- **Pruning**: keep only the boxes with a path to an output. In a Markov category a box whose
-output is discarded can be deleted (each box is a channel), so `D` and its pruning are the same
-morphism of `Markov(S)`. -/
-def prune : Diagram S A B where
-  Node := {n // D.Reaches n}
-  label n := D.label n.val
-  label_box n := D.label_box n.val
-  arg n Y h := D.pruneSrc (D.arg n.val Y h) fun _ hm ↦ D.reaches_of_feeds ⟨Y, h, hm⟩ n.property
-  arg_var n Y h := (D.srcVar_pruneSrc _ _).trans (D.srcVar_arg n.val Y h)
-  out b := D.pruneSrc (D.out b) fun m hm ↦ ⟨b, m, hm, ReflTransGen.refl⟩
-  out_var b := (D.srcVar_pruneSrc _ _).trans (D.srcVar_out b)
-  acyclic := by
-    refine Subrelation.wf (r := InvImage D.Feeds Subtype.val) ?_ (InvImage.wf _ D.feeds_wf)
-    rintro m n ⟨Y, hY, h⟩
-    exact ⟨Y, hY, (D.pruneSrc_eq_inr).1 h⟩
-
-/-- The pruned diagram is normalised. -/
-theorem prune_isNormalised : D.prune.IsNormalised := by
-  rintro ⟨n, b, k, hk, hnk⟩
-  have hkr : D.Reaches k := ⟨b, k, hk, ReflTransGen.refl⟩
-  refine ⟨b, ⟨k, hkr⟩, (D.pruneSrc_eq_inr).2 hk, ?_⟩
-  suffices key : ∀ n', ReflTransGen D.Feeds n' k → ∀ hn' : D.Reaches n',
-      ReflTransGen D.prune.Feeds ⟨n', hn'⟩ ⟨k, hkr⟩ from key n hnk _
-  intro n' hn'
-  induction hn' using ReflTransGen.head_induction_on with
-  | refl => intro _; exact ReflTransGen.refl
-  | @head a c hac hck ih =>
-    intro har
-    have hcr : D.Reaches c := ⟨b, k, hk, hck⟩
-    obtain ⟨Y, hY, he⟩ := hac
-    have hf : D.prune.Feeds ⟨a, har⟩ ⟨c, hcr⟩ := ⟨Y, hY, (D.pruneSrc_eq_inr).2 he⟩
-    exact ReflTransGen.head hf (ih hcr)
-
-/-- Pruning a network diagram gives a network diagram. -/
-theorem prune_isNetwork {D : Diagram S A B} (hD : D.IsNetwork) : D.prune.IsNetwork :=
-  ⟨fun _ _ h ↦ Subtype.ext (hD.1 h), fun n ↦ hD.2 n.val⟩
-
-/-- **Equality in `Markov(S)`.** Two term graphs are the same morphism of the free Markov
-category when their prunings are isomorphic. -/
-def MarkovEq (D D' : Diagram S A B) : Prop := Nonempty (Iso D.prune D'.prune)
-
-/-- **Lemma 66 (3) in `Markov(S)`.** Any two network diagrams `A → B` are equal in `Markov(S)`:
-pruning makes both normalised, and normalised network diagrams are isomorphic. -/
-theorem markovEq_of_isNetwork {D D' : Diagram S A B} (hD : D.IsNetwork) (hD' : D'.IsNetwork) :
-    MarkovEq D D' :=
-  nonempty_iso_of_normalisedNetwork (prune_isNetwork hD) D.prune_isNormalised
-    (prune_isNetwork hD') D'.prune_isNormalised
-
-end Diagram
-
-/-! ## Equality in `Cart(S)`: unfolding to trees -/
-
-/-- A **tree** with leaves in `A` and output variable `V`: a term of the free Cartesian category.
-A leaf is an input wire `a ∈ A`. A node is a box `c_V` with one subtree for each parent of `V`.
-This is the term model of `Free/Cartesian.lean`, with the inputs given as a set. -/
-inductive Tree (S : CausalSignature.{u}) (A : Set S.Var) : S.Var → Type u
-  /-- The input wire `a`. -/
-  | leaf (a : A) : Tree S A a.val
-  /-- The box `c_V`, applied to one subtree for each parent of `V`. -/
-  | node (V : S.Var) (h : ¬ S.IsInput V) (args : ∀ Y, Y ∈ S.parents V → Tree S A Y) : Tree S A V
-
-namespace Tree
-
-variable {S : CausalSignature.{u}} {A : Set S.Var}
-
-/-- No box of the tree is the box of a variable in `A`. -/
-def Avoids : {V : S.Var} → Tree S A V → Prop
-  | _, leaf _ => True
-  | _, node V _ args => V ∉ A ∧ ∀ Y hY, (args Y hY).Avoids
-
-/-- The tree contains a copy of the box `c_V`. -/
-def HasBox (V : S.Var) : {W : S.Var} → Tree S A W → Prop
-  | _, leaf _ => False
-  | _, node W _ args => W = V ∨ ∃ Y hY, (args Y hY).HasBox V
-
-/-- Transport a tree along an equation of variables. -/
-def castTree {V W : S.Var} (h : V = W) (t : Tree S A V) : Tree S A W := h ▸ t
-
-@[simp] theorem avoids_castTree {V W : S.Var} (h : V = W) (t : Tree S A V) :
-    (castTree h t).Avoids ↔ t.Avoids := by subst h; rfl
-
-@[simp] theorem hasBox_castTree {V W X : S.Var} (h : V = W) (t : Tree S A V) :
-    (castTree h t).HasBox X ↔ t.HasBox X := by subst h; rfl
-
-/-- **Trees that avoid `A` are unique.** Two trees with leaves in `A`, the same output, and no box
-of a variable in `A` are equal. A variable in `A` can only be a leaf, and a variable outside `A`
-can only be a box, whose subtrees are again forced. -/
-theorem heq_of_avoids {V : S.Var} (t : Tree S A V) (ht : t.Avoids) :
-    ∀ {W : S.Var} (t' : Tree S A W), t'.Avoids → V = W → HEq t t' := by
-  induction t with
-  | leaf a =>
-    intro W t' ht' hVW
-    cases t' with
-    | leaf a' =>
-      have : a = a' := Subtype.ext hVW
-      subst this; rfl
-    | node W h args => exact absurd (hVW ▸ a.property) ht'.1
-  | node V h args ih =>
-    intro W t' ht' hVW
-    cases t' with
-    | leaf a' => exact absurd (hVW ▸ a'.property) ht.1
-    | node W h' args' =>
-      subst hVW
-      exact heq_of_eq (congrArg (node V h) (funext fun Y ↦ funext fun hY ↦
-        eq_of_heq (ih Y hY (ht.2 Y hY) (args' Y hY) (ht'.2 Y hY) rfl)))
-
-/-- Two trees with the same output that avoid `A` are equal. -/
-theorem eq_of_avoids {V : S.Var} {t t' : Tree S A V} (ht : t.Avoids) (ht' : t'.Avoids) :
-    t = t' :=
-  eq_of_heq (heq_of_avoids t ht t' ht' rfl)
-
-end Tree
-
-namespace Diagram
-
-variable {S : CausalSignature.{u}} {A B : Set S.Var} (D : Diagram S A B)
-
-/-- The tree below a source of node `n`, given the trees of the nodes that feed `n`. -/
-def argTree (n : D.Node) (ih : ∀ m, D.Feeds m n → Tree S A (D.label m)) :
-    (s : A ⊕ D.Node) → (∀ m, s = Sum.inr m → D.Feeds m n) → Tree S A (D.srcVar s)
-  | .inl a, _ => Tree.leaf a
-  | .inr m, h => ih m (h m rfl)
-
-/-- The tree that a node unfolds to: its box, with the trees of its sources below. Unfolding
-forgets which wires were copies of one wire, as `Cart(S)` does. -/
-def unfoldNode : ∀ n, Tree S A (D.label n) :=
-  D.feeds_wf.fix fun n ih ↦ Tree.node (D.label n) (D.label_box n) fun Y hY ↦
-    Tree.castTree (D.srcVar_arg n Y hY) (D.argTree n ih (D.arg n Y hY) fun _ hm ↦ ⟨Y, hY, hm⟩)
-
-/-- The tree that a source unfolds to. -/
-def unfoldSrc : ∀ s : A ⊕ D.Node, Tree S A (D.srcVar s)
-  | .inl a => Tree.leaf a
-  | .inr n => D.unfoldNode n
-
-/-- With the trees of the feeding nodes taken from `unfoldNode`, the tree below a source is the
-tree of that source. -/
-theorem argTree_unfold (n : D.Node) (s : A ⊕ D.Node) (h : ∀ m, s = Sum.inr m → D.Feeds m n) :
-    D.argTree n (fun m _ ↦ D.unfoldNode m) s h = D.unfoldSrc s := by
-  cases s <;> rfl
-
-/-- The unfolding equation of `unfoldNode`. -/
-theorem unfoldNode_eq (n : D.Node) :
-    D.unfoldNode n = Tree.node (D.label n) (D.label_box n) fun Y hY ↦
-      Tree.castTree (D.srcVar_arg n Y hY) (D.unfoldSrc (D.arg n Y hY)) := by
-  unfold unfoldNode
-  rw [WellFounded.fix_eq]
-  congr 1
-  funext Y hY
-  congr 1
-  exact D.argTree_unfold n _ _
-
-/-- The tree of the output `b`. -/
-def outTree (b : B) : Tree S A b := Tree.castTree (D.srcVar_out b) (D.unfoldSrc (D.out b))
-
-/-- **Equality in `Cart(S)`.** Two term graphs are the same morphism of the free Cartesian
-category when every output unfolds to the same tree. -/
-def CartEq (D D' : Diagram S A B) : Prop := ∀ b, D.outTree b = D'.outTree b
-
-/-- If no box of `D` is the box of a variable in `A`, neither is any box of its trees. -/
-theorem unfoldSrc_avoids (hD : ∀ n, D.label n ∉ A) (s : A ⊕ D.Node) : (D.unfoldSrc s).Avoids := by
-  cases s with
-  | inl a => trivial
-  | inr n =>
-    induction n using D.feeds_wf.induction with
-    | h n ih =>
-      change (D.unfoldNode n).Avoids
-      rw [unfoldNode_eq]
-      refine ⟨hD n, fun Y hY ↦ ?_⟩
-      rw [Tree.avoids_castTree]
-      cases h : D.arg n Y hY with
-      | inl a => trivial
-      | inr m => exact ih m ⟨Y, hY, h⟩
-
-/-- A box with a path to a node appears in the tree of that node. -/
-theorem hasBox_unfoldNode {n m : D.Node} (h : ReflTransGen D.Feeds n m) :
-    (D.unfoldNode m).HasBox (D.label n) := by
-  induction h with
-  | refl => rw [unfoldNode_eq]; exact Or.inl rfl
-  | @tail _b c _ hbc ih =>
-    obtain ⟨Y, hY, harg⟩ := hbc
-    rw [unfoldNode_eq]
-    refine Or.inr ⟨Y, hY, ?_⟩
-    rw [Tree.hasBox_castTree, harg]
-    exact ih
-
-/-- If `D` has no box `c_V` at all, none of its trees contains `c_V`. -/
-theorem not_hasBox_unfoldSrc {V : S.Var} (hV : ∀ n, D.label n ≠ V) (s : A ⊕ D.Node) :
-    ¬ (D.unfoldSrc s).HasBox V := by
-  cases s with
-  | inl a => exact id
-  | inr n =>
-    induction n using D.feeds_wf.induction with
-    | h n ih =>
-      change ¬ (D.unfoldNode n).HasBox V
-      rw [unfoldNode_eq]
-      rintro (h | ⟨Y, hY, h⟩)
-      · exact hV n h
-      · rw [Tree.hasBox_castTree] at h
-        cases harg : D.arg n Y hY with
-        | inl a => rw [harg] at h; exact h
-        | inr m => rw [harg] at h; exact ih m ⟨Y, hY, harg⟩ h
-
-/-- **Lemma 66 (4), in the form the proofs of Appendix A.1 use.** In `Cart(S)`, two diagrams
-`A → B` that use no box of a variable in `A` are equal. With `A` a set of input variables this is
-Lemma 66 (4), since inputs have no box. The general form is Lemma 66 (4) for the model opened at
-`A`, which is how Appendix A.1 applies it. -/
-theorem cartEq_of_avoids {D D' : Diagram S A B} (hD : ∀ n, D.label n ∉ A)
-    (hD' : ∀ n, D'.label n ∉ A) : CartEq D D' := fun _ ↦
-  Tree.eq_of_avoids ((Tree.avoids_castTree _ _).2 (D.unfoldSrc_avoids hD _))
-    ((Tree.avoids_castTree _ _).2 (D'.unfoldSrc_avoids hD' _))
-
-/-- **Lemma 66 (4).** If every variable of `A` is an input of the signature, there is at most one
-morphism `A → B` in `Cart(S)`. -/
-theorem cartEq_of_subset_inputs (hA : ∀ a ∈ A, S.IsInput a) (D D' : Diagram S A B) :
-    CartEq D D' :=
-  cartEq_of_avoids (fun n h ↦ D.label_box n (hA _ h)) (fun n h ↦ D'.label_box n (hA _ h))
-
-/-- Two diagrams differ in `Cart(S)` when the tree of some output of the first contains the box
-`c_V`, and the second has no box `c_V` at all. -/
-theorem not_cartEq_of_hasBox {D D' : Diagram S A B} {V : S.Var} {b : B} {n m : D.Node}
-    (hm : D.out b = Sum.inr m) (hn : D.label n = V) (hnm : ReflTransGen D.Feeds n m)
-    (hV : ∀ n', D'.label n' ≠ V) : ¬ CartEq D D' := by
-  intro h
-  have h1 : (D.outTree b).HasBox V := by
-    unfold outTree
-    rw [Tree.hasBox_castTree]
-    revert hm
-    generalize D.out b = s
-    rintro rfl
-    exact hn ▸ D.hasBox_unfoldNode hnm
-  rw [h b] at h1
-  unfold outTree at h1
-  rw [Tree.hasBox_castTree] at h1
-  exact D'.not_hasBox_unfoldSrc hV _ h1
-
-end Diagram
 
 end CompositionalAbstraction.Free

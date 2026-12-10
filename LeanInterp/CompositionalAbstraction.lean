@@ -1,9 +1,15 @@
 import LeanInterp.CompositionalAbstraction.Semantics
 import LeanInterp.CompositionalAbstraction.Semantics.FStoch
 import LeanInterp.CompositionalAbstraction.Free.Cartesian
+import LeanInterp.CompositionalAbstraction.Free.CausalGraph
 import LeanInterp.CompositionalAbstraction.Free.Diagram
+import LeanInterp.CompositionalAbstraction.Free.DiagramInterp
+import LeanInterp.CompositionalAbstraction.Free.Pruning
+import LeanInterp.CompositionalAbstraction.Free.Tree
 import LeanInterp.CompositionalAbstraction.Free.Substitution
+import LeanInterp.CompositionalAbstraction.Free.Partition
 import LeanInterp.CompositionalAbstraction.Free.Mechanism
+import LeanInterp.CompositionalAbstraction.Free.MechanismCD
 import LeanInterp.CompositionalAbstraction.Free.MechanismAbstraction
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
@@ -35,12 +41,15 @@ result of the paper to its Lean name.
 * `Semantics`: the semantics categories of Section 2. Copy-discard and Markov categories come from
   Mathlib; this file adds functions (`Type`) as a Markov category and sharp states.
 * `Free.Cartesian`: the free Cartesian category `Cart(S)` on a causal signature, as a term model.
-* `Free.Diagram`: string diagrams on a causal signature as term graphs; equality in `CD(S)`,
-  `Markov(S)` and `Cart(S)`; network diagrams, Definition 65 and Lemma 66.
+* `Free.CausalGraph`: the causal graph of a signature, and paths that avoid a set of variables.
+* `Free.Diagram`: string diagrams on a causal signature as term graphs; equality in `CD(S)`;
+  network diagrams, Definition 65 and Lemma 66.
+* `Free.DiagramInterp`: the meaning of a string diagram in `Type`.
+* `Free.Pruning`, `Free.Tree`: equality in `Markov(S)` and in `Cart(S)`.
 * `Free.Substitution`: the functor `π^S` between free structure categories, by substituting a
   low-level diagram for each high-level box.
-* `Free.Mechanism`: Do-query diagrams, Definition 49 on signatures, and Proposition 67 in
-  `Cart(S)`, `Markov(S)` and `CD(S)`.
+* `Free.Partition`: Do-query diagrams, partitions, and Definition 49 on signatures.
+* `Free.Mechanism`, `Free.MechanismCD`: Proposition 67 in `Cart(S)` and `Markov(S)`, and in `CD(S)`.
 * `Free.MechanismAbstraction`: models of signatures in `Type`, Definition 50, Theorem 51 and
   Lemma 52.
 * `Model`: signatures, models of queries, compositional models, abstract queries (Section 3).

@@ -1,4 +1,5 @@
-import LeanInterp.CompositionalAbstraction.Free.Mechanism
+import LeanInterp.CompositionalAbstraction.Free.MechanismCD
+import LeanInterp.CompositionalAbstraction.Free.DiagramInterp
 
 /-!
 # Mechanism-level causal abstraction (Definition 50, Theorem 51, Lemma 52)
