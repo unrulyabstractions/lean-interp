@@ -88,6 +88,11 @@ theorem existsUnique_solution (h : M.IsRecursive) : ∃! v, v ∈ M.solutions :=
   exact ⟨_, M.recursiveSetting_mem hr, fun w hw ↦ M.eq_of_mem_solutions hr hw
     (M.recursiveSetting_mem hr)⟩
 
+/-- A recursive model has exactly one solution (field-notation form). -/
+theorem IsRecursive.existsUnique_solution {M : CausalModel Val} (h : M.IsRecursive) :
+    ∃! v, v ∈ M.solutions :=
+  M.existsUnique_solution h
+
 /-- **`Solve(M)`.** The paper writes `Solve(M)` both for the solution set and, when it is a
 singleton, for its sole member. This is the sole member: a solution chosen by `M`, which is
 the unique one whenever the solution is unique (`solve_eq`). -/

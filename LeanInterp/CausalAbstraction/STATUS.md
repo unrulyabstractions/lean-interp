@@ -52,3 +52,16 @@ Work in progress. This table grows with each landing.
 | Sec. 2.6, Fig. 3 (high-level interchange) | `figure3_high` | `Examples/HierarchicalEquality.lean` | proved |
 | Sec. 2.6, network L (Fig. 2) and Eq. 7 | `network`, `alignment`, `algorithm_abstracts_network`, `network_iia_eq_one` | `Examples/HierarchicalEquality.lean` | proved for a small finite network with the same alignment structure; the printed network is not formalized (see notes) |
 | Sec. 2.6, printed closed form under Fig. 2 | `printedClosedForm_ties`, `printedClosedForm_pos` | `Examples/HierarchicalEquality.lean` | proved: as printed, it gives the wrong label |
+| Sec. 3.1 (modular features) | `IsModularFeatures`, `IsModularFeatures.isInterventionAlgebra`, `isModularFeatures_neurons` | `Methods/Features.lean` | defined; proved that modular features form an intervention algebra |
+| Sec. 3.6 (feature learning as bijective translation) | `blockTranslation`, `blockTranslation_isExactTransformation`, `blockTranslation_isModularFeatures` | `Methods/Features.lean` | proved |
+| Sec. 3.6.1, 3.6.3 (PCA, probes, DAS) | `rotation`, `rotationTranslation`, `rotationTranslation_isExactTransformation` | `Methods/Features.lean` | proved |
+| Sec. 3.6.1 (sparse autoencoders) | `saeTranslation`, `sae_encoder_not_surjective` | `Methods/Features.lean` | proved: bijective only onto the encoder's range |
+| Sec. 3.4 (activation patching) | `activationPatch`, `activationPatch_eq` | `Methods/Patching.lean` | proved: activation patching is interchange intervention |
+| Def. 52 (total, direct, indirect effect) | `totalEffect`, `directEffect`, `indirectEffect` | `Methods/Patching.lean` | defined |
+| Rem. 53 (complete mediation) | `NoDirectEffect`, `indirectEffect_eq_totalEffect`, `directEffect_eq_zero`, `totalEffect_eq_direct_add_indirect` | `Methods/Patching.lean` | proved, with "no direct edge" stated as a behavioral condition |
+| Sec. 3.4.2 (path patching) | `pathPatch`, `pathPatch_isRecursiveInterchange` | `Methods/Patching.lean` | defined; proved to be a recursive interchange intervention |
+| Sec. 3.5 (ablations) | `constantAblation`, `severConnections`, `severConnections_none`, `severConnections_all_into` | `Methods/Ablation.lean` | defined and basic facts proved |
+| Sec. 3.5 (collider abstraction) | `collider`, `AblationStudy.tau`, `collider_correspond_input`, `collider_correspond_ablated_iff` | `Methods/Ablation.lean` | proved for every output mechanism; one implicit condition made explicit (see findings) |
+| Sec. 3.5.1, 3.5.2 (concept erasure, sub-circuits) | `erasureMechanism`, `subcircuitMechanism` | `Methods/Ablation.lean` | defined as instances of the collider |
+| Sec. 3.7 (steering) | `steer`, `steer_mul`, `steer_zero`, `steer_mul_self_ne` | `Methods/Steering.lean` | proved |
+| Sec. 3.7 (interchange cannot move an input-invariant variable) | `IsInputInvariant`, `solve_interchange_of_inputInvariant`, `Knob.knob_interchange_no_effect`, `Knob.knob_steer_changes_output` | `Methods/Steering.lean` | proved |

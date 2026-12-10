@@ -9,6 +9,10 @@ import LeanInterp.CausalAbstraction.Approximate
 import LeanInterp.CausalAbstraction.Interchange
 import LeanInterp.CausalAbstraction.Examples.Interventions
 import LeanInterp.CausalAbstraction.Examples.HierarchicalEquality
+import LeanInterp.CausalAbstraction.Methods.Features
+import LeanInterp.CausalAbstraction.Methods.Patching
+import LeanInterp.CausalAbstraction.Methods.Ablation
+import LeanInterp.CausalAbstraction.Methods.Steering
 
 /-!
 # Causal abstraction (Geiger et al., arXiv:2301.04709)
@@ -28,4 +32,8 @@ every definition and result of the paper to its Lean name.
 * `Interchange`: interchange interventions and their accuracy (Section 2.5).
 * `Examples.Interventions`: Example 1 (Section 2.1).
 * `Examples.HierarchicalEquality`: the worked example of Section 2.6.
+* `Methods.Features`: modular features and feature learning as bijective translation (3.1, 3.6).
+* `Methods.Patching`: activation patching, causal mediation, path patching (Section 3.4).
+* `Methods.Ablation`: ablation as abstraction by a collider (Section 3.5).
+* `Methods.Steering`: activation steering (Section 3.7).
 -/
