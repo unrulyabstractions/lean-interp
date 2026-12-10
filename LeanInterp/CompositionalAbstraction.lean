@@ -152,8 +152,8 @@ result of the paper to its Lean name.
 * `Examples.SimpleNotExtraSimple`: Example 54, a simple partition that is not extra-simple.
 * `Examples.IsoConstructiveSanity`: an iso-constructive abstraction with a bijection that is not
   the identity (sanity check for Proposition 45).
-* `Examples.InterventionMonoidSanity`: Proposition 70 in a two-variable model, where composing
-  Do-interventions is not commutative.
+* `Examples.InterventionMonoidSanity`: the hypotheses of Equations (39), (45), (46),
+  Corollary 26 and Proposition 70 met in two-variable models, with a non-identity alignment.
 * `Examples.FullNotEnough`: an extra-simple and full partition for which Proposition 67 fails in
   `CD(S)`.
 * `Examples.Petition`: Examples 27 and 53, the petition: constructive and mechanism-level.

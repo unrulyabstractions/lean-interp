@@ -30,7 +30,8 @@ intervened model.
 * `distributedDo`: the distributed intervention `ρ⁻¹(x)` of a hard intervention `x` on `ρ(L)`.
 * `distributedDo_parallel`, `distributed_parallel`: Equations (45) and (46).
 * `distributedDo_mul`: pulling back along `ρ` respects composition of interventions.
-* `distributed_solve`: the run of `L` under `ρ⁻¹(x)` is `ρ⁻¹` of the run of `ρ(L)` under `x`.
+* `existsUnique_solution_distributed`, `distributed_solve`: the run of `L` under `ρ⁻¹(x)` is unique,
+  and it is `ρ⁻¹` of the run of `ρ(L)` under `x`.
 
 `IsoConstructive.lean` packages `distributed_solve` as an exact transformation and composes it
 with constructive abstraction.
@@ -283,36 +284,48 @@ theorem mem_solutions_distributed_iff (hL : L.Respects ρ s) (hx : ∀ Y ∈ Win
       simp only [hXin, ↓reduceIte] at this
       exact this.symm
 
+omit [∀ X, Nonempty (ValL X)] in
+/-- The solutions of `L` under `ρ⁻¹(x)` with inputs `i` are the settings that `ρ` sends to the run
+of `ρ(L)` under `x` with inputs `ρ_in(i)`. -/
+theorem mem_solutions_distributed_iff_run (hL : L.Respects ρ s) (hx : ∀ Y ∈ Win, x Y = none)
+    (i : Setting ValL L.inputs) (v : TotalSetting ValL) :
+    v ∈ (L.model.intervene (distributedDo L ρ x * hard (fix L.inputs i))).solutions ↔
+      ρ v = (L.induce hL).run (fix Win (s.rhoIn i) * x) := by
+  set w := (L.induce hL).run (fix Win (s.rhoIn i) * x) with hw
+  have hwsol := (L.induce hL).run_mem_solutions (fix Win (s.rhoIn i) * x)
+  rw [mem_solutions_distributed_iff L ρ hL hx]
+  constructor
+  · rintro ⟨hin, hfix⟩
+    refine ((L.induce hL).run_eq_of_mem ?_).symm
+    refine (mem_solutions_induce_iff L ρ hL hx _ _).2 ⟨?_, hfix⟩
+    rw [s.split_in, hin]
+  · intro hv
+    obtain ⟨hin, hfix⟩ := (mem_solutions_induce_iff L ρ hL hx _ _).1 hwsol
+    rw [hw] at hv
+    rw [hv]
+    refine ⟨?_, hfix⟩
+    rw [← hv, s.split_in] at hin
+    exact s.rhoIn.injective hin
+
+omit [∀ X, Nonempty (ValL X)] in
+/-- **The intervened low-level model has exactly one solution**, namely `ρ⁻¹` of the run of
+`ρ(L)` under `x` with inputs `ρ_in(i)`, as long as `x` leaves the inputs of `ρ(L)` alone. -/
+theorem existsUnique_solution_distributed (hL : L.Respects ρ s) (hx : ∀ Y ∈ Win, x Y = none)
+    (i : Setting ValL L.inputs) :
+    ∃! v, v ∈ (L.model.intervene (distributedDo L ρ x * hard (fix L.inputs i))).solutions := by
+  have hiff := mem_solutions_distributed_iff_run L ρ hL hx i
+  exact ⟨_, (hiff _).2 (Equiv.apply_symm_apply ρ _),
+    fun v hv ↦ by rw [← (hiff v).1 hv, Equiv.symm_apply_apply]⟩
+
 /-- **Running a distributed intervention** (the input-output half of Proposition 43 for
 Section 5.5.2). If `x` leaves the inputs of `ρ(L)` alone, then running `L` under `ρ⁻¹(x)` with
-inputs `i` gives `ρ⁻¹` of the run of `ρ(L)` under `x` with inputs `ρ_in(i)`. In particular the
-intervened low-level model has exactly one solution. -/
+inputs `i` gives `ρ⁻¹` of the run of `ρ(L)` under `x` with inputs `ρ_in(i)`. The solution is
+unique by `existsUnique_solution_distributed`. -/
 theorem distributed_solve (hL : L.Respects ρ s) (hx : ∀ Y ∈ Win, x Y = none)
     (i : Setting ValL L.inputs) :
     (L.model.intervene (distributedDo L ρ x * hard (fix L.inputs i))).solve =
-      ρ.symm ((L.induce hL).run (fix Win (s.rhoIn i) * x)) := by
-  set w := (L.induce hL).run (fix Win (s.rhoIn i) * x) with hw
-  have hwsol := (L.induce hL).run_mem_solutions (fix Win (s.rhoIn i) * x)
-  have hiff : ∀ v, v ∈ (L.model.intervene (distributedDo L ρ x *
-      hard (fix L.inputs i))).solutions ↔ ρ v = w := by
-    intro v
-    rw [mem_solutions_distributed_iff L ρ hL hx]
-    constructor
-    · rintro ⟨hin, hfix⟩
-      refine ((L.induce hL).run_eq_of_mem ?_).symm
-      refine (mem_solutions_induce_iff L ρ hL hx _ _).2 ⟨?_, hfix⟩
-      rw [s.split_in, hin]
-    · intro hv
-      obtain ⟨hin, hfix⟩ := (mem_solutions_induce_iff L ρ hL hx _ _).1 hwsol
-      rw [hw] at hv
-      rw [hv]
-      refine ⟨?_, hfix⟩
-      rw [← hv, s.split_in] at hin
-      exact s.rhoIn.injective hin
-  have hunique : ∃! v, v ∈ (L.model.intervene (distributedDo L ρ x *
-      hard (fix L.inputs i))).solutions :=
-    ⟨ρ.symm w, (hiff _).2 (Equiv.apply_symm_apply ρ w),
-      fun v hv ↦ by rw [← (hiff v).1 hv, Equiv.symm_apply_apply]⟩
-  exact CausalModel.solve_eq _ hunique ((hiff _).2 (Equiv.apply_symm_apply ρ w))
+      ρ.symm ((L.induce hL).run (fix Win (s.rhoIn i) * x)) :=
+  CausalModel.solve_eq _ (existsUnique_solution_distributed L ρ hL hx i)
+    ((mem_solutions_distributed_iff_run L ρ hL hx i _).2 (Equiv.apply_symm_apply ρ _))
 
 end CompositionalAbstraction.Causal

@@ -7,9 +7,12 @@ A causal model has variables. A high-level model `H` describes a system coarsely
 low-level model `L` describes it in detail. A **disjoint variable alignment** (Definition 19)
 gives each high-level variable `X` its own **cell** `π(X)` of low-level variables, and a map
 `τ_X` that reads the values of the cell as a value of `X`. No low-level variable lies in two
-cells. Theorem 25 says that an alignment is a constructive abstraction exactly when it is a
-downward abstraction between the models of abstract Do-queries: every high-level query is sent
-to a low-level query, and the two answers agree through `τ`.
+cells. A **downward abstraction** (Definition 15) between two models of queries sends each
+high-level type `T` to a low-level type `π(T)` and each high-level query to a low-level query.
+It reads low-level values as high-level ones with surjective maps `τ_T`, and the two answers to
+corresponding queries agree through `τ`. Theorem 25 says that an alignment is a constructive
+abstraction exactly when it is a downward abstraction between the models of abstract
+Do-queries. Here `π` on types is `D.typeMap`.
 
 `Causal/Constructive.lean` proves both directions for a given disjoint variable alignment. The
 paper's converse says more. It starts from any downward abstraction whose map on types is
@@ -31,8 +34,7 @@ low-level variable lies in two cells, and no cell repeats a variable.
 * `alignmentOfDownward`: the disjoint variable alignment that the abstraction defines.
 * `alignmentOfDownward_isConstructive`, `theorem25_converse`: with a monoidal `τ`, this
   alignment is a constructive abstraction (Definition 24).
-* `VariableAlignment.ListCells.toListDownward`: the forward direction on lists. It shows that
-  the hypotheses of the converse can be met.
+* `VariableAlignment.ListCells.toListDownward`: the forward direction on lists.
 
 `Causal/VariableSignature.lean` gives a small example where every hypothesis holds.
 
@@ -42,6 +44,10 @@ low-level variable lies in two cells, and no cell repeats a variable.
 * `τ` reads each variable of a list off its own block (`TauMonoidal`). This is the paper's
   "extend τ by taking products as in (14)".
 * The high-level model has finitely many variables, listed without repeats (`Enumeration`).
+* Every high-level non-input is an output (`hout`). This is part of Definition 24 in our encoding
+  (`VariableAlignment.IsConstructive`), so the conclusion needs it.
+
+We write `V^in` for the inputs and `V^{in⊥}` for the non-inputs, as the paper does.
 -/
 
 namespace CompositionalAbstraction.Causal
@@ -99,8 +105,8 @@ structure Enumeration where
 
 variable {M}
 
-/-- The query that fixes every non-input and reads every output: `Do(V^{in⊥}) : V^in ⊗ V^{in⊥} →
-V^out`. Its inputs list every variable exactly once. -/
+/-- The query that fixes every non-input and reads every output:
+`Do(V^{in⊥}) : V^in ⊗ V^{in⊥} → V^out`. Its inputs list every variable exactly once. -/
 def Enumeration.fullQuery (E : M.Enumeration) :
     M.doListSignature.Query E.inList E.nonList E.outList :=
   ⟨E.nodup_inputs, Set.ext E.mem_inList, fun X hX ↦ (E.mem_nonList X).1 hX, E.nodup_outputs,
@@ -211,7 +217,7 @@ theorem mem_typeMap_singleton_iff {X : VH} {y : VL} : y ∈ D.typeMap [X] ↔ y 
 
 include hmon E in
 /-- **The low-level image of the full query** (App. A, proof of Theorem 25). The full high-level
-query `Do(V_H^{in⊥}) : V_H^in ⊗ V_H^{in⊥} → V_H^out` goes to a low-level query. So the cells of
+query `Do(V^{in⊥}) : V^in ⊗ V^{in⊥} → V^out` of `H` goes to a low-level query. So the cells of
 all high-level variables, laid end to end, have no repeats. The cells of the inputs are the
 low-level inputs. The cells of the non-inputs are non-inputs. The cells of outputs are outputs. -/
 theorem lowFullQuery :
@@ -230,6 +236,7 @@ include hmon E in
 /-- **The cells are disjoint** (App. A): the paper's new step in the converse of Theorem 25. -/
 theorem cells_disjoint (X Y : VH) (hXY : X ≠ Y) : (c X).Disjoint (c Y) := by
   have hp := (List.nodup_flatMap.1 (lowFullQuery D hmon E).1).2
+  -- `Pairwise.forall` needs to know that disjointness of cells is symmetric.
   have : Std.Symm (Function.onFun List.Disjoint c) := ⟨fun _ _ h ↦ List.Disjoint.symm h⟩
   exact hp.forall (E.mem_all X) (E.mem_all Y) hXY
 
@@ -339,16 +346,20 @@ theorem alignmentOfDownward_isConstructive (htau : TauMonoidal D hmon)
     simp only [Z, Set.mem_ofPred_eq, List.mem_filter, decide_eq_true_eq, E.mem_nonList]
     exact ⟨And.right, fun h ↦ ⟨hS h, h⟩⟩
   have hin : {X | X ∈ E.inList} = H.inputs := Set.ext E.mem_inList
-  have hout' : {X | X ∈ E.outList} = H.outputs := Set.ext E.mem_outList
+  have hOutList : {X | X ∈ E.outList} = H.outputs := Set.ext E.mem_outList
+  -- The query `Do(S) : V^in ⊗ S → V^out`, with `S` listed in the order of `E`.
   have q : H.doListSignature.Query E.inList Z E.outList :=
     ⟨E.nodup_inputs.sublist (List.filter_sublist.append_left _), hin, hZ ▸ hS, E.nodup_outputs,
-      hout'.subset⟩
-  have key := consistent_apply D q (i.restrict (typeMap_eq_cellSet D hmon E hin).subset)
-    (s.restrict (typeMap_eq_cellSet D hmon E hZ).subset)
-  rw [L.doChannel_restrict_of_eq (typeMap_eq_cellSet D hmon E hin) (typeMap_eq_cellSet D hmon E hZ)
-      (typeMap_eq_cellSet D hmon E hout').subset,
-    tau_restrict_cellSet D hmon E htau hout', tau_restrict_cellSet D hmon E htau hin,
-    tau_restrict_cellSet D hmon E htau hZ, H.doChannel_restrict_of_eq hin hZ hout'.subset] at key
+      hOutList.subset⟩
+  -- The low-level types of the query are the cell sets of its high-level types.
+  have eIn := typeMap_eq_cellSet D hmon E hin
+  have eZ := typeMap_eq_cellSet D hmon E hZ
+  have eOut := typeMap_eq_cellSet D hmon E hOutList
+  -- Naturality at `Do(S)`, rewritten from lists to the sets of Equation (21).
+  have key := consistent_apply D q (i.restrict eIn.subset) (s.restrict eZ.subset)
+  rw [L.doChannel_restrict_of_eq eIn eZ eOut.subset, tau_restrict_cellSet D hmon E htau hOutList,
+    tau_restrict_cellSet D hmon E htau hin, tau_restrict_cellSet D hmon E htau hZ,
+    H.doChannel_restrict_of_eq hin hZ hOutList.subset] at key
   funext ⟨X, hX⟩
   exact congrFun key ⟨X, (E.mem_outList X).2 hX⟩
 

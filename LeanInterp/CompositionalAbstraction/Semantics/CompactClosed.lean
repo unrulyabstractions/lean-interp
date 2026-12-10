@@ -15,6 +15,16 @@ a new value. Copy it: one copy is the answer, and the other copy is checked agai
 cap is "perfect correlation", so only guesses that the mechanisms reproduce survive. What remains
 is the unique consistent value, which is `M⃗` applied to the inputs.
 
+## Notation
+
+* A **cd-category** is a copy-discard category: every object `X` has a copy map `Δ[X] : X ⟶ X ⊗ X`
+  and a discard map `ε[X] : X ⟶ 𝟙_ C` (Mathlib's `CopyDiscardCategory`).
+* The **cup** `η_ X X : 𝟙_ C ⟶ X ⊗ X` and the **cap** `ε_ X X : X ⊗ X ⟶ 𝟙_ C` make `X` its own
+  dual (Mathlib's `ExactPairing`). Do not confuse the cap `ε_ X X` with discarding `ε[X]`.
+* A **normalised sharp state** of `X` is a deterministic state `x : 𝟙_ C ⟶ X` (it commutes with
+  copying and discarding). In functions or relations it is a single value.
+* We write composition in diagrammatic order, `f ≫ g`. So `y ≫ x†` is the paper's `x† ∘ y`.
+
 ## The setting
 
 The paper takes a compact closed cd-category in which every object is its own dual (Equations
@@ -26,11 +36,12 @@ example is the category of positive matrices, where cup and cap are the identity
 ## Our addition to the hypotheses
 
 The paper's proof ends: "Applying (68) again, this is equivalent to the LHS of (70) composing with
-`i` to give `o`." Equation (68) is stated only for sharp states. The state `i ≫ loop f` is not
-known to be sharp, so the last step needs one more fact. We add it as an explicit hypothesis,
-`SharpOrthogonal W`: all scalars `y ≫ x†` with `x ≠ y` normalised sharp states of `W` coincide.
-In relations and in positive matrices they are all zero. With this hypothesis the proof closes as
-the paper describes.
+`i` to give `o`." Equation (68) is stated only for sharp states. The state `i ≫ feedbackLoop f`
+is not known to be sharp, so the last step needs one more fact. We add it as an explicit
+hypothesis, `SharpOrthogonal W`: all scalars `y ≫ x†` with `x ≠ y` normalised sharp states of
+`W` coincide. In relations they are all the empty relation (`Semantics/RelLemma75.lean`), and in
+positive matrices they are all zero, which we do not formalize. With this hypothesis the proof
+closes as the paper describes.
 
 ## Main declarations
 
@@ -40,8 +51,9 @@ the paper describes.
 * `copy_flipEffect`: Equation (67).
 * `state_ext_of_flipEffect`: states are separated by the effects `o†`.
 * `state_comp_loop_comp_flipEffect`: the equality displayed in the proof of Lemma 75.
-* `lemma75` (alias `loop_eq_of_fixedPoint_iff`): Lemma 75, Equation (70).
-* `lemma75_parallel`: the same for a parallel mechanism channel, with Lemma 40 in its own form.
+* `feedbackLoop`: the left side of Equation (70), for the mechanism of the non-inputs.
+* `lemma75` (alias `loop_eq_of_fixedPoint_iff`): Lemma 75 for the mechanism of the non-inputs.
+* `lemma75_parallel`: Lemma 75 as the paper states it, for the parallel mechanism channel `F_M`.
 -/
 
 namespace CompositionalAbstraction
@@ -264,7 +276,8 @@ theorem state_ext_of_flipEffect (hC : EnoughNormalisedSharpStates C) {X : C}
 
 /-- **Orthogonality of distinct normalised sharp states of `W`.** This hypothesis is our
 addition, not the paper's. For normalised sharp states with `x ≠ y` and `x' ≠ y'`, the scalars
-`y ≫ x†` and `y' ≫ x'†` coincide. In relations and in positive matrices they are all zero. It
+`y ≫ x†` and `y' ≫ x'†` coincide. In relations they are all the empty relation
+(`RelCat.sharpOrthogonal`); in positive matrices they are all zero, which we do not formalize. It
 closes the last step of the proof of Lemma 75, where (68) is applied to a state not known to be
 sharp. -/
 def SharpOrthogonal (W : C) : Prop :=
@@ -276,23 +289,26 @@ def SharpOrthogonal (W : C) : Prop :=
 /-- The left side of **Equation (70)** for a mechanism `f : A ⊗ W ⟶ W`, where `A = V_in` and
 `W = V_in^⊥`. A cup creates two linked wires. The first feeds the `W` input of `f`. The output of
 `f` is copied. One copy is the output, and the cap joins the other copy to the second cup leg. -/
-def loop {A W : C} (f : A ⊗ W ⟶ W) : A ⟶ W :=
+def feedbackLoop {A W : C} (f : A ⊗ W ⟶ W) : A ⟶ W :=
   (ρ_ A).inv ≫ (A ◁ η_ W W) ≫ (α_ A W W).inv ≫ (f ▷ W) ≫ (Δ[W] ▷ W) ≫ (α_ W W W).hom ≫
     (W ◁ ε_ W W) ≫ (ρ_ W).hom
+
+/-- The former name of `feedbackLoop`. -/
+@[deprecated feedbackLoop (since := "2026-12-10")] alias loop := feedbackLoop
 
 /-- Applying an effect `o†` to the output of the loop is the same as applying it to one copy
 inside the loop. -/
 theorem loop_comp_flipEffect_eq_copy {A W : C} (f : A ⊗ W ⟶ W) (o : 𝟙_ C ⟶ W) :
-    loop f ≫ flipEffect o = (ρ_ A).inv ≫ (A ◁ η_ W W) ≫ (α_ A W W).inv ≫ (f ▷ W) ≫
+    feedbackLoop f ≫ flipEffect o = (ρ_ A).inv ≫ (A ◁ η_ W W) ≫ (α_ A W W).inv ≫ (f ▷ W) ≫
       ((Δ[W] ≫ (flipEffect o ▷ W) ≫ (λ_ W).hom) ▷ W) ≫ ε_ W W := by
-  simp only [loop, Category.assoc]
+  simp only [feedbackLoop, Category.assoc]
   rw [← rightUnitor_naturality, whisker_exchange_assoc]
   monoidal
 
 /-- Testing the loop with a deterministic `o†` cuts the loop open: the result is `f` fed with
 `o` and tested with `o†`. The proof uses (67), cap symmetry and the snake equation. -/
 theorem loop_comp_flipEffect {A W : C} (f : A ⊗ W ⟶ W) (o : 𝟙_ C ⟶ W) [Deterministic o] :
-    loop f ≫ flipEffect o = (ρ_ A).inv ≫ (A ◁ o) ≫ f ≫ flipEffect o := by
+    feedbackLoop f ≫ flipEffect o = (ρ_ A).inv ≫ (A ◁ o) ≫ f ≫ flipEffect o := by
   have hcap : o ▷ W ≫ ε_ W W = (λ_ W).hom ≫ flipEffect o := by
     rw [flipEffect_eq, Iso.hom_inv_id_assoc]
   have hsnake : A ◁ o = A ◁ η_ W W ≫ A ◁ W ◁ flipEffect o ≫ A ◁ (ρ_ W).hom := by
@@ -306,16 +322,16 @@ deterministic state `o` of `W`, the loop on `i` tested with `o†` equals `f` on
 with `o†`. -/
 theorem state_comp_loop_comp_flipEffect {A W : C} (f : A ⊗ W ⟶ W) (i : 𝟙_ C ⟶ A)
     (o : 𝟙_ C ⟶ W) [Deterministic o] :
-    i ≫ loop f ≫ flipEffect o = (λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ≫ f ≫ flipEffect o := by
+    i ≫ feedbackLoop f ≫ flipEffect o = (λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ≫ f ≫ flipEffect o := by
   rw [loop_comp_flipEffect, MonoidalCategory.tensorHom_def]
   monoidal
 
 /-! ## Lemma 75 -/
 
-/-- **Lemma 75, Equation (70).** Let `f : A ⊗ W ⟶ W` be the deterministic mechanism of the
-non-input variables, and `m : A ⟶ W` the deterministic input-output channel. Suppose the relation
-of Lemma 40: for normalised sharp `i` and `o`, the mechanism fixes `o` on input `i` exactly when
-`m` sends `i` to `o`. Then the loop of `f` is `m`.
+/-- **Lemma 75, Equation (70), for the mechanism of the non-inputs.** Let `f : A ⊗ W ⟶ W` be the
+deterministic mechanism of the non-input variables, and `m : A ⟶ W` the deterministic
+input-output channel. Suppose the relation of Lemma 40: for normalised sharp `i` and `o`, the
+mechanism fixes `o` on input `i` exactly when `m` sends `i` to `o`. Then the loop of `f` is `m`.
 
 Beyond the paper we assume `SharpOrthogonal W`. It closes the last step of the paper's proof.
 Mathlib's `Deterministic` includes preservation of discarding, so `f` and `m` are normalised. -/
@@ -323,22 +339,25 @@ theorem lemma75 (hC : EnoughNormalisedSharpStates C) {A W : C} (hW : SharpOrthog
     (f : A ⊗ W ⟶ W) (m : A ⟶ W) [Deterministic f] [Deterministic m]
     (h40 : ∀ (i : 𝟙_ C ⟶ A) (o : 𝟙_ C ⟶ W), NormalisedSharp i → NormalisedSharp o →
       ((λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ≫ f = o ↔ i ≫ m = o)) :
-    loop f = m := by
+    feedbackLoop f = m := by
   refine hC _ _ fun i hi => state_ext_of_flipEffect hC fun o ho => ?_
+  -- Register `i` and `o` as deterministic, for the instance arguments below.
   have := hi.1
   have := ho.1
+  -- `g` is the new value that the mechanism computes from `i` and the guess `o`.
   have hg : NormalisedSharp ((λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ≫ f) :=
     normalisedSharp_of_deterministic _
   have hp : NormalisedSharp (i ≫ m) := normalisedSharp_of_deterministic _
-  have hkey : (i ≫ loop f) ≫ flipEffect o =
+  have hkey : (i ≫ feedbackLoop f) ≫ flipEffect o =
       ((λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ≫ f) ≫ flipEffect o := by
     simp only [Category.assoc, state_comp_loop_comp_flipEffect]
   rw [hkey]
   by_cases hop : o = i ≫ m
   · rw [(h40 i o hi ho).2 hop.symm, ← hop]
-  · have hgo : o ≠ (λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ≫ f :=
+  · -- Both sides test `o` against a different sharp state, so both are the same scalar.
+    have hgo : o ≠ (λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ≫ f :=
       fun h => hop ((h40 i o hi ho).1 h.symm).symm
-    exact hW o _ o (i ≫ m) ho hg ho hp hgo hop
+    exact hW (x := o) (y := _) (x' := o) (y' := i ≫ m) ho hg ho hp hgo hop
 
 /-- Lemma 75 under a descriptive name: the loop of a mechanism equals the input-output channel
 whose graph is the set of fixed points of the mechanism. -/
@@ -368,9 +387,9 @@ theorem fixed_iff_output {A W : C} (F : A ⊗ W ⟶ A ⊗ W) [Deterministic F]
 /-- The left side of Equation (70) for a parallel mechanism channel `F_M : A ⊗ W ⟶ A ⊗ W`:
 discard the `A` output of `F_M`, then close the loop on `W`. -/
 def parallelLoop {A W : C} (F : A ⊗ W ⟶ A ⊗ W) : A ⟶ W :=
-  loop (F ≫ (ε[A] ▷ W) ≫ (λ_ W).hom)
+  feedbackLoop (F ≫ (ε[A] ▷ W) ≫ (λ_ W).hom)
 
-/-- **Lemma 75 in the paper's form.** Let `F : A ⊗ W ⟶ A ⊗ W` be a deterministic parallel
+/-- **Lemma 75 as the paper states it.** Let `F : A ⊗ W ⟶ A ⊗ W` be a deterministic parallel
 mechanism channel that is the identity on `A = V_in`. Suppose Lemma 40: for normalised sharp `i`
 and `o`, `F` fixes `i ⊗ o` exactly when `m ∘ i = o`. Then the loop of `F` is `m`. As in
 `lemma75`, we assume `SharpOrthogonal W` in addition to the paper's hypotheses. -/
@@ -381,6 +400,7 @@ theorem lemma75_parallel (hC : EnoughNormalisedSharpStates C) {A W : C}
       ((λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ≫ F = (λ_ (𝟙_ C)).inv ≫ (i ⊗ₘ o) ↔ i ≫ m = o)) :
     parallelLoop F = m := by
   refine lemma75 hC hW _ m fun i o hi ho => ?_
+  -- Register `i` and `o` as deterministic, for `fixed_iff_output`.
   have := hi.1
   have := ho.1
   rw [← h40 i o hi ho, ← fixed_iff_output F hF i o]

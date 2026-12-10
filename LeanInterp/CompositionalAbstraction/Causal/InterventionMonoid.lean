@@ -15,10 +15,24 @@ this way of composing interventions. `Causal/QueryMonoid.lean` holds Definition 
   the map `ω` of the upward abstraction it defines (Corollary 26). The map `ω` of an
   iso-constructive abstraction is a homomorphism too.
 
-The paper composes interventions so that the left factor wins: `σ ∘ σ'` keeps the mechanisms of
-`σ` and adds those of `σ'` elsewhere. Geiger et al.'s `Interventional` composes the other way:
-`I * J` applies `I` first and `J` second, so `J` wins. So the paper's `σ • σ'` acts as Geiger's
-`σ' * σ` (`ConcreteDo.act_mul`, `IsoConstructive.distributedAct_mul`).
+## Notation
+
+* A **constructive abstraction** (Definition 24) has a disjoint variable alignment: each
+  high-level variable `X` gets a cell `π(X)` of low-level variables, and `τ_X` reads a value of
+  `X` off its cell. For a set `S` of high-level variables, `π(S)` is `A.cellSet S` and `τ_S` is
+  `A.tauSet S`.
+* A **Do-intervention on cells** `Do(π(S) = p)` (`CellDo`) fixes the cells of `S` to values `p`.
+  Corollary 26 sends it up to `Do(S = τ(p))` (`CellDo.up`). This partial map from low-level to
+  high-level interventions is `ω`.
+* An **iso-constructive abstraction** (Definition 44, `IsoConstructive`) first re-describes the
+  low-level model through a bijection `ρ` of its settings, and then abstracts constructively. A
+  Do-intervention on the re-described model pulls back along `ρ` to a **distributed
+  Do-intervention** `Ddo(π(S) = p, ρ)` on the original model.
+* The paper writes composition of interventions as `σ ∘ σ'` or `σ • σ'`, and the left factor
+  wins: it keeps the mechanisms of `σ` and adds those of `σ'` elsewhere. Lean writes it `σ * σ'`.
+  Geiger et al.'s `Interventional` composes the other way: `I * J` applies `I` first and `J`
+  second, so `J` wins. So the paper's `σ • σ'` acts as Geiger's `σ' * σ` (`ConcreteDo.act_mul`,
+  `IsoConstructive.distributedAct_mul`).
 
 The paper calls Proposition 70 "straightforward to verify" and omits the proof.
 
@@ -27,9 +41,11 @@ The paper calls Proposition 70 "straightforward to verify" and omits the proof.
 * `doQueryUnion`, `VariableAlignment.cellSetHom`, `VariableAlignment.doQueryMap_union`:
   Example 69 (1) and Proposition 70 (a) for `π`.
 * `OpenModel.ConcreteDo.instMonoid`, `ConcreteDo.act_mul`: Example 69 (2), (3).
+* `VariableAlignment.concreteOmega`, `concreteOmega_isPartialHom`: Proposition 70 (a) for `ω`
+  as the paper states it, on all low-level concrete Do-interventions.
 * `VariableAlignment.CellDo.instMonoid`, `VariableAlignment.upHom`, `toLowHom`,
-  `cellDoTransformation_omega_isPartialHom`, `concreteOmega_isPartialHom`: Proposition 70 (a)
-  for `ω`.
+  `cellDoTransformation_omega_isPartialHom`: the same on Do-interventions on cells, the index set
+  of the upward abstraction of Corollary 26.
 * `IsoConstructive.toExact_omega_isPartialHom`, `IsoConstructive.distributedAct_mul`:
   Proposition 70 (b).
 -/
@@ -201,8 +217,7 @@ noncomputable instance instMonoid : Monoid M.ConcreteDo where
 noncomputable def act (d : M.ConcreteDo) : Interventional Val := hard (fix d.vars d.values)
 
 /-- **Examples 69 (2) and (3).** The composite `d • e` acts as Geiger's `act e * act d`: first `e`,
-then `d`, so that `d` wins. So the concrete Do-interventions are closed under composition, and
-the unit acts as the identity. -/
+then `d`, so that `d` wins. So the concrete Do-interventions are closed under composition. -/
 theorem act_mul (d e : M.ConcreteDo) : (d * e).act = e.act * d.act := by
   rw [act, act, act, hard_mul]
   exact congrArg hard (fix_union d.values e.values)
@@ -255,7 +270,7 @@ theorem CellDo.mul_values_right (σ τ : A.CellDo) {y : VL} (hy : y ∉ A.cellSe
 /-- The Do-interventions on cells form a monoid. -/
 noncomputable instance CellDo.instMonoid : Monoid A.CellDo where
   mul_assoc σ τ ν := by
-    refine CellDo.ext' (Set.union_assoc _ _ _) fun y h₁ h₂ ↦ ?_
+    refine CellDo.ext' (Set.union_assoc _ _ _) fun y h₁ _ ↦ ?_
     by_cases hσ : y ∈ A.cellSet σ.vars
     · rw [CellDo.mul_values_left _ _ (A.cellSet_mono Set.subset_union_left hσ),
         CellDo.mul_values_left _ _ hσ, CellDo.mul_values_left _ _ hσ]
@@ -329,16 +344,13 @@ theorem cellDoAct_eq (σ : A.CellDo) : A.cellDoAct σ = σ.toLow.act := rfl
 /-- With non-empty cells, a low-level intervention `Do(π(S) = p)` determines `S` and `p`. -/
 theorem toLowHom_injective (hne : ∀ X, (A.cellOf X).Nonempty) :
     Function.Injective (toLowHom (A := A)) := by
+  -- A non-empty cell tells whether its variable was intervened on.
+  have hsub : ∀ {S T : Set VH}, A.cellSet S = A.cellSet T → S ⊆ T := fun hST X hX ↦ by
+    obtain ⟨y, hy⟩ := hne X
+    exact (mem_cellSet_iff_of_cell hy).1 (hST ▸ (mem_cellSet_iff_of_cell hy).2 hX)
   intro σ τ h
   have hvars : A.cellSet σ.vars = A.cellSet τ.vars := congrArg OpenModel.ConcreteDo.vars h
-  have hST : σ.vars = τ.vars := Set.Subset.antisymm
-    (fun X hX ↦ by
-      obtain ⟨y, hy⟩ := hne X
-      exact (mem_cellSet_iff_of_cell hy).1 (hvars ▸ (mem_cellSet_iff_of_cell hy).2 hX))
-    (fun X hX ↦ by
-      obtain ⟨y, hy⟩ := hne X
-      exact (mem_cellSet_iff_of_cell hy).1 (hvars.symm ▸ (mem_cellSet_iff_of_cell hy).2 hX))
-  refine CellDo.ext' hST fun y hσ hτ ↦ ?_
+  have hST : σ.vars = τ.vars := Set.Subset.antisymm (hsub hvars) (hsub hvars.symm)
   obtain ⟨S, hS, a⟩ := σ
   obtain ⟨T, hT, b⟩ := τ
   cases hST
@@ -346,18 +358,23 @@ theorem toLowHom_injective (hne : ∀ X, (A.cellOf X).Nonempty) :
   rfl
 
 open Classical in
-/-- **Proposition 70 (a), `ω : Do(V_L) → Do(V_H)`.** With non-empty cells, the partial map on all
-low-level concrete Do-interventions that sends `Do(π(S) = p)` to `Do(S = τ(p))`, and is undefined
-elsewhere, is a partial homomorphism. -/
+/-- **The map `ω : Do(V_L) → Do(V_H)` of Proposition 70 (a)**, on all low-level concrete
+Do-interventions, as in the paper. It sends `Do(π(S) = p)` to `Do(S = τ(p))` and is undefined on
+the other low-level interventions. -/
+noncomputable def concreteOmega (d : L.ConcreteDo) : Option H.ConcreteDo :=
+  if h : ∃ σ, toLowHom (A := A) σ = d then some (upHom h.choose) else none
+
+/-- **Proposition 70 (a) for `ω`, as the paper states it.** The partial map `ω` on all low-level
+concrete Do-interventions is a partial homomorphism. Beyond the paper we assume that every cell is
+non-empty, so that `Do(π(S) = p)` determines `S` and `ω` is well defined. -/
 theorem concreteOmega_isPartialHom (hne : ∀ X, (A.cellOf X).Nonempty) :
-    IsPartialHom fun d : L.ConcreteDo ↦
-      if h : ∃ σ, toLowHom (A := A) σ = d then some (upHom h.choose) else none :=
+    IsPartialHom (concreteOmega (A := A)) :=
   isPartialHom_of_injective _ _ (toLowHom_injective hne)
 
 variable [∀ X, Nonempty (ValL X)] [∀ X, Nonempty (ValH X)]
 
-/-- **Proposition 70 (a), the upward abstraction of Corollary 26.** Its partial map `ω` on
-Do-interventions on cells is a homomorphism. -/
+/-- **Proposition 70 (a), on the index set of Corollary 26.** The upward abstraction of
+Corollary 26 is indexed by Do-interventions on cells, and its map `ω` is a homomorphism there. -/
 theorem cellDoTransformation_omega_isPartialHom (h : A.IsConstructive) :
     IsPartialHom (M := A.CellDo) (N := H.ConcreteDo) (cellDoTransformation h).omega :=
   isPartialHom_of_monoidHom upHom
