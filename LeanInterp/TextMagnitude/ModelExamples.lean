@@ -155,12 +155,16 @@ for the tokens `a ∈ A`. The paper fixes the row of `†` by a convention: `†
 structure MarkovChain (A : Type*) [Fintype A] where
   /-- The distribution `p_⊥` of the first symbol. -/
   init : Option A → ℝ
+  /-- The first distribution is nonnegative. -/
   init_nonneg : ∀ c, 0 ≤ init c
+  /-- The first distribution sums to one. -/
   sum_init : ∑ c, init c = 1
   /-- `step n a c = Pₙ(a, c)`: the probability of `c` after a prompt of `n` tokens ending in
   `a`. -/
   step : ℕ → A → Option A → ℝ
+  /-- The matrix entries are nonnegative. -/
   step_nonneg : ∀ n a c, 0 ≤ step n a c
+  /-- Each row sums to one: `Pₙ` is stochastic. -/
   sum_step : ∀ n a, ∑ c, step n a c = 1
 
 namespace MarkovChain

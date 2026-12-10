@@ -51,10 +51,12 @@ theorem body_length_lt (x : Text A N) : x.body.length + x.finished.toNat < N := 
   rw [length_eq] at this
   omega
 
+/-- An unfinished text `⊥a` has `|a| < N`. -/
 theorem body_length_lt_of_unfinished {x : Text A N} (hx : x.finished = false) :
     x.body.length < N := by
   simpa [hx] using x.body_length_lt
 
+/-- A finished text `⊥a†` has `|a| + 1 < N`. -/
 theorem body_length_add_one_lt_of_finished {x : Text A N} (hx : x.finished = true) :
     x.body.length + 1 < N := by
   simpa [hx] using x.body_length_lt
@@ -110,6 +112,7 @@ theorem card_text (hN : 1 ≤ N) :
 `i` from `⊥` in the tree `L`. -/
 noncomputable def layer (i : ℕ) : Finset (Text A N) := {x | x.length = i + 1}
 
+/-- A text is in the layer `L^(i)` exactly when its length is `i + 1`. -/
 theorem mem_layer {i : ℕ} {x : Text A N} : x ∈ layer i ↔ x.length = i + 1 := by
   simp [layer]
 
@@ -249,6 +252,19 @@ theorem card_text_bool_three :
   · rw [card_text (by decide)]; simp [sum_range_succ]
   · rw [card_terminal]; simp [sum_range_succ]
   · rw [card_nonterminal]; simp [sum_range_succ]
+
+/-- **Sanity check of the layers and closed forms** with two tokens and cutoff `3`. The layer
+`L^(1)` holds `⊥a` and `⊥†` (`2 + 1`), and `L^(2)` holds `⊥ab` and `⊥a†` (`4 + 2`). The
+closed forms of Example 3.4 give `2^2 + 2 · 2 + 2 = 10` and `3 · 3 = 2^2 + 2 · 2 + 1`. -/
+theorem card_layer_bool_three :
+    #(layer 1 : Finset (Text Bool 3)) = 3 ∧ #(layer 2 : Finset (Text Bool 3)) = 6 ∧
+      Fintype.card (Text Bool 3) = 2 ^ 2 + 2 * 2 + 2 ∧
+      #(nonterminal : Finset (Text Bool 3)) * (2 + 1) = 2 ^ 2 + 2 * 2 + 1 := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [card_layer (by decide) (by decide)]; simp
+  · rw [card_layer (by decide) (by decide)]; simp
+  · rw [card_text_closed_form (by decide)]; simp
+  · rw [← Fintype.card_bool, card_nonterminal_mul_closed_form (by decide)]; simp
 
 end Text
 

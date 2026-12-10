@@ -31,6 +31,9 @@ Main declarations:
 
 The hypotheses on `q` are `q ≥ 0` and `∑ q = 1`. These say that `q` is a probability vector,
 as in the paper. No other hypothesis is added.
+
+Out of scope: the Introduction also says that `H_t` is strictly concave. No result of the paper
+uses it, so we do not formalize it.
 -/
 
 namespace TextMagnitude

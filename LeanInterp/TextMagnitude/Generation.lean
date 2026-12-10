@@ -154,6 +154,23 @@ theorem mem_terminatingStates_iff [Finite A] {x y : Text A N} (hx : x.finished =
     · rintro ⟨a'', ha'', -⟩
       exact ⟨a'', ha''.symm⟩
 
+/-- **Sanity check of Definition 2.7** with two tokens and cutoff `3`. Both cases occur: the
+unfinished `⊥ true false` has reached the cutoff, and the finished `⊥ true †` stopped early. The
+prompt `⊥ true` itself is not a terminating state of `⊥`. -/
+theorem terminatingStates_root_bool_three :
+    (⟨[true, false], false, by decide⟩ : Text Bool 3) ∈ (root (by decide)).terminatingStates ∧
+      (⟨[true], true, by decide⟩ : Text Bool 3) ∈ (root (by decide)).terminatingStates ∧
+      (⟨[true], false, by decide⟩ : Text Bool 3) ∉ (root (by decide)).terminatingStates := by
+  refine ⟨(mem_terminatingStates_iff rfl).2 (Or.inl ⟨rfl, [true, false], rfl, rfl⟩),
+    (mem_terminatingStates_iff rfl).2 (Or.inr ⟨rfl, [true], rfl, by decide⟩), fun h => ?_⟩
+  rcases (mem_terminatingStates_iff rfl).1 h with ⟨-, a', ha', hlen⟩ | ⟨hf, -⟩
+  · have := congrArg List.length ha'
+    simp only [root, List.length_cons, List.length_nil, List.nil_append] at this hlen
+    rw [length_eq] at hlen
+    simp at hlen
+    omega
+  · exact absurd hf (by decide)
+
 end Text
 
 namespace LanguageModel
@@ -179,8 +196,7 @@ theorem pathProb_eq_prod (a b : List A) :
     · simp
 
 /-- **Definition 2.8 in the paper's product form** (Equation 1). The paper writes
-`π(y | x) = ∏_{i = 1}^{k} p(a_{t+i} | y_{<t+i})`, where `x = ⊥a₁ ⋯ a_t` is an unfinished
-prefix of `y`, `k = |y| - |x|` is the number of new symbols, and `y_{<t+i}` is `y` cut before
+`π(y | x) = ∏_{i = 1}^{k} p(a_{t+i} | y_{<t+i})`, where `x = ⊥a₁ ⋯ a_t` is a prefix of `y`, `k = |y| - |x|` is the number of new symbols, and `y_{<t+i}` is `y` cut before
 its symbol `a_{t+i}`.
 
 In Lean we count from `0`. Let `t = |x.body|`. The `i`-th factor, for `i < k`, is the
@@ -188,9 +204,12 @@ probability of the new symbol `y.body[t + i]?` after the prompt made of the firs
 tokens of `y`. The new symbol is a token `some a`, or `none` (that is, `†`) for the last
 symbol of a finished `y`. When `x = y` the product is empty and equals `1`, the first case of
 Equation 1. -/
-theorem prob_eq_prod {x y : Text A N} (h : x ≤ y) (hx : x.finished = false) :
+theorem prob_eq_prod {x y : Text A N} (h : x ≤ y) :
     p.prob y x = ∏ i ∈ range (y.length - x.length),
       p.next (y.body.take (x.body.length + i)) y.body[x.body.length + i]? := by
+  -- A finished prefix of `y` is `y` itself: both sides are `1`.
+  rcases Text.le_iff.1 h with rfl | ⟨hx, -⟩
+  · simp
   obtain ⟨u, hu⟩ := Text.body_prefix_of_le h
   have hdrop : y.body.drop x.body.length = u := by rw [← hu]; simp
   have hylen : y.body.length = x.body.length + u.length := by rw [← hu, List.length_append]
@@ -211,7 +230,7 @@ Generating the finished text `⊥ true †` from `⊥` has probability
 theorem prob_true_stop_from_root (p : LanguageModel Bool) :
     p.prob (⟨[true], true, by decide⟩ : Text Bool 3) (Text.root (by decide)) =
       p.next [] (some true) * p.next [true] none := by
-  rw [p.prob_eq_prod (Text.root_le _ _) rfl]
+  rw [p.prob_eq_prod (Text.root_le _ _)]
   simp [Text.root, Text.length_eq, prod_range_succ]
 
 /-! ### Proposition 2.9 -/
