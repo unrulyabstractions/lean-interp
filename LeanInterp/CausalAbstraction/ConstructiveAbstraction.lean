@@ -132,7 +132,11 @@ by cell gives exactly the solutions of `H_{ω^π(x_L)}`.
 
 We state the commuting condition on the syntax of hard interventions. When every low-level
 variable has two values, this is the commuting condition of Definition 25 for the partial map
-on interventionals that `ω^π` defines (`isConstructiveAbstraction_iff`). -/
+on interventionals that `ω^π` defines (`isConstructiveAbstraction_iff`).
+
+This checks only the commuting condition (Equation 3). The other conditions of Definition 25
+(intervention algebras, surjectivity of `τ` and `ω`, monotonicity of `ω`) are not part of this
+definition. -/
 def IsConstructiveAbstraction [∀ X, Nonempty (ValL X)] (L : CausalModel ValL)
     (H : CausalModel ValH) (A : Alignment ValL ValH) : Prop :=
   ∀ xL xH, A.interventionMap xL = some xH → SolutionsCorrespond A.tau L (hard xL) H (hard xH)
