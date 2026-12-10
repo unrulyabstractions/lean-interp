@@ -344,6 +344,20 @@ theorem exists_node_of_pathAvoiding {V : S.Var} {b : B} (hp : S.PathAvoiding A V
       rw [harg, srcVar_inr] at this
       exact ⟨n, this, ReflTransGen.head ⟨P, hmem, harg⟩ hkm⟩
 
+/-- A node with a path to an output has a path in the causal graph to an output variable. -/
+theorem reaches_edgePath {n : D.Node} (h : D.Reaches n) :
+    ∃ b : B, ReflTransGen S.Edge (D.label n) b.val := by
+  obtain ⟨b, m, hm, hnm⟩ := h
+  have hmb : D.label m = b.val := by have := D.srcVar_out b; rwa [hm] at this
+  exact ⟨b, hmb ▸ hnm.lift D.label fun _ _ h ↦ D.edge_of_feeds h⟩
+
+/-- A node that feeds, through a chain of nodes, a node with a path to an output has a path to
+an output. -/
+theorem reaches_of_reflTransGen {n m : D.Node} (h : ReflTransGen D.Feeds n m)
+    (hm : D.Reaches m) : D.Reaches n := by
+  obtain ⟨b, k, hk, hmk⟩ := hm
+  exact ⟨b, k, hk, h.trans hmk⟩
+
 /-- In a network diagram, every node with a path to an output carries a variable that reaches
 the outputs while avoiding the inputs. -/
 theorem reachesAvoiding_of_reaches {D : Diagram S A B} (hD : D.IsNetwork) {n : D.Node}
