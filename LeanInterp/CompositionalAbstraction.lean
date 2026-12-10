@@ -1,6 +1,7 @@
 import LeanInterp.CompositionalAbstraction.Semantics
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
+import LeanInterp.CompositionalAbstraction.Component
 import LeanInterp.CompositionalAbstraction.Causal.OpenModel
 import LeanInterp.CompositionalAbstraction.Causal.ExactTransformation
 import LeanInterp.CompositionalAbstraction.Causal.Constructive
@@ -8,8 +9,10 @@ import LeanInterp.CompositionalAbstraction.Causal.Bridge
 import LeanInterp.CompositionalAbstraction.Causal.Interchange
 import LeanInterp.CompositionalAbstraction.Causal.Counterfactual
 import LeanInterp.CompositionalAbstraction.Causal.Distributed
+import LeanInterp.CompositionalAbstraction.Causal.MechanismLevel
 import LeanInterp.CompositionalAbstraction.Examples.Toy
 import LeanInterp.CompositionalAbstraction.Examples.InputMechanism
+import LeanInterp.CompositionalAbstraction.Examples.SimpleNotExtraSimple
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -23,6 +26,8 @@ result of the paper to its Lean name.
 * `Model`: signatures, models of queries, compositional models, abstract queries (Section 3).
 * `Abstraction`: type alignments, downward and upward abstractions, their composition, the
   natural-transformation reading, Propositions 17, 18 and 78 (Section 4, Appendix F.1).
+* `Component`: component-level abstraction, Proposition 47, strict abstractions (Sections 6 and
+  6.1).
 * `Causal.OpenModel`: deterministic open causal models on top of Geiger et al.'s causal models;
   input-output and Do-queries (Sections 3.1 and 3.2).
 * `Causal.ExactTransformation`: exact transformations, Proposition 22, strong causal abstraction
@@ -36,6 +41,9 @@ result of the paper to its Lean name.
   `PMF` encoding (Section 5.4).
 * `Causal.Distributed`: parallel mechanism channels, Lemma 40, model induction, Proposition 43
   (Section 5.5.1).
+* `Causal.MechanismLevel`: the graph conditions of Definition 49 and the mechanism-by-mechanism
+  equation of Remark 56 (Section 6.2).
 * `Examples.Toy`: a downward abstraction between two tiny function models.
 * `Examples.InputMechanism`: Geiger's constructive abstraction is strictly stronger than L-T's.
+* `Examples.SimpleNotExtraSimple`: Example 54, a simple partition that is not extra-simple.
 -/
