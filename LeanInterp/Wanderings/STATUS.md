@@ -3,7 +3,9 @@
 This folder formalizes Sections 5, 6 and 7 of the paper, and the appendix side quest that
 Section 6 relies on. Sections 1 to 4 are out of scope. We use from them only the valid
 strings of Equation 3.2, the continuation probabilities of Equation 3.7, and the hom of
-Equations 4.2 and 4.3, because Equation 6.1 needs them.
+Equations 4.2 and 4.3, because Equation 6.1 needs them. For the spectral distance of Section 6
+we also build a minimal piece of Section 4: Equations 4.5 to 4.8 on a finite set of prompts
+(`Spectral`).
 
 Every file builds with no placeholder proofs and no new axioms. One claim is stated and
 left open: footnote 32 (see below).
@@ -81,13 +83,13 @@ full).
 | "the observations of two models are objects of one category" | `compareModels`, `compareModels_residual` | proved (holds by definition, as in the paper) |
 | Eq. 6.2, inherent interpretability | `Understandability.InherentlyInterpretable` | defined (`≪` is a parameter) |
 | Understanding as a map `𝔼_verbatim → 𝔼_gist` | `Interpretation` | covered by the general definition |
-| Causal-structural versus mechanistic-structural | (prose) | out of scope: a classification, no claim |
+| Causal-structural versus mechanistic-structural | (prose) | out of scope: a classification, no claim. Proposed reading: a claim is causal-structural when it bounds the residuals of Section 6, which see the mechanism only through edited observations, and mechanistic-structural when it is a property of the mechanism transport `𝕀𝕄` itself, such as being full, faithful or an equivalence. |
 | Eq. 6.3, restriction `ι : 𝒦 ↪ ℐ`; one prompt `ι : 1 → ℐ` | `pointAt`, `Explanation.restrict`, `Explanation.ofMechanism_restrict` | defined |
 | Eq. 6.4, `𝕀(ι)`, reindexing then interpreting | `Interpretation.restrict`, `Interpretation.restrict_comp` | proved |
 | Eq. 6.4, submechanism `(𝕄)_ι` | `reachedInputs`, `submechanism`, `Explanation.localize`, `.localize_prediction` | our reading (see gap 3); proved |
 | Eq. 6.5, coherence restricts | `BasicInterpretation.observationGap_restrict` | proved (holds by definition, as in the paper) |
 | Restriction cannot raise the residual (implicit in Locality) | `BasicInterpretation.observationalResidual_restrict_le` | proved |
-| Sheaf-theoretic gluing of local explanations | none | out of scope: the paper calls it a speculation and gives no definition |
+| Sheaf-theoretic gluing of local explanations | none | out of scope: the paper calls it a speculation and gives no definition. Proposed reading: cover the index category by restrictions `ι_k : 𝒦_k ↪ ℐ` that together reach every case; local interpretations that agree on the overlaps glue to a unique global interpretation, whose observational residual is the supremum of the local ones. |
 | Eq. 6.6, `𝘲 : 𝒴 → 𝒴 / ker(𝘐𝕐)`, `𝔼_lossy` | `collapse`, `quotientMap`, `lossyMechanism`, `collapseFactor`, `transport_eq_factor_comp_quotientMap`, `collapseFactor_injective` | proved |
 | "faithful modulo `𝘐𝕐^lossy`" | `transport_comp_eq_iff` | proved |
 | "even if our proxy had exact observations, … could never recover" | `exactProxy_cannot_distinguish` | proved |
@@ -146,8 +148,8 @@ full).
 | Perfect causal transport | `isCausallyFaithful_zero_of_perfect` | proved |
 | "a mechanism is only observable through its evaluations" | `mechanism_not_determined_by_observations` | proved (our precise reading) |
 | "Same causal structure ⇒ not causally identifiable" | `state_not_determined_by_edits` | sanity check: one toy model with a blind readout, not the general claim |
-| "Same distributional layer" (citing Zennaro) | none | out of scope: refers to an external framework |
-| SCMs, factored space models, causal spaces | none | out of scope: pointers to other work |
+| "Same distributional layer" (citing Zennaro) | none | out of scope: refers to an external framework. Proposed reading: `𝔼_t` and `𝔼_p` share a distributional layer under a study when `𝘐𝕐^𝑱 ∘ edit_t(𝕐_t) = edit_p(𝕐_p)` for every pairing of the study and for the identity pairing. |
+| SCMs, factored space models, causal spaces | none | out of scope: pointers to other work. Proposed reading: an acyclic structural causal model gives a `StatefulMechanism` whose states are joint assignments of its variables and whose edits are hard interventions, so every residual of Section 6 applies to it unchanged. |
 
 ## Appendix: side quest into mechanistic sameness
 
@@ -155,7 +157,7 @@ full).
 |---|---|---|
 | Bijective on objects gives an isomorphism | `SideQuest.discreteBijection_strictInverses` (isomorphism), `SideQuest.discreteEquivalenceOfBijection` (equivalence) | proved |
 | "we have two possible isomorphisms" | `SideQuest.card_discrete_isomorphisms` (bijections), `SideQuest.discreteIsoEquiv` (every isomorphism of discrete categories in `Cat` comes from a unique bijection), `SideQuest.card_discrete_category_isomorphisms` | proved |
-| Dropping objects is not a functor | none | out of scope: a functor is total by definition |
+| Dropping objects is not a functor | none | out of scope: a functor is total by definition. Proposed reading: an assignment defined on only some objects is a functor out of the full subcategory on those objects, and it extends to `𝒞` only after we choose images for the dropped objects. |
 | `r ∘ s = id`, `s ∘ r = id` gives `a ≅ b` | `SideQuest.isoOfInverseArrows` | proved |
 | Example 1), fully faithful | `example` in `SideQuest` (identity of the parallel pair) | proved |
 | Example 2), full but not faithful | `SideQuest.parallelArrowsCollapse`, `_full`, `_not_faithful` | proved |
@@ -170,7 +172,7 @@ full).
 | Iso unit and counit give an equivalence | `Explanation.PrecisionPair.toEquivalence` (and Mathlib's `Equivalence.mk`) | proved |
 | Isomorphism of categories gives equivalence | `SideQuest.equivalenceOfStrictInverses` | proved |
 | "Equivalence is weaker than isomorphism" | `SideQuest.equivalent_not_isomorphic` | proved |
-| Higher categories, "infinitely many levels" | none | out of scope: no precise claim |
+| Higher categories, "infinitely many levels" | none | out of scope: no precise claim. Proposed reading: sameness at level `n` is equivalence of `n`-categories, each level is strictly weaker than the one before (equality, isomorphism, equivalence, biequivalence, and so on), and the chain never stabilises. |
 
 ## Section 7: interpreting circuit tracing
 
@@ -179,7 +181,7 @@ full).
 | Eq. 7.1, prompts and next-token distributions | `CircuitTracing.NextTokenDistribution`, `CircuitTracing.mechanismExplanation` | defined |
 | `𝔼_t`, `𝔼_glob`, `𝔼_local`, `𝔼_w` | `CircuitTracing.Setting`, `.targetExplanation`, `.globalExplanation`, `.localExplanation`, `.globalWeightsExplanation` | defined |
 | Eqs. 7.2, 7.3, `ι : 1 → ℐ`, `x_local = 𝕏 ∘ ι` | `pointAt`, `CircuitTracing.Setting.localExplanation_evaluation` | proved |
-| `𝔼_att`, the local attribution graph explanation | none | not formalized as an explanation: the paper gives no mechanism `m_att` beyond Eq. 7.13, formalized below |
+| `𝔼_att`, the local attribution graph explanation | none | not formalized as an explanation: the paper gives no mechanism `m_att` beyond Eq. 7.13, formalized below. Proposed reading: `𝔼_att = (m_att, x_local, y_local)` on the single prompt, where `m_att` sends the source activations to `∑_s activation(s) · virtualWeight(s)` over the edges kept after super-nodes and pruning. |
 | Eq. 7.4, `𝘨 = argmax` | `CircuitTracing.IsArgmax`, `.exists_argmax` | proved |
 | "non-injective map with very coarse partitions" | `CircuitTracing.argmax_not_injective` | proved |
 | Eq. 7.5, top-1 view, identification up to `ker(𝘨)` | `CircuitTracing.top1View`, `.sameTop1_iff` | proved |
@@ -193,12 +195,27 @@ full).
 | Eq. 7.13, edges are activation times virtual weight | `CircuitTracing.attributionEdge`, `.sum_attributionEdge` | sanity check: holds by definition (`rfl`) once the input is modelled as linear |
 | Eq. 7.13, super-nodes keep totals | `CircuitTracing.superNodes_preserve_total` | proved |
 | Eq. 7.13, pruning loses exactly the pruned edges | `CircuitTracing.pruning_error` | proved |
-| Eq. 7.14, global-weights model, interference | none | out of scope: a qualitative remark |
+| Eq. 7.14, global-weights model, interference | none | out of scope: a qualitative remark. Proposed reading: interference is the observational residual of `𝕀𝕄^{glob→w}`, and the claim is that this residual is positive on every prompt where two features with nonzero virtual weight co-activate differently from how the weights assume. |
 | Eq. 7.15, composing interpretations | `MechanismInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`; `BasicInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`, `.comp_observationGap_restrict` | proved (`comp_observationGap_restrict` holds by definition) |
 | Errors accumulate along a chain (not in the paper) | `BasicInterpretation.observationalResidual_comp_le` | proved |
 | Figure 10, footnote 49, ablation defect is the effect size | `CircuitTracing.ablation_defect_eq` | sanity check: holds by definition once ablation is modelled as the edit |
 | Figure 12, zero-size perturbation has zero defect | `CircuitTracing.zeroPerturbation_defect` | sanity check: the identity edit in both worlds; a direct instance of `gapSize_self` |
-| KL versus top-1 orderings across dictionaries; Pearson and Spearman correlations; cosine similarity | none | out of scope: empirical claims about the circuit tracing paper's data |
+| KL versus top-1 orderings across dictionaries; Pearson and Spearman correlations; cosine similarity | none | out of scope: empirical claims about the circuit tracing paper's data. Proposed reading: each correlation is a lossy interpretation from the ablation effect `y_{D_KL}` to the influence score, and the empirical claim is a bound on its residual over the prompts studied, which only data can check. |
+
+## Proposed precise readings
+
+The paper makes no precise claim in the rows below, so they stay out of scope. For each, we
+propose one precise reading the author could adopt. None of them is formalized.
+
+* **Causal-structural versus mechanistic-structural (Section 6).** A claim is causal-structural when it bounds the residuals of Section 6, which see the mechanism only through edited observations, and mechanistic-structural when it is a property of the mechanism transport `𝕀𝕄` itself, such as being full, faithful or an equivalence.
+* **Sheaf-theoretic gluing (Section 6, Locality).** Cover the index category by restrictions `ι_k : 𝒦_k ↪ ℐ` that together reach every case; local interpretations that agree on the overlaps glue to a unique global interpretation, whose observational residual is the supremum of the local ones.
+* **"Same distributional layer" (Section 6, citing Zennaro).** `𝔼_t` and `𝔼_p` share a distributional layer under a study when `𝘐𝕐^𝑱 ∘ edit_t(𝕐_t) = edit_p(𝕐_p)` for every pairing of the study and for the identity pairing.
+* **SCMs, factored space models, causal spaces (Section 6).** An acyclic structural causal model gives a `StatefulMechanism` whose states are joint assignments of its variables and whose edits are hard interventions, so every residual of Section 6 applies to it unchanged.
+* **Dropping objects is not a functor (appendix).** An assignment defined on only some objects is a functor out of the full subcategory on those objects, and it extends to `𝒞` only after we choose images for the dropped objects.
+* **Higher categories, "infinitely many levels" (Section 6 and appendix).** Sameness at level `n` is equivalence of `n`-categories, each level is strictly weaker than the one before (equality, isomorphism, equivalence, biequivalence, and so on), and the chain never stabilises.
+* **`𝔼_att`, the local attribution graph (Section 7).** `𝔼_att = (m_att, x_local, y_local)` on the single prompt, where `m_att` sends the source activations to `∑_s activation(s) · virtualWeight(s)` over the edges kept after super-nodes and pruning.
+* **Eq. 7.14, interference in the global-weights model (Section 7).** Interference is the observational residual of `𝕀𝕄^{glob→w}`, and the claim is that this residual is positive on every prompt where two features with nonzero virtual weight co-activate differently from how the weights assume.
+* **Empirical claims about the circuit tracing paper's data (Section 7).** Each correlation is a lossy interpretation from the ablation effect `y_{D_KL}` to the influence score, and the empirical claim is a bound on its residual over the prompts studied, which only data can check.
 
 ## Open
 
