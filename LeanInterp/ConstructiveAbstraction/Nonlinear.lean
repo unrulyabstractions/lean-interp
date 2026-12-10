@@ -22,10 +22,10 @@ This file proves the mathematical content of that construction.
   Assumption 5 the formula `I_T(g_T(n)) = s_T(n) - g_T(n)` defines a function. It attains the
   macro shift on `U_T`, `s_T` solves the intervened model, and under Assumption 6 it is the only
   solution whose mechanism output lies in `U_T`.
-* `theorem6_bound` is Theorem 6: the error bound for a numerically approximated implementation.
 
 `Theorem5.lean` proves that the ODE has a unique solution on `[0, T]` and chains these pieces into
-Theorem 5 and the correctness of Algorithm 1.
+Theorem 5 and the correctness of Algorithm 1. `Theorem6.lean` bounds the error of a numerical
+implementation.
 -/
 
 namespace ConstructiveAbstraction
@@ -173,60 +173,6 @@ theorem theorem5_construction {p : X → Xbar} {c : Xbar} (h5 : ConsistentInterv
     rw [hx'eq, hnn]
 
 end Construction
-
-/-! ## Theorem 6 -/
-
-section Approximation
-
-variable {X N : Type*} [NormedAddCommGroup X] [NormedAddCommGroup N]
-
-/-- **Theorem 6 (approximation accuracy).** Let `ŝ_T` approximate the terminal state map `s_T`
-within `εₛ` on a set `K` of noise values. Assume that on `K` the mechanism is `L_f`-Lipschitz in the
-state, `s_T` is `Lₛ`-Lipschitz, and `g_T(n) = f(s_T(n), n)` has a `κ`-Lipschitz inverse
-(`‖n - n'‖ ≤ κ ‖g_T(n) - g_T(n')‖`). Let `u = g_T(n)` with `n ∈ K`, and let a numerical inverse
-solver return `n̂ ∈ K` with `‖ĝ_T(n̂) - u‖ ≤ ε_inv`, where `ĝ_T(n) = f(ŝ_T(n), n)`. Then the
-approximate intervention `Î_T(u) = ŝ_T(n̂) - u` is within
-`(1 + Lₛ κ L_f) εₛ + Lₛ κ ε_inv` of `I_T(u) = s_T(n) - u`. The Lipschitz constants are taken
-nonnegative, as the paper implicitly does.
-
-The Euler-scheme `O(h)` corollary of Theorem 6 is a numerical-analysis statement and is not
-formalized. -/
-theorem theorem6_bound {f : X → N → X} {sT sHat : N → X} {K : Set N} {εs εinv Lf Ls κ : ℝ}
-    (hLf : 0 ≤ Lf) (hLs : 0 ≤ Ls) (hκ : 0 ≤ κ) (happrox : ∀ n ∈ K, ‖sHat n - sT n‖ ≤ εs)
-    (hf : ∀ n ∈ K, ∀ x x', ‖f x n - f x' n‖ ≤ Lf * ‖x - x'‖)
-    (hs : ∀ n ∈ K, ∀ n' ∈ K, ‖sT n - sT n'‖ ≤ Ls * ‖n - n'‖)
-    (hinv : ∀ n ∈ K, ∀ n' ∈ K, ‖n - n'‖ ≤ κ * ‖f (sT n) n - f (sT n') n'‖)
-    {n nHat : N} (hn : n ∈ K) (hnHat : nHat ∈ K) {u : X} (hu : u = f (sT n) n)
-    (hsolver : ‖f (sHat nHat) nHat - u‖ ≤ εinv) :
-    ‖(sHat nHat - u) - (sT n - u)‖ ≤ (1 + Ls * κ * Lf) * εs + Ls * κ * εinv := by
-  -- The forward error of the approximate mechanism output: `‖ĝ_T(n̂) - g_T(n̂)‖ ≤ L_f εₛ`.
-  have hforward : ‖f (sT nHat) nHat - f (sHat nHat) nHat‖ ≤ Lf * εs := by
-    calc ‖f (sT nHat) nHat - f (sHat nHat) nHat‖
-        ≤ Lf * ‖sT nHat - sHat nHat‖ := hf nHat hnHat _ _
-      _ ≤ Lf * εs := by
-        rw [norm_sub_rev]; exact mul_le_mul_of_nonneg_left (happrox nHat hnHat) hLf
-  -- The inverse step: `‖n̂ - n‖ ≤ κ (L_f εₛ + ε_inv)`.
-  have hnoise : ‖nHat - n‖ ≤ κ * (Lf * εs + εinv) := by
-    calc ‖nHat - n‖ ≤ κ * ‖f (sT nHat) nHat - f (sT n) n‖ := hinv nHat hnHat n hn
-      _ ≤ κ * (Lf * εs + εinv) := by
-        apply mul_le_mul_of_nonneg_left _ hκ
-        rw [← hu]
-        calc ‖f (sT nHat) nHat - u‖
-            = ‖(f (sT nHat) nHat - f (sHat nHat) nHat) + (f (sHat nHat) nHat - u)‖ := by
-              congr 1; abel
-          _ ≤ ‖f (sT nHat) nHat - f (sHat nHat) nHat‖ + ‖f (sHat nHat) nHat - u‖ :=
-              norm_add_le _ _
-          _ ≤ Lf * εs + εinv := add_le_add hforward hsolver
-  -- Put the two errors together.
-  calc ‖(sHat nHat - u) - (sT n - u)‖ = ‖(sHat nHat - sT nHat) + (sT nHat - sT n)‖ := by
-        congr 1; abel
-    _ ≤ ‖sHat nHat - sT nHat‖ + ‖sT nHat - sT n‖ := norm_add_le _ _
-    _ ≤ εs + Ls * (κ * (Lf * εs + εinv)) :=
-        add_le_add (happrox nHat hnHat)
-          ((hs nHat hnHat n hn).trans (mul_le_mul_of_nonneg_left hnoise hLs))
-    _ = (1 + Ls * κ * Lf) * εs + Ls * κ * εinv := by ring
-
-end Approximation
 
 end Nonlinear
 

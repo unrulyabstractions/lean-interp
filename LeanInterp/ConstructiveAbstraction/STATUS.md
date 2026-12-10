@@ -29,12 +29,13 @@ Read the files in this order.
    Remark 2.
 5. `Examples/Retail.lean`. The motivating example of Section 4, with concrete matrices. Start here
    if you want to see the concepts on numbers first.
-6. `Nonlinear.lean` (Section 6 and Appendix C.5). The calculus and algebra of Theorem 5, and
-   Theorem 6.
+6. `Nonlinear.lean` (Section 6 and Appendix C.5). The calculus and algebra of Theorem 5.
 7. `Theorem5.lean` (Appendices A and C.5). The ODE of Theorem 5 has a unique solution, Theorem 5
    holds in full, and Algorithm 1 is correct. It uses two general files: `Analysis/PseudoInverse.lean`
    (the pseudo-inverse is smooth under constant rank) and `Analysis/GlobalODE.lean` (global
    existence for ODEs with linear growth). Mathlib has neither.
+   `Theorem6.lean` (Appendix C.5) bounds the error of a numerical implementation, with the Euler
+   corollaries from `Analysis/Euler.lean`.
 8. `AuditEdit.lean` (Section 7). Auditing versus editing, the interpretability illusion, and the
    least-squares residual.
 9. `Bridge.lean`. The links to Geiger et al. and to Lorenz and Tull.
@@ -133,8 +134,10 @@ scope**: not formalized, with the reason.
 | Proof of Thm. 5: "the constant-rank assumption implies that `H†` is continuously differentiable" | `contDiff_of_isMinNormSolution`, `contDiffAt_of_isMinNormSolution`, `Nonlinear.locallyLipschitz_velocity` | `Analysis/PseudoInverse.lean`, `Theorem5.lean` | proved: if `H(x)`, `c(x)` are `Cⁿ`, the rank of `H(x)` is (locally) constant and `c(x)` is in its range, then the minimum-norm solution `H(x)† c(x)` is `Cⁿ`; the target space needs no inner product |
 | Proof of Thm. 5: Gronwall bound, "trajectories remain bounded on finite time intervals and extend to `[0, T]`" | `norm_le_gronwallBound_of_linearGrowth`, `exists_hasDerivWithinAt_Icc_of_linearGrowth`, `eqOn_Icc_of_locallyLipschitz` | `Analysis/GlobalODE.lean` | proved for a locally Lipschitz field with linear growth on a proper (for example finite-dimensional) normed space; by truncating the field with a radial retraction rather than by continuing a maximal solution |
 | Thm. 5 in full (ODE, alignment, noise preservation, construction) | `Nonlinear.Theorem5Hypotheses`, `theorem5_ivp`, `theorem5_alignment`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved; differentiability of `f`, `q` is asked in the state for each noise value (the paper asks joint `C²`); `s₀` need not be differentiable; `N` is any type; sanity check `Theorem5Example.hypotheses_hold` (a model on `ℝ³` where all hypotheses and Assumptions 5, 6 hold) |
-| Thm. 6 (approximation accuracy), main bound | `Nonlinear.theorem6_bound` | `Nonlinear.lean` | proved, with Lipschitz constants `L_f, L_s, κ ≥ 0` assumed (the paper leaves this implicit) |
-| Thm. 6, Euler scheme `O(h)` and `O(h^ℓ)` corollaries | none | | out of scope: numerical analysis of a discretization |
+| Thm. 6 (approximation accuracy), main bound | `Nonlinear.theorem6_bound` | `Theorem6.lean` | proved, with Lipschitz constants `L_f, L_s, κ ≥ 0` assumed (the paper leaves this implicit) |
+| Thm. 6, "explicit Euler integration ... satisfies `max_j sup_n ‖ŝ_{jh}(n) − s_{jh}(n)‖ ≤ C_s h`" | `eulerIterates`, `norm_localTruncation_le`, `euler_error_le`, `euler_error_le_mul`, `exists_euler_error_le` | `Analysis/Euler.lean` | proved: error `≤ (B h/2)((1 + hK)^j − 1) ≤ (B/2)(e^{KT} − 1) h` when the field is `K`-Lipschitz on a tube of radius `ρ` around the trajectory, `‖V‖ ≤ B` on it, and `(Bh/2)(e^{KT} − 1) ≤ ρ`; for a locally Lipschitz field on a proper space, some `C` and `h₀ > 0` work for all `h ≤ h₀` ("for sufficiently small h"); uniformity over noise values follows when the constants are uniform, which `theorem6_euler` assumes (the paper derives it from compactness and continuous dependence on the noise); sanity check `euler_exp_sanity` |
+| Thm. 6, "consequently `sup ‖Î_T(u) − I_T(u)‖ = O(h + ε_inv)`" | `Nonlinear.theorem6_euler`, `theorem6_euler_sanity` | `Theorem6.lean` | proved with explicit constant `(1 + Lₛ κ L_f)(B/2)(e^{L_V T} − 1) h + Lₛ κ ε_inv`, for `N` Euler steps with `N h = T` |
+| Thm. 6, "a uniform solution-map error `O(h^ℓ)` yields intervention error `O(h^ℓ + ε_inv)`" | `Nonlinear.theorem6_rate` | `Theorem6.lean` | proved: error `≤ max((1 + Lₛ κ L_f) C, Lₛ κ)(h^ℓ + ε_inv)` |
 | Algorithm 1 (Structural Alignment Integration) and its "Ensure" clause | `Nonlinear.velocity`, `trajectory`, `terminalState`, `structuralAlignmentIntegration`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved with exact integration in Step 2: the returned intervention attains the macro shift `T ī` on `U_T` and preserves `q`; the numerical integration is covered by Theorem 6 and the Euler bound |
 
 ### Section 7: auditing versus editing
