@@ -455,6 +455,18 @@ noncomputable def extensions (x : Text A N) : Finset (Text A N) :=
 theorem mem_extensions {x y : Text A N} : y ∈ x.extensions ↔ x ≤ y := by
   simp [extensions]
 
+/-- A finished text extends only to itself: `L_x = {x}` (Section 2.1). -/
+theorem extensions_of_finished {x : Text A N} (hx : x.finished = true) :
+    x.extensions = {x} := by
+  ext y
+  rw [mem_extensions, Finset.mem_singleton]
+  constructor
+  · intro h
+    rcases le_iff.1 h with rfl | ⟨hx', -⟩
+    · rfl
+    · simp [hx] at hx'
+  · rintro rfl; exact le_rfl
+
 /-- **The terminating states `T(x)`** (Definition 2.7): the texts that extend `x` and that
 the model cannot extend further. These are the finished extensions of `x` and the unfinished
 extensions of length `N`. They correspond to the possible outputs of the model on the prompt

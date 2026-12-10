@@ -16,6 +16,7 @@ Main declarations:
 
 * `coinModel`: the language model.
 * `textHT`: the text `⊥HT`, with `π(⊥HT | ⊥) = 1/8` (`prob_textHT`).
+* `prob_mul_lt`: the composition law of Proposition 2.16 can be strict.
 * `perplexity_textHT`: Section 4's perplexity formula applied to `⊥HT`.
 * `diversity_halfHalf`: Section 4's diversity formula on two equally likely outputs.
 -/
@@ -67,6 +68,26 @@ theorem perplexity_textHT :
   rw [coinModel.perplexity_eq_inv_zeta one_le_N textHT (by rw [hlen]; norm_num) hpos, hlen,
     coinModel.zeta_apply (by norm_num), prob_textHT]
   norm_num
+
+/-- The text `⊥H`. -/
+def textH : Text Bool N := ⟨[true], false, by simp [stringLength, N]⟩
+
+/-- The text `⊥HH`. -/
+def textHH : Text Bool N := ⟨[true, true], false, by simp [stringLength]⟩
+
+/-- **Composition can lose probability** (Section 2.15, footnotes 3 and 4). From `x = ⊥H`, both
+`y = ⊥HH` and `z = ⊥HT` are likely, but `z` does not extend `y`. So
+`π(y | x) π(z | y) = 1/2 · 0 < 1/4 = π(z | x)`: the composition law of Proposition 2.16 is a
+strict inequality here. -/
+theorem prob_mul_lt :
+    coinModel.prob textHH textH * coinModel.prob textHT textHH < coinModel.prob textHT textH := by
+  have hHH : textH ≤ textHH := (Text.le_iff_of_unfinished rfl).2 ⟨[true], rfl⟩
+  have hHT : textH ≤ textHT := (Text.le_iff_of_unfinished rfl).2 ⟨[false], rfl⟩
+  have hnot : ¬ textHH ≤ textHT := fun h => by
+    have := Text.body_prefix_of_le h
+    simp [textHH, textHT] at this
+  rw [coinModel.prob_of_not_le hnot, mul_zero, coinModel.prob_of_unfinished hHT rfl]
+  simp [textH, textHT, LanguageModel.stopFactor, coinModel, coin]
 
 /-- The finished text `⊥H†`. -/
 def textHStop : Text Bool N := ⟨[true], true, by simp [stringLength]⟩
