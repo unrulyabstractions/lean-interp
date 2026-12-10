@@ -23,6 +23,7 @@ a renaming (`QC.relabel`), so all of its laws reduce to equations between functi
 * `QC.comonObj`, `QC.isCommComonObj`: copying and discarding form a commutative comonoid on every
   classical system.
 * `QC.copy_tensor`: copying a pair copies each component.
+* `QC.copy_discard_left`, `QC.copy_discard_right`: copying and discarding one copy does nothing.
 * `QC.classicalPart`, `QC.ClassicalQC`: the full subcategory of classical systems. It is a
   `CopyDiscardCategory` (`QC.classicalCopyDiscard`) and a `MarkovCategory`
   (`QC.classicalMarkov`), with the copies of `QC`.
@@ -142,6 +143,16 @@ theorem copy_tensor (B : QC) [Unique B.quantum] :
   simp only [tensorμ, copy, tensorHom_def', tensorHom_relabel, associator_hom_eq,
     associator_inv_eq, braiding_hom_eq, whiskerLeft_relabel, whiskerRight_relabel, relabel_comp]
   exact relabel_eq_relabel rfl _ _
+
+variable (A)
+
+/-- Copying and then discarding the second copy does nothing. -/
+theorem copy_discard_right : copy A ≫ (A ◁ discard A) ≫ (ρ_ A).hom = 𝟙 A := by
+  rw [← counit_eq, ← comul_eq, ← Category.assoc, ComonObj.comul_counit, Iso.inv_hom_id]
+
+/-- Copying and then discarding the first copy does nothing. -/
+theorem copy_discard_left : copy A ≫ (discard A ▷ A) ≫ (λ_ A).hom = 𝟙 A := by
+  rw [← counit_eq, ← comul_eq, ← Category.assoc, ComonObj.counit_comul, Iso.inv_hom_id]
 
 /-! ## The classical part of `QC` is a Markov category -/
 

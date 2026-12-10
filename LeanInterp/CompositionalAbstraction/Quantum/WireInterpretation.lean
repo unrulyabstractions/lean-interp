@@ -4,12 +4,13 @@ import LeanInterp.CompositionalAbstraction.Quantum.Classical
 # Interpreting wires in a quantum circuit (Lorenz and Tull, Examples 61 and 63)
 
 Example 63 asks when a set of quantum wires in a circuit can be read as a classical variable
-`X`. The hypothesis is the DAG `G` with an input `I`, a middle vertex `X` and an output `O`, and
+`X`. The setting is the DAG `G` with an input `I`, a middle vertex `X` and an output `O`, and
 edges `I → X`, `I → O` and `X → O`.
 
 A **model of `G`** (Definition 59) has four boxes in `QC`:
 
-* `s_I : I → e_{I,O} ⊗ e_{I,X}` hands the input to its two children;
+* `s_I : I → e_{I,O} ⊗ e_{I,X}` hands the input to its two children (`e_{I,O}` is the wire
+  from `I` to `O`, and so on);
 * `c_X : e_{I,X} → X` computes `X`;
 * `s_X : X → e_{X,O}` hands `X` to `O`;
 * `c_O : e_{I,O} ⊗ e_{X,O} → O` computes the output.
@@ -18,7 +19,7 @@ Following the paper's footnote 41, `O` has no `s_O`. We define the queries of Se
 `G` by their diagrams: the overall channel `M⃗`, opening at `X` (`openX`), the channel
 `M⃗_X` (`marginalX`) and interchange at `X` (`interchangeX`).
 
-A quantum circuit made of an encoder `E`, a unitary `U` and a measurement `M` is a model of `G`
+A quantum circuit made of an encoder `E`, a unitary `U` and a measurement `N` is a model of `G`
 with `s_X = id` (`ofCircuit`, Example 61). A classical causal model is a model of `G` whose `s_I`
 copies and whose `s_X` is the identity (`causal`, Equation (55)).
 
@@ -33,7 +34,7 @@ extra hypothesis is ours: without it, (57) says nothing about how the circuit pr
 * `TriangleModel`, `TriangleModel.channel`, `openX`, `marginalX`, `interchangeX`.
 * `TriangleModel.ofCircuit`: Example 61 for this `G`.
 * `TriangleModel.causal` and its query formulas: Equation (55).
-* `QC.interchange_consistent_of_open`: opening and a consistent marginal give interchange.
+* `QC.interchange_consistent_of_opening`: opening and a consistent marginal give interchange.
 * `TriangleModel.interchange_of_opening`: (57) and a consistent marginal give (56).
 * `TriangleModel.quantumWire`, `quantumWire_opening`: the sanity check. Every classical causal
   model of `G` is the abstraction of a circuit with a quantum wire at `X`.
@@ -45,17 +46,19 @@ open CategoryTheory MonoidalCategory
 
 namespace QC
 
-/-- **Opening and a consistent marginal give interchange**, for any DAG (Section 7). An
+/-- **Opening and a consistent marginal give interchange** (Section 7). This lemma is about
+morphisms only, and we use it for every DAG below. An
 interchange query is an opening query whose opened input is fed by a channel `m` from a second
 copy of the inputs. If opening is consistent along `τ_I`, `τ_X`, `τ_O`, and `m` is consistent
 along `τ_I`, `τ_X`, then the interchange query is consistent along `τ_I ⊗ τ_I`, `τ_O`. -/
-theorem interchange_consistent_of_open {IL IH XL XH OL OH : QC} {openL : IL ⊗ XL ⟶ OL}
+theorem interchange_consistent_of_opening {IL IH XL XH OL OH : QC} {openL : IL ⊗ XL ⟶ OL}
     {openH : IH ⊗ XH ⟶ OH} {mL : IL ⟶ XL} {mH : IH ⟶ XH} {τI : IL ⟶ IH} {τX : XL ⟶ XH}
     {τO : OL ⟶ OH} (hopen : openL ≫ τO = (τI ⊗ₘ τX) ≫ openH) (hm : mL ≫ τX = τI ≫ mH) :
     ((IL ◁ mL) ≫ openL) ≫ τO = (τI ⊗ₘ τI) ≫ (IH ◁ mH) ≫ openH := by
   have hsplit : (τI ⊗ₘ τI) ≫ (IH ◁ mH) = τI ⊗ₘ (τI ≫ mH) := by
-    rw [← id_tensorHom]
-    exact (tensorHom_comp_tensorHom τI τI (𝟙 IH) mH).trans (by rw [Category.comp_id]; rfl)
+    have h := tensorHom_comp_tensorHom τI τI (𝟙 IH) mH
+    rw [Category.comp_id] at h
+    exact h
   rw [Category.assoc, hopen, ← Category.assoc, whiskerLeft_comp_tensorHom, hm, ← Category.assoc,
     hsplit]
 
@@ -64,30 +67,31 @@ on its wires and its four boxes. -/
 structure TriangleModel where
   /-- The input `I`. -/
   I : QC
-  /-- The wire `e_{I,O}`. -/
+  /-- The wire `e_{I,O}`, carrying what the input passes straight to the output. -/
   edgeIO : QC
-  /-- The wire `e_{I,X}`. -/
+  /-- The wire `e_{I,X}`, carrying what the input passes to `X`. -/
   edgeIX : QC
   /-- The middle vertex `X`. -/
   X : QC
-  /-- The wire `e_{X,O}`. -/
+  /-- The wire `e_{X,O}`, carrying what `X` passes to the output. -/
   edgeXO : QC
   /-- The output `O`. -/
   O : QC
-  /-- The box `s_I`. -/
+  /-- The box `s_I`, which hands the input to its two children. -/
   sI : I ⟶ edgeIO ⊗ edgeIX
-  /-- The box `c_X`. -/
+  /-- The box `c_X`, which computes `X`. -/
   cX : edgeIX ⟶ X
-  /-- The box `s_X`. -/
+  /-- The box `s_X`, which hands `X` to the output. -/
   sX : X ⟶ edgeXO
-  /-- The box `c_O`. -/
+  /-- The box `c_O`, which computes the output. -/
   cO : edgeIO ⊗ edgeXO ⟶ O
 
 namespace TriangleModel
 
 variable (M : TriangleModel)
 
-/-- **The overall channel `M⃗ = ⟦D(G, V_out)⟧`** (Definition 59). -/
+/-- **The overall channel `M⃗`** (Definition 59): the whole diagram `D(G, V_out)`, read as one
+channel from `I` to `O`. -/
 def channel : M.I ⟶ M.O := M.sI ≫ (M.edgeIO ◁ (M.cX ≫ M.sX)) ≫ M.cO
 
 /-- The part of `s_I` sent to `O`: discard the wire `e_{I,X}`. -/
@@ -132,7 +136,8 @@ theorem ofCircuit_channel {I HIO HIX HX O : QC} (E : I ⟶ HIO ⊗ HIX) (U : HIX
 /-! ## Equation (55): classical causal models -/
 
 /-- **A classical causal model of `G`** (Equation (55)). `X` is computed by `c_X` from `I`, and
-`O` by `c_O` from `I` and `X`. The input is copied to both children. -/
+`O` by `c_O` from `I` and `X`. The input is copied to both children, so it must be purely
+classical: only classical systems can be copied. -/
 abbrev causal (I X O : QC) [Unique I.quantum] (cX : I ⟶ X) (cO : I ⊗ X ⟶ O) : TriangleModel where
   I := I
   edgeIO := I
@@ -148,16 +153,6 @@ abbrev causal (I X O : QC) [Unique I.quantum] (cX : I ⟶ X) (cO : I ⊗ X ⟶ O
 section Causal
 
 variable {I X O : QC} [Unique I.quantum] (cX : I ⟶ X) (cO : I ⊗ X ⟶ O)
-
-/-- Copying and discarding one copy does nothing. -/
-theorem copy_discard_right (I : QC) [Unique I.quantum] :
-    copy I ≫ (I ◁ discard I) ≫ (ρ_ I).hom = 𝟙 I := by
-  rw [← counit_eq, ← comul_eq, ← Category.assoc, ComonObj.comul_counit, Iso.inv_hom_id]
-
-/-- Copying and discarding the other copy does nothing. -/
-theorem copy_discard_left (I : QC) [Unique I.quantum] :
-    copy I ≫ (discard I ▷ I) ≫ (λ_ I).hom = 𝟙 I := by
-  rw [← counit_eq, ← comul_eq, ← Category.assoc, ComonObj.counit_comul, Iso.inv_hom_id]
 
 /-- **Equation (55).** The overall channel of a causal model copies the input, computes `X` from
 one copy, and computes `O` from the other copy and `X`. -/
@@ -218,7 +213,7 @@ a consistent `M⃗_X`, gives consistency for interchange at `X`. The second hypo
 theorem interchange_of_opening {τI : L.I ⟶ H.I} {τX : L.X ⟶ H.X} {τO : L.O ⟶ H.O}
     (hopen : OpeningConsistent τI τX τO) (hmarg : MarginalConsistent τI τX) :
     InterchangeConsistent τI τO :=
-  interchange_consistent_of_open hopen hmarg
+  interchange_consistent_of_opening hopen hmarg
 
 /-! ## Sanity check: a quantum wire read as a classical variable -/
 
@@ -227,8 +222,9 @@ section QuantumWire
 variable {I O : QC} [Unique I.quantum] {n : Type} [Fintype n] [DecidableEq n]
   (cX : I ⟶ ofClassical n) (cO : I ⊗ ofClassical n ⟶ O)
 
-/-- The circuit that realises a classical causal model with a quantum wire at `X`: it prepares
-the basis state `|x⟩⟨x|` of the value `x` of `X`, and the output measures it in that basis. -/
+/-- A model of `G` that realises a classical causal model with a quantum wire at `X`. Its `c_X`
+prepares the basis state `|x⟩⟨x|` of the value `x`, and its `s_X` measures it in that basis.
+Unlike `ofCircuit`, here `s_X` is a measurement. -/
 abbrev quantumWire : TriangleModel where
   I := I
   edgeIO := I
@@ -241,7 +237,7 @@ abbrev quantumWire : TriangleModel where
   sX := measureBasis
   cO := cO
 
-/-- **Sanity check for Equation (57).** The circuit with a quantum wire at `X` abstracts to the
+/-- **Sanity check for Equation (57).** The model with a quantum wire at `X` abstracts to the
 causal model by opening at `X`, with `τ_X` the basis measurement. -/
 theorem quantumWire_opening :
     OpeningConsistent (L := quantumWire cX cO) (H := causal I (ofClassical n) O cX cO) (𝟙 I)
@@ -250,7 +246,7 @@ theorem quantumWire_opening :
     (𝟙 I ⊗ₘ measureBasis) ≫ (causal I (ofClassical n) O cX cO).openX
   rw [Category.comp_id, causal_openX, copy_discard_right]
 
-/-- The marginal `M⃗_X` of the circuit is consistent with the causal model. -/
+/-- The marginal `M⃗_X` of the model with a quantum wire is consistent with the causal model. -/
 theorem quantumWire_marginal :
     MarginalConsistent (L := quantumWire cX cO) (H := causal I (ofClassical n) O cX cO) (𝟙 I)
       measureBasis := by
@@ -258,17 +254,21 @@ theorem quantumWire_marginal :
     𝟙 I ≫ (causal I (ofClassical n) O cX cO).marginalX
   rw [causal_marginalX, Category.id_comp]
   change (copy I ≫ (discard I ▷ I) ≫ (λ_ I).hom ≫ cX ≫ prepareBasis) ≫ measureBasis = cX
-  rw [Category.assoc, Category.assoc, Category.assoc, Category.assoc,
-    prepareBasis_comp_measureBasis, Category.comp_id, ← Category.assoc, ← Category.assoc,
-    Category.assoc (copy I), copy_discard_left, Category.id_comp]
+  have hprep : (cX ≫ prepareBasis) ≫ measureBasis = cX := by
+    rw [Category.assoc, prepareBasis_comp_measureBasis, Category.comp_id]
+  have hcopy : copy I ≫ (discard I ▷ I) ≫ (λ_ I).hom ≫ cX = cX := by
+    rw [← Category.assoc, ← Category.assoc, Category.assoc (copy I), copy_discard_left,
+      Category.id_comp]
+  simp only [Category.assoc] at hprep hcopy ⊢
+  rw [hprep, hcopy]
 
-/-- The circuit with a quantum wire at `X` therefore also abstracts by interchange at `X`. -/
+/-- The model with a quantum wire at `X` therefore also abstracts by interchange at `X`. -/
 theorem quantumWire_interchange :
     InterchangeConsistent (L := quantumWire cX cO) (H := causal I (ofClassical n) O cX cO) (𝟙 I)
       (𝟙 O) :=
   interchange_of_opening (quantumWire_opening cX cO) (quantumWire_marginal cX cO)
 
-/-- The circuit with a quantum wire at `X` has the input-output behaviour of the causal model. -/
+/-- The model with a quantum wire at `X` has the input-output behaviour of the causal model. -/
 theorem quantumWire_io :
     IOConsistent (L := quantumWire cX cO) (H := causal I (ofClassical n) O cX cO) (𝟙 I)
       (𝟙 O) := by

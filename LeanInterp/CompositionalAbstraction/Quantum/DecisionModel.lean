@@ -11,26 +11,31 @@ statistics by an internal state: a system `S` in an initial state `ρ`, and chan
 queries are the answer distributions `P[A, B]` and `P[B, A]` (footnote 54).
 
 Quantum decision models, where `S` is a quantum system, have been offered as explanations of
-order effects in psychology. Example 77 asks when such a model reduces to a classical one. It
-gives three levels.
+order effects in psychology. Example 77 asks when a quantum model `L` reduces to a classical
+model `H`. An abstraction from `L` to `H` translates low-level values into high-level ones with
+channels `τ`, and asks that both models then answer their queries alike. Example 77 gives three
+levels of strength.
 
-1. A downward abstraction with `π = id` and `τ_{X_A} = τ_{X_B} = id` says that the two models
-   give the same answer distributions (`consistent_iff`).
-2. A component-level abstraction with `π^S = id` gives a channel `τ : H → S` with `τ ∘ ρ = ω`,
-   `(id ⊗ τ) ∘ A_L = A_H ∘ τ` and the same for `B`. These equations imply level 1
-   (`probAB_eq_of_component`, Proposition 47 in this case).
-3. A preparation `τ⁻¹` with `τ ∘ τ⁻¹ = id` reduces each quantum channel to "measure, act
-   classically, prepare again" (`reduce`), which gives level 2 (`reduce_component`). With the
-   measurement and preparation of a basis, the reduced channels are diagonal in that basis
-   (`dephase_comp_reduce`, `reduce_comp_dephase`, `dephase_apply`).
+1. A **downward abstraction** (Definition 15) relates the queries only. With `τ` the identity on
+   the answers, it says that the two models give the same answer distributions
+   (`consistent_iff`).
+2. A **component-level abstraction** (Definition 46) also relates the parts of the models. Here
+   it is a channel `τ : S_L → S_H` with `τ ∘ ρ_L = ω_H`, `(id ⊗ τ) ∘ A_L = A_H ∘ τ` and the same
+   for `B`. These equations imply level 1 (`probAB_eq_of_component`), as Proposition 47 predicts.
+3. A **preparation** `τ⁻¹ : S_H → S_L` with `τ ∘ τ⁻¹ = id` lets each quantum channel be
+   "measure, act classically, prepare again" (`reduce`). Such channels commute with `τ`
+   (`reduce_component`). With the measurement and preparation of a basis, they are diagonal in
+   that basis (`dephase_comp_reduce`, `reduce_comp_dephase`, `dephase_apply`).
 
 ## Main declarations
 
 * `DecisionModel`, `DecisionModel.probAB`, `DecisionModel.probBA`, `DecisionModel.queryModel`.
 * `DecisionModel.consistent_iff`: level 1.
 * `DecisionModel.probAB_eq_of_component`, `probBA_eq_of_component`: level 2 implies level 1.
-* `DecisionModel.reduce`, `reduce_component`, `quantumRealisation`: level 3, and every
-  classical decision model reduces a quantum one (the sanity check).
+* `DecisionModel.reduce`, `reduce_component`: level 3.
+* `DecisionModel.quantumRealisation_isComponent`, `quantumRealisation_probAB`,
+  `quantumRealisation_probBA`: the sanity check. Every classical decision model is a
+  component-level abstraction of a quantum model whose channels act diagonally in a basis.
 -/
 
 namespace CompositionalAbstraction.Quantum
@@ -56,22 +61,27 @@ structure DecisionModel (XA XB : QC) where
 
 namespace DecisionModel
 
-/-- Forget the internal state after the last answer: discard `S` and drop the unit. -/
-def forget (X : QC) (S : QC) : X ⊗ S ⟶ X := (X ◁ discard S) ≫ (ρ_ X).hom
+/-- Discard the internal state after the last answer, and remove the empty system left
+behind. -/
+def discardState (X : QC) (S : QC) : X ⊗ S ⟶ X := (X ◁ discard S) ≫ (ρ_ X).hom
 
-/-- **The query `P[A, B]`** (footnote 54): start in `ρ`, answer `A`, then `B`, and forget the
-final state. The result is the joint distribution of the two answers. -/
-def probAB (M : DecisionModel XA XB) : unit ⟶ XA ⊗ XB :=
-  M.init ≫ M.askA ≫ (XA ◁ M.askB) ≫ (XA ◁ forget XB M.S)
+/-- The joint distribution of two answers: start in the initial state, answer one question,
+then the other, and discard the final state. -/
+def answers {S XP XQ : QC} (init : unit ⟶ S) (askP : S ⟶ XP ⊗ S) (askQ : S ⟶ XQ ⊗ S) :
+    unit ⟶ XP ⊗ XQ :=
+  init ≫ askP ≫ (XP ◁ askQ) ≫ (XP ◁ discardState XQ S)
+
+/-- **The query `P[A, B]`** (footnote 54): the joint distribution of the answers when `A` is
+asked first. -/
+def probAB (M : DecisionModel XA XB) : unit ⟶ XA ⊗ XB := answers M.init M.askA M.askB
 
 /-- **The query `P[B, A]`**: the same with the questions in the other order. -/
-def probBA (M : DecisionModel XA XB) : unit ⟶ XB ⊗ XA :=
-  M.init ≫ M.askB ≫ (XB ◁ M.askA) ≫ (XB ◁ forget XA M.S)
+def probBA (M : DecisionModel XA XB) : unit ⟶ XB ⊗ XA := answers M.init M.askB M.askA
 
 /-- The query types of a decision model: no input, and the two answer pairs. -/
 inductive QueryType
   /-- The empty input. -/
-  | none
+  | noInput
   /-- The answers to `A` then `B`. -/
   | answersAB
   /-- The answers to `B` then `A`. -/
@@ -80,9 +90,9 @@ inductive QueryType
 /-- The two queries of a decision model (footnote 54). -/
 inductive Query : QueryType → QueryType → Type
   /-- `P[A, B]`. -/
-  | ab : Query .none .answersAB
+  | ab : Query .noInput .answersAB
   /-- `P[B, A]`. -/
-  | ba : Query .none .answersBA
+  | ba : Query .noInput .answersBA
 
 /-- The query signature of footnote 54. -/
 def signature : QuerySignature where
@@ -91,7 +101,7 @@ def signature : QuerySignature where
 
 /-- The objects of the query types. -/
 def queryObj (XA XB : QC) : QueryType → QC
-  | .none => unit
+  | .noInput => unit
   | .answersAB => XA ⊗ XB
   | .answersBA => XB ⊗ XA
 
@@ -150,28 +160,37 @@ structure IsComponent (L H : DecisionModel XA XB) (τ : L.S ⟶ H.S) : Prop wher
   /-- Question `B` commutes with `τ`. -/
   askB : L.askB ≫ (XB ◁ τ) = τ ≫ H.askB
 
-/-- Forgetting the state after `τ` is forgetting it before, since `τ` is a channel. -/
-theorem forget_comp (X : QC) {S S' : QC} (τ : S ⟶ S') :
-    (X ◁ τ) ≫ forget X S' = forget X S := by
-  rw [forget, forget, ← Category.assoc, ← whiskerLeft_comp, comp_discard]
+/-- Discarding the state after `τ` is discarding it before, since `τ` is a channel. -/
+theorem discardState_comp (X : QC) {S S' : QC} (τ : S ⟶ S') :
+    (X ◁ τ) ≫ discardState X S' = discardState X S := by
+  rw [discardState, discardState, ← Category.assoc, ← whiskerLeft_comp, comp_discard]
+
+/-- Two questions asked in a row give the same answers in both models when the initial states
+and both questions commute with `τ`. -/
+theorem answers_eq {SL SH XP XQ : QC} {τ : SL ⟶ SH} {initL : unit ⟶ SL} {initH : unit ⟶ SH}
+    {askPL : SL ⟶ XP ⊗ SL} {askPH : SH ⟶ XP ⊗ SH} {askQL : SL ⟶ XQ ⊗ SL}
+    {askQH : SH ⟶ XQ ⊗ SH} (hinit : initL ≫ τ = initH) (hP : askPL ≫ (XP ◁ τ) = τ ≫ askPH)
+    (hQ : askQL ≫ (XQ ◁ τ) = τ ≫ askQH) :
+    answers initL askPL askQL = answers initH askPH askQH := by
+  have hlast : askQL ≫ discardState XQ SL = τ ≫ askQH ≫ discardState XQ SH := by
+    rw [← discardState_comp XQ τ, ← Category.assoc, hQ, Category.assoc]
+  have hsecond : (XP ◁ askQL) ≫ (XP ◁ discardState XQ SL) =
+      (XP ◁ τ) ≫ (XP ◁ askQH) ≫ (XP ◁ discardState XQ SH) := by
+    rw [← whiskerLeft_comp, hlast, whiskerLeft_comp, whiskerLeft_comp]
+  have hfirst : askPL ≫ (XP ◁ τ) ≫ (XP ◁ askQH) ≫ (XP ◁ discardState XQ SH) =
+      τ ≫ askPH ≫ (XP ◁ askQH) ≫ (XP ◁ discardState XQ SH) := by
+    rw [← Category.assoc, hP, Category.assoc]
+  rw [answers, answers, hsecond, hfirst, ← Category.assoc, hinit]
 
 /-- **Example 77, level 2 implies level 1, for `P[A, B]`** (Proposition 47 in this case). -/
 theorem probAB_eq_of_component {L H : DecisionModel XA XB} {τ : L.S ⟶ H.S}
-    (h : IsComponent L H τ) : L.probAB = H.probAB := by
-  have hB : XA ◁ L.askB ≫ XA ◁ forget XB L.S = XA ◁ τ ≫ XA ◁ H.askB ≫ XA ◁ forget XB H.S := by
-    rw [← forget_comp XB τ, ← whiskerLeft_comp, ← whiskerLeft_comp, ← whiskerLeft_comp,
-      ← Category.assoc, h.askB, Category.assoc]
-  rw [probAB, probAB, hB, ← Category.assoc L.askA, h.askA, Category.assoc, ← Category.assoc,
-    h.init]
+    (h : IsComponent L H τ) : L.probAB = H.probAB :=
+  answers_eq h.init h.askA h.askB
 
 /-- **Example 77, level 2 implies level 1, for `P[B, A]`.** -/
 theorem probBA_eq_of_component {L H : DecisionModel XA XB} {τ : L.S ⟶ H.S}
-    (h : IsComponent L H τ) : L.probBA = H.probBA := by
-  have hA : XB ◁ L.askA ≫ XB ◁ forget XA L.S = XB ◁ τ ≫ XB ◁ H.askA ≫ XB ◁ forget XA H.S := by
-    rw [← forget_comp XA τ, ← whiskerLeft_comp, ← whiskerLeft_comp, ← whiskerLeft_comp,
-      ← Category.assoc, h.askA, Category.assoc]
-  rw [probBA, probBA, hA, ← Category.assoc L.askB, h.askB, Category.assoc, ← Category.assoc,
-    h.init]
+    (h : IsComponent L H τ) : L.probBA = H.probBA :=
+  answers_eq h.init h.askB h.askA
 
 /-! ## Level 3: reduction through a preparation -/
 
@@ -180,41 +199,52 @@ channel, and prepare again with `τ⁻¹`. -/
 def reduce {X SL SH : QC} (τ : SL ⟶ SH) (τinv : SH ⟶ SL) (a : SH ⟶ X ⊗ SH) : SL ⟶ X ⊗ SL :=
   τ ≫ a ≫ (X ◁ τinv)
 
-/-- **Example 77, level 3 gives level 2.** If `τ ∘ τ⁻¹ = id`, the reduced channel commutes with
-`τ`. -/
+/-- **Example 77, level 3, the questions.** If `τ ∘ τ⁻¹ = id`, the reduced channel commutes
+with `τ`. This is the question part of level 2. The initial states must match separately. -/
 theorem reduce_component {X SL SH : QC} (τ : SL ⟶ SH) (τinv : SH ⟶ SL) (hτ : τinv ≫ τ = 𝟙 SH)
     (a : SH ⟶ X ⊗ SH) : reduce τ τinv a ≫ (X ◁ τ) = τ ≫ a := by
   rw [reduce, Category.assoc, Category.assoc, ← whiskerLeft_comp, hτ, whiskerLeft_id,
     Category.comp_id]
 
-/-- The **quantum realisation** of a classical decision model with internal values `n`: prepare
-the basis state of the initial value, and run each question as "measure in the basis, answer
-classically, prepare the new basis state". -/
+/-- The **quantum realisation** of a classical decision model whose internal system is
+identified with the values `n` by `e`. It prepares the basis state of the initial value, and
+runs each question as "measure in the basis, answer classically, prepare the new basis state". -/
 def quantumRealisation {n : Type} [Fintype n] [DecidableEq n]
-    (H : DecisionModel XA XB) (hS : H.S = ofClassical n) : DecisionModel XA XB where
+    (H : DecisionModel XA XB) (e : H.S ≅ ofClassical n) : DecisionModel XA XB where
   S := ofQuantum n
-  init := H.init ≫ eqToHom hS ≫ prepareBasis
-  askA := reduce (measureBasis ≫ eqToHom hS.symm) (eqToHom hS ≫ prepareBasis) H.askA
-  askB := reduce (measureBasis ≫ eqToHom hS.symm) (eqToHom hS ≫ prepareBasis) H.askB
+  init := H.init ≫ e.hom ≫ prepareBasis
+  askA := reduce (measureBasis ≫ e.inv) (e.hom ≫ prepareBasis) H.askA
+  askB := reduce (measureBasis ≫ e.inv) (e.hom ≫ prepareBasis) H.askB
 
-/-- **Sanity check for Example 77.** Every classical decision model is reduced from its quantum
-realisation, with `τ` the basis measurement. So the hypotheses of level 2 hold, with a genuinely
-quantum low-level model, for every classical model. -/
+/-- Preparing the basis state and measuring it returns the classical value. -/
+theorem prepare_comp_measure {n : Type} [Fintype n] [DecidableEq n] {S : QC}
+    (e : S ≅ ofClassical n) : (e.hom ≫ prepareBasis) ≫ measureBasis ≫ e.inv = 𝟙 S := by
+  rw [Category.assoc, ← Category.assoc prepareBasis, prepareBasis_comp_measureBasis,
+    Category.id_comp, Iso.hom_inv_id]
+
+/-- **Sanity check for Example 77.** Every classical decision model is a component-level
+abstraction of its quantum realisation, with `τ` the basis measurement. So the hypotheses of
+level 2 hold with a quantum system `S_L` for every classical model. The channels of the
+realisation act diagonally in the basis (`dephase_comp_reduce`, `reduce_comp_dephase`). -/
 theorem quantumRealisation_isComponent {n : Type} [Fintype n] [DecidableEq n]
-    (H : DecisionModel XA XB) (hS : H.S = ofClassical n) :
-    IsComponent (quantumRealisation H hS) H (measureBasis ≫ eqToHom hS.symm) := by
-  have hτ : (eqToHom hS ≫ prepareBasis) ≫ measureBasis ≫ eqToHom hS.symm = 𝟙 H.S := by
-    rw [Category.assoc, ← Category.assoc prepareBasis, prepareBasis_comp_measureBasis,
-      Category.id_comp, eqToHom_trans, eqToHom_refl]
-  refine ⟨?_, reduce_component _ _ hτ _, reduce_component _ _ hτ _⟩
-  change (H.init ≫ eqToHom hS ≫ prepareBasis) ≫ measureBasis ≫ eqToHom hS.symm = H.init
-  rw [Category.assoc, hτ, Category.comp_id]
+    (H : DecisionModel XA XB) (e : H.S ≅ ofClassical n) :
+    IsComponent (quantumRealisation H e) H (measureBasis ≫ e.inv) := by
+  refine ⟨?_, reduce_component _ _ (prepare_comp_measure e) _,
+    reduce_component _ _ (prepare_comp_measure e) _⟩
+  change (H.init ≫ e.hom ≫ prepareBasis) ≫ measureBasis ≫ e.inv = H.init
+  rw [Category.assoc, prepare_comp_measure, Category.comp_id]
 
-/-- The quantum realisation gives the same answer distributions as the classical model. -/
+/-- The quantum realisation gives the classical model's answers when `A` is asked first. -/
 theorem quantumRealisation_probAB {n : Type} [Fintype n] [DecidableEq n]
-    (H : DecisionModel XA XB) (hS : H.S = ofClassical n) :
-    (quantumRealisation H hS).probAB = H.probAB :=
-  probAB_eq_of_component (quantumRealisation_isComponent H hS)
+    (H : DecisionModel XA XB) (e : H.S ≅ ofClassical n) :
+    (quantumRealisation H e).probAB = H.probAB :=
+  probAB_eq_of_component (quantumRealisation_isComponent H e)
+
+/-- The quantum realisation gives the classical model's answers when `B` is asked first. -/
+theorem quantumRealisation_probBA {n : Type} [Fintype n] [DecidableEq n]
+    (H : DecisionModel XA XB) (e : H.S ≅ ofClassical n) :
+    (quantumRealisation H e).probBA = H.probBA :=
+  probBA_eq_of_component (quantumRealisation_isComponent H e)
 
 /-! ## Diagonal channels -/
 

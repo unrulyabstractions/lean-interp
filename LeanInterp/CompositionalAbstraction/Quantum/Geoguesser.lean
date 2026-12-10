@@ -18,7 +18,7 @@ A **model of `G`** (Definition 59) has these boxes in `QC`:
 We define the overall channel and the queries at the vertex `R`: opening at `R`, the channel
 `M⃗_R` and interchange at `R`. Opening consistency at `R` with a consistent `M⃗_R` gives
 interchange consistency at `R` (`interchangeR_of_openingR`), by the general
-`QC.interchange_consistent_of_open`. The condition at `W` is the same up to swapping inputs, and
+`QC.interchange_consistent_of_opening`. The condition at `W` is the same up to swapping inputs, and
 the condition at `C` is not formalized.
 
 ## Main declarations
@@ -147,13 +147,13 @@ theorem causal_openR : (causal I W R C O cW cR cC cO).openR =
     ((cW ≫ copy W) ▷ R) ≫ (α_ W W R).hom ≫ (W ◁ cC) ≫ cO := by
   rw [openR, causal_fromRoad]
   change ((copy I ≫ (I ◁ discard I) ≫ (ρ_ I).hom) ▷ R) ≫ _ = _
-  rw [TriangleModel.copy_discard_right, id_whiskerRight, Category.id_comp]
+  rw [copy_discard_right, id_whiskerRight, Category.id_comp]
 
 /-- In the causal model, `M⃗_R` is the mechanism `c_R`. -/
 theorem causal_marginalR : (causal I W R C O cW cR cC cO).marginalR = cR := by
   change copy I ≫ (discard I ▷ I) ≫ (λ_ I).hom ≫ cR = cR
   rw [← Category.assoc, ← Category.assoc, Category.assoc (copy I),
-    TriangleModel.copy_discard_left, Category.id_comp]
+    copy_discard_left, Category.id_comp]
 
 end Causal
 
@@ -180,7 +180,7 @@ hypothesis is ours. -/
 theorem interchangeR_of_openingR {τI : L.I ⟶ H.I} {τR : L.R ⟶ H.R} {τO : L.O ⟶ H.O}
     (hopen : OpeningRConsistent τI τR τO) (hmarg : MarginalRConsistent τI τR) :
     InterchangeRConsistent τI τO :=
-  interchange_consistent_of_open hopen hmarg
+  interchange_consistent_of_opening hopen hmarg
 
 /-! ## Sanity check: a quantum road wire -/
 
@@ -213,7 +213,7 @@ theorem quantumRoad_openingR :
     rw [← tensorHom_id]
     exact (tensorHom_comp_tensorHom _ _ _ _).trans
       (by rw [Category.id_comp, Category.comp_id]; rfl)
-  rw [TriangleModel.copy_discard_right, id_whiskerRight, Category.id_comp, Category.comp_id,
+  rw [copy_discard_right, id_whiskerRight, Category.id_comp, Category.comp_id,
     ← Category.assoc (𝟙 I ⊗ₘ measureBasis), hswap]
 
 /-- The marginal `M⃗_R` of the model with a quantum road wire is consistent. -/
@@ -224,7 +224,7 @@ theorem quantumRoad_marginalR :
     𝟙 I ≫ (causal I W (ofClassical n) C O cW cR cC cO).marginalR
   rw [causal_marginalR, Category.id_comp, Category.assoc, Category.assoc, Category.assoc,
     Category.assoc, prepareBasis_comp_measureBasis, Category.comp_id, ← Category.assoc,
-    ← Category.assoc, Category.assoc (copy I), TriangleModel.copy_discard_left, Category.id_comp]
+    ← Category.assoc, Category.assoc (copy I), copy_discard_left, Category.id_comp]
 
 /-- The model with a quantum road wire therefore abstracts by interchange at `R` as well. -/
 theorem quantumRoad_interchangeR :

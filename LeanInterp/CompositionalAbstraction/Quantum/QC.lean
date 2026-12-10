@@ -33,8 +33,9 @@ probabilities add up to one.
 
 * `QC`, `QC.Hom`, and the `Category QC` instance.
 * `QC.tracePreserving_iff`: the paper's form of trace preservation.
-* `QC.unit`, `QC.discard`, `QC.isTerminal_unit`: discarding is the trace, and it is the only
-  morphism into the unit, so `QC` is terminal (Definition 1).
+* `QC.unit`, `QC.discard`, `QC.isTerminalUnit`: discarding is the trace, and it is the only
+  morphism into `unit`. `Quantum/Monoidal.lean` makes `unit` the monoidal unit, so `QC` is
+  terminal in the sense of Definition 1.
 * `QC.comp_discard`: every morphism is a channel.
 -/
 
@@ -247,8 +248,9 @@ instance (A : QC) : Unique (A ⟶ unit) where
   default := discard A
   uniq := eq_discard
 
-/-- **`QC` is terminal** (Definition 1): the unit object is a terminal object. -/
-def isTerminal_unit : Limits.IsTerminal unit :=
+/-- **`QC` is terminal** (Definition 1): the unit object is a terminal object. It is the monoidal
+unit of `QC` (`Quantum/Monoidal.lean`). -/
+def isTerminalUnit : Limits.IsTerminal unit :=
   Limits.IsTerminal.ofUnique unit
 
 /-- **Every morphism of `QC` is a channel** (Example 57): discarding its output is discarding its
