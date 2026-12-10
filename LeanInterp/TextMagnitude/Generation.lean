@@ -196,8 +196,9 @@ theorem pathProb_eq_prod (a b : List A) :
     · simp
 
 /-- **Definition 2.8 in the paper's product form** (Equation 1). The paper writes
-`π(y | x) = ∏_{i = 1}^{k} p(a_{t+i} | y_{<t+i})`, where `x = ⊥a₁ ⋯ a_t` is a prefix of `y`, `k = |y| - |x|` is the number of new symbols, and `y_{<t+i}` is `y` cut before
-its symbol `a_{t+i}`.
+`π(y | x) = ∏_{i = 1}^{k} p(a_{t+i} | y_{<t+i})`, where `x = ⊥a₁ ⋯ a_t` is a prefix of `y`,
+`k = |y| - |x|` is the number of new symbols, and `y_{<t+i}` is `y` cut before its symbol
+`a_{t+i}`.
 
 In Lean we count from `0`. Let `t = |x.body|`. The `i`-th factor, for `i < k`, is the
 probability of the new symbol `y.body[t + i]?` after the prompt made of the first `t + i`
