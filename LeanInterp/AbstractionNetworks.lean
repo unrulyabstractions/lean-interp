@@ -29,8 +29,8 @@ Read `AbstractionNetworks/STATUS.md` first. The files, in reading order:
 * `NetworkSheaf`: network sheaves with real stalks, the coboundary, the sheaf Laplacian and its
   spectrum (Section 6.3, in general).
 * `CAN`: the causal abstraction network as a network sheaf (Sections 6.1 to 6.5).
-* `Examples`: small networks with explicit matrices, including the counterexamples to
-  Theorems 16 and 17 as stated.
+* `Examples`: small networks with explicit matrices, including networks that show where
+  Theorems 16 and 17 need Definition 7 and the wedge behind the failure of Theorem 20.
 * `Diffusion`: heat diffusion and the step-size criterion, convergence of the mean dynamics to the
   projection onto the global sections, and the counterexample to Theorem 25 (Sections 6.5, 6.6).
 * `CK`: diffusion of causal knowledge as probability measures (Equations 19 to 22 and 28), Lemma 18,

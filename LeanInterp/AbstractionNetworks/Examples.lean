@@ -4,17 +4,23 @@ import LeanInterp.AbstractionNetworks.CAN
 # Small causal abstraction networks with explicit matrices
 
 These examples show what global sections are, on networks small enough to compute by hand. They
-also carry the counterexamples to Theorems 16 and 17 as the paper states them.
+also show where the proofs of Theorems 16, 17 and 20 need more than their stated hypotheses.
 
 * `TwoNodes`: one fine agent with two variables and one coarse agent with one variable. Every
   coarse state embeds, so the global sections form a line (`finrank_globalSections_eq_one`).
-* `Example5`: the network of the paper's Example 5, with exact Stiefel matrices (the paper prints
-  rounded entries). Its global sections form a line, as the paper says (`finrank_globalSections`).
+* `Example5`: the network of the paper's Example 5 with exact Stiefel matrices of the same sparsity
+  pattern. The paper's printed columns are not unit vectors, and ours point in different
+  directions. The global sections form a line, as the paper says (`finrank_globalSections`).
 * `Diamond`: four agents, every one reachable from the coarsest by an oriented path, every edge
   Stiefel. The two paths from top to bottom compose to different embeddings
   (`composites_not_inverse`), and the only global section is zero
-  (`finrank_globalSections_eq_zero`). This refutes the loop claim in the proof of Theorem 16 and
-  the direction "reachable ⇒ `m(µ₀) = h`" of Theorem 17.
+  (`finrank_globalSections_eq_zero`). The paper's Definition 7 excludes this network: the
+  abstraction functor on a poset must give both paths the same composite. So the diamond shows
+  that the loop step of Theorem 16's proof and the direction "reachable ⇒ `m(µ₀) = h`" of
+  Theorem 17 rest on that functoriality, not on Lemma 6 and the Stiefel condition alone.
+* `Wedge`: one fine agent with two variables and two incomparable coarse agents with one variable
+  each, embedded as `e₁` and `e₂`. It respects Definition 7 and is consistent and connected, yet
+  its only vector global section is zero (`finrank_globalSections_eq_zero`).
 * `Unreachable`: three agents, one not reachable from the coarsest, yet the global sections have
   the largest possible dimension (`finrank_globalSections_eq_one`). This refutes the direction
   "`m(µ₀) = h` ⇒ reachable" of Theorem 17 for networks given by their edges.
@@ -171,10 +177,12 @@ theorem composite_right : vBottomRight * vRightTop = !![0; 1; 0; 0] := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [vBottomRight, vRightTop, Matrix.mul_apply,
     Fin.sum_univ_succ]
 
-/-- **The loop claim in the proof of Theorem 16 fails.** The proof says that for two composite
-embeddings `V'`, `V''` along different paths, `V'ᵀ V'' = I` (Equation 61). In the diamond both
-composites are Stiefel, but going down one path and back up the other gives `e₁ᵀ e₂ = 0`, not the
-identity. -/
+/-- **Lemma 6 and SEP do not give the loop step of Theorem 16's proof.** The proof says that for two
+composite embeddings `V'`, `V''` along different paths, `V'ᵀ = V''ᵀ` "by Lem. 6" and so
+`V'ᵀ V'' = I` (Equation 61). In the diamond every edge is Stiefel and both composites are Stiefel,
+but going down one path and back up the other gives `e₁ᵀ e₂ = 0`, not the identity. The diamond
+violates Definition 7, whose functor must give both paths the same composite; that functoriality,
+not Lemma 6, is what the step needs. -/
 theorem composites_not_inverse :
     (vBottomLeft * vLeftTop)ᵀ * (vBottomRight * vRightTop) ≠ 1 := by
   rw [composite_left, composite_right]
@@ -182,10 +190,13 @@ theorem composites_not_inverse :
   have := congrFun (congrFun h 0) 0
   simp [Matrix.mul_apply, Fin.sum_univ_succ] at this
 
-/-- **The direction "reachable ⇒ `m(µ₀) = h`" of Theorem 17 fails.** The diamond is consistent,
-every agent is reachable from `top` (`reachable_from_top`), and `top` has one variable, yet the
-only global section is zero: the bottom agent would have to hold both `(t, 0, 0, 0)` and
-`(0, t, 0, 0)`. -/
+/-- **Reachability alone does not give `m(µ₀) = h`.** The diamond is consistent, every agent is
+reachable from `top` (`reachable_from_top`), and `top` has one variable, yet the only global
+section is zero: the bottom agent would have to hold both `(t, 0, 0, 0)` and `(0, t, 0, 0)`. The
+diamond violates Definition 7 (its two paths compose differently). Under Definition 7 the embedding
+functor supplies compatible composite embeddings from the coarsest node into every node below it,
+and `finrank_globalSections_eq_dim_iff` then gives `m(µ₀) = h`. That last step is our prose
+argument; the functor itself is not formalized. -/
 theorem finrank_globalSections_eq_zero : finrank ℝ network.toSheaf.globalSections = 0 := by
   rw [Submodule.finrank_eq_zero, Submodule.eq_bot_iff]
   intro x hx
@@ -341,12 +352,12 @@ def coarse : Edge → Node
   | .e13 => .m3
 
 /-- The embedding `V₁₂`. The paper prints `V₁₂ᵀ = [[0, 1, 0], [0.83, 0, 0.56]]`, whose second row
-has squared norm `1.0025`, so it is not exactly Stiefel. We use the exact Pythagorean pair
-`(3/5, 4/5)` in its place. -/
+has squared norm `1.0025`, so it is not exactly Stiefel. We keep the sparsity pattern and use the
+unit vector `(3/5, 0, 4/5)` as second column. This is a different direction, not a rounding. -/
 noncomputable def v12 : Matrix (Fin 3) (Fin 2) ℝ := !![0, 3/5; 1, 0; 0, 4/5]
 
 /-- The embedding `V₁₃`. The paper prints `V₁₃ᵀ = [[1, 0, 0], [0, 0.29, 0.96]]` (squared norm
-`1.0057`); we use `(3/5, 4/5)` again. -/
+`1.0057`). We keep the sparsity pattern and use the unit vector `(0, 3/5, 4/5)`. -/
 noncomputable def v13 : Matrix (Fin 3) (Fin 2) ℝ := !![1, 0; 0, 3/5; 0, 4/5]
 
 /-- The network of Example 5. -/
@@ -447,5 +458,91 @@ theorem finrank_globalSections : finrank ℝ network.toSheaf.globalSections = 1 
   rw [le_antisymm hle hge, finrank_span_singleton hne]
 
 end Example5
+
+/-! ## A wedge: two incomparable coarse agents -/
+
+namespace Wedge
+
+/-- One fine agent with two variables and two coarse agents with one variable each. -/
+inductive Node | fine | left | right
+  deriving DecidableEq, Fintype
+
+/-- Two edges from the fine agent, one to each coarse agent. -/
+inductive Edge | toLeft | toRight
+  deriving DecidableEq, Fintype
+
+/-- The dimensions `2, 1, 1`. -/
+def dim : Node → ℕ
+  | .fine => 2
+  | .left => 1
+  | .right => 1
+
+/-- The coarser end of each edge. -/
+def coarse : Edge → Node
+  | .toLeft => .left
+  | .toRight => .right
+
+/-- The embedding of the left agent: the first unit vector. -/
+def vLeft : Matrix (Fin 2) (Fin 1) ℝ := !![1; 0]
+/-- The embedding of the right agent: the second unit vector. -/
+def vRight : Matrix (Fin 2) (Fin 1) ℝ := !![0; 1]
+
+/-- The wedge. Its abstraction poset is `fine ⩽ left`, `fine ⩽ right`, with `left` and `right`
+incomparable. Every oriented path has length one, so Definition 7 asks nothing beyond the two
+edges. -/
+def network : CausalAbstractionNetwork Node Edge where
+  dim := dim
+  fine _ := .fine
+  coarse := coarse
+  embedding
+    | .toLeft => vLeft
+    | .toRight => vRight
+
+/-- Both embeddings are Stiefel. -/
+theorem consistent : network.IsConsistent := by
+  rintro (_ | _)
+  · change IsStiefel vLeft; unfold vLeft; stiefel_tac
+  · change IsStiefel vRight; unfold vRight; stiefel_tac
+
+/-- The wedge is connected through the fine agent. -/
+theorem connected : network.toSheaf.graph.Connected := by
+  have h1 := network.toSheaf.graph_adj_of_edge .toLeft (by simp [network, coarse])
+  have h2 := network.toSheaf.graph_adj_of_edge .toRight (by simp [network, coarse])
+  refine (SimpleGraph.connected_iff _).2 ⟨fun u v ↦ ?_, ⟨.fine⟩⟩
+  have h : ∀ w, network.toSheaf.graph.Reachable .fine w := by
+    rintro (_ | _ | _)
+    · rfl
+    · exact h1.reachable
+    · exact h2.reachable
+  exact (h u).symm.trans (h v)
+
+/-- **The wedge has only the zero vector global section.** The fine agent would have to hold both
+`(s, 0)` and `(0, t)`, so `s = t = 0`. -/
+theorem finrank_globalSections_eq_zero : finrank ℝ network.toSheaf.globalSections = 0 := by
+  rw [Submodule.finrank_eq_zero, Submodule.eq_bot_iff]
+  intro x hx
+  have h := network.mem_globalSections_iff.1 hx
+  obtain ⟨a, ha⟩ : ∃ a : EuclideanSpace ℝ (Fin 2), a = x .fine := ⟨_, rfl⟩
+  obtain ⟨l, hl⟩ : ∃ l : EuclideanSpace ℝ (Fin 1), l = x .left := ⟨_, rfl⟩
+  obtain ⟨r, hr⟩ : ∃ r : EuclideanSpace ℝ (Fin 1), r = x .right := ⟨_, rfl⟩
+  have e1 : a = toEuclideanLin vLeft l := by rw [ha, hl]; exact h .toLeft
+  have e2 : a = toEuclideanLin vRight r := by rw [ha, hr]; exact h .toRight
+  have f := fun i ↦ coord e1 i
+  have g := fun i ↦ coord e2 i
+  simp only [Matrix.toLpLin_apply, PiLp.toLp_apply, vLeft, vRight, Matrix.mulVec, dotProduct,
+    Fin.sum_univ_succ, Fin.forall_fin_succ, IsEmpty.forall_iff] at f g
+  simp at f g
+  obtain ⟨f0, f1⟩ := f
+  obtain ⟨g0, g1⟩ := g
+  have a0 : a = 0 := by ext i; fin_cases i <;> simp <;> linarith
+  have l0 : l = 0 := by ext i; fin_cases i; simp; linarith
+  have r0 : r = 0 := by ext i; fin_cases i; simp; linarith
+  refine PiLp.ext ?_
+  rintro (_ | _ | _)
+  · rw [← ha, a0]; rfl
+  · rw [← hl, l0]; rfl
+  · rw [← hr, r0]; rfl
+
+end Wedge
 
 end AbstractionNetworks.Examples

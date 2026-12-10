@@ -27,9 +27,9 @@ A **global section** (Equation 27) is a CK cochain with `χ_i = (V_e)_# χ_j` on
 * The direction `Fix ⊆ Γ` fails at `α_e = 1` (`TwoNodesCK.fixed_not_section`). We state the
   converse with `α_e < 1` as an open problem (`Theorem19Converse`).
 * `isGlobalSection_dirac_zero`: the Dirac measures at the origin always form a global section, so
-  `Fix ≠ ∅` in every consistent network. On the diamond the vector global sections are zero, so
-  Theorem 20's direction `Fix ≠ ∅ ⇒ 0 < dim ker L` fails
-  (`Examples.Diamond.dirac_zero_isFixed`, `not_theorem20Forward`).
+  `Fix ≠ ∅` in every consistent network. On the wedge, which respects the paper's Definition 7,
+  the vector global sections are zero, so Theorem 20's direction `Fix ≠ ∅ ⇒ 0 < dim ker L` fails
+  (`Examples.Wedge.dirac_zero_isFixed`, `not_theorem20Forward`).
 
 We work with measures rather than probability measures so that the operations are sums and scalar
 multiples. The weights are in `ℝ≥0` and bounded by one.
@@ -348,14 +348,49 @@ theorem dirac_zero_isFixed : IsFixed params (fun _ ↦ Measure.dirac 0) :=
 
 end Examples.Diamond
 
-/-- **Theorem 20 fails as stated.** The diamond is consistent and connected and its update has a
-probability fixed point, but its space of vector global sections is zero. -/
+namespace Examples.Wedge
+
+open CausalAbstractionNetwork
+
+/-- Parameters for the wedge: `α_e = 1/2`, the fine agent splits its assimilation weight `1/2`,
+`1/2` over its two edges, each coarse agent gives weight `1` to its edge, and `λ_i = 1/2`. -/
+noncomputable def params : network.CKParams where
+  aggregation _ := 1 / 2
+  aggregation_le _ := by norm_num
+  assimFine _ := 1 / 2
+  assimCoarse _ := 1
+  assim_sum v := by
+    simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+    cases v
+    · have h1 : (Finset.univ.filter fun e ↦ network.fine e = Node.fine).card = 2 := by decide
+      have h2 : (Finset.univ.filter fun e ↦ network.coarse e = Node.fine).card = 0 := by decide
+      rw [h1, h2]; norm_num
+    · have h1 : (Finset.univ.filter fun e ↦ network.fine e = Node.left).card = 0 := by decide
+      have h2 : (Finset.univ.filter fun e ↦ network.coarse e = Node.left).card = 1 := by decide
+      rw [h1, h2]; norm_num
+    · have h1 : (Finset.univ.filter fun e ↦ network.fine e = Node.right).card = 0 := by decide
+      have h2 : (Finset.univ.filter fun e ↦ network.coarse e = Node.right).card = 1 := by decide
+      rw [h1, h2]; norm_num
+  update _ := 1 / 2
+  update_le _ := by norm_num
+
+/-- **The Dirac cochain at the origin is a fixed point on the wedge,** although the wedge has no
+non-zero vector global section (`finrank_globalSections_eq_zero`). -/
+theorem dirac_zero_isFixed : IsFixed params (fun _ ↦ Measure.dirac 0) :=
+  isFixed_of_isGlobalSection consistent params isGlobalSection_dirac_zero
+
+end Examples.Wedge
+
+/-- **Theorem 20 fails as stated.** The wedge is consistent and connected, respects the paper's
+Definition 7, and its update has a probability fixed point (the Dirac cochain at the origin), but
+its space of vector global sections is zero. The wedge has two maximal nodes. If one node lay above
+every other, Definition 7 would give `dim ker L ≥ h > 0` and the direction would hold trivially. -/
 theorem not_theorem20Forward : ¬ Theorem20Forward := by
   intro h
-  have := h _ _ Examples.Diamond.network Examples.Diamond.params Examples.Diamond.consistent
-    Examples.Diamond.connected ⟨_, CausalAbstractionNetwork.isProbability_dirac_zero,
-      Examples.Diamond.dirac_zero_isFixed⟩
-  rw [Examples.Diamond.finrank_globalSections_eq_zero] at this
+  have := h _ _ Examples.Wedge.network Examples.Wedge.params Examples.Wedge.consistent
+    Examples.Wedge.connected ⟨_, CausalAbstractionNetwork.isProbability_dirac_zero,
+      Examples.Wedge.dirac_zero_isFixed⟩
+  rw [Examples.Wedge.finrank_globalSections_eq_zero] at this
   exact lt_irrefl 0 this
 
 /-! ## Two nodes: Lemma 18 at `λ = 1` and Theorem 19 at `α = 1` -/

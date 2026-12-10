@@ -417,7 +417,7 @@ namespace PathOfThree
 
 open CausalAbstractionNetwork
 
-/-- Three agents on a path `a — b — c`, each with one variable. -/
+/-- Three agents on a path `a ∼ b ∼ c`, each with one variable. -/
 inductive Node | a | b | c
   deriving DecidableEq, Fintype
 

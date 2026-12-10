@@ -18,8 +18,8 @@ embedding of what the coarser agent sees.
 
 The CAN is **consistent** (Section 6.4) when abstracting an embedded state gives it back on every
 edge, `V_ijᵀ V_ij = I`. Theorem 16 identifies consistency with the Stiefel condition. The paper's
-proof also claims that loops through longer paths commute; that claim needs more than the Stiefel
-condition (`Examples.Diamond`).
+proof also claims that loops through longer paths commute. That claim needs the functoriality of
+Definition 7 on the poset, not just Lemma 6 and the Stiefel condition (`Examples.Diamond`).
 
 ## Main declarations
 
@@ -87,9 +87,11 @@ def IsConsistent : Prop := ∀ e, IsStiefel (G.embedding e)
 
 /-- **Theorem 16, edge by edge.** The loop "embed, then abstract" commutes on every edge exactly
 when every embedding `V_ij` is a Stiefel matrix, that is, the right inverse of a CLCA that obeys
-the semantic embedding principle. The paper's proof of the converse also claims that two different
-oriented paths between the same nodes give mutually inverse composites; that part is false in
-general (`Examples.Diamond.composites_not_inverse`). -/
+the semantic embedding principle. Since `IsConsistent` is defined as the Stiefel condition, this is
+a restatement; the partition part of a CLCA is not modelled at the network level. The paper's proof
+also claims, citing Lemma 6 and SEP, that two different oriented paths between the same nodes give
+mutually inverse composites. Lemma 6 and SEP do not give this
+(`Examples.Diamond.composites_not_inverse`); the functoriality of Definition 7 does. -/
 theorem isConsistent_iff :
     (∀ e (y : Fin (G.dim (G.coarse e)) → ℝ),
       (G.embedding e)ᵀ *ᵥ ((G.embedding e) *ᵥ y) = y) ↔ G.IsConsistent := by
@@ -164,7 +166,7 @@ theorem finrank_globalSections_le (hconn : G.toSheaf.graph.Connected) (hG : G.Is
 is an eigenvalue of its Laplacian, that is, when `dim ker L > 0`. With the bound
 `finrank_globalSections_le` this is the paper's `0 < dim ker L ≤ h`. The paper states Theorem 20
 for global sections of probability distributions; there the zero section always exists and the
-statement fails (`Examples.Diamond.dirac_zero_isFixed`). -/
+statement fails (`Examples.Wedge.dirac_zero_isFixed`, `not_theorem20Forward`). -/
 theorem exists_ne_zero_globalSection_iff {n : ℕ} (hn : finrank ℝ G.toSheaf.Cochain0 = n) :
     (∃ x ∈ G.toSheaf.globalSections, x ≠ 0) ↔
       ∃ i, G.toSheaf.laplacian_isSymmetric.eigenvalues hn i = 0 :=
@@ -214,9 +216,11 @@ noncomputable def CompositeEmbeddings.ofFrame {v : N} (P : G.toSheaf.Frame v) :
 /-- **Theorem 17, corrected.** In a connected consistent CAN, the kernel of the Laplacian has the
 largest possible dimension `d_v` exactly when there are composite embeddings from `v` into every
 node, compatible with every edge. For the coarsest node `v` this is the paper's `m(µ₀) = h`. The
-paper's condition, "every node is reachable from the coarsest node by an oriented path", is not
-sufficient on its own: two paths may compose to different embeddings
-(`Examples.Diamond.finrank_globalSections_eq_zero`). Nor is it necessary
+paper's condition, "every node is reachable from the coarsest node by an oriented path", gives such
+composite embeddings when the embedding functor of Definition 8 is a functor on the poset: then the
+composites along all paths agree and are compatible with every edge. For a network given only by
+its edges, reachability is not sufficient (`Examples.Diamond.finrank_globalSections_eq_zero`, a
+network that violates Definition 7). Nor is it necessary
 (`Examples.Unreachable.finrank_globalSections_eq_one`). -/
 theorem finrank_globalSections_eq_dim_iff (hconn : G.toSheaf.graph.Connected)
     (hG : G.IsConsistent) (v : N) :
