@@ -7,6 +7,8 @@ import LeanInterp.CausalAbstraction.BijectiveTranslation
 import LeanInterp.CausalAbstraction.ConstructiveAbstraction
 import LeanInterp.CausalAbstraction.Approximate
 import LeanInterp.CausalAbstraction.Interchange
+import LeanInterp.CausalAbstraction.Examples.Interventions
+import LeanInterp.CausalAbstraction.Examples.HierarchicalEquality
 
 /-!
 # Causal abstraction (Geiger et al., arXiv:2301.04709)
@@ -24,4 +26,6 @@ every definition and result of the paper to its Lean name.
 * `ConstructiveAbstraction`: alignments, constructive abstraction, Proposition 40 (Sections 2.3.2, 2.3.3).
 * `Approximate`: approximate transformation and graded faithfulness (Section 2.4).
 * `Interchange`: interchange interventions and their accuracy (Section 2.5).
+* `Examples.Interventions`: Example 1 (Section 2.1).
+* `Examples.HierarchicalEquality`: the worked example of Section 2.6.
 -/

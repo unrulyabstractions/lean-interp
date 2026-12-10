@@ -96,6 +96,25 @@ theorem SolutionsCorrespond.tau_solve {τ : TotalSetting Val → Option (TotalSe
   obtain ⟨w, hw, hτ⟩ := hmem
   rw [← hτ, (M'.intervene I').solve_eq hu' hw]
 
+/-- With unique solutions on both sides, Equation (3) holds exactly when `τ` sends the solution
+of `M_I` to the solution of `M'_{I'}`. This turns Equation (3) into a computation. -/
+theorem solutionsCorrespond_iff_of_unique {τ : TotalSetting Val → Option (TotalSetting Val')}
+    {M : CausalModel Val} {M' : CausalModel Val'} {I : Interventional Val}
+    {I' : Interventional Val'}
+    (hu : ∃! v, v ∈ (M.intervene I).solutions) (hu' : ∃! v, v ∈ (M'.intervene I').solutions) :
+    SolutionsCorrespond τ M I M' I' ↔
+      τ (M.intervene I).solve = some (M'.intervene I').solve := by
+  refine ⟨fun h ↦ h.tau_solve hu hu', fun h ↦ ?_⟩
+  have hS : (M.intervene I).solutions = {(M.intervene I).solve} := by
+    ext w
+    exact ⟨fun hw ↦ hu.unique hw ((M.intervene I).solve_mem hu.exists),
+      fun hw ↦ hw ▸ (M.intervene I).solve_mem hu.exists⟩
+  have hT : (M'.intervene I').solutions = {(M'.intervene I').solve} := by
+    ext w
+    exact ⟨fun hw ↦ hu'.unique hw ((M'.intervene I').solve_mem hu'.exists),
+      fun hw ↦ hw ▸ (M'.intervene I').solve_mem hu'.exists⟩
+  rw [SolutionsCorrespond, hS, hT, Set.image_singleton, Set.image_singleton, h]
+
 /-- **Approximate transformation grades exact transformation.** Suppose the diagram of Equation (3)
 commutes for every name in the support of `P`, and every intervened model on both sides has a
 unique solution. Then the expected exact-match score is `1`. -/
