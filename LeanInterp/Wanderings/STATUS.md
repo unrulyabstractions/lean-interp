@@ -78,14 +78,14 @@ full).
 |---|---|---|
 | Eq. 6.1, `𝔼_prod` | `TokenString`, `Seqs` (Eq. 3.2), `ContinuationModel` (Eq. 3.7), `ContinuationModel.copresheaf` (Eq. 4.1), `productionMechanism`, `productionExplanation` | defined |
 | "one with perfect faithfulness" | `productionExplanation_idealPrediction` | proved |
-| "the observations of two models are objects of one category" | `compareModels`, `compareModels_residual` | proved |
+| "the observations of two models are objects of one category" | `compareModels`, `compareModels_residual` | proved (holds by definition, as in the paper) |
 | Eq. 6.2, inherent interpretability | `Understandability.InherentlyInterpretable` | defined (`≪` is a parameter) |
 | Understanding as a map `𝔼_verbatim → 𝔼_gist` | `Interpretation` | covered by the general definition |
 | Causal-structural versus mechanistic-structural | (prose) | out of scope: a classification, no claim |
 | Eq. 6.3, restriction `ι : 𝒦 ↪ ℐ`; one prompt `ι : 1 → ℐ` | `pointAt`, `Explanation.restrict`, `Explanation.ofMechanism_restrict` | defined |
 | Eq. 6.4, `𝕀(ι)`, reindexing then interpreting | `Interpretation.restrict`, `Interpretation.restrict_comp` | proved |
 | Eq. 6.4, submechanism `(𝕄)_ι` | `reachedInputs`, `submechanism`, `Explanation.localize`, `.localize_prediction` | our reading (see gap 3); proved |
-| Eq. 6.5, coherence restricts | `BasicInterpretation.observationGap_restrict` | proved |
+| Eq. 6.5, coherence restricts | `BasicInterpretation.observationGap_restrict` | proved (holds by definition, as in the paper) |
 | Restriction cannot raise the residual (implicit in Locality) | `BasicInterpretation.observationalResidual_restrict_le` | proved |
 | Sheaf-theoretic gluing of local explanations | none | out of scope: the paper calls it a speculation and gives no definition |
 | Eq. 6.6, `𝘲 : 𝒴 → 𝒴 / ker(𝘐𝕐)`, `𝔼_lossy` | `collapse`, `quotientMap`, `lossyMechanism`, `collapseFactor`, `transport_eq_factor_comp_quotientMap`, `collapseFactor_injective` | proved |
@@ -103,7 +103,7 @@ full).
 | "Jensen-Shannon Distance can play that role" | none | out of scope: its triangle inequality is a deep result (Endres and Schindelin) |
 | The log-ratio distance on `L̂_sem` | `negLog`, `semanticDistance` | defined |
 | Spectral distance on `𝘎(ℚ_ε L_syn)` | none | out of scope: needs the quotient `ℚ_ε` of Section 4 |
-| Footnote 41, `D_max` acts like a lossy transport | `LawvereMetric.comap`, `LawvereMetric.comap_supDist`, the `D_max` `example` in `Metric` | proved |
+| Footnote 41, `D_max` acts like a lossy transport | `LawvereMetric.comap`, `LawvereMetric.comap_supDist`, the `D_max` `example` in `Metric` | proved (`comap_supDist` holds by definition) |
 | Eq. 6.9, `r_o(x)`, `r_P(x)`, `ε`-robustness | `BasicInterpretation.pointwiseResidual`, `.perturbationResidual`, `.IsRobustAround` | defined |
 | Stable residual gives `r_P = 0`; perfect transport is robust | `BasicInterpretation.perturbationResidual_eq_zero`, `.isRobustAround_of_perfect` | proved |
 | States, `𝕄 = 𝕆 ∘ 𝕎` | `StatefulMechanism`, `StatefulMechanism.mechanism` | defined |
@@ -113,7 +113,7 @@ full).
 | Eqs. 6.12 to 6.14, interventional pairing | `InterventionalPairing` | defined |
 | Eq. 6.15, intervened interpretation `𝕀^𝑱` | `IntervenedInterpretation` | defined |
 | Eqs. 6.16, 6.17, defect `δ𝒲` | `Defect` | defined |
-| Eq. 6.18, pasting axiom | `StatefulInterpretation.pastedStateGap`, `.IsPastingOf`, `.intervenedOfDefect`, `.intervenedOfDefect_isPastingOf` | proved |
+| Eq. 6.18, pasting axiom | `StatefulInterpretation.pastedStateGap`, `.IsPastingOf`, `.intervenedOfDefect`, `.intervenedOfDefect_isPastingOf` | proved (`intervenedOfDefect_isPastingOf` holds by definition) |
 | Eqs. 6.19, 6.20, defect residual | `defectResidual`, `defectResidual_le_iff` | proved |
 | Bound `‖φ𝕎^𝑱 ∘ 𝕏‖ ≤ Lip(𝘑_p) · ‖φ𝕎 ∘ 𝕏‖ + r_δ` | `StatefulInterpretation.stateResidual`, `stateResidual_intervened_le` | proved (see gap 2) |
 | Eq. 6.21, perfect interventional transport gives `r_δ = 0` | `defectResidual_eq_zero_of_perfect` | proved |
@@ -190,9 +190,9 @@ full).
 | Eq. 7.13, super-nodes keep totals | `CircuitTracing.superNodes_preserve_total` | proved |
 | Eq. 7.13, pruning loses exactly the pruned edges | `CircuitTracing.pruning_error` | proved |
 | Eq. 7.14, global-weights model, interference | none | out of scope: a qualitative remark |
-| Eq. 7.15, composing interpretations | `MechanismInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`; `BasicInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`, `.comp_observationGap_restrict` | proved |
+| Eq. 7.15, composing interpretations | `MechanismInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`; `BasicInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`, `.comp_observationGap_restrict` | proved (`comp_observationGap_restrict` holds by definition) |
 | Errors accumulate along a chain (not in the paper) | `BasicInterpretation.observationalResidual_comp_le` | proved |
-| Figure 10, footnote 49, ablation defect is the effect size | `CircuitTracing.ablation_defect_eq` | proved |
+| Figure 10, footnote 49, ablation defect is the effect size | `CircuitTracing.ablation_defect_eq` | sanity check: holds by definition once ablation is modelled as the edit |
 | Figure 12, zero-size perturbation has zero defect | `CircuitTracing.zeroPerturbation_defect` | sanity check: the identity edit in both worlds; a direct instance of `gapSize_self` |
 | KL versus top-1 orderings across dictionaries; Pearson and Spearman correlations; cosine similarity | none | out of scope: empirical claims about the circuit tracing paper's data |
 
