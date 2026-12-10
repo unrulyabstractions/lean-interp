@@ -100,9 +100,12 @@ full).
 | Perfect transport gives `r_o = 0` | `BasicInterpretation.observationalResidual_eq_zero_of_perfect` | proved |
 | "KL divergence has no triangle inequality" | `klDiv`, `IsProbabilityVector`, `klDiv_not_triangle` | proved, for three probability vectors |
 | "Total Variation … can play that role" | `totalVariation` (a `LawvereMetric`) | proved |
-| "Jensen-Shannon Distance can play that role" | none | out of scope: its triangle inequality is a deep result (Endres and Schindelin) |
+| "Jensen-Shannon Distance can play that role" | `JensenShannon.jsDivergence`, `JensenShannon.sqrt_jsDivergence_triangle` (Endres and Schindelin, for nonnegative vectors on a finite set), `JensenShannon.sum_mul_mul_jsDivergence_nonpos` (conditional negative definiteness, the route of the proof), `JensenShannon.jsDivergence_eq_zero_iff`, `jensenShannonDistance` (a `LawvereMetric`), `jensenShannonDistance_symm`, `jensenShannonDistance_eq_zero_iff` | proved |
 | The log-ratio distance on `L̂_sem` | `negLog`, `semanticDistance` | defined |
-| Spectral distance on `𝘎(ℚ_ε L_syn)` | none | out of scope: needs the quotient `ℚ_ε` of Section 4 |
+| Section 4 pieces the spectral distance needs: Eqs. 4.5 to 4.8 (similarity, chain closure, classes, direct edges) | `ContinuationData`, `ContinuationData.Similar`, `.equivalence`, `.Class`, `.directEdge`, `.directEdge_pos_iff` | defined (only this minimal piece of Section 4; no hom-objects of Eq. 4.10, no enrichment, no functor `ℚ_ε`) |
+| Underlying graph `𝘎(ℚ_ε L_syn)` | `ContinuationData.quotientGraph`, `twoPromptExample_adj` | defined (our precise reading: an edge between distinct classes when the direct edge is positive in either direction) |
+| Spectral distance (Gu, Hua and Liu) | `graphSpectrum`, `card_graphSpectrum`, `paddedSpectrum`, `spectralDistance`, `spectralDistance_symm`, `spectralDistance_eq_sum_eigenvalues`, `spectralDistance_top_bot_fin_two` | proved (a Lawvere metric; on graphs with `N` vertices it is `∑ |λ_i - μ_i|`; spectra of different lengths are padded with zeros, which is our reading) |
+| `d(h_x^t, h_x^p) = D_spectral(𝘎(ℚ_ε L^t_syn), 𝘎(ℚ_ε L^p_syn))` | `quotientSpectralDistance` | defined, as a `LawvereMetric` on continuation data over a shared finite set of prompts |
 | Footnote 41, `D_max` acts like a lossy transport | `LawvereMetric.comap`, `LawvereMetric.comap_supDist`, the `D_max` `example` in `Metric` | proved (`comap_supDist` holds by definition) |
 | Eq. 6.9, `r_o(x)`, `r_P(x)`, `ε`-robustness | `BasicInterpretation.pointwiseResidual`, `.perturbationResidual`, `.IsRobustAround` | defined |
 | Stable residual gives `r_P = 0`; perfect transport is robust | `BasicInterpretation.perturbationResidual_eq_zero`, `.isRobustAround_of_perfect` | proved |

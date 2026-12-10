@@ -5,6 +5,7 @@ import LeanInterp.Wanderings.Diagram
 import LeanInterp.Wanderings.Metric
 import LeanInterp.Wanderings.JensenShannon
 import LeanInterp.Wanderings.JensenShannonMetric
+import LeanInterp.Wanderings.Spectral
 import LeanInterp.Wanderings.Locality
 import LeanInterp.Wanderings.Lossiness
 import LeanInterp.Wanderings.Observational
@@ -15,6 +16,9 @@ import LeanInterp.Wanderings.Production
 import LeanInterp.Wanderings.SideQuest
 import LeanInterp.Wanderings.Composition
 import LeanInterp.Wanderings.CircuitTracing
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
 
 /-!
 # Category-theoretic wanderings into interpretability (Rios-Sialer, 2025), sections 5 to 7
@@ -34,6 +38,8 @@ Section 6, decomposing faithfulness:
 * `JensenShannon`: the square root of the Jensen-Shannon divergence obeys the triangle
   inequality (Endres and Schindelin). Self-contained, imports only Mathlib.
 * `JensenShannonMetric`: the Jensen-Shannon distance as a Lawvere metric.
+* `Spectral`: the spectral distance on quotient graphs, with the minimal piece of Section 4
+  it needs (Equations 4.5 to 4.8).
 * `Locality`: Equations 6.3 to 6.5.
 * `Lossiness`: Equation 6.6.
 * `Observational`: Equations 6.7 to 6.9.
