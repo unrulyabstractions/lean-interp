@@ -6,6 +6,9 @@ import LeanInterp.TextMagnitude.Magnitude
 import LeanInterp.TextMagnitude.SizeFunctions
 import LeanInterp.TextMagnitude.Mobius
 import LeanInterp.TextMagnitude.MagnitudeFormula
+import LeanInterp.TextMagnitude.MobiusPaths
+import LeanInterp.TextMagnitude.PosetMagnitude
+import LeanInterp.TextMagnitude.SubspaceMagnitude
 import LeanInterp.TextMagnitude.FinalRemarks
 import LeanInterp.TextMagnitude.WorkedExample
 import LeanInterp.TextMagnitude.Generation
@@ -53,6 +56,11 @@ Section 3, magnitude:
   (Proposition 3.6, Corollaries 3.8 and 3.9).
 * `MagnitudeFormula`: the magnitude function as a sum of Tsallis entropies (Proposition 3.10,
   Equation 10, Remark 3.11).
+* `MobiusPaths`: the inverse of `ζ_t` as an alternating sum over chains (Proposition 3.6,
+  Equations 8 and 9), Philip Hall's theorem for `L`, and Corollary 3.8 by the paper's route.
+* `PosetMagnitude`: posets as categories enriched over truth values, agreement of `μ_L` with
+  Mathlib's Möbius function (Section 3.2), and `Mag(L) = 1` (Example 3.4).
+* `SubspaceMagnitude`: the magnitude function of the texts that extend a prompt (Remark 3.12).
 
 Section 4, final remarks:
 
