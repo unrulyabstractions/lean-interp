@@ -34,7 +34,11 @@ Main declarations:
 * `defectResidual_eq_zero_of_perfect`: Equation 6.21.
 * `StudyArm`, `StudyArm.compose`, `StudyArm.residual_compose_le`: Equations 6.22 to 6.24,
   and a bound for composite arms that the paper does not state.
-* `IsInterventionallyFaithful`: Equation 6.25.
+* `proxyOnlyDefectResidual`, `proxyOnlyDefectResidual_close`: footnote 43, running the proxy
+  on its own states.
+* `IsInterventionallyFaithful`, `maxStatistic`, `meanStatistic`: Equation 6.25.
+* `IsMonotoneSubadditive`: the property of the max and the mean that the counterfactual bound
+  needs.
 -/
 
 noncomputable section
@@ -262,6 +266,63 @@ theorem stateResidual_intervened_le {St : StatefulMechanism Input Wt Yt}
           L * I.stateResidual dW evaluation := add_le_add le_rfl stretch
     _ = _ := add_comm _ _
 
+/-! ### Running the proxy on its own states (footnote 43) -/
+
+/-- **The proxy-only defect residual** (footnote 43). "If we can only run the proxy on its
+own states, we use `𝕎_p` in place of `𝘐𝒲 ∘ 𝕎_t`." The second route of the defect then
+starts from the proxy's own state `𝕎_p(𝕏(i))` instead of the aligned target state:
+`sup_i d(𝘐𝒲^𝑱(𝘑_t(𝕎_t(𝕏 i))), 𝘑_p(𝕎_p(𝕏 i)))`. -/
+def proxyOnlyDefectResidual {St : StatefulMechanism Input Wt Yt}
+    {Sp : StatefulMechanism Input Wp Yp} {J : InterventionalPairing Wt Wp}
+    (IJ : IntervenedInterpretation St Sp J) (dW : LawvereMetric Wp)
+    (evaluation : Index ⥤ Input) : ℝ≥0∞ :=
+  dW.gapSize (evaluation ⋙ St.state ⋙ J.targetEdit ⋙ IJ.stateTransport)
+    (evaluation ⋙ Sp.state ⋙ J.proxyEdit)
+
+/-- The proxy-only defect residual is the state residual `‖φ𝕎^𝑱 ∘ 𝕏‖` of the intervened
+interpretation. So the bound of `stateResidual_intervened_le` controls it. -/
+theorem proxyOnlyDefectResidual_eq_stateResidual {St : StatefulMechanism Input Wt Yt}
+    {Sp : StatefulMechanism Input Wp Yp} {J : InterventionalPairing Wt Wp}
+    (IJ : IntervenedInterpretation St Sp J) (dW : LawvereMetric Wp)
+    (evaluation : Index ⥤ Input) :
+    proxyOnlyDefectResidual IJ dW evaluation = IJ.stateResidual dW evaluation := rfl
+
+/-- **Footnote 43, our precise reading: "That requires a small residual for the state
+alignment."** The proxy-only residual and the defect residual `r_δ` differ by at most
+`Lip(𝘑_p)` times a state residual, one in each direction:
+
+* proxy-only `≤ Lip(𝘑_p) · ‖φ𝕎 ∘ 𝕏‖ + r_δ`;
+* `r_δ ≤` proxy-only `+ Lip(𝘑_p) · sup_i d(𝕎_p(𝕏 i), 𝘐𝒲(𝕎_t(𝕏 i)))`.
+
+The second state residual measures the state alignment in the reverse direction. For a
+symmetric metric the two state residuals agree. So when the state alignment has a small
+residual, the proxy-only residual is a faithful stand-in for `r_δ`. -/
+theorem proxyOnlyDefectResidual_close {St : StatefulMechanism Input Wt Yt}
+    {Sp : StatefulMechanism Input Wp Yp} (I : StatefulInterpretation St Sp)
+    {J : InterventionalPairing Wt Wp} (IJ : IntervenedInterpretation St Sp J)
+    (dW : LawvereMetric Wp) {L : ℝ≥0∞}
+    (lipschitz : LawvereMetric.IsLipschitz dW dW L J.proxyEdit.obj)
+    (evaluation : Index ⥤ Input) :
+    proxyOnlyDefectResidual IJ dW evaluation ≤
+        L * I.stateResidual dW evaluation +
+          defectResidual dW evaluation St.state I.stateTransport IJ.stateTransport J ∧
+      defectResidual dW evaluation St.state I.stateTransport IJ.stateTransport J ≤
+        proxyOnlyDefectResidual IJ dW evaluation +
+          L * dW.gapSize (evaluation ⋙ Sp.state) (evaluation ⋙ St.state ⋙ I.stateTransport) := by
+  refine ⟨stateResidual_intervened_le I IJ dW lipschitz evaluation, ?_⟩
+  have throughProxyStates := dW.gapSize_triangle
+    (evaluation ⋙ St.state ⋙ J.targetEdit ⋙ IJ.stateTransport)
+    (evaluation ⋙ Sp.state ⋙ J.proxyEdit)
+    (evaluation ⋙ St.state ⋙ I.stateTransport ⋙ J.proxyEdit)
+  have stretch := dW.gapSize_comp_le J.proxyEdit lipschitz
+    (evaluation ⋙ Sp.state) (evaluation ⋙ St.state ⋙ I.stateTransport)
+  exact throughProxyStates.trans (add_le_add le_rfl stretch)
+
+/-- A sanity check that the Lipschitz hypothesis above can hold for a genuine metric: the
+identity edit is `1`-Lipschitz for every Lawvere metric. -/
+theorem isLipschitz_id_edit {W : Type*} [Category W] (dW : LawvereMetric W) :
+    LawvereMetric.IsLipschitz dW dW 1 (𝟭 W).obj := fun a b => by simp
+
 /-! ### Interventional studies (Equations 6.22 to 6.25) -/
 
 /-- **An interventional study arm** `𝔸 = (𝕀, 𝑱, …)` of an interpretation `𝕀` (Equation 6.22).
@@ -342,5 +403,73 @@ theorem isInterventionallyFaithful_max_iff {St : StatefulMechanism Input Wt Yt}
     IsInterventionallyFaithful study dW evaluation maxStatistic ε ↔
       ∀ a, (study a).residual dW evaluation ≤ ε :=
   iSup_le_iff
+
+/-! ### Statistics of residuals -/
+
+/-- The mean statistic `T(𝑹) = (1 / |𝑹|) ∑_{r ∈ 𝑹} r` over a finite family of residuals
+(Equation 6.25). The mean of an empty family is `0`. -/
+def meanStatistic {Arm : Type*} [Fintype Arm] (residuals : Arm → ℝ≥0∞) : ℝ≥0∞ :=
+  (∑ a, residuals a) / Fintype.card Arm
+
+/-- A statistic is **monotone and subadditive** when raising residuals never lowers it, and
+the statistic of a sum is at most the sum of the statistics. Both statistics the paper names
+after Equation 6.25, the max and the mean, have these two properties. They are all that the
+counterfactual bound after Equation 6.36 needs. -/
+structure IsMonotoneSubadditive {Arm : Type*} (statistic : (Arm → ℝ≥0∞) → ℝ≥0∞) : Prop where
+  /-- Raising every residual cannot lower the statistic. -/
+  mono : ∀ ⦃f g : Arm → ℝ≥0∞⦄, f ≤ g → statistic f ≤ statistic g
+  /-- The statistic of a sum is at most the sum of the statistics. -/
+  add_le : ∀ f g : Arm → ℝ≥0∞, statistic (f + g) ≤ statistic f + statistic g
+
+/-- The max statistic is monotone and subadditive. -/
+theorem maxStatistic_isMonotoneSubadditive {Arm : Type*} :
+    IsMonotoneSubadditive (maxStatistic (Arm := Arm)) where
+  mono _ _ hfg := iSup_mono hfg
+  add_le f g := iSup_le fun a => add_le_add (le_iSup f a) (le_iSup g a)
+
+/-- The mean statistic is monotone and subadditive. -/
+theorem meanStatistic_isMonotoneSubadditive {Arm : Type*} [Fintype Arm] :
+    IsMonotoneSubadditive (meanStatistic (Arm := Arm)) where
+  mono _ _ hfg := ENNReal.div_le_div_right (Finset.sum_le_sum fun a _ => hfg a) _
+  add_le f g := by
+    simp only [meanStatistic, Pi.add_apply, Finset.sum_add_distrib, ENNReal.add_div, le_rfl]
+
+/-- The mean of a family that ignores its first coordinate is the mean over the second
+coordinate alone, provided the first coordinate ranges over a nonempty type. -/
+theorem meanStatistic_snd {Arm Case : Type*} [Fintype Arm] [Nonempty Arm] [Fintype Case]
+    (residuals : Case → ℝ≥0∞) :
+    meanStatistic (fun p : Arm × Case => residuals p.2) = meanStatistic residuals := by
+  have armCount : (Fintype.card Arm : ℝ≥0∞) ≠ 0 := by simp
+  have sumOverPairs : ∑ p : Arm × Case, residuals p.2 = Fintype.card Arm * ∑ c, residuals c := by
+    rw [Fintype.sum_prod_type]
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [meanStatistic, meanStatistic, sumOverPairs, Fintype.card_prod, Nat.cast_mul,
+    ENNReal.mul_div_mul_left _ _ armCount (ENNReal.natCast_ne_top _)]
+
+/-- If, for every arm, the mean over cases is at most `ε`, then the mean over all pairs
+(arm, case) is at most `ε`. -/
+theorem meanStatistic_prod_le {Arm Case : Type*} [Fintype Arm] [Fintype Case]
+    (residuals : Arm → Case → ℝ≥0∞) {ε : ℝ≥0∞} (h : ∀ a, meanStatistic (residuals a) ≤ ε) :
+    meanStatistic (fun p : Arm × Case => residuals p.1 p.2) ≤ ε := by
+  have perArm : ∀ a, ∑ c, residuals a c ≤ ε * Fintype.card Case := fun a => by
+    rcases eq_or_ne (Fintype.card Case) 0 with empty | nonempty
+    · have : IsEmpty Case := Fintype.card_eq_zero_iff.mp empty
+      simp
+    · exact (ENNReal.div_le_iff_le_mul (Or.inl (by exact_mod_cast nonempty))
+        (Or.inl (ENNReal.natCast_ne_top _))).mp (h a)
+  have total : ∑ p : Arm × Case, residuals p.1 p.2 ≤ ε * Fintype.card (Arm × Case) :=
+    calc ∑ p : Arm × Case, residuals p.1 p.2
+        = ∑ a, ∑ c, residuals a c := Fintype.sum_prod_type _
+      _ ≤ ∑ _a : Arm, ε * Fintype.card Case := Finset.sum_le_sum fun a _ => perArm a
+      _ = ε * Fintype.card (Arm × Case) := by
+        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_prod, Nat.cast_mul]
+        ring
+  exact ENNReal.div_le_of_le_mul total
+
+/-- A sanity check that the mean is not the max: the mean of `0` and `2` is `1`. -/
+theorem meanStatistic_zero_two : meanStatistic ![(0 : ℝ≥0∞), 2] = 1 := by
+  have sum : ∑ i, ![(0 : ℝ≥0∞), 2] i = 2 := by simp [Fin.sum_univ_two]
+  rw [meanStatistic, sum, Fintype.card_fin]
+  exact ENNReal.div_self (by norm_num) (by norm_num)
 
 end Wanderings

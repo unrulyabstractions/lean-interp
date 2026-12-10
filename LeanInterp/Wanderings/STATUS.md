@@ -117,12 +117,12 @@ full).
 | Eqs. 6.19, 6.20, defect residual | `defectResidual`, `defectResidual_le_iff` | proved |
 | Bound `‖φ𝕎^𝑱 ∘ 𝕏‖ ≤ Lip(𝘑_p) · ‖φ𝕎 ∘ 𝕏‖ + r_δ` | `StatefulInterpretation.stateResidual`, `stateResidual_intervened_le` | proved (see gap 2) |
 | Eq. 6.21, perfect interventional transport gives `r_δ = 0` | `defectResidual_eq_zero_of_perfect` | proved |
-| Footnote 43 (use `𝕎_p` when the proxy runs only on its own states) | none | out of scope: a practical remark |
+| Footnote 43, use `𝕎_p` when the proxy runs only on its own states; "that requires a small residual for the state alignment" | `proxyOnlyDefectResidual`, `proxyOnlyDefectResidual_eq_stateResidual`, `proxyOnlyDefectResidual_close` | proved (our precise reading: the proxy-only residual and `r_δ` differ by at most `Lip(𝘑_p)` times a state residual, one in each direction) |
 | Eq. 6.22, study arm | `StudyArm`, `StudyArm.residual` | defined |
 | Eq. 6.23, interventional study | a family `Arm → StudyArm I` | defined |
 | Eq. 6.24, composite arms | `StudyArm.compose` | defined |
 | Composite arms: a bound (not in the paper) | `StudyArm.residual_compose_le` | proved |
-| Eq. 6.25, `ε`-interventional faithfulness | `IsInterventionallyFaithful`, `maxStatistic`, `isInterventionallyFaithful_max_iff` | proved |
+| Eq. 6.25, `ε`-interventional faithfulness | `IsInterventionallyFaithful`, `maxStatistic`, `meanStatistic`, `isInterventionallyFaithful_max_iff` | proved |
 | Eq. 6.26, cross-world transformation | `crossWorldTransformation` | defined |
 | Eq. 6.27, measurement `ℳ_i` | `measurement` | defined |
 | Eq. 6.28, effect gap `ρ_e(𝑱, i)` | the observational residual of `A.intervened.toBasic` | defined |
@@ -136,7 +136,8 @@ full).
 | Non-stretching effect map: `r_cf(𝑱, i) ≤ r_o(x_i) + ‖ρ_e(𝑱, i)‖`, per case as in the paper | `StudyArm.Nonstretching`, `StudyArm.effectResidual_le_pointwise` | proved (see gap 5) |
 | The same with both terms bounded by their suprema | `StudyArm.effectResidual_le_residuals` | proved (a weaker corollary) |
 | "observational faithfulness before and after … implies counterfactual faithfulness, tolerances added" (max) | `isCounterfactuallyFaithful_max_of_observational` | proved for the max statistic |
-| The same for the mean statistic | none | not formalized: the paper's claim for the mean is fine but we did only the max |
+| The same for any monotone subadditive statistic | `IsMonotoneSubadditive`, `maxStatistic_isMonotoneSubadditive`, `meanStatistic_isMonotoneSubadditive`, `isCounterfactuallyFaithful_of_observational` | proved |
+| The same for the mean statistic (finitely many arms and cases, at least one arm) | `meanStatistic`, `isCounterfactuallyFaithful_mean_of_observational` | proved; before and after are read as means of the pointwise residuals |
 | "The two gaps can cancel" | `cancellation_example` | proved |
 | `ε`-causal faithfulness | `IsCausallyFaithful` | defined |
 | Perfect causal transport | `isCausallyFaithful_zero_of_perfect` | proved |
@@ -150,12 +151,12 @@ full).
 | Paper | Lean name | Status |
 |---|---|---|
 | Bijective on objects gives an isomorphism | `SideQuest.discreteBijection_strictInverses` (isomorphism), `SideQuest.discreteEquivalenceOfBijection` (equivalence) | proved |
-| "we have two possible isomorphisms" | `SideQuest.card_discrete_isomorphisms` | proved for bijections; that every isomorphism of discrete categories comes from one is not formalized |
+| "we have two possible isomorphisms" | `SideQuest.card_discrete_isomorphisms` (bijections), `SideQuest.discreteIsoEquiv` (every isomorphism of discrete categories in `Cat` comes from a unique bijection), `SideQuest.card_discrete_category_isomorphisms` | proved |
 | Dropping objects is not a functor | none | out of scope: a functor is total by definition |
 | `r ∘ s = id`, `s ∘ r = id` gives `a ≅ b` | `SideQuest.isoOfInverseArrows` | proved |
 | Example 1), fully faithful | `example` in `SideQuest` (identity of the parallel pair) | proved |
 | Example 2), full but not faithful | `SideQuest.parallelArrowsCollapse`, `_full`, `_not_faithful` | proved |
-| Example i), not full | none | not formalized: same idea as ii) |
+| Example i), not full | `SideQuest.separatedArrowsOntoPair`, `SideQuest.not_full_of_endpoints` (every functor with the paper's objects), `SideQuest.separatedArrowsOntoPair_not_full`, `SideQuest.separatedArrowsOntoPair_faithful` | proved |
 | Example ii), not full | `SideQuest.separatedArrows`, `SideQuest.separatedArrows_not_full` | proved |
 | Functors preserve isomorphisms | `SideQuest.preservesIso` | proved |
 | Footnote 53, fully faithful functors reflect them | `SideQuest.reflectsIso` | proved |

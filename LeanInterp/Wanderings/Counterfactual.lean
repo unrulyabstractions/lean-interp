@@ -33,6 +33,8 @@ Main declarations:
 * `effectResidual_le_residuals`: observational faithfulness before and after the edit
   bounds the effect residual, for a non-stretching effect map.
 * `isCounterfactuallyFaithful_max_of_observational`: the same for the max statistic.
+* `isCounterfactuallyFaithful_of_observational`: the same for any monotone subadditive
+  statistic, and `isCounterfactuallyFaithful_mean_of_observational` for the mean.
 * `cancellation_example`: the two gaps can cancel.
 -/
 
@@ -233,6 +235,58 @@ theorem isCounterfactuallyFaithful_max_of_observational {Arm : Type*}
   iSup_le fun p =>
     ((study p.1).effectResidual_le_residuals evaluation p.2 effect d nonstretching).trans
       (add_le_add before (after p.1))
+
+/-- **The counterfactual bound for any monotone subadditive statistic** (after Equation 6.36).
+Apply `T` to the per-case bound `r_cf(𝑱, i) ≤ r_o(x_i) + ‖ρ_e(𝑱, i)‖` over all pairs (arm,
+case). If `T` of the observational residuals before the edit is at most `ε₁`, and `T` of the
+effect gaps after the edit is at most `ε₂`, then `T` of the effect residuals is at most
+`ε₁ + ε₂`. The max and the mean are both such statistics. -/
+theorem isCounterfactuallyFaithful_of_observational {Arm : Type*}
+    (study : Arm → StudyArm I) (evaluation : Index ⥤ Input) (effect : Yp → Effect)
+    (d : LawvereMetric Yp) (nonstretching : StudyArm.Nonstretching d effect)
+    {statistic : (Arm × Index → ℝ≥0∞) → ℝ≥0∞} (sublinear : IsMonotoneSubadditive statistic)
+    {ε₁ ε₂ : ℝ≥0∞}
+    (before : statistic (fun p => d.dist ((study p.1).crossBase evaluation p.2)
+      ((study p.1).baseProxy evaluation p.2)) ≤ ε₁)
+    (after : statistic (fun p => d.dist ((study p.1).crossPost evaluation p.2)
+      ((study p.1).postProxy evaluation p.2)) ≤ ε₂) :
+    IsCounterfactuallyFaithful study evaluation effect statistic (ε₁ + ε₂) :=
+  calc statistic (fun p => ENNReal.ofReal ((study p.1).effectResidual evaluation p.2 effect))
+      ≤ statistic ((fun p => d.dist ((study p.1).crossBase evaluation p.2)
+            ((study p.1).baseProxy evaluation p.2)) +
+          fun p => d.dist ((study p.1).crossPost evaluation p.2)
+            ((study p.1).postProxy evaluation p.2)) :=
+        sublinear.mono fun p =>
+          (study p.1).effectResidual_le_pointwise evaluation p.2 effect d nonstretching
+    _ ≤ _ := sublinear.add_le _ _
+    _ ≤ ε₁ + ε₂ := add_le_add before after
+
+/-- **"Observational faithfulness before and after the edit already implies counterfactual
+faithfulness, with the two tolerances added"** (after Equation 6.36), for the mean
+statistic. Finitely many arms and cases. Suppose the mean over cases of the pointwise
+observational residual `r_o(x_i)` of `𝕀` is at most `ε₁`. Suppose, for every arm, the mean
+over cases of the pointwise residual of `𝕀^𝑱` (the effect gap `‖ρ_e(𝑱, i)‖`) is at most `ε₂`.
+Then the mean effect residual over all arms and cases is at most `ε₁ + ε₂`. -/
+theorem isCounterfactuallyFaithful_mean_of_observational {Arm : Type*} [Fintype Arm]
+    [Nonempty Arm] [Fintype Index] (study : Arm → StudyArm I) (evaluation : Index ⥤ Input)
+    (effect : Yp → Effect) (d : LawvereMetric Yp)
+    (nonstretching : StudyArm.Nonstretching d effect) {ε₁ ε₂ : ℝ≥0∞}
+    (before : meanStatistic (fun i => I.toBasic.pointwiseResidual d (evaluation.obj i)) ≤ ε₁)
+    (after : ∀ a, meanStatistic
+      (fun i => (study a).intervened.toBasic.pointwiseResidual d (evaluation.obj i)) ≤ ε₂) :
+    IsCounterfactuallyFaithful study evaluation effect meanStatistic (ε₁ + ε₂) :=
+  isCounterfactuallyFaithful_of_observational study evaluation effect d nonstretching
+    meanStatistic_isMonotoneSubadditive
+    ((meanStatistic_snd (Arm := Arm) _).trans_le before)
+    (meanStatistic_prod_le
+      (fun a i => (study a).intervened.toBasic.pointwiseResidual d (evaluation.obj i)) after)
+
+/-- A sanity check that the non-stretching hypothesis is met by a non-trivial effect map: the
+identity on `ℝ`, with the usual distance on `ℝ`, does not stretch distances. -/
+theorem nonstretching_id_real :
+    StudyArm.Nonstretching (LawvereMetric.ofEMetric ℝ) (id : ℝ → ℝ) := fun a b => by
+  simp only [LawvereMetric.ofEMetric, id, edist_dist, Real.dist_eq, abs_sub_comm, Real.norm_eq_abs,
+    le_rfl]
 
 /-- **"The two gaps can cancel"** (after Equation 6.36). With the identity effect map on `ℝ`:
 if the cross observations are both off by the same amount `1`, each gap has size `1`, but

@@ -29,10 +29,13 @@ each rung with a small example.
 
 Main declarations:
 
-* `card_discrete_isomorphisms`, `discreteEquivalenceOfBijection`.
+* `card_discrete_isomorphisms`, `discreteIsoEquiv`, `card_discrete_category_isomorphisms`,
+  `discreteEquivalenceOfBijection`.
 * `isoOfInverseArrows`.
 * `parallelArrowsCollapse`, `parallelArrowsCollapse_full`,
   `parallelArrowsCollapse_not_faithful`: example 2) of the side quest.
+* `separatedArrowsOntoPair`, `not_full_of_endpoints`, `separatedArrowsOntoPair_not_full`:
+  example i) of the side quest.
 * `separatedArrows`, `separatedArrows_not_full`: example ii) of the side quest.
 * `preservesIso`, `reflectsIso`: footnote 53.
 * `ObjectwiseIsomorphic`, `objectwiseIsomorphic_of_iso`,
@@ -45,6 +48,8 @@ namespace Wanderings
 namespace SideQuest
 
 open CategoryTheory Limits
+
+universe u
 
 /-! ### Base case: only objects -/
 
@@ -70,6 +75,52 @@ not prove that every isomorphism of discrete categories arises this way. -/
 theorem card_discrete_isomorphisms : Fintype.card (Fin 2 ≃ Fin 2) = 2 := by
   rw [Fintype.card_equiv (Equiv.refl _)]
   rfl
+
+/-- Two functors between discrete categories are equal when they agree on objects. The only
+arrows of a discrete category are identities, so there is nothing else to compare. -/
+theorem discreteFunctor_ext {α β : Type*} {F G : Discrete α ⥤ Discrete β}
+    (sameObjects : ∀ a, F.obj ⟨a⟩ = G.obj ⟨a⟩) : F = G :=
+  CategoryTheory.Functor.ext (fun X => sameObjects X.as) (fun _ _ _ => Subsingleton.elim _ _)
+
+/-- An isomorphism of discrete categories (functors inverse on the nose, as an isomorphism
+in `Cat`), read on objects, is a bijection of the underlying sets. -/
+def discreteIsoToEquiv {α β : Type u} (e : Cat.of (Discrete α) ≅ Cat.of (Discrete β)) :
+    α ≃ β where
+  toFun a := (e.hom.toFunctor.obj ⟨a⟩).as
+  invFun b := (e.inv.toFunctor.obj ⟨b⟩).as
+  left_inv a :=
+    congrArg (fun F : Cat.of (Discrete α) ⟶ Cat.of (Discrete α) => (F.toFunctor.obj ⟨a⟩).as)
+      e.hom_inv_id
+  right_inv b :=
+    congrArg (fun F : Cat.of (Discrete β) ⟶ Cat.of (Discrete β) => (F.toFunctor.obj ⟨b⟩).as)
+      e.inv_hom_id
+
+/-- A bijection gives an isomorphism of discrete categories in `Cat`. This is the base case
+`discreteBijection_strictInverses`, packaged as an isomorphism. -/
+def equivToDiscreteIso {α β : Type u} (e : α ≃ β) :
+    Cat.of (Discrete α) ≅ Cat.of (Discrete β) where
+  hom := (Discrete.functor (Discrete.mk ∘ e)).toCatHom
+  inv := (Discrete.functor (Discrete.mk ∘ e.symm)).toCatHom
+  hom_inv_id := Cat.ext (discreteFunctor_ext fun a => by simp)
+  inv_hom_id := Cat.ext (discreteFunctor_ext fun b => by simp)
+
+/-- **Every isomorphism of discrete categories comes from a bijection.** Isomorphisms
+`Discrete α ≅ Discrete β` in `Cat` correspond one to one with bijections `α ≃ β`. -/
+def discreteIsoEquiv {α β : Type u} :
+    (Cat.of (Discrete α) ≅ Cat.of (Discrete β)) ≃ (α ≃ β) where
+  toFun := discreteIsoToEquiv
+  invFun := equivToDiscreteIso
+  left_inv e := by
+    ext1
+    exact Cat.ext (discreteFunctor_ext fun a => by simp [discreteIsoToEquiv, equivToDiscreteIso])
+  right_inv _ := rfl
+
+/-- **"In our case, we have two possible isomorphisms"**, for isomorphisms of categories.
+There are exactly two isomorphisms in `Cat` from the discrete category on two objects to
+itself: the identity and the swap. -/
+theorem card_discrete_category_isomorphisms :
+    Nat.card (Cat.of (Discrete (Fin 2)) ≅ Cat.of (Discrete (Fin 2))) = 2 := by
+  rw [Nat.card_congr discreteIsoEquiv, Nat.card_eq_fintype_card, card_discrete_isomorphisms]
 
 /-! ### One level up: arrows -/
 
@@ -129,6 +180,58 @@ theorem separatedArrows_not_full : ¬ separatedArrows.Full := by
   have noArrow : ¬ (Sum.inl (0 : WalkingArrow) ≤ Sum.inr (1 : WalkingArrow)) := fun h => by
     cases h
   exact noArrow (leOfHom f)
+
+/-- The walking arrow sent onto one of the two parallel arrows `g : x → y`. -/
+def arrowOnto (g : WalkingParallelPairHom .zero .one) : WalkingArrow ⥤ WalkingParallelPair :=
+  ComposableArrows.mk₁ (C := WalkingParallelPair) g
+
+/-- **Example i) of the side quest.** Two separate arrows `a → b` and `d → e` sent onto the
+two parallel arrows `x ⇉ y`, with `a, d ↦ x` and `b, e ↦ y`. The paper's picture is lost in
+the text; we send the first arrow to the left parallel arrow and the second to the right
+one. `not_full_of_endpoints` shows that the claim does not depend on this choice. -/
+def separatedArrowsOntoPair : WalkingArrow ⊕ WalkingArrow ⥤ WalkingParallelPair where
+  obj := Sum.elim (arrowOnto .left).obj (arrowOnto .right).obj
+  map {X Y} f := match X, Y, f with
+    | .inl _, .inl _, f => (arrowOnto .left).map (homOfLE (Sum.inl_le_inl_iff.mp (leOfHom f)))
+    | .inr _, .inr _, f => (arrowOnto .right).map (homOfLE (Sum.inr_le_inr_iff.mp (leOfHom f)))
+    | .inl _, .inr _, f => absurd (leOfHom f) Sum.not_inl_le_inr
+    | .inr _, .inl _, f => absurd (leOfHom f) Sum.not_inr_le_inl
+  map_id X := by
+    cases X <;> exact CategoryTheory.Functor.map_id _ _
+  map_comp {X Y Z} f g := by
+    rcases X with x | x <;> rcases Y with y | y <;> rcases Z with z | z
+    case inl.inl.inl | inr.inr.inr => exact CategoryTheory.Functor.map_comp _ _ _
+    all_goals first
+      | exact absurd (leOfHom f) Sum.not_inl_le_inr
+      | exact absurd (leOfHom f) Sum.not_inr_le_inl
+      | exact absurd (leOfHom g) Sum.not_inl_le_inr
+      | exact absurd (leOfHom g) Sum.not_inr_le_inl
+
+/-- **Example i), for every functor with the paper's objects.** Any functor that sends `a`
+to `x` and `b` to `y` is not full. "`Size([a, b]) = 1 ≠ Size([x = 𝔽a, y = 𝔽b]) = 2`": a
+single arrow `a → b` cannot cover the two arrows `x ⇉ y`. -/
+theorem not_full_of_endpoints (F : WalkingArrow ⊕ WalkingArrow ⥤ WalkingParallelPair)
+    (sendsAtoX : F.obj (.inl 0) = .zero) (sendsBtoY : F.obj (.inl 1) = .one) : ¬ F.Full := by
+  intro full
+  have hit := full.map_surjective (X := .inl 0) (Y := .inl 1)
+  have atMostOneImage : Subsingleton (F.obj (.inl 0) ⟶ F.obj (.inl 1)) := by
+    refine ⟨fun g h => ?_⟩
+    obtain ⟨f, rfl⟩ := hit g
+    obtain ⟨f', rfl⟩ := hit h
+    rw [Subsingleton.elim f f']
+  rw [sendsAtoX, sendsBtoY] at atMostOneImage
+  have collapse : (WalkingParallelPairHom.left : WalkingParallelPair.zero ⟶ .one) = .right :=
+    Subsingleton.elim _ _
+  cases collapse
+
+/-- In example i) the functor is **not full**. -/
+theorem separatedArrowsOntoPair_not_full : ¬ separatedArrowsOntoPair.Full :=
+  not_full_of_endpoints _ rfl rfl
+
+/-- In example i) the functor is **faithful**: the source has at most one arrow between any
+two objects, so no two arrows can collide. -/
+theorem separatedArrowsOntoPair_faithful : separatedArrowsOntoPair.Faithful where
+  map_injective _ := Subsingleton.elim _ _
 
 /-! ### Functors and isomorphisms (footnote 53) -/
 
