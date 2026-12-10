@@ -7,6 +7,7 @@ import LeanInterp.ConstructiveAbstraction.Nonlinear
 import LeanInterp.ConstructiveAbstraction.Theorem5
 import LeanInterp.ConstructiveAbstraction.Theorem6
 import LeanInterp.ConstructiveAbstraction.AuditEdit
+import LeanInterp.ConstructiveAbstraction.Stochastic
 import LeanInterp.ConstructiveAbstraction.Bridge
 
 -- This project does not use Mathlib's copyright-header convention.
@@ -37,6 +38,7 @@ definition and result of the paper to its Lean name and says what is proved.
   ODEs with linear growth, and the global error of the explicit Euler scheme.
 * `AuditEdit.lean`: Section 7, auditing versus editing, the interpretability illusion, and the
   least-squares residual.
+* `Stochastic.lean`: Remark 1, the stochastic macro intervention `do(X ∼ ρ_{X | p(X) = x̄})`.
 * `Bridge.lean`: the links to Geiger et al. (`LeanInterp/CausalAbstraction`) and to Lorenz and
   Tull (`LeanInterp/CompositionalAbstraction`).
 -/
