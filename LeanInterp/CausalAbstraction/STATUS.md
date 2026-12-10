@@ -1,8 +1,8 @@
 # Status: Geiger et al., Causal Abstraction (arXiv:2301.04709)
 
 This folder formalizes *Causal Abstraction: A Theoretical Foundation for Mechanistic
-Interpretability* (Geiger et al., JMLR 26, 2025) in Lean 4 with Mathlib. Every file builds with no
-`sorry`, `admit` or `axiom`.
+Interpretability* (Geiger et al., JMLR 26, 2025) in Lean 4 with Mathlib. Every file builds, with no
+placeholder proofs and no added axioms.
 
 ## How to read this formalization
 
