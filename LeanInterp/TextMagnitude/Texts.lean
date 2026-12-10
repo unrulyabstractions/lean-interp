@@ -2,6 +2,7 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Set.Finite.List
 import Mathlib.Order.Cover
 import Mathlib.Data.Finset.Filter
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Tokens and texts (Section 2.1)
@@ -33,7 +34,10 @@ Main declarations:
   is a tree.
 * `Text.extend`: a text with one more symbol. `Text.covBy_iff_exists_extend` says the
   covering relation of the poset is "add one symbol".
-* `Text.IsTerminal`, `Text.extensions`: terminal texts and the up-set `L_x` of Section 2.1.
+* `Text.IsTerminal`, `Text.terminatingStates`: terminal texts and the set `T(x)` of
+  Definition 2.7.
+* `Text.extensions`, `Text.children`, `Text.nonterminal`: the up-set `L_x`, the layer
+  `L_x^(1)`, and `ob(L) \ T(⊥)` (Section 2.1).
 -/
 
 namespace TextMagnitude
@@ -442,14 +446,73 @@ theorem isTerminal_iff_isMax {y : Text A N} : y.IsTerminal ↔ IsMax y := by
     rw [extend_length] at this
     omega
 
-variable [Finite A] [DecidableEq A]
+variable [Finite A]
 
 /-- **The up-set `L_x`** (Section 2.1): the texts that extend `x` on the right. -/
 noncomputable def extensions (x : Text A N) : Finset (Text A N) :=
-  Finset.univ.filter (x ≤ ·)
+  open scoped Classical in Finset.univ.filter (x ≤ ·)
 
 theorem mem_extensions {x y : Text A N} : y ∈ x.extensions ↔ x ≤ y := by
   simp [extensions]
+
+/-- **The terminating states `T(x)`** (Definition 2.7): the texts that extend `x` and that
+the model cannot extend further. These are the finished extensions of `x` and the unfinished
+extensions of length `N`. They correspond to the possible outputs of the model on the prompt
+`x`. The paper defines `T(x)` for unfinished `x`. For a finished `x` this definition gives
+`{x}`. -/
+noncomputable def terminatingStates (x : Text A N) : Finset (Text A N) :=
+  open scoped Classical in Finset.univ.filter fun y => x ≤ y ∧ y.IsTerminal
+
+theorem mem_terminatingStates {x y : Text A N} :
+    y ∈ x.terminatingStates ↔ x ≤ y ∧ y.IsTerminal := by
+  simp [terminatingStates]
+
+/-- **The non-terminal texts** `ob(L) \ T(⊥)`: the unfinished texts shorter than the cutoff.
+These are the prompts on which the model still samples a next symbol. -/
+noncomputable def nonterminal : Finset (Text A N) :=
+  Finset.univ.filter fun x => ¬ x.IsTerminal
+
+theorem mem_nonterminal {x : Text A N} :
+    x ∈ (nonterminal : Finset (Text A N)) ↔ ¬ x.IsTerminal := by
+  simp [nonterminal]
+
+/-- **The layer `L_x^(1)`** (Section 2.1): the one-symbol extensions `xa`, `a ∈ A ∪ {†}`,
+of `x`. They are the texts that cover `x`. -/
+noncomputable def children (x : Text A N) : Finset (Text A N) :=
+  open scoped Classical in Finset.univ.filter (x ⋖ ·)
+
+theorem mem_children {x y : Text A N} : y ∈ x.children ↔ x ⋖ y := by
+  simp [children]
+
+/-- A terminal text has no children. -/
+theorem children_eq_empty {x : Text A N} (hx : x.IsTerminal) : x.children = ∅ := by
+  ext y
+  simp only [mem_children, Finset.notMem_empty, iff_false]
+  exact fun h => (isTerminal_iff_isMax.1 hx).not_lt h.lt
+
+/-- Every text extends `⊥`, so `T(⊥)` is the set of all terminal texts. -/
+theorem root_terminatingStates_eq (hN : 1 ≤ N) :
+    (root hN : Text A N).terminatingStates = Finset.univ.filter IsTerminal := by
+  ext y
+  simp [mem_terminatingStates, root_le]
+
+/-- The children of a non-terminal text `x` are the images of `A ∪ {†}` under `extend`. -/
+theorem children_eq_image [Fintype A] [DecidableEq A] (x : Text A N)
+    (hx : x.finished = false) (hlen : x.length < N) :
+    x.children = Finset.univ.image fun c => x.extend c hx hlen := by
+  ext y
+  rw [mem_children, covBy_iff_exists_extend]
+  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨c, -, -, rfl⟩; exact ⟨c, rfl⟩
+  · rintro ⟨c, rfl⟩; exact ⟨c, hx, hlen, rfl⟩
+
+/-- **Summing over the layer `L_x^(1)`** is summing over the next symbol `a ∈ A ∪ {†}`. -/
+theorem sum_children [Fintype A] {M : Type*} [AddCommMonoid M] (x : Text A N)
+    (hx : x.finished = false) (hlen : x.length < N) (f : Text A N → M) :
+    ∑ y ∈ x.children, f y = ∑ c, f (x.extend c hx hlen) := by
+  classical
+  rw [children_eq_image x hx hlen, Finset.sum_image fun c _ c' _ h => extend_injective h]
 
 end Text
 

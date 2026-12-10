@@ -21,7 +21,6 @@ Main declarations:
 * `LanguageModel.prob_mul`: Equation 6. Probabilities multiply along a chain `x ≤ y ≤ z`.
 * `LanguageModel.prob_mul_le`: the inequality `π(y | x) π(z | y) ≤ π(z | x)` for all `x, y, z`.
 * `LanguageModel.prob_extend`: one step of generation, `π(xa | x) = p(a | x)`.
-* `Text.terminatingStates`: the set `T(x)` of Definition 2.7.
 -/
 
 namespace TextMagnitude
@@ -186,23 +185,5 @@ theorem prob_extend (x : Text A N) (c : Option A) (hx : x.finished = false) (hle
   | some a => simp [Text.extend, stopFactor]
 
 end LanguageModel
-
-namespace Text
-
-variable {A : Type*} [Fintype A] [DecidableEq A] {N : ℕ}
-
-/-- **The terminating states `T(x)`** (Definition 2.7): the texts that extend `x` and that
-the model cannot extend further. These are the finished extensions of `x` and the unfinished
-extensions of length `N`. They correspond to the possible outputs of the model on the prompt
-`x`. The paper defines `T(x)` for unfinished `x`. For a finished `x` this definition gives
-`{x}`. -/
-noncomputable def terminatingStates (x : Text A N) : Finset (Text A N) :=
-  Finset.univ.filter fun y => x ≤ y ∧ y.IsTerminal
-
-theorem mem_terminatingStates {x y : Text A N} :
-    y ∈ x.terminatingStates ↔ x ≤ y ∧ y.IsTerminal := by
-  simp [terminatingStates]
-
-end Text
 
 end TextMagnitude
