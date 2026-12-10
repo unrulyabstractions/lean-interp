@@ -3,6 +3,7 @@ import LeanInterp.CompositionalAbstraction.Semantics.FStoch
 import LeanInterp.CompositionalAbstraction.Free.Cartesian
 import LeanInterp.CompositionalAbstraction.Free.CartesianMonoidal
 import LeanInterp.CompositionalAbstraction.Free.CartesianUniversal
+import LeanInterp.CompositionalAbstraction.Free.CartesianTypes
 import LeanInterp.CompositionalAbstraction.Free.CausalGraph
 import LeanInterp.CompositionalAbstraction.Free.Diagram
 import LeanInterp.CompositionalAbstraction.Free.DiagramInterp
@@ -46,8 +47,9 @@ result of the paper to its Lean name.
 * `Semantics`: the semantics categories of Section 2. Copy-discard and Markov categories come from
   Mathlib; this file adds functions (`Type`) as a Markov category and sharp states.
 * `Free.Cartesian`: the free Cartesian category `Cart(S)` on a causal signature, as a term model.
-* `Free.CartesianMonoidal`, `Free.CartesianUniversal`: `Cart(S)` as a Mathlib Cartesian monoidal
-  category, with concatenation of lists as the product, and its universal property.
+* `Free.CartesianMonoidal`, `Free.CartesianUniversal`, `Free.CartesianTypes`: `Cart(S)` as a
+  Mathlib Cartesian monoidal category, with concatenation of lists as the product; its universal
+  property; and `interp` as the functor that the universal property gives in `Type`.
 * `Free.CausalGraph`: the causal graph of a signature, and paths that avoid a set of variables.
 * `Free.Diagram`: string diagrams on a causal signature as term graphs; equality in `CD(S)`;
   network diagrams, Definition 65 and Lemma 66.

@@ -31,8 +31,9 @@ What is proved here, on the nose for this presentation:
 
 The Cartesian monoidal structure (the product `X ++ Y` with its projections and pairing, as a
 Mathlib `CartesianMonoidalCategory`) is in `Free/CartesianMonoidal.lean`. The universal property
-of `Cart(S)` among all Cartesian monoidal categories is in `Free/CartesianUniversal.lean`. We
-use the term model as the definition of `Cart(S)`.
+of `Cart(S)` among all Cartesian monoidal categories is in `Free/CartesianUniversal.lean`, and
+`Free/CartesianTypes.lean` shows that `interp` is, up to isomorphism, the functor that this
+universal property gives. We use the term model as the definition of `Cart(S)`.
 
 The free cd- and Markov categories are given in `Free/Diagram.lean` by their morphisms, as term
 graphs, with the same caveat: the term model serves as the definition.
