@@ -8,6 +8,8 @@ import LeanInterp.TextMagnitude.FinalRemarks
 import LeanInterp.TextMagnitude.WorkedExample
 import LeanInterp.TextMagnitude.Generation
 import LeanInterp.TextMagnitude.Counting
+import LeanInterp.TextMagnitude.TsallisBounds
+import LeanInterp.TextMagnitude.EntropyLimit
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -34,6 +36,10 @@ Section 2, enriched categories from a language model:
 Section 3, magnitude:
 
 * `Entropy`: Tsallis and Shannon entropy.
+* `TsallisBounds`: `H_t ≥ 0`, `H_t` of a point mass and of the uniform distribution, and the
+  uniform distribution as the maximum (Introduction).
+* `EntropyLimit`: `H_t → H` as `t → 1`, and `H(q) = -Z'(1)` for the partition function
+  `Z(t) = ∑ q(s)^t` (Remark 3.11).
 * `Magnitude`: size functions, zeta matrices and magnitude (Definition 3.1), and the magnitude
   function `Mag(tM)` of a language model.
 * `SizeFunctions`: the size functions `e^{-tx}` on `[0, ∞]`, and a wild one that refutes the
