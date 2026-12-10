@@ -28,9 +28,10 @@ We give the partition the way Geiger et al. do: each low-level variable `y` has 
 
 ## Main declarations
 
-* `VariableAlignment`: Definition 19 (in `Type`).
-* `VariableAlignment.cellSet`, `VariableAlignment.tauSet`: `π` and `τ` extended to sets of
-  variables, Equation (14).
+* `CellAlignment`, `VariableAlignment`: Definition 19 (in `Type`). A `CellAlignment` is the data
+  of cells and maps `τ_X`; a `VariableAlignment` adds the conditions on inputs and outputs.
+* `CellAlignment.cellSet`, `CellAlignment.tauSet`: `π` and `τ` extended to sets of variables,
+  Equation (14).
 * `VariableAlignment.IsConstructive`: Definition 24.
 * `VariableAlignment.toDownward`, `isConstructive_iff_downward`: Theorem 25.
 * `VariableAlignment.toConcreteUpward`: Corollary 26.
@@ -46,26 +47,21 @@ section Alignment
 
 variable {VL : Type u} {ValL : VL → Type v} {VH : Type u'} {ValH : VH → Type v'}
 
-/-- **Definition 19 (disjoint variable alignment)** between open models `L` and `H` in the
-category of functions. Each low-level variable has at most one high-level owner (so the cells
-`π(X)` are disjoint), the cells of the high-level inputs are exactly the low-level inputs, the
-cells of high-level outputs consist of low-level outputs, and each `τ_X` is surjective (the
+/-- **The data of a disjoint variable alignment** (Definition 19), without reference to inputs and
+outputs. Each low-level variable has at most one high-level owner, so the cells
+`π(X) = {y | cell y = some X}` are disjoint, and each `τ_X : ⟦π(X)⟧ → ⟦X⟧` is surjective (the
 deterministic epimorphisms of `Type`). -/
-structure VariableAlignment (L : OpenModel ValL) (H : OpenModel ValH) where
+structure CellAlignment (ValL : VL → Type v) (ValH : VH → Type v') where
   /-- The owner of each low-level variable: `π(X) = {y | cell y = some X}`. -/
   cell : VL → Option VH
-  /-- `π(V_H^in) = V_L^in`. -/
-  inputs_eq : ∀ y, y ∈ L.inputs ↔ ∃ X ∈ H.inputs, cell y = some X
-  /-- `π(V_H^out) ⊆ V_L^out`. -/
-  outputs_sub : ∀ y X, cell y = some X → X ∈ H.outputs → y ∈ L.outputs
   /-- The abstraction map `τ_X : ⟦π(X)⟧ → ⟦X⟧`. -/
   tau : ∀ X, Setting ValL {y | cell y = some X} → ValH X
   /-- Each `τ_X` is surjective. -/
   tau_surjective : ∀ X, Function.Surjective (tau X)
 
-namespace VariableAlignment
+namespace CellAlignment
 
-variable {L : OpenModel ValL} {H : OpenModel ValH} (A : VariableAlignment L H)
+variable (A : CellAlignment ValL ValH)
 
 /-- The cell `π(X)` of a high-level variable. -/
 def cellOf (X : VH) : Set VL := {y | A.cell y = some X}
@@ -77,27 +73,10 @@ def cellSet (S : Set VH) : Set VL := {y | ∃ X ∈ S, A.cell y = some X}
 def tauSet (S : Set VH) (w : Setting ValL (A.cellSet S)) : Setting ValH S :=
   fun X ↦ A.tau X fun y ↦ w ⟨y, ⟨X, X.property, y.property⟩⟩
 
-/-- The cells of the high-level inputs are the low-level inputs. -/
-theorem cellSet_inputs : A.cellSet H.inputs = L.inputs :=
-  Set.ext fun y ↦ (A.inputs_eq y).symm
-
-/-- The cells of the high-level outputs are low-level outputs. -/
-theorem cellSet_outputs_subset : A.cellSet H.outputs ⊆ L.outputs := by
-  rintro y ⟨X, hX, hy⟩
-  exact A.outputs_sub y X hy hX
-
 /-- `π` is monotone on sets of variables. -/
 theorem cellSet_mono {S T : Set VH} (h : S ⊆ T) : A.cellSet S ⊆ A.cellSet T := by
   rintro y ⟨X, hX, hy⟩
   exact ⟨X, h hX, hy⟩
-
-/-- The cells of high-level non-inputs are low-level non-inputs. -/
-theorem cellSet_nonInputs {S : Set VH} (h : S ⊆ H.inputsᶜ) : A.cellSet S ⊆ L.inputsᶜ := by
-  rintro y ⟨X, hX, hy⟩ hyin
-  obtain ⟨X', hX', hy'⟩ := (A.inputs_eq y).1 hyin
-  rw [hy] at hy'
-  cases hy'
-  exact h hX hX'
 
 /-- `τ_S` is surjective: pick a preimage in each cell. -/
 theorem tauSet_surjective (S : Set VH) : Function.Surjective (A.tauSet S) := by
@@ -123,6 +102,40 @@ theorem tauSet_surjective (S : Set VH) : Function.Surjective (A.tauSet S) := by
     exact Option.some_injective _ h2
   rw [hfun]
   exact hpre X
+
+end CellAlignment
+
+/-- **Definition 19 (disjoint variable alignment)** between open models `L` and `H` in the
+category of functions: cells and surjective maps `τ_X` (a `CellAlignment`) such that the cells of
+the high-level inputs are exactly the low-level inputs and the cells of high-level outputs consist
+of low-level outputs. -/
+structure VariableAlignment (L : OpenModel ValL) (H : OpenModel ValH) extends
+    CellAlignment ValL ValH where
+  /-- `π(V_H^in) = V_L^in`. -/
+  inputs_eq : ∀ y, y ∈ L.inputs ↔ ∃ X ∈ H.inputs, cell y = some X
+  /-- `π(V_H^out) ⊆ V_L^out`. -/
+  outputs_sub : ∀ y X, cell y = some X → X ∈ H.outputs → y ∈ L.outputs
+
+namespace VariableAlignment
+
+variable {L : OpenModel ValL} {H : OpenModel ValH} (A : VariableAlignment L H)
+
+/-- The cells of the high-level inputs are the low-level inputs. -/
+theorem cellSet_inputs : A.cellSet H.inputs = L.inputs :=
+  Set.ext fun y ↦ (A.inputs_eq y).symm
+
+/-- The cells of the high-level outputs are low-level outputs. -/
+theorem cellSet_outputs_subset : A.cellSet H.outputs ⊆ L.outputs := by
+  rintro y ⟨X, hX, hy⟩
+  exact A.outputs_sub y X hy hX
+
+/-- The cells of high-level non-inputs are low-level non-inputs. -/
+theorem cellSet_nonInputs {S : Set VH} (h : S ⊆ H.inputsᶜ) : A.cellSet S ⊆ L.inputsᶜ := by
+  rintro y ⟨X, hX, hy⟩ hyin
+  obtain ⟨X', hX', hy'⟩ := (A.inputs_eq y).1 hyin
+  rw [hy] at hy'
+  cases hy'
+  exact h hX hX'
 
 /-! ## Definition 24 -/
 

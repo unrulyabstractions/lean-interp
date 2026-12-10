@@ -6,6 +6,8 @@ import LeanInterp.CompositionalAbstraction.Causal.ExactTransformation
 import LeanInterp.CompositionalAbstraction.Causal.Constructive
 import LeanInterp.CompositionalAbstraction.Causal.Bridge
 import LeanInterp.CompositionalAbstraction.Causal.Interchange
+import LeanInterp.CompositionalAbstraction.Causal.Counterfactual
+import LeanInterp.CompositionalAbstraction.Causal.Distributed
 import LeanInterp.CompositionalAbstraction.Examples.Toy
 import LeanInterp.CompositionalAbstraction.Examples.InputMechanism
 
@@ -30,6 +32,10 @@ result of the paper to its Lean name.
 * `Causal.Bridge`: L-T constructive abstraction against Geiger et al.'s Definition 33.
 * `Causal.Interchange`: interchange interventions and queries, Definition 28, Proposition 29,
   Corollary 30, Remark 31 (Sections 3.2.4 and 5.3).
+* `Causal.Counterfactual`: functional causal models and counterfactual abstraction in a concrete
+  `PMF` encoding (Section 5.4).
+* `Causal.Distributed`: parallel mechanism channels, Lemma 40, model induction, Proposition 43
+  (Section 5.5.1).
 * `Examples.Toy`: a downward abstraction between two tiny function models.
 * `Examples.InputMechanism`: Geiger's constructive abstraction is strictly stronger than L-T's.
 -/

@@ -21,7 +21,7 @@ which sends the trivial low-level intervention to the trivial high-level one.
 
 * `InterventionSet`: a model with a set of interventions, answered in any category `C`.
 * `InterventionSet.ioModel`: the model of the signature `I^io` (Section 3.2.2).
-* `ExactTransformation`: Definition 21.
+* `ExactTransformation`: Definition 21; `ExactTransformation.comp`: composition.
 * `ExactTransformation.toUpward`, `ExactTransformation.ofUpward`, `typeMap_eq_id`,
   `ofUpward_toUpward`: Proposition 22.
 * `OpenModel.interventionSet`, `OpenModel.doInterventions`: interventions on a deterministic open
@@ -162,6 +162,39 @@ def ofUpward (U : UpwardAbstraction L.ioModel H.ioModel) (h : U.typeMap = id) :
 /-- **Proposition 22, round trip.** Turning an exact transformation into an upward abstraction and
 back gives the same exact transformation. -/
 theorem ofUpward_toUpward (E : ExactTransformation L H) : ofUpward E.toUpward rfl = E := rfl
+
+/-- **Composition of exact transformations** (the composite of Equation (43), and the case of
+Proposition 17 for the signatures `I^io`). Compose the `τ` maps, and compose the partial maps `ω`:
+a low-level intervention goes up to the middle level and then, if defined, up again. -/
+def comp {M : InterventionSet.{w} C} (E : ExactTransformation L M)
+    (F : ExactTransformation M H) : ExactTransformation L H where
+  tauIn := E.tauIn ≫ F.tauIn
+  tauOut := E.tauOut ≫ F.tauOut
+  tauIn_epi := by
+    have := E.tauIn_epi
+    have := F.tauIn_epi
+    exact epi_comp _ _
+  tauOut_epi := by
+    have := E.tauOut_epi
+    have := F.tauOut_epi
+    exact epi_comp _ _
+  tauIn_deterministic := by
+    have := E.tauIn_deterministic
+    have := F.tauIn_deterministic
+    infer_instance
+  tauOut_deterministic := by
+    have := E.tauOut_deterministic
+    have := F.tauOut_deterministic
+    infer_instance
+  omega σ := (E.omega σ).bind F.omega
+  omega_surjective σH := by
+    obtain ⟨σM, hM⟩ := F.omega_surjective σH
+    obtain ⟨σL, hL⟩ := E.omega_surjective σM
+    exact ⟨σL, by rw [hL, Option.bind_some, hM]⟩
+  commutes σL σH h := by
+    obtain ⟨σM, hL, hM⟩ := Option.bind_eq_some_iff.1 h
+    rw [← Category.assoc, E.commutes σL σM hL, Category.assoc, F.commutes σM σH hM,
+      Category.assoc]
 
 end ExactTransformation
 

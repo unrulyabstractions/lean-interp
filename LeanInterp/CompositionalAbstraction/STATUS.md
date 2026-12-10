@@ -11,7 +11,8 @@ shows the definitions on two tiny models.
 The causal part lives in `Causal/`. Read `OpenModel.lean` first: it builds the paper's open causal
 models on top of Geiger et al.'s causal models (`LeanInterp/CausalAbstraction`). Then read
 `ExactTransformation.lean` (Section 5.1), `Constructive.lean` (Section 5.2), `Bridge.lean` (the
-link to Geiger et al.) and `Interchange.lean` (Section 5.3).
+link to Geiger et al.), `Interchange.lean` (Section 5.3), `Counterfactual.lean` (Section 5.4) and
+`Distributed.lean` (Section 5.5).
 
 Two encodings recur.
 
@@ -63,6 +64,21 @@ and every model has a well-founded evaluation order, so each hard intervention h
 | Prop. 29 | `VariableAlignment.isInterchange_iff_downward`, `incDownward` | `Causal/Interchange.lean` | proved, both directions |
 | Cor. 30 | `VariableAlignment.toInterchangeUpward` | `Causal/Interchange.lean` | proved, assuming non-empty cells, with chosen input `V_in^n` (see findings) |
 | Rem. 31 (constructive implies interchange) | `VariableAlignment.IsConstructive.isInterchange` | `Causal/Interchange.lean` | proved |
+| Sec. 5.4, Def. 32 (FCM), Ex. 33 | `FCM` | `Causal/Counterfactual.lean` | defined, deterministic given one joint noise variable with a `PMF`; independent exogenous variables are the product case |
+| Eq. (30) (counterfactual queries `L3(E)`) | `FCM.cfChannel` | `Causal/Counterfactual.lean` | defined, pointwise as a function into `PMF` |
+| Def. 35 (counterfactual abstraction) | `IsCounterfactual` | `Causal/Counterfactual.lean` | defined, Eq. (31) stated pointwise |
+| Prop. 36 | none | | out of scope: needs the Markov category of `PMF` kernels, which Mathlib does not provide (Mathlib's `Stoch` is measure-theoretic). In our pointwise encoding Eq. (31) is the consistency condition by definition |
+| Cor. 37 | `IsCounterfactual.concrete` | `Causal/Counterfactual.lean` | proved in the concrete form, Eq. (34); the upward abstraction object is out of scope for the same reason |
+| Q-τ consistency, Cor. 38 | `QTauConsistent`, `IsCounterfactual.qTauConsistent` | `Causal/Counterfactual.lean` | defined; one direction proved (counterfactual implies Q-τ consistent) |
+| sufficient condition (our addition) | `isCounterfactual_of_worlds` | `Causal/Counterfactual.lean` | proved: a noise map plus world-by-world constructive abstraction gives counterfactual abstraction |
+| Def. 39 (parallel mechanism channel) | `OpenModel.parallel`, `OpenModel.parallelModel` | `Causal/Distributed.lean` | defined (forward direction; the converse construction is not needed for Geiger-style models) |
+| Lemma 40 | `OpenModel.run_eq_self_iff`, `OpenModel.ioChannel_eq_iff` | `Causal/Distributed.lean` | proved |
+| Def. 42 (model induction), Eqs. (40), (41) | `SplitIso`, `OpenModel.inducedChannel`, `OpenModel.Respects`, `OpenModel.induce` | `Causal/Distributed.lean` | defined; acyclicity read as recursiveness |
+| Def. 42, "with inputs `W_in`" | `OpenModel.induce_parallel` | `Causal/Distributed.lean` | proved: follows from Eq. (41) |
+| Prop. 43 | `OpenModel.induce_ioChannel`, `inductionTransformation` | `Causal/Distributed.lean` | proved, for any family of intervened models respected by `ρ` |
+| Eq. (43) (composite) | `ExactTransformation.comp` | `Causal/ExactTransformation.lean` | proved |
+| Ex. 41, Eqs. (45), (46) | none | | not formalized: computations of parallel channels after interventions |
+| Def. 44, Prop. 45 (iso-constructive and iso-interchange abstraction) | none | | not formalized. The two halves are formalized (Prop. 43 and Cor. 26), and `ExactTransformation.comp` composes exact transformations, but Cor. 26 is stated as an upward abstraction between Do-query models, not as an exact transformation of intervention sets; turning it into one needs transport between `π(V_H^in)` and `V_L^in`. The paper calls Prop. 45 true "by construction" |
 | Prop. 18 hypothesis in `Type` | `ParamDownwardAbstraction.surjectiveOnSharp_types` | `Abstraction.lean` | proved |
 | Geiger's notion is strictly stronger | `Examples.InputMechanism.idAlignment_isConstructive`, `not_geiger` | `Examples/InputMechanism.lean` | proved counterexample |
 
@@ -77,6 +93,7 @@ and every model has a well-founded evaluation order, so each hard intervention h
 | constructive abstraction, both ways | `VariableAlignment.isConstructive_iff_geiger` | with finitely many low variables: L-T Def. 24 holds iff high non-inputs are outputs and Geiger's Eq. (3) holds at every aligned hard intervention that fixes every input cell |
 | Geiger to L-T | `VariableAlignment.isConstructive_of_geiger` | Geiger's Def. 33 (`IsConstructiveAbstraction`) implies L-T Def. 24 when high non-inputs are outputs |
 | L-T to Geiger fails | `Examples.InputMechanism.not_geiger` | a one-variable example where L-T Def. 24 holds and Geiger's Def. 33 fails, because Geiger's notion also tests interventions that leave an input free |
+| model induction | `OpenModel.induce_model_eq`, `OpenModel.induce_solutions` | L-T's induced model `ρ(M)` is Geiger's bijective translation (`CausalModel.translate`) of the model with update map `F_M` (definitional); its solutions are `ρ` of the fixed points of `F_M` (from Geiger's `solutions_translate`) |
 | interchange interventions | `OpenModel.interchange_eq` | L-T's `Inc(S_j, x_j)` is Geiger's `interchangeIntervention` with sources `fix V_in x_j` (definitional) |
 
 Geiger's Definition 33 in Lean checks only Equation (3) on aligned interventions. The bridge

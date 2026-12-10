@@ -177,7 +177,7 @@ theorem IsConstructive.isInterchange {A : VariableAlignment L H} (h : A.IsConstr
     rw [mul_fix_of_empty _ hempty, mul_fix_of_empty _ Set.notMem_empty] at hcomm
     rw [Option.get_of_eq_some _ (show H.interchange H.inputs t _ X =
       some (H.run (fix H.inputs (A.tauSet H.inputs (x j))) X) by simp [interchange, hj]), ← hcomm]
-    simp only [tauSet]
+    simp only [CellAlignment.tauSet]
     congr 1
     funext y
     rw [Option.get_of_eq_some _ (show L.interchange _ (A.lowTargets t) x y =
