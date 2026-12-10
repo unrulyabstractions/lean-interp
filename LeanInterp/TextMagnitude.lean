@@ -6,6 +6,8 @@ import LeanInterp.TextMagnitude.Magnitude
 import LeanInterp.TextMagnitude.SizeFunctions
 import LeanInterp.TextMagnitude.FinalRemarks
 import LeanInterp.TextMagnitude.WorkedExample
+import LeanInterp.TextMagnitude.Generation
+import LeanInterp.TextMagnitude.Counting
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -24,6 +26,10 @@ Section 2, enriched categories from a language model:
 * `Enrichment`: enriched categories over commutative monoidal preorders (Definitions 2.11 and
   2.14), the `[0, 1]`-category `L` (Proposition 2.16) and the `[0, ∞]`-category `M` (Section
   2.17).
+* `Generation`: Definition 2.8 as a product (Equation 1), Definition 2.7 unpacked, and
+  Proposition 2.9: `π(- | x)` is a probability mass function on `T(x)`.
+* `Counting`: the number of texts, of terminal and non-terminal texts and of each layer
+  `L^(i)`, and the closed forms of Example 3.4.
 
 Section 3, magnitude:
 
