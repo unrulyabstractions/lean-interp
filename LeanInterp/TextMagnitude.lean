@@ -10,6 +10,7 @@ import LeanInterp.TextMagnitude.Generation
 import LeanInterp.TextMagnitude.Counting
 import LeanInterp.TextMagnitude.TsallisBounds
 import LeanInterp.TextMagnitude.EntropyLimit
+import LeanInterp.TextMagnitude.ModelExamples
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -32,6 +33,8 @@ Section 2, enriched categories from a language model:
   Proposition 2.9: `π(- | x)` is a probability mass function on `T(x)`.
 * `Counting`: the number of texts, of terminal and non-terminal texts and of each layer
   `L^(i)`, and the closed forms of Example 3.4.
+* `ModelExamples`: deterministic, Markov and `n`-gram language models (Examples 2.3, 2.4 and
+  2.5) and the completely random model, each with a concrete instance on two tokens.
 
 Section 3, magnitude:
 
