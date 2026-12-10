@@ -120,6 +120,21 @@ theorem ReachesAvoiding.head {A B : Set S.Var} {V W : S.Var} (hV : V ∉ A) (e :
   obtain ⟨Z, hZ, hp, hZA⟩ := h
   exact ⟨Z, hZ, ReflTransGen.head ⟨hV, e⟩ hp, hZA⟩
 
+/-- One step of reaching: `V` reaches `B` while avoiding `A` exactly when `V` lies outside `A`
+and either lies in `B` or has an edge into a variable that reaches `B` while avoiding `A`. -/
+theorem reachesAvoiding_iff {A B : Set S.Var} {V : S.Var} :
+    S.ReachesAvoiding A B V ↔ V ∉ A ∧ (V ∈ B ∨ ∃ W, S.Edge V W ∧ S.ReachesAvoiding A B W) := by
+  constructor
+  · intro h
+    refine ⟨h.not_mem, ?_⟩
+    obtain ⟨W, hW, hp, hWA⟩ := h
+    rcases hp.cases_head with rfl | ⟨c, ⟨-, e⟩, hc⟩
+    · exact Or.inl hW
+    · exact Or.inr ⟨c, e, W, hW, hc, hWA⟩
+  · rintro ⟨hVA, hV | ⟨W, e, h⟩⟩
+    · exact ⟨V, hV, ReflTransGen.refl, hVA⟩
+    · exact h.head hVA e
+
 end CausalSignature
 
 /-! ## Term graphs -/

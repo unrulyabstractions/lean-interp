@@ -20,6 +20,7 @@ import LeanInterp.CompositionalAbstraction.Examples.Toy
 import LeanInterp.CompositionalAbstraction.Examples.InputMechanism
 import LeanInterp.CompositionalAbstraction.Examples.SimpleNotExtraSimple
 import LeanInterp.CompositionalAbstraction.Examples.InductionSanity
+import LeanInterp.CompositionalAbstraction.Examples.FullNotEnough
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -60,4 +61,6 @@ result of the paper to its Lean name.
 * `Examples.Toy`: a downward abstraction between two tiny function models.
 * `Examples.InputMechanism`: Geiger's constructive abstraction is strictly stronger than L-T's.
 * `Examples.SimpleNotExtraSimple`: Example 54, a simple partition that is not extra-simple.
+* `Examples.FullNotEnough`: an extra-simple and full partition for which Proposition 67 fails in
+  `CD(S)`.
 -/

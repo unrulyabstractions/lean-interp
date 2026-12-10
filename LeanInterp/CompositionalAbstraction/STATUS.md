@@ -172,6 +172,7 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Prop. 67, `Cart(S)` | `Partition.square_cart_iff`, `square_cart_of_isSimple`, `isSimple_of_square_cart` | `Free/Mechanism.lean` | proved: for box images that are normalised network diagrams, Eq. (52) holds in `Cart(S)` for all Do-queries iff `π` is simple. Assumes `V_H^{in⊥} ⊆ V_H^out` (as Thm. 51 does) |
 | Prop. 67, `Markov(S)` | `Partition.square_markov_iff`, `square_markov_of_isExtraSimple`, `isExtraSimple_of_square_markov` | `Free/Mechanism.lean` | proved: Eq. (52) holds in `Markov(S)` iff `π` is extra-simple. Same assumptions |
 | Prop. 67, `CD(S)` | `Partition.isExtraSimple_of_square_cd`, `isFull_of_square_cd`, `square_cd_of`, `IsStronglyFull` | `Free/Mechanism.lean` | necessity of extra-simple and full proved. Sufficiency is false as stated (finding 6); proved under our stronger condition `IsStronglyFull` |
+| Prop. 67, `CD(S)`, counterexample | `Examples.FullNotEnough.not_squareCD`, `part_isExtraSimple`, `part_isFull`, `squareMarkov`, `part_isStronglyFull`, `squareCD_strong` | `Examples/FullNotEnough.lean` | proved: an extra-simple and full partition for which Eq. (52) fails in `CD(S)` (finding 6). A one-edge change makes it strongly full, and then Eq. (52) holds, which also checks that the hypotheses of `square_cd_of` can be met |
 | Prop. 67, "each `π^S(c_X)` is a normalised network diagram if (59) commutes" | none | | not formalized: our Prop. 67 assumes the box images are normalised network diagrams (`IsNormalisedNetworkMap`), which is part of Def. 50 |
 | Def. 50 (structurally well-behaved functor), Thm. 51, Lemma 52, and the mechanism-level claims of Exs. 53 and 55 | none | | out of scope: they need the free cd- and Markov categories on a causal signature, whose morphisms are string diagrams modulo the cd axioms, and the notion of a normalized network diagram inside them. Neither Mathlib nor any formalization we found provides a normal form for these (Fritz and Liang build them as quotients of expressions). The Cartesian case of Thm. 51 and Prop. 67 also needs the Do-query functor `|-| : Do(V) → S` and the structure-category version of a causal model, which are not built. Ex. 53 also needs Ex. 27, which is not formalized |
 | graph claims of Exs. 53 and 55 ("π is clearly simple", "not simple since X ∈ π(X) ∩ α(Y)") | none | | not formalized; they can be stated with Def. 49, as Ex. 54 is |
@@ -240,3 +241,17 @@ compares exactly that condition; it says nothing about the other clauses of Geig
    input condition: the induced channel acts as the identity on every variable of `W_in`
    (`OpenModel.induce_parallel`). We do not derive the other half, that no variable outside
    `W_in` has a component of the input form (37). This is a redundancy, not an error.
+6. **Proposition 67 is false in `CD(S)` as stated.** Definition 50 calls a partition structurally
+   well-behaved for `CD(S)` when it is "extra-simple and full". The proof of Proposition 67 claims
+   that each `π^S(c_X)` "involves no discarding, since it normalised and fullness ensures that
+   every input to the diagram has a path to an output". Fullness only gives a path from each
+   `v ∈ π(Y)` into `π(X)` in the whole low-level graph. That path may run through the cell of
+   another parent of `X`, so inside `π^S(c_X)` the wire `v` can still be discarded.
+   `Examples/FullNotEnough.lean` gives the counterexample. High level: `I → X → Z`, and `X' `
+   has parents `X` and `Z`. Low level: `i → w → z → x'`, with cells `{i}`, `{w}`, `{z}`, `{x'}`.
+   The partition is extra-simple and full, yet for the query `(X' | V_in, Do(Z))` the diagram
+   `π^S(|Q|_H)` keeps a copy of `c_w` whose output is discarded, while `|π(Q)|_L` is the single
+   box `c_x'`. Both necessity claims of the proof hold (`isExtraSimple_of_square_cd`,
+   `isFull_of_square_cd`). Sufficiency holds under our **strong fullness**: each `v` in the cell
+   of a non-input parent `Y` of `X` has an edge into `α(X)` (`Partition.square_cd_of`). Theorem 51
+   and Lemma 52 inherit the gap in their `CD(S)` case.
