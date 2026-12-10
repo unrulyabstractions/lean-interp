@@ -191,9 +191,11 @@ hypotheses of every theorem above. -/
 /-- The probability vector `(1/4, 3/4)` on `Bool`. -/
 noncomputable def quarterVector : Bool → ℝ := fun b => if b then 3 / 4 else 1 / 4
 
+/-- The entries of `(1/4, 3/4)` are nonnegative. -/
 theorem quarterVector_nonneg : ∀ b, 0 ≤ quarterVector b := by
   intro b; cases b <;> norm_num [quarterVector]
 
+/-- The entries of `(1/4, 3/4)` sum to `1`. -/
 theorem quarterVector_sum : ∑ b, quarterVector b = 1 := by
   simp only [Fintype.sum_bool, quarterVector]; norm_num
 
