@@ -1,5 +1,4 @@
 import LeanInterp.CompositionalAbstraction.Causal.Distributed
-import LeanInterp.CompositionalAbstraction.Causal.Interchange
 
 /-!
 # Interventions on parallel mechanism channels (Lorenz and Tull, Example 41 and Section 5.5.2)
@@ -26,10 +25,11 @@ intervened model.
 ## Main declarations
 
 * `OpenModel.hardIntervened`: a model after a hard intervention.
-* `OpenModel.parallel_hardIntervened`, `parallel_doIntervened`, `parallel_interchange`:
-  Equation (39), for Do-interventions and interchange interventions.
+* `OpenModel.parallel_hardIntervened`, `parallel_doIntervened`: Equation (39), for
+  Do-interventions. `Causal/InterchangeParallel.lean` treats interchange interventions.
 * `distributedDo`: the distributed intervention `ρ⁻¹(x)` of a hard intervention `x` on `ρ(L)`.
-* `distributed_parallel`: Equations (45) and (46).
+* `distributedDo_parallel`, `distributed_parallel`: Equations (45) and (46).
+* `distributedDo_mul`: pulling back along `ρ` respects composition of interventions.
 * `distributed_solve`: the run of `L` under `ρ⁻¹(x)` is `ρ⁻¹` of the run of `ρ(L)` under `x`.
 
 `IsoConstructive.lean` packages `distributed_solve` as an exact transformation and composes it
@@ -66,22 +66,6 @@ theorem fix_eq_one_of_empty {A : Set V} (hA : A = ∅) (a : Setting Val A) : fix
   rw [fix_of_not_mem _ hX]
   rfl
 
-/-- Fixing a set `A` to the restriction of a setting of an equal set `B` is fixing `B`. -/
-theorem fix_restrict_of_eq {A B : Set V} (hAB : A = B) (b : Setting Val B) :
-    fix A (b.restrict hAB.le) = fix B b := by
-  subst hAB
-  rfl
-
-/-- Restricting settings to a subset is surjective when every variable has a value: extend a
-setting of the subset by arbitrary values. -/
-theorem Setting.restrict_surjective [∀ X, Nonempty (Val X)] {S T : Set V} (h : S ⊆ T) :
-    Function.Surjective (Setting.restrict (Val := Val) h) := by
-  classical
-  intro s
-  refine ⟨fun X ↦ if hX : X.val ∈ S then s ⟨X, hX⟩ else Classical.arbitrary _, ?_⟩
-  funext X
-  simp [Setting.restrict, X.property]
-
 /-! ## Equation (39): hard interventions on the parallel channel -/
 
 variable (M : OpenModel Val)
@@ -113,15 +97,6 @@ theorem parallel_hardIntervened {x : PartialSetting Val} (hx : ∀ X ∈ M.input
 theorem parallel_doIntervened {S : Set V} (hS : S ⊆ M.inputsᶜ) (s : Setting Val S) :
     (M.hardIntervened (fix S s)).parallel = (fix S s).overwrite ∘ M.parallel :=
   M.parallel_hardIntervened fun _ hX ↦ fix_of_not_mem _ fun hXS ↦ hS hXS hX
-
-/-- **Equation (39), interchange interventions.** `F_{M_{Inc(S_j, x_j)}}` is `F_M` followed by
-setting each variable of `S_j` to its value in the run of `M` on the source input `x_j`, as long
-as no input is a target. -/
-theorem parallel_interchange [∀ X, Nonempty (Val X)] (A : Set V) {n : ℕ} {t : V → Option (Fin n)}
-    (ht : ∀ X ∈ M.inputs, t X = none) (xs : Fin n → Setting Val A) :
-    (M.hardIntervened (M.interchange A t xs)).parallel =
-      (M.interchange A t xs).overwrite ∘ M.parallel :=
-  M.parallel_hardIntervened fun X hX ↦ by simp [interchange, ht X hX]
 
 end OpenModel
 
@@ -170,6 +145,30 @@ theorem distributedDo_one : distributedDo L ρ 1 = 1 := by
 variable {Win : Set VM} {s : SplitIso L.inputs Win ρ} {x : PartialSetting ValM}
 
 open Classical in
+/-- **Equations (45) and (46), for any mechanisms.** If `x` leaves the inputs of `ρ(L)` alone, the
+parallel channel of the mechanisms `F` after `ρ⁻¹(x)` is `ρ⁻¹ ∘ (overwrite with x) ∘ ρ`
+applied to the parallel channel of `F`. -/
+theorem distributedDo_parallel (s : SplitIso L.inputs Win ρ) (hx : ∀ Y ∈ Win, x Y = none)
+    (F : Mechanisms ValL) (v : TotalSetting ValL) :
+    (fun X ↦ if X ∈ L.inputs then v X else (distributedDo L ρ x).apply F X v) =
+      ρ.symm (x.overwrite (ρ fun Y ↦ if Y ∈ L.inputs then v Y else F Y v)) := by
+  set P : TotalSetting ValL := fun Y ↦ if Y ∈ L.inputs then v Y else F Y v with hP
+  funext X
+  by_cases hX : X ∈ L.inputs
+  · simp only [hX, ↓reduceIte]
+    have hin := congrFun (s.split_in_symm (x.overwrite (ρ P))) ⟨X, hX⟩
+    have hover : TotalSetting.toSetting Win (x.overwrite (ρ P)) =
+        TotalSetting.toSetting Win (ρ P) := by
+      funext Y
+      simp [TotalSetting.toSetting, PartialSetting.overwrite, hx Y Y.property]
+    have hpar : TotalSetting.toSetting L.inputs P = TotalSetting.toSetting L.inputs v := by
+      funext Y
+      simp [hP, TotalSetting.toSetting, Y.property]
+    rw [hover, s.split_in, hpar, Equiv.symm_apply_apply] at hin
+    exact hin.symm
+  · simp only [hX, ↓reduceIte, distributedDo, hP]
+
+open Classical in
 /-- **Equations (45) and (46).** If `x` leaves the inputs of `ρ(L)` alone, the parallel channel of
 `L` under `ρ⁻¹(x)` is `ρ⁻¹ ∘ (overwrite with x) ∘ ρ ∘ F_L`. The left side is written out, since
 the intervened model need not be recursive in general. -/
@@ -177,23 +176,23 @@ theorem distributed_parallel (s : SplitIso L.inputs Win ρ) (hx : ∀ Y ∈ Win,
     (v : TotalSetting ValL) :
     (fun X ↦ if X ∈ L.inputs then v X else
       (L.model.intervene (distributedDo L ρ x)).mech X v) =
-      ρ.symm (x.overwrite (ρ (L.parallel v))) := by
-  funext X
+      ρ.symm (x.overwrite (ρ (L.parallel v))) :=
+  distributedDo_parallel L ρ s hx L.model.mech v
+
+/-- **Distributed interventions compose like the original ones.** Pulling back along `ρ` respects
+composition: `ρ⁻¹(x) * ρ⁻¹(y) = ρ⁻¹(x * y)`, as long as `x` leaves the inputs of `ρ(L)` alone. So
+the distributed interventions are closed under composition whenever the original ones are. -/
+theorem distributedDo_mul (s : SplitIso L.inputs Win ρ) (hx : ∀ Y ∈ Win, x Y = none)
+    (y : PartialSetting ValM) :
+    distributedDo L ρ x * distributedDo L ρ y = distributedDo L ρ (x * y) := by
+  classical
+  ext F X v
+  rw [Interventional.mul_apply]
   by_cases hX : X ∈ L.inputs
-  · simp only [hX, ↓reduceIte]
-    have hin := congrFun (s.split_in_symm (x.overwrite (ρ (L.parallel v)))) ⟨X, hX⟩
-    have hover : TotalSetting.toSetting Win (x.overwrite (ρ (L.parallel v))) =
-        TotalSetting.toSetting Win (ρ (L.parallel v)) := by
-      funext Y
-      simp [TotalSetting.toSetting, PartialSetting.overwrite, hx Y Y.property]
-    have hpar : TotalSetting.toSetting L.inputs (L.parallel v) =
-        TotalSetting.toSetting L.inputs v := by
-      funext Y
-      simp [TotalSetting.toSetting, parallel, Y.property]
-    rw [hover, s.split_in, hpar, Equiv.symm_apply_apply] at hin
-    exact hin.symm
-  · simp only [hX, ↓reduceIte, CausalModel.intervene_mech, distributedDo]
-    rfl
+  · simp [distributedDo, hX]
+  · have hinner := distributedDo_parallel L ρ s hx F v
+    simp only [distributedDo, hX, ↓reduceIte] at hinner ⊢
+    rw [hinner, Equiv.apply_symm_apply, PartialSetting.overwrite_mul]
 
 variable [∀ X, Nonempty (ValL X)] [∀ X, Nonempty (ValM X)]
 

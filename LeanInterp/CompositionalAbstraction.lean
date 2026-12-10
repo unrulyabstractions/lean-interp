@@ -37,13 +37,17 @@ import LeanInterp.CompositionalAbstraction.Causal.Counterfactual
 import LeanInterp.CompositionalAbstraction.Causal.CounterfactualQueries
 import LeanInterp.CompositionalAbstraction.Causal.Distributed
 import LeanInterp.CompositionalAbstraction.Causal.DistributedIntervention
+import LeanInterp.CompositionalAbstraction.Causal.InterchangeParallel
 import LeanInterp.CompositionalAbstraction.Causal.IsoConstructive
+import LeanInterp.CompositionalAbstraction.Causal.QueryMonoid
+import LeanInterp.CompositionalAbstraction.Causal.InterventionMonoid
 import LeanInterp.CompositionalAbstraction.Causal.MechanismLevel
 import LeanInterp.CompositionalAbstraction.Examples.Toy
 import LeanInterp.CompositionalAbstraction.Examples.InputMechanism
 import LeanInterp.CompositionalAbstraction.Examples.SimpleNotExtraSimple
 import LeanInterp.CompositionalAbstraction.Examples.InductionSanity
 import LeanInterp.CompositionalAbstraction.Examples.IsoConstructiveSanity
+import LeanInterp.CompositionalAbstraction.Examples.InterventionMonoidSanity
 import LeanInterp.CompositionalAbstraction.Examples.FullNotEnough
 import LeanInterp.CompositionalAbstraction.Examples.Petition
 import LeanInterp.CompositionalAbstraction.Examples.NotSimple
@@ -115,8 +119,12 @@ result of the paper to its Lean name.
   (Section 5.5.1).
 * `Causal.DistributedIntervention`: Equation (39), distributed interventions and Equations (45)
   and (46) (Example 41, Section 5.5.2).
+* `Causal.InterchangeParallel`: Equation (39) for interchange interventions (Example 41).
 * `Causal.IsoConstructive`: Corollary 26 as an exact transformation and a strong causal
   abstraction; iso-constructive abstraction, Definition 44 and Proposition 45 (Section 5.5.2).
+* `Causal.QueryMonoid`: monoid structure on query signatures, Definition 68 (Appendix B).
+* `Causal.InterventionMonoid`: composing Do-interventions, Examples 69 and Proposition 70
+  (Appendix B).
 * `Causal.MechanismLevel`: the graph conditions of Definition 49 and the mechanism-by-mechanism
   equation of Remark 56 (Section 6.2).
 * `Examples.Toy`: a downward abstraction between two tiny function models.
@@ -124,6 +132,8 @@ result of the paper to its Lean name.
 * `Examples.SimpleNotExtraSimple`: Example 54, a simple partition that is not extra-simple.
 * `Examples.IsoConstructiveSanity`: an iso-constructive abstraction with a bijection that is not
   the identity (sanity check for Proposition 45).
+* `Examples.InterventionMonoidSanity`: Proposition 70 in a two-variable model, where composing
+  Do-interventions is not commutative.
 * `Examples.FullNotEnough`: an extra-simple and full partition for which Proposition 67 fails in
   `CD(S)`.
 * `Examples.Petition`: Examples 27 and 53, the petition: constructive and mechanism-level.

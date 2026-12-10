@@ -55,6 +55,16 @@ def TotalSetting.toSetting (S : Set V) (v : TotalSetting Val) : Setting Val S :=
 def Setting.restrict {S T : Set V} (h : S ⊆ T) (t : Setting Val T) : Setting Val S :=
   fun X ↦ t ⟨X, h X.property⟩
 
+/-- Restricting settings to a subset is surjective when every variable has a value: extend a
+setting of the subset by arbitrary values. -/
+theorem Setting.restrict_surjective [∀ X, Nonempty (Val X)] {S T : Set V} (h : S ⊆ T) :
+    Function.Surjective (Setting.restrict (Val := Val) h) := by
+  classical
+  intro s
+  refine ⟨fun X ↦ if hX : X.val ∈ S then s ⟨X, hX⟩ else Classical.arbitrary _, ?_⟩
+  funext X
+  simp [Setting.restrict, X.property]
+
 /-- A **deterministic open causal model** (Definition 10 in the category of functions). It is a
 causal model in the sense of Geiger et al., together with a set of input variables, a set of
 output variables, and a well-founded order in which it can be evaluated. -/
@@ -87,6 +97,13 @@ theorem fix_of_mem {A : Set V} (a : Setting Val A) {X : V} (h : X ∈ A) :
 theorem fix_of_not_mem {A : Set V} (a : Setting Val A) {X : V} (h : X ∉ A) :
     fix A a X = none := by
   simp [fix, h]
+
+/-- Fixing the variables of `A` through a restriction from an equal set `B` is fixing `B`. The
+two sets are equal but need not be equal by definition, as for `π(V_H^in)` and `V_L^in`. -/
+theorem fix_restrict_of_eq {A B : Set V} (hAB : A = B) (b : Setting Val B) :
+    fix A (b.restrict hAB.subset) = fix B b := by
+  subst hAB
+  rfl
 
 variable [∀ X, Nonempty (Val X)]
 
