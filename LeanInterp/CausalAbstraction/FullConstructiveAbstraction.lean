@@ -21,15 +21,16 @@ Three of the extra conditions hold for every alignment. The map `τ^π` is surje
 cells are disjoint and each cell map is surjective, so settings can be glued cell by cell
 (`Alignment.tau_surjective`). The map `ω^π` is monotone because a larger low-level intervention
 fixes the same cells to the same values (`Alignment.omega_monotone`). Hard interventions form
-intervention algebras once every variable has two values (`isInterventionAlgebra_mrange`).
+intervention algebras once every variable has at least two values
+(`isInterventionAlgebra_mrange`).
 
 The fourth condition is not automatic. A low-level hard intervention fixes finitely many
 variables, so it can never fix an infinite cell. Then no high-level intervention on that cell's
 variable lies in the range of `ω^π`. So `ω^π` is surjective exactly when every cell is finite
 (`Alignment.omega_surjective`, `Alignment.cell_finite_of_omega_surjective`).
 
-The upshot (`isFullConstructiveAbstraction_iff`): when every variable has two values, the full
-Definition 33 is Equation (3) on aligned interventions plus finiteness of every cell.
+The upshot (`isFullConstructiveAbstraction_iff`): when every variable has at least two values, the
+full Definition 33 is Equation (3) on aligned interventions plus finiteness of every cell.
 
 ## Main declarations
 
@@ -39,7 +40,8 @@ Definition 33 is Equation (3) on aligned interventions plus finiteness of every 
 * `Alignment.omega_surjective`, `Alignment.cell_finite_of_omega_surjective`: `ω^π` is surjective
   exactly when every cell is finite.
 * `IsFullConstructiveAbstraction.isConstructiveAbstraction`: the full notion implies Equation (3).
-* `isFullConstructiveAbstraction_iff`: Equation (3) and finite cells imply the full notion.
+* `IsConstructiveAbstraction.isFull`: Equation (3) and finite cells imply the full notion.
+* `isFullConstructiveAbstraction_iff`: the full notion is exactly Equation (3) plus finite cells.
 -/
 
 namespace CausalAbstraction
@@ -84,8 +86,8 @@ theorem tau_surjective [∀ X, Nonempty (ValL X)] (vH : TotalSetting ValH) :
 
 variable [∀ X, Nonempty (ValL X)]
 
-/-- The value of `ω^π(x_L)` at `X_H`: the cell map's reading if `x_L` fixes the whole cell, and
-nothing otherwise. -/
+/-- If `ω^π(x_L) = x_H`, then `x_L` is aligned, and `x_H` fixes `X_H` to the cell map's reading
+exactly when `x_L` fixes the whole cell of `X_H`. -/
 theorem interventionMap_eq_some {xL : PartialSetting ValL} {xH : PartialSetting ValH}
     (h : A.interventionMap xL = some xH) :
     A.IsAligned xL ∧ ∀ XH, xH XH = open Classical in
@@ -146,6 +148,7 @@ theorem interventionMap_mono {xL yL : PartialSetting ValL} {xH yH : PartialSetti
 
 /-! ## `ω^π` on interventionals -/
 
+-- `hardAlgebra` needs the variables and values of each signature in one universe.
 variable {VL : Type u} {ValL : VL → Type u} {VH : Type u'} {ValH : VH → Type u'}
   [∀ X, Nonempty (ValL X)] (A : Alignment ValL ValH)
 
@@ -175,7 +178,7 @@ theorem omega_maps_into {I : Interventional ValL} {I' : Interventional ValH}
       (MonoidHom.mem_mrange.2 ⟨⟨xH, A.interventionMap_support_finite hx⟩, rfl⟩)⟩
 
 /-- **`ω^π` is monotone** (a condition of Definition 25 that every alignment meets, once every
-low-level variable has two values). -/
+low-level variable has at least two values). -/
 theorem omega_monotone [∀ X, Nontrivial (ValL X)] {I J : Interventional ValL}
     {I' J' : Interventional ValH} (hI : A.omega I = some I') (hJ : A.omega J = some J')
     (hle : InterventionLE I J) : InterventionLE I' J' := by
@@ -232,6 +235,10 @@ theorem interventionMap_preimage (hfin : ∀ XH, {XL | A.cell XL = some XH}.Fini
     | some XH =>
       rw [A.preimage_of_cell w xH hc] at hXL
       exact Set.mem_biUnion (PartialSetting.mem_support.2 fun h ↦ hXL (by simp [h])) hc
+  -- a cell is never fixed whole when it is untouched, since cells are non-empty
+  have hnot : ∀ XH, xH XH = none → ¬ A.FixesCell (A.preimage w xH) XH := fun XH hXH hf ↦ by
+    obtain ⟨XL, hXL⟩ := A.cell_nonempty XH
+    exact hf XL hXL (havoid XH hXH XL hXL)
   have hal : A.IsAligned (A.preimage w xH) := by
     refine ⟨(hxH.biUnion fun XH _ ↦ hfin XH).subset hsupp, fun XL hXL ↦ by simp [preimage,
       hXL], fun XH ↦ ⟨?_, fun hf ↦ ?_⟩⟩
@@ -239,19 +246,13 @@ theorem interventionMap_preimage (hfin : ∀ XH, {XL | A.cell XL = some XH}.Fini
       | none => exact Or.inr (havoid XH hh)
       | some h => exact Or.inl (hfix XH (by simp [hh]))
     · cases hh : xH XH with
-      | none =>
-        obtain ⟨XL, hXL⟩ := A.cell_nonempty XH
-        exact absurd (havoid XH hh XL hXL) (hf XL hXL)
+      | none => exact absurd hf (hnot XH hh)
       | some h => simp [hread XH h hh]
   rw [interventionMap, ite_eq_left hal]
   congr 1
   funext XH
   cases hh : xH XH with
-  | none =>
-    have hnot : ¬ A.FixesCell (A.preimage w xH) XH := fun hf ↦ by
-      obtain ⟨XL, hXL⟩ := A.cell_nonempty XH
-      exact hf XL hXL (havoid XH hh XL hXL)
-    rw [ite_eq_right hnot]
+  | none => rw [ite_eq_right (hnot XH hh)]
   | some h => rw [ite_eq_left (hfix XH (by simp [hh])), hread XH h hh]
 
 /-- **`ω^π` is surjective onto `Φ_H` when every cell is finite.** For a finite high-level hard
@@ -328,9 +329,9 @@ theorem IsFullConstructiveAbstraction.cell_finite [∀ X, Nonempty (ValH X)]
     {XL | A.cell XL = some XH}.Finite :=
   A.cell_finite_of_omega_surjective h.ω_surjective XH
 
-/-- **How the two readings of Definition 33 relate.** When every variable has two values and every
-cell is finite, the commuting condition alone gives the full definition: the other conditions of
-Definition 25 hold for every such alignment. -/
+/-- **How the two readings of Definition 33 relate.** When every variable has at least two values
+and every cell is finite, the commuting condition alone gives the full definition: the other
+conditions of Definition 25 hold for every such alignment. -/
 theorem IsConstructiveAbstraction.isFull [∀ X, Nontrivial (ValL X)] [∀ X, Nontrivial (ValH X)]
     {L : CausalModel ValL} {H : CausalModel ValH} {A : Alignment ValL ValH}
     (h : IsConstructiveAbstraction L H A) (hfin : ∀ XH, {XL | A.cell XL = some XH}.Finite) :

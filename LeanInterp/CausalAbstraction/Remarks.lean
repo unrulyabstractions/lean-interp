@@ -13,14 +13,14 @@ This file proves the precise content of four remarks and of Section 3.2.
   (`approximationScore_congr_of_fixes_inputs`).
 * **Remark 43.** The `d_max` approximation of Beckers et al. is the score of Equation (6) with a
   distance as `Sim` and the maximum as the statistic. Its score is at most `α` exactly when every
-  intervention in the support is within `α` (`maxStatistic_le_iff`).
+  intervention in the support is at distance at most `α` (`dMax_le_iff`).
+* **Section 3.2.** Expected exact match grades Equation (3): with unique solutions, the score is
+  `1` exactly when the diagram commutes on the support of the distribution
+  (`expectedScore_eq_one_iff`).
 * **Remark 47.** If `H` is a constructive abstraction of `L`, the cell map `π_{Y_H}` is forced on
   every low-level value that an aligned intervention realizes (`remark47`). So two such runs that
   agree on the cell of `Y_H` agree on `Y_H` (`remark47_wellDefined`): the paper's construction of
   `π` is then well defined.
-* **Section 3.2.** Expected exact match grades Equation (3): with unique solutions, the score is
-  `1` exactly when the diagram commutes on the support of the distribution
-  (`expectedScore_eq_one_iff`).
 -/
 
 namespace CausalAbstraction
@@ -37,6 +37,7 @@ variable {V : Type u} {Val : V → Type v}
 models to causal models with the same signature: it sends `M` to `M_I`. -/
 def interventionalEquiv : Interventional Val ≃ (CausalModel Val → CausalModel Val) where
   toFun I M := M.intervene I
+  -- apply `f` to the model whose mechanisms are `F`, and read off its mechanisms
   invFun f := ⟨fun F ↦ (f ⟨F⟩).mech⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -66,7 +67,6 @@ theorem intervene_hard_congr {M₁ M₂ : CausalModel Val} {i : PartialSetting V
   | none => simp [hard, hX, h X hX]
   | some x => simp [hard, hX]
 
-omit [∀ X, Nonempty (Val X)] [∀ X, Nonempty (Val' X)] in
 /-- The expectation reads a random variable only on the support of the distribution. -/
 theorem expectation_congr {ι : Type*} (P : PMF ι) {f g : ι → ℝ}
     (h : ∀ i ∈ P.support, f i = g i) : expectation P f = expectation P g := by
@@ -79,7 +79,7 @@ theorem expectation_congr {ι : Type*} (P : PMF ι) {f g : ι → ℝ}
 
 /-- **Remark 42.** Suppose every hard intervention in the support of `P` fixes all input
 variables. Then the expected score of Equation (6) does not depend on the mechanisms of the
-inputs: two low-level models that agree off the inputs get the same score. -/
+inputs: two low-level models that agree on every variable outside the inputs get the same score. -/
 theorem approximationScore_congr_of_fixes_inputs {ι : Type*} (P : PMF ι)
     (sim : Option (TotalSetting Val') → TotalSetting Val' → ℝ)
     (τ : TotalSetting Val → Option (TotalSetting Val')) {M₁ M₂ : CausalModel Val}
@@ -100,7 +100,7 @@ end Remark42
 section Remark43
 
 /-- The statistic "maximum over the support": the largest value of `f` on an intervention that
-`P` can draw. -/
+`P` can draw. It is the true maximum only when the support is finite. -/
 noncomputable def maxStatistic {ι : Type*} (P : PMF ι) (f : ι → ℝ) : ℝ := sSup (f '' P.support)
 
 /-- On a finite support, the maximum is at most `α` exactly when every value is. -/
@@ -155,8 +155,10 @@ theorem expectation_eq_one_iff {ι : Type*} (P : PMF ι) (f : ι → ℝ) (h0 : 
     have hs := hP.hasSum.sub hPf.hasSum
     simp only [← mul_one_sub] at hs
     rwa [hone, ← expectation, hE, sub_self] at hs
+  -- every term of the gap is zero
   have hzero := (hasSum_zero_iff_of_nonneg fun i ↦
     mul_nonneg ENNReal.toReal_nonneg (sub_nonneg.2 (h1 i))).1 hgap
+  -- `P i` is positive on the support, so `f i = 1`
   have hterm := congrFun hzero i
   have hpos : (P i).toReal ≠ 0 :=
     ENNReal.toReal_ne_zero.2 ⟨(P.mem_support_iff i).1 hi, P.apply_ne_top i⟩
@@ -210,9 +212,9 @@ theorem remark47 {L : CausalModel ValL} {H : CausalModel ValH} {A : Alignment Va
   A.tau_eq_some.1 ((h xL xH hmap).tau_solve huL huH) YH
 
 /-- **Remark 47, the construction is well defined.** Under a constructive abstraction, two aligned
-runs that agree on the cell of `Y_H` give the same value of `Y_H` at the high level. The paper
-notes that the construction of `π` fails when this does not hold; then no alignment with these
-cells witnesses an abstraction. -/
+runs that agree on the cell of `Y_H` give the same value of `Y_H` at the high level. So if two
+such runs agree on the cell but differ on `Y_H`, no alignment with these cells is a constructive
+abstraction. -/
 theorem remark47_wellDefined {L : CausalModel ValL} {H : CausalModel ValH}
     {A : Alignment ValL ValH} (h : IsConstructiveAbstraction L H A)
     {xL yL : PartialSetting ValL} {xH yH : PartialSetting ValH}

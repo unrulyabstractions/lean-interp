@@ -45,7 +45,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Def. 9 (hard intervention) | `hard` | `Intervention.lean` | defined |
 | Def. 10 (soft intervention) | `soft` | `Intervention.lean` | defined |
 | Def. 11 (interventional) | `Interventional`, `ofFamily` | `Intervention.lean` | defined |
-| Rem. 13 (interventionals as model transformations) | `interventionalEquiv`, `interventionalEquiv_apply` | `Remarks.lean` | proved: interventionals are exactly the functions from models to models with the same signature |
+| Rem. 13 (interventionals as model transformations) | `interventionalEquiv`, `interventionalEquiv_apply` | `Remarks.lean` | proved: interventionals are exactly the functions from models to models with the same signature; this holds by our encoding of Def. 11 as maps on whole mechanism families, so the proof is `rfl` |
 | Rem. 14 (hard ⊆ soft ⊆ interventionals, composition) | `hard_eq_soft`, `soft_eq_ofFamily`, `Interventional` monoid | `Intervention.lean` | proved |
 | Def. 16 (commutativity, left-annihilativity) | `hard_single_comm`, `hard_single_annihilate` | `Intervention.lean` | proved |
 | Rem. 22 (interventionals break left-annihilativity) | `negation_not_annihilative` | `Intervention.lean` | proved |
@@ -66,12 +66,12 @@ about the paper's later sections, so other formalizations can import them alone.
 | Theorem 30 | `solutions_translatedHard`, `translate_isExactTransformation` | `BijectiveTranslation.lean` | proved, with two added hypotheses: every value set is nonempty and every new variable has at least two values |
 | Def. 31 (alignment) | `Alignment` | `ConstructiveAbstraction.lean` | defined; cell maps read whole settings but only their cell |
 | Rem. 32 (τ^π, ω^π; Eqs. 4, 5) | `Alignment.tau`, `Alignment.interventionMap`, `Alignment.omega` | `ConstructiveAbstraction.lean` | defined |
-| Rem. 34 (exact transformations that are not constructive abstractions) | `Examples.NotConstructive.exact_not_constructive`, `isEmpty_alignment` | `Examples/NotConstructive.lean` | proved with hard interventions on both sides: every condition of Def. 25 holds and no alignment exists |
+| Rem. 34 (exact transformations that are not constructive abstractions) | `Examples.NotConstructive.exact_not_constructive`, `isEmpty_alignment` | `Examples/NotConstructive.lean` | proved with all hard interventions on `L` and the interventions that fix both bits of `H` or nothing: every condition of Def. 25 holds and no alignment exists, since `L` has one variable and `H` two |
 | Def. 33 (constructive abstraction, Eq. 3 only) | `IsConstructiveAbstraction`, `isConstructiveAbstraction_iff` | `ConstructiveAbstraction.lean` | defined as Eq. 3 on aligned interventions |
 | Def. 33 (constructive abstraction, every condition of Def. 25) | `IsFullConstructiveAbstraction`, `isFullConstructiveAbstraction_iff`, `IsConstructiveAbstraction.isFull`, `IsFullConstructiveAbstraction.isConstructiveAbstraction` | `FullConstructiveAbstraction.lean` | defined; proved: with two values per variable, the full notion is Eq. 3 plus finite cells |
 | Def. 33, conditions every alignment meets | `Alignment.tau_surjective`, `Alignment.omega_monotone`, `Alignment.omega_maps_into` | `FullConstructiveAbstraction.lean` | proved (monotonicity assumes two values per low-level variable) |
 | Def. 33, surjectivity of ω | `Alignment.omega_surjective`, `Alignment.cell_finite_of_omega_surjective` | `FullConstructiveAbstraction.lean` | proved: ω^π is onto the high-level hard interventions exactly when every cell is finite |
-| Def. 33 in full, worked example | `Examples.HierarchicalEquality.algorithm_abstracts_network_full` | `Examples/HierarchicalEquality.lean` | proved |
+| Def. 33 in full, worked example | `Examples.HierarchicalEquality.algorithm_abstracts_network_full` | `Examples/HierarchicalEquality.lean` | proved for the small network that stands in for the printed one (see the Sec. 2.6 rows) |
 | Def. 36 (marginalization) | `Alignment.marginalization` | `ConstructiveAbstraction.lean` | defined |
 | Def. 37 (variable merge) | `Alignment.variableMerge` | `ConstructiveAbstraction.lean` | defined |
 | Def. 38 (value merge) | `Alignment.valueMerge` | `ConstructiveAbstraction.lean` | defined |
@@ -86,7 +86,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Def. 45 (recursive interchange) | `recursiveInterchange`, `IsRecursiveInterchange` | `Interchange.lean` | defined; `recursiveInterchange_one` proved |
 | Def. 46 (distributed interchange) | `distributedInterchange`, `solve_distributedInterchange` | `Interchange.lean` | defined; agreement with Rem. 29 proved |
 | Def. 48 (interchange intervention accuracy) | `interchangeInterventionAccuracy`, `iia_eq_one_of_constructive` | `Interchange.lean` | defined; constructive abstraction gives IIA 1 proved |
-| Rem. 47 (constructing an alignment for interchange analysis) | `remark47`, `remark47_wellDefined`, `Examples.HierarchicalEquality.aligned_input`, `remark47_example` | `Remarks.lean`, `Examples/RemarkChecks.lean` | proved: under a constructive abstraction, `π_{Y_H}` reads every aligned low-level run as the high-level value, so the paper's construction is well defined |
+| Rem. 47 (constructing an alignment for interchange analysis) | `remark47`, `remark47_wellDefined`, `Examples.HierarchicalEquality.aligned_input`, `remark47_example` | `Remarks.lean`, `Examples/RemarkChecks.lean` | proved: under a constructive abstraction, `π_{Y_H}` reads every aligned low-level run with unique solutions on both sides as the high-level value, so the paper's construction is well defined |
 | Ex. 1 (hard, soft, interventionals; cyclic model) | `Examples.Example1.*` | `Examples/Interventions.lean` | proved |
 | Sec. 2.6, algorithm H (Fig. 1a) | `Examples.HierarchicalEquality.algorithm`, `solve_algorithm` | `Examples/HierarchicalEquality.lean` | defined; unique solutions proved |
 | Sec. 2.6, Fig. 1b and 1c | `figure1b`, `figure1c` | `Examples/HierarchicalEquality.lean` | proved |
@@ -98,7 +98,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Sec. 2.7, bubble sort model (Fig. 5a) | `Examples.BubbleSort.model`, `model_isRecursive`, `model_existsUnique_solution`, `row_of_solution`, `solve_input_row`, `solve_input_row_succ` | `Examples/BubbleSortModel.lean` | proved for a corrected reading: the comparison reads `Y^j_{i-1}`, one comparison direction throughout, the carried value fills the last slot |
 | Sec. 2.7, sorted output (Fig. 5d) | `bubblePass_iterate_eq_insertionSort`, `solve_input_row_sorted` | `Examples/BubbleSort.lean`, `Examples/BubbleSortModel.lean` | proved: from row `l.length` on, every row is the sorted list, so each column is eventually constant with the sorted entry as limit |
 | Sec. 2.7, marginalization (Fig. 5b) | `Examples.BubbleSort.marginalModel`, `marginalModel_abstracts` | `Examples/BubbleSortMarginal.lean` | proved with the corrected mechanism `Min(x_{i+1}, Max(x_1, …, x_i))` (`bubblePass_getElem`) |
-| Sec. 2.7, printed mechanism of Fig. 5b | `printedMarginalRow_succ`, `printedMarginalRow_wrong`, `printed_marginal_not_abstraction`, `printedMarginalModel_not_abstraction` | `Examples/BubbleSortPrinted.lean`, `Examples/BubbleSortMarginal.lean` | proved: as printed it takes the minimum of two neighbours and is not a constructive abstraction |
+| Sec. 2.7, printed mechanism of Fig. 5b | `printedMarginalRow_succ`, `printedMarginalRow_wrong`, `printed_marginal_not_abstraction`, `printedMarginalModel_not_abstraction` | `Examples/BubbleSortPrinted.lean`, `Examples/BubbleSortMarginal.lean` | proved: as printed it takes the minimum of two neighbours and is not a constructive abstraction of the corrected Fig. 5a model |
 | Sec. 3.1 (modular features) | `IsModularFeatures`, `IsModularFeatures.isInterventionAlgebra`, `isModularFeatures_neurons` | `Methods/Features.lean` | defined; proved that modular features form an intervention algebra |
 | Sec. 3.6 (feature learning as bijective translation) | `blockTranslation`, `blockTranslation_isExactTransformation`, `blockTranslation_isModularFeatures` | `Methods/Features.lean` | proved |
 | Sec. 3.6.1, 3.6.3 (PCA, probes, DAS) | `rotation`, `rotationTranslation`, `rotationTranslation_isExactTransformation` | `Methods/Features.lean` | proved |
@@ -106,7 +106,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Sec. 3.4 (activation patching) | `activationPatch`, `activationPatch_eq` | `Methods/Patching.lean` | proved: activation patching is interchange intervention |
 | Def. 52 (total, direct, indirect effect) | `totalEffect`, `directEffect`, `indirectEffect` | `Methods/Patching.lean` | defined |
 | Rem. 53 (complete mediation, behavioral form) | `NoDirectEffect`, `indirectEffect_eq_totalEffect`, `directEffect_eq_zero`, `totalEffect_eq_direct_add_indirect` | `Methods/Patching.lean` | proved, with "no direct edge" replaced by a behavioral condition |
-| Rem. 53 (the chain model and the graph condition) | `Mediation.chainModel`, `Mediation.chainAlignment`, `Mediation.chainModel_isConstructiveAbstraction`, `Mediation.NoDirectEdge`, `Mediation.CompletelyMediates`, `Mediation.completelyMediates_of_noDirectEdge`, `Mediation.noDirectEdge_of_completelyMediates`, `Mediation.remark53` | `Methods/Mediation.lean`, `Methods/MediationRemark.lean` | proved: the chain model abstracts `L` (added: `L` recursive, constant input mechanisms, outputs unread, non-empty cells); the graph condition implies complete mediation; the converse holds with an injective readout and every hidden value produced by some input |
+| Rem. 53 (the chain model and the graph condition) | `Mediation.chainModel`, `Mediation.chainAlignment`, `Mediation.chainModel_isConstructiveAbstraction`, `Mediation.NoDirectEdge`, `Mediation.CompletelyMediates`, `Mediation.completelyMediates_of_noDirectEdge`, `Mediation.noDirectEdge_of_completelyMediates`, `Mediation.remark53` | `Methods/Mediation.lean`, `Methods/MediationRemark.lean` | proved: the chain model abstracts `L` in the Eq. 3 form of Def. 33 (added: `L` recursive, constant input mechanisms, outputs unread, non-empty cells); the graph condition implies complete mediation; the converse holds with an injective readout and every hidden value produced by some input |
 | Rem. 53 (the converse in general; cancellation) | `Mediation.ThreeNeuron.converse_fails`, `Mediation.ThreeNeuron.effects_cancel`, `Mediation.ThreeNeuron.chainNet_remark53` | `Methods/MediationExamples.lean` | proved: the converse fails within the remark's hypotheses when a hidden value is never produced; direct and indirect effects can cancel to a zero total effect despite a direct edge |
 | Sec. 3.4.2 (path patching) | `pathPatch`, `pathPatch_isRecursiveInterchange` | `Methods/Patching.lean` | defined; proved to be a recursive interchange intervention |
 | Sec. 3.5 (ablations) | `constantAblation`, `severConnections`, `severConnections_none`, `severConnections_all_into` | `Methods/Ablation.lean` | defined and basic facts proved |
@@ -119,14 +119,14 @@ about the paper's later sections, so other formalizations can import them alone.
 | Ex. 4 (network M, unique runs, computes the maximum) | `Examples.Example4.network`, `solve_network`, `solve_inputs_z` | `Examples/MaximumModels.lean` | proved |
 | Ex. 4 (marginalization step) | `marginalModel`, `marginal_abstracts_network` | `Examples/MaximumModels.lean`, `Examples/MaximumAbstraction.lean` | proved: constructive abstraction (Eq. 3 form of Def. 33) for every aligned intervention |
 | Ex. 4 (variable-merge step) | `mergedModel`, `merged_abstracts_marginal` | `Examples/MaximumModels.lean`, `Examples/MaximumAbstraction.lean` | proved: constructive abstraction (Eq. 3 form of Def. 33) for every aligned intervention |
-| Ex. 4 (value-merge step) | `valueModel`, `valueMerge_not_constructive`, `valueModel_not_constructive`, `valueModel_agrees_on_inputs`, `paper_readout_fails` | `Examples/MaximumValueMerge.lean` | proved false as stated: no value merge of `Y*` into two values is a constructive abstraction of the merged model, for any high-level model; the paper's model agrees on the interventions that fix neither `Y*` nor `Z` under the read-out `1[y₂ = 0]` |
+| Ex. 4 (value-merge step) | `valueModel`, `valueMerge_not_constructive`, `valueModel_not_constructive`, `valueModel_agrees_on_inputs`, `paper_readout_fails` | `Examples/MaximumValueMerge.lean` | proved false as stated: no value merge of `Y*` into two values that is defined on every value of `X₁` and one-to-one on `Z` (as the paper's δ is) is a constructive abstraction of the merged model, for any high-level model; the paper's model agrees on the interventions that fix neither `Y*` nor `Z` under the read-out `1[y₂ = 0]` |
 | Ex. 4 (real-number identities) | `network_output`, `marginalized_output`, `valueMerged_output`, `paper_delta_constant`, `valueMerge_reads_order` | `Examples/Maximum.lean` | proved |
 | Ex. 5 (score 4.5) | `Examples.Example5.example5_score` | `Examples/Approximation.lean` | proved, with the reading of the distribution and values stated in the file |
 | Def. 49 (LIME fidelity) | `limeFidelity`, `lime_eq_approximationScore` | `Methods/Behavioral.lean` | proved: LIME is an approximation score |
 | Def. 50 (integrated gradients) and completeness | `integratedGradient`, `sum_integratedGradient` | `Methods/Behavioral.lean` | proved for continuously differentiable outputs |
 | Rem. 51 (IG computes interventions) | `remark51` | `Methods/Behavioral.lean` | proved for the output as a function of the hidden vector |
 | Rem. 51 (IG computes interchange interventions, on a model) | `remark51_interchange`, `interchange_eq_hiddenSetting`, `squareNet_contDiff` | `Methods/Behavioral.lean` | proved for recursive real-valued models whose output is continuously differentiable in the hidden vector (an added hypothesis, needed for the completeness axiom) |
-| Sec. 3.3.3 (CEBaB, marginalizing to a concept and the output) | `marginalModel`, `marginalModel_isConstructiveAbstraction`, `pairModel_isConstructiveAbstraction`, `ConceptExample.pairModel_output` | `Methods/Concepts.lean` | proved, with the concept's mechanism constant (an added hypothesis: the concept is a root of the data-generating process) |
+| Sec. 3.3.3 (CEBaB, marginalizing to a concept and the output) | `marginalModel`, `marginalModel_isConstructiveAbstraction`, `pairModel_isConstructiveAbstraction`, `ConceptExample.pairModel_output` | `Methods/Concepts.lean` | proved in the Eq. 3 form of Def. 33, with the concept's mechanism constant (an added hypothesis: the concept is a root of the data-generating process) |
 
 ## Out of scope
 
@@ -177,7 +177,8 @@ These are places where the paper's statement needed a change or an extra hypothe
    `X₁ := 1 + a` (`a = 0, 1, 2`) forces `δ` to be defined at the realized values `(a, 0)`. Two of
    them get the same bit. Fixing `Y*` to either point gives the same high-level intervention but
    different low-level outputs `(a + 2)/2`. So no value merge into two values works, for any
-   high-level model (`valueMerge_not_constructive`). The paper's value-merged model agrees with
+   high-level model, as long as `δ` is defined on every value of `X₁` and one-to-one on `Z`, as the
+   paper's `δ` is (`valueMerge_not_constructive`). The paper's value-merged model agrees with
    the merged model on the interventions that fix neither `Y*` nor `Z` when the bit is read as
    `1[y₂ = 0]` (`valueModel_agrees_on_inputs`). The paper's map `δ(y₁, y₂) = 1[y₁ ≥ 0]` is
    constant on realized values (`paper_delta_constant`) and misreads the input `(1, 2)`
@@ -211,5 +212,6 @@ These are places where the paper's statement needed a change or an extra hypothe
 14. **Remark 53 is an equivalence only under an extra hypothesis.** The graph condition (no
     direct edge `X → Y` in the chain model) implies complete mediation. The converse needs every
     hidden value to be produced by some input. A dead hidden neuron with output `z·x` completely
-    mediates, yet `X` is a parent of `Y` (`converse_fails`). The printed "X is not a child of Y"
+    mediates, yet `X` is a parent of `Y` (`converse_fails`). This network uses a product unit;
+    the paper does not fix which units a network may use. The printed "X is not a child of Y"
     is read as "no direct edge `X → Y`", following the figure.
