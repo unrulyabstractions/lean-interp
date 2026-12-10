@@ -99,7 +99,7 @@ scope**: not formalized, with the reason.
 | Eq. (2) together with Eq. (1) at solutions | `Linear.scaledAlternativeNoise`, `kernelCondition_scaledAlternativeNoise`, `proposition1_needs_structural_reading` | `Linear.lean` | proved: for `c ≠ 0, 1` and `P ≠ 0`, `q + cP((I − A)x − n)` satisfies both and differs from Eq. (3) (finding 4) |
 | Rem. 1 (role of `Ā`; stochastic intervention `do(X ∼ ρ_{X | p(X) = x̄})`) | none | | out of scope: discussion; the stochastic intervention needs a measure, which the paper does not set up |
 | Thm. 2 (all macro interventions well-defined) | `Linear.theorem2`, `theorem2_wellDefined` | `Linear.lean` | proved with the added hypothesis `hU`: the intervened macro equation has at most one solution (finding 1); `theorem2_wellDefined` gives Def. 4 when `hU` holds at every macro noise value and an implementation exists |
-| Thm. 2 fails without macro uniqueness | `Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness` | `Linear.lean` | proved: a linear model over `ℚ` with `I − A` bijective and `Ā = I` where two implementations of `ī = id` have different macro effects (finding 1) |
+| Thm. 2 fails without macro uniqueness | `Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness` | `Linear.lean` | proved: a linear model over `ℚ` with `I − A` bijective and `Ā = I` where two implementations of `ī = id` have different macro effects (finding 1); since `I − Ā = 0` here, it shows that `hU` cannot be dropped, not that Theorem 2 fails when `I − Ā` is invertible |
 | Thm. 2 for macro shifts | `Linear.theorem2_shift`, `macroUnique_shift`, `theorem2_shift_effect` | `Linear.lean` | proved: `(I - Ā) x̄ = q(s(n), n) + c̄`; unique when `I - Ā` is injective; effect `(I - Ā)Δ = c̄` (needs `I - A` bijective) |
 | Eq. (4) for the linear model | `Linear.linear_factorization` | `Linear.lean` | proved |
 | Motivating example revisited (β, implementation conditions) | `Examples.Retail.half_half_isImplementation`, `product_one_not_implementation`, `every_implementation_raises_revenue_by_beta`, `raiseSales_wellDefined` | `Examples/Retail.lean` | proved for `α = (1, 2)`, `β = 3/2` |
@@ -123,7 +123,7 @@ scope**: not formalized, with the reason.
 | Assumption 5 | `Nonlinear.ConsistentInterventionValues` | `Nonlinear.lean` | defined |
 | Assumption 6 | `Nonlinear.InjectiveInNoise` | `Nonlinear.lean` | defined |
 | Thm. 5, construction of `I_T`, alignment, solution, uniqueness | `Nonlinear.terminalIntervention`, `terminalIntervention_apply`, `theorem5_construction` | `Nonlinear.lean` | proved, taking the macro-gap identity `p(s_T(n)) − p(f(s_T(n), n)) = c` as a hypothesis (it is what `alignment_along_flow` gives at `t = T`; the two are not chained into one theorem); uniqueness among states whose mechanism output lies in `U_T`, as in the paper's proof; `I_T` is set to 0 outside `U_T`, where the paper leaves it undefined |
-| Thm. 5, existence and uniqueness of the ODE solution on `[0, T]` | `Nonlinear.Theorem5ODEExistence`, `IsMinNormSolution` | `Nonlinear.lean` | **stated-open**: stated for finite-dimensional `E`, `F`, `G` (the paper's `ℝ^k`, `ℝ^k̄`, `ℝ^m̄`; without this the constant-rank hypothesis says nothing); needs smoothness of the pseudo-inverse under constant rank and global existence from linear growth, which Mathlib lacks; the noise is fixed, so uniformity over compact noise sets is dropped |
+| Thm. 5, existence and uniqueness of the ODE solution on `[0, T]` | `Nonlinear.Theorem5ODEExistence`, `IsMinNormSolution` | `Nonlinear.lean` | **stated-open**: stated for finite-dimensional `E`, `F`, `G` (the paper's `ℝ^k`, `ℝ^k̄` and `N̄ = ℝ^k̄`; without this the constant-rank hypothesis says nothing); needs smoothness of the pseudo-inverse under constant rank and global existence from linear growth, which Mathlib lacks; the noise is fixed, so uniformity over compact noise sets is dropped |
 | Thm. 6 (approximation accuracy), main bound | `Nonlinear.theorem6_bound` | `Nonlinear.lean` | proved, with Lipschitz constants `L_f, L_s, κ ≥ 0` assumed (the paper leaves this implicit) |
 | Thm. 6, Euler scheme `O(h)` and `O(h^ℓ)` corollaries | none | | out of scope: numerical analysis of a discretization |
 | Algorithm 1 (Structural Alignment Integration) | none | | out of scope: an algorithm; its mathematical content is Theorems 5 and 6 |
@@ -163,7 +163,7 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
 | frozen models | `Bridge.atNoise_intervene`, `mem_solutions_atNoise`, `existsUnique_atNoise`, `solve_atNoise` | freezing commutes with intervening; solutions agree; Assumption 1 gives Geiger's unique `Solve` |
 | causal consistency is Eq. (3) | `Bridge.consistent_iff_solutionsCorrespond` | for an implementation `i` of `ī` with a uniquely solvable intervened macro model, criterion 2 of Def. 5 at noise `n` holds iff Geiger's `SolutionsCorrespond` holds with `τ = p`, `ω(i) = ī`, between the micro model frozen at `n` and the macro model frozen at `q(s(n), n)` |
 | Theorem 4 gives Geiger squares | `Bridge.solutionsCorrespond_of_factorization` | under Eq. (4) and unique macro solutions, every implementation gives a commuting Geiger square at every noise value |
-| ill-definedness obstructs exact transformation | `Bridge.no_common_square_of_ne`, `tau_solve_eq_of_common_square` | if both intervened micro models are uniquely solvable at the frozen noise and reach different macro states, the two micro interventions cannot both satisfy Geiger's Eq. (3) with the same high-level interventional, for any high-level model |
+| ill-definedness obstructs exact transformation | `Bridge.no_common_square_of_ne`, `tau_solve_eq_of_common_square` | if both intervened micro models are uniquely solvable (at every noise value) and reach different macro states at the frozen noise, the two micro interventions cannot both satisfy Geiger's Eq. (3) with the same high-level interventional, for any high-level model |
 | retail example | `Bridge.Retail.no_geiger_square_without_noise`, `Bridge.Retail.geiger_square_with_noise` | without macro noise, no Geiger model over `(X̄, Ȳ)` makes both product-wise implementations commute; with the noise of Eq. (3), every implementation commutes with the macro shift |
 | noise that reads only the micro noise | `Bridge.isImplementation_of_noiseOnly` | if `q(x, n) = r(n)`, as for Geiger's and Lorenz-Tull's high-level inputs, noise preservation is automatic |
 | Lorenz-Tull Def. 24 forces well-definedness | `Bridge.IsConstructive.macroEffect_wellDefined` | if `H` is an L-T constructive abstraction, two low-level Do-interventions on the cells of `S` with the same abstraction give the same abstracted outputs (ZGJ Def. 4 for these implementations) |
@@ -205,7 +205,10 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
    `Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness` gives a linear instance: micro
    model `x₀ = x₁ + n₀`, `x₁ = n₁` (so `I − A` is bijective), `P x = x₀`, `Ā = I`, `ī = id`. The
    canonical macro noise is `0` at every micro solution, every macro state solves `x̄ = x̄ + 0`,
-   and the implementations `(x₀, x₁) ↦ (x₀, x₁ + c)` have macro effect `n₀ + n₁ + c`.
+   and the implementations `(x₀, x₁) ↦ (x₀, x₁ + c)` have macro effect `n₀ + n₁ + c`. Here
+   `I − Ā = 0`, which the paper's formula `s̄ = (I − Ā)⁻¹` excludes. So this instance shows that the
+   hypothesis cannot be dropped from our statement. We have no counterexample to Theorem 2 when
+   `I − Ā` is invertible and `ī` is not a shift.
 2. **Theorem 2's formula for `s̄⁽ⁱ̄⁾`.** Theorem 2 says "p ◦ s(i)(n) = s̄(ī)(q(s(n), n)), with
    s̄(ī) = (I − Ā)⁻¹". The map `(I − Ā)⁻¹` solves the unintervened macro model only. For a macro
    shift by `c̄` the solution is `(I − Ā)⁻¹(n̄ + c̄)` (`theorem2_shift`), and for a general `ī` it
@@ -253,9 +256,11 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
    variable (`normal_equations`). Zero conditional mean follows when the macro variable takes two
    values (`conditional_mean_zero_of_two_values`), but not in general: for `x̄ = (−1, 0, 1)`,
    `y = (1, 0, 1)` every least-squares fit has residual `−2/3` at `x̄ = 0`
-   (`conditional_mean_counterexample`). In the paper's case study the macro variable is binary
-   gender ("G = 0 is male and G = 1 female"), so the claim holds there by
-   `conditional_mean_zero_of_two_values`. The gap is in the general statement.
+   (`conditional_mean_counterexample`). In the case study the decoded gender takes two values
+   ("G = 0 is male and G = 1 female"). If the fitted macro variable takes only these two values,
+   the claim holds there by `conditional_mean_zero_of_two_values`. The paper's `G(h)` is the
+   output of a learned linear probe, so this is our reading, not a formal result. The gap is in
+   the general statement.
 8. **The conclusion may contradict Section 6.** Section 6 says: "While a unique form for q is
    generally unavailable, the well-definedness result extends". The conclusion says: "In the
    nonlinear case, the same uniqueness holds, and we provide an ODE-based algorithm". The

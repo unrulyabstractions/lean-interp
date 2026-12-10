@@ -217,9 +217,10 @@ the pseudo-inverse step or global existence from a growth bound, so this stays o
 uniformity of the growth constants over compact sets of noise values is dropped, because the noise
 value is fixed here.
 
-The spaces `E`, `F` and `G` are finite-dimensional, as in the paper (`ℝ^k`, `ℝ^k̄`, `ℝ^m̄`). This
-hypothesis is needed: `Module.finrank` is `0` on an infinite-dimensional range, so without it the
-constant-rank hypothesis carries no information on infinite-dimensional spaces. -/
+The spaces `E`, `F` and `G` are finite-dimensional, as in the paper (`ℝ^k`, `ℝ^k̄` and
+`N̄ = ℝ^k̄`). This hypothesis is needed: `Module.finrank` is `0` on an infinite-dimensional range,
+so without it the constant-rank hypothesis carries no information on infinite-dimensional
+spaces. -/
 def Theorem5ODEExistence [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] :
     Prop :=
   ∀ (p : E → F) (g : E → E) (r : E → G) (ibar : F) (V : E → E) (a b T : ℝ) (x₀ : E),
