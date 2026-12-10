@@ -2,6 +2,8 @@ import LeanInterp.CausalAbstraction.CausalModel
 import LeanInterp.CausalAbstraction.Intervention
 import LeanInterp.CausalAbstraction.Recursive
 import LeanInterp.CausalAbstraction.InterventionAlgebra
+import LeanInterp.CausalAbstraction.ExactTransformation
+import LeanInterp.CausalAbstraction.BijectiveTranslation
 
 /-!
 # Causal abstraction (Geiger et al., arXiv:2301.04709)
@@ -14,4 +16,6 @@ every definition and result of the paper to its Lean name.
 * `Intervention`: hard and soft interventions, interventionals, their composition (Section 2.1).
 * `Recursive`: acyclic models have exactly one solution, `Solve(M)` (Definition 8).
 * `InterventionAlgebra`: intervention algebras, Lemma 19, Theorems 20 and 21 (Section 2.2).
+* `ExactTransformation`: exact transformations and their composition (Section 2.3).
+* `BijectiveTranslation`: bijective translations, Theorem 30 (Section 2.3.1).
 -/
