@@ -131,7 +131,8 @@ be its non-input parents. Run the low-level model with inputs `i` and the cells 
 Then `τ_X` of the cell of `X` equals the high-level mechanism `c_X`
 applied to any high-level setting `w` that carries the abstracted values `τ(i)` on the inputs and
 `τ(s)` on `S`. In words: under constructive abstraction, the low-level computation of the cell of
-`X` from the cells of its parents abstracts to `c_X`. -/
+`X` from the cells of its parents abstracts to `c_X`. Beyond the paper, we assume that the
+high-level model has finitely many variables (`[Finite VH]`) and decidable equality on them. -/
 theorem IsConstructive.mechanism_eq {A : VariableAlignment L H} (h : A.IsConstructive) {X : VH}
     (hX : X ∉ H.inputs)
     (i : Setting ValL (A.cellSet H.inputs))

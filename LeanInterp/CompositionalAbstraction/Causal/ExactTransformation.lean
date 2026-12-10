@@ -23,7 +23,7 @@ which sends the trivial low-level intervention to the trivial high-level one.
 * `InterventionSet.ioModel`: the model of the signature `I^io` (Section 3.2.2).
 * `ExactTransformation`: Definition 21; `ExactTransformation.comp`: composition.
 * `ExactTransformation.toUpward`, `ExactTransformation.ofUpward`, `typeMap_eq_id`,
-  `ofUpward_toUpward`: Proposition 22.
+  `ofUpward_toUpward`, `toUpward_ofUpward`: Proposition 22.
 * `OpenModel.interventionSet`, `OpenModel.doInterventions`: interventions on a deterministic open
   model, and its concrete Do-interventions.
 * `StrongCausalAbstraction`: Definition 23.
@@ -162,6 +162,23 @@ def ofUpward (U : UpwardAbstraction L.ioModel H.ioModel) (h : U.typeMap = id) :
 /-- **Proposition 22, round trip.** Turning an exact transformation into an upward abstraction and
 back gives the same exact transformation. -/
 theorem ofUpward_toUpward (E : ExactTransformation L H) : ofUpward E.toUpward rfl = E := rfl
+
+/-- **Proposition 22, the other round trip.** Turning an upward abstraction whose map on types is
+the identity into an exact transformation and back gives the same upward abstraction. With
+`ofUpward_toUpward`, exact transformations and such upward abstractions are the same thing. -/
+theorem toUpward_ofUpward (U : UpwardAbstraction L.ioModel H.ioModel) (h : U.typeMap = id) :
+    (ofUpward U h).toUpward = U := by
+  obtain ⟨⟨typeMap, tau, tau_epi, tau_det⟩, omega, surj, cons⟩ := U
+  dsimp only at h
+  subst h
+  unfold toUpward
+  congr 1
+  · congr 1
+    funext X
+    cases X <;> rfl
+  · funext X Y q
+    cases X <;> cases Y <;> first | exact q.elim | rfl
+  all_goals exact proof_irrel_heq _ _
 
 /-- **Composition of exact transformations** (the composite of Equation (43), and the case of
 Proposition 17 for the signatures `I^io`). Compose the `τ` maps, and compose the partial maps `ω`:

@@ -39,8 +39,9 @@ Equation (15) is exactly such a square. So a downward abstraction is a natural t
   Proposition 18, from abstract queries to concrete ones.
   `ParamDownwardAbstraction.surjectiveOnSharp_types`: its surjectivity hypothesis is automatic in
   `Type`.
-* `UpwardAbstraction.toSpan`, `UpwardAbstraction.ofSpan`: Proposition 78, an upward abstraction is
-  a pair of downward abstractions.
+* `UpwardAbstraction.toSpanLower`, `UpwardAbstraction.toSpanUpperDownward`,
+  `UpwardAbstraction.ofSpan`: Proposition 78, an upward abstraction is a pair of downward
+  abstractions.
 
 ## A choice of encoding
 
@@ -280,6 +281,19 @@ theorem toSpanUpper (U : UpwardAbstraction ML MH) {X Y : QH.Ty} :
   refine ⟨fun qH ↦ ?_, fun _ ↦ rfl⟩
   obtain ⟨qL, hqL⟩ := U.omega_surjective qH
   exact ⟨⟨qL, by simp [hqL]⟩, by simp [hqL]⟩
+
+/-- **Proposition 78, the second downward abstraction** `(ω̃, id)` from the high-level model to the
+middle model. Its map on types is the identity, its abstraction maps are identities, and it sends a
+middle query `q` down to the high-level query `ω̃(q) = ω(q)`. It is strict, and its query map is
+surjective (`toSpanUpper`). -/
+def toSpanUpperDownward (U : UpwardAbstraction ML MH) :
+    DownwardAbstraction MH (spanMiddle MH U.middleQuery U.middleSem) where
+  typeMap X := X
+  tau X := 𝟙 (MH.obj X)
+  tau_epi X := (inferInstance : Epi (𝟙 (MH.obj X)))
+  tau_deterministic X := (inferInstance : Deterministic (𝟙 (MH.obj X)))
+  queryMap q := (U.omega q.val).get q.property
+  consistent _ := (Category.comp_id _).trans (Category.id_comp _).symm
 
 open Classical in
 /-- **Proposition 78, converse.** A downward abstraction `D` from `L` to a middle model with

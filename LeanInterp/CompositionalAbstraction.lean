@@ -14,6 +14,7 @@ import LeanInterp.CompositionalAbstraction.Causal.MechanismLevel
 import LeanInterp.CompositionalAbstraction.Examples.Toy
 import LeanInterp.CompositionalAbstraction.Examples.InputMechanism
 import LeanInterp.CompositionalAbstraction.Examples.SimpleNotExtraSimple
+import LeanInterp.CompositionalAbstraction.Examples.InductionSanity
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)

@@ -315,9 +315,10 @@ theorem isConstructive_iff_geiger [Finite VL] :
     exact congrFun (Option.some_injective _ hsol) X
 
 /-- **Bridge theorem, Geiger to L-T.** A constructive abstraction in the sense of Geiger et al.
-(Definition 33) between open models with finitely many low-level variables, whose high-level
-non-inputs are outputs, is a constructive abstraction in the sense of Lorenz and Tull
-(Definition 24). -/
+(Definition 33) between open models, whose high-level non-inputs are outputs, is a constructive
+abstraction in the sense of Lorenz and Tull (Definition 24). Two hypotheses go beyond the paper's
+setting: the low-level model has finitely many variables (`[Finite VL]`), and every cell `π(X)` is
+non-empty (`hne`, needed to build the Geiger alignment `A.toAlignment hne`). -/
 theorem isConstructive_of_geiger [Finite VL] (hout : H.inputsᶜ ⊆ H.outputs)
     (h : IsConstructiveAbstraction L.model H.model (A.toAlignment hne)) : A.IsConstructive :=
   (A.isConstructive_iff_geiger hne).2 ⟨hout, fun xL xH hmap _ ↦ h xL xH hmap⟩

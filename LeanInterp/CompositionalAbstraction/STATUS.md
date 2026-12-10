@@ -61,7 +61,7 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Prop. 17 | `TypeAlignment.comp`, `DownwardAbstraction.comp`, `UpwardAbstraction.comp` | `Abstraction.lean` | proved |
 | Prop. 18 | `ParamDownwardAbstraction.toUpward`, `consistent_sharp` | `Abstraction.lean` | proved, with an extra injectivity hypothesis (finding 1) |
 | Prop. 18, surjectivity hypothesis in `Type` | `ParamDownwardAbstraction.surjectiveOnSharp_types` | `Abstraction.lean` | proved: automatic in `Type` |
-| Prop. 78 (upward abstraction as a span) | `UpwardAbstraction.toSpanLower`, `toSpanUpper`, `ofSpan` | `Abstraction.lean` | proved, both directions |
+| Prop. 78 (upward abstraction as a span) | `UpwardAbstraction.toSpanLower`, `toSpanUpperDownward`, `toSpanUpper`, `ofSpan` | `Abstraction.lean` | proved, both directions. Both legs are `DownwardAbstraction` values: `(π, τ)` from `L` with injective query map, and `(ω̃, id)` from `H`, strict with surjective query map |
 | toy downward abstraction | `Examples.Toy.countAbstractsAnd` | `Examples/Toy.lean` | sanity check |
 
 ### Section 3.1 and 3.2: causal models and their queries
@@ -84,10 +84,10 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Def. 19 (disjoint variable alignment), Eq. (14) | `CellAlignment`, `VariableAlignment`, `cellSet`, `tauSet`, `tauSet_surjective` | `Causal/Constructive.lean` | defined; `τ_S` surjective proved |
 | Rem. 20 | none | | not formalized: a reformulation of Def. 19 through the signature `V*` |
 | Def. 21 (exact transformation) | `ExactTransformation` | `Causal/ExactTransformation.lean` | defined |
-| Prop. 22 | `ExactTransformation.toUpward`, `ofUpward`, `typeMap_eq_id`, `ofUpward_toUpward` | `Causal/ExactTransformation.lean` | proved, both directions |
+| Prop. 22 | `ExactTransformation.toUpward`, `ofUpward`, `ofUpward_toUpward`, `toUpward_ofUpward`, `typeMap_eq_id` | `Causal/ExactTransformation.lean` | proved, both directions, with both round trips. That the map on types is forced to be the identity (`typeMap_eq_id`) needs at least one high-level intervention, `[Nonempty H.Index]` |
 | Def. 23 (strong causal abstraction) | `StrongCausalAbstraction` | `Causal/ExactTransformation.lean` | defined |
 | Def. 24 (constructive abstraction) | `VariableAlignment.IsConstructive`, `IsConstructive.commutes_at` | `Causal/Constructive.lean` | defined |
-| Thm. 25 | `VariableAlignment.toDownward`, `isConstructive_iff_downward`, `queryMap_unique` | `Causal/Constructive.lean` | proved, both directions; the query map is forced |
+| Thm. 25 | `VariableAlignment.toDownward`, `isConstructive_iff_downward`, `queryMap_unique` | `Causal/Constructive.lean` | proved, both directions, for a given disjoint variable alignment; the query map is forced. Not formalized: the paper's converse also starts from an arbitrary downward abstraction between Do-query models and derives that the sets `π(X)` are disjoint (App. A). Our alignments are disjoint by construction (`CellAlignment.cell`) |
 | Cor. 26 | `VariableAlignment.toConcreteUpward` | `Causal/Constructive.lean` | proved, assuming non-empty cells |
 | Ex. 27 | none | | not formalized; `Examples/InputMechanism.lean` has a small constructive abstraction instead |
 
@@ -109,7 +109,7 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Eq. (30) (counterfactual queries `L3(E)`) | `FCM.cfChannel` | `Causal/Counterfactual.lean` | defined, as a function into `PMF` |
 | Def. 35 (counterfactual abstraction) | `IsCounterfactual` | `Causal/Counterfactual.lean` | defined, Eq. (31) stated pointwise |
 | Prop. 36 | none | | out of scope: the statement lives in the Markov category of `PMF` kernels, which Mathlib does not provide (Mathlib's `Stoch` is measure-theoretic). In our pointwise encoding Eq. (31) is the consistency condition by definition |
-| Cor. 37 | `IsCounterfactual.concrete` | `Causal/Counterfactual.lean` | proved in the concrete form, Eq. (34); the upward abstraction object is out of scope for the same reason |
+| Cor. 37, Eq. (34) at a point | `IsCounterfactual.concrete` | `Causal/Counterfactual.lean` | sanity check only: it restates Def. 35 at one input. The upward abstraction of Cor. 37 is not yet formalized |
 | Q-τ consistency, Cor. 38 | `ConcreteCFQuery`, `QTauConsistent`, `IsCounterfactual.qTauConsistent` | `Causal/Counterfactual.lean` | defined; one direction proved (counterfactual implies Q-τ consistent); the other direction needs the upward abstraction object |
 | sufficient condition (our addition) | `isCounterfactual_of_worlds` | `Causal/Counterfactual.lean` | proved: a noise map plus world-by-world constructive abstraction gives counterfactual abstraction |
 
@@ -120,7 +120,8 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Def. 39 (parallel mechanism channel) | `OpenModel.parallel`, `OpenModel.parallelModel` | `Causal/Distributed.lean` | defined (forward direction; the converse construction is not needed for Geiger-style models) |
 | Lemma 40 | `OpenModel.run_eq_self_iff`, `OpenModel.ioChannel_eq_iff` | `Causal/Distributed.lean` | proved |
 | Ex. 41 | none | | not formalized: computations of parallel channels after interventions |
-| Def. 42 (model induction), Eqs. (40), (41) | `SplitIso`, `OpenModel.inducedChannel`, `OpenModel.Respects`, `OpenModel.induce` | `Causal/Distributed.lean` | defined; acyclicity read as recursiveness. `Respects` does not require that variables outside `W_in` fail the input form (37); the induced model takes `W_in` as its inputs by definition (finding 5) |
+| Def. 42 (model induction), Eqs. (40), (41) | `SplitIso`, `OpenModel.inducedChannel`, `OpenModel.inducedModel`, `OpenModel.Respects`, `OpenModel.induce` | `Causal/Distributed.lean` | defined; acyclicity read as recursiveness of the induced model, in which, as in the paper, the inputs `W_in` have no mechanism (a constant one that no run reads). `Respects` does not require that variables outside `W_in` fail the input form (37); the induced model takes `W_in` as its inputs by definition (finding 5). Fixed after an independent check: the first version asked the model with update map `F_{ρ(M)}` to be recursive, which forced every input to have a single value and made Prop. 43 vacuous |
+| Def. 42, satisfiable with a real input (sanity check) | `Examples.InductionSanity.copyModel_respects`, `induced_copies_input`, `prop43_applies` | `Examples/InductionSanity.lean` | proved: a model with a Boolean input that takes both values satisfies `Respects`, and Prop. 43 applies to it |
 | Def. 42, "with inputs `W_in`" | `OpenModel.induce_parallel` | `Causal/Distributed.lean` | proved: follows from Eq. (41) |
 | Prop. 43 | `OpenModel.induce_ioChannel`, `familySet`, `inductionTransformation` | `Causal/Distributed.lean` | proved, for any family of intervened models respected by `ρ` |
 | Eq. (43) (composite of upward abstractions) | `ExactTransformation.comp` | `Causal/ExactTransformation.lean` | proved |
@@ -136,7 +137,7 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Exs. 48 | none | | not formalized: they need models whose structure category is a free cd-category |
 | Def. 49 (`α(X)`, simple, extra-simple, full) | `OpenModel.IsEdge`, `OpenModel.parentsOf`, `VariableAlignment.alpha`, `IsSimple`, `IsExtraSimple`, `IsFull` | `Causal/MechanismLevel.lean` | defined, with graphs read off the mechanisms: an edge `Y → X` needs `X` to be a non-input whose mechanism depends on `Y`. Inputs get no incoming edges, as in the paper |
 | footnote 35 (`π(X) ⊆ α(X)`) | `VariableAlignment.cellOf_subset_alpha`, `IsExtraSimple.isSimple`, `OpenModel.not_isParent_self` | `Causal/MechanismLevel.lean` | proved with no extra hypothesis, so extra-simple implies simple; recursiveness rules out self-loops |
-| Rem. 56, Eq. (54) | `VariableAlignment.IsConstructive.mechanism_eq` | `Causal/MechanismLevel.lean` | proved: the semantic equation. The diagrammatic half (existence of `h_X`) is out of scope, as for Thm. 51 |
+| Rem. 56, Eq. (54) | `VariableAlignment.IsConstructive.mechanism_eq` | `Causal/MechanismLevel.lean` | proved: the semantic equation, assuming finitely many high-level variables (`[Finite VH]`, with `[DecidableEq VH]`). The diagrammatic half (existence of `h_X`) is out of scope, as for Thm. 51 |
 | Ex. 54 | `Examples.SimpleNotExtraSimple.simple`, `Examples.SimpleNotExtraSimple.not_extraSimple` | `Examples/SimpleNotExtraSimple.lean` | proved: the partition is simple and not extra-simple, as the paper says. Not formalized: the constructive abstraction itself, the exact sets `α(X) = {X, Z}`, `α(Y) = {Y, Z}`, `α(W) = {W}` (we prove only `Z ∈ α(X) ∩ α(Y)`), the claims about component-level abstraction and Eq. (53), and the alternative partition `W ↦ {W, Z}`. Both Lean models take every variable as an output; Def. 49 does not depend on outputs |
 | Def. 50 (structurally well-behaved functor), Thm. 51, Lemma 52, Def. 65, Lemma 66, Prop. 67, and the mechanism-level claims of Exs. 53 and 55 | none | | out of scope: they compare equations between diagrams in the free cd-, Markov and Cartesian categories on a causal signature, with normalized network diagrams. Mathlib has no free cd- or Markov category on a signature of boxes |
 | graph claims of Exs. 53 and 55 ("π is clearly simple", "not simple since X ∈ π(X) ∩ α(Y)") | none | | not formalized; they can be stated with Def. 49, as Ex. 54 is |
@@ -162,10 +163,10 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | `τ` | `VariableAlignment.toAlignment_tau` | Geiger's `τ^π` is total and reads each cell with `τ_X` |
 | `ω` on concrete Do-interventions | `VariableAlignment.interventionMap_fix` | Geiger's `ω^π` sends "inputs `i`, cells of `S` set to `s`" to "inputs `τ(i)`, `S` set to `τ(s)`" |
 | constructive abstraction, both ways | `VariableAlignment.isConstructive_iff_geiger` | with finitely many low variables and non-empty cells: L-T Def. 24 holds iff high non-inputs are outputs and Geiger's Eq. (3) holds at every aligned hard intervention that fixes every input cell |
-| Geiger to L-T | `VariableAlignment.isConstructive_of_geiger` | Geiger's Def. 33 (`IsConstructiveAbstraction`) implies L-T Def. 24 when high non-inputs are outputs |
+| Geiger to L-T | `VariableAlignment.isConstructive_of_geiger` | Geiger's Def. 33 (`IsConstructiveAbstraction`) implies L-T Def. 24 when high non-inputs are outputs, assuming finitely many low-level variables (`[Finite VL]`) and non-empty cells (`hne`) |
 | L-T to Geiger fails | `Examples.InputMechanism.not_geiger`, `Examples.InputMechanism.idAlignment_isConstructive` | a one-variable example where L-T Def. 24 holds and Geiger's Def. 33 fails, because Geiger's notion also tests interventions that leave an input free |
 | interchange interventions | `OpenModel.interchange_eq` | L-T's `Inc(S_j, x_j)` is Geiger's `interchangeIntervention` with sources `fix V_in x_j` (definitional) |
-| model induction | `OpenModel.induce_model_eq`, `OpenModel.induce_solutions` | L-T's induced model `ρ(M)` is Geiger's bijective translation (`CausalModel.translate`) of the model with update map `F_M` (definitional); its solutions are `ρ` of the fixed points of `F_M` (from Geiger's `solutions_translate`) |
+| model induction | `OpenModel.induce_parallelModel_eq`, `OpenModel.induce_solutions` | the model with update map `F_{ρ(M)}` (the parallel-mechanism model of `ρ(M)`) is Geiger's bijective translation (`CausalModel.translate`) of the model with update map `F_M`; its fixed points are `ρ` of the fixed points of `F_M` (from Geiger's `solutions_translate`). The first version stated this for `ρ(M)` itself, which held only because of the bug in `Respects` (see Def. 42) |
 | parents | `OpenModel.IsEdge`, `OpenModel.parentsOf` | Def. 49 reads the causal graphs through Geiger's `CausalModel.IsParent`, with edges into inputs removed; Rem. 56 uses Geiger's `readsOnly_parents` |
 
 Geiger's Definition 33 in Lean checks only Equation (3) on aligned interventions. The bridge

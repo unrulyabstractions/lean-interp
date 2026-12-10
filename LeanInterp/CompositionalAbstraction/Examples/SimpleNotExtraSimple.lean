@@ -24,14 +24,26 @@ namespace CompositionalAbstraction.Causal.Examples.SimpleNotExtraSimple
 
 open CausalAbstraction
 
-/-- The low-level variables. -/
+/-- The low-level variables of Example 54. -/
 inductive LV
-  | w | z | x | y
+  /-- The input `W`. -/
+  | w
+  /-- The intermediate variable `Z`, computed from `W`. -/
+  | z
+  /-- The output `X`, computed from `Z`. -/
+  | x
+  /-- The output `Y`, computed from `Z`. -/
+  | y
   deriving DecidableEq
 
-/-- The high-level variables. -/
+/-- The high-level variables of Example 54. -/
 inductive HV
-  | w | x | y
+  /-- The input `W`. -/
+  | w
+  /-- The output `X`, computed from `W`. -/
+  | x
+  /-- The output `Y`, computed from `W`. -/
+  | y
   deriving DecidableEq
 
 /-- An evaluation order: `W` first, then `Z`, then `X` and `Y`. -/

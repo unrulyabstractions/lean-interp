@@ -32,7 +32,7 @@ We work in the category of functions, so "deterministic isomorphism" means a bij
 an `Equiv`. The paper's converse half of Definition 39, which recovers minimal parent sets from a
 channel, is not needed: a Geiger causal model is just a family of mechanisms, and its update map
 is the channel. Acyclicity of `F_{ρ(M)}` becomes the assumption that the induced model is
-recursive.
+recursive, where, as in the paper, the new inputs carry no mechanism.
 
 ## Main declarations
 
@@ -42,7 +42,7 @@ recursive.
 * `OpenModel.induce_parallel`: the induced channel leaves the new inputs alone, a consequence of
   Equation (41).
 * `OpenModel.induce_ioChannel`, `inductionTransformation`: Proposition 43.
-* `OpenModel.induce_model_eq`, `OpenModel.induce_solutions`: the bridge to Geiger et al.
+* `OpenModel.induce_parallelModel_eq`, `OpenModel.induce_solutions`: the bridge to Geiger et al.
 -/
 
 namespace CompositionalAbstraction.Causal
@@ -148,34 +148,40 @@ variable (M : OpenModel Val) (ρ : TotalSetting Val ≃ TotalSetting Val')
 noncomputable def inducedChannel (w : TotalSetting Val') : TotalSetting Val' :=
   ρ (M.parallel (ρ.symm w))
 
+variable [∀ X, Nonempty (Val' X)]
+
+open Classical in
+/-- The mechanisms of the induced model `ρ(M)` (Definition 42). A non-input `X ∉ Win` gets the
+`X` component of the induced channel `F_{ρ(M)}`. An input `X ∈ Win` gets no real mechanism, as
+in the paper: we give it a constant one, which no run reads, because a run always fixes the
+inputs. -/
+noncomputable def inducedModel (Win : Set V') : CausalModel Val' :=
+  ⟨fun X w ↦ if X ∈ Win then Classical.arbitrary (Val' X) else M.inducedChannel ρ w X⟩
+
+/-- A non-input of the induced model has the induced channel as its mechanism. -/
+theorem inducedModel_mech_of_not_mem {Win : Set V'} {X : V'} (hX : X ∉ Win)
+    (w : TotalSetting Val') : (M.inducedModel ρ Win).mech X w = M.inducedChannel ρ w X := by
+  simp [inducedModel, hX]
+
 /-- **Definition 42 (`ρ` respects `M`).** Given a splitting of `ρ` along `Vin` and `Win`
 (Equation (41)), `M` has the inputs `Vin`, and the induced channel is acyclic. In the
-deterministic setting we take acyclic to mean: the model with update map `F_{ρ(M)}` is recursive.
--/
+deterministic setting we take acyclic to mean: the induced model `inducedModel`, whose non-inputs
+follow `F_{ρ(M)}` and whose inputs have no mechanism, is recursive. As in the paper, the inputs'
+own component of `F_{ρ(M)}` (the identity, by `induce_parallel`) plays no role. An earlier version
+asked the model with update map `F_{ρ(M)}` itself to be recursive; that forced every input to have
+a single value, because the identity component of an input reads the input itself. -/
 def Respects {Vin : Set V} {Win : Set V'} (_ : SplitIso Vin Win ρ) : Prop :=
-  M.inputs = Vin ∧ (CausalModel.ofStep (M.inducedChannel ρ)).IsRecursive
+  M.inputs = Vin ∧ (M.inducedModel ρ Win).IsRecursive
 
 variable {ρ} {Vin : Set V} {Win : Set V'} {s : SplitIso Vin Win ρ}
 
-/-- **Definition 42 (induced model)** `ρ(M)`: the model whose mechanisms are the components of
-`F_{ρ(M)} = ρ ∘ F_M ∘ ρ⁻¹`, with inputs `Win` and outputs `Win⊥`. -/
+/-- **Definition 42 (induced model)** `ρ(M)`: the model whose non-input mechanisms are the
+components of `F_{ρ(M)} = ρ ∘ F_M ∘ ρ⁻¹`, with inputs `Win` and outputs `Win⊥`. -/
 noncomputable def induce (h : M.Respects ρ s) : OpenModel Val' where
-  model := CausalModel.ofStep (M.inducedChannel ρ)
+  model := M.inducedModel ρ Win
   inputs := Win
   outputs := Winᶜ
   recursive := h.2
-
-/-- **Bridge to Geiger et al.** The induced model is Geiger et al.'s bijective translation
-(their Definition 28) of the parallel-mechanism model of `M`. -/
-theorem induce_model_eq (h : M.Respects ρ s) :
-    (M.induce h).model = M.parallelModel.translate ρ := rfl
-
-/-- **Bridge to Geiger et al.** The fixed points of the induced channel are the images under `ρ` of
-the fixed points of `F_M` (Geiger et al.'s `solutions_translate`). -/
-theorem induce_solutions (h : M.Respects ρ s) :
-    (M.induce h).model.solutions = ρ '' M.parallelModel.solutions := by
-  rw [induce_model_eq]
-  exact CausalModel.solutions_translate ρ _
 
 /-- The induced channel leaves the new inputs alone, as Definition 42 requires ("with inputs
 `W_in`"). This follows from the splitting (41): `F_M` leaves the old inputs alone. So the
@@ -193,9 +199,24 @@ theorem induce_parallel (h : M.Respects ρ s) : (M.induce h).parallel = M.induce
     rw [hpar, ← s.split_in, Equiv.apply_symm_apply] at key
     exact key.symm
   · simp only [parallel, induce, show X ∉ Win from hX, ↓reduceIte]
-    rfl
+    exact M.inducedModel_mech_of_not_mem ρ hX w
 
-variable [∀ X, Nonempty (Val X)] [∀ X, Nonempty (Val' X)]
+/-- **Bridge to Geiger et al.** The parallel-mechanism model of `ρ(M)` (the model whose update map
+is `F_{ρ(M)}`) is Geiger et al.'s bijective translation (their Definition 28) of the
+parallel-mechanism model of `M`. -/
+theorem induce_parallelModel_eq (h : M.Respects ρ s) :
+    (M.induce h).parallelModel = M.parallelModel.translate ρ := by
+  rw [parallelModel, induce_parallel]
+  rfl
+
+/-- **Bridge to Geiger et al.** The fixed points of the induced channel `F_{ρ(M)}` are the images
+under `ρ` of the fixed points of `F_M` (Geiger et al.'s `solutions_translate`). -/
+theorem induce_solutions (h : M.Respects ρ s) :
+    (M.induce h).parallelModel.solutions = ρ '' M.parallelModel.solutions := by
+  rw [induce_parallelModel_eq]
+  exact CausalModel.solutions_translate ρ _
+
+variable [∀ X, Nonempty (Val X)]
 
 /-- **Proposition 43, one model.** `ρ_in⊥ ∘ M⃗ = ρ(M)⃗ ∘ ρ_in`: inducing commutes with running.
 The proof follows Appendix A: the run `v` of `M` is a fixed point of `F_M` (Lemma 40), so `ρ v`
