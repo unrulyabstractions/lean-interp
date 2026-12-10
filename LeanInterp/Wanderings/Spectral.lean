@@ -1,19 +1,28 @@
 import LeanInterp.Wanderings.Metric
-import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
-import Mathlib.Data.Multiset.Sort
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The spectral distance on quotient graphs (Section 6, "Observational Faithfulness")
 
-Section 6 suggests a distance between two observations `h_x^t` and `h_x^p` of the same
-prompt `x`. Collapse each model's prompts below `x` with the `ε`-continuation quotient `ℚ_ε`
-of Section 4. Take the underlying graph `𝘎` of each quotient. Compare the two graphs with
-the spectral distance of Gu, Hua and Liu:
-`d(h_x^t, h_x^p) = D_spectral(𝘎(ℚ_ε L_syn^t), 𝘎(ℚ_ε L_syn^p))`.
+Section 6 suggests a distance between two observations of the same prompt `x`, one made
+by the target model and one by the proxy model.
 
-**What we take from Section 4.** Only the minimal piece the distance needs. We keep a finite
+Notation. `t` marks the target model and `p` the proxy model. `L_syn` is Section 4's
+category of prompts, where the weight `L_syn(x, y) ∈ [0, 1]` is the probability that the
+model continues prompt `x` to prompt `y`. `h_x^t` and `h_x^p` are the observations of `x`:
+everything each model says about the continuations below `x`. `Q_ε` is Section 4's quotient
+of `L_syn` that merges prompts with `ε`-close continuations, and `ℚ_ε : L_syn → Q_ε` is the
+map onto it.
+
+The paper's proposal: collapse each model's prompts below `x` with `ℚ_ε`, take the underlying
+graph `𝘎` of each quotient, and compare the two graphs with the spectral distance of Gu, Hua
+and Liu: `d(h_x^t, h_x^p) = D_spectral(𝘎(ℚ_ε L_syn^t), 𝘎(ℚ_ε L_syn^p))`.
+
+**What we take from Section 4.** We take only what the distance needs. We keep a finite
 set of prompts, the transition weights `L_syn(x, y)`, and a distance `d(π_x, π_y)` between
 continuation distributions. From these we build the approximate continuation similarity
 (Equation 4.5), its chain closure `≡_ε` (Equation 4.6), the classes (Equation 4.7) and the
@@ -24,21 +33,23 @@ Equation 4.10, the enrichment, or the functor `ℚ_ε` itself.
 simple graph on the classes with an edge between two distinct classes when the direct edge
 is positive in at least one direction.
 
-**Our precise reading of `D_spectral`.** Gu, Hua and Liu compare two graphs on `n` vertices
-by `∑_i |λ_i - μ_i|`, where `λ_1 ≥ … ≥ λ_n` and `μ_1 ≥ … ≥ μ_n` are the eigenvalues of the
-adjacency matrices. The two quotients can have different numbers of classes. We pad both
-spectra with zeros up to a common length `N`, the number of prompts. Padding with zeros is
-the same as adding isolated vertices. On graphs with exactly `N` vertices our distance is
-theirs (`spectralDistance_eq_sum_eigenvalues`).
+**The spectral distance of Gu, Hua and Liu**, the paper's reference [78]. They attach to a
+graph the spectrum `σ(G)` of its normalized Laplacian, then the probability measure
+`μ_{σ(G)} = (1/N) ∑_i δ_{λ_i}`, and compare two graphs by a Wasserstein distance between these
+measures. We take `p = 1`. On the real line, `d_1(μ, ν) = ∫ |F_μ(t) - F_ν(t)| dt`, where `F` is
+the distribution function. We use this formula as the definition and do not prove that it
+equals the optimal transport definition. The distance compares graphs of any sizes, so two
+quotients with different numbers of classes need no padding.
 
 Main declarations:
 
 * `ContinuationData`, `ContinuationData.Similar`, `ContinuationData.equivalence`,
   `ContinuationData.directEdge`: Equations 4.5 to 4.8, minimally.
 * `ContinuationData.quotientGraph`: the underlying graph `𝘎(ℚ_ε L_syn)`.
-* `graphSpectrum`, `paddedSpectrum`, `spectralDistance`: the spectral distance.
-* `spectralDistance_eq_sum_eigenvalues`: agreement with Gu, Hua and Liu.
+* `normalizedLaplacian`, `laplacianSpectrum`, `spectralCDF`: the spectral measure of a graph.
+* `wassersteinOne`, `graphSpectralDistance`: the spectral distance `d_1` of Gu, Hua and Liu.
 * `quotientSpectralDistance`: the paper's distance between observations, a Lawvere metric.
+* `graphSpectralDistance_top_bot_pos`, `twoPromptExample_adj`: sanity checks.
 -/
 
 noncomputable section
@@ -46,14 +57,17 @@ noncomputable section
 namespace Wanderings
 
 open scoped ENNReal
-open Matrix Polynomial
+open Matrix Polynomial MeasureTheory
 
 /-! ### The minimal piece of Section 4 -/
 
-/-- **The continuation data below a prompt** (Section 4, minimal). A set of prompts with the
-transition weight `L_syn(x, y) ∈ [0, 1]` of continuing `x` to `y`, and a distance
-`d(π_x, π_y)` between the continuation distributions of two prompts (Equation 4.5's `d`, such
-as the Jensen-Shannon distance or total variation). -/
+/-- **The continuation data of one model** (Section 4, minimal). It lives on a set of
+prompts; in the paper these are the prompts below a fixed prompt `x`. It holds the transition
+weight `L_syn(x, y)` of continuing `x` to `y`, and a distance `d(π_x, π_y)` between the
+continuation distributions of two prompts (Equation 4.5's `d`, such as the Jensen-Shannon
+distance or total variation). The paper's weights lie in `[0, 1]`; we do not need that bound,
+so the type allows any weight. Likewise `continuationDistance` may be any function: nothing
+below needs it to be symmetric or a metric. -/
 structure ContinuationData (Prompt : Type*) where
   /-- The transition weight `L_syn(x, y)`. -/
   transition : Prompt → Prompt → ℝ≥0∞
@@ -102,110 +116,117 @@ end ContinuationData
 
 /-! ### The spectral distance of Gu, Hua and Liu -/
 
-/-- **The spectrum of a graph**: the roots, with multiplicity, of the characteristic
-polynomial of its adjacency matrix. This does not depend on how the vertices are labelled.
--/
-def graphSpectrum {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+/-- **The normalized Laplacian** of a graph, `Δ = I - D^{-1/2} A D^{-1/2}`, with `A` the
+adjacency matrix and `D` the diagonal matrix of degrees (Gu, Hua and Liu, Equation 1). At an
+isolated vertex the factor `D^{-1/2}` is `0` (Lean's `0⁻¹ = 0`), so `Δ` acts there as the
+identity, as Gu, Hua and Liu require. -/
+def normalizedLaplacian {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] : Matrix V V ℝ :=
+  1 - diagonal (fun v => (√(G.degree v : ℝ))⁻¹) * G.adjMatrix ℝ *
+    diagonal (fun v => (√(G.degree v : ℝ))⁻¹)
+
+/-- **The spectrum of a graph** `σ(G)`: the eigenvalues of its normalized Laplacian, with
+multiplicity, as the roots of the characteristic polynomial. -/
+def laplacianSpectrum {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : Multiset ℝ :=
-  (G.adjMatrix ℝ).charpoly.roots
+  (normalizedLaplacian G).charpoly.roots
 
-/-- The spectrum, padded with zeros to length `N` and sorted in decreasing order, as a vector
-`λ_0 ≥ λ_1 ≥ … ≥ λ_{N-1}`. Entries past the end of a longer list are dropped. -/
-def paddedSpectrum (N : ℕ) (s : Multiset ℝ) : Fin N → ℝ := fun i =>
-  ((s + Multiset.replicate (N - Multiset.card s) 0).sort (· ≥ ·)).getD i 0
+/-- **The distribution function of a spectral measure.** Gu, Hua and Liu attach to a spectrum
+`{λ_1, …, λ_N}` the measure `μ = (1/N) ∑_i δ_{λ_i}` (their Equation 3). Its distribution
+function is `F(t) = μ((-∞, t]) = #{i : λ_i ≤ t} / N`. -/
+def spectralCDF (spectrum : Multiset ℝ) (t : ℝ) : ℝ :=
+  (Multiset.card (spectrum.filter (· ≤ t)) : ℝ) / Multiset.card spectrum
 
-/-- The `ℓ¹` distance `∑_i |u_i - v_i|` between two vectors of length `N`, as a Lawvere
-metric. -/
-def l1Distance (N : ℕ) : LawvereMetric (Fin N → ℝ) where
-  dist u v := ENNReal.ofReal (∑ i, |u i - v i|)
-  dist_self u := by simp
-  triangle u v w := by
-    have termwise : ∑ i, |u i - w i| ≤ ∑ i, |u i - v i| + ∑ i, |v i - w i| := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_le_sum fun i _ => abs_sub_le (u i) (v i) (w i)
-    have nonneg : 0 ≤ ∑ i, |u i - v i| := Finset.sum_nonneg fun i _ => abs_nonneg _
-    rw [← ENNReal.ofReal_add nonneg (Finset.sum_nonneg fun i _ => abs_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal termwise
+/-- The distribution function never decreases. -/
+theorem spectralCDF_monotone (spectrum : Multiset ℝ) : Monotone (spectralCDF spectrum) := by
+  intro t t' hle
+  have moreBelow : Multiset.card (spectrum.filter (· ≤ t)) ≤
+      Multiset.card (spectrum.filter (· ≤ t')) :=
+    Multiset.card_le_card (Multiset.monotone_filter_right _ fun _ h => h.trans hle)
+  exact div_le_div_of_nonneg_right (by exact_mod_cast moreBelow) (Nat.cast_nonneg _)
 
-/-- **The spectral distance** (Gu, Hua and Liu, padded to length `N`): the `ℓ¹` distance
-between the two sorted, zero-padded spectra. It is a Lawvere metric on spectra. It is
-symmetric, and cospectral graphs are at distance zero. -/
-def spectralDistance (N : ℕ) : LawvereMetric (Multiset ℝ) :=
-  (l1Distance N).comap (paddedSpectrum N)
+/-- **The Wasserstein distance `d_1` between spectral measures**, through the formula
+`d_1(μ, ν) = ∫ |F_μ(t) - F_ν(t)| dt` for measures on the real line. That formula equals the
+optimal transport definition that Gu, Hua and Liu use (a classical fact on the line; we take
+the formula as our definition and do not prove the equality). It is a Lawvere metric on
+spectra. -/
+def wassersteinOne : LawvereMetric (Multiset ℝ) where
+  dist s s' := ∫⁻ t, ENNReal.ofReal |spectralCDF s t - spectralCDF s' t|
+  dist_self s := by simp
+  triangle s s' s'' := by
+    have measurable : Measurable fun t => ENNReal.ofReal |spectralCDF s t - spectralCDF s' t| :=
+      ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp
+        ((spectralCDF_monotone s).measurable.sub (spectralCDF_monotone s').measurable))
+    have pointwise : ∀ t, ENNReal.ofReal |spectralCDF s t - spectralCDF s'' t| ≤
+        ENNReal.ofReal |spectralCDF s t - spectralCDF s' t| +
+          ENNReal.ofReal |spectralCDF s' t - spectralCDF s'' t| := fun t => by
+      rw [← ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
+      exact ENNReal.ofReal_le_ofReal (abs_sub_le _ _ _)
+    rw [← lintegral_add_left measurable]
+    exact lintegral_mono pointwise
 
-/-- The spectral distance is symmetric. -/
-theorem spectralDistance_symm (N : ℕ) (s t : Multiset ℝ) :
-    (spectralDistance N).dist s t = (spectralDistance N).dist t s := by
-  simp only [spectralDistance, LawvereMetric.comap, l1Distance, abs_sub_comm]
+/-- `d_1` is symmetric. -/
+theorem wassersteinOne_symm (s s' : Multiset ℝ) :
+    wassersteinOne.dist s s' = wassersteinOne.dist s' s := by
+  simp only [wassersteinOne, abs_sub_comm]
 
-/-- The spectrum of a graph on `V` has exactly `|V|` elements, because the adjacency matrix
-is real symmetric and so its characteristic polynomial splits. -/
-theorem card_graphSpectrum {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] : Multiset.card (graphSpectrum G) = Fintype.card V := by
-  have hermitian : (G.adjMatrix ℝ).IsHermitian :=
-    isHermitian_iff_isSymm.mpr (G.isSymm_adjMatrix)
-  rw [graphSpectrum, hermitian.roots_charpoly_eq_eigenvalues, Multiset.card_map,
-    Finset.card_val, Finset.card_univ]
-
-/-- **Agreement with Gu, Hua and Liu.** For two graphs on the same `N = |V|` vertices, the
-spectral distance is `∑_i |λ_i - μ_i|`, with both lists of eigenvalues in decreasing order
-(Mathlib's `eigenvalues₀`). No padding happens. -/
-theorem spectralDistance_eq_sum_eigenvalues {V : Type*} [Fintype V] [DecidableEq V]
-    (G H : SimpleGraph V) [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (hG : (G.adjMatrix ℝ).IsHermitian) (hH : (H.adjMatrix ℝ).IsHermitian) :
-    (spectralDistance (Fintype.card V)).dist (graphSpectrum G) (graphSpectrum H) =
-      ENNReal.ofReal (∑ i, |hG.eigenvalues₀ i - hH.eigenvalues₀ i|) := by
-  have sorted : ∀ (A : Matrix V V ℝ) (hA : A.IsHermitian) (i : Fin (Fintype.card V)),
-      paddedSpectrum (Fintype.card V) A.charpoly.roots i = hA.eigenvalues₀ i := by
-    intro A hA i
-    have noPadding : Fintype.card V - Multiset.card A.charpoly.roots = 0 := by
-      rw [hA.roots_charpoly_eq_eigenvalues, Multiset.card_map, Finset.card_val,
-        Finset.card_univ, Nat.sub_self]
-    have sortEq := hA.sort_roots_charpoly_eq_eigenvalues₀
-    simp only [RCLike.re_to_real, Multiset.map_id'] at sortEq
-    simp only [paddedSpectrum, noPadding, Multiset.replicate_zero, add_zero, sortEq,
-      List.getD_eq_getElem?_getD, List.getElem?_ofFn, Fin.is_lt]
-    simp
-  simp only [spectralDistance, LawvereMetric.comap, l1Distance, graphSpectrum,
-    sorted _ hG, sorted _ hH]
+/-- **The spectral distance of Gu, Hua and Liu** (their Definition 1.1 with `p = 1`):
+`d_1(G, G') = d_1(μ_{σ(G)}, μ_{σ(G')})`. It compares graphs of any sizes. Two graphs with the
+same spectrum are at distance zero, even when they are not isomorphic. -/
+def graphSpectralDistance {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (H : SimpleGraph W) [DecidableRel H.Adj] :
+    ℝ≥0∞ :=
+  wassersteinOne.dist (laplacianSpectrum G) (laplacianSpectrum H)
 
 /-! ### The distance between observations -/
 
 /-- **The spectral distance between observations** (Section 6). An observation is the
-continuation data below a prompt, over a fixed finite set of prompts shared by both models.
-The distance is `D_spectral(𝘎(ℚ_ε L^t), 𝘎(ℚ_ε L^p))`, with spectra padded to the number of
-prompts. It is a Lawvere metric, so it can measure the size of a gap. -/
-def quotientSpectralDistance (Prompt : Type*) [Fintype Prompt] (ε : ℝ≥0∞) :
+continuation data of one model over a fixed finite set of prompts, shared by both models.
+The distance is `D_spectral(𝘎(ℚ_ε L_syn^t), 𝘎(ℚ_ε L_syn^p))`. It is a Lawvere metric, so
+Section 6 can use it to measure the size of a gap between the target's transported
+observations and the proxy's. -/
+def quotientSpectralDistance (Prompt : Type*) (ε : ℝ≥0∞) [Finite Prompt] :
     LawvereMetric (ContinuationData Prompt) :=
-  (spectralDistance (Fintype.card Prompt)).comap fun D =>
-    haveI := Classical.decRel (D.equivalence ε).r
+  wassersteinOne.comap fun D =>
+    -- The classes have no computable equality or adjacency, so we decide them classically.
+    -- The spectrum does not depend on these choices.
+    haveI := Fintype.ofFinite (D.Class ε)
     haveI := Classical.decRel (D.quotientGraph ε).Adj
     haveI := Classical.decEq (D.Class ε)
-    graphSpectrum (D.quotientGraph ε)
+    laplacianSpectrum (D.quotientGraph ε)
 
 /-! ### Sanity checks -/
 
-/-- The spectrum of the single edge on two vertices is `{1, -1}`. -/
-theorem graphSpectrum_top_fin_two : graphSpectrum (⊤ : SimpleGraph (Fin 2)) = {1, -1} := by
-  have charpoly : ((⊤ : SimpleGraph (Fin 2)).adjMatrix ℝ).charpoly = (X - C 1) * (X - C (-1)) := by
+/-- Two isolated vertices: the normalized Laplacian is the identity, so the spectrum is
+`{1, 1}`. -/
+theorem laplacianSpectrum_bot_fin_two :
+    laplacianSpectrum (⊥ : SimpleGraph (Fin 2)) = {1, 1} := by
+  have identity : normalizedLaplacian (⊥ : SimpleGraph (Fin 2)) = 1 := by
+    simp [normalizedLaplacian]
+  have charpoly : (1 : Matrix (Fin 2) (Fin 2) ℝ).charpoly = (X - C 1) * (X - C 1) := by
     rw [charpoly_fin_two]
-    simp only [SimpleGraph.adjMatrix_top, trace_fin_two, of_apply, ↓reduceIte, add_zero,
-      map_zero, zero_mul, sub_zero, det_fin_two, mul_zero, zero_ne_one, one_ne_zero, mul_one,
-      zero_sub, map_neg, map_one, sub_neg_eq_add, Fin.isValue]
+    simp only [trace_one, Fintype.card_fin, Nat.cast_ofNat, det_one, map_one, map_ofNat]
     ring
-  rw [graphSpectrum, charpoly, roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)),
-    roots_X_sub_C, roots_X_sub_C]
+  rw [laplacianSpectrum, identity, charpoly,
+    roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)), roots_X_sub_C]
   rfl
 
-/-- The spectrum of two isolated vertices is `{0, 0}`. -/
-theorem graphSpectrum_bot_fin_two : graphSpectrum (⊥ : SimpleGraph (Fin 2)) = {0, 0} := by
-  have charpoly : ((⊥ : SimpleGraph (Fin 2)).adjMatrix ℝ).charpoly = (X - C 0) * (X - C 0) := by
+/-- The complete graph on two vertices (one edge): the normalized Laplacian is
+`[[1, -1], [-1, 1]]`, so the spectrum is `{0, 2}`. -/
+theorem laplacianSpectrum_top_fin_two :
+    laplacianSpectrum (⊤ : SimpleGraph (Fin 2)) = {0, 2} := by
+  have charpoly : (normalizedLaplacian (⊤ : SimpleGraph (Fin 2))).charpoly =
+      (X - C 0) * (X - C 2) := by
     rw [charpoly_fin_two]
-    simp only [SimpleGraph.adjMatrix_bot, trace_zero, map_zero, zero_mul, sub_zero, det_zero,
-      add_zero]
+    simp only [normalizedLaplacian, SimpleGraph.complete_graph_degree, Fintype.card_fin,
+      Nat.add_one_sub_one, Nat.cast_one, Real.sqrt_one, inv_one, diagonal_one,
+      SimpleGraph.adjMatrix_top, one_mul, mul_one, trace_sub, trace_one, Nat.cast_ofNat,
+      trace_fin_two, Fin.isValue, of_apply, ↓reduceIte, add_zero, sub_zero, det_fin_two,
+      Matrix.sub_apply, one_apply_eq, ne_eq, zero_ne_one, not_false_eq_true, one_apply_ne,
+      zero_sub, one_ne_zero, mul_neg, neg_neg, sub_self, map_zero]
     ring
-  rw [graphSpectrum, charpoly, roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)),
-    roots_X_sub_C]
+  rw [laplacianSpectrum, charpoly,
+    roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)), roots_X_sub_C, roots_X_sub_C]
   rfl
 
 /-- A toy continuation data on two prompts. The continuation distributions are far apart
@@ -238,27 +259,24 @@ theorem twoPromptExample_adj :
   rw [ContinuationData.directEdge_pos_iff]
   exact ⟨0, 1, rfl, rfl, by simp [twoPromptExample]⟩
 
-/-- Sorting a list that is already in decreasing order changes nothing. -/
-private lemma sort_coe_of_decreasing {l : List ℝ} (decreasing : l.Pairwise (· ≥ ·)) :
-    (l : Multiset ℝ).sort (· ≥ ·) = l := by
-  rw [Multiset.coe_sort]
-  exact List.mergeSort_of_pairwise (by simpa using decreasing)
-
-/-- **The spectral distance separates some graphs.** The single edge and two isolated
-vertices are at spectral distance `2 = |1 - 0| + |(-1) - 0|`. -/
-theorem spectralDistance_top_bot_fin_two :
-    (spectralDistance 2).dist (graphSpectrum (⊤ : SimpleGraph (Fin 2)))
-      (graphSpectrum (⊥ : SimpleGraph (Fin 2))) = 2 := by
-  have edge : (({1, -1} : Multiset ℝ) +
-      Multiset.replicate (2 - Multiset.card ({1, -1} : Multiset ℝ)) 0).sort (· ≥ ·) = [1, -1] :=
-    sort_coe_of_decreasing (l := [1, -1]) (by norm_num)
-  have isolated : (({0, 0} : Multiset ℝ) +
-      Multiset.replicate (2 - Multiset.card ({0, 0} : Multiset ℝ)) 0).sort (· ≥ ·) = [0, 0] :=
-    sort_coe_of_decreasing (l := [0, 0]) (by norm_num)
-  have sum : |(1 : ℝ) - 0| + |(-1 : ℝ) - 0| = 2 := by norm_num
-  simp only [spectralDistance, LawvereMetric.comap, l1Distance, paddedSpectrum,
-    graphSpectrum_top_fin_two, graphSpectrum_bot_fin_two]
-  rw [edge, isolated, Fin.sum_univ_two]
-  simpa using congrArg ENNReal.ofReal sum
+/-- **The spectral distance separates some graphs.** The spectral measures `(δ_0 + δ_2)/2`
+and `δ_1` are at positive distance: on `[0, 1)` their distribution functions are `1/2` and
+`0`. So the complete graph on two vertices and two isolated vertices are at positive spectral
+distance. -/
+theorem graphSpectralDistance_top_bot_pos :
+    0 < graphSpectralDistance (⊤ : SimpleGraph (Fin 2)) (⊥ : SimpleGraph (Fin 2)) := by
+  have gapOnUnitInterval : ∀ t ∈ Set.Ico (0 : ℝ) 1,
+      ENNReal.ofReal (1 / 2) ≤ ENNReal.ofReal
+        |spectralCDF {0, 2} t - spectralCDF {1, 1} t| := by
+    intro t ⟨nonneg, belowOne⟩
+    have notTwo : ¬ (2 : ℝ) ≤ t := by linarith
+    have notOne : ¬ (1 : ℝ) ≤ t := by linarith
+    simp [spectralCDF, Multiset.filter_singleton, nonneg, notTwo, notOne]
+  rw [graphSpectralDistance, laplacianSpectrum_top_fin_two, laplacianSpectrum_bot_fin_two]
+  calc (0 : ℝ≥0∞) < ENNReal.ofReal (1 / 2) * volume (Set.Ico (0 : ℝ) 1) := by simp
+    _ = ∫⁻ _ in Set.Ico (0 : ℝ) 1, ENNReal.ofReal (1 / 2) := (setLIntegral_const _ _).symm
+    _ ≤ ∫⁻ t in Set.Ico (0 : ℝ) 1, ENNReal.ofReal |spectralCDF {0, 2} t - spectralCDF {1, 1} t| :=
+        setLIntegral_mono' measurableSet_Ico gapOnUnitInterval
+    _ ≤ wassersteinOne.dist {0, 2} {1, 1} := setLIntegral_le_lintegral _ _
 
 end Wanderings

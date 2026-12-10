@@ -106,7 +106,7 @@ full).
 | The log-ratio distance on `L̂_sem` | `negLog`, `semanticDistance` | defined |
 | Section 4 pieces the spectral distance needs: Eqs. 4.5 to 4.8 (similarity, chain closure, classes, direct edges) | `ContinuationData`, `ContinuationData.Similar`, `.equivalence`, `.Class`, `.directEdge`, `.directEdge_pos_iff` | defined (only this minimal piece of Section 4; no hom-objects of Eq. 4.10, no enrichment, no functor `ℚ_ε`) |
 | Underlying graph `𝘎(ℚ_ε L_syn)` | `ContinuationData.quotientGraph`, `twoPromptExample_adj` | defined (our precise reading: an edge between distinct classes when the direct edge is positive in either direction) |
-| Spectral distance (Gu, Hua and Liu) | `graphSpectrum`, `card_graphSpectrum`, `paddedSpectrum`, `spectralDistance`, `spectralDistance_symm`, `spectralDistance_eq_sum_eigenvalues`, `spectralDistance_top_bot_fin_two` | proved (a Lawvere metric; on graphs with `N` vertices it is `∑ |λ_i - μ_i|`; spectra of different lengths are padded with zeros, which is our reading) |
+| Spectral distance `D_spectral` (Gu, Hua and Liu, reference [78]: Wasserstein distance between normalized-Laplacian spectral measures) | `normalizedLaplacian`, `laplacianSpectrum`, `spectralCDF`, `spectralCDF_monotone`, `wassersteinOne`, `wassersteinOne_symm`, `graphSpectralDistance`, `laplacianSpectrum_top_fin_two`, `laplacianSpectrum_bot_fin_two`, `graphSpectralDistance_top_bot_pos` | defined, with `p = 1`; a Lawvere metric (proved). We define `d_1` by the distribution-function formula `∫ |F_μ - F_ν|`, which equals Gu, Hua and Liu's optimal transport definition on the line; that equality is not proved here |
 | `d(h_x^t, h_x^p) = D_spectral(𝘎(ℚ_ε L^t_syn), 𝘎(ℚ_ε L^p_syn))` | `quotientSpectralDistance` | defined, as a `LawvereMetric` on continuation data over a shared finite set of prompts |
 | Footnote 41, `D_max` acts like a lossy transport | `LawvereMetric.comap`, `LawvereMetric.comap_supDist`, the `D_max` `example` in `Metric` | proved (`comap_supDist` holds by definition) |
 | Eq. 6.9, `r_o(x)`, `r_P(x)`, `ε`-robustness | `BasicInterpretation.pointwiseResidual`, `.perturbationResidual`, `.IsRobustAround` | defined |
@@ -142,7 +142,7 @@ full).
 | The same with both terms bounded by their suprema | `StudyArm.effectResidual_le_residuals` | proved (a weaker corollary) |
 | "observational faithfulness before and after … implies counterfactual faithfulness, tolerances added" (max) | `isCounterfactuallyFaithful_max_of_observational` | proved for the max statistic |
 | The same for any monotone subadditive statistic | `IsMonotoneSubadditive`, `maxStatistic_isMonotoneSubadditive`, `meanStatistic_isMonotoneSubadditive`, `isCounterfactuallyFaithful_of_observational` | proved |
-| The same for the mean statistic (finitely many arms and cases, at least one arm) | `meanStatistic`, `isCounterfactuallyFaithful_mean_of_observational` | proved; before and after are read as means of the pointwise residuals |
+| The same for the mean statistic (finitely many arms and cases, at least one arm) | `meanStatistic`, `isCounterfactuallyFaithful_mean_of_observational`, `CounterfactualExample.hypotheses_hold` (a concrete arm where every hypothesis holds and every quantity is positive) | proved; before and after are read as means of the pointwise residuals |
 | "The two gaps can cancel" | `cancellation_example` | proved |
 | `ε`-causal faithfulness | `IsCausallyFaithful` | defined |
 | Perfect causal transport | `isCausallyFaithful_zero_of_perfect` | proved |

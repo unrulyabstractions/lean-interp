@@ -11,26 +11,41 @@ Shannon entropy with the natural logarithm. It is symmetric and nonnegative. It 
 when `p = q`. It fails the triangle inequality, but its square root satisfies it. This is the
 theorem of Endres and Schindelin (2003, *A new metric for probability distributions*).
 
+The paper formalized in `LeanInterp/Wanderings` uses this fact twice. Equation 4.5 compares
+continuation distributions with "a probability metric like Jensen-Shannon Distance", and
+Section 6 says the Jensen-Shannon distance can measure the size of a gap because it obeys the
+triangle inequality. This file proves that it does. It imports only Mathlib.
+
+A kernel `K` is *conditionally negative definite* when `∑_i ∑_j c_i c_j K(x_i, x_j) ≤ 0` for
+all points `x_i` and all real weights `c_i` that sum to zero. It is *conditionally positive
+definite* when the same sums are `≥ 0`, and *positive definite* when they are `≥ 0` for all
+weights.
+
 We prove it for nonnegative vectors on a finite set. The proof follows the negative-definite
 route of Fuglede and Topsøe (2004), in the language of Berg, Christensen and Ressel
 (*Harmonic Analysis on Semigroups*, 1984). It has four steps.
 
-1. The kernel `1 / (α + β x + β y)` is positive definite. We write it as an integral of
-   `r ^ (α - 1) * r ^ (β x) * r ^ (β y)` over `r ∈ (0, 1]`.
+1. The kernel `1 / (α + β·x + β·y)` is positive definite. We write it as an integral of
+   `r ^ (α - 1) * r ^ (β·x) * r ^ (β·y)` over `r ∈ (0, 1]`.
 2. For `s ≥ 0`, `s log s` is an integral over `t ∈ [0, 1]` of `s (s - 1) / (1 - t + t s)`.
-   Up to terms that are linear in `s`, the integrand is a positive multiple of the kernel of
-   step 1. So `∑ c_i c_j φ(x_i + x_j) ≥ 0` whenever `∑ c_i = 0`, with `φ(s) = s log s`.
+   Up to terms that are affine in `s`, the integrand is a positive multiple of the kernel of
+   step 1, with `α = 1 - t` and `β = t`. So `∑ c_i c_j φ(x_i + x_j) ≥ 0` whenever
+   `∑ c_i = 0`, with `φ(s) = s log s`.
 3. Hence `JS` is conditionally negative definite: `∑ c_i c_j JS(P_i, P_j) ≤ 0` whenever
    `∑ c_i = 0`.
-4. On three points, this inequality with weights `(-(s + t), s, t)` is exactly the triangle
-   inequality for `√JS`.
+4. On three points, this inequality with weights `(-(s + t), s, t)` gives
+   `s t JS(p, r) ≤ (s + t)(s JS(q, p) + t JS(q, r))` for all real `s, t`. Some algebra then
+   gives the triangle inequality for `√JS`.
 
 Main declarations:
 
 * `JensenShannon.jsDivergence`: the divergence.
 * `JensenShannon.jsDivergence_nonneg`, `jsDivergence_comm`, `jsDivergence_self`,
   `jsDivergence_eq_zero_iff`: its basic properties.
-* `JensenShannon.sum_mul_mul_jsDivergence_nonpos`: conditional negative definiteness.
+* `JensenShannon.sum_mul_mul_div_nonneg`: step 1.
+* `JensenShannon.mul_log_eq_integral`, `JensenShannon.sum_mul_mul_mul_log_nonneg`: step 2.
+* `JensenShannon.sum_mul_mul_jsDivergence_nonpos`: step 3, conditional negative definiteness.
+* `JensenShannon.three_point`, `JensenShannon.sqrt_le_of_three_point`: step 4.
 * `JensenShannon.sqrt_jsDivergence_triangle`: the triangle inequality for `√JS`.
 * `JensenShannon.jsDivergence_triangle_example`: a sanity check on three distinct
   distributions at positive distance from one another.
@@ -47,7 +62,8 @@ variable {ι : Type*} [Fintype ι]
 /-- **The Jensen-Shannon divergence** of two vectors on a finite set `ι`:
 `JS(p, q) = ∑_k [φ(p k) / 2 + φ(q k) / 2 - φ((p k + q k) / 2)]`, with `φ(s) = s log s`.
 For probability vectors this is `H(m) - (H(p) + H(q)) / 2`, where `m = (p + q) / 2` and `H` is
-Shannon entropy in nats. -/
+Shannon entropy in nats. The definition accepts any real vectors, but it means something
+only for nonnegative ones, and every theorem below assumes that. -/
 noncomputable def jsDivergence (p q : ι → ℝ) : ℝ :=
   ∑ k, (p k * log (p k) / 2 + q k * log (q k) / 2 - (p k + q k) / 2 * log ((p k + q k) / 2))
 
@@ -66,15 +82,20 @@ theorem jsDivergence_comm (p q : ι → ℝ) : jsDivergence p q = jsDivergence q
   rw [add_comm (q k) (p k)]
   ring
 
-/-- One summand of the divergence, at a coordinate where both entries are `x` and `y`. It is
+/-- The midpoint of `x` and `y`, written with the weights `1/2` that Mathlib's convexity
+lemmas use. -/
+private theorem half_smul_add_half_smul (x y : ℝ) :
+    (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y = (x + y) / 2 := by
+  simp only [smul_eq_mul]; ring
+
+/-- One summand of the divergence, at a coordinate where the entries are `x` and `y`. It is
 the gap in Jensen's inequality for the convex function `s ↦ s log s`. -/
 private theorem midpoint_term_nonneg {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     0 ≤ x * log x / 2 + y * log y / 2 - (x + y) / 2 * log ((x + y) / 2) := by
+  -- Jensen's inequality with weights `1/2` and `1/2`, which are nonnegative and sum to `1`.
   have jensen := convexOn_mul_log.2 (Set.mem_Ici.2 hx) (Set.mem_Ici.2 hy)
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-  have mid : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y = (x + y) / 2 := by
-    simp only [smul_eq_mul]; ring
-  rw [mid] at jensen
+  rw [half_smul_add_half_smul] at jensen
   simp only [smul_eq_mul] at jensen
   linarith
 
@@ -94,11 +115,10 @@ theorem jsDivergence_eq_zero_iff {p q : ι → ℝ} (hp : ∀ k, 0 ≤ p k) (hq 
       fun k _ => midpoint_term_nonneg (hp k) (hq k)).1 hzero
     funext k
     by_contra hne
+    -- Strict Jensen with weights `1/2` and `1/2`, which are positive and sum to `1`.
     have strict := strictConvexOn_mul_log.2 (Set.mem_Ici.2 (hp k)) (Set.mem_Ici.2 (hq k)) hne
       (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)
-    have mid : (1 / 2 : ℝ) • p k + (1 / 2 : ℝ) • q k = (p k + q k) / 2 := by
-      simp only [smul_eq_mul]; ring
-    rw [mid] at strict
+    rw [half_smul_add_half_smul] at strict
     simp only [smul_eq_mul] at strict
     have := each k (Finset.mem_univ k)
     linarith
@@ -145,8 +165,8 @@ private theorem integral_rpow_sub_one {e : ℝ} (he : 0 < e) :
   rw [shift, one_rpow, zero_rpow he.ne']
   ring
 
-/-- On `r > 0`, the double sum of `c_i c_j r ^ (α - 1 + β x_i + β x_j)` is the square
-`r ^ (α - 1) (∑_i c_i r ^ (β x_i))²`, hence nonnegative. -/
+/-- On `r > 0`, the double sum of `c_i c_j r ^ (α + β·x_i + β·x_j - 1)` equals
+`r ^ (α - 1) (∑_i c_i r ^ (β·x_i))²`, a nonnegative multiple of a square. -/
 private theorem sum_rpow_eq_sq {r : ℝ} (hr : 0 < r) (c x : κ → ℝ) (α β : ℝ) :
     ∑ i, ∑ j, c i * c j * r ^ (α + β * x i + β * x j - 1) =
       r ^ (α - 1) * (∑ i, c i * r ^ (β * x i)) ^ 2 := by
@@ -274,8 +294,10 @@ theorem sum_mul_mul_mul_log_nonneg (c x : κ → ℝ) (hx : ∀ i, 0 ≤ x i) (h
     ring
   have linearPart : ∑ i, ∑ j, 1 / t * (c i * c j * (x i + x j)) = 0 := by
     simp_rw [← Finset.mul_sum, sum_mul_mul_add_eq_zero c x hc, mul_zero]
-  have constantPart : ∑ i, ∑ j, 1 / t ^ 2 * (c i * c j) = 0 := by
-    simp_rw [← Finset.mul_sum, hc, mul_zero, Finset.sum_const_zero, mul_zero]
+  have constantPart : ∑ i, ∑ j, 1 / t ^ 2 * (c i * c j) = 0 :=
+    calc ∑ i, ∑ j, 1 / t ^ 2 * (c i * c j) = 1 / t ^ 2 * ∑ i, ∑ j, c i * c j := by
+          simp_rw [Finset.mul_sum]
+      _ = 0 := by rw [sum_mul_mul_eq_zero c hc, mul_zero]
   have kernelPart : ∑ i, ∑ j, (1 - t) / t ^ 2 * (c i * c j / (1 - t + t * x i + t * x j)) =
       (1 - t) / t ^ 2 * ∑ i, ∑ j, c i * c j / (1 - t + t * x i + t * x j) := by
     simp_rw [Finset.mul_sum]
@@ -351,12 +373,14 @@ theorem sqrt_le_of_three_point {a b D : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     simp only [sqrt_zero, add_zero, sq_sqrt ha] at hlt
     nlinarith
   have key := h (√b) (√a)
-  have hu := sqrt_pos.2 ha'
-  have hv := sqrt_pos.2 hb'
+  have sqrtA_pos := sqrt_pos.2 ha'
+  have sqrtB_pos := sqrt_pos.2 hb'
+  -- Expand with `a = (√a)²` and `b = (√b)²`; the coefficients are those of that substitution.
   have expand : (√b + √a) * (√b * a + √a * b) = √b * √a * (√a + √b) ^ 2 := by
     linear_combination (-(√b ^ 2 + √b * √a)) * sqa + (-(√b * √a + √a ^ 2)) * sqb
   rw [expand] at key
-  have huv : 0 < √b * √a := mul_pos hv hu
+  -- Now `√b √a D ≤ √b √a (√a + √b)²` with `√b √a > 0`.
+  have productPos : 0 < √b * √a := mul_pos sqrtB_pos sqrtA_pos
   nlinarith
 
 /-- **The triangle inequality for `√JS`** (Endres and Schindelin, 2003). For nonnegative
@@ -370,9 +394,9 @@ theorem sqrt_jsDivergence_triangle (p q r : ι → ℝ) (hp : ∀ k, 0 ≤ p k) 
 
 /-! ### A sanity check -/
 
-/-- **Sanity check.** The hypotheses of `sqrt_jsDivergence_triangle` hold in a non-degenerate
-case. The three distributions `(1, 0)`, `(1/2, 1/2)` and `(0, 1)` on two outcomes are pairwise
-at positive divergence, and the triangle inequality holds for them. -/
+/-- **Sanity check.** The theorem applies in a case that is not trivial. The three
+distributions `(1, 0)`, `(1/2, 1/2)` and `(0, 1)` on two outcomes are nonnegative, every pair
+of them has positive divergence, and the triangle inequality holds for them. -/
 theorem jsDivergence_triangle_example :
     let p : Fin 2 → ℝ := ![1, 0]
     let q : Fin 2 → ℝ := ![1 / 2, 1 / 2]
