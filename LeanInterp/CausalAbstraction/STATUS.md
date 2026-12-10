@@ -96,7 +96,9 @@ about the paper's later sections, so other formalizations can import them alone.
 | Sec. 3.6.1 (sparse autoencoders) | `saeTranslation`, `sae_encoder_not_surjective` | `Methods/Features.lean` | proved: bijective only onto the encoder's range |
 | Sec. 3.4 (activation patching) | `activationPatch`, `activationPatch_eq` | `Methods/Patching.lean` | proved: activation patching is interchange intervention |
 | Def. 52 (total, direct, indirect effect) | `totalEffect`, `directEffect`, `indirectEffect` | `Methods/Patching.lean` | defined |
-| Rem. 53 (complete mediation) | `NoDirectEffect`, `indirectEffect_eq_totalEffect`, `directEffect_eq_zero`, `totalEffect_eq_direct_add_indirect` | `Methods/Patching.lean` | one direction proved, with "no direct edge" replaced by a behavioral condition that is close to the conclusion; the graph condition and the converse are not formalized |
+| Rem. 53 (complete mediation, behavioral form) | `NoDirectEffect`, `indirectEffect_eq_totalEffect`, `directEffect_eq_zero`, `totalEffect_eq_direct_add_indirect` | `Methods/Patching.lean` | proved, with "no direct edge" replaced by a behavioral condition |
+| Rem. 53 (the chain model and the graph condition) | `Mediation.chainModel`, `Mediation.chainAlignment`, `Mediation.chainModel_isConstructiveAbstraction`, `Mediation.NoDirectEdge`, `Mediation.CompletelyMediates`, `Mediation.completelyMediates_of_noDirectEdge`, `Mediation.noDirectEdge_of_completelyMediates`, `Mediation.remark53` | `Methods/Mediation.lean`, `Methods/MediationRemark.lean` | proved: the chain model abstracts `L` (added: `L` recursive, constant input mechanisms, outputs unread, non-empty cells); the graph condition implies complete mediation; the converse holds with an injective readout and every hidden value produced by some input |
+| Rem. 53 (the converse in general; cancellation) | `Mediation.ThreeNeuron.converse_fails`, `Mediation.ThreeNeuron.effects_cancel`, `Mediation.ThreeNeuron.chainNet_remark53` | `Methods/MediationExamples.lean` | proved: the converse fails within the remark's hypotheses when a hidden value is never produced; direct and indirect effects can cancel to a zero total effect despite a direct edge |
 | Sec. 3.4.2 (path patching) | `pathPatch`, `pathPatch_isRecursiveInterchange` | `Methods/Patching.lean` | defined; proved to be a recursive interchange intervention |
 | Sec. 3.5 (ablations) | `constantAblation`, `severConnections`, `severConnections_none`, `severConnections_all_into` | `Methods/Ablation.lean` | defined and basic facts proved |
 | Sec. 3.5 (collider abstraction) | `collider`, `AblationStudy.tau`, `collider_correspond_input`, `collider_correspond_ablated_iff` | `Methods/Ablation.lean` | proved for every output mechanism; one implicit condition made explicit (see findings) |
@@ -114,6 +116,8 @@ about the paper's later sections, so other formalizations can import them alone.
 | Def. 49 (LIME fidelity) | `limeFidelity`, `lime_eq_approximationScore` | `Methods/Behavioral.lean` | proved: LIME is an approximation score |
 | Def. 50 (integrated gradients) and completeness | `integratedGradient`, `sum_integratedGradient` | `Methods/Behavioral.lean` | proved for continuously differentiable outputs |
 | Rem. 51 (IG computes interventions) | `remark51` | `Methods/Behavioral.lean` | proved for the output as a function of the hidden vector |
+| Rem. 51 (IG computes interchange interventions, on a model) | `remark51_interchange`, `interchange_eq_hiddenSetting`, `squareNet_contDiff` | `Methods/Behavioral.lean` | proved for recursive real-valued models whose output is continuously differentiable in the hidden vector (an added hypothesis, needed for the completeness axiom) |
+| Sec. 3.3.3 (CEBaB, marginalizing to a concept and the output) | `marginalModel`, `marginalModel_isConstructiveAbstraction`, `pairModel_isConstructiveAbstraction`, `ConceptExample.pairModel_output` | `Methods/Concepts.lean` | proved, with the concept's mechanism constant (an added hypothesis: the concept is a root of the data-generating process) |
 
 ## Out of scope
 
@@ -126,7 +130,6 @@ about the paper's later sections, so other formalizations can import them alone.
 | Rem. 47 (constructing an alignment for interchange analysis) | A procedure, not a statement. |
 | Sec. 2.7, variable merge (Fig. 5c) and value merge (Fig. 5d) as models | The paper gives no mechanisms for these models, only that 5c is cyclic with an equilibrium and 5d maps unsorted to sorted lists. That content is `solve_input_row_sorted`. |
 | Sec. 3.2 (graded faithfulness) | Discussion of Def. 41. |
-| Sec. 3.3.3 (CEBaB, real-world concepts) | Uses a real data-generating process; the abstraction step is `Alignment.marginalization`. |
 | Sec. 3.5.3 (causal scrubbing) | The paper says it does not fit the framework of Sec. 3.5; its algorithm is not stated precisely. |
 | Sec. 3.6.2 (sparse feature selection, binary masks) | Training procedures; their outputs are alignments, already covered. |
 | Sec. 3.8 (training interpretable models) | Discussion only. |
@@ -198,3 +201,8 @@ These are places where the paper's statement needed a change or an extra hypothe
     intervention on that cell's variable (`cell_finite_of_omega_surjective`). With two values per
     variable, the full definition is Equation (3) plus finite cells
     (`isFullConstructiveAbstraction_iff`).
+14. **Remark 53 is an equivalence only under an extra hypothesis.** The graph condition (no
+    direct edge `X → Y` in the chain model) implies complete mediation. The converse needs every
+    hidden value to be produced by some input. A dead hidden neuron with output `z·x` completely
+    mediates, yet `X` is a parent of `Y` (`converse_fails`). The printed "X is not a child of Y"
+    is read as "no direct edge `X → Y`", following the figure.
