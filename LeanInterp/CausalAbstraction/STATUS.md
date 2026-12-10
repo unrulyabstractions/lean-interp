@@ -32,3 +32,11 @@ Work in progress. This table grows with each landing.
 | Def. 28 (bijective translation) | `CausalModel.translate` | `BijectiveTranslation.lean` | defined; `solutions_translate` proved |
 | Rem. 29 (canonical ω) | `translatedHard`, `translatedHard_mul`, `translatedHard_injective`, `translationMap` | `BijectiveTranslation.lean` | proved |
 | Theorem 30 | `solutions_translatedHard`, `translate_isExactTransformation` | `BijectiveTranslation.lean` | proved |
+| Def. 31 (alignment) | `Alignment` | `ConstructiveAbstraction.lean` | defined; cell maps read whole settings but only their cell |
+| Rem. 32 (τ^π, ω^π; Eqs. 4, 5) | `Alignment.tau`, `Alignment.interventionMap`, `Alignment.omega` | `ConstructiveAbstraction.lean` | defined |
+| Def. 33 (constructive abstraction) | `IsConstructiveAbstraction`, `isConstructiveAbstraction_iff` | `ConstructiveAbstraction.lean` | defined; agreement with Def. 25's commuting condition proved |
+| Def. 36 (marginalization) | `Alignment.marginalization` | `ConstructiveAbstraction.lean` | defined |
+| Def. 37 (variable merge) | `Alignment.variableMerge` | `ConstructiveAbstraction.lean` | defined |
+| Def. 38 (value merge) | `Alignment.valueMerge` | `ConstructiveAbstraction.lean` | defined |
+| Def. 39 (composition of alignments) | `Alignment.comp` | `ConstructiveAbstraction.lean` | defined |
+| Prop. 40 (decomposition) | `Alignment.decompose` | `ConstructiveAbstraction.lean` | proved |
