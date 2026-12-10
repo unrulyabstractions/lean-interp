@@ -10,6 +10,11 @@ Section 2.2 lists common kinds of autoregressive language models. This file defi
 as a property of a `LanguageModel`, gives a constructor, and checks a concrete model of each
 kind on the two-token alphabet `Bool`.
 
+Notation. A text starts with the symbol `⊥` and may end with the stop symbol `†`. A
+`LanguageModel A` gives, for each prompt `a : List A` (the text `⊥a`), a probability
+`p.next a c` for each next symbol `c : Option A`. Here `some x` is the token `x` and `none`
+is `†`. The paper writes `p_x(c)` or `p(c | x)` for this number, with `x = ⊥a`.
+
 * `LanguageModel.IsDeterministic` (Example 2.3): every prompt has a next symbol of probability
   one. `LanguageModel.ofChoice` builds one from a choice of next symbol.
 * `LanguageModel.uniform`: the "completely random" model of the Introduction. Every
@@ -25,7 +30,8 @@ kind on the two-token alphabet `Bool`.
 Two items of Section 2.2 are out of scope.
 
 * Example 2.6 (large language models as neural networks) describes real systems. It makes no
-  mathematical claim beyond "a function `A* → Δ(A)`", which is `LanguageModel` itself.
+  mathematical claim beyond "a function from prompts to probability distributions", which is
+`LanguageModel` itself.
 * The remark on stationary distributions of homogeneous irreducible chains (Example 2.4)
   cites standard Markov chain theory and claims nothing new about language models.
 
@@ -49,8 +55,9 @@ symbol `c(a) ∈ A ∪ {†}` with probability one. -/
 def IsDeterministic (p : LanguageModel A) : Prop :=
   ∀ prompt, ∃ c, p.next prompt c = 1
 
-/-- In a deterministic model the other symbols have probability zero (Example 2.3: "and
-therefore `pₓ(a') = 0` for any `a' ≠ a`"). -/
+/-- **A deterministic model has one sure symbol and all others impossible** (Example 2.3:
+"and therefore `pₓ(a') = 0` for any `a' ≠ a`"). After each prompt there is a symbol `c` with
+`p.next prompt c = 1`, and every other symbol `c'` has `p.next prompt c' = 0`. -/
 theorem IsDeterministic.next_eq_zero {p : LanguageModel A}
     (h : p.IsDeterministic) (prompt : List A) :
     ∃ c, p.next prompt c = 1 ∧ ∀ c' ≠ c, p.next prompt c' = 0 := by
@@ -77,6 +84,7 @@ def ofChoice [DecidableEq A] (choose : List A → Option A) : LanguageModel A wh
   next_nonneg prompt c := by split_ifs <;> norm_num
   sum_next prompt := by rw [sum_ite_eq' univ (choose prompt), ite_eq_left (mem_univ _)]
 
+/-- The model `ofChoice choose` is deterministic: after `⊥a` it writes `choose a` for sure. -/
 theorem isDeterministic_ofChoice [DecidableEq A] (choose : List A → Option A) :
     (ofChoice choose).IsDeterministic :=
   fun prompt => ⟨choose prompt, ite_eq_left rfl⟩
@@ -101,7 +109,7 @@ def alternating : LanguageModel Bool := ofChoice fun a => some (decide (a.length
 
 /-- **Sanity check for Example 2.3.** `alternating` is deterministic, and its preferred symbol
 really changes with the prompt. -/
-theorem alternating_isDeterministic :
+theorem alternating_sanity :
     alternating.IsDeterministic ∧ alternating.next [] (some true) = 1 ∧
       alternating.next [true] (some true) = 0 :=
   ⟨isDeterministic_ofChoice _, by simp [alternating, ofChoice],
@@ -118,6 +126,7 @@ noncomputable def uniform (A : Type*) [Fintype A] : LanguageModel A where
     rw [sum_const, card_univ, Fintype.card_option, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
       mul_one_div_cancel (by positivity)]
 
+/-- Every next symbol has probability `1/(#A + 1)` under the completely random model. -/
 theorem uniform_next (prompt : List A) (c : Option A) :
     (uniform A).next prompt c = 1 / (Fintype.card A + 1) := rfl
 
@@ -133,14 +142,16 @@ theorem uniform_bool_not_isDeterministic : ¬ (uniform Bool).IsDeterministic := 
 
 /-- **A Markov language model** (Example 2.4). The next-symbol distribution after `⊥a₁ ⋯ aₙ`
 depends only on the position `n` and the last token `aₙ`. So two prompts of the same length
-with the same last token get the same distribution. The distribution after `⊥` alone is free. -/
+with the same last token get the same distribution. This definition puts no condition on the
+distribution after `⊥` alone. -/
 def IsMarkov (p : LanguageModel A) : Prop :=
   ∀ a b : List A, a.length = b.length → a.getLast? = b.getLast? → p.next a = p.next b
 
-/-- **The data of a Markov chain on `Ã = A ∪ {†}`** (Example 2.4): the first distribution
-`p_⊥` and, for each position `n ≥ 1`, the rows `Pₙ(a, -)` of a stochastic matrix for the
-tokens `a ∈ A`. The row of `†` is fixed by convention (`†` is absorbing, see
-`MarkovChain.matrix`). Prompts never contain `†`, so a model never reads that row. -/
+/-- **The data of a Markov chain on the states `A ∪ {†}`** (Example 2.4): the first
+distribution `p_⊥` and, for each position `n ≥ 1`, the rows `Pₙ(a, -)` of a stochastic matrix
+for the tokens `a ∈ A`. The paper fixes the row of `†` by a convention: `†` is absorbing (see
+`MarkovChain.matrix`). Prompts never contain `†`, so a model never reads that row. The row
+`step 0` is never read either, since a prompt with a last token has length at least `1`. -/
 structure MarkovChain (A : Type*) [Fintype A] where
   /-- The distribution `p_⊥` of the first symbol. -/
   init : Option A → ℝ
@@ -185,6 +196,7 @@ def toLanguageModel (M : MarkovChain A) : LanguageModel A where
     | none => exact M.sum_init
     | some a => exact M.sum_step _ a
 
+/-- The model of a Markov chain is a Markov model. -/
 theorem toLanguageModel_isMarkov (M : MarkovChain A) : M.toLanguageModel.IsMarkov := by
   intro a b hlen hlast
   change (match a.getLast? with | none => M.init | some x => M.step a.length x) =
@@ -247,7 +259,8 @@ theorem stickyChain_sanity :
 /-! ### Example 2.5: `n`-gram models -/
 
 /-- **The last `k` symbols of the prompt `⊥a`**, most recent first. When `⊥a` has fewer than
-`k` symbols this is all of `⊥a`, reversed. -/
+`k` symbols this is all of `⊥a`, reversed. A symbol is `Symbol.bos` (that is, `⊥`) or
+`Symbol.token x` for a token `x`. -/
 def recentSymbols (k : ℕ) (a : List A) : List (Symbol A) :=
   (Symbol.bos :: a.map Symbol.token).reverse.take k
 
@@ -279,7 +292,8 @@ theorem isNGram_two_iff_isMarkov (p : LanguageModel A) : p.IsNGram 2 ↔ p.IsMar
   unfold IsNGram IsMarkov
   simp only [show 2 - 1 = 1 from rfl, recentSymbols_one_eq_iff]
 
-/-- Whether the last two symbols of a prompt are equal tokens. -/
+/-- Whether the last two symbols of a prompt are equal tokens. It is `false` when the prompt
+has fewer than two tokens, since then one of the two symbols is `⊥`. -/
 def lastTwoAgree : List (Symbol Bool) → Bool
   | [Symbol.token x, Symbol.token y] => x == y
   | _ => false

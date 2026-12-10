@@ -10,6 +10,13 @@ This file proves that the numbers `π(y | x)` of Definition 2.8 add up to one ov
 (Proposition 2.9). So `π(- | x)` is a probability distribution on the possible outputs of the
 model.
 
+Notation. A text starts with `⊥` and may end with `†`. In Lean a text stores its tokens
+(`body : List A`) and whether it ends with `†` (`finished`). Its length `|x|` counts `⊥` and
+`†`. The probability that the model, prompted with `x`, writes `y` is `π(y | x)`. We write
+`xc` for `x` followed by one symbol `c ∈ A ∪ {†}`. In Lean `c : Option A`, where `some a` is
+the token `a` and `none` is `†`. The model's probability of `c` after `x` is `p(c | x)`.
+Equation 6 says that `π(z | x) = π(y | x) π(z | y)` for `x ≤ y ≤ z` (`prob_mul`).
+
 The proof follows the paper. If `x` is terminal, then `T(x) = {x}` and `π(x | x) = 1`.
 Otherwise every terminating state of `x` passes through exactly one child `xc` of `x`, so
 `T(x)` splits into the sets `T(xc)`. Equation 6 turns `π(y | x)` into `p(c | x) π(y | xc)`,
@@ -34,7 +41,7 @@ variable {A : Type*} {N : ℕ}
 
 /-! ### Children and terminating states -/
 
-/-- The child `xc` lies below `y` exactly when `y` properly extends `x` and the symbol of `y`
+/-- The child `xc` is a prefix of `y` exactly when `y` properly extends `x` and the symbol of `y`
 right after `x` is `c`. We read that symbol as `y.body[|x.body|]?`: it is `some a` for a token
 `a`, and `none` when `y` has no token there, which happens only when `y = x†`. -/
 theorem extend_le_iff {x y : Text A N} {c : Option A} {hx : x.finished = false}
@@ -47,6 +54,7 @@ theorem extend_le_iff {x y : Text A N} {c : Option A} {hx : x.finished = false}
     refine ⟨hxc.trans_le h, ?_⟩
     cases c with
     | none =>
+      -- `c = †`: the child `x†` is finished, so `x† ≤ y` forces `y = x†`.
       have hfin : (x.extend none hx hlen).finished = true := rfl
       have heq : x.extend none hx hlen = y := by
         rcases le_iff.1 h with heq | ⟨hf, -⟩
@@ -55,6 +63,7 @@ theorem extend_le_iff {x y : Text A N} {c : Option A} {hx : x.finished = false}
       subst heq
       simp [extend]
     | some a =>
+      -- `c = a`: the tokens of `y` start with `x.body ++ [a]`.
       obtain ⟨r, hr⟩ := body_prefix_of_le h
       rw [← hr]
       simp [extend]
@@ -62,6 +71,7 @@ theorem extend_le_iff {x y : Text A N} {c : Option A} {hx : x.finished = false}
     obtain ⟨r, hr⟩ := body_prefix_of_le hlt.le
     cases r with
     | nil =>
+      -- `y` has the tokens of `x` and no more, so `c = †` and `y = x†`.
       rw [List.append_nil] at hr
       rw [← hr, List.getElem?_eq_none le_rfl] at hc
       subst hc
@@ -70,6 +80,7 @@ theorem extend_le_iff {x y : Text A N} {c : Option A} {hx : x.finished = false}
         exact hlt.ne (Text.ext hr (hx.trans (Bool.eq_false_iff.2 hy).symm))
       exact le_of_eq (Text.ext (by simp [extend, hr]) (by simp [extend, hy]))
     | cons b r =>
+      -- The token of `y` right after `x` is `b`, so `c = b`.
       rw [← hr] at hc
       simp only [List.getElem?_append_right le_rfl, Nat.sub_self, List.getElem?_cons_zero] at hc
       subst hc
@@ -110,7 +121,8 @@ state of `x` exactly in one of two cases.
 * `y = x a'` is unfinished and has reached the cutoff: `|a'| = N - |x|`.
 * `y = x a'' †` is finished, with `|a''| ≤ N - |x| - 1` (so that `|y| ≤ N`).
 
-Here `a'` and `a''` are the tokens that the model appends to the prompt `x`. -/
+Here `a'` and `a''` are the tokens that the model appends to the prompt `x`. The names follow
+the paper. -/
 theorem mem_terminatingStates_iff [Finite A] {x y : Text A N} (hx : x.finished = false) :
     y ∈ x.terminatingStates ↔
       (y.finished = false ∧
@@ -119,29 +131,26 @@ theorem mem_terminatingStates_iff [Finite A] {x y : Text A N} (hx : x.finished =
         a''.length ≤ N - x.length - 1) := by
   have hyN := y.length_le_cutoff
   have hxl : x.length = x.body.length + 1 := by simp [length_eq, hx]
+  -- Appending `a` to the tokens of `x` adds `|a|` to their number.
+  have hadd (a : List A) (h : x.body ++ a = y.body) :
+      y.body.length = x.body.length + a.length := by rw [← h, List.length_append]
   rw [mem_terminatingStates, le_iff_of_unfinished hx, IsTerminal]
   cases hy : y.finished
   · have hyl : y.length = y.body.length + 1 := by simp [length_eq, hy]
     simp only [Bool.false_eq_true, false_or, true_and, false_and, or_false]
     constructor
     · rintro ⟨⟨a', ha'⟩, hlen⟩
-      refine ⟨a', ha'.symm, ?_⟩
-      have := congrArg List.length ha'
-      simp only [List.length_append] at this
-      omega
+      have := hadd a' ha'
+      exact ⟨a', ha'.symm, by omega⟩
     · rintro ⟨a', ha', hlen⟩
-      refine ⟨⟨a', ha'.symm⟩, ?_⟩
-      have := congrArg List.length ha'
-      simp only [List.length_append] at this
-      omega
+      have := hadd a' ha'.symm
+      exact ⟨⟨a', ha'.symm⟩, by omega⟩
   · have hyl : y.length = y.body.length + 2 := by simp [length_eq, hy]
     simp only [true_or, and_true, Bool.true_eq_false, false_and, false_or, true_and]
     constructor
     · rintro ⟨a'', ha''⟩
-      refine ⟨a'', ha''.symm, ?_⟩
-      have := congrArg List.length ha''
-      simp only [List.length_append] at this
-      omega
+      have := hadd a'' ha''
+      exact ⟨a'', ha''.symm, by omega⟩
     · rintro ⟨a'', ha'', -⟩
       exact ⟨a'', ha''.symm⟩
 
@@ -169,15 +178,16 @@ theorem pathProb_eq_prod (a b : List A) :
       rw [hidx, List.append_assoc, List.singleton_append]
     · simp
 
-/-- **Definition 2.8 in the paper's product form** (Equation 1). Let `x = ⊥a₁ ⋯ a_t` be an
-unfinished prefix of `y`, and let `k = |y| - |x|` be the number of new symbols. Then
+/-- **Definition 2.8 in the paper's product form** (Equation 1). The paper writes
+`π(y | x) = ∏_{i = 1}^{k} p(a_{t+i} | y_{<t+i})`, where `x = ⊥a₁ ⋯ a_t` is an unfinished
+prefix of `y`, `k = |y| - |x|` is the number of new symbols, and `y_{<t+i}` is `y` cut before
+its symbol `a_{t+i}`.
 
-`π(y | x) = ∏_{i = 1}^{k} p(a_{t+i} | y_{<t+i})`.
-
-In Lean we count `i` from `0`. The prompt `y_{<t+i+1}` is the first `t + i` tokens of `y`.
-The new symbol `a_{t+i+1}` is `y.body[t + i]?`: a token `some a`, or `none` (that is, `†`)
-for the last symbol of a finished `y`. When `x = y` the product is empty and equals `1`, the
-first case of Equation 1. -/
+In Lean we count from `0`. Let `t = |x.body|`. The `i`-th factor, for `i < k`, is the
+probability of the new symbol `y.body[t + i]?` after the prompt made of the first `t + i`
+tokens of `y`. The new symbol is a token `some a`, or `none` (that is, `†`) for the last
+symbol of a finished `y`. When `x = y` the product is empty and equals `1`, the first case of
+Equation 1. -/
 theorem prob_eq_prod {x y : Text A N} (h : x ≤ y) (hx : x.finished = false) :
     p.prob y x = ∏ i ∈ range (y.length - x.length),
       p.next (y.body.take (x.body.length + i)) y.body[x.body.length + i]? := by
@@ -194,10 +204,11 @@ theorem prob_eq_prod {x y : Text A N} (h : x ≤ y) (hx : x.finished = false) :
     congr 1
     rw [← hylen, List.take_length, List.getElem?_eq_none le_rfl]
 
-/-- **The paper's worked case of Definition 2.8**, with cutoff `N = 3` and tokens in `Bool`.
+/-- **A small example of Definition 2.8**, with cutoff `N = 3` and tokens in `Bool`.
 Generating the finished text `⊥ true †` from `⊥` has probability
-`p(true | ⊥) · p(† | ⊥ true)`. -/
-theorem prob_root_eq_example (p : LanguageModel Bool) :
+`p(true | ⊥) · p(† | ⊥ true)`. The text is written with its tokens `[true]` and the flag
+`finished = true`. -/
+theorem prob_true_stop_from_root (p : LanguageModel Bool) :
     p.prob (⟨[true], true, by decide⟩ : Text Bool 3) (Text.root (by decide)) =
       p.next [] (some true) * p.next [true] none := by
   rw [p.prob_eq_prod (Text.root_le _ _) rfl]
@@ -209,7 +220,8 @@ theorem prob_root_eq_example (p : LanguageModel Bool) :
 states `y ∈ T(x)` add up to one. The paper states this for unfinished `x`. For a finished `x`
 it also holds, because then `T(x) = {x}`.
 
-The proof is by induction on `N - |x|`. A non-terminal `x` has `T(x) = ⨆_c T(xc)`, and
+The proof is by induction on `N - |x|`. For a non-terminal `x`, the set `T(x)` is the
+disjoint union of the sets `T(xc)` over `c ∈ A ∪ {†}`, and
 Equation 6 gives `π(y | x) = p(c | x) π(y | xc)` for `y ∈ T(xc)`. -/
 theorem sum_prob_terminatingStates (x : Text A N) :
     ∑ y ∈ x.terminatingStates, p.prob y x = 1 := by
@@ -219,6 +231,7 @@ theorem sum_prob_terminatingStates (x : Text A N) :
   obtain ⟨hx, hlen⟩ := Text.not_isTerminal_iff.1 hterm
   have hchild (c : Option A) :
       ∑ y ∈ (x.extend c hx hlen).terminatingStates, p.prob y x = p.next x.body c := by
+    -- Used by `termination_by`: the child `xc` is one step closer to the cutoff.
     have hdec : N - (x.extend c hx hlen).length < N - x.length := by
       rw [Text.extend_length]; omega
     calc ∑ y ∈ (x.extend c hx hlen).terminatingStates, p.prob y x
@@ -228,8 +241,13 @@ theorem sum_prob_terminatingStates (x : Text A N) :
             (p.prob_mul (Text.le_extend c) (Text.mem_terminatingStates.1 hy).1).symm
       _ = p.next x.body c := by
           rw [← mul_sum, sum_prob_terminatingStates, mul_one, prob_extend]
-  rw [← sum_fiberwise x.terminatingStates (fun y => y.body[x.body.length]?)]
-  simp only [← Text.terminatingStates_extend hx hlen, hchild, p.sum_next]
+  -- Split `T(x)` by the symbol right after `x`: the part with symbol `c` is `T(xc)`.
+  have hsplit : ∑ y ∈ x.terminatingStates, p.prob y x =
+      ∑ c, ∑ y ∈ (x.extend c hx hlen).terminatingStates, p.prob y x := by
+    rw [← sum_fiberwise x.terminatingStates (fun y => y.body[x.body.length]?)]
+    simp only [Text.terminatingStates_extend hx hlen]
+  rw [hsplit]
+  simp only [hchild, p.sum_next]
 termination_by N - x.length
 
 /-- **Proposition 2.9 as a probability mass function.** The model, prompted with `x`, defines

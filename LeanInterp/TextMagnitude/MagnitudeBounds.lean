@@ -8,26 +8,39 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 /-!
 # Bounds and limits of the magnitude function (Introduction)
 
+Notation. Fix a language model `p` with tokens `A` and a cutoff `N`. A text starts with `⊥`
+and may end with the stop symbol `†`.
+
+* `ob(M)` is the set of all texts (`Text A N`), and `#` counts elements.
+* `T(⊥)` is the set of terminal texts, the possible outputs of the model.
+* `ob(M) \ T(⊥)` is the set of prompts that the model still extends (`Text.nonterminal`).
+  We write `K` for its size.
+* `p_x` is the next-symbol distribution after the prompt `x`, a distribution on `A ∪ {†}`.
+  We write `n = #A + 1` for the number of possible next symbols, as the paper does.
+* `Z_x(t) = ∑_a p_x(a)^t`, and `H_t(q) = (1 - ∑_a q(a)^t) / (t - 1)` is the Tsallis entropy.
+* `Mag(tM)` is the magnitude function of the model (`p.magnitudeFunction t`). Equation 10
+  gives `Mag(tM) = #ob(M) - ∑_x Z_x(t)` for `t > 0`.
+
 The Introduction draws consequences from Proposition 3.10,
-`Mag(tM) = (t - 1) ∑_{x ∈ ob(M) \ T(⊥)} H_t(p_x) + #T(⊥)`, and from the facts that the Tsallis
-entropy `H_t` is nonnegative, vanishes on a point mass, and is largest on the uniform
-distribution. Write `K = #(ob(M) \ T(⊥))` for the number of prompts that the model extends,
-and `n = #A + 1` for the number of possible next symbols. For `t > 1`:
+`Mag(tM) = (t - 1) ∑_{x ∈ ob(M) \ T(⊥)} H_t(p_x) + #T(⊥)`,
+and from the facts that `H_t` is nonnegative, vanishes on a point mass, and is largest on the
+uniform distribution. For `t > 1`:
 
 * `#T(⊥) ≤ Mag(tM)`, with equality for a deterministic model (Example 2.3);
 * `Mag(tM) ≤ (1 - n^(1-t)) K + #T(⊥)`, with equality for the completely random model;
 * raising the entropy `H_t(p_x')` at one prompt `x'` raises `Mag(tM)` strictly.
 
-As `t → ∞`, the bounds become `#T(⊥) ≤ lim Mag(tM) ≤ #ob(M)`. We prove more: the limit exists
+As `t → ∞`, the bounds become `#T(⊥) ≤ lim Mag(tM) ≤ #ob(M)`. We prove more. The limit exists
 for every model, and it is `#ob(M)` minus the number of prompts that have a next symbol of
 probability one.
 
 As `t → 0`, the completely random model has `Mag(tM) → (1 - n) K + #T(⊥)`. The paper says this
 value "is negative (since `n > 1`, unless `†` is the only token besides `⊥`)". **This is
 wrong: the value is always `1`.** The counts of Example 3.4 give `#T(⊥) = K · #A + 1`, so
-`(1 - n) K + #T(⊥) = -#A · K + K · #A + 1 = 1`. This fits the poset picture: as `t → 0`
-every positive `π(y | x)^t` tends to `1`, so `ζ_t` tends to the zeta matrix of the poset `L`,
-whose magnitude is `1` (Example 3.4). See `limit_uniform_zero_eq_one` and
+`(1 - n) K + #T(⊥) = -#A · K + K · #A + 1 = 1`. This fits a simple picture. As `t → 0`, every
+positive probability raised to the power `t` tends to `1`. So the matrix whose inverse gives
+`Mag(tM)` tends to the 0/1 matrix of the prefix order on texts, and that matrix has magnitude
+`1` (Example 3.4). See `limit_uniform_zero_eq_one` and
 `tendsto_magnitudeFunction_uniform_zero`.
 
 Main declarations:
@@ -224,6 +237,7 @@ theorem tendsto_magnitudeFunction_uniform_atTop [Nonempty A] :
     rw [ne_eq, div_eq_one_iff_eq (by linarith)]
     linarith
   have h := (uniform A).tendsto_magnitudeFunction_atTop (N := N)
+  -- No symbol is sure under the uniform model, so the subtracted count is `0`.
   simpa only [uniform_next, ne_eq, hnot, not_false_eq_true, filter_false, card_empty, Nat.cast_zero,
     sum_const_zero, sub_zero] using h
 
@@ -241,6 +255,7 @@ theorem tendsto_magnitudeFunction_uniform_zero (hN : 1 ≤ N) :
         (Text.root hN : Text A N).terminatingStates.card :=
     ((continuous_const.sub (continuous_const.rpow (continuous_const.sub continuous_id)
       fun _ => Or.inl hn.ne')).mul continuous_const).add continuous_const
+  -- The closed form is continuous in `t`, so its limit from the right at `0` is its value there.
   have h := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
   simp only [sub_zero, Real.rpow_one] at h
   refine h.congr' ?_
