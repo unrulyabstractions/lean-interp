@@ -16,17 +16,20 @@ The files, in order:
 1. `GaussianMixture.lean`: Gaussian mixtures by their parameters (Section 4).
 2. `MCM.lean`: mixture causal models and their category-theoretic form (Sections 3 and 6.1).
 3. `CLCA.lean`: constructive linear causal abstraction, Stiefel matrices, Lemmas 6 and 22,
-   Corollary 24.
-4. `NetworkSheaf.lean`: network sheaves with real stalks in general (Section 6.3).
-5. `CAN.lean`: the causal abstraction network as a network sheaf (Sections 6.1 to 6.5).
-6. `Examples.lean`: small networks with explicit matrices, including the examples behind the
-   findings on Theorems 16, 17 and 20.
-7. `Diffusion.lean`: linear diffusion, the step-size criterion and Theorem 25 (Sections 6.5, 6.6).
-8. `CK.lean`: diffusion of causal knowledge as probability measures, Lemma 18, Theorems 19, 20.
-9. `Smoothness.lean`: Sections 6.7 and 6.8.
-10. `Learning.lean`: the problem statement of Section 7.
-11. `Bridge.lean`: the bridge from CLCA to Zhu et al.'s linear constructive abstraction.
-12. `Sanity.lean`: the hypotheses of the main theorems hold in non-degenerate examples.
+   the statement of Corollary 24.
+4. `Interlacing.lean`: Courant–Fischer bounds, Cauchy interlacing and Corollary 24.
+5. `NetworkSheaf.lean`: network sheaves with real stalks in general (Section 6.3).
+6. `CAN.lean`: the causal abstraction network as a network sheaf (Sections 6.1 to 6.5).
+7. `Examples.lean`: small networks with explicit matrices (two nodes, Example 5).
+8. `Counterexamples.lean`: the networks behind the findings on Theorems 16, 17 and 20.
+9. `Diffusion.lean`: linear diffusion, the step-size criterion and Theorem 25 (Sections 6.5, 6.6).
+10. `Theorem25Counterexample.lean`: the path of three and the chain, where Theorem 25 fails.
+11. `CK.lean`: diffusion of causal knowledge as probability measures, Lemma 18, Theorems 19, 20.
+12. `CKExamples.lean`: CK diffusion on small networks, where Lemma 18 and Theorems 19, 20 fail.
+13. `Smoothness.lean`: Sections 6.7 and 6.8.
+14. `Learning.lean`: the problem statement of Section 7.
+15. `Bridge.lean`: the bridge from CLCA to Zhu et al.'s linear constructive abstraction.
+16. `Sanity.lean`: the hypotheses of the main theorems hold in non-degenerate examples.
 
 Two levels appear throughout. The **vector level** works with the means: vectors in
 `ℝ^{d_i}` at each node and the linear sheaf Laplacian. The **measure level** works with the
@@ -76,9 +79,9 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Eqs. (19)–(22): coboundary, dual coboundary, CK Laplacian | `ckCoboundary`, `ckLaplacian`, `laplacian_univ` | `CK.lean` | defined; L preserves probability cochains (proved) |
 | Remarks 14, 15 | none | | out of scope: informal remarks |
 | Thm. 16, edge by edge | `CausalAbstractionNetwork.isConsistent_iff` | `CAN.lean` | proved; a restatement, since `IsConsistent` is defined as the Stiefel condition; the partition part of a CLCA is not modelled at the network level |
-| Thm. 16, the loop step of its proof (Eq. 61), as justified by Lemma 6 and SEP | `Examples.Diamond.composites_not_inverse` | `Examples.lean` | counterexample to the cited justification; the Diamond violates Def. 7, whose functoriality gives the step |
-| Thm. 17, "reachable ⇒ m(µ₀) = h" | `Examples.Diamond.reachable_from_top`, `Examples.Diamond.finrank_globalSections_eq_zero`, `CausalAbstractionNetwork.finrank_globalSections_eq_dim_iff` | `Examples.lean`, `CAN.lean` | fails for networks given by edges (Diamond, which violates Def. 7); under Def. 7 it follows from the corrected theorem by a prose argument (functor not formalized) |
-| Thm. 17, "m(µ₀) = h ⇒ reachable" | `Examples.Unreachable.not_reachable`, `Examples.Unreachable.finrank_globalSections_eq_one`, `Examples.Unreachable.vSide_mul` | `Examples.lean` | fails for networks given by edges (Unreachable, outside the paper's hypotheses); open for the paper's CANs |
+| Thm. 16, the loop step of its proof (Eq. 61), as justified by Lemma 6 and SEP | `Examples.Diamond.composites_not_inverse` | `Counterexamples.lean` | counterexample to the cited justification; the Diamond violates Def. 7, whose functoriality gives the step |
+| Thm. 17, "reachable ⇒ m(µ₀) = h" | `Examples.Diamond.reachable_from_top`, `Examples.Diamond.finrank_globalSections_eq_zero`, `CausalAbstractionNetwork.finrank_globalSections_eq_dim_iff` | `Counterexamples.lean`, `CAN.lean` | fails for networks given by edges (Diamond, which violates Def. 7); under Def. 7 it follows from the corrected theorem by a prose argument (functor not formalized) |
+| Thm. 17, "m(µ₀) = h ⇒ reachable" | `Examples.Unreachable.not_reachable`, `Examples.Unreachable.finrank_globalSections_eq_one`, `Examples.Unreachable.vSide_mul` | `Counterexamples.lean` | fails for networks given by edges (Unreachable, outside the paper's hypotheses); open for the paper's CANs |
 | Thm. 17, corrected | `CausalAbstractionNetwork.finrank_globalSections_eq_dim_iff`, `NetworkSheaf.finrank_globalSections_eq_iff_frame` | `CAN.lean`, `NetworkSheaf.lean` | proved |
 | dim ker L ≤ h | `NetworkSheaf.finrank_globalSections_le`, `CausalAbstractionNetwork.finrank_globalSections_le` | `NetworkSheaf.lean`, `CAN.lean` | proved |
 
@@ -89,16 +92,16 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Eq. (27) (measure level) | `CausalAbstractionNetwork.IsGlobalSection` | `CK.lean` | defined |
 | Eq. (28): the update | `ckStep`, `IsFixed` | `CK.lean` | defined |
 | Lemma 18 with `λ_i < 1` | `lemma18`, `lemma18_of_isProbability` | `CK.lean` | proved |
-| Lemma 18 at `λ_i = 1` | `TwoNodesCK.lemma18_fails_at_one`, `isFixed_of_update_one` | `CK.lean` | counterexample |
+| Lemma 18 at `λ_i = 1` | `TwoNodesCK.lemma18_fails_at_one`, `isFixed_of_update_one` | `CKExamples.lean`, `CK.lean` | counterexample |
 | Thm. 19, `Γ ⊆ Fix` | `isFixed_of_isGlobalSection`, `ckLaplacian_of_isGlobalSection` | `CK.lean` | proved |
-| Thm. 19, `Fix ⊆ Γ` at `α_e = 1` | `TwoNodesCK.fixed_not_section`, `ckLaplacian_of_smooth` | `CK.lean` | counterexample (`V = (3/5, 4/5)ᵀ`, both fine variables relevant) |
+| Thm. 19, `Fix ⊆ Γ` at `α_e = 1` | `TwoNodesCK.fixed_not_section`, `ckLaplacian_of_smooth` | `CKExamples.lean`, `CK.lean` | counterexample (`V = (3/5, 4/5)ᵀ`, both fine variables relevant) |
 | Thm. 19, `Fix ⊆ Γ` with `α_e < 1`, `λ_i < 1` | `Theorem19Converse` | `CK.lean` | stated-open |
-| Thm. 20, `Fix ≠ ∅ ⇒ 0 < dim ker L` | `Theorem20Forward`, `not_theorem20Forward`, `Examples.Wedge.dirac_zero_isFixed`, `Examples.Wedge.finrank_globalSections_eq_zero`, `isGlobalSection_dirac_zero` | `CK.lean`, `Examples.lean` | counterexample (the Wedge, dimensions `3, 2, 1`, respects the functoriality of Def. 7, strict CLCA relevance and distinct dimensions) |
+| Thm. 20, `Fix ≠ ∅ ⇒ 0 < dim ker L` | `Theorem20Forward`, `not_theorem20Forward`, `Examples.Wedge.dirac_zero_isFixed`, `Examples.Wedge.finrank_globalSections_eq_zero`, `isGlobalSection_dirac_zero` | `CK.lean`, `CKExamples.lean`, `Counterexamples.lean` | counterexample (the Wedge, dimensions `3, 2, 1`, respects the functoriality of Def. 7, strict CLCA relevance and distinct dimensions) |
 | Thm. 20 at the vector level | `CausalAbstractionNetwork.exists_ne_zero_globalSection_iff` with `finrank_globalSections_le` | `CAN.lean` | proved; the first is the generic fact that a non-zero kernel means a zero eigenvalue |
 | Remark 21 (k components) | none | | not formalized |
 | Lemma 22 | `charpoly_conj_stiefel` | `CLCA.lean` | proved |
-| Ostrowski / Cauchy interlacing (cited for Eq. 2) | `CauchyInterlacing`, `Interlace` | `CLCA.lean` | stated-open: Mathlib has no Courant–Fischer theorem |
-| Cor. 24, Eqs. (2), (31) | `Corollary24Statement`, `corollary24_of_cauchyInterlacing` | `CLCA.lean` | stated-open; reduction to `CauchyInterlacing` proved |
+| Ostrowski / Cauchy interlacing (cited for Eq. 2) | `CauchyInterlacing`, `Interlace`, `cauchyInterlacing`, `LinearMap.IsSymmetric.eigenvalues_le_of_compression`, `LinearMap.IsSymmetric.eigenvalues_le_of_compression'` | `CLCA.lean`, `Interlacing.lean` | proved (Mathlib has no Courant–Fischer theorem; `Interlacing.lean` proves the counting argument for any isometric compression) |
+| Cor. 24, Eqs. (2), (31) | `Corollary24Statement`, `corollary24_of_cauchyInterlacing`, `corollary24` | `CLCA.lean`, `Interlacing.lean` | proved |
 
 ### Section 6.6: convergence
 
@@ -114,7 +117,7 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Thm. 25, means, heat shares | `meanStep_tendsto` | `Diffusion.lean` | proved (limit = orthogonal projection onto the global sections) |
 | Thm. 25, means, general shares | `MeanDynamicsConverges` | `Diffusion.lean` | stated-open (convergence only) |
 | Eq. (37): normalized Laplacian | `NetworkSheaf.degree`, `NetworkSheaf.normalizedLaplacian` | `Diffusion.lean` | defined |
-| Eqs. (36), (91): limit means from ker L̃ | `Chain.normalizedLaplacian_u`, `Chain.u_not_mem`, `Chain.u_not_fixed` | `Diffusion.lean` | counterexample (the chain meets the paper's hypotheses); `PathOfThree` gives the same with identity edges |
+| Eqs. (36), (91): limit means from ker L̃ | `Chain.normalizedLaplacian_u`, `Chain.u_not_mem`, `Chain.u_not_fixed` | `Theorem25Counterexample.lean` | counterexample (the chain meets the paper's hypotheses); `PathOfThree` gives the same with identity edges |
 | Thm. 25, covariances (Eq. 38) | none | | not formalized: the claim is built on the false Eq. (36) |
 | Example 5 | `Examples.Example5.network`, `Examples.Example5.consistent`, `Examples.Example5.connected`, `Examples.Example5.finrank_globalSections`, `Examples.Example5.finrank_le_sanity` | `Examples.lean`, `Sanity.lean` | proved, with exact matrices |
 
@@ -341,6 +344,5 @@ items 4, 5, 6 and 8 meet all of these.
 10. The bridge to Zhu et al. assumes the structural condition `Vᵀ A = Ā Vᵀ` and invertible
     `I − A`, `I − Ā`.
 11. Smoothness uses any `Discrepancy` that vanishes exactly on equal measures.
-12. Corollary 24 assumes `CauchyInterlacing`, which is stated and not proved.
-13. Example 5 uses exact Stiefel matrices with the printed sparsity pattern, in place of the
+12. Example 5 uses exact Stiefel matrices with the printed sparsity pattern, in place of the
     printed decimals, which are not Stiefel.

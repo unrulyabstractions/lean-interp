@@ -1,4 +1,4 @@
-import LeanInterp.AbstractionNetworks.CK
+import LeanInterp.AbstractionNetworks.CKExamples
 
 /-!
 # Hyper-parameters and smoothness (D'Acunto, Di Lorenzo and Barbarossa, Sections 6.7 and 6.8)

@@ -27,7 +27,8 @@ conjugating a covariance by a Stiefel matrix keeps its nonzero eigenvalues.
   (Equation 11).
 * `charpoly_conj_stiefel`: Lemma 22, as an identity of characteristic polynomials.
 * `CauchyInterlacing`, `Corollary24Statement`, `corollary24_of_cauchyInterlacing`: Corollary 24
-  and Equation (2). The mixture step is proved; the interlacing theorem itself is left open.
+  and Equation (2), reduced to Cauchy interlacing. `Interlacing.lean` proves interlacing
+  (`cauchyInterlacing`) and so Corollary 24 (`corollary24`).
 -/
 
 namespace AbstractionNetworks
@@ -161,7 +162,7 @@ theorem AbstractsMixture.comp {S : ℕ} {α₁ : CLCA ℓ m} {α₂ : CLCA m h}
     (α₁.comp α₂).AbstractsMixture χℓ χh := by
   unfold AbstractsMixture at *
   rw [h₂, h₁, GaussianMixture.map_map]
-  show _ = χℓ.map (α₁.embedding * α₂.embedding)ᵀ
+  change _ = χℓ.map (α₁.embedding * α₂.embedding)ᵀ
   rw [transpose_mul]
 
 end CLCA
@@ -200,10 +201,10 @@ def Interlace {ℓ h : ℕ} (hhℓ : h ≤ ℓ) {C : Matrix (Fin ℓ) (Fin ℓ) 
   ∀ j : Fin h, sortedEigenvalues hC ⟨j + (ℓ - h), by omega⟩ ≤ sortedEigenvalues hK j ∧
     sortedEigenvalues hK j ≤ sortedEigenvalues hC ⟨j, by omega⟩
 
-/-- **Cauchy interlacing for a Stiefel compression, stated open.** For `V ∈ St(ℓ, h)` and a
-symmetric `C`, the eigenvalues of `Vᵀ C V` interlace those of `C`. This is the
-Ostrowski-type theorem the paper cites for Equation (2). Mathlib has no Courant-Fischer min-max
-theorem yet, so we leave it open. -/
+/-- **Cauchy interlacing for a Stiefel compression, as a statement.** For `V ∈ St(ℓ, h)` and a
+symmetric `C`, the eigenvalues of `Vᵀ C V` interlace those of `C`. This is the Ostrowski-type
+theorem the paper cites for Equation (2). It is proved in `Interlacing.lean`
+(`cauchyInterlacing`). -/
 def CauchyInterlacing : Prop :=
   ∀ (ℓ h : ℕ) (V : Matrix (Fin ℓ) (Fin h) ℝ) (C : Matrix (Fin ℓ) (Fin ℓ) ℝ)
     (hV : IsStiefel V) (hC : C.IsHermitian) (hK : (Vᵀ * C * V).IsHermitian),
@@ -217,8 +218,9 @@ def Corollary24Statement : Prop :=
     (hV : IsStiefel α.embedding), α.AbstractsMixture χℓ χh →
     ∀ (hC : χℓ.covariance.IsHermitian) (hK : χh.covariance.IsHermitian), Interlace hV.le hC hK
 
-/-- **Corollary 24 reduces to Cauchy interlacing.** The mixture step of the paper's proof
-(Equation 78) is proved: once `CauchyInterlacing` is available, Corollary 24 follows. -/
+/-- **Corollary 24 reduces to Cauchy interlacing.** This is the mixture step of the paper's proof
+(Equation 78): once `CauchyInterlacing` holds, Corollary 24 follows. `Interlacing.lean` supplies
+it (`corollary24`). -/
 theorem corollary24_of_cauchyInterlacing (hI : CauchyInterlacing) : Corollary24Statement := by
   intro ℓ h S α χℓ χh hV hα hC hK
   have hcov := hα.covariance_eq
