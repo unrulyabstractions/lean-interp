@@ -32,6 +32,9 @@ import LeanInterp.CompositionalAbstraction.Examples.InductionSanity
 import LeanInterp.CompositionalAbstraction.Examples.FullNotEnough
 import LeanInterp.CompositionalAbstraction.Examples.Petition
 import LeanInterp.CompositionalAbstraction.Examples.NotSimple
+import LeanInterp.CompositionalAbstraction.Quantum.Superoperator
+import LeanInterp.CompositionalAbstraction.Quantum.QC
+import LeanInterp.CompositionalAbstraction.Quantum.Monoidal
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -83,4 +86,7 @@ result of the paper to its Lean name.
   `CD(S)`.
 * `Examples.Petition`: Examples 27 and 53, the petition: constructive and mechanism-level.
 * `Examples.NotSimple`: Example 55, a constructive abstraction that is not simple.
+* `Quantum.Superoperator`: superoperators, Kraus form and complete positivity (footnote 40).
+* `Quantum.QC`: the category `QC` of controlled quantum instruments, and discarding (Example 57).
+* `Quantum.Monoidal`: `QC` is a symmetric monoidal category (Example 57).
 -/
