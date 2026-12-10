@@ -29,10 +29,10 @@ What is proved here, on the nose for this presentation:
 * **Lemma 66 (4)**: from a list of input variables without repeats there is at most one
   morphism to any list (`FreeCart.hom_subsingleton`).
 
-What is not built: the Cartesian monoidal structure itself (the product `X ++ Y` with its
-projections and pairing, as a Mathlib `CartesianMonoidalCategory`), and the universal property
-of the free Cartesian category among all Cartesian monoidal categories. Both are standard facts
-about clones; we use the term model as the definition of `Cart(S)`.
+The Cartesian monoidal structure (the product `X ++ Y` with its projections and pairing, as a
+Mathlib `CartesianMonoidalCategory`) is in `Free/CartesianMonoidal.lean`. What is not built: the
+universal property of the free Cartesian category among all Cartesian monoidal categories. We
+use the term model as the definition of `Cart(S)`.
 
 The free cd- and Markov categories are given in `Free/Diagram.lean` by their morphisms, as term
 graphs, with the same caveat: the term model serves as the definition.
