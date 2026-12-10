@@ -270,5 +270,10 @@ compares exactly that condition; it says nothing about the other clauses of Geig
    of a non-input parent `Y` of `X` has an edge into `α(X)` (`Partition.square_cd_of`). The proof
    of (2) ⇒ (1) of Theorem 51 in the `CD(S)` case goes through Proposition 67, so it has the same
    gap. We have not machine-checked a counterexample to that implication itself.
+   Strong fullness is sufficient but not necessary, so it does not restore the paper's "iff".
+   An argument on paper, not in Lean: take `I → Y → X` at the high level and `i → v1 → v2 → x`
+   at the low level, with `π(Y) = {v1, v2}`. Strong fullness fails at `v1`, yet every Do-query
+   square commutes, because `c_v1` is always consumed inside `π^S(c_Y)`. An independent
+   adversarial check confirmed the counterexample and the faithfulness of the encoding.
 7. **Example 27 gives the wrong range for the group counts.** The paper writes "G1 is valued in
    [1, 33]". `G_1` counts the yes votes of 33 voters, so it can be `0`. We take values in `ℕ`.
