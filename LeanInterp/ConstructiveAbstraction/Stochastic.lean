@@ -13,19 +13,27 @@ used, weighted by how often it occurs.
 We formalize this for a discrete distribution, a `PMF`, and prove three facts.
 
 * The stochastic intervention reaches the macro target surely: its image under `p` is the point
-  mass at `x̄` (`map_stochasticIntervention`). It is a mixture of hard interventions
-  `do(X := x)`, each of which meets criterion 1 of Definition 3 (`macroTarget_of_mem_support`).
+  mass at `x̄` (`map_stochasticIntervention`). Every micro state `x` it can draw gives a hard
+  intervention `do(X := x)` that meets criterion 1 of Definition 3 (`macroTarget_of_mem_support`).
 * Its weights are the observational weights, renormalized on the fiber `p(x) = x̄`
   (`stochasticIntervention_apply`, `expectation_stochasticIntervention`).
 * For an outcome `Y = m(p(X)) + q(X)` with macro readout `m` and residual `q` (Section 7), the
   expected outcome under the stochastic intervention is `m(x̄)` plus the conditional mean of the
   residual given `p(X) = x̄` (`expectation_outcome_stochasticIntervention`). So the readout
   predicts the effect of the stochastic intervention exactly when the residual has zero conditional
-  mean at `x̄` (`expectation_eq_readout_iff`). This is the sense in which the auditing readout
-  "describes the effect ... averaged ... over choices of micro-level implementations".
+  mean at `x̄` (`expectation_eq_readout_iff`).
 
-The paper sets up no measure, so it does not say which kind of distribution it means. Finite
-support is our choice; it keeps expectations as finite sums.
+The last fact is our reading of the remark's sentence "`Ā` should describe the effect of changing
+the macro cause variable on the outcome averaged uniformly over choices of micro-level
+implementations - this choice of `Ā` is given by setting `q` to be uncorrelated with values of
+`Ā`". It differs from that sentence in two ways. The average weights each implementation by `ρ`,
+as the stochastic intervention does, not uniformly. And it asks the residual to have zero
+conditional mean given the macro state, which is stronger than being uncorrelated with it. Section
+7 states the zero conditional mean form for the least-squares fit.
+
+The paper calls `ρ` "the observational measure of `X`" but does not set up a measure space. We use
+a discrete distribution (`PMF`). The expectation results also assume that the micro space is
+finite, so that expectations are finite sums.
 -/
 
 namespace ConstructiveAbstraction
@@ -93,7 +101,9 @@ section Expectation
 
 variable [Fintype X]
 
-/-- The **expectation** of a real function `g` under a distribution `μ` on a finite space. -/
+/-- The **expectation** of a real function `g` under a distribution `μ` on a finite space, as the
+finite sum `∑ₓ μ(x) g(x)`. It equals the integral of `g` against `μ.toMeasure`; we use the sum
+because every result here is a finite rearrangement. -/
 noncomputable def expectation (μ : PMF X) (g : X → ℝ) : ℝ := ∑ x, (μ x).toReal * g x
 
 /-- **Observational weights.** The expectation of `g` under the stochastic intervention is the
@@ -175,7 +185,7 @@ theorem threeQuarters_reachable : Reachable threeQuarters (fun _ ↦ ()) () :=
 /-- **Sanity check.** Both micro states of `threeQuarters` aggregate to the single macro value
 `()`, which is reachable (`threeQuarters_reachable`). The stochastic intervention is not a point
 mass: it keeps both micro states, so the ambiguity of implementations is real. -/
-theorem support_threeQuarters_sanity :
+theorem support_stochasticIntervention_threeQuarters :
     (stochasticIntervention threeQuarters (fun _ ↦ ()) () threeQuarters_reachable).support =
       Set.univ := by
   rw [support_stochasticIntervention]

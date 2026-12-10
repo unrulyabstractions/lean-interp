@@ -4,6 +4,11 @@ import LeanInterp.ConstructiveAbstraction.Analysis.PseudoInverse
 /-!
 # Theorem 5 in full: the ODE exists, and Algorithm 1 is correct (Appendices A and C.5)
 
+Fix a noise value `n`, and write `g = f(·, n)` for the micro mechanism and `r = q(·, n)` for the
+macro noise. The **macro gap** of a state `x` is `p(x) - p(g(x))`: how far the macro state sits
+from what the macro mechanism would produce. `Dφ(x)` denotes the derivative (Fréchet derivative,
+`fderiv`) of a map `φ` at `x`.
+
 `Nonlinear.lean` proves what happens along a solution of the ODE `∂ₜ s = V(s)`: the macro gap grows
 at rate `ī` and the macro noise stays put. This file proves that the solution exists, is unique,
 and lasts until time `T`, which is the analytic part of Theorem 5. It then chains everything into
@@ -22,7 +27,7 @@ and `c = (ī, 0)`. Its existence takes two facts from the `Analysis` folder.
 ## Main declarations
 
 * `alignmentMatrix`: the matrix `H(x)` of Algorithm 1 at a fixed noise value.
-* `Theorem5ODEExistence`, `theorem5_ode_existence`: the ODE claim of Theorem 5, now proved.
+* `Theorem5ODEExistence`, `theorem5_ode_existence`: the ODE claim of Theorem 5 and its proof.
 * `velocity`, `trajectory`, `terminalState`, `structuralAlignmentIntegration`: the three steps of
   Algorithm 1, with exact integration.
 * `structuralAlignmentIntegration_correct`: the algorithm's guarantee, which is Theorem 5.
@@ -66,7 +71,8 @@ theorem alignmentMatrix_apply_eq {p : E → F} {g : E → E} {r : E → G} {x v 
   simpa only [alignmentMatrix, ContinuousLinearMap.prod_apply, sub_apply, comp_apply,
     Prod.mk.injEq] using h
 
-/-- A twice continuously differentiable map has its `fderiv` as derivative everywhere. -/
+/-- A twice continuously differentiable map has its `fderiv` as derivative everywhere. Once
+continuously differentiable would suffice; we state the case that Theorem 5 uses. -/
 theorem hasFDerivAt_of_contDiff_two {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     {φ : E → Y} (hφ : ContDiff ℝ 2 φ) (x : E) : HasFDerivAt φ (fderiv ℝ φ x) x :=
   ((hφ.differentiable (by norm_num)) x).hasFDerivAt
@@ -79,9 +85,9 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [FiniteDimensional 
 
 /-- **Theorem 5, the existence claim.** Fix a noise value. Let `g = f(·, n)`, `p` and `r = q(·, n)`
 be twice continuously differentiable, let `H(x)` (`alignmentMatrix`) have constant rank, and let
-`V(x)` be the minimum-norm velocity `H(x)† c` with `c = (ī, 0)`, so `c` lies in the range of
-`H(x)` (feasibility). Let `V` grow at most linearly. Then for every initial state `x₀` and every
-`T > 0` the problem `∂ₜ s = V(s)`, `s(0) = x₀`, has a unique solution on `[0, T]`.
+`V(x)` be the minimum-norm velocity `H(x)† c` with `c = (ī, 0)`. This implies that `c` lies in
+the range of `H(x)` (feasibility). Let `V` grow at most linearly. Then for every initial state
+`x₀` and every `T > 0` the problem `∂ₜ s = V(s)`, `s(0) = x₀`, has a unique solution on `[0, T]`.
 
 The growth constants `a, b` are taken for the fixed noise value. The paper asks them to be uniform
 over compact sets of noise values, which implies this.
@@ -145,7 +151,8 @@ noncomputable def velocity (f : E → N → E) (q : E → N → G) (p : E → F)
 open Classical in
 /-- **Step 2 of Algorithm 1**, with exact integration: the solution of `∂ₜ s = V(s, n)` with
 `s(0) = s₀(n)` on `[0, T]`. If there is none, we return the constant path at `s₀(n)`. The paper
-integrates numerically; `Euler.lean` bounds the error of the explicit Euler scheme. -/
+integrates numerically. `eulerIterates` and `euler_error_le` bound the error of the explicit Euler
+scheme for a general field; no theorem here connects them to `trajectory`. -/
 noncomputable def trajectory (f : E → N → E) (q : E → N → G) (p : E → F) (s0 : N → E) (ibar : F)
     (T : ℝ) (n : N) : ℝ → E :=
   if h : ∃ s : ℝ → E, s 0 = s0 n ∧
@@ -165,7 +172,15 @@ noncomputable def structuralAlignmentIntegration (f : E → N → E) (q : E → 
   terminalIntervention f (terminalState f q p s0 ibar T)
 
 /-- The **hypotheses of Theorem 5**, for a micro mechanism `f`, a macro noise `q`, an aggregation
-map `p`, initial solutions `s₀` and a macro-shift direction `ī`. -/
+map `p`, initial solutions `s₀` and a macro-shift direction `ī`.
+
+They are weaker than the paper's in three ways, so the theorems below are at least as strong.
+* The noise values form an arbitrary type `N`. The paper asks `N ⊆ ℝ^d` to be open.
+* `f` and `q` are twice continuously differentiable in the state for each noise value, and `s₀` has
+  no regularity. The paper asks `f` and `q` to be twice continuously differentiable jointly, and
+  `s₀` to be continuously differentiable.
+* The growth constants may depend on the noise value. The paper asks them to be uniform over each
+  compact set of noise values, which gives ours on the compact set `{n}`. -/
 structure Theorem5Hypotheses (f : E → N → E) (q : E → N → G) (p : E → F) (s0 : N → E)
     (ibar : F) : Prop where
   /-- The aggregation map is twice continuously differentiable. -/
@@ -227,12 +242,16 @@ theorem theorem5_alignment (hyp : Theorem5Hypotheses f q p s0 ibar) (hT : 0 < T)
       p (trajectory f q p s0 ibar T n t) - p (f (trajectory f q p s0 ibar T n t) n) = t • ibar ∧
         q (trajectory f q p s0 ibar T n t) n = q (s0 n) n := by
   obtain ⟨h0, hs, -⟩ := theorem5_ivp hyp hT n
-  have hfeas := fun x ↦ alignmentMatrix_apply_eq (isMinNormSolution_velocity (hyp.feasible n x)).1
+  -- Step 1's velocity solves `H v = (ī, 0)`; these are its two components.
+  have hHV := fun x ↦ alignmentMatrix_apply_eq (isMinNormSolution_velocity (hyp.feasible n x)).1
+  -- `alignment_along_flow` needs the initial structural equation at the start of the trajectory,
+  -- `s(0) = f(s(0), n)`, which is `s₀(n) = f(s₀(n), n)` since `s(0) = s₀(n)`.
   have hflow := alignment_along_flow (g := (f · n)) (r := (q · n))
     (V := (velocity f q p ibar · n)) (hasFDerivAt_of_contDiff_two hyp.smooth_p)
     (hasFDerivAt_of_contDiff_two (hyp.smooth_f n)) (hasFDerivAt_of_contDiff_two (hyp.smooth_q n))
-    (fun x ↦ (hfeas x).1) (fun x ↦ (hfeas x).2) hs
+    (fun x ↦ (hHV x).1) (fun x ↦ (hHV x).2) hs
     (by rw [h0]; exact hyp.initial n)
+  -- Its conclusion is stated with `q(s(0), n)`; rewrite back to `q(s₀(n), n)`.
   intro t ht
   rw [← h0]
   exact hflow t ht
@@ -242,24 +261,25 @@ terminal state map and `I_T` the intervention that Algorithm 1 returns. Then:
 
 1. (noise preservation) `q(s_T(n), n) = q(s₀(n), n)`;
 2. (macro gap) `p(s_T(n)) - p(f(s_T(n), n)) = T ī`;
-3. under Assumption 5, `I_T` attains the macro shift `T ī` on `U_T`, `s_T` solves the intervened
-   model, and under Assumption 6 it is the only solution whose mechanism output lies in `U_T`.
+3. under Assumption 5 (`ConsistentInterventionValues`), `I_T` attains the macro shift `T ī` on the
+   set `U_T` of terminal mechanism outputs (`terminalOutputs`), and `s_T` solves the intervened
+   model. Under Assumption 6 (`InjectiveInNoise`), `s_T(n)` is the only solution whose mechanism
+   output lies in `U_T`.
 
 This is the guarantee in the "Ensure" line of Algorithm 1: an intervention attaining the macro
 mechanism shift `T ī` while preserving `q`. -/
 theorem structuralAlignmentIntegration_correct (hyp : Theorem5Hypotheses f q p s0 ibar)
     (hT : 0 < T) :
-    (∀ n, q (terminalState f q p s0 ibar T n) n = q (s0 n) n) ∧
-      (∀ n, p (terminalState f q p s0 ibar T n) - p (f (terminalState f q p s0 ibar T n) n) =
-        T • ibar) ∧
-      (ConsistentInterventionValues f (terminalState f q p s0 ibar T) →
-        (∀ u ∈ terminalOutputs f (terminalState f q p s0 ibar T),
-          p (u + structuralAlignmentIntegration f q p s0 ibar T u) = p u + T • ibar) ∧
-        (∀ n, terminalState f q p s0 ibar T n = f (terminalState f q p s0 ibar T n) n +
-          structuralAlignmentIntegration f q p s0 ibar T (f (terminalState f q p s0 ibar T n) n)) ∧
-        (InjectiveInNoise f → ∀ n x', f x' n ∈ terminalOutputs f (terminalState f q p s0 ibar T) →
-          x' = f x' n + structuralAlignmentIntegration f q p s0 ibar T (f x' n) →
-          x' = terminalState f q p s0 ibar T n)) := by
+    let sT := terminalState f q p s0 ibar T
+    let I := structuralAlignmentIntegration f q p s0 ibar T
+    (∀ n, q (sT n) n = q (s0 n) n) ∧
+      (∀ n, p (sT n) - p (f (sT n) n) = T • ibar) ∧
+      (ConsistentInterventionValues f sT →
+        (∀ u ∈ terminalOutputs f sT, p (u + I u) = p u + T • ibar) ∧
+        (∀ n, sT n = f (sT n) n + I (f (sT n) n)) ∧
+        (InjectiveInNoise f → ∀ n x', f x' n ∈ terminalOutputs f sT → x' = f x' n + I (f x' n) →
+          x' = sT n)) := by
+  intro sT I
   have hTmem : T ∈ Icc 0 T := right_mem_Icc.mpr hT.le
   have hterm := fun n ↦ theorem5_alignment hyp hT n T hTmem
   exact ⟨fun n ↦ (hterm n).2, fun n ↦ (hterm n).1,
@@ -274,64 +294,69 @@ namespace Theorem5Example
 /-- The micro state space `ℝ³` of the example. -/
 abbrev State := EuclideanSpace ℝ (Fin 3)
 
-/-- The aggregation map `p(x) = x₀ + x₁`. -/
+/-- The aggregation map `p(y) = y₀ + y₁`. -/
 noncomputable def aggregate : State →L[ℝ] ℝ := EuclideanSpace.proj 0 + EuclideanSpace.proj 1
 
-/-- The macro noise `q(x, n) = x₀ - x₁`, the part of `(x₀, x₁)` that `p` forgets. -/
+/-- The macro noise `q(y, n) = y₀ - y₁`, the part of `(y₀, y₁)` that `p` forgets. -/
 noncomputable def macroNoise : State →L[ℝ] ℝ := EuclideanSpace.proj 0 - EuclideanSpace.proj 1
 
 /-- The micro mechanism `f(x, n) = n`: each state is set by its noise. -/
 def mechanism (_x n : State) : State := n
 
 /-- The macro noise as a function of state and noise. -/
-noncomputable def noise (x _n : State) : ℝ := macroNoise x
+noncomputable def macroNoiseMap (x _n : State) : ℝ := macroNoise x
 
-/-- The feasible velocity `(1/2, 1/2, 0)`. It raises `x₀ + x₁` at rate 1 and keeps `x₀ - x₁`. -/
-noncomputable def halfHalf : State :=
+/-- The feasible velocity `(1/2, 1/2, 0)`. It raises `y₀ + y₁` at rate 1 and keeps `y₀ - y₁`. -/
+noncomputable def feasibleVelocity : State :=
   (1 / 2 : ℝ) • (EuclideanSpace.single 0 1 + EuclideanSpace.single 1 1)
 
 /-- In the example the alignment matrix is `(p, q)` at every state. The mechanism ignores the state,
 so its derivative is zero. The third coordinate lies in the kernel, so a feasible velocity is not
 unique and the minimum-norm choice matters. -/
 theorem alignmentMatrix_eq (n x : State) :
-    alignmentMatrix aggregate (mechanism · n) (noise · n) x = aggregate.prod macroNoise := by
+    alignmentMatrix aggregate (mechanism · n) (macroNoiseMap · n) x =
+      aggregate.prod macroNoise := by
   change alignmentMatrix aggregate (fun _ ↦ n) (fun y ↦ macroNoise y) x = _
   simp only [alignmentMatrix, aggregate.fderiv, fderiv_fun_const, Pi.zero_apply, comp_zero,
     sub_zero, macroNoise.fderiv]
 
 /-- The velocity `(1/2, 1/2, 0)` solves `H(x) v = (1, 0)` at every state. -/
-theorem alignmentMatrix_halfHalf (n x : State) :
-    alignmentMatrix aggregate (mechanism · n) (noise · n) x halfHalf = ((1 : ℝ), (0 : ℝ)) := by
+theorem alignmentMatrix_feasibleVelocity (n x : State) :
+    alignmentMatrix aggregate (mechanism · n) (macroNoiseMap · n) x feasibleVelocity =
+      ((1 : ℝ), (0 : ℝ)) := by
   rw [alignmentMatrix_eq, ContinuousLinearMap.prod_apply]
-  simp only [aggregate, macroNoise, halfHalf, Fin.isValue, one_div, smul_add, add_apply,
+  simp only [aggregate, macroNoise, feasibleVelocity, Fin.isValue, one_div, smul_add, add_apply,
     sub_apply, PiLp.proj_apply, PiLp.add_apply, PiLp.smul_apply, PiLp.single_eq_same, smul_eq_mul,
     mul_one, ne_eq, zero_ne_one, not_false_eq_true, PiLp.single_eq_of_ne, mul_zero, add_zero,
     one_ne_zero, zero_add, sub_self, Prod.mk.injEq, and_true]
   norm_num
 
 /-- **Sanity check.** The hypotheses of Theorem 5 hold for the example with macro shift `ī = 1`
-and initial solutions `s₀(n) = n`, and so do Assumptions 5 and 6. The macro shift is non-zero and
-the alignment matrix is `(p, q)` at every state (`alignmentMatrix_eq`), a map from `ℝ³` onto `ℝ²`
-with a one-dimensional kernel. -/
+and initial solutions `s₀(n) = n`, and so do Assumptions 5 and 6. The example is not degenerate:
+the macro shift is non-zero, and the alignment matrix is `(p, q)` at every state
+(`alignmentMatrix_eq`), so the mechanism's derivative does not hide the constant-rank condition. -/
 theorem hypotheses_hold :
-    Theorem5Hypotheses mechanism noise aggregate id 1 ∧
-      ConsistentInterventionValues mechanism (terminalState mechanism noise aggregate id 1 1) ∧
+    Theorem5Hypotheses mechanism macroNoiseMap aggregate id 1 ∧
+      ConsistentInterventionValues mechanism
+        (terminalState mechanism macroNoiseMap aggregate id 1 1) ∧
       InjectiveInNoise mechanism := by
   have hfeas : ∀ n x, ((1 : ℝ), (0 : ℝ)) ∈
-      range (alignmentMatrix aggregate (mechanism · n) (noise · n) x) := fun n x ↦
-    ⟨halfHalf, alignmentMatrix_halfHalf n x⟩
-  have hgrowth : ∀ n x, ‖velocity mechanism noise aggregate 1 x n‖ ≤ ‖halfHalf‖ + 0 * ‖x‖ :=
+      range (alignmentMatrix aggregate (mechanism · n) (macroNoiseMap · n) x) := fun n x ↦
+    ⟨feasibleVelocity, alignmentMatrix_feasibleVelocity n x⟩
+  have hgrowth : ∀ n x,
+      ‖velocity mechanism macroNoiseMap aggregate 1 x n‖ ≤ ‖feasibleVelocity‖ + 0 * ‖x‖ :=
     fun n x ↦ by
       -- The minimum-norm velocity is no longer than the feasible velocity `(1/2, 1/2, 0)`.
       rw [zero_mul, add_zero]
-      exact (isMinNormSolution_velocity (hfeas n x)).2 halfHalf (alignmentMatrix_halfHalf n x)
-  have hyp : Theorem5Hypotheses mechanism noise aggregate id 1 :=
+      exact (isMinNormSolution_velocity (hfeas n x)).2 feasibleVelocity
+        (alignmentMatrix_feasibleVelocity n x)
+  have hyp : Theorem5Hypotheses mechanism macroNoiseMap aggregate id 1 :=
     { smooth_p := aggregate.contDiff,
       smooth_f := fun _ ↦ contDiff_const,
       smooth_q := fun _ ↦ macroNoise.contDiff,
       constant_rank := fun n x y ↦ by rw [alignmentMatrix_eq, alignmentMatrix_eq],
       feasible := hfeas,
-      growth := fun n ↦ ⟨‖halfHalf‖, 0, hgrowth n⟩,
+      growth := fun n ↦ ⟨‖feasibleVelocity‖, 0, hgrowth n⟩,
       initial := fun _ ↦ rfl }
   -- Assumption 5: `f(s_T(n), n) = n`, so equal mechanism outputs force equal noise values.
   refine ⟨hyp, fun n n' h ↦ ?_, fun _ _ _ h ↦ h⟩

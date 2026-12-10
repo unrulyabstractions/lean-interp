@@ -1,7 +1,7 @@
 import LeanInterp.ConstructiveAbstraction.Analysis.GlobalODE
 
 /-!
-# The global error of the explicit Euler scheme
+# The global error of the explicit Euler scheme (Theorem 6, Appendix C.5)
 
 The **explicit Euler scheme** approximates the solution of `x' = V(x)` by straight steps:
 `x̂_{j+1} = x̂_j + h V(x̂_j)`, starting from the exact initial value. This file proves the textbook
@@ -10,7 +10,10 @@ along it, then for `j h ≤ T`
 
   `‖x̂_j - x(j h)‖ ≤ (B h / 2) ((1 + h K)^j - 1) ≤ (B / 2) (e^{K T} - 1) h`.
 
-So the error is `O(h)`. The proof is the one the paper sketches for Theorem 6.
+So the error is `O(h)`. This is the Euler part of the paper's proof of Theorem 6, for one
+trajectory, that is one noise value. The paper also makes the constant uniform over a compact set
+of noise values; we do not prove that step. `Theorem6.lean` takes uniform constants as hypotheses
+and combines this bound with the intervention bound. The proof has three steps.
 
 1. **Local truncation error.** One exact step differs from one Euler step by at most
    `K B h² / 2`, because the velocity along the trajectory changes at rate at most `K B`.
@@ -68,16 +71,17 @@ theorem norm_localTruncation_le {V : E → E} {S : Set E} {K : ℝ≥0} {B t h :
     calc ‖V (s τ) - V (s t)‖ ≤ K * ‖s τ - s t‖ := hV.norm_sub_le (hS τ hτ') (hS t ht)
       _ ≤ K * (B * (τ - t)) := by gcongr; exact hmove τ hτ'
       _ = K * B * (τ - t) := by ring
+  -- The comparison function `K B (τ - t)² / 2` has derivative `K B (τ - t)`; it bounds `‖φ‖`.
   have hbarrier : ∀ τ, HasDerivAt (fun τ ↦ K * B * (τ - t) ^ 2 / 2) (K * B * (τ - t)) τ :=
     fun τ ↦ by
       have hsq := (((hasDerivAt_id τ).sub_const t).pow 2).const_mul (K * B * (1 / 2 : ℝ))
       convert hsq using 1
       · ext σ; simp only [id_eq, Pi.pow_apply]; ring
       · simp only [id_eq]; ring
+  -- Both start at zero: `φ(t) = 0` and the comparison function vanishes at `t`.
+  have hstart : ‖φ t‖ ≤ K * B * (t - t) ^ 2 / 2 := by simp [φ]
   have hbound := image_norm_le_of_norm_deriv_right_le_deriv_boundary
-    (continuousOn_of_hasDerivWithinAt_Icc hφ) (hasDerivWithinAt_Ici_of_Icc hφ)
-    (by simp only [φ, sub_self, zero_smul, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, mul_zero, zero_div, le_refl]) hbarrier hφ'
+    (continuousOn_of_hasDerivWithinAt_Icc hφ) (hasDerivWithinAt_Ici_of_Icc hφ) hstart hbarrier hφ'
     (right_mem_Icc.mpr (by linarith))
   simpa only [φ, add_sub_cancel_left] using hbound
 
@@ -121,6 +125,14 @@ theorem euler_error_le (hV : LipschitzOnWith K V S)
     (hh : 0 < h) (hsmall : B * h / 2 * (Real.exp (K * T) - 1) ≤ ρ) :
     ∀ j : ℕ, j * h ≤ T → ‖eulerIterates V h (s 0) j - s (j * h)‖ ≤
       B * h / 2 * ((1 + h * K) ^ j - 1) := by
+  -- The trajectory itself lies in `S`: it is the centre of the tube.
+  have hon : ∀ τ ∈ Icc 0 T, s τ ∈ S := fun τ hτ ↦ by
+    have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB τ hτ)
+    have hexp : 0 ≤ Real.exp (K * T) - 1 := by
+      linarith [Real.one_le_exp (mul_nonneg K.coe_nonneg (hτ.1.trans hτ.2))]
+    refine hS τ hτ _ ?_
+    rw [sub_self, norm_zero]
+    exact (mul_nonneg (by positivity) hexp).trans hsmall
   intro j
   induction j with
   | zero => intro _; simp [eulerIterates]
@@ -133,25 +145,23 @@ theorem euler_error_le (hV : LipschitzOnWith K V S)
     have hjmem : (j : ℝ) * h ∈ Icc 0 T := ⟨hj0, hj⟩
     have hstep : Icc ((j : ℝ) * h) (j * h + h) ⊆ Icc 0 T := Icc_subset_Icc hj0 (by linarith)
     have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB _ hjmem)
-    have hKT : (0 : ℝ) ≤ K * T := mul_nonneg K.coe_nonneg (hj0.trans hj)
-    have hexp : 0 ≤ Real.exp (K * T) - 1 := by linarith [Real.one_le_exp hKT]
-    have hpow := one_add_mul_pow_le_exp (K := K) hh.le hj
-    -- The previous iterate is within `ρ` of the trajectory, so it lies in `S`.
     have herr := ih hj
-    have hin : eulerIterates V h (s 0) j ∈ S := hS _ hjmem _ (herr.trans (hsmall.trans' (by
-      gcongr)))
-    have hon : ∀ τ ∈ Icc 0 T, s τ ∈ S := fun τ hτ ↦
-      hS τ hτ _ (by
-        rw [sub_self, norm_zero]
-        exact (mul_nonneg (by positivity) hexp).trans hsmall)
+    -- The previous error is at most `(B h / 2)(e^{K T} - 1) ≤ ρ`, so the iterate lies in `S`.
+    have hfactor : B * h / 2 * ((1 + h * K) ^ j - 1) ≤ B * h / 2 * (Real.exp (K * T) - 1) :=
+      mul_le_mul_of_nonneg_left (by linarith [one_add_mul_pow_le_exp (K := K) hh.le hj])
+        (by positivity)
+    have hin : eulerIterates V h (s 0) j ∈ S :=
+      hS _ hjmem _ (herr.trans (hfactor.trans hsmall))
+    -- One step of the error recursion, with the local truncation error.
     have hlocal := norm_localTruncation_le hV hh.le
       (fun τ hτ ↦ (hs τ (hstep hτ)).mono hstep) (fun τ hτ ↦ hon τ (hstep hτ))
       (fun τ hτ ↦ hB τ (hstep hτ))
     have hrec := norm_euler_step_le hV hh.le hin (hon _ hjmem) hlocal
+    have hgrow : 0 ≤ 1 + h * K := by positivity
     calc ‖eulerIterates V h (s 0) (j + 1) - s (j * h + h)‖
         ≤ (1 + h * K) * ‖eulerIterates V h (s 0) j - s (j * h)‖ + K * B * h ^ 2 / 2 := hrec
-      _ ≤ (1 + h * K) * (B * h / 2 * ((1 + h * K) ^ j - 1)) + K * B * h ^ 2 / 2 := by
-          gcongr
+      _ ≤ (1 + h * K) * (B * h / 2 * ((1 + h * K) ^ j - 1)) + K * B * h ^ 2 / 2 :=
+          add_le_add_left (mul_le_mul_of_nonneg_left herr hgrow) _
       _ = B * h / 2 * ((1 + h * K) ^ (j + 1) - 1) := by ring
 
 /-- **The Euler scheme is first-order accurate.** Under the hypotheses of `euler_error_le`,
@@ -161,11 +171,13 @@ theorem euler_error_le_mul (hV : LipschitzOnWith K V S)
     (hB : ∀ t ∈ Icc 0 T, ‖V (s t)‖ ≤ B) (hS : ∀ t ∈ Icc 0 T, ∀ y, ‖y - s t‖ ≤ ρ → y ∈ S)
     (hh : 0 < h) (hsmall : B * h / 2 * (Real.exp (K * T) - 1) ≤ ρ) {j : ℕ} (hjT : j * h ≤ T) :
     ‖eulerIterates V h (s 0) j - s (j * h)‖ ≤ B / 2 * (Real.exp (K * T) - 1) * h := by
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0 ⟨le_rfl, (by positivity : (0 : ℝ) ≤ j * h).trans
-    hjT⟩)
+  have hj0 : (0 : ℝ) ≤ j * h := by positivity
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0 ⟨le_rfl, hj0.trans hjT⟩)
+  have hfactor : 0 ≤ B * h / 2 := by positivity
   calc _ ≤ B * h / 2 * ((1 + h * K) ^ j - 1) := euler_error_le hV hs hB hS hh hsmall j hjT
-    _ ≤ B * h / 2 * (Real.exp (K * T) - 1) := by
-        gcongr; exact one_add_mul_pow_le_exp hh.le hjT
+    _ ≤ B * h / 2 * (Real.exp (K * T) - 1) :=
+        mul_le_mul_of_nonneg_left (by linarith [one_add_mul_pow_le_exp (K := K) hh.le hjT])
+          hfactor
     _ = B / 2 * (Real.exp (K * T) - 1) * h := by ring
 
 /-- **The Euler scheme converges at rate `h`, for small `h`.** Let `V` be locally Lipschitz on a
@@ -200,18 +212,18 @@ theorem exists_euler_error_le [ProperSpace E] (hV : LocallyLipschitz V)
       _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
   exact euler_error_le_mul hK hs hB hS hh hsmall hjT
 
-/-- **Sanity check.** The hypotheses of `euler_error_le` hold for `x' = x` on `ℝ` with the exact
-solution `eᵗ` on `[0, 1]`: the field is 1-Lipschitz, the speed is at most `e`, and every step
-`h > 0` is small enough for the tube of radius `(e h / 2)(e - 1)`. -/
-theorem euler_exp_sanity {h : ℝ} (hh : 0 < h) :
-    LipschitzOnWith 1 (id : ℝ → ℝ) univ ∧
-      (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt Real.exp (id (Real.exp t)) (Icc 0 1) t) ∧
-      (∀ t ∈ Icc (0 : ℝ) 1, ‖id (Real.exp t)‖ ≤ Real.exp 1) ∧
-      0 < h ∧ Real.exp 1 * h / 2 * (Real.exp ((1 : ℝ≥0) * 1) - 1) ≤
-        Real.exp 1 * h / 2 * (Real.exp 1 - 1) := by
-  refine ⟨LipschitzWith.id.lipschitzOnWith, fun t _ ↦ (Real.hasDerivAt_exp t).hasDerivWithinAt,
-    fun t ht ↦ ?_, hh, by simp⟩
-  rw [id_eq, Real.norm_of_nonneg (Real.exp_pos t).le]
-  exact Real.exp_le_exp.mpr ht.2
+/-- **Sanity check.** `euler_error_le` applies to `x' = x` on `ℝ` with exact solution `eᵗ` on
+`[0, 1]`. The field is 1-Lipschitz everywhere, the speed is at most `e`, and the tube may be the
+whole line. So for every step `h > 0` and every `j` with `j h ≤ 1`, the Euler iterate `x̂_j` is
+within `(e h / 2)((1 + h)^j - 1)` of `e^{j h}`. -/
+theorem euler_exp_sanity {h : ℝ} (hh : 0 < h) (j : ℕ) (hj : j * h ≤ 1) :
+    ‖eulerIterates id h (Real.exp 0) j - Real.exp (j * h)‖ ≤
+      Real.exp 1 * h / 2 * ((1 + h * (1 : ℝ≥0)) ^ j - 1) := by
+  have hspeed : ∀ t ∈ Icc (0 : ℝ) 1, ‖id (Real.exp t)‖ ≤ Real.exp 1 := fun t ht ↦ by
+    rw [id_eq, Real.norm_of_nonneg (Real.exp_pos t).le]
+    exact Real.exp_le_exp.mpr ht.2
+  exact euler_error_le (S := univ) (ρ := Real.exp 1 * h / 2 * (Real.exp ((1 : ℝ≥0) * 1) - 1))
+    LipschitzWith.id.lipschitzOnWith (fun t _ ↦ (Real.hasDerivAt_exp t).hasDerivWithinAt) hspeed
+    (fun _ _ _ _ ↦ mem_univ _) hh le_rfl j hj
 
 end ConstructiveAbstraction
