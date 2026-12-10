@@ -10,6 +10,9 @@ import LeanInterp.Wanderings.Interventional
 import LeanInterp.Wanderings.Counterfactual
 import LeanInterp.Wanderings.Causal
 import LeanInterp.Wanderings.Production
+import LeanInterp.Wanderings.SideQuest
+import LeanInterp.Wanderings.Composition
+import LeanInterp.Wanderings.CircuitTracing
 
 /-!
 # Category-theoretic wanderings into interpretability (Rios-Sialer, 2025), sections 5 to 7
@@ -33,6 +36,12 @@ Section 6, decomposing faithfulness:
 * `Counterfactual`: Equations 6.26 to 6.36.
 * `Causal`: causal and mechanistic faithfulness.
 * `Production`: the production model as an explanation, Equation 6.1.
+* `SideQuest`: the appendix on mechanistic sameness.
+
+Section 7, interpreting circuit tracing:
+
+* `Composition`: composing interpretations, Equation 7.15.
+* `CircuitTracing`: Equations 7.1 to 7.14, Figures 9 to 12.
 
 See `LeanInterp/Wanderings/STATUS.md` for a map from the paper to the Lean names.
 -/

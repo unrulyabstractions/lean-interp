@@ -194,7 +194,8 @@ def logRatioDistance {S : Type*} : LawvereMetric (S → ℝ≥0∞) where
 
 /-- **KL divergence** between two finite distributions `p` and `q`:
 `D_KL(p ‖ q) = Σ_a p(a) log (p(a) / q(a))`. Terms with `p(a) = 0` vanish because
-`Real.log 0 = 0` in Mathlib. -/
+`Real.log 0 = 0` in Mathlib. The formula is meant for `q` with full support: Mathlib's
+convention would also give `0` where `q(a) = 0 < p(a)`, instead of `∞`. -/
 def klDiv {A : Type*} [Fintype A] (p q : A → ℝ) : ℝ :=
   ∑ a, p a * Real.log (p a / q a)
 
