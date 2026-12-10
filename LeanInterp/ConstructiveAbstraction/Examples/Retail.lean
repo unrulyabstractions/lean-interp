@@ -104,6 +104,19 @@ theorem trivial_isImplementation {δ : Micro} (hδ : aggregation δ = ![1, 0]) :
   macro_target x := by simp [raiseSales, hδ]
   noise_preservation _ := rfl
 
+/-- Selling one more unit of product 1 and selling one more unit of product 2 lead to different
+macro states, for every noise value: revenue goes up by `1` in the first case and by `2` in the
+second. -/
+theorem productOne_productTwo_differ (n : Micro) :
+    aggregation (((linearSCM microMap).intervene (shiftIntervention ![1, 0, 0])).solution n) ≠
+      aggregation (((linearSCM microMap).intervene (shiftIntervention ![0, 1, 0])).solution n) := by
+  intro heq
+  have := congrFun heq 1
+  rw [solution_shift_eq micro_bijective, solution_shift_eq micro_bijective, shift_productOne,
+    shift_productTwo, map_add, map_add, aggregation_apply ![1, 0, 1],
+    aggregation_apply ![0, 1, 2]] at this
+  norm_num at this
+
 /-- **The macro intervention is ill-defined without `q`.** Selling one more unit of product 1 and
 selling one more unit of product 2 both implement "raise category sales by one" when the macro
 noise is trivial, yet they lead to different macro states: revenue differs. So the macro
@@ -115,11 +128,7 @@ theorem naive_ill_defined :
     rw [aggregation_apply]; ext i; fin_cases i <;> simp)
   have h2 := trivial_isImplementation (δ := ![0, 1, 0]) (by
     rw [aggregation_apply]; ext i; fin_cases i <;> simp)
-  have heq := congrFun (h.effect_unique _ _ h1 h2 0) 1
-  rw [solution_shift_eq micro_bijective, solution_shift_eq micro_bijective, shift_productOne,
-    shift_productTwo, map_add, map_add, aggregation_apply ![1, 0, 1],
-    aggregation_apply ![0, 1, 2]] at heq
-  norm_num at heq
+  exact productOne_productTwo_differ 0 (h.effect_unique _ _ h1 h2 0)
 
 /-! ## With the macro noise of Equation (3): a well-defined macro intervention -/
 

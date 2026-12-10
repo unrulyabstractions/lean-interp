@@ -2,6 +2,8 @@ import LeanInterp.ConstructiveAbstraction.SCM
 import LeanInterp.ConstructiveAbstraction.WellDefined
 import LeanInterp.ConstructiveAbstraction.Linear
 import LeanInterp.ConstructiveAbstraction.Examples.Retail
+import LeanInterp.ConstructiveAbstraction.Nonlinear
+import LeanInterp.ConstructiveAbstraction.Bridge
 
 /-!
 # Constructive causal abstraction (Zhu, Garrido Mejia and Janzing, arXiv:2611.31795)
@@ -16,4 +18,8 @@ definition and result of the paper to its Lean name and says what is proved.
 * `Linear.lean`: Section 5, the linear case: Proposition 1, Theorems 2 and 3, Remark 2.
 * `Examples/Retail.lean`: the motivating example of Section 4, ill-defined without the macro
   noise and well-defined with it.
+* `Nonlinear.lean`: Section 6 and Appendix C.5, the ODE construction of implementations
+  (Theorems 5 and 6).
+* `Bridge.lean`: the links to Geiger et al. (`LeanInterp/CausalAbstraction`) and to Lorenz and
+  Tull (`LeanInterp/CompositionalAbstraction`).
 -/
