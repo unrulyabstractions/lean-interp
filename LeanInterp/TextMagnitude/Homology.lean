@@ -1,6 +1,7 @@
 import LeanInterp.TextMagnitude.Homology.Generators
 import LeanInterp.TextMagnitude.Homology.Faces
 import LeanInterp.TextMagnitude.Homology.Complex
+import LeanInterp.TextMagnitude.Homology.ChainComplex
 import LeanInterp.TextMagnitude.Homology.Degree0
 import LeanInterp.TextMagnitude.Homology.Degree1
 import LeanInterp.TextMagnitude.Homology.Vanishing
@@ -20,6 +21,7 @@ language model.
   strict chain of prefixes.
 * `Faces`: deleting inner entries of tuples, and why a boundary has no boundary.
 * `Complex`: the differential `∂`, the proof that `∂ ∘ ∂ = 0`, and homology `H_{k,ℓ}`.
+* `ChainComplex`: the complex at each length as a Mathlib `ChainComplex (ModuleCat ℤ) ℕ`.
 * `Degree0`: `H_{0,0}` is free on the texts and `H_{0,ℓ} = 0` for `ℓ > 0`.
 * `Degree1`: `H_{1,ℓ}` is free on the covering pairs `x ⋖ y` with `d(x, y) = ℓ`.
 * `Vanishing`: `H_{k,ℓ} = 0` for `k ≥ 2`, the paper's conjecture, by a contracting homotopy.
