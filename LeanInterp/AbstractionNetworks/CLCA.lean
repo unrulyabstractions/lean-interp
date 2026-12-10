@@ -66,6 +66,44 @@ theorem one : IsStiefel (1 : Matrix (Fin h) (Fin h) ℝ) := by
 
 end IsStiefel
 
+/-! ## Matrices as maps of Euclidean spaces -/
+
+section EuclideanMaps
+
+variable {ℓ m h : ℕ}
+
+/-- The map of a product of matrices is the composite of their maps. -/
+theorem toEuclideanLin_mul_apply (A : Matrix (Fin ℓ) (Fin m) ℝ) (B : Matrix (Fin m) (Fin h) ℝ)
+    (y : EuclideanSpace ℝ (Fin h)) :
+    toEuclideanLin (A * B) y = toEuclideanLin A (toEuclideanLin B y) := by
+  apply WithLp.ofLp_injective 2
+  simp [Matrix.ofLp_toLpLin, Matrix.mulVec_mulVec]
+
+/-- The transpose of a real matrix is the adjoint of its map between Euclidean spaces:
+`⟪y, Vᵀ x⟫ = ⟪V y, x⟫`. -/
+theorem inner_toEuclideanLin_transpose (V : Matrix (Fin ℓ) (Fin h) ℝ)
+    (y : EuclideanSpace ℝ (Fin h)) (x : EuclideanSpace ℝ (Fin ℓ)) :
+    inner ℝ y (toEuclideanLin Vᵀ x) = inner ℝ (toEuclideanLin V y) x := by
+  rw [← conjTranspose_eq_transpose_of_trivial, toEuclideanLin_conjTranspose_eq_adjoint,
+    LinearMap.adjoint_inner_right]
+
+/-- **Abstracting an embedded vector gives it back** for a Stiefel embedding: `Vᵀ (V y) = y`. -/
+theorem IsStiefel.toEuclideanLin_transpose_apply {V : Matrix (Fin ℓ) (Fin h) ℝ}
+    (hV : IsStiefel V) (y : EuclideanSpace ℝ (Fin h)) :
+    toEuclideanLin Vᵀ (toEuclideanLin V y) = y := by
+  apply WithLp.ofLp_injective 2
+  simp [Matrix.ofLp_toLpLin, hV.transpose_mulVec_mulVec]
+
+/-- **A Stiefel embedding keeps lengths:** `‖V y‖ = ‖y‖` when `Vᵀ V = I`. -/
+theorem IsStiefel.norm_toEuclideanLin {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V)
+    (y : EuclideanSpace ℝ (Fin h)) : ‖toEuclideanLin V y‖ = ‖y‖ := by
+  have hsq : ‖toEuclideanLin V y‖ ^ 2 = ‖y‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
+      ← inner_toEuclideanLin_transpose, hV.toEuclideanLin_transpose_apply]
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hsq
+
+end EuclideanMaps
+
 /-- A **constructive linear causal abstraction** (CLCA) from a model with `ℓ` variables to a model
 with `h` variables (Section 4). The partition `cell` is the structural map `Bᵀ`: every low-level
 variable is relevant and belongs to exactly one cell, and every high-level variable has a non-empty

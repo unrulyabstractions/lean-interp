@@ -20,16 +20,22 @@ The files, in order:
 4. `Interlacing.lean`: Courant–Fischer bounds, Cauchy interlacing and Corollary 24.
 5. `NetworkSheaf.lean`: network sheaves with real stalks in general (Section 6.3).
 6. `CAN.lean`: the causal abstraction network as a network sheaf (Sections 6.1 to 6.5).
-7. `Examples.lean`: small networks with explicit matrices (two nodes, Example 5).
-8. `Counterexamples.lean`: the networks behind the findings on Theorems 16, 17 and 20.
-9. `Diffusion.lean`: linear diffusion, the step-size criterion and Theorem 25 (Sections 6.5, 6.6).
-10. `Theorem25Counterexample.lean`: the path of three and the chain, where Theorem 25 fails.
-11. `CK.lean`: diffusion of causal knowledge as probability measures, Lemma 18, Theorems 19, 20.
-12. `CKExamples.lean`: CK diffusion on small networks, where Lemma 18 and Theorems 19, 20 fail.
-13. `Smoothness.lean`: Sections 6.7 and 6.8.
-14. `Learning.lean`: the problem statement of Section 7.
+7. `Components.lean`: networks with several connected components (Remark 21).
+8. `Examples.lean`: small networks with explicit matrices (two nodes, Example 5, the chain).
+9. `Counterexamples.lean`: the networks behind the findings on Theorems 16, 17 and 20.
+10. `Diffusion.lean`: linear diffusion, the step-size criterion and Theorem 25 (Sections 6.5, 6.6).
+11. `MeanConvergenceSpectral.lean`: averaged power-bounded maps have convergent powers.
+12. `MeanConvergence.lean`: the mean dynamics converges for all shares (Theorem 25, means).
+13. `Theorem25Counterexample.lean`: the path of three and the chain, where Theorem 25 fails.
+14. `Theorem25Covariance.lean`: the kernel of the normalized Laplacian and Eq. (38).
 15. `Bridge.lean`: the bridge from CLCA to Zhu et al.'s linear constructive abstraction.
-16. `Sanity.lean`: the hypotheses of the main theorems hold in non-degenerate examples.
+16. `CK.lean`: diffusion of causal knowledge as probability measures, Lemma 18, Theorems 19, 20.
+17. `CKExamples.lean`: CK diffusion on small networks, where Lemma 18 and Theorems 19, 20 fail.
+18. `Theorem17.lean`: Theorem 17, "⇒", under the paper's hypotheses.
+19. `Smoothness.lean`: Sections 6.7 and 6.8.
+20. `Learning.lean`: the problem statement of Section 7.
+21. `Wasserstein.lean`: Eqs. (43), (44) and Problem (P2).
+22. `Sanity.lean`: the hypotheses of the main theorems hold in non-degenerate examples.
 
 Two levels appear throughout. The **vector level** works with the means: vectors in
 `ℝ^{d_i}` at each node and the linear sheaf Laplacian. The **measure level** works with the
@@ -81,7 +87,8 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Thm. 16, edge by edge | `CausalAbstractionNetwork.isConsistent_iff` | `CAN.lean` | proved; a restatement, since `IsConsistent` is defined as the Stiefel condition; the partition part of a CLCA is not modelled at the network level |
 | Thm. 16, the loop step of its proof (Eq. 61), as justified by Lemma 6 and SEP | `Examples.Diamond.composites_not_inverse` | `Counterexamples.lean` | counterexample to the cited justification; the Diamond violates Def. 7, whose functoriality gives the step |
 | Thm. 17, "reachable ⇒ m(µ₀) = h" | `Examples.Diamond.reachable_from_top`, `Examples.Diamond.finrank_globalSections_eq_zero`, `CausalAbstractionNetwork.finrank_globalSections_eq_dim_iff` | `Counterexamples.lean`, `CAN.lean` | fails for networks given by edges (Diamond, which violates Def. 7); under Def. 7 it follows from the corrected theorem by a prose argument (functor not formalized) |
-| Thm. 17, "m(µ₀) = h ⇒ reachable" | `Examples.Unreachable.not_reachable`, `Examples.Unreachable.finrank_globalSections_eq_one`, `Examples.Unreachable.vSide_mul` | `Counterexamples.lean` | fails for networks given by edges (Unreachable, outside the paper's hypotheses); open for the paper's CANs |
+| Thm. 17, "m(µ₀) = h ⇒ reachable", networks given by edges | `Examples.Unreachable.not_reachable`, `Examples.Unreachable.finrank_globalSections_eq_one`, `Examples.Unreachable.vSide_mul` | `Counterexamples.lean` | fails (Unreachable, outside the paper's hypotheses) |
+| Thm. 17, "m(µ₀) = h ⇒ reachable", under the paper's hypotheses | `CausalAbstractionNetwork.theorem17_forward`, `CausalAbstractionNetwork.AbstractsCK`, `IsStrictlyRelevant`, `IsCover`, `CausalAbstractionNetwork.orientedReachable_of_abstractsCK`, `CausalAbstractionNetwork.isCLCAFrame_fine_iff` | `Theorem17.lean` | proved: connected, consistent, strict relevance on every edge, edges map CK, distinct dimensions, every cover of the Eq. (11) order is an edge. Def. 7 is not used. Eq. (11) is read at the measure level: `i ⩽ j` when a strictly relevant Stiefel `V` pushes the CK of `i` onto the CK of `j` |
 | Thm. 17, corrected | `CausalAbstractionNetwork.finrank_globalSections_eq_dim_iff`, `NetworkSheaf.finrank_globalSections_eq_iff_frame` | `CAN.lean`, `NetworkSheaf.lean` | proved |
 | dim ker L ≤ h | `NetworkSheaf.finrank_globalSections_le`, `CausalAbstractionNetwork.finrank_globalSections_le` | `NetworkSheaf.lean`, `CAN.lean` | proved |
 
@@ -99,7 +106,7 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Thm. 19, `Fix ⊆ Γ` with every weight positive, `0 < α_e < 1`, `λ_i < 1`, connected | `Theorem19ConversePositive` | `CK.lean` | stated-open (holds by hand on one edge and on a chain of two edges) |
 | Thm. 20, `Fix ≠ ∅ ⇒ 0 < dim ker L` | `Theorem20Forward`, `not_theorem20Forward`, `Examples.Wedge.dirac_zero_isFixed`, `Examples.Wedge.finrank_globalSections_eq_zero`, `isGlobalSection_dirac_zero` | `CK.lean`, `CKExamples.lean`, `Counterexamples.lean` | counterexample (the Wedge, dimensions `3, 2, 1`, respects the functoriality of Def. 7, strict CLCA relevance and distinct dimensions) |
 | Thm. 20 at the vector level | `CausalAbstractionNetwork.exists_ne_zero_globalSection_iff` with `finrank_globalSections_le` | `CAN.lean` | proved; the first is the generic fact that a non-zero kernel means a zero eigenvalue |
-| Remark 21 (k components) | none | | not formalized |
+| Remark 21 (k components), vector level | `CausalAbstractionNetwork.remark21`, `NetworkSheaf.finrank_globalSections_le_sum`, `NetworkSheaf.card_components_le_finrank` | `Components.lean` | proved: `dim ker L ≤ Σ_c d_{rep c}` for one chosen node per component; `k ≤ dim ker L` when every component carries a vector global section non-zero in it. At the measure level the lower bound fails as Theorem 20 does |
 | Lemma 22 | `charpoly_conj_stiefel` | `CLCA.lean` | proved |
 | Ostrowski / Cauchy interlacing (cited for Eq. 2) | `CauchyInterlacing`, `Interlace`, `cauchyInterlacing`, `LinearMap.IsSymmetric.eigenvalues_le_of_compression`, `LinearMap.IsSymmetric.eigenvalues_le_of_compression'` | `CLCA.lean`, `Interlacing.lean` | proved (Mathlib has no Courant–Fischer theorem; `Interlacing.lean` proves the counting argument for any isometric compression) |
 | Cor. 24, Eqs. (2), (31) | `Corollary24Statement`, `corollary24_of_cauchyInterlacing`, `corollary24` | `CLCA.lean`, `Interlacing.lean` | proved |
@@ -120,7 +127,9 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Averaged power-bounded maps have convergent powers | `tendsto_pow_apply_of_averaged`, `tendsto_pow_apply_of_peripheral` | `MeanConvergenceSpectral.lean` | proved (general linear algebra) |
 | Eq. (37): normalized Laplacian | `NetworkSheaf.degree`, `NetworkSheaf.normalizedLaplacian` | `Diffusion.lean` | defined |
 | Eqs. (36), (91): limit means from ker L̃ | `Chain.normalizedLaplacian_u`, `Chain.u_not_mem`, `Chain.u_not_fixed` | `Theorem25Counterexample.lean` | counterexample (the chain meets the paper's hypotheses); `PathOfThree` gives the same with identity edges |
-| Thm. 25, covariances (Eq. 38) | none | | not formalized: the claim is built on the false Eq. (36) |
+| ker L̃ = D^{1/2} ker L, so dim ker L̃ = dim ker L | `NetworkSheaf.normalizedLaplacian_eq_zero_iff`, `NetworkSheaf.finrank_ker_normalizedLaplacian` | `Theorem25Covariance.lean` | proved, when every node has an edge |
+| Eq. (92): covariance recursion; its fixed points | `CausalAbstractionNetwork.covStep`, `IsCovSection`, `covStep_eq_self`, `tendsto_covStep_of_isCovSection`, `isCovSection_outer` | `Theorem25Covariance.lean` | defined as printed (not derived from the measure-level update); covariance sections are fixed for all shares |
+| Thm. 25, covariances (Eq. 38) | `CausalAbstractionNetwork.Eq38Holds`, `Chain.not_eq38`, `Chain.theorem25_covariance_sanity` | `Theorem25Covariance.lean` | counterexample (on the chain, the limit covariance `s² v vᵀ` of a section, `s ≠ 0`, is not of the form Eq. (38) gives for any basis of ker L̃) |
 | Example 5 | `Examples.Example5.network`, `Examples.Example5.consistent`, `Examples.Example5.connected`, `Examples.Example5.finrank_globalSections`, `Examples.Example5.finrank_le_sanity` | `Examples.lean`, `Sanity.lean` | proved, with exact matrices |
 
 ### Sections 6.7 and 6.8
@@ -141,7 +150,9 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Eq. (12): couplings `Π(w_i, w_j)` | `Coupling`, `productCoupling_mem` | `Learning.lean` | defined; non-empty |
 | Problem (P1) and its reduction to local problems | `P1Feasible`, `p1_solution` | `Learning.lean` | proved |
 | Compositionality used by the search (Sec. 7.1) | `pushforward_comp`, `CLCA.AbstractsMixture.comp`, `CLCA.comp_isStiefel` | `Learning.lean`, `CLCA.lean` | proved |
-| Eq. (43) (W₂ between Gaussians), Eq. (44) (MPW₂), Problem (P2) | none | | out of scope: matrix square roots and optimal transport |
+| Eq. (43): W₂² between Gaussians | `gaussianW2Sq`, `gaussianW2Sq_self`, `gaussianW2Sq_isotropic` | `Wasserstein.lean` | defined by the closed formula (not derived from optimal transport); zero on equal Gaussians, isotropic case proved |
+| Eq. (44): MPW₂ | `componentW2Sq`, `mpwCost`, `mpw2`, `mpw2_le_zero_of_eq_map` | `Wasserstein.lean` | defined as an infimum in `EReal`; `MPW₂ ≤ 0` for an exact Stiefel pushforward proved. Non-negativity of W₂² is not proved |
+| Problem (P2) and its reduction to local problems | `P2Feasible`, `p2_solution`, `p2_feasible_of_eq_map` | `Wasserstein.lean` | proved |
 | Secs. 7.1, 7.2 (search, local solver), Secs. 8, 9 (experiments, finance) | none | | out of scope: algorithms and experiments |
 
 ### Teaching examples
@@ -156,6 +167,8 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Path of three | `PathOfThree` | kernel vectors of `L̃` that are neither sections nor fixed points; identity edges break Eq. (11) |
 | Chain `3, 2, 1` | `Chain` | the same failure of Theorem 25 on a network that meets the paper's hypotheses |
 | Reversed chain | `ReversedChain` | same Gaussian law, different interventions |
+| Two components | `TwoComponents` | the two-node network plus an isolated node; both bounds of Remark 21 |
+| Two-node mixture | `TwoNodesMixture` | a Gaussian mixture and its exact pushforward, with `MPW₂ ≤ 0` |
 
 ### Sanity theorems
 
@@ -172,6 +185,10 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | `CLCA.abstract_solution`, `CLCA.abstractsMixture_solution` | `BridgeSanity.keepFirst_sanity` |
 | `Chain.u_not_fixed` (Theorem 25's hypotheses hold) | `Chain.consistent`, `Chain.connected`, `Chain.heatWeights_keep_pos` |
 | `not_theorem20Forward` (Theorem 20's hypotheses hold) | `Examples.Wedge.consistent`, `Examples.Wedge.connected`, `Examples.Wedge.params` |
+| `theorem17_forward` | `Chain.theorem17_forward_sanity` (every hypothesis, with CK at a non-zero global section) |
+| `remark21` | `TwoComponents.remark21_sanity` |
+| `mpw2_le_zero_of_eq_map`, `p2_feasible_of_eq_map` | `TwoNodesMixture.mpw2_le_zero`, `TwoNodesMixture.p2_feasible` |
+| `Chain.not_eq38` (Theorem 25's hypotheses hold) | `Chain.theorem25_covariance_sanity` |
 
 ## Bridge theorems
 
@@ -207,8 +224,8 @@ Items 1 and 2 are gaps in the proofs that the paper's Definition 7 closes. This 
 poset as a category with at most one arrow between two objects, as the paper says ("Each poset can
 be read as a category having at most one arrow between any two distinct objects"). If the source
 were read as the free category on the transitive reduction, functoriality would force nothing, the
-Diamond would be allowed, and items 1 and 2 would be errors. Item 3 is a gap in the proof whose
-statement we could neither prove nor refute for the paper's CANs. The other items are errors in the
+Diamond would be allowed, and items 1 and 2 would be errors. Item 3 is a gap in the proof
+whose statement we prove for the paper's CANs by another route. The other items are errors in the
 statements, proofs or numbers as printed.
 
 The paper's hypotheses on a CAN, as we read them: consistency and connectivity; a poset built by
@@ -235,21 +252,20 @@ items 4, 5, 6 and 8 meet all of these.
    from `finrank_globalSections_eq_dim_iff`. That last step is a prose argument; we do not
    formalize the functor. So this is a missing hypothesis in the statement as read edge by edge,
    not an error for the paper's CANs.
-3. **Theorem 17, "⇒", is open.** The proof treats only a "W.l.o.g." path `MCMu ∼ MCMm ∼ MCMN` of
-   length two: by Lemma 28 the coarsest embedding factors as `VmN = Vmu VuN`, so Eq. (11) should
-   contain `u ⩽ N`. We argue by hand that this step is sound in that configuration under strict
-   relevance: every row of `VmN` and of `Vmu` has exactly one non-zero entry, and row `x` of
-   `VmN = Vmu VuN` is a non-zero multiple of the row of `VuN` for the cell of `x`. So every row of
-   `VuN = VmuᵀVmN` has exactly one non-zero entry too, and `VuN` is itself a CLCA. The proof does not cover longer paths or several
-   intermediate nodes, and we did not settle the general case. For a network given by its edges the
-   direction fails: in `Examples.Unreachable` the side node is not reachable from the coarsest node,
-   yet `dim ker L = 1 = h` (`Examples.Unreachable.finrank_globalSections_eq_one`). That network lies
-   outside the paper's hypotheses. If the factor `(1, 0)ᵀ` (`Examples.Unreachable.vSide_mul`) counts
-   as a CLCA, Eq. (11) puts the side node below the coarsest one, which makes it reachable. If CLCAs
-   must make every variable relevant, the embeddings `Examples.Unreachable.vSide` and
-   `Examples.Unreachable.vCoarsest` have zero rows and the network is not a CAN. The corrected
-   statement replaces reachability by compatible composite embeddings
-   (`finrank_globalSections_eq_dim_iff`).
+3. **Theorem 17, "⇒", has a gap in its proof but holds.** The proof treats only a "W.l.o.g."
+   path `MCMu ∼ MCMm ∼ MCMN` of length two: by Lemma 28 the coarsest embedding factors as
+   `VmN = Vmu VuN`, so Eq. (11) should contain `u ⩽ N`. It does not cover longer paths or several
+   intermediate nodes. We prove the direction for any connected, consistent CAN under the paper's
+   hypotheses (`theorem17_forward`). A kernel of dimension `h` gives composite embeddings `P_w`
+   from the top agent, compatible with every edge (`finrank_globalSections_eq_dim_iff`). Being a
+   strictly relevant Stiefel matrix whose transpose maps CK passes along every edge in both
+   directions (`isCLCAFrame_fine_iff`), so every `P_w` is a CLCA and Eq. (11) puts `w ⩽ top`.
+   With distinct dimensions, `w ⩽ top` is a chain of covers, and each cover is an edge
+   (`orientedReachable_of_abstractsCK`). Definition 7 is not used. For a network given by its
+   edges the direction fails: in `Examples.Unreachable` the side node is not reachable from the
+   coarsest node, yet `dim ker L = 1 = h` (`Examples.Unreachable.finrank_globalSections_eq_one`).
+   That network lies outside the paper's hypotheses: its embeddings `Examples.Unreachable.vSide`
+   and `Examples.Unreachable.vCoarsest` have zero rows.
 4. **Lemma 18 at λ_i = 1.** "Let χ ∈ Fix (ccλ (id, L)), with λ ∈ [0, 1]^N. Then, χ = L(χ)." With
    `λ_i = 1` the update is the identity, so every cochain is fixed
    (`TwoNodesCK.lemma18_fails_at_one`). It holds for `λ_i < 1` (`lemma18`).
@@ -299,8 +315,11 @@ items 4, 5, 6 and 8 meet all of these.
    convergence by itself. Convergence does hold for all shares with `a_ii > 0`
    (`meanDynamicsConverges`): the step does not increase the largest node length, and it is an
    average `a I + (1 - a) T`, so no eigenvalue other than `1` has modulus one. For heat shares the
-   limit is the orthogonal projection onto the global sections (`meanStep_tendsto`). We also note, without formalizing it, that Eq. (38)
-   places each limit covariance in a finite set of matrices rather than in their span.
+   limit is the orthogonal projection onto the global sections (`meanStep_tendsto`). Eq. (38)
+   also fails. It places each limit covariance among the matrices `½ (u_i u_jᵀ + u_j u_iᵀ)` built
+   from a basis of ker L̃. Under the paper's covariance recursion (Eq. 92), the covariances
+   `s² v_n v_nᵀ` of a global section `v` are fixed. On the chain, where `k = 1`, they are not of
+   that form for `s ≠ 0` (`Chain.not_eq38`).
 9. **Example 5, Equation (39).** The printed matrices are not Stiefel: the rows `(0.83, 0, 0.56)`
    and `(0, 0.29, 0.96)` have squared norms `1.0025` and `1.0057`. We keep the sparsity pattern and
    use the unit vectors `(3/5, 0, 4/5)` and `(0, 3/5, 4/5)` (`Examples.Example5.v12`,
@@ -319,7 +338,9 @@ items 4, 5, 6 and 8 meet all of these.
 4. A network is given by its edges and their embeddings (`CausalAbstractionNetwork`), not built
    from the transitive reduction of a poset of abstractions, and the functors of Definitions 7 and
    8 are not formalized. Embeddings respect no partition structure at the network level, and
-   nothing enforces Eq. (11). So our examples may leave the paper's hypotheses. Every deviation:
+   nothing enforces Eq. (11). `Theorem17.lean` states Eq. (11) and strict relevance as explicit
+   hypotheses (`AbstractsCK`, `IsStrictlyRelevant`). So our examples may leave the paper's
+   hypotheses. Every deviation:
    * `Examples.Diamond` violates Definition 7 (two paths with different composites) and strict
      CLCA relevance (its embeddings have zero rows).
    * `Examples.Unreachable` violates strict relevance (`Examples.Unreachable.vSide` and

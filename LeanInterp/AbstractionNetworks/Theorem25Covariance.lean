@@ -193,26 +193,10 @@ open CausalAbstractionNetwork
 theorem degree_ne_zero (v : Node) : network.toSheaf.degree v ≠ 0 := by
   cases v <;> simp [degree_a, degree_b, degree_c]
 
-/-- The composite embeddings from the coarsest agent `c`: `V_ab V_bc` at `a`, `V_bc` at `b` and the
-identity at `c`. -/
-noncomputable def compositeEmbeddings : network.CompositeEmbeddings .c where
-  map
-    | .a => vab * vbc
-    | .b => vbc
-    | .c => 1
-  map_self := rfl
-  map_edge
-    | .ab => rfl
-    | .bc => (Matrix.mul_one vbc).symm
-
-/-- The global sections of the chain form a line. -/
-theorem finrank_globalSections : finrank ℝ network.toSheaf.globalSections = 1 :=
-  (network.finrank_globalSections_eq_dim_iff connected consistent .c).2 ⟨compositeEmbeddings⟩
-
 /-- **`k = 1` on the chain:** the kernel of the normalized Laplacian is a line. -/
 theorem finrank_ker_normalizedLaplacian :
     finrank ℝ (LinearMap.ker network.toSheaf.normalizedLaplacian) = 1 := by
-  rw [network.toSheaf.finrank_ker_normalizedLaplacian degree_ne_zero, finrank_globalSections]
+  rw [network.toSheaf.finrank_ker_normalizedLaplacian degree_ne_zero, finrank_globalSections_eq_one]
 
 /-- The covariances `Σ_n = s² v_n v_nᵀ` of the global section `v` with `v_c = 1`: the covariances
 of the pushforwards of `N(0, s²)` at the coarsest agent. -/

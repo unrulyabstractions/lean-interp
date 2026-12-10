@@ -202,30 +202,6 @@ open Matrix
 
 variable {ℓ h : ℕ}
 
-/-- The transpose of a real matrix is the adjoint of its map between Euclidean spaces:
-`⟪y, Vᵀ x⟫ = ⟪V y, x⟫`. -/
-theorem inner_toEuclideanLin_transpose (V : Matrix (Fin ℓ) (Fin h) ℝ)
-    (y : EuclideanSpace ℝ (Fin h)) (x : EuclideanSpace ℝ (Fin ℓ)) :
-    ⟪y, toEuclideanLin Vᵀ x⟫_ℝ = ⟪toEuclideanLin V y, x⟫_ℝ := by
-  rw [← conjTranspose_eq_transpose_of_trivial, toEuclideanLin_conjTranspose_eq_adjoint,
-    LinearMap.adjoint_inner_right]
-
-/-- The map of a product of matrices is the composite of their maps. -/
-theorem toEuclideanLin_mul_apply {k : ℕ} (A : Matrix (Fin ℓ) (Fin h) ℝ)
-    (B : Matrix (Fin h) (Fin k) ℝ) (y : EuclideanSpace ℝ (Fin k)) :
-    toEuclideanLin (A * B) y = toEuclideanLin A (toEuclideanLin B y) := by
-  apply WithLp.ofLp_injective 2
-  simp [Matrix.ofLp_toLpLin, Matrix.mulVec_mulVec]
-
-/-- **A Stiefel embedding keeps lengths:** `‖V y‖ = ‖y‖` when `Vᵀ V = I`. -/
-theorem IsStiefel.norm_toEuclideanLin {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V)
-    (y : EuclideanSpace ℝ (Fin h)) : ‖toEuclideanLin V y‖ = ‖y‖ := by
-  have hsq : ‖toEuclideanLin V y‖ ^ 2 = ‖y‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
-      ← inner_toEuclideanLin_transpose, ← toEuclideanLin_mul_apply, hV]
-    simp
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hsq
-
 /-- The quadratic form of the compression `Vᵀ C V` at `y` is the quadratic form of `C` at `V y`. -/
 theorem inner_compression (V : Matrix (Fin ℓ) (Fin h) ℝ) (C : Matrix (Fin ℓ) (Fin ℓ) ℝ)
     (y : EuclideanSpace ℝ (Fin h)) :

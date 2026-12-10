@@ -132,14 +132,6 @@ theorem isStiefel_mul_iff {ℓ m h : ℕ} {V : Matrix (Fin ℓ) (Fin m) ℝ} (hV
   unfold IsStiefel
   rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Vᵀ, hV, Matrix.one_mul]
 
-/-- The map of a matrix product is the composite of the maps. -/
-theorem toEuclideanLin_mul_eq_comp {l m n : ℕ} (A : Matrix (Fin l) (Fin m) ℝ)
-    (B : Matrix (Fin m) (Fin n) ℝ) :
-    ⇑(Matrix.toEuclideanLin (A * B)) = Matrix.toEuclideanLin A ∘ Matrix.toEuclideanLin B := by
-  funext y
-  apply WithLp.ofLp_injective 2
-  simp [Matrix.ofLp_toLpLin, Matrix.mulVec_mulVec]
-
 /-! ## The order of Equation (11) and its covers -/
 
 /-- A **cover** of a relation `R`: `R i j` with `i ≠ j` and nothing strictly in between. The
@@ -247,7 +239,10 @@ theorem map_compositeEmbedding_edge {χ : G.CKCochain}
     (P : G.CompositeEmbeddings top) (e : E) :
     (χ (G.fine e)).map (Matrix.toEuclideanLin (P.map (G.fine e))ᵀ) =
       (χ (G.coarse e)).map (Matrix.toEuclideanLin (P.map (G.coarse e))ᵀ) := by
-  rw [← hχ e, P.map_edge e, Matrix.transpose_mul, toEuclideanLin_mul_eq_comp, abstractPush,
+  have hcomp : ⇑(Matrix.toEuclideanLin ((P.map (G.coarse e))ᵀ * (G.embedding e)ᵀ)) =
+      Matrix.toEuclideanLin (P.map (G.coarse e))ᵀ ∘ Matrix.toEuclideanLin (G.embedding e)ᵀ :=
+    funext (toEuclideanLin_mul_apply _ _)
+  rw [← hχ e, P.map_edge e, Matrix.transpose_mul, hcomp, abstractPush,
     Measure.map_map (CausalAbstractionNetwork.measurable_toEuclideanLin _)
       (CausalAbstractionNetwork.measurable_toEuclideanLin _)]
 
@@ -381,22 +376,6 @@ theorem covers_are_edges (i j : Node) (hcov : IsCover (network.AbstractsCK secti
   · exact absurd hle (by decide)
   · exact absurd hle (by decide)
   · exact absurd rfl hne
-
-/-- The composite embeddings from the coarsest agent `c`: `V_ab V_bc` at `a`, `V_bc` at `b`. -/
-noncomputable def compositeFromC : network.CompositeEmbeddings .c where
-  map
-    | .a => vab * vbc
-    | .b => vbc
-    | .c => 1
-  map_self := rfl
-  map_edge := by
-    rintro (_ | _)
-    · rfl
-    · exact (Matrix.mul_one vbc).symm
-
-/-- The global sections of the chain form a line: `m(µ₀) = h = 1`. -/
-theorem finrank_globalSections_eq_one : finrank ℝ network.toSheaf.globalSections = 1 :=
-  (network.finrank_globalSections_eq_dim_iff connected consistent .c).2 ⟨compositeFromC⟩
 
 /-- **Sanity for `theorem17_forward`.** On the chain, with CK at the non-zero global section,
 every hypothesis holds: connected, consistent, relevant embeddings, edges that map CK, distinct

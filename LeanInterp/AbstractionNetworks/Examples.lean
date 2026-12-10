@@ -11,8 +11,9 @@ These examples show what global sections are, on networks small enough to comput
   pattern. The paper's printed columns are not unit vectors, and ours point in different
   directions. The global sections form a line, as the paper says (`finrank_globalSections`).
 * `Chain`: agents with three, two and one variables on a chain `a ⩽ b ⩽ c`. It meets every
-  hypothesis the paper puts on a CAN, and its global sections form a line (`Chain.sec_mem`). It
-  is the network behind the findings on Theorems 19 and 25.
+  hypothesis the paper puts on a CAN, and its global sections form a line (`Chain.sec_mem`,
+  `Chain.finrank_globalSections_eq_one`). It is the network behind the findings on Theorems 17,
+  19 and 25.
 
 The networks behind the gaps and errors in Theorems 16, 17 and 20 are in `Counterexamples.lean`.
 This file also provides two small tools for them: `stiefel_tac` checks orthonormal columns entry
@@ -86,7 +87,7 @@ noncomputable def frame : network.CompositeEmbeddings .coarse where
 
 /-- **A network with non-trivial global sections.** The global sections form a line: every coarse
 value `t` gives the section "fine agent holds `(3t/5, 4t/5)`, coarse agent holds `t`". -/
-theorem finrank_globalSections_eq_one : finrank ℝ network.toSheaf.globalSections = 1 :=
+theorem finrank_globalSections_eq_one : Module.finrank ℝ network.toSheaf.globalSections = 1 :=
   (network.finrank_globalSections_eq_dim_iff connected consistent .coarse).2 ⟨frame⟩
 
 end TwoNodes
@@ -351,5 +352,20 @@ theorem sec_mem : sec ∈ network.toSheaf.globalSections := by
   rintro (_ | _)
   · exact vab_secB.symm
   · exact vbc_secC.symm
+
+/-- The composite embeddings from the coarsest agent `c`: `V_ab V_bc` at `a`, `V_bc` at `b`. -/
+noncomputable def frame : network.CompositeEmbeddings .c where
+  map
+    | .a => vab * vbc
+    | .b => vbc
+    | .c => 1
+  map_self := rfl
+  map_edge
+    | .ab => rfl
+    | .bc => (Matrix.mul_one vbc).symm
+
+/-- The global sections of the chain form a line: `dim ker L = h = 1`. -/
+theorem finrank_globalSections_eq_one : Module.finrank ℝ network.toSheaf.globalSections = 1 :=
+  (network.finrank_globalSections_eq_dim_iff connected consistent .c).2 ⟨frame⟩
 
 end AbstractionNetworks.Chain

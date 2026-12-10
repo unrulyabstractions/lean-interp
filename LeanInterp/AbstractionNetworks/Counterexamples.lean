@@ -285,11 +285,12 @@ def composite : network.CompositeEmbeddings .coarsest where
 /-- **For a network given by its edges, "`m(µ₀) = h` ⇒ reachable" fails.** The global sections
 have the largest possible dimension, the dimension `1` of the coarsest agent, although the side
 agent is not reachable from it (`not_reachable`). This does not refute Theorem 17 for the paper's
-CANs. The coarsest embedding factors through the side embedding (`vSide_mul`), so the CK of the
-coarsest agent is an abstraction of the side agent's CK. If that map counts as a CLCA, Eq. (11)
-puts `side ⩽ coarsest` in the poset and the side agent is reachable; this is the step of the
-paper's proof through Lemma 28. If CLCAs must make every variable relevant, `vSide` and
-`vCoarsest` have zero rows and the network is not a CAN at all. -/
+CANs, where this direction holds (`theorem17_forward`). The coarsest embedding factors through
+the side embedding (`vSide_mul`), so the CK of the coarsest agent is an abstraction of the side
+agent's CK. If that map counts as a CLCA, Eq. (11) puts `side ⩽ coarsest` in the poset and the
+side agent is reachable; this is the step of the paper's proof through Lemma 28. If CLCAs must
+make every variable relevant, `vSide` and `vCoarsest` have zero rows and the network is not a CAN
+at all. -/
 theorem finrank_globalSections_eq_one : finrank ℝ network.toSheaf.globalSections = 1 :=
   (network.finrank_globalSections_eq_dim_iff connected consistent .coarsest).2 ⟨composite⟩
 

@@ -45,21 +45,6 @@ variable {N E : Type*} [Fintype N] [Fintype E] [DecidableEq N] {G : CausalAbstra
 
 /-! ## Embeddings keep lengths, abstractions shorten them -/
 
-/-- Abstracting an embedded vector gives it back, for a Stiefel embedding. -/
-theorem toEuclideanLin_transpose_apply {m n : ℕ} {V : Matrix (Fin m) (Fin n) ℝ} (hV : IsStiefel V)
-    (y : EuclideanSpace ℝ (Fin n)) :
-    Matrix.toEuclideanLin Vᵀ (Matrix.toEuclideanLin V y) = y := by
-  apply WithLp.ofLp_injective 2
-  simp [Matrix.ofLp_toLpLin, hV.transpose_mulVec_mulVec]
-
-/-- A Stiefel embedding keeps lengths: `‖V y‖ = ‖y‖`. -/
-theorem norm_toEuclideanLin_of_isStiefel {m n : ℕ} {V : Matrix (Fin m) (Fin n) ℝ}
-    (hV : IsStiefel V) (y : EuclideanSpace ℝ (Fin n)) : ‖Matrix.toEuclideanLin V y‖ = ‖y‖ := by
-  have hinner : ‖Matrix.toEuclideanLin V y‖ ^ 2 = ‖y‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
-      ← LinearMap.adjoint_inner_right, adjoint_toEuclideanLin, toEuclideanLin_transpose_apply hV]
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hinner
-
 /-- The abstraction of a Stiefel embedding shortens lengths: `‖Vᵀ x‖ ≤ ‖x‖`. Indeed
 `‖Vᵀ x‖² = ⟪V Vᵀ x, x⟫ ≤ ‖V Vᵀ x‖ ‖x‖ = ‖Vᵀ x‖ ‖x‖`. -/
 theorem norm_toEuclideanLin_transpose_le {m n : ℕ} {V : Matrix (Fin m) (Fin n) ℝ}
@@ -69,7 +54,7 @@ theorem norm_toEuclideanLin_transpose_le {m n : ℕ} {V : Matrix (Fin m) (Fin n)
     have h1 : ‖z‖ ^ 2 = ⟪Matrix.toEuclideanLin V z, x⟫ := by
       rw [← real_inner_self_eq_norm_sq, ← LinearMap.adjoint_inner_right, adjoint_toEuclideanLin,
         Matrix.transpose_transpose, real_inner_comm]
-    rw [h1, ← norm_toEuclideanLin_of_isStiefel hV z]
+    rw [h1, ← hV.norm_toEuclideanLin z]
     exact real_inner_le_norm _ _
   nlinarith [norm_nonneg z, norm_nonneg x]
 
@@ -128,7 +113,7 @@ theorem norm_meanStep_apply_le [Finite N] (hG : G.IsConsistent) (W : MeanWeights
       (x (G.coarse e))) : G.toSheaf.Cochain0) i‖ ≤ if G.fine e = i then W.down e * c else 0 := by
     intro e
     refine norm_single_apply_le _ _ _ ?_
-    rw [norm_smul, Real.norm_of_nonneg (hdown e), norm_toEuclideanLin_of_isStiefel (hG e)]
+    rw [norm_smul, Real.norm_of_nonneg (hdown e), (hG e).norm_toEuclideanLin]
     exact mul_le_mul_of_nonneg_left (hx _) (hdown e)
   have hcoarse : ∀ e, ‖(PiLp.single 2 (G.coarse e) (W.up e • Matrix.toEuclideanLin
       (G.embedding e)ᵀ (x (G.fine e))) : G.toSheaf.Cochain0) i‖ ≤

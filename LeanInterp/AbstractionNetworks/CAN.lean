@@ -228,7 +228,8 @@ composites along all paths agree and are compatible with every edge. For a netwo
 its edges, reachability is not sufficient (`Examples.Diamond.finrank_globalSections_eq_zero`, a
 network that violates Definition 7). Nor is it necessary for such a network
 (`Examples.Unreachable.finrank_globalSections_eq_one`); that network lies outside the paper's
-hypotheses, so it does not refute Theorem 17 for the paper's CANs. -/
+hypotheses. Under those hypotheses the direction "`m(µ₀) = h` ⇒ reachable" holds
+(`theorem17_forward` in `Theorem17.lean`). -/
 theorem finrank_globalSections_eq_dim_iff [Finite N] (hconn : G.toSheaf.graph.Connected)
     (hG : G.IsConsistent) (v : N) :
     finrank ℝ G.toSheaf.globalSections = G.dim v ↔ Nonempty (G.CompositeEmbeddings v) := by
