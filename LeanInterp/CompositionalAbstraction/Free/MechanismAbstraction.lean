@@ -1,8 +1,8 @@
-import LeanInterp.CompositionalAbstraction.Free.MechanismCD
+import LeanInterp.CompositionalAbstraction.Free.Partition
 import LeanInterp.CompositionalAbstraction.Free.DiagramInterp
 
 /-!
-# Mechanism-level causal abstraction (Definition 50, Theorem 51, Lemma 52)
+# Constructive abstraction and naturality on the boxes (Section 6.2, Theorem 51 (2) ⇔ (3))
 
 A constructive abstraction `(π, τ)` is **mechanism-level** when it lifts to the mechanisms: each
 high-level box `c_X` has a low-level diagram `π^S(c_X)` that implements it, and `τ` commutes with
@@ -10,13 +10,12 @@ the boxes (Equation (51)):
 
   `τ_X ∘ [π^S(c_X)]_L = [c_X]_H ∘ τ_{Pa(X)}`.
 
-Theorem 51 says that this happens exactly when the partition is structurally well-behaved
-(Definition 50): simple for `Cart(S)`, extra-simple for `Markov(S)`, and extra-simple and full
-for `CD(S)`.
+This file relates Definition 24 to Equation (51), in the semantics category `Type`. Definition 50,
+Theorem 51 and Lemma 52 themselves are in `Free/Theorem51.lean`.
 
 ## Encoding
 
-We work in the semantics category `Type`, with deterministic models (`FreeCart.TypeModel`).
+We work with deterministic models (`FreeCart.TypeModel`).
 
 * `FreeCart.TypeModel.Solves M T r`: the total setting `r` solves the model `M` opened at `T`.
   Every non-input variable outside `T` takes the value of its mechanism at its parents. Solutions
@@ -39,15 +38,6 @@ We work in the semantics category `Type`, with deterministic models (`FreeCart.T
   box images that are normalised network diagrams.
 * `canonicalBoxes`: a simple `π` has box images `π^S(c_X)`, the normalised network diagrams of
   Remark 56.
-* `theorem51`: Theorem 51, (1) ⇔ (2), in `Cart(S)` and `Markov(S)`.
-* `IsMechanismLevel.isConstructive_isWellBehaved`, `mechanismLevel_cd_of_isStronglyFull`: the
-  `CD(S)` case, where (1) implies (2) and (3), (2) and (3) are equivalent, and (2) gives (1) under
-  strong fullness. The paper's proof of (2) ⇒ (1) uses Proposition 67, whose `CD(S)` sufficiency
-  fails (finding 6 of STATUS.md).
-* `lemma52`: Lemma 52, with the box images assumed to be normalised network diagrams.
-
-Universal properties are not used: the free structure categories are the term model of
-`Free/Diagram.lean`, and the semantics of a diagram is `Diagram.interp`.
 -/
 
 namespace CompositionalAbstraction.Free
@@ -265,191 +255,6 @@ noncomputable def canonicalBoxes (hs : π.IsSimple) :
 theorem canonicalBoxes_isNormalisedNetworkMap (hs : π.IsSimple) :
     π.IsNormalisedNetworkMap (canonicalBoxes hs) :=
   fun _ _ ↦ ⟨Diagram.net_isNetwork _ _, Diagram.net_isNormalised _ _⟩
-
-/-! ## Definition 50 -/
-
-/-- The three choices of free structure category in Definition 50. -/
-inductive StructureKind
-  /-- The free Cartesian category `Cart(S)`: deterministic boxes. -/
-  | cart
-  /-- The free Markov category `Markov(S)`: boxes are channels. -/
-  | markov
-  /-- The free cd-category `CD(S)`. -/
-  | cd
-
-/-- **Definition 50, for partitions.** `π` is structurally well-behaved when it is simple for
-`Cart(S)`, extra-simple for `Markov(S)`, and extra-simple and full for `CD(S)`. The conditions on
-inputs, outputs and disjointness are part of `Partition`. -/
-def IsWellBehaved (π : Partition L H) : StructureKind → Prop
-  | .cart => π.IsSimple
-  | .markov => π.IsExtraSimple
-  | .cd => π.IsExtraSimple ∧ π.IsFull
-
-/-- **Definition 50, for functors.** `π^S` is structurally well-behaved when each box image is a
-normalised network diagram and the partition it induces is structurally well-behaved. -/
-def IsFunctorWellBehaved (k : StructureKind)
-    (F : BoxMap L.toCausalSignature H.toCausalSignature π.cell) : Prop :=
-  π.IsNormalisedNetworkMap F ∧ π.IsWellBehaved k
-
-/-- Equation (52) for all Do-queries, in the structure category of kind `k`. -/
-def Square (k : StructureKind) (F : BoxMap L.toCausalSignature H.toCausalSignature π.cell) :
-    Prop :=
-  match k with
-  | .cart => π.SquareCart F
-  | .markov => π.SquareMarkov F
-  | .cd => π.SquareCD F
-
-/-- A structurally well-behaved partition is simple, in each case. -/
-theorem IsWellBehaved.isSimple {k : StructureKind} (h : π.IsWellBehaved k) : π.IsSimple := by
-  cases k with
-  | cart => exact h
-  | markov => exact IsExtraSimple.isSimple h
-  | cd => exact IsExtraSimple.isSimple h.1
-
-/-- **Proposition 67, packaged with Definition 50.** For box images that are normalised network
-diagrams, and with every high-level non-input an output, Equation (52) implies that `π` is
-structurally well-behaved, in each case. -/
-theorem isWellBehaved_of_square {k : StructureKind}
-    {F : BoxMap L.toCausalSignature H.toCausalSignature π.cell}
-    (hF : π.IsNormalisedNetworkMap F) (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X)
-    (h : π.Square k F) : π.IsWellBehaved k := by
-  cases k with
-  | cart => exact isSimple_of_square_cart hF hout h
-  | markov => exact isExtraSimple_of_square_markov hF hout h
-  | cd => exact ⟨isExtraSimple_of_square_cd hF hout h, isFull_of_square_cd hout h⟩
-
-/-! ## Theorem 51 -/
-
-/-- **A mechanism-level causal abstraction** `(π, π^S, τ)` (Theorem 51 (1)): box images that are
-normalised network diagrams, Equation (52) for all Do-queries in the structure category of kind
-`k`, Equation (51), and a constructive abstraction `(π, τ)`. -/
-def IsMechanismLevel (k : StructureKind)
-    (F : BoxMap L.toCausalSignature H.toCausalSignature π.cell) (τ : TauMap π ML MH) : Prop :=
-  π.IsNormalisedNetworkMap F ∧ π.Square k F ∧ IsNatural F τ ∧ IsConstructive τ
-
-/-- (1) ⇒ (2) of Theorem 51, in every case. -/
-theorem IsMechanismLevel.isConstructive_isWellBehaved {k : StructureKind}
-    {F : BoxMap L.toCausalSignature H.toCausalSignature π.cell} {τ : TauMap π ML MH}
-    (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) (h : IsMechanismLevel k F τ) :
-    IsConstructive τ ∧ π.IsWellBehaved k :=
-  ⟨h.2.2.2, isWellBehaved_of_square h.1 hout h.2.1⟩
-
-/-- (2) ⇔ (3) of Theorem 51, in every case: a constructive abstraction with a structurally
-well-behaved partition is the same as a structurally well-behaved `π^S` with Equation (51). -/
-theorem isConstructive_isWellBehaved_iff (k : StructureKind)
-    (hinh : ∀ v, L.IsInput v → Nonempty (ML.Val v)) (τ : TauMap π ML MH) :
-    (IsConstructive τ ∧ π.IsWellBehaved k) ↔
-      ∃ F, IsFunctorWellBehaved k F ∧ IsNatural F τ := by
-  constructor
-  · rintro ⟨hc, hw⟩
-    have hF := canonicalBoxes_isNormalisedNetworkMap hw.isSimple
-    exact ⟨_, ⟨hF, hw⟩, isNatural_of_isLocallyNatural hF hinh hc.isLocallyNatural⟩
-  · rintro ⟨F, ⟨hF, hw⟩, hn⟩
-    exact ⟨isConstructive_of_isNatural hF hw.isSimple hn, hw⟩
-
-/-- **Theorem 51, `Cart(S)` and `Markov(S)`**, in `Type`. Let every high-level non-input be an
-output and every low-level input have a value. Then a constructive abstraction `(π, τ)` extends to
-a mechanism-level one exactly when `π` is simple (for `Cart(S)`) or extra-simple (for
-`Markov(S)`). Together with `isConstructive_isWellBehaved_iff` this gives (1) ⇔ (2) ⇔ (3). -/
-theorem theorem51 (k : StructureKind) (hk : k ≠ .cd) (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X)
-    (hinh : ∀ v, L.IsInput v → Nonempty (ML.Val v)) (τ : TauMap π ML MH) :
-    (∃ F, IsMechanismLevel k F τ) ↔ (IsConstructive τ ∧ π.IsWellBehaved k) := by
-  refine ⟨fun ⟨_, h⟩ ↦ h.isConstructive_isWellBehaved hout, fun ⟨hc, hw⟩ ↦ ?_⟩
-  have hF := canonicalBoxes_isNormalisedNetworkMap hw.isSimple
-  refine ⟨_, hF, ?_, isNatural_of_isLocallyNatural hF hinh hc.isLocallyNatural, hc⟩
-  cases k with
-  | cart => exact square_cart_of_isSimple hF hw
-  | markov => exact square_markov_of_isExtraSimple hF hw
-  | cd => exact absurd rfl hk
-
-/-- **Theorem 51, `CD(S)`, corrected.** A constructive abstraction whose partition is
-extra-simple and strongly full is mechanism-level in `CD(S)`. The paper asks only for
-extra-simple and full. Its proof goes through Proposition 67, whose `CD(S)` sufficiency fails
-(finding 6). We have not machine-checked that this implication itself fails under fullness. -/
-theorem mechanismLevel_cd_of_isStronglyFull (hinh : ∀ v, L.IsInput v → Nonempty (ML.Val v))
-    {τ : TauMap π ML MH} (hc : IsConstructive τ) (hes : π.IsExtraSimple)
-    (hsf : π.IsStronglyFull) : ∃ F, IsMechanismLevel .cd F τ := by
-  have hF := canonicalBoxes_isNormalisedNetworkMap hes.isSimple
-  exact ⟨_, hF, square_cd_of hF hes hsf,
-    isNatural_of_isLocallyNatural hF hinh hc.isLocallyNatural, hc⟩
-
-/-! ## Lemma 52 -/
-
-/-- If the box images are normalised network diagrams and every high-level non-input is an
-output, then `π^S(D_H)` being a network diagram forces `π` to be extra-simple. Here
-`D_H = |(V_out | V_in, Do(∅))|_H` is the network diagram of the whole high-level model. -/
-theorem isExtraSimple_of_subst_isNetwork
-    {F : BoxMap L.toCausalSignature H.toCausalSignature π.cell}
-    (hF : π.IsNormalisedNetworkMap F) (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X)
-    (h : ((H.doDiagram ∅ {X | H.IsOutput X}).subst F).IsNetwork) : π.IsExtraSimple := by
-  intro X Y hXY
-  rw [Set.disjoint_left]
-  intro v hvX hvY
-  by_cases hX : H.IsInput X
-  · have hv := mem_cellSet_singleton.1 (alpha_subset_of_input hX hvX)
-    by_cases hY : H.IsInput Y
-    · have hv' := mem_cellSet_singleton.1 (alpha_subset_of_input hY hvY)
-      rw [hv] at hv'
-      exact hXY (Option.some_injective _ hv')
-    · exact not_input_of_mem_alpha hF hY hvY ((π.input_iff v).2 ⟨X, hX, hv⟩)
-  by_cases hY : H.IsInput Y
-  · exact not_input_of_mem_alpha hF hX hvX
-      ((π.input_iff v).2 ⟨Y, hY, mem_cellSet_singleton.1 (alpha_subset_of_input hY hvY)⟩)
-  have hXA : X ∉ H.inputSet ∪ ∅ := by rintro (h | h) <;> [exact hX h; exact h]
-  have hYA : Y ∉ H.inputSet ∪ ∅ := by rintro (h | h) <;> [exact hY h; exact h]
-  obtain ⟨k, -, -, -, hk, -⟩ :=
-    exists_subst_node_of_alpha (F := F) (O := {X | H.IsOutput X}) hXA (hout X hX) hvX
-  obtain ⟨k', -, -, -, hk', -⟩ :=
-    exists_subst_node_of_alpha (F := F) (O := {X | H.IsOutput X}) hYA (hout Y hY) hvY
-  have hpp := h.1 (hk.trans hk'.symm)
-  have := congrArg (fun p : ((H.doDiagram ∅ {X | H.IsOutput X}).subst F).Node ↦ p.1.val) hpp
-  exact hXY this
-
-/-- **Lemma 52**, for box images that are normalised network diagrams. With every high-level
-non-input an output, `π` is extra-simple (so `π^S` is structurally well-behaved for
-`Markov(S)`) iff `π^S(D_H)` is a network diagram. The paper also derives, in the converse
-direction, that each box image is a normalised network diagram in `Markov(S)`; we assume it. -/
-theorem lemma52 {F : BoxMap L.toCausalSignature H.toCausalSignature π.cell}
-    (hF : π.IsNormalisedNetworkMap F) (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) :
-    IsFunctorWellBehaved .markov F ↔
-      ((H.doDiagram ∅ {X | H.IsOutput X}).subst F).IsNetwork :=
-  ⟨fun h ↦ subst_isNetwork hF h.2 _ (H.doDiagram_isNetwork _ _),
-    fun h ↦ ⟨hF, isExtraSimple_of_subst_isNetwork hF hout h⟩⟩
-
-/-! ## Criteria for Definition 49 -/
-
-/-- If every low-level edge into the cell of a non-input `X` comes from `π(Pa(X))`, then `α(X)`
-is just the cell `π(X)`. -/
-theorem alpha_subset_cells_of_parents {X : H.Var}
-    (h : ∀ v ∈ π.cells {X}, ∀ w, L.Edge w v → w ∈ π.cells (H.parentSet X)) :
-    π.alpha X ⊆ π.cells {X} := by
-  rintro z ⟨x, hx, hp, -⟩
-  rcases hp.cases_tail with rfl | ⟨c, -, hcA, hcx⟩
-  · exact hx
-  · exact absurd (h x hx c hcx) hcA
-
-/-- **A criterion for extra-simplicity.** If every low-level edge into the cell of each non-input
-`X` comes from `π(Pa(X))`, then every `α(X)` is the cell `π(X)`, and `π` is extra-simple. -/
-theorem isExtraSimple_of_parents
-    (h : ∀ X, ¬ H.IsInput X → ∀ v ∈ π.cells {X}, ∀ w, L.Edge w v → w ∈ π.cells (H.parentSet X)) :
-    π.IsExtraSimple := by
-  have key : ∀ Z, π.alpha Z ⊆ π.cells {Z} := fun Z ↦ by
-    by_cases hZ : H.IsInput Z
-    · exact alpha_subset_of_input hZ
-    · exact alpha_subset_cells_of_parents (h Z hZ)
-  intro X Y hXY
-  refine Set.disjoint_left.2 fun v hX hY ↦ hXY ?_
-  exact Option.some_injective _
-    ((mem_cellSet_singleton.1 (key X hX)).symm.trans (mem_cellSet_singleton.1 (key Y hY)))
-
-/-- **A criterion for strong fullness.** If each low-level variable in the cell of a non-input
-parent `Y` of a non-input `X` has an edge into `π(X)`, then `π` is strongly full. -/
-theorem isStronglyFull_of_edges
-    (h : ∀ X, ¬ H.IsInput X → ∀ Y ∈ H.parentSet X, ¬ H.IsInput Y → ∀ v ∈ π.cells {Y},
-      ∃ z ∈ π.cells {X}, L.Edge v z) : π.IsStronglyFull := by
-  intro X hX Y hY hYin v hv
-  obtain ⟨z, hz, hvz⟩ := h X hX Y hY hYin v hv
-  exact ⟨z, hvz, π.cells_subset_alpha X hz⟩
 
 end Partition
 

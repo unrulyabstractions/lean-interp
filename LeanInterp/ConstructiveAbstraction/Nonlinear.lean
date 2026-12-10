@@ -1,4 +1,5 @@
 import LeanInterp.ConstructiveAbstraction.WellDefined
+import LeanInterp.ConstructiveAbstraction.Analysis.GlobalODE
 
 /-!
 # The nonlinear case: implementations from an ODE (Section 6 and Appendix C.5)
@@ -21,13 +22,10 @@ This file proves the mathematical content of that construction.
   Assumption 5 the formula `I_T(g_T(n)) = s_T(n) - g_T(n)` defines a function. It attains the
   macro shift on `U_T`, `s_T` solves the intervened model, and under Assumption 6 it is the only
   solution whose mechanism output lies in `U_T`.
-* `theorem6_bound` is Theorem 6: the error bound for a numerically approximated implementation.
 
-The ODE existence claim of Theorem 5 (a unique solution on `[0, T]` from constant rank and a
-growth bound) is stated as `Theorem5ODEExistence` and left open. Mathlib has the local
-Picard-Lindelöf theorem but no smoothness theory for Moore-Penrose pseudo-inverses and no global
-existence theorem from a linear growth bound. Algorithm 1 itself and the Euler-scheme `O(h)` claim
-are numerical and out of scope.
+`Theorem5.lean` proves that the ODE has a unique solution on `[0, T]` and chains these pieces into
+Theorem 5 and the correctness of Algorithm 1. `Theorem6.lean` bounds the error of a numerical
+implementation.
 -/
 
 namespace ConstructiveAbstraction
@@ -59,22 +57,6 @@ section Flow
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
-  [NormedSpace ℝ G] in
-/-- A derivative within `[0, T]` is a right derivative at every point of `[0, T)`. This is the
-form the mean value lemmas of Mathlib take. -/
-theorem hasDerivWithinAt_Ici_of_Icc {T : ℝ} {φ d : ℝ → E}
-    (h : ∀ t ∈ Icc 0 T, HasDerivWithinAt φ (d t) (Icc 0 T) t) :
-    ∀ t ∈ Ico 0 T, HasDerivWithinAt φ (d t) (Ici t) t := fun t ht ↦
-  (h t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
-
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
-  [NormedSpace ℝ G] in
-/-- A function with a derivative within `[0, T]` at every point of `[0, T]` is continuous there. -/
-theorem continuousOn_of_hasDerivWithinAt_Icc {T : ℝ} {φ d : ℝ → E}
-    (h : ∀ t ∈ Icc 0 T, HasDerivWithinAt φ (d t) (Icc 0 T) t) : ContinuousOn φ (Icc 0 T) :=
-  fun t ht ↦ (h t ht).continuousWithinAt
 
 /-- **The calculus core of Theorem 5.** Fix a noise value `n`. Write `g = f(·, n)` for the micro
 mechanism and `r = q(·, n)` for the macro noise, with derivatives `Dp`, `Dg`, `Dr`. Suppose the
@@ -191,106 +173,6 @@ theorem theorem5_construction {p : X → Xbar} {c : Xbar} (h5 : ConsistentInterv
     rw [hx'eq, hnn]
 
 end Construction
-
-/-! ## Theorem 5, the ODE existence claim (open) -/
-
-section Existence
-
-variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- The velocity `v` is the **minimum-norm solution** of `H v = c`: it solves the equation and no
-solution is shorter. This is `V = H† c` in Algorithm 1 and Theorem 5. -/
-def IsMinNormSolution (H : E →L[ℝ] F × G) (c : F × G) (v : E) : Prop :=
-  H v = c ∧ ∀ w, H w = c → ‖v‖ ≤ ‖w‖
-
-/-- **Theorem 5, the existence claim (stated, not proved).** Fix a noise value. Let `g = f(·, n)`,
-`p` and `r = q(·, n)` be twice continuously differentiable, let `H(x) = (Dp(x) - Dp(g x) ∘ Dg(x),
-Dr(x))` have constant rank with `c = (ī, 0)` in its range for every `x`, and let the minimum-norm
-velocity `V(x) = H(x)† c` grow at most linearly. Then for every initial state `x₀` and every
-`T > 0` the problem `∂ₜ s = V(s)`, `s(0) = x₀`, has a unique solution on `[0, T]`.
-
-The paper proves it from smoothness of the pseudo-inverse under constant rank, Picard-Lindelöf
-and Gronwall's inequality. Mathlib has the local Picard-Lindelöf theorem
-(`IsPicardLindelof.exists_eq_forall_mem_Icc_hasDerivWithinAt`) and Gronwall's inequality, but not
-the pseudo-inverse step or global existence from a growth bound, so this stays open. The
-uniformity of the growth constants over compact sets of noise values is dropped, because the noise
-value is fixed here.
-
-The spaces `E`, `F` and `G` are finite-dimensional, as in the paper (`ℝ^k`, `ℝ^k̄` and
-`N̄ = ℝ^k̄`). This hypothesis is needed: `Module.finrank` is `0` on an infinite-dimensional range,
-so without it the constant-rank hypothesis carries no information on infinite-dimensional
-spaces. -/
-def Theorem5ODEExistence [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] :
-    Prop :=
-  ∀ (p : E → F) (g : E → E) (r : E → G) (ibar : F) (V : E → E) (a b T : ℝ) (x₀ : E),
-    ContDiff ℝ 2 p → ContDiff ℝ 2 g → ContDiff ℝ 2 r →
-    (∀ x y, Module.finrank ℝ (LinearMap.range ((fderiv ℝ p x - (fderiv ℝ p (g x)).comp
-        (fderiv ℝ g x)).prod (fderiv ℝ r x) : E →ₗ[ℝ] F × G)) =
-      Module.finrank ℝ (LinearMap.range ((fderiv ℝ p y - (fderiv ℝ p (g y)).comp
-        (fderiv ℝ g y)).prod (fderiv ℝ r y) : E →ₗ[ℝ] F × G))) →
-    (∀ x, IsMinNormSolution ((fderiv ℝ p x - (fderiv ℝ p (g x)).comp (fderiv ℝ g x)).prod
-      (fderiv ℝ r x)) (ibar, 0) (V x)) →
-    (∀ x, ‖V x‖ ≤ a + b * ‖x‖) → 0 < T →
-    ∃ s : ℝ → E, s 0 = x₀ ∧ (∀ t ∈ Icc 0 T, HasDerivWithinAt s (V (s t)) (Icc 0 T) t) ∧
-      ∀ s' : ℝ → E, s' 0 = x₀ → (∀ t ∈ Icc 0 T, HasDerivWithinAt s' (V (s' t)) (Icc 0 T) t) →
-        EqOn s s' (Icc 0 T)
-
-end Existence
-
-/-! ## Theorem 6 -/
-
-section Approximation
-
-variable {X N : Type*} [NormedAddCommGroup X] [NormedAddCommGroup N]
-
-/-- **Theorem 6 (approximation accuracy).** Let `ŝ_T` approximate the terminal state map `s_T`
-within `εₛ` on a set `K` of noise values. Assume that on `K` the mechanism is `L_f`-Lipschitz in the
-state, `s_T` is `Lₛ`-Lipschitz, and `g_T(n) = f(s_T(n), n)` has a `κ`-Lipschitz inverse
-(`‖n - n'‖ ≤ κ ‖g_T(n) - g_T(n')‖`). Let `u = g_T(n)` with `n ∈ K`, and let a numerical inverse
-solver return `n̂ ∈ K` with `‖ĝ_T(n̂) - u‖ ≤ ε_inv`, where `ĝ_T(n) = f(ŝ_T(n), n)`. Then the
-approximate intervention `Î_T(u) = ŝ_T(n̂) - u` is within
-`(1 + Lₛ κ L_f) εₛ + Lₛ κ ε_inv` of `I_T(u) = s_T(n) - u`. The Lipschitz constants are taken
-nonnegative, as the paper implicitly does.
-
-The Euler-scheme `O(h)` corollary of Theorem 6 is a numerical-analysis statement and is not
-formalized. -/
-theorem theorem6_bound {f : X → N → X} {sT sHat : N → X} {K : Set N} {εs εinv Lf Ls κ : ℝ}
-    (hLf : 0 ≤ Lf) (hLs : 0 ≤ Ls) (hκ : 0 ≤ κ) (happrox : ∀ n ∈ K, ‖sHat n - sT n‖ ≤ εs)
-    (hf : ∀ n ∈ K, ∀ x x', ‖f x n - f x' n‖ ≤ Lf * ‖x - x'‖)
-    (hs : ∀ n ∈ K, ∀ n' ∈ K, ‖sT n - sT n'‖ ≤ Ls * ‖n - n'‖)
-    (hinv : ∀ n ∈ K, ∀ n' ∈ K, ‖n - n'‖ ≤ κ * ‖f (sT n) n - f (sT n') n'‖)
-    {n nHat : N} (hn : n ∈ K) (hnHat : nHat ∈ K) {u : X} (hu : u = f (sT n) n)
-    (hsolver : ‖f (sHat nHat) nHat - u‖ ≤ εinv) :
-    ‖(sHat nHat - u) - (sT n - u)‖ ≤ (1 + Ls * κ * Lf) * εs + Ls * κ * εinv := by
-  -- The forward error of the approximate mechanism output: `‖ĝ_T(n̂) - g_T(n̂)‖ ≤ L_f εₛ`.
-  have hforward : ‖f (sT nHat) nHat - f (sHat nHat) nHat‖ ≤ Lf * εs := by
-    calc ‖f (sT nHat) nHat - f (sHat nHat) nHat‖
-        ≤ Lf * ‖sT nHat - sHat nHat‖ := hf nHat hnHat _ _
-      _ ≤ Lf * εs := by
-        rw [norm_sub_rev]; exact mul_le_mul_of_nonneg_left (happrox nHat hnHat) hLf
-  -- The inverse step: `‖n̂ - n‖ ≤ κ (L_f εₛ + ε_inv)`.
-  have hnoise : ‖nHat - n‖ ≤ κ * (Lf * εs + εinv) := by
-    calc ‖nHat - n‖ ≤ κ * ‖f (sT nHat) nHat - f (sT n) n‖ := hinv nHat hnHat n hn
-      _ ≤ κ * (Lf * εs + εinv) := by
-        apply mul_le_mul_of_nonneg_left _ hκ
-        rw [← hu]
-        calc ‖f (sT nHat) nHat - u‖
-            = ‖(f (sT nHat) nHat - f (sHat nHat) nHat) + (f (sHat nHat) nHat - u)‖ := by
-              congr 1; abel
-          _ ≤ ‖f (sT nHat) nHat - f (sHat nHat) nHat‖ + ‖f (sHat nHat) nHat - u‖ :=
-              norm_add_le _ _
-          _ ≤ Lf * εs + εinv := add_le_add hforward hsolver
-  -- Put the two errors together.
-  calc ‖(sHat nHat - u) - (sT n - u)‖ = ‖(sHat nHat - sT nHat) + (sT nHat - sT n)‖ := by
-        congr 1; abel
-    _ ≤ ‖sHat nHat - sT nHat‖ + ‖sT nHat - sT n‖ := norm_add_le _ _
-    _ ≤ εs + Ls * (κ * (Lf * εs + εinv)) :=
-        add_le_add (happrox nHat hnHat)
-          ((hs nHat hnHat n hn).trans (mul_le_mul_of_nonneg_left hnoise hLs))
-    _ = (1 + Ls * κ * Lf) * εs + Ls * κ * εinv := by ring
-
-end Approximation
 
 end Nonlinear
 

@@ -7,6 +7,8 @@ import LeanInterp.AbstractionNetworks.CAN
 import LeanInterp.AbstractionNetworks.Examples
 import LeanInterp.AbstractionNetworks.Counterexamples
 import LeanInterp.AbstractionNetworks.Diffusion
+import LeanInterp.AbstractionNetworks.MeanConvergenceSpectral
+import LeanInterp.AbstractionNetworks.MeanConvergence
 import LeanInterp.AbstractionNetworks.Theorem25Counterexample
 import LeanInterp.AbstractionNetworks.Bridge
 import LeanInterp.AbstractionNetworks.CK

@@ -16,6 +16,7 @@ Definition 49 and Lemma 66 talk about directed paths that avoid a set of variabl
 
 * `CausalSignature.Edge`, `CausalSignature.IsAcyclic`: the causal graph.
 * `CausalSignature.PathAvoiding`: a directed path whose vertices all lie outside a set `A`.
+* `CausalSignature.PathAvoiding.split`: the last visit of a path to a set `P`.
 * `CausalSignature.ReachesAvoiding`, `reachesAvoiding_iff`: reaching a set `B` while avoiding `A`.
 -/
 
@@ -86,6 +87,32 @@ theorem reachesAvoiding_iff {A B : Set S.Var} {V : S.Var} :
   · rintro ⟨hVA, hV | ⟨W, e, h⟩⟩
     · exact ⟨V, hV, ReflTransGen.refl, hVA⟩
     · exact h.head hVA e
+
+/-- A path that avoids `A` avoids every smaller set. -/
+theorem PathAvoiding.mono {A A' : Set S.Var} {V W : S.Var} (h : S.PathAvoiding A V W)
+    (hA : A' ⊆ A) : S.PathAvoiding A' V W :=
+  ⟨h.1.lift id fun _ _ h' ↦ ⟨fun hP ↦ h'.1 (hA hP), h'.2⟩, fun hW ↦ h.2 (hA hW)⟩
+
+/-- A path that avoids `A` is a path in the causal graph. -/
+theorem PathAvoiding.reflTransGen {A : Set S.Var} {V W : S.Var} (h : S.PathAvoiding A V W) :
+    ReflTransGen S.Edge V W :=
+  h.1.lift id fun _ _ h' ↦ h'.2
+
+/-- **The last visit to `P`.** Take a path from `V` to `W ∉ P` that avoids `A`. Either it also
+avoids `P`, or it has a last vertex `w ∈ P`. In the second case the path runs from `V` to `w`
+avoiding `A`, takes an edge `w → z`, and runs from `z` to `W` avoiding `P`. -/
+theorem PathAvoiding.split {A P : Set S.Var} {V W : S.Var} (h : S.PathAvoiding A V W)
+    (hW : W ∉ P) : S.PathAvoiding P V W ∨
+      ∃ w ∈ P, S.PathAvoiding A V w ∧ ∃ z, S.Edge w z ∧ S.PathAvoiding P z W := by
+  obtain ⟨hp, hWA⟩ := h
+  induction hp using ReflTransGen.head_induction_on with
+  | refl => exact Or.inl ⟨ReflTransGen.refl, hW⟩
+  | @head a a' step _ ih =>
+    rcases ih with hP | ⟨w, hwP, ⟨hpw, hwA⟩, z, e, hz⟩
+    · by_cases ha : a ∈ P
+      · exact Or.inr ⟨a, ha, ⟨ReflTransGen.refl, step.1⟩, a', step.2, hP⟩
+      · exact Or.inl ⟨ReflTransGen.head ⟨ha, step.2⟩ hP.1, hP.2⟩
+    · exact Or.inr ⟨w, hwP, ⟨ReflTransGen.head step hpw, hwA⟩, z, e, hz⟩
 
 end CausalSignature
 

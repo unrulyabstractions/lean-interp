@@ -2,6 +2,7 @@ import LeanInterp.Wanderings.Understandability
 import LeanInterp.Wanderings.Explanation
 import LeanInterp.Wanderings.Interpretation
 import LeanInterp.Wanderings.Diagram
+import LeanInterp.Wanderings.Oplax
 import LeanInterp.Wanderings.Metric
 import LeanInterp.Wanderings.JensenShannon
 import LeanInterp.Wanderings.JensenShannonMetric
@@ -31,6 +32,7 @@ Section 5, framing interpretability:
 * `Explanation`: Figure 6, Equations 5.2 and 5.3.
 * `Interpretation`: Figure 7, Equations 5.6 to 5.17.
 * `Diagram`: the shape of an explanation. Equations 5.4, 5.5, 5.12, 5.17, footnote 32.
+* `Oplax`: footnote 32 proved. Every interpretation is an oplax transformation of diagrams.
 
 Section 6, decomposing faithfulness:
 

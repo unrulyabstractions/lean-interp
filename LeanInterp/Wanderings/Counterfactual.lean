@@ -1,5 +1,6 @@
 import LeanInterp.Wanderings.Interventional
 import Mathlib.Analysis.Normed.Group.Basic
+import Mathlib.CategoryTheory.CodiscreteCategory
 
 /-!
 # Counterfactual faithfulness (Section 6, "Counterfactual Faithfulness"; Equations 6.26 to 6.36)
@@ -295,5 +296,76 @@ theorem cancellation_example (yp ypJ : ℝ) :
     ‖contrast id yp ypJ - contrast id (yp + 1) (ypJ + 1)‖ = 0 ∧
       ‖yp - (yp + 1)‖ = 1 ∧ ‖ypJ - (ypJ + 1)‖ = 1 := by
   simp [contrast]
+
+/-! ### A concrete study arm (sanity check)
+
+A small but non-trivial study arm on the real line. The target always sits in state `0`
+and the proxy in state `1`. Every readout and alignment is the identity. The proxy edit adds
+`1` and the target edit does nothing. Observations live on the codiscrete category on `ℝ`,
+which has one arrow between any two points, so every gap exists. -/
+
+namespace CounterfactualExample
+
+/-- States and observations: the real line, as a codiscrete category. -/
+abbrev Line := Codiscrete ℝ
+
+/-- One case, one input. -/
+abbrev OneCase := Discrete Unit
+
+/-- The target: always in state `0`, read out unchanged. -/
+def target : StatefulMechanism OneCase Line Line := ⟨Codiscrete.functor fun _ => 0, 𝟭 _⟩
+
+/-- The proxy: always in state `1`, read out unchanged. -/
+def proxy : StatefulMechanism OneCase Line Line := ⟨Codiscrete.functor fun _ => 1, 𝟭 _⟩
+
+/-- The interpretation aligns states and observations by the identity. -/
+def alignment : StatefulInterpretation target proxy :=
+  ⟨𝟭 _, 𝟭 _, Codiscrete.natTrans, Codiscrete.natTrans⟩
+
+/-- The proxy edit: add `1` to the state. -/
+def shift : Line ⥤ Line := Codiscrete.functor fun y => y.as + 1
+
+/-- The study arm: leave the target alone, shift the proxy, and interpret the edited worlds by
+the identity again. -/
+def arm : StudyArm alignment where
+  pairing := ⟨𝟭 _, shift⟩
+  intervened := ⟨𝟭 _, 𝟭 _, Codiscrete.natTrans, Codiscrete.natTrans⟩
+  defect := Codiscrete.natTrans
+
+/-- The usual distance on the real line. -/
+def distance : LawvereMetric Line := (LawvereMetric.ofEMetric ℝ).comap Codiscrete.as
+
+/-- The effect map reads the real number. -/
+def effect : Line → ℝ := Codiscrete.as
+
+/-- **The hypotheses of `isCounterfactuallyFaithful_mean_of_observational` hold here, and
+nothing is zero.** The effect map does not stretch distances. The mean observational residual
+before the edit is `1`, and after the edit it is `2`. The effect residual is `1`: the proxy
+moved by `1` while the transported target did not move. So the theorem gives the bound
+`1 ≤ 1 + 2` on a case where every quantity is positive. -/
+theorem hypotheses_hold :
+    StudyArm.Nonstretching distance effect ∧
+      meanStatistic (fun i => alignment.toBasic.pointwiseResidual distance
+        ((𝟭 OneCase).obj i)) = 1 ∧
+      meanStatistic (fun i => arm.intervened.toBasic.pointwiseResidual distance
+        ((𝟭 OneCase).obj i)) = 2 ∧
+      arm.effectResidual (𝟭 OneCase) ⟨()⟩ effect = 1 := by
+  refine ⟨fun a b => ?_, ?_, ?_, ?_⟩
+  · simp [distance, effect, LawvereMetric.comap, LawvereMetric.ofEMetric, edist_dist,
+      Real.dist_eq, abs_sub_comm]
+  · simp [meanStatistic, BasicInterpretation.pointwiseResidual, distance, LawvereMetric.comap,
+      LawvereMetric.ofEMetric, alignment, target, proxy, StatefulInterpretation.toBasic,
+      StatefulMechanism.mechanism, edist_dist, Codiscrete.functor, Real.dist_eq]
+  · have twoSteps : |(-1 : ℝ) + -1| = 2 := by norm_num
+    simp [twoSteps, meanStatistic, BasicInterpretation.pointwiseResidual, distance,
+      LawvereMetric.comap, LawvereMetric.ofEMetric, arm, target, proxy, shift,
+      StatefulInterpretation.toBasic, StatefulMechanism.mechanism, StatefulMechanism.edit,
+      edist_dist, Codiscrete.functor, Real.dist_eq]
+  · simp [StudyArm.effectResidual, contrast, StudyArm.baseProxy, StudyArm.postProxy,
+      StudyArm.crossBase, StudyArm.crossPost, StudyArm.postTarget,
+      StatefulInterpretation.crossBase, StatefulMechanism.observe, arm, alignment, target, proxy,
+      shift, effect, StatefulMechanism.mechanism, StatefulMechanism.edit, Codiscrete.functor]
+
+end CounterfactualExample
 
 end Wanderings

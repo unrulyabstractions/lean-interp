@@ -3,10 +3,11 @@
 This folder formalizes Sections 5, 6 and 7 of the paper, and the appendix side quest that
 Section 6 relies on. Sections 1 to 4 are out of scope. We use from them only the valid
 strings of Equation 3.2, the continuation probabilities of Equation 3.7, and the hom of
-Equations 4.2 and 4.3, because Equation 6.1 needs them.
+Equations 4.2 and 4.3, because Equation 6.1 needs them. For the spectral distance of Section 6
+we also build a minimal piece of Section 4: Equations 4.5 to 4.8 on a finite set of prompts
+(`Spectral`).
 
-Every file builds with no placeholder proofs and no new axioms. One claim is stated and
-left open: footnote 32 (see below).
+Every file builds with no placeholder proofs and no new axioms. No claim is left open.
 
 ## How to read this formalization
 
@@ -62,7 +63,8 @@ full).
 | Eq. 5.9, mechanism interpretation `𝕀𝕄` | `MechanismInterpretation`, `Interpretation.mechanismPart` | defined |
 | "`𝕀𝕄` is not fully determined by the other components" | `Interpretation.withMechanismGap`, `MechanismGapExample.mechanismGap_not_determined` | proved (two interpretations that agree on everything except the mechanism gap) |
 | Eq. 5.12, interpretation as a transformation of diagrams | `GeneratorTransformation`, `Interpretation.toGeneratorTransformation`, `GeneratorTransformation.toInterpretation`, both round trips `Interpretation.toGeneratorTransformation_toInterpretation` and `GeneratorTransformation.toInterpretation_toGeneratorTransformation`, the bijection `interpretationEquivGeneratorTransformation` | proved on generators |
-| Footnote 32, interpretations are oplax transformations | `InterpretationExtendsToOplax` | **stated, open** |
+| Footnote 32, interpretations are oplax transformations | `InterpretationExtendsToOplax` (the statement), `interpretationExtendsToOplax` (its proof), `PathPasting.pathGap`, `PathPasting.toOplaxTrans` (all three of Mathlib's coherence axioms), `PathPasting.toOplaxTrans_naturality_toPath` (at a generating arrow the 2-cell is the gap), `Interpretation.toOplaxTrans` | proved |
+| Eq. 5.13 seen through footnote 32: the pasted 2-cell at "evaluation, then mechanism" is `φℤ` | `Interpretation.toOplaxTrans_naturality_prediction`, `MechanismGapExample.oplax_prediction_component` (a non-strict example) | proved |
 | Eq. 5.13, canonical `φℤ` by pasting | `Interpretation.predictionGap` | defined |
 | Eq. 5.13, the two forms of `φℤ` agree (coherence) | `IdealInterpretation`, `IdealInterpretation.Coherent`, `.coherent_iff_observationGap_eq_predictionGap` | defined under Eq. 5.3 (see scope choices) |
 | Eqs. 5.14, 5.15, Identical and Ideal Evaluation | `BasicInterpretation` (built in), `BasicInterpretation.toIdeal` | defined |
@@ -81,13 +83,13 @@ full).
 | "the observations of two models are objects of one category" | `compareModels`, `compareModels_residual` | proved (holds by definition, as in the paper) |
 | Eq. 6.2, inherent interpretability | `Understandability.InherentlyInterpretable` | defined (`≪` is a parameter) |
 | Understanding as a map `𝔼_verbatim → 𝔼_gist` | `Interpretation` | covered by the general definition |
-| Causal-structural versus mechanistic-structural | (prose) | out of scope: a classification, no claim |
+| Causal-structural versus mechanistic-structural | (prose) | out of scope: a classification, no claim. Proposed reading: a claim is causal-structural when it bounds the residuals of Section 6, which see the mechanism only through edited observations, and mechanistic-structural when it is a property of the mechanism transport `𝕀𝕄` itself, such as being full, faithful or an equivalence. |
 | Eq. 6.3, restriction `ι : 𝒦 ↪ ℐ`; one prompt `ι : 1 → ℐ` | `pointAt`, `Explanation.restrict`, `Explanation.ofMechanism_restrict` | defined |
 | Eq. 6.4, `𝕀(ι)`, reindexing then interpreting | `Interpretation.restrict`, `Interpretation.restrict_comp` | proved |
 | Eq. 6.4, submechanism `(𝕄)_ι` | `reachedInputs`, `submechanism`, `Explanation.localize`, `.localize_prediction` | our reading (see gap 3); proved |
 | Eq. 6.5, coherence restricts | `BasicInterpretation.observationGap_restrict` | proved (holds by definition, as in the paper) |
 | Restriction cannot raise the residual (implicit in Locality) | `BasicInterpretation.observationalResidual_restrict_le` | proved |
-| Sheaf-theoretic gluing of local explanations | none | out of scope: the paper calls it a speculation and gives no definition |
+| Sheaf-theoretic gluing of local explanations | none | out of scope: the paper calls it a speculation and gives no definition. Proposed reading: cover the index category by restrictions `ι_k : 𝒦_k ↪ ℐ` that together reach every case; local interpretations that agree on the overlaps glue to a unique global interpretation, whose observational residual is the supremum of the local ones. |
 | Eq. 6.6, `𝘲 : 𝒴 → 𝒴 / ker(𝘐𝕐)`, `𝔼_lossy` | `collapse`, `quotientMap`, `lossyMechanism`, `collapseFactor`, `transport_eq_factor_comp_quotientMap`, `collapseFactor_injective` | proved |
 | "faithful modulo `𝘐𝕐^lossy`" | `transport_comp_eq_iff` | proved |
 | "even if our proxy had exact observations, … could never recover" | `exactProxy_cannot_distinguish` | proved |
@@ -104,7 +106,7 @@ full).
 | The log-ratio distance on `L̂_sem` | `negLog`, `semanticDistance` | defined |
 | Section 4 pieces the spectral distance needs: Eqs. 4.5 to 4.8 (similarity, chain closure, classes, direct edges) | `ContinuationData`, `ContinuationData.Similar`, `.equivalence`, `.Class`, `.directEdge`, `.directEdge_pos_iff` | defined (only this minimal piece of Section 4; no hom-objects of Eq. 4.10, no enrichment, no functor `ℚ_ε`) |
 | Underlying graph `𝘎(ℚ_ε L_syn)` | `ContinuationData.quotientGraph`, `twoPromptExample_adj` | defined (our precise reading: an edge between distinct classes when the direct edge is positive in either direction) |
-| Spectral distance (Gu, Hua and Liu) | `graphSpectrum`, `card_graphSpectrum`, `paddedSpectrum`, `spectralDistance`, `spectralDistance_symm`, `spectralDistance_eq_sum_eigenvalues`, `spectralDistance_top_bot_fin_two` | proved (a Lawvere metric; on graphs with `N` vertices it is `∑ |λ_i - μ_i|`; spectra of different lengths are padded with zeros, which is our reading) |
+| Spectral distance `D_spectral` (Gu, Hua and Liu, reference [78]: Wasserstein distance between normalized-Laplacian spectral measures) | `normalizedLaplacian`, `laplacianSpectrum`, `spectralCDF`, `spectralCDF_monotone`, `wassersteinOne`, `wassersteinOne_symm`, `graphSpectralDistance`, `laplacianSpectrum_top_fin_two`, `laplacianSpectrum_bot_fin_two`, `graphSpectralDistance_top_bot_pos` | defined, with `p = 1`; a Lawvere metric (proved). We define `d_1` by the distribution-function formula `∫ |F_μ - F_ν|`, which equals Gu, Hua and Liu's optimal transport definition on the line; that equality is not proved here |
 | `d(h_x^t, h_x^p) = D_spectral(𝘎(ℚ_ε L^t_syn), 𝘎(ℚ_ε L^p_syn))` | `quotientSpectralDistance` | defined, as a `LawvereMetric` on continuation data over a shared finite set of prompts |
 | Footnote 41, `D_max` acts like a lossy transport | `LawvereMetric.comap`, `LawvereMetric.comap_supDist`, the `D_max` `example` in `Metric` | proved (`comap_supDist` holds by definition) |
 | Eq. 6.9, `r_o(x)`, `r_P(x)`, `ε`-robustness | `BasicInterpretation.pointwiseResidual`, `.perturbationResidual`, `.IsRobustAround` | defined |
@@ -140,14 +142,14 @@ full).
 | The same with both terms bounded by their suprema | `StudyArm.effectResidual_le_residuals` | proved (a weaker corollary) |
 | "observational faithfulness before and after … implies counterfactual faithfulness, tolerances added" (max) | `isCounterfactuallyFaithful_max_of_observational` | proved for the max statistic |
 | The same for any monotone subadditive statistic | `IsMonotoneSubadditive`, `maxStatistic_isMonotoneSubadditive`, `meanStatistic_isMonotoneSubadditive`, `isCounterfactuallyFaithful_of_observational` | proved |
-| The same for the mean statistic (finitely many arms and cases, at least one arm) | `meanStatistic`, `isCounterfactuallyFaithful_mean_of_observational` | proved; before and after are read as means of the pointwise residuals |
+| The same for the mean statistic (finitely many arms and cases, at least one arm) | `meanStatistic`, `isCounterfactuallyFaithful_mean_of_observational`, `CounterfactualExample.hypotheses_hold` (a concrete arm where every hypothesis holds and every quantity is positive) | proved; before and after are read as means of the pointwise residuals |
 | "The two gaps can cancel" | `cancellation_example` | proved |
 | `ε`-causal faithfulness | `IsCausallyFaithful` | defined |
 | Perfect causal transport | `isCausallyFaithful_zero_of_perfect` | proved |
 | "a mechanism is only observable through its evaluations" | `mechanism_not_determined_by_observations` | proved (our precise reading) |
 | "Same causal structure ⇒ not causally identifiable" | `state_not_determined_by_edits` | sanity check: one toy model with a blind readout, not the general claim |
-| "Same distributional layer" (citing Zennaro) | none | out of scope: refers to an external framework |
-| SCMs, factored space models, causal spaces | none | out of scope: pointers to other work |
+| "Same distributional layer" (citing Zennaro) | none | out of scope: refers to an external framework. Proposed reading: `𝔼_t` and `𝔼_p` share a distributional layer under a study when `𝘐𝕐^𝑱 ∘ edit_t(𝕐_t) = edit_p(𝕐_p)` for every pairing of the study and for the identity pairing. |
+| SCMs, factored space models, causal spaces | none | out of scope: pointers to other work. Proposed reading: an acyclic structural causal model gives a `StatefulMechanism` whose states are joint assignments of its variables and whose edits are hard interventions, so every residual of Section 6 applies to it unchanged. |
 
 ## Appendix: side quest into mechanistic sameness
 
@@ -155,7 +157,7 @@ full).
 |---|---|---|
 | Bijective on objects gives an isomorphism | `SideQuest.discreteBijection_strictInverses` (isomorphism), `SideQuest.discreteEquivalenceOfBijection` (equivalence) | proved |
 | "we have two possible isomorphisms" | `SideQuest.card_discrete_isomorphisms` (bijections), `SideQuest.discreteIsoEquiv` (every isomorphism of discrete categories in `Cat` comes from a unique bijection), `SideQuest.card_discrete_category_isomorphisms` | proved |
-| Dropping objects is not a functor | none | out of scope: a functor is total by definition |
+| Dropping objects is not a functor | none | out of scope: a functor is total by definition. Proposed reading: an assignment defined on only some objects is a functor out of the full subcategory on those objects, and it extends to `𝒞` only after we choose images for the dropped objects. |
 | `r ∘ s = id`, `s ∘ r = id` gives `a ≅ b` | `SideQuest.isoOfInverseArrows` | proved |
 | Example 1), fully faithful | `example` in `SideQuest` (identity of the parallel pair) | proved |
 | Example 2), full but not faithful | `SideQuest.parallelArrowsCollapse`, `_full`, `_not_faithful` | proved |
@@ -170,7 +172,7 @@ full).
 | Iso unit and counit give an equivalence | `Explanation.PrecisionPair.toEquivalence` (and Mathlib's `Equivalence.mk`) | proved |
 | Isomorphism of categories gives equivalence | `SideQuest.equivalenceOfStrictInverses` | proved |
 | "Equivalence is weaker than isomorphism" | `SideQuest.equivalent_not_isomorphic` | proved |
-| Higher categories, "infinitely many levels" | none | out of scope: no precise claim |
+| Higher categories, "infinitely many levels" | none | out of scope: no precise claim. Proposed reading: sameness at level `n` is equivalence of `n`-categories, each level is strictly weaker than the one before (equality, isomorphism, equivalence, biequivalence, and so on), and the chain never stabilises. |
 
 ## Section 7: interpreting circuit tracing
 
@@ -179,7 +181,7 @@ full).
 | Eq. 7.1, prompts and next-token distributions | `CircuitTracing.NextTokenDistribution`, `CircuitTracing.mechanismExplanation` | defined |
 | `𝔼_t`, `𝔼_glob`, `𝔼_local`, `𝔼_w` | `CircuitTracing.Setting`, `.targetExplanation`, `.globalExplanation`, `.localExplanation`, `.globalWeightsExplanation` | defined |
 | Eqs. 7.2, 7.3, `ι : 1 → ℐ`, `x_local = 𝕏 ∘ ι` | `pointAt`, `CircuitTracing.Setting.localExplanation_evaluation` | proved |
-| `𝔼_att`, the local attribution graph explanation | none | not formalized as an explanation: the paper gives no mechanism `m_att` beyond Eq. 7.13, formalized below |
+| `𝔼_att`, the local attribution graph explanation | none | not formalized as an explanation: the paper gives no mechanism `m_att` beyond Eq. 7.13, formalized below. Proposed reading: `𝔼_att = (m_att, x_local, y_local)` on the single prompt, where `m_att` sends the source activations to `∑_s activation(s) · virtualWeight(s)` over the edges kept after super-nodes and pruning. |
 | Eq. 7.4, `𝘨 = argmax` | `CircuitTracing.IsArgmax`, `.exists_argmax` | proved |
 | "non-injective map with very coarse partitions" | `CircuitTracing.argmax_not_injective` | proved |
 | Eq. 7.5, top-1 view, identification up to `ker(𝘨)` | `CircuitTracing.top1View`, `.sameTop1_iff` | proved |
@@ -193,21 +195,34 @@ full).
 | Eq. 7.13, edges are activation times virtual weight | `CircuitTracing.attributionEdge`, `.sum_attributionEdge` | sanity check: holds by definition (`rfl`) once the input is modelled as linear |
 | Eq. 7.13, super-nodes keep totals | `CircuitTracing.superNodes_preserve_total` | proved |
 | Eq. 7.13, pruning loses exactly the pruned edges | `CircuitTracing.pruning_error` | proved |
-| Eq. 7.14, global-weights model, interference | none | out of scope: a qualitative remark |
+| Eq. 7.14, global-weights model, interference | none | out of scope: a qualitative remark. Proposed reading: interference is the observational residual of `𝕀𝕄^{glob→w}`, and the claim is that this residual is positive on every prompt where two features with nonzero virtual weight co-activate differently from how the weights assume. |
 | Eq. 7.15, composing interpretations | `MechanismInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`; `BasicInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`, `.comp_observationGap_restrict` | proved (`comp_observationGap_restrict` holds by definition) |
 | Errors accumulate along a chain (not in the paper) | `BasicInterpretation.observationalResidual_comp_le` | proved |
 | Figure 10, footnote 49, ablation defect is the effect size | `CircuitTracing.ablation_defect_eq` | sanity check: holds by definition once ablation is modelled as the edit |
 | Figure 12, zero-size perturbation has zero defect | `CircuitTracing.zeroPerturbation_defect` | sanity check: the identity edit in both worlds; a direct instance of `gapSize_self` |
-| KL versus top-1 orderings across dictionaries; Pearson and Spearman correlations; cosine similarity | none | out of scope: empirical claims about the circuit tracing paper's data |
+| KL versus top-1 orderings across dictionaries; Pearson and Spearman correlations; cosine similarity | none | out of scope: empirical claims about the circuit tracing paper's data. Proposed reading: each correlation is a lossy interpretation from the ablation effect `y_{D_KL}` to the influence score, and the empirical claim is a bound on its residual over the prompts studied, which only data can check. |
+
+## Proposed precise readings
+
+The paper makes no precise claim in the rows below, so they stay out of scope. For each, we
+propose one precise reading the author could adopt. None of them is formalized.
+
+* **Causal-structural versus mechanistic-structural (Section 6).** A claim is causal-structural when it bounds the residuals of Section 6, which see the mechanism only through edited observations, and mechanistic-structural when it is a property of the mechanism transport `𝕀𝕄` itself, such as being full, faithful or an equivalence.
+* **Sheaf-theoretic gluing (Section 6, Locality).** Cover the index category by restrictions `ι_k : 𝒦_k ↪ ℐ` that together reach every case; local interpretations that agree on the overlaps glue to a unique global interpretation, whose observational residual is the supremum of the local ones.
+* **"Same distributional layer" (Section 6, citing Zennaro).** `𝔼_t` and `𝔼_p` share a distributional layer under a study when `𝘐𝕐^𝑱 ∘ edit_t(𝕐_t) = edit_p(𝕐_p)` for every pairing of the study and for the identity pairing.
+* **SCMs, factored space models, causal spaces (Section 6).** An acyclic structural causal model gives a `StatefulMechanism` whose states are joint assignments of its variables and whose edits are hard interventions, so every residual of Section 6 applies to it unchanged.
+* **Dropping objects is not a functor (appendix).** An assignment defined on only some objects is a functor out of the full subcategory on those objects, and it extends to `𝒞` only after we choose images for the dropped objects.
+* **Higher categories, "infinitely many levels" (Section 6 and appendix).** Sameness at level `n` is equivalence of `n`-categories, each level is strictly weaker than the one before (equality, isomorphism, equivalence, biequivalence, and so on), and the chain never stabilises.
+* **`𝔼_att`, the local attribution graph (Section 7).** `𝔼_att = (m_att, x_local, y_local)` on the single prompt, where `m_att` sends the source activations to `∑_s activation(s) · virtualWeight(s)` over the edges kept after super-nodes and pruning.
+* **Eq. 7.14, interference in the global-weights model (Section 7).** Interference is the observational residual of `𝕀𝕄^{glob→w}`, and the claim is that this residual is positive on every prompt where two features with nonzero virtual weight co-activate differently from how the weights assume.
+* **Empirical claims about the circuit tracing paper's data (Section 7).** Each correlation is a lossy interpretation from the ablation effect `y_{D_KL}` to the influence score, and the empirical claim is a bound on its residual over the prompts studied, which only data can check.
 
 ## Open
 
-* **Footnote 32** (`InterpretationExtendsToOplax`). We prove that an interpretation is the
-  same data as a transformation of diagrams on the five generating arrows (Eq. 5.12), and
-  that a strict one is a natural transformation on all of `𝒮` (Eq. 5.17). Extending a
-  non-strict interpretation to a Mathlib `Oplax.OplaxTrans` on the free shape category
-  means pasting the generator 2-cells along paths and checking Mathlib's coherence axioms
-  for `Cat`. The mathematics is routine; we have not done the bookkeeping.
+Nothing. Footnote 32, the last open claim, is proved in `Oplax`. The 2-cell at a path of
+generating arrows is the pasting of the generator gaps along it. `Paths.lift` sends a composite
+path to the composite functor only up to a proved equality, so the proof restates its recursion
+as `PathPasting.pathMap`, which agrees with it by definition.
 
 ## Gaps and ambiguities found while formalizing
 

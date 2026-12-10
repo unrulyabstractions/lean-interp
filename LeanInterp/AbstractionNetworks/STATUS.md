@@ -95,7 +95,8 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Lemma 18 at `λ_i = 1` | `TwoNodesCK.lemma18_fails_at_one`, `isFixed_of_update_one` | `CKExamples.lean`, `CK.lean` | counterexample |
 | Thm. 19, `Γ ⊆ Fix` | `isFixed_of_isGlobalSection`, `ckLaplacian_of_isGlobalSection` | `CK.lean` | proved |
 | Thm. 19, `Fix ⊆ Γ` at `α_e = 1` | `TwoNodesCK.fixed_not_section`, `ckLaplacian_of_smooth` | `CKExamples.lean`, `CK.lean` | counterexample (`V = (3/5, 4/5)ᵀ`, both fine variables relevant) |
-| Thm. 19, `Fix ⊆ Γ` with `α_e < 1`, `λ_i < 1` | `Theorem19Converse` | `CK.lean` | stated-open |
+| Thm. 19, `Fix ⊆ Γ` with `α_e < 1`, `λ_i < 1` | `Theorem19Converse`, `not_theorem19Converse`, `ChainCK.fixed_not_section`, `ckLaplacian_eq_self_of_agree` | `CK.lean`, `CKExamples.lean` | counterexample (the chain `3, 2, 1`, for every `α, λ ∈ [0, 1]`; the middle agent's assimilation weights are `(1, 0)`, a point of the paper's simplex `Δ²`) |
+| Thm. 19, `Fix ⊆ Γ` with every weight positive, `0 < α_e < 1`, `λ_i < 1`, connected | `Theorem19ConversePositive` | `CK.lean` | stated-open (holds by hand on one edge and on a chain of two edges) |
 | Thm. 20, `Fix ≠ ∅ ⇒ 0 < dim ker L` | `Theorem20Forward`, `not_theorem20Forward`, `Examples.Wedge.dirac_zero_isFixed`, `Examples.Wedge.finrank_globalSections_eq_zero`, `isGlobalSection_dirac_zero` | `CK.lean`, `CKExamples.lean`, `Counterexamples.lean` | counterexample (the Wedge, dimensions `3, 2, 1`, respects the functoriality of Def. 7, strict CLCA relevance and distinct dimensions) |
 | Thm. 20 at the vector level | `CausalAbstractionNetwork.exists_ne_zero_globalSection_iff` with `finrank_globalSections_le` | `CAN.lean` | proved; the first is the generic fact that a non-zero kernel means a zero eigenvalue |
 | Remark 21 (k components) | none | | not formalized |
@@ -115,7 +116,8 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 | Global sections are fixed by M (corrected Eq. 91) | `meanStep_apply_of_mem` | `Diffusion.lean` | proved |
 | M = I − γL for heat shares; fixed points = global sections | `heatWeights`, `meanStep_heatWeights`, `meanStep_heatWeights_eq_self_iff` | `Diffusion.lean` | proved |
 | Thm. 25, means, heat shares | `meanStep_tendsto` | `Diffusion.lean` | proved (limit = orthogonal projection onto the global sections) |
-| Thm. 25, means, general shares | `MeanDynamicsConverges` | `Diffusion.lean` | stated-open (convergence only) |
+| Thm. 25, means, general shares | `MeanDynamicsConverges`, `meanDynamicsConverges`, `CausalAbstractionNetwork.meanStep_converges` | `Diffusion.lean`, `MeanConvergence.lean` | proved (convergence only, for `a_ii > 0` and nonnegative edge shares; connectivity not needed). The limit is not described |
+| Averaged power-bounded maps have convergent powers | `tendsto_pow_apply_of_averaged`, `tendsto_pow_apply_of_peripheral` | `MeanConvergenceSpectral.lean` | proved (general linear algebra) |
 | Eq. (37): normalized Laplacian | `NetworkSheaf.degree`, `NetworkSheaf.normalizedLaplacian` | `Diffusion.lean` | defined |
 | Eqs. (36), (91): limit means from ker L̃ | `Chain.normalizedLaplacian_u`, `Chain.u_not_mem`, `Chain.u_not_fixed` | `Theorem25Counterexample.lean` | counterexample (the chain meets the paper's hypotheses); `PathOfThree` gives the same with identity edges |
 | Thm. 25, covariances (Eq. 38) | none | | not formalized: the claim is built on the false Eq. (36) |
@@ -161,6 +163,8 @@ paper's statement is false and the Lean file proves its negation or a refuting i
 |---|---|
 | `tendsto_diffusion`, `NetworkSheaf.tendsto_diffusion` | `exists_step_size` |
 | `meanStep_tendsto` | `Examples.TwoNodes.meanStep_tendsto_sanity` |
+| `meanStep_converges`, `meanDynamicsConverges` | `Examples.TwoNodes.meanStep_converges_sanity` (unequal positive shares, not heat shares) |
+| `not_theorem19Converse` (Theorem 19's hypotheses hold) | `Chain.consistent`, `ChainCK.isProbability_chi`, `ChainCK.params` |
 | `finrank_globalSections_eq_dim_iff` | `Examples.TwoNodes.finrank_globalSections_eq_one`, `Examples.Unreachable.finrank_globalSections_eq_one` |
 | `CausalAbstractionNetwork.finrank_globalSections_le` | `Examples.Example5.finrank_le_sanity` |
 | `isFixed_of_isGlobalSection`, `smoothness_eq_zero_of_isGlobalSection`, `lemma18_of_isProbability` | `TwoNodesCK.sectionCochain_sanity` |
@@ -251,8 +255,15 @@ items 4, 5, 6 and 8 meet all of these.
    (`TwoNodesCK.lemma18_fails_at_one`). It holds for `λ_i < 1` (`lemma18`).
 5. **Theorem 19, "Fix ⊆ Γ".** "Fix (ccλ (id, L)) = Γ (G; E), with λ ∈ [0, 1]^N." With aggregation
    `α_e = 1` and embedding `V = (3/5, 4/5)ᵀ`, the two-node cochain `(δ_{(4/5,-3/5)}, δ_0)` is fixed
-   for every `λ` but is not a global section (`TwoNodesCK.fixed_not_section`). The direction `Γ ⊆ Fix` holds
-   (`isFixed_of_isGlobalSection`).
+   for every `λ` but is not a global section (`TwoNodesCK.fixed_not_section`). It also fails with
+   `α_e < 1` and `λ_i < 1`. On the chain `a ⩽ b ⩽ c` with dimensions `3, 2, 1`, let the middle
+   agent put assimilation weight `1` on its edge to `a` and `0` on its edge to `c`; the paper's
+   `β_b ∈ Δ²` allows this. The cochain `(V_ab)_# δ_y, δ_y, δ_0` with `y = (4/5, -3/5)` is fixed for
+   every `α, λ ∈ [0, 1]` but is not a global section (`ChainCK.fixed_not_section`,
+   `not_theorem19Converse`). The chain meets every hypothesis listed above. The proof's Eq. (66)
+   reads the section condition off `χ = L(χ)`, which ignores edges an agent gives weight zero.
+   Whether positive weights suffice is open (`Theorem19ConversePositive`). The direction
+   `Γ ⊆ Fix` holds (`isFixed_of_isGlobalSection`).
 6. **Theorem 20, "⇒".** "Fix (ccλ (id, L)) ≠ ∅ ⇐⇒ 0 < dim (ker L) ≤ h." The Dirac cochain at the
    origin is a global section of every network (`isGlobalSection_dirac_zero`), hence fixed in every
    consistent network. The wedge, a fine node of dimension 3 with two coarse nodes of dimensions 2
@@ -285,8 +296,10 @@ items 4, 5, 6 and 8 meet all of these.
    fixed-point claim uses heat shares with `γ = 1/4`; that they come from some `(α, β, λ)` through
    Eq. (33) is a hand check, not a Lean theorem (hypothesis 8 below). The
    Gerschgorin bound of Eqs. (85)–(88) bounds eigenvalues of the non-symmetric M but does not give
-   convergence by itself; we prove convergence for heat shares (`meanStep_tendsto`) and leave the
-   general case open (`MeanDynamicsConverges`). We also note, without formalizing it, that Eq. (38)
+   convergence by itself. Convergence does hold for all shares with `a_ii > 0`
+   (`meanDynamicsConverges`): the step does not increase the largest node length, and it is an
+   average `a I + (1 - a) T`, so no eigenvalue other than `1` has modulus one. For heat shares the
+   limit is the orthogonal projection onto the global sections (`meanStep_tendsto`). We also note, without formalizing it, that Eq. (38)
    places each limit covariance in a finite set of matrices rather than in their span.
 9. **Example 5, Equation (39).** The printed matrices are not Stiefel: the rows `(0.83, 0, 0.56)`
    and `(0, 0.29, 0.96)` have squared norms `1.0025` and `1.0057`. We keep the sparsity pattern and

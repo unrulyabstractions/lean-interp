@@ -2,6 +2,9 @@ import LeanInterp.CompositionalAbstraction.Semantics
 import LeanInterp.CompositionalAbstraction.Semantics.FStoch
 import LeanInterp.CompositionalAbstraction.Free.Cartesian
 import LeanInterp.CompositionalAbstraction.Free.CartesianMonoidal
+import LeanInterp.CompositionalAbstraction.Free.CartesianUniversal
+import LeanInterp.CompositionalAbstraction.Free.CartesianProducts
+import LeanInterp.CompositionalAbstraction.Free.CartesianTypes
 import LeanInterp.CompositionalAbstraction.Free.CausalGraph
 import LeanInterp.CompositionalAbstraction.Free.Diagram
 import LeanInterp.CompositionalAbstraction.Free.DiagramInterp
@@ -12,6 +15,12 @@ import LeanInterp.CompositionalAbstraction.Free.Partition
 import LeanInterp.CompositionalAbstraction.Free.Mechanism
 import LeanInterp.CompositionalAbstraction.Free.MechanismCD
 import LeanInterp.CompositionalAbstraction.Free.MechanismAbstraction
+import LeanInterp.CompositionalAbstraction.Free.Theorem51
+import LeanInterp.CompositionalAbstraction.Free.TermGraph
+import LeanInterp.CompositionalAbstraction.Free.TermGraphInterp
+import LeanInterp.CompositionalAbstraction.Free.TermGraphDiagram
+import LeanInterp.CompositionalAbstraction.Free.TermGraphComp
+import LeanInterp.CompositionalAbstraction.Free.TermGraphCategory
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
 import LeanInterp.CompositionalAbstraction.Component
@@ -23,14 +32,20 @@ import LeanInterp.CompositionalAbstraction.Causal.Interchange
 import LeanInterp.CompositionalAbstraction.Causal.Counterfactual
 import LeanInterp.CompositionalAbstraction.Causal.CounterfactualQueries
 import LeanInterp.CompositionalAbstraction.Causal.Distributed
+import LeanInterp.CompositionalAbstraction.Causal.DistributedIntervention
+import LeanInterp.CompositionalAbstraction.Causal.IsoConstructive
 import LeanInterp.CompositionalAbstraction.Causal.MechanismLevel
 import LeanInterp.CompositionalAbstraction.Examples.Toy
 import LeanInterp.CompositionalAbstraction.Examples.InputMechanism
 import LeanInterp.CompositionalAbstraction.Examples.SimpleNotExtraSimple
 import LeanInterp.CompositionalAbstraction.Examples.InductionSanity
+import LeanInterp.CompositionalAbstraction.Examples.IsoConstructiveSanity
 import LeanInterp.CompositionalAbstraction.Examples.FullNotEnough
 import LeanInterp.CompositionalAbstraction.Examples.Petition
 import LeanInterp.CompositionalAbstraction.Examples.NotSimple
+import LeanInterp.CompositionalAbstraction.Quantum.Superoperator
+import LeanInterp.CompositionalAbstraction.Quantum.QC
+import LeanInterp.CompositionalAbstraction.Quantum.Monoidal
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -42,8 +57,10 @@ result of the paper to its Lean name.
 * `Semantics`: the semantics categories of Section 2. Copy-discard and Markov categories come from
   Mathlib; this file adds functions (`Type`) as a Markov category and sharp states.
 * `Free.Cartesian`: the free Cartesian category `Cart(S)` on a causal signature, as a term model.
-* `Free.CartesianMonoidal`: `Cart(S)` as a Mathlib Cartesian monoidal category, with
-  concatenation of lists as the product.
+* `Free.CartesianMonoidal`, `Free.CartesianUniversal`, `Free.CartesianProducts`,
+  `Free.CartesianTypes`: `Cart(S)` as a Mathlib Cartesian monoidal category, with concatenation
+  of lists as the product; its universal property, by a functor that preserves finite products;
+  and `interp` as the functor that the universal property gives in `Type`.
 * `Free.CausalGraph`: the causal graph of a signature, and paths that avoid a set of variables.
 * `Free.Diagram`: string diagrams on a causal signature as term graphs; equality in `CD(S)`;
   network diagrams, Definition 65 and Lemma 66.
@@ -53,8 +70,15 @@ result of the paper to its Lean name.
   low-level diagram for each high-level box.
 * `Free.Partition`: Do-query diagrams, partitions, and Definition 49 on signatures.
 * `Free.Mechanism`, `Free.MechanismCD`: Proposition 67 in `Cart(S)` and `Markov(S)`, and in `CD(S)`.
-* `Free.MechanismAbstraction`: models of signatures in `Type`, Definition 50, Theorem 51 and
-  Lemma 52.
+* `Free.MechanismAbstraction`: models of signatures in `Type`, constructive abstraction and
+  Equation (51).
+* `Free.Theorem51`: Definition 50, Theorem 51 and Lemma 52.
+* `Free.TermGraph`: term graphs whose boxes may have several outputs, and their isomorphism.
+* `Free.TermGraphInterp`: the meaning of such a term graph in `Type`.
+* `Free.TermGraphDiagram`: one-output diagrams embed as term graphs, keeping isomorphism and
+  meaning.
+* `Free.TermGraphComp`: composition and identities of term graphs, and functoriality of meaning.
+* `Free.TermGraphCategory`: the free cd-category on a box signature, and its functor to `Type`.
 * `Model`: signatures, models of queries, compositional models, abstract queries (Section 3).
 * `Abstraction`: type alignments, downward and upward abstractions, their composition, the
   natural-transformation reading, Propositions 17, 18 and 78 (Section 4, Appendix F.1).
@@ -73,13 +97,22 @@ result of the paper to its Lean name.
   `PMF` encoding (Section 5.4).
 * `Causal.Distributed`: parallel mechanism channels, Lemma 40, model induction, Proposition 43
   (Section 5.5.1).
+* `Causal.DistributedIntervention`: Equation (39), distributed interventions and Equations (45)
+  and (46) (Example 41, Section 5.5.2).
+* `Causal.IsoConstructive`: Corollary 26 as an exact transformation and a strong causal
+  abstraction; iso-constructive abstraction, Definition 44 and Proposition 45 (Section 5.5.2).
 * `Causal.MechanismLevel`: the graph conditions of Definition 49 and the mechanism-by-mechanism
   equation of Remark 56 (Section 6.2).
 * `Examples.Toy`: a downward abstraction between two tiny function models.
 * `Examples.InputMechanism`: Geiger's constructive abstraction is strictly stronger than L-T's.
 * `Examples.SimpleNotExtraSimple`: Example 54, a simple partition that is not extra-simple.
+* `Examples.IsoConstructiveSanity`: an iso-constructive abstraction with a bijection that is not
+  the identity (sanity check for Proposition 45).
 * `Examples.FullNotEnough`: an extra-simple and full partition for which Proposition 67 fails in
   `CD(S)`.
 * `Examples.Petition`: Examples 27 and 53, the petition: constructive and mechanism-level.
 * `Examples.NotSimple`: Example 55, a constructive abstraction that is not simple.
+* `Quantum.Superoperator`: superoperators, Kraus form and complete positivity (footnote 40).
+* `Quantum.QC`: the category `QC` of controlled quantum instruments, and discarding (Example 57).
+* `Quantum.Monoidal`: `QC` is a symmetric monoidal category (Example 57).
 -/

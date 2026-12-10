@@ -284,4 +284,54 @@ end VariableAlignment
 
 end DoQueries
 
+/-! ## The identity alignment -/
+
+namespace VariableAlignment
+
+variable {V : Type u} {Val : V → Type v}
+
+/-- The **identity alignment** of a model with itself: each variable is its own cell, and `τ_X`
+reads the value of `X` unchanged. -/
+def refl (M : OpenModel Val) : VariableAlignment M M where
+  cell y := some y
+  tau X c := c ⟨X, rfl⟩
+  tau_surjective _ x :=
+    ⟨fun y ↦ cast (congrArg Val (Option.some_injective _ y.property).symm) x, rfl⟩
+  inputs_eq y := ⟨fun h ↦ ⟨y, h, rfl⟩, fun ⟨_, hX, h⟩ ↦ Option.some_injective _ h ▸ hX⟩
+  outputs_sub _ _ h hX := Option.some_injective _ h ▸ hX
+
+variable (M : OpenModel Val)
+
+/-- Under the identity alignment, the cells of a set of variables form that same set. -/
+theorem refl_cellSet (S : Set V) : (refl M).cellSet S = S := by
+  ext y
+  constructor
+  · rintro ⟨X, hX, h⟩
+    exact Option.some_injective _ h ▸ hX
+  · exact fun h ↦ ⟨y, h, rfl⟩
+
+/-- Under the identity alignment, fixing the cells of `S` is fixing `S` to the values read by
+`τ`. -/
+theorem refl_fix (S : Set V) (a : Setting Val ((refl M).cellSet S)) :
+    OpenModel.fix ((refl M).cellSet S) a = OpenModel.fix S ((refl M).tauSet S a) := by
+  funext y
+  by_cases hy : y ∈ S
+  · have hcell : y ∈ (refl M).cellSet S := ⟨y, hy, rfl⟩
+    rw [OpenModel.fix_of_mem _ hcell, OpenModel.fix_of_mem _ hy]
+    rfl
+  · rw [OpenModel.fix_of_not_mem _ (by rwa [refl_cellSet]), OpenModel.fix_of_not_mem _ hy]
+
+/-- The identity alignment is a constructive abstraction of a model by itself, when every
+non-input is an output. -/
+theorem refl_isConstructive [∀ X, Nonempty (Val X)] (h : M.inputsᶜ ⊆ M.outputs) :
+    (refl M).IsConstructive := by
+  refine ⟨h, fun S _ i s ↦ ?_⟩
+  funext X
+  change M.run (OpenModel.fix ((refl M).cellSet M.inputs) i *
+      OpenModel.fix ((refl M).cellSet S) s) X = _
+  rw [refl_fix, refl_fix]
+  rfl
+
+end VariableAlignment
+
 end CompositionalAbstraction.Causal

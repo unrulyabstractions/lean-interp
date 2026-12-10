@@ -2,8 +2,9 @@
 
 This folder formalizes *Constructive Causal Abstraction and a Case Study in Mechanistic
 Interpretability* (Yuchen Zhu, Sergio Hernan Garrido Mejia and Dominik Janzing, 2026) in Lean 4
-with Mathlib. The files contain no placeholder proofs and no new axioms. One claim is stated as a
-named `Prop` and left open (Theorem 5, the ODE existence part). It is listed below.
+with Mathlib. The files contain no placeholder proofs and no new axioms. No claim of the paper
+is left open: every precise statement is proved, refuted with a counterexample, or listed as out of
+scope with a reason.
 
 ## How to read this formalization
 
@@ -28,10 +29,17 @@ Read the files in this order.
    Remark 2.
 5. `Examples/Retail.lean`. The motivating example of Section 4, with concrete matrices. Start here
    if you want to see the concepts on numbers first.
-6. `Nonlinear.lean` (Section 6 and Appendix C.5). Theorems 5 and 6.
-7. `AuditEdit.lean` (Section 7). Auditing versus editing, the interpretability illusion, and the
+6. `Nonlinear.lean` (Section 6 and Appendix C.5). The calculus and algebra of Theorem 5.
+7. `Theorem5.lean` (Appendices A and C.5). The ODE of Theorem 5 has a unique solution, Theorem 5
+   holds in full, and Algorithm 1 is correct. It uses two general files: `Analysis/PseudoInverse.lean`
+   (the pseudo-inverse is smooth under constant rank) and `Analysis/GlobalODE.lean` (global
+   existence for ODEs with linear growth). Mathlib has neither.
+   `Theorem6.lean` (Appendix C.5) bounds the error of a numerical implementation, with the Euler
+   corollaries from `Analysis/Euler.lean`.
+8. `AuditEdit.lean` (Section 7). Auditing versus editing, the interpretability illusion, and the
    least-squares residual.
-8. `Bridge.lean`. The links to Geiger et al. and to Lorenz and Tull.
+9. `Stochastic.lean` (Remark 1). The stochastic macro intervention.
+10. `Bridge.lean`. The links to Geiger et al. and to Lorenz and Tull.
 
 Notation. Lean identifiers cannot carry a bar, so `X̄`, `N̄`, `ī`, `Ā`, `x̄`, `n̄`, `c̄` are written
 `Xbar`, `Nbar`, `ibar`, `Abar`, `xbar`, `nbar`, `cbar` in code. Docstrings keep the bars.
@@ -97,7 +105,9 @@ scope**: not formalized, with the reason.
 | Eq. (3) satisfies Eq. (2) | `Linear.kernelCondition_canonicalNoise` | `Linear.lean` | proved |
 | Eq. (1) asked only at solutions | `Linear.macroEquation_onSolutions_not_unique`, `onSolutions_extra_term_ne_zero` | `Linear.lean` | proved: then `q` is not unique (finding 4) |
 | Eq. (2) together with Eq. (1) at solutions | `Linear.scaledAlternativeNoise`, `kernelCondition_scaledAlternativeNoise`, `proposition1_needs_structural_reading` | `Linear.lean` | proved: for `c ≠ 0, 1` and `P ≠ 0`, `q + cP((I − A)x − n)` satisfies both and differs from Eq. (3) (finding 4) |
-| Rem. 1 (role of `Ā`; stochastic intervention `do(X ∼ ρ_{X | p(X) = x̄})`) | none | | out of scope: discussion; the stochastic intervention needs a measure, which the paper does not set up |
+| Rem. 1, stochastic intervention `do(X ∼ ρ_{X | p(X) = x̄})` | `Stochastic.stochasticIntervention`, `map_stochasticIntervention`, `macroTarget_of_mem_support`, `stochasticIntervention_apply`, `expectation_stochasticIntervention` | `Stochastic.lean` | defined for a discrete observational distribution (`PMF`; the paper sets up no measure); proved: it reaches `x̄` surely, each draw `do(X := x)` meets criterion 1 of Def. 3, and it weights micro states by `ρ` renormalized on the fiber; sanity check `support_threeQuarters_sanity` |
+| Rem. 1, "`Ā` should describe the effect ... averaged ... over choices of micro-level implementations" | `Stochastic.expectation_outcome_stochasticIntervention`, `expectation_eq_readout_iff` | `Stochastic.lean` | proved for a finite micro space: under the stochastic intervention the expected outcome is `m(x̄)` plus the conditional mean of the residual `q = Y − m ∘ p`, so the readout predicts it exactly when `q` has zero conditional mean at `x̄` (compare finding 7) |
+| Rem. 1, the rest (choice of `Ā` for control or auditing) | none | | out of scope: discussion |
 | Thm. 2 (all macro interventions well-defined) | `Linear.theorem2`, `theorem2_wellDefined` | `Linear.lean` | proved with the added hypothesis `hU`: the intervened macro equation has at most one solution (finding 1); `theorem2_wellDefined` gives Def. 4 when `hU` holds at every macro noise value and an implementation exists |
 | Thm. 2 fails without macro uniqueness | `Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness` | `Linear.lean` | proved: a linear model over `ℚ` with `I − A` bijective and `Ā = I` where two implementations of `ī = id` have different macro effects (finding 1); since `I − Ā = 0` here, it shows that `hU` cannot be dropped, not that Theorem 2 fails when `I − Ā` is invertible |
 | Thm. 2 for macro shifts | `Linear.theorem2_shift`, `macroUnique_shift`, `theorem2_shift_effect` | `Linear.lean` | proved: `(I - Ā) x̄ = q(s(n), n) + c̄`; unique when `I - Ā` is injective; effect `(I - Ā)Δ = c̄` (needs `I - A` bijective) |
@@ -122,11 +132,16 @@ scope**: not formalized, with the reason.
 | Eqs. (7), (8) and their integration (proof of Thm. 5) | `Nonlinear.alignment_along_flow` | `Nonlinear.lean` | proved for any given ODE solution, assuming `p`, `f(·, n)`, `q(·, n)` differentiable and feasibility `H V = c` at every state |
 | Assumption 5 | `Nonlinear.ConsistentInterventionValues` | `Nonlinear.lean` | defined |
 | Assumption 6 | `Nonlinear.InjectiveInNoise` | `Nonlinear.lean` | defined |
-| Thm. 5, construction of `I_T`, alignment, solution, uniqueness | `Nonlinear.terminalIntervention`, `terminalIntervention_apply`, `theorem5_construction` | `Nonlinear.lean` | proved, taking the macro-gap identity `p(s_T(n)) − p(f(s_T(n), n)) = c` as a hypothesis (it is what `alignment_along_flow` gives at `t = T`; the two are not chained into one theorem); uniqueness among states whose mechanism output lies in `U_T`, as in the paper's proof; `I_T` is set to 0 outside `U_T`, where the paper leaves it undefined |
-| Thm. 5, existence and uniqueness of the ODE solution on `[0, T]` | `Nonlinear.Theorem5ODEExistence`, `IsMinNormSolution` | `Nonlinear.lean` | **stated-open**: stated for finite-dimensional `E`, `F`, `G` (the paper's `ℝ^k`, `ℝ^k̄` and `N̄ = ℝ^k̄`; without this the constant-rank hypothesis says nothing); needs smoothness of the pseudo-inverse under constant rank and global existence from linear growth, which Mathlib lacks; the noise is fixed, so uniformity over compact noise sets is dropped |
-| Thm. 6 (approximation accuracy), main bound | `Nonlinear.theorem6_bound` | `Nonlinear.lean` | proved, with Lipschitz constants `L_f, L_s, κ ≥ 0` assumed (the paper leaves this implicit) |
-| Thm. 6, Euler scheme `O(h)` and `O(h^ℓ)` corollaries | none | | out of scope: numerical analysis of a discretization |
-| Algorithm 1 (Structural Alignment Integration) | none | | out of scope: an algorithm; its mathematical content is Theorems 5 and 6 |
+| Thm. 5, construction of `I_T`, alignment, solution, uniqueness | `Nonlinear.terminalIntervention`, `terminalIntervention_apply`, `theorem5_construction` | `Nonlinear.lean` | proved, taking the macro-gap identity `p(s_T(n)) − p(f(s_T(n), n)) = c` as a hypothesis; `structuralAlignmentIntegration_correct` (below) discharges it; uniqueness among states whose mechanism output lies in `U_T`, as in the paper's proof; `I_T` is set to 0 outside `U_T`, where the paper leaves it undefined |
+| Thm. 5, existence and uniqueness of the ODE solution on `[0, T]` | `Nonlinear.Theorem5ODEExistence`, `theorem5_ode_existence`, `alignmentMatrix`, `IsMinNormSolution` | `Theorem5.lean` | proved, for finite-dimensional `E`, `F`, `G` (the paper's `ℝ^k`, `ℝ^k̄` and `N̄ = ℝ^k̄`; without this the constant-rank hypothesis says nothing); the noise value is fixed and the growth constants are for that value, which the paper's uniform constants imply |
+| Proof of Thm. 5: "the constant-rank assumption implies that `H†` is continuously differentiable" | `contDiff_of_isMinNormSolution`, `contDiffAt_of_isMinNormSolution`, `Nonlinear.locallyLipschitz_velocity` | `Analysis/PseudoInverse.lean`, `Theorem5.lean` | proved: if `H(x)`, `c(x)` are `Cⁿ`, the rank of `H(x)` is (locally) constant and `c(x)` is in its range, then the minimum-norm solution `H(x)† c(x)` is `Cⁿ`; the target space needs no inner product |
+| Proof of Thm. 5: Gronwall bound, "trajectories remain bounded on finite time intervals and extend to `[0, T]`" | `norm_le_gronwallBound_of_linearGrowth`, `exists_hasDerivWithinAt_Icc_of_linearGrowth`, `eqOn_Icc_of_locallyLipschitz` | `Analysis/GlobalODE.lean` | proved for a locally Lipschitz field with linear growth on a proper (for example finite-dimensional) normed space; by truncating the field with a radial retraction rather than by continuing a maximal solution |
+| Thm. 5 in full (ODE, alignment, noise preservation, construction) | `Nonlinear.Theorem5Hypotheses`, `theorem5_ivp`, `theorem5_alignment`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved; differentiability of `f`, `q` is asked in the state for each noise value (the paper asks joint `C²`); `s₀` need not be differentiable; `N` is any type; sanity check `Theorem5Example.hypotheses_hold` (a model on `ℝ³` where all hypotheses and Assumptions 5, 6 hold) |
+| Thm. 6 (approximation accuracy), main bound | `Nonlinear.theorem6_bound` | `Theorem6.lean` | proved, with Lipschitz constants `L_f, L_s, κ ≥ 0` assumed (the paper leaves this implicit) |
+| Thm. 6, "explicit Euler integration ... satisfies `max_j sup_n ‖ŝ_{jh}(n) − s_{jh}(n)‖ ≤ C_s h`" | `eulerIterates`, `norm_localTruncation_le`, `euler_error_le`, `euler_error_le_mul`, `exists_euler_error_le` | `Analysis/Euler.lean` | proved: error `≤ (B h/2)((1 + hK)^j − 1) ≤ (B/2)(e^{KT} − 1) h` when the field is `K`-Lipschitz on a tube of radius `ρ` around the trajectory, `‖V‖ ≤ B` on it, and `(Bh/2)(e^{KT} − 1) ≤ ρ`; for a locally Lipschitz field on a proper space, some `C` and `h₀ > 0` work for all `h ≤ h₀` ("for sufficiently small h"); uniformity over noise values follows when the constants are uniform, which `theorem6_euler` assumes (the paper derives it from compactness and continuous dependence on the noise); sanity check `euler_exp_sanity` |
+| Thm. 6, "consequently `sup ‖Î_T(u) − I_T(u)‖ = O(h + ε_inv)`" | `Nonlinear.theorem6_euler`, `theorem6_euler_sanity` | `Theorem6.lean` | proved with explicit constant `(1 + Lₛ κ L_f)(B/2)(e^{L_V T} − 1) h + Lₛ κ ε_inv`, for `N` Euler steps with `N h = T` |
+| Thm. 6, "a uniform solution-map error `O(h^ℓ)` yields intervention error `O(h^ℓ + ε_inv)`" | `Nonlinear.theorem6_rate` | `Theorem6.lean` | proved: error `≤ max((1 + Lₛ κ L_f) C, Lₛ κ)(h^ℓ + ε_inv)` |
+| Algorithm 1 (Structural Alignment Integration) and its "Ensure" clause | `Nonlinear.velocity`, `trajectory`, `terminalState`, `structuralAlignmentIntegration`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved with exact integration in Step 2: the returned intervention attains the macro shift `T ī` on `U_T` and preserves `q`; the numerical integration is covered by Theorem 6 and the Euler bound |
 
 ### Section 7: auditing versus editing
 
@@ -289,6 +304,7 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
   `alignment_along_flow` (the paper assumes `C²` and feasibility everywhere).
 * `L_f, L_s, κ ≥ 0` in `theorem6_bound`.
 * The micro space finite-dimensional in `assumption4_implies_assumption3`.
-* The macro-gap identity at the terminal time as a hypothesis of `theorem5_construction`.
-* `E`, `F`, `G` finite-dimensional in the open statement `Theorem5ODEExistence`.
+* The macro-gap identity at the terminal time as a hypothesis of `theorem5_construction`
+  (discharged in `structuralAlignmentIntegration_correct`).
+* `E`, `F`, `G` finite-dimensional in Theorem 5 (the paper's `ℝ^k`, `ℝ^k̄`, `N̄ = ℝ^k̄`).
 * The class `𝓘` of macro interventions in Definition 5 (finding 5).

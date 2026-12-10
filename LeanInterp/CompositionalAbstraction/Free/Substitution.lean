@@ -243,6 +243,24 @@ theorem substArg_eq_inr {n : D.Node}
     obtain ⟨m', hm', h'⟩ := D.resolveSrc_eq_inr F h
     exact Or.inr (TransGen.tail' (D.resolveNode_eq_inr F h') ⟨_, _, hm'⟩)
 
+/-- If following a wire of node `m` ends at the node `p` of the substituted diagram, then `p` is
+the source of an output of its own box image. -/
+theorem resolveNode_eq_inr_out {m : D.Node} {v : SL.Var} {hv : cell v = some (D.label m)}
+    {p : D.SubstNode F} (h : D.resolveNode F m v hv = Sum.inr p) :
+    ∃ w, (D.img F p.1).out w = Sum.inr p.2 := by
+  induction m using D.feeds_wf.induction generalizing v with
+  | h m ih =>
+    rw [resolveNode_eq] at h
+    generalize hx : (D.img F m).out ⟨v, mem_cellSet_singleton.2 hv⟩ = x at h
+    cases x with
+    | inr k =>
+      cases h
+      exact ⟨_, hx⟩
+    | inl w =>
+      rw [substArg_inl] at h
+      obtain ⟨m', hm', h'⟩ := D.resolveSrc_eq_inr F h
+      exact ih m' ⟨_, _, hm'⟩ h'
+
 /-- **The substituted diagram `π^S(D)`.** Every copy of a box `c_X` in `D` is replaced by a copy
 of its image `π^S(c_X)`, and every wire `X` by the wires of its cell `π(X)`. A node of the result
 is a node `n` of `D` together with a node of the image of the box of `n`. -/
@@ -266,6 +284,43 @@ def subst : Diagram SL (cellSet cell A) (cellSet cell B) where
 
 @[simp] theorem subst_label (p : (D.subst F).Node) :
     (D.subst F).label p = (D.img F p.1).label p.2 := rfl
+
+/-- A source of the substituted diagram that is fed in from outside a box image is the source of
+an output of its own box image. -/
+theorem subst_out_eq_inr_out {v : cellSet cell B} {p : (D.subst F).Node}
+    (h : (D.subst F).out v = Sum.inr p) : ∃ w, (D.img F p.1).out w = Sum.inr p.2 := by
+  obtain ⟨m, hm, h'⟩ := D.resolveSrc_eq_inr F h
+  exact D.resolveNode_eq_inr_out F h'
+
+/-- **Feeding backwards keeps paths to outputs inside box images.** If `p` feeds `q` in `π^S(D)`
+and the box of `q` has a path to an output of its own box image, so does the box of `p`. Either
+`p` and `q` lie in the same box image and `p` feeds `q` there, or `p` sends an output wire of its
+box image across to `q`. -/
+theorem reaches_of_subst_feeds {p q : (D.subst F).Node} (h : (D.subst F).Feeds p q)
+    (hq : (D.img F q.1).Reaches q.2) : (D.img F p.1).Reaches p.2 := by
+  obtain ⟨u, hu, harg⟩ := h
+  change D.substArg F q.1 _ ((D.img F q.1).arg q.2 u hu) = Sum.inr p at harg
+  generalize hx : (D.img F q.1).arg q.2 u hu = x at harg
+  cases x with
+  | inr k =>
+    cases harg
+    exact Diagram.reaches_of_feeds _ ⟨u, hu, hx⟩ hq
+  | inl w =>
+    rw [substArg_inl] at harg
+    obtain ⟨m', hm', h'⟩ := D.resolveSrc_eq_inr F harg
+    obtain ⟨w', hw'⟩ := D.resolveNode_eq_inr_out F h'
+    exact ⟨w', p.2, hw', ReflTransGen.refl⟩
+
+/-- **A box of `π^S(D)` with a path to an output has a path to an output of its own box image.**
+A path out of a box image leaves it through one of its output wires. -/
+theorem reaches_of_subst_reaches {p : (D.subst F).Node} (h : (D.subst F).Reaches p) :
+    (D.img F p.1).Reaches p.2 := by
+  obtain ⟨b, q, hq, hpq⟩ := h
+  induction hpq using ReflTransGen.head_induction_on with
+  | refl =>
+    obtain ⟨w, hw⟩ := D.subst_out_eq_inr_out F hq
+    exact ⟨w, _, hw, ReflTransGen.refl⟩
+  | head hfeed _ ih => exact D.reaches_of_subst_feeds F hfeed ih
 
 /-- Inside one box image, feeding is kept: the copy of the image of `n` is wired as the image. -/
 theorem subst_feeds_inner {n : D.Node} {k k' : (D.img F n).Node} (h : (D.img F n).Feeds k' k) :
@@ -331,6 +386,18 @@ theorem subst_out_eq {b : B} {m : D.Node} (hm : D.out b = Sum.inr m) {v : SL.Var
   change D.resolveNode F m v hv = (Sum.inr ⟨m, k⟩ : D.SubstSrc F)
   rw [resolveNode_eq, hk]
   rfl
+
+/-- **Boxes of an output node keep their paths.** If node `m` feeds the output `b` of `D`, every
+box of the image of `m` with a path to an output of that image has a path to an output of
+`π^S(D)`: the outputs of the image of `m` are outputs of `π^S(D)`. -/
+theorem subst_reaches_of_out {b : B} {m : D.Node} (hm : D.out b = Sum.inr m)
+    {k : (D.img F m).Node} (hk : (D.img F m).Reaches k) : (D.subst F).Reaches ⟨m, k⟩ := by
+  obtain ⟨w, k₀, hk₀, hkk₀⟩ := hk
+  have hw : cell w.val = some (D.label m) := mem_cellSet_singleton.1 w.property
+  have hmb : D.label m = b.val := by have := D.srcVar_out b; rwa [hm] at this
+  refine Diagram.reaches_of_reflTransGen _ (D.subst_feeds_inner_rtg F hkk₀) ?_
+  exact ⟨⟨w.val, b.val, b.property, hw.trans (congrArg some hmb)⟩, ⟨m, k₀⟩,
+    D.subst_out_eq F hm hw hk₀ _, ReflTransGen.refl⟩
 
 end Diagram
 

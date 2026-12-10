@@ -201,6 +201,17 @@ theorem exists_node_of_pathAvoiding {V : S.Var} {b : B} (hp : S.PathAvoiding A V
       rw [harg, srcVar_inr] at this
       exact ⟨n, this, ReflTransGen.head ⟨P, hmem, harg⟩ hkm⟩
 
+/-- **No diagram computes past an input.** If an input variable of the signature reaches `B`
+while avoiding `A`, there is no diagram `A → B` at all. By Lemma 66 (2) such a diagram would
+contain a box of the input, and inputs have no box. This is the necessity half of Remark 56 and
+Equation (63), for any diagram, normalised or not. -/
+theorem isEmpty_of_input_reaches {V : S.Var} (hV : S.IsInput V) (h : S.ReachesAvoiding A B V) :
+    IsEmpty (Diagram S A B) := by
+  refine ⟨fun D ↦ ?_⟩
+  obtain ⟨W, hW, hp⟩ := h
+  obtain ⟨n, -, -, hn, -⟩ := D.exists_node_of_pathAvoiding (b := ⟨W, hW⟩) hp
+  exact D.label_box n (hn ▸ hV)
+
 /-- A node with a path to an output has a path in the causal graph to an output variable. -/
 theorem reaches_edgePath {n : D.Node} (h : D.Reaches n) :
     ∃ b : B, ReflTransGen S.Edge (D.label n) b.val := by
@@ -214,6 +225,11 @@ theorem reaches_of_reflTransGen {n m : D.Node} (h : ReflTransGen D.Feeds n m)
     (hm : D.Reaches m) : D.Reaches n := by
   obtain ⟨b, k, hk, hmk⟩ := hm
   exact ⟨b, k, hk, h.trans hmk⟩
+
+/-- A node that feeds a node with a path to an output has a path to an output. -/
+theorem reaches_of_feeds {m n : D.Node} (h : D.Feeds m n) (hn : D.Reaches n) : D.Reaches m := by
+  obtain ⟨b, k, hk, hnk⟩ := hn
+  exact ⟨b, k, hk, ReflTransGen.head h hnk⟩
 
 /-- In a network diagram, every node with a path to an output carries a variable that reaches
 the outputs while avoiding the inputs. -/

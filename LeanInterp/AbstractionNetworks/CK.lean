@@ -26,8 +26,10 @@ A **global section** (Equation 27) is a CK cochain with `χ_i = (V_e)_# χ_j` on
 * `ckLaplacian_of_smooth`: with `α_e = 1`, every smooth cochain (Section 6.8) is fixed by `L`.
 * `isFixed_of_isGlobalSection`: in a consistent network every global section is fixed, for all
   parameters. This is the direction `Γ ⊆ Fix` of Theorem 19.
-* The direction `Fix ⊆ Γ` fails at `α_e = 1` (`TwoNodesCK.fixed_not_section`). We state the
-  converse with `α_e < 1` as an open problem (`Theorem19Converse`).
+* `ckLaplacian_eq_self_of_agree`: a cochain that every listening edge end agrees with is fixed.
+* The direction `Fix ⊆ Γ` fails at `α_e = 1` (`TwoNodesCK.fixed_not_section`), and also with
+  `α_e < 1` and `λ_i < 1` once an agent ignores one of its edges (`not_theorem19Converse`, in
+  `CKExamples.lean`). With all weights positive it is open (`Theorem19ConversePositive`).
 * `isGlobalSection_dirac_zero`: the Dirac measures at the origin always form a global section, so
   `Fix ≠ ∅` in every consistent network. On the wedge, which respects the functoriality of
   Definition 7, the vector global sections are zero, so Theorem 20's direction
@@ -212,29 +214,50 @@ theorem abstractPush_embedPush (hG : G.IsConsistent) (e : E)
     simp [Matrix.ofLp_toLpLin, (hG e).transpose_mulVec_mulVec]
   rw [this, Measure.map_id]
 
+/-- **A cochain that every listening edge end agrees with is fixed by the CK Laplacian.** Suppose
+the fine end of every edge it listens to (`β > 0`) already holds the edge's mixture, and the coarse
+end of every edge it listens to already holds the abstraction of that mixture. Then `L(χ) = χ`.
+Edge ends with weight zero impose nothing. -/
+theorem ckLaplacian_eq_self_of_agree (P : CKParams G) {χ : G.CKCochain}
+    (hfine : ∀ e, P.assimFine e ≠ 0 → ckCoboundary P χ e = χ (G.fine e))
+    (hcoarse : ∀ e, P.assimCoarse e ≠ 0 →
+      G.abstractPush e (ckCoboundary P χ e) = χ (G.coarse e)) :
+    ckLaplacian P χ = χ := by
+  funext i
+  have hf : ∀ e, P.assimFine e • atNode i (G.fine e) (ckCoboundary P χ e) =
+      P.assimFine e • atNode i (G.fine e) (χ (G.fine e)) := fun e ↦ by
+    by_cases h : P.assimFine e = 0
+    · simp only [h, zero_smul]
+    · rw [hfine e h]
+  have hc : ∀ e, P.assimCoarse e • atNode i (G.coarse e) (G.abstractPush e (ckCoboundary P χ e)) =
+      P.assimCoarse e • atNode i (G.coarse e) (χ (G.coarse e)) := fun e ↦ by
+    by_cases h : P.assimCoarse e = 0
+    · simp only [h, zero_smul]
+    · rw [hcoarse e h]
+  simp only [ckLaplacian, hf, hc]
+  rw [sum_atNode G.fine P.assimFine χ i, sum_atNode G.coarse P.assimCoarse χ i, ← add_smul,
+    P.assim_sum i, one_smul]
+
 /-- On a global section of a consistent network, the CK Laplacian is the identity. -/
 theorem ckLaplacian_of_isGlobalSection (hG : G.IsConsistent) (P : CKParams G) {χ : G.CKCochain}
     (hχ : G.IsGlobalSection χ) : ckLaplacian P χ = χ := by
   have hδ : ∀ e, ckCoboundary P χ e = χ (G.fine e) := by
     intro e
     rw [ckCoboundary, ← hχ e, ← add_smul, add_tsub_cancel_of_le (P.aggregation_le e), one_smul]
-  have hδ' : ∀ e, G.abstractPush e (ckCoboundary P χ e) = χ (G.coarse e) := by
-    intro e
-    rw [hδ e, hχ e, abstractPush_embedPush hG]
+  refine ckLaplacian_eq_self_of_agree P (fun e _ ↦ hδ e) (fun e _ ↦ ?_)
+  rw [hδ e, hχ e, abstractPush_embedPush hG]
+
+/-- A cochain fixed by the CK Laplacian is fixed by the update, for every update parameter. -/
+theorem isFixed_of_ckLaplacian_eq_self (P : CKParams G) {χ : G.CKCochain}
+    (hL : ckLaplacian P χ = χ) : IsFixed P χ := by
   funext i
-  simp only [ckLaplacian]
-  simp only [hδ']
-  simp only [hδ]
-  rw [sum_atNode G.fine P.assimFine χ i, sum_atNode G.coarse P.assimCoarse χ i, ← add_smul,
-    P.assim_sum i, one_smul]
+  rw [ckStep, hL, ← add_smul, add_tsub_cancel_of_le (P.update_le i), one_smul]
 
 /-- **Theorem 19, the direction `Γ ⊆ Fix`.** In a consistent network every global section is a
 fixed point of the update, for all parameters `α, β, λ`. -/
 theorem isFixed_of_isGlobalSection (hG : G.IsConsistent) (P : CKParams G) {χ : G.CKCochain}
-    (hχ : G.IsGlobalSection χ) : IsFixed P χ := by
-  funext i
-  rw [ckStep, ckLaplacian_of_isGlobalSection hG P hχ, ← add_smul,
-    add_tsub_cancel_of_le (P.update_le i), one_smul]
+    (hχ : G.IsGlobalSection χ) : IsFixed P χ :=
+  isFixed_of_ckLaplacian_eq_self P (ckLaplacian_of_isGlobalSection hG P hχ)
 
 /-- **The Dirac cochain at the origin is a global section** of every network: every embedding maps
 the origin to the origin. -/
@@ -291,12 +314,25 @@ theorem isFixed_of_update_one (P : CKParams G) (h1 : ∀ v, P.update v = 1) (χ 
   simp [ckStep, h1 i]
 
 /-- **The converse direction of Theorem 19, `Fix ⊆ Γ`, with aggregation `α_e < 1`.** The paper
-claims it for all parameters. It fails at `α_e = 1` (`TwoNodesCK.fixed_not_section`). We do not
-know whether it holds when every `α_e < 1` and every `λ_i < 1`, and leave it open. -/
+claims it for all parameters. It fails at `α_e = 1` (`TwoNodesCK.fixed_not_section`). It also fails
+with `α_e < 1` and `λ_i < 1` (`not_theorem19Converse`): an agent may give assimilation weight zero to
+one of its edges, and then nothing forces that edge to agree. -/
 def Theorem19Converse : Prop :=
   ∀ (N E : Type) [Fintype N] [Fintype E] [DecidableEq N] (G : CausalAbstractionNetwork N E)
     (P : CKParams G) (χ : G.CKCochain), G.IsConsistent → IsProbability χ →
     (∀ e, P.aggregation e < 1) → (∀ v, P.update v < 1) → IsFixed P χ → G.IsGlobalSection χ
+
+/-- **The converse direction of Theorem 19 with positive weights, stated open.** Every assimilation
+weight is positive, every aggregation lies strictly between zero and one, every update is below one,
+and the network is connected. Then every fixed probability cochain should be a global section. With
+a zero weight the claim fails (`not_theorem19Converse`). We checked by hand that it holds on a
+single edge and on a chain of two edges; we do not know whether it holds in general. -/
+def Theorem19ConversePositive : Prop :=
+  ∀ (N E : Type) [Fintype N] [Fintype E] [DecidableEq N] (G : CausalAbstractionNetwork N E)
+    (P : CKParams G) (χ : G.CKCochain), G.IsConsistent → G.toSheaf.graph.Connected →
+    IsProbability χ → (∀ e, 0 < P.aggregation e ∧ P.aggregation e < 1) →
+    (∀ e, 0 < P.assimFine e ∧ 0 < P.assimCoarse e) → (∀ v, P.update v < 1) →
+    IsFixed P χ → G.IsGlobalSection χ
 
 end CausalAbstractionNetwork
 

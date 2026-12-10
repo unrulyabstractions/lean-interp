@@ -22,8 +22,10 @@ the sets `α(X)` are disjoint, and **full** when every variable in the cell of a
 * `Partition`: the cell map of a disjoint variable alignment (Definition 19) with its conditions
   on inputs and outputs.
 * `Partition.lowDo T O`: the low-level diagram `|π(Q)|_L`.
-* `Partition.alpha`, `IsSimple`, `IsExtraSimple`, `IsFull`, `IsStronglyFull`: Definition 49, read
-  off the signatures' graphs, and our strengthening of fullness.
+* `Partition.alpha`, `IsSimple`, `IsExtraSimple`, `IsFull`: Definition 49, read off the
+  signatures' graphs.
+* `Partition.IsStronglyFull`, `Partition.IsBoxFull`: two strengthenings of fullness for `CD(S)`.
+  Box-fullness is the exact condition (`Free/MechanismCD.lean`).
 * `Partition.cells_subset_alpha`: footnote 35.
 * `Partition.IsNormalisedNetworkMap`, `Partition.exists_boxImage_iff`: box images that are
   normalised network diagrams, and Remark 56.
@@ -184,18 +186,31 @@ def IsStronglyFull : Prop :=
   ∀ X, ¬ H.IsInput X → ∀ Y ∈ H.parentSet X, ¬ H.IsInput Y → ∀ v ∈ π.cells {Y},
     ∃ z, L.Edge v z ∧ z ∈ π.alpha X
 
-/-- **Footnote 35.** `π(X) ⊆ α(X)`: a path of length zero does not pass through `π(Pa(X))`,
-because `X` is not its own parent. -/
-theorem cells_subset_alpha (X : H.Var) : π.cells {X} ⊆ π.alpha X := by
-  intro v hv
-  have hvX : π.cell v = some X := mem_cellSet_singleton.1 hv
-  refine ⟨v, hv, ReflTransGen.refl, ?_⟩
+/-- **Box-full** (our exact condition for `CD(S)`). For every non-input `X` and every non-input
+parent `Y` of `X`, every `v ∈ α(Y)` has a path that avoids `π(Pa(Y))` to some `w ∈ π(Y)`, and `w`
+has an edge into `α(X)`. In diagram terms: every box of `π^S(c_Y)` feeds an output wire `w` of
+`π^S(c_Y)` that a box of `π^S(c_X)` reads. So no box of `π^S(c_Y)` is cut off when `π^S(c_Y)` is
+plugged into `π^S(c_X)`. -/
+def IsBoxFull : Prop :=
+  ∀ X, ¬ H.IsInput X → ∀ Y ∈ H.parentSet X, ¬ H.IsInput Y → ∀ v ∈ π.alpha Y,
+    ∃ w ∈ π.cells {Y}, L.PathAvoiding (π.cells (H.parentSet Y)) v w ∧
+      ∃ z, L.Edge w z ∧ z ∈ π.alpha X
+
+/-- A variable of the cell `π(X)` does not lie in the cell of the parents of `X`, since `X` is
+not its own parent. -/
+theorem not_mem_cells_parentSet {X : H.Var} {v : L.Var} (hv : v ∈ π.cells {X}) :
+    v ∉ π.cells (H.parentSet X) := by
   rintro ⟨Y, hY, hvY⟩
-  rw [hvX] at hvY
+  rw [mem_cellSet_singleton.1 hv] at hvY
   cases hvY
   by_cases hX : H.IsInput X
   · simp [CausalSignature.parentSet, H.parents_input X hX] at hY
   · exact H.not_mem_parentSet_self hX hY
+
+/-- **Footnote 35.** `π(X) ⊆ α(X)`: a path of length zero does not pass through `π(Pa(X))`,
+because `X` is not its own parent. -/
+theorem cells_subset_alpha (X : H.Var) : π.cells {X} ⊆ π.alpha X :=
+  fun v hv ↦ ⟨v, hv, ReflTransGen.refl, π.not_mem_cells_parentSet hv⟩
 
 /-- Extra-simple implies simple. -/
 theorem IsExtraSimple.isSimple {π : Partition L H} (h : π.IsExtraSimple) : π.IsSimple :=
@@ -206,6 +221,30 @@ theorem IsStronglyFull.isFull {π : Partition L H} (h : π.IsStronglyFull) : π.
   intro X hX Y hY hYin v hv
   obtain ⟨z, hvz, x, hx, hzx, -⟩ := h X hX Y hY hYin v hv
   exact ⟨x, hx, ReflTransGen.head hvz (hzx.lift id fun _ _ h ↦ h.2)⟩
+
+/-- Strongly full implies box-full: every `v ∈ α(Y)` reaches some `w ∈ π(Y)`, and strong fullness
+gives `w` an edge into `α(X)`. -/
+theorem IsStronglyFull.isBoxFull {π : Partition L H} (h : π.IsStronglyFull) : π.IsBoxFull := by
+  intro X hX Y hY hYin v hv
+  obtain ⟨w, hw, hp⟩ := hv
+  exact ⟨w, hw, hp, h X hX Y hY hYin w hw⟩
+
+/-- Box-full implies full: a variable of `π(Y)` lies in `α(Y)`, so it has a path through some
+`w ∈ π(Y)` and an edge into `α(X)`, and from there a path into `π(X)`. -/
+theorem IsBoxFull.isFull {π : Partition L H} (h : π.IsBoxFull) : π.IsFull := by
+  intro X hX Y hY hYin v hv
+  obtain ⟨w, -, hvw, z, hwz, x, hx, hzx⟩ := h X hX Y hY hYin v (π.cells_subset_alpha Y hv)
+  exact ⟨x, hx, hvw.reflTransGen.trans (ReflTransGen.head hwz hzx.reflTransGen)⟩
+
+/-- The cell of the parents of `X` lies in the cell of the inputs and of the non-input
+parents of `X`. -/
+theorem cells_parentSet_subset (X : H.Var) :
+    π.cells (H.parentSet X) ⊆ π.cells (H.inputSet ∪ (H.parentSet X \ H.inputSet)) := by
+  rintro u ⟨Z, hZ, huZ⟩
+  refine ⟨Z, ?_, huZ⟩
+  by_cases hZin : H.IsInput Z
+  · exact Or.inl hZin
+  · exact Or.inr ⟨hZ, hZin⟩
 
 /-! ## Box maps whose images are normalised network diagrams -/
 
@@ -232,12 +271,11 @@ theorem exists_boxImage_iff (X : H.Var) :
       D.IsNetwork ∧ D.IsNormalised) ↔ ∀ v ∈ π.alpha X, ¬ L.IsInput v :=
   Diagram.exists_normalisedNetwork_iff L.acyclic
 
-/-- If the box images are normalised network diagrams, no `α(X)` of a non-input `X` contains a
-low-level input. -/
-theorem not_input_of_mem_alpha {F : BoxMap L.toCausalSignature H.toCausalSignature π.cell}
-    (hF : π.IsNormalisedNetworkMap F) {X : H.Var} (hX : ¬ H.IsInput X) {v : L.Var}
-    (hv : v ∈ π.alpha X) : ¬ L.IsInput v :=
-  (exists_boxImage_iff X).1 ⟨F X hX, hF X hX⟩ v hv
+/-- **Remark 56, necessity, for any box map.** If the box `c_X` of a non-input `X` has any image
+`π(Pa(X)) → π(X)` at all, then `α(X)` contains no low-level input. -/
+theorem not_input_of_mem_alpha (F : BoxMap L.toCausalSignature H.toCausalSignature π.cell)
+    {X : H.Var} (hX : ¬ H.IsInput X) {v : L.Var} (hv : v ∈ π.alpha X) : ¬ L.IsInput v :=
+  fun hin ↦ (Diagram.isEmpty_of_input_reaches hin hv).false (F X hX)
 
 /-- For an input `X`, `α(X) ⊆ π(X)`: no edge enters a low-level input, so a path into the cell of
 an input has length zero. -/
@@ -247,6 +285,69 @@ theorem alpha_subset_of_input {X : H.Var} (hX : H.IsInput X) : π.alpha X ⊆ π
   · exact hx
   · have hxin : L.IsInput x := (π.input_iff x).2 ⟨X, hX, mem_cellSet_singleton.1 hx⟩
     exact absurd hcx (L.not_edge_input hxin)
+
+/-- **Every output of a box image comes from a box.** An output wire `v ∈ π(X)` of any diagram
+`π(Pa(X)) → π(X)` is not one of its input wires, since the cells of `X` and of its parents are
+disjoint. -/
+theorem exists_out_eq_inr (F : BoxMap L.toCausalSignature H.toCausalSignature π.cell)
+    {X : H.Var} (hX : ¬ H.IsInput X) (v : π.cells {X}) : ∃ k, (F X hX).out v = Sum.inr k := by
+  cases hc : (F X hX).out v with
+  | inr k => exact ⟨k, rfl⟩
+  | inl a =>
+    have hav := (F X hX).srcVar_out v
+    rw [hc, Diagram.srcVar_inl] at hav
+    exact absurd (hav ▸ a.property) (π.not_mem_cells_parentSet v.property)
+
+/-- **The sets `α` of an input and of another variable are disjoint**, as soon as the box images
+exist. If both are inputs, their cells are disjoint. If only `X` is an input, `α(X)` lies in
+its cell, which consists of low-level inputs, and `α(Y)` contains no input (Remark 56). -/
+theorem disjoint_alpha_of_isInput (F : BoxMap L.toCausalSignature H.toCausalSignature π.cell)
+    {X Y : H.Var} (hXY : X ≠ Y) (hin : H.IsInput X ∨ H.IsInput Y) :
+    Disjoint (π.alpha X) (π.alpha Y) := by
+  wlog hX : H.IsInput X generalizing X Y
+  · exact (this hXY.symm hin.symm (hin.resolve_left hX)).symm
+  rw [Set.disjoint_left]
+  intro v hvX hvY
+  have hv := mem_cellSet_singleton.1 (alpha_subset_of_input hX hvX)
+  by_cases hY : H.IsInput Y
+  · have hv' := mem_cellSet_singleton.1 (alpha_subset_of_input hY hvY)
+    exact hXY (Option.some_injective _ (hv.symm.trans hv'))
+  · exact not_input_of_mem_alpha F hY hvY ((π.input_iff v).2 ⟨X, hX, hv⟩)
+
+/-! ## Criteria for Definition 49 -/
+
+/-- If every low-level edge into the cell of a non-input `X` comes from `π(Pa(X))`, then `α(X)`
+is just the cell `π(X)`. -/
+theorem alpha_subset_cells_of_parents {X : H.Var}
+    (h : ∀ v ∈ π.cells {X}, ∀ w, L.Edge w v → w ∈ π.cells (H.parentSet X)) :
+    π.alpha X ⊆ π.cells {X} := by
+  rintro z ⟨x, hx, hp, -⟩
+  rcases hp.cases_tail with rfl | ⟨c, -, hcA, hcx⟩
+  · exact hx
+  · exact absurd (h x hx c hcx) hcA
+
+/-- **A criterion for extra-simplicity.** If every low-level edge into the cell of each non-input
+`X` comes from `π(Pa(X))`, then every `α(X)` is the cell `π(X)`, and `π` is extra-simple. -/
+theorem isExtraSimple_of_parents
+    (h : ∀ X, ¬ H.IsInput X → ∀ v ∈ π.cells {X}, ∀ w, L.Edge w v → w ∈ π.cells (H.parentSet X)) :
+    π.IsExtraSimple := by
+  have key : ∀ Z, π.alpha Z ⊆ π.cells {Z} := fun Z ↦ by
+    by_cases hZ : H.IsInput Z
+    · exact alpha_subset_of_input hZ
+    · exact alpha_subset_cells_of_parents (h Z hZ)
+  intro X Y hXY
+  refine Set.disjoint_left.2 fun v hX hY ↦ hXY ?_
+  exact Option.some_injective _
+    ((mem_cellSet_singleton.1 (key X hX)).symm.trans (mem_cellSet_singleton.1 (key Y hY)))
+
+/-- **A criterion for strong fullness.** If each low-level variable in the cell of a non-input
+parent `Y` of a non-input `X` has an edge into `π(X)`, then `π` is strongly full. -/
+theorem isStronglyFull_of_edges
+    (h : ∀ X, ¬ H.IsInput X → ∀ Y ∈ H.parentSet X, ¬ H.IsInput Y → ∀ v ∈ π.cells {Y},
+      ∃ z ∈ π.cells {X}, L.Edge v z) : π.IsStronglyFull := by
+  intro X hX Y hY hYin v hv
+  obtain ⟨z, hz, hvz⟩ := h X hX Y hY hYin v hv
+  exact ⟨z, hvz, π.cells_subset_alpha X hz⟩
 
 end Partition
 

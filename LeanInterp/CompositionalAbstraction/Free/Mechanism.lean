@@ -30,6 +30,9 @@ The `CD(S)` case is in `Free/MechanismCD.lean`.
   `Markov(S)`.
 * `Partition.exists_subst_node_of_alpha`, `Partition.isExtraSimple_of_no_two_copies`: the steps of
   the necessity proofs that the `CD(S)` case reuses.
+* `Partition.IsPrunedNetworkMap`, `Partition.isPrunedNetworkMap_of_square_markov`,
+  `Partition.square_markov_iff_boxes`: in `Markov(S)` the box images are normalised network
+  diagrams (up to pruning) whenever Equation (52) holds, as Proposition 67 derives.
 -/
 
 namespace CompositionalAbstraction.Free
@@ -122,11 +125,11 @@ theorem exists_subst_node_of_alpha {T O : Set H.Var}
   · exact Diagram.subst_out_eq F _ (H.doDiagram_out hXA hXO) hxX hk₀ _
   · exact Diagram.subst_feeds_inner_rtg F _ hkk
 
-/-- **Proposition 67, `Cart(S)`, necessity.** If the box images are normalised network diagrams,
-every high-level non-input is an output, and Equation (52) holds in `Cart(S)`, then `π` is simple.
-If `v ∈ α(X) ∩ π(Y)`, the query `(X | V_in, Do(Pa(X) \ V_in ∪ {Y}))` separates the two sides:
-`π^S(c_X)` contains the box `c_v`, while `v` is an input of `|π(Q)|_L`. -/
-theorem isSimple_of_square_cart (hF : π.IsNormalisedNetworkMap F)
+/-- **Proposition 67, `Cart(S)`, necessity.** If every high-level non-input is an output and
+Equation (52) holds in `Cart(S)`, then `π` is simple. This holds for any box images, normalised
+or not. If `v ∈ α(X) ∩ π(Y)`, the query `(X | V_in, Do(Pa(X) \ V_in ∪ {Y}))` separates the two
+sides: `π^S(c_X)` contains the box `c_v`, while `v` is an input of `|π(Q)|_L`. -/
+theorem isSimple_of_square_cart
     (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) (h : π.SquareCart F) : π.IsSimple := by
   intro X Y hXY
   rw [Set.disjoint_left]
@@ -137,7 +140,7 @@ theorem isSimple_of_square_cart (hF : π.IsNormalisedNetworkMap F)
     rw [hvY'] at this
     exact hXY (Option.some_injective _ this).symm
   by_cases hY : H.IsInput Y
-  · exact not_input_of_mem_alpha hF hX hvα ((π.input_iff v).2 ⟨Y, hY, hvY'⟩)
+  · exact not_input_of_mem_alpha F hX hvα ((π.input_iff v).2 ⟨Y, hY, hvY'⟩)
   let T : Set H.Var := (H.parentSet X \ H.inputSet) ∪ {Y}
   have hXA : X ∉ H.inputSet ∪ T := by
     rintro (hXin | (⟨hXpa, -⟩ | hXY'))
@@ -204,36 +207,28 @@ theorem not_isNetwork_of_two_copies {A B : Set L.Var} {D : Diagram L.toCausalSig
 
 /-- Extra-simplicity follows if no Do-query diagram `π^S(|Q|_H)` has two different copies of a
 box that both have a path to an output. The cases where `X` or `Y` is an input reduce to
-`π(X) ∩ π(Y) = ∅` and to Remark 56. -/
-theorem isExtraSimple_of_no_two_copies (hF : π.IsNormalisedNetworkMap F)
+`π(X) ∩ π(Y) = ∅` and to Remark 56 (`disjoint_alpha_of_isInput`). -/
+theorem isExtraSimple_of_no_two_copies
     (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X)
     (hno : ∀ T O, IsDoQuery T O → ∀ p p' : ((H.doDiagram T O).subst F).Node, p ≠ p' →
       ((H.doDiagram T O).subst F).label p = ((H.doDiagram T O).subst F).label p' →
       ((H.doDiagram T O).subst F).Reaches p → ((H.doDiagram T O).subst F).Reaches p' → False) :
     π.IsExtraSimple := by
   intro X Y hXY
+  by_cases hin : H.IsInput X ∨ H.IsInput Y
+  · exact disjoint_alpha_of_isInput F hXY hin
+  obtain ⟨hX, hY⟩ := not_or.1 hin
   rw [Set.disjoint_left]
   intro v hvX hvY
-  by_cases hX : H.IsInput X
-  · have hv := mem_cellSet_singleton.1 (alpha_subset_of_input hX hvX)
-    by_cases hY : H.IsInput Y
-    · have hv' := mem_cellSet_singleton.1 (alpha_subset_of_input hY hvY)
-      rw [hv] at hv'
-      exact hXY (Option.some_injective _ hv')
-    · exact not_input_of_mem_alpha hF hY hvY ((π.input_iff v).2 ⟨X, hX, hv⟩)
-  by_cases hY : H.IsInput Y
-  · exact not_input_of_mem_alpha hF hX hvX
-      ((π.input_iff v).2 ⟨Y, hY, mem_cellSet_singleton.1 (alpha_subset_of_input hY hvY)⟩)
   obtain ⟨T, O, hq, p, p', hpp', hp, hp', hr, hr'⟩ :=
     exists_two_copies (F := F) hout hXY hX hY hvX hvY
   exact hno T O hq p p' hpp' (hp.trans hp'.symm) hr hr'
 
-/-- **Proposition 67, `Markov(S)`, necessity.** If the box images are normalised network
-diagrams, every high-level non-input is an output, and Equation (52) holds in `Markov(S)`, then
-`π` is extra-simple. -/
-theorem isExtraSimple_of_square_markov (hF : π.IsNormalisedNetworkMap F)
+/-- **Proposition 67, `Markov(S)`, necessity.** If every high-level non-input is an output and
+Equation (52) holds in `Markov(S)`, then `π` is extra-simple. This holds for any box images. -/
+theorem isExtraSimple_of_square_markov
     (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) (h : π.SquareMarkov F) : π.IsExtraSimple := by
-  refine isExtraSimple_of_no_two_copies hF hout fun T O hq p p' hpp' hl hr hr' ↦ ?_
+  refine isExtraSimple_of_no_two_copies (F := F) hout fun T O hq p p' hpp' hl hr hr' ↦ ?_
   obtain ⟨i⟩ := h T O hq
   have hnet := i.isNetwork (Diagram.prune_isNetwork (π.lowDo_isNetwork T O))
   refine not_isNetwork_of_two_copies (D := ((H.doDiagram T O).subst F).prune)
@@ -246,14 +241,100 @@ every high-level non-input is an output, Equation (52) holds in `Cart(S)` exactl
 simple. -/
 theorem square_cart_iff (hF : π.IsNormalisedNetworkMap F)
     (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) : π.SquareCart F ↔ π.IsSimple :=
-  ⟨isSimple_of_square_cart hF hout, square_cart_of_isSimple hF⟩
+  ⟨isSimple_of_square_cart hout, square_cart_of_isSimple hF⟩
 
 /-- **Proposition 67, `Markov(S)`.** For box images that are normalised network diagrams, and
 when every high-level non-input is an output, Equation (52) holds in `Markov(S)` exactly when `π`
 is extra-simple. -/
 theorem square_markov_iff (hF : π.IsNormalisedNetworkMap F)
     (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) : π.SquareMarkov F ↔ π.IsExtraSimple :=
-  ⟨isExtraSimple_of_square_markov hF hout, square_markov_of_isExtraSimple hF⟩
+  ⟨isExtraSimple_of_square_markov hout, square_markov_of_isExtraSimple hF⟩
+
+/-! ## Box images in `Markov(S)` -/
+
+variable (π) in
+/-- Box images that are **normalised network diagrams in `Markov(S)`**: the pruning of each
+image `π^S(c_X)` is a network diagram. In `Markov(S)` a diagram is equal to its pruning, and a
+pruning is always normalised (`Diagram.prune_isNormalised`). -/
+def IsPrunedNetworkMap (F : BoxMap L.toCausalSignature H.toCausalSignature π.cell) : Prop :=
+  ∀ X hX, (F X hX).prune.IsNetwork
+
+/-- Box images that are normalised network diagrams are so in `Markov(S)` as well. -/
+theorem IsNormalisedNetworkMap.isPrunedNetworkMap (hF : π.IsNormalisedNetworkMap F) :
+    π.IsPrunedNetworkMap F :=
+  fun X hX ↦ Diagram.prune_isNetwork (hF X hX).1
+
+/-- If the pruning of `π^S(c_X)` is a network diagram, each box of `π^S(c_X)` with a path to an
+output lies in `α(X)`. -/
+theorem label_mem_alpha_of_reaches (hF : π.IsPrunedNetworkMap F) {X : H.Var}
+    (hX : ¬ H.IsInput X) {k : (F X hX).Node} (hk : (F X hX).Reaches k) :
+    (F X hX).label k ∈ π.alpha X :=
+  Diagram.reachesAvoiding_of_reaches (hF X hX) ((F X hX).prune_isNormalised ⟨k, hk⟩)
+
+/-- **`π^S` keeps network diagrams in `Markov(S)`.** If the prunings of the box images are network
+diagrams and `π` is extra-simple, the pruning of `π^S(D)` is a network diagram for every network
+diagram `D`. A box of `π^S(D)` with a path to an output has a path to an output of its own box
+image (`Diagram.reaches_of_subst_reaches`), so it lies in `α(X)` for its box `c_X`. -/
+theorem subst_prune_isNetwork (hF : π.IsPrunedNetworkMap F) (hes : π.IsExtraSimple)
+    {A B : Set H.Var} (D : Diagram H.toCausalSignature A B) (hD : D.IsNetwork) :
+    (D.subst F).prune.IsNetwork := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨⟨n, k⟩, hr⟩ ⟨⟨n', k'⟩, hr'⟩ h
+    have hk := Diagram.reaches_of_subst_reaches F D hr
+    have hk' := Diagram.reaches_of_subst_reaches F D hr'
+    by_cases hnn' : n = n'
+    · subst hnn'
+      have := (hF _ _).1 (a₁ := ⟨k, hk⟩) (a₂ := ⟨k', hk'⟩) h
+      cases this
+      rfl
+    · have hl : D.label n ≠ D.label n' := fun h' ↦ hnn' (hD.1 h')
+      exact absurd (label_mem_alpha_of_reaches hF _ hk') (Set.disjoint_left.1 (hes _ _ hl)
+        (h ▸ label_mem_alpha_of_reaches hF _ hk))
+  · rintro ⟨⟨n, k⟩, hr⟩ ⟨Y, hY, hkY⟩
+    have hα := label_mem_alpha_of_reaches hF _ (Diagram.reaches_of_subst_reaches F D hr)
+    have hne : D.label n ≠ Y := fun h ↦ hD.2 n (h ▸ hY)
+    exact Set.disjoint_left.1 (hes.isSimple _ _ hne) hα (mem_cellSet_singleton.2 hkY)
+
+/-- **Proposition 67, `Markov(S)`, sufficiency, for box images that are normalised network
+diagrams in `Markov(S)`.** -/
+theorem square_markov_of_isPrunedNetworkMap (hF : π.IsPrunedNetworkMap F)
+    (hes : π.IsExtraSimple) : π.SquareMarkov F := fun T O _ ↦
+  Diagram.nonempty_iso_of_normalisedNetwork
+    (subst_prune_isNetwork hF hes (H.doDiagram T O) (H.doDiagram_isNetwork T O))
+    (Diagram.prune_isNormalised _) (Diagram.prune_isNetwork (π.lowDo_isNetwork T O))
+    (Diagram.prune_isNormalised _)
+
+/-- **Proposition 67: if Equation (52) holds in `Markov(S)`, each `π^S(c_X)` is a normalised
+network diagram in `Markov(S)`.** The query `Q_X = (X | V_in, Do(Pa(X) \ V_in))` has the single
+box `c_X`. A box of `π^S(c_X)` with a path to an output keeps it in `π^S(|Q_X|_H)`, whose pruning
+is isomorphic to the pruning of the network diagram `|π(Q_X)|_L`. -/
+theorem isPrunedNetworkMap_of_square_markov (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X)
+    (h : π.SquareMarkov F) : π.IsPrunedNetworkMap F := by
+  intro X hX
+  let T := H.parentSet X \ H.inputSet
+  have hXA : X ∉ H.inputSet ∪ T := by
+    rintro (hXin | ⟨hXpa, -⟩)
+    · exact hX hXin
+    · exact H.not_mem_parentSet_self hX hXpa
+  obtain ⟨i⟩ := h T {X} ⟨fun Z hZ ↦ hZ.2, by rintro Z rfl; exact hout Z hX⟩
+  have hnet := i.isNetwork (Diagram.prune_isNetwork (π.lowDo_isNetwork T {X}))
+  let nX := doNode hXA (Set.mem_singleton X)
+  have hout' : (H.doDiagram T {X}).out ⟨X, rfl⟩ = Sum.inr nX := H.doDiagram_out hXA rfl
+  change ((H.doDiagram T {X}).img F nX).prune.IsNetwork
+  refine ⟨fun k k' hkk' ↦ ?_, fun k hk ↦ ?_⟩
+  · have := hnet.1 (a₁ := ⟨⟨nX, k.val⟩, Diagram.subst_reaches_of_out F _ hout' k.property⟩)
+      (a₂ := ⟨⟨nX, k'.val⟩, Diagram.subst_reaches_of_out F _ hout' k'.property⟩) hkk'
+    exact Subtype.ext (eq_of_heq (Sigma.mk.inj_iff.1 (congrArg Subtype.val this)).2)
+  · exact hnet.2 ⟨⟨nX, k.val⟩, Diagram.subst_reaches_of_out F _ hout' k.property⟩
+      (π.cells_parentSet_subset X hk)
+
+/-- **Proposition 67 in `Markov(S)`, with no assumption on the box images.** When every
+high-level non-input is an output, Equation (52) holds in `Markov(S)` exactly when the box images
+are normalised network diagrams in `Markov(S)` and `π` is extra-simple. -/
+theorem square_markov_iff_boxes (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) :
+    π.SquareMarkov F ↔ π.IsPrunedNetworkMap F ∧ π.IsExtraSimple :=
+  ⟨fun h ↦ ⟨isPrunedNetworkMap_of_square_markov hout h, isExtraSimple_of_square_markov hout h⟩,
+    fun h ↦ square_markov_of_isPrunedNetworkMap h.1 h.2⟩
 
 end Partition
 

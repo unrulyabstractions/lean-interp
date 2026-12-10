@@ -1,4 +1,4 @@
-import LeanInterp.CompositionalAbstraction.Free.MechanismAbstraction
+import LeanInterp.CompositionalAbstraction.Free.Theorem51
 import Mathlib.Tactic.DeriveFintype
 
 /-!
@@ -17,11 +17,11 @@ reading under which the paper's claims hold.
 
 The paper claims that this is a constructive abstraction, that it is not simple since
 `X ∈ π(X) ∩ α(Y)`, and that `π^S(a)` cannot be defined, since it would be a state of `Y ⊗ Y₁`
-while every low-level diagram into `Y₁` reads `X`. We prove the first two
-(`isConstructive`, `not_isSimple`) and the third for normalised network diagrams (`no_boxImage`),
-and conclude that the abstraction is not
-mechanism-level for any choice of structure category (`not_mechanismLevel`). This shows that the
-hypothesis of Theorem 51 cannot be dropped.
+"but no such state exists". We prove all three (`isConstructive`, `not_isSimple`, `no_state`).
+The third holds for every diagram, normalised or not: a diagram into `Y₁` with no inputs would
+need a box for the input `X`. So there are no box images at all (`isEmpty_boxMap`), and the
+abstraction is not mechanism-level for any choice of structure category (`not_mechanismLevel`).
+This shows that the hypothesis of Theorem 51 cannot be dropped.
 -/
 
 namespace CompositionalAbstraction.Free.Examples.NotSimple
@@ -106,19 +106,35 @@ theorem x_mem_alpha_y : LV.x ∈ part.alpha .y := by
 theorem not_isSimple : ¬ part.IsSimple := fun hs ↦
   Set.disjoint_left.1 (hs .y .x (by simp)) x_mem_alpha_y (mem_cellSet_singleton.2 rfl)
 
-/-- **`π^S(a)` cannot be defined** (Example 55, Remark 56): there is no normalised network
-diagram `π(Pa(Y)) → π(Y)`, since the low-level input `X` lies in `α(Y)`. -/
+/-- The box `a` of `Y` has no inputs: `π(Pa(Y))` is empty, so `π^S(a)` would be a state. -/
+theorem cells_parentSet_y : part.cells (high.parentSet .y) = ∅ := by
+  ext v
+  simp [cellSet, CausalSignature.parentSet]
+
+/-- **Example 55: no state of `Y ⊗ Y₁` exists.** There is no diagram at all from
+`π(Pa(Y)) = ∅` to `π(Y) = {Y, Y₁}` in the low-level signature, normalised or not. The input `X`
+reaches `Y₁` while avoiding the empty set, and a diagram cannot compute an input (Lemma 66 (2),
+`Diagram.isEmpty_of_input_reaches`). This is the paper's claim in full. -/
+theorem no_state :
+    IsEmpty (Diagram low.toCausalSignature (part.cells (high.parentSet .y)) (part.cells {.y})) :=
+  Diagram.isEmpty_of_input_reaches (V := LV.x) rfl x_mem_alpha_y
+
+/-- **`π^S(a)` cannot be defined** (Example 55, Remark 56): in particular there is no normalised
+network diagram `π(Pa(Y)) → π(Y)`. -/
 theorem no_boxImage :
     ¬ ∃ D : Diagram low.toCausalSignature (part.cells (high.parentSet .y)) (part.cells {.y}),
-      D.IsNetwork ∧ D.IsNormalised := fun h ↦
-  (Partition.exists_boxImage_iff (π := part) .y).1 h .x x_mem_alpha_y rfl
+      D.IsNetwork ∧ D.IsNormalised := fun ⟨D, _⟩ ↦ no_state.false D
+
+/-- **There are no box images at all**: a box map would send `a` to a state of `Y ⊗ Y₁`. -/
+theorem isEmpty_boxMap : IsEmpty (BoxMap low.toCausalSignature high.toCausalSignature part.cell) :=
+  ⟨fun F ↦ no_state.false (F .y (by simp))⟩
 
 /-- No box images are normalised network diagrams, so no functor `π^S` is structurally
 well-behaved (Definition 50), for any structure category. -/
 theorem not_isNormalisedNetworkMap
     (F : BoxMap low.toCausalSignature high.toCausalSignature part.cell) :
-    ¬ part.IsNormalisedNetworkMap F := fun hF ↦
-  no_boxImage ⟨F .y (by simp), hF .y (by simp)⟩
+    ¬ part.IsNormalisedNetworkMap F :=
+  (isEmpty_boxMap.false F).elim
 
 /-! ## The abstraction is constructive -/
 
@@ -169,10 +185,10 @@ theorem isConstructive : part.IsConstructive (τ (a := a) (b := b) (c := c) (d :
   | y => exact hr .y (by simp) fun ⟨_, h, h'⟩ ↦ hXT (by cases h'; exact h)
   | z => exact hr .z (by simp) fun ⟨_, h, h'⟩ ↦ hXT (by cases h'; exact h)
 
-/-- **The abstraction is not mechanism-level** in `Cart(S)`, `Markov(S)` or `CD(S)`: no box
-images are normalised network diagrams. -/
+/-- **The abstraction is not mechanism-level** in `Cart(S)`, `Markov(S)` or `CD(S)`: there are no
+box images at all. -/
 theorem not_mechanismLevel (k : Partition.StructureKind) :
     ¬ ∃ F, part.IsMechanismLevel k F (τ (a := a) (b := b) (c := c) (d := d)) :=
-  fun ⟨F, h⟩ ↦ not_isNormalisedNetworkMap F h.1
+  fun ⟨F, _⟩ ↦ isEmpty_boxMap.false F
 
 end CompositionalAbstraction.Free.Examples.NotSimple
