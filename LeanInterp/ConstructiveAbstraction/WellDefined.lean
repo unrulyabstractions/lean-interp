@@ -108,6 +108,16 @@ structure IsWellDefinedMacroModel [Nonempty X] [Nonempty Xbar] (M : SCM X N) (p 
   consistent : ∀ ibar ∈ 𝓘, ∀ i, IsImplementation M p q ibar i →
     ∀ n, p ((M.intervene i).solution n) = (Mbar.intervene ibar).solution (q (M.solution n) n)
 
+/-- **A macro noise that is too rich leaves nothing to intervene on** (the "Interpretation"
+paragraph after Definition 5). If the macro noise determines the micro state, as `q(x, n) = (x, n)`
+does, then an implementation cannot move the micro solution at all, so it has no macro effect:
+`p(s⁽ⁱ⁾(n)) = p(s(n))`. -/
+theorem macroEffect_trivial_of_injective [Nonempty X] {M : SCM X N} {p : X → Xbar}
+    {q : X → N → Nbar} {ibar : Xbar → Xbar} {i : X → X}
+    (hq : ∀ n, Function.Injective fun x ↦ q x n) (hi : IsImplementation M p q ibar i) (n : N) :
+    p ((M.intervene i).solution n) = p (M.solution n) :=
+  congrArg p (hq n (hi.noise_preservation n))
+
 /-! ## Theorem 4 -/
 
 section Theorem4
