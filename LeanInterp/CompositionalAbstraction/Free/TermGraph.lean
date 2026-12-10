@@ -78,9 +78,11 @@ output port. -/
 def label (inp : ι → Γ.Wire) : Γ.Source ι N → Γ.Wire :=
   Sum.elim inp fun q ↦ Γ.outLabel q.1 q.2.2
 
+/-- A diagram input carries its own label. -/
 @[simp] theorem label_inl (inp : ι → Γ.Wire) (i : ι) :
     Source.label inp (Sum.inl i : Γ.Source ι N) = inp i := rfl
 
+/-- An output port carries the label of that port. -/
 @[simp] theorem label_inr (inp : ι → Γ.Wire) (g : Γ.Box) (n : N g) (p : Γ.Out g) :
     Source.label inp (Sum.inr ⟨g, n, p⟩ : Γ.Source ι N) = Γ.outLabel g p := rfl
 
@@ -95,16 +97,20 @@ def subst (σ : ι → Γ.Source ι' N') (e : ∀ g, N g → N' g) : Γ.Source �
 def map (φ : ι → ι') (e : ∀ g, N g → N' g) (s : Γ.Source ι N) : Γ.Source ι' N' :=
   Source.subst (fun i ↦ .inl (φ i)) e s
 
+/-- Substitution replaces a diagram input by its source. -/
 @[simp] theorem subst_inl (σ : ι → Γ.Source ι' N') (e : ∀ g, N g → N' g) (i : ι) :
     Source.subst σ e (Sum.inl i : Γ.Source ι N) = σ i := rfl
 
+/-- Substitution renames the node of an output port. -/
 @[simp] theorem subst_inr (σ : ι → Γ.Source ι' N') (e : ∀ g, N g → N' g) (g : Γ.Box) (n : N g)
     (p : Γ.Out g) : Source.subst σ e (Sum.inr ⟨g, n, p⟩ : Γ.Source ι N) =
       (.inr ⟨g, e g n, p⟩ : Γ.Source ι' N') := rfl
 
+/-- Renaming renames a diagram input. -/
 @[simp] theorem map_inl (φ : ι → ι') (e : ∀ g, N g → N' g) (i : ι) :
     Source.map φ e (Sum.inl i : Γ.Source ι N) = (.inl (φ i) : Γ.Source ι' N') := rfl
 
+/-- Renaming renames the node of an output port. -/
 @[simp] theorem map_inr (φ : ι → ι') (e : ∀ g, N g → N' g) (g : Γ.Box) (n : N g)
     (p : Γ.Out g) : Source.map φ e (Sum.inr ⟨g, n, p⟩ : Γ.Source ι N) =
       (.inr ⟨g, e g n, p⟩ : Γ.Source ι' N') := rfl
@@ -117,6 +123,11 @@ theorem label_subst {inp : ι → Γ.Wire} {inp' : ι' → Γ.Wire} {σ : ι →
   rcases s with i | ⟨g, n, p⟩
   · exact hσ i
   · rfl
+
+/-- Renaming a source reads its label through the renaming of the inputs. -/
+theorem label_map (inp' : ι' → Γ.Wire) (φ : ι → ι') (e : ∀ g, N g → N' g) (s : Γ.Source ι N) :
+    Source.label inp' (Source.map φ e s) = Source.label (inp' ∘ φ) s :=
+  label_subst (fun _ ↦ rfl) e s
 
 /-- Renaming the nodes only keeps labels. -/
 @[simp] theorem label_map_id (inp : ι → Γ.Wire) (e : ∀ g, N g → N' g) (s : Γ.Source ι N) :
@@ -155,6 +166,16 @@ theorem map_eq_inr_iff {φ : ι → ι'} {e : ∀ g, N g → N' g} {s : Γ.Sourc
   · rintro rfl; rfl
 
 end Source
+
+/-- Which family a node of a sum of two node families lies in. Composition and tensor of term
+graphs put the nodes of two graphs side by side in this way. -/
+def sumSide : (Σ f, N f ⊕ N' f) → (Σ f, N f) ⊕ (Σ f, N' f)
+  | ⟨f, .inl n⟩ => .inl ⟨f, n⟩
+  | ⟨f, .inr n⟩ => .inr ⟨f, n⟩
+
+/-- Sorting nodes by family loses nothing. -/
+theorem sumSide_injective : Function.Injective (sumSide (N := N) (N' := N')) := by
+  rintro ⟨f, n | n⟩ ⟨f', n' | n'⟩ h <;> simp only [sumSide] at h <;> cases h <;> rfl
 
 end BoxSignature
 

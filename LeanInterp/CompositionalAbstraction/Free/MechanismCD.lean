@@ -17,7 +17,8 @@ another parent of `X`, where the box image cuts it.
 We find the exact condition. A partition is **box-full** (`Partition.IsBoxFull`) when, for every
 non-input parent `Y` of a non-input `X`, every `v ∈ α(Y)` has a path avoiding `π(Pa(Y))` to some
 `w ∈ π(Y)` with an edge into `α(X)`. In diagram terms, every box of `π^S(c_Y)` feeds an output
-wire of `π^S(c_Y)` that `π^S(c_X)` reads. Then Equation (52) holds in `CD(S)` exactly when `π` is
+wire of `π^S(c_Y)` that `π^S(c_X)` reads. For box images that are normalised network diagrams,
+and with every high-level non-input an output, Equation (52) holds in `CD(S)` exactly when `π` is
 extra-simple and box-full (`square_cd_iff`). The paper also derives that each box image is a
 normalised network diagram when Equation (52) holds; we prove this as well
 (`isNormalisedNetworkMap_of_square_cd`), so the characterisation needs no assumption on the box
@@ -31,8 +32,8 @@ images (`square_cd_iff_boxes`).
 * `Partition.square_cd_iff`: Proposition 67 in `CD(S)`, corrected.
 * `Partition.isNormalisedNetworkMap_of_square_cd`, `Partition.square_cd_iff_boxes`: the box images
   are normalised network diagrams whenever Equation (52) holds.
-* `Partition.subst_isNormalised`, `Partition.square_cd_of`: the earlier sufficient condition,
-  strong fullness, as a special case.
+* `Partition.subst_isNormalised`, `Partition.square_cd_of`: the sufficient condition of strong
+  fullness, as a special case.
 -/
 
 namespace CompositionalAbstraction.Free
@@ -56,9 +57,9 @@ theorem isExtraSimple_of_square_cd
   exact not_isNetwork_of_two_copies hpp' hl (i.isNetwork (π.lowDo_isNetwork T O))
 
 variable (H) in
-/-- The query of the necessity proofs for a parent `Y` of `X`: output `X`, with the model opened
-at every non-input parent of `X` or `Y` other than `X` and `Y`. Its diagram has the two boxes
-`c_X` and `c_Y`. -/
+/-- The variables opened in the query that proves the necessity of box-fullness, for a parent `Y`
+of `X`: every non-input parent of `X` or `Y` other than `X` and `Y`. With output `X`, the diagram
+of this query has the two boxes `c_X` and `c_Y`. -/
 abbrev pairOpen (X Y : H.Var) : Set H.Var :=
   ((H.parentSet Y ∪ H.parentSet X) \ H.inputSet) \ {X, Y}
 
@@ -108,8 +109,9 @@ theorem mem_cells_of_pairOpen {X Y : H.Var} (hX : ¬ H.IsInput X) {w : L.Var}
 /-- **Proposition 67, `CD(S)`, necessity of box-fullness**, for any box images. Let `Y` be a
 non-input parent of `X` and `v ∈ α(Y)`. Open the model at the other parents of `X` and `Y`, with
 output `X`. Then `π^S(|Q|_H)` has a copy of `c_v` inside `π^S(c_Y)`. If Equation (52) holds, it is
-a box of `|π(Q)|_L`, so `v` reaches `π(X)` while avoiding the opened cells. The last visit of
-that path to `π(Pa(X))` is a variable `w ∈ π(Y)` with an edge into `α(X)`. -/
+a box of `|π(Q)|_L`, so `v` reaches `π(X)` while avoiding the opened cells. If the path never
+visits `π(Pa(X))`, then `v ∈ α(X) ∩ α(Y)`, which extra-simplicity rules out. Otherwise the last
+visit of the path to `π(Pa(X))` is a variable `w ∈ π(Y)` with an edge into `α(X)`. -/
 theorem isBoxFull_of_square_cd
     (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) (h : π.SquareCD F) : π.IsBoxFull := by
   intro X hX Y hYpa hY v hv
@@ -120,9 +122,7 @@ theorem isBoxFull_of_square_cd
   let D := H.doDiagram (pairOpen H X Y) {X}
   obtain ⟨m, hmY, -⟩ := H.doDiagram_arg (doNode hXA (Set.mem_singleton X)) hYpa
     (not_mem_pairOpen_right X hY)
-  have hvm : v ∈ π.alpha (D.label m) := by
-    rw [show D.label m = Y from hmY]
-    exact hv
+  have hvm : v ∈ π.alpha (D.label m) := by rw [show D.label m = Y from hmY]; exact hv
   obtain ⟨W, hW, hp⟩ := hvm
   obtain ⟨kv, -, -, hkv, -⟩ := (D.img F m).exists_node_of_pathAvoiding (b := ⟨W, hW⟩) hp
   obtain ⟨i⟩ := h _ _ hq
@@ -219,7 +219,8 @@ theorem square_cd_iff (hF : π.IsNormalisedNetworkMap F)
   ⟨fun h ↦ ⟨isExtraSimple_of_square_cd hout h, isBoxFull_of_square_cd hout h⟩,
     fun h ↦ square_cd_of_isBoxFull hF h.1 h.2⟩
 
-/-- **Normalisation under strong fullness**, the special case of box-fullness used before. -/
+/-- **Normalisation under strong fullness**, a special case of
+`subst_isNormalised_of_isBoxFull`. -/
 theorem subst_isNormalised (hF : π.IsNormalisedNetworkMap F) (hsf : π.IsStronglyFull)
     {A B : Set H.Var} (D : Diagram H.toCausalSignature A B) (hDN : D.IsNormalised) :
     (D.subst F).IsNormalised :=
@@ -260,10 +261,10 @@ theorem isNormalisedNetworkMap_of_square_cd (hout : ∀ X, ¬ H.IsInput X → H.
 non-input is an output, Equation (52) holds in `CD(S)` exactly when the box images are normalised
 network diagrams and `π` is extra-simple and box-full. -/
 theorem square_cd_iff_boxes (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) :
-    π.SquareCD F ↔ π.IsNormalisedNetworkMap F ∧ π.IsExtraSimple ∧ π.IsBoxFull :=
-  ⟨fun h ↦ ⟨isNormalisedNetworkMap_of_square_cd hout h, (square_cd_iff
-      (isNormalisedNetworkMap_of_square_cd hout h) hout).1 h⟩,
-    fun h ↦ (square_cd_iff h.1 hout).2 h.2⟩
+    π.SquareCD F ↔ π.IsNormalisedNetworkMap F ∧ π.IsExtraSimple ∧ π.IsBoxFull := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (square_cd_iff h.1 hout).2 h.2⟩
+  have hF := isNormalisedNetworkMap_of_square_cd hout h
+  exact ⟨hF, (square_cd_iff hF hout).1 h⟩
 
 end Partition
 

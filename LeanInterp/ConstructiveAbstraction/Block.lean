@@ -14,8 +14,10 @@ Definition 3 asks an implementation of the macro intervention `ī_k̄` to be suc
 `p_k̄ ∘ i = ī_k̄ ∘ p_k̄`. `WellDefined.lean` works with interventions on the whole state space. This
 file connects the two in one direction: extend the block map by the identity on the other blocks,
 extend `ī_k̄` by the identity on the other macro variables, and the global macro target follows
-from the block one (`macroTarget_extend`, `isImplementation_of_block`). We do not prove the
-converse, that every global implementation comes from a block map.
+from the block one (`macroTarget_extend`, `isImplementation_of_block`). Conversely, the global
+macro target of an extended block map gives the block one (`block_macroTarget_iff`). A global
+implementation that touches several blocks need not come from a block map; we say nothing about
+those.
 
 ## Main declarations
 
@@ -26,6 +28,7 @@ converse, that every global implementation comes from a block map.
 * `macroTarget_extend`: criterion 1 of Definition 3 on a block gives the global macro target.
 * `isImplementation_of_block`: a block implementation is an implementation in the sense of
   `IsImplementation`.
+* `block_macroTarget_iff`: for a block map, the block criterion and the global criterion agree.
 -/
 
 namespace ConstructiveAbstraction
@@ -112,6 +115,52 @@ theorem isImplementation_of_block {N Nbar : Type*} [Nonempty (∀ k, Xs k)]
     (hnoise : ∀ n, q ((M.intervene (extendBlock kbar i)).solution n) n = q (M.solution n) n) :
     IsImplementation M P.toMap q (extendMacro kbar ibar) (extendBlock kbar i) :=
   ⟨hsolv, macroTarget_extend P hblock, hnoise⟩
+
+/-- Extend a block state to a full micro state, filling the other micro variables with arbitrary
+values. Its restriction to the block is the block state (`restrictBlock_fillBlock`). -/
+noncomputable def fillBlock [∀ k, Nonempty (Xs k)] (kbar : Kbar) (y : BlockState υ Xs kbar) :
+    ∀ k, Xs k :=
+  fun k ↦ if h : υ k = kbar then y ⟨k, h⟩ else Classical.arbitrary _
+
+/-- Filling a block state and restricting back gives the block state. -/
+theorem restrictBlock_fillBlock [∀ k, Nonempty (Xs k)] (kbar : Kbar) (y : BlockState υ Xs kbar) :
+    restrictBlock υ (fillBlock kbar y) kbar = y := by
+  funext ⟨k, hk⟩
+  simp only [restrictBlock, fillBlock, hk, dite_true]
+
+/-- **Criterion 1 of Definition 3, from the whole state back to the block.** If the extended block
+intervention attains the extended macro intervention globally, then the block intervention attains
+it on its block. This needs every micro variable to have some value, so that each block state
+extends to a full state. -/
+theorem block_macroTarget_of_extend [∀ k, Nonempty (Xs k)] (P : BlockAggregation υ Xs Xbars)
+    {kbar : Kbar} {i : BlockState υ Xs kbar → BlockState υ Xs kbar}
+    {ibar : Xbars kbar → Xbars kbar}
+    (hglobal : ∀ state, P.toMap (extendBlock kbar i state) = extendMacro kbar ibar (P.toMap state))
+    (y : BlockState υ Xs kbar) : P.block kbar (i y) = ibar (P.block kbar y) := by
+  have h := congr_fun (hglobal (fillBlock kbar y)) kbar
+  simpa only [BlockAggregation.toMap, restrictBlock_extendBlock_self, restrictBlock_fillBlock,
+    extendMacro, Function.update_self] using h
+
+/-- For a block intervention, the block criterion and the global criterion of Definition 3 are
+equivalent. -/
+theorem block_macroTarget_iff [∀ k, Nonempty (Xs k)] (P : BlockAggregation υ Xs Xbars)
+    {kbar : Kbar} {i : BlockState υ Xs kbar → BlockState υ Xs kbar}
+    {ibar : Xbars kbar → Xbars kbar} :
+    (∀ y, P.block kbar (i y) = ibar (P.block kbar y)) ↔
+      ∀ state, P.toMap (extendBlock kbar i state) = extendMacro kbar ibar (P.toMap state) :=
+  ⟨macroTarget_extend P, block_macroTarget_of_extend P⟩
+
+/-- A sum aggregation of two integer micro variables into one macro variable: `p(x) = x₁ + x₂`. -/
+def sumAggregation : BlockAggregation (fun _ : Bool ↦ ()) (fun _ ↦ ℤ) (fun _ : Unit ↦ ℤ) :=
+  ⟨fun _ y ↦ y ⟨true, rfl⟩ + y ⟨false, rfl⟩⟩
+
+/-- **Sanity check.** The hypothesis of `block_macroTarget_of_extend` holds in a non-degenerate
+case: shifting both micro variables by `1` attains the macro shift by `2` globally. -/
+theorem block_macroTarget_sanity :
+    ∀ state : Bool → ℤ, sumAggregation.toMap
+      (extendBlock (υ := fun _ ↦ ()) () (fun y k ↦ (y k + 1 : ℤ)) state) =
+      extendMacro () (· + 2) (sumAggregation.toMap state) :=
+  macroTarget_extend sumAggregation fun y ↦ by simp only [sumAggregation]; ring
 
 end Block
 

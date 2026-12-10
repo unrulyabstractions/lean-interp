@@ -105,7 +105,12 @@ theorem postCompose_not_soft :
   simp only [postCompose, soft] at hT hF
   cases hI : I () with
   | none => rw [hI] at hT; simp at hT
-  | some g => rw [hI] at hT hF; simp at hT hF; rw [hT] at hF; exact Bool.false_ne_true hF
+  | some g =>
+    rw [hI] at hT hF
+    simp only [Bool.not_true, Option.getD_some, Bool.false_eq, Bool.not_false, Bool.true_eq]
+      at hT hF
+    rw [hT] at hF
+    exact Bool.false_ne_true hF
 
 end Interventions
 

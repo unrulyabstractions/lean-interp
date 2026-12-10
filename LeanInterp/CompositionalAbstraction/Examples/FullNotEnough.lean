@@ -45,6 +45,7 @@ full and Equation (52) holds in `CD(S)` (`Partition.square_cd_of`).
 * `not_part_isBoxFull`: the partition is not box-full, as the corrected Proposition 67 predicts.
 * `squareMarkov`: Equation (52) holds in `Markov(S)`, as Proposition 67 says.
 * `isConstructive`, `not_theorem51_cd`: Theorem 51 (2) ⇒ (1) fails in `CD(S)`.
+* `mechanismLevel_markov`: the same abstraction is mechanism-level in `Markov(S)`.
 * `part_isStronglyFull`, `part_isBoxFull`, `squareCD_strong`: in the strong variant our corrected
   conditions hold, and so does Equation (52) in `CD(S)`.
 -/
@@ -224,7 +225,7 @@ theorem alpha_subset (X : HV) : (part s).alpha X ⊆ (part s).cells {X} := by
     Partition.cells, cellSet, part, cell, CausalSignature.parentSet, high, HV.parents]
 
 /-- **The partition is extra-simple**: different high-level variables have disjoint cells, and
-each `α(X)` is the cell of `X`. -/
+each `α(X)` lies in the cell of `X`. -/
 theorem part_isExtraSimple : (part s).IsExtraSimple := by
   intro X Y hXY
   refine Set.disjoint_left.2 fun v hX hY ↦ hXY ?_
@@ -285,19 +286,19 @@ theorem not_squareCD_any
     exact absurd (hval.trans hm) (by decide)
   exact hne (i.equiv.injective (Subtype.ext ((lowDo_node_eq _).trans (lowDo_node_eq _).symm)))
 
-/-- **Equation (52) fails in `CD(S)`** for the box images of Remark 56. So the paper's claim that
-an extra-simple and full partition satisfies Equation (52) in `CD(S)` is false. -/
+/-- **Equation (52) fails in `CD(S)`** for the box images `boxes`. So the paper's claim that an
+extra-simple and full partition satisfies Equation (52) in `CD(S)` is false. -/
 theorem not_squareCD : ¬ (part false).SquareCD (boxes false) :=
   not_squareCD_any (boxes false)
 
-/-- **The partition is not box-full**: `w ∈ π(X)` feeds `π^S(c_X')` only through `z`, which is not
-in `α(X')`. This agrees with the corrected Proposition 67 (`Partition.square_cd_iff`). -/
+/-- **The partition is not box-full.** The reason is that `w ∈ π(X)` has no edge into `α(X')`.
+We prove it from the corrected Proposition 67: a box-full partition would satisfy Equation (52),
+which `not_squareCD` refutes. -/
 theorem not_part_isBoxFull : ¬ (part false).IsBoxFull := fun h ↦
   not_squareCD (Partition.square_cd_of_isBoxFull boxes_isNormalisedNetworkMap part_isExtraSimple h)
 
 /-- **Equation (52) holds in `Markov(S)`**, as Proposition 67 says, since the partition is
-extra-simple. This is also a sanity check: the hypotheses of `square_markov_of_isExtraSimple`
-hold here. -/
+extra-simple. -/
 theorem squareMarkov : (part s).SquareMarkov (boxes s) :=
   Partition.square_markov_of_isExtraSimple boxes_isNormalisedNetworkMap part_isExtraSimple
 
@@ -325,8 +326,7 @@ theorem part_isStronglyFull : (part true).IsStronglyFull := by
     | simp_all [Partition.cells, cellSet, part, cell, CausalSignature.parentSet, high, HV.parents]
 
 /-- **Equation (52) holds in `CD(S)` for the strong variant**, by the corrected Proposition 67.
-This is the sanity check for `square_cd_of`: its hypotheses hold in a model with a real
-intermediate box. -/
+This checks that the hypotheses of `square_cd_of` can be met. -/
 theorem squareCD_strong : (part true).SquareCD (boxes true) :=
   Partition.square_cd_of boxes_isNormalisedNetworkMap part_isExtraSimple part_isStronglyFull
 
@@ -443,7 +443,7 @@ theorem not_theorem51_cd :
 as Theorem 51 says. -/
 theorem mechanismLevel_markov :
     ∃ F, (part false).IsMechanismLevel .markov F (τ (f := f) (g := g) (h := h)) :=
-  (Partition.theorem51 (ML := ML f g h) .markov (fun h ↦ by cases h) high_out
+  (Partition.theorem51 (ML := ML f g h) .markov (fun hk ↦ by cases hk) high_out
     (fun _ _ ↦ ⟨0⟩) _).2
     ⟨isConstructive, part_isExtraSimple⟩
 

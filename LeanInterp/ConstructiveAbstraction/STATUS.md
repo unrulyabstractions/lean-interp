@@ -24,8 +24,9 @@ Read the files in this order.
    extra hypothesis of Theorem 4 is needed.
 3. `Block.lean` (Assumption 2). The paper's implementations act on one block of micro variables.
    This file shows that a block implementation, extended by the identity, is a whole-space
-   implementation. The converse is not proved.
-4. `Linear.lean` (Section 5). Linear maps over any field. Proposition 1, Theorems 2 and 3,
+   implementation, and that for a block map the block and global macro targets agree.
+4. `Linear.lean` and `Linear/` (Section 5), split into `Basic.lean` (Proposition 1),
+   `Theorem2.lean` and `Theorem3.lean`. Linear maps over any field. Proposition 1, Theorems 2 and 3,
    Remark 2.
 5. `Examples/Retail.lean`. The motivating example of Section 4, with concrete matrices. Start here
    if you want to see the concepts on numbers first.
@@ -83,42 +84,42 @@ scope**: not formalized, with the reason.
 |---|---|---|---|
 | Motivating example, ill-defined "increase category sales by c" | `Examples.Retail.naive_ill_defined`, `productOne_productTwo_differ` | `Examples/Retail.lean` | proved for prices `α = (1, 2)` and `c = 1` with the trivial macro noise |
 | Def. 3 (implementation) | `IsImplementation` | `WellDefined.lean` | defined, with Assumption 1 as a field |
-| Def. 3 criterion 1 on a block, `p_k̄ ∘ i = ī_k̄ ∘ p_k̄` | `Block.macroTarget_extend`, `Block.isImplementation_of_block` | `Block.lean` | proved: block criterion gives the global criterion |
+| Def. 3 criterion 1 on a block, `p_k̄ ∘ i = ī_k̄ ∘ p_k̄` | `Block.macroTarget_extend`, `Block.isImplementation_of_block`, `Block.block_macroTarget_iff` | `Block.lean` | proved: for a block map extended by the identity, the block criterion and the global criterion are equivalent (the converse assumes every micro variable has a value); sanity check `block_macroTarget_sanity` |
 | Def. 4 (well-defined macro intervention) | `IsWellDefinedIntervention` | `WellDefined.lean` | defined |
 | Def. 5 (well-defined macro causal model) | `IsWellDefinedMacroModel` | `WellDefined.lean` | defined relative to a class `𝓘` of macro interventions (the paper says "any"); see finding 5 |
 | Def. 5, counterfactual-level diagram | criterion `IsWellDefinedMacroModel.consistent` | `WellDefined.lean` | defined; compared with Geiger's Equation (3) in `Bridge.lean` |
 | "If q is too rich (q = (x, n)), no valid implementation achieves a non-zero macro change" | `macroEffect_trivial_of_injective` | `WellDefined.lean` | proved for every `q` injective in the state |
 | "If q is too simple, ill-defined intervention effects return" | `Examples.Retail.naive_ill_defined` | `Examples/Retail.lean` | sanity check (one instance) |
-| "In practice, we require N̄ to have the same dimensionality as X̄" | `Linear` works with `q : V × V →ₗ W` | `Linear.lean` | used in the linear case |
+| "In practice, we require N̄ to have the same dimensionality as X̄" | `Linear` works with `q : V × V →ₗ W` | `Linear/Basic.lean` | used in the linear case |
 
 ### Section 5: the linear case
 
 | Paper | Lean name | File | Status |
 |---|---|---|---|
-| Linear SCM `x = Ax + n`, solution `(I - A)⁻¹ n` | `Linear.linearSCM`, `identityMinus`, `uniquelySolvable_linearSCM`, `solution_linearSCM` | `Linear.lean` | proved under `I - A` bijective |
-| Eq. (1) (macro form `x̄ = Ā x̄ + n̄`) | `Linear.SatisfiesMacroEquation` | `Linear.lean` | defined, as a structural equation for every `(x, n)` (finding 4) |
-| Eq. (2) (kernel condition) | `Linear.KernelCondition`, `kernelCondition_iff_exists` | `Linear.lean` | defined; proved equivalent to `P(Ax + n) = B(Px) + C q(x, n)` for some linear `B`, `C` |
-| Eq. (3) (canonical macro noise) | `Linear.canonicalNoise`, `macroNoise` | `Linear.lean` | defined |
-| Prop. 1 (unique form for q) | `Linear.macroEquation_iff` | `Linear.lean` | proved: Eq. (1) holds iff `q` is Eq. (3) |
-| Proof of Prop. 1 (C.1): "C must be invertible" | `Linear.noiseCoefficient_bijective` | `Linear.lean` | proved, assuming `P` onto and the macro space finite-dimensional |
-| Proof of Prop. 1 (C.1): rows of `q` in the row space of `(P 0)` and `P(A I)` | `Linear.kernelCondition_rows` | `Linear.lean` | proved, same assumptions (finding 3) |
-| Eq. (3) satisfies Eq. (2) | `Linear.kernelCondition_canonicalNoise` | `Linear.lean` | proved |
-| Eq. (1) asked only at solutions | `Linear.macroEquation_onSolutions_not_unique`, `onSolutions_extra_term_ne_zero` | `Linear.lean` | proved: then `q` is not unique (finding 4) |
-| Eq. (2) together with Eq. (1) at solutions | `Linear.scaledAlternativeNoise`, `kernelCondition_scaledAlternativeNoise`, `proposition1_needs_structural_reading` | `Linear.lean` | proved: for `c ≠ 0, 1` and `P ≠ 0`, `q + cP((I − A)x − n)` satisfies both and differs from Eq. (3) (finding 4) |
+| Linear SCM `x = Ax + n`, solution `(I - A)⁻¹ n` | `Linear.linearSCM`, `identityMinus`, `uniquelySolvable_linearSCM`, `solution_linearSCM` | `Linear/Theorem2.lean` | proved under `I - A` bijective |
+| Eq. (1) (macro form `x̄ = Ā x̄ + n̄`) | `Linear.SatisfiesMacroEquation` | `Linear/Basic.lean` | defined, as a structural equation for every `(x, n)` (finding 4) |
+| Eq. (2) (kernel condition) | `Linear.KernelCondition`, `kernelCondition_iff_exists` | `Linear/Basic.lean` | defined; proved equivalent to `P(Ax + n) = B(Px) + C q(x, n)` for some linear `B`, `C` |
+| Eq. (3) (canonical macro noise) | `Linear.canonicalNoise`, `macroNoise` | `Linear/Basic.lean` | defined |
+| Prop. 1 (unique form for q) | `Linear.macroEquation_iff` | `Linear/Basic.lean` | proved: Eq. (1) holds iff `q` is Eq. (3) |
+| Proof of Prop. 1 (C.1): "C must be invertible" | `Linear.noiseCoefficient_bijective` | `Linear/Basic.lean` | proved, assuming `P` onto and the macro space finite-dimensional |
+| Proof of Prop. 1 (C.1): rows of `q` in the row space of `(P 0)` and `P(A I)` | `Linear.kernelCondition_rows` | `Linear/Basic.lean` | proved, same assumptions (finding 3) |
+| Eq. (3) satisfies Eq. (2) | `Linear.kernelCondition_canonicalNoise` | `Linear/Basic.lean` | proved |
+| Eq. (1) asked only at solutions | `Linear.macroEquation_onSolutions_not_unique`, `onSolutions_extra_term_ne_zero` | `Linear/Basic.lean` | proved: then `q` is not unique (finding 4) |
+| Eq. (2) together with Eq. (1) at solutions | `Linear.scaledAlternativeNoise`, `kernelCondition_scaledAlternativeNoise`, `proposition1_needs_structural_reading` | `Linear/Basic.lean` | proved: for `c ≠ 0, 1` and `P ≠ 0`, `q + cP((I − A)x − n)` satisfies both and differs from Eq. (3) (finding 4) |
 | Rem. 1, stochastic intervention `do(X ∼ ρ_{X | p(X) = x̄})` | `Stochastic.stochasticIntervention`, `map_stochasticIntervention`, `macroTarget_of_mem_support`, `stochasticIntervention_apply`, `expectation_stochasticIntervention` | `Stochastic.lean` | defined for a discrete observational distribution (`PMF`; the paper sets up no measure); proved: it reaches `x̄` surely, each draw `do(X := x)` meets criterion 1 of Def. 3, and it weights micro states by `ρ` renormalized on the fiber; sanity check `support_threeQuarters_sanity` |
 | Rem. 1, "`Ā` should describe the effect ... averaged ... over choices of micro-level implementations" | `Stochastic.expectation_outcome_stochasticIntervention`, `expectation_eq_readout_iff` | `Stochastic.lean` | proved for a finite micro space: under the stochastic intervention the expected outcome is `m(x̄)` plus the conditional mean of the residual `q = Y − m ∘ p`, so the readout predicts it exactly when `q` has zero conditional mean at `x̄` (compare finding 7) |
 | Rem. 1, the rest (choice of `Ā` for control or auditing) | none | | out of scope: discussion |
-| Thm. 2 (all macro interventions well-defined) | `Linear.theorem2`, `theorem2_wellDefined` | `Linear.lean` | proved with the added hypothesis `hU`: the intervened macro equation has at most one solution (finding 1); `theorem2_wellDefined` gives Def. 4 when `hU` holds at every macro noise value and an implementation exists |
-| Thm. 2 fails without macro uniqueness | `Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness` | `Linear.lean` | proved: a linear model over `ℚ` with `I − A` bijective and `Ā = I` where two implementations of `ī = id` have different macro effects (finding 1); since `I − Ā = 0` here, it shows that `hU` cannot be dropped, not that Theorem 2 fails when `I − Ā` is invertible |
-| Thm. 2 for macro shifts | `Linear.theorem2_shift`, `macroUnique_shift`, `theorem2_shift_effect` | `Linear.lean` | proved: `(I - Ā) x̄ = q(s(n), n) + c̄`; unique when `I - Ā` is injective; effect `(I - Ā)Δ = c̄` (needs `I - A` bijective) |
-| Eq. (4) for the linear model | `Linear.linear_factorization` | `Linear.lean` | proved |
+| Thm. 2 (all macro interventions well-defined) | `Linear.theorem2`, `theorem2_wellDefined` | `Linear/Theorem2.lean` | proved with the added hypothesis `hU`: the intervened macro equation has at most one solution (finding 1); `theorem2_wellDefined` gives Def. 4 when `hU` holds at every macro noise value and an implementation exists |
+| Thm. 2 fails without macro uniqueness | `Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness` | `Linear/Theorem2.lean` | proved: a linear model over `ℚ` with `I − A` bijective and `Ā = I` where two implementations of `ī = id` have different macro effects (finding 1); since `I − Ā = 0` here, it shows that `hU` cannot be dropped, not that Theorem 2 fails when `I − Ā` is invertible |
+| Thm. 2 for macro shifts | `Linear.theorem2_shift`, `macroUnique_shift`, `theorem2_shift_effect` | `Linear/Theorem2.lean`, `Linear/Theorem3.lean` | proved: `(I - Ā) x̄ = q(s(n), n) + c̄`; unique when `I - Ā` is injective; effect `(I - Ā)Δ = c̄` (needs `I - A` bijective) |
+| Eq. (4) for the linear model | `Linear.linear_factorization` | `Linear/Theorem2.lean` | proved |
 | Motivating example revisited (β, implementation conditions) | `Examples.Retail.half_half_isImplementation`, `product_one_not_implementation`, `every_implementation_raises_revenue_by_beta`, `raiseSales_wellDefined` | `Examples/Retail.lean` | proved for `α = (1, 2)`, `β = 3/2` |
-| Eqs. (9), (10) (shift implementations) | `Linear.isImplementation_shift_iff` | `Linear.lean` | proved, assuming `I - A` bijective |
-| Assumption 3 (`k ≥ 2k̄`) | `Linear.assumption4_implies_assumption3` | `Linear.lean` | proved to follow from the literal Assumption 4, assuming the micro space finite-dimensional (`[FiniteDimensional K V]`); not needed by Theorem 3 |
-| Assumption 4 (linear independence), literal reading | `Linear.Assumption4` | `Linear.lean` | defined: the stacked map `δ ↦ (Pδ, (PA - ĀP)(I - A)⁻¹δ)` is onto |
-| Assumption 4, weak reading | `Linear.Assumption4Weak`, `assumption4Weak_of_assumption4` | `Linear.lean` | defined: `P` onto and the two row spaces meet only in 0; implied by the literal one (proved) |
-| Thm. 3 (existence of macro shift implementations) | `Linear.theorem3`, `theorem3_of_disjoint` | `Linear.lean` | proved under either reading, without Assumption 3, assuming `I - A` bijective |
-| Rem. 2 (Theorems 2 and 3 give Def. 5) | `Linear.remark2` | `Linear.lean` | proved for the class of shift interventions, assuming `I - A` bijective, `I - Ā` injective and weak Assumption 4 |
+| Eqs. (9), (10) (shift implementations) | `Linear.isImplementation_shift_iff` | `Linear/Theorem3.lean` | proved, assuming `I - A` bijective |
+| Assumption 3 (`k ≥ 2k̄`) | `Linear.assumption4_implies_assumption3` | `Linear/Theorem3.lean` | proved to follow from the literal Assumption 4, assuming the micro space finite-dimensional (`[FiniteDimensional K V]`); not needed by Theorem 3 |
+| Assumption 4 (linear independence), literal reading | `Linear.Assumption4` | `Linear/Theorem3.lean` | defined: the stacked map `δ ↦ (Pδ, (PA - ĀP)(I - A)⁻¹δ)` is onto |
+| Assumption 4, weak reading | `Linear.Assumption4Weak`, `assumption4Weak_of_assumption4` | `Linear/Theorem3.lean` | defined: `P` onto and the two row spaces meet only in 0; implied by the literal one (proved) |
+| Thm. 3 (existence of macro shift implementations) | `Linear.theorem3`, `theorem3_of_disjoint` | `Linear/Theorem3.lean` | proved under either reading, without Assumption 3, assuming `I - A` bijective |
+| Rem. 2 (Theorems 2 and 3 give Def. 5) | `Linear.remark2` | `Linear/Theorem3.lean` | proved for the class of shift interventions, assuming `I - A` bijective, `I - Ā` injective and weak Assumption 4 |
 
 ### Section 6 and Appendices A, C.4, C.5: the nonlinear case
 

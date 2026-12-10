@@ -21,6 +21,10 @@ import LeanInterp.CompositionalAbstraction.Free.TermGraphInterp
 import LeanInterp.CompositionalAbstraction.Free.TermGraphDiagram
 import LeanInterp.CompositionalAbstraction.Free.TermGraphComp
 import LeanInterp.CompositionalAbstraction.Free.TermGraphCategory
+import LeanInterp.CompositionalAbstraction.Free.TermGraphTensor
+import LeanInterp.CompositionalAbstraction.Free.DAGModel
+import LeanInterp.CompositionalAbstraction.Free.DAGModelCausal
+import LeanInterp.CompositionalAbstraction.Free.DAGModelExample
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
 import LeanInterp.CompositionalAbstraction.Component
@@ -46,6 +50,9 @@ import LeanInterp.CompositionalAbstraction.Examples.NotSimple
 import LeanInterp.CompositionalAbstraction.Quantum.Superoperator
 import LeanInterp.CompositionalAbstraction.Quantum.QC
 import LeanInterp.CompositionalAbstraction.Quantum.Monoidal
+import LeanInterp.CompositionalAbstraction.Quantum.Processes
+import LeanInterp.CompositionalAbstraction.Quantum.Classical
+import LeanInterp.CompositionalAbstraction.Quantum.FStochEmbedding
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -79,6 +86,12 @@ result of the paper to its Lean name.
   meaning.
 * `Free.TermGraphComp`: composition and identities of term graphs, and functoriality of meaning.
 * `Free.TermGraphCategory`: the free cd-category on a box signature, and its functor to `Type`.
+* `Free.TermGraphTensor`: tensor, wirings, copying and discarding of term graphs, and their
+  meanings.
+* `Free.DAGModel`: the diagram `D(G, V_out)` of an open DAG and its compositional models
+  (Section 7, Definition 59).
+* `Free.DAGModelCausal`: Example 60, causal models as compositional models with copying `s_X`.
+* `Free.DAGModelExample`: Example 60 on the chain `A → B → C`.
 * `Model`: signatures, models of queries, compositional models, abstract queries (Section 3).
 * `Abstraction`: type alignments, downward and upward abstractions, their composition, the
   natural-transformation reading, Propositions 17, 18 and 78 (Section 4, Appendix F.1).
@@ -115,4 +128,9 @@ result of the paper to its Lean name.
 * `Quantum.Superoperator`: superoperators, Kraus form and complete positivity (footnote 40).
 * `Quantum.QC`: the category `QC` of controlled quantum instruments, and discarding (Example 57).
 * `Quantum.Monoidal`: `QC` is a symmetric monoidal category (Example 57).
+* `Quantum.Processes`: the processes of Figure 2; quantum channels are the CPTP maps and states
+  are density matrices (Example 57).
+* `Quantum.Classical`: copying classical systems; the classical part of `QC` is a Markov category.
+* `Quantum.FStochEmbedding`: classical channels are stochastic matrices; `FStoch ↪ QC` is fully
+  faithful (Example 57).
 -/

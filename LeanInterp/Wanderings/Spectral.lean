@@ -117,9 +117,10 @@ end ContinuationData
 /-! ### The spectral distance of Gu, Hua and Liu -/
 
 /-- **The normalized Laplacian** of a graph, `Δ = I - D^{-1/2} A D^{-1/2}`, with `A` the
-adjacency matrix and `D` the diagonal matrix of degrees (Gu, Hua and Liu, Equation 1). At an
-isolated vertex the factor `D^{-1/2}` is `0` (Lean's `0⁻¹ = 0`), so `Δ` acts there as the
-identity, as Gu, Hua and Liu require. -/
+adjacency matrix and `D` the diagonal matrix of degrees. Gu, Hua and Liu's Equation 1 defines
+the random-walk form `I - D^{-1} A`. That operator is similar to this symmetric one, so the two
+have the same spectrum. At an isolated vertex the factor `D^{-1/2}` is `0` (Lean's
+`0⁻¹ = 0`), so `Δ` acts there as the identity, as Gu, Hua and Liu require. -/
 def normalizedLaplacian {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : Matrix V V ℝ :=
   1 - diagonal (fun v => (√(G.degree v : ℝ))⁻¹) * G.adjMatrix ℝ *

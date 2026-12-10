@@ -34,6 +34,8 @@ and factor the positive result as `Bᴴ B`.
 * `Superop.IsKraus`: Kraus form, closed under sums, composition and tensor.
 * `Superop.IsPositive`, `Superop.IsCompletelyPositive`: footnote 40.
 * `Superop.isKraus_iff_isCompletelyPositive`: the two notions agree.
+* `Superop.choi`, `Superop.isKraus_iff_choi_posSemidef`: Choi's theorem.
+* `Superop.IsTracePreserving`: `Tr(f(a)) = Tr(a)`.
 -/
 
 namespace CompositionalAbstraction.Quantum
@@ -237,38 +239,85 @@ theorem maxEntangled_posSemidef (n : Type) [DecidableEq n] :
     (maxEntangled n).PosSemidef :=
   posSemidef_vecMulVec_self_star _
 
-/-- The **Choi matrix** of `S`: `f ⊗ id` applied to the maximally entangled operator. Its entry
-at `((k, s), (l, t))` is the entry `S((k, l), (s, t))`. -/
-theorem apply_tensor_one_maxEntangled [Fintype n] [DecidableEq n] (S : Superop m n) (k l : m)
-    (s t : n) :
-    (tensor S (1 : Superop n n)).apply (maxEntangled n) (k, s) (l, t) = S (k, l) (s, t) := by
+/-- The **Choi matrix** of `S`, a reshuffling of its entries: the entry at `((k, s), (l, t))` is
+`S((k, l), (s, t))`. It is the operator `(f ⊗ id)(Ω)` for the maximally entangled `Ω`
+(`apply_tensor_one_maxEntangled`). -/
+def choi (S : Superop m n) : Matrix (m × n) (m × n) ℂ :=
+  fun ks lt ↦ S (ks.1, lt.1) (ks.2, lt.2)
+
+/-- The Choi matrix of a sum is the sum of the Choi matrices. -/
+theorem choi_sum {ι : Type} (s : Finset ι) (S : ι → Superop m n) :
+    choi (∑ i ∈ s, S i) = ∑ i ∈ s, choi (S i) := by
+  ext ks lt
+  simp only [choi, Matrix.sum_apply]
+
+/-- The Choi matrix of `a ↦ K a Kᴴ` is the rank-one operator `|K⟩⟨K|` of the reshaped `K`. -/
+theorem choi_kraus (K : Matrix m n ℂ) :
+    choi (kraus K) = vecMulVec (fun ks ↦ K ks.1 ks.2) (star fun ks ↦ K ks.1 ks.2) := by
+  ext ks lt
+  rfl
+
+/-- `f ⊗ id` applied to the maximally entangled operator is the Choi matrix of `f`. -/
+theorem apply_tensor_one_maxEntangled [Fintype n] [DecidableEq n] (S : Superop m n) :
+    (tensor S (1 : Superop n n)).apply (maxEntangled n) = choi S := by
+  ext ⟨k, s⟩ ⟨l, t⟩
   simp only [apply, tensor, maxEntangled, vecMulVec_apply, Pi.star_apply, Matrix.one_apply,
     Prod.mk.injEq, Fintype.sum_prod_type]
   simp only [apply_ite, star_one, star_zero, mul_one, mul_zero, ite_and]
-  simp [Finset.sum_ite_eq]
+  simp [Finset.sum_ite_eq, choi]
 
-/-- **Complete positivity implies Kraus form** (Choi's argument). The Choi matrix is positive,
-so it factors as `Bᴴ B`. The rows of `B`, conjugated and reshaped, are Kraus operators. -/
-theorem IsCompletelyPositive.isKraus [Finite m] [Fintype n] {S : Superop m n}
-    (hS : IsCompletelyPositive S) : IsKraus S := by
+/-- A map in Kraus form has a positive semidefinite Choi matrix: a sum of rank-one positive
+operators. -/
+theorem IsKraus.choi_posSemidef {S : Superop m n} (hS : IsKraus S) : (choi S).PosSemidef := by
+  obtain ⟨r, _, K, rfl⟩ := hS
+  rw [choi_sum]
+  exact posSemidef_sum _ fun i _ ↦ by
+    rw [choi_kraus]
+    exact posSemidef_vecMulVec_self_star _
+
+/-- **A positive Choi matrix gives Kraus operators** (Choi's theorem). Factor the Choi matrix as
+`Bᴴ B`; the rows of `B`, conjugated and reshaped, are Kraus operators. -/
+theorem isKraus_of_choi_posSemidef [Finite m] [Finite n] {S : Superop m n}
+    (h : (choi S).PosSemidef) : IsKraus S := by
   classical
   have := Fintype.ofFinite m
-  have hChoi := hS n (maxEntangled n) (maxEntangled_posSemidef n)
+  have := Fintype.ofFinite n
   open scoped MatrixOrder in
-  obtain ⟨B, hB⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hChoi.nonneg
+  obtain ⟨B, hB⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp h.nonneg
   refine ⟨m × n, inferInstance, fun r ↦ Matrix.of fun k s ↦ star (B r (k, s)), ?_⟩
   ext ⟨k, l⟩ ⟨s, t⟩
-  have hkl := congrFun (congrFun hB (k, s)) (l, t)
-  rw [apply_tensor_one_maxEntangled] at hkl
+  have hkl : S (k, l) (s, t) = (star B * B) (k, s) (l, t) := congrFun (congrFun hB (k, s)) (l, t)
   rw [hkl, Matrix.mul_apply, Matrix.sum_apply]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   simp only [kraus_apply_entry, Matrix.of_apply, star_star, Matrix.star_apply]
+
+/-- **Choi's theorem.** A superoperator has Kraus operators exactly when its Choi matrix is
+positive semidefinite. -/
+theorem isKraus_iff_choi_posSemidef [Finite m] [Finite n] (S : Superop m n) :
+    IsKraus S ↔ (choi S).PosSemidef :=
+  ⟨IsKraus.choi_posSemidef, isKraus_of_choi_posSemidef⟩
+
+/-- **Complete positivity implies Kraus form.** Apply `f ⊗ id` to the maximally entangled
+operator: the result is the Choi matrix, and it is positive. -/
+theorem IsCompletelyPositive.isKraus [Finite m] [Fintype n] {S : Superop m n}
+    (hS : IsCompletelyPositive S) : IsKraus S := by
+  classical
+  have hChoi := hS n (maxEntangled n) (maxEntangled_posSemidef n)
+  rw [apply_tensor_one_maxEntangled] at hChoi
+  exact isKraus_of_choi_posSemidef hChoi
 
 /-- **Footnote 40 and Kraus form agree.** A superoperator is completely positive exactly when it
 has Kraus operators. -/
 theorem isKraus_iff_isCompletelyPositive [Finite m] [Fintype n] (S : Superop m n) :
     IsKraus S ↔ IsCompletelyPositive S :=
   ⟨IsKraus.isCompletelyPositive, IsCompletelyPositive.isKraus⟩
+
+/-! ## Trace preservation -/
+
+/-- A superoperator is **trace preserving** when `Tr(f(a)) = Tr(a)` for every operator `a`. A
+**CPTP map**, or quantum channel, is completely positive and trace preserving. -/
+def IsTracePreserving [Fintype m] [Fintype n] (S : Superop m n) : Prop :=
+  ∀ a : Matrix n n ℂ, trace (S.apply a) = trace a
 
 end Superop
 
