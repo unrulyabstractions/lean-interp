@@ -46,6 +46,9 @@ import LeanInterp.CompositionalAbstraction.Examples.NotSimple
 import LeanInterp.CompositionalAbstraction.Quantum.Superoperator
 import LeanInterp.CompositionalAbstraction.Quantum.QC
 import LeanInterp.CompositionalAbstraction.Quantum.Monoidal
+import LeanInterp.CompositionalAbstraction.Quantum.Processes
+import LeanInterp.CompositionalAbstraction.Quantum.Classical
+import LeanInterp.CompositionalAbstraction.Quantum.FStochEmbedding
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -115,4 +118,9 @@ result of the paper to its Lean name.
 * `Quantum.Superoperator`: superoperators, Kraus form and complete positivity (footnote 40).
 * `Quantum.QC`: the category `QC` of controlled quantum instruments, and discarding (Example 57).
 * `Quantum.Monoidal`: `QC` is a symmetric monoidal category (Example 57).
+* `Quantum.Processes`: the processes of Figure 2; quantum channels are the CPTP maps and states
+  are density matrices (Example 57).
+* `Quantum.Classical`: copying classical systems; the classical part of `QC` is a Markov category.
+* `Quantum.FStochEmbedding`: classical channels are stochastic matrices; `FStoch ↪ QC` is fully
+  faithful (Example 57).
 -/
