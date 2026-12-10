@@ -1,5 +1,25 @@
+import LeanInterp.AbstractionNetworks.GaussianMixture
+import LeanInterp.AbstractionNetworks.MCM
+import LeanInterp.AbstractionNetworks.CLCA
+import LeanInterp.AbstractionNetworks.NetworkSheaf
+import LeanInterp.AbstractionNetworks.CAN
+
 /-!
 # Networks of causal abstractions (D'Acunto, Di Lorenzo and Barbarossa, arXiv:2509.25236)
 
-Placeholder root. The paper's modules are imported here as they land.
+The paper connects many causal models of one phenomenon, each at its own level of detail, into a
+network. Each node is an agent with a mixture causal model; each edge is a constructive linear
+causal abstraction between two agents. The network becomes a network sheaf, and the agents'
+causal knowledge diffuses over it towards a global section.
+
+Read `AbstractionNetworks/STATUS.md` first. The files, in reading order:
+
+* `GaussianMixture`: Gaussian mixtures by their parameters, and how mixture moments transform
+  under a linear map (Section 4, Equation 78).
+* `MCM`: mixture causal models (Definition 1), their category-theoretic form (Definitions 2 and 4).
+* `CLCA`: constructive linear causal abstraction, the Stiefel condition, Lemmas 6 and 22,
+  Corollary 24.
+* `NetworkSheaf`: network sheaves with real stalks, the coboundary, the sheaf Laplacian and its
+  spectrum (Section 6.3, in general).
+* `CAN`: the causal abstraction network as a network sheaf (Sections 6.1 to 6.5).
 -/
