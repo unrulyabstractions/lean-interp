@@ -229,4 +229,115 @@ theorem lemma18_fails_at_one :
 
 end TwoNodesCK
 
+/-! ## The chain: Theorem 19 fails with `α < 1` and `λ < 1` -/
+
+namespace ChainCK
+
+open CausalAbstractionNetwork Chain TwoNodesCK
+
+/-- Parameters on the chain `a ⩽ b ⩽ c` with any aggregation `α` and update `λ`. The middle agent
+`b` puts its whole assimilation weight on its edge to `a` and weight zero on its edge to `c`. The
+weights of `b` form the point `(1, 0)` of the simplex `Δ²`, which the paper allows. -/
+noncomputable def params (α lam : ℝ≥0) (hα : α ≤ 1) (hlam : lam ≤ 1) : network.CKParams where
+  aggregation _ := α
+  aggregation_le _ := hα
+  assimFine
+    | .ab => 1
+    | .bc => 0
+  assimCoarse _ := 1
+  assim_sum v := by
+    rw [Finset.sum_filter, Finset.sum_filter, univ_edge, Finset.sum_pair (by decide),
+      Finset.sum_pair (by decide)]
+    cases v <;> simp [network, Chain.fine, Chain.coarse]
+  update _ := lam
+  update_le _ := hlam
+
+/-- The cochain with `δ_y` at `b`, its embedding at `a`, and `δ_0` at `c`, for the point
+`y = (4/5, -3/5)` orthogonal to the column `(3/5, 4/5)` of `V_bc`. -/
+noncomputable def chi : network.CKCochain
+  | .a => network.embedPush .ab (Measure.dirac finePoint)
+  | .b => Measure.dirac finePoint
+  | .c => Measure.dirac 0
+
+/-- Abstracting `δ_y` along `V_bc` gives `δ_0`. -/
+theorem abstractPush_bc_finePoint :
+    network.abstractPush .bc (Measure.dirac finePoint) = Measure.dirac 0 :=
+  (abstractPush_dirac (G := network) .bc finePoint).trans
+    (congrArg Measure.dirac abstract_finePoint)
+
+/-- A mixture of a measure with itself is that measure. -/
+theorem mix_self {α : ℝ≥0} (hα : α ≤ 1) {X : Type*} [MeasurableSpace X] (μ : Measure X) :
+    α • μ + (1 - α) • μ = μ := by
+  rw [← add_smul, add_tsub_cancel_of_le hα, one_smul]
+
+/-- On the edge `ab` the mixture is the CK of `a`: both parts are the embedding of `δ_y`. -/
+theorem ckCoboundary_ab {α lam : ℝ≥0} (hα : α ≤ 1) (hlam : lam ≤ 1) :
+    ckCoboundary (params α lam hα hlam) chi .ab = chi .a :=
+  mix_self hα _
+
+/-- On the edge `bc` the coarse agent `c` hears `δ_0`: the abstraction of `δ_y` and of the
+embedded `δ_0` are both `δ_0`. -/
+theorem abstractPush_ckCoboundary_bc {α lam : ℝ≥0} (hα : α ≤ 1) (hlam : lam ≤ 1) :
+    network.abstractPush .bc (ckCoboundary (params α lam hα hlam) chi .bc) = chi .c := by
+  have hmap : network.abstractPush .bc (ckCoboundary (params α lam hα hlam) chi .bc) =
+      α • network.abstractPush .bc (Measure.dirac finePoint) +
+        (1 - α) • network.abstractPush .bc (network.embedPush .bc (Measure.dirac 0)) := by
+    have hmeas := measurable_toEuclideanLin (network.embedding .bc).transpose
+    rw [abstractPush, ckCoboundary, Measure.map_add _ _ hmeas,
+      Measure.map_smul _ hmeas.aemeasurable, Measure.map_smul _ hmeas.aemeasurable]
+    rfl
+  rw [hmap, abstractPush_bc_finePoint, abstractPush_embedPush Chain.consistent]
+  exact mix_self hα _
+
+/-- **The CK Laplacian fixes `chi`.** Every edge end that listens agrees with `chi`. The fine end
+`b` of the edge `bc` does not listen, so the disagreement on that edge goes unnoticed. -/
+theorem ckLaplacian_chi {α lam : ℝ≥0} (hα : α ≤ 1) (hlam : lam ≤ 1) :
+    ckLaplacian (params α lam hα hlam) chi = chi := by
+  refine ckLaplacian_eq_self_of_agree _ (fun e he ↦ ?_) (fun e _ ↦ ?_)
+  · cases e
+    · exact ckCoboundary_ab hα hlam
+    · exact absurd rfl he
+  · cases e
+    · rw [ckCoboundary_ab hα hlam]
+      exact abstractPush_embedPush Chain.consistent .ab _
+    · exact abstractPush_ckCoboundary_bc hα hlam
+
+/-- `chi` is a probability cochain. -/
+theorem isProbability_chi : IsProbability chi := by
+  rintro (_ | _ | _)
+  · change network.embedPush .ab (Measure.dirac finePoint) Set.univ = 1
+    rw [embedPush, Measure.map_apply (measurable_toEuclideanLin _) MeasurableSet.univ,
+      Set.preimage_univ]
+    exact Measure.dirac_apply_of_mem (Set.mem_univ _)
+  · exact Measure.dirac_apply_of_mem (Set.mem_univ _)
+  · exact Measure.dirac_apply_of_mem (Set.mem_univ _)
+
+/-- `chi` is not a global section: on the edge `bc`, `δ_y` is not the embedding of `δ_0`. -/
+theorem chi_not_isGlobalSection : ¬ network.IsGlobalSection chi := by
+  intro h
+  have hbc : Measure.dirac finePoint = network.embedPush .bc (Measure.dirac 0) := h .bc
+  rw [embedPush_dirac, map_zero] at hbc
+  exact finePoint_dirac_ne hbc
+
+/-- **Theorem 19, direction `Fix ⊆ Γ`, fails for every `α` and `λ`.** On the chain, for every
+aggregation `α ∈ [0, 1]` and update `λ ∈ [0, 1]`, the probability cochain `chi` is fixed by the
+update but is not a global section. -/
+theorem fixed_not_section (α lam : ℝ≥0) (hα : α ≤ 1) (hlam : lam ≤ 1) :
+    IsFixed (params α lam hα hlam) chi ∧ ¬ network.IsGlobalSection chi :=
+  ⟨isFixed_of_ckLaplacian_eq_self _ (ckLaplacian_chi hα hlam), chi_not_isGlobalSection⟩
+
+end ChainCK
+
+/-- **Theorem 19 fails with `α < 1` and `λ < 1`.** The chain is consistent; its embeddings are
+CLCAs in which every variable is relevant; its dimensions are distinct; and its poset `a ⩽ b ⩽ c`
+is antisymmetric with one oriented path between any two agents, so Definition 7 asks nothing
+beyond the edges. With `α = λ = 1/2` and the middle agent's assimilation weights `(1, 0)`, the
+cochain `ChainCK.chi` is a fixed probability cochain that is not a global section. -/
+theorem not_theorem19Converse : ¬ CausalAbstractionNetwork.Theorem19Converse := by
+  intro h
+  have hα : (1 / 2 : ℝ≥0) < 1 := by norm_num
+  obtain ⟨hfix, hnot⟩ := ChainCK.fixed_not_section (1 / 2) (1 / 2) hα.le hα.le
+  exact hnot (h _ _ Chain.network _ _ Chain.consistent ChainCK.isProbability_chi (fun _ ↦ hα)
+    (fun _ ↦ hα) hfix)
+
 end AbstractionNetworks
