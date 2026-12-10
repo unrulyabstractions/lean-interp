@@ -33,6 +33,7 @@ extra hypothesis is ours: without it, (57) says nothing about how the circuit pr
 * `TriangleModel`, `TriangleModel.channel`, `openX`, `marginalX`, `interchangeX`.
 * `TriangleModel.ofCircuit`: Example 61 for this `G`.
 * `TriangleModel.causal` and its query formulas: Equation (55).
+* `QC.interchange_consistent_of_open`: opening and a consistent marginal give interchange.
 * `TriangleModel.interchange_of_opening`: (57) and a consistent marginal give (56).
 * `TriangleModel.quantumWire`, `quantumWire_opening`: the sanity check. Every classical causal
   model of `G` is the abstraction of a circuit with a quantum wire at `X`.
@@ -43,6 +44,20 @@ namespace CompositionalAbstraction.Quantum
 open CategoryTheory MonoidalCategory
 
 namespace QC
+
+/-- **Opening and a consistent marginal give interchange**, for any DAG (Section 7). An
+interchange query is an opening query whose opened input is fed by a channel `m` from a second
+copy of the inputs. If opening is consistent along `τ_I`, `τ_X`, `τ_O`, and `m` is consistent
+along `τ_I`, `τ_X`, then the interchange query is consistent along `τ_I ⊗ τ_I`, `τ_O`. -/
+theorem interchange_consistent_of_open {IL IH XL XH OL OH : QC} {openL : IL ⊗ XL ⟶ OL}
+    {openH : IH ⊗ XH ⟶ OH} {mL : IL ⟶ XL} {mH : IH ⟶ XH} {τI : IL ⟶ IH} {τX : XL ⟶ XH}
+    {τO : OL ⟶ OH} (hopen : openL ≫ τO = (τI ⊗ₘ τX) ≫ openH) (hm : mL ≫ τX = τI ≫ mH) :
+    ((IL ◁ mL) ≫ openL) ≫ τO = (τI ⊗ₘ τI) ≫ (IH ◁ mH) ≫ openH := by
+  have hsplit : (τI ⊗ₘ τI) ≫ (IH ◁ mH) = τI ⊗ₘ (τI ≫ mH) := by
+    rw [← id_tensorHom]
+    exact (tensorHom_comp_tensorHom τI τI (𝟙 IH) mH).trans (by rw [Category.comp_id]; rfl)
+  rw [Category.assoc, hopen, ← Category.assoc, whiskerLeft_comp_tensorHom, hm, ← Category.assoc,
+    hsplit]
 
 /-- A **model of the DAG `I → X → O`, `I → O`** in `QC` (Definition 59, Example 63): the systems
 on its wires and its four boxes. -/
@@ -202,14 +217,8 @@ def MarginalConsistent (τI : L.I ⟶ H.I) (τX : L.X ⟶ H.X) : Prop :=
 a consistent `M⃗_X`, gives consistency for interchange at `X`. The second hypothesis is ours. -/
 theorem interchange_of_opening {τI : L.I ⟶ H.I} {τX : L.X ⟶ H.X} {τO : L.O ⟶ H.O}
     (hopen : OpeningConsistent τI τX τO) (hmarg : MarginalConsistent τI τX) :
-    InterchangeConsistent τI τO := by
-  unfold OpeningConsistent at hopen
-  unfold MarginalConsistent at hmarg
-  have hsplit : (τI ⊗ₘ τI) ≫ (H.I ◁ H.marginalX) = τI ⊗ₘ (τI ≫ H.marginalX) := by
-    rw [← id_tensorHom]
-    exact (tensorHom_comp_tensorHom τI τI (𝟙 H.I) H.marginalX).trans (by rw [Category.comp_id]; rfl)
-  rw [InterchangeConsistent, interchangeX, interchangeX, Category.assoc, hopen,
-    ← Category.assoc, whiskerLeft_comp_tensorHom, hmarg, ← Category.assoc, hsplit]
+    InterchangeConsistent τI τO :=
+  interchange_consistent_of_open hopen hmarg
 
 /-! ## Sanity check: a quantum wire read as a classical variable -/
 

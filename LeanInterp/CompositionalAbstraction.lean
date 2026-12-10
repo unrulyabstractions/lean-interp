@@ -60,6 +60,8 @@ import LeanInterp.CompositionalAbstraction.Quantum.FStochEmbedding
 import LeanInterp.CompositionalAbstraction.Quantum.Abstraction
 import LeanInterp.CompositionalAbstraction.Quantum.DecisionModel
 import LeanInterp.CompositionalAbstraction.Quantum.WireInterpretation
+import LeanInterp.CompositionalAbstraction.Quantum.Geoguesser
+import LeanInterp.CompositionalAbstraction.Quantum.Circuit
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -150,4 +152,7 @@ result of the paper to its Lean name.
 * `Quantum.DecisionModel`: quantum decision models and their classical reduction (Example 77).
 * `Quantum.WireInterpretation`: opening and interchange queries, and reading a quantum wire as
   a classical variable (Examples 61 and 63).
+* `Quantum.Geoguesser`: the quantum Geoguesser, with opening and interchange at one vertex
+  (Example 64).
+* `Quantum.Circuit`: quantum circuit models and their implementation by gates (Example 58).
 -/
