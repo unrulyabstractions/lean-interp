@@ -16,6 +16,8 @@ import LeanInterp.TextMagnitude.Counting
 import LeanInterp.TextMagnitude.TsallisBounds
 import LeanInterp.TextMagnitude.EntropyLimit
 import LeanInterp.TextMagnitude.ModelExamples
+import LeanInterp.TextMagnitude.MagnitudeEntropy
+import LeanInterp.TextMagnitude.MagnitudeBounds
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -61,6 +63,10 @@ Section 3, magnitude:
 * `PosetMagnitude`: posets as categories enriched over truth values, agreement of `μ_L` with
   Mathlib's Möbius function (Section 3.2), and `Mag(L) = 1` (Example 3.4).
 * `SubspaceMagnitude`: the magnitude function of the texts that extend a prompt (Remark 3.12).
+* `MagnitudeEntropy`: the partition function `Z̃(t)`, Equation 12 (`f'(1)` is a sum of Shannon
+  entropies), and the Gibbs state and its mean energy (Remark 3.11).
+* `MagnitudeBounds`: the Introduction's bounds `#T(⊥) ≤ Mag(tM) ≤ (1 - n^(1-t)) K + #T(⊥)` for
+  `t > 1`, strict monotonicity in one prompt, and the limits `t → ∞` and `t → 0`.
 
 Section 4, final remarks:
 
