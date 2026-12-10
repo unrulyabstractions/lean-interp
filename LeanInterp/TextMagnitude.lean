@@ -3,6 +3,8 @@ import LeanInterp.TextMagnitude.LanguageModel
 import LeanInterp.TextMagnitude.Enrichment
 import LeanInterp.TextMagnitude.Entropy
 import LeanInterp.TextMagnitude.Magnitude
+import LeanInterp.TextMagnitude.SizeFunctions
+import LeanInterp.TextMagnitude.FinalRemarks
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -27,4 +29,11 @@ Section 3, magnitude:
 * `Entropy`: Tsallis and Shannon entropy.
 * `Magnitude`: size functions, zeta matrices and magnitude (Definition 3.1), and the magnitude
   function `Mag(tM)` of a language model.
+* `SizeFunctions`: the size functions `e^{-tx}` on `[0, ∞]`, and a wild one that refutes the
+  claim that there are no others (Section 3.1).
+
+Section 4, final remarks:
+
+* `FinalRemarks`: perplexity as a zeta value, and diversity on terminating states as Shannon
+  entropy.
 -/
