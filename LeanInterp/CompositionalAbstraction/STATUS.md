@@ -7,13 +7,14 @@ not prove are marked "out of scope" or "not formalized", with the reason.
 
 ## How to read this formalization
 
-Start with `Semantics.lean`, then `Model.lean`, then `Abstraction.lean`. `Examples/Toy.lean`
+Start with `Semantics.lean`, then `Model.lean`, then `Abstraction.lean`. `Semantics/FStoch.lean`
+builds the probabilistic semantics `DStoch` (Example 3). `Examples/Toy.lean`
 shows the definitions on two tiny models. `Component.lean` covers Section 6.
 
 The causal part lives in `Causal/`. Read `OpenModel.lean` first: it builds the paper's open causal
 models on top of Geiger et al.'s causal models (`LeanInterp/CausalAbstraction`). Then read
 `ExactTransformation.lean` (Section 5.1), `Constructive.lean` (Section 5.2), `Bridge.lean` (the
-link to Geiger et al.), `Interchange.lean` (Section 5.3), `Counterfactual.lean` (Section 5.4),
+link to Geiger et al.), `Interchange.lean` (Section 5.3), `Counterfactual.lean` and `CounterfactualQueries.lean` (Section 5.4),
 `Distributed.lean` (Section 5.5) and `MechanismLevel.lean` (Section 6.2).
 
 Three encodings recur.
@@ -30,8 +31,9 @@ Three encodings recur.
 
 The causal results are for the deterministic case: the semantics category is `Type` (functions),
 and every model has a well-founded evaluation order, so each hard intervention has one solution.
-Section 5.4 uses probability mass functions (`PMF`) for the noise, with every equation stated
-pointwise.
+Section 5.4 uses probability mass functions (`PMF`) for the noise. `Counterfactual.lean` states
+every equation pointwise; `CounterfactualQueries.lean` reads the same equations in the Markov
+category `DStoch` of channels `X → PMF Y`, where Proposition 36 and Corollaries 37 and 38 live.
 
 The upward map `ω` is indexed by high-level types: `QL.Query (π X) (π Y) → Option (QH.Query X Y)`.
 This agrees with the paper when `π` is injective on types and is slightly more general otherwise.
@@ -108,9 +110,13 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Ex. 34 | none | | not formalized: an illustration by a network diagram |
 | Eq. (30) (counterfactual queries `L3(E)`) | `FCM.cfChannel` | `Causal/Counterfactual.lean` | defined, as a function into `PMF` |
 | Def. 35 (counterfactual abstraction) | `IsCounterfactual` | `Causal/Counterfactual.lean` | defined, Eq. (31) stated pointwise |
-| Prop. 36 | none | | out of scope: the statement lives in the Markov category of `PMF` kernels, which Mathlib does not provide (Mathlib's `Stoch` is measure-theoretic). In our pointwise encoding Eq. (31) is the consistency condition by definition |
-| Cor. 37, Eq. (34) at a point | `IsCounterfactual.concrete` | `Causal/Counterfactual.lean` | sanity check only: it restates Def. 35 at one input. The upward abstraction of Cor. 37 is not yet formalized |
-| Q-τ consistency, Cor. 38 | `ConcreteCFQuery`, `QTauConsistent`, `IsCounterfactual.qTauConsistent` | `Causal/Counterfactual.lean` | defined; one direction proved (counterfactual implies Q-τ consistent); the other direction needs the upward abstraction object |
+| Sec. 5.4, signature `L3(E)` and its model, Eq. (30) | `CFType`, `CFQuery`, `cfSignature`, `FCM.cfModel`, `CFParamQuery`, `FCM.cfParamModel` | `Causal/CounterfactualQueries.lean` | defined in `DStoch`. Types are lists of sets of variables; there is one query between two lists of the same length |
+| Prop. 36 | `isCounterfactual_iff_consistent`, `IsCounterfactual.toDownward`, `isCounterfactual_iff_downward`, `CellAlignment.cfTypeAlignment`, `CellAlignment.cfQueryMap` | `Causal/CounterfactualQueries.lean` | proved, both directions, in the Markov category `DStoch`: a cell alignment is a counterfactual abstraction iff its type alignment on lists underlies a downward abstraction `(L, L3(E_L)) ⇄ (H, L3(E_H))`; the query map is then Eq. (32), as it is forced. The converse starts from a downward abstraction whose type alignment comes from a cell alignment; the paper's remark that `π` is then a disjoint variable alignment is built into our encoding |
+| Cor. 37 | `IsCounterfactual.toConcreteUpward`, `toConcreteUpward_omega`, `IsCounterfactual.toParamDownward` | `Causal/CounterfactualQueries.lean` | proved through Prop. 18, as in the paper's alternative proof: an upward abstraction between the concrete counterfactual query models in `DStoch`, with `ω` given by Eq. (33). Extra hypothesis beyond the paper: every cell is non-empty (`hne`), so that Eq. (33) is a function (finding 1) |
+| Cor. 37, Eq. (34) at a point | `IsCounterfactual.concrete` | `Causal/Counterfactual.lean` | sanity check only: it restates Def. 35 at one input |
+| Prop. 18, the formula for `ω` | `ParamDownwardAbstraction.sharpOmega_queryMap`, `toUpward_omega` | `Abstraction.lean` | proved: with an injective query map, `ω(π q, s) = (q, τ ∘ s)` |
+| Q-τ consistency | `ConcreteCFQuery`, `QTauConsistent`, `IsCounterfactual.qTauConsistent` | `Causal/Counterfactual.lean` | defined; counterfactual abstraction implies Q-τ consistency for every `Q` (proved) |
+| Cor. 38 | `qTauConsistent_iff_determinesUpwardOn`, `DeterminesUpwardOn`, `DeterminesUpwardOn.toUpward`, `CellAlignment.cfOmegaOn`, `cfModelOn` | `Causal/CounterfactualQueries.lean` | proved, both directions: Q-τ consistency holds iff `(π, τ)` with `ω` from Eq. (33), restricted to `Q`, meets both conditions of Def. 16 (surjective, consistent) towards the high-level queries in `Q`; `toUpward` packages it as an `UpwardAbstraction`. Extra hypothesis beyond the paper: every cell is non-empty (`hne`) |
 | sufficient condition (our addition) | `isCounterfactual_of_worlds` | `Causal/Counterfactual.lean` | proved: a noise map plus world-by-world constructive abstraction gives counterfactual abstraction |
 
 ### Section 5.5: distributed abstraction

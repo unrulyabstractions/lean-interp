@@ -237,8 +237,9 @@ instance : SymmetricCategory DStoch.{u} where
 
 /-- **Copying and discarding** (Example 3). Copying sends `x` to the pair `(x, x)` with
 probability one, `copy(y, z | x) = δ_{x,y,z}`. Discarding sends every value to the single point of
-the unit. -/
-instance (X : DStoch.{u}) : ComonObj X where
+the unit. We give this comonoid structure only through the copy-discard instance below, so that
+there is one path to it for instance search. -/
+abbrev copyDiscardComon (X : DStoch.{u}) : ComonObj X where
   counit := ofFun fun _ ↦ PUnit.unit
   comul := ofFun fun x ↦ (x, x)
   counit_comul := by
@@ -251,6 +252,41 @@ instance (X : DStoch.{u}) : ComonObj X where
     ext1 x
     simp [PMF.pure_bind]
 
+section
+
+attribute [local instance] copyDiscardComon
+
+/-- Copying, through the comonoid structure, before the copy-discard instance exists. -/
+theorem copy_apply_aux (X : DStoch.{u}) (x : X) :
+    (Δ[X] : X ⟶ X ⊗ X) x = PMF.pure (x, x) := rfl
+
+/-- Discarding, through the comonoid structure, before the copy-discard instance exists. -/
+theorem discard_apply_aux (X : DStoch.{u}) (x : X) :
+    (ε[X] : X ⟶ 𝟙_ DStoch) x = PMF.pure PUnit.unit := rfl
+
+/-- **Discrete stochastic maps form a copy-discard category.** Copying is commutative, and copying
+or discarding a pair is copying or discarding each part. -/
+instance instCopyDiscard : CopyDiscardCategory DStoch.{u} where
+  comonObj := copyDiscardComon
+  isCommComonObj X := ⟨by ext1 x; exact PMF.pure_bind _ _⟩
+  copy_tensor X Y := by
+    ext1 p
+    change PMF.pure (p, p) = _
+    simp [copy_apply_aux, PMF.pure_bind, tensorμ]
+  discard_tensor X Y := by
+    ext1 p
+    change PMF.pure PUnit.unit = _
+    simp [discard_apply_aux, PMF.pure_bind]
+  copy_unit := by
+    ext1 ⟨⟩
+    rfl
+  discard_unit := by
+    ext1 p
+    change PMF.pure PUnit.unit = PMF.pure p
+    rfl
+
+end
+
 /-- Copying `x` gives the pair `(x, x)`. -/
 @[simp] theorem copy_apply (X : DStoch.{u}) (x : X) : (Δ[X] : X ⟶ X ⊗ X) x = PMF.pure (x, x) :=
   rfl
@@ -258,23 +294,6 @@ instance (X : DStoch.{u}) : ComonObj X where
 /-- Discarding gives the single point of the unit. -/
 @[simp] theorem discard_apply (X : DStoch.{u}) (x : X) :
     (ε[X] : X ⟶ 𝟙_ DStoch) x = PMF.pure PUnit.unit := rfl
-
-/-- **Discrete stochastic maps form a copy-discard category.** Copying is commutative, and copying
-or discarding a pair is copying or discarding each part. -/
-instance instCopyDiscard : CopyDiscardCategory DStoch.{u} where
-  isCommComonObj X := ⟨by ext1 x; simp [PMF.pure_bind]⟩
-  copy_tensor X Y := by
-    ext1 p
-    simp [PMF.pure_bind, tensorμ]
-  discard_tensor X Y := by
-    ext1 p
-    simp [PMF.pure_bind]
-  copy_unit := by
-    ext1 ⟨⟩
-    rfl
-  discard_unit := by
-    ext1 p
-    simp; rfl
 
 /-- **Example 3 is a Markov category** (Definition 2). Discarding the output of any channel is the
 same as discarding its input, because every channel gives a distribution with total mass one. -/

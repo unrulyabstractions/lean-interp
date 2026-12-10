@@ -485,6 +485,31 @@ noncomputable def toUpward (hsurj : D.SurjectiveOnSharp) (hinj : D.QueryInjectiv
     obtain ⟨Z, q, s, rfl, rfl⟩ := D.sharpOmega_eq_some h
     exact D.consistent_sharp q s
 
+/-- **Proposition 18, the formula for `ω`.** When the query map is injective, `ω` sends the
+concrete low-level query `(π q, s)` to exactly `(q, τ ∘ s)`. -/
+theorem sharpOmega_queryMap (hinj : D.QueryInjective) {X Y Z : QH.Ty} (q : QH.Query X Z Y)
+    (s : SharpState (ML.obj (D.typeMap Z))) :
+    D.sharpOmega (X := X) (Y := Y) ⟨D.typeMap Z, D.queryMap q, s⟩ = some ⟨Z, q, D.liftSharp s⟩ := by
+  obtain ⟨r, hr⟩ := D.sharpOmega_isSome q s
+  obtain ⟨Z₀, q₀, s₀, hp, rfl⟩ := D.sharpOmega_eq_some hr
+  rw [hr]
+  have h1 := congrArg (fun p : Σ W, QL.Query (D.typeMap X) W (D.typeMap Y) ×
+    SharpState (ML.obj W) ↦ (⟨p.fst, p.snd.fst⟩ : Σ W, QL.Query (D.typeMap X) W (D.typeMap Y))) hp
+  obtain ⟨rfl, hq⟩ := Sigma.mk.inj_iff.1 (hinj q q₀ h1)
+  cases eq_of_heq hq
+  obtain ⟨-, hrest⟩ := Sigma.mk.inj_iff.1 hp
+  have hs : s = s₀ := (Prod.mk.inj (eq_of_heq hrest)).2
+  subst hs
+  rfl
+
+/-- The upward abstraction of Proposition 18 acts on queries by the formula
+`ω(π q, s) = (q, τ ∘ s)`. -/
+theorem toUpward_omega (hsurj : D.SurjectiveOnSharp) (hinj : D.QueryInjective) {X Y Z : QH.Ty}
+    (q : QH.Query X Z Y) (s : SharpState (ML.obj (D.typeMap Z))) :
+    (D.toUpward hsurj hinj).omega (X := X) (Y := Y) ⟨D.typeMap Z, D.queryMap q, s⟩ =
+      some ⟨Z, q, D.liftSharp s⟩ :=
+  D.sharpOmega_queryMap hinj q s
+
 end ParamDownwardAbstraction
 
 /-! ## In the category of functions -/

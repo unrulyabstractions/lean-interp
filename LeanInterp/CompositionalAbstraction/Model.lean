@@ -153,6 +153,21 @@ theorem functor_unique (F : Q.Free ⥤ C)
 
 end QueryModel
 
+/-- The signature with the same types as `Q` and only the queries that satisfy `P`. The paper
+uses this when an abstraction concerns a chosen collection of queries, as in Corollary 38. -/
+def QuerySignature.restrict (Q : QuerySignature.{w₁, w₂})
+    (P : ∀ {X Y : Q.Ty}, Q.Query X Y → Prop) : QuerySignature.{w₁, w₂} where
+  Ty := Q.Ty
+  Query X Y := {q : Q.Query X Y // P q}
+
+/-- A model answers the queries of a restricted signature as before. -/
+def QueryModel.restrict {Q : QuerySignature.{w₁, w₂}} {C : Type u} [Category.{v} C]
+    (M : QueryModel Q C) (P : ∀ {X Y : Q.Ty}, Q.Query X Y → Prop) :
+    QueryModel (Q.restrict P) C where
+  obj := M.obj
+  sem q := M.sem q.val
+
+
 /-! ## Compositional models and abstract queries (Definitions 7 and 9) -/
 
 /-- The **structure side of a compositional model** (Definition 7): a category `Struct` of

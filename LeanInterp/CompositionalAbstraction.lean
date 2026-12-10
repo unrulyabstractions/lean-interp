@@ -9,6 +9,7 @@ import LeanInterp.CompositionalAbstraction.Causal.Constructive
 import LeanInterp.CompositionalAbstraction.Causal.Bridge
 import LeanInterp.CompositionalAbstraction.Causal.Interchange
 import LeanInterp.CompositionalAbstraction.Causal.Counterfactual
+import LeanInterp.CompositionalAbstraction.Causal.CounterfactualQueries
 import LeanInterp.CompositionalAbstraction.Causal.Distributed
 import LeanInterp.CompositionalAbstraction.Causal.MechanismLevel
 import LeanInterp.CompositionalAbstraction.Examples.Toy
