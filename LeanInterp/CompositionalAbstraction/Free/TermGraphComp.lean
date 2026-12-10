@@ -66,6 +66,8 @@ becomes the source that feeds the output `k` of the first graph. -/
 def glue (s : Γ.Source κ E.Node) : Γ.Source ι (CompNode D E) :=
   Source.subst (fun k ↦ liftLeft D E (D.out k)) (fun _ ↦ Sum.inr) s
 
+/-- In the composite, an input `k` of the second graph reads the source of the output `k` of
+the first graph. -/
 @[simp] theorem glue_inl (k : κ) : glue D E (.inl k) = liftLeft D E (D.out k) := rfl
 
 /-- A source of the first graph, read in the composite, keeps its label. -/
@@ -77,14 +79,6 @@ theorem label_liftLeft (s : Γ.Source ι D.Node) :
 theorem label_glue (s : Γ.Source κ E.Node) :
     Source.label inp (glue D E s) = Source.label mid s :=
   Source.label_subst (fun k ↦ (label_liftLeft D E _).trans (D.out_label k)) _ s
-
-/-- Which of the two graphs a node of the composite comes from. -/
-def side : (Σ f, CompNode D E f) → D.Nodes ⊕ E.Nodes
-  | ⟨f, .inl n⟩ => .inl ⟨f, n⟩
-  | ⟨f, .inr n⟩ => .inr ⟨f, n⟩
-
-theorem side_injective : Function.Injective (side D E) := by
-  rintro ⟨f, n | n⟩ ⟨f', n' | n'⟩ h <;> simp only [side] at h <;> cases h <;> rfl
 
 /-- A source of the first graph never names a node of the second graph. -/
 theorem liftLeft_ne_inr (s : Γ.Source ι D.Node) (g : Γ.Box) (m : E.Node g) (p : Γ.Out g) :
@@ -104,7 +98,7 @@ those of `D` and those of `E`. A port of `D` keeps its source. A port of `E` tha
 `k` now reads the source of the output `k` of `D`. -/
 def comp : TermGraph Γ inp outp where
   Node := CompNode D E
-  finite := Finite.of_injective _ (side_injective D E)
+  finite := Finite.of_injective _ sumSide_injective
   arg f n := Sum.elim (fun n j ↦ liftLeft D E (D.arg f n j)) (fun n j ↦ glue D E (E.arg f n j)) n
   arg_label f n j := by
     rcases n with n | n
@@ -113,7 +107,7 @@ def comp : TermGraph Γ inp outp where
   out k := glue D E (E.out k)
   out_label k := (label_glue D E _).trans (E.out_label k)
   acyclic := by
-    refine Subrelation.wf (r := InvImage (Sum.Lex D.Feeds E.Feeds) (side D E)) ?_
+    refine Subrelation.wf (r := InvImage (Sum.Lex D.Feeds E.Feeds) sumSide) ?_
       (InvImage.wf _ (Sum.lex_wf D.feeds_wf E.feeds_wf))
     rintro ⟨g, m | m⟩ ⟨f, n | n⟩ ⟨j, p, h⟩
     · exact Sum.Lex.inl ⟨j, p, (Source.map_eq_inr_iff fun _ _ h ↦ Sum.inl.inj h).1 h⟩

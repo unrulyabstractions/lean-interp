@@ -21,6 +21,7 @@ import LeanInterp.CompositionalAbstraction.Free.TermGraphInterp
 import LeanInterp.CompositionalAbstraction.Free.TermGraphDiagram
 import LeanInterp.CompositionalAbstraction.Free.TermGraphComp
 import LeanInterp.CompositionalAbstraction.Free.TermGraphCategory
+import LeanInterp.CompositionalAbstraction.Free.TermGraphTensor
 import LeanInterp.CompositionalAbstraction.Free.DAGModel
 import LeanInterp.CompositionalAbstraction.Free.DAGModelCausal
 import LeanInterp.CompositionalAbstraction.Free.DAGModelExample
@@ -85,6 +86,8 @@ result of the paper to its Lean name.
   meaning.
 * `Free.TermGraphComp`: composition and identities of term graphs, and functoriality of meaning.
 * `Free.TermGraphCategory`: the free cd-category on a box signature, and its functor to `Type`.
+* `Free.TermGraphTensor`: tensor, wirings, copying and discarding of term graphs, and their
+  meanings.
 * `Free.DAGModel`: the diagram `D(G, V_out)` of an open DAG and its compositional models
   (Section 7, Definition 59).
 * `Free.DAGModelCausal`: Example 60, causal models as compositional models with copying `s_X`.

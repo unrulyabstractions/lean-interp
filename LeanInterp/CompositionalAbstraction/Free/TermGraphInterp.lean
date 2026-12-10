@@ -100,9 +100,11 @@ theorem nodeVal_eq (x : ∀ i, M.Val (inp i)) (n : D.Nodes) :
 def sourceVal (x : ∀ i, M.Val (inp i)) (s : Γ.Source ι D.Node) : M.Val (Source.label inp s) :=
   M.srcVal x (fun g n ↦ D.nodeVal M x ⟨g, n⟩) s
 
+/-- A diagram input carries its given value. -/
 @[simp] theorem sourceVal_inl (x : ∀ i, M.Val (inp i)) (i : ι) :
     D.sourceVal M x (.inl i) = x i := rfl
 
+/-- An output port carries the value its node puts there. -/
 @[simp] theorem sourceVal_inr (x : ∀ i, M.Val (inp i)) (g : Γ.Box) (n : D.Node g) (p : Γ.Out g) :
     D.sourceVal M x (.inr ⟨g, n, p⟩) = D.nodeVal M x ⟨g, n⟩ p := rfl
 
