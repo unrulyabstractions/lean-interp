@@ -30,8 +30,8 @@ What is proved here, on the nose for this presentation:
   morphism to any list (`FreeCart.hom_subsingleton`).
 
 The Cartesian monoidal structure (the product `X ++ Y` with its projections and pairing, as a
-Mathlib `CartesianMonoidalCategory`) is in `Free/CartesianMonoidal.lean`. What is not built: the
-universal property of the free Cartesian category among all Cartesian monoidal categories. We
+Mathlib `CartesianMonoidalCategory`) is in `Free/CartesianMonoidal.lean`. The universal property
+of `Cart(S)` among all Cartesian monoidal categories is in `Free/CartesianUniversal.lean`. We
 use the term model as the definition of `Cart(S)`.
 
 The free cd- and Markov categories are given in `Free/Diagram.lean` by their morphisms, as term
