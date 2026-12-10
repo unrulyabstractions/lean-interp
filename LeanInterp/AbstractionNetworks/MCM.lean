@@ -8,8 +8,8 @@ import LeanInterp.CompositionalAbstraction.Semantics.FStoch
 A **mixture causal model** (MCM, Definition 1) is a structural causal model whose mechanisms are
 switched by hidden **activation variables**. A global variable `W` picks one of `w` causal graphs.
 Local variables `L_1, …, L_u` pick a version of the mechanism of each endogenous variable. Once the
-activation configuration `(r, h)` is fixed, the model is an ordinary acyclic structural causal model,
-and its unique solution expresses the endogenous variables through the exogenous noise: the
+activation configuration `(r, h)` is fixed, the model is an ordinary acyclic structural causal
+model, and its unique solution expresses the endogenous variables through the exogenous noise: the
 **mixing function** `M_{r,h}`. The distribution of the endogenous variables is the convex
 combination of the pushforwards of the noise distribution along the mixing functions, weighted by
 the probability of each configuration (Equation 9).

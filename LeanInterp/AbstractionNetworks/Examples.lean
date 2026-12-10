@@ -18,14 +18,16 @@ also show where the proofs of Theorems 16, 17 and 20 need more than their stated
   abstraction functor on a poset must give both paths the same composite. So the diamond shows
   that the loop step of Theorem 16's proof and the direction "reachable ⇒ `m(µ₀) = h`" of
   Theorem 17 rest on that functoriality, not on Lemma 6 and the Stiefel condition alone.
-* `Wedge`: one fine agent with two variables and two incomparable coarse agents with one variable
-  each, embedded as `(3/5, 4/5)` and `(4/5, -3/5)`. Every oriented path has length one, so the
-  functoriality of Definition 7 holds, and every fine variable is relevant to each embedding. It is
-  consistent and connected, yet its only vector global section is zero
+* `Wedge`: one fine agent with three variables and two incomparable coarse agents with two and one
+  variables. Every oriented path has length one, so the functoriality of Definition 7 holds; every
+  embedding is a CLCA in which every fine variable is relevant; and the dimensions are distinct. It
+  is consistent and connected, yet its only vector global section is zero
   (`finrank_globalSections_eq_zero`).
 * `Unreachable`: three agents, one not reachable from the coarsest, yet the global sections have
-  the largest possible dimension (`finrank_globalSections_eq_one`). This refutes the direction
-  "`m(µ₀) = h` ⇒ reachable" of Theorem 17 for networks given by their edges.
+  the largest possible dimension (`finrank_globalSections_eq_one`). So for networks given by their
+  edges, the direction "`m(µ₀) = h` ⇒ reachable" of Theorem 17 needs more. The network lies
+  outside the paper's hypotheses: its embeddings have zero rows, and the poset of Eq. (11) would
+  contain the relation `side ⩽ coarsest`.
 -/
 
 namespace AbstractionNetworks.Examples
@@ -46,7 +48,11 @@ theorem coord {n : ℕ} {x y : EuclideanSpace ℝ (Fin n)} (h : x = y) (i : Fin 
 namespace TwoNodes
 
 /-- The agents: a fine agent and a coarse agent. -/
-inductive Node | fine | coarse
+inductive Node
+  /-- The fine agent, with two variables. -/
+  | fine
+  /-- The coarse agent, with one variable. -/
+  | coarse
   deriving DecidableEq, Fintype
 
 /-- The number of variables: two for the fine agent, one for the coarse agent. -/
@@ -54,17 +60,18 @@ def dim : Node → ℕ
   | .fine => 2
   | .coarse => 1
 
-/-- One edge, from the fine agent to the coarse agent, with embedding `V = (1, 0)ᵀ`: the coarse
-variable is the first fine variable. -/
+/-- One edge, from the fine agent to the coarse agent, with embedding `V = (3/5, 4/5)ᵀ`. Both
+entries are non-zero, so both fine variables are relevant, as a CLCA requires (Section 3): the
+single coarse variable abstracts the block of both fine variables. -/
 noncomputable def network : CausalAbstractionNetwork Node Unit where
   dim := dim
   fine _ := .fine
   coarse _ := .coarse
-  embedding _ := !![1; 0]
+  embedding _ := !![3/5; 4/5]
 
 /-- The embedding is Stiefel, so the network is consistent. -/
 theorem consistent : network.IsConsistent := fun _ ↦ by
-  change IsStiefel (!![1; 0] : Matrix (Fin 2) (Fin 1) ℝ)
+  change IsStiefel (!![3/5; 4/5] : Matrix (Fin 2) (Fin 1) ℝ)
   stiefel_tac
 
 /-- The network is connected. -/
@@ -81,15 +88,15 @@ theorem connected : network.toSheaf.graph.Connected := by
 the fine agent. -/
 noncomputable def frame : network.CompositeEmbeddings .coarse where
   map
-    | .fine => !![1; 0]
+    | .fine => !![3/5; 4/5]
     | .coarse => 1
   map_self := rfl
   map_edge := by
     rintro ⟨⟩
-    exact (Matrix.mul_one (!![1; 0] : Matrix (Fin 2) (Fin 1) ℝ)).symm
+    exact (Matrix.mul_one (!![3/5; 4/5] : Matrix (Fin 2) (Fin 1) ℝ)).symm
 
 /-- **A network with non-trivial global sections.** The global sections form a line: every coarse
-value `t` gives the section "fine agent holds `(t, 0)`, coarse agent holds `t`". -/
+value `t` gives the section "fine agent holds `(3t/5, 4t/5)`, coarse agent holds `t`". -/
 theorem finrank_globalSections_eq_one : finrank ℝ network.toSheaf.globalSections = 1 :=
   (network.finrank_globalSections_eq_dim_iff connected consistent .coarse).2 ⟨frame⟩
 
@@ -100,11 +107,27 @@ end TwoNodes
 namespace Diamond
 
 /-- Four agents: `top` is the coarsest, `bottom` the finest. -/
-inductive Node | top | left | right | bottom
+inductive Node
+  /-- The coarsest agent, with one variable. -/
+  | top
+  /-- The left middle agent. -/
+  | left
+  /-- The right middle agent. -/
+  | right
+  /-- The finest agent. -/
+  | bottom
   deriving DecidableEq, Fintype
 
 /-- Four edges: `left ⩽ top`, `right ⩽ top`, `bottom ⩽ left`, `bottom ⩽ right`. -/
-inductive Edge | leftTop | rightTop | bottomLeft | bottomRight
+inductive Edge
+  /-- The edge `left ⩽ top`. -/
+  | leftTop
+  /-- The edge `right ⩽ top`. -/
+  | rightTop
+  /-- The edge `bottom ⩽ left`. -/
+  | bottomLeft
+  /-- The edge `bottom ⩽ right`. -/
+  | bottomRight
   deriving DecidableEq, Fintype
 
 /-- The numbers of variables, all different as the paper assumes: `1, 2, 3, 4`. -/
@@ -238,11 +261,21 @@ end Diamond
 namespace Unreachable
 
 /-- Three agents: the finest with three variables, a side agent with two, the coarsest with one. -/
-inductive Node | finest | side | coarsest
+inductive Node
+  /-- The finest agent, with three variables. -/
+  | finest
+  /-- The side agent, with two variables. -/
+  | side
+  /-- The coarsest agent, with one variable. -/
+  | coarsest
   deriving DecidableEq, Fintype
 
 /-- Two edges, both from the finest agent: to the side agent and to the coarsest agent. -/
-inductive Edge | toSide | toCoarsest
+inductive Edge
+  /-- The edge from the finest agent to the side agent. -/
+  | toSide
+  /-- The edge from the finest agent to the coarsest agent. -/
+  | toCoarsest
   deriving DecidableEq, Fintype
 
 /-- The numbers of variables `3, 2, 1`. -/
@@ -319,12 +352,14 @@ def composite : network.CompositeEmbeddings .coarsest where
     · exact vSide_mul.symm
     · exact (Matrix.mul_one (!![1; 0; 0] : Matrix (Fin 3) (Fin 1) ℝ)).symm
 
-/-- **The direction "`m(µ₀) = h` ⇒ reachable" of Theorem 17 fails** for a network given by its
-edges. The global sections have the largest possible dimension, the dimension `1` of the coarsest
-agent, although the side agent is not reachable from it (`not_reachable`). The paper's proof
-derives a CLCA from the side agent to the coarsest agent (through Lemma 28) and concludes that the
-poset should contain that relation. Our networks are given by their edges, so nothing forces the
-poset to be closed in this way. -/
+/-- **For a network given by its edges, "`m(µ₀) = h` ⇒ reachable" fails.** The global sections
+have the largest possible dimension, the dimension `1` of the coarsest agent, although the side
+agent is not reachable from it (`not_reachable`). This does not refute Theorem 17 for the paper's
+CANs. The coarsest embedding factors through the side embedding (`vSide_mul`), so the CK of the
+coarsest agent is an abstraction of the side agent's CK. If that map counts as a CLCA, Eq. (11)
+puts `side ⩽ coarsest` in the poset and the side agent is reachable; this is the step of the
+paper's proof through Lemma 28. If CLCAs must make every variable relevant, `vSide` and
+`vCoarsest` have zero rows and the network is not a CAN at all. -/
 theorem finrank_globalSections_eq_one : finrank ℝ network.toSheaf.globalSections = 1 :=
   (network.finrank_globalSections_eq_dim_iff connected consistent .coarsest).2 ⟨composite⟩
 
@@ -335,11 +370,21 @@ end Unreachable
 namespace Example5
 
 /-- The three agents `M₁, M₂, M₃` of Example 5. -/
-inductive Node | m1 | m2 | m3
+inductive Node
+  /-- The agent `M₁`, with three variables. -/
+  | m1
+  /-- The agent `M₂`, with two variables. -/
+  | m2
+  /-- The agent `M₃`, with two variables. -/
+  | m3
   deriving DecidableEq, Fintype
 
 /-- The two abstraction relations `1 ⩽ 2` and `1 ⩽ 3`. -/
-inductive Edge | e12 | e13
+inductive Edge
+  /-- The relation `1 ⩽ 2`. -/
+  | e12
+  /-- The relation `1 ⩽ 3`. -/
+  | e13
   deriving DecidableEq, Fintype
 
 /-- The dimensions `d₁ = 3`, `d₂ = 2`, `d₃ = 2`. -/
@@ -465,18 +510,28 @@ end Example5
 
 namespace Wedge
 
-/-- One fine agent with two variables and two coarse agents with one variable each. -/
-inductive Node | fine | left | right
+/-- One fine agent with three variables, a coarse agent with two and a coarser agent with one. -/
+inductive Node
+  /-- The fine agent, with three variables. -/
+  | fine
+  /-- The coarse agent, with two variables. -/
+  | left
+  /-- The coarsest agent, with one variable. -/
+  | right
   deriving DecidableEq, Fintype
 
 /-- Two edges from the fine agent, one to each coarse agent. -/
-inductive Edge | toLeft | toRight
+inductive Edge
+  /-- The edge from `fine` to `left`. -/
+  | toLeft
+  /-- The edge from `fine` to `right`. -/
+  | toRight
   deriving DecidableEq, Fintype
 
-/-- The dimensions `2, 1, 1`. -/
+/-- The dimensions `3, 2, 1`. They are distinct, as the paper assumes "w.l.o.g." (Section 6.2). -/
 def dim : Node → ℕ
-  | .fine => 2
-  | .left => 1
+  | .fine => 3
+  | .left => 2
   | .right => 1
 
 /-- The coarser end of each edge. -/
@@ -484,16 +539,17 @@ def coarse : Edge → Node
   | .toLeft => .left
   | .toRight => .right
 
-/-- The embedding of the left agent: the unit vector `(3/5, 4/5)`. Both entries are non-zero, so
-both fine variables are relevant, as a CLCA requires (Section 3). -/
-noncomputable def vLeft : Matrix (Fin 2) (Fin 1) ℝ := !![3/5; 4/5]
-/-- The embedding of the right agent: the unit vector `(4/5, -3/5)`, orthogonal to `vLeft`. Both
-entries are non-zero. -/
-noncomputable def vRight : Matrix (Fin 2) (Fin 1) ℝ := !![4/5; -3/5]
+/-- The embedding of the left agent, with columns `e₁` and `(0, 3/5, 4/5)`. It is the CLCA with
+cells `{1}` and `{2, 3}`: every row has exactly one non-zero entry, so every fine variable is
+relevant (Section 3). -/
+noncomputable def vLeft : Matrix (Fin 3) (Fin 2) ℝ := !![1, 0; 0, 3/5; 0, 4/5]
+/-- The embedding of the right agent, the unit vector `(2/3, 2/3, 1/3)`. It is the CLCA with the
+single cell `{1, 2, 3}`, and every entry is non-zero. -/
+noncomputable def vRight : Matrix (Fin 3) (Fin 1) ℝ := !![2/3; 2/3; 1/3]
 
 /-- The wedge. Its abstraction poset is `fine ⩽ left`, `fine ⩽ right`, with `left` and `right`
-incomparable. Every oriented path has length one, so Definition 7 asks nothing beyond the two
-edges. -/
+incomparable (`not_factor`). Every oriented path has length one, so the functoriality of
+Definition 7 asks nothing beyond the two edges. -/
 noncomputable def network : CausalAbstractionNetwork Node Edge where
   dim := dim
   fine _ := .fine
@@ -520,14 +576,26 @@ theorem connected : network.toSheaf.graph.Connected := by
     · exact h2.reachable
   exact (h u).symm.trans (h v)
 
+/-- **`vRight` does not factor through `vLeft`.** No `2 × 1` matrix `W` gives `vLeft W = vRight`.
+So the right agent is not a CLCA of the left agent whenever the fine agent's mixture means span
+`ℝ³`: the two coarse agents are incomparable in the poset of Eq. (11). That last step is a prose
+argument; the networks here do not carry the agents' causal knowledge. -/
+theorem not_factor : ¬ ∃ W : Matrix (Fin 2) (Fin 1) ℝ, vLeft * W = vRight := by
+  rintro ⟨W, hW⟩
+  have h1 := congrFun (congrFun hW 1) 0
+  have h2 := congrFun (congrFun hW 2) 0
+  simp [vLeft, vRight, Matrix.mul_apply, Fin.sum_univ_succ] at h1 h2
+  linarith
+
 /-- **The wedge has only the zero vector global section.** The fine agent would have to hold both
-`s (3/5, 4/5)` and `t (4/5, -3/5)`. These vectors are independent, so `s = t = 0`. -/
+`vLeft l` and `t (2/3, 2/3, 1/3)`. The second vector is not in the span of `vLeft`, so `t = 0`
+and then `l = 0`. -/
 theorem finrank_globalSections_eq_zero : finrank ℝ network.toSheaf.globalSections = 0 := by
   rw [Submodule.finrank_eq_zero, Submodule.eq_bot_iff]
   intro x hx
   have h := network.mem_globalSections_iff.1 hx
-  obtain ⟨a, ha⟩ : ∃ a : EuclideanSpace ℝ (Fin 2), a = x .fine := ⟨_, rfl⟩
-  obtain ⟨l, hl⟩ : ∃ l : EuclideanSpace ℝ (Fin 1), l = x .left := ⟨_, rfl⟩
+  obtain ⟨a, ha⟩ : ∃ a : EuclideanSpace ℝ (Fin 3), a = x .fine := ⟨_, rfl⟩
+  obtain ⟨l, hl⟩ : ∃ l : EuclideanSpace ℝ (Fin 2), l = x .left := ⟨_, rfl⟩
   obtain ⟨r, hr⟩ : ∃ r : EuclideanSpace ℝ (Fin 1), r = x .right := ⟨_, rfl⟩
   have e1 : a = toEuclideanLin vLeft l := by rw [ha, hl]; exact h .toLeft
   have e2 : a = toEuclideanLin vRight r := by rw [ha, hr]; exact h .toRight
@@ -536,10 +604,10 @@ theorem finrank_globalSections_eq_zero : finrank ℝ network.toSheaf.globalSecti
   simp only [Matrix.toLpLin_apply, PiLp.toLp_apply, vLeft, vRight, Matrix.mulVec, dotProduct,
     Fin.sum_univ_succ, Fin.forall_fin_succ, IsEmpty.forall_iff] at f g
   simp at f g
-  obtain ⟨f0, f1⟩ := f
-  obtain ⟨g0, g1⟩ := g
+  obtain ⟨f0, f1, f2⟩ := f
+  obtain ⟨g0, g1, g2⟩ := g
   have a0 : a = 0 := by ext i; fin_cases i <;> simp <;> linarith
-  have l0 : l = 0 := by ext i; fin_cases i; simp; linarith
+  have l0 : l = 0 := by ext i; fin_cases i <;> simp <;> linarith
   have r0 : r = 0 := by ext i; fin_cases i; simp; linarith
   refine PiLp.ext ?_
   rintro (_ | _ | _)

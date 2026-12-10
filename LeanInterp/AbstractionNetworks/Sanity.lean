@@ -87,20 +87,20 @@ namespace TwoNodesCK
 
 open CausalAbstractionNetwork Examples.TwoNodes
 
-/-- The point `(1, 0)` of the fine agent's value space. -/
-noncomputable def fineOne : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![1, 0]
+/-- The point `(3/5, 4/5)` of the fine agent's value space. -/
+noncomputable def fineOne : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![3/5, 4/5]
 
 /-- The point `1` of the coarse agent's value space. -/
 noncomputable def coarseOne : EuclideanSpace ℝ (Fin 1) := WithLp.toLp 2 ![1]
 
-/-- The cochain with fine CK `δ_{(1,0)}` and coarse CK `δ_1`. -/
+/-- The cochain with fine CK `δ_{(3/5,4/5)}` and coarse CK `δ_1`. -/
 noncomputable def sectionCochain : network.CKCochain
   | .fine => Measure.dirac fineOne
   | .coarse => Measure.dirac coarseOne
 
-/-- The embedding `(1, 0)ᵀ` sends `1` to `(1, 0)`. -/
+/-- The embedding `(3/5, 4/5)ᵀ` sends `1` to `(3/5, 4/5)`. -/
 theorem embed_coarseOne :
-    Matrix.toEuclideanLin (!![1; 0] : Matrix (Fin 2) (Fin 1) ℝ) coarseOne = fineOne := by
+    Matrix.toEuclideanLin (!![3/5; 4/5] : Matrix (Fin 2) (Fin 1) ℝ) coarseOne = fineOne := by
   apply WithLp.ofLp_injective 2
   simp only [Matrix.ofLp_toLpLin]
   ext i
@@ -154,7 +154,8 @@ noncomputable def params2 : network2.CKParams where
   aggregation_le _ := by norm_num
   assimFine e := if e then 1 else 0
   assimCoarse e := if e then 1 else 0
-  assim_sum v := by cases v <;> simp [network2, Finset.filter_true_of_mem, Finset.filter_false_of_mem]
+  assim_sum v := by
+    cases v <;> simp [network2, Finset.filter_true_of_mem, Finset.filter_false_of_mem]
   update _ := 1 / 2
   update_le _ := by norm_num
 
@@ -195,7 +196,8 @@ theorem keepFirst_sanity :
     ext i j; fin_cases i; fin_cases j
     simp [keepFirst, Matrix.mul_apply, Fin.sum_univ_succ]
   · unfold CLCA.StructurallyCommutes
-    ext i j; fin_cases i; fin_cases j <;> simp [keepFirst, aChain, Matrix.mul_apply, Fin.sum_univ_succ]
+    ext i j; fin_cases i; fin_cases j <;>
+      simp [keepFirst, aChain, Matrix.mul_apply, Fin.sum_univ_succ]
   · rw [Matrix.det_fin_two]
     simp [aChain]
   · simp

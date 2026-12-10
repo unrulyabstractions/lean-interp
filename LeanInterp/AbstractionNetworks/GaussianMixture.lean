@@ -1,7 +1,9 @@
 import Mathlib
 
 /-!
-# Gaussian mixtures and their moments (D'Acunto, Di Lorenzo and Barbarossa, Section 4 and Equation 78)
+# Gaussian mixtures and their moments
+
+D'Acunto, Di Lorenzo and Barbarossa, Section 4 and Equation 78.
 
 A **Gaussian mixture** in `ℝ^d` with `S` components draws a component `s` with probability `w_s`
 and then a sample from the Gaussian `N(μ_s, Σ_s)` (Equation 3). The paper describes the causal

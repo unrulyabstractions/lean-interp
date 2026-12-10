@@ -10,8 +10,8 @@ variable to exactly one high-level variable, its cell (the binary matrix `Bᵀ`)
 entries of `Vᵀ` can be nonzero only where `Bᵀ` has a one.
 
 We store the **embedding** `V ∈ ℝ^{ℓ×h}`; the abstraction is its transpose. The paper's
-**semantic embedding principle** (SEP) asks that embedding a high-level state and abstracting it back
-recovers it: `Vᵀ V = I`. Such a `V` lies on the **Stiefel manifold** `St(ℓ, h)` (Equation 1).
+**semantic embedding principle** (SEP) asks that embedding a high-level state and abstracting it
+back recovers it: `Vᵀ V = I`. Such a `V` lies on the **Stiefel manifold** `St(ℓ, h)` (Equation 1).
 
 On causal knowledge, a CLCA acts by pushforward: the high-level Gaussian mixture is the image of the
 low-level one under `Vᵀ` (Equation 11). Lemma 6 says CLCAs compose. Lemma 22 says that

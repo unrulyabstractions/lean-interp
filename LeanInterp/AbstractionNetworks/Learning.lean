@@ -2,7 +2,9 @@ import LeanInterp.AbstractionNetworks.CLCA
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
-# Learning a causal abstraction network: the problem statement (D'Acunto, Di Lorenzo and Barbarossa, Section 7)
+# Learning a causal abstraction network: the problem statement
+
+D'Acunto, Di Lorenzo and Barbarossa, Section 7.
 
 Section 7 learns the edges of a network and their CLCAs from the agents' Gaussian mixtures. We
 formalize the definitions and the structural claims, not the algorithms.
@@ -63,7 +65,8 @@ theorem p1_solution {α : Type*} [DecidableEq α] (F : Finset α) (localCost : �
     (τ : ℝ≥0∞) :
     P1Feasible F localCost τ (F.filter fun e ↦ localCost e ≤ τ) ∧
       ∀ E, P1Feasible F localCost τ E →
-        E ⊆ F.filter (fun e ↦ localCost e ≤ τ) ∧ E.card ≤ (F.filter fun e ↦ localCost e ≤ τ).card := by
+        E ⊆ F.filter (fun e ↦ localCost e ≤ τ) ∧
+          E.card ≤ (F.filter fun e ↦ localCost e ≤ τ).card := by
   refine ⟨⟨Finset.filter_subset _ _, fun e he ↦ (Finset.mem_filter.1 he).2⟩, fun E hE ↦ ?_⟩
   have hsub : E ⊆ F.filter (fun e ↦ localCost e ≤ τ) :=
     fun e he ↦ Finset.mem_filter.2 ⟨hE.1 he, hE.2 e he⟩

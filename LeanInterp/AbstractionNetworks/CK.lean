@@ -1,7 +1,9 @@
 import LeanInterp.AbstractionNetworks.Examples
 
 /-!
-# Diffusion of causal knowledge as probability measures (D'Acunto, Di Lorenzo and Barbarossa, Sections 6.4 and 6.5)
+# Diffusion of causal knowledge as probability measures
+
+D'Acunto, Di Lorenzo and Barbarossa, Sections 6.4 and 6.5.
 
 Each agent holds its **causal knowledge** (CK), a probability measure on its own value space
 `ℝ^{d_i}`. The paper moves CK along a consistent network in three steps.
@@ -382,10 +384,12 @@ theorem dirac_zero_isFixed : IsFixed params (fun _ ↦ Measure.dirac 0) :=
 
 end Examples.Wedge
 
-/-- **Theorem 20 fails as stated.** The wedge is consistent and connected, respects the
-functoriality of Definition 7 and the relevance condition of a CLCA, and its update has a probability fixed point (the Dirac cochain at the origin), but
-its space of vector global sections is zero. The wedge has two maximal nodes. If one node lay above
-every other, Definition 7 would give `dim ker L ≥ h > 0` and the direction would hold trivially. -/
+/-- **Theorem 20 fails as stated.** The wedge is consistent and connected. It respects the
+functoriality of Definition 7, its embeddings are CLCAs in which every fine variable is relevant,
+and its dimensions are distinct. Its update has a probability fixed point (the Dirac cochain at the
+origin), but its space of vector global sections is zero. The wedge has two maximal nodes. If one
+node lay above every other, Definition 7 would give `dim ker L ≥ h > 0` and the direction would
+hold trivially. -/
 theorem not_theorem20Forward : ¬ Theorem20Forward := by
   intro h
   have := h _ _ Examples.Wedge.network Examples.Wedge.params Examples.Wedge.consistent
@@ -400,10 +404,10 @@ namespace TwoNodesCK
 
 open CausalAbstractionNetwork Examples.TwoNodes
 
-/-- The point `(0, 1)` of the fine agent's value space. -/
-noncomputable def finePoint : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 1]
+/-- The point `(4/5, -3/5)` of the fine agent's value space, orthogonal to the embedding. -/
+noncomputable def finePoint : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![4/5, -3/5]
 
-/-- The cochain with fine CK `δ_{(0,1)}` and coarse CK `δ_0`. -/
+/-- The cochain with fine CK `δ_{(4/5,-3/5)}` and coarse CK `δ_0`. -/
 noncomputable def chi : network.CKCochain
   | .fine => Measure.dirac finePoint
   | .coarse => Measure.dirac 0
@@ -419,16 +423,17 @@ noncomputable def params (α lam : ℝ≥0) (hα : α ≤ 1) (hlam : lam ≤ 1) 
   update _ := lam
   update_le _ := hlam
 
-/-- The embedding sends the origin to the origin and abstracts `(0, 1)` to `0`. -/
+/-- The embedding sends the origin to the origin and abstracts `(4/5, -3/5)` to `0`. -/
 theorem abstract_finePoint :
-    Matrix.toEuclideanLin (!![1; 0] : Matrix (Fin 2) (Fin 1) ℝ).transpose finePoint = 0 := by
+    Matrix.toEuclideanLin (!![3/5; 4/5] : Matrix (Fin 2) (Fin 1) ℝ).transpose finePoint = 0 := by
   apply WithLp.ofLp_injective 2
   simp only [Matrix.ofLp_toLpLin, WithLp.ofLp_zero]
   ext i
   fin_cases i
   simp [finePoint, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
+  norm_num
 
-/-- `δ_{(0,1)} ≠ δ_{(0,0)}`. -/
+/-- `δ_{(4/5,-3/5)} ≠ δ_{(0,0)}`. -/
 theorem finePoint_dirac_ne :
     Measure.dirac finePoint ≠ Measure.dirac (0 : EuclideanSpace ℝ (Fin 2)) := by
   intro h
@@ -437,9 +442,10 @@ theorem finePoint_dirac_ne :
     intro h0
     have := congrArg (fun y : EuclideanSpace ℝ (Fin 2) ↦ y 1) (Set.mem_singleton_iff.1 h0)
     simp [finePoint] at this
+    norm_num at this
   simp [Measure.dirac_apply_of_mem (Set.mem_singleton finePoint), hne] at this
 
-/-- `chi` is not a global section: `δ_{(0,1)}` is not the pushforward of `δ_0`. -/
+/-- `chi` is not a global section: `δ_{(4/5,-3/5)}` is not the pushforward of `δ_0`. -/
 theorem chi_not_isGlobalSection : ¬ network.IsGlobalSection chi := by
   intro h
   have := h ()
@@ -447,8 +453,9 @@ theorem chi_not_isGlobalSection : ¬ network.IsGlobalSection chi := by
   rw [embedPush_dirac, map_zero] at this
   exact finePoint_dirac_ne this
 
-/-- `chi` is smooth: the abstraction of `δ_{(0,1)}` is `δ_0`. -/
-theorem chi_smooth : ∀ e, network.abstractPush e (chi (network.fine e)) = chi (network.coarse e) := by
+/-- `chi` is smooth: the abstraction of `δ_{(4/5,-3/5)}` is `δ_0`. -/
+theorem chi_smooth :
+    ∀ e, network.abstractPush e (chi (network.fine e)) = chi (network.coarse e) := by
   intro e
   exact (abstractPush_dirac (G := network) () finePoint).trans
     (congrArg Measure.dirac abstract_finePoint)
@@ -467,7 +474,7 @@ theorem fixed_not_section (lam : ℝ≥0) (hlam : lam ≤ 1) :
 theorem isProbability_chi : IsProbability chi := by
   rintro (_ | _) <;> exact Measure.dirac_apply_of_mem (Set.mem_univ _)
 
-/-- The cochain with fine CK `δ_{(0,1)}` and coarse CK `δ_1`: it is not smooth. -/
+/-- The cochain with fine CK `δ_{(4/5,-3/5)}` and coarse CK `δ_1`: it is not smooth. -/
 noncomputable def chi' : network.CKCochain
   | .fine => Measure.dirac finePoint
   | .coarse => Measure.dirac (WithLp.toLp 2 ![1])

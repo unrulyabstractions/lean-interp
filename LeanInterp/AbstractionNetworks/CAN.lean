@@ -2,7 +2,9 @@ import LeanInterp.AbstractionNetworks.NetworkSheaf
 import LeanInterp.AbstractionNetworks.CLCA
 
 /-!
-# The causal abstraction network and its network sheaf (D'Acunto, Di Lorenzo and Barbarossa, Sections 6.1 to 6.5)
+# The causal abstraction network and its network sheaf
+
+D'Acunto, Di Lorenzo and Barbarossa, Sections 6.1 to 6.5.
 
 A **causal abstraction network** (CAN) is a network of agents. Each agent `i` holds a causal model
 with `d_i` variables. An edge joins a finer model `i` to a coarser model `j` when `j` is a
@@ -220,8 +222,9 @@ paper's condition, "every node is reachable from the coarsest node by an oriente
 composite embeddings when the embedding functor of Definition 8 is a functor on the poset: then the
 composites along all paths agree and are compatible with every edge. For a network given only by
 its edges, reachability is not sufficient (`Examples.Diamond.finrank_globalSections_eq_zero`, a
-network that violates Definition 7). Nor is it necessary
-(`Examples.Unreachable.finrank_globalSections_eq_one`). -/
+network that violates Definition 7). Nor is it necessary for such a network
+(`Examples.Unreachable.finrank_globalSections_eq_one`); that network lies outside the paper's
+hypotheses, so it does not refute Theorem 17 for the paper's CANs. -/
 theorem finrank_globalSections_eq_dim_iff (hconn : G.toSheaf.graph.Connected)
     (hG : G.IsConsistent) (v : N) :
     finrank ℝ G.toSheaf.globalSections = G.dim v ↔ Nonempty (G.CompositeEmbeddings v) := by

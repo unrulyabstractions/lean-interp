@@ -1,7 +1,9 @@
 import Mathlib
 
 /-!
-# Network sheaves, the coboundary and the sheaf Laplacian (D'Acunto, Di Lorenzo and Barbarossa, Section 6.3)
+# Network sheaves, the coboundary and the sheaf Laplacian
+
+D'Acunto, Di Lorenzo and Barbarossa, Section 6.3.
 
 A **network sheaf** puts a vector space on every node and every edge of a network. Think of the
 nodes as agents and of the node space, the **stalk**, as the agent's private language. An edge is a
@@ -132,7 +134,8 @@ theorem inner_laplacian_self (x : F.Cochain0) :
     ⟪x, F.laplacian x⟫_ℝ = ‖F.coboundary x‖ ^ 2 := by
   rw [laplacian, LinearMap.comp_apply, LinearMap.adjoint_inner_right, real_inner_self_eq_norm_sq]
 
-/-- The Dirichlet energy as a sum over edges: `⟪x, L x⟫ = Σ_e ‖F_head(x_head) - F_tail(x_tail)‖²`. -/
+/-- The Dirichlet energy as a sum over edges:
+`⟪x, L x⟫ = Σ_e ‖F_head(x_head) - F_tail(x_tail)‖²`. -/
 theorem inner_laplacian_self_eq_sum (x : F.Cochain0) :
     ⟪x, F.laplacian x⟫_ℝ =
       ∑ e, ‖F.headMap e (x (F.head e)) - F.tailMap e (x (F.tail e))‖ ^ 2 := by

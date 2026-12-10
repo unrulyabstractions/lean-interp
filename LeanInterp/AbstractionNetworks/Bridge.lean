@@ -2,7 +2,9 @@ import LeanInterp.AbstractionNetworks.CLCA
 import LeanInterp.ConstructiveAbstraction.Linear
 
 /-!
-# Bridges between CLCA and the linear constructive abstraction of Zhu et al. (D'Acunto, Di Lorenzo and Barbarossa, Sections 4 and 5)
+# Bridges between CLCA and the linear constructive abstraction of Zhu et al.
+
+D'Acunto, Di Lorenzo and Barbarossa, Sections 4 and 5.
 
 A **constructive linear causal abstraction** (CLCA) of the paper abstracts the values of `ℓ`
 low-level variables to `h` high-level variables through `Vᵀ`, where `V` is a Stiefel matrix whose
@@ -202,7 +204,8 @@ def identity : CLCA 2 2 where
 /-- **The paper's CLCA holds.** The identity CLCA relates the observational state laws of the two
 models: the low-level law `noiseLow.map (I - A_low)⁻¹` and the high-level law
 `noiseHigh.map (I - A_high)⁻¹` are the same Gaussian. -/
-theorem abstractsMixture : identity.AbstractsMixture (noiseLow.map solLow) (noiseHigh.map solHigh) := by
+theorem abstractsMixture :
+    identity.AbstractsMixture (noiseLow.map solLow) (noiseHigh.map solHigh) := by
   unfold CLCA.AbstractsMixture
   have hc := same_covariance
   simp only [identity, Matrix.transpose_one, GaussianMixture.map_one]

@@ -13,8 +13,8 @@ shape the diffusion. We prove its two precise claims.
   suffices: the aggregation parameter of an edge only matters through its assimilation weights.
 
 **Section 6.8** measures smoothness by a discrepancy between each coarse CK and the abstraction of
-the fine CK (Equation 41). We take any discrepancy that vanishes exactly on equal measures, such as a
-divergence or a metric (`Discrepancy`).
+the fine CK (Equation 41). We take any discrepancy that vanishes exactly on equal measures, such as
+a divergence or a metric (`Discrepancy`).
 
 * `smoothness_eq_zero_iff`: the smoothness functional vanishes exactly when every coarse CK is the
   abstraction of the fine CK on its edge.
@@ -130,7 +130,7 @@ namespace TwoNodesCK
 open CausalAbstractionNetwork Examples.TwoNodes
 
 /-- **Remark 26, second part: smooth does not imply global section.** On the consistent two-node
-network, the cochain `chi` (fine `δ_{(0,1)}`, coarse `δ_0`) has smoothness zero for every
+network, the cochain `chi` (fine `δ_{(4/5,-3/5)}`, coarse `δ_0`) has smoothness zero for every
 discrepancy, but it is not a global section. -/
 theorem smooth_not_section (D : Discrepancy) :
     smoothness D chi = 0 ∧ ¬ network.IsGlobalSection chi :=
