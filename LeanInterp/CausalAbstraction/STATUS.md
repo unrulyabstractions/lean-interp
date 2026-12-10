@@ -19,8 +19,11 @@ Then read the files in the order of the paper.
   Theorem 20 (`Words.lean`), soft interventions and Theorem 21 (`Soft.lean`).
 * `ExactTransformation.lean`, `BijectiveTranslation.lean`, `ConstructiveAbstraction.lean`:
   Section 2.3. The central condition is `SolutionsCorrespond`, Equation (3).
+* `FullConstructiveAbstraction.lean`: Definition 33 with every condition of Definition 25.
 * `Approximate.lean`, `Interchange.lean`: Sections 2.4 and 2.5.
-* `Examples/`: Examples 1, 4 and 5, and the worked example of Section 2.6.
+* `Remarks.lean`: Remarks 13, 42, 43 and 47, and graded faithfulness (Section 3.2).
+* `Examples/`: Examples 1 to 5, Remark 34, the worked example of Section 2.6 (and its printed
+  network), and the bubble sort model of Section 2.7.
 * `Methods/`: the interpretability methods of Section 3.
 
 Partial maps are functions into `Option`. Where the paper leaves a hypothesis implicit, the Lean
@@ -42,6 +45,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Def. 9 (hard intervention) | `hard` | `Intervention.lean` | defined |
 | Def. 10 (soft intervention) | `soft` | `Intervention.lean` | defined |
 | Def. 11 (interventional) | `Interventional`, `ofFamily` | `Intervention.lean` | defined |
+| Rem. 13 (interventionals as model transformations) | `interventionalEquiv`, `interventionalEquiv_apply` | `Remarks.lean` | proved: interventionals are exactly the functions from models to models with the same signature |
 | Rem. 14 (hard ⊆ soft ⊆ interventionals, composition) | `hard_eq_soft`, `soft_eq_ofFamily`, `Interventional` monoid | `Intervention.lean` | proved |
 | Def. 16 (commutativity, left-annihilativity) | `hard_single_comm`, `hard_single_annihilate` | `Intervention.lean` | proved |
 | Rem. 22 (interventionals break left-annihilativity) | `negation_not_annihilative` | `Intervention.lean` | proved |
@@ -62,6 +66,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Theorem 30 | `solutions_translatedHard`, `translate_isExactTransformation` | `BijectiveTranslation.lean` | proved, with two added hypotheses: every value set is nonempty and every new variable has at least two values |
 | Def. 31 (alignment) | `Alignment` | `ConstructiveAbstraction.lean` | defined; cell maps read whole settings but only their cell |
 | Rem. 32 (τ^π, ω^π; Eqs. 4, 5) | `Alignment.tau`, `Alignment.interventionMap`, `Alignment.omega` | `ConstructiveAbstraction.lean` | defined |
+| Rem. 34 (exact transformations that are not constructive abstractions) | `Examples.NotConstructive.exact_not_constructive`, `isEmpty_alignment` | `Examples/NotConstructive.lean` | proved with hard interventions on both sides: every condition of Def. 25 holds and no alignment exists |
 | Def. 33 (constructive abstraction, Eq. 3 only) | `IsConstructiveAbstraction`, `isConstructiveAbstraction_iff` | `ConstructiveAbstraction.lean` | defined as Eq. 3 on aligned interventions |
 | Def. 33 (constructive abstraction, every condition of Def. 25) | `IsFullConstructiveAbstraction`, `isFullConstructiveAbstraction_iff`, `IsConstructiveAbstraction.isFull`, `IsFullConstructiveAbstraction.isConstructiveAbstraction` | `FullConstructiveAbstraction.lean` | defined; proved: with two values per variable, the full notion is Eq. 3 plus finite cells |
 | Def. 33, conditions every alignment meets | `Alignment.tau_surjective`, `Alignment.omega_monotone`, `Alignment.omega_maps_into` | `FullConstructiveAbstraction.lean` | proved (monotonicity assumes two values per low-level variable) |
@@ -73,11 +78,15 @@ about the paper's later sections, so other formalizations can import them alone.
 | Def. 39 (composition of alignments) | `Alignment.comp` | `ConstructiveAbstraction.lean` | defined |
 | Prop. 40 (decomposition) | `Alignment.decompose` | `ConstructiveAbstraction.lean` | proved |
 | Def. 41 (approximate transformation, Eq. 6) | `approximationScore`, `IsApproximateTransformation`, `expectation` | `Approximate.lean` | defined |
+| Rem. 42 (distributions that fix every input) | `approximationScore_congr_of_fixes_inputs`, `intervene_hard_congr`, `Examples.HierarchicalEquality.remark42_example` | `Remarks.lean`, `Examples/RemarkChecks.lean` | proved: if every intervention in the support fixes all inputs, the expected score ignores the input mechanisms |
+| Rem. 43 (`d_max`-`α`-approximate abstraction) | `maxStatistic`, `maxStatistic_le_iff`, `dMax_le_iff`, `maxStatistic_pure` | `Remarks.lean` | proved: with a distance as `Sim` and the maximum as statistic, the score is at most `α` exactly when every intervention in a finite support is within `α` |
+| Sec. 3.2 (graded faithfulness) | `expectedScore_eq_one_iff`, `expectation_eq_one_iff`, `interchangeInterventionAccuracy` | `Remarks.lean`, `Interchange.lean` | proved: with unique solutions, the expected exact-match score is `1` exactly when Eq. 3 holds on the support; IIA is Eq. 6 by definition |
 | Eq. 6 grades Eq. 3 | `expectedScore_eq_one_of_correspond` | `Approximate.lean` | proved |
 | Def. 44 (interchange intervention) | `interchangeIntervention` | `Interchange.lean` | defined; `solve_interchange_self` proved |
 | Def. 45 (recursive interchange) | `recursiveInterchange`, `IsRecursiveInterchange` | `Interchange.lean` | defined; `recursiveInterchange_one` proved |
 | Def. 46 (distributed interchange) | `distributedInterchange`, `solve_distributedInterchange` | `Interchange.lean` | defined; agreement with Rem. 29 proved |
 | Def. 48 (interchange intervention accuracy) | `interchangeInterventionAccuracy`, `iia_eq_one_of_constructive` | `Interchange.lean` | defined; constructive abstraction gives IIA 1 proved |
+| Rem. 47 (constructing an alignment for interchange analysis) | `remark47`, `remark47_wellDefined`, `Examples.HierarchicalEquality.aligned_input`, `remark47_example` | `Remarks.lean`, `Examples/RemarkChecks.lean` | proved: under a constructive abstraction, `π_{Y_H}` reads every aligned low-level run as the high-level value, so the paper's construction is well defined |
 | Ex. 1 (hard, soft, interventionals; cyclic model) | `Examples.Example1.*` | `Examples/Interventions.lean` | proved |
 | Sec. 2.6, algorithm H (Fig. 1a) | `Examples.HierarchicalEquality.algorithm`, `solve_algorithm` | `Examples/HierarchicalEquality.lean` | defined; unique solutions proved |
 | Sec. 2.6, Fig. 1b and 1c | `figure1b`, `figure1c` | `Examples/HierarchicalEquality.lean` | proved |
@@ -124,13 +133,11 @@ about the paper's later sections, so other formalizations can import them alone.
 | Paper | Reason |
 |---|---|
 | Rem. 1 (notation) | Notation only. |
-| Rem. 12, 13 (terminology; interventionals as model transformations) | No mathematical claim beyond Def. 11. |
-| Rem. 34, 35 (history, abstract interpretation) | Discussion only. |
-| Rem. 42, 43 (input distributions, d_max approximation) | Remark 42 is a choice of `P`; `approximationScore` accepts it. Remark 43 cites another definition. |
-| Rem. 47 (constructing an alignment for interchange analysis) | A procedure, not a statement. |
+| Rem. 12 (terminology) | Names only. |
+| Rem. 35 (abstract interpretation) | The paper defines no abstract-interpretation side to compare with. |
 | Sec. 2.7, variable merge (Fig. 5c) and value merge (Fig. 5d) as models | The paper gives no mechanisms for these models, only that 5c is cyclic with an equilibrium and 5d maps unsorted to sorted lists. That content is `solve_input_row_sorted`. |
-| Sec. 3.2 (graded faithfulness) | Discussion of Def. 41. |
-| Sec. 3.5.3 (causal scrubbing) | The paper says it does not fit the framework of Sec. 3.5; its algorithm is not stated precisely. |
+| Sec. 3.2, logit difference and KL divergence as `Sim` | The paper names them but fixes no formula over settings of a deterministic model. |
+| Sec. 3.5.3 (causal scrubbing) | Algorithm 1 samples inputs at random and intervenes on single connections, and the paper states no claim about it to prove. |
 | Sec. 3.6.2 (sparse feature selection, binary masks) | Training procedures; their outputs are alignments, already covered. |
 | Sec. 3.8 (training interpretable models) | Discussion only. |
 
@@ -149,8 +156,8 @@ These are places where the paper's statement needed a change or an extra hypothe
 3. **Theorem 21 needs the identity.** The generated set must contain the identity. Two constant
    soft interventions on one Boolean variable otherwise give a counterexample
    (`not_isInterventionAlgebra_without_one`): their compositions are the two atoms, each erases
-   the other, and no element acts as an identity, while every intervention algebra has one. Our proof also assumes that every
-   variable has two values. That assumption is a convenience: the paper's statement should hold
+   the other, and no element acts as an identity, while every intervention algebra has one. Our
+   proof also assumes that every variable has two values. That assumption is a convenience: the paper's statement should hold
    without it, by dropping one-valued variables from `Σ*`, but we have not formalized that.
 4. **Lemma 19** is proved with an order-free normal form (the partial setting a word produces)
    instead of `Sort ∘ Collapse`.

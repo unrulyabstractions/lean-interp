@@ -8,6 +8,7 @@ import LeanInterp.CausalAbstraction.ConstructiveAbstraction
 import LeanInterp.CausalAbstraction.FullConstructiveAbstraction
 import LeanInterp.CausalAbstraction.Approximate
 import LeanInterp.CausalAbstraction.Interchange
+import LeanInterp.CausalAbstraction.Remarks
 import LeanInterp.CausalAbstraction.Examples.Interventions
 import LeanInterp.CausalAbstraction.Examples.HierarchicalEquality
 import LeanInterp.CausalAbstraction.Examples.Maximum
@@ -22,6 +23,8 @@ import LeanInterp.CausalAbstraction.Examples.BubbleSort
 import LeanInterp.CausalAbstraction.Examples.BubbleSortModel
 import LeanInterp.CausalAbstraction.Examples.BubbleSortPrinted
 import LeanInterp.CausalAbstraction.Examples.BubbleSortMarginal
+import LeanInterp.CausalAbstraction.Examples.NotConstructive
+import LeanInterp.CausalAbstraction.Examples.RemarkChecks
 import LeanInterp.CausalAbstraction.Methods.Behavioral
 import LeanInterp.CausalAbstraction.Methods.Features
 import LeanInterp.CausalAbstraction.Methods.Patching
@@ -54,6 +57,7 @@ every definition and result of the paper to its Lean name.
 * `FullConstructiveAbstraction`: Definition 33 with every condition of Definition 25.
 * `Approximate`: approximate transformation and graded faithfulness (Section 2.4).
 * `Interchange`: interchange interventions and their accuracy (Section 2.5).
+* `Remarks`: Remarks 13, 42, 43 and 47, and graded faithfulness (Section 3.2).
 * `Examples.Interventions`: Example 1 (Section 2.1).
 * `Examples.HierarchicalEquality`: the worked example of Section 2.6.
 * `Examples.Maximum`: Example 4 (Section 2.3.3), its real-number identities.
@@ -64,6 +68,8 @@ every definition and result of the paper to its Lean name.
 * `Examples.Rotation`: Example 3, a rotated conjunction (Section 2.3.1).
 * `Examples.Digits`: Example 2, digit interventionals form an intervention algebra.
 * `Examples.BubbleSort*`: the bubble sort model with infinitely many variables (Section 2.7).
+* `Examples.NotConstructive`: Remark 34, an exact transformation with no alignment.
+* `Examples.RemarkChecks`: the hypotheses of the remarks hold in the Section 2.6 example.
 * `Methods.Behavioral`: LIME and integrated gradients (Section 3.3).
 * `Methods.Features`: modular features and feature learning as bijective translation (3.1, 3.6).
 * `Methods.Concepts`: the marginalized model and the effect of a real-world concept (3.3.3).
