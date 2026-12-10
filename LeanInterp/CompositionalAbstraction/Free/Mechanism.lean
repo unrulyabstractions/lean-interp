@@ -20,7 +20,7 @@ network diagrams, Equation (52) holds exactly when the partition `π` is
 * **extra-simple and full**, in `CD(S)`.
 
 The `CD(S)` case of the paper is not quite right. Extra-simple and full are necessary
-(`extraSimple_of_square_cd`, `full_of_square_cd`), but they are not sufficient: a counterexample
+(`isExtraSimple_of_square_cd`, `isFull_of_square_cd`), but they are not sufficient: a counterexample
 is in `Examples/FullNotEnough.lean`. The paper's proof claims that fullness makes every input of
 `π^S(c_X)` reach an output, but a path into `π(X)` may run through the cell of another parent of
 `X`, where the box image cuts it. We prove sufficiency under a stronger condition,

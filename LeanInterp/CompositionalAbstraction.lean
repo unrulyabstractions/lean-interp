@@ -4,6 +4,7 @@ import LeanInterp.CompositionalAbstraction.Free.Cartesian
 import LeanInterp.CompositionalAbstraction.Free.Diagram
 import LeanInterp.CompositionalAbstraction.Free.Substitution
 import LeanInterp.CompositionalAbstraction.Free.Mechanism
+import LeanInterp.CompositionalAbstraction.Free.MechanismAbstraction
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
 import LeanInterp.CompositionalAbstraction.Component
@@ -21,6 +22,8 @@ import LeanInterp.CompositionalAbstraction.Examples.InputMechanism
 import LeanInterp.CompositionalAbstraction.Examples.SimpleNotExtraSimple
 import LeanInterp.CompositionalAbstraction.Examples.InductionSanity
 import LeanInterp.CompositionalAbstraction.Examples.FullNotEnough
+import LeanInterp.CompositionalAbstraction.Examples.Petition
+import LeanInterp.CompositionalAbstraction.Examples.NotSimple
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -38,6 +41,8 @@ result of the paper to its Lean name.
   low-level diagram for each high-level box.
 * `Free.Mechanism`: Do-query diagrams, Definition 49 on signatures, and Proposition 67 in
   `Cart(S)`, `Markov(S)` and `CD(S)`.
+* `Free.MechanismAbstraction`: models of signatures in `Type`, Definition 50, Theorem 51 and
+  Lemma 52.
 * `Model`: signatures, models of queries, compositional models, abstract queries (Section 3).
 * `Abstraction`: type alignments, downward and upward abstractions, their composition, the
   natural-transformation reading, Propositions 17, 18 and 78 (Section 4, Appendix F.1).
@@ -63,4 +68,6 @@ result of the paper to its Lean name.
 * `Examples.SimpleNotExtraSimple`: Example 54, a simple partition that is not extra-simple.
 * `Examples.FullNotEnough`: an extra-simple and full partition for which Proposition 67 fails in
   `CD(S)`.
+* `Examples.Petition`: Examples 27 and 53, the petition: constructive and mechanism-level.
+* `Examples.NotSimple`: Example 55, a constructive abstraction that is not simple.
 -/

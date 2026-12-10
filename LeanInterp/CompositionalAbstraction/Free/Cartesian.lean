@@ -34,9 +34,8 @@ projections and pairing, as a Mathlib `CartesianMonoidalCategory`), and the univ
 of the free Cartesian category among all Cartesian monoidal categories. Both are standard facts
 about clones; we use the term model as the definition of `Cart(S)`.
 
-The free cd- and Markov categories are not built. Their morphisms are string diagrams modulo
-the laws of a cd-category, and Mathlib has no concrete normal form of them (Fritz and Liang
-build `Markov(S)` as a quotient of expressions).
+The free cd- and Markov categories are given in `Free/Diagram.lean` by their morphisms, as term
+graphs, with the same caveat: the term model serves as the definition.
 -/
 
 namespace CompositionalAbstraction.Free
