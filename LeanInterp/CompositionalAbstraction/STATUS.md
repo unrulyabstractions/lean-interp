@@ -44,7 +44,10 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 |---|---|---|---|
 | Sec. 2, symmetric monoidal categories | Mathlib `SymmetricCategory` | Mathlib | reused |
 | Defs. 1, 2 (cd- and Markov category), Eq. (2) (deterministic) | Mathlib `CopyDiscardCategory`, `MarkovCategory`, `Deterministic` | Mathlib | reused |
-| Ex. 3 (FStoch) | Mathlib `Stoch` (Markov kernels) | Mathlib | reused; `FStoch` is its full subcategory on finite sets |
+| Ex. 3 (FStoch), the Markov category | `DStoch`, `DStoch.instCopyDiscard`, `DStoch.instMarkov` | `Semantics/FStoch.lean` | proved: types with channels `X → PMF Y` (the Kleisli category of `PMF`) form a Mathlib `MarkovCategory`. The paper's `FStoch` is its full subcategory on finite types; no result here uses finiteness |
+| Ex. 3, deterministic morphisms are functions | `DStoch.ofFun`, `DStoch.deterministic_iff` | `Semantics/FStoch.lean` | proved |
+| Ex. 3, sharp states are elements | `DStoch.sharpStateEquiv` | `Semantics/FStoch.lean` | proved |
+| Ex. 3, epic function channels | `DStoch.epi_ofFun_iff` | `Semantics/FStoch.lean` | proved: `ofFun t` is epic iff `t` is surjective |
 | Rem. 4 | none | | not formalized: commentary on alternative semantics categories |
 | Eq. (3) (sharp states) | `SharpState`, `sharpStateEquiv` | `Semantics.lean` | defined; in `Type` sharp states are elements (proved) |
 | functions as a Markov category | `typesCopyDiscard`, `typesMarkov`, `types_deterministic`, `types_epi_iff` | `Semantics.lean` | proved |

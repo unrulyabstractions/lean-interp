@@ -1,4 +1,5 @@
 import LeanInterp.CompositionalAbstraction.Semantics
+import LeanInterp.CompositionalAbstraction.Semantics.FStoch
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
 import LeanInterp.CompositionalAbstraction.Component
