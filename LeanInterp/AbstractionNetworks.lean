@@ -6,6 +6,7 @@ import LeanInterp.AbstractionNetworks.CAN
 import LeanInterp.AbstractionNetworks.Examples
 import LeanInterp.AbstractionNetworks.Diffusion
 import LeanInterp.AbstractionNetworks.Bridge
+import LeanInterp.AbstractionNetworks.CK
 
 /-!
 # Networks of causal abstractions (D'Acunto, Di Lorenzo and Barbarossa, arXiv:2509.25236)
@@ -29,6 +30,8 @@ Read `AbstractionNetworks/STATUS.md` first. The files, in reading order:
   Theorems 16 and 17 as stated.
 * `Diffusion`: heat diffusion and the step-size criterion, convergence of the mean dynamics to the
   projection onto the global sections, and the counterexample to Theorem 25 (Sections 6.5, 6.6).
+* `CK`: diffusion of causal knowledge as probability measures (Equations 19 to 22 and 28), Lemma 18,
+  Theorem 19 and the failure of Theorem 20 as stated.
 * `Bridge`: CLCA against the linear constructive abstraction of Zhu et al.; the paper's CLCA on
   laws does not determine interventions.
 -/
