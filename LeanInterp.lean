@@ -3,3 +3,4 @@ import LeanInterp.CompositionalAbstraction
 import LeanInterp.ConstructiveAbstraction
 import LeanInterp.Wanderings
 import LeanInterp.AbstractionNetworks
+import LeanInterp.TextMagnitude
