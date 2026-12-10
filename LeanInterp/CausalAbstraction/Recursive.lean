@@ -14,9 +14,8 @@ variable after the other, so it has exactly one solution (`existsUnique_solution
 A finite acyclic model is recursive, with the parent relation as the order
 (`IsAcyclic.isRecursive`). So the paper's claim holds whenever there are finitely many variables.
 It can fail with infinitely many variables: the chain `X₀ ← X₁ ← X₂ ← ⋯` where each `X_n` copies
-`X_{n+1}` is acyclic but has two solutions (`acyclic_infinite_two_solutions`). The paper's
-Section 2.7 uses an infinite model, but its parents always sit in an earlier row, so that model is
-recursive in our sense.
+`X_{n+1}` is acyclic but has two solutions (`acyclic_infinite_two_solutions`). We do not
+formalize the infinite model of Section 2.7.
 
 Hard interventions keep a model recursive (`IsRecursiveFor.hard`), so every input-primed run of a
 recursive model has a single solution. We call it `CausalModel.solve`.

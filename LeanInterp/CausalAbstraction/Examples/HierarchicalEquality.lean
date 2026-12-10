@@ -146,7 +146,10 @@ def inputs (a b c d : Shape) : PartialSetting HVal :=
 
 /-- **Figure 3, high level.** Base input `(⬠, ⬠, △, □)` is labelled `false`. Patch `Y₂` with its
 value on the source input `(□, ⬠, △, △)`, where the second pair is equal. The patched run outputs
-`true`: the first pair is still equal and now the second pair counts as equal too. -/
+`true`: the first pair is still equal and now the second pair counts as equal too.
+
+This follows the paper's text. The drawing of Figure 3 shows a different run: base
+`(□, ⬠, △, △)`, with `Y₁` patched from the source `(⬠, ⬠, △, □)`. That run also outputs `true`. -/
 theorem figure3_high :
     let base := inputs pentagon pentagon triangle square
     let patch := interchangeIntervention algorithm (fun _ : Fin 1 ↦ inputs square pentagon triangle triangle)

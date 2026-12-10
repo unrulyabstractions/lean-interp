@@ -675,11 +675,14 @@ open Classical in
 under composition. Then `(Ψ, ◦)` is an intervention algebra. The signature `Σ*` has one variable
 for each targeted variable, and the new mechanisms offered for it as values.
 
-Two conditions make the statement true, and both are implicit in the paper:
-* the closure includes the empty composition, that is, the identity (`Submonoid.closure`);
-  without it two soft interventions on one variable already give a counterexample;
-* every variable has at least two values (`Nontrivial`), so that different soft interventions act
-  differently (see `hard_single_eq_one` for what goes wrong otherwise). -/
+We make two assumptions explicit.
+* The closure includes the empty composition, that is, the identity (`Submonoid.closure`). The
+  paper needs this: without it, two soft interventions on one variable already give a
+  counterexample.
+* Every variable has at least two values (`Nontrivial`). This is a convenience of our proof, which
+  keeps every targeted variable in `Σ*`. A soft intervention on a one-valued variable is the
+  identity, so the paper's statement should also hold without this assumption by dropping such
+  variables from `Σ*`. We have not formalized that version. -/
 theorem isInterventionAlgebra_soft [∀ X, Nontrivial (Val X)]
     (Ψ₀ : Set (Σ X, TotalSetting Val → Val X)) :
     IsInterventionAlgebra (Submonoid.closure (softAtom '' Ψ₀)) := by

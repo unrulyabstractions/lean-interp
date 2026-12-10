@@ -13,11 +13,14 @@ the input from `x` to `x'` on an output is carried by a mediator `Z`.
 * The **direct effect** runs `x'` while the mediator keeps its value from `x`.
 * The **indirect effect** runs `x` while the mediator takes its value from `x'`.
 
-Remark 53 says that the mediator `Z` completely mediates the effect when the high-level model is
-the chain `X → Z → Y`, with no direct edge from `X` to `Y`. We make "no direct edge" precise:
-once `Z` is fixed, changing the input does not change the output (`NoDirectEffect`). Under this
-condition the indirect effect equals the total effect and the direct effect is zero
-(`indirectEffect_eq_totalEffect`, `directEffect_eq_zero`).
+Remark 53 says that the mediator `Z` completely mediates the effect exactly when the high-level
+model is the chain `X → Z → Y`, with no direct edge from `X` to `Y`. We formalize one direction,
+with "no direct edge" replaced by a behavioral condition: once `Z` is fixed, changing the input
+does not change the output (`NoDirectEffect`). Under this condition the indirect effect equals the
+total effect and the direct effect is zero (`indirectEffect_eq_totalEffect`,
+`directEffect_eq_zero`). The condition is close to the conclusion, so these results are short. We
+do not formalize the structural condition on the graph or the converse direction; the converse
+can fail when direct and indirect effects cancel.
 
 **Path patching** (Section 3.4.2) is a recursive interchange intervention: receivers take the value
 they would have when senders take their source values and frozen variables keep their base

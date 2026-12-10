@@ -8,10 +8,11 @@ paper it is an interventional: it takes the old mechanism of each steered variab
 constant to its output (`steer`). It is neither a hard nor a soft intervention, because the new
 mechanism depends on the old one.
 
-We prove two facts that the paper states in words.
+We prove two algebraic facts about steering, which the paper does not state.
 * Steering composes additively, `steer δ * steer δ' = steer (δ + δ')` (`steer_mul`). So steering
   twice is not steering once, and the left-annihilation law of hard interventions fails
   (`steer_mul_self_ne`).
+We also prove a fact that the paper states in words.
 * An interchange intervention on a variable that takes the same value on every input never
   changes the model (`solve_interchange_of_inputInvariant`). Steering the same variable can still
   change the output. A three-variable example shows both (`knob`, `knob_interchange_no_effect`,

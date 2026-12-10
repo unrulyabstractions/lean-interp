@@ -21,7 +21,9 @@ of neurons and leave the rest alone (`blockTranslation`).
 * A **sparse autoencoder** that reconstructs perfectly gives a bijection only onto the range of its
   encoder (`saeTranslation`). With a linear decoder and more features than neurons, the encoder
   can never be onto the feature space (`sae_encoder_not_surjective`). So an SAE does not give a
-  bijective translation onto its whole feature space, as the paper remarks.
+  bijective translation onto its whole feature space. The paper says that a perfectly
+  reconstructing SAE is a bijective translation with the decoder as inverse; this is false for a
+  linear decoder with `k > n`.
 -/
 
 namespace CausalAbstraction

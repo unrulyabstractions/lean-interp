@@ -49,7 +49,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Def. 18 (normal form) | the produced partial setting `wordToHard` | `InterventionAlgebra.lean` | defined in an order-free form |
 | Lemma 19 | `interventionCon_iff` | `InterventionAlgebra.lean` | proved |
 | Theorem 20 | `isInterventionAlgebra_words` | `InterventionAlgebra.lean` | proved |
-| Theorem 21 | `isInterventionAlgebra_soft` | `InterventionAlgebra.lean` | proved, with two implicit hypotheses made explicit |
+| Theorem 21 | `isInterventionAlgebra_soft` | `InterventionAlgebra.lean` | proved, with the identity in the closure (needed) and two values per variable (a convenience) assumed |
 | Rem. 23 (assignment mutations) | `PartialSetting.overwrite_single`, `PartialSetting.overwrite_mul` | `InterventionAlgebra.lean`, `Intervention.lean` | proved |
 | Def. 24 (order) | `InterventionLE`, `PartialSetting.interventionLE_iff` | `InterventionAlgebra.lean` | proved |
 | Def. 25 (exact transformation) | `IsExactTransformation`, `SolutionsCorrespond` (Eq. 3) | `ExactTransformation.lean` | defined |
@@ -60,7 +60,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Theorem 30 | `solutions_translatedHard`, `translate_isExactTransformation` | `BijectiveTranslation.lean` | proved |
 | Def. 31 (alignment) | `Alignment` | `ConstructiveAbstraction.lean` | defined; cell maps read whole settings but only their cell |
 | Rem. 32 (τ^π, ω^π; Eqs. 4, 5) | `Alignment.tau`, `Alignment.interventionMap`, `Alignment.omega` | `ConstructiveAbstraction.lean` | defined |
-| Def. 33 (constructive abstraction) | `IsConstructiveAbstraction`, `isConstructiveAbstraction_iff` | `ConstructiveAbstraction.lean` | defined; agreement with Def. 25's commuting condition proved |
+| Def. 33 (constructive abstraction) | `IsConstructiveAbstraction`, `isConstructiveAbstraction_iff` | `ConstructiveAbstraction.lean` | defined as Eq. 3 on aligned interventions only; the other conditions of Def. 25 (intervention algebras, surjectivity of τ and ω, monotonicity of ω) are not part of `IsConstructiveAbstraction` |
 | Def. 36 (marginalization) | `Alignment.marginalization` | `ConstructiveAbstraction.lean` | defined |
 | Def. 37 (variable merge) | `Alignment.variableMerge` | `ConstructiveAbstraction.lean` | defined |
 | Def. 38 (value merge) | `Alignment.valueMerge` | `ConstructiveAbstraction.lean` | defined |
@@ -75,7 +75,7 @@ about the paper's later sections, so other formalizations can import them alone.
 | Ex. 1 (hard, soft, interventionals; cyclic model) | `Examples.Example1.*` | `Examples/Interventions.lean` | proved |
 | Sec. 2.6, algorithm H (Fig. 1a) | `Examples.HierarchicalEquality.algorithm`, `solve_algorithm` | `Examples/HierarchicalEquality.lean` | defined; unique solutions proved |
 | Sec. 2.6, Fig. 1b and 1c | `figure1b`, `figure1c` | `Examples/HierarchicalEquality.lean` | proved |
-| Sec. 2.6, Fig. 3 (high-level interchange) | `figure3_high` | `Examples/HierarchicalEquality.lean` | proved |
+| Sec. 2.6, Fig. 3 (high-level interchange) | `figure3_high` | `Examples/HierarchicalEquality.lean` | proved for the run in the paper's text; the drawn figure shows a different run (base and source swapped, `Y₁` patched) |
 | Sec. 2.6, network L (Fig. 2) and Eq. 7 | `network`, `alignment`, `algorithm_abstracts_network`, `network_iia_eq_one` | `Examples/HierarchicalEquality.lean` | proved for a small finite network with the same alignment structure; the printed network is not formalized (see notes) |
 | Sec. 2.6, printed closed form under Fig. 2 | `printedClosedForm_ties`, `printedClosedForm_pos` | `Examples/HierarchicalEquality.lean` | proved: as printed, it gives the wrong label |
 | Sec. 3.1 (modular features) | `IsModularFeatures`, `IsModularFeatures.isInterventionAlgebra`, `isModularFeatures_neurons` | `Methods/Features.lean` | defined; proved that modular features form an intervention algebra |
@@ -84,14 +84,14 @@ about the paper's later sections, so other formalizations can import them alone.
 | Sec. 3.6.1 (sparse autoencoders) | `saeTranslation`, `sae_encoder_not_surjective` | `Methods/Features.lean` | proved: bijective only onto the encoder's range |
 | Sec. 3.4 (activation patching) | `activationPatch`, `activationPatch_eq` | `Methods/Patching.lean` | proved: activation patching is interchange intervention |
 | Def. 52 (total, direct, indirect effect) | `totalEffect`, `directEffect`, `indirectEffect` | `Methods/Patching.lean` | defined |
-| Rem. 53 (complete mediation) | `NoDirectEffect`, `indirectEffect_eq_totalEffect`, `directEffect_eq_zero`, `totalEffect_eq_direct_add_indirect` | `Methods/Patching.lean` | proved, with "no direct edge" stated as a behavioral condition |
+| Rem. 53 (complete mediation) | `NoDirectEffect`, `indirectEffect_eq_totalEffect`, `directEffect_eq_zero`, `totalEffect_eq_direct_add_indirect` | `Methods/Patching.lean` | one direction proved, with "no direct edge" replaced by a behavioral condition that is close to the conclusion; the graph condition and the converse are not formalized |
 | Sec. 3.4.2 (path patching) | `pathPatch`, `pathPatch_isRecursiveInterchange` | `Methods/Patching.lean` | defined; proved to be a recursive interchange intervention |
 | Sec. 3.5 (ablations) | `constantAblation`, `severConnections`, `severConnections_none`, `severConnections_all_into` | `Methods/Ablation.lean` | defined and basic facts proved |
 | Sec. 3.5 (collider abstraction) | `collider`, `AblationStudy.tau`, `collider_correspond_input`, `collider_correspond_ablated_iff` | `Methods/Ablation.lean` | proved for every output mechanism; one implicit condition made explicit (see findings) |
 | Sec. 3.5.1, 3.5.2 (concept erasure, sub-circuits) | `erasureMechanism`, `subcircuitMechanism` | `Methods/Ablation.lean` | defined as instances of the collider |
 | Sec. 3.7 (steering) | `steer`, `steer_mul`, `steer_zero`, `steer_mul_self_ne` | `Methods/Steering.lean` | proved |
 | Sec. 3.7 (interchange cannot move an input-invariant variable) | `IsInputInvariant`, `solve_interchange_of_inputInvariant`, `Knob.knob_interchange_no_effect`, `Knob.knob_steer_changes_output` | `Methods/Steering.lean` | proved |
-| Ex. 4 (maximum network, decomposition) | `Examples.Example4.network_output`, `marginalized_output`, `valueMerged_output`, `valueMerge_reads_order` | `Examples/Maximum.lean` | proved at the level of mechanisms; the paper's value-merge map is corrected (see findings) |
+| Ex. 4 (maximum network, decomposition) | `Examples.Example4.network_output`, `marginalized_output`, `valueMerged_output`, `valueMerge_reads_order` | `Examples/Maximum.lean` | only the real-number identities behind each step are proved; the models, alignments and abstractions of the example are not built; the paper's value-merge map is corrected (see findings) |
 | Ex. 5 (score 4.5) | `Examples.Example5.example5_score` | `Examples/Approximation.lean` | proved, with the reading of the distribution and values stated in the file |
 | Def. 49 (LIME fidelity) | `limeFidelity`, `lime_eq_approximationScore` | `Methods/Behavioral.lean` | proved: LIME is an approximation score |
 | Def. 50 (integrated gradients) and completeness | `integratedGradient`, `sum_integratedGradient` | `Methods/Behavioral.lean` | proved for continuously differentiable outputs |
@@ -128,15 +128,19 @@ These are places where the paper's statement needed a change or an extra hypothe
    single value, the hard intervention fixing it equals the identity (`hard_single_eq_one`). We
    therefore read intervention algebras over hard-intervention syntax and prove that syntax and
    function agree when every variable has two values (`hard_injective`).
-3. **Theorem 21 needs two implicit hypotheses.** The generated set must contain the identity, and
-   every variable must have two values.
+3. **Theorem 21 needs the identity.** The generated set must contain the identity; two soft
+   interventions on one variable otherwise give a counterexample. Our proof also assumes that every
+   variable has two values. That assumption is a convenience: the paper's statement should hold
+   without it, by dropping one-valued variables from `Σ*`, but we have not formalized that.
 4. **Lemma 19** is proved with an order-free normal form (the partial setting a word produces)
    instead of `Sort ∘ Collapse`.
 5. **Alignment cell maps** are encoded as functions on whole low-level settings that read only
    their cell (`Alignment.map_local`).
-6. **The printed network of Sec. 2.6** cannot compute its printed closed form, and that closed form
-   ties on inputs whose pairs are both equal (`printedClosedForm_ties`) and is positive on inputs
-   with exactly one equal pair (`printedClosedForm_pos`).
+6. **The printed network of Sec. 2.6** has no negative weights, so with ReLU it is monotone in
+   every input, while its printed closed form is not. This argument is not formalized. The closed
+   form itself gives wrong labels, which is proved: it ties on inputs whose pairs are both equal
+   (`printedClosedForm_ties`) and is positive on inputs with exactly one equal pair
+   (`printedClosedForm_pos`).
 7. **Example 4's value-merge map is constant.** `δ(y₁, y₂) = 1[y₁ ≥ 0]` is always `1` because
    `y₁ = ReLU(x₁ - x₂) ≥ 0` (`paper_delta_constant`). The map `1[y₂ = 0]` gives the intended bit
    (`valueMerge_reads_order`).
@@ -148,4 +152,6 @@ These are places where the paper's statement needed a change or an extra hypothe
    ablation changes the component (`collider_correspond_ablated_iff`). If the ablation leaves the
    component unchanged on some input, `τ` reads `Z = 0` and the abstraction fails.
 10. **Sparse autoencoders** with a linear decoder and more features than neurons are bijective only
-    onto the range of the encoder (`sae_encoder_not_surjective`), as the paper remarks.
+    onto the range of the encoder (`sae_encoder_not_surjective`). The paper says that a perfectly
+    reconstructing SAE is a bijective translation with the decoder as inverse. That is false for a
+    linear decoder with more features than neurons.
