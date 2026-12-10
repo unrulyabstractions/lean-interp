@@ -171,9 +171,8 @@ def GeneratorTransformation.toInterpretation
   analysisGap := (A.gap ShapeArrow.analysis).toNatTrans
   synthesisGap := (A.gap ShapeArrow.synthesis).toNatTrans
 
-/-- Going from an interpretation to its transformation and back gives the interpretation
-we started from. So the transformation of Equation 5.12 carries exactly the data of
-Definition 5.7, nothing lost. -/
+/-- **Round trip, first half** (Equation 5.12). Going from an interpretation to its
+transformation and back gives the interpretation we started from. -/
 @[simp] theorem Interpretation.toGeneratorTransformation_toInterpretation
     (I : Interpretation Et Ep) : I.toGeneratorTransformation.toInterpretation = I := by
   cases I
@@ -182,6 +181,70 @@ Definition 5.7, nothing lost. -/
   · ext i
     erw [NatTrans.comp_app, eqToHom_app, Category.comp_id]
     rfl
+
+/-- Two transformations on generators are equal when their components agree and their
+2-cells agree up to the resulting change of type. -/
+theorem GeneratorTransformation.ext {Dt Dp : ShapeObject ⥤q Cat.{v, u}}
+    {hIndex : Dt.obj .index = Dp.obj .index} {A B : GeneratorTransformation Dt Dp hIndex}
+    (happ : ∀ a, A.app a = B.app a)
+    (hgap : ∀ {a b : ShapeObject} (f : a ⟶ b), HEq (A.gap f) (B.gap f)) : A = B := by
+  obtain ⟨appA, iA, gA⟩ := A
+  obtain ⟨appB, iB, gB⟩ := B
+  obtain rfl : appA = appB := funext happ
+  have : @gA = @gB := by
+    funext a b f
+    exact eq_of_heq (hgap f)
+  subst this
+  rfl
+
+/-- Composing with an `eqToHom` changes an arrow only up to the change of its target. -/
+private lemma heq_comp_eqToHom {C : Type*} [Category C] {X Y Y' : C} (g : X ⟶ Y)
+    (p : Y = Y') : HEq (g ≫ eqToHom p) g := by
+  subst p; simp
+
+/-- **Round trip, second half** (Equation 5.12). Going from a transformation on generators
+to an interpretation and back gives the transformation we started from. With the first half,
+this shows that an interpretation (Definition 5.7) and a transformation of shape diagrams on
+the five generating arrows are the same data. -/
+@[simp] theorem GeneratorTransformation.toInterpretation_toGeneratorTransformation
+    (A : GeneratorTransformation Et.diagramOnGenerators Ep.diagramOnGenerators rfl) :
+    A.toInterpretation.toGeneratorTransformation = A := by
+  refine GeneratorTransformation.ext (fun a => ?_) (fun {a b} f => ?_)
+  · cases a
+    · rw [A.app_index]; rfl
+    all_goals rfl
+  · cases f
+    case mechanism | analysis | synthesis => exact HEq.rfl
+    case evaluation =>
+      have p : A.app .index ≫ Ep.diagramOnGenerators.map ShapeArrow.evaluation =
+          𝟙 _ ≫ Ep.diagramOnGenerators.map ShapeArrow.evaluation := by rw [A.app_index]; rfl
+      have h : A.toInterpretation.toGeneratorTransformation.gap ShapeArrow.evaluation =
+          A.gap ShapeArrow.evaluation ≫ eqToHom p := by
+        apply Cat.Hom₂.ext
+        exact (congrArg (fun t => (A.gap ShapeArrow.evaluation).toNatTrans ≫ t)
+          (Cat.Hom₂.eqToHom_toNatTrans p)).symm
+      rw [h]
+      exact heq_comp_eqToHom _ _
+    case observation =>
+      have p : A.app .index ≫ Ep.diagramOnGenerators.map ShapeArrow.observation =
+          𝟙 _ ≫ Ep.diagramOnGenerators.map ShapeArrow.observation := by rw [A.app_index]; rfl
+      have h : A.toInterpretation.toGeneratorTransformation.gap ShapeArrow.observation =
+          A.gap ShapeArrow.observation ≫ eqToHom p := by
+        apply Cat.Hom₂.ext
+        exact (congrArg (fun t => (A.gap ShapeArrow.observation).toNatTrans ≫ t)
+          (Cat.Hom₂.eqToHom_toNatTrans p)).symm
+      rw [h]
+      exact heq_comp_eqToHom _ _
+
+/-- **Equation 5.12, as an equivalence of data.** Interpretations `𝔼_t → 𝔼_p` correspond
+one to one with transformations of the shape diagrams on generators. -/
+def interpretationEquivGeneratorTransformation :
+    Interpretation Et Ep ≃
+      GeneratorTransformation Et.diagramOnGenerators Ep.diagramOnGenerators rfl where
+  toFun I := I.toGeneratorTransformation
+  invFun A := A.toInterpretation
+  left_inv I := I.toGeneratorTransformation_toInterpretation
+  right_inv A := A.toInterpretation_toGeneratorTransformation
 
 /-! ### Strict interpretations are natural transformations (Equation 5.17) -/
 

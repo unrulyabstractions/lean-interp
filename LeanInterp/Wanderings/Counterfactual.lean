@@ -29,6 +29,7 @@ Main declarations:
 * `contrast`, `effectResidual`: Equations 6.33 and 6.34.
 * `effectResidual_eq_zero_of_exact`: the sufficient condition after Equation 6.35.
 * `effectResidual_le`: the triangle inequality after Equation 6.36.
+* `effectResidual_le_pointwise`: the per-case bound by `r_o(x_i)` and `‖ρ_e(𝑱, i)‖`.
 * `effectResidual_le_residuals`: observational faithfulness before and after the edit
   bounds the effect residual, for a non-stretching effect map.
 * `isCounterfactuallyFaithful_max_of_observational`: the same for the max statistic.
@@ -174,28 +175,15 @@ observations when `‖Ξ(b) - Ξ(a)‖ ≤ d(a, b)` for all `a, b`. -/
 def Nonstretching (d : LawvereMetric Yp) (effect : Yp → Effect) : Prop :=
   ∀ a b, ENNReal.ofReal ‖effect b - effect a‖ ≤ d.dist a b
 
-/-- **Observational faithfulness before and after the edit bounds the effect residual**
-(after Equation 6.36). For a non-stretching effect map, the effect residual is at most the
-observational residual `r_o` of `𝕀` plus the observational residual of `𝕀^𝑱` (the size of
-the effect gap `ρ_e(𝑱, ·)`, Equation 6.28). -/
-theorem effectResidual_le_residuals (d : LawvereMetric Yp)
+/-- **The per-case bound** (after Equation 6.36, as the paper states it). For a
+non-stretching effect map, the effect residual at case `i` is at most the observational
+residual of `𝕀` at `i`, `d(y_p^×, y_p) = r_o(x_i)`, plus the size at `i` of the effect gap,
+`d(y_p^{𝑱×}, y_p^𝑱) = ‖ρ_e(𝑱, i)‖` (Equation 6.28). -/
+theorem effectResidual_le_pointwise (d : LawvereMetric Yp)
     (nonstretching : Nonstretching d effect) :
     ENNReal.ofReal (A.effectResidual evaluation i effect) ≤
-      I.toBasic.observationalResidual d evaluation +
-        A.intervened.toBasic.observationalResidual d evaluation := by
-  have before : ENNReal.ofReal
-      ‖effect (A.baseProxy evaluation i) - effect (A.crossBase evaluation i)‖ ≤
-      I.toBasic.observationalResidual d evaluation :=
-    (nonstretching _ _).trans
-      (d.dist_le_supDist (fun i => I.observationTransport.obj (St.mechanism.obj
-        (evaluation.obj i))) (fun i => Sp.mechanism.obj (evaluation.obj i)) i)
-  have after : ENNReal.ofReal
-      ‖effect (A.postProxy evaluation i) - effect (A.crossPost evaluation i)‖ ≤
-      A.intervened.toBasic.observationalResidual d evaluation :=
-    (nonstretching _ _).trans
-      (d.dist_le_supDist (fun i => A.intervened.observationTransport.obj
-        ((St.edit A.pairing.targetEdit).mechanism.obj (evaluation.obj i)))
-        (fun i => (Sp.edit A.pairing.proxyEdit).mechanism.obj (evaluation.obj i)) i)
+      d.dist (A.crossBase evaluation i) (A.baseProxy evaluation i) +
+        d.dist (A.crossPost evaluation i) (A.postProxy evaluation i) :=
   calc ENNReal.ofReal (A.effectResidual evaluation i effect)
       ≤ ENNReal.ofReal
           (‖effect (A.baseProxy evaluation i) -
@@ -203,7 +191,25 @@ theorem effectResidual_le_residuals (d : LawvereMetric Yp)
             ‖effect (A.postProxy evaluation i) - effect (A.crossPost evaluation i)‖) :=
         ENNReal.ofReal_le_ofReal (A.effectResidual_le evaluation i effect)
     _ = _ + _ := ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)
-    _ ≤ _ := add_le_add before after
+    _ ≤ _ := add_le_add (nonstretching _ _) (nonstretching _ _)
+
+/-- **The uniform bound** (a corollary of `effectResidual_le_pointwise`). Bounding each case
+term by its supremum over cases, the effect residual at `i` is at most the observational
+residual `r_o` of `𝕀` plus the observational residual of `𝕀^𝑱` (the size of the effect gap
+`ρ_e(𝑱, ·)` over all cases). This is weaker than the per-case bound, and is the form used
+for the max statistic below. -/
+theorem effectResidual_le_residuals (d : LawvereMetric Yp)
+    (nonstretching : Nonstretching d effect) :
+    ENNReal.ofReal (A.effectResidual evaluation i effect) ≤
+      I.toBasic.observationalResidual d evaluation +
+        A.intervened.toBasic.observationalResidual d evaluation :=
+  (A.effectResidual_le_pointwise evaluation i effect d nonstretching).trans
+    (add_le_add
+      (d.dist_le_supDist (fun i => I.observationTransport.obj (St.mechanism.obj
+        (evaluation.obj i))) (fun i => Sp.mechanism.obj (evaluation.obj i)) i)
+      (d.dist_le_supDist (fun i => A.intervened.observationTransport.obj
+        ((St.edit A.pairing.targetEdit).mechanism.obj (evaluation.obj i)))
+        (fun i => (Sp.edit A.pairing.proxyEdit).mechanism.obj (evaluation.obj i)) i))
 
 end StudyArm
 

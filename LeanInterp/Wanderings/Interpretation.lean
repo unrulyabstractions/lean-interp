@@ -1,4 +1,5 @@
 import LeanInterp.Wanderings.Explanation
+import Mathlib.CategoryTheory.SingleObj
 
 /-!
 # Interpretations (Section 5, "What's an interpretation?"; Equations 5.6 to 5.17)
@@ -152,12 +153,62 @@ def Interpretation.mechanismPart {Et : Explanation Index Xt Yt Zt}
 /-- **"It is not fully determined even when all other components are"** (Equation 5.9).
 Our precise reading: changing only the mechanism gap of an interpretation gives another
 interpretation with the same transports and the same evaluation, observation, analysis and
-synthesis gaps. Nothing in Definition 5.7 ties `φ𝕄` to the rest. -/
+synthesis gaps. Nothing in Definition 5.7 ties `φ𝕄` to the rest. This definition is the
+construction; `MechanismGapExample.mechanismGap_not_determined` shows that it can really
+change the gap. -/
 def Interpretation.withMechanismGap {Et : Explanation Index Xt Yt Zt}
     {Ep : Explanation Index Xp Yp Zp} (I : Interpretation Et Ep)
     (newGap : Et.mechanism ⋙ I.predictionTransport ⟶ I.inputTransport ⋙ Ep.mechanism) :
     Interpretation Et Ep :=
   { I with mechanismGap := newGap }
+
+namespace MechanismGapExample
+
+/-- The monoid `(ℕ, ·)` as a one-object category. Its arrows are natural numbers, composed by
+multiplication. -/
+abbrev Scalars := SingleObj ℕ
+
+/-- An explanation whose every category is `Scalars` and whose every functor is the
+identity. -/
+def selfExplanation : Explanation Scalars Scalars Scalars Scalars :=
+  Explanation.ofMechanism (𝟭 _) (𝟭 _)
+
+/-- Multiplication by `m`, as a natural transformation from the identity functor of
+`Scalars` to itself. It is natural because multiplication commutes. -/
+def scalarGap (m : ℕ) : 𝟭 Scalars ⟶ 𝟭 Scalars where
+  app _ := m
+  naturality _ _ f := by
+    simp only [Functor.id_map, SingleObj.comp_as_mul]
+    exact Nat.mul_comm _ _
+
+/-- The interpretation of `selfExplanation` in itself with identity transports, identity
+gaps, and mechanism gap `scalarGap 1`. -/
+def identityInterpretation : Interpretation selfExplanation selfExplanation where
+  inputTransport := 𝟭 _
+  observationTransport := 𝟭 _
+  predictionTransport := 𝟭 _
+  evaluationGap := 𝟙 _
+  observationGap := 𝟙 _
+  mechanismGap := scalarGap 1
+  analysisGap := 𝟙 _
+  synthesisGap := 𝟙 _
+
+/-- **`𝕀𝕄` is not determined by the other components** (Equation 5.9). Two interpretations
+agree on all three transports and on the evaluation, observation, analysis and synthesis
+gaps, but have different mechanism gaps (multiplication by `1` and by `2`). -/
+theorem mechanismGap_not_determined :
+    let I := identityInterpretation
+    let J := I.withMechanismGap (scalarGap 2)
+    J.inputTransport = I.inputTransport ∧ J.observationTransport = I.observationTransport ∧
+      J.predictionTransport = I.predictionTransport ∧ J.evaluationGap = I.evaluationGap ∧
+      J.observationGap = I.observationGap ∧ J.analysisGap = I.analysisGap ∧
+      J.synthesisGap = I.synthesisGap ∧ J.mechanismGap ≠ I.mechanismGap := by
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun h => ?_⟩
+  have := congrArg (fun α => NatTrans.app α (SingleObj.star ℕ)) h
+  change (2 : ℕ) = 1 at this
+  exact absurd this (by decide)
+
+end MechanismGapExample
 
 /-! ### Interpretations between ideal explanations (Equations 5.3 and 5.13)
 
@@ -307,10 +358,15 @@ Figure 7 commute on the nose: `𝘐_b ∘ 𝔻_t(f) = 𝔻_p(f) ∘ 𝘐_a` for 
 For the index arrows `𝕏, 𝕐` the transport at `ℐ` is the identity. -/
 structure PerfectTransport (inputTransport : Xt ⥤ Xp) (observationTransport : Yt ⥤ Yp)
     (predictionTransport : Zt ⥤ Zp) : Prop where
+  /-- `𝘐𝕏 ∘ 𝕏_t = 𝕏_p`: transported evaluations are the proxy's evaluations. -/
   evaluation_eq : Et.evaluation ⋙ inputTransport = Ep.evaluation
+  /-- `𝘐𝕐 ∘ 𝕐_t = 𝕐_p`: transported observations are the proxy's observations. -/
   observation_eq : Et.observation ⋙ observationTransport = Ep.observation
+  /-- `𝘐ℤ ∘ 𝕄_t = 𝕄_p ∘ 𝘐𝕏`: the mechanism square commutes. -/
   mechanism_eq : Et.mechanism ⋙ predictionTransport = inputTransport ⋙ Ep.mechanism
+  /-- `𝘐ℤ ∘ Δ_t = Δ_p ∘ 𝘐𝕐`: the analysis square commutes. -/
   analysis_eq : Et.analysis ⋙ predictionTransport = observationTransport ⋙ Ep.analysis
+  /-- `𝘐𝕐 ∘ Σ_t = Σ_p ∘ 𝘐ℤ`: the synthesis square commutes. -/
   synthesis_eq : Et.synthesis ⋙ observationTransport = predictionTransport ⋙ Ep.synthesis
 
 variable {Et Ep}
@@ -336,7 +392,10 @@ def IsStrict (I : Interpretation Et Ep) : Prop :=
   ∃ h : PerfectTransport Et Ep I.inputTransport I.observationTransport I.predictionTransport,
     I = ofPerfectTransport h
 
-/-- **Equation 5.17.** A strict interpretation has perfect observational transport. -/
+/-- **Equation 5.17, one direction.** A strict interpretation has perfect observational
+transport. This holds by definition: `IsStrict` asks for the perfect transport as a witness.
+The real content of Equation 5.17 is `Interpretation.PerfectTransport.toNatTrans` (in
+`Diagram`): a strict interpretation is a natural transformation of shape diagrams. -/
 theorem IsStrict.perfectTransport {I : Interpretation Et Ep} (h : I.IsStrict) :
     PerfectTransport Et Ep I.inputTransport I.observationTransport I.predictionTransport :=
   h.1

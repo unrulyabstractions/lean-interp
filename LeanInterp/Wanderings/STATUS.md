@@ -30,7 +30,9 @@ Three conventions help.
 
 Status words: **proved** (a theorem or a construction that typechecks), **defined** (a
 definition with no claim attached), **stated, open** (a named `Prop`, not proved),
-**out of scope** (with the reason).
+**out of scope** (with the reason), **sanity check** (a small theorem on a toy model or one
+that holds by definition; it checks our reading but does not prove the paper's claim in
+full).
 
 ## Section 5: framing interpretability
 
@@ -47,7 +49,7 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 | Precision pair with triangle identities gives `Δ ⊣ Σ` | `Explanation.PrecisionPair.toAdjunction` | proved |
 | Iso units and counits give `𝒴 ≃ 𝒵` | `Explanation.PrecisionPair.toEquivalence` | proved |
 | Resolution pair gives `Σ ⊣ Δ` (not stated in the paper) | `Explanation.ResolutionPair.toAdjunction` | proved |
-| Eq. 5.2, Infinite Fidelity, `𝒴 ≅ 𝒵` | `Explanation.InfiniteFidelity`, `.equivalence`, `.analysis_bijective` | proved |
+| Eq. 5.2, Infinite Fidelity, `𝒴 ≅ 𝒵` | `Explanation.InfiniteFidelity` (the definition is the isomorphism: `Δ`, `Σ` inverse on the nose), `.equivalence`, `.analysis_bijective` (its consequence on objects) | proved |
 | Eq. 5.3, Ideal Prediction | `Explanation.IdealPrediction`, `Explanation.ofMechanism`, `.ofMechanism_idealPrediction`, `.IdealPrediction.eq_ofMechanism` | proved |
 | 5.3 is stricter than 5.2 | `Explanation.IdealPrediction.infiniteFidelity` | proved |
 | Scope example `𝔼_G`, `𝔼_L` | `ScopeExample.global`, `ScopeExample.local` | defined, with an `example` |
@@ -58,14 +60,15 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 | Figure 7, Eq. 5.7, interpretation and its gaps | `Interpretation` | defined |
 | Eq. 5.8, `𝘐ℤ := Δ_p ∘ 𝘐𝕐 ∘ Σ_t` | `Interpretation.inducedPredictionTransport` | defined |
 | Eq. 5.9, mechanism interpretation `𝕀𝕄` | `MechanismInterpretation`, `Interpretation.mechanismPart` | defined |
-| "`𝕀𝕄` is not fully determined by the other components" | `Interpretation.withMechanismGap` | proved (construction) |
-| Eq. 5.12, interpretation as a transformation of diagrams | `GeneratorTransformation`, `Interpretation.toGeneratorTransformation`, `GeneratorTransformation.toInterpretation`, `Interpretation.toGeneratorTransformation_toInterpretation` | proved on generators |
+| "`𝕀𝕄` is not fully determined by the other components" | `Interpretation.withMechanismGap`, `MechanismGapExample.mechanismGap_not_determined` | proved (two interpretations that agree on everything except the mechanism gap) |
+| Eq. 5.12, interpretation as a transformation of diagrams | `GeneratorTransformation`, `Interpretation.toGeneratorTransformation`, `GeneratorTransformation.toInterpretation`, both round trips `Interpretation.toGeneratorTransformation_toInterpretation` and `GeneratorTransformation.toInterpretation_toGeneratorTransformation`, the bijection `interpretationEquivGeneratorTransformation` | proved on generators |
 | Footnote 32, interpretations are oplax transformations | `InterpretationExtendsToOplax` | **stated, open** |
 | Eq. 5.13, canonical `φℤ` by pasting | `Interpretation.predictionGap` | defined |
-| Eq. 5.13, the two forms of `φℤ` agree (coherence) | `IdealInterpretation`, `IdealInterpretation.Coherent`, `.coherent_iff_observationGap_eq_predictionGap` | defined under Eq. 5.3 (see gap 6) |
+| Eq. 5.13, the two forms of `φℤ` agree (coherence) | `IdealInterpretation`, `IdealInterpretation.Coherent`, `.coherent_iff_observationGap_eq_predictionGap` | defined under Eq. 5.3 (see scope choices) |
 | Eqs. 5.14, 5.15, Identical and Ideal Evaluation | `BasicInterpretation` (built in), `BasicInterpretation.toIdeal` | defined |
 | Eq. 5.16, Basic Approximation `φ𝕐 = φ𝕄 ∗ id_𝕏` | `BasicInterpretation.observationGap`, `.toIdeal_coherent`, `IdealInterpretation.coherent_iff_basicApproximation` | proved |
-| Eq. 5.17, perfect observational transport | `Interpretation.PerfectTransport`, `.ofPerfectTransport`, `.IsStrict`, `.IsStrict.perfectTransport`, `.ofPerfectTransport_predictionGap` | proved |
+| Eq. 5.17, perfect observational transport | `Interpretation.PerfectTransport`, `.ofPerfectTransport`, `.IsStrict`, `.ofPerfectTransport_predictionGap` | proved |
+| Strict implies perfect transport | `Interpretation.IsStrict.perfectTransport` | sanity check: holds by definition; the content of Eq. 5.17 is the next row |
 | Eq. 5.17, a strict interpretation is a natural transformation `diag 𝔼_t ⟶ diag 𝔼_p` | `strictTransformation`, `Interpretation.PerfectTransport.toNatTrans`, `.toNatTrans_app_index` | proved |
 | "With perfect observational transport, any `‖φ∙‖ = 0`" | `LawvereMetric.gapSize_self`, `.gapSize_eq_zero_of_eq` | proved |
 
@@ -130,13 +133,15 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 | "It holds when `y_p^× = y_p` and `y_p^{𝑱×} = y_p^𝑱`" | `StudyArm.effectResidual_eq_zero_of_exact` | proved |
 | Eq. 6.36, `ε`-counterfactual faithfulness | `IsCounterfactuallyFaithful` | defined |
 | Triangle inequality for `r_cf` | `StudyArm.effectResidual_le` | proved |
-| Non-stretching effect map: `r_cf ≤ r_o + ρ_e` | `StudyArm.Nonstretching`, `StudyArm.effectResidual_le_residuals` | proved (see gap 7) |
+| Non-stretching effect map: `r_cf(𝑱, i) ≤ r_o(x_i) + ‖ρ_e(𝑱, i)‖`, per case as in the paper | `StudyArm.Nonstretching`, `StudyArm.effectResidual_le_pointwise` | proved (see gap 5) |
+| The same with both terms bounded by their suprema | `StudyArm.effectResidual_le_residuals` | proved (a weaker corollary) |
 | "observational faithfulness before and after … implies counterfactual faithfulness, tolerances added" (max) | `isCounterfactuallyFaithful_max_of_observational` | proved for the max statistic |
 | The same for the mean statistic | none | not formalized: the paper's claim for the mean is fine but we did only the max |
 | "The two gaps can cancel" | `cancellation_example` | proved |
 | `ε`-causal faithfulness | `IsCausallyFaithful` | defined |
 | Perfect causal transport | `isCausallyFaithful_zero_of_perfect` | proved |
-| "Same causal structure ⇒ not causally identifiable"; "a mechanism is only observable through its evaluations" | `mechanism_not_determined_by_observations`, `state_not_determined_by_edits` | proved (our precise readings) |
+| "a mechanism is only observable through its evaluations" | `mechanism_not_determined_by_observations` | proved (our precise reading) |
+| "Same causal structure ⇒ not causally identifiable" | `state_not_determined_by_edits` | sanity check: one toy model with a blind readout, not the general claim |
 | "Same distributional layer" (citing Zennaro) | none | out of scope: refers to an external framework |
 | SCMs, factored space models, causal spaces | none | out of scope: pointers to other work |
 
@@ -177,18 +182,18 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 | Figure 9, coarser `𝘨` identifies less | `CircuitTracing.coarser_view_identifies_less`, `coarser_indistinguishable` | proved |
 | Eq. 7.6, feature view; injectivity of `ℱ → 𝒴` | `CircuitTracing.FeatureViewIsLossless` | defined (the paper poses a question) |
 | Eq. 7.7, freezing attention as an intervention `𝕁_κ` | `StatefulMechanism.edit` with `CircuitTracing.hardIntervention` | defined |
-| Eq. 7.8, CLT graph not isomorphic to the target graph | `CircuitTracing.targetWrites`, `.cltWrites`, `.clt_not_isomorphic_to_target` | proved in a toy direct-write model |
+| Eq. 7.8, CLT graph not isomorphic to the target graph | `CircuitTracing.targetWrites`, `.cltWrites`, `.clt_not_isomorphic_to_target` | sanity check: a toy graph of direct writes, built from the paper's sentence; not the real computational graphs |
 | Eqs. 7.9, 7.10, hard intervention with target values | `CircuitTracing.hardIntervention`, `.hardIntervention_idempotent`, `.hardIntervention_apply_self` | proved |
 | Eq. 7.11, error adjustment, exact on `x_local` | `CircuitTracing.errorAdjusted`, `.errorAdjusted_exact`, `.errorAdjusted_eq_target_iff` | proved at the output level |
 | Eq. 7.12, restriction to `m_local` | `Explanation.restrict`, `Interpretation.restrict` | defined (see gap 3) |
-| Eq. 7.13, edges are activation times virtual weight | `CircuitTracing.attributionEdge`, `.sum_attributionEdge` | defined; the sum holds by definition once the input is modelled as linear |
+| Eq. 7.13, edges are activation times virtual weight | `CircuitTracing.attributionEdge`, `.sum_attributionEdge` | sanity check: holds by definition (`rfl`) once the input is modelled as linear |
 | Eq. 7.13, super-nodes keep totals | `CircuitTracing.superNodes_preserve_total` | proved |
 | Eq. 7.13, pruning loses exactly the pruned edges | `CircuitTracing.pruning_error` | proved |
 | Eq. 7.14, global-weights model, interference | none | out of scope: a qualitative remark |
 | Eq. 7.15, composing interpretations | `MechanismInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`; `BasicInterpretation.comp`, `.id_comp`, `.comp_id`, `.comp_assoc`, `.comp_observationGap_restrict` | proved |
 | Errors accumulate along a chain (not in the paper) | `BasicInterpretation.observationalResidual_comp_le` | proved |
 | Figure 10, footnote 49, ablation defect is the effect size | `CircuitTracing.ablation_defect_eq` | proved |
-| Figure 12, zero-size perturbation has zero defect | `CircuitTracing.zeroPerturbation_defect` | proved |
+| Figure 12, zero-size perturbation has zero defect | `CircuitTracing.zeroPerturbation_defect` | sanity check: the identity edit in both worlds; a direct instance of `gapSize_self` |
 | KL versus top-1 orderings across dictionaries; Pearson and Spearman correlations; cosine similarity | none | out of scope: empirical claims about the circuit tracing paper's data |
 
 ## Open
@@ -226,34 +231,40 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
    restricting commutes with composing (`BasicInterpretation.comp_observationGap_restrict`).
    The submechanism `(𝕄)_ι` of Equation 6.4 is also undefined in the paper; we read it as the
    restriction of `𝕄` to the inputs the local explanation reaches.
-4. **The "luck" in the side quest is essential.** The appendix turns an objectwise
-   isomorphism into a natural one and calls this lucky. We show that it can fail even in the
-   appendix's own setting, where every arrow is invertible: in the group `ℤ/2` as a
-   one-object category, the identity and trivial functors are objectwise but not naturally
-   isomorphic (`SideQuest.groupoid_objectwiseIsomorphic_not_naturallyIsomorphic`).
-5. **Perturbations need addition on inputs.** Equation 6.9 writes `x + ζ` for a prompt `x`.
+4. **Perturbations need addition on inputs.** Equation 6.9 writes `x + ζ` for a prompt `x`.
    Prompts are strings, so this presupposes an embedding. We assume an `Add` structure on
    inputs.
-6. **Coherence (Equation 5.13) is stated under Equation 5.2, but used only under 5.3.** The
-   first form `Δ_p ∘ φ𝕐` only has the type of `φℤ` after using `Σ_t ∘ Δ_t = id` and
-   `ℤ = Δ ∘ 𝕐`. We formalized coherence in the ideal setting of Equation 5.3
-   (`IdealInterpretation.Coherent`), which is the one Sections 6 and 7 use.
-7. **The direction of "does not stretch distances".** The Lawvere metric need not be
+5. **The direction of "does not stretch distances".** The Lawvere metric need not be
    symmetric, and the gaps run from the transported target observation to the proxy
    observation. The effect residual bound needs `‖Ξ(b) - Ξ(a)‖ ≤ d(a, b)` in that direction
    (`StudyArm.Nonstretching`).
-8. **KL with zero probabilities.** The paper's KL is the usual one. Mathlib's `log 0 = 0`
+6. **KL with zero probabilities.** The paper's KL is the usual one. Mathlib's `log 0 = 0`
    gives the right value when `p(a) = 0`, but not when `q(a) = 0 < p(a)`. Our `klDiv` is meant
-   for full-support `q`; the counterexample uses full-support distributions.
-9. **`L̂_sem` is an enriched category.** Equation 6.1 puts an `[0, 1]`-enriched category in
+   for full-support `q`. In the counterexample `p = (1, 0)` has a zero entry, which is the
+   harmless case; `q` and `r`, the second arguments, have full support.
+7. **`L̂_sem` is an enriched category.** Equation 6.1 puts an `[0, 1]`-enriched category in
    the place of an ordinary observation category. We use the codiscrete category on its
    objects, with the `-log` distance of Equation 4.2 as the metric (`semanticDistance`).
-10. **`≪` in Equation 6.2 is undefined.** We take it as a parameter.
+8. **`≪` in Equation 6.2 is undefined.** We take it as a parameter.
+
+## Confirmations and scope choices
+
+* **The side quest's luck is needed.** The appendix says "we are also lucky" when an
+  objectwise isomorphism turns out to be natural. We confirm that the luck is needed, even
+  in the appendix's setting where every arrow is invertible: in the group `ℤ/2` as a
+  one-object category, the identity and trivial functors are objectwise but not naturally
+  isomorphic (`SideQuest.groupoid_objectwiseIsomorphic_not_naturallyIsomorphic`).
+* **Coherence is formalized under Equation 5.3.** The paper states coherence (Equation
+  5.13) under its assumptions, Equation 5.2 and `ℤ = Δ ∘ 𝕐`. The first form `Δ_p ∘ φ𝕐` has
+  the type of `φℤ` only after rewriting with those equations. We chose the ideal setting of
+  Equation 5.3, where the rewriting is definitional (`IdealInterpretation.Coherent`). Sections
+  6 and 7 use only that setting.
 
 ## Concrete examples
 
 * Weather forecasts and two readers (`Understandability`).
 * Squaring on `ℝ`, globally and at one point (`ScopeExample`).
+* Multiplication by `1` and by `2` on `(ℕ, ·)` as two mechanism gaps (`MechanismGapExample`).
 * Three distributions on two outcomes that break KL's triangle inequality (`klDiv_not_triangle`).
 * Two distributions that `D_max` cannot tell apart (`Metric`, footnote 41).
 * Two mechanisms with the same observations; two state functors that no edit can separate

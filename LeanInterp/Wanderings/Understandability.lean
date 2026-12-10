@@ -78,13 +78,17 @@ theorem not_absolute {x₁ x₂ : Subject} {e₁ e₂ : Expl}
 explanations (a forecast in Fahrenheit or in Celsius). Understandability is `1` for the
 familiar unit and `0` for the other. -/
 inductive Reader
+  /-- The reader from Peru, used to Celsius. -/
   | peruvian
+  /-- John Smith, used to Fahrenheit. -/
   | johnSmith
   deriving DecidableEq
 
 /-- The two weather forecasts of Section 5. -/
 inductive Forecast
+  /-- The forecast in degrees Fahrenheit. -/
   | fahrenheit
+  /-- The forecast in degrees Celsius. -/
   | celsius
   deriving DecidableEq
 

@@ -40,6 +40,7 @@ private lemma eqToHom_sandwich {C : Type*} [Category C] {a c : C} (g : a ⟶ c) 
     (h₂ : c = c) : g = eqToHom h₁ ≫ g ≫ eqToHom h₂ := by
   simp
 
+/-- Precomposing with an identity written as `eqToHom` does nothing. -/
 private lemma eqToHom_comp_self {C : Type*} [Category C] {a c : C} (g : a ⟶ c) (h : a = a) :
     g = eqToHom h ≫ g := by
   simp

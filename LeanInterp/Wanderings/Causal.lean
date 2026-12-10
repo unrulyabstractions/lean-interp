@@ -47,9 +47,13 @@ structure IsCausallyFaithful [Add Input] [MeasurableSpace Input]
     (noise : Measure Input) (effect : Yp → Effect)
     (interventionalStatistic : (Arm → ℝ≥0∞) → ℝ≥0∞)
     (counterfactualStatistic : (Arm × Index → ℝ≥0∞) → ℝ≥0∞) (ε : ℝ≥0∞) : Prop where
+  /-- `ε`-observational faithfulness (Equation 6.8). -/
   observational : I.toBasic.IsObservationallyFaithful dY evaluation ε
+  /-- `ε`-interventional faithfulness under the study (Equation 6.25). -/
   interventional : IsInterventionallyFaithful study dW evaluation interventionalStatistic ε
+  /-- `ε`-counterfactual faithfulness under the study (Equation 6.36). -/
   counterfactual : IsCounterfactuallyFaithful study evaluation effect counterfactualStatistic ε
+  /-- `ε`-robustness around every evaluated input (Equation 6.9). -/
   robust : ∀ i, I.toBasic.IsRobustAround dY noise (evaluation.obj i) ε
 
 /-- Under on-the-nose transport, transporting a target observation gives exactly the proxy

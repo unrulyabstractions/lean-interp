@@ -197,9 +197,11 @@ equivalence whose functor is the analysis `Δ`. -/
 noncomputable def InfiniteFidelity.equivalence (h : E.InfiniteFidelity) : Obs ≌ Pred :=
   h.precisionPair.toEquivalence
 
-/-- **Equation 5.2, conclusion, strict form.** Under Infinite Fidelity the analysis is a
-bijection on objects, with the synthesis as its inverse. This is the sense in which the
-paper writes `𝒴 ≅ 𝒵` (an isomorphism, not just an equivalence). -/
+/-- **Equation 5.2, conclusion, on objects.** Infinite Fidelity, as we define it, already
+says that `Δ` and `Σ` are inverse functors on the nose: an isomorphism of categories
+`𝒴 ≅ 𝒵`, which is how the paper writes it. This theorem records one consequence: the
+analysis is a bijection on objects. `SideQuest.equivalenceOfStrictInverses` turns the two
+equations into an equivalence. -/
 theorem InfiniteFidelity.analysis_bijective (h : E.InfiniteFidelity) :
     Function.Bijective E.analysis.obj := by
   have h₁ : ∀ y, E.synthesis.obj (E.analysis.obj y) = y := fun y => by
