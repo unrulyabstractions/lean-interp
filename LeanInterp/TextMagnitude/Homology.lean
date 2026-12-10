@@ -4,6 +4,8 @@ import LeanInterp.TextMagnitude.Homology.Complex
 import LeanInterp.TextMagnitude.Homology.Degree0
 import LeanInterp.TextMagnitude.Homology.Degree1
 import LeanInterp.TextMagnitude.Homology.Vanishing
+import LeanInterp.TextMagnitude.Homology.EulerCharacteristic
+import LeanInterp.TextMagnitude.Homology.Examples
 
 -- This file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -21,4 +23,10 @@ language model.
 * `Degree0`: `H_{0,0}` is free on the texts and `H_{0,ℓ} = 0` for `ℓ > 0`.
 * `Degree1`: `H_{1,ℓ}` is free on the covering pairs `x ⋖ y` with `d(x, y) = ℓ`.
 * `Vanishing`: `H_{k,ℓ} = 0` for `k ≥ 2`, the paper's conjecture, by a contracting homotopy.
+* `EulerCharacteristic`: the magnitude function as a weighted sum of Euler characteristics
+  (Proposition 3.14) and Equation 14.
+* `Examples`: sanity checks on the random model with two tokens and cutoff `3`: a nonzero
+  `H_1`, a nonzero `MC_2` with `H_2 = 0`, and a nonzero `H_{0,0}`.
+
+Remark 3.15 is commentary (a link to entropy and to other work); it has no statement to prove.
 -/

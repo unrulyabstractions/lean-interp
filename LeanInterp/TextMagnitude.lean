@@ -18,6 +18,7 @@ import LeanInterp.TextMagnitude.EntropyLimit
 import LeanInterp.TextMagnitude.ModelExamples
 import LeanInterp.TextMagnitude.MagnitudeEntropy
 import LeanInterp.TextMagnitude.MagnitudeBounds
+import LeanInterp.TextMagnitude.Homology
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -67,6 +68,10 @@ Section 3, magnitude:
   entropies), and the Gibbs state and its mean energy (Remark 3.11).
 * `MagnitudeBounds`: the Introduction's bounds `#T(⊥) ≤ Mag(tM) ≤ (1 - n^(1-t)) K + #T(⊥)` for
   `t > 1`, strict monotonicity in one prompt, and the limits `t → ∞` and `t → 0`.
+* `Homology`: magnitude homology (Section 3.13). The complex, `∂ ∘ ∂ = 0`, the groups
+  `H_{0,ℓ}` and `H_{1,ℓ}` with explicit bases (after Remark 3.15), and the vanishing of
+  `H_{k,ℓ}` for `k ≥ 2`, which the paper conjectures, and the magnitude function as a weighted
+  sum of Euler characteristics (Proposition 3.14, Equation 14).
 
 Section 4, final remarks:
 
