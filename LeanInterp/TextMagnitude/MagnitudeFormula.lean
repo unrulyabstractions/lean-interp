@@ -13,7 +13,8 @@ Adding up the rows gives the paper's main formula (Proposition 3.10):
 
 `Mag(tM) = (t - 1) ∑_{x ∈ ob(M) \ T(⊥)} H_t(p_x) + #T(⊥)`,
 
-where `H_t` is the Tsallis entropy. At `t = 1` the first term vanishes and the magnitude is
+where `H_t(p) = (1 - ∑_a p(a)^t) / (t - 1)` is the Tsallis entropy. Notation is explained in
+the module docstring of `Mobius.lean`. At `t = 1` the first term vanishes and the magnitude is
 the number `#T(⊥)` of terminating states.
 
 Main declarations:
@@ -32,6 +33,12 @@ Main declarations:
 namespace TextMagnitude
 
 open Finset
+
+/-- The non-terminal texts are the texts that are not terminal. This is the definition of
+`Text.nonterminal`, stated as a rewrite rule. -/
+theorem Text.filter_not_isTerminal_eq_nonterminal {A : Type*} [Finite A] {N : ℕ} :
+    (Finset.univ.filter fun x : Text A N => ¬ x.IsTerminal) = Text.nonterminal :=
+  rfl
 
 namespace LanguageModel
 
@@ -74,7 +81,7 @@ theorem one_sub_sum_rpow_eq_tsallis (t : ℝ) (prompt : List A) :
 omit [DecidableEq A] in
 /-- Terminal texts have no one-symbol extensions, so a sum over `L_x^(1)` added over a set `S`
 only sees the non-terminal texts of `S`. -/
-theorem sum_sum_children_eq_filter (t : ℝ) (S : Finset (Text A N)) :
+theorem sum_children_over_nonterminal (t : ℝ) (S : Finset (Text A N)) :
     ∑ x ∈ S, ∑ y ∈ x.children, p.prob y x ^ t =
       ∑ x ∈ S.filter fun x => ¬ x.IsTerminal, ∑ y ∈ x.children, p.prob y x ^ t := by
   refine (Finset.sum_filter_of_ne ?_).symm
@@ -90,7 +97,7 @@ theorem sum_rows_zetaInverse (t : ℝ) (S : Finset (Text A N)) :
       S.card - ∑ x ∈ S.filter fun x => ¬ x.IsTerminal, ∑ c, p.next x.body c ^ t := by
   simp only [p.sum_zetaInverse_row, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
     mul_one]
-  rw [p.sum_sum_children_eq_filter]
+  rw [p.sum_children_over_nonterminal]
   congr 1
   exact Finset.sum_congr rfl fun x hx => p.sum_children_prob_rpow t (Finset.mem_filter.1 hx).2
 
@@ -116,8 +123,7 @@ theorem magnitudeFunction_eq_card_sub_sum_children {t : ℝ} (ht : 0 < t) :
   rw [magnitudeFunction_eq, p.inverse_zeta_eq_zetaInverse ht]
   simp only [p.sum_zetaInverse_row, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
     mul_one, Finset.card_univ]
-  rw [p.sum_sum_children_eq_filter]
-  rfl
+  rw [p.sum_children_over_nonterminal, Text.filter_not_isTerminal_eq_nonterminal]
 
 /-- **Equation 10 with next-symbol probabilities, and Remark 3.11.** For `t > 0`,
 `Mag(tM) = #ob(M) - ∑_{x ∈ ob(M) \ T(⊥)} ∑_{a ∈ A ∪ {†}} p_x(a)^t`. The inner sum is the
@@ -126,8 +132,7 @@ theorem magnitudeFunction_eq_card_sub_sum {t : ℝ} (ht : 0 < t) :
     p.magnitudeFunction (N := N) t = Fintype.card (Text A N) -
       ∑ x ∈ (Text.nonterminal : Finset (Text A N)), ∑ c, p.next x.body c ^ t := by
   rw [magnitudeFunction_eq, p.inverse_zeta_eq_zetaInverse ht, p.sum_rows_zetaInverse,
-    Finset.card_univ]
-  rfl
+    Finset.card_univ, Text.filter_not_isTerminal_eq_nonterminal]
 
 /-- **Proposition 3.10.** For every `t > 0`, the magnitude function of the metric space `M` of
 a language model is
@@ -135,8 +140,8 @@ a language model is
 `Mag(tM) = (t - 1) ∑_{x ∈ ob(M) \ T(⊥)} H_t(p_x) + #T(⊥)`.
 
 Here `p_x = p(- | x)` is the next-symbol distribution after `x` and `H_t` the Tsallis entropy.
-The statement also holds at `t = 1`, where it reads `Mag(M) = #T(⊥)`. (Lean's `H_1` is `0`, but
-it is multiplied by `t - 1 = 0`, so its value does not matter.) We assume `N ≥ 1` so that the
+The statement also holds at `t = 1`, where it reads `Mag(M) = #T(⊥)`. There the factor
+`t - 1 = 0` hides the value of `H_1`, which Lean sets to `0`. We assume `N ≥ 1` so that the
 text `⊥` exists. -/
 theorem magnitudeFunction_eq_tsallis (hN : 1 ≤ N) {t : ℝ} (ht : 0 < t) :
     p.magnitudeFunction (N := N) t =
@@ -144,8 +149,8 @@ theorem magnitudeFunction_eq_tsallis (hN : 1 ≤ N) {t : ℝ} (ht : 0 < t) :
         tsallisEntropy t (p.next x.body) +
         (Text.root hN : Text A N).terminatingStates.card := by
   rw [magnitudeFunction_eq, p.inverse_zeta_eq_zetaInverse ht,
-    p.sum_rows_zetaInverse_eq_tsallis, Text.root_terminatingStates_eq]
-  rfl
+    p.sum_rows_zetaInverse_eq_tsallis, Text.root_terminatingStates_eq,
+    Text.filter_not_isTerminal_eq_nonterminal]
 
 /-- **Proposition 3.10 at `t = 1`.** The magnitude of `M` itself is the number `#T(⊥)` of
 terminating states of the model. -/
@@ -158,8 +163,9 @@ end LanguageModel
 /-! ### Sanity check: the cutoff `N = 2`
 
 With `N = 2` the texts are `⊥` and the one-symbol texts `⊥a`, `⊥†`. Only `⊥` is
-non-terminal, so Proposition 3.10 has exactly one entropy term. For the uniform model on two
-tokens that term is `H_2 = 2/3`, so the formula is not vacuous. -/
+non-terminal, so Proposition 3.10 has exactly one entropy term. Take the alphabet
+`{true, false}` and the model that picks each of `true`, `false`, `†` with probability `1/3`.
+Then that term is `H_2 = 2/3`, so the formula is not vacuous. -/
 
 namespace Text
 
@@ -191,18 +197,25 @@ theorem magnitudeFunction_cutoff_two {t : ℝ} (ht : 0 < t) :
         (Text.root (by norm_num) : Text A 2).terminatingStates.card := by
   rw [p.magnitudeFunction_eq_tsallis (by norm_num) ht, Text.nonterminal_cutoff_two,
     Finset.sum_singleton]
+  -- The body of `⊥` is the empty list.
   rfl
 
-/-- **The entropy term can be nonzero.** For the uniform model on `{true, false, †}`, the
-Tsallis entropy `H_2` of the first symbol is `2/3`. So at `t = 2` and `N = 2` the magnitude
-is `#T(⊥) + 2/3`, not `#T(⊥)`. -/
-theorem exists_model_tsallisEntropy_two_eq :
-    ∃ q : LanguageModel Bool, tsallisEntropy 2 (q.next []) = 2 / 3 := by
-  refine ⟨⟨fun _ _ => 1 / 3, fun _ _ => by norm_num, fun _ => ?_⟩, ?_⟩
-  · simp [Fintype.card_option]
-  · simp only [tsallisEntropy, Real.rpow_two, Finset.sum_const, Finset.card_univ,
+/-- **The entropy term can be nonzero.** For the model on `{true, false}` that picks each of
+`true`, `false`, `†` with probability `1/3`, the Tsallis entropy `H_2` of the first symbol is
+`2/3`. So at `t = 2` and `N = 2` the magnitude is `2/3 + #T(⊥)`, not `#T(⊥)`. -/
+theorem exists_model_magnitudeFunction_cutoff_two :
+    ∃ q : LanguageModel Bool, tsallisEntropy 2 (q.next []) = 2 / 3 ∧
+      q.magnitudeFunction (N := 2) 2 =
+        2 / 3 + (Text.root (by norm_num) : Text Bool 2).terminatingStates.card := by
+  let q : LanguageModel Bool :=
+    ⟨fun _ _ => 1 / 3, fun _ _ => by norm_num, fun _ => by simp [Fintype.card_option]⟩
+  have hentropy : tsallisEntropy 2 (q.next []) = 2 / 3 := by
+    simp only [q, tsallisEntropy, Real.rpow_two, Finset.sum_const, Finset.card_univ,
       Fintype.card_option, Fintype.card_bool, nsmul_eq_mul]
     norm_num
+  refine ⟨q, hentropy, ?_⟩
+  rw [q.magnitudeFunction_cutoff_two two_pos, hentropy]
+  norm_num
 
 end LanguageModel
 

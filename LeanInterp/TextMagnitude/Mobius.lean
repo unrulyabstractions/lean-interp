@@ -4,14 +4,31 @@ import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 /-!
 # The Möbius function of texts (Example 3.3, Proposition 3.6, Corollaries 3.8 and 3.9)
 
+## Notation
+
+* A text is `⊥ a₁ ⋯ aₙ`, possibly ending with the stop symbol `†`. The symbols `⊥` and `†`
+  count as one symbol each. A cutoff `N` bounds the number of symbols.
+* `L` is the set of texts, ordered by prefix: `x ≤ y` when `y` extends `x` on the right.
+  `x ⋖ y` means that `y` adds exactly one symbol to `x`.
+* `π(y | x)` is the probability that the language model extends `x` to `y`. It is `0` unless
+  `x ≤ y`, and `π(x | x) = 1`.
+* `M` is the generalized metric space on texts with distance `d(x, y) = -ln π(y | x)`.
+* `ζ_t(x, y) = π(y | x)^t` is the zeta matrix of `M` scaled by `t > 0`. `δ` is the identity
+  matrix. `[P]` is `1` if `P` holds and `0` otherwise.
+* A text is terminal if it ends with `†` or has `N` symbols. `T(⊥)` is the set of terminal
+  texts. `L_x^(1)` is the set of one-symbol extensions of `x`.
+
+## The idea
+
 The zeta matrix of the language model's metric space `M` is `ζ_t(x, y) = π(y | x)^t`. It is
 zero unless `x` is a prefix of `y`. Its inverse turns out to be very sparse. The entry
 `ζ_t⁻¹(x, y)` is `1` on the diagonal, `-π(y | x)^t` when `y` adds one symbol to `x`, and `0`
 everywhere else (Corollary 3.9).
 
-The reason is that the prefix order is a tree. Every text other than `⊥` has exactly one
-parent, the text with its last symbol removed. So any chain `x < y` passes through the parent
-of `y`, and the products of the zeta matrix telescope.
+The reason is that the prefix order is a tree. Every text except `⊥` has one parent: the
+text with its last symbol removed. So every proper prefix of `y` is a prefix of the parent of
+`y`. Multiplying `ζ_w` by the matrix of one-symbol steps therefore collapses to a single
+term.
 
 We prove this once for any **chain-multiplicative weight** `w`: a function with `w x x = 1`
 and `w x y * w y z = w x z` whenever `x ≤ y ≤ z`. Its weighted zeta matrix
@@ -58,8 +75,9 @@ and `0` otherwise. With `w = 1` it is the zeta function of the poset `L` (Sectio
 noncomputable def weightedZeta (w : Text A N → Text A N → ℝ) : Matrix (Text A N) (Text A N) ℝ :=
   open scoped Classical in fun x y => if x ≤ y then w x y else 0
 
-/-- **The strict part** `ζ_w - δ` of a weighted zeta matrix: the weight `w x y` when `x` is a
-proper prefix of `y`. For `w = π^t` it is the weighted adjacency matrix of the graph `D` in
+/-- **The strict part** of a weighted zeta matrix: its entries strictly above the diagonal,
+that is, the weight `w x y` when `x` is a proper prefix of `y`. It equals `ζ_w - δ` when
+`w x x = 1`. For `w = π^t` it is the weighted adjacency matrix of the graph `D` in
 the proof of Proposition 3.6. -/
 noncomputable def strictZeta (w : Text A N → Text A N → ℝ) : Matrix (Text A N) (Text A N) ℝ :=
   open scoped Classical in fun x y => if x < y then w x y else 0
@@ -85,7 +103,12 @@ theorem weightedZeta_mul_coverMatrix (hw : IsChainMultiplicative w) :
       exact hw.mul_eq (le_parent_of_lt hxz) z.parent_le
     · have hnot : ¬ (x ≤ z.parent ∧ z.parent ⋖ z) := fun h => hxz (h.1.trans_lt h.2.lt)
       rw [ite_eq_right hxz]
-      split_ifs with h₁ h₂ <;> simp_all
+      -- Both factors are nonzero only if `x ≤ z.parent ⋖ z`, which would give `x < z`.
+      split_ifs with h₁ h₂
+      · exact absurd ⟨h₁, h₂⟩ hnot
+      · rw [mul_zero]
+      · rw [zero_mul]
+      · rw [zero_mul]
   · intro y _ hy
     have hcov : ¬ y ⋖ z := fun h => hy (covBy_iff_eq_parent.1 h).2
     simp only [coverMatrix, hcov, ite_false, mul_zero]
@@ -95,7 +118,7 @@ theorem weightedZeta_mul_coverMatrix (hw : IsChainMultiplicative w) :
 variable [DecidableEq A]
 
 omit [Finite A] in
-/-- A weighted zeta matrix is the identity plus its strict part: `ζ_w = δ + (ζ_w - δ)`. -/
+/-- Because `w x x = 1`, the diagonal of `ζ_w` is the identity: `ζ_w = δ + strictZeta w`. -/
 theorem weightedZeta_eq_one_add (hw : IsChainMultiplicative w) :
     weightedZeta w = 1 + strictZeta w := by
   ext x y
@@ -164,8 +187,8 @@ diagonal, `-1` when `y` adds one symbol to `x`, and `0` otherwise. -/
 noncomputable def posetMobius (x y : Text A N) : ℝ :=
   open scoped Classical in if y = x then 1 else if x ⋖ y then -1 else 0
 
-/-- **`μ_L` inverts `ζ_L`** (Section 3.2, Example 3.3). The poset Möbius function of
-Section 3.2 is the inverse of `ζ_L`, and this theorem identifies it with `posetMobius`. -/
+/-- **`μ_L` inverts `ζ_L`** (Section 3.2, Example 3.3). Section 3.2 defines `μ_L` as the
+inverse of `ζ_L`. This theorem computes it: it is `posetMobius`. -/
 theorem inverse_posetZeta :
     Ring.inverse (posetZeta : Matrix (Text A N) (Text A N) ℝ) = Matrix.of posetMobius := by
   rw [posetZeta, inverse_weightedZeta isChainMultiplicative_one]
@@ -213,7 +236,8 @@ namespace LanguageModel
 
 variable {A : Type*} [Fintype A] [DecidableEq A] {N : ℕ} (p : LanguageModel A)
 
-/-- **The weight `π(y | x)^t`**, with the pair in the order `(x, y)` of a matrix entry. -/
+/-- **The weight `π(y | x)^t`.** Note the argument order. `p.prob y x` is `π(y | x)` in the
+paper's order. `probPow t x y` swaps the arguments to match the matrix entry `(x, y)`. -/
 noncomputable def probPow (t : ℝ) (x y : Text A N) : ℝ := p.prob y x ^ t
 
 omit [DecidableEq A] in
@@ -262,9 +286,13 @@ theorem zetaInverse_mul_zeta {t : ℝ} (ht : 0 < t) :
     p.zetaInverse (N := N) t * p.zeta t = 1 :=
   mul_eq_one_comm.1 (p.zeta_mul_zetaInverse ht)
 
+/-- `ζ_t` as a unit of the matrix ring, with inverse the formula of Corollary 3.9. -/
+noncomputable def zetaUnit {t : ℝ} (ht : 0 < t) : (Matrix (Text A N) (Text A N) ℝ)ˣ :=
+  ⟨_, _, p.zeta_mul_zetaInverse ht, p.zetaInverse_mul_zeta ht⟩
+
 /-- **Proposition 3.6, first claim.** For any `t > 0`, the matrix `ζ_t` is invertible. -/
 theorem isUnit_zeta {t : ℝ} (ht : 0 < t) : IsUnit (p.zeta (N := N) t) :=
-  ⟨⟨_, _, p.zeta_mul_zetaInverse ht, p.zetaInverse_mul_zeta ht⟩, rfl⟩
+  ⟨p.zetaUnit ht, rfl⟩
 
 /-- **`M` has Möbius inversion** (Definition 3.1) for the size `‖-‖_t`, `t > 0`. This is
 Proposition 3.6 in the language of `VCategory`. -/
@@ -275,7 +303,7 @@ theorem hasMobiusInversion {t : ℝ} (ht : 0 < t) :
 /-- The matrix inverse of `ζ_t` is the formula of Corollary 3.9, for `t > 0`. -/
 theorem inverse_zeta_eq_zetaInverse {t : ℝ} (ht : 0 < t) :
     Ring.inverse (p.zeta (N := N) t) = p.zetaInverse t :=
-  Ring.inverse_unit ⟨_, _, p.zeta_mul_zetaInverse ht, p.zetaInverse_mul_zeta ht⟩
+  Ring.inverse_unit (p.zetaUnit ht)
 
 /-- **The Möbius function of `M` is the formula of Corollary 3.9**, for `t > 0`. The core
 defines `VCategory.mobius` as `Ring.inverse` of the zeta matrix. -/
@@ -285,7 +313,8 @@ theorem mobius_eq_zetaInverse {t : ℝ} (ht : 0 < t) :
   p.inverse_zeta_eq_zetaInverse ht
 
 /-- **Corollary 3.9, as stated in the paper.** For `t > 0` and texts `x, y`,
-`ζ_t⁻¹(x, y)` is `-π(y | x)^t` if `y ∈ L_x^(1)`, `1` if `y = x`, and `0` otherwise. -/
+`ζ_t⁻¹(x, y)` is `-π(y | x)^t` if `y ∈ L_x^(1)` (a one-symbol extension of `x`), `1` if
+`y = x`, and `0` otherwise. -/
 theorem inverse_zeta_apply {t : ℝ} (ht : 0 < t) (x y : Text A N) :
     Ring.inverse (p.zeta t) x y =
       open scoped Classical in
