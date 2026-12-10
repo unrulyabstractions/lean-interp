@@ -10,7 +10,8 @@ morphism of `C` for each box `c_V : Pa(V) → V`. Then:
 * **existence**: there is a functor `Cart(S) → C` that sends each list of variables to the
   product of their objects, each projection to a projection, and each box to its morphism
   (`CartInterp.functor`, `functor_map_varHom_fst`, `functor_map_boxHom_fst`,
-  `functor_map_comp_listProj`);
+  `functor_map_comp_listProj`). `Free/CartesianProducts.lean` shows that this functor also
+  preserves the binary products `X ⊗ Y` of `Cart(S)` and its terminal object;
 * **uniqueness**: any functor that sends each list to the same product, each projection to the
   projection, and each box to its morphism, is that functor (`CartInterp.functor_unique`).
 
