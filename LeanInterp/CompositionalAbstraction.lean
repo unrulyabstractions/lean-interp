@@ -15,6 +15,11 @@ import LeanInterp.CompositionalAbstraction.Free.Partition
 import LeanInterp.CompositionalAbstraction.Free.Mechanism
 import LeanInterp.CompositionalAbstraction.Free.MechanismCD
 import LeanInterp.CompositionalAbstraction.Free.MechanismAbstraction
+import LeanInterp.CompositionalAbstraction.Free.TermGraph
+import LeanInterp.CompositionalAbstraction.Free.TermGraphInterp
+import LeanInterp.CompositionalAbstraction.Free.TermGraphDiagram
+import LeanInterp.CompositionalAbstraction.Free.TermGraphComp
+import LeanInterp.CompositionalAbstraction.Free.TermGraphCategory
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
 import LeanInterp.CompositionalAbstraction.Component
@@ -63,6 +68,12 @@ result of the paper to its Lean name.
 * `Free.Mechanism`, `Free.MechanismCD`: Proposition 67 in `Cart(S)` and `Markov(S)`, and in `CD(S)`.
 * `Free.MechanismAbstraction`: models of signatures in `Type`, Definition 50, Theorem 51 and
   Lemma 52.
+* `Free.TermGraph`: term graphs whose boxes may have several outputs, and their isomorphism.
+* `Free.TermGraphInterp`: the meaning of such a term graph in `Type`.
+* `Free.TermGraphDiagram`: one-output diagrams embed as term graphs, keeping isomorphism and
+  meaning.
+* `Free.TermGraphComp`: composition and identities of term graphs, and functoriality of meaning.
+* `Free.TermGraphCategory`: the free cd-category on a box signature, and its functor to `Type`.
 * `Model`: signatures, models of queries, compositional models, abstract queries (Section 3).
 * `Abstraction`: type alignments, downward and upward abstractions, their composition, the
   natural-transformation reading, Propositions 17, 18 and 78 (Section 4, Appendix F.1).
