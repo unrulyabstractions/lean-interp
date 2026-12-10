@@ -234,6 +234,8 @@ theorem prob_true_stop_from_root (p : LanguageModel Bool) :
   rw [p.prob_eq_prod (Text.root_le _ _)]
   simp [Text.root, Text.length_eq, prod_range_succ]
 
+@[deprecated (since := "2026-12-10")] alias prob_root_eq_example := prob_true_stop_from_root
+
 /-! ### Proposition 2.9 -/
 
 /-- **Proposition 2.9.** For every text `x`, the probabilities `π(y | x)` of the terminating

@@ -115,6 +115,8 @@ theorem alternating_sanity :
   ⟨isDeterministic_ofChoice _, by simp [alternating, ofChoice],
     by simp [alternating, ofChoice]⟩
 
+@[deprecated (since := "2026-12-10")] alias alternating_isDeterministic := alternating_sanity
+
 /-! ### The completely random model -/
 
 /-- **The completely random language model** (Introduction). After every prompt, the next
