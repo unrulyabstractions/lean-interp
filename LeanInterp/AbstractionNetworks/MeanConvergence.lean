@@ -1,5 +1,6 @@
 import LeanInterp.AbstractionNetworks.Diffusion
 import LeanInterp.AbstractionNetworks.MeanConvergenceSpectral
+import LeanInterp.AbstractionNetworks.Examples
 
 /-!
 # The mean dynamics converges for all nonnegative shares

@@ -36,7 +36,8 @@ linear algebra.
   `meanStep_heatWeights`, `meanStep_tendsto`.
 * `CausalAbstractionNetwork.meanStep_heatWeights_eq_self_iff`: with heat shares, the fixed points
   are exactly the global sections.
-* `MeanDynamicsConverges`: the general mean part of Theorem 25, stated and left open.
+* `MeanDynamicsConverges`: the general mean part of Theorem 25, as a statement. It is proved in
+  `MeanConvergence.lean` (`meanDynamicsConverges`).
 * `NetworkSheaf.degree`, `NetworkSheaf.normalizedLaplacian`: Equation (37).
 -/
 
@@ -400,10 +401,11 @@ theorem meanStep_tendsto (hG : G.IsConsistent) {n : ℕ} (hn : finrank ℝ G.toS
 
 /-- **The mean part of Theorem 25, without the limit.** For a consistent and connected network
 and mixing shares with `a_ii > 0` and nonnegative edge shares, the mean dynamics converges from
-every start. We do not prove this statement. The paper argues with Gerschgorin discs, which bound
-the eigenvalues but do not exclude non-trivial Jordan blocks or complex eigenvalues of modulus one,
-since `M` is not symmetric. The limit need not be the orthogonal projection onto the global
-sections, and the paper's description of it (Equation 36) is wrong (`Chain`). -/
+every start. `MeanConvergence.lean` proves it (`meanDynamicsConverges`). The paper argues with
+Gerschgorin discs, which bound the eigenvalues but do not exclude non-trivial Jordan blocks or
+complex eigenvalues of modulus one, since `M` is not symmetric. The limit need not be the
+orthogonal projection onto the global sections, and the paper's description of it (Equation 36) is
+wrong (`Chain`). -/
 def MeanDynamicsConverges : Prop :=
   ∀ (N E : Type) [Fintype N] [Fintype E] [DecidableEq N] (G : CausalAbstractionNetwork N E)
     (W : MeanWeights G), G.IsConsistent → G.toSheaf.graph.Connected →
