@@ -4,6 +4,8 @@ import LeanInterp.TextMagnitude.Enrichment
 import LeanInterp.TextMagnitude.Entropy
 import LeanInterp.TextMagnitude.Magnitude
 import LeanInterp.TextMagnitude.SizeFunctions
+import LeanInterp.TextMagnitude.Mobius
+import LeanInterp.TextMagnitude.MagnitudeFormula
 import LeanInterp.TextMagnitude.FinalRemarks
 import LeanInterp.TextMagnitude.WorkedExample
 import LeanInterp.TextMagnitude.Generation
@@ -47,6 +49,10 @@ Section 3, magnitude:
   function `Mag(tM)` of a language model.
 * `SizeFunctions`: the size functions `e^{-tx}` on `[0, ∞]`, and a wild one that refutes the
   claim that there are no others (Section 3.1).
+* `Mobius`: the Möbius function of the poset `L` (Example 3.3) and the inverse of `ζ_t`
+  (Proposition 3.6, Corollaries 3.8 and 3.9).
+* `MagnitudeFormula`: the magnitude function as a sum of Tsallis entropies (Proposition 3.10,
+  Equation 10, Remark 3.11).
 
 Section 4, final remarks:
 
