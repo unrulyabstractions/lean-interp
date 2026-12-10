@@ -1,5 +1,8 @@
 import LeanInterp.CompositionalAbstraction.Semantics
 import LeanInterp.CompositionalAbstraction.Semantics.FStoch
+import LeanInterp.CompositionalAbstraction.Semantics.CompactClosed
+import LeanInterp.CompositionalAbstraction.Semantics.Rel
+import LeanInterp.CompositionalAbstraction.Semantics.RelLemma75
 import LeanInterp.CompositionalAbstraction.Free.Cartesian
 import LeanInterp.CompositionalAbstraction.Free.CartesianMonoidal
 import LeanInterp.CompositionalAbstraction.Free.CartesianUniversal
@@ -28,9 +31,12 @@ import LeanInterp.CompositionalAbstraction.Free.DAGModelExample
 import LeanInterp.CompositionalAbstraction.Model
 import LeanInterp.CompositionalAbstraction.Abstraction
 import LeanInterp.CompositionalAbstraction.Component
+import LeanInterp.CompositionalAbstraction.ModelCategory
 import LeanInterp.CompositionalAbstraction.Causal.OpenModel
 import LeanInterp.CompositionalAbstraction.Causal.ExactTransformation
 import LeanInterp.CompositionalAbstraction.Causal.Constructive
+import LeanInterp.CompositionalAbstraction.Causal.ConstructiveConverse
+import LeanInterp.CompositionalAbstraction.Causal.VariableSignature
 import LeanInterp.CompositionalAbstraction.Causal.Bridge
 import LeanInterp.CompositionalAbstraction.Causal.Interchange
 import LeanInterp.CompositionalAbstraction.Causal.Counterfactual
@@ -72,6 +78,9 @@ result of the paper to its Lean name.
 
 * `Semantics`: the semantics categories of Section 2. Copy-discard and Markov categories come from
   Mathlib; this file adds functions (`Type`) as a Markov category and sharp states.
+* `Semantics.CompactClosed`: self-dual compact closed cd-categories and Lemma 75 (Appendix D).
+* `Semantics.Rel`, `Semantics.RelLemma75`: relations as a compact closed cd-category, where every
+  hypothesis of Lemma 75 holds.
 * `Free.Cartesian`: the free Cartesian category `Cart(S)` on a causal signature, as a term model.
 * `Free.CartesianMonoidal`, `Free.CartesianUniversal`, `Free.CartesianProducts`,
   `Free.CartesianTypes`: `Cart(S)` as a Mathlib Cartesian monoidal category, with concatenation
@@ -106,12 +115,18 @@ result of the paper to its Lean name.
   natural-transformation reading, Propositions 17, 18 and 78 (Section 4, Appendix F.1).
 * `Component`: component-level abstraction, Proposition 47, strict abstractions (Sections 6 and
   6.1).
+* `ModelCategory`: the category `Model(C)` of Definition 81 and the spans of Equation (74)
+  (Appendix F.3).
 * `Causal.OpenModel`: deterministic open causal models on top of Geiger et al.'s causal models;
   input-output and Do-queries (Sections 3.1 and 3.2).
 * `Causal.ExactTransformation`: exact transformations, Proposition 22, strong causal abstraction
   (Section 5.1).
 * `Causal.Constructive`: disjoint variable alignments, constructive abstraction, Theorem 25 and
   Corollary 26 (Section 5.2).
+* `Causal.ConstructiveConverse`: the converse of Theorem 25 from an arbitrary downward abstraction
+  between Do-query models with list types (Appendix A).
+* `Causal.VariableSignature`: Remark 20, disjoint variable alignments as downward abstractions
+  over the signature `V*`.
 * `Causal.Bridge`: L-T constructive abstraction against Geiger et al.'s Definition 33.
 * `Causal.Interchange`: interchange interventions and queries, Definition 28, Proposition 29,
   Corollary 30, Remark 31 (Sections 3.2.4 and 5.3).
