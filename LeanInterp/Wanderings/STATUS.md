@@ -1,6 +1,6 @@
 # Status: Rios-Sialer, *Category-Theoretic Wanderings into Interpretability*, sections 5 to 7
 
-Work in progress. Sections 6 and 7 land next.
+Work in progress. Section 6 has landed; Section 7 and the appendix land next. A full table follows when done.
 
 | Paper | Lean name | Status |
 |---|---|---|
