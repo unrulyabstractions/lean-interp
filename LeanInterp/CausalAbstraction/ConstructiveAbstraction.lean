@@ -88,7 +88,7 @@ theorem tau_eq_some {vL : TotalSetting ValL} {vH : TotalSetting ValH} :
       congr 1
       funext XH
       simp [hv XH]
-  · simp only [reduceCtorEq, false_iff]
+  · simp only [false_iff]
     intro hv
     exact h fun XH ↦ by simp [hv XH]
 
@@ -247,13 +247,14 @@ noncomputable def middleSetting (A : Alignment ValL ValM) (A' : Alignment ValM V
   else none
 
 open Classical in
+omit [∀ X, Nonempty (ValL X)] in
 /-- When every cell map of the first alignment is defined, the middle setting of Definition 39 is
 defined and given by those cell maps. -/
 theorem middleSetting_of_defined (A : Alignment ValL ValM) (A' : Alignment ValM ValH) (Z : VH)
     (v : TotalSetting ValL) (h : ∀ Y, A'.cell Y = some Z → (A.map Y v).isSome) :
     middleSetting A A' Z v = some fun Y ↦
       if hY : A'.cell Y = some Z then (A.map Y v).get (h Y hY) else Classical.arbitrary _ := by
-  rw [middleSetting, dif_pos h]
+  rw [middleSetting, dite_eq_left h]
 
 /-- **Definition 39 (composition of alignments).** First align low to middle with `A`, then middle
 to high with `A'`. The cell of `Z` is the union of the `A`-cells of the variables in the
@@ -281,14 +282,14 @@ noncomputable def comp (A : Alignment ValL ValM) (A' : Alignment ValM ValH) :
         · rw [← hcell Y hY]; exact hh Y hY
         · rw [hcell Y hY]; exact hh Y hY
       by_cases hv : ∀ Y, A'.cell Y = some Z → (A.map Y v).isSome
-      · rw [dif_pos hv, dif_pos (hiff.1 hv)]
+      · rw [dite_eq_left hv, dite_eq_left (hiff.1 hv)]
         congr 1
         funext Y
         by_cases hY : A'.cell Y = some Z
-        · simp only [dif_pos hY]
+        · simp only [dite_eq_left hY]
           simp [hcell Y hY]
-        · simp only [dif_neg hY]
-      · rw [dif_neg hv, dif_neg (fun h ↦ hv (hiff.2 h))]
+        · simp only [dite_eq_right hY]
+      · rw [dite_eq_right hv, dite_eq_right (fun h ↦ hv (hiff.2 h))]
     rw [this]
   map_surjective Z z := by
     classical
@@ -311,11 +312,11 @@ noncomputable def comp (A : Alignment ValL ValM) (A' : Alignment ValM ValH) :
       · next h => rw [hX] at h; cases h
     refine ⟨v, ?_⟩
     have hdef : ∀ Y, A'.cell Y = some Z → (A.map Y v).isSome := fun Y _ ↦ by simp [hv Y]
-    simp only [middleSetting, dif_pos hdef, Option.bind_some]
+    simp only [middleSetting, dite_eq_left hdef, Option.bind_some]
     rw [← hm]
     apply A'.map_local
     intro Y hY
-    simp [dif_pos hY, hv Y]
+    simp [dite_eq_left hY, hv Y]
 
 end Comp
 
@@ -332,16 +333,19 @@ abbrev Kept (A : Alignment ValL ValH) := {X : VL // A.cell X ≠ none}
 def keptCell (A : Alignment ValL ValH) (X : A.Kept) : VH := (A.cell X.val).get
   (Option.isSome_iff_ne_none.2 X.property)
 
+omit [∀ X, Nonempty (ValL X)] in
 /-- A kept low-level variable belongs to the cell `keptCell X`. -/
 theorem cell_keptCell (A : Alignment ValL ValH) (X : A.Kept) :
     A.cell X.val = some (A.keptCell X) := by simp [keptCell]
 
+omit [∀ X, Nonempty (ValL X)] in
 /-- The kept cell of a variable is the cell named by the alignment. -/
 theorem keptCell_eq {A : Alignment ValL ValH} {X : VL} {Z : VH} (h : A.cell X = some Z) :
     A.keptCell ⟨X, by simp [h]⟩ = Z := by
   have := A.cell_keptCell ⟨X, by simp [h]⟩
   exact (Option.some_injective _ (h.symm.trans this)).symm
 
+omit [∀ X, Nonempty (ValL X)] in
 /-- Every high-level variable has a kept low-level variable in its cell. -/
 theorem keptCell_surjective (A : Alignment ValL ValH) : Function.Surjective A.keptCell := by
   intro Z
@@ -383,6 +387,7 @@ noncomputable def decomposeValue (A : Alignment ValL ValH) :
     intro X hX
     simp [extendCell, hX])
 
+omit [∀ X, Nonempty (ValL X)] in
 /-- Two alignments with the same cells and the same cell maps are equal. -/
 theorem ext_of_eq {A B : Alignment ValL ValH} (hc : A.cell = B.cell) (hm : A.map = B.map) :
     A = B := by
@@ -402,7 +407,7 @@ theorem decomposeMarginal_comp_merge_map (A : Alignment ValL ValH) (Z : VH)
       some fun X : {X : A.Kept // A.keptCell X = Z} ↦ w X.val from fun _ ↦ rfl,
     Option.some.injEq]
   funext X
-  rw [dif_pos (show A.decomposeMerge.cell X.val = some Z from congrArg some X.property)]
+  rw [dite_eq_left (show A.decomposeMerge.cell X.val = some Z from congrArg some X.property)]
   rfl
 
 /-- The value inside `some a` is `a`, stated for any proof that the option is defined. -/
@@ -421,7 +426,7 @@ theorem decompose (A : Alignment ValL ValH) :
       variableMerge, valueMerge]
     by_cases h : A.cell X = none
     · simp [h]
-    · simp only [Set.mem_setOf_eq, h, dite_false, Option.bind_some]
+    · simp only [Set.mem_ofPred_eq, h, dite_false, Option.bind_some]
       exact (A.cell_keptCell ⟨X, h⟩).symm
   · funext Z v
     have hdef : ∀ Y, A.decomposeValue.cell Y = some Z →
@@ -432,9 +437,9 @@ theorem decompose (A : Alignment ValL ValH) :
     change A.map Z (A.extendCell Z _) = A.map Z v
     apply A.map_local
     intro X hX
-    rw [extendCell, dif_pos hX]
+    rw [extendCell, dite_eq_left hX]
     beta_reduce
-    rw [dif_pos (show A.decomposeValue.cell Z = some Z from rfl),
+    rw [dite_eq_left (show A.decomposeValue.cell Z = some Z from rfl),
       get_of_eq_some' (decomposeMarginal_comp_merge_map A Z v)]
 
 end Decompose

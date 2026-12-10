@@ -160,7 +160,7 @@ theorem syntaxMap_realize {D : Set S} {realize : S → Interventional Val}
     {target : S → Interventional Val'} (hinj : Set.InjOn realize D) {s : S} (hs : s ∈ D) :
     syntaxMap D realize target (realize s) = some (target s) := by
   have h : ∃ t ∈ D, realize t = realize s := ⟨s, hs, rfl⟩
-  rw [syntaxMap, dif_pos h, hinj h.choose_spec.1 hs h.choose_spec.2]
+  rw [syntaxMap, dite_eq_left h, hinj h.choose_spec.1 hs h.choose_spec.2]
 
 /-- Every value of the syntax map comes from a name in its domain. -/
 theorem syntaxMap_eq_some {D : Set S} {realize : S → Interventional Val}

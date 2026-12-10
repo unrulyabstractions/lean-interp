@@ -39,8 +39,9 @@ section Interventions
 variable {V : Type u} {Val : V → Type v}
 
 open Classical in
-/-- **Constant ablation**: fix every variable in `S` to its value in `g`. Zero ablation takes `g = 0`
-and mean ablation takes `g` to be the mean activation. Resample ablation is activation patching. -/
+/-- **Constant ablation**: fix every variable in `S` to its value in `g`. Zero ablation takes
+`g = 0` and mean ablation takes `g` to be the mean activation. Resample ablation is activation
+patching. -/
 noncomputable def constantAblation (S : Set V) (g : TotalSetting Val) : PartialSetting Val :=
   fun X ↦ if X ∈ S then some (g X) else none
 
@@ -133,7 +134,8 @@ theorem runCollider_mem (x₀ : In) (F : In → Bool → Out) (i : PartialSettin
   refine ⟨fun X x hX ↦ ?_, fun X hX ↦ ?_⟩ <;> cases X <;> simp [runCollider, hX, collider]
 
 /-- Every hard intervention gives the collider exactly one solution, namely `runCollider`. -/
-theorem solve_collider [Nonempty In] [Nonempty Out] (x₀ : In) (F : In → Bool → Out) (i : PartialSetting (ColliderVal In Out)) :
+theorem solve_collider [Nonempty In] [Nonempty Out] (x₀ : In) (F : In → Bool → Out)
+    (i : PartialSetting (ColliderVal In Out)) :
     ((collider x₀ F).intervene (hard i)).solve = runCollider x₀ F i :=
   CausalModel.solve_eq _ ((collider_isRecursive x₀ F).hard i).existsUnique_solution
     (runCollider_mem x₀ F i)

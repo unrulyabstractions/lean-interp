@@ -44,6 +44,7 @@ variable {V : Type u} {Val : V → Type v} [∀ X, Nonempty (Val X)]
 
 /-! ## Hard interventions that agree with a solution -/
 
+omit [∀ X, Nonempty (Val X)] in
 /-- Fixing variables to the values they already have in a solution keeps it a solution: if `v`
 solves `M_b` and `j` agrees with `v`, then `v` solves `M_{b ◦ j}`. -/
 theorem mem_solutions_hard_mul_of_agreesWith {M : CausalModel Val} {b j : PartialSetting Val}
@@ -75,6 +76,7 @@ theorem solve_of_solutions_eq_singleton {M : CausalModel Val} {v : TotalSetting 
     (h : M.solutions = {v}) : M.solve = v :=
   M.solve_eq ⟨v, by simp [h], fun w hw ↦ by rw [h] at hw; exact hw⟩ (by simp [h])
 
+omit [∀ X, Nonempty (Val X)] in
 /-- Fixing every variable to the values of a total setting leaves that setting as the only
 solution. -/
 theorem solutions_hard_toPartial (M : CausalModel Val) (v : TotalSetting Val) :
@@ -105,7 +107,8 @@ the patched run has the same solution as the base run. -/
 theorem solve_interchange_self {M : CausalModel Val} {b : PartialSetting Val}
     (targets : V → Option (Fin 1))
     (hb : ∃! v, v ∈ (M.intervene (hard b)).solutions)
-    (hbj : ∃! v, v ∈ (M.intervene (hard (b * interchangeIntervention M (fun _ ↦ b) targets))).solutions) :
+    (hbj : ∃! v,
+      v ∈ (M.intervene (hard (b * interchangeIntervention M (fun _ ↦ b) targets))).solutions) :
     (M.intervene (hard (b * interchangeIntervention M (fun _ ↦ b) targets))).solve =
       (M.intervene (hard b)).solve := by
   apply solve_hard_mul_of_agreesWith hb hbj
@@ -128,7 +131,8 @@ noncomputable def recursiveInterchange (M : CausalModel Val) {k : ℕ}
 /-- With empty inner interventions, a recursive interchange intervention is an ordinary one. -/
 theorem recursiveInterchange_one (M : CausalModel Val) {k : ℕ}
     (sources : Fin k → PartialSetting Val) (targets : V → Option (Fin k)) :
-    recursiveInterchange M sources targets (fun _ ↦ 1) = interchangeIntervention M sources targets := by
+    recursiveInterchange M sources targets (fun _ ↦ 1) =
+      interchangeIntervention M sources targets := by
   funext X
   simp [recursiveInterchange, interchangeIntervention]
 
@@ -230,7 +234,7 @@ theorem iia_eq_one_of_constructive {ι : Type*} {L : CausalModel ValL} {H : Caus
   have := hcorr.tau_solve (huL i) (by simpa [hxH] using huH i)
   simp only [hxH, Option.getD_some] at this ⊢
   simp only [outputMatch]
-  rw [if_pos ⟨_, this, fun _ _ ↦ rfl⟩]
+  rw [ite_eq_left ⟨_, this, fun _ _ ↦ rfl⟩]
 
 end Accuracy
 

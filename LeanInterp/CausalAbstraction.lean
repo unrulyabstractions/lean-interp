@@ -5,6 +5,7 @@ import LeanInterp.CausalAbstraction.InterventionAlgebra
 import LeanInterp.CausalAbstraction.ExactTransformation
 import LeanInterp.CausalAbstraction.BijectiveTranslation
 import LeanInterp.CausalAbstraction.ConstructiveAbstraction
+import LeanInterp.CausalAbstraction.FullConstructiveAbstraction
 import LeanInterp.CausalAbstraction.Approximate
 import LeanInterp.CausalAbstraction.Interchange
 import LeanInterp.CausalAbstraction.Examples.Interventions
@@ -36,6 +37,7 @@ every definition and result of the paper to its Lean name.
 * `BijectiveTranslation`: bijective translations, Theorem 30 (Section 2.3.1).
 * `ConstructiveAbstraction`: alignments, constructive abstraction, Proposition 40
   (Sections 2.3.2, 2.3.3).
+* `FullConstructiveAbstraction`: Definition 33 with every condition of Definition 25.
 * `Approximate`: approximate transformation and graded faithfulness (Section 2.4).
 * `Interchange`: interchange interventions and their accuracy (Section 2.5).
 * `Examples.Interventions`: Example 1 (Section 2.1).

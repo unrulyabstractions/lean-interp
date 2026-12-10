@@ -50,18 +50,19 @@ noncomputable def expectation {ι : Type*} (P : PMF ι) (f : ι → ℝ) : ℝ :
 noncomputable def uniformPMF {ι : Type*} [DecidableEq ι] (s : Finset ι) (hs : s.Nonempty) : PMF ι :=
   PMF.ofFinset (fun i ↦ if i ∈ s then (s.card : ENNReal)⁻¹ else 0) s
     (by
-      rw [Finset.sum_congr rfl fun i hi ↦ if_pos hi, Finset.sum_const, nsmul_eq_mul]
+      rw [Finset.sum_congr rfl fun i hi ↦ ite_eq_left hi, Finset.sum_const, nsmul_eq_mul]
       exact ENNReal.mul_inv_cancel (by simpa using hs.ne_empty) (by simp))
-    (fun i hi ↦ if_neg hi)
+    (fun i hi ↦ ite_eq_right hi)
 
 /-- The expectation under the uniform distribution on a finite set is the average. -/
-theorem expectation_uniformPMF {ι : Type*} [DecidableEq ι] (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
+theorem expectation_uniformPMF {ι : Type*} [DecidableEq ι] (s : Finset ι) (hs : s.Nonempty)
+    (f : ι → ℝ) :
     expectation (uniformPMF s hs) f = (∑ i ∈ s, f i) / s.card := by
   unfold expectation
   rw [tsum_eq_sum (s := s) fun i hi ↦ by simp [uniformPMF, PMF.ofFinset_apply, hi],
     Finset.sum_div]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [uniformPMF, PMF.ofFinset_apply, if_pos hi, ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  rw [uniformPMF, PMF.ofFinset_apply, ite_eq_left hi, ENNReal.toReal_inv, ENNReal.toReal_natCast]
   field_simp
 
 /-- **Equation (6).** The degree to which `M'` approximates `M`. For each intervention name `i`,

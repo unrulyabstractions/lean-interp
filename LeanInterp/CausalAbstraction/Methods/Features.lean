@@ -129,7 +129,8 @@ theorem blockTranslation_isExactTransformation [∀ X, Nonempty (BlockVal ValR B
     [∀ X, Nontrivial (BlockVal ValR B' β' X)] (e : (B → β) ≃ (B' → β'))
     (M : CausalModel (BlockVal ValR B β)) :
     IsExactTransformation M (M.translate (blockTranslation e))
-      (translatedAlgebra (blockTranslation e)) (hardAlgebra (BlockVal ValR B' β')) (fun v ↦ some (blockTranslation e v))
+      (translatedAlgebra (blockTranslation e)) (hardAlgebra (BlockVal ValR B' β'))
+      (fun v ↦ some (blockTranslation e v))
       (translationMap (blockTranslation e)) :=
   translate_isExactTransformation _ M
 
