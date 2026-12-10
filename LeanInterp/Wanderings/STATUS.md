@@ -7,8 +7,7 @@ Equations 4.2 and 4.3, because Equation 6.1 needs them. For the spectral distanc
 we also build a minimal piece of Section 4: Equations 4.5 to 4.8 on a finite set of prompts
 (`Spectral`).
 
-Every file builds with no placeholder proofs and no new axioms. One claim is stated and
-left open: footnote 32 (see below).
+Every file builds with no placeholder proofs and no new axioms. No claim is left open.
 
 ## How to read this formalization
 
@@ -64,7 +63,8 @@ full).
 | Eq. 5.9, mechanism interpretation `𝕀𝕄` | `MechanismInterpretation`, `Interpretation.mechanismPart` | defined |
 | "`𝕀𝕄` is not fully determined by the other components" | `Interpretation.withMechanismGap`, `MechanismGapExample.mechanismGap_not_determined` | proved (two interpretations that agree on everything except the mechanism gap) |
 | Eq. 5.12, interpretation as a transformation of diagrams | `GeneratorTransformation`, `Interpretation.toGeneratorTransformation`, `GeneratorTransformation.toInterpretation`, both round trips `Interpretation.toGeneratorTransformation_toInterpretation` and `GeneratorTransformation.toInterpretation_toGeneratorTransformation`, the bijection `interpretationEquivGeneratorTransformation` | proved on generators |
-| Footnote 32, interpretations are oplax transformations | `InterpretationExtendsToOplax` | **stated, open** |
+| Footnote 32, interpretations are oplax transformations | `InterpretationExtendsToOplax` (the statement), `interpretationExtendsToOplax` (its proof), `PathPasting.pathGap`, `PathPasting.toOplaxTrans` (all three of Mathlib's coherence axioms), `PathPasting.toOplaxTrans_naturality_toPath` (at a generating arrow the 2-cell is the gap), `Interpretation.toOplaxTrans` | proved |
+| Eq. 5.13 seen through footnote 32: the pasted 2-cell at "evaluation, then mechanism" is `φℤ` | `Interpretation.toOplaxTrans_naturality_prediction`, `MechanismGapExample.oplax_prediction_component` (a non-strict example) | proved |
 | Eq. 5.13, canonical `φℤ` by pasting | `Interpretation.predictionGap` | defined |
 | Eq. 5.13, the two forms of `φℤ` agree (coherence) | `IdealInterpretation`, `IdealInterpretation.Coherent`, `.coherent_iff_observationGap_eq_predictionGap` | defined under Eq. 5.3 (see scope choices) |
 | Eqs. 5.14, 5.15, Identical and Ideal Evaluation | `BasicInterpretation` (built in), `BasicInterpretation.toIdeal` | defined |
@@ -219,12 +219,10 @@ propose one precise reading the author could adopt. None of them is formalized.
 
 ## Open
 
-* **Footnote 32** (`InterpretationExtendsToOplax`). We prove that an interpretation is the
-  same data as a transformation of diagrams on the five generating arrows (Eq. 5.12), and
-  that a strict one is a natural transformation on all of `𝒮` (Eq. 5.17). Extending a
-  non-strict interpretation to a Mathlib `Oplax.OplaxTrans` on the free shape category
-  means pasting the generator 2-cells along paths and checking Mathlib's coherence axioms
-  for `Cat`. The mathematics is routine; we have not done the bookkeeping.
+Nothing. Footnote 32, the last open claim, is proved in `Oplax`. The 2-cell at a path of
+generating arrows is the pasting of the generator gaps along it. `Paths.lift` sends a composite
+path to the composite functor only up to a proved equality, so the proof restates its recursion
+as `PathPasting.pathMap`, which agrees with it by definition.
 
 ## Gaps and ambiguities found while formalizing
 
