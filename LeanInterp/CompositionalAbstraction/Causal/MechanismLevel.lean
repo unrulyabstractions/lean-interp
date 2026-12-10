@@ -15,8 +15,9 @@ the low-level causal graph (Definition 49).
 * **Definition 49.** The set `α(X)` of low-level variables with a directed path into the cell
   `π(X)` that avoids the cells of the parents of `X`, and the conditions **simple**,
   **extra-simple** and **full**. We read the causal graphs off the mechanisms, as Geiger et al.
-  do: `Y` is a parent of `X` when changing `Y` alone can change the mechanism of `X`
-  (`CausalModel.IsParent`).
+  do: there is an edge `Y → X` when `X` is not an input and changing `Y` alone can change the
+  mechanism of `X` (`CausalModel.IsParent`). Inputs get no incoming edges, since the paper's
+  inputs have no mechanism and the Geiger mechanism we store for an input is never used.
 * **Remark 56, the semantic half.** Every constructive abstraction already satisfies a
   mechanism-by-mechanism equation close to Equation (51): with the inputs fixed and the cells of
   the non-input parents of `X` set, the abstracted low-level cell of `X` equals the high-level
@@ -33,7 +34,8 @@ reason.
 
 ## Main declarations
 
-* `OpenModel.parentsOf`, `VariableAlignment.alpha`: Definition 49.
+* `OpenModel.IsEdge`, `OpenModel.parentsOf`, `VariableAlignment.alpha`: Definition 49.
+* `OpenModel.not_isParent_self`: no variable of an open model is its own parent.
 * `VariableAlignment.IsSimple`, `IsExtraSimple`, `IsFull`: Definition 49.
 * `VariableAlignment.cellOf_subset_alpha`, `IsExtraSimple.isSimple`: `π(X) ⊆ α(X)` (footnote 35),
   so extra-simple implies simple.
@@ -46,11 +48,35 @@ open CausalAbstraction OpenModel
 
 universe u
 
-/-- The parents `Pa(X)` of a variable in an open model: the variables whose change alone can change
-the mechanism of `X` (Geiger et al.'s `CausalModel.IsParent`). -/
+/-- No variable of an open model is its own parent. A well-founded evaluation order reads each
+mechanism only at variables strictly before it, so the mechanism of `X` ignores `X`. -/
+theorem OpenModel.not_isParent_self {V : Type u} {Val : V → Type u} [DecidableEq V]
+    (M : OpenModel Val) (X : V) : ¬ M.model.IsParent X X := by
+  obtain ⟨r, hwf, hr⟩ := M.recursive
+  rintro ⟨v, y, hne⟩
+  apply hne
+  apply hr X
+  intro Y hY
+  have hYX : Y ≠ X := fun h ↦ hwf.irrefl.irrefl X (h ▸ hY)
+  simp [Function.update_of_ne hYX]
+
+/-- An edge `Y → X` of the causal graph of an open model: `X` is not an input, and changing `Y`
+alone can change the mechanism of `X` (Geiger et al.'s `CausalModel.IsParent`). Inputs have no
+incoming edges, as in the paper. -/
+def OpenModel.IsEdge {V : Type u} {Val : V → Type u} [DecidableEq V] (M : OpenModel Val)
+    (Y X : V) : Prop :=
+  M.model.IsParent Y X ∧ X ∉ M.inputs
+
+/-- The parents `Pa(X)` of a variable in an open model: the sources of the edges into `X`. An
+input has no parents. -/
 def OpenModel.parentsOf {V : Type u} {Val : V → Type u} [DecidableEq V] (M : OpenModel Val)
     (X : V) : Set V :=
-  {Y | M.model.IsParent Y X}
+  {Y | M.IsEdge Y X}
+
+/-- No variable of an open model is its own parent in the causal graph. -/
+theorem OpenModel.not_mem_parentsOf_self {V : Type u} {Val : V → Type u} [DecidableEq V]
+    (M : OpenModel Val) (X : V) : X ∉ M.parentsOf X :=
+  fun h ↦ M.not_isParent_self X h.1
 
 namespace VariableAlignment
 
@@ -68,7 +94,7 @@ low-level causal graph that does not pass through `π(Pa(X))`. A path of length 
 `π(X) ⊆ α(X)` (footnote 35). No vertex of the path, its start included, lies in `π(Pa(X))`. -/
 def alpha (X : VH) : Set VL :=
   {Z | Z ∉ A.cellSet (H.parentsOf X) ∧ ∃ W ∈ A.cellOf X,
-    Relation.ReflTransGen (fun a b ↦ L.model.IsParent a b ∧ b ∉ A.cellSet (H.parentsOf X)) Z W}
+    Relation.ReflTransGen (fun a b ↦ L.IsEdge a b ∧ b ∉ A.cellSet (H.parentsOf X)) Z W}
 
 /-- **Definition 49, simple.** `α(X) ∩ π(Y) = ∅` for `X ≠ Y`. -/
 def IsSimple : Prop := ∀ X Y, X ≠ Y → Disjoint (A.alpha X) (A.cellOf Y)
@@ -80,21 +106,19 @@ def IsExtraSimple : Prop := ∀ X Y, X ≠ Y → Disjoint (A.alpha X) (A.alpha Y
 there is a directed path from `y` into `π(X)`. -/
 def IsFull : Prop :=
   ∀ X, ∀ y ∈ A.cellSet (H.parentsOf X \ H.inputs),
-    ∃ W ∈ A.cellOf X, Relation.TransGen L.model.IsParent y W
+    ∃ W ∈ A.cellOf X, Relation.TransGen L.IsEdge y W
 
-/-- **Footnote 35.** `π(X) ⊆ α(X)`, when `X` is not its own parent (for instance when the
-high-level model is acyclic). -/
-theorem cellOf_subset_alpha {X : VH} (hX : ¬ H.model.IsParent X X) :
-    A.cellOf X ⊆ A.alpha X := by
+/-- **Footnote 35.** `π(X) ⊆ α(X)`. -/
+theorem cellOf_subset_alpha (X : VH) : A.cellOf X ⊆ A.alpha X := by
   intro Z hZ
-  refine ⟨fun h ↦ hX ((A.mem_cellSet_of_cell (show A.cell Z = some X from hZ)).1 h), Z, hZ,
+  refine ⟨fun h ↦ H.not_mem_parentsOf_self X
+    ((A.mem_cellSet_of_cell (show A.cell Z = some X from hZ)).1 h), Z, hZ,
     Relation.ReflTransGen.refl⟩
 
-/-- **Extra-simple implies simple**, when no high-level variable is its own parent: `π(Y)` lies
-inside `α(Y)`. -/
-theorem IsExtraSimple.isSimple {A : VariableAlignment L H} (h : A.IsExtraSimple)
-    (hH : ∀ X, ¬ H.model.IsParent X X) : A.IsSimple :=
-  fun X Y hXY ↦ (h X Y hXY).mono_right (A.cellOf_subset_alpha (hH Y))
+/-- **Extra-simple implies simple**: `π(Y)` lies inside `α(Y)`. -/
+theorem IsExtraSimple.isSimple {A : VariableAlignment L H} (h : A.IsExtraSimple) :
+    A.IsSimple :=
+  fun X Y hXY ↦ (h X Y hXY).mono_right (A.cellOf_subset_alpha Y)
 
 end Graph
 
@@ -102,14 +126,14 @@ end Graph
 
 variable [∀ X, Nonempty (ValL X)] [∀ X, Nonempty (ValH X)] [DecidableEq VH] [Finite VH]
 
-/-- **Remark 56, Equation (54).** Let `X` be a high-level non-input that is not its own parent,
-and let `S = Pa(X) \ V_in` be its non-input parents. Run the low-level model with inputs `i` and
-the cells of `S` set to `s`. Then `τ_X` of the cell of `X` equals the high-level mechanism `c_X`
+/-- **Remark 56, Equation (54).** Let `X` be a high-level non-input, and let `S = Pa(X) \ V_in`
+be its non-input parents. Run the low-level model with inputs `i` and the cells of `S` set to `s`.
+Then `τ_X` of the cell of `X` equals the high-level mechanism `c_X`
 applied to any high-level setting `w` that carries the abstracted values `τ(i)` on the inputs and
 `τ(s)` on `S`. In words: under constructive abstraction, the low-level computation of the cell of
 `X` from the cells of its parents abstracts to `c_X`. -/
 theorem IsConstructive.mechanism_eq {A : VariableAlignment L H} (h : A.IsConstructive) {X : VH}
-    (hX : X ∉ H.inputs) (hXX : ¬ H.model.IsParent X X)
+    (hX : X ∉ H.inputs)
     (i : Setting ValL (A.cellSet H.inputs))
     (s : Setting ValL (A.cellSet (H.parentsOf X \ H.inputs)))
     (w : TotalSetting ValH) (hw_in : ∀ Y (hY : Y ∈ H.inputs), w Y = A.tauSet H.inputs i ⟨Y, hY⟩)
@@ -119,7 +143,8 @@ theorem IsConstructive.mechanism_eq {A : VariableAlignment L H} (h : A.IsConstru
         fix (A.cellSet (H.parentsOf X \ H.inputs)) s) y) =
       H.model.mech X w := by
   have hS : H.parentsOf X \ H.inputs ⊆ H.inputsᶜ := fun Y hY ↦ hY.2
-  have hXS : X ∉ H.parentsOf X \ H.inputs := fun hXS ↦ hXX hXS.1
+  have hXS : X ∉ H.parentsOf X \ H.inputs := fun hXS ↦
+    H.not_mem_parentsOf_self X hXS.1
   rw [h.commutes_at hS i s (h.nonInputs_sub_outputs hX)]
   rw [H.run_eq_mech (fix_mul_fix_of_not_mem _ _ hX hXS)]
   apply H.model.readsOnly_parents X
@@ -127,7 +152,7 @@ theorem IsConstructive.mechanism_eq {A : VariableAlignment L H} (h : A.IsConstru
   by_cases hYin : Y ∈ H.inputs
   · have hYS : Y ∉ H.parentsOf X \ H.inputs := fun h' ↦ h'.2 hYin
     rw [H.run_eq_of_fix (fix_mul_fix_of_mem_left _ _ hYin hYS), hw_in Y hYin]
-  · have hYS : Y ∈ H.parentsOf X \ H.inputs := ⟨hY, hYin⟩
+  · have hYS : Y ∈ H.parentsOf X \ H.inputs := ⟨⟨hY, hX⟩, hYin⟩
     rw [H.run_eq_of_fix (fix_mul_fix_of_mem_right _ _ hYS), hw_S Y hYS]
 
 end VariableAlignment

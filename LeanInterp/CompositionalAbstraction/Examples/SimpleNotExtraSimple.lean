@@ -145,18 +145,14 @@ theorem low_isParent {a b : LV} (h : low.model.IsParent a b) :
 theorem high_parentsOf (X : HV) :
     high.parentsOf X = if X = .w then ∅ else {.w} := by
   ext a
+  change high.model.IsParent a X ∧ X ∉ ({.w} : Set HV) ↔ _
   cases X with
-  | w =>
-    simp only [OpenModel.parentsOf, Set.mem_ofPred_eq, ↓reduceIte, Set.mem_empty_iff_false,
-      iff_false]
-    exact not_isParent_const (b := HV.w) fun _ ↦ rfl
+  | w => simp
   | x =>
-    simp only [OpenModel.parentsOf, Set.mem_ofPred_eq, reduceCtorEq, ↓reduceIte,
-      Set.mem_singleton_iff]
+    simp only [Set.mem_singleton_iff, reduceCtorEq, not_false_eq_true, and_true, ↓reduceIte]
     exact ⟨eq_of_isParent_copy (fun _ ↦ rfl), fun h ↦ h ▸ isParent_copy fun _ ↦ rfl⟩
   | y =>
-    simp only [OpenModel.parentsOf, Set.mem_ofPred_eq, reduceCtorEq, ↓reduceIte,
-      Set.mem_singleton_iff]
+    simp only [Set.mem_singleton_iff, reduceCtorEq, not_false_eq_true, and_true, ↓reduceIte]
     exact ⟨eq_of_isParent_copy (fun _ ↦ rfl), fun h ↦ h ▸ isParent_copy fun _ ↦ rfl⟩
 
 /-- The cells of the high-level parents. -/
@@ -174,13 +170,15 @@ theorem cellSet_parentsOf (X : HV) (a : LV) :
 
 /-- `Z ∈ α(X)`: the edge `Z → X` avoids the cell `{W}` of the parent `W` of `X`. -/
 theorem Z_mem_alpha_X : LV.z ∈ align.alpha .x := by
-  refine ⟨fun h ↦ ?_, .x, rfl, Relation.ReflTransGen.single ⟨isParent_copy fun _ ↦ rfl, ?_⟩⟩
+  refine ⟨fun h ↦ ?_, .x, rfl,
+    Relation.ReflTransGen.single ⟨⟨isParent_copy fun _ ↦ rfl, by simp [low]⟩, ?_⟩⟩
   · exact absurd ((cellSet_parentsOf .x .z).1 h).2 (by decide)
   · exact fun h ↦ absurd ((cellSet_parentsOf .x .x).1 h).2 (by decide)
 
 /-- `Z ∈ α(Y)`: the edge `Z → Y` avoids the cell `{W}` of the parent `W` of `Y`. -/
 theorem Z_mem_alpha_Y : LV.z ∈ align.alpha .y := by
-  refine ⟨fun h ↦ ?_, .y, rfl, Relation.ReflTransGen.single ⟨isParent_copy fun _ ↦ rfl, ?_⟩⟩
+  refine ⟨fun h ↦ ?_, .y, rfl,
+    Relation.ReflTransGen.single ⟨⟨isParent_copy fun _ ↦ rfl, by simp [low]⟩, ?_⟩⟩
   · exact absurd ((cellSet_parentsOf .y .z).1 h).2 (by decide)
   · exact fun h ↦ absurd ((cellSet_parentsOf .y .y).1 h).2 (by decide)
 
@@ -207,7 +205,7 @@ theorem simple : align.IsSimple := by
   have hw' : b = rep X := cell_eq_some_iff.1 hw
   have hz' : a = rep Y := cell_eq_some_iff.1 hzY
   subst hw' hz'
-  rcases path_cases (fun a b h ↦ h.1) hpath with h | ⟨h1, h2⟩ | ⟨h1, -⟩
+  rcases path_cases (fun a b h ↦ h.1.1) hpath with h | ⟨h1, h2⟩ | ⟨h1, -⟩
   · cases X <;> cases Y <;> simp_all [rep]
   · -- The path starts at `W`, which is the cell of the parent `W` of `X`.
     cases Y <;> simp [rep] at h1

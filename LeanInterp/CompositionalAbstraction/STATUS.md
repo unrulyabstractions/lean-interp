@@ -48,7 +48,7 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | Rem. 4 | none | | not formalized: commentary on alternative semantics categories |
 | Eq. (3) (sharp states) | `SharpState`, `sharpStateEquiv` | `Semantics.lean` | defined; in `Type` sharp states are elements (proved) |
 | functions as a Markov category | `typesCopyDiscard`, `typesMarkov`, `types_deterministic`, `types_epi_iff` | `Semantics.lean` | proved |
-| Defs. 5, 6 (signature, model) and models of queries | `QuerySignature`, `QueryModel`, `QueryModel.functor`, `functor_unique` | `Model.lean` | defined; the functor out of the free category is unique (proved) |
+| Defs. 5, 6, 8 (signature, model, model of queries) | `QuerySignature`, `QueryModel`, `QueryModel.functor`, `functor_unique` | `Model.lean` | defined; the functor out of the free category is unique (proved) |
 | Def. 7 (compositional model) | `CompositionalModel` | `Model.lean` | defined, with any category of diagrams |
 | Def. 9 (abstract queries) | `AbstractQueryModel`, `AbstractQueryModel.functor_eq` | `Model.lean` | proved: `⟦-⟧ = [-] ∘ |-|` |
 | Def. 14 (type alignment) | `TypeAlignment` | `Abstraction.lean` | defined |
@@ -127,25 +127,28 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 
 | Paper | Lean name | File | Status |
 |---|---|---|---|
-| Def. 46 (component-level abstraction) | `ComponentAbstraction` | `Component.lean` | defined; the upper square of (47) is given on generators, up to `eqToHom` |
+| Def. 46 (component-level abstraction) | `ComponentAbstraction` | `Component.lean` | defined; the upper square of (47) is given on generators, up to `eqToHom`. As in Defs. 14 and 15, each component of `τ` is required to be epic and deterministic, which is stronger than an epic natural transformation |
 | Prop. 47 | `ComponentAbstraction.toDownward`, `queryTau` | `Component.lean` | proved |
 | Sec. 6.1 (strict component-level abstraction) | `ComponentAbstraction.IsStrict`, `strict`, `strict_isStrict`, `toDownward_tau_of_strict` | `Component.lean` | defined; a strict abstraction gives identity `τ` up to transport (proved) |
 | Exs. 48 | none | | not formalized: they need models whose structure category is a free cd-category |
-| Def. 49 (`α(X)`, simple, extra-simple, full) | `OpenModel.parentsOf`, `VariableAlignment.alpha`, `IsSimple`, `IsExtraSimple`, `IsFull` | `Causal/MechanismLevel.lean` | defined, with graphs read off the mechanisms |
-| footnote 35 (`π(X) ⊆ α(X)`) | `VariableAlignment.cellOf_subset_alpha`, `IsExtraSimple.isSimple` | `Causal/MechanismLevel.lean` | proved, so extra-simple implies simple |
+| Def. 49 (`α(X)`, simple, extra-simple, full) | `OpenModel.IsEdge`, `OpenModel.parentsOf`, `VariableAlignment.alpha`, `IsSimple`, `IsExtraSimple`, `IsFull` | `Causal/MechanismLevel.lean` | defined, with graphs read off the mechanisms: an edge `Y → X` needs `X` to be a non-input whose mechanism depends on `Y`. Inputs get no incoming edges, as in the paper |
+| footnote 35 (`π(X) ⊆ α(X)`) | `VariableAlignment.cellOf_subset_alpha`, `IsExtraSimple.isSimple`, `OpenModel.not_isParent_self` | `Causal/MechanismLevel.lean` | proved with no extra hypothesis, so extra-simple implies simple; recursiveness rules out self-loops |
 | Rem. 56, Eq. (54) | `VariableAlignment.IsConstructive.mechanism_eq` | `Causal/MechanismLevel.lean` | proved: the semantic equation. The diagrammatic half (existence of `h_X`) is out of scope, as for Thm. 51 |
-| Ex. 54 | `Examples.SimpleNotExtraSimple.simple`, `Examples.SimpleNotExtraSimple.not_extraSimple` | `Examples/SimpleNotExtraSimple.lean` | proved: the partition is simple and not extra-simple, as the paper says. The constructive abstraction itself is not checked |
-| Def. 50, Thm. 51, Lemma 52, Exs. 53, 55, Def. 65, Lemma 66, Prop. 67 | none | | out of scope: they compare equations between diagrams in the free cd-, Markov and Cartesian categories on a causal signature, with normalized network diagrams. Mathlib has no free cd- or Markov category on a signature of boxes |
+| Ex. 54 | `Examples.SimpleNotExtraSimple.simple`, `Examples.SimpleNotExtraSimple.not_extraSimple` | `Examples/SimpleNotExtraSimple.lean` | proved: the partition is simple and not extra-simple, as the paper says. Not formalized: the constructive abstraction itself, the exact sets `α(X) = {X, Z}`, `α(Y) = {Y, Z}`, `α(W) = {W}` (we prove only `Z ∈ α(X) ∩ α(Y)`), the claims about component-level abstraction and Eq. (53), and the alternative partition `W ↦ {W, Z}`. Both Lean models take every variable as an output; Def. 49 does not depend on outputs |
+| Def. 50 (structurally well-behaved functor), Thm. 51, Lemma 52, Def. 65, Lemma 66, Prop. 67, and the mechanism-level claims of Exs. 53 and 55 | none | | out of scope: they compare equations between diagrams in the free cd-, Markov and Cartesian categories on a causal signature, with normalized network diagrams. Mathlib has no free cd- or Markov category on a signature of boxes |
+| graph claims of Exs. 53 and 55 ("π is clearly simple", "not simple since X ∈ π(X) ∩ α(Y)") | none | | not formalized; they can be stated with Def. 49, as Ex. 54 is |
 
 ### Section 7 and the appendices
 
 | Paper | Lean name | File | Status |
 |---|---|---|---|
-| Sec. 7 (quantum models): Exs. 57, 58, Def. 59, Exs. 61 to 64, Ex. 77 | none | | out of scope: Mathlib has no category `QC` of controlled quantum instruments, nor completely positive trace-preserving maps between finite-dimensional operator spaces as a cd-category |
+| Def. 59, Ex. 60 (compositional models of a DAG, classical causal models among them) | none | | not formalized: they need the free cd-category on the signature of the network diagram `D(G, V_out)`, which Mathlib does not provide |
+| Sec. 7 (quantum models): Exs. 57, 58, Exs. 61 to 64, Ex. 77 | none | | out of scope: Mathlib has no category `QC` of controlled quantum instruments, nor completely positive trace-preserving maps between finite-dimensional operator spaces as a cd-category |
 | App. B: Def. 68, Exs. 69, Prop. 70 (monoid structure on queries) | none | | not formalized |
-| App. C: Rems. 71, 72, 74 (comparison with the literature) | none | | not formalized: commentary. The comparison with Geiger et al. is made precise in the bridge theorems below |
-| App. D: Lemma 75, Rem. 76 (compact closed categories) | none | | out of scope: Mathlib's compact closed structure is not connected to its copy-discard categories |
-| App. F.2: Lemmas 79, 80, Def. 81, Ex. 82 | none | | not formalized: reformulations through factorization of query functors |
+| App. C: Rems. 71, 72, 74, Ex. 73 (comparison with the literature) | none | | not formalized: commentary, and in Ex. 73 a comparison with the definition of Englberger and Dhami. The comparison with Geiger et al. is made precise in the bridge theorems below |
+| App. D: Lemma 75 (compact closed categories) | none | | out of scope: Mathlib's compact closed structure is not connected to its copy-discard categories |
+| App. D: Rem. 76 (split-node causal models) | none | | not formalized: commentary |
+| App. F.2, F.3: Lemmas 79, 80, Def. 81, Ex. 82 | none | | not formalized: reformulations through factorization of query functors, and the category of models |
 
 ## Bridge theorems to `LeanInterp/CausalAbstraction`
 
@@ -160,7 +163,7 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | L-T to Geiger fails | `Examples.InputMechanism.not_geiger`, `Examples.InputMechanism.idAlignment_isConstructive` | a one-variable example where L-T Def. 24 holds and Geiger's Def. 33 fails, because Geiger's notion also tests interventions that leave an input free |
 | interchange interventions | `OpenModel.interchange_eq` | L-T's `Inc(S_j, x_j)` is Geiger's `interchangeIntervention` with sources `fix V_in x_j` (definitional) |
 | model induction | `OpenModel.induce_model_eq`, `OpenModel.induce_solutions` | L-T's induced model `ρ(M)` is Geiger's bijective translation (`CausalModel.translate`) of the model with update map `F_M` (definitional); its solutions are `ρ` of the fixed points of `F_M` (from Geiger's `solutions_translate`) |
-| parents | `OpenModel.parentsOf` | Def. 49 reads the causal graphs through Geiger's `CausalModel.IsParent`; Rem. 56 uses Geiger's `readsOnly_parents` |
+| parents | `OpenModel.IsEdge`, `OpenModel.parentsOf` | Def. 49 reads the causal graphs through Geiger's `CausalModel.IsParent`, with edges into inputs removed; Rem. 56 uses Geiger's `readsOnly_parents` |
 
 Geiger's Definition 33 in Lean checks only Equation (3) on aligned interventions. The bridge
 compares exactly that condition; it says nothing about the other clauses of Geiger's Definition 25.
@@ -197,5 +200,5 @@ compares exactly that condition; it says nothing about the other clauses of Geig
    defined via (37) coincide with that set W_in". It also asks that `ρ` split as `ρ_in ⊗ ρ_in⊥`
    (Equation (41)). In the deterministic setting the splitting already implies one half of the
    input condition: the induced channel acts as the identity on every variable of `W_in`
-   (`OpenModel.induce_parallel`). The other half, that no variable outside `W_in` has a component
-   of the input form (37), does not follow. This is a redundancy, not an error.
+   (`OpenModel.induce_parallel`). We do not derive the other half, that no variable outside
+   `W_in` has a component of the input form (37). This is a redundancy, not an error.
