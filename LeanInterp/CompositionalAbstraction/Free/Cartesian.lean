@@ -22,18 +22,21 @@ category on a signature whose boxes each have one output.
 What is proved here, on the nose for this presentation:
 
 * the term model is a category (`FreeCart`), with substitution as composition;
-* every morphism into a list is a tuple of morphisms into single variables (`homEquivTerms`),
-  and the empty list is terminal (`homNil_subsingleton`);
+* a morphism into a list is a tuple of terms, one per variable (`homEquivTerms`, true by
+  definition), and the empty list is terminal (`homNilUnique`);
 * the interpretation of the model's mechanisms in `Type` is a functor (`FreeCart.interp`) that
   sends each box `c_V` to the mechanism of `V` (`interp_box`);
 * **Lemma 66 (4)**: from a list of input variables without repeats there is at most one
   morphism to any list (`FreeCart.hom_subsingleton`).
 
-What is not proved: that this presentation has the universal property of the free Cartesian
-category among all Cartesian monoidal categories. That is a standard fact about clones; we use it
-as the definition of `Cart(S)`. The free cd- and Markov categories are not built: their morphisms
-are string diagrams up to the axioms of a cd-category, and no concrete normal form of them is in
-Mathlib (Fritz and Liang build `Markov(S)` as a quotient of expressions).
+What is not built: the Cartesian monoidal structure itself (the product `X ++ Y` with its
+projections and pairing, as a Mathlib `CartesianMonoidalCategory`), and the universal property
+of the free Cartesian category among all Cartesian monoidal categories. Both are standard facts
+about clones; we use the term model as the definition of `Cart(S)`.
+
+The free cd- and Markov categories are not built. Their morphisms are string diagrams modulo
+the laws of a cd-category, and Mathlib has no concrete normal form of them (Fritz and Liang
+build `Markov(S)` as a quotient of expressions).
 -/
 
 namespace CompositionalAbstraction.Free
@@ -126,13 +129,16 @@ variable {X Y : FreeCart S}
 
 /-- **Morphisms into a list are tuples.** A morphism `X → Y_1 ... Y_n` is exactly one term
 `X → Y_j` for each `j`. This is the step "it suffices to consider `n = 1`" in the proof of
-Lemma 66 (4), and it says each object is the product of its variables. -/
+Lemma 66 (4). It holds by definition of the morphisms; the product structure of `Cart(S)`
+is not built here. -/
 def homEquivTerms : (X ⟶ Y) ≃ ∀ j : Fin Y.vars.length, Term S X.vars Y.vars[j] :=
   Equiv.refl _
 
-/-- **The empty list is terminal.** There is exactly one morphism into it: discard everything. -/
-instance homNil_subsingleton : Subsingleton (X ⟶ of []) :=
-  ⟨fun _ _ ↦ funext fun j ↦ j.elim0⟩
+/-- **The empty list is terminal.** There is exactly one morphism into it: discard everything,
+which is the empty tuple of terms. -/
+instance homNilUnique : Unique (X ⟶ of []) where
+  default := fun j ↦ j.elim0
+  uniq _ := funext fun j ↦ j.elim0
 
 /-- The box `c_V : Pa(V) → V` as a morphism of `Cart(S)`. -/
 def boxHom (V : S.Var) (h : ¬ S.IsInput V) : of (S.parents V) ⟶ of [V] :=

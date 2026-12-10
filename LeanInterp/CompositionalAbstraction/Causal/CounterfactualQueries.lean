@@ -17,8 +17,8 @@ This file reads the same data in the Markov category `DStoch` of discrete stocha
 * **Corollary 37.** With non-empty cells, a counterfactual abstraction gives an upward abstraction
   between **concrete** counterfactual queries `Y_1 | s_1, ..., Y_m | s_m`, which fix the inputs to
   sharp states. Its map is Equation (33): `ω(π(Y_1) | s_1, ...) = Y_1 | τ ∘ s_1, ...`. We obtain
-  it from Proposition 18 (`IsCounterfactual.toConcreteUpward`, `toConcreteUpward_omega`), as the
-  paper's alternative proof does.
+  it from Proposition 18 (`IsCounterfactual.toConcreteUpward`,
+  `IsCounterfactual.toConcreteUpward_omega`), as the paper's alternative proof does.
 * **Corollary 38.** For a collection `Q` of concrete high-level counterfactual queries, Q-τ
   consistency holds exactly when `(π, τ)` with `ω` from Equation (33), restricted to `Q`, satisfies
   the conditions of an upward abstraction onto `Q` (`qTauConsistent_iff_determinesUpwardOn`,
@@ -321,7 +321,8 @@ theorem IsCounterfactual.toConcreteUpward_omega (h : IsCounterfactual A L H)
 /-! ## Corollary 38 -/
 
 /-- `τ` applied to a low-level sharp state: the sharp state `τ ∘ s` of the high-level list. -/
-noncomputable def CellAlignment.cfLiftSharp {Z : CFType VH} (s : SharpState (cfObj ValL (A.cfTypeMap Z))) :
+noncomputable def CellAlignment.cfLiftSharp {Z : CFType VH}
+    (s : SharpState (cfObj ValL (A.cfTypeMap Z))) :
     SharpState (cfObj ValH Z) :=
   haveI := DStoch.deterministic_ofFun (X := cfObj ValL (A.cfTypeMap Z)) (Y := cfObj ValH Z)
     (A.tauWorlds Z.2)
@@ -329,7 +330,8 @@ noncomputable def CellAlignment.cfLiftSharp {Z : CFType VH} (s : SharpState (cfO
 
 omit [∀ X, Nonempty (ValL X)] [∀ X, Nonempty (ValH X)] in
 /-- Lifting the sharp state at `w` gives the sharp state at `τ(w)`. -/
-theorem CellAlignment.cfLiftSharp_symm {Z : CFType VH} (w : ∀ j : Fin Z.1, Setting ValL (A.cellSet (Z.2 j))) :
+theorem CellAlignment.cfLiftSharp_symm {Z : CFType VH}
+    (w : ∀ j : Fin Z.1, Setting ValL (A.cellSet (Z.2 j))) :
     A.cfLiftSharp ((DStoch.sharpStateEquiv _).symm w) =
       (DStoch.sharpStateEquiv (cfObj ValH Z)).symm (A.tauWorlds Z.2 w) := by
   apply SharpState.ext
@@ -405,7 +407,8 @@ theorem CellAlignment.cfOmegaOn_eq_some {Q : Set (ConcreteCFQuery ValH)} {X Y : 
 in `Q`, and its value is `(q, τ ∘ s)`: Equation (33). -/
 theorem CellAlignment.cfOmegaOn_apply (hne : ∀ X, (A.cellOf X).Nonempty)
     {Q : Set (ConcreteCFQuery ValH)} {X Y Z : CFType VH} (q : CFParamQuery X Z Y)
-    (s : SharpState (cfObj ValL (A.cfTypeMap Z))) (hmem : cfConcrete H ⟨Z, q, A.cfLiftSharp s⟩ ∈ Q) :
+    (s : SharpState (cfObj ValL (A.cfTypeMap Z)))
+    (hmem : cfConcrete H ⟨Z, q, A.cfLiftSharp s⟩ ∈ Q) :
     A.cfOmegaOn L H Q (X := X) (Y := Y) ⟨A.cfTypeMap Z, A.cfParamQueryMap q, s⟩ =
       some ⟨⟨Z, q, A.cfLiftSharp s⟩, hmem⟩ := by
   have hex : ∃ (Z' : CFType VH) (q' : CFParamQuery X Z' Y)
