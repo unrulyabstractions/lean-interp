@@ -12,6 +12,9 @@ import LeanInterp.CausalAbstraction.Examples.Interventions
 import LeanInterp.CausalAbstraction.Examples.HierarchicalEquality
 import LeanInterp.CausalAbstraction.Examples.Maximum
 import LeanInterp.CausalAbstraction.Examples.Approximation
+import LeanInterp.CausalAbstraction.Examples.PrintedNetwork
+import LeanInterp.CausalAbstraction.Examples.Rotation
+import LeanInterp.CausalAbstraction.Examples.Digits
 import LeanInterp.CausalAbstraction.Methods.Behavioral
 import LeanInterp.CausalAbstraction.Methods.Features
 import LeanInterp.CausalAbstraction.Methods.Patching
@@ -44,6 +47,9 @@ every definition and result of the paper to its Lean name.
 * `Examples.HierarchicalEquality`: the worked example of Section 2.6.
 * `Examples.Maximum`: Example 4 (Section 2.3.3).
 * `Examples.Approximation`: Example 5 (Section 2.4).
+* `Examples.PrintedNetwork`: the printed network of Figure 2 does not compute its closed form.
+* `Examples.Rotation`: Example 3, a rotated conjunction (Section 2.3.1).
+* `Examples.Digits`: Example 2, digit interventionals form an intervention algebra.
 * `Methods.Behavioral`: LIME and integrated gradients (Section 3.3).
 * `Methods.Features`: modular features and feature learning as bijective translation (3.1, 3.6).
 * `Methods.Patching`: activation patching, causal mediation, path patching (Section 3.4).

@@ -18,10 +18,11 @@ runs of Figure 1 and the high-level interchange intervention of Figure 3.
 ## A low-level model `L` abstracted by `H`
 
 The paper's low-level model is a hand-crafted neural network (Figure 2). As printed, its weight
-matrices have no negative entries. We argue in prose, without a Lean proof, that such a network
-cannot compute the printed closed form. The closed form itself gives the wrong label on the
-input `(⬠, ⬠, ⬠, ⬠)` (`printedClosedForm_ties`). The paper defers the check to a companion
-notebook. We therefore do not formalize that network.
+matrices have no negative entries. `Examples/PrintedNetwork.lean` formalizes that network and
+proves that it does not compute the printed closed form: the network is monotone in its inputs
+and the closed form is not. The closed form itself gives the wrong label on the input
+`(⬠, ⬠, ⬠, ⬠)` (`printedClosedForm_ties`). The printed network also mislabels a concrete input.
+So we do not use it as the low-level model here.
 
 Instead we build a small finite network `L` with the same abstraction structure.
 * Four input neurons hold shapes, coded as `0, 1, 2`.
