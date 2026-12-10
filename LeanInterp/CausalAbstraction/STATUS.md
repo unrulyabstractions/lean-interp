@@ -105,7 +105,11 @@ about the paper's later sections, so other formalizations can import them alone.
 | Sec. 3.7 (interchange cannot move an input-invariant variable) | `IsInputInvariant`, `solve_interchange_of_inputInvariant`, `Knob.knob_interchange_no_effect`, `Knob.knob_steer_changes_output` | `Methods/Steering.lean` | proved |
 | Ex. 2 (digit interventionals) | `Examples.Digits.isInterventionAlgebra_digits`, `digitRealize`, `eq_of_digit_eq` | `Examples/Digits.lean` | proved: the compositions of digit fixes, identity included, are isomorphic to the hard interventions on variables `Fin n × ℕ` with values `Fin 10` |
 | Ex. 3 (rotating a conjunction model) | `Examples.Example3.translate_eq_paperTranslated`, `example3`, `rotated_output`, `translated_output` | `Examples/Rotation.lean` | proved for every angle, and at 20°: the printed mechanisms and `Z = X₁ ∧ X₂` are correct |
-| Ex. 4 (maximum network, decomposition) | `Examples.Example4.network_output`, `marginalized_output`, `valueMerged_output`, `valueMerge_reads_order` | `Examples/Maximum.lean` | only the real-number identities behind each step are proved; the models, alignments and abstractions of the example are not built; the paper's value-merge map is corrected (see findings) |
+| Ex. 4 (network M, unique runs, computes the maximum) | `Examples.Example4.network`, `solve_network`, `solve_inputs_z` | `Examples/MaximumModels.lean` | proved |
+| Ex. 4 (marginalization step) | `marginalModel`, `marginal_abstracts_network` | `Examples/MaximumModels.lean`, `Examples/MaximumAbstraction.lean` | proved: constructive abstraction (Eq. 3 form of Def. 33) for every aligned intervention |
+| Ex. 4 (variable-merge step) | `mergedModel`, `merged_abstracts_marginal` | `Examples/MaximumModels.lean`, `Examples/MaximumAbstraction.lean` | proved: constructive abstraction (Eq. 3 form of Def. 33) for every aligned intervention |
+| Ex. 4 (value-merge step) | `valueModel`, `valueMerge_not_constructive`, `valueModel_not_constructive`, `valueModel_agrees_on_inputs`, `paper_readout_fails` | `Examples/MaximumValueMerge.lean` | proved false as stated: no value merge of `Y*` into two values is a constructive abstraction of the merged model, for any high-level model; the paper's model agrees on the interventions that fix neither `Y*` nor `Z` under the read-out `1[y₂ = 0]` |
+| Ex. 4 (real-number identities) | `network_output`, `marginalized_output`, `valueMerged_output`, `paper_delta_constant`, `valueMerge_reads_order` | `Examples/Maximum.lean` | proved |
 | Ex. 5 (score 4.5) | `Examples.Example5.example5_score` | `Examples/Approximation.lean` | proved, with the reading of the distribution and values stated in the file |
 | Def. 49 (LIME fidelity) | `limeFidelity`, `lime_eq_approximationScore` | `Methods/Behavioral.lean` | proved: LIME is an approximation score |
 | Def. 50 (integrated gradients) and completeness | `integratedGradient`, `sum_integratedGradient` | `Methods/Behavioral.lean` | proved for continuously differentiable outputs |
@@ -159,9 +163,16 @@ These are places where the paper's statement needed a change or an extra hypothe
    closed form itself also gives wrong labels (`printedClosedForm_ties`, `printedClosedForm_pos`).
    We read `|·|` as a norm on `ℝ²`, `h₃` in the mechanism of `O_True` as `h₂`, and the weights in
    the row convention of the mechanisms.
-7. **Example 4's value-merge map is constant.** `δ(y₁, y₂) = 1[y₁ ≥ 0]` is always `1` because
-   `y₁ = ReLU(x₁ - x₂) ≥ 0` (`paper_delta_constant`). The map `1[y₂ = 0]` gives the intended bit
-   (`valueMerge_reads_order`).
+7. **Example 4's value-merge step is not a constructive abstraction.** Equation (3) on the inputs
+   `X₁ := 1 + a` (`a = 0, 1, 2`) forces `δ` to be defined at the realized values `(a, 0)`. Two of
+   them get the same bit. Fixing `Y*` to either point gives the same high-level intervention but
+   different low-level outputs `(a + 2)/2`. So no value merge into two values works, for any
+   high-level model (`valueMerge_not_constructive`). The paper's value-merged model agrees with
+   the merged model on the interventions that fix neither `Y*` nor `Z` when the bit is read as
+   `1[y₂ = 0]` (`valueModel_agrees_on_inputs`). The paper's map `δ(y₁, y₂) = 1[y₁ ≥ 0]` is
+   constant on realized values (`paper_delta_constant`) and misreads the input `(1, 2)`
+   (`paper_readout_fails`). The marginalization and variable-merge steps are exact
+   (`marginal_abstracts_network`, `merged_abstracts_marginal`).
 8. **Example 5** states high-level values `{0, 10, 20, …}` but computes with last digits, and its
    uniform distribution over all natural numbers does not exist. The value `4.5` holds for the
    uniform distribution over pairs of digits.
