@@ -20,7 +20,8 @@ runs of Figure 1 and the high-level interchange intervention of Figure 3.
 The paper's low-level model is a hand-crafted neural network (Figure 2). As printed, its weight
 matrices have no negative entries. We argue in prose, without a Lean proof, that such a network
 cannot compute the printed closed form. The closed form itself gives the wrong label on the
-input `(⬠, ⬠, ⬠, ⬠)` (`printedClosedForm_ties`). The paper defers the check to a companion notebook. We therefore do not formalize that network.
+input `(⬠, ⬠, ⬠, ⬠)` (`printedClosedForm_ties`). The paper defers the check to a companion
+notebook. We therefore do not formalize that network.
 
 Instead we build a small finite network `L` with the same abstraction structure.
 * Four input neurons hold shapes, coded as `0, 1, 2`.
