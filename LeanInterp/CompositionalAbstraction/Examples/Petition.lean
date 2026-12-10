@@ -1,4 +1,4 @@
-import LeanInterp.CompositionalAbstraction.Free.MechanismAbstraction
+import LeanInterp.CompositionalAbstraction.Free.Theorem51
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.DeriveFintype
 import Mathlib.Tactic.FinCases
@@ -438,6 +438,25 @@ theorem theorem51_converse_sanity :
     part.IsConstructive (τ (fX := fX) (fA1 := fA1) (fA2 := fA2)) ∧ part.IsWellBehaved .cart :=
   have ⟨_, h⟩ := mechanismLevel_cart (fX := fX) (fA1 := fA1) (fA2 := fA2)
   h.isConstructive_isWellBehaved high_out
+
+/-- **The corrected Theorem 51 in `CD(S)` applies, in both directions**: its hypotheses hold, and
+the mechanism-level abstraction in `CD(S)` gives back extra-simple and box-full. -/
+theorem theorem51_cd_sanity :
+    (∃ F, part.IsMechanismLevel .cd F (τ (fX := fX) (fA1 := fA1) (fA2 := fA2))) ∧ part.IsBoxFull :=
+  have h := (Partition.theorem51_cd high_out inputs_inhabited τ).2
+    ⟨petition_isConstructive, part_isExtraSimple, part_isStronglyFull.isBoxFull⟩
+  ⟨h, ((Partition.theorem51_cd high_out inputs_inhabited τ).1 h).2.2⟩
+
+/-- **Lemma 52 in `Markov(S)` applies, in both directions**: the pruning of `π^S(D_H)` is a
+network diagram, and from that alone the box images are normalised network diagrams in
+`Markov(S)` and the partition is extra-simple. -/
+theorem lemma52_markov_sanity :
+    ((high.doDiagram ∅ {X | high.IsOutput X}).subst
+        (Partition.canonicalBoxes part_isSimple)).prune.IsNetwork ∧
+      part.IsPrunedNetworkMap (Partition.canonicalBoxes part_isSimple) ∧ part.IsExtraSimple :=
+  have hF := Partition.canonicalBoxes_isNormalisedNetworkMap part_isSimple
+  have h := (Partition.lemma52_markov high_out).1 ⟨hF.isPrunedNetworkMap, part_isExtraSimple⟩
+  ⟨h, (Partition.lemma52_markov high_out).2 h⟩
 
 /-- **Definition 24 as a run equation applies**: `τ` of the low-level run opened at the voters
 of `T` is the high-level run opened at `T`. -/

@@ -1,12 +1,14 @@
-import LeanInterp.CompositionalAbstraction.Free.MechanismCD
+import LeanInterp.CompositionalAbstraction.Free.Theorem51
 import Mathlib.Tactic.DeriveFintype
 
 /-!
-# Fullness does not suffice in `CD(S)` (a counterexample to Proposition 67)
+# Fullness does not suffice in `CD(S)` (counterexamples to Proposition 67 and Theorem 51)
 
 Proposition 67 of Lorenz and Tull claims that, in the free cd-category `CD(S)`, Equation (52)
-holds for every Do-query as soon as the partition is extra-simple and full. This file shows that
-the claim fails, and checks the corrected statement on a nearby example.
+holds for every Do-query as soon as the partition is extra-simple and full. Theorem 51 builds on
+it: a constructive abstraction whose partition is extra-simple and full should be mechanism-level
+in `CD(S)`. This file shows that both claims fail, and checks the corrected statements on a nearby
+example.
 
 ## The models
 
@@ -26,6 +28,12 @@ only `z`. In the query `(X' | V_in, Do(Z))` the diagram `|Q|_H` contains `c_X` a
 `π^S(|Q|_H)` contains a box `c_w` whose output is discarded, while `|π(Q)|_L` has the single box
 `c_x'`. In `CD(S)` a discarded box cannot be deleted, so the two diagrams differ.
 
+For Theorem 51 we add models in `Type`: `X = f(I)`, `Z = g(X)`, `X' = h(Z)` at the high level,
+where the mechanism of `X'` ignores its parent `X`, and `w = f(i)`, `z = g(w)`, `x' = h(z)` at the
+low level, with `τ` the identity on each one-variable cell. This is a constructive abstraction,
+and it meets every hypothesis of Theorem 51. But Equation (52) fails in `CD(S)` for every choice
+of box images, so the abstraction is not mechanism-level in `CD(S)`.
+
 When `x'` also reads `w` (the **strong** variant, `Pa(x') = {w, z}`), the partition is strongly
 full and Equation (52) holds in `CD(S)` (`Partition.square_cd_of`).
 
@@ -33,10 +41,12 @@ full and Equation (52) holds in `CD(S)` (`Partition.square_cd_of`).
 
 * `high`, `low`, `part`, `boxes`: the signatures, the partition, and the box images.
 * `part_isExtraSimple`, `part_isFull`: the hypotheses of the paper's claim hold.
-* `not_squareCD`: Equation (52) fails in `CD(S)`.
-* `squareMarkov`: it holds in `Markov(S)`, as Proposition 67 says.
-* `part_isStronglyFull`, `squareCD_strong`: in the strong variant our corrected condition holds,
-  and so does Equation (52) in `CD(S)`.
+* `not_squareCD_any`, `not_squareCD`: Equation (52) fails in `CD(S)`, for any box images.
+* `not_part_isBoxFull`: the partition is not box-full, as the corrected Proposition 67 predicts.
+* `squareMarkov`: Equation (52) holds in `Markov(S)`, as Proposition 67 says.
+* `isConstructive`, `not_theorem51_cd`: Theorem 51 (2) ⇒ (1) fails in `CD(S)`.
+* `part_isStronglyFull`, `part_isBoxFull`, `squareCD_strong`: in the strong variant our corrected
+  conditions hold, and so does Equation (52) in `CD(S)`.
 -/
 
 namespace CompositionalAbstraction.Free.Examples.FullNotEnough
@@ -251,35 +261,39 @@ theorem lowDo_node_eq (n : ((part false).lowDo {HV.z} {HV.x'}).Node) : n.val = .
   cases v <;> simp_all [reach_i, reach_w, reach_z, reach_x', Partition.cells, cellSet, part, cell,
     OpenSignature.inputSet, high, low]
 
-/-- **Equation (52) fails in `CD(S)`.** The query `(X' | V_in, Do(Z))` has `π^S(|Q|_H)` with two
-boxes, `c_x'` and the discarded `c_w`, while `|π(Q)|_L` has one. So the paper's claim that an
-extra-simple and full partition satisfies Equation (52) in `CD(S)` is false. -/
-theorem not_squareCD : ¬ (part false).SquareCD (boxes false) := by
+/-- **Equation (52) fails in `CD(S)`, for every choice of box images.** In the query
+`(X' | V_in, Do(Z))`, the diagram `π^S(|Q|_H)` has a box producing `x'` inside `π^S(c_X')` and a
+box producing `w` inside `π^S(c_X)`, whatever the box images are. But `|π(Q)|_L` has only one
+box, `c_x'`. So no functor `π^S` makes the square commute in `CD(S)`. -/
+theorem not_squareCD_any
+    (F : BoxMap (low false).toCausalSignature high.toCausalSignature (part false).cell) :
+    ¬ (part false).SquareCD F := by
   intro h
   obtain ⟨i⟩ := h {HV.z} {HV.x'} query
-  let nX' : (high.doDiagram {HV.z} {HV.x'}).Node := Partition.doNode x'_notMem rfl
+  let D := high.doDiagram {HV.z} {HV.x'}
+  let nX' : D.Node := Partition.doNode x'_notMem rfl
   obtain ⟨m, hm, -⟩ := high.doDiagram_arg nX' (Y := HV.x) (by simp [high, HV.parents, nX'])
     (by simp [OpenSignature.inputSet, high])
-  have hw : (lowSig false).ReachesAvoiding ((part false).cells (high.parentSet m.val))
-      ((part false).cells {m.val}) .w := by
-    rw [hm, reach_w]
-    simp [Partition.cells, cellSet, part, cell, CausalSignature.parentSet, high, HV.parents]
-  have hx' : (lowSig false).ReachesAvoiding ((part false).cells (high.parentSet HV.x'))
-      ((part false).cells {HV.x'}) .x' := by
-    rw [reach_x']
-    simp [Partition.cells, cellSet, part, cell, CausalSignature.parentSet, high, HV.parents]
-  let p₁ : ((high.doDiagram {HV.z} {HV.x'}).subst (boxes false)).Node := ⟨nX', ⟨.x', hx'⟩⟩
-  let p₂ : ((high.doDiagram {HV.z} {HV.x'}).subst (boxes false)).Node := ⟨m, ⟨.w, hw⟩⟩
-  have hne : p₁ ≠ p₂ := by
+  have hmx : D.label m = HV.x := hm
+  obtain ⟨k₁, -⟩ := (part false).exists_out_eq_inr F (D.label_box nX')
+    ⟨LV.x', mem_cellSet_singleton.2 rfl⟩
+  obtain ⟨k₂, -⟩ := (part false).exists_out_eq_inr F (D.label_box m)
+    ⟨LV.w, mem_cellSet_singleton.2 (by rw [hmx]; rfl)⟩
+  have hne : (⟨nX', k₁⟩ : (D.subst F).Node) ≠ ⟨m, k₂⟩ := by
     intro h'
-    have := congrArg (fun p : ((high.doDiagram {HV.z} {HV.x'}).subst (boxes false)).Node ↦
-      p.1.val) h'
-    simp only [p₁, p₂, nX'] at this
-    rw [hm] at this
-    cases this
-  apply hne
-  apply i.equiv.injective
-  exact Subtype.ext ((lowDo_node_eq _).trans (lowDo_node_eq _).symm)
+    have hval : HV.x' = m.val := congrArg (fun p : (D.subst F).Node ↦ p.1.val) h'
+    exact absurd (hval.trans hm) (by decide)
+  exact hne (i.equiv.injective (Subtype.ext ((lowDo_node_eq _).trans (lowDo_node_eq _).symm)))
+
+/-- **Equation (52) fails in `CD(S)`** for the box images of Remark 56. So the paper's claim that
+an extra-simple and full partition satisfies Equation (52) in `CD(S)` is false. -/
+theorem not_squareCD : ¬ (part false).SquareCD (boxes false) :=
+  not_squareCD_any (boxes false)
+
+/-- **The partition is not box-full**: `w ∈ π(X)` feeds `π^S(c_X')` only through `z`, which is not
+in `α(X')`. This agrees with the corrected Proposition 67 (`Partition.square_cd_iff`). -/
+theorem not_part_isBoxFull : ¬ (part false).IsBoxFull := fun h ↦
+  not_squareCD (Partition.square_cd_of_isBoxFull boxes_isNormalisedNetworkMap part_isExtraSimple h)
 
 /-- **Equation (52) holds in `Markov(S)`**, as Proposition 67 says, since the partition is
 extra-simple. This is also a sanity check: the hypotheses of `square_markov_of_isExtraSimple`
@@ -316,20 +330,121 @@ intermediate box. -/
 theorem squareCD_strong : (part true).SquareCD (boxes true) :=
   Partition.square_cd_of boxes_isNormalisedNetworkMap part_isExtraSimple part_isStronglyFull
 
+/-- **The strong variant is box-full**, so it also meets the exact condition of the corrected
+Proposition 67 (`Partition.square_cd_iff`). -/
+theorem part_isBoxFull : (part true).IsBoxFull :=
+  part_isStronglyFull.isBoxFull
 
 /-! ## Sanity checks for the necessity theorems of Proposition 67 -/
 
-/-- **The necessity halves of Proposition 67 apply to the strong variant**: its box images are
-normalised network diagrams, every high-level non-input is an output, and Equation (52) holds in
-all three structure categories, so the theorems give simple, extra-simple and full. -/
-theorem necessity_sanity :
-    (part true).IsSimple ∧ (part true).IsExtraSimple ∧ (part true).IsFull :=
-  ⟨Partition.isSimple_of_square_cart boxes_isNormalisedNetworkMap high_out squareCart,
-    Partition.isExtraSimple_of_square_cd boxes_isNormalisedNetworkMap high_out squareCD_strong,
-    Partition.isFull_of_square_cd high_out squareCD_strong⟩
+/-- **The necessity halves of Proposition 67 apply to the strong variant**: every high-level
+non-input is an output, and Equation (52) holds in all three structure categories, so the
+theorems give simple, extra-simple, full and box-full. -/
+theorem necessity_sanity : (part true).IsSimple ∧ (part true).IsExtraSimple ∧
+    (part true).IsFull ∧ (part true).IsBoxFull :=
+  ⟨Partition.isSimple_of_square_cart high_out squareCart,
+    Partition.isExtraSimple_of_square_cd high_out squareCD_strong,
+    Partition.isFull_of_square_cd high_out squareCD_strong,
+    Partition.isBoxFull_of_square_cd high_out squareCD_strong⟩
 
 /-- The `Markov(S)` necessity theorem applies as well. -/
 theorem markov_necessity_sanity : (part s).IsExtraSimple :=
-  Partition.isExtraSimple_of_square_markov boxes_isNormalisedNetworkMap high_out squareMarkov
+  Partition.isExtraSimple_of_square_markov high_out squareMarkov
+
+/-- **The derivation of the box images applies**: Equation (52) in `CD(S)` for the strong
+variant, and in `Markov(S)` for both variants, gives box images that are normalised network
+diagrams, as Proposition 67 derives. -/
+theorem boxes_sanity : (part true).IsNormalisedNetworkMap (boxes true) ∧
+    (part s).IsPrunedNetworkMap (boxes s) :=
+  ⟨Partition.isNormalisedNetworkMap_of_square_cd high_out squareCD_strong,
+    Partition.isPrunedNetworkMap_of_square_markov high_out squareMarkov⟩
+
+/-! ## Theorem 51 fails in `CD(S)` -/
+
+section Models
+
+variable (f g h : ℕ → ℕ)
+
+/-- The low-level mechanisms of the original variant: `w = f(i)`, `z = g(w)`, `x' = h(z)`. -/
+def lowMech : ∀ V : LV, ¬ V = .i → (∀ _ : Fin (LV.parents false V).length, ℕ) → ℕ
+  | .w, _, p => f (p ⟨0, by simp [LV.parents]⟩)
+  | .z, _, p => g (p ⟨0, by simp [LV.parents]⟩)
+  | .x', _, p => h (p ⟨0, by simp [LV.parents]⟩)
+  | .i, hi, _ => absurd rfl hi
+
+/-- The low-level model in `Type`, with values in `ℕ`. -/
+abbrev ML : FreeCart.TypeModel (low false).toCausalSignature where
+  Val _ := ℕ
+  mech := lowMech f g h
+
+/-- The high-level mechanisms: `X = f(I)`, `Z = g(X)`, and `X' = h(Z)`. The mechanism of `X'`
+has both parents `X` and `Z` as inputs, as the signature requires, but ignores `X`. A causal
+model may do so: Definition 10 asks only for a channel `Pa(X') → X'`. -/
+def highMech : ∀ V : HV, ¬ V = .i → (∀ _ : Fin (HV.parents V).length, ℕ) → ℕ
+  | .x, _, p => f (p ⟨0, by simp [HV.parents]⟩)
+  | .z, _, p => g (p ⟨0, by simp [HV.parents]⟩)
+  | .x', _, p => h (p ⟨1, by simp [HV.parents]⟩)
+  | .i, hi, _ => absurd rfl hi
+
+/-- The high-level model in `Type`, with values in `ℕ`. -/
+abbrev MH : FreeCart.TypeModel high.toCausalSignature where
+  Val _ := ℕ
+  mech := highMech f g h
+
+end Models
+
+/-- The low-level variable in the cell of each high-level variable. -/
+def lowOf : HV → LV
+  | .i => .i
+  | .x => .w
+  | .z => .z
+  | .x' => .x'
+
+/-- Each high-level variable owns the low-level variable `lowOf X`. -/
+theorem mem_cells_lowOf (X : HV) : lowOf X ∈ (part false).cells {X} := by
+  cases X <;> exact mem_cellSet_singleton.2 rfl
+
+variable {f g h : ℕ → ℕ}
+
+/-- The map `τ`: each cell has one variable, and `τ` reads it. -/
+def τ : Partition.TauMap (part false) (ML f g h) (MH f g h) :=
+  fun X u ↦ u ⟨lowOf X, mem_cells_lowOf X⟩
+
+/-- A low-level variable `lowOf X` lies in the cell of `T` only if `X ∈ T`. -/
+theorem lowOf_mem_cells {X : HV} {T : Set HV} (h : lowOf X ∈ (part false).cells T) : X ∈ T := by
+  obtain ⟨Y, hY, hXY⟩ := h
+  cases X <;> cases Y <;> first | exact hY | cases hXY
+
+/-- **The abstraction is constructive.** The two models compute the same values along the chain
+`I → X → Z → X'`, and opening a high-level variable opens its cell. -/
+theorem isConstructive : (part false).IsConstructive (τ (f := f) (g := g) (h := h)) := by
+  intro T r hr X hX hXT
+  have hcell : lowOf X ∉ (part false).cells T := fun hT ↦ hXT (lowOf_mem_cells hT)
+  cases X with
+  | i => exact absurd rfl hX
+  | x => exact hr LV.w (by decide) hcell
+  | z => exact hr LV.z (by decide) hcell
+  | x' => exact hr LV.x' (by decide) hcell
+
+/-- **Theorem 51 (2) ⇒ (1) fails in `CD(S)`.** The abstraction is constructive, every high-level
+non-input is an output, every low-level input has a value, and the partition is extra-simple
+and full, so it is structurally well-behaved for `CD(S)` (Definition 50). Yet no choice of box
+images makes it mechanism-level in `CD(S)`, since Equation (52) fails for every box map. -/
+theorem not_theorem51_cd :
+    (∀ X, ¬ high.IsInput X → high.IsOutput X) ∧
+    (∀ v, (low false).IsInput v → Nonempty ((ML f g h).Val v)) ∧
+    (part false).IsConstructive (τ (f := f) (g := g) (h := h)) ∧
+    (part false).IsWellBehaved .cd ∧
+    ¬ ∃ F, (part false).IsMechanismLevel .cd F (τ (f := f) (g := g) (h := h)) :=
+  ⟨high_out, fun _ _ ↦ ⟨0⟩, isConstructive, ⟨part_isExtraSimple, part_isFull⟩,
+    fun ⟨F, hF⟩ ↦ not_squareCD_any F hF.1⟩
+
+/-- In `Markov(S)`, where discarded boxes may be deleted, the same abstraction is mechanism-level,
+as Theorem 51 says. -/
+theorem mechanismLevel_markov :
+    ∃ F, (part false).IsMechanismLevel .markov F (τ (f := f) (g := g) (h := h)) :=
+  (Partition.theorem51 (ML := ML f g h) .markov (fun h ↦ by cases h) high_out
+    (fun _ _ ↦ ⟨0⟩) _).2
+    ⟨isConstructive, part_isExtraSimple⟩
 
 end CompositionalAbstraction.Free.Examples.FullNotEnough

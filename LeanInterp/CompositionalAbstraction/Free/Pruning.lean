@@ -28,11 +28,6 @@ namespace Diagram
 
 variable {S : CausalSignature.{u}} {A B : Set S.Var} (D : Diagram S A B)
 
-/-- A node that feeds a node with a path to an output has a path to an output. -/
-theorem reaches_of_feeds {m n : D.Node} (h : D.Feeds m n) (hn : D.Reaches n) : D.Reaches m := by
-  obtain ⟨b, k, hk, hnk⟩ := hn
-  exact ⟨b, k, hk, ReflTransGen.head h hnk⟩
-
 /-- A source of `D`, read as a source of the pruned diagram. -/
 def pruneSrc : (s : A ⊕ D.Node) → (∀ m, s = Sum.inr m → D.Reaches m) → A ⊕ {n // D.Reaches n}
   | .inl a, _ => Sum.inl a
