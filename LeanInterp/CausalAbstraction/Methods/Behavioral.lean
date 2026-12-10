@@ -1,4 +1,4 @@
-import LeanInterp.CausalAbstraction.Interchange
+import LeanInterp.CausalAbstraction.Methods.Patching
 
 /-!
 # Behavioral methods (Geiger et al., Section 3.3)
@@ -14,8 +14,16 @@ expectation, and the similarity compares outputs (`lime_eq_approximationScore`).
 **Integrated gradients** (Section 3.3.2, Definition 50) attributes the change of an output to the
 coordinates of a hidden vector. We prove its **completeness axiom** for every continuously
 differentiable output function (`sum_integratedGradient`): the attributions add up to the change
-of output. Remark 51 follows (`remark51`): with an interchange intervention as the baseline, the
-attributions compute the output of the interchange intervention.
+of output. Remark 51 follows. First for the output as a function of the hidden vector
+(`remark51`). Then for a network given as a causal model (`remark51_interchange`): with the hidden
+vector of a source input as the baseline, the base output minus the attributions is the output of
+the interchange intervention `IntInv(M, ⟨x'⟩, ⟨Y⟩)` on the base input.
+
+## Main declarations
+
+* `limeFidelity`, `lime_eq_approximationScore`: Definition 49 and Section 3.3.1.
+* `integratedGradient`, `sum_integratedGradient`: Definition 50 and its completeness axiom.
+* `remark51`, `remark51_interchange`: Remark 51.
 -/
 
 namespace CausalAbstraction
@@ -107,7 +115,8 @@ theorem sum_integratedGradient {f : (Fin n → ℝ) → ℝ} (hf : ContDiff ℝ 
   have hcont : ∀ e, Continuous fun δ ↦ fderiv ℝ f (igPath y y' δ) e := fun e ↦
     ((hf.continuous_fderiv one_ne_zero).comp (continuous_igPath y y')).clm_apply continuous_const
   have hderiv : ∀ δ, HasDerivAt (f ∘ igPath y y') (fderiv ℝ f (igPath y y' δ) (y - y')) δ :=
-    fun δ ↦ ((hf.differentiable one_ne_zero) _).hasFDerivAt.comp_hasDerivAt δ (hasDerivAt_igPath y y' δ)
+    fun δ ↦ ((hf.differentiable one_ne_zero) _).hasFDerivAt.comp_hasDerivAt δ
+      (hasDerivAt_igPath y y' δ)
   have hftc : ∫ δ in (0 : ℝ)..1, fderiv ℝ f (igPath y y' δ) (y - y') = f y - f y' := by
     rw [integral_eq_sub_of_hasDerivAt (fun δ _ ↦ hderiv δ)
       ((hcont _).intervalIntegrable _ _)]
@@ -136,6 +145,122 @@ theorem remark51 {f : (Fin n → ℝ) → ℝ} (hf : ContDiff ℝ 1 f) (y y' : F
     f y' = f y - ∑ i, integratedGradient f y y' i := by
   rw [sum_integratedGradient hf]
   ring
+
+/-! ## Remark 51 for a network -/
+
+section Network
+
+variable {V : Type u} (M : CausalModel fun _ : V ↦ ℝ) (hidden : Fin n → V)
+
+open Classical in
+/-- Fix the hidden vector `Y` (the neurons `hidden i`) to the values `y`. -/
+noncomputable def hiddenSetting (y : Fin n → ℝ) : PartialSetting fun _ : V ↦ ℝ :=
+  fun X ↦ if h : ∃ i, hidden i = X then some (y h.choose) else none
+
+/-- Read the hidden vector `Proj_Y` off a total setting. -/
+def hiddenVector (v : TotalSetting fun _ : V ↦ ℝ) : Fin n → ℝ := fun i ↦ v (hidden i)
+
+/-- The output of the network on the input `x` when the hidden vector is fixed to `y`: the
+function `y ↦ Proj_{X_Out}(M_{x ∪ y})` that Definition 50 differentiates. -/
+noncomputable def patchedOutput (out : TotalSetting (fun _ : V ↦ ℝ) → ℝ)
+    (x : PartialSetting fun _ : V ↦ ℝ) (y : Fin n → ℝ) : ℝ :=
+  out (M.intervene (hard (x * hiddenSetting hidden y))).solve
+
+/-- Fixing the hidden vector to the values it has in a setting agrees with that setting. -/
+theorem hiddenSetting_agreesWith (v : TotalSetting fun _ : V ↦ ℝ) :
+    (hiddenSetting hidden (hiddenVector hidden v)).AgreesWith v := by
+  intro X x hX
+  simp only [hiddenSetting] at hX
+  split_ifs at hX with h
+  cases hX
+  simp only [hiddenVector]
+  rw [h.choose_spec]
+
+/-- The interchange intervention `IntInv(M, ⟨x'⟩, ⟨Y⟩)` fixes the hidden vector to its value on
+the source input `x'`. -/
+theorem interchange_eq_hiddenSetting (x' : PartialSetting fun _ : V ↦ ℝ) :
+    interchangeIntervention M (fun _ ↦ x') (singleTarget (Set.range hidden)) =
+      hiddenSetting hidden (hiddenVector hidden (M.intervene (hard x')).solve) := by
+  classical
+  funext X
+  by_cases h : ∃ i, hidden i = X
+  · simp only [interchangeIntervention, singleTarget, Set.mem_range, h, ite_true, Option.map_some,
+      hiddenSetting, dite_true, hiddenVector]
+    rw [h.choose_spec]
+  · simp [interchangeIntervention, singleTarget, Set.mem_range, h, hiddenSetting]
+
+/-- **Remark 51 (integrated gradients compute interchange interventions).** Let `M` be a recursive
+network, `x` a base input and `x'` a source input. Take as baseline the hidden vector `y'` of the
+source run. If the output is continuously differentiable in the hidden vector, the output of the
+interchange intervention `IntInv(M, ⟨x'⟩, ⟨Y⟩)` on the base input is the base output minus the
+integrated gradients of the base hidden vector against `y'`. -/
+theorem remark51_interchange (hM : M.IsRecursive) (out : TotalSetting (fun _ : V ↦ ℝ) → ℝ)
+    (x x' : PartialSetting fun _ : V ↦ ℝ) (hf : ContDiff ℝ 1 (patchedOutput M hidden out x)) :
+    out (M.intervene (hard
+        (x * interchangeIntervention M (fun _ ↦ x') (singleTarget (Set.range hidden))))).solve =
+      out (M.intervene (hard x)).solve -
+        ∑ i, integratedGradient (patchedOutput M hidden out x)
+          (hiddenVector hidden (M.intervene (hard x)).solve)
+          (hiddenVector hidden (M.intervene (hard x')).solve) i := by
+  have hbase : out (M.intervene (hard x)).solve =
+      patchedOutput M hidden out x (hiddenVector hidden (M.intervene (hard x)).solve) := by
+    rw [patchedOutput, solve_hard_mul_of_agreesWith (hM.hard x).existsUnique_solution
+      (hM.hard _).existsUnique_solution (hiddenSetting_agreesWith hidden _)]
+  rw [interchange_eq_hiddenSetting, hbase]
+  exact remark51 hf _ _
+
+/-! ### A concrete network -/
+
+/-- A three-neuron network: the input `0` defaults to `0`, the hidden neuron `1` copies it and the
+output `2` squares the hidden neuron. -/
+def squareNet : CausalModel fun _ : Fin 3 ↦ ℝ :=
+  ⟨fun X v ↦ match X with
+    | 0 => 0
+    | 1 => v 0
+    | 2 => v 1 * v 1⟩
+
+/-- The run of `squareNet` under a hard intervention. -/
+def squareRun (i : PartialSetting fun _ : Fin 3 ↦ ℝ) : TotalSetting fun _ : Fin 3 ↦ ℝ :=
+  let a := (i 0).getD 0
+  let b := (i 1).getD a
+  let c := (i 2).getD (b * b)
+  fun X ↦ match X with
+    | 0 => a
+    | 1 => b
+    | 2 => c
+
+/-- `squareNet` is recursive along the order of `Fin 3`. -/
+theorem squareNet_isRecursive : squareNet.IsRecursive := by
+  refine ⟨(· < ·), (measure Fin.val).wf, fun X v w h ↦ ?_⟩
+  match X with
+  | 0 => rfl
+  | 1 => exact h 0 (by decide)
+  | 2 => change v 1 * v 1 = w 1 * w 1; rw [h 1 (by decide)]
+
+/-- The run solves `squareNet`. -/
+theorem solve_squareNet (i : PartialSetting fun _ : Fin 3 ↦ ℝ) :
+    (squareNet.intervene (hard i)).solve = squareRun i := by
+  refine CausalModel.solve_eq _ (squareNet_isRecursive.hard i).existsUnique_solution ?_
+  rw [mem_solutions_hard]
+  refine ⟨fun X x hX ↦ ?_, fun X hX ↦ ?_⟩ <;>
+    match X with
+    | 0 | 1 | 2 => simp [squareRun, hX, squareNet]
+
+/-- **Sanity check for Remark 51.** In `squareNet`, with the hidden neuron `1` and the output
+neuron `2`, the output on an input `x` that does not fix the output is `y²` as a function of the
+hidden value `y`, which is continuously differentiable. So `remark51_interchange` applies. -/
+theorem squareNet_contDiff (x : PartialSetting fun _ : Fin 3 ↦ ℝ) (hx : x 2 = none) :
+    ContDiff ℝ 1 (patchedOutput squareNet (fun _ : Fin 1 ↦ (1 : Fin 3)) (fun v ↦ v 2) x) := by
+  have : patchedOutput squareNet (fun _ : Fin 1 ↦ (1 : Fin 3)) (fun v ↦ v 2) x =
+      fun y ↦ y 0 * y 0 := by
+    funext y
+    have hy : ∀ a : Fin 1, y a = y 0 := fun a ↦ by rw [Subsingleton.elim a 0]
+    simp [patchedOutput, solve_squareNet, squareRun, hiddenSetting, PartialSetting.mul_apply, hx,
+      hy]
+  rw [this]
+  fun_prop
+
+end Network
 
 end IntegratedGradients
 

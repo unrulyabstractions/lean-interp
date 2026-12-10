@@ -25,6 +25,10 @@ import LeanInterp.CausalAbstraction.Examples.BubbleSortMarginal
 import LeanInterp.CausalAbstraction.Methods.Behavioral
 import LeanInterp.CausalAbstraction.Methods.Features
 import LeanInterp.CausalAbstraction.Methods.Patching
+import LeanInterp.CausalAbstraction.Methods.Mediation
+import LeanInterp.CausalAbstraction.Methods.MediationRemark
+import LeanInterp.CausalAbstraction.Methods.MediationExamples
+import LeanInterp.CausalAbstraction.Methods.Concepts
 import LeanInterp.CausalAbstraction.Methods.Ablation
 import LeanInterp.CausalAbstraction.Methods.Steering
 
@@ -62,7 +66,11 @@ every definition and result of the paper to its Lean name.
 * `Examples.BubbleSort*`: the bubble sort model with infinitely many variables (Section 2.7).
 * `Methods.Behavioral`: LIME and integrated gradients (Section 3.3).
 * `Methods.Features`: modular features and feature learning as bijective translation (3.1, 3.6).
+* `Methods.Concepts`: the marginalized model and the effect of a real-world concept (3.3.3).
 * `Methods.Patching`: activation patching, causal mediation, path patching (Section 3.4).
+* `Methods.Mediation`: the three-variable chain model of Remark 53 abstracts the network.
+* `Methods.MediationRemark`: Remark 53, complete mediation versus a missing direct edge.
+* `Methods.MediationExamples`: three-neuron examples, the failed converse and cancellation.
 * `Methods.Ablation`: ablation as abstraction by a collider (Section 3.5).
 * `Methods.Steering`: activation steering (Section 3.7).
 -/
