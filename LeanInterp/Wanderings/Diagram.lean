@@ -33,7 +33,8 @@ Main declarations:
   data as such a transformation.
 * `strictTransformation`: Equation 5.17. Under perfect transport the interpretation is a
   strict natural transformation `diag 𝔼_t ⟶ diag 𝔼_p` in `[𝒮, Cat]`.
-* `InterpretationExtendsToOplax`: footnote 32, stated as an open claim.
+* `InterpretationExtendsToOplax`: the statement of footnote 32. It is proved in
+  `LeanInterp/Wanderings/Oplax.lean` (`interpretationExtendsToOplax`).
 -/
 
 namespace Wanderings
@@ -293,17 +294,18 @@ theorem Interpretation.PerfectTransport.toNatTrans_app_index {inputTransport : X
       predictionTransport) :
     h.toNatTrans.app ShapeObject.index = 𝟙 (Cat.of Index) := rfl
 
-/-! ### Footnote 32 (open) -/
+/-! ### Footnote 32 (the statement; the proof is in `Oplax.lean`) -/
 
-/-- **Footnote 32 (stated, not proved here).** "This is an oplax natural transformation, so
+/-- **Footnote 32 (statement).** "This is an oplax natural transformation, so
 interpretations are the arrows of the oplax version of `[𝒮, Cat]`."
 
 Our precise reading, in Mathlib's terms. Each diagram `𝒮 → Cat` is an oplax functor
 `LocallyDiscrete 𝒮 → Cat` (`Functor.toOplaxFunctor'`). The claim is that every
 interpretation extends to an `Oplax.OplaxTrans` between them whose components are the
 transports and whose 2-cells at the generating arrows are the gaps. The 2-cells at longer
-paths come from pasting the generator 2-cells; what remains is to check Mathlib's
-coherence axioms (`naturality_id`, `naturality_comp`) for that pasting. -/
+paths come from pasting the generator 2-cells, and Mathlib's coherence axioms
+(`naturality_naturality`, `naturality_id`, `naturality_comp`) must hold for that pasting.
+The theorem `interpretationExtendsToOplax` in `Oplax.lean` proves this claim. -/
 def InterpretationExtendsToOplax : Prop :=
   ∀ {Index Xt Yt Zt Xp Yp Zp : Type u} [Category.{v} Index] [Category.{v} Xt]
     [Category.{v} Yt] [Category.{v} Zt] [Category.{v} Xp] [Category.{v} Yp] [Category.{v} Zp]
