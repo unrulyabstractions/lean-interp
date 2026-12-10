@@ -169,28 +169,45 @@ end Expectation
 
 /-! ## Sanity check -/
 
-/-- An observational distribution on two micro states: `true` with probability `3/4`, `false`
-with probability `1/4`. -/
-noncomputable def threeQuarters : PMF Bool :=
-  PMF.ofFintype (fun b ↦ if b then 3 / 4 else 1 / 4) (by
-    rw [Fintype.sum_bool, ite_eq_left rfl, ite_eq_right Bool.false_ne_true,
-      ENNReal.div_add_div_same]
-    norm_num
-    exact ENNReal.div_self (by norm_num) (by norm_num))
+/-- An observational distribution on three micro states `0, 1, 2`, with probabilities `1/4`,
+`1/4` and `1/2`. -/
+noncomputable def quarterQuarterHalf : PMF (Fin 3) :=
+  PMF.ofFintype ![1 / 4, 1 / 4, 1 / 2] (by
+    rw [Fin.sum_univ_three]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons]
+    -- Compare the real numbers `1/4 + 1/4 + 1/2` and `1`.
+    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) ENNReal.one_ne_top,
+      ENNReal.toReal_add (by finiteness) (by finiteness),
+      ENNReal.toReal_add (by finiteness) (by finiteness)]
+    simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat]
+    norm_num)
 
-/-- The macro value `()` is reachable under `threeQuarters`. -/
-theorem threeQuarters_reachable : Reachable threeQuarters (fun _ ↦ ()) () :=
-  ⟨true, by simp [threeQuarters], rfl⟩
+/-- The aggregation of the example: states `0` and `1` aggregate to `true`, state `2` to `false`. -/
+def notTwo (i : Fin 3) : Bool := decide (i ≠ 2)
 
-/-- **Sanity check.** Both micro states of `threeQuarters` aggregate to the single macro value
-`()`, which is reachable (`threeQuarters_reachable`). The stochastic intervention is not a point
-mass: it keeps both micro states, so the ambiguity of implementations is real. -/
-theorem support_stochasticIntervention_threeQuarters :
-    (stochasticIntervention threeQuarters (fun _ ↦ ()) () threeQuarters_reachable).support =
-      Set.univ := by
+/-- The macro value `true` is reachable: state `0` has positive probability. -/
+theorem quarterQuarterHalf_reachable : Reachable quarterQuarterHalf notTwo true :=
+  ⟨0, by simp [quarterQuarterHalf], by decide⟩
+
+/-- **Sanity check, support.** The stochastic intervention for `do(X̄ := true)` keeps exactly the
+two micro states of the fiber, `0` and `1`, and drops state `2`. So it conditions on a proper
+fiber, and it is not a point mass. -/
+theorem support_stochasticIntervention_quarterQuarterHalf :
+    (stochasticIntervention quarterQuarterHalf notTwo true quarterQuarterHalf_reachable).support =
+      {0, 1} := by
   rw [support_stochasticIntervention]
-  ext b
-  cases b <;> simp [threeQuarters]
+  ext i
+  fin_cases i <;> simp [quarterQuarterHalf, notTwo]
+
+/-- **Sanity check, weights.** Under the stochastic intervention state `0` has probability `1/2`:
+its observational weight `1/4`, renormalized by the mass `1/2` of the fiber. -/
+theorem expectation_stochasticIntervention_quarterQuarterHalf :
+    expectation (stochasticIntervention quarterQuarterHalf notTwo true quarterQuarterHalf_reachable)
+      (fun i ↦ if i = 0 then 1 else 0) = 1 / 2 := by
+  rw [expectation_stochasticIntervention]
+  simp [Finset.sum_filter, Fin.sum_univ_three, quarterQuarterHalf, notTwo]
+  norm_num
 
 end Stochastic
 

@@ -11,9 +11,11 @@ along it, then for `j h ≤ T`
   `‖x̂_j - x(j h)‖ ≤ (B h / 2) ((1 + h K)^j - 1) ≤ (B / 2) (e^{K T} - 1) h`.
 
 So the error is `O(h)`. This is the Euler part of the paper's proof of Theorem 6, for one
-trajectory, that is one noise value. The paper also makes the constant uniform over a compact set
-of noise values; we do not prove that step. `Theorem6.lean` takes uniform constants as hypotheses
-and combines this bound with the intervention bound. The proof has three steps.
+trajectory, that is one noise value. `exists_euler_error_le_uniform` makes the constant uniform
+over a compact set of noise values. It assumes, as the paper's proof uses, that the trajectories
+depend continuously on the noise. `Theorem6.lean` combines the bound with the intervention bound.
+
+The proof for one trajectory has three steps.
 
 1. **Local truncation error.** One exact step differs from one Euler step by at most
    `K B h² / 2`, because the velocity along the trajectory changes at rate at most `K B`.
@@ -30,6 +32,8 @@ tube as long as `h` is small, which is the paper's "for sufficiently small `h`".
 * `euler_error_le`, `euler_error_le_mul`: the global error bound.
 * `exists_euler_error_le`: for a locally Lipschitz field on a proper space, the error is at most
   `C h` for every small enough step `h`.
+* `exists_euler_error_le_uniform`: the same, with one `C` for a compact set of noise values, given
+  continuous dependence of the trajectories on the noise.
 -/
 
 namespace ConstructiveAbstraction
@@ -212,6 +216,49 @@ theorem exists_euler_error_le [ProperSpace E] (hV : LocallyLipschitz V)
       _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
   exact euler_error_le_mul hK hs hB hS hh hsmall hjT
 
+/-- **The Euler error is `O(h)` uniformly over a compact set of noise values.** This is the Euler
+claim of Theorem 6: `max_j sup_{n ∈ K} ‖ŝ_{jh}(n) - s_{jh}(n)‖ ≤ C_s h` for small `h`. For each
+noise value `n` let `s(n, ·)` solve `x' = V(n, x)` on `[0, T]`. Assume that the trajectories
+depend continuously on the noise, that `V` is jointly continuous, and that on each compact set of
+states the fields `V(n, ·)`, `n ∈ K`, share one Lipschitz constant. Then one constant `C` and one
+`h₀ > 0` work for every `n ∈ K`.
+
+The paper derives the continuous dependence from the smoothness in Theorem 5; we take it as a
+hypothesis. The shared Lipschitz constant holds, for example, when `V` is jointly `C¹`. -/
+theorem exists_euler_error_le_uniform [ProperSpace E] {N : Type*} [TopologicalSpace N]
+    {V : N → E → E} {s : N → ℝ → E} {Kn : Set N} (hKn : IsCompact Kn)
+    (hs : ∀ n ∈ Kn, ∀ t ∈ Icc 0 T, HasDerivWithinAt (s n) (V n (s n t)) (Icc 0 T) t)
+    (hcont : ContinuousOn (fun z : N × ℝ ↦ s z.1 z.2) (Kn ×ˢ Icc 0 T))
+    (hVcont : ContinuousOn (fun z : N × E ↦ V z.1 z.2) (Kn ×ˢ univ))
+    (hlip : ∀ C : Set E, IsCompact C → ∃ L : ℝ≥0, ∀ n ∈ Kn, LipschitzOnWith L (V n) C) :
+    ∃ C h₀ : ℝ, 0 < h₀ ∧ ∀ h, 0 < h → h ≤ h₀ → ∀ n ∈ Kn, ∀ j : ℕ, j * h ≤ T →
+      ‖eulerIterates (V n) h (s n 0) j - s n (j * h)‖ ≤ C * h := by
+  -- All trajectories lie in one compact set; so does the tube of radius 1 around it.
+  have himage : IsCompact ((fun z : N × ℝ ↦ s z.1 z.2) '' (Kn ×ˢ Icc 0 T)) :=
+    (hKn.prod isCompact_Icc).image_of_continuousOn hcont
+  set S := cthickening 1 ((fun z : N × ℝ ↦ s z.1 z.2) '' (Kn ×ˢ Icc 0 T))
+  obtain ⟨K, hK⟩ := hlip S himage.cthickening
+  -- The speed along the trajectories is bounded: `V` is continuous on a compact set.
+  obtain ⟨B₀, hB₀⟩ := (hKn.prod himage).exists_bound_of_continuousOn
+    ((hVcont.mono (prod_mono le_rfl (subset_univ _))).norm)
+  set B := max B₀ 0
+  have hmem : ∀ n ∈ Kn, ∀ t ∈ Icc 0 T, s n t ∈ (fun z : N × ℝ ↦ s z.1 z.2) '' (Kn ×ˢ Icc 0 T) :=
+    fun n hn t ht ↦ ⟨(n, t), ⟨hn, ht⟩, rfl⟩
+  have hB : ∀ n ∈ Kn, ∀ t ∈ Icc 0 T, ‖V n (s n t)‖ ≤ B := fun n hn t ht ↦
+    (le_abs_self _).trans ((hB₀ (n, s n t) ⟨hn, hmem n hn t ht⟩).trans (le_max_left _ _))
+  have hS : ∀ n ∈ Kn, ∀ t ∈ Icc 0 T, ∀ y, ‖y - s n t‖ ≤ 1 → y ∈ S := fun n hn t ht y hy ↦
+    mem_cthickening_of_dist_le y (s n t) 1 _ (hmem n hn t ht) (by rwa [dist_eq_norm])
+  set C := B / 2 * (Real.exp (K * T) - 1)
+  -- Choose `h₀ = 1 / (|C| + 1)`, so that `C h ≤ 1` for `h ≤ h₀`, as in `exists_euler_error_le`.
+  refine ⟨C, 1 / (|C| + 1), by positivity, fun h hh hh₀ n hn j hjT ↦ ?_⟩
+  have hsmall : B * h / 2 * (Real.exp (K * T) - 1) ≤ 1 := by
+    have hCh : B * h / 2 * (Real.exp (K * T) - 1) = C * h := by ring
+    rw [hCh]
+    calc C * h ≤ |C| * h := by gcongr; exact le_abs_self C
+      _ ≤ |C| * (1 / (|C| + 1)) := by gcongr
+      _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
+  exact euler_error_le_mul (hK n hn) (hs n hn) (hB n hn) (hS n hn) hh hsmall hjT
+
 /-- **Sanity check.** `euler_error_le` applies to `x' = x` on `ℝ` with exact solution `eᵗ` on
 `[0, 1]`. The field is 1-Lipschitz everywhere, the speed is at most `e`, and the tube may be the
 whole line. So for every step `h > 0` and every `j` with `j h ≤ 1`, the Euler iterate `x̂_j` is
@@ -225,5 +272,30 @@ theorem euler_exp_sanity {h : ℝ} (hh : 0 < h) (j : ℕ) (hj : j * h ≤ 1) :
   exact euler_error_le (S := univ) (ρ := Real.exp 1 * h / 2 * (Real.exp ((1 : ℝ≥0) * 1) - 1))
     LipschitzWith.id.lipschitzOnWith (fun t _ ↦ (Real.hasDerivAt_exp t).hasDerivWithinAt) hspeed
     (fun _ _ _ _ ↦ mem_univ _) hh le_rfl j hj
+
+/-- **Sanity check.** `exists_euler_error_le_uniform` applies to the family `x' = n x` with
+solutions `e^{n t}`, for noise values `n ∈ [0, 1]` and `T = 1`. The fields differ across the
+family, and one constant `C` bounds the Euler error for all of them. -/
+theorem euler_uniform_sanity :
+    ∃ C h₀ : ℝ, 0 < h₀ ∧ ∀ h, 0 < h → h ≤ h₀ → ∀ n ∈ Icc (0 : ℝ) 1, ∀ j : ℕ, j * h ≤ 1 →
+      ‖eulerIterates (fun x : ℝ ↦ n * x) h (Real.exp (n * 0)) j - Real.exp (n * (j * h))‖ ≤
+        C * h := by
+  have hs : ∀ n ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
+      HasDerivWithinAt (fun t ↦ Real.exp (n * t)) (n * Real.exp (n * t)) (Icc 0 1) t :=
+    fun n _ t _ ↦ by
+      have hd := ((hasDerivAt_id t).const_mul n).exp
+      rw [id_eq, mul_one, mul_comm] at hd
+      exact hd.hasDerivWithinAt
+  -- `x ↦ n x` is 1-Lipschitz for `|n| ≤ 1`.
+  have hlip : ∀ C : Set ℝ, IsCompact C →
+      ∃ L : ℝ≥0, ∀ n ∈ Icc (0 : ℝ) 1, LipschitzOnWith L (fun x ↦ n * x) C := fun C _ ↦
+    ⟨1, fun n hn ↦ (LipschitzWith.of_dist_le_mul fun x y ↦ by
+      rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, NNReal.coe_one]
+      gcongr
+      rw [abs_le]
+      exact ⟨by linarith [hn.1], hn.2⟩).lipschitzOnWith⟩
+  exact exists_euler_error_le_uniform (V := fun n x ↦ n * x) (s := fun n t ↦ Real.exp (n * t))
+    isCompact_Icc hs (Real.continuous_exp.comp (continuous_fst.mul continuous_snd)).continuousOn
+    (continuous_fst.mul continuous_snd).continuousOn hlip
 
 end ConstructiveAbstraction

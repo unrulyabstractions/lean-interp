@@ -150,17 +150,32 @@ theorem block_macroTarget_iff [∀ k, Nonempty (Xs k)] (P : BlockAggregation υ 
       ∀ state, P.toMap (extendBlock kbar i state) = extendMacro kbar ibar (P.toMap state) :=
   ⟨macroTarget_extend P, block_macroTarget_of_extend P⟩
 
-/-- A sum aggregation of two integer micro variables into one macro variable: `p(x) = x₁ + x₂`. -/
-def sumAggregation : BlockAggregation (fun _ : Bool ↦ ()) (fun _ ↦ ℤ) (fun _ : Unit ↦ ℤ) :=
-  ⟨fun _ y ↦ y ⟨true, rfl⟩ + y ⟨false, rfl⟩⟩
+/-- The index map of the example: micro variables `0` and `1` form the block of macro variable
+`false`, and micro variable `2` forms the block of macro variable `true`. -/
+def twoBlocks (k : Fin 3) : Bool := decide (k = 2)
+
+/-- The aggregation of the example: macro variable `false` is `x₀ + x₁`, and macro variable `true`
+is `x₂`. -/
+def sumAggregation : BlockAggregation twoBlocks (fun _ ↦ ℤ) (fun _ ↦ ℤ) :=
+  ⟨fun kbar y ↦ if h : kbar = true then y ⟨2, by simp [twoBlocks, h]⟩
+    else y ⟨0, by simp [twoBlocks, Bool.eq_false_iff.mpr h]⟩ +
+      y ⟨1, by simp [twoBlocks, Bool.eq_false_iff.mpr h]⟩⟩
+
+/-- The block intervention of the example: raise `x₀` by `2` and leave `x₁` alone. -/
+def raiseFirst (y : BlockState twoBlocks (fun _ ↦ ℤ) false) :
+    BlockState twoBlocks (fun _ ↦ ℤ) false :=
+  fun k ↦ if (k : Fin 3) = 0 then y k + 2 else y k
 
 /-- **Sanity check.** The hypothesis of `block_macroTarget_of_extend` holds in a non-degenerate
-case: shifting both micro variables by `1` attains the macro shift by `2` globally. -/
+case with two macro variables. Raising `x₀` by `2` attains the macro shift `x̄_false ↦ x̄_false + 2`
+globally, and the other macro variable `x̄_true = x₂` is left alone. -/
 theorem block_macroTarget_sanity :
-    ∀ state : Bool → ℤ, sumAggregation.toMap
-      (extendBlock (υ := fun _ ↦ ()) () (fun y k ↦ (y k + 1 : ℤ)) state) =
-      extendMacro () (· + 2) (sumAggregation.toMap state) :=
-  macroTarget_extend sumAggregation fun y ↦ by simp only [sumAggregation]; ring
+    ∀ state : Fin 3 → ℤ, sumAggregation.toMap (extendBlock false raiseFirst state) =
+      extendMacro false (· + 2) (sumAggregation.toMap state) :=
+  macroTarget_extend sumAggregation fun y ↦ by
+    simp only [sumAggregation, raiseFirst, Bool.false_eq_true, dite_false, Fin.reduceEq,
+      ite_true, ite_false]
+    ring
 
 end Block
 

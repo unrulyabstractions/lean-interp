@@ -15,6 +15,8 @@ inverse solver. It then specializes to the explicit Euler scheme, whose solution
 * `theorem6_rate`: a solution-map error `C h^ℓ` gives an intervention error `O(h^ℓ + ε_inv)`.
 * `theorem6_euler`: with explicit Euler integration the intervention error is `O(h + ε_inv)`, with
   explicit constants.
+* `theorem6_euler_uniform`: the same with the constants derived, not assumed, from compactness of
+  the noise domain and continuous dependence of the trajectories on the noise.
 -/
 
 namespace ConstructiveAbstraction
@@ -144,33 +146,66 @@ theorem theorem6_euler {V : N → X → X} {s : N → ℝ → X} {S : N → Set 
   exact theorem6_bound (sT := fun m ↦ s m T) (sHat := fun m ↦ eulerIterates (V m) h (s m 0) steps)
     hLf hLs hκ happrox hf hs hinv hn hnHat hu hsolver
 
+/-- **Theorem 6 with explicit Euler integration, constants derived.** As `theorem6_euler`, but the
+Euler constants come from `exists_euler_error_le_uniform` instead of being assumed. Let `K` be
+compact, let the trajectories depend continuously on the noise, let `V` be jointly continuous, and
+let the fields `V(n, ·)`, `n ∈ K`, share a Lipschitz constant on each compact set. Then there are
+`C_s` and `h₀ > 0` such that for every step `0 < h ≤ h₀` with `N h = T` the intervention error is
+at most `(1 + Lₛ κ L_f) C_s h + Lₛ κ ε_inv`. -/
+theorem theorem6_euler_uniform [ProperSpace X] [TopologicalSpace N] {V : N → X → X}
+    {s : N → ℝ → X} {T : ℝ} (hK : IsCompact K)
+    (hsol : ∀ n ∈ K, ∀ t ∈ Icc 0 T, HasDerivWithinAt (s n) (V n (s n t)) (Icc 0 T) t)
+    (hcont : ContinuousOn (fun z : N × ℝ ↦ s z.1 z.2) (K ×ˢ Icc 0 T))
+    (hVcont : ContinuousOn (fun z : N × X ↦ V z.1 z.2) (K ×ˢ univ))
+    (hlip : ∀ C : Set X, IsCompact C → ∃ L : ℝ≥0, ∀ n ∈ K, LipschitzOnWith L (V n) C)
+    (hLf : 0 ≤ Lf) (hLs : 0 ≤ Ls) (hκ : 0 ≤ κ)
+    (hf : ∀ n ∈ K, ∀ x x', ‖f x n - f x' n‖ ≤ Lf * ‖x - x'‖)
+    (hs : ∀ n ∈ K, ∀ n' ∈ K, ‖s n T - s n' T‖ ≤ Ls * ‖n - n'‖)
+    (hinv : ∀ n ∈ K, ∀ n' ∈ K, ‖n - n'‖ ≤ κ * ‖f (s n T) n - f (s n' T) n'‖) :
+    ∃ Cs h₀ : ℝ, 0 < h₀ ∧ ∀ h, 0 < h → h ≤ h₀ → ∀ steps : ℕ, steps * h = T →
+      ∀ n ∈ K, ∀ nHat ∈ K, ∀ u : X, u = f (s n T) n →
+        ‖(eulerIterates (V nHat) h (s nHat 0) steps - u) - (s n T - u)‖ ≤
+          (1 + Ls * κ * Lf) * (Cs * h) +
+            Ls * κ * ‖f (eulerIterates (V nHat) h (s nHat 0) steps) nHat - u‖ := by
+  obtain ⟨Cs, h₀, hh₀, hCs⟩ := exists_euler_error_le_uniform hK hsol hcont hVcont hlip
+  refine ⟨Cs, h₀, hh₀, fun h hh hle steps hsteps n hn nHat hnHat u hu ↦ ?_⟩
+  -- The Euler scheme approximates every terminal state within `C_s h`.
+  have happrox : ∀ m ∈ K, ‖eulerIterates (V m) h (s m 0) steps - s m T‖ ≤ Cs * h := fun m hm ↦ by
+    have herr := hCs h hh hle m hm steps hsteps.le
+    rwa [hsteps] at herr
+  exact theorem6_bound (sT := fun m ↦ s m T) (sHat := fun m ↦ eulerIterates (V m) h (s m 0) steps)
+    hLf hLs hκ happrox hf hs hinv hn hnHat hu le_rfl
+
 end Rates
 
 /-! ## Sanity check -/
 
-/-- **Sanity check.** The hypotheses of `theorem6_euler` (and the shared hypotheses of
-`theorem6_bound` and `theorem6_rate`) hold in a non-degenerate example: the mechanism
-`f(x, n) = n`, the flow `∂ₜ s = s` with `s(n, t) = n eᵗ` on `[0, 1]`, noise values `K = [-1, 1]`,
-any step `h > 0`, the noise value `n = 1/2`, and an exact inverse solver. The terminal map
-`s_T(n) = n e` is `e`-Lipschitz and not constant, `g_T(n) = n` has a 1-Lipschitz inverse, and the
-velocity bound is `B = e`. -/
-theorem theorem6_euler_sanity {h : ℝ} (hh : 0 < h) :
-    let f : ℝ → ℝ → ℝ := fun _ m ↦ m
+/-- **Sanity check.** `theorem6_euler` applies in a non-degenerate example: the mechanism
+`f(x, n) = x / 2 + n`, the flow `∂ₜ s = s` with `s(n, t) = n eᵗ` on `[0, 1]`, noise values
+`K = [-1, 1]` and `N` Euler steps of size `h = 1 / N`. Here `L_f = 1/2`, the terminal map
+`s_T(n) = n e` is `e`-Lipschitz, and `g_T(n) = (e / 2 + 1) n` has a 1-Lipschitz inverse. The noise
+value is `n = 1/2`, the inverse solver returns `n̂ = 1/2`, and `ε_inv` is its actual residual. -/
+theorem theorem6_euler_sanity (steps : ℕ) (hsteps : 0 < steps) :
+    let f : ℝ → ℝ → ℝ := fun x m ↦ x / 2 + m
     let s : ℝ → ℝ → ℝ := fun m t ↦ m * Real.exp t
-    let K := Icc (-1 : ℝ) 1
-    (∀ m ∈ K, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt (s m) (id (s m t)) (Icc 0 1) t) ∧
-      (∀ m ∈ K, LipschitzOnWith 1 (id : ℝ → ℝ) univ) ∧
-      (∀ m ∈ K, ∀ t ∈ Icc (0 : ℝ) 1, ‖id (s m t)‖ ≤ Real.exp 1) ∧
-      (∀ m ∈ K, ∀ x x', ‖f x m - f x' m‖ ≤ 0 * ‖x - x'‖) ∧
-      (∀ m ∈ K, ∀ m' ∈ K, ‖s m 1 - s m' 1‖ ≤ Real.exp 1 * ‖m - m'‖) ∧
-      (∀ m ∈ K, ∀ m' ∈ K, ‖m - m'‖ ≤ 1 * ‖f (s m 1) m - f (s m' 1) m'‖) ∧
-      (1 / 2 : ℝ) ∈ K ∧ ‖f (s (1 / 2) 1) (1 / 2) - f (s (1 / 2) 1) (1 / 2)‖ ≤ 0 ∧ 0 < h ∧
-      s 1 1 ≠ s 0 1 := by
-  intro f s K
-  refine ⟨fun m _ t _ ↦ ((Real.hasDerivAt_exp t).const_mul m).hasDerivWithinAt,
-    fun _ _ ↦ LipschitzWith.id.lipschitzOnWith, fun m hm t ht ↦ ?_, fun _ _ x x' ↦ by simp [f],
-    fun m _ m' _ ↦ ?_, fun m _ m' _ ↦ by simp [f], ⟨by norm_num, by norm_num⟩, by simp, hh,
-    by simp [s, Real.exp_ne_zero]⟩
+    let h : ℝ := 1 / steps
+    let xHat := eulerIterates id h (s (1 / 2) 0) steps
+    let u := f (s (1 / 2) 1) (1 / 2)
+    ‖(xHat - u) - (s (1 / 2) 1 - u)‖ ≤
+      (1 + Real.exp 1 * 1 * (1 / 2)) *
+          (Real.exp 1 / 2 * (Real.exp ((1 : ℝ≥0) * 1) - 1) * h) +
+        Real.exp 1 * 1 * ‖f xHat (1 / 2) - u‖ := by
+  intro f s h xHat u
+  have hh : 0 < h := by positivity
+  have hsteps' : (steps : ℝ) * h = 1 := by
+    simp only [h]; field_simp
+  have hK : (1 / 2 : ℝ) ∈ Icc (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+  refine theorem6_euler (K := Icc (-1) 1) (V := fun _ ↦ id) (S := fun _ ↦ univ) (LV := 1)
+    (B := Real.exp 1) (ρ := Real.exp 1 * h / 2 * (Real.exp ((1 : ℝ≥0) * 1) - 1))
+    (fun m _ t _ ↦ ((Real.hasDerivAt_exp t).const_mul m).hasDerivWithinAt)
+    (fun _ _ ↦ LipschitzWith.id.lipschitzOnWith) (fun m hm t ht ↦ ?_)
+    (fun _ _ _ _ _ _ ↦ mem_univ _) hh hsteps' le_rfl (by norm_num) (Real.exp_pos 1).le
+    zero_le_one (fun m _ x x' ↦ ?_) (fun m _ m' _ ↦ ?_) (fun m _ m' _ ↦ ?_) hK hK rfl le_rfl
   · -- `|m eᵗ| ≤ e` for `|m| ≤ 1` and `t ≤ 1`.
     rw [id_eq, norm_mul, Real.norm_of_nonneg (Real.exp_pos t).le]
     have hm1 : ‖m‖ ≤ 1 := by rw [Real.norm_eq_abs, abs_le]; exact ⟨hm.1, hm.2⟩
@@ -178,9 +213,19 @@ theorem theorem6_euler_sanity {h : ℝ} (hh : 0 < h) :
           gcongr
           exact ht.2
       _ = Real.exp 1 := one_mul _
+  · -- `f(x, m) - f(x', m) = (x - x') / 2`.
+    rw [show f x m - f x' m = (1 / 2) * (x - x') by simp only [f]; ring, norm_mul]
+    norm_num
   · -- `s(m, 1) - s(m', 1) = (m - m') e`.
     rw [show s m 1 - s m' 1 = (m - m') * Real.exp 1 by simp only [s]; ring, norm_mul,
       Real.norm_of_nonneg (Real.exp_pos 1).le, mul_comm]
+  · -- `g_T(m) - g_T(m') = (e / 2 + 1)(m - m')`, and `e / 2 + 1 ≥ 1`.
+    have hg : f (s m 1) m - f (s m' 1) m' = (Real.exp 1 / 2 + 1) * (m - m') := by
+      simp only [f, s]; ring
+    have he : 0 ≤ Real.exp 1 / 2 := by positivity
+    rw [hg, norm_mul, Real.norm_of_nonneg (show (0 : ℝ) ≤ Real.exp 1 / 2 + 1 by positivity),
+      one_mul]
+    nlinarith [norm_nonneg (m - m')]
 
 end Nonlinear
 

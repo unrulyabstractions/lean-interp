@@ -332,9 +332,10 @@ theorem alignmentMatrix_feasibleVelocity (n x : State) :
   norm_num
 
 /-- **Sanity check.** The hypotheses of Theorem 5 hold for the example with macro shift `ī = 1`
-and initial solutions `s₀(n) = n`, and so do Assumptions 5 and 6. The example is not degenerate:
-the macro shift is non-zero, and the alignment matrix is `(p, q)` at every state
-(`alignmentMatrix_eq`), so the mechanism's derivative does not hide the constant-rank condition. -/
+and initial solutions `s₀(n) = n`, and so do Assumptions 5 and 6. The macro shift is non-zero,
+and the alignment matrix is `(p, q)` at every state (`alignmentMatrix_eq`). The mechanism ignores
+the state, so the term `Dp(g x) ∘ Dg(x)` vanishes. `hypotheses_hold_halfMechanism` covers a
+mechanism where it does not. -/
 theorem hypotheses_hold :
     Theorem5Hypotheses mechanism macroNoiseMap aggregate id 1 ∧
       ConsistentInterventionValues mechanism
@@ -363,7 +364,89 @@ theorem hypotheses_hold :
   change n = n' at h
   rw [h]
 
+/-! ### A mechanism that depends on the state
+
+In `hypotheses_hold` the mechanism ignores the state, so the term `Dp(g x) ∘ Dg(x)` of the
+alignment matrix vanishes. Here `f(x, n) = x / 2 + n`, so `Dg = I / 2` and the matrix is
+`(p / 2, q)`. -/
+
+/-- The micro mechanism `f(x, n) = x / 2 + n`. -/
+noncomputable def halfMechanism (x n : State) : State := (1 / 2 : ℝ) • x + n
+
+/-- The derivative of the mechanism is `I / 2` at every state. -/
+theorem fderiv_halfMechanism (n x : State) :
+    fderiv ℝ (halfMechanism · n) x = (1 / 2 : ℝ) • ContinuousLinearMap.id ℝ State :=
+  (((hasFDerivAt_id x).const_smul (1 / 2 : ℝ)).add_const n).fderiv
+
+/-- With the mechanism `x / 2 + n`, the alignment matrix is `(p / 2, q)` at every state. -/
+theorem alignmentMatrix_halfMechanism (n x : State) :
+    alignmentMatrix aggregate (halfMechanism · n) (macroNoiseMap · n) x =
+      ((1 / 2 : ℝ) • aggregate).prod macroNoise := by
+  change alignmentMatrix aggregate (halfMechanism · n) (fun y ↦ macroNoise y) x = _
+  rw [alignmentMatrix, fderiv_halfMechanism, aggregate.fderiv, aggregate.fderiv, macroNoise.fderiv,
+    comp_smul, comp_id]
+  congr 1
+  ext v
+  simp only [sub_apply, smul_apply, smul_eq_mul]
+  ring
+
+/-- The velocity `(1, 1, 0)`. It raises `y₀ + y₁` at rate 2 and keeps `y₀ - y₁`. -/
+noncomputable def unitVelocity : State := EuclideanSpace.single 0 1 + EuclideanSpace.single 1 1
+
+/-- The velocity `(1, 1, 0)` solves `H(x) v = (1, 0)` at every state, for `H = (p / 2, q)`. -/
+theorem alignmentMatrix_halfMechanism_unitVelocity (n x : State) :
+    alignmentMatrix aggregate (halfMechanism · n) (macroNoiseMap · n) x unitVelocity =
+      ((1 : ℝ), (0 : ℝ)) := by
+  rw [alignmentMatrix_halfMechanism, ContinuousLinearMap.prod_apply]
+  simp only [aggregate, macroNoise, unitVelocity, Fin.isValue, smul_apply, add_apply, sub_apply,
+    PiLp.proj_apply, PiLp.add_apply, PiLp.single_eq_same, ne_eq, zero_ne_one, not_false_eq_true,
+    PiLp.single_eq_of_ne, one_ne_zero, add_zero, zero_add, sub_self, smul_eq_mul, Prod.mk.injEq,
+    and_true]
+  norm_num
+
+/-- **Sanity check, state-dependent mechanism.** The hypotheses of Theorem 5 hold for the
+mechanism `f(x, n) = x / 2 + n`, with macro shift `ī = 1` and initial solutions `s₀(n) = 2 n`.
+Here the derivative of the mechanism is `I / 2` (`fderiv_halfMechanism`), so every term of the
+alignment matrix is non-zero. -/
+theorem hypotheses_hold_halfMechanism :
+    Theorem5Hypotheses halfMechanism macroNoiseMap aggregate (fun n ↦ (2 : ℝ) • n) 1 := by
+  have hfeas : ∀ n x, ((1 : ℝ), (0 : ℝ)) ∈
+      range (alignmentMatrix aggregate (halfMechanism · n) (macroNoiseMap · n) x) := fun n x ↦
+    ⟨unitVelocity, alignmentMatrix_halfMechanism_unitVelocity n x⟩
+  have hmech : ContDiff ℝ 2 fun x : State ↦ (1 / 2 : ℝ) • x :=
+    (contDiff_const_smul (1 / 2 : ℝ))
+  exact
+    { smooth_p := aggregate.contDiff,
+      smooth_f := fun n ↦ hmech.add contDiff_const,
+      smooth_q := fun _ ↦ macroNoise.contDiff,
+      constant_rank := fun n x y ↦ by
+        rw [alignmentMatrix_halfMechanism, alignmentMatrix_halfMechanism],
+      feasible := hfeas,
+      -- The minimum-norm velocity is no longer than the feasible velocity `(1, 1, 0)`.
+      growth := fun n ↦ ⟨‖unitVelocity‖, 0, fun x ↦ by
+        rw [zero_mul, add_zero]
+        exact (isMinNormSolution_velocity (hfeas n x)).2 unitVelocity
+          (alignmentMatrix_halfMechanism_unitVelocity n x)⟩,
+      initial := fun n ↦ by
+        simp only [halfMechanism, smul_smul]
+        module }
+
 end Theorem5Example
+
+/-! ## Old names
+
+These declarations moved to the `Analysis` folder and the `ConstructiveAbstraction` namespace, and
+were generalized there. The aliases keep the old names working. -/
+
+@[deprecated ConstructiveAbstraction.IsMinNormSolution (since := "2026-12-10")]
+alias IsMinNormSolution := ConstructiveAbstraction.IsMinNormSolution
+
+@[deprecated ConstructiveAbstraction.hasDerivWithinAt_Ici_of_Icc (since := "2026-12-10")]
+alias hasDerivWithinAt_Ici_of_Icc := ConstructiveAbstraction.hasDerivWithinAt_Ici_of_Icc
+
+@[deprecated ConstructiveAbstraction.continuousOn_of_hasDerivWithinAt_Icc (since := "2026-12-10")]
+alias continuousOn_of_hasDerivWithinAt_Icc :=
+  ConstructiveAbstraction.continuousOn_of_hasDerivWithinAt_Icc
 
 end Nonlinear
 

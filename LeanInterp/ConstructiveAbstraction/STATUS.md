@@ -2,9 +2,12 @@
 
 This folder formalizes *Constructive Causal Abstraction and a Case Study in Mechanistic
 Interpretability* (Yuchen Zhu, Sergio Hernan Garrido Mejia and Dominik Janzing, 2026) in Lean 4
-with Mathlib. The files contain no placeholder proofs and no new axioms. No claim of the paper
-is left open: every precise statement is proved, refuted with a counterexample, or listed as out of
-scope with a reason.
+with Mathlib. The files contain no placeholder proofs and no new axioms. Every precise statement
+of the paper is proved, refuted with a counterexample, or listed as out of scope with a reason.
+Where a proof needs a hypothesis the paper does not state, or one the paper derives but we assume,
+the row names it and the list "Hypotheses we add, collected" repeats it. The one derived fact we
+assume is the continuous dependence of the Theorem 5 trajectories on the noise, used for the Euler
+bound that is uniform over the noise values.
 
 ## How to read this formalization
 
@@ -84,7 +87,7 @@ scope**: not formalized, with the reason.
 |---|---|---|---|
 | Motivating example, ill-defined "increase category sales by c" | `Examples.Retail.naive_ill_defined`, `productOne_productTwo_differ` | `Examples/Retail.lean` | proved for prices `α = (1, 2)` and `c = 1` with the trivial macro noise |
 | Def. 3 (implementation) | `IsImplementation` | `WellDefined.lean` | defined, with Assumption 1 as a field |
-| Def. 3 criterion 1 on a block, `p_k̄ ∘ i = ī_k̄ ∘ p_k̄` | `Block.macroTarget_extend`, `Block.isImplementation_of_block`, `Block.block_macroTarget_iff` | `Block.lean` | proved: for a block map extended by the identity, the block criterion and the global criterion are equivalent (the converse assumes every micro variable has a value); sanity check `block_macroTarget_sanity` |
+| Def. 3 criterion 1 on a block, `p_k̄ ∘ i = ī_k̄ ∘ p_k̄` | `Block.macroTarget_extend`, `Block.isImplementation_of_block`, `Block.block_macroTarget_iff` | `Block.lean` | proved: for a block map extended by the identity, the block criterion and the global criterion are equivalent (the converse assumes every micro variable has a value); sanity check `block_macroTarget_sanity` (two macro variables; the other block is untouched) |
 | Def. 4 (well-defined macro intervention) | `IsWellDefinedIntervention` | `WellDefined.lean` | defined |
 | Def. 5 (well-defined macro causal model) | `IsWellDefinedMacroModel` | `WellDefined.lean` | defined relative to a class `𝓘` of macro interventions (the paper says "any"); see finding 5 |
 | Def. 5, counterfactual-level diagram | criterion `IsWellDefinedMacroModel.consistent` | `WellDefined.lean` | defined; compared with Geiger's Equation (3) in `Bridge.lean` |
@@ -96,7 +99,7 @@ scope**: not formalized, with the reason.
 
 | Paper | Lean name | File | Status |
 |---|---|---|---|
-| Linear SCM `x = Ax + n`, solution `(I - A)⁻¹ n` | `Linear.linearSCM`, `identityMinus`, `uniquelySolvable_linearSCM`, `solution_linearSCM` | `Linear/Theorem2.lean` | proved under `I - A` bijective |
+| Linear SCM `x = Ax + n`, solution `(I - A)⁻¹ n` | `Linear.linearSCM`, `identityMinus`, `uniquelySolvable_linearSCM`, `solution_linearSCM` | `Linear/Basic.lean`, `Linear/Theorem2.lean` | proved under `I - A` bijective |
 | Eq. (1) (macro form `x̄ = Ā x̄ + n̄`) | `Linear.SatisfiesMacroEquation` | `Linear/Basic.lean` | defined, as a structural equation for every `(x, n)` (finding 4) |
 | Eq. (2) (kernel condition) | `Linear.KernelCondition`, `kernelCondition_iff_exists` | `Linear/Basic.lean` | defined; proved equivalent to `P(Ax + n) = B(Px) + C q(x, n)` for some linear `B`, `C` |
 | Eq. (3) (canonical macro noise) | `Linear.canonicalNoise`, `macroNoise` | `Linear/Basic.lean` | defined |
@@ -106,7 +109,7 @@ scope**: not formalized, with the reason.
 | Eq. (3) satisfies Eq. (2) | `Linear.kernelCondition_canonicalNoise` | `Linear/Basic.lean` | proved |
 | Eq. (1) asked only at solutions | `Linear.macroEquation_onSolutions_not_unique`, `onSolutions_extra_term_ne_zero` | `Linear/Basic.lean` | proved: then `q` is not unique (finding 4) |
 | Eq. (2) together with Eq. (1) at solutions | `Linear.scaledAlternativeNoise`, `kernelCondition_scaledAlternativeNoise`, `proposition1_needs_structural_reading` | `Linear/Basic.lean` | proved: for `c ≠ 0, 1` and `P ≠ 0`, `q + cP((I − A)x − n)` satisfies both and differs from Eq. (3) (finding 4) |
-| Rem. 1, stochastic intervention `do(X ∼ ρ_{X | p(X) = x̄})` | `Stochastic.stochasticIntervention`, `map_stochasticIntervention`, `macroTarget_of_mem_support`, `stochasticIntervention_apply`, `expectation_stochasticIntervention` | `Stochastic.lean` | defined for a discrete observational distribution (`PMF`; the paper sets up no measure); proved: it reaches `x̄` surely, each draw `do(X := x)` meets criterion 1 of Def. 3, and it weights micro states by `ρ` renormalized on the fiber; sanity check `support_stochasticIntervention_threeQuarters` |
+| Rem. 1, stochastic intervention `do(X ∼ ρ_{X ∣ p(X) = x̄})` | `Stochastic.stochasticIntervention`, `map_stochasticIntervention`, `macroTarget_of_mem_support`, `stochasticIntervention_apply`, `expectation_stochasticIntervention` | `Stochastic.lean` | defined for a discrete observational distribution (`PMF`; the paper sets up no measure); proved: it reaches `x̄` surely, each draw `do(X := x)` meets criterion 1 of Def. 3, and it weights micro states by `ρ` renormalized on the fiber; sanity checks `support_stochasticIntervention_quarterQuarterHalf` and `expectation_stochasticIntervention_quarterQuarterHalf` (three micro states, a proper fiber of two, weights `1/4` renormalized to `1/2`) |
 | Rem. 1, "`Ā` should describe the effect ... averaged ... over choices of micro-level implementations" | `Stochastic.expectation_outcome_stochasticIntervention`, `expectation_eq_readout_iff` | `Stochastic.lean` | proved for a finite micro space: under the stochastic intervention the expected outcome is `m(x̄)` plus the conditional mean of the residual `q = Y − m ∘ p`, so the readout predicts it exactly when `q` has zero conditional mean at `x̄` (compare finding 7). This is our reading: the paper says "averaged uniformly" and "uncorrelated", while the average here is weighted by `ρ` and the condition is zero conditional mean |
 | Rem. 1, the rest (choice of `Ā` for control or auditing) | none | | out of scope: discussion |
 | Thm. 2 (all macro interventions well-defined) | `Linear.theorem2`, `theorem2_wellDefined` | `Linear/Theorem2.lean` | proved with the added hypothesis `hU`: the intervened macro equation has at most one solution (finding 1); `theorem2_wellDefined` gives Def. 4 when `hU` holds at every macro noise value and an implementation exists |
@@ -134,13 +137,13 @@ scope**: not formalized, with the reason.
 | Assumption 5 | `Nonlinear.ConsistentInterventionValues` | `Nonlinear.lean` | defined |
 | Assumption 6 | `Nonlinear.InjectiveInNoise` | `Nonlinear.lean` | defined |
 | Thm. 5, construction of `I_T`, alignment, solution, uniqueness | `Nonlinear.terminalIntervention`, `terminalIntervention_apply`, `theorem5_construction` | `Nonlinear.lean` | proved, taking the macro-gap identity `p(s_T(n)) − p(f(s_T(n), n)) = c` as a hypothesis; `structuralAlignmentIntegration_correct` (below) discharges it; uniqueness among states whose mechanism output lies in `U_T`, as in the paper's proof; `I_T` is set to 0 outside `U_T`, where the paper leaves it undefined |
-| Thm. 5, existence and uniqueness of the ODE solution on `[0, T]` | `Nonlinear.Theorem5ODEExistence`, `theorem5_ode_existence`, `alignmentMatrix`, `IsMinNormSolution` | `Theorem5.lean` | proved, for finite-dimensional `E`, `F`, `G` (the paper's `ℝ^k`, `ℝ^k̄` and `N̄ = ℝ^k̄`; without this the constant-rank hypothesis says nothing); the noise value is fixed and the growth constants are for that value, which the paper's uniform constants imply |
+| Thm. 5, existence and uniqueness of the ODE solution on `[0, T]` | `Nonlinear.Theorem5ODEExistence`, `theorem5_ode_existence`, `alignmentMatrix`, `IsMinNormSolution` | `Theorem5.lean`, `Analysis/PseudoInverse.lean` | proved, for finite-dimensional `E`, `F`, `G` (the paper's `ℝ^k`, `ℝ^k̄` and `N̄ = ℝ^k̄`; without this the constant-rank hypothesis says nothing); the noise value is fixed and the growth constants are for that value, which the paper's uniform constants imply |
 | Proof of Thm. 5: "the constant-rank assumption implies that `H†` is continuously differentiable" | `contDiff_of_isMinNormSolution`, `contDiffAt_of_isMinNormSolution`, `Nonlinear.locallyLipschitz_velocity` | `Analysis/PseudoInverse.lean`, `Theorem5.lean` | proved: if `H(x)`, `c(x)` are `Cⁿ`, the rank of `H(x)` is (locally) constant and `c(x)` is in its range, then the minimum-norm solution `H(x)† c(x)` is `Cⁿ`; the target space needs no inner product |
 | Proof of Thm. 5: Gronwall bound, "trajectories remain bounded on finite time intervals and extend to `[0, T]`" | `norm_le_gronwallBound_of_linearGrowth`, `exists_hasDerivWithinAt_Icc_of_linearGrowth`, `eqOn_Icc_of_locallyLipschitz` | `Analysis/GlobalODE.lean` | proved for a locally Lipschitz field with linear growth on a proper (for example finite-dimensional) normed space; by truncating the field with a radial retraction rather than by continuing a maximal solution |
-| Thm. 5 in full (ODE, alignment, noise preservation, construction) | `Nonlinear.Theorem5Hypotheses`, `theorem5_ivp`, `theorem5_alignment`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved; differentiability of `f`, `q` is asked in the state for each noise value (the paper asks joint `C²`); `s₀` need not be differentiable; `N` is any type; sanity check `Theorem5Example.hypotheses_hold` (a model on `ℝ³` where all hypotheses and Assumptions 5, 6 hold) |
+| Thm. 5 in full (ODE, alignment, noise preservation, construction) | `Nonlinear.Theorem5Hypotheses`, `theorem5_ivp`, `theorem5_alignment`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved; differentiability of `f`, `q` is asked in the state for each noise value (the paper asks joint `C²`); `s₀` need not be differentiable; `N` is any type; sanity checks `Theorem5Example.hypotheses_hold` (a model on `ℝ³` where all hypotheses and Assumptions 5, 6 hold; its mechanism ignores the state) and `Theorem5Example.hypotheses_hold_halfMechanism` (the mechanism `x/2 + n`, so `Dp(g x) ∘ Dg(x) ≠ 0`) |
 | Thm. 6 (approximation accuracy), main bound | `Nonlinear.theorem6_bound` | `Theorem6.lean` | proved, with Lipschitz constants `L_f, L_s, κ ≥ 0` assumed (the paper leaves this implicit) |
-| Thm. 6, "explicit Euler integration ... satisfies `max_j sup_n ‖ŝ_{jh}(n) − s_{jh}(n)‖ ≤ C_s h`" | `eulerIterates`, `norm_localTruncation_le`, `euler_error_le`, `euler_error_le_mul`, `exists_euler_error_le` | `Analysis/Euler.lean` | proved: error `≤ (B h/2)((1 + hK)^j − 1) ≤ (B/2)(e^{KT} − 1) h` when the field is `K`-Lipschitz on a tube of radius `ρ` around the trajectory, `‖V‖ ≤ B` on it, and `(Bh/2)(e^{KT} − 1) ≤ ρ`; for a locally Lipschitz field on a proper space, some `C` and `h₀ > 0` work for all `h ≤ h₀` ("for sufficiently small h"); uniformity over noise values follows when the constants are uniform, which `theorem6_euler` assumes (the paper derives it from compactness and continuous dependence on the noise); sanity check `euler_exp_sanity` |
-| Thm. 6, "consequently `sup ‖Î_T(u) − I_T(u)‖ = O(h + ε_inv)`" | `Nonlinear.theorem6_euler`, `theorem6_euler_sanity` | `Theorem6.lean` | proved with explicit constant `(1 + Lₛ κ L_f)(B/2)(e^{L_V T} − 1) h + Lₛ κ ε_inv`, for `N` Euler steps with `N h = T` |
+| Thm. 6, "explicit Euler integration ... satisfies `max_j sup_n ‖ŝ_{jh}(n) − s_{jh}(n)‖ ≤ C_s h`" | `eulerIterates`, `norm_localTruncation_le`, `euler_error_le`, `euler_error_le_mul`, `exists_euler_error_le`, `exists_euler_error_le_uniform` | `Analysis/Euler.lean` | proved. Along one trajectory: error `≤ (B h/2)((1 + hK)^j − 1) ≤ (B/2)(e^{KT} − 1) h` when the field is `K`-Lipschitz on a tube of radius `ρ` around the trajectory, `‖V‖ ≤ B` on it, and `(Bh/2)(e^{KT} − 1) ≤ ρ`; for a locally Lipschitz field on a proper space some `C` and `h₀ > 0` work for all `h ≤ h₀` ("for sufficiently small h"). Uniformly over a compact noise set `K` (`exists_euler_error_le_uniform`): assuming continuous dependence of the trajectories on the noise (the paper derives it), a jointly continuous field and one Lipschitz constant per compact set of states. Sanity checks `euler_exp_sanity` (applies `euler_error_le` to `x' = x`) and `euler_uniform_sanity` (the family `x' = n x`, `n ∈ [0, 1]`) |
+| Thm. 6, "consequently `sup ‖Î_T(u) − I_T(u)‖ = O(h + ε_inv)`" | `Nonlinear.theorem6_euler`, `theorem6_euler_uniform`, `theorem6_euler_sanity` | `Theorem6.lean` | proved. `theorem6_euler`: explicit constant `(1 + Lₛ κ L_f)(B/2)(e^{L_V T} − 1) h + Lₛ κ ε_inv` for `N` Euler steps with `N h = T`, taking the uniform constants `L_V`, `B` and the tube as hypotheses. `theorem6_euler_uniform`: some `C_s` and `h₀` with error `≤ (1 + Lₛ κ L_f) C_s h + Lₛ κ ε_inv` for all `h ≤ h₀`, under the hypotheses of `exists_euler_error_le_uniform`. Sanity check `theorem6_euler_sanity` applies `theorem6_euler` with `L_f = 1/2` and the solver's actual residual as `ε_inv` |
 | Thm. 6, "a uniform solution-map error `O(h^ℓ)` yields intervention error `O(h^ℓ + ε_inv)`" | `Nonlinear.theorem6_rate` | `Theorem6.lean` | proved: error `≤ max((1 + Lₛ κ L_f) C, Lₛ κ)(h^ℓ + ε_inv)` |
 | Algorithm 1 (Structural Alignment Integration) and its "Ensure" clause | `Nonlinear.velocity`, `trajectory`, `terminalState`, `structuralAlignmentIntegration`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved with exact integration in Step 2: the returned intervention attains the macro shift `T ī` on `U_T` and preserves `q`; the numerical integration is covered by Theorem 6 and the Euler bound |
 
@@ -309,3 +312,16 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
   (discharged in `structuralAlignmentIntegration_correct`).
 * `E`, `F`, `G` finite-dimensional in Theorem 5 (the paper's `ℝ^k`, `ℝ^k̄`, `N̄ = ℝ^k̄`).
 * The class `𝓘` of macro interventions in Definition 5 (finding 5).
+* Every micro variable has a value (`Nonempty`) in the block converse `block_macroTarget_iff`.
+* A finite micro space for the expectation results of `Stochastic.lean`, and a discrete
+  observational distribution (`PMF`) for the stochastic intervention.
+* For the Euler bound along one trajectory (`euler_error_le`): the field is Lipschitz on a tube
+  around the trajectory and the step is small enough that the iterates stay in the tube. For
+  `exists_euler_error_le` and `exists_euler_error_le_uniform` these follow for small steps.
+* Continuous dependence of the trajectories on the noise, a jointly continuous field, and one
+  Lipschitz constant per compact set of states in `exists_euler_error_le_uniform` and
+  `theorem6_euler_uniform`. The paper derives the first from Theorem 5's smoothness; the last two
+  hold when the field is jointly `C¹`.
+* `theorem6_euler` takes the uniform Euler constants (`L_V`, `B`, the tube radius) as hypotheses;
+  `theorem6_euler_uniform` derives them.
+* `0 ≤ h`, `0 ≤ ε_inv` and a natural-number order `ℓ` in `theorem6_rate`.

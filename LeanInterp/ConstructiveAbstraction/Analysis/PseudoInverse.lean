@@ -29,7 +29,7 @@ space. This is the form that Theorem 5 of Zhu, Garrido Mejia and Janzing needs, 
 * `IsMinNormSolution.unique`, `exists_isMinNormSolution`: it exists and is unique.
 * `minNormRightInverse`: the closed form `Mᵀ (M Mᵀ)⁻¹` for a surjective `M`.
 * `contDiffAt_minNormRightInverse`: this closed form is smooth on surjective maps.
-* `ContDiffAt.of_isMinNormSolution`, `ContDiff.of_isMinNormSolution`: under locally constant
+* `contDiffAt_of_isMinNormSolution`, `contDiff_of_isMinNormSolution`: under locally constant
   rank, the minimum-norm solution map is as smooth as the data.
 -/
 
