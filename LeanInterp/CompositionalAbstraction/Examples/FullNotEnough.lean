@@ -410,6 +410,10 @@ variable {f g h : ℕ → ℕ}
 def τ : Partition.TauMap (part false) (ML f g h) (MH f g h) :=
   fun X u ↦ u ⟨lowOf X, mem_cells_lowOf X⟩
 
+/-- **Each component of `τ` is surjective**, as Definition 19 asks of an abstraction. -/
+theorem tau_surjective (X : HV) : Function.Surjective (τ (f := f) (g := g) (h := h) X) :=
+  fun n ↦ ⟨fun _ ↦ n, rfl⟩
+
 /-- A low-level variable `lowOf X` lies in the cell of `T` only if `X ∈ T`. -/
 theorem lowOf_mem_cells {X : HV} {T : Set HV} (h : lowOf X ∈ (part false).cells T) : X ∈ T := by
   obtain ⟨Y, hY, hXY⟩ := h
@@ -426,17 +430,19 @@ theorem isConstructive : (part false).IsConstructive (τ (f := f) (g := g) (h :=
   | z => exact hr LV.z (by decide) hcell
   | x' => exact hr LV.x' (by decide) hcell
 
-/-- **Theorem 51 (2) ⇒ (1) fails in `CD(S)`.** The abstraction is constructive, every high-level
-non-input is an output, every low-level input has a value, and the partition is extra-simple
-and full, so it is structurally well-behaved for `CD(S)` (Definition 50). Yet no choice of box
-images makes it mechanism-level in `CD(S)`, since Equation (52) fails for every box map. -/
+/-- **Theorem 51 (2) ⇒ (1) fails in `CD(S)`.** Each component of `τ` is surjective, the
+abstraction is constructive, every high-level non-input is an output, every low-level input has a
+value, and the partition is extra-simple and full, so it is structurally well-behaved for `CD(S)`
+(Definition 50). Yet no choice of box images makes it mechanism-level in `CD(S)`, since
+Equation (52) fails for every box map. -/
 theorem not_theorem51_cd :
+    (∀ X, Function.Surjective (τ (f := f) (g := g) (h := h) X)) ∧
     (∀ X, ¬ high.IsInput X → high.IsOutput X) ∧
     (∀ v, (low false).IsInput v → Nonempty ((ML f g h).Val v)) ∧
     (part false).IsConstructive (τ (f := f) (g := g) (h := h)) ∧
     (part false).IsWellBehaved .cd ∧
     ¬ ∃ F, (part false).IsMechanismLevel .cd F (τ (f := f) (g := g) (h := h)) :=
-  ⟨high_out, fun _ _ ↦ ⟨0⟩, isConstructive, ⟨part_isExtraSimple, part_isFull⟩,
+  ⟨tau_surjective, high_out, fun _ _ ↦ ⟨0⟩, isConstructive, ⟨part_isExtraSimple, part_isFull⟩,
     fun ⟨F, hF⟩ ↦ not_squareCD_any F hF.1⟩
 
 /-- In `Markov(S)`, where discarded boxes may be deleted, the same abstraction is mechanism-level,
