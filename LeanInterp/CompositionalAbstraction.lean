@@ -53,6 +53,9 @@ import LeanInterp.CompositionalAbstraction.Quantum.Monoidal
 import LeanInterp.CompositionalAbstraction.Quantum.Processes
 import LeanInterp.CompositionalAbstraction.Quantum.Classical
 import LeanInterp.CompositionalAbstraction.Quantum.FStochEmbedding
+import LeanInterp.CompositionalAbstraction.Quantum.Abstraction
+import LeanInterp.CompositionalAbstraction.Quantum.DecisionModel
+import LeanInterp.CompositionalAbstraction.Quantum.WireInterpretation
 
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
@@ -133,4 +136,8 @@ result of the paper to its Lean name.
 * `Quantum.Classical`: copying classical systems; the classical part of `QC` is a Markov category.
 * `Quantum.FStochEmbedding`: classical channels are stochastic matrices; `FStoch ↪ QC` is fully
   faithful (Example 57).
+* `Quantum.Abstraction`: Definitions 14, 15 and 46 without determinism, for Section 7.
+* `Quantum.DecisionModel`: quantum decision models and their classical reduction (Example 77).
+* `Quantum.WireInterpretation`: opening and interchange queries, and reading a quantum wire as
+  a classical variable (Examples 61 and 63).
 -/
