@@ -189,6 +189,52 @@ theorem kernelCondition_canonicalNoise : KernelCondition A P (canonicalNoise A P
   (kernelCondition_iff_exists _).2 ⟨Abar, LinearMap.id, fun x n ↦ by
     simpa using satisfiesMacroEquation_canonicalNoise x n⟩
 
+/-- **The row-space form in the proof of Proposition 1.** The proof begins: "The kernel condition
+implies that the rows of `(q_x q_n)` lie in the row space of `(P 0)` and `P (A I)`." Equation (2)
+directly gives the reverse inclusion (`kernelCondition_iff_exists`). The stated one also holds, once
+`C` is known to be invertible (`noiseCoefficient_bijective`): `q = B' (P 0) + C' P (A I)` with `C'`
+a bijection. Hypotheses: `P` onto and the macro space finite-dimensional. -/
+theorem kernelCondition_rows [FiniteDimensional K W] (hP : Function.Surjective P)
+    {q : V × V →ₗ[K] W} (hq : KernelCondition A P q) :
+    ∃ B' C' : W →ₗ[K] W, Function.Bijective C' ∧
+      ∀ x n, q (x, n) = B' (P x) + C' (P (A x + n)) := by
+  obtain ⟨B, C, hBC⟩ := (kernelCondition_iff_exists q).1 hq
+  have hC := noiseCoefficient_bijective hP hBC
+  let e := LinearEquiv.ofBijective C hC
+  refine ⟨-((e.symm : W →ₗ[K] W) ∘ₗ B), e.symm, e.symm.bijective, fun x n ↦ ?_⟩
+  rw [hBC]
+  have : (e.symm : W →ₗ[K] W) (B (P x) + C (q (x, n))) =
+      e.symm (B (P x)) + q (x, n) := by
+    rw [LinearEquiv.coe_toLinearMap, map_add]
+    congr 1
+    exact e.symm_apply_apply _
+  rw [this]
+  simp
+
+/-- **Equation (1) at solutions only does not pin down `q`.** If the macro equation
+`P x = Ā (P x) + q'(x, n)` is asked only at solutions `x = A x + n` of the micro model, then for any
+linear `R` the macro noise `q'(x, n) = q(x, n) + R((I - A) x - n)` also satisfies it, where `q` is
+the canonical noise. So Proposition 1 needs Equation (1) as a structural equation, for every
+`(x, n)`, which is how we read it (`SatisfiesMacroEquation`). -/
+theorem macroEquation_onSolutions_not_unique (R : V →ₗ[K] W) {x n : V} (hx : x = A x + n) :
+    P x = Abar (P x) + (canonicalNoise A P Abar (x, n) + R (x - A x - n)) := by
+  have hzero : x - A x - n = 0 := by
+    rw [sub_sub, sub_eq_zero]; exact hx
+  rw [hzero, map_zero, add_zero, canonicalNoise_apply]
+  conv_lhs => rw [hx]
+  rw [map_add]
+  abel
+
+/-- The alternative macro noises of `macroEquation_onSolutions_not_unique` really differ from the
+canonical one: for `R ≠ 0` the extra term `R((I - A) x - n)` is nonzero at some `(x, n)`. -/
+theorem onSolutions_extra_term_ne_zero {R : V →ₗ[K] W} (hR : R ≠ 0) :
+    ∃ x n : V, R (x - A x - n) ≠ 0 := by
+  obtain ⟨v, hv⟩ : ∃ v, R v ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hR (LinearMap.ext h)
+  exact ⟨0, -v, by simpa using hv⟩
+
 /-! ## Solutions of the linear model -/
 
 omit [AddCommGroup W] [Module K W] in
