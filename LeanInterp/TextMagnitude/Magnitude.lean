@@ -22,6 +22,8 @@ Main declarations:
 * `SizeFunction`, `VCategory.zeta`, `VCategory.HasMobiusInversion`, `VCategory.mobius`,
   `VCategory.magnitude`: Definition 3.1 and Equation 7.
 * `expSize t`: the size function `‖d‖_t = e^{-t d}` on `[0, ∞]`.
+* `VCategory.scale`, `VCategory.zeta_scale`: the scaled space `tC`, whose `e^{-d}` zeta matrix
+  is the `e^{-t d}` zeta matrix of `C`.
 * `LanguageModel.zeta`, `LanguageModel.zeta_apply`: the matrix `ζ_t(x, y) = π(y | x)^t` of
   Section 3.5.
 * `LanguageModel.magnitudeFunction`: `Mag(tM)`, the magnitude function of Section 3.5.
@@ -85,6 +87,38 @@ noncomputable def expSize (t : ℝ) : SizeFunction LawvereBase ℝ where
     simp only [hv, hw, or_self, ↓reduceIte, ENNReal.toReal_add hv hw, mul_add, neg_add,
       Real.exp_add]
   map_iso _ _ hvw hwv := by rw [le_antisymm hvw hwv]
+
+/-- **The scaled space `tC`** (Section 3.1): the same objects as `C`, with every distance
+multiplied by `t`. The paper takes `t > 0`. (A negative `t` acts as `0` here, because
+`ENNReal.ofReal t = 0`.) -/
+noncomputable def VCategory.scale {Obj : Type*} (C : VCategory LawvereBase Obj) (t : ℝ) :
+    VCategory LawvereBase Obj where
+  hom x y := LawvereBase.ofDist (ENNReal.ofReal t * LawvereBase.toDist (C.hom x y))
+  one_le_hom_self x := by
+    rw [LawvereBase.le_iff_toDist, LawvereBase.toDist_ofDist, LawvereBase.toDist_one]
+    have h := LawvereBase.le_iff_toDist.1 (C.one_le_hom_self x)
+    rw [LawvereBase.toDist_one, nonpos_iff_eq_zero] at h
+    rw [h, mul_zero]
+  hom_mul_hom_le x y z := by
+    rw [LawvereBase.le_iff_toDist, LawvereBase.toDist_mul, LawvereBase.toDist_ofDist,
+      LawvereBase.toDist_ofDist, LawvereBase.toDist_ofDist, ← mul_add]
+    have h := LawvereBase.le_iff_toDist.1 (C.hom_mul_hom_le x y z)
+    rw [LawvereBase.toDist_mul] at h
+    gcongr
+
+/-- **`Mag(tC)` is the `e^{-tx}` magnitude of `C`** (Section 3.1). The zeta matrix of the scaled
+space `tC` with the size `e^{-x}` equals the zeta matrix of `C` with the size `e^{-tx}`, for
+`t > 0`. So `t ↦ Mag(tC)` may be computed on `C` itself, as we do for `M`. -/
+theorem VCategory.zeta_scale {Obj : Type*} (C : VCategory LawvereBase Obj) {t : ℝ}
+    (ht : 0 < t) : (C.scale t).zeta (expSize 1) = C.zeta (expSize t) := by
+  ext x y
+  simp only [VCategory.zeta, VCategory.scale, expSize, LawvereBase.toDist_ofDist, expScaled,
+    one_mul]
+  by_cases hd : LawvereBase.toDist (C.hom x y) = ⊤
+  · simp [hd, ENNReal.mul_top (ENNReal.ofReal_pos.2 ht).ne']
+  · have hfin : ENNReal.ofReal t * LawvereBase.toDist (C.hom x y) ≠ ⊤ :=
+      ENNReal.mul_ne_top ENNReal.ofReal_ne_top hd
+    simp [hd, hfin, ENNReal.toReal_mul, ENNReal.toReal_ofReal ht.le]
 
 namespace LanguageModel
 
