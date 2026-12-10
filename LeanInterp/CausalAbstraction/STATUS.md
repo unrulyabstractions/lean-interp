@@ -18,3 +18,11 @@ Work in progress. This table grows with each landing.
 | Rem. 14 (hard ⊆ soft ⊆ interventionals, composition) | `hard_eq_soft`, `soft_eq_ofFamily`, `Interventional` monoid | `Intervention.lean` | proved |
 | Def. 16 (commutativity, left-annihilativity) | `hard_single_comm`, `hard_single_annihilate` | `Intervention.lean` | proved |
 | Rem. 22 (interventionals break left-annihilativity) | `negation_not_annihilative` | `Intervention.lean` | proved |
+| Def. 15 (intervention algebra) | `IsInterventionAlgebra`, `HardIntervention` | `InterventionAlgebra.lean` | defined; `Φ` taken as syntax, see `hard_injective`, `hard_single_eq_one` |
+| Def. 17 (the congruence ≈) | `interchangeRel`, `interventionCon`, `InterventionWords` | `InterventionAlgebra.lean` | defined |
+| Def. 18 (normal form) | the produced partial setting `wordToHard` | `InterventionAlgebra.lean` | defined in an order-free form |
+| Lemma 19 | `interventionCon_iff` | `InterventionAlgebra.lean` | proved |
+| Theorem 20 | `isInterventionAlgebra_words` | `InterventionAlgebra.lean` | proved |
+| Theorem 21 | `isInterventionAlgebra_soft` | `InterventionAlgebra.lean` | proved, with two implicit hypotheses made explicit |
+| Rem. 23 (assignment mutations) | `PartialSetting.overwrite_single`, `PartialSetting.overwrite_mul` | `InterventionAlgebra.lean`, `Intervention.lean` | proved |
+| Def. 24 (order) | `InterventionLE`, `PartialSetting.interventionLE_iff` | `InterventionAlgebra.lean` | proved |

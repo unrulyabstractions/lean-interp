@@ -1,6 +1,7 @@
 import LeanInterp.CausalAbstraction.CausalModel
 import LeanInterp.CausalAbstraction.Intervention
 import LeanInterp.CausalAbstraction.Recursive
+import LeanInterp.CausalAbstraction.InterventionAlgebra
 
 /-!
 # Causal abstraction (Geiger et al., arXiv:2301.04709)
@@ -12,4 +13,5 @@ every definition and result of the paper to its Lean name.
 * `CausalModel`: signatures, settings, causal models, solutions, the induced graph (Section 2.1).
 * `Intervention`: hard and soft interventions, interventionals, their composition (Section 2.1).
 * `Recursive`: acyclic models have exactly one solution, `Solve(M)` (Definition 8).
+* `InterventionAlgebra`: intervention algebras, Lemma 19, Theorems 20 and 21 (Section 2.2).
 -/
