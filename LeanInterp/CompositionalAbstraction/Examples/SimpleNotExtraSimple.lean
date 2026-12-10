@@ -11,13 +11,15 @@ high-level model has `W, X, Y` with `X = a(W)`, `Y = b(W)`. Here every variable 
 no cell.
 
 The paper computes `α(X) = {X, Z}`, `α(Y) = {Y, Z}` and `α(W) = {W}`. So the partition is not
-extra-simple, since `Z` lies in both `α(X)` and `α(Y)`, but it is simple. We prove both claims.
+extra-simple, since `Z` lies in both `α(X)` and `α(Y)`, but it is simple. We prove both claims,
+and the three sets `α` exactly.
 
 ## Main declarations
 
 * `low`, `high`, `align`: the two models and the partition.
 * `not_extraSimple`: the partition is not extra-simple.
 * `simple`: the partition is simple.
+* `alpha_w`, `alpha_x`, `alpha_y`: the sets `α` are exactly those the paper computes.
 -/
 
 namespace CompositionalAbstraction.Causal.Examples.SimpleNotExtraSimple
@@ -224,5 +226,57 @@ theorem simple : align.IsSimple := by
     cases X <;> simp [rep] at h2
     all_goals exact hz ((cellSet_parentsOf _ _).2 ⟨by decide, rfl⟩)
   · cases Y <;> simp [rep] at h1
+
+/-! ## The sets `α` exactly -/
+
+/-- A member of `α(X)` is the variable of `X` itself, or `Z` when `X` is not the input `W`. -/
+theorem mem_alpha_cases {X : HV} {a : LV} (h : a ∈ align.alpha X) :
+    a = rep X ∨ (X ≠ .w ∧ a = .z) := by
+  obtain ⟨hz, b, hb, hpath⟩ := h
+  have hb' : b = rep X := cell_eq_some_iff.1 hb
+  subst hb'
+  rcases path_cases (fun a b h ↦ h.1.1) hpath with h | ⟨rfl, hX⟩ | ⟨rfl, hX⟩
+  · exact Or.inl h
+  · -- The path starts at `W`, which is the cell of the parent `W` of `X`.
+    have hXw : X ≠ .w := by
+      rintro rfl
+      exact hX rfl
+    exact absurd ((cellSet_parentsOf _ _).2 ⟨hXw, rfl⟩) hz
+  · have hXw : X ≠ .w := by
+      rintro rfl
+      simp [rep] at hX
+    exact Or.inr ⟨hXw, rfl⟩
+
+/-- **Example 54: `α(W) = {W}`.** -/
+theorem alpha_w : align.alpha .w = {LV.w} := by
+  ext a
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases mem_alpha_cases h with h | ⟨hX, -⟩
+    · exact h
+    · exact absurd rfl hX
+  · rintro rfl
+    exact ⟨fun h ↦ ((cellSet_parentsOf _ _).1 h).1 rfl, .w, rfl, .refl⟩
+
+/-- **Example 54: `α(X) = {X, Z}`.** -/
+theorem alpha_x : align.alpha .x = {LV.x, LV.z} := by
+  ext a
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases mem_alpha_cases h with h | ⟨-, h⟩
+    · exact Or.inl h
+    · exact Or.inr h
+  · rintro (rfl | rfl)
+    · exact ⟨fun h ↦ absurd ((cellSet_parentsOf .x .x).1 h).2 (by decide), .x, rfl, .refl⟩
+    · exact Z_mem_alpha_X
+
+/-- **Example 54: `α(Y) = {Y, Z}`.** -/
+theorem alpha_y : align.alpha .y = {LV.y, LV.z} := by
+  ext a
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases mem_alpha_cases h with h | ⟨-, h⟩
+    · exact Or.inl h
+    · exact Or.inr h
+  · rintro (rfl | rfl)
+    · exact ⟨fun h ↦ absurd ((cellSet_parentsOf .y .y).1 h).2 (by decide), .y, rfl, .refl⟩
+    · exact Z_mem_alpha_Y
 
 end CompositionalAbstraction.Causal.Examples.SimpleNotExtraSimple

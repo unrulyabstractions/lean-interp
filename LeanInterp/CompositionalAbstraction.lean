@@ -69,6 +69,9 @@ import LeanInterp.CompositionalAbstraction.Quantum.WireInterpretation
 import LeanInterp.CompositionalAbstraction.Quantum.Geoguesser
 import LeanInterp.CompositionalAbstraction.Quantum.Circuit
 
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
 /-!
 # Causal and compositional abstraction (Lorenz and Tull, arXiv:2602.16612)
 

@@ -24,7 +24,8 @@ Queries are **abstract** (Definition 9) when each query is itself a diagram of c
 * `QuerySignature`: a type `Ty` of query types and, for each pair of types `X Y`, a type
   `Query X Y` of queries from `X` to `Y`. The paper's types are lists of basic objects. We keep the
   types abstract, because no general result of Section 4 looks inside them. Where a result needs a
-  type to be a product, we say so explicitly (see `ParamQuerySignature` in `Abstraction.lean`).
+  type to be a product, we say so explicitly (see `ParamQuerySignature` in
+  `Abstraction/Sharp.lean`).
 * The free category on a signature is Mathlib's path category `Paths`: its morphisms are finite
   sequences of queries. It captures sequential composition. It does not capture placing queries
   side by side; the paper's free *monoidal* categories are not formalized (Mathlib has no free
