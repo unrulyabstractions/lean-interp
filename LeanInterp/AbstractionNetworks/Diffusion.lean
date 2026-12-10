@@ -259,6 +259,7 @@ def nodeScale (s : N → ℝ) : F.Cochain0 →ₗ[ℝ] F.Cochain0 where
   map_add' x y := by refine PiLp.ext fun v ↦ ?_; simp [smul_add]
   map_smul' c x := by refine PiLp.ext fun v ↦ ?_; simp [smul_comm (s v) c]
 
+/-- `nodeScale` scales the value at each node. -/
 @[simp]
 theorem nodeScale_apply (s : N → ℝ) (x : F.Cochain0) (v : N) :
     F.nodeScale s x v = s v • x v := rfl
@@ -452,8 +453,11 @@ theorem connected : network.toSheaf.graph.Connected := by
     · exact h2.reachable.symm
   exact (h u).symm.trans (h v)
 
+/-- The end agent `a` has degree one. -/
 theorem degree_a : network.toSheaf.degree .a = 1 := by decide
+/-- The middle agent `b` has degree two. -/
 theorem degree_b : network.toSheaf.degree .b = 2 := by decide
+/-- The end agent `c` has degree one. -/
 theorem degree_c : network.toSheaf.degree .c = 1 := by decide
 
 /-- The values `1, √2, 1` of the vector `u = D^{1/2} (1, 1, 1)`. -/

@@ -9,6 +9,7 @@ import LeanInterp.AbstractionNetworks.Bridge
 import LeanInterp.AbstractionNetworks.CK
 import LeanInterp.AbstractionNetworks.Smoothness
 import LeanInterp.AbstractionNetworks.Learning
+import LeanInterp.AbstractionNetworks.Sanity
 
 /-!
 # Networks of causal abstractions (D'Acunto, Di Lorenzo and Barbarossa, arXiv:2509.25236)
@@ -40,4 +41,5 @@ Read `AbstractionNetworks/STATUS.md` first. The files, in reading order:
   compositionality).
 * `Bridge`: CLCA against the linear constructive abstraction of Zhu et al.; the paper's CLCA on
   laws does not determine interventions.
+* `Sanity`: the hypotheses of the main theorems hold in non-degenerate examples.
 -/

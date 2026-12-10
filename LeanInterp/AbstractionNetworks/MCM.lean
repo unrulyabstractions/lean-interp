@@ -178,6 +178,7 @@ structure CSprob where
 
 attribute [instance] CSprob.measurableSpace
 
+/-- An object of `CSprob` is used as its underlying type. -/
 instance : CoeSort CSprob Type := ⟨CSprob.carrier⟩
 
 /-- **Equation (7).** The convex combination `cc_λ(P₁, P₂) = λ P₁ + (1 - λ) P₂` of two probability

@@ -94,6 +94,7 @@ def coboundary : F.Cochain0 →ₗ[ℝ] F.Cochain1 where
     simp only [edgeDisagreement, PiLp.smul_apply, map_smul, RingHom.id_apply,
       smul_sub]
 
+/-- The coboundary at an edge is the edge disagreement. -/
 @[simp] theorem coboundary_apply (x : F.Cochain0) (e : E) :
     F.coboundary x e = F.headMap e (x (F.head e)) - F.tailMap e (x (F.tail e)) := rfl
 

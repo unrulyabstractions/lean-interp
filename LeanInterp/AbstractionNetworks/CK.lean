@@ -60,6 +60,7 @@ noncomputable def abstractPush (e : E) (μ : Measure (Stalk (G.dim (G.fine e))))
     Measure (Stalk (G.dim (G.coarse e))) :=
   μ.map (Matrix.toEuclideanLin (G.embedding e).transpose)
 
+/-- Matrix maps between Euclidean spaces are measurable. -/
 theorem measurable_toEuclideanLin {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) :
     Measurable (Matrix.toEuclideanLin M) :=
   (Matrix.toEuclideanLin M).continuous_of_finiteDimensional.measurable
@@ -73,6 +74,7 @@ role of `i` on `e`, and update `λ_i`. -/
 structure CKParams where
   /-- The aggregation parameter `α_e ∈ [0, 1]` of each edge (Equation 19). -/
   aggregation : E → ℝ≥0
+  /-- Every aggregation parameter is at most one. -/
   aggregation_le : ∀ e, aggregation e ≤ 1
   /-- The assimilation weight the fine end of `e` gives to `e`. -/
   assimFine : E → ℝ≥0
@@ -83,6 +85,7 @@ structure CKParams where
     ∑ e ∈ Finset.univ.filter (fun e ↦ G.coarse e = v), assimCoarse e = 1
   /-- The update parameter `λ_i ∈ [0, 1]` of each node (Equation 28). -/
   update : N → ℝ≥0
+  /-- Every update parameter is at most one. -/
   update_le : ∀ v, update v ≤ 1
 
 variable {G}
@@ -96,9 +99,11 @@ noncomputable def ckCoboundary (P : CKParams G) (χ : G.CKCochain) (e : E) :
 noncomputable def atNode (i v : N) (μ : Measure (Stalk (G.dim v))) : Measure (Stalk (G.dim i)) :=
   if h : v = i then h ▸ μ else 0
 
+/-- Moving a measure from a node to itself does nothing. -/
 @[simp] theorem atNode_self (i : N) (μ : Measure (Stalk (G.dim i))) :
     atNode (G := G) i i μ = μ := by simp [atNode]
 
+/-- Moving a measure to a different node gives zero. -/
 theorem atNode_ne {i v : N} (h : v ≠ i) (μ : Measure (Stalk (G.dim v))) :
     atNode (G := G) i v μ = 0 := by simp [atNode, h]
 

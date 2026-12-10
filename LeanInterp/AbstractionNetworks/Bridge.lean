@@ -50,6 +50,7 @@ variable {ℓ h : ℕ} (α : CLCA ℓ h)
 /-- The abstraction `x ↦ Vᵀ x` as a linear map. -/
 def abstractLin : (Fin ℓ → ℝ) →ₗ[ℝ] (Fin h → ℝ) := Matrix.toLin' α.embeddingᵀ
 
+/-- The linear abstraction map acts as `abstract`. -/
 @[simp] theorem abstractLin_apply (x : Fin ℓ → ℝ) : α.abstractLin x = α.abstract x := rfl
 
 /-- **The CLCA abstraction is onto.** With a Stiefel embedding, `Vᵀ (V y) = y`. This is the
