@@ -3,6 +3,8 @@ import LeanInterp.Wanderings.Explanation
 import LeanInterp.Wanderings.Interpretation
 import LeanInterp.Wanderings.Diagram
 import LeanInterp.Wanderings.Metric
+import LeanInterp.Wanderings.JensenShannon
+import LeanInterp.Wanderings.JensenShannonMetric
 import LeanInterp.Wanderings.Locality
 import LeanInterp.Wanderings.Lossiness
 import LeanInterp.Wanderings.Observational
@@ -29,6 +31,9 @@ Section 5, framing interpretability:
 Section 6, decomposing faithfulness:
 
 * `Metric`: Lawvere metrics and the size of a gap. KL, total variation, footnote 41.
+* `JensenShannon`: the square root of the Jensen-Shannon divergence obeys the triangle
+  inequality (Endres and Schindelin). Self-contained, imports only Mathlib.
+* `JensenShannonMetric`: the Jensen-Shannon distance as a Lawvere metric.
 * `Locality`: Equations 6.3 to 6.5.
 * `Lossiness`: Equation 6.6.
 * `Observational`: Equations 6.7 to 6.9.
