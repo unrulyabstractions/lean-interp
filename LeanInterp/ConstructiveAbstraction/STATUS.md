@@ -2,8 +2,9 @@
 
 This folder formalizes *Constructive Causal Abstraction and a Case Study in Mechanistic
 Interpretability* (Yuchen Zhu, Sergio Hernan Garrido Mejia and Dominik Janzing, 2026) in Lean 4
-with Mathlib. The files contain no placeholder proofs and no new axioms. One claim is stated as a
-named `Prop` and left open (Theorem 5, the ODE existence part). It is listed below.
+with Mathlib. The files contain no placeholder proofs and no new axioms. No claim of the paper
+is left open: every precise statement is proved, refuted with a counterexample, or listed as out of
+scope with a reason.
 
 ## How to read this formalization
 
@@ -28,10 +29,15 @@ Read the files in this order.
    Remark 2.
 5. `Examples/Retail.lean`. The motivating example of Section 4, with concrete matrices. Start here
    if you want to see the concepts on numbers first.
-6. `Nonlinear.lean` (Section 6 and Appendix C.5). Theorems 5 and 6.
-7. `AuditEdit.lean` (Section 7). Auditing versus editing, the interpretability illusion, and the
+6. `Nonlinear.lean` (Section 6 and Appendix C.5). The calculus and algebra of Theorem 5, and
+   Theorem 6.
+7. `Theorem5.lean` (Appendices A and C.5). The ODE of Theorem 5 has a unique solution, Theorem 5
+   holds in full, and Algorithm 1 is correct. It uses two general files: `Analysis/PseudoInverse.lean`
+   (the pseudo-inverse is smooth under constant rank) and `Analysis/GlobalODE.lean` (global
+   existence for ODEs with linear growth). Mathlib has neither.
+8. `AuditEdit.lean` (Section 7). Auditing versus editing, the interpretability illusion, and the
    least-squares residual.
-8. `Bridge.lean`. The links to Geiger et al. and to Lorenz and Tull.
+9. `Bridge.lean`. The links to Geiger et al. and to Lorenz and Tull.
 
 Notation. Lean identifiers cannot carry a bar, so `X̄`, `N̄`, `ī`, `Ā`, `x̄`, `n̄`, `c̄` are written
 `Xbar`, `Nbar`, `ibar`, `Abar`, `xbar`, `nbar`, `cbar` in code. Docstrings keep the bars.
@@ -122,11 +128,14 @@ scope**: not formalized, with the reason.
 | Eqs. (7), (8) and their integration (proof of Thm. 5) | `Nonlinear.alignment_along_flow` | `Nonlinear.lean` | proved for any given ODE solution, assuming `p`, `f(·, n)`, `q(·, n)` differentiable and feasibility `H V = c` at every state |
 | Assumption 5 | `Nonlinear.ConsistentInterventionValues` | `Nonlinear.lean` | defined |
 | Assumption 6 | `Nonlinear.InjectiveInNoise` | `Nonlinear.lean` | defined |
-| Thm. 5, construction of `I_T`, alignment, solution, uniqueness | `Nonlinear.terminalIntervention`, `terminalIntervention_apply`, `theorem5_construction` | `Nonlinear.lean` | proved, taking the macro-gap identity `p(s_T(n)) − p(f(s_T(n), n)) = c` as a hypothesis (it is what `alignment_along_flow` gives at `t = T`; the two are not chained into one theorem); uniqueness among states whose mechanism output lies in `U_T`, as in the paper's proof; `I_T` is set to 0 outside `U_T`, where the paper leaves it undefined |
-| Thm. 5, existence and uniqueness of the ODE solution on `[0, T]` | `Nonlinear.Theorem5ODEExistence`, `IsMinNormSolution` | `Nonlinear.lean` | **stated-open**: stated for finite-dimensional `E`, `F`, `G` (the paper's `ℝ^k`, `ℝ^k̄` and `N̄ = ℝ^k̄`; without this the constant-rank hypothesis says nothing); needs smoothness of the pseudo-inverse under constant rank and global existence from linear growth, which Mathlib lacks; the noise is fixed, so uniformity over compact noise sets is dropped |
+| Thm. 5, construction of `I_T`, alignment, solution, uniqueness | `Nonlinear.terminalIntervention`, `terminalIntervention_apply`, `theorem5_construction` | `Nonlinear.lean` | proved, taking the macro-gap identity `p(s_T(n)) − p(f(s_T(n), n)) = c` as a hypothesis; `structuralAlignmentIntegration_correct` (below) discharges it; uniqueness among states whose mechanism output lies in `U_T`, as in the paper's proof; `I_T` is set to 0 outside `U_T`, where the paper leaves it undefined |
+| Thm. 5, existence and uniqueness of the ODE solution on `[0, T]` | `Nonlinear.Theorem5ODEExistence`, `theorem5_ode_existence`, `alignmentMatrix`, `IsMinNormSolution` | `Theorem5.lean` | proved, for finite-dimensional `E`, `F`, `G` (the paper's `ℝ^k`, `ℝ^k̄` and `N̄ = ℝ^k̄`; without this the constant-rank hypothesis says nothing); the noise value is fixed and the growth constants are for that value, which the paper's uniform constants imply |
+| Proof of Thm. 5: "the constant-rank assumption implies that `H†` is continuously differentiable" | `contDiff_of_isMinNormSolution`, `contDiffAt_of_isMinNormSolution`, `Nonlinear.locallyLipschitz_velocity` | `Analysis/PseudoInverse.lean`, `Theorem5.lean` | proved: if `H(x)`, `c(x)` are `Cⁿ`, the rank of `H(x)` is (locally) constant and `c(x)` is in its range, then the minimum-norm solution `H(x)† c(x)` is `Cⁿ`; the target space needs no inner product |
+| Proof of Thm. 5: Gronwall bound, "trajectories remain bounded on finite time intervals and extend to `[0, T]`" | `norm_le_gronwallBound_of_linearGrowth`, `exists_hasDerivWithinAt_Icc_of_linearGrowth`, `eqOn_Icc_of_locallyLipschitz` | `Analysis/GlobalODE.lean` | proved for a locally Lipschitz field with linear growth on a proper (for example finite-dimensional) normed space; by truncating the field with a radial retraction rather than by continuing a maximal solution |
+| Thm. 5 in full (ODE, alignment, noise preservation, construction) | `Nonlinear.Theorem5Hypotheses`, `theorem5_ivp`, `theorem5_alignment`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved; differentiability of `f`, `q` is asked in the state for each noise value (the paper asks joint `C²`); `s₀` need not be differentiable; `N` is any type; sanity check `Theorem5Example.hypotheses_hold` (a model on `ℝ³` where all hypotheses and Assumptions 5, 6 hold) |
 | Thm. 6 (approximation accuracy), main bound | `Nonlinear.theorem6_bound` | `Nonlinear.lean` | proved, with Lipschitz constants `L_f, L_s, κ ≥ 0` assumed (the paper leaves this implicit) |
 | Thm. 6, Euler scheme `O(h)` and `O(h^ℓ)` corollaries | none | | out of scope: numerical analysis of a discretization |
-| Algorithm 1 (Structural Alignment Integration) | none | | out of scope: an algorithm; its mathematical content is Theorems 5 and 6 |
+| Algorithm 1 (Structural Alignment Integration) and its "Ensure" clause | `Nonlinear.velocity`, `trajectory`, `terminalState`, `structuralAlignmentIntegration`, `structuralAlignmentIntegration_correct` | `Theorem5.lean` | proved with exact integration in Step 2: the returned intervention attains the macro shift `T ī` on `U_T` and preserves `q`; the numerical integration is covered by Theorem 6 and the Euler bound |
 
 ### Section 7: auditing versus editing
 
@@ -289,6 +298,7 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
   `alignment_along_flow` (the paper assumes `C²` and feasibility everywhere).
 * `L_f, L_s, κ ≥ 0` in `theorem6_bound`.
 * The micro space finite-dimensional in `assumption4_implies_assumption3`.
-* The macro-gap identity at the terminal time as a hypothesis of `theorem5_construction`.
-* `E`, `F`, `G` finite-dimensional in the open statement `Theorem5ODEExistence`.
+* The macro-gap identity at the terminal time as a hypothesis of `theorem5_construction`
+  (discharged in `structuralAlignmentIntegration_correct`).
+* `E`, `F`, `G` finite-dimensional in Theorem 5 (the paper's `ℝ^k`, `ℝ^k̄`, `N̄ = ℝ^k̄`).
 * The class `𝓘` of macro interventions in Definition 5 (finding 5).
