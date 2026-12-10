@@ -188,6 +188,8 @@ def intervenedOfDefect (I : StatefulInterpretation St Sp) (J : InterventionalPai
   stateGap := I.pastedStateGap J δ
   readoutGap := readoutGap
 
+/-- **The pasting axiom holds for the intervened interpretation built from a defect**
+(Equation 6.18): its state gap is the pasting of the original state gap with the defect. -/
 theorem intervenedOfDefect_isPastingOf (I : StatefulInterpretation St Sp)
     (J : InterventionalPairing Wt Wp) (intervenedAlignment : Wt ⥤ Wp)
     (δ : Defect I.stateTransport intervenedAlignment J) (intervenedTransport : Yt ⥤ Yp)

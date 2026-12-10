@@ -48,15 +48,25 @@ open CategoryTheory Limits
 
 /-! ### Base case: only objects -/
 
-/-- **Base case.** A bijection between two sets is an isomorphism (in particular an
-equivalence) of the discrete categories on them: "if `𝔽` is bijective on objects, then `𝒞`
-and `𝒟` are isomorphic". -/
+/-- **Base case, as an equivalence.** A bijection between two sets gives an equivalence of
+the discrete categories on them. `discreteBijection_strictInverses` shows the stronger
+statement that the paper makes. -/
 def discreteEquivalenceOfBijection {α β : Type*} (e : α ≃ β) : Discrete α ≌ Discrete β :=
   Discrete.equivalence e
 
-/-- **"In our case, we have two possible isomorphisms."** Between two discrete categories
-with two objects each, the isomorphisms are the bijections of objects, and there are exactly
-two of them: the identity and the swap. -/
+/-- **Base case** ("if `𝔽` is bijective on objects, then `𝒞` and `𝒟` are isomorphic"). A
+bijection `e` between two sets gives functors between the discrete categories that are
+inverse on the nose: an isomorphism of categories. -/
+theorem discreteBijection_strictInverses {α β : Type*} (e : α ≃ β) :
+    Discrete.functor (Discrete.mk ∘ e) ⋙ Discrete.functor (Discrete.mk ∘ e.symm) = 𝟭 _ ∧
+      Discrete.functor (Discrete.mk ∘ e.symm) ⋙ Discrete.functor (Discrete.mk ∘ e) = 𝟭 _ := by
+  constructor <;>
+    exact CategoryTheory.Functor.ext (fun x => by simp) (fun x y f => Subsingleton.elim _ _)
+
+/-- **"In our case, we have two possible isomorphisms."** There are exactly two bijections
+between two sets of two objects: the identity and the swap. Each gives an isomorphism of
+discrete categories by `discreteBijection_strictInverses`. We count the bijections only. We do
+not prove that every isomorphism of discrete categories arises this way. -/
 theorem card_discrete_isomorphisms : Fintype.card (Fin 2 ≃ Fin 2) = 2 := by
   rw [Fintype.card_equiv (Equiv.refl _)]
   rfl
@@ -157,10 +167,11 @@ def arrowToOne : ComposableArrows IdempotentMonoid 1 :=
 def arrowToZero : ComposableArrows IdempotentMonoid 1 :=
   ComposableArrows.mk₁ (X₀ := SingleObj.star _) (X₁ := SingleObj.star _) (0 : ZMod 2)
 
-/-- **The side quest's "luck" is needed.** The functors `arrowToOne` and `arrowToZero` agree
-on objects, so they are objectwise isomorphic. But they are not naturally isomorphic: a
-natural isomorphism would force the invertible component at `1` to equal the
-non-invertible arrow `0`. So objectwise sameness does not give natural sameness in general. -/
+/-- **Objectwise sameness is not natural sameness, in general.** The functors `arrowToOne`
+and `arrowToZero` agree on objects, so they are objectwise isomorphic. But they are not
+naturally isomorphic: a natural isomorphism would force the invertible component at `1` to
+equal the non-invertible arrow `0`. This example leaves the paper's setting, where every
+arrow is invertible. `groupoid_objectwiseIsomorphic_not_naturallyIsomorphic` stays inside it. -/
 theorem objectwiseIsomorphic_not_naturallyIsomorphic :
     ObjectwiseIsomorphic arrowToOne arrowToZero ∧ ¬ Nonempty (arrowToOne ≅ arrowToZero) := by
   refine ⟨fun c => ⟨Iso.refl _⟩, ?_⟩
@@ -171,6 +182,36 @@ theorem objectwiseIsomorphic_not_naturallyIsomorphic :
     at nat inv
   have key : ∀ a b c : ZMod 2, a * 1 = 0 * b → a * c = 1 → False := by decide
   exact key (e.hom.app 1) (e.hom.app 0) (e.inv.app 1) nat inv
+
+/-- The group `ℤ/2` as a one-object category. Every arrow is invertible. -/
+abbrev TwoElementGroup := SingleObj (Multiplicative (ZMod 2))
+
+/-- The trivial functor on `TwoElementGroup`: it sends every arrow to the identity. -/
+def trivialOnGroup : TwoElementGroup ⥤ TwoElementGroup := SingleObj.mapHom _ _ 1
+
+/-- **The side quest's "luck" is needed, even when every arrow is invertible.** The appendix
+works in "a nice scenario where morphisms inside both `𝒞` and `𝒟` are isomorphisms" and then
+calls it lucky that objectwise isomorphisms assemble into a natural one. In the group `ℤ/2`,
+seen as a one-object category, every arrow is invertible. The identity functor and the
+trivial functor agree on the single object. But they are not naturally isomorphic:
+naturality at the generator `g` would give `a * g = a` for some `a`, so `g = 1`. -/
+theorem groupoid_objectwiseIsomorphic_not_naturallyIsomorphic :
+    (∀ {a b : TwoElementGroup} (f : a ⟶ b), IsIso f) ∧
+      ObjectwiseIsomorphic (𝟭 TwoElementGroup) trivialOnGroup ∧
+      ¬ Nonempty (𝟭 TwoElementGroup ≅ trivialOnGroup) := by
+  refine ⟨fun f => inferInstance, fun c => ⟨Iso.refl _⟩, ?_⟩
+  rintro ⟨e⟩
+  have nat := e.hom.naturality (X := SingleObj.star _) (Y := SingleObj.star _)
+    (Multiplicative.ofAdd (1 : ZMod 2))
+  simp only [trivialOnGroup, Functor.id_map, SingleObj.comp_as_mul,
+    SingleObj.mapHom_apply_map, MonoidHom.one_apply] at nat
+  obtain ⟨x, hx⟩ : ∃ x : Multiplicative (ZMod 2), x * Multiplicative.ofAdd 1 = 1 * x :=
+    ⟨_, nat⟩
+  have generator_trivial : Multiplicative.ofAdd (1 : ZMod 2) = 1 :=
+    mul_left_cancel (hx.trans (by rw [one_mul, mul_one]))
+  have one_eq_zero : (1 : ZMod 2) = 0 := by
+    simpa using congrArg Multiplicative.toAdd generator_trivial
+  exact absurd one_eq_zero (by decide)
 
 /-! ### Rethinking: equality, isomorphism, equivalence -/
 

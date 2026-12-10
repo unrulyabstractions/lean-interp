@@ -78,6 +78,7 @@ variable {Index : Type uI} [Category.{vI} Index] {Input : Type uX} [Category.{vX
 the selected input. It is defined from the other data, not chosen. -/
 def prediction : Index ⥤ Pred := E.evaluation ⋙ E.mechanism
 
+/-- The prediction of case `i` is the mechanism applied to the evaluated input: `ℤ(i) = 𝕄(𝕏(i))`. -/
 @[simp] lemma prediction_obj (i : Index) :
     E.prediction.obj i = E.mechanism.obj (E.evaluation.obj i) := rfl
 
@@ -128,9 +129,11 @@ def PrecisionPair.toAdjunction (P : E.PrecisionPair) (h : P.TriangleIdentities) 
         ext z
         simpa using h.synthesis_triangle z }
 
+/-- The unit of the adjunction built from a precision pair is the precision unit `ω`. -/
 @[simp] lemma PrecisionPair.toAdjunction_unit (P : E.PrecisionPair) (h : P.TriangleIdentities) :
     (P.toAdjunction h).unit = P.unit := rfl
 
+/-- The counit of the adjunction built from a precision pair is the precision counit `σ`. -/
 @[simp] lemma PrecisionPair.toAdjunction_counit (P : E.PrecisionPair)
     (h : P.TriangleIdentities) : (P.toAdjunction h).counit = P.counit := rfl
 
@@ -142,6 +145,7 @@ noncomputable def PrecisionPair.toEquivalence (P : E.PrecisionPair) [IsIso P.uni
     [IsIso P.counit] : Obs ≌ Pred :=
   CategoryTheory.Equivalence.mk E.analysis E.synthesis (asIso P.unit) (asIso P.counit)
 
+/-- The forward functor of the equivalence built from a precision pair is the analysis `Δ`. -/
 @[simp] lemma PrecisionPair.toEquivalence_functor (P : E.PrecisionPair) [IsIso P.unit]
     [IsIso P.counit] : P.toEquivalence.functor = E.analysis := rfl
 
@@ -180,9 +184,11 @@ def InfiniteFidelity.precisionPair (h : E.InfiniteFidelity) : E.PrecisionPair wh
   unit := eqToHom h.1.symm
   counit := eqToHom h.2
 
+/-- Under Infinite Fidelity the precision unit is an isomorphism (it is an identity). -/
 instance (h : E.InfiniteFidelity) : IsIso h.precisionPair.unit := by
   dsimp [InfiniteFidelity.precisionPair]; infer_instance
 
+/-- Under Infinite Fidelity the precision counit is an isomorphism (it is an identity). -/
 instance (h : E.InfiniteFidelity) : IsIso h.precisionPair.counit := by
   dsimp [InfiniteFidelity.precisionPair]; infer_instance
 

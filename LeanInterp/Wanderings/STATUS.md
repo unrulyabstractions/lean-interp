@@ -95,7 +95,7 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 | Eq. 6.7, `r_o = ‖φ𝕐‖` | `BasicInterpretation.observationalResidual`, `.observationalResidual_eq_size`, `.observationalResidual_le_iff` | proved |
 | Eq. 6.8, `ε`-observational faithfulness | `BasicInterpretation.IsObservationallyFaithful` | defined |
 | Perfect transport gives `r_o = 0` | `BasicInterpretation.observationalResidual_eq_zero_of_perfect` | proved |
-| "KL divergence has no triangle inequality" | `klDiv`, `klDiv_not_triangle` | proved |
+| "KL divergence has no triangle inequality" | `klDiv`, `IsProbabilityVector`, `klDiv_not_triangle` | proved, for three probability vectors |
 | "Total Variation … can play that role" | `totalVariation` (a `LawvereMetric`) | proved |
 | "Jensen-Shannon Distance can play that role" | none | out of scope: its triangle inequality is a deep result (Endres and Schindelin) |
 | The log-ratio distance on `L̂_sem` | `negLog`, `semanticDistance` | defined |
@@ -144,8 +144,8 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 
 | Paper | Lean name | Status |
 |---|---|---|
-| Bijective on objects gives an isomorphism | `SideQuest.discreteEquivalenceOfBijection` | proved |
-| "we have two possible isomorphisms" | `SideQuest.card_discrete_isomorphisms` | proved |
+| Bijective on objects gives an isomorphism | `SideQuest.discreteBijection_strictInverses` (isomorphism), `SideQuest.discreteEquivalenceOfBijection` (equivalence) | proved |
+| "we have two possible isomorphisms" | `SideQuest.card_discrete_isomorphisms` | proved for bijections; that every isomorphism of discrete categories comes from one is not formalized |
 | Dropping objects is not a functor | none | out of scope: a functor is total by definition |
 | `r ∘ s = id`, `s ∘ r = id` gives `a ≅ b` | `SideQuest.isoOfInverseArrows` | proved |
 | Example 1), fully faithful | `example` in `SideQuest` (identity of the parallel pair) | proved |
@@ -155,7 +155,8 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 | Functors preserve isomorphisms | `SideQuest.preservesIso` | proved |
 | Footnote 53, fully faithful functors reflect them | `SideQuest.reflectsIso` | proved |
 | Objectwise isomorphic | `SideQuest.ObjectwiseIsomorphic`, `.objectwiseIsomorphic_of_iso` | proved |
-| "we are also lucky" (objectwise need not be natural) | `SideQuest.objectwiseIsomorphic_not_naturallyIsomorphic` | proved |
+| "we are also lucky" (objectwise need not be natural), with every arrow invertible | `SideQuest.groupoid_objectwiseIsomorphic_not_naturallyIsomorphic` | proved |
+| The same, outside the all-invertible setting | `SideQuest.objectwiseIsomorphic_not_naturallyIsomorphic` | proved |
 | Triangle identities give an adjunction | `Explanation.PrecisionPair.toAdjunction` (and Mathlib's `Adjunction.mkOfUnitCounit`) | proved |
 | Iso unit and counit give an equivalence | `Explanation.PrecisionPair.toEquivalence` (and Mathlib's `Equivalence.mk`) | proved |
 | Isomorphism of categories gives equivalence | `SideQuest.equivalenceOfStrictInverses` | proved |
@@ -180,7 +181,7 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 | Eqs. 7.9, 7.10, hard intervention with target values | `CircuitTracing.hardIntervention`, `.hardIntervention_idempotent`, `.hardIntervention_apply_self` | proved |
 | Eq. 7.11, error adjustment, exact on `x_local` | `CircuitTracing.errorAdjusted`, `.errorAdjusted_exact`, `.errorAdjusted_eq_target_iff` | proved at the output level |
 | Eq. 7.12, restriction to `m_local` | `Explanation.restrict`, `Interpretation.restrict` | defined (see gap 3) |
-| Eq. 7.13, edges are activation times virtual weight | `CircuitTracing.attributionEdge`, `.sum_attributionEdge` | defined (the sum is definitional) |
+| Eq. 7.13, edges are activation times virtual weight | `CircuitTracing.attributionEdge`, `.sum_attributionEdge` | defined; the sum holds by definition once the input is modelled as linear |
 | Eq. 7.13, super-nodes keep totals | `CircuitTracing.superNodes_preserve_total` | proved |
 | Eq. 7.13, pruning loses exactly the pruned edges | `CircuitTracing.pruning_error` | proved |
 | Eq. 7.14, global-weights model, interference | none | out of scope: a qualitative remark |
@@ -226,8 +227,10 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
    The submechanism `(𝕄)_ι` of Equation 6.4 is also undefined in the paper; we read it as the
    restriction of `𝕄` to the inputs the local explanation reaches.
 4. **The "luck" in the side quest is essential.** The appendix turns an objectwise
-   isomorphism into a natural one and calls this lucky. We show that it can fail
-   (`SideQuest.objectwiseIsomorphic_not_naturallyIsomorphic`).
+   isomorphism into a natural one and calls this lucky. We show that it can fail even in the
+   appendix's own setting, where every arrow is invertible: in the group `ℤ/2` as a
+   one-object category, the identity and trivial functors are objectwise but not naturally
+   isomorphic (`SideQuest.groupoid_objectwiseIsomorphic_not_naturallyIsomorphic`).
 5. **Perturbations need addition on inputs.** Equation 6.9 writes `x + ζ` for a prompt `x`.
    Prompts are strings, so this presupposes an embedding. We assume an `Add` structure on
    inputs.
@@ -255,6 +258,6 @@ definition with no claim attached), **stated, open** (a named `Prop`, not proved
 * Two distributions that `D_max` cannot tell apart (`Metric`, footnote 41).
 * Two mechanisms with the same observations; two state functors that no edit can separate
   (`Causal`).
-* The parallel pair, the walking arrow, an idempotent monoid and the codiscrete category on
-  two objects (`SideQuest`).
+* The parallel pair, the walking arrow, an idempotent monoid, the group `ℤ/2` and the
+  codiscrete category on two objects (`SideQuest`).
 * `(0.6, 0.4)` and `(0.7, 0.3)` under top-1 (`CircuitTracing`).

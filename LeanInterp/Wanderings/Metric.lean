@@ -83,13 +83,16 @@ variable (d : LawvereMetric α) {ι : Type*}
 `sup_i d(f i, g i)`. -/
 def supDist (f g : ι → α) : ℝ≥0∞ := ⨆ i, d.dist (f i) (g i)
 
+/-- Each pointwise distance is at most the supremum distance. -/
 lemma dist_le_supDist (f g : ι → α) (i : ι) : d.dist (f i) (g i) ≤ d.supDist f g :=
   le_iSup (fun i => d.dist (f i) (g i)) i
 
+/-- The supremum distance is at most `ε` exactly when every pointwise distance is. -/
 lemma supDist_le_iff {f g : ι → α} {ε : ℝ≥0∞} :
     d.supDist f g ≤ ε ↔ ∀ i, d.dist (f i) (g i) ≤ ε :=
   iSup_le_iff
 
+/-- A family is at supremum distance zero from itself. -/
 @[simp] lemma supDist_self (f : ι → α) : d.supDist f f = 0 := by
   simp [supDist, d.dist_self]
 
@@ -135,6 +138,8 @@ def size (d : LawvereMetric Obs) {F G : Index ⥤ Obs} (_φ : F ⟶ G) : ℝ≥0
 @[simp] theorem gapSize_self (d : LawvereMetric Obs) (F : Index ⥤ Obs) : d.gapSize F F = 0 :=
   d.supDist_self _
 
+/-- Equal functors have a gap of size zero (Equation 5.17: with perfect transport every
+`‖φ∙‖ = 0`). -/
 theorem gapSize_eq_zero_of_eq (d : LawvereMetric Obs) {F G : Index ⥤ Obs} (h : F = G) :
     d.gapSize F G = 0 := by
   subst h; exact d.gapSize_self F
@@ -199,12 +204,20 @@ convention would also give `0` where `q(a) = 0 < p(a)`, instead of `∞`. -/
 def klDiv {A : Type*} [Fintype A] (p q : A → ℝ) : ℝ :=
   ∑ a, p a * Real.log (p a / q a)
 
+/-- A probability vector: nonnegative entries that add up to `1`. -/
+def IsProbabilityVector {A : Type*} [Fintype A] (p : A → ℝ) : Prop :=
+  (∀ a, 0 ≤ p a) ∧ ∑ a, p a = 1
+
 /-- **"KL divergence has no triangle inequality"** (Section 6). Take three distributions on
 two outcomes: `p = (1, 0)`, `q = (1/2, 1/2)`, `r = (1/4, 3/4)`. Then
 `D_KL(p ‖ r) = log 4` is larger than `D_KL(p ‖ q) + D_KL(q ‖ r)`. -/
 theorem klDiv_not_triangle :
-    ∃ p q r : Fin 2 → ℝ, klDiv p q + klDiv q r < klDiv p r := by
-  refine ⟨![1, 0], ![1/2, 1/2], ![1/4, 3/4], ?_⟩
+    ∃ p q r : Fin 2 → ℝ, IsProbabilityVector p ∧ IsProbabilityVector q ∧
+      IsProbabilityVector r ∧ klDiv p q + klDiv q r < klDiv p r := by
+  refine ⟨![1, 0], ![1/2, 1/2], ![1/4, 3/4],
+    ⟨fun a => by fin_cases a <;> norm_num, by simp [Fin.sum_univ_two]⟩,
+    ⟨fun a => by fin_cases a <;> norm_num, by simp [Fin.sum_univ_two]; norm_num⟩,
+    ⟨fun a => by fin_cases a <;> norm_num, by simp [Fin.sum_univ_two]; norm_num⟩, ?_⟩
   simp only [klDiv, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one, zero_mul, add_zero, one_mul]
   have h₂ : Real.log (1 / (1 / 2)) = Real.log 2 := by norm_num

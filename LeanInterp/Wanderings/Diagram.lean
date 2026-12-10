@@ -69,6 +69,7 @@ inductive ShapeArrow : ShapeObject → ShapeObject → Type
   /-- Sent to the synthesis `Σ : 𝒵 → 𝒴`. -/
   | synthesis : ShapeArrow .prediction .observation
 
+/-- The generating arrows of the shape category `𝒮` make its objects a quiver. -/
 instance : Quiver ShapeObject := ⟨ShapeArrow⟩
 
 /-- **The shape category** `𝒮` (Section 5): the free category on the five generating arrows.

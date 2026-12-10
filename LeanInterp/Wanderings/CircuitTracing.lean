@@ -271,10 +271,12 @@ virtual weight". -/
 def attributionEdge (activation : Source → ℝ) (virtualWeight : Source → ℝ) (s : Source) : ℝ :=
   activation s * virtualWeight s
 
-/-- **Edges add up to the target's input.** In the local replacement, attention and
-normalizations are frozen, so a target node's input is linear in the source activations.
-Then the attribution edges into the node add up to that input exactly. This is why the step
-from `m_local` to `m_att` "presents no obvious issues for mechanistic faithfulness". -/
+/-- **Edges add up to a linear input.** In the local replacement, attention and
+normalizations are frozen, so we model a target node's input as the linear form
+`Σ_s a_s · w_s` in the source activations. The attribution edges into the node then add up to
+that input. The statement holds by definition. The content is the modelling assumption of
+linearity, which is why the step from `m_local` to `m_att` "presents no obvious issues for
+mechanistic faithfulness". -/
 theorem sum_attributionEdge (activation virtualWeight : Source → ℝ) :
     ∑ s, attributionEdge activation virtualWeight s = ∑ s, activation s * virtualWeight s := rfl
 

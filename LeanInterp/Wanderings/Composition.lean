@@ -85,18 +85,22 @@ def comp (A : MechanismInterpretation M₁ M₂) (B : MechanismInterpretation M�
     whiskerRight A.mechanismGap B.predictionTransport ≫
       whiskerLeft A.inputTransport B.mechanismGap
 
+/-- The component of a composite mechanism gap at `x`: the first gap pushed through the second
+prediction transport, followed by the second gap at the transported input. -/
 @[simp] lemma comp_mechanismGap_app (A : MechanismInterpretation M₁ M₂)
     (B : MechanismInterpretation M₂ M₃) (x : X₁) :
     (A.comp B).mechanismGap.app x =
       B.predictionTransport.map (A.mechanismGap.app x) ≫
         B.mechanismGap.app (A.inputTransport.obj x) := rfl
 
+/-- Composing with the identity interpretation on the left changes nothing. -/
 theorem id_comp (A : MechanismInterpretation M₁ M₂) : (id M₁).comp A = A :=
   ext rfl rfl fun x => by
     simp only [id, comp, comp_obj, id_obj, NatTrans.comp_app, whiskerRight_app, NatTrans.id_app,
       CategoryTheory.Functor.map_id, whiskerLeft_app, Category.id_comp]
     exact eqToHom_sandwich _ _ _
 
+/-- Composing with the identity interpretation on the right changes nothing. -/
 theorem comp_id (A : MechanismInterpretation M₁ M₂) : A.comp (id M₂) = A :=
   ext rfl rfl fun x => by
     simp only [id, comp, comp_obj, id_obj, NatTrans.comp_app, whiskerRight_app, Functor.id_map,
@@ -153,18 +157,22 @@ def comp (A : BasicInterpretation M₁ M₂) (B : BasicInterpretation M₂ M₃)
   observationTransport := A.observationTransport ⋙ B.observationTransport
   mechanismGap := whiskerRight A.mechanismGap B.observationTransport ≫ B.mechanismGap
 
+/-- Composing with the identity basic interpretation on the left changes nothing. -/
 theorem id_comp (A : BasicInterpretation M₁ M₂) : (id M₁).comp A = A :=
   ext rfl fun x => by
     simp only [id, comp, comp_obj, id_obj, NatTrans.comp_app, whiskerRight_app, NatTrans.id_app,
       CategoryTheory.Functor.map_id, Category.id_comp]
     exact eqToHom_comp_self _ _
 
+/-- Composing with the identity basic interpretation on the right changes nothing. -/
 theorem comp_id (A : BasicInterpretation M₁ M₂) : A.comp (id M₂) = A :=
   ext rfl fun x => by
     simp only [id, comp, comp_obj, id_obj, NatTrans.comp_app, whiskerRight_app, Functor.id_map,
       NatTrans.id_app, Category.comp_id]
     exact eqToHom_comp_self _ _
 
+/-- **Composition of basic interpretations is associative**, so the chain of Equation 7.15
+has one meaning, whatever the bracketing. -/
 theorem comp_assoc (A : BasicInterpretation M₁ M₂) (B : BasicInterpretation M₂ M₃)
     (C : BasicInterpretation M₃ M₄) : (A.comp B).comp C = A.comp (B.comp C) :=
   ext rfl fun x => by

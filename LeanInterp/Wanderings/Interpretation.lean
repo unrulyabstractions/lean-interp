@@ -58,6 +58,7 @@ def sandwichWhisker (L : D ⥤ W) {F G : C ⥤ D} (α : F ⟶ G) (R : V ⥤ C) :
     R ⋙ F ⋙ L ⟶ R ⋙ G ⋙ L :=
   whiskerLeft R (whiskerRight α L)
 
+/-- The component of `L ∘ α ∘ R` at `v` is `L(α(R v))` (Equation 5.6). -/
 @[simp] lemma sandwichWhisker_app (L : D ⥤ W) {F G : C ⥤ D} (α : F ⟶ G) (R : V ⥤ C)
     (v : V) : (sandwichWhisker L α R).app v = L.map (α.app (R.obj v)) := rfl
 
@@ -117,6 +118,7 @@ along the target evaluation and then the evaluation gap along the proxy mechanis
 def predictionGap : Et.prediction ⋙ I.predictionTransport ⟶ Ep.prediction :=
   whiskerLeft Et.evaluation I.mechanismGap ≫ whiskerRight I.evaluationGap Ep.mechanism
 
+/-- The component of the pasted prediction gap `φℤ` at case `i` (Equation 5.13). -/
 @[simp] lemma predictionGap_app (i : Index) :
     I.predictionGap.app i =
       I.mechanismGap.app (Et.evaluation.obj i) ≫ Ep.mechanism.map (I.evaluationGap.app i) :=
@@ -246,6 +248,8 @@ def observationGap (evaluation : Index ⥤ Xt) :
     (evaluation ⋙ mechanismT) ⋙ I.observationTransport ⟶ evaluation ⋙ mechanismP :=
   whiskerLeft evaluation I.mechanismGap
 
+/-- Under Basic Approximation (Equation 5.16), the observation gap at case `i` is the mechanism
+gap at the evaluated input. -/
 @[simp] lemma observationGap_app (evaluation : Index ⥤ Xt) (i : Index) :
     (I.observationGap evaluation).app i = I.mechanismGap.app (evaluation.obj i) := rfl
 

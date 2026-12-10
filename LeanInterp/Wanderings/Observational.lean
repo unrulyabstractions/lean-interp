@@ -96,6 +96,7 @@ def pointwiseResidual (x : Input) : ℝ≥0∞ :=
 /-- The absolute difference of two extended non-negative reals, `|a - b|`. -/
 def absDiff (a b : ℝ≥0∞) : ℝ≥0∞ := max (a - b) (b - a)
 
+/-- A value differs from itself by zero. -/
 @[simp] lemma absDiff_self (a : ℝ≥0∞) : absDiff a a = 0 := by simp [absDiff]
 
 /-- **The perturbation residual** `r_P(x) = E_{ζ∼Ν} |r_o(x + ζ) - r_o(x)|` (Equation 6.9).

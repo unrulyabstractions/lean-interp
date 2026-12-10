@@ -48,6 +48,7 @@ def restrict (E : Explanation Index Xt Yt Zt) (ι : K ⥤ Index) : Explanation K
   analysis := E.analysis
   synthesis := E.synthesis
 
+/-- Restricting along `ι` precomposes the evaluation with `ι` (Equation 6.3). -/
 @[simp] lemma restrict_evaluation (E : Explanation Index Xt Yt Zt) (ι : K ⥤ Index) :
     (E.restrict ι).evaluation = ι ⋙ E.evaluation := rfl
 
