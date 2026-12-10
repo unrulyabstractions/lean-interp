@@ -138,7 +138,7 @@ def naturalShift (h : Hidden) : Hidden := h + ![1, 0]
 /-- On natural inputs the auditing readout is exact: the auditing residual is zero. -/
 theorem audit_exact_on_natural {h : Hidden} (hh : IsNatural h) :
     residual output probe auditReadout h = 0 := by
-  simp [residual, output, auditReadout, IsNatural] at hh ⊢
+  simp only [IsNatural, Fin.isValue, residual, output, auditReadout, sub_zero] at hh ⊢
   exact hh
 
 /-- Both edits raise the macro variable by one. -/

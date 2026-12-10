@@ -133,6 +133,7 @@ noncomputable def adjointCLM : (E →L[ℝ] U) →L[ℝ] (U →L[ℝ] E) :=
       map_smul' := fun r A ↦ by
         rw [LinearIsometryEquiv.map_smulₛₗ, RingHom.id_apply, conj_trivial] }
 
+/-- `adjointCLM` is the adjoint. -/
 @[simp]
 theorem adjointCLM_apply (A : E →L[ℝ] U) : adjointCLM A = adjoint A := rfl
 

@@ -27,6 +27,8 @@ locally Lipschitz field is Lipschitz on a compact set.
 
 * `radialRetraction`, `lipschitzWith_radialRetraction`: the retraction onto a ball, 2-Lipschitz.
 * `norm_le_gronwallBound_of_linearGrowth`: the a priori bound.
+* `exists_hasDerivWithinAt_Icc_of_lipschitzWith`, `exists_truncation`: Picard-Lindelöf on a whole
+  interval for a bounded, globally Lipschitz field, and the truncation that produces one.
 * `exists_hasDerivWithinAt_Icc_of_linearGrowth`: global existence.
 * `eqOn_Icc_of_locallyLipschitz`: uniqueness.
 -/
@@ -136,6 +138,45 @@ theorem norm_le_gronwallBound_of_linearGrowth {V : E → E} {a b t₀ t₁ : ℝ
 
 section Global
 
+/-- **Picard-Lindelöf for a bounded, globally Lipschitz field.** If `W` is `K`-Lipschitz on the
+whole space and `‖W‖ ≤ L` everywhere, then `x' = W(x)`, `x(t₀) = x₀` has a solution on all of
+`[t₀, t₁]`, however long the interval. -/
+theorem exists_hasDerivWithinAt_Icc_of_lipschitzWith [CompleteSpace E] {W : E → E} {K : ℝ≥0}
+    (hW : LipschitzWith K W) {L : ℝ} (hL : ∀ x, ‖W x‖ ≤ L) (x₀ : E) {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁) :
+    ∃ s : ℝ → E, s t₀ = x₀ ∧ ∀ t ∈ Icc t₀ t₁, HasDerivWithinAt s (W (s t)) (Icc t₀ t₁) t := by
+  have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
+  have hlen : 0 ≤ t₁ - t₀ := sub_nonneg.mpr ht
+  -- The ball of radius `L (t₁ - t₀)` is large enough for the whole interval.
+  have hPL : IsPicardLindelof (fun _ ↦ W) (⟨t₀, left_mem_Icc.mpr ht⟩ : Icc t₀ t₁) x₀
+      ⟨L * (t₁ - t₀), by positivity⟩ 0 ⟨L, hL0⟩ K :=
+    { lipschitzOnWith := fun _ _ ↦ hW.lipschitzOnWith
+      continuousOn := fun _ _ ↦ continuousOn_const
+      norm_le := fun _ _ x _ ↦ hL x
+      mul_max_le := by
+        simp only [sub_self, NNReal.coe_zero, sub_zero]
+        rw [max_eq_left hlen]
+        exact le_rfl }
+  exact hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
+
+/-- **Truncation.** A locally Lipschitz field `V` with `‖V x‖ ≤ a + b ‖x‖` agrees on the ball of
+radius `R` with the field `W = V ∘ r`, where `r` is the radial retraction. The field `W` is
+globally Lipschitz, bounded by `a + b R`, and still grows at most linearly. -/
+theorem exists_truncation [ProperSpace E] {V : E → E} (hV : LocallyLipschitz V) {a b R : ℝ}
+    (hb : 0 ≤ b) (hgrowth : ∀ x, ‖V x‖ ≤ a + b * ‖x‖) (hR : 0 < R) :
+    ∃ (W : E → E) (K : ℝ≥0), LipschitzWith K W ∧ (∀ x, ‖W x‖ ≤ a + b * R) ∧
+      (∀ x, ‖W x‖ ≤ a + b * ‖x‖) ∧ ∀ x, ‖x‖ ≤ R → W x = V x := by
+  -- `V` is Lipschitz on the compact ball, and `r` maps everything into the ball.
+  obtain ⟨K, hK⟩ := (hV.locallyLipschitzOn (s := closedBall 0 R)).exists_lipschitzOnWith_of_compact
+    (isCompact_closedBall 0 R)
+  have hmaps : MapsTo (radialRetraction (E := E) R) univ (closedBall 0 R) := fun x _ ↦
+    mem_closedBall_zero_iff.mpr (norm_radialRetraction_le hR x).1
+  refine ⟨V ∘ radialRetraction R, K * 2, ?_, fun x ↦ ?_, fun x ↦ ?_, fun x hx ↦ ?_⟩
+  · exact lipschitzOnWith_univ.mp (hK.comp (lipschitzWith_radialRetraction hR).lipschitzOnWith
+      hmaps)
+  · exact (hgrowth _).trans (by gcongr; exact (norm_radialRetraction_le hR x).1)
+  · exact (hgrowth _).trans (by gcongr; exact (norm_radialRetraction_le hR x).2)
+  · simp only [Function.comp_apply, radialRetraction_of_norm_le hR hx]
+
 /-- **Global existence under linear growth.** Let `V` be locally Lipschitz on a proper normed space
 (for example a finite-dimensional one) with `‖V x‖ ≤ a + b ‖x‖` and `b ≥ 0`. Then for every
 initial value `x₀` and every interval `[t₀, t₁]` the problem `x' = V(x)`, `x(t₀) = x₀` has a
@@ -148,45 +189,21 @@ theorem exists_hasDerivWithinAt_Icc_of_linearGrowth [ProperSpace E] {V : E → E
     have h0 := hgrowth 0
     rw [norm_zero, mul_zero, add_zero] at h0
     exact (norm_nonneg _).trans h0
-  -- Step 1: the radius `R`, strictly above the a priori bound.
+  -- Step 1: a radius `R` strictly above the a priori bound on `[t₀, t₁]`.
   have hmono := gronwallBound_mono (norm_nonneg x₀) ha hb
   set R := gronwallBound ‖x₀‖ b a (t₁ - t₀) + 1
   have hR : 0 < R := by
     have h0 := hmono (sub_nonneg.mpr ht)
     rw [gronwallBound_x0] at h0
     linarith [norm_nonneg x₀]
-  -- Step 2: the truncated field `W = V ∘ r` is globally Lipschitz and bounded.
-  obtain ⟨K, hK⟩ := (hV.locallyLipschitzOn (s := closedBall 0 R)).exists_lipschitzOnWith_of_compact
-    (isCompact_closedBall 0 R)
-  set W := V ∘ radialRetraction R
-  have hmaps : MapsTo (radialRetraction (E := E) R) univ (closedBall 0 R) := fun x _ ↦
-    mem_closedBall_zero_iff.mpr (norm_radialRetraction_le hR x).1
-  have hWlip : LipschitzOnWith (K * 2) W univ :=
-    hK.comp (lipschitzWith_radialRetraction hR).lipschitzOnWith hmaps
-  have hWgrowth : ∀ x, ‖W x‖ ≤ a + b * ‖x‖ := fun x ↦ (hgrowth _).trans (by
-    gcongr; exact (norm_radialRetraction_le hR x).2)
-  have hWbound : ∀ x, ‖W x‖ ≤ a + b * R := fun x ↦ (hgrowth _).trans (by
-    gcongr; exact (norm_radialRetraction_le hR x).1)
-  -- Picard-Lindelöf for `W` on the whole interval.
-  have hL : 0 ≤ a + b * R := by positivity
-  have hPL : IsPicardLindelof (fun _ ↦ W) (⟨t₀, left_mem_Icc.mpr ht⟩ : Icc t₀ t₁) x₀
-      ⟨(a + b * R) * (t₁ - t₀), by have := sub_nonneg.mpr ht; positivity⟩ 0
-      ⟨a + b * R, hL⟩ (K * 2) :=
-    { lipschitzOnWith := fun _ _ ↦ hWlip.mono (subset_univ _)
-      continuousOn := fun _ _ ↦ continuousOn_const
-      norm_le := fun _ _ x _ ↦ hWbound x
-      mul_max_le := by
-        simp only [sub_self, NNReal.coe_zero, sub_zero]
-        rw [max_eq_left (sub_nonneg.mpr ht)]
-        exact le_rfl }
-  obtain ⟨α, hα0, hα⟩ := hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
-  -- Step 3: the solution of the truncated problem stays in the ball, where `W = V`.
+  -- Step 2: solve the truncated problem on the whole interval.
+  obtain ⟨W, K, hWlip, hWbound, hWgrowth, hWV⟩ := exists_truncation hV hb hgrowth hR
+  obtain ⟨α, hα0, hα⟩ := exists_hasDerivWithinAt_Icc_of_lipschitzWith hWlip hWbound x₀ ht
+  -- Step 3: by the a priori bound, the solution stays in the ball, where `W = V`.
   have hstay : ∀ t ∈ Icc t₀ t₁, W (α t) = V (α t) := fun t ht' ↦ by
     have hbound := norm_le_gronwallBound_of_linearGrowth hWgrowth hα t ht'
     rw [hα0] at hbound
-    have hle : ‖α t‖ ≤ R := by
-      linarith [hmono (show t - t₀ ≤ t₁ - t₀ by linarith [ht'.2])]
-    simp only [W, Function.comp_apply, radialRetraction_of_norm_le hR hle]
+    exact hWV _ (by linarith [hmono (show t - t₀ ≤ t₁ - t₀ by linarith [ht'.2])])
   refine ⟨α, hα0, fun t ht' ↦ ?_⟩
   rw [← hstay t ht']
   exact hα t ht'
