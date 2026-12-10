@@ -11,6 +11,10 @@ import LeanInterp.CausalAbstraction.Examples.Interventions
 import LeanInterp.CausalAbstraction.Examples.HierarchicalEquality
 import LeanInterp.CausalAbstraction.Examples.Maximum
 import LeanInterp.CausalAbstraction.Examples.Approximation
+import LeanInterp.CausalAbstraction.Examples.BubbleSort
+import LeanInterp.CausalAbstraction.Examples.BubbleSortModel
+import LeanInterp.CausalAbstraction.Examples.BubbleSortPrinted
+import LeanInterp.CausalAbstraction.Examples.BubbleSortMarginal
 import LeanInterp.CausalAbstraction.Methods.Behavioral
 import LeanInterp.CausalAbstraction.Methods.Features
 import LeanInterp.CausalAbstraction.Methods.Patching
@@ -37,6 +41,7 @@ every definition and result of the paper to its Lean name.
 * `Examples.HierarchicalEquality`: the worked example of Section 2.6.
 * `Examples.Maximum`: Example 4 (Section 2.3.3).
 * `Examples.Approximation`: Example 5 (Section 2.4).
+* `Examples.BubbleSort*`: the bubble sort model with infinitely many variables (Section 2.7).
 * `Methods.Behavioral`: LIME and integrated gradients (Section 3.3).
 * `Methods.Features`: modular features and feature learning as bijective translation (3.1, 3.6).
 * `Methods.Patching`: activation patching, causal mediation, path patching (Section 3.4).
