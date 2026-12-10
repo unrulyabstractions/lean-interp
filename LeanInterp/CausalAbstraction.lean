@@ -15,6 +15,10 @@ import LeanInterp.CausalAbstraction.Examples.Approximation
 import LeanInterp.CausalAbstraction.Examples.PrintedNetwork
 import LeanInterp.CausalAbstraction.Examples.Rotation
 import LeanInterp.CausalAbstraction.Examples.Digits
+import LeanInterp.CausalAbstraction.Examples.BubbleSort
+import LeanInterp.CausalAbstraction.Examples.BubbleSortModel
+import LeanInterp.CausalAbstraction.Examples.BubbleSortPrinted
+import LeanInterp.CausalAbstraction.Examples.BubbleSortMarginal
 import LeanInterp.CausalAbstraction.Methods.Behavioral
 import LeanInterp.CausalAbstraction.Methods.Features
 import LeanInterp.CausalAbstraction.Methods.Patching
@@ -50,6 +54,7 @@ every definition and result of the paper to its Lean name.
 * `Examples.PrintedNetwork`: the printed network of Figure 2 does not compute its closed form.
 * `Examples.Rotation`: Example 3, a rotated conjunction (Section 2.3.1).
 * `Examples.Digits`: Example 2, digit interventionals form an intervention algebra.
+* `Examples.BubbleSort*`: the bubble sort model with infinitely many variables (Section 2.7).
 * `Methods.Behavioral`: LIME and integrated gradients (Section 3.3).
 * `Methods.Features`: modular features and feature learning as bijective translation (3.1, 3.6).
 * `Methods.Patching`: activation patching, causal mediation, path patching (Section 3.4).
