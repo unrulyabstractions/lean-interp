@@ -15,15 +15,15 @@ We prove Theorem 51 in `Type`, for deterministic models, in this form.
 * `Cart(S)` and `Markov(S)`: (1) ⇔ (2) ⇔ (3), as stated (`theorem51`,
   `isConstructive_isWellBehaved_iff`).
 * `CD(S)`: (1) ⇒ (2) and (2) ⇔ (3) hold. (2) ⇒ (1) fails, because Proposition 67 fails in
-  `CD(S)` (finding 6 of STATUS.md); `Examples/FullNotEnough.lean` gives a counterexample that meets
-  every hypothesis of the theorem. With box-fullness in place of fullness, (1) ⇔ (2) holds
+  `CD(S)`. `Examples/FullNotEnough.lean` gives a counterexample that meets every hypothesis of
+  the theorem. With box-fullness in place of fullness, (1) ⇔ (2) holds
   (`theorem51_cd`).
 
 Our definition of a mechanism-level abstraction (`IsMechanismLevel`) follows the paper: it asks
 for Equation (52), Equation (51) and Definition 24, and nothing of the box images. The paper
-derives from Equation (52) that the box images are normalised network diagrams, and so do we
-(`IsMechanismLevel.isNormalisedNetworkMap`, and `IsMechanismLevel.isPrunedNetworkMap` for
-`Markov(S)`).
+derives from Equation (52) that the box images are normalised network diagrams. We derive this
+for `CD(S)` (`IsMechanismLevel.isNormalisedNetworkMap`) and, up to pruning, for `Markov(S)`
+(`IsMechanismLevel.isPrunedNetworkMap`). The paper makes no such claim for `Cart(S)`.
 
 ## Main declarations
 
@@ -64,7 +64,9 @@ def IsWellBehaved (π : Partition L H) : StructureKind → Prop
   | .cd => π.IsExtraSimple ∧ π.IsFull
 
 /-- **Definition 50, for functors.** `π^S` is structurally well-behaved when each box image is a
-normalised network diagram and the partition it induces is structurally well-behaved. -/
+normalised network diagram and the partition it induces is structurally well-behaved. We ask for
+normalised network diagrams up to isomorphism in every case. For `Markov(S)` the paper's condition
+holds up to pruning, which is weaker (`IsPrunedNetworkMap`, used in `lemma52_markov`). -/
 def IsFunctorWellBehaved (k : StructureKind)
     (F : BoxMap L.toCausalSignature H.toCausalSignature π.cell) : Prop :=
   π.IsNormalisedNetworkMap F ∧ π.IsWellBehaved k
@@ -84,8 +86,9 @@ theorem IsWellBehaved.isSimple {k : StructureKind} (h : π.IsWellBehaved k) : π
   | markov => exact IsExtraSimple.isSimple h
   | cd => exact IsExtraSimple.isSimple h.1
 
-/-- **Proposition 67, packaged with Definition 50.** With every high-level non-input an output,
-Equation (52) implies that `π` is structurally well-behaved, in each case, for any box images. -/
+/-- **Proposition 67, necessity, packaged with Definition 50.** With every high-level non-input
+an output, Equation (52) implies that `π` is structurally well-behaved, in each case, for any box
+images. -/
 theorem isWellBehaved_of_square {k : StructureKind}
     {F : BoxMap L.toCausalSignature H.toCausalSignature π.cell}
     (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X) (h : π.Square k F) : π.IsWellBehaved k := by
@@ -176,7 +179,8 @@ theorem theorem51_cd (hout : ∀ X, ¬ H.IsInput X → H.IsOutput X)
     exact ⟨_, square_cd_of_isBoxFull hF hes hbf,
       isNatural_of_isLocallyNatural hF hinh hc.isLocallyNatural, hc⟩
 
-/-- **Theorem 51, `CD(S)`, under strong fullness**, a special case of `theorem51_cd`. -/
+/-- **Theorem 51 (2) ⇒ (1) in `CD(S)`, under strong fullness.** Strong fullness implies
+box-fullness, so this also follows from `theorem51_cd`, there with `hout`. -/
 theorem mechanismLevel_cd_of_isStronglyFull (hinh : ∀ v, L.IsInput v → Nonempty (ML.Val v))
     (hc : IsConstructive τ) (hes : π.IsExtraSimple) (hsf : π.IsStronglyFull) :
     ∃ F, IsMechanismLevel .cd F τ := by
@@ -189,9 +193,7 @@ theorem mechanismLevel_cd_of_isStronglyFull (hinh : ∀ v, L.IsInput v → Nonem
 box of `D_H`. -/
 theorem not_mem_inputSet_union_empty {X : H.Var} (hX : ¬ H.IsInput X) :
     X ∉ H.inputSet ∪ ∅ := by
-  rintro (h | h)
-  · exact hX h
-  · exact h
+  simpa [OpenSignature.inputSet] using hX
 
 /-- If every high-level non-input is an output and the pruning of `π^S(D_H)` is a network
 diagram, then `π` is extra-simple. Here `D_H = |(V_out | V_in, Do(∅))|_H` is the network diagram
@@ -232,9 +234,11 @@ theorem isPrunedNetworkMap_of_subst_prune_isNetwork (hout : ∀ X, ¬ H.IsInput 
   let nX := doNode (O := {X | H.IsOutput X}) hXA (hout X hX)
   have hout' : D.out ⟨X, hout X hX⟩ = Sum.inr nX := H.doDiagram_out hXA _
   change (D.img F nX).prune.IsNetwork
+  -- A kept box `k` of `π^S(c_X)` is a kept box of `π^S(D_H)`, inside the image of `c_X`.
+  let lift (k : (D.img F nX).prune.Node) : (D.subst F).prune.Node :=
+    ⟨⟨nX, k.val⟩, Diagram.subst_reaches_of_out F D hout' k.property⟩
   refine ⟨fun k k' hkk' ↦ ?_, fun k hk ↦ ?_⟩
-  · have := h.1 (a₁ := ⟨⟨nX, k.val⟩, Diagram.subst_reaches_of_out F D hout' k.property⟩)
-      (a₂ := ⟨⟨nX, k'.val⟩, Diagram.subst_reaches_of_out F D hout' k'.property⟩) hkk'
+  · have := h.1 (a₁ := lift k) (a₂ := lift k') hkk'
     exact Subtype.ext (eq_of_heq (Sigma.mk.inj_iff.1 (congrArg Subtype.val this)).2)
   · obtain ⟨Y, hY, hkY⟩ := hk
     have hYin : ¬ H.IsInput Y := fun hYi ↦
@@ -243,8 +247,7 @@ theorem isPrunedNetworkMap_of_subst_prune_isNetwork (hout : ∀ X, ¬ H.IsInput 
     obtain ⟨k'', b, m, hm, hk'', hkm⟩ := exists_subst_node_of_alpha (F := F)
       (O := {X | H.IsOutput X}) (not_mem_inputSet_union_empty hYin) (hout Y hYin)
       (π.cells_subset_alpha Y (mem_cellSet_singleton.2 hkY))
-    have hpp := h.1 (a₁ := ⟨⟨nX, k.val⟩, Diagram.subst_reaches_of_out F D hout' k.property⟩)
-      (a₂ := ⟨_, b, m, hm, hkm⟩) hk''.symm
+    have hpp := h.1 (a₁ := lift k) (a₂ := ⟨_, b, m, hm, hkm⟩) hk''.symm
     exact hXY (congrArg (fun p ↦ p.val.1.val) hpp)
 
 /-- **Lemma 52**, for box images that are normalised network diagrams. With every high-level
