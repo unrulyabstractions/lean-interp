@@ -12,9 +12,10 @@ decompose block by block: the macro variable `k̄` is computed from the micro va
 An intervention on the variables of a block (Definition 2) is a map on the block's states.
 Definition 3 asks an implementation of the macro intervention `ī_k̄` to be such a block map with
 `p_k̄ ∘ i = ī_k̄ ∘ p_k̄`. `WellDefined.lean` works with interventions on the whole state space. This
-file shows that the two agree: extend the block map by the identity on the other blocks, extend
-`ī_k̄` by the identity on the other macro variables, and the global macro target follows from the
-block one (`macroTarget_extend`, `isImplementation_of_block`).
+file connects the two in one direction: extend the block map by the identity on the other blocks,
+extend `ī_k̄` by the identity on the other macro variables, and the global macro target follows
+from the block one (`macroTarget_extend`, `isImplementation_of_block`). We do not prove the
+converse, that every global implementation comes from a block map.
 
 ## Main declarations
 

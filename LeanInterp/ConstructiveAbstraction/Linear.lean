@@ -13,10 +13,13 @@ satisfy a linear macro model `x̄ = Ā x̄ + n̄` (Equation 1).
   it through the kernel condition of Equation (2). We prove that Equation (2) holds exactly when
   `P (A x + n) = B (P x) + C q(x, n)` for some linear maps `B`, `C`, and that `C` is then
   invertible when `P` is onto (`kernelCondition_iff_exists`, `noiseCoefficient_bijective`).
+  Equation (2) together with Equation (1) at solutions only does not force the form of `q`
+  (`proposition1_needs_structural_reading`).
 * **Theorem 2.** With this `q`, every implementation of a macro intervention has the macro effect
   predicted by the macro model. As for Theorem 4, the proof needs the intervened macro equation to
   have at most one solution. For shift interventions this holds when `I - Ā` is injective, and the
-  macro effect is `(I - Ā) x̄ = q(s(n), n) + c̄` (`theorem2_shift`).
+  macro effect is `(I - Ā) x̄ = q(s(n), n) + c̄` (`theorem2_shift`). Without macro uniqueness
+  the conclusion fails, already for a linear model (`Theorem2Counterexample`).
 * **Theorem 3.** Under Assumption 4, every macro shift has an implementation that is a micro shift.
   We prove it under the literal reading (all `2 k̄` rows independent, `theorem3`) and under a
   weaker reading (the two row spaces meet only in zero, `theorem3_of_disjoint`). Assumption 3
@@ -37,7 +40,11 @@ paper.
 * `macroEquation_iff`: Proposition 1.
 * `KernelCondition`, `kernelCondition_iff_exists`, `noiseCoefficient_bijective`,
   `kernelCondition_canonicalNoise`: Equation (2) and the proof of Proposition 1.
-* `linear_factorization`, `theorem2`, `theorem2_shift`: Theorem 2.
+* `scaledAlternativeNoise`, `proposition1_needs_structural_reading`: Equation (2) alone does not
+  force Equation (3).
+* `linear_factorization`, `theorem2`, `theorem2_wellDefined`, `theorem2_shift`: Theorem 2.
+* `Theorem2Counterexample.theorem2_needs_macro_uniqueness`: Theorem 2 fails without macro
+  uniqueness.
 * `isImplementation_shift_iff`: Equations (9) and (10).
 * `theorem3`, `theorem3_of_disjoint`, `assumption4_implies_assumption3`: Theorem 3.
 * `remark2`: Remark 2.
@@ -235,6 +242,57 @@ theorem onSolutions_extra_term_ne_zero {R : V →ₗ[K] W} (hR : R ≠ 0) :
     exact hR (LinearMap.ext h)
   exact ⟨0, -v, by simpa using hv⟩
 
+/-- The alternative macro noise with `R = c P`:
+`q_c(x, n) = (P A - Ā P) x + P n + c P((I - A) x - n)`. -/
+def scaledAlternativeNoise (A : V →ₗ[K] V) (P : V →ₗ[K] W) (Abar : W →ₗ[K] W) (c : K) :
+    V × V →ₗ[K] W :=
+  canonicalNoise A P Abar + c • (P ∘ₗ (fst K V V - A ∘ₗ fst K V V - snd K V V))
+
+/-- `q_c(x, n) = q(x, n) + c P(x - A x - n)`. -/
+theorem scaledAlternativeNoise_apply (c : K) (x n : V) :
+    scaledAlternativeNoise A P Abar c (x, n) =
+      canonicalNoise A P Abar (x, n) + c • P (x - A x - n) := by
+  simp [scaledAlternativeNoise]
+
+/-- The alternative macro noise `q_c` satisfies the kernel condition of Equation (2) when
+`c ≠ 1`. If `P x = 0` then `q_c(x, n) = (1 - c) P(A x + n)`, so `q_c(x, n) = 0` forces
+`P(A x + n) = 0`. -/
+theorem kernelCondition_scaledAlternativeNoise {c : K} (hc : c ≠ 1) :
+    KernelCondition A P (scaledAlternativeNoise A P Abar c) := by
+  rintro ⟨x, n⟩ hx
+  simp only [coordinateMap, mem_ker, LinearMap.prod_apply, Function.prod, LinearMap.comp_apply,
+    fst_apply, Prod.mk_eq_zero] at hx
+  obtain ⟨hPx, hq⟩ := hx
+  simp only [aggregatedMechanism, mem_ker, LinearMap.comp_apply, LinearMap.add_apply,
+    fst_apply, snd_apply]
+  have key : (1 - c) • P (A x + n) = scaledAlternativeNoise A P Abar c (x, n) := by
+    rw [scaledAlternativeNoise_apply, canonicalNoise_apply]
+    simp only [map_add, map_sub, hPx, map_zero]
+    module
+  rw [hq, smul_eq_zero] at key
+  exact key.resolve_left (sub_ne_zero.2 hc.symm)
+
+/-- **Equation (2) and Equation (1) at solutions do not pin down `q`.** Take `c ≠ 0`, `c ≠ 1` and
+`P ≠ 0`. The alternative noise `q_c` satisfies the kernel condition (Equation 2) and the macro
+equation `P x = Ā (P x) + q_c(x, n)` at every solution `x = A x + n`, yet it differs from the
+canonical noise of Equation (3). So Proposition 1 holds only when Equation (1) is read as a
+structural equation for every `(x, n)` (`macroEquation_iff`). -/
+theorem proposition1_needs_structural_reading {c : K} (hc0 : c ≠ 0) (hc1 : c ≠ 1) (hP : P ≠ 0) :
+    KernelCondition A P (scaledAlternativeNoise A P Abar c) ∧
+      (∀ x n, x = A x + n → P x = Abar (P x) + scaledAlternativeNoise A P Abar c (x, n)) ∧
+      scaledAlternativeNoise A P Abar c ≠ canonicalNoise A P Abar := by
+  refine ⟨kernelCondition_scaledAlternativeNoise hc1, fun x n hx ↦ ?_, fun h ↦ ?_⟩
+  · rw [scaledAlternativeNoise_apply]
+    simpa using macroEquation_onSolutions_not_unique (Abar := Abar) (c • P) hx
+  · obtain ⟨v, hv⟩ : ∃ v, P v ≠ 0 := by
+      by_contra h'
+      push Not at h'
+      exact hP (LinearMap.ext h')
+    have := LinearMap.congr_fun h (0, -v)
+    rw [scaledAlternativeNoise_apply, add_eq_left] at this
+    simp only [map_zero, zero_sub, sub_zero, neg_neg] at this
+    exact hv ((smul_eq_zero.1 this).resolve_left hc0)
+
 /-! ## Solutions of the linear model -/
 
 omit [AddCommGroup W] [Module K W] in
@@ -308,7 +366,8 @@ that the macro model predicts: `P s⁽ⁱ⁾(n) = s̄⁽ⁱ̄⁾(q(s(n), n))`.
 
 As in Theorem 4 we assume that the intervened macro equation `x̄ = ī(Ā x̄ + n̄)` has at most one
 solution at the macro noise (`hU`). The paper writes `s̄⁽ⁱ̄⁾ = (I - Ā)⁻¹`, which is the solution map
-only for `ī = id`. For shifts see `theorem2_shift`. -/
+only for `ī = id`. For shifts see `theorem2_shift`. Without `hU` the conclusion can fail
+(`Theorem2Counterexample.theorem2_needs_macro_uniqueness`). -/
 theorem theorem2 {ibar : W → W} {i : V → V}
     (hi : IsImplementation (linearSCM A) P (macroNoise A P Abar) ibar i) (n : V)
     (hU : MacroUnique (linearSCM Abar) ibar (macroNoise A P Abar ((linearSCM A).solution n) n)) :
@@ -333,6 +392,111 @@ theorem theorem2_shift {cbar : W} {i : V → V}
     (identityMinus Abar) (P (((linearSCM A).intervene i).solution n)) =
       macroNoise A P Abar ((linearSCM A).solution n) n + cbar := by
   exact identityMinus_eq_of_isSolution (macroImage_isSolution linear_factorization hi n)
+
+/-- **Theorem 2, in the language of Definition 4.** In the linear model with the macro noise of
+Equation (3), a macro intervention `ī` with at least one implementation is well-defined, provided
+the intervened macro equation `x̄ = ī(Ā x̄ + n̄)` has at most one solution at every macro noise
+value (`hU`). -/
+theorem theorem2_wellDefined {ibar : W → W}
+    (hex : ∃ i, IsImplementation (linearSCM A) P (macroNoise A P Abar) ibar i)
+    (hU : ∀ nbar, MacroUnique (linearSCM Abar) ibar nbar) :
+    IsWellDefinedIntervention (linearSCM A) P (macroNoise A P Abar) ibar :=
+  isWellDefinedIntervention_of_factorization linear_factorization hex hU
+
+/-! ### Theorem 2 needs macro uniqueness, already in the linear case
+
+The micro model is
+`x₀ = x₁ + n₀`, `x₁ = n₁`, so `A (a, b) = (b, 0)` and `I - A` is a bijection. The aggregation is
+`P x = x₀` and the macro model is `x̄ = x̄ + n̄`, so `Ā = I` and `I - Ā = 0`. The canonical macro
+noise is `q(x, n) = x₁ - x₀ + n₀`; it is `0` at every micro solution, and every macro state solves
+`x̄ = x̄ + 0`. For each `c`, the micro intervention `(x₀, x₁) ↦ (x₀, x₁ + c)` implements the identity
+macro intervention, and its macro effect is `n₀ + n₁ + c`. So the identity macro intervention is not
+well-defined, and the conclusion of Theorem 2 fails for it. -/
+
+namespace Theorem2Counterexample
+
+/-- The micro causal map `A (a, b) = (b, 0)`. -/
+def microMap : ℚ × ℚ →ₗ[ℚ] ℚ × ℚ := (snd ℚ ℚ ℚ).prod 0
+
+/-- The aggregation `P x = x₀`. -/
+def aggregation : ℚ × ℚ →ₗ[ℚ] ℚ := fst ℚ ℚ ℚ
+
+/-- The macro causal map `Ā = I`. -/
+def macroMap : ℚ →ₗ[ℚ] ℚ := LinearMap.id
+
+/-- The micro intervention `(x₀, x₁) ↦ (x₀, x₁ + c)`, a shift of the second coordinate. -/
+def shiftSecond (c : ℚ) : ℚ × ℚ → ℚ × ℚ := fun x ↦ (x.1, x.2 + c)
+
+/-- Under `shiftSecond c` the micro model has the single solution `(n₀ + n₁ + c, n₁ + c)`. -/
+theorem isSolution_iff (c : ℚ) (n x : ℚ × ℚ) :
+    ((linearSCM microMap).intervene (shiftSecond c)).IsSolution n x ↔
+      x = (n.1 + n.2 + c, n.2 + c) := by
+  obtain ⟨x₀, x₁⟩ := x
+  simp only [SCM.isSolution_intervene, linearSCM_mechanism, shiftSecond, microMap,
+    LinearMap.prod_apply, Function.prod, snd_apply, LinearMap.zero_apply, Prod.fst_add,
+    Prod.snd_add, Prod.mk.injEq]
+  constructor
+  · rintro ⟨h0, h1⟩
+    refine ⟨?_, ?_⟩ <;> linarith
+  · rintro ⟨h0, h1⟩
+    refine ⟨?_, ?_⟩ <;> linarith
+
+/-- The unintervened micro model has the single solution `(n₀ + n₁, n₁)`. -/
+theorem isSolution_iff_zero (n x : ℚ × ℚ) :
+    (linearSCM microMap).IsSolution n x ↔ x = (n.1 + n.2, n.2) := by
+  have h := isSolution_iff 0 n x
+  have e : shiftSecond 0 = id := funext fun x ↦ by simp [shiftSecond]
+  rw [e, SCM.intervene_id] at h
+  simpa using h
+
+/-- The intervened micro model is uniquely solvable, and its solution is
+`(n₀ + n₁ + c, n₁ + c)`. -/
+theorem solvable (c : ℚ) :
+    ((linearSCM microMap).intervene (shiftSecond c)).UniquelySolvable ∧
+      ∀ n, ((linearSCM microMap).intervene (shiftSecond c)).solution n =
+        (n.1 + n.2 + c, n.2 + c) := by
+  have hU : ((linearSCM microMap).intervene (shiftSecond c)).UniquelySolvable :=
+    fun n ↦ ⟨_, (isSolution_iff c n _).2 rfl, fun x hx ↦ (isSolution_iff c n x).1 hx⟩
+  exact ⟨hU, fun n ↦ (isSolution_iff c n _).1 (SCM.solution_isSolution hU n)⟩
+
+/-- The unintervened micro model is uniquely solvable, and its solution is `(n₀ + n₁, n₁)`. -/
+theorem solution_eq (n : ℚ × ℚ) : (linearSCM microMap).solution n = (n.1 + n.2, n.2) := by
+  have hU : (linearSCM microMap).UniquelySolvable :=
+    fun n ↦ ⟨_, (isSolution_iff_zero n _).2 rfl, fun x hx ↦ (isSolution_iff_zero n x).1 hx⟩
+  exact (isSolution_iff_zero n _).1 (SCM.solution_isSolution hU n)
+
+/-- For every `c`, `shiftSecond c` implements the identity macro intervention. -/
+theorem isImplementation (c : ℚ) :
+    IsImplementation (linearSCM microMap) aggregation (macroNoise microMap aggregation macroMap)
+      id (shiftSecond c) where
+  solvable := (solvable c).1
+  macro_target _ := rfl
+  noise_preservation n := by
+    rw [(solvable c).2 n, solution_eq n]
+    simp [aggregation, microMap, macroMap]
+
+/-- **The failure.** `shiftSecond 0` and `shiftSecond 1` both implement the identity macro
+intervention, yet their macro effects differ at the noise `0`. So the identity macro intervention
+is not well-defined. -/
+theorem theorem2_needs_macro_uniqueness :
+    Function.Bijective (identityMinus microMap) ∧
+      IsImplementation (linearSCM microMap) aggregation
+        (macroNoise microMap aggregation macroMap) id (shiftSecond 0) ∧
+      IsImplementation (linearSCM microMap) aggregation
+        (macroNoise microMap aggregation macroMap) id (shiftSecond 1) ∧
+      aggregation (((linearSCM microMap).intervene (shiftSecond 0)).solution 0) ≠
+        aggregation (((linearSCM microMap).intervene (shiftSecond 1)).solution 0) ∧
+      ¬ IsWellDefinedIntervention (linearSCM microMap) aggregation
+        (macroNoise microMap aggregation macroMap) id := by
+  have hne : aggregation (((linearSCM microMap).intervene (shiftSecond 0)).solution 0) ≠
+      aggregation (((linearSCM microMap).intervene (shiftSecond 1)).solution 0) := by
+    rw [(solvable 0).2, (solvable 1).2]
+    simp [aggregation]
+  refine ⟨identityMinus_bijective_of_comp_self fun x ↦ ?_, isImplementation 0, isImplementation 1,
+    hne, fun h ↦ hne (h.effect_unique _ _ (isImplementation 0) (isImplementation 1) 0)⟩
+  simp [microMap]
+
+end Theorem2Counterexample
 
 /-! ## Theorem 3 -/
 
