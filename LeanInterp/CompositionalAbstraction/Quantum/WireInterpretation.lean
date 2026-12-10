@@ -334,8 +334,8 @@ instance isSplitEpi_id_tensor_measureBasis :
     exact h.trans (tensorHom_id_id _ _)⟩
 
 /-- **Sanity check for `openingAbstraction`.** The model with a quantum wire at `X` abstracts to
-the causal model by opening at `X`, with the basis measurement as `τ_X`: a channel that is not a
-function of the quantum state. -/
+the causal model by opening at `X`, with the basis measurement as `τ_X`. Its domain is a quantum
+system, so Definition 14's determinism condition does not apply to it. -/
 def quantumWireAbstraction :
     ChannelDownwardAbstraction (openingModel (quantumWire cX cO))
       (openingModel (causal I (ofClassical n) O cX cO)) :=
