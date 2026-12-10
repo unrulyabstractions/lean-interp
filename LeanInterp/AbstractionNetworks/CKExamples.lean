@@ -15,6 +15,10 @@ We run the CK diffusion of `CK.lean` on small networks.
 * `TwoNodesCK.fixed_not_section`: with aggregation `α = 1`, a fixed point need not be a global
   section, against Theorem 19.
 * `TwoNodesCK.lemma18_fails_at_one`: with update `λ = 1`, Lemma 18 fails.
+* `ChainCK.fixed_not_section`, `not_theorem19Converse`: on the chain `3, 2, 1`, for every `α` and
+  `λ`, a fixed probability cochain need not be a global section, against Theorem 19.
+
+The diamond violates Definition 7; the wedge and the chain respect it.
 -/
 
 namespace AbstractionNetworks
@@ -98,12 +102,12 @@ theorem dirac_zero_isFixed : IsFixed params (fun _ ↦ Measure.dirac 0) :=
 
 end Examples.Wedge
 
-/-- **Theorem 20 fails as stated.** The wedge is consistent and connected. It respects the
-functoriality of Definition 7, its embeddings are CLCAs in which every fine variable is relevant,
-and its dimensions are distinct. Its update has a probability fixed point (the Dirac cochain at the
-origin), but its space of vector global sections is zero. The wedge has two maximal nodes. If one
-node lay above every other, Definition 7 would give `dim ker L ≥ h > 0` and the direction would
-hold trivially. -/
+/-- **Theorem 20 fails as stated.** The wedge is consistent and connected. Its embeddings also
+make every fine variable relevant, its dimensions are distinct, and every oriented path has length
+one, so Definition 7 holds; we check these three by hand, not in Lean. Its update has a
+probability fixed point (the Dirac cochain at the origin), but its space of vector global sections
+is zero. The wedge has two maximal nodes. If one node lay above every other, Definition 7 would
+give `dim ker L ≥ h > 0` and the direction would hold trivially. -/
 theorem not_theorem20Forward : ¬ Theorem20Forward := by
   intro h
   have := h _ _ Examples.Wedge.network Examples.Wedge.params Examples.Wedge.consistent
@@ -137,7 +141,7 @@ noncomputable def params (α lam : ℝ≥0) (hα : α ≤ 1) (hlam : lam ≤ 1) 
   update _ := lam
   update_le _ := hlam
 
-/-- The embedding sends the origin to the origin and abstracts `(4/5, -3/5)` to `0`. -/
+/-- The abstraction `Vᵀ` sends `(4/5, -3/5)` to `0`. -/
 theorem abstract_finePoint :
     Matrix.toEuclideanLin (!![3/5; 4/5] : Matrix (Fin 2) (Fin 1) ℝ).transpose finePoint = 0 := by
   apply WithLp.ofLp_injective 2
@@ -175,7 +179,8 @@ theorem chi_smooth :
     (congrArg Measure.dirac abstract_finePoint)
 
 /-- **Theorem 19, direction `Fix ⊆ Γ`, fails at `α = 1`.** For every update parameter `λ`, the
-probability cochain `chi` is a fixed point but not a global section. The network is consistent. -/
+probability cochain `chi` is a fixed point but not a global section. The network is consistent
+(`Examples.TwoNodes.consistent`). -/
 theorem fixed_not_section (lam : ℝ≥0) (hlam : lam ≤ 1) :
     IsFixed (params 1 lam le_rfl hlam) chi ∧ ¬ network.IsGlobalSection chi := by
   refine ⟨?_, chi_not_isGlobalSection⟩
@@ -188,7 +193,7 @@ theorem fixed_not_section (lam : ℝ≥0) (hlam : lam ≤ 1) :
 theorem isProbability_chi : IsProbability chi := by
   rintro (_ | _) <;> exact Measure.dirac_apply_of_mem (Set.mem_univ _)
 
-/-- The cochain with fine CK `δ_{(4/5,-3/5)}` and coarse CK `δ_1`: it is not smooth. -/
+/-- The cochain with fine CK `δ_{(4/5,-3/5)}` and coarse CK `δ_1`. -/
 noncomputable def chi' : network.CKCochain
   | .fine => Measure.dirac finePoint
   | .coarse => Measure.dirac (WithLp.toLp 2 ![1])
@@ -197,9 +202,7 @@ noncomputable def chi' : network.CKCochain
 theorem ckLaplacian_chi'_coarse (lam : ℝ≥0) (hlam : lam ≤ 1) :
     ckLaplacian (params 1 lam le_rfl hlam) chi' .coarse = Measure.dirac 0 := by
   rw [ckLaplacian_of_aggregation_one _ (fun _ ↦ rfl)]
-  have hX : network.abstractPush () (chi' (network.fine ())) = Measure.dirac 0 := by
-    exact (abstractPush_dirac (G := network) () finePoint).trans
-      (congrArg Measure.dirac abstract_finePoint)
+  have hX : network.abstractPush () (chi' (network.fine ())) = Measure.dirac 0 := chi_smooth ()
   have hfilter : (Finset.univ.filter fun e : Unit ↦ network.fine e = Node.coarse) = ∅ := by
     ext e; simp [network]
   rw [hfilter, Finset.sum_empty, zero_smul, zero_add]
@@ -218,7 +221,7 @@ theorem dirac_one_ne :
   simp [Measure.dirac_apply_of_mem (Set.mem_singleton (0 : EuclideanSpace ℝ (Fin 1))), hne] at this
 
 /-- **Lemma 18 fails at `λ = 1`.** With `λ = 1` every cochain is fixed
-(`isFixed_of_update_one`). With `α = 1` the cochain `chi'` is fixed, yet `L(chi')` differs from
+(`isFixed_of_update_one`), so `chi'` is fixed. With `α = 1` as well, `L(chi')` differs from
 `chi'` at the coarse node. -/
 theorem lemma18_fails_at_one :
     IsFixed (params 1 1 le_rfl le_rfl) chi' ∧
@@ -289,7 +292,8 @@ theorem abstractPush_ckCoboundary_bc {α lam : ℝ≥0} (hα : α ≤ 1) (hlam :
   rw [hmap, abstractPush_bc_finePoint, abstractPush_embedPush Chain.consistent]
   exact mix_self hα _
 
-/-- **The CK Laplacian fixes `chi`.** Every edge end that listens agrees with `chi`. The fine end
+/-- **The CK Laplacian fixes `chi`.** An edge end listens when its assimilation weight is
+non-zero. Every edge end that listens agrees with `chi`. The fine end
 `b` of the edge `bc` does not listen, so the disagreement on that edge goes unnoticed. -/
 theorem ckLaplacian_chi {α lam : ℝ≥0} (hα : α ≤ 1) (hlam : lam ≤ 1) :
     ckLaplacian (params α lam hα hlam) chi = chi := by
@@ -328,16 +332,17 @@ theorem fixed_not_section (α lam : ℝ≥0) (hα : α ≤ 1) (hlam : lam ≤ 1)
 
 end ChainCK
 
-/-- **Theorem 19 fails with `α < 1` and `λ < 1`.** The chain is consistent; its embeddings are
-CLCAs in which every variable is relevant; its dimensions are distinct; and its poset `a ⩽ b ⩽ c`
-is antisymmetric with one oriented path between any two agents, so Definition 7 asks nothing
-beyond the edges. With `α = λ = 1/2` and the middle agent's assimilation weights `(1, 0)`, the
-cochain `ChainCK.chi` is a fixed probability cochain that is not a global section. -/
+/-- **Theorem 19 fails with `α < 1` and `λ < 1`.** The chain is consistent. Its embeddings make
+every variable relevant (`Chain.relevant`) and its dimensions are distinct (`Chain.dim_injective`),
+both in `Theorem17.lean`. Its poset `a ⩽ b ⩽ c` has one oriented path between any two agents, so
+Definition 7 asks nothing beyond the edges; this last point is a hand check. With `α = λ = 1/2`
+and the middle agent's assimilation weights `(1, 0)`, the cochain `ChainCK.chi` is a fixed
+probability cochain that is not a global section. -/
 theorem not_theorem19Converse : ¬ CausalAbstractionNetwork.Theorem19Converse := by
   intro h
-  have hα : (1 / 2 : ℝ≥0) < 1 := by norm_num
-  obtain ⟨hfix, hnot⟩ := ChainCK.fixed_not_section (1 / 2) (1 / 2) hα.le hα.le
-  exact hnot (h _ _ Chain.network _ _ Chain.consistent ChainCK.isProbability_chi (fun _ ↦ hα)
-    (fun _ ↦ hα) hfix)
+  have hhalf : (1 / 2 : ℝ≥0) < 1 := by norm_num
+  obtain ⟨hfix, hnot⟩ := ChainCK.fixed_not_section (1 / 2) (1 / 2) hhalf.le hhalf.le
+  exact hnot (h _ _ Chain.network _ _ Chain.consistent ChainCK.isProbability_chi (fun _ ↦ hhalf)
+    (fun _ ↦ hhalf) hfix)
 
 end AbstractionNetworks

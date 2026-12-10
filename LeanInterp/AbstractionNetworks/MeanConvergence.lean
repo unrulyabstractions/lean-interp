@@ -3,9 +3,10 @@ import LeanInterp.AbstractionNetworks.MeanConvergenceSpectral
 import LeanInterp.AbstractionNetworks.Examples
 
 /-!
-# The mean dynamics converges for all nonnegative shares
+# The mean dynamics converges for positive keep shares and nonnegative edge shares
 
-D'Acunto, Di Lorenzo and Barbarossa, Section 6.6, the mean part of Theorem 25 (Equations 82 to 84).
+D'Acunto, Di Lorenzo and Barbarossa, Section 6.6 and Appendix A, the mean part of Theorem 25
+(Equations 82 to 84).
 
 Every agent keeps a share `a_i > 0` of its own mean and takes nonnegative shares of what its
 edges send: the embedded coarse mean `V_e µ_j` and the abstracted fine mean `V_eᵀ µ_i`. The shares
@@ -21,7 +22,8 @@ The proof has two steps.
   (`tendsto_pow_apply_of_averaged`).
 
 The theorem does not need connectivity. It settles `MeanDynamicsConverges`. It says nothing about
-the limit; the paper's description of the limit (Equation 36) is wrong (`Chain`).
+the limit; the paper's description of the limit (Equation 36) is wrong (`Chain.u_not_fixed` in
+`Theorem25Counterexample.lean`).
 
 ## Main declarations
 
@@ -60,7 +62,7 @@ theorem norm_toEuclideanLin_transpose_le {m n : ℕ} {V : Matrix (Fin m) (Fin n)
 
 /-! ## The mean step as a linear map -/
 
-/-- The mean step of Equations 82 to 84 is linear in the means. -/
+/-- The mean step of Equations 82 to 84, as a linear map on 0-cochains. -/
 noncomputable def meanStepLinear (W : MeanWeights G) :
     G.toSheaf.Cochain0 →ₗ[ℝ] G.toSheaf.Cochain0 where
   toFun := meanStep W
@@ -92,8 +94,8 @@ omit [Fintype N] in
 /-! ## The largest node length does not grow -/
 
 omit [Fintype N] [Fintype E] in
-/-- A vector placed at node `v` has, at node `i`, the length of the vector when `v = i` and length
-zero otherwise. -/
+/-- A vector of length at most `c`, placed at node `v`, has length at most `c` at node `v` and
+length zero at every other node. -/
 theorem norm_single_apply_le (v i : N) (a : Stalk (G.dim v)) {c : ℝ} (ha : ‖a‖ ≤ c) :
     ‖(PiLp.single 2 v a : G.toSheaf.Cochain0) i‖ ≤ if v = i then c else 0 := by
   by_cases h : v = i
@@ -105,10 +107,9 @@ omit [Fintype N] in
 /-- **The mean step does not lengthen the means.** If every node mean has length at most `c`, so
 does every node mean after one step. The new mean is a convex combination of the old mean, of
 embedded coarse means (same length) and of abstracted fine means (shorter). -/
-theorem norm_meanStep_apply_le [Finite N] (hG : G.IsConsistent) (W : MeanWeights G)
+theorem norm_meanStep_apply_le (hG : G.IsConsistent) (W : MeanWeights G)
     (hkeep : ∀ v, 0 ≤ W.keep v) (hdown : ∀ e, 0 ≤ W.down e) (hup : ∀ e, 0 ≤ W.up e)
     {x : G.toSheaf.Cochain0} {c : ℝ} (hx : ∀ i, ‖x i‖ ≤ c) (i : N) : ‖meanStep W x i‖ ≤ c := by
-  have := Fintype.ofFinite N
   have hfine : ∀ e, ‖(PiLp.single 2 (G.fine e) (W.down e • Matrix.toEuclideanLin (G.embedding e)
       (x (G.coarse e))) : G.toSheaf.Cochain0) i‖ ≤ if G.fine e = i then W.down e * c else 0 := by
     intro e
@@ -200,7 +201,7 @@ theorem meanStep_averaged (W : MeanWeights G) {a : ℝ} (ha : a < 1) :
   abel
 
 omit [Fintype N] in
-/-- Below positive keep shares there is a common share `a` with `0 < a < 1`. -/
+/-- If every keep share is positive, some `a` with `0 < a < 1` lies at or below every keep share. -/
 theorem exists_averaging_share [Finite N] (W : MeanWeights G) (hkeep : ∀ v, 0 < W.keep v)
     (hdown : ∀ e, 0 ≤ W.down e) (hup : ∀ e, 0 ≤ W.up e) :
     ∃ a : ℝ, 0 < a ∧ a < 1 ∧ ∀ v, a ≤ W.keep v := by
@@ -238,7 +239,7 @@ theorem meanStep_converges [Finite N] (hG : G.IsConsistent) (W : MeanWeights G)
 end CausalAbstractionNetwork
 
 /-- **`MeanDynamicsConverges` holds.** The open statement of `Diffusion.lean` is a consequence of
-`CausalAbstractionNetwork.meanStep_converges`, which does not even use connectivity. -/
+`CausalAbstractionNetwork.meanStep_converges`, which does not use connectivity. -/
 theorem meanDynamicsConverges : CausalAbstractionNetwork.MeanDynamicsConverges := by
   intro N E _ _ _ G W hG _ hkeep hdown hup x
   exact CausalAbstractionNetwork.meanStep_converges hG W hkeep hdown hup x
@@ -271,10 +272,11 @@ theorem meanStep_converges_sanity :
       ∀ x, ∃ y, Tendsto (fun t : ℕ ↦ (meanStep unequalShares)^[t] x) atTop (𝓝 y) := by
   have hkeep : ∀ v, 0 < unequalShares.keep v := by
     rintro (_ | _) <;> simp [unequalShares]
-  refine ⟨consistent, connected, hkeep, fun _ ↦ by norm_num [unequalShares],
-    fun _ ↦ by norm_num [unequalShares], by norm_num [unequalShares], fun x ↦ ?_⟩
-  exact meanStep_converges consistent unequalShares hkeep (fun _ ↦ by norm_num [unequalShares])
-    (fun _ ↦ by norm_num [unequalShares]) x
+  have hdown : ∀ e, 0 < unequalShares.down e := fun _ ↦ by norm_num [unequalShares]
+  have hup : ∀ e, 0 < unequalShares.up e := fun _ ↦ by norm_num [unequalShares]
+  refine ⟨consistent, connected, hkeep, hdown, hup, by norm_num [unequalShares], fun x ↦ ?_⟩
+  exact meanStep_converges consistent unequalShares hkeep (fun e ↦ (hdown e).le)
+    (fun e ↦ (hup e).le) x
 
 end Examples.TwoNodes
 

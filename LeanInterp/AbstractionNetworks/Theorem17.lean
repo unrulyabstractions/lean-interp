@@ -4,18 +4,20 @@ import LeanInterp.AbstractionNetworks.Examples
 /-!
 # Theorem 17, "⇒": a kernel of full dimension makes every agent reachable
 
-D'Acunto, Di Lorenzo and Barbarossa, Section 6.4, Theorem 17, Equation (11) and Lemma 28.
+D'Acunto, Di Lorenzo and Barbarossa, Section 6.1 (Equation 11, Lemma 6, the transitive
+reduction), Section 6.4 (Theorem 17) and Appendix A (Lemma 28).
 
 Theorem 17 says: in a consistent and connected CAN whose coarsest agent `MCM_N` has `h`
 variables, the Laplacian has the eigenvalue `0` with multiplicity `h` exactly when every agent is
-reachable from `MCM_N` by an oriented path. Here we prove the direction "`m(µ₀) = h` ⇒ reachable"
-under the paper's hypotheses on a CAN.
+reachable from `MCM_N` by an oriented path. Theorem 17 states only consistency and connectivity.
+We prove the direction "`m(µ₀) = h` ⇒ reachable" under the hypotheses of the paper's
+construction of a CAN in Section 6.1. Without them the direction fails (`Examples.Unreachable`).
 
 Those hypotheses are about where the edges come from. The agents' causal knowledge (CK) orders
 them by Equation (11): `i ⩽ j` when some CLCA maps the CK of `i` onto the CK of `j`. The CLCAs
 make **every low-level variable relevant**: each row of the embedding has exactly one non-zero
 entry. The network's edges are the covers of this order (its transitive reduction), and the
-dimensions are distinct.
+dimensions are distinct. We model the antisymmetry of the order by distinct dimensions.
 
 The proof has three steps.
 
@@ -35,13 +37,13 @@ The functoriality of Definition 7 is not needed for this direction.
 
 * `IsStrictlyRelevant`: every row has exactly one non-zero entry; `CLCA.ofStrict` turns such a
   Stiefel matrix into a `CLCA`.
-* `CausalAbstractionNetwork.AbstractsCK`: the order of Equation (11) on agents carrying CK.
+* `CausalAbstractionNetwork.AbstractsCK`: the relation of Equation (11) on agents carrying CK.
 * `IsCover`: a cover of a relation, an edge of its transitive reduction.
 * `CausalAbstractionNetwork.orientedReachable_of_abstractsCK`: related agents are joined by an
   oriented path of covers.
 * `CausalAbstractionNetwork.theorem17_forward`: Theorem 17, "⇒".
 * `Chain.theorem17_forward_sanity`: every hypothesis holds on the chain `3, 2, 1` with CK at a
-  non-zero global section.
+  non-zero global section; `Chain.reachable_from_c` applies the theorem there.
 -/
 
 namespace AbstractionNetworks
@@ -50,9 +52,9 @@ open Matrix MeasureTheory Module
 
 /-! ## Embeddings in which every variable is relevant -/
 
-/-- **Every low-level variable is relevant** (Section 3): each row of the embedding
-`V ∈ ℝ^{ℓ×h}` has exactly one non-zero entry. The entry sits in the column of the row's cell, and
-it is non-zero, so the variable counts towards its high-level variable. -/
+/-- **Every low-level variable is relevant** (Section 4): each row of the embedding
+`V ∈ ℝ^{ℓ×h}` has exactly one non-zero entry. That entry's column is the high-level variable the
+row's variable belongs to. -/
 def IsStrictlyRelevant {ℓ h : ℕ} (V : Matrix (Fin ℓ) (Fin h) ℝ) : Prop :=
   ∀ x, ∃! y, V x y ≠ 0
 
@@ -125,8 +127,8 @@ theorem of_mul (hV : IsStrictlyRelevant V) (hcol : ∀ y, ∃ x, V x y ≠ 0)
 
 end IsStrictlyRelevant
 
-/-- Multiplying by a Stiefel matrix on the left keeps the Stiefel condition, both ways:
-`(V P)ᵀ (V P) = Pᵀ P` when `Vᵀ V = I`. -/
+/-- If `V` is Stiefel, then `V P` is Stiefel exactly when `P` is, because
+`(V P)ᵀ (V P) = Pᵀ P`. -/
 theorem isStiefel_mul_iff {ℓ m h : ℕ} {V : Matrix (Fin ℓ) (Fin m) ℝ} (hV : IsStiefel V)
     (P : Matrix (Fin m) (Fin h) ℝ) : IsStiefel (V * P) ↔ IsStiefel P := by
   unfold IsStiefel
@@ -135,7 +137,7 @@ theorem isStiefel_mul_iff {ℓ m h : ℕ} {V : Matrix (Fin ℓ) (Fin m) ℝ} (hV
 /-! ## The order of Equation (11) and its covers -/
 
 /-- A **cover** of a relation `R`: `R i j` with `i ≠ j` and nothing strictly in between. The
-covers of the order of Equation (11) are the edges of its transitive reduction, from which the
+covers of the relation of Equation (11) are the edges of its transitive reduction, from which the
 paper builds the network. -/
 def IsCover {N : Type*} (R : N → N → Prop) (i j : N) : Prop :=
   R i j ∧ i ≠ j ∧ ∀ k, R i k → R k j → k = i ∨ k = j
@@ -180,22 +182,17 @@ theorem orientedReachable_of_abstractsCK {χ : G.CKCochain} (hdim : Function.Inj
     exact Relation.ReflTransGen.refl
   | succ n ih =>
     intro i j hgap hij
-    by_cases hne : i = j
-    · rw [hne]
+    by_cases heq : i = j
+    · rw [heq]
       exact Relation.ReflTransGen.refl
     by_cases hcov : IsCover (G.AbstractsCK χ) i j
     · obtain ⟨e, hfine, hcoarse⟩ := hcover i j hcov
       exact Relation.ReflTransGen.single ⟨e, hcoarse, hfine⟩
     have hbetween : ∃ k, G.AbstractsCK χ i k ∧ G.AbstractsCK χ k j ∧ k ≠ i ∧ k ≠ j := by
-      by_contra hnone
-      push Not at hnone
-      exact hcov ⟨hij, hne, fun k hik hkj ↦ by
-        by_contra hk
-        push Not at hk
-        exact hk.2 (hnone k hik hkj hk.1)⟩
-    obtain ⟨k, hik, hkj, hki, hkj'⟩ := hbetween
-    have hlt1 := hik.dim_lt hdim (Ne.symm hki)
-    have hlt2 := hkj.dim_lt hdim hkj'
+      simpa [IsCover, hij, heq] using hcov
+    obtain ⟨k, hik, hkj, hk_ne_i, hk_ne_j⟩ := hbetween
+    have hlt1 := hik.dim_lt hdim (Ne.symm hk_ne_i)
+    have hlt2 := hkj.dim_lt hdim hk_ne_j
     exact (ih k j (by omega) hkj).trans (ih i k (by omega) hik)
 
 /-- A property that passes along every edge, in both directions, holds at every node of a
@@ -213,14 +210,14 @@ theorem forall_of_edge_iff (hconn : G.toSheaf.graph.Connected) {Q : N → Prop}
 
 /-! ## Composite embeddings that are CLCAs -/
 
-/-- The composite embedding `P_v` from the base agent into `v` is a CLCA from `v` to the base
-agent that maps CK (Equation 11): it is Stiefel, every variable of `v` is relevant, and `P_vᵀ`
-maps the CK of `v` onto the CK of the base agent. -/
+/-- `IsCLCAFrame χ P v`: the composite embedding `P_v` from the top agent into `v` is a CLCA from
+`v` to the top agent that maps CK (Equation 11). That is, `P_v` is Stiefel, every variable of `v`
+is relevant, and `P_vᵀ` maps the CK of `v` onto the CK of the top agent. -/
 def IsCLCAFrame (χ : G.CKCochain) {top : N} (P : G.CompositeEmbeddings top) (v : N) : Prop :=
   IsStiefel (P.map v) ∧ IsStrictlyRelevant (P.map v) ∧
     (χ v).map (Matrix.toEuclideanLin (P.map v)ᵀ) = χ top
 
-/-- At the base agent the composite embedding is the identity, a CLCA that maps CK. -/
+/-- At the top agent the composite embedding is the identity, a CLCA that maps CK. -/
 theorem isCLCAFrame_self (χ : G.CKCochain) {top : N} (P : G.CompositeEmbeddings top) :
     IsCLCAFrame χ P top := by
   unfold IsCLCAFrame
@@ -232,29 +229,28 @@ theorem isCLCAFrame_self (χ : G.CKCochain) {top : N} (P : G.CompositeEmbeddings
     simp
   rw [hid, Measure.map_id]
 
-/-- Along an edge whose abstraction maps CK, the composite embeddings of both ends send their CK
-to the same place: `(P_iᵀ)_# χ_i = (P_jᵀ)_# χ_j`, because `P_iᵀ = P_jᵀ V_ijᵀ`. -/
-theorem map_compositeEmbedding_edge {χ : G.CKCochain}
-    (hχ : ∀ e, G.abstractPush e (χ (G.fine e)) = χ (G.coarse e)) {top : N}
-    (P : G.CompositeEmbeddings top) (e : E) :
+/-- Along an edge `e` whose abstraction maps CK, the composite embeddings of both ends send their
+CK to the same place: `(P_iᵀ)_# χ_i = (P_jᵀ)_# χ_j`, because `P_iᵀ = P_jᵀ V_ijᵀ`. -/
+theorem map_compositeEmbedding_edge {χ : G.CKCochain} {e : E}
+    (hχ : G.abstractPush e (χ (G.fine e)) = χ (G.coarse e)) {top : N}
+    (P : G.CompositeEmbeddings top) :
     (χ (G.fine e)).map (Matrix.toEuclideanLin (P.map (G.fine e))ᵀ) =
       (χ (G.coarse e)).map (Matrix.toEuclideanLin (P.map (G.coarse e))ᵀ) := by
   have hcomp : ⇑(Matrix.toEuclideanLin ((P.map (G.coarse e))ᵀ * (G.embedding e)ᵀ)) =
       Matrix.toEuclideanLin (P.map (G.coarse e))ᵀ ∘ Matrix.toEuclideanLin (G.embedding e)ᵀ :=
     funext (toEuclideanLin_mul_apply _ _)
-  rw [← hχ e, P.map_edge e, Matrix.transpose_mul, hcomp, abstractPush,
-    Measure.map_map (CausalAbstractionNetwork.measurable_toEuclideanLin _)
-      (CausalAbstractionNetwork.measurable_toEuclideanLin _)]
+  rw [← hχ, P.map_edge e, Matrix.transpose_mul, hcomp, abstractPush,
+    Measure.map_map (measurable_toEuclideanLin _) (measurable_toEuclideanLin _)]
 
-/-- **The CLCA property passes along every edge, both ways.** On an edge whose embedding is a
-relevant Stiefel matrix and whose abstraction maps CK, the composite embedding of the fine end is
-a CLCA that maps CK exactly when the composite embedding of the coarse end is one. -/
+/-- **The CLCA property passes along every edge, both ways.** In a consistent network whose
+embeddings make every variable relevant and whose abstractions map CK, the composite embedding of
+an edge's fine end is a CLCA that maps CK exactly when that of its coarse end is one. -/
 theorem isCLCAFrame_fine_iff (hG : G.IsConsistent) (hrel : ∀ e, IsStrictlyRelevant (G.embedding e))
     {χ : G.CKCochain} (hχ : ∀ e, G.abstractPush e (χ (G.fine e)) = χ (G.coarse e)) {top : N}
     (P : G.CompositeEmbeddings top) (e : E) :
     IsCLCAFrame χ P (G.fine e) ↔ IsCLCAFrame χ P (G.coarse e) := by
   unfold IsCLCAFrame
-  rw [map_compositeEmbedding_edge hχ P e, P.map_edge e, isStiefel_mul_iff (hG e)]
+  rw [map_compositeEmbedding_edge (hχ e) P, P.map_edge e, isStiefel_mul_iff (hG e)]
   constructor
   · rintro ⟨hS, hR, hCK⟩
     exact ⟨hS, (hrel e).of_mul (hG e).exists_row_ne_zero hR, hCK⟩
@@ -264,11 +260,10 @@ theorem isCLCAFrame_fine_iff (hG : G.IsConsistent) (hrel : ∀ e, IsStrictlyRele
 /-- **Theorem 17, "⇒" (`m(µ₀) = h` ⇒ every agent is reachable from `MCM_N`).** Take a consistent
 and connected CAN whose agents carry CK, with the paper's hypotheses: every edge embedding is a
 CLCA in which every variable is relevant and its abstraction maps the CK of the fine agent onto
-the CK of the coarse agent (Equation 11); the dimensions are distinct; and every cover of the order
-of Equation (11) is an edge (the network is the transitive reduction). If the kernel of the
-Laplacian has dimension `d_top`, then every agent is reachable from `top` by an oriented path.
-The paper's proof treats a path of length two with Lemma 28; here the composite embeddings carry
-the argument along any path. Definition 7's functoriality is not used. -/
+the CK of the coarse agent (Equation 11); the dimensions are distinct; and every cover of the
+relation of Equation (11) is an edge (the network is the transitive reduction). If the space of
+global sections (the kernel of the Laplacian) has dimension `d_top`, then every agent is reachable
+from `top` by an oriented path. -/
 theorem theorem17_forward [Finite N] [Finite E] (hconn : G.toSheaf.graph.Connected)
     (hG : G.IsConsistent)
     (hrel : ∀ e, IsStrictlyRelevant (G.embedding e)) {χ : G.CKCochain}
@@ -349,7 +344,7 @@ theorem relevant (e : Edge) : IsStrictlyRelevant (network.embedding e) := by
   · exact vab_relevant
   · exact vbc_relevant
 
-/-- An edge of the chain relates its ends in the order of Equation (11). -/
+/-- An edge of the chain relates its ends by Equation (11). -/
 theorem abstractsCK_edge (e : Edge) :
     network.AbstractsCK sectionCK (network.fine e) (network.coarse e) :=
   ⟨network.embedding e, consistent e, relevant e, sectionCK_edge e⟩
@@ -360,8 +355,8 @@ theorem dim_injective : Function.Injective network.dim := by
   cases x <;> cases y <;> first | rfl | exact absurd h (by decide)
 
 /-- **The chain is the transitive reduction of its order.** Every cover of Equation (11) is an
-edge. Abstraction cannot add variables, so the only proper pairs are `a ⩽ b`, `b ⩽ c` and
-`a ⩽ c`, and `b` lies strictly between `a` and `c`. -/
+edge. Abstraction cannot add variables, so a cover can only be `(a, b)`, `(b, c)` or `(a, c)`.
+The pair `(a, c)` is not a cover, because `b` lies strictly between. -/
 theorem covers_are_edges (i j : Node) (hcov : IsCover (network.AbstractsCK sectionCK) i j) :
     ∃ e, network.fine e = i ∧ network.coarse e = j := by
   obtain ⟨hij, hne, hbetween⟩ := hcov
