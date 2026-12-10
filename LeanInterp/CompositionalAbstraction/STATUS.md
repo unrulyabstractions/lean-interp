@@ -26,8 +26,11 @@ Three encodings recur.
   signatures as `ParamQuerySignature`, whose queries have an ordinary input `X`, a chosen input
   `Z` and an output `Y`, answered by a morphism `⟦X⟧ ⊗ ⟦Z⟧ ⟶ ⟦Y⟧`.
 * **Free categories.** The free category on a signature is Mathlib's path category `Paths`. It
-  has sequential composition only. The paper's free symmetric monoidal (cd-, Markov, Cartesian)
-  categories are not in Mathlib; the general results of Section 4 do not need them.
+  has sequential composition only. The free Cartesian category `Cart(S)` on a causal signature is
+  built in `Free/Cartesian.lean` by its standard presentation: tuples of terms, composed by
+  substitution. Its universal property among Cartesian categories is not proved; the presentation
+  serves as the definition. The free cd- and Markov categories are not built. The general results
+  of Section 4 do not need any of them.
 
 The causal results are for the deterministic case: the semantics category is `Type` (functions),
 and every model has a well-founded evaluation order, so each hard intervention has one solution.
@@ -145,14 +148,17 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 | footnote 35 (`π(X) ⊆ α(X)`) | `VariableAlignment.cellOf_subset_alpha`, `IsExtraSimple.isSimple`, `OpenModel.not_isParent_self` | `Causal/MechanismLevel.lean` | proved with no extra hypothesis, so extra-simple implies simple; recursiveness rules out self-loops |
 | Rem. 56, Eq. (54) | `VariableAlignment.IsConstructive.mechanism_eq` | `Causal/MechanismLevel.lean` | proved: the semantic equation, assuming finitely many high-level variables (`[Finite VH]`, with `[DecidableEq VH]`). The diagrammatic half (existence of `h_X`) is out of scope, as for Thm. 51 |
 | Ex. 54 | `Examples.SimpleNotExtraSimple.simple`, `Examples.SimpleNotExtraSimple.not_extraSimple` | `Examples/SimpleNotExtraSimple.lean` | proved: the partition is simple and not extra-simple, as the paper says. Not formalized: the constructive abstraction itself, the exact sets `α(X) = {X, Z}`, `α(Y) = {Y, Z}`, `α(W) = {W}` (we prove only `Z ∈ α(X) ∩ α(Y)`), the claims about component-level abstraction and Eq. (53), and the alternative partition `W ↦ {W, Z}`. Both Lean models take every variable as an output; Def. 49 does not depend on outputs |
-| Def. 50 (structurally well-behaved functor), Thm. 51, Lemma 52, Def. 65, Lemma 66, Prop. 67, and the mechanism-level claims of Exs. 53 and 55 | none | | out of scope: they compare equations between diagrams in the free cd-, Markov and Cartesian categories on a causal signature, with normalized network diagrams. Mathlib has no free cd- or Markov category on a signature of boxes |
+| Signature of a causal model, `Cart(S)` (Def. 50, Cartesian case) | `Free.CausalSignature`, `Free.Term`, `Free.FreeCart`, `FreeCart.homEquivTerms`, `FreeCart.homNil_subsingleton`, `FreeCart.boxHom` | `Free/Cartesian.lean` | defined, as a presentation: objects are lists of variables, a morphism is a tuple of terms built from the boxes `c_V : Pa(V) → V`, composition is substitution (category laws proved). That this term model is the free Cartesian category (its universal property) is a standard fact about clones and is not proved |
+| Interpretation `[-] : Cart(S) → C` for `C = Type` | `FreeCart.TypeModel`, `FreeCart.interp`, `interp_box`, `interp_map_apply` | `Free/Cartesian.lean` | proved: a functor sending each box to its mechanism. Only into `Type`, not into an arbitrary Cartesian category |
+| Lemma 66 (4) | `FreeCart.hom_subsingleton`, `Term.heq_of_inputs` | `Free/Cartesian.lean` | proved for the term model: from a list of input variables without repeats there is at most one morphism to any list. Needs only that `X` has no repeats, not `Y` |
+| Def. 50 (structurally well-behaved functor), Thm. 51, Lemma 52, Def. 65, Lemma 66 (1) to (3), Prop. 67, and the mechanism-level claims of Exs. 53 and 55 | none | | out of scope: they need the free cd- and Markov categories on a causal signature, whose morphisms are string diagrams modulo the cd axioms, and the notion of a normalized network diagram inside them. Neither Mathlib nor any formalization we found provides a normal form for these (Fritz and Liang build them as quotients of expressions). The Cartesian case of Thm. 51 and Prop. 67 also needs the Do-query functor `|-| : Do(V) → S` and the structure-category version of a causal model, which are not built. Ex. 53 also needs Ex. 27, which is not formalized |
 | graph claims of Exs. 53 and 55 ("π is clearly simple", "not simple since X ∈ π(X) ∩ α(Y)") | none | | not formalized; they can be stated with Def. 49, as Ex. 54 is |
 
 ### Section 7 and the appendices
 
 | Paper | Lean name | File | Status |
 |---|---|---|---|
-| Def. 59, Ex. 60 (compositional models of a DAG, classical causal models among them) | none | | not formalized: they need the free cd-category on the signature of the network diagram `D(G, V_out)`, which Mathlib does not provide |
+| Def. 59, Ex. 60 (compositional models of a DAG, classical causal models among them) | none | | not formalized: they need the free cd-category on the signature of the network diagram `D(G, V_out)`, which is not built (see Def. 50). The deterministic case of Ex. 60 is a `FreeCart.TypeModel` with its functor `FreeCart.interp` |
 | Sec. 7 (quantum models): Exs. 57, 58, Exs. 61 to 64, Ex. 77 | none | | out of scope: Mathlib has no category `QC` of controlled quantum instruments, nor completely positive trace-preserving maps between finite-dimensional operator spaces as a cd-category |
 | App. B: Def. 68, Exs. 69, Prop. 70 (monoid structure on queries) | none | | not formalized |
 | App. C: Rems. 71, 72, 74, Ex. 73 (comparison with the literature) | none | | not formalized: commentary, and in Ex. 73 a comparison with the definition of Englberger and Dhami. The comparison with Geiger et al. is made precise in the bridge theorems below |
