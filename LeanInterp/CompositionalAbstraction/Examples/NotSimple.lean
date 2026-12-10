@@ -17,8 +17,9 @@ reading under which the paper's claims hold.
 
 The paper claims that this is a constructive abstraction, that it is not simple since
 `X ∈ π(X) ∩ α(Y)`, and that `π^S(a)` cannot be defined, since it would be a state of `Y ⊗ Y₁`
-while every low-level diagram into `Y₁` reads `X`. We prove all three
-(`isConstructive`, `not_isSimple`, `no_boxImage`), and conclude that the abstraction is not
+while every low-level diagram into `Y₁` reads `X`. We prove the first two
+(`isConstructive`, `not_isSimple`) and the third for normalised network diagrams (`no_boxImage`),
+and conclude that the abstraction is not
 mechanism-level for any choice of structure category (`not_mechanismLevel`). This shows that the
 hypothesis of Theorem 51 cannot be dropped.
 -/

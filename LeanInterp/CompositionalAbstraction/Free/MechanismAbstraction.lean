@@ -38,10 +38,11 @@ We work in the semantics category `Type`, with deterministic models (`FreeCart.T
   box images that are normalised network diagrams.
 * `canonicalBoxes`: a simple `π` has box images `π^S(c_X)`, the normalised network diagrams of
   Remark 56.
-* `theorem51_cart`, `theorem51_markov`: Theorem 51 in `Cart(S)` and `Markov(S)`.
-* `theorem51_cd`, `mechanismLevel_cd_of_isStronglyFull`: the `CD(S)` case, where (1) implies
-  (2) and (3), (2) and (3) are equivalent, and (3) gives (1) under strong fullness. The paper's
-  converse fails (finding 6).
+* `theorem51`: Theorem 51, (1) ⇔ (2), in `Cart(S)` and `Markov(S)`.
+* `IsMechanismLevel.isConstructive_isWellBehaved`, `mechanismLevel_cd_of_isStronglyFull`: the
+  `CD(S)` case, where (1) implies (2) and (3), (2) and (3) are equivalent, and (2) gives (1) under
+  strong fullness. The paper's proof of (2) ⇒ (1) uses Proposition 67, whose `CD(S)` sufficiency
+  fails (finding 6 of STATUS.md).
 * `lemma52`: Lemma 52, with the box images assumed to be normalised network diagrams.
 
 Universal properties are not used: the free structure categories are the term model of
