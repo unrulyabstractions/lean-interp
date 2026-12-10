@@ -15,7 +15,8 @@ Then read the files in the order of the paper.
 * `Intervention.lean`: hard interventions, soft interventions and interventionals. All three are
   functions on mechanisms, and `I * J` means "first `I`, then `J`".
 * `Recursive.lean`: when a model has exactly one solution, and the solution `Solve(M)`.
-* `InterventionAlgebra.lean`: Section 2.2, the algebra of hard interventions.
+* `InterventionAlgebra/`: Section 2.2, the algebra of hard interventions (`Hard.lean`), words and
+  Theorem 20 (`Words.lean`), soft interventions and Theorem 21 (`Soft.lean`).
 * `ExactTransformation.lean`, `BijectiveTranslation.lean`, `ConstructiveAbstraction.lean`:
   Section 2.3. The central condition is `SolutionsCorrespond`, Equation (3).
 * `Approximate.lean`, `Interchange.lean`: Sections 2.4 and 2.5.
@@ -44,14 +45,15 @@ about the paper's later sections, so other formalizations can import them alone.
 | Rem. 14 (hard ⊆ soft ⊆ interventionals, composition) | `hard_eq_soft`, `soft_eq_ofFamily`, `Interventional` monoid | `Intervention.lean` | proved |
 | Def. 16 (commutativity, left-annihilativity) | `hard_single_comm`, `hard_single_annihilate` | `Intervention.lean` | proved |
 | Rem. 22 (interventionals break left-annihilativity) | `negation_not_annihilative` | `Intervention.lean` | proved |
-| Def. 15 (intervention algebra) | `IsInterventionAlgebra`, `HardIntervention` | `InterventionAlgebra.lean` | defined; `Φ` taken as syntax, see `hard_injective`, `hard_single_eq_one` |
-| Def. 17 (the congruence ≈) | `interchangeRel`, `interventionCon`, `InterventionWords` | `InterventionAlgebra.lean` | defined |
-| Def. 18 (normal form) | the produced partial setting `wordToHard` | `InterventionAlgebra.lean` | defined in an order-free form |
-| Lemma 19 | `interventionCon_iff` | `InterventionAlgebra.lean` | proved |
-| Theorem 20 | `isInterventionAlgebra_words` | `InterventionAlgebra.lean` | proved |
-| Theorem 21 | `isInterventionAlgebra_soft` | `InterventionAlgebra.lean` | proved, with the identity in the closure (needed) and two values per variable (a convenience) assumed |
-| Rem. 23 (assignment mutations) | `PartialSetting.overwrite_single`, `PartialSetting.overwrite_mul` | `InterventionAlgebra.lean`, `Intervention.lean` | proved |
-| Def. 24 (order) | `InterventionLE`, `PartialSetting.interventionLE_iff` | `InterventionAlgebra.lean` | proved |
+| Def. 15 (intervention algebra) | `IsInterventionAlgebra`, `HardIntervention` | `InterventionAlgebra/Hard.lean` | defined; `Φ` taken as syntax, see `hard_injective`, `hard_single_eq_one` |
+| Def. 17 (the congruence ≈) | `interchangeRel`, `interventionCon`, `InterventionWords` | `InterventionAlgebra/Words.lean` | defined |
+| Def. 18 (normal form) | the produced partial setting `wordToHard` | `InterventionAlgebra/Words.lean` | defined in an order-free form |
+| Lemma 19 | `interventionCon_iff` | `InterventionAlgebra/Words.lean` | proved |
+| Theorem 20 | `isInterventionAlgebra_words` | `InterventionAlgebra/Words.lean` | proved |
+| Theorem 21 | `isInterventionAlgebra_soft` | `InterventionAlgebra/Soft.lean` | proved, with the identity in the closure and two values per variable (a convenience) assumed |
+| Theorem 21 needs the identity | `not_isInterventionAlgebra_without_one`, `IsInterventionAlgebra.exists_identity`, `isInterventionAlgebra_constantAtoms` | `InterventionAlgebra/Soft.lean` | proved: two constant soft interventions on one Boolean variable, closed under composition without the identity, form no intervention algebra; with the identity they do |
+| Rem. 23 (assignment mutations) | `PartialSetting.overwrite_single`, `PartialSetting.overwrite_mul` | `InterventionAlgebra/Hard.lean`, `Intervention.lean` | proved |
+| Def. 24 (order) | `InterventionLE`, `PartialSetting.interventionLE_iff` | `InterventionAlgebra/Hard.lean` | proved |
 | Def. 25 (exact transformation) | `IsExactTransformation`, `SolutionsCorrespond` (Eq. 3) | `ExactTransformation.lean` | defined |
 | Rem. 26 (existential variant) | `IsExactTransformationUnder` | `ExactTransformation.lean` | defined |
 | Rem. 27 (composition) | `IsExactTransformation.comp`, `SolutionsCorrespond.comp` | `ExactTransformation.lean` | proved |
@@ -128,8 +130,10 @@ These are places where the paper's statement needed a change or an extra hypothe
    single value, the hard intervention fixing it equals the identity (`hard_single_eq_one`). We
    therefore read intervention algebras over hard-intervention syntax and prove that syntax and
    function agree when every variable has two values (`hard_injective`).
-3. **Theorem 21 needs the identity.** The generated set must contain the identity; two soft
-   interventions on one variable otherwise give a counterexample. Our proof also assumes that every
+3. **Theorem 21 needs the identity.** The generated set must contain the identity. Two constant
+   soft interventions on one Boolean variable otherwise give a counterexample
+   (`not_isInterventionAlgebra_without_one`): their compositions are the two atoms, each erases
+   the other, and no element acts as an identity, while every intervention algebra has one. Our proof also assumes that every
    variable has two values. That assumption is a convenience: the paper's statement should hold
    without it, by dropping one-valued variables from `Σ*`, but we have not formalized that.
 4. **Lemma 19** is proved with an order-free normal form (the partial setting a word produces)

@@ -17,6 +17,9 @@ import LeanInterp.CausalAbstraction.Methods.Patching
 import LeanInterp.CausalAbstraction.Methods.Ablation
 import LeanInterp.CausalAbstraction.Methods.Steering
 
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
 /-!
 # Causal abstraction (Geiger et al., arXiv:2301.04709)
 
@@ -27,10 +30,12 @@ every definition and result of the paper to its Lean name.
 * `CausalModel`: signatures, settings, causal models, solutions, the induced graph (Section 2.1).
 * `Intervention`: hard and soft interventions, interventionals, their composition (Section 2.1).
 * `Recursive`: acyclic models have exactly one solution, `Solve(M)` (Definition 8).
-* `InterventionAlgebra`: intervention algebras, Lemma 19, Theorems 20 and 21 (Section 2.2).
+* `InterventionAlgebra`: intervention algebras, Lemma 19, Theorems 20 and 21 (Section 2.2), in
+  three parts: `Hard`, `Words` and `Soft`.
 * `ExactTransformation`: exact transformations and their composition (Section 2.3).
 * `BijectiveTranslation`: bijective translations, Theorem 30 (Section 2.3.1).
-* `ConstructiveAbstraction`: alignments, constructive abstraction, Proposition 40 (Sections 2.3.2, 2.3.3).
+* `ConstructiveAbstraction`: alignments, constructive abstraction, Proposition 40
+  (Sections 2.3.2, 2.3.3).
 * `Approximate`: approximate transformation and graded faithfulness (Section 2.4).
 * `Interchange`: interchange interventions and their accuracy (Section 2.5).
 * `Examples.Interventions`: Example 1 (Section 2.1).
