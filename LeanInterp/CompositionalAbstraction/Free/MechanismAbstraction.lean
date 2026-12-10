@@ -363,7 +363,8 @@ theorem theorem51 (k : StructureKind) (hk : k ≠ .cd) (hout : ∀ X, ¬ H.IsInp
 
 /-- **Theorem 51, `CD(S)`, corrected.** A constructive abstraction whose partition is
 extra-simple and strongly full is mechanism-level in `CD(S)`. The paper asks only for
-extra-simple and full, which is not enough (finding 6). -/
+extra-simple and full. Its proof goes through Proposition 67, whose `CD(S)` sufficiency fails
+(finding 6). We have not machine-checked that this implication itself fails under fullness. -/
 theorem mechanismLevel_cd_of_isStronglyFull (hinh : ∀ v, L.IsInput v → Nonempty (ML.Val v))
     {τ : TauMap π ML MH} (hc : IsConstructive τ) (hes : π.IsExtraSimple)
     (hsf : π.IsStronglyFull) : ∃ F, IsMechanismLevel .cd F τ := by
