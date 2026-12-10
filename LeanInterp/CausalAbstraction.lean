@@ -10,6 +10,9 @@ import LeanInterp.CausalAbstraction.Interchange
 import LeanInterp.CausalAbstraction.Examples.Interventions
 import LeanInterp.CausalAbstraction.Examples.HierarchicalEquality
 import LeanInterp.CausalAbstraction.Examples.Maximum
+import LeanInterp.CausalAbstraction.Examples.MaximumModels
+import LeanInterp.CausalAbstraction.Examples.MaximumAbstraction
+import LeanInterp.CausalAbstraction.Examples.MaximumValueMerge
 import LeanInterp.CausalAbstraction.Examples.Approximation
 import LeanInterp.CausalAbstraction.Methods.Behavioral
 import LeanInterp.CausalAbstraction.Methods.Features
@@ -35,7 +38,9 @@ every definition and result of the paper to its Lean name.
 * `Interchange`: interchange interventions and their accuracy (Section 2.5).
 * `Examples.Interventions`: Example 1 (Section 2.1).
 * `Examples.HierarchicalEquality`: the worked example of Section 2.6.
-* `Examples.Maximum`: Example 4 (Section 2.3.3).
+* `Examples.Maximum`: Example 4 (Section 2.3.3), its real-number identities.
+* `Examples.MaximumModels`, `Examples.MaximumAbstraction`, `Examples.MaximumValueMerge`: the
+  models and alignments of Example 4, and why its value merge step fails.
 * `Examples.Approximation`: Example 5 (Section 2.4).
 * `Methods.Behavioral`: LIME and integrated gradients (Section 3.3).
 * `Methods.Features`: modular features and feature learning as bijective translation (3.1, 3.6).
