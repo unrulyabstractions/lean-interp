@@ -3,6 +3,7 @@ import LeanInterp.AbstractionNetworks.MCM
 import LeanInterp.AbstractionNetworks.CLCA
 import LeanInterp.AbstractionNetworks.NetworkSheaf
 import LeanInterp.AbstractionNetworks.CAN
+import LeanInterp.AbstractionNetworks.Examples
 
 /-!
 # Networks of causal abstractions (D'Acunto, Di Lorenzo and Barbarossa, arXiv:2509.25236)
@@ -22,4 +23,6 @@ Read `AbstractionNetworks/STATUS.md` first. The files, in reading order:
 * `NetworkSheaf`: network sheaves with real stalks, the coboundary, the sheaf Laplacian and its
   spectrum (Section 6.3, in general).
 * `CAN`: the causal abstraction network as a network sheaf (Sections 6.1 to 6.5).
+* `Examples`: small networks with explicit matrices, including the counterexamples to
+  Theorems 16 and 17 as stated.
 -/

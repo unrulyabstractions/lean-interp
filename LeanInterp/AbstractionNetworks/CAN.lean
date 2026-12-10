@@ -101,6 +101,11 @@ theorem isConsistent_iff :
   · intro h e y
     exact (h e).transpose_mulVec_mulVec y
 
+/-- **Oriented reachability** (Theorem 17): `w` is reachable from `v` along the orientation of
+Definition 10, the embedding direction from coarser to finer models. -/
+def OrientedReachable (v w : N) : Prop :=
+  Relation.ReflTransGen (fun a b ↦ ∃ e, G.coarse e = a ∧ G.fine e = b) v w
+
 /-- In a consistent CAN every restriction map is injective: the identity, and a Stiefel
 embedding. -/
 theorem hasInjectiveRestrictions (hG : G.IsConsistent) :

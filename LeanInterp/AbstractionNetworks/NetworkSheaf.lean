@@ -233,6 +233,11 @@ them, in either orientation (Definition 10: the combinatorial graph `G` is undir
 def graph : SimpleGraph N :=
   SimpleGraph.fromRel fun u w ↦ ∃ e, F.head e = u ∧ F.tail e = w
 
+omit [Fintype N] [Fintype E] in
+/-- The two distinct ends of an edge are adjacent in the underlying graph. -/
+theorem graph_adj_of_edge (e : E) (h : F.head e ≠ F.tail e) : F.graph.Adj (F.head e) (F.tail e) :=
+  by simpa [graph, SimpleGraph.fromRel_adj, h] using Or.inl ⟨e, rfl, rfl⟩
+
 /-- Every restriction map is injective. In a causal abstraction network the restriction maps are
 the identity and Stiefel embeddings, which are injective. -/
 def HasInjectiveRestrictions : Prop :=
