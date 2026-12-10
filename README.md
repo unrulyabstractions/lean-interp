@@ -7,6 +7,7 @@ Lean 4 formalizations of the theory of mechanistic interpretability, built on Ma
 | Geiger et al., *Causal Abstraction: A Theoretical Foundation for Mechanistic Interpretability* (arXiv:2301.04709, JMLR 2025) | `CausalAbstraction` | `LeanInterp/CausalAbstraction.lean` |
 | Lorenz and Tull, *Causal and Compositional Abstraction* (arXiv:2602.16612) | `CompositionalAbstraction` | `LeanInterp/CompositionalAbstraction.lean` |
 | Zhu, Garrido Mejia and Janzing, *Constructive Causal Abstraction and a Case Study in Mechanistic Interpretability* (arXiv:2611.31795) | `ConstructiveAbstraction` | `LeanInterp/ConstructiveAbstraction.lean` |
+| D'Acunto, Di Lorenzo and Barbarossa, *Networks of Causal Abstractions: A Sheaf-theoretic Framework* (arXiv:2509.25236) | `AbstractionNetworks` | `LeanInterp/AbstractionNetworks.lean` |
 | Rios-Sialer, *Category-Theoretic Wanderings into Interpretability* (2025), sections 5 to 7 | `Wanderings` | `LeanInterp/Wanderings.lean` |
 
 Each paper has a `STATUS.md` in its folder. It maps every definition and result of the paper to its Lean name and says whether the result is proved.
