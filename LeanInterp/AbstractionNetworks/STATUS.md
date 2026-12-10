@@ -231,8 +231,9 @@ items 4, 5, 6 and 8 meet all of these.
 3. **Theorem 17, "⇒", is open.** The proof treats only a "W.l.o.g." path `MCMu ∼ MCMm ∼ MCMN` of
    length two: by Lemma 28 the coarsest embedding factors as `VmN = Vmu VuN`, so Eq. (11) should
    contain `u ⩽ N`. We argue by hand that this step is sound in that configuration under strict
-   relevance: every row of `VmN` and of `Vmu` has exactly one non-zero entry, so every row of
-   `VuN = VmuᵀVmN` does too, and `VuN` is itself a CLCA. The proof does not cover longer paths or several
+   relevance: every row of `VmN` and of `Vmu` has exactly one non-zero entry, and row `x` of
+   `VmN = Vmu VuN` is a non-zero multiple of the row of `VuN` for the cell of `x`. So every row of
+   `VuN = VmuᵀVmN` has exactly one non-zero entry too, and `VuN` is itself a CLCA. The proof does not cover longer paths or several
    intermediate nodes, and we did not settle the general case. For a network given by its edges the
    direction fails: in `Examples.Unreachable` the side node is not reachable from the coarsest node,
    yet `dim ker L = 1 = h` (`Examples.Unreachable.finrank_globalSections_eq_one`). That network lies
@@ -269,7 +270,7 @@ items 4, 5, 6 and 8 meet all of these.
    that index fixed, the printed summand `βij (1 − αji)` is right: by Eq. (22) an abstraction edge
    mixes `ccαe(abstracted fine CK, own CK)`, so the node keeps weight `1 − αji` on its own CK. The
    wrong entry is `cij = (1 − λi) βij (1 − αji)`, which should be `(1 − λi) βij αji`; as printed,
-   Eq. (34) fails whenever `αji ≠ 1/2`. After Eq. (35) the paper says C has "entries bij"; it
+   Eq. (34) fails unless `λi = 1` or the sum of `βij (2αji − 1)` over `⋆(i)^+` is zero. After Eq. (35) the paper says C has "entries bij"; it
    should be `cij`. We use the shares only through Eq. (34) (`MeanWeights`).
 8. **Theorem 25 and Equation (91).** The proof sets `ui = D^{1/2} vi` for kernel vectors `vi` of L
    and then states "for each i ∼ j ∈ E, it holds ui = Vij uj", concluding that `u` is fixed by M.
