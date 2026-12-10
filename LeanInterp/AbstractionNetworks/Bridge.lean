@@ -234,13 +234,12 @@ theorem low_intervened_unique (c : ℝ) {x : Fin 2 → ℝ}
     (hx : ((Linear.linearSCM (Matrix.toLin' aLow)).intervene (doFirst c)).IsSolution 0 x) :
     x = ![c, c] := by
   change x = doFirst c (aLow *ᵥ x + 0) at hx
-  have h0 := congrFun hx 0
-  have h1 := congrFun hx 1
-  simp [doFirst, aLow] at h0 h1
+  have h0 : x 0 = c := by simpa [doFirst] using congrFun hx 0
+  have h1 : x 1 = x 0 := by
+    simpa [doFirst, aLow, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] using congrFun hx 1
   ext i; fin_cases i
   · simp [h0]
-  · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero]
-    rw [h1, Matrix.vecHead, h0]
+  · simp [h1, h0]
 
 /-- The high-level intervened model has exactly one solution at zero noise. -/
 theorem high_intervened_unique (c : ℝ) {x : Fin 2 → ℝ}

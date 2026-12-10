@@ -392,7 +392,10 @@ theorem finrank_globalSections_eq_zero : finrank ℝ network.toSheaf.globalSecti
   have g := fun i ↦ coord e2 i
   simp only [Matrix.toLpLin_apply, PiLp.toLp_apply, vLeft, vRight, Matrix.mulVec, dotProduct,
     Fin.sum_univ_succ, Fin.forall_fin_succ, IsEmpty.forall_iff] at f g
-  simp at f g
+  simp only [Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_fin_one, one_mul,
+    Fin.succ_zero_eq_one, cons_val_one, zero_mul, Finset.univ_eq_empty, cons_val_succ,
+    Finset.sum_const_zero, add_zero, Finset.sum_empty, zero_add, Fin.succ_one_eq_two, cons_val,
+    and_true, one_div] at f g
   obtain ⟨f0, f1, f2⟩ := f
   obtain ⟨g0, g1, g2⟩ := g
   have a0 : a = 0 := by ext i; fin_cases i <;> simp <;> linarith

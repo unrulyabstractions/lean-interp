@@ -99,6 +99,7 @@ noncomputable def meanStepLinear (W : MeanWeights G) :
       RingHom.id_apply]
     rw [hkeep, smul_add]
 
+omit [Fintype N] in
 /-- The linear mean step is the mean step. -/
 @[simp] theorem meanStepLinear_apply (W : MeanWeights G) (x : G.toSheaf.Cochain0) :
     meanStepLinear W x = meanStep W x := rfl
@@ -189,6 +190,7 @@ noncomputable def MeanWeights.rescale (W : MeanWeights G) (a : ℝ) (ha : a < 1)
     field_simp
     linear_combination W.sum_eq_one v
 
+omit [Fintype N] in
 /-- **The mean step is averaged:** `M = a I + (1 - a) T`, where `T` is the mean step for the
 rescaled shares. -/
 theorem meanStep_averaged (W : MeanWeights G) {a : ℝ} (ha : a < 1) :

@@ -42,15 +42,12 @@ multiples. The weights are in `ℝ≥0` and bounded by one.
 
 namespace AbstractionNetworks
 
-set_option linter.unusedSectionVars false
-
 open MeasureTheory Module
 open scoped NNReal ENNReal
 
 namespace CausalAbstractionNetwork
 
-variable {N E : Type*} [Fintype N] [Fintype E] [DecidableEq N]
-  (G : CausalAbstractionNetwork N E)
+variable {N E : Type*} [Fintype E] [DecidableEq N] (G : CausalAbstractionNetwork N E)
 
 /-- A **CK cochain**: a measure on the value space of every agent. -/
 abbrev CKCochain := ∀ v, Measure (Stalk (G.dim v))
@@ -104,10 +101,12 @@ noncomputable def ckCoboundary (P : CKParams G) (χ : G.CKCochain) (e : E) :
 noncomputable def atNode (i v : N) (μ : Measure (Stalk (G.dim v))) : Measure (Stalk (G.dim i)) :=
   if h : v = i then h ▸ μ else 0
 
+omit [Fintype E] in
 /-- Moving a measure from a node to itself does nothing. -/
 @[simp] theorem atNode_self (i : N) (μ : Measure (Stalk (G.dim i))) :
     atNode (G := G) i i μ = μ := by simp [atNode]
 
+omit [Fintype E] in
 /-- Moving a measure to a different node gives zero. -/
 theorem atNode_ne {i v : N} (h : v ≠ i) (μ : Measure (Stalk (G.dim v))) :
     atNode (G := G) i v μ = 0 := by simp [atNode, h]
@@ -139,6 +138,7 @@ theorem sum_atNode (f : E → N) (c : E → ℝ≥0) (μ : G.CKCochain) (i : N) 
   · subst h; simp
   · simp [atNode_ne h, h]
 
+omit [Fintype E] in
 /-- Total mass of a gathered sum at a node: at most the sum of the weights of the edges at the
 node, when every term has mass at most one. -/
 theorem atNode_univ (i v : N) (μ : Measure (Stalk (G.dim v))) :
@@ -201,6 +201,7 @@ theorem lemma18_of_isProbability (P : CKParams G) {χ : G.CKCochain} (hχ : IsPr
   exact ne_top_of_le_ne_top (by rw [hχ i]; exact ENNReal.one_ne_top)
     (measure_mono (Set.subset_univ s))
 
+omit [Fintype E] [DecidableEq N] in
 /-- In a consistent network, abstracting an embedded measure gives it back:
 `(V_eᵀ)_# (V_e)_# μ = μ`. -/
 theorem abstractPush_embedPush (hG : G.IsConsistent) (e : E)
@@ -259,21 +260,25 @@ theorem isFixed_of_isGlobalSection (hG : G.IsConsistent) (P : CKParams G) {χ : 
     (hχ : G.IsGlobalSection χ) : IsFixed P χ :=
   isFixed_of_ckLaplacian_eq_self P (ckLaplacian_of_isGlobalSection hG P hχ)
 
+omit [Fintype E] [DecidableEq N] in
 /-- **The Dirac cochain at the origin is a global section** of every network: every embedding maps
 the origin to the origin. -/
 theorem isGlobalSection_dirac_zero : G.IsGlobalSection (fun _ ↦ Measure.dirac 0) := by
   intro e
   rw [embedPush, Measure.map_dirac' (measurable_toEuclideanLin _), map_zero]
 
+omit [Fintype E] [DecidableEq N] in
 /-- The Dirac cochain at the origin is a probability cochain. -/
 theorem isProbability_dirac_zero : IsProbability (G := G) (fun _ ↦ Measure.dirac 0) :=
   fun _ ↦ measure_univ
 
+omit [Fintype E] [DecidableEq N] in
 /-- Pushing a Dirac measure along the embedding moves its atom. -/
 theorem embedPush_dirac (e : E) (a : Stalk (G.dim (G.coarse e))) :
     G.embedPush e (Measure.dirac a) = Measure.dirac (Matrix.toEuclideanLin (G.embedding e) a) :=
   Measure.map_dirac' (measurable_toEuclideanLin _) a
 
+omit [Fintype E] [DecidableEq N] in
 /-- Pushing a Dirac measure along the abstraction moves its atom. -/
 theorem abstractPush_dirac (e : E) (a : Stalk (G.dim (G.fine e))) :
     G.abstractPush e (Measure.dirac a) =
@@ -314,9 +319,9 @@ theorem isFixed_of_update_one (P : CKParams G) (h1 : ∀ v, P.update v = 1) (χ 
   simp [ckStep, h1 i]
 
 /-- **The converse direction of Theorem 19, `Fix ⊆ Γ`, with aggregation `α_e < 1`.** The paper
-claims it for all parameters. It fails at `α_e = 1` (`TwoNodesCK.fixed_not_section`). It also fails
-with `α_e < 1` and `λ_i < 1` (`not_theorem19Converse`): an agent may give assimilation weight zero to
-one of its edges, and then nothing forces that edge to agree. -/
+claims it for all parameters. It fails at `α_e = 1` (`TwoNodesCK.fixed_not_section`). It also
+fails with `α_e < 1` and `λ_i < 1` (`not_theorem19Converse`): an agent may give assimilation
+weight zero to one of its edges, and then nothing forces that edge to agree. -/
 def Theorem19Converse : Prop :=
   ∀ (N E : Type) [Fintype N] [Fintype E] [DecidableEq N] (G : CausalAbstractionNetwork N E)
     (P : CKParams G) (χ : G.CKCochain), G.IsConsistent → IsProbability χ →

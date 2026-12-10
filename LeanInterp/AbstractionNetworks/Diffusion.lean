@@ -45,8 +45,6 @@ namespace AbstractionNetworks
 
 open Module InnerProductSpace Filter Topology
 
-set_option linter.unusedSectionVars false
-
 /-! ## Heat diffusion for a self-adjoint positive operator -/
 
 section General
@@ -216,6 +214,7 @@ theorem tendsto_diffusion {n : ℕ} (hn : finrank ℝ F.Cochain0 = n) {γ : ℝ}
     (F.eigenvalues_nonneg hn) hγ hstep x
   simpa only [ker_laplacian] using h
 
+omit [Fintype E] in
 /-- The limit of sheaf diffusion is a global section. -/
 theorem starProjection_mem_globalSections (x : F.Cochain0) :
     F.globalSections.starProjection x ∈ F.globalSections :=
@@ -235,6 +234,7 @@ node counts twice. In a consistent causal abstraction network the diagonal block
 def degree (v : N) : ℕ :=
   (Finset.univ.filter fun e ↦ F.head e = v).card + (Finset.univ.filter fun e ↦ F.tail e = v).card
 
+omit [Fintype N] in
 /-- Gathering one term per edge at the chosen end of each edge: node `i` receives the sum of the
 weights of the edges whose chosen end is `i`, times its own value. -/
 theorem sum_single_smul (f : E → N) (s : E → ℝ) (x : F.Cochain0) :
@@ -247,6 +247,7 @@ theorem sum_single_smul (f : E → N) (s : E → ℝ) (x : F.Cochain0) :
   · subst h; simp
   · rw [PiLp.single_eq_of_ne' 2 h]; simp [h]
 
+omit [Fintype N] [Fintype E] in
 /-- Scalars pass through `PiLp.single`. -/
 theorem single_smul (v : N) (c : ℝ) (a : Stalk (F.nodeDim v)) :
     (PiLp.single 2 v (c • a) : F.Cochain0) = c • PiLp.single 2 v a := by
@@ -261,6 +262,7 @@ def nodeScale (s : N → ℝ) : F.Cochain0 →ₗ[ℝ] F.Cochain0 where
   map_add' x y := by refine PiLp.ext fun v ↦ ?_; simp [smul_add]
   map_smul' c x := by refine PiLp.ext fun v ↦ ?_; simp [smul_comm (s v) c]
 
+omit [Fintype N] [Fintype E] [DecidableEq N] in
 /-- `nodeScale` scales the value at each node. -/
 @[simp]
 theorem nodeScale_apply (s : N → ℝ) (x : F.Cochain0) (v : N) :
@@ -317,6 +319,7 @@ noncomputable def meanStep (W : MeanWeights G) (x : G.toSheaf.Cochain0) : G.toSh
       PiLp.single 2 (G.coarse e)
         (W.up e • Matrix.toEuclideanLin (G.embedding e)ᵀ (x (G.fine e))))
 
+omit [Fintype N] in
 /-- In a consistent network, a global section is unchanged by one step of the mean dynamics. This
 is the corrected content of Equation 91: the paper applies it to kernel vectors of the normalized
 Laplacian, for which it fails (`Chain`). -/
@@ -377,11 +380,13 @@ theorem meanStep_heatWeights (hG : G.IsConsistent) (γ : ℝ) (x : G.toSheaf.Coc
   simp only [mul_smul, add_smul]
   abel
 
+omit [Fintype N] in
 /-- With heat shares of nonzero step size, **the fixed points of the mean dynamics are exactly the
 global sections**. -/
-theorem meanStep_heatWeights_eq_self_iff (hG : G.IsConsistent) {γ : ℝ} (hγ : γ ≠ 0)
+theorem meanStep_heatWeights_eq_self_iff [Finite N] (hG : G.IsConsistent) {γ : ℝ} (hγ : γ ≠ 0)
     (x : G.toSheaf.Cochain0) :
     meanStep (heatWeights γ) x = x ↔ x ∈ G.toSheaf.globalSections := by
+  have := Fintype.ofFinite N
   rw [meanStep_heatWeights hG, ← G.toSheaf.ker_laplacian, LinearMap.mem_ker]
   simp only [diffusionStep, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.smul_apply,
     sub_eq_self, smul_eq_zero, hγ, false_or]

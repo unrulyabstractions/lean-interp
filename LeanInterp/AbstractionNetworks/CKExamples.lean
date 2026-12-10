@@ -28,9 +28,9 @@ open CausalAbstractionNetwork
 
 /-- The diamond is connected. -/
 theorem connected : network.toSheaf.graph.Connected := by
-  have h1 := network.toSheaf.graph_adj_of_edge .leftTop (by simp [network]; decide)
-  have h2 := network.toSheaf.graph_adj_of_edge .rightTop (by simp [network]; decide)
-  have h3 := network.toSheaf.graph_adj_of_edge .bottomLeft (by simp [network]; decide)
+  have h1 := network.toSheaf.graph_adj_of_edge .leftTop (by decide)
+  have h2 := network.toSheaf.graph_adj_of_edge .rightTop (by decide)
+  have h3 := network.toSheaf.graph_adj_of_edge .bottomLeft (by decide)
   refine (SimpleGraph.connected_iff _).2 ⟨fun u v ↦ ?_, ⟨.top⟩⟩
   have h : ∀ w, network.toSheaf.graph.Reachable .top w := by
     rintro (_ | _ | _ | _)

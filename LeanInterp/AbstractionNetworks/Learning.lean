@@ -61,7 +61,7 @@ def P1Feasible {α : Type*} (F : Finset α) (localCost : α → ℝ≥0∞) (τ 
 /-- **(P1) decomposes into edge-local problems.** The candidate edges whose local problem meets the
 tolerance form a feasible set, every feasible set is contained in it, and so it has the largest
 size. -/
-theorem p1_solution {α : Type*} [DecidableEq α] (F : Finset α) (localCost : α → ℝ≥0∞)
+theorem p1_solution {α : Type*} (F : Finset α) (localCost : α → ℝ≥0∞)
     (τ : ℝ≥0∞) :
     P1Feasible F localCost τ (F.filter fun e ↦ localCost e ≤ τ) ∧
       ∀ E, P1Feasible F localCost τ E →

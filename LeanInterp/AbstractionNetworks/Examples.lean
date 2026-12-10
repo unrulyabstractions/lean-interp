@@ -193,7 +193,10 @@ theorem eq_smul_section0 {x : network.toSheaf.Cochain0} (hx : x ∈ network.toSh
   have g := fun i ↦ coord e2 i
   simp only [Matrix.toLpLin_apply, PiLp.toLp_apply, v12, v13, Matrix.mulVec, dotProduct,
     Fin.sum_univ_succ, Fin.forall_fin_succ, IsEmpty.forall_iff] at f g
-  simp at f g
+  simp only [Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_fin_one, zero_mul,
+    Fin.succ_zero_eq_one, cons_val_one, Finset.univ_eq_empty, cons_val_succ, Finset.sum_empty,
+    add_zero, zero_add, one_mul, Finset.sum_const_zero, Fin.succ_one_eq_two, cons_val,
+    and_true] at f g
   obtain ⟨f0, f1, f2⟩ := f
   obtain ⟨g0, g1, g2⟩ := g
   have hc1 : readM3 x = c 1 := by rw [hc]; rfl

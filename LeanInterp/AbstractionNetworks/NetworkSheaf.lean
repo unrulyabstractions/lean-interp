@@ -41,8 +41,6 @@ so this file defines the minimal structure.
 * `NetworkSheaf.finrank_globalSections_eq_iff_frame`: the corrected form of Theorem 17.
 -/
 
-set_option linter.unusedSectionVars false
-
 namespace AbstractionNetworks
 
 open Module InnerProductSpace
@@ -70,7 +68,7 @@ structure NetworkSheaf (N : Type*) (E : Type*) where
 
 namespace NetworkSheaf
 
-variable {N E : Type*} [Fintype N] [Fintype E] (F : NetworkSheaf N E)
+variable {N E : Type*} (F : NetworkSheaf N E)
 
 /-- The space of **0-cochains** `C⁰`: one vector in the stalk of every node, with the inner
 product `⟪x, y⟫ = Σ_v ⟪x_v, y_v⟫`. -/
@@ -116,6 +114,10 @@ theorem mem_globalSections_iff {x : F.Cochain0} :
   · intro h
     ext e i
     simp [h e]
+
+section Laplacian
+
+variable [Fintype N] [Fintype E]
 
 /-- The **sheaf Laplacian** `L = δᵀ δ` on 0-cochains (Equations 16 and 21 at the level of
 vectors). Here `δᵀ` is the adjoint of the coboundary for the Euclidean inner products. -/
@@ -230,6 +232,8 @@ theorem laplacian_apply (x : F.Cochain0) :
 
 end Explicit
 
+end Laplacian
+
 /-! ## Connectivity, the dimension bound and frames -/
 
 /-- The **underlying graph** of the network: two distinct nodes are adjacent when some edge joins
@@ -237,7 +241,6 @@ them, in either orientation (Definition 10: the combinatorial graph `G` is undir
 def graph : SimpleGraph N :=
   SimpleGraph.fromRel fun u w ↦ ∃ e, F.head e = u ∧ F.tail e = w
 
-omit [Fintype N] [Fintype E] in
 /-- The two distinct ends of an edge are adjacent in the underlying graph. -/
 theorem graph_adj_of_edge (e : E) (h : F.head e ≠ F.tail e) : F.graph.Adj (F.head e) (F.tail e) :=
   by simpa [graph, SimpleGraph.fromRel_adj, h] using Or.inl ⟨e, rfl, rfl⟩
@@ -289,7 +292,7 @@ theorem evalAt_injective (hconn : F.graph.Connected) (hinj : F.HasInjectiveRestr
     (v : N) : Function.Injective (F.evalAt v) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro x hx
-  exact Subtype.ext (eq_zero_of_connected hconn hinj x.2 hx)
+  exact Subtype.ext (eq_zero_of_connected hconn hinj x.property hx)
 
 /-- **The dimension bound.** On a connected network with injective restriction maps, the space of
 global sections has dimension at most the dimension of every node stalk. In a causal abstraction
@@ -331,9 +334,10 @@ of global sections has the largest possible dimension `dim F(v)` exactly when th
 based at `v`. The paper states the condition as "every node is reachable from the coarsest node by
 an oriented path"; that condition is neither necessary nor sufficient
 (`CausalAbstractionNetwork` examples), because two paths may compose to different embeddings. -/
-theorem finrank_globalSections_eq_iff_frame (hconn : F.graph.Connected)
+theorem finrank_globalSections_eq_iff_frame [Finite N] (hconn : F.graph.Connected)
     (hinj : F.HasInjectiveRestrictions) (v : N) :
     finrank ℝ F.globalSections = F.nodeDim v ↔ Nonempty (F.Frame v) := by
+  have := Fintype.ofFinite N
   constructor
   · intro hdim
     have hinjv := evalAt_injective hconn hinj v
@@ -344,7 +348,7 @@ theorem finrank_globalSections_eq_iff_frame (hconn : F.graph.Connected)
     refine ⟨⟨fun w ↦ F.evalAt w ∘ₗ e.symm.toLinearMap, fun y ↦ ?_, fun d y ↦ ?_⟩⟩
     · change F.evalAt v (e.symm y) = y
       exact e.apply_symm_apply y
-    · exact F.mem_globalSections_iff.1 (e.symm y).2 d
+    · exact F.mem_globalSections_iff.1 (e.symm y).property d
   · rintro ⟨P⟩
     refine le_antisymm (finrank_globalSections_le hconn hinj v) ?_
     have hP : Function.Injective P.section := by

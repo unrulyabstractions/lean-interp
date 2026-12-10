@@ -57,11 +57,9 @@ structure CausalAbstractionNetwork (N : Type*) (E : Type*) where
   /-- The embedding `V_ij ∈ ℝ^{d_i×d_j}` on each edge. Its transpose is the abstraction. -/
   embedding : ∀ e, Matrix (Fin (dim (fine e))) (Fin (dim (coarse e))) ℝ
 
-set_option linter.unusedSectionVars false
-
 namespace CausalAbstractionNetwork
 
-variable {N E : Type*} [Fintype N] [Fintype E] (G : CausalAbstractionNetwork N E)
+variable {N E : Type*} (G : CausalAbstractionNetwork N E)
 
 /-- **Equation (18).** The network sheaf of a CAN. The edge stalk is the stalk of the finer node,
 the restriction map from the finer node is the identity, and the restriction map from the coarser
@@ -125,7 +123,9 @@ theorem adjoint_toEuclideanLin {m n : ℕ} (V : Matrix (Fin m) (Fin n) ℝ) :
     LinearMap.adjoint (Matrix.toEuclideanLin V) = Matrix.toEuclideanLin Vᵀ := by
   rw [← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, conjTranspose_eq_transpose_of_trivial]
 
-variable [DecidableEq N]
+section Laplacian
+
+variable [Fintype N] [Fintype E] [DecidableEq N]
 
 /-- **Equation (25), `L = D - A` for a consistent CAN, in operator form.** Each edge `e : i ∼ j`
 adds `x_i - V_ij x_j` at its finer end `i` and `x_j - V_ijᵀ x_i` at its coarser end `j`. Summing
@@ -151,9 +151,12 @@ theorem laplacian_apply_of_consistent (hG : G.IsConsistent) (x : G.toSheaf.Cocha
   refine PiLp.ext fun v ↦ ?_
   by_cases hv : v = G.coarse e
   · subst hv
-    simp
+    simp only [map_add, map_neg, PiLp.neg_apply, PiLp.single_eq_same, neg_add_rev, neg_neg,
+      add_left_inj]
     exact hstief _
   · simp [hv]
+
+end Laplacian
 
 /-! ## Global sections and the spectrum of the Laplacian -/
 
@@ -169,7 +172,8 @@ is an eigenvalue of its Laplacian, that is, when `dim ker L > 0`. With the bound
 `finrank_globalSections_le` this is the paper's `0 < dim ker L ≤ h`. The paper states Theorem 20
 for global sections of probability distributions; there the zero section always exists and the
 statement fails (`Examples.Wedge.dirac_zero_isFixed`, `not_theorem20Forward`). -/
-theorem exists_ne_zero_globalSection_iff {n : ℕ} (hn : finrank ℝ G.toSheaf.Cochain0 = n) :
+theorem exists_ne_zero_globalSection_iff [Fintype N] [Fintype E] {n : ℕ}
+    (hn : finrank ℝ G.toSheaf.Cochain0 = n) :
     (∃ x ∈ G.toSheaf.globalSections, x ≠ 0) ↔
       ∃ i, G.toSheaf.laplacian_isSymmetric.eigenvalues hn i = 0 :=
   G.toSheaf.exists_ne_zero_globalSection_iff hn
@@ -225,7 +229,7 @@ its edges, reachability is not sufficient (`Examples.Diamond.finrank_globalSecti
 network that violates Definition 7). Nor is it necessary for such a network
 (`Examples.Unreachable.finrank_globalSections_eq_one`); that network lies outside the paper's
 hypotheses, so it does not refute Theorem 17 for the paper's CANs. -/
-theorem finrank_globalSections_eq_dim_iff (hconn : G.toSheaf.graph.Connected)
+theorem finrank_globalSections_eq_dim_iff [Finite N] (hconn : G.toSheaf.graph.Connected)
     (hG : G.IsConsistent) (v : N) :
     finrank ℝ G.toSheaf.globalSections = G.dim v ↔ Nonempty (G.CompositeEmbeddings v) := by
   rw [show G.dim v = G.toSheaf.nodeDim v from rfl,

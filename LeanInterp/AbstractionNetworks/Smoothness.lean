@@ -39,9 +39,7 @@ structure Discrepancy where
 
 namespace CausalAbstractionNetwork
 
-set_option linter.unusedSectionVars false
-
-variable {N E : Type*} [Fintype N] [Fintype E] [DecidableEq N] {G : CausalAbstractionNetwork N E}
+variable {N E : Type*} [Fintype E] {G : CausalAbstractionNetwork N E}
 
 /-- **Equation 41, the smoothness functional:** `f(E, {V}) = Σ_e D_{V_eᵀ}(χ_j, χ_i)`, the
 discrepancy between the coarse CK `χ_j` and the abstraction `(V_eᵀ)_# χ_i` of the fine CK. -/
@@ -65,6 +63,8 @@ theorem smoothness_eq_zero_of_isGlobalSection (hG : G.IsConsistent) (D : Discrep
   rw [hχ e, abstractPush_embedPush hG]
 
 /-! ## Removing an edge (Section 6.7) -/
+
+variable [DecidableEq N]
 
 variable (G) in
 /-- The network with the edges satisfying `p` removed. -/
@@ -91,11 +91,11 @@ noncomputable def CKParams.removeEdges (P : CKParams G) (p : E → Prop) [Decida
       rw [Finset.sum_filter, Finset.sum_filter,
         ← Fintype.sum_subtype_add_sum_subtype p (fun e ↦ if f e = v then c e else 0)]
       have hz : ∑ a : {x // p x}, (if f a = v then c a else 0) = 0 :=
-        Finset.sum_eq_zero (fun a _ ↦ by simp [hc a a.2])
+        Finset.sum_eq_zero (fun a _ ↦ by simp [hc a a.property])
       rw [hz, zero_add]
     have h1 := key G.fine P.assimFine (fun e he ↦ (hzero e he).1)
     have h2 := key G.coarse P.assimCoarse (fun e he ↦ (hzero e he).2)
-    show ∑ e ∈ Finset.univ.filter (fun e : {e // ¬ p e} ↦ G.fine e = v), P.assimFine e +
+    change ∑ e ∈ Finset.univ.filter (fun e : {e // ¬ p e} ↦ G.fine e = v), P.assimFine e +
       ∑ e ∈ Finset.univ.filter (fun e : {e // ¬ p e} ↦ G.coarse e = v), P.assimCoarse e = 1
     rw [h1, h2]
     exact P.assim_sum v
@@ -113,7 +113,7 @@ theorem ckLaplacian_removeEdges (P : CKParams G) (p : E → Prop) [DecidablePred
   have hsum : ∀ (F : E → Measure (Stalk (G.dim i))), (∀ e, p e → F e = 0) →
       ∑ e : {e // ¬ p e}, F e = ∑ e, F e := by
     intro F hF
-    have hz : ∑ a : {x // p x}, F a = 0 := Finset.sum_eq_zero (fun a _ ↦ hF a a.2)
+    have hz : ∑ a : {x // p x}, F a = 0 := Finset.sum_eq_zero (fun a _ ↦ hF a a.property)
     rw [← Fintype.sum_subtype_add_sum_subtype p F, hz, zero_add]
   have h1 := hsum (fun e ↦ P.assimFine e • atNode i (G.fine e) (ckCoboundary P χ e))
     (fun e he ↦ by simp [(hzero e he).1])
