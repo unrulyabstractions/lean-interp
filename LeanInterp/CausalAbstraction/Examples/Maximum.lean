@@ -16,6 +16,12 @@ output mechanism `y* · x₁ + (1 - y*) · x₂` with `y* = 1[x₁ ≥ x₂]` co
 (`valueMerged_output`). The value-merge map `δ(y₁, y₂) = 1[y₁ ≥ 0]` stated in the paper is always
 `1` on the hidden values, because `y₁ = ReLU(x₁ - x₂) ≥ 0`. The map that recovers `1[x₁ ≥ x₂]` is
 `1[y₂ = 0]` (`valueMerge_reads_order`), so we record this as a small erratum.
+
+The models and alignments of the example are built in three further files.
+* `MaximumModels.lean`: the network `M`, the marginalized model `M₁` and the merged model `M₂`.
+* `MaximumAbstraction.lean`: `M₁` abstracts `M`, and `M₂` abstracts `M₁` (Definition 33).
+* `MaximumValueMerge.lean`: the value merge step. It agrees with `M₂` on inputs, but no value
+  merge into a bit is a constructive abstraction of `M₂`.
 -/
 
 namespace CausalAbstraction.Examples.Example4
@@ -65,7 +71,8 @@ theorem valueMerged_output (x₁ x₂ : ℝ) :
 that `Y*` takes, since `y₁ = ReLU(x₁ - x₂) ≥ 0`. -/
 theorem paper_delta_constant (x₁ x₂ : ℝ) : 0 ≤ relu (x₁ - x₂) := le_max_right _ _
 
-/-- **A value-merge map that works.** The order bit is `1[y₂ = 0]`, read off `y₂ = ReLU(x₂ - x₁)`. -/
+/-- **A value-merge map that works.** The order bit is `1[y₂ = 0]`, read off
+`y₂ = ReLU(x₂ - x₁)`. -/
 theorem valueMerge_reads_order (x₁ x₂ : ℝ) :
     relu (x₂ - x₁) = 0 ↔ x₂ ≤ x₁ := by
   unfold relu
