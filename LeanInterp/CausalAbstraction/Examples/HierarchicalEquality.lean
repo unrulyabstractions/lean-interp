@@ -1,3 +1,4 @@
+import LeanInterp.CausalAbstraction.FullConstructiveAbstraction
 import LeanInterp.CausalAbstraction.Interchange
 
 /-!
@@ -154,7 +155,8 @@ This follows the paper's text. The drawing of Figure 3 shows a different run: ba
 `(□, ⬠, △, △)`, with `Y₁` patched from the source `(⬠, ⬠, △, □)`. That run also outputs `true`. -/
 theorem figure3_high :
     let base := inputs pentagon pentagon triangle square
-    let patch := interchangeIntervention algorithm (fun _ : Fin 1 ↦ inputs square pentagon triangle triangle)
+    let patch := interchangeIntervention algorithm
+      (fun _ : Fin 1 ↦ inputs square pentagon triangle triangle)
       (fun X ↦ if X = y2 then some 0 else none)
     (algorithm.intervene (hard base)).solve z = false ∧
       (algorithm.intervene (hard (base * patch))).solve z = true := by
@@ -166,7 +168,7 @@ theorem figure3_high :
 /-- The neurons of the low-level network. -/
 inductive LVar
   | n1 | n2 | n3 | n4 | d1 | d2 | junk | out
-  deriving DecidableEq
+  deriving DecidableEq, Fintype
 
 open LVar
 
@@ -299,9 +301,9 @@ theorem interventionMap_eq (xL : PartialSetting LVal) {xH : PartialSetting HVal}
       rw [show alignment.cell = cellOf from rfl, cellOf_eq_some_iff] at hXL
       subst hXL; exact hn
   by_cases hn : xL (rep XH) = none
-  · rw [if_neg (fun hf ↦ hfix.1 hf hn)]
+  · rw [ite_eq_right (fun hf ↦ hfix.1 hf hn)]
     simp [liftIntervention, hn]
-  · rw [if_pos (hfix.2 hn)]
+  · rw [ite_eq_left (hfix.2 hn)]
     obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.1 hn
     simp [alignment, liftIntervention, hx, PartialSetting.overwrite]
 
@@ -380,6 +382,20 @@ theorem network_iia_eq_one {ι : Type*} (P : PMF ι) (low : ι → PartialSettin
   iia_eq_one_of_constructive algorithm_abstracts_network {z} P low haligned
     (fun _ ↦ CausalModel.existsUnique_solution _ (network_isRecursive.hard _))
     (fun _ ↦ CausalModel.existsUnique_solution _ (algorithm_isRecursive.hard _))
+
+/-- Every shape code, difference code and output bit has two values. -/
+instance (X : LVar) : Nontrivial (LVal X) := by cases X <;> exact inferInstance
+
+/-- Every shape and truth value has two values. -/
+instance (X : HVar) : Nontrivial (HVal X) := by
+  cases X <;> first | exact inferInstance | exact ⟨⟨pentagon, square, by decide⟩⟩
+
+/-- **Definition 33 in full.** The algorithm is a constructive abstraction of the network with
+every condition of Definition 25: intervention algebras, surjective `τ^π` and `ω^π`, and a
+monotone `ω^π`. The cells are finite because the network has finitely many neurons. -/
+theorem algorithm_abstracts_network_full :
+    IsFullConstructiveAbstraction network algorithm alignment :=
+  algorithm_abstracts_network.isFull fun _ ↦ Set.toFinite _
 
 /-! ## On the printed network of Figure 2 -/
 

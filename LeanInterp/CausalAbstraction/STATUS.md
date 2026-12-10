@@ -62,7 +62,11 @@ about the paper's later sections, so other formalizations can import them alone.
 | Theorem 30 | `solutions_translatedHard`, `translate_isExactTransformation` | `BijectiveTranslation.lean` | proved, with two added hypotheses: every value set is nonempty and every new variable has at least two values |
 | Def. 31 (alignment) | `Alignment` | `ConstructiveAbstraction.lean` | defined; cell maps read whole settings but only their cell |
 | Rem. 32 (τ^π, ω^π; Eqs. 4, 5) | `Alignment.tau`, `Alignment.interventionMap`, `Alignment.omega` | `ConstructiveAbstraction.lean` | defined |
-| Def. 33 (constructive abstraction) | `IsConstructiveAbstraction`, `isConstructiveAbstraction_iff` | `ConstructiveAbstraction.lean` | defined as Eq. 3 on aligned interventions only; the other conditions of Def. 25 (intervention algebras, surjectivity of τ and ω, monotonicity of ω) are not part of `IsConstructiveAbstraction` |
+| Def. 33 (constructive abstraction, Eq. 3 only) | `IsConstructiveAbstraction`, `isConstructiveAbstraction_iff` | `ConstructiveAbstraction.lean` | defined as Eq. 3 on aligned interventions |
+| Def. 33 (constructive abstraction, every condition of Def. 25) | `IsFullConstructiveAbstraction`, `isFullConstructiveAbstraction_iff`, `IsConstructiveAbstraction.isFull`, `IsFullConstructiveAbstraction.isConstructiveAbstraction` | `FullConstructiveAbstraction.lean` | defined; proved: with two values per variable, the full notion is Eq. 3 plus finite cells |
+| Def. 33, conditions every alignment meets | `Alignment.tau_surjective`, `Alignment.omega_monotone`, `Alignment.omega_maps_into` | `FullConstructiveAbstraction.lean` | proved (monotonicity assumes two values per low-level variable) |
+| Def. 33, surjectivity of ω | `Alignment.omega_surjective`, `Alignment.cell_finite_of_omega_surjective` | `FullConstructiveAbstraction.lean` | proved: ω^π is onto the high-level hard interventions exactly when every cell is finite |
+| Def. 33 in full, worked example | `Examples.HierarchicalEquality.algorithm_abstracts_network_full` | `Examples/HierarchicalEquality.lean` | proved |
 | Def. 36 (marginalization) | `Alignment.marginalization` | `ConstructiveAbstraction.lean` | defined |
 | Def. 37 (variable merge) | `Alignment.variableMerge` | `ConstructiveAbstraction.lean` | defined |
 | Def. 38 (value merge) | `Alignment.valueMerge` | `ConstructiveAbstraction.lean` | defined |
@@ -78,8 +82,14 @@ about the paper's later sections, so other formalizations can import them alone.
 | Sec. 2.6, algorithm H (Fig. 1a) | `Examples.HierarchicalEquality.algorithm`, `solve_algorithm` | `Examples/HierarchicalEquality.lean` | defined; unique solutions proved |
 | Sec. 2.6, Fig. 1b and 1c | `figure1b`, `figure1c` | `Examples/HierarchicalEquality.lean` | proved |
 | Sec. 2.6, Fig. 3 (high-level interchange) | `figure3_high` | `Examples/HierarchicalEquality.lean` | proved for the run in the paper's text; the drawn figure shows a different run (base and source swapped, `Y₁` patched) |
-| Sec. 2.6, network L (Fig. 2) and Eq. 7 | `network`, `alignment`, `algorithm_abstracts_network`, `network_iia_eq_one` | `Examples/HierarchicalEquality.lean` | proved for a small finite network with the same alignment structure; the printed network is not formalized (see notes) |
+| Sec. 2.6, network L (Fig. 2) and Eq. 7 | `network`, `alignment`, `algorithm_abstracts_network`, `network_iia_eq_one` | `Examples/HierarchicalEquality.lean` | proved for a small finite network with the same alignment structure, since the printed network does not solve the task (next row) |
+| Sec. 2.6, network L of Fig. 2 as printed | `Examples.PrintedNetwork.network`, `solve_network`, `firstLogit_monotone`, `printedClosedForm_not_monotone`, `firstLogit_ne_closedForm_of_le_one`, `firstLogit_eq`, `firstLogit_ne_closedForm`, `outputTrue_ne_closedForm`, `printedNetwork_mislabels` | `Examples/PrintedNetwork.lean` | proved: the printed network does not compute the printed closed form for any ε, and it labels (⬠, ⬠, △, □) `true` for every ε < 3 |
 | Sec. 2.6, printed closed form under Fig. 2 | `printedClosedForm_ties`, `printedClosedForm_pos` | `Examples/HierarchicalEquality.lean` | proved: as printed, it gives the wrong label |
+| Sec. 2.7, printed model of Fig. 5a | `Examples.BubbleSort.PrintedCore`, `printedModel`, `printed_not_acyclic`, `printed_stalls_on_sorted_input` | `Examples/BubbleSortPrinted.lean` | proved: as printed, the model is cyclic, and on `[1,2,3]` every solution has `X^2_2 = ⊥` |
+| Sec. 2.7, bubble sort model (Fig. 5a) | `Examples.BubbleSort.model`, `model_isRecursive`, `model_existsUnique_solution`, `row_of_solution`, `solve_input_row`, `solve_input_row_succ` | `Examples/BubbleSortModel.lean` | proved for a corrected reading: the comparison reads `Y^j_{i-1}`, one comparison direction throughout, the carried value fills the last slot |
+| Sec. 2.7, sorted output (Fig. 5d) | `bubblePass_iterate_eq_insertionSort`, `solve_input_row_sorted` | `Examples/BubbleSort.lean`, `Examples/BubbleSortModel.lean` | proved: from row `l.length` on, every row is the sorted list, so each column is eventually constant with the sorted entry as limit |
+| Sec. 2.7, marginalization (Fig. 5b) | `Examples.BubbleSort.marginalModel`, `marginalModel_abstracts` | `Examples/BubbleSortMarginal.lean` | proved with the corrected mechanism `Min(x_{i+1}, Max(x_1, …, x_i))` (`bubblePass_getElem`) |
+| Sec. 2.7, printed mechanism of Fig. 5b | `printedMarginalRow_succ`, `printedMarginalRow_wrong`, `printed_marginal_not_abstraction`, `printedMarginalModel_not_abstraction` | `Examples/BubbleSortPrinted.lean`, `Examples/BubbleSortMarginal.lean` | proved: as printed it takes the minimum of two neighbours and is not a constructive abstraction |
 | Sec. 3.1 (modular features) | `IsModularFeatures`, `IsModularFeatures.isInterventionAlgebra`, `isModularFeatures_neurons` | `Methods/Features.lean` | defined; proved that modular features form an intervention algebra |
 | Sec. 3.6 (feature learning as bijective translation) | `blockTranslation`, `blockTranslation_isExactTransformation`, `blockTranslation_isModularFeatures` | `Methods/Features.lean` | proved |
 | Sec. 3.6.1, 3.6.3 (PCA, probes, DAS) | `rotation`, `rotationTranslation`, `rotationTranslation_isExactTransformation` | `Methods/Features.lean` | proved |
@@ -93,6 +103,8 @@ about the paper's later sections, so other formalizations can import them alone.
 | Sec. 3.5.1, 3.5.2 (concept erasure, sub-circuits) | `erasureMechanism`, `subcircuitMechanism` | `Methods/Ablation.lean` | defined as instances of the collider |
 | Sec. 3.7 (steering) | `steer`, `steer_mul`, `steer_zero`, `steer_mul_self_ne` | `Methods/Steering.lean` | proved |
 | Sec. 3.7 (interchange cannot move an input-invariant variable) | `IsInputInvariant`, `solve_interchange_of_inputInvariant`, `Knob.knob_interchange_no_effect`, `Knob.knob_steer_changes_output` | `Methods/Steering.lean` | proved |
+| Ex. 2 (digit interventionals) | `Examples.Digits.isInterventionAlgebra_digits`, `digitRealize`, `eq_of_digit_eq` | `Examples/Digits.lean` | proved: the compositions of digit fixes, identity included, are isomorphic to the hard interventions on variables `Fin n × ℕ` with values `Fin 10` |
+| Ex. 3 (rotating a conjunction model) | `Examples.Example3.translate_eq_paperTranslated`, `example3`, `rotated_output`, `translated_output` | `Examples/Rotation.lean` | proved for every angle, and at 20°: the printed mechanisms and `Z = X₁ ∧ X₂` are correct |
 | Ex. 4 (maximum network, decomposition) | `Examples.Example4.network_output`, `marginalized_output`, `valueMerged_output`, `valueMerge_reads_order` | `Examples/Maximum.lean` | only the real-number identities behind each step are proved; the models, alignments and abstractions of the example are not built; the paper's value-merge map is corrected (see findings) |
 | Ex. 5 (score 4.5) | `Examples.Example5.example5_score` | `Examples/Approximation.lean` | proved, with the reading of the distribution and values stated in the file |
 | Def. 49 (LIME fidelity) | `limeFidelity`, `lime_eq_approximationScore` | `Methods/Behavioral.lean` | proved: LIME is an approximation score |
@@ -105,13 +117,10 @@ about the paper's later sections, so other formalizations can import them alone.
 |---|---|
 | Rem. 1 (notation) | Notation only. |
 | Rem. 12, 13 (terminology; interventionals as model transformations) | No mathematical claim beyond Def. 11. |
-| Ex. 2 (digit interventionals) | The digit map sends integers to finitely supported digit sequences, so it is not a bijection onto all total settings of the digit signature. Theorem 30 needs a restricted signature first. |
-| Ex. 3 (rotating a conjunction model) | The construction is the rotation translation of `Methods/Features.lean`; the specific numbers of the example were not checked. |
 | Rem. 34, 35 (history, abstract interpretation) | Discussion only. |
 | Rem. 42, 43 (input distributions, d_max approximation) | Remark 42 is a choice of `P`; `approximationScore` accepts it. Remark 43 cites another definition. |
 | Rem. 47 (constructing an alignment for interchange analysis) | A procedure, not a statement. |
-| Sec. 2.6 network of Fig. 2 as printed | Its printed weights have no negative entries and its printed closed form gives wrong labels (proved). We formalize a finite network with the same alignment instead. |
-| Sec. 2.7 (bubble sort and other examples) | Narrative examples without precise statements. |
+| Sec. 2.7, variable merge (Fig. 5c) and value merge (Fig. 5d) as models | The paper gives no mechanisms for these models, only that 5c is cyclic with an equilibrium and 5d maps unsorted to sorted lists. That content is `solve_input_row_sorted`. |
 | Sec. 3.2 (graded faithfulness) | Discussion of Def. 41. |
 | Sec. 3.3.3 (CEBaB, real-world concepts) | Uses a real data-generating process; the abstraction step is `Alignment.marginalization`. |
 | Sec. 3.5.3 (causal scrubbing) | The paper says it does not fit the framework of Sec. 3.5; its algorithm is not stated precisely. |
@@ -140,11 +149,16 @@ These are places where the paper's statement needed a change or an extra hypothe
    instead of `Sort ∘ Collapse`.
 5. **Alignment cell maps** are encoded as functions on whole low-level settings that read only
    their cell (`Alignment.map_local`).
-6. **The printed network of Sec. 2.6** has no negative weights, so with ReLU it is monotone in
-   every input, while its printed closed form is not. This argument is not formalized. The closed
-   form itself gives wrong labels, which is proved: it ties on inputs whose pairs are both equal
-   (`printedClosedForm_ties`) and is positive on inputs with exactly one equal pair
-   (`printedClosedForm_pos`).
+6. **The printed network of Sec. 2.6 does not compute its printed closed form.** For `ε ≤ 1` its
+   weights are nonnegative, so it is monotone in its inputs, while the closed form is not monotone
+   for any `ε` (`firstLogit_ne_closedForm_of_le_one`). Its exact first logit is `(3 − ε)` times a
+   sum of ReLUs of `a + b` and `c + d` (`firstLogit_eq`): it adds the two shapes of a pair instead
+   of comparing them. So the closed form fails for every `ε` (`firstLogit_ne_closedForm`,
+   `outputTrue_ne_closedForm`). With the printed shape vectors it answers `true` on
+   `(⬠, ⬠, △, □)` for every `ε < 3`, whose label is `false` (`printedNetwork_mislabels`). The
+   closed form itself also gives wrong labels (`printedClosedForm_ties`, `printedClosedForm_pos`).
+   We read `|·|` as a norm on `ℝ²`, `h₃` in the mechanism of `O_True` as `h₂`, and the weights in
+   the row convention of the mechanisms.
 7. **Example 4's value-merge map is constant.** `δ(y₁, y₂) = 1[y₁ ≥ 0]` is always `1` because
    `y₁ = ReLU(x₁ - x₂) ≥ 0` (`paper_delta_constant`). The map `1[y₂ = 0]` gives the intended bit
    (`valueMerge_reads_order`).
@@ -159,3 +173,17 @@ These are places where the paper's statement needed a change or an extra hypothe
     onto the range of the encoder (`sae_encoder_not_surjective`). The paper says that a perfectly
     reconstructing SAE is a bijective translation with the decoder as inverse. That is false for a
     linear decoder with more features than neurons.
+11. **Section 2.7 as printed does not run bubble sort.** `Z^j_i` reads `Y^j_i` while `Y^j_i` reads
+    `Z^j_i`, so the model is cyclic (`printed_not_acyclic`). On `[1,2,3]` the cycle forces `⊥`
+    into `X^2_2` (`printed_stalls_on_sorted_input`). The prose and the formula also compare in
+    opposite directions. A corrected reading is recursive although it has infinitely many
+    variables, and it sorts every list (`solve_input_row_sorted`).
+12. **The Figure 5b recursion only compares neighbours.** `Min(x_{i+1}, Max(x_i, F_{X^j_{i-1}}))`
+    reduces to `min(x_{i+1}, x_i)` (`printedMarginalRow_succ`), which is wrong on `[3,1,2]`
+    (`printedMarginalRow_wrong`). With `Max(x_1, …, x_i)` in its place, the marginalized model is
+    a constructive abstraction (`marginalModel_abstracts`).
+13. **Definition 33 in full needs finite cells.** A low-level hard intervention fixes finitely many
+    variables, so it never fixes an infinite cell, and `ω^π` then misses every high-level
+    intervention on that cell's variable (`cell_finite_of_omega_surjective`). With two values per
+    variable, the full definition is Equation (3) plus finite cells
+    (`isFullConstructiveAbstraction_iff`).
