@@ -4,6 +4,7 @@ import LeanInterp.AbstractionNetworks.CLCA
 import LeanInterp.AbstractionNetworks.NetworkSheaf
 import LeanInterp.AbstractionNetworks.CAN
 import LeanInterp.AbstractionNetworks.Examples
+import LeanInterp.AbstractionNetworks.Diffusion
 
 /-!
 # Networks of causal abstractions (D'Acunto, Di Lorenzo and Barbarossa, arXiv:2509.25236)
@@ -25,4 +26,6 @@ Read `AbstractionNetworks/STATUS.md` first. The files, in reading order:
 * `CAN`: the causal abstraction network as a network sheaf (Sections 6.1 to 6.5).
 * `Examples`: small networks with explicit matrices, including the counterexamples to
   Theorems 16 and 17 as stated.
+* `Diffusion`: heat diffusion and the step-size criterion, convergence of the mean dynamics to the
+  projection onto the global sections, and the counterexample to Theorem 25 (Sections 6.5, 6.6).
 -/
