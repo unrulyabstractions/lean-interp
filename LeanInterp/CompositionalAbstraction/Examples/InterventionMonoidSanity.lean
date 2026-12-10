@@ -17,8 +17,9 @@ This file shows that they hold in two-variable models where the conclusions say 
 * The Do-interventions on cells of the iso-constructive example with the bijection `flip` leave
   the inputs alone, so Equations (45) and (46) apply, the intervened model has one solution, and
   Proposition 70 (b) applies.
-* The negation alignment of the copy model is constructive and not the identity. Corollary 26 as
-  a strong causal abstraction and Proposition 70 (a) apply to it.
+* The negation alignment of `Example.copyModel` (`Causal/VariableSignature.lean`, the same
+  two-variable shape as `copyModel` above, defined separately) is constructive and not the
+  identity. Corollary 26 as a strong causal abstraction and Proposition 70 (a) apply to it.
 
 ## Main declarations
 
