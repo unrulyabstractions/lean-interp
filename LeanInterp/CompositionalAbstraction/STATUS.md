@@ -34,20 +34,25 @@ Three encodings recur.
 * **Chosen inputs.** Proposition 18 needs each query to have a chosen input `Z_Q`. We model such
   signatures as `ParamQuerySignature`, whose queries have an ordinary input `X`, a chosen input
   `Z` and an output `Y`, answered by a morphism `⟦X⟧ ⊗ ⟦Z⟧ ⟶ ⟦Y⟧`.
-* **Free categories.** The free category on a signature is Mathlib's path category `Paths`. It
-  has sequential composition only. The free Cartesian category `Cart(S)` on a causal signature is
+* **Free categories.** The free category on a signature is Mathlib's path category `Paths`. It has
+  sequential composition only. The free Cartesian category `Cart(S)` on a causal signature is
   built in `Free/Cartesian.lean` by its standard presentation: tuples of terms, composed by
   substitution. It is a Mathlib `CartesianMonoidalCategory` (`Free/CartesianMonoidal.lean`), and
   its universal property among Cartesian monoidal categories is proved
   (`Free/CartesianUniversal.lean`): existence, with finite products preserved, and uniqueness
-  among functors that send each list of variables to the product of its objects on the nose. The free cd- and Markov categories are given in `Free/Diagram.lean` by
-  their hom-sets between sets of variables: a morphism is a **term graph** (boxes wired by
-  sources, with copying and discarding free), and the three structure categories differ only in
-  their equality. `CD(S)` identifies isomorphic term graphs, `Markov(S)` identifies term graphs
-  with isomorphic prunings, and `Cart(S)` identifies term graphs whose outputs unfold to the same
-  trees. This is Fritz and Liang's representation; we do not prove the universal properties, so
-  the term model serves as the definition. Composition of term graphs is not built, since no
-  result needs it. The general results of Section 4 do not need any of this.
+  among functors that send each list of variables to the product of its objects on the nose. The
+  free cd- and Markov categories are given in `Free/Diagram.lean` by their hom-sets between sets
+  of variables: a morphism is a **term graph** (boxes wired by sources, with copying and
+  discarding free), and the three structure categories differ only in their equality. `CD(S)`
+  identifies isomorphic term graphs, `Markov(S)` identifies term graphs with isomorphic prunings,
+  and `Cart(S)` identifies term graphs whose outputs unfold to the same trees. This is Fritz and
+  Liang's representation; for these we do not prove the universal properties, so the term model
+  serves as the definition. Term graphs with boxes of several outputs (`Free/TermGraph.lean`)
+  generalize these, and compose: up to isomorphism they form a Mathlib category `FreeCD Γ`
+  (`Free/TermGraphCategory.lean`) with a functor to `Type`. Its monoidal and copy-discard
+  structure exist as operations on term graphs (`Free/TermGraphTensor.lean`) but not as Mathlib
+  instances, and its universal property is not proved. The general results of Section 4 do not
+  need any of this.
 
 The causal results are for the deterministic case: the semantics category is `Type` (functions),
 and every model has a well-founded evaluation order, so each hard intervention has one solution.
@@ -204,7 +209,9 @@ This agrees with the paper when `π` is injective on types and is slightly more 
 
 | Paper | Lean name | File | Status |
 |---|---|---|---|
-| Def. 59, Ex. 60 (compositional models of a DAG, classical causal models among them) | none | | not formalized: `D(G, V_out)` has boxes `s_X : X → Ch(X)` with several outputs, while our term graphs (`Free/Diagram.lean`) have one output per box, named by its variable. The deterministic case of Ex. 60 is a `FreeCart.TypeModel` with its functor `FreeCart.interp` |
+| Term graphs with boxes of several outputs | `Free.BoxSignature`, `Free.TermGraph`, `TermGraph.Iso`, `TermGraph.interp`, `Iso.interp_eq`, `Diagram.toTermGraph`, `Diagram.Iso.toTermGraph`, `Diagram.toTermGraph_interp` | `Free/TermGraph.lean`, `Free/TermGraphInterp.lean`, `Free/TermGraphDiagram.lean` | defined, with meaning in `Type` invariant under isomorphism (proved). One-output diagrams embed, keeping isomorphism and meaning (proved); the one-output API is unchanged |
+| Free cd-category on a box signature | `FreeCD`, `FreeCD.category`, `FreeCD.interp`, `TermGraph.comp`, `TermGraph.id`, `assocIso`, `idCompIso`, `compIdIso`, `interp_comp`, `TermGraph.tensor`, `interchangeIso`, `copy`, `discard`, `swap` | `Free/TermGraphComp.lean`, `Free/TermGraphCategory.lean`, `Free/TermGraphTensor.lean` | proved: term graphs up to isomorphism form a Mathlib `Category`, with a functor to `Type` sending each box to its function. Tensor, copy, discard and swap are built on term graphs with their meanings, and interchange holds up to isomorphism. Not built: Mathlib `MonoidalCategory` or `CopyDiscardCategory` instances, a functor to `DStoch`, and the universal property |
+| Def. 59, Ex. 60 (compositional models of a DAG, classical causal models among them) | `CausalSignature.dagSignature`, `dagDiagram`, `CompModel`, `CompModel.channel`, `causalEquiv`, `IsCopy`, `ofCausal`, `channel_ofCausal`, `channel_ofCausal_eq_net`, sanity `DAGModelExample.chain_channel` | `Free/DAGModel.lean`, `Free/DAGModelCausal.lean`, `Free/DAGModelExample.lean` | proved in `Type`: `D(G, V_out)` is a term graph with boxes `c_X` and `s_X : X → Ch(X)`. Mechanisms of a causal model correspond one to one to compositional models whose `s_X` copy (`causalEquiv`), and the overall channel is the causal model's solution and the channel of `D_M` (`channel_ofCausal_eq_net`). We always draw `s_X`, also for an output with no children. Not done in `DStoch` |
 | Ex. 57, footnote 40 (complete positivity) | `Quantum.Superop.IsCompletelyPositive`, `Superop.IsKraus`, `Superop.isKraus_iff_isCompletelyPositive` | `Quantum/Superoperator.lean` | proved: a superoperator is completely positive in the paper's sense (`f ⊗ id` positive for every finite ancilla) exactly when it has Kraus operators (Choi's argument) |
 | Ex. 57 (the category `QC`) | `Quantum.QC`, `QC.Hom`, `QC.tracePreserving_iff`, `QC.block_mul`, `QC.discard`, `QC.discard_apply`, `QC.isTerminal_unit`, `QC.comp_discard` | `Quantum/QC.lean` | proved: objects are pairs of finite basis and finite classical value sets; morphisms are controlled quantum instruments, stored as one superoperator matrix, with Kraus-form blocks and joint trace preservation in the paper's form; composition is the paper's sum; discarding is the trace and the only morphism into `I`, so every morphism is a channel |
 | Ex. 57 (`QC` is symmetric monoidal) | `QC.tensorHom`, `QC.block_tensorMat`, `QC.relabel`, `instance : MonoidalCategory QC`, `instance : SymmetricCategory QC` | `Quantum/Monoidal.lean` | proved: tensor is the Kronecker product with `(f ⊗ g)(y, z \| x, w) = f(y \| x) ⊗ g(z \| w)`, unit `(ℂ, {⋆})`; all coherence laws hold |
