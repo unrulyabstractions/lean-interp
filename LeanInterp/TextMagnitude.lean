@@ -5,6 +5,7 @@ import LeanInterp.TextMagnitude.Entropy
 import LeanInterp.TextMagnitude.Magnitude
 import LeanInterp.TextMagnitude.SizeFunctions
 import LeanInterp.TextMagnitude.FinalRemarks
+import LeanInterp.TextMagnitude.WorkedExample
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -36,4 +37,8 @@ Section 4, final remarks:
 
 * `FinalRemarks`: perplexity as a zeta value, and diversity on terminating states as Shannon
   entropy.
+
+Examples:
+
+* `WorkedExample`: a biased coin that may stop, on two tokens with cutoff `N = 3`.
 -/
