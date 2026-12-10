@@ -111,10 +111,12 @@ def blockTranslation (e : (B → β) ≃ (B' → β')) :
       rw [e.apply_symm_apply]
       rfl
 
+/-- A block translation leaves the rest of the variables alone. -/
 @[simp] theorem blockTranslation_inl (e : (B → β) ≃ (B' → β'))
     (v : TotalSetting (BlockVal ValR B β)) (r : R) :
     blockTranslation e v (.inl r) = v (.inl r) := rfl
 
+/-- A block translation applies `e` to the block of neurons. -/
 @[simp] theorem blockTranslation_inr (e : (B → β) ≃ (B' → β'))
     (v : TotalSetting (BlockVal ValR B β)) (b' : B') :
     blockTranslation e v (.inr b') = e (blockPart v) b' := rfl
@@ -167,10 +169,12 @@ def rotationTranslation (Q : Matrix.orthogonalGroup (Fin n) ℝ) :
     TotalSetting (BlockVal ValR (Fin n) ℝ) ≃ TotalSetting (BlockVal ValR (Fin n) ℝ) :=
   blockTranslation (rotation Q)
 
+/-- With real neurons, every variable of the block signature has two values. -/
 instance blockVal_real_nontrivial [∀ r, Nontrivial (ValR r)] (X : R ⊕ Fin n) :
     Nontrivial (BlockVal ValR (Fin n) ℝ X) := by
   cases X <;> simp only [BlockVal, Sum.elim_inl, Sum.elim_inr] <;> infer_instance
 
+/-- With real neurons, every variable of the block signature has a value. -/
 instance blockVal_real_nonempty [∀ r, Nonempty (ValR r)] (X : R ⊕ Fin n) :
     Nonempty (BlockVal ValR (Fin n) ℝ X) := by
   cases X <;> simp only [BlockVal, Sum.elim_inl, Sum.elim_inr] <;> infer_instance

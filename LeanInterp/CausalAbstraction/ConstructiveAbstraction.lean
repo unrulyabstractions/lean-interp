@@ -74,6 +74,8 @@ It is defined only when every `π_{X_H}` is defined on the cell's setting. -/
 noncomputable def tau (vL : TotalSetting ValL) : Option (TotalSetting ValH) :=
   if h : ∀ XH, (A.map XH vL).isSome then some fun XH ↦ (A.map XH vL).get (h XH) else none
 
+/-- Equation (4): `τ^π(v_L)` is defined and equals `v_H` exactly when every cell map is defined on
+`v_L` and gives `v_H`. -/
 theorem tau_eq_some {vL : TotalSetting ValL} {vH : TotalSetting ValH} :
     A.tau vL = some vH ↔ ∀ XH, A.map XH vL = some (vH XH) := by
   unfold tau
@@ -241,6 +243,8 @@ noncomputable def middleSetting (A : Alignment ValL ValM) (A' : Alignment ValM V
   else none
 
 open Classical in
+/-- When every cell map of the first alignment is defined, the middle setting of Definition 39 is
+defined and given by those cell maps. -/
 theorem middleSetting_of_defined (A : Alignment ValL ValM) (A' : Alignment ValM ValH) (Z : VH)
     (v : TotalSetting ValL) (h : ∀ Y, A'.cell Y = some Z → (A.map Y v).isSome) :
     middleSetting A A' Z v = some fun Y ↦
@@ -324,14 +328,17 @@ abbrev Kept (A : Alignment ValL ValH) := {X : VL // A.cell X ≠ none}
 def keptCell (A : Alignment ValL ValH) (X : A.Kept) : VH := (A.cell X.val).get
   (Option.isSome_iff_ne_none.2 X.property)
 
+/-- A kept low-level variable belongs to the cell `keptCell X`. -/
 theorem cell_keptCell (A : Alignment ValL ValH) (X : A.Kept) :
     A.cell X.val = some (A.keptCell X) := by simp [keptCell]
 
+/-- The kept cell of a variable is the cell named by the alignment. -/
 theorem keptCell_eq {A : Alignment ValL ValH} {X : VL} {Z : VH} (h : A.cell X = some Z) :
     A.keptCell ⟨X, by simp [h]⟩ = Z := by
   have := A.cell_keptCell ⟨X, by simp [h]⟩
   exact (Option.some_injective _ (h.symm.trans this)).symm
 
+/-- Every high-level variable has a kept low-level variable in its cell. -/
 theorem keptCell_surjective (A : Alignment ValL ValH) : Function.Surjective A.keptCell := by
   intro Z
   obtain ⟨X, hX⟩ := A.cell_nonempty Z
@@ -372,6 +379,7 @@ noncomputable def decomposeValue (A : Alignment ValL ValH) :
     intro X hX
     simp [extendCell, hX])
 
+/-- Two alignments with the same cells and the same cell maps are equal. -/
 theorem ext_of_eq {A B : Alignment ValL ValH} (hc : A.cell = B.cell) (hm : A.map = B.map) :
     A = B := by
   cases A; cases B; simp_all
@@ -393,6 +401,7 @@ theorem decomposeMarginal_comp_merge_map (A : Alignment ValL ValH) (Z : VH)
   rw [dif_pos (show A.decomposeMerge.cell X.val = some Z from congrArg some X.property)]
   rfl
 
+/-- The value inside `some a` is `a`, stated for any proof that the option is defined. -/
 theorem get_of_eq_some' {α : Type*} {o : Option α} {a : α} (h : o = some a) (hs : o.isSome) :
     o.get hs = a := by
   subst h; rfl

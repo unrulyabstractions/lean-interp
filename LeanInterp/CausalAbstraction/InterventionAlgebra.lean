@@ -56,15 +56,18 @@ variable {V : Type u} {Val : V → Type v}
 
 namespace PartialSetting
 
+/-- The support of a product lies in the union of the supports. -/
 theorem support_mul_subset (i j : PartialSetting Val) :
     (i * j).support ⊆ i.support ∪ j.support := by
   intro X hX
   simp only [mem_support, PartialSetting.mul_apply, Set.mem_union] at hX ⊢
   cases hj : j X <;> cases hi : i X <;> simp_all
 
+/-- The unit partial setting has empty support. -/
 theorem support_one : (1 : PartialSetting Val).support = ∅ := by
   ext X; simp [mem_support, one_apply]
 
+/-- A single assignment has a one-variable support. -/
 theorem support_single [DecidableEq V] (X : V) (x : Val X) : (single X x).support = {X} := by
   ext Y
   by_cases h : Y = X
@@ -95,6 +98,7 @@ theorem single_mul_single_of_eq [DecidableEq V] {X Y : V} (h : X = Y) (x : Val X
 def erase [DecidableEq V] (X : V) (i : PartialSetting Val) : PartialSetting Val :=
   fun Y ↦ if Y = X then none else i Y
 
+/-- A partial setting is its value at `X` put back on top of the setting with `X` erased. -/
 theorem erase_mul_single [DecidableEq V] {i : PartialSetting Val} {X : V} {x : Val X}
     (h : i X = some x) : erase X i * single X x = i := by
   funext Y
@@ -151,6 +155,7 @@ theorem mem_closure_atoms (i : PartialSetting Val) (hi : i.support.Finite) :
       rw [← erase_mul_single hX]
       exact Submonoid.mul_mem _ (ih _ hsub) (Submonoid.subset_closure ⟨⟨X, x⟩, rfl⟩)
 
+/-- Products of single assignments have finite support. -/
 theorem closure_atoms_le : Submonoid.closure (Set.range fun p : Σ X, Val X ↦ single p.1 p.2) ≤
     finiteSupport := by
   rw [Submonoid.closure_le]
@@ -186,6 +191,8 @@ def atomValue (i : PartialSetting Val) (X : V) : M := (i X).elim 1 (g X)
 variable {g}
 
 omit [DecidableEq V] in
+/-- The images of the assignments of a partial setting commute pairwise, since they sit on distinct
+variables. -/
 theorem atomValue_comm (hcomm : ∀ X Y, X ≠ Y → ∀ x y, Commute (g X x) (g Y y))
     (i : PartialSetting Val) (S : Set V) :
     S.Pairwise (Function.onFun Commute (atomValue g i)) := by
@@ -214,6 +221,7 @@ variable (hcomm : ∀ X Y, X ≠ Y → ∀ x y, Commute (g X x) (g Y y))
   (hann : ∀ X x y, g X x * g X y = g X y)
 
 include hcomm in
+/-- The lift sends the unit to the unit. -/
 theorem liftFun_one : liftFun g hcomm 1 = 1 := by
   have h : (1 : PartialSetting Val).support.Finite := by simp [support_one]
   rw [liftFun, dite_eq_left_of_eq_true (eq_true h)]
@@ -256,6 +264,7 @@ theorem liftFun_mul_single {i : PartialSetting Val} (hi : i.support.Finite) (X :
     exact Finset.noncommProd_congr rfl (fun Y hY ↦ hold Y (fun h ↦ hX (h ▸ hY))) _
 
 include hann in
+/-- The lift preserves products of finitely supported partial settings. -/
 theorem liftFun_mul {i j : PartialSetting Val} (hi : i.support.Finite) (hj : j.support.Finite) :
     liftFun g hcomm (i * j) = liftFun g hcomm i * liftFun g hcomm j := by
   have hc := mem_closure_atoms j hj
@@ -280,6 +289,7 @@ noncomputable def lift : HardIntervention Val →* M where
   map_one' := liftFun_one hcomm
   map_mul' i j := liftFun_mul hcomm hann i.property j.property
 
+/-- The lift sends each atomic hard intervention to its prescribed image. -/
 theorem lift_atom (X : V) (x : Val X) : lift hcomm hann (atom X x) = g X x := by
   change liftFun g hcomm (single X x) = g X x
   rw [← one_mul (single X x), liftFun_mul_single hcomm hann (by simp [support_one]),
@@ -413,6 +423,8 @@ open Classical in
 noncomputable def wordToHard : FreeMonoid A →* HardIntervention (WordVal s) :=
   FreeMonoid.lift (letterToHard s)
 
+/-- Lemma 19, one direction: words related by the interchange relation produce the same partial
+setting. -/
 theorem interchangeRel_le_ker :
     interchangeRel s ≤ ⇑(Con.ker (wordToHard s)) := by
   classical
@@ -435,11 +447,13 @@ noncomputable def wordsToHard : InterventionWords s →* HardIntervention (WordV
   (interventionCon s).lift (wordToHard s) (by
     rw [interventionCon, Con.conGen_le]; exact interchangeRel_le_ker s)
 
+/-- Definition 17: in the quotient, letters on distinct variables commute. -/
 theorem words_comm {x y : A} (h : ¬ s x y) :
     ((FreeMonoid.of x * FreeMonoid.of y : FreeMonoid A) : InterventionWords s) =
       ((FreeMonoid.of y * FreeMonoid.of x : FreeMonoid A) : InterventionWords s) :=
   (Con.eq _).2 (ConGen.Rel.of _ _ (Or.inl ⟨x, y, h, rfl, rfl⟩))
 
+/-- Definition 17: in the quotient, a later letter on the same variable annihilates an earlier one. -/
 theorem words_annihilate {x y : A} (h : s x y) :
     ((FreeMonoid.of y * FreeMonoid.of x : FreeMonoid A) : InterventionWords s) =
       ((FreeMonoid.of x : FreeMonoid A) : InterventionWords s) :=
@@ -460,6 +474,7 @@ noncomputable def hardToWords : HardIntervention (WordVal s) →* InterventionWo
       rw [← Con.coe_mul]
       exact words_annihilate s this)
 
+/-- Theorem 20: reading a word as a hard intervention and back gives the word. -/
 theorem hardToWords_wordsToHard (w : InterventionWords s) :
     hardToWords s (wordsToHard s w) = w := by
   classical
@@ -474,6 +489,8 @@ theorem hardToWords_wordsToHard (w : InterventionWords s) :
     | mul x y hx hy =>
       rw [Con.coe_mul, map_mul, map_mul, hx, hy]
 
+/-- Theorem 20: writing a hard intervention as a word and reading it back gives the hard
+intervention. -/
 theorem wordsToHard_hardToWords (i : HardIntervention (WordVal s)) :
     wordsToHard s (hardToWords s i) = i := by
   classical
@@ -537,10 +554,12 @@ abbrev SoftVal (Ψ₀ : Set (Σ X, TotalSetting Val → Val X)) (X : SoftVar Ψ�
 def softAtom [DecidableEq V] (p : Σ X, TotalSetting Val → Val X) : Interventional Val :=
   soft (.single (Val := fun X ↦ TotalSetting Val → Val X) p.1 p.2)
 
+/-- Atomic soft interventions on distinct variables commute. -/
 theorem softAtom_comm [DecidableEq V] {X Y : V} (h : X ≠ Y) (f : TotalSetting Val → Val X)
     (g : TotalSetting Val → Val Y) : Commute (softAtom ⟨X, f⟩) (softAtom ⟨Y, g⟩) :=
   soft_single_comm h f g
 
+/-- An atomic soft intervention annihilates an earlier one on the same variable. -/
 theorem softAtom_annihilate [DecidableEq V] (X : V) (f g : TotalSetting Val → Val X) :
     softAtom ⟨X, f⟩ * softAtom ⟨X, g⟩ = softAtom ⟨X, g⟩ :=
   soft_single_annihilate X f g
@@ -559,16 +578,19 @@ noncomputable def softEmbedFun (Ψ₀ : Set (Σ X, TotalSetting Val → Val X))
     (i : PartialSetting (SoftVal Ψ₀)) : SoftSyntax Val :=
   fun X ↦ if h : ∃ f, ⟨X, f⟩ ∈ Ψ₀ then (i ⟨X, h⟩).map Subtype.val else none
 
+/-- On a variable that has atoms, the embedding reads the chosen atom's function. -/
 theorem softEmbedFun_of_mem {Ψ₀ : Set (Σ X, TotalSetting Val → Val X)}
     (i : PartialSetting (SoftVal Ψ₀)) {X : V} (h : ∃ f, ⟨X, f⟩ ∈ Ψ₀) :
     softEmbedFun Ψ₀ i X = (i ⟨X, h⟩).map Subtype.val := by
   simp [softEmbedFun, h]
 
+/-- On a variable without atoms, the embedding fixes nothing. -/
 theorem softEmbedFun_of_not_mem {Ψ₀ : Set (Σ X, TotalSetting Val → Val X)}
     (i : PartialSetting (SoftVal Ψ₀)) {X : V} (h : ¬ ∃ f, ⟨X, f⟩ ∈ Ψ₀) :
     softEmbedFun Ψ₀ i X = none := by
   simp [softEmbedFun, h]
 
+/-- The embedding into soft-intervention syntax preserves products. -/
 theorem softEmbedFun_mul (Ψ₀ : Set (Σ X, TotalSetting Val → Val X))
     (i j : PartialSetting (SoftVal Ψ₀)) :
     softEmbedFun Ψ₀ (i * j) = softEmbedFun Ψ₀ i * softEmbedFun Ψ₀ j := by
@@ -581,6 +603,7 @@ theorem softEmbedFun_mul (Ψ₀ : Set (Σ X, TotalSetting Val → Val X))
   · rw [softEmbedFun_of_not_mem _ h, softEmbedFun_of_not_mem _ h, softEmbedFun_of_not_mem _ h]
     rfl
 
+/-- The embedding into soft-intervention syntax is injective. -/
 theorem softEmbedFun_injective (Ψ₀ : Set (Σ X, TotalSetting Val → Val X)) :
     Function.Injective (softEmbedFun Ψ₀) := by
   intro i j h
@@ -603,6 +626,7 @@ noncomputable def softDirect (Ψ₀ : Set (Σ X, TotalSetting Val → Val X)) :
     change soft (softEmbedFun Ψ₀ (i.val * j.val)) = _
     rw [softEmbedFun_mul, ← soft_mul]
 
+/-- The realization of atomic soft interventions equals the direct soft intervention. -/
 theorem softRealize_eq (Ψ₀ : Set (Σ X, TotalSetting Val → Val X)) :
     softRealize Ψ₀ = softDirect Ψ₀ := by
   classical
@@ -623,6 +647,8 @@ theorem softRealize_eq (Ψ₀ : Set (Σ X, TotalSetting Val → Val X)) :
       rfl
     · rw [softEmbedFun_of_not_mem _ h]
 
+/-- Theorem 21: when every variable has two values, distinct syntax gives distinct soft
+interventions. -/
 theorem softRealize_injective [∀ X, Nontrivial (Val X)] (Ψ₀ : Set (Σ X, TotalSetting Val → Val X)) :
     Function.Injective (softRealize Ψ₀) := by
   intro i j h

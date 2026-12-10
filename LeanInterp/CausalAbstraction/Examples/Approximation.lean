@@ -48,12 +48,15 @@ def setting (a b c : ℕ) : TotalSetting Val := fun
   | x2 => b
   | y => c
 
+/-- The input intervention fixes `X₁` to `a`. -/
 theorem inputs_x1 (a b : ℕ) : inputs a b x1 = some a := by
   simp [inputs, PartialSetting.mul_apply]
 
+/-- The input intervention fixes `X₂` to `b`. -/
 theorem inputs_x2 (a b : ℕ) : inputs a b x2 = some b := by
   simp [inputs, PartialSetting.mul_apply]
 
+/-- The input intervention leaves `Y` unfixed. -/
 theorem inputs_y (a b : ℕ) : inputs a b y = none := by
   simp [inputs, PartialSetting.mul_apply]
 
@@ -83,6 +86,7 @@ theorem mem_solutions_inputs (a b : ℕ) (w : TotalSetting Val) :
       · rw [inputs_x2] at hX; cases hX
       · rfl
 
+/-- On the input `(a, b)`, `Solve` of the adder is `(a, b, a + b)`. -/
 theorem solve_inputs (a b : ℕ) :
     (adder.intervene (hard (inputs a b))).solve = setting a b (a + b) :=
   CausalModel.solve_eq _
@@ -110,6 +114,8 @@ def low (d : Digits) : Interventional Val := hard (inputs d.1 d.2)
 themselves. -/
 def high (d : Digits) : Interventional Val := hard (inputs (d.1 % 10) (d.2 % 10))
 
+/-- On a pair of digits, the gap between the translated low-level output and the high-level output
+is the amount lost to the carry. -/
 theorem gap_eq (d : Digits) :
     outputGap (lastDigits (adder.intervene (low d)).solve) (adder.intervene (high d)).solve =
       ((d.1.val + d.2.val - (d.1.val + d.2.val) % 10 : ℕ) : ℝ) := by

@@ -50,6 +50,7 @@ inductive Shape
 
 open Shape
 
+/-- The set of shapes is nonempty. -/
 instance : Nonempty Shape := ⟨pentagon⟩
 
 /-! ## The tree-structured algorithm `H` (Figure 1) -/
@@ -66,6 +67,7 @@ abbrev HVal : HVar → Type
   | x1 | x2 | x3 | x4 => Shape
   | y1 | y2 | z => Bool
 
+/-- Every variable of the algorithm has a value. -/
 instance (X : HVar) : Nonempty (HVal X) := by cases X <;> exact inferInstance
 
 /-- **The algorithm `H`.** Inputs default to `⬠` (they are overwritten by input interventions,
@@ -105,6 +107,7 @@ theorem algorithm_isRecursive : algorithm.IsRecursive := by
   · rw [h x3 (by decide), h x4 (by decide)]
   · rw [h y1 (by decide), h y2 (by decide)]
 
+/-- The layer-by-layer run solves the algorithm under any hard intervention. -/
 theorem runAlgorithm_mem (i : PartialSetting HVal) :
     runAlgorithm i ∈ (algorithm.intervene (hard i)).solutions := by
   rw [mem_solutions_hard]
@@ -168,6 +171,7 @@ abbrev LVal : LVar → Type
   | n1 | n2 | n3 | n4 | d1 | d2 | junk => Fin 3
   | out => Bool
 
+/-- Every neuron of the network has a value. -/
 instance (X : LVar) : Nonempty (LVal X) := by cases X <;> exact inferInstance
 
 /-- **The network `L`.** `D₁ = N₁ - N₂`, `D₂ = N₃ - N₄` (mod 3), a junk neuron `N₁ + N₃` that
@@ -199,6 +203,7 @@ def LVar.layer : LVar → ℕ
   | d1 | d2 | junk => 1
   | out => 2
 
+/-- The network is recursive: each mechanism reads only neurons of a lower layer. -/
 theorem network_isRecursive : network.IsRecursive := by
   refine ⟨fun A B ↦ A.layer < B.layer, (measure LVar.layer).wf, ?_⟩
   intro X v w h
@@ -208,11 +213,13 @@ theorem network_isRecursive : network.IsRecursive := by
   · rw [h n1 (by decide), h n3 (by decide)]
   · rw [h d1 (by decide), h d2 (by decide)]
 
+/-- The layer-by-layer run solves the network under any hard intervention. -/
 theorem runNetwork_mem (i : PartialSetting LVal) :
     runNetwork i ∈ (network.intervene (hard i)).solutions := by
   rw [mem_solutions_hard]
   refine ⟨fun X x hX ↦ ?_, fun X hX ↦ ?_⟩ <;> cases X <;> simp [runNetwork, hX, network]
 
+/-- Every hard intervention gives the network exactly one solution, namely `runNetwork i`. -/
 theorem solve_network (i : PartialSetting LVal) :
     (network.intervene (hard i)).solve = runNetwork i :=
   CausalModel.solve_eq _ (CausalModel.existsUnique_solution _ (network_isRecursive.hard i))
@@ -236,6 +243,7 @@ def cellOf : LVar → Option HVar
   | n1 => some x1 | n2 => some x2 | n3 => some x3 | n4 => some x4
   | d1 => some y1 | d2 => some y2 | out => some z | junk => none
 
+/-- A neuron belongs to the cell of `X_H` exactly when it is the neuron that represents `X_H`. -/
 theorem cellOf_eq_some_iff (XL : LVar) (XH : HVar) : cellOf XL = some XH ↔ XL = rep XH := by
   cases XL <;> cases XH <;> decide
 
@@ -271,6 +279,8 @@ fixed neuron through its cell map. -/
 def liftIntervention (i : PartialSetting LVal) : PartialSetting HVal :=
   fun XH ↦ (i (rep XH)).map (readCell XH)
 
+/-- An aligned low-level intervention stands for the high-level intervention obtained by reading
+each fixed neuron through its cell map. -/
 theorem interventionMap_eq (xL : PartialSetting LVal) {xH : PartialSetting HVal}
     (h : alignment.interventionMap xL = some xH) : xH = liftIntervention xL := by
   unfold Alignment.interventionMap at h
@@ -290,9 +300,11 @@ theorem interventionMap_eq (xL : PartialSetting LVal) {xH : PartialSetting HVal}
     obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.1 hn
     simp [alignment, liftIntervention, hx, PartialSetting.overwrite]
 
+/-- Two shape codes decode to the same shape exactly when their difference is zero. -/
 theorem decodeShape_eq_iff (a b : Fin 3) : decodeShape a = decodeShape b ↔ a - b = 0 := by
   revert a b; decide
 
+/-- Reading an optional shape code with default `0` commutes with decoding. -/
 theorem input_code' (a : Option (Fin 3)) :
     (a.map decodeShape).getD (decodeShape 0) = decodeShape (a.getD 0) := by
   cases a <;> rfl
@@ -380,6 +392,8 @@ theorem printedClosedForm_ties (ε : ℝ) (a c : Fin 2 → ℝ) :
     printedClosedForm ε a a c c = 0 := by
   simp [printedClosedForm]
 
+/-- The printed closed form is positive on inputs whose first pair is equal and whose second pair is
+not, although the correct label is `false`. -/
 theorem printedClosedForm_pos {ε : ℝ} (hε : 0 < ε) (a c d : Fin 2 → ℝ) (hcd : c ≠ d) :
     0 < printedClosedForm ε a a c d := by
   have : 0 < ‖c - d‖ := norm_pos_iff.2 (sub_ne_zero.2 hcd)

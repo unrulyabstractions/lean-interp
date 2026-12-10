@@ -151,6 +151,7 @@ theorem solutions_input (x : ℤ) (w : TotalSetting KVal) :
   mem_solutions_iff _ x 0 (fun _ ↦ ⟨by simp [hard, setInput, knob],
     by simp [hard, setInput, knob], by simp [hard, setInput, knob]⟩) w
 
+/-- On the input `x`, `Solve` of the knob model is `(x, 0, x)`. -/
 theorem solve_input (x : ℤ) : (knob.intervene (hard (setInput x))).solve = setting x 0 :=
   CausalModel.solve_eq _ ⟨_, (solutions_input x _).2 rfl, fun w hw ↦ (solutions_input x w).1 hw⟩
     ((solutions_input x _).2 rfl)

@@ -57,10 +57,13 @@ instance : Monoid (PartialSetting Val) where
   one_mul i := by funext X; change (i X).or none = i X; cases i X <;> rfl
   mul_one i := by funext X; rfl
 
+/-- In `i * j`, the later partial setting `j` wins wherever it fixes a variable. -/
 theorem mul_apply (i j : PartialSetting Val) (X : V) : (i * j) X = (j X).or (i X) := rfl
 
+/-- The unit partial setting fixes nothing. -/
 theorem one_apply (X : V) : (1 : PartialSetting Val) X = none := rfl
 
+/-- The empty partial setting is the unit. -/
 @[simp] theorem empty_eq_one : (empty : PartialSetting Val) = 1 := rfl
 
 /-- Overwriting with `i * j` is overwriting with `i` and then with `j`. -/
@@ -115,9 +118,11 @@ instance : Monoid (Interventional Val) where
   one_mul _ := rfl
   mul_one _ := rfl
 
+/-- `I * J` applies `I` first and `J` second. -/
 @[simp] theorem mul_apply (I J : Interventional Val) (F : Mechanisms Val) :
     (I * J).apply F = J.apply (I.apply F) := rfl
 
+/-- The unit interventional leaves every mechanism unchanged. -/
 @[simp] theorem one_apply (F : Mechanisms Val) : (1 : Interventional Val).apply F = F := rfl
 
 end Interventional
@@ -129,6 +134,7 @@ of `M` (Definitions 9 to 11). -/
 def intervene (M : CausalModel Val) (I : Interventional Val) : CausalModel Val :=
   ⟨I.apply M.mech⟩
 
+/-- The mechanisms of `M_I` are `I` applied to the mechanisms of `M`. -/
 @[simp] theorem intervene_mech (M : CausalModel Val) (I : Interventional Val) :
     (M.intervene I).mech = I.apply M.mech := rfl
 
@@ -136,6 +142,7 @@ def intervene (M : CausalModel Val) (I : Interventional Val) : CausalModel Val :
 theorem intervene_mul (M : CausalModel Val) (I J : Interventional Val) :
     M.intervene (I * J) = (M.intervene I).intervene J := rfl
 
+/-- Intervening with the unit gives back the model. -/
 @[simp] theorem intervene_one (M : CausalModel Val) : M.intervene 1 = M := rfl
 
 end CausalModel
@@ -147,10 +154,12 @@ constant mechanism `v ↦ i X`. Every other mechanism is left unchanged. -/
 def hard (i : PartialSetting Val) : Interventional Val :=
   ⟨fun F X ↦ (i X).elim (F X) (fun x _ ↦ x)⟩
 
+/-- A hard intervention replaces the mechanism of a fixed variable by a constant. -/
 theorem hard_apply_of_some {i : PartialSetting Val} {X : V} {x : Val X} (h : i X = some x)
     (F : Mechanisms Val) : (hard i).apply F X = fun _ ↦ x := by
   simp [hard, h]
 
+/-- A hard intervention leaves the mechanism of an unfixed variable alone. -/
 theorem hard_apply_of_none {i : PartialSetting Val} {X : V} (h : i X = none)
     (F : Mechanisms Val) : (hard i).apply F X = F X := by
   simp [hard, h]
@@ -161,6 +170,7 @@ theorem hard_mul (i j : PartialSetting Val) : hard i * hard j = hard (i * j) := 
   simp only [Interventional.mul_apply, hard, PartialSetting.mul_apply]
   cases j X <;> cases i X <;> rfl
 
+/-- The empty hard intervention is the identity. -/
 @[simp] theorem hard_one : hard (1 : PartialSetting Val) = 1 := by
   ext F X v; rfl
 
@@ -211,6 +221,7 @@ for every variable that `I` targets. -/
 def soft (I : SoftSyntax Val) : Interventional Val :=
   ⟨fun F X ↦ (I X).getD (F X)⟩
 
+/-- Remark 14: composing soft interventions composes their syntax, and the later one wins. -/
 theorem soft_mul (I J : SoftSyntax Val) : soft I * soft J = soft (I * J) := by
   ext F X v
   simp only [Interventional.mul_apply, soft, PartialSetting.mul_apply]

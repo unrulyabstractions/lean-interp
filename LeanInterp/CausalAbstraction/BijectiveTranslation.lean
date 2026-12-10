@@ -42,9 +42,11 @@ namespace CausalModel
 /-- The model whose mechanisms read off the components of a single update map `f`. -/
 def ofStep (f : TotalSetting Val → TotalSetting Val) : CausalModel Val := ⟨fun X v ↦ f v X⟩
 
+/-- The update map of `ofStep f` is `f`. -/
 @[simp] theorem step_ofStep (f : TotalSetting Val → TotalSetting Val) : (ofStep f).step = f :=
   rfl
 
+/-- A solution of `ofStep f` is a fixed point of `f`. -/
 theorem mem_solutions_ofStep (f : TotalSetting Val → TotalSetting Val) (v : TotalSetting Val) :
     v ∈ (ofStep f).solutions ↔ f v = v :=
   mem_solutions_iff_step _
@@ -94,6 +96,8 @@ def translatedHard (τ : TotalSetting Val ≃ TotalSetting Val') (i' : PartialSe
     Interventional Val :=
   ⟨fun F ↦ mechanismsOfStep fun v ↦ τ.symm (i'.overwrite (τ (stepOfMechanisms F v)))⟩
 
+/-- Remark 29 on update maps: the translated hard intervention updates by translating, overwriting,
+and translating back. -/
 theorem step_intervene_translatedHard (τ : TotalSetting Val ≃ TotalSetting Val')
     (M : CausalModel Val) (i' : PartialSetting Val') (v : TotalSetting Val) :
     (M.intervene (translatedHard τ i')).step v = τ.symm (i'.overwrite (τ (M.step v))) :=
@@ -107,6 +111,8 @@ theorem translatedHard_mul (τ : TotalSetting Val ≃ TotalSetting Val') (i j : 
     τ.symm ((i * j).overwrite (τ (stepOfMechanisms F v))) X
   rw [Equiv.apply_symm_apply, PartialSetting.overwrite_mul]
 
+/-- Remark 29: the empty hard intervention on the new signature translates to the identity
+interventional. -/
 theorem translatedHard_one (τ : TotalSetting Val ≃ TotalSetting Val') :
     translatedHard τ 1 = 1 := by
   ext F X v

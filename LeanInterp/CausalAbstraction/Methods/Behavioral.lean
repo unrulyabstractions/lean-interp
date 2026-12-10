@@ -85,6 +85,7 @@ with value `y` against the baseline `y'`, where `f` maps the hidden vector to th
 noncomputable def integratedGradient (f : (Fin n → ℝ) → ℝ) (y y' : Fin n → ℝ) (i : Fin n) : ℝ :=
   (y i - y' i) * ∫ δ in (0 : ℝ)..1, fderiv ℝ f (igPath y y' δ) (Pi.single i 1)
 
+/-- The straight path from `y'` to `y` moves with constant velocity `y - y'`. -/
 theorem hasDerivAt_igPath (y y' : Fin n → ℝ) (δ : ℝ) :
     HasDerivAt (igPath y y') (y - y') δ := by
   have h1 := (hasDerivAt_id δ).smul_const y
@@ -94,6 +95,7 @@ theorem hasDerivAt_igPath (y y' : Fin n → ℝ) (δ : ℝ) :
     simp [igPath]
   · simp [sub_eq_add_neg]
 
+/-- The straight path is continuous. -/
 theorem continuous_igPath (y y' : Fin n → ℝ) : Continuous (igPath y y') := by
   unfold igPath
   fun_prop

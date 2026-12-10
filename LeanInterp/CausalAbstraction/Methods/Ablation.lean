@@ -88,6 +88,7 @@ abbrev ColliderVal (In Out : Type) : ColliderVar → Type
   | ablated => Bool
   | output => Out
 
+/-- Every variable of the collider has a value. -/
 instance colliderVal_nonempty [Nonempty In] [Nonempty Out] (X : ColliderVar) :
     Nonempty (ColliderVal In Out X) := by
   cases X <;> simp only [ColliderVal] <;> infer_instance
@@ -115,6 +116,7 @@ def ColliderVar.layer : ColliderVar → ℕ
   | input | ablated => 0
   | output => 1
 
+/-- The collider is recursive: the output reads only the input and the ablation bit. -/
 theorem collider_isRecursive (x₀ : In) (F : In → Bool → Out) : (collider x₀ F).IsRecursive := by
   refine ⟨fun A B ↦ A.layer < B.layer, (measure ColliderVar.layer).wf, ?_⟩
   intro X v w h
@@ -124,11 +126,13 @@ theorem collider_isRecursive (x₀ : In) (F : In → Bool → Out) : (collider x
   · change F (v input) (v ablated) = F (w input) (w ablated)
     rw [h input (by decide), h ablated (by decide)]
 
+/-- The layer-by-layer run solves the collider under any hard intervention. -/
 theorem runCollider_mem (x₀ : In) (F : In → Bool → Out) (i : PartialSetting (ColliderVal In Out)) :
     runCollider x₀ F i ∈ ((collider x₀ F).intervene (hard i)).solutions := by
   rw [mem_solutions_hard]
   refine ⟨fun X x hX ↦ ?_, fun X hX ↦ ?_⟩ <;> cases X <;> simp [runCollider, hX, collider]
 
+/-- Every hard intervention gives the collider exactly one solution, namely `runCollider`. -/
 theorem solve_collider [Nonempty In] [Nonempty Out] (x₀ : In) (F : In → Bool → Out) (i : PartialSetting (ColliderVal In Out)) :
     ((collider x₀ F).intervene (hard i)).solve = runCollider x₀ F i :=
   CausalModel.solve_eq _ ((collider_isRecursive x₀ F).hard i).existsUnique_solution
@@ -184,6 +188,8 @@ noncomputable def tau (v : TotalSetting ValL) : Option (TotalSetting (ColliderVa
 variable {S L}
 
 omit [Nonempty In] [Nonempty Out] in
+/-- `τ` gives the high-level setting `(x, z, y)` exactly when it reads input `x`, ablation bit `z`
+and output `y`. -/
 theorem tau_eq_some_iff (v : TotalSetting ValL) (x : In) (z : Bool) (y : Out) :
     S.tau L v = some (fun | input => x | ablated => z | output => y) ↔
       S.readIn v = x ∧ decide (S.readHidden v ≠ S.readHidden (S.run L (S.readIn v))) = z ∧

@@ -66,6 +66,7 @@ noncomputable def recursiveSetting {r : V → V → Prop} (hwf : WellFounded r) 
   hwf.fix (C := Val) fun X rec ↦
     M.mech X fun Y ↦ if h : r Y X then rec Y h else Classical.arbitrary (Val Y)
 
+/-- The setting built by well-founded recursion is a solution. -/
 theorem recursiveSetting_mem {r : V → V → Prop} (h : M.IsRecursiveFor r) :
     M.recursiveSetting h.1 ∈ M.solutions := by
   classical
@@ -76,6 +77,7 @@ theorem recursiveSetting_mem {r : V → V → Prop} (h : M.IsRecursiveFor r) :
   simp [hY]
 
 omit [∀ X, Nonempty (Val X)] in
+/-- A recursive model has at most one solution. -/
 theorem eq_of_mem_solutions {r : V → V → Prop} (h : M.IsRecursiveFor r)
     {v w : TotalSetting Val} (hv : v ∈ M.solutions) (hw : w ∈ M.solutions) : v = w := by
   funext X
@@ -99,6 +101,7 @@ the unique one whenever the solution is unique (`solve_eq`). -/
 noncomputable def solve : TotalSetting Val :=
   Classical.epsilon (· ∈ M.solutions)
 
+/-- If a model has a solution, `Solve(M)` is one. -/
 theorem solve_mem (h : ∃ v, v ∈ M.solutions) : M.solve ∈ M.solutions :=
   Classical.epsilon_spec h
 
@@ -119,6 +122,7 @@ theorem IsRecursiveFor.hard {r : V → V → Prop} (h : M.IsRecursiveFor r)
   | none => rw [hard_apply_of_none hX]; exact h.2 X v w hvw
   | some x => rw [hard_apply_of_some hX]
 
+/-- A hard intervention keeps a model recursive: it only removes dependencies. -/
 theorem IsRecursive.hard {M : CausalModel Val} (h : M.IsRecursive) (i : PartialSetting Val) :
     (M.intervene (hard i)).IsRecursive :=
   let ⟨r, hr⟩ := h; ⟨r, hr.hard M i⟩
@@ -185,6 +189,7 @@ end CausalModel
 /-- The infinite chain in which each variable `X_n` copies `X_{n+1}`. -/
 def copyChain : CausalModel (fun _ : ℕ ↦ Bool) := ⟨fun n v ↦ v (n + 1)⟩
 
+/-- In the copy chain, the only parent of `n` is `n + 1`. -/
 theorem copyChain_isParent {m n : ℕ} (h : copyChain.IsParent m n) : m = n + 1 := by
   obtain ⟨v, y, hne⟩ := h
   by_contra hmn

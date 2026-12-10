@@ -89,6 +89,7 @@ def IsExactTransformationUnder (M : CausalModel Val) (M' : CausalModel Val')
 def composePartial {α β γ : Type*} (f : α → Option β) (g : β → Option γ) : α → Option γ :=
   fun a ↦ (f a).bind g
 
+/-- Composing partial maps is defined at `a` exactly when both steps are defined along the way. -/
 theorem composePartial_eq_some {α β γ : Type*} {f : α → Option β} {g : β → Option γ} {a : α}
     {c : γ} : composePartial f g a = some c ↔ ∃ b, f a = some b ∧ g b = some c := by
   simp [composePartial, Option.bind_eq_some_iff]
@@ -154,12 +155,14 @@ noncomputable def syntaxMap (D : Set S) (realize : S → Interventional Val)
     (target : S → Interventional Val') (I : Interventional Val) : Option (Interventional Val') :=
   if h : ∃ s ∈ D, realize s = I then some (target h.choose) else none
 
+/-- On its domain, the syntax map sends the realization of a name to the target of that name. -/
 theorem syntaxMap_realize {D : Set S} {realize : S → Interventional Val}
     {target : S → Interventional Val'} (hinj : Set.InjOn realize D) {s : S} (hs : s ∈ D) :
     syntaxMap D realize target (realize s) = some (target s) := by
   have h : ∃ t ∈ D, realize t = realize s := ⟨s, hs, rfl⟩
   rw [syntaxMap, dif_pos h, hinj h.choose_spec.1 hs h.choose_spec.2]
 
+/-- Every value of the syntax map comes from a name in its domain. -/
 theorem syntaxMap_eq_some {D : Set S} {realize : S → Interventional Val}
     {target : S → Interventional Val'} {I : Interventional Val} {I' : Interventional Val'}
     (h : syntaxMap D realize target I = some I') :

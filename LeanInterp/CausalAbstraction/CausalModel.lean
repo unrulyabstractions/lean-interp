@@ -56,14 +56,17 @@ variable {Val}
 
 namespace PartialSetting
 
+/-- A partial setting can be applied to a variable like a function. -/
 instance : CoeFun (PartialSetting Val) (fun _ ↦ ∀ X, Option (Val X)) := ⟨id⟩
 
+/-- Two partial settings are equal when they agree on every variable. -/
 @[ext]
 theorem ext {i j : PartialSetting Val} (h : ∀ X, i X = j X) : i = j := funext h
 
 /-- The variables that a partial setting fixes. -/
 def support (i : PartialSetting Val) : Set V := {X | (i X).isSome}
 
+/-- A variable is in the support of a partial setting exactly when the setting fixes it. -/
 theorem mem_support {i : PartialSetting Val} {X : V} : X ∈ i.support ↔ i X ≠ none := by
   simp [support, Option.isSome_iff_ne_none]
 
@@ -74,9 +77,11 @@ def empty : PartialSetting Val := fun _ ↦ none
 def single [DecidableEq V] (X : V) (x : Val X) : PartialSetting Val :=
   fun Y ↦ if h : Y = X then some (h ▸ x) else none
 
+/-- A single assignment `X := x` fixes `X` to `x`. -/
 @[simp] theorem single_same [DecidableEq V] (X : V) (x : Val X) : single X x X = some x := by
   simp [single]
 
+/-- A single assignment `X := x` leaves every other variable unfixed. -/
 @[simp] theorem single_ne [DecidableEq V] {X Y : V} (x : Val X) (h : Y ≠ X) :
     single X x Y = none := by
   simp [single, h]
@@ -91,6 +96,7 @@ of `i` keep their value from `v`. -/
 def overwrite (i : PartialSetting Val) (v : TotalSetting Val) : TotalSetting Val :=
   fun X ↦ (i X).getD (v X)
 
+/-- Overwriting with the empty partial setting changes nothing. -/
 @[simp] theorem overwrite_empty (v : TotalSetting Val) :
     (empty : PartialSetting Val).overwrite v = v :=
   rfl
@@ -100,6 +106,7 @@ the value that `v` already has. -/
 def AgreesWith (i : PartialSetting Val) (v : TotalSetting Val) : Prop :=
   ∀ X x, i X = some x → v X = x
 
+/-- Overwriting a total setting with values it already has changes nothing. -/
 theorem overwrite_eq_self {i : PartialSetting Val} {v : TotalSetting Val} (h : i.AgreesWith v) :
     i.overwrite v = v := by
   funext X
@@ -120,6 +127,7 @@ setting that fixes the variables in `S` to their values in `v`. -/
 noncomputable def proj (S : Set V) (v : TotalSetting Val) : PartialSetting Val :=
   v.toPartial.restrict S
 
+/-- The projection of a total setting agrees with that setting. -/
 theorem proj_agreesWith (S : Set V) (v : TotalSetting Val) : (proj S v).AgreesWith v := by
   intro X x h
   classical
@@ -159,9 +167,11 @@ structural equation `v X = F_X(v)`. Equivalently, the fixed points of `step`.
 The set may be empty or contain several settings. -/
 def solutions : Set (TotalSetting Val) := {v | ∀ X, v X = M.mech X v}
 
+/-- Definition 8: a solution is a total setting that every mechanism leaves unchanged. -/
 theorem mem_solutions {v : TotalSetting Val} : v ∈ M.solutions ↔ ∀ X, v X = M.mech X v :=
   Iff.rfl
 
+/-- A solution is a fixed point of the update map `step`. -/
 theorem mem_solutions_iff_step {v : TotalSetting Val} : v ∈ M.solutions ↔ M.step v = v := by
   constructor
   · intro h; funext X; exact (h X).symm
