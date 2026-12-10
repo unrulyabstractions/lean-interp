@@ -421,4 +421,31 @@ theorem mechanismLevel_cd :
   Partition.mechanismLevel_cd_of_isStronglyFull inputs_inhabited petition_isConstructive
     part_isExtraSimple part_isStronglyFull
 
+/-! ## Sanity checks for Theorem 51 and Lemma 52 -/
+
+/-- **Lemma 52 applies**: the canonical box images are normalised network diagrams, and
+`π^S(D_H)` is a network diagram, so `π^S` is structurally well-behaved for `Markov(S)`. -/
+theorem lemma52_sanity :
+    part.IsFunctorWellBehaved .markov (Partition.canonicalBoxes part_isSimple) ∧
+      ((high.doDiagram ∅ {X | high.IsOutput X}).subst
+        (Partition.canonicalBoxes part_isSimple)).IsNetwork :=
+  have hF := Partition.canonicalBoxes_isNormalisedNetworkMap part_isSimple
+  ⟨⟨hF, part_isExtraSimple⟩, (Partition.lemma52 hF high_out).1 ⟨hF, part_isExtraSimple⟩⟩
+
+/-- **(1) ⇒ (2) of Theorem 51 applies**: the mechanism-level abstraction gives back a
+constructive abstraction with a simple partition. -/
+theorem theorem51_converse_sanity :
+    part.IsConstructive (τ (fX := fX) (fA1 := fA1) (fA2 := fA2)) ∧ part.IsWellBehaved .cart :=
+  have ⟨_, h⟩ := mechanismLevel_cart (fX := fX) (fA1 := fA1) (fA2 := fA2)
+  h.isConstructive_isWellBehaved high_out
+
+/-- **Definition 24 as a run equation applies**: `τ` of the low-level run opened at the voters
+of `T` is the high-level run opened at `T`. -/
+theorem tau_solve_sanity (T : Set HV)
+    (x : ∀ v, low.IsInput v ∨ v ∈ part.cells T → (ML fX fA1 fA2).Val v) :
+    Partition.tauSetting τ ((ML fX fA1 fA2).solve low.acyclic _ x) =
+      (MH fX fA1 fA2).solve high.acyclic T
+        fun X _ ↦ Partition.tauSetting τ ((ML fX fA1 fA2).solve low.acyclic _ x) X :=
+  petition_isConstructive.tau_solve T x
+
 end CompositionalAbstraction.Free.Examples.Petition

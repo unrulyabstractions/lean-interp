@@ -316,4 +316,20 @@ intermediate box. -/
 theorem squareCD_strong : (part true).SquareCD (boxes true) :=
   Partition.square_cd_of boxes_isNormalisedNetworkMap part_isExtraSimple part_isStronglyFull
 
+
+/-! ## Sanity checks for the necessity theorems of Proposition 67 -/
+
+/-- **The necessity halves of Proposition 67 apply to the strong variant**: its box images are
+normalised network diagrams, every high-level non-input is an output, and Equation (52) holds in
+all three structure categories, so the theorems give simple, extra-simple and full. -/
+theorem necessity_sanity :
+    (part true).IsSimple ∧ (part true).IsExtraSimple ∧ (part true).IsFull :=
+  ⟨Partition.isSimple_of_square_cart boxes_isNormalisedNetworkMap high_out squareCart,
+    Partition.isExtraSimple_of_square_cd boxes_isNormalisedNetworkMap high_out squareCD_strong,
+    Partition.isFull_of_square_cd high_out squareCD_strong⟩
+
+/-- The `Markov(S)` necessity theorem applies as well. -/
+theorem markov_necessity_sanity : (part s).IsExtraSimple :=
+  Partition.isExtraSimple_of_square_markov boxes_isNormalisedNetworkMap high_out squareMarkov
+
 end CompositionalAbstraction.Free.Examples.FullNotEnough
