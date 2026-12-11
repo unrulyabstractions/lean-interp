@@ -8,6 +8,9 @@ import LeanInterp.LearningInTheLimit.Witnesses
 import LeanInterp.LearningInTheLimit.Examples
 import LeanInterp.LearningInTheLimit.Angluin
 import LeanInterp.LearningInTheLimit.Robust
+import LeanInterp.LearningInTheLimit.Rates
+import LeanInterp.LearningInTheLimit.BlockClass
+import LeanInterp.LearningInTheLimit.Progress
 import LeanInterp.LearningInTheLimit.GenerationCountable
 import LeanInterp.LearningInTheLimit.Adversary619
 import LeanInterp.LearningInTheLimit.Defects

@@ -385,4 +385,19 @@ theorem tellTale_evens_odds :
     · exact absurd (hT rfl) (by simp)
     · exact hlt.ne rfl
 
+/-- A larger corruption budget is harder for texts: `l`-corrupted identification gives
+`k`-corrupted identification when `k ≤ l`. -/
+theorem TxtIdentifiable.anti {C : Set (Set X)} {k l : ℕ} (hkl : k ≤ l)
+    (h : TxtIdentifiable l C) : TxtIdentifiable k C := by
+  induction l, hkl using Nat.le_induction with
+  | base => exact h
+  | succ l _ ih => exact ih h.mono_budget
+
+/-- A larger corruption budget is harder for contrastive presentations: `l`-corrupted
+identification gives `k`-corrupted identification when `k ≤ l`. -/
+theorem CtrIdentifiable.anti {C : Set (Set X)} {k l : ℕ} (hkl : k ≤ l)
+    (h : CtrIdentifiable l C) : CtrIdentifiable k C := by
+  obtain ⟨I, hI⟩ := h
+  exact ⟨I, fun S hS P hP => hI S hS P (hP.mono hkl)⟩
+
 end LeanInterp.LearningInTheLimit
