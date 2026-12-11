@@ -51,6 +51,10 @@ import LeanInterp.Bridges.HomogenizationOvershootLimit
 import LeanInterp.Bridges.HomogenizationTakeover
 import LeanInterp.Bridges.HomogenizationTakeoverExamples
 import LeanInterp.Bridges.HomogenizationRLHFDiversity
+import LeanInterp.Bridges.HomogenizationAnchored
+import LeanInterp.Bridges.HomogenizationAnchoredRigid
+import LeanInterp.Bridges.HomogenizationAnchoredExamples
+import LeanInterp.Bridges.HomogenizationAnchoredCross
 import LeanInterp.Bridges.EnrichedLanguageMagnitude
 import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer
@@ -223,6 +227,11 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `HomogenizationRLHFDiversity`: for any reward, `d/dβ E_β[∂²] = Cov_β(∂_β², R)`; the large-`β`
   limit is `0` exactly when the reward maximizers share one behavior vector; RLHF can first
   diversify (counterexample).
+* `HomogenizationAnchored`, `HomogenizationAnchoredRigid`, `HomogenizationAnchoredExamples`,
+  `HomogenizationAnchoredCross`: anchored xeno-reproduction, which keeps the base default. Its
+  maximizer is an exponential family, its expected deviance never falls, and its large-`β` limit
+  is a linear program. Its mean square deviance can fall with two axes. A binary anchor freezes
+  the model.
 * `BayesianLensesLorenzTull`: a Lorenz and Tull consistent square `fL ≫ τ_Y = τ_X ≫ fH` survives
   Bayesian inversion: inferring a low-level cause from a high-level effect through the high-level
   channel and through the low-level channel agree almost surely (Smithe's Theorem 5.2).

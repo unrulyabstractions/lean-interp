@@ -1311,6 +1311,214 @@ The mean square deviance falls only through the disruption.
 Its limit is the spread of the responses of maximal stray reward.
 We therefore posit that strong xeno-reproduction homogenizes exactly when these responses agree on every axis.
 
+\section{Does anchoring stop the overshoot?}\label{sec:hom-anchored}
+
+\leanfile{Bridges/HomogenizationAnchored.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredRigid.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredExamples.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredCross.lean}
+
+The overshoot of \cref{sec:hom-overshoot} comes from a moving default.
+We remove this cause with a constraint on the default.
+\textbf{Anchored xeno-reproduction} maximizes the objective of Eq.~A.8 over the models that keep the base default.
+The paper does not define this variant.
+We answer four questions.
+What does the anchored maximizer look like?
+Does the deviance still fall?
+When does the anchor leave room to move?
+Where does the anchored model end as $\beta\to\infty$?
+
+\subsection{What does the anchored maximizer look like?}
+
+We state the problem for general constraints.
+Fix features $\varphi:Y\to\R^n$ and a target $\mu\in\R^n$.
+A distribution $q$ is \textbf{anchored} when $\E_q[\varphi]=\mu$.
+For xeno-reproduction $\varphi$ is the behavior characterization $B$ and $\mu$ is the base default.
+
+\begin{definition}[Anchored problem and anchored tilt]
+Fix a base $P_0$ with full support, a reward $r$ and a strength $\beta>0$.
+The \textbf{anchored problem} maximizes $\E_q[r]-\beta^{-1}\KL{q}{P_0}$ over anchored distributions $q$.
+For a multiplier $\nu\in\R^n$, the \textbf{anchored tilt} is
+\[
+  Q_{\beta,\nu}(y)=\frac{P_0(y)\,e^{\beta r(y)+\nu\cdot\varphi(y)}}{\sum_z P_0(z)\,e^{\beta r(z)+\nu\cdot\varphi(z)}}.
+\]
+\lean{Bridges.IsAnchored}
+\lean{Bridges.anchoredTilt}
+\lean{Bridges.IsAnchoredMaximizer}
+\lean{Bridges.IsAnchoredXeno}
+\end{definition}
+
+\begin{theorem}[The anchored tilt is the unique maximizer]\label{thm:hom-anchored-max}
+Let $P_0$ have full support and let $\beta>0$.
+If the anchored tilt $Q_{\beta,\nu}$ is anchored for some $\nu$, it is the unique maximizer of the anchored problem.
+\lean{Bridges.anchoredTilt_isUniqueMaximizer}
+\lean{Bridges.IsAnchoredMaximizer.eq_anchoredTilt}
+\end{theorem}
+\begin{proof}
+Add $\beta^{-1}\nu\cdot\varphi$ to the reward.
+On anchored distributions this shifts the objective by the constant $\beta^{-1}\nu\cdot\mu$.
+The tilt by the new reward is $Q_{\beta,\nu}$, and \cref{thm:hom-xeno-variational} applies.
+\end{proof}
+
+\begin{openproblem}[The multiplier exists]
+For every base with full support, every reward, every feature map and every $\beta>0$, some $\nu$ makes $Q_{\beta,\nu}$ anchored at the base mean of $\varphi$.
+This is the standard duality of exponential families.
+We do not formalize it.
+\lean{Bridges.AnchoredTiltExists}
+\end{openproblem}
+
+\begin{proposition}[The multiplier in two cases]\label{prop:hom-anchored-exists}
+\begin{enumerate}
+\item Let two responses have different scores $\varphi(0)\neq\varphi(1)$ on one axis.
+The multiplier $\nu=\beta\,(r(0)-r(1))/(\varphi(1)-\varphi(0))$ makes the exponent constant.
+So $Q_{\beta,\nu}=P_0$, and $P_0$ is the unique anchored maximizer.
+\item Let a permutation $\sigma$ of the responses preserve $P_0$ and $r$, and let $\varphi(\sigma y)=2\mu-\varphi(y)$.
+Then the plain tilt $P_0\,e^{\beta r}/Z$ is anchored, so $\nu=0$ works.
+The three responses scoring $0$, $\tfrac12$ and $1$ under a uniform base are an instance.
+\end{enumerate}
+\lean{Bridges.binary_anchoredTilt_eq_self}
+\lean{Bridges.binary_anchored_frozen}
+\lean{Bridges.tilt_isAnchored_of_symmetric}
+\lean{Bridges.symThree_anchored}
+\end{proposition}
+
+We then contend that the anchored problem is an exponential family with one multiplier per axis.
+
+\subsection{Does the deviance still fall?}
+
+An anchored model keeps the base default.
+So its disruption is $0$, and its deviance $\dev_\beta$ is the stray reward $r_\chi$.
+The expected deviance is then the mean reward, and the mean reward rises.
+
+\begin{theorem}[Anchored xeno-reproduction never overshoots]\label{thm:hom-anchored-mono}
+Let $Q_\beta$ be a maximizer of the anchored problem at every $\beta>0$.
+Then $\E_{Q_\beta}[r]$ is nondecreasing in $\beta$.
+If the target is the base mean, $\E_{Q_\beta}[r]\ge\E_{P_0}[r]$.
+For the stray reward anchored at the base default, $\rho_s(Q_\beta)=0$ and $\E_{Q_\beta}[\dev_\beta]$ is nondecreasing and never below its base value.
+\lean{Bridges.anchoredMean_monotoneOn}
+\lean{Bridges.base_le_anchoredMean}
+\lean{Bridges.anchored_no_overshoot}
+\end{theorem}
+\begin{proof}
+Let $\beta_1<\beta_2$.
+Each maximizer beats the other in its own objective.
+Adding the two inequalities shows that $\KL{Q_\beta}{P_0}$ rises.
+The second inequality then makes the mean reward rise.
+\end{proof}
+
+The proof needs no formula for $Q_\beta$.
+The mean square deviance is the mean square stray reward $\E_{Q_\beta}[r_\chi^2]$.
+The anchored model is not a plain tilt by $r_\chi$, so \cref{thm:hom-overshoot-comonotone} does not apply.
+The mean square deviance can fall.
+
+\begin{counterexample}[Anchoring lowers the mean square deviance]\label{cex:hom-anchored-meansq}
+Take two axes and four responses with the scores, base probabilities and stray rewards of \cref{tab:hom-anchored}.
+The base default is $(\tfrac12,\tfrac12)$.
+The anchored maximizer has multiplier $\nu=(-\beta/3,-\beta/3)$.
+It moves mass from the last two responses to the first two.
+The first pair has the larger mean stray reward and the smaller mean square stray reward.
+So $\E_\beta[\dev_\beta]$ rises strictly and $\E_\beta[\dev_\beta^2]$ falls strictly at every $\beta$.
+\lean{Bridges.crossFourVec_eq_anchoredTilt}
+\lean{Bridges.crossFour_isAnchoredXeno}
+\lean{Bridges.crossFour_meanSq_strictAnti}
+\end{counterexample}
+
+\begin{openproblem}[One axis]
+With one axis, $\E_\beta[\dev_\beta^2]$ is nondecreasing along anchored xeno-reproduction.
+The derivative in $\beta$ is a covariance that is nonnegative when three responses carry the mass.
+\lean{Bridges.OneAxisAnchoredMeanSqMonotone}
+\end{openproblem}
+
+We therefore posit that anchoring stops the overshoot of the expected deviance and leaves its second moment free to fall.
+
+\subsection{When does the anchor leave room to move?}
+
+The anchor imposes $n+1$ linear equations on $q$, counting the total mass.
+Write $(1,\varphi(y))\in\R^{n+1}$ for the \textbf{augmented feature} of a response.
+
+\begin{theorem}[Rigid features freeze the model]\label{thm:hom-anchored-rigid}
+If the augmented features are linearly independent, $P_0$ is the only anchored distribution.
+It is then the anchored maximizer at every $\beta$.
+With more than $n+1$ responses the augmented features are dependent, and some anchored distribution differs from a base with full support.
+\lean{Bridges.augmentedFeature}
+\lean{Bridges.eq_of_isAnchored_of_linearIndependent}
+\lean{Bridges.anchoredMaximizer_eq_base}
+\lean{Bridges.exists_anchored_ne_base}
+\end{theorem}
+\begin{proof}
+Two anchored distributions differ by a vector $g$ with $\sum_y g(y)\,(1,\varphi(y))=0$.
+Independence forces $g=0$.
+Conversely a nonzero dependence $g$ gives the anchored distribution $P_0+\varepsilon g$ for a small step $\varepsilon$.
+\end{proof}
+
+On the binary axis of \cref{tab:hom-overshoot} the augmented features $(1,1)$ and $(1,0)$ are independent.
+The anchored model is the base at every $\beta$, and its expected deviance keeps its base value.
+A binary anchor freezes the model.
+\lean{Bridges.evenSplit_augmented_linearIndependent}
+\lean{Bridges.tenth_anchored_frozen}
+
+We then contend that anchoring needs more responses than axes plus one.
+
+\subsection{Where does the anchored model end?}
+
+As $\beta\to\infty$ the KL penalty vanishes.
+The anchored problem tends to the linear program $\max\{\E_q[r]:q\text{ anchored}\}$.
+
+\begin{theorem}[The large-$\beta$ limit is a linear program]\label{thm:hom-anchored-limit}
+Let $Q_\beta$ be a maximizer of the anchored problem at every $\beta>0$.
+Let $q^*$ solve the linear program.
+Then $\E_{Q_\beta}[r]\to\E_{q^*}[r]$ as $\beta\to\infty$.
+\lean{Bridges.tendsto_anchoredMean}
+\end{theorem}
+\begin{proof}
+The mean of $Q_\beta$ is at most the optimum, since $Q_\beta$ is anchored.
+It is at least $\E_{q^*}[r]-\beta^{-1}\KL{q^*}{P_0}$, since $Q_\beta$ beats $q^*$ in its objective.
+\end{proof}
+
+\begin{example}[Three responses on one axis]\label{ex:hom-anchored-three}
+Take the scores $0$, $\tfrac1{10}$ and $1$ with base $(\tfrac9{20},\tfrac12,\tfrac1{20})$.
+The base default is $\tfrac1{10}$, as on the binary axis of \cref{tab:hom-overshoot}.
+\Cref{tab:hom-anchored} gives the anchored maximizer, with multiplier $\nu=-4\beta/5$.
+Its expected and mean square deviance rise strictly.
+The plain tilt concentrates on the response scoring $1$, the only one of maximal stray reward.
+Its expected deviance tends to $0$ and falls below the base value $\tfrac9{100}$.
+On anchored $q$ the mean stray reward is $\tfrac9{50}(1-q_1)$.
+The linear program puts no mass on the response at the default and splits the rest $9:1$ between the two ends.
+The anchored model converges to this solution.
+\lean{Bridges.anchorThreeVec_eq_anchoredTilt}
+\lean{Bridges.anchorThree_isAnchoredXeno}
+\lean{Bridges.anchorThree_expectedDeviance_strictMono}
+\lean{Bridges.anchorThree_plain_overshoot}
+\lean{Bridges.anchorThree_lp}
+\lean{Bridges.tendsto_anchorThreeVec}
+\lean{Bridges.anchorThree_tendsto_expectedDeviance}
+\end{example}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+ & \Cref{ex:hom-anchored-three} & \Cref{cex:hom-anchored-meansq} \\
+\midrule
+axes, responses & $1$, $3$ & $2$, $4$ \\
+scores & $0,\ \tfrac1{10},\ 1$ & $(\tfrac7{10},\tfrac3{10}),\ (\tfrac3{10},\tfrac7{10}),\ (\tfrac25,\tfrac25),\ (1,1)$ \\
+base $P_0$ & $(\tfrac9{20},\tfrac12,\tfrac1{20})$ & $(\tfrac14,\tfrac14,\tfrac5{12},\tfrac1{12})$ \\
+stray reward $r_\chi$ & $(\tfrac1{10},0,\tfrac9{10})$ & $(\tfrac15,\tfrac15,\tfrac1{10},\tfrac12)$ \\
+growth variable & $a=e^{9\beta/50}$ & $e=e^{\beta/30}$ \\
+$Q_\beta$ & $\frac{(9a,\,10,\,a)}{10a+10}$ & $\frac{(3e,\,3e,\,5,\,1)}{6(e+1)}$ \\
+$\E_\beta[\dev_\beta]$ & $\frac{9a}{50(a+1)}$, rising & $\frac{6e+5}{30(e+1)}$, rising \\
+$\E_\beta[\dev_\beta^2]$ & $\frac{9a}{100(a+1)}$, rising & $\frac{4e+5}{100(e+1)}$, falling \\
+$\beta\to\infty$ & $Q_\beta\to(\tfrac9{10},0,\tfrac1{10})$, $\E[\dev]\to\tfrac9{50}$ & $Q_\beta\to(\tfrac12,\tfrac12,0,0)$ \\
+\bottomrule
+\end{tabular}
+\caption{Anchored xeno-reproduction in closed form on the two examples of \cref{sec:hom-anchored}.}
+\label{tab:hom-anchored}
+\end{table}
+\lean{Bridges.anchorThree_expectedDeviance}
+\lean{Bridges.anchorThree_meanSqDeviance}
+\lean{Bridges.crossFour_expectedDeviance}
+\lean{Bridges.crossFour_meanSqDeviance}
+\lean{Bridges.tendsto_crossFourVec}
+
+We therefore posit that the strength of anchored xeno-reproduction only sets how far the model travels toward the linear program.
+
 \section{When does RLHF homogenize?}\label{sec:hom-rlhf}
 
 \leanfile{Bridges/HomogenizationRLHF.lean}
