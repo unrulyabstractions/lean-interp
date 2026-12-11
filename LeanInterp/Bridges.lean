@@ -1,0 +1,16 @@
+import LeanInterp.Bridges.WanderingsGeiger
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
+/-!
+# Bridges between the formalizations
+
+Each file in `LeanInterp/Bridges/` relates the definitions of two papers. A bridge says exactly
+what it proves. Where two notions differ, it proves the difference with a counterexample that
+meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its status.
+
+* `WanderingsGeiger`: Geiger et al.'s exact transformations and constructive abstractions are
+  exactly the strict Wanderings interpretations; the observational residual under the discrete
+  metric is `0` or `1` accordingly.
+-/
