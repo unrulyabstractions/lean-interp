@@ -85,3 +85,9 @@
 \newcommand{\Val}{V}                           % value function V^\pi
 \newcommand{\Qf}{Q}                            % action-value function Q^\pi
 \newcommand{\occ}{\mu}                         % occupancy measure \mu^\pi
+
+% ---------- Lean names with underscores (chapter rl-for-llm) ----------
+% Names such as klRegularizedObjective_eq contain underscores, so print them verbatim.
+\renewcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}}}
+\renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}}
+\renewcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\texttt{LeanInterp/\detokenize{#1}}}}}
