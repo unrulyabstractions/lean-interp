@@ -24,3 +24,4 @@ import LeanInterp.CategoricalCybernetics
 import LeanInterp.FunctorialDynamics
 import LeanInterp.CompositionalRL
 import LeanInterp.BehaviorDynamics
+import LeanInterp.NonLinearRepresentation
