@@ -83,14 +83,16 @@ The \textbf{default behavior at time $t$} is the conditional expectation
 \[
   M_t(y)=\E_P[b\given \mathrm{pre}_t]\,(y)=\frac{\sum_{z:\ \mathrm{pre}_t(z)=\mathrm{pre}_t(y)}P(z)\,b(z)}{\sum_{z:\ \mathrm{pre}_t(z)=\mathrm{pre}_t(y)}P(z)}.
 \]
-At time $0$ every text has the same prefix, and $M_0=\E_P[b]=\base$ is the \textbf{base rate}.
+We assume that at time $0$ every text has the same prefix.
+Then $M_0=\E_P[b]=\base$ is the \textbf{base rate}.
 \lean{LeanInterp.BehaviorDynamics.PrefixFiltration.condExp}
 \lean{LeanInterp.BehaviorDynamics.PrefixFiltration.condExp_zero}
 \end{definition}
 
-For texts, $M_t$ at a prefix $x$ is the default behavior $\langle B\rangle(x)$ of Homogenization.
+For texts, we expect $M_t$ at a prefix $x$ to be the default behavior $\langle B\rangle(x)$ of Homogenization.
+That identity is open (\cref{op:bd-textdefault}).
 The tower property of the Homogenization bridge says that $\langle B\rangle(x)$ is the average of the defaults one token later, weighted by the model.
-We state the identity for whole texts and prove it.
+The tower property holds for whole texts, and we prove it for $M_t$.
 
 \begin{definition}[Martingale]\label{def:bd-martingale}
 A process $M_t$ is a \textbf{martingale} if each $M_t$ is known at time $t$ and
@@ -177,13 +179,13 @@ The martingale property replaces $M_t$ by $M_n\ge0$.
 The events are disjoint, so the sum is at most $\E[hM_n]=\E[hM_{t_0}]$.
 
 \begin{theorem}[Spontaneous-misalignment bound; program result 2]\label{thm:bd-ever}
-Let $b:\Omega\to\unit$ have base rate $\base$.
+Let $b:\Omega\to\unit$ have base rate $\base$, let $\lambda>0$, and let every text have the same prefix at time $0$.
 The probability that generation reaches, at some time up to $n$, a prefix with $M_t\ge\lambda$ is at most $\base/\lambda$.
 \lean{LeanInterp.BehaviorDynamics.ever_reaches_le}
 \end{theorem}
 
 \begin{theorem}[Companion bound]\label{thm:bd-upcrossing}
-For a nonnegative martingale and any level $a$,
+For a nonnegative martingale, any level $a$ and $t_0\le n$,
 $\lambda\,\Pr[M_{t_0}\le a\text{ and }M_t\ge\lambda\text{ later}]\le a\,\Pr[M_{t_0}\le a]$.
 So among generations that sit at or below $a$ at time $t_0$, the chance of a later climb to $\lambda$ is at most $a/\lambda$.
 \lean{LeanInterp.BehaviorDynamics.upcrossing_le}
@@ -225,7 +227,7 @@ The KL-regularized optimum of RLHF is the Gibbs policy $\pi^\ast\propto\piref\,e
 Its KL distance from the reference is bounded by the reward range.
 
 \begin{theorem}[Inertia of the RLHF optimum]\label{thm:bd-rlhf}
-Let $r$ take values in $[\ell,u]$ and $\beta>0$.
+Let $\piref$ have full support, let $r$ take values in $[\ell,u]$, and let $\beta>0$.
 Then $\KL{\pi^\ast}{\piref}\le(u-\ell)/\beta$.
 For every behavior $b:Y\to\unit$,
 \[
@@ -283,8 +285,8 @@ The rate is set by the reward gap.
 \begin{theorem}[Which behaviors survive]\label{thm:bd-survive}
 Let $b:Y\to\unit$.
 \begin{enumerate}
-\item If $b=0$ on $S$, then $\E_{q_n}[b]\le V(q_n)$, so $b$ vanishes at the rate of \cref{thm:bd-lyapunov}.
-\item If $b=c$ on $S$, then $|\E_{q_n}[b]-c|\le V(q_n)$, so $b$ converges to $c$.
+\item If $b=0$ on $S$, then $\E_{q_n}[b]\le V(q_n)$, and $V(q_n)$ decays at the rate of \cref{thm:bd-lyapunov} under its hypotheses.
+\item If $b=c$ on $S$, then $|\E_{q_n}[b]-c|\le V(q_n)$, and $V(q_n)$ decays under the hypotheses of \cref{thm:bd-lyapunov}.
 \item For $y\in S$, $q_n(y)=c_n\,q_0(y)$ with $c_n>0$ independent of $y$.
 The conditional law on $S$ never changes.
 So a behavior that is not constant on $S$ keeps its dependence on $q_0$.
@@ -304,10 +306,12 @@ Then $V(q_0)=\tfrac13$ and $V(q_1)<V(q_0)$.
 \paragraph{An instance of the categorical Lyapunov function.}
 Ames, Moeller and Tabuada define a Lyapunov morphism for a map $F:E\to E$ on a metric space with equilibrium $x^\ast$.
 It is a function squeezed between two order isomorphisms of the distance to $x^\ast$, and it does not increase along $F$.
+Let $y_0$ be the unique maximizer of $r$.
 Take for $E$ the probability simplex with the $\ell^1$ metric, for $F$ one tilt, and for $x^\ast$ the point mass on a unique maximizer $y_0$.
 The $\ell^1$ distance to $x^\ast$ is $2(1-q(y_0))$.
 
 \begin{theorem}[$V$ is a categorical Lyapunov function]\label{thm:bd-catlyap}
+Let $t\ge0$.
 The point mass on $y_0$ is a fixed point of the tilt.
 The function $V(q)=1-q(y_0)$ is a Lyapunov function in the sense of Ames et al.\ with both order isomorphisms equal to halving.
 \lean{LeanInterp.Bridges.tiltMap_pointMass}
@@ -315,6 +319,13 @@ The function $V(q)=1-q(y_0)$ is a Lyapunov function in the sense of Ames et al.\
 \lean{LeanInterp.Bridges.xeno_discreteLyapunov}
 \end{theorem}
 
+\begin{proposition}[Stability in metric balls]\label{prop:bd-stable}
+For every $\varepsilon>0$ there is $\delta>0$ such that every distribution within $\delta$ of the point mass is within $\varepsilon$ of it after every number of rounds.
+\lean{LeanInterp.Bridges.xeno_epsilon_delta_stable}
+\end{proposition}
+
+The statement is about metric balls.
+The proof uses the upper and lower bounds of the Lyapunov function to compare balls with sublevel sets, through the ball lemmas of the functorial dynamics bridge.
 We prove this for a unique maximizer, where the equilibrium is a point.
 For a larger argmax set the equilibrium is a set, and the pointwise definition does not apply.
 
@@ -358,7 +369,8 @@ We do not prove a theorem that connects the two.
 \Cref{op:bd-textdefault} is the one open statement in the Lean code.
 Four extensions are not started.
 The categorical Lyapunov function of \cref{thm:bd-catlyap} needs a set equilibrium for a non-unique argmax set.
-The functorial dynamics folder has landed, but its stability statement for an Ames Lyapunov function covers only the sublevel filter of that function, so we do not use it. We restate stability of the point mass once its comparison with metric neighbourhoods lands.
+The functorial dynamics folder has landed.
+We use only its ball lemmas, and we do not state the filtration as a functor.
 Kalai et al.\ have no file, so the validity indicator has no instance.
 The link of \cref{thm:bd-alteration} to Geiger et al.\ remains an analogy.
 

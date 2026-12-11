@@ -243,7 +243,7 @@ def bothHeads (y : TwoFlips) : ℝ := if y.1 = true ∧ y.2 = true then 1 else 0
 
 /-- **Forking mass in a concrete case.** With two fair flips, `b` = "both heads": every
 hypothesis of Theorem 1 holds, the base rate is `1/4`, and the expected squared steps sum to
-`3/16 = p (1 - p)`. Both tokens fork at `δ = 1/4`: the expected number of forks is at most
+`3/16 = p (1 - p)`. At `δ = 1/4` the Chebyshev bound on the expected number of forks is
 `(3/16) / (1/16) = 3`. -/
 theorem twoFlips_forking :
     (∀ _y : TwoFlips, (0 : ℝ) < 1 / 4) ∧ ∑ _y : TwoFlips, (1 / 4 : ℝ) = 1 ∧

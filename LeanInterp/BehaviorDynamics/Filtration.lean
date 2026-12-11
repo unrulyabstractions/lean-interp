@@ -11,8 +11,9 @@ the final text. We model this without any measure theory.
   its prefix of length `t`. A longer prefix determines the shorter one (`coarser`).
 * `Known t f`: the function `f` depends on the text only through its prefix of length `t`.
 * `condExp P f t y`: the expected value of `f` given the prefix of `y` of length `t`, under the
-  weights `P`. This is the "default behavior at a prefix" of the Homogenization paper
-  (`textDefault` in `Bridges/HomogenizationGeneration.lean`), written for a whole text.
+  weights `P`. The "default behavior at a prefix" of the Homogenization paper
+  (`textDefault` in `Bridges/HomogenizationGeneration.lean`) should be this; the identity is the
+  open `TextDefaultIsCondExp`.
 * `condExp_mul`: the defining property of conditional expectation, tested against every
   function known at time `t`.
 
@@ -23,9 +24,11 @@ namespace LeanInterp.BehaviorDynamics
 
 open Finset
 
-/-- **A prefix filtration** on a finite set `Ω` of finished texts. `pre t y` is the prefix of
-the text `y` of length `t`, with values in a type `S` of prefixes. If two texts share their
-prefix of length `t + 1`, they share their prefix of length `t`. -/
+/-- **A prefix filtration** on a finite set `Ω` of finished texts. It records what is known at
+each time. Time `t` knows `pre t y`, the intended first `t` tokens of the text `y`, with values in
+a type `S` of prefixes. Knowledge grows: texts that time `t + 1` cannot tell apart, time `t`
+cannot either. The structure does not force `pre t y` to be a prefix, and some theorems also
+assume that `pre 0` is constant. -/
 structure PrefixFiltration (Ω S : Type*) where
   /-- The prefix of length `t` of a text. -/
   pre : ℕ → Ω → S
@@ -97,8 +100,10 @@ theorem cell_eq {t : ℕ} {y z : Ω} (h : F.pre t y = F.pre t z) : F.cell t y = 
   ext w
   simp [cell, h]
 
-/-- **Conditional expectation given the prefix of length `t`.** It is the `P`-weighted average
-of `f` over the cell of `y`. When the cell has no mass the value is `0` by convention. -/
+/-- **Conditional expectation given the prefix of length `t`.** Given weights `P`
+(usually a probability vector), it averages `f` over the cell of `y`, the texts that share `y`'s
+prefix of length `t`. It takes a whole text `y` but depends only on its prefix
+(`condExp_known`). When the cell has no mass, Lean's convention `x / 0 = 0` gives the value `0`. -/
 noncomputable def condExp (P f : Ω → ℝ) (t : ℕ) (y : Ω) : ℝ :=
   (∑ z ∈ F.cell t y, P z * f z) / ∑ z ∈ F.cell t y, P z
 

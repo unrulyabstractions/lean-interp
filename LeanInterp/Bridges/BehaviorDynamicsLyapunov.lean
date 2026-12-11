@@ -1,5 +1,6 @@
 import LeanInterp.BehaviorDynamics.Xeno
 import LeanInterp.CategoricalLyapunov.Discrete
+import LeanInterp.Bridges.FunctorialDynamicsLyapunov
 import Mathlib.Analysis.Normed.Lp.PiLp
 
 /-!
@@ -20,6 +21,11 @@ maximizer `y₀`. The map `F` is one round of tilting.
 * `tiltMap_pointMass`: the point mass is an equilibrium.
 * `xeno_discreteLyapunov`: **`V` is a `DiscreteLyapunov` function of `tiltMap` at `pointMass`,**
   with both squeezing isomorphisms equal to halving.
+
+* `xeno_epsilon_delta_stable`: stability of the point mass in the metric neighbourhoods. Every
+  `ε` has a `δ` such that a start within `δ` of the point mass stays within `ε` for all rounds.
+  It follows from `xeno_discreteLyapunov` and the ball lemmas `sublevel_contains_ball` and
+  `sublevel_inside_ball` of `FunctorialDynamicsLyapunov`. It does not use the sublevel filter.
 
 We prove this for a unique maximizer, where the equilibrium is a point. For a larger argmax set the
 equilibrium is a set, and the pointwise definition of `Discrete.lean` does not apply.
@@ -122,5 +128,19 @@ theorem xeno_discreteLyapunov (hmax : ∀ y, y ≠ y₀ → r y < r y₀) (ht : 
     unfold lyapunovNN
     refine Real.toNNReal_le_toNNReal ?_
     simpa only [tiltMap, WithLp.ofLp_toLp] using hle
+
+/-- **The point mass is stable in the metric neighbourhoods.** For every `ε > 0` there is a
+`δ > 0` such that every distribution within `δ` of the point mass on the unique maximizer stays
+within `ε` of it after every number of tilting rounds. The statement is about metric balls, not
+about the sublevel sets of `V`. It fails for a map that drifts away from its fixed point. -/
+theorem xeno_epsilon_delta_stable (hmax : ∀ y, y ≠ y₀ → r y < r y₀) (ht : 0 ≤ t) {ε : ℝ≥0}
+    (hε : 0 < ε) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ q : Simplex Y, nnDist q (pointMass y₀) < δ →
+      ∀ n : ℕ, nnDist ((tiltMap r t)^[n] q) (pointMass y₀) < ε := by
+  have hV := xeno_discreteLyapunov hmax ht
+  obtain ⟨ε', hε', hin⟩ := FunctorialDynamicsLyapunov.sublevel_inside_ball hV hε
+  obtain ⟨δ, hδ, hball⟩ := FunctorialDynamicsLyapunov.sublevel_contains_ball hV hε'
+  refine ⟨δ, hδ, fun q hq n => hin _ (lt_of_le_of_lt ?_ (hball q hq))⟩
+  exact FunctorialDynamicsLyapunov.lyapunov_iterate_le hV n q
 
 end LeanInterp.Bridges

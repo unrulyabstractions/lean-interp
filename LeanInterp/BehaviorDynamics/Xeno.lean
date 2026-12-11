@@ -18,12 +18,11 @@ Let `m` be the maximum reward and `S = {y | r y = m}` the **argmax set**. The po
   `m - Δ`, then `V(q_n) (1 - V(q₀)) ≤ exp(-n t Δ) V(q₀)`. The mass off the argmax set decays at
   the rate `exp(-t Δ)` per round, where `Δ` is the reward gap.
 * `expect_xeno_vanishes`: a behavior in `[0,1]` that is `0` on `S` has mean at most `V(q_n)`,
-  so it vanishes geometrically.
+  so it vanishes at the rate of `V(q_n)`.
 * `abs_expect_xeno_sub_const_le`: a behavior in `[0,1]` that is constant `c` on `S` has mean
-  within `V(q_n)` of `c`, so it survives and converges to `c`.
+  within `V(q_n)` of `c`, so it stays near `c` once `V(q_n)` is small.
 * `xeno_argmax_conditional`: inside `S` the iteration changes nothing but a common factor, so
-  the conditional distribution on `S` is frozen at its initial value. A behavior that is not
-  constant on `S` keeps its dependence on `q₀` in the limit.
+  the conditional distribution on `S` is frozen at its initial value. 
 * `xeno_example`: a three-response example where `V` strictly falls.
 
 Hypotheses beyond the statement: `q₀` is a probability vector, `t ≥ 0`, the argmax set is
@@ -42,7 +41,8 @@ noncomputable def xeno (r : Y → ℝ) (t : ℝ) (q₀ : Y → ℝ) : ℕ → Y 
   | 0 => q₀
   | n + 1 => tilt (xeno r t q₀ n) r t
 
-/-- The mass a distribution puts on the argmax set `{y | r y = m}`. -/
+/-- The mass a distribution puts on the level set `{y | r y = m}`. This is the argmax set when
+a theorem also assumes `∀ y, r y ≤ m`. -/
 noncomputable def argmaxMass (r : Y → ℝ) (m : ℝ) (q : Y → ℝ) : ℝ :=
   ∑ y ∈ univ.filter fun y => r y = m, q y
 
@@ -60,7 +60,8 @@ theorem xeno_isProbabilityVector (r : Y → ℝ) (t : ℝ) {q₀ : Y → ℝ} (h
   | zero => exact h
   | succ n ih => exact tilt_isProbabilityVector ih r t
 
-/-- For a probability vector, the mass off the argmax set is `V(q)`. -/
+/-- For a probability vector, `offMass` equals `V(q) = 1 - q(S)`, the form that the Lyapunov
+theorems use. -/
 theorem offMass_eq_lyapunov (r : Y → ℝ) (m : ℝ) {q : Y → ℝ} (hq : IsProbabilityVector q) :
     offMass r m q = lyapunov r m q := by
   have := sum_filter_add_sum_filter_not (univ : Finset Y) (fun y => r y = m) q
@@ -185,7 +186,9 @@ theorem offMass_xeno_mul_le (h : IsProbabilityVector q₀) (ht : 0 ≤ t)
 
 /-- **Geometric decay of the Lyapunov function** (Theorem 4, rate). If every response off the
 argmax set has reward at most `m - Δ`, then
-`V(q_n) (1 - V(q₀)) ≤ exp(-n t Δ) V(q₀)`. -/
+`V(q_n) (1 - V(q₀)) ≤ exp(-n t Δ) V(q₀)`. Equivalently
+`V(q_n) ≤ exp(-n t Δ) V(q₀) / (1 - V(q₀))`. The form without division avoids assuming
+`V(q₀) < 1`. The bound is informative only for `Δ > 0`. -/
 theorem lyapunov_xeno_le (h : IsProbabilityVector q₀) (ht : 0 ≤ t)
     (hgap : ∀ y, r y = m ∨ r y + Δ ≤ m) (hon : 0 < argmaxMass r m q₀) (n : ℕ) :
     lyapunov r m (xeno r t q₀ n) * (1 - lyapunov r m q₀)
@@ -244,9 +247,9 @@ theorem abs_expect_xeno_sub_const_le (h : IsProbabilityVector q₀) {b : Y → �
   exact mul_le_of_le_one_right (hq.1 y) (hbc y)
 
 /-- **Inside the argmax set nothing changes but a common factor.** For `y` with `r y = m`, the
-mass `q_n(y)` is a fixed multiple `c_n` of the initial mass `q₀(y)`. So the conditional
-distribution of `q_n` on `S` is the conditional distribution of `q₀` on `S` for every `n`. A
-behavior that is not constant on `S` therefore keeps its dependence on `q₀` in the limit. -/
+mass `q_n(y)` is a fixed multiple `c_n` of the initial mass `q₀(y)`. It follows, though
+we do not state it, that `q_n` restricted to `S` and renormalized is `q₀` restricted to `S` and
+renormalized. -/
 theorem xeno_argmax_conditional (h : IsProbabilityVector q₀) (n : ℕ) :
     ∃ c : ℝ, 0 < c ∧ ∀ y, r y = m → xeno r t q₀ n y = c * q₀ y := by
   induction n with

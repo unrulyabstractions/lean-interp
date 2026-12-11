@@ -6,6 +6,10 @@ import LeanInterp.LearningInTheLimit.Basic
 /-!
 # Bridge: one behavior `b : Y → [0,1]` across the library (behavior dynamics)
 
+Theorem numbers refer to the behavior-dynamics plan listed in `BehaviorDynamics/STATUS.md`.
+The default behavior and the tilt (Eq. A.8) are from Rios-Sialer, *The Homogenization Problem in
+LLMs*. Kalai et al. wrote "Why language models hallucinate".
+
 The behavior-dynamics layer (`LeanInterp/BehaviorDynamics/`) works with a single object, a score
 `b : Y → [0,1]` on finished texts. Its theorems need only `0 ≤ b ≤ 1`. This file shows that the
 library already carries several such objects, and applies the layer to each.
@@ -21,7 +25,7 @@ library already carries several such objects, and applies the layer to each.
 * `defaultBehavior_shift_le`: the default behavior of a retrained model moves by at most
   `√(KL / 2)` (Pinsker, Homogenization instance).
 * `rlhf_rescaledReward_shift_le`: the rescaled mean reward of the KL-regularized RLHF optimum
-  moves by at most `√(1 / (2 β))`, whatever the reward range.
+  moves by at most `√((hi - lo) / (2 β))`, where `[lo, hi]` is the reward range.
 * `membership_probability_shift_le`: the probability that a draw lies in the hypothesis `K`
   moves by at most `√(KL / 2)`.
 * `membership_forking_mass`: the forking mass of the membership indicator is `p (1 - p)`,
@@ -167,8 +171,8 @@ def textFiltration (hN : 1 ≤ N) :
     have := congrArg (List.take t) h
     simpa [List.take_take] using this
 
-/-- **Open.** The default behavior `textDefault` of the Homogenization bridge at an unfinished
-text `x` equals the conditional expectation of the score given the prefix of length
+/-- **Stated, not proved.** The default behavior `textDefault` of the Homogenization bridge at an
+unfinished text `x` equals the conditional expectation of the score given the prefix of length
 `|x.body|`, evaluated at any finished text `y` that extends `x`. The one-step version of this is
 `textDefault_tower`. We state the identity and do not prove it. -/
 def TextDefaultIsCondExp (p : LanguageModel A) (hN : 1 ≤ N) : Prop :=
