@@ -169,3 +169,4 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `EnrichedLanguageTransformer`: the syntax category of a transformer is fixed by its logits up to
   a shift per prompt, and fixes them.
 -/
+import LeanInterp.Bridges.LyapunovThesisCategorical

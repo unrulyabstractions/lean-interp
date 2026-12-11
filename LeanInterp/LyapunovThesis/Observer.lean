@@ -64,6 +64,9 @@ theorem PathComplete.reach_nonempty {G : LGraph L N} (hG : PathComplete G) (w : 
 /-- A node of the observer graph: a set of nodes of `G` of the form `reach w`. -/
 def ObsNode (G : LGraph L N) : Type _ := {q : Set N // ∃ w, q = G.reach w}
 
+instance [Finite N] (G : LGraph L N) : Finite (ObsNode G) :=
+  inferInstanceAs (Finite {q : Set N // ∃ w, q = G.reach w})
+
 /-- **The observer graph** (Chapter 9, Theorem 9.0.1). There is an edge `q —i→ q'` when `q'` is
 the set of nodes one `i`-edge away from `q`. -/
 def LGraph.observer (G : LGraph L N) : LGraph L (ObsNode G) where

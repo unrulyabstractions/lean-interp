@@ -122,6 +122,7 @@ stream, and a softmax readout.
 | Value iteration as optics, and TorchLean | Closing the backup optics of Hedges and Rodríguez Sakamoto gives TorchLean's `actionValue`, `bellmanPolicy` and `bellmanMax`, so the optic composites close to TorchLean's iterates. TorchLean's terminal pairs are optics with backward slope `0`. | `ValueIterationOpticsTorchLean.lean`, `...TorchLeanTerminal.lean` |
 | Value iteration as optics, and the text MDP | On the text MDP at discount `1`, Equation 6 of Bradley and Vigneaux makes `E[R]` a fixed point of the reward-free backup but not of the backup with reward. `N` rounds compute `E[R]`, and the forward pass is the iterated step channel. | `ValueIterationOpticsLLMPolicy.lean`, `...LLMPolicyChannel.lean` |
 | Value iteration as optics, and gradient-based learning | A concrete lens of `ValueIterationOptics` is a lens of `GradientLearning` over sets. | `ValueIterationOpticsGradientLens.lean` |
+| Path-complete Lyapunov functions and categorical Lyapunov theory | A PCLF on a complete graph, or on any path-complete graph on finitely many nodes, gives a Lyapunov function squeezed by order isomorphisms for every mode, so each mode is stable in the sense of Ames, Moeller and Tabuada. | `LyapunovThesisCategorical.lean` |
 
 ### Homogenization
 

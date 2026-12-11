@@ -578,3 +578,15 @@ Panigrahi, Wei, Zhang (arXiv 2607.23361).
 | The two readings of "the first `t` examples" (list and set) agree | `prefixList_eq_streamPrefix`, `seen_eq_seenAt` | `LearningInTheLimitHallucinationRates.lean` | proved |
 | A generator that generates `K` in the limit (all presentations, repeats allowed) has finite error on `K` (injective enumerations, never-repeating generator) after the repair `toGenerator` | `finiteError_of_generates`, `generatableFiniteError_of_generatableInTheLimit` | `LearningInTheLimitHallucinationRates.lean` | proved, assuming an infinite domain |
 | Converse for classes of infinite languages | `HallucinationConverse` | `LearningInTheLimitHallucinationRates.lean` | open: needs a deduplication argument |
+
+## Mattenet's thesis (path-complete Lyapunov functions) and Categorical Lyapunov Theory I
+
+`LyapunovThesis` is Chapter 9 of Mattenet, *Lyapunov theory done categorically*. `CategoricalLyapunov`
+is Ames, Moeller, Tabuada (Paper I) and Ames, Mattenet, Moeller.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A PCLF on a complete graph makes every mode a stable fixed point in Paper I's sense (Prop. 2) | `modes_stable_of_complete` | `LyapunovThesisCategorical.lean` | proved |
+| The same for any path-complete graph on finitely many nodes, through the observer graph | `modes_stable_of_pathComplete` | `LyapunovThesisCategorical.lean` | proved |
+| Sanity: both matrices of the two-matrix example have the origin as a categorically stable fixed point | `example_modes_stable` | `LyapunovThesisCategorical.lean` | sanity check |
+| Stability of the switched system under all switching words in the categorical setting | none | none | open: the thesis's setting for switching systems is not formalized |

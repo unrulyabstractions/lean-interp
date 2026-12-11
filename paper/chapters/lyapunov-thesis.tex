@@ -1,0 +1,278 @@
+% Chapter: lyapunov-thesis. Covers LeanInterp/LyapunovThesis/.
+\chapter{Path-complete Lyapunov functions}\label{ch:lyapunov-thesis}
+
+\providecommand{\Gr}{G}                          % a labelled graph
+\providecommand{\Lmin}{L_{\min}}                 % the min-lift
+\providecommand{\cleq}{\preceq_P}                % conservativeness order
+
+Mattenet's thesis \emph{Lyapunov theory done categorically} (UCLouvain, 2026) recasts Lyapunov's second method in category theory.
+We formalize two of its chapters.
+Chapter 9 studies path-complete Lyapunov functions for switched systems.
+Chapter 2 builds the skeleton of the category of finite sets by hand.
+The thesis is unpublished, so we cite it by chapter and number.
+Chapter 4, on Lyapunov theory in cartesian categories, is the subject of the categorical Lyapunov chapters and is not repeated here.
+
+A switched system has several dynamics on one state space, and an outside signal chooses which one acts at each step.
+It is hard to find one Lyapunov function that works for every choice.
+A \textbf{path-complete} method gives each node of a graph its own candidate function and checks a condition on each edge.
+Chapter 9 of the thesis states what such families certify and then reads the choice of graph categorically.
+We prove the certification results, the two comparison theorems of the literature in a general form, and the categorical statements in their order-theoretic form.
+The thesis proves none of the literature results itself, so the formalization fills that gap.
+\begin{center}\leanfile{LyapunovThesis.lean}\end{center}
+
+\section{Path-complete graphs and what they certify}\label{sec:lt-pclf}
+
+\leanfile{LyapunovThesis/PathComplete.lean}\quad\leanfile{LyapunovThesis/Stability.lean}
+
+\begin{definition}[Switched system, graph, path-complete; Chapter 9, introduction]
+A \textbf{switched system} is a state space $X$ with a map $f_i:X\to X$ for each label $i$.
+A \textbf{labelled graph} has nodes and edges $a\xrightarrow{i}b$.
+A word $w=i_1\cdots i_n$ \textbf{labels a path} from $a$ to $c$ when there are edges $a\xrightarrow{i_1}\cdots\xrightarrow{i_n}c$.
+The graph is \textbf{path-complete} when every word labels some path.
+It is \textbf{complete} when every node has an outgoing edge for every label, and \textbf{co-complete} when every node has an incoming edge for every label.
+A complete or co-complete graph over a nonempty node set is path-complete.
+\lean{LyapunovThesis.LGraph}
+\lean{LyapunovThesis.LGraph.Path}
+\lean{LyapunovThesis.PathComplete}
+\lean{LyapunovThesis.Complete}
+\lean{LyapunovThesis.CoComplete}
+\lean{LyapunovThesis.Complete.pathComplete}
+\lean{LyapunovThesis.CoComplete.pathComplete}
+\end{definition}
+
+\begin{definition}[Path-complete Lyapunov function; Chapter 9, introduction]
+Give each node $a$ a candidate function $V_a:X\to\mathbb{R}$.
+The family \textbf{respects} an edge $a\xrightarrow{i}b$ when $V_b(f_i x)\le V_a(x)$ for all $x$.
+A family that respects every edge of a path-complete graph is a \textbf{path-complete Lyapunov function} (PCLF).
+\lean{LyapunovThesis.RespectsEdges}
+\end{definition}
+
+\begin{proposition}[Values fall along paths]
+If $V$ respects every edge and $w$ labels a path from $a$ to $c$, then $V_c$ at the state reached by $w$ is at most $V_a(x)$.
+\lean{LyapunovThesis.RespectsEdges.path_le}
+\end{proposition}
+
+\begin{theorem}[Theorem 9.0.1 of Mattenet, after Philippe et al.]\label{thm:lt-901}
+Let $V$ respect every edge of a graph on finitely many nodes.
+\begin{enumerate}
+\item If the graph is complete, $\min_a V_a$ never increases under any $f_i$.
+\item If the graph is co-complete, $\max_a V_a$ never increases under any $f_i$.
+\item If the graph is path-complete, its \textbf{observer graph} is complete and the functions $q\mapsto\max_{a\in q}V_a$ respect its edges.
+\end{enumerate}
+\lean{LyapunovThesis.RespectsEdges.minFamily_le}
+\lean{LyapunovThesis.RespectsEdges.maxFamily_le}
+\lean{LyapunovThesis.LGraph.observer}
+\lean{LyapunovThesis.observer_complete}
+\lean{LyapunovThesis.RespectsEdges.observer}
+\end{theorem}
+The nodes of the observer graph are the sets $\mathrm{reach}(w)$ of nodes that a word $w$ can reach.
+There is an edge $q\xrightarrow{i}q'$ when $q'$ is the set of nodes one $i$-edge away from $q$.
+This is the subset construction of automata theory.
+For the first bullet, take the node where the minimum is attained and follow its outgoing $i$-edge.
+For the second, take the node where the maximum at $f_ix$ is attained and follow its incoming $i$-edge.
+
+The thesis does not state that a PCLF certifies stability.
+We add it.
+Let $\|\cdot\|$ be a norm on $X$.
+
+\begin{theorem}[A PCLF bounds every trajectory]\label{thm:lt-stability}
+Suppose $c\|x\|\le V_a(x)\le C\|x\|$ for all $a,x$ with $c>0$, and $V$ respects every edge of a path-complete graph.
+Then under every finite switching word $w$ the state obeys $\|x_w\|\le (C/c)\|x\|$.
+If every edge also satisfies $V_b(f_ix)\le\rho V_a(x)$ with $\rho\ge0$, then $\|x_w\|\le (C/c)\rho^{|w|}\|x\|$.
+\lean{LyapunovThesis.RespectsEdges.norm_run_le}
+\lean{LyapunovThesis.RespectsEdgesRate.path_le}
+\lean{LyapunovThesis.RespectsEdgesRate.norm_run_le}
+\end{theorem}
+The proof picks a path labelled by $w$ and chains the edge inequalities along it.
+Path-completeness is exactly the property that such a path exists for every word.
+
+\subsection{Two matrices on the plane}
+
+\leanfile{LyapunovThesis/PathCompleteExample.lean}
+
+\begin{example}\label{ex:lt-matrices}
+Take $A_0=\tfrac34\begin{psmallmatrix}0&1\\1&0\end{psmallmatrix}$ and $A_1=\tfrac12 I$ on $\mathbb{R}^2$.
+Use two nodes with $V_0(x)=|x_1|+2|x_2|$ and $V_1(x)=2|x_1|+|x_2|$.
+The graph has the edges $0\xrightarrow{0}1$, $1\xrightarrow{0}0$ and the loops $0\xrightarrow{1}0$, $1\xrightarrow{1}1$.
+It is complete.
+Every edge contracts by $\tfrac34$, so every trajectory satisfies $\|x_w\|\le 3(3/4)^{|w|}\|x\|$.
+Neither $V_0$ nor $V_1$ alone is a common Lyapunov function: from $(1,0)$ the map $A_0$ raises $V_0$ from $1$ to $\tfrac32$.
+Adding the edge $0\xrightarrow{0}0$ would break the condition for the same reason.
+Their minimum is a common Lyapunov function.
+\lean{LyapunovThesis.exampleRespectsRate}
+\lean{LyapunovThesis.exampleMin_le}
+\lean{LyapunovThesis.example_not_common}
+\lean{LyapunovThesis.example_not_common'}
+\lean{LyapunovThesis.example_extra_edge_fails}
+\lean{LyapunovThesis.example_norm_run_le}
+\end{example}
+
+\section{Choosing the graph: the conservativeness order}\label{sec:lt-order}
+
+\leanfile{LyapunovThesis/Conservativeness.lean}\quad\leanfile{LyapunovThesis/MinLift.lean}\quad\leanfile{LyapunovThesis/ExtremalLift.lean}
+
+Different graphs certify different systems.
+The thesis asks how to compare two graphs without testing every system.
+
+\begin{definition}[Problem, solution, order; Definitions 9.1.2, 9.1.3, 9.2.3, 9.2.4]
+A \textbf{problem} is a switched system with a \textbf{template}, the set of candidate functions we may use.
+Its \textbf{representation} is the graph whose nodes are the candidates and whose edge $V\xrightarrow{i}W$ means $W(f_ix)\le V(x)$ for all $x$.
+A graph \textbf{solves} a problem when it has a graph morphism to the representation, which is the same as a family from the template that respects its edges.
+For a class $P$ of problems, $G\cleq H$ means that every problem of $P$ solved by $G$ is solved by $H$.
+\lean{LyapunovThesis.GHom}
+\lean{LyapunovThesis.Problem}
+\lean{LyapunovThesis.Problem.rep}
+\lean{LyapunovThesis.Solvable}
+\lean{LyapunovThesis.solvable_iff}
+\lean{LyapunovThesis.ConservativeLE}
+\end{definition}
+
+A graph morphism $G\to H$ turns a solution on $H$ into a solution on $G$, so $H\cleq G$ for every class $P$.
+Theorem 9.0.2 of the thesis, from Debauche et al., asks for the converse.
+
+\begin{theorem}[Theorem 9.0.2, first bullet]\label{thm:lt-902a}
+Let $H$ have finitely many nodes.
+There is a graph morphism $G\to H$ if and only if every problem solved by $H$ is solved by $G$.
+\lean{LyapunovThesis.Solvable.of_ghom}
+\lean{LyapunovThesis.ghom_iff_conservativeLE_univ}
+\end{theorem}
+The proof takes the \textbf{free problem} of $H$.
+Its state is a real number per node of $H$, its template is the coordinate functions, and the dynamics of label $i$ sends $x$ to the vector whose entry at $b$ is the smallest $x_a$ over the edges $a\xrightarrow{i}b$.
+A solution of it on $G$ picks a coordinate for each node of $G$.
+A test vector, equal to $-1$ at one node and $1$ elsewhere, shows that an edge of $G$ can only land on an edge of $H$.
+The thesis states the result for linear systems.
+Our class has arbitrary systems, so the statement is different and does not imply the linear one.
+
+\begin{definition}[Min-lift; after Corollary 9.1.7]
+The \textbf{min-lift} $\Lmin(H)$ has the nonempty sets of nodes of $H$ as nodes.
+There is an edge $S\xrightarrow{i}S'$ when every $v\in S$ has an edge $v\xrightarrow{i}w$ with $w\in S'$.
+The map $v\mapsto\{v\}$ is a graph morphism $H\to\Lmin(H)$, and a graph morphism $\varphi$ gives $\Lmin(\varphi)$ by taking images.
+\lean{LyapunovThesis.LGraph.minLift}
+\lean{LyapunovThesis.GHom.singleton}
+\lean{LyapunovThesis.GHom.minLift}
+\end{definition}
+
+If the template is closed under minimum, a solution of $H$ extends to $\Lmin(H)$ by sending $S$ to $\min_{v\in S}V_v$.
+
+\begin{theorem}[Theorem 9.0.2, second bullet]\label{thm:lt-902b}
+Let $H$ have finitely many nodes and let $P$ be the problems whose template is closed under minimum.
+There is a graph morphism $G\to\Lmin(H)$ if and only if $H\cleq G$ for this class.
+\lean{LyapunovThesis.Solvable.minLift}
+\lean{LyapunovThesis.ghom_minLift_iff_conservativeLE}
+\end{theorem}
+The proof uses the free problem again, with the template of all minima of coordinate functions.
+
+\begin{definition}[Extremal lift, key lemma; Definitions 9.1.4 and 9.2.6]
+An \textbf{extremal lift} for $P$ sends a graph $H$ to a graph $L(H)$ so that $G\to L(H)$ exactly when $H\cleq G$.
+A \textbf{key lemma} for $P$ gives each graph $H$ a problem $U(H)$ in $P$ that $H$ solves, such that every solution of $H$ in $P$ factors through the representation of $U(H)$.
+\lean{LyapunovThesis.ExtremalLift}
+\lean{LyapunovThesis.KeyLemma}
+\end{definition}
+
+\begin{theorem}[Theorem 9.2.8, Lemma 9.1.6, Corollaries 9.1.7 and 9.3.4]\label{thm:lt-extremal}
+\begin{enumerate}
+\item A key lemma yields an extremal lift, namely the representation of $U(H)$.
+\item An extremal lift is a valid lift: $H\cleq L(H)$, and $L(H)$ is path-complete when $H$ is.
+\item The min-lift is an extremal lift for the min-closed class, and the identity is one for the class of all problems. The free problem is a key lemma for the latter.
+\item An extremal lift is idempotent up to order-equivalence, and two extremal lifts for the same class are order-equivalent.
+\end{enumerate}
+\lean{LyapunovThesis.KeyLemma.extremalLift}
+\lean{LyapunovThesis.ExtremalLift.conservativeLE_lift}
+\lean{LyapunovThesis.ExtremalLift.pathComplete_lift}
+\lean{LyapunovThesis.minLiftExtremal}
+\lean{LyapunovThesis.identityExtremal}
+\lean{LyapunovThesis.freeKeyLemma}
+\lean{LyapunovThesis.ExtremalLift.orderEquiv_lift_lift}
+\lean{LyapunovThesis.ExtremalLift.orderEquiv_unique}
+\end{theorem}
+Two graphs are \textbf{order-equivalent} when morphisms exist in both directions.
+The thesis phrases these results through adjunctions and monads on order categories.
+We state them as the defining equivalence $G\to L(H)\iff H\cleq G$, which is what an adjunction between two order categories says.
+
+\subsection{Connection to the categorical papers}
+
+A PCLF supplies a Lyapunov function for each mode.
+On a complete graph it is the minimum of the node functions, and on any path-complete graph on finitely many nodes it is the minimum of the observer maxima.
+If the node functions are squeezed between two order isomorphisms of the nonnegative reals applied to the distance, each mode has the origin as a stable fixed point in the sense of Ames, Moeller and Tabuada.
+This is a bridge to the discrete-time theorem of the categorical Lyapunov chapter.
+It proves stability of each mode alone.
+The thesis's categorical treatment of switching systems is not formalized.
+\lean{LyapunovThesis.modes_stable_of_complete}
+\lean{LyapunovThesis.modes_stable_of_pathComplete}
+\lean{LyapunovThesis.example_modes_stable}
+
+\section{Finite sets under the finite action of time}\label{sec:lt-finset}
+
+\leanfile{LyapunovThesis/FiniteSets.lean}
+
+Chapter 2 contains no Lyapunov theory.
+It works in the skeleton of the category of finite sets, with objects $[n]=\{0,\dots,n-1\}$ and all functions as arrows.
+The chapter builds by hand the structure that later chapters need to define discrete dynamical systems.
+
+\begin{definition}[Product; Section 2.2]
+The product of $[M]$ and $[N]$ is $[MN]$.
+An element $z=qM+r$ with $r<M$ has projections $r\in[M]$ and $q\in[N]$.
+For $f:[K]\to[M]$ and $g:[K]\to[N]$ the pairing sends $z$ to $g(z)M+f(z)$.
+\lean{LyapunovThesis.FinSkeleton.proj₁}
+\lean{LyapunovThesis.FinSkeleton.proj₂}
+\lean{LyapunovThesis.FinSkeleton.pair}
+\end{definition}
+
+\begin{proposition}[Sections 2.1 and 2.2]
+The pairing is the unique arrow with the given projections, and $[1]$ is terminal.
+An arrow is monic if and only if it is injective, and epic if and only if it is surjective.
+\lean{LyapunovThesis.FinSkeleton.pair_unique}
+\lean{LyapunovThesis.FinSkeleton.terminal_unique}
+\lean{LyapunovThesis.FinSkeleton.isMono_iff_injective}
+\lean{LyapunovThesis.FinSkeleton.isEpi_iff_surjective}
+\end{proposition}
+
+\begin{theorem}[Section 2.3: the tensor]
+For $f:[M]\to[M']$ and $g:[N]\to[N']$ the tensor $f\otimes g$ sends $qM+r$ to $M'g(q)+f(r)$.
+It satisfies the interchange law $(g\comp f)\otimes(i\comp h)=(g\otimes i)\comp(f\otimes h)$, preserves identities, has $[1]$ as unit, and is associative.
+We state the unit and associativity laws on underlying numbers, because $[(MN)O]$ and $[M(NO)]$ agree only up to a cast.
+\lean{LyapunovThesis.FinSkeleton.tensor}
+\lean{LyapunovThesis.FinSkeleton.tensor_comp}
+\lean{LyapunovThesis.FinSkeleton.tensor_id}
+\lean{LyapunovThesis.FinSkeleton.tensor_unit_left}
+\lean{LyapunovThesis.FinSkeleton.tensor_unit_right}
+\lean{LyapunovThesis.FinSkeleton.tensor_assoc}
+\end{theorem}
+
+\begin{definition}[Cyclic monoid and its actions; Sections 2.4 and 2.5]
+The cyclic monoid on $[M]$ is addition modulo $M$, given as an arrow $[MM]\to[M]$.
+Its triangle and square diagrams say that $0$ is neutral and the operation is associative.
+An \textbf{action} of it on $[S]$ is an arrow $\mathrm{act}:[MS]\to[S]$ with $\mathrm{act}(0,q)=q$ and $\mathrm{act}(r_1+r_2,q)=\mathrm{act}(r_2,\mathrm{act}(r_1,q))$.
+\lean{LyapunovThesis.FinSkeleton.cyclicOp}
+\lean{LyapunovThesis.FinSkeleton.cyclicOp_unit}
+\lean{LyapunovThesis.FinSkeleton.cyclicOp_assoc}
+\lean{LyapunovThesis.FinSkeleton.IsAction}
+\end{definition}
+
+\begin{example}[Example 2.5.1]
+Four actions: $[5]$ on $[6]$ by $5q+r\mapsto q$; $[5]$ on $[5]$ by addition; $[5]$ on $[10]$ by $5q+r\mapsto 2r+q\bmod 10$; and $[6]$ on $[S]$ by $6q+r\mapsto(-1)^rq\bmod S$.
+We verify the first three by computation and the fourth for every $S$.
+\lean{LyapunovThesis.FinSkeleton.action_example_one}
+\lean{LyapunovThesis.FinSkeleton.action_example_two}
+\lean{LyapunovThesis.FinSkeleton.action_example_three}
+\lean{LyapunovThesis.FinSkeleton.action_example_four}
+\end{example}
+
+\section{Open problems and departures}\label{sec:lt-open}
+
+\begin{openproblem}
+Prove Theorem 9.0.2 for linear systems with finite templates, the classes of the thesis.
+The construction of Debauche has a state dimension that grows with the graph.
+\end{openproblem}
+
+\begin{openproblem}
+Formalize the max-lift, the sum-lift (an infinite graph), the category of problems with its Kleisli category (Lemmas 9.2.9 and 9.2.10), and the corollaries on limits and colimits (Corollaries 9.3.5 to 9.3.7).
+\end{openproblem}
+
+\begin{remark}[Departures from the thesis]
+The thesis defines the min-lift on the powerset, which contains the empty set.
+We use nonempty sets, since the empty node would need a candidate above all others.
+The arrows of the category of problems (Definition 9.2.1) mix the dynamics of two systems without saying which acts where, so we take problem arrows to be graph morphisms between representations.
+We state each equivalence for a class of arbitrary systems rather than linear ones.
+We found no error in the thesis that a Lean counterexample would show.
+\end{remark}

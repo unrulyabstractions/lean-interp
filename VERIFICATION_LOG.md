@@ -346,3 +346,8 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
 - WHAT: Lean Action CI run 48713456501 (workflow_dispatch) on main at f4a938e, with `allowNonModules = true` in `lakefile.toml`.
 - HOW: `gh run watch --exit-status` returned 0; `gh run view` shows job `build` conclusion success, 04:28:18Z to 04:34:42Z. The earlier failed run 48673676410 log was read: it is flooded with replayed copies of one module-system warning for `CausalAbstraction/CausalModel.lean`, the exponential trace growth the fix removes. CI trigger changed to daily + pull requests + manual (677bdef).
 - RESULT: VERIFIED. The build on GitHub passes in about 6.5 minutes; failing runs had taken 1h42m.
+
+## 2026-12-10: LyapunovThesis (Chapters 9 and 2 of Mattenet's thesis), pre-verifier entry
+- WHAT: `LeanInterp/LyapunovThesis/*`, `Bridges/LyapunovThesisCategorical.lean`, `paper/chapters/lyapunov-thesis.tex`.
+- HOW: each module built with `lake build <module>`, zero warnings; grep for sorry/admit/native_decide/axiom empty; line lengths checked; chapter built standalone (5 pages), pages 1 and 3 viewed, all `\lean` names resolved except `example_not_common'` (grep regex artifact, exists).
+- RESULT: build and chapter checks done by me only. UNVERIFIED until the verifier entry below: `#print axioms`, full `lake build` of main, faithfulness against the thesis, readability review, full-document PDF.
