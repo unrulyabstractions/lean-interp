@@ -48,7 +48,7 @@ All rows are proved (no `sorry`, standard axioms only) unless marked open.
 | Theorem 4, ties: `n` rounds at strength `t` are one tilt at strength `n t` | `tilt_tilt`, `xeno_eq_tilt` (`XenoTies.lean`) | proved, `q₀` a probability vector |
 | Theorem 4, ties: the face `E_S` of distributions on the argmax set is invariant and made of fixed points; `V = 0` exactly on `E_S` | `tilt_supportedOnArgmax`, `tilt_eq_self_of_supportedOnArgmax`, `lyapunov_eq_zero_iff` | proved |
 | Theorem 4, ties: the `ℓ¹` distance from `q_n` to each point of `E_S` never grows | `l1_tilt_le`, `l1_xeno_le` | proved, `t ≥ 0` |
-| Theorem 4, ties: the `ℓ¹` distance from `q` to `E_S` is `2 V(q)` | `two_lyapunov_le_l1`, `l1_witness_eq`, `argmaxProjection` | proved |
+| Theorem 4, ties: the `ℓ¹` distance from `q` to `E_S` is `2 V(q)` | `two_lyapunov_le_l1`, `l1_witness_eq`, `argmaxProjection` | proved, `S` nonempty |
 | Theorem 4, ties: `V(q_n) → 0` exactly when `q₀(S) > 0` | `tendsto_lyapunov_xeno_iff`, `exists_reward_gap`, `argmaxMass_xeno_eq_zero` | proved, `t > 0` |
 | **Theorem 5.** If `TV(τ_* q, p) ≤ ε` then `|E_q[b∘τ]-E_p[b]| ≤ ε` for `b ∈ [0,1]` | `alteration_bound` | proved |
 | Reachable behavior values of two `ε`-abstracted intervention families agree up to `ε` | `ApproxAbstracts`, `reachable_close` | proved |

@@ -29,6 +29,7 @@ maximizer `y₀`. The map `F` is one round of tilting.
 
 We prove this for a unique maximizer, where the equilibrium is a point. For a larger argmax set the
 equilibrium is a set, and the pointwise definition of `Discrete.lean` does not apply.
+`Bridges/BehaviorDynamicsTies.lean` treats that case.
 -/
 
 open NNReal LeanInterp.CategoricalLyapunov.TypeSetting
