@@ -1,4 +1,5 @@
 import LeanInterp.LearningInTheLimit.Criteria
+import LeanInterp.LearningInTheLimit.Closure
 
 /-!
 # The robustness reversal: co-singleton classes and small holes
@@ -96,9 +97,6 @@ contain `x` (Algorithm 1, step 1). -/
 def absenceCount (x : X) (l : List (Sym2 X)) : ℕ :=
   l.countP fun p => decide (x ∉ p)
 
-/-- The points that appear in some pair of `l`: the paper's `Seen` set. -/
-def listPoints (l : List (Sym2 X)) : Set X := {x | ∃ p ∈ l, x ∈ p}
-
 /-- `s` is a point of least absence count among the points seen in `l`. -/
 def IsLeastAbsent (l : List (Sym2 X)) (s : X) : Prop :=
   s ∈ listPoints l ∧ ∀ y ∈ listPoints l, absenceCount s l ≤ absenceCount y l
@@ -129,13 +127,7 @@ omit [DecidableEq X] in
 /-- The points listed in the prefix of length `n` are the points seen in the first `n` pairs. -/
 theorem mem_listPoints_streamPrefix (x : X) (P : ℕ → Sym2 X) (n : ℕ) :
     x ∈ listPoints (streamPrefix P n) ↔ x ∈ seenPoints P n := by
-  simp only [listPoints, seenPoints, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨p, hp, hx⟩
-    obtain ⟨t, ht, rfl⟩ := (mem_seenAt_iff P n p).1 hp
-    exact ⟨t, ht, hx⟩
-  · rintro ⟨t, ht, hx⟩
-    exact ⟨P t, (mem_seenAt_iff P n _).2 ⟨t, ht, rfl⟩, hx⟩
+  rw [seenPoints_eq_listPoints]
 
 omit [DecidableEq X] in
 /-- The points of one pair form a finite set. -/
