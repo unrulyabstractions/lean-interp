@@ -1,0 +1,25 @@
+name: API docs
+
+# Builds the API documentation and publishes it to GitHub Pages.
+# It runs once a day and on demand, so frequent pushes do not cancel it.
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+      - uses: leanprover-community/docgen-action@v1
