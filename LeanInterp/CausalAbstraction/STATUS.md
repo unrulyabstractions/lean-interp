@@ -229,3 +229,6 @@ These are places where the paper's statement needed a change or an extra hypothe
 * Méloux et al. (`Bridges/IdentifiabilityGeiger.lean`, rows in `LeanInterp/Bridges/STATUS.md`): a
   constructive abstraction has Méloux IIA `1` for every variable; the converse fails on a network
   whose hidden neuron has a value that no input produces.
+* Sutter et al.'s algorithms as Geiger models (`Bridges/NonLinearGeiger.lean`, rows in
+  `LeanInterp/Bridges/STATUS.md`): runs agree, and input-restricted interventions are recursive
+  interchange interventions (Def. 45).

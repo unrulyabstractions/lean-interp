@@ -23,20 +23,21 @@ hypotheses we add.
 the same way "no matter how ties are broken", so we only assume that `argmax` returns the strict
 maximiser when there is one (`IsArgmax`). Every result holds for every tie-breaking rule.
 
-The hypotheses we add are `LayerInjective` (every layer map is injective, which implies
-Assumption 2) and `ValueBound` (every node value set is nonempty and has at most continuum
-cardinality). The proof of Lemma 6 also uses that the network is continuous; Appendix F states this
-in the proof ("given continuity of neural networks").
+We add one hypothesis, `ValueBound`: every node value set is nonempty and has at most continuum
+cardinality. The proof of Lemma 6 also uses that the network is continuous. Appendix F states this
+inside the proof ("given continuity of neural networks"), and we state it as `LayersContinuous`.
+Our proof of Theorem 1 uses continuity only through `FreshRoom`: from every hidden layer, each class
+is predicted at uncountably many activations of the last hidden layer.
 
 ## Main declarations
 
 * `Network.hidden`: `f^{:ℓ}(x)` of Equation (17), the activations without interventions.
+* `Network.fwd`: the layers from `ℓ` to the last hidden layer `L`.
 * `InputInjective`, `StrictlySurjective`, `StrictOutputSurjective`, `MatchableOrdering`,
   `SolvesTask`, `Algorithm.Computes`: Assumptions 2 to 5 and Definition 10.
 * `Network.strictSet`: the activations that a layer classifies as `y` (Lemma 6).
-* `IsArgmax`, `LayerInjective`, `ValueBound`, `IsContinuous`: the reading of `argmax` and the
-  added hypotheses.
-* `LayerInjective.inputInjective`: the added injectivity implies Assumption 2.
+* `IsArgmax`, `ValueBound`, `LayersContinuous`, `FreshRoom`: the reading of `argmax`, the added
+  hypothesis, continuity, and what the proof uses of continuity.
 -/
 
 namespace NonLinearRepresentation
@@ -69,6 +70,41 @@ theorem rest_hidden (x : X) {ℓ : ℕ} (h1 : 1 ≤ ℓ) (hL : ℓ ≤ N.L) :
   | base => rfl
   | succ ℓ h1 ih =>
     rw [← ih (by omega), N.rest_step (ℓ := ℓ) (by omega), N.hidden_succ x h1]
+
+/-- The auxiliary recursion behind `fwd`: apply `k` layer maps starting at layer `ℓ`, and read the
+result as an activation of the last hidden layer `L`. -/
+def fwdAux : (k : ℕ) → (ℓ : ℕ) → N.Hid ℓ → N.Hid N.L
+  | 0, ℓ => fun h ↦ if hℓ : ℓ = N.L then hℓ ▸ h else 0
+  | k + 1, ℓ => fun h ↦ fwdAux k (ℓ + 1) (N.step ℓ h)
+
+/-- **`f^{ℓ:L}`**: run an activation of hidden layer `ℓ` through the layer maps up to the last
+hidden layer `L`. -/
+def fwd (ℓ : ℕ) : N.Hid ℓ → N.Hid N.L := N.fwdAux (N.L - ℓ) ℓ
+
+/-- From the last hidden layer, `fwd` does nothing. -/
+theorem fwd_L (h : N.Hid N.L) : N.fwd N.L h = h := by
+  simp [fwd, fwdAux]
+
+/-- Running forward from layer `ℓ < L` is applying `f^ℓ` and running forward from `ℓ + 1`. -/
+theorem fwd_step {ℓ : ℕ} (hℓ : ℓ < N.L) (h : N.Hid ℓ) :
+    N.fwd ℓ h = N.fwd (ℓ + 1) (N.step ℓ h) := by
+  obtain ⟨k, hk⟩ : ∃ k, N.L - ℓ = k + 1 := ⟨N.L - ℓ - 1, by omega⟩
+  have hk' : N.L - (ℓ + 1) = k := by omega
+  rw [fwd, hk, fwdAux, fwd, hk']
+
+/-- The rest of the network from layer `ℓ` is the head applied after running forward to `L`. -/
+theorem rest_eq_rest_fwd {ℓ : ℕ} (hL : ℓ ≤ N.L) :
+    ∀ h : N.Hid ℓ, N.rest ℓ h = N.rest N.L (N.fwd ℓ h) := by
+  induction hL using Nat.decreasingInduction with
+  | self => exact fun h ↦ by rw [fwd_L]
+  | of_succ ℓ hℓ ih => exact fun h ↦ by rw [N.rest_step hℓ, N.fwd_step hℓ, ih]
+
+/-- Running the activations of an input forward from layer `ℓ` gives its last hidden layer. -/
+theorem fwd_hidden (x : X) {ℓ : ℕ} (h1 : 1 ≤ ℓ) (hL : ℓ ≤ N.L) :
+    N.fwd ℓ (N.hidden x ℓ) = N.hidden x N.L := by
+  induction hL using Nat.decreasingInduction with
+  | self => exact N.fwd_L _
+  | of_succ ℓ hℓ ih => rw [N.fwd_step hℓ, ← N.hidden_succ x h1, ih (by omega)]
 
 end Network
 
@@ -121,32 +157,29 @@ def SolvesTask (N : Network X Y) (argmax : (Y → ℝ) → Y) (T : X → Y) : Pr
 /-- The algorithm represents the task `T` (Section 2.1): without interventions it outputs `T(x)`. -/
 def Algorithm.Computes (A : Algorithm X Y Node Val) (T : X → Y) : Prop := ∀ x, A.compute x = T x
 
-/-- **Added hypothesis: every layer map is injective.** The embedding `f^0` and every hidden layer
-map `f^ℓ` (`1 ≤ ℓ < L`) are injective. The proof of Theorem 1 (steps 23 and 32) needs `f^ℓ` to be
-injective on activations produced by interventions, which Assumption 2 does not cover. -/
-def LayerInjective (N : Network X Y) : Prop :=
-  Function.Injective N.embed ∧ ∀ ℓ, 1 ≤ ℓ → ℓ < N.L → Function.Injective (N.step ℓ)
-
 /-- **Added hypothesis: bounded node values.** Every inner node has at least one value and at most
 continuum many. Definition 1 asks `τ` to be surjective onto the algorithm states, and `τ` reads
 each node off finitely many real numbers, so a node with more values than `ℝ` has no surjective
 `τ_η` (see `Counterexamples.lean`). -/
 def ValueBound (Val : Node → Type) : Prop := ∀ η, Nonempty (Val η) ∧ #(Val η) ≤ 𝔠
 
-/-- **Continuity of the network** (used in the proof of Lemma 6): from every hidden layer, the rest
-of the network is continuous. -/
-def IsContinuous (N : Network X Y) : Prop := ∀ ℓ, 1 ≤ ℓ → ℓ ≤ N.L → Continuous (N.rest ℓ)
+/-- **Continuity of the network** (used in the proof of Lemma 6): every hidden layer map `f^ℓ`
+(`1 ≤ ℓ < L`) and the head `f^L` are continuous. -/
+def LayersContinuous (N : Network X Y) : Prop :=
+  (∀ ℓ, 1 ≤ ℓ → ℓ < N.L → Continuous (N.step ℓ)) ∧ Continuous N.head
 
-/-- The added injectivity implies Assumption 2: compositions of injective maps are injective. -/
-theorem LayerInjective.inputInjective {N : Network X Y} (h : LayerInjective N) :
-    InputInjective N := by
-  intro ℓ h1 hL
-  induction ℓ, h1 using Nat.le_induction with
-  | base => exact h.1
-  | succ ℓ h1 ih =>
-    intro x x' hx
-    simp only [N.hidden_succ _ h1] at hx
-    exact ih (by omega) (h.2 ℓ h1 (by omega) hx)
+/-- **Room for fresh activations.** From every hidden layer `ℓ`, each class `y` is predicted at
+uncountably many activations of the last hidden layer that layer `ℓ` reaches: the image under
+`f^{ℓ:L}` of the activations classified as `y` is uncountable. This is what the proof of Theorem 1
+uses of Lemma 6. `freshRoom_of_continuous` derives it from continuity and Assumptions 2 and 3. -/
+def FreshRoom (N : Network X Y) : Prop :=
+  ∀ ℓ, 1 ≤ ℓ → ℓ ≤ N.L → ∀ y, ¬ (N.fwd ℓ '' N.strictSet ℓ y).Countable
+
+/-- An activation classified as `y` at layer `ℓ` is still classified as `y` at the last hidden
+layer. -/
+theorem Network.fwd_mem_strictSet {N : Network X Y} {ℓ : ℕ} (hL : ℓ ≤ N.L) {y : Y}
+    {h : N.Hid ℓ} : N.fwd ℓ h ∈ N.strictSet N.L y ↔ h ∈ N.strictSet ℓ y := by
+  simp only [Network.strictSet, Set.mem_ofPred_eq, N.rest_eq_rest_fwd hL h]
 
 /-- An `argmax` that returns strict maximisers is onto: class `y` is the `argmax` of the indicator
 scores of `y`. -/

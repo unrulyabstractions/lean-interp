@@ -759,3 +759,16 @@ al., *Causal Abstraction* (arXiv:2301.04709).
 | A constructive abstraction (Geiger Def. 33) has Méloux IIA (Def. 6) `1` for every variable, with the cell of `k` as its group and the cell map of the output as read-out | `iia_eq_one_of_constructive` | `IdentifiabilityGeiger.lean` | proved, same hypotheses; all hold in `Toy.goodRead_hypotheses` |
 | The converse fails: IIA `1` for every variable, yet no constructive abstraction, because no input reaches the hidden code `2` | `Toy.iia_one_not_constructive` | `IdentifiabilityGeiger.lean` | counterexample |
 | In the toy network IIA is `1` whatever the reading of the hidden codes; the abstraction is constructive exactly when the unreached code reads `false` | `Toy.iia_eq_one`, `Toy.isConstructive_iff` | `IdentifiabilityGeiger.lean` | proved |
+
+## Sutter et al. (non-linear representation dilemma) and Geiger et al. (causal abstraction)
+
+`Sutter` is Sutter, Minder, Hofmann and Pimentel, *The Non-Linear Representation Dilemma*
+(NeurIPS 2025), in `LeanInterp/NonLinearRepresentation/`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A Sutter algorithm is a Geiger causal model on `input`, `node η`, `output`, and it is recursive | `toCausalModel`, `before_wf`, `isRecursive` | `NonLinearGeiger.lean` | proved |
+| Fixing the input to `x` and applying an algorithm intervention `J`: Geiger's `Solve` is Sutter's run | `solve_eq_state` | `NonLinearGeiger.lean` | proved |
+| Sutter's input-restricted interventions of depth `n` are Geiger's recursive interchange interventions (Def. 45) of depth `n`, with input settings as sources | `isRecursiveInterchange_of_mem_depth`, `isRecursiveInterchange_of_inputRestricted` | `NonLinearGeiger.lean` | proved, finitely many nodes |
+| The converse fails: a recursive interchange intervention may fix the input variable | `exists_recursiveInterchange_ne_ofAlg` | `NonLinearGeiger.lean` | counterexample |
+| Theorem 1 with Geiger's solutions: some `τ` realises every input-restricted intervention on the network | `theorem1_geiger` | `NonLinearGeiger.lean` | proved, under the hypotheses of `NonLinearRepresentation.theorem1` |

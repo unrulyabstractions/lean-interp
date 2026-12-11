@@ -1,19 +1,22 @@
 import LeanInterp.NonLinearRepresentation.Invariants
 import LeanInterp.NonLinearRepresentation.InterventionMap
+import LeanInterp.NonLinearRepresentation.Lemma6
 
 /-!
 # Theorem 1: every algorithm abstracts every network (Sutter et al., Section 4)
 
 **Theorem 1** says that, under Assumptions 1 to 5, any algorithm `A` is an input-restricted
 distributed abstraction of any network `N` (Definition 7). We prove it with the construction of
-`Construction.lean` under two added hypotheses, named in `Assumptions.lean`:
+`Construction.lean` (`theorem1`). Besides Assumptions 1 to 5 we use three hypotheses, named in
+`Assumptions.lean`:
 
-* every layer map is injective (`LayerInjective`), which strengthens Assumption 2;
-* every node has at least one and at most continuum many values (`ValueBound`).
+* every node has at least one and at most continuum many values (`ValueBound`);
+* every layer map and the head are continuous (`LayersContinuous`), which the paper uses in the
+  proof of Lemma 6;
+* there are finitely many classes, as the output lies in the simplex `Δ^{|Y|-1}`.
 
-We also take as a hypothesis that each class is predicted by uncountably many activations of every
-hidden layer. The paper derives this in Lemma 6 from Assumption 3 and continuity; we do the same in
-`Lemmas.lean` (`theorem1_of_continuous`).
+The last two enter only through `FreshRoom` (`freshRoom_of_continuous`). The general form,
+`theorem1_of_freshRoom`, assumes `FreshRoom` directly.
 
 The proof runs by induction over input-restricted network interventions, and inside it by
 induction over layers. For an intervention `I` with algorithm image `J = ω_τ(I)` and input `x`, the
@@ -27,8 +30,9 @@ patched run.
 
 * `MatchableOrdering.post_eq_cPost`: the network's activations follow the construction.
 * `MatchableOrdering.tau_netRun_of_post`: reading the network through `τ` gives the algorithm.
-* `MatchableOrdering.correspond`: Equation (6) on every input-restricted intervention.
-* `theorem1`: Theorem 1, under the added hypotheses.
+* `MatchableOrdering.post_eq_cPost_of_mem`: Equation (6) on every input-restricted intervention.
+* `theorem1_of_freshRoom`: Theorem 1, with `FreshRoom` as a hypothesis.
+* `theorem1`: Theorem 1, with continuity and finitely many classes.
 -/
 
 namespace NonLinearRepresentation
@@ -90,8 +94,8 @@ theorem runNodes_fixUpTo_L (x : X) (s : (η : Node) → Val η) :
 
 /-! ## The network follows the construction -/
 
-variable [∀ η, Nonempty (Val η)] [Countable X] (hV : ValueBound Val) (hInj : LayerInjective N)
-  (hS : ∀ ℓ, 1 ≤ ℓ → ℓ ≤ N.L → ∀ y, ¬ (N.strictSet ℓ y).Countable)
+variable [∀ η, Nonempty (Val η)] [Countable X] (hV : ValueBound Val) (hInj : InputInjective N)
+  (hS : Subsingleton X ∨ FreshRoom N)
 
 include hInj hS in
 /-- If the network's activation at the layer of node `η` follows the construction for a reachable
@@ -249,15 +253,16 @@ theorem post_eq_cPost_of_mem {argmax : (Y → ℝ) → Y} {T : X → Y} (hArg : 
 
 end MatchableOrdering
 
-/-- **Theorem 1** (Section 4), under the added hypotheses `LayerInjective` and `ValueBound`, and
-with uncountably many activations per class (Lemma 6). Let `X` be countable (Assumption 1), let
-`argmax` return strict maximisers, let the network solve the task `T` that the algorithm computes
-(Assumption 5), and let the nodes of `A` match neurons of `N` (Assumption 4). Then `A` is an
-input-restricted distributed abstraction of `N` (Definition 7). -/
-theorem theorem1 [Countable X] {argmax : (Y → ℝ) → Y} {T : X → Y} (hArg : IsArgmax argmax)
-    (hT : SolvesTask N argmax T) (hA : A.Computes T) (M : MatchableOrdering A N)
-    (hInj : LayerInjective N) (hS : ∀ ℓ, 1 ≤ ℓ → ℓ ≤ N.L → ∀ y, ¬ (N.strictSet ℓ y).Countable)
-    (hV : ValueBound Val) : IsInputRestrictedDistributedAbstraction A N argmax := by
+/-- **Theorem 1** (Section 4) with `FreshRoom` as a hypothesis. Let `X` be countable
+(Assumption 1), let the network be injective on inputs (Assumption 2), let the nodes of `A` match
+neurons of `N` (Assumption 4), and let the network solve the task `T` that the algorithm computes
+(Assumption 5). Let `argmax` return strict maximisers, let node values be bounded (`ValueBound`),
+and let there be room for fresh activations (`FreshRoom`) unless there is only one input. Then `A`
+is an input-restricted distributed abstraction of `N` (Definition 7). -/
+theorem theorem1_of_freshRoom [Countable X] {argmax : (Y → ℝ) → Y} {T : X → Y}
+    (hArg : IsArgmax argmax) (hInj : InputInjective N) (M : MatchableOrdering A N)
+    (hT : SolvesTask N argmax T) (hA : A.Computes T) (hV : ValueBound Val)
+    (hS : Subsingleton X ∨ FreshRoom N) : IsInputRestrictedDistributedAbstraction A N argmax := by
   have : ∀ η, Nonempty (Val η) := fun η ↦ (hV η).1
   have : ∀ o, Nonempty (IntVal Y Val o) := fun o ↦ by
     cases o with
@@ -267,5 +272,19 @@ theorem theorem1 [Countable X] {argmax : (Y → ℝ) → Y} {T : X → Y} (hArg 
     (M.tauMap_tauNode_surjective hV) hArg.surjective fun I hI x ↦ ?_⟩
   obtain ⟨hJ, hpost⟩ := M.post_eq_cPost_of_mem hV hInj hS hArg hT hA I hI
   exact M.tau_netRun_of_post hV hInj hS hArg hT hA I hJ hpost x
+
+/-- **Theorem 1** (Section 4). Let `X` be countable (Assumption 1), let the network be injective on
+inputs (Assumption 2) and strictly output-surjective from every hidden layer (Assumption 3), let the
+nodes of `A` match neurons of `N` (Assumption 4), and let the network solve the task `T` that the
+algorithm computes (Assumption 5). Let `argmax` return strict maximisers, let there be finitely
+many classes, let every layer be continuous (used in the paper's proof of Lemma 6), and let node
+values be bounded (`ValueBound`). Then `A` is an input-restricted distributed abstraction of `N`
+(Definition 7). -/
+theorem theorem1 [Countable X] [Finite Y] {argmax : (Y → ℝ) → Y} {T : X → Y}
+    (hArg : IsArgmax argmax) (hInj : InputInjective N) (hSurj : StrictOutputSurjective N)
+    (M : MatchableOrdering A N) (hT : SolvesTask N argmax T) (hA : A.Computes T)
+    (hCont : LayersContinuous N) (hV : ValueBound Val) :
+    IsInputRestrictedDistributedAbstraction A N argmax :=
+  theorem1_of_freshRoom hArg hInj M hT hA hV (freshRoom_of_continuous hCont hInj hSurj)
 
 end NonLinearRepresentation

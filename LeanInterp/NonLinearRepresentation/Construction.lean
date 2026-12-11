@@ -191,12 +191,15 @@ noncomputable def devSet (ℓ : ℕ) : Set (Config X Val) :=
   M.normalize ℓ '' {c | c ∈ A.reach ∧ M.Deviates ℓ c}
 
 /-- What a choice `F` of fresh activations at layer `ℓ` must satisfy, given the pre-intervention
-activations `p`: each deviating configuration gets an activation that the rest of the network
-classifies as its target, that is not a pre-intervention activation, and that no other deviating
-configuration gets (Definition 9 of the paper). -/
+activations `p` (Definition 9 of the paper). Each deviating configuration gets an activation that
+the rest of the network classifies as its target. Its image in the last hidden layer differs from
+the image of every pre-intervention activation and from the image of every other deviating
+configuration's activation. Comparing images in the last hidden layer keeps later layers from
+merging two configurations. -/
 def FreshSpec (ℓ : ℕ) (p : Config X Val → N.Hid ℓ) (F : Config X Val → N.Hid ℓ) : Prop :=
-  (∀ d ∈ M.devSet ℓ, F d ∈ N.strictSet ℓ (M.target ℓ d) ∧ F d ∉ p '' A.reach) ∧
-    Set.InjOn F (M.devSet ℓ)
+  (∀ d ∈ M.devSet ℓ, F d ∈ N.strictSet ℓ (M.target ℓ d) ∧
+      N.fwd ℓ (F d) ∉ N.fwd ℓ '' (p '' A.reach)) ∧
+    Set.InjOn (N.fwd ℓ ∘ F) (M.devSet ℓ)
 
 /-- A choice of fresh activations, when one exists (`fresh_spec`). -/
 noncomputable def fresh (ℓ : ℕ) (p : Config X Val → N.Hid ℓ) : Config X Val → N.Hid ℓ :=

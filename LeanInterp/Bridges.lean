@@ -67,6 +67,7 @@ import LeanInterp.Bridges.BehaviorDynamics
 import LeanInterp.Bridges.BehaviorDynamicsLyapunov
 import LeanInterp.Bridges.IdentifiabilityGeiger
 import LeanInterp.Bridges.FunctorialDynamicsSpectral
+import LeanInterp.Bridges.NonLinearGeiger
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -218,4 +219,7 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `IdentifiabilityGeiger`: a Geiger model is a Méloux system. A constructive abstraction has
   Méloux IIA `1` for every variable. The converse fails: IIA never sees hidden values that no
   input produces.
+* `NonLinearGeiger`: Sutter et al.'s algorithms are recursive Geiger causal models with the same
+  runs; their input-restricted interventions are recursive interchange interventions; Theorem 1
+  restated with Geiger's solutions.
 -/
