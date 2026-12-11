@@ -1,0 +1,625 @@
+% Chapter: categorical-lyapunov. Covers LeanInterp/CategoricalLyapunov/.
+\chapter{Categorical Lyapunov theory}\label{ch:categorical-lyapunov}
+
+\providecommand{\Fn}{\mathcal{F}}                % the endofunctor of Paper II (the paper writes F)
+\providecommand{\clock}{\mathbf{1}_T}            % the unit clock T -> F T
+\providecommand{\zs}[1]{0_{#1}}                  % the stationary system on an object
+\providecommand{\lax}{\psi}                      % the laxator of Paper II
+\providecommand{\nrm}[1]{\lVert #1\rVert}        % the norm d(-, x*)
+\providecommand{\Rnn}{\mathbb{R}_{\ge0}}         % the nonnegative reals
+\providecommand{\Hom}{\operatorname{Hom}}
+
+Lyapunov's second method proves that an equilibrium is stable without solving the dynamics.
+We seek an energy-like function that vanishes at the equilibrium, grows with the distance from it, and never increases along trajectories.
+Ames, Moeller and Tabuada, in \emph{Categorical Lyapunov Theory I: Stability of Flows} (arXiv 2502.15276, ``Paper I''), state this method in a category with finite products.
+Ames, Mattenet and Moeller, in \emph{Categorical Lyapunov Theory II: Stability of Systems} (arXiv 2505.22968, ``Paper II''), move the test from the flow to the dynamics that generate it.
+This is hard because a category has no points, no numbers and no derivatives.
+Comparison of numbers becomes a partial order on morphisms, a trajectory becomes a morphism out of a time object, and a derivative becomes a coalgebra of an endofunctor.
+
+This chapter covers both papers.
+For Paper I we prove the Lyapunov theorem, its converse, the discrete-time instance in metric spaces, and the step from a vector field to a flow.
+For Paper II we prove the Lyapunov theorem on trajectories, the Lyapunov theorem for systems, and the converse theorem for systems with the solution flow as a hypothesis.
+The constructions of Section 6 of Paper II stay open.
+We close with four statements of the papers that fail as written, each with a Lean counterexample.
+No result rests on an unproved statement or a new axiom.
+\begin{center}\leanfile{CategoricalLyapunov/STATUS.md}\end{center}
+
+\paragraph{Conventions.}
+Throughout, $\cat{C}$ is a category with finite products, written $\times$, and a terminal object $1$.
+A \textbf{point} of $E$ is a morphism $1\to E$.
+A \textbf{generalized point} is a morphism $A\to E$ out of any object $A$.
+We write $g\comp f$ for $f$ followed by $g$, and we write morphisms as functions of generalized points when the meaning is clear, as in $\phi(t,x)$.
+Paper I writes a comparison as a 2-cell $g_1\Rightarrow g_2$ and reads it as the inequality $g_1\ge g_2$.
+We write every comparison as an inequality $\le$ in the order of the hom-set, so ``positive'' means $0\le d$.
+
+\section{The setting for stability}\label{sec:cl-setting}
+
+\leanfile{CategoricalLyapunov/Posetal.lean}\quad\leanfile{CategoricalLyapunov/Setting.lean}
+
+A Lyapunov function says ``the energy did not go up''.
+To say this in a category we need an object whose morphisms can be compared, a notion of distance into it, and a family of rescalings of that distance.
+This section gives the four ingredients of Section 2 of Paper I.
+
+\begin{definition}[Posetal object; Definition 3 of Paper I]
+An object $R$ is \textbf{posetal} when every hom-set $\Hom(X,R)$ carries a partial order and precomposition preserves it: $g_1\le g_2$ implies $g_1\comp f\le g_2\comp f$ for every $f:Y\to X$.
+In the category of sets, $R=\Rnn$ with the pointwise order of functions is posetal.
+\lean{LeanInterp.CategoricalLyapunov.PosetalObject}
+\end{definition}
+
+\begin{definition}[Class $\mathcal{K}$ morphism; Definition 7 of Paper I]
+Let $R$ be posetal with a point $0:1\to R$.
+A \textbf{class $\mathcal{K}$ morphism} is an isomorphism $\alpha:R\to R$ such that postcomposition with $\alpha$ and with $\alpha^{-1}$ both preserve the order of every $\Hom(X,R)$, and $\alpha\comp0=0$.
+It is the categorical form of a class $\mathcal{K}_\infty$ function.
+Paper I does not ask for continuity.
+\lean{LeanInterp.CategoricalLyapunov.ClassK}
+\end{definition}
+
+\begin{lemma}[Lemma 2 of Paper I]
+The inverse of a class $\mathcal{K}$ morphism is class $\mathcal{K}$.
+The identity is class $\mathcal{K}$, and class $\mathcal{K}$ morphisms compose.
+\lean{LeanInterp.CategoricalLyapunov.ClassK.symm}
+\lean{LeanInterp.CategoricalLyapunov.ClassK.id}
+\lean{LeanInterp.CategoricalLyapunov.ClassK.comp}
+\end{lemma}
+Applying $\alpha^{-1}$ to both sides of $\alpha\comp0=0$ shows that $\alpha^{-1}$ fixes $0$.
+
+\begin{definition}[Setting for stability; Definition 4 of Paper I]
+A \textbf{setting for stability} consists of a monoid object $T$ (the \textbf{time}), an object $E$ (the \textbf{space}), a posetal object $R$ (the \textbf{stable object}) with a point $0:1\to R$, and a \textbf{distance} $d:E\times E\to R$.
+The distance satisfies three conditions.
+It is positive, $0\le d$.
+It vanishes on the diagonal, $d\comp\Delta_E=0$.
+The diagonal $\Delta_E:E\to E\times E$ is the equalizer of $d$ and the constant $0$ (Axiom S4).
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting}
+\end{definition}
+In sets, $T$ is $\N$ or $\Rnn$ under addition, $E$ is a metric space, and $R=\Rnn$.
+The equalizer condition says that two generalized points at distance $0$ are equal.
+
+\begin{definition}[Norm; Definition 5 of Paper I]
+Fix a point $x^*:1\to E$.
+The \textbf{norm} relative to $x^*$ is the morphism $\nrm{\cdot}:E\to R$ given by $\nrm{y}=d(y,x^*)$.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.norm}
+\end{definition}
+
+\begin{lemma}[Lemma 1 of Paper I]
+The norm is positive, $0\le\nrm{\cdot}$.
+A generalized point $g:A\to E$ has $\nrm{g}=0$ if and only if $g$ is the constant point $x^*$.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.norm_nonneg}
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.norm_eq_zero_iff}
+\end{lemma}
+Positivity comes from precomposing $0\le d$.
+Separation is the universal property of the equalizer in Axiom S4.
+
+\begin{definition}[Positive definite; Definition 8 of Paper I]
+A morphism $V:E\to R$ is \textbf{positive definite} at $x^*$ when there are class $\mathcal{K}$ morphisms $\underline\alpha$ and $\overline\alpha$ with
+\[
+  \underline\alpha\comp\nrm{\cdot}\;\le\;V\;\le\;\overline\alpha\comp\nrm{\cdot}.
+\]
+We call this two-sided bound the \textbf{squeeze}.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.PosDef}
+\end{definition}
+
+\begin{lemma}[Lemma 3 of Paper I]
+A positive definite $V$ is positive.
+A generalized point $g$ has $V\comp g=0$ if and only if $g$ is the constant point $x^*$.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.PosDef.nonneg}
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.PosDef.eq_of_eq_zero}
+\end{lemma}
+For separation, apply $\underline\alpha^{-1}$ to $\underline\alpha\comp\nrm{g}\le0$ and use Lemma 1.
+
+\section{Flows, stability and the Lyapunov theorem}\label{sec:cl-flows}
+
+\leanfile{CategoricalLyapunov/Stability.lean}
+
+A flow says where every state is after every amount of time.
+Stability asks that states near the equilibrium stay near it.
+In a category both notions must be stated for generalized points, so every inequality below is an inequality between morphisms out of $T\times E$.
+This section follows Sections 2.3 and 3 of Paper I.
+
+\begin{definition}[Flow, equilibrium; Definitions 9 and 10 of Paper I]
+A \textbf{flow} is an action $\phi:T\times E\to E$ of the monoid $T$ on $E$.
+It satisfies $\phi(0,x)=x$ and $\phi(s+t,x)=\phi(s,\phi(t,x))$.
+A point $x^*$ is an \textbf{equilibrium} when $\phi(t,x^*)=x^*$ for every $t$.
+\lean{LeanInterp.CategoricalLyapunov.Flow}
+\lean{LeanInterp.CategoricalLyapunov.Flow.IsEquilibrium}
+\end{definition}
+
+\begin{definition}[Stable equilibrium; Definition 11 of Paper I]
+An equilibrium $x^*$ of $\phi$ is \textbf{stable} when one class $\mathcal{K}$ morphism $\alpha$ bounds the distance at every time:
+\[
+  \nrm{\phi(t,x)}\;\le\;\alpha\bigl(\nrm{x}\bigr)\qquad\text{as morphisms }T\times E\to R.
+\]
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.IsStable}
+\end{definition}
+
+\begin{definition}[Weakly contracting flow; Definition 12 of Paper I]
+A flow is \textbf{weakly contracting} when $d(\phi(t,x),\phi(t,y))\le d(x,y)$ for all generalized points $t$, $x$ and $y$ out of a common object.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.IsWeaklyContracting}
+\end{definition}
+
+\begin{proposition}[Proposition 1 of Paper I]
+In a weakly contracting flow every equilibrium is stable, with $\alpha$ the identity.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.weakly_contracting_stable}
+\end{proposition}
+Take $y=x^*$ in the contraction inequality and use $\phi(t,x^*)=x^*$.
+
+\begin{definition}[Lyapunov morphism; Definition 13 of Paper I]
+A \textbf{Lyapunov morphism} for $\phi$ at $x^*$ is a positive definite $V:E\to R$ that does not increase along the flow:
+\[
+  V\comp\phi\;\le\;V\comp\pi_E\qquad\text{as morphisms }T\times E\to R,
+\]
+where $\pi_E:T\times E\to E$ is the projection.
+We call the inequality the \textbf{decrescent} condition.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.LyapunovMorphism}
+\end{definition}
+
+\begin{theorem}[Theorem 1 of Paper I]\label{thm:cl-t1}
+If $V$ is a Lyapunov morphism for $\phi$ at an equilibrium $x^*$, then $x^*$ is stable.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.LyapunovMorphism.isStable}
+\end{theorem}
+The chain $\underline\alpha(\nrm{\phi(t,x)})\le V(\phi(t,x))\le V(x)\le\overline\alpha(\nrm{x})$ holds by the squeeze and the decrescent condition.
+Applying $\underline\alpha^{-1}$ gives stability with $\alpha=\underline\alpha^{-1}\comp\overline\alpha$, which is class $\mathcal{K}$ by Lemma 2.
+
+Theorem 1 assumes that $x^*$ is an equilibrium.
+We show that this hypothesis follows from the others.
+
+\begin{proposition}[A Lyapunov morphism fixes its point]
+If $V$ is a Lyapunov morphism for $\phi$ at $x^*$, then $x^*$ is an equilibrium of $\phi$.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.LyapunovMorphism.isEquilibrium}
+\end{proposition}
+The decrescent condition gives $V(\phi(t,x^*))\le V(x^*)=0$.
+Positivity gives equality, and Lemma 3 gives $\phi(t,x^*)=x^*$.
+
+\section{The converse theorem for flows}\label{sec:cl-converse}
+
+\leanfile{CategoricalLyapunov/Converse.lean}
+
+The converse asks for a Lyapunov morphism given only stability.
+The classical candidate is the worst distance a trajectory ever reaches, $V(x)=\sup_t\nrm{\phi(t,x)}$.
+A category has no suprema in general, so Section 3.3 of Paper I asks for exactly the ones this formula uses.
+
+\begin{definition}[Upper bound, local suprema; Definitions 14 to 16 of Paper I]
+Let $f:A\times B\to R$.
+An \textbf{upper bound for $A$} is a morphism $\beta:B\to R$ with $f(a,b)\le\beta(b)$.
+The object $R$ has \textbf{local suprema} when every $f$ with an upper bound has a least one, written $\sup_Af:B\to R$.
+The suprema \textbf{commute with whiskering} when $(\sup_Af)\comp r=\sup_A\bigl(f\comp(\id_A\times r)\bigr)$ for every $r:D\to B$.
+\lean{LeanInterp.CategoricalLyapunov.IsUpperBound}
+\lean{LeanInterp.CategoricalLyapunov.LocalSuprema}
+\end{definition}
+
+\begin{theorem}[Theorem 2 of Paper I]\label{thm:cl-t2}
+Let $R$ have local suprema that commute with whiskering.
+If $x^*$ is a stable equilibrium of $\phi$, then a Lyapunov morphism for $\phi$ at $x^*$ exists.
+\lean{LeanInterp.CategoricalLyapunov.StabilitySetting.exists_lyapunov}
+\end{theorem}
+Stability makes $\overline\alpha\comp\nrm{\cdot}$ an upper bound of $\nrm{\phi}$, so $V=\sup_T\nrm{\phi}$ exists and lies below it.
+Time $0$ gives $\nrm{x}\le V(x)$, so the lower bound is the identity.
+For the decrescent condition, $V(\phi(s,x))=\sup_t\nrm{\phi(t+s,x)}$ by whiskering, and this is at most $V(x)$.
+
+\section{Stability in sets}\label{sec:cl-sets}
+
+\leanfile{CategoricalLyapunov/TypeSetting.lean}\quad\leanfile{CategoricalLyapunov/Discrete.lean}
+
+Section 4 of Paper I checks that the categorical notions recover the textbook ones.
+The work is to read each categorical inequality as a statement about numbers.
+We do this for a metric space with discrete time, and for one flow in continuous time.
+
+\begin{definition}[The metric setting; Section 4.1 of Paper I]
+In the category of sets, an additive monoid such as $\N$ or $\Rnn$ is a monoid object.
+The object $\Rnn$ with the pointwise order is posetal.
+For a metric space $E$ and a time monoid $T$, the \textbf{metric setting} takes $R=\Rnn$ and $d$ the metric.
+Its norm is $\nrm{y}=d(y,x^*)$.
+A monoid action $T\times E\to E$ is a flow.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.timeMonObj}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.nnrealPosetal}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.metricSetting}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.metricSetting_norm_apply}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.flowOfAction}
+\end{definition}
+
+\begin{proposition}[Section 4.1 of Paper I]
+The class $\mathcal{K}$ morphisms of $\Rnn$ are exactly the order isomorphisms of $\Rnn$.
+The object $\Rnn$ has local suprema that commute with whiskering, given by the pointwise supremum.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.classKOfOrderIso}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.classKToOrderIso}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.nnrealLocalSuprema}
+\end{proposition}
+An order isomorphism fixes $0$ because $0$ is the least element.
+An order isomorphism of $\Rnn$ is onto, so it is unbounded.
+The first erratum of \cref{sec:cl-errata} rests on this fact.
+
+\subsection{Discrete time}
+
+A map $F:E\to E$ gives the flow $\phi(k,x)=F^k(x)$ of the monoid $\N$.
+The categorical notions then become pointwise ones.
+A fixed point $x^*$ is \textbf{discretely stable} when $F(x^*)=x^*$ and one order isomorphism $\alpha$ of $\Rnn$ gives $d(F^ky,x^*)\le\alpha(d(y,x^*))$ for all $k$ and $y$.
+A \textbf{pointwise Lyapunov function} is a $V:E\to\Rnn$ squeezed between two order isomorphisms applied to $d(\cdot,x^*)$ with $V(Fy)\le V(y)$ for all $y$.
+
+\begin{proposition}[Categorical and pointwise agree]
+For the flow of $F$, the point $x^*$ is an equilibrium if and only if $F^kx^*=x^*$ for all $k$.
+It is stable in the sense of Definition 11 if and only if it is discretely stable.
+A function $V$ is a Lyapunov morphism if and only if it is a pointwise Lyapunov function.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discreteFlow}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.DiscreteStable}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.DiscreteLyapunov}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discrete_isEquilibrium_iff}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discrete_isStable_iff}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discrete_lyapunov_iff}
+\end{proposition}
+The only nontrivial step is an induction on $k$.
+It shows that $V(Fy)\le V(y)$ for all $y$ gives $V(F^ky)\le V(y)$ for all $k$.
+
+\begin{lemma}[Lemma 5 of Paper I]
+A discretely stable fixed point is stable in the $\varepsilon$-$\delta$ sense.
+For every $\varepsilon>0$ there is $\delta>0$ with $d(F^ky,x^*)<\varepsilon$ whenever $d(y,x^*)<\delta$.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.eps_delta_of_stable}
+\end{lemma}
+Take $\delta=\alpha^{-1}(\varepsilon)$, which is positive because $\alpha$ is strictly monotone and fixes $0$.
+The converse fails; see \cref{cex:cl-epsdelta}.
+
+\begin{theorem}[Proposition 2 of Paper I, with the squeeze]\label{thm:cl-prop2}
+A fixed point $x^*$ of $F$ is discretely stable if and only if a pointwise Lyapunov function exists.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discreteStable_iff_exists_lyapunov}
+\end{theorem}
+One direction is \cref{thm:cl-t1}, the other is \cref{thm:cl-t2} with the local suprema of $\Rnn$.
+Paper I states Proposition 2 with a weaker notion of positive definite, and that statement is false (\cref{cex:cl-weak}).
+
+\subsection{A map whose norm is not a Lyapunov function}
+
+\leanfile{CategoricalLyapunov/DiscreteExample.lean}
+
+Proposition 1 covers flows that contract the distance.
+The following map does not contract, so its Lyapunov function must be built.
+
+\begin{example}\label{ex:cl-plane}
+On $\R^2$ with the max metric, take $F(x,y)=(0,2x)$.
+Then $F(F(p))=0$ for every $p$.
+The norm is not decrescent: $\nrm{F(1,0)}=\nrm{(0,2)}=2>1=\nrm{(1,0)}$.
+The function $V(x,y)=\max(|y|,2|x|)$ satisfies $\nrm{p}\le V(p)\le2\nrm{p}$ and $V(F(x,y))=2|x|\le V(x,y)$.
+So $V$ is a pointwise Lyapunov function with squeeze $r\mapsto r$ and $r\mapsto2r$, and the origin is stable by \cref{thm:cl-prop2}.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.exampleMap}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.exampleV}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.example_lyapunov}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.example_stable}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.example_norm_not_decrescent}
+\end{example}
+
+\subsection{Continuous time}
+
+\leanfile{CategoricalLyapunov/Classical.lean}\quad\leanfile{CategoricalLyapunov/ContinuousExample.lean}
+
+In continuous time one checks a Lyapunov function on the vector field.
+The classical test is $\dot V(x)=\nabla V(x)\cdot f(x)\le0$.
+Proposition 3 of Paper I says that this vector field condition and the decrescent condition on the flow agree.
+We prove the direction used in practice.
+
+\begin{proposition}[Proposition 3 of Paper I, from vector field to flow]
+Let $E$ be a real normed space and $f:E\to E$.
+Let $t\mapsto\phi_t(x)$ solve $\dot x=f(x)$ for $t\ge0$.
+Let $V:E\to\R$ be differentiable with $V'(y)\,f(y)\le0$ for every $y$.
+Then $t\mapsto V(\phi_t(x))$ is antitone on $[0,\infty)$ for every $x$.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.antitone_comp_flow}
+\end{proposition}
+The chain rule gives the derivative $V'(\phi_tx)\,f(\phi_tx)\le0$.
+The mean value theorem then gives monotonicity.
+
+\begin{example}\label{ex:cl-exp}
+The equation $\dot x=-x$ on $\R$ has the flow $\phi_t(x)=e^{-t}x$ of the monoid $\Rnn$.
+Take $V(x)=x^2$.
+The vector field condition $2x\cdot(-x)\le0$ holds, so $V(e^{-t}x)\le V(x)$ by the proposition.
+The squeeze holds with $\underline\alpha=\overline\alpha=(r\mapsto r^2)$, since $V(x)=\nrm{x}^2$.
+So $V$ is a Lyapunov morphism and the origin is stable by \cref{thm:cl-t1}.
+The example is not degenerate: $e^{-1}\cdot1\neq1$ and $V(1)\neq V(0)$.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.expFlow}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.sqV}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.sqV_eq}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.sqV_decrescent}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.expFlow_lyapunov}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.expFlow_stable}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.expFlow_nondegenerate}
+\end{example}
+
+\section{Systems as coalgebras: the minimal setting}\label{sec:cl-minimal}
+
+\leanfile{CategoricalLyapunov/Coalgebra.lean}
+
+Paper I checks the Lyapunov condition on the flow, which requires solving the dynamics first.
+Paper II checks it on the dynamics.
+Saying ``derivative'' in a category is hard.
+Paper II models the dynamics as a \textbf{system}, a coalgebra $f:E\to\Fn E$ of an endofunctor $\Fn$.
+The identity functor gives discrete-time maps $x\mapsto f(x)$.
+The tangent bundle gives vector fields.
+The functor $\mathcal{P}(A\times-)$ gives labelled transition systems.
+A \textbf{morphism of systems} from $g:A\to\Fn A$ to $f:E\to\Fn E$ is a map $h:A\to E$ with $\Fn h\comp g=f\comp h$.
+We use Mathlib's coalgebras of an endofunctor for systems and their morphisms.
+
+\begin{definition}[Setting for dynamic stability; Definition 4.1 of Paper II]
+A \textbf{setting for dynamic stability} is a setting for stability (D0) with four more pieces.
+\begin{enumerate}[label=(D\arabic*),start=1]
+\item A \textbf{unit clock} $\clock:T\to\Fn T$, the system $\dot t=1$.
+\item A \textbf{stable system} $\sigma:R\to\Fn R$, the comparison system $\dot y\le 0$.
+\item A posetal structure on $\Fn R$.
+\item The \textbf{comparison lemma}: every curve $\gamma:T\to R$ with $\Fn\gamma\comp\clock\le\sigma\comp\gamma$ satisfies $\gamma(t)\le\gamma(0)$.
+\end{enumerate}
+\lean{LeanInterp.CategoricalLyapunov.DynamicSetting}
+\end{definition}
+
+\begin{definition}[Trajectory flow, pointwise order; Definitions 4.3 and 4.4 of Paper II]
+A flow $\phi$ is a \textbf{trajectory flow} of the system $f$ when for every point $x_0$ the curve $t\mapsto\phi(t,x_0)$ is a morphism of systems from the clock $(T,\clock)$ to $(E,f)$.
+The order of $R$ is \textbf{pointwise} when $g_1\le g_2$ holds as soon as $g_1\comp x\le g_2\comp x$ for every point $x$.
+\lean{LeanInterp.CategoricalLyapunov.IsTrajectoryFlow}
+\lean{LeanInterp.CategoricalLyapunov.PointwiseOrder}
+\end{definition}
+
+\begin{theorem}[Theorem 4.5 of Paper II]\label{thm:cl-45}
+Let $\phi$ be a trajectory flow of $f$ and let the order of $R$ be pointwise.
+Let $V$ be positive definite at $x^*$ with $\Fn V\comp f\le\sigma\comp V$.
+Then $V$ is a Lyapunov morphism for $\phi$ at $x^*$, and $x^*$ is stable by \cref{thm:cl-t1}.
+\lean{LeanInterp.CategoricalLyapunov.DynamicSetting.lyapunov_of_dynamics}
+\end{theorem}
+Fix a point $(t,x_0)$ and set $\gamma(s)=V(\phi(s,x_0))$.
+The trajectory is a morphism of systems, so $\Fn\gamma\comp\clock=\Fn V\comp f\comp\phi(\cdot,x_0)\le\sigma\comp\gamma$.
+The comparison lemma gives $\gamma(t)\le\gamma(0)=V(x_0)$.
+Since the order is pointwise, this gives the decrescent condition.
+
+\section{The monoidal setting}\label{sec:cl-monoidal}
+
+\leanfile{CategoricalLyapunov/MonoidalSetting.lean}
+
+The minimal setting tests a curve one point at a time, so it needs enough points.
+Section 5 of Paper II removes points and works with generalized points.
+This requires a way to run two systems side by side and a system that stands still.
+
+\begin{definition}[Monoidal setting; Definition 5.1 of Paper II]
+A \textbf{monoidal setting} is a setting for dynamic stability with the following structure.
+\begin{enumerate}[label=(D\arabic*),start=5]
+\item A \textbf{laxator} $\lax_{A,B}:\Fn A\times\Fn B\to\Fn(A\times B)$, natural and associative. Two systems side by side form one system on the product.
+\item A \textbf{stationary system} $\zs{A}:A\to\Fn A$ on every object, natural in $A$, with $\zs{A\times B}=\lax_{A,B}\comp(\zs{A}\times\zs{B})$.
+\end{enumerate}
+\begin{enumerate}[label=(D4$'$),leftmargin=*]
+\item The stable system is $\sigma=\zs{R}$, and the \textbf{generalized comparison lemma} holds: a family $\gamma:T\times A\to R$ with $\dot\gamma\le0$ satisfies $\gamma(t,a)\le\gamma(0,a)$.
+\end{enumerate}
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting}
+\end{definition}
+
+\begin{definition}[The system $L_A$, solution, derivative; Definitions 5.7, 5.9 and 6.1 of Paper II]
+The system $L_A=\lax_{T,A}\comp(\clock\times\zs{A})$ on $T\times A$ moves time at rate one and keeps $a$ fixed.
+A morphism $\phi:T\times A\to E$ is a \textbf{solution} of $f$ when it is a morphism of systems $L_A\to f$, that is, when the square below commutes.
+The \textbf{derivative} of a flow $\phi$ on $A$ is the system $D\phi=\Fn\phi\comp L_A\comp\iota_0$, where $\iota_0(a)=(0,a)$.
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting.L}
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting.IsSolution}
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting.derivative}
+\end{definition}
+\[
+\begin{tikzcd}[column sep=large,row sep=large]
+  T\times A \arrow[r,"L_A"] \arrow[d,"\phi"'] & \Fn(T\times A) \arrow[d,"\Fn\phi"] \\
+  E \arrow[r,"f"'] & \Fn E
+\end{tikzcd}
+\]
+The square states $\partial\phi/\partial t=f(\phi)$ without derivatives.
+
+\begin{theorem}[Theorem 5.10 of Paper II]\label{thm:cl-510}
+Let $V$ be positive definite at $x^*$ with $\Fn V\comp f\le\zs{R}\comp V$.
+Then $V$ is a Lyapunov morphism for every flow $\phi$ that solves $f$.
+So $x^*$ is stable for every solution flow, by \cref{thm:cl-t1}.
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting.lyapunov_of_system}
+\end{theorem}
+Set $\gamma=V\comp\phi$ on $T\times E$.
+The solution square gives $\Fn\gamma\comp L_E=\Fn V\comp f\comp\phi\le\zs{R}\comp\gamma$.
+The generalized comparison lemma gives $\gamma(t,x)\le\gamma(0,x)=V(x)$.
+
+\begin{proposition}[Remark after Lemma 6.9 of Paper II]
+A flow that solves $f$ has derivative $f$.
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting.derivative_eq_of_isSolution}
+\end{proposition}
+Precompose the solution square with $\iota_0$ and use $\phi(0,x)=x$.
+
+\section{The converse theorem for systems}\label{sec:cl-converse-systems}
+
+\leanfile{CategoricalLyapunov/ConverseSystems.lean}
+
+The converse asks that every stable equilibrium have a Lyapunov certificate on the dynamics.
+\Cref{thm:cl-t2} already gives a Lyapunov morphism $V$ for the flow.
+The remaining work is to move the decrescent condition $V\comp\phi\le V\comp\pi_E$ from the flow to the system $\Fn V\comp f\le\zs{R}\comp V$.
+This step is a differentiation at time $0$.
+Section 7 of Paper II adds three axioms to perform it.
+
+\begin{definition}[$T$-complete system; Definition 6.2 of Paper II]
+A system $f:A\to\Fn A$ is \textbf{$T$-complete} when every initial condition $g:B\to A$ has exactly one solution $\gamma:T\times B\to A$ of $f$ with $\gamma(0,b)=g(b)$.
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting.IsComplete}
+\end{definition}
+
+\begin{definition}[Converse setting; Definition 7.1 of Paper II]
+A \textbf{converse setting} is a monoidal setting with three more axioms.
+\begin{enumerate}[label=(D\arabic*),start=7]
+\item The stationary system $\zs{1}$ on the terminal object is a unit for the laxator, on both sides.
+\item The system $\zs{1}$ is $T$-complete.
+\item The functor $\Fn$ preserves the order of every $\Hom(A,R)$.
+\end{enumerate}
+\lean{LeanInterp.CategoricalLyapunov.ConverseSetting}
+\end{definition}
+
+Axiom D8 says that the unique map $T\to1$ solves $\zs{1}$.
+Written out, this is $\Fn(!_T)\comp\clock=\zs{1}\comp{!_T}$.
+\lean{LeanInterp.CategoricalLyapunov.ConverseSetting.clock_comp_toUnit}
+
+\begin{lemma}[Lemma 7.3 of Paper II]
+The projection $\pi_X:T\times X\to X$ is a morphism of systems $L_X\to\zs{X}$.
+\lean{LeanInterp.CategoricalLyapunov.ConverseSetting.projection_isSolution}
+\end{lemma}
+Write $\pi_X$ as $!_T\times\id_X$ followed by the unitor.
+Naturality of the laxator, the identity above, and the unit axiom D7 turn $\Fn\pi_X\comp L_X$ into $\zs{X}\comp\pi_X$.
+
+\begin{lemma}[Lemma 7.6 of Paper II]
+Let $\phi$ solve $f$ and let $V\comp\phi\le V\comp\pi_E$.
+Then $\Fn V\comp f\le\zs{R}\comp V$.
+\lean{LeanInterp.CategoricalLyapunov.ConverseSetting.systemDecrescent_of_flowDecrescent}
+\end{lemma}
+Apply $\Fn$ to the flow inequality, which preserves it by D9, and precompose with $L_E\comp\iota_0$.
+The left side becomes $\Fn V\comp D\phi=\Fn V\comp f$.
+The right side becomes $\Fn V\comp\zs{E}=\zs{R}\comp V$ by Lemma 7.3 and the naturality of $0$.
+
+\begin{theorem}[Theorem 7.7 of Paper II]\label{thm:cl-77}
+Let $R$ have local suprema that commute with whiskering, and let $\phi$ be a flow that solves $f$.
+If $x^*$ is a stable equilibrium of $\phi$, there is a positive definite $V$ with $\Fn V\comp f\le\zs{R}\comp V$.
+\lean{LeanInterp.CategoricalLyapunov.ConverseSetting.exists_lyapunov_system}
+\end{theorem}
+Take $V=\sup_T\nrm{\phi}$ from \cref{thm:cl-t2} and apply Lemma 7.6.
+Paper II builds the solution flow as the integral $\int f$ of a $T$-complete system.
+We take the flow as a hypothesis.
+The construction of $\int f$ is open (\cref{sec:cl-open}).
+The diagram shows how the four main theorems connect.
+\[
+\begin{tikzcd}[column sep=4.2em,row sep=large]
+  \Fn V\comp f\le\zs{R}\comp V \arrow[r,"\text{Thm 5.10}",shift left] &
+  V\comp\phi\le V\comp\pi_E \arrow[l,"\text{Lemma 7.6}",shift left] \arrow[r,"\text{Thm 1}",shift left] &
+  x^*\text{ stable} \arrow[l,"\text{Thm 2}",shift left]
+\end{tikzcd}
+\]
+Every arrow keeps $V$ positive definite.
+The left pair needs $\phi$ to solve $f$, and the right-to-left arrows need local suprema in $R$.
+
+\section{Discrete-time systems}\label{sec:cl-discrete-systems}
+
+\leanfile{CategoricalLyapunov/DiscreteSystems.lean}
+
+We check that one family of systems meets every axiom of Paper II.
+A coalgebra of the identity functor on sets is a map $f:E\to E$, a discrete-time system.
+
+\begin{example}[Examples 4.7 and 5.3 of Paper II]
+Take $\Fn$ the identity functor, $T=\N$, $R=\Rnn$ and a metric space $E$.
+The unit clock is $n\mapsto n+1$.
+The stable system, the stationary systems and the laxator are identities.
+The comparison lemma says that a nonincreasing sequence stays below its first term.
+These data form a minimal setting, a monoidal setting and a converse setting.
+The order of $\Rnn$ is pointwise.
+For every $F:E\to E$, the flow $F^k$ is a trajectory flow of $F$ and a solution of $F$.
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discreteDynamicSetting}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discreteMonoidalSetting}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discreteConverseSetting}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.nnreal_pointwiseOrder}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discreteFlow_isTrajectoryFlow}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discreteFlow_isSolution}
+\end{example}
+
+\begin{corollary}[Theorems 4.5, 5.10 and 7.7 in discrete time]
+Let $F:E\to E$ and $x^*\in E$.
+\begin{enumerate}
+\item If $V$ is positive definite at $x^*$ and $V(Fy)\le V(y)$ for all $y$, then $V$ is a Lyapunov morphism for the flow $F^k$. This follows from Theorem 4.5 and from Theorem 5.10.
+\item If $x^*$ is discretely stable, some positive definite $V$ has $V(Fy)\le V(y)$ for all $y$.
+\end{enumerate}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discrete_lyapunov_of_dynamics}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discrete_lyapunov_of_system}
+\lean{LeanInterp.CategoricalLyapunov.TypeSetting.discrete_exists_system_lyapunov}
+\end{corollary}
+Each statement applies the general theorem to the settings of the example.
+The check on $F$ alone replaces the check on all iterates $F^k$.
+
+\section{Open problems}\label{sec:cl-open}
+
+\leanfile{CategoricalLyapunov/OpenResults.lean}
+
+Section 6 of Paper II builds the solution flow of a system and proves that it is unique.
+Its proofs use Yoneda arguments for the monoid structure of $T$.
+We state the elementwise content of four results as propositions.
+Nothing proved in the folder depends on them.
+
+\begin{openproblem}[Theorem 6.4 (1) and Lemma 6.6 of Paper II]
+Suppose the unit clock is $T$-complete.
+Show that every $T$-complete system $f$ has a solution that is a flow, the integral $\int f$.
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting.ExistenceOfSolutionFlow}
+\end{openproblem}
+
+\begin{openproblem}[Theorem 6.4 (2) and Lemma 6.12 of Paper II]
+Suppose the derivative of every flow is $T$-complete.
+Show that two flows that solve the same system are equal.
+\lean{LeanInterp.CategoricalLyapunov.MonoidalDynamicSetting.UniquenessOfSolutionFlow}
+\end{openproblem}
+
+\begin{openproblem}[Lemma 7.4 of Paper II]
+Let $\phi$ solve $f$ in a converse setting.
+Show that an equilibrium $x^*$ of $\phi$ is an equilibrium of the system: $\Fn x^*\comp\zs{1}=f\comp x^*$.
+\lean{LeanInterp.CategoricalLyapunov.ConverseSetting.FlowEquilibriumIsSystemEquilibrium}
+\end{openproblem}
+
+\begin{openproblem}[Lemma 7.5 of Paper II]
+Let $f$ be $T$-complete and let $\phi$ solve $f$.
+Show that an equilibrium of the system $f$ is an equilibrium of $\phi$.
+\lean{LeanInterp.CategoricalLyapunov.ConverseSetting.SystemEquilibriumIsFlowEquilibrium}
+\end{openproblem}
+
+\begin{remark}[Not formalized]
+From Paper I we leave out the converse direction of Proposition 3, the Kalman filter of Proposition 4, and Section 5 on enriched categories, Lawvere metric spaces and power sets.
+From Paper II we leave out the functors $\int$ and $D$ and the isomorphism between complete systems and flows (Theorem 6.4, Corollary 6.5).
+We also leave out Lemmas 6.9, 6.10, 6.13, 6.16 and 6.18, and the examples on manifolds, labelled transition systems and Markov kernels (Examples 5.2, 5.4, 5.11, 6.14 and 6.15).
+\end{remark}
+
+\section{Hypotheses we added and errors we found}\label{sec:cl-errata}
+
+\leanfile{CategoricalLyapunov/Errata.lean}
+
+We changed the papers in three places.
+Theorem 7.7 takes the solution flow as a hypothesis instead of building it.
+Proposition 2 uses the squeeze of Definition 8 for ``positive definite''.
+We prove that a Lyapunov morphism forces its point to be an equilibrium, so Theorem 1 needs no separate equilibrium hypothesis.
+
+Four statements of the papers fail as written.
+Each counterexample below meets the papers' definitions in the setting of Section 4 of Paper I: a metric space $E$, time $\N$, and $R=\Rnn$.
+
+\begin{counterexample}[Section 4.1 of Paper I: the squeeze is stronger than positivity]\label{cex:cl-bounded}
+Paper I says that Definition 8 ``is equivalent to $V$ being positive definite in the usual sense'', meaning $V\ge0$ with $V(x)=0$ exactly at $x=x^*$.
+Take $E=\R$ and $V(x)=x^2/(1+x^2)$.
+Then $V\ge0$, $V(x)=0$ exactly at $x=0$, and $V<1$ everywhere.
+No class $\mathcal{K}$ morphism $\underline\alpha$ satisfies $\underline\alpha(\nrm{x})\le V(x)$.
+An order isomorphism of $\Rnn$ is onto, so some $r$ has $\underline\alpha(r)=1$.
+At the point at distance $r$ from $x^*$ the bound would give $1\le V<1$.
+The squeeze forces $V$ to be unbounded.
+\lean{LeanInterp.CategoricalLyapunov.Errata.boundedV}
+\lean{LeanInterp.CategoricalLyapunov.Errata.boundedV_usual}
+\lean{LeanInterp.CategoricalLyapunov.Errata.boundedV_lt_one}
+\lean{LeanInterp.CategoricalLyapunov.Errata.bounded_not_posDef}
+\end{counterexample}
+
+\begin{counterexample}[Proposition 2 of Paper I and Theorem 1.1 of Paper II]\label{cex:cl-weak}
+Proposition 2 asks only that $V\ge0$, that $V(x)=0$ if and only if $x=x^*$, and that $V(Fx)\le V(x)$.
+Take $F(x)=2x$ on $\R$, with fixed point $0$.
+Let $V(0)=0$ and $V(x)=1/(1+x^2)$ for $x\neq0$.
+Then $V$ vanishes only at $0$, and $V(2x)=1/(1+4x^2)\le1/(1+x^2)=V(x)$.
+The fixed point $0$ is not stable, even in the $\varepsilon$-$\delta$ sense.
+With $\varepsilon=1$ and any $\delta>0$, the start $\delta/2$ reaches $2^k\delta/2\ge1$ once $2^k>2/\delta$.
+With the squeeze in place of positivity the proposition holds (\cref{thm:cl-prop2}).
+The same map with $V\equiv1$ also meets the conditions quoted in Theorem 1.1 of Paper II, $V\ge0$ and $V(x)=0$ only if $x=x^*$.
+\lean{LeanInterp.CategoricalLyapunov.Errata.doubleMap}
+\lean{LeanInterp.CategoricalLyapunov.Errata.weakV}
+\lean{LeanInterp.CategoricalLyapunov.Errata.double_not_epsDelta}
+\lean{LeanInterp.CategoricalLyapunov.Errata.weak_lyapunov_not_stable}
+\end{counterexample}
+
+\begin{counterexample}[Footnote 2 of Paper I: Definition 11 is global]\label{cex:cl-epsdelta}
+Paper I says that $\varepsilon$-$\delta$ stability and Definition 11 ``are actually equivalent''.
+Take the piecewise linear map
+\[
+  F(x)=\begin{cases} x/2 & |x|\le1,\\ 2x-3/2 & x\ge1,\\ 2x+3/2 & x\le-1,\end{cases}
+\]
+written in Lean as $F(x)=x/2+\tfrac32\bigl(x-\operatorname{clamp}_{[-1,1]}(x)\bigr)$.
+Orbits that start in $[-1,1]$ never grow in absolute value, so $\delta=\min(\varepsilon,1)$ shows that $0$ is $\varepsilon$-$\delta$ stable.
+The orbit of $2$ is $2,\ 5/2,\ 7/2,\ 11/2,\dots$ and satisfies $F^k(2)\ge2+k/2$.
+No class $\mathcal{K}$ morphism $\alpha$ bounds $\nrm{F^k(2)}\le\alpha(2)$ for all $k$.
+Definition 11 asks that every orbit be bounded in terms of its start, which is a global condition.
+\lean{LeanInterp.CategoricalLyapunov.Errata.clampMap}
+\lean{LeanInterp.CategoricalLyapunov.Errata.clampMap_orbit_two}
+\lean{LeanInterp.CategoricalLyapunov.Errata.clampMap_orbit_small}
+\lean{LeanInterp.CategoricalLyapunov.Errata.eps_delta_not_stable}
+\end{counterexample}
+
+\begin{counterexample}[Examples 4.8 to 4.11 of Paper II: the order on the power set]\label{cex:cl-powerset}
+Axiom D3 asks for a partial order on $\Fn R$.
+For the power set functor the examples use the relation $U\le W$ if and only if $u\le w$ for all $u\in U$ and $w\in W$.
+This relation is not reflexive: for $U=\{0,1\}$ it would need $1\le0$.
+So it is not a partial order on $\mathcal{P}(\Rnn)$.
+The examples only use sets with one element, the deterministic systems, where the relation is the usual order.
+\lean{LeanInterp.CategoricalLyapunov.Errata.setOrder}
+\lean{LeanInterp.CategoricalLyapunov.Errata.powerset_order_not_refl}
+\end{counterexample}
+
+The first three counterexamples show that the textbook conditions the papers quote are weaker than the categorical definitions.
+We therefore posit that the squeeze of Definition 8 and the global bound of Definition 11 are the right hypotheses for the categorical theory.
