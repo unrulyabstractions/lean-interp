@@ -164,8 +164,9 @@ theorem expected_giniSimpson_fall (hM : ∀ i, IsMartingale F P fun t y => M t y
     ∑ y, P y * giniSimpson (M t y) - ∑ y, P y * giniSimpson (M (t + 1) y)
       = ∑ y, P y * ∑ i, (M (t + 1) y i - M t y i) ^ 2 := by
   have hP0 : ∀ y, 0 ≤ P y := fun y => (hP y).le
-  rw [← expect_condExp hP0 (fun z => giniSimpson (M (t + 1) z)) t,
-    ← expect_condExp hP0 (fun z => ∑ i, (M (t + 1) z i - M t z i) ^ 2) t, ← sum_sub_distrib]
+  rw [← expect_condExp (F := F) hP0 (fun z => giniSimpson (M (t + 1) z)) t,
+    ← expect_condExp (F := F) hP0 (fun z => ∑ i, (M (t + 1) z i - M t z i) ^ 2) t,
+    ← sum_sub_distrib]
   refine sum_congr rfl fun y _ => ?_
   rw [condExp_giniSimpson_step hM hP]
   ring

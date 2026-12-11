@@ -386,8 +386,8 @@ theorem expected_shannon_fall (hM : ∀ i, IsMartingale F P fun t y => M t y i)
     ∑ y, P y * shannonEntropy (M t y) - ∑ y, P y * shannonEntropy (M (t + 1) y)
       = ∑ y, P y * klDiv (M (t + 1) y) (M t y) := by
   have hP0 : ∀ y, 0 ≤ P y := fun y => (hP y).le
-  rw [← expect_condExp hP0 (fun z => shannonEntropy (M (t + 1) z)) t,
-    ← expect_condExp hP0 (fun z => klDiv (M (t + 1) z) (M t z)) t, ← sum_sub_distrib]
+  rw [← expect_condExp (F := F) hP0 (fun z => shannonEntropy (M (t + 1) z)) t,
+    ← expect_condExp (F := F) hP0 (fun z => klDiv (M (t + 1) z) (M t z)) t, ← sum_sub_distrib]
   refine sum_congr rfl fun y _ => ?_
   rw [condExp_shannonEntropy_step hM hP hM0]
   ring
