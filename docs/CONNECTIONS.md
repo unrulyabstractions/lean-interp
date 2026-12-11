@@ -1,0 +1,125 @@
+# How the formalizations connect
+
+The papers in this library study one object from different sides: a system whose internals we
+want to explain with a simpler model. We formalize each paper in its own folder. We then connect
+them in two ways. **Shared code** puts a concept used by several papers in one place, in
+`LeanInterp/Common/`. A **bridge** is a theorem that relates the definitions of two papers, in
+`LeanInterp/Bridges/`. A bridge says exactly what it proves. Where two notions differ, the bridge
+proves the difference with a counterexample that meets the hypotheses of both sides.
+
+Every bridge, with its Lean names and status, is listed in
+[`LeanInterp/Bridges/STATUS.md`](../LeanInterp/Bridges/STATUS.md).
+
+## The map
+
+Each arrow is a bridge. Its label names the file in `LeanInterp/Bridges/`, or the paper folder
+that holds it.
+
+```mermaid
+graph LR
+  W["Wanderings<br/>(Rios-Sialer)"]
+  G["CausalAbstraction<br/>(Geiger et al.)"]
+  LT["CompositionalAbstraction<br/>(Lorenz and Tull)"]
+  Z["ConstructiveAbstraction<br/>(Zhu et al.)"]
+  N["AbstractionNetworks<br/>(D'Acunto et al.)"]
+  BV["TextMagnitude<br/>(Bradley and Vigneaux)"]
+  LM["Transformer<br/>(Common.LanguageModel)"]
+  RL["RLForLLM"]
+  RH["RewardHacking"]
+  EX["External libraries<br/>(AI4SLT, RL theory, TorchLean)"]
+
+  W --- |WanderingsGeiger*| G
+  W --- |WanderingsZhu*| Z
+  W --- |CompositionalWanderings| LT
+  W --- |WanderingsNetworks| N
+  W --- |TextMagnitudeWanderings| BV
+  LT --- |CompositionalAbstraction/Causal/Bridge| G
+  Z --- |CausalModels*, ConstructiveAbstraction/Bridge| G
+  N --- |CausalModels*, AbstractionNetworks/Bridge| G
+  BV --- |ProbabilisticModels| LT
+  LM --- |LLMTextMagnitude| BV
+  LM --- |LLMGeiger*| G
+  LM --- |LLMWanderings*| W
+  LM --- |LLMZhu| Z
+  LM --- |LLMLorenzTull| LT
+  BV --- |LLMPolicy*| RL
+  RL --- |RewardHackingOccupancy| RH
+  RH --- |Everitt diagrams| G
+  EX --- |ExternalSLT| G
+  EX --- |ExternalTorchLean| RL
+```
+
+## What each bridge says
+
+### Wanderings and the causal abstraction papers
+
+| Bridge | Headline | File |
+|---|---|---|
+| Geiger, exact abstraction | An exact transformation or constructive abstraction gives a strict Wanderings interpretation, exactly when Geiger's commuting condition holds. | `WanderingsGeiger.lean` |
+| Geiger, interchange | Interchange interventions and activation patching are Wanderings edits. Interchange intervention accuracy is 1 exactly when the defect is zero. | `WanderingsGeigerInterchange.lean` |
+| Geiger, approximation | Geiger's approximation score is 1 minus the expected defect. Under the uniform distribution, approximate abstraction is faithfulness under the mean statistic. | `WanderingsGeigerApprox.lean` |
+| Geiger, ablation | Geiger's ablation bit is the defect of Figure 10. A counterexample shows that defect 1 does not give an abstraction. | `WanderingsGeigerAblation.lean` |
+| Zhu, macro interventions | An implementation of a macro intervention is a study arm. An ill-defined macro intervention leaves a nonzero gap, and Theorem 4 closes it. | `WanderingsZhu.lean` |
+| Zhu, auditing and editing | Auditing is observational faithfulness. Editing is counterfactual faithfulness. The interpretability illusion separates the two. | `WanderingsZhuAuditEdit.lean` |
+| Lorenz and Tull | Downward, upward and component-level abstractions give Wanderings interpretations, strict exactly when the abstraction is exact. | `CompositionalWanderings.lean` |
+| D'Acunto | The spectral distance of Wanderings is computed from D'Acunto's normalized sheaf Laplacian, when no vertex is isolated. With isolated vertices the two differ. | `WanderingsNetworks.lean` |
+| Bradley and Vigneaux | Next-token distributions are the observations of Section 7. The text metric is a Lawvere metric, and top-1 is nearest-neighbour search in it. | `TextMagnitudeWanderings.lean` |
+
+### Between the causal model papers
+
+| Bridge | Headline | File |
+|---|---|---|
+| Linear models | Linear structural causal models are exactly the Geiger models with affine mechanisms. | `CausalModelsLinear.lean` |
+| D'Acunto and Geiger | A constructive linear causal abstraction is a Geiger constructive abstraction exactly when it commutes with the mechanisms. | `CausalModelsCLCA.lean` |
+| Zhu and Geiger | A model of Zhu et al. is a family of Geiger models indexed by the noise. The three linear notions of abstraction agree under commuting, and the reversed chain separates them. | `CausalModelsZhu.lean` |
+| Language models in Lorenz and Tull | A language model is a compositional model in `DStoch`. Coarsening texts gives an abstraction exactly when the next-token kernel is lumpable. | `ProbabilisticModels.lean` |
+
+### The transformer as the model being explained
+
+`Common/LanguageModel.lean` defines `ResidualLM`: an embedding, layers that write into a residual
+stream, and a softmax readout.
+
+| Bridge | Headline | File |
+|---|---|---|
+| Bradley and Vigneaux | A transformer is a language model whose next-token law is the softmax of its logits. The text category and its magnitude apply. | `LLMTextMagnitude.lean` |
+| Geiger | The internals form a Geiger causal model. Patching and steering apply. An exact abstraction at a prompt fixes the next-token law there. | `LLMGeiger*.lean` |
+| Wanderings | Top-1 cannot see a doubling of the logits that the text metric sees. Direct and causal ablation agree only for the last layer. | `LLMWanderings*.lean` |
+| Zhu | A concept edit on the hidden state is ill-defined until a complementary variable is added. | `LLMZhu.lean` |
+| Lorenz and Tull | The forward pass is the token-level kernel. This bridge is nearly trivial, and its STATUS row says so. | `LLMLorenzTull.lean` |
+
+### Reinforcement learning, reward hacking and outside libraries
+
+| Bridge | Headline | File |
+|---|---|---|
+| Language model as a policy | A language model is a policy in a text MDP. Its trajectory law is Proposition 2.9 of Bradley and Vigneaux. The value of the reward `1[text = y]` is `π(y \| x)`. KL-regularized RLHF has the Gibbs optimum. | `LLMPolicy*.lean` |
+| Occupancy measures | The normalized occupancy measure of the shared MDP is a distribution, so Laidlaw et al.'s Theorem 5.1 applies to finite MDPs. | `RewardHackingOccupancy.lean` |
+| Statistical learning theory | Interchange intervention accuracy estimated from `n` samples is within `ε` of the truth except with probability `2 exp(-2 n ε²)`. | `ExternalSLT.lean` |
+| Stochastic approximation | Robbins-Siegmund convergence under Robbins-Monro step sizes, ported from Zhang's library. | `ExternalRLTheory.lean` |
+| TorchLean | Our value function is the fixed point of TorchLean's Bellman operator. TorchLean's terminal states are not finite MDPs. | `ExternalTorchLean.lean` |
+
+### Analogies we did not prove
+
+Some links are analogies, not theorems. `Bridges/STATUS.md` lists each one as such. Examples are
+circuit tracing in Equation 7.13 of Wanderings, which needs an assumed feature factorization, and
+the link between Wanderings' faithfulness gaps and reward hackability.
+
+## Shared code
+
+Each file in `LeanInterp/Common/` imports only Mathlib. The table lists the folders that import
+each file directly.
+
+| File | What it defines | Used by |
+|---|---|---|
+| `DStoch` | Discrete stochastic maps (the Kleisli category of `PMF`) as a Markov category | CompositionalAbstraction, ConstructiveAbstraction, TextMagnitude |
+| `Expectation` | Expected values under discrete distributions | CausalAbstraction, ConstructiveAbstraction, RewardHacking, Bridges |
+| `LawvereMetric` | Distances in `[0, ∞]` with the triangle inequality, symmetry optional | TextMagnitude, Wanderings |
+| `Information` | Shannon, Tsallis, KL, Jensen-Shannon and total variation | TextMagnitude, Wanderings, RLForLLM, RewardHacking |
+| `Spectral` | Courant-Fischer counting, Cauchy interlacing, spectra as multisets | AbstractionNetworks, Wanderings |
+| `GraphLaplacian` | Combinatorial and normalized Laplacians of weighted graphs | AbstractionNetworks, Wanderings |
+| `LinearSCM` | Linear causal models `x = A x + n`, interventions, Stiefel matrices | AbstractionNetworks, ConstructiveAbstraction, Bridges |
+| `MDP` | Finite MDPs, Bellman equations, occupancy measures | RLForLLM, RewardHacking, Bridges |
+| `LanguageModel` | The transformer `ResidualLM` | Bridges |
+
+Geiger et al.'s `CausalModel` in `LeanInterp/CausalAbstraction/CausalModel.lean` is the hub
+causal model. Lorenz and Tull's open models, Zhu et al.'s models, D'Acunto et al.'s linear models,
+Everitt et al.'s influence diagrams and the transformer's internals all map into it.

@@ -1,0 +1,12 @@
+LeanInterp
+Copyright 2026 the LeanInterp contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It contains code ported from the following projects. Each ported declaration names its origin in
+its docstring, and the full license texts are in LeanInterp/External/licenses/.
+
+* rl-theory-in-lean (https://github.com/ShangtongZhang/rl-theory-in-lean), MIT License.
+* lean-stat-learning-theory (https://github.com/YuanheZ/lean-stat-learning-theory),
+  Apache License 2.0.
+* TorchLean (https://github.com/lean-dojo/TorchLean), MIT License.

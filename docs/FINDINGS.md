@@ -1,0 +1,43 @@
+# What formalizing found in the papers
+
+Formalizing a paper forces every step into the open. We list here the main places where a
+printed claim needed a correction. We count a claim as wrong only when a Lean counterexample meets
+every hypothesis the paper states. Smaller items, such as typos, missing hypotheses that the
+proof uses silently, and ambiguous definitions, are in each paper's `STATUS.md`. The last column
+links to that section.
+
+The table gives one Lean name per finding. The STATUS section gives the full list.
+
+## Causal abstraction papers
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Geiger et al. | Definition 8 (an acyclic model has one solution) fails for infinitely many variables. | `acyclic_infinite_two_solutions` | [Findings](../LeanInterp/CausalAbstraction/STATUS.md#findings) |
+| Geiger et al. | The value merge of Example 4 is not a constructive abstraction as stated. | `valueMerge_not_constructive` | [Findings](../LeanInterp/CausalAbstraction/STATUS.md#findings) |
+| Geiger et al. | Theorem 21 needs the identity in the closure; the printed network of Section 2.6 does not compute its closed form; Example 5 is inconsistent; the ablation of Section 3.5 misses a condition; a perfect sparse autoencoder with more features than neurons is not a bijective translation. | see STATUS | [Findings](../LeanInterp/CausalAbstraction/STATUS.md#findings) |
+| Lorenz and Tull | Proposition 67 and Theorem 51 fail in the free copy-discard category under "full". A stronger condition, box-full, gives an exact characterization. | `Examples.FullNotEnough.not_theorem51_cd` | [Findings](../LeanInterp/CompositionalAbstraction/STATUS.md#findings-about-the-paper) |
+| Lorenz and Tull | Proposition 18 needs injectivity; Corollary 30 uses the wrong input; the range in Example 27 should be `[0, 33]`. | see STATUS | [Findings](../LeanInterp/CompositionalAbstraction/STATUS.md#findings-about-the-paper) |
+| Zhu et al. | Theorems 2 and 4 need uniqueness of macro solutions. | `theorem4_needs_macro_uniqueness` | [Errors](../LeanInterp/ConstructiveAbstraction/STATUS.md#errors-and-gaps-in-the-paper) |
+| Zhu et al. | The formula of Theorem 2 is wrong; Theorem 3 should use `≥`; the least-squares claim of Section 7 is false. | see STATUS | [Errors](../LeanInterp/ConstructiveAbstraction/STATUS.md#errors-and-gaps-in-the-paper) |
+| D'Acunto et al. | Lemma 18 fails at `λ = 1`. | `TwoNodesCK.lemma18_fails_at_one` | [Errors](../LeanInterp/AbstractionNetworks/STATUS.md#errors-and-gaps-in-the-paper) |
+| D'Acunto et al. | The covariance formula of Theorem 25 (Eq. 38) fails on networks whose nodes have different degrees. | `Chain.not_eq38` | [Errors](../LeanInterp/AbstractionNetworks/STATUS.md#errors-and-gaps-in-the-paper) |
+| D'Acunto et al. | Theorem 19 fails at `α = 1`, and when an assimilation weight is zero; Theorem 20's forward direction fails; Eq. 33 has a wrong entry; the matrices of Example 5 are not Stiefel. | see STATUS | [Errors](../LeanInterp/AbstractionNetworks/STATUS.md#errors-and-gaps-in-the-paper) |
+
+## Interpretability and language models
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Bradley and Vigneaux | The limit of magnitude as `t → 0` for the uniform model is 1, not negative. | `LanguageModel.limit_uniform_zero_eq_one` | [Errors](../LeanInterp/TextMagnitude/STATUS.md#errors-in-the-paper) |
+| Bradley and Vigneaux | Not every size function has the form `e^{-tx}`. The claim needs a regularity condition, such as continuity. | `exists_size_ne_exp` | [Errors](../LeanInterp/TextMagnitude/STATUS.md#errors-in-the-paper) |
+| Rios-Sialer (Wanderings) | Eight gaps and ambiguities, each with a proposed precise reading. | see STATUS | [Gaps](../LeanInterp/Wanderings/STATUS.md#gaps-and-ambiguities-found-while-formalizing) |
+| RL for LLMs (standard theory) | Dividing GRPO advantages by the group standard deviation biases the gradient, beyond a rescaling. Shown for groups of two. | `stdGrpo_not_proportional` | [STATUS](../LeanInterp/RLForLLM/STATUS.md) |
+
+## Reward hacking
+
+These two claims are being checked again against each paper's full hypotheses. Treat them as
+provisional until `RewardHacking/STATUS.md` records the result.
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Skalse et al. | Theorem 2 and Corollary 3 fail for a set of two policies. They need the policies' occupancy vectors to be non-collinear. | `printed_theorem2_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
+| Karwowski et al. | Theorem 1 fails for angles above `π/2`. The counterexample is in the plane, not yet in an MDP. | `theorem1_fails_above_half_pi` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |

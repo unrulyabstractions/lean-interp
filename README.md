@@ -2,6 +2,30 @@
 
 Lean 4 formalizations of the theory of mechanistic interpretability, built on Mathlib.
 
+Interpretability asks when a simple model explains what a neural network computes. Several papers
+now answer that question with mathematics: causal abstraction, compositional and categorical
+abstraction, sheaves of abstractions, and enriched categories of texts. We formalize these papers
+in Lean, so that every definition is precise and every proof is checked by a computer. We then
+connect them. Shared concepts live in one place, and **bridge** theorems relate the definitions of
+different papers. The library also covers reinforcement learning for language models and the
+theory of reward hacking.
+
+The code is written for readers who know neither Lean nor the papers. Every file opens with a
+plain explanation, and every result cites the paper's numbering.
+
+## Start here
+
+| Document | What it gives you |
+|---|---|
+| [`docs/READING_GUIDE.md`](docs/READING_GUIDE.md) | How to read a Lean file here, and where to start |
+| [`docs/CONNECTIONS.md`](docs/CONNECTIONS.md) | A map of how the papers connect, with the headline of every bridge |
+| [`docs/FINDINGS.md`](docs/FINDINGS.md) | Errors in the papers that formalizing uncovered |
+| [`docs/RELATED_WORK.md`](docs/RELATED_WORK.md) | Other Lean projects adjacent to this one |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | The rules every file follows |
+| [API docs](http://www.unrulyabstractions.com/lean-interp/) | Every definition and theorem, with links between names |
+
+## Papers
+
 | Paper | Lean namespace | Root module |
 |---|---|---|
 | Geiger et al., *Causal Abstraction: A Theoretical Foundation for Mechanistic Interpretability* (arXiv:2301.04709, JMLR 2025) | `CausalAbstraction` | `LeanInterp/CausalAbstraction.lean` |
@@ -13,9 +37,17 @@ Lean 4 formalizations of the theory of mechanistic interpretability, built on Ma
 | Standard RL-for-LLM theory (no single paper): Gibbs variational principle, DPO, policy gradients, GRPO, bridged to Bradley and Vigneaux's language model | `RLForLLM` | `LeanInterp/RLForLLM.lean` |
 | Skalse et al., *Defining and Characterizing Reward Hacking* (arXiv:2209.13085), Karwowski et al., Zhuang and Hadfield-Menell, Laidlaw et al., Manheim and Garrabrant, Everitt et al., Gao et al. (seven papers on reward hacking and Goodhart's law) | `RewardHacking` | `LeanInterp/RewardHacking.lean` |
 
-Each paper has a `STATUS.md` in its folder. It maps every definition and result of the paper to its Lean name and says whether the result is proved.
+Each paper's folder has a `STATUS.md`. It maps every definition and result of the paper to its
+Lean name and says whether the result is proved, open or out of scope.
 
-Related work: other Lean 4 projects adjacent to ours are listed in [`docs/RELATED_WORK.md`](docs/RELATED_WORK.md). Three of them are pinned as submodules in [`external/`](external/README.md), for reference only.
+## Shared code and bridges
+
+| Folder | Contents |
+|---|---|
+| `LeanInterp/Common/` | Concepts used by several papers, defined once: Lawvere metrics, information measures, the Markov category `DStoch`, graph Laplacians and spectra, linear causal models, finite MDPs, and a transformer language model. Each file imports only Mathlib. |
+| `LeanInterp/Bridges/` | Theorems that relate two papers. Where two notions differ, a counterexample shows it. [`Bridges/STATUS.md`](LeanInterp/Bridges/STATUS.md) lists every bridge. |
+| `LeanInterp/External/` | Pieces ported from other Lean libraries, with attribution. |
+| `external/` | Those libraries, pinned as git submodules for reference. They are not built. |
 
 ## Building
 
@@ -24,10 +56,10 @@ lake exe cache get   # download prebuilt Mathlib
 lake build
 ```
 
-## Conventions
+The main branch has no `sorry`, `admit` or new axiom. Every theorem is fully checked.
+`VERIFICATION_LOG.md` records each independent review and its result.
 
-- Every file opens with a module docstring that names the paper section it formalizes and explains the idea in plain words.
-- Every definition and theorem carries a docstring that a reader who knows neither Lean nor the paper can follow. It cites the paper's numbering, for example "Definition 2.4".
-- Names say what a thing is (`interchangeIntervention`, `IsConstructiveAbstraction`), not the paper's single letters.
-- Main carries no `sorry`. A result that is not yet proved is stated as a named `Prop` and listed as open in `STATUS.md`.
-- We reuse Mathlib (measure theory, linear algebra, category theory) rather than redefine what it already has.
+## License
+
+Apache License 2.0. See [`LICENSE`](LICENSE). Code ported from other projects keeps its own
+license, listed in [`NOTICE`](NOTICE).
