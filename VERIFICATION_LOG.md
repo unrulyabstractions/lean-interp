@@ -209,3 +209,11 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
   link in the README depends on the CI docs deploy, checked separately.
 - `FINDINGS.md` marks the two reward-hacking error claims as provisional; the `rh-cleanup` agent
   is re-checking them.
+
+## 2026-12-10 Reward hacking cleanup (branch rh-cleanup, commit ba4f9a1 plus a docstring follow-up)
+
+- WHAT: 24 lint warnings cleared in `RewardHacking/*` and `Bridges/RewardHackingOccupancy.lean` (8 show, 6 unused Fintype in `Goodhart` now `Finite`, 6 long lines, 4 flexible simp); STATUS sections reordered 1 to 7; new `not_isSimplification_of_two`, `printed_corollary3_fails_in_mdp`, `KarwowskiMDPCounterexample.lean` (`karwowski_theorem1_fails_in_mdp`), `steepest_slope_antitone_needs_ascent`, `SkalseMDPSanity.lean`, `LaidlawMDPSanity.lean`, `sanity_rewardHacking`; `IsRewardHacking` now requires `∃ r, IsCorrelatedProxy`.
+- HOW: independent `verifier` agent re-ran `lake build` (rc 0, 18967 jobs), grepped warnings (0) and sorry/axiom (none), elaborated the 9 changed files from source, ran `#print axioms` on 14 names (standard three only), resolved STATUS names (148 resolve; 12 non-names are notation), read the Skalse and Karwowski papers against both counterexamples, checked Definition 4.2 against `IsRewardHacking`, and hand-checked the explicit rewards.
+- RESULT: VERIFIED for all seven checked items. Skalse Theorem 2 and Corollary 3 claim: stands (two policies satisfy every printed hypothesis). Karwowski Theorem 1 claim for θ > π/2: stands in an actual MDP (span Ω convention; under the direction-space convention only θ = π, not formalized). Proposition 3 hypothesis: needed only if steepest ascent may descend from an optimum, so we call it an unstated assumption, not a paper error (wording fixed after the verifier's note, build not repeated for the docstring change: UNVERIFIED by rebuild until the landing build).
+- Not verified: no fresh readability reviewer was run on these changes. `sanity_rewardHacking` uses a hand-picked two-element candidate set. `sanity_theorem1_mdp` uses R₂ = 2 R₁.
+
