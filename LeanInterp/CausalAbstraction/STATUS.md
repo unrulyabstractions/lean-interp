@@ -226,3 +226,6 @@ These are places where the paper's statement needed a change or an extra hypothe
 * Transformers as Geiger models (`Bridges/LLMGeiger*.lean`, rows in `LeanInterp/Bridges/STATUS.md`): the
   residual stream is a causal model, patching a layer gives the source's logits, and an exact
   abstraction onto an algorithm fixes the next-token law on the prompts where it is exact.
+* Méloux et al. (`Bridges/IdentifiabilityGeiger.lean`, rows in `LeanInterp/Bridges/STATUS.md`): a
+  constructive abstraction has Méloux IIA `1` for every variable; the converse fails on a network
+  whose hidden neuron has a value that no input produces.

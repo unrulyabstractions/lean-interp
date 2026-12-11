@@ -744,3 +744,17 @@ The layer is `LeanInterp/BehaviorDynamics/`; its own `STATUS.md` lists the five 
 | A membership indicator of a `LearningInTheLimit` language is a behavior; probability shift and forking mass | `membershipBehavior`, `membership_probability_shift_le`, `membership_forking_mass` | `BehaviorDynamics.lean` | proved |
 | The Homogenization default behavior `textDefault` is the conditional expectation `condExp` on the root's terminating states | `TextDefaultIsCondExp` | `BehaviorDynamics.lean` | stated, open |
 | The mass off the argmax set under iterated tilting is a categorical `DiscreteLyapunov` function at the point mass on a unique maximizer, with `ε`-`δ` stability in the metric balls | `xeno_discreteLyapunov`, `xeno_epsilon_delta_stable` | `BehaviorDynamicsLyapunov.lean` | proved, unique maximizer, `t ≥ 0` |
+
+## Méloux et al. (identifiability) and Geiger et al. (causal abstraction)
+
+`Identifiability` is Méloux, Maniu, Portet and Peyrard, *Everything, Everywhere, All at Once: Is
+Mechanistic Interpretability Identifiable?* (ICLR 2025, arXiv:2502.20914). `Geiger` is Geiger et
+al., *Causal Abstraction* (arXiv:2301.04709).
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A Geiger model with input interventions is a Méloux system: run on `x` under forced values `o` by solving under `inp x * o` | `toSystem`, `toSystem_run`, `toSystem_read` | `IdentifiabilityGeiger.lean` | defined |
+| Patching the cell of `k` on an aligned input intervention is aligned and stands for patching `k` | `interventionMap_patch` | `IdentifiabilityGeiger.lean` | proved, assuming a constructive abstraction, unique solutions, aligned inputs and a finite cell |
+| A constructive abstraction (Geiger Def. 33) has Méloux IIA (Def. 6) `1` for every variable, with the cell of `k` as its group and the cell map of the output as read-out | `iia_eq_one_of_constructive` | `IdentifiabilityGeiger.lean` | proved, same hypotheses; all hold in `Toy.goodRead_hypotheses` |
+| The converse fails: IIA `1` for every variable, yet no constructive abstraction, because no input reaches the hidden code `2` | `Toy.iia_one_not_constructive` | `IdentifiabilityGeiger.lean` | counterexample |
+| In the toy network IIA is `1` whatever the reading of the hidden codes; the abstraction is constructive exactly when the unreached code reads `false` | `Toy.iia_eq_one`, `Toy.isConstructive_iff` | `IdentifiabilityGeiger.lean` | proved |

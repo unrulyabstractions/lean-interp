@@ -65,6 +65,7 @@ import LeanInterp.Bridges.FunctorialDynamicsTransformer
 import LeanInterp.Bridges.FunctorialDynamicsLyapunov
 import LeanInterp.Bridges.BehaviorDynamics
 import LeanInterp.Bridges.BehaviorDynamicsLyapunov
+import LeanInterp.Bridges.IdentifiabilityGeiger
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -213,4 +214,7 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   the forking-mass identity.
 * `BehaviorDynamicsLyapunov`: the mass off the argmax set under iterated tilting is a
   `DiscreteLyapunov` function of Ames, Moeller and Tabuada.
+* `IdentifiabilityGeiger`: a Geiger model is a Méloux system. A constructive abstraction has
+  Méloux IIA `1` for every variable. The converse fails: IIA never sees hidden values that no
+  input produces.
 -/

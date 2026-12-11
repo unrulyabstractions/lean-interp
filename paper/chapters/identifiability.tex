@@ -1,0 +1,387 @@
+% Chapter: identifiability. Méloux, Maniu, Portet and Peyrard, "Everything, Everywhere, All at
+% Once: Is Mechanistic Interpretability Identifiable?" (LeanInterp/Identifiability/).
+\chapter{Identifiability of mechanistic explanations}\label{ch:identifiability}
+
+\providecommand{\relu}{\operatorname{relu}}          % max(z, 0)
+\providecommand{\pred}{\operatorname{pred}}          % the bit of a logit: 1 above 1/2
+\providecommand{\err}{\operatorname{err}}            % circuit error (Definition 4)
+\providecommand{\IIA}{\mathrm{IIA}}                  % interchange intervention accuracy
+\providecommand{\NN}{N}                              % a neural network
+\providecommand{\Alg}{A}                             % a candidate algorithm
+\providecommand{\PA}{\mathrm{PA}}                    % parents of a high-level variable
+
+Méloux, Maniu, Portet and Peyrard ask whether a mechanistic explanation of a network is unique.
+An explanation has two parts: an algorithm, the \emph{what}, and a place in the network that runs it, the \emph{where}.
+Interpretability practice searches for one of these parts first and then for the other.
+The question is hard because both searches only check a criterion on data.
+Many explanations may pass the same check.
+The paper answers with counterexamples on a small network that computes XOR.
+It finds several valid circuits, several interpretations of one circuit, several algorithms and several locations for one algorithm.
+
+This chapter follows Sections 2, 3 and 4.3 of the paper and its Appendix A.
+The paper's network has trained weights that it does not print.
+We build an XOR network by hand and prove each of the four failures of identifiability on it.
+We then show that Definition 3 as printed admits almost no interpretation, and we prove the counting argument of Section 4.3.
+A last section relates the paper's test to the causal abstraction of Geiger et al.
+The Lean names live in the namespace \leanname{Identifiability}, except those of \cref{sec:id-bridge}, which live in \leanname{Bridges.IdentifiabilityGeiger}.
+
+\section{Circuits and the circuit error}\label{sec:id-circuits}
+\leanfile{Identifiability/Circuit.lean}, \leanfile{Identifiability/MLP.lean}
+
+A \textbf{computational graph} is a set of nodes with a relation of edges, a set of input nodes and a set of output nodes.
+
+\begin{definition}[Circuit; Definition 1]
+A \textbf{circuit} of a computational graph is a set of nodes and a set of edges between them, drawn from the graph's edges, that contains a path from some input node to some output node.
+\lean{Identifiability.Circuit}
+\end{definition}
+
+\begin{definition}[Circuit error; Definition 4]
+Let $S$ and $g$ be functions on a finite set of inputs $x$.
+The \textbf{circuit error} of $S$ against $g$ is $\err(S,g) = 1-\frac{1}{|x|}\sum_{x\in x}\ind{S(x)=g(x)}$.
+\lean{Identifiability.circuitError}
+\end{definition}
+
+\begin{proposition}
+On a nonempty set of inputs, the circuit error is $0$ exactly when $S$ and $g$ agree on every input.
+\lean{Identifiability.circuitError_eq_zero_iff}
+\end{proposition}
+
+On the empty set the error is $1$, so the hypothesis is needed.
+
+A \textbf{multi-layer perceptron} has neuron layers $0,\dots,d$.
+The neuron $(l+1,i)$ computes $\sigma_l\bigl(b_{l,i}+\sum_j w_{l,i,j}h_{l,j}\bigr)$ from the activations $h_{l,j}$ of the layer below.
+Its graph has an edge from every neuron of a layer to every neuron of the next.
+We run a network under \textbf{forced values}, which replace the activation of chosen neurons.
+We run a circuit as a standalone network by dropping every edge outside it, as the paper's circuit search does.
+A logit $z$ is read as the bit $\pred(z)=\ind{z>1/2}$, and a pair of bits enters the network as two input neurons with values $0$ or $1$.
+\lean{Identifiability.MLP}
+\lean{Identifiability.MLP.state}
+\lean{Identifiability.MLP.circuitState}
+
+\section{Mappings and consistency}\label{sec:id-mappings}
+\leanfile{Identifiability/Mapping.lean}
+
+\begin{definition}[Mapping; Definition 2]
+A \textbf{mapping} $\tau$ from network activations to the variables $A_j$ of an algorithm gives each variable a group of neurons $V_j$ and a surjective map $\tau_j:\R^{V_j}\to\Vals(A_j)$.
+For a network state $h$ we write $\tau_j(h)$ for $\tau_j$ applied to the activations of $V_j$.
+\lean{Identifiability.Mapping}
+\end{definition}
+
+\begin{definition}[Disjointness; Section 2.3]
+A mapping is \textbf{disjoint} when different variables have disjoint groups.
+\lean{Identifiability.Mapping.IsDisjoint}
+\end{definition}
+
+The algorithms of the paper are Boolean circuits.
+A \textbf{gate algorithm} gives each variable $A_j$ a set of parents $\PA_j$ and a gate that computes $A_j$ from its parents.
+\lean{Identifiability.GateAlgorithm}
+
+\begin{definition}[Consistent mapping; Definition 3]
+Let $\NN_j$ compute the activations of $V_j$ from the activations of the parents' groups.
+The mapping is \textbf{consistent as printed} when, for every variable with parents and every activation vector $h$,
+\[
+\tau_j(\NN_j(h)) = \mathrm{gate}_j\bigl((\tau_p(h))_{p\in\PA_j}\bigr).
+\]
+The mapping is \textbf{consistent on a set of states} when this holds for every network state $h$ in the set.
+\lean{Identifiability.ConsistentEverywhere}
+\lean{Identifiability.ConsistentOn}
+\end{definition}
+
+The paper's interpretation search checks the square on the states that the data produce.
+The printed form implies the form on data (\leanname{ConsistentEverywhere.consistentOn}).
+Swapping the two values of a variable in both the gates and the mapping preserves consistency (\leanname{ConsistentOn.relabel}).
+This is the relabeling that the paper's search ignores.
+
+\section{Interchange interventions}\label{sec:id-interchange}
+\leanfile{Identifiability/Interchange.lean}
+
+Appendix A describes networks and algorithms in one notation.
+We call a \textbf{system} anything that runs on an input under forced values and returns the value of every variable.
+Its \textbf{value reading} $S[x,\cdot]$ is the run on $x$ with nothing forced.
+
+\begin{definition}[Interchange intervention; Definition 5]
+Let $b$ and $s$ be inputs and $K$ a set of variables.
+The \textbf{interchange intervention} runs the system on the base $b$ while the variables in $K$ take their values $S[s,K]$ from the source $s$.
+\lean{Identifiability.System.interchange}
+\end{definition}
+
+\begin{definition}[IIA; Definition 6]
+Let $\Alg$ be an algorithm with finitely many inputs, $\NN$ a network, and $e$ the encoding of the algorithm's inputs as network inputs.
+The \textbf{interchange intervention accuracy} of a mapping $\tau$ for the variable $A_k$ is
+\[
+\IIA(\NN,\Alg,A_k,\tau)=\frac{1}{|\mathrm{In}|^2}\sum_{b,s}\ind{\Alg^{A_k\leftarrow s}[b,A_{\mathrm{out}}] = \tau_{\mathrm{out}}\bigl(\NN^{V_k\leftarrow e(s)}[e(b)]\bigr)}.
+\]
+A mapping is \textbf{perfect} when its IIA is $1$ for every intermediate variable.
+\lean{Identifiability.iia}
+\lean{Identifiability.iiaOf}
+\lean{Identifiability.IsPerfectMapping}
+\end{definition}
+
+\begin{proposition}[Section 2.3]
+IIA is $1$ exactly when every interchange intervention gives the same output on the algorithm and on the network.
+\lean{Identifiability.iia_eq_one_iff}
+\lean{Identifiability.isPerfectMapping_iff}
+\end{proposition}
+
+\begin{proposition}
+IIA for $A_k$ depends on the mapping only through the group $V_k$ and the read-out $\tau_{\mathrm{out}}$ of the output.
+\lean{Identifiability.iiaOf_eq_of_group_eq}
+\end{proposition}
+
+The proof is a rewrite: the formula reads no other part of $\tau$.
+So IIA never checks that $\tau_k$ reads the value of $A_k$.
+
+\section{Identifiability and the two strategies}\label{sec:id-strategies}
+\leanfile{Identifiability/Strategies.lean}
+
+\begin{definition}[Identifiability; Section 2.4]
+A notion of validity on explanations is \textbf{identifiable} when at most one explanation is valid.
+\lean{Identifiability.Identifiable}
+\end{definition}
+
+\begin{definition}[The two strategies; Section 2.3]
+The \textbf{where-then-what} strategy accepts a circuit with circuit error $0$ together with a gate algorithm and a mapping that interpret it.
+The interpretation uses the circuit's neurons as single-neuron groups, takes parents along the circuit's edges, and is consistent on the circuit's states on the data.
+The \textbf{what-then-where} strategy accepts a candidate algorithm together with a perfect mapping.
+\lean{Identifiability.WhereThenWhat}
+\lean{Identifiability.WhatThenWhere}
+\end{definition}
+
+\section{XOR needs a hidden layer}\label{sec:id-perceptron}
+\leanfile{Identifiability/Perceptron.lean}
+
+Section 3 starts from a classical fact: an MLP needs at least two layers to compute XOR.
+
+\begin{theorem}[Section 3]
+Let a network have two input neurons, no hidden layer and a monotone activation.
+Its prediction at the output neuron is not $a\oplus b$ on all four pairs of bits.
+\lean{Identifiability.MLP.not_xor_of_depth_one}
+\lean{Identifiability.not_xor_of_monotone}
+\end{theorem}
+
+The pre-activations satisfy $z(0,0)+z(1,1)=z(0,1)+z(1,0)$.
+So the smaller of $z(0,1)$ and $z(1,0)$ lies below $z(0,0)$ or below $z(1,1)$, and a monotone read-out cannot label it $1$ while labelling both of the others $0$.
+The network with weights $1$, bias $0$ and ReLU meets the hypotheses and computes OR (\leanname{orNet_hypotheses}).
+
+\section{Four failures of identifiability on one network}\label{sec:id-xor}
+\leanfile{Identifiability/XorNetwork.lean},
+\leanfile{Identifiability/XorCircuits.lean},\\
+\leanfile{Identifiability/XorInterpretations.lean},\\
+\leanfile{Identifiability/XorAlignments.lean}
+
+\begin{definition}[The XOR network]
+The network has layer widths $(2,2,2,1)$ and inputs $a,b$.
+Layer 1 computes $g=\relu(a+b)$ and $k=\relu(a+b-1)$.
+Layer 2 computes $g'=\relu(g-k)$ and $k'=\relu(k)$.
+The output is the linear logit $y=g'-2k'$.
+\lean{Identifiability.xorNet}
+\end{definition}
+
+On the inputs $(0,0)$, $(0,1)$, $(1,0)$ and $(1,1)$ the logit is $0$, $1$, $1$ and $-1$.
+At $(1,1)$ the hidden activations are $g=2$, $k=1$, $g'=1$ and $k'=1$.
+The prediction is $a\oplus b$ (\leanname{xorNet_predict}).
+
+\begin{theorem}[Question (i): the circuit is not unique]
+The full circuit and the circuit without the edge $k\to g'$ both have circuit error $0$ on the four inputs.
+\lean{Identifiability.circuit_not_identifiable}
+\lean{Identifiability.fullCircuit_isPerfect}
+\lean{Identifiability.cutCircuit_isPerfect}
+\end{theorem}
+
+Without the edge, $g'=\relu(g)$.
+At $(1,1)$ this gives $g'=2$, $k'=1$ and $y=0$, which still predicts $0$.
+
+We interpret the full circuit with the threshold $1/2$ on every neuron.
+On the data, $g$ reads as $a\lor b$, $k$ as $a\land b$, $g'$ as $a\lor b$, $k'$ as $a\land b$ and $y$ as $a\oplus b$.
+The parents $(g,k)$ of $g'$ take the bit patterns $(0,0)$, $(1,0)$ and $(1,1)$ on the data, never $(0,1)$.
+
+\begin{theorem}[Question (ii): the interpretation is not unique; Table 1]
+Give $g'$ any gate that returns $0$ on $(0,0)$ and $1$ on $(1,0)$ and $(1,1)$, and give the other neurons the gates above, with $y = g' \land \lnot k'$.
+The result is consistent with the threshold mapping on the data.
+Both OR and the projection onto the first argument qualify, and they are different algorithms.
+\lean{Identifiability.xorGates_isInterpretation}
+\lean{Identifiability.interpretation_not_identifiable}
+\lean{Identifiability.whereThenWhat_not_identifiable}
+\end{theorem}
+
+This is the difference between rows 1 and 3 of the paper's Table 1, where one neuron reads as OR or as $A$.
+
+The what-then-where strategy tests the two formulas of Table 2.
+Formula 1 is $P=A\lor B$, $Q=\lnot(A\land B)$ and $Y=P\land Q$.
+Formula 2 is $P=A\land B$, $Q=\lnot(A\lor B)$ and $Y=\lnot(P\lor Q)$.
+Each mapping puts $A$, $B$ and $Y$ on the input and output neurons, and $P$ and $Q$ on one hidden neuron each, read above or below $1/2$.
+\lean{Identifiability.formula1}
+\lean{Identifiability.formula2}
+\lean{Identifiability.pqMapping}
+
+\begin{theorem}[Perfect mappings]
+Formula 1 has perfect mappings with $(P,Q)$ on $(g',k')$ and on $(g,k)$.
+Formula 2 has a perfect mapping with $(P,Q)$ on $(k',g')$.
+All three are disjoint.
+\lean{Identifiability.formula1_perfect_upper}
+\lean{Identifiability.formula1_perfect_lower}
+\lean{Identifiability.formula2_perfect_upper}
+\lean{Identifiability.perfect_mappings_isDisjoint}
+\end{theorem}
+
+Each proof expands both forward passes on the sixteen pairs of base and source.
+Patching $g'$ in the network changes only the left input of the output, which is what patching $P$ does in Formula 1.
+
+\begin{theorem}[Questions (iii) and (iv)]
+The algorithm is not unique: Formulas 1 and 2 both have perfect mappings.
+The location of one algorithm is not unique: Formula 1 has perfect mappings that put $P$ on $g'$ and on $g$.
+So the what-then-where strategy is not identifiable.
+\lean{Identifiability.algorithm_not_identifiable}
+\lean{Identifiability.location_not_identifiable}
+\lean{Identifiability.whatThenWhere_not_identifiable}
+\end{theorem}
+
+\begin{counterexample}[A perfect mapping that misreads its variable]
+Put $(P,Q)$ on $(g',k')$ and read $P$ as $1$ below $1/2$.
+On the input $(1,0)$ the neuron $g'$ holds $1$, so the mapping reads $P=0$, while Formula 1 has $P=A\lor B=1$.
+The mapping is still perfect, since IIA never reads $\tau_P$.
+\lean{Identifiability.formula1_misread}
+\end{counterexample}
+
+\section{Definition 3 as printed}\label{sec:id-literal}
+\leanfile{Identifiability/LiteralConsistency.lean}
+
+Definition 3 asks the square to commute on all of $\R^{|V_{\PA_j}|}$.
+The interpretation search checks it only on the data.
+We show that the printed form rules out almost every mapping.
+
+\begin{lemma}
+If every translate $u\mapsto\psi(u+t)$ of a function $\psi$ on $\R$ lies in one finite set, then $\psi$ is constant.
+\lean{Identifiability.const_of_finite_translates}
+\end{lemma}
+
+With $n$ translates in the set, the pigeonhole principle gives for each $t$ a period $kt$ with $1\le k\le n$.
+Then $t=(n!/k)\cdot(kt/n!)$ is a period too, so every real number is a period.
+
+\begin{theorem}[The printed square forces a constant read-out]
+Let a neuron compute $\sigma\bigl(\sum_i w_ih_i+c\bigr)$ from its parents, with two parents of nonzero weight.
+Let the parents be read by any maps $S_i$, the neuron by $\tau$, and let $\mathrm{gate}$ be any gate.
+If $\tau\bigl(\sigma(\sum_i w_ih_i+c)\bigr)=\mathrm{gate}\bigl((S_i(h_i))_i\bigr)$ for every $h$, then $\tau(\sigma(z+c))$ does not depend on $z$.
+\lean{Identifiability.literal_consistency_forces_constant}
+\end{theorem}
+
+Fix all parents but two, $p$ and $q$.
+As $h_q$ varies, the read-out is a translate of one function of $h_q$, and the gate allows only finitely many such functions.
+Moving $h_p$ shifts the translate over all of $\R$, so the lemma applies.
+With one nonzero weight the square can commute for a read-out that is not constant (\leanname{literal_consistency_one_weight}).
+
+\begin{corollary}
+No mapping of the full circuit of the XOR network with single-neuron groups is consistent as printed.
+The paper's interpretations of \cref{sec:id-xor} are consistent on the data but not as printed.
+\lean{Identifiability.xorNet_not_consistentEverywhere}
+\lean{Identifiability.orInterpretation_not_consistentEverywhere}
+\end{corollary}
+
+The output computes $y=g'-2k'$, so the printed square makes the read-out of $y$ constant.
+Definition 2 asks it to be surjective onto two values.
+
+\section{Towards larger models}\label{sec:id-composition}
+\leanfile{Identifiability/Composition.lean}
+
+Section 4.3 cuts an MNIST network into two halves and finds 3,209 valid circuits of the second half.
+It argues that each extends a valid circuit of the first half to a valid circuit of the whole network.
+
+\begin{theorem}[Section 4.3]
+Let a network compute $f_2\comp f_1$.
+Let $c_1$ be a circuit of the first half that reproduces $f_1$ exactly on the data.
+Gluing $c_1$ to any circuit of the second half that is valid on the first half's outputs gives a valid circuit of the whole network.
+If gluing is injective, the whole network has at least as many valid circuits as the second half.
+\lean{Identifiability.glue_valid}
+\lean{Identifiability.encard_valid_le}
+\end{theorem}
+
+The whole first half is an exact circuit of itself, so the case of a first half with no valid circuit does not arise.
+A toy pair of halves with two valid second-half circuits out of three checks the hypotheses (\leanname{encard_valid_le_example}).
+
+\begin{counterexample}[Exactness is needed]
+Let the first half output $1$ on a single input and let a first-half circuit output $0.9$.
+Both predict $1$.
+A second-half circuit that outputs $1$ exactly above $0.95$ is valid on the true output, yet the glued circuit predicts $0$.
+\lean{Identifiability.glue_needs_exact}
+\end{counterexample}
+
+\begin{counterexample}[Valid circuits need not split]
+Cut the XOR network after layer 2.
+The circuit without the edge $k\to g'$ is valid for the whole network, but at $(1,1)$ its first half gives $g'=2$ where the network gives $1$.
+\lean{Identifiability.cutCircuit_first_half_not_exact}
+\end{counterexample}
+
+So the argument gives a lower bound that need not count every valid circuit.
+
+\section{Links to causal abstraction}\label{sec:id-bridge}
+\leanfile{Bridges/IdentifiabilityGeiger.lean}
+
+A causal model of Geiger et al. with an input intervention for each input is a system.
+It runs on the input $x$ under forced values $o$ by solving the model under the hard intervention that fixes the input and then $o$.
+\lean{Bridges.IdentifiabilityGeiger.toSystem}
+
+\begin{theorem}[Constructive abstraction gives perfect IIA]
+Let $\High$ be a constructive abstraction of $\Low$ (Definition 33 of Geiger et al.), with unique solutions under every hard intervention.
+Let each input intervention of $\Low$ be aligned and stand for the input intervention of $\High$.
+Then for every high-level variable with a finite cell, the IIA of Definition 6 is $1$.
+Its group is the cell, and the output is read through the cell map of the output.
+\lean{Bridges.IdentifiabilityGeiger.iia_eq_one_of_constructive}
+\end{theorem}
+
+Patching the cell of $A_k$ on top of an aligned input stays aligned and stands for patching $A_k$ (\leanname{interventionMap_patch}).
+The commuting square of the constructive abstraction then gives the output.
+
+\begin{counterexample}[Perfect IIA without constructive abstraction]
+A network has an input bit $x$, a hidden neuron $m=\ind{x}\in\{0,1,2\}$ and an output $y=\ind{m=1}$.
+The algorithm copies $x$ to $P$ and $P$ to $y$.
+Read $m$ as $P$ through a surjective map $r:\{0,1,2\}\to\{0,1\}$.
+IIA is $1$ for every variable and every $r$.
+The abstraction is constructive exactly when $r(2)=0$, given $r(0)=0$ and $r(1)=1$.
+With $r(m)=\ind{m\neq 0}$, fixing $m=2$ makes the network output $0$ while the aligned intervention $P=1$ makes the algorithm output $1$.
+\lean{Bridges.IdentifiabilityGeiger.Toy.iia_one_not_constructive}
+\lean{Bridges.IdentifiabilityGeiger.Toy.iia_eq_one}
+\lean{Bridges.IdentifiabilityGeiger.Toy.isConstructive_iff}
+\end{counterexample}
+
+No input drives $m$ to $2$, so no interchange intervention tests that value.
+With $r(m)=\ind{m=1}$ every hypothesis of the theorem holds (\leanname{Toy.goodRead_hypotheses}).
+
+\section{Hypotheses and errors}\label{sec:id-notes}
+
+\paragraph{Definition 5.}
+The high-level interchange is printed with $\NN[\mathrm{source},A_k]$, a network read at a high-level variable.
+We read it as $\Alg[\mathrm{source},A_k]$, following Geiger et al.
+Definition 5 types the inputs as $\R^{|V_j|}$, and Definition 6 feeds high-level inputs to the network.
+We add the encoding $e$ of high-level inputs as network inputs.
+The printed term also admits the reading $\tau_k(\NN[e(\mathrm{source}),V_k])$, which we do not formalize.
+
+\paragraph{Intermediate read-outs.}
+IIA never reads the maps $\tau_k$ of intermediate variables.
+A perfect mapping can misread its variable on the data (\cref{sec:id-xor}).
+This depends on our reading of Definition 5.
+Under the second reading, IIA reads $\tau_k$, and the misreading mapping fails on base and source $(0,0)$.
+
+\paragraph{Definition 3.}
+On all of $\R^{|V_{\PA_j}|}$, Definition 3 forces a constant read-out at every neuron with two weighted parents (\cref{sec:id-literal}).
+We use the form on data for questions (i) and (ii), as the paper's search does.
+The argument needs the total read-out maps of Definition 2.
+With the partial maps of Figure 1 the square can commute, for example when the parents are read only near $0$ and $1$.
+
+\paragraph{Partial maps.}
+Figure 1 describes a feature that leaves some activations unassigned, while Definition 2 gives a total map.
+We follow Definition 2.
+
+\paragraph{Minimal mappings.}
+Section 3 calls a perfect mapping minimal when no other mapping has larger images.
+That wording describes maximality.
+We do not formalize minimality.
+
+\paragraph{Section 4.3.}
+The bound needs a first-half circuit that reproduces the first half's activations exactly.
+A valid circuit of the whole network need not split into valid halves.
+
+\paragraph{The network.}
+We prove questions (i) to (iv) on a hand-built network of widths $(2,2,2,1)$.
+The paper's network has hidden layers of width 3 and trained weights.
+The claims are existential, so one network refutes identifiability.
+The counts of Sections 3 and 4 and the 56 formulas of depth 3 depend on trained weights and on counting conventions, and we leave them out.
