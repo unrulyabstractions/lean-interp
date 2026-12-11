@@ -1,0 +1,284 @@
+% Chapter: hallucination-rates. Covers LeanInterp/HallucinationRates/ and the bridge to LearningInTheLimit.
+\chapter{Hallucination rates in language generation}\label{ch:hallucination-rates}
+
+% Local notation for this chapter.
+\providecommand{\Gen}{\mathsf{G}}                  % a generator
+\providecommand{\Err}{W}                           % the set of wrong time steps
+\providecommand{\Cor}{V}                           % the set of correct time steps
+\providecommand{\Ray}{P}                           % an infinite path of a tree
+\providecommand{\blk}{B}                           % the block of strings every language on a path contains
+\providecommand{\pool}{A}                          % the pool of strings from which a language takes a few
+\providecommand{\Cz}{\mathcal{C}_0}                % the rate-zero collection
+\providecommand{\Cb}{\mathcal{C}_\beta}            % the collection of rate beta
+\providecommand{\upd}{\overline{\mu}}              % upper density
+\providecommand{\lowd}{\underline{\mu}}            % lower density
+\setlength{\emergencystretch}{3em}
+
+A language model sometimes writes a false sentence among true ones.
+Kleinberg and Mullainathan model this setting as a game and ask for a generator that makes only finitely many mistakes.
+Panigrahi, Wei and Zhang relax the demand.
+They allow infinitely many mistakes and ask only that the mistakes become a small fraction of all steps.
+The hard question is whether this relaxation adds power, and whether the rate of mistakes then sorts collections of languages into a strict hierarchy.
+This chapter covers their results with one tool: an adversary that adapts to the generator and grows a path in a tree.
+We prove that rate zero is strictly stronger than finite error, that the hierarchy by rate is strict, and that some collections cannot be generated at any rate.
+We also prove the Kleinberg and Mullainathan theorem for countable collections, which is the baseline.
+Two results on breadth with hallucination and two results without repetition are stated and left open.
+
+\section{The model}\label{sec:hr-model}
+
+\leanfile{HallucinationRates/Basic.lean}
+
+A \textbf{language} is a set of strings, and a \textbf{collection} $\mathcal C$ is a set of languages.
+An adversary secretly picks a target $K\in\mathcal C$ and shows its strings one at a time.
+The adversary never repeats a string, and every string of $K$ eventually appears.
+We call such a list $e=(x_1,x_2,\dots)$ an \textbf{enumeration} of $K$.
+\begin{definition}[Enumeration]
+A sequence $e$ is an enumeration of $K$ if it is injective and its range is $K$.
+\lean{HallucinationRates.IsEnumeration}
+\end{definition}
+
+After $t$ examples a \textbf{generator} names a string $z_t$ that is not among $x_1,\dots,x_t$.
+\begin{definition}[Generator; Definition 2.1]
+A generator $\Gen$ maps each finite list of strings to a string that is not in the list.
+\lean{HallucinationRates.Generator}
+\end{definition}
+The step $t$ is \textbf{correct} if $z_t\in K\setminus\{x_1,\dots,x_t\}$, and \textbf{wrong} otherwise.
+Let $\Err_t$ be the set of wrong steps among $1,\dots,t$.
+\begin{definition}[Correct step, wrong steps]
+\lean{HallucinationRates.Correct}
+\lean{HallucinationRates.errorCount}
+\end{definition}
+
+Kleinberg and Mullainathan ask that all steps from some time on are correct.
+Panigrahi, Wei and Zhang ask that the fraction of wrong steps is small in the limit.
+\begin{definition}[Finite error and $\beta$-generation; Definitions 2.2 and 2.4]
+A generator \textbf{generates $K$ with finite error} if for every enumeration of $K$ some time $N$ exists such that all steps $t\ge N$ are correct.
+A generator \textbf{$\beta$-generates} $\mathcal C$ in the limit if for every $K\in\mathcal C$ and every enumeration of $K$,
+\[
+\limsup_{t\to\infty}\frac{|\Err_t|}{t}\le\beta.
+\]
+A collection is \textbf{generatable with finite error}, respectively \textbf{$\beta$-generatable}, if one generator does this for every member.
+\lean{HallucinationRates.Generator.FiniteError}
+\lean{HallucinationRates.GeneratableFiniteError}
+\lean{HallucinationRates.Generator.RateAtMost}
+\lean{HallucinationRates.BetaGeneratable}
+\end{definition}
+We use the literal $\limsup$ of the definition.
+It is equivalent to an explicit bound.
+\begin{lemma}[Lemma 2.5, in the form we use]
+A generator $\beta$-generates $\mathcal C$ if and only if for every target, every enumeration and every $\varepsilon>0$ there is a time after which $|\Err_t|\le(\beta+\varepsilon)t$.
+\lean{HallucinationRates.rateAtMost_iff}
+\lean{HallucinationRates.limsup_errorFraction_le_iff}
+\end{lemma}
+Finite error is the case of rate zero, since at most a fixed number of steps are wrong.
+\begin{proposition}\label{prop:hr-finite-rate-zero}
+A collection generatable with finite error is $\beta$-generatable for every $\beta\ge0$.
+\lean{HallucinationRates.Generator.FiniteError.rateAtMost_zero}
+\lean{HallucinationRates.betaGeneratable_of_finiteError}
+\end{proposition}
+
+\subsection{The baseline: countable collections}
+
+\leanfile{HallucinationRates/KMCountableProof.lean}
+
+\begin{theorem}[Kleinberg and Mullainathan]\label{thm:hr-km}
+Every countable collection of infinite languages over an infinite universe is generatable with finite error.
+\lean{HallucinationRates.generatableFiniteError_of_countable}
+\lean{HallucinationRates.kmCountable}
+\end{theorem}
+\begin{proof}[Proof idea]
+List the collection as $L_0,L_1,\dots$.
+After $t$ examples, $L_i$ is \emph{consistent} if it contains all of them.
+It is \emph{critical} if it is consistent and a subset of every consistent $L_j$ with $j<i$.
+The generator names an unseen string of the last critical language among the first $t+1$.
+Fix a target $L_z$.
+Every earlier $L_j$ that is not a superset of $L_z$ becomes inconsistent.
+From then on $L_z$ is critical, and every later critical language is a subset of $L_z$.
+\lean{HallucinationRates.kmGenerator}
+\end{proof}
+\begin{corollary}
+A collection that is not generatable with finite error is uncountable.
+\lean{HallucinationRates.not_countable_of_not_generatableFiniteError}
+\end{corollary}
+Every separating collection below is therefore uncountable.
+
+\section{Rate zero is strictly stronger than finite error}\label{sec:hr-rate-zero}
+
+\leanfile{HallucinationRates/TreeRateZero.lean}\par\noindent
+\leanfile{HallucinationRates/TreeAdversary.lean}\par\noindent
+\leanfile{HallucinationRates/TreeSanity.lean}
+
+Think of the infinite binary tree.
+A node at depth $d$, with the root at depth $1$, owns a \textbf{block} of $d$ strings.
+Each infinite path $\Ray$ from the root gives the language $L_\Ray$ that is the union of the blocks of the nodes on $\Ray$.
+\begin{definition}[The collection $\Cz$]
+$\Cz=\{L_\Ray:\Ray\text{ an infinite path of the binary tree}\}$.
+\lean{HallucinationRates.treeCollection}
+\lean{HallucinationRates.rayLanguage}
+\end{definition}
+Each language is infinite, and different paths give different languages, so $\Cz$ is uncountable.
+\lean{HallucinationRates.rayLanguage_infinite}
+\lean{HallucinationRates.rayLanguage_injective}
+\lean{HallucinationRates.treeCollection_not_countable}
+
+\begin{theorem}[Theorem 1.1]\label{thm:hr-1-1}
+The collection $\Cz$ is $0$-generatable in the limit, but not generatable with finite error.
+\lean{HallucinationRates.theorem_1_1}
+\end{theorem}
+
+\begin{lemma}[Lemma 3.1]\label{lem:hr-tree-upper}
+The generator that names an unseen string of the block of the latest example $0$-generates $\Cz$.
+\lean{HallucinationRates.treeGenerator_rateAtMost_zero}
+\lean{HallucinationRates.treeCollection_betaGeneratable_zero}
+\end{lemma}
+\begin{proof}[Proof idea]
+One string of a block shows that the whole block lies in the target (Lemma 3.2).
+\lean{HallucinationRates.block_subset_of_mem}
+The generator is wrong at time $t$ only if the block of the latest example is already complete.
+Each node completes at most once, the nodes lie on one path, and the blocks along a path have sizes $1,2,3,\dots$.
+So after $t$ steps at most $m$ blocks are complete with $m(m+1)\le 2t$.
+The wrong fraction is at most of order $t^{-1/2}$.
+\end{proof}
+
+\begin{lemma}[Lemma 3.3]\label{lem:hr-tree-lower}
+Against every generator there are a target in $\Cz$ and an enumeration on which the generator is wrong at the end of every stage.
+So $\Cz$ is not generatable with finite error.
+\lean{HallucinationRates.exists_adversary_tree}
+\lean{HallucinationRates.not_generatableFiniteError_treeCollection}
+\end{lemma}
+\begin{proof}[Proof idea]
+The adversary works in stages.
+In stage $i$ it shows the whole block of the current node, which has $i$ strings.
+The generator then names a string $z$.
+The adversary moves to the child of the current node whose subtree does not contain $z$.
+Every later example lies below that child, so $z$ never appears in the target.
+\end{proof}
+
+\section{A hierarchy by hallucination rate}\label{sec:hr-hierarchy}
+
+\leanfile{HallucinationRates/AllInfinite.lean}
+
+At the top of the hierarchy sits a collection that no generator handles at any rate below one.
+\begin{theorem}[Theorem 1.3]\label{thm:hr-1-3}
+The collection of all infinite subsets of $\mathbb N$ is not $\beta$-generatable for any $\beta<1$.
+Against every generator, an adversary makes every step wrong.
+\lean{HallucinationRates.not_betaGeneratable_allInfinite}
+\lean{HallucinationRates.exists_adversary_never_correct}
+\end{theorem}
+\begin{proof}[Proof idea]
+The adversary shows a number larger than every number shown or named so far.
+A string the generator names is smaller than every later example.
+\end{proof}
+
+HIERARCHY_PLACEHOLDER
+
+\section{Breadth}\label{sec:hr-breadth}
+
+\leanfile{HallucinationRates/BreadthDefs.lean}\par\noindent
+\leanfile{HallucinationRates/BreadthAdversary.lean}\par\noindent
+\leanfile{HallucinationRates/BreadthSeparation.lean}
+
+The generator in Kleinberg and Mullainathan may name strings from a tiny part of the target.
+\textbf{Breadth} measures how much of the target the outputs cover.
+Fix an order on the universe, given by a rank that two strings may share.
+List the strings of $K$ in this order as $\ell_1,\ell_2,\dots$.
+Let $O$ be the set of strings the generator ever names.
+\begin{definition}[Densities and breadth; Definition 2.3]
+The \textbf{upper density} and \textbf{lower density} of $O$ in $K$ are
+\[
+\upd(O,K)=\limsup_{n\to\infty}\frac{|O\cap\{\ell_1,\dots,\ell_n\}|}{n},
+\qquad
+\lowd(O,K)=\liminf_{n\to\infty}\frac{|O\cap\{\ell_1,\dots,\ell_n\}|}{n}.
+\]
+A generator \textbf{generates with upper density $\alpha$} if $\upd(O,K)\ge\alpha$ for every target and enumeration, and likewise for lower density.
+A collection is \textbf{$\beta$-generatable with breadth $\alpha$} if one generator $\beta$-generates it and generates with density $\alpha$.
+\lean{HallucinationRates.upperDensity}
+\lean{HallucinationRates.lowerDensity}
+\lean{HallucinationRates.Generator.UpperDensityAtLeast}
+\lean{HallucinationRates.Generator.LowerDensityAtLeast}
+\lean{HallucinationRates.BetaGeneratableWithLower}
+\end{definition}
+Lower density at least $\alpha$ implies upper density at least $\alpha$.
+\lean{HallucinationRates.Generator.LowerDensityAtLeast.upper}
+
+\begin{theorem}[Theorem 1.4]\label{thm:hr-1-4}
+Let $A=\{2^i\}$ be the powers of two in $\mathbb N$, and let $\mathcal C$ be all supersets of $A$.
+Some generator generates $\mathcal C$ with no wrong step.
+For every $\alpha>0$, no generator generates $\mathcal C$ with upper density $\alpha$, whatever the rate of hallucination.
+\lean{HallucinationRates.theorem_1_4}
+\lean{HallucinationRates.supersetsOfPowers_generatableFiniteError}
+\lean{HallucinationRates.not_generatable_with_upper_density}
+\end{theorem}
+\begin{proof}[Proof idea]
+Naming unseen powers of two is always correct.
+Against any generator, the adversary shows at odd steps the smallest number outside $A$ that nobody has shown or named, and at even steps the next power of two.
+Every string the generator names outside $A$ is skipped, so it never lies in the target.
+The generator's outputs in the target lie in $A$, which has density zero in the target.
+The proof uses that outputs of a generator are never examples.
+\end{proof}
+The paper's $A$ is the set of powers of two.
+Sanity checks show that the adversary's target lies in $\mathcal C$ and that the density of $\mathbb N$ in itself is one, so the definitions are not constantly zero.
+\lean{HallucinationRates.sanity_adversary_target}
+\lean{HallucinationRates.upperDensity_self_nat}
+
+\begin{openproblem}[Theorem 1.5]\label{op:hr-1-5}
+For every breadth $\alpha\in[0,\tfrac12]$ and rate $\beta\in(0,1]$ there is a collection that is $\beta$-generatable with lower density $\alpha$, not $\beta'$-generatable for any $\beta'<\beta$, and not $\gamma$-generatable with upper density above $\alpha$ for any $\gamma\le1$.
+We state this as a named claim.
+Its proof needs a variant of the tree of \cref{sec:hr-hierarchy} whose pools are split into bins, and an order built from a partition of $\mathbb N$ into sets of density $2\alpha$, $0$ and $1-2\alpha$ in which two strings may share a rank.
+\lean{HallucinationRates.BreadthHierarchy}
+\end{openproblem}
+
+\section{Generation without repetitions}\label{sec:hr-norep}
+
+\leanfile{HallucinationRates/NoRepetition.lean}\par\noindent
+\leanfile{HallucinationRates/NoRepetitionBreadth.lean}
+
+A generator with a small rate of hallucination can still name many wrong strings, if it repeats correct strings more often than wrong ones.
+A \textbf{generator without repetitions} names a new string at every step on every enumeration of every language of the collection.
+\begin{definition}[Definition 2.6]
+\lean{HallucinationRates.Generator.NoRepeat}
+\lean{HallucinationRates.BetaGeneratableNoRep}
+\end{definition}
+Steps and output strings are then in bijection, so the fraction of wrong steps equals the fraction of wrong strings among the outputs.
+\begin{proposition}
+Without repetitions, the number of wrong steps up to $t$ equals the number of distinct wrong output strings among the first $t$.
+\lean{HallucinationRates.outputAt_injOn}
+\lean{HallucinationRates.errorCount_eq_card_wrong}
+\end{proposition}
+
+\begin{openproblem}[Theorem 1.6]\label{op:hr-1-6}
+For every $\beta\in(0,1]$ there is a collection that is $\beta$-generatable without repetitions but not $\beta'$-generatable without repetitions for any $\beta'<\beta$.
+The paper's collection takes exactly $2q_i-p_i$ strings from the $i$th box of $2q_i$ strings.
+The upper bound needs error bookkeeping stage by stage with $q_i=o(i)$.
+The lower bound needs an adversary that mirrors the generator, declares its first $p_i$ outputs in each box wrong, and reserves a sparse set of cleanup times.
+\lean{HallucinationRates.TheoremOneSix}
+\end{openproblem}
+
+\begin{openproblem}[Theorem 1.7]\label{op:hr-1-7}
+Theorem 1.5 holds without repetitions, with different collections.
+The paper builds three gadget collections, glues two of them by a product, and orders the union of the universes by groups of prescribed density.
+\lean{HallucinationRates.TheoremOneSeven}
+\end{openproblem}
+
+\section{Links to other chapters}\label{sec:hr-bridges}
+
+\leanfile{Bridges/LearningInTheLimitHallucinationRates.lean}
+
+\paragraph{Generation in the limit.}
+The chapter on learning in the limit uses the same game with two differences.
+Its adversary may repeat strings, and its generators need not avoid the examples.
+A generator that generates $K$ in the limit, repaired to avoid the examples, has finite error on $K$ here.
+So a collection generatable in the limit is generatable with finite error.
+The converse is the observation of Bhattacharyya et al.\ that the adversary may or may not repeat strings, and it is stated and open.
+\lean{Bridges.LearningInTheLimitHallucinationRates.generatableFiniteError_of_generatableInTheLimit}
+\lean{Bridges.LearningInTheLimitHallucinationRates.HallucinationConverse}
+
+KALAI_PLACEHOLDER
+
+\section{Hypotheses and notes}\label{sec:hr-notes}
+
+We read the paper literally and add three conventions.
+A generator carries a proof that its output is never an example, as in Definition 2.1.
+The paper's generators sometimes name an arbitrary string when no safe string is known, and we name an arbitrary string that is not an example.
+Time starts at one, and the sequence of examples starts at index zero.
+We have found no error in a statement we prove.
