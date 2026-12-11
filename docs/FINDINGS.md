@@ -87,10 +87,6 @@ Each counterexample is built in a small MDP of the paper's own kind, with the pr
 | Paper I, footnote 2 (continuous time; we refute the discrete-time analogue) | Classical `ε`-`δ` stability and stability in the sense of Definition 11 are not equivalent. Definition 11 bounds every orbit by a class K function of its start. A piecewise linear `F` has `0` stable in the `ε`-`δ` sense, and the orbit of `2` diverges. | `eps_delta_not_stable`, `eps_delta_of_stable` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
 | Ames, Mattenet and Moeller (Paper II), Example 4.8 | The relation "every element of `U` is below every element of `V`" is not reflexive on `{0, 1}`, so it is not the partial order that axiom D3 asks for. It is harmless for singleton (deterministic) systems. | `powerset_order_not_refl` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
 
-| Paper I Proposition 2, Paper II Theorem 1.1 | With "positive definite" read as `V ≥ 0` and `V = 0` iff `x = x*`, the converse direction fails. `F x = 2 x` with `V = 1 / (1 + x²)` off `0` meets both conditions, and `0` is not stable. With the squeeze the proposition is true. | `weak_lyapunov_not_stable`, `discreteStable_iff_exists_lyapunov` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
-| Paper I, footnote 2 | Classical `ε`-`δ` stability and stability in the sense of Definition 11 are not equivalent. Definition 11 bounds every orbit by a class K function of its start. A piecewise linear `F` has `0` stable in the `ε`-`δ` sense, and the orbit of `2` diverges. | `eps_delta_not_stable`, `eps_delta_of_stable` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
-| Ames, Mattenet and Moeller (Paper II), Examples 4.8 to 4.11 | The relation "every element of `U` is below every element of `V`" is not reflexive on `{0, 1}`, so it is not the partial order that axiom D3 asks for. It is harmless for singleton (deterministic) systems. | `powerset_order_not_refl` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
-
 ## Approximate game theory
 
 | Paper | Finding | Lean name | Details |
