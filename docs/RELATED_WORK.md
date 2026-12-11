@@ -80,3 +80,15 @@ TorchLean is the main project here. `NeuralNetworks` and `lean-transformer` are 
 ## Optimization
 
 `optlib` (v4.13.0) and `CvxLean` (v4.8.0-rc1) are too old to port from. `longtails` is current but targets automated research. We do not need optimization yet.
+
+## Category theory of machine learning (papers, not Lean code)
+
+These papers frame learning categorically. Several are formalized in this library or are being
+formalized: *Backprop as Functor* (Fong, Spivak and Tuyéras) and *Categorical Foundations of
+Gradient-Based Learning* (Cruttwell et al.) in `GradientLearning`, *Value Iteration is Optic
+Composition* (Hedges and Rodríguez Sakamoto) in `ValueIterationOptics`, the Bayesian lens core of
+Smithe's thesis in `BayesianLenses`, and *An Enriched Category Theory of Language* (Bradley,
+Terilla and Vlassopoulos) in `EnrichedLanguage`. *Categorical Deep Learning* (Gavranović et al.,
+ICML 2024) is a candidate for later work. The survey *Category-Theoretical and Topos-Theoretical
+Frameworks in Machine Learning* (arXiv:2408.14014) maps the wider field and is a reading list
+rather than a formalization target.
