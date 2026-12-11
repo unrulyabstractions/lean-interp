@@ -5,7 +5,8 @@ import LeanInterp.CategoricalLyapunov.Discrete
 
 Each theorem below is a Lean counterexample. It meets the papers' definitions: the setting is the
 set-based setting of Paper I, Section 4 (`E` a metric space, `T = ℕ`, `R = ℝ≥0`).
-The counterexamples are in discrete time. The corresponding continuous-time claims in the papers are not formalized.
+The counterexamples are in discrete time.
+The corresponding continuous-time claims in the papers are not formalized.
 
 1. **Positive definite is not the squeeze** (Paper I, Section 4.1, "Positive Definite Functions").
    Paper I says Definition 8 "is equivalent to `V` being positive
