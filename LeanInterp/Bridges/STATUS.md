@@ -611,6 +611,7 @@ Not stated: asymptotic stability in Paper I's categorical sense; only the stabil
 `IsStable` is connected here. The universe is fixed to `Type`, because `metricSetting` lives there.
 
 
+
 ## Approximate games (Ghani) and MDPs, causal abstraction
 
 | Bridge | Lean name | File | Status |
