@@ -6,6 +6,8 @@ import LeanInterp.BehaviorDynamics.Pinsker
 import LeanInterp.BehaviorDynamics.Inertia
 import LeanInterp.BehaviorDynamics.Xeno
 import LeanInterp.BehaviorDynamics.Abstraction
+import LeanInterp.BehaviorDynamics.Retraining
+import LeanInterp.BehaviorDynamics.RetrainingFixation
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -24,6 +26,8 @@ folder for the list of results and their status.
 * `Pinsker`, `Inertia`: a KL budget bounds behavior shift, with the RLHF optimum (Theorem 3).
 * `Xeno`: iterated xenoreproduction has the Lyapunov function `1 - q(argmax)` (Theorem 4).
 * `Abstraction`: an interpretability bound on how far interventions alter a behavior (Theorem 5).
+* `Retraining`, `RetrainingFixation`: retraining on the model's own samples shrinks the
+  Gini-Simpson index by exactly `1 - 1/m` per round, and fixes the model on one name.
 
 Instances of the common object, and the bridge to the categorical Lyapunov library, are in
 `Bridges/BehaviorDynamics.lean` and `Bridges/BehaviorDynamicsLyapunov.lean`.

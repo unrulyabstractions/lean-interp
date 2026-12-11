@@ -49,6 +49,29 @@ All rows are proved (no `sorry`, standard axioms only) unless marked open.
 | Reachable behavior values of two `ε`-abstracted intervention families agree up to `ε` | `ApproxAbstracts`, `reachable_close` | proved |
 | Example: the bound is attained | `alteration_nondegenerate` | proved |
 
+## Retraining on its own samples (`Retraining.lean`, `RetrainingFixation.lean`)
+
+A model is a probability vector `p` on `n` names. One round draws `m` names i.i.d. from `p` and
+refits to their empirical frequencies `p̂` (the sampled channel `sampleWeight`, `sampledMessage` of
+Homogenization B.9.4). `retrainExpect m k f p` is `E[f(p_k) | p₀ = p]`, the `k`-fold iterate of the
+one-round operator `retrainStep`. `GS = giniSimpson = 1 - ∑ pᵢ²`.
+
+| Result | Lean | Status |
+|---|---|---|
+| One round: `E[p̂ᵢ] = pᵢ`, `E[(p̂ᵢ - pᵢ)²] = pᵢ(1 - pᵢ)/m`, `E[p̂ᵢ²] = pᵢ²(1 - 1/m) + pᵢ/m` | `retrain_mean`, `retrain_variance`, `retrain_second_moment` | proved (`∑ p = 1`, `m > 0`) |
+| One round: `E[GS(p̂)] = (1 - 1/m) GS(p)` | `retrain_giniSimpson` | proved |
+| `k` rounds: `E[GS(p_k)] = (1 - 1/m)^k GS(p₀)`; `E[GS(p_k)] → 0` | `retrain_giniSimpson_iterate`, `tendsto_retrain_giniSimpson` | proved |
+| Shares are a martingale: `E[p_{k+1,i} \| p_k] = p_{k,i}`, `E[p_{k,i}] = p_{0,i}` | `retrainStep_share`, `retrain_share_iterate` | proved |
+| Link to Homogenization: `n E[∂²]` under the one-hot name axes decays as `(1 - 1/m)^k` | `nameAxes`, `nameMeanSqDeviance_eq`, `retrain_meanSqDeviance_iterate` | proved (`n > 0`, `p` a probability vector) |
+| Link, binary axis (B.3.1): expected `E[∂] = 2μ(1 - μ)` decays to `(1 - 1/m)^k 2μ₀(1 - μ₀)` | `firstNameAxis`, `binaryExpectedDeviance_eq`, `retrain_expectedDeviance_iterate` | proved |
+| A point mass is absorbing | `retrainStep_pointMass`, `retrainExpect_pointMass` | proved |
+| Gap: a non-fixed empirical vector of `m` draws has `GS ≥ 2(m - 1)/m²` | `gap_notFixed_le` | proved (stated as `2(m-1)·notFixed ≤ m²·GS`) |
+| `P(p_{k+1} not a point mass) ≤ (m/2)(1 - 1/m)^k GS(p₀)` | `retrain_notFixed_le` | proved (`m ≥ 2`); attained at `m = 2`, `k = 0`, fair pair (`retrain_notFixed_fairPair`) |
+| `P(p_k not fixed)` is non-increasing and tends to `0` | `retrain_notFixed_antitone`, `tendsto_retrain_notFixed` | proved, finite horizon only (no path-space measure) |
+| `\|P(p_{k+1} fixed on i) - p_{0,i}\| ≤ (m/2)(1 - 1/m)^k GS(p₀)`; fixation probability `→ p_{0,i}` | `abs_retrain_fixedAt_sub_le`, `abs_retrain_fixedAt_sub_le_notFixed`, `tendsto_retrain_fixedAt` | proved (`m ≥ 2`) |
+| Counterexample: exponent `k` at round `k` (`≤ (m/2)(1-1/m)^k GS` for `P(p_k not fixed)`) fails at `m = 2`, `k = 1`, fair pair (`1/2 > 1/4`) | `retrain_notFixed_round_exponent_false` | counterexample to the stronger form |
+| Sanity: `m = 2`, fair pair, `E[GS(p₁)] = 1/4`; hypotheses non-degenerate | `retrain_fairPair`, `retrain_hypotheses`, `retrainFixation_hypotheses` | sanity check |
+
 ## Instances and bridges
 
 | Item | Lean | Status |

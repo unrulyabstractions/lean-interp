@@ -329,6 +329,112 @@ The proof uses the upper and lower bounds of the Lyapunov function to compare ba
 We prove this for a unique maximizer, where the equilibrium is a point.
 For a larger argmax set the equilibrium is a set, and the pointwise definition does not apply.
 
+\section{Retraining on its own samples}\label{sec:bd-retrain}
+
+\leanfile{BehaviorDynamics/Retraining.lean}
+
+We now retrain a model on its own samples with no reward.
+The only force left is sampling error, and it moves the model at random.
+So we track expected values along the chain.
+A model over $n$ names is a probability vector $p$.
+One round draws $m\ge1$ names independently from $p$ and refits the model to their empirical frequencies $\hat p$.
+Repeating the round gives a Markov chain $p_0,p_1,p_2,\dots$ on probability vectors.
+We write $\E[f(p_k)]$ for the expected value of an observable $f$ after $k$ rounds.
+It is the $k$-fold iterate of one round, $f\mapsto\sum_z P(z\mid p)\,f(\hat p_z)$, a finite sum over the sample sequences $z$.
+We measure diversity by the \textbf{Gini-Simpson index} $\mathrm{GS}(p)=1-\sum_i p_i^2$, the chance that two independent draws differ.
+\lean{LeanInterp.BehaviorDynamics.retrainStep}
+\lean{LeanInterp.BehaviorDynamics.retrainExpect}
+\lean{LeanInterp.Homogenization.giniSimpson}
+
+\begin{theorem}[One round]\label{thm:bd-retrain-one}
+For every name $i$, $\E[\hat p_i]=p_i$ and $\E[\hat p_i^2]=p_i^2(1-1/m)+p_i/m$.
+So $\E[\mathrm{GS}(\hat p)]=(1-1/m)\,\mathrm{GS}(p)$.
+\lean{LeanInterp.BehaviorDynamics.retrain_mean}
+\lean{LeanInterp.BehaviorDynamics.retrain_second_moment}
+\lean{LeanInterp.BehaviorDynamics.retrain_giniSimpson}
+\end{theorem}
+
+The share $\hat p_i$ is the mean of $m$ independent indicators of name $i$.
+Each indicator has variance $p_i(1-p_i)$, so $\hat p_i$ has variance $p_i(1-p_i)/m$.
+Summing the second moments over $i$ gives the factor $1-1/m$.
+
+\begin{theorem}[Homogenization at an exact rate]\label{thm:bd-retrain-rate}
+After $k$ rounds, $\E[\mathrm{GS}(p_k)]=(1-1/m)^k\,\mathrm{GS}(p_0)$.
+So $\E[\mathrm{GS}(p_k)]\to0$.
+Each share is a martingale: $\E[p_{k+1,i}\mid p_k]=p_{k,i}$, and $\E[p_{k,i}]=p_{0,i}$.
+\lean{LeanInterp.BehaviorDynamics.retrain_giniSimpson_iterate}
+\lean{LeanInterp.BehaviorDynamics.tendsto_retrain_giniSimpson}
+\lean{LeanInterp.BehaviorDynamics.retrainStep_share}
+\lean{LeanInterp.BehaviorDynamics.retrain_share_iterate}
+\end{theorem}
+
+The proof is an induction on $k$ through the Markov property.
+Each round multiplies the conditional expectation of $\mathrm{GS}$ by the same factor.
+
+The rate transfers to the deviance of the Homogenization chapter.
+Under the one-hot name axes, $n\,\E[\partial^2]=\mathrm{GS}$ (Eq.~B.30).
+With two names and the binary axis of the first name, $\E[\partial]=2\mu(1-\mu)=\mathrm{GS}$, where $\mu$ is the share of the first name (Appendix~B.3.1).
+
+\begin{corollary}[Deviance decays at the same rate]\label{cor:bd-retrain-deviance}
+After $k$ rounds, the expected value of $n\,\E[\partial^2]$ under the name axes is $(1-1/m)^k$ times its value at $p_0$.
+With two names, the expected value of $\E[\partial]$ is $(1-1/m)^k\,2\mu_0(1-\mu_0)$.
+\lean{LeanInterp.BehaviorDynamics.nameAxes}
+\lean{LeanInterp.BehaviorDynamics.retrain_meanSqDeviance_iterate}
+\lean{LeanInterp.BehaviorDynamics.firstNameAxis}
+\lean{LeanInterp.BehaviorDynamics.retrain_expectedDeviance_iterate}
+\end{corollary}
+
+\begin{example}[Two fair names]\label{ex:bd-retrain-fair}
+Take $m=2$ and $p_0=(\tfrac12,\tfrac12)$, so $\mathrm{GS}(p_0)=\tfrac12$.
+One round gives $\E[\mathrm{GS}(p_1)]=\tfrac14$ exactly.
+The two draws agree with probability $\tfrac12$, and then $\mathrm{GS}=0$.
+\lean{LeanInterp.BehaviorDynamics.retrain_fairPair}
+\end{example}
+
+\leanfile{BehaviorDynamics/RetrainingFixation.lean}
+
+\paragraph{Fixation.}
+A model is \textbf{fixed} when it is a point mass on one name.
+A fixed model samples only its name, so it stays fixed for ever.
+After one round the model has denominator $m$.
+If it is not fixed, then $\mathrm{GS}\ge2(m-1)/m^2$.
+We call this lower bound the \textbf{gap}.
+The extreme case draws one name $m-1$ times and another once.
+\lean{LeanInterp.BehaviorDynamics.IsPointMass}
+\lean{LeanInterp.BehaviorDynamics.retrainExpect_pointMass}
+\lean{LeanInterp.BehaviorDynamics.gap_notFixed_le}
+
+\begin{theorem}[The chain fixes on one name]\label{thm:bd-retrain-fix}
+Let $m\ge2$ and let $p_0$ be a probability vector.
+\begin{enumerate}
+\item $P(p_{k+1}\text{ is not fixed})\le\tfrac m2(1-1/m)^k\,\mathrm{GS}(p_0)$.
+\item $P(p_k\text{ is not fixed})$ never increases in $k$ and tends to $0$.
+\item $|P(p_{k+1}\text{ is fixed on }i)-p_{0,i}|\le\tfrac m2(1-1/m)^k\,\mathrm{GS}(p_0)$.
+So name $i$ wins with probability $p_{0,i}$ in the limit.
+\end{enumerate}
+\lean{LeanInterp.BehaviorDynamics.retrain_notFixed_le}
+\lean{LeanInterp.BehaviorDynamics.retrain_notFixed_antitone}
+\lean{LeanInterp.BehaviorDynamics.tendsto_retrain_notFixed}
+\lean{LeanInterp.BehaviorDynamics.abs_retrain_fixedAt_sub_le}
+\lean{LeanInterp.BehaviorDynamics.tendsto_retrain_fixedAt}
+\end{theorem}
+
+By the gap, the probability of not being fixed is at most $m^2/(2(m-1))$ times the expected $\mathrm{GS}$.
+\Cref{thm:bd-retrain-rate} gives the expected $\mathrm{GS}$.
+For the third item, we split a share into a fixed part and an unfixed part.
+The martingale property gives the mean of the sum.
+The unfixed part has mean at most the probability of not being fixed.
+The bound of the first item is attained at $m=2$, $k=0$ and $p_0=(\tfrac12,\tfrac12)$, where both sides equal $\tfrac12$.
+The same example shows that the exponent $k$ belongs to round $k+1$.
+At round $1$ the bound with exponent $1$ would give $\tfrac14$, below the true value $\tfrac12$.
+\lean{LeanInterp.BehaviorDynamics.retrain_notFixed_fairPair}
+\lean{LeanInterp.BehaviorDynamics.retrain_notFixed_round_exponent_false}
+
+We state each result at a finite round.
+We do not build the measure on infinite paths.
+So ``fixes almost surely'' appears as a vanishing probability of not being fixed, together with the permanence of fixation.
+We therefore posit that retraining on its own samples homogenizes a model even with no reward, at a rate set by the sample size alone.
+
 \section{Interpretability bounds on alteration}\label{sec:bd-abstraction}
 
 \leanfile{BehaviorDynamics/Abstraction.lean}
