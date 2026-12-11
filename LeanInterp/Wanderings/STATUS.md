@@ -308,6 +308,12 @@ as `PathPasting.pathMap`, which agrees with it by definition.
   `LeanInterp/Bridges/STATUS.md`): a language model is a mechanism into Eq. 7.1's
   observations; the semantic distance of Section 6 is the text metric `-ln π(y | x)`, reversed;
   top-1 (Eq. 7.4) is nearest-neighbour search in that metric.
+* Bridges to Geiger et al. and Zhu et al. (`LeanInterp/Bridges/WanderingsGeiger*.lean`,
+  `WanderingsZhu*.lean`, listed in `LeanInterp/Bridges/STATUS.md`): exact transformations are
+  strict interpretations; IIA is `1` iff the interchange study has zero defect; the approximate
+  abstraction score is `1` minus the mean statistic of Eq. 6.25; Geiger's ablation bit is the
+  Figure 10 defect; Zhu's well-defined macro models are `0`-interventionally faithful; auditing
+  and editing are observational and counterfactual faithfulness.
 
 ## Bridge to Lorenz and Tull
 

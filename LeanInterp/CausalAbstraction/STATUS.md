@@ -215,3 +215,11 @@ These are places where the paper's statement needed a change or an extra hypothe
     mediates, yet `X` is a parent of `Y` (`converse_fails`). This network uses a product unit;
     the paper does not fix which units a network may use. The printed "X is not a child of Y"
     is read as "no direct edge `X → Y`", following the figure.
+
+## Shared code and bridges
+
+* Bridges to Wanderings (`LeanInterp/Bridges/WanderingsGeiger*.lean`, listed in
+  `LeanInterp/Bridges/STATUS.md`): exact transformations and constructive abstractions are the
+  strict Wanderings interpretations; IIA (Def. 48) is `1` iff an interchange study has zero
+  defect; the score of Eq. 6 is `1` minus Wanderings' mean defect statistic; the §3.5 collider bit
+  is the Wanderings ablation defect.

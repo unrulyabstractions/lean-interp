@@ -328,3 +328,11 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
 * `theorem6_euler` takes the uniform Euler constants (`L_V`, `B`, the tube radius) as hypotheses;
   `theorem6_euler_uniform` derives them.
 * `0 ≤ h`, `0 ≤ ε_inv` and a natural-number order `ℓ` in `theorem6_rate`.
+
+## Shared code and bridges
+
+* Bridges to Wanderings (`LeanInterp/Bridges/WanderingsZhu*.lean`, listed in
+  `LeanInterp/Bridges/STATUS.md`): an implementation is a Wanderings study arm whose defect is
+  zero iff Def. 5 consistency and noise preservation hold; an ill-defined macro intervention
+  leaves a nonzero gap; Theorem 4 closes it; auditing and editing (§7) are observational and
+  counterfactual faithfulness, and the illusion separates them.
