@@ -5,6 +5,7 @@ import LeanInterp.RLForLLM.Softmax
 import LeanInterp.RLForLLM.GroupSampling
 import LeanInterp.RLForLLM.GRPO
 import LeanInterp.RLForLLM.GRPOStd
+import LeanInterp.RLForLLM.PerformanceDifference
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -27,4 +28,5 @@ shared `Common` library. See `STATUS.md` in this folder for the list of results 
   shrinks the gradient by exactly `(G - 1) / G`.
 * `GRPOStd`: dividing by the group's standard deviation gives an estimator whose expectation
   is not proportional to the gradient (a concrete counterexample).
+* `PerformanceDifference`: `J(π') - J(π) = ∑ ρ^{π'} A^π`, on `Common.MDP`.
 -/

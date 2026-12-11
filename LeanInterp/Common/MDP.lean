@@ -28,9 +28,11 @@ Main declarations:
 * `FiniteMDP.value_eq_sum_qValue`, `FiniteMDP.qValue_eq_reward_add_next`: the **Bellman
   equations**.
 * `FiniteMDP.eq_value_of_bellman`: the Bellman equation has exactly one solution.
-* `FiniteMDP.occupancy`, `FiniteMDP.occupancy_total`.
+* `FiniteMDP.sum_policy_qValue`: one step of another policy against `Q^π`.
+* `FiniteMDP.occupancy`, `FiniteMDP.occupancy_total`, `FiniteMDP.sum_start_mul_discountedSum`.
 * `FiniteMDP.expectedReturn_eq_occupancy_dot_reward`: **expected return `= ⟨ρ, r⟩`**.
-* `FiniteMDP.sanity_chain`: a two-state example whose values we compute by hand.
+* `chainMDP_value`, `chainMDP_expectedReturn`: a two-state example whose values we compute by
+  hand.
 -/
 
 open Matrix Finset
@@ -126,16 +128,24 @@ theorem value_eq_reward_add_next (s : S) :
   discountedSum_eq M.discount_nonneg M.discount_lt_one (M.stateKernel_mem π)
     (M.abs_stateReward_le π) s
 
-/-- **Bellman expectation equation for `V`**: the value of a state is the policy's average of
-the action values, `V^π(s) = ∑ₐ π(a | s) Q^π(s, a)`. -/
-theorem value_eq_sum_qValue (s : S) : M.value π s = ∑ a, π.prob s a * M.qValue π s a := by
-  have next : (M.stateKernel π *ᵥ M.value π) s
-      = ∑ a, π.prob s a * ∑ s', M.trans s a s' * M.value π s' := by
+/-- **One step of another policy against `Q^π`.** Following `π'` for one step and then `π` earns
+`∑ₐ π'(a | s) Q^π(s, a) = r_{π'}(s) + γ (K_{π'} V^π)(s)`. -/
+theorem sum_policy_qValue (π' : StationaryPolicy S A) (s : S) :
+    ∑ a, π'.prob s a * M.qValue π s a
+      = M.stateReward π' s + M.discount * (M.stateKernel π' *ᵥ M.value π) s := by
+  have next : (M.stateKernel π' *ᵥ M.value π) s
+      = ∑ a, π'.prob s a * ∑ s', M.trans s a s' * M.value π s' := by
     simp only [mulVec, dotProduct, stateKernel, sum_mul, mul_sum]
     rw [sum_comm]
     exact sum_congr rfl fun a _ => sum_congr rfl fun s' _ => by ring
-  rw [M.value_eq_reward_add_next π s, next, stateReward, mul_sum, ← sum_add_distrib]
+  rw [next, stateReward, mul_sum, ← sum_add_distrib]
   exact sum_congr rfl fun a _ => by unfold qValue; ring
+
+/-- **Bellman expectation equation for `V`**: the value of a state is the policy's average of
+the action values, `V^π(s) = ∑ₐ π(a | s) Q^π(s, a)`. -/
+theorem value_eq_sum_qValue (s : S) : M.value π s = ∑ a, π.prob s a * M.qValue π s a := by
+  rw [M.sum_policy_qValue π π s]
+  exact M.value_eq_reward_add_next π s
 
 /-- **Bellman equation for `Q`**:
 `Q^π(s, a) = r(s, a) + γ ∑ₛ' P(s' | s, a) ∑ₐ' π(a' | s') Q^π(s', a')`. -/
@@ -219,42 +229,50 @@ theorem occupancy_total {μ : S → ℝ} (hμ : IsProbabilityVector μ) :
   simp only [this]
   exact tsum_geometric_of_lt_one M.discount_nonneg M.discount_lt_one
 
-/-- **Expected return `= ⟨ρ, r⟩`.** The expected discounted return equals the pairing of the
-occupancy measure with the reward. This turns a sequential problem into a linear one in `ρ`. -/
-theorem expectedReturn_eq_occupancy_dot_reward {μ : S → ℝ} (hμ : IsProbabilityVector μ) :
-    M.expectedReturn π μ = ∑ s, ∑ a, M.occupancy π μ s a * M.reward s a := by
+/-- **Start-weighted discounted sums as an occupancy pairing.** For any bounded vector `v`,
+`∑ₛ μ(s) (∑ₜ γᵗ K_πᵗ v)(s) = ∑ₛ (∑ₜ γᵗ Pr(sₜ = s)) v(s)`. -/
+theorem sum_start_mul_discountedSum {μ : S → ℝ} (hμ : IsProbabilityVector μ) {v : S → ℝ} {B : ℝ}
+    (hv : ∀ s, |v s| ≤ B) :
+    ∑ s, μ s * discountedSum M.discount (M.stateKernel π) v s
+      = ∑ s, (∑' t : ℕ, M.discount ^ t * M.stateDistribution π μ t s) * v s := by
   set K := M.stateKernel π
-  set r := M.stateReward π
   have summ_value := summable_discounted_term M.discount_nonneg M.discount_lt_one
-    (M.stateKernel_mem π) (M.abs_stateReward_le π)
-  -- Both sides equal `∑ₜ γᵗ ⟨μ Kᵗ, r⟩`.
-  have lhs : M.expectedReturn π μ = ∑' t : ℕ, M.discount ^ t * ((μ ᵥ* K ^ t) ⬝ᵥ r) := by
+    (M.stateKernel_mem π) hv
+  have lhs : ∑ s, μ s * discountedSum M.discount K v s
+      = ∑' t : ℕ, M.discount ^ t * ((μ ᵥ* K ^ t) ⬝ᵥ v) := by
     have swap := Summable.tsum_finsetSum (s := univ)
-      (f := fun s t => μ s * (M.discount ^ t * (K ^ t *ᵥ r) s))
+      (f := fun s t => μ s * (M.discount ^ t * (K ^ t *ᵥ v) s))
       fun s _ => (summ_value s).mul_left (μ s)
-    have pull : ∀ s, μ s * M.value π s
-        = ∑' t : ℕ, μ s * (M.discount ^ t * (K ^ t *ᵥ r) s) := fun s =>
+    have pull : ∀ s, μ s * ∑' t : ℕ, M.discount ^ t * (K ^ t *ᵥ v) s
+        = ∑' t : ℕ, μ s * (M.discount ^ t * (K ^ t *ᵥ v) s) := fun s =>
       tsum_mul_left.symm
-    simp only [expectedReturn, pull]
+    simp only [discountedSum, pull]
     rw [← swap]
     refine tsum_congr fun t => ?_
     rw [← dotProduct_mulVec]
     simp only [dotProduct, mul_sum]
     exact sum_congr rfl fun s _ => by ring
-  have rhs : ∑ s, ∑ a, M.occupancy π μ s a * M.reward s a
-      = ∑' t : ℕ, M.discount ^ t * ((μ ᵥ* K ^ t) ⬝ᵥ r) := by
-    have inner : ∀ s, ∑ a, M.occupancy π μ s a * M.reward s a
-        = (∑' t : ℕ, M.discount ^ t * M.stateDistribution π μ t s) * r s := fun s => by
-      simp only [occupancy, r, stateReward, mul_sum]
-      exact sum_congr rfl fun a _ => by ring
-    simp only [inner]
+  have rhs : ∑ s, (∑' t : ℕ, M.discount ^ t * M.stateDistribution π μ t s) * v s
+      = ∑' t : ℕ, M.discount ^ t * ((μ ᵥ* K ^ t) ⬝ᵥ v) := by
     rw [Finset.sum_congr rfl fun s _ =>
-      ((M.summable_visits π hμ s).tsum_mul_right (r s)).symm]
-    rw [← Summable.tsum_finsetSum fun s _ => (M.summable_visits π hμ s).mul_right (r s)]
+      ((M.summable_visits π hμ s).tsum_mul_right (v s)).symm]
+    rw [← Summable.tsum_finsetSum fun s _ => (M.summable_visits π hμ s).mul_right (v s)]
     refine tsum_congr fun t => ?_
     simp only [dotProduct, stateDistribution, mul_sum]
     exact sum_congr rfl fun s _ => by ring
   rw [lhs, rhs]
+
+/-- **Expected return `= ⟨ρ, r⟩`.** The expected discounted return equals the pairing of the
+occupancy measure with the reward. This turns a sequential problem into a linear one in `ρ`. -/
+theorem expectedReturn_eq_occupancy_dot_reward {μ : S → ℝ} (hμ : IsProbabilityVector μ) :
+    M.expectedReturn π μ = ∑ s, ∑ a, M.occupancy π μ s a * M.reward s a := by
+  have inner : ∀ s, ∑ a, M.occupancy π μ s a * M.reward s a
+      = (∑' t : ℕ, M.discount ^ t * M.stateDistribution π μ t s) * M.stateReward π s :=
+    fun s => by
+      simp only [occupancy, stateReward, mul_sum]
+      exact sum_congr rfl fun a _ => by ring
+  simp only [inner]
+  exact M.sum_start_mul_discountedSum π hμ (M.abs_stateReward_le π)
 
 end FiniteMDP
 

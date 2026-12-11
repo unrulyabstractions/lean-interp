@@ -33,6 +33,8 @@ GRPO. The statements are ours; no code was ported.
 | Sanity: group-mean estimate strictly biased, LOO exact | `grpo_sanity` | proved |
 | Dividing by the group std biases the gradient, not by a rescaling (`G = 2`, 3 responses) | `stdGrpo_expectation`, `stdGrpo_not_proportional` | proved by counterexample |
 | Same example: LOO estimate equals the true gradient | `loo_example`, `example_gradient` | proved |
+| Performance-difference lemma `J(π') - J(π) = ∑ ρ^{π'} A^π` (Kakade and Langford 2002) | `FiniteMDP.performance_difference`, `FiniteMDP.value_sub_value_eq_discountedSum` | proved |
+| Sanity: two-state chain, switching beats staying by `2/3` | `FiniteMDP.performance_difference_sanity` | proved |
 
 The std result is for groups of size `G = 2` only. For `G = 2` the normalized advantage is the
 sign of the reward difference, so the estimator follows reward ranks. We did not prove the
