@@ -468,3 +468,25 @@ Gibbs policy `π*(y) ∝ π_ref(y) exp(r(y)/β)`. We reuse `RLForLLM.gibbsPolicy
 | Monotone decrease of the optimum's entropy as `β` falls, for a uniform reference | not attempted | | open |
 | Desired versus harmful homogenization (Section 8) is a proxy-versus-true objective distinction | none | | analogy (see the Reward hacking section; no precise link proved here) |
 
+## Smithe (Bayesian lenses) and other papers
+
+`BayesianLenses` is Smithe, *Mathematical Foundations for a Compositional Account of the Bayesian
+Brain* (arXiv:2212.12538), Chapter 4, with *Bayesian Updates Compose Optically* (arXiv:2006.01631).
+All bridges are in `DStoch`.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| A Lorenz-Tull consistent square `fL ≫ τY = τX ≫ fH` (Eq. 15) has equal two-step inversions through either route, almost surely: abstraction commutes with inference | `Bridges.BayesianLensesLorenzTull.bayes_square`, `TypeAlignment.Consistent.bayes_square` | `BayesianLensesLorenzTull.lean` | proved (Smithe Thm. 5.2 applied to both sides of the square) |
+| Non-degenerate instance: the noisy channel on `Bool` commutes with negation | `noisy_not_square`, `noisy_bayes_square` | `BayesianLensesLorenzTull.lean` | sanity check |
+| Inverting a deterministic abstraction map `τ` is conditioning the prior on the fibre of `τ` | `BayesianLenses.bayesInverse_ofFun_apply`, `support_bayesInverse_ofFun` | `BayesianLenses/Deterministic.lean` | proved |
+| The prompt posterior of Bradley-Vigneaux generation after `n` steps is `ρ(x) π(y \| x)` over the normalizer, on prompts reaching `y` in `n` steps | `Bridges.BayesianLensesTextMagnitude.promptPosterior_apply` | `BayesianLensesTextMagnitude.lean` | proved |
+| The prompt posterior lives on prefixes of the generated text | `mem_support_promptPosterior` | `BayesianLensesTextMagnitude.lean` | proved |
+| Inverting `n + 1` steps is one-step inversion after `n`-step inversion at the pushed prior | `promptPosterior_succ` | `BayesianLensesTextMagnitude.lean` | proved (Smithe Thm. 5.2 for `iterate stepKernel`) |
+| Non-degenerate instance: in the coin model of the worked example, the terminal text `⊥H†` has positive posterior from both `⊥` and `⊥H` | `promptPosterior_example` | `BayesianLensesTextMagnitude.lean` | sanity check |
+| Homogenization's global behavior distribution (Eq. 5) is the composite `llm ≫ B` at the prior `U` | `Bridges.BayesianLensesHomogenization.globalBehaviorDistribution_eq_bind`, `map_score_bind` | `BayesianLensesHomogenization.lean` | proved |
+| The response posterior given a behavior is the community response distribution restricted to the score's fibre, divided by `β_U(b)` | `responsePosterior_apply` | `BayesianLensesHomogenization.lean` | proved |
+| The prompt posterior given a behavior is response-given-behavior followed by prompt-given-response | `promptPosterior_behavior` | `BayesianLensesHomogenization.lean` | proved (Smithe Thm. 5.2 for `llm ≫ B`) |
+| Non-degenerate instance: a score that reads only the first token of a pair; the fibre has two responses, both with positive posterior | `behavior_example` | `BayesianLensesHomogenization.lean` | sanity check |
+| Bayesian lenses (state-dependent backward channels, composite `d†_{c∘π} ≫ c†_π`) versus `ValueIterationOptics.StochOptic` (backward affine maps indexed by a residual, composite through the residual) | none | none | analogy only, not proved: both are mixed optics with a Markov-kernel forward pass, but the backward objects differ (channels depending on a prior, versus affine maps on the reals) and Bellman backward passes are not Bayesian inversions |
+| Bayesian lenses versus the parametrised lenses of gradient-based learning (Cruttwell et al.) | none | none | analogy only, not proved: the gradient-learning formalization has not landed on main at the time of writing |
+

@@ -1,5 +1,6 @@
 import LeanInterp.BayesianLenses.Inversion
 import LeanInterp.BayesianLenses.Composition
+import LeanInterp.BayesianLenses.Deterministic
 import LeanInterp.BayesianLenses.Lens
 import LeanInterp.BayesianLenses.Games
 import LeanInterp.BayesianLenses.Examples
@@ -17,6 +18,7 @@ Account of the Bayesian Brain* (thesis, arXiv:2212.12538), Chapter 4, and of the
 * `Inversion`: Bayesian inversion of a channel in `DStoch`, almost-equality, uniqueness up to
   almost-equality, the canonical inversion.
 * `Composition`: Bayesian updates compose optically, `(d ∘ c)†_π ∼ c†_π ∘ d†_{c ∘ π}`.
+* `Deterministic`: inverting a function conditions the prior on a fibre.
 * `Lens`: the category of state-dependent lenses and of exact Bayesian lenses, and the almost
   sure section from channels.
 * `Games`: the relative-entropy loss of an approximate inversion, zero exactly at the exact one.

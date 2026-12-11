@@ -47,7 +47,7 @@ def noisy : boolObj ⟶ boolObj := fun x =>
     cases x <;> simp [three_quarters_add_quarter, add_comm])
 
 /-- The probabilities of the noisy channel. -/
-@[simp] theorem noisy_apply (x y : boolObj) : noisy x y = if x = y then 3 / 4 else 4⁻¹ := rfl
+theorem noisy_apply (x y : boolObj) : noisy x y = if x = y then 3 / 4 else 4⁻¹ := rfl
 
 /-- Every output of the noisy channel has positive probability. -/
 theorem noisy_ne_zero (x y : boolObj) : noisy x y ≠ 0 := by

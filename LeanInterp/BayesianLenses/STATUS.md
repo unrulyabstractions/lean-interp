@@ -43,6 +43,7 @@ noisy channel on `Bool`.
 | Def. 4.1.25: almost-equality (equivalence relation) | `AlmostEq`, `AlmostEq.refl`, `.symm`, `.trans` | `Inversion.lean` | proved |
 | Prop. 4.1.29: Bayesian inverses are almost-equal | `IsInversion.almostEq` | `Inversion.lean` | proved |
 | Prop. 4.1.26: composition preserves almost-equality | `AlmostEq` is pointwise, so `f ∘ c` follows by `congrArg` | | not stated separately (immediate) |
+| (our addition) inverting a function conditions the prior on its fibre | `bayesInverse_ofFun_apply`, `support_bayesInverse_ofFun`, `tsum_bayesInverse_ofFun` | `Deterministic.lean` | proved |
 | Def. 4.2.23: Grothendieck lenses; Def. 4.3.2 and 4.3.8: state-dependent lenses | `StatObj`, `StatLens`, the `Category` instance | `Lens.lean` | proved (category laws) |
 | Def. 4.3.13: exact Bayesian lens | `ExactLens` | `Lens.lean` | defined |
 | **Theorem 4.3.14 / Smithe 2020 Theorem 5.2: Bayesian updates compose optically** | `IsInversion.comp`, `bayes_updates_compose`, `bayesInverse_comp`, `bayesUpdate_comp` | `Composition.lean` | proved |
@@ -89,5 +90,7 @@ noisy channel on `Bool`.
 
 ## Shared code and bridges
 
-This folder imports `Common/DStoch.lean` only. See `Bridges/STATUS.md` for the bridges to other
-papers.
+This folder imports `Common/DStoch.lean` and `Common/Information.lean` only. The bridges are in
+`Bridges/BayesianLensesLorenzTull.lean`, `Bridges/BayesianLensesTextMagnitude.lean` and
+`Bridges/BayesianLensesHomogenization.lean`, listed in `Bridges/STATUS.md`. The comparison with
+`ValueIterationOptics` is an analogy (listed there).

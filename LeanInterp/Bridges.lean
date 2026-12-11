@@ -22,6 +22,9 @@ import LeanInterp.Bridges.ExternalSLT
 import LeanInterp.Bridges.ExternalRLTheory
 import LeanInterp.Bridges.ExternalTorchLean
 import LeanInterp.Bridges.RewardHackingOccupancy
+import LeanInterp.Bridges.BayesianLensesLorenzTull
+import LeanInterp.Bridges.BayesianLensesTextMagnitude
+import LeanInterp.Bridges.BayesianLensesHomogenization
 import LeanInterp.Bridges.HomogenizationGeneration
 import LeanInterp.Bridges.HomogenizationMagnitude
 import LeanInterp.Bridges.HomogenizationEstimator
@@ -129,4 +132,13 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `HomogenizationRLHF`, `HomogenizationRLHFEntropy`: as `β → 0` the RLHF optimum concentrates on the
   reward's argmax set. The homogenization symptoms (Eqs. 14 to 16) follow exactly when the behavior
   characterization is constant on that set. At every finite `β` they do not.
+* `BayesianLensesLorenzTull`: a Lorenz and Tull consistent square `fL ≫ τ_Y = τ_X ≫ fH` survives
+  Bayesian inversion: inferring a low-level cause from a high-level effect through the high-level
+  channel and through the low-level channel agree almost surely (Smithe's Theorem 5.2).
+* `BayesianLensesTextMagnitude`: inverting Bradley and Vigneaux's generation channel gives the
+  posterior over prompts given a generated text; it is Bayes' rule with `π(y | x)`, lives on
+  prefixes of the text, and inverts `n + 1` steps as one step after `n`.
+* `BayesianLensesHomogenization`: the global behavior distribution of Rios-Sialer's Homogenization
+  is the composite `llm ≫ B` at the community prior; the response posterior given a behavior is
+  conditioning on the score's fibre, and the prompt posterior is a two-stage inference.
 -/
