@@ -36,6 +36,7 @@ pairing of the two lists. It ignores the order of either list. -/
 noncomputable def matchingDistance (a b : Fin N → ℂ) : ℝ :=
   ⨅ π : Equiv.Perm (Fin N), matchingCost a b π
 
+/-- The cost of a pairing is a largest distance, so it is non-negative. -/
 theorem matchingCost_nonneg (a b : Fin N → ℂ) (π : Equiv.Perm (Fin N)) :
     0 ≤ matchingCost a b π :=
   Real.iSup_nonneg fun _ => norm_nonneg _
@@ -64,6 +65,7 @@ theorem exists_matchingDistance_eq (a b : Fin N → ℂ) :
   obtain ⟨π, hπ⟩ := exists_eq_ciInf_of_finite (f := matchingCost a b)
   exact ⟨π, hπ.symm⟩
 
+/-- The optimal matching distance is non-negative. -/
 theorem matchingDistance_nonneg (a b : Fin N → ℂ) : 0 ≤ matchingDistance a b := by
   obtain ⟨π, hπ⟩ := exists_matchingDistance_eq a b
   exact hπ ▸ matchingCost_nonneg a b π
@@ -81,6 +83,7 @@ theorem exists_perm_of_matchingDistance_le {a b : Fin N → ℂ} {r : ℝ}
   obtain ⟨π, hπ⟩ := exists_matchingDistance_eq a b
   exact ⟨π, fun k => (norm_sub_le_matchingCost a b π k).trans (hπ ▸ h)⟩
 
+/-- A tuple is at matching distance `0` from itself: pair each entry with itself. -/
 theorem matchingDistance_self (a : Fin N → ℂ) : matchingDistance a a = 0 :=
   le_antisymm (matchingDistance_le_of_forall le_rfl 1 (fun k => by simp))
     (matchingDistance_nonneg a a)

@@ -136,12 +136,14 @@ theorem exists_isMedian {K : ℕ} (hK : 0 < K) (v : Fin K → ℝ) : ∃ m, IsMe
 /-- **The bad set.** A value `z` is bad when it lies farther than `r` from the truth `t`. -/
 def badSet (t r : ℝ) : Set ℝ := {z | r < |z - t|}
 
+/-- The bad set is measurable. -/
 theorem measurableSet_badSet (t r : ℝ) : MeasurableSet (badSet t r) :=
   measurableSet_lt measurable_const (by fun_prop)
 
 /-- **The bad indicator.** It is `1` on a bad value and `0` on a good one. -/
 noncomputable def badIndicator (t r z : ℝ) : ℝ := (badSet t r).indicator 1 z
 
+/-- The bad indicator is measurable. -/
 theorem measurable_badIndicator (t r : ℝ) : Measurable (badIndicator t r) :=
   measurable_const.indicator (measurableSet_badSet t r)
 

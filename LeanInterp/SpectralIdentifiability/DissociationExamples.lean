@@ -132,10 +132,13 @@ noncomputable def shearV : Matrix (Fin 2) (Fin 2) ℂ := !![1, 1; 0, -1 / 2]
 /-- The stationary covariance `Σ = diag(8/3, 1)` of `shearA` under white noise. -/
 noncomputable def shearS : Matrix (Fin 2) (Fin 2) ℂ := diagonal ![8 / 3, 1]
 
+/-- The eigenvector matrix `shearV` is invertible. -/
 theorem shearV_det : IsUnit shearV.det := by
   rw [isUnit_iff_ne_zero, det_fin_two]
   simp [shearV]
 
+/-- The columns of `shearV` are eigenvectors of `shearA` with eigenvalues `1/2` and `0`:
+`A V = V diag(1/2, 0)`. -/
 theorem shearA_mul_V : shearA * shearV = shearV * diagonal normalEig := by
   ext i j
   fin_cases i <;> fin_cases j <;> norm_num [shearA, shearV, normalEig, Matrix.mul_apply,

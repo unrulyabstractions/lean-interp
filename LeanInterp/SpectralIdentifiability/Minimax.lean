@@ -182,7 +182,9 @@ laws given the design, averages it to `1/4`, and applies Pinsker's inequality an
 inequality to get `TV ≤ √(1/8) < 1/2`. This `Prop` asserts the consequence we use: the overlap
 `∫ min(p₀, p₁) = 1 - TV` of the joint data laws (design and observations) is at least `1/2`.
 Mathlib has no formula for the divergence of two Gaussians and no Pinsker inequality for
-general measures, so we leave this step open. -/
+general measures, so we leave this step open. The `Prop` takes the densities `law` as an
+argument and does not encode the Gaussian model (57): it is an assumption about whichever
+`law` the theorems are applied to. -/
 def GaussianTwoPointCloseness {Ω : Type*} [MeasurableSpace Ω] (ρ : Measure Ω)
     (law : Matrix (Fin N) (Fin N) ℂ → Ω → ℝ≥0∞) (A₀ A₁ : Matrix (Fin N) (Fin N) ℂ) : Prop :=
   1 / 2 ≤ ∫⁻ ω, min (law A₀ ω) (law A₁ ω) ∂ρ

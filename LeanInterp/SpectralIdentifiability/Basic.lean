@@ -57,9 +57,11 @@ def trajectory (F : X → U → X) (x₀ : X) (u : ℕ → U) : ℕ → X
   | 0 => x₀
   | ℓ + 1 => F (trajectory F x₀ u ℓ) (u ℓ)
 
+/-- The trajectory starts at the input: `x_0 = x₀`. -/
 @[simp] theorem trajectory_zero (F : X → U → X) (x₀ : X) (u : ℕ → U) :
     trajectory F x₀ u 0 = x₀ := rfl
 
+/-- One layer of the trajectory: `x_{ℓ+1} = F(x_ℓ, u_ℓ)` (Definition 4.1). -/
 @[simp] theorem trajectory_succ (F : X → U → X) (x₀ : X) (u : ℕ → U) (ℓ : ℕ) :
     trajectory F x₀ u (ℓ + 1) = F (trajectory F x₀ u ℓ) (u ℓ) := rfl
 
@@ -73,6 +75,7 @@ variable [Field 𝕜]
 def koopman (F : X → U → X) : (X → 𝕜) →ₗ[𝕜] (X × U → 𝕜) :=
   LinearMap.funLeft 𝕜 𝕜 (fun p : X × U => F p.1 p.2)
 
+/-- The Koopman operator evaluated at a state and a control: `(K ψ)(x, u) = ψ (F (x, u))`. -/
 @[simp] theorem koopman_apply (F : X → U → X) (ψ : X → 𝕜) (p : X × U) :
     koopman F ψ p = ψ (F p.1 p.2) := rfl
 
@@ -81,6 +84,7 @@ def koopman (F : X → U → X) : (X → 𝕜) →ₗ[𝕜] (X × U → 𝕜) :=
 def koopmanAt (F : X → U → X) (u : U) : Module.End 𝕜 (X → 𝕜) :=
   LinearMap.funLeft 𝕜 𝕜 (fun x => F x u)
 
+/-- The Koopman operator at control `u`, evaluated at a state: `(K_u ψ)(x) = ψ (F (x, u))`. -/
 @[simp] theorem koopmanAt_apply (F : X → U → X) (u : U) (ψ : X → 𝕜) (x : X) :
     koopmanAt F u ψ x = ψ (F x u) := rfl
 

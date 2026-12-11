@@ -74,7 +74,7 @@ theorem can hold.
 |---|---|---|---|
 | Le Cam two-point bound with the pointwise minimum of densities | `leCam_two_point`, `leCam_two_point_max` | `Minimax.lean` | proved |
 | The two-point family lies in `A(Δ, κ₀)` and is exactly `ε` apart | `twoPointPerturbation`, `twoPoint_mem_class`, `spectralDistance_twoPoint` | `Minimax.lean` | proved |
-| Theorem 7.1: risk at least `ε/4`, and `σ / (8 √(g₁ M))` | `minimax_lower_bound`, `minimax_lower_bound_rate`, `quarter_twoPoint_ge_rate` | `Minimax.lean` | conditional on `GaussianTwoPointCloseness` |
+| Theorem 7.1: risk at least `ε/4`, and `σ / (8 √(g₁ M))` | `minimax_lower_bound`, `minimax_lower_bound_rate`, `quarter_twoPoint_ge_rate` | `Minimax.lean` | conditional on `GaussianTwoPointCloseness` for the data densities at hand (the Gaussian model (57) is not encoded) |
 | Hypotheses of Theorem 7.1 hold; Le Cam overlap on a concrete pair | `twoPoint_hypotheses_nondegenerate`, `leCam_overlap_example` | `Minimax.lean` | sanity check |
 | Scalar median of means: a median is close when more than half the blocks are; Chebyshev per block; Hoeffding over blocks, `exp(-K/8)` | `abs_sub_le_of_isMedian`, `badBlock_prob_le_quarter`, `median_concentration`, `median_concentration_delta` | `MedianOfMeans.lean` | proved |
 | Theorem 7.2: Minsker's bound for both Gramians gives the concentration event; the conclusions of Theorems 6.1 (i) and 6.8 follow | `medianOfMeans_gramianEvent`, `heavyTailed_identifiability`, `heavyTailed_identifiability_gapFree` | `HeavyTailed.lean` | conditional on `MinskerGeometricMedianBound` and `MatchingUnderGap` or `GapFreeMatching` |
@@ -100,7 +100,10 @@ theorem can hold.
    "each `λ̂` lies within `Δ/2` of a unique `λ_k`" fails at distance exactly `Δ/2`. Existence of a
    permutation is not refuted; it is the open item `MatchingUnderGap`, which is all Theorem 6.1
    uses. A strict inequality in the hypothesis repairs uniqueness (a paper argument, not
-   formalized).
+   formalized). The failure does not need a repeated eigenvalue: with `A = diag(0, 1, e^{iπ/3})`
+   and `Â` the diagonal of the three edge midpoints, `‖Â - A‖ = 1/2 = Δ/(2κ₀)` and two distinct
+   bijections satisfy (47). This variant was checked numerically by the verifier and is not
+   formalized.
 2. **A step in the proof of Lemma 6.6 fails at the same boundary.** The proof says `λ̂` lies
    strictly inside the circle of radius `Δ/2` and `‖(zI - Â)⁻¹‖ ≤ 4κ₀/Δ` on it. In the example,
    `z = 1/2` is on the circle and `zI - Â` is singular (`resolvent_singular_on_contour`). The bound
@@ -140,7 +143,7 @@ Each open item is a named `def … : Prop` with a docstring. No theorem assumes 
 | Lemma 6.3, sub-Gaussian Gramian concentration | `SubGaussianGramianConcentration`; the theorems use its conclusion `GramianEvent` | Mathlib has sub-Gaussian scalars, not the matrix covariance inequality (Vershynin 4.6.1, a covering argument) or matrix Bernstein. |
 | Lemma 6.5, existence of the matching | `MatchingUnderGap` | Needs continuity of eigenvalues along `A + s(Â - A)`, which Mathlib lacks. |
 | Lemma 6.7, Elsner–Bhatia gap-free matching | `GapFreeMatching` | Same reason. |
-| Theorem 7.1, the Gaussian design gives `∫ min(p₀, p₁) ≥ 1/2` | `GaussianTwoPointCloseness` | Needs KL of Gaussians and Pinsker in the form used. |
+| Theorem 7.1, the Gaussian design gives `∫ min(p₀, p₁) ≥ 1/2` | `GaussianTwoPointCloseness` | Stated as an assumption on the given densities; the Gaussian model (57) is not encoded. Proving it for that model needs KL of Gaussians and Pinsker, which Mathlib lacks in this form. |
 | Theorem 7.2, Minsker's geometric-median bound (with `C⋆ = 11`) | `MinskerGeometricMedianBound` | Mathlib has neither geometric medians nor Minsker's theorem. The constant `C⋆ = 11` is not checked. |
 | Theorem 6.1 (ii), Lemma 6.6: eigenvector identifiability (Davis–Kahan, Riesz projectors) | not stated | Needs contour integrals of resolvents. |
 | Corollary 6.11, cluster-level identifiability | not stated | Needs Riesz projectors. |
