@@ -1,0 +1,351 @@
+% Chapter: nonlinear-representation. Sutter, Minder, Hofmann and Pimentel, "The Non-Linear
+% Representation Dilemma: Is Causal Abstraction Enough for Mechanistic Interpretability?"
+% (NeurIPS 2025) (LeanInterp/NonLinearRepresentation/).
+\chapter{The non-linear representation dilemma}\label{ch:nonlinear-representation}
+
+\providecommand{\strictset}[2]{H^{(#2)}_{#1}}        % activations of layer #1 classified as #2
+\providecommand{\fwd}[1]{f^{#1:L}}                    % layers #1 to the last hidden layer L
+\providecommand{\rest}[1]{f^{#1:}}                    % the rest of the network from layer #1
+\providecommand{\hid}[1]{f^{:#1}}                     % activations of layer #1 on an input
+\providecommand{\cc}{\mathfrak{c}}                    % the cardinality of the continuum
+\providecommand{\argmaxop}{\operatorname{argmax}}
+
+Sutter, Minder, Hofmann and Pimentel ask whether causal abstraction can tell us how a network computes.
+Causal abstraction says that an algorithm describes a network when some map $\tau$ from network states to algorithm states makes every intervention on the network behave like an intervention on the algorithm.
+Distributed alignment search reads the algorithm's variables off rotated activations.
+The paper asks what happens when the rotation is replaced by an arbitrary bijection.
+The answer is its Theorem 1: under five mild assumptions, every algorithm is an input-restricted distributed abstraction of every network.
+So causal abstraction with unrestricted maps says nothing about the network.
+The difficulty is that the bijection must work for all interventions at once, including interventions whose values come from other intervened runs.
+
+This chapter follows the paper's Sections 2 to 4 and its Appendices F and G.
+We formalize the definitions, the assumptions, Lemmas 3 to 7, 10 and 11, and Theorem 1 with a proof of our own.
+The paper's proof applies Assumption 2 to activations that the assumption does not cover.
+Its Figure 7 can loop forever.
+We repair both gaps.
+We therefore contend that Theorem 1 holds as printed once two implicit hypotheses are stated.
+The experiments of Section 5 and Appendices H and I are out of scope.
+Lean names live in the namespace \leanname{NonLinearRepresentation}.
+
+\section{Algorithms and networks}\label{sec:nlr-models}
+\leanfile{NonLinearRepresentation/Algorithm.lean}, \leanfile{NonLinearRepresentation/Network.lean}
+
+\begin{definition}[Algorithm; Section 2.1 and Appendix B]
+An \textbf{algorithm} $A$ has a set $X$ of inputs, a set $Y$ of classes, and inner nodes $\eta$ with value sets $\Vals(\eta)$.
+A well-founded relation $\prec$ orders the nodes.
+Each node $\eta$ has a mechanism that maps the input and the values of the nodes before $\eta$ to a value of $\eta$.
+An output map sends the input and all node values to a class.
+\lean{NonLinearRepresentation.Algorithm}
+\end{definition}
+
+An \textbf{intervention} on $A$ fixes some inner nodes and possibly the output to given values.
+The run of $A$ on input $x$ under an intervention $J$ gives each fixed node its fixed value and every other node its mechanism applied to the earlier nodes (Equation 2).
+The names are \leanname{NonLinearRepresentation.AlgIntervention}, \leanname{NonLinearRepresentation.Algorithm.runNodes} and \leanname{NonLinearRepresentation.Algorithm.state}.
+We write $f_A(x)$ for the output without interventions (\leanname{NonLinearRepresentation.Algorithm.compute}).
+
+\begin{definition}[Network; Section 2.2]
+A \textbf{network} $N$ has $L\geq 1$ hidden layers of widths $|\psi_\ell|$.
+An embedding $f^0$ maps an input to layer 1.
+Layer maps $f^\ell\colon\R^{|\psi_\ell|}\to\R^{|\psi_{\ell+1}|}$ connect the hidden layers, and a head $f^L$ maps layer $L$ to a score for each class.
+We write $\rest{\ell}$ for the layers from $\ell$ to the head and $\hid{\ell}(x)$ for the activations of layer $\ell$ on input $x$ (Equation 17).
+\lean{NonLinearRepresentation.Network}
+\lean{NonLinearRepresentation.Network.rest}
+\lean{NonLinearRepresentation.Network.hidden}
+\end{definition}
+
+\section{Distributed abstraction}\label{sec:nlr-abstraction}
+\leanfile{NonLinearRepresentation/Abstraction.lean}, \leanfile{NonLinearRepresentation/InterventionMap.lean}
+
+\begin{definition}[Distributed abstraction map; Section 3.2]
+A \textbf{distributed abstraction map} $\tau$ has three parts.
+The first is a bijection $\phi_\ell$ of each layer $\R^{|\psi_\ell|}$.
+The second is a partition of the latent variables into a nonempty block $\psi^\phi_\eta$ for each inner node and an unused block $\psi^\phi_\perp$.
+The third is a node map $\tau_\eta$ from the values of block $\psi^\phi_\eta$ to $\Vals(\eta)$.
+The map $\tau$ reads each inner node off its block after applying $\phi_\ell$, and it reads the output with $\argmaxop$.
+\lean{NonLinearRepresentation.DistributedMap}
+\lean{NonLinearRepresentation.DistributedMap.tau}
+\end{definition}
+
+A network intervention fixes the values of some blocks in the coordinates given by $\phi_\ell$.
+The network runs layer by layer: it applies $\phi_\ell$, patches the fixed blocks, and maps back with $\phi_\ell^{-1}$ (\leanname{NonLinearRepresentation.Network.run}).
+
+\begin{definition}[The intervention map $\omega_\tau$; Equation 4]
+A network intervention $I$ and an algorithm intervention $J$ are related, $\omega_\tau(I)=J$, when the algorithm states that satisfy $J$ are exactly the images under $\tau$ of the network states that satisfy $I$.
+\lean{NonLinearRepresentation.DistributedMap.OmegaRel}
+\end{definition}
+
+\begin{definition}[$\tau$-abstraction; Definition 1]
+Let $\mathcal{I}_A$ be a set of algorithm interventions and $\mathcal{I}_N$ a set of network interventions.
+The algorithm $A$ is a \textbf{$\tau$-abstraction} of $N$ when $\tau$ is surjective, $\omega_\tau$ maps $\mathcal{I}_N$ onto $\mathcal{I}_A$, and Equation (6) holds.
+Equation (6) says that for every input $x$ and $I\in\mathcal{I}_N$, reading the network's run on $x$ under $I$ through $\tau$ gives the algorithm's run on $x$ under $\omega_\tau(I)$.
+As printed, $\mathcal{I}_N$ is the set of all $I$ with $\omega_\tau(I)\in\mathcal{I}_A$ (Equation 5).
+\lean{NonLinearRepresentation.DistributedMap.IsTauAbstractionOn}
+\lean{NonLinearRepresentation.IsTauAbstraction}
+\end{definition}
+
+A \textbf{strong} $\tau$-abstraction allows every algorithm intervention (\leanname{NonLinearRepresentation.IsStrongTauAbstraction}).
+A \textbf{constructive abstraction} (Definition 2) is a strong one whose bijections $\phi_\ell$ are identities, and a \textbf{distributed abstraction} (Definition 6) is a strong one with any $\tau$.
+Every constructive abstraction is distributed (\leanname{NonLinearRepresentation.IsConstructiveAbstraction.isDistributedAbstraction}).
+
+\begin{definition}[Input-restricted interventions; Section 3.2]
+An intervention is \textbf{input-restricted} when each fixed value is the value of that node, or block, on some input under another input-restricted intervention.
+We define the set inductively.
+\lean{NonLinearRepresentation.InputRestricted}
+\end{definition}
+
+\begin{definition}[Input-restricted distributed abstraction; Definition 7 and Alternative Definition 1]
+The algorithm $A$ is an \textbf{input-restricted distributed abstraction} of $N$ when, for some $\tau$, it is a $\tau$-abstraction with both sets of interventions input-restricted.
+A \textbf{$V$-abstraction} asks the bijections $\phi_\ell$ to lie in a family $V$, for example the invertible linear maps.
+\lean{NonLinearRepresentation.IsInputRestrictedDistributedAbstraction}
+\lean{NonLinearRepresentation.IsInputRestrictedVAbstraction}
+\lean{NonLinearRepresentation.IsInputRestrictedLinearAbstraction}
+\end{definition}
+
+We read Definition 7 with interventions on node blocks only.
+Lemma 2 of the paper states that the proof never intervenes on $\psi^\phi_\perp$.
+
+\begin{lemma}[Reduction of Definition 7]
+Suppose every $\tau_\eta$ and $\argmaxop$ are surjective and every node has a value.
+If Equation (6) holds for every input-restricted network intervention $I$ and the blockwise image of $I$, then $A$ is an input-restricted $\tau$-abstraction of $N$.
+\lean{NonLinearRepresentation.DistributedMap.isInputRestrictedTauAbstraction_of_correspond}
+\end{lemma}
+
+The blockwise image applies $\tau_\eta$ to each fixed block value.
+It is related to $I$ by $\omega_\tau$ (\leanname{NonLinearRepresentation.DistributedMap.omegaRel_mapIntervention}).
+
+\section{The assumptions of Theorem 1}\label{sec:nlr-assumptions}
+\leanfile{NonLinearRepresentation/Assumptions.lean}
+
+The paper makes five assumptions.
+\begin{itemize}
+\item Assumption 1: the input set $X$ is countable.
+\item Assumption 2: for every hidden layer $\ell$, the map $x\mapsto\hid{\ell}(x)$ is injective (\leanname{NonLinearRepresentation.InputInjective}).
+\item Assumption 3: from every hidden layer, every class is the strict maximiser of $\rest{\ell}$ at some activation (\leanname{NonLinearRepresentation.StrictOutputSurjective}).
+\item Assumption 4: each inner node gets its own neuron. A node before another sits in an earlier layer. Every hidden layer keeps a neuron unused (\leanname{NonLinearRepresentation.MatchableOrdering}).
+\item Assumption 5: the network predicts the task, $\argmaxop\,\rest{1}(f^0(x)) = T(x)$, and the algorithm computes it, $f_A(x)=T(x)$ (\leanname{NonLinearRepresentation.SolvesTask}, \leanname{NonLinearRepresentation.Algorithm.Computes}).
+\end{itemize}
+
+\begin{definition}[Strict surjectivity; Definition 10]
+A map $f$ into scores is \textbf{strictly surjective} when every class is the strict maximiser of $f$ at some point.
+Such a class is predicted however ties are broken.
+\lean{NonLinearRepresentation.StrictlySurjective}
+\end{definition}
+
+We fix $\argmaxop$ as any function that returns the strict maximiser when there is one (\leanname{NonLinearRepresentation.IsArgmax}).
+Every result holds for every tie-breaking rule.
+
+\begin{definition}[Bounded node values]
+Every inner node has at least one value and at most $\cc$ many.
+\lean{NonLinearRepresentation.ValueBound}
+\end{definition}
+
+\begin{definition}[Continuity]
+Every layer map $f^\ell$ and the head are continuous.
+The proof of Lemma 6 uses this.
+\lean{NonLinearRepresentation.LayersContinuous}
+\end{definition}
+
+We write $\strictset{\ell}{y}$ for the activations of layer $\ell$ that $\rest{\ell}$ classifies strictly as $y$ (\leanname{NonLinearRepresentation.Network.strictSet}).
+We write $\fwd{\ell}$ for the layers from $\ell$ to the last hidden layer (\leanname{NonLinearRepresentation.Network.fwd}).
+
+\begin{definition}[Room for fresh activations]
+For every hidden layer $\ell$ and class $y$, the set $\fwd{\ell}(\strictset{\ell}{y})$ is uncountable.
+\lean{NonLinearRepresentation.FreshRoom}
+\end{definition}
+
+\section{Countability and Lemma 6}\label{sec:nlr-lemmas}
+\leanfile{NonLinearRepresentation/InputRestricted.lean}, \leanfile{NonLinearRepresentation/Lemma6.lean}
+
+\begin{lemma}[Lemma 3]
+With countably many inputs and finitely many sites, there are countably many input-restricted interventions.
+\lean{NonLinearRepresentation.InputRestricted.countable}
+\end{lemma}
+
+We sort the interventions by nesting depth.
+Depth $n+1$ draws each fixed value from an input and an intervention of depth $n$, so each depth is countable.
+
+\begin{lemma}[Lemmas 4 and 5]
+Under Assumption 1 and Assumption 4, the algorithm reaches countably many configurations, that is, pairs of an input and node values on a run under an input-restricted intervention.
+\lean{NonLinearRepresentation.Algorithm.reach_countable}
+\end{lemma}
+
+The paper counts hidden states.
+Our construction indexes hidden states by configurations, so we count those.
+
+\begin{lemma}[Lemma 6]
+Let the network be continuous with finitely many classes, and let Assumption 3 hold.
+For every hidden layer $\ell$ with at least one neuron and every class $y$, the set $\strictset{\ell}{y}$ is uncountable.
+\lean{NonLinearRepresentation.lemma6}
+\end{lemma}
+
+The set $\strictset{\ell}{y}$ is open and nonempty in the connected space $\R^{|\psi_\ell|}$.
+A nonempty open part of a connected metric space with two points is uncountable, since the distances from one of its points fill an interval (\leanname{NonLinearRepresentation.not_countable_inter_of_isPreconnected}).
+
+\begin{proposition}[Room for fresh activations]
+Let the network be continuous with finitely many classes, and let Assumptions 2 and 3 hold.
+Then either there is a single input, or \leanname{NonLinearRepresentation.FreshRoom} holds.
+\lean{NonLinearRepresentation.freshRoom_of_continuous}
+\end{proposition}
+
+The image of $\fwd{\ell}$ is connected.
+It contains the last-layer activations of two distinct inputs, which differ by Assumption 2.
+Its part classified as $y$ is open in it and nonempty by Assumption 3, so it is uncountable.
+
+\section{Theorem 1}\label{sec:nlr-theorem1}
+\leanfile{NonLinearRepresentation/Construction.lean}, \leanfile{NonLinearRepresentation/Invariants.lean}, \leanfile{NonLinearRepresentation/Theorem1.lean}
+
+\begin{theorem}[Theorem 1]
+Let $X$ be countable, let $Y$ be finite, and let the network be continuous.
+Let Assumptions 2 to 5 hold and let node values be bounded.
+Then $A$ is an input-restricted distributed abstraction of $N$.
+\lean{NonLinearRepresentation.theorem1}
+\end{theorem}
+
+\begin{theorem}[Theorem 1, general form]
+Theorem 1 holds with continuity, finitely many classes and Assumption 3 replaced by room for fresh activations, or by a single input.
+\lean{NonLinearRepresentation.theorem1_of_freshRoom}
+\end{theorem}
+
+The construction indexes activations by configurations of the algorithm.
+Each node value gets an injective real code, and so does each configuration.
+The \textbf{target latent vector} of a configuration at layer $\ell$ puts the code of each node's value in that node's neuron.
+It puts the code of the configuration below $\ell$ in every unused neuron (\leanname{NonLinearRepresentation.MatchableOrdering.enc}).
+Two configurations have the same target vector exactly when they agree up to layer $\ell$ (\leanname{NonLinearRepresentation.MatchableOrdering.enc_eq_iff}).
+A configuration \textbf{deviates} at $\ell$ when an intervention changes a node of layer $\ell$.
+A deviating configuration gets a fresh activation classified as the algorithm's output (\leanname{NonLinearRepresentation.MatchableOrdering.fresh_spec}).
+We choose the fresh activations so that their images under $\fwd{\ell}$ are new.
+Then two reachable configurations whose activations reach the same point of layer $L$ agree up to layer $\ell$, and Assumption 2 is needed only at layer $L$ (\leanname{NonLinearRepresentation.MatchableOrdering.cPre_cPost_inj}).
+The bijection $\phi_\ell$ sends each activation to its target vector.
+It is an injective map on a countable set, so it extends to a bijection of $\R^{|\psi_\ell|}$ (\leanname{NonLinearRepresentation.MatchableOrdering.phiC_spec}).
+An induction over interventions shows that the network's activations under $I$ follow the construction (\leanname{NonLinearRepresentation.MatchableOrdering.post_eq_cPost}).
+Patching the code of a node value into a target vector gives the target vector of the patched configuration.
+
+\begin{example}[Every hypothesis at once]
+Take one input bit, two nodes that copy it in turn, and the output that copies the second node.
+Take a network with two hidden layers of width two, the embedding $x\mapsto(\pm1,0)$, the identity between the layers, and the head that scores class $1$ by the first neuron and class $0$ by its negative.
+Every hypothesis of Theorem 1 holds, so the copy algorithm abstracts this network.
+\lean{NonLinearRepresentation.Sanity.copy_isInputRestrictedDistributedAbstraction}
+\end{example}
+
+\section{Figure 7 can loop forever}\label{sec:nlr-fig7}
+\leanfile{NonLinearRepresentation/ExtractUnusedRep.lean}
+
+The paper extends $\phi_\ell$ from a countable set $D$ to all of $\R^{|\psi_\ell|}$ with the procedure \texttt{extract\_unused\_rep} of Figure 7.
+For a point $h\in\phi_\ell(D)\setminus D$ it repeats $h\leftarrow\phi_\ell^{-1}(h)$ while $h\in\phi_\ell(D)$.
+
+\begin{counterexample}[Figure 7]
+Let $D=\{1,2,3,\dots\}\subseteq\R$, $\phi(r)=r-1$ and $h=0$.
+Then $D$ is countable, $\phi$ is injective, and $0\in\phi(D)\setminus D$.
+The loop visits $0,1,2,3,\dots$ and never stops.
+\lean{NonLinearRepresentation.extractUnusedRep_diverges}
+\end{counterexample}
+
+The extension still exists, since an injection from a countable subset of an uncountable set into a set of the same cardinality extends to a bijection.
+
+\section{Are the hypotheses needed?}\label{sec:nlr-necessity}
+\leanfile{NonLinearRepresentation/Necessity.lean}
+
+\begin{proposition}[Bounded node values are needed]
+If $A$ is a $\tau$-abstraction of $N$ for any sets of interventions, and $X$ is nonempty, then node values are bounded.
+\lean{NonLinearRepresentation.valueBound_of_isTauAbstractionOn}
+\end{proposition}
+
+The map $\tau$ is surjective, so each $\tau_\eta$ is surjective.
+Its domain is the real vectors on a countable block, a set of size $\cc$.
+
+\begin{counterexample}[Nodes valued in sets of reals]
+No algorithm with a node valued in the subsets of $\R$ is an input-restricted distributed abstraction of any network, since there are $2^{\cc}>\cc$ such subsets.
+\lean{NonLinearRepresentation.not_isInputRestrictedDistributedAbstraction_setReal}
+\end{counterexample}
+
+\begin{proposition}[Assumption 5 is needed]
+If $A$ is an input-restricted $\tau$-abstraction of $N$, then $\argmaxop\,\rest{1}(f^0(x)) = f_A(x)$ for every input $x$.
+\lean{NonLinearRepresentation.solvesTask_of_isInputRestrictedTauAbstraction}
+\end{proposition}
+
+The empty intervention is input-restricted, and Equation (6) for it is Assumption 5.
+We did not check whether Assumptions 1 to 4 or continuity can be dropped.
+
+\section{Appendix G: random embeddings}\label{sec:nlr-appg}
+\leanfile{NonLinearRepresentation/AppendixG.lean}
+
+Theorem 2 of the paper says that transformers with independent continuous random weights are injective on their inputs almost surely.
+We formalize its fundamental lemmas and the embedding lemma.
+
+\begin{lemma}[Lemma 10]
+The event that distinct points of $H$ have distinct images under $f$ is the event that $f$ is injective on $H$.
+\lean{NonLinearRepresentation.AppendixG.lemma10}
+\end{lemma}
+
+\begin{lemma}[Lemma 11]
+Countably many events of probability $1$ hold together with probability $1$.
+\lean{NonLinearRepresentation.AppendixG.lemma11}
+\lean{NonLinearRepresentation.AppendixG.lemma11_measure}
+\end{lemma}
+
+\begin{lemma}[Lemma 7]
+Let $e_a$ be the random embedding of token $a$, with countably many tokens.
+Suppose the first coordinates of the embeddings of two distinct tokens are independent, and each has a law with no atoms.
+Then almost surely distinct tokens get distinct embeddings.
+\lean{NonLinearRepresentation.AppendixG.lemma7}
+\end{lemma}
+
+The core is that two independent real random variables, one with no atoms, are equal with probability $0$ (\leanname{NonLinearRepresentation.AppendixG.prob_eq_eq_zero_of_indepFun}).
+Lemma 11 then handles the countably many pairs.
+Lemmas 8 and 9 and Theorem 2 need a model of attention and MLP blocks with layer norm, and they are out of scope.
+
+\section{Links to causal abstraction}\label{sec:nlr-bridge}
+\leanfile{Bridges/NonLinearGeiger.lean}
+
+\begin{proposition}[Algorithms as causal models]
+Every algorithm is a recursive causal model in the sense of Geiger et al.\ on the variables input, inner nodes and output.
+Fixing the input to $x$ and applying an algorithm intervention $J$, the unique solution is the run of $A$ on $x$ under $J$.
+\lean{Bridges.NonLinearGeiger.isRecursive}
+\lean{Bridges.NonLinearGeiger.solve_eq_state}
+\end{proposition}
+
+\begin{proposition}[Input-restricted interventions are recursive interchange interventions]
+With finitely many nodes, every input-restricted intervention of depth $n$ is a recursive interchange intervention of depth $n$ (Definition 45 of Geiger et al.) whose sources fix only the input.
+\lean{Bridges.NonLinearGeiger.isRecursiveInterchange_of_inputRestricted}
+\end{proposition}
+
+\begin{counterexample}[The converse fails]
+The interchange intervention that copies the input variable from a source is a recursive interchange intervention, and it is no algorithm intervention.
+\lean{Bridges.NonLinearGeiger.exists_recursiveInterchange_ne_ofAlg}
+\end{counterexample}
+
+\begin{corollary}[Theorem 1 with Geiger's solutions]
+Under the hypotheses of Theorem 1, some $\tau$ realises every input-restricted algorithm intervention by a network intervention, and reading the network through $\tau$ gives the solution of the intervened causal model.
+\lean{Bridges.NonLinearGeiger.theorem1_geiger}
+\end{corollary}
+
+\section{Hypotheses and errors}\label{sec:nlr-notes}
+
+\paragraph{Assumption 2 in the proof.}
+Steps (23) and (32) of Appendix F apply Assumption 2 to hidden states produced by interventions.
+Assumption 2 covers only the hidden states of inputs.
+We choose fresh activations with new images in the last hidden layer.
+Then Assumption 2 at layer $L$ suffices, and Theorem 1 needs no stronger injectivity.
+
+\paragraph{Figure 7.}
+The procedure can loop forever (\cref{sec:nlr-fig7}).
+We use a cardinality argument for the extension.
+
+\paragraph{Implicit hypotheses.}
+Theorem 1 needs every node value set to be nonempty and of size at most $\cc$, and its conclusion forces this (\cref{sec:nlr-necessity}).
+The paper's Figure 6 draws node values as real vectors, which meet this bound.
+Lemma 6 needs a continuous network and finitely many classes.
+The paper uses both in its proof.
+
+\paragraph{Interventions on the unused block.}
+We let network interventions act on node blocks only, as Lemma 2 of the paper does.
+
+\paragraph{Lemmas 1 and 2.}
+These lemmas carry the paper's layer induction.
+Our induction over interventions replaces them (\leanname{NonLinearRepresentation.MatchableOrdering.post_eq_cPost}).
+
+\paragraph{Versions.}
+The NeurIPS proceedings equal arXiv version 2 plus the checklist.
+Version 1 of Definition 1 lacks Equation (6) with the input map, and the acknowledgments of version 2 call this a mistake.
+Version 1 also lacks Alternative Definition 1.
+We formalize version 2.
