@@ -17,8 +17,8 @@ the names that stray from its own default behavior:
 
 where `∂_{p̂}(i)` is the deviance of name `i` from the default behavior of `p̂` (`strayReward`).
 We ask whether this keeps the model diverse. Xeno-reproduction cannot prevent eventual
-collapse, although it can delay collapse greatly (see Numerics). The answer rests on one fact. A tilt
-cannot create mass where there is none, so the point mass on a name is a fixed point. A round
+collapse, although it can delay collapse greatly (see Numerics). The answer rests on one fact.
+A tilt cannot create mass where there is none, so the point mass on a name is a fixed point. A round
 that samples one name only therefore ends the run, and from every model such a round has
 probability at least `n^{1-m}`. Mixing with the uniform distribution creates mass everywhere, and
 it does keep the diversity at a positive level (`RefitMixing.lean`).
