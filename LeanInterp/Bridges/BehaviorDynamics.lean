@@ -30,9 +30,10 @@ library already carries several such objects, and applies the layer to each.
   moves by at most `√(KL / 2)`.
 * `membership_forking_mass`: the forking mass of the membership indicator is `p (1 - p)`,
   an instance of Theorem 1.
-* `TextDefaultIsCondExp`: the open statement that the Homogenization default behavior at a text
+* `TextDefaultIsCondExp`: the statement that the Homogenization default behavior at a text
   prefix equals the conditional expectation of `LeanInterp.BehaviorDynamics.condExp`. The
-  one-step form of it is `textDefault_tower`. It is not proved here.
+  one-step form of it is `textDefault_tower`. `BehaviorDynamicsTextDefault.lean` settles it: it
+  holds exactly when every unfinished text has positive probability.
 
 Kalai et al.'s "Is-It-Valid" indicator would be a fourth instance. The library has no file for
 that paper yet, so there is no instance to state. Any indicator of a set of valid texts is a
@@ -156,7 +157,7 @@ theorem membership_forking_mass {S : Type*} {F : PrefixFiltration X S} {P : X �
 
 end Membership
 
-/-! ### The text tree: the default behavior is a conditional expectation (open) -/
+/-! ### The text tree: the default behavior is a conditional expectation -/
 
 section TextTree
 
@@ -171,10 +172,15 @@ def textFiltration (hN : 1 ≤ N) :
     have := congrArg (List.take t) h
     simpa [List.take_take] using this
 
-/-- **Stated, not proved.** The default behavior `textDefault` of the Homogenization bridge at an
-unfinished text `x` equals the conditional expectation of the score given the prefix of length
-`|x.body|`, evaluated at any finished text `y` that extends `x`. The one-step version of this is
-`textDefault_tower`. We state the identity and do not prove it. -/
+/-- **The default behavior is a conditional expectation, literal form.** The default behavior
+`textDefault` of the Homogenization bridge at an unfinished text `x` equals the conditional
+expectation of the score given the prefix of length `|x.body|`, evaluated at any finished text
+`y` that extends `x`. The one-step version of this is `textDefault_tower`.
+
+As written this is false for some models: `textDefaultIsCondExp_iff` in
+`BehaviorDynamicsTextDefault.lean` shows it holds exactly when every unfinished text has positive
+probability, and `toy_not_textDefaultIsCondExp` refutes it for the model of Fig. B.14. The
+corrected identity, with `π(x | ⊥) ≠ 0`, is `textDefault_eq_condExp`. -/
 def TextDefaultIsCondExp (p : LanguageModel A) (hN : 1 ≤ N) : Prop :=
   ∀ (B : BehaviorCharacterization (Text A N) 1) (x : Text A N) (_ : x.finished = false)
     (y : (Text.root (A := A) hN).terminatingStates), x ≤ y.val →

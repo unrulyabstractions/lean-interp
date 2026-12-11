@@ -12,8 +12,8 @@ the final text. We model this without any measure theory.
 * `Known t f`: the function `f` depends on the text only through its prefix of length `t`.
 * `condExp P f t y`: the expected value of `f` given the prefix of `y` of length `t`, under the
   weights `P`. The "default behavior at a prefix" of the Homogenization paper
-  (`textDefault` in `Bridges/HomogenizationGeneration.lean`) should be this; the identity is the
-  open `TextDefaultIsCondExp`.
+  (`textDefault` in `Bridges/HomogenizationGeneration.lean`) is this at every prefix of positive
+  probability: `textDefault_eq_condExp` in `Bridges/BehaviorDynamicsTextDefault.lean`.
 * `condExp_mul`: the defining property of conditional expectation, tested against every
   function known at time `t`.
 

@@ -89,8 +89,7 @@ Then $M_0=\E_P[b]=\base$ is the \textbf{base rate}.
 \lean{LeanInterp.BehaviorDynamics.PrefixFiltration.condExp_zero}
 \end{definition}
 
-For texts, we expect $M_t$ at a prefix $x$ to be the default behavior $\langle B\rangle(x)$ of Homogenization.
-That identity is open (\cref{op:bd-textdefault}).
+For texts, $M_t$ at a prefix $x$ is the default behavior $\langle B\rangle(x)$ of Homogenization whenever the model reaches $x$ (\cref{thm:bd-textdefault}).
 The tower property of the Homogenization bridge says that $\langle B\rangle(x)$ is the average of the defaults one token later, weighted by the model.
 The tower property holds for whole texts, and we prove it for $M_t$.
 
@@ -108,13 +107,59 @@ The defining property of conditional expectation, $\sum_y P(y)M_t(y)g(y)=\sum_y 
 \end{theorem}
 
 The finite-sum proof avoids Mathlib's measure-theoretic martingales, which do not fit a finite text tree without heavy conversion.
-The link from this definition to the Homogenization $\langle B\rangle(x)$ is stated and open.
-
-\begin{openproblem}[Default behavior is a conditional expectation]\label{op:bd-textdefault}
-For an unfinished text $x$ and a finished $y\ge x$, the Homogenization default behavior of $x$ equals $M_{|x|}(y)$ on the terminating states of the root.
-\lean{LeanInterp.Bridges.TextDefaultIsCondExp}
+We now link this definition to the Homogenization default behavior $\langle B\rangle(x)$.
+Take $\Omega$ to be the terminating states $T(\bot)$ of the root, with weights $P(y)=\cond{y}{\bot}$.
+Let $\mathrm{pre}_t(y)$ be the first $t$ tokens of $y$, and let $|x|$ count the tokens of $x$.
 \lean{LeanInterp.Bridges.textFiltration}
-\end{openproblem}
+
+\begin{theorem}[Default behavior is a conditional expectation]\label{thm:bd-textdefault}
+Let $x$ be an unfinished text with $\cond{x}{\bot}>0$, and let $y\in T(\bot)$ extend $x$.
+Then $\langle B_i\rangle(x)=M_{|x|}(y)$ for the behavior $b=B_i$.
+\lean{LeanInterp.Bridges.textDefault_eq_condExp}
+\lean{LeanInterp.Bridges.textDefaultProcess_eq_condExp}
+\end{theorem}
+
+The texts that share the first $|x|$ tokens of $y$ are exactly $T(x)$.
+On $T(x)$ the weights factor as $\cond{z}{\bot}=\cond{x}{\bot}\,\cond{z}{x}$.
+The weights $\cond{\cdot}{x}$ sum to one on $T(x)$.
+The factor $\cond{x}{\bot}$ then cancels.
+
+The hypothesis $\cond{x}{\bot}>0$ cannot be dropped.
+If $\cond{x}{\bot}=0$, the texts in $T(x)$ carry no mass.
+Then $M_{|x|}=0$ by the convention $0/0=0$.
+The default $\langle B\rangle(x)$ is still an average over $T(x)$.
+So the identity holds at every unfinished text exactly when every unfinished text has positive probability.
+Every model with positive next-token probabilities meets this condition.
+\lean{LeanInterp.Bridges.TextDefaultIsCondExp}
+\lean{LeanInterp.Bridges.textDefaultIsCondExp_iff}
+\lean{LeanInterp.Bridges.textDefaultIsCondExp_of_next_pos}
+
+\begin{counterexample}[The toy tree of Fig.~B.14]\label{ce:bd-textdefault-toy}
+Fig.~B.14 of Homogenization omits its zero edges.
+We read it as a language model on five tokens with cutoff $5$.
+This model never starts with \emph{him}, so $\cond{\emph{him}}{\bot}=0$.
+For the constant score $B=1$, the default at \emph{him} is $1$.
+The conditional expectation $M_1$ is $0$ there.
+The prefix \emph{don't block} has probability $0.7\cdot 0.15=21/200$.
+\Cref{thm:bd-textdefault} applies to it.
+The defaults at the prompt, at \emph{don't} and at \emph{don't block} are the rows of Table~B.4.
+Given the first two tokens of \emph{don't block him}, $M_2$ is the row of \emph{don't block}.
+\lean{LeanInterp.Bridges.FigB14Text.toyModel}
+\lean{LeanInterp.Bridges.FigB14Text.toy_not_textDefaultIsCondExp}
+\lean{LeanInterp.Bridges.FigB14Text.toy_textDefault_prompt}
+\lean{LeanInterp.Bridges.FigB14Text.toy_condExp_dontBlock}
+\end{counterexample}
+
+\begin{corollary}[The program results for $\langle B\rangle$]\label{cor:bd-textdefault}
+Let every finished text have positive probability, and let $\base=\langle B_i\rangle(\bot)$ be the base rate.
+Let $x_t$ be the text generated after $t$ tokens.
+The defaults $\langle B_i\rangle(x_t)$ form a martingale.
+Their expected squared one-token steps add up to at most $\base(1-\base)$ (\cref{thm:bd-forking}).
+The probability that they reach $\lambda>0$ within $m$ tokens is at most $\base/\lambda$ (\cref{thm:bd-ever}).
+\lean{LeanInterp.Bridges.isMartingale_textDefault}
+\lean{LeanInterp.Bridges.textDefault_forking_mass_le}
+\lean{LeanInterp.Bridges.textDefault_ever_reaches_le}
+\end{corollary}
 
 \section{Forking mass is fixed by the base rate}\label{sec:bd-forking}
 
@@ -570,8 +615,9 @@ We do not prove a theorem that connects the two.
 
 \section{Open items}\label{sec:bd-open}
 
-\Cref{op:bd-textdefault} is the one open statement in the Lean code.
 \Cref{op:bd-ties-functorial} asks for the functorial form of the set stability of \cref{sec:bd-ties}.
+\Cref{thm:bd-textdefault} needs the prefix to have positive probability.
+\Cref{ce:bd-textdefault-toy} shows that this hypothesis cannot be dropped.
 Three extensions are not started.
 The functorial dynamics folder has landed.
 We use only its ball lemmas, and we do not state the filtration as a functor.

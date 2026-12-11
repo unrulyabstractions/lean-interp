@@ -92,14 +92,16 @@ one-round operator `retrainStep`. `GS = giniSimpson = 1 - ∑ pᵢ²`.
 | Ties: with two maximizers no point of `E_S` is asymptotically stable: every neighbourhood holds another fixed point of `E_S` | `not_attractive_of_mem`, `exists_mem_near` | proved (counterexample) |
 | Ties, examples: rewards `(1,1,0)`; `(1/2,1/4,1/4)` tends to `(2/3,1/3,0)`; `(1/2,1/2-s,s)`, at distance `2s` from `(1/2,1/2,0)`, tends to a limit whose first entry is `1/(2(1-s)) ≠ 1/2` | `xeno_ties_sanity`, `xeno_ties_counterexample` | proved |
 | Kalai et al. "Is-It-Valid" indicator is a `membershipBehavior` of the valid pairs | `iivScore_eq_membershipBehavior` | proved (`Bridges/HomogenizationHallucination.lean`) |
+| Homogenization's `textDefault` at an unfinished `x` with `π(x \| ⊥) ≠ 0` is `condExp` for `textFiltration`; the literal `TextDefaultIsCondExp` holds exactly when every unfinished text has positive probability, and fails for the model of Fig. B.14 | `textDefault_eq_condExp`, `textDefaultIsCondExp_iff`, `toy_not_textDefaultIsCondExp` | proved (`Bridges/BehaviorDynamicsTextDefault.lean`, `...Toy.lean`); extra hypothesis `π(x \| ⊥) ≠ 0` |
+| Theorems 1 and 2 for `textDefault` itself: martingale, forking mass, ever-reaches bound | `isMartingale_textDefault`, `textDefault_forking_mass_le`, `textDefault_ever_reaches_le` | proved, every finished text of positive probability |
 | Homogenization's pull (Appendix B.7) is `condExp` per axis; deviance, entropy and convention budgets (B.9.2, B.9.7) | `pullProcess_isMartingale`, `deviance_budget`, `entropy_budget`, `convention_budget`, `lottery_eq_initial_share` | proved (`Homogenization/PopulationsBudgets.lean`) |
 | Theorem 2 given a prefix, applied to the pull: a minority axis with share `p` ever becomes dominant with probability `≤ n p` (`2p` for two axes) | `Bridges.condExp_reaches_le`, `Bridges.dominant_takeover_le` | proved (`Bridges/HomogenizationTakeover.lean`) |
 
 ## Open
 
-* `TextDefaultIsCondExp` (`Bridges/BehaviorDynamics.lean`): the Homogenization `textDefault` at
-  an unfinished text equals `condExp` on the root's terminating states, with the prefix filtration
-  `textFiltration`. The one-step form is `textDefault_tower`. Stated, not proved.
+* `TextDefaultIsCondExp` is settled (rows above): the literal form needs every unfinished text to
+  have positive probability. The upcrossing bound applies to `textDefault` through
+  `textDefaultProcess_eq_condExp` but is not restated on it.
 * Theorem 4 for a non-unique argmax set is closed in `XenoTies.lean` and
   `Bridges/BehaviorDynamicsTies.lean` (rows above). The set `E_S` is stable in the `ε`-`δ` form
   on metric neighbourhoods. Wang's neighbourhood filter of an invariant subsystem
