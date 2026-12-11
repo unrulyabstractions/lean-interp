@@ -41,7 +41,7 @@ free-convex-set case of `Conv(∆(M) ⊗ ℝ, ℝ)`.
 | State-action optic `λ ; π : S × A ⟶ S × A`, flipped order (HS Sec. 5); `K(λ ; π)(q) = λ # π # q` | `stateActionOptic`, `qBackup`, `costate_stateActionOptic` | `QLearning.lean` | proved |
 | `Q^π` of `Common.MDP` is the fixed point of the Q-backup (`qValue_eq_reward_add_next`) | `qBackup_qValue` | `QLearning.lean` | proved |
 | **The `n`-fold state-action composite converges to `FiniteMDP.qValue`**, any start | `qValueIterationOptic`, `costate_qValueIterationOptic`, `tendsto_qValueIteration` | `QLearning.lean` | proved |
-| Fused state-action step with greedy `π` closes to `r + β ∑ P max_{a'} q` (HS Sec. 5) | `qGreedyPolicy`, `greedyQOptic`, `qOptimalityOperator`, `costate_greedyQOptic` | `QLearning.lean` | proved |
+| Greedy state-action step (policy improvement, then `λ # π # q`) closes to `r + β ∑ P max_{a'} q`; HS Sec. 5's fused step uses the previous `π`, one update behind | `qGreedyPolicy`, `greedyQOptic`, `qOptimalityOperator`, `costate_greedyQOptic` | `QLearning.lean` | proved |
 | `Q* = q_{V*}` is a fixed point; `maxₐ Q*(s, a) = V*(s)`; greedy composite converges to `Q*` | `optimalQValue`, `qOptimalityOperator_optimalQValue`, `qMax_optimalQValue`, `greedyQChain`, `tendsto_greedyQChain` | `QLearning.lean` | proved |
 | Sanity: chain `Q^π = (1/3, 2/3, 4/3, 5/3)`, `Q* = (1/2, 1, 3/2, 2)` checked as a fixed point by hand | `chain_qValue`, `chain_qValueIteration`, `chain_qOptimalityOperator_fixed`, `chain_optimalQValue` | `QLearning.lean` | proved |
 | **Q-learning is sampled state-action value iteration**: `E_{s'}[r + β max q(s', ·)]` is the greedy optic's costate (HS Sec. 5) | `qLearningTarget`, `expectation_qLearningTarget` | `TDTargets.lean` | proved |
@@ -83,6 +83,7 @@ a different answer from the printed one under the paper's own rules.
 * Not formalized: convergence of Q-learning or SARSA. That needs every pair visited infinitely
   often, bounded reward noise, and the almost-supermartingale inequality for the error of the
   asynchronous update. We only check the step-size hypotheses of Robbins-Siegmund.
-* Not formalized: `n`-SARSA, the off-policy behaviour and target policies of HS2 Example 2.2 and
-  Section 6, and the cotangent-vector reading of `S × A × ℝ` in HS2 Section 5.1. They have no
-  precise statement in the papers and stay analogies.
+* Not formalized: `n`-SARSA (HS2 Example 2.1 gives its target, which we did not formalize).
+* Analogies only: the off-policy behaviour and target policies of HS2 Example 2.2 and Section 6,
+  and the cotangent-vector reading of `S × A × ℝ` in HS2 Section 5.1. The papers give them no
+  precise statement.

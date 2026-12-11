@@ -174,13 +174,15 @@ noncomputable def qOptimalityOperator (M : FiniteMDP S A) (β : ℝ) (q : S × A
 theorem qOptimalityOperator_eq_actionValue (M : FiniteMDP S A) (β : ℝ) (q : S × A → ℝ) :
     qOptimalityOperator M β q = fun sa => actionValue M β (qMax q) sa.1 sa.2 := rfl
 
-/-- **The fused state-action step** (Section 5, state-action value iteration): the optic
-`λ ; π` with `π` the greedy policy of `q`. -/
+/-- **The greedy state-action step**: the optic `λ ; π` with `π` the greedy policy of `q`. It
+runs policy improvement, then value improvement with the improved policy. The fused step of
+Section 5, `(π, q) ↦ (arg max q, λ # π # q)`, closes `λ ; π` with the previous policy `π`
+instead. So its values lag one policy update behind this step. -/
 noncomputable def greedyQOptic [DecidableEq A] (M : FiniteMDP S A) (β : ℝ) (q : S × A → ℝ) :
     StochOptic (S × A) (S × A) :=
   stateActionOptic M (qGreedyPolicy q) β
 
-/-- **The fused step closes to the optimality operator for `Q`**:
+/-- **The greedy step closes to the optimality operator for `Q`**:
 `λ # π_greedy(q) # q = (s, a) ↦ r + β ∑ P(s' | s, a) max_{a'} q(s', a')`. -/
 theorem costate_greedyQOptic [DecidableEq A] (M : FiniteMDP S A) (β : ℝ) (q : S × A → ℝ) :
     (greedyQOptic M β q).costate q = qOptimalityOperator M β q := by
@@ -214,8 +216,9 @@ theorem qOptimalityOperator_iterate_succ (M : FiniteMDP S A) (β : ℝ) (q₀ : 
     rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply']
     rfl
 
-/-- **The `n`-step greedy state-action composite** (Section 5, state-action value iteration).
-The leftmost step uses the greedy policy of the Q-table after the `n - 1` steps to its right. -/
+/-- **The `n`-step greedy state-action composite**, a variant of Section 5's state-action
+value iteration without its one-step policy lag (see `greedyQOptic`). The leftmost step uses the
+greedy policy of the Q-table after the `n - 1` steps to its right. -/
 noncomputable def greedyQChain [DecidableEq A] (M : FiniteMDP S A) (β : ℝ) (q₀ : S × A → ℝ) :
     ℕ → StochOptic (S × A) (S × A)
   | 0 => StochOptic.id
