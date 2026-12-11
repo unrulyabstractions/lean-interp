@@ -14,6 +14,7 @@ the product of two objects is again an object (`Euclid.prod`, the `L²` product)
 -/
 
 open CategoryTheory Limits MonoidalCategory
+open scoped ContDiff
 
 namespace LeanInterp.GradientLearning
 
@@ -36,18 +37,18 @@ protected def comp (f : Smooth U V) (g : Smooth V W) : Smooth U W :=
 
 /-- First projection `V ⊕₂ W → V` is smooth. -/
 theorem contDiff_fst (V W : Euclid) :
-    ContDiff ℝ ⊤ (fun x : WithLp 2 (V × W) ↦ (WithLp.ofLp x).1) :=
+    ContDiff ℝ ∞ (fun x : WithLp 2 (V × W) ↦ (WithLp.ofLp x).1) :=
   (WithLp.prodContinuousLinearEquiv 2 ℝ V W).contDiff.fst
 
 /-- Second projection `V ⊕₂ W → W` is smooth. -/
 theorem contDiff_snd (V W : Euclid) :
-    ContDiff ℝ ⊤ (fun x : WithLp 2 (V × W) ↦ (WithLp.ofLp x).2) :=
+    ContDiff ℝ ∞ (fun x : WithLp 2 (V × W) ↦ (WithLp.ofLp x).2) :=
   (WithLp.prodContinuousLinearEquiv 2 ℝ V W).contDiff.snd
 
 /-- Pairing `V → V ⊕₂ W` of two smooth maps is smooth. -/
 theorem contDiff_toLp {T : Type*} [NormedAddCommGroup T] [NormedSpace ℝ T] {V W : Euclid}
-    {f : T → V} {g : T → W} (hf : ContDiff ℝ ⊤ f) (hg : ContDiff ℝ ⊤ g) :
-    ContDiff ℝ ⊤ (fun t ↦ (WithLp.toLp 2 (f t, g t) : WithLp 2 (V × W))) :=
+    {f : T → V} {g : T → W} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ⊤ g) :
+    ContDiff ℝ ∞ (fun t ↦ (WithLp.toLp 2 (f t, g t) : WithLp 2 (V × W))) :=
   (WithLp.prodContinuousLinearEquiv 2 ℝ V W).symm.contDiff.comp (hf.prodMk hg)
 
 end Smooth

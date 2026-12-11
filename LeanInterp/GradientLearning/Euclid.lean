@@ -13,6 +13,8 @@ space of the same kind. The plain product `V × W` carries the sup norm, so we u
 * `Euclid.Smooth V W`: a `C^∞` map from `V` to `W`.
 -/
 
+open scoped ContDiff
+
 namespace LeanInterp.GradientLearning
 
 /-- **Euclidean space**: a finite dimensional real inner product space, bundled with its
@@ -47,7 +49,7 @@ structure Smooth (V W : Euclid) where
   /-- The underlying function. -/
   toFun : V → W
   /-- The function is infinitely differentiable. -/
-  smooth : ContDiff ℝ ⊤ toFun
+  smooth : ContDiff ℝ ∞ toFun
 
 end Euclid
 
