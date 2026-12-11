@@ -98,7 +98,7 @@ File `Renyi.lean`.
 | `q → ∞`: both deviances become plain ratios, `max_i p_i / r_i` | `tendsto_exp_renyiDivergence_atTop`, `tendsto_excessDeviance_atTop`, `tendsto_deficitDeviance_atTop` | proved, under `RenyiHyp` |
 | Hypotheses non-degenerate | `halfHalf_renyiHyp`, `halfHalf_limits`, `halfChar_deviance_limits` | sanity check (limits `2` and `3/2` on a concrete characterization) |
 | "The divergence is not symmetric" | `renyiDivergence_not_symm` | proved (`log(4/3)` against `log(5/4)` at `q = 2`) |
-| The deficit of a one-hot response | `deficitHyp_fails_oneHot` | counterexample to `RenyiHyp`: the deficit is infinite in real arithmetic (gap 13) |
+| The deficit of a one-hot response | `deficitHyp_fails_oneHot` | counterexample to `RenyiHyp`: the deficit is infinite in real arithmetic (gap 13). The paper now states `r > 0` on `supp(p)` before Eq. B.17 (papers/homo commit 9853ed7) |
 
 ## Appendix B.7: dynamics of meaning (and the forking claims of B.8)
 
@@ -181,7 +181,7 @@ and an agent may meet itself (a no-op). The distinct-pair model is not formalize
 | Eq. B.38, exponential relaxation | `relaxedConcentration`, `relaxedConcentration_zero`, `hasDerivAt_relaxedConcentration`, `relaxedConcentration_timeScale`, `relaxedConcentration_timeScale_example` | proved: the curve solves `κ' = (η²/(bM))(1 - κ)` with `κ(0) = 1/n`. The derivation "while the agents stay close" is a diffusion approximation, out of scope |
 | "A convention takes on the order of `bM/η²` rounds" | `relaxedConcentration_timeScale` | proved: at `t = bM/η²`, `1 - κ = (1 - 1/n)/e` |
 | Pure copying: the group default is a martingale (one step) | `sampled_groupMean_conserved` | proved |
-| Lottery: name `i` wins with probability equal to its initial share | `lottery_eq_initial_share` (`PopulationsBudgets.lean`), `lottery_hypotheses` | proved, assuming the group default is a martingale absorbed into one-hot states by a fixed round `T` (hypothesis added: the voter model is absorbed almost surely, not by a fixed round) |
+| Lottery: name `i` wins with probability equal to its initial share | `lottery_eq_initial_share` (`PopulationsBudgets.lean`), `lottery_hypotheses` | proved, assuming the group default is a martingale absorbed into one-hot states by a fixed round `T` (hypothesis added: the voter model is absorbed almost surely, not by a fixed round). The paper now adds "when every run reaches a convention by a fixed round" (papers/homo commit 9853ed7) |
 | Eq. B.39, `Γ_h`, `M_c`, logistic win probability | `selectionParameter`, `criticalSize`, `favoredWinApprox`, `favoredWinApprox_zero`, `favoredWinApprox_mem_Ioo` | defined; the diffusion approximation itself is out of scope |
 | "Below `M_c` the convention is a lottery": `\|Γ_h\| < 1` iff `M < M_c` | `abs_selectionParameter_lt_one_iff`, `selection_example` | proved (`b, η > 0`, `h ≠ 0`) |
 | "With pure copying the agents become one-hot, and the tilt stops acting" | `pureCopy_oneHot`, `tiltVec`, `tiltVec_single`, `tiltVec_example` | proved |
@@ -216,7 +216,7 @@ and an agent may meet itself (a no-op). The distinct-pair model is not formalize
 | Table B.9, the three tests; axiomatic norm | `RegularityTest`, `SocialMaintenanceTest`, `MultipleEquilibriaTest`, `IsAxiomaticNorm`, `isAxiomaticNorm_example` | defined, sanity check |
 | Eq. B.42, convention budget `1 - ∑ qᵢ² = ∑_t E‖Q_{t+1} - Q_t‖²₂` | `winsIndicator`, `convention_budget` (`PopulationsBudgets.lean`) | proved, every run ending on a convention fixed by round `T` |
 | The third test is a positive Gini-Simpson index of conventions (left side of Eq. B.42) | `multipleEquilibria_iff_giniSimpson_pos` | proved |
-| "The third test holds when `\|Γ_h\| ≪ 1` and fails when `\|Γ_h\| ≫ 1`" | `one_sub_favoredWinApprox`, `multipleEquilibria_logistic`, `tendsto_logisticLoss_atTop` | proved under the logistic formula: the strict test holds at every finite `Γ_h`, and the losing share tends to `0` (gap 14) |
+| "The third test holds when `\|Γ_h\| ≪ 1` and fails when `\|Γ_h\| ≫ 1`" | `one_sub_favoredWinApprox`, `multipleEquilibria_logistic`, `tendsto_logisticLoss_atTop` | proved under the logistic formula: the strict test holds at every finite `Γ_h`, and the losing share tends to `0` (gap 14). The paper now reads "fails against a fixed tolerance on `1 - max_i q_i`" (papers/homo commit 9853ed7) |
 
 ### B.9.8 Xeno-reproduction in a population (`Bridges/HomogenizationPopulationsXeno.lean`)
 
@@ -385,10 +385,12 @@ Files `AxisPartitions.lean`, `AxisPartitionRank.lean`, `AxisPartitionExamples.le
 13. **Infinite deficit (B.6).** The deficit deviance `e^{H_q(⟨B̄⟩ ‖ B̄(y))}` is infinite for
    `q > 1` when the response profile is zero on an axis where the default is positive, as for every
    one-hot response against a default with two positive axes. Lean's `0^x = 0` would drop the
-   term. The theorems assume `r > 0` on `supp p` (`RenyiHyp`).
+   term. The theorems assume `r > 0` on `supp p` (`RenyiHyp`). The paper now states this condition
+   before Eq. B.17 (papers/homo commit 9853ed7).
 14. **The third norm test at finite `Γ_h` (B.9.7).** Under the logistic formula of Eq. B.39 both
    names win a positive share at every finite `Γ_h`, so the strict test `1 - maxᵢ qᵢ > 0` always
-   passes. Reading: the verdict "fails when `|Γ_h| ≫ 1`" uses a tolerance on `1 - maxᵢ qᵢ`.
+   passes. Reading: the verdict "fails when `|Γ_h| ≫ 1`" uses a tolerance on `1 - maxᵢ qᵢ`. The paper
+   now states the tolerance (papers/homo commit 9853ed7).
 15. **`r = 0` in the escort distribution (B.5, B.9.9).** B.9.9 calls it uniform over the support.
    With `0^0 = 1` the escort at `r = 0` is uniform over all of `Y` (`escortMean_one_zero`). Reading:
    the limit `r → 0⁺`, which is uniform over the support (`tendsto_escortWeight_zero`).
@@ -398,9 +400,10 @@ Files `AxisPartitions.lean`, `AxisPartitionRank.lean`, `AxisPartitionExamples.le
    an axis where the previous one is zero. Along the pull of a model this cannot happen with full
    support (`condExp_succ_eq_zero`).
 18. **Minimal readings of the population claims (B.9).** Speaker and listener are independent and
-   uniform, with self-pairs. The lottery assumes absorption by a fixed round. The memory claims of
-   B.9.5 are shown on a chain of speakers. Eqs. B.38 and B.39 are diffusion approximations: we
-   prove the properties of their formulas, not the approximations.
+   uniform, with self-pairs. The lottery assumes absorption by a fixed round, which the paper now
+   states (papers/homo commit 9853ed7). The memory claims of B.9.5 are shown on a chain of
+   speakers. Eqs. B.38 and B.39 are diffusion approximations: we prove the properties of their
+   formulas, not the approximations.
 
 ## Errors in the paper
 
