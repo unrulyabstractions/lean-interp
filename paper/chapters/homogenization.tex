@@ -1379,7 +1379,7 @@ We state it as an analogy and prove no link.
 
 \leanfile{Bridges/HomogenizationRLHFDiversity.lean}
 
-Section~\ref{sec:hom-rlhf} shows that RLHF homogenizes in the limit of no regularization, when the reward fixes every axis.
+Section~\ref{sec:hom-rlhf} shows that RLHF homogenizes in the limit of no regularization, when all reward maximizers share one behavior vector.
 We sharpen this claim in two ways.
 First, we ask what RLHF does at a finite strength and in the limit for an arbitrary reward.
 Second, we ask what an evaluation measures when it pools the responses to many prompts.
@@ -1389,7 +1389,8 @@ In this section we write the RLHF optimum by its \textbf{strength} $\lambda=1/\b
   P_\lambda(y)\;\propto\;P_0(y)\,e^{\lambda R(y)},
 \]
 for a base model $P_0$ and a reward $R$.
-We write $\E_\lambda[\dev^2]$ for the mean square deviance of $P_\lambda$, measured from its own default.
+We write $\dev_\lambda(y)=\RMS\bigl(\Beh(y)-\dflt{P_\lambda}\bigr)$ for the deviance measured from the default of $P_\lambda$.
+We write $\E_\lambda[\dev^2]$ for the mean of $\dev_\lambda^2$ under $P_\lambda$.
 
 \subsection{How does the diversity respond to the reward?}
 
@@ -1453,22 +1454,22 @@ A sum of nonnegative terms over $A$ vanishes exactly when every response in $A$ 
 \end{proof}
 
 In \cref{cex:hom-rlhf-diversifies} the maximizers score $\tfrac12$ and $1$.
-The mean square deviance tends to $\tfrac1{16}$, so RLHF leaves a spread even at infinite strength.
+The mean square deviance tends to $\tfrac1{16}$ as $\lambda\to\infty$, so RLHF leaves a spread in the limit.
 \lean{Bridges.lowBase_limit_meanSq}
 \lean{Bridges.lowBase_not_homogenized_in_limit}
 
 The reward sets both the direction of the first step and the end point.
-We therefore posit that RLHF homogenizes only along axes on which the reward maximizers agree, and that it can first diversify along the way.
+We therefore posit that RLHF homogenizes only when the reward maximizers share one behavior vector, and that it can first diversify along the way.
 
 \subsection{Can pooled prompts hide or reverse homogenization?}
 
 \leanfile{Homogenization/Simpson.lean}
 
 An evaluation often pools prompts.
-It draws a prompt $x$ with weight $w(x)$ and a response from the model's law $P_x$ at $x$.
+It draws a prompt $x$ from a prompt law $U$ with weight $w(x)$, then a response from the model's law $P_x$ at $x$.
 The \textbf{pooled law} is the mixture $P=\sum_x w(x)\,P_x$.
 The pooled measurement takes every deviance from the global default $\mu=\dflt{U}$ of Eq.~7.
-Write $\mu_x=\dflt{x}$ for the default at prompt $x$.
+Here $\mu_x=\dflt{x}$ is the default at prompt $x$, and $\mu=\sum_x w(x)\,\mu_x$.
 The \textbf{within-prompt spread} is $\sum_x w(x)\,\E_{P_x}[\dev_x^2]$, with each deviance measured from $\mu_x$.
 The \textbf{between-prompt spread} is $\sum_x w(x)\,\RMS(\mu_x-\mu)^2$.
 \lean{Homogenization.withinPromptSpread}
@@ -1479,15 +1480,15 @@ The pooled mean square deviance is the within-prompt spread plus the between-pro
 \[
   \E_P[\dev^2]\;=\;\sum_x w(x)\,\E_{P_x}[\dev_x^2]\;+\;\sum_x w(x)\,\RMS(\mu_x-\mu)^2 .
 \]
-So pooling never lowers the mean square deviance.
-With $M$ equally weighted agents the pooled value is the total spread of Eq.~B.35.
+So the pooled mean square deviance is at least the weighted average of the per-prompt values.
+If $x$ ranges over $M$ agents with equal weights, the pooled value is the total spread of Eq.~B.35.
 \lean{Homogenization.meanSqDeviance_bind_eq}
 \lean{Homogenization.withinPromptSpread_le_meanSqDeviance_bind}
 \lean{Homogenization.meanSqDeviance_bind_uniform}
 \end{theorem}
 \begin{proof}
 Draw the prompt first.
-At each prompt, the parallel-axis identity splits the squared distance from $\mu$ into the squared deviance from $\mu_x$ and the squared distance from $\mu_x$ to $\mu$.
+At each prompt, the parallel-axis identity $\E_{P_x}\RMS(\Beh-\mu)^2=\E_{P_x}\RMS(\Beh-\mu_x)^2+\RMS(\mu_x-\mu)^2$ splits the pooled term.
 \end{proof}
 
 The between term can carry all of the pooled diversity.
@@ -1526,7 +1527,7 @@ Model $A$, $p=(\tfrac25,\tfrac25)$ & $\tfrac{12}{25}$ & $\tfrac6{25}$ & $\tfrac{
 Model $B$, $p=(\tfrac1{10},\tfrac9{10})$ & $\tfrac9{50}$ & $\tfrac9{100}$ & $\tfrac12$ & $\tfrac14$ \\
 \bottomrule
 \end{tabular}
-\caption{Simpson's reversal for homogenization. Two equally weighted prompts, one binary axis.}
+\caption{Simpson's reversal for homogenization. Two equally weighted prompts, one binary axis. Each model has the same per-prompt values at both prompts.}
 \label{tab:hom-simpson}
 \end{table}
 

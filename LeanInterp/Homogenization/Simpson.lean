@@ -5,11 +5,15 @@ import LeanInterp.Homogenization.PopulationsVariance
 /-!
 # Simpson's paradox for homogenization (Rios-Sialer, Section 4 and Appendix B.9.3)
 
-The paper measures homogenization at one prompt: the deviance of a response is measured from the
-default behavior at that prompt. An evaluation often pools prompts. It draws a prompt `x` with
-weight `w(x)`, then a response from the model's law `P_x` at that prompt, and measures every
-response from the one pooled default `μ`. The pooled law is the mixture `P = ∑ₓ w(x) P_x`, which
-is `U.bind llm` for the prompt law `U` and the model `llm`.
+The paper measures homogenization at one prompt. The **default** `μ_x` at prompt `x` is the
+average score vector `E[B(y)]` of the model's responses there. The **deviance** of a response is
+`∂_x(y) = RMS(B(y) − μ_x)`, with `RMS(v) = √(∑ᵢ vᵢ² / n)`.
+
+An evaluation often pools prompts. It draws a prompt `x` with weight `w(x)`, then a response from
+the model's law `P_x` at that prompt. It measures every response from the one pooled default
+`μ = ∑ₓ w(x) μ_x`. The pooled law is the mixture
+`P = ∑ₓ w(x) P_x`. In Lean it is `U.bind llm`: draw `x` from the prompt law `U` (with `U x = w(x)`),
+then `y` from the model's law `llm x`.
 
 The mean square deviance of the pooled law splits as a law of total variance:
 
@@ -22,13 +26,14 @@ and disagreement between prompts. Two counterexamples show that the pooled numbe
 * Every prompt is fully homogenized, yet the pooled expected deviance is `1/2`
   (`simpson_homogenized_prompts`).
 * Model `A` is more diverse than model `B` at every prompt, yet less diverse pooled
-  (`simpson_reversal`). This is a genuine reversal: the order flips for `E[∂]` and for `E[∂²]`.
+  (`simpson_reversal`). The order flips for `E[∂]` and for `E[∂²]`.
 
 ## Main declarations
 
 * `withinPromptSpread`, `betweenPromptSpread`: the two terms.
 * `meanSqDeviance_bind_eq`: the law of total variance for the pooled law.
-* `withinPromptSpread_le_meanSqDeviance_bind`: pooling never lowers the mean square deviance.
+* `withinPromptSpread_le_meanSqDeviance_bind`: the pooled mean square deviance is at least the
+  weighted average of the per-prompt values.
 * `meanSqDeviance_bind_uniform`: with uniform weights over `M` agents the pooled mean square
   deviance is the `Total` of Eq. B.35, so `totalSpread_eq` is the uniform case.
 * `coinModel`: a model whose response at each prompt is a coin on the binary axis `evenSplit`.
@@ -86,8 +91,9 @@ theorem betweenPromptSpread_nonneg (U : PMF X) (llm : X → PMF Y)
     (B : BehaviorCharacterization Y n) : 0 ≤ betweenPromptSpread U llm B :=
   expectation_nonneg' U fun _ => sq_nonneg _
 
-/-- **Pooling never lowers the mean square deviance.** The pooled `E[∂²]` is at least the average
-of the per-prompt values. The gap is the between-prompt spread. -/
+/-- **The pooled mean square deviance is at least the average per-prompt value.** The pooled
+`E[∂²]` is at least the `U`-weighted average of the per-prompt values. The gap is the
+between-prompt spread. A single prompt can have a larger value than the pool. -/
 theorem withinPromptSpread_le_meanSqDeviance_bind (U : PMF X) (llm : X → PMF Y)
     (B : BehaviorCharacterization Y n) :
     withinPromptSpread U llm B ≤ meanSqDeviance (U.bind llm) B := by
@@ -115,32 +121,32 @@ end Pooled
 
 section Coin
 
-/-- **A coin model.** At prompt `x` the model answers `1` on the binary axis `evenSplit` with
-probability `p x` and `0` otherwise. -/
+/-- **A coin model.** At prompt `x` the model answers `true` with probability `p x` and `false`
+otherwise. Under the binary axis `evenSplit`, `true` scores `1` and `false` scores `0`. -/
 noncomputable def coinModel (p : X → ℝ) (h0 : ∀ x, 0 ≤ p x) (h1 : ∀ x, p x ≤ 1) :
     X → PMF Bool :=
   fun x => bernoulliPMF (h0 x) (h1 x)
 
 variable (p : X → ℝ) (h0 : ∀ x, 0 ≤ p x) (h1 : ∀ x, p x ≤ 1)
 
-/-- The expected deviance of a coin with bias `μ` is `2 μ (1 − μ)` (Appendix B.3.1). -/
+/-- At prompt `x` the expected deviance of a coin model is `2 p(x) (1 − p(x))` (Appendix B.3.1). -/
 theorem coinModel_expectedDeviance (x : X) :
     expectedDeviance (coinModel p h0 h1 x) evenSplit = 2 * p x * (1 - p x) := by
   rw [expectedDeviance_binary _ _ evenSplit_binary, coinModel, bernoulliPMF_default]
 
-/-- **The mean square deviance of a binary axis is `μ (1 − μ)`** for a law with default `μ`. It is
-`Var[∂] + E[∂]²` with the binary values of both. -/
-theorem meanSqDeviance_evenSplit {Z : Type*} [Finite Z] (Q : PMF Z)
+/-- **The mean square deviance of any binary axis is `μ (1 − μ)`** for a law with default `μ`. It
+is `Var[∂] + E[∂]²`, with `Var[∂] = μ (1 − μ) (1 − 2μ)²` and `E[∂] = 2 μ (1 − μ)`. -/
+theorem meanSqDeviance_of_isBinaryAxis {Z : Type*} [Finite Z] (Q : PMF Z)
     (B : BehaviorCharacterization Z 1) (hB : IsBinaryAxis B) :
     meanSqDeviance Q B = defaultBehavior Q B 0 * (1 - defaultBehavior Q B 0) := by
   rw [meanSqDeviance_eq_variance_add_sq, devianceVariance_binary Q B hB,
     expectedDeviance_binary Q B hB]
   ring
 
-/-- The mean square deviance of a coin with bias `μ` is `μ (1 − μ)`. -/
+/-- At prompt `x` the mean square deviance of a coin model is `p(x) (1 − p(x))`. -/
 theorem coinModel_meanSq (x : X) :
     meanSqDeviance (coinModel p h0 h1 x) evenSplit = p x * (1 - p x) := by
-  rw [meanSqDeviance_evenSplit _ _ evenSplit_binary, coinModel, bernoulliPMF_default]
+  rw [meanSqDeviance_of_isBinaryAxis _ _ evenSplit_binary, coinModel, bernoulliPMF_default]
 
 end Coin
 
@@ -169,7 +175,7 @@ theorem coinModel_pooled_expectedDeviance :
 theorem coinModel_pooled_meanSq :
     meanSqDeviance ((uniformResponses Bool).bind (coinModel p h0 h1)) evenSplit =
       (p false + p true) / 2 * (1 - (p false + p true) / 2) := by
-  rw [meanSqDeviance_evenSplit _ _ evenSplit_binary, coinModel_pooled_default]
+  rw [meanSqDeviance_of_isBinaryAxis _ _ evenSplit_binary, coinModel_pooled_default]
 
 end CoinPooled
 
@@ -186,10 +192,10 @@ theorem splitBias_nonneg (x : Bool) : 0 ≤ splitBias x := by cases x <;> norm_n
 /-- The bias `splitBias` is a probability: at most `1`. -/
 theorem splitBias_le_one (x : Bool) : splitBias x ≤ 1 := by cases x <;> norm_num [splitBias]
 
-/-- **Every prompt homogenized, the pool diverse.** Two equally weighted prompts. At each prompt
-the model gives one answer, so its expected deviance there is `0`. The two answers differ. The
-pooled law is a fair coin, with expected deviance `1/2` and mean square deviance `1/4`. All of
-the pooled spread is between prompts. -/
+/-- **Every prompt is homogenized, yet the pool is diverse.** Two equally weighted prompts. At
+each prompt the model gives one answer, so its expected deviance there is `0`. The two answers
+differ. The pooled law is a fair coin, with expected deviance `1/2` and mean square deviance
+`1/4`. All of the pooled spread is between prompts. -/
 theorem simpson_homogenized_prompts :
     (∀ x, expectedDeviance (coinModel splitBias splitBias_nonneg splitBias_le_one x)
         evenSplit = 0) ∧
@@ -267,8 +273,12 @@ theorem simpson_reversal_split :
       betweenPromptSpread (uniformResponses Bool) modelA evenSplit = 0 ∧
       withinPromptSpread (uniformResponses Bool) modelB evenSplit = 9 / 100 ∧
       betweenPromptSpread (uniformResponses Bool) modelB evenSplit = 4 / 25 := by
-  have hA := meanSqDeviance_bind_eq (uniformResponses Bool) modelA evenSplit
-  have hB := meanSqDeviance_bind_eq (uniformResponses Bool) modelB evenSplit
+  have pA : meanSqDeviance ((uniformResponses Bool).bind modelA) evenSplit = 6 / 25 := by
+    rw [modelA, coinModel_pooled_meanSq]
+    norm_num [biasA]
+  have pB : meanSqDeviance ((uniformResponses Bool).bind modelB) evenSplit = 1 / 4 := by
+    rw [modelB, coinModel_pooled_meanSq]
+    norm_num [biasB]
   have wA : withinPromptSpread (uniformResponses Bool) modelA evenSplit = 6 / 25 := by
     rw [withinPromptSpread, expectation_uniformResponses]
     simp only [modelA, coinModel_meanSq, Fintype.sum_bool, biasA]
@@ -277,11 +287,12 @@ theorem simpson_reversal_split :
     rw [withinPromptSpread, expectation_uniformResponses]
     simp only [modelB, coinModel_meanSq, Fintype.sum_bool, biasB]
     norm_num
-  rw [modelA, coinModel_pooled_meanSq] at hA
-  rw [modelB, coinModel_pooled_meanSq] at hB
-  refine ⟨wA, ?_, wB, ?_⟩
-  · rw [← modelA] at hA; norm_num [biasA, wA] at hA; linarith
-  · rw [← modelB] at hB; norm_num [biasB, wB] at hB; linarith
+  -- The between term is the pooled value minus the within term.
+  have hA := meanSqDeviance_bind_eq (uniformResponses Bool) modelA evenSplit
+  have hB := meanSqDeviance_bind_eq (uniformResponses Bool) modelB evenSplit
+  rw [pA, wA] at hA
+  rw [pB, wB] at hB
+  refine ⟨wA, by linarith, wB, by linarith⟩
 
 end Reversal
 

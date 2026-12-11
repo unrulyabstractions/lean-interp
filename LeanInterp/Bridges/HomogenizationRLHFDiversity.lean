@@ -6,15 +6,22 @@ import LeanInterp.Homogenization.PopulationsGroup
 /-!
 # Bridge: when the RLHF optimum homogenizes (Rios-Sialer, Section 8 and Appendix A)
 
-The KL-regularized RLHF optimum for a reward `R` at strength `β ≥ 0` is the exponential tilt
+A behavior characterization `B` scores each response `y` on `n` axes in `[0, 1]`. The **default**
+`μ(P) = E_P[B]` of a response law `P` is its average score vector. The **deviance** of a response is
+`∂(y) = RMS(B(y) − μ(P))`, with `RMS(v) = √(∑ᵢ vᵢ² / n)`. The mean square deviance `E_P[∂²]`
+measures how spread out the responses are; `0` means fully homogenized.
+
+The KL-regularized RLHF optimum for a reward `R` is the exponential tilt
 `P_β(y) ∝ P₀(y) e^{β R(y)}` of the base model `P₀` (`tiltPMF`; `tilt_isUniqueMaximizer` proves the
-variational principle). The paper argues that RLHF homogenizes. We ask what the tilt does to the
-mean square deviance `E_β[∂²]`, measured at each `β` from the tilted model's own default.
+variational principle). Here `β` is the **strength**, the inverse of the KL weight that
+`HomogenizationRLHF` calls `β`; the chapter writes it `λ`. The results hold for every real `β`;
+RLHF uses `β ≥ 0`. The paper argues that RLHF homogenizes. We ask what the tilt does to `E_β[∂²]`,
+the mean square deviance of `P_β`, with every deviance `∂_β` measured from `μ(P_β)`.
 
 * `hasDerivAt_meanSqDeviance_tilt`: **the response formula.** For every reward,
   `d/dβ E_β[∂²] = Cov_β(∂_β², R)`. At `β = 0` the sign of `Cov_{P₀}(∂₀², R)` decides whether RLHF
   first homogenizes or first diversifies (`exists_meanSqDeviance_tilt_gt`,
-  `exists_meanSqDeviance_tilt_lt`). Here `∂₀² = ‖B − μ₀‖² / n`.
+  `exists_meanSqDeviance_tilt_lt`). Here `∂₀² = RMS(B − μ(P₀))²`.
 * `tendsto_meanSqDeviance_tilt_atTop_zero_iff`: **the exact limit.** As `β → ∞`, `E_β[∂²]` tends
   to the spread of the behavior vectors within `argmax R` (`tendsto_meanSqDeviance_tilt_atTop`).
   It tends to `0` exactly when all reward maximizers share one behavior vector. This generalizes
@@ -22,7 +29,7 @@ mean square deviance `E_β[∂²]`, measured at each `β` from the tilted model'
 * `rlhf_diversifies`: **counterexample.** Base `(8/10, 1/10, 1/10)` on three responses with scores
   `0, 1/2, 1` and reward `(0, 1, 1)`. The expected deviance rises strictly on `[0, log 4]`, the
   mean square deviance rises strictly on `[0, log 5]`, and the mean square deviance tends to
-  `1/16`, not `0`. So RLHF does not always homogenize.
+  `1/16`. So RLHF does not always homogenize.
 
 All theorems assume a base model with full support where the large-`β` limit is involved.
 -/
@@ -94,8 +101,8 @@ section MeanSq
 
 omit [Fintype Y] in
 /-- **The mean square deviance as second moment minus squared mean.** With
-`S(y) = ∑ᵢ Bᵢ(y)²`, `E[∂²] = E[S] / n − ∑ᵢ ⟨Bᵢ⟩² / n`. This is `expectation_sqDist` at the
-reference point `0`. -/
+`S(y) = ∑ᵢ Bᵢ(y)²` and `μ` the default of `Q`, `E[∂²] = E[S] / n − ∑ᵢ μᵢ² / n`. This is
+`expectation_sqDist` at the reference point `0`. -/
 theorem meanSqDeviance_eq_sub_sq [Finite Y] (Q : PMF Y) (B : BehaviorCharacterization Y n) :
     meanSqDeviance Q B = expectation Q (fun y => (∑ i, B.score y i ^ 2) / n) -
       (∑ i, defaultBehavior Q B i ^ 2) / n := by
@@ -113,8 +120,8 @@ theorem sum_sq_sub_expand (b m : Fin n → ℝ) :
 
 omit [Fintype Y] in
 /-- **The covariance of the squared deviance with a reward, axis by axis.**
-`Cov(∂², r) = Cov(S / n, r) − (∑ᵢ 2 mᵢ Cov(Bᵢ, r)) / n`, where `m` is the default of `Q`. The
-constant `∑ᵢ mᵢ² / n` has no covariance with `r`. -/
+`Cov(∂², r) = Cov(S / n, r) − (∑ᵢ 2 μᵢ Cov(Bᵢ, r)) / n`, where `μ` is the default of `Q`. The
+constant `∑ᵢ μᵢ² / n` has no covariance with `r`. -/
 theorem covariance_localDeviance_sq [Finite Y] (Q : PMF Y) (B : BehaviorCharacterization Y n)
     (r : Y → ℝ) :
     covariance Q (fun y => localDeviance Q B y ^ 2) r =
@@ -122,6 +129,7 @@ theorem covariance_localDeviance_sq [Finite Y] (Q : PMF Y) (B : BehaviorCharacte
         (∑ i, 2 * defaultBehavior Q B i * covariance Q (fun y => B.score y i) r) / n := by
   have hc0 : expectation Q (fun y => r y - expectation Q r) = 0 := by
     rw [expectation_sub_const, sub_self]
+  -- `∂² · (r − E r)` splits into the `S / n` term, a cross term, and a constant times `r − E r`.
   have hpt : (fun y => localDeviance Q B y ^ 2 * (r y - expectation Q r)) = fun y =>
       ((∑ i, B.score y i ^ 2) / n * (r y - expectation Q r) +
         (-2 / n) * ∑ i, defaultBehavior Q B i * (B.score y i * (r y - expectation Q r))) +
@@ -169,7 +177,7 @@ theorem hasDerivAt_meanSqDeviance_tilt (P : PMF Y) (r : Y → ℝ)
   exact hg
 
 /-- **The initial slope.** At `β = 0` the derivative of `E_β[∂²]` is `Cov_{P₀}(∂₀², R)`, the
-covariance under the base model of the squared deviance `‖B − μ₀‖² / n` with the reward. -/
+covariance under the base model of the squared deviance `RMS(B − μ(P₀))²` with the reward. -/
 theorem hasDerivAt_meanSqDeviance_tilt_zero (P : PMF Y) (r : Y → ℝ)
     (B : BehaviorCharacterization Y n) :
     HasDerivAt (fun β => meanSqDeviance (tiltPMF P r β) B)
@@ -214,10 +222,11 @@ end MeanSq
 
 section Limit
 
-/-- **The limit spread is zero exactly when the maximizers agree.** For any reward `r` with
-maximum `M`, the mean square deviance of `P₀(· | argmax r)` is `0` exactly when all maximizers
-share one behavior vector. This generalizes `xeno_limit_meanSq_eq_zero_iff` from the stray
-reward to any reward. We assume `0 < n`, at least one axis. -/
+/-- **The limit spread is zero exactly when the maximizers agree.** For any reward `r` and any
+value `M` that `r` attains, the mean square deviance of `P₀(· | r = M)` is `0` exactly when all
+responses with `r = M` share one behavior vector. When `M` is the maximum this is the large-`β`
+limit (`tendsto_meanSqDeviance_tilt_atTop`). This generalizes `xeno_limit_meanSq_eq_zero_iff`
+from the stray reward to any reward. We assume `0 < n`, at least one axis. -/
 theorem rlhf_limit_meanSq_eq_zero_iff (P : PMF Y) (hP : ∀ y, P y ≠ 0) (r : Y → ℝ) {M : ℝ}
     (hA : ∃ y, r y = M) (B : BehaviorCharacterization Y n) (hn : 0 < n) :
     meanSqDeviance (argmaxPMF P hP r M hA) B = 0 ↔
@@ -244,7 +253,8 @@ end Limit
 
 section Diversify
 
-/-- The base weights `(8/10, 1/10, 1/10)`: the base model mostly gives the first response. -/
+/-- The base weights `(8/10, 1/10, 1/10)`: the base model gives the first response with
+probability `8/10`. -/
 noncomputable def lowWeights : Fin 3 → ℝ := ![8 / 10, 1 / 10, 1 / 10]
 
 /-- The base weights form a probability vector. -/
@@ -390,13 +400,13 @@ theorem lowBase_limit_meanSq :
   simp only [symThree]
   norm_num
 
-/-- The reward `showReward` is at most `1`, and the maximizers are responses `1` and `2`. -/
+/-- The reward `showReward` is at most `1`. -/
 theorem showReward_le_one (y : Fin 3) : showReward y ≤ 1 := by
   fin_cases y <;> norm_num [showReward]
 
 /-- **RLHF does not always homogenize.** In the counterexample the RLHF optimum is more diverse
 than the base model for every `β ∈ (0, log 4]`, in both `E[∂]` and `E[∂²]`. As `β → ∞` its mean
-square deviance tends to `1/16`, not to `0`. -/
+square deviance tends to `1/16`. -/
 theorem rlhf_diversifies :
     StrictMonoOn (fun β => expectedDeviance (tiltPMF lowBase showReward β) symThree)
         (Set.Icc 0 (log 4)) ∧
@@ -426,7 +436,9 @@ theorem lowBase_default : defaultBehavior lowBase symThree 0 = 3 / 20 := by
   rw [h, rlhfShare, exp_zero]
   norm_num
 
-/-- The covariance of the base squared deviance with a reward `R` on three responses. -/
+/-- The covariance of the base squared deviance with a reward `R` on three responses. The base
+default is `3/20`, so the squared deviances are `(3/20)² = 9/400`, `(7/20)² = 49/400` and
+`(17/20)² = 289/400`; their mean under `P₀` is `41/400`. -/
 theorem lowBase_covariance (R : Fin 3 → ℝ) :
     covariance lowBase (fun y => localDeviance lowBase symThree y ^ 2) R =
       8 / 10 * (9 / 400) * R 0 + 1 / 10 * (49 / 400) * R 1 + 1 / 10 * (289 / 400) * R 2 -
@@ -442,7 +454,8 @@ theorem lowBase_covariance (R : Fin 3 → ℝ) :
 /-- **Sanity check for `exists_meanSqDeviance_tilt_gt` and `exists_meanSqDeviance_tilt_lt`.** In
 the counterexample `Cov_{P₀}(∂₀², R) = 8/125 > 0`, so RLHF first diversifies. The opposite reward
 `(1, 0, 0)`, which pays for the typical response, has covariance `−8/125 < 0`, so RLHF first
-homogenizes. The value `8/125` matches the slope of `5s/4 − 9s²/4` at `β = 0`. -/
+homogenizes. By hand, `8/125` is also the slope of `5s/4 − 9s²/4` at `β = 0` (`s(0) = 1/10`,
+`s'(0) = 2/25`); this agreement is not proved in Lean. -/
 theorem lowBase_initial_slopes :
     covariance lowBase (fun y => localDeviance lowBase symThree y ^ 2) showReward = 8 / 125 ∧
       covariance lowBase (fun y => localDeviance lowBase symThree y ^ 2) ![1, 0, 0] =
