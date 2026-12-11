@@ -314,7 +314,22 @@ We state it as an open problem.
 \lean{Bridges.LearningInTheLimitHallucinationRates.generatableFiniteError_of_generatableInTheLimit}
 \lean{Bridges.LearningInTheLimitHallucinationRates.HallucinationConverse}
 
-KALAI_PLACEHOLDER
+\leanfile{Bridges/HallucinationRatesKalai.lean}
+
+\paragraph{The error rate of Kalai et al.}
+The chapter on why language models hallucinate studies a base model over finitely many responses, each valid or an error.
+Its error rate $\mathrm{err}=\hat p(E)$ is the probability that one sample from the model is an error.
+Here a generator gives one string per time step, and $|\Err_t|/t$ is the share of wrong steps among the first $t$.
+The two agree on a run.
+Take the first $t$ steps as the responses of one prompt, with a step valid if it is correct and an error if it is wrong.
+The model that picks a step uniformly at random has $\mathrm{err}=|\Err_t|/t$.
+The hallucination rate of this chapter is therefore the limit superior of $\mathrm{err}$ for the empirical output distributions of the first $t$ steps.
+\lean{Bridges.stepSetting}
+\lean{Bridges.errRate_stepSetting}
+We prove no link between the explanations.
+Kalai et al.\ bound $\mathrm{err}$ below by the misclassification rate of a validity classifier.
+Panigrahi et al.\ show that the achievable rate depends on the collection of languages.
+
 
 \section{Hypotheses and notes}\label{sec:hr-notes}
 
