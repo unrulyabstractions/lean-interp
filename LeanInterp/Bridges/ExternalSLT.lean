@@ -26,7 +26,8 @@ independent samples then gives the tail bound `exp(-2 n ε²)`. The inequality i
 * `iia_sampleMean_deviation_le`: the two-sided bound for `interchangeInterventionAccuracy`.
 * `exists_iid_samples`: sanity check. For every finite distribution `P` there are independent
   samples with law `P`, so the hypotheses of the bounds are satisfiable.
-* `outputMatch_sampleMean_example`: the bound is not vacuous on a concrete score.
+* `outputMatch_mem_Icc`: an output-match score lies in `[0, 1]`.
+* `coin_example`: on independent fair-coin flips the bound is below `0.001`, so it has content.
 -/
 
 namespace LeanInterp.Bridges
@@ -221,15 +222,18 @@ private noncomputable def fairCoin : PMF Bool := uniformPMF Finset.univ Finset.u
 /-- The score "heads": `1` on `true`, `0` on `false`. -/
 private def heads (b : Bool) : ℝ := if b then 1 else 0
 
-/-- **Sanity: the bound has content.** On a fair coin with the score "heads", the sample mean of
-`100` flips is within `0.2` of the true mean except with probability at most `2 exp(-8)`, which is
-below `0.001`. -/
+/-- **Sanity: the bound has content.** There are independent flips `Z i` of a fair coin, on a
+probability space, such that the sample mean of the score "heads" over `100` flips is within `0.2`
+of the true mean except with probability at most `2 exp(-8)`, which is below `0.001`. The
+statement records that the flips are measurable, independent and have the fair-coin law, so the
+bound cannot be met by a degenerate choice of samples. -/
 theorem coin_example :
     ∃ (μ : Measure (ℕ → Bool)) (_ : IsProbabilityMeasure μ) (Z : ℕ → (ℕ → Bool) → Bool),
+      (∀ i, Measurable (Z i)) ∧ iIndepFun Z μ ∧ (∀ i, μ.map (Z i) = fairCoin.toMeasure) ∧
       μ.real {ω | (1 / 5 : ℝ) ≤ |sampleMean heads Z 100 ω - expectation fairCoin heads|} ≤
         2 * exp (-8) ∧ 2 * exp (-8 : ℝ) < 1 / 1000 := by
   obtain ⟨μ, hμ, Z, hZ, hind, hlaw⟩ := exists_iid_samples fairCoin
-  refine ⟨μ, hμ, Z, ?_, ?_⟩
+  refine ⟨μ, hμ, Z, hZ, hind, hlaw, ?_, ?_⟩
   · have h := abs_sampleMean_deviation_le (μ := μ) fairCoin hZ hind hlaw (f := heads)
       (fun b => by cases b <;> simp [heads]) (n := 100) (by norm_num) (ε := 1 / 5) (by norm_num)
     convert h using 3

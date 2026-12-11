@@ -20,7 +20,7 @@ A declaration ported from an external library goes in `LeanInterp/External/<Name
 
 * names the original library, file and declaration in its module docstring, with the license;
 * names the original declaration in the docstring of every ported declaration;
-* keeps the original copyright notice and license text next to the file header (MIT and Apache-2.0 both require this);
+* keeps the original copyright notice in the file header and a copy of the license text in `LeanInterp/External/licenses/` (MIT and Apache-2.0 both require this, and a clone without submodules still has it);
 * states what was changed to fit our Mathlib.
 
 Nothing from these folders is copied without that attribution.
@@ -31,7 +31,7 @@ Nothing from these folders is copied without that attribution.
 |---|---|---|
 | `lean-stat-learning-theory` | `LeanInterp/External/SLT/SubGaussian.lean` | `IsSubGaussian`, `hasSubgaussianMGF_mono_param` |
 | `rl-theory-in-lean` | `LeanInterp/External/RLTheory/Convergence.lean` | the Robbins-Siegmund theorem, repaired for our Mathlib |
-| `TorchLean` | `LeanInterp/External/TorchLean/MDP.lean` | `discountedBackup`, `MDP`, `actionValue`, `bellmanPolicy`, `bellmanMax` at scalars `ℝ` and row transitions |
+| `TorchLean` | `LeanInterp/External/TorchLean/MDP.lean` | `discountedBackup`, `TorchMDP`, `actionValue`, `bellmanPolicy`, `bellmanMax` at scalars `ℝ` and row transitions |
 
 The bridges that use them are `LeanInterp/Bridges/External*.lean`, listed in
 `LeanInterp/Bridges/STATUS.md`. The related projects we did not pin are in `docs/RELATED_WORK.md`.

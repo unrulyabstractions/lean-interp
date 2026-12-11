@@ -10,14 +10,15 @@ Robbins-Siegmund approach*, arXiv:2511.03618).
     SPDX-License-Identifier: MIT
     SPDX-FileCopyrightText: 2025 Shangtong Zhang <shangtong.zhang.cs@gmail.com>
 
-The MIT license text is in `external/rl-theory-in-lean/LICENSE`. Permission is granted to use, copy,
-modify and distribute this software provided the copyright notice and permission notice are kept.
+The full MIT license text is in `LeanInterp/External/licenses/rl-theory-in-lean-MIT.txt`. It
+grants permission to use, copy, modify and distribute this software provided the copyright notice
+and the permission notice are included in all copies or substantial portions.
 
 Changes: the declarations live in `LeanInterp.External.RLTheory` instead of `MeasureTheory`, and the
 proofs are repaired for Mathlib at Lean 4.37.0-rc2 (the original targets Lean 4.22.0-rc3). The
 statements are unchanged, except that the step-size hypotheses `hTsum` and `hTsqsum` of
 `ae_tendsto_zero_of_almost_supermartingale` are explicit arguments: the original declares them with
-curly braces, so a caller could not pass them. The proofs keep the original's structure.
+curly braces, so a caller could pass them only by name. The proofs keep the original's structure.
 
 ## Main declarations
 

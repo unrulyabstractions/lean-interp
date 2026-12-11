@@ -51,7 +51,7 @@ We did not find a Lean 4 project on magnitude of enriched categories or on cellu
 
 ## Entropy and information
 
-PFR's `ForMathlib/Entropy` defines entropy of random variables and proves the chain rules. It uses the current Lean (v4.37.0-rc1), so it is the library most likely to be added as a real dependency later. Our `Common/Information.lean` works on finite distributions. A bridge would show that PFR's entropy of a finite-range variable equals our Shannon entropy of its law. `testing-lower-bounds` covers KL and divergences on measures, which relates to our KL and total variation.
+PFR's `ForMathlib/Entropy` defines entropy of random variables and proves the chain rules. It uses the current Lean (v4.37.0-rc1), so it is the one library here that shares our toolchain family and could be considered as a real dependency later. Our `Common/Information.lean` works on finite distributions. A bridge would show that PFR's entropy of a finite-range variable equals our Shannon entropy of its law. `testing-lower-bounds` covers KL and divergences on measures, which relates to our KL and total variation.
 
 ## Magnitude and enriched categories
 
@@ -71,7 +71,7 @@ Zhang's library proves the Robbins-Siegmund theorem (`ae_tendsto_zero_of_almost_
 
 ## Neural networks, transformers and verified ML
 
-TorchLean is the main project here. `NeuralNetworks` and `lean-transformer` are smaller. None of them formalize interpretability. This is our open space: Geiger's interchange interventions applied to a verified network model.
+TorchLean is the main project here. `NeuralNetworks` and `lean-transformer` are smaller. From their descriptions, none of them formalizes interpretability; we did not read their code. This looks like open space: Geiger's interchange interventions applied to a verified network model.
 
 ## Statistical learning theory and generalization
 

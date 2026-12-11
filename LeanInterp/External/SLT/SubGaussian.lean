@@ -5,8 +5,9 @@ import Mathlib
 
 Ported from `SLT/SubGaussian.lean` in `YuanheZ/lean-stat-learning-theory`
 (Zhang, Lee and Liu, *AI4SLT: Empirical Processes in Lean 4*, arXiv:2602.02285),
-Copyright (c) 2026 Yuanhe Zhang, released under the Apache License 2.0
-(https://www.apache.org/licenses/LICENSE-2.0).
+Copyright (c) 2026 Yuanhe Zhang, released under the Apache License 2.0. The license text is in
+`LeanInterp/External/licenses/lean-stat-learning-theory-Apache-2.0.txt`. Changes are listed below,
+as the license requires.
 
 Changes: the file imports all of Mathlib and sits in namespace `LeanInterp.External.SLT`. The
 definition and the monotonicity lemma are copied without change of statement. The tail bound

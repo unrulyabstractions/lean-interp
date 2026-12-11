@@ -173,3 +173,22 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
   types; folding `sem_next_*` helpers. UNVERIFIED for readability.
 - Known weak points: `LLMLorenzTull` abstractions are near-trivial (they restate `forward_eq_nextKernel`);
   `exists_factorization` is trivially satisfiable; Geiger exactness is local to prompts where it holds.
+
+## 2026-12-10: external libraries (submodules, ports, bridges)
+
+- WHAT: submodules `external/{rl-theory-in-lean,lean-stat-learning-theory,TorchLean}` (not built), `external/README.md`,
+  `docs/RELATED_WORK.md`, ports `LeanInterp/External/{SLT/SubGaussian,RLTheory/Convergence,TorchLean/MDP}.lean`, bridges
+  `LeanInterp/Bridges/External{SLT,RLTheory,TorchLean}.lean`.
+- HOW: independent `verifier` agent on main. `lake build` (last line `Build completed successfully`), sorry grep empty,
+  `#print axioms` on all 19 bridge theorems and the ported theorems (only `propext`, `Classical.choice`, `Quot.sound`),
+  zero warnings in the 7 files with the lakefile options, side-by-side diff of each port against its original, `git
+  submodule status` clean, each pin equal to upstream main, Mathlib `rev` in `lake-manifest.json` equal to the tag
+  `v4.37.0-rc2` and untouched since the scaffold commit, 10 rows of `docs/RELATED_WORK.md` checked against the GitHub API.
+  RESULT: VERIFIED for those checks.
+- Findings fixed afterwards: `coin_example` did not record independence or the coin's law (the statement was provable
+  with a degenerate sequence); it now carries both. A docstring named a theorem that does not exist. The ports now ship
+  the license texts in `LeanInterp/External/licenses/`. Two over-strong claims in `RELATED_WORK.md` were softened. The fixes
+  were checked by build, not re-reviewed by the verifier: UNVERIFIED for the re-review.
+- UNVERIFIED: the `yuanhez.github.io` PDF was not read (treated as the write-up of the same project); the claims of "no Lean 4
+  library on magnitude or cellular sheaves" rest on GitHub searches only; `docs/RELATED_WORK.md` rows beyond the 10 checked
+  come from repository descriptions. The repository has no LICENSE file (reported, not changed).

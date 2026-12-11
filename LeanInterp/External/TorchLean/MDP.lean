@@ -9,8 +9,9 @@ Ported from `TorchLean/NN/RL/MDP.lean` and `TorchLean/NN/RL.lean` in `lean-dojo/
     Copyright (c) 2026 TorchLean. Released under the MIT license.
     Authors: TorchLean Team
 
-The MIT license text is in `external/TorchLean/LICENSE`. Permission is granted to use, copy, modify
-and distribute this software provided the copyright notice and permission notice are kept.
+The full MIT license text is in `LeanInterp/External/licenses/TorchLean-MIT.txt`. It grants
+permission to use, copy, modify and distribute this software provided the copyright notice and the
+permission notice are included in all copies or substantial portions.
 
 Changes: TorchLean's `MDP α S A T` is generic in the scalar `α` and in the transition type `T`, and
 reads expected values through a `TransitionLaw` class. We keep only the case we need, scalars `ℝ`
