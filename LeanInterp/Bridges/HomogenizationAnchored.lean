@@ -3,6 +3,11 @@ import LeanInterp.Bridges.HomogenizationOvershootMoments
 /-!
 # Bridge: anchored xeno-reproduction (Rios-Sialer, Appendix A, Eqs. A.2, A.7, A.8)
 
+Notation. `B : Y → [0,1]ⁿ` is the behavior characterization and `⟨B⟩_Q = E_Q[B]` the default
+behavior of a model `Q`. `E_β` is the mean under the model at strength `β`, and `∂_β(y)` is the
+deviance of `y` from that model's default. An **overshoot** is a fall of the expected deviance
+`E_β[∂_β]` as `β` rises.
+
 Plain xeno-reproduction (Eq. A.8) maximizes `E_Q[r] − (1/β) KL(Q ‖ P₀)` over all distributions
 `Q`, where `r` is the stray reward of Eq. A.7, the deviance from the base default. Its maximizer
 is the tilt `P₀ exp(β r) / Z`. The tilt can move the default behavior, and then the expected
@@ -28,7 +33,7 @@ exponential tilt `P₀ exp(β r + ν · φ) / Z` for some `ν ∈ ℝⁿ`.
 * `anchored_no_overshoot`: for the stray reward anchored at the base default, the disruption is
   `0`, the expected deviance `E_β[∂_β]` is nondecreasing in `β` and never below its base value.
 * `anchored_meanSqDeviance_eq`: the mean square deviance is `E_β[r²]`. It is not monotone in
-  general: `HomogenizationAnchoredExamples.lean` gives two axes and four responses where it falls
+  general: `HomogenizationAnchoredCross.lean` gives two axes and four responses where it falls
   at every `β`.
 
 Two statements stay open: the existence of the multiplier `ν` in general (`AnchoredTiltExists`),
@@ -53,13 +58,14 @@ def IsAnchored (φ : Y → Fin n → ℝ) (μ : Fin n → ℝ) (q : Y → ℝ) :
 
 /-- **The anchored score** `r + (1/β) ν · φ`. Tilting by it at strength `β` gives the exponential
 family `P₀ exp(β r + ν · φ) / Z`. The vector `ν` plays the role of the Lagrange multiplier of
-the anchor constraint. -/
+the anchor constraint. The formula holds for `β ≠ 0`; at `β = 0` Lean's `0⁻¹ = 0` drops the
+multiplier term. -/
 noncomputable def anchoredScore (r : Y → ℝ) (φ : Y → Fin n → ℝ) (β : ℝ) (ν : Fin n → ℝ)
     (y : Y) : ℝ :=
   r y + β⁻¹ * ∑ i, ν i * φ y i
 
 /-- **The anchored tilt** `P₀(y) exp(β r(y) + ν · φ(y)) / Z`: the candidate maximizer of the
-anchored problem, for a multiplier `ν`. -/
+anchored problem, for a multiplier `ν` and `β ≠ 0` (`anchoredTilt_eq`). -/
 noncomputable def anchoredTilt (P r : Y → ℝ) (φ : Y → Fin n → ℝ) (β : ℝ) (ν : Fin n → ℝ) :
     Y → ℝ :=
   tilt P (anchoredScore r φ β ν) β
@@ -112,7 +118,7 @@ theorem xenoObjective_anchoredScore {P : Y → ℝ} {φ : Y → Fin n → ℝ} {
   rw [xenoObjective_eq, xenoObjective_eq, sum_mul_anchoredScore hq]
   ring
 
-/-- **The anchored tilt is the unique anchored maximizer** (result 1(a)). Let the base `P₀` be a
+/-- **The anchored tilt is the unique anchored maximizer**). Let the base `P₀` be a
 distribution with full support, let `β > 0`, and let `ν` be a multiplier whose tilt
 `P₀ exp(β r + ν · φ) / Z` meets the anchor constraint `E[φ] = μ`. Then this tilt maximizes
 `E_q[r] − (1/β) KL(q ‖ P₀)` over all anchored distributions `q`, and it is the only anchored
@@ -165,7 +171,7 @@ theorem IsAnchoredMaximizer.eq_anchoredTilt {P r : Y → ℝ} {φ : Y → Fin n 
   refine (hiff Q hQ.1 hQ.2.1).1 (le_antisymm (hle Q hQ.1 hQ.2.1) ?_)
   exact hQ.2.2 _ hprob hfeas
 
-/-- **Open: the multiplier exists** (result 1, general case). For every base `P₀` with full
+/-- **Open: the multiplier exists**. For every base `P₀` with full
 support, every reward `r`, every feature map `φ` and every `β > 0`, some multiplier `ν` makes
 the anchored tilt meet the constraint `E[φ] = E_{P₀}[φ]`. This is the standard exponential-family
 fact: `ν` minimizes the convex function `log Z(ν) − ν · μ`, which is coercive on the directions
@@ -190,7 +196,7 @@ theorem isAnchored_base (P : Y → ℝ) (φ : Y → Fin n → ℝ) :
     IsAnchored φ (fun i => ∑ y, P y * φ y i) P :=
   fun _ => rfl
 
-/-- **The mean reward rises with `β`** (result 2, the variational core). Let `Q₁` and `Q₂` be
+/-- **The mean reward rises with `β`**. Let `Q₁` and `Q₂` be
 anchored maximizers at strengths `0 < β₁ < β₂`. Then `E_{Q₁}[r] ≤ E_{Q₂}[r]`. Proof: each
 maximizer beats the other in its own objective. Adding the two inequalities shows that the KL
 divergence from the base rises, and then the second inequality makes the mean reward rise. -/
@@ -204,9 +210,12 @@ theorem anchoredMean_le_of_lt {P r : Y → ℝ} {φ : Y → Fin n → ℝ} {μ :
   simp only [xenoObjective_eq] at hJ₁ hJ₂
   have hab : β₂⁻¹ < β₁⁻¹ := inv_strictAnti₀ hβ₁ hβ
   have hb : 0 < β₂⁻¹ := inv_pos.2 (hβ₁.trans hβ)
-  have hsum : 0 ≤ (β₁⁻¹ - β₂⁻¹) * (klDiv Q₂ P - klDiv Q₁ P) := by nlinarith
-  have hK : 0 ≤ klDiv Q₂ P - klDiv Q₁ P := (mul_nonneg_iff_of_pos_left (sub_pos.2 hab)).1 hsum
-  nlinarith [mul_nonneg hb.le hK]
+  -- Adding the two optimality inequalities: the KL divergence rises from `Q₁` to `Q₂`.
+  have hadd : 0 ≤ (β₁⁻¹ - β₂⁻¹) * (klDiv Q₂ P - klDiv Q₁ P) := by nlinarith
+  have hK : 0 ≤ klDiv Q₂ P - klDiv Q₁ P := (mul_nonneg_iff_of_pos_left (sub_pos.2 hab)).1 hadd
+  -- The second inequality: the mean reward rises by at least `(1/β₂)` times that KL increase.
+  have hgap : 0 ≤ β₂⁻¹ * (klDiv Q₂ P - klDiv Q₁ P) := mul_nonneg hb.le hK
+  nlinarith
 
 /-- **The mean reward is nondecreasing along a family of anchored maximizers.** If `Q β` is an
 anchored maximizer at every `β > 0`, then `β ↦ E_{Q β}[r]` is monotone on `(0, ∞)`. No formula
@@ -232,7 +241,7 @@ theorem base_le_anchoredMean {P r : Y → ℝ} (hpos : ∀ y, 0 < P y)
   have hK := klDiv_nonneg hQ.1.1 hpos (hQ.1.2.trans hP.2.symm)
   nlinarith [mul_nonneg (inv_pos.2 hβ).le hK]
 
-/-- **The large-`β` limit is the linear program** (result 4, the mean). Let `Q β` be an anchored
+/-- **The large-`β` limit is the linear program**. Let `Q β` be an anchored
 maximizer at every `β > 0`, and let `q₀` be an anchored distribution of largest mean reward:
 an optimum of the linear program `max E_q[r]` subject to the anchor. Then `E_{Q β}[r]` tends to
 `E_{q₀}[r]` as `β → ∞`. Proof: `Q β` is anchored, so its mean is at most the optimum; it beats
@@ -313,7 +322,7 @@ theorem anchored_meanSqDeviance_eq {P Q : PMF Y} {B : BehaviorCharacterization Y
     meanSqDeviance Q B = ∑ y, (Q y).toReal * localDeviance P B y ^ 2 := by
   rw [meanSqDeviance, localDeviance_eq_of_isAnchored h, expectation_eq_sum]
 
-/-- **Anchored xeno-reproduction never overshoots** (result 2). Let the base `P₀` have full
+/-- **Anchored xeno-reproduction never overshoots**. Let the base `P₀` have full
 support and let `Q β` be anchored xeno-reproduction at every `β > 0`. Then the disruption is `0`
 at every `β`, the expected deviance `E_β[∂_β]` from the (unmoved) default is at least its base
 value, and it is nondecreasing in `β`. Proof: under an anchored model `∂_β` is the stray reward,
@@ -341,10 +350,11 @@ theorem anchored_no_overshoot (P : PMF Y) (hP : ∀ y, P y ≠ 0)
 
 /-- **Open: one axis, no fall of the mean square deviance.** With a single behavior axis, the
 mean square deviance `E_β[∂_β²]` along anchored xeno-reproduction is nondecreasing in `β`. With
-two axes this fails (`crossFour_meanSq_strictAnti`). Evidence for one axis: the derivative in
-`β` is the covariance of `x²` with the part of `|x|` orthogonal to `1` and `x`, where `x` is the
-centered score. It is nonnegative whenever three responses carry the mass, because `|x|` and `x²`
-are both convex, and a random search over up to six responses found no negative value. -/
+two axes this fails (`crossFour_meanSq_strictAnti`). Unformalized evidence for one axis: let
+`x = B − ⟨B⟩_{P₀}` be the centered score. If the multiplier is differentiable in `β`, the
+derivative of `E_β[x²]` is the covariance of `x²` with the part of `|x|` orthogonal to `1` and
+`x`. When three responses carry the mass this is a product of second divided differences of the
+convex functions `x²` and `|x|`, so it is nonnegative. -/
 def OneAxisAnchoredMeanSqMonotone : Prop :=
   ∀ (Y : Type) [Fintype Y] (P : PMF Y) (B : BehaviorCharacterization Y 1) (Q : ℝ → PMF Y),
     (∀ y, P y ≠ 0) → (∀ β, 0 < β → IsAnchoredXeno P B β (Q β)) →

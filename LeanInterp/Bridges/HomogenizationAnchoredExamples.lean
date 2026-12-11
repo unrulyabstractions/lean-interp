@@ -90,7 +90,8 @@ section Anchored
 noncomputable def anchorThreeVec (β : ℝ) (y : Fin 3) : ℝ :=
   ![9 * exp (9 * β / 50), 10, exp (9 * β / 50)] y / (10 * exp (9 * β / 50) + 10)
 
-/-- The exponent `β r + ν φ` with `ν = −4β/5`, as a multiple of `exp(−2β/25)`. -/
+/-- The weight `exp(β r + ν φ)` with `ν = −4β/5` equals `(a, 1, a) · exp(−2β/25)`, where
+`a = exp(9β/50)`. -/
 theorem anchorThree_exp (β : ℝ) (y : Fin 3) :
     exp (β * localDeviance baseThree anchorThree y +
         ∑ i, (fun _ => -(4 * β / 5)) i * anchorThree.score y i) =
@@ -203,7 +204,7 @@ theorem anchorThree_ratio_strictMono {c d : ℝ} (hc : 0 < c) (hd : 0 < d) :
   rw [div_lt_div_iff₀ (by positivity) (by positivity)]
   nlinarith [mul_lt_mul_of_pos_left hlt (mul_pos hc hd)]
 
-/-- **Anchoring removes the overshoot** (result 3). The expected deviance of anchored
+/-- **Anchoring removes the overshoot**. The expected deviance of anchored
 xeno-reproduction rises strictly with `β`, and so does its mean square deviance. At `β = 0` it
 is the base value `9/100`. -/
 theorem anchorThree_expectedDeviance_strictMono :
@@ -223,7 +224,7 @@ end Anchored
 
 section Plain
 
-/-- **The plain tilt overshoots** in the same example (result 3). Only `y₂` has the largest
+/-- **The plain tilt overshoots** in the same example. Only `y₂` has the largest
 stray reward `9/10`, so the plain tilt concentrates on it, its expected deviance tends to `0`,
 and at some `β > 0` it is below the base value `9/100`. The anchored model stays above `9/100`
 at every `β > 0` (`anchorThree_expectedDeviance_strictMono`). -/
@@ -257,7 +258,7 @@ section Limit
 /-- The solution of the linear program, `(9/10, 0, 1/10)`. -/
 noncomputable def anchorThreeLP : Fin 3 → ℝ := ![9 / 10, 0, 1 / 10]
 
-/-- **The linear program** (result 4). Among distributions `q` that keep the default at `1/10`,
+/-- **The linear program**. Among distributions `q` that keep the default at `1/10`,
 the mean stray reward is `9 (1 − q₁) / 50`. So it is at most `9/50`, with equality exactly at
 `(9/10, 0, 1/10)`: the mass leaves the response at the default and splits between the two ends
 in the ratio that keeps the mean. -/
@@ -306,7 +307,7 @@ theorem tendsto_anchorThree_inv :
   have h2 := (tendsto_exp_atTop.comp h1).const_mul_atTop (by norm_num : (0 : ℝ) < 10)
   exact tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ 10 h2)
 
-/-- **The anchored model tends to the linear program solution** (result 4) as `β → ∞`. -/
+/-- **The anchored model tends to the linear program solution** as `β → ∞`. -/
 theorem tendsto_anchorThreeVec (y : Fin 3) :
     Tendsto (fun β => anchorThreeVec β y) atTop (𝓝 (anchorThreeLP y)) := by
   have ht := tendsto_anchorThree_inv

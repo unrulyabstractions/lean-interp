@@ -3,6 +3,9 @@ import LeanInterp.Bridges.HomogenizationAnchored
 /-!
 # Bridge: anchored xeno-reproduction can lower the mean square deviance (Rios-Sialer, App. A)
 
+The name `crossFour` refers to the two pairs of responses, which sit on crossing diagonals of the
+score square.
+
 Under anchored xeno-reproduction the default does not move, so the expected deviance `E_β[∂_β]`
 is the mean stray reward and rises with `β` (`anchored_no_overshoot`). The mean square deviance
 `E_β[∂_β²]` is the mean square stray reward (`anchored_meanSqDeviance_eq`). It need not rise:
@@ -11,7 +14,7 @@ apply. This file gives a counterexample with two axes and four responses.
 
 The base default is `(1/2, 1/2)`. The responses score `(7/10, 3/10)`, `(3/10, 7/10)`,
 `(2/5, 2/5)` and `(1, 1)`, with stray rewards `1/5`, `1/5`, `1/10` and `1/2`. The base is
-`P₀ = (1/4, 1/4, 5/12, 1/12)`. The anchored distributions form one segment: half the mass `s`
+`P₀ = (1/4, 1/4, 5/12, 1/12)`. The anchored distributions form one segment: a mass `s`
 splits evenly on the first two responses, and `1 − s` splits `5 : 1` on the last two. Along the
 segment `E[r] = 1/6 + s/30` rises with `s` and `E[r²] = 1/20 − s/100` falls with `s`. The first
 pair has the larger mean stray reward and the smaller mean square.
@@ -83,7 +86,8 @@ noncomputable def crossFourVec (β : ℝ) (y : Fin 4) : ℝ :=
   ![exp (β / 30) / (2 * (exp (β / 30) + 1)), exp (β / 30) / (2 * (exp (β / 30) + 1)),
     5 / (6 * (exp (β / 30) + 1)), 1 / (6 * (exp (β / 30) + 1))] y
 
-/-- The exponent `β r + ν · B` with `ν = (−β/3, −β/3)`, as a multiple of `exp(−β/6)`. -/
+/-- The weight `exp(β r + ν · B)` with `ν = (−β/3, −β/3)` equals `(e, e, 1, 1) · exp(−β/6)`,
+where `e = exp(β/30)`. -/
 theorem crossFour_exp (β : ℝ) (y : Fin 4) :
     exp (β * localDeviance baseFour crossFour y +
         ∑ i, (fun _ => -(β / 3)) i * crossFour.score y i) =
@@ -175,7 +179,7 @@ theorem crossFour_meanSqDeviance (β : ℝ) :
   field_simp
   ring
 
-/-- **Anchoring can lower the mean square deviance** (counterexample to result 2 for `E[∂²]`).
+/-- **Anchoring can lower the mean square deviance**.
 In the four-response example, anchored xeno-reproduction exists at every `β > 0`, its
 disruption is `0`, and its expected deviance rises strictly with `β`. Its mean square deviance
 falls strictly with `β`. So with two axes `E_β[∂_β²]` can fall along the anchored family even

@@ -1,7 +1,7 @@
 import LeanInterp.Bridges.HomogenizationAnchored
 
 /-!
-# Bridge: when anchoring freezes the model (Rios-Sialer, Appendix A)
+# Bridge: rigid anchors and the existence of the multiplier (Rios-Sialer, Appendix A)
 
 Anchored xeno-reproduction (`HomogenizationAnchored.lean`) maximizes
 `E_Q[r] − (1/β) KL(Q ‖ P₀)` over the models `Q` that keep the base default, `E_Q[φ] = E_{P₀}[φ]`.
@@ -15,17 +15,20 @@ the exponential-family maximizer exists in two cases.
   `n + 1` responses for `n` axes.
 * **More responses than axes plus one.** If there are more than `n + 1` responses, the augmented
   features are dependent (`not_linearIndependent_of_card_lt`) and some anchored distribution
-  differs from the base (`exists_anchored_ne_base`). So anchoring leaves room to move only when
-  there are more responses than axes plus one.
-* **Binary existence.** On two responses with different scores on one axis, the multiplier
-  `ν = β (r(0) − r(1)) / (φ(1) − φ(0))` makes the exponent constant. The anchored tilt is the
-  base, and it is the unique anchored maximizer (`binary_anchoredTilt_eq_self`,
-  `binary_anchored_frozen`). In the binary example `baseTenth` the expected deviance stays at
-  `9/50` for every `β` (`tenth_anchored_frozen`).
+  differs from the base (`exists_anchored_ne_base`). So anchoring always leaves room to move with
+  more than `n + 1` responses. With at most `n + 1` responses it freezes the model whenever the
+  augmented features are independent.
+* **Binary existence.** On the two responses `false` and `true` with different scores on one
+  axis, the multiplier `ν = β (r(false) − r(true)) / (φ(true) − φ(false))` makes the exponent
+  constant. The anchored tilt is the base, it is an anchored maximizer, and every anchored
+  maximizer equals it (`binary_anchoredTilt_eq_self`,
+  `binary_anchored_frozen`). In the binary example `baseTenth` (base share `1/10` on the axis
+  `evenSplit`, where response `true` scores `1` and `false` scores `0`) the expected deviance
+  stays at `9/50` for every `β` (`tenth_anchored_frozen`).
 * **Symmetric existence.** If a permutation of the responses preserves the base and the reward
   and reflects the features about the target, the plain tilt (`ν = 0`) is already anchored
-  (`tilt_isAnchored_of_symmetric`). The three-response example `symThree` is an instance
-  (`symThree_anchored`).
+  (`tilt_isAnchored_of_symmetric`). The three-response example `symThree` (scores `0, 1/2, 1`
+  under the uniform base `uniformResponses`) is an instance (`symThree_anchored`).
 -/
 
 namespace LeanInterp.Bridges
@@ -67,9 +70,9 @@ theorem eq_of_isAnchored_of_linearIndependent {φ : Y → Fin n → ℝ}
   funext y
   linarith [Fintype.linearIndependent_iff.1 hli _ hzero y]
 
-/-- **Rigid features freeze the model** (result 3, general form). If the augmented features are
-linearly independent, every anchored maximizer at the base mean is the base `P₀`, at every
-`β`. -/
+/-- **Rigid features freeze the model**. If the augmented features are
+linearly independent, every maximizer anchored to the base mean of `φ` is the base `P₀`, at
+every `β`. -/
 theorem anchoredMaximizer_eq_base {P r : Y → ℝ} {φ : Y → Fin n → ℝ}
     (hli : LinearIndependent ℝ (augmentedFeature φ)) (hP : IsProbabilityVector P) {β : ℝ}
     {Q : Y → ℝ} (hQ : IsAnchoredMaximizer P r φ (fun i => ∑ y, P y * φ y i) β Q) : Q = P :=
@@ -92,7 +95,7 @@ theorem not_linearIndependent_of_card_lt (φ : Y → Fin n → ℝ) (hcard : n +
   rw [Module.finrank_fin_fun] at h
   omega
 
-/-- **More responses than axes plus one leave room to move** (result 3). Let the base have full
+/-- **More responses than axes plus one leave room to move**. Let the base have full
 support on more than `n + 1` responses. Then some distribution other than the base keeps the
 base mean of every feature. Proof: take a nonzero dependence `g` among the augmented features
 and move the base along `g` by a step small enough to keep every mass nonnegative. -/
@@ -132,7 +135,7 @@ end Rigid
 
 section Binary
 
-/-- **The binary multiplier exists** (result 1(b)). On two responses with different scores on
+/-- **The binary multiplier exists**). On two responses with different scores on
 one axis, the multiplier `ν = β (r(false) − r(true)) / (φ(true) − φ(false))` makes the exponent
 `β r + ν φ` constant, so the anchored tilt is the base itself. -/
 theorem binary_anchoredTilt_eq_self {P : Bool → ℝ} (hP : IsProbabilityVector P) (r : Bool → ℝ)
@@ -150,16 +153,21 @@ theorem binary_anchoredTilt_eq_self {P : Bool → ℝ} (hP : IsProbabilityVector
 
 /-- **A binary anchor freezes the model** (results 1(b) and 3). Let the base have full support
 on two responses with different scores on one axis. For every reward `r` and every `β > 0`, the
-anchored tilt meets the constraint and the unique anchored maximizer is the base. -/
+base is an anchored maximizer, and every anchored maximizer is the base. -/
 theorem binary_anchored_frozen {P : Bool → ℝ} (hP : IsProbabilityVector P)
     (hpos : ∀ y, 0 < P y) (r : Bool → ℝ) (φ : Bool → Fin 1 → ℝ) (hφ : φ true 0 ≠ φ false 0)
-    {β : ℝ} (hβ : 0 < β) {Q : Bool → ℝ}
-    (hQ : IsAnchoredMaximizer P r φ (fun i => ∑ y, P y * φ y i) β Q) : Q = P := by
+    {β : ℝ} (hβ : 0 < β) :
+    IsAnchoredMaximizer P r φ (fun i => ∑ y, P y * φ y i) β P ∧
+      ∀ Q, IsAnchoredMaximizer P r φ (fun i => ∑ y, P y * φ y i) β Q → Q = P := by
+  have hself := binary_anchoredTilt_eq_self hP r φ hφ hβ.ne'
   have hfeas : IsAnchored φ (fun i => ∑ y, P y * φ y i)
       (anchoredTilt P r φ β (fun _ => β * (r false - r true) / (φ true 0 - φ false 0))) := by
-    rw [binary_anchoredTilt_eq_self hP r φ hφ hβ.ne']
+    rw [hself]
     exact isAnchored_base P φ
-  rw [hQ.eq_anchoredTilt hP hpos hβ _ hfeas, binary_anchoredTilt_eq_self hP r φ hφ hβ.ne']
+  have hmax := anchoredTilt_isAnchoredMaximizer hP hpos r φ _ hβ _ hfeas
+  rw [hself] at hmax
+  refine ⟨hmax, fun Q hQ => ?_⟩
+  rw [hQ.eq_anchoredTilt hP hpos hβ _ hfeas, hself]
 
 /-- **Sanity check for `eq_of_isAnchored_of_linearIndependent`.** The augmented features
 `(1, 1)` and `(1, 0)` of the binary axis `evenSplit` are linearly independent. -/
@@ -177,7 +185,7 @@ theorem evenSplit_augmented_linearIndependent :
   · linarith
   · exact h1'
 
-/-- **The binary example is frozen** (result 3). With base share `1/10` on the binary axis
+/-- **The binary example is frozen**. With base share `1/10` on the binary axis
 `evenSplit`, every anchored xeno-reproduction `Q` at `β > 0` is the base model: its share stays
 `1/10` and its expected deviance stays `9/50`. Plain xeno-reproduction moves the share to
 `81/82` at `strongTilt` (`reoriented_deviance_not_mono`). -/
@@ -189,7 +197,7 @@ theorem tenth_anchored_frozen {β : ℝ} (hβ : 0 < β) {Q : PMF Bool}
   unfold IsAnchoredXeno at hQ
   rw [defaultBehavior_eq_sum] at hQ
   have hφ : evenSplit.score true 0 ≠ evenSplit.score false 0 := by simp [evenSplit]
-  have hEq := binary_anchored_frozen (isProbabilityVector_pmf baseTenth) hpos _ _ hφ hβ hQ
+  have hEq := (binary_anchored_frozen (isProbabilityVector_pmf baseTenth) hpos _ _ hφ hβ).2 _ hQ
   refine ⟨fun y => congrFun hEq y, ?_⟩
   have hdef : IsAnchored evenSplit.score (defaultBehavior baseTenth evenSplit)
       (fun y => (Q y).toReal) := by
@@ -216,7 +224,7 @@ section Symmetric
 
 variable {Y : Type*} [Fintype Y] {n : ℕ}
 
-/-- **Symmetry anchors the plain tilt** (result 1(b)). Let a permutation `σ` of the responses
+/-- **Symmetry anchors the plain tilt**). Let a permutation `σ` of the responses
 preserve the base and the reward, and reflect each feature about its target:
 `φ(σ y) = 2 μ − φ(y)`. Then the plain tilt `P₀ exp(β r) / Z` has feature mean `μ`, so the
 multiplier `ν = 0` works. -/
@@ -247,7 +255,8 @@ theorem anchoredTilt_zero (P r : Y → ℝ) (φ : Y → Fin n → ℝ) (β : ℝ
 
 /-- **Sanity check for `tilt_isAnchored_of_symmetric`.** In the symmetric example `symThree`
 (scores `0, 1/2, 1`, uniform base, default `1/2`), the reversal of the three responses meets
-every hypothesis. So for every `β > 0` the plain tilt is the unique anchored maximizer. -/
+every hypothesis. So for every `β > 0` the plain tilt `symTilt β` (the `PMF` of
+`P₀ exp(β r) / Z`) is anchored xeno-reproduction. -/
 theorem symThree_anchored {β : ℝ} (hβ : 0 < β) :
     IsAnchoredXeno (uniformResponses (Fin 3)) symThree β (symTilt β) := by
   have hpos : ∀ y, 0 < (uniformResponses (Fin 3) y).toReal := fun y => by
@@ -276,8 +285,15 @@ theorem symThree_anchored {β : ℝ} (hβ : 0 < β) :
   exact h
 
 /-- **Sanity check for `exists_anchored_ne_base`.** The symmetric example has three responses
-and one axis, so `n + 1 = 2 < 3` and the anchored set holds more than the base. -/
-theorem symThree_card : 1 + 1 < Fintype.card (Fin 3) := by simp
+and one axis, so `n + 1 = 2 < 3`. Some distribution other than the uniform base keeps the
+default at `1/2`. -/
+theorem symThree_exists_anchored_ne_base :
+    ∃ q, IsProbabilityVector q ∧
+      IsAnchored symThree.score
+        (fun i => ∑ y, (uniformResponses (Fin 3) y).toReal * symThree.score y i) q ∧
+      q ≠ fun y => (uniformResponses (Fin 3) y).toReal :=
+  exists_anchored_ne_base (isProbabilityVector_pmf _)
+    (fun y => by rw [uniformThree_toReal]; norm_num) _ (by simp)
 
 end Symmetric
 
