@@ -21,6 +21,9 @@ import LeanInterp.Bridges.LLMLorenzTull
 import LeanInterp.Bridges.ExternalSLT
 import LeanInterp.Bridges.ExternalRLTheory
 import LeanInterp.Bridges.ExternalTorchLean
+import LeanInterp.Bridges.ValueIterationOpticsTorchLeanTerminal
+import LeanInterp.Bridges.ValueIterationOpticsLLMPolicy
+import LeanInterp.Bridges.ValueIterationOpticsLLMPolicyChannel
 import LeanInterp.Bridges.RewardHackingOccupancy
 import LeanInterp.Bridges.BayesianLensesLorenzTull
 import LeanInterp.Bridges.BayesianLensesTextMagnitude
@@ -117,6 +120,15 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `ExternalTorchLean`: our value of a deterministic policy is the unique fixed point of TorchLean's
   Bellman operator, our `Q^π` is TorchLean's action value, and TorchLean's terminal pairs are not
   finite MDPs.
+* `ValueIterationOpticsTorchLean` (with `...Terminal`): closing Hedges and Rodríguez Sakamoto's
+  backup optics gives TorchLean's `actionValue`, `bellmanPolicy` and `bellmanMax` at every
+  discount, so the optic composites close to TorchLean's iterates; TorchLean's terminal pairs
+  are optics whose backward slope is `0` at those pairs.
+* `ValueIterationOpticsLLMPolicy` (with `...Channel`): on the text MDP with discount `1`, Bradley
+  and Vigneaux's Equation 6 makes the output expectation a fixed point of the reward-free backup
+  but not of the backup with reward; `N` rounds of the optic composite compute the expected
+  output reward; the forward pass of the composite is the iterated step channel of Proposition
+  2.9.
 * `RewardHackingOccupancy`: the shared MDP's occupancy measure, rescaled by `1 - γ`, is a
   probability vector on state-action pairs whose mean of a reward is `(1 - γ)` times the
   expected return, so Laidlaw et al.'s Theorem 5.1 applies to policies of a finite MDP.
