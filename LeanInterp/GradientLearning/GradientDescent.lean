@@ -35,7 +35,7 @@ variable {A B C : Euclid}
 
 /-- **The gradient-descent learner of a parametrised function** (Theorem III.2): update by
 gradient descent with step size `ε` on the error `e`, request the backpropagated target. -/
-noncomputable def learner (e : ErrorFn) (ε : ℝ) (I : ParaMap A B) : Learner A B where
+noncomputable abbrev learner (e : ErrorFn) (ε : ℝ) (I : ParaMap A B) : Learner A B where
   Param := I.Param
   implement := fun p a ↦ I.eval p a
   update := fun p a b ↦ p - ε • gradient (fun p' ↦ e.err B (I.eval p' a) b) p

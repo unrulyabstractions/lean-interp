@@ -39,6 +39,17 @@ theorem gradient_comp_congr {ψ₁ ψ₂ : Y → ℝ} {g : X → Y} {x : X}
   rw [gradient_eq_iff_fderiv_eq] at h ⊢
   rw [fderiv_comp x h₁ hg, fderiv_comp x h₂ hg, h]
 
+/-- **Gradients are equivariant under linear isometries.** If `φ` is a linear isometry
+equivalence, the gradient of `g ∘ φ` at `x` is `φ⁻¹` of the gradient of `g` at `φ x`. A rotation
+or a reflection of the parameters rotates or reflects the gradient. -/
+theorem gradient_comp_linearIsometryEquiv (φ : X ≃ₗᵢ[ℝ] Y) (g : Y → ℝ) (x : X) :
+    φ (gradient (g ∘ φ) x) = gradient g (φ x) := by
+  apply ext_inner_right ℝ
+  intro y
+  obtain ⟨z, rfl⟩ := φ.surjective y
+  rw [φ.inner_map_map, inner_gradient_left, inner_gradient_left]
+  exact congrArg (fun L ↦ L z) (φ.toContinuousLinearEquiv.comp_right_fderiv (f := g) (x := x))
+
 section Product
 
 variable {P Q : Type} [NormedAddCommGroup P] [InnerProductSpace ℝ P]

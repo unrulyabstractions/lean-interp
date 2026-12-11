@@ -101,6 +101,42 @@ reflection does not change the morphism. -/
 def Equiv (I J : ParaMap A B) : Prop :=
   ∃ φ : I.Param ≃ₗᵢ[ℝ] J.Param, ∀ p a, J.eval (φ p) a = I.eval p a
 
+theorem Equiv.refl (I : ParaMap A B) : I.Equiv I :=
+  ⟨LinearIsometryEquiv.refl ℝ _, fun _ _ ↦ rfl⟩
+
+theorem Equiv.symm {I J : ParaMap A B} (h : I.Equiv J) : J.Equiv I := by
+  obtain ⟨φ, hφ⟩ := h
+  exact ⟨φ.symm, fun p a ↦ by simpa using (hφ (φ.symm p) a).symm⟩
+
+theorem Equiv.trans {I J K : ParaMap A B} (h₁ : I.Equiv J) (h₂ : J.Equiv K) : I.Equiv K := by
+  obtain ⟨φ, hφ⟩ := h₁
+  obtain ⟨ψ, hψ⟩ := h₂
+  exact ⟨φ.trans ψ, fun p a ↦ by simp [hφ, hψ]⟩
+
+/-- Equivalence of parametrised functions is an equivalence relation. -/
+instance setoid (A B : Euclid) : Setoid (ParaMap A B) where
+  r := Equiv
+  iseqv := ⟨Equiv.refl, Equiv.symm, Equiv.trans⟩
+
+/-- Series composition respects equivalence. -/
+theorem comp_congr {I I' : ParaMap A B} {J J' : ParaMap B C} (hI : I.Equiv I')
+    (hJ : J.Equiv J') : (I.comp J).Equiv (I'.comp J') := by
+  obtain ⟨φ, hφ⟩ := hI
+  obtain ⟨ψ, hψ⟩ := hJ
+  refine ⟨LinearIsometryEquiv.withLpProdCongr 2 φ ψ, fun v a ↦ ?_⟩
+  change J'.eval (ψ v.snd) (I'.eval (φ v.fst) a) = J.eval v.snd (I.eval v.fst a)
+  rw [hφ, hψ]
+
+/-- Parallel composition respects equivalence. -/
+theorem tensor_congr {I I' : ParaMap A B} {J J' : ParaMap C D} (hI : I.Equiv I')
+    (hJ : J.Equiv J') : (I.tensor J).Equiv (I'.tensor J') := by
+  obtain ⟨φ, hφ⟩ := hI
+  obtain ⟨ψ, hψ⟩ := hJ
+  refine ⟨LinearIsometryEquiv.withLpProdCongr 2 φ ψ, fun v a ↦ ?_⟩
+  change toLp 2 (I'.eval (φ v.fst) a.fst, J'.eval (ψ v.snd) a.snd) =
+    toLp 2 (I.eval v.fst a.fst, J.eval v.snd a.snd)
+  rw [hφ, hψ]
+
 end ParaMap
 
 end LeanInterp.GradientLearning

@@ -32,7 +32,7 @@ instance : CoeSort Euclid Type := ⟨Euclid.carrier⟩
 namespace Euclid
 
 /-- The Euclidean space of an inner product space of finite dimension. -/
-def of (V : Type) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] :
+abbrev of (V : Type) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] :
     Euclid := ⟨V⟩
 
 /-- **Product of Euclidean spaces**, with the `L²` norm: `‖(v, w)‖² = ‖v‖² + ‖w‖²`. -/
