@@ -230,7 +230,8 @@ end Attained
 section Strict
 
 /-- A score vector `(a, b)` with both entries in `[0, 1]`. -/
-theorem pairScore_mem {a b : ℝ} (ha : a ∈ Set.Icc (0 : ℝ) 1) (hb : b ∈ Set.Icc (0 : ℝ) 1) (i : Fin 2) :
+theorem pairScore_mem {a b : ℝ} (ha : a ∈ Set.Icc (0 : ℝ) 1) (hb : b ∈ Set.Icc (0 : ℝ) 1)
+    (i : Fin 2) :
     (![a, b] : Fin 2 → ℝ) i ∈ Set.Icc (0 : ℝ) 1 := by
   fin_cases i
   · exact ha
@@ -250,7 +251,8 @@ this tends to `2p`, so for two axes the bound of `strictTop_takeover_le` is a su
 theorem two_axes_strictTop_family {p s : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2) (hs : 1 / 2 < s)
     (hs1 : s ≤ 1) {N : ℕ} (hN : 1 ≤ N) :
     let B := oneStepScores ![s, 1 - s] ![0, 1]
-      (pairScore_mem ⟨by linarith, hs1⟩ ⟨by linarith, by linarith⟩) (pairScore_mem scoreZero_mem scoreOne_mem)
+      (pairScore_mem ⟨by linarith, hs1⟩ ⟨by linarith, by linarith⟩)
+      (pairScore_mem scoreZero_mem scoreOne_mem)
     (∀ y, 0 < oneStepProb (p / s) y) ∧ ∑ y, oneStepProb (p / s) y = 1 ∧
       (∀ y, ∑ i, B.score y i = 1) ∧ promptDefault (oneStepProb (p / s)) B 0 = p ∧
       ∑ y, oneStepProb (p / s) y *
