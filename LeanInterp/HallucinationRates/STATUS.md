@@ -54,6 +54,6 @@ not proved), **sanity check**. Every file builds with no `sorry`, no new axiom a
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
-| Same prefix and seen set as `LearningInTheLimit` | `prefixList_eq_streamPrefix`, `seen_eq_seenAt` | `HallucinationRatesLearningInTheLimit.lean` | proved |
-| Generation in the limit (Kleinberg and Mullainathan) implies finite error here | `finiteError_of_generates`, `generatableFiniteError_of_generatableInTheLimit`, `betaGeneratable_of_generatableInTheLimit` | same | proved |
-| The converse (adversary may or may not repeat strings, [BPZ26]) | `RepetitionInvariance` | same | stated, open |
+| Same prefix and seen set as `LearningInTheLimit` | `prefixList_eq_streamPrefix`, `seen_eq_seenAt` | `Bridges/LearningInTheLimitHallucinationRates.lean` (written by the learning-in-the-limit side) | proved |
+| Generation in the limit (Kleinberg and Mullainathan) implies finite error here, after repairing repeats | `finiteError_of_generates`, `generatableFiniteError_of_generatableInTheLimit` | same | proved |
+| The converse (the adversary may or may not repeat strings, [BPZ26]) | `HallucinationConverse` | same | stated, open |
