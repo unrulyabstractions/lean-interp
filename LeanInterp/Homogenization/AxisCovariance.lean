@@ -12,7 +12,7 @@ counterexamples are in `AxisExamples.lean` and `AxisTilt.lean`.
   model, which always gives the same response, has uncorrelated axes whatever they ask.
 * **Independent axes are uncorrelated** (`covariance_eq_zero_of_axesIndependent`), and a
   symmetric axis is uncorrelated with its centered square (`covariance_centered_square`), which
-  is not independent of it.
+  is not independent of it in general (`centeredSquare_not_independent`).
 * **The rank of the covariance matrix is an effective number of axes.** It does not move when we
   duplicate, negate or permute axes (`covarianceRank_duplicateAxisAt`,
   `covarianceRank_negateAxisAt`, `covarianceRank_permuteAxes`). It is `0` exactly when every

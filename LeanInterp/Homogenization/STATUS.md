@@ -122,7 +122,7 @@ linearly independent? Files `AxisProperties.lean`, `AxisCovariance.lean`, `AxisW
 | 5. Whitened deviance `√((B(y) - d)ᵀ Σ₀⁻¹ (B(y) - d))`, `Σ₀` the covariance under a fixed `P₀`, `d` the default of `P` | `whitenedNorm`, `whitenedDeviance`, `behaviorWhitenedDeviance` | `AxisWhitening.lean` | defined |
 | 5. Invariant under every invertible affine re-encoding `B ↦ A B + c` (`Σ₀ ↦ A Σ₀ Aᵀ`, `d ↦ A d + c`) | `whitenedNorm_linear`, `whitenedDeviance_affine`, `covMat_affine`, `meanVec_affine` | `AxisWhitening.lean`, `AxisCovariance.lean` | proved, for `IsUnit A.det` |
 | 5. Instances: negating and permuting axes | `whitenedDeviance_negateAxisAt`, `whitenedDeviance_permuteAxes` | `AxisWhitening.lean` | proved |
-| 5. Zero exactly at the default when `Σ₀` is positive definite | `whitenedNorm_eq_zero_iff` | `AxisWhitening.lean` | proved |
+| 5. Zero exactly at the default when `Σ₀` is positive definite | `whitenedNorm_eq_zero_iff`, `behaviorWhitenedDeviance_eq_zero_iff`, `stairAxes_reference_posDef` | `AxisWhitening.lean` | proved |
 | 5. `n = 2`, `Σ₀ = [[2/9, 1/9], [1/9, 2/9]]` (positive definite, not diagonal), `∂_w = √2`, kept by a shear | `stairAxes_covarianceMatrix`, `stairAxes_posDef`, `stairAxes_whitenedDeviance`, `shear_isUnit_det`, `stairAxes_shear_whitenedDeviance` | `AxisWhitening.lean` | sanity check |
 | Duplication under whitening (`n` to `n + 1` axes makes `Σ₀` singular; a pseudo-inverse version) | none | none | stated, open |
 | Whether the covariance rank or affine independence should replace `exp H` as the paper's effective number of axes | none | none | open (a modelling choice, not a theorem) |

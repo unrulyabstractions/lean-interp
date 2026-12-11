@@ -26,7 +26,8 @@ open.
 * `whitenedNorm`, `whitenedDeviance`, `behaviorWhitenedDeviance`.
 * `whitenedNorm_linear`, `whitenedDeviance_affine`: invariance under `A B + c`.
 * `whitenedDeviance_negateAxisAt`, `whitenedDeviance_permuteAxes`: two instances.
-* `whitenedNorm_eq_zero_iff`: zero exactly at the default, for positive definite `Σ₀`.
+* `whitenedNorm_eq_zero_iff`, `behaviorWhitenedDeviance_eq_zero_iff`: zero exactly at the
+  default, for positive definite `Σ₀`.
 * `stairAxes_covarianceMatrix`, `stairAxes_whitenedDeviance`: a two-axis sanity check with a
   non-diagonal `Σ₀`.
 -/
@@ -103,8 +104,7 @@ theorem whitenedDeviance_permuteAxes [Finite Y] (P₀ P : PMF Y)
   rw [behaviorWhitenedDeviance, h,
     whitenedDeviance_affine _ _ _ _ (isUnit_det_of_left_inverse hσ), behaviorWhitenedDeviance]
 
-/-- **The whitened norm vanishes only at zero**, when the metric `S` is positive definite. So
-the whitened deviance is zero exactly at the default behavior. -/
+/-- **The whitened norm vanishes only at zero**, when the metric `S` is positive definite. -/
 theorem whitenedNorm_eq_zero_iff {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosDef)
     (u : Fin n → ℝ) : whitenedNorm S u = 0 ↔ u = 0 := by
   refine ⟨fun h => ?_, fun h => by simp [whitenedNorm, h]⟩
@@ -113,6 +113,15 @@ theorem whitenedNorm_eq_zero_iff {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosDef
   rw [star_trivial] at hpos
   rw [whitenedNorm, Real.sqrt_eq_zero'] at h
   linarith
+
+/-- **The whitened deviance is zero exactly at the default behavior**, when the reference
+covariance `Σ₀` of `B` under `P₀` is positive definite. -/
+theorem behaviorWhitenedDeviance_eq_zero_iff {P₀ : PMF Y} (P : PMF Y)
+    {B : BehaviorCharacterization Y n} (hS : (covarianceMatrix P₀ B).PosDef) (y : Y) :
+    behaviorWhitenedDeviance P₀ P B y = 0 ↔ B.score y = defaultBehavior P B := by
+  rw [behaviorWhitenedDeviance, whitenedDeviance, ← covarianceMatrix,
+    whitenedNorm_eq_zero_iff hS, sub_eq_zero]
+  rfl
 
 /-! ### Sanity check: two correlated axes on three responses -/
 
@@ -142,6 +151,13 @@ theorem stairAxes_posDef : (!![2 / 9, 1 / 9; 1 / 9, 2 / 9] : Matrix (Fin 2) (Fin
     have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0 + x 1), sq_nonneg (x 0), sq_nonneg (x 1)]
     have h1 : x 1 = 0 := by nlinarith [sq_nonneg (x 0 + x 1), sq_nonneg (x 0), sq_nonneg (x 1)]
     exact hx (funext fun i => by fin_cases i <;> simp [h0, h1])
+
+/-- **Sanity check: the hypothesis of `behaviorWhitenedDeviance_eq_zero_iff` holds** for the stair
+axes under the uniform reference distribution. -/
+theorem stairAxes_reference_posDef :
+    (covarianceMatrix (uniformResponses (Fin 3)) stairAxes).PosDef := by
+  rw [stairAxes_covarianceMatrix]
+  exact stairAxes_posDef
 
 /-- The inverse of the reference covariance of the stair axes. -/
 theorem stairAxes_covariance_inv :

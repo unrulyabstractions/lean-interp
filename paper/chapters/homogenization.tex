@@ -177,7 +177,7 @@ Applied to the raw default, the formula can exceed $\ln n$.
 \lean{Homogenization.unnormalized_entropy_exceeds_axes}
 \end{counterexample}
 
-\subsection{Duplicated and negated axes}
+\subsection{Duplicated and negated axes}\label{sec:hom-dup-neg}
 
 \leanfile{Homogenization/Axes.lean}
 
@@ -766,6 +766,7 @@ To \textbf{negate} axis $k$ is to replace $b_k$ by $1-b_k$.
 The axes are \textbf{linearly independent} when the functions $b_1,\dots,b_n$ on responses are linearly independent.
 They are \textbf{affinely independent} on a set $S$ of responses when $1,b_1,\dots,b_n$, restricted to $S$, are linearly independent.
 We take $S$ to be the support of the model.
+Every result below holds for any nonempty $S$.
 \lean{Homogenization.LinearlyIndependentAxes}
 \lean{Homogenization.AffinelyIndependentAxes}
 \end{definition}
@@ -878,7 +879,7 @@ The deviance is unchanged exactly when $\orient_k(y)^2=\dev(y)^2$.
 \lean{Homogenization.localDeviance_duplicateAxisAt_sq}
 \lean{Homogenization.localDeviance_duplicateAxisAt_eq_iff}
 \end{theorem}
-With one axis the condition always holds, as in the previous subsection.
+With one axis the condition always holds, as in Section~\ref{sec:hom-dup-neg}.
 With two axes it fails.
 In the example above, the first response has orientation $(3/4,-1/4)$, so $\orient_1^2=9/16$ while $\dev^2=5/16$.
 Duplicating $b_1$ changes its deviance.
@@ -921,7 +922,7 @@ The deviance weighs every axis equally, so a re-encoding that mixes axes changes
 We measure the orientation in the metric of a fixed reference distribution instead.
 
 \begin{definition}[Whitened deviance]
-Fix a reference distribution $P_0$ whose covariance matrix $\Sigma_0$ is positive definite.
+Fix a reference distribution $P_0$ with covariance matrix $\Sigma_0$.
 Let $d$ be the default behavior of the distribution $P$ under study.
 The \textbf{whitened deviance} of a response is
 \[
@@ -939,7 +940,7 @@ If $\Sigma_0$ is positive definite, the whitened deviance is zero exactly at the
 \lean{Homogenization.whitenedDeviance_affine}
 \lean{Homogenization.whitenedDeviance_negateAxisAt}
 \lean{Homogenization.whitenedDeviance_permuteAxes}
-\lean{Homogenization.whitenedNorm_eq_zero_iff}
+\lean{Homogenization.behaviorWhitenedDeviance_eq_zero_iff}
 \end{theorem}
 \begin{proof}
 We have $(A\Sigma_0A^{\top})^{-1}=A^{-\top}\Sigma_0^{-1}A^{-1}$, and the factors $A$ cancel in the quadratic form.
@@ -952,6 +953,7 @@ The first response has orientation $(-2/3,-1/3)$ and whitened deviance $\sqrt2$.
 The shear $\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}$ keeps this value.
 \lean{Homogenization.stairAxes_covarianceMatrix}
 \lean{Homogenization.stairAxes_posDef}
+\lean{Homogenization.stairAxes_reference_posDef}
 \lean{Homogenization.stairAxes_whitenedDeviance}
 \lean{Homogenization.stairAxes_shear_whitenedDeviance}
 \end{example}
