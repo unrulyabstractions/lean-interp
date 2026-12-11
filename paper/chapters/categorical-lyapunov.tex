@@ -20,7 +20,7 @@ This chapter covers both papers.
 For Paper I we prove the Lyapunov theorem, its converse, the discrete-time instance in metric spaces, and the step from a vector field to a flow.
 For Paper II we prove the Lyapunov theorem on trajectories, the Lyapunov theorem for systems, and the converse theorem for systems with the solution flow as a hypothesis.
 The constructions of Section 6 of Paper II stay open.
-We close with four statements of the papers that fail as written, each with a Lean counterexample.
+We close with four statements of the papers that fail as written or in their discrete-time form, each with a Lean counterexample.
 No result rests on an unproved statement or a new axiom.
 \begin{center}\leanfile{CategoricalLyapunov/STATUS.md}\end{center}
 
@@ -562,8 +562,10 @@ Theorem 7.7 takes the solution flow as a hypothesis instead of building it.
 Proposition 2 uses the squeeze of Definition 8 for ``positive definite''.
 We prove that a Lyapunov morphism forces its point to be an equilibrium, so Theorem 1 needs no separate equilibrium hypothesis.
 
-Four statements of the papers fail as written.
+Four statements of the papers fail as written or in their discrete-time form.
 Each counterexample below meets the papers' definitions in the setting of Section 4 of Paper I: a metric space $E$, time $\N$, and $R=\Rnn$.
+The counterexamples are in discrete time.
+We do not formalize the corresponding continuous-time claims.
 
 \begin{counterexample}[Section 4.1 of Paper I: the squeeze is stronger than positivity]\label{cex:cl-bounded}
 Paper I says that Definition 8 ``is equivalent to $V$ being positive definite in the usual sense'', meaning $V\ge0$ with $V(x)=0$ exactly at $x=x^*$.
@@ -579,7 +581,7 @@ The squeeze forces $V$ to be unbounded.
 \lean{LeanInterp.CategoricalLyapunov.Errata.bounded_not_posDef}
 \end{counterexample}
 
-\begin{counterexample}[Proposition 2 of Paper I and Theorem 1.1 of Paper II]\label{cex:cl-weak}
+\begin{counterexample}[Proposition 2 of Paper I]\label{cex:cl-weak}
 Proposition 2 asks only that $V\ge0$, that $V(x)=0$ if and only if $x=x^*$, and that $V(Fx)\le V(x)$.
 Take $F(x)=2x$ on $\R$, with fixed point $0$.
 Let $V(0)=0$ and $V(x)=1/(1+x^2)$ for $x\neq0$.
@@ -587,15 +589,17 @@ Then $V$ vanishes only at $0$, and $V(2x)=1/(1+4x^2)\le1/(1+x^2)=V(x)$.
 The fixed point $0$ is not stable, even in the $\varepsilon$-$\delta$ sense.
 With $\varepsilon=1$ and any $\delta>0$, the start $\delta/2$ reaches $2^k\delta/2\ge1$ once $2^k>2/\delta$.
 With the squeeze in place of positivity the proposition holds (\cref{thm:cl-prop2}).
-The same map with $V\equiv1$ also meets the conditions quoted in Theorem 1.1 of Paper II, $V\ge0$ and $V(x)=0$ only if $x=x^*$.
+Theorem 1.1 of Paper II states the same conditions for continuous time.
+We do not formalize that case.
 \lean{LeanInterp.CategoricalLyapunov.Errata.doubleMap}
 \lean{LeanInterp.CategoricalLyapunov.Errata.weakV}
 \lean{LeanInterp.CategoricalLyapunov.Errata.double_not_epsDelta}
 \lean{LeanInterp.CategoricalLyapunov.Errata.weak_lyapunov_not_stable}
 \end{counterexample}
 
-\begin{counterexample}[Footnote 2 of Paper I: Definition 11 is global]\label{cex:cl-epsdelta}
+\begin{counterexample}[Footnote 2 of Paper I in discrete time: Definition 11 is global]\label{cex:cl-epsdelta}
 Paper I says that $\varepsilon$-$\delta$ stability and Definition 11 ``are actually equivalent''.
+The footnote concerns continuous time, and we refute its discrete-time analogue.
 Take the piecewise linear map
 \[
   F(x)=\begin{cases} x/2 & |x|\le1,\\ 2x-3/2 & x\ge1,\\ 2x+3/2 & x\le-1,\end{cases}
@@ -611,15 +615,16 @@ Definition 11 asks that every orbit be bounded in terms of its start, which is a
 \lean{LeanInterp.CategoricalLyapunov.Errata.eps_delta_not_stable}
 \end{counterexample}
 
-\begin{counterexample}[Examples 4.8 to 4.11 of Paper II: the order on the power set]\label{cex:cl-powerset}
+\begin{counterexample}[Example 4.8 of Paper II: the order on the power set]\label{cex:cl-powerset}
 Axiom D3 asks for a partial order on $\Fn R$.
-For the power set functor the examples use the relation $U\le W$ if and only if $u\le w$ for all $u\in U$ and $w\in W$.
+For the power set functor, Example 4.8 uses the relation $U\le W$ if and only if $u\le w$ for all $u\in U$ and $w\in W$.
 This relation is not reflexive: for $U=\{0,1\}$ it would need $1\le0$.
 So it is not a partial order on $\mathcal{P}(\Rnn)$.
-The examples only use sets with one element, the deterministic systems, where the relation is the usual order.
+The example only uses sets with one element, the deterministic systems, where the relation is the usual order.
+Examples 4.9 to 4.11 use related orders that we do not check.
 \lean{LeanInterp.CategoricalLyapunov.Errata.setOrder}
 \lean{LeanInterp.CategoricalLyapunov.Errata.powerset_order_not_refl}
 \end{counterexample}
 
-The first three counterexamples show that the textbook conditions the papers quote are weaker than the categorical definitions.
+The first three counterexamples show, in discrete time, that the textbook conditions the papers quote are weaker than the categorical definitions.
 We therefore posit that the squeeze of Definition 8 and the global bound of Definition 11 are the right hypotheses for the categorical theory.
