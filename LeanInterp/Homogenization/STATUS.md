@@ -147,7 +147,7 @@ instances in `Bridges/HomogenizationDynamics.lean` (namespace `Bridges.FigB14`).
 | B.8: the estimate (Eq. B.28) is exact when no axis has weight after two branches | `forkingMagnitude_eq_neg_log`, `branchEstimate`, `branchEstimate_eq` | proved |
 | Hypotheses at the last and the first fork of the toy tree | `lastFork_hypotheses`, `firstFork_hypotheses` | sanity check |
 | Pull is a martingale (link to BehaviorDynamics) | `pullProcess_isMartingale` | proved (B.9.2 below) |
-| How likely a non-dominant axis is to take over: `≤ n p` given a prefix with share `p` (`2p` for two axes), sharp; `0` inside a sink | `Bridges.dominant_takeover_le`, `Bridges.two_axes_takeover_le`, `Bridges.sink_takeover_eq_zero`, `Bridges.dominant_takeover_attained` | proved (`Bridges/HomogenizationTakeover.lean`; rows in `Bridges/STATUS.md`) |
+| How likely a non-dominant axis is to take over: `≤ n p` given a prefix with share `p` (`2p` for two axes), for axes whose scores add up to `1` and `P > 0`, sharp; `0` inside a sink | `Bridges.dominant_takeover_le`, `Bridges.two_axes_takeover_le`, `Bridges.sink_takeover_eq_zero`, `Bridges.dominant_takeover_attained` | proved (`Bridges/HomogenizationTakeover.lean`; rows in `Bridges/STATUS.md`) |
 
 
 ## Appendix B.9: from one model to a population of agents

@@ -6,9 +6,9 @@ import LeanInterp.BehaviorDynamics.Examples
 
 The bounds of `HomogenizationTakeover.lean` say how likely an axis with a small share is to
 become dominant later in a generation. Here we show that the takeover bound is attained, that the
-strict top bound is a supremum for two axes, that the leaving bound applies with a positive leaving
-probability, and that a sink can beat the general bound. Each statement lists the hypotheses of the
-theorem it illustrates and proves that they hold.
+strict top bound is a supremum for two axes and `0 < p < 1/2`, that the leaving bound applies with
+a positive leaving probability, and that a sink can beat the general bound. Each statement lists
+the hypotheses of the theorem it illustrates and proves that they hold.
 
 Most instances live on a **one-step tree**: two finished texts that split at the first token. The
 first text has probability `q` and score vector `u`, the second has probability `1 - q` and score
@@ -19,7 +19,8 @@ score.
   ever becoming dominant is exactly `n p`. `two_axes_takeover_attained` is the case `n = 2`.
 * `twoFlips_two_axes_takeover`: with one-hot scores, two fair coin flips attain `2p` at `p = 1/4`.
 * `two_axes_strictTop_family`: becoming the strict top axis has probability `p / s` for every
-  `s ∈ (1/2, 1]`, so for two axes the bound `2p` is a supremum that is not attained.
+  `s ∈ (1/2, 1]`, so for two axes and `0 < p < 1/2` the bound `2p` is a supremum that is
+  not attained.
 * `leaves_dominance_sanity`: the hypotheses of the leaving bound hold with a positive leaving
   probability.
 * `sink_takeover_sanity`: a sink where the minority axis has share `1/6`, so the general bound is

@@ -29,7 +29,7 @@ uses the partition also needs them positive, so that every cell has mass.
   with probability at most `n p`. `two_axes_takeover_le` is the case `n = 2`, with bound `2p`;
   there dominance means share at least `1/2` (`mem_dominantAxes_two_iff`).
 * `strictTop_takeover_le`, `strictTop_takeover_lt`: becoming the strict top axis has the same
-  bound `n p`, and for `p > 0` the bound is never attained.
+  bound `n p`, and for `n ≥ 2` and `p > 0` the bound is never attained.
 * `leaves_dominance_le`, `stays_dominant_ge`: an axis with share `s` stops being dominant with
   probability at most `2(1 - s)`, so it stays dominant with probability at least `2s - 1`.
 * `sink_takeover_eq_zero`, `sink_final_takeover_eq_zero`: inside a sink (Eq. B.25, the predicate
@@ -365,8 +365,9 @@ theorem mem_sharesAbove {j : Fin n} {N t : ℕ} (ht : t ≤ N) (y : Ω)
 partition a category and a positive share `p`, the probability of ever becoming the strict top
 axis is strictly below `n p`. There are finitely many texts (`Fintype Ω`) and times, so the shares
 take finitely many values, and a strict top share is at least some `λ > 1/n`. The share bound at
-`λ` is below `n p`. On an infinite tree this argument fails. For `n = 2` the bound `2p` is still
-the supremum (`two_axes_strictTop_family`); for `n > 2` we do not show the supremum. -/
+`λ` is below `n p`. On an infinite tree this argument fails. For `n = 2` and `0 < p < 1/2` the
+bound `2p` is still the supremum (`two_axes_strictTop_family`); for `n > 2` we do not show the
+supremum. -/
 theorem strictTop_takeover_lt (hP : ∀ y, 0 < P y) (hsum : ∀ y, ∑ i, B.score y i = 1)
     (hn : 2 ≤ n) (j : Fin n) {t₀ N : ℕ} (hN : t₀ ≤ N) (x : Ω)
     (hp : 0 < pullProcess F P B t₀ x j) :

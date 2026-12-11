@@ -118,7 +118,7 @@ step is `δ`-forking when `‖M_{t+1} - M_t‖ ≥ δ` (Euclidean norm).
 | Homogenization's `textDefault` at an unfinished `x` with `π(x \| ⊥) ≠ 0` is `condExp` for `textFiltration`; the literal `TextDefaultIsCondExp` holds exactly when every unfinished text has positive probability, and fails for the model of Fig. B.14 | `textDefault_eq_condExp`, `textDefaultIsCondExp_iff`, `toy_not_textDefaultIsCondExp` | proved (`Bridges/BehaviorDynamicsTextDefault.lean`, `...Toy.lean`); extra hypothesis `π(x \| ⊥) ≠ 0` |
 | Theorems 1 and 2 for `textDefault` itself: martingale, forking mass, ever-reaches bound | `isMartingale_textDefault`, `textDefault_forking_mass_le`, `textDefault_ever_reaches_le` | proved, every finished text of positive probability |
 | Homogenization's pull (Appendix B.7) is `condExp` per axis; deviance, entropy and convention budgets (B.9.2, B.9.7) | `pullProcess_isMartingale`, `deviance_budget`, `entropy_budget`, `convention_budget`, `lottery_eq_initial_share` | proved (`Homogenization/PopulationsBudgets.lean`) |
-| Theorem 2 given a prefix, applied to the pull: a minority axis with share `p` ever becomes dominant with probability `≤ n p` (`2p` for two axes) | `Bridges.condExp_reaches_le`, `Bridges.dominant_takeover_le` | proved (`Bridges/HomogenizationTakeover.lean`) |
+| Theorem 2 given a prefix, applied to the pull: a minority axis with share `p` ever becomes dominant with probability `≤ n p` (`2p` for two axes), when the scores add up to `1` and `P > 0` | `Bridges.condExp_reaches_le`, `Bridges.dominant_takeover_le` | proved (`Bridges/HomogenizationTakeover.lean`) |
 
 ## Open
 
