@@ -148,7 +148,52 @@ prove only elementary properties of the fitted curves.
 
 The paper says it could not fit the proxy score, so we state no proxy form.
 
-## Not yet formalized
+## 2. Karwowski, Hayman, Bogdanov and Hjalmarsson (2023), *Goodhart's Law in Reinforcement Learning* (arXiv 2310.09144)
 
-* 2. Karwowski, Hayman, Bogdanov and Hjalmarsson (2023), *Goodhart's Law in Reinforcement Learning*.
-* 4. Laidlaw, Singhal and Dragan (2024), *Correlated Proxies*.
+Files: `KarwowskiGeometry`, `KarwowskiAngle`, `KarwowskiStopping`, `KarwowskiRegularizer`, `KarwowskiPolytope`, `KarwowskiSanity`, `PolytopeSanity`.
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Proposition 1, occupancy vectors form the polytope of deterministic ones | `OccupancyPolytopeClaim` | stated, open (rests on Puterman's flow theorem) |
+| Optimal policies can be deterministic, given Proposition 1 | `exists_deterministic_optimal` | proved from `OccupancyPolytopeClaim` |
+| Proposition 1 in a real MDP | `oneStateMDP_polytopeClaim`, `sanity_deterministic_optimal` | sanity check |
+| Proposition 2, projected angle `0` iff the rewards order `X` alike | `projectedAngle`, `equivalent_of_projectedAngle_eq_zero`, `projectedAngle_eq_zero_of_equivalent` | proved, with corrections (see below) |
+| Theorem 1, a loser exists iff the step lies in the angle cone | `exists_reward_decreasing_iff` | proved for `θ ≤ π/2` |
+| Theorem 1 for `θ > π/2` | `theorem1_fails_above_half_pi` | counterexample |
+| Slope criterion for a safe step | `exists_losing_reward_iff`, `no_loser_of_slope_ge` | proved |
+| Early stopping rule: return rises before the stop index, Goodhart is possible from it | `return_mono_before_stop`, `goodhart_possible_from_stop` | proved |
+| Corollary 1, the stop index maximizes the worst case | `StopMaximizesWorstCase` | stated, open |
+| Proposition 3, slopes of steepest ascent decrease | `steepest_slope_antitone` | proved with an added hypothesis `0 ≤ ⟪t₀, R⟫` |
+| Proposition 4, worst-case value of a step is the regularized objective | `worstCase_eq_objective`, `isLeast_inner_rewardCone` | proved for `θ < π/2` |
+| Proposition 4, local maximum claim | none | not formalized |
+| Proposition 5 | none | not formalized, the paper's proof is informal |
+| Definitions 3 and 4, MCE and Boltzmann policies | none | out of scope |
+| Sanity: Theorem 1, Proposition 2, Proposition 4, stopping | `sanity_karwowski_theorem1`, `sanity_prop2`, `sanity_prop4`, `sanity_stopping` | sanity check |
+
+### Corrections to the printed statements
+
+* Theorem 1 is false for `θ > π/2`: `theorem1_fails_above_half_pi` has proxy `1`, step `1`, `θ = π` and reward `-1` in `ℝ`.
+* Proposition 1 needs an affine subspace, not a linear one.
+* Proposition 2 projects onto the direction space (span of differences) and needs non-constant rewards.
+* Proposition 3 needs `0 ≤ ⟪t₀, R⟫`.
+* Proposition 4's formula needs `α + θ ≤ π`.
+* Corollary 1's worst-case claim is unproved and depends on the origin. We did not check a planar counterexample inside an MDP, so we leave it open.
+
+## 4. Laidlaw, Singhal and Dragan (2024), *Correlated Proxies* (arXiv 2403.03185)
+
+Files: `Laidlaw`, `LaidlawSanity`, and the bridge `Bridges/RewardHackingOccupancy`.
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Definition 4.1, `r`-correlated proxy | `IsCorrelatedProxy` | defined |
+| Definition 4.2, reward hacking | `IsRewardHacking` | defined |
+| Chi-squared divergence equals `E[μπ/μref] - 1` | `chiSq_eq_sum_div_sub_one` | proved |
+| Cauchy-Schwarz step | `sq_sum_le_chiSq` | proved |
+| Theorem 5.1 | `theorem5_1` | proved |
+| Theorem 5.1 for policies of a finite MDP | `theorem5_1_mdp` | proved |
+| Lemma A.6, A.7, Theorem A.5 | none | not formalized |
+| Sanity: a `3/5`-correlated proxy with numbers | `sanity_correlated`, `sanity_theorem5_1` | sanity check |
+
+## Shared code and bridges
+
+MDP code is `Common/MDP.lean`. KL code is `Common/Information.lean`. `Bridges/RewardHackingOccupancy.lean` links Laidlaw's measures to the shared MDP. We prove no link between the chi-squared regularizer and the KL regularizer of `RLForLLM`, and we call it an analogy.

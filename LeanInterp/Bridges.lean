@@ -21,6 +21,7 @@ import LeanInterp.Bridges.LLMLorenzTull
 import LeanInterp.Bridges.ExternalSLT
 import LeanInterp.Bridges.ExternalRLTheory
 import LeanInterp.Bridges.ExternalTorchLean
+import LeanInterp.Bridges.RewardHackingOccupancy
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -103,4 +104,7 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `ExternalTorchLean`: our value of a deterministic policy is the unique fixed point of TorchLean's
   Bellman operator, our `Q^π` is TorchLean's action value, and TorchLean's terminal pairs are not
   finite MDPs.
+* `RewardHackingOccupancy`: the shared MDP's occupancy measure, rescaled by `1 - γ`, is a
+  probability vector on state-action pairs whose mean of a reward is `(1 - γ)` times the
+  expected return, so Laidlaw et al.'s Theorem 5.1 applies to policies of a finite MDP.
 -/

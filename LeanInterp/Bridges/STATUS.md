@@ -394,3 +394,14 @@ module docstring. `external/README.md` states the porting rule. The pinned sourc
 Not bridged: TorchLean's tensor semantics, measure-valued transitions and GAE; SLT's Dudley and
 Rademacher results; Optlib. Hoeffding's inequality itself is Mathlib's; from AI4SLT we use only the
 `IsSubGaussian` interface.
+
+## Reward hacking
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| The shared MDP's occupancy, flattened and rescaled by `1 - γ`, is a probability vector on state-action pairs | `normOcc`, `normOcc_isProbabilityVector` | `RewardHackingOccupancy.lean` | proved |
+| The mean of a reward under it is `(1 - γ)` times the expected return | `mean_normOcc` | `RewardHackingOccupancy.lean` | proved |
+| Laidlaw et al.'s Theorem 5.1 for two stationary policies of a finite MDP | `theorem5_1_mdp` | `RewardHackingOccupancy.lean` | proved |
+| Laidlaw's chi-squared regularizer versus the KL regularizer of `RLForLLM/Gibbs.lean` | none | none | analogy only: both penalize distance from a reference, and no inequality between them is proved here |
+| A Wanderings faithfulness gap versus Skalse hackability | none | none | analogy only: no common definition, so no statement is made |
+
