@@ -1,4 +1,6 @@
 import LeanInterp.LearningInTheLimit.Basic
+import LeanInterp.LearningInTheLimit.Contrastive
+import LeanInterp.LearningInTheLimit.Criteria
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
