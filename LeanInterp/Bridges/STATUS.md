@@ -325,3 +325,31 @@ abstraction*. `BV` is Bradley and Vigneaux. Names are in `Bridges.LLMTextMagnitu
 | Two transformers with exact abstractions onto the same algorithm and input have the same next-symbol law there; if exact at every prompt between `x` and `y`, the same text distance `d(x, y)` | `nextProb_eq_of_exactAt`, `dist_eq_of_exactAt` | `LLMGeigerAbstraction.lean` | proved; local to the prompts where the abstraction is exact |
 | Non-degenerate instance: a transformer is an exact abstraction of itself under the identity alignment | `exactAt_self` | `LLMGeigerAbstraction.lean` | sanity check |
 
+## Bradley and Vigneaux (text magnitude) and reinforcement learning
+
+`BV` is Bradley and Vigneaux, *The magnitude of categories of texts enriched by language models*.
+The MDP and the Gibbs principle are `Common.MDP`, `Common.MDPEpisodic` and `RLForLLM.Gibbs`.
+In the text MDP the states are texts, the actions are next symbols (`Option A`), a terminal text
+absorbs, and a reward `R` is paid once, on the step that lands on a terminal text. Values are
+undiscounted (`Common.MDPEpisodic`); the MDP's `discount` field is `0` and unused.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A BV language model is a stationary policy `π(c given x) = p(c given x)` in the text MDP | `textMDP`, `LanguageModel.policy` | `LLMPolicy.lean` | defined |
+| One step of the MDP chain is BV's step kernel `p.stepKernel` | `stateKernel_apply` | `LLMPolicyTrajectory.lean` | proved |
+| After `t` steps the chain is at `y` with probability `π(y given x)` if `y` is reachable in `t` steps | `stateKernel_pow_apply` | `LLMPolicyTrajectory.lean` | proved |
+| The trajectory distribution after `N` steps is BV's Proposition 2.9 distribution on `T(x)`, and sums to `1` | `stateKernel_pow_cutoff`, `sum_stateKernel_pow_cutoff` | `LLMPolicyTrajectory.lean` | proved |
+| Non-degenerate instance: the uniform model, `π(⊥ true † given ⊥) = 1/9` | `trajectory_sanity` | `LLMPolicyTrajectory.lean` | sanity check |
+| The text chain is absorbed after `N` steps (`K ^ N r = 0`), so the undiscounted value exists | `stateKernel_pow_absorbed` | `LLMPolicy.lean` | proved |
+| BV's Equation 6 is the Bellman equation of the expected output reward: `E_x[R] = ∑_c p(c given x) E_{xc}[R]` | `outputExpectation_eq_sum_next` | `LLMPolicy.lean` | proved |
+| The MDP value of a non-terminal prompt is the expected reward of the output, `∑_{y in T(x)} π(y given x) R(y)` | `episodeValue_eq_outputExpectation` | `LLMPolicy.lean` | proved |
+| The action value of `c` in `x` is the expected reward of the child `xc` | `episodeQValue_eq_outputExpectation_child` | `LLMPolicy.lean` | proved |
+| The value of the reward `1[text = y]` (`y` terminal) is BV's `π(y given x)` | `episodeValue_indicator` | `LLMPolicy.lean` | proved for non-terminal `x`; a terminal `x` has value `0`, not `π(y given x)` |
+| Non-degenerate instance: uniform model, value `1/9` | `llmPolicy_sanity` | `LLMPolicy.lean` | sanity check |
+| BV's output distribution is a probability vector on `T(x)` (Proposition 2.9 on the finite set `T(x)`) | `isProbabilityVector_outputDist` | `LLMPolicyRLHF.lean` | proved |
+| The KL-regularized RLHF objective of a model is the Gibbs objective of its output distribution | `rlhfObjective_eq` | `LLMPolicyRLHF.lean` | proved |
+| No model beats `β ln Z`; a model reaches it exactly when its output distribution is the Gibbs distribution | `rlhfObjective_le`, `rlhfObjective_eq_max_iff` | `LLMPolicyRLHF.lean` | proved, for a reference model with all next-symbol probabilities positive |
+| Non-degenerate instance: the uniform reference is strictly suboptimal for a nonconstant reward | `rlhf_sanity` | `LLMPolicyRLHF.lean` | sanity check |
+
+Open: that some language model attains the Gibbs distribution (autoregressive realizability) is
+not proved here.

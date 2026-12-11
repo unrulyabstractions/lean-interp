@@ -11,6 +11,9 @@ import LeanInterp.Bridges.CausalModels
 import LeanInterp.Bridges.ProbabilisticModels
 import LeanInterp.Bridges.LLMTextMagnitude
 import LeanInterp.Bridges.LLMGeiger
+import LeanInterp.Bridges.LLMPolicy
+import LeanInterp.Bridges.LLMPolicyTrajectory
+import LeanInterp.Bridges.LLMPolicyRLHF
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -69,4 +72,10 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   as mechanisms; patching a whole layer gives the source's logits; steering the last vector
   multiplies next-symbol odds by a fixed factor; an exact abstraction onto an algorithm fixes the
   next-symbol law, and the text distance on the intervals where it is exact.
+* `LLMPolicy` (split into `LLMPolicyTrajectory`, `LLMPolicyRLHF`): a Bradley and Vigneaux language
+  model is a stationary policy in a finite MDP (`Common.MDP`) whose states are texts, actions are
+  next symbols, and terminal texts absorb. Its trajectory distribution after `N` steps is
+  Proposition 2.9. The value of a terminal reward `R` is the expected reward of the output, the
+  value of `1[text = y]` is `π(y | x)`, and the Bellman equation is Equation 6. KL-regularized RLHF
+  over the output distribution has the Gibbs optimum of `RLForLLM.Gibbs`.
 -/
