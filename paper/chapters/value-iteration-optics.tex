@@ -392,6 +392,97 @@ The greedy composite does not contradict this.
 Each round closes a backup optic whose policy depends on the guess, so the composite is not a single optic closed by $V_0$ for a fixed optic.
 
 
+\section{Q-learning}\label{sec:vio-qlearning}
+
+\leanfile{ValueIterationOptics/QLearning.lean}\quad\leanfile{ValueIterationOptics/TDTargets.lean}
+
+Section 5 of HS replaces the value function by an action-value table $q:\States\times\Actions\to\R$.
+The composite is now taken in the flipped order $\transopt;\polopt$, so that it has type $(\States\times\Actions)\kernel(\States\times\Actions)$.
+HS2 (Section 2 and Section 5.1) describes the sampled updates SARSA and Q-learning on top of it.
+
+\begin{theorem}[State-action value iteration; Section 5 of HS]\label{thm:vio-q}
+Closing $\transopt;\polopt$ by $q$ gives
+\[
+  q'(s,a)=\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)\sum_{a'}\pi(a'\given s')\,q(s',a').
+\]
+The action value $\Qf^\pi$ of the shared library is a fixed point.
+The $n$-fold composite closed by any table $q_0$ converges to $\Qf^\pi$.
+\lean{LeanInterp.ValueIterationOptics.stateActionOptic}
+\lean{LeanInterp.ValueIterationOptics.costate_stateActionOptic}
+\lean{LeanInterp.ValueIterationOptics.qBackup_qValue}
+\lean{LeanInterp.ValueIterationOptics.tendsto_qValueIteration}
+\end{theorem}
+
+The proof reduces one Q-backup to the action value of one Bellman backup, and then uses \cref{thm:vio-converge}.
+
+\begin{theorem}[Greedy state-action step]\label{thm:vio-qgreedy}
+Closing the composite whose policy is the greedy policy of $q$ gives $q'(s,a)=\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)\max_{a'}q(s',a')$.
+The table $Q^{*}(s,a)=q_{\Val^{*}}(s,a)$ is a fixed point, its row maxima are $\Val^{*}$, and the greedy composite converges to it.
+This step uses the greedy policy of the current table, one update ahead of the fused step printed in HS.
+\lean{LeanInterp.ValueIterationOptics.costate_greedyQOptic}
+\lean{LeanInterp.ValueIterationOptics.qOptimalityOperator_optimalQValue}
+\lean{LeanInterp.ValueIterationOptics.qMax_optimalQValue}
+\lean{LeanInterp.ValueIterationOptics.tendsto_greedyQChain}
+\end{theorem}
+
+\begin{definition}[Sample targets and the temporal-difference update; HS2 Examples 2.1 and 2.2]
+From a sample $(s,a,r,s',a')$ the \textbf{SARSA target} is $G=r+\disc\,q(s',a')$.
+The \textbf{Q-learning target} is $G=r+\disc\max_{a'}q(s',a')$.
+The \textbf{update} with step size $\alpha$ changes the entry $(s,a)$ to $(1-\alpha)q(s,a)+\alpha G$ and leaves the other entries alone.
+\lean{LeanInterp.ValueIterationOptics.sarsaTarget}
+\lean{LeanInterp.ValueIterationOptics.qLearningTarget}
+\lean{LeanInterp.ValueIterationOptics.tdUpdate}
+\end{definition}
+
+\begin{theorem}[Sampled updates are sampled optics]\label{thm:vio-td}
+Averaged over the next state, the Q-learning target at $(s,a)$ equals the greedy optic of \cref{thm:vio-qgreedy}.
+Averaged over the next state and the next action, the SARSA target equals the optic of \cref{thm:vio-q}.
+With $\alpha=1$ the update replaces the entry by the target.
+With $\alpha=0$ it changes nothing.
+If the target is the exact backup and the table is a fixed point of the backup, the update leaves the table unchanged for every $\alpha$.
+\lean{LeanInterp.ValueIterationOptics.expectation_qLearningTarget}
+\lean{LeanInterp.ValueIterationOptics.expectation_expectation_sarsaTarget}
+\lean{LeanInterp.ValueIterationOptics.tdUpdate_one}
+\lean{LeanInterp.ValueIterationOptics.tdUpdate_zero}
+\lean{LeanInterp.ValueIterationOptics.tdUpdate_fixedPoint}
+\end{theorem}
+
+HS2 draws the SARSA target as a parametrised lens (Figure 5).
+Its parameter is a sample $\upsilon=(s,a,r,s',a')$ and its backward pass is $r'\mapsto r+\disc\,r'$.
+Closing it by a table $Q$ gives $(s,a,\,r+\disc\,Q(s',a'))$.
+We prove this, and the same for the Q-learning target in the curried form.
+The Q-learning lens is our own encoding, since the paper draws a lens only for SARSA.
+\lean{LeanInterp.ValueIterationOptics.sarsaLens}
+\lean{LeanInterp.ValueIterationOptics.costate_sarsaLens}
+\lean{LeanInterp.ValueIterationOptics.costate_qLearningLens}
+
+\begin{table}[ht]
+\centering
+\caption{Action values on the two-state chain, in the order $(s,a)=(0,0),(0,1),(1,0),(1,1)$.}
+\begin{tabular}{lcccc}
+\toprule
+ & $(0,0)$ & $(0,1)$ & $(1,0)$ & $(1,1)$ \\
+\midrule
+$\Qf^{\mathrm{switch}}$ & $1/3$ & $2/3$ & $4/3$ & $5/3$ \\
+$Q^{*}$ & $1/2$ & $1$ & $3/2$ & $2$ \\
+\bottomrule
+\end{tabular}
+\label{tab:vio-q}
+\end{table}
+
+\Cref{tab:vio-q} gives the instances.
+The row maxima of $Q^{*}$ are $(1,2)=\Val^{*}$.
+\lean{LeanInterp.ValueIterationOptics.chain_qValue}
+\lean{LeanInterp.ValueIterationOptics.chain_optimalQValue}
+\lean{LeanInterp.ValueIterationOptics.chain_tdUpdate_fixed}
+
+HS2 does not prove that SARSA or Q-learning converge, and neither do we.
+The ported Robbins--Siegmund theorem needs step sizes with $\sum\alpha_n=\infty$ and $\sum\alpha_n^2<\infty$.
+We prove that $\alpha_n=1/(n+1)$ meets them and that the theorem applies on a toy sequence.
+This is a check of hypotheses and not a convergence result for Q-learning.
+\lean{LeanInterp.ValueIterationOptics.harmonicStepSize_robbinsSiegmund}
+\lean{LeanInterp.ValueIterationOptics.harmonic_almostSupermartingale_example}
+
 \section{Hypotheses we added, one inconsistency, and what is open}\label{sec:vio-closing}
 
 \paragraph{Hypotheses we added.}
