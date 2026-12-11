@@ -1,4 +1,914 @@
-% Chapter: constructive-abstraction. Placeholder until the chapter is written.
-\chapter{Constructive abstraction}\label{ch:constructive-abstraction}
+% Chapter: constructive-abstraction. Zhu, Garrido Mejia and Janzing, "Constructive Causal
+% Abstraction and a Case Study in Mechanistic Interpretability" (LeanInterp/ConstructiveAbstraction/).
+\chapter{Constructive causal abstraction}\label{ch:constructive-abstraction}
 
-This chapter is being written.
+% Lean names in this chapter may break across lines after a dot or an underscore.
+\begingroup
+\urlstyle{tt}
+\makeatletter\g@addto@macro\UrlBreaks{\do\.}\makeatother
+\renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\nolinkurl{#1}}}
+\renewcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\nolinkurl{#1}}}}
+
+% Local macros. The shared ones (\Tot, \Solve, \hard, \Interv, \upd, \fseq) are in notation.tex.
+\providecommand{\macroGap}{\mathrm{gap}}       % the macro gap p(x) - p(f(x,n))
+\providecommand{\Jac}{D}                       % derivative
+\providecommand{\pinv}{\dagger}                % pseudo-inverse
+
+Zhu, Garrido Mejia and Janzing (ZGJ) ask a constructive question.
+We are given a micro causal model and an aggregation map $p$ onto macro variables, for example a network and a probe that reads a concept from its activations.
+How do we get a macro model whose interventions are well defined?
+The difficulty is that many micro interventions realize the same macro intervention, and they can disagree about everything else.
+Then the effect of the macro intervention depends on which micro intervention we pick, so the macro model says nothing.
+The paper answers with a \textbf{macro noise} $q(x,n)$, a variable that records what $p$ forgets.
+A micro intervention \textbf{implements} a macro intervention when it moves the macro state as asked and keeps $q$ fixed.
+With the right $q$, all implementations have the same macro effect.
+
+This chapter follows the paper's sections in their order.
+Sections 1 and 2 set up structural causal models, interventions and well-defined macro models.
+Section 3 treats the linear case and Section 4 the nonlinear case, including the ordinary differential equation that finds implementations.
+Section 5 treats auditing versus editing in neural networks.
+Section 6 compares the framework with Geiger et al.\ and with Lorenz and Tull.
+Section 7 lists the hypotheses we added and the errors we found.
+The chapter on causal abstraction (the previous chapter) fixes the notation $\Tot$, $\hard$, $\fseq$ and $\Solve$ that Section 6 uses.
+
+Three modelling choices recur.
+We drop measurability, since no result uses a measure, so every statement holds for arbitrary types.
+We make the paper's Assumption 1 on unique solutions a field of the definition of an implementation.
+We let interventions act on the whole state, and Section 1 shows that this loses nothing for interventions on one block.
+
+\section{Structural causal models and interventions}\label{sec:ca2-scm}
+\leanfile{ConstructiveAbstraction/SCM.lean}, \leanfile{ConstructiveAbstraction/Block.lean}
+
+\begin{definition}[Structural causal model; Definition 1]
+A \textbf{structural causal model} consists of a space $X$ of endogenous states, a space $N$ of exogenous noise values and a \textbf{causal mechanism} $f\colon X\times N\to X$.
+A \textbf{solution} for the noise $n$ is a state $x$ with $x=f(x,n)$.
+Cyclic models are allowed, so a solution need not exist and need not be unique.
+The paper takes $X$ and $N$ to be measurable product spaces and $f$ measurable.
+We drop measurability.
+\lean{SCM}
+\end{definition}
+
+The equation $x=f(x,n)$ is \leanname{SCM.IsSolution}.
+
+\begin{definition}[Unique solvability and the solution function; Assumption 1]
+A model is \textbf{uniquely solvable} when for every $n\in N$ the equation $x=f(x,n)$ has exactly one solution.
+The \textbf{solution function} $s\colon N\to X$ picks the solution, $s(n)=f(s(n),n)$.
+\lean{SCM.UniquelySolvable}
+\end{definition}
+
+The formalization picks a solution by choice (\leanname{SCM.solution}).
+It proves that $s(n)$ solves the equation whenever a solution exists, and that every solution equals $s(n)$ under Assumption 1 (\leanname{SCM.solution_isSolution}, \leanname{SCM.eq_solution}).
+The paper imposes Assumption 1 on the micro model and on every intervened model it considers.
+We state it for one model and ask for it again on each intervened model that we use.
+
+\begin{definition}[Intervention; Definition 2]
+An \textbf{intervention} is a map $i\colon X\to X$.
+It acts on a model by post-composition: the intervened mechanism is $i\circ f$, so the intervened equation is $x=i(f(x,n))$.
+We write $s^{(i)}$ for the solution function of the intervened model.
+\lean{SCM.intervene}
+\end{definition}
+
+Intervening with $i$ and then with $j$ is intervening with $j\circ i$ (\leanname{SCM.intervene_intervene}).
+A state solves the intervened model exactly when $x=i(f(x,n))$ (\leanname{SCM.isSolution_intervene}).
+Two examples follow the definition in the paper.
+A \textbf{shift} intervention $x\mapsto x+c$ adds a constant.
+A \textbf{do-intervention} $x\mapsto c$ sets the state to $c$, and the only solution of the model under it is $c$.
+The related names are \leanname{shiftIntervention}, \leanname{doIntervention} and \leanname{SCM.isSolution_doIntervention}.
+
+\subsection*{Block-decomposable aggregation}
+
+In the paper the micro state is a product $X=\prod_k X_k$ over micro variables and the macro state is a product $\bar X=\prod_{\bar k}\bar X_{\bar k}$ over macro variables.
+An index map $\upsilon\colon K\to\bar K$ says which macro variable each micro variable contributes to.
+
+\begin{definition}[Block-decomposable aggregation; Assumption 2]
+The aggregation $p$ is \textbf{block decomposable} when the macro variable $\bar k$ is computed from the micro variables of its block $\upsilon^{-1}(\bar k)$ alone, by a map $p_{\bar k}$.
+We generalize the macro values from $\R^{\bar k}$ to any product of value types.
+\lean{Block.BlockAggregation}
+\end{definition}
+
+The map on full states is \leanname{Block.BlockAggregation.toMap}.
+An intervention on a block, as in Definition 2 on a set of variables, acts on the states of the block.
+We extend it by the identity on the other blocks (\leanname{Block.extendBlock}) and extend a macro intervention on one macro variable by the identity on the others (\leanname{Block.extendMacro}).
+
+\begin{proposition}[Block interventions are whole-state interventions]\label{prop:ca2-block}
+Let $i$ be an intervention on the block of $\bar k$ and $\bar\imath_{\bar k}$ a macro intervention on $\bar k$.
+If $p_{\bar k}\circ i=\bar\imath_{\bar k}\circ p_{\bar k}$ on the block, then the extension of $i$ by the identity attains the extended macro target $p\circ i=\bar\imath\circ p$ globally.
+The converse holds when every micro variable has a value.
+If the extended intervention also keeps the intervened model uniquely solvable and preserves the macro noise, it is an implementation in the sense of Definition 3.
+\lean{Block.isImplementation_of_block}
+\end{proposition}
+
+The statements for the macro target are \leanname{Block.macroTarget_extend} and \leanname{Block.block_macroTarget_iff}.
+As a sanity check, take three micro variables with $x_0,x_1$ in one block and $x_2$ in the other, and aggregate by $\bar x_{\mathrm{false}}=x_0+x_1$ and $\bar x_{\mathrm{true}}=x_2$.
+Raising $x_0$ by $2$ attains the macro shift $\bar x_{\mathrm{false}}\mapsto\bar x_{\mathrm{false}}+2$ and leaves the other macro variable alone (\leanname{Block.block_macroTarget_sanity}).
+A global implementation that touches several blocks need not come from a block map, and we say nothing about those.
+
+\begin{remark}[Interventions of ZGJ as interventions of Geiger et al.]
+The paper says that its interventions are a special case of the soft interventions of Geiger et al.
+We make this precise in Section~\ref{sec:ca2-bridge}.
+\end{remark}
+
+\section{Well-defined macro causal models}\label{sec:ca2-welldefined}
+\leanfile{ConstructiveAbstraction/WellDefined.lean}, \leanfile{ConstructiveAbstraction/Examples/Retail.lean}
+
+A practitioner looks at a micro model through an aggregation map $p\colon X\to\bar X$ and wants to intervene on the macro variables.
+A \textbf{macro intervention} $\bar\imath\colon\bar X\to\bar X$ says what should happen to the macro state.
+
+\begin{example}[The motivating example: category sales and revenue]\label{ex:ca2-retail}
+A retailer sells two products with sales volumes $X_1,X_2$ and unit prices $\alpha_1=1$, $\alpha_2=2$.
+Revenue is $Y=\alpha_1X_1+\alpha_2X_2+N_Y$.
+The stakeholder tracks category sales $\bar X=X_1+X_2$ and revenue $\bar Y=Y$, and asks what happens if category sales go up by one.
+The micro state is $(X_1,X_2,Y)\in\R^3$ and the macro state is $(\bar X,\bar Y)\in\R^2$.
+The question has no answer without a macro noise.
+Selling one more unit of product 1 raises revenue by $1$, and selling one more unit of product 2 raises it by $2$.
+Both raise category sales by one.
+So the macro intervention is not well defined.
+\lean{Examples.Retail.naive_ill_defined}
+\end{example}
+
+The shifts of the micro solution are \leanname{Examples.Retail.shift_productOne} and \leanname{Examples.Retail.shift_productTwo}.
+The two products give different macro states at every noise value (\leanname{Examples.Retail.productOne_productTwo_differ}).
+We return to the example with a macro noise in Section~\ref{sec:ca2-linear}.
+
+\begin{definition}[Implementation; Definition 3]\label{def:ca2-impl}
+A micro intervention $i$ \textbf{implements} the macro intervention $\bar\imath$ with respect to $p$ and a macro noise $q\colon X\times N\to\bar N$ when
+\begin{enumerate}
+\item (macro target) $p\circ i=\bar\imath\circ p$, so intervening and then aggregating is the same as aggregating and then intervening;
+\item (noise preservation) $q(s^{(i)}(n),n)=q(s(n),n)$ for every $n$.
+\end{enumerate}
+The paper imposes Assumption 1 on every intervened model it considers.
+We build this in as a third field: the intervened micro model is uniquely solvable, so $s^{(i)}$ is a genuine solution function.
+\lean{IsImplementation}
+\end{definition}
+
+\begin{definition}[Well-defined macro intervention; Definition 4]
+A macro intervention $\bar\imath$ is \textbf{well defined} when it has at least one implementation and any two implementations $i,i'$ have the same macro effect, $p(s^{(i)}(n))=p(s^{(i')}(n))$ for every $n$.
+\lean{IsWellDefinedIntervention}
+\end{definition}
+
+\begin{definition}[Well-defined macro causal model; Definition 5]
+Let $\bar M=(\bar X,\bar N,\bar f)$ be a macro model and $\mathcal I$ a class of macro interventions.
+The model $\bar M$ with macro noise $q$ is a \textbf{well-defined macro causal model} of $M$ for $\mathcal I$ when two criteria hold.
+\begin{enumerate}
+\item Every macro state can be reached from every other by a well-defined macro intervention in $\mathcal I$.
+\item For every implementation $i$ of every $\bar\imath\in\mathcal I$, the macro effect is the solution of the intervened macro model at the macro noise: $p(s^{(i)}(n))=\bar s^{(\bar\imath)}(q(s(n),n))$.
+\end{enumerate}
+The paper quantifies over any macro intervention.
+For an arbitrary $\bar\imath$ the intervened macro equation may have no solution or several, so $\bar s^{(\bar\imath)}$ is undefined.
+We let the reader choose the class $\mathcal I$.
+Remark 2 uses the shift interventions.
+\lean{IsWellDefinedMacroModel}
+\end{definition}
+
+Criterion 2 is compared with the commuting diagram of Geiger et al.\ in Section~\ref{sec:ca2-bridge}.
+
+\begin{proposition}[The macro noise must not be too rich]\label{prop:ca2-rich}
+If $q$ determines the micro state, as $q(x,n)=(x,n)$ does, then no implementation moves the micro solution: $p(s^{(i)}(n))=p(s(n))$.
+The condition is that $x\mapsto q(x,n)$ is injective for every $n$.
+So an overly rich macro noise leaves nothing to intervene on.
+\lean{macroEffect_trivial_of_injective}
+\end{proposition}
+
+The opposite failure, a macro noise that is too simple, is the retail example: the ill-defined effects return.
+In practice the paper takes $\bar N$ to have the same dimension as $\bar X$, which we use in the linear case.
+
+\section{The linear case}\label{sec:ca2-linear}
+\leanfile{ConstructiveAbstraction/Linear.lean}, \leanfile{ConstructiveAbstraction/Linear/Basic.lean}, \leanfile{ConstructiveAbstraction/Linear/Theorem2.lean}, \leanfile{ConstructiveAbstraction/Linear/Theorem3.lean}
+
+The micro model is linear, $x=Ax+n$, and the aggregation is a linear map $P$.
+We look for a linear macro noise $q(x,n)$ such that the macro state $\bar x=Px$ and the macro noise $\bar n=q(x,n)$ satisfy a linear macro model.
+We work over any field $K$, where the paper uses $\R$ and matrices.
+The micro noise lives in the micro space and the macro noise in the macro space.
+
+\begin{definition}[The linear model]
+The \textbf{linear SCM} with causal map $A$ has mechanism $f(x,n)=Ax+n$.
+It is built on the shared linear model of the library, which the constructive linear abstraction of D'Acunto et al.\ also uses.
+When $I-A$ is bijective, the unique solution is $(I-A)^{-1}n$.
+\lean{Linear.linearSCM}
+\end{definition}
+
+The solutions are \leanname{Linear.isSolution_linearSCM_iff}, with the map $I-A$ as \leanname{Linear.identityMinus}.
+When $I-A$ is bijective, the model and every shifted version $x=Ax+n+\delta$ are uniquely solvable (\leanname{Linear.uniquelySolvable_linearSCM}, \leanname{Linear.uniquelySolvable_shift}).
+If $A\circ A=0$, the map $I-A$ is bijective with inverse $I+A$ (\leanname{Linear.identityMinus_bijective_of_comp_self}).
+This covers every model whose graph has a single layer of edges, such as the retail example.
+
+\begin{definition}[Macro equation, kernel condition and canonical noise; Equations (1) to (3)]\label{def:ca2-eq123}
+Let $\bar A$ be the macro causal map that the practitioner chooses.
+Equation (1) asks that the linear macro noise $q$ turn the aggregated micro mechanism into the macro model $\bar x=\bar A\bar x+\bar n$.
+We read it as a structural equation for every $(x,n)$:
+\begin{equation}\label{eq:ca2-1}
+P(Ax+n)=\bar A(Px)+q(x,n)\qquad\text{for all }(x,n).
+\end{equation}
+This is the linear instance of Equation (4) below.
+Equation (2), the \textbf{kernel condition}, says that every $(x,n)$ sent to zero by $(x,n)\mapsto(Px,q(x,n))$ is also sent to zero by $(x,n)\mapsto P(Ax+n)$.
+Equation (3), the \textbf{canonical macro noise}, is
+\begin{equation}\label{eq:ca2-3}
+q(x,n)=(PA-\bar AP)x+Pn.
+\end{equation}
+\lean{Linear.canonicalNoise}
+\end{definition}
+
+The equation is \leanname{Linear.SatisfiesMacroEquation}, the kernel condition is \leanname{Linear.KernelCondition}, and the function form of Equation~\eqref{eq:ca2-3} is \leanname{Linear.macroNoise}.
+When the aggregation commutes with the models, $PA=\bar AP$, the canonical noise is the aggregated micro noise $Pn$ (\leanname{Linear.macroNoise_eq_of_commutes}).
+
+\begin{proposition}[Proposition 1: unique form of $q$]\label{prop:ca2-1}
+A linear macro noise $q$ satisfies Equation~\eqref{eq:ca2-1} exactly when it is the canonical noise of Equation~\eqref{eq:ca2-3}.
+The canonical noise satisfies the kernel condition.
+\lean{Linear.macroEquation_iff}
+\end{proposition}
+
+The proof is direct: set $x=0$ to read off the coefficient of $n$, then set $n=0$.
+The canonical noise satisfies the macro equation by \leanname{Linear.satisfiesMacroEquation_canonicalNoise} and the kernel condition by \leanname{Linear.kernelCondition_canonicalNoise}.
+The paper derives the form of $q$ through the kernel condition.
+Appendix C.1 proves the following facts, which we also prove.
+
+\begin{proposition}[Proof of Proposition 1, Appendix C.1]
+The kernel condition holds exactly when the aggregated mechanism factors linearly through the macro state and the macro noise: there are linear maps $B,C$ with $P(Ax+n)=B(Px)+Cq(x,n)$.
+The paper's form $\bar x=\bar A\bar x+\bar n$ is the normalization $B=\bar A$, $C=I$.
+If $P$ is onto and the macro space is finite-dimensional, then $C$ is bijective.
+Under the same assumptions the rows of $q$ lie in the row space of $(P\ 0)$ and $P(A\ I)$.
+\lean{Linear.kernelCondition_iff_exists}
+\end{proposition}
+
+The invertibility of $C$ is \leanname{Linear.noiseCoefficient_bijective}, and the row-space form is \leanname{Linear.kernelCondition_rows}.
+
+\begin{counterexample}[Proposition 1 needs the structural reading]\label{cex:ca2-prop1}
+Suppose Equation~\eqref{eq:ca2-1} is asked only at the solutions $x=Ax+n$ of the micro model.
+Then for every linear $R$, the noise $q(x,n)+R((I-A)x-n)$ satisfies it as well.
+So $q$ is not unique, and for $R\ne0$ the extra term is nonzero at some $(x,n)$.
+The kernel condition does not restore uniqueness.
+Take $c\ne0,1$ and $P\ne0$.
+The noise $q_c(x,n)=q(x,n)+cP((I-A)x-n)$ satisfies the kernel condition and the macro equation at every solution, yet differs from the canonical noise.
+\lean{Linear.proposition1_needs_structural_reading}
+\end{counterexample}
+
+The two ingredients are \leanname{Linear.macroEquation_onSolutions_not_unique} and \leanname{Linear.onSolutions_extra_term_ne_zero}.
+The noise $q_c$ is \leanname{Linear.scaledAlternativeNoise} and its kernel condition is \leanname{Linear.kernelCondition_scaledAlternativeNoise}.
+
+\subsection*{Theorem 2: all macro interventions are well defined}
+
+\begin{theorem}[Theorem 2]\label{thm:ca2-2}
+Take the canonical macro noise of Equation~\eqref{eq:ca2-3}.
+Let $i$ implement the macro intervention $\bar\imath$.
+Suppose the intervened macro equation $\bar x=\bar\imath(\bar A\bar x+\bar n)$ has at most one solution at the macro noise $\bar n=q(s(n),n)$.
+Then the implementation has the macro effect that the macro model predicts:
+\[
+P\,s^{(i)}(n)=\bar s^{(\bar\imath)}\bigl(q(s(n),n)\bigr).
+\]
+We add the uniqueness hypothesis.
+The paper's proof says ``by Assumption 1, this solution is unique'', and Assumption 1 is about the micro model.
+\lean{Linear.theorem2}
+\end{theorem}
+
+The proof shows that $Ps^{(i)}(n)$ solves the intervened macro equation and then invokes uniqueness.
+The hypothesis holds for shifts, and the paper's formula $\bar s^{(\bar\imath)}=(I-\bar A)^{-1}$ is the solution map only for $\bar\imath=\id$.
+The formalization gives Equation (4) for the linear model (\leanname{Linear.linear_factorization}), Definition 4 for every well-defined case (\leanname{Linear.theorem2_wellDefined}), and the shift case.
+
+\begin{proposition}[Theorem 2 for macro shifts]
+Let $I-\bar A$ be injective.
+Then every macro shift $\bar x\mapsto\bar x+\bar c$ has unique macro solutions.
+Every implementation $i$ moves the macro state to the solution of $(I-\bar A)\bar x=q(s(n),n)+\bar c$.
+So the macro effect is $(I-\bar A)\Delta=\bar c$, where $\Delta=Ps^{(i)}(n)-Ps(n)$, and all implementations agree.
+\lean{Linear.theorem2_shift}
+\end{proposition}
+
+The two parts are \leanname{Linear.macroUnique_shift} and \leanname{Linear.theorem2_shift_effect}.
+The last one assumes that $I-A$ is bijective.
+
+\begin{counterexample}[Theorem 2 fails without macro uniqueness]\label{cex:ca2-thm2}
+Take a linear model over $\Q$ with the micro equations $x_0=x_1+n_0$ and $x_1=n_1$.
+Then $A(a,b)=(b,0)$ and $I-A$ is bijective.
+Let $Px=x_0$ and $\bar A=I$, so the macro model is $\bar x=\bar x+\bar n$ and $I-\bar A=0$.
+The canonical macro noise is $q(x,n)=x_1-x_0+n_0$.
+It is $0$ at every micro solution, and every macro state solves $\bar x=\bar x+0$.
+For each $c$, the micro intervention $(x_0,x_1)\mapsto(x_0,x_1+c)$ implements the identity macro intervention, and its macro effect is $n_0+n_1+c$.
+So the effects for $c=0$ and $c=1$ differ at the noise $0$, and the identity macro intervention is not well defined.
+Since $I-\bar A=0$ here, this instance excludes the paper's formula $\bar s=(I-\bar A)^{-1}$.
+It shows that the hypothesis cannot be dropped from our statement.
+It does not show that Theorem 2 fails when $I-\bar A$ is invertible, and we know no such counterexample.
+\lean{Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness}
+\end{counterexample}
+
+\begin{openproblem}\label{op:ca2-thm2}
+Does Theorem 2 hold as stated, without macro uniqueness, when $I-\bar A$ is invertible and $\bar\imath$ is not a shift?
+We have no proof and no counterexample.
+\end{openproblem}
+
+\subsection*{Theorem 3: existence of implementations}
+
+An implementation that is a micro shift $x\mapsto x+\delta$ is described by two linear conditions.
+
+\begin{proposition}[Equations (9) and (10): shift implementations]
+Let $I-A$ be bijective.
+The micro shift $x\mapsto x+\delta$ implements the macro shift $\bar x\mapsto\bar x+\bar c$ exactly when
+\[
+P\delta=\bar c\qquad\text{and}\qquad(PA-\bar AP)(I-A)^{-1}\delta=0.
+\]
+The first condition is the macro target, the second is noise preservation.
+\lean{Linear.isImplementation_shift_iff}
+\end{proposition}
+
+A micro shift by $\delta$ moves the micro solution by $(I-A)^{-1}\delta$ (\leanname{Linear.solution_shift_eq}), and moving the state by $y$ moves the canonical noise by $(PA-\bar AP)y$ (\leanname{Linear.macroNoise_add}).
+The map $(PA-\bar AP)(I-A)^{-1}$ is \leanname{Linear.noiseShiftMap}.
+
+\begin{definition}[Assumptions 3 and 4]
+Let $k$ and $\bar k$ be the dimensions of the micro and macro spaces.
+Assumption 3 asks $k\ge2\bar k$.
+Assumption 4 asks that the rows of $P$ be linearly independent of those of $(PA-\bar AP)(I-A)^{-1}$.
+The literal reading is that all $2\bar k$ rows are independent together, which says that the stacked map $\delta\mapsto(P\delta,(PA-\bar AP)(I-A)^{-1}\delta)$ is onto.
+The weak reading is that $P$ has full row rank and the two row spaces meet only in zero.
+\lean{Linear.Assumption4}
+\end{definition}
+
+The weak reading is \leanname{Linear.Assumption4Weak}, and the literal reading implies it (\leanname{Linear.assumption4Weak_of_assumption4}).
+The literal Assumption 4 implies Assumption 3 for a finite-dimensional micro space (\leanname{Linear.assumption4_implies_assumption3}).
+
+\begin{theorem}[Theorem 3: existence of macro shift implementations]\label{thm:ca2-3}
+Let $I-A$ be bijective.
+Under Assumption 4, in either reading, every macro shift $\bar x\mapsto\bar x+\bar c$ is implemented by some micro shift $x\mapsto x+\delta$.
+Assumption 3 is not needed.
+\lean{Linear.theorem3}
+\end{theorem}
+
+The weak reading is \leanname{Linear.theorem3_of_disjoint}.
+The proof of the weak reading shows that $P$ stays onto when restricted to the kernel of $(PA-\bar AP)(I-A)^{-1}$ (\leanname{Linear.map_ker_eq_top}).
+This reading does not ask the rows of the second map to be independent among themselves, so it also covers $\bar A$ with $PA=\bar AP$, where that map is zero.
+
+\begin{theorem}[Remark 2]\label{thm:ca2-rem2}
+Let $I-A$ be bijective, $I-\bar A$ injective and Assumption 4 hold in the weak reading.
+Then the linear macro model $\bar x=\bar A\bar x+\bar n$ with the canonical noise is a well-defined macro causal model of the linear micro model, for the class of macro shift interventions.
+\lean{Linear.remark2}
+\end{theorem}
+
+The class of shifts is what Theorems 2 and 3 cover.
+
+\begin{example}[The motivating example revisited]\label{ex:ca2-retail2}
+Commit to the macro coefficient $\beta=3/2$, the average price, and take the macro model $\bar Y=\beta\bar X+\bar n$.
+The micro causal map has $Y=X_1+2X_2$, the macro map has $\bar Y=\tfrac32\bar X$, and both $I-A$ and $I-\bar A$ are invertible.
+The macro noise $q$ records the part of revenue not explained by $\beta\bar X$.
+An implementation of ``raise category sales by one'' must keep $q$ fixed.
+Whether a micro shift is an implementation follows from Equations (9) and (10).
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Micro shift $\delta$ & $\Delta\bar X$ & $\Delta\bar Y$ & Implementation\\
+\midrule
+$(1,0,0)$, one more unit of product 1 & $1$ & $1$ & no\\
+$(0,1,0)$, one more unit of product 2 & $1$ & $2$ & no\\
+$(\tfrac12,\tfrac12,0)$, half a unit of each & $1$ & $\tfrac32$ & yes\\
+\bottomrule
+\end{tabular}
+\end{center}
+Every implementation raises revenue by exactly $\beta$.
+So the macro intervention is well defined.
+The second condition in the paper's discussion, $\sum_k(\alpha_k-\beta)\delta_k$, should read $\sum_k(\alpha_k-\beta)\delta_k=0$, which is what Equation (10) gives.
+\lean{Examples.Retail.every_implementation_raises_revenue_by_beta}
+\end{example}
+
+The related names are \leanname{Examples.Retail.half_half_isImplementation}, \leanname{Examples.Retail.product_one_not_implementation}, \leanname{Examples.Retail.raiseSales_wellDefined}, with the micro and macro maps \leanname{Examples.Retail.microMap} and \leanname{Examples.Retail.macroMap} and the checks \leanname{Examples.Retail.micro_bijective} and \leanname{Examples.Retail.macro_injective}.
+The ill-defined case uses the trivial noise \leanname{Examples.Retail.trivialNoise}, for which every micro shift with $P\delta=(1,0)$ is an implementation (\leanname{Examples.Retail.trivial_isImplementation}).
+
+\subsection*{Remark 1: the stochastic macro intervention}
+\leanfile{ConstructiveAbstraction/Stochastic.lean}
+
+Remark 1 offers an alternative to choosing one implementation.
+To implement $\mathrm{do}(\bar X:=\bar x)$, draw the micro state from the observational distribution $\rho$ conditioned on $p(X)=\bar x$.
+This leaves the ambiguity of implementations in its natural distribution.
+We formalize it for a discrete distribution, a probability mass function, because the paper sets up no measure.
+
+\begin{definition}[Stochastic macro intervention]
+Let $\rho$ be a distribution on $X$ and let $\bar x$ be \textbf{reachable}, which means some micro state of positive probability aggregates to $\bar x$.
+The \textbf{stochastic macro intervention} $\mathrm{do}(X\sim\rho_{X\mid p(X)=\bar x})$ is $\rho$ conditioned on the fiber $p^{-1}(\bar x)$.
+\lean{Stochastic.stochasticIntervention}
+\end{definition}
+
+The reachability condition is \leanname{Stochastic.Reachable}.
+
+\begin{proposition}[Remark 1: properties of the stochastic intervention]\label{prop:ca2-stoch}
+\begin{enumerate}
+\item It reaches the macro target surely: its image under $p$ is the point mass at $\bar x$.
+\item Every micro state $x$ that it can draw gives a hard intervention $\mathrm{do}(X:=x)$ that meets criterion 1 of Definition 3.
+\item Its weights are the observational weights renormalized on the fiber, $\rho(x)/\rho(p(X)=\bar x)$.
+Its support is the fiber intersected with the support of $\rho$.
+\end{enumerate}
+\lean{Stochastic.map_stochasticIntervention}
+\end{proposition}
+
+The three parts are \leanname{Stochastic.map_stochasticIntervention}, \leanname{Stochastic.macroTarget_of_mem_support} and \leanname{Stochastic.stochasticIntervention_apply}, with \leanname{Stochastic.support_stochasticIntervention} and \leanname{Stochastic.expectation_stochasticIntervention}.
+
+The remark says that $\bar A$ should describe the effect of the macro cause averaged uniformly over implementations.
+We read this for an outcome $Y=m(p(X))+q(X)$ with a macro readout $m$ and residual $q$ (Section 7 of the paper).
+
+\begin{theorem}[Remark 1: when the readout predicts the stochastic intervention]\label{thm:ca2-stoch}
+On a finite micro space, the expected outcome under $\mathrm{do}(X\sim\rho_{X\mid p(X)=\bar x})$ is $m(\bar x)$ plus the conditional mean of the residual given $p(X)=\bar x$.
+So the readout predicts the expected outcome exactly when the residual has zero conditional mean at $\bar x$.
+This is our reading.
+The paper says ``averaged uniformly'' and ``uncorrelated''.
+Our average weights each implementation by $\rho$, and our condition is zero conditional mean, which is stronger than uncorrelated.
+\lean{Stochastic.expectation_eq_readout_iff}
+\end{theorem}
+
+The decomposition is \leanname{Stochastic.expectation_outcome_stochasticIntervention}.
+The rest of Remark 1, the choice of $\bar A$ for control or auditing, is discussion that we do not formalize.
+
+\begin{example}[Sanity check for Remark 1]
+Take three micro states $0,1,2$ with probabilities $1/6$, $1/3$ and $1/2$.
+Let states $0$ and $1$ aggregate to the macro value true and state $2$ to false.
+The stochastic intervention for $\mathrm{do}(\bar X:=\mathrm{true})$ keeps exactly the states $0$ and $1$.
+Under it the state $0$ has probability $1/3$, its weight $1/6$ renormalized by the fiber mass $1/2$.
+A uniform choice between the two implementations would give $1/2$.
+\lean{Stochastic.expectation_stochasticIntervention_sixthThirdHalf}
+\end{example}
+
+The support is \leanname{Stochastic.support_stochasticIntervention_sixthThirdHalf}, and the distribution is \leanname{Stochastic.sixthThirdHalf}.
+
+\begin{proposition}[The average of Remark 1 is composition in $\DStoch$]
+In the Markov category $\DStoch$ of discrete channels, the stochastic intervention is a \textbf{state} $\sigma\colon I\to X$.
+Let $k\colon X\to O$ send each micro state $x$ to the outcome distribution under the hard intervention $\mathrm{do}(X:=x)$.
+Then the outcome distribution under the stochastic intervention is the composite $\sigma\fseq k$.
+Its expected outcome is the $\sigma$-average of the expected outcomes of the hard interventions.
+Composed with $p$, the state becomes the point mass at $\bar x$, which is the sharp state of the macro intervention $\mathrm{do}(\bar X:=\bar x)$.
+\lean{Stochastic.interventionState_comp_apply}
+\end{proposition}
+
+The state is \leanname{Stochastic.interventionState}, with \leanname{Stochastic.expectation_interventionState_comp} and \leanname{Stochastic.interventionState_comp_aggregate}.
+The state is not deterministic in the example above (\leanname{Stochastic.not_deterministic_interventionState_sixthThirdHalf}), so it is neither sharp nor a hard intervention.
+
+\section{The nonlinear case}\label{sec:ca2-nonlinear}
+\leanfile{ConstructiveAbstraction/WellDefined.lean}, \leanfile{ConstructiveAbstraction/Nonlinear.lean}, \leanfile{ConstructiveAbstraction/Theorem5.lean}, \leanfile{ConstructiveAbstraction/Theorem6.lean}
+
+For a nonlinear model the macro noise has no closed form.
+Section 6 of the paper shows that well-definedness extends.
+Then it builds implementations with an ordinary differential equation.
+
+\begin{definition}[Factorization; Equation (4)]
+The aggregated mechanism \textbf{factors through} the macro state and the macro noise when
+\begin{equation}\label{eq:ca2-4}
+p(f(x,n))=\bar f\bigl(p(x),q(x,n)\bigr)\qquad\text{for all }(x,n),
+\end{equation}
+for a macro model $\bar M=(\bar X,\bar N,\bar f)$.
+\lean{MacroFactorization}
+\end{definition}
+
+\begin{theorem}[Theorem 4: well-defined macro interventions, nonlinear case]\label{thm:ca2-4}
+Suppose $q$ satisfies Equation~\eqref{eq:ca2-4} and $i$ implements $\bar\imath$.
+Suppose the intervened macro equation $\bar x=\bar\imath(\bar f(\bar x,\bar n))$ has at most one solution at $\bar n=q(s(n),n)$.
+Then the macro effect of $i$ is that solution:
+\[
+p\bigl(s^{(i)}(n)\bigr)=\bar s^{(\bar\imath)}\bigl(q(s(n),n)\bigr).
+\]
+Consequently any two implementations of $\bar\imath$ have the same macro effect, and a macro intervention with an implementation is well defined when its macro equation has unique solutions at every macro noise value.
+We add the macro uniqueness hypothesis, named \leanname{MacroUnique}.
+\lean{macroEffect_eq_macroSolution}
+\end{theorem}
+
+The proof in Appendices C.2 and C.4 shows that $p(s^{(i)}(n))$ solves the intervened macro equation at the macro noise of the unintervened solution (\leanname{macroImage_isSolution}).
+The consequences are \leanname{implementations_agree}, \leanname{isWellDefinedIntervention_of_factorization} and, for a class $\mathcal I$ of interventions with unique macro solutions and implementations that reach every state, \leanname{isWellDefinedMacroModel_of_factorization}.
+
+\begin{counterexample}[Theorem 4 needs macro uniqueness]\label{cex:ca2-thm4}
+Let the micro states be $\mathrm{Bool}\times\Z$, with no noise.
+The first coordinate copies itself.
+The second solves $z=-z$ when the first is false and $z=z+1$ when it is true.
+The only solution is $(\mathrm{false},0)$.
+Aggregate by keeping the Boolean coordinate, with the trivial macro noise.
+The macro model copies the macro state, $\bar x=\bar x$, so every macro state solves it, and Equation~\eqref{eq:ca2-4} holds.
+The identity and the flip $(b,z)\mapsto(b,1-z)$ both keep the macro state, so both implement the identity macro intervention.
+Under the flip, the micro model has the single solution $(\mathrm{true},0)$.
+So the two implementations have macro effects false and true, and the identity macro intervention is not well defined.
+The missing ingredient is uniqueness for the macro equation $\bar x=\bar x$.
+If Assumption 1 is read to cover macro equations, the theorems hold as stated.
+\lean{MacroUniquenessCounterexample.theorem4_needs_macro_uniqueness}
+\end{counterexample}
+
+\subsection*{Implementations from an ODE (Theorem 5)}
+
+The paper builds an implementation of a macro shift $\bar x\mapsto\bar x+T\bar\imath$ by following a flow.
+Fix a noise value $n$ and write $g=f(\cdot,n)$ for the mechanism and $r=q(\cdot,n)$ for the macro noise.
+The \textbf{macro gap} of a state is $p(x)-p(g(x))$, how far the macro state sits from what the macro mechanism would produce.
+An additive micro intervention $u\mapsto u+I(u)$ that shifts the macro state by $c$, with $p(u+I(u))=p(u)+c$, and a solution $s=f(s,n)+I(f(s,n))$ of the intervened equation (Equation (5)) have macro gap exactly $c$.
+
+\begin{proposition}[Equation (6)]
+If $I$ is an additive micro intervention with $p(u+I(u))=p(u)+c$ and $s=f(s,n)+I(f(s,n))$, then the macro gap satisfies $p(s)-p(f(s,n))=c$.
+\lean{Nonlinear.macroGap_eq_of_shift}
+\end{proposition}
+
+The micro solution $s(n,t)$ moves along a velocity field $V$ chosen to make the macro gap grow at rate $\bar\imath$ (Equation (7)) and to keep the macro noise fixed (Equation (8)).
+We write $H(x)=\bigl(\Jac p(x)-\Jac p(g(x))\circ\Jac g(x),\ \Jac r(x)\bigr)$ for the stacked linear map and $c=(\bar\imath,0)$.
+The two conditions are $H(x)V(x)=c$.
+
+\begin{proposition}[The flow aligns the macro gap and keeps the noise; Equations (7) and (8)]
+Suppose $p$, $g$ and $r$ are differentiable and $V$ is feasible, so $\Jac p(x)V(x)-\Jac p(g(x))\Jac g(x)V(x)=\bar\imath$ and $\Jac r(x)V(x)=0$ at every state.
+Let $s$ solve $\partial_ts=V(s)$ on $[0,T]$ with $s(0)=g(s(0))$.
+Then for every $t\in[0,T]$ the macro gap is $p(s(t))-p(g(s(t)))=t\bar\imath$ and the macro noise is $r(s(t))=r(s(0))$.
+\lean{Nonlinear.alignment_along_flow}
+\end{proposition}
+
+The solution is given in this statement, and the paper asks $p$, $f$, $q$ to be twice continuously differentiable.
+Differentiability suffices here.
+
+The terminal map $s_T(n)=s(n,T)$ then defines the intervention.
+
+\begin{definition}[Assumptions 5 and 6, the terminal intervention]
+Let $s_T\colon N\to X$ be a terminal state map.
+\textbf{Assumption 5} (consistency of intervention values) says that $f(s_T(n),n)=f(s_T(n'),n')$ implies $s_T(n)=s_T(n')$.
+\textbf{Assumption 6} (injectivity in the noise) says that for each state $x$ the map $n\mapsto f(x,n)$ is injective.
+Let $U_T=\{f(s_T(n),n):n\in N\}$.
+The \textbf{terminal intervention} $I_T$ sends $u=f(s_T(n),n)\in U_T$ to $s_T(n)-u$.
+Assumption 5 makes this a function.
+We set $I_T=0$ outside $U_T$, where the paper leaves it undefined.
+\lean{Nonlinear.terminalIntervention}
+\end{definition}
+
+The assumptions are \leanname{Nonlinear.ConsistentInterventionValues} and \leanname{Nonlinear.InjectiveInNoise}, the set $U_T$ is \leanname{Nonlinear.terminalOutputs}, and the value formula is \leanname{Nonlinear.terminalIntervention_apply}.
+
+\begin{theorem}[Theorem 5, the construction]\label{thm:ca2-5a}
+Suppose the macro gap is $p(s_T(n))-p(f(s_T(n),n))=c$ for every $n$.
+Under Assumption 5, the terminal intervention $I_T$ satisfies three properties.
+\begin{enumerate}
+\item (alignment) $p(u+I_T(u))=p(u)+c$ for every $u\in U_T$.
+\item (solution) $s_T(n)=f(s_T(n),n)+I_T(f(s_T(n),n))$ for every $n$.
+\item (uniqueness, under Assumption 6) every $x'$ with $f(x',n)\in U_T$ that solves the intervened equation equals $s_T(n)$.
+\end{enumerate}
+We take the macro gap identity as a hypothesis here, and the next theorem discharges it.
+Uniqueness is among states whose mechanism output lies in $U_T$, as in the paper's proof.
+\lean{Nonlinear.theorem5_construction}
+\end{theorem}
+
+The analytic part of Theorem 5 is that the ODE has a unique solution on $[0,T]$.
+The velocity is the minimum-norm solution $V(x)=H(x)^\dagger c$ of $H(x)v=c$ (\leanname{Nonlinear.alignmentMatrix}, \leanname{IsMinNormSolution}).
+
+\begin{theorem}[Theorem 5, existence and uniqueness of the ODE solution]\label{thm:ca2-5b}
+Let the spaces $E,F,G$ for the micro state, the macro state and the macro noise be finite-dimensional.
+Let $p$, $g$ and $r$ be twice continuously differentiable.
+Let $H(x)$ have constant rank, let $V(x)$ be a minimum-norm solution of $H(x)v=(\bar\imath,0)$ at every $x$, and let $\|V(x)\|\le a+b\|x\|$.
+Then for every initial state and every $T>0$ the problem $\partial_ts=V(s)$ has a unique solution on $[0,T]$.
+We assume finite dimension, since the constant-rank hypothesis says nothing otherwise.
+The noise value is fixed and the growth constants are for that value, which the paper's uniform constants imply.
+\lean{Nonlinear.theorem5_ode_existence}
+\end{theorem}
+
+The statement is \leanname{Nonlinear.Theorem5ODEExistence}.
+The proof has three ingredients, each a general result that Mathlib lacks.
+The first is the smoothness of the pseudo-inverse.
+
+\begin{proposition}[The pseudo-inverse is smooth under constant rank]
+Let $H(x)$ be $C^m$ with locally constant rank and let $c(x)$ be $C^m$ and lie in the range of $H(x)$.
+Then the minimum-norm solution $H(x)^\dagger c(x)$ is $C^m$.
+The target space needs no inner product.
+\lean{contDiff_of_isMinNormSolution}
+\end{proposition}
+
+The proof reduces to the surjective case, where the minimum-norm right inverse is $M^\top(MM^\top)^{-1}$ and every factor is smooth (\leanname{minNormRightInverse}, \leanname{contDiffAt_minNormRightInverse}).
+Near a point of constant rank we compose $H(x)$ with a fixed linear map onto a space of the right dimension.
+The minimum-norm solution is the unique solution orthogonal to the kernel (\leanname{isMinNormSolution_iff}).
+It exists and is unique (\leanname{IsMinNormSolution.unique}, \leanname{exists_isMinNormSolution}), and the pointwise version is \leanname{contDiffAt_of_isMinNormSolution}.
+Applied to $H(x)$ this gives that $V$ is $C^1$ and so locally Lipschitz (\leanname{Nonlinear.locallyLipschitz_velocity}).
+The second ingredient is global existence.
+
+\begin{proposition}[Global existence and uniqueness for linear growth]
+Let $V$ be locally Lipschitz with $\|V(x)\|\le a+b\|x\|$ on a proper normed space, for example a finite-dimensional one.
+Then $\partial_ts=V(s)$ has a unique solution on every compact interval from every initial state.
+\lean{exists_hasDerivWithinAt_Icc_of_linearGrowth}
+\end{proposition}
+
+Mathlib's Picard-Lindel\"of theorem gives a solution only on a short interval.
+We prove a Gronwall bound for every solution (\leanname{norm_le_gronwallBound_of_linearGrowth}), truncate the field by a radial retraction, and apply Picard-Lindel\"of on the whole interval.
+Uniqueness needs no growth bound (\leanname{eqOn_Icc_of_locallyLipschitz}).
+
+\begin{definition}[Algorithm 1, structural alignment integration]
+With exact integration, the three steps are as follows.
+Step 1 computes the minimum-norm feasible velocity $V(x,n)=H(x,n)^\dagger(\bar\imath,0)$, and returns $0$ if none is feasible.
+Step 2 solves $\partial_ts=V(s,n)$ with $s(0)=s_0(n)$ on $[0,T]$.
+Step 3 returns $I_T(f(s_T(n),n))=s_T(n)-f(s_T(n),n)$.
+\lean{Nonlinear.structuralAlignmentIntegration}
+\end{definition}
+
+The steps are \leanname{Nonlinear.velocity}, \leanname{Nonlinear.trajectory} and \leanname{Nonlinear.terminalState}.
+
+\begin{theorem}[Theorem 5 in full, and the correctness of Algorithm 1]\label{thm:ca2-5c}
+Assume the hypotheses of Theorem 5: $p$ is $C^2$, and for each noise value the mechanism and the macro noise are $C^2$ in the state, the matrix $H(x,n)$ has constant rank, the target $(\bar\imath,0)$ lies in its range, the velocity grows at most linearly, and the initial states solve the structural equation, $s_0(n)=f(s_0(n),n)$.
+Then for every $T>0$ and every noise value:
+\begin{enumerate}
+\item the trajectory of Step 2 solves the initial-value problem and is the only solution;
+\item the macro noise is preserved, $q(s_T(n),n)=q(s_0(n),n)$, and the macro gap is $p(s_T(n))-p(f(s_T(n),n))=T\bar\imath$;
+\item under Assumption 5, the returned intervention attains the macro shift $T\bar\imath$ on $U_T$ and $s_T$ solves the intervened model, and under Assumption 6, $s_T(n)$ is the only such solution.
+\end{enumerate}
+Our hypotheses are weaker than the paper's.
+The noise space is any type.
+Differentiability is asked in the state for each noise value, where the paper asks it jointly.
+The initial states need not be differentiable.
+The growth constants may depend on the noise value.
+\lean{Nonlinear.structuralAlignmentIntegration_correct}
+\end{theorem}
+
+The hypotheses are bundled as \leanname{Nonlinear.Theorem5Hypotheses}, and the first two parts are \leanname{Nonlinear.theorem5_ivp} and \leanname{Nonlinear.theorem5_alignment}.
+Two sanity checks show the hypotheses are not vacuous.
+The first is a model on $\R^3$ where all hypotheses and Assumptions 5 and 6 hold, with a mechanism that ignores the state (\leanname{Nonlinear.Theorem5Example.hypotheses_hold}).
+The second uses the mechanism $x/2+n$, where $\Jac p(g(x))\circ\Jac g(x)\ne0$ (\leanname{Nonlinear.Theorem5Example.hypotheses_hold_halfMechanism}).
+
+\subsection*{Accuracy of the numerical implementation (Theorem 6)}
+
+Algorithm 1 integrates the ODE numerically and inverts $g_T(n)=f(s_T(n),n)$ numerically.
+Theorem 6 bounds how far the resulting intervention $\hat I_T$ is from $I_T$.
+The error has two sources: the error $\varepsilon_s$ of the solution map and the error $\varepsilon_{\mathrm{inv}}$ of the inverse solver.
+
+\begin{theorem}[Theorem 6, main bound]\label{thm:ca2-6}
+Let $\hat s_T$ approximate $s_T$ within $\varepsilon_s$ on a set $K$ of noise values.
+Assume that on $K$ the mechanism is $L_f$-Lipschitz in the state, $s_T$ is $L_s$-Lipschitz and $g_T$ has a $\kappa$-Lipschitz inverse, $\|n-n'\|\le\kappa\|g_T(n)-g_T(n')\|$.
+Let $u=g_T(n)$ with $n\in K$ and let a numerical inverse solver return $\hat n\in K$ with $\|\hat g_T(\hat n)-u\|\le\varepsilon_{\mathrm{inv}}$, where $\hat g_T(n)=f(\hat s_T(n),n)$.
+Then the approximate intervention $\hat I_T(u)=\hat s_T(\hat n)-u$ satisfies
+\[
+\|\hat I_T(u)-I_T(u)\|\le(1+L_s\kappa L_f)\,\varepsilon_s+L_s\kappa\,\varepsilon_{\mathrm{inv}}.
+\]
+We take the Lipschitz constants to be nonnegative, as the paper implicitly does.
+\lean{Nonlinear.theorem6_bound}
+\end{theorem}
+
+\begin{corollary}[Theorem 6, rate form]
+If the solution map is approximated with error $Ch^\ell$ on $K$, the intervention error is at most $M(h^\ell+\varepsilon_{\mathrm{inv}})$ with $M=\max\bigl((1+L_s\kappa L_f)C,\,L_s\kappa\bigr)$.
+\lean{Nonlinear.theorem6_rate}
+\end{corollary}
+
+The explicit Euler scheme $\hat x_{j+1}=\hat x_j+hV(\hat x_j)$ gives the rate $\ell=1$.
+Its global error on one trajectory is bounded as follows.
+
+\begin{proposition}[Euler error bound]
+Suppose $V$ is $K$-Lipschitz on a tube of radius $\rho$ around the exact trajectory and $\|V\|\le B$ on it.
+Suppose $(Bh/2)(e^{KT}-1)\le\rho$.
+Then for $jh\le T$,
+\[
+\|\hat x_j-x(jh)\|\le\frac{Bh}{2}\bigl((1+hK)^j-1\bigr)\le\frac B2\bigl(e^{KT}-1\bigr)h.
+\]
+\lean{eulerIterates}
+\end{proposition}
+
+The proof has three steps: a local truncation error of at most $KBh^2/2$ (\leanname{norm_localTruncation_le}), the recursion $e_{j+1}\le(1+hK)e_j+KBh^2/2$ and a discrete Gronwall argument.
+The bound is \leanname{euler_error_le} and \leanname{euler_error_le_mul}.
+For a locally Lipschitz field on a proper space, some $C$ and $h_0>0$ work for every $h\le h_0$, which is the paper's ``for sufficiently small $h$'' (\leanname{exists_euler_error_le}).
+Uniformly over a compact set of noise values the constant is uniform, assuming that trajectories depend continuously on the noise, that the field is jointly continuous and that one Lipschitz constant serves each compact set of states (\leanname{exists_euler_error_le_uniform}).
+The paper derives these three facts from the smoothness in Theorem 5, and we assume them.
+The sanity checks are \leanname{euler_exp_sanity}, which applies the bound to $x'=x$, and \leanname{euler_uniform_sanity}, the family $x'=nx$ with $n\in[0,1]$.
+
+\begin{theorem}[Theorem 6 with explicit Euler integration]\label{thm:ca2-6e}
+Take $N$ explicit Euler steps of size $h=T/N$ from the exact initial value.
+Let the constants be uniform over $K$: $V(n,\cdot)$ is $L_V$-Lipschitz on a set containing the tube of radius $\rho$ around $s(n,\cdot)$, and $\|V(n,s(n,t))\|\le B$.
+If $h$ is small, $(Bh/2)(e^{L_VT}-1)\le\rho$, then under the hypotheses of Theorem 6
+\[
+\|\hat I_T(u)-I_T(u)\|\le(1+L_s\kappa L_f)\,C_s\,h+L_s\kappa\,\varepsilon_{\mathrm{inv}},\qquad C_s=\tfrac B2\bigl(e^{L_VT}-1\bigr).
+\]
+This is the paper's $O(h+\varepsilon_{\mathrm{inv}})$.
+\lean{Nonlinear.theorem6_euler}
+\end{theorem}
+
+\begin{theorem}[Theorem 6 with Euler integration, constants derived]
+Let $K$ be compact, let the trajectories depend continuously on the noise, let $V$ be jointly continuous and let the fields $V(n,\cdot)$ with $n\in K$ share a Lipschitz constant on each compact set.
+Then there are $C_s$ and $h_0>0$ such that for every step $0<h\le h_0$ with $Nh=T$ the intervention error is at most $(1+L_s\kappa L_f)C_sh+L_s\kappa\varepsilon_{\mathrm{inv}}$.
+\lean{Nonlinear.theorem6_euler_uniform}
+\end{theorem}
+
+The sanity check applies Theorem 6 with $L_f=1/2$ and the solver's actual residual as $\varepsilon_{\mathrm{inv}}$ (\leanname{Nonlinear.theorem6_euler_sanity}).
+
+\section{Auditing versus editing}\label{sec:ca2-audit}
+\leanfile{ConstructiveAbstraction/AuditEdit.lean}
+
+Section 7 applies the framework to neural networks.
+A hidden activation $h$ is the micro state, a probe $G$ reads a macro variable $\bar x=G(h)$, and the macro effect variable is the network output $Y(h)$.
+A \textbf{macro readout model} predicts the output from the macro variable, $Y=m(\bar x)+q$.
+Section 7.1 takes $m$ affine and Section 7.2 a spline.
+We allow any function $m$.
+
+\begin{definition}[Residual]
+The \textbf{residual} of the readout $m$ is the macro noise $q(h)=Y(h)-m(G(h))$.
+\lean{AuditEdit.residual}
+\end{definition}
+
+Every output is the readout plus the residual (\leanname{AuditEdit.output_eq_readout_add_residual}).
+\textbf{Auditing} fixes the readout from naturally occurring changes of the input.
+\textbf{Editing} picks interventions that reach a desired effect.
+An edit $h\mapsto h'$ is an implementation for a readout model when it keeps that model's residual fixed (\leanname{AuditEdit.PreservesResidual}).
+
+\begin{proposition}[Implementation invariance and decomposition]
+For any edit and any readout $m$, the output change is the readout's predicted change plus the change of the residual:
+\[
+Y(h')-Y(h)=\bigl(m(G(h'))-m(G(h))\bigr)+\bigl(q(h')-q(h)\bigr).
+\]
+An edit that keeps the residual fixed changes the output exactly as the readout predicts, so any two such edits that reach the same macro value have the same effect.
+\lean{AuditEdit.output_change_decomposition}
+\end{proposition}
+
+The invariance is \leanname{AuditEdit.effect_of_residualPreserving}.
+
+\begin{proposition}[An edit valid for one model changes the other's residual]
+If an edit keeps the residual of the editing readout $m_E$ fixed, it moves the residual of the auditing readout $m_A$ by the difference of the two predicted effects.
+So if the readouts predict different effects, the edit is not an implementation for the auditing model.
+\lean{AuditEdit.residual_change_of_other_model}
+\end{proposition}
+
+The consequence is \leanname{AuditEdit.not_preserving_of_effects_differ}.
+The paper uses this to resolve the interpretability illusion of Makelov et al.: an edit along a direction can change the output a lot while the audited effect of the same macro variable is negligible.
+
+\begin{example}[The interpretability illusion in two neurons]\label{ex:ca2-illusion}
+Let there be two hidden neurons.
+The first varies with the input and lies in the kernel of the output map.
+The second moves the output but stays at zero on natural inputs, a dormant pathway.
+The output is $Y(h)=h_1$ and the probe is the coordinate along $v=(1,1)$, $\bar x=h_0+h_1$.
+The auditing readout is $m_A(\bar x)=0$ and the editing readout is $m_E(\bar x)=\bar x/2$.
+\begin{center}\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Change & $\Delta\bar x$ & $\Delta Y$\\
+\midrule
+natural shift $h\mapsto h+(1,0)$ & $1$ & $0$\\
+edit along $v$, $h\mapsto h+(\tfrac12,\tfrac12)$ & $1$ & $\tfrac12$\\
+\bottomrule
+\end{tabular}
+\end{center}
+On natural inputs the auditing residual is zero, so the audit sees no effect.
+The edit along $v$ changes the auditing residual by $1/2$, which is its whole effect, so it is not an implementation for the auditing model.
+It keeps the editing residual $Y-\bar x/2$ fixed, so it is an implementation for the editing model.
+The two answers, no effect and effect $1/2$, do not contradict each other: they answer different questions.
+\lean{AuditEdit.Illusion.edit_changes_audit_residual}
+\end{example}
+
+The pieces are \leanname{AuditEdit.Illusion.audit_exact_on_natural}, \leanname{AuditEdit.Illusion.probe_edits}, \leanname{AuditEdit.Illusion.natural_shift_no_effect}, \leanname{AuditEdit.Illusion.edit_effect} and \leanname{AuditEdit.Illusion.edit_valid_for_edit_model}.
+
+The paper also says that least squares with an intercept learns a macro model whose residuals have zero conditional mean under the fitting distribution.
+
+\begin{theorem}[Least squares and the conditional mean of the residual]\label{thm:ca2-ls}
+Let $(b,a)$ minimize the sum of squared residuals of the affine readout $y\approx b+a\bar x$ on $m$ data points.
+The residuals sum to zero and are orthogonal to the macro variable (the normal equations).
+If the macro variable takes only two values, the residuals sum to zero within each of the two groups, so the conditional mean is zero.
+This fails for three values.
+\lean{AuditEdit.LeastSquares.normal_equations}
+\end{theorem}
+
+The two-value statement is \leanname{AuditEdit.LeastSquares.conditional_mean_zero_of_two_values}, and the fit is \leanname{AuditEdit.LeastSquares.IsLeastSquaresFit}.
+
+\begin{counterexample}[Zero conditional mean fails for three values]\label{cex:ca2-ls}
+Take $\bar x=(-1,0,1)$ and $y=(1,0,1)$.
+The flat readout $y\approx2/3$ is a least-squares fit.
+Every least-squares fit with intercept has residual $-2/3$ at the point $\bar x=0$, the only point with that value.
+So the residual's mean given $\bar x=0$ is $-2/3$ and not zero.
+\lean{AuditEdit.LeastSquares.conditional_mean_counterexample}
+\end{counterexample}
+
+The fit exists, so the statement is not vacuous (\leanname{AuditEdit.LeastSquares.counterexample_fit}).
+In the case study the decoded gender takes two values, so the claim holds there if the fitted macro variable takes only those values.
+The paper's $G(h)$ is the output of a learned linear probe, so this is our reading and not a formal result.
+The experiments of Section 7 (RoBERTa on Bias-in-Bios, GPT-2 on indirect object identification), the tables, the figure and Appendix B are empirical and out of scope.
+Sections 1, 2, 7.3 and 8 are introduction, related work, discussion and conclusion.
+
+\section{Bridges to Geiger et al.\ and to Lorenz and Tull}\label{sec:ca2-bridge}
+\leanfile{ConstructiveAbstraction/Bridge.lean}
+
+The two frameworks differ in one main way.
+The causal models of Geiger et al.\ have no exogenous noise.
+A model is a family of mechanisms and its solutions are fixed points.
+ZGJ models carry a noise value $n$.
+We connect them by \textbf{freezing the noise}.
+
+\begin{definition}[Frozen model]
+Let $M$ be a ZGJ model whose state space is the space of total settings of a signature.
+For a noise value $n$, the \textbf{frozen model} $M|_n$ is the model of Geiger et al.\ whose mechanism is $f(\cdot,n)$.
+\lean{Bridge.atNoise}
+\end{definition}
+
+Freezing commutes with intervening (\leanname{Bridge.atNoise_intervene}), the solutions of $M|_n$ are the solutions of $x=f(x,n)$ (\leanname{Bridge.mem_solutions_atNoise}), and Assumption 1 gives Geiger's unique $\Solve$ (\leanname{Bridge.existsUnique_atNoise}, \leanname{Bridge.solve_atNoise}).
+
+\subsection*{Interventions}
+
+A ZGJ intervention $i$ post-composes the mechanism.
+In the language of Geiger et al.\ it is an interventional.
+
+\begin{definition}[Post-composition as an interventional]
+For $i\colon\Tot_\Sigma\to\Tot_\Sigma$, the interventional $\mathrm{postCompose}(i)$ replaces every mechanism by the corresponding coordinate of $i$ applied to the old update.
+\lean{Bridge.postCompose}
+\end{definition}
+
+\begin{proposition}[Hard and coordinatewise interventions]
+Geiger's hard intervention $\hard(\mathbf x)$ is the ZGJ do-intervention that overwrites the fixed variables: $\hard(\mathbf x)=\mathrm{postCompose}(v\mapsto\upd{v}{\mathbf x})$.
+A coordinatewise ZGJ intervention $v\mapsto(X\mapsto i_X(v_X))$ is one of Geiger's interventionals given variable by variable (Definition 11 of Geiger et al.).
+\lean{Bridge.hard_eq_postCompose}
+\end{proposition}
+
+The coordinatewise case is \leanname{Bridge.postCompose_pointwise_eq_ofFamily}.
+
+\begin{proposition}[The soft-intervention claim]\label{prop:ca2-soft}
+The paper says that its interventions are a special case of the soft interventions of Geiger et al. (their Definition 10).
+For one fixed model this is true: $\mathrm{postCompose}(i)$ acts on the mechanisms $F$ as the soft intervention with replacement mechanisms $i\circ F$.
+As a map on mechanisms it is false in general: on one Boolean variable, post-composing with negation reads the old mechanism, while a soft intervention either ignores it or keeps it.
+This is the example of Remark 22 of Geiger et al.
+\lean{Bridge.postCompose_not_soft}
+\end{proposition}
+
+The true statement is \leanname{Bridge.postCompose_apply_eq_soft}.
+
+\subsection*{Causal consistency is Equation (3)}
+
+\begin{theorem}[Criterion 2 of Definition 5 is Geiger's Equation (3)]\label{thm:ca2-consistent}
+Let $i$ implement $\bar\imath$ and let the intervened macro equation have exactly one solution at $\bar n=q(s(n),n)$.
+Then $p(s^{(i)}(n))=\bar s^{(\bar\imath)}(\bar n)$ holds exactly when Geiger's square commutes.
+In the notation of Geiger et al.\ this is the condition
+$p\bigl(\Sol(M|_n\text{ under }i)\bigr)=\Sol(\bar M|_{\bar n}\text{ under }\bar\imath)$ with $\tau=p$ and $\omega(i)=\bar\imath$.
+The macro model is frozen at the macro noise $q(s(n),n)$, so the high-level model depends on the low-level noise.
+\lean{Bridge.consistent_iff_solutionsCorrespond}
+\end{theorem}
+
+\begin{corollary}[Theorem 4 gives Geiger squares]
+Under Equation~\eqref{eq:ca2-4}, if $i$ implements $\bar\imath$ and the intervened macro equation has exactly one solution at every macro noise, then at every noise value the frozen models satisfy Geiger's Equation (3) for $\tau=p$ and $\omega(i)=\bar\imath$.
+\lean{Bridge.solutionsCorrespond_of_factorization}
+\end{corollary}
+
+\begin{theorem}[Ill-defined macro interventions obstruct exact transformation]\label{thm:ca2-obstruct}
+Let $i_1,i_2$ be micro interventions whose intervened models are uniquely solvable and reach different macro states at the noise $n$.
+Then no high-level model $H$ of Geiger et al.\ and no high-level interventional $\mathcal I'$ make both squares commute with $\tau=p$.
+So any $\omega$ that sends both to the same macro intervention fails Equation (3), whatever the high-level model.
+We therefore posit that well-definedness is a precondition of exact transformation.
+\lean{Bridge.no_common_square_of_ne}
+\end{theorem}
+
+The core fact is that two interventionals that commute with the same high-level interventional under the same $\tau$ have the same translated solution (\leanname{Bridge.tau_solve_eq_of_common_square}).
+
+\begin{example}[The retail example in Geiger's language]
+Without macro noise, no high-level model over $(\bar X,\bar Y)$ makes the squares of both product-wise implementations commute, at any noise value.
+With the canonical macro noise, every implementation of ``raise category sales by one'' commutes with the macro shift in Geiger's sense.
+\lean{Bridge.Retail.no_geiger_square_without_noise}
+\end{example}
+
+The positive statement is \leanname{Bridge.Retail.geiger_square_with_noise}.
+
+\subsection*{Lorenz and Tull}
+
+The constructive abstraction of Lorenz and Tull (their Definition 24) fixes the low-level inputs and reads the high-level inputs as $\tau$ of the low-level ones.
+In ZGJ terms the inputs play the noise, and the high-level noise depends on the low-level noise alone.
+
+\begin{proposition}[A macro noise that reads only the micro noise]
+If $q(x,n)=r(n)$, noise preservation is automatic.
+An implementation is then any solvable micro intervention that attains the macro target.
+\lean{Bridge.isImplementation_of_noiseOnly}
+\end{proposition}
+
+This is the situation of Geiger et al.\ and of Lorenz and Tull.
+ZGJ's macro noise may also read the micro state, and then noise preservation is a real constraint that selects implementations.
+
+\begin{theorem}[Lorenz-Tull constructivity forces well-definedness]\label{thm:ca2-lt}
+Fix the low-level inputs, which play the ZGJ noise, and a set $S$ of high-level non-inputs.
+Let $\mathrm{Do}(\pi(S)=s)$ and $\mathrm{Do}(\pi(S)=s')$ be two low-level Do-interventions on the cells of $S$ with the same abstraction.
+If $H$ is a constructive abstraction in the sense of Lorenz and Tull, the two give the same abstracted outputs.
+This is ZGJ's Definition 4 for these implementations.
+\lean{Bridge.IsConstructive.macroEffect_wellDefined}
+\end{theorem}
+
+\begin{corollary}[Ambiguity rules out Lorenz-Tull constructivity]
+If two such Do-interventions with the same abstraction give different abstracted outputs, then no high-level open model with this alignment is a constructive abstraction in the sense of Lorenz and Tull.
+\lean{Bridge.not_isConstructive_of_ambiguous}
+\end{corollary}
+
+\subsection*{How the notions differ}
+
+\begin{itemize}
+\item \textbf{Frozen noise.} ZGJ's consistency is Geiger's Equation (3) once per noise value, with a high-level model that depends on the low-level noise through $q(s(n),n)$. Geiger's framework has no exogenous variables, so it sees one frozen model at a time.
+\item \textbf{Only Equation (3).} The bridges compare Equation (3). They say nothing about the other clauses of Definition 25 of Geiger et al.: intervention algebras, surjectivity of $\tau$ and $\omega$, and monotonicity of $\omega$. The same holds for the existing Lorenz-Tull bridge.
+\item \textbf{Implementations are not unique.} The map $\omega$ of Geiger et al.\ sends a low-level intervention to one high-level intervention, so many micro interventions may map to one macro intervention. ZGJ's point is that without a macro noise those micro interventions need not agree, and then no high-level model can satisfy Equation (3) for all of them.
+\item \textbf{Macro noise may read the micro state.} In Geiger et al.\ and in Lorenz and Tull the high-level inputs are a function of the low-level inputs only. ZGJ's $q(x,n)$ may depend on the micro state.
+\item \textbf{Interventions.} ZGJ interventions are post-compositions: soft, shift and do. The constructive abstractions of Geiger et al.\ and of Lorenz and Tull use hard interventions only, which are the ZGJ do-interventions.
+\end{itemize}
+
+\section{Hypotheses we added and errors we found}\label{sec:ca2-findings}
+
+The formalization found places where a statement needed a hypothesis or was wrong.
+Each row gives the paper's statement, what holds and the Lean name.
+
+\begin{center}\small
+\begin{tabular}{@{}p{1.7cm}p{5.2cm}p{5.5cm}@{}}
+\toprule
+Where & What fails or is added & Lean\\
+\midrule
+Thm.\ 4 and 2 & The proof needs uniqueness for the macro equation, but Assumption 1 is about the micro model. We add \leanname{MacroUnique}. & \leanname{MacroUniquenessCounterexample.theorem4_needs_macro_uniqueness}, \leanname{Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness}\\
+Thm.\ 2 & The formula $\bar s^{(\bar\imath)}=(I-\bar A)^{-1}$ solves the unintervened macro model only. For a shift by $\bar c$ the solution is $(I-\bar A)^{-1}(\bar n+\bar c)$. & \leanname{Linear.theorem2_shift}\\
+Prop.\ 1 & The proof reverses an inclusion and derives invertibility of $C$ from the wrong direction. The result is called Theorem 1 in the appendix. & \leanname{Linear.kernelCondition_iff_exists}, \leanname{Linear.noiseCoefficient_bijective}\\
+Prop.\ 1 & Equation (1) asked only at solutions does not determine $q$. We read it structurally. & \leanname{Linear.macroEquation_onSolutions_not_unique}, \leanname{Linear.proposition1_needs_structural_reading}\\
+Def.\ 5 & ``Any macro intervention'' needs unique macro solutions. We take a class $\mathcal I$ as a parameter, and Remark 2 uses shifts. & \leanname{IsWellDefinedMacroModel}, \leanname{Linear.remark2}\\
+Thm.\ 3 & From $k\ge2\bar k$ one gets $k-2\bar k\ge0$, not $>0$, and a solution exists for $k=2\bar k$. Assumption 3 is not needed, Assumption 4 is ambiguous and a weaker reading suffices. & \leanname{Linear.assumption4_implies_assumption3}, \leanname{Linear.theorem3_of_disjoint}\\
+Sec.\ 7 & Least squares gives zero mean and zero correlation, and zero conditional mean only for a two-valued macro variable. & \leanname{AuditEdit.LeastSquares.conditional_mean_counterexample}\\
+Sec.\ 6 and 8 & The conclusion says ``the same uniqueness holds'' in the nonlinear case. Section 6 says a unique form for $q$ is generally unavailable. We formalize Section 6. & \leanname{macroEffect_eq_macroSolution}\\
+App.\ C.5 & Broken references. ``Appendix 6'' means Assumption 6, and ``Appendix 5'' in Theorem 6 means Theorem 5. & \leanname{Nonlinear.theorem5_construction}\\
+Motivating example & The second condition lacks ``$=0$''. & \leanname{Examples.Retail.half_half_isImplementation}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+We also add the following hypotheses, which the paper either leaves implicit or derives.
+Theorem 5 asks differentiability in the state for each noise value where the paper asks joint $C^2$, and it fixes finite dimension.
+Theorem 5 sets $I_T=0$ outside $U_T$.
+Theorem 6 assumes the Lipschitz constants are nonnegative, and the uniform Euler bound assumes three facts that the paper derives: the trajectories depend continuously on the noise, the velocity field is jointly continuous, and its Lipschitz constant on a compact set of states is uniform over the noise values.
+Remark 1 is formalized for a discrete distribution on a finite micro space, with the weighted reading of the average described above.
+In Theorem 3 the micro shift $\delta$ may touch every micro variable and $\bar c$ may shift every macro variable at once, while Definition 3 asks an implementation to act on the block of one macro variable.
+Proposition~\ref{prop:ca2-block} covers the block case.
+
+The remaining question is whether the paper's two uniqueness statements conflict.
+The conclusion says that in the nonlinear case ``the same uniqueness holds''.
+The preceding sentence is about the unique form of $q$, which Section 6 denies.
+If it means uniqueness of intervention effects, there is no conflict.
+This is an interpretation, and we have no formal result for it.
+\endgroup

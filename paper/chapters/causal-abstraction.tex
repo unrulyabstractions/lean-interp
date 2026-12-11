@@ -1,4 +1,1194 @@
-% Chapter: causal-abstraction. Placeholder until the chapter is written.
+% Chapter: causal-abstraction. Geiger et al., "Causal Abstraction: A Theoretical Foundation for
+% Mechanistic Interpretability" (LeanInterp/CausalAbstraction/).
 \chapter{Causal abstraction}\label{ch:causal-abstraction}
 
-This chapter is being written.
+% Lean names in this chapter may break across lines after a dot or an underscore.
+\begingroup
+\urlstyle{tt}
+\makeatletter\g@addto@macro\UrlBreaks{\do\.}\makeatother
+\renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\nolinkurl{#1}}}
+\renewcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\nolinkurl{#1}}}}
+
+% Local macros. The shared ones (\Tot, \Par, \Solve, \hard, \Interv, \upd, \fseq, \IntInv) are in notation.tex.
+\providecommand{\Vars}{\mathcal{V}}            % the variables of a signature
+\providecommand{\Sig}{\Sigma}                  % a signature (V, Vals)
+\providecommand{\Ialg}{\Phi}                   % hard interventions on a signature
+\providecommand{\cell}[1]{\Pi_{#1}}            % the cell of a high-level variable
+\providecommand{\score}{\mathrm{score}}        % Equation (6)
+\providecommand{\IIA}{\mathrm{IIA}}            % interchange intervention accuracy
+\usetikzlibrary{shapes.geometric}
+\providecommand{\pentagon}{\tikz[baseline=-0.6ex]\node[regular polygon,regular polygon sides=5,draw,minimum size=2.4mm,inner sep=0pt]{};}
+
+Geiger, Wu, Lu, Rozner, Kreiss, Icard, Goodman and Potts study one question.
+When is a high-level causal model a faithful account of a low-level one, for example of a neural network?
+The question is hard for three reasons.
+Neurons rarely line up with the concepts of an explanation, so the abstraction must regroup, merge and rotate variables.
+Models may contain cycles or infinitely many variables, so even the notion of a run needs care.
+Faithfulness comes in degrees, so an exact definition alone does not suit a practitioner.
+The paper answers with one commuting diagram.
+Intervening on the low-level model and translating the result must agree with translating the intervention and running the high-level model.
+Interchange interventions measure how well the diagram commutes, and a long list of interpretability methods become instances of the same definition.
+
+This chapter follows Sections 2 and 3 of the paper in its order.
+We state every definition and result of the formalization in ordinary notation, give the paper's numbering, and add the Lean name.
+Sections 1 to 3 cover models, interventions and intervention algebras.
+Sections 4 and 5 cover exact transformations and constructive abstraction.
+Sections 6 and 7 cover approximate abstraction and interchange interventions.
+Section 8 covers the worked examples, and Section 9 covers the interpretability methods.
+Section 10 lists the hypotheses we added and the errors we found.
+We write $\Low$ for a low-level model and $\High$ for a high-level model.
+
+\section{Causal models}\label{sec:ca-models}
+\leanfile{CausalAbstraction/CausalModel.lean}, \leanfile{CausalAbstraction/Recursive.lean}
+
+A \textbf{signature} $\Sig=(\Vars,\Vals)$ is a set of variables $\Vars$ together with a set of values $\Vals(X)$ for each variable $X$.
+The formalization takes $\Vars$ to be any type and $\Vals$ any family of types.
+So one development covers toy models, networks with real-valued neurons and models with infinitely many variables.
+
+\begin{definition}[Settings; Definitions 2 to 4]
+A \textbf{total setting} $v\in\Tot_\Sig=\prod_{X}\Vals(X)$ gives every variable a value.
+A \textbf{partial setting} $\mathbf i\in\Par_\Sig$ gives some variables a value and leaves the rest undefined, written $\bot$.
+Its \textbf{support} $\supp(\mathbf i)$ is the set of variables it fixes.
+The \textbf{projection} $\mathbf i|_S$ keeps the values on $S$ and forgets the rest.
+For a total setting $v$ we write $\upd{v}{\mathbf i}$ for $v$ overwritten by the values of $\mathbf i$.
+\lean{TotalSetting}
+\end{definition}
+
+The formalization names the related declarations \leanname{PartialSetting}, \leanname{PartialSetting.restrict}, \leanname{TotalSetting.proj} and \leanname{PartialSetting.overwrite}.
+
+\begin{definition}[Causal model; Definition 5]
+A \textbf{causal model} $\M$ over $\Sig$ is a family of \textbf{mechanisms} $\mech{X}\colon\Tot_\Sig\to\Vals(X)$, one for each variable $X$.
+A mechanism may read every variable, including its own.
+The model carries no graph.
+One synchronous \textbf{update} applies every mechanism to a total setting $v$ and gives $\mech{\Vars}(v)=(\mech{X}(v))_X$.
+\lean{CausalModel}
+\end{definition}
+
+\begin{remark}[Induced graph, inputs and outputs; Remarks 6 and 7]
+The paper reads the graph off the mechanisms.
+A variable $Y$ is a \textbf{parent} of $X$ when changing the value of $Y$ alone, with all other variables fixed, can change $\mech{X}$.
+A model is \textbf{acyclic} when no variable is its own ancestor under the transitive closure of the parent relation.
+An \textbf{input} has no parents.
+An \textbf{output} has no children.
+\lean{CausalModel.IsAcyclic}
+\end{remark}
+
+The related definitions are \leanname{CausalModel.IsParent}, \leanname{CausalModel.IsInput} and \leanname{CausalModel.IsOutput}.
+
+\begin{definition}[Solutions; Definition 8]
+A \textbf{solution} of $\M$ is a total setting $v$ with $v(X)=\mech{X}(v)$ for every $X$.
+Equivalently, $v$ is a fixed point of the update.
+We write $\Sol(\M)$ for the set of solutions.
+When $\M$ has exactly one solution, $\Solve(\M)$ is that solution.
+\lean{CausalModel.solutions}
+\end{definition}
+
+The formalization chooses a solution for $\Solve(\M)$ whenever one exists and proves that the choice is the solution when it is unique (\leanname{CausalModel.solve}, \leanname{CausalModel.solve_eq}).
+
+Definition 8 of the paper says that an acyclic model has a single solution.
+This is true for finitely many variables and false in general.
+We prove the true statement through a notion of recursion.
+
+\begin{definition}[Recursive model]
+A model $\M$ is \textbf{recursive for} a well-founded relation $r$ on $\Vars$ when the mechanism of each variable reads only variables that come $r$-before it.
+It is \textbf{recursive} when it is recursive for some such $r$.
+\lean{CausalModel.IsRecursive}
+\end{definition}
+
+\begin{proposition}[Definition 8 made precise]\label{prop:ca-unique}
+A recursive model has exactly one solution.
+A finite acyclic model is recursive, with the parent relation as the order, so it has exactly one solution.
+A hard intervention keeps a recursive model recursive.
+\lean{CausalModel.existsUnique_solution}
+\end{proposition}
+
+The proof builds the solution by well-founded recursion and shows that two solutions agree on each variable by induction along $r$.
+The related results are \leanname{CausalModel.IsAcyclic.isRecursive}, \leanname{CausalModel.IsAcyclic.existsUnique_solution} and \leanname{CausalModel.IsRecursive.hard}.
+
+\begin{counterexample}[Acyclic with two solutions]\label{cex:ca-copychain}
+Let $\Vars=\N$ with Boolean values, and let each $X_n$ copy $X_{n+1}$.
+The only parent of $X_n$ is $X_{n+1}$, so the parent relation never returns to a variable and the model is acyclic.
+The all-true setting and the all-false setting are both solutions.
+\lean{acyclic_infinite_two_solutions}
+\end{counterexample}
+
+\section{Interventions}\label{sec:ca-interventions}
+\leanfile{CausalAbstraction/Intervention.lean}, \leanfile{CausalAbstraction/Remarks.lean}, \leanfile{CausalAbstraction/Examples/Interventions.lean}
+
+An intervention rewrites mechanisms.
+The paper uses three kinds, from the most restricted to the most general.
+
+\begin{definition}[Interventions; Definitions 9 to 11]
+Let $\mathbf i$ be a partial setting with finite support.
+The \textbf{hard intervention} $\hard(\mathbf i)$ replaces the mechanism of each $X\in\supp(\mathbf i)$ by the constant $\mathbf i(X)$.
+Other mechanisms stay.
+A \textbf{soft intervention} gives some variables $X$ a new mechanism $I_X\colon\Tot_\Sig\to\Vals(X)$.
+An \textbf{interventional} gives some variables $X$ a map $I_X$ from the old mechanism of $X$ to a new one.
+The new mechanism may depend on the old one, as in ``negate whatever $Y$ computed''.
+For an intervention $\mathcal I$ we write $\intv{\M}{\mathcal I}$ for the intervened model, and $\intv{\M}{\mathbf i}$ for $\intv{\M}{\hard(\mathbf i)}$.
+\lean{hard}
+\end{definition}
+
+The formalization names \leanname{soft}, \leanname{ofFamily} and \leanname{CausalModel.intervene}.
+It also treats all three kinds as maps on whole families of mechanisms, which is the reading of Remark 13.
+We write $\Interv_\Sig$ for the type of such maps (\leanname{Interventional}).
+
+\begin{proposition}[Remark 13]
+Interventionals on all variables are exactly the functions from causal models over $\Sig$ to causal models over $\Sig$.
+An interventional $\mathcal I$ corresponds to the function $\M\mapsto\intv{\M}{\mathcal I}$.
+\lean{interventionalEquiv}
+\end{proposition}
+
+The statement holds by our encoding of Definition 11 as maps on whole mechanism families, so the proof is by reflexivity.
+
+\begin{definition}[Composition]
+The paper writes $\mathcal I\circ\mathcal J$ for ``first $\mathcal I$, then $\mathcal J$'' (its footnote 4).
+We write $\mathcal I\fseq\mathcal J$ for this composite, so that $\intv{\M}{\mathcal I\fseq\mathcal J}=\intv{(\intv{\M}{\mathcal I})}{\mathcal J}$.
+Interventionals form a monoid under $\fseq$ with the identity $\id$.
+Partial settings form a monoid too: $\mathbf i\fseq\mathbf j$ fixes the variables of $\mathbf i$ and then those of $\mathbf j$, so $\mathbf j$ wins where both fix a variable.
+\lean{Interventional}
+\end{definition}
+
+\begin{proposition}[Remark 14: hard, soft and interventionals]
+Every hard intervention is a soft intervention whose new mechanisms are constant.
+Every soft intervention is an interventional whose maps $I_X$ ignore the old mechanism.
+Composing hard interventions composes their partial settings, and likewise for soft ones.
+\lean{hard_eq_soft}
+\end{proposition}
+
+The related results are \leanname{soft_eq_ofFamily}, \leanname{hard_mul} and \leanname{soft_mul}.
+A total setting $v$ solves $\intv{\M}{\mathbf i}$ exactly when it agrees with $\mathbf i$ on $\supp(\mathbf i)$ and satisfies $v(X)=\mech{X}(v)$ elsewhere (\leanname{mem_solutions_hard}).
+
+\begin{definition}[The two laws; Definition 16]
+Two atomic hard interventions $X:=x$ and $Y:=y$ on different variables \textbf{commute}.
+A second atomic intervention on the same variable \textbf{erases} the first: $(X:=x)\fseq(X:=y)=(X:=y)$.
+The same two laws hold for atomic soft interventions.
+\lean{hard_single_comm}
+\end{definition}
+
+The companion results are \leanname{hard_single_annihilate}, \leanname{soft_single_comm} and \leanname{soft_single_annihilate}.
+
+\begin{counterexample}[Remark 22: interventionals break erasure]\label{cex:ca-negation}
+Take one Boolean variable and let $\mathcal N$ negate the old mechanism.
+Then $\mathcal N\fseq\mathcal N=\id$, which differs from $\mathcal N$.
+So general interventionals do not satisfy the erasure law.
+\lean{negation_not_annihilative}
+\end{counterexample}
+
+\begin{example}[Example 1: hard, soft and interventional changes]\label{ex:ca-ex1}
+Let $X$ take digits $0,\dots,9$ and $Y$ take truth values.
+Let $\mech{X}=0$ and $\mech{Y}=\ind{X>5}$, so there is one edge from $X$ to $Y$.
+Four changes of this model behave differently.
+\begin{itemize}
+\item The hard intervention $Y:=\mathrm{true}$ makes $\mech{Y}$ constant.
+\item The soft intervention $\mathcal I$ gives $Y$ the mechanism $\ind{X\le 5}$.
+\item The interventional $\mathcal N_Y$ negates whatever mechanism $Y$ had. On this model it gives the same mechanisms as $\mathcal I$, and applying it twice returns the original model.
+\item The interventional $\mathcal J$ rewires both variables: $X$ becomes $6\cdot\ind{Y}$ and $Y$ is negated. The model $\intv{\M}{\mathcal J}$ has no solution, since $Y$ true forces $X=6$ and then $Y$ false, and the converse holds as well. The model $\intv{\M}{\mathcal J\fseq\mathcal J}$ has exactly two solutions, $(6,\mathrm{true})$ and $(0,\mathrm{false})$.
+\end{itemize}
+\lean{Examples.Example1.model}
+\end{example}
+
+The Lean file proves each claim: \leanname{Examples.Example1.softY_eq_negateY}, \leanname{Examples.Example1.negateY_twice}, \leanname{Examples.Example1.rewire_no_solution} and \leanname{Examples.Example1.rewire_twice_solutions}.
+
+\section{Intervention algebras}\label{sec:ca-algebras}
+\leanfile{CausalAbstraction/InterventionAlgebra/Hard.lean}, \leanfile{CausalAbstraction/InterventionAlgebra/Words.lean}, \leanfile{CausalAbstraction/InterventionAlgebra/Soft.lean}
+
+An exact transformation needs the interventions on each side to have the algebra of hard interventions.
+Section 2.2 of the paper names that structure and shows when other interventions have it.
+
+\begin{definition}[Hard interventions $\Ialg$]
+For a signature $\Sig$ we write $\Ialg_\Sig$ for the monoid of partial settings with finite support, with composition $\fseq$.
+Every element is a finite composition of \textbf{atoms} $X:=x$.
+\lean{HardIntervention}
+\end{definition}
+
+The paper takes $\Ialg$ to be the set of hard interventions viewed as functions on models.
+We take the syntax, the partial settings.
+The two views agree when every variable has at least two values (\leanname{hard_injective}).
+They differ when some variable $X$ has a single value, because then fixing $X$ does nothing and the hard intervention $X:=x$ equals the identity (\leanname{hard_single_eq_one}).
+Theorem 20 is false for the functional reading in that case, and the paper's own proof uses the syntax.
+
+\begin{proposition}[Universal property]
+Let $M$ be a monoid and let elements $g_{X,x}\in M$ satisfy the two laws of Definition 16.
+Then there is a unique monoid map $\Ialg_\Sig\to M$ sending each atom $X:=x$ to $g_{X,x}$.
+\lean{HardIntervention.lift}
+\end{proposition}
+
+The map multiplies the atoms of a finite partial setting in any order, which is well defined because atoms on different variables commute.
+Uniqueness is \leanname{HardIntervention.hom_ext}.
+Theorems 20 and 21 follow from this property.
+
+\begin{definition}[Intervention algebra; Definition 15]
+A monoid $\Lambda$ is an \textbf{intervention algebra} when it is isomorphic to $\Ialg_{\Sig}$ for some signature $\Sig$.
+\lean{IsInterventionAlgebra}
+\end{definition}
+
+\begin{definition}[Order; Definition 24]
+On an intervention algebra, $a\le b$ when doing $b$ and then $a$ is the same as doing $b$.
+For hard interventions, $\mathbf i\le\mathbf j$ exactly when $\mathbf j$ fixes every variable that $\mathbf i$ fixes, to the same value.
+\lean{InterventionLE}
+\end{definition}
+
+The statement for hard interventions is \leanname{PartialSetting.interventionLE_iff}.
+
+\begin{remark}[Remark 23: assignment mutations]
+A hard intervention acts on total settings by overwriting.
+The atom $X:=x$ is the mutation $v\mapsto v[X\mapsto x]$ of an assignment.
+\lean{PartialSetting.overwrite_single}
+\end{remark}
+
+The paper proves that two further families of interventions have this algebra.
+The first family is words over atomic interventions.
+
+\begin{definition}[Words and the congruence $\approx$; Definitions 17 and 18]
+Let $A$ be a set with an equivalence relation, where equivalent letters stand for interventions on the same variable.
+A word over $A$ is a sequence of letters.
+The relation $\approx$ is the smallest congruence on words with two generators: $xy\approx yx$ when $x$ and $y$ are not equivalent, and $yx\approx x$ when they are equivalent.
+The \textbf{normal form} of a word is the partial setting that it produces: for each class, the value that the last letter of that class assigns.
+Our normal form is order free.
+The paper sorts and collapses the word, which carries the same information.
+\lean{interventionCon}
+\end{definition}
+
+The words modulo $\approx$ are \leanname{InterventionWords}.
+The normal form is \leanname{wordToHard}.
+
+\begin{lemma}[Lemma 19]
+Two words are equivalent under $\approx$ exactly when they have the same normal form.
+\lean{interventionCon_iff}
+\end{lemma}
+
+\begin{theorem}[Theorem 20]
+The words over $A$ modulo $\approx$ form an intervention algebra.
+Its signature has one variable per equivalence class and the members of a class as values.
+\lean{isInterventionAlgebra_words}
+\end{theorem}
+
+The isomorphism with $\Ialg$ is \leanname{wordsEquivHard}.
+Its two directions are the maps \leanname{hardToWords} and \leanname{wordsToHard}, and the proof of each round trip is \leanname{hardToWords_wordsToHard} and \leanname{wordsToHard_hardToWords}.
+
+The second family is soft interventions.
+
+\begin{theorem}[Theorem 21]\label{thm:ca-soft}
+Let $\Psi_0$ be a set of atomic soft interventions, each giving one variable a new mechanism.
+Let $\Psi$ be its closure under composition, including the empty composition $\id$.
+Then $\Psi$ is an intervention algebra.
+Its signature $\Sig^*$ has one variable for each targeted variable and the new mechanisms offered for it as values.
+We assume that every variable of the original signature has two values.
+\lean{isInterventionAlgebra_soft}
+\end{theorem}
+
+The two-value assumption keeps every targeted variable in $\Sig^*$.
+The paper's statement should hold without it by dropping one-valued variables from $\Sig^*$, but we have not formalized that.
+
+\begin{counterexample}[Theorem 21 needs the identity]\label{cex:ca-nosoftid}
+Take one Boolean variable and the two atoms ``always true'' and ``always false''.
+Without the empty composition, the closure is these two atoms, and each erases the other.
+No element acts as an identity, while every intervention algebra has one.
+So the closure is no intervention algebra.
+With the identity added it is one.
+\lean{not_isInterventionAlgebra_without_one}
+\end{counterexample}
+
+The positive statement is \leanname{isInterventionAlgebra_constantAtoms}, and the general fact that every algebra has an identity is \leanname{IsInterventionAlgebra.exists_identity}.
+
+\begin{example}[Example 2: fixing one decimal digit]\label{ex:ca-digits}
+Let $X_1,\dots,X_n$ take integer values.
+The interventional that fixes the $p$-th decimal digit of $X_k$ to $q$ rewrites the mechanism of $X_k$ as
+\[
+\mathcal I\langle F\rangle = v\mapsto F(v)-\bigl(\lfloor F(v)/10^{p}\rfloor \bmod 10\bigr)10^{p}+q\,10^{p}.
+\]
+It keeps the old mechanism and changes one digit of its output.
+These interventionals, with the identity, compose like hard interventions on a signature with one variable $Y_{k,p}$ for each pair $(k,p)$ and the ten digits as values.
+We prove this, with integer division as in Python, so every digit of $-1$ is $9$.
+Fixing a digit sets that digit and leaves the others alone, and an integer is determined by its digits.
+So the two laws of Definition 16 hold, and the universal property gives the isomorphism.
+\lean{Examples.Digits.isInterventionAlgebra_digits}
+\end{example}
+
+The supporting results are \leanname{Examples.Digits.digitRealize} and \leanname{Examples.Digits.eq_of_digit_eq}.
+
+\section{Exact transformations and bijective translations}\label{sec:ca-exact}
+\leanfile{CausalAbstraction/ExactTransformation.lean}, \leanfile{CausalAbstraction/BijectiveTranslation.lean}
+
+\begin{definition}[Exact transformation; Definition 25 and Equation (3)]\label{def:ca-exact}
+Let $\Low$ and $\High$ be causal models.
+Let $\tau$ be a partial map from $\Tot_{\Low}$ to $\Tot_{\High}$ and $\omega$ a partial map from interventionals on $\Low$ to interventionals on $\High$.
+We model a partial map as a function into an option type, with $\bot$ for undefined.
+Let $\Psi$ and $\Psi'$ be sets of interventionals on $\Low$ and $\High$.
+Then $\High$ is an \textbf{exact transformation} of $\Low$ under $(\tau,\omega)$ relative to $(\Psi,\Psi')$ when four things hold.
+\begin{enumerate}
+\item $\Psi$ and $\Psi'$ are intervention algebras under composition.
+\item $\omega$ maps $\Psi$ into $\Psi'$, and both $\tau$ and $\omega$ are surjective.
+\item $\omega$ preserves the order of Definition 24.
+\item The diagram commutes. For every $\mathcal I$ in the domain of $\omega$,
+\begin{equation}\label{eq:ca-3}
+\tau\bigl(\Sol(\intv{\Low}{\mathcal I})\bigr)=\Sol\bigl(\intv{\High}{\omega(\mathcal I)}\bigr).
+\end{equation}
+\end{enumerate}
+When both sides have a unique solution, Equation~\eqref{eq:ca-3} says $\tau(\Solve(\intv{\Low}{\mathcal I}))=\Solve(\intv{\High}{\omega(\mathcal I)})$.
+A solution outside the domain of $\tau$ is sent to $\bot$, so it breaks the equation, as in footnote 5 of the paper.
+\lean{IsExactTransformation}
+\end{definition}
+
+Equation~\eqref{eq:ca-3} alone is the predicate \leanname{SolutionsCorrespond}.
+Most later results are statements about it.
+When both sides have unique solutions, it is equivalent to a computation: $\tau(\Solve(\intv{\Low}{\mathcal I}))=\Solve(\intv{\High}{\omega(\mathcal I)})$ (\leanname{solutionsCorrespond_iff_of_unique}).
+
+\begin{remark}[Remark 26: the existential variant]
+$\High$ is an exact transformation of $\Low$ under $\tau$ when some $\omega$ makes it one under $(\tau,\omega)$.
+\lean{IsExactTransformationUnder}
+\end{remark}
+
+\begin{proposition}[Remark 27: composition]
+If $\High$ is an exact transformation of $\Low$ and $\High'$ is an exact transformation of $\High$, then $\High'$ is an exact transformation of $\Low$ under the composites of the two pairs of maps.
+\lean{IsExactTransformation.comp}
+\end{proposition}
+
+The core is \leanname{SolutionsCorrespond.comp}, and the composite of partial maps is \leanname{composePartial}.
+A helper \leanname{syntaxMap} defines $\omega$ from a map on the syntax of interventions: a set $D$ of names, a map that realizes a name as an interventional on $\Low$, and the interventional on $\High$ that the name goes to.
+When realization is injective on $D$, checking Equation~\eqref{eq:ca-3} reduces to the names in $D$ (\leanname{commutes_syntaxMap_iff}).
+
+\subsection*{Bijective translations}
+
+A bijective translation views one model in new coordinates, for example along rotated directions of activation space.
+
+\begin{definition}[Bijective translation; Definition 28]
+Let $\tau\colon\Tot_\Sig\to\Tot_{\Sig^*}$ be a bijection.
+The \textbf{translation} $\tau(\M)$ of a model $\M$ is the model over $\Sig^*$ whose update goes back through $\tau^{-1}$, applies the mechanisms of $\M$ and comes forward through $\tau$:
+\[
+\mech{\Vars^*}^{*}(v^*)=\tau\bigl(\mech{\Vars}(\tau^{-1}(v^*))\bigr).
+\]
+\lean{CausalModel.translate}
+\end{definition}
+
+The model $\tau(\M)$ is a lossless redescription: its solutions are exactly the translated solutions of $\M$ (\leanname{CausalModel.solutions_translate}).
+Its mechanisms are read off a single update map (\leanname{CausalModel.ofStep}).
+
+\begin{remark}[Remark 29: the canonical $\omega$]
+A hard intervention $\mathbf i^*$ on the new signature pulls back to an interventional $\mathcal I_{\mathbf i^*}$ on $\M$.
+It takes the old mechanisms $F$, translates their output to the new coordinates, overwrites the variables fixed by $\mathbf i^*$ and translates back:
+\[
+\mathcal I_{\mathbf i^*}\langle F\rangle = v\mapsto \tau^{-1}\bigl(\upd{\tau(F(v))}{\mathbf i^*}\bigr).
+\]
+Pulling back respects composition, and it sends the empty hard intervention to the identity.
+Different hard interventions give different interventionals when every new variable has two values.
+So the pulled-back interventionals form an intervention algebra isomorphic to $\Ialg_{\Sig^*}$.
+\lean{translatedHard}
+\end{remark}
+
+The supporting results are \leanname{translatedHard_mul}, \leanname{translatedHard_one} and \leanname{translatedHard_injective}.
+The set of pulled-back interventionals is \leanname{translatedAlgebra}, and the map $\omega$ that sends $\mathcal I_{\mathbf i^*}$ to $\mathbf i^*$ is \leanname{translationMap}.
+
+\begin{theorem}[Theorem 30]\label{thm:ca-bij}
+For every hard intervention $\mathbf i^*$ on the new signature,
+\[
+\tau\bigl(\Sol(\intv{\M}{\mathcal I_{\mathbf i^*}})\bigr)=\Sol\bigl(\intv{\tau(\M)}{\mathbf i^*}\bigr).
+\]
+So $\tau(\M)$ is an exact transformation of $\M$ in the full sense of Definition~\ref{def:ca-exact}, with $\Psi$ the pulled-back interventionals, $\Psi'$ the hard interventions on $\Sig^*$ and $\omega$ the map above.
+We assume that every value set of $\Sig$ is nonempty and every new variable has at least two values.
+\lean{translate_isExactTransformation}
+\end{theorem}
+
+The proof compares one update of $\intv{\M}{\mathcal I_{\mathbf i^*}}$ with one update of $\intv{\tau(\M)}{\mathbf i^*}$ after translation.
+The two updates agree, so their fixed points correspond.
+The commuting diagram alone is \leanname{solutions_translatedHard}.
+
+\begin{example}[Example 3: rotating a conjunction]\label{ex:ca-rotation}
+The model $\M$ computes the conjunction of two bits.
+The inputs $X_1,X_2\in\{0,1\}$ default to $0$.
+The hidden pair $(Y_1,Y_2)$ is the row vector $(x_1,x_2)$ times the rotation $\bigl[\begin{smallmatrix}\cos\theta&-\sin\theta\\ \sin\theta&\cos\theta\end{smallmatrix}\bigr]$ with $\theta=20^\circ$.
+The output is $Z=\ind{(\sin\theta+\cos\theta)y_1+(\cos\theta-\sin\theta)y_2=2}$, which un-rotates the pair and adds its entries.
+The translation $\tau$ rotates $(Y_1,Y_2)$ by $-\theta$ and leaves $X_1,X_2,Z$ alone.
+The translated model has the printed mechanisms $Y_1=x_1$, $Y_2=x_2$ and $Z=\ind{y_1+y_2=2}$.
+Both models output $X_1\wedge X_2$ on every input.
+We prove this for every angle, using only $\sin^2\theta+\cos^2\theta=1$.
+\lean{Examples.Example3.translate_eq_paperTranslated}
+\end{example}
+
+The remaining statements are \leanname{Examples.Example3.example3}, \leanname{Examples.Example3.rotated_output} and \leanname{Examples.Example3.translated_output}.
+
+\section{Constructive abstraction}\label{sec:ca-constructive}
+\leanfile{CausalAbstraction/ConstructiveAbstraction.lean}, \leanfile{CausalAbstraction/FullConstructiveAbstraction.lean}
+
+Bijective translations keep every degree of freedom.
+Abstraction must also discard and merge.
+A \textbf{constructive abstraction} says which low-level variables make up each high-level variable.
+
+\begin{definition}[Alignment; Definition 31]
+An \textbf{alignment} $\pi$ between a low-level signature $(\Vars_L,\Vals_L)$ and a high-level signature $(\Vars_H,\Vals_H)$ consists of two parts.
+\begin{itemize}
+\item A partition $\{\cell{X_H}\}_{X_H\in\Vars_H}\cup\{\cell{\bot}\}$ of $\Vars_L$ with a nonempty \textbf{cell} $\cell{X_H}$ for each high-level variable. The cell $\cell{\bot}$ holds the forgotten variables.
+\item For each $X_H$, a partial surjective map $\pi_{X_H}$ from settings of $\cell{X_H}$ to values $\Vals_H(X_H)$.
+\end{itemize}
+In the formalization $\pi_{X_H}$ takes a whole low-level total setting and reads only its cell.
+This is the device the paper uses for mechanisms, and it avoids dependent types.
+\lean{Alignment}
+\end{definition}
+
+\begin{definition}[Induced maps; Remark 32 and Equations (4) and (5)]
+The map $\tau^\pi$ on total settings reads each cell through its map.
+It is defined at $v_L$ only when every $\pi_{X_H}$ is defined, and $\tau^\pi(v_L)=v_H$ exactly when $\pi_{X_H}(v_L|_{\cell{X_H}})=v_H(X_H)$ for every $X_H$.
+A low-level partial setting $\mathbf x_L$ is \textbf{aligned} when it has finite support, fixes nothing in $\cell{\bot}$, fixes each cell wholly or not at all, and has $\pi_{X_H}$ defined on every cell it fixes.
+The map $\omega^\pi$ sends an aligned $\mathbf x_L$ to the high-level hard intervention that fixes each $X_H$ whose cell is fixed to the value $\pi_{X_H}$ reads from the cell.
+The other variables in a fixed cell are irrelevant to $\pi_{X_H}$, so the formalization fills them with arbitrary values.
+\lean{Alignment.tau}
+\end{definition}
+
+The related names are \leanname{Alignment.tau_eq_some}, \leanname{Alignment.IsAligned}, \leanname{Alignment.interventionMap} and \leanname{Alignment.omega}.
+
+\begin{definition}[Constructive abstraction; Definition 33]\label{def:ca-constructive}
+$\High$ is a \textbf{constructive abstraction} of $\Low$ under $\pi$ when $\High$ is an exact transformation of $\Low$ under $(\tau^\pi,\omega^\pi)$, with the hard interventions $\Ialg_L$ and $\Ialg_H$ as algebras.
+The formalization has two versions.
+The first keeps only Equation~\eqref{eq:ca-3}: for every aligned $\mathbf x_L$ with $\omega^\pi(\mathbf x_L)=\mathbf x_H$, the solutions of $\intv{\Low}{\mathbf x_L}$ translate under $\tau^\pi$ to the solutions of $\intv{\High}{\mathbf x_H}$.
+The second adds every other condition of Definition 25.
+\lean{IsConstructiveAbstraction}
+\end{definition}
+
+The first version agrees with the commuting condition of Definition 25 for $(\tau^\pi,\omega^\pi)$ when every low-level variable has two values (\leanname{isConstructiveAbstraction_iff}).
+The second version is \leanname{IsFullConstructiveAbstraction}.
+
+\begin{proposition}[Conditions that every alignment meets]
+For every alignment, $\tau^\pi$ is surjective, because disjoint cells let us glue settings cell by cell.
+The map $\omega^\pi$ maps hard interventions into hard interventions.
+The map $\omega^\pi$ is monotone, because a larger low-level intervention fixes the same cells to the same values.
+Monotonicity assumes two values per low-level variable.
+\lean{Alignment.tau_surjective}
+\end{proposition}
+
+The supporting results are \leanname{Alignment.omega_monotone}, \leanname{Alignment.omega_maps_into} and the gluing map \leanname{Alignment.glue}.
+
+\begin{proposition}[Surjectivity of $\omega^\pi$ and finite cells]
+$\omega^\pi$ is onto the high-level hard interventions exactly when every cell is finite.
+A low-level hard intervention fixes finitely many variables, so it never fixes an infinite cell, and then no intervention on that cell's high-level variable is in the range.
+\lean{Alignment.cell_finite_of_omega_surjective}
+\end{proposition}
+
+The converse is \leanname{Alignment.omega_surjective}.
+
+\begin{theorem}[Definition 33 in full]\label{thm:ca-full}
+Suppose every variable has at least two values.
+Then $\High$ is a constructive abstraction of $\Low$ in the full sense exactly when it is one in the sense of Equation~\eqref{eq:ca-3} and every cell is finite.
+\lean{isFullConstructiveAbstraction_iff}
+\end{theorem}
+
+The two directions are \leanname{IsFullConstructiveAbstraction.isConstructiveAbstraction} and \leanname{IsConstructiveAbstraction.isFull}.
+
+\begin{counterexample}[Remark 34: an exact transformation without an alignment]\label{cex:ca-notconstructive}
+Let $\Low$ have one variable $X$ with four values and the default $0$.
+Let $\High$ have two Boolean variables $A$ and $B$ with default false.
+Let $\tau$ read the two bits of $X$.
+Let the low-level interventions be all hard interventions, and the high-level ones fix both bits or nothing.
+Let $\omega$ send $X:=x$ to the intervention that fixes both bits to those of $x$.
+Every condition of Definition 25 holds.
+But an alignment needs two disjoint nonempty cells, one for each of $A$ and $B$, and $\Low$ has one variable.
+So no alignment exists.
+\lean{Examples.NotConstructive.exact_not_constructive}
+\end{counterexample}
+
+The non-existence of an alignment is \leanname{Examples.NotConstructive.isEmpty_alignment}.
+
+\subsection*{Elementary alignments and decomposition}
+
+Section 2.3.3 builds every alignment from three elementary ones.
+
+\begin{definition}[Marginalization, variable merge and value merge; Definitions 36 to 38]
+A \textbf{marginalization} forgets a set $S$ of variables.
+The high-level variables are those outside $S$, with the same values, each its own cell, and $\pi$ the identity.
+A \textbf{variable merge} for a surjective $p\colon\Vars\to W$ merges each fiber $p^{-1}(Y)$ into one variable $Y$.
+The values of $Y$ are the settings of its fiber, and $\pi$ is the identity.
+A \textbf{value merge} for partial surjective maps $\delta_X\colon\Vals(X)\rightharpoonup\Vals^*(X)$ coarsens the values of each variable.
+Each variable is its own cell and nothing is forgotten.
+\lean{Alignment.marginalization}
+\end{definition}
+
+The other two are \leanname{Alignment.variableMerge} and \leanname{Alignment.valueMerge}.
+
+\begin{definition}[Composition of alignments; Definition 39]
+Let $\pi$ align low to middle and $\pi'$ align middle to high.
+The composite $\pi'\circ\pi$ has as cell for a high-level variable $Z$ the union of the $\pi$-cells of the middle variables in the $\pi'$-cell of $Z$.
+Its forgotten cell collects everything forgotten at either step.
+Its map $\pi''_Z$ first reads each middle-level variable of the cell through $\pi$ and then applies $\pi'_Z$.
+\lean{Alignment.comp}
+\end{definition}
+
+\begin{proposition}[Proposition 40: decomposition]
+Every alignment is a marginalization of its forgotten cell, followed by a variable merge of the remaining cells, followed by a value merge that applies each $\pi_{X_H}$ to the merged cell.
+\lean{Alignment.decompose}
+\end{proposition}
+
+The three steps are \leanname{Alignment.decomposeMarginal}, \leanname{Alignment.decomposeMerge} and \leanname{Alignment.decomposeValue}.
+
+\begin{example}[Example 4: a network that computes a maximum]\label{ex:ca-max}
+A ReLU network $\M$ computes $\max(x_1,x_2)$ for positive reals.
+The inputs default to $1$.
+Its hidden neurons are $Y_1=\mathrm{ReLU}(x_1-x_2)$, $Y_2=\mathrm{ReLU}(x_2-x_1)$ and $Y_3=\mathrm{ReLU}(x_1+x_2)$, and its output is $Z=(y_1+y_2+y_3)/2$.
+The paper simplifies $\M$ in three steps, following Proposition 40.
+\begin{enumerate}
+\item Marginalize $Y_3$. The output mechanism becomes $Z=(y_1+y_2+x_1+x_2)/2$.
+\item Merge $Y_1$ and $Y_2$ into $Y^*=(\mathrm{ReLU}(x_1-x_2),\mathrm{ReLU}(x_2-x_1))$.
+\item Merge the values of $Y^*$ into the bit $y^*=\ind{x_1\ge x_2}$, with output $Z=y^*x_1+(1-y^*)x_2$.
+\end{enumerate}
+All three models compute the maximum.
+The first two steps are constructive abstractions for every aligned intervention, including interventions that set hidden or output neurons to any real value.
+The third step is not a constructive abstraction.
+\lean{Examples.Example4.network}
+\end{example}
+
+The identities are \leanname{Examples.Example4.solve_inputs_z}, \leanname{Examples.Example4.network_output}, \leanname{Examples.Example4.marginalized_output} and \leanname{Examples.Example4.valueMerged_output}.
+The first two steps are \leanname{Examples.Example4.marginal_abstracts_network} and \leanname{Examples.Example4.merged_abstracts_marginal}.
+
+\begin{counterexample}[Example 4: the value-merge step]\label{cex:ca-valuemerge}
+Intervene on the input $X_1:=1+a$ for $a=0,1,2$, with $X_2$ at its default $1$.
+Then $Y^*=(a,0)$.
+Equation~\eqref{eq:ca-3} for these inputs forces the value-merge map $\delta$ to be defined at the three points $(0,0)$, $(1,0)$ and $(2,0)$.
+A bit has two values, so two of the three points get the same bit.
+Fixing $Y^*$ to either of them is an aligned intervention, and both go to the same high-level intervention.
+But the low-level outputs differ, as the table shows, while the high-level model gives one output.
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Intervention $Y^*:=(a,0)$ & $a=0$ & $a=1$ & $a=2$\\
+\midrule
+Low-level output $Z=(a+2)/2$ & $1$ & $3/2$ & $2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+So Equation~\eqref{eq:ca-3} fails for one of them, whatever the high-level model.
+The argument assumes only that $\delta$ is defined on every value of $X_1$ and one-to-one on the values of $Z$, as the paper's $\delta$ is.
+The paper's value-merged model agrees with the merged model on every intervention that fixes neither $Y^*$ nor $Z$ when the bit is read as $\ind{y_2=0}$.
+The paper's map $\delta(y_1,y_2)=\ind{y_1\ge0}$ is constantly $1$ on realized values and misreads the input $(1,2)$.
+\lean{Examples.Example4.valueMerge_not_constructive}
+\end{counterexample}
+
+The remaining names are \leanname{Examples.Example4.valueModel_not_constructive}, \leanname{Examples.Example4.valueModel_agrees_on_inputs}, \leanname{Examples.Example4.paper_delta_constant}, \leanname{Examples.Example4.paper_readout_fails} and \leanname{Examples.Example4.valueMerge_reads_order}.
+
+\section{Approximate abstraction}\label{sec:ca-approx}
+\leanfile{CausalAbstraction/Approximate.lean}, \leanfile{CausalAbstraction/Remarks.lean}
+
+Exact abstraction is all or nothing.
+Interpretability needs a grade.
+Definition 41 turns the commuting diagram into a number with three free parameters.
+A \textbf{similarity} $\mathrm{Sim}$ compares a translated low-level solution with a high-level solution.
+A \textbf{distribution} $P$ says which interventions matter.
+A \textbf{statistic} $S$ summarizes the random similarity.
+
+\begin{definition}[Approximate transformation; Definition 41 and Equation (6)]\label{def:ca-approx}
+The \textbf{score} of $\High$ as an abstraction of $\Low$ is
+\begin{equation}\label{eq:ca-6}
+\score = S_{\mathcal I\sim P}\Bigl[\mathrm{Sim}\bigl(\tau(\Solve(\intv{\Low}{\mathcal I})),\ \Solve(\intv{\High}{\omega(\mathcal I)})\bigr)\Bigr].
+\end{equation}
+$\High$ is an \textbf{$\eta$-approximate transformation} of $\Low$ when the score is at least $\eta$.
+The formalization describes the domain of $\omega$ by names: a type $\iota$ of names, an interventional $\mathrm{realize}(i)$ on $\Low$ and an interventional $\mathrm{target}(i)$ on $\High$.
+A translated solution may be undefined, so $\mathrm{Sim}$ takes an optional first argument.
+\lean{approximationScore}
+\end{definition}
+
+The threshold version is \leanname{IsApproximateTransformation}.
+The expected value is \leanname{LeanInterp.expectation}, and the exact-match similarity, which is $1$ on equal settings and $0$ otherwise, is \leanname{exactMatch}.
+
+\begin{proposition}[Equation (6) grades Equation (3); Section 3.2]\label{prop:ca-graded}
+Suppose every intervened model on both sides has a unique solution.
+Then the expected exact-match score is $1$ exactly when Equation~\eqref{eq:ca-3} holds for every intervention in the support of $P$.
+In particular, if the diagram commutes on the support, the score is $1$.
+\lean{expectedScore_eq_one_iff}
+\end{proposition}
+
+The one-directional statement is \leanname{expectedScore_eq_one_of_correspond}.
+A supporting fact is that a random variable with values in $[0,1]$ has expectation $1$ exactly when it is $1$ on the support (\leanname{expectation_eq_one_iff}).
+
+\begin{proposition}[Remark 42: inputs fixed by every intervention]
+Suppose every intervention in the support of $P$ fixes all input variables.
+Then the expected score of Equation~\eqref{eq:ca-6} does not depend on the mechanisms of the inputs.
+Two low-level models that agree on every variable outside the inputs get the same score.
+\lean{approximationScore_congr_of_fixes_inputs}
+\end{proposition}
+
+A hard intervention replaces the mechanism of each variable it fixes, so two models that agree on the unfixed variables become one model (\leanname{intervene_hard_congr}).
+
+\begin{proposition}[Remark 43: the $d_{\max}$ approximation]
+Take a distance as $\mathrm{Sim}$ and the maximum over the support as the statistic.
+On a finite support the score is at most $\alpha$ exactly when every intervention in the support is within distance $\alpha$.
+This is the $\alpha$-approximate abstraction of Beckers et al.
+\lean{dMax_le_iff}
+\end{proposition}
+
+The statistic is \leanname{maxStatistic}, with \leanname{maxStatistic_le_iff} and \leanname{maxStatistic_pure}.
+
+\begin{example}[Example 5: a sum of last digits]\label{ex:ca-ex5}
+The low-level model adds two natural numbers $X_1,X_2$ into $Y$.
+The high-level model adds them too.
+The map $\tau$ keeps only last digits, $\tau(x_1,x_2,y)=(x_1\bmod 10,x_2\bmod 10,y\bmod 10)$, and $\omega$ sends the input $(x_1,x_2)$ to $(x_1\bmod10,x_2\bmod10)$.
+The similarity is the absolute difference of the outputs and the statistic is the expected value.
+On a pair of digits $(a,b)$ the translated low-level output is $(a+b)\bmod10$ and the high-level output is $a+b$.
+They differ by $10$ exactly when the sum carries, which happens for $45$ of the $100$ pairs.
+So the score under the uniform distribution on pairs of digits is $4.5$.
+\lean{Examples.Example5.example5_score}
+\end{example}
+
+\section{Interchange interventions}\label{sec:ca-interchange}
+\leanfile{CausalAbstraction/Interchange.lean}
+
+An \textbf{interchange intervention} runs a model on a base input while some variables take the values they have on other source inputs.
+It is the basic experiment of mechanistic interpretability: patch the activation of run $s$ into run $b$.
+
+\begin{definition}[Interchange intervention; Definition 44]
+Let $\M$ be a model, let $s_1,\dots,s_k$ be source inputs and let $X_1,\dots,X_k$ be disjoint sets of target variables.
+The \textbf{interchange intervention} $\IntInv(\M,\langle s_j\rangle,\langle X_j\rangle)$ is the hard intervention that fixes each variable in $X_j$ to its value in $\Solve(\intv{\M}{s_j})$.
+The formalization describes the disjoint target sets by one function $\mathrm{targets}\colon\Vars\to\{1,\dots,k\}\cup\{\bot\}$, so disjointness holds by construction.
+The paper asks the sources to be inputs and the targets to avoid inputs, which are conditions on use.
+The patched run on a base input $b$ is $\intv{\M}{b\fseq\IntInv(\M,\langle s_j\rangle,\langle X_j\rangle)}$.
+\lean{interchangeIntervention}
+\end{definition}
+
+\begin{proposition}[Agreeing values change nothing]
+Let $\mathbf j$ agree with the solution of $\intv{\M}{b}$, that is, fix each variable to the value it already has.
+If $\intv{\M}{b}$ and $\intv{\M}{b\fseq\mathbf j}$ have unique solutions, then they have the same solution.
+In particular, an interchange intervention whose only source is the base input changes nothing.
+\lean{solve_hard_mul_of_agreesWith}
+\end{proposition}
+
+The special case is \leanname{solve_interchange_self}.
+
+\begin{definition}[Recursive interchange intervention; Definition 45]
+A \textbf{recursive} interchange intervention takes its values from runs that are themselves intervened.
+The value of a target $X\in X_j$ is its value in $\Solve(\intv{\M}{s_j\fseq\mathbf n_j})$, where each $\mathbf n_j$ is an interchange intervention of smaller depth.
+Depth $0$ gives the ordinary interchange interventions.
+With empty inner interventions, a recursive interchange intervention is an ordinary one.
+\lean{recursiveInterchange}
+\end{definition}
+
+The depth hierarchy is the inductive predicate \leanname{IsRecursiveInterchange}, and the special case is \leanname{recursiveInterchange_one}.
+
+\begin{definition}[Distributed interchange intervention; Definition 46]
+Let $\tau$ be a bijective translation of $\M$.
+A \textbf{distributed} interchange intervention translates $\M$ by $\tau$, performs the interchange on the translated variables, solves, and translates the solution back.
+The result is a hard intervention on $\M$ that fixes every variable to that translated-back solution.
+The sources are given on the translated model, and the paper assumes that $\tau$ preserves the inputs.
+\lean{distributedInterchange}
+\end{definition}
+
+It has the same effect as the interventional of Remark 29 for the interchange intervention on the translated model.
+When the latter has a unique solution, both runs end in the same total setting (\leanname{solve_distributedInterchange}).
+So a distributed interchange intervention is an interchange intervention on the modular features exposed by $\tau$.
+
+\begin{definition}[Interchange intervention accuracy; Definition 48]
+Let $\High$ be a candidate abstraction of $\Low$ under an alignment $\pi$, with output variables $\mathrm{Out}$ of $\High$.
+Draw an aligned low-level hard intervention $\mathbf x_L$ from $P$.
+Run $\Low$ under it and $\High$ under $\omega^\pi(\mathbf x_L)$.
+Score $1$ when the translated low-level outputs equal the high-level outputs and $0$ otherwise.
+\textbf{Interchange intervention accuracy} $\IIA$ is the expected score.
+It is Equation~\eqref{eq:ca-6} with exact output matching as $\mathrm{Sim}$ and expectation as $S$.
+\lean{interchangeInterventionAccuracy}
+\end{definition}
+
+The similarity is \leanname{outputMatch}.
+
+\begin{theorem}[Constructive abstraction has accuracy 1]
+If $\High$ is a constructive abstraction of $\Low$ under $\pi$, then $\IIA=1$ for every distribution over aligned interventions, provided the intervened models on both sides have unique solutions, for example when they are finite and acyclic.
+\lean{iia_eq_one_of_constructive}
+\end{theorem}
+
+\begin{theorem}[Remark 47: constructing the alignment]\label{thm:ca-rem47}
+Let $\High$ be a constructive abstraction of $\Low$ under $\pi$.
+Let $\mathbf x_L$ be an aligned low-level intervention with $\omega^\pi(\mathbf x_L)=\mathbf x_H$, and let both intervened models have unique solutions.
+Then the cell map $\pi_{Y_H}$ reads the low-level run as the value of $Y_H$ in the high-level run:
+\[
+\pi_{Y_H}\bigl(\Solve(\intv{\Low}{\mathbf x_L})|_{\cell{Y_H}}\bigr)=\Solve(\intv{\High}{\mathbf x_H})(Y_H).
+\]
+For input interventions this is the paper's definition $\pi_{Y_H}(z_L)=\mathrm{Proj}_{Y_H}(\Solve(\intv{\High}{\mathbf x_H}))$.
+Consequently two aligned runs that agree on the cell of $Y_H$ agree on $Y_H$ at the high level, so the paper's construction of $\pi$ is well defined.
+\lean{remark47}
+\end{theorem}
+
+The well-definedness statement is \leanname{remark47_wellDefined}.
+
+\section{The worked examples}\label{sec:ca-worked}
+\leanfile{CausalAbstraction/Examples/HierarchicalEquality.lean}, \leanfile{CausalAbstraction/Examples/PrintedNetwork.lean}, \leanfile{CausalAbstraction/Examples/RemarkChecks.lean}
+
+\subsection*{Hierarchical equality (Section 2.6)}
+
+The \textbf{hierarchical equality} task takes two pairs of shapes.
+The answer is true when both pairs are equal or both are unequal, and false otherwise.
+For example $(\pentagon,\pentagon,\triangle,\square)$ is labelled false, while $(\pentagon,\pentagon,\triangle,\triangle)$ and $(\pentagon,\square,\triangle,\square)$ are labelled true.
+
+\begin{definition}[The algorithm $H$; Figure 1a]
+Four input variables $X_1,\dots,X_4$ hold shapes and default to $\pentagon$.
+The variable $Y_1=\ind{x_1=x_2}$ records whether the first pair is equal, and $Y_2=\ind{x_3=x_4}$ whether the second is.
+The output is $Z=\ind{y_1=y_2}$.
+\lean{Examples.HierarchicalEquality.algorithm}
+\end{definition}
+
+Every hard intervention gives $H$ a unique solution (\leanname{Examples.HierarchicalEquality.solve_algorithm}).
+We check the runs of the figures.
+With no intervention the run is $[\pentagon,\pentagon,\pentagon,\pentagon,T,T,T]$ (Figure 1b, \leanname{Examples.HierarchicalEquality.figure1b}).
+Under $X_3:=\triangle$, $X_4:=\square$, $Y_1:=\mathrm{false}$ the run is $[\pentagon,\pentagon,\triangle,\square,F,F,T]$ (Figure 1c, \leanname{Examples.HierarchicalEquality.figure1c}).
+
+\begin{proposition}[Figure 3, high-level interchange]
+The base input $(\pentagon,\pentagon,\triangle,\square)$ gives output false.
+Patch $Y_2$ with its value on the source input $(\square,\pentagon,\triangle,\triangle)$.
+Then the output is true.
+This is the run in the paper's text.
+The drawn figure shows a different run, with base and source swapped and $Y_1$ patched.
+\lean{Examples.HierarchicalEquality.figure3_high}
+\end{proposition}
+
+\begin{definition}[A network $L$ abstracted by $H$; Figure 2 and Equation (7)]
+The paper's network is the printed network described below.
+We build a small finite network with the same abstraction structure.
+Four input neurons $N_1,\dots,N_4$ hold shapes coded $0,1,2$.
+The neuron $D_1=N_1-N_2\pmod 3$ and the neuron $D_2=N_3-N_4\pmod3$ hold difference codes, aligned with $Y_1$ and $Y_2$ through a value merge where code $0$ means equal.
+A junk neuron computes $N_1+N_3$.
+Nothing reads it and no high-level variable stands for it, so it is marginalized.
+The output neuron is $\ind{(D_1=0)=(D_2=0)}$.
+\lean{Examples.HierarchicalEquality.network}
+\end{definition}
+
+The alignment is \leanname{Examples.HierarchicalEquality.alignment}.
+
+\begin{theorem}[Equation (7): the algorithm abstracts the network]\label{thm:ca-hier}
+$H$ is a constructive abstraction of $L$ under this alignment, for every aligned hard intervention, including interventions that set $D_1$ or $D_2$ to arbitrary codes.
+Also, $H$ is one in the full sense of Definition 33.
+Consequently $\IIA=1$ for every distribution over aligned interventions.
+\lean{Examples.HierarchicalEquality.algorithm_abstracts_network}
+\end{theorem}
+
+The remaining statements are \leanname{Examples.HierarchicalEquality.algorithm_abstracts_network_full} and \leanname{Examples.HierarchicalEquality.network_iia_eq_one}.
+The hypotheses of Remark 42, Remark 47 and Proposition~\ref{prop:ca-graded} hold in this example, so the theorems are not vacuous.
+The input $(\pentagon,\pentagon,\triangle,\square)$ has an aligned low-level preimage (\leanname{Examples.HierarchicalEquality.aligned_input}), and Remark 47 then reads the output neuron as false (\leanname{Examples.HierarchicalEquality.remark47_example}).
+A second network that differs only in its input defaults gets the same score under every intervention that fixes the four inputs (\leanname{Examples.HierarchicalEquality.remark42_example}).
+
+\begin{counterexample}[The printed network of Figure 2]\label{cex:ca-printed}
+The paper describes a ReLU network with eight input neurons, two hidden layers of eight neurons and two output neurons $O_{\mathrm{True}}$ and $O_{\mathrm{False}}$.
+The network answers true when $O_{\mathrm{True}}>O_{\mathrm{False}}$.
+Figure 2 prints the weights and a closed form for the first output logit, in terms of the shape vectors $a,b,c,d\in\R^2$:
+\[
+\bigl|\,|a-b|-|c-d|\,\bigr|-(1-\varepsilon)|a-b|-(1-\varepsilon)|c-d|.
+\]
+We read the weight matrices from the rendered page.
+Every entry is $0$, $1$ or $1-\varepsilon$, so no weight is negative when $\varepsilon\le1$.
+Three facts follow.
+\begin{itemize}
+\item With nonnegative weights each layer $x\mapsto\mathrm{ReLU}(xW)$ is monotone, so the network is monotone in its inputs. The closed form is not monotone for any $\varepsilon$. So for $\varepsilon\le1$ the network does not compute it.
+\item The exact first logit is $(3-\varepsilon)$ times a sum of ReLUs of the coordinates of $a+b$ and $c+d$. The network adds the two shapes of a pair instead of comparing them. So the closed form fails for every $\varepsilon$, for the first logit and for $O_{\mathrm{True}}$.
+\item With the printed shape vectors, the network answers true on $(\pentagon,\pentagon,\triangle,\square)$ for every $\varepsilon<3$, while the label and the output of $H$ are false.
+\end{itemize}
+The closed form itself gives wrong labels.
+It is $0$ whenever both pairs are equal, a tie where the label is true, and it is positive when the first pair is equal and the second is not and $\varepsilon>0$, where the label is false.
+We read $|\cdot|$ as a norm on $\R^2$, $h_3$ in the mechanism of $O_{\mathrm{True}}$ as $h_2$, and the weights in the row convention of the mechanisms.
+\lean{Examples.PrintedNetwork.printedNetwork_mislabels}
+\end{counterexample}
+
+The supporting names are \leanname{Examples.PrintedNetwork.network}, \leanname{Examples.PrintedNetwork.solve_network}, \leanname{Examples.PrintedNetwork.firstLogit_monotone}, \leanname{Examples.PrintedNetwork.printedClosedForm_not_monotone}, \leanname{Examples.PrintedNetwork.firstLogit_ne_closedForm_of_le_one}, \leanname{Examples.PrintedNetwork.firstLogit_eq}, \leanname{Examples.PrintedNetwork.firstLogit_ne_closedForm}, \leanname{Examples.PrintedNetwork.outputTrue_ne_closedForm}, \leanname{Examples.HierarchicalEquality.printedClosedForm_ties} and \leanname{Examples.HierarchicalEquality.printedClosedForm_pos}.
+
+\subsection*{Bubble sort with infinitely many variables (Section 2.7)}
+\leanfile{CausalAbstraction/Examples/BubbleSortModel.lean}, \leanfile{CausalAbstraction/Examples/BubbleSortMarginal.lean}, \leanfile{CausalAbstraction/Examples/BubbleSortPrinted.lean}
+
+Section 2.7 builds a causal model that runs \textbf{bubble sort} on lists of any length for any number of passes.
+One \textbf{pass} walks along the list once.
+It carries the largest value seen so far, compares it with the next element, leaves the smaller one behind and carries the larger one on.
+At the end of the list it drops the carried value into the last slot.
+After $k$ passes, a list of length $k$ is sorted.
+This is a model with infinitely many variables, so Definition 8 does not apply directly.
+
+\begin{definition}[The bubble sort model; Figure 5a, corrected reading]
+The variables come in rows.
+Row $j$ holds the list after $j-1$ passes in the variables $X^j_1,X^j_2,\dots$.
+Between two rows, the variables $Z^j_i$ compare two values and the variables $Y^j_i$ carry the larger one along the row.
+Every variable can take a blank value $\bot$ that marks an unused position.
+We read the model as follows.
+The carried value at column $i$ of row $j$ is $X^j_1$ at $i=1$ and $Y^j_{i-1}$ otherwise.
+The comparison $Z^j_i$ is true when the carried value is larger than $X^j_{i+1}$, and it is $\bot$ if either is $\bot$.
+The variable $Y^j_i$ carries the larger of the two on.
+The variable $X^{j+1}_i$ keeps the smaller one, and receives the carried value when the next element is $\bot$.
+The input variables $X^1_i$ have the constant mechanism $\bot$.
+\lean{Examples.BubbleSort.model}
+\end{definition}
+
+\begin{theorem}[The bubble sort model runs bubble sort]
+The model is recursive, so every hard intervention gives exactly one solution.
+Under the input intervention for a list $l$, row $j$ of the solution is $l$ after $j-1$ passes of bubble sort.
+Each row is one pass of the previous row.
+From row $|l|$ on, every row is the sorted list.
+So each column is eventually constant with the sorted entry as its limit.
+\lean{Examples.BubbleSort.model_isRecursive}
+\end{theorem}
+
+The related names are \leanname{Examples.BubbleSort.model_existsUnique_solution}, \leanname{Examples.BubbleSort.row_of_solution}, \leanname{Examples.BubbleSort.solve_input_row}, \leanname{Examples.BubbleSort.solve_input_row_succ} and \leanname{Examples.BubbleSort.solve_input_row_sorted}.
+The statements about plain lists are \leanname{Examples.BubbleSort.bubblePass_perm}, \leanname{Examples.BubbleSort.bubblePass_of_sorted}, \leanname{Examples.BubbleSort.bubblePass_iterate_sorted} and \leanname{Examples.BubbleSort.bubblePass_iterate_eq_insertionSort}.
+
+\begin{counterexample}[Figure 5a as printed]\label{cex:ca-bubble-printed}
+In the printed mechanisms $Z^j_i$ reads $Y^j_i$ while $Y^j_i$ reads $Z^j_i$.
+Each is a parent of the other, so the model is cyclic, although the paper calls it acyclic.
+On the sorted list $[1,2,3]$ the only way to satisfy the equations of $Y^1_2$ and $Z^1_2$ is to set both to $\bot$.
+Then $X^2_2=\bot$ in every solution, while one pass of bubble sort puts $2$ there.
+The prose compares $Z^1_1$ with ``greater'' and the formula for $Z^j_i$ tests ``less'', so the two disagree.
+The statements hold for every model that has the printed mechanisms.
+\lean{Examples.BubbleSort.printed_not_acyclic}
+\end{counterexample}
+
+The related names are \leanname{Examples.BubbleSort.printed_stalls_on_sorted_input}, \leanname{Examples.BubbleSort.PrintedCore} and \leanname{Examples.BubbleSort.printedModel}.
+
+\begin{theorem}[Figure 5b: marginalizing the carry and comparison variables]\label{thm:ca-bubble-marg}
+Marginalize the variables $Y$ and $Z$ and keep the list entries $X$.
+In the resulting model each entry of row $j+1$ is computed directly from row $j$ by $\mathrm{Min}(x_{i+1},\mathrm{Max}(x_1,\dots,x_i))$.
+This model is a constructive abstraction of the corrected bubble sort model, for every aligned hard intervention.
+\lean{Examples.BubbleSort.marginalModel_abstracts}
+\end{theorem}
+
+The entry after one pass is $\min(x_{i+1},\max(x_1,\dots,x_i))$ (\leanname{Examples.BubbleSort.bubblePass_getElem}).
+
+\begin{counterexample}[The mechanism of Figure 5b as printed]\label{cex:ca-bubble-marg}
+The paper prints $F_{X^j_i}=\mathrm{Min}(x_{i+1},\mathrm{Max}(x_i,F_{X^j_{i-1}}))$.
+Since $F_{X^j_{i-1}}\le x_i$, the inner maximum is always $x_i$, so the formula takes the minimum of two neighbours.
+On $[3,1,2]$ it gives $1$ at the second position, where one pass of bubble sort gives $2$.
+So as printed it is not a constructive abstraction of the corrected model.
+\lean{Examples.BubbleSort.printedMarginalRow_wrong}
+\end{counterexample}
+
+The related names are \leanname{Examples.BubbleSort.printedMarginalRow_succ}, \leanname{Examples.BubbleSort.printed_marginal_not_abstraction} and \leanname{Examples.BubbleSort.printedMarginalModel_not_abstraction}.
+
+The paper merges each column into one variable whose values are infinite sequences (Figure 5c) and replaces each sequence by its limit (Figure 5d).
+It gives no mechanisms for these models.
+It says only that the merged model is cyclic with an equilibrium and that the final model maps unsorted lists to sorted ones.
+The content of the last claim is the eventual constancy above.
+
+\section{Interpretability methods}\label{sec:ca-methods}
+\leanfile{CausalAbstraction/Methods/}
+
+Section 3 of the paper reads interpretability methods as instances of the definitions above.
+
+\subsection*{Modular features (Section 3.1)}
+\leanfile{CausalAbstraction/Methods/Features.lean}
+
+Individual neurons are often polysemantic, so the units of analysis may be directions, subspaces or nonlinear features.
+One definition covers them all.
+
+\begin{definition}[Modular features; Section 3.1]
+A set $\Psi$ of interventionals on a signature consists of \textbf{modular features} when, for some bijective translation $\tau$ onto a signature $\Sig^*$ whose variables all have two values, $\Psi$ is exactly the set of hard interventions on $\Sig^*$ pulled back along $\tau$ (Remark 29).
+\lean{IsModularFeatures}
+\end{definition}
+
+\begin{proposition}[Modular features form an intervention algebra]
+If $\Psi$ consists of modular features, then $\Psi$ is an intervention algebra.
+The neurons themselves are modular features, through the identity translation, when every neuron has two values.
+\lean{IsModularFeatures.isInterventionAlgebra}
+\end{proposition}
+
+The second statement is \leanname{isModularFeatures_neurons}, and the identity translation reaches exactly the hard interventions on neurons (\leanname{translatedAlgebra_refl}).
+
+\subsection*{Behavioral methods (Section 3.3)}
+\leanfile{CausalAbstraction/Methods/Behavioral.lean}, \leanfile{CausalAbstraction/Methods/Concepts.lean}
+
+Behavioral methods look only at inputs and outputs.
+
+\begin{definition}[LIME fidelity; Definition 49]
+LIME scores an interpretable model $\High$ against a black box $\Low$ by the average distance between their outputs on a finite neighbourhood $\Delta_x$ of inputs.
+\lean{limeFidelity}
+\end{definition}
+
+\begin{proposition}[LIME is an approximation score]
+Take the uniform distribution on $\Delta_x$, expectation as statistic and the output distance as similarity.
+If $\tau$ carries the output of $\Low$ to the output of $\High$, the score of Equation~\eqref{eq:ca-6} is the LIME fidelity.
+\lean{lime_eq_approximationScore}
+\end{proposition}
+
+\begin{definition}[Integrated gradients; Definition 50]
+For an output function $f$ of a hidden vector, a value $y$ and a baseline $y'$, the attribution of coordinate $i$ is
+\[
+\mathrm{IG}_i(y,y')=(y_i-y'_i)\int_0^1\frac{\partial f(\delta y+(1-\delta)y')}{\partial y_i}\,d\delta.
+\]
+\lean{integratedGradient}
+\end{definition}
+
+\begin{theorem}[Completeness of integrated gradients]
+For a continuously differentiable $f$, the attributions add up to the change of output:
+$\sum_i\mathrm{IG}_i(y,y')=f(y)-f(y')$.
+\lean{sum_integratedGradient}
+\end{theorem}
+
+The proof applies the fundamental theorem of calculus along the straight path from $y'$ to $y$.
+The path is \leanname{igPath}.
+
+\begin{proposition}[Remark 51: integrated gradients compute interventions]
+The output at the baseline is the output at $y$ minus the attributions: $f(y')=f(y)-\sum_i\mathrm{IG}_i(y,y')$.
+\lean{remark51}
+\end{proposition}
+
+\begin{theorem}[Remark 51 on a model]
+Let $\M$ be a recursive real-valued network, $x$ a base input and $x'$ a source input.
+Let the baseline be the hidden vector of the source run.
+If the output is continuously differentiable in the hidden vector, then the output of the interchange intervention $\IntInv(\M,\langle x'\rangle,\langle Y\rangle)$ on the base input equals the base output minus the integrated gradients.
+We assume continuous differentiability, which the completeness axiom needs.
+\lean{remark51_interchange}
+\end{theorem}
+
+The supporting facts are \leanname{interchange_eq_hiddenSetting} and the sanity check \leanname{squareNet_contDiff}, a three-neuron network whose output squares the hidden neuron.
+
+\begin{theorem}[Section 3.3.3: the causal effect of a concept]\label{thm:ca-concepts}
+CEBaB puts a concept $C$, such as the quality of food, and a sentiment classifier into one causal model.
+The paper marginalizes every variable except $C$ and the output $Y$ and obtains a model with one non-trivial mechanism.
+We prove this in general.
+Let $\M$ be recursive and let the marginalized model have a single solution under every intervention.
+Then the marginalized model is a constructive abstraction of $\M$ under the marginalization of $S$.
+For the two-variable model this holds when $C$ has a constant mechanism, as a root cause or an input does.
+The output mechanism is then $F_Y(c)=\mathrm{Proj}_Y(\Solve(\intv{\M}{c}))$.
+We assume the constant mechanism, which the paper leaves implicit.
+\lean{marginalModel_isConstructiveAbstraction}
+\end{theorem}
+
+The two-variable case is \leanname{pairModel_isConstructiveAbstraction}, with the model \leanname{marginalModel} and a concrete instance \leanname{ConceptExample.pairModel_output}.
+
+\subsection*{Activation patching and causal mediation (Section 3.4)}
+\leanfile{CausalAbstraction/Methods/Patching.lean}, \leanfile{CausalAbstraction/Methods/Mediation.lean}, \leanfile{CausalAbstraction/Methods/MediationRemark.lean}, \leanfile{CausalAbstraction/Methods/MediationExamples.lean}
+
+An \textbf{activation patch} runs a network on a base input while some hidden variables take the values they had on a source input.
+
+\begin{proposition}[Activation patching is interchange intervention]
+The patch of a set of hidden variables from a source input $s$ into a base input $b$ is the base input followed by the interchange intervention with source $s$ and the hidden variables as targets.
+\lean{activationPatch_eq}
+\end{proposition}
+
+The patch is \leanname{activationPatch}.
+
+\begin{definition}[Total, direct and indirect effect; Definition 52]
+Let $\M$ be a model, $G$ an additive group of outputs with a readout, $x,x'$ two inputs and $Z$ a set of mediator variables.
+The \textbf{total effect} compares the output on $x'$ with the output on $x$.
+The \textbf{direct effect} runs $x'$ while $Z$ keeps the value it has on $x$.
+The \textbf{indirect effect} runs $x$ while $Z$ takes the value it has on $x'$, and compares with the output on $x$.
+\lean{totalEffect}
+\end{definition}
+
+The other two are \leanname{directEffect} and \leanname{indirectEffect}.
+
+\begin{proposition}[Remark 53: complete mediation, behavioral form]
+Say there is \textbf{no direct effect} around $Z$ when, once $Z$ is fixed to a value that some input produces, the output no longer depends on the input.
+Then the indirect effect equals the total effect, the direct effect is zero, and the total effect is the sum of the direct and indirect effects.
+This replaces the graph condition ``no direct edge'' by a behavioral one.
+\lean{indirectEffect_eq_totalEffect}
+\end{proposition}
+
+The related names are \leanname{NoDirectEffect}, \leanname{directEffect_eq_zero} and \leanname{totalEffect_eq_direct_add_indirect}.
+
+Remark 53 splits the variables of a network into three cells: inputs $X$, a hidden vector $Z$ and outputs $Y$, with every other variable forgotten.
+Merging each cell into one variable gives a chain $X\to Z\to Y$.
+
+\begin{definition}[The chain model of Remark 53]
+Partition the variables of a network $\Low$ into an input cell, a hidden cell and an output cell, and forget the rest.
+The chain model $\High$ has three variables.
+$X$ keeps the default input of $\Low$.
+$Z$ is the hidden vector that $\Low$ computes on the input $x$.
+$Y$ is the output that $\Low$ computes when the input is $x$ and the hidden vector is fixed to $z$.
+The alignment merges each cell, with the identity as cell map.
+\lean{Mediation.chainModel}
+\end{definition}
+
+\begin{theorem}[The chain model abstracts the network]
+Suppose $\Low$ is recursive, the input variables have constant mechanisms and no variable outside the output cell reads an output variable.
+Suppose the cells are nonempty.
+Then the chain model is a constructive abstraction of $\Low$ in the Equation~\eqref{eq:ca-3} form of Definition~\ref{def:ca-constructive}.
+We assume these conditions, which the paper leaves implicit for a neural network.
+\lean{Mediation.chainModel_isConstructiveAbstraction}
+\end{theorem}
+
+The alignment is \leanname{Mediation.chainAlignment}.
+
+\begin{theorem}[Remark 53: the graph condition]\label{thm:ca-rem53}
+Consider the statements (1) the hidden vector \textbf{completely mediates}: for all inputs $x,x'$ the indirect effect equals the total effect, and (2) in the chain model there is no direct edge $X\to Y$.
+Statement (2) implies (1).
+If the readout is injective and every hidden value is produced by some input, then (1) implies (2), so the two are equivalent.
+The paper prints ``$X$ is not a child of $Y$'', and we read it as ``no direct edge from $X$ to $Y$'', following its figure.
+\lean{Mediation.remark53}
+\end{theorem}
+
+The two directions are \leanname{Mediation.completelyMediates_of_noDirectEdge} and \leanname{Mediation.noDirectEdge_of_completelyMediates}, with the definitions \leanname{Mediation.CompletelyMediates} and \leanname{Mediation.NoDirectEdge}.
+
+\begin{counterexample}[Remark 53: the converse and cancellation]\label{cex:ca-three-neuron}
+Take a network with one input neuron $x$ (default $0$), one hidden neuron $z$ and one output neuron, all real-valued.
+Every hypothesis of Remark 53 and of the abstraction theorem holds for every choice of the hidden and output mechanisms.
+Three choices show what the remark can and cannot say.
+\begin{center}\small
+\begin{tabular}{@{}lllp{6.2cm}@{}}
+\toprule
+Network & Hidden $z$ & Output $y$ & Behavior\\
+\midrule
+chain & $x$ & $z$ & No direct edge, complete mediation, every hidden value produced by an input.\\
+dead hidden neuron & $0$ & $z\cdot x$ & Indirect effect equals total effect for all inputs, yet $X$ is a parent of $Y$. The edge acts only at hidden values that no input produces.\\
+cancellation & $-x$ & $x+z$ & Direct effect $x'-x$ and indirect effect $x-x'$ cancel, so the total effect is $0$ for every pair of inputs, yet $X$ is a parent of $Y$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+So the converse of Remark 53 fails within the remark's hypotheses when a hidden value is never produced.
+A zero total effect does not rule out the edges.
+The dead-neuron network uses a product unit, and the paper does not fix which units a network may use.
+\lean{Mediation.ThreeNeuron.converse_fails}
+\end{counterexample}
+
+The other two are \leanname{Mediation.ThreeNeuron.effects_cancel} and \leanname{Mediation.ThreeNeuron.chainNet_remark53}.
+
+\begin{definition}[Path patching; Section 3.4.2]
+\textbf{Path patching} is a recursive interchange intervention of depth one.
+Receivers take the value they would have when the senders take their source values and the frozen variables keep their base values.
+\lean{pathPatch}
+\end{definition}
+
+\begin{proposition}[Path patching is recursive interchange]
+Every path patch is a recursive interchange intervention of depth one.
+\lean{pathPatch_isRecursiveInterchange}
+\end{proposition}
+
+\subsection*{Ablation (Section 3.5)}
+\leanfile{CausalAbstraction/Methods/Ablation.lean}
+
+An \textbf{ablation} replaces some hidden activations, for example by zeros, by mean values or by values from another input, and asks how behavior changes.
+
+\begin{definition}[Ablations]
+A \textbf{constant ablation} fixes every variable in a set $S$ to its value in a total setting $g$.
+Zero ablation takes $g=0$ and mean ablation takes $g$ to be the mean activation.
+Resample ablation is activation patching.
+\textbf{Severing connections} cuts a set of edges $G\to H$ so that the mechanism of $H$ reads the ablation value $g(G)$ instead of the actual value of $G$:
+$\mathcal I\langle F_H\rangle=v\mapsto F_H\bigl(\mathrm{Proj}_{G:(G,H)\notin C}(v)\cup\bigcup_{(G,H)\in C}\mathrm{Proj}_G(g)\bigr)$.
+\lean{constantAblation}
+\end{definition}
+
+The related names are \leanname{severConnections}, \leanname{severConnections_none} and \leanname{severConnections_all_into}.
+
+The paper reads every ablation study as an abstraction of $\Low$ by a three-variable \textbf{collider} $X\to Y\leftarrow Z$.
+The input $X$ has the inputs of $\Low$ as values.
+The bit $Z$ records whether the ablation happened.
+The output $Y$ has the mechanism $F_Y(x,z)$, which copies $\Low$ when $z=0$ and gives the behavior expected after ablation when $z=1$.
+The map $\tau$ reads the input and output off a low-level setting and sets $Z=1$ exactly when the ablated component differs from its value on the unablated run.
+The map $\omega$ sends inputs to inputs and the ablation to $Z:=1$.
+
+\begin{theorem}[The collider abstraction]\label{thm:ca-collider}
+Fix any output mechanism $F_Y$.
+On plain inputs, Equation~\eqref{eq:ca-3} holds when $F_Y(x,0)$ is the output of $\Low$ on $x$.
+On an ablated input $x$, Equation~\eqref{eq:ca-3} holds exactly when two things hold.
+The ablation changes the component, and the ablated output equals $F_Y(x,1)$.
+The first condition is implicit in the paper.
+If an ablation leaves the component unchanged on some input, $\tau$ reads $Z=0$ and the abstraction fails even when the output is the expected one.
+\lean{AblationStudy.collider_correspond_ablated_iff}
+\end{theorem}
+
+The plain-input statement is \leanname{AblationStudy.collider_correspond_input}, the model is \leanname{collider}, and the map is \leanname{AblationStudy.tau}.
+
+Concept erasure (Section 3.5.1) and sub-circuit analysis (Section 3.5.2) are the two instances that the paper discusses.
+In concept erasure the collider output gives the degraded behavior when the concept is erased on inputs where the degraded behavior is defined, and copies the network otherwise (\leanname{erasureMechanism}).
+In sub-circuit analysis the output copies the network when no connection is cut and gives the behavior of the circuit, or $\bot$ where it is undefined, when the connections outside the circuit are cut (\leanname{subcircuitMechanism}).
+
+\subsection*{Feature learning (Section 3.6)}
+\leanfile{CausalAbstraction/Methods/Features.lean}
+
+Several feature-learning methods are bijective translations that act on one block of neurons and leave the rest alone.
+
+\begin{definition}[Block translation; Section 3.6]
+A model has variables $R$ (the rest) and a block $B$ of neurons with values in $\beta$.
+Given a bijection $e\colon(B\to\beta)\simeq(B'\to\beta')$, the \textbf{block translation} is $\tau(v)=\mathrm{Proj}_{\Vars\setminus H}(v)\cup e(\mathrm{Proj}_H(v))$.
+It leaves the rest alone and translates the block into a block of features.
+\lean{blockTranslation}
+\end{definition}
+
+\begin{theorem}[Feature learning as bijective translation]
+Every block translation is an exact transformation as soon as every new variable has two values, and the features it reaches are modular features.
+\lean{blockTranslation_isExactTransformation}
+\end{theorem}
+
+The second statement is \leanname{blockTranslation_isModularFeatures}.
+
+\begin{theorem}[PCA, probes and distributed alignment search]
+Let $Q$ be an orthogonal matrix acting on a block of real neurons.
+The \textbf{rotation translation} $\tau(v)=\mathrm{Proj}_{\Vars\setminus H}(v)\cup Q^{\top}\mathrm{Proj}_H(v)$ gives an exact transformation of every model, and its coordinates are modular features.
+The three methods differ only in how they choose $Q$.
+For PCA the rows of $Q$ are the principal components of the activations.
+For a probe the first rows span the row space of the probe weights and the rest span its null space.
+For distributed alignment search $Q$ is learned so that distributed interchange interventions on the new coordinates match a high-level model.
+\lean{rotationTranslation_isExactTransformation}
+\end{theorem}
+
+The rotation is \leanname{rotation}, and the translation is \leanname{rotationTranslation}.
+
+\begin{counterexample}[Sparse autoencoders are not bijective onto the feature space]\label{cex:ca-sae}
+The paper says that a perfectly reconstructing sparse autoencoder is a bijective translation with the decoder as inverse.
+Suppose the decoder is linear, $n$ neurons feed $k>n$ features, and the decoder undoes the encoder.
+Then the encoder is a bijection onto its range only, and it can never reach every point of $\R^k$.
+So the claim is false for a linear decoder with more features than neurons.
+\lean{sae_encoder_not_surjective}
+\end{counterexample}
+
+The bijection onto the range is \leanname{saeTranslation}.
+
+\subsection*{Steering (Section 3.7)}
+\leanfile{CausalAbstraction/Methods/Steering.lean}
+
+\textbf{Activation steering} adds a fixed vector to some hidden activations.
+It is an interventional that adds a constant to the output of the old mechanism.
+It is neither hard nor soft, because the new mechanism depends on the old one.
+
+\begin{definition}[Steering]
+For a total setting $\delta$, the interventional $\mathrm{steer}(\delta)$ adds $\delta(X)$ to the output of the mechanism of every variable $X$.
+\lean{steer}
+\end{definition}
+
+\begin{proposition}[Steering composes additively and does not erase]
+$\mathrm{steer}(\delta)\fseq\mathrm{steer}(\delta')=\mathrm{steer}(\delta+\delta')$, and $\mathrm{steer}(0)=\id$.
+If $\delta(X)\ne0$ for some $X$, then steering twice differs from steering once.
+So steering does not satisfy the erasure law of Definition 16.
+\lean{steer_mul_self_ne}
+\end{proposition}
+
+The related results are \leanname{steer_mul} and \leanname{steer_zero}.
+The paper does not state these facts.
+
+\begin{proposition}[Interchange cannot move an input-invariant variable; Section 3.7]
+A variable is \textbf{input invariant} on a set of inputs when it takes the same value on all of them.
+If every target of an interchange intervention is input invariant and the base and sources are inputs, the interchange intervention leaves the solution unchanged.
+Steering the same variable can still change the output.
+A three-variable network $\mathrm{knob}$ shows both.
+So an analysis whose $\omega$ is defined only on interchange interventions cannot see such a knob, while an analysis defined on steering interventions can.
+\lean{solve_interchange_of_inputInvariant}
+\end{proposition}
+
+The definitions and the example are \leanname{IsInputInvariant}, \leanname{Knob.knob_interchange_no_effect} and \leanname{Knob.knob_steer_changes_output}.
+
+\section{Hypotheses we added and errors we found}\label{sec:ca-findings}
+
+The formalization found places where a statement needed a hypothesis or was wrong.
+The table lists each one with the result that fixes it.
+
+\begin{center}\small
+\begin{tabular}{@{}p{1.6cm}p{5.1cm}p{5.6cm}@{}}
+\toprule
+Where & What fails or is added & Lean\\
+\midrule
+Def.\ 8 & Acyclic models can have two solutions with infinitely many variables. & \leanname{acyclic_infinite_two_solutions}, \leanname{CausalModel.IsAcyclic.existsUnique_solution}\\
+Def.\ 9 & Hard interventions as functions collapse on one-valued variables. We use the syntax. & \leanname{hard_single_eq_one}, \leanname{hard_injective}\\
+Thm.\ 21 & The closure must contain the identity. We also assume two values per variable. & \leanname{not_isInterventionAlgebra_without_one}\\
+Lem.\ 19 & Proved with an order-free normal form instead of $\mathrm{Sort}\circ\mathrm{Collapse}$. & \leanname{interventionCon_iff}\\
+Def.\ 31 & Cell maps are functions on whole settings that read only their cell. & \leanname{Alignment}\\
+Sec.\ 2.6 & The printed network does not compute its closed form and mislabels an input. The closed form also gives wrong labels. & \leanname{Examples.PrintedNetwork.firstLogit_ne_closedForm}, \leanname{Examples.PrintedNetwork.printedNetwork_mislabels}\\
+Ex.\ 4 & The value-merge step is not a constructive abstraction. & \leanname{Examples.Example4.valueMerge_not_constructive}\\
+Ex.\ 5 & The values $\{0,10,20,\dots\}$ do not match the computation with last digits, and the uniform distribution on all naturals does not exist. We use pairs of digits. & \leanname{Examples.Example5.example5_score}\\
+Sec.\ 3.5 & The collider abstraction needs the ablation to change the component. & \leanname{AblationStudy.collider_correspond_ablated_iff}\\
+Sec.\ 3.6 & A linear-decoder SAE with $k>n$ is bijective only onto its range. & \leanname{sae_encoder_not_surjective}\\
+Sec.\ 2.7 & The printed model is cyclic, stalls on sorted input, and compares in two directions. & \leanname{Examples.BubbleSort.printed_not_acyclic}\\
+Fig.\ 5b & The printed recursion compares only neighbours. & \leanname{Examples.BubbleSort.printedMarginalRow_wrong}\\
+Def.\ 33 & The full definition needs every cell finite. & \leanname{Alignment.cell_finite_of_omega_surjective}\\
+Rem.\ 53 & The graph condition is equivalent to complete mediation only when every hidden value is produced and the readout is injective. & \leanname{Mediation.ThreeNeuron.converse_fails}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The following items of the paper are not formalized.
+Remarks 1 and 12 fix notation and terminology.
+Remark 35 on abstract interpretation names no claim to compare.
+The models of Figures 5c and 5d have no printed mechanisms.
+The logit difference and the KL divergence of Section 3.2 have no formula over settings of a deterministic model.
+Causal scrubbing (Section 3.5.3) is an algorithm that samples inputs at random, and the paper states no claim about it.
+Sparse feature selection with binary masks (Section 3.6.2) is a training procedure whose outputs are alignments, which we cover.
+Section 3.8 on training interpretable models is discussion.
+
+The formalization also connects this paper to others of the library.
+Exact transformations and constructive abstractions are the strict interpretations of the Wanderings chapter, and interchange intervention accuracy is $1$ exactly when an interchange study has zero defect.
+A transformer's residual stream is a causal model of this chapter, and patching a layer gives the source's logits.
+The bridge to the macro-noise framework of Zhu, Garrido Mejia and Janzing is in the chapter on constructive abstraction.
+\endgroup

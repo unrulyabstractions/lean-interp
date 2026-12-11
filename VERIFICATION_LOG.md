@@ -263,3 +263,7 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
   statements transcribed from docstrings and STATUS files. Cross-chapter `\cref` labels are undefined in standalone
   builds. UNVERIFIED: pages of bridges 4-9, 11-18, findings 2-10, external 2-4, introduction 1-2 not viewed;
   `\cref` targets in the full build; Lean statements not re-read where STATUS was the only source.
+## 2026-12-10 paper chapters causal-abstraction and constructive-abstraction (worktree paper-causal)
+- WHAT: paper/chapters/causal-abstraction.tex (20 pp) and constructive-abstraction.tex (17 pp), plus notation.tex macros.
+- HOW: standalone builds via `make -C paper chapter CH=...` (no `!` errors, no undefined refs); every cited \lean/\leanname last component checked against a parsed declaration list from LeanInterp (causal 268 names, constructive 187; all found, `expectation` confirmed by grep); em dash / `---` grep empty; banned-connective grep empty; markdown `**` converted to \textbf; pages viewed as PNG at 70 dpi (constructive 1, 6, 16; causal 1, 18).
+- RESULT: VERIFIED for the above. UNVERIFIED: remaining Overfull hboxes (mostly long \leanfile paths and Lean names in the log, not read individually); pages not viewed; mathematical fidelity of each statement against the paper not independently re-audited; no Lean build run.
