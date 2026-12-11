@@ -71,6 +71,7 @@ their naturality, the pentagon and the triangle. -/
 def ParaIsBicategory (M : Type u₁) [Category.{v₁} M] [MonoidalCategory M] (C : Type u₂)
     [Category.{v₂} C] [MonoidalLeftAction M C] : Prop :=
   ∃ b : Bicategory.{v₁, max u₁ v₂, u₂} (ParaObj M C),
-    ∀ X Y : ParaObj M C, HEq (b.homCategory X Y) (ParaHom.instCategory : Category.{v₁} (ParaHom M X.obj Y.obj))
+    ∀ X Y : ParaObj M C,
+      HEq (b.homCategory X Y) (ParaHom.instCategory : Category.{v₁} (ParaHom M X.obj Y.obj))
 
 end LeanInterp.CategoricalCybernetics
