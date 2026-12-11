@@ -60,6 +60,21 @@ instance instHomAddCommMonoid (V W : Euclid) : AddCommMonoid (V ⟶ W) :=
 @[simp] theorem snd_apply (x : (V ⊗ W : Euclid)) :
     (snd V W).toFun x = (WithLp.ofLp x).2 := rfl
 
+/-- The first projection on a pair. -/
+@[simp] theorem fst_toLp (v : V) (w : W) : (fst V W).toFun (WithLp.toLp 2 (v, w)) = v := rfl
+
+/-- The second projection on a pair. -/
+@[simp] theorem snd_toLp (v : V) (w : W) : (snd V W).toFun (WithLp.toLp 2 (v, w)) = w := rfl
+
+/-- The product of two maps on a pair. -/
+@[simp] theorem tensorHom_toLp (f : T ⟶ V) (g : U ⟶ W) (t : T) (u : U) :
+    (f ⊗ₘ g).toFun (WithLp.toLp 2 (t, u)) = WithLp.toLp 2 (f.toFun t, g.toFun u) := rfl
+
+/-- The sum of two maps out of a product, on a pair. -/
+theorem add_toLp (f g : (V ⊗ W : Euclid) ⟶ T) (v : V) (w : W) :
+    (f + g).toFun (WithLp.toLp 2 (v, w)) =
+      f.toFun (WithLp.toLp 2 (v, w)) + g.toFun (WithLp.toLp 2 (v, w)) := rfl
+
 /-- Pairing, on points. -/
 @[simp] theorem lift_apply (f : T ⟶ V) (g : T ⟶ W) (t : T) :
     (lift f g).toFun t = WithLp.toLp 2 (f.toFun t, g.toFun t) := rfl
