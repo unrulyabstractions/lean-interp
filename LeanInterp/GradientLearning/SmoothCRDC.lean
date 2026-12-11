@@ -164,7 +164,9 @@ theorem reverse_lift (f : U ⟶ V) (g : U ⟶ W) :
 theorem reverse_toUnit (V : Euclid) : reverse (toUnit V) = 0 := by
   refine hom_ext_prod fun v w ↦ ?_
   have h : (toUnit V).toFun = fun _ ↦ 0 := rfl
-  simp [h]
+  change ContinuousLinearMap.adjoint (fderiv ℝ (toUnit V).toFun v) w = 0
+  rw [h]
+  simp
 
 /-- **Smooth maps are a Cartesian reverse differential category** (Example 2.8), for the axioms
 RD.1 to RD.5. The reverse derivative is `R[f](x, w) = (D f(x))ᵀ w`. -/

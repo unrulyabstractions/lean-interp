@@ -36,6 +36,7 @@ plain explanation, and every result cites the paper's numbering.
 | Bradley and Vigneaux, *The Magnitude of Categories of Texts Enriched by Language Models* (arXiv:2501.06662) | `TextMagnitude` | `LeanInterp/TextMagnitude.lean` |
 | Rios-Sialer, *Category-Theoretic Wanderings into Interpretability* (2025), sections 5 to 7 | `Wanderings` | `LeanInterp/Wanderings.lean` |
 | Rios-Sialer, *The Homogenization Problem in LLMs: Towards Meaningful Diversity in AI Safety* | `Homogenization` | `LeanInterp/Homogenization.lean` |
+| Fong, Spivak and Tuyéras, *Backprop as Functor* (arXiv:1711.10455), and Cruttwell et al., *Categorical Foundations of Gradient-Based Learning* (arXiv:2103.01931) | `GradientLearning` | `LeanInterp/GradientLearning.lean` |
 | Standard RL-for-LLM theory (no single paper): Gibbs variational principle, DPO, policy gradients, GRPO, bridged to Bradley and Vigneaux's language model | `RLForLLM` | `LeanInterp/RLForLLM.lean` |
 | Skalse et al., *Defining and Characterizing Reward Hacking* (arXiv:2209.13085), Karwowski et al., Zhuang and Hadfield-Menell, Laidlaw et al., Manheim and Garrabrant, Everitt et al., Gao et al. (seven papers on reward hacking and Goodhart's law) | `RewardHacking` | `LeanInterp/RewardHacking.lean` |
 | Smithe, *Mathematical Foundations for a Compositional Account of the Bayesian Brain* (arXiv:2212.12538), core: Bayesian inversion and Bayesian lenses, with *Bayesian Updates Compose Optically* (arXiv:2006.01631) | `BayesianLenses` | `LeanInterp/BayesianLenses.lean` |

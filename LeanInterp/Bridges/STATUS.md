@@ -553,3 +553,11 @@ two are in `TextMagnitude`.
 Not stated: that `E[R]` is the only fixed point of the reward-free backup that equals `R` on
 terminal texts. The composites above are evaluated only from the guess `0` (with reward) and the
 guess `R` (reward-free).
+
+## Gradient learning and the transformer
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| The residual stream after `k` layers of a `ResidualLM` is the composite of the first `k` layers as parametrised functions (`ParaFn`), evaluated at the weights | `ParametrisedLM.stage_eq_chainFn` | `GradientLearningTransformer.lean` | proved |
+| Gradient descent on the whole transformer is backpropagation through its layers | none | none | open: needs the layers as smooth `ParaMap`s between Euclidean spaces |
+| A policy-gradient step of `RLForLLM` as a gradient-descent learner | none | none | not stated: the score-function identity is one-dimensional and has no `ParaMap` form here |

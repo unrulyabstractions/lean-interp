@@ -66,11 +66,9 @@ theorem fderiv_quadraticError (bt bp : ℝ) (k : WithLp 2 (ℝ × ℝ)) :
   have e : quadraticError.toFun = fun y ↦ (ℓ y) ^ 2 / 2 := by
     funext y
     simp [quadraticError, ofPair, hℓ]
-    rfl
   rw [e]
   erw [h.fderiv, smul_clm_apply]
   simp [hℓ]
-  rfl
 
 /-- The derivative of the dot product at `(b_t, b_p)` is `k ↦ b_p k₁ + b_t k₂`. -/
 theorem fderiv_dotProduct (bt bp : ℝ) (k : WithLp 2 (ℝ × ℝ)) :

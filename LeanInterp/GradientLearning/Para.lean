@@ -21,6 +21,8 @@ because the paper's relation does not give a well defined functor to learners: s
 `GradientDescent.lean`, `Counterexample.lean`.
 -/
 
+open scoped ContDiff
+
 namespace LeanInterp.GradientLearning
 
 open WithLp
@@ -30,18 +32,18 @@ section Smoothness
 variable {V W : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-theorem contDiff_fst' : ContDiff ℝ ⊤ (fun x : WithLp 2 (V × W) ↦ x.fst) :=
+theorem contDiff_fst' : ContDiff ℝ ∞ (fun x : WithLp 2 (V × W) ↦ x.fst) :=
   (WithLp.fstL 2 ℝ V W).contDiff
 
-theorem contDiff_snd' : ContDiff ℝ ⊤ (fun x : WithLp 2 (V × W) ↦ x.snd) :=
+theorem contDiff_snd' : ContDiff ℝ ∞ (fun x : WithLp 2 (V × W) ↦ x.snd) :=
   (WithLp.sndL 2 ℝ V W).contDiff
 
-theorem contDiff_toLp' : ContDiff ℝ ⊤ (fun x : V × W ↦ (toLp 2 x : WithLp 2 (V × W))) :=
+theorem contDiff_toLp' : ContDiff ℝ ∞ (fun x : V × W ↦ (toLp 2 x : WithLp 2 (V × W))) :=
   (prodContinuousLinearEquiv 2 ℝ V W).symm.contDiff
 
 theorem contDiff_toLp_pair {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] {f : X → V}
-    {g : X → W} (hf : ContDiff ℝ ⊤ f) (hg : ContDiff ℝ ⊤ g) :
-    ContDiff ℝ ⊤ (fun x ↦ (toLp 2 (f x, g x) : WithLp 2 (V × W))) :=
+    {g : X → W} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) :
+    ContDiff ℝ ∞ (fun x ↦ (toLp 2 (f x, g x) : WithLp 2 (V × W))) :=
   contDiff_toLp'.comp (hf.prodMk hg)
 
 end Smoothness
@@ -61,7 +63,7 @@ variable {A B C D : Euclid}
 /-- The function `a ↦ I(p, a)` that a parameter `p` picks out. -/
 def eval (I : ParaMap A B) (p : I.Param) (a : A) : B := I.map.toFun (toLp 2 (p, a))
 
-theorem eval_smooth (I : ParaMap A B) : ContDiff ℝ ⊤ (fun x : I.Param × A ↦ I.eval x.1 x.2) :=
+theorem eval_smooth (I : ParaMap A B) : ContDiff ℝ ∞ (fun x : I.Param × A ↦ I.eval x.1 x.2) :=
   I.map.smooth.comp contDiff_toLp'
 
 /-- **Identity** parametrised function: no parameters, the identity map. -/

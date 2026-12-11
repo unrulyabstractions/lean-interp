@@ -43,3 +43,10 @@ built in a finite MDP that meets every printed hypothesis.
 |---|---|---|---|
 | Skalse et al. | Theorem 2 and Corollary 3 fail for a set of two policies. They need the policies' occupancy vectors to be non-collinear. | `printed_theorem2_fails_in_mdp`, `printed_corollary3_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
 | Karwowski et al. | Theorem 1 fails for every angle in `(π/2, π]`, with the projection onto `span Ω` of the paper. The counterexample is in the one-state MDP. If the projection is read onto the direction space of the affine hull instead, it covers only `θ = π`. | `karwowski_theorem1_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
+
+## Gradient-based learning
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Cruttwell et al. | Example 3.4 prints the reverse derivative of quadratic error with its two components swapped. The first component should be `α (b_t − b_p)`. Example 4.1 uses the correct sign. | `quadraticError_reverse`, `quadraticError_reverse_ne_printed` | [STATUS](../LeanInterp/GradientLearning/STATUS.md) |
+| Fong, Spivak and Tuyéras | Reparametrising by a differentiable bijection does not give equivalent learners, so the functor of Theorem III.2 is not well defined on their quotient. Cruttwell et al. remark on this; we prove it. | `ParaMap.not_learner_equiv_of_rescaling` | [STATUS](../LeanInterp/GradientLearning/STATUS.md) |

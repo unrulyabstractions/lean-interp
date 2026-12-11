@@ -20,6 +20,8 @@ This gives the functor `NNet → Para` of Proposition IV.2. Composed with gradie
 * `NNet.learner_append`: and so a concatenated network trains as the composite of the learners.
 -/
 
+open scoped ContDiff
+
 namespace LeanInterp.GradientLearning
 
 open WithLp
@@ -47,7 +49,7 @@ noncomputable abbrev projA {m : ℕ} (i : Fin m) : EuclideanSpace ℝ (Fin m) �
 
 /-- **The parametrised function of a layer** (Section IV, Proposition IV.2). The activation
 function `σ` must be smooth. -/
-noncomputable def layerMap {m n : ℕ} (σ : ℝ → ℝ) (hσ : ContDiff ℝ ⊤ σ)
+noncomputable def layerMap {m n : ℕ} (σ : ℝ → ℝ) (hσ : ContDiff ℝ ∞ σ)
     (C : Finset (Fin m × Fin n)) : ParaMap (euclidean m) (euclidean n) where
   Param := layerParam C
   map := ⟨fun x ↦ toLp 2 (layerOutput σ C x.fst x.snd), by
@@ -76,14 +78,14 @@ def append {m k n : ℕ} : NNet m k → NNet k n → NNet m n
 
 /-- **The parametrised function of a network** (Proposition IV.2): the composite of the
 parametrised functions of its layers. -/
-noncomputable def paraMap (σ : ℝ → ℝ) (hσ : ContDiff ℝ ⊤ σ) :
+noncomputable def paraMap (σ : ℝ → ℝ) (hσ : ContDiff ℝ ∞ σ) :
     {m n : ℕ} → NNet m n → ParaMap (euclidean m) (euclidean n)
   | _, _, nil n => ParaMap.id (euclidean n)
   | _, _, layer C rest => (layerMap σ hσ C).comp (rest.paraMap σ hσ)
 
 /-- **Concatenation goes to composition** (Proposition IV.2). The parametrised function of
 `N ++ N'` is `N ∗ N'`, up to reparametrisation. -/
-theorem paraMap_append (σ : ℝ → ℝ) (hσ : ContDiff ℝ ⊤ σ) {m k n : ℕ} (N : NNet m k)
+theorem paraMap_append (σ : ℝ → ℝ) (hσ : ContDiff ℝ ∞ σ) {m k n : ℕ} (N : NNet m k)
     (N' : NNet k n) :
     ((N.append N').paraMap σ hσ).Equiv ((N.paraMap σ hσ).comp (N'.paraMap σ hσ)) := by
   induction N with
@@ -95,7 +97,7 @@ theorem paraMap_append (σ : ℝ → ℝ) (hσ : ContDiff ℝ ⊤ σ) {m k n : �
 /-- **A network is trained compositionally.** The learner of a concatenation of networks is the
 composite of the learners of the two parts: backpropagation through the layers (Section IV and
 Theorem III.2). -/
-theorem learner_append (e : ErrorFn) (ε : ℝ) (σ : ℝ → ℝ) (hσ : ContDiff ℝ ⊤ σ) {m k n : ℕ}
+theorem learner_append (e : ErrorFn) (ε : ℝ) (σ : ℝ → ℝ) (hσ : ContDiff ℝ ∞ σ) {m k n : ℕ}
     (N : NNet m k) (N' : NNet k n) :
     (((N.append N').paraMap σ hσ).learner e ε).Equiv
       (((N.paraMap σ hσ).learner e ε).comp ((N'.paraMap σ hσ).learner e ε)) :=

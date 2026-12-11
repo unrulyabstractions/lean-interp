@@ -28,6 +28,7 @@ graph LR
   RL["RLForLLM"]
   RH["RewardHacking"]
   HO["Homogenization<br/>(Rios-Sialer)"]
+  GL["GradientLearning<br/>(Fong et al., Cruttwell et al.)"]
   EX["External libraries<br/>(AI4SLT, RL theory, TorchLean)"]
 
   W --- |WanderingsGeiger*| G
@@ -50,6 +51,7 @@ graph LR
   BV --- |LLMPolicy*| RL
   RL --- |RewardHackingOccupancy| RH
   RH --- |Everitt diagrams| G
+  LM --- |GradientLearningTransformer| GL
   EX --- |ExternalSLT| G
   HO --- |HomogenizationGeneration, Magnitude| BV
   HO --- |HomogenizationTilt, RLHF*| RL
