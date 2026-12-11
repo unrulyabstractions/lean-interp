@@ -2,8 +2,9 @@
 
 This folder is not tied to one paper. It formalizes standard results of RL for LLMs (the
 Gibbs variational principle behind RLHF, DPO, policy-gradient estimators and GRPO) on finite
-response sets. It reuses `Common.Information` (`klDiv`, `IsProbabilityVector`) and, in the
-bridge `Bridges/LLMPolicy.lean`, `Common.MDP`.
+response sets. It reuses `Common.Information` (`klDiv`, `IsProbabilityVector`) and, for the
+MDP results, `Common.MDP`. The bridge to Bradley and Vigneaux's language model is
+`Bridges/LLMPolicy*.lean` (rows in `Bridges/STATUS.md`).
 
 No `sorry`, no new axiom. Sources: Rafailov et al., *Direct Preference Optimization* (2023) for
 DPO; Williams (1992) for the score-function identity; Shao et al., *DeepSeekMath* (2024) for
@@ -35,6 +36,11 @@ GRPO. The statements are ours; no code was ported.
 | Same example: LOO estimate equals the true gradient | `loo_example`, `example_gradient` | proved |
 | Performance-difference lemma `J(π') - J(π) = ∑ ρ^{π'} A^π` (Kakade and Langford 2002) | `FiniteMDP.performance_difference`, `FiniteMDP.value_sub_value_eq_discountedSum` | proved |
 | Sanity: two-state chain, switching beats staying by `2/3` | `FiniteMDP.performance_difference_sanity` | proved |
+| TRPO/PPO surrogate `L_π(π')`, and its PPO (importance ratio) form | `FiniteMDP.surrogate`, `FiniteMDP.surrogate_eq_ratio_form` | proved (ratio form needs `π > 0`) |
+| Exact gap: `J(π') - L_π(π') = ∑ (ρ^{π'} - ρ^π) δ` | `FiniteMDP.value_sub_surrogate` | proved |
+| Visit counts of `ℓ¹`-close policies are `α γ / (1-γ)²` close | `FiniteMDP.l1_visitCount_sub_le`, `l1_pow_sub_le` | proved |
+| TRPO bound `|J(π') - L_π(π')| ≤ γ ε α² / (1-γ)²` (Schulman et al. 2015, Thm 1; `α = 2 TV`) | `FiniteMDP.trust_region_bound` | proved |
+| Sanity: two-state chain, hypotheses hold with `ε = 1`, `α = 2`, returns differ | `FiniteMDP.trust_region_sanity` | proved |
 
 The std result is for groups of size `G = 2` only. For `G = 2` the normalized advantage is the
 sign of the reward difference, so the estimator follows reward ranks. We did not prove the
