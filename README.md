@@ -50,6 +50,7 @@ plain explanation, and every result cites the paper's numbering.
 | Ghani, *A Category Theoretic Approach to Compositional Approximation in Game Theory* (arXiv:2509.20932) | `ApproximateGames` | `LeanInterp/ApproximateGames.lean` |
 | Bakirtzis, Savvas and Topcu, *Categorical Semantics of Compositional Reinforcement Learning* (arXiv:2208.13687, JMLR 26) | `CompositionalRL` | `LeanInterp/CompositionalRL.lean` |
 | Behavior dynamics (our own layer, not a paper): forking mass, spontaneous-misalignment bound, Pinsker inertia, stability of xenoreproduction, interpretability bounds on alteration, for one behavior `b : Y → [0,1]`; builds on Homogenization (Rios-Sialer), Bigelow et al. (arXiv:2412.07961) | `BehaviorDynamics` | `LeanInterp/BehaviorDynamics.lean` |
+| Dhor and Chen, *Intrinsic Structure: Spectral Identifiability for Mechanistic Interpretability* (arXiv:2608.10172): the forward pass as a controlled system, finite Koopman realisations, coordinate-free spectra, the modal-principal dissociation, spectral identifiability conditional on named classical lemmas, the minimax lower bound | `SpectralIdentifiability` | `LeanInterp/SpectralIdentifiability.lean` |
 
 Each paper's folder has a `STATUS.md`. It maps every definition and result of the paper to its
 Lean name and says whether the result is proved, open or out of scope.

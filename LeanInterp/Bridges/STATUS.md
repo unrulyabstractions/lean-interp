@@ -723,6 +723,7 @@ extension of the language-model bridge to multi-token responses.
 | MDP policy chain is a `B ℕ ⥤ DStoch` system; stationary distribution is an invariant subsystem | `FunctorialDynamicsMDP.lean` | proved |
 | `ResidualLM` is a non-autonomous system, causal masking is a natural transformation | `FunctorialDynamicsTransformer.lean` | proved |
 | Ames `DiscreteLyapunov` gives Wang `LyapunovData`, stability and convergence | `FunctorialDynamicsLyapunov.lean` | proved (forward direction only) |
+| Dhor and Chen's depth recurrence with fixed controls is a Wang non-autonomous system; the transition from depth `0` is the trajectory; a finite Koopman realisation makes the dictionary `Ψ` a natural transformation to the lifted linear recurrence (`koopmanLift`, `lift_commutes`, `depthSystem_map_zero`, sanity `quadratic_lift_two`) | `FunctorialDynamicsSpectral.lean` | proved |
 
 ## Hallucination rates and learning in the limit
 

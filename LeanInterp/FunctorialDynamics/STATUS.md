@@ -51,3 +51,9 @@ Note on Ex 4.12: the sublevel filter equals the usual neighbourhood filter only 
 ## UNVERIFIED
 
 The independent `verifier` agent had not run when this was written.
+
+## Shared code and bridges
+
+* `Bridges/FunctorialDynamicsSpectral.lean`: Dhor and Chen's depth recurrence is a
+  `nonAutonomous` system, and a finite Koopman realisation is a natural transformation to the
+  lifted linear recurrence.

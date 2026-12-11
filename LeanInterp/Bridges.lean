@@ -66,6 +66,7 @@ import LeanInterp.Bridges.FunctorialDynamicsLyapunov
 import LeanInterp.Bridges.BehaviorDynamics
 import LeanInterp.Bridges.BehaviorDynamicsLyapunov
 import LeanInterp.Bridges.IdentifiabilityGeiger
+import LeanInterp.Bridges.FunctorialDynamicsSpectral
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
