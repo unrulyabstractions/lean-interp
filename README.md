@@ -13,6 +13,8 @@ Lean 4 formalizations of the theory of mechanistic interpretability, built on Ma
 
 Each paper has a `STATUS.md` in its folder. It maps every definition and result of the paper to its Lean name and says whether the result is proved.
 
+Related work: other Lean 4 projects adjacent to ours are listed in [`docs/RELATED_WORK.md`](docs/RELATED_WORK.md). Three of them are pinned as submodules in [`external/`](external/README.md), for reference only.
+
 ## Building
 
 ```
