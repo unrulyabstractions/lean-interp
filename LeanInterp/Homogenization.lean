@@ -7,6 +7,11 @@ import LeanInterp.Homogenization.Examples
 import LeanInterp.Homogenization.AppendixB
 import LeanInterp.Homogenization.Escort
 import LeanInterp.Homogenization.PlugIn
+import LeanInterp.Homogenization.AxisProperties
+import LeanInterp.Homogenization.AxisCovariance
+import LeanInterp.Homogenization.AxisWhitening
+import LeanInterp.Homogenization.AxisExamples
+import LeanInterp.Homogenization.AxisTilt
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -28,4 +33,9 @@ precise readings.
 * `Escort`: the escort power mean family of Appendix B.5.
 * `PlugIn`: the plug-in estimate of the expected deviance is biased.
 * `AppendixB`: consistency in the limit and the convex hull test.
+* `AxisProperties`: linear and affine independence of the axes; invariances of the deviance and
+  the profile entropy under negating, permuting and duplicating axes.
+* `AxisCovariance`: covariance of axes, the covariance matrix and its rank.
+* `AxisWhitening`: the whitened (Mahalanobis) deviance and its affine invariance.
+* `AxisExamples`, `AxisTilt`: counterexamples on a few responses.
 -/

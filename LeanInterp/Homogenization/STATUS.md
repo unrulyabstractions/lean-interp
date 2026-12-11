@@ -90,6 +90,43 @@ Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Ts
 Import depth: the core folder is at most 9 local modules deep. The bridges reach 10 (the
 estimator, through `ExternalSLT`).
 
+## Ideal properties of a behavior characterization
+
+Not a claim of the paper. Section 5 warns that a duplicated or negated axis changes the profile.
+We ask which properties the axes of `B : Y → [0,1]^n` should have: should they be uncorrelated, or
+linearly independent? Files `AxisProperties.lean`, `AxisCovariance.lean`, `AxisWhitening.lean`,
+`AxisExamples.lean`, `AxisTilt.lean`.
+
+| Question | Lean name | File | Status |
+|---|---|---|---|
+| Re-encodings: reindex, permute, duplicate axis `k`, negate axis `k` in place | `reindexAxes`, `permuteAxes`, `duplicateAxisAt`, `negateAxisAt`, `duplicateAxisAt_zero` | `AxisProperties.lean` | defined; `duplicateAxisAt` with `n = 1` is `duplicateAxis` |
+| Linear independence does not exclude a negated copy: for nonconstant `b`, `b` and `1 - b` are linearly independent | `LinearlyIndependentAxes`, `negateAxis_linearlyIndependent`, `evenSplit_nonconstant` | `AxisProperties.lean` | proved, sanity check |
+| A duplicated axis is linearly dependent | `duplicateAxis_not_linearlyIndependent` | `AxisProperties.lean` | proved |
+| Affine independence on a set `S` of responses (`{1, b₁, …, bₙ}` linearly independent on `S`) iff no axis is an affine function of the others on `S` | `AffinelyIndependentAxes`, `affinelyIndependentAxes_iff` | `AxisProperties.lean` | proved, for nonempty `S` |
+| Affine independence excludes duplicated, negated and affinely rescaled copies | `not_affinelyIndependentAxes_of_affine_copy`, `duplicateAxis_not_affinelyIndependent`, `negateAxis_not_affinelyIndependent` | `AxisProperties.lean` | proved |
+| Affine independence is satisfiable | `indicatorAxes_affinelyIndependent` | `AxisProperties.lean` | sanity check |
+| Covariance, independence of two axes (`E[φ(f)ψ(g)] = E[φ(f)]E[ψ(g)]` for all `φ, ψ`), covariance matrix | `covariance`, `AxesIndependent`, `covMat`, `covarianceMatrix`, `covariance_eq_sub` | `AxisCovariance.lean` | defined, proved |
+| 2a. Under a point mass every pair of axes has covariance `0` | `covariance_pure`, `covarianceMatrix_pure` | `AxisCovariance.lean` | proved |
+| 2b. Uncorrelated under `P` but correlated under `tiltPMF P r t` | `tilt_correlates_axes` (`cornerAxes`, `cornerReward`, `t = log 2`: covariance `0`, then `1/25`) | `AxisTilt.lean` | counterexample |
+| Independent axes are uncorrelated; the corner axes are independent | `covariance_eq_zero_of_axesIndependent`, `cornerAxes_independent` | `AxisCovariance.lean`, `AxisTilt.lean` | proved, sanity check |
+| 2c. `b` symmetric about `1/2` is uncorrelated with `4(b - 1/2)²` | `covariance_centered_square` | `AxisCovariance.lean` | proved |
+| 2c. Uncorrelated does not imply independent: `b = (0, 1/2, 1)` on three uniform responses | `symmetricAxes_symmetric`, `symmetricAxes_uncorrelated`, `centeredSquare_not_independent` | `AxisExamples.lean` | counterexample |
+| 3. Deviance, expected deviance and its variance are invariant under negating an axis | `localDeviance_negateAxisAt`, `expectedDeviance_negateAxisAt` | `AxisProperties.lean` | proved |
+| 3. Deviance, expected deviance, variance and profile entropy are invariant under permuting axes | `localDeviance_permuteAxes`, `expectedDeviance_permuteAxes`, `profileEntropy_permuteAxes` | `AxisProperties.lean` | proved |
+| 3. Profile entropy is not invariant under negation | `negate_changes_profileEntropy` (in place, `(1/4,1/4)` to `(3/4,1/4)`); `negate_changes_profile_not_responses` (appended copy) | `AxisExamples.lean`, `Axes.lean` | counterexample |
+| 3. Duplicating axis `k` gives `∂'² = (n ∂² + θ_k²)/(n+1)`; unchanged iff `θ_k² = ∂²` | `localDeviance_duplicateAxisAt_sq`, `localDeviance_duplicateAxisAt_eq_iff` | `AxisProperties.lean` | proved, for `n > 0` |
+| 3. With `n = 2` duplication changes the deviance | `duplicate_changes_deviance` (`twoRareAxes`, `θ = (3/4, -1/4)`) | `AxisExamples.lean` | counterexample |
+| 4. Covariance rank is unchanged by duplicating, negating or permuting an axis | `covarianceRank`, `covarianceRank_duplicateAxisAt`, `covarianceRank_negateAxisAt`, `covarianceRank_permuteAxes`, `covarianceRank_reindexAxes` | `AxisCovariance.lean` | proved |
+| 4. Covariance rank is `0` iff every response in the support scores the default, iff `E[∂] = 0` | `covarianceRank_eq_zero_iff`, `covarianceRank_eq_zero_iff_expectedDeviance` | `AxisCovariance.lean` | proved (`n > 0` for the second) |
+| 4. The even split has rank `1`, and so does its duplicate, while `exp H` goes from `1` to `2` | `evenSplit_covarianceRank`, `evenSplit_duplicate_covarianceRank` | `AxisExamples.lean` | sanity check |
+| 5. Whitened deviance `√((B(y) - d)ᵀ Σ₀⁻¹ (B(y) - d))`, `Σ₀` the covariance under a fixed `P₀`, `d` the default of `P` | `whitenedNorm`, `whitenedDeviance`, `behaviorWhitenedDeviance` | `AxisWhitening.lean` | defined |
+| 5. Invariant under every invertible affine re-encoding `B ↦ A B + c` (`Σ₀ ↦ A Σ₀ Aᵀ`, `d ↦ A d + c`) | `whitenedNorm_affine`, `whitenedDeviance_affine`, `covMat_affine`, `meanVec_affine` | `AxisWhitening.lean`, `AxisCovariance.lean` | proved, for `IsUnit A.det` |
+| 5. Instances: negating and permuting axes | `whitenedDeviance_negateAxisAt`, `whitenedDeviance_permuteAxes` | `AxisWhitening.lean` | proved |
+| 5. Zero exactly at the default when `Σ₀` is positive definite | `whitenedNorm_eq_zero_iff` | `AxisWhitening.lean` | proved |
+| 5. `n = 2`, `Σ₀ = [[2/9, 1/9], [1/9, 2/9]]` (positive definite, not diagonal), `∂_w = √2`, kept by a shear | `stairAxes_covarianceMatrix`, `stairAxes_posDef`, `stairAxes_whitenedDeviance`, `shear_isUnit_det`, `stairAxes_shear_whitenedDeviance` | `AxisWhitening.lean` | sanity check |
+| Duplication under whitening (`n` to `n + 1` axes makes `Σ₀` singular; a pseudo-inverse version) | none | none | stated, open |
+| Whether the covariance rank or affine independence should replace `exp H` as the paper's effective number of axes | none | none | open (a modelling choice, not a theorem) |
+
 ## Gaps and ambiguities
 
 1. **Eq. 12 on the profile, not on the default.** In the PDF Eq. 12 carries an overline
