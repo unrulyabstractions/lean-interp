@@ -20,6 +20,7 @@ Main declarations:
 * `discountedSum`: the series `∑ₜ γᵗ Kᵗ v`.
 * `summable_discounted_term`: the series converges.
 * `discountedSum_eq`: it satisfies `w = v + γ K w`.
+* `summable_of_pow_mulVec_eq_zero`: an absorbed chain gives a finite sum, for any `γ`.
 * `eq_discountedSum_of_fixedPoint`: any solution of that equation is the series.
 -/
 
@@ -68,12 +69,13 @@ theorem summable_discounted_term {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1
   rw [abs_mul, abs_of_nonneg (pow_nonneg hγ₀ t)]
   exact mul_le_mul_of_nonneg_left (abs_pow_mulVec_le hK hv t s) (pow_nonneg hγ₀ t)
 
-/-- **The fixed-point equation.** The discounted sum satisfies `w = v + γ K w`: collect the
-reward now, then discount the expected value one step later. -/
-theorem discountedSum_eq {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {K : Matrix S S ℝ}
-    (hK : K ∈ rowStochastic ℝ S) {v : S → ℝ} {B : ℝ} (hv : ∀ s, |v s| ≤ B) (s : S) :
+/-- **The fixed-point equation, from convergence alone.** If the series converges at every
+state, then it satisfies `w = v + γ K w`: collect the reward now, then discount the expected
+value one step later. This version needs no bound `γ < 1`: it also covers an undiscounted sum
+that is finite because the chain is absorbed. -/
+theorem discountedSum_eq_of_summable {γ : ℝ} {K : Matrix S S ℝ} {v : S → ℝ}
+    (summ : ∀ s, Summable fun t : ℕ => γ ^ t * (K ^ t *ᵥ v) s) (s : S) :
     discountedSum γ K v s = v s + γ * (K *ᵥ discountedSum γ K v) s := by
-  have summ := summable_discounted_term hγ₀ hγ₁ hK hv
   have step : ∀ t : ℕ, γ ^ (t + 1) * (K ^ (t + 1) *ᵥ v) s
       = γ * ∑ s', K s s' * (γ ^ t * (K ^ t *ᵥ v) s') := fun t => by
     rw [pow_succ' K t, ← mulVec_mulVec, pow_succ' γ t]
@@ -92,6 +94,23 @@ theorem discountedSum_eq {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {K : M
   simp only [pow_zero, one_mul, pow_zero, Matrix.one_mulVec, step]
   rw [tsum_mul_left, swap]
   rfl
+
+/-- **The fixed-point equation.** The discounted sum satisfies `w = v + γ K w`. -/
+theorem discountedSum_eq {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {K : Matrix S S ℝ}
+    (hK : K ∈ rowStochastic ℝ S) {v : S → ℝ} {B : ℝ} (hv : ∀ s, |v s| ≤ B) (s : S) :
+    discountedSum γ K v s = v s + γ * (K *ᵥ discountedSum γ K v) s :=
+  discountedSum_eq_of_summable (summable_discounted_term hγ₀ hγ₁ hK hv) s
+
+/-- **A chain that is absorbed gives a finite sum.** If `K ^ T v = 0`, then `Kᵗ v = 0` for
+`t ≥ T`, so the series has finitely many nonzero terms and converges for every `γ`. -/
+theorem summable_of_pow_mulVec_eq_zero (γ : ℝ) {K : Matrix S S ℝ} {v : S → ℝ} {T : ℕ}
+    (h : K ^ T *ᵥ v = 0) (s : S) :
+    Summable fun t : ℕ => γ ^ t * (K ^ t *ᵥ v) s := by
+  refine summable_of_ne_finset_zero (s := range T) fun t ht => ?_
+  have hT : T ≤ t := by simpa using ht
+  have : K ^ t *ᵥ v = 0 := by
+    rw [show t = (t - T) + T by omega, pow_add, ← mulVec_mulVec, h, mulVec_zero]
+  simp [this]
 
 /-- **Uniqueness.** A vector `w` with `w = v + γ K w` is the discounted sum. The difference of
 two solutions `d` satisfies `d = γ K d`, hence `d = γᵗ Kᵗ d`, which tends to `0`. -/

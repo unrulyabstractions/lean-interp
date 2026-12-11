@@ -6,6 +6,7 @@ import LeanInterp.Common.Spectral
 import LeanInterp.Common.GraphLaplacian
 import LeanInterp.Common.LinearSCM
 import LeanInterp.Common.MDP
+import LeanInterp.Common.MDPEpisodic
 import LeanInterp.Common.LanguageModel
 
 -- The root file only gathers imports, so it has no copyright header.
@@ -33,7 +34,8 @@ defined once. Files in `LeanInterp/Common/` import only Mathlib.
   interventions, and Stiefel matrices for linear abstraction maps.
 * `MDP`: finite Markov decision processes: policies, discounted value and Q functions, the Bellman
   equations, the occupancy measure, and expected return as `⟨occupancy, reward⟩`.
-  `MDPDiscounted` holds the discounted-series analysis behind it.
+  `MDPDiscounted` holds the discounted-series analysis behind it, and `MDPEpisodic` the undiscounted
+  value of an absorbed (episodic) policy.
 * `LanguageModel`: a transformer as a residual stream with layers and a softmax readout
   (`ResidualLM`), its causal masking and the decomposition of its logits into layer writes.
 -/
