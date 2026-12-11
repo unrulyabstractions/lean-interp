@@ -14,8 +14,5 @@ import LeanInterp.External
 import LeanInterp.ValueIterationOptics
 import LeanInterp.BayesianLenses
 import LeanInterp.GradientLearning
-<<<<<<< HEAD
 import LeanInterp.CategoricalLyapunov
-=======
 import LeanInterp.LearningInTheLimit
->>>>>>> 2e8c786 (Learning in the limit: languages, presentations, generation in the limit (Basic.lean))
