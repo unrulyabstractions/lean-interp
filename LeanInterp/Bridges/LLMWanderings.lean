@@ -124,6 +124,15 @@ theorem scaled_nextProb_ne (prompt : List A) (c c' : Option A)
   · have := Real.exp_eq_one_iff _ |>.1 (by linarith : Real.exp _ = 1)
     exact h (by linarith)
 
+/-- **Top-1 does not see the doubling.** If the logits of a prompt have a unique maximum, any
+top-1 selector gives the same token for the model and for its doubled version. -/
+theorem top1_scaled {g : NextTokenDistribution (Option A) → Option A} (hg : IsArgmax g)
+    (prompt : List A) (b : Option A) (hb : ∀ c, c ≠ b → m.logits prompt c < m.logits prompt b) :
+    g (mechanism (scaled m) prompt) = g (mechanism m prompt) := by
+  rw [top1_eq_of_unique_max m hg prompt b hb,
+    top1_eq_of_unique_max (scaled m) hg prompt b fun c hc ↦ by
+      rw [logits_scaled]; have := hb c hc; simp only [Pi.add_apply]; linarith]
+
 /-- **Top-1 cannot see the doubling; the text metric can.** Doubling the logits keeps the top-1
 token wherever there is a unique largest logit. But there is a text `x` and a symbol `d` for
 which the text distance `d(x, xd)` differs between the two models. -/

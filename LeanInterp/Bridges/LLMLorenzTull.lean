@@ -164,7 +164,7 @@ theorem forward_eq_nextKernel :
   refine (PMF.pure_bind _ _).trans (PMF.ext fun c ↦ ?_)
   rfl
 
-/-! ### The abstractions -/
+/-! ### Both models answer `next` alike -/
 
 /-- The answer of the internal model to the query `next` is the forward pass. -/
 theorem sem_next_internal :

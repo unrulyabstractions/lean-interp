@@ -158,3 +158,18 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
 - BROKEN, then fixed: `StopMaximizesWorstCase` was vacuous (unnormalized reward set). Now stated over `normalizedRewards`. Fix verified by build only; not re-verified by the verifier.
 - Known weaker items: `worstCase_eq_objective` is a per-step closed form; `IsRewardHacking` omits the r-correlation requirement; Proposition 3's added hypothesis has no Lean counterexample; no MDP-level sanity instance for `theorem1_mdp` or `theorem5_1_mdp`; 23 style warnings remain (8 show, 6 unused Fintype in Goodhart, 5 long lines, 4 flexible simp). UNVERIFIED: fork-written files by anyone other than the verifier.
 - Readability review (fresh reviewer, 4 files): 10 findings; vacuity, wrong names, year, docstring overclaims fixed. STATUS section order (1,3,5,6,7,2,4) not fixed.
+## 2026-12-10: Transformer language model (`Common/LanguageModel.lean`, `Bridges/LLM*` except `LLMPolicy*`)
+- WHAT: `ResidualLM` and its bridges to Bradley-Vigneaux (`LLMTextMagnitude`), Geiger (`LLMGeiger*`), Wanderings
+  (`LLMWanderings`, `LLMWanderingsAblation`), Zhu (`LLMZhu`) and Lorenz-Tull (`LLMLorenzTull`).
+- HOW (independent verifier at 5f79895): full `lake build` green; grep for sorry/admit/native_decide/axiom empty;
+  `#print axioms` on 50 STATUS names and a sweep of 480 declarations (standard three only); all STATUS names resolve;
+  docstrings present, no line over 100, no em dashes; faithfulness read of each proved row. RESULT: VERIFIED except
+  the top-1 row.
+- Findings fixed: the top-1 row claimed more than was proved; added `top1_scaled` and the unique-maximum condition.
+  Stale names in the `LLMZhu` docstring. STATUS intro now lists all files. Readability reviewer (3 files) fixes:
+  "additive" not "linear" unembedding, direct-attribution wording, a wrong cell docstring, a repeated section header.
+  Fixes were built but not re-reviewed: UNVERIFIED for re-review.
+- Not done from the readability review: renaming `LanguageModel.lean`, `Explains`, `Stage`; Bool encoding of token
+  types; folding `sem_next_*` helpers. UNVERIFIED for readability.
+- Known weak points: `LLMLorenzTull` abstractions are near-trivial (they restate `forward_eq_nextKernel`);
+  `exists_factorization` is trivially satisfiable; Geiger exactness is local to prompts where it holds.

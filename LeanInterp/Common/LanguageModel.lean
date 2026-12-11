@@ -6,7 +6,7 @@ import Mathlib
 Mechanistic interpretability reads a transformer as a **residual stream**. Every token position
 carries a vector. The input layer writes the embedding of the token into it. Each layer reads the
 stream at the positions up to and including the current one, computes an update, and adds the
-update to the stream at the current position. At the end, a linear **unembedding** turns the
+update to the stream at the current position. At the end, an additive **unembedding** turns the
 stream at the last position into one score (a logit) per next symbol, and a softmax turns the
 scores into a probability distribution.
 
@@ -78,7 +78,7 @@ structure ResidualLM (A : Type*) [Fintype A] (H : Type*) [AddCommMonoid H] where
   /-- Layer `l` as a mechanism. Given the stream at its input, from position `0` to the current
   position, it returns the vector it adds at the current position. -/
   layer : Fin depth → List H → H
-  /-- The unembedding: a linear map from a stream vector to one score per next symbol. -/
+  /-- The unembedding: an additive map from a stream vector to one score per next symbol. -/
   unembed : H →+ (Option A → ℝ)
 
 namespace ResidualLM
@@ -157,8 +157,8 @@ theorem stage_eq_sum_writes (s : ℕ → H) (l i : ℕ) :
   | succ l ih => rw [stage_succ, ih, sum_range_succ, add_assoc]
 
 /-- **The logits are a sum of contributions.** The logits of a prompt are the unembedding of
-the input vector plus the unembedding of the write of each layer. Each term is one source of an
-attribution graph. -/
+the input vector plus the unembedding of the write of each layer. Each term is the direct
+contribution of one layer; the terms are not independent, since later layers read earlier writes. -/
 theorem logits_eq_sum_writes (prompt : List A) :
     m.logits prompt =
       m.unembed (m.inputStream prompt (lastPosition prompt)) +

@@ -29,7 +29,7 @@ what an exact abstraction of the internals of a transformer says about that metr
 * `exactAt_self`: a sanity instance. Every transformer is an exact abstraction of itself with the
   identity alignment, so the hypotheses are met in a non-degenerate case.
 
-The statement is the strongest one the exactness hypothesis supports. It is local: exactness at
+The statement is local: exactness at
 a prompt controls the next-symbol distribution at that prompt. It says nothing at prompts where
 the abstraction is not exact. The distance `d(x, y)` multiplies next-symbol probabilities along
 the prompts between `x` and `y`, so it needs exactness at each of them.
@@ -153,7 +153,7 @@ noncomputable def selfExplains : (selfAlgorithm m n).Explains m n where
     have hsome : some (v .logits) = some (w .logits) := this
     exact (Option.some.inj hsome).symm
 
-/-- In the identity alignment, the cell of a high-level variable is that variable. -/
+/-- In the identity alignment, each low-level variable's cell is itself. -/
 theorem selfExplains_cell (XL XH : Var m.depth n) :
     (selfExplains m n).align.cell XL = some XH ↔ XL = XH :=
   Option.some_inj

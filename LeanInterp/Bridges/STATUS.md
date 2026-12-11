@@ -307,8 +307,8 @@ Barbarossa, *Abstraction networks* (`AbstractionNetworks`). The shared linear SC
 `ResidualLM` (in `Common/LanguageModel.lean`) is a transformer with a residual stream: an
 embedding, `depth` layers that each read the stream prefix and write a vector at the current
 position, and a linear unembedding followed by a softmax. `Geiger` is Geiger et al., *Causal
-abstraction*. `BV` is Bradley and Vigneaux. Names are in `Bridges.LLMTextMagnitude` and
-`Bridges.LLMGeiger`.
+abstraction*. `BV` is Bradley and Vigneaux. Names are in `Bridges.LLMTextMagnitude`,
+`Bridges.LLMGeiger`, `Bridges.LLMWanderings`, `Bridges.LLMZhu` and `Bridges.LLMLorenzTull`.
 
 | Bridge | Lean name | File | Status |
 |---|---|---|---|
@@ -325,7 +325,7 @@ abstraction*. `BV` is Bradley and Vigneaux. Names are in `Bridges.LLMTextMagnitu
 | Two transformers with exact abstractions onto the same algorithm and input have the same next-symbol law there; if exact at every prompt between `x` and `y`, the same text distance `d(x, y)` | `nextProb_eq_of_exactAt`, `dist_eq_of_exactAt` | `LLMGeigerAbstraction.lean` | proved; local to the prompts where the abstraction is exact |
 | Non-degenerate instance: a transformer is an exact abstraction of itself under the identity alignment | `exactAt_self` | `LLMGeigerAbstraction.lean` | sanity check |
 | The transformer is a Wanderings mechanism: its observations are next-token distributions, and the explanation target is the BV one | `LLMWanderings.mechanism`, `targetExplanation` | `LLMWanderings.lean` | proved (reuses `TextMagnitudeWanderings`) |
-| Top-1 (Eq. 7.4) is the argmax of the logits; it cannot see a rescaling of the logits that changes the BV text distance | `isArgmax_logit`, `top1_eq_of_unique_max`, `scaled_text_distance_ne`, `exampleModel_scaled_distance_ne` | `LLMWanderings.lean` | proved; counterexample |
+| Top-1 (Eq. 7.4) is the argmax of the logits; with a unique maximum it cannot see a doubling of the logits, which changes the BV text distance | `isArgmax_logit`, `top1_eq_of_unique_max`, `top1_scaled`, `scaled_text_distance_ne`, `exampleModel_scaled_distance_ne` | `LLMWanderings.lean` | proved; counterexample |
 | The logit is the sum of the layer writes' contributions; with a feature factorization (assumed) it is a sum of attribution edges (Eq. 7.13), and pruning changes it by the pruned edges | `logit_eq_sum_contribution`, `logit_eq_sum_attributionEdge`, `logit_pruning_error` | `LLMWanderings.lean` | proved given `hfactor`; the factorization is a modelling choice, and `exists_factorization` shows it is satisfiable, not that features exist |
 | Direct ablation of a layer (Fig. 10): the defect residual is the largest total-variation shift of a next-token distribution | `directAblation_defect` | `LLMWanderingsAblation.lean` | proved |
 | Direct and causal ablation agree for the last layer and differ for an earlier one | `logits_ablatedModel_last`, `directAblation_ne_causalAblation` | `LLMWanderingsAblation.lean` | proved; counterexample |

@@ -29,7 +29,7 @@ probe reading by `δ` (`shiftConcept`).
 * `concept_edit_wellDefined`: with the complement `q` that records the part of the logits the
   concept does not explain, the edit is well-defined, and every implementation moves the logits by
   `δ • β` (`logits_of_implementation`). The macro model has zero defect (`concept_edit_closes`).
-* `exampleProbe_ill_defined`, `exampleProbe_wellDefined`: a two-dimensional instance in which
+* `planeModel_ill_defined`, `planeModel_wellDefined`: a two-dimensional instance in which
   both hypotheses hold.
 
 The identification of the edited hidden vector with the state of an SCM, and of the prompt with
