@@ -729,7 +729,7 @@ extension of the language-model bridge to multi-token responses.
 | Claim | Lean name | File | Status |
 |---|---|---|---|
 | Generation in the limit (Kleinberg-Mullainathan game of `LearningInTheLimit`) implies generation with finite error (Panigrahi, Wei, Zhang), after repairing repeated outputs | `LearningInTheLimitHallucinationRates.finiteError_of_generates`, `generatableFiniteError_of_generatableInTheLimit` | `LearningInTheLimitHallucinationRates.lean` | proved |
-| The converse for classes of infinite languages (the adversary may or may not repeat strings) | `LearningInTheLimitHallucinationRates.HallucinationConverse` | same | open |
+| The converse for classes of infinite languages (the adversary may or may not repeat strings) | `LearningInTheLimitHallucinationRates.HallucinationConverse` | same | proved as `hallucinationConverse` in `LearningInTheLimitKM.lean` |
 | The error rate `err` of Kalai et al. for the uniform model over the first `t` steps of a run equals the error fraction `\|W_t\| / t` | `stepSetting`, `errRate_stepSetting` | `HallucinationRatesKalai.lean` | proved |
 | Kalai et al.'s lower bound on `err` (IIV misclassification) versus the dependence of the achievable rate on the collection | none | none | analogy only: the two explanations of hallucination are not shown to imply one another |
 | `LearningInTheLimit` contrastive generation versus rate-`β` generation | none | none | analogy only: contrastive presentations change the input, the rate changes the success criterion; no precise link |

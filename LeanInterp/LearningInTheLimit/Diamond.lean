@@ -24,8 +24,9 @@ have infinite support. Three small classes separate the criteria.
 * `UUSClass`, `CtrIdClasses`, `TxtIdClasses`, `CtrGenClasses`, `TxtGenClasses`.
 * `ctrIdClasses_subset_ctrGenClasses`, `ctrIdClasses_subset_txtIdClasses`,
   `txtIdClasses_subset_txtGenClasses`: the unconditional inclusions.
-* `KleinbergMullainathanTheorem`: the cited theorem that every UUS class is in `TxtGen`. It is
-  an **open item** here, stated as a `Prop`.
+* `KleinbergMullainathanTheorem`: the cited theorem that every UUS class is in `TxtGen`, stated
+  as a `Prop`. It is proved in `Bridges/LearningInTheLimitKM.lean` from the theorem of
+  `HallucinationRates`.
 * `ctrGenClasses_subset_txtGenClasses`: `CtrGen ⊆ TxtGen`, conditional on that theorem.
 * `diamond`: Theorem 6.23, conditional on that theorem for the single inclusion
   `CtrGen ⊆ TxtGen`. All strictness and incomparability claims are proved outright.
@@ -51,8 +52,9 @@ def CtrGenClasses : Set (Set (Set ℕ)) := {C | UUSClass C ∧ CtrGeneratable C}
 def TxtGenClasses : Set (Set (Set ℕ)) := {C | UUSClass C ∧ TxtGeneratable C}
 
 /-- **Kleinberg and Mullainathan (2024), Theorem 3.7 of the paper.** Every countable class with
-uniformly unbounded support is generatable from texts. This is a cited result. We do not prove it
-here, so it appears as a hypothesis wherever it is needed. -/
+uniformly unbounded support is generatable from texts. This file takes it as a
+hypothesis. `Bridges/LearningInTheLimitKM.lean` proves it
+(`kleinbergMullainathanTheorem`). -/
 def KleinbergMullainathanTheorem : Prop := ∀ C : Set (Set ℕ), UUSClass C → TxtGeneratable C
 
 /-! ### Inclusions -/
@@ -119,6 +121,7 @@ theorem ctrGenClasses_subset_txtGenClasses (hKM : KleinbergMullainathanTheorem) 
 
 /-! ### The disjoint pair -/
 
+/-- The odd numbers form an infinite set. -/
 theorem infinite_odds : {n : ℕ | Odd n}.Infinite :=
   Set.infinite_of_injective_forall_mem (f := fun n : ℕ => 2 * n + 1)
     (fun a b h => by simpa using h) fun n => ⟨n, rfl⟩
@@ -156,6 +159,7 @@ theorem disjointPair_separation :
 
 /-! ### Punctured supports -/
 
+/-- The positive numbers form an infinite set. -/
 theorem infinite_positives : positives.Infinite :=
   Set.infinite_of_injective_forall_mem (f := fun n : ℕ => n + 1)
     (fun a b h => by simpa using h) fun n => by simp [positives]

@@ -33,7 +33,7 @@ open LeanInterp
 
 variable {U : Type*}
 
-open scoped Classical
+attribute [local instance] Classical.propDecidable
 
 /-- The list `l` with every repeat removed: each element is kept at its first occurrence. -/
 def dedupFold [DecidableEq U] (l : List U) : List U :=
@@ -189,7 +189,7 @@ theorem generatableInTheLimit_of_generatableFiniteError [Infinite U] {C : Set (S
       ← HallucinationRates.mem_prefixList]
     exact Iff.rfl
   refine ⟨?_, fun hmem => hc.2 ((hset _).1 ?_)⟩
-  · show G.out (dedupFold (LearningInTheLimit.streamPrefix e n)) ∈ K
+  · change G.out (dedupFold (LearningInTheLimit.streamPrefix e n)) ∈ K
     rw [hout]; exact hc.1
   · rw [← hout]; exact hmem
 
@@ -198,7 +198,8 @@ theorem hallucinationConverse : HallucinationConverse :=
   fun _ hinf h => generatableInTheLimit_of_generatableFiniteError hinf h
 
 /-- **Kleinberg and Mullainathan (2024), Theorem 3.7 of the contrastive paper.** Every countable
-class of infinite sets of naturals is generatable in the limit from texts. It follows from
+class of infinite sets of naturals, each nonempty and not all of `ℕ`, is generatable in the limit
+from texts. It follows from
 `HallucinationRates.kmCountable` (non-repeating enumerations) and the converse bridge. -/
 theorem kleinbergMullainathanTheorem : LearningInTheLimit.KleinbergMullainathanTheorem :=
   fun _ hC => generatableInTheLimit_of_generatableFiniteError hC.2.2
