@@ -35,3 +35,16 @@ is built from a countable set.
   generator; see `LeanInterp/LearningInTheLimit/GenerationCountable.lean` if present.
 * Remark 6.20: not formalized.
 * The identification side of Table 1 (not in `TxtId`, not in `CtrId`) is in the diamond file.
+## Angluin, Gold and robustness (`Angluin.lean`, `Robust.lean`)
+
+| Paper item | Lean name | Status |
+|---|---|---|
+| Thm 3.5 Gold, informants | `gold_informant` | proved (countable class) |
+| Thm 3.6 Angluin, sufficiency | `txtIdentifiable_zero_of_tellTale` | proved |
+| Thm 3.6 Angluin, necessity | `tellTale_of_txtIdentifiable_zero` (locking sequences: `exists_lockingSequence`) | proved, needs a countable domain |
+| Thm 3.6 iff | `txtIdentifiable_zero_iff_tellTale` | proved |
+| `(k+1)`-TxtId implies `k`-TxtId | `TxtIdentifiable.mono_budget` | proved |
+| Thm 7.2 text fragility | `coSingleton_not_txtIdentifiable_one` | proved |
+| Cor 7.5(b) small holes | `not_txtIdentifiable_of_small_holes` | proved |
+| Thm 7.3 co-singleton in Fin-CtrId | `coSingleton_finCtrIdentifiable`, `algorithm1_eventually` | proved (tie-break arbitrary) |
+| Example 7.4 trace | `trace_absenceCounts`, `trace_algorithm1` | proved by `decide` |
