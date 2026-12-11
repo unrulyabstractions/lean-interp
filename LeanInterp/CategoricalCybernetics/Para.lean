@@ -18,8 +18,13 @@ Composition collects the parameters in a tensor product. The paper obtains a bic
 * `ParaHom.id`, `ParaHom.comp`: identities and 1-composition (Definition 2, items 1 and 3).
 * `ParaHom.Cell`: the 2-cells (item 4), with vertical composition `Cell.vcomp` and identity
   `Cell.refl`, and horizontal composition `Cell.hcomp`.
-* `ParaHom.reparam`: the reparametrisation `r_* φ` of Remark 3, and `ParaHom.reparam_comp`,
-  which says reparametrising two cells and composing is composing and reparametrising.
+* `ParaHom.reparam`: the reparametrisation `r_* φ` of Remark 3. Its compatibility with
+  composition, `ParaHom.reparam_comp`, is in `ParaLaws.lean`, with the associativity and unit laws.
+  This file does not prove the bicategory axioms.
+
+Notation: `m ⊙ₗ X` is the action (written `m • X` in prose), `⊵ₗ` and `⊴ₗ` apply a map to the
+parameter and to the object, `αₗ` is the associator of the action and `λₗ` its unitor.
+Composition is diagrammatic: `φ.comp ψ` runs `φ` first.
 -/
 
 open CategoryTheory MonoidalCategory MonoidalLeftAction

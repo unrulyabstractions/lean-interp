@@ -122,8 +122,8 @@ selection relation accepts in the context of the game. -/
 def equilibria (G : OpenGame Ω Ω' X S Y R) (h : X) (k : Y → R) : Set Ω :=
   {ω | (ω, G.context h k) ∈ G.sel}
 
-/-- **Reparametrise a game** along a lens of strategy profiles, keeping a selection relation on
-the new profiles. -/
+/-- **Reparametrise a game** along a lens of strategy profiles. The old selection relation is
+discarded and replaced by `ε` on the new profiles. -/
 def reparam (G : OpenGame Ω Ω' X S Y R) {Q Q' : Type u} (r : Lens Q Q' Ω Ω')
     (ε : SelRel Q Q') : OpenGame Q Q' X S Y R := ⟨ε, G.lens.reparam r⟩
 
