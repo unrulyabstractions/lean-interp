@@ -3,13 +3,31 @@ import LeanInterp.Bridges.HomogenizationXenoConnection
 /-!
 # Bridge: when xeno-reproduction overshoots on a binary axis (Rios-Sialer, Appendix A)
 
-Appendix A reweights a base model `P₀` by `exp(β r)`, where the stray reward `r` (Eq. A.7) is
-the deviance of a response from the base default behavior (Eq. A.8). The mean stray reward
+Appendix A reweights a base model `P₀` by `exp(β r)` (Eq. A.8), where the stray reward `r`
+(Eq. A.7) is the deviance of a response from the base default behavior. The mean stray reward
 rises with `β` (`strayReward_mean_mono`). The expected deviance from the moving default, the
-`E[∂]` column of Table A.1, can fall (`reoriented_deviance_not_mono`). This file says exactly
-when it falls on one binary axis.
+`E[∂]` column of Table A.1, can fall (`reoriented_deviance_not_mono`). We call a fall of a
+deviance statistic measured from the moving default an **overshoot**. This file says exactly
+when the expected deviance overshoots on one binary axis.
 
-Take one axis whose score is `0` or `1`, with base share `μ₀ ∈ (0, 1/2)` of the score `1`. A
+## Notation
+
+These names are shared by the three `HomogenizationOvershoot*` files.
+
+* `P` is the base model `P₀` and `B` the behavior characterization.
+* The stray reward `r` is `localDeviance P B`: the deviance of a response from the default of `P`.
+* The reweighted model `P_β` is `tiltPMF P (localDeviance P B) β`. The paper calls `β` a
+  temperature. It multiplies the reward, so we call it a strength.
+* The deviance from the moving default, `∂_β`, is `localDeviance (tiltPMF P r β) B`. Its mean is
+  `expectedDeviance (tiltPMF P r β) B` and its mean square is
+  `meanSqDeviance (tiltPMF P r β) B`.
+* The disruption `ρ_s(P_β)` is `disruptionScore P (tiltPMF P r β) B`: the distance between the
+  reweighted default and the base default (Eq. A.2).
+
+## The binary axis
+
+Take one axis whose score is `0` or `1`. Its base share `μ₀ = defaultBehavior P B 0` is the base
+probability of the score `1`. Let `μ₀ ∈ (0, 1/2)`. A
 response scoring `1` has stray reward `1 − μ₀`. A response scoring `0` has stray reward `μ₀`. So
 the reweighting multiplies the odds of a `1` by `e^{β (1 − 2 μ₀)}`, and the reweighted share is
 
@@ -18,7 +36,7 @@ the reweighting multiplies the odds of a `1` by `e^{β (1 − 2 μ₀)}`, and th
 The share rises from `μ₀` to `1`. It crosses `1/2` at the **overshoot threshold**
 `β* = log((1 − μ₀)/μ₀) / (1 − 2μ₀)` and reaches the mirror share `1 − μ₀` at `2β*`. The expected
 deviance `E_β[∂] = 2 s_β (1 − s_β)` (the Gini-Simpson index) therefore rises up to `β*`, falls
-after it, returns to its base value at `2β*`, ends below it past `2β*`, and tends to `0`.
+after it, returns to its base value at `2β*`, stays below it after `2β*`, and tends to `0`.
 
 ## Main declarations
 
@@ -77,7 +95,8 @@ theorem binaryShare_strictMono (hμ0 : 0 < μ) (hμ1 : μ < 1 / 2) : StrictMono 
     (binaryShare_den_pos hμ0 (by linarith) b)]
   nlinarith [mul_lt_mul_of_pos_left hE hk]
 
-/-- At the threshold the odds factor is `(1 − μ)/μ`, the inverse of the base odds. -/
+/-- At the threshold the odds factor `e^{β* (1 − 2μ)}` is `(1 − μ)/μ`, the inverse of the base
+odds. -/
 theorem exp_overshootThreshold (hμ0 : 0 < μ) (hμ1 : μ < 1 / 2) :
     exp (overshootThreshold μ * (1 - 2 * μ)) = (1 - μ) / μ := by
   have hc : 1 - 2 * μ ≠ 0 := by linarith
@@ -133,12 +152,14 @@ theorem tendsto_binaryShare_atTop (hμ0 : 0 < μ) (hμ1 : μ < 1 / 2) :
   rw [binaryShare, eq_div_iff hd.ne', sub_mul, div_mul_cancel₀ _ hd.ne']
   ring
 
-/-- The Gini-Simpson index `2 s (1 − s)` rises strictly on `[0, 1/2]`. -/
+/-- The Gini-Simpson index `2 s (1 − s)` rises strictly: `a < b ≤ 1/2` gives a smaller value
+at `a`. -/
 theorem gini_lt_of_lt_of_le_half {a b : ℝ} (hab : a < b) (hb : b ≤ 1 / 2) :
     2 * a * (1 - a) < 2 * b * (1 - b) := by
   nlinarith
 
-/-- The Gini-Simpson index `2 s (1 − s)` falls strictly on `[1/2, 1]`. -/
+/-- The Gini-Simpson index `2 s (1 − s)` falls strictly: `1/2 ≤ a < b` gives a smaller value
+at `b`. -/
 theorem gini_lt_of_half_le_of_lt {a b : ℝ} (ha : 1 / 2 ≤ a) (hab : a < b) :
     2 * b * (1 - b) < 2 * a * (1 - a) := by
   nlinarith
@@ -171,7 +192,7 @@ theorem binaryDeviance_two_threshold (hμ0 : 0 < μ) (hμ1 : μ < 1 / 2) :
   ring
 
 /-- **Past twice the threshold the expected deviance is below its base value.** -/
-theorem binaryDeviance_lt_zero_of_gt (hμ0 : 0 < μ) (hμ1 : μ < 1 / 2) {β : ℝ}
+theorem binaryDeviance_lt_base_of_gt (hμ0 : 0 < μ) (hμ1 : μ < 1 / 2) {β : ℝ}
     (hβ : 2 * overshootThreshold μ < β) : binaryDeviance μ β < binaryDeviance μ 0 := by
   have hpos := overshootThreshold_pos hμ0 hμ1
   rw [← binaryDeviance_two_threshold hμ0 hμ1]
@@ -193,7 +214,8 @@ end Share
 section Model
 
 /-- On a binary axis the tilt factor is affine in the score:
-`e^{β r(y)} = e^{β μ} (1 + (e^{β (1 − 2μ)} − 1) z)` with `z` the score of `y`. -/
+`e^{β r(y)} = e^{β μ} (1 + (e^{β (1 − 2μ)} − 1) z)`, with `z` the score of `y` and
+`μ = defaultBehavior P B 0`. -/
 theorem exp_stray_binary {Y : Type*} [Finite Y] (P : PMF Y) (B : BehaviorCharacterization Y 1)
     (hB : IsBinaryAxis B) (β : ℝ) (y : Y) :
     exp (β * localDeviance P B y) = exp (β * defaultBehavior P B 0) *
@@ -222,6 +244,7 @@ theorem defaultBehavior_tilt_binary (P : PMF Y) (B : BehaviorCharacterization Y 
   set p : Y → ℝ := fun y => (P y).toReal with hp
   set E := exp (β * (1 - 2 * μ))
   set Z := tiltNorm p (localDeviance P B) β
+  -- The normalizer `Z` is `e^{βμ} (μ E + 1 − μ)`, with `E` the odds factor.
   have hsum1 : ∑ y, p y = 1 := (isProbabilityVector_pmf P).2
   have hsumz : ∑ y, p y * B.score y 0 = μ := by
     rw [hμ, defaultBehavior, expectation_eq_sum]
@@ -232,6 +255,7 @@ theorem defaultBehavior_tilt_binary (P : PMF Y) (B : BehaviorCharacterization Y 
       rw [hexp y]; ring
     simp only [Z, tiltNorm, hterm, sum_add_distrib, ← mul_sum, hsum1, hsumz]
     ring
+  -- Each term of the share is `e^{βμ} E / Z` times `p y z y`, because `z² = z`.
   have hnum : ∀ y, tilt p (localDeviance P B) β y * B.score y 0 =
       exp (β * μ) * E / Z * (p y * B.score y 0) := fun y => by
     have hz : (1 + (E - 1) * B.score y 0) * B.score y 0 = E * B.score y 0 := by
@@ -240,6 +264,7 @@ theorem defaultBehavior_tilt_binary (P : PMF Y) (B : BehaviorCharacterization Y 
     calc p y * (exp (β * μ) * (1 + (E - 1) * B.score y 0)) / Z * B.score y 0
         = exp (β * μ) * ((1 + (E - 1) * B.score y 0) * B.score y 0) * p y / Z := by ring
       _ = _ := by rw [hz]; ring
+  -- Sum the terms, then cancel `e^{βμ}`.
   simp only [hnum, ← mul_sum, hsumz]
   rw [hZ, mul_div_mul_left _ _ (exp_pos _).ne', binaryShare]
   ring
@@ -252,8 +277,8 @@ theorem expectedDeviance_tilt_binary (P : PMF Y) (B : BehaviorCharacterization Y
       binaryDeviance (defaultBehavior P B 0) β := by
   rw [expectedDeviance_binary _ B hB, defaultBehavior_tilt_binary P B hB, binaryDeviance]
 
-/-- **The mean stray reward of the reweighted model** is `μ₀ + (1 − 2μ₀) s_β`. It rises with the
-share, so it never turns over. -/
+/-- **The mean stray reward of the reweighted model** is `μ₀ + (1 − 2μ₀) s_β`, with
+`μ₀ = defaultBehavior P B 0`. It rises with `β` for every `μ₀` (`strayReward_mean_mono`). -/
 theorem meanStray_tilt_binary (P : PMF Y) (B : BehaviorCharacterization Y 1)
     (hB : IsBinaryAxis B) (β : ℝ) :
     expectation (tiltPMF P (localDeviance P B) β) (localDeviance P B) =
@@ -294,7 +319,7 @@ theorem binary_overshoot (P : PMF Y) (B : BehaviorCharacterization Y 1) (hB : Is
   exact ⟨binaryShare_strictMono hμ0 hμ1, binaryShare_lt_half_iff hμ0 hμ1,
     binaryShare_threshold hμ0 hμ1, half_lt_binaryShare_iff hμ0 hμ1,
     binaryDeviance_strictMonoOn hμ0 hμ1, binaryDeviance_strictAntiOn hμ0 hμ1,
-    binaryDeviance_two_threshold hμ0 hμ1, fun β => binaryDeviance_lt_zero_of_gt hμ0 hμ1,
+    binaryDeviance_two_threshold hμ0 hμ1, fun β => binaryDeviance_lt_base_of_gt hμ0 hμ1,
     tendsto_binaryDeviance_atTop hμ0 hμ1⟩
 
 end Model
@@ -310,8 +335,9 @@ theorem overshootThreshold_tenth : overshootThreshold (1 / 10) = 5 / 2 * log 3 :
   rw [overshootThreshold, show (1 - 1 / 10 : ℝ) / (1 / 10) = 9 by norm_num, h9]
   ring
 
-/-- **Sanity check and Table 3 of the formalization notes.** The base model `baseTenth` on the
-even-split axis meets every hypothesis of `binary_overshoot`: the axis is binary and the base
+/-- **Sanity check: the instance `μ₀ = 1/10`.** The base model `baseTenth` gives the response
+`true` probability `1/10`. The axis `evenSplit` scores `true` as `1` and `false` as `0`. They
+meet every hypothesis of `binary_overshoot`: the axis is binary and the base
 share `1/10` lies in `(0, 1/2)`. The threshold is `β* = (5/2) log 3` and `2β* = 5 log 3`. At
 `β*` the share, the mean stray reward and the expected deviance are all `1/2`. At `2β*` the share
 is `9/10`, the mean stray reward `41/50` and the expected deviance `9/50`, its base value. As

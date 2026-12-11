@@ -5,13 +5,18 @@ import LeanInterp.Homogenization.PopulationsVariance
 # Bridge: no disruption, no overshoot (Rios-Sialer, Appendix A, Eqs. A.2, A.3, A.7, A.8)
 
 Reweight a base model `P₀` by `exp(β r)`, where `r` is the stray reward of Eq. A.7, the deviance
-from the base default. Call the result `P_β`. The parallel-axis identity
-(`meanSq_reoriented_eq`) splits the mean square deviance from the moving default:
+from the base default. Call the result `P_β`. The notation is that of
+`HomogenizationOvershoot.lean`. Here an overshoot is a fall of the mean square deviance `E_β[∂_β²]`
+from the moving default.
+
+The mean square distance to the new default equals the mean square distance to the old default
+minus the squared shift of the default (the parallel-axis identity `meanSq_reoriented_eq`):
 
   `E_β[∂_β²] = E_β[r²] − ρ_s(P_β)²`,
 
-with the disruption `ρ_s` of Eq. A.2. We show that the first term never falls. So the mean square
-deviance can fall only through the disruption.
+where the disruption `ρ_s(P_β)` (Eq. A.2) is the distance from the reweighted default to the base
+default. We show that the first term never falls. So the mean square deviance can fall only
+through the disruption.
 
 * `tiltExpectation_monotone`: for any `f` that rises with `r` (`r y ≤ r z → f y ≤ f z`), the
   mean `E_β[f]` is nondecreasing in `β`. In particular `E_β[r²]` is
@@ -19,9 +24,10 @@ deviance can fall only through the disruption.
 * `meanSqDeviance_tilt_monotoneOn`: on any set of strengths where the disruption does not rise,
   `E_β[∂_β²]` does not fall. With zero disruption it is nondecreasing
   (`meanSqDeviance_tilt_monotoneOn_of_disruption_eq_zero`).
-* `meanSqDeviance_lt_iff`, `disruption_lt_of_meanSqDeviance_tilt_lt`: `E[∂²]` falls between
-  `β₁ ≤ β₂` exactly when `ρ_s²` rises by more than `E[r²]` does. Then the disruption rises
-  strictly.
+* `meanSqDeviance_lt_iff`: for any two models, `E[∂²]` is lower under the second exactly when
+  `ρ_s²` rises by more than `E[r²]` does.
+* `disruption_lt_of_meanSqDeviance_tilt_lt`: along the reweighting with `β₁ ≤ β₂`, a fall of
+  `E[∂²]` forces the disruption to rise strictly.
 * Sanity instances: three responses symmetric about the base default (`symThree`), where the
   disruption is `0` at every `β` and `E_β[∂_β²]` rises strictly (`symThree_meanSq_strictMono`);
   and the binary example `baseTenth`, where `E[∂²]` falls and the disruption rises
@@ -57,21 +63,22 @@ theorem comonotone_pair_nonneg {r f : Y → ℝ} (hf : ∀ y z, r y ≤ r z → 
   · exact mul_nonneg (sub_nonneg.2 (hf z y h)) (exp_cross_sub_nonneg ht h)
 
 /-- The numerator `∑ P(y) f(y) e^{t r(y)}` of the tilted mean of `f`. -/
-noncomputable def tiltNumOf (P r f : Y → ℝ) (t : ℝ) : ℝ := ∑ y, P y * f y * exp (t * r y)
+noncomputable def tiltNumFun (P r f : Y → ℝ) (t : ℝ) : ℝ := ∑ y, P y * f y * exp (t * r y)
 
 /-- The tilted mean of `f` is its numerator over the normalizer. -/
 theorem tilt_sum_mul_eq (P r f : Y → ℝ) (t : ℝ) :
-    ∑ y, tilt P r t y * f y = tiltNumOf P r f t / tiltNorm P r t := by
-  simp only [tilt_eq, tiltNumOf, sum_div]
+    ∑ y, tilt P r t y * f y = tiltNumFun P r f t / tiltNorm P r t := by
+  simp only [tilt_eq, tiltNumFun, sum_div]
   exact sum_congr rfl fun y _ => by ring
 
-/-- The cross term `N₂ Z₁ − N₁ Z₂` for the mean of `f` is half of a double sum of pair terms.
+/-- The cross term `N₂ Z₁ − N₁ Z₂` for the mean of `f`, with `Nᵢ = tiltNumFun P r f tᵢ` and
+`Zᵢ = tiltNorm P r tᵢ`, is half of a double sum of pair terms.
 This generalizes `cross_term_eq` from `f = r` to any `f`. -/
-theorem cross_term_of_eq (P r f : Y → ℝ) (t₁ t₂ : ℝ) :
+theorem cross_term_eq_fun (P r f : Y → ℝ) (t₁ t₂ : ℝ) :
     ∑ y, ∑ z, P y * P z * ((f y - f z) *
         (exp (t₂ * r y + t₁ * r z) - exp (t₂ * r z + t₁ * r y))) =
-      2 * (tiltNumOf P r f t₂ * tiltNorm P r t₁ - tiltNumOf P r f t₁ * tiltNorm P r t₂) := by
-  unfold tiltNumOf tiltNorm
+      2 * (tiltNumFun P r f t₂ * tiltNorm P r t₁ - tiltNumFun P r f t₁ * tiltNorm P r t₂) := by
+  unfold tiltNumFun tiltNorm
   have hterm : ∀ y z, P y * P z * ((f y - f z) *
         (exp (t₂ * r y + t₁ * r z) - exp (t₂ * r z + t₁ * r y))) =
       (P y * f y * exp (t₂ * r y)) * (P z * exp (t₁ * r z))
@@ -92,7 +99,7 @@ theorem tilt_sum_mul_mono {P : Y → ℝ} (hP : IsProbabilityVector P) {r f : Y 
     ∑ y, tilt P r t₁ y * f y ≤ ∑ y, tilt P r t₂ y * f y := by
   have hZ₁ := tiltNorm_pos hP r t₁
   have hZ₂ := tiltNorm_pos hP r t₂
-  have hcross := cross_term_of_eq P r f t₁ t₂
+  have hcross := cross_term_eq_fun P r f t₁ t₂
   have hnn : 0 ≤ ∑ y, ∑ z, P y * P z * ((f y - f z) *
       (exp (t₂ * r y + t₁ * r z) - exp (t₂ * r z + t₁ * r y))) :=
     sum_nonneg fun y _ => sum_nonneg fun z _ =>
@@ -100,7 +107,7 @@ theorem tilt_sum_mul_mono {P : Y → ℝ} (hP : IsProbabilityVector P) {r f : Y 
   rw [tilt_sum_mul_eq, tilt_sum_mul_eq, div_le_div_iff₀ hZ₁ hZ₂]
   linarith
 
-/-- **Result 2(a): comonotone means rise under xeno-reproduction.** For any `f` that rises with
+/-- **Comonotone means rise under xeno-reproduction.** For any `f` that rises with
 the reward `r`, the mean `E_β[f]` under the reweighted model `P₀ exp(β r) / Z` is nondecreasing
 in `β`. -/
 theorem tiltExpectation_monotone (P : PMF Y) {r f : Y → ℝ} (hf : ∀ y z, r y ≤ r z → f y ≤ f z) :
@@ -130,7 +137,7 @@ section NoOvershoot
 
 variable {Y : Type*} [Fintype Y] {n : ℕ}
 
-/-- **Result 2(b): no disruption growth, no overshoot.** On any set `I` of strengths where the
+/-- **No disruption growth, no overshoot.** On any set `I` of strengths where the
 disruption `ρ_s(P_β)` does not rise, the mean square deviance `E_β[∂_β²]` from the moving
 default does not fall. Proof: `E_β[∂_β²] = E_β[r²] − ρ_s(P_β)²`, the first term rises
 (`strayReward_sq_mean_monotone`) and the second does not. -/
@@ -155,9 +162,10 @@ theorem meanSqDeviance_tilt_monotoneOn_of_disruption_eq_zero (P : PMF Y)
   meanSqDeviance_tilt_monotoneOn P B fun a ha b hb _ => by simp only [hρ a ha, hρ b hb, le_refl]
 
 omit [Fintype Y] in
-/-- **Result 2(c): when the mean square deviance falls.** For any two reweightings `Q₁`, `Q₂` of
-the base model `P`, `E_{Q₂}[∂²] < E_{Q₁}[∂²]` exactly when the squared disruption rises by more
-than the mean square stray reward: `E_{Q₂}[r²] − E_{Q₁}[r²] < ρ_s(Q₂)² − ρ_s(Q₁)²`. -/
+/-- **When the mean square deviance falls.** Let `r = localDeviance P B` be the stray reward
+of the base model `P`. For any two models `Q₁`, `Q₂`, `E_{Q₂}[∂²] < E_{Q₁}[∂²]` exactly when
+the squared disruption rises by more than the mean square stray reward:
+`E_{Q₂}[r²] − E_{Q₁}[r²] < ρ_s(Q₂)² − ρ_s(Q₁)²`. -/
 theorem meanSqDeviance_lt_iff [Finite Y] (P Q₁ Q₂ : PMF Y) (B : BehaviorCharacterization Y n) :
     meanSqDeviance Q₂ B < meanSqDeviance Q₁ B ↔
       expectation Q₂ (fun y => localDeviance P B y ^ 2) -
@@ -266,9 +274,9 @@ theorem symTilt_meanSq (β : ℝ) :
   field_simp
   ring
 
-/-- **Sanity check for Result 2(b).** The symmetric example meets the hypothesis of
-`meanSqDeviance_tilt_monotoneOn_of_disruption_eq_zero` on all of `ℝ`: its disruption is `0` at
-every `β`. Its mean square deviance is not constant: it rises strictly with `β`. -/
+/-- **Sanity check for `meanSqDeviance_tilt_monotoneOn_of_disruption_eq_zero`.** The symmetric
+example meets its hypothesis on all of `ℝ`: the disruption is `0` at every `β`. Its mean square
+deviance is not constant: it rises strictly with `β`. -/
 theorem symThree_meanSq_strictMono :
     (∀ β, disruptionScore (uniformResponses (Fin 3)) (symTilt β) symThree = 0) ∧
       StrictMono fun β => meanSqDeviance (symTilt β) symThree := by
@@ -279,7 +287,9 @@ theorem symThree_meanSq_strictMono :
   rw [div_lt_div_iff₀ (by positivity) (by positivity)]
   nlinarith
 
-/-- The same example through the general theorem: `E_β[∂_β²]` is nondecreasing on `ℝ`. -/
+/-- The same example through the general theorem. Its hypothesis holds on all of `ℝ`, so it gives
+that `E_β[∂_β²]` is nondecreasing. The direct computation `symThree_meanSq_strictMono` shows
+more. -/
 theorem symThree_meanSq_monotone :
     Monotone fun β => meanSqDeviance (symTilt β) symThree := by
   have h := meanSqDeviance_tilt_monotoneOn_of_disruption_eq_zero (uniformResponses (Fin 3))
@@ -294,7 +304,8 @@ section TenthFall
 
 variable {Y : Type*} [Finite Y]
 
-/-- **The mean square deviance of a binary axis is `μ (1 − μ)`**, half the expected deviance. -/
+/-- **The mean square deviance of a binary axis is `μ (1 − μ)`**, with `μ = defaultBehavior P B 0`.
+It is half the expected deviance. -/
 theorem meanSqDeviance_binary (P : PMF Y) (B : BehaviorCharacterization Y 1)
     (hB : IsBinaryAxis B) :
     meanSqDeviance P B = defaultBehavior P B 0 * (1 - defaultBehavior P B 0) := by
@@ -308,9 +319,9 @@ theorem binaryShare_tenth_strongTilt : binaryShare (1 / 10) strongTilt = 81 / 82
   rw [binaryShare, h, exp_strongTilt]
   norm_num
 
-/-- **Sanity check for Result 2(c).** In the binary example `baseTenth`, take `β₁ = 0` and
-`β₂ = strongTilt`. The mean square deviance falls from `9/100` to `81/6724`, so the hypotheses of
-`disruption_lt_of_meanSqDeviance_tilt_lt` hold, and the disruption rises strictly. -/
+/-- **Sanity check for `disruption_lt_of_meanSqDeviance_tilt_lt`.** In the binary example
+`baseTenth`, take `β₁ = 0` and `β₂ = strongTilt`. The mean square deviance falls from `9/100`
+to `81/6724`, so the hypotheses hold, and the disruption rises strictly. -/
 theorem tenth_disruption_rises :
     meanSqDeviance (tiltPMF baseTenth (localDeviance baseTenth evenSplit) 0) evenSplit =
         9 / 100 ∧
