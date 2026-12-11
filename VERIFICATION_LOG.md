@@ -90,3 +90,45 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
   noise (do(X := x) fixes the whole micro state), so its sanity theorem holds for every SCM; the STATUS row now says so.
   `zhu_state_not_sharp` carries the real content. The `lmQueryModel_answer` row omits the `x ≤ y` hypothesis in prose
   (stated in the docstring). UNVERIFIED: build from the main checkout after merge.
+
+## 2026-12-10: Wanderings bridges to Geiger et al. and Zhu et al. (worktree `bridge-wanderings-causal`)
+
+- WHAT: `LeanInterp/Bridges/WanderingsGeiger.lean`, `WanderingsGeigerInterchange.lean`, `WanderingsGeigerApprox.lean`,
+  `WanderingsGeigerAblation.lean`, `WanderingsZhu.lean`, `WanderingsZhuAuditEdit.lean`, their rows in
+  `LeanInterp/Bridges/STATUS.md`, their imports in `LeanInterp/Bridges.lean`, and the short "Shared code and bridges"
+  notes in the Wanderings, CausalAbstraction and ConstructiveAbstraction STATUS files. Landed in 0b2faef, 8c675ef,
+  0dc0e58, 67ec3f4, 2da69f3, 3717277 and the fix commit 26d43f9.
+- HOW (mine): at every landing `lake build` in the main checkout, gated on its exit code (last at 26d43f9:
+  "Build completed successfully (18853 jobs)"). `lake build LeanInterp.Bridges` with the style linters: 0 warnings in the
+  six files besides the module-system notice. Grep for sorry/admit/native_decide/axiom over the six files: empty (rc=1).
+  `#print axioms` on the 33 declarations added or renamed in 26d43f9, parsed by script: all 33 use only propext,
+  Classical.choice, Quot.sound. A character count finds no line over 100. RESULT: VERIFIED.
+- HOW (independent verifier, at e8518a1, before 26d43f9): build and linted copies, `#print axioms` on all 145
+  declarations of the six files (standard three only), 91 of 92 STATUS names resolve, docstrings present, faithfulness of
+  Eq. 3, Def. 41/Eq. 6 versus Eq. 6.25, the max-bound counterexample, the ablation counterexample, Zhu Defs. 3-5 and the
+  illusion against Eqs. 6.7 and 6.34: VERIFIED, none BROKEN. Findings fixed in 26d43f9: the unresolved
+  `theorem4_needs_macro_uniqueness` reference (now fully qualified, and it resolves), STATUS rows that did not name the
+  similarity hypotheses, a note that the upstream `IsApproximateTransformation` is Def. 41's score cutoff only, the
+  `strict_example` docstring (the theorem now also proves residual `0`), the degenerate causal-faithfulness instance
+  (now stated as degenerate in STATUS), and sanity instances for every theorem the verifier listed without one
+  (`translate_geigerInterpretation_isStrict`, `Collider.activationPatch_hypotheses_hold`, `Toy.approximate_of_mean`,
+  `Example.ablatedBit_true`, `Example.bitStudy_correspond_and_defect_one`, `Example.constStudy_defect_zero`,
+  `Retail.raiseSales_faithful`). The fixes were checked by build, lint, grep and axioms, not re-reviewed by the verifier:
+  UNVERIFIED for the re-review.
+- Readability review (fresh reviewer on `WanderingsGeigerApprox.lean`, `WanderingsGeigerAblation.lean`,
+  `WanderingsZhuAuditEdit.lean`). Fixed in 26d43f9: overclaiming docstrings (`causallyFaithful_example`, missing
+  hypotheses on the mean equivalence and the ablation results, "faithfulness" headings, "neither implies the other"
+  now "in this example", `defects_zero`), wrong docstrings (`Toy.Val`, `Toy.unitBase`) and citation (exact match is
+  Section 2.4, not 3.2), Wanderings terms defined in each module docstring, renames
+  (`approximateTransformation_of_causallyFaithful`, `faithful_of_isWellDefinedMacroModel`, `defectResidual_eq_zero_iff`,
+  `macroTarget_and_preserves_iff`, `audit_observational_not_counterfactual`, `edit_counterfactual_not_observational`),
+  new `isObservationallyFaithful_zero_iff`, `isCounterfactuallyFaithful_zero_iff`, `Illusion.faithfulness_independent`
+  that state the illusion through Eqs. 6.8 and 6.36, dead `M0` removed, duplicated PMF facts lifted into
+  `pmf_summable_toReal` and `pmf_tsum_toReal`, the repeated collider extraction lifted into
+  `ablationDefectAt_eq_one_of_correspond` and `ablationDefect_le_one`, `omit` blocks replaced by staged `variable`s.
+  Not done: a `toyStudy` abbreviation and moving the expectation lemmas to `Common/`. The reviewer's long-line findings
+  were byte counts. The fixes were not re-reviewed by the reviewer: UNVERIFIED for readability.
+- Import depth (script over the import graph): longest local chain 11 modules (`Bridges.WanderingsGeigerApprox` through
+  `WanderingsGeigerInterchange`, `Methods.Patching`, `Interchange`, `Approximate`, `ExactTransformation`, three
+  `InterventionAlgebra` modules, `Intervention`, `CausalModel`); 12 from `LeanInterp.Bridges`. The repository maximum
+  (18) does not pass through these files.
