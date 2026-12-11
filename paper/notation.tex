@@ -1,0 +1,87 @@
+% Shared preamble and notation for the companion document.
+% Every chapter uses these macros. Add a macro here only when two chapters need it.
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{newpxtext,newpxmath}
+\usepackage{stmaryrd}
+\usepackage{microtype}
+\usepackage{booktabs,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz,tikz-cd}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+% ---------- Results ----------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{counterexample}[theorem]{Counterexample}
+\newtheorem{openproblem}[theorem]{Open problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------- Links to the Lean code ----------
+% \lean{Name}: the Lean declaration that formalizes the statement above it.
+% \leanfile{Path/File.lean}: the file that holds a group of declarations.
+\newcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\texttt{#1}}}}
+\newcommand{\leanname}[1]{\textcolor{teal!60!black}{\texttt{#1}}}
+\newcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\texttt{LeanInterp/#1}}}}
+% Status tags, placed after a result.
+\newcommand{\status}[1]{\textsc{\small #1}}
+
+% ---------- Sets, functions, probability ----------
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Rext}{[0,\infty]}                 % extended nonnegative reals
+\newcommand{\unit}{[0,1]}
+\newcommand{\Dist}{\Delta}                     % \Dist(S): finite-support distributions on S
+\newcommand{\kernel}{\rightsquigarrow}         % X \kernel Y: a stochastic map
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ind}[1]{\mathbf{1}[#1]}           % indicator
+\newcommand{\given}{\mid}
+\newcommand{\KL}[2]{D(#1\,\|\,#2)}             % Kullback-Leibler divergence
+\newcommand{\JS}[2]{\mathrm{JS}(#1\,\|\,#2)}
+\newcommand{\TV}[2]{\mathrm{TV}(#1,#2)}
+\newcommand{\Shannon}{H}                       % Shannon entropy H(p)
+\newcommand{\Tsallis}[1]{H_{#1}}               % Tsallis entropy H_t(p)
+\newcommand{\dd}{d}                            % a Lawvere distance
+
+% ---------- Categories ----------
+\newcommand{\cat}[1]{\mathsf{#1}}              % \cat{C}, \cat{Set}, \cat{Cat}
+\newcommand{\DStoch}{\cat{DStoch}}
+\newcommand{\Set}{\cat{Set}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\comp}{\circ}                      % g \comp f: first f, then g
+
+% ---------- Causal models ----------
+\newcommand{\Vals}{\mathrm{Val}}               % \Vals(X): the values of variable X
+\newcommand{\M}{\mathcal{M}}                   % a causal model
+\newcommand{\Low}{\mathcal{L}}                 % low-level model
+\newcommand{\High}{\mathcal{H}}                % high-level model
+\newcommand{\mech}[1]{F_{#1}}                  % mechanism of X
+\newcommand{\Sol}{\operatorname{Sol}}          % solutions of a model
+\newcommand{\intv}[2]{#1_{#2}}                 % \intv{\M}{\mathbf i}: M under intervention i
+\newcommand{\doop}{\mathrm{do}}
+
+% ---------- Texts and language models ----------
+\newcommand{\Tokens}{A}                          % the alphabet of tokens
+\newcommand{\Texts}{\Tokens^{*}}                 % finite texts
+\newcommand{\cond}[2]{\pi(#1\given #2)}        % \cond{y}{x}: probability that y extends x
+
+% ---------- Reinforcement learning ----------
+\newcommand{\States}{\mathcal{S}}
+\newcommand{\Actions}{\mathcal{A}}
+\newcommand{\Val}{V}                           % value function V^\pi
+\newcommand{\Qf}{Q}                            % action-value function Q^\pi
+\newcommand{\occ}{\mu}                         % occupancy measure \mu^\pi

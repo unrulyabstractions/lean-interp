@@ -1,0 +1,39 @@
+\documentclass[11pt,oneside]{book}
+\usepackage[a4paper,margin=1in]{geometry}
+\input{notation}
+
+\title{LeanInterp in informal mathematics\\[0.5em]
+  \large A companion to the Lean formalization of interpretability theory}
+\author{The LeanInterp contributors}
+\date{\today}
+
+\begin{document}
+\frontmatter
+\maketitle
+\tableofcontents
+
+\mainmatter
+\include{chapters/introduction}
+
+\part{Shared foundations}
+\include{chapters/common}
+
+\part{The papers}
+\include{chapters/causal-abstraction}
+\include{chapters/compositional-abstraction}
+\include{chapters/constructive-abstraction}
+\include{chapters/abstraction-networks}
+\include{chapters/text-magnitude}
+\include{chapters/enriched-language}
+\include{chapters/wanderings}
+\include{chapters/homogenization}
+\include{chapters/rl-for-llm}
+\include{chapters/reward-hacking}
+
+\part{Connections}
+\include{chapters/bridges}
+\include{chapters/external}
+\include{chapters/findings}
+\include{chapters/conclusion}
+
+\end{document}
