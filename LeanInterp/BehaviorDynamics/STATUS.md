@@ -45,6 +45,11 @@ All rows are proved (no `sorry`, standard axioms only) unless marked open.
 | Behaviors constant `c` on the argmax set survive: `|mean - c| ≤ V(q_n)` | `abs_expect_xeno_sub_const_le` | proved |
 | Inside the argmax set the iteration only rescales: the conditional law is frozen | `xeno_argmax_conditional` | proved |
 | Example: `(1,1,0)` rewards, `V` falls strictly from `1/3` | `xeno_example` | proved |
+| Theorem 4, ties: `n` rounds at strength `t` are one tilt at strength `n t` | `tilt_tilt`, `xeno_eq_tilt` (`XenoTies.lean`) | proved, `q₀` a probability vector |
+| Theorem 4, ties: the face `E_S` of distributions on the argmax set is invariant and made of fixed points; `V = 0` exactly on `E_S` | `tilt_supportedOnArgmax`, `tilt_eq_self_of_supportedOnArgmax`, `lyapunov_eq_zero_iff` | proved |
+| Theorem 4, ties: the `ℓ¹` distance from `q_n` to each point of `E_S` never grows | `l1_tilt_le`, `l1_xeno_le` | proved, `t ≥ 0` |
+| Theorem 4, ties: the `ℓ¹` distance from `q` to `E_S` is `2 V(q)` | `two_lyapunov_le_l1`, `l1_witness_eq`, `argmaxProjection` | proved |
+| Theorem 4, ties: `V(q_n) → 0` exactly when `q₀(S) > 0` | `tendsto_lyapunov_xeno_iff`, `exists_reward_gap`, `argmaxMass_xeno_eq_zero` | proved, `t > 0` |
 | **Theorem 5.** If `TV(τ_* q, p) ≤ ε` then `|E_q[b∘τ]-E_p[b]| ≤ ε` for `b ∈ [0,1]` | `alteration_bound` | proved |
 | Reachable behavior values of two `ε`-abstracted intervention families agree up to `ε` | `ApproxAbstracts`, `reachable_close` | proved |
 | Example: the bound is attained | `alteration_nondegenerate` | proved |
@@ -81,6 +86,11 @@ one-round operator `retrainStep`. `GS = giniSimpson = 1 - ∑ pᵢ²`.
 | Membership indicator of a `LearningInTheLimit` language; probability shift and forking mass | `membershipBehavior`, `membership_probability_shift_le`, `membership_forking_mass` | proved |
 | `V` is a `DiscreteLyapunov` function of the tilt map on the simplex with the `ℓ¹` metric, at the point mass on a unique maximizer | `xeno_discreteLyapunov`, `tiltMap_pointMass`, `dist_pointMass` | proved (`Bridges/BehaviorDynamicsLyapunov.lean`) |
 | The point mass is `ε`-`δ` stable in the metric balls of the simplex | `xeno_epsilon_delta_stable` | proved, via the ball lemmas of `FunctorialDynamicsLyapunov` (not the sublevel filter) |
+| Ties: the iterates converge to `q₀` conditioned on the argmax set, pointwise, in `ℓ¹` and in the simplex; the limit is a fixed point and depends on `q₀` | `tendsto_xeno`, `tendsto_l1_xeno`, `tendsto_iterate_tiltMap`, `tilt_argmaxCond` | proved (`Bridges/BehaviorDynamicsTies.lean`), `q₀` with full support, `t > 0` |
+| Ties: the set `E_S` is `ε`-`δ` stable (`δ = ε`), its distance is `2 V`, and it attracts exactly the starts with `q₀(S) > 0` | `infDist_argmaxFace`, `infDist_iterate_le`, `argmaxFace_eps_delta_stable`, `tendsto_infDist_argmaxFace_iff`, `tiltMap_mapsTo_argmaxFace` | proved, `t ≥ 0` (attraction `t > 0`); metric form, not Wang's filters |
+| Ties: each point of `E_S` is stable (pointwise and categorically, the distance to it is a Lyapunov function) | `contractsToward_of_mem`, `discreteLyapunov_of_mem`, `discreteStable_of_mem`, `isStable_of_mem` | proved, `t ≥ 0` |
+| Ties: with two maximizers no point of `E_S` is asymptotically stable: every neighbourhood holds another fixed point of `E_S` | `not_attractive_of_mem`, `exists_mem_near` | proved (counterexample) |
+| Ties, examples: rewards `(1,1,0)`; `(1/2,1/4,1/4)` tends to `(2/3,1/3,0)`; `(1/2,1/2-s,s)`, at distance `2s` from `(1/2,1/2,0)`, tends to a limit whose first entry is `1/(2(1-s)) ≠ 1/2` | `xeno_ties_sanity`, `xeno_ties_counterexample` | proved |
 | Kalai et al. "Is-It-Valid" indicator is a `membershipBehavior` of the valid pairs | `iivScore_eq_membershipBehavior` | proved (`Bridges/HomogenizationHallucination.lean`) |
 | Homogenization's pull (Appendix B.7) is `condExp` per axis; deviance, entropy and convention budgets (B.9.2, B.9.7) | `pullProcess_isMartingale`, `deviance_budget`, `entropy_budget`, `convention_budget`, `lottery_eq_initial_share` | proved (`Homogenization/PopulationsBudgets.lean`) |
 | Theorem 2 given a prefix, applied to the pull: a minority axis with share `p` ever becomes dominant with probability `≤ n p` (`2p` for two axes) | `Bridges.condExp_reaches_le`, `Bridges.dominant_takeover_le` | proved (`Bridges/HomogenizationTakeover.lean`) |
@@ -90,8 +100,12 @@ one-round operator `retrainStep`. `GS = giniSimpson = 1 - ∑ pᵢ²`.
 * `TextDefaultIsCondExp` (`Bridges/BehaviorDynamics.lean`): the Homogenization `textDefault` at
   an unfinished text equals `condExp` on the root's terminating states, with the prefix filtration
   `textFiltration`. The one-step form is `textDefault_tower`. Stated, not proved.
-* Theorem 4 for a non-unique argmax set: the equilibrium is then a set, and the pointwise
-  `DiscreteLyapunov` of `CategoricalLyapunov/Discrete.lean` does not apply. Not stated.
+* Theorem 4 for a non-unique argmax set is closed in `XenoTies.lean` and
+  `Bridges/BehaviorDynamicsTies.lean` (rows above). The set `E_S` is stable in the `ε`-`δ` form
+  on metric neighbourhoods. Wang's neighbourhood filter of an invariant subsystem
+  (`FunctorialDynamics`) is not instantiated for a set; the existing bridge covers a point only.
+  The limit for a start without full support but with `q₀(S) > 0` is not stated (the attraction
+  to `E_S` is).
 * Theorem 4 under the whole-simplex reading: only a tilt with `t ≥ 0` is covered.
 * Link of Theorem 5 to `CausalAbstraction/Approximate.lean`: Geiger et al. grade an abstraction by
   a similarity score (Definition 41), not by total variation. This is an analogy, not a theorem.

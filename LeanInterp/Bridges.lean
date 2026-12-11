@@ -75,6 +75,7 @@ import LeanInterp.Bridges.FunctorialDynamicsTransformer
 import LeanInterp.Bridges.FunctorialDynamicsLyapunov
 import LeanInterp.Bridges.BehaviorDynamics
 import LeanInterp.Bridges.BehaviorDynamicsLyapunov
+import LeanInterp.Bridges.BehaviorDynamicsTies
 import LeanInterp.Bridges.IdentifiabilityGeiger
 import LeanInterp.Bridges.FunctorialDynamicsSpectral
 import LeanInterp.Bridges.NonLinearGeiger
@@ -247,6 +248,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   the forking-mass identity.
 * `BehaviorDynamicsLyapunov`: the mass off the argmax set under iterated tilting is a
   `DiscreteLyapunov` function of Ames, Moeller and Tabuada.
+* `BehaviorDynamicsTies`: with tied maximizers, iterated tilting converges to the start
+  conditioned on the argmax set. The face of distributions on that set is stable and attracting;
+  each of its points is stable but, with two or more maximizers, not asymptotically stable.
 * `IdentifiabilityGeiger`: a Geiger model is a Méloux system. A constructive abstraction has
   Méloux IIA `1` for every variable. The converse fails: IIA never sees hidden values that no
   input produces.

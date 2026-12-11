@@ -327,7 +327,98 @@ For every $\varepsilon>0$ there is $\delta>0$ such that every distribution withi
 The statement is about metric balls.
 The proof uses the upper and lower bounds of the Lyapunov function to compare balls with sublevel sets, through the ball lemmas of the functorial dynamics bridge.
 We prove this for a unique maximizer, where the equilibrium is a point.
-For a larger argmax set the equilibrium is a set, and the pointwise definition does not apply.
+\Cref{sec:bd-ties} treats a larger argmax set.
+
+\section{Ties for the maximum reward}\label{sec:bd-ties}
+
+\leanfile{Bridges/BehaviorDynamicsTies.lean}
+
+When several responses attain the maximum reward, the equilibria form a set.
+The Lyapunov function of \cref{thm:bd-catlyap} measures the distance to one point, so it does not apply.
+The \textbf{argmax face} $E_S$ is the set of distributions $q$ with $q(y)=0$ for every $y\notin S$.
+We work on the probability simplex with the $\ell^1$ metric.
+We write $q_0(\cdot\mid S)$ for $q_0$ conditioned on $S$: it is $q_0(y)/q_0(S)$ for $y\in S$ and $0$ off $S$.
+A fixed point $p$ is \textbf{stable} when every start close to $p$ stays close to $p$.
+It is \textbf{asymptotically stable} when it is stable and every start in some neighbourhood of $p$ converges to $p$.
+
+\begin{lemma}[Iterated tilting]\label{lem:bd-ties-iterate}
+A tilt at strength $s$ followed by a tilt at strength $t$ is one tilt at strength $s+t$.
+So $q_n$ is the tilt of $q_0$ at strength $nt$.
+\lean{LeanInterp.BehaviorDynamics.tilt_tilt}
+\lean{LeanInterp.BehaviorDynamics.xeno_eq_tilt}
+\end{lemma}
+
+\begin{theorem}[The limit with ties]\label{thm:bd-ties-limit}
+Let $q_0$ have full support and let $t>0$.
+Then $q_n$ converges in $\ell^1$ to $q_0(\cdot\mid S)$.
+The limit is a fixed point of the tilt.
+\lean{LeanInterp.Bridges.tendsto_xeno}
+\lean{LeanInterp.Bridges.tendsto_l1_xeno}
+\lean{LeanInterp.Bridges.tendsto_iterate_tiltMap}
+\lean{LeanInterp.Bridges.tilt_argmaxCond}
+\end{theorem}
+
+The proof composes \cref{lem:bd-ties-iterate} with the large-strength limit of the tilt, \cref{thm:hom-overshoot-limit}.
+The limit depends on $q_0$ through its proportions inside $S$.
+The iteration never changes these proportions (\cref{thm:bd-survive}).
+
+\begin{theorem}[The argmax face is stable and attracting]\label{thm:bd-ties-set}
+Let $m=\max r$, so that $S$ is nonempty.
+\begin{enumerate}
+\item Every point of $E_S$ is a fixed point of the tilt, and $V$ vanishes exactly on $E_S$.
+\item The $\ell^1$ distance from $q$ to $E_S$ is $2V(q)$.
+\item Let $t\ge0$.
+The distance from $q_n$ to $E_S$ never grows.
+So a start within $\varepsilon$ of $E_S$ stays within $\varepsilon$ of $E_S$.
+\item Let $t>0$.
+The distance from $q_n$ to $E_S$ tends to $0$ if and only if $q_0(S)>0$.
+\end{enumerate}
+\lean{LeanInterp.BehaviorDynamics.tilt_eq_self_of_supportedOnArgmax}
+\lean{LeanInterp.BehaviorDynamics.lyapunov_eq_zero_iff}
+\lean{LeanInterp.Bridges.infDist_argmaxFace}
+\lean{LeanInterp.Bridges.argmaxFace_eps_delta_stable}
+\lean{LeanInterp.Bridges.tendsto_infDist_argmaxFace_iff}
+\end{theorem}
+
+The nearest point of $E_S$ keeps $q$ on $S$ and moves the mass $V(q)$ onto one response of $S$.
+Every reward below $m$ lies at least some $\Delta>0$ below it, because $Y$ is finite.
+The rate of \cref{thm:bd-lyapunov} then drives $V$ to $0$ whenever $q_0(S)>0$.
+A start with $q_0(S)=0$ keeps $V=1$.
+
+\begin{theorem}[Each equilibrium is stable but not asymptotically stable]\label{thm:bd-ties-point}
+Let $m=\max r$ and $p\in E_S$.
+\begin{enumerate}
+\item Let $t\ge0$.
+The distance from $q_n$ to $p$ never grows.
+So the distance to $p$ is a Lyapunov function in the sense of Ames et al., and $p$ is stable.
+\item Suppose $S$ has at least two elements.
+Then no neighbourhood of $p$ sends every start to $p$.
+So $p$ is not asymptotically stable.
+\end{enumerate}
+\lean{LeanInterp.Bridges.contractsToward_of_mem}
+\lean{LeanInterp.Bridges.discreteStable_of_mem}
+\lean{LeanInterp.Bridges.isStable_of_mem}
+\lean{LeanInterp.Bridges.not_attractive_of_mem}
+\end{theorem}
+
+On $S$ one tilt multiplies $q$ by the factor $k=e^{tm}/Z\ge1$.
+The mass it adds on $S$ equals the mass it removes off $S$.
+So the distance to $p$ cannot grow.
+For the second part, every neighbourhood of $p$ holds another point of $E_S$, and that point never moves.
+
+\begin{example}[Three responses with a tie]\label{ex:bd-ties}
+Take rewards $(1,1,0)$.
+From $q_0=(\tfrac12,\tfrac14,\tfrac14)$ the iterates tend to $(\tfrac23,\tfrac13,0)$ for every $t>0$.
+Take $p=(\tfrac12,\tfrac12,0)$ in $E_S$ and $0<s<\tfrac12$.
+The start $(\tfrac12,\tfrac12-s,s)$ has full support and lies at distance $2s$ from $p$.
+The first entry of its limit is $1/(2(1-s))$, which is not $\tfrac12$.
+\lean{LeanInterp.Bridges.xeno_ties_sanity}
+\lean{LeanInterp.Bridges.xeno_ties_counterexample}
+\end{example}
+
+\begin{openproblem}[Set stability in the functorial sense]\label{op:bd-ties-functorial}
+State the stability of $E_S$ with the neighbourhood filters of an invariant subsystem of \cref{ch:functorial-dynamics}.
+\end{openproblem}
 
 \section{Retraining on its own samples}\label{sec:bd-retrain}
 
@@ -480,8 +571,8 @@ We do not prove a theorem that connects the two.
 \section{Open items}\label{sec:bd-open}
 
 \Cref{op:bd-textdefault} is the one open statement in the Lean code.
-Four extensions are not started.
-The categorical Lyapunov function of \cref{thm:bd-catlyap} needs a set equilibrium for a non-unique argmax set.
+\Cref{op:bd-ties-functorial} asks for the functorial form of the set stability of \cref{sec:bd-ties}.
+Three extensions are not started.
 The functorial dynamics folder has landed.
 We use only its ball lemmas, and we do not state the filtration as a functor.
 Kalai et al.\ have no file, so the validity indicator has no instance.

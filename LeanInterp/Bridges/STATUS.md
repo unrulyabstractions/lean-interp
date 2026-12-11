@@ -801,6 +801,8 @@ The layer is `LeanInterp/BehaviorDynamics/`; its own `STATUS.md` lists the five 
 | A membership indicator of a `LearningInTheLimit` language is a behavior; probability shift and forking mass | `membershipBehavior`, `membership_probability_shift_le`, `membership_forking_mass` | `BehaviorDynamics.lean` | proved |
 | The Homogenization default behavior `textDefault` is the conditional expectation `condExp` on the root's terminating states | `TextDefaultIsCondExp` | `BehaviorDynamics.lean` | stated, open |
 | The mass off the argmax set under iterated tilting is a categorical `DiscreteLyapunov` function at the point mass on a unique maximizer, with `ε`-`δ` stability in the metric balls | `xeno_discreteLyapunov`, `xeno_epsilon_delta_stable` | `BehaviorDynamicsLyapunov.lean` | proved, unique maximizer, `t ≥ 0` |
+| With tied maximizers, iterated tilting from a full-support start converges to the start conditioned on the argmax set (Homogenization's large-`β` limit `tendsto_tilt_atTop` at `β = n t`) | `tendsto_xeno`, `tendsto_l1_xeno`, `tendsto_iterate_tiltMap` | `BehaviorDynamicsTies.lean` | proved, `t > 0` |
+| The face `E_S` of distributions on the argmax set is `ε`-`δ` stable and attracts exactly the starts with mass on `S`; each point of it is stable in Ames et al.'s sense via `CategoricalLyapunovMDP.ContractsToward` with factor `1`, and none is asymptotically stable when two responses tie | `argmaxFace_eps_delta_stable`, `tendsto_infDist_argmaxFace_iff`, `isStable_of_mem`, `not_attractive_of_mem` | `BehaviorDynamicsTies.lean` | proved, `t ≥ 0`; set stability in metric form, not Wang's filters |
 
 ## Méloux et al. (identifiability) and Geiger et al. (causal abstraction)
 
