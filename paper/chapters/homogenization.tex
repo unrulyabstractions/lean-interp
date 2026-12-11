@@ -957,7 +957,8 @@ The shear $\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}$ keeps this value.
 \end{example}
 
 \begin{openproblem}[Duplication and whitening]
-Duplicating an axis makes the covariance matrix singular, so the whitened deviance is not defined for the duplicate.
+Duplicating an axis makes the covariance matrix singular.
+Its inverse does not exist, and the formalization then returns zero for every response.
 A version with a pseudo-inverse should be invariant under duplication.
 We have not proved it.
 \end{openproblem}

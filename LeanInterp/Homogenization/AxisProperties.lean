@@ -8,7 +8,14 @@ Section 5 of Rios-Sialer warns that a duplicated or negated axis changes the pro
 changing a single response (`Axes.lean`). This raises a design question: which properties should
 the axes of a characterization `B : Y → [0, 1]^n` have? Should they be uncorrelated, or linearly
 independent? This file answers the linear-algebra half and checks which statistics of the paper
-are invariant under the natural re-encodings of the axes.
+are invariant under the natural re-encodings of the axes. `AxisCovariance.lean` treats
+correlation.
+
+Terms from the paper. The **default behavior** `d` is the expected score `E_P[B]` (Eq. 6). The
+**orientation** of a response `y` is `B(y) − d` (Eq. 10). The **deviance** of `y` is the
+root mean square of its orientation (Eq. 11). The **profile** is `d` divided by its sum, and its
+Shannon entropy is Eq. 12. The **support** of `P` is the set of responses with positive
+probability.
 
 * **Linear independence is too weak.** For a nonconstant axis `b`, the functions `b` and `1 - b`
   are linearly independent, so a negated copy passes the test.
@@ -17,7 +24,8 @@ are invariant under the natural re-encodings of the axes.
   linearly independent. It excludes duplicated, negated and affinely rescaled copies.
 * **Invariances.** The deviance (Eq. 11) is unchanged when we negate an axis or permute the axes.
   The profile entropy (Eq. 12) is unchanged under permutation. Duplicating one axis of `n ≥ 2`
-  changes the deviance unless the duplicated axis already carries the mean square orientation.
+  changes the deviance, unless the squared orientation on that axis equals the mean squared
+  orientation over all axes.
 
 ## Main declarations
 
@@ -97,7 +105,8 @@ def negateAxisAt (B : BehaviorCharacterization Y n) (k : Fin n) : BehaviorCharac
 def axisFunctions (B : BehaviorCharacterization Y n) : Fin n → Y → ℝ := fun i y => B.score y i
 
 /-- **Linearly independent axes**: no nontrivial linear combination of the axis functions
-vanishes on every response. -/
+vanishes on every response. This is the plain reading of "linearly independent axes", so it
+ranges over all of `Y`. -/
 def LinearlyIndependentAxes (B : BehaviorCharacterization Y n) : Prop :=
   LinearIndependent ℝ (axisFunctions B)
 
@@ -113,15 +122,15 @@ on `S`. -/
 def AffinelyIndependentAxes (S : Set Y) (B : BehaviorCharacterization Y n) : Prop :=
   LinearIndependent ℝ (affineFamily S B)
 
-/-- A linear relation among `1, b₁, …, bₙ`, evaluated at one response. -/
+/-- A linear combination of `1, b₁, …, bₙ` with coefficients `g`, evaluated at one response. -/
 theorem affineFamily_sum_apply (S : Set Y) (B : BehaviorCharacterization Y n)
     (g : Fin (n + 1) → ℝ) (y : S) :
     (∑ i, g i • affineFamily S B i) y = g 0 + ∑ j, g j.succ * B.score y j := by
   simp [affineFamily, Fin.sum_univ_succ, Finset.sum_apply]
 
-/-- **A negated copy is linearly independent of the original.** If the only axis of `B` takes two
-different values, then `b` and `1 - b` are linearly independent functions. So linear independence
-does not exclude the negated axis of `negateAxis`. -/
+/-- **A negated copy is linearly independent of the original.** Let `B` have one axis `b` that is
+not constant. Then `b` and `1 - b` are linearly independent functions. So linear independence
+lets the negated copy of `negateAxis` through. -/
 theorem negateAxis_linearlyIndependent (B : BehaviorCharacterization Y 1)
     (h : ∃ y z, B.score y 0 ≠ B.score z 0) : LinearlyIndependentAxes (negateAxis B) := by
   obtain ⟨y, z, hyz⟩ := h
@@ -145,6 +154,25 @@ theorem duplicateAxis_not_linearlyIndependent (B : BehaviorCharacterization Y 1)
   have h01 : axisFunctions (duplicateAxis B) 0 = axisFunctions (duplicateAxis B) 1 := rfl
   exact absurd (h.injective h01) (by decide)
 
+/-- **Solving a linear relation for one axis.** If `g₀ + ∑ⱼ gⱼ bⱼ(y) = 0` and `gᵢ ≠ 0`, then
+`bᵢ(y)` is an affine function of the other axes at `y`, with coefficient `0` on axis `i`. -/
+theorem axis_eq_affine_of_relation (B : BehaviorCharacterization Y n) (y : Y) (g₀ : ℝ)
+    (g : Fin n → ℝ) {i : Fin n} (hi : g i ≠ 0) (h : g₀ + ∑ j, g j * B.score y j = 0) :
+    B.score y i = -g₀ / g i + ∑ j, (if j = i then 0 else -g j / g i) * B.score y j := by
+  rw [← add_sum_erase _ _ (mem_univ i)] at h
+  rw [← add_sum_erase _ _ (mem_univ i)]
+  simp only [↓reduceIte, zero_mul, zero_add]
+  -- On the other axes the new coefficients are the old ones divided by `-gᵢ`.
+  have hsum : ∑ j ∈ univ.erase i, (if j = i then 0 else -g j / g i) * B.score y j =
+      -(∑ j ∈ univ.erase i, g j * B.score y j) / g i := by
+    rw [neg_div, sum_div, ← sum_neg_distrib]
+    refine sum_congr rfl fun j hj => ?_
+    simp only [ne_of_mem_erase hj, ↓reduceIte]
+    ring
+  rw [hsum]
+  field_simp
+  linarith
+
 /-- **Affine independence means no axis is an affine function of the others** on `S`. For a
 nonempty set `S` of responses, the functions `1, b₁, …, bₙ` are linearly independent on `S`
 exactly when no axis `bᵢ` equals `c + ∑ⱼ aⱼ bⱼ` on `S` with `aᵢ = 0`. -/
@@ -162,31 +190,18 @@ theorem affinelyIndependentAxes_iff {S : Set Y} (hS : S.Nonempty)
       rw [affineFamily_sum_apply]
       simp only [g, Fin.cons_zero, Fin.cons_succ, sub_mul, ite_mul, one_mul, zero_mul,
         sum_sub_distrib, sum_ite_eq', mem_univ, ite_true, Pi.zero_apply]
-      linarith [hrel y y.2]
+      linarith [hrel y y.property]
     have := hli g hsum i.succ
     simp [g, hai] at this
   · intro hno g hg
     have hrel : ∀ y ∈ S, g 0 + ∑ j, g j.succ * B.score y j = 0 := fun y hy => by
       rw [← affineFamily_sum_apply S B g ⟨y, hy⟩, hg]; rfl
     -- Every axis coefficient vanishes: otherwise we could solve for that axis.
-    have hax : ∀ i : Fin n, g i.succ = 0 := by
-      intro i
+    have hax : ∀ i : Fin n, g i.succ = 0 := fun i => by
       by_contra hi
-      refine hno i ⟨-g 0 / g i.succ, fun j => if j = i then 0 else -g j.succ / g i.succ,
-        by simp, fun y hy => ?_⟩
-      have h := hrel y hy
-      rw [← add_sum_erase _ _ (mem_univ i)] at h
-      rw [← add_sum_erase _ _ (mem_univ i)]
-      simp only [↓reduceIte, zero_mul, zero_add]
-      have hsum : ∑ j ∈ univ.erase i, (if j = i then 0 else -g j.succ / g i.succ) *
-          B.score y j = -(∑ j ∈ univ.erase i, g j.succ * B.score y j) / g i.succ := by
-        rw [neg_div, sum_div, ← sum_neg_distrib]
-        refine sum_congr rfl fun j hj => ?_
-        simp only [ne_of_mem_erase hj, ↓reduceIte]
-        ring
-      rw [hsum]
-      field_simp
-      linarith
+      exact hno i ⟨-g 0 / g i.succ, fun j => if j = i then 0 else -g j.succ / g i.succ,
+        by simp, fun y hy => axis_eq_affine_of_relation B y (g 0) (fun j => g j.succ) hi
+          (hrel y hy)⟩
     have h0 : g 0 = 0 := by
       obtain ⟨y, hy⟩ := hS
       simpa [hax] using hrel y hy
@@ -195,9 +210,9 @@ theorem affinelyIndependentAxes_iff {S : Set Y} (hS : S.Nonempty)
     | zero => exact h0
     | succ i => exact hax i
 
-/-- **Affine independence excludes affine copies.** If axis `i` is `α + β` times axis `j ≠ i` on
-`S`, the axes are not affinely independent on `S`. This covers duplicates (`α = 0, β = 1`),
-negations (`α = 1, β = -1`) and affine rescalings. -/
+/-- **Affine independence excludes affine copies.** If `bᵢ = α + β bⱼ` on a nonempty set `S`, for
+some `j ≠ i`, the axes are not affinely independent on `S`. This covers duplicates
+(`α = 0, β = 1`), negations (`α = 1, β = -1`) and affine rescalings. -/
 theorem not_affinelyIndependentAxes_of_affine_copy {S : Set Y} (hS : S.Nonempty)
     (B : BehaviorCharacterization Y n) {i j : Fin n} (hij : i ≠ j) (α β : ℝ)
     (h : ∀ y ∈ S, B.score y i = α + β * B.score y j) : ¬ AffinelyIndependentAxes S B := by
@@ -207,14 +222,14 @@ theorem not_affinelyIndependentAxes_of_affine_copy {S : Set Y} (hS : S.Nonempty)
   simp only [ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
   exact h y hy
 
-/-- **A duplicated axis is not affinely independent** of the original. -/
+/-- **A duplicated axis is not affinely independent** of the original, on any nonempty `S`. -/
 theorem duplicateAxis_not_affinelyIndependent {S : Set Y} (hS : S.Nonempty)
     (B : BehaviorCharacterization Y 1) : ¬ AffinelyIndependentAxes S (duplicateAxis B) :=
   not_affinelyIndependentAxes_of_affine_copy hS _ (i := 1) (j := 0) (by decide) 0 1
     fun _ _ => by simp [duplicateAxis, twoAxes]
 
-/-- **A negated axis is not affinely independent** of the original, although it is linearly
-independent (`negateAxis_linearlyIndependent`). -/
+/-- **A negated axis is not affinely independent** of the original, on any nonempty `S`, although
+it is linearly independent (`negateAxis_linearlyIndependent`). -/
 theorem negateAxis_not_affinelyIndependent {S : Set Y} (hS : S.Nonempty)
     (B : BehaviorCharacterization Y 1) : ¬ AffinelyIndependentAxes S (negateAxis B) :=
   not_affinelyIndependentAxes_of_affine_copy hS _ (i := 1) (j := 0) (by decide) 1 (-1)
@@ -248,28 +263,24 @@ theorem indicatorAxes_affinelyIndependent : AffinelyIndependentAxes Set.univ ind
 /-! ### Invariance of the deviance and of the entropy -/
 
 /-- The default behavior of a reindexed characterization is the reindexed default behavior. -/
-theorem defaultBehavior_reindexAxes [Finite Y] (P : PMF Y) (B : BehaviorCharacterization Y n)
+theorem defaultBehavior_reindexAxes (P : PMF Y) (B : BehaviorCharacterization Y n)
     (s : Fin m → Fin n) : defaultBehavior P (reindexAxes B s) = defaultBehavior P B ∘ s :=
   rfl
 
-/-- The dimension-normalized norm (Eq. 8) does not see the order of the entries. -/
+/-- The dimension-normalized norm (Eq. 8) is unchanged when the entries are reordered. -/
 theorem rms_comp_perm (σ : Equiv.Perm (Fin n)) (v : Fin n → ℝ) : rms (v ∘ σ) = rms v := by
   simp only [rms, Function.comp_apply, Equiv.sum_comp σ fun i => v i ^ 2]
 
-/-- The dimension-normalized norm only sees the squares of the entries. -/
+/-- The dimension-normalized norm depends only on the squares of the entries. -/
 theorem rms_congr_sq {v w : Fin n → ℝ} (h : ∀ i, v i ^ 2 = w i ^ 2) : rms v = rms w := by
   simp only [rms, h]
 
-variable [Finite Y]
-
-omit [Finite Y] in
 /-- **The deviance does not depend on the order of the axes** (Eq. 11). -/
 theorem localDeviance_permuteAxes (P : PMF Y) (B : BehaviorCharacterization Y n)
     (σ : Equiv.Perm (Fin n)) (y : Y) :
     localDeviance P (permuteAxes B σ) y = localDeviance P B y :=
   rms_comp_perm σ (orientation B (defaultBehavior P B) y)
 
-omit [Finite Y] in
 /-- **The expected deviance and its variance do not depend on the order of the axes** (Eq. 13). -/
 theorem expectedDeviance_permuteAxes (P : PMF Y) (B : BehaviorCharacterization Y n)
     (σ : Equiv.Perm (Fin n)) :
@@ -280,14 +291,12 @@ theorem expectedDeviance_permuteAxes (P : PMF Y) (B : BehaviorCharacterization Y
   exact ⟨by rw [expectedDeviance, h, expectedDeviance],
     by rw [devianceVariance, h, expectedDeviance, h, devianceVariance, expectedDeviance]⟩
 
-omit [Finite Y] in
 /-- The profile of a reordered vector is the reordered profile. -/
 theorem profile_comp_perm (σ : Equiv.Perm (Fin n)) (v : Fin n → ℝ) :
     profile (v ∘ σ) = profile v ∘ σ := by
   funext i
   simp only [profile, Function.comp_apply, Equiv.sum_comp σ v]
 
-omit [Finite Y] in
 /-- The entropy of a profile (Eq. 12) does not depend on the order of the axes. -/
 theorem profileEntropy_comp_perm (σ : Equiv.Perm (Fin n)) (v : Fin n → ℝ) :
     profileEntropy (v ∘ σ) = profileEntropy v := by
@@ -302,6 +311,8 @@ theorem profileEntropy_permuteAxes (P : PMF Y) (B : BehaviorCharacterization Y n
   rw [permuteAxes, defaultBehavior_reindexAxes]
   exact profileEntropy_comp_perm σ _
 
+variable [Finite Y]
+
 /-- The expectation of `1 - f` is `1 - E[f]`. -/
 theorem expectation_one_sub (P : PMF Y) (f : Y → ℝ) :
     expectation P (fun y => 1 - f y) = 1 - expectation P f := by
@@ -309,7 +320,8 @@ theorem expectation_one_sub (P : PMF Y) (f : Y → ℝ) :
   rw [h, expectation_add', expectation_const, expectation_const_mul]
   ring
 
-/-- **The default behavior of a negated axis is the negated default.** -/
+/-- **The default behavior after negating axis `k`.** Entry `k` becomes `1 − dₖ`; the other
+entries stay. -/
 theorem defaultBehavior_negateAxisAt (P : PMF Y) (B : BehaviorCharacterization Y n) (k i : Fin n) :
     defaultBehavior P (negateAxisAt B k) i =
       if i = k then 1 - defaultBehavior P B i else defaultBehavior P B i := by
@@ -330,7 +342,7 @@ theorem orientation_negateAxisAt (P : PMF Y) (B : BehaviorCharacterization Y n) 
   · simp only [negateAxisAt, h, ite_false]
 
 /-- **Negating an axis does not change the deviance** (Eq. 11). The orientation on the negated
-axis changes sign, and the norm only sees squares. -/
+axis changes sign, and the norm depends only on squares. -/
 theorem localDeviance_negateAxisAt (P : PMF Y) (B : BehaviorCharacterization Y n) (k : Fin n)
     (y : Y) : localDeviance P (negateAxisAt B k) y = localDeviance P B y := by
   refine rms_congr_sq fun i => ?_
@@ -368,9 +380,9 @@ theorem localDeviance_duplicateAxisAt_sq (hn : 0 < n) (P : PMF Y)
 
 /-- **When duplication leaves the deviance unchanged.** With `n > 0` axes, duplicating axis `k`
 keeps the deviance of `y` exactly when the squared orientation on axis `k` equals the squared
-deviance, the mean square over all axes. With one axis this always holds
-(`duplicate_changes_profile_not_responses`). With two or more axes it fails in general
-(`AxisExamples.duplicate_changes_deviance`). -/
+deviance, the mean square over all axes. With one axis this always holds, since the mean square
+is then the square of that axis. With two or more axes it fails in general
+(`duplicate_changes_deviance`). -/
 theorem localDeviance_duplicateAxisAt_eq_iff (hn : 0 < n) (P : PMF Y)
     (B : BehaviorCharacterization Y n) (k : Fin n) (y : Y) :
     localDeviance P (duplicateAxisAt B k) y = localDeviance P B y ↔

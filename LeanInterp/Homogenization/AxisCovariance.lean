@@ -8,16 +8,16 @@ together with a distribution over responses. This file defines the covariance of
 covariance matrix of a characterization, and proves the general facts. The concrete
 counterexamples are in `AxisExamples.lean` and `AxisTilt.lean`.
 
-* **A homogenized model decorrelates everything.** Under a point mass every covariance is `0`
-  (`covarianceMatrix_pure`).
+* **Under a point mass every covariance is `0`** (`covarianceMatrix_pure`). A fully homogenized
+  model, which always gives the same response, has uncorrelated axes whatever they ask.
 * **Independent axes are uncorrelated** (`covariance_eq_zero_of_axesIndependent`), and a
   symmetric axis is uncorrelated with its centered square (`covariance_centered_square`), which
   is not independent of it.
 * **The rank of the covariance matrix is an effective number of axes.** It does not move when we
   duplicate, negate or permute axes (`covarianceRank_duplicateAxisAt`,
   `covarianceRank_negateAxisAt`, `covarianceRank_permuteAxes`). It is `0` exactly when every
-  response in the support scores the default, that is when the expected deviance is `0`
-  (`covarianceRank_eq_zero_iff`, `covarianceRank_eq_zero_iff_expectedDeviance`).
+  response in the support scores the default. With at least one axis, this is when the expected
+  deviance is `0` (`covarianceRank_eq_zero_iff`, `covarianceRank_eq_zero_iff_expectedDeviance`).
 
 ## Main declarations
 
@@ -41,7 +41,7 @@ noncomputable def covariance (P : PMF Y) (f g : Y → ℝ) : ℝ :=
 
 /-- **Independence of two axes** under `P`: for all real functions `φ, ψ`,
 `E[φ(f) ψ(g)] = E[φ(f)] E[ψ(g)]`. Taking indicator functions for `φ` and `ψ` gives the product
-rule `P(f = u, g = v) = P(f = u) P(g = v)`. -/
+rule `P(f = u, g = v) = P(f = u) P(g = v)`. We use it on a finite set of responses. -/
 def AxesIndependent (P : PMF Y) (f g : Y → ℝ) : Prop :=
   ∀ φ ψ : ℝ → ℝ, expectation P (fun y => φ (f y) * ψ (g y)) =
     expectation P (fun y => φ (f y)) * expectation P (fun y => ψ (g y))
@@ -74,12 +74,12 @@ theorem expectation_pure (y₀ : Y) (f : Y → ℝ) : expectation (PMF.pure y₀
     · simp [PMF.pure_apply, hy]
   rw [expectation, tsum_congr h, tsum_ite_eq]
 
-/-- **A fully homogenized model decorrelates every pair of axes.** Under a point mass the
-covariance of any two functions is `0`. -/
+/-- **Under a point mass every covariance is `0`.** A fully homogenized model always gives the
+same response, so any two functions of the response are uncorrelated. -/
 theorem covariance_pure (y₀ : Y) (f g : Y → ℝ) : covariance (PMF.pure y₀) f g = 0 := by
   simp [covariance, expectation_pure]
 
-/-- **A symmetric axis is uncorrelated with its centered square** (the family of item 2c). Let
+/-- **A symmetric axis is uncorrelated with its centered square.** Let
 the distribution of the axis `b` be symmetric about `1/2`: `b` and `1 − b` have the same
 expectations of every function. Then `b` and `4 (b − 1/2)²` have covariance `0`. The second axis
 is a function of the first, so they are not independent in general
@@ -129,8 +129,8 @@ directions in which the behavior vector actually varies, an effective number of 
 noncomputable def covarianceRank (P : PMF Y) (B : BehaviorCharacterization Y n) : ℕ :=
   (covarianceMatrix P B).rank
 
-/-- **Under a point mass the covariance matrix is zero.** Item 2a: a fully homogenized model
-makes every pair of axes uncorrelated, whatever the axes ask. -/
+/-- **Under a point mass the covariance matrix is zero.** Under a fully homogenized model every
+pair of axes is uncorrelated, whatever the axes ask. -/
 theorem covarianceMatrix_pure (y₀ : Y) (B : BehaviorCharacterization Y n) :
     covarianceMatrix (PMF.pure y₀) B = 0 := by
   ext i j
@@ -165,8 +165,8 @@ theorem vecMulVec_mulVec_self (A : Matrix (Fin m) (Fin n) ℝ) (u : Fin n → �
     vecMulVec (A *ᵥ u) (A *ᵥ u) = A * vecMulVec u u * Aᵀ := by
   rw [mul_vecMulVec, vecMulVec_mul, vecMul_transpose]
 
-/-- **The covariance of an affine re-encoding.** If every behavior vector is mapped to
-`A B(y) + c`, the covariance matrix becomes `A Σ Aᵀ`. The shift `c` does not matter. -/
+/-- **The covariance of an affine re-encoding.** If every vector `f(y)` is mapped to `A f(y) + c`,
+the covariance matrix `Σ = covMat P f` becomes `A Σ Aᵀ`. The shift `c` does not matter. -/
 theorem covMat_affine [Finite Y] (P : PMF Y) (f : Y → Fin n → ℝ) (A : Matrix (Fin m) (Fin n) ℝ)
     (c : Fin m → ℝ) : covMat P (fun y => A *ᵥ f y + c) = A * covMat P f * Aᵀ := by
   have := Fintype.ofFinite Y
@@ -179,7 +179,7 @@ theorem covMat_affine [Finite Y] (P : PMF Y) (f : Y → Fin n → ℝ) (A : Matr
 /-! ### Rank under re-encodings -/
 
 /-- **Conjugating by a map with a left inverse keeps the rank.** If `L A = 1` then `A Σ Aᵀ` and
-`Σ` have the same rank: `A Σ Aᵀ` is at most as large, and `Σ = L (A Σ Aᵀ) Lᵀ`. -/
+`S` have the same rank: `A S Aᵀ` has rank at most `rank S`, and `S = L (A S Aᵀ) Lᵀ`. -/
 theorem rank_conj_of_leftInverse (A : Matrix (Fin m) (Fin n) ℝ) (L : Matrix (Fin n) (Fin m) ℝ)
     (hLA : L * A = 1) (S : Matrix (Fin n) (Fin n) ℝ) : (A * S * Aᵀ).rank = S.rank := by
   refine le_antisymm ((rank_mul_le_left _ _).trans (rank_mul_le_right _ _)) ?_
@@ -201,7 +201,8 @@ theorem selector_mulVec (s : Fin m → Fin n) (v : Fin n → ℝ) :
   funext i
   simp [selector, mulVec, dotProduct, submatrix_apply, Matrix.one_apply]
 
-/-- A section `t` of `s` gives a left inverse of the selection matrix of `s`. -/
+/-- A map `t` with `s (t j) = j` for every `j` gives a left inverse of the selection matrix of
+`s`. -/
 theorem selector_mul_selector {s : Fin m → Fin n} {t : Fin n → Fin m} (hst : ∀ j, s (t j) = j) :
     selector t * selector s = 1 := by
   ext j j'
@@ -217,8 +218,8 @@ theorem covarianceMatrix_reindexAxes [Finite Y] (P : PMF Y) (B : BehaviorCharact
     funext y; rw [add_zero, selector_mulVec]; rfl
   rw [covarianceMatrix, h, covMat_affine, covarianceMatrix]
 
-/-- **Reindexing onto every axis keeps the covariance rank.** If `s` hits every old axis (it has
-a section `t`), the covariance rank is unchanged. -/
+/-- **If every old axis appears among the new axes, the covariance rank is unchanged.** We ask
+for a map `t` with `s (t j) = j` for every old axis `j`. -/
 theorem covarianceRank_reindexAxes [Finite Y] (P : PMF Y) (B : BehaviorCharacterization Y n)
     {s : Fin m → Fin n} {t : Fin n → Fin m} (hst : ∀ j, s (t j) = j) :
     covarianceRank P (reindexAxes B s) = covarianceRank P B := by
@@ -274,44 +275,55 @@ theorem rank_eq_zero_iff_eq_zero (A : Matrix (Fin n) (Fin n) ℝ) : A.rank = 0 �
   ext i j
   exact congrFun (h _ ⟨j, rfl⟩) i
 
+/-- **Zero variances force a constant behavior on the support.** If the covariance matrix is zero,
+every response with positive probability scores the default behavior. -/
+theorem score_eq_default_of_covarianceMatrix_eq_zero [Finite Y] {P : PMF Y}
+    {B : BehaviorCharacterization Y n} (h : covarianceMatrix P B = 0) {y : Y} (hy : P y ≠ 0) :
+    B.score y = defaultBehavior P B := by
+  have := Fintype.ofFinite Y
+  have hpos : (P y).toReal ≠ 0 := by simp [ENNReal.toReal_eq_zero_iff, P.apply_ne_top, hy]
+  funext i
+  -- The variance of axis `i` is a sum of nonnegative terms that adds up to `0`.
+  have hii : ∑ z, (P z).toReal * (B.score z i - defaultBehavior P B i) ^ 2 = 0 := by
+    have := congrFun (congrFun h i) i
+    simpa [covarianceMatrix, covMat, covariance, expectation_eq_sum, sq,
+      defaultBehavior] using this
+  have hterm := (sum_eq_zero_iff_of_nonneg fun z _ =>
+    mul_nonneg ENNReal.toReal_nonneg (sq_nonneg _)).1 hii y (mem_univ y)
+  have := (mul_eq_zero.1 hterm).resolve_left hpos
+  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)
+
+/-- **A behavior constant on the support has zero covariance matrix.** Every centered product
+vanishes on the support, and the rest has probability `0`. -/
+theorem covarianceMatrix_eq_zero_of_score_eq_default [Finite Y] {P : PMF Y}
+    {B : BehaviorCharacterization Y n} (h : ∀ y, P y ≠ 0 → B.score y = defaultBehavior P B) :
+    covarianceMatrix P B = 0 := by
+  have := Fintype.ofFinite Y
+  ext i j
+  simp only [covarianceMatrix, covMat, covariance, Matrix.zero_apply]
+  rw [expectation_eq_sum]
+  refine sum_eq_zero fun y _ => ?_
+  by_cases hy : P y = 0
+  · simp [hy]
+  · have hi : B.score y i = defaultBehavior P B i := congrFun (h y hy) i
+    simp only [defaultBehavior] at hi
+    rw [hi, sub_self, zero_mul, mul_zero]
+
 /-- **The covariance matrix vanishes exactly when `B` is constant on the support.** Every
 response with positive probability scores the default behavior. -/
 theorem covarianceMatrix_eq_zero_iff [Finite Y] (P : PMF Y) (B : BehaviorCharacterization Y n) :
-    covarianceMatrix P B = 0 ↔ ∀ y, P y ≠ 0 → B.score y = defaultBehavior P B := by
-  have := Fintype.ofFinite Y
-  have hpos : ∀ y, P y ≠ 0 → (P y).toReal ≠ 0 := fun y hy => by
-    simp [ENNReal.toReal_eq_zero_iff, P.apply_ne_top, hy]
-  constructor
-  · intro h y hy
-    funext i
-    -- The variance of axis `i` is a sum of nonnegative terms that adds up to `0`.
-    have hii : ∑ z, (P z).toReal * (B.score z i - defaultBehavior P B i) ^ 2 = 0 := by
-      have := congrFun (congrFun h i) i
-      simpa [covarianceMatrix, covMat, covariance, expectation_eq_sum, sq,
-        defaultBehavior] using this
-    have hterm := (sum_eq_zero_iff_of_nonneg fun z _ =>
-      mul_nonneg ENNReal.toReal_nonneg (sq_nonneg _)).1 hii y (mem_univ y)
-    have := (mul_eq_zero.1 hterm).resolve_left (hpos y hy)
-    exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)
-  · intro h
-    ext i j
-    simp only [covarianceMatrix, covMat, covariance, Matrix.zero_apply]
-    rw [expectation_eq_sum]
-    refine sum_eq_zero fun y _ => ?_
-    by_cases hy : P y = 0
-    · simp [hy]
-    · have hi : B.score y i = defaultBehavior P B i := congrFun (h y hy) i
-      simp only [defaultBehavior] at hi
-      rw [hi, sub_self, zero_mul, mul_zero]
+    covarianceMatrix P B = 0 ↔ ∀ y, P y ≠ 0 → B.score y = defaultBehavior P B :=
+  ⟨fun h _ hy => score_eq_default_of_covarianceMatrix_eq_zero h hy,
+    covarianceMatrix_eq_zero_of_score_eq_default⟩
 
 /-- **Covariance rank zero means the behavior is constant on the support.** -/
 theorem covarianceRank_eq_zero_iff [Finite Y] (P : PMF Y) (B : BehaviorCharacterization Y n) :
     covarianceRank P B = 0 ↔ ∀ y, P y ≠ 0 → B.score y = defaultBehavior P B := by
   rw [covarianceRank, rank_eq_zero_iff_eq_zero, covarianceMatrix_eq_zero_iff]
 
-/-- **Covariance rank zero is the homogenized limit of Eq. 15.** With at least one axis, the
-covariance rank is `0` exactly when the expected deviance is `0` (`expectedDeviance_eq_zero_iff`).
--/
+/-- **Covariance rank zero is zero expected deviance.** With at least one axis, the covariance
+rank is `0` exactly when the expected deviance is `0` (Eq. 15 at its limit,
+`expectedDeviance_eq_zero_iff`): every response scores the default. -/
 theorem covarianceRank_eq_zero_iff_expectedDeviance [Finite Y] (P : PMF Y)
     (B : BehaviorCharacterization Y n) (hn : 0 < n) :
     covarianceRank P B = 0 ↔ expectedDeviance P B = 0 := by

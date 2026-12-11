@@ -17,10 +17,14 @@ We prove that `∂_w` is invariant under every invertible affine re-encoding `B 
 axes, with `Σ₀` and `d` transformed along. Negating and permuting axes are such re-encodings.
 When `Σ₀` is positive definite, `∂_w` is zero exactly at the default.
 
+Duplication is not covered: it makes `Σ₀` singular. Lean sets the inverse of a singular matrix
+to `0`, so the whitened deviance is then `0` for every response. A pseudo-inverse version is
+open.
+
 ## Main declarations
 
 * `whitenedNorm`, `whitenedDeviance`, `behaviorWhitenedDeviance`.
-* `whitenedNorm_affine`, `whitenedDeviance_affine`: invariance under `A B + c`.
+* `whitenedNorm_linear`, `whitenedDeviance_affine`: invariance under `A B + c`.
 * `whitenedDeviance_negateAxisAt`, `whitenedDeviance_permuteAxes`: two instances.
 * `whitenedNorm_eq_zero_iff`: zero exactly at the default, for positive definite `Σ₀`.
 * `stairAxes_covarianceMatrix`, `stairAxes_whitenedDeviance`: a two-axis sanity check with a
@@ -34,12 +38,13 @@ open Finset Matrix
 variable {Y : Type*} {n : ℕ}
 
 /-- **Whitened norm** of a vector `u` in the metric of a matrix `S`: `√(uᵀ S⁻¹ u)`. For a
-covariance matrix `S` it is the Mahalanobis norm. -/
+covariance matrix `S` it is the Mahalanobis norm. If `S` is singular, Lean sets `S⁻¹ = 0` and
+the norm is `0`. -/
 noncomputable def whitenedNorm (S : Matrix (Fin n) (Fin n) ℝ) (u : Fin n → ℝ) : ℝ :=
   Real.sqrt (u ⬝ᵥ (S⁻¹ *ᵥ u))
 
 /-- **Whitened deviance** of a response `y`. The metric is the covariance matrix of the score `f`
-under a FIXED reference distribution `P₀`. The orientation is measured from the default of the
+under a fixed reference distribution `P₀`. The orientation is measured from the default of the
 response distribution `P` under study. The score `f` may be any real vector, so re-encoded axes
 need not stay in `[0, 1]`. -/
 noncomputable def whitenedDeviance (P₀ P : PMF Y) (f : Y → Fin n → ℝ) (y : Y) : ℝ :=
@@ -56,9 +61,10 @@ theorem whitenedNorm_nonneg (S : Matrix (Fin n) (Fin n) ℝ) (u : Fin n → ℝ)
     0 ≤ whitenedNorm S u :=
   Real.sqrt_nonneg _
 
-/-- **The whitened norm is invariant under an invertible linear map.** For invertible `A`, the
+/-- **The whitened norm is invariant under an invertible linear map.** It is the linear core of
+`whitenedDeviance_affine`; the shift cancels in the orientation. For invertible `A`, the
 norm of `A u` in the metric `A S Aᵀ` is the norm of `u` in the metric `S`. -/
-theorem whitenedNorm_affine (S A : Matrix (Fin n) (Fin n) ℝ) (hA : IsUnit A.det)
+theorem whitenedNorm_linear (S A : Matrix (Fin n) (Fin n) ℝ) (hA : IsUnit A.det)
     (u : Fin n → ℝ) : whitenedNorm (A * S * Aᵀ) (A *ᵥ u) = whitenedNorm S u := by
   have hinv : (A * S * Aᵀ)⁻¹ = Aᵀ⁻¹ * (S⁻¹ * A⁻¹) := by
     rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev]
@@ -76,7 +82,7 @@ theorem whitenedDeviance_affine [Finite Y] (P₀ P : PMF Y) (f : Y → Fin n →
     (A : Matrix (Fin n) (Fin n) ℝ) (hA : IsUnit A.det) (c : Fin n → ℝ) (y : Y) :
     whitenedDeviance P₀ P (fun y => A *ᵥ f y + c) y = whitenedDeviance P₀ P f y := by
   rw [whitenedDeviance, covMat_affine, meanVec_affine, add_sub_add_right_eq_sub, ← mulVec_sub,
-    whitenedNorm_affine _ _ hA, whitenedDeviance]
+    whitenedNorm_linear _ _ hA, whitenedDeviance]
 
 /-- **Negating an axis does not change the whitened deviance.** -/
 theorem whitenedDeviance_negateAxisAt [Finite Y] (P₀ P : PMF Y) (B : BehaviorCharacterization Y n)
@@ -125,8 +131,8 @@ theorem stairAxes_covarianceMatrix :
     simp [covarianceMatrix, covMat, covariance_eq_sub, expectation_uniformResponses,
       Fin.sum_univ_three, stairAxes] <;> norm_num
 
-/-- **Sanity check: the reference covariance is positive definite**, so `whitenedNorm_eq_zero_iff`
-applies to it. -/
+/-- **Sanity check: the reference covariance of `stairAxes_covarianceMatrix` is positive
+definite**, so `whitenedNorm_eq_zero_iff` applies to it. -/
 theorem stairAxes_posDef : (!![2 / 9, 1 / 9; 1 / 9, 2 / 9] : Matrix (Fin 2) (Fin 2) ℝ).PosDef := by
   refine posDef_iff_dotProduct_mulVec.2 ⟨?_, fun x hx => ?_⟩
   · ext i j; fin_cases i <;> fin_cases j <;> rfl
@@ -144,8 +150,9 @@ theorem stairAxes_covariance_inv :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
 
-/-- **Sanity check: the whitened deviance of the first response is `√2`.** The orientation is
-`(−2/3, −1/3)` and `Σ₀⁻¹ = [[6, −3], [−3, 6]]`, so the quadratic form is `2`. -/
+/-- **Sanity check: the whitened deviance of response `0` is `√2`.** Both the reference `P₀`
+and the distribution `P` are uniform on the three responses. The orientation is `(−2/3, −1/3)`
+and `Σ₀⁻¹ = [[6, −3], [−3, 6]]`, so the quadratic form is `2`. -/
 theorem stairAxes_whitenedDeviance :
     behaviorWhitenedDeviance (uniformResponses (Fin 3)) (uniformResponses (Fin 3)) stairAxes 0 =
       Real.sqrt 2 := by
