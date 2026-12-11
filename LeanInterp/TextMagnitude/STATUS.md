@@ -267,8 +267,6 @@ Slips that do not change any result:
   `∑_x (ln (#A + 1) - D(p_x ‖ u))`, so it is largest exactly for uniform next-symbol
   distributions.
 
-## Shared code and bridges
-
 `LeanInterp/Bridges/ProbabilisticModels.lean` (rows in `LeanInterp/Bridges/STATUS.md`) puts the
 language models of Bradley and Vigneaux into Lorenz and Tull's compositional models in `DStoch`,
 shows that coarsening texts is a downward abstraction exactly when the step kernel is lumpable, and
