@@ -4,6 +4,8 @@ import LeanInterp.Bridges.WanderingsGeigerApprox
 import LeanInterp.Bridges.WanderingsGeigerAblation
 import LeanInterp.Bridges.TextMagnitudeWanderings
 import LeanInterp.Bridges.CompositionalWanderings
+import LeanInterp.Bridges.WanderingsZhu
+import LeanInterp.Bridges.WanderingsZhuAuditEdit
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -35,4 +37,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   abstractions give Wanderings interpretations, strict exactly when the abstraction is exact;
   the size of the gap is a consistency defect; explanations are Lorenz and Tull models of the
   shape signature in `Cat`.
+* `WanderingsZhu`: Zhu et al.'s implementations are Wanderings study arms; zero defect is
+  consistency plus noise preservation, an ill-defined macro intervention leaves a nonzero gap, and
+  the macro noise of Theorem 4 closes it.
+* `WanderingsZhuAuditEdit`: auditing is observational faithfulness and editing is counterfactual
+  faithfulness; the interpretability illusion separates the two.
 -/
