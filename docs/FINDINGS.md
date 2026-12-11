@@ -83,4 +83,4 @@ built in a finite MDP that meets every printed hypothesis.
 
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
-| Mattenet, Chapter 9, Corollary 9.1.7 | The min-lift taken on the full powerset (empty set included) is not an extremal lift: the loop graph maps into it, but the bare graph solves a linear, finite, min-closed problem that the loop graph does not. The nonempty reading is correct. | `minLiftPowerset_not_extremal` | [Departures](../LeanInterp/LyapunovThesis/STATUS.md#where-the-thesis-departs-from-the-papers-or-is-imprecise) |
+| Mattenet, Chapter 9, Corollary 9.1.7 | The min-lift taken on the full powerset (empty set included) is not an extremal lift: the loop graph maps into it, but the bare graph solves a linear, finite, min-closed problem that the loop graph does not. The thesis never says nonempty. With nonempty subsets, which we formalize, the corollary holds; we infer that this is the intended reading. Independently verified. | `minLiftPowerset_not_extremal` | [Departures](../LeanInterp/LyapunovThesis/STATUS.md#where-the-thesis-departs-from-the-papers-or-is-imprecise) |
