@@ -13,6 +13,7 @@ import LeanInterp.TextMagnitude.SubspaceMagnitude
 import LeanInterp.TextMagnitude.FinalRemarks
 import LeanInterp.TextMagnitude.WorkedExample
 import LeanInterp.TextMagnitude.Generation
+import LeanInterp.TextMagnitude.GenerationKernel
 import LeanInterp.TextMagnitude.Counting
 import LeanInterp.TextMagnitude.TsallisBounds
 import LeanInterp.TextMagnitude.EntropyLimit

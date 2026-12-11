@@ -29,6 +29,9 @@ Main declarations:
 * `Text.terminatingStates_extend`: `T(xc)` is the part of `T(x)` whose next symbol is `c`.
 * `LanguageModel.sum_prob_terminatingStates`: Proposition 2.9.
 * `LanguageModel.outputPMF`: Proposition 2.9 as a Mathlib probability mass function on `T(x)`.
+
+`GenerationKernel.lean` reads the same distribution as an iterated composite of one Markov
+kernel, the model's generation step, in the shared category `DStoch`.
 -/
 
 namespace TextMagnitude

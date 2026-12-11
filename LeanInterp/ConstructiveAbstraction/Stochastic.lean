@@ -1,3 +1,5 @@
+import LeanInterp.Common.DStoch
+import LeanInterp.Common.Expectation
 import LeanInterp.ConstructiveAbstraction.SCM
 import LeanInterp.ConstructiveAbstraction.AuditEdit
 
@@ -34,6 +36,18 @@ conditional mean given the macro state, which is stronger than being uncorrelate
 The paper calls `ρ` "the observational measure of `X`" but does not set up a measure space. We use
 a discrete distribution (`PMF`). The expectation results also assume that the micro space is
 finite, so that expectations are finite sums.
+
+## The averaging is composition
+
+Remark 1 averages over the micro implementations of `do(X̄ := x̄)`. In the Markov category
+`DStoch` of discrete channels (`LeanInterp/Common/DStoch.lean`) this average is a composite. The
+stochastic intervention is a **state** `σ : I ⟶ X` (`interventionState`). If `k : X ⟶ O` sends
+each micro state `x` to the outcome distribution under the hard intervention `do(X := x)`, then the
+outcome distribution under the stochastic intervention is the composite `σ ≫ k`
+(`interventionState_comp_apply`), and its expected outcome is the `σ`-average of the expected
+outcomes of the hard interventions (`expectation_interventionState_comp`). Composed with the
+aggregation `p`, the state becomes the point mass at `x̄` (`interventionState_comp_aggregate`):
+the macro intervention is the sharp state `do(X̄ := x̄)`.
 -/
 
 namespace ConstructiveAbstraction
@@ -41,6 +55,8 @@ namespace ConstructiveAbstraction
 namespace Stochastic
 
 open Finset
+
+section General
 
 variable {X Xbar : Type*}
 
@@ -101,10 +117,9 @@ section Expectation
 
 variable [Fintype X]
 
-/-- The **expectation** of a real function `g` under a distribution `μ` on a finite space, as the
-finite sum `∑ₓ μ(x) g(x)`. It equals the integral of `g` against `μ.toMeasure`; we use the sum
-because every result here is a finite rearrangement. -/
-noncomputable def expectation (μ : PMF X) (g : X → ℝ) : ℝ := ∑ x, (μ x).toReal * g x
+/- The **expectation** `∑ₓ μ(x) g(x)` of a real function `g` under a distribution `μ`, with its
+laws, is shared with Geiger et al.; on a finite space it is a finite sum (`expectation_eq_sum`). -/
+export LeanInterp (expectation expectation_add expectation_const)
 
 /-- **Observational weights.** The expectation of `g` under the stochastic intervention is the
 conditional expectation of `g` under `ρ` given `p(X) = x̄`:
@@ -122,33 +137,26 @@ theorem expectation_stochasticIntervention [DecidableEq Xbar] (g : X → ℝ) :
     rw [tsum_fintype, ENNReal.toReal_sum fun x _ ↦
       ne_top_of_le_ne_top (PMF.apply_ne_top ρ x) (Set.indicator_le_self _ _ x), sum_filter]
     exact sum_congr rfl fun x _ ↦ hind x
-  simp only [expectation, stochasticIntervention_apply, ENNReal.toReal_mul, ENNReal.toReal_inv,
+  rw [LeanInterp.expectation_eq_sum]
+  simp only [stochasticIntervention_apply, ENNReal.toReal_mul, ENNReal.toReal_inv,
     hmass, hind, div_eq_mul_inv, sum_filter]
   rw [sum_mul]
   refine sum_congr rfl fun x _ ↦ ?_
   split_ifs <;> ring
 
-/-- Expectation is additive in the integrand. -/
-theorem expectation_add (μ : PMF X) (g g' : X → ℝ) :
-    expectation μ (g + g') = expectation μ g + expectation μ g' := by
-  simp only [expectation, Pi.add_apply, mul_add, sum_add_distrib]
-
-/-- The expectation of a constant under a distribution is that constant. -/
-theorem expectation_const (μ : PMF X) (c : ℝ) : expectation μ (fun _ ↦ c) = c := by
-  have hsum : ∑ x, μ x = 1 := (tsum_fintype (fun x ↦ μ x)).symm.trans μ.tsum_coe
-  rw [expectation, ← sum_mul, ← ENNReal.toReal_sum fun x _ ↦ PMF.apply_ne_top μ x, hsum,
-    ENNReal.toReal_one, one_mul]
-
+omit [Fintype X] in
 /-- **The expected outcome under the stochastic intervention.** Write the outcome as the macro
 readout plus its residual, `Y = m(p(X)) + q(X)` (Section 7). Under `do(X ∼ ρ_{X | p(X) = x̄})`,
 the expected outcome is `m(x̄)` plus the expected residual, which by
 `expectation_stochasticIntervention` is the conditional mean of `q` given `p(X) = x̄`. -/
-theorem expectation_outcome_stochasticIntervention (Y : X → ℝ) (m : Xbar → ℝ) :
+theorem expectation_outcome_stochasticIntervention [Finite X] (Y : X → ℝ) (m : Xbar → ℝ) :
     expectation (stochasticIntervention ρ p xbar h) Y =
       m xbar + expectation (stochasticIntervention ρ p xbar h) (AuditEdit.residual Y p m) := by
+  have := Fintype.ofFinite X
   set σ := stochasticIntervention ρ p xbar h
   -- On the support of `σ`, `m(p(x)) = m(x̄)`, so `Y = m(x̄) + q` there.
   have hY : expectation σ Y = expectation σ ((fun _ ↦ m xbar) + AuditEdit.residual Y p m) := by
+    rw [LeanInterp.expectation_eq_sum, LeanInterp.expectation_eq_sum]
     refine sum_congr rfl fun x _ ↦ ?_
     by_cases hx : x ∈ σ.support
     · have hpx : p x = xbar := ((support_stochasticIntervention h).subset hx).1
@@ -156,16 +164,60 @@ theorem expectation_outcome_stochasticIntervention (Y : X → ℝ) (m : Xbar →
     · rw [(PMF.apply_eq_zero_iff σ x).mpr hx, ENNReal.toReal_zero, zero_mul, zero_mul]
   rw [hY, expectation_add, expectation_const]
 
+omit [Fintype X] in
 /-- **When the readout predicts the stochastic intervention.** The macro readout `m` predicts the
 expected outcome of `do(X ∼ ρ_{X | p(X) = x̄})` exactly when the residual `q = Y - m ∘ p` has zero
 conditional mean given `p(X) = x̄`. This is the condition that Section 7 asks of the auditing
 readout ("residuals `q_audit` have zero conditional mean"). -/
-theorem expectation_eq_readout_iff (Y : X → ℝ) (m : Xbar → ℝ) :
+theorem expectation_eq_readout_iff [Finite X] (Y : X → ℝ) (m : Xbar → ℝ) :
     expectation (stochasticIntervention ρ p xbar h) Y = m xbar ↔
       expectation (stochasticIntervention ρ p xbar h) (AuditEdit.residual Y p m) = 0 := by
   rw [expectation_outcome_stochasticIntervention h Y m, add_eq_left]
 
 end Expectation
+
+end General
+
+/-! ## The averaging of Remark 1 is composition in `DStoch` -/
+
+section Composition
+
+open CategoryTheory MonoidalCategory LeanInterp
+
+universe u
+
+variable {X Xbar O : Type u} {ρ : PMF X} {p : X → Xbar} {xbar : Xbar} (h : Reachable ρ p xbar)
+
+/-- **The stochastic intervention as a state** of the Markov category `DStoch`: the channel from
+the one-point type that returns `do(X ∼ ρ_{X | p(X) = x̄})`. -/
+noncomputable def interventionState : 𝟙_ DStoch ⟶ DStoch.of X :=
+  DStoch.ofPMF (stochasticIntervention ρ p xbar h)
+
+/-- **Remark 1's average is composition.** Let `k` send each micro state `x` to the outcome
+distribution under the hard intervention `do(X := x)`. The outcome distribution under the
+stochastic intervention is the composite `σ ≫ k`: the probability of outcome `o` is the
+`σ`-weighted average `∑ₓ σ(x) k(o | x)` over the hard implementations. -/
+theorem interventionState_comp_apply (k : DStoch.of X ⟶ DStoch.of O) (o : O) :
+    (interventionState h ≫ k) PUnit.unit o =
+      ∑' x, stochasticIntervention ρ p xbar h x * k x o :=
+  DStoch.comp_apply_apply _ _ _ _
+
+/-- **Expected outcomes average.** On finite spaces, the expected value of `f` under the composite
+`σ ≫ k` is the `σ`-average of the expected values of `f` under the hard implementations. -/
+theorem expectation_interventionState_comp [Finite X] [Finite O] (k : DStoch.of X ⟶ DStoch.of O)
+    (f : O → ℝ) :
+    expectation ((interventionState h ≫ k) PUnit.unit) f =
+      expectation (stochasticIntervention ρ p xbar h) fun x ↦ expectation (k x) f :=
+  expectation_bind _ _ _
+
+/-- **The macro image is sharp.** Composed with the aggregation `p`, the state of the stochastic
+intervention is the constant channel at `x̄`: the sharp state of the macro intervention
+`do(X̄ := x̄)`. This is `map_stochasticIntervention` in the language of `DStoch`. -/
+theorem interventionState_comp_aggregate :
+    interventionState h ≫ DStoch.ofFun p = DStoch.ofFun fun _ ↦ xbar := by
+  rw [interventionState, DStoch.ofPMF_comp_ofFun, map_stochasticIntervention, DStoch.ofPMF_pure]
+
+end Composition
 
 /-! ## Sanity check -/
 
@@ -209,6 +261,24 @@ theorem expectation_stochasticIntervention_sixthThirdHalf :
   rw [expectation_stochasticIntervention]
   simp [Finset.sum_filter, Fin.sum_univ_three, sixthThirdHalf, notTwo]
   norm_num
+
+/-- **Sanity check, composition.** In the example, the state of the stochastic intervention is
+not deterministic: it can draw two different micro states, so it is not a sharp state and not a
+hard intervention. Its macro image is sharp (`interventionState_comp_aggregate`). -/
+theorem not_deterministic_interventionState_sixthThirdHalf :
+    ¬ CategoryTheory.Deterministic (interventionState sixthThirdHalf_reachable) := by
+  intro hdet
+  obtain ⟨x, hx⟩ :=
+    LeanInterp.DStoch.exists_eq_pure_of_deterministic (interventionState sixthThirdHalf_reachable)
+      PUnit.unit
+  have hsupp := support_stochasticIntervention_sixthThirdHalf
+  change stochasticIntervention sixthThirdHalf notTwo true sixthThirdHalf_reachable = PMF.pure x
+    at hx
+  rw [hx, PMF.support_pure] at hsupp
+  have h0 : (0 : Fin 3) ∈ ({x} : Set (Fin 3)) := hsupp ▸ Set.mem_insert 0 {1}
+  have h1 : (1 : Fin 3) ∈ ({x} : Set (Fin 3)) := hsupp ▸ Set.mem_insert_of_mem 0 rfl
+  rw [Set.mem_singleton_iff] at h0 h1
+  exact absurd (h0.trans h1.symm) (by decide)
 
 end Stochastic
 
