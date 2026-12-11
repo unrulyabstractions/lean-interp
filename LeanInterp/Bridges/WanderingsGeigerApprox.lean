@@ -1,0 +1,359 @@
+import LeanInterp.Bridges.WanderingsGeigerInterchange
+import LeanInterp.Wanderings.Causal
+
+/-!
+# Bridge: approximate abstraction is interventional faithfulness under the mean statistic
+
+Geiger et al. grade exact transformation (Section 2.4, Definition 41). Draw a named intervention
+`i` from a distribution `P`, solve `L` under `realize i` and `H` under `target i`, and score the
+translated low-level solution against the high-level one with a similarity `Sim`. The expected
+score (Equation 6) is the degree of approximation. With exact match as `Sim` it grades
+Equation (3) (Section 3.2); with output match it is IIA (Definition 48).
+
+Wanderings says (Section 6, after Equation 6.25) that its interventional faithfulness "has an
+analogue in Causal Abstraction as Approximate Transformation". This file makes that precise.
+
+**The dictionary.** Each named intervention `i` is one study arm. Its target edit sends every
+low-level state to the run `Solve(L_{realize i})`; its proxy edit sends every translated state to
+`Solve(H_{target i})` (`interventionStudy`). Then the defect residual of arm `i` is the distance
+between the translated low-level run and the high-level run (`interventionStudy_residual`).
+
+**The results.** Let the similarity be `1` minus a distance that is at most `1`, as exact match and
+output match are (`exactMatch_eq_one_sub`, `outputMatch_eq_one_sub`).
+
+* `approximationScore_eq_one_sub_expectation`: the score is `1` minus the expected defect residual.
+* `approximationScore_uniform_eq`: under the uniform distribution on finitely many interventions,
+  the score is `1` minus the mean statistic of the residuals (Equation 6.25 with `T = mean`).
+* `isApproximateTransformation_iff_faithful_mean`: so an `η`-approximate abstraction is exactly a
+  `(1 - η)`-interventionally faithful interpretation under the mean statistic.
+* `approximationScore_ge_of_faithful_max`, `IsCausallyFaithful.isApproximateTransformation`:
+  under the max statistic, faithfulness gives a lower bound for every distribution, and so does
+  causal faithfulness, which contains it.
+* `Toy.max_differs`: the converse of the max bound fails. A score of `1/2` comes with a max
+  residual of `1`.
+-/
+
+noncomputable section
+
+namespace Bridges.WanderingsGeiger
+
+open CategoryTheory CausalAbstraction Wanderings MeasureTheory
+open scoped ENNReal
+
+universe u v u' v'
+
+variable {VL : Type u} {ValL : VL → Type v} {VH : Type u'} {ValH : VH → Type v'}
+
+/-! ### Similarities as one minus a distance -/
+
+/-- **The exact metric** on translated high-level settings: the discrete metric. -/
+def exactMetric : LawvereMetric (Codiscrete (Option (TotalSetting ValH))) :=
+  (discreteMetric _).comap Codiscrete.as
+
+/-- The exact metric never exceeds `1`. -/
+theorem exactMetric_dist_le_one (a b : Codiscrete (Option (TotalSetting ValH))) :
+    (exactMetric (ValH := ValH)).dist a b ≤ 1 :=
+  discreteMetric_dist_le_one _ _
+
+/-- The output metric never exceeds `1`. -/
+theorem outputMetric_dist_le_one (outputs : Set VH)
+    (a b : Codiscrete (Option (TotalSetting ValH))) :
+    (outputMetric outputs).dist a b ≤ 1 :=
+  discreteMetric_dist_le_one _ _
+
+/-- **Exact match is one minus the exact distance** (Geiger et al., Section 3.2). -/
+theorem exactMatch_eq_one_sub (a : Option (TotalSetting ValH)) (b : TotalSetting ValH) :
+    exactMatch a b = 1 - ((exactMetric (ValH := ValH)).dist (Codiscrete.mk a)
+      (Codiscrete.mk (some b))).toReal := by
+  classical
+  by_cases h : a = some b
+  · simp [exactMatch, exactMetric, LawvereMetric.comap, h, (discreteMetric _).dist_self]
+  · simp [exactMatch, exactMetric, LawvereMetric.comap, h, discreteMetric_dist_of_ne h]
+
+/-- **Output match is one minus the output distance** (Geiger et al., Definition 48). -/
+theorem outputMatch_eq_one_sub (outputs : Set VH) (a : Option (TotalSetting ValH))
+    (b : TotalSetting ValH) :
+    outputMatch outputs a b = 1 - ((outputMetric outputs).dist (Codiscrete.mk a)
+      (Codiscrete.mk (some b))).toReal := by
+  rcases discreteMetric_dist_eq_zero_or_one (a.map fun v (X : outputs) => v X)
+      ((some b).map fun v (X : outputs) => v X) with h | h
+  · have zero : (outputMetric outputs).dist (Codiscrete.mk a) (Codiscrete.mk (some b)) = 0 := h
+    rw [(outputMetric_dist_eq_zero_iff outputs a b).1 zero, zero]
+    simp
+  · have one : (outputMetric outputs).dist (Codiscrete.mk a) (Codiscrete.mk (some b)) = 1 := h
+    have ne : outputMatch outputs a b ≠ 1 := fun hm => by
+      rw [(outputMetric_dist_eq_zero_iff outputs a b).2 hm] at one
+      exact zero_ne_one one
+    rw [one]
+    classical
+    unfold outputMatch at ne ⊢
+    split_ifs at ne ⊢ <;> simp_all
+
+/-! ### Expectations of bounded scores -/
+
+/-- The expectation of `1 - f` is `1 - E f`, for `f` between `0` and `1`. -/
+theorem expectation_one_sub {ι : Type*} (P : PMF ι) (f : ι → ℝ) (h0 : ∀ i, 0 ≤ f i)
+    (h1 : ∀ i, f i ≤ 1) : expectation P (fun i => 1 - f i) = 1 - expectation P f := by
+  have summableP : Summable fun i => (P i).toReal :=
+    ENNReal.summable_toReal (P.tsum_coe ▸ ENNReal.one_ne_top)
+  have summablePf : Summable fun i => (P i).toReal * f i :=
+    summableP.of_nonneg_of_le (fun i => mul_nonneg ENNReal.toReal_nonneg (h0 i))
+      fun i => mul_le_of_le_one_right ENNReal.toReal_nonneg (h1 i)
+  have totalOne : ∑' i, (P i).toReal = 1 := by
+    rw [← ENNReal.tsum_toReal_eq P.apply_ne_top, P.tsum_coe, ENNReal.toReal_one]
+  unfold expectation
+  simp only [mul_one_sub]
+  rw [summableP.tsum_sub summablePf, totalOne]
+
+/-- An expectation is at most any bound of the random variable. -/
+theorem expectation_le_of_le {ι : Type*} (P : PMF ι) (f : ι → ℝ) (h0 : ∀ i, 0 ≤ f i) {M : ℝ}
+    (hM : ∀ i, f i ≤ M) : expectation P f ≤ M := by
+  have summableP : Summable fun i => (P i).toReal :=
+    ENNReal.summable_toReal (P.tsum_coe ▸ ENNReal.one_ne_top)
+  have totalOne : ∑' i, (P i).toReal = 1 := by
+    rw [← ENNReal.tsum_toReal_eq P.apply_ne_top, P.tsum_coe, ENNReal.toReal_one]
+  have bound : ∀ i, (P i).toReal * f i ≤ (P i).toReal * M :=
+    fun i => mul_le_mul_of_nonneg_left (hM i) ENNReal.toReal_nonneg
+  have M0 : 0 ≤ M := (h0 (Classical.choice ⟨P.support_nonempty.some⟩)).trans (hM _)
+  calc expectation P f ≤ ∑' i, (P i).toReal * M :=
+        Summable.tsum_le_tsum bound
+          (summableP.mul_right M |>.of_nonneg_of_le
+            (fun i => mul_nonneg ENNReal.toReal_nonneg (h0 i)) bound)
+          (summableP.mul_right M)
+    _ = M := by rw [tsum_mul_right, totalOne, one_mul]
+
+/-! ### The study of named interventions -/
+
+section Study
+
+variable [∀ X, Nonempty (ValL X)] [∀ X, Nonempty (ValH X)]
+
+/-- **The study of named interventions.** Arm `i` edits every low-level state to the run
+`Solve(L_{realize i})` and every translated state to `some (Solve(H_{target i}))`. The cases are
+any nonempty family of base inputs; the edits do not read them, because `realize i` and
+`target i` determine the runs. Each arm is one term of Geiger's Equation (6). -/
+def interventionStudy (L : CausalModel ValL) (H : CausalModel ValH)
+    (τ : TotalSetting ValL → Option (TotalSetting ValH)) {Case : Type*}
+    (base : Case → PartialSetting ValL) {ι : Type*}
+    (realize : ι → Interventional ValL) (target : ι → Interventional ValH) :
+    ι → StudyArm (translation L τ base) :=
+  fun i => editArm L τ base (fun _ => (L.intervene (realize i)).solve)
+    fun _ => some (H.intervene (target i)).solve
+
+variable {L : CausalModel ValL} {H : CausalModel ValH}
+  {τ : TotalSetting ValL → Option (TotalSetting ValH)} {Case : Type*} [Nonempty Case]
+  {base : Case → PartialSetting ValL} {ι : Type*}
+  {realize : ι → Interventional ValL} {target : ι → Interventional ValH}
+
+/-- **The defect residual of arm `i` is the distance of Equation (6).** It is the distance between
+the translated low-level run `τ(Solve(L_{realize i}))` and the high-level run
+`Solve(H_{target i})`. -/
+theorem interventionStudy_residual (d : LawvereMetric (Codiscrete (Option (TotalSetting ValH))))
+    (i : ι) :
+    (interventionStudy L H τ base realize target i).residual d (𝟭 _) =
+      d.dist (Codiscrete.mk (τ (L.intervene (realize i)).solve))
+        (Codiscrete.mk (some (H.intervene (target i)).solve)) := by
+  have : Nonempty (Discrete Case) := ⟨⟨Classical.arbitrary Case⟩⟩
+  rw [interventionStudy, editArm_residual]
+  exact ciSup_const
+
+/-- The residuals of the study, as one family indexed by the interventions. -/
+def studyResiduals (L : CausalModel ValL) (H : CausalModel ValH)
+    (τ : TotalSetting ValL → Option (TotalSetting ValH)) (base : Case → PartialSetting ValL)
+    (realize : ι → Interventional ValL)
+    (target : ι → Interventional ValH)
+    (d : LawvereMetric (Codiscrete (Option (TotalSetting ValH)))) : ι → ℝ≥0∞ :=
+  fun i => (interventionStudy L H τ base realize target i).residual d (𝟭 _)
+
+variable {sim : Option (TotalSetting ValH) → TotalSetting ValH → ℝ}
+  {d : LawvereMetric (Codiscrete (Option (TotalSetting ValH)))}
+
+/-- Under a distance bounded by `1`, every residual of the study is at most `1`. -/
+theorem studyResiduals_le_one (hd : ∀ a b, d.dist a b ≤ 1) (i : ι) :
+    studyResiduals L H τ base realize target d i ≤ 1 := by
+  rw [studyResiduals, interventionStudy_residual]
+  exact hd _ _
+
+/-- Under a distance bounded by `1`, every residual of the study is finite. -/
+theorem studyResiduals_ne_top (hd : ∀ a b, d.dist a b ≤ 1) (i : ι) :
+    studyResiduals L H τ base realize target d i ≠ ⊤ :=
+  ne_top_of_le_ne_top ENNReal.one_ne_top (studyResiduals_le_one hd i)
+
+/-- **Equation (6) is one minus the expected defect residual.** For a similarity that is `1` minus
+a distance bounded by `1`, the score of Equation (6) under expected value is
+`1 - E_P[r_δ(i)]`, where `r_δ(i)` is the defect residual of arm `i`. -/
+theorem approximationScore_eq_one_sub_expectation (P : PMF ι)
+    (hsim : ∀ a b, sim a b = 1 - (d.dist (Codiscrete.mk a) (Codiscrete.mk (some b))).toReal)
+    (hd : ∀ a b, d.dist a b ≤ 1) :
+    approximationScore expectation P sim τ L H realize target =
+      1 - expectation P fun i => (studyResiduals L H τ base realize target d i).toReal := by
+  have bounded : ∀ i, (studyResiduals L H τ base realize target d i).toReal ≤ 1 := fun i =>
+    ENNReal.toReal_le_of_le_ofReal zero_le_one
+      (by rw [ENNReal.ofReal_one]; exact studyResiduals_le_one (base := base) hd i)
+  rw [← expectation_one_sub P _ (fun _ => ENNReal.toReal_nonneg) bounded, approximationScore]
+  congr 1
+  funext i
+  rw [hsim, studyResiduals, interventionStudy_residual]
+
+
+/-- **Equation (6) under the uniform distribution is one minus the mean statistic**
+(Wanderings, Equation 6.25 with `T = mean`). On finitely many interventions drawn uniformly, the
+score of Equation (6) is `1 - mean_i r_δ(i)`. -/
+theorem approximationScore_uniform_eq [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (hsim : ∀ a b, sim a b = 1 - (d.dist (Codiscrete.mk a) (Codiscrete.mk (some b))).toReal)
+    (hd : ∀ a b, d.dist a b ≤ 1) :
+    approximationScore expectation (uniformPMF Finset.univ Finset.univ_nonempty) sim τ L H
+        realize target =
+      1 - (meanStatistic (studyResiduals L H τ base realize target d)).toReal := by
+  rw [approximationScore_eq_one_sub_expectation (base := base) _ hsim hd, expectation_uniformPMF,
+    meanStatistic,
+    ENNReal.toReal_div, ENNReal.toReal_sum fun i _ => studyResiduals_ne_top (base := base) hd i,
+    ENNReal.toReal_natCast, Finset.card_univ]
+
+/-- **Approximate abstraction is interventional faithfulness under the mean.** On finitely many
+interventions drawn uniformly, and for `η ≤ 1`, `H` is an `η`-approximate transformation of `L`
+(Definition 41) exactly when the study of named interventions is `(1 - η)`-interventionally
+faithful under the mean statistic (Equation 6.25). -/
+theorem isApproximateTransformation_iff_faithful_mean [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (hsim : ∀ a b, sim a b = 1 - (d.dist (Codiscrete.mk a) (Codiscrete.mk (some b))).toReal)
+    (hd : ∀ a b, d.dist a b ≤ 1) {η : ℝ} (hη : η ≤ 1) :
+    IsApproximateTransformation η expectation (uniformPMF Finset.univ Finset.univ_nonempty) sim τ
+        L H realize target ↔
+      IsInterventionallyFaithful (interventionStudy L H τ base realize target) d (𝟭 _) meanStatistic
+        (ENNReal.ofReal (1 - η)) := by
+  have meanFinite : meanStatistic (studyResiduals L H τ base realize target d) ≠ ⊤ :=
+    ENNReal.div_ne_top (ENNReal.sum_ne_top.2 fun i _ => studyResiduals_ne_top (base := base) hd i)
+      (by simp)
+  unfold IsApproximateTransformation IsInterventionallyFaithful
+  change _ ↔ meanStatistic (studyResiduals L H τ base realize target d) ≤ _
+  rw [approximationScore_uniform_eq (base := base) hsim hd,
+    ENNReal.le_ofReal_iff_toReal_le meanFinite
+    (by linarith)]
+  constructor <;> intro h <;> linarith
+
+/-- **Max-statistic faithfulness bounds Equation (6) for every distribution.** If every arm has
+defect residual at most `ε` (Equation 6.25 with `T = max`), the score is at least `1 - ε`. -/
+theorem approximationScore_ge_of_faithful_max (P : PMF ι)
+    (hsim : ∀ a b, sim a b = 1 - (d.dist (Codiscrete.mk a) (Codiscrete.mk (some b))).toReal)
+    (hd : ∀ a b, d.dist a b ≤ 1) {ε : ℝ≥0∞} (hε : ε ≠ ⊤)
+    (faithful : IsInterventionallyFaithful (interventionStudy L H τ base realize target) d (𝟭 _)
+      maxStatistic ε) :
+    IsApproximateTransformation (1 - ε.toReal) expectation P sim τ L H realize target := by
+  have perArm := (isInterventionallyFaithful_max_iff _ d (𝟭 _) ε).1 faithful
+  have expectedBound :
+      expectation P (fun i => (studyResiduals L H τ base realize target d i).toReal)
+      ≤ ε.toReal :=
+    expectation_le_of_le P _ (fun _ => ENNReal.toReal_nonneg) fun i =>
+      ENNReal.toReal_mono hε (perArm i)
+  unfold IsApproximateTransformation
+  rw [approximationScore_eq_one_sub_expectation (base := base) P hsim hd]
+  linarith
+
+/-- **Causal faithfulness bounds Equation (6).** An `ε`-causally faithful interpretation
+(Wanderings, Section 6) is in particular `ε`-interventionally faithful. Under the max statistic
+it is therefore a `(1 - ε)`-approximate transformation for every distribution. -/
+theorem IsCausallyFaithful.isApproximateTransformation [Add (Discrete Case)]
+    [MeasurableSpace (Discrete Case)] {Effect : Type*} [SeminormedAddCommGroup Effect]
+    {dY : LawvereMetric (Codiscrete (Option (TotalSetting ValH)))}
+    {noise : Measure (Discrete Case)}
+    {effect : Codiscrete (Option (TotalSetting ValH)) → Effect}
+    {counterfactualStatistic : (ι × Discrete Case → ℝ≥0∞) → ℝ≥0∞} {ε : ℝ≥0∞} (hε : ε ≠ ⊤)
+    (h : IsCausallyFaithful (translation L τ base)
+      (interventionStudy L H τ base realize target) (𝟭 _) dY d noise effect maxStatistic
+      counterfactualStatistic ε)
+    (P : PMF ι)
+    (hsim : ∀ a b, sim a b = 1 - (d.dist (Codiscrete.mk a) (Codiscrete.mk (some b))).toReal)
+    (hd : ∀ a b, d.dist a b ≤ 1) :
+    IsApproximateTransformation (1 - ε.toReal) expectation P sim τ L H realize target :=
+  approximationScore_ge_of_faithful_max (base := base) P hsim hd hε h.interventional
+
+end Study
+
+/-! ### Sanity checks: the bounds are attained, and max and mean differ -/
+
+namespace Toy
+
+/-- The fixed setting of a one-variable Boolean model. -/
+abbrev Val := fun _ : Unit => Bool
+
+/-- One case: the unintervened run. -/
+def unitBase : Unit → PartialSetting Val := fun _ => 1
+
+/-- Fix the variable to `b`, as a hard intervention that fixes every variable. -/
+def fixTo (b : Bool) : Interventional Val := hard (TotalSetting.toPartial fun _ => b)
+
+/-- Fixing every variable leaves one solution: the fixed setting. -/
+theorem solve_fixTo (M : CausalModel Val) (b : Bool) :
+    (M.intervene (fixTo b)).solve = fun _ => b :=
+  solve_of_solutions_eq_singleton (solutions_hard_toPartial M _)
+
+/-- The low-level intervention of name `b` fixes the variable to `b`; every high-level target
+fixes it to `true`. So name `true` matches and name `false` does not. -/
+theorem residuals_eq (b : Bool) :
+    studyResiduals constTrue constTrue (fun v => some v) unitBase fixTo (fun _ => fixTo true)
+        exactMetric b
+      = if b then 0 else 1 := by
+  rw [studyResiduals, interventionStudy_residual, solve_fixTo, solve_fixTo]
+  cases b
+  · exact discreteMetric_dist_of_ne fun h => by
+      have := congrFun (Option.some.inj h) ()
+      exact Bool.noConfusion this
+  · exact discreteMetric_dist_eq_zero_iff.2 rfl
+
+/-- **Max and mean differ.** On two interventions drawn uniformly, one matching and one not, the
+score of Equation (6) is `1/2`, so `H` is a `1/2`-approximate transformation and the study is
+`1/2`-faithful under the mean. Yet the max residual is `1`, so the study is not `1/2`-faithful
+under the max: the converse of `approximationScore_ge_of_faithful_max` fails. -/
+theorem max_differs :
+    approximationScore expectation (uniformPMF Finset.univ Finset.univ_nonempty) exactMatch
+        (fun v => some v) constTrue constTrue fixTo (fun _ => fixTo true) = 1 / 2 ∧
+      IsInterventionallyFaithful
+        (interventionStudy constTrue constTrue (fun v => some v) unitBase fixTo fun _ => fixTo true)
+        exactMetric (𝟭 _) meanStatistic (1 / 2) ∧
+      ¬ IsInterventionallyFaithful
+        (interventionStudy constTrue constTrue (fun v => some v) unitBase fixTo fun _ => fixTo true)
+        exactMetric (𝟭 _) maxStatistic (1 / 2) := by
+  have mean : meanStatistic (studyResiduals constTrue constTrue (fun v => some v) unitBase fixTo
+      (fun _ => fixTo true) exactMetric) = 1 / 2 := by
+    rw [meanStatistic, Fintype.sum_bool, residuals_eq, residuals_eq]
+    simp
+  refine ⟨?_, mean.le, fun h => ?_⟩
+  · rw [approximationScore_uniform_eq (base := unitBase) exactMatch_eq_one_sub
+      exactMetric_dist_le_one, mean]
+    norm_num
+  · have hfalse := (isInterventionallyFaithful_max_iff _ _ _ _).1 h false
+    change studyResiduals constTrue constTrue (fun v => some v) unitBase fixTo (fun _ => fixTo true)
+      exactMetric false ≤ 1 / 2 at hfalse
+    rw [residuals_eq] at hfalse
+    norm_num at hfalse
+
+/-- **The hypotheses of the causal bound hold.** With the identity `τ` and the same two
+interventions (fix the variable to `false`, fix it to `true`) on both sides, transport is exact
+before and after every edit and on states. So the interpretation is `0`-causally faithful for
+every noise kernel and effect map, and `IsCausallyFaithful.isApproximateTransformation` makes `H`
+a `1`-approximate transformation of `L`. -/
+theorem causallyFaithful_example :
+    letI : Add (Discrete Unit) := ⟨fun a _ => a⟩
+    letI : MeasurableSpace (Discrete Unit) := ⊤
+    IsCausallyFaithful (translation constTrue (fun v => some v) unitBase)
+        (interventionStudy constTrue constTrue (fun v => some v) unitBase fixTo fixTo) (𝟭 _)
+        exactMetric exactMetric 0 (fun _ => (0 : ℝ)) maxStatistic maxStatistic 0 ∧
+      IsApproximateTransformation 1 expectation (uniformPMF Finset.univ Finset.univ_nonempty)
+        exactMatch (fun v => some v) constTrue constTrue fixTo fixTo := by
+  let _ : Add (Discrete Unit) := ⟨fun a _ => a⟩
+  let _ : MeasurableSpace (Discrete Unit) := ⊤
+  have faithful := isCausallyFaithful_zero_of_perfect
+    (translation constTrue (fun v => some v) unitBase)
+    (interventionStudy constTrue constTrue (fun v => some v) unitBase fixTo fixTo) (𝟭 _)
+    exactMetric exactMetric 0 (fun _ => (0 : ℝ))
+    (codiscrete_functor_ext fun _ => rfl)
+    (fun b => codiscrete_functor_ext fun _ => rfl)
+    (fun b => codiscrete_functor_ext fun _ => rfl)
+  refine ⟨faithful, ?_⟩
+  have bound := IsCausallyFaithful.isApproximateTransformation ENNReal.zero_ne_top faithful
+    (uniformPMF Finset.univ Finset.univ_nonempty) exactMatch_eq_one_sub exactMetric_dist_le_one
+  simpa using bound
+
+end Toy
+
+end Bridges.WanderingsGeiger

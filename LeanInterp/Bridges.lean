@@ -1,5 +1,6 @@
 import LeanInterp.Bridges.WanderingsGeiger
 import LeanInterp.Bridges.WanderingsGeigerInterchange
+import LeanInterp.Bridges.WanderingsGeigerApprox
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -17,4 +18,7 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `WanderingsGeigerInterchange`: interchange interventions and activation patching are Wanderings
   edits; interchange intervention accuracy is `1` exactly when the interchange study has zero
   defect.
+* `WanderingsGeigerApprox`: Geiger's approximate abstraction score is `1` minus the expected
+  defect residual; under the uniform distribution it is `1` minus Wanderings' mean statistic, so
+  approximate abstraction is interventional faithfulness under the mean.
 -/

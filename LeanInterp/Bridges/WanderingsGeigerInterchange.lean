@@ -31,6 +31,7 @@ arm has `r_δ = 0` (Equation 6.25).
 
 **The results.**
 
+* `editArm`, `interchangeArm`: a study arm from two state edits, and the rerun arm.
 * `interchangeArm_residual_eq_zero_iff`: an arm has defect residual `0` exactly when every
   patched run matches the high-level run on the outputs.
 * `interchangeStudy_faithful_iff`: the whole study is `0`-interventionally faithful under the max
@@ -134,16 +135,16 @@ def translation (L : CausalModel ValL) (τ : TotalSetting ValL → Option (Total
   stateGap := Codiscrete.natTrans
   readoutGap := Codiscrete.natTrans
 
-/-- **One arm of an interchange study** (Equation 6.22). The target edit reruns each low-level
-state with the patch `j`. The proxy edit `highEdit` acts on translated states. The intervened
-interpretation translates with `τ` again. -/
-def interchangeArm (L : CausalModel ValL) (τ : TotalSetting ValL → Option (TotalSetting ValH))
+/-- **A study arm built from two state edits** (Equation 6.22). The target edit `lowEdit` acts on
+low-level runs, the proxy edit `highEdit` on translated runs, and the intervened interpretation
+translates with `τ` again. Every gap is the unique arrow of a codiscrete category. -/
+def editArm (L : CausalModel ValL) (τ : TotalSetting ValL → Option (TotalSetting ValH))
     {Case : Type*} (base : Case → PartialSetting ValL)
-    (readL : TotalSetting ValL → PartialSetting ValL) (j : PartialSetting ValL)
+    (lowEdit : TotalSetting ValL → TotalSetting ValL)
     (highEdit : Option (TotalSetting ValH) → Option (TotalSetting ValH)) :
     StudyArm (translation L τ base) where
   pairing :=
-    { targetEdit := Codiscrete.functorOfFun (rerun L readL j)
+    { targetEdit := Codiscrete.functorOfFun lowEdit
       proxyEdit := Codiscrete.functorOfFun highEdit }
   intervened :=
     { stateTransport := Codiscrete.functorOfFun τ
@@ -151,6 +152,15 @@ def interchangeArm (L : CausalModel ValL) (τ : TotalSetting ValL → Option (To
       stateGap := Codiscrete.natTrans
       readoutGap := Codiscrete.natTrans }
   defect := Codiscrete.natTrans
+
+/-- **One arm of an interchange study** (Equation 6.22). The target edit reruns each low-level
+state with the patch `j`. The proxy edit `highEdit` acts on translated states. -/
+def interchangeArm (L : CausalModel ValL) (τ : TotalSetting ValL → Option (TotalSetting ValH))
+    {Case : Type*} (base : Case → PartialSetting ValL)
+    (readL : TotalSetting ValL → PartialSetting ValL) (j : PartialSetting ValL)
+    (highEdit : Option (TotalSetting ValH) → Option (TotalSetting ValH)) :
+    StudyArm (translation L τ base) :=
+  editArm L τ base (rerun L readL j) highEdit
 
 /-- **An interchange study** (Equation 6.23): one arm per patch `patch a`, with proxy edit
 `highEdit a`. -/
@@ -164,6 +174,18 @@ def interchangeStudy (L : CausalModel ValL) (τ : TotalSetting ValL → Option (
 variable {L : CausalModel ValL} {H : CausalModel ValH}
   {τ : TotalSetting ValL → Option (TotalSetting ValH)} {Case Arm : Type*}
   {base : Case → PartialSetting ValL} {readL : TotalSetting ValL → PartialSetting ValL}
+
+omit [∀ X, Nonempty (ValH X)] in
+/-- The defect residual of an edit arm under a metric `d` on translated runs (Equation 6.20): the
+largest distance, over the base inputs, between "edit, then translate" and "translate, then apply
+the proxy edit". -/
+theorem editArm_residual (d : LawvereMetric (Codiscrete (Option (TotalSetting ValH))))
+    (lowEdit : TotalSetting ValL → TotalSetting ValL)
+    (highEdit : Option (TotalSetting ValH) → Option (TotalSetting ValH)) :
+    (editArm L τ base lowEdit highEdit).residual d (𝟭 _) =
+      ⨆ c : Discrete Case, d.dist
+        (Codiscrete.mk (τ (lowEdit (L.intervene (hard (base c.as))).solve)))
+        (Codiscrete.mk (highEdit (τ (L.intervene (hard (base c.as))).solve))) := rfl
 
 omit [∀ X, Nonempty (ValH X)] in
 /-- The defect residual of an arm, spelled out (Equation 6.20): the largest output distance,
