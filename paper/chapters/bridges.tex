@@ -7,7 +7,7 @@
   \newcommand{\leanmore}{\@ifnextchar\lean{\leanmoreb}{}}
   \def\leanmoreb\lean#1{{,}\ \leanitem{#1}\leanmore}
   \renewcommand{\lean}[1]{\hfill\leanitem{#1}\leanmore}
-  \renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\path{#1}}}
+  \DeclareRobustCommand{\leanname}[1]{\textcolor{teal!60!black}{\path{#1}}}
   \newcommand{\leanfiles}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}}{}
 \makeatother
 % Macros used in this chapter only.
