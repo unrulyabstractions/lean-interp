@@ -5,13 +5,15 @@ import LeanInterp.BehaviorDynamics.Retraining
 
 We continue the retraining chain of `Retraining.lean`. A model is **fixed** when it is a point
 mass: one name has share `1` and every other name has share `0`. A fixed model samples only its
-name, so it stays fixed for ever. We show that the chain becomes fixed fast, and that name `i` wins
-with probability equal to its starting share. This is fixation in the Wright-Fisher model.
+name, so it stays fixed for ever. We show that the chain becomes fixed at a geometric rate, and
+that name `i` wins with probability equal to its starting share. This is fixation in the
+Wright-Fisher model.
 
-The key step is a gap. After one round the model is an empirical vector with denominator `m`.
-If it is not fixed, its Gini-Simpson index is at least `2(m - 1)/m²`; the extreme case is one
-name drawn `m - 1` times and another drawn once. So the probability of not being fixed is at
-most `m² / (2(m - 1))` times the expected Gini-Simpson index, which decays as `(1 - 1/m)^k`.
+The key step is a gap. After one round every share is a multiple of `1/m`. If such a model is
+not fixed, its Gini-Simpson index is at least `2(m - 1)/m²`. The extreme case is one name drawn
+`m - 1` times and another drawn once. So the probability of not being fixed is at
+most `m² / (2(m - 1))` times the expected Gini-Simpson index after the same round. After round
+`k + 1` that expectation is `(1 - 1/m)^{k+1} GS(p₀)`, and `m² / (2(m - 1)) · (1 - 1/m) = m / 2`.
 
 ## Main declarations
 
@@ -39,8 +41,9 @@ variable {n m : ℕ}
 
 /-! ### Fixed models -/
 
-/-- A model is a **point mass** when some name has share `1`. For a probability vector every
-other share is then `0` (`IsPointMass.eq_single`). -/
+/-- A model is a **point mass** when some name has share `1`. We use it only on probability
+vectors, where every other share is then `0` (`IsPointMass.eq_single`). On other vectors, such as
+`(1, 5)`, the condition does not make a point mass. -/
 def IsPointMass (q : Fin n → ℝ) : Prop := ∃ i, q i = 1
 
 open scoped Classical in
@@ -116,7 +119,8 @@ theorem retrainExpect_pointMass (hm : 0 < m) (k : ℕ) (f : (Fin n → ℝ) → 
 
 /-! ### The Gini-Simpson gap of a non-fixed empirical vector -/
 
-/-- The number of draws of name `i` in the sample `z`, as a real number. -/
+/-- Counting by indicators: the sum of the indicators of name `i` over the draws of `z` is the
+number of draws of name `i`. -/
 theorem sum_indicator_eq_card (z : Fin m → Fin n) (i : Fin n) :
     ∑ j, (if z j = i then (1 : ℝ) else 0) = ((univ.filter fun j => z j = i).card : ℝ) :=
   sum_boole _ _
@@ -128,7 +132,7 @@ theorem sum_counts (z : Fin m → Fin n) :
   simp only [sum_ite_eq, mem_univ, ↓reduceIte, sum_const, card_univ, Fintype.card_fin,
     nsmul_eq_mul, mul_one]
 
-/-- **The Gini-Simpson gap** (Result 4). An empirical vector of `m` draws that is not a point
+/-- **The Gini-Simpson gap**. An empirical vector of `m` draws that is not a point
 mass has Gini-Simpson index at least `2(m - 1)/m²`. We state it as
 `2(m - 1) · notFixed(p̂) ≤ m² · GS(p̂)`, which also covers the fixed case. -/
 theorem gap_notFixed_le (hm : 0 < m) (z : Fin m → Fin n) :
@@ -171,7 +175,7 @@ theorem gap_notFixed_le (hm : 0 < m) (z : Fin m → Fin n) :
   rw [hGS]
   nlinarith
 
-/-! ### The chain fixes fast -/
+/-! ### The chain fixes at a geometric rate -/
 
 /-- **One round from any model**: the probability that the refitted model is not fixed is at
 most `(m/2) GS(q)`, for `m ≥ 2`. -/
@@ -200,7 +204,7 @@ theorem retrainStep_notFixed_le (hm : 2 ≤ m) {q : Fin n → ℝ} (hq : IsProba
         simp only [c]
         field_simp
 
-/-- **The chain fixes at a geometric rate** (Result 4): for `m ≥ 2` samples per round,
+/-- **The chain fixes at a geometric rate**: for `m ≥ 2` samples per round,
 `P(p_{k+1} is not a point mass) ≤ (m/2) (1 - 1/m)^k GS(p₀)`. -/
 theorem retrain_notFixed_le (hm : 2 ≤ m) (k : ℕ) {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
     retrainExpect m (k + 1) notFixed p ≤ (m / 2) * (1 - 1 / m) ^ k * giniSimpson p := by
@@ -218,7 +222,7 @@ theorem notFixed_mem_Icc (q : Fin n → ℝ) : notFixed q ∈ Set.Icc (0 : ℝ) 
   split_ifs <;> norm_num
 
 /-- The expected value of the zero observable is `0`. -/
-theorem retrainExpect_zero_fun (k : ℕ) (p : Fin n → ℝ) :
+theorem retrainExpect_const_zero (k : ℕ) (p : Fin n → ℝ) :
     retrainExpect m k (fun _ => 0) p = 0 := by
   have h := retrainExpect_const_mul (m := m) k 0 (fun _ => 0) p
   simp only [zero_mul] at h
@@ -242,8 +246,8 @@ theorem retrain_notFixed_antitone (hm : 0 < m) (k : ℕ) {p : Fin n → ℝ}
             (sampleWeight_nonneg hq.1 z)
       _ = 1 := by simp only [mul_one, sum_sampleWeight hq.2]
 
-/-- **The chain fixes almost surely, round by round**: `P(p_k is not fixed) → 0` as `k → ∞`,
-for `m ≥ 2`. -/
+/-- **The probability of not being fixed vanishes**: `P(p_k is not fixed) → 0` as `k → ∞`,
+for `m ≥ 2`. This is the finite-round form of almost sure fixation; we build no path measure. -/
 theorem tendsto_retrain_notFixed (hm : 2 ≤ m) {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
     Tendsto (fun k => retrainExpect m k notFixed p) atTop (𝓝 0) := by
   have hm0 : 0 < m := by omega
@@ -263,7 +267,7 @@ theorem tendsto_retrain_notFixed (hm : 2 ≤ m) {p : Fin n → ℝ} (hp : IsProb
     (fun k => retrain_notFixed_le hm k hp)
   have h := retrainExpect_mono hm0 (k + 1) (f := fun _ => 0) (g := notFixed)
     (fun q _ => (notFixed_mem_Icc q).1) hp
-  rwa [retrainExpect_zero_fun] at h
+  rwa [retrainExpect_const_zero] at h
 
 /-! ### Which name wins -/
 
@@ -295,13 +299,13 @@ theorem abs_retrain_fixedAt_sub_le_notFixed (hm : 0 < m) (k : ℕ) {p : Fin n �
     exact retrainExpect_congr hm k (fun q hq => share_eq_fixedAt_add hq i) hp
   have hlow := retrainExpect_mono hm k (f := fun _ => 0) (g := fun q => q i * notFixed q)
     (fun q hq => mul_nonneg (hq.1 i) (notFixed_mem_Icc q).1) hp
-  rw [retrainExpect_zero_fun] at hlow
+  rw [retrainExpect_const_zero] at hlow
   have hhigh := retrainExpect_mono hm k (f := fun q => q i * notFixed q) (g := notFixed)
     (fun q hq => mul_le_of_le_one_left (notFixed_mem_Icc q).1 (hq.le_one i)) hp
   rw [abs_le]
   constructor <;> linarith
 
-/-- **Name `i` wins with probability close to its starting share** (Result 4): for `m ≥ 2`,
+/-- **Name `i` wins with probability close to its starting share**: for `m ≥ 2`,
 `|P(p_{k+1} is fixed on i) - p₀,ᵢ| ≤ (m/2) (1 - 1/m)^k GS(p₀)`. -/
 theorem abs_retrain_fixedAt_sub_le (hm : 2 ≤ m) (k : ℕ) {p : Fin n → ℝ}
     (hp : IsProbabilityVector p) (i : Fin n) :
@@ -310,7 +314,7 @@ theorem abs_retrain_fixedAt_sub_le (hm : 2 ≤ m) (k : ℕ) {p : Fin n → ℝ}
   (abs_retrain_fixedAt_sub_le_notFixed (by omega) (k + 1) hp i).trans
     (retrain_notFixed_le hm k hp)
 
-/-- **Name `i` wins with probability equal to its starting share** (Result 4):
+/-- **Name `i` wins with probability equal to its starting share**:
 `P(p_k is fixed on i) → p₀,ᵢ` as `k → ∞`, for `m ≥ 2`. -/
 theorem tendsto_retrain_fixedAt (hm : 2 ≤ m) {p : Fin n → ℝ} (hp : IsProbabilityVector p)
     (i : Fin n) : Tendsto (fun k => retrainExpect m k (fixedAt i) p) atTop (𝓝 (p i)) := by
@@ -342,6 +346,7 @@ theorem retrain_notFixed_fairPair :
   refine ⟨?_, by rw [retrain_fairPair.1]; norm_num⟩
   change retrainStep 2 notFixed fairPair = 1 / 2
   simp only [retrainStep, hw, notFixed_sampledMessage_two]
+  -- enumerate the four samples as pairs of names
   rw [Fintype.sum_equiv (finTwoArrowEquiv (Fin 2))
     (fun z => 1 / 4 * if z 0 = z 1 then (0 : ℝ) else 1)
     (fun q => 1 / 4 * if q.1 = q.2 then (0 : ℝ) else 1) fun z => rfl]
@@ -353,13 +358,14 @@ theorem retrain_notFixed_fairPair :
 `P(p_k is not fixed) ≤ (m/2) (1 - 1/m)^k GS(p₀)` fails at `m = 2`, `k = 1` on the fair pair:
 the left side is `1/2` and the right side is `1/4`. So the exponent `k` belongs to round `k + 1`,
 as in `retrain_notFixed_le`. -/
-theorem retrain_notFixed_round_exponent_false :
+theorem retrain_notFixed_exceeds_round_exponent :
     ((2 : ℕ) / 2 : ℝ) * (1 - 1 / ((2 : ℕ) : ℝ)) ^ 1 * giniSimpson fairPair <
       retrainExpect 2 1 notFixed fairPair := by
   rw [retrain_notFixed_fairPair.1, retrain_fairPair.1]
   norm_num
 
-/-- **Sanity check for the hypotheses** of the fixation results: `m = 2 ≥ 2` draws per round, and
+/-- **Sanity check for the hypotheses** of the fixation results. It shows they can all hold at
+once with a model that is not yet fixed, so no theorem is vacuous: `m = 2 ≥ 2` draws per round, and
 the fair pair is a probability vector that is not yet fixed. -/
 theorem retrainFixation_hypotheses :
     2 ≤ 2 ∧ IsProbabilityVector fairPair ∧ ¬ IsPointMass fairPair := by

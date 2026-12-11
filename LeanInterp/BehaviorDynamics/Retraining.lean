@@ -34,8 +34,12 @@ We do not build a measure on paths. One round acts on an observable `f` of the m
 `(Q f)(p) = ∑_z P(z | p) f(p̂_z)`, a finite sum over the sample sequences `z : Fin m → Fin n`
 with the product weights `sampleWeight p z = ∏ⱼ p(zⱼ)` (`retrainStep`). This is the expected
 value of `f` after one round. The `k`-fold iterate `Q^k f` is the expected value of `f` after `k`
-rounds, because the chain is Markov (`retrainExpect`). The sample weights and the empirical
-frequencies `sampledMessage` are those of the sampled channel of Appendix B.9.4.
+rounds (`retrainExpect`). The Markov property is built into this definition: round `k + 1` is
+one round followed by `k` rounds from the refitted model. An **observable** is any real function
+of the model, such as `GS` or one share. The sample weights and the empirical frequencies come
+from the sampled channel of Appendix B.9.4 of the Homogenization paper. There the empirical
+frequency vector `sampledMessage z` is a message between agents; here it is the refitted model
+`p̂_z`, the share of each name among the `m` draws of `z`.
 -/
 
 namespace LeanInterp.BehaviorDynamics
@@ -60,8 +64,8 @@ noncomputable def retrainExpect (m k : ℕ) (f : (Fin n → ℝ) → ℝ) : (Fin
 /-- After no rounds the expected value is the value at the start. -/
 @[simp] theorem retrainExpect_zero (f : (Fin n → ℝ) → ℝ) : retrainExpect m 0 f = f := rfl
 
-/-- **The Markov property.** Round `k + 1` is one round, then `k` more rounds from the refitted
-model: `E[f(p_{k+1}) | p₀ = p] = ∑_z P(z | p) E[f(p_k) | p₀ = p̂_z]`. -/
+/-- **The Markov property, by definition.** Round `k + 1` is one round, then `k` more rounds
+from the refitted model: `E[f(p_{k+1}) | p₀ = p] = ∑_z P(z | p) E[f(p_k) | p₀ = p̂_z]`. -/
 theorem retrainExpect_succ (k : ℕ) (f : (Fin n → ℝ) → ℝ) (p : Fin n → ℝ) :
     retrainExpect m (k + 1) f p =
       ∑ z : Fin m → Fin n, sampleWeight p z * retrainExpect m k f (sampledMessage z) := by
@@ -75,7 +79,7 @@ theorem retrainExpect_succ' (k : ℕ) (f : (Fin n → ℝ) → ℝ) :
 
 /-! ### The empirical frequencies form a probability vector -/
 
-/-- The empirical frequencies of a nonempty sample are nonnegative. -/
+/-- The empirical frequencies of a sample are nonnegative. -/
 theorem sampledMessage_nonneg (z : Fin m → Fin n) (i : Fin n) : 0 ≤ sampledMessage z i := by
   unfold sampledMessage
   positivity
@@ -143,7 +147,7 @@ theorem retrainExpect_mono (hm : 0 < m) (k : ℕ) {f g : (Fin n → ℝ) → ℝ
     exact sum_le_sum fun z _ => mul_le_mul_of_nonneg_left
       (ih (sampledMessage_isProbabilityVector hm z)) (sampleWeight_nonneg hp.1 z)
 
-/-! ### Result 1: one round -/
+/-! ### One round -/
 
 /-- **One round keeps every share on average**: `E[p̂ᵢ] = pᵢ`. This is the unbiasedness of the
 sampled channel (`sampled_mean`). -/
@@ -155,6 +159,8 @@ theorem retrain_mean {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < m) (i :
 `m` independent indicators of name `i`, each with variance `pᵢ (1 - pᵢ)`. -/
 theorem retrain_variance {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < m) (i : Fin n) :
     retrainStep m (fun q => (q i - p i) ^ 2) p = p i * (1 - p i) / m := by
+  -- Plan: `p̂ᵢ - pᵢ = (1/m) ∑ⱼ g(zⱼ)` with the centred indicator `g`. The draws are
+  -- independent, so the mean square of the sum is `m` times that of one draw.
   have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
   set g : Fin n → ℝ := fun k => (if k = i then 1 else 0) - p i
   have hcenter : ∑ k, p k * g k = 0 := by
@@ -173,9 +179,11 @@ theorem retrain_variance {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < m) 
     sampleWeight_sq_sum hp g hcenter, hvar]
   field_simp
 
-/-- **The second moment of one share** (Result 1): `E[p̂ᵢ²] = pᵢ² (1 - 1/m) + pᵢ / m`. -/
+/-- **The second moment of one share**: `E[p̂ᵢ²] = pᵢ² (1 - 1/m) + pᵢ / m`. -/
 theorem retrain_second_moment {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < m) (i : Fin n) :
     retrainStep m (fun q => q i ^ 2) p = p i ^ 2 * (1 - 1 / m) + p i / m := by
+  -- Plan: `x² = (x - pᵢ)² + (2 pᵢ x - pᵢ²)`. The first part has mean `pᵢ(1 - pᵢ)/m`
+  -- (`retrain_variance`), the second has mean `pᵢ²` because `E[p̂ᵢ] = pᵢ`.
   have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
   have hsplit : ∀ z : Fin m → Fin n, sampleWeight p z * sampledMessage z i ^ 2 =
       sampleWeight p z * (sampledMessage z i - p i) ^ 2 +
@@ -194,10 +202,11 @@ theorem retrain_second_moment {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 
   field_simp
   ring
 
-/-- **One round multiplies the expected Gini-Simpson index by `1 - 1/m`** (Result 1):
+/-- **One round multiplies the expected Gini-Simpson index by `1 - 1/m`**:
 `E[GS(p̂)] = (1 - 1/m) GS(p)`. -/
 theorem retrain_giniSimpson {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < m) :
     retrainStep m giniSimpson p = (1 - 1 / m) * giniSimpson p := by
+  -- Plan: `GS(p̂) = 1 - ∑ᵢ p̂ᵢ²`. Take the mean term by term with `retrain_second_moment`.
   have htotal := sum_sampleWeight (b := m) hp
   have hsq : ∀ i, ∑ z : Fin m → Fin n, sampleWeight p z * sampledMessage z i ^ 2 =
       p i ^ 2 * (1 - 1 / m) + p i / m := retrain_second_moment hp hm
@@ -216,9 +225,9 @@ theorem retrain_giniSimpson {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < 
     sum_congr rfl fun i _ => hsq i, hmoments, giniSimpson]
   ring
 
-/-! ### Result 2: `k` rounds -/
+/-! ### `k` rounds -/
 
-/-- **`k` rounds multiply the expected Gini-Simpson index by `(1 - 1/m)^k`** (Result 2):
+/-- **`k` rounds multiply the expected Gini-Simpson index by `(1 - 1/m)^k`**:
 `E[GS(p_k)] = (1 - 1/m)^k GS(p₀)`. The start only needs total mass `1`. -/
 theorem retrain_giniSimpson_iterate (hm : 0 < m) (k : ℕ) {p : Fin n → ℝ} (hp : ∑ i, p i = 1) :
     retrainExpect m k giniSimpson p = (1 - 1 / m) ^ k * giniSimpson p := by
@@ -232,7 +241,7 @@ theorem retrain_giniSimpson_iterate (hm : 0 < m) (k : ℕ) {p : Fin n → ℝ} (
     rw [retrain_giniSimpson hp hm]
     ring
 
-/-- **The expected diversity tends to `0`** (Corollary of Result 2): `E[GS(p_k)] → 0` as
+/-- **The expected diversity tends to `0`**: `E[GS(p_k)] → 0` as
 `k → ∞`. -/
 theorem tendsto_retrain_giniSimpson (hm : 0 < m) {p : Fin n → ℝ} (hp : ∑ i, p i = 1) :
     Tendsto (fun k => retrainExpect m k giniSimpson p) atTop (𝓝 0) := by
@@ -248,8 +257,8 @@ theorem tendsto_retrain_giniSimpson (hm : 0 < m) {p : Fin n → ℝ} (hp : ∑ i
 
 /-! ### The shares form a martingale -/
 
-/-- **The shares form a martingale** (Result 4): `E[p_{k+1},ᵢ | p_k] = p_k,ᵢ`. One round from
-any model keeps each share on average. -/
+/-- **The martingale step**: `E[p_{k+1},ᵢ | p_k] = p_k,ᵢ`. This restates `retrain_mean` with
+`p` read as the current model `p_k`: one round from any model keeps each share on average. -/
 theorem retrainStep_share {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < m) (i : Fin n) :
     retrainStep m (fun q => q i) p = p i :=
   retrain_mean hp hm i
@@ -264,7 +273,13 @@ theorem retrain_share_iterate (hm : 0 < m) (k : ℕ) {p : Fin n → ℝ} (hp : �
     simp only [fun z => ih (sum_sampledMessage hm z)]
     exact retrainStep_share hp hm i
 
-/-! ### Result 3: the link to the deviance of the Homogenization paper -/
+/-! ### The link to the deviance of the Homogenization paper
+
+The Homogenization paper scores each response on behavior axes. The **deviance** `∂` of a
+response is the root mean square distance of its scores from the default behavior, the mean
+score (Eq. 11). `E[∂]` and `E[∂²]` average it over the model's responses (Eqs. 13 and B.29). We
+read a model `q` on names as a response distribution, so these become observables of the chain.
+-/
 
 /-- **The name axes**: on the set of `n` names, name `y` scores `1` on axis `y` and `0` on the
 others. It is the one-hot characterization of a choice of name (Appendix B.9.1). -/
@@ -285,28 +300,29 @@ theorem defaultBehavior_nameAxes {p : Fin n → ℝ} (hp : IsProbabilityVector p
   simp only [defaultBehavior, expectation_eq_sum, nameAxes, hp.toPMF_toReal]
   simp [Pi.single_apply]
 
-/-- **`n E[∂²]` of a model as an observable of the chain.** On a probability vector `q` it is
-`n` times the mean squared deviance of `q` under the name axes (Eq. B.29). Elsewhere it is `0`;
-the chain never visits such points. -/
-noncomputable def nameMeanSqDeviance (q : Fin n → ℝ) : ℝ := by
+/-- **`n` times the mean squared deviance of a model, as an observable of the chain.** On a
+probability vector `q` it is `n E[∂²]`, the mean squared deviance of `q` under the name axes
+(Eq. B.29) scaled by the number of names. Elsewhere it is `0`; the chain never visits such
+points. -/
+noncomputable def scaledMeanSqDeviance (q : Fin n → ℝ) : ℝ := by
   classical
   exact if hq : IsProbabilityVector q then n * meanSqDeviance hq.toPMF (nameAxes n) else 0
 
 /-- On a probability vector, `n E[∂²]` under the name axes is the Gini-Simpson index (Eq. B.30
 with `IsOneHot.meanSqDeviance_eq`). -/
-theorem nameMeanSqDeviance_eq (hn : 0 < n) {q : Fin n → ℝ} (hq : IsProbabilityVector q) :
-    nameMeanSqDeviance q = giniSimpson q := by
-  rw [nameMeanSqDeviance, dite_eq_left hq, nameAxes_isOneHot.meanSqDeviance_eq _ hn,
+theorem scaledMeanSqDeviance_eq (hn : 0 < n) {q : Fin n → ℝ} (hq : IsProbabilityVector q) :
+    scaledMeanSqDeviance q = giniSimpson q := by
+  rw [scaledMeanSqDeviance, dite_eq_left hq, nameAxes_isOneHot.meanSqDeviance_eq _ hn,
     defaultBehavior_nameAxes hq]
 
-/-- **Retraining shrinks the mean squared deviance at the exact rate** (Result 3, `n` names):
+/-- **Retraining shrinks the mean squared deviance at the exact rate** (`n` names):
 `E[n E[∂²](p_k)] = (1 - 1/m)^k · n E[∂²](p₀)`. The inner `E[∂²]` is the Homogenization paper's
 mean squared deviance of the model `p_k`; the outer `E` is over the retraining chain. -/
 theorem retrain_meanSqDeviance_iterate (hn : 0 < n) (hm : 0 < m) (k : ℕ) {p : Fin n → ℝ}
     (hp : IsProbabilityVector p) :
-    retrainExpect m k nameMeanSqDeviance p = (1 - 1 / m) ^ k * nameMeanSqDeviance p := by
-  rw [retrainExpect_congr hm k (fun q hq => nameMeanSqDeviance_eq hn hq) hp,
-    retrain_giniSimpson_iterate hm k hp.2, nameMeanSqDeviance_eq hn hp]
+    retrainExpect m k scaledMeanSqDeviance p = (1 - 1 / m) ^ k * scaledMeanSqDeviance p := by
+  rw [retrainExpect_congr hm k (fun q hq => scaledMeanSqDeviance_eq hn hq) hp,
+    retrain_giniSimpson_iterate hm k hp.2, scaledMeanSqDeviance_eq hn hp]
 
 /-- **The first-name axis** on two names: name `0` scores `1`, name `1` scores `0`. It is a
 binary axis whose default behavior `μ` is the share of name `0`. -/
@@ -340,7 +356,7 @@ theorem binaryExpectedDeviance_eq {q : Fin 2 → ℝ} (hq : IsProbabilityVector 
     expectedDeviance_binary _ _ firstNameAxis_isBinary, hμ, giniSimpson, Fin.sum_univ_two, hq1]
   ring
 
-/-- **Retraining shrinks the binary expected deviance at the exact rate** (Result 3, binary
+/-- **Retraining shrinks the binary expected deviance at the exact rate** (binary
 axis): `E[E[∂](p_k)] = (1 - 1/m)^k · 2μ₀(1 - μ₀)`, where `μ₀` is the start share of name `0`. -/
 theorem retrain_expectedDeviance_iterate (hm : 0 < m) (k : ℕ) {p : Fin 2 → ℝ}
     (hp : IsProbabilityVector p) :
@@ -373,7 +389,8 @@ theorem retrain_fairPair :
   rw [retrain_giniSimpson_iterate (by norm_num) 1 fairPair_isProbabilityVector.2, hGS]
   norm_num
 
-/-- **Sanity check for the hypotheses** of Results 1 to 3: a non-degenerate start (both names
+/-- **Sanity check for the hypotheses** of the results above. It shows they can all hold at
+once, so no theorem is vacuous: a non-degenerate start (both names
 present, `GS > 0`), a sample size `m = 2 > 0` with a rate `1 - 1/m = 1/2` strictly between `0`
 and `1`, and two names. -/
 theorem retrain_hypotheses :

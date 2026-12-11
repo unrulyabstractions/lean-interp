@@ -337,9 +337,11 @@ We now retrain a model on its own samples with no reward.
 The only force left is sampling error, and it moves the model at random.
 So we track expected values along the chain.
 A model over $n$ names is a probability vector $p$.
-One round draws $m\ge1$ names independently from $p$ and refits the model to their empirical frequencies $\hat p$.
+One round draws a sequence $z$ of $m\ge1$ names independently from $p$, with probability $P(z\mid p)=\prod_j p(z_j)$.
+It refits the model to the empirical frequencies $\hat p_z$, the share of each name among the $m$ draws.
 Repeating the round gives a Markov chain $p_0,p_1,p_2,\dots$ on probability vectors.
-We write $\E[f(p_k)]$ for the expected value of an observable $f$ after $k$ rounds.
+An \textbf{observable} is a real function $f$ of the model.
+We write $\E[f(p_k)]$ for its expected value after $k$ rounds from $p_0$.
 It is the $k$-fold iterate of one round, $f\mapsto\sum_z P(z\mid p)\,f(\hat p_z)$, a finite sum over the sample sequences $z$.
 We measure diversity by the \textbf{Gini-Simpson index} $\mathrm{GS}(p)=1-\sum_i p_i^2$, the chance that two independent draws differ.
 \lean{LeanInterp.BehaviorDynamics.retrainStep}
@@ -372,8 +374,11 @@ The proof is an induction on $k$ through the Markov property.
 Each round multiplies the conditional expectation of $\mathrm{GS}$ by the same factor.
 
 The rate transfers to the deviance of the Homogenization chapter.
-Under the one-hot name axes, $n\,\E[\partial^2]=\mathrm{GS}$ (Eq.~B.30).
+There a response has one score per behavior axis, and its \textbf{deviance} $\partial$ is the root mean square distance of its scores from their mean over responses.
+We read a model on names as a response distribution, scored on one axis per name.
+Under these one-hot name axes, $n\,\E[\partial^2]=\mathrm{GS}$ (Eq.~B.30).
 With two names and the binary axis of the first name, $\E[\partial]=2\mu(1-\mu)=\mathrm{GS}$, where $\mu$ is the share of the first name (Appendix~B.3.1).
+We write $\mu_0$ for the share of the first name in $p_0$.
 
 \begin{corollary}[Deviance decays at the same rate]\label{cor:bd-retrain-deviance}
 After $k$ rounds, the expected value of $n\,\E[\partial^2]$ under the name axes is $(1-1/m)^k$ times its value at $p_0$.
@@ -396,8 +401,9 @@ The two draws agree with probability $\tfrac12$, and then $\mathrm{GS}=0$.
 \paragraph{Fixation.}
 A model is \textbf{fixed} when it is a point mass on one name.
 A fixed model samples only its name, so it stays fixed for ever.
-After one round the model has denominator $m$.
-If it is not fixed, then $\mathrm{GS}\ge2(m-1)/m^2$.
+After one round every share is a multiple of $1/m$.
+A fixed model has $\mathrm{GS}=0$.
+A model of this form that is not fixed has $\mathrm{GS}\ge2(m-1)/m^2$.
 We call this lower bound the \textbf{gap}.
 The extreme case draws one name $m-1$ times and another once.
 \lean{LeanInterp.BehaviorDynamics.IsPointMass}
@@ -419,8 +425,9 @@ So name $i$ wins with probability $p_{0,i}$ in the limit.
 \lean{LeanInterp.BehaviorDynamics.tendsto_retrain_fixedAt}
 \end{theorem}
 
-By the gap, the probability of not being fixed is at most $m^2/(2(m-1))$ times the expected $\mathrm{GS}$.
-\Cref{thm:bd-retrain-rate} gives the expected $\mathrm{GS}$.
+By the gap, the probability that $p_{k+1}$ is not fixed is at most $m^2/(2(m-1))$ times $\E[\mathrm{GS}(p_{k+1})]$.
+\Cref{thm:bd-retrain-rate} gives $\E[\mathrm{GS}(p_{k+1})]=(1-1/m)^{k+1}\,\mathrm{GS}(p_0)$.
+The factor $m^2/(2(m-1))$ times $1-1/m$ is $m/2$.
 For the third item, we split a share into a fixed part and an unfixed part.
 The martingale property gives the mean of the sum.
 The unfixed part has mean at most the probability of not being fixed.
@@ -428,7 +435,7 @@ The bound of the first item is attained at $m=2$, $k=0$ and $p_0=(\tfrac12,\tfra
 The same example shows that the exponent $k$ belongs to round $k+1$.
 At round $1$ the bound with exponent $1$ would give $\tfrac14$, below the true value $\tfrac12$.
 \lean{LeanInterp.BehaviorDynamics.retrain_notFixed_fairPair}
-\lean{LeanInterp.BehaviorDynamics.retrain_notFixed_round_exponent_false}
+\lean{LeanInterp.BehaviorDynamics.retrain_notFixed_exceeds_round_exponent}
 
 We state each result at a finite round.
 We do not build the measure on infinite paths.
