@@ -45,11 +45,11 @@ noisy channel on `Bool`.
 | Prop. 4.1.26: composition preserves almost-equality | `AlmostEq` is pointwise, so `f ∘ c` follows by `congrArg` | | not stated separately (immediate) |
 | (our addition) inverting a function conditions the prior on its fibre | `bayesInverse_ofFun_apply`, `support_bayesInverse_ofFun`, `tsum_bayesInverse_ofFun` | `Deterministic.lean` | proved |
 | Def. 4.2.23: Grothendieck lenses; Def. 4.3.2 and 4.3.8: state-dependent lenses | `StatObj`, `StatLens`, the `Category` instance | `Lens.lean` | proved (category laws) |
-| Def. 4.3.13: exact Bayesian lens | `ExactLens` | `Lens.lean` | defined |
+| Def. 4.3.13: exact Bayesian lens | `ExactLens` | `Lens.lean` | defined; requires the product rule at every prior, as Smithe 2020 Def. 5.1 does (in `DStoch`, `c ∘ π` always has nonempty support), where the thesis requires it only for full-support `c ∘ π` |
 | **Theorem 4.3.14 / Smithe 2020 Theorem 5.2: Bayesian updates compose optically** | `IsInversion.comp`, `bayes_updates_compose`, `bayesInverse_comp`, `bayesUpdate_comp` | `Composition.lean` | proved |
 | Theorem 4.3.14, closure of exact lenses under lens composition | `ExactLens.comp`, the `Category BayesObj` instance | `Lens.lean` | proved |
 | The identity channel is its own inversion | `IsInversion.id` | `Composition.lean` | proved |
-| Cor. 4.3.15, Rem. 4.3.16: almost sure section `C† → BayesLens` | `ExactLens.canonical`, `ExactLens.canonical_comp`, `ExactLens.canonical_id`, `ExactLens.forget`, `ExactLens.forget_full` | `Lens.lean` | proved |
+| Cor. 4.3.15, Rem. 4.3.16: almost sure section `C† → BayesLens`, landing in the exact lenses `BayesObj` (there is no functor `BayesObj ⥤ StatObj`) | `ExactLens.canonical`, `ExactLens.canonical_comp`, `ExactLens.canonical_id`, `ExactLens.forget`, `ExactLens.forget_full` | `Lens.lean` | proved |
 | Rem. 4.3.16: strong equivalence; same forward channel implies it | `ExactLens.StronglyEquiv`, `ExactLens.stronglyEquiv_of_fwd_eq` | `Lens.lean` | proved |
 | Rem. 4.3.17: in finite support, inversions are equal over the support | `IsInversion.almostEq` (the equality is on the support) | `Inversion.lean` | proved |
 
@@ -57,12 +57,12 @@ noisy channel on `Bool`.
 
 | Item | Lean name | File | Status |
 |---|---|---|---|
-| Sec. 5.3.3.1: relative-entropy loss of an approximate inversion, `E_y KL(c†_π(y) ‖ b(y))` | `inferenceLoss`, `posteriorLoss` | `Games.lean` | defined, on finite types |
+| Variant of Def. 5.3.20 and Prop. 5.3.22: loss of an approximate inversion `E_y KL(c†_π(y) ‖ b(y))`. The thesis uses the reverse direction `KL(b(y) ‖ c†_π(y))`, per observation; ours is averaged over `y ∼ c ∘ π` and has the exact posterior first | `inferenceLoss`, `posteriorLoss` | `Games.lean` | defined, on finite types; not the thesis's loss (reverse KL) |
 | Gibbs' inequality for the loss | `inferenceLoss_nonneg` | `Games.lean` | proved, assuming `b` has full support (our hypothesis, needed by `klDiv`) |
 | The loss is zero at an exact inversion | `inferenceLoss_eq_zero_of_isInversion`, `inferenceLoss_eq_zero_of_almostEq` | `Games.lean` | proved |
 | The loss is zero only at the exact inversion, up to almost-equality | `inferenceLoss_eq_zero_iff`, `almostEq_of_inferenceLoss_eq_zero` | `Games.lean` | proved, `b` of full support |
 | Sec. 5.1: chain rule for relative entropy when the marginals agree: the loss is the KL divergence of the true joint from the approximate joint | `trueJoint`, `approxJoint`, `inferenceLoss_eq_klDiv_joint` | `Games.lean` | proved |
-| Sec. 5.1: the loss of a composite is bounded by the sum of the losses | `ChainRuleBound` | `Games.lean` | open (stated as a `Prop`; needs data processing for KL, absent from `Common/Information.lean`) |
+| Our conjecture, in the spirit of Sec. 5.1 (which proves the chain rule as an equality only for copy-composition): the loss of a composite is bounded by the sum of the losses | `ChainRuleBound` | `Games.lean` | open (stated as a `Prop`; may need support hypotheses; needs data processing for KL, absent from `Common/Information.lean`) |
 
 ### Sanity instances
 

@@ -5,7 +5,12 @@ import LeanInterp.Common.Information
 # Statistical games: the relative-entropy loss of an approximate inversion
 
 Smithe, thesis, Chapter 5, Section 5.1 and Section 5.3.3.1 (relative entropy and Bayesian
-inference).
+inference). **Direction of the divergence.** The thesis (Definition 5.3.20, Proposition 5.3.22)
+uses `KL(approximate ‖ exact)`. We use the reverse, `KL(exact ‖ approximate)`, because
+`Common/Information.lean` proves its theorems for a second argument of full support, and the
+approximate inversion is the one we can assume has full support. So this file proves a variant of
+the thesis's loss, not the loss itself. The per-observation loss is averaged over observations
+drawn from `c ∘ π`; the thesis states the loss per observation.
 
 An exact Bayesian inversion is often too expensive to compute, so we use an **approximate**
 inversion: any channel `b : Y ⟶ X` in place of `c†_π`. A **statistical game** attaches a loss to
@@ -159,11 +164,12 @@ theorem inferenceLoss_eq_klDiv_joint (c : X ⟶ Y) (π : PMF X) (b : Y ⟶ X) :
 
 /-! ## Composition of losses -/
 
-/-- **The chain rule for the loss of a composite** (thesis, Section 5.1, the "strict section" of
-the relative entropy). The loss of the approximate lens composite `b₂ ≫ b₁` for `c ≫ d` is at
-most the loss of `d` at the pushed-forward prior plus the loss of `c`. We state it for given
-channels and approximate inversions. We do not prove it: the proof needs the data-processing
-inequality for the KL divergence, which `Common/Information.lean` does not have. It is open. -/
+/-- **The chain rule for the loss of a composite** (our conjecture, in the spirit of thesis
+Section 5.1, which proves the chain rule as an equality only for copy-composition). The loss of
+the approximate lens composite `b₂ ≫ b₁` for `c ≫ d` is at most the loss of `d` at the
+pushed-forward prior plus the loss of `c`. We state it for given channels and approximate
+inversions. We do not prove it: the proof needs the data-processing inequality for the KL
+divergence, which `Common/Information.lean` does not have. It is open. -/
 def ChainRuleBound (c : X ⟶ Y) (d : Y ⟶ Z) [Fintype Z] (π : PMF X) (b₁ : Y ⟶ X)
     (b₂ : Z ⟶ Y) : Prop :=
   inferenceLoss (c ≫ d) π (b₂ ≫ b₁) ≤

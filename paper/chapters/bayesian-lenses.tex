@@ -284,7 +284,9 @@ So the posterior lives on the fibre, and sums to one.
 An exact inversion is often too costly to compute, so we use an approximate one.
 A \textbf{statistical game} attaches a loss to a lens.
 The loss measures the distance of the approximate update from the exact one.
-We treat the case that the thesis calls relative entropy and Bayesian inference (Section 5.3.3.1), on finite types.
+We treat a variant of the case that the thesis calls relative entropy and Bayesian inference (Section 5.3.3.1), on finite types.
+The thesis takes the divergence from the approximate posterior to the exact one.
+We take it in the other direction, from the exact posterior to the approximate one, because the divergence of the shared library is proved for a second argument of full support.
 
 \begin{definition}[Relative-entropy loss]
 Let $b:Y\kernel X$ be any channel, used as an approximate inversion of $c$ at $\pi$.
@@ -332,7 +334,7 @@ The channel that ignores its observation and returns the fair prior has full sup
 \begin{openproblem}[Loss of a composite]\label{op:bl-chain-bound}
 Let $b_1$ approximate the inversion of $c$ at $\pi$, and let $b_2$ approximate the inversion of $d$ at $\push{c}{\pi}$.
 The loss of the composite approximation $b_1\comp b_2$ for $d\comp c$ should be at most the sum of the two losses.
-This is the chain rule at work on a composite, and the thesis uses it to make the loss compositional.
+This is our conjecture, in the spirit of the thesis, whose chain rule is an equality for copy-composition.
 Its proof needs the data-processing inequality for divergence, which the shared library does not contain.
 \lean{BayesianLenses.ChainRuleBound}
 \end{openproblem}

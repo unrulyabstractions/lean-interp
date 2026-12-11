@@ -86,22 +86,33 @@ end General
 
 open WorkedExample
 
+/-- The text `⊥H†` has length 3. -/
 theorem len_textHStop : (textHStop : Text Bool N).length = 3 := by
   simp [Text.length, stringLength, textHStop]
+
+/-- The text `⊥H` has length 2. -/
 theorem len_textH : (textH : Text Bool N).length = 2 := by
   simp [Text.length, stringLength, textH]
 
+
+/-- The root is a prefix of `⊥H†`. -/
 theorem root_le_stop : Text.root one_le_N ≤ (textHStop : Text Bool N) := Text.root_le one_le_N _
 
+
+/-- `⊥H` is a prefix of `⊥H†`. -/
 theorem textH_le_stop : (textH : Text Bool N) ≤ textHStop := by
   rw [Text.le_iff_of_unfinished (by rfl)]
   simp [textH, textHStop]
 
+
+/-- In the coin model, `π(⊥H† | ⊥) = 1/2 · 1/4 = 1/8`. -/
 theorem prob_stop_root : coinModel.prob textHStop (Text.root one_le_N) = 1 / 8 := by
   rw [coinModel.prob_of_unfinished root_le_stop rfl]
   simp [LanguageModel.stopFactor, textHStop, Text.root, coinModel, coin]
   norm_num
 
+
+/-- In the coin model, `π(⊥H† | ⊥H) = 1/4`. -/
 theorem prob_stop_textH : coinModel.prob textHStop textH = 1 / 4 := by
   rw [coinModel.prob_of_unfinished textH_le_stop rfl]
   simp [LanguageModel.stopFactor, textHStop, textH, coinModel, coin]
@@ -109,6 +120,8 @@ theorem prob_stop_textH : coinModel.prob textHStop textH = 1 / 4 := by
 /-- The two prompts. -/
 def twoPrompts : Finset (Text Bool N) := {Text.root one_le_N, textH}
 
+
+/-- The root and `⊥H` are different texts, since their lengths differ. -/
 theorem root_ne_textH : (Text.root one_le_N : Text Bool N) ≠ textH := by
   intro h
   have := congrArg Text.length h
@@ -124,20 +137,27 @@ def twoPromptPrior : PMF (Text Bool N) :=
     (fun x hx => by simp [hx])
 
 open Classical in
+/-- The prior gives the root probability one half. -/
 theorem twoPromptPrior_apply_root : twoPromptPrior (Text.root one_le_N) = 2⁻¹ := by
   simp [twoPromptPrior, PMF.ofFinset_apply, twoPrompts]
 
 open Classical in
+/-- The prior gives `⊥H` probability one half. -/
 theorem twoPromptPrior_apply_textH : twoPromptPrior textH = 2⁻¹ := by
   simp [twoPromptPrior, PMF.ofFinset_apply, twoPrompts]
 
+
+/-- `⊥H†` is reachable from the root in two steps. -/
 theorem cond_root : Text.StepCondition 2 (Text.root one_le_N) (textHStop : Text Bool N) :=
   ⟨root_le_stop, Or.inl (by rw [len_textHStop, Text.root_length])⟩
 
+
+/-- `⊥H†` is reachable from `⊥H` in two steps, since it is terminal. -/
 theorem cond_textH : Text.StepCondition 2 (textH : Text Bool N) textHStop :=
   ⟨textH_le_stop, Or.inr ⟨Or.inl rfl, by rw [len_textHStop, len_textH]; omega⟩⟩
 
 open Classical in
+/-- Two steps from the root reach `⊥H†` with probability `1/8`. -/
 theorem iterate_two_root :
     DStoch.iterate coinModel.stepKernel 2 (Text.root one_le_N) textHStop =
       ENNReal.ofReal (1 / 8) := by
@@ -145,6 +165,7 @@ theorem iterate_two_root :
   simp only [cond_root, ↓reduceIte, prob_stop_root]
 
 open Classical in
+/-- Two steps from `⊥H` reach `⊥H†` with probability `1/4`. -/
 theorem iterate_two_textH :
     DStoch.iterate coinModel.stepKernel 2 textH textHStop = ENNReal.ofReal (1 / 4) := by
   rw [coinModel.iterate_stepKernel_apply]

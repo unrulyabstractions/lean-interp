@@ -15,7 +15,7 @@ about `x`. The rule is
 
 where `(c ∘ π)(y)` is the probability of seeing `y` at all. A channel `c† : Y ⟶ X` that satisfies
 this rule is a **Bayesian inversion** of `c` with respect to `π`. It depends on `π`, and it is
-only pinned down where `y` can actually happen: at an `y` of probability zero the rule says
+only pinned down where `y` can actually happen: at a `y` of probability zero the rule says
 nothing. So inversions are unique only up to **almost-equality**, agreement on the points of
 positive probability.
 
@@ -67,7 +67,8 @@ theorem AlmostEq.trans {π : PMF X} {f g h : X ⟶ Y} (h₁ : AlmostEq π f g) (
     AlmostEq π f h :=
   fun x hx => (h₁ x hx).trans (h₂ x hx)
 
-/-- **Inversions are unique up to almost-equality** (Section 2.1, after Definition 2.3). Two
+/-- **Inversions are unique up to almost-equality** (Smithe 2020, Proposition 2.9;
+thesis, Proposition 4.1.29). Two
 inversions of `c` with respect to `π` agree wherever the observation has positive probability
 under `c ∘ π`. They may differ at observations that never happen. -/
 theorem IsInversion.almostEq {c : X ⟶ Y} {π : PMF X} {c₁ c₂ : Y ⟶ X} (h₁ : IsInversion c π c₁)

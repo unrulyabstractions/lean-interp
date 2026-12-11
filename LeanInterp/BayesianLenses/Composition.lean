@@ -14,11 +14,16 @@ two ways agree:
 
 `(d ∘ c)†_π = c†_π ∘ d†_{c ∘ π}`.
 
+**Notation.** In prose, `d ∘ c` means first `c`, then `d`; in Lean this is `c ≫ d`. The prior
+`c ∘ π` pushed through `c` is `π.bind c`. A channel `c : X ⟶ Y` is a function `X → PMF Y`, and
+`c x y` is the probability `c(y | x)`. `PMF` is Mathlib's probability mass function.
+A **lens** is a forward map paired with a backward map that runs the other way.
+
 This is the **lens law of composition**: the forward channels compose in the order `c, d`, and the
 backward inversions compose in the opposite order, and the backward step for `d` uses the prior
-that `c` produced. In `DStoch` the statement is exact for the product rule, and it gives
-almost-equality for the inversion of the composite, because the composite inversion is itself only
-unique up to almost-equality.
+that `c` produced. In `DStoch` the composite of two inversions is exactly an inversion of the
+composite. Any other inversion of the composite agrees with it up to almost-equality, because
+inversions are only unique that way.
 
 ## Main declarations
 
@@ -29,7 +34,8 @@ unique up to almost-equality.
 * `BayesianLenses.bayesUpdate_comp`: the update along the composite is the two-step update.
 * `BayesianLenses.IsInversion.id`: the identity channel is its own inversion.
 * `BayesianLenses.not_unique_example`: a case where two inversions differ (so almost-equality
-  cannot be improved to equality). `BayesianLenses/Examples.lean` has a two-stage case with a
+  cannot be improved to equality). `noisy_comp_two_step` in `BayesianLenses/Examples.lean` is a
+  two-stage case with a
   prior of full support.
 -/
 
@@ -110,8 +116,8 @@ abbrev boolObj : DStoch.{0} := DStoch.of Bool
 /-- **Inversions can differ off the support, so almost-equality is the right notion.** With the
 prior concentrated on `true` and the identity channel on `Bool`, the observation `false` never
 happens. The channel returning `true` always, and the identity channel, are both inversions of
-the identity. They disagree at `false`. This shows the hypotheses of Theorem 5.2 are met by
-distinct inversions, and that the conclusion cannot be strengthened to equality. -/
+the identity. They disagree at `false`. This shows that inversions of one channel can be
+distinct, so the almost-equality of Theorem 5.2 cannot be strengthened to equality. -/
 theorem not_unique_example :
     IsInversion (𝟙 boolObj) (PMF.pure true) (𝟙 boolObj) ∧
     IsInversion (𝟙 boolObj) (PMF.pure true) (fun _ => PMF.pure true) ∧
