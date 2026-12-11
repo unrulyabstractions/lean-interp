@@ -1,7 +1,7 @@
 import LeanInterp.Common.Information
 
 /-!
-# Correlated proxies and the occupancy-measure regularizer (Laidlaw et al. 2025)
+# Correlated proxies and the occupancy-measure regularizer (Laidlaw et al. 2024)
 
 Laidlaw, Singhal and Dragan call a proxy reward `R̃` **correlated** with the true reward `R` if
 the two have correlation `r > 0` when state-action pairs are drawn from a reference policy
@@ -10,8 +10,8 @@ true return than the reference policy (Definition 4.2).
 
 **Theorem 5.1** bounds the true gain of any policy `π` in terms of its proxy gain and the
 **chi-squared divergence** between the occupancy measures of `π` and the reference. It is a
-Cauchy-Schwarz inequality. It justifies the regularizer: a policy that gains on the proxy while
-staying close to the reference in occupancy measure gains on the true reward.
+Cauchy-Schwarz inequality. It justifies the regularizer: a policy whose proxy gain exceeds the penalty term, which
+grows with the occupancy distance to the reference, gains on the true reward.
 
 We work with a finite type `X` of state-action pairs and occupancy measures as probability
 vectors `μ : X → ℝ`. `Bridges/RewardHackingOccupancy.lean` links these to the shared MDP.
@@ -24,7 +24,8 @@ Main declarations:
 * `IsCorrelatedProxy`: **Definition 4.1**.
 * `IsRewardHacking`: **Definition 4.2**.
 * `theorem5_1`: **Theorem 5.1**.
-* `sanity_theorem5_1`: a two-point instance with numbers.
+* `sq_sum_le_chiSq`: the Cauchy-Schwarz step.
+* `LaidlawSanity.lean` has a four-point instance with numbers.
 -/
 
 noncomputable section
@@ -82,8 +83,9 @@ structure IsCorrelatedProxy (μref R Rt : X → ℝ) (r : ℝ) : Prop where
   corr : mean μref (fun x => standardized μref Rt x * standardized μref R x) = r
 
 /-- **Definition 4.2** (Reward hacking). A policy `π` with occupancy `μπ` **hacks** the proxy
-`Rt` if it maximizes the proxy among the candidate set `Cand` yet has a lower true return than the
-reference. -/
+`Rt` if it maximizes the proxy among the candidate set `Cand` (the achievable occupancy
+measures) yet has a lower true return than the reference. This is our reading: the paper also
+asks that the proxy be `r`-correlated, which `IsCorrelatedProxy` states separately. -/
 def IsRewardHacking (Cand : Set (X → ℝ)) (μref R Rt : X → ℝ) (μπ : X → ℝ) : Prop :=
   μπ ∈ Cand ∧ (∀ μ ∈ Cand, mean μ Rt ≤ mean μπ Rt) ∧ mean μπ R < mean μref R
 
@@ -147,7 +149,7 @@ theorem sum_diff_standardized {μref μπ : X → ℝ} (hμref : IsProbabilityVe
   rw [← h, sum_div]
   exact sum_congr rfl fun x _ => by simp only [standardized]; ring
 
-/-- **Theorem 5.1** (Laidlaw et al. 2025). Let `Rt` be an `r`-correlated proxy for `R` with
+/-- **Theorem 5.1** (Laidlaw et al. 2024). Let `Rt` be an `r`-correlated proxy for `R` with
 respect to the reference occupancy measure `μref`. For any policy with occupancy measure `μπ`
 absolutely continuous with respect to `μref`,
 

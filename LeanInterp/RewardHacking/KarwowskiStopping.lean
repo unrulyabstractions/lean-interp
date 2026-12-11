@@ -42,9 +42,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 noncomputable def proxySlope (r₁ x y : E) : ℝ := inner ℝ r₁ (y - x) / ‖y - x‖
 
 /-- The set of **plausible true rewards**: nonzero rewards within angle `θ` of the proxy. This
-is the paper's `F_R^θ` without the normalization of its size, which does not change any
-ordering of policies. -/
+is the paper's `F_R^θ` without the normalization of its size. The size does not change whether
+a step loses, so the step lemmas below hold for this set. It does change worst-case values, so
+Corollary 1 uses `normalizedRewards`. -/
 def plausibleRewards (r₁ : E) (θ : ℝ) : Set E := {r | r ≠ 0 ∧ angle r r₁ ≤ θ}
+
+/-- The plausible rewards of the same norm as the proxy, the paper's normalized `F_R^θ`. Its
+worst-case values are finite, unlike those of `plausibleRewards`. -/
+def normalizedRewards (r₁ : E) (θ : ℝ) : Set E := {r | ‖r‖ = ‖r₁‖ ∧ angle r r₁ ≤ θ}
 
 /-- **Theorem 1 for one step.** Some plausible true reward loses on the step from `x` to `y`
 exactly when the proxy slope is below `sin θ ‖r₁‖`. -/
@@ -112,15 +117,16 @@ theorem goodhart_possible_from_stop {r₁ : E} (hr₁ : r₁ ≠ 0) {θ : ℝ} (
 
 /-- Corollary 1 of the paper also claims that the stopping policy maximizes the worst-case true
 return over the path. The paper gives no proof, and the return is measured from the origin. We
-state the claim and leave it open. -/
+state the claim over the normalized rewards and leave it open. -/
 def StopMaximizesWorstCase {r₁ : E} (p : ConcavePath r₁) (θ : ℝ) (i : ℕ) : Prop :=
-  ∀ j, ⨅ r : plausibleRewards r₁ θ, inner ℝ (r : E) (p.pos j) ≤
-    ⨅ r : plausibleRewards r₁ θ, inner ℝ (r : E) (p.pos i)
+  ∀ j, ⨅ r : normalizedRewards r₁ θ, inner ℝ (r : E) (p.pos j) ≤
+    ⨅ r : normalizedRewards r₁ θ, inner ℝ (r : E) (p.pos i)
 
 /-! ### Proposition 3: steepest ascent is concave -/
 
-/-- The **unit tangent directions** at `x` of a set `Ω`: unit vectors `t` such that a small
-step from `x` along `t` stays in `Ω`. -/
+/-- The **unit tangent directions** at `x` of a set `Ω`: unit vectors `t` such that some
+step of positive length from `x` along `t` lands in `Ω`. For convex `Ω`, every shorter step
+also lands in `Ω`. -/
 def tangentDirs (Ω : Set E) (x : E) : Set E := {t | ‖t‖ = 1 ∧ ∃ l : ℝ, 0 < l ∧ x + l • t ∈ Ω}
 
 /-- `t` is a **steepest ascent direction** for the reward `R` at `x` in `Ω`: among all unit

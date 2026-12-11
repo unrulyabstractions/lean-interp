@@ -22,7 +22,7 @@ Main declarations:
 * `unhackable_of_trivial`, `unhackable_of_equivalent`, `IsSimplification.unhackable`: the
   three easy ways to be unhackable.
 * `unhackable_of_simplifications`: `R₁ ⊴ R₂ ⊵ R₃` makes `R₁` and `R₃` unhackable.
-* `not_unhackable_of_simplifications_flip`: the reverse chain `R₁ ⊵ R₂ ⊴ R₃` need not,
+* `not_unhackable_of_refinements_flip`: the reverse chain `R₁ ⊵ R₂ ⊴ R₃` need not,
   by the paper's footnote 5.
 * `equivalent_iff_unhackable_and_eq`: equivalence is unhackability plus equal ties.
 -/
