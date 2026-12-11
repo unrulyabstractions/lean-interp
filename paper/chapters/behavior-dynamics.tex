@@ -470,13 +470,14 @@ The KL divergence splits into terms $b\,\mathrm{kl}(a/b)$ and the differences $a
 The differences average to zero, and each term vanishes only at $a=b$.
 A step with zero expected fall is a step at which the text does not fork.
 The binary deviance falls by twice the expected squared step of its axis.
+Summed over texts, the Gini-Simpson identity is the one-step budget of \cref{sec:bd-fork-loss}.
 
 \begin{corollary}[The falls recover the budgets]\label{cor:bd-budgets}
 Let $P$ be a probability vector, let every text share the prompt at time $0$, and let the prefix of length $N$ fix the scores.
 The Gini-Simpson falls sum to $n\,\E\bigl[\partial(y\mid x_0)^2\bigr]$, the deviance budget of Homogenization (Appendix B.9.2).
 Under a one-hot characterization, the Gini-Simpson falls sum to $\mathrm{GS}(\langle B\rangle(x_0))$ and the Shannon falls sum to $H(\langle B\rangle(x_0))$, the entropy budget.
 \lean{LeanInterp.BehaviorDynamics.giniSimpson_fall_budget}
-\lean{LeanInterp.BehaviorDynamics.giniSimpson_fall_budget_oneHot}
+\lean{LeanInterp.BehaviorDynamics.pull_giniSimpson_budget_oneHot}
 \lean{LeanInterp.BehaviorDynamics.shannon_fall_budget}
 \end{corollary}
 

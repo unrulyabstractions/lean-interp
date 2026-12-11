@@ -1,5 +1,6 @@
 import LeanInterp.BehaviorDynamics.Supermartingale
 import LeanInterp.Homogenization.PopulationsBudgets
+import LeanInterp.BehaviorDynamics.ForkLocalization
 
 /-!
 # The diversity of the default behavior falls along a text
@@ -156,21 +157,6 @@ theorem giniSimpson_fall_eq_zero_iff (hM : ∀ i, IsMartingale F P fun t y => M 
   rw [condExp_giniSimpson_step hM hP, sub_sub_cancel]
   exact condExp_sum_sq_step_eq_zero_iff hP t y
 
-/-- **Result 3 for Gini-Simpson, unconditional form.** The expected fall of the Gini-Simpson
-index at step `t` is the expected squared step: `E[GS(M_t)] - E[GS(M_{t+1})] = E‖M_{t+1} - M_t‖²`.
--/
-theorem expected_giniSimpson_fall (hM : ∀ i, IsMartingale F P fun t y => M t y i)
-    (hP : ∀ y, 0 < P y) (t : ℕ) :
-    ∑ y, P y * giniSimpson (M t y) - ∑ y, P y * giniSimpson (M (t + 1) y)
-      = ∑ y, P y * ∑ i, (M (t + 1) y i - M t y i) ^ 2 := by
-  have hP0 : ∀ y, 0 ≤ P y := fun y => (hP y).le
-  rw [← expect_condExp (F := F) hP0 (fun z => giniSimpson (M (t + 1) z)) t,
-    ← expect_condExp (F := F) hP0 (fun z => ∑ i, (M (t + 1) z i - M t z i) ^ 2) t,
-    ← sum_sub_distrib]
-  refine sum_congr rfl fun y _ => ?_
-  rw [condExp_giniSimpson_step hM hP]
-  ring
-
 end GiniSimpson
 
 /-! ### Result 2 on the pull of a behavior characterization -/
@@ -231,7 +217,9 @@ variable {B : BehaviorCharacterization Ω n}
 `deviance_budget` (Eq. B.32), the expected falls of the Gini-Simpson index of the pull along the
 text sum to `n` times the mean squared deviance `E[∂(y | x_0)²]` at the prompt `x_0`. The
 deviance `∂` is a root mean square over the `n` axes, which explains the factor `n`. Each fall
-is an expected squared step, and `deviance_budget` sums the squared steps. -/
+is an expected squared step (`expected_giniSimpson_fall` of `ForkLocalization.lean`), and
+`deviance_budget` sums the squared steps. Under a one-hot characterization the falls sum to the
+Gini-Simpson index of the prompt's default (`pull_giniSimpson_budget_oneHot`). -/
 theorem giniSimpson_fall_budget (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
     (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) {N : ℕ} (hB : ∀ i, F.Known N fun z => B.score z i)
     (hn : 0 < n) :
@@ -240,29 +228,12 @@ theorem giniSimpson_fall_budget (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
       = n * ∑ y, P y * deviance B (promptDefault P B) y ^ 2 := by
   rw [deviance_budget hP hP1 hroot hB hn, mul_sum]
   refine sum_congr rfl fun t _ => ?_
-  rw [expected_giniSimpson_fall (pull_axes_isMartingale hP) hP t, mul_sum]
+  have hfall := expected_giniSimpson_fall (F := F) (pull_axes_isMartingale (B := B) hP) t
+  simp only [expectedGiniSimpson] at hfall
+  rw [hfall, mul_sum]
   refine sum_congr rfl fun y _ => ?_
-  rw [rms_sq hn]
-  simp only [Pi.sub_apply]
-  field_simp
-
-/-- **Under a one-hot characterization the Gini-Simpson falls add up to the Gini-Simpson index
-of the prompt's default.** At the end the pull is one-hot, with index `0`. -/
-theorem giniSimpson_fall_budget_oneHot (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
-    (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) {N : ℕ} (hB : ∀ i, F.Known N fun z => B.score z i)
-    (hone : IsOneHot B) :
-    ∑ t ∈ range N, (∑ y, P y * giniSimpson (pullProcess F P B t y)
-        - ∑ y, P y * giniSimpson (pullProcess F P B (t + 1) y))
-      = giniSimpson (promptDefault P B) := by
-  rw [sum_range_sub' (fun t => ∑ y, P y * giniSimpson (pullProcess F P B t y))]
-  have hstart : ∑ y, P y * giniSimpson (pullProcess F P B 0 y)
-      = giniSimpson (promptDefault P B) := by
-    simp only [pullProcess_zero hroot hP1, ← sum_mul, hP1, one_mul]
-  have hend : ∑ y, P y * giniSimpson (pullProcess F P B N y) = 0 := by
-    refine sum_eq_zero fun y _ => ?_
-    rw [pullProcess_terminal hP hB y, giniSimpson]
-    simp only [hone.score_sq, hone.sum_score, sub_self, mul_zero]
-  rw [hstart, hend, sub_zero]
+  rw [stepSq_eq_mul_rms_sq hn]
+  ring
 
 /-- **The Shannon falls add up to the entropy budget** (Eq. B.33). Under a one-hot
 characterization and the standing hypotheses, the expected falls of the entropy of the pull sum
