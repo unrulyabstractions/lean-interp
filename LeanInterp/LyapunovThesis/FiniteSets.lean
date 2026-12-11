@@ -44,11 +44,13 @@ def pair {K M N : ℕ} (f : Fin K → Fin M) (g : Fin K → Fin N) : Fin K → F
     have h2 := (f z).isLt
     nlinarith⟩
 
+/-- The first projection of a pairing is its first component (Section 2.2). -/
 @[simp] theorem proj₁_pair {K M N : ℕ} (f : Fin K → Fin M) (g : Fin K → Fin N) (z : Fin K) :
     proj₁ (pair f g z) = f z := by
   ext
   simp [proj₁, pair, Nat.mul_comm, Nat.add_mod, Nat.mod_eq_of_lt (f z).isLt]
 
+/-- The second projection of a pairing is its second component (Section 2.2). -/
 @[simp] theorem proj₂_pair {K M N : ℕ} (f : Fin K → Fin M) (g : Fin K → Fin N) (z : Fin K) :
     proj₂ (pair f g z) = g z := by
   ext
@@ -251,6 +253,7 @@ def signAction (S : ℕ) (z : Fin (6 * S)) : Fin S :=
     unfold signStep negMod
     split_ifs <;> omega⟩
 
+/-- The value of `signAction` on `r`, `q` is `signStep S q r`. -/
 theorem signAction_enc {S : ℕ} (r : Fin 6) (q : Fin S) :
     (signAction S (enc r q)).val = signStep S q r := by
   have hr := r.isLt
@@ -259,6 +262,7 @@ theorem signAction_enc {S : ℕ} (r : Fin 6) (q : Fin S) :
   have e2 : (q.val * 6 + r.val) % 6 = r.val := by omega
   rw [e1, e2]
 
+/-- Example 2.5.1, fourth bullet: `signAction S` is an action, for every `S`. -/
 theorem action_example_four (S : ℕ) : IsAction (M := 6) (S := S) (signAction S) := by
   constructor
   · intro q

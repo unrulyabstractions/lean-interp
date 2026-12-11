@@ -152,13 +152,14 @@ def linearFiniteProblems : Set (Problem L) :=
   {p | (∃ (_ : AddCommGroup p.X) (_ : Module ℝ p.X), ∀ i, IsLinearMap ℝ (p.dyn i)) ∧
     p.cand.Finite}
 
-/-- **Open** (Theorem 9.0.2, first bullet, as the thesis states it, from Debauche 2024,
-Theorem 8.1). If every linear problem with a finite template solved by `H` is solved by `G`, there
-is a graph morphism `G → H`. We prove this for the class of all problems
-(`ghom_iff_conservativeLE_univ`) but not for this class, whose universal problem has dimension
-growing with the graph. -/
-def LinearGhomIffOpen : Prop :=
+/-- **Open** (Theorem 9.0.2, second bullet, as the thesis states it, from Debauche 2024,
+Theorem 8.5). For linear systems with a finite template closed under minimum, there is a graph
+morphism `G → Lmin H` exactly when `H ≤_P G`. We prove this for the class of all min-closed
+problems (`ghom_minLift_iff_conservativeLE`) but not for this smaller class, whose universal
+problem is linear with dimension growing with the graph. -/
+def LinearMinLiftIffOpen : Prop :=
   ∀ {N M : Type} [Finite M] (G : LGraph L N) (H : LGraph L M),
-    ConservativeLE linearFiniteProblems H G → Nonempty (GHom G H)
+    Nonempty (GHom G H.minLift) ↔
+      ConservativeLE (linearFiniteProblems ∩ minClosedProblems) H G
 
 end LyapunovThesis

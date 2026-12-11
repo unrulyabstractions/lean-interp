@@ -39,11 +39,13 @@ def exampleGraph : LGraph (Fin 2) (Fin 2) where
 noncomputable def exampleV (a : Fin 2) (x : Fin 2 → ℝ) : ℝ :=
   if a = 0 then |x 0| + 2 * |x 1| else 2 * |x 0| + |x 1|
 
+/-- Label `0` swaps the coordinates and scales by `3/4`. -/
 theorem exampleDynamics_zero (x : Fin 2 → ℝ) :
     exampleDynamics 0 x = ![3 / 4 * x 1, 3 / 4 * x 0] := by
   ext j
   fin_cases j <;> simp [exampleDynamics, exampleMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
+/-- Label `1` halves both coordinates. -/
 theorem exampleDynamics_one (x : Fin 2 → ℝ) :
     exampleDynamics 1 x = ![1 / 2 * x 0, 1 / 2 * x 1] := by
   ext j

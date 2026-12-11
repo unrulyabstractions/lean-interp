@@ -140,8 +140,8 @@ The proof takes the \textbf{free problem} of $H$.
 Its state is a real number per node of $H$, its template is the coordinate functions, and the dynamics of label $i$ sends $x$ to the vector whose entry at $b$ is the smallest $x_a$ over the edges $a\xrightarrow{i}b$.
 A solution of it on $G$ picks a coordinate for each node of $G$.
 A test vector, equal to $-1$ at one node and $1$ elsewhere, shows that an edge of $G$ can only land on an edge of $H$.
-The thesis states the result for linear systems.
-Our class has arbitrary systems, so the statement is different and does not imply the linear one.
+The thesis states this bullet for every system and template, so the theorem is close to the printed one.
+The candidates in the free problem take negative values, and the template is finite.
 
 \begin{definition}[Min-lift; after Corollary 9.1.7]
 The \textbf{min-lift} $\Lmin(H)$ has the nonempty sets of nodes of $H$ as nodes.
@@ -261,7 +261,8 @@ We verify the first three by computation and the fourth for every $S$.
 \section{Open problems and departures}\label{sec:lt-open}
 
 \begin{openproblem}
-Prove Theorem 9.0.2 for linear systems with finite templates, the classes of the thesis.
+Prove the second bullet of Theorem 9.0.2 for linear systems with finite templates closed under minimum, the class of the thesis.
+We prove it for arbitrary systems.
 The construction of Debauche has a state dimension that grows with the graph.
 \end{openproblem}
 
@@ -271,8 +272,11 @@ Formalize the max-lift, the sum-lift (an infinite graph), the category of proble
 
 \begin{remark}[Departures from the thesis]
 The thesis defines the min-lift on the powerset, which contains the empty set.
-We use nonempty sets, since the empty node would need a candidate above all others.
+Read literally, this is not an extremal lift.
+The loop graph maps into it by sending its node to the empty set.
+The one-node graph without edges solves the linear problem $x\mapsto 2x$ with the template $\{|x|\}$, which is finite and closed under minimum, and the loop graph does not.
+We use nonempty sets, for which the results hold.
+\lean{LyapunovThesis.minLiftPowerset_not_extremal}
 The arrows of the category of problems (Definition 9.2.1) mix the dynamics of two systems without saying which acts where, so we take problem arrows to be graph morphisms between representations.
-We state each equivalence for a class of arbitrary systems rather than linear ones.
-We found no error in the thesis that a Lean counterexample would show.
+We state the second bullet of Theorem 9.0.2 for a class of arbitrary systems rather than linear ones.
 \end{remark}

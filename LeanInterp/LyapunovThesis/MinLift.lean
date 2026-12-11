@@ -10,9 +10,8 @@ is an edge `S₁ —i→ S₂` when every `v ∈ S₁` has an edge `v —i→ w`
 `S` stands for the function `min_{v ∈ S} V v`, and the edges are exactly those that must hold for
 such minima. If the template is closed under minimum, a solution of `H` extends to the min-lift.
 
-The thesis writes the powerset of the nodes, which includes the empty set. We use nonempty sets
-(see `STATUS.md`), because the empty set would need a node function above every other node's
-function.
+The thesis writes the powerset of the nodes, which includes the empty set. We use nonempty sets.
+With the empty set as a node the statement is false (`minLiftPowerset_not_extremal`).
 
 Main declarations: `LGraph.minLift`, `GHom.singleton`, `GHom.minLift`,
 `Solvable.minLift`, `ghom_minLift_iff_conservativeLE`.
@@ -69,16 +68,19 @@ noncomputable def minOn [Finite M] {X : Type} (S : Set M) (hS : S.Nonempty) (V :
     (x : X) : ℝ :=
   S.toFinite.toFinset.inf' (by simpa using hS) fun v => V v x
 
+/-- The minimum over `S` is at most the value at any member of `S`. -/
 theorem minOn_le [Finite M] {X : Type} {S : Set M} (hS : S.Nonempty) (V : M → X → ℝ) (x : X)
     {v : M} (hv : v ∈ S) : minOn S hS V x ≤ V v x :=
   Finset.inf'_le _ (by simpa using hv)
 
+/-- The minimum over `S` is attained at some member of `S`. -/
 theorem exists_minOn_eq [Finite M] {X : Type} {S : Set M} (hS : S.Nonempty) (V : M → X → ℝ)
     (x : X) : ∃ v ∈ S, minOn S hS V x = V v x := by
   obtain ⟨v, hv, h⟩ := Finset.exists_mem_eq_inf' (by simpa using hS : S.toFinite.toFinset.Nonempty)
     fun v => V v x
   exact ⟨v, by simpa using hv, h⟩
 
+/-- A min-closed template contains the minimum over any nonempty set of its members. -/
 theorem minOn_mem [Finite M] {X : Type} {T : Set (X → ℝ)} (hT : MinClosed T) {S : Set M}
     (hS : S.Nonempty) (V : M → X → ℝ) (hV : ∀ v, V v ∈ T) : minOn S hS V ∈ T :=
   hT.finset_inf' V hV _ _
@@ -96,6 +98,7 @@ theorem Solvable.minLift [Finite M] {H : LGraph L M} {p : Problem L}
   obtain ⟨w, hw, hvw⟩ := hedge v hv
   exact (minOn_le S₂.property _ _ hw).trans ((φ.map_edge v i w hvw x).trans hmin.ge)
 
+/-- The minimum over a singleton is the value at its member. -/
 theorem minOn_singleton [Finite M] {X : Type} (a : M) (V : M → X → ℝ) (x : X) :
     minOn {a} (Set.singleton_nonempty a) V x = V a x := by
   obtain ⟨v, hv, h⟩ := exists_minOn_eq (Set.singleton_nonempty a) V x
@@ -169,5 +172,55 @@ theorem ghom_minLift_iff_conservativeLE (G : LGraph L N) (H : LGraph L M) :
     linarith
 
 end Free
+
+/-! ### The powerset reading of the min-lift fails -/
+
+/-- The min-lift on the full powerset, as the thesis writes it: the empty set is a node too. -/
+def LGraph.minLiftPowerset (H : LGraph L M) : LGraph L (Set M) where
+  edge S₁ i S₂ := ∀ v ∈ S₁, ∃ w ∈ S₂, H.edge v i w
+
+/-- The one-node graph with a loop. -/
+def loopGraph : LGraph Unit Unit where
+  edge _ _ _ := True
+
+/-- The one-node graph with no edge. -/
+def bareGraph : LGraph Unit Unit where
+  edge _ _ _ := False
+
+/-- The problem on `ℝ` with dynamics `x ↦ 2x` and the template `{|x|}`. It is linear, has a
+finite template, and the template is closed under minimum. -/
+def doublingProblem : Problem Unit where
+  X := ℝ
+  dyn _ x := 2 * x
+  cand := {fun x => |x|}
+
+theorem doublingProblem_minClosed : doublingProblem ∈ minClosedProblems := by
+  rintro V (rfl : V = _) W (rfl : W = _)
+  ext x
+  exact min_self _
+
+theorem bareGraph_solvable : Solvable bareGraph doublingProblem :=
+  ⟨⟨fun _ => ⟨fun x => |x|, rfl⟩, fun _ _ _ h => h.elim⟩⟩
+
+theorem loopGraph_not_solvable : ¬ Solvable loopGraph doublingProblem := by
+  rintro ⟨φ⟩
+  have h := φ.map_edge () () () trivial (1 : ℝ)
+  have hφ : (φ.toFun ()).val = fun x : ℝ => |x| := (φ.toFun ()).property
+  change (φ.toFun ()).val (2 * (1 : ℝ)) ≤ (φ.toFun ()).val (1 : ℝ) at h
+  rw [hφ] at h
+  change |(2 * 1 : ℝ)| ≤ |(1 : ℝ)| at h
+  norm_num at h
+
+/-- **The powerset reading of the min-lift is not an extremal lift** (counterexample to the
+thesis's Corollary 9.1.7 read literally, with the empty set a node). The loop graph maps to the
+powerset min-lift of the bare graph, by sending its node to the empty set. If the min-lift were
+extremal for the min-closed class, the bare graph would be no more conservative than the loop
+graph. But the bare graph solves the linear problem `x ↦ 2x` with template `{|x|}`, and the loop
+graph does not. The nonempty min-lift `LGraph.minLift` avoids this. -/
+theorem minLiftPowerset_not_extremal :
+    Nonempty (GHom loopGraph bareGraph.minLiftPowerset) ∧
+      ¬ ConservativeLE minClosedProblems bareGraph loopGraph := by
+  refine ⟨⟨⟨fun _ => ∅, fun _ _ _ _ v hv => hv.elim⟩⟩, fun h => ?_⟩
+  exact loopGraph_not_solvable (h _ doublingProblem_minClosed bareGraph_solvable)
 
 end LyapunovThesis

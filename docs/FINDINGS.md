@@ -77,3 +77,9 @@ built in a finite MDP that meets every printed hypothesis.
 | Ghani | The proof of Lemma 5.2 (second item) uses `s ⊆ T_ε s'` from `d(s, s') ≤ ε`, but the infimum in `d` need not be attained. The lemma is true; we prove it at every `ε' > ε`. Not a false statement. | `not_within_of_selDist_le`, `selDist_nash_le` | `ApproximateGames/STATUS.md` |
 | Ghani | Lemmas 3.1 and 3.2 give two inclusions around `T_ε argmax`; on the reals it equals `2ε`-argmax exactly. | `approx_argmax_eq_epsArgmax` | `ApproximateGames/STATUS.md` |
 | Ghani | The reverse of Lemma 4.8, which the paper calls unlikely, is false. | `seq_approx_converse_fails` | `ApproximateGames/STATUS.md` |
+
+## Mattenet's thesis
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Mattenet, Chapter 9, Corollary 9.1.7 | The min-lift taken on the full powerset (empty set included) is not an extremal lift: the loop graph maps into it, but the bare graph solves a linear, finite, min-closed problem that the loop graph does not. The nonempty reading is correct. | `minLiftPowerset_not_extremal` | [Departures](../LeanInterp/LyapunovThesis/STATUS.md#where-the-thesis-departs-from-the-papers-or-is-imprecise) |

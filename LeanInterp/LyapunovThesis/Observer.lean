@@ -64,6 +64,7 @@ theorem PathComplete.reach_nonempty {G : LGraph L N} (hG : PathComplete G) (w : 
 /-- A node of the observer graph: a set of nodes of `G` of the form `reach w`. -/
 def ObsNode (G : LGraph L N) : Type _ := {q : Set N // ∃ w, q = G.reach w}
 
+/-- The observer graph of a graph on finitely many nodes has finitely many nodes. -/
 instance [Finite N] (G : LGraph L N) : Finite (ObsNode G) :=
   inferInstanceAs (Finite {q : Set N // ∃ w, q = G.reach w})
 
