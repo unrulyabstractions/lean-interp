@@ -7,12 +7,13 @@ paper are refuted (see "Errors in the paper").
 
 ## How to read this formalization
 
-Start with `TextOrder.lean` and `Texts.lean`. A text is a string `⊥a` or `⊥a†`, where `a` is a list of ordinary
-tokens, `⊥` begins every text and `†` ends a finished one. The type `Text A N` holds the texts
-of length at most the cutoff `N`. They form a poset under the prefix order, and the poset is a
-tree rooted at `⊥`: the prefixes of a text form a chain (`Text.isChain_Iic`), and every
-proper prefix of `y` is a prefix of its parent (`Text.le_parent_of_lt`). The covers of `x` are its one-symbol extensions `x.extend c`, where
-`c = some a` appends a token and `c = none` appends `†`.
+Start with `TextOrder.lean` and `Texts.lean`. A text is a string `⊥a` or `⊥a†`, where `a` is a
+list of ordinary tokens, `⊥` begins every text and `†` ends a finished one. The type `Text A N`
+holds the texts of length at most the cutoff `N`. They form a poset under the prefix order, and
+the poset is a tree rooted at `⊥`: the prefixes of a text form a chain (`Text.isChain_Iic`),
+and every proper prefix of `y` is a prefix of its parent (`Text.le_parent_of_lt`). The covers
+of `x` are its one-symbol extensions `x.extend c`, where `c = some a` appends a token and
+`c = none` appends `†`.
 
 Then read `LanguageModel.lean`. A language model gives, for every prompt, a probability
 distribution on the next symbol. The probability `π(y | x)` of growing `x` into `y` is

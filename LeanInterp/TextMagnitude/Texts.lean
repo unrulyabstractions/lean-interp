@@ -43,6 +43,7 @@ def root (hN : 1 ≤ N) : Text A N := ⟨[], false, by simpa [stringLength] usin
 theorem root_le (hN : 1 ≤ N) (x : Text A N) : root hN ≤ x :=
   le_iff.2 (Or.inr ⟨rfl, List.nil_prefix⟩)
 
+/-- The text `⊥` has length one. -/
 theorem root_length (hN : 1 ≤ N) : (root hN : Text A N).length = 1 := rfl
 
 /-- Every text has length at least one, since it starts with `⊥`. -/
@@ -60,11 +61,14 @@ def parent (y : Text A N) : Text A N where
     unfold stringLength at this ⊢
     cases y.finished <;> simp at this ⊢ <;> omega
 
+/-- A parent is always unfinished. -/
 theorem parent_finished (y : Text A N) : y.parent.finished = false := rfl
 
+/-- The tokens of the parent: all tokens of a finished text, all but the last otherwise. -/
 theorem parent_body (y : Text A N) :
     y.parent.body = if y.finished then y.body else y.body.dropLast := rfl
 
+/-- The tokens of the parent are a prefix of the tokens of the text. -/
 theorem parent_body_prefix (y : Text A N) : y.parent.body <+: y.body := by
   rw [parent_body]
   split_ifs
@@ -161,19 +165,23 @@ theorem eq_extend_parent {y : Text A N} (hy : 2 ≤ y.length) :
 
 variable {x : Text A N} {hx : x.finished = false} {hlen : x.length < N}
 
+/-- Extending by one symbol adds one to the length. -/
 theorem extend_length (c : Option A) : (x.extend c hx hlen).length = x.length + 1 := by
   unfold extend length stringLength
   rw [hx]
   cases c <;> simp
 
+/-- A text is a prefix of each of its one-symbol extensions. -/
 theorem le_extend (c : Option A) : x ≤ x.extend c hx hlen :=
   (le_iff_of_unfinished hx).2 (List.prefix_append _ _)
 
+/-- Removing the symbol just added gives back the text. -/
 theorem parent_extend (c : Option A) : (x.extend c hx hlen).parent = x := by
   ext1
   · cases c <;> simp [parent, extend]
   · simp [parent, hx]
 
+/-- Different next symbols give different extensions. -/
 theorem extend_injective : Function.Injective (fun c => x.extend c hx hlen) := by
   intro c c' h
   have hb := congrArg Text.body h
@@ -220,6 +228,7 @@ finished, or it is unfinished and has reached the cutoff length `N`. The paper d
 this predicate. It defines only the sets `T(x)`. -/
 def IsTerminal (y : Text A N) : Prop := y.finished = true ∨ y.length = N
 
+/-- Being terminal is decidable. -/
 instance (y : Text A N) : Decidable y.IsTerminal := instDecidableOr
 
 /-- A text is not terminal exactly when it is unfinished and shorter than the cutoff, which
@@ -261,6 +270,7 @@ variable [Finite A]
 noncomputable def extensions (x : Text A N) : Finset (Text A N) :=
   open scoped Classical in Finset.univ.filter (x ≤ ·)
 
+/-- `y ∈ L_x` exactly when `x ≤ y`. -/
 theorem mem_extensions {x y : Text A N} : y ∈ x.extensions ↔ x ≤ y := by
   simp [extensions]
 
@@ -285,6 +295,7 @@ one, this definition gives `{x}` (`Text.terminatingStates_of_isTerminal` in `Gen
 noncomputable def terminatingStates (x : Text A N) : Finset (Text A N) :=
   open scoped Classical in Finset.univ.filter fun y => x ≤ y ∧ y.IsTerminal
 
+/-- `y ∈ T(x)` exactly when `y` extends `x` and is terminal. -/
 theorem mem_terminatingStates {x y : Text A N} :
     y ∈ x.terminatingStates ↔ x ≤ y ∧ y.IsTerminal := by
   simp [terminatingStates]
@@ -295,6 +306,7 @@ symbol. The name is justified by `root_terminatingStates_eq` and `not_isTerminal
 noncomputable def nonterminal : Finset (Text A N) :=
   Finset.univ.filter fun x => ¬ x.IsTerminal
 
+/-- A text is non-terminal exactly when it is not terminal. -/
 theorem mem_nonterminal {x : Text A N} :
     x ∈ (nonterminal : Finset (Text A N)) ↔ ¬ x.IsTerminal := by
   simp [nonterminal]
@@ -304,6 +316,7 @@ of `x`. They are the texts that cover `x`. -/
 noncomputable def children (x : Text A N) : Finset (Text A N) :=
   open scoped Classical in Finset.univ.filter (x ⋖ ·)
 
+/-- `y ∈ L_x^(1)` exactly when `x ⋖ y`. -/
 theorem mem_children {x y : Text A N} : y ∈ x.children ↔ x ⋖ y := by
   simp [children]
 

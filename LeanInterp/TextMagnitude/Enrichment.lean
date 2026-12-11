@@ -102,8 +102,10 @@ def ofDist (d : ℝ≥0∞) : LawvereBase := Multiplicative.ofAdd (OrderDual.toD
 /-- The distance in `[0, ∞]` that an element of `LawvereBase` stands for. -/
 def toDist (v : LawvereBase) : ℝ≥0∞ := OrderDual.ofDual (Multiplicative.toAdd v)
 
+/-- Reading back a distance gives the distance. -/
 @[simp] theorem toDist_ofDist (d : ℝ≥0∞) : toDist (ofDist d) = d := rfl
 
+/-- Every element of `LawvereBase` is a distance. -/
 @[simp] theorem ofDist_toDist (v : LawvereBase) : ofDist (toDist v) = v := rfl
 
 /-- The monoidal unit of `LawvereBase` is the distance `0`. -/
@@ -132,10 +134,13 @@ noncomputable def negLog (p : ℝ) : ℝ≥0∞ :=
 /-- **`e^{-d}` for `d ∈ [0, ∞]`**, with `e^{-∞} = 0`. It is the inverse of `negLog`. -/
 noncomputable def expNeg (d : ℝ≥0∞) : ℝ := if d = ⊤ then 0 else Real.exp (-d.toReal)
 
+/-- `-ln 0 = ∞`. -/
 @[simp] theorem negLog_zero : negLog 0 = ⊤ := by simp [negLog]
 
+/-- `-ln 1 = 0`. -/
 @[simp] theorem negLog_one : negLog 1 = 0 := by simp [negLog]
 
+/-- For `p > 0`, `negLog p` is the real number `-ln p`. -/
 theorem negLog_of_pos {p : ℝ} (hp : 0 < p) : negLog p = ENNReal.ofReal (-Real.log p) := by
   simp [negLog, hp.ne']
 
@@ -210,6 +215,7 @@ noncomputable def negLogHom : I →* LawvereBase where
       (unitInterval.le_one q)]
     rfl
 
+/-- `-ln` respects the orders: `p ≤ q` in `[0, 1]` gives `-ln q ≤ -ln p`. -/
 theorem negLogHom_monotone : Monotone negLogHom := fun p _ hpq =>
   LawvereBase.le_iff_toDist.2 (negLog_le_negLog (unitInterval.nonneg p) hpq)
 

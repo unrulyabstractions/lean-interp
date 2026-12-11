@@ -69,6 +69,7 @@ namespace Text
 
 variable {A : Type*} {N : ℕ}
 
+/-- Equality of texts is decidable when equality of tokens is. -/
 instance [DecidableEq A] : DecidableEq (Text A N) := fun x y =>
   decidable_of_iff (x.body = y.body ∧ x.finished = y.finished) (by
     constructor
@@ -78,14 +79,17 @@ instance [DecidableEq A] : DecidableEq (Text A N) := fun x y =>
 /-- The length `|x|` of a text, counting `⊥` and `†` as one symbol each. -/
 def length (x : Text A N) : ℕ := stringLength x.body x.finished
 
+/-- A text is no longer than the cutoff `N`. -/
 theorem length_le_cutoff (x : Text A N) : x.length ≤ N := x.length_le
 
+/-- The length of a text: its tokens, plus one for `⊥`, plus one for `†` if finished. -/
 theorem length_eq (x : Text A N) : x.length = x.body.length + 1 + x.finished.toNat := rfl
 
 /-- The string of symbols that a text stands for: `⊥ body` or `⊥ body †`. -/
 def toSymbols (x : Text A N) : List (Symbol A) :=
   Symbol.bos :: (x.body.map Symbol.token ++ if x.finished then [Symbol.eos] else [])
 
+/-- The symbol string of a text has the length of the text. -/
 theorem toSymbols_length (x : Text A N) : x.toSymbols.length = x.length := by
   unfold toSymbols length stringLength
   cases x.finished <;> simp
@@ -119,6 +123,7 @@ theorem map_token_prefix_iff {l m : List A} {e : List (Symbol A)}
 the symbol string of `y`. This is the order of `(A ∪ {⊥, †})*` restricted to `L`. -/
 instance : LE (Text A N) := ⟨fun x y => x.toSymbols <+: y.toSymbols⟩
 
+/-- `x ≤ y` unfolds to the prefix relation on symbol strings. -/
 theorem le_def {x y : Text A N} : x ≤ y ↔ x.toSymbols <+: y.toSymbols := Iff.rfl
 
 /-- The body of a finished text, followed by `†`, is a prefix of another body followed by
@@ -184,6 +189,7 @@ instance : PartialOrder (Text A N) where
       · exact Text.ext (hb.eq_of_length (le_antisymm hb.length_le hb'.length_le))
           (hx.trans hy.symm)
 
+/-- The prefix order is decidable when equality of tokens is. -/
 instance [DecidableEq A] : DecidableLE (Text A N) := fun x y =>
   decidable_of_iff (x.toSymbols <+: y.toSymbols) Iff.rfl
 
@@ -225,11 +231,13 @@ flag. This map is injective, so finitely many such pairs give finitely many text
 def toPair (x : Text A N) : {l : List A // l.length ≤ N} × Bool :=
   (⟨x.body, by have := x.length_le; unfold stringLength at this; omega⟩, x.finished)
 
+/-- Two texts with the same tokens and the same finished flag are equal. -/
 theorem toPair_injective : Function.Injective (toPair : Text A N → _) := by
   intro x y h
   simp only [toPair, Prod.mk.injEq, Subtype.mk.injEq] at h
   exact Text.ext h.1 h.2
 
+/-- There are finitely many texts: their token lists have bounded length. -/
 instance [Finite A] : Finite (Text A N) :=
   haveI : Finite {l : List A // l.length ≤ N} := (List.finite_length_le A N).to_subtype
   Finite.of_injective _ toPair_injective
