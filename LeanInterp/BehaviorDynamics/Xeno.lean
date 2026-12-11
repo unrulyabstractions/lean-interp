@@ -151,7 +151,7 @@ theorem argmaxMass_xeno_pos (h : IsProbabilityVector q₀) (hon : 0 < argmaxMass
   induction n with
   | zero => exact hon
   | succ n ih =>
-    show 0 < argmaxMass r m (tilt (xeno r t q₀ n) r t)
+    change 0 < argmaxMass r m (tilt (xeno r t q₀ n) r t)
     rw [argmaxMass_tilt]
     exact div_pos (mul_pos (exp_pos _) ih) (tiltNorm_pos (xeno_isProbabilityVector r t h n) r t)
 

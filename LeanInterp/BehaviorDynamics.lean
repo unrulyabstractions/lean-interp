@@ -1,0 +1,30 @@
+import LeanInterp.BehaviorDynamics.Filtration
+import LeanInterp.BehaviorDynamics.Martingale
+import LeanInterp.BehaviorDynamics.Maximal
+import LeanInterp.BehaviorDynamics.Examples
+import LeanInterp.BehaviorDynamics.Pinsker
+import LeanInterp.BehaviorDynamics.Inertia
+import LeanInterp.BehaviorDynamics.Xeno
+import LeanInterp.BehaviorDynamics.Abstraction
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
+/-!
+# Behavior dynamics
+
+The first formal layer of one program: a **behavior** `b : Y → [0,1]` scores how much a finished
+text shows a trait, and generation is a dynamical system on prefixes. See `STATUS.md` in this
+folder for the list of results and their status.
+
+* `Filtration`: prefixes, `Known`, and conditional expectation `condExp` on a finite text tree.
+* `Martingale`: the default behavior along generation is a martingale (Theorem 1). Forking mass
+  is fixed by the base rate.
+* `Maximal`, `Examples`: the spontaneous-misalignment bound (Theorem 2).
+* `Pinsker`, `Inertia`: a KL budget bounds behavior shift, with the RLHF optimum (Theorem 3).
+* `Xeno`: iterated xenoreproduction has the Lyapunov function `1 - q(argmax)` (Theorem 4).
+* `Abstraction`: an interpretability bound on how far interventions alter a behavior (Theorem 5).
+
+Instances of the common object, and the bridge to the categorical Lyapunov library, are in
+`Bridges/BehaviorDynamics.lean` and `Bridges/BehaviorDynamicsLyapunov.lean`.
+-/

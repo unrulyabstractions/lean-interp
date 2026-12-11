@@ -731,3 +731,14 @@ extension of the language-model bridge to multi-token responses.
 | The error rate `err` of Kalai et al. for the uniform model over the first `t` steps of a run equals the error fraction `\|W_t\| / t` | `stepSetting`, `errRate_stepSetting` | `HallucinationRatesKalai.lean` | proved |
 | Kalai et al.'s lower bound on `err` (IIV misclassification) versus the dependence of the achievable rate on the collection | none | none | analogy only: the two explanations of hallucination are not shown to imply one another |
 | `LearningInTheLimit` contrastive generation versus rate-`β` generation | none | none | analogy only: contrastive presentations change the input, the rate changes the success criterion; no precise link |
+## Behavior dynamics
+
+The layer is `LeanInterp/BehaviorDynamics/`; its own `STATUS.md` lists the five theorems.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| An axis of a behavior characterization is a behavior; the default behavior of a retrained model moves by at most `√(KL/2)` | `axisBehavior`, `defaultBehavior_shift_le` | `BehaviorDynamics.lean` | proved, `P` with full support |
+| A rescaled bounded reward is a behavior; the RLHF optimum shifts its mean by at most `√((hi-lo)/(2β))` | `rescaledReward`, `rlhf_rescaledReward_shift_le` | `BehaviorDynamics.lean` | proved |
+| A membership indicator of a `LearningInTheLimit` language is a behavior; probability shift and forking mass | `membershipBehavior`, `membership_probability_shift_le`, `membership_forking_mass` | `BehaviorDynamics.lean` | proved |
+| The Homogenization default behavior `textDefault` is the conditional expectation `condExp` on the root's terminating states | `TextDefaultIsCondExp` | `BehaviorDynamics.lean` | stated, open |
+| The mass off the argmax set under iterated tilting is a categorical `DiscreteLyapunov` function at the point mass on a unique maximizer | `xeno_discreteLyapunov` | `BehaviorDynamicsLyapunov.lean` | proved, unique maximizer, `t ≥ 0` |

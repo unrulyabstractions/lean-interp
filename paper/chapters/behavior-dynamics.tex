@@ -1,0 +1,392 @@
+% Chapter: behavior-dynamics. Covers LeanInterp/BehaviorDynamics/ and Bridges/BehaviorDynamics*.lean.
+\chapter{Behavior dynamics}\label{ch:behavior-dynamics}
+
+% Local notation for this chapter.
+\providecommand{\argmax}{\operatorname{argmax}}
+\providecommand{\Fork}{F_{\delta}}                  % number of forking steps
+\providecommand{\base}{p}                           % base rate of a behavior
+\providecommand{\piref}{\pi_{\mathrm{ref}}}                  % reference model
+\setlength{\emergencystretch}{3em}
+
+Many papers in this library score a text on a question.
+Does the text show a trait?
+Is the text valid?
+Is the reward high?
+Each score is a function $b:Y\to\unit$ on finished texts.
+We call it a \textbf{behavior}.
+A language model draws a text one token at a time, so the expected score given what we have read so far changes as the text grows.
+That change is a dynamical system on a tree of prefixes.
+This chapter studies the system once, for every behavior at the same time.
+It uses only $0\le b\le 1$.
+We prove five results: the forking mass of a behavior is fixed by its base rate, a behavior is rarely close to happening if it is rare, a small KL budget moves a behavior little, iterated reweighting has a Lyapunov function, and an interpretable summary bounds how far interventions can alter a behavior.
+
+\section{The common object and its instances}\label{sec:bd-instances}
+
+\leanfile{Bridges/BehaviorDynamics.lean}
+
+The behavior characterization of Homogenization is the first example, and the other instances reuse the same two facts: the score lies in $\unit$, and it is a function on finished texts.
+\cref{tab:bd-instances} lists the instances in the library.
+Each proved row inherits every theorem of this chapter.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}p{4.3cm}p{4.0cm}p{3.6cm}@{}}
+\toprule
+Behavior $b(y)$ & Where it lives & Status \\
+\midrule
+One axis of a behavior characterization & Homogenization, Eq.\ 1 & proved \\
+A reward rescaled to $\unit$ & RewardHacking, RLForLLM & proved \\
+Membership of $y$ in a hypothesis $K$ & LearningInTheLimit & proved \\
+Kalai et al., ``is it valid'' & not in the library & no instance \\
+Geiger et al., output match & CausalAbstraction & reading only \\
+\bottomrule
+\end{tabular}
+\caption{The instances of a behavior $b:Y\to\unit$.}\label{tab:bd-instances}
+\end{table}
+
+\begin{definition}[Axis behavior]\label{def:bd-axis}
+Let $B$ be a behavior characterization with $n$ axes.
+Axis $i$ is the behavior $y\mapsto B_i(y)$.
+\lean{LeanInterp.Bridges.axisBehavior}
+\end{definition}
+
+\begin{definition}[Rescaled reward]\label{def:bd-reward}
+Let $r:Y\to[\ell,u]$ be a reward with $\ell<u$.
+The rescaled reward is $b(y)=(r(y)-\ell)/(u-\ell)$.
+\lean{LeanInterp.Bridges.rescaledReward}
+\end{definition}
+
+\begin{definition}[Membership behavior]\label{def:bd-membership}
+Let $K$ be a language in the sense of learning in the limit.
+The membership behavior is $b(y)=\ind{y\in K}$.
+It takes the values $0$ and $1$.
+\lean{LeanInterp.Bridges.membershipBehavior}
+\end{definition}
+
+The indicator of Kalai et al.\ for validity of a text would be a fourth instance.
+The library has no file for that paper.
+Any indicator of a set of valid texts is a membership behavior, so every result below applies to it.
+
+\section{The default behavior along generation}\label{sec:bd-martingale}
+
+\leanfile{BehaviorDynamics/Filtration.lean}
+
+Fix a finite set $\Omega$ of finished texts and a probability vector $P$ on $\Omega$ with full support.
+A \textbf{prefix filtration} sends each text $y$ and each time $t$ to its prefix $\mathrm{pre}_t(y)$ of length $t$.
+A longer prefix determines every shorter one.
+A function $f:\Omega\to\R$ is \textbf{known at time $t$} if it depends on $y$ only through $\mathrm{pre}_t(y)$.
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration}
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.Known}
+
+\begin{definition}[Conditional expectation]\label{def:bd-condexp}
+The \textbf{default behavior at time $t$} is the conditional expectation
+\[
+  M_t(y)=\E_P[b\given \mathrm{pre}_t]\,(y)=\frac{\sum_{z:\ \mathrm{pre}_t(z)=\mathrm{pre}_t(y)}P(z)\,b(z)}{\sum_{z:\ \mathrm{pre}_t(z)=\mathrm{pre}_t(y)}P(z)}.
+\]
+At time $0$ every text has the same prefix, and $M_0=\E_P[b]=\base$ is the \textbf{base rate}.
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.condExp}
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.condExp_zero}
+\end{definition}
+
+For texts, $M_t$ at a prefix $x$ is the default behavior $\langle B\rangle(x)$ of Homogenization.
+The tower property of the Homogenization bridge says that $\langle B\rangle(x)$ is the average of the defaults one token later, weighted by the model.
+We state the identity for whole texts and prove it.
+
+\begin{definition}[Martingale]\label{def:bd-martingale}
+A process $M_t$ is a \textbf{martingale} if each $M_t$ is known at time $t$ and
+$\sum_y P(y)\,(M_{t+1}(y)-M_t(y))\,g(y)=0$ for every $g$ known at time $t$.
+\lean{LeanInterp.BehaviorDynamics.IsMartingale}
+\end{definition}
+
+\begin{theorem}[Default behavior is a martingale]\label{thm:bd-martingale}
+For every $b$, the process $t\mapsto M_t$ is a martingale.
+The defining property of conditional expectation, $\sum_y P(y)M_t(y)g(y)=\sum_y P(y)b(y)g(y)$ for $g$ known at time $t$, is the key step.
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.isMartingale_condExp}
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.condExp_mul}
+\end{theorem}
+
+The finite-sum proof avoids Mathlib's measure-theoretic martingales, which do not fit a finite text tree without heavy conversion.
+The link from this definition to the Homogenization $\langle B\rangle(x)$ is stated and open.
+
+\begin{openproblem}[Default behavior is a conditional expectation]\label{op:bd-textdefault}
+For an unfinished text $x$ and a finished $y\ge x$, the Homogenization default behavior of $x$ equals $M_{|x|}(y)$ on the terminating states of the root.
+\lean{LeanInterp.Bridges.TextDefaultIsCondExp}
+\lean{LeanInterp.Bridges.textFiltration}
+\end{openproblem}
+
+\section{Forking mass is fixed by the base rate}\label{sec:bd-forking}
+
+\leanfile{BehaviorDynamics/Martingale.lean}
+
+Bigelow et al.\ observe that a few ``forking tokens'' decide the outcome of a generation.
+We make the observation precise.
+A \textbf{forking step} with threshold $\delta>0$ is a step $t$ at which $|M_{t+1}-M_t|\ge\delta$.
+Let $\Fork$ be the number of forking steps among the first $N$.
+
+\begin{theorem}[Forking mass; program result 1]\label{thm:bd-forking}
+Let $b:\Omega\to\unit$ be known at time $N$, with base rate $\base=\E[b]$.
+Then
+\[
+  \sum_{t<N}\E\bigl[(M_{t+1}-M_t)^2\bigr]=\E\bigl[(b-\base)^2\bigr]=\E[b^2]-\base^2\le\base(1-\base),
+\]
+with equality when $b$ is an indicator.
+The expected number of forking steps satisfies $\E[\Fork]\le \base(1-\base)/\delta^2$.
+\lean{LeanInterp.BehaviorDynamics.IsMartingale.sum_sq_increments}
+\lean{LeanInterp.BehaviorDynamics.forking_mass_eq}
+\lean{LeanInterp.BehaviorDynamics.forking_mass_le}
+\lean{LeanInterp.BehaviorDynamics.forking_mass_indicator}
+\lean{LeanInterp.BehaviorDynamics.expected_forkCount_le}
+\end{theorem}
+
+The first equality is orthogonality of martingale increments.
+We compute each step as $\E[(M_{t+1}-M_t)^2]=\E[M_{t+1}^2]-\E[M_t^2]$ because $\E[(M_{t+1}-M_t)M_t]=0$.
+The sum telescopes.
+The bound on forks is Chebyshev: a forking step contributes at least $\delta^2$ to the squared step.
+
+The total movement of a behavior is a budget set by the base rate alone.
+A behavior that is rare, or that almost always happens, has little room to fork.
+The budget peaks at $\base=\tfrac12$.
+
+\begin{example}[Two fair flips]\label{ex:bd-flips}
+Let $\Omega=\{H,T\}^2$ with uniform $P$, and let $b$ be ``both flips are heads''.
+The prefix at time $1$ is the first flip, and at time $2$ it is both flips.
+Then $\base=\tfrac14$, the forking mass is $\tfrac3{16}=\base(1-\base)$, and at $\delta=\tfrac14$ the bound on the expected number of forking steps is $3$.
+\lean{LeanInterp.BehaviorDynamics.twoFlips_forking}
+\end{example}
+
+\section{Spontaneous misalignment}\label{sec:bd-maximal}
+
+\leanfile{BehaviorDynamics/Maximal.lean}
+
+How likely is it that a generation ever comes close to showing a rare behavior?
+Ville's and Doob's maximal inequality answers on the text tree.
+We prove a weighted finite form.
+
+\begin{theorem}[Maximal inequality]\label{thm:bd-maximal}
+Let $M$ be a nonnegative martingale, $h\ge0$ known at time $t_0$, and $n\ge t_0$.
+Then
+\[
+  \lambda\,\E\bigl[h\cdot\ind{M_t\ge\lambda\text{ for some }t_0\le t\le n}\bigr]\le\E[h\,M_{t_0}].
+\]
+\lean{LeanInterp.BehaviorDynamics.maximal_inequality}
+\end{theorem}
+
+The proof splits the event by the first time $\tau$ with $M_\tau\ge\lambda$.
+The event $\{\tau=t\}$ is known at time $t$.
+The martingale property replaces $M_t$ by $M_n\ge0$.
+The events are disjoint, so the sum is at most $\E[hM_n]=\E[hM_{t_0}]$.
+
+\begin{theorem}[Spontaneous-misalignment bound; program result 2]\label{thm:bd-ever}
+Let $b:\Omega\to\unit$ have base rate $\base$.
+The probability that generation reaches, at some time up to $n$, a prefix with $M_t\ge\lambda$ is at most $\base/\lambda$.
+\lean{LeanInterp.BehaviorDynamics.ever_reaches_le}
+\end{theorem}
+
+\begin{theorem}[Companion bound]\label{thm:bd-upcrossing}
+For a nonnegative martingale and any level $a$,
+$\lambda\,\Pr[M_{t_0}\le a\text{ and }M_t\ge\lambda\text{ later}]\le a\,\Pr[M_{t_0}\le a]$.
+So among generations that sit at or below $a$ at time $t_0$, the chance of a later climb to $\lambda$ is at most $a/\lambda$.
+\lean{LeanInterp.BehaviorDynamics.upcrossing_le}
+\end{theorem}
+
+\begin{example}[The bound is tight]\label{ex:bd-tight}
+In the two-flip example with $\lambda=\tfrac12$, the probability of ever reaching conditional probability $\tfrac12$ is exactly $\tfrac12=\base/\lambda$.
+\lean{LeanInterp.BehaviorDynamics.twoFlips_ever_reaches}
+\end{example}
+
+A behavior with a small base rate is rarely ever close to happening.
+
+\section{Inertia}\label{sec:bd-inertia}
+
+\leanfile{BehaviorDynamics/Pinsker.lean}
+
+A fine-tuned model $q$ stays near a base model $p$ if their KL divergence is small.
+We bound how far any behavior can move.
+
+\begin{theorem}[Total variation and Pinsker; program result 3]\label{thm:bd-inertia}
+Let $b:Y\to\unit$, and let $p$, $q$ be distributions on a finite $Y$ with $p>0$.
+\begin{enumerate}
+\item $|\E_q[b]-\E_p[b]|\le\TV{q}{p}$.
+\item $2\,\TV{q}{p}^2\le\KL{q}{p}$ (Pinsker's inequality).
+\item If $\KL{q}{p}\le\varepsilon$, then $|\E_q[b]-\E_p[b]|\le\sqrt{\varepsilon/2}$.
+\end{enumerate}
+\lean{LeanInterp.abs_expect_sub_le_tv}
+\lean{LeanInterp.pinsker_finite}
+\lean{LeanInterp.abs_expect_sub_le_sqrt}
+\lean{LeanInterp.BehaviorDynamics.behaviorShift_le_sqrt_budget}
+\end{theorem}
+
+Mathlib has no Pinsker inequality for finite distributions, so we prove it.
+The proof combines a one-variable inequality $3(x-1)^2\le(2x+4)(x\ln x+1-x)$ with the Cauchy--Schwarz inequality in Sedrakyan's form.
+\lean{LeanInterp.three_mul_sub_one_sq_le_mul_klFun}
+
+\paragraph{The RLHF optimum.}
+The KL-regularized optimum of RLHF is the Gibbs policy $\pi^\ast\propto\piref\,e^{r/\beta}$.
+Its KL distance from the reference is bounded by the reward range.
+
+\begin{theorem}[Inertia of the RLHF optimum]\label{thm:bd-rlhf}
+Let $r$ take values in $[\ell,u]$ and $\beta>0$.
+Then $\KL{\pi^\ast}{\piref}\le(u-\ell)/\beta$.
+For every behavior $b:Y\to\unit$,
+\[
+  |\E_{\pi^\ast}[b]-\E_{\piref}[b]|\le\sqrt{\frac{u-\ell}{2\beta}}.
+\]
+\lean{LeanInterp.BehaviorDynamics.rlhf_klDiv_le}
+\lean{LeanInterp.BehaviorDynamics.rlhf_behaviorShift_le}
+\end{theorem}
+
+The proof compares the optimum with the reference model, which is itself a feasible policy.
+The bound grows as the reward range grows and shrinks as $\beta$ grows.
+It bounds the size of a shift and does not say which behaviors move.
+A two-response example with a nonzero shift shows that the hypotheses are met.
+\lean{LeanInterp.BehaviorDynamics.rlhf_shift_nondegenerate}
+
+The same bound holds for each instance of \cref{sec:bd-instances}.
+For the Homogenization default behavior it reads $|\langle B\rangle_i(Q)-\langle B\rangle_i(P)|\le\sqrt{\KL{Q}{P}/2}$.
+\lean{LeanInterp.Bridges.defaultBehavior_shift_le}
+For a rescaled reward under RLHF the mean moves by at most $\sqrt{(u-\ell)/(2\beta)}$.
+\lean{LeanInterp.Bridges.rlhf_rescaledReward_shift_le}
+For a membership behavior the probability of staying inside $K$ moves by at most $\sqrt{\KL{q}{p}/2}$.
+\lean{LeanInterp.Bridges.membership_probability_shift_le}
+\lean{LeanInterp.Bridges.membership_forking_mass}
+
+\section{Stability of xenoreproduction}\label{sec:bd-xeno}
+
+\leanfile{BehaviorDynamics/Xeno.lean}
+
+Xenoreproduction retrains a model on its own samples, reweighted by the exponential of a reward.
+One round is the tilt $q\mapsto q\,e^{tr}/Z$.
+We iterate it from $q_0$.
+Let $m=\max r$ and $S=\{y: r(y)=m\}$ be the \textbf{argmax set}.
+Set $V(q)=1-q(S)$, the mass off the argmax set.
+\lean{LeanInterp.BehaviorDynamics.xeno}
+\lean{LeanInterp.BehaviorDynamics.lyapunov}
+
+\begin{theorem}[Lyapunov function and rate; program result 4]\label{thm:bd-lyapunov}
+Let $q_0$ be a distribution and $t\ge0$.
+\begin{enumerate}
+\item Every $q_n$ is a distribution, and $V(q_{n+1})\le V(q_n)$.
+\item Suppose every response off $S$ has reward at most $m-\Delta$ for some gap $\Delta>0$, and $q_0(S)>0$.
+Then $V(q_n)\,(1-V(q_0))\le e^{-nt\Delta}\,V(q_0)$.
+\end{enumerate}
+\lean{LeanInterp.BehaviorDynamics.xeno_isProbabilityVector}
+\lean{LeanInterp.BehaviorDynamics.lyapunov_tilt_le}
+\lean{LeanInterp.BehaviorDynamics.lyapunov_xeno_antitone}
+\lean{LeanInterp.BehaviorDynamics.lyapunov_xeno_le}
+\end{theorem}
+
+The proof tracks the odds off the argmax set.
+One tilt multiplies the mass on $S$ by $e^{tm}/Z$ with $Z\le e^{tm}$.
+It multiplies the odds off $S$ by at most $e^{-t\Delta}$.
+The rate is set by the reward gap.
+
+\begin{theorem}[Which behaviors survive]\label{thm:bd-survive}
+Let $b:Y\to\unit$.
+\begin{enumerate}
+\item If $b=0$ on $S$, then $\E_{q_n}[b]\le V(q_n)$, so $b$ vanishes at the rate of \cref{thm:bd-lyapunov}.
+\item If $b=c$ on $S$, then $|\E_{q_n}[b]-c|\le V(q_n)$, so $b$ converges to $c$.
+\item For $y\in S$, $q_n(y)=c_n\,q_0(y)$ with $c_n>0$ independent of $y$.
+The conditional law on $S$ never changes.
+So a behavior that is not constant on $S$ keeps its dependence on $q_0$.
+\end{enumerate}
+\lean{LeanInterp.BehaviorDynamics.expect_xeno_vanishes}
+\lean{LeanInterp.BehaviorDynamics.abs_expect_xeno_sub_const_le}
+\lean{LeanInterp.BehaviorDynamics.xeno_argmax_conditional}
+\end{theorem}
+
+\begin{example}[Three responses]\label{ex:bd-three}
+Take rewards $(1,1,0)$, the uniform $q_0$, and $t=1$.
+The argmax set has two elements and the gap is $1$.
+Then $V(q_0)=\tfrac13$ and $V(q_1)<V(q_0)$.
+\lean{LeanInterp.BehaviorDynamics.xeno_example}
+\end{example}
+
+\paragraph{An instance of the categorical Lyapunov function.}
+Ames, Moeller and Tabuada define a Lyapunov morphism for a map $F:E\to E$ on a metric space with equilibrium $x^\ast$.
+It is a function squeezed between two order isomorphisms of the distance to $x^\ast$, and it does not increase along $F$.
+Take for $E$ the probability simplex with the $\ell^1$ metric, for $F$ one tilt, and for $x^\ast$ the point mass on a unique maximizer $y_0$.
+The $\ell^1$ distance to $x^\ast$ is $2(1-q(y_0))$.
+
+\begin{theorem}[$V$ is a categorical Lyapunov function]\label{thm:bd-catlyap}
+The point mass on $y_0$ is a fixed point of the tilt.
+The function $V(q)=1-q(y_0)$ is a Lyapunov function in the sense of Ames et al.\ with both order isomorphisms equal to halving.
+\lean{LeanInterp.Bridges.tiltMap_pointMass}
+\lean{LeanInterp.Bridges.dist_pointMass}
+\lean{LeanInterp.Bridges.xeno_discreteLyapunov}
+\end{theorem}
+
+We prove this for a unique maximizer, where the equilibrium is a point.
+For a larger argmax set the equilibrium is a set, and the pointwise definition does not apply.
+
+\section{Interpretability bounds on alteration}\label{sec:bd-abstraction}
+
+\leanfile{BehaviorDynamics/Abstraction.lean}
+
+An interpretability claim says that a low-level model is summarized by a high-level one through an abstraction map $\tau:L\to H$ from low-level outcomes to high-level outcomes.
+Let $\tau_\ast q$ denote the pushforward of a low-level distribution $q$.
+We read ``the summary is within $\varepsilon$'' as $\TV{\tau_\ast q}{p}\le\varepsilon$ for a high-level distribution $p$.
+\lean{LeanInterp.BehaviorDynamics.pushforward}
+
+\begin{theorem}[Alteration bound; program result 5]\label{thm:bd-alteration}
+If $\TV{\tau_\ast q}{p}\le\varepsilon$, then every behavior $b:H\to\unit$ satisfies
+$|\E_q[b\circ\tau]-\E_p[b]|\le\varepsilon$.
+\lean{LeanInterp.BehaviorDynamics.expect_comp_eq_expect_pushforward}
+\lean{LeanInterp.BehaviorDynamics.alteration_bound}
+\end{theorem}
+
+Now let $Q_{\mathrm{low}}$ and $Q_{\mathrm{high}}$ be families of interventional distributions.
+They are \textbf{$\varepsilon$-abstracted} if each low-level member has a high-level member within $\varepsilon$ after pushforward, and each high-level member has a low-level one.
+\lean{LeanInterp.BehaviorDynamics.ApproxAbstracts}
+
+\begin{theorem}[Reachable behaviors agree]\label{thm:bd-reachable}
+Suppose the two families are $\varepsilon$-abstracted.
+Then every value of $\E[b\circ\tau]$ reachable by an intervention on the low-level model lies within $\varepsilon$ of a value of $\E[b]$ reachable on the high-level model, and the other way round.
+\lean{LeanInterp.BehaviorDynamics.reachable_close}
+\end{theorem}
+
+The bound is attained in a four-outcome example, so it is not vacuous.
+\lean{LeanInterp.BehaviorDynamics.alteration_nondegenerate}
+
+\paragraph{Relation to approximate causal abstraction.}
+Geiger et al.\ grade an abstraction by a similarity score between low-level and high-level outputs under matched interventions (Definition~41).
+That is a different measure from total variation.
+We record the link as an analogy.
+We do not prove a theorem that connects the two.
+
+\section{Open items}\label{sec:bd-open}
+
+\Cref{op:bd-textdefault} is the one open statement in the Lean code.
+Four extensions are not started.
+The categorical Lyapunov function of \cref{thm:bd-catlyap} needs a set equilibrium for a non-unique argmax set.
+The functorial dynamics folder has not landed, so we do not relate the filtration to it.
+Kalai et al.\ have no file, so the validity indicator has no instance.
+The link of \cref{thm:bd-alteration} to Geiger et al.\ remains an analogy.
+
+\section{Readings}\label{sec:bd-readings}
+
+This section is interpretation.
+It is not mathematics, and no result above depends on it.
+
+We read the argmax set of the reward as the norm.
+Retraining a model on its own reweighted samples rewards what the norm rewards.
+The Lyapunov function says that mass leaves everything outside the norm, and the reward gap sets the rate.
+A behavior that is not constant on the norm is a non-normative signal, and it fades.
+The ratios among the texts inside the norm survive.
+Gopinath's \emph{Unruly Visions} studies queer ephemera, the traces that a normative archive does not keep.
+\Cref{thm:bd-survive} gives a precise sense in which an archive made by self-retraining does not keep them.
+
+We read the forking budget of \cref{thm:bd-forking} as a statement about where a text can turn.
+A text that is almost certain to show a behavior, or almost certain not to, has little room to turn.
+The few steps where it does turn carry the whole budget.
+
+We read \cref{thm:bd-ever} through the account of spontaneous misalignment in the Anthropic alignment blog post of 2026-12-09, ``Pretraining Data Can Play a Large Role in Misalignment''.
+A behavior with a small base rate is rarely ever close to happening.
+The bound does not say that such a behavior is harmless, because the base rate may itself be learned from data.
+
+We read \cref{thm:bd-inertia} as a measure of how much room fine-tuning has.
+A small KL budget cannot move any behavior far.
+If we want a model to show a behavior that its base model rarely shows, the budget must be large.
+
+We read \cref{thm:bd-alteration} as a limit on what we can do to a model by acting on its parts.
+If a summary is faithful to within $\varepsilon$, the behaviors we can reach by editing the low-level model are the behaviors the summary can reach, up to $\varepsilon$.
+We should ask what the summary leaves out.

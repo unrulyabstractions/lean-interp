@@ -23,3 +23,4 @@ import LeanInterp.ApproximateGames
 import LeanInterp.CategoricalCybernetics
 import LeanInterp.FunctorialDynamics
 import LeanInterp.CompositionalRL
+import LeanInterp.BehaviorDynamics

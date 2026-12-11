@@ -62,6 +62,8 @@ import LeanInterp.Bridges.HallucinationLanguageModel
 import LeanInterp.Bridges.FunctorialDynamicsMDP
 import LeanInterp.Bridges.FunctorialDynamicsTransformer
 import LeanInterp.Bridges.FunctorialDynamicsLyapunov
+import LeanInterp.Bridges.BehaviorDynamics
+import LeanInterp.Bridges.BehaviorDynamicsLyapunov
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -204,4 +206,10 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   loss as a discrete Lyapunov function of Ames et al.'s Categorical Lyapunov Theory, so the
   minimum is stable; on the line this holds exactly when `0 ≤ η a ≤ 2`, and for `η a > 2` the
   minimum is not stable.
+* `BehaviorDynamics`: one behavior `b : Y → [0,1]` across the library. An axis of a behavior
+  characterization, a reward rescaled to `[0,1]` and a hypothesis membership indicator are
+  instances of the object of `LeanInterp/BehaviorDynamics/`; each inherits the inertia bound and
+  the forking-mass identity.
+* `BehaviorDynamicsLyapunov`: the mass off the argmax set under iterated tilting is a
+  `DiscreteLyapunov` function of Ames, Moeller and Tabuada.
 -/

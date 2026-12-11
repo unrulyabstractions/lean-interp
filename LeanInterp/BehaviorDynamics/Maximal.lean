@@ -75,7 +75,8 @@ theorem sum_firstHit (lam : ℝ) (t₀ n : ℕ) (y : Ω) :
       exact hmin s h2 ⟨h1, (h2.trans_le hτ.2.1).le, not_lt.1 hc⟩
     rw [sum_eq_single τ]
     · have hfirst : lam ≤ M τ y ∧ ∀ s, t₀ ≤ s → s < τ → M s y < lam := ⟨hτ.2.2, hbefore⟩
-      have e1 : firstHit M lam t₀ τ y = 1 := by unfold firstHit; simp only [eq_true hfirst, ite_true]
+      have e1 : firstHit M lam t₀ τ y = 1 := by
+        unfold firstHit; simp only [eq_true hfirst, ite_true]
       have e2 : reaches M lam t₀ n y = 1 := by unfold reaches; simp only [eq_true hr, ite_true]
       rw [e1, e2]
     · intro s hs hne
@@ -102,7 +103,8 @@ theorem sum_firstHit_le_one (lam : ℝ) (t₀ n : ℕ) (y : Ω) :
   unfold reaches
   split_ifs <;> norm_num
 
-/-- **Ville's and Doob's maximal inequality, finite form.** Let `M` be a nonnegative martingale and `h ≥ 0` known at time `t₀`. Then
+/-- **Ville's and Doob's maximal inequality, finite form.**
+Let `M` be a nonnegative martingale and `h ≥ 0` known at time `t₀`. Then
 `λ E[h · 1{M_t ≥ λ for some t ∈ [t₀, n]}] ≤ E[h M_{t₀}]`. -/
 theorem maximal_inequality (hM : IsMartingale F P M) (hP : ∀ y, 0 ≤ P y)
     (hM0 : ∀ t y, 0 ≤ M t y) {lam : ℝ} {t₀ n : ℕ} (hn : t₀ ≤ n) {h : Ω → ℝ}

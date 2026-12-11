@@ -76,6 +76,13 @@ graph LR
 
 ## What each bridge says
 
+### Behavior dynamics
+
+| Bridge | Headline | File |
+|---|---|---|
+| One behavior across the library | An axis of a Homogenization behavior characterization, a reward rescaled to `[0,1]` and a hypothesis membership indicator are instances of one object `b : Y → [0,1]`. Each inherits the Pinsker inertia bound and the forking-mass identity. | `BehaviorDynamics.lean` |
+| Categorical Lyapunov | The mass off the argmax set under iterated tilting is a `DiscreteLyapunov` function of Ames, Moeller and Tabuada, on the simplex with the `ℓ¹` metric, for a unique maximizer. | `BehaviorDynamicsLyapunov.lean` |
+
 ### Wanderings and the causal abstraction papers
 
 | Bridge | Headline | File |
