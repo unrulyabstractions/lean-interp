@@ -1,0 +1,413 @@
+% Chapter: approximate-games. Covers LeanInterp/ApproximateGames/ and Bridges/ApproximateGames*.lean.
+\chapter{Approximate game theory}\label{ch:approximate-games}
+
+% Local notation for this chapter.
+\providecommand{\Sel}{\cat{Sel}}                   % selection functions
+\providecommand{\Op}{\cat{Op}}                     % open games
+\providecommand{\argmax}{\operatorname{argmax}}    % the canonical selection function
+\providecommand{\Tapp}[1]{T_{#1}}                  % the approximation T_eps
+\providecommand{\nashp}{\otimes}                   % the Nash product
+\providecommand{\close}[1]{\sim_{#1}}              % sup-metric closeness
+\providecommand{\selDist}{d}                       % distance between selection functions
+\setlength{\emergencystretch}{3em}
+
+A game theorist asks which move is best.
+An engineer asks which moves are good enough.
+Exact optima are often out of reach, because utilities are measured with error or computed with a budget.
+Ghani, in \emph{A category theoretic approach to compositional approximation in game theory}, gives one definition of ``good enough'' and checks that it respects the way games are built from smaller games.
+The difficulty is that approximation need not respect structure.
+A near-equilibrium of a product of games need not be a product of near-equilibria.
+This chapter covers selection functions, open games and a metric on games.
+We prove the paper's lemmas, sharpen two of them, give a counterexample to a converse the paper doubts, and relate the definition to $\epsilon$-optimal policies and to approximate causal abstraction.
+
+A \textbf{selection function} takes a utility function $k:X\to V$ and returns the set of moves deemed optimal.
+The canonical one is $\argmax$.
+The paper fixes an extended metric on $V$ and measures utility functions in the sup metric.
+Two utility functions are \textbf{$\epsilon$-close}, written $k'\close{\epsilon}k$, when $d(k'(x),k(x))\le\epsilon$ for every move $x$.
+Here $\epsilon$ lies in $[0,\infty]$.
+\lean{ApproximateGames.Close}
+
+\section{Selection functions}\label{sec:ag-sel}
+
+\leanfile{ApproximateGames/Basic.lean}
+
+\begin{definition}[Selection function and approximation; Sections 2.3 and 3 of Ghani]\label{def:ag-sel}
+A \textbf{selection function} is a map $G$ from utility functions $X\to V$ to sets of moves in $X$.
+Its \textbf{$\epsilon$-approximation} $\Tapp{\epsilon}G$ is
+\[
+  x\in(\Tapp{\epsilon}G)(k)\iff \exists k'\close{\epsilon}k.\; x\in G(k').
+\]
+A move is $\epsilon$-optimal for $k$ if it is exactly optimal for some utility function within $\epsilon$ of $k$.
+\lean{ApproximateGames.SelFun}
+\lean{ApproximateGames.SelFun.approx}
+\end{definition}
+
+This definition reads the error as noise in the utility.
+The paper rejects the other reading, a move close to an optimal move, because its algebra is worse.
+
+\begin{proposition}[Graded structure; Lemma 3.6 of Ghani]\label{prop:ag-graded}
+For every selection function $G$:
+$\Tapp{0}G=G$, the map $\epsilon\mapsto\Tapp{\epsilon}G$ is monotone, and $\Tapp{\epsilon}(\Tapp{\delta}G)\subseteq\Tapp{\epsilon+\delta}G$.
+\lean{ApproximateGames.SelFun.approx_zero}
+\lean{ApproximateGames.SelFun.approx_mono}
+\lean{ApproximateGames.SelFun.approx_approx_le}
+\end{proposition}
+
+The proof of the third item is the triangle inequality for the sup metric.
+It says that errors add when approximations are stacked.
+The first item needs a metric in which distance zero means equality.
+
+\subsection{Comparison with the textbook $\epsilon$-argmax}
+
+The textbook $\epsilon$-argmax keeps the moves $x$ with $k(x)\ge k(x')-\epsilon$ for all $x'$.
+The paper compares it with $\Tapp{\epsilon}\argmax$ by two inclusions.
+We prove both and the equality that sits between them.
+
+\begin{proposition}[Lemmas 3.1 and 3.2 of Ghani, sharpened]\label{prop:ag-argmax}
+On the real line, $\Tapp{\epsilon}\argmax$ is exactly the $2\epsilon$-argmax.
+In particular, $\Tapp{\epsilon}\argmax\subseteq 2\epsilon\text{-}\argmax$ and $\epsilon\text{-}\argmax\subseteq\Tapp{\epsilon}\argmax$.
+\lean{ApproximateGames.approx_argmax_subset}
+\lean{ApproximateGames.epsArgmax_subset_approx_argmax_paper}
+\lean{ApproximateGames.approx_argmax_eq_epsArgmax}
+\end{proposition}
+
+\begin{proof}[Proof idea]
+To show $2\epsilon$-optimality from $\epsilon$-closeness, lose $\epsilon$ on each side.
+For the converse, given a $2\epsilon$-optimal move $x$, raise $x$ by $\epsilon$ and lower every other move by $\epsilon$.
+The new utility function is $\epsilon$-close and has $x$ as an exact maximizer.
+\end{proof}
+
+The paper assumes decidable equality of moves for the second inclusion.
+Our construction uses classical logic, so we assume nothing.
+
+\begin{example}[Three moves]\label{ex:ag-three}
+Take three moves with utilities $(0,1,3)$.
+The exact optimum is the third move.
+With error $1$ the second move becomes $\epsilon$-optimal and the first does not.
+With error $3/2$ all three do.
+\lean{ApproximateGames.example_argmax}
+\end{example}
+
+\subsection{Maps and functoriality}
+
+\leanfile{ApproximateGames/SelectionMap.lean}
+
+A \textbf{lens} $(X,V)\to(X',V')$ is a forward map on moves $\alpha_0:X\to X'$ and a backward map $\alpha_1:X\times V'\to V$ on utilities.
+It is \textbf{short} when each $\alpha_1(x,-)$ does not increase distances.
+A utility function $k:X'\to V'$ pulls back to $k\alpha:X\to V$ by $x\mapsto\alpha_1(x,k(\alpha_0x))$.
+\lean{ApproximateGames.ShortLens}
+\lean{ApproximateGames.ShortLens.pull}
+
+\begin{definition}[Map of selection functions; Definition 2.7 of Ghani]\label{def:ag-selmap}
+A \textbf{map} $s\to t$ is a short lens $\alpha$ with
+\[
+  \alpha_0x\in t(k)\ \Longrightarrow\ x\in s(k\alpha)\qquad\text{for all }k\text{ and }x.
+\]
+The direction is contravariant on moves.
+Selection functions and maps form a category $\Sel$.
+\lean{ApproximateGames.SelMap}
+\lean{ApproximateGames.SelMap.id}
+\lean{ApproximateGames.SelMap.comp}
+\end{definition}
+
+\begin{lemma}[Lemmas 3.4 and 3.5 of Ghani]\label{lem:ag-functor}
+A short lens sends $\epsilon$-close utility functions to $\epsilon$-close utility functions.
+Every map $s\to t$ is also a map $\Tapp{\epsilon}s\to\Tapp{\epsilon}t$ over the same lens, and $\Tapp{\epsilon}$ is an endofunctor of $\Sel$.
+\lean{ApproximateGames.ShortLens.close_pull}
+\lean{ApproximateGames.SelMap.approx}
+\lean{ApproximateGames.SelMap.approx_id}
+\lean{ApproximateGames.SelMap.approx_comp}
+\end{lemma}
+
+Functoriality is definitional once the lens is held fixed.
+Halving the utility is a short lens, and it gives a map $\argmax\to\argmax$ whose approximation we check on the example above.
+\lean{ApproximateGames.argmaxHalf_approx}
+
+\begin{counterexample}[Shortness is needed]\label{cex:ag-short}
+Doubling utilities is a lens whose backward part expands distances.
+This lens still gives a map $\argmax\to\argmax$, since a maximizer of $k$ maximizes $2k$.
+Take two moves with utilities $(0,1)$ and error $1/2$.
+The first move is $\epsilon$-optimal, by the nearby utility $(1/2,1/2)$.
+For the doubled utility $(0,2)$ it is not.
+So the map does not lift to $\Tapp{\epsilon}$.
+\lean{ApproximateGames.expanding_back_not_approximable}
+\end{counterexample}
+
+\section{Approximation and the Nash product}\label{sec:ag-nash}
+
+\leanfile{ApproximateGames/Nash.lean}
+
+Two games played in parallel form a product.
+A pair of moves is optimal when each move is optimal against the other, with the other fixed.
+
+\begin{definition}[Nash product; Definition 2.8 of Ghani]\label{def:ag-nash}
+For selection functions $G$ on $X$ and $H$ on $X'$, the \textbf{Nash product} is
+\[
+  (x,x')\in(G\nashp H)(k)\iff x\in G\bigl(k_1(-,x')\bigr)\ \wedge\ x'\in H\bigl(k_2(x,-)\bigr),
+\]
+where $k_1$ and $k_2$ are the two components of $k$.
+\lean{ApproximateGames.nash}
+\end{definition}
+
+With $\argmax$ this is the Nash equilibrium of a two-player game.
+So $\mathrm{Nash}=\argmax\nashp\argmax$.
+\lean{ApproximateGames.nash_argmax_eq}
+
+\begin{theorem}[Approximation commutes with the Nash product; Lemmas 3.8 and 3.11 of Ghani]\label{thm:ag-nash}
+For all selection functions $G$ and $H$,
+\[
+  \Tapp{\epsilon}(G\nashp H)=\Tapp{\epsilon}G\nashp\Tapp{\epsilon}H.
+\]
+\lean{ApproximateGames.approx_nash_subset}
+\lean{ApproximateGames.nash_approx_subset}
+\lean{ApproximateGames.approx_nash_eq}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+The inclusion $\subseteq$ restricts an $\epsilon$-close joint utility function to each coordinate (Lemma 3.7).
+The inclusion $\supseteq$ is the hard one.
+We have two separate perturbations, one for each player, and we need one joint utility function that is $\epsilon$-close to the original and carries both.
+Lemma 3.10 builds it by overwriting the row and the column through the equilibrium point.
+\end{proof}
+
+\lean{ApproximateGames.close_fst}
+\lean{ApproximateGames.close_snd}
+\lean{ApproximateGames.exists_close_of_close}
+
+The identity lens is therefore a map in each direction between $\Tapp{\epsilon}G\nashp\Tapp{\epsilon}H$ and $\Tapp{\epsilon}(G\nashp H)$.
+These are the structure maps of a lax monoidal functor (Lemma 3.9), in both directions. We do not formalize the unit or the coherence conditions.
+\lean{ApproximateGames.laxNash}
+\lean{ApproximateGames.oplaxNash}
+
+\begin{proposition}[Approximate Nash equilibria]\label{prop:ag-epsnash}
+On the real line, $\Tapp{\epsilon}\mathrm{Nash}$ is the set of $2\epsilon$-Nash equilibria, the profiles where no player gains more than $2\epsilon$ by deviating alone.
+\lean{ApproximateGames.approx_nash_argmax_eq}
+\end{proposition}
+
+\begin{example}[Prisoner's dilemma]\label{ex:ag-pd}
+Mutual defection is a Nash equilibrium.
+Mutual cooperation is not, because each player gains by defecting.
+\Cref{tab:ag-pd} shows that mutual cooperation lies in $\Tapp{\epsilon}\mathrm{Nash}$ once $\epsilon$ reaches half the gain, and that it then lies in the product of the approximate best responses.
+\lean{ApproximateGames.prisonersDilemma_example}
+\end{example}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Profile & In $\mathrm{Nash}$ & In $\Tapp{\epsilon}\mathrm{Nash}$ \\
+\midrule
+Both defect & yes & yes \\
+Both cooperate & no & yes at $\epsilon=1/2$, no at $\epsilon=1/4$ \\
+\bottomrule
+\end{tabular}
+\caption{The prisoner's dilemma with payoffs $(-1,-1)$, $(-3,0)$, $(0,-3)$, $(-2,-2)$.}
+\label{tab:ag-pd}
+\end{table}
+
+\section{Open games}\label{sec:ag-open}
+
+\leanfile{ApproximateGames/OpenGame.lean}
+
+Selection functions take the utility function from outside.
+An open game computes it inside, by passing utilities back along the play.
+This is what makes sequential composition possible.
+
+\begin{definition}[Open game; Definitions 4.1 and 4.3 of Ghani]\label{def:ag-open}
+An \textbf{open game} $(X,S)\to(Y,R)$ has a set of strategies $\Sigma$.
+Each strategy $\sigma$ gives a play $X\to Y$, a short coutility $X\times R\to S$, and an equilibrium predicate $E_\sigma(x,k)$ on states $x$ and utility functions $k:Y\to R$.
+Its \textbf{approximation} $\Tapp{\epsilon}G$ keeps strategies and lenses and sets
+\[
+  E_{\Tapp{\epsilon}G,\sigma}(x,k)\iff\exists k'\close{\epsilon}k.\;E_{G,\sigma}(x,k').
+\]
+\lean{ApproximateGames.OpenGame}
+\lean{ApproximateGames.OpenGame.approx}
+\lean{ApproximateGames.OpenGame.approx_mono}
+\lean{ApproximateGames.OpenGame.approx_approx_le}
+\end{definition}
+
+A \textbf{map of open games} is a map of strategies together with two short lenses $\alpha$ on states and $\beta$ on moves, satisfying the contravariant condition $\alpha_0x\in E'_{f\sigma}(k)\Rightarrow x\in E_\sigma(k\beta)$.
+\lean{ApproximateGames.OpenGame.Hom}
+
+\begin{lemma}[Functoriality; Lemma 4.5 of Ghani]\label{lem:ag-open-functor}
+Every map of open games $G\to G'$ is also a map $\Tapp{\epsilon}G\to\Tapp{\epsilon}G'$, and $\Tapp{\epsilon}$ is an endofunctor of $\Op$.
+\lean{ApproximateGames.OpenGame.Hom.approx}
+\lean{ApproximateGames.OpenGame.Hom.approx_id}
+\lean{ApproximateGames.OpenGame.Hom.approx_comp}
+\end{lemma}
+
+\subsection{Parallel composition}
+
+The paper cites the Nash tensor of open games and does not define it.
+We use the standard definition: strategies are paired, and each strategy is in equilibrium against the move that the other plays.
+\lean{ApproximateGames.OpenGame.tensor}
+
+\begin{theorem}[Lemma 4.6 of Ghani]\label{thm:ag-open-tensor}
+A pair of strategies is an $\epsilon$-equilibrium of $G\nashp H$ exactly when it is an equilibrium of $\Tapp{\epsilon}G\nashp\Tapp{\epsilon}H$.
+\lean{ApproximateGames.OpenGame.approx_tensor_equil_iff}
+\lean{ApproximateGames.OpenGame.laxTensor}
+\end{theorem}
+
+The proof reuses the two lemmas of \cref{sec:ag-nash} on the pair of moves that the strategies play.
+
+\subsection{Sequential composition}
+
+Let $G:(X,S)\to(Y,R)$ and $H:(Y,R)\to(Z,T)$.
+Their composite $H\comp G$ has strategy pairs, plays $G$ then $H$, and passes utilities back through both.
+A pair $(\sigma,\tau)$ is an equilibrium at $x$ for $k:Z\to T$ when $\sigma$ is an equilibrium for the utility $k\tau$ that $H$ passes back, and $\tau$ is an equilibrium at the state $G$ reached.
+\lean{ApproximateGames.OpenGame.seq}
+
+\begin{theorem}[Lemma 4.8 of Ghani]\label{thm:ag-seq}
+Every $\epsilon$-equilibrium of $H\comp G$ is an equilibrium of $\Tapp{\epsilon}H\comp\Tapp{\epsilon}G$.
+\lean{ApproximateGames.OpenGame.seq_equil_of_approx_seq}
+\end{theorem}
+
+The proof moves the nearby utility function through the short lens of $H$.
+Unlike the Nash product, only one inclusion holds.
+The paper writes that the reverse is unlikely.
+We show that the reverse is false.
+
+\begin{counterexample}[The converse of \cref{thm:ag-seq}]\label{cex:ag-seq}
+Take one state, one move and one strategy at each stage, with utilities passed through unchanged.
+Let $G$ be in equilibrium exactly when the utility value is $0$, and $H$ exactly when it is $1$.
+Take the constant utility $1/2$ and $\epsilon=1/2$.
+In $\Tapp{\epsilon}H\comp\Tapp{\epsilon}G$ the first game uses the nearby value $0$ and the second uses the nearby value $1$.
+In $\Tapp{\epsilon}(H\comp G)$ one nearby utility function must have both values, which is impossible.
+The composite $H\comp G$ has no exact equilibrium at all, so the example refutes the converse for the general definition of open games, not for $\argmax$ players.
+\lean{ApproximateGames.seq_approx_converse_fails}
+\end{counterexample}
+
+\begin{example}[A two-move game]\label{ex:ag-twomove}
+Player one picks a Boolean move and player two observes it and picks a Boolean move.
+Both maximize one shared utility, which is $0$ on false and $1$ on true.
+The strategy where player one plays false and player two copies is not an equilibrium.
+It is an $\epsilon$-equilibrium of the composite for $\epsilon=1/2$, and by \cref{thm:ag-seq} an equilibrium of the composite of the approximations.
+It is not one for $\epsilon=1/4$.
+\lean{ApproximateGames.twoMoveGame_example}
+\end{example}
+
+\section{Metric game theory}\label{sec:ag-metric}
+
+\leanfile{ApproximateGames/Metric.lean}
+
+The approximation measures how far two selection functions are apart.
+
+\begin{definition}[Distance; Definition 5.1 of Ghani]\label{def:ag-dist}
+For selection functions $s,s'$ on the same lens,
+\[
+  \selDist(s,s')=\inf\{\epsilon\mid s\subseteq\Tapp{\epsilon}s'\ \wedge\ s'\subseteq\Tapp{\epsilon}s\}\in[0,\infty].
+\]
+\lean{ApproximateGames.selDist}
+\end{definition}
+
+The paper calls this a pseudometric, in the manner of the Hausdorff distance.
+We prove symmetry, $\selDist(s,s)=0$ and the triangle inequality.
+The triangle inequality uses the third item of \cref{prop:ag-graded}.
+\lean{ApproximateGames.selDist_self}
+\lean{ApproximateGames.selDist_comm}
+\lean{ApproximateGames.selDist_triangle}
+
+\begin{theorem}[Lemma 5.2 of Ghani]\label{thm:ag-metric}
+For every $s$ and $\epsilon$, $\selDist(s,\Tapp{\epsilon}s)\le\epsilon$.
+If $\selDist(s,s')\le\epsilon$ and $\selDist(t,t')\le\epsilon$ then $\selDist(s\nashp t,s'\nashp t')\le\epsilon$.
+\lean{ApproximateGames.selDist_approx_le}
+\lean{ApproximateGames.selDist_nash_le}
+\end{theorem}
+
+The second statement says that swapping a part of a Nash product for an $\epsilon$-near part moves the product by at most $\epsilon$.
+In the prisoner's dilemma, $\argmax$ and $\Tapp{1/2}\argmax$ are within $1/2$, and so are their products, which differ.
+\lean{ApproximateGames.metric_example}
+
+\begin{counterexample}[The infimum is not attained]\label{cex:ag-inf}
+The paper proves the second statement of \cref{thm:ag-metric} from $s\subseteq\Tapp{\epsilon}s'$.
+That inclusion need not follow from $\selDist(s,s')\le\epsilon$.
+On one move with real utilities, let $s(k)$ hold when $k\ge1/2$ and $s'(k)$ hold when $k>1$.
+The distance is at most $1/2$, but for the constant utility $1/2$ no $1/2$-close utility function exceeds $1$.
+The lemma is still true, and we prove it by working at every $\epsilon'>\epsilon$.
+\lean{ApproximateGames.not_within_of_selDist_le}
+\end{counterexample}
+
+The paper notes that the same bound holds for the Nash tensor of open games and that sequential composition only gives a weaker bound.
+It states no theorem, and we formalize neither.
+\cref{cex:ag-seq} shows that the Nash argument does not carry over.
+
+\section{Connections}\label{sec:ag-bridges}
+
+\leanfile{Bridges/ApproximateGamesMDP.lean}
+
+\subsection{$\epsilon$-optimal policies}
+
+The paper's conclusion proposes that a policy is approximately optimal for a Markov decision process when it is optimal for a utility $u'$ with $u'\close{\epsilon}u$.
+It gives no definition.
+We compare two precise notions.
+A policy $\pi$ is \textbf{$\epsilon$-optimal} when no policy earns more than $\epsilon$ above it at any state.
+It is \textbf{$\epsilon$-selected} when every action it plays at a state $s$ lies in $\Tapp{\epsilon}\argmax$ of the action values $Q^\pi(s,-)$.
+\lean{Bridges.ApproximateGamesMDP.IsEpsOptimal}
+\lean{Bridges.ApproximateGamesMDP.IsApproxSelected}
+
+By \cref{prop:ag-argmax}, $\epsilon$-selected means that $\pi$ plays only $2\epsilon$-greedy actions.
+\lean{Bridges.ApproximateGamesMDP.isApproxSelected_iff}
+
+\begin{theorem}[Selection implies optimality]\label{thm:ag-mdp}
+An $\epsilon$-selected policy is $2\epsilon/(1-\gamma)$-optimal, where $\gamma$ is the discount.
+\lean{Bridges.ApproximateGamesMDP.isEpsOptimal_of_approxSelected}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+Let $d$ be the value of a competing policy minus the value of $\pi$.
+One step of the competitor against $Q^\pi$ gains at most $2\epsilon$, so $d\le2\epsilon+\gamma Kd$ for the state kernel $K$ of the competitor.
+At a state where $d$ is largest this gives the bound.
+\end{proof}
+
+\begin{counterexample}[The converse fails]\label{cex:ag-mdp}
+Take one state and two actions that both return to it, with rewards $1$ and $0$, and discount $1/2$.
+Let $\pi$ play the second action with probability $1/10$.
+Every policy has value at most $2$ and $\pi$ has value $9/5$, so $\pi$ is $1/5$-optimal.
+The action values differ by $1$, so the second action is not selected at $\epsilon=1/4$.
+\lean{Bridges.ApproximateGamesMDP.epsOptimal_not_approxSelected}
+\end{counterexample}
+
+\begin{example}[A non-greedy selected policy]\label{ex:ag-mdp}
+With rewards $1$ and $3/4$, the uniform policy plays an action whose value is $1/4$ below the best.
+It is $\epsilon$-selected for $\epsilon=1/8$, and \cref{thm:ag-mdp} makes it $1/2$-optimal.
+\lean{Bridges.ApproximateGamesMDP.approxSelected_example}
+\end{example}
+
+\subsection{Approximate causal abstraction}
+
+\leanfile{Bridges/ApproximateGamesCausal.lean}
+
+Both papers grade an approximation by one number.
+In games, errors add under composition (\cref{prop:ag-graded}).
+Geiger et al.\ score an abstraction by an expectation (Equation 6 of the causal abstraction paper) and state no composition result.
+For the exact-match similarity we prove one.
+The loss $1-\text{score}$ is the probability that the translated solution is wrong, and a union bound adds the losses along a chain of translations.
+\lean{Bridges.ApproximateGamesCausal.approximationScore_comp_ge}
+
+We prove no statement that covers both results.
+The games result contains sets of equilibria and needs no distribution.
+The causal result compares expectations and needs one.
+The shared content is that a graded error is subadditive along a chain.
+
+\section{Hypotheses we changed and findings}\label{sec:ag-findings}
+
+We work in an extended pseudo-metric space of utilities, with $\epsilon\in[0,\infty]$.
+We drop every decidable-equality hypothesis of the paper by using classical logic.
+Maps always carry short lenses, as in the paper's restricted categories.
+The Nash tensor of open games is the standard one, which the paper cites.
+
+The paper has no false statement that we found.
+It has one gap and one improvement.
+The proof of Lemma 5.2 uses an inclusion that the hypothesis does not give (\cref{cex:ag-inf}).
+The comparison with $\epsilon$-argmax is sharper than stated, because $\Tapp{\epsilon}\argmax$ is the $2\epsilon$-argmax (\cref{prop:ag-argmax}).
+
+\begin{openproblem}\label{open:ag-coherence}
+Prove the coherence conditions of the lax monoidal structure of $\Tapp{\epsilon}$, that is, associativity and the unit, for selection functions and open games.
+We prove only the structure maps (\cref{sec:ag-nash,sec:ag-open}).
+\end{openproblem}
+
+\begin{openproblem}\label{open:ag-open-metric}
+Define a distance on open games and prove that the Nash tensor respects it.
+The paper asserts this and a bounded growth under sequential composition without proof.
+\end{openproblem}

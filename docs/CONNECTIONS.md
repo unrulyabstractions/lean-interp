@@ -124,6 +124,8 @@ stream, and a softmax readout.
 | Value iteration as optics, and gradient-based learning | A concrete lens of `ValueIterationOptics` is a lens of `GradientLearning` over sets. | `ValueIterationOpticsGradientLens.lean` |
 | Path-complete Lyapunov functions and categorical Lyapunov theory | A PCLF on a complete graph, or on any path-complete graph on finitely many nodes, gives a Lyapunov function squeezed by order isomorphisms for every mode, so each mode is stable in the sense of Ames, Moeller and Tabuada. | `LyapunovThesisCategorical.lean` |
 
+| Approximate games, MDP policies and approximate causal abstraction | An `ε`-selected policy (every played action in `T_ε argmax Q^π`) is `2ε/(1-γ)`-optimal; the converse fails. For exact-match scores, the causal losses add along a chain, the analogue of `T_ε (T_δ G) ⊆ T_{ε+δ} G`. No common statement is proved. | `ApproximateGamesMDP.lean`, `ApproximateGamesCausal.lean` |
+
 ### Homogenization
 
 `Homogenization` is Rios-Sialer, *The Homogenization Problem in LLMs*. Its default behavior is an

@@ -44,6 +44,8 @@ plain explanation, and every result cites the paper's numbering.
 | Mattenet, *Lyapunov theory done categorically* (PhD thesis, UCLouvain 2026; unpublished, not redistributed): Chapter 9 path-complete Lyapunov functions and extremal lifts, Chapter 2 finite sets | `LyapunovThesis` | `LeanInterp/LyapunovThesis.lean` |
 | Ames, Moeller and Tabuada, *Categorical Lyapunov Theory I: Stability of Flows* (arXiv:2502.15276), and Ames, Mattenet and Moeller, *Categorical Lyapunov Theory II: Stability of Systems* (arXiv:2505.22968): settings for stability, Lyapunov morphisms, converse theorems, systems as coalgebras | `CategoricalLyapunov` | `LeanInterp/CategoricalLyapunov.lean` |
 
+| Ghani, *A Category Theoretic Approach to Compositional Approximation in Game Theory* (arXiv:2509.20932) | `ApproximateGames` | `LeanInterp/ApproximateGames.lean` |
+
 Each paper's folder has a `STATUS.md`. It maps every definition and result of the paper to its
 Lean name and says whether the result is proved, open or out of scope.
 

@@ -609,3 +609,13 @@ distance; `S` and `A` are finite types in `Type`.
 
 Not stated: asymptotic stability in Paper I's categorical sense; only the stability notion of
 `IsStable` is connected here. The universe is fixed to `Type`, because `metricSetting` lives there.
+
+
+## Approximate games (Ghani) and MDPs, causal abstraction
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| An `ε`-selected policy (each played action in `T_ε argmax Q^π(s, ·)`) is `2ε/(1-γ)`-optimal | `Bridges.ApproximateGamesMDP.isEpsOptimal_of_approxSelected` | `ApproximateGamesMDP.lean` | proved; instance `approxSelected_example` |
+| `ε`-selected is the `2ε`-greedy rule | `isApproxSelected_iff` | `ApproximateGamesMDP.lean` | proved |
+| `ε`-optimal does not give `ε`-selected | `epsOptimal_not_approxSelected` | `ApproximateGamesMDP.lean` | counterexample |
+| For the exact-match score of Geiger Eq. 6, losses add along a chain of translations (analogue of `T_ε (T_δ G) ⊆ T_{ε+δ} G`) | `Bridges.ApproximateGamesCausal.approximationScore_comp_ge` | `ApproximateGamesCausal.lean` | proved; no hypotheses beyond a finite intervention set; no common statement with the games result |
