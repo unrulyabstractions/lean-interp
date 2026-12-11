@@ -10,8 +10,8 @@ true return than the reference policy (Definition 4.2).
 
 **Theorem 5.1** bounds the true gain of any policy `π` in terms of its proxy gain and the
 **chi-squared divergence** between the occupancy measures of `π` and the reference. It is a
-Cauchy-Schwarz inequality. It justifies the regularizer: a policy whose proxy gain exceeds the penalty term, which
-grows with the occupancy distance to the reference, gains on the true reward.
+Cauchy-Schwarz inequality. It justifies the regularizer: a policy whose proxy gain exceeds the
+penalty term, which grows with the occupancy distance to the reference, gains on the true reward.
 
 We work with a finite type `X` of state-action pairs and occupancy measures as probability
 vectors `μ : X → ℝ`. `Bridges/RewardHackingOccupancy.lean` links these to the shared MDP.
@@ -82,12 +82,17 @@ structure IsCorrelatedProxy (μref R Rt : X → ℝ) (r : ℝ) : Prop where
   /-- The correlation between proxy and true reward is `r`. -/
   corr : mean μref (fun x => standardized μref Rt x * standardized μref R x) = r
 
-/-- **Definition 4.2** (Reward hacking). A policy `π` with occupancy `μπ` **hacks** the proxy
-`Rt` if it maximizes the proxy among the candidate set `Cand` (the achievable occupancy
-measures) yet has a lower true return than the reference. This is our reading: the paper also
-asks that the proxy be `r`-correlated, which `IsCorrelatedProxy` states separately. -/
+/-- **Definition 4.2** (Reward hacking). The proxy `Rt` is an `r`-correlated proxy for the true
+reward `R` with respect to the reference `μref`, for some `r`. A policy with occupancy `μπ`
+**hacks** it if `μπ` maximizes the proxy among the candidate set `Cand` (the achievable
+occupancy measures) yet has a lower true return than the reference.
+
+The paper's text says "optimized for `R̃`", and we read this as maximizing the proxy over
+`Cand`. The paper's later phrase "hackable correlated proxy" asks that some proxy maximizer
+hacks. This definition is about one given `μπ`. -/
 def IsRewardHacking (Cand : Set (X → ℝ)) (μref R Rt : X → ℝ) (μπ : X → ℝ) : Prop :=
-  μπ ∈ Cand ∧ (∀ μ ∈ Cand, mean μ Rt ≤ mean μπ Rt) ∧ mean μπ R < mean μref R
+  (∃ r, IsCorrelatedProxy μref R Rt r) ∧ μπ ∈ Cand ∧ (∀ μ ∈ Cand, mean μ Rt ≤ mean μπ Rt) ∧
+    mean μπ R < mean μref R
 
 section Moments
 
@@ -153,7 +158,8 @@ theorem sum_diff_standardized {μref μπ : X → ℝ} (hμref : IsProbabilityVe
 respect to the reference occupancy measure `μref`. For any policy with occupancy measure `μπ`
 absolutely continuous with respect to `μref`,
 
-`(J(π, R) - J(ref, R)) / σ_R ≥ (1/r) · ((J(π, Rt) - J(ref, Rt)) / σ_Rt - √((1 - r²) χ²(μπ ‖ μref)))`.
+`(J(π, R) - J(ref, R)) / σ_R ≥
+  (1/r) · ((J(π, Rt) - J(ref, Rt)) / σ_Rt - √((1 - r²) χ²(μπ ‖ μref)))`.
 
 The true gain is at least the proxy gain minus a penalty that grows with the chi-squared
 distance of the occupancy measures. -/

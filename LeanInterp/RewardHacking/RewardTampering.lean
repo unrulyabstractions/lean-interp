@@ -187,7 +187,7 @@ theorem solution_eq_of_closed {M M' : CausalModel Val} (hM : Layered M pa rank)
       intro X hXK hX j hj
       obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
       rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      show M.mech X _ = M'.mech X _
+      change M.mech X _ = M'.mech X _
       rw [hmech X hXK]
       refine hM'.local_mech X _ _ fun Y hY ↦ ?_
       have hlt := hM.rank_lt X Y hY

@@ -9,6 +9,7 @@ variance `1` under the reference, and their correlation is `r = 3/5`. So the pro
 correlated proxy in the sense of Definition 4.1 with `r < 1`. A policy that puts weight `1/2`
 on each of the first two pairs is absolutely continuous with respect to the reference, and
 Theorem 5.1 gives a bound that we evaluate: the lower bound is `-1/3` and the true gain is `1`.
+* `sanity_rewardHacking`: a policy on the third pair hacks this proxy (Definition 4.2).
 -/
 
 noncomputable section
@@ -90,5 +91,24 @@ theorem sanity_theorem5_1 :
     rw [ht, mean_trueR, stdDev_trueR]; norm_num
   refine ⟨hlow, hhigh, ?_⟩
   exact theorem5_1 sanity_correlated pi4_isProb hac
+
+/-- A policy that sits on the third pair only. -/
+def pi3 : Fin 4 → ℝ := ![0, 0, 1, 0]
+
+/-- **Definition 4.2, instance.** Among the two candidates `pi3` and the reference, `pi3` has
+the higher proxy return (`1/5` against `0`) and the lower true return (`-1` against `0`). So
+it hacks the `3/5`-correlated proxy. -/
+theorem sanity_rewardHacking :
+    IsRewardHacking {pi3, uniform4} uniform4 trueR proxyR pi3 := by
+  have hp3 : mean pi3 proxyR = 1 / 5 := by
+    simp [mean, pi3, proxyR, Fin.sum_univ_four]
+  have ht3 : mean pi3 trueR = -1 := by
+    simp [mean, pi3, trueR, Fin.sum_univ_four]
+  refine ⟨⟨_, sanity_correlated⟩, by simp, ?_, ?_⟩
+  · intro μ hμ
+    rcases hμ with rfl | rfl
+    · exact le_rfl
+    · rw [mean_proxyR, hp3]; norm_num
+  · rw [ht3, mean_trueR]; norm_num
 
 end RewardHacking

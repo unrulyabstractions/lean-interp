@@ -58,7 +58,7 @@ theorem oneStateMDP_polytopeClaim : OccupancyPolytopeClaim oneStateMDP startUnit
     · simpa [Fin.sum_univ_two] using π.prob_sum ()
     · funext u a
       cases u
-      show _ = oneStateMDP.occupancy π startUnit () a
+      change _ = oneStateMDP.occupancy π startUnit () a
       rw [he₀, he₁]
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, occupancy_oneState]
       fin_cases a <;> simp [detPolicy, mul_comm]
@@ -67,7 +67,7 @@ theorem oneStateMDP_polytopeClaim : OccupancyPolytopeClaim oneStateMDP startUnit
       fun _ => by simp [Fin.sum_univ_two, hab]⟩, ?_⟩
     funext u i
     cases u
-    show oneStateMDP.occupancy _ startUnit () i = _
+    change oneStateMDP.occupancy _ startUnit () i = _
     rw [he₀, he₁]
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, occupancy_oneState]
     fin_cases i <;> simp [detPolicy, mul_comm]

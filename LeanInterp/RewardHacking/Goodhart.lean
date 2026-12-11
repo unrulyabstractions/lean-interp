@@ -41,17 +41,19 @@ open LeanInterp
 /-! ### Two small facts about expectations -/
 
 /-- A larger random variable has a larger expectation. -/
-theorem expectation_mono {Ω : Type*} [Fintype Ω] (P : PMF Ω) {f g : Ω → ℝ}
+theorem expectation_mono {Ω : Type*} [Finite Ω] (P : PMF Ω) {f g : Ω → ℝ}
     (h : ∀ ω, f ω ≤ g ω) : expectation P f ≤ expectation P g := by
+  have := Fintype.ofFinite Ω
   rw [expectation_eq_sum, expectation_eq_sum]
   exact Finset.sum_le_sum fun ω _ =>
     mul_le_mul_of_nonneg_left (h ω) ENNReal.toReal_nonneg
 
 /-- If `f ≤ g` everywhere and `f < g` at one outcome of positive probability, then the
 expectation of `f` is strictly smaller. -/
-theorem expectation_lt {Ω : Type*} [Fintype Ω] (P : PMF Ω) {f g : Ω → ℝ}
+theorem expectation_lt {Ω : Type*} [Finite Ω] (P : PMF Ω) {f g : Ω → ℝ}
     (h : ∀ ω, f ω ≤ g ω) {ω₀ : Ω} (hp : 0 < (P ω₀).toReal) (hlt : f ω₀ < g ω₀) :
     expectation P f < expectation P g := by
+  have := Fintype.ofFinite Ω
   rw [expectation_eq_sum, expectation_eq_sum]
   exact Finset.sum_lt_sum (fun ω _ => mul_le_mul_of_nonneg_left (h ω) ENNReal.toReal_nonneg)
     ⟨ω₀, Finset.mem_univ _, mul_lt_mul_of_pos_left hlt hp⟩
@@ -65,7 +67,7 @@ def expect2 {Ωv Ωe : Type*} (Pv : PMF Ωv) (Pe : PMF Ωe) (f : Ωv → Ωe →
 
 section Regressional
 
-variable {ι Ωv Ωe : Type*} [Finite ι] [Nonempty ι] [Fintype Ωe]
+variable {ι Ωv Ωe : Type*} [Finite ι] [Nonempty ι] [Finite Ωe]
 
 omit [Finite ι] [Nonempty ι] in
 /-- The expected proxy score of any fixed option `k` is its true value, when its noise has
@@ -73,6 +75,7 @@ mean zero. -/
 theorem expectation_proxy_eq (Pe : PMF Ωe) (V : ι → ℝ) (ε : ι → Ωe → ℝ)
     (hmean : ∀ i, expectation Pe (ε i) = 0) (k : ι) :
     expectation Pe (fun e => V k + ε k e) = V k := by
+  have := Fintype.ofFinite Ωe
   have := expectation_add Pe (fun _ => V k) (ε k)
   rw [expectation_const, hmean, add_zero] at this
   exact this
@@ -100,7 +103,7 @@ theorem winner_inner_le (Pe : PMF Ωe) (V : ι → ℝ) (ε : ι → Ωe → ℝ
 mean zero for every option. The winner `W v e` maximizes the proxy `V i v + ε i e`, with ties
 broken in any fixed way. Then the expected true value of the winner is at most its expected
 proxy score: selecting on the proxy overstates the winner. -/
-theorem winners_curse_le [Fintype Ωv] (Pv : PMF Ωv) (Pe : PMF Ωe) (V : ι → Ωv → ℝ)
+theorem winners_curse_le [Finite Ωv] (Pv : PMF Ωv) (Pe : PMF Ωe) (V : ι → Ωv → ℝ)
     (ε : ι → Ωe → ℝ) (hmean : ∀ i, expectation Pe (ε i) = 0) (W : Ωv → Ωe → ι)
     (hW : ∀ v e i, V i v + ε i e ≤ V (W v e) v + ε (W v e) e) :
     expect2 Pv Pe (fun v e => V (W v e) v) ≤
@@ -117,7 +120,7 @@ value, and at some noise draw `e₀` of positive probability another option `i` 
 proxy. Then the winner's expected true value is strictly below its expected proxy score. The
 gap is the expected noise of the winner, which is positive although every noise term has mean
 zero. -/
-theorem winners_curse_lt [Fintype Ωv] (Pv : PMF Ωv) (Pe : PMF Ωe) (V : ι → Ωv → ℝ)
+theorem winners_curse_lt [Finite Ωv] (Pv : PMF Ωv) (Pe : PMF Ωe) (V : ι → Ωv → ℝ)
     (ε : ι → Ωe → ℝ) (hmean : ∀ i, expectation Pe (ε i) = 0) (W : Ωv → Ωe → ι)
     (hW : ∀ v e i, V i v + ε i e ≤ V (W v e) v + ε (W v e) e)
     {v₀ : Ωv} (hv : 0 < (Pv v₀).toReal) {k : ι} (hk : ∀ j, V j v₀ ≤ V k v₀)

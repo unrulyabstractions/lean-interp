@@ -17,7 +17,8 @@ true for `θ ∈ [0, π/2]`. For `θ > π/2` it fails: take `d = r₁`. The prox
 right-hand side `sin θ ‖r₁‖²` is smaller than the left-hand side `‖r₁‖²` for any `θ`, yet at
 `θ = π` the reward `-r₁` is within angle `π` and loses. We prove the statement for
 `θ ≤ π/2` and the failure above it. The paper's proof assumes `π/2 - θ ≥ 0` when it passes from
-`angle > π/2 - θ` to `cos < sin θ`.
+`angle > π/2 - θ` to `cos < sin θ`. `KarwowskiMDPCounterexample.lean` builds the same failure
+in an actual MDP, for every `θ ∈ (π/2, π]`.
 
 Main declarations:
 
@@ -78,7 +79,8 @@ theorem inner_lt_of_angle_le {a b d : E} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) {
     rw [hs1, one_mul]
     rw [hs1, one_mul, hva] at hvd
     refine hvd.lt_of_ne fun h => ?_
-    have hcol := inner_eq_norm_mul_iff_real.1 (show inner ℝ a d = ‖a‖ * ‖d‖ by rw [ha, one_mul]; exact h)
+    have hcol := inner_eq_norm_mul_iff_real.1
+      (show inner ℝ a d = ‖a‖ * ‖d‖ by rw [ha, one_mul]; exact h)
     have hd : d = ‖d‖ • a := by simpa [ha] using hcol.symm
     have h2 : inner ℝ b d = inner ℝ b (‖d‖ • a) := by rw [← hd]
     have hba : inner ℝ b a = 0 := by rw [real_inner_comm, ← hg, ← hg0]
@@ -225,7 +227,8 @@ theorem exists_reward_decreasing_iff {r₁ d : E} (hr₁ : r₁ ≠ 0) {θ : ℝ
 /-- **Theorem 1 fails above `π/2`.** Take the one-dimensional space `ℝ`, the proxy `r₁ = 1`, the
 change `d = 1` and `θ = π`. The proxy gains `1 > 0 = sin π ‖r₁‖ ‖d‖`, so the inequality of the
 theorem is false. But `r = -1` is at angle `π` from the proxy and loses along `d`. The
-equivalence of `exists_reward_decreasing_iff` therefore needs `θ ≤ π/2`. -/
+equivalence of `exists_reward_decreasing_iff` therefore needs `θ ≤ π/2`.
+`karwowski_theorem1_fails_in_mdp` repeats this inside a finite MDP. -/
 theorem theorem1_fails_above_half_pi :
     (∃ r : ℝ, r ≠ 0 ∧ angle r (1 : ℝ) ≤ π ∧ inner ℝ r (1 : ℝ) < 0) ∧
       ¬ inner ℝ (1 : ℝ) (1 : ℝ) < Real.sin π * ‖(1 : ℝ)‖ * ‖(1 : ℝ)‖ := by

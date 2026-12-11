@@ -61,7 +61,8 @@ theorem theorem5_1_mdp (M : FiniteMDP S A) (π πref : StationaryPolicy S A) {μ
     (hc : IsCorrelatedProxy (normOcc M πref μ) (fun x => R x.1 x.2) (fun x => Rt x.1 x.2) r)
     (hac : ∀ x, normOcc M πref μ x = 0 → normOcc M π μ x = 0) :
     (1 / r) * ((mean (normOcc M π μ) (fun x => Rt x.1 x.2) -
-        mean (normOcc M πref μ) (fun x => Rt x.1 x.2)) / stdDev (normOcc M πref μ) (fun x => Rt x.1 x.2) -
+        mean (normOcc M πref μ) (fun x => Rt x.1 x.2)) /
+          stdDev (normOcc M πref μ) (fun x => Rt x.1 x.2) -
         √((1 - r ^ 2) * chiSq (normOcc M π μ) (normOcc M πref μ))) ≤
       (mean (normOcc M π μ) (fun x => R x.1 x.2) - mean (normOcc M πref μ) (fun x => R x.1 x.2)) /
         stdDev (normOcc M πref μ) (fun x => R x.1 x.2) :=

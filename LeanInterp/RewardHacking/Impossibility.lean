@@ -105,7 +105,8 @@ theorem eq_zero_of_eq_zero {ℓ₁ ℓ₂ : V →ₗ[ℝ] ℝ}
     intro u hu hu₁ hu₂
     set δ : ℝ := ℓ₂ u / (2 * (|ℓ₂ w| + 1)) with hδ
     have hδpos : 0 < δ := by positivity
-    have hneg : ℓ₁ (u - δ • w) < 0 := by simp [hu₁]; positivity
+    have hneg : ℓ₁ (u - δ • w) < 0 := by
+      simp only [map_sub, map_smul, smul_eq_mul, sub_neg, hu₁]; positivity
     have := nonpos_of_neg h hopen (L.direction.sub_mem hu (L.direction.smul_mem δ hw)) hneg
     have habs : δ * ℓ₂ w ≤ δ * |ℓ₂ w| := mul_le_mul_of_nonneg_left (le_abs_self _) hδpos.le
     have hlt : δ * |ℓ₂ w| < ℓ₂ u := by

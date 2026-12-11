@@ -8,8 +8,8 @@ import LeanInterp.RewardHacking.KarwowskiAngle
 Concrete instances in the Euclidean plane, with numbers, showing that the hypotheses of
 Theorem 1 and Proposition 4 hold and the conclusions are not vacuous.
 
-* `sanity_karwowski_theorem1`: proxy `(1, 0)`, a step `(0, -1)` that the proxy does not value. For every
-  `θ = π/6` some reward within that angle of the proxy loses on the step.
+* `sanity_karwowski_theorem1`: proxy `(1, 0)`, a step `(0, -1)` that the proxy does not value.
+  For every `θ = π/6` some reward within that angle of the proxy loses on the step.
 * `sanity_prop2`: two non-constant rewards that order the whole plane the same way have
   projected angle `0`.
 * `sanity_prop4`: for `η = (0, 1)` at angle `π/2` from the proxy and `θ = π/6`, the worst-case

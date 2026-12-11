@@ -87,7 +87,7 @@ theorem projectedAngle_eq_zero_of_equivalent {X : Set E} {r₀ r₁ : E}
     have := hxy x hx y hy
     simp only [innerₛₗ_apply_apply] at this
     rw [SetLike.mem_coe, LinearMap.mem_ker, innerₛₗ_apply_apply]
-    show inner ℝ w (x - y) = 0
+    change inner ℝ w (x - y) = 0
     rw [hw, inner_sub_left, real_inner_smul_left, inner_sub_right, inner_sub_right]
     linarith
   -- the projection of `w` is orthogonal to `K` and lies in `K`, so it is zero
@@ -109,7 +109,7 @@ theorem projectedAngle_eq_zero_of_equivalent {X : Set E} {r₀ r₁ : E}
     have := inner_starProjection_eq (K := K) r₀ hv
     rw [h0, inner_zero_left, inner_sub_right] at this
     linarith
-  show angle (K.starProjection r₀) (K.starProjection r₁) = 0
+  change angle (K.starProjection r₀) (K.starProjection r₁) = 0
   rw [hP, angle_smul_right_of_pos _ _ hc, angle_self hne]
 
 end RewardHacking

@@ -194,4 +194,19 @@ theorem equivalent_of_two_policies {J₁ J₂ : P → ℝ} {p q : P} (hlt : J₁
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
     simp [hlt.le, hle.le, hlt.not_ge, hle.not_ge]
 
+/-- **Two policies admit no non-trivial simplification.** A simplification must tie two policies
+that `J₁` separates. On a two-policy set that tie makes `J₂` trivial. This is why
+Skalse et al.'s Corollary 3 needs more than two policies. -/
+theorem not_isSimplification_of_two {J₁ J₂ : P → ℝ} {p q : P}
+    (hnt : ¬ Trivial J₂ {p, q}) : ¬ IsSimplification J₂ J₁ {p, q} := by
+  rintro ⟨-, -, a, ha, b, hb, hab, hne⟩
+  apply hnt
+  intro x hx y hy
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb hx hy
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
+    first
+    | exact absurd rfl hne
+    | rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;>
+        first | rfl | exact hab | exact hab.symm
+
 end RewardHacking

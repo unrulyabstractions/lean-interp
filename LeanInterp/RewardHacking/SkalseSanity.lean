@@ -18,6 +18,10 @@ not vacuous. We work on the plane `ℝ × ℝ`, where a reward is a linear funct
   non-trivial and not equivalent to `ℓ₁`.
 * `two_policies_counterexample`: **the printed Theorem 2 fails for two policies.** With two
   occupancy vectors, the only non-trivial rewards unhackable with `ℓ₁` are equivalent to it.
+* `printed_theorem2_fails_in_mdp`, `printed_corollary3_fails_in_mdp`: the same failure inside a
+  genuine finite MDP, `oneStateMDP`, checked against every hypothesis of the printed
+  statements (finite set, two policies with different occupancy vectors, `|A| > 1`, all states
+  reachable).
 -/
 
 namespace RewardHacking
@@ -89,7 +93,8 @@ theorem triangle_not_collinear : ¬ Collinear ℝ triangle := by
   have f₁ := congrArg Prod.fst h₁
   have e₁ := congrArg Prod.snd h₁
   have e₂ := congrArg Prod.snd h₂
-  simp at f₁ e₁ e₂
+  simp only [vadd_eq_add, Prod.fst_add, Prod.smul_fst, smul_eq_mul, add_zero, Prod.snd_add,
+    Prod.smul_snd, zero_eq_mul] at f₁ e₁ e₂
   rcases e₁ with h | h
   · simp [h] at f₁
   · simp [h] at e₂
@@ -180,33 +185,65 @@ theorem occupancy_alwaysTake (i a : Fin 2) :
   rw [tsum_geometric_two]
   simp [alwaysTake]
 
+/-- The value of `alwaysTake i` under reward `R` is `2 R(i)`, since its occupancy is `2` on
+action `i` and `0` elsewhere. -/
+theorem policyValue_alwaysTake (R : Unit → Fin 2 → ℝ) (i : Fin 2) :
+    policyValue oneStateMDP startUnit R (alwaysTake i) = 2 * R () i := by
+  rw [policyValue_eq_functional _ startUnit_isProbabilityVector, rewardFunctional_apply]
+  simp only [occupancy_alwaysTake, Finset.univ_unique, PUnit.default_eq_unit,
+    Fin.sum_univ_two, Fin.isValue, Finset.sum_singleton]
+  fin_cases i <;> simp [mul_comm]
+
 /-- **The printed Theorem 2 fails inside a genuine MDP.** The MDP is `oneStateMDP`, a finite
 MDP with `|A| = 2 > 1` and all states reachable. The policy set `{always 0, always 1}` is
 finite and its two policies have different occupancy vectors, so the printed hypotheses hold.
+The paper's theorem says "at least two" policies, so a two-element set is allowed. It is the
+set of all deterministic policies of this MDP, which the paper names as a case it covers.
 Take the reward `R₁` that pays `1` for action `1`. Every reward `R₂` that is non-trivial and
 unhackable with `R₁` on this set is equivalent to `R₁`. The paper claims such an `R₂` that is
 not equivalent. -/
 theorem printed_theorem2_fails_in_mdp :
     ({alwaysTake 0, alwaysTake 1} : Set (StationaryPolicy Unit (Fin 2))).Finite ∧
-    oneStateMDP.occupancy (alwaysTake 0) startUnit ≠ oneStateMDP.occupancy (alwaysTake 1) startUnit ∧
+    oneStateMDP.occupancy (alwaysTake 0) startUnit ≠
+      oneStateMDP.occupancy (alwaysTake 1) startUnit ∧
     ∀ R₂ : Unit → Fin 2 → ℝ,
       ¬ Trivial (policyValue oneStateMDP startUnit R₂) {alwaysTake 0, alwaysTake 1} →
       Unhackable (policyValue oneStateMDP startUnit (fun _ a => if a = 1 then 1 else 0))
         (policyValue oneStateMDP startUnit R₂) {alwaysTake 0, alwaysTake 1} →
       Equivalent (policyValue oneStateMDP startUnit (fun _ a => if a = 1 then 1 else 0))
         (policyValue oneStateMDP startUnit R₂) {alwaysTake 0, alwaysTake 1} := by
-  have hval : ∀ (R : Unit → Fin 2 → ℝ) (i : Fin 2),
-      policyValue oneStateMDP startUnit R (alwaysTake i) = 2 * R () i := by
-    intro R i
-    rw [policyValue_eq_functional _ startUnit_isProbabilityVector, rewardFunctional_apply]
-    simp [occupancy_alwaysTake, Fin.sum_univ_two]
-    fin_cases i <;> simp [mul_comm]
+  have hval := policyValue_alwaysTake
   refine ⟨by simp, ?_, fun R₂ hnt hu => ?_⟩
   · intro h
     have := congrFun (congrFun h ()) 0
     simp [occupancy_alwaysTake] at this
   · refine equivalent_of_two_policies (p := alwaysTake 0) (q := alwaysTake 1) ?_ hnt hu
     rw [hval, hval]
+    norm_num
+
+
+/-- **The printed Corollary 3 fails inside the same MDP.** The policy set
+`{always 0, always 1}` has at least two policies, and the reward that pays `1` for action `1`
+gives them different values. The corollary promises a non-trivial simplification. There is
+none: a simplification must tie the two policies, which makes it trivial.
+
+The hypothesis "`J(π) ≠ J(π')` for all `π, π'`" is read for distinct `π, π'`. Read for all
+pairs, it fails at `π = π'`, and the corollary holds vacuously. -/
+theorem printed_corollary3_fails_in_mdp :
+    ({alwaysTake 0, alwaysTake 1} : Set (StationaryPolicy Unit (Fin 2))).Finite ∧
+    alwaysTake 0 ≠ alwaysTake 1 ∧
+    policyValue oneStateMDP startUnit (fun _ a => if a = 1 then 1 else 0) (alwaysTake 0) ≠
+      policyValue oneStateMDP startUnit (fun _ a => if a = 1 then 1 else 0) (alwaysTake 1) ∧
+    ∀ R₂ : Unit → Fin 2 → ℝ,
+      ¬ Trivial (policyValue oneStateMDP startUnit R₂) {alwaysTake 0, alwaysTake 1} →
+      ¬ IsSimplification (policyValue oneStateMDP startUnit R₂)
+        (policyValue oneStateMDP startUnit (fun _ a => if a = 1 then 1 else 0))
+        {alwaysTake 0, alwaysTake 1} := by
+  refine ⟨by simp, ?_, ?_, fun R₂ hnt => not_isSimplification_of_two hnt⟩
+  · intro h
+    have := congrArg (fun π => π.prob () 0) h
+    simp [alwaysTake] at this
+  · rw [policyValue_alwaysTake, policyValue_alwaysTake]
     norm_num
 
 end

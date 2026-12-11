@@ -26,8 +26,10 @@ Main declarations:
   is what the paper's Lemma 1 (invariance of domain) delivers, and we leave it open in
   general.
 * `corollary1_mdp`: **Corollary 1**, assuming that claim.
-* `oneStateMDP`, `printed_theorem2_fails_in_mdp`: a concrete MDP with two policies in which
-  the printed Theorem 2 fails.
+
+The one-state MDP with two policies in which the printed Theorem 2 and Corollary 3 fail is
+`oneStateMDP` in `SkalseSanity.lean`. `SkalseMDPSanity.lean` shows that the hypotheses of
+`theorem1_mdp` hold there.
 -/
 
 open LeanInterp Finset

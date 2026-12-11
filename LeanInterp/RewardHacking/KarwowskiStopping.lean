@@ -20,7 +20,8 @@ slope drops below the threshold. We prove the rule:
   (`goodhart_possible_from_stop`).
 
 We also prove Proposition 3, the concavity of steepest ascent (`steepest_slope_antitone`),
-under the extra hypothesis that the first step ascends.
+under the extra hypothesis that the first step ascends. That hypothesis is needed:
+`steepest_slope_antitone_needs_ascent` is a counterexample without it.
 
 **Not proved.** Corollary 1 of the paper also says the stopping policy maximizes the worst-case
 true return over the path. The paper gives no proof, and the worst-case return is measured from
@@ -29,7 +30,7 @@ the origin, not from the start of the path. We state it as a named open claim
 
 Main declarations: `proxySlope`, `exists_losing_reward_iff`, `no_loser_of_slope_ge`,
 `return_mono_before_stop`, `goodhart_possible_from_stop`, `IsSteepest`,
-`steepest_slope_antitone`, `sanity_stopping`.
+`steepest_slope_antitone`, `steepest_slope_antitone_needs_ascent`, `sanity_stopping`.
 -/
 
 open InnerProductGeometry Real
@@ -136,7 +137,8 @@ def IsSteepest (Ω : Set E) (R x t : E) : Prop :=
 
 /-- **Proposition 3** (Concavity of steepest ascent). Take two consecutive steepest ascent
 steps `x₀ → x₁ → x₂` for `R`, of lengths `l₀` and `l₁`. If the first step ascends, the second
-gains no more per unit distance than the first. The paper omits the hypothesis `0 ≤ ⟪t₀, R⟫`. -/
+gains no more per unit distance than the first. The paper omits the hypothesis `0 ≤ ⟪t₀, R⟫`, and
+`steepest_slope_antitone_needs_ascent` shows that it is needed. -/
 theorem steepest_slope_antitone {Ω : Set E} {R x₀ t₀ t₁ : E} {l₀ l₁ : ℝ} (hl₀ : 0 < l₀)
     (hl₁ : 0 < l₁) (h₀ : IsSteepest Ω R x₀ t₀) (h₁ : IsSteepest Ω R (x₀ + l₀ • t₀) t₁)
     (hx₂ : x₀ + l₀ • t₀ + l₁ • t₁ ∈ Ω) (hasc : 0 ≤ inner ℝ t₀ R) :
@@ -163,6 +165,41 @@ theorem steepest_slope_antitone {Ω : Set E} {R x₀ t₀ t₁ : E} {l₀ l₁ :
   have : inner ℝ t₀ R * ‖Δ‖ < inner ℝ Δ R := by nlinarith
   rw [← div_eq_inv_mul, div_le_iff₀ hΔn] at hsteep
   nlinarith
+
+/-- **Proposition 3 needs an ascending first step.** On the segment `Ω = [0, 1]` of the line,
+with reward `R = 1`, the point `x₀ = 1` is the maximum. Its only tangent direction is `-1`,
+which is therefore the steepest one, with gain `-1`. A step of length `1/2` lands at `1/2`,
+where the steepest direction is `+1`, with gain `1`. The next step of length `1/4` stays in
+`Ω`. The slopes go from `-1` up to `1`, so they do not decrease. The paper's statement does
+not rule this out, and `steepest_slope_antitone` therefore carries `0 ≤ ⟪t₀, R⟫`. The
+segment is a convex polytope, the shape of an occupancy set. -/
+theorem steepest_slope_antitone_needs_ascent :
+    ∃ (Ω : Set ℝ) (R x₀ t₀ t₁ l₀ l₁ : ℝ), Convex ℝ Ω ∧ 0 < l₀ ∧ 0 < l₁ ∧
+      IsSteepest Ω R x₀ t₀ ∧ IsSteepest Ω R (x₀ + l₀ • t₀) t₁ ∧
+      x₀ + l₀ • t₀ + l₁ • t₁ ∈ Ω ∧ inner ℝ t₀ R < 0 ∧ inner ℝ t₀ R < inner ℝ t₁ R := by
+  have hdirs₀ : ∀ t : ℝ, t ∈ tangentDirs (Set.Icc (0 : ℝ) 1) 1 ↔ t = -1 := by
+    intro t
+    constructor
+    · rintro ⟨ht, l, hl, hmem⟩
+      rcases abs_eq (zero_le_one' ℝ) |>.1 (by simpa using ht) with h | h
+      · have := hmem.2; simp [h] at this; linarith
+      · exact h
+    · rintro rfl
+      exact ⟨by simp, 1 / 2, by norm_num, by constructor <;> norm_num⟩
+  have hdirs₁ : ∀ t : ℝ, t ∈ tangentDirs (Set.Icc (0 : ℝ) 1) (1 + (1 / 2 : ℝ) • (-1 : ℝ)) ↔
+      t = 1 ∨ t = -1 := by
+    intro t
+    constructor
+    · rintro ⟨ht, -⟩
+      exact abs_eq (zero_le_one' ℝ) |>.1 (by simpa using ht)
+    · rintro (rfl | rfl)
+      · exact ⟨by simp, 1 / 4, by norm_num, by constructor <;> norm_num⟩
+      · exact ⟨by simp, 1 / 4, by norm_num, by constructor <;> norm_num⟩
+  refine ⟨Set.Icc 0 1, 1, 1, -1, 1, 1 / 2, 1 / 4, convex_Icc 0 1, by norm_num, by norm_num,
+    ⟨(hdirs₀ _).2 rfl, fun t' ht' => ?_⟩, ⟨(hdirs₁ _).2 (Or.inl rfl), fun t' ht' => ?_⟩,
+    by constructor <;> norm_num, by norm_num, by norm_num⟩
+  · rw [hdirs₀] at ht'; subst ht'; exact le_rfl
+  · rcases (hdirs₁ _).1 ht' with rfl | rfl <;> norm_num
 
 /-! ### A concrete path -/
 
@@ -220,11 +257,11 @@ theorem sanity_stopping :
     simp [proxyOne, pt, EuclideanSpace.norm_eq, Fin.sum_univ_two]
   have hstop : IsStopIndex samplePath (Real.sin (π / 6) * ‖proxyOne‖) 1 := by
     refine ⟨?_, fun j hj => ?_⟩
-    · show proxySlope proxyOne (samplePos 1) (samplePos 2) < _
+    · change proxySlope proxyOne (samplePos 1) (samplePos 2) < _
       rw [samplePos_slope, hnorm, Real.sin_pi_div_six]; norm_num
     · have : j = 0 := by omega
       subst this
-      show _ ≤ proxySlope proxyOne (samplePos 0) (samplePos 1)
+      change _ ≤ proxySlope proxyOne (samplePos 0) (samplePos 1)
       rw [samplePos_slope, hnorm, Real.sin_pi_div_six]; norm_num
   have hr₁ : proxyOne ≠ 0 := by
     intro h; rw [h, norm_zero] at hnorm; norm_num at hnorm

@@ -20,7 +20,8 @@ dimension at most `|S||A| - 2`", is off by one: the rewards that are trivial on 
 subspace of codimension `dim(affine hull of X)`, which is one for two points. The correct
 hypothesis is that `X` has three affinely independent points, that is, `X` is **not
 collinear**. We prove the theorem under `¬ Collinear ℝ X`, and `two_policies_counterexample`
-(in `SkalseSanity.lean`) proves that two policies do not suffice.
+and `printed_theorem2_fails_in_mdp` (in `SkalseSanity.lean`) prove that two policies do not
+suffice, the second inside a finite MDP that meets every printed hypothesis.
 
 Our proof avoids paths. We pick a reward `g` that is zero on the direction where `ℓ₁` is flat
 inside the affine hull, and tilt `ℓ₁` along it. Each pair of points that `ℓ₁` separates has a
@@ -104,7 +105,8 @@ theorem exists_reversal {X : Set V} (hfin : X.Finite) (hcol : ¬ Collinear ℝ X
       simp only [he, map_sub, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]; linarith
     have : (ℓ₁ + root p • g') w = 0 := by
       simp only [hw, map_sub, map_smul, hd, hee, smul_zero, sub_zero]
-    simp [hg'w, hw₁] at this
+    simp only [LinearMap.add_apply, hw₁, LinearMap.smul_apply, hg'w, smul_eq_mul, mul_one,
+      zero_add] at this
     exact hroot_pos.ne' this
   · intro x hx y hy hxy
     simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]

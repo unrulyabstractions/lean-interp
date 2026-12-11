@@ -367,7 +367,7 @@ theorem example_theorem1 :
     intro w ⟨x, hx, hw⟩
     refine Eventually.frequently (Eventually.of_forall fun _ => ?_)
     refine lt_of_lt_of_le hw ?_
-    show x 0 ≤ Real.log (1 - Real.exp (-1))
+    change x 0 ≤ Real.log (1 - Real.exp (-1))
     have hx1 : (-1 : ℝ) ≤ x 1 := hx.2 1
     have hx0 : Real.exp (x 0) ≤ 1 - Real.exp (x 1) := by
       have := hx.1; unfold exampleC at this; linarith
