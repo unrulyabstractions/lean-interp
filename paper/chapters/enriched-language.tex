@@ -1,4 +1,421 @@
-% Chapter: enriched-language. Placeholder until the chapter is written.
-\chapter{Enriched language}\label{ch:enriched-language}
+% Chapter: enriched-language. Bradley, Terilla and Vlassopoulos, An enriched category theory of
+% language: from syntax to semantics (arXiv:2106.07890). Lean folder: LeanInterp/EnrichedLanguage/.
+\chapter{An enriched category theory of language}\label{ch:enriched-language}
 
-This chapter is being written.
+% Macros local to this chapter.
+\providecommand{\ihom}[2]{[#1,#2]}                 % internal hom of [0,1]
+\providecommand{\Chat}{\widehat{\mathsf{C}}}       % the semantic category of copresheaves
+\providecommand{\Lhat}{\widehat{\mathsf{L}}}       % the semantic category of the syntax category
+\providecommand{\chom}[3]{#1(#2,#3)}               % hom object of a category
+\providecommand{\repr}[1]{h^{#1}}                  % representable copresheaf
+\providecommand{\nl}{\operatorname{nl}}            % negative logarithm into [0,infty]
+\providecommand{\wprod}{\times}                    % weighted product
+\providecommand{\wcoprod}{\sqcup}                  % weighted coproduct
+
+\leanfile{EnrichedLanguage/Copresheaf.lean}
+
+Bradley, Terilla and Vlassopoulos ask where the meaning of a text lives.
+A language model gives, for every text, a probability for each way of extending it.
+The authors turn these probabilities into a category enriched over the unit interval, the \textbf{syntax category}.
+They then pass to the \textbf{semantic category} of copresheaves on it, where a text is replaced by the function that records how likely every other text is to contain it.
+The difficulty is that every familiar construction of category theory must be redone with probabilities in place of sets.
+We cover the closed structure of the unit interval, the syntax category, copresheaves and the enriched Yoneda lemma, weighted products and coproducts, the implication of two meanings, and the translation to generalized metric spaces.
+We prove every numbered statement of the paper.
+Two statements fail as written: the paper's claim that the semantic category is Cartesian closed, and an equation that holds only on chains of texts.
+We give counterexamples in the last section.
+
+The formalization reuses the category of texts of Bradley and Vigneaux (\cref{ch:text-magnitude}).
+It states the general theory for any category enriched over $\unit$, and then specializes to the syntax category of a language model.
+
+\section{The unit interval is closed}
+
+\subsection{Enriched categories over the unit interval}
+
+A category enriched over $\unit$ gives every pair of objects $x,y$ a number $C(x,y)\in\unit$ in place of a set of arrows.
+The identity axiom says $C(x,x)=1$.
+The composition axiom says $C(y,z)\,C(x,y)\le C(x,z)$.
+The paper writes $[0,1]$-category for this notion (Definitions 1 and 2).
+The Lean folder reuses the definition of Bradley and Vigneaux.
+
+\begin{definition}[Categories enriched over a closed preorder, Definitions 1 to 3]
+A \textbf{commutative monoidal preorder} is a preorder with a commutative product and a unit, where the product respects the order.
+It is \textbf{closed} when every pair $y,z$ has an \textbf{internal hom} $\ihom{y}{z}$ with
+\[
+ x\otimes y\le z \iff x\le \ihom{y}{z}\qquad\text{for all }x.
+\]
+A closed preorder is enriched over itself with $V(x,y)=\ihom{x}{y}$.
+\lean{ClosedMonoidalPreorder.selfEnriched}
+\end{definition}
+
+\begin{lemma}[Lemma 1: the unit interval is closed]
+The set $\unit$ with multiplication is closed, with truncated division
+\[
+ \ihom{a}{b}=\begin{cases} b/a & \text{if } b<a,\\ 1 & \text{otherwise.}\end{cases}
+\]
+For $a>0$ this is $\min\{b/a,1\}$, and $\ihom{0}{b}=1$.
+We call the equivalence $ab\le c\iff a\le\ihom{b}{c}$ the \textbf{closure property} (Equation 7).
+It says that multiplication by $b$ and $\ihom{b}{-}$ form a Galois connection.
+\lean{EnrichedLanguage.mul_le_iff_le_ihom}
+\end{lemma}
+
+The closure property is the only fact about $\unit$ that later proofs use.
+We list its consequences: $\ihom{a}{a}=1$, $\ihom{1}{b}=b$, $\ihom{a}{1}=1$, the composition $\ihom{b}{c}\,\ihom{a}{b}\le\ihom{a}{c}$, and the currying rule $\ihom{ab}{c}=\ihom{a}{\ihom{b}{c}}$.
+The internal hom turns infima in its second argument into infima, because it is a right adjoint.
+\lean{EnrichedLanguage.ihom_iInf}
+
+The paper ends Section 2.1 with two remarks.
+A thin category, that is a preorder, becomes a $\unit$-category with $C(x,y)=1$ when $x\le y$ and $0$ otherwise.
+The two-element set $\{0,1\}$ is closed, since $\ihom{a}{b}\in\{0,1\}$ for $a,b\in\{0,1\}$.
+\lean{EnrichedLanguage.thinCategory}
+\lean{EnrichedLanguage.ihom_mem_two}
+
+\section{The syntax category}\label{sec:el-syntax}
+
+\leanfile{EnrichedLanguage/SyntaxCategory.lean}
+
+\begin{definition}[The syntax category, Definition 4]
+Let $\pi$ be the probability of a language model.
+The \textbf{syntax category} $\mathsf{L}$ has the texts as objects and the hom objects $\mathsf{L}(x,y)=\cond{y}{x}$, the probability that $y$ extends $x$.
+It is a $\unit$-category, because $\cond{x}{x}=1$ and $\cond{z}{y}\cond{y}{x}\le\cond{z}{x}$.
+\lean{LanguageModel.syntaxCategory}
+\end{definition}
+
+This is the category of texts of Bradley and Vigneaux, with the same objects and the same homs (\cref{sec:el-bridges}).
+We list the points where the two papers differ.
+
+\begin{description}[leftmargin=1.5em]
+\item[The order.] The paper writes $x\le c$ for ``$x$ is a subtext of $c$'' and its examples use substrings, such as \textit{red} and \textit{bright red ruby}.
+Bradley and Vigneaux order texts by prefix.
+Their texts begin with $\bot$, and $\bot$ occurs only at the start.
+So on their texts a substring that is a text is a prefix.
+On raw token strings the two orders differ: $[\mathrm{false}]$ is an infix of $[\mathrm{true},\mathrm{false}]$ but not a prefix.
+\lean{EnrichedLanguage.isInfix_toSymbols_iff}
+\lean{EnrichedLanguage.infix_not_prefix_example}
+\item[Termination and cutoff.] The paper has no end symbol and no length cutoff.
+Bradley and Vigneaux have both, and a finished text is maximal.
+\item[Equation 8.] The paper writes $\cond{z}{y}\cond{y}{x}=\cond{z}{x}$ for all texts.
+This holds when $x\le y\le z$.
+\lean{EnrichedLanguage.eq_eight_of_chain}
+For general triples only the inequality holds (\cref{sec:el-errors}).
+\end{description}
+
+\begin{proposition}[Section 3.2, the syntax category is skeletal]
+If $\cond{y}{x}=\cond{x}{y}=1$ then $x=y$, since each is a prefix of the other.
+\lean{EnrichedLanguage.syntaxCategory_isSkeletal}
+\end{proposition}
+
+\section{Copresheaves and the Yoneda lemma}
+
+\subsection{Enriched functors and copresheaves}
+
+Let $C$ be a $\unit$-category.
+
+\begin{definition}[Enriched functor, Definition 5]
+An \textbf{enriched functor} $F:C\to D$ is a function on objects with $C(x,y)\le D(Fx,Fy)$ for all $x,y$.
+\lean{EnrichedLanguage.EnrichedFunctor}
+\end{definition}
+
+\begin{definition}[Copresheaf, Definition 6]
+A \textbf{copresheaf} on $C$ is a function $f:C\to\unit$ with $C(x,y)\le\ihom{f(x)}{f(y)}$.
+By the closure property this says $C(x,y)\,f(x)\le f(y)$.
+Read $f(x)$ as how strongly $x$ is present.
+Moving along an arrow of weight $C(x,y)$ can lose at most that factor.
+\lean{EnrichedLanguage.Copresheaf}
+\end{definition}
+
+\begin{lemma}[Lemma 2, the semantic category]\label{lem:el-semantic}
+The copresheaves on $C$ form a $\unit$-category $\Chat$ with hom object
+\[
+ \Chat(f,g)=\inf_{c\in C}\ihom{f(c)}{g(c)}.
+\]
+The number $\Chat(f,g)$ is the largest $a$ with $a\,f(c)\le g(c)$ for all $c$.
+Identities and composition follow from the closure property.
+The formula makes sense for any two functions $C\to\unit$, and Lean uses it in that generality.
+\lean{EnrichedLanguage.semanticCategory}
+\lean{EnrichedLanguage.le_funHom_iff}
+\end{lemma}
+
+\begin{definition}[Semantic category, Definition 8]
+For the syntax category $\mathsf{L}$ the \textbf{semantic category} is $\Lhat=\widehat{\mathsf{L}}$.
+\lean{EnrichedLanguage.semanticCategory}
+\end{definition}
+
+\subsection{Representables}
+
+\begin{lemma}[Lemma 3 and Definition 7, the meaning of a text]
+For every object $x$ the function $\repr{x}=C(x,-)$ is a copresheaf, the \textbf{copresheaf represented by $x$}.
+In the syntax category, Equation 12 reads
+\[
+ \repr{x}(c)=\begin{cases}\cond{c}{x}&\text{if }x\le c,\\0&\text{otherwise.}\end{cases}
+\]
+The paper proposes $\repr{x}$ as the meaning of the text $x$.
+\lean{EnrichedLanguage.representable}
+\lean{EnrichedLanguage.representable_syntax_apply}
+\end{lemma}
+
+\begin{theorem}[Theorem 1, the enriched Yoneda lemma]
+For every copresheaf $f$ and object $x$ we have $\Chat(\repr{x},f)=f(x)$.
+The proof takes $c=x$ for the upper bound.
+The lower bound is the closure property applied to $C(x,c)\,f(x)\le f(c)$.
+\lean{EnrichedLanguage.funHom_representable}
+\end{theorem}
+
+\begin{corollary}[Corollaries 1 and 2]
+We have $\Chat(\repr{x},\repr{y})=C(y,x)$.
+So $x\mapsto\repr{x}$ is an enriched functor from the opposite category $C^{\op}$ into $\Chat$, and it loses no information.
+When $C$ is skeletal, as the syntax category is, the map $x\mapsto\repr{x}$ is injective on objects.
+\lean{EnrichedLanguage.yoneda_hom}
+\lean{EnrichedLanguage.yonedaFunctor}
+\lean{EnrichedLanguage.representable_injective}
+\end{corollary}
+
+Section 3.2 adds an interpretation.
+For texts $x\le y$ we have $\cond{y}{x}\,\repr{y}(c)\le\repr{x}(c)$.
+Continuing a text restricts the contexts in which it can occur.
+\lean{EnrichedLanguage.weight_mul_representable_le}
+
+\section{Weighted products and coproducts}
+
+\leanfile{EnrichedLanguage/Limits.lean}
+
+Enriched category theory replaces limits by \textbf{weighted limits}.
+Let $J$ be a discrete index set, let $F:J\to\Chat$ be a family of copresheaves and let $w:J\to\unit$ be weights.
+
+\begin{definition}[Weighted limit and colimit, Definition 9]
+A copresheaf $P$ is the \textbf{weighted limit} of $F$ with weights $w$ when
+$\Chat(Z,P)=\inf_j\ihom{w_j}{\Chat(Z,F_j)}$ for every copresheaf $Z$.
+It is the \textbf{weighted colimit} when $\Chat(P,Z)=\inf_j\ihom{w_j}{\Chat(F_j,Z)}$ for every $Z$.
+\lean{EnrichedLanguage.IsWeightedLimit}
+\lean{EnrichedLanguage.IsWeightedColimit}
+\end{definition}
+
+The paper treats two indices.
+We prove the statements for any index.
+Both objects are unique, because the homs out of or into all $Z$ determine a copresheaf.
+\lean{EnrichedLanguage.IsWeightedLimit.unique}
+
+\begin{theorem}[Theorem 2, weighted products]
+Let $f,g$ be copresheaves and $w_1,w_2\in\unit$.
+The weighted limit $(w_1,f)\wprod(w_2,g)$ of Definition 10 is the copresheaf
+\[
+ c\longmapsto \min\Bigl\{\frac{f(c)}{w_1},\frac{g(c)}{w_2},1\Bigr\}
+ =\min\bigl\{\ihom{w_1}{f(c)},\ihom{w_2}{g(c)}\bigr\}.
+\]
+It behaves as a weighted ``and''.
+Smaller weights make the quotients larger, so they weaken the constraint.
+\lean{EnrichedLanguage.weightedProduct_apply}
+\lean{EnrichedLanguage.weightedProduct_hom}
+\end{theorem}
+
+\begin{theorem}[Theorem 3, weighted coproducts]
+The weighted colimit $(w_1,f)\wcoprod(w_2,g)$ of Definition 11 is the copresheaf $c\mapsto\max\{w_1f(c),w_2g(c)\}$.
+It behaves as a weighted ``or''.
+\lean{EnrichedLanguage.weightedCoproduct_apply}
+\lean{EnrichedLanguage.weightedCoproduct_hom}
+\end{theorem}
+
+The proof of both theorems moves the infimum over $c$ past the infimum over $j$.
+For the coproduct we use that multiplication distributes over suprema, since it is a left adjoint.
+When both weights are $1$ we write $f\wprod g$.
+It is the pointwise minimum.
+
+\begin{lemma}[Lemma 4]
+For copresheaves $h,f,g$ we have $\Chat(h,f\wprod g)=\min\{\Chat(h,f),\Chat(h,g)\}$.
+\lean{EnrichedLanguage.product_hom}
+\end{lemma}
+
+\section{Implication}\label{sec:el-implication}
+
+\leanfile{EnrichedLanguage/Implication.lean}
+
+\begin{definition}[Implication, Definitions 12 and 13]
+For copresheaves $f,g$ the \textbf{implication} $[f,g]$ is the function
+\[
+ [f,g](c)=\Chat(\repr{c}\wprod f,\,g)=\inf_d\ihom{\min\{C(c,d),f(d)\}}{g(d)}.
+\]
+For texts $x,y$ we write $x\Rightarrow y$ for $[\repr{x},\repr{y}]$.
+\lean{EnrichedLanguage.implication}
+\lean{EnrichedLanguage.implies}
+\end{definition}
+
+\begin{lemma}[Lemma 5]
+The function $[f,g]$ is a copresheaf.
+\lean{EnrichedLanguage.implication}
+\end{lemma}
+
+\begin{theorem}[Theorem 4]
+For texts $x,y$ and $c$ we have
+\[
+ (x\Rightarrow y)(c)=\inf_d\ihom{\min\{\cond{d}{c},\cond{d}{x}\}}{\cond{d}{y}}.
+\]
+\lean{EnrichedLanguage.implication_representable}
+\end{theorem}
+
+The paper remarks that if $c$ extends $x$ but not $y$ then $(x\Rightarrow y)(c)=0$.
+Take $d=c$ in the infimum.
+\lean{EnrichedLanguage.implication_representable_eq_zero}
+In a thin category the value is $1$ exactly when every $d$ above $c$ and $x$ is above $y$.
+This is the unenriched reading of Section 1.3.3: red implies blue in the context $c$ when every text containing $c$ and red also contains blue.
+\lean{EnrichedLanguage.thin_implication_eq_one_iff}
+For example, in the numbers ordered by $\le$ we have $(2\Rightarrow 1)(c)=1$ for every $c$, and $(1\Rightarrow 2)(0)\ne1$.
+
+Modus ponens holds with the product of values: $[f,g](c)\,f(c)\le g(c)$.
+\lean{EnrichedLanguage.implication_mul_le}
+
+\subsection{The semantic category is not Cartesian closed}\label{sec:el-cartesian}
+
+\leanfile{EnrichedLanguage/CartesianClosure.lean}
+
+After Lemma 5 the paper says that $[f,-]$ is right adjoint to $-\wprod f$.
+This means $\Chat(h\wprod f,g)=\Chat(h,[f,g])$ for all copresheaves $h$, and the authors conclude that the semantic category is enriched Cartesian closed.
+The Yoneda lemma proves the equation for representable $h$.
+\lean{EnrichedLanguage.funHom_representable_implication}
+One inequality holds for every $h$.
+\lean{EnrichedLanguage.funHom_product_le_funHom_implication}
+
+\begin{counterexample}[The adjunction fails]\label{cex:el-adjunction}
+Let $C$ be any $\unit$-category with an object, for example the syntax category of any language model.
+Let $h=f$ be the constant copresheaf $\tfrac12$ and let $g$ be the constant copresheaf $\tfrac14$.
+Constant functions are copresheaves, since $C(x,y)\,a\le a$.
+For every $c$ we have $[f,g](c)\ge\tfrac12$, because each term $\ihom{\min\{C(c,d),\frac12\}}{\frac14}$ is at least $\ihom{\frac12}{\frac14}=\frac12$.
+So $\Chat(h,[f,g])=1$.
+On the other side $h\wprod f=\tfrac12$ and $\Chat(h\wprod f,g)=\ihom{\frac12}{\frac14}=\tfrac12$.
+The two sides are $1$ and $\tfrac12$.
+\lean{EnrichedLanguage.not_adjunction}
+\lean{EnrichedLanguage.not_adjunction_syntax}
+\end{counterexample}
+
+The reason is that $\unit$ is closed for multiplication.
+The categorical product is the minimum, and the minimum is not left adjoint to truncated division.
+Modus ponens with the minimum fails too: for the same $f,g$ the value $\min\{[f,g](c),f(c)\}$ is at least $\tfrac12$, which exceeds $g(c)=\tfrac14$.
+\lean{EnrichedLanguage.not_product_implication_le}
+Lemma 5 and Theorem 4 are unaffected.
+
+\section{The metric interpretation}\label{sec:el-metric}
+
+\leanfile{EnrichedLanguage/Metric.lean}
+
+Section 5 applies $-\ln:\unit\to\Rext$ to every hom.
+The map is a bijection that sends products to sums and reverses the order.
+We write $\nl(a)=-\ln a$.
+The syntax category becomes the generalized metric space $\mathsf{M}$ with $d(x,y)=-\ln\cond{y}{x}$.
+Distances may be infinite and need not be symmetric.
+\lean{EnrichedLanguage.categoryMetric}
+
+The internal hom becomes truncated subtraction: $\nl\ihom{a}{b}=\max\{\nl b-\nl a,0\}$.
+\lean{EnrichedLanguage.nl_ihom}
+Everything else follows by translation.
+
+\begin{proposition}[Section 5, copresheaves of $\mathsf{M}$]
+A function $f:C\to\unit$ is a copresheaf exactly when $u=\nl\circ f$ satisfies $u(y)-u(x)\le d(x,y)$.
+The hom becomes the log-ratio distance $\nl\Chat(f,g)=\sup_c\max\{v(c)-u(c),0\}$ for $v=\nl\circ g$.
+Under $\nl$, the Yoneda lemma says the distance from $d(x,-)$ to $d(y,-)$ is $d(y,x)$.
+\lean{EnrichedLanguage.isContraction_iff}
+\lean{EnrichedLanguage.nl_funHom}
+\lean{EnrichedLanguage.logRatioDistance_representable}
+\end{proposition}
+
+\begin{theorem}[Theorem 5]
+Write $u=\nl\circ f$, $v=\nl\circ g$ and $a_i=\nl w_i$.
+Then
+\[
+ \nl\bigl((w_1,f)\wprod(w_2,g)\bigr)(c)=\max\{u(c)-a_1,\,v(c)-a_2\},
+\]
+\[
+ \nl\bigl((w_1,f)\wcoprod(w_2,g)\bigr)(c)=\min\{u(c)+a_1,\,v(c)+a_2\}.
+\]
+The paper's extra argument $0$ in the maximum is automatic for truncated subtraction.
+\lean{EnrichedLanguage.nl_weightedProduct}
+\lean{EnrichedLanguage.nl_weightedCoproduct}
+\end{theorem}
+
+\subsection{Tropical structure}
+
+\begin{definition}[Definition 14]
+The \textbf{semi-tropical semiring} is $([0,\infty],\min,+)$.
+Mathlib has it as the semiring of min-tropical numbers.
+\end{definition}
+
+\begin{theorem}[Theorem 6]
+On functions $C\to\Rext$ the pointwise minimum is a commutative, associative operation with unit the constant $\infty$.
+The scalar $s\in\Rext$ acts by $(s\odot u)(x)=u(x)+s$.
+This is a module structure over the semi-tropical semiring:
+$(\min\{s_1,s_2\})\odot u=(s_1\odot u)\oplus(s_2\odot u)$, $(s_1+s_2)\odot u=s_1\odot(s_2\odot u)$, $s\odot(u\oplus v)=(s\odot u)\oplus(s\odot v)$ and $0\odot u=u$.
+Both operations preserve contractions.
+The coproduct with weights $1$ in $\Lhat$ is the pointwise minimum of the translated functions.
+\lean{EnrichedLanguage.tropicalSmul_min}
+\lean{EnrichedLanguage.tropicalSmul_add}
+\lean{EnrichedLanguage.IsContraction.tropicalAdd}
+\lean{EnrichedLanguage.nl_coproduct_trivial}
+\end{theorem}
+
+The paper's remarks on metric completion, phylogenetic trees and neural networks are conjectures.
+We state none of them.
+
+\section{Bridges to the other folders}\label{sec:el-bridges}
+
+\leanfile{Bridges/EnrichedLanguageMagnitude.lean}
+
+\begin{proposition}[Bradley and Vigneaux]
+The syntax category is the category of texts of Bradley and Vigneaux, with the same objects and homs, and its metric $\mathsf{M}$ is their text metric.
+So magnitude is an invariant of the syntax category: two models with the same $\mathsf{L}$ have the same magnitude function.
+The Yoneda embedding transposes the zeta matrix, and a matrix and its transpose have the same sum of inverse entries.
+So the representables of $\Lhat$ have the magnitude of $\mathsf{M}$.
+\lean{Bridges.EnrichedLanguageMagnitude.syntaxCategory_eq}
+\lean{Bridges.EnrichedLanguageMagnitude.magnitudeFunction_eq_of_syntaxCategory_eq}
+\lean{Bridges.EnrichedLanguageMagnitude.magnitude_representables}
+\end{proposition}
+
+\begin{proposition}[Wanderings, Section 6]
+The semantic distance of Rios-Sialer compares the copresheaves $\cond{-}{x}$ and $\cond{-}{y}$ by the log-ratio distance.
+For any two functions $f,g$ into $\unit$ this distance equals $-\ln\Chat(f,g)$.
+For representables it equals $d(y,x)$.
+It holds for non-representable copresheaves too, such as conjunctions and implications.
+The distance is zero exactly when $f\le g$ pointwise, so a conjunction $f\wprod g$ is at distance zero from $f$.
+\lean{Bridges.EnrichedLanguageWanderings.semanticDistance_eq_nl_funHom}
+\lean{Bridges.EnrichedLanguageWanderings.semanticDistance_eq_zero_iff}
+\lean{Bridges.EnrichedLanguageWanderings.semanticDistance_product_left}
+\end{proposition}
+
+\begin{theorem}[Transformers]
+A transformer with logits $\ell(a,-)$ at prompt $a$ gives a language model by the softmax, hence a syntax category and a semantic category.
+The softmax ignores a constant added to all logits of a prompt.
+For cutoff $N$, two transformers have the same syntax category exactly when their logits differ by a constant on every prompt $a$ with $|a|+2\le N$.
+The hom of $\Lhat$ between representables determines the syntax category, so it determines the logits up to these constants.
+If every logit moves by at most $\varepsilon$, every next-symbol probability changes by a factor of at most $e^{2\varepsilon}$.
+We prove the last bound for one step only.
+\lean{Bridges.EnrichedLanguageTransformer.syntaxCategory_eq_iff_logit_shift}
+\lean{Bridges.EnrichedLanguageTransformer.logit_shift_of_representable_hom_eq}
+\lean{Bridges.EnrichedLanguageTransformer.softmax_le_exp_two_mul}
+\end{theorem}
+
+\section{Errors in the paper and added hypotheses}\label{sec:el-errors}
+
+We call a statement wrong only when a Lean counterexample meets every hypothesis the paper states.
+
+\begin{counterexample}[Section 4.4, Cartesian closure]
+This is \cref{cex:el-adjunction}.
+The paper's step from representable to all copresheaves is invalid.
+We checked that the product $\wprod$ is the one of Lemma 4, that the constant functions are copresheaves, and that the syntax category of every language model has an object.
+The failure does not depend on the reading of $\wprod$: in a category with one object, the claim would say that truncated division is right adjoint to the minimum.
+\end{counterexample}
+
+\begin{counterexample}[Equation 8 holds on chains only]
+The paper writes $\cond{z}{y}\cond{y}{x}=\cond{z}{x}$ for all texts, and says the same of the composition inequality of $\mathsf{L}$ and of the triangle inequality of $\mathsf{M}$.
+For $y<x=z$ the left side is $0$ and the right side is $1$, and $d(x,y)+d(y,x)=\infty\ne0=d(x,x)$.
+The uniform model on $\{\mathrm{true},\mathrm{false}\}$ with cutoff $2$ is a concrete instance, with $y=\bot$ and $x=\bot\,\mathrm{true}$.
+The inequalities hold, so $\mathsf{L}$ is a category.
+The equation needs the hypothesis $x\le y\le z$.
+\lean{EnrichedLanguage.eq_eight_fails}
+\lean{EnrichedLanguage.triangle_not_equality}
+\end{counterexample}
+
+\begin{remark}[A wording point]
+In the proof of Lemma 5 the paper calls $C(c,d)\,a\le b$ and $C(c,d)\,\min\{a,e\}\le\min\{b,e\}$ equivalent.
+Only the forward direction holds, and only it is used.
+\lean{EnrichedLanguage.lemma5_step_not_equivalence}
+\end{remark}
+
+We added no hypotheses beyond the paper's.
+We replaced the paper's substring order by the prefix order of Bradley and Vigneaux, which agrees with it on texts that begin with $\bot$.
+We left out the maps through density operators of Section 2.2, because the paper does not define the category of density operators, and the applications of Section 6, because they make no mathematical claim.
