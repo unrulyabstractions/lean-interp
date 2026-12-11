@@ -1,0 +1,12 @@
+import LeanInterp.LearningInTheLimit.Basic
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
+/-!
+# Learning in the limit
+
+Li, Han, Jiang, Gao, "Contrastive Identification and Generation in the Limit" (arXiv 2605.06211),
+with the classical definitions of Gold, Angluin, and Kleinberg and Mullainathan.
+See `LeanInterp/LearningInTheLimit/STATUS.md`.
+-/
