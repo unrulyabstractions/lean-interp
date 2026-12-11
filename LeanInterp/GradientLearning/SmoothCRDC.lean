@@ -127,6 +127,64 @@ theorem reverse_fst (V W : Euclid) :
   rw [e, h]
   exact key.trans (by rw [hd])
 
+/-- **RD.3**: `R[π₁] = π₁ ; ι₁`. -/
+theorem reverse_snd (V W : Euclid) :
+    reverse (snd V W) = snd (V ⊗ W) W ≫ (lift 0 (𝟙 W) : W ⟶ V ⊗ W) := by
+  refine hom_ext_prod fun x w ↦ ?_
+  have h : (snd V W).toFun = ⇑(WithLp.sndL 2 ℝ V W) := rfl
+  rw [reverse_apply]
+  refine adjoint_eq_of_inner _ _ _ fun k ↦ ?_
+  have e : (snd (V ⊗ W) W ≫ (lift 0 (𝟙 W) : W ⟶ V ⊗ W)).toFun (WithLp.toLp 2 (x, w)) =
+      WithLp.toLp 2 ((0 : V), w) := rfl
+  have key : ⟪(WithLp.toLp 2 ((0 : V), w) : WithLp 2 (V × W)), k⟫_ℝ =
+      ⟪w, (WithLp.sndL 2 ℝ V W) k⟫_ℝ := by
+    rw [WithLp.prod_inner_apply]
+    simp
+  rw [e, h, ContinuousLinearMap.fderiv]
+  exact key
+
+/-- **RD.4**: `R[⟨f, g⟩] = (1 × π₀) ; R[f] + (1 × π₁) ; R[g]`. -/
+theorem reverse_lift (f : U ⟶ V) (g : U ⟶ W) :
+    reverse (lift f g) = (𝟙 U ⊗ₘ fst V W) ≫ reverse f + (𝟙 U ⊗ₘ snd V W) ≫ reverse g := by
+  refine hom_ext_prod fun u vw ↦ ?_
+  have hf := (differentiableAt f u).hasFDerivAt
+  have hg := (differentiableAt g u).hasFDerivAt
+  have hd : HasFDerivAt (lift f g).toFun
+      ((WithLp.prodContinuousLinearEquiv 2 ℝ V W).symm.toContinuousLinearMap ∘L
+        (fderiv ℝ f.toFun u).prod (fderiv ℝ g.toFun u)) u :=
+    (WithLp.prodContinuousLinearEquiv 2 ℝ V W).symm.hasFDerivAt.comp u (hf.prodMk hg)
+  rw [add_toLp, comp_apply, comp_apply, tensorHom_toLp, tensorHom_toLp, reverse_apply,
+    reverse_apply, reverse_apply]
+  refine adjoint_eq_of_inner _ _ _ fun k ↦ ?_
+  rw [hd.fderiv, inner_add_left, ContinuousLinearMap.adjoint_inner_left,
+    ContinuousLinearMap.adjoint_inner_left, WithLp.prod_inner_apply]
+  simp
+
+/-- **RD.4**: `R[!_A] = 0`. -/
+theorem reverse_toUnit (V : Euclid) : reverse (toUnit V) = 0 := by
+  refine hom_ext_prod fun v w ↦ ?_
+  have h : (toUnit V).toFun = fun _ ↦ 0 := rfl
+  simp [h]
+
+/-- **Smooth maps are a Cartesian reverse differential category** (Example 2.8), for the axioms
+RD.1 to RD.5. The reverse derivative is `R[f](x, w) = (D f(x))ᵀ w`. -/
+noncomputable def reverseDerivative : ReverseDerivative Euclid where
+  reverse := reverse
+  reverse_id := reverse_id
+  reverse_comp := reverse_comp
+  reverse_add := reverse_add
+  reverse_zero := reverse_zero
+  reverse_add_vector := reverse_add_vector
+  reverse_zero_vector := reverse_zero_vector
+  reverse_fst := reverse_fst
+  reverse_snd := reverse_snd
+  reverse_lift := reverse_lift
+  reverse_toUnit := reverse_toUnit
+
+/-- **Proposition 2.7 for smooth maps**: the functor `R : Smooth → Lens Smooth` sending `V` to
+`(V, V)` and `f` to `(f, R[f])`. -/
+noncomputable def rLens : Euclid ⥤ Lens Euclid := reverseDerivative.toReverseDerivativeCore.functor
+
 end SmoothCat
 
 end LeanInterp.GradientLearning
