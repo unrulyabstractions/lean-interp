@@ -852,7 +852,7 @@ Let $F$ send distributions to distributions and collapsed models to collapsed mo
 \item One round from $p$ samples a single name with probability $\sum_i p_i^m\ge n^{1-m}$.
 \item The run survives $k$ rounds with probability at most $(1-n^{1-m})^k$.
 It collapses with probability $1$, and $\E[\mathrm{GS}_k]\le(1-n^{1-m})^k$.
-\item The expected time to collapse is at most $n^{m-1}$ rounds.
+\item Every partial sum $\sum_{k<K}P(\text{the run survives }k\text{ rounds})$ is at most $n^{m-1}$, so the expected time to collapse is at most $n^{m-1}$ rounds.
 \end{enumerate}
 \lean{LeanInterp.BehaviorDynamics.sampleWeight_pointMass}
 \lean{LeanInterp.BehaviorDynamics.inv_pow_le_sum_pow}
@@ -870,7 +870,7 @@ For plain retraining \cref{thm:bd-retrain-fix} gives a faster rate.
 \paragraph{The xeno tilt.}
 The \textbf{stray reward} of name $i$ is its deviance from the default behavior of the refitted model itself.
 The \textbf{xeno refit} tilts $\hat p$ by the stray reward at strength $\beta$: $F(\hat p)_i\propto\hat p_i\,e^{\beta\,\partial_{\hat p}(i)}$.
-On two names the stray reward of a name is the share of the other name.
+On two names, scored one-hot, the stray reward of a name is the share of the other name.
 \lean{LeanInterp.BehaviorDynamics.strayReward}
 \lean{LeanInterp.BehaviorDynamics.strayReward_eq_localDeviance}
 \lean{LeanInterp.BehaviorDynamics.strayReward_twoNames}
@@ -881,7 +881,7 @@ On two names the stray reward of a name is the share of the other name.
 Let $m\ge1$.
 For every reward that may depend on the model, and every strength $\beta$:
 \begin{enumerate}
-\item the tilt keeps exactly the collapsed models collapsed;
+\item the tilt of $q$ is collapsed exactly when $q$ is;
 \item one round collapses with probability exactly $\sum_i p_i^m$, as plain retraining does;
 \item the conclusions of \cref{thm:bd-absorb} hold, so the run collapses with probability $1$ and $\E[\mathrm{GS}_k]\to0$.
 \end{enumerate}
@@ -897,14 +897,14 @@ Mixing at a positive rate never produces a collapsed model, so \cref{thm:bd-abso
 
 A tilt multiplies each share by a positive factor.
 It cannot give mass to a name with none, and it cannot take all the mass from a name with some.
-The tilt acts only through the next model.
+Whether a round collapses depends only on its sample, and the tilt changes only the model that later rounds sample from.
 We therefore posit that xenoreproduction can delay collapse but cannot prevent it.
 
 \begin{theorem}[The bounds are sharp]\label{thm:bd-xenosharp}
 Take two names, four samples, $\beta=2\ln 3$ and the uniform start.
 Every refitted model that is not collapsed has first share $1/4$, $1/2$ or $3/4$, and the xeno tilt sends each of them to $(1/2,1/2)$.
 The run survives $k$ rounds with probability exactly $(7/8)^k=(1-2^{1-4})^k$.
-The expected time to collapse is exactly $8=2^{4-1}$.
+The partial sums of the survival probabilities tend to $8$, so the expected time to collapse is exactly $8=2^{4-1}$.
 \lean{LeanInterp.BehaviorDynamics.xenoRefit_recenter_example}
 \lean{LeanInterp.BehaviorDynamics.xenoRefit_sample_cases}
 \lean{LeanInterp.BehaviorDynamics.xenoSharp_survival}
