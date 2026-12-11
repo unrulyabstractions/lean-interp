@@ -225,7 +225,8 @@ theorem poolPolicy_add_log_prior [Fintype Y] {P : Y → ℝ} (hpos : ∀ y, 0 < 
   funext y
   simp only [poolPolicy, hexp, tilt_eq, tiltNorm]
 
-/-- **The prior is the only difference.** For a base model `P` (any distribution), the
+/-- **On point interventions, the prior is the only difference.** For a base model `P` (any
+distribution), the
 trajectory-level tilt of `P` by a reward `r` equals the uniform pool policy with the same score
 and strength exactly when `P` is uniform. Proof idea: equal laws force `P` to be a constant
 `c`, and summing to one forces `c = 1 / |Y|`. -/
@@ -372,17 +373,18 @@ theorem expectation_sq_sub_eq [Finite Y] (Q : PMF Y) (b : Y → ℝ) (c : ℝ) :
   rw [expectation_sq_sub, expectation_sq_sub]
   ring
 
-/-- **The parallel-axis identity for deviance** (needs at least one axis). Under any model `Q`,
+/-- **The parallel-axis identity for deviance.** Under any model `Q`,
 the mean square deviance from its own default equals the mean square stray reward minus the
 square of the disruption score: `E_Q[∂_Q²] = E_Q[r_χ²] − ρ_s(Q)²`. This links the second moment
 in the divergence score (Eq. A.3) to the stray reward (Eq. A.7) and to the disruption (Eq. A.2).
 Proof idea: on each axis apply `expectation_sq_sub_eq` with `m` the new default and `c` the
-base default, then sum over the axes and divide by `n`. -/
-theorem meanSq_reoriented_eq [Finite Y]
-    (hn : 0 < n) (P Q : PMF Y) (B : BehaviorCharacterization Y n) :
+base default, then sum over the axes and divide by `n`. With no axes every term is `0`. -/
+theorem meanSq_reoriented_eq [Finite Y] (P Q : PMF Y) (B : BehaviorCharacterization Y n) :
     expectation Q (fun y => localDeviance Q B y ^ 2) =
       expectation Q (fun y => localDeviance P B y ^ 2) - disruptionScore P Q B ^ 2 := by
   have := Fintype.ofFinite Y
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [localDeviance, deviance, disruptionScore, rms]
   simp only [localDeviance, deviance, disruptionScore, rms_sq hn, orientation]
   have hdiv : ∀ f : Y → ℝ, expectation Q (fun y => f y / n) = expectation Q f / n := fun f => by
     simp only [div_eq_mul_inv, mul_comm _ (n : ℝ)⁻¹]

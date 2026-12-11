@@ -31,9 +31,10 @@ reward keeps rising (`strayReward_mean_mono`).
 * `four_disruption_lt_meanStray`: the inequality is strict at `β = 8 log 2`: `1/80 < 7/16`.
 * `disruption_not_monotone_in_beta`: **counterexample**. The disruption score of the
   trajectory-level reweighting is neither nondecreasing nor nonincreasing in `β`.
-* `meanSq_reoriented_sanity`: the hypothesis of `meanSq_reoriented_eq` holds here. The
-  disruption is positive, so the reoriented mean square deviance is strictly below the mean
-  square stray reward.
+* `disruption_not_monotone_not_antitone`: the same, stated with `Monotone` and `Antitone`.
+* `meanSq_reoriented_sanity`: `meanSq_reoriented_eq` is informative here. The disruption is
+  positive, so the reoriented mean square deviance is strictly below the mean square stray
+  reward.
 -/
 
 namespace LeanInterp.Bridges
@@ -164,13 +165,30 @@ theorem disruption_not_monotone_in_beta :
   · unfold fourBeta; gcongr; norm_num
   · unfold fourBeta; gcongr; norm_num
 
-/-- **Sanity check for `meanSq_reoriented_eq`.** Its hypothesis `0 < n` holds in the example
-(`n = 1`), and the disruption score there is positive. So the reoriented mean square deviance
-is strictly below the mean square stray reward. -/
+/-- **The counterexample with `Monotone` and `Antitone`.** As a function of `β`, the disruption
+score of the trajectory-level reweighting in the example is neither monotone nor antitone. -/
+theorem disruption_not_monotone_not_antitone :
+    let f : ℝ → ℝ := fun β =>
+      disruptionScore fourBase (tiltPMF fourBase (localDeviance fourBase fourScores) β) fourScores
+    ¬ Monotone f ∧ ¬ Antitone f := by
+  intro f
+  obtain ⟨h1, h2, h10, -, h12, h210, -, -⟩ := disruption_not_monotone_in_beta
+  have e : ∀ t, f (fourBeta t) = disruptionScore fourBase (fourTilt t) fourScores := fun _ => rfl
+  refine ⟨fun hm => ?_, fun ha => ?_⟩
+  · have := hm h210.le
+    rw [e, e, h2, h10] at this
+    norm_num at this
+  · have := ha h12.le
+    rw [e, e, h1, h2] at this
+    norm_num at this
+
+/-- **Sanity check for `meanSq_reoriented_eq`.** In the example (one axis) the disruption score
+is positive. So the reoriented mean square deviance is strictly below the mean square stray
+reward. -/
 theorem meanSq_reoriented_sanity :
     expectation (fourTilt 2) (fun y => localDeviance (fourTilt 2) fourScores y ^ 2) <
       expectation (fourTilt 2) (fun y => localDeviance fourBase fourScores y ^ 2) := by
-  rw [meanSq_reoriented_eq one_pos fourBase (fourTilt 2) fourScores,
+  rw [meanSq_reoriented_eq fourBase (fourTilt 2) fourScores,
     four_disruption_lt_meanStray.1]
   norm_num
 

@@ -76,9 +76,10 @@ Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Ts
 | Deviance from the reoriented default can fall under tilting | `reoriented_deviance_not_mono` | counterexample (clarifies a gap, not an error) |
 | Eq. A.6 is the unique maximizer of the KL-regularized score | `poolPolicy_isUniqueMaximizer` | theorem |
 | Eqs. A.6 and A.8 are one variational principle with different priors (uniform against base model) | `tilt_isUniqueMaximizer`, `poolPolicy_isUniqueMaximizer_of_tilt`, `trajectoryTilt_isUniqueMaximizer` | theorem |
-| Eq. A.8 is Eq. A.6 on the pool of point interventions, where `ρ_s` is the stray reward | `trajectory_eq_pointPool`, `disruptionScore_pointIntervention`, `tilt_eq_poolPolicy_iff` | theorem |
+| Eq. A.8 is Eq. A.6 on the pool of point interventions with the base model in place of the uniform prior, where `ρ_s` is the stray reward | `trajectory_eq_pointPool`, `disruptionScore_pointIntervention`, `tilt_eq_poolPolicy_iff` | theorem |
 | Disruption is at most the mean stray reward, `ρ_s ≤ E[r_χ]`; strict in an example; `ρ_s` not monotone in `β` | `disruptionScore_le_meanStray`, `four_disruption_lt_meanStray`, `disruption_not_monotone_in_beta` | theorem; counterexample |
-| `E_Q[∂_Q] ≤ 2 E_Q[r_χ]` and `E_Q[∂_Q²] = E_Q[r_χ²] − ρ_s²`; no clean relation for `ρ_b` | `expectedDeviance_le_two_meanStray`, `meanSq_reoriented_eq` | theorem |
+| `E_Q[∂_Q] ≤ 2 E_Q[r_χ]` and `E_Q[∂_Q²] = E_Q[r_χ²] − ρ_s²` | `expectedDeviance_le_two_meanStray`, `meanSq_reoriented_eq` | theorem |
+| Balance `ρ_b` under the tilt | none | not formalized (no clean relation found) |
 | RLHF homogenizes as `β → 0` when `B` is constant on the argmax set | `tendsto_gibbsPolicy_argmax`, `gibbs_homogenizes`, `limit_expectedDeviance_eq_zero_iff`, `tendsto_profileEntropy_gibbs` | theorem |
 | At fixed `β > 0` there is no exact homogenization | `expectedDeviance_gibbs_eq_zero_iff` | theorem |
 | Policy entropy need not fall as `β` falls | `entropy_not_monotone_in_beta` | counterexample (the paper does not claim monotonicity) |

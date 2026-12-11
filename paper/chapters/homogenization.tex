@@ -617,8 +617,9 @@ The law of that trajectory is Eq.~A.8.
 
 So the trajectory level is the distribution level with $\lambda_s=1$, the other weights zero, and one point intervention per trajectory.
 On this pool the prior is the remaining change.
+The pool does not contain the base model itself unless the base model is a point mass.
 
-\begin{proposition}[The prior is the only difference]
+\begin{proposition}[On point interventions, the prior is the only difference]
 The tilt of the base model equals the uniform pool policy with the same score exactly when the base model is uniform.
 For a base model with full support, the tilt at strength $\tau$ equals the uniform pool policy at strength $\tau$ with the score $r_\chi(y)+\tau^{-1}\log P(y)$.
 \lean{Bridges.tilt_eq_poolPolicy_iff}
@@ -652,6 +653,7 @@ A strong tilt splits its mass between them.
 The new default then returns toward the base default.
 The mean stray reward still rises with $\beta$ (\cref{thm:hom-tilt-mono}).
 \lean{Bridges.disruption_not_monotone_in_beta}
+\lean{Bridges.disruption_not_monotone_not_antitone}
 \end{counterexample}
 
 The divergence score $\rho_d$ (Eq.~A.3) measures deviance from the new default $\dflt{Q}$.
@@ -662,7 +664,7 @@ For every reweighting $Q$ of the base model,
 \[
   \E_Q[\dev_Q]\;\le\;\E_Q[r_\chi]+\rho_s(Q)\;\le\;2\,\E_Q[r_\chi].
 \]
-With at least one axis, $\E_Q[\dev_Q^2]=\E_Q[r_\chi^2]-\rho_s(Q)^2$.
+Moreover $\E_Q[\dev_Q^2]=\E_Q[r_\chi^2]-\rho_s(Q)^2$.
 \lean{Bridges.expectedDeviance_le_two_meanStray}
 \lean{Bridges.meanSq_reoriented_eq}
 \end{proposition}
