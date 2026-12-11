@@ -36,7 +36,7 @@ free-convex-set case of `Conv(∆(M) ⊗ ℝ, ℝ)`.
 | **The greedy composite converges to `V*`** (HS Intro, Sec. 4.3) | `tendsto_greedyChain` | `OptimalValue.lean` | proved |
 | `V^π ≤ V*` for every policy; the greedy policy of `V*` attains `V*` | `value_le_optimalValue`, `value_greedyPolicy_optimalValue` | `OptimalValue.lean` | proved |
 | Sanity: chain has `V* = (1, 2)`, strictly above `(2/3, 4/3)` | `chain_optimalValue`, `chain_value_lt_optimalValue` | `OptimalValue.lean` | proved |
-| Every `K(ℓ)` is affine in `V`; the optimality operator is not (concrete form of HS2 Sec. 5: policy improvement is not `K` of an optic) | `StochOptic.costate_isAffine`, `chain_optimalityOperator_not_affine`, `chain_not_costate` | `Affinity.lean` | proved on the two-state chain; the paper's currying argument is not formalized |
+| Every `K(ℓ)` is affine in `V`; the optimality operator is not (concrete form of HS2 Sec. 5 for the value-valued max operator on one chain; the paper's `argmax` returns a policy, which we do not treat) | `StochOptic.costate_isAffine`, `chain_optimalityOperator_not_affine`, `chain_not_costate` | `Affinity.lean` | proved on the two-state chain; the paper's currying argument is not formalized |
 | Example 5 (gridworld), one value-improvement step computed exactly | `gridworld_value_improvement` | `Gridworld.lean` | proved |
 | State-action optic `λ ; π : S × A ⟶ S × A`, flipped order (HS Sec. 5); `K(λ ; π)(q) = λ # π # q` | `stateActionOptic`, `qBackup`, `costate_stateActionOptic` | `QLearning.lean` | proved |
 | `Q^π` of `Common.MDP` is the fixed point of the Q-backup (`qValue_eq_reward_add_next`) | `qBackup_qValue` | `QLearning.lean` | proved |
@@ -63,8 +63,9 @@ a different answer from the printed one under the paper's own rules.
   improvement (equation (2)) then gives `V'(0,0) = U(0,0,↑) + β V(0,0) = 1 + β`, because up
   from the corner stays in the corner. The paper says the step "differs with `V` only at
   `(0,1) ↦ β`" and Figure 1 shows the corner staying at `1`. Lean computes the whole step:
-  `gridworld_value_improvement` and `gridworld_corner_changes`. The claim holds if the corner is
-  made absorbing with no further reward, which the text does not say. Adversarial check: the
+  `gridworld_value_improvement` and `gridworld_corner_changes`. The claim holds if the corner is a
+  terminal state whose value is frozen at `1` and never backed up (an absorbing corner with
+  reward `0` still gives `β` there), which the text does not say. Adversarial check: the
   coordinates `(i, j)` are read as (column, row), the only reading under which the paper's
   `(0,1) ↦ β` and `(1,0) ↦ ←` are both correct; the corner value `1 + β` does not depend on it.
 * **Tie-breaking in Example 5's policy improvement (not an error).** The claim that the improved

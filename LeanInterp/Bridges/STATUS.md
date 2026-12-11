@@ -511,8 +511,9 @@ All bridges are in `DStoch`.
 (arXiv:2206.04547), formalized in `LeanInterp/ValueIterationOptics`. TorchLean's operators are
 ported in `External/TorchLean/MDP.lean`. `BV` and the text MDP are as in the reinforcement
 learning section above. The optics take the discount `β` as an argument, so the text MDP is
-covered at `β = 1`. Names in the first two tables are in `LeanInterp.Bridges`; names in the last
-two are in `TextMagnitude`.
+covered at `β = 1`. Names in the first table are in `LeanInterp.Bridges`; names in the second are in
+`TextMagnitude`; the third mixes `ValueIterationOptics.StochOptic.*`, `TextMagnitude` and
+`LeanInterp.Bridges`, and each name says which.
 
 ### HS optics and TorchLean
 
@@ -553,7 +554,7 @@ two are in `TextMagnitude`.
 | The forward kernel of the text backup optic (any `β`) is BV's step kernel; of the `n`-fold composite, `DStoch.iterate p.stepKernel n`; at `n = N` it is Proposition 2.9's `π(- given x)` on `T(x)` | `forwardKernel_textBackupOptic`, `forwardKernel_pow_textBackupOptic`, `forwardKernel_pow_textBackupOptic_cutoff` | `ValueIterationOpticsLLMPolicyChannel.lean` | proved |
 | Uniform model on `Bool`, `N = 3`: the forward pass of the `3`-fold composite sends `⊥` to `⊥ true †` with probability `1/9` | `textForwardPass_sanity` | `ValueIterationOpticsLLMPolicyChannel.lean` | sanity check |
 | A concrete lens of `ValueIterationOptics` is a morphism of `GradientLearning.Lens (Type u)`; composition and identities agree | `toGradientLens`, `toGradientLens_comp`, `toGradientLens_id` | `ValueIterationOpticsGradientLens.lean` | proved (`rfl`) |
-| `ValueIterationOptics.StochOptic` versus lenses of `GradientLearning` (random forward pass and affine real feedback, against deterministic lenses in a cartesian category) | none | none | analogy only, not proved: stochastic optics are not morphisms of `Lens (Type u)`; only the deterministic part (`ValueIterationOptics.Lens`) is bridged | |
+| `ValueIterationOptics.StochOptic` versus lenses of `GradientLearning` (random forward pass and affine real feedback, against deterministic lenses in a cartesian category) | none | none | analogy only, not proved: stochastic optics are not morphisms of `Lens (Type u)`; only the deterministic part (`ValueIterationOptics.Lens`) is bridged |
 
 Not stated: that `E[R]` is the only fixed point of the reward-free backup that equals `R` on
 terminal texts. The composites above are evaluated only from the guess `0` (with reward) and the

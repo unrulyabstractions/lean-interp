@@ -55,4 +55,4 @@ built in a finite MDP that meets every printed hypothesis.
 
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
-| Hedges and Rodríguez Sakamoto | Example 5 and Figure 1 omit the reward the agent collects again when it bumps into the wall of the corner. One value-improvement step changes the corner from `1` to `1 + β`, not only the cell `(0,1)`. The claim holds if the corner is absorbing with no further reward, which the text does not state. | `gridworld_value_improvement`, `gridworld_corner_changes` | [Findings](../LeanInterp/ValueIterationOptics/STATUS.md#findings) |
+| Hedges and Rodríguez Sakamoto | Example 5 and Figure 1 omit the reward the agent collects again when it bumps into the wall of the corner. One value-improvement step changes the corner from `1` to `1 + β`, not only the cell `(0,1)`. The claim holds if the corner is a terminal state whose value is frozen at `1`, which the text does not state. | `gridworld_value_improvement`, `gridworld_corner_changes` | [Findings](../LeanInterp/ValueIterationOptics/STATUS.md#findings) |

@@ -304,7 +304,7 @@ Lean computes the whole step: the corner becomes $1+\disc$, the cell below it be
 \end{example}
 
 Figure 1 of HS keeps the corner at $1$.
-That reading makes the corner absorbing with no further reward, which the text does not state.
+That reading makes the corner a terminal state whose value stays frozen at $1$, which the text does not state.
 We record the difference in \cref{sec:vio-closing}.
 
 \section{Value iteration with policy improvement}\label{sec:vio-optimal}
@@ -569,7 +569,7 @@ We do not quotient optics by a change of residual, and we do not formalize their
 \paragraph{An inconsistency in Example 5.}
 \Cref{ex:vio-grid} computes the gridworld step under the rules stated in the text.
 The printed claim and Figure 1 leave the corner at $1$, and the rules give $1+\disc$.
-The claim is true if the corner is absorbing with no further reward.
+The claim is true if the corner is terminal with its value frozen at $1$. An absorbing corner with reward $0$ still gives $\beta$.
 The example also tacitly needs ties in the policy-improvement step to resolve to the action $\uparrow$.
 With the first maximizer in the listed order $\{\leftarrow,\rightarrow,\uparrow,\downarrow\}$, the improved policy would change in many more cells than the one the paper names.
 \lean{LeanInterp.ValueIterationOptics.gridworld_corner_changes}

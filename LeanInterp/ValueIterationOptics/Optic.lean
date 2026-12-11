@@ -76,6 +76,7 @@ def id : RealAffine := ⟨0, 1⟩
 /-- **Composition** `(f ∘ g)(r) = f(g(r))`. Its constant is `f.const + f.slope * g.const`. -/
 def comp (f g : RealAffine) : RealAffine := ⟨f.const + f.slope * g.const, f.slope * g.slope⟩
 
+/-- The identity affine map acts as the identity. -/
 @[simp] theorem id_apply (r : ℝ) : id.apply r = r := by simp [apply, id]
 
 /-- Composing affine maps composes their action. -/

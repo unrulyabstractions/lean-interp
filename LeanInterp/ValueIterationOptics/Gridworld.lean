@@ -15,7 +15,7 @@ with the lens of Section 4.1 and find a second cell that changes.
 
 **Plain intuition.** In the corner, moving up bumps into the wall, so the agent stays in the
 corner and collects the reward again. The backup is `U + β V = 1 + β · 1`. The paper's figure
-keeps the corner at `1`. That reading treats the corner as absorbing with no further reward, which
+keeps the corner at `1`. That reading treats the corner as a terminal state whose value is frozen at `1`, which
 the text does not say.
 
 Coordinates are `(column, row)`, with `(0, 0)` at the top left and `↑` decreasing the row. This
