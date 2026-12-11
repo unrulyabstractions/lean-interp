@@ -4,6 +4,7 @@
 % Local notation for this chapter.
 \providecommand{\argmax}{\operatorname{argmax}}
 \providecommand{\Fork}{F_{\delta}}                  % number of forking steps
+\providecommand{\GS}{\mathrm{GS}}                  % Gini-Simpson index
 \providecommand{\base}{p}                           % base rate of a behavior
 \providecommand{\piref}{\pi_{\mathrm{ref}}}                  % reference model
 \setlength{\emergencystretch}{3em}
@@ -200,6 +201,199 @@ Let $\Omega=\{H,T\}^2$ with uniform $P$, and let $b$ be ``both flips are heads''
 The prefix at time $1$ is the first flip, and at time $2$ it is both flips.
 Then $\base=\tfrac14$, the forking mass is $\tfrac3{16}=\base(1-\base)$, and at $\delta=\tfrac14$ the bound on the expected number of forking steps is $3$.
 \lean{LeanInterp.BehaviorDynamics.twoFlips_forking}
+\end{example}
+
+\section{Where diversity is lost along one generation}\label{sec:bd-fork-loss}
+
+\leanfile{BehaviorDynamics/ForkLocalization.lean}
+
+\Cref{thm:bd-forking} follows one behavior.
+A characterization has several axes, and we now ask where along one generation the diversity of its outcomes is lost.
+The question is hard.
+Diversity is a property of the whole tree of continuations, and a decoder reads one prefix at a time.
+We show that the loss is a sum of squared jumps, that a few large jumps carry it, and that a one-step lookahead measures it.
+
+Fix a characterization $B:\Omega\to\unit^n$.
+The \textbf{pull} $M_t(y)\in\unit^n$ is the conditional expectation of $B$ given $\mathrm{pre}_t(y)$, axis by axis.
+At time $0$ it is the prompt's default $\mathbf p=\E[B]$.
+Every axis of the pull is a martingale.
+We measure diversity by the \textbf{Gini-Simpson index} $\GS(\mathbf m)=1-\sum_i m_i^2$.
+The \textbf{jump} of step $t$ on the text $y$ is $M_{t+1}(y)-M_t(y)$, with Euclidean length $\|M_{t+1}(y)-M_t(y)\|$.
+\lean{LeanInterp.Homogenization.pullProcess}
+\lean{LeanInterp.Homogenization.giniSimpson}
+\lean{LeanInterp.BehaviorDynamics.stepSq}
+\lean{LeanInterp.BehaviorDynamics.stepSize}
+
+\begin{theorem}[Gini-Simpson budget]\label{thm:bd-gs-budget}
+If every axis of $M$ is a martingale, then for every $t$
+\[
+  \E[\GS(M_t)]-\E[\GS(M_{t+1})]=\E\|M_{t+1}-M_t\|^2 .
+\]
+Under the standing hypotheses, the pull satisfies
+\[
+  \GS(\mathbf p)-\E[\GS(B)]=\sum_{t<N}\E\|M_{t+1}-M_t\|^2 .
+\]
+Under a one-hot characterization $\E[\GS(B)]=0$, so the generation spends all of $\GS(\mathbf p)$.
+The squared jump is $n$ times the squared dimension-normalized step, so this budget is $n$ times the deviance budget of Eq.~B.32.
+\lean{LeanInterp.BehaviorDynamics.expected_giniSimpson_fall}
+\lean{LeanInterp.BehaviorDynamics.giniSimpson_loss_eq_sum}
+\lean{LeanInterp.BehaviorDynamics.pull_giniSimpson_budget}
+\lean{LeanInterp.BehaviorDynamics.pull_giniSimpson_budget_oneHot}
+\lean{LeanInterp.BehaviorDynamics.stepSq_eq_mul_rms_sq}
+\end{theorem}
+
+We write $\E[\GS(M_t)]=1-\sum_i\E[M_{t,i}^2]$.
+On each axis the cross term $\E[(M_{t+1,i}-M_{t,i})M_{t,i}]$ vanishes, so the fall of $\E[M_{t,i}^2]$ is the expected squared step.
+The falls telescope.
+
+\begin{definition}[Forking and quiet steps]\label{def:bd-fork-quiet}
+Fix $\delta\in\R$.
+Step $t$ is \textbf{forking} on $y$ when $\|M_{t+1}(y)-M_t(y)\|\ge\delta$ and \textbf{quiet} otherwise.
+Over the first $N$ steps, $L_{\mathrm{fork}}$ and $L_{\mathrm{quiet}}$ are the expected sums of the squared jumps on forking and on quiet steps.
+The \textbf{quiet travel} $T_{\mathrm{quiet}}$ is the expected sum of the lengths of the quiet jumps.
+$Q_\delta$ is the expected number of quiet steps, and $\Fork$ is the number of forking steps.
+\lean{LeanInterp.BehaviorDynamics.forkingLoss}
+\lean{LeanInterp.BehaviorDynamics.quietLoss}
+\lean{LeanInterp.BehaviorDynamics.quietTravel}
+\lean{LeanInterp.BehaviorDynamics.quietMass}
+\lean{LeanInterp.BehaviorDynamics.vecForkCount}
+\end{definition}
+
+\begin{theorem}[The loss sits on forking steps]\label{thm:bd-fork-loss}
+Let $P$ be a probability vector and $L=\sum_{t<N}\E\|M_{t+1}-M_t\|^2$.
+Then $L=L_{\mathrm{fork}}+L_{\mathrm{quiet}}$ and
+\[
+  L_{\mathrm{quiet}}\le\delta\,T_{\mathrm{quiet}}\le\delta^2Q_\delta\le\delta^2N .
+\]
+So $L_{\mathrm{fork}}\ge L-\delta^2Q_\delta\ge L-N\delta^2$, where $Q_\delta=N-\E[\Fork]$.
+For the pull of a one-hot characterization, $L_{\mathrm{fork}}\ge\GS(\mathbf p)-N\delta^2$.
+\lean{LeanInterp.BehaviorDynamics.forkingLoss_add_quietLoss}
+\lean{LeanInterp.BehaviorDynamics.quietLoss_le_travel}
+\lean{LeanInterp.BehaviorDynamics.travel_le_quietMass}
+\lean{LeanInterp.BehaviorDynamics.quietMass_add_forkCount}
+\lean{LeanInterp.BehaviorDynamics.forkingLoss_ge}
+\lean{LeanInterp.BehaviorDynamics.pull_forkingLoss_ge}
+\end{theorem}
+
+A quiet jump is shorter than $\delta$.
+Its square is at most $\delta$ times its length, and its length is at most $\delta$.
+The theorem needs no sign on $\delta$: for $\delta\le0$ every step forks.
+
+\begin{theorem}[Few forking steps]\label{thm:bd-fork-count}
+For $\delta>0$ and every process, $\E[\Fork]\le\sum_{t<N}\E\|M_{t+1}-M_t\|^2/\delta^2$.
+For the pull under the standing hypotheses,
+\[
+  \E[\Fork]\le\frac{\sum_ip_i(1-p_i)}{\delta^2}.
+\]
+Assume also that $\sum_iB_i(y)^2\le1$ for every $y$, as for a one-hot characterization.
+Then $\E[\Fork]\le\GS(\mathbf p)/\delta^2$.
+With one axis the first bound on the pull is \cref{thm:bd-forking}.
+\lean{LeanInterp.BehaviorDynamics.expected_vecForkCount_le_sum_sq}
+\lean{LeanInterp.BehaviorDynamics.pull_sum_stepSq_le}
+\lean{LeanInterp.BehaviorDynamics.expected_pullForkCount_le}
+\lean{LeanInterp.BehaviorDynamics.expected_pullForkCount_le_giniSimpson}
+\lean{LeanInterp.BehaviorDynamics.sum_score_sq_le_of_oneHot}
+\lean{LeanInterp.BehaviorDynamics.vecForkCount_fin_one}
+\end{theorem}
+
+\begin{counterexample}[The Gini-Simpson bound needs short score vectors]\label{cex:bd-gs-bound}
+Take two fair flips with two axes that score $1$ on every text.
+Every standing hypothesis holds.
+The pull never moves, so no step forks.
+The prompt's default is $(1,1)$ and $\GS(\mathbf p)=-1$, so the bound $\GS(\mathbf p)/\delta^2$ fails at $\delta=1$.
+The bound $\sum_ip_i(1-p_i)/\delta^2=0$ still holds.
+\lean{LeanInterp.BehaviorDynamics.giniSimpson_bound_needs_small_scores}
+\end{counterexample}
+
+We therefore posit that the diversity of one generation is decided on a few forking steps.
+
+\section{Locating forking steps at decoding time}\label{sec:bd-fork-detector}
+
+\leanfile{BehaviorDynamics/ForkDetector.lean}
+
+\Cref{thm:bd-fork-loss} says that the loss sits on a few steps.
+We now show that the expected loss of the next step is computable at each prefix.
+The computation needs the next-token distribution and the defaults of the children.
+
+\begin{definition}[Local loss at a fork]\label{def:bd-local-loss}
+A fork has branches $b$ with weights $w_b$ that add up to $1$ and defaults $c_b$ after them.
+The default before the fork is $m=\sum_bw_bc_b$, the fork default of Appendix~B.8.
+The \textbf{local loss} of the fork is $L(w,c)=\sum_bw_b\|c_b-m\|^2$.
+\lean{LeanInterp.Homogenization.forkDefault}
+\lean{LeanInterp.BehaviorDynamics.nextStepLoss}
+\end{definition}
+
+\begin{proposition}[Local loss, Gini-Simpson and forking magnitude]\label{prop:bd-local-loss}
+At every fork, $\GS(m)-\sum_bw_b\GS(c_b)=L(w,c)$.
+Let $w$ and every $c_b$ be probability vectors, and let $m_i>0$ for every axis $i$.
+With the forking magnitude $\Delta(b)=\KL{c_b}{m}$ of Eq.~B.26,
+\[
+  L(w,c)\le2\sum_bw_b\,\Delta(b)\le2\,\Shannon(w).
+\]
+\lean{LeanInterp.BehaviorDynamics.giniSimpson_sub_sum_eq}
+\lean{LeanInterp.BehaviorDynamics.giniSimpson_jensen_gap}
+\lean{LeanInterp.BehaviorDynamics.sum_sq_sub_le_two_mul_klDiv}
+\lean{LeanInterp.BehaviorDynamics.nextStepLoss_le_two_mul_forkingMagnitude}
+\lean{LeanInterp.BehaviorDynamics.nextStepLoss_le_two_mul_entropy}
+\end{proposition}
+
+The identity expands the square and uses $\sum_bw_bc_b=m$.
+The first inequality is Pinsker's inequality with $\|x\|_2\le\|x\|_1$.
+The second is $\Delta(b)\le-\ln w_b$ of Appendix~B.8.
+The forking magnitude of the paper is a relative entropy, and the local loss is a squared distance.
+The two differ, and the proposition bounds one by the other.
+A next token of low entropy gives a small local loss.
+
+On a prefix filtration, the \textbf{children} of the prefix $\mathrm{pre}_t(y)$ are the prefixes $\mathrm{pre}_{t+1}(z)$ of the texts $z$ that extend it.
+The \textbf{next-token probability} $\pi(s)$ of a child $s$ is the mass of the texts through $s$ divided by the mass of the texts through $\mathrm{pre}_t(y)$.
+\lean{LeanInterp.BehaviorDynamics.children}
+\lean{LeanInterp.BehaviorDynamics.childProb}
+\lean{LeanInterp.BehaviorDynamics.sum_childProb}
+
+\begin{theorem}[The local formula]\label{thm:bd-local-formula}
+Let every axis of $M$ be a martingale and $P$ have full support.
+Let $c(s)$ be the value of $M_{t+1}$ on the texts through the child $s$.
+Then at the prefix of $y$
+\begin{align*}
+  M_t(y)&=\sum_s\pi(s)\,c(s),\\
+  \E\bigl[\|M_{t+1}-M_t\|^2\given\mathrm{pre}_t\bigr](y)&=\sum_s\pi(s)\,\|c(s)-M_t(y)\|^2
+    =\GS(M_t(y))-\sum_s\pi(s)\,\GS(c(s)).
+\end{align*}
+The expected squared jump of step $t$ is the average of these local losses over the prefixes of length $t$.
+\lean{LeanInterp.BehaviorDynamics.eq_sum_childProb_smul}
+\lean{LeanInterp.BehaviorDynamics.condExp_stepSq_eq_children}
+\lean{LeanInterp.BehaviorDynamics.local_giniSimpson_loss}
+\lean{LeanInterp.BehaviorDynamics.expected_stepSq_eq_condExp}
+\end{theorem}
+
+We group the texts of a prefix by the child they pass through.
+The martingale property makes the prefix the weighted mean of its children.
+\Cref{prop:bd-local-loss} then gives the second form.
+A detector can therefore run at decoding time.
+At each prefix, the detector takes the next-token distribution and the children's defaults and returns the local loss.
+It needs no rollout beyond one step once the children's defaults are known.
+We therefore posit that forking steps can be flagged during decoding with a one-step lookahead.
+
+\begin{example}[The toy tree of Fig.~B.14]\label{ex:bd-fork-toy}
+The three steps lose $\tfrac{10773}{2000000}$, $\tfrac{20349}{200000}$ and $\tfrac{483}{10000}$ of Gini-Simpson diversity in expectation.
+Their sum is $\GS(\mathbf p)=\tfrac{310863}{2000000}\approx0.155$.
+The second step, the token after \texttt{don't}, carries more than half.
+It is the position of the largest forking magnitude in Table~B.5.
+The local losses are $\tfrac{10773}{2000000}$ at the prompt, $0$ after \texttt{block}, $\tfrac{2907}{20000}\approx0.145$ after \texttt{don't} and $\tfrac{23}{50}=0.46$ after \texttt{don't block}.
+At \texttt{don't} the children are $\top$ and \texttt{block}, with $\pi=\tfrac{17}{20}$ and $\tfrac{3}{20}$.
+The local formula gives $\GS(\texttt{don't})-\tfrac{3}{20}\GS(\texttt{don't block})=\tfrac{2907}{20000}$.
+This value matches the local loss after \texttt{don't}.
+The detector flags \texttt{don't block} most strongly.
+That prefix has probability $0.105$, so the expected loss concentrates one step earlier.
+At $\delta=\tfrac1{10}$ the loss on forking steps is positive by \cref{thm:bd-fork-loss}.
+\lean{LeanInterp.Bridges.FigB14.toy_stepSq_positions}
+\lean{LeanInterp.Bridges.FigB14.toy_giniSimpson_budget}
+\lean{LeanInterp.Bridges.FigB14.toy_forking_step}
+\lean{LeanInterp.Bridges.FigB14.toy_local_losses}
+\lean{LeanInterp.Bridges.FigB14.toy_detector_dont}
+\lean{LeanInterp.Bridges.FigB14.toy_children_defaults}
+\lean{LeanInterp.Bridges.FigB14.toy_dont_fork}
+\lean{LeanInterp.Bridges.FigB14.toy_forkingLoss_pos}
 \end{example}
 
 \section{Spontaneous misalignment}\label{sec:bd-maximal}

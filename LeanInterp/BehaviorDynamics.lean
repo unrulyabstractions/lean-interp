@@ -9,6 +9,9 @@ import LeanInterp.BehaviorDynamics.XenoTies
 import LeanInterp.BehaviorDynamics.Abstraction
 import LeanInterp.BehaviorDynamics.Retraining
 import LeanInterp.BehaviorDynamics.RetrainingFixation
+import LeanInterp.BehaviorDynamics.ForkLocalization
+import LeanInterp.BehaviorDynamics.ForkDetector
+import LeanInterp.BehaviorDynamics.ForkToyTree
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -31,6 +34,8 @@ folder for the list of results and their status.
 * `Abstraction`: an interpretability bound on how far interventions alter a behavior (Theorem 5).
 * `Retraining`, `RetrainingFixation`: retraining on the model's own samples shrinks the
   Gini-Simpson index by exactly `1 - 1/m` per round, and fixes the model on one name.
+* `ForkLocalization`, `ForkDetector`, `ForkToyTree`: the Gini-Simpson diversity of one generation
+  is lost on a few forking steps, and a one-step lookahead locates them.
 
 Instances of the common object, and the bridge to the categorical Lyapunov library, are in
 `Bridges/BehaviorDynamics.lean` and `Bridges/BehaviorDynamicsLyapunov.lean`.

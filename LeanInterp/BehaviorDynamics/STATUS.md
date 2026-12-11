@@ -77,6 +77,29 @@ one-round operator `retrainStep`. `GS = giniSimpson = 1 - ∑ pᵢ²`.
 | Counterexample: exponent `k` at round `k` (`≤ (m/2)(1-1/m)^k GS` for `P(p_k not fixed)`) fails at `m = 2`, `k = 1`, fair pair (`1/2 > 1/4`) | `retrain_notFixed_exceeds_round_exponent` | counterexample to the stronger form |
 | Sanity: `m = 2`, fair pair, `E[GS(p₁)] = 1/4`; hypotheses non-degenerate | `retrain_fairPair`, `retrain_hypotheses`, `retrainFixation_hypotheses` | sanity check |
 
+## Where diversity is lost along one generation
+
+Files `ForkLocalization.lean`, `ForkDetector.lean`, `ForkToyTree.lean`. The pull `M_t` is the
+vector of defaults of Homogenization (`pullProcess`), `GS(m) = 1 - ∑ᵢ mᵢ²` is `giniSimpson`, and a
+step is `δ`-forking when `‖M_{t+1} - M_t‖ ≥ δ` (Euclidean norm).
+
+| Result | Lean | Status |
+|---|---|---|
+| One step: `E[GS(M_t)] - E[GS(M_{t+1})] = E‖M_{t+1} - M_t‖²` for any vector martingale | `expected_giniSimpson_fall`, `giniSimpson_loss_eq_sum` | proved |
+| Budget for the pull: `GS(p) - E[GS(B)] = ∑_t E‖ΔM_t‖²`; `= GS(p)` one-hot; `n` times the deviance budget | `pull_giniSimpson_budget`, `pull_giniSimpson_budget_oneHot`, `stepSq_eq_mul_rms_sq` | proved |
+| Localization: `L = L_fork + L_quiet`, `L_quiet ≤ δ T_quiet ≤ δ² Q_δ ≤ δ² N`, so `L_fork ≥ L - δ² Q_δ ≥ L - N δ²` | `forkingLoss_add_quietLoss`, `quietLoss_le_travel`, `travel_le_quietMass`, `quietMass_add_forkCount`, `quietMass_le`, `forkingLoss_ge` | proved, any `δ`, `P` a probability vector |
+| Localization for the pull, one-hot: `L_fork ≥ GS(p) - N δ²` | `pull_forkingLoss_ge` | proved |
+| Number of forking steps (vector Chebyshev) `E[F_δ] ≤ ∑_t E‖ΔM_t‖²/δ²`; with one axis it is `forkCount` | `expected_vecForkCount_le_sum_sq`, `vecForkCount_fin_one` | proved |
+| `E[F_δ] ≤ ∑ᵢ pᵢ(1-pᵢ)/δ²` for scores in `[0,1]` (generalizes `expected_forkCount_le`) | `pull_sum_stepSq_le`, `expected_pullForkCount_le` | proved |
+| `E[F_δ] ≤ GS(p)/δ²` when `∑ᵢ Bᵢ(y)² ≤ 1` for every `y` (one-hot included) | `expected_pullForkCount_le_giniSimpson`, `sum_score_sq_le_of_oneHot` | proved |
+| `E[F_δ] ≤ GS(p)/δ²` fails without `∑ᵢ Bᵢ(y)² ≤ 1`: two axes always `1`, `GS(p) = -1`, no forks | `giniSimpson_bound_needs_small_scores` | counterexample |
+| Fork identity: `GS(m) - ∑_b w_b GS(c_b) = ∑_b w_b ‖c_b - m‖²` for `m = ∑ w_b c_b` | `giniSimpson_sub_sum_eq`, `giniSimpson_jensen_gap`, `nextStepLoss` | proved |
+| Relation to `forkingMagnitude` (B.26): the definitions differ (KL against squared distance); `nextStepLoss ≤ 2 ∑_b w_b Δ(b) ≤ 2 H(w)` | `sum_sq_sub_le_two_mul_klDiv`, `nextStepLoss_le_two_mul_forkingMagnitude`, `nextStepLoss_le_two_mul_entropy` | proved, needs `w`, `c_b` probability vectors and the parent default `> 0` on every axis |
+| Local formula on a prefix filtration: `M_t(y) = ∑_s π(s) c(s)`, `E[‖ΔM_t‖² ∣ pre_t] = ∑_s π(s)‖c(s) - M_t(y)‖² = GS(M_t(y)) - ∑_s π(s) GS(c(s))` | `children`, `childProb`, `sum_childProb`, `eq_sum_childProb_smul`, `condExp_stepSq_eq_children`, `local_giniSimpson_loss` | proved, full support; `c` the children's values (`hc`) |
+| Expected loss of step `t` is the average local loss | `expected_stepSq_eq_condExp` | proved |
+| Fig. B.14 toy tree: step losses `10773/2000000`, `20349/200000`, `483/10000`, sum `GS = 310863/2000000`; step 2 (token after `don't`) carries more than half | `FigB14.toy_stepSq_positions`, `toy_giniSimpson_budget`, `toy_forking_step` | proved, exact |
+| Toy tree local losses: prompt `10773/2000000`, `block` `0`, `don't` `2907/20000`, `don't block` `23/50`; children of `don't` and `π = 17/20, 3/20`; fork hypotheses; `L_fork > 0` at `δ = 1/10` | `toy_local_losses`, `toy_detector_dont`, `toy_children_defaults`, `toy_dont_fork`, `toy_forkingLoss_pos` | sanity check |
+
 ## Instances and bridges
 
 | Item | Lean | Status |
