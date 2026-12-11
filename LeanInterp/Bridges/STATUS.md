@@ -301,3 +301,27 @@ Barbarossa, *Abstraction networks* (`AbstractionNetworks`). The shared linear SC
 | Zhu's micro model with query `Do(X)` is an LT parametrized query model; plugging the state of `do(X ~ rho)` gives the outcome distribution `sigma >> Y`, and with the aggregation as readout the point mass at `x̄` | `zhuDoModel`, `solution_doIntervention`, `plugState_zhuDoModel`, `plugState_zhuDoModel_aggregate` | `ProbabilisticModels.lean` | proved; the model `zhuDoModel` does not depend on the SCM or noise, because `do(X := x)` fixes the whole micro state |
 | Non-degenerate instance: Zhu's three-state example | `plugState_zhuDoModel_sixthThirdHalf` | `ProbabilisticModels.lean` | sanity check |
 | Zhu's stochastic intervention is not an LT concrete Do-query: its state is not sharp | `zhu_state_not_sharp` | `ProbabilisticModels.lean` | counterexample |
+
+## Transformer language models (`LeanInterp.ResidualLM`)
+
+`ResidualLM` (in `Common/LanguageModel.lean`) is a transformer with a residual stream: an
+embedding, `depth` layers that each read the stream prefix and write a vector at the current
+position, and a linear unembedding followed by a softmax. `Geiger` is Geiger et al., *Causal
+abstraction*. `BV` is Bradley and Vigneaux. Names are in `Bridges.LLMTextMagnitude` and
+`Bridges.LLMGeiger`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| The stream at position `i` reads only positions up to `i` (causal masking); logits are the unembedding of the embedding plus the writes of each layer | `ResidualLM.stage_congr`, `ResidualLM.logits_eq_sum_writes` | `Common/LanguageModel.lean` | proved |
+| A transformer is a BV language model, with next-symbol law the softmax of the logits | `toLanguageModel`, `toLanguageModel_next` | `LLMTextMagnitude.lean` | proved |
+| The map forgets the internals: equal logits give equal BV models | `toLanguageModel_eq_of_logits_eq` | `LLMTextMagnitude.lean` | proved |
+| BV's one-step probability and text distance are read off the logits (a surprisal) | `prob_extend_eq_softmax`, `dist_extend_eq`, `nextProb_eq_nextProb_iff` | `LLMTextMagnitude.lean` | proved |
+| Two BV models that agree on the prompts between `x` and `y` give the same `π(y given x)` and `d(x, y)` | `prob_congr`, `dist_congr` | `LLMTextMagnitude.lean` | proved |
+| Non-degenerate instance: a one-layer model over a one-token alphabet | `exampleModel_logits_token`, `exampleModel_token_more_likely` | `LLMTextMagnitude.lean` | sanity check |
+| The internals are a Geiger causal model: variables are token inputs, stream vectors per layer and position, and the logits; mechanisms are the layers; acyclic with a unique solution under the prompt intervention, which is the transformer's run | `Var`, `causalModel`, `isRecursive_causalModel`, `solve_intervene_prompt`, `solve_logits` | `LLMGeigerModel.lean` | proved |
+| Activation patching of a whole layer from a source prompt gives the source's logits, so the stream at any layer is a bottleneck | `patch_layer_logits`, `patch_layer_nextProb` | `LLMGeigerMethods.lean` | proved |
+| Steering the last stream vector by `v` adds `unembed v` to the logits and multiplies the odds of `c` over `c'` by `exp (u c - u c')` | `steer_last_logits`, `steer_last_odds` | `LLMGeigerMethods.lean` | proved (token variables are not steerable: their `Add` is `fun a _ => a`) |
+| If the abstraction onto an algorithm is exact at a prompt, the logits are the algorithm's decoded output | `logits_eq_decode_of_exactAt` | `LLMGeigerAbstraction.lean` | proved |
+| Two transformers with exact abstractions onto the same algorithm and input have the same next-symbol law there; if exact at every prompt between `x` and `y`, the same text distance `d(x, y)` | `nextProb_eq_of_exactAt`, `dist_eq_of_exactAt` | `LLMGeigerAbstraction.lean` | proved; local to the prompts where the abstraction is exact |
+| Non-degenerate instance: a transformer is an exact abstraction of itself under the identity alignment | `exactAt_self` | `LLMGeigerAbstraction.lean` | sanity check |
+

@@ -9,6 +9,8 @@ import LeanInterp.Bridges.WanderingsZhuAuditEdit
 import LeanInterp.Bridges.WanderingsNetworks
 import LeanInterp.Bridges.CausalModels
 import LeanInterp.Bridges.ProbabilisticModels
+import LeanInterp.Bridges.LLMTextMagnitude
+import LeanInterp.Bridges.LLMGeiger
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -59,4 +61,12 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   causal model; "the probability of `y` given `x`" is an abstract query; a coarsening of texts is a
   downward abstraction exactly when the step kernel is lumpable; Zhu et al.'s stochastic
   intervention is Lorenz and Tull's `Do(X)` with a state plugged in, and that state is not sharp.
+* `LLMTextMagnitude`: a transformer (`LeanInterp.ResidualLM`) is a Bradley and Vigneaux language
+  model whose next-symbol law is the softmax of its logits, so their text category and magnitude
+  apply; models that agree on the prompts between two texts give them the same distance.
+* `LLMGeiger` (split into `LLMGeigerModel`, `LLMGeigerMethods`, `LLMGeigerAbstraction`): the
+  internals of a transformer are a Geiger causal model with activations as variables and layers
+  as mechanisms; patching a whole layer gives the source's logits; steering the last vector
+  multiplies next-symbol odds by a fixed factor; an exact abstraction onto an algorithm fixes the
+  next-symbol law, and the text distance on the intervals where it is exact.
 -/
