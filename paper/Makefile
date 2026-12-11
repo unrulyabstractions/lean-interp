@@ -24,4 +24,6 @@ chapter:
 clean:
 	rm -rf build/aux build/run.* build/*.log build/chapter-*.pdf
 
-.PHONY: all chapter clean
+# build/main.pdf is phony: the PDF is committed, so after a checkout or rebase it can look newer
+# than the chapters and make would skip a real change. Every run builds in a fresh folder anyway.
+.PHONY: all chapter clean build/main.pdf
