@@ -34,5 +34,8 @@ ACT 2024). See `STATUS.md` in this folder for the list of results and their stat
   `V*` dominates every policy.
 * `Affinity`: every costate map of an optic is affine in `V`, the optimality operator of the
   two-state chain is not (Section 5 of the second paper).
+* `QLearning`, `TDTargets`: Section 5 of the first paper. State-action value iteration as the
+  flipped composite `λ ; π`, the greedy step, the sample targets of SARSA and Q-learning, and the
+  SARSA parametrised lens of the second paper.
 * `Gridworld`: Example 5 computed. One value-improvement step changes two cells, not one.
 -/

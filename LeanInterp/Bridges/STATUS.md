@@ -552,6 +552,8 @@ two are in `TextMagnitude`.
 | The forward kernel of an optic (forward pass, residual forgotten) is functorial: identity, composition, `n`-fold power is `DStoch.iterate` | `StochOptic.forwardKernel`, `forwardKernel_id`, `forwardKernel_comp`, `forwardKernel_pow` | `ValueIterationOpticsLLMPolicyChannel.lean` | proved |
 | The forward kernel of the text backup optic (any `β`) is BV's step kernel; of the `n`-fold composite, `DStoch.iterate p.stepKernel n`; at `n = N` it is Proposition 2.9's `π(- given x)` on `T(x)` | `forwardKernel_textBackupOptic`, `forwardKernel_pow_textBackupOptic`, `forwardKernel_pow_textBackupOptic_cutoff` | `ValueIterationOpticsLLMPolicyChannel.lean` | proved |
 | Uniform model on `Bool`, `N = 3`: the forward pass of the `3`-fold composite sends `⊥` to `⊥ true †` with probability `1/9` | `textForwardPass_sanity` | `ValueIterationOpticsLLMPolicyChannel.lean` | sanity check |
+| A concrete lens of `ValueIterationOptics` is a morphism of `GradientLearning.Lens (Type u)`; composition and identities agree | `toGradientLens`, `toGradientLens_comp`, `toGradientLens_id` | `ValueIterationOpticsGradientLens.lean` | proved (`rfl`) |
+| `ValueIterationOptics.StochOptic` versus lenses of `GradientLearning` (random forward pass and affine real feedback, against deterministic lenses in a cartesian category) | none | none | analogy only, not proved: stochastic optics are not morphisms of `Lens (Type u)`; only the deterministic part (`ValueIterationOptics.Lens`) is bridged | |
 
 Not stated: that `E[R]` is the only fixed point of the reward-free backup that equals `R` on
 terminal texts. The composites above are evaluated only from the guess `0` (with reward) and the

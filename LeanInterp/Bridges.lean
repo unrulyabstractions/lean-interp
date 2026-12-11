@@ -24,6 +24,7 @@ import LeanInterp.Bridges.ExternalTorchLean
 import LeanInterp.Bridges.ValueIterationOpticsTorchLeanTerminal
 import LeanInterp.Bridges.ValueIterationOpticsLLMPolicy
 import LeanInterp.Bridges.ValueIterationOpticsLLMPolicyChannel
+import LeanInterp.Bridges.ValueIterationOpticsGradientLens
 import LeanInterp.Bridges.RewardHackingOccupancy
 import LeanInterp.Bridges.BayesianLensesLorenzTull
 import LeanInterp.Bridges.BayesianLensesTextMagnitude
@@ -130,6 +131,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   but not of the backup with reward; `N` rounds of the optic composite compute the expected
   output reward; the forward pass of the composite is the iterated step channel of Proposition
   2.9.
+* `ValueIterationOpticsGradientLens`: the concrete lenses of value iteration are the lenses of
+  `Lens (Type u)` in `GradientLearning`, with the same composition and identities.
 * `RewardHackingOccupancy`: the shared MDP's occupancy measure, rescaled by `1 - γ`, is a
   probability vector on state-action pairs whose mean of a reward is `(1 - γ)` times the
   expected return, so Laidlaw et al.'s Theorem 5.1 applies to policies of a finite MDP.
