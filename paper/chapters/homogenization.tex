@@ -741,6 +741,230 @@ This resembles the distinction in reward hacking between a proxy and a true obje
 We state it as an analogy and prove no link.
 
 
+\section{Ideal properties of a behavior characterization}\label{sec:hom-ideal}
+
+\leanfile{Homogenization/AxisProperties.lean}
+
+The paper lets stakeholders choose the axes of $\Beh$, and Section~5 warns that a duplicated or negated axis changes the profile.
+We ask which properties the axes should have.
+Two candidates are natural: linearly independent axes and uncorrelated axes.
+This section is not a claim of the paper.
+We prove that the first is too weak, that the second depends on the model, and we propose two statistics that do not see how the axes are encoded.
+
+\paragraph{Re-encodings.}
+We write $b_i(y)=\Beh(y)_i$ for axis $i$.
+To \textbf{permute} the axes is to ask the same questions in another order.
+To \textbf{duplicate} axis $k$ is to append a copy of $b_k$ as axis $n+1$.
+To \textbf{negate} axis $k$ is to replace $b_k$ by $1-b_k$.
+\lean{Homogenization.permuteAxes}
+\lean{Homogenization.duplicateAxisAt}
+\lean{Homogenization.negateAxisAt}
+
+\subsection{Linear and affine independence}
+
+\begin{definition}[Linear and affine independence of the axes]
+The axes are \textbf{linearly independent} when the functions $b_1,\dots,b_n$ on responses are linearly independent.
+They are \textbf{affinely independent} on a set $S$ of responses when $1,b_1,\dots,b_n$, restricted to $S$, are linearly independent.
+We take $S$ to be the support of the model.
+\lean{Homogenization.LinearlyIndependentAxes}
+\lean{Homogenization.AffinelyIndependentAxes}
+\end{definition}
+
+\begin{proposition}[Linear independence admits a negated copy]
+If $b$ takes two different values, then $b$ and $1-b$ are linearly independent.
+A duplicated axis is linearly dependent.
+\lean{Homogenization.negateAxis_linearlyIndependent}
+\lean{Homogenization.duplicateAxis_not_linearlyIndependent}
+\end{proposition}
+\begin{proof}
+If $s\,b+t\,(1-b)=0$, then $(s-t)\,b+t=0$.
+Two different values of $b$ force $s=t$, and then $t=0$.
+\end{proof}
+
+\begin{theorem}[Affine independence excludes copies]
+Let $S$ be nonempty.
+The axes are affinely independent on $S$ exactly when no axis equals $c+\sum_{j\neq i}a_j b_j$ on $S$.
+In particular, if $b_i=\alpha+\beta\,b_j$ on $S$ for some $j\neq i$, the axes are not affinely independent.
+This excludes duplicates, negations and affine rescalings.
+\lean{Homogenization.affinelyIndependentAxes_iff}
+\lean{Homogenization.not_affinelyIndependentAxes_of_affine_copy}
+\lean{Homogenization.negateAxis_not_affinelyIndependent}
+\end{theorem}
+\begin{proof}
+A nontrivial relation $g_0+\sum_j g_j b_j=0$ with some $g_i\neq0$ solves for $b_i$.
+If every $g_j$ is zero, then $g_0=0$ because $S$ is nonempty.
+\end{proof}
+Two indicator axes on three responses are affinely independent, so the notion is not vacuous.
+\lean{Homogenization.indicatorAxes_affinelyIndependent}
+
+\subsection{Uncorrelated axes}
+
+\leanfile{Homogenization/AxisCovariance.lean}
+
+\begin{definition}[Covariance and independence of axes]
+Under a response distribution $P$, the \textbf{covariance} of two axes is $\operatorname{Cov}_P(f,g)=\E_P[(f-\E_P f)(g-\E_P g)]$.
+The \textbf{covariance matrix} $\Sigma_P(\Beh)$ collects the covariances of all pairs of axes.
+Two axes are \textbf{independent} under $P$ when $\E_P[\varphi(f)\,\psi(g)]=\E_P[\varphi(f)]\,\E_P[\psi(g)]$ for all real functions $\varphi,\psi$.
+\lean{Homogenization.covariance}
+\lean{Homogenization.covarianceMatrix}
+\lean{Homogenization.AxesIndependent}
+\end{definition}
+
+Independent axes are uncorrelated: we take $\varphi$ and $\psi$ to be the centering maps.
+\lean{Homogenization.covariance_eq_zero_of_axesIndependent}
+Being uncorrelated is a property of the axes together with $P$.
+We show three problems with it.
+
+\begin{proposition}[A homogenized model decorrelates everything]
+If $P$ is a point mass, every covariance is zero.
+\lean{Homogenization.covarianceMatrix_pure}
+\end{proposition}
+
+\begin{counterexample}[Tilting creates correlation]
+Take the four corners of the unit square as responses, with the uniform distribution.
+Axis $1$ is the first coordinate and axis $2$ the second.
+They are independent, so their covariance is $0$.
+Tilt the model by the reward $b_1 b_2$ with strength $\ln 2$, as in Eq.~A.8.
+The tilted distribution is $(1/5,1/5,1/5,2/5)$, and the covariance becomes $2/5-(3/5)^2=1/25$.
+\lean{Homogenization.cornerAxes_independent}
+\lean{Homogenization.tilt_correlates_axes}
+\end{counterexample}
+
+\begin{proposition}[A symmetric axis and its centered square]
+Let the distribution of $b$ under $P$ be symmetric about $1/2$.
+Then $b$ and $4(b-1/2)^2$ have covariance $0$.
+\lean{Homogenization.covariance_centered_square}
+\end{proposition}
+\begin{proof}
+Symmetry gives $\E[b]=1/2$ and $\E[(b-1/2)^3]=0$, and the covariance equals $4\,\E[(b-1/2)^3]$.
+\end{proof}
+
+\begin{counterexample}[Uncorrelated is not independent]
+On three equally likely responses, let $b_1=(0,1/2,1)$ and $b_2=4(b_1-1/2)^2=(1,0,1)$.
+The two axes have covariance $0$.
+With $\varphi(x)=x^2$ and $\psi(x)=x$ we get $\E[b_1^2 b_2]=1/3$ but $\E[b_1^2]\,\E[b_2]=5/18$.
+So the axes are not independent.
+\lean{Homogenization.symmetricAxes_uncorrelated}
+\lean{Homogenization.centeredSquare_not_independent}
+\end{counterexample}
+
+\subsection{Invariances of the paper's statistics}
+
+\begin{theorem}[Negating and permuting axes]
+Negating one axis leaves the deviance of every response unchanged, and with it the expected deviance and its variance.
+Permuting the axes leaves the deviance, the expected deviance, its variance and the profile entropy unchanged.
+\lean{Homogenization.localDeviance_negateAxisAt}
+\lean{Homogenization.expectedDeviance_negateAxisAt}
+\lean{Homogenization.localDeviance_permuteAxes}
+\lean{Homogenization.expectedDeviance_permuteAxes}
+\lean{Homogenization.profileEntropy_permuteAxes}
+\end{theorem}
+\begin{proof}
+Negation flips the sign of one orientation coordinate, and the RMS sees only squares.
+A permutation reorders the terms of each sum.
+\end{proof}
+
+\begin{counterexample}[Negation moves the profile entropy]
+On four equally likely responses, let $b_1$ and $b_2$ indicate two different responses.
+The default is $(1/4,1/4)$ and the profile entropy is $\ln 2$.
+Negating $b_1$ gives the default $(3/4,1/4)$, whose profile entropy is strictly below $\ln 2$.
+\lean{Homogenization.negate_changes_profileEntropy}
+\end{counterexample}
+
+\begin{theorem}[Duplicating an axis]
+Let $n\ge1$ and let $\orient_k(y)$ be the orientation of $y$ on axis $k$.
+After duplicating axis $k$, the squared deviance becomes $\bigl(n\,\dev(y)^2+\orient_k(y)^2\bigr)/(n+1)$.
+The deviance is unchanged exactly when $\orient_k(y)^2=\dev(y)^2$.
+\lean{Homogenization.localDeviance_duplicateAxisAt_sq}
+\lean{Homogenization.localDeviance_duplicateAxisAt_eq_iff}
+\end{theorem}
+With one axis the condition always holds, as in the previous subsection.
+With two axes it fails.
+In the example above, the first response has orientation $(3/4,-1/4)$, so $\orient_1^2=9/16$ while $\dev^2=5/16$.
+Duplicating $b_1$ changes its deviance.
+\lean{Homogenization.duplicate_changes_deviance}
+
+\subsection{Covariance rank as an effective number of axes}
+
+\begin{definition}[Covariance rank]
+The \textbf{covariance rank} of $\Beh$ under $P$ is the rank of $\Sigma_P(\Beh)$.
+It counts the directions in which the behavior vector varies.
+\lean{Homogenization.covarianceRank}
+\end{definition}
+
+\begin{theorem}[The covariance rank ignores the encoding]
+Duplicating, negating or permuting axes leaves the covariance rank unchanged.
+The covariance rank is $0$ exactly when every response in the support scores the default.
+With $n\ge1$ this happens exactly when the expected deviance is $0$.
+\lean{Homogenization.covarianceRank_duplicateAxisAt}
+\lean{Homogenization.covarianceRank_negateAxisAt}
+\lean{Homogenization.covarianceRank_permuteAxes}
+\lean{Homogenization.covarianceRank_eq_zero_iff}
+\lean{Homogenization.covarianceRank_eq_zero_iff_expectedDeviance}
+\end{theorem}
+\begin{proof}
+An affine re-encoding $\Beh\mapsto A\Beh+c$ maps $\Sigma$ to $A\Sigma A^{\top}$.
+Each of the three re-encodings has a matrix $A$ with a left inverse $L$, and then $\Sigma=L(A\Sigma A^{\top})L^{\top}$.
+So both matrices have the same rank.
+A covariance matrix is zero exactly when every variance is zero.
+\end{proof}
+The even split on two responses has covariance rank $1$, and so does its duplicate.
+Its effective number of axes $e^{H}$ moves from $1$ to $2$.
+\lean{Homogenization.evenSplit_covarianceRank}
+\lean{Homogenization.evenSplit_duplicate_covarianceRank}
+
+\subsection{Whitened deviance}
+
+\leanfile{Homogenization/AxisWhitening.lean}
+
+The deviance weighs every axis equally, so a re-encoding that mixes axes changes it.
+We measure the orientation in the metric of a fixed reference distribution instead.
+
+\begin{definition}[Whitened deviance]
+Fix a reference distribution $P_0$ whose covariance matrix $\Sigma_0$ is positive definite.
+Let $d$ be the default behavior of the distribution $P$ under study.
+The \textbf{whitened deviance} of a response is
+\[
+  \dev_w(y)=\sqrt{(\Beh(y)-d)^{\top}\,\Sigma_0^{-1}\,(\Beh(y)-d)}.
+\]
+\lean{Homogenization.whitenedDeviance}
+\lean{Homogenization.behaviorWhitenedDeviance}
+\end{definition}
+
+\begin{theorem}[Affine invariance of the whitened deviance]
+Let $A$ be invertible and replace $\Beh$ by $A\Beh+c$.
+Then $\Sigma_0$ becomes $A\Sigma_0A^{\top}$ and $d$ becomes $Ad+c$, and the whitened deviance of every response is unchanged.
+Negating and permuting axes are instances.
+If $\Sigma_0$ is positive definite, the whitened deviance is zero exactly at the default.
+\lean{Homogenization.whitenedDeviance_affine}
+\lean{Homogenization.whitenedDeviance_negateAxisAt}
+\lean{Homogenization.whitenedDeviance_permuteAxes}
+\lean{Homogenization.whitenedNorm_eq_zero_iff}
+\end{theorem}
+\begin{proof}
+We have $(A\Sigma_0A^{\top})^{-1}=A^{-\top}\Sigma_0^{-1}A^{-1}$, and the factors $A$ cancel in the quadratic form.
+\end{proof}
+
+\begin{example}[Two correlated axes]
+On three equally likely responses, let $b_1=(0,1,1)$ and $b_2=(0,0,1)$.
+Then $\Sigma_0=\begin{psmallmatrix}2/9&1/9\\1/9&2/9\end{psmallmatrix}$, which is positive definite and not diagonal.
+The first response has orientation $(-2/3,-1/3)$ and whitened deviance $\sqrt2$.
+The shear $\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}$ keeps this value.
+\lean{Homogenization.stairAxes_covarianceMatrix}
+\lean{Homogenization.stairAxes_posDef}
+\lean{Homogenization.stairAxes_whitenedDeviance}
+\lean{Homogenization.stairAxes_shear_whitenedDeviance}
+\end{example}
+
+\begin{openproblem}[Duplication and whitening]
+Duplicating an axis makes the covariance matrix singular, so the whitened deviance is not defined for the duplicate.
+A version with a pseudo-inverse should be invariant under duplication.
+We have not proved it.
+\end{openproblem}
+
+We therefore posit that the ideal axes are affinely independent on the support, and that encoding-free statistics such as the covariance rank and the whitened deviance should accompany the profile entropy and the deviance.
+
+
 \section{Gaps and proposed readings}\label{sec:hom-gaps}
 
 We found no printed equation that is false.
