@@ -118,7 +118,7 @@ theorem xenoObjective_anchoredScore {P : Y → ℝ} {φ : Y → Fin n → ℝ} {
   rw [xenoObjective_eq, xenoObjective_eq, sum_mul_anchoredScore hq]
   ring
 
-/-- **The anchored tilt is the unique anchored maximizer**). Let the base `P₀` be a
+/-- **The anchored tilt is the unique anchored maximizer.** Let the base `P₀` be a
 distribution with full support, let `β > 0`, and let `ν` be a multiplier whose tilt
 `P₀ exp(β r + ν · φ) / Z` meets the anchor constraint `E[φ] = μ`. Then this tilt maximizes
 `E_q[r] − (1/β) KL(q ‖ P₀)` over all anchored distributions `q`, and it is the only anchored

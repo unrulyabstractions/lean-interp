@@ -218,6 +218,17 @@ theorem anchorThree_expectedDeviance_strictMono :
     exact anchorThree_ratio_strictMono (by norm_num) (by norm_num)
   · rw [anchorThree_expectedDeviance]; norm_num
 
+/-- **Sanity check for `anchored_no_overshoot`.** The example meets every hypothesis: the base
+has full support and `Q_β` is anchored xeno-reproduction at every `β > 0`. So the disruption is
+`0`, and the expected deviance never falls below `9/100` and never falls as `β` rises. -/
+theorem anchorThree_no_overshoot :
+    (∀ β, 0 < β → disruptionScore baseThree (anchorThreePMF β) anchorThree = 0) ∧
+    (∀ β, 0 < β → expectedDeviance baseThree anchorThree ≤
+      expectedDeviance (anchorThreePMF β) anchorThree) ∧
+    MonotoneOn (fun β => expectedDeviance (anchorThreePMF β) anchorThree) (Set.Ioi 0) :=
+  anchored_no_overshoot baseThree baseThree_ne_zero anchorThree
+    fun _ hβ => anchorThree_isAnchoredXeno hβ
+
 end Anchored
 
 /-! ### The plain tilt overshoots -/

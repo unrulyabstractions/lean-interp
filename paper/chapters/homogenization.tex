@@ -1422,7 +1422,8 @@ So $\E_\beta[\dev_\beta]$ rises strictly and $\E_\beta[\dev_\beta^2]$ falls stri
 
 \begin{openproblem}[One axis]
 With one axis, $\E_\beta[\dev_\beta^2]$ is nondecreasing along anchored xeno-reproduction.
-The derivative in $\beta$ is a covariance that is nonnegative when three responses carry the mass.
+We have an unformalized argument for three responses.
+There the derivative in $\beta$ is a covariance of two convex functions of the score, and it is nonnegative.
 \lean{Bridges.OneAxisAnchoredMeanSqMonotone}
 \end{openproblem}
 
@@ -1454,7 +1455,7 @@ A binary anchor freezes the model.
 \lean{Bridges.evenSplit_augmented_linearIndependent}
 \lean{Bridges.tenth_anchored_frozen}
 
-We then contend that anchoring needs more responses than axes plus one.
+We then contend that an anchor on independent features needs more responses than axes plus one.
 
 \subsection{Where does the anchored model end?}
 
@@ -1493,6 +1494,7 @@ The anchored model converges to this solution.
 
 \begin{table}[ht]
 \centering\small
+\renewcommand{\arraystretch}{1.6}
 \begin{tabular}{lcc}
 \toprule
  & \Cref{ex:hom-anchored-three} & \Cref{cex:hom-anchored-meansq} \\

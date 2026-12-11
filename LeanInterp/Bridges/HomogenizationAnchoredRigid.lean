@@ -135,7 +135,7 @@ end Rigid
 
 section Binary
 
-/-- **The binary multiplier exists**). On two responses with different scores on
+/-- **The binary multiplier exists.** On two responses with different scores on
 one axis, the multiplier `ν = β (r(false) − r(true)) / (φ(true) − φ(false))` makes the exponent
 `β r + ν φ` constant, so the anchored tilt is the base itself. -/
 theorem binary_anchoredTilt_eq_self {P : Bool → ℝ} (hP : IsProbabilityVector P) (r : Bool → ℝ)
@@ -151,7 +151,7 @@ theorem binary_anchoredTilt_eq_self {P : Bool → ℝ} (hP : IsProbabilityVector
     field_simp
     ring
 
-/-- **A binary anchor freezes the model** (results 1(b) and 3). Let the base have full support
+/-- **A binary anchor freezes the model.** Let the base have full support
 on two responses with different scores on one axis. For every reward `r` and every `β > 0`, the
 base is an anchored maximizer, and every anchored maximizer is the base. -/
 theorem binary_anchored_frozen {P : Bool → ℝ} (hP : IsProbabilityVector P)
@@ -216,6 +216,17 @@ theorem tenth_base_isAnchoredXeno (β : ℝ) : IsAnchoredXeno baseTenth evenSpli
   exact base_isAnchoredMaximizer _ evenSplit_augmented_linearIndependent
     (isProbabilityVector_pmf baseTenth) β
 
+/-- **Sanity check for `anchoredMaximizer_eq_base`.** Its hypotheses hold for the binary
+example: the augmented features of `evenSplit` are independent, and any anchored maximizer of
+`baseTenth` is the base. -/
+theorem tenth_anchoredMaximizer_eq_base {β : ℝ} {Q : PMF Bool}
+    (hQ : IsAnchoredXeno baseTenth evenSplit β Q) :
+    (fun y => (Q y).toReal) = fun y => (baseTenth y).toReal := by
+  unfold IsAnchoredXeno at hQ
+  rw [defaultBehavior_eq_sum] at hQ
+  exact anchoredMaximizer_eq_base evenSplit_augmented_linearIndependent
+    (isProbabilityVector_pmf baseTenth) hQ
+
 end Binary
 
 /-! ### Existence of the multiplier: a symmetric case -/
@@ -224,7 +235,7 @@ section Symmetric
 
 variable {Y : Type*} [Fintype Y] {n : ℕ}
 
-/-- **Symmetry anchors the plain tilt**). Let a permutation `σ` of the responses
+/-- **Symmetry anchors the plain tilt.** Let a permutation `σ` of the responses
 preserve the base and the reward, and reflect each feature about its target:
 `φ(σ y) = 2 μ − φ(y)`. Then the plain tilt `P₀ exp(β r) / Z` has feature mean `μ`, so the
 multiplier `ν = 0` works. -/
