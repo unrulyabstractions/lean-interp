@@ -1,11 +1,15 @@
 name: Lean Action CI
 
+# Agents push to main many times an hour, so a run per push floods the inbox with
+# failure emails from runs that a later push cancels or overtakes. The full build
+# runs once a day on main, on pull requests, and by hand.
 on:
-  push:
+  schedule:
+    - cron: "0 7 * * *"
   pull_request:
   workflow_dispatch:
 
-# A newer push to the same branch cancels the run still in progress.
+# A newer run on the same branch cancels the run still in progress.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
