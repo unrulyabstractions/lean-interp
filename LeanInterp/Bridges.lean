@@ -1,4 +1,5 @@
 import LeanInterp.Bridges.WanderingsGeiger
+import LeanInterp.Bridges.WanderingsGeigerInterchange
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -13,4 +14,7 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `WanderingsGeiger`: Geiger et al.'s exact transformations and constructive abstractions are
   exactly the strict Wanderings interpretations; the observational residual under the discrete
   metric is `0` or `1` accordingly.
+* `WanderingsGeigerInterchange`: interchange interventions and activation patching are Wanderings
+  edits; interchange intervention accuracy is `1` exactly when the interchange study has zero
+  defect.
 -/
