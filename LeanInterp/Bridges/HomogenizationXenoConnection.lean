@@ -6,13 +6,21 @@ import LeanInterp.Bridges.HomogenizationTilt
 Appendix A of the homogenization paper defines xeno-reproduction twice.
 
 * **Distribution level** (Eq. A.6). Draw an intervention `w` from a pool with probability
-  `π(w) ∝ exp(τ ρ_χ(w))`. The score `ρ_χ` (Eq. A.5) adds a balance term `ρ_b` (Eq. A.1), a
-  disruption term `ρ_s` (Eq. A.2), a divergence term `ρ_d` (Eq. A.3) and a constraint `γ_c`.
+  `π(w) ∝ exp(τ ρ_χ(w))`. The score is `ρ_χ = λ_b ρ_b + λ_s ρ_s + λ_d ρ_d + λ_c γ_c`
+  (Eq. A.5) with tunable weights `λ`. The **balance** `ρ_b` (Eq. A.1) is the entropy of the
+  profile of the new default. The **disruption** `ρ_s` (Eq. A.2) is how far the default moves
+  from the base default. The **divergence** `ρ_d` (Eq. A.3) combines the mean and the variance
+  of the deviance from the new default. The **constraint** `γ_c` (Eq. A.4) rewards or penalizes
+  chosen axes.
 * **Trajectory level** (Eq. A.8). Reweight the base model:
   `P(y | x, w) ∝ P(y | x, w₀) exp(β r_χ(y))`, where the stray reward `r_χ` (Eq. A.7) is the
-  deviance of `y` from the base default behavior.
+  deviance of `y` from the base default behavior. In Lean the stray reward is
+  `localDeviance P B`, the deviance from the default of the base model `P`.
 
-This file proves how the two are connected.
+The paper calls `τ` and `β` temperatures. Both multiply the score, so a larger value gives a
+sharper tilt. `RLForLLM` uses the reciprocal `1 / τ` as its KL strength.
+
+We prove how the two definitions are connected.
 
 1. **One variational principle.** For any prior with full support, the tilt
    `prior · exp(T · score) / Z` is the unique maximizer of `E_q[score] − (1/T) KL(q ‖ prior)`
@@ -23,21 +31,24 @@ This file proves how the two are connected.
    outputs that trajectory. Its disruption score `ρ_s` is exactly the stray reward of the
    trajectory (`disruptionScore_pointIntervention`). The two-stage draw (intervention, then
    trajectory) of the distribution-level tilt with the base prior is the trajectory-level tilt
-   (`trajectory_eq_pointPool`). The only change is the prior. A uniform prior gives the same law
-   exactly when the base model is uniform (`tilt_eq_poolPolicy_iff`). Otherwise the base prior
-   is absorbed as the extra score `(1/τ) log P(y | x, w₀)` (`poolPolicy_add_log_prior`).
+   (`trajectory_eq_pointPool`). On this pool only the disruption term counts. The other change
+   is the prior. A uniform prior gives the same law exactly when the base model is uniform
+   (`tilt_eq_poolPolicy_iff`). Otherwise we absorb the base prior into the extra score
+   `(1/τ) log P(y | x, w₀)` (`poolPolicy_add_log_prior`).
 3. **Score link.** For any reweighting `Q` of the base model, the disruption score is at most
    the mean stray reward under `Q`: `ρ_s(Q) ≤ E_Q[r_χ]` (`disruptionScore_le_meanStray`). This
-   is Jensen's inequality for the norm of Eq. 8. No constant is needed, because the disruption
-   score and the deviance use the same dimension-normalized norm. A strict example and the
-   failure of monotonicity in `β` are in `HomogenizationXenoExample.lean`.
+   is Jensen's inequality for the norm of Eq. 8. The bound `ρ_s ≤ C · E_Q[r_χ]` holds with
+   `C = 1`, because the disruption score and the deviance use the same norm. A strict example
+   and the failure of monotonicity in `β` are in `HomogenizationXenoExample.lean`.
 4. **Divergence.** The deviance from the reoriented default is at most the stray reward plus
    the disruption, so at most twice the mean stray reward (`expectedDeviance_le_two_meanStray`).
    In mean square there is an exact identity: `E_Q[∂_Q²] = E_Q[r_χ²] − ρ_s(Q)²`
-   (`meanSq_reoriented_eq`).
+   (`meanSq_reoriented_eq`). It fixes the second moment of the deviance in `ρ_d`. The variance
+   also needs `E_Q[∂_Q]²`, which we only bound.
 
-The balance score `ρ_b` has no clean relation to the tilt: it depends on the profile of the
-new default, which the tilt moves in no fixed direction. We do not formalize it here.
+We find no clean relation between the tilt and the balance score `ρ_b`. The balance depends on
+the profile of the new default. The tilt moves that profile in no fixed direction. We do not
+formalize it here.
 -/
 
 namespace LeanInterp.Bridges
@@ -51,9 +62,10 @@ section Variational
 variable {Y : Type*} [Fintype Y]
 
 /-- **The xeno-reproduction objective** `E_q[score] − (1/T) KL(q ‖ prior)`. A distribution `q`
-earns its mean score and pays a KL penalty for leaving the prior. The temperature `T` sets the
-trade-off: `τ` at the distribution level (Eq. A.6), `β_r` at the trajectory level (Eq. A.8). It
-is `RLForLLM.klRegularizedObjective` with the KL strength `1 / T`. -/
+earns its mean score and pays a KL penalty for leaving the prior. The strength `T` sets the
+trade-off: `τ` at the distribution level (Eq. A.6), `β` at the trajectory level (Eq. A.8). A
+larger `T` makes the penalty weaker. It is `RLForLLM.klRegularizedObjective` with the KL
+strength `1 / T`. -/
 noncomputable def xenoObjective (prior score : Y → ℝ) (T : ℝ) (q : Y → ℝ) : ℝ :=
   klRegularizedObjective prior score T⁻¹ q
 
@@ -139,8 +151,8 @@ section Embedding
 variable {Y : Type*} {n : ℕ}
 
 /-- **The point intervention** at a trajectory `y`: the intervened model that always outputs
-`y`. A pool with one point intervention per trajectory is the pool that the trajectory-level
-formulation implicitly searches. -/
+`y`. We take one point intervention per trajectory. The trajectory-level formulation then
+becomes a search over this pool. -/
 noncomputable def pointIntervention (y : Y) : PMF Y := PMF.pure y
 
 /-- **Disruption score** `ρ_s(w) = ‖⟨B⟩(w) − ⟨B⟩(w₀)‖_θ` (Eq. A.2). Here `P` is the base model
@@ -192,8 +204,8 @@ theorem expectedDeviance_pointIntervention [Finite Y] (B : BehaviorCharacterizat
 
 /-- **Embedding of the trajectory level into the distribution level.** Take the pool of point
 interventions, one per trajectory. Score each by its disruption `ρ_s`, which is its stray
-reward. Draw an intervention from the tilt of the BASE model by this score at temperature `β`,
-then draw a trajectory from the chosen intervention. The resulting law of trajectories is the
+reward. Run Eq. A.6 with its uniform prior replaced by the base model, at strength `β`. Then
+draw a trajectory from the chosen intervention. The resulting law of trajectories is the
 trajectory-level xeno-reproduction of Eq. A.8. -/
 theorem trajectory_eq_pointPool [Fintype Y] (P : PMF Y) (B : BehaviorCharacterization Y n) (β : ℝ) :
     (tiltPMF P (fun y => disruptionScore P (pointIntervention y) B) β).bind pointIntervention =
@@ -215,7 +227,8 @@ theorem poolPolicy_add_log_prior [Fintype Y] {P : Y → ℝ} (hpos : ∀ y, 0 < 
 
 /-- **The prior is the only difference.** For a base model `P` (any distribution), the
 trajectory-level tilt of `P` by a reward `r` equals the uniform pool policy with the same score
-and temperature exactly when `P` is uniform. -/
+and strength exactly when `P` is uniform. Proof idea: equal laws force `P` to be a constant
+`c`, and summing to one forces `c = 1 / |Y|`. -/
 theorem tilt_eq_poolPolicy_iff [Fintype Y]
     {P : Y → ℝ} (hP : IsProbabilityVector P) (r : Y → ℝ) (τ : ℝ) :
     tilt P r τ = poolPolicy r τ ↔ P = uniformVector Y := by
@@ -331,7 +344,7 @@ theorem localDeviance_le_stray_add_disruption [Finite Y]
 
 /-- **The divergence term is at most twice the mean stray reward.** Under any model `Q`, the
 expected deviance from its own default (the `E[∂]` part of Eq. A.3) is at most the mean stray
-reward plus the disruption score, hence at most twice the mean stray reward. -/
+reward plus the disruption score, so at most twice the mean stray reward. -/
 theorem expectedDeviance_le_two_meanStray [Finite Y]
     (P Q : PMF Y) (B : BehaviorCharacterization Y n) :
     expectedDeviance Q B ≤ expectation Q (localDeviance P B) + disruptionScore P Q B ∧
@@ -351,8 +364,8 @@ theorem expectation_sum_axes [Finite Y] (Q : PMF Y) (f : Y → Fin n → ℝ) :
   simp only [expectation_eq_sum, mul_sum]
   exact sum_comm
 
-/-- One axis of the parallel-axis identity: `E[(b − c)²] = E[(b − m)²] + (m − c)²` with `m` the
-mean of `b`. -/
+/-- One axis of the parallel-axis identity (the bias-variance split of a mean square distance):
+`E[(b − c)²] = E[(b − m)²] + (m − c)²` with `m` the mean of `b`. -/
 theorem expectation_sq_sub_eq [Finite Y] (Q : PMF Y) (b : Y → ℝ) (c : ℝ) :
     expectation Q (fun y => (b y - c) ^ 2) =
       expectation Q (fun y => (b y - expectation Q b) ^ 2) + (expectation Q b - c) ^ 2 := by
@@ -363,7 +376,8 @@ theorem expectation_sq_sub_eq [Finite Y] (Q : PMF Y) (b : Y → ℝ) (c : ℝ) :
 the mean square deviance from its own default equals the mean square stray reward minus the
 square of the disruption score: `E_Q[∂_Q²] = E_Q[r_χ²] − ρ_s(Q)²`. This links the second moment
 in the divergence score (Eq. A.3) to the stray reward (Eq. A.7) and to the disruption (Eq. A.2).
--/
+Proof idea: on each axis apply `expectation_sq_sub_eq` with `m` the new default and `c` the
+base default, then sum over the axes and divide by `n`. -/
 theorem meanSq_reoriented_eq [Finite Y]
     (hn : 0 < n) (P Q : PMF Y) (B : BehaviorCharacterization Y n) :
     expectation Q (fun y => localDeviance Q B y ^ 2) =

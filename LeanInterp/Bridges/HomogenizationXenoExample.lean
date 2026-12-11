@@ -6,7 +6,7 @@ import LeanInterp.Bridges.HomogenizationXenoConnection
 `HomogenizationXenoConnection.lean` proves that the disruption score of any reweighting is at
 most its mean stray reward (`disruptionScore_le_meanStray`). This file shows on one example that
 the inequality can be strict, and that the disruption score of the trajectory-level reweighting
-is not monotone in the temperature `β`.
+is not monotone in the strength `β` (the paper's temperature).
 
 The example has one behavior axis and four responses.
 
@@ -21,8 +21,9 @@ The base default behavior is `1/2`. Write `t = exp(β/8)`. The tilt `P exp(β r_
 responses the weights `t⁴, t⁴, t², 2t` (up to a common factor). The default then shifts by
 `(t − 1) / (4 (2t³ + t + 2))`. At `t = 1` the shift is `0`. At `t = 2` it is `1/80`. At `t = 10`
 it is `9/8048`. So the disruption score first rises and then falls as `β` grows. The responses
-of highest stray reward sit on both sides of the base default, so the strongest tilt pulls the
-default back toward it. Meanwhile the mean stray reward keeps rising (`strayReward_mean_mono`).
+of highest stray reward sit on both sides of the base default. A strong tilt splits its mass
+between them, and the new default returns toward the base default. Meanwhile the mean stray
+reward keeps rising (`strayReward_mean_mono`).
 
 ## Main declarations
 
@@ -30,8 +31,9 @@ default back toward it. Meanwhile the mean stray reward keeps rising (`strayRewa
 * `four_disruption_lt_meanStray`: the inequality is strict at `β = 8 log 2`: `1/80 < 7/16`.
 * `disruption_not_monotone_in_beta`: **counterexample**. The disruption score of the
   trajectory-level reweighting is neither nondecreasing nor nonincreasing in `β`.
-* `meanSq_reoriented_sanity`: the hypothesis of `meanSq_reoriented_eq` holds here, and the
-  identity is strict information: the reoriented mean square falls below the stray one.
+* `meanSq_reoriented_sanity`: the hypothesis of `meanSq_reoriented_eq` holds here. The
+  disruption is positive, so the reoriented mean square deviance is strictly below the mean
+  square stray reward.
 -/
 
 namespace LeanInterp.Bridges
@@ -102,10 +104,11 @@ theorem four_tilt {t : ℝ} (ht : 0 < t) (y : Fin 4) :
       Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
     field_simp
 
-/-- The temperature `β = 8 log t` of the example, as a function of `t`. -/
+/-- The strength `β = 8 log t` of the example, as a function of `t`. So `t = 1` is `β = 0`. -/
 noncomputable def fourBeta (t : ℝ) : ℝ := 8 * log t
 
-/-- The trajectory-level reweighting of the example at `β = 8 log t`. -/
+/-- The trajectory-level reweighting of the example at `β = 8 log t`. The argument is `t`, not
+`β`: `fourTilt 1` is the untilted base model. -/
 noncomputable def fourTilt (t : ℝ) : PMF (Fin 4) :=
   tiltPMF fourBase (localDeviance fourBase fourScores) (fourBeta t)
 
@@ -173,10 +176,10 @@ theorem meanSq_reoriented_sanity :
 
 /-! ### Sanity checks for the variational principle and the embedding -/
 
-/-- The stray reward of the example as a vector of base probabilities, for the sanity checks. -/
+/-- The base probabilities of the example as a real vector, for the sanity checks. -/
 noncomputable def fourBaseVector : Fin 4 → ℝ := fun y => (fourBase y).toReal
 
-/-- The temperature `β = 8 log 2` is positive. -/
+/-- The strength `β = 8 log 2` is positive. -/
 theorem fourBeta_two_pos : 0 < fourBeta 2 := by
   unfold fourBeta; have := log_pos (by norm_num : (1 : ℝ) < 2); positivity
 

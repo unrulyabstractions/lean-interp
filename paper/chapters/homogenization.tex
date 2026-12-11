@@ -563,18 +563,27 @@ The pool distribution $\pi(w)\propto e^{\tau\rho_\chi(w)}$ is the unique maximiz
 Appendix~A defines xeno-reproduction twice.
 The distribution level draws an intervention $w$ with probability proportional to $e^{\tau\rho_\chi(w)}$ (Eq.~A.6).
 The trajectory level reweights the base model by $e^{\beta r_\chi(y)}$ (Eq.~A.8).
-The two use different scores, different temperatures and different priors.
-We show that they are one principle and say exactly what separates them.
+The score is $\rho_\chi=\lambda_b\rho_b+\lambda_s\rho_s+\lambda_d\rho_d+\lambda_c\gamma_c$ (Eq.~A.5) with tunable weights $\lambda$.
+The balance $\rho_b$ is the entropy of the profile of the new default.
+The disruption $\rho_s$ measures how far the default moves.
+The divergence $\rho_d$ combines the mean and the variance of the deviance from the new default.
+The constraint $\gamma_c$ rewards or penalizes chosen axes.
+The two levels use different scores, different temperatures and different priors.
+We show that they share one variational principle, and we say what separates them.
+The paper calls $\tau$ and $\beta$ temperatures.
+Both multiply the score, so a larger value gives a sharper tilt.
+We call them strengths.
 
 \begin{definition}[Xeno-reproduction objective]
-Fix a prior $P$ on a finite set, a score $s$ and a temperature $T>0$.
+Fix a prior $P$ on a finite set, a score $s$ and a strength $T>0$.
 The \textbf{xeno-reproduction objective} of a distribution $q$ is $\E_q[s]-T^{-1}\KL{q}{P}$.
 \lean{Bridges.xenoObjective}
 \end{definition}
 
 \begin{theorem}[One variational principle]\label{thm:hom-xeno-variational}
 Let $P$ have full support.
-The tilt $P(y)\,e^{T s(y)}/Z$ is the unique maximizer of the xeno-reproduction objective.
+Let $Z=\sum_y P(y)\,e^{T s(y)}$.
+The tilt $P_T(y)=P(y)\,e^{T s(y)}/Z$ is the unique maximizer of the xeno-reproduction objective.
 With the uniform prior on a pool, the score $\rho_\chi$ and $T=\tau$, this is Eq.~A.6.
 With the base model as prior, the stray reward and $T=\beta$, this is Eq.~A.8.
 \lean{Bridges.tilt_isUniqueMaximizer}
@@ -582,11 +591,11 @@ With the base model as prior, the stray reward and $T=\beta$, this is Eq.~A.8.
 \lean{Bridges.trajectoryTilt_isUniqueMaximizer}
 \end{theorem}
 \begin{proof}
-The objective equals $T^{-1}\log Z-T^{-1}\KL{q}{P_T}$, with $P_T$ the tilt.
+The objective equals $T^{-1}\log Z-T^{-1}\KL{q}{P_T}$.
 Gibbs' inequality gives $\KL{q}{P_T}\ge0$, with equality only at $q=P_T$.
 \end{proof}
 
-The trajectory level needs a base model with full support.
+Our proof assumes a base model with full support.
 The paper does not state this hypothesis.
 
 The \textbf{disruption score} of an intervened model $Q$ is $\rho_s(Q)=\RMS(\dflt{Q}-\dflt{P})$ (Eq.~A.2).
@@ -597,8 +606,9 @@ The \textbf{point intervention} at a trajectory $y$ is the model that always out
 
 \begin{theorem}[The trajectory level is the distribution level on point interventions]\label{thm:hom-xeno-embed}
 The disruption score of the point intervention at $y$ is the stray reward $r_\chi(y)$.
-Its divergence $\E[\dev]$ is zero.
-Draw a point intervention from the tilt of the base model by $\rho_s$ at temperature $\beta$, then draw its trajectory.
+The mean-deviance part of its divergence is zero.
+Run Eq.~A.6 on the point interventions with score $\rho_s$, strength $\beta$ and the base model in place of the uniform prior.
+Then draw the trajectory of the chosen intervention.
 The law of that trajectory is Eq.~A.8.
 \lean{Bridges.disruptionScore_pointIntervention}
 \lean{Bridges.expectedDeviance_pointIntervention}
@@ -606,11 +616,11 @@ The law of that trajectory is Eq.~A.8.
 \end{theorem}
 
 So the trajectory level is the distribution level with $\lambda_s=1$, the other weights zero, and one point intervention per trajectory.
-Only the prior changes.
+On this pool the prior is the remaining change.
 
 \begin{proposition}[The prior is the only difference]
 The tilt of the base model equals the uniform pool policy with the same score exactly when the base model is uniform.
-For a base model with full support, the tilt equals the uniform pool policy with the score $r_\chi(y)+\tau^{-1}\log P(y)$.
+For a base model with full support, the tilt at strength $\tau$ equals the uniform pool policy at strength $\tau$ with the score $r_\chi(y)+\tau^{-1}\log P(y)$.
 \lean{Bridges.tilt_eq_poolPolicy_iff}
 \lean{Bridges.poolPolicy_add_log_prior}
 \end{proposition}
@@ -622,11 +632,11 @@ In particular this holds for the trajectory-level reweighting at every $\beta$.
 \lean{Bridges.disruption_tilt_le_meanStray}
 \end{theorem}
 \begin{proof}
-The shift of the default is the $Q$-average of the orientations from the base default.
+The shift of the default is the $Q$-average of the orientations $B(y)-\dflt{P}$.
 The norm of an average is at most the average of the norms.
 \end{proof}
 
-The constant is one, because both sides use the norm of Eq.~8.
+The bound $\rho_s(Q)\le C\,\E_Q[r_\chi]$ holds with $C=1$, because both sides use the norm of Eq.~8.
 
 \begin{example}[A strict case]\label{ex:hom-xeno-strict}
 Take one axis and four responses with base probabilities $(\tfrac15,\tfrac15,\tfrac15,\tfrac25)$ and scores $(0,1,\tfrac34,\tfrac38)$.
@@ -638,7 +648,8 @@ At $\beta=8\log2$ the disruption score is $\tfrac1{80}$ and the mean stray rewar
 \begin{counterexample}[Disruption is not monotone in $\beta$]\label{cex:hom-xeno-mono}
 In the same example the disruption score is $0$ at $\beta=0$, $\tfrac1{80}$ at $\beta=8\log2$ and $\tfrac9{8048}$ at $\beta=8\log10$.
 The responses of highest stray reward sit on both sides of the base default.
-A strong tilt splits its mass between them and pulls the default back.
+A strong tilt splits its mass between them.
+The new default then returns toward the base default.
 The mean stray reward still rises with $\beta$ (\cref{thm:hom-tilt-mono}).
 \lean{Bridges.disruption_not_monotone_in_beta}
 \end{counterexample}
@@ -656,13 +667,13 @@ With at least one axis, $\E_Q[\dev_Q^2]=\E_Q[r_\chi^2]-\rho_s(Q)^2$.
 \lean{Bridges.meanSq_reoriented_eq}
 \end{proposition}
 
-The identity is the parallel-axis rule for the mean square distance.
-The variance is $\operatorname{Var}[\dev_Q]=\E_Q[\dev_Q^2]-\E_Q[\dev_Q]^2$.
-The identity therefore expresses the variance part of $\rho_d$ through the stray reward and the disruption.
+The identity is the bias-variance split of a mean square distance.
+It expresses the second moment $\E_Q[\dev_Q^2]$ through the stray reward and the disruption.
+The variance part of $\rho_d$ also needs $\E_Q[\dev_Q]^2$, which the first inequality only bounds.
 We find no clean relation between the tilt and the balance score $\rho_b$ (Eq.~A.1).
 The balance score depends on the profile of the new default.
 The tilt moves that profile in no fixed direction.
-We therefore posit that the two definitions differ only in their prior and in the pool of interventions they search.
+We therefore posit that, for the disruption term, the two definitions differ only in their prior and in the pool of interventions they search.
 
 \section{When does RLHF homogenize?}\label{sec:hom-rlhf}
 
