@@ -59,3 +59,34 @@ is built from a countable set.
 Notes. Algorithm 1 breaks ties by an arbitrary choice, not by an enumeration, so it is noncomputable
 here; the proof works for every tie-break. The text-side theorems take `[Countable X]` where a
 presentation must exist. No paper errors were found in these results.
+
+## Defects, charging and identification of classes (`Defects`, `Charging`, `Identification`, `SharedCorrupted`, `UnknownBudget`, `TwoHypotheses`, `RobustTellTales`, `FinIdentification`, `NecessityTellTale`, `TheoremFive2`)
+
+All rows are proved (no sorry, standard axioms only). Domain assumptions beyond the paper:
+`[Countable X]` where a stream is built from a countable set, and `ProperClass` (every member
+nonempty and not the whole domain), which is the paper's "proper nontrivial".
+
+| Paper item | Lean name | Status |
+|---|---|---|
+| Lemma 4.2, Cor 4.3 (antipodal cells) | `crosses_all_iff_antipodal`, `exists_sharedPresentation_iff` (in `Contrastive`) | proved |
+| Lemma 4.4(b) trichotomy | `pair_trichotomy` | proved |
+| Def 4.5 defects | `defect`, `jointDefect` | defined as sets |
+| Prop 4.6 defect formula, four rows | `defect_formula_cover`, `defect_formula_sub`, `defect_formula_sup`, `defect_formula_none`, `jointDefect_encard` | proved (rows 1 to 3 need `h, g ≠ univ`) |
+| Cor 4.7 eliminability, shared clean presentation | `not_eliminable_iff`, `defect_eq_empty_iff`, `jointDefect_eq_empty_iff`, `sharedClean_iff` | proved |
+| Lemma 4.8 charging | `charging`, `charging_core`, `exists_forall_le_viol` | proved |
+| Lemma 4.9 disjoint holes | `charging_disjoint_holes` | proved |
+| Thm 5.1(a) | `ctrIdentifiable_pair_iff`, `exists_shared_iff` (least budget `⌈κ̄/2⌉` as `κ̄ ≤ 2k`) | proved |
+| Thm 5.1(b) | `finCtrIdentifiable_pair_iff`, `not_finCtrIdentifiable_of_ssubset` (adversary for nested pairs) | proved |
+| Example after 5.1 (evens, `ℕ \ {1}`) | `evens_notOne_pair` | proved |
+| Thm 5.2, finite `k` | `ctrIdentifiable_iff_robust` (necessity of (I): `incomparableOverlap_of_ctrIdentifiable`; of (II): `robustTellTale_of_ctrIdentifiable`; sufficiency: `ctrIdentifiable_of_robust`) | proved |
+| Thm 5.2, `k = Fin` | `finCtrIdentifiable_iff` (`incomparableOverlapFin_of_fin`, `noNesting_of_fin`, `finCtrIdentifiable_of_robust`) | proved |
+| Cor 5.4 (i) iff (iii) | `ctrIdentifiable_zero_iff` | proved; (ii), the shared-presentation form, is not stated |
+| Cor 5.5 | `ctrIdentifiable_subset_txtIdentifiable`, `evens_odds_separation` | proved |
+| Cor 5.7 strict budget hierarchy | `hierarchy_example` (`(k+1)`-CtrId ⊊ `k`-CtrId, class by class); `⋂ k-CtrId ⊋ Fin-CtrId` by `evens_notOne_pair` | proved |
+| Example 5.3 (pairwise thresholds do not suffice) | not stated | open (Theorem 5.2 shows the mechanism) |
+
+Notes. Charging is stated as `|W| ≤ viol_g + k`, not `viol_g ≥ |W| - k`, to stay in `ℕ`. The
+robust tell-tale necessity is proved by a compactness step (`exists_limit_set`, subsequence of
+indicator functions in `X → Bool`) and a reduction to Angluin's theorem on the class
+`{g \ L} ∪ {f}` (`false_of_approximants`). The sufficiency learner for `k = Fin` uses the least
+index with fewest violations over the first `n` hypotheses (Remark 5.8) and is noncomputable here.
