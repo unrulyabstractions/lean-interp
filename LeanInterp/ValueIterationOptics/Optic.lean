@@ -50,6 +50,14 @@ structure RealAffine where
   /-- The factor on the incoming payoff `r`: the discount. -/
   slope : ℝ
 
+/-- On a finite type, a constant factor comes out of an expectation. -/
+theorem expectation_const_mul {ι : Type*} [Finite ι]
+    (P : PMF ι) (c : ℝ) (h : ι → ℝ) :
+    expectation P (fun i => c * h i) = c * expectation P h := by
+  have := Fintype.ofFinite ι
+  simp only [expectation_eq_sum, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
 namespace RealAffine
 
 /-- Apply the affine map to a payoff. -/
@@ -73,15 +81,11 @@ theorem comp_apply (f g : RealAffine) (r : ℝ) : (f.comp g).apply r = f.apply (
 the convexity (Eilenberg–Moore) structure that makes the backward pass a morphism of `Conv`. -/
 theorem expectation_apply {ι : Type*} [Finite ι] (P : PMF ι) (f : RealAffine) (h : ι → ℝ) :
     expectation P (fun i => f.apply (h i)) = f.apply (expectation P h) := by
-  have := Fintype.ofFinite ι
-  have hmul : expectation P (fun i => f.slope * h i) = f.slope * expectation P h := by
-    simp only [expectation_eq_sum, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
   have hsum : expectation P (fun i => f.const + f.slope * h i)
       = expectation P (fun _ => f.const) + expectation P (fun i => f.slope * h i) :=
     expectation_add P (fun _ => f.const) (fun i => f.slope * h i)
   simp only [apply]
-  rw [hsum, hmul, expectation_const]
+  rw [hsum, expectation_const_mul, expectation_const]
 
 end RealAffine
 
@@ -155,8 +159,8 @@ theorem costate_id (k : X → ℝ) : (StochOptic.id : StochOptic X X).costate k 
   funext x
   simp [costate, id, expectation_pure]
 
-/-- **`K` is functorial** (Section 3.1, Proposition 4.2 of the second paper for the unparametrised
-case): `K(ℓ ; m)(k) = K(ℓ)(K(m)(k))`. The proof pushes the expectation through the two-stage
+/-- **`K` is functorial** (Section 3.1: `K` is a representable functor, so it respects
+composition): `K(ℓ ; m)(k) = K(ℓ)(K(m)(k))`. The proof pushes the expectation through the two-stage
 forward pass and uses that the backward maps are affine. -/
 theorem costate_comp [Finite Y] [Finite Z] (ℓ : StochOptic X Y) (m : StochOptic Y Z) (k : Z → ℝ) :
     (ℓ.comp m).costate k = ℓ.costate (m.costate k) := by

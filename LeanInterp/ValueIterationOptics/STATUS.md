@@ -30,3 +30,10 @@ free-convex-set case of `Conv(∆(M) ⊗ ℝ, ℝ)`.
 | Deterministic lenses, eq. (2) (HS Sec. 4.1) | `transitionLens`, `policyLens`, `costate_backupLens` | `Deterministic.lean` | proved |
 | Stochastic optic extends the lens on point-mass transitions | `costate_backupOptic_deterministic` | `Deterministic.lean` | proved |
 | Sanity: two-state chain, `(2/3, 4/3)`, non-constant | `chain_backup_zero`, `chain_valueIteration`, `chain_lens_agrees` | `ValueIteration.lean`, `Deterministic.lean` | proved |
+| Optimality operator `V ↦ maxₐ q_V(·, a)`; greedy policy backs up to it (HS Sec. 2.2, eq. (5)) | `optimalityOperator`, `greedyPolicy`, `bellmanOperator_greedyPolicy` | `Optimality.lean` | proved |
+| **Value iteration with policy improvement is optic composition**: greedy backups close to `n` optimality steps (HS Intro) | `greedyChain`, `costate_greedyChain` | `Optimality.lean` | proved |
+| Optimality operator is a `β`-contraction; `V*` its fixed point | `contractingWith_optimalityOperator`, `optimalValue`, `optimalityOperator_optimalValue` | `OptimalValue.lean` | proved |
+| **The greedy composite converges to `V*`** (HS Intro, Sec. 4.3) | `tendsto_greedyChain` | `OptimalValue.lean` | proved |
+| `V^π ≤ V*` for every policy; the greedy policy of `V*` attains `V*` | `value_le_optimalValue`, `value_greedyPolicy_optimalValue` | `OptimalValue.lean` | proved |
+| Sanity: chain has `V* = (1, 2)`, strictly above `(2/3, 4/3)` | `chain_optimalValue`, `chain_value_lt_optimalValue` | `OptimalValue.lean` | proved |
+| Every `K(ℓ)` is affine in `V`; the optimality operator is not (concrete form of HS2 Sec. 5: policy improvement is not `K` of an optic) | `StochOptic.costate_isAffine`, `chain_optimalityOperator_not_affine`, `chain_not_costate` | `Affinity.lean` | proved on the two-state chain; the paper's currying argument is not formalized |

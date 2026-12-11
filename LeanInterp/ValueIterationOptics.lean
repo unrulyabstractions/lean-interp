@@ -3,6 +3,9 @@ import LeanInterp.ValueIterationOptics.Optic
 import LeanInterp.ValueIterationOptics.Bellman
 import LeanInterp.ValueIterationOptics.ValueIteration
 import LeanInterp.ValueIterationOptics.Deterministic
+import LeanInterp.ValueIterationOptics.Optimality
+import LeanInterp.ValueIterationOptics.OptimalValue
+import LeanInterp.ValueIterationOptics.Affinity
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -23,4 +26,9 @@ ACT 2024). See `STATUS.md` in this folder for the list of results and their stat
   `FiniteMDP.value`, and from `0` equals the finite-horizon value.
 * `Deterministic`: Section 4.1, lenses for deterministic processes, and agreement with the
   stochastic optic.
+* `Optimality`, `OptimalValue`: value iteration with policy improvement. The composite of
+  backups with greedy policies closes to the Bellman optimality operator, converges to `V*`, and
+  `V*` dominates every policy.
+* `Affinity`: every costate map of an optic is affine in `V`, the optimality operator of the
+  two-state chain is not (Section 5 of the second paper).
 -/
