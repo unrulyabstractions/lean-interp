@@ -6,8 +6,12 @@ import LeanInterp.Homogenization.PopulationsBudgets
 
 `Supermartingale.lean` proves that a concave function of a vector martingale is a
 supermartingale. Here we apply it to the pull of the Homogenization paper (Rios-Sialer,
-Appendix B.7): the default behavior of the continuations of a prefix, one martingale per axis
-(`pullProcess`). We take three diversities.
+Appendix B.7). A **behavior characterization** `B` scores each text on `n` axes, each score in
+`[0, 1]`. Its **default behavior** is the mean score vector. The **pull** at time `t` on the text
+`y` (`pullProcess`) is the mean score vector over the texts that share `y`'s prefix of length
+`t`. Each axis of the pull is a martingale. A characterization is **one-hot** when every text
+scores `1` on one axis and `0` on the others. The **behavior profile** of a vector `v` is
+`v / ∑ᵢ vᵢ`. We take three diversities.
 
 * **Shannon entropy** `H(q) = -∑ᵢ qᵢ ln qᵢ`, concave on nonnegative vectors
   (`concaveOn_shannonEntropy`). Under a one-hot characterization the pull is a probability
@@ -21,8 +25,14 @@ conditional expected squared step of the pull (`condExp_giniSimpson_step`). For 
 conditional expected KL divergence (`condExp_shannonEntropy_step`). Each fall is zero exactly
 when the pull does not move at that step (`giniSimpson_fall_eq_zero_iff`,
 `shannon_fall_eq_zero_iff`). Summed along the text the falls recover the budgets of Appendix
-B.9.2: `giniSimpson_fall_budget` meets `deviance_budget`, and `shannon_fall_budget` meets
+B.9.2. A **budget** writes a quantity at the prompt as a sum of expected steps along the text.
+`giniSimpson_fall_budget` equates the summed Gini-Simpson falls with the deviance budget
+`deviance_budget`, and `shannon_fall_budget` equates the summed Shannon falls with
 `entropy_budget`.
+
+Standing hypotheses of the budgets, as in `deviance_budget`: `hP`, full support; `hP1`, total
+mass `1`; `hroot`, all texts share the prompt at time `0`; `hB`, the prefix of length `N` fixes
+every score.
 -/
 
 namespace LeanInterp.BehaviorDynamics
@@ -56,8 +66,7 @@ theorem concaveOn_shannonEntropy :
       concaveOn_negMulLog.2 (Set.mem_Ici.2 (hx i)) (Set.mem_Ici.2 (hy i)) ha hb hab
 
 /-- **The binary deviance** `2q(1 - q)` of a share `q`. A binary axis with mean `q` has this
-expected squared distance between two independent draws; it is the closed form
-`Bridges.binaryDeviance` at the share. -/
+expected squared distance between two independent draws. -/
 def binaryAxisDeviance (q : ℝ) : ℝ := 2 * q * (1 - q)
 
 omit [Fintype ι] in
@@ -169,7 +178,8 @@ section Pull
 
 variable {B : BehaviorCharacterization Ω n}
 
-/-- Every axis of the pull is a martingale (Eq. B.31), in the form the general theorems take. -/
+/-- Every axis of the pull is a martingale (Eq. B.31), restated under full support to match the
+hypothesis `hM` of `concave_isSupermartingale`. -/
 theorem pull_axes_isMartingale (hP : ∀ y, 0 < P y) :
     ∀ i, IsMartingale F P fun t y => pullProcess F P B t y i :=
   pullProcess_isMartingale fun y => (hP y).le
@@ -218,15 +228,15 @@ variable {B : BehaviorCharacterization Ω n}
 
 /-- **The Gini-Simpson falls add up to the deviance budget.** Under the standing hypotheses of
 `deviance_budget` (Eq. B.32), the expected falls of the Gini-Simpson index of the pull along the
-text sum to `n E[∂(y | x_0)²]`. Each fall is an expected squared step, and the squared steps
-add up to the mean squared deviance at the prompt. -/
+text sum to `n` times the mean squared deviance `E[∂(y | x_0)²]` at the prompt `x_0`. The
+deviance `∂` is a root mean square over the `n` axes, which explains the factor `n`. Each fall
+is an expected squared step, and `deviance_budget` sums the squared steps. -/
 theorem giniSimpson_fall_budget (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
     (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) {N : ℕ} (hB : ∀ i, F.Known N fun z => B.score z i)
     (hn : 0 < n) :
     ∑ t ∈ range N, (∑ y, P y * giniSimpson (pullProcess F P B t y)
         - ∑ y, P y * giniSimpson (pullProcess F P B (t + 1) y))
       = n * ∑ y, P y * deviance B (promptDefault P B) y ^ 2 := by
-  have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   rw [deviance_budget hP hP1 hroot hB hn, mul_sum]
   refine sum_congr rfl fun t _ => ?_
   rw [expected_giniSimpson_fall (pull_axes_isMartingale hP) hP t, mul_sum]

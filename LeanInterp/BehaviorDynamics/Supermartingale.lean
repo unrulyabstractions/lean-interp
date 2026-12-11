@@ -3,16 +3,31 @@ import LeanInterp.BehaviorDynamics.Martingale
 /-!
 # Concave diversities of a martingale fall in expectation
 
-The default behavior along a text is a martingale (`PrefixFiltration.isMartingale_condExp`).
-A **diversity** measures how spread out a vector of shares is, such as Shannon entropy or the
-Gini-Simpson index. Most diversities are concave. This file proves the finite-tree conditional
-Jensen inequality: a concave function of a vector-valued martingale is a supermartingale. So the
-expected diversity of what can still happen never rises along the text.
+The conditional expectation of a fixed score, taken along a text, is a martingale
+(`PrefixFiltration.isMartingale_condExp`). A **diversity** measures how spread out a vector of
+shares is, such as Shannon entropy or the Gini-Simpson index. Most diversities are concave. This
+file proves the finite-tree conditional Jensen inequality: a concave function of a vector-valued
+martingale is a supermartingale. So the expected diversity of what can still happen never rises
+along the text.
+
+Notation in docstrings. `E[f | F_t](y)` is `F.condExp P f t y`: the `P`-weighted mean of `f`
+over the texts that share `y`'s prefix of length `t`. `H(q) = -∑ᵢ qᵢ ln qᵢ` is Shannon entropy,
+`KL(a ‖ b) = ∑ᵢ aᵢ ln(aᵢ / bᵢ)` is `klDiv`, and `‖v‖² = ∑ᵢ vᵢ²`. A step at time `t` **forks**
+when `M_{t+1}` differs from `M_t` on some text that shares the prefix of length `t`.
+
+The four results of this file and `SupermartingaleDiversity.lean`:
+1. a concave function of a vector martingale is a supermartingale (conditional Jensen);
+2. Shannon entropy, Gini-Simpson and the binary deviance of the pull are supermartingales;
+3. the expected fall per step is an expected squared step (Gini-Simpson) or an expected KL
+   divergence (Shannon);
+4. the expected fall at a step is zero exactly when the step does not fork.
 
 * `IsSupermartingale F P X`: the process `X` is known at each time, and its conditional
   expectation one step ahead is at most its current value.
 * `IsSupermartingale.expect_antitone`: the expected value of a supermartingale never rises.
 * `IsMartingale.condExp_succ`: a martingale is the conditional expectation of its next value.
+  `IsMartingale` is defined by orthogonal steps; this lemma turns it into the familiar form
+  `E[M_{t+1} | F_t] = M_t`.
 * `concave_isSupermartingale`: **conditional Jensen.** If every coordinate of `M` is a
   martingale, `M` stays in a convex set `C` and `φ` is concave on `C`, then `φ ∘ M` is a
   supermartingale.
@@ -79,8 +94,8 @@ theorem condExp_sum {ι : Type*} (s : Finset ι) (P : Ω → ℝ) (f : ι → Ω
   congr 1
   exact sum_comm
 
-/-- **Taking out what is known.** A factor known at time `t` leaves the conditional expectation
-given the prefix of length `t` as a constant. -/
+/-- **Taking out what is known.** A factor known at time `t` comes out of the conditional
+expectation given the prefix of length `t`. -/
 theorem condExp_known_mul {g : Ω → ℝ} {t : ℕ} (hg : F.Known t g) (P f : Ω → ℝ) (y : Ω) :
     F.condExp P (fun z => g z * f z) t y = g y * F.condExp P f t y := by
   have hcell : ∀ z ∈ F.cell t y, P z * (g z * f z) = g y * (P z * f z) := fun z hz => by
@@ -88,13 +103,13 @@ theorem condExp_known_mul {g : Ω → ℝ} {t : ℕ} (hg : F.Known t g) (P f : �
     ring
   rw [condExp, sum_congr rfl hcell, ← mul_sum, mul_div_assoc, condExp]
 
-/-- A constant factor leaves the conditional expectation. -/
+/-- A constant factor comes out of the conditional expectation. -/
 theorem condExp_const_mul (c : ℝ) (P f : Ω → ℝ) (t : ℕ) (y : Ω) :
     F.condExp P (fun z => c * f z) t y = c * F.condExp P f t y :=
   condExp_known_mul (known_const t c) P f y
 
-/-- **The tower property at the root.** The `P`-weighted sum of a conditional expectation is the
-`P`-weighted sum of the function itself. -/
+/-- **The law of total expectation.** At every time `t`, the `P`-weighted sum of a conditional
+expectation is the `P`-weighted sum of the function itself. -/
 theorem expect_condExp (hP : ∀ y, 0 ≤ P y) (f : Ω → ℝ) (t : ℕ) :
     ∑ y, P y * F.condExp P f t y = ∑ y, P y * f y := by
   simpa only [mul_one] using F.condExp_mul hP f (known_const t 1)
@@ -194,14 +209,14 @@ section Jensen
 
 variable {ι : Type*} {M : ℕ → Ω → ι → ℝ}
 
-/-- A vector process whose every coordinate is known at time `t` is known at time `t` as a
-vector. -/
+/-- A vector process whose every coordinate is a martingale is known at time `t` as a vector:
+each coordinate is known at time `t`. -/
 theorem vector_eq_of_pre_eq (hM : ∀ i, IsMartingale F P fun t y => M t y i) {t : ℕ} {y z : Ω}
     (h : F.pre t y = F.pre t z) : M t y = M t z :=
   funext fun i => (hM i).adapted t y z h
 
-/-- **A vector martingale predicts itself.** The conditional weights of the cell average the
-next values of `M` to its current value. -/
+/-- **A vector martingale predicts itself.** The weights `P z / P(cell)` average `M_{t+1}` over
+the cell of `y` to `M_t y`. -/
 theorem weighted_mean_succ (hM : ∀ i, IsMartingale F P fun t y => M t y i)
     (hP : ∀ y, 0 < P y) (t : ℕ) (y : Ω) :
     ∑ z ∈ F.cell t y, (P z / ∑ w ∈ F.cell t y, P w) • M (t + 1) z = M t y := by
@@ -211,7 +226,7 @@ theorem weighted_mean_succ (hM : ∀ i, IsMartingale F P fun t y => M t y i)
   simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hi
 
 /-- **Result 1: a concave function of a vector martingale is a supermartingale** (conditional
-Jensen on a finite tree). Every coordinate of `M` is a martingale, as the pull is on each axis.
+Jensen on a finite tree). Every coordinate of `M` is a martingale.
 `M` takes values in a set `C`, and `φ` is concave on `C` (Mathlib's `ConcaveOn` includes that `C`
 is convex). Then `E[φ(M_{t+1}) | F_t] ≤ φ(M_t)`. The conditional expectation is a weighted
 average over the cell, and Mathlib's `ConcaveOn.le_map_sum` is Jensen for weighted averages. -/
@@ -266,8 +281,7 @@ end SquaredStep
 section Shannon
 
 /-- **The KL term** `a ln(a / b) - a + b` of one coordinate. It is `b klFun(a / b)` when
-`b > 0`. Summed over coordinates it is the KL divergence plus the difference of total
-masses. -/
+`b > 0`. Summed over coordinates, `∑ᵢ klTerm aᵢ bᵢ = klDiv a b - ∑ᵢ aᵢ + ∑ᵢ bᵢ`. -/
 noncomputable def klTerm (a b : ℝ) : ℝ := a * log (a / b) - a + b
 
 /-- **The KL term is nonnegative, and zero only at `a = b`**, for `a, b ≥ 0` with `a = 0`
@@ -288,15 +302,16 @@ theorem klTerm_nonneg_and_eq_zero_iff {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
 variable {ι : Type*} [Fintype ι] {M : ℕ → Ω → ι → ℝ}
 
 /-- **A nonnegative martingale stays at zero.** If a coordinate is zero at time `t`, it is zero
-at time `t + 1`: its next values average to zero and none is negative. So the next value is
-absolutely continuous with respect to the current one. -/
+at time `t + 1`: its next values average to zero and none is negative. So `ln(M_{t+1} / M_t)`
+is never needed where `M_t = 0`. -/
 theorem succ_eq_zero_of_eq_zero {X : ℕ → Ω → ℝ} (hX : IsMartingale F P X) (hP : ∀ y, 0 < P y)
     (hX0 : ∀ t y, 0 ≤ X t y) {t : ℕ} {y : Ω} (h : X t y = 0) : X (t + 1) y = 0 := by
   have hc : F.condExp P (X (t + 1)) t y = 0 := (hX.condExp_succ hP t y).trans h
   exact (condExp_eq_zero_iff hP (hX0 (t + 1)) t y).1 hc y rfl
 
-/-- One coordinate of the KL divergence, split into a known part and a part with no
-conditional mean: `a ln(a / b) = klTerm a b + (a - b)`. -/
+/-- One coordinate of the KL divergence, split into a nonnegative part `klTerm a b` and the
+difference `a - b`, whose conditional mean is zero for a martingale:
+`a ln(a / b) = klTerm a b + (a - b)`. -/
 theorem mul_log_div_eq_klTerm (a b : ℝ) : a * log (a / b) = klTerm a b + (a - b) := by
   rw [klTerm]
   ring
@@ -321,9 +336,9 @@ theorem condExp_mul_log_div_step {X : ℕ → Ω → ℝ} (hX : IsMartingale F P
 
 /-- **Result 3, Shannon form: the expected fall of entropy is the expected KL divergence.** For
 a vector martingale with nonnegative coordinates and full support,
-`E[H(M_{t+1}) | F_t] = H(M_t) - E[KL(M_{t+1} ‖ M_t) | F_t]`. No normalization is needed. On
-the simplex the expected KL term is the conditional mutual information between the next token
-and the outcome; we do not formalize mutual information. -/
+`E[H(M_{t+1}) | F_t] = H(M_t) - E[KL(M_{t+1} ‖ M_t) | F_t]`. No normalization is needed. For
+vectors that do not sum to `1`, `klDiv` can be negative pointwise. Its conditional expectation
+here is nonnegative by `condExp_klDiv_eq_klTerm`. -/
 theorem condExp_shannonEntropy_step (hM : ∀ i, IsMartingale F P fun t y => M t y i)
     (hP : ∀ y, 0 < P y) (hM0 : ∀ t y i, 0 ≤ M t y i) (t : ℕ) (y : Ω) :
     F.condExp P (fun z => shannonEntropy (M (t + 1) z)) t y

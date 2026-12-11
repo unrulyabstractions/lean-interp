@@ -26,7 +26,7 @@ open Finset Real PrefixFiltration LeanInterp.Homogenization
 
 section TwoFlipsPull
 
-/-- At time `1` the cell of a run holds the two runs with the same first flip. -/
+/-- At time `1` the cell of a text holds the two texts with the same first flip. -/
 theorem twoFlips_cell_one (y : TwoFlips) :
     twoFlipsFiltration.cell 1 y = {(y.1, true), (y.1, false)} := by
   ext ⟨a, b⟩
@@ -48,6 +48,8 @@ theorem twoFlips_pull_one (y : TwoFlips) :
   obtain ⟨a, b⟩ := y
   have hne : ((a, true) : TwoFlips) ≠ (a, false) := by simp
   simp only [pullProcess, condExp, twoFlips_cell_one, sum_pair hne]
+  -- Each case averages the two scores of the cell: `(1/2, 1/2)` after a head, `(0, 1)` after
+  -- a tail.
   cases a <;> fin_cases i <;>
     simp [bothHeadsAxes, flipsWinner] <;> norm_num
 
@@ -101,7 +103,8 @@ theorem twoFlips_giniSimpson_rises_on_heads :
 
 /-- **The hypotheses of conditional Jensen hold in a non-degenerate case.** On two fair flips:
 full support, every axis of the pull a martingale, the pull in the nonnegative vectors, Shannon
-entropy concave there, and a pull that moves between times `0` and `1`. -/
+entropy concave there, and a pull that moves between times `0` and `1`. So Result 1 is not
+vacuous. -/
 theorem concave_hypotheses_nondegenerate :
     (∀ _y : TwoFlips, (0 : ℝ) < 1 / 4) ∧
       (∀ i, IsMartingale twoFlipsFiltration (fun _ => 1 / 4) fun t y =>
@@ -126,7 +129,8 @@ end TwoFlipsPull
 section ProfileCounterexample
 
 /-- **A characterization that is not one-hot.** A first head scores `(1, 0)`. A first tail
-scores `(1/14, 1/14)`: both axes weakly present. -/
+scores `(1/14, 1/14)`: both axes weakly present. The value `1/14` makes the prompt's profile
+`(15/16, 1/16)`, with low entropy, while a tail has the uniform profile. -/
 noncomputable def firstFlipAxes : BehaviorCharacterization TwoFlips 2 where
   score y := if y.1 then ![1, 0] else ![1 / 14, 1 / 14]
   score_mem y i := by
@@ -162,6 +166,7 @@ theorem profileEntropy_start_lt : profileEntropy ![(15 / 28 : ℝ), 1 / 28] < lo
     norm_num at h ⊢
     linarith
   have hlog2 := log_two_gt_d9
+  -- `H ≤ (ln 2) / 4 + 1/16 < (ln 2) / 2`, since `ln 2 > 1/4`.
   have hentropy : profileEntropy ![(15 / 28 : ℝ), 1 / 28]
       = -(15 / 16) * log (15 / 16) - 1 / 16 * log (1 / 16) := by
     simp only [profileEntropy, profile, shannonEntropy, Fin.sum_univ_two, negMulLog]
