@@ -8,6 +8,15 @@ links to that section.
 
 The table gives one Lean name per finding. The STATUS section gives the full list.
 
+## Independent review and prior work
+
+An independent adversarial review re-checked the findings on Geiger et al., Lorenz and Tull, Zhu et
+al., D'Acunto et al., Bradley and Vigneaux, and both Ames papers against each paper's latest
+version. It refuted none. Several hold only under a named reading, which the reviews state. A
+separate check found every error still printed in the latest arXiv and journal versions, with no
+published erratum. Some results were found before us; the rows below say so. The reviews are in
+[`docs/reviews/`](reviews/).
+
 ## Causal abstraction papers
 
 | Paper | Finding | Lean name | Details |
@@ -17,11 +26,11 @@ The table gives one Lean name per finding. The STATUS section gives the full lis
 | Geiger et al. | Theorem 21 needs the identity in the closure; the printed network of Section 2.6 does not compute its closed form; Example 5 is inconsistent; the ablation of Section 3.5 misses a condition; a perfect sparse autoencoder with more features than neurons is not a bijective translation. | see STATUS | [Findings](../LeanInterp/CausalAbstraction/STATUS.md#findings) |
 | Lorenz and Tull | Proposition 67 and Theorem 51 fail in the free copy-discard category under "full". A stronger condition, box-full, gives an exact characterization. | `Examples.FullNotEnough.not_theorem51_cd` | [Findings](../LeanInterp/CompositionalAbstraction/STATUS.md#findings-about-the-paper) |
 | Lorenz and Tull | Proposition 18 needs injectivity; Corollary 30 uses the wrong input; the range in Example 27 should be `[0, 33]`. | see STATUS | [Findings](../LeanInterp/CompositionalAbstraction/STATUS.md#findings-about-the-paper) |
-| Zhu et al. | Theorems 2 and 4 need uniqueness of macro solutions. | `theorem4_needs_macro_uniqueness` | [Errors](../LeanInterp/ConstructiveAbstraction/STATUS.md#errors-and-gaps-in-the-paper) |
+| Zhu et al. | Theorems 2 and 4 need uniqueness of macro solutions. This depends on reading Assumption 1: its last sentence ("all intervened structural equations considered in this paper") may cover the macro equation, and then the theorems hold. | `theorem4_needs_macro_uniqueness` | [Errors](../LeanInterp/ConstructiveAbstraction/STATUS.md#errors-and-gaps-in-the-paper) |
 | Zhu et al. | The formula of Theorem 2 is wrong; Theorem 3 should use `≥`; the least-squares claim of Section 7 is false. | see STATUS | [Errors](../LeanInterp/ConstructiveAbstraction/STATUS.md#errors-and-gaps-in-the-paper) |
 | D'Acunto et al. | Lemma 18 fails at `λ = 1`. | `TwoNodesCK.lemma18_fails_at_one` | [Errors](../LeanInterp/AbstractionNetworks/STATUS.md#errors-and-gaps-in-the-paper) |
 | D'Acunto et al. | The covariance formula of Theorem 25 (Eq. 38) fails on networks whose nodes have different degrees. | `Chain.not_eq38` | [Errors](../LeanInterp/AbstractionNetworks/STATUS.md#errors-and-gaps-in-the-paper) |
-| D'Acunto et al. | Theorem 19 fails at `α = 1`, and when an assimilation weight is zero; Theorem 20's forward direction fails; Eq. 33 has a wrong entry; the matrices of Example 5 are not Stiefel. | see STATUS | [Errors](../LeanInterp/AbstractionNetworks/STATUS.md#errors-and-gaps-in-the-paper) |
+| D'Acunto et al. | Theorem 19 fails at `α = 1`, and when an assimilation weight is zero; Theorem 20's forward direction fails as printed (read as "a non-trivial fixed point", it fails only at `α = 1`; the interior case is open); Eq. 33 has a wrong entry; the matrices of Example 5 are not Stiefel. | see STATUS | [Errors](../LeanInterp/AbstractionNetworks/STATUS.md#errors-and-gaps-in-the-paper) |
 
 ## Interpretability and language models
 
@@ -32,7 +41,7 @@ The table gives one Lean name per finding. The STATUS section gives the full lis
 | Bradley, Terilla and Vlassopoulos | Section 4.4: the semantic category is not enriched Cartesian closed. `Ĉ(h × f, g) = Ĉ(h, [f, g])` holds for representable `h` and fails in general, in every language model, for constant `h = f = 1/2`, `g = 1/4`. | `not_adjunction`, `not_adjunction_syntax` | [Errors](../LeanInterp/EnrichedLanguage/STATUS.md#errors-in-the-paper) |
 | Bradley, Terilla and Vlassopoulos | Equation 8 and Section 5 say the composition inequalities are equalities for all texts. This holds only on chains `x ≤ y ≤ z`. | `eq_eight_fails`, `triangle_not_equality` | [Errors](../LeanInterp/EnrichedLanguage/STATUS.md#errors-in-the-paper) |
 | Rios-Sialer (Wanderings) | Eight gaps and ambiguities, each with a proposed precise reading. | see STATUS | [Gaps](../LeanInterp/Wanderings/STATUS.md#gaps-and-ambiguities-found-while-formalizing) |
-| RL for LLMs (standard theory) | Dividing GRPO advantages by the group standard deviation biases the gradient, beyond a rescaling. Shown for groups of two. | `stdGrpo_not_proportional` | [STATUS](../LeanInterp/RLForLLM/STATUS.md) |
+| RL for LLMs (standard theory) | Dividing GRPO advantages by the group standard deviation biases the gradient, beyond a rescaling. Shown for groups of two. This is known: Liu et al. (Dr. GRPO, arXiv 2503.20783) and Vojnovic and Yun (arXiv 2502.18548). Ours is a Lean proof. | `stdGrpo_not_proportional` | [STATUS](../LeanInterp/RLForLLM/STATUS.md) |
 
 ## Hallucination
 
@@ -51,7 +60,7 @@ built in a finite MDP that meets every printed hypothesis.
 
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
-| Skalse et al. | Theorem 2 and Corollary 3 fail for a set of two policies. They need the policies' occupancy vectors to be non-collinear. | `printed_theorem2_fails_in_mdp`, `printed_corollary3_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
+| Skalse et al. | Theorem 2 and Corollary 3 fail for a set of two policies. They need the policies' occupancy vectors to be non-collinear. The Theorem 2 correction was found independently by Bhamidipaty et al. (arXiv 2605.15960, their Theorem S2 and Proposition 2). The Corollary 3 failure and the off-by-one in Theorem 3 were not found elsewhere. | `printed_theorem2_fails_in_mdp`, `printed_corollary3_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
 | Karwowski et al. | Theorem 1 fails for every angle in `(π/2, π]`, with the projection onto `span Ω` of the paper. The counterexample is in the one-state MDP. If the projection is read onto the direction space of the affine hull instead, it covers only `θ = π`. | `karwowski_theorem1_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
 
 ## Compositional reinforcement learning
@@ -84,7 +93,7 @@ Each counterexample is built in a small MDP of the paper's own kind, with the pr
 |---|---|---|---|
 | Ames, Moeller and Tabuada (Paper I), Section 4.1 | The class K squeeze of Definition 8 is not "positive definite in the usual sense". `V(x) = x² / (1 + x²)` is nonnegative and vanishes only at `0`, but it is bounded, so no class K lower bound exists. | `bounded_not_posDef`, `boundedV_usual` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
 | Paper I Proposition 2 (Paper II Theorem 1.1 states it for continuous time; not formalized) | With "positive definite" read as `V ≥ 0` and `V = 0` iff `x = x*`, the converse direction fails. `F x = 2 x` with `V = 1 / (1 + x²)` off `0` meets both conditions, and `0` is not stable. With the squeeze the proposition is true. | `weak_lyapunov_not_stable`, `discreteStable_iff_exists_lyapunov` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
-| Paper I, footnote 2 (continuous time; we refute the discrete-time analogue) | Classical `ε`-`δ` stability and stability in the sense of Definition 11 are not equivalent. Definition 11 bounds every orbit by a class K function of its start. A piecewise linear `F` has `0` stable in the `ε`-`δ` sense, and the orbit of `2` diverges. | `eps_delta_not_stable`, `eps_delta_of_stable` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
+| Paper I, footnote 2, and Paper II Section 4, which prints the equivalence in discrete time | Classical `ε`-`δ` stability and stability in the sense of Definition 11 are not equivalent. Definition 11 bounds every orbit by a class K function of its start. A piecewise linear `F` has `0` stable in the `ε`-`δ` sense, and the orbit of `2` diverges. | `eps_delta_not_stable`, `eps_delta_of_stable` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
 | Ames, Mattenet and Moeller (Paper II), Example 4.8 | The relation "every element of `U` is below every element of `V`" is not reflexive on `{0, 1}`, so it is not the partial order that axiom D3 asks for. It is harmless for singleton (deterministic) systems. | `powerset_order_not_refl` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
 
 ## Approximate game theory
@@ -100,3 +109,12 @@ Each counterexample is built in a small MDP of the paper's own kind, with the pr
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
 | Mattenet, Chapter 9, Corollary 9.1.7 | The min-lift taken on the full powerset (empty set included) is not an extremal lift: the loop graph maps into it, but the bare graph solves a linear, finite, min-closed problem that the loop graph does not. The thesis never says nonempty. With nonempty subsets, which we formalize, the corollary holds; we infer that this is the intended reading. Independently verified. | `minLiftPowerset_not_extremal` | [Departures](../LeanInterp/LyapunovThesis/STATUS.md#where-the-thesis-departs-from-the-papers-or-is-imprecise) |
+
+## Positive results
+
+| Paper | Result | Lean name | Prior work |
+|---|---|---|---|
+| Bradley and Vigneaux | The conjecture of Section 3.15 is true: magnitude homology `H_{k,ℓ}` vanishes for `k ≥ 2`, by a contracting homotopy. Independently reviewed. | `LanguageModel.subsingleton_homology_of_two_le` | Partly known. Theorem 5.11 of Asao and Wakatsuki (arXiv 2408.12147), on geodetic quasi metric spaces, implies it when every next-token probability is below 1 and `ℓ > 0`. Nobody states it for these categories, and our proof covers every case. |
+| Lorenz and Tull | Box-fullness: Eq. (52) holds in `CD(S)` iff the partition is extra-simple and box-full, which corrects Theorem 51. | `Partition.square_cd_iff`, `Partition.theorem51_cd` | Not found elsewhere. |
+| Kalai et al. | Theorem 1 holds without `p(V) = 1`. | `theorem1_general` | Not checked. |
+| Ghani | On `ℝ`, `T_ε argmax` is exactly the `2ε`-argmax. | `approx_argmax_eq_epsArgmax` | Not checked. |

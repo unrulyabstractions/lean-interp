@@ -29,14 +29,15 @@ The toolchain is pinned in `lean-toolchain` and Mathlib in `lakefile.toml`. Do n
 - **Reuse Mathlib.** Search Mathlib before defining anything.
 - **Zero warnings.** The build runs Mathlib's style linters. Lines stay under 100 characters.
 - **Short files.** Split a file before it passes about 450 lines.
-- **Imports.** Deep chains are safe as long as every module builds with zero warnings. Lake
-  stores each module's log in its trace file and replays the logs of all imports into it, so one
-  warning is copied twice per level of depth. A chain of about 18 modules with one upstream
-  warning makes a trace of hundreds of megabytes, and `lake` aborts with "Stack overflow
-  detected" while it pretty-prints that file. `allowNonModules = true` in `lakefile.toml` removes
-  the warning that every file used to emit. A chain of 60 modules builds with it. Any other
-  warning brings the crash back, so fix warnings at once. Import the specific modules you need
-  anyway, because it keeps rebuilds small.
+- **Imports.** Lake's own module-system warning ("missing `module` header"), which Mathlib's
+  `requiresModuleSystem = true` triggers in every non-module file, is copied into the trace of
+  every module downstream. The module at depth `k` holds `2^k - 2` copies, and at depth 23 `lake`
+  aborts with "Stack overflow detected" while it writes the trace. This is Lake issue
+  leanprover/lean4#16716, with an unmerged fix in PR #17026. `allowNonModules = true` in
+  `lakefile.toml` removes that warning, so deep chains build. Ordinary compiler and linter
+  warnings stay in their own module and do not grow. Keep modules warning-free anyway, and import
+  the specific modules you need, because it keeps rebuilds small. The measurements are in
+  `docs/reviews/lake-trace-bug.md`.
 
 ## Rules for prose
 

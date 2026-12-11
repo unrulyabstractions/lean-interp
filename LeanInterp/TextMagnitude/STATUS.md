@@ -235,6 +235,9 @@ paper), **sanity check** (a small theorem on a concrete model).
 3. **The conjecture of Section 3.15 is true.** The paper says: "We conjecture that higher
    homology groups vanish." We prove `H_{k,ℓ}(M) = 0` for `k ≥ 2`. Inserting the first symbol
    on the way from `y₀` to `y_k` is a contracting homotopy in degrees `k ≥ 2`.
+   Prior work: Theorem 5.11 of Asao and Wakatsuki (arXiv 2408.12147) gives a basis of magnitude
+   homology for geodetic quasi metric spaces when `ℓ > 0`. Applied to these categories it gives the
+   same vanishing when every next-token probability is below 1. The paper does not cite it.
 
 Slips that do not change any result:
 
