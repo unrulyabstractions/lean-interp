@@ -513,3 +513,8 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
 - WHAT: the whole library at origin/main 548ed19, which adds everything landed after the earlier paranoid run at b396285: Identifiability, SpectralIdentifiability (with the 3x3 triangle counterexample), NonLinearRepresentation (and its docstring fixes), the xeno-reproduction connection, axis properties, declared partitions, and Homogenization Appendices B.3.2, B.6, B.7 and B.9.
 - HOW: fresh worktree at 548ed19; `lake build` (rc=0, "Build completed successfully (19595 jobs)", 0 warning lines); then `lake check --paranoid --inadvisably-no-sandbox --json` on the Mac (bwrap sandbox is Linux-only). I read the JSON report: overall judgement "accepted"; every checker "success": Lean default, Lean paranoid, lean4lean ("checked 759128 declarations"), nanoda, con-leche and con-ron ("accepted 759131 declarations (--verified)"), check_axioms ("Uses axioms: propext, Classical.choice, Quot.sound"), build_report, resolve_dependencies. nanoda printed "Skipped exported but unpermitted axioms [sorryAx]": sorryAx is exported by Lean core and used by no declaration, as check_axioms confirms. Wall time 3760 s, peak resident memory 15.9 GB.
 - RESULT: VERIFIED. Caveat: not sandboxed.
+
+## 2026-12-11: Homogenization STATUS, error E1 fixed in the paper
+- WHAT: `LeanInterp/Homogenization/STATUS.md` E1 now records that the paper reads `[-1,1]^k` (papers/homo 221db66). Documentation only.
+- HOW: read the rendered B.6 passage on page 40 of the paper's `build/facct.pdf` (built from origin/main 26f3bc4): "Here orient maps a pair of behavior vectors to [−1, 1]^k". No Lean file changed, so no build.
+- RESULT: VERIFIED.

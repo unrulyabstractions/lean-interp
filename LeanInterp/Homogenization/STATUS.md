@@ -407,7 +407,8 @@ E1. **The range of `orient` (B.6).** The text says "`orient` maps a pair of beha
    `[0,1]^k`" and then "Subtraction and the dimension-normalized `ℓ2` norm recover the original
    deviance". Subtraction leaves `[0,1]^k`: with two names and the point mass on the first, the
    second name has orientation `-1` on the first axis (`orientation_not_mem_unitCube`). The range
-   should read `[-1,1]^k`. This is a misprint and affects no equation.
+   should read `[-1,1]^k`. This is a misprint and affects no equation. The paper now reads
+   `[-1,1]^k` (papers/homo commit 221db66).
 
 ## Honesty notes
 
