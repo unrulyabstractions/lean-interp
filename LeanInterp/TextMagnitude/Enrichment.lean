@@ -7,8 +7,10 @@ import Mathlib.Algebra.Order.Monoid.OrderDual
 /-!
 # Enriched categories of texts (Sections 2.10 to 2.17)
 
-A category enriched over a commutative monoidal preorder `V` replaces each set of arrows
-`x → y` by a value `C(x, y)` in `V`. Identities become `1 ≤ C(x, x)`. Composition becomes
+Here `V` is a set of values with an order, a product `⊗` and a unit `1`, where the product
+respects the order. The paper calls this a commutative monoidal preorder (Definition 2.11).
+A category enriched over `V` gives each pair of objects `x, y` a value `C(x, y)` in `V`, its
+**hom**, in place of a set of arrows. Identities become `1 ≤ C(x, x)`. Composition becomes
 `C(y, z) ⊗ C(x, y) ≤ C(x, z)` (Definition 2.14).
 
 The paper builds two such categories from a language model.
@@ -16,8 +18,12 @@ The paper builds two such categories from a language model.
 * Over the unit interval `([0, 1], ≤, ·, 1)`, the category `L` has `L(x, y) = π(y | x)`
   (Proposition 2.16).
 * Over `([0, ∞], ≥, +, 0)`, the category `M` has `M(x, y) = d(x, y) = -ln π(y | x)`
-  (Section 2.17). This is a generalized metric space in the sense of Lawvere: a text likely
-  to follow `x` is close to `x`, and a text that does not extend `x` is infinitely far.
+  (Section 2.17). This is a generalized metric space in the sense of Lawvere. The distance
+  from a point to itself is zero and the triangle inequality holds, but the distance need
+  not be symmetric and may be `∞`. A text likely to follow `x` is close to `x`, and a text
+  that does not extend `x` is infinitely far.
+
+Notation. `I` is Mathlib's `unitInterval`, the subtype `[0, 1]` of `ℝ`.
 
 Main declarations:
 
@@ -26,7 +32,9 @@ Main declarations:
 * `VCategory`: Definition 2.14.
 * `VCategory.map`: transport of an enriched category along a monotone monoid map.
 * `LawvereBase`: Example 2.13, the preorder `([0, ∞], ≥, +, 0)`.
-* `negLog`, `expNeg`, `negLogHom`: the isomorphism `-ln : [0, 1] → [0, ∞]` of Section 2.17.
+* `negLog`, `expNeg`, `negLogHom`, `negLogEquiv`: the map `-ln : [0, 1] → [0, ∞]` of
+  Section 2.17, a monoid map that is a bijection, reverses the order, and has an inverse
+  that reverses the order.
 * `LanguageModel.unitIntervalCategory`: Proposition 2.16.
 * `LanguageModel.dist`, `LanguageModel.lawvereCategory`: Section 2.17.
 * `LanguageModel.dist_triangle`, `LanguageModel.toLawvereMetric`: `d` is a Lawvere metric.
@@ -41,7 +49,8 @@ open scoped ENNReal unitInterval
 /-- **Definition 2.11.** A commutative monoidal preorder is a preorder with a commutative
 monoid structure, where `x ⊗ y ≤ x' ⊗ y'` whenever `x ≤ x'` and `y ≤ y'`. Mathlib's
 `IsOrderedMonoid` asks for monotonicity in one argument. This theorem gives the paper's
-two-argument form. -/
+two-argument form. The converse is immediate (take `y = y'`), so the two definitions
+agree. -/
 theorem tensor_le_tensor {V : Type*} [CommMonoid V] [Preorder V] [IsOrderedMonoid V]
     {x x' y y' : V} (hx : x ≤ x') (hy : y ≤ y') : x * y ≤ x' * y' :=
   mul_le_mul' hx hy
@@ -115,7 +124,8 @@ example : IsOrderedMonoid LawvereBase := inferInstance
 /-! ### The isomorphism `-ln : [0, 1] → [0, ∞]` -/
 
 /-- **`-ln p` with values in `[0, ∞]`** (Section 2.17). It sends `0` to `∞` and a positive
-`p ≤ 1` to `-ln p ≥ 0`. -/
+`p ≤ 1` to `-ln p ≥ 0`. It is defined on all of `ℝ` for convenience. Outside `[0, 1]` its
+value means nothing, and every lemma below assumes `0 ≤ p ≤ 1`. -/
 noncomputable def negLog (p : ℝ) : ℝ≥0∞ :=
   if p = 0 then ⊤ else ENNReal.ofReal (-Real.log p)
 
@@ -141,7 +151,8 @@ theorem negLog_mul {p q : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hq : 0 ≤ q) (hq
   · exact neg_nonneg.2 (Real.log_nonpos hp hp1)
   · exact neg_nonneg.2 (Real.log_nonpos hq hq1)
 
-/-- `negLog` reverses the order on `[0, 1]`: a likelier extension is closer. -/
+/-- `negLog` reverses the order on `[0, 1]`: if `p ≤ q`, then `negLog q ≤ negLog p`. A
+likelier extension is closer. -/
 theorem negLog_le_negLog {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q) : negLog q ≤ negLog p := by
   rcases hp.eq_or_lt with rfl | hp'
   · simp
@@ -155,17 +166,41 @@ theorem expNeg_negLog {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) : expNeg (negLog 
   rw [negLog_of_pos hp', expNeg, ite_eq_right ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal (neg_nonneg.2 (Real.log_nonpos hp hp1)), neg_neg, Real.exp_log hp']
 
-/-- `negLog` undoes `expNeg`. Together with `expNeg_negLog`, `negLog` is a bijection from
-`[0, 1]` onto `[0, ∞]`. -/
+/-- `negLog` undoes `expNeg`. -/
 theorem negLog_expNeg (d : ℝ≥0∞) : negLog (expNeg d) = d := by
   rcases eq_or_ne d ⊤ with rfl | hd
   · simp [expNeg]
   rw [expNeg, ite_eq_right hd, negLog_of_pos (Real.exp_pos _), Real.log_exp, neg_neg,
     ENNReal.ofReal_toReal hd]
 
+/-- `e^{-d}` lies in `[0, 1]`. -/
+theorem expNeg_mem_unitInterval (d : ℝ≥0∞) : expNeg d ∈ I := by
+  unfold expNeg
+  split_ifs
+  · exact unitInterval.zero_mem
+  · exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.2 (neg_nonpos.2 ENNReal.toReal_nonneg)⟩
+
+/-- `expNeg` reverses the order: a larger distance gives a smaller probability. -/
+theorem expNeg_antitone : Antitone expNeg := by
+  intro d d' h
+  by_cases hd' : d' = ⊤
+  · rw [expNeg, ite_eq_left hd']
+    exact (expNeg_mem_unitInterval d).1
+  have hd : d ≠ ⊤ := ne_top_of_le_ne_top hd' h
+  rw [expNeg, expNeg, ite_eq_right hd', ite_eq_right hd]
+  exact Real.exp_le_exp.2 (neg_le_neg (ENNReal.toReal_mono hd' h))
+
+/-- **`-ln` is a bijection from `[0, 1]` onto `[0, ∞]`**, with inverse `e^{-d}`. -/
+noncomputable def negLogEquiv : I ≃ ℝ≥0∞ where
+  toFun p := negLog p
+  invFun d := ⟨expNeg d, expNeg_mem_unitInterval d⟩
+  left_inv p := Subtype.ext (expNeg_negLog (unitInterval.nonneg p) (unitInterval.le_one p))
+  right_inv := negLog_expNeg
+
 /-- **`-ln` is a map of commutative monoidal preorders** `[0, 1] → [0, ∞]` (Section 2.17). It
 preserves the unit and the product, and it is monotone for the reversed order on `[0, ∞]`.
-With `expNeg` as inverse it is an isomorphism. -/
+`negLogEquiv` and `expNeg_antitone` show it has an inverse that also respects the orders, so
+it is the isomorphism of the paper. -/
 noncomputable def negLogHom : I →* LawvereBase where
   toFun p := LawvereBase.ofDist (negLog p)
   map_one' := by simp [LawvereBase.ofDist]
@@ -183,14 +218,15 @@ namespace LanguageModel
 variable {A : Type*} [Fintype A] (p : LanguageModel A) {N : ℕ}
 
 /-- `π(y | x)` as an element of the unit interval. -/
-noncomputable def probI (y x : Text A N) : I :=
+noncomputable def probUnit (y x : Text A N) : I :=
   ⟨p.prob y x, p.prob_nonneg y x, p.prob_le_one y x⟩
 
 /-- **Proposition 2.16. Every language model defines a `[0, 1]`-category.** Its objects are
 the texts of `L≤N` and its hom-objects are `L(x, y) = π(y | x)`. Identities hold because
 `π(x | x) = 1`. Composition holds because `π(y | x) π(z | y) ≤ π(z | x)`. -/
 noncomputable def unitIntervalCategory : VCategory I (Text A N) where
-  hom x y := p.probI y x
+  -- `L(x, y) = π(y | x)`: the chance of reaching `y` from the prompt `x`.
+  hom x y := p.probUnit y x
   one_le_hom_self x := by
     change (1 : ℝ) ≤ p.prob x x
     rw [p.prob_self]
@@ -230,7 +266,7 @@ theorem dist_eq_top_of_not_le {x y : Text A N} (h : ¬ x ≤ y) : p.dist x y = �
 theorem expNeg_dist (x y : Text A N) : expNeg (p.dist x y) = p.prob y x :=
   expNeg_negLog (p.prob_nonneg y x) (p.prob_le_one y x)
 
-/-- **`M` is a Lawvere metric space**, in the sense used by `LeanInterp/Wanderings`: zero
+/-- **`M` is a Lawvere metric space**, in the sense of `Wanderings.LawvereMetric`: zero
 self-distance and the triangle inequality, with no symmetry. -/
 noncomputable def toLawvereMetric : Wanderings.LawvereMetric (Text A N) where
   dist := p.dist

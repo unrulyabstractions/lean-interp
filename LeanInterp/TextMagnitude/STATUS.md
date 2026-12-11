@@ -7,11 +7,11 @@ paper are refuted (see "Errors in the paper").
 
 ## How to read this formalization
 
-Start with `Texts.lean`. A text is a string `⊥a` or `⊥a†`, where `a` is a list of ordinary
+Start with `TextOrder.lean` and `Texts.lean`. A text is a string `⊥a` or `⊥a†`, where `a` is a list of ordinary
 tokens, `⊥` begins every text and `†` ends a finished one. The type `Text A N` holds the texts
 of length at most the cutoff `N`. They form a poset under the prefix order, and the poset is a
-tree rooted at `⊥`: every proper prefix of `y` is a prefix of its parent
-(`Text.le_parent_of_lt`). The covers of `x` are its one-symbol extensions `x.extend c`, where
+tree rooted at `⊥`: the prefixes of a text form a chain (`Text.isChain_Iic`), and every
+proper prefix of `y` is a prefix of its parent (`Text.le_parent_of_lt`). The covers of `x` are its one-symbol extensions `x.extend c`, where
 `c = some a` appends a token and `c = none` appends `†`.
 
 Then read `LanguageModel.lean`. A language model gives, for every prompt, a probability
@@ -84,23 +84,23 @@ paper), **sanity check** (a small theorem on a concrete model).
 | The source of a non-identity arrow is unfinished | `Text.finished_eq_false_of_lt` | proved |
 | `L` has an initial object `⊥` | `Text.root`, `Text.root_le` | proved |
 | The grading by length; arrows raise the length | `Text.length_le_length`, `Text.length_lt_length`, `Text.layer`, `Text.mem_layer` | proved |
-| `L` is free on a tree rooted at `⊥` | `Text.parent`, `Text.le_parent_of_lt`, `Text.parent_lt_of_lt` | proved |
+| `L` is free on a tree rooted at `⊥` | `Text.isChain_Iic`, `Text.parent`, `Text.le_parent_of_lt`, `Text.parent_lt_of_lt`, `Text.eq_extend_parent` | proved |
 | `L_x`, and `L_x = {x}` for a finished `x` | `Text.extensions`, `Text.mem_extensions`, `Text.extensions_of_finished` | proved |
 | `L_x^(1) = {xa : a ∈ A ∪ {†}}` | `Text.extend`, `Text.children`, `Text.covBy_iff_eq_parent`, `Text.covBy_iff_exists_extend`, `Text.children_eq_image`, `Text.sum_children` | proved |
-| `L` is finite | the `Fintype (Text A N)` instance in `Texts.lean` | proved |
+| `L` is finite | the `Fintype (Text A N)` instance in `TextOrder.lean`, `Text.toPair_injective` | proved |
 
 ## Section 2.2: language models and `π`
 
 | Paper | Lean name | Status |
 |---|---|---|
 | An autoregressive LM: a distribution `p_x` on `A ∪ {†}` per prompt | `LanguageModel` | defined |
-| Example 2.3, deterministic LM | `LanguageModel.IsDeterministic`, `LanguageModel.ofChoice`, `LanguageModel.isDeterministic_iff`, `LanguageModel.alternating_isDeterministic` | defined, with examples |
+| Example 2.3, deterministic LM | `LanguageModel.IsDeterministic`, `LanguageModel.ofChoice`, `LanguageModel.isDeterministic_iff`, `LanguageModel.alternating_sanity` | defined, with examples |
 | Example 2.4, Markov LM | `LanguageModel.IsMarkov`, `MarkovChain`, `MarkovChain.toLanguageModel`, `MarkovChain.toLanguageModel_isMarkov`, `LanguageModel.isMarkov_iff`, `stickyChain_sanity` | defined, with examples |
 | Example 2.4, homogeneous irreducible chains have a stationary distribution | none | out of scope: standard Markov chain theory that the paper cites |
 | Example 2.5, n-gram LM; Markov is 2-gram | `LanguageModel.IsNGram`, `LanguageModel.isNGram_two_iff_isMarkov`, `repeatStopper_sanity` | proved |
 | Example 2.6, large language models | none | out of scope: a description of real neural networks, with no mathematical claim |
 | Definition 2.7, terminating states `T(x)` | `Text.IsTerminal`, `Text.terminatingStates`, `Text.mem_terminatingStates_iff`, `Text.isTerminal_iff_isMax` | defined; its two cases proved |
-| Definition 2.8, `π(y \| x)` | `LanguageModel.prob`, `LanguageModel.pathProb`, `LanguageModel.prob_eq_prod` (Equation 1's product form), `LanguageModel.prob_root_eq_example` | defined |
+| Definition 2.8, `π(y \| x)` | `LanguageModel.prob`, `LanguageModel.pathProb`, `LanguageModel.prob_eq_prod` (Equation 1's product form), `LanguageModel.prob_true_stop_from_root` | defined |
 | `π(x \| x) = 1` | `LanguageModel.prob_self` | proved |
 | Proposition 2.9, `π(- \| x)` is a probability on `T(x)` | `LanguageModel.sum_prob_terminatingStates`, `LanguageModel.outputPMF`, `LanguageModel.outputPMF_apply` | proved (also for finished `x`) |
 
@@ -115,7 +115,7 @@ paper), **sanity check** (a small theorem on a concrete model).
 | Equation 6, `π(y\|x) π(z\|y) = π(z\|x)` along chains | `LanguageModel.prob_mul` | proved |
 | Composition inequality, and footnotes 3 and 4 (it can be strict) | `LanguageModel.prob_mul_le`, `WorkedExample.prob_mul_lt` | proved |
 | Proposition 2.16, the `[0, 1]`-category `L` | `LanguageModel.unitIntervalCategory` | proved |
-| `-ln : [0, 1] → [0, ∞]` is an isomorphism | `negLog`, `expNeg`, `negLogHom`, `negLogHom_monotone`, `negLog_expNeg`, `expNeg_negLog` | proved |
+| `-ln : [0, 1] → [0, ∞]` is an isomorphism | `negLog`, `expNeg`, `negLogHom`, `negLogHom_monotone`, `negLogEquiv`, `expNeg_antitone`, `negLog_expNeg`, `expNeg_negLog` | proved |
 | Section 2.17, the `[0, ∞]`-category `M`, `d(x, y) = -ln π(y \| x)` | `LanguageModel.dist`, `LanguageModel.lawvereCategory`, `LanguageModel.lawvereCategory_hom` | proved |
 | Triangle inequality, `d(x, x) = 0`, infinite distance to non-extensions | `LanguageModel.dist_triangle`, `LanguageModel.dist_self`, `LanguageModel.dist_eq_top_of_not_le`, `LanguageModel.toLawvereMetric` | proved |
 
@@ -125,7 +125,7 @@ paper), **sanity check** (a small theorem on a concrete model).
 |---|---|---|
 | Definition 3.1, size function, zeta function, Möbius inversion, magnitude (Equation 7) | `SizeFunction`, `VCategory.zeta`, `VCategory.HasMobiusInversion`, `VCategory.mobius`, `VCategory.magnitude` | defined |
 | `‖x‖_t = e^{-tx}` is a size function; the case `t = ∞` | `expSize`, `expScaled`, `expSizeTop` | proved |
-| "every size function is of the form `e^{-tx}` for some `t ∈ ℝ ∪ {∞}`" | `exists_size_ne_exp`, `exists_rat_linear_one_sqrt_two`, `additiveSize` | **refuted** (see errors) |
+| "every size function is of the form `e^{-tx}` for some `t ∈ ℝ ∪ {∞}`" | `exists_size_ne_exp`, `exists_rat_linear_one_sqrt_two`, `additiveSize`, `additiveSize_mulLeft` | **refuted** (see errors) |
 | The scaled space `tC` and `Mag(tC)` | `VCategory.scale`, `VCategory.zeta_scale`, `LanguageModel.magnitudeFunction` | proved |
 
 ## Section 3.2: magnitude of posets
@@ -201,6 +201,17 @@ paper), **sanity check** (a small theorem on a concrete model).
   calls `n` "the size of the token set" and then says `n > 1` "unless `†` is the only token
   besides `⊥`", which fixes this reading.
 * `VCategory.scale t` uses `ENNReal.ofReal t`, so it is the paper's `tC` only for `t ≥ 0`.
+* Equation 9 sums `k` up to a bound `K ≥ N` instead of over all `k ≥ 0`. The terms with
+  `k ≥ N` vanish (`Text.strictZeta_pow_eq_zero`), so nothing is lost.
+* The strict monotonicity claim of the Introduction assumes the changed prompt `x'` is
+  non-terminal. The paper leaves this implicit; at a terminal prompt nothing changes.
+* The Gibbs state of Remark 3.11 needs `2 ≤ N`. Otherwise there are no non-terminal texts
+  and `Z̃ = 0`.
+* The `t → ∞` limit of the uniform model equals `#ob(M)` only for a nonempty alphabet. With
+  no tokens it is `#T(⊥)`.
+* Proposition 3.14 sums over the lengths `ℓ` for which some generator set `G_{k,ℓ}` is
+  nonempty (`LanguageModel.lengths`). The paper writes "`⋃_{k≥0} MC_{k,ℓ}(M) ≠ ∅`", but a
+  group is never empty, so we read it this way.
 
 ## Errors in the paper
 
@@ -226,6 +237,8 @@ paper), **sanity check** (a small theorem on a concrete model).
 
 Slips that do not change any result:
 
+* Definition 2.8, the worked case: "when N > 5, the probability of generating the output
+  b = a1 a2 a3 a4 a5" uses the text `⊥a₁a₂a₃a₄a₅†` of length 7, so it needs `N ≥ 7`.
 * Example 2.4: "a matrix Pn ... which has positive entries" means nonnegative entries.
 * Example 3.4: "for each i ≤ 1, L^(i) is comprised of" means `i ≥ 1`.
 * Proof of Proposition 3.6: "(ζ_t − δ)(x, y) = π(x, y)^t" means `π(y | x)^t`.

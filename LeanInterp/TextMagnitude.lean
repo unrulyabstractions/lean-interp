@@ -1,3 +1,4 @@
+import LeanInterp.TextMagnitude.TextOrder
 import LeanInterp.TextMagnitude.Texts
 import LeanInterp.TextMagnitude.LanguageModel
 import LeanInterp.TextMagnitude.Enrichment
@@ -31,7 +32,8 @@ This is the root of the formalization. Each module covers part of the paper. See
 
 Section 2, enriched categories from a language model:
 
-* `Texts`: tokens, texts and the prefix poset `L≤N` (Section 2.1).
+* `TextOrder`: tokens, texts and the prefix poset `L≤N` (Section 2.1).
+* `Texts`: the tree structure of `L≤N`, terminal texts, `T(x)`, `L_x` and `L_x^(1)`.
 * `LanguageModel`: language models, `π(y | x)` (Definition 2.8), terminating states
   (Definition 2.7).
 * `Enrichment`: enriched categories over commutative monoidal preorders (Definitions 2.11 and
