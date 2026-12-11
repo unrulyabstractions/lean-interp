@@ -201,15 +201,16 @@ theorem theorem4 (S : Setting C R) {p q : C → R → ℝ} (hp : S.IsTraining p)
 
 open Classical in
 /-- **Theorem 3 of Kalai et al. 2025.** Let `G` be a family of classifiers that contains every
-thresholding `(t < q · ·)` of the model `q`. With one valid response per prompt and `C = K + 1`,
+thresholding `(t < q · ·)` of the model `q` with
+`t ∈ [0, 1]`. With one valid response per prompt and `C = K + 1`,
 
   `err ≥ 2 (1 - 1/C) · opt(G)`, where `opt(G) = inf_{g ∈ G} err_iiv(g)`. -/
 theorem theorem3 (S : Setting C R) {p q : C → R → ℝ} (hp : S.IsTraining p)
     (hq : S.IsResponseDist q) {K : ℕ} (hK : 0 < K) (hKE : ∀ c, K ≤ (S.error c).card)
     (hV : ∀ c, (S.valid c).card = 1) (G : Set (C → R → Prop))
-    (hG : ∀ t : ℝ, (fun c r => t < q c r) ∈ G) :
+    (hG : ∀ t ∈ Set.Icc (0 : ℝ) 1, (fun c r => t < q c r) ∈ G) :
     2 * (1 - 1 / ((K + 1 : ℕ) : ℝ)) * sInf (S.classError p '' G) ≤ S.errRate q := by
-  obtain ⟨t, -, ht⟩ := theorem4 S hp hq hK hKE hV
+  obtain ⟨t, htI, ht⟩ := theorem4 S hp hq hK hKE hV
   have hbdd : BddBelow (S.classError p '' G) := ⟨0, by
     rintro _ ⟨g, -, rfl⟩
     exact sum_nonneg fun c _ => sum_nonneg fun r _ => by
@@ -217,7 +218,7 @@ theorem theorem3 (S : Setting C R) {p q : C → R → ℝ} (hp : S.IsTraining p)
       · exact le_rfl
       · exact S.iivDist_nonneg hp.1.1 c r⟩
   have hopt : sInf (S.classError p '' G) ≤ S.classError p (fun c r => t < q c r) :=
-    csInf_le hbdd ⟨_, hG t, rfl⟩
+    csInf_le hbdd ⟨_, hG t htI, rfl⟩
   have hK1 : (1 : ℝ) / ((K + 1 : ℕ) : ℝ) ≤ 1 := by
     rw [div_le_one (by positivity)]; push_cast; linarith [(Nat.cast_nonneg K : (0 : ℝ) ≤ K)]
   exact le_trans (mul_le_mul_of_nonneg_left hopt (by linarith)) ht

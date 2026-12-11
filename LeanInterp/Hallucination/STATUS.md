@@ -35,7 +35,7 @@ We model finitely many prompts and responses with real-valued conditional distri
 | Sanity: 3 prompts, 3 candidates, sample of 3: `sr = MM = 1/3`, memorizer `err = 2/9 = (2/3) MM`, averaging cost `1/2` | `SingletonExample.singletonRate_sample`, `missingMass_sample`, `memorizer_errRate_sample`, `memorizer_bound_example`, `unseen_example` | sanity check |
 | Pr over a uniform threshold of a step: `∫₀¹ 1[t < x] = x`; a sum of steps is at most its mean somewhere | `integral_step`, `exists_le_sum_step` | proved |
 | **Theorem 4**: some `t` has `err ≥ 2(1 - 1/C) err_iiv(f̂_t)`, `C = K + 1` | `theorem4` | proved |
-| **Theorem 3**: `err ≥ 2(1 - 1/C) opt(G)` for a family containing all thresholdings | `theorem3` | proved |
+| **Theorem 3**: `err ≥ 2(1 - 1/C) opt(G)` for a family containing every thresholding at `t ∈ [0, 1]` | `theorem3` | proved |
 | **Corollary 2**, trigram models err at least half the time | `trigramSetting`, `classError_trigram`, `corollary2`, `trigram_errRate` | proved, `err = 1/2` exactly |
 | Section 3.3.2 bound `err ≥ 2 opt(G) - max│V_c│/min│E_c│ - δ` | follows from `theorem1_general` with `g = f̂` | not stated separately |
 | Sections 3.4, D (GIGO, computational hardness, encryption), 5 (discussion) | none | out of scope: informal or cryptographic |
