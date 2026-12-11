@@ -1,2 +1,4 @@
 build/aux/
+build/run.*/
+build/*.log
 build/chapter-*.pdf

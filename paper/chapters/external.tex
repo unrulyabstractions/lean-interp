@@ -1,15 +1,4 @@
 % Chapter: external.
-% Local setup: Lean names contain underscores, so \lean and \leanname print them with \path,
-% which also lets long names break. Several \lean tags in a row share one right-aligned line.
-\makeatletter
-\@ifundefined{leanitem}{%
-  \newcommand{\leanitem}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}
-  \newcommand{\leanmore}{\@ifnextchar\lean{\leanmoreb}{}}
-  \def\leanmoreb\lean#1{{,}\ \leanitem{#1}\leanmore}
-  \renewcommand{\lean}[1]{\hfill\leanitem{#1}\leanmore}
-  \DeclareRobustCommand{\leanname}[1]{\textcolor{teal!60!black}{\path{#1}}}
-  \newcommand{\leanfiles}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}}{}
-\makeatother
 % Macros used in this chapter only.
 \providecommand{\IIA}{\mathrm{IIA}}
 \providecommand{\mgf}{\operatorname{mgf}}

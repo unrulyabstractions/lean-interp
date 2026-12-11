@@ -28,14 +28,27 @@
 % ---------- Links to the Lean code ----------
 % \lnname{Name}: monospace text that may break after dots, slashes and underscores.
 \usepackage{url}
-\newcommand{\lnname}[1]{{\urlstyle{tt}\nolinkurl{#1}}}
+\DeclareRobustCommand{\lnname}[1]{{\urlstyle{tt}\nolinkurl{#1}}}
 \def\UrlBreaks{\do\.\do\/\do\_\do\-}
 \Urlmuskip=0mu plus 1mu
-% \lean{Name}: the Lean declaration that formalizes the statement above it.
-% \leanfile{Path/File.lean}: the file that holds a group of declarations.
-\newcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\lnname{#1}}}\par}
-\newcommand{\leanname}[1]{\textcolor{teal!60!black}{\lnname{#1}}}
+% \lean{Name}: the Lean declaration that formalizes the statement above it. It ends the
+% paragraph and sits at the right margin; a name that does not fit on the last line moves to the
+% right margin of a new line (the TeXbook's \signed trick). Consecutive \lean tags share one
+% comma-separated list.
+% \leanname{Name}: a Lean name inside running text.
+% \leanfile{Path/File.lean}: a file of the library, printed with its LeanInterp/ prefix.
+% \leanfiles{A.lean, B.lean}: a list of files, printed as given.
+\newcommand{\leanitem}[1]{{\footnotesize\textcolor{teal!60!black}{\lnname{#1}}}}
+\makeatletter
+\newcommand{\lean}[1]{\begingroup\unskip\nobreak\hfil\penalty50\hskip2em\hbox{}\nobreak\hfill
+  \leanitem{#1}\lean@more}
+\newcommand{\lean@more}{\@ifnextchar\lean{\lean@next}{\lean@end}}
+\def\lean@next\lean#1{{,}\ \leanitem{#1}\lean@more}
+\newcommand{\lean@end}{\parfillskip=0pt\finalhyphendemerits=0\par\endgroup}
+\makeatother
+\DeclareRobustCommand{\leanname}[1]{\textcolor{teal!60!black}{\lnname{#1}}}
 \newcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\lnname{LeanInterp/#1}}}}
+\newcommand{\leanfiles}[1]{{\footnotesize\textcolor{teal!60!black}{\lnname{#1}}}}
 % Status tags, placed after a result.
 \newcommand{\status}[1]{\textsc{\small #1}}
 
@@ -89,9 +102,3 @@
 \newcommand{\Val}{V}                           % value function V^\pi
 \newcommand{\Qf}{Q}                            % action-value function Q^\pi
 \newcommand{\occ}{\mu}                         % occupancy measure \mu^\pi
-
-% ---------- Lean names with underscores (chapter rl-for-llm) ----------
-% Names such as klRegularizedObjective_eq contain underscores, so print them verbatim.
-\renewcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}}}
-\renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}}
-\renewcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\texttt{LeanInterp/\detokenize{#1}}}}}

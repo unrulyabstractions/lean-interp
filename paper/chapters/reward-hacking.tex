@@ -35,11 +35,11 @@ Every result below uses this linearity.
 
 \section{Defining and characterizing reward hacking}\label{sec:rh-skalse}
 
-\leanfile{RewardHacking/Hackability.lean}\\
-\leanfile{RewardHacking/Impossibility.lean}\\
-\leanfile{RewardHacking/FinitePolicySets.lean}\\
-\leanfile{RewardHacking/Skalse.lean}\\
-\leanfile{RewardHacking/SkalseSanity.lean}\\
+\leanfile{RewardHacking/Hackability.lean}\par\noindent
+\leanfile{RewardHacking/Impossibility.lean}\par\noindent
+\leanfile{RewardHacking/FinitePolicySets.lean}\par\noindent
+\leanfile{RewardHacking/Skalse.lean}\par\noindent
+\leanfile{RewardHacking/SkalseSanity.lean}\par\noindent
 \leanfile{RewardHacking/SkalseMDPSanity.lean}
 
 Skalse, Howe, Krasheninnikov and Krueger ask when optimizing one reward can hurt another.
@@ -49,7 +49,7 @@ We state the definitions for arbitrary value functions $J_1,J_2:\Pi\to\R$ on a s
 \begin{definition}[Hackable, unhackable; Definition 1]
 The pair $(J_1,J_2)$ is \textbf{hackable} on $S$ if there are $\pi,\pi'\in S$ with $J_1(\pi)<J_1(\pi')$ and $J_2(\pi)>J_2(\pi')$.
 It is \textbf{unhackable} on $S$ otherwise.
-\lean{RewardHacking.Hackable}\\
+\lean{RewardHacking.Hackable}
 \lean{RewardHacking.Unhackable}
 \end{definition}
 
@@ -61,9 +61,9 @@ A function $J_2$ is a \textbf{simplification} of $J_1$ on $S$ if
 (ii) $J_1(\pi)=J_1(\pi')$ implies $J_2(\pi)=J_2(\pi')$, and
 (iii) some pair has $J_2(\pi)=J_2(\pi')$ and $J_1(\pi)\ne J_1(\pi')$.
 We write $R_2\unlhd R_1$ for the paper's relation and say $J_1$ \textbf{refines} $J_2$.
-\lean{RewardHacking.Trivial}\\
-\lean{RewardHacking.Equivalent}\\
-\lean{RewardHacking.IsSimplification}\\
+\lean{RewardHacking.Trivial}
+\lean{RewardHacking.Equivalent}
+\lean{RewardHacking.IsSimplification}
 \lean{RewardHacking.Refines}
 \end{definition}
 
@@ -75,11 +75,11 @@ We write $R_2\unlhd R_1$ for the paper's relation and say $J_1$ \textbf{refines}
 \item Equivalence is unhackability together with agreement on ties.
 \item (Footnote 4) If $J_1$ and $J_3$ both simplify $J_2$, then $J_1$ and $J_3$ are unhackable.
 \end{enumerate}
-\lean{RewardHacking.unhackable_symm}\\
-\lean{RewardHacking.unhackable_of_trivial}\\
-\lean{RewardHacking.unhackable_of_equivalent}\\
-\lean{RewardHacking.IsSimplification.unhackable}\\
-\lean{RewardHacking.equivalent_iff_unhackable_and_eq}\\
+\lean{RewardHacking.unhackable_symm}
+\lean{RewardHacking.unhackable_of_trivial}
+\lean{RewardHacking.unhackable_of_equivalent}
+\lean{RewardHacking.IsSimplification.unhackable}
+\lean{RewardHacking.equivalent_iff_unhackable_and_eq}
 \lean{RewardHacking.unhackable_of_simplifications}
 \end{proposition}
 
@@ -250,13 +250,13 @@ Theorem 1 in an MDP & one state, two actions, $\gamma=\tfrac12$ & $R_2=2R_1$, oc
 
 \section{Goodhart's law in reinforcement learning}\label{sec:rh-karwowski}
 
-\leanfile{RewardHacking/KarwowskiGeometry.lean}\\
-\leanfile{RewardHacking/KarwowskiAngle.lean}\\
-\leanfile{RewardHacking/KarwowskiPolytope.lean}\\
-\leanfile{RewardHacking/KarwowskiStopping.lean}\\
-\leanfile{RewardHacking/KarwowskiRegularizer.lean}\\
-\leanfile{RewardHacking/KarwowskiMDPCounterexample.lean}\\
-\leanfile{RewardHacking/KarwowskiSanity.lean}\\
+\leanfile{RewardHacking/KarwowskiGeometry.lean}\par\noindent
+\leanfile{RewardHacking/KarwowskiAngle.lean}\par\noindent
+\leanfile{RewardHacking/KarwowskiPolytope.lean}\par\noindent
+\leanfile{RewardHacking/KarwowskiStopping.lean}\par\noindent
+\leanfile{RewardHacking/KarwowskiRegularizer.lean}\par\noindent
+\leanfile{RewardHacking/KarwowskiMDPCounterexample.lean}\par\noindent
+\leanfile{RewardHacking/KarwowskiSanity.lean}\par\noindent
 \leanfile{RewardHacking/PolytopeSanity.lean}
 
 Karwowski, Hayman, Bogdanov and Hjalmarsson ask how far a proxy may be from the truth before a good optimizer starts to lose.
@@ -571,9 +571,9 @@ The example breaks the paper's own standing assumption, and our instance uses th
 
 \section{Correlated proxies}\label{sec:rh-laidlaw}
 
-\leanfile{RewardHacking/Laidlaw.lean}\\
-\leanfile{Bridges/RewardHackingOccupancy.lean}\\
-\leanfile{RewardHacking/LaidlawSanity.lean}\\
+\leanfile{RewardHacking/Laidlaw.lean}\par\noindent
+\leanfile{Bridges/RewardHackingOccupancy.lean}\par\noindent
+\leanfile{RewardHacking/LaidlawSanity.lean}\par\noindent
 \leanfile{RewardHacking/LaidlawMDPSanity.lean}
 
 Laidlaw, Singhal and Dragan call a proxy \textbf{correlated} with the truth if the two rewards correlate under a reference policy.
@@ -674,7 +674,7 @@ The same four numbers hold in a one-state MDP with four actions and $\gamma=\tfr
 
 \section{Variants of Goodhart's law}\label{sec:rh-goodhart}
 
-\leanfile{RewardHacking/Goodhart.lean}\\
+\leanfile{RewardHacking/Goodhart.lean}\par\noindent
 \leanfile{RewardHacking/GoodhartSanity.lean}
 
 Manheim and Garrabrant name four ways in which optimizing a proxy $M$ for a goal $G$ can fail: regressional, extremal, causal and adversarial.
@@ -762,8 +762,8 @@ Adversarial & honest action (goal $1$, proxy $1$, cost $1$), gaming action (goal
 
 \section{Reward tampering}\label{sec:rh-everitt}
 
-\leanfile{RewardHacking/RewardTampering.lean}\\
-\leanfile{RewardHacking/RewardTamperingPaths.lean}\\
+\leanfile{RewardHacking/RewardTampering.lean}\par\noindent
+\leanfile{RewardHacking/RewardTamperingPaths.lean}\par\noindent
 \leanfile{RewardHacking/RewardTamperingExample.lean}
 
 Everitt, Hutter, Kumar and Krakovna study agents that tamper with their own reward function.
