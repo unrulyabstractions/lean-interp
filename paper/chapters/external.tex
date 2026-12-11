@@ -1,4 +1,291 @@
-% Chapter: external. Placeholder until the chapter is written.
-\chapter{External}\label{ch:external}
+% Chapter: external.
+% Local setup: Lean names contain underscores, so \lean and \leanname print them with \path,
+% which also lets long names break. Several \lean tags in a row share one right-aligned line.
+\makeatletter
+\@ifundefined{leanitem}{%
+  \newcommand{\leanitem}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}
+  \newcommand{\leanmore}{\@ifnextchar\lean{\leanmoreb}{}}
+  \def\leanmoreb\lean#1{{,}\ \leanitem{#1}\leanmore}
+  \renewcommand{\lean}[1]{\hfill\leanitem{#1}\leanmore}
+  \renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\path{#1}}}
+  \newcommand{\leanfiles}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}}{}
+\makeatother
+% Macros used in this chapter only.
+\providecommand{\IIA}{\mathrm{IIA}}
+\providecommand{\mgf}{\operatorname{mgf}}
 
-This chapter is being written.
+\chapter{Results ported from outside libraries}\label{ch:external}
+
+Three Lean libraries outside this project prove statements that we need. The library of Zhang,
+Lee and Liu on empirical processes has sub-Gaussian random variables. The library of Zhang on
+reinforcement learning theory has the Robbins-Siegmund theorem for stochastic approximation. The
+TorchLean project of the LeanDojo group has discounted Markov decision processes with Bellman
+operators. Each library targets its own version of Lean and Mathlib, so we cannot import
+them. We port the few declarations that we use, and we prove bridges between the ported
+statements and the results of this library. This chapter lists the ports, states what each
+bridge proves, and gives the attribution that each license requires.
+
+\paragraph{The porting rule.} The sources are pinned as reference copies. They are never built
+and never imported. Every ported file names the original library, file and declaration in its
+module comment, with the license. The docstring of each ported declaration names the original
+declaration. The file keeps the original copyright notice and states what we changed to fit our
+Mathlib. A copy of each license text is in \leanfile{External/licenses/}. Files in the folder
+import only Mathlib. The bridges that use them are the files \texttt{External*.lean} of
+\leanfile{Bridges/}.
+
+\begin{table}[ht]
+\centering
+\small\raggedright
+\begin{tabular}{@{}p{3.1cm}p{4.6cm}p{2.2cm}p{4.3cm}@{}}
+\toprule
+Library & Source & License & Our file\\
+\midrule
+AI4SLT: empirical processes in Lean 4 & Zhang, Lee and Liu, arXiv:2602.02285; copyright 2026
+Yuanhe Zhang & Apache-2.0 & \leanname{External/SLT/SubGaussian.lean}\\
+Towards formalizing RL theory: a Robbins-Siegmund approach & Zhang, arXiv:2511.03618; copyright
+2025 Shangtong Zhang & MIT & \leanname{External/RLTheory/Convergence.lean}\\
+TorchLean: formalizing neural networks in Lean 4 & LeanDojo, arXiv:2602.22631; copyright 2026
+TorchLean & MIT & \leanname{External/TorchLean/MDP.lean}\\
+\bottomrule
+\end{tabular}
+\caption{The ported libraries. Each port keeps the original copyright notice in its header.}
+\label{tab:external-ports}
+\end{table}
+
+\section{Sub-Gaussian concentration and a sample bound for IIA}\label{sec:external-slt}
+
+\leanfile{External/SLT/SubGaussian.lean},
+\leanfile{Bridges/ExternalSLT.lean}.
+
+Geiger et al.\ define the \textbf{interchange intervention accuracy} of an abstraction as an expected
+value (Definition 48 of \cref{ch:causal-abstraction}). Let $P$ be a distribution over aligned
+interventions $i$, and let $m(i)\in\{0,1\}$ be $1$ when the translated low-level run under $i$
+matches the high-level run. Then
+\[
+  \IIA \;=\; \E_{i\sim P}\bigl[m(i)\bigr].
+\]
+In practice one does not compute this expectation. One draws $n$ interventions from $P$ and
+reports the fraction that match. The bridge bounds the error of that report. The tool is a
+tail bound for sub-Gaussian random variables.
+
+\subsection{Sub-Gaussian variables}
+
+A real random variable $X$ is \textbf{sub-Gaussian with variance proxy} $\sigma^2\ge 0$ when its
+moment generating function is bounded by that of a centered Gaussian,
+\[
+  \E\bigl[e^{tX}\bigr]\;\le\; e^{\sigma^2t^2/2}\qquad\text{for every } t\in\R.
+\]
+\begin{definition}[Sub-Gaussian]
+  Ported from \leanname{IsSubGaussian} in AI4SLT, without change of statement.
+  \lean{External.SLT.IsSubGaussian}
+\end{definition}
+\begin{lemma}[A larger proxy is valid]
+  If $X$ is sub-Gaussian with proxy $c$, it is sub-Gaussian with every proxy $d\ge c$. Ported
+  from \leanname{hasSubgaussianMGF_mono_param}, without change of statement.
+  \lean{External.SLT.hasSubgaussianMGF_mono_param}
+\end{lemma}
+We add two results of our own. The first is a one-variable version of the one-sided tail bound
+of the original, which the original states for increments of a process. We did not port the
+results on processes, because nothing in this library uses them.
+\begin{proposition}[Chernoff bound]
+  If $X$ is sub-Gaussian with proxy $\sigma^2$ and $\varepsilon\ge 0$, then
+  $\Pr[X\ge\varepsilon]\le\exp\bigl(-\varepsilon^2/(2\sigma^2)\bigr)$.
+  \lean{External.SLT.IsSubGaussian.measure_ge_le}
+\end{proposition}
+\begin{proposition}[Hoeffding's lemma]\label{prop:external-hoeffding-lemma}
+  If $X$ takes values in $[a,b]$ almost surely, then $X-\E[X]$ is sub-Gaussian with proxy
+  $\bigl((b-a)/2\bigr)^2$. The statement is Mathlib's, repackaged in the interface of AI4SLT.
+  \lean{External.SLT.isSubGaussian_of_mem_Icc}
+\end{proposition}
+
+\subsection{The sample bound}
+
+Let $Z_0,\dots,Z_{n-1}$ be independent draws from $P$ on a finite set, and let $f$ be a score with
+values in $[0,1]$. The \textbf{sample mean} is $\bar f_n=\frac1n\sum_{k<n}f(Z_k)$.
+\begin{definition}[Sample mean]\status{defined}
+  \lean{Bridges.sampleMean}
+\end{definition}
+\begin{lemma}[A score is sub-Gaussian]
+  If $Z$ has law $P$ and $f$ takes values in $[0,1]$, then $f(Z)-\E_P[f]$ is sub-Gaussian with
+  proxy $1/4$.
+  \lean{centered_score_isSubGaussian}
+\end{lemma}
+\begin{theorem}[Hoeffding for the sample mean]\label{thm:external-hoeffding}
+  For independent draws $Z_0,\dots,Z_{n-1}$ from $P$, a score $f$ with values in $[0,1]$, $n>0$
+  and $\varepsilon\ge0$,
+  \begin{align*}
+    \Pr\bigl[\bar f_n-\E_P[f]\ge\varepsilon\bigr]&\le e^{-2n\varepsilon^2},\\
+    \Pr\bigl[\E_P[f]-\bar f_n\ge\varepsilon\bigr]&\le e^{-2n\varepsilon^2},\\
+    \Pr\bigl[\,|\bar f_n-\E_P[f]|\ge\varepsilon\bigr]&\le 2e^{-2n\varepsilon^2}.
+  \end{align*}
+  The first line uses Mathlib's Hoeffding inequality with the proxy $1/4$. From AI4SLT we use the
+  sub-Gaussian interface and no proof.
+  \lean{sampleMean_deviation_le}
+  \lean{sampleMean_deviation_le_neg}
+  \lean{abs_sampleMean_deviation_le}
+\end{theorem}
+Output match is a score in $[0,1]$, since it is $1$ on a match and $0$ otherwise.
+\lean{outputMatch_mem_Icc}
+
+\begin{theorem}[A sample bound for IIA]\label{thm:external-iia}
+  Draw $n$ aligned interventions independently from $P$. The fraction whose translated low-level
+  run matches the high-level run is within $\varepsilon$ of $\IIA$, except with probability at
+  most $2e^{-2n\varepsilon^2}$. So $n\ge\ln(2/\delta)/(2\varepsilon^2)$ samples give accuracy
+  $\varepsilon$ with confidence $1-\delta$.
+  \lean{iia_sampleMean_deviation_le}
+\end{theorem}
+
+\begin{example}[The bound has content]
+  Independent samples with law $P$ exist for every finite distribution $P$, so the hypotheses
+  are satisfiable. On independent fair-coin flips with $n=100$ and $\varepsilon=0.2$ the bound
+  is $2e^{-8}$, which is below $10^{-3}$.\status{sanity check}
+  \lean{exists_iid_samples}
+  \lean{coin_example}
+\end{example}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Robbins-Siegmund convergence}\label{sec:external-rs}
+
+\leanfile{External/RLTheory/Convergence.lean},
+\leanfile{Bridges/ExternalRLTheory.lean}.
+
+Training a model by stochastic gradient descent updates parameters with a decreasing step size
+$\alpha_n$. The standard convergence argument tracks a nonnegative error $f_n$, such as a
+distance to the optimum or a Lyapunov value, that shrinks in conditional expectation up to a
+noise term of order $\alpha_n^2$. The theorem of Robbins and Siegmund turns this recursion into
+almost sure convergence. We port the form that Zhang formalized for stochastic approximation.
+
+Let $(\Omega,\mathcal F,\mu)$ be a probability space with a filtration $(\mathcal F_n)$. A
+sequence $f_n\ge 0$ is \textbf{adapted} when $f_n$ is $\mathcal F_n$-measurable.
+\begin{theorem}[Robbins-Siegmund, ported]\label{thm:external-rs}
+  Let $f_n\ge0$ be adapted and integrable. Let $T_n>0$ be step sizes with $\sum_nT_n=\infty$ and
+  $\sum_nT_n^2<\infty$. Suppose that for some $C\ge0$,
+  \[
+    \E\bigl[f_{n+1}\given\mathcal F_n\bigr]\;\le\;(1-T_n)f_n+C\,T_n^2 \quad\text{almost surely.}
+  \]
+  Then $f_n\to0$ almost surely.
+  \lean{External.RLTheory.ae_tendsto_zero_of_almost_supermartingale}
+\end{theorem}
+Two supporting results come with it.
+\begin{lemma}[Ported lemmas]
+  A nonnegative sequence with summable integrals is almost surely summable. A submartingale whose
+  positive parts have bounded expectation is bounded in $L^1$.
+  \lean{External.RLTheory.ae_summable_of_summable_integral}
+  \lean{External.RLTheory.uniform_bdd_l1_of_uniform_bdd_above}
+\end{lemma}
+We changed three things to fit our Mathlib. The declarations live in the namespace
+\leanname{LeanInterp.External.RLTheory} and not in \leanname{MeasureTheory}. The proofs are
+repaired for the Mathlib of our toolchain, while the original targets an older one, and they keep
+the structure of the original. The step-size hypotheses of the main theorem are explicit
+arguments. The original declares them with curly braces, so a caller could pass them only by
+name. The statements are otherwise unchanged.
+
+\paragraph{The bridge.} The step-size conditions form a structure. A sequence $\alpha$ is
+\textbf{Robbins-Monro} when $\alpha_n>0$, $\sum_n\alpha_n=\infty$ and $\sum_n\alpha_n^2<\infty$.
+The steps are large enough to reach any target and small enough to damp the noise.
+\begin{definition}[Robbins-Monro]
+  Ported from \leanname{StochasticApproximation.RobbinsMonro} (rl-theory-in-lean, MIT), where it
+  is a class.
+  \lean{RobbinsMonro}
+\end{definition}
+\begin{proposition}[Harmonic steps]
+  The steps $\alpha_n=1/(n+1)$ are Robbins-Monro. The harmonic series diverges and the sum of
+  inverse squares converges.
+  \lean{harmonic_robbinsMonro}
+\end{proposition}
+\begin{theorem}[Stochastic training converges]\label{thm:external-training}
+  Let $f_n\ge0$ be adapted and integrable with
+  $\E[f_{n+1}\given\mathcal F_n]\le(1-\alpha_n)f_n+C\alpha_n^2$ for Robbins-Monro steps $\alpha$.
+  Then $f_n\to0$ almost surely. Nothing in the statement is specific to reinforcement learning.
+  It is the generic convergence step of stochastic approximation.
+  \lean{converges_of_robbinsMonro}
+\end{theorem}
+\begin{example}
+  On a one-point probability space, the nonzero error $f_n=1/(n+1)$ with harmonic steps and $C=2$
+  meets every hypothesis, and $f_n\to0$. The step-size and drift hypotheses are not
+  vacuous.\status{sanity check}
+  \lean{example_converges}
+\end{example}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{TorchLean's Markov decision processes}\label{sec:external-torch}
+
+\leanfile{External/TorchLean/MDP.lean},
+\leanfile{Bridges/ExternalTorchLean.lean}.
+
+TorchLean defines discounted Markov decision processes with probability rows, the Bellman
+operator of a deterministic policy, and the Bellman optimality operator. Our \leanfile{Common/MDP.lean}
+defines finite MDPs with stochastic policies and the value $V^{\pi}$ as a discounted sum.
+We port the case that we need. The scalar type is $\R$, and each state-action pair has a finite
+probability row. TorchLean's definitions are generic in the scalar type and in the transition
+type, and they read expected values through a class. We dropped the initial state, the
+environment view and everything about tensors and floating-point numbers. The definitions are
+renamed, and their bodies are those of the originals.
+
+\begin{definition}[TorchLean MDP]
+  A \textbf{TorchLean MDP} has states $S$ and actions $A$, a probability row
+  $T(s,a,\cdot)$ for each state-action pair, a reward $r(s,a)$, a terminal flag on each pair
+  and a discount $\gamma$. The \textbf{backup} of a step is
+  \[
+    \mathrm{backup}(r,\gamma,b,\mathrm{done})\;=\;\begin{cases} r & \text{if done},\\
+      r+\gamma b & \text{otherwise.}\end{cases}
+  \]
+  For a candidate value function $v$, the \textbf{action value}, the \textbf{Bellman operator}
+  of a deterministic policy $p$ and the \textbf{optimality operator} are
+  \begin{align*}
+    Q_v(s,a)&=\mathrm{backup}\Bigl(r(s,a),\ \gamma,\ \textstyle\sum_{s'}T(s,a,s')\,v(s'),\
+       \mathrm{done}(s,a)\Bigr),\\
+    (\mathcal B_pv)(s)&=Q_v\bigl(s,p(s)\bigr),\qquad
+    (\mathcal B_{\max}v)(s)=\max_aQ_v(s,a).
+  \end{align*}
+  Ported from \leanname{RL.discountedBackup}, \leanname{RL.MDP}, \leanname{RL.MDP.actionValue},
+  \leanname{RL.MDP.bellmanPolicy} and \leanname{RL.MDP.bellmanMax} (TorchLean, MIT).
+  \lean{External.TorchLean.discountedBackup}
+  \lean{External.TorchLean.TorchMDP}
+  \lean{External.TorchLean.TorchMDP.actionValue}
+  \lean{External.TorchLean.TorchMDP.bellmanPolicy}
+  \lean{External.TorchLean.TorchMDP.bellmanMax}
+\end{definition}
+
+A finite MDP is a TorchLean MDP with no terminal pair. A deterministic policy $p$ is the
+stationary policy that puts all weight on $p(s)$ in state $s$.\status{defined}
+\lean{FiniteMDP.toTorch}
+\lean{pointPolicy}
+
+\begin{theorem}[The two notions of value agree]\label{thm:external-torch}
+  Let $M$ be a finite MDP and $\pi$ a stationary policy.
+  \begin{enumerate}[nosep]
+    \item TorchLean's action value at $V^{\pi}$ is our $Q^{\pi}$.
+    \item For a deterministic policy $p$, our $V^{p}$ is a fixed point of TorchLean's Bellman
+      operator $\mathcal B_p$, and it is the only fixed point.
+    \item One step of any stationary policy $\pi'$ against $Q^{\pi}$ earns at most TorchLean's
+      optimality operator at $V^{\pi}$:
+      $\sum_a\pi'(a\given s)\,Q^{\pi}(s,a)\le(\mathcal B_{\max}V^{\pi})(s)$.
+  \end{enumerate}
+  \lean{actionValue_value_eq_qValue}
+  \lean{bellmanPolicy_value}
+  \lean{eq_value_of_bellmanPolicy}
+  \lean{sum_policy_qValue_le_bellmanMax}
+\end{theorem}
+\begin{example}
+  On the two-state chain of \leanfile{Common/MDP.lean}, every deterministic policy has a value that
+  $\mathcal B_p$ fixes.\status{sanity check}
+  \lean{example_bellmanPolicy}
+\end{example}
+
+The two notions of MDP differ at terminal pairs. A TorchLean terminal pair ignores the values of
+the next states. In a finite MDP, adding a constant $c$ to the values adds $\gamma c$ to the action value,
+because the rows sum to $1$.
+\begin{counterexample}[Terminal pairs are not finite MDPs]\label{cex:external-terminal}
+  If $\mathrm{done}(s,a)$ holds, then $Q_{v+c}(s,a)=Q_v(s,a)$. In a finite MDP,
+  $Q_{v+c}(s,a)=Q_v(s,a)+\gamma c$. So if $\gamma>0$, the two action values at that pair cannot agree for
+  every $v$: shifting the values by $1$ changes one and leaves the other fixed.
+  \lean{terminal_actionValue_shift}
+  \lean{finite_actionValue_shift}
+  \lean{terminal_not_finite}
+\end{counterexample}
+
+\paragraph{What we did not port.} We do not bridge TorchLean's tensor semantics, its
+measure-valued transitions or its generalized advantage estimation. From AI4SLT we do not use
+the results of Dudley and the Rademacher bounds. We do not use the Optlib library. Hoeffding's
+inequality itself is Mathlib's.

@@ -1,4 +1,175 @@
-% Chapter: introduction. Placeholder until the chapter is written.
+% Chapter: introduction.
+% Local setup: Lean names contain underscores, so \lean and \leanname print them with \path,
+% which also lets long names break. Several \lean tags in a row share one right-aligned line.
+\makeatletter
+\@ifundefined{leanitem}{%
+  \newcommand{\leanitem}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}
+  \newcommand{\leanmore}{\@ifnextchar\lean{\leanmoreb}{}}
+  \def\leanmoreb\lean#1{{,}\ \leanitem{#1}\leanmore}
+  \renewcommand{\lean}[1]{\hfill\leanitem{#1}\leanmore}
+  \renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\path{#1}}}
+  \newcommand{\leanfiles}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}}{}
+\makeatother
+
 \chapter{Introduction}\label{ch:introduction}
 
-This chapter is being written.
+Interpretability asks when a simple model explains what a neural network computes. Several recent
+papers answer this question with mathematics. They use causal models, categories, sheaves and
+enriched categories of texts. Each paper has its own definitions, and it is hard to tell which of
+them say the same thing. It is also hard to tell whether a proof is complete. In this document
+we explain a Lean formalization of these papers in ordinary mathematics. We then state the bridges
+that connect the papers, and the errors that formalizing found in them.
+
+\section{What the library is}\label{sec:intro-library}
+
+\textbf{LeanInterp} is a library for the proof assistant Lean~4, built on Mathlib. Lean checks
+every proof by computer. The main branch has no unproved step and no new axiom. The library has
+four kinds of content.
+
+\begin{description}
+  \item[Papers.] Each paper has its own folder. The folder defines the objects of the paper and
+    proves its theorems, with the paper's numbering. A file called \texttt{STATUS.md} in each
+    folder maps every definition and result of the paper to its Lean name.
+  \item[Shared code.] A concept that several papers use is defined once, in
+    \leanfile{Common/}. Examples are discrete stochastic maps, Lawvere metrics, graph Laplacians
+    and finite Markov decision processes.
+  \item[Bridges.] A \textbf{bridge} is a theorem that relates the definitions of two papers. A bridge
+    says exactly what it proves. Where two notions differ, the bridge proves the difference with a
+    counterexample that meets the hypotheses of both sides.
+  \item[Outside results.] Three pieces of other Lean libraries are ported, with attribution.
+\end{description}
+We call a claim of a paper \textbf{wrong} only when a Lean counterexample meets every hypothesis
+that the paper states. 
+\section{How this document is organised}\label{sec:intro-organisation}
+
+This document has no Lean in it. Each chapter explains one folder of the library in informal
+mathematics. A reader who knows neither Lean nor the papers should be able to follow it. A reader
+who knows the paper should find every result with its Lean name. The chapters come in four groups.
+
+\begin{description}
+  \item[Shared foundations.] \Cref{ch:common} defines the code that several papers share.
+  \item[The papers.] \Cref{ch:causal-abstraction} treats the causal abstraction of Geiger et al.
+    \Cref{ch:compositional-abstraction} treats the compositional abstraction of Lorenz and Tull.
+    \Cref{ch:constructive-abstraction} treats the constructive abstraction of Zhu et al.
+    \Cref{ch:abstraction-networks} treats the networks of abstractions of D'Acunto et al.
+    \Cref{ch:text-magnitude} treats the magnitude of categories of texts of Bradley and
+    Vigneaux. \Cref{ch:wanderings} treats the framework of interpretations of Rios-Sialer.
+    \Cref{ch:enriched-language} and \cref{ch:homogenization} treat two further papers on language
+    models. \Cref{ch:rl-for-llm} treats the reinforcement learning of language models, which is
+    not tied to one paper. \Cref{ch:reward-hacking} treats seven papers on reward hacking and
+    Goodhart's law.
+  \item[Connections.] \Cref{ch:bridges} lists every bridge between the papers, with a map. The
+    ported results are in \cref{ch:external}. The errors and gaps that we found in the papers
+    are collected in \cref{ch:findings}, one table for each paper.
+  \item[Conclusion.] \Cref{ch:conclusion} closes the document.
+\end{description}
+
+A chapter on a paper opens with a paragraph on what the paper studies and why it is hard. Its
+sections follow the order of the paper. Each section states the definitions in ordinary notation,
+then the theorems, propositions and lemmas that the folder lists, and then the counterexamples and
+open problems. A closing section states the hypotheses that we added to the paper and the errors
+that we found. Helper lemmas that exist only to make a proof go through are left out.
+
+\section{How to read a statement}\label{sec:intro-reading}
+
+Definitions, theorems and the other results appear in numbered environments:
+definitions, propositions, lemmas, corollaries, examples, counterexamples, open problems and
+remarks. A statement may carry the number of the paper, as in ``Theorem 21 of Geiger et al.''. The
+number of this document and the number of the paper are different, and we always say which we mean.
+
+\paragraph{The Lean tag.} The last line of a result is a tag at the right margin. It names the Lean
+declaration that formalizes the statement.
+\begin{theorem}[An example of a tagged statement]
+  Two atomic hard interventions on different variables commute (Definition 16(a) of Geiger et
+  al.).
+  \lean{CausalAbstraction.PartialSetting.single_mul_comm}
+\end{theorem}
+The tag is a name in the library. A statement that needs several declarations has several tags.
+At the start of a section we name the main file with the path
+\leanfile{Folder/File.lean}. The path is relative to the folder \texttt{LeanInterp/}. A reader who
+wants the formal statement can search the name in the files or in the API documentation of the
+library.
+
+\paragraph{The status words.} Every result of the library has a status. We use the following words
+in this document. A result is \emph{proved} unless we say otherwise.
+\begin{center}
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\toprule
+Word & Meaning\\
+\midrule
+\status{proved} & Lean checks the statement with no unproved step.\\
+\status{defined} & A definition, with nothing to prove.\\
+\status{sanity check} & A small example that shows that the hypotheses of a proved result can
+  hold, so that the result is not true for no reason.\\
+\status{counterexample} & A concrete case where a claim fails. When the claim is a paper's, the
+  case meets every hypothesis that the paper states.\\
+\status{open} & A statement that is formalized and not proved. We write it as an
+  \emph{open problem}.\\
+\status{out of scope} & Not formalized, with the reason given in the status file.\\
+\status{analogy} & A link between two papers that we describe in words and do not state as a
+  theorem.\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the chapters, a counterexample or an open problem has its own environment, and we tag only the
+other statuses.
+
+\section{Notation}\label{sec:intro-notation}
+
+All chapters use the macros of one file, \texttt{notation.tex}. We choose the notation that a
+mathematician would expect, and not the spelling of Lean. For example, we write $\Vals(X)$ for the
+values of a variable and $\cond{y}{x}$ for the probability that the text $y$ extends the text $x$.
+We introduce each symbol in words where it first appears. \Cref{tab:intro-notation} lists the
+conventions.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}p{3.2cm}p{11.8cm}@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Sets, functions and probability}}\\
+$\N,\Z,\Q,\R$ & The natural numbers, integers, rationals and reals.\\
+$\Rext$, $\unit$ & The extended nonnegative reals and the unit interval.\\
+$\Dist(S)$ & The finite-support distributions on a set $S$.\\
+$X\kernel Y$ & A stochastic map from $X$ to $Y$.\\
+$\E$, $\Var$, $\supp$ & Expectation, variance and support.\\
+$\ind{P}$ & The indicator of a statement $P$.\\
+$\KL pq$ & The Kullback-Leibler divergence $D(p\,\|\,q)$.\\
+$\JS pq$, $\TV pq$ & The Jensen-Shannon divergence and the total variation distance.\\
+$\Shannon$, $\Tsallis t$ & Shannon entropy, and Tsallis entropy of order $t$.\\
+$\dd$ & A Lawvere distance. It satisfies the triangle inequality and need not be symmetric.\\
+\addlinespace
+\multicolumn{2}{@{}l}{\emph{Categories}}\\
+$\cat C$ & A category, with a name in sans serif: $\Set$, $\DStoch$.\\
+$\DStoch$ & The category of discrete stochastic maps.\\
+$g\comp f$ & Composition. It means first $f$, then $g$.\\
+$\id$, $\op$ & The identity, and the opposite of a category.\\
+\addlinespace
+\multicolumn{2}{@{}l}{\emph{Causal models}}\\
+$\Vals(X)$ & The values of a variable $X$.\\
+$\M$, $\Low$, $\High$ & A causal model, a low-level model and a high-level model.\\
+$\mech X$ & The mechanism of the variable $X$.\\
+$\Sol$ & The solutions of a model.\\
+$\intv{\M}{i}$ & The model $\M$ under the intervention $i$.\\
+$\doop$ & A hard intervention.\\
+\addlinespace
+\multicolumn{2}{@{}l}{\emph{Texts and language models}}\\
+$\Tokens$, $\Texts$ & The alphabet of tokens, and the finite texts over it.\\
+$\cond yx$ & The probability that the text $y$ extends the text $x$.\\
+\addlinespace
+\multicolumn{2}{@{}l}{\emph{Reinforcement learning}}\\
+$\States$, $\Actions$ & The states and the actions of a Markov decision process.\\
+$\Val$, $\Qf$ & The value function and the action-value function of a policy.\\
+$\occ$ & The occupancy measure of a policy.\\
+\bottomrule
+\end{tabular}
+\caption{The shared notation.}
+\label{tab:intro-notation}
+\end{table}
+
+A chapter that needs a symbol outside this table defines it at its start. We write a distribution on
+a finite set as a function into $[0,1]$ that sums to one, and we write $\Dist$ for the space of such
+functions. In the chapter on bridges, $\tau$ and $\omega$ are the maps of an abstraction in the sense
+of Geiger et al., and $r_{\mathrm{o}}$, $r_\delta$ and $r_{\mathrm{cf}}$ are the observational,
+defect and effect residuals of Rios-Sialer.

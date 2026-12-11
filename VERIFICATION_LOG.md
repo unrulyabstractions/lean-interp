@@ -253,3 +253,13 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
 - WHAT: paper/chapters/text-magnitude.tex (10 pages standalone), paper/chapters/wanderings.tex (20 pages standalone); shared fix to paper/notation.tex (\lean, \leanname, \leanfile print underscores, breakable, \lean ends its paragraph).
 - HOW: `make chapter CH=...` builds with no errors, no undefined references (Overfull boxes of a few points remain, from long Lean names). Ran the grep check on every \lean and \leanname name against LeanInterp: nothing missing after replacing Text.instPartialOrder with Text.le_def. No em dashes (grep). Looked at rendered pages 2-5, 11, 16, 18 of wanderings and 3, 7, 8, 9 of text-magnitude with the Read tool.
 - RESULT: VERIFIED for the build, names and pages looked at. UNVERIFIED: wanderings pages 1, 3, 6-10, 12-15, 17, 19, 20 and text-magnitude pages 1, 2, 4-6, 10 were not viewed as images; the tikz-cd diagrams on viewed pages render, the others were not viewed; no independent verifier agent was run; the numbers in the text were checked by hand against the Lean docstrings only for the coin example and the closed forms.
+## 2026-12-10: companion document, chapters bridges, external, findings, introduction, conclusion
+- WHAT: `paper/chapters/{bridges,external,findings,introduction,conclusion}.tex`.
+- HOW: each chapter built with `make -C paper chapter CH=<name>` (no LaTeX errors); every `\lean{}`/`\leanname{}`
+  name grepped against `LeanInterp/` (declaration with that last component exists; names of ported originals
+  from TorchLean and file paths excluded); rendered pages viewed for bridges (map, pages 1-3, 10), findings p1,
+  external p1, introduction p3; no em dashes or triple hyphens.
+- RESULT: names VERIFIED to exist (not that each statement matches its Lean statement beyond docstrings read);
+  statements transcribed from docstrings and STATUS files. Cross-chapter `\cref` labels are undefined in standalone
+  builds. UNVERIFIED: pages of bridges 4-9, 11-18, findings 2-10, external 2-4, introduction 1-2 not viewed;
+  `\cref` targets in the full build; Lean statements not re-read where STATUS was the only source.

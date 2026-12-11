@@ -1,4 +1,656 @@
-% Chapter: findings. Placeholder until the chapter is written.
-\chapter{Findings}\label{ch:findings}
+% Chapter: findings.
+% Local setup: Lean names contain underscores, so \lean and \leanname print them with \path,
+% which also lets long names break. Several \lean tags in a row share one right-aligned line.
+\makeatletter
+\@ifundefined{leanitem}{%
+  \newcommand{\leanitem}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}
+  \newcommand{\leanmore}{\@ifnextchar\lean{\leanmoreb}{}}
+  \def\leanmoreb\lean#1{{,}\ \leanitem{#1}\leanmore}
+  \renewcommand{\lean}[1]{\hfill\leanitem{#1}\leanmore}
+  \renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\path{#1}}}
+  \newcommand{\leanfiles}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}}{}
+\makeatother
+% Macros used in this chapter only.
+\providecommand{\Solve}{\operatorname{Solve}}
 
-This chapter is being written.
+\chapter{What formalizing found in the papers}\label{ch:findings}
+
+Formalizing a paper forces every step into the open. This chapter lists the places where a
+printed claim needed a correction. We call a claim \textbf{wrong} only when a Lean
+counterexample meets every hypothesis that the paper states. Other findings are weaker. A
+\textbf{missing hypothesis} is a condition that the proof uses and the statement omits. A
+\textbf{gap} is a step of a proof that does not follow from what is written. An
+\textbf{ambiguity} is a definition with more than one reading. The last kind includes typos. We
+state for each finding which of these it is, and we give the Lean name that proves it.
+
+Each section is one paper. A table lists the findings, and a short statement follows for each
+counterexample. The full list, with the text of the paper quoted, is in the \texttt{STATUS.md}
+file of the folder of each paper. The notation of each statement is that of
+\cref{ch:causal-abstraction} to \cref{ch:reward-hacking}, which treat the papers.
+
+\paragraph{What we did not list.} Two items of the status file of Geiger et al.\ are choices of
+the formalization: the proof of Lemma 19 uses an order-free normal form, and alignment cell maps
+are functions on whole settings that read only their cell. Neither is a finding. The status file
+of Wanderings also lists nine readings that we propose for statements that the paper does not make
+precisely. We formalize none of them, and we do not list them here.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Geiger et al., causal abstraction}\label{sec:findings-geiger}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}r p{7.1cm} p{2.2cm} p{4.2cm}@{}}
+\toprule
+ & Finding & Kind & Lean name\\
+\midrule
+1 & Definition 8: an acyclic model has one solution. Fails for infinitely many variables. & wrong &
+  \leanname{acyclic_infinite_two_solutions}\\
+2 & Hard interventions as functions collapse on a variable with one value. & ambiguity &
+  \leanname{hard_single_eq_one}\\
+3 & Theorem 21 needs the identity in the generated set. & missing hypothesis &
+  \leanname{not_isInterventionAlgebra_without_one}\\
+4 & The network of Section 2.6 does not compute its printed closed form. & wrong &
+  \leanname{firstLogit_ne_closedForm}, \leanname{printedNetwork_mislabels}\\
+5 & The value merge of Example 4 is no constructive abstraction. & wrong &
+  \leanname{valueMerge_not_constructive}\\
+6 & Example 5 states one set of values and computes with another. & wrong & none\\
+7 & The ablation of Section 3.5 must change the component. & missing hypothesis &
+  \leanname{collider_correspond_ablated_iff}\\
+8 & A perfect sparse autoencoder with more features than neurons is not a bijective
+  translation. & wrong & \leanname{sae_encoder_not_surjective}\\
+9 & Section 2.7 does not run bubble sort as printed. & wrong & \leanname{printed_not_acyclic}\\
+10 & The recursion of Figure 5b only compares neighbours. & wrong &
+  \leanname{printedMarginalRow_wrong}\\
+11 & Definition 33 in full needs finite cells. & missing hypothesis &
+  \leanname{cell_finite_of_omega_surjective}\\
+12 & Remark 53 is an equivalence only under an extra hypothesis. & missing hypothesis &
+  \leanname{converse_fails}\\
+\bottomrule
+\end{tabular}
+\caption{Findings about Geiger et al.}
+\label{tab:findings-geiger}
+\end{table}
+
+\begin{counterexample}[Finding 1]
+  Let the variables be $X_n$ for $n\in\N$, each with values in $\{\mathsf{true},\mathsf{false}\}$,
+  and let $X_n$ copy $X_{n+1}$. The model is acyclic, since no variable depends on itself
+  through a finite chain. It has two solutions, all $\mathsf{true}$ and all $\mathsf{false}$.
+  Acyclic models with finitely many variables, and all well-founded models, have exactly one.
+  \lean{acyclic_infinite_two_solutions}
+  \lean{IsAcyclic.existsUnique_solution}
+\end{counterexample}
+\begin{counterexample}[Finding 3]
+  Take two constant soft interventions on one Boolean variable. Their compositions are the two
+  atoms, and each erases the other. No element acts as an identity, while every intervention
+  algebra has one.
+  \lean{not_isInterventionAlgebra_without_one}
+\end{counterexample}
+\begin{counterexample}[Finding 4]
+  For $\varepsilon\le1$ the weights of the printed network are nonnegative, so the network is
+  monotone in its inputs. The closed form is not monotone for any $\varepsilon$. The exact first
+  logit is $(3-\varepsilon)$ times a sum of ReLUs of $a+b$ and $c+d$, so the network adds the two
+  shapes of a pair instead of comparing them. With the printed shape vectors it answers
+  $\mathsf{true}$ on (pentagon, pentagon, triangle, square) for every $\varepsilon<3$, and the
+  label is $\mathsf{false}$. The closed form itself also gives wrong labels.
+  \lean{firstLogit_ne_closedForm_of_le_one}
+  \lean{firstLogit_eq}
+  \lean{firstLogit_ne_closedForm}
+  \lean{outputTrue_ne_closedForm}
+  \lean{printedNetwork_mislabels}
+  \lean{printedClosedForm_ties}
+  \lean{printedClosedForm_pos}
+\end{counterexample}
+\begin{counterexample}[Finding 5]
+  Equation 3 on the inputs $X_1:=1+a$ for $a=0,1,2$ forces $\delta$ to be defined at the realized
+  values $(a,0)$. Two of the three get the same bit. Fixing $Y^{*}$ to either point gives the same
+  high-level intervention and different low-level outputs $(a+2)/2$. So no merge of values into two
+  values works, for any high-level model, as long as $\delta$ is defined on every value of $X_1$
+  and is one-to-one on $Z$, as the paper's $\delta$ is. The paper's map $\delta(y_1,y_2)=1[y_1\ge0]$ is
+  constant on realized values and misreads the input $(1,2)$. The marginalization and
+  variable-merge steps of the example are exact.
+  \lean{paper_delta_constant}
+  \lean{paper_readout_fails}
+  \lean{marginal_abstracts_network}
+  \lean{merged_abstracts_marginal}
+\end{counterexample}
+\begin{counterexample}[Finding 7]
+  The collider abstraction holds on an ablated input exactly when the ablated output is the
+  expected one and the ablation changes the component. If the ablation leaves the component
+  unchanged on some input, $\tau$ reads $Z=0$ and the abstraction fails. This is the content of the
+  bridge in \cref{thm:bridge-collider}.
+\end{counterexample}
+\begin{counterexample}[Finding 8]
+  The paper says that a perfectly reconstructing sparse autoencoder is a bijective translation
+  with the decoder as inverse. For a linear decoder with more features than neurons the encoder is
+  bijective only onto its range, so the claim is false.
+\end{counterexample}
+\begin{counterexample}[Finding 9]
+  In the model of Section 2.7 the variable $Z^j_i$ reads $Y^j_i$ and $Y^j_i$ reads $Z^j_i$, so the
+  model is cyclic. On the sorted list $[1,2,3]$ the cycle forces $\bot$ into $X^2_2$. The prose and
+  the formula also compare in opposite directions. A corrected reading is recursive although it has
+  infinitely many variables, and it sorts every list.
+  \lean{printed_stalls_on_sorted_input}
+  \lean{solve_input_row_sorted}
+\end{counterexample}
+\begin{counterexample}[Finding 10]
+  The recursion $\min(x_{i+1},\max(x_i,F_{X^j_{i-1}}))$ reduces to $\min(x_{i+1},x_i)$, which is wrong on
+  $[3,1,2]$. With $\max(x_1,\dots,x_i)$ in its place, the marginalized model is a constructive
+  abstraction.
+  \lean{printedMarginalRow_succ}
+  \lean{marginalModel_abstracts}
+\end{counterexample}
+\begin{counterexample}[Finding 11]
+  A low-level hard intervention fixes finitely many variables, so it never fixes an infinite
+  cell. Then $\omega^{\pi}$ misses every high-level intervention on that cell's variable. With two
+  values per variable, the full definition is Equation 3 together with finite cells.
+  \lean{isFullConstructiveAbstraction_iff}
+\end{counterexample}
+\begin{counterexample}[Finding 12]
+  The graph condition (no direct edge $X\to Y$ in the chain model) implies complete mediation. A
+  dead hidden neuron with output $z\cdot x$ completely mediates, yet $X$ is a parent of $Y$. The
+  network uses a product unit, and the paper does not say which units a network may use.
+\end{counterexample}
+Finding 2 is a convention. If some variable has a single value, the hard intervention that fixes
+it equals the identity, so we read intervention algebras over hard-intervention syntax. Syntax
+and function agree when every variable has two values.
+\lean{hard_injective}
+Finding 6 has no Lean statement. Example 5 states high-level values $\{0,10,20,\dots\}$ but
+computes with last digits, and its uniform distribution over all natural numbers does not exist.
+The value $4.5$ holds for the uniform distribution over pairs of digits.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Lorenz and Tull, compositional abstraction}\label{sec:findings-lt}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}r p{7.1cm} p{2.2cm} p{4.2cm}@{}}
+\toprule
+ & Finding & Kind & Lean name\\
+\midrule
+1 & Proposition 18 needs $\pi$ injective on queries. & missing hypothesis &
+  \leanname{QueryInjective}\\
+2 & The proof of Corollary 30 names the wrong chosen input. & gap & none\\
+3 & Terminology of Section 6.2 and Appendix A.1 differs. & ambiguity & none\\
+4 & Constructive abstraction differs from that of Geiger et al.\ on free inputs. & difference &
+  none\\
+5 & Half of a condition of Definition 42 follows from Equation 41. & redundancy &
+  \leanname{OpenModel.induce_parallel}\\
+6 & Proposition 67 and Theorem 51 fail in the free copy-discard category under ``full''. &
+  wrong & \leanname{Examples.FullNotEnough.not_theorem51_cd}\\
+7 & Example 27 gives the wrong range $[1,33]$ for the group counts. & typo & none\\
+\bottomrule
+\end{tabular}
+\caption{Findings about Lorenz and Tull.}
+\label{tab:findings-lt}
+\end{table}
+
+\begin{counterexample}[Finding 1]
+  The paper builds an upward abstraction from a downward one by $\omega(\pi(Q),s)\mapsto
+  (Q,\tau\circ s)$. If two high-level queries $Q\neq Q'$ with the same types have
+  $\pi(Q)=\pi(Q')$, this formula gives two values for $\omega(\pi(Q),s)$, so it does not define a
+  function. We assume injectivity, and we prove it from non-empty cells for constructive and
+  interchange abstraction.
+  \lean{ParamDownwardAbstraction.toUpward}
+  \lean{VariableAlignment.queryInjective}
+  \lean{incQueryInjective}
+\end{counterexample}
+Finding 2 is that the proof of Corollary 30 takes $Z_Q=S_1\otimes\cdots\otimes S_n$ as chosen input
+of $\mathrm{Inc}(S_1,\dots,S_n)$. The inputs of that query are $n+1$ copies of $V_{\mathrm{in}}$,
+and plugging sharp states into $S_1\otimes\cdots\otimes S_n$ would give concrete Do-interventions
+and not interchange interventions. The formula of the corollary is what Proposition 18 gives with
+$Z_Q=V_{\mathrm{in}}^{\otimes n}$, and we formalize that version. Finding 4 is a difference
+and not an error. Inputs of Lorenz and Tull have no mechanism, so Definition 24 constrains only
+interventions that fix the inputs. Definition 33 of Geiger et al.\ also constrains interventions
+that leave inputs to their mechanisms.
+\leanfile{CompositionalAbstraction/Examples/InputMechanism.lean}
+Finding 5 is a redundancy. In the deterministic setting the splitting of Equation 41 already
+implies that the induced channel acts as the identity on every variable of $W_{\mathrm{in}}$.
+
+\begin{counterexample}[Finding 6: ``full'' is not enough]
+  Definition 50 calls a partition structurally well-behaved for the free copy-discard category
+  when it is extra-simple and full. Fullness gives a path from each $v\in\pi(Y)$ into $\pi(X)$ in
+  the whole low-level graph. The path may run through the cell of another parent of $X$, so that
+  inside $\pi^{S}(c_X)$ the wire $v$ can still be discarded.
+
+  Take the high-level graph $I\to X\to Z$ with a variable $X'$ whose parents are $X$ and $Z$.
+  Take the low-level graph $i\to w\to z\to x'$ with cells $\{i\},\{w\},\{z\},\{x'\}$. The
+  partition is extra-simple and full. For the query $(X'\given V_{\mathrm{in}},\mathrm{Do}(Z))$ the
+  diagram $\pi^{S}(|Q|_H)$ keeps a copy of $c_w$ whose output is discarded, while $|\pi(Q)|_L$ is
+  the single box $c_{x'}$. This holds for every choice of box images, so Proposition 67 is false
+  as stated.
+
+  Theorem 51, (2) implies (1), fails as well, since its proof goes through Proposition 67. On the
+  same signatures let $X=f(I)$, $Z=g(X)$ and $X'=h(Z)$, where the mechanism of $X'$ ignores its
+  parent $X$ (Definition 10 allows this). Let $w=f(i)$, $z=g(w)$ and $x'=h(z)$, with $\tau$ the
+  identity on each cell. The abstraction is constructive, every hypothesis of Theorem 51 holds,
+  and the partition is extra-simple and full, yet the abstraction is not mechanism-level.
+  \lean{Examples.FullNotEnough.not_theorem51_cd}
+  \lean{not_squareCD_any}
+\end{counterexample}
+The exact condition is \textbf{box-fullness}: for each non-input parent $Y$ of a non-input $X$,
+every $v\in\alpha(Y)$ has a path avoiding $\pi(\mathrm{Pa}(Y))$ to some $w\in\pi(Y)$ with an edge
+into $\alpha(X)$. Equation 52 holds in the free copy-discard category if and only if $\pi$ is
+extra-simple and box-full. The corrected Theorem 51 replaces full by box-full. Strong fullness
+implies box-fullness, but not conversely.
+\lean{Partition.square_cd_iff}
+\lean{Partition.theorem51_cd}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Zhu et al., constructive causal abstraction}\label{sec:findings-zhu}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}r p{7.1cm} p{2.2cm} p{4.2cm}@{}}
+\toprule
+ & Finding & Kind & Lean name\\
+\midrule
+1 & Theorems 2 and 4 need uniqueness for the macro equation. & missing hypothesis &
+  \leanname{theorem4_needs_macro_uniqueness}\\
+2 & The formula for $\bar s^{(\bar\imath)}$ in Theorem 2 holds only for the unintervened model. &
+  wrong & \leanname{theorem2_shift}\\
+3 & The proof of Proposition 1 reverses an inclusion and skips a step. & gap &
+  \leanname{kernelCondition_iff_exists}\\
+4 & Proposition 1 depends on how Equation 1 is read. & ambiguity &
+  \leanname{macroEquation_onSolutions_not_unique}\\
+5 & Definition 5 quantifies over any macro intervention. & ambiguity & none\\
+6 & Theorem 3: the dimension count, and Assumption 4 is ambiguous. & gap &
+  \leanname{assumption4_implies_assumption3}\\
+7 & Least squares gives zero conditional mean only for a two-valued macro variable. & wrong &
+  \leanname{conditional_mean_counterexample}\\
+8 & The conclusion may contradict Section 6. & ambiguity & none\\
+9 & Broken references in Appendix C.5. & typo & none\\
+10 & A missing ``$=0$'' in the motivating example. & typo & none\\
+\bottomrule
+\end{tabular}
+\caption{Findings about Zhu et al.}
+\label{tab:findings-zhu}
+\end{table}
+
+\begin{counterexample}[Finding 1: macro uniqueness]\label{cex:findings-macro-unique}
+  Assumption 1 gives a unique solution for the micro equation. The proof of Theorem 4 needs the
+  intervened macro equation $\bar x=\bar\imath(\bar f(\bar x,\bar n))$ to have at most one
+  solution. There is a model where Equation 4 holds, the micro model and both intervened micro
+  models have unique solutions, and two implementations of the identity macro intervention have
+  different macro effects. A linear instance for Theorem 2 has the micro model $x_0=x_1+n_0$,
+  $x_1=n_1$, the aggregation $Px=x_0$, $\bar A=I$ and $\bar\imath=\mathrm{id}$. The canonical macro
+  noise is $0$ at every micro solution, every macro state solves $\bar x=\bar x+0$, and the
+  implementations $(x_0,x_1)\mapsto(x_0,x_1+c)$ have macro effect $n_0+n_1+c$. Here $I-\bar A=0$,
+  which the paper's formula $(I-\bar A)^{-1}$ excludes. So the hypothesis cannot be dropped from
+  our statement. We have no counterexample to Theorem 2 when $I-\bar A$ is invertible and
+  $\bar\imath$ is not a shift. If Assumption 1 is read to cover macro equations, the theorems hold
+  as stated.
+  \lean{MacroUniquenessCounterexample.theorem4_needs_macro_uniqueness}
+  \lean{Linear.Theorem2Counterexample.theorem2_needs_macro_uniqueness}
+\end{counterexample}
+Finding 2 is that Theorem 2 writes $\bar s^{(\bar\imath)}=(I-\bar A)^{-1}$. This map solves the
+unintervened macro model only. For a macro shift by $\bar c$ the solution is
+$(I-\bar A)^{-1}(\bar n+\bar c)$, and for a general $\bar\imath$ it need not be linear.
+Finding 3 is a gap in the proof of Proposition 1. The kernel condition gives the rows of $P(A\ I)$
+in the row space of $(P\ 0)$ and $(q_x\ q_n)$. The paper states the reverse inclusion, which is true
+only once the coefficient $C$ is invertible, and it derives invertibility from that inclusion. In
+the correct direction the noise block reads $P=Cq_n$, and full rank of $P$ forces $C$ to be
+invertible.
+\lean{noiseCoefficient_bijective}
+\lean{kernelCondition_rows}
+
+\begin{counterexample}[Finding 4: how Equation 1 is read]
+  If $\bar x=\bar A\bar x+\bar n$ is asked only at solutions of the micro model, then $q$ is not
+  unique: $q+R((I-A)x-n)$ works for every linear $R$. Equation 2 does not restore uniqueness. For
+  $R=cP$ with $c\neq0,1$ and $P\neq0$ the alternative noise also satisfies the kernel condition.
+  Read as a structural equation for every $(x,n)$, Equation 1 alone forces Equation 3, and
+  Equation 2 is then automatic. We use the structural reading.
+  \lean{macroEquation_onSolutions_not_unique}
+  \lean{onSolutions_extra_term_ne_zero}
+  \lean{proposition1_needs_structural_reading}
+  \lean{macroEquation_iff}
+  \lean{kernelCondition_canonicalNoise}
+\end{counterexample}
+Finding 5 is that Definition 5 requires criterion 2 for ``any macro intervention''. For an
+arbitrary $\bar\imath$ the intervened macro equation may have several solutions and
+$\bar s^{(\bar\imath)}$ is undefined. Remark 2 is proved for shift interventions, which is what
+Theorems 2 and 3 cover. We take the class of interventions as a parameter.
+
+Finding 6 has two parts. The proof of Theorem 3 gets $k-2\bar k>0$ from $k\ge2\bar k$, but only
+$\ge0$ follows, and a solution still exists when $k=2\bar k$. Assumption 3 is not needed, because
+the literal Assumption 4 implies it. Assumption 4 is ambiguous. A weaker reading, that the two row
+spaces meet only in zero and $P$ has full rank, already suffices, and it covers $PA=\bar AP$.
+\lean{theorem3_of_disjoint}
+
+\begin{counterexample}[Finding 7: least squares]
+  Least squares with intercept gives residuals with zero mean and zero correlation with the macro
+  variable. Zero conditional mean follows when the macro variable takes two values, but not in
+  general. For $\bar x=(-1,0,1)$ and $y=(1,0,1)$, every least-squares fit has residual $-2/3$ at
+  $\bar x=0$.
+  \lean{normal_equations}
+  \lean{conditional_mean_zero_of_two_values}
+  \lean{conditional_mean_counterexample}
+\end{counterexample}
+Findings 8, 9 and 10 are readings and typos. The conclusion says that ``the same uniqueness'' holds
+in the nonlinear case, while Section 6 says a unique form for $q$ is generally unavailable. We
+read the first as uniqueness of $q$ and formalize Section 6. Appendix C.5 cites ``Appendix 6'' and
+``Appendix 5'' for Assumption 6 and Theorem 5. The second condition of the motivating example
+should end in ``$=0$'', which Equation 10 gives.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{D'Acunto et al., networks of causal abstractions}\label{sec:findings-dacunto}
+
+All counterexamples here meet the paper's hypotheses on a network of abstractions: consistency and
+connectivity, a poset built by Equation 11, CLCAs in which every low-level variable is relevant,
+the functoriality of Definition 7, and distinct dimensions. We read the poset of Definition 7 as a
+category with at most one arrow between two objects, as the paper says. Under another reading,
+the first two findings become errors.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}r p{7.1cm} p{2.2cm} p{4.2cm}@{}}
+\toprule
+ & Finding & Kind & Lean name\\
+\midrule
+1 & The loop step in the proof of Theorem 16 (Equation 61). & gap &
+  \leanname{Diamond.composites_not_inverse}\\
+2 & Theorem 17, ``$\Leftarrow$'', needs functoriality. & missing hypothesis &
+  \leanname{Diamond.finrank_globalSections_eq_zero}\\
+3 & Theorem 17, ``$\Rightarrow$'', has a gap in its proof, but holds. & gap &
+  \leanname{theorem17_forward}\\
+4 & Lemma 18 fails at $\lambda_i=1$. & wrong & \leanname{TwoNodesCK.lemma18_fails_at_one}\\
+5 & Theorem 19, ``Fix $\subseteq\Gamma$'', fails. & wrong &
+  \leanname{TwoNodesCK.fixed_not_section}, \leanname{ChainCK.fixed_not_section}\\
+6 & Theorem 20, ``$\Rightarrow$'', fails. & wrong & \leanname{not_theorem20Forward}\\
+7 & Equation 33 has a wrong entry. & wrong & none\\
+8 & Theorem 25 and Equation 38 fail on a chain. & wrong & \leanname{Chain.not_eq38}\\
+9 & The matrices of Example 5 are not Stiefel. & wrong & \leanname{Example5.v12}\\
+\bottomrule
+\end{tabular}
+\caption{Findings about D'Acunto et al.}
+\label{tab:findings-dacunto}
+\end{table}
+
+\begin{counterexample}[Findings 1 and 2: the diamond]
+  In the diamond every edge and both composites are Stiefel, yet $V'^{\top}V''=e_1^{\top}e_2=0$, so
+  the two composites along two paths are not inverse. Lemma 6 composes along one path and does not
+  make two paths agree. Also every node is reachable from the one-dimensional top node, yet the
+  kernel of the Laplacian is $0$. The diamond violates Definition 7. For the paper's networks both
+  steps hold, because the functor of Definition 7 makes both paths give the same composite.
+  \lean{Diamond.composites_not_inverse}
+  \lean{Diamond.finrank_globalSections_eq_zero}
+  \lean{finrank_globalSections_eq_dim_iff}
+\end{counterexample}
+Finding 3 is a gap in the proof. The proof treats only a path of length two and uses
+Lemma 28 to put $u\le N$ into Equation 11. We prove the direction for every connected, consistent
+network: a kernel of dimension $h$ gives composite embeddings from the top agent, each is a CLCA,
+and with distinct dimensions each cover is an edge. For a network given only by its edges the
+direction fails. In \leanname{Examples.Unreachable} the side node is not reachable from the coarsest
+node, yet $\dim\ker L=1=h$. That network lies outside the paper's hypotheses, since two of its
+embeddings have zero rows.
+\lean{theorem17_forward}
+\lean{orientedReachable_of_abstractsCK}
+\lean{Examples.Unreachable.finrank_globalSections_eq_one}
+
+\begin{counterexample}[Finding 4: Lemma 18 at $\lambda_i=1$]
+  The lemma says that every $\chi$ fixed by the update $\mathrm{cc}_{\lambda}(\mathrm{id},L)$
+  satisfies $\chi=L(\chi)$. With $\lambda_i=1$ the update is the identity, so every cochain is
+  fixed. The lemma holds for $\lambda_i<1$.
+  \lean{TwoNodesCK.lemma18_fails_at_one}
+  \lean{lemma18}
+\end{counterexample}
+
+\begin{counterexample}[Finding 5: Theorem 19]
+  The theorem says that the fixed points of the update are the global sections. With aggregation
+  $\alpha_e=1$ and embedding $V=(3/5,4/5)^{\top}$ on two nodes, the cochain
+  $(\delta_{(4/5,-3/5)},\delta_0)$ is fixed for every $\lambda$ and is not a global section. The
+  same fails with $\alpha_e<1$ and $\lambda_i<1$. On the chain $a\le b\le c$ with dimensions
+  $3,2,1$, let the middle agent put assimilation weight $1$ on its edge to $a$ and $0$ on its edge to
+  $c$, which the paper's simplex $\Delta^2$ allows. Then the cochain $\bigl((V_{ab})_{\#}\delta_y,
+  \delta_y,\delta_0\bigr)$ with $y=(4/5,-3/5)$ is fixed for every $\alpha,\lambda\in[0,1]$ and is not
+  a global section. The proof reads the section condition off $\chi=L(\chi)$, which ignores edges
+  that an agent gives weight zero. The inclusion of sections in fixed points holds. Whether positive
+  weights suffice is open.
+  \lean{TwoNodesCK.fixed_not_section}
+  \lean{ChainCK.fixed_not_section}
+  \lean{not_theorem19Converse}
+  \lean{isFixed_of_isGlobalSection}
+  \lean{Theorem19ConversePositive}
+\end{counterexample}
+\begin{openproblem}
+  Does Theorem 19 hold when every assimilation weight is positive?
+  \lean{Theorem19ConversePositive}
+\end{openproblem}
+
+\begin{counterexample}[Finding 6: Theorem 20]
+  The theorem says that the fixed set is nonempty if and only if $0<\dim\ker L\le h$. The Dirac
+  cochain at the origin is a global section of every network, so it is fixed in every consistent
+  network. The wedge has a fine node of dimension $3$ and two coarse nodes of dimensions $2$ and
+  $1$. It is consistent and connected and has $\dim\ker L=0$. The proof says ``Since $\chi$ is a
+  non-trivial global section'', an assumption that the statement does not make. We take the
+  one-dimensional coarse node as the coarsest node, with $h=1$. The wedge respects the
+  functoriality of Definition 7, since every oriented path has length one. Its embeddings are CLCAs
+  with cells $\{1\},\{2,3\}$ and $\{1,2,3\}$, so every fine variable is relevant, and its dimensions
+  are distinct.
+  \lean{isGlobalSection_dirac_zero}
+  \lean{Examples.Wedge.finrank_globalSections_eq_zero}
+  \lean{not_theorem20Forward}
+  \lean{Examples.Wedge.not_factor}
+\end{counterexample}
+
+Finding 7 concerns Equation 33. The formula for $a_{ii}$ sums over $\star(i)^-$ twice, and the
+second sum should run over $\star(i)^+$. The entry $c_{ij}=(1-\lambda_i)\beta_{ij}(1-\alpha_{ji})$
+should be $(1-\lambda_i)\beta_{ij}\alpha_{ji}$. As printed, Equation 34 fails unless $\lambda_i=1$ or
+the sum of $\beta_{ij}(2\alpha_{ji}-1)$ over $\star(i)^+$ is zero. We checked this by hand on the
+rendered pages and did not formalize it.
+
+\begin{counterexample}[Finding 8: Theorem 25 and Equation 38]
+  On a chain of agents with dimensions $3,2,1$ and degrees $1,2,1$, take a non-zero global
+  section $v$ and set $u=D^{1/2}v$. Then $u$ lies in $\ker\tilde L$ but is neither a global section
+  nor a fixed point, so the step ``for each $i\sim j$, $u_i=V_{ij}u_j$'' fails. The fixed-point
+  claim uses heat shares with $\gamma=1/4$. That they come from some $(\alpha,\beta,\lambda)$
+  through Equation 33 is a hand check and no Lean theorem. Equation 38 also fails. It places each
+  limit covariance among the matrices $\tfrac12(u_iu_j^{\top}+u_ju_i^{\top})$ built from a basis of
+  $\ker\tilde L$. Under the paper's covariance recursion, the covariances $s^2v_nv_n^{\top}$ of a
+  global section $v$ are fixed. On the chain, where $k=1$, they are not of that form for $s\neq0$.
+  The Gerschgorin bound of Equations 85 to 88 does not give convergence by itself. Convergence
+  holds for all shares with $a_{ii}>0$, and for heat shares the limit is the orthogonal projection
+  onto the global sections.
+  \lean{Chain.u_not_mem}
+  \lean{Chain.u_not_fixed}
+  \lean{Chain.not_eq38}
+  \lean{meanDynamicsConverges}
+  \lean{meanStep_tendsto}
+\end{counterexample}
+\begin{counterexample}[Finding 9: Example 5]
+  The printed matrices of Equation 39 are not Stiefel. The rows $(0.83,0,0.56)$ and
+  $(0,0.29,0.96)$ have squared norms $1.0025$ and $1.0057$. We keep the sparsity pattern and use the
+  unit vectors $(3/5,0,4/5)$ and $(0,3/5,4/5)$, which are different directions and not roundings.
+  For our matrices the paper's conclusion $m(\mu_0)=1$ holds.
+  \lean{Example5.v12}
+  \lean{Example5.v13}
+  \lean{Example5.finrank_globalSections}
+\end{counterexample}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Bradley and Vigneaux, text magnitude}\label{sec:findings-bv}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}r p{7.1cm} p{2.2cm} p{4.2cm}@{}}
+\toprule
+ & Finding & Kind & Lean name\\
+\midrule
+1 & Not every size function on $[0,\infty]$ is $e^{-tx}$. & wrong & \leanname{exists_size_ne_exp}\\
+2 & The $t\to0$ limit for the uniform model is $1$ and not negative. & wrong &
+  \leanname{limit_uniform_zero_eq_one}\\
+3 & The conjecture of Section 3.15 is true. & confirmed & none\\
+\bottomrule
+\end{tabular}
+\caption{Findings about Bradley and Vigneaux.}
+\label{tab:findings-bv}
+\end{table}
+
+\begin{counterexample}[Finding 1: size functions]
+  The paper says that for $V=[0,\infty]$ every size function has the form $\|x\|_t=e^{-tx}$ for some
+  $t\in\R\cup\{\infty\}$. Definition 3.1 asks a size function only to be multiplicative and
+  invariant under isomorphism. A $\mathbb Q$-linear map $g:\R\to\R$ with $g(1)=0$ and
+  $g(\sqrt2)=1$ gives the size function $e^{-g(x)}$, with value $0$ at $\infty$. It takes the value
+  $1$ at $x=1$, which forces $t=0$, but not at $x=\sqrt2$. It is not the $t=\infty$ function
+  either. The claim needs a regularity condition such as measurability or monotonicity. Nothing else
+  in the paper depends on it.
+  \lean{exists_size_ne_exp}
+\end{counterexample}
+\begin{counterexample}[Finding 2: the limit for the uniform model]
+  The paper writes $\lim_{t\to0}\mathrm{Mag}(tM)=(1-n)\cdot\#(\mathrm{ob}(M)\setminus T(\bot))
+  +\#T(\bot)$ and says it is negative since $n>1$. The limit is right, but its value is always
+  $1$. The counts of Example 3.4 give $\#T(\bot)=\#A\cdot K+1$ with
+  $K=\#(\mathrm{ob}(M)\setminus T(\bot))$, so the expression is $(1-n)K+\#T(\bot)=1$. This holds for
+  every alphabet and every cutoff $N\ge1$. It matches the poset picture, since $\zeta_t$ tends to
+  the zeta matrix of a poset whose magnitude is $1$.
+  \lean{LanguageModel.limit_uniform_zero_eq_one}
+\end{counterexample}
+Finding 3 confirms a conjecture. The paper conjectures that higher homology groups vanish. We prove
+$H_{k,\ell}(M)=0$ for $k\ge2$: inserting the first symbol on the way from $y_0$ to $y_k$ is a
+contracting homotopy in degrees $k\ge2$. The paper also has slips that change no result. The worked
+case of Definition 2.8 needs $N\ge7$ and not $N>5$. In Example 2.4, ``positive entries'' means
+nonnegative entries. In the proof of Proposition 3.6, $\pi(x,y)^t$ means $\pi(y\given x)^t$. Remark
+3.11 has the internal energy $E(x,a)=d(x,xa)$. Section 4 writes the perplexity of a sequence under the
+wrong name, and mixes $n$ and $N$ in the Kolmogorov-Sinai formula.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Rios-Sialer, Wanderings}\label{sec:findings-wanderings}
+
+The paper makes no claim that a counterexample refutes. We list eight gaps and ambiguities that
+formalizing exposed, each with the reading that we adopt.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}r p{5.6cm} p{7.6cm}@{}}
+\toprule
+ & Gap or ambiguity & Reading that we adopt\\
+\midrule
+1 & The size of a gap, $\|\varphi\|=\sup_id(\mathbb F\,i,\mathbb G\,i)$, ignores the components of
+  $\varphi$, and the $2$-cell must exist for the size to be read. & Observation categories are
+  codiscrete, with one arrow between any two objects. With a discrete observation category every
+  size is zero.\\
+2 & The bound after Equation 6.19 does not use Equation 6.18. & It follows from the triangle
+  inequality and the Lipschitz bound alone.\\
+3 & $\mathbb I(\iota)$ is not an interpretation in the sense of Equation 5.12, which fixes the index
+  category, and Equation 7.15 composes it with interpretations. & Compose the mechanism
+  interpretations and then restrict. Restriction commutes with composing.\\
+4 & Equation 6.9 writes $x+\zeta$ for a prompt. & Inputs carry an addition.\\
+5 & The direction in which an edit ``does not stretch distances''. & The Lawvere metric is not
+  symmetric, so the bound is $\|\Xi(b)-\Xi(a)\|\le d(a,b)$ in the direction of the gaps.\\
+6 & KL divergence with zero probabilities. & Our divergence is meant for full-support second
+  argument.\\
+7 & $\hat L_{\mathrm{sem}}$ is an enriched category in the place of an ordinary one. & The
+  codiscrete category on its objects, with the $-\log$ distance of Equation 4.2.\\
+8 & $\ll$ in Equation 6.2 is undefined. & A parameter.\\
+\bottomrule
+\end{tabular}
+\caption{Gaps in Wanderings.}
+\label{tab:findings-wanderings}
+\end{table}
+
+Gap 1 is the one that shapes the bridges. A gap exists only if an arrow exists. If $\mathcal Y$ is a
+bare set, a gap $\mathcal I_{\mathbb Y}\circ\mathbb Y_t\Rightarrow\mathbb Y_p$ exists only when the
+two observations are equal, so every size is zero. If $\mathcal Y$ is the underlying ordinary
+category of a Lawvere metric space, arrows exist only at distance zero, with the same result. The
+framework needs observation categories with arrows between observations at positive distance. This
+is why every bridge of \cref{ch:bridges} uses codiscrete categories where a gap must have a size.
+\lean{stateResidual_intervened_le}
+\lean{BasicInterpretation.comp_observationGap_restrict}
+\lean{StudyArm.Nonstretching}
+\lean{semanticDistance}
+
+The status file also confirms two scope choices. The ``luck'' of the appendix, that an objectwise
+isomorphism turns out to be natural, is needed even when every arrow is invertible: in the group
+$\Z/2$ as a one-object category, the identity and trivial functors are objectwise but not naturally
+isomorphic.
+\lean{SideQuest.groupoid_objectwiseIsomorphic_not_naturallyIsomorphic}
+We formalize coherence in the ideal setting of Equation 5.3, where the rewriting that Equation 5.13
+needs is definitional.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Reward hacking and reinforcement learning}\label{sec:findings-rl}
+
+We checked each counterexample of this section against the full hypotheses of its paper, and each
+stands. Each is built in a finite MDP that meets every printed hypothesis.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}l p{7.1cm} p{2.2cm} p{4.2cm}@{}}
+\toprule
+Paper & Finding & Kind & Lean name\\
+\midrule
+Skalse et al. & Theorem 2 and Corollary 3 fail for a set of two policies. They need the occupancy
+  vectors to be non-collinear. & wrong & \leanname{printed_theorem2_fails_in_mdp},
+  \leanname{printed_corollary3_fails_in_mdp}\\
+Skalse et al. & The dimension count of Theorem 3 is off by one. & wrong & none\\
+Karwowski et al. & Theorem 1 fails for every angle in $(\pi/2,\pi]$. & wrong &
+  \leanname{karwowski_theorem1_fails_in_mdp}\\
+Karwowski et al. & Proposition 3 needs $0\le\langle t_0,R\rangle$. & missing hypothesis &
+  \leanname{steepest_slope_antitone_needs_ascent}\\
+Karwowski et al. & Propositions 1, 2 and 4 need an affine subspace, the direction space and
+  $\alpha+\theta\le\pi$. & missing hypothesis & none\\
+Standard GRPO & Dividing advantages by the group standard deviation biases the gradient, beyond a
+  rescaling. & wrong & \leanname{stdGrpo_not_proportional}\\
+\bottomrule
+\end{tabular}
+\caption{Findings about reward hacking and reinforcement learning.}
+\label{tab:findings-rl}
+\end{table}
+
+\begin{counterexample}[Skalse et al., Theorem 2 and Corollary 3]
+  The theorem says that for any finite set of policies with at least two of different occupancy, and
+  any reward $R_1$, there is a non-trivial $R_2$ such that $R_1$ and $R_2$ are unhackable but not
+  equivalent. The standing assumptions are finite $\mathcal S$ and $\mathcal A$, $|\mathcal A|>1$,
+  all states reachable, and finite-mean rewards. ``At least two'' allows a set of exactly two
+  policies. Take the MDP with one state, two actions and $\gamma=\tfrac12$, and the policy set
+  $\{\text{always }0,\text{always }1\}$, whose occupancy vectors are $(2,0)$ and $(0,2)$. This meets
+  every printed hypothesis. A non-trivial $R_2$ that is unhackable with $R_1$ must order the two
+  policies as $R_1$ does, so it is equivalent to $R_1$. The proof counts the trivial rewards as a
+  subspace of dimension at most $|\mathcal S||\mathcal A|-2$. The constant in
+  $F(\pi)\cdot R=c$ is free, so the rewards that are trivial on a finite set $X$ form a subspace of
+  codimension $\dim\mathrm{aff}(X)$, which is $1$ for two points. The correct hypothesis is that $X$ is
+  not collinear. Corollary 3 fails in the same MDP, with a reward that separates the two policies.
+  We read its hypothesis ``$J(\pi)\neq J(\pi')$ for all $\pi,\pi'$'' for distinct policies. Read for
+  all pairs it is never met.
+  \lean{equivalent_of_two_policies}
+  \lean{two_policies_counterexample}
+  \lean{not_isSimplification_of_two}
+  \lean{printed_theorem2_fails_in_mdp}
+  \lean{printed_corollary3_fails_in_mdp}
+  \lean{exists_unhackable_not_equivalent}
+  \lean{exists_simplification}
+\end{counterexample}
+Theorem 3 of Skalse et al.\ counts $\dim$ as the number of linearly independent vectors of
+$F(\hat\Pi)$. The occupancy vectors lie in an affine hyperplane that misses the origin, so this
+exceeds the affine dimension by one. With the printed convention, two policies give $0\le2-2$, so the
+theorem promises a non-trivial simplification, but there is none. The criterion is right when $\dim$
+is the dimension of the span of differences. We have not formalized Theorem 3.
+
+\begin{counterexample}[Karwowski et al., Theorem 1]
+  The paper states the theorem for $\theta\in[0,\pi]$, with $M_{\tau}$ the projection onto
+  $\mathrm{span}\,\Omega$. In the one-state MDP, with $\Omega$ its occupancy set, the projection is the
+  identity. Take the policies always $0$ and always $1$, the unit proxy along their occupancy
+  difference, and any $\theta\in(\pi/2,\pi]$. A losing reward exists and the printed inequality
+  $1<\sin\theta$ is false. If the projection is read onto the direction space of the affine hull
+  instead, the example applies only at $\theta=\pi$, and we did not formalize that reading.
+  \lean{karwowski_theorem1_fails_in_mdp}
+  \lean{occupancyProjection_eq_self}
+  \lean{theorem1_fails_above_half_pi}
+\end{counterexample}
+Proposition 3 needs $0\le\langle t_0,R\rangle$. Without it, steepest ascent from the maximum of the
+segment $[0,1]$ first descends and then ascends. The paper does not say that steps must ascend. We
+read the hypothesis as that unstated assumption made explicit. Proposition 1 needs an affine
+subspace and not a linear one. Proposition 2 projects onto the direction space, the span of
+differences, and needs non-constant rewards. The formula of Proposition 4 needs $\alpha+\theta\le\pi$.
+\lean{steepest_slope_antitone}
+\lean{projectedAngle}
+
+\begin{counterexample}[Standard GRPO]
+  Divide the group advantages by the group standard deviation. For groups of two drawn from three
+  possible responses, the expectation of the estimator is $(-2/9,0,2/9)$ in the three coordinates, and no
+  constant $c$ makes it equal to $c$ times the true gradient. So the bias is more than a
+  rescaling. In the same example the leave-one-out estimate equals the true gradient. The result is
+  for groups of size two only, and we make no statement for larger groups.
+  \lean{stdGrpo_expectation}
+  \lean{stdGrpo_not_proportional}
+  \lean{loo_example}
+\end{counterexample}

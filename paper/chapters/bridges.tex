@@ -1,4 +1,1343 @@
-% Chapter: bridges. Placeholder until the chapter is written.
-\chapter{Bridges}\label{ch:bridges}
+% Chapter: bridges.
+% Local setup: Lean names contain underscores, so \lean and \leanname print them with \path,
+% which also lets long names break. Several \lean tags in a row share one right-aligned line.
+\makeatletter
+\@ifundefined{leanitem}{%
+  \newcommand{\leanitem}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}
+  \newcommand{\leanmore}{\@ifnextchar\lean{\leanmoreb}{}}
+  \def\leanmoreb\lean#1{{,}\ \leanitem{#1}\leanmore}
+  \renewcommand{\lean}[1]{\hfill\leanitem{#1}\leanmore}
+  \renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\path{#1}}}
+  \newcommand{\leanfiles}[1]{{\footnotesize\textcolor{teal!60!black}{\path{#1}}}}}{}
+\makeatother
+% Macros used in this chapter only.
+\providecommand{\Solve}{\operatorname{Solve}}
+\providecommand{\robs}{r_{\mathrm{o}}}          % observational residual
+\providecommand{\rdef}{r_{\delta}}              % defect residual
+\providecommand{\rcf}{r_{\mathrm{cf}}}          % effect (counterfactual) residual
+\providecommand{\IIA}{\mathrm{IIA}}
+\providecommand{\Tot}{\mathrm{Tot}}             % total settings of a model
+\providecommand{\Part}{\mathrm{Part}}           % partial settings
+\providecommand{\logit}{\operatorname{logit}}
+\providecommand{\softmax}{\operatorname{softmax}}
 
-This chapter is being written.
+\chapter{Bridges between the papers}\label{ch:bridges}
+
+The papers in this library study one object from different sides: a system whose internals we
+want to explain with a simpler model. Each paper has its own definitions, and two papers often
+seem to say the same thing in different words. We ask when they do. A \textbf{bridge} is a theorem
+that relates a definition of one paper to a definition of another. It is hard to state a bridge
+well, because the two sides differ in generality, in hypotheses and in the category in which they
+work. A bridge says exactly what it proves. Where two notions differ, we prove the difference
+with a counterexample that meets the hypotheses of both sides.
+
+This chapter lists every bridge in \leanfile{Bridges/}, grouped by the papers it relates. We
+omit the bridges of \texttt{LLMPolicy}, which belong to the study of reinforcement learning in
+\cref{ch:rl-for-llm}, and we only state their main facts in \cref{sec:bridges-rl}. The bridges to
+outside libraries are in \cref{ch:external}. The errors that the formalization found in the
+papers are collected in \cref{ch:findings}.
+
+\section{The map}\label{sec:bridges-map}
+
+\Cref{fig:bridges-map} shows the papers as nodes and the bridges as edges. A solid edge is a
+bridge with theorems. Each label names the Lean file or folder that holds it. The
+transformer \texttt{ResidualLM} of \texttt{Common/LanguageModel.lean} is the object that the
+papers are meant to explain.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  paper/.style={draw, rounded corners=2pt, align=center, font=\small, inner sep=4pt, fill=blue!4},
+  shared/.style={draw, rounded corners=2pt, align=center, font=\small, inner sep=4pt, fill=teal!8},
+  br/.style={thick, blue!50!black},
+  lab/.style={font=\scriptsize\ttfamily, fill=white, inner sep=1pt, text=black!75, sloped}]
+  \node[paper] (G)  at (0,0)      {Causal abstraction\\(Geiger et al.)};
+  \node[paper] (W)  at (-6,0)     {Wanderings\\(Rios-Sialer)};
+  \node[paper] (LT) at (-6,5.5)   {Compositional abstraction\\(Lorenz and Tull)};
+  \node[paper] (Z)  at (0,5.5)    {Constructive abstraction\\(Zhu et al.)};
+  \node[paper] (N)  at (6,5.5)    {Abstraction networks\\(D'Acunto et al.)};
+  \node[paper] (BV) at (-6,-6)    {Text magnitude\\(Bradley and Vigneaux)};
+  \node[shared] (LM) at (-3,-3)   {Transformer\\\texttt{ResidualLM}};
+  \node[paper] (RH) at (0.5,-3.5) {Reward hacking};
+  \node[paper] (RL) at (3.5,-6.5) {RL for language models};
+  \node[shared] (EX) at (6.5,-2.5) {External libraries\\(AI4SLT, RL theory,\\TorchLean)};
+
+  \draw[br] (W) -- node[lab]{WanderingsGeiger*} (G);
+  \draw[br] (W) -- node[lab,pos=0.8]{WanderingsZhu*} (Z);
+  \draw[br] (W) -- node[lab]{CompositionalWanderings} (LT);
+  \draw[br] (W.north east) .. controls (-3,9) and (3,9) .. node[lab,pos=0.5]{WanderingsNetworks} (N.north west);
+  \draw[br] (W) -- node[lab]{TextMagnitudeWanderings} (BV);
+  \draw[br] (LT) -- node[lab,pos=0.7]{Causal/Bridge} (G);
+  \draw[br] (Z) -- node[lab]{CausalModels*} (G);
+  \draw[br] (N) -- node[lab]{CausalModels*} (G);
+  \draw[br] (BV) to[bend left=28] node[lab]{ProbabilisticModels} (LT);
+  \draw[br] (LM) -- node[lab]{LLMTextMagnitude} (BV);
+  \draw[br] (LM) -- node[lab]{LLMGeiger*} (G);
+  \draw[br] (LM) -- node[lab]{LLMWanderings*} (W);
+  \draw[br] (LM) -- node[lab,pos=0.2]{LLMZhu} (Z);
+  \draw[br] (LM) -- node[lab,pos=0.78]{LLMLorenzTull} (LT);
+  \draw[br] (BV) -- node[lab]{LLMPolicy*} (RL);
+  \draw[br] (RL) -- node[lab]{RewardHackingOccupancy} (RH);
+  \draw[br] (RH) -- node[lab]{Everitt diagrams} (G);
+  \draw[br] (EX) -- node[lab]{ExternalSLT} (G);
+  \draw[br] (EX) -- node[lab]{ExternalTorchLean} (RL);
+\end{tikzpicture}}
+\caption{The bridges. An edge joins the two papers that it relates. Its label names the Lean file
+in \texttt{LeanInterp/Bridges/} or the paper folder that holds it. A star stands for several
+files. The edge from reward hacking to causal abstraction is in the folder
+\texttt{RewardHacking}.}
+\label{fig:bridges-map}
+\end{figure}
+
+Two kinds of code join the papers. \textbf{Shared code} puts a concept that several papers use in one
+file of \leanfile{Common/}, for example discrete stochastic maps, Lawvere metrics, graph
+Laplacians and finite MDPs (\cref{ch:common}). A bridge is a theorem about the definitions of
+two papers, and it lives in \leanfile{Bridges/}. The causal model of Geiger et al.\ is the hub
+of the map. The open models of Lorenz and Tull, the models of Zhu et al., the linear models of
+D'Acunto et al., the influence diagrams of Everitt et al.\ and the internals of a transformer all
+map into it.
+
+\paragraph{Reading the statements.} A statement here is informal. The tag at its right margin
+names the Lean declaration. The status of each bridge is one of the words of \cref{ch:introduction}:
+a result is \emph{proved} unless we mark it. We write \status{sanity check} for an instance that
+shows the hypotheses of a proved result can be met, and \status{defined} for a definition.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Wanderings and Geiger et al.}\label{sec:bridges-wg}
+
+\leanfiles{Bridges/WanderingsGeiger.lean, Bridges/WanderingsGeigerInterchange.lean, Bridges/WanderingsGeigerApprox.lean, Bridges/WanderingsGeigerAblation.lean}.
+
+Wanderings compares a target explanation with a proxy explanation (\cref{ch:wanderings}). An
+\textbf{interpretation} relates them by an input transport and an observation transport. In each square
+that should commute it allows a \textbf{gap}, which is a natural transformation. The
+interpretation is \textbf{strict} when every gap is an identity. The size of a gap in a Lawvere
+metric on observations gives the \textbf{observational residual} $\robs$. The \textbf{defect residual}
+$\rdef$ is the size of the gap after an edit, and the \textbf{effect residual} $\rcf$ compares the
+change of an observation under the edit.
+
+Geiger et al.\ call a low-level model $\Low$ an abstraction of a high-level model $\High$ when
+a pair of maps $(\tau,\omega)$ commutes with interventions (\cref{ch:causal-abstraction}). Here
+$\tau$ sends total settings of $\Low$ to partial settings of $\High$, and the value
+$\bot$ stands for undefined. The map $\omega$ sends an intervention $I$ of $\Low$ to a partial
+intervention of $\High$. We write $\Sol(\Low_I)$ for the solutions of $\Low$ under $I$. The
+\textbf{commuting condition} (Equation 3) says
+\[
+  \tau\bigl[\Sol(\Low_I)\bigr] \;=\; \Sol(\High_{I'}) \qquad\text{whenever } \omega(I)=I'.
+\]
+Solutions need not be unique, so both sides are sets.
+
+\subsection{Exact abstraction is strictness}
+
+The \textbf{induced interpretation} of $(\tau,\omega)$ has one case for each intervention $I$ in the
+domain of $\omega$. The target mechanism sends $I$ to $\Sol(\Low_I)$, and the proxy mechanism
+sends $I'$ to $\Sol(\High_{I'})$. The input transport is $\omega$, the observation transport is
+$\tau$, and every category is codiscrete (one arrow between any two objects), so a gap always
+exists and only its size carries information.
+\begin{definition}[Induced interpretation]
+  The pair $(\tau,\omega)$ induces a Wanderings interpretation from the target to the proxy
+  mechanism. \status{defined}
+  \lean{Bridges.WanderingsGeiger.geigerInterpretation}
+\end{definition}
+
+\begin{theorem}[Exactness is strictness]\label{thm:bridge-strict}
+  The induced interpretation is strict, that is, it meets the perfect transport condition of
+  Wanderings (Equation 5.17), if and only if the commuting condition holds for every $I$ in the
+  domain of $\omega$. The statement needs no uniqueness of solutions.
+  \lean{geigerInterpretation_isStrict_iff}
+  \lean{perfectTransport_iff}
+\end{theorem}
+
+The theorem has three consequences for the objects of Geiger et al.
+\begin{theorem}[Exact transformations and translations]\label{thm:bridge-exact}
+  Every exact transformation (Definition 25 of Geiger et al.) induces a strict interpretation.
+  \lean{CausalAbstraction.IsExactTransformation.geigerInterpretation_isStrict}
+  Every bijective translation (Theorem 30) is an exact transformation of its model, so its induced
+  interpretation is strict. \status{sanity check}
+  \lean{translate_geigerInterpretation_isStrict}
+\end{theorem}
+
+\begin{theorem}[Constructive abstraction]\label{thm:bridge-constructive}
+  Let every variable of $\Low$ have at least two values. A model $\High$ is a constructive
+  abstraction of $\Low$ under an alignment $\pi$ (Definition 33) if and only if the interpretation
+  induced by $(\tau^{\pi},\omega^{\pi})$ is strict.
+  \lean{isConstructiveAbstraction_iff_isStrict}
+\end{theorem}
+
+The residual of the induced interpretation is as coarse as Geiger's condition. Let
+$\mathrm{disc}$ denote the \textbf{discrete metric}, with distance $0$ between equal points and $1$
+between different points.
+\begin{theorem}[Residual under the discrete metric]\label{thm:bridge-residual}
+  With the discrete metric on observations, $\robs$ is $0$ exactly when the commuting condition
+  holds on the domain of $\omega$, and $\robs$ is $1$ exactly when it fails for some $I$. So
+  $\robs$ takes only these two values.
+  \lean{discreteMetric}
+  \lean{geigerObservationalResidual_eq_zero_iff}
+  \lean{geigerObservationalResidual_eq_one_iff}
+\end{theorem}
+
+\begin{example}
+  Let $\Low=\High$ be the model with one Boolean variable whose mechanism is the constant
+  $\mathsf{true}$. With $\tau$ the identity and $\omega$ defined only on the empty intervention,
+  the interpretation is strict and $\robs=0$. With $\tau$ the negation and $\omega$ constant at the
+  empty intervention, the translated solution $\mathsf{false}$ differs from the solution
+  $\mathsf{true}$, so the interpretation is not strict and $\robs=1$. \status{sanity check}
+  \lean{Toy.strict_example}
+  \lean{Toy.not_strict_example}
+\end{example}
+
+\subsection{Interchange interventions are edits}
+
+Geiger et al.\ test an abstraction by an \textbf{interchange intervention}: run the low-level model on
+a base input and fix some internal variables to the values they take on a source input. In
+Wanderings such an operation is an \emph{edit} of a state (Equation 6.10). The bridge makes this
+precise in four steps.
+
+A \textbf{rerun} reads the base input back from a run $w$, adds a hard intervention $j$ (the
+patch), and solves again. The cases of the study are base inputs, and the state of a case is the
+low-level run on that base input. Both the state alignment and the observation transport are
+$\tau$. An \textbf{arm} of the study is one patch $j$: the target edit reruns each state with $j$,
+and the proxy edit acts on translated states. The \textbf{output metric} on translated settings is the
+discrete metric seen through the restriction to the output variables. \status{defined}
+\lean{rerun}
+\lean{baseRuns}
+\lean{translatedRuns}
+\lean{translation}
+\lean{interchangeArm}
+\lean{interchangeStudy}
+\lean{outputMetric}
+
+Two hypotheses appear below. The first, $(\mathrm{read})$, says that the rerun reads each base
+input back correctly. The second, $(\mathrm{high})$, says that the proxy edit sends each
+translated base run to the high-level run that Geiger compares with. For a rerun of the
+high-level model, $(\mathrm{high})$ holds when $\tau$ translates base runs to the right high-level
+input.
+\lean{rerun_high_of_translates}
+
+\begin{theorem}[Output match is zero output distance]
+  Geiger's output match (Definition 48) is $1$ exactly when the output metric puts the translated
+  setting at distance $0$ from the high-level setting.
+  \lean{outputMetric_dist_eq_zero_iff}
+\end{theorem}
+
+\begin{theorem}[Zero defect is a perfect interchange score]\label{thm:bridge-interchange}
+  Assume $(\mathrm{read})$ and $(\mathrm{high})$. The arm of a patch $j$ has defect residual
+  $\rdef=0$ if and only if, for every base input $c$, the translated patched run matches the
+  high-level run on the outputs. The whole interchange study is $0$-interventionally faithful
+  under the max statistic (Equation 6.25) if and only if every pair of a base input and a patch
+  matches.
+  \lean{interchangeArm_residual_eq_zero_iff}
+  \lean{interchangeStudy_faithful_iff}
+\end{theorem}
+
+\begin{theorem}[IIA is zero defect]\label{thm:bridge-iia}
+  Let $P$ be a distribution with full support on pairs of a base input and a patch. Under the
+  same hypotheses, the expected output match of Equation 6 is $1$ exactly when the study is
+  $0$-interventionally faithful. For an alignment $A$, with the proxy edit reaching the run
+  $\Solve(\High_{\omega^{\pi}(c\circ a)})$ that Geiger compares with, the \textbf{interchange
+  intervention accuracy} $\IIA$ of Definition 48 is $1$ exactly when the study has zero defect.
+  \lean{approximationScore_eq_one_iff_faithful}
+  \lean{iia_eq_one_iff_faithful}
+\end{theorem}
+
+\begin{theorem}[Activation patching]\label{thm:bridge-patching}
+  Activation patching (Section 3.4 of Geiger et al.) is an interchange intervention, because
+  the hidden variables take their values on a source input. Its arm has zero defect exactly
+  when every patched run matches the high-level run on the outputs.
+  \lean{activationPatchArm_residual_eq_zero_iff}
+\end{theorem}
+
+\begin{example}[A non-degenerate instance]
+  Take two colliders $F$ and $G$ on Boolean input $X$, ablation bit $Z$ and output $Y$, with
+  outputs $F(X,Z)$ and $G(X,Z)$. The base inputs are $X:=x$ and the patch is $Z:=1$. Every
+  hypothesis of the bridge holds. The study is faithful exactly when $F(x,1)=G(x,1)$ for every
+  $x$, and $\IIA$ under the identity alignment and the uniform distribution is $1$ exactly
+  then. Both outcomes occur: the conjunction collider is faithful to itself, and it is not
+  faithful to the disjunction collider, since $\mathsf{false}\wedge\mathsf{true}=\mathsf{false}$
+  and $\mathsf{false}\vee\mathsf{true}=\mathsf{true}$. \status{sanity check}
+  \lean{Collider.hypotheses_hold}
+  \lean{Collider.activationPatch_hypotheses_hold}
+  \lean{Collider.faithful_iff}
+  \lean{Collider.faithful_examples}
+  \lean{Collider.iia_example}
+  \lean{identityAlignment}
+\end{example}
+
+\subsection{Approximate abstraction is a faithfulness statistic}
+
+Geiger et al.\ grade an abstraction by an expected score (Equation 6). Exact match and output
+match are one minus a $0/1$ distance.
+\begin{proposition}\label{prop:bridge-match}
+  Exact match is $1-\mathrm{disc}$ and output match is $1$ minus the output distance.
+  \lean{exactMetric}
+  \lean{exactMatch_eq_one_sub}
+  \lean{outputMatch_eq_one_sub}
+\end{proposition}
+The \textbf{study of named interventions} has one arm for each intervention $i$. Arm $i$ edits every
+low-level state to the run of $\Low$ under $i$ and every translated state to the run of $\High$ under
+the target of $i$. Its defect residual is the distance inside Equation 6. \status{defined}
+\lean{interventionStudy}
+\lean{interventionStudy_residual}
+\lean{studyResiduals}
+
+\begin{theorem}[Equation 6 is the expected defect]\label{thm:bridge-approx}
+  Let the similarity be $1$ minus a distance bounded by $1$. Then Geiger's score is
+  $1-\E_P[\rdef(i)]$. Under the uniform distribution on finitely many interventions it is
+  $1$ minus the mean statistic of Wanderings (Equation 6.25 with $T=\mathrm{mean}$).
+  \lean{approximationScore_eq_one_sub_expectation}
+  \lean{approximationScore_uniform_eq}
+\end{theorem}
+
+\begin{theorem}[Approximate transformation is mean faithfulness]\label{thm:bridge-approx-iff}
+  Let $\eta\le 1$, let the distribution be uniform and let the similarity be as above. Then
+  $\High$ is an $\eta$-approximate transformation of $\Low$ if and only if the study of named
+  interventions is $(1-\eta)$-interventionally faithful under the mean.
+  \lean{isApproximateTransformation_iff_faithful_mean}
+\end{theorem}
+\begin{remark}
+  The notion of approximate transformation here is the score cutoff of Definition 41 alone. It
+  drops the intervention algebras and the surjectivity of $\tau$ and $\omega$, it scores the
+  chosen solution, and it draws the distribution over named interventions.
+\end{remark}
+
+\begin{theorem}[The max bound]\label{thm:bridge-max}
+  If every arm has defect at most a finite $\varepsilon$ (max statistic), then $\High$ is a
+  $(1-\varepsilon)$-approximate transformation for every distribution. An $\varepsilon$-causally
+  faithful interpretation of Wanderings is in particular $\varepsilon$-interventionally
+  faithful, so it also gives a $(1-\varepsilon)$-approximate transformation. The proof uses the
+  interventional part of causal faithfulness only.
+  \lean{approximationScore_ge_of_faithful_max}
+  \lean{approximateTransformation_of_causallyFaithful}
+\end{theorem}
+
+\begin{counterexample}[The max bound has no converse]\label{cex:bridge-max}
+  Take $\Low=\High$ the constant-$\mathsf{true}$ model and two interventions. Intervention
+  $\mathsf{true}$ matches and intervention $\mathsf{false}$ does not. The score of Equation 6 is
+  $1/2$ and the mean residual is $1/2$, but the max residual is $1$. So $\High$ is a
+  $\tfrac12$-approximate transformation, while the study is not $\tfrac12$-faithful under the
+  max.
+  \lean{Toy.max_differs}
+  \lean{Toy.approximate_of_mean}
+\end{counterexample}
+The hypotheses of the causal bound hold on the degenerate instance with $\varepsilon=0$, zero
+noise measure and zero effect map. \status{sanity check}
+\lean{Toy.causallyFaithful_example}
+
+\subsection{Ablation}
+
+Geiger et al.\ study ablation in Section 3.5. A collider abstraction has a bit $Z$ that says
+whether the ablation changed a component, and the abstraction must read that bit. Figure 10 of
+Wanderings has a defect for the same experiment. We compare them.
+
+An \textbf{ablation study} fixes the inputs and an ablation of a component. The states of the
+Wanderings side are the unablated runs, the edit is the ablated run on the same input, and the
+\textbf{component metric} gives distance $0$ to two runs that give the component the same value and
+$1$ otherwise. The \textbf{ablation defect} $\rdef$ is the resulting defect residual. \status{defined}
+\lean{ablationEdit}
+\lean{runState}
+\lean{componentMetric}
+\lean{ablationDefect}
+\lean{ablationDefectAt}
+
+\begin{proposition}[Defect at an input]
+  The ablation defect is the supremum over inputs of the defect at one input, and each of these
+  is $0$ or $1$. At an input whose run reads back correctly, the defect is $0$ exactly when the
+  ablation leaves the component unchanged.
+  \lean{ablationDefect_eq}
+  \lean{ablationDefectAt_eq_zero_iff}
+  \lean{ablationDefectAt_eq_zero_or_one}
+\end{proposition}
+
+\begin{theorem}[Geiger's bit is the defect]\label{thm:bridge-bit}
+  Assume both runs on $x$ read the input back. Geiger's $\tau$ sets the bit $Z$ of the ablated
+  run to $1$ exactly when the Wanderings defect at $x$ is nonzero.
+  \lean{ablatedBit_eq}
+\end{theorem}
+
+\begin{theorem}[Collider abstraction on an ablated input]\label{thm:bridge-collider}
+  Assume a unique ablated solution and inputs read back. Equation 3 for the collider on the
+  ablated input $x$ holds if and only if the defect at $x$ is $1$ and the ablated output is the
+  expected behaviour $F_Y(x,1)$. So a full collider abstraction on every ablated input
+  forces $\rdef=1$, and $\rdef=0$ breaks the abstraction on every input, whatever the expected
+  behaviour.
+  \lean{collider_correspond_ablated_iff_defect}
+  \lean{ablationDefect_eq_one_of_correspond}
+  \lean{not_correspond_of_ablationDefect_eq_zero}
+\end{theorem}
+The last part is Geiger's finding that the ablation must change the component (\cref{ch:findings}).
+
+\begin{counterexample}[Defect $1$ without an abstraction]\label{cex:bridge-ablation}
+  Let the low-level model be a collider with inputs $X$, middle variable $Z$ and output
+  $G(X,Z)$, and let the component read be $Z\wedge X$. The ablation sets $Z:=1$, which moves the
+  component from $\mathsf{false}$ to $x$. On input $\mathsf{true}$ the component moves, so
+  $\rdef=1$ for every $G$. On input $\mathsf{false}$ it does not move, so Equation 3 fails
+  there even though the collider outputs agree with $G$. The converse of
+  \cref{thm:bridge-collider} fails. The instance meets every hypothesis of that theorem.
+  \lean{Example.defect_one_but_not_abstraction}
+\end{counterexample}
+\begin{example}
+  If the component is the bit $Z$ itself, the ablation moves it on every input. The collider
+  abstraction holds everywhere and $\rdef=1$. If the component is constant, $\rdef=0$ and the
+  abstraction fails on every input for every expected output map. \status{sanity check}
+  \lean{Example.ablatedBit_true}
+  \lean{Example.bitStudy_correspond_and_defect_one}
+  \lean{Example.constStudy_defect_zero}
+\end{example}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Text magnitude and Wanderings}\label{sec:bridges-bvw}
+
+\leanfile{Bridges/TextMagnitudeWanderings.lean}.
+
+Bradley and Vigneaux enrich a category of texts by a language model (\cref{ch:text-magnitude}).
+The text metric is $d(x,y)=-\ln\pi(y\given x)$, a Lawvere metric, that is, a distance in
+$[0,\infty]$ with the triangle inequality and no symmetry. Wanderings Section 7 describes a
+language model as a mechanism from prompts to next-token distributions. The bridge shows that
+the two descriptions agree, and it proves each place where they differ.
+
+\begin{theorem}[A language model is a mechanism]
+  A language model in the sense of Bradley and Vigneaux is the same thing as a mechanism from
+  prompts to the next-token distributions of Equation 7.1. The weight of a symbol $c$ after an
+  unfinished text $x$ is $\pi(xc\given x)$. The simplex of Equation 7.1 is the shared notion of
+  a probability vector.
+  \lean{languageModelEquiv}
+  \lean{nextTokenDistribution}
+  \lean{targetExplanation}
+  \lean{nextTokenDistribution_apply}
+  \lean{mem_nextTokenDistribution_iff}
+\end{theorem}
+
+\begin{counterexample}[The observation sets differ]\label{cex:bridge-sos}
+  Wanderings works with an alphabet $A_{\mathrm{ext}}$ with a start symbol $t_{\mathrm{sos}}$ that
+  a model never predicts. The move from next-symbol distributions to $A_{\mathrm{ext}}$ is
+  injective, and it misses the point mass on $t_{\mathrm{sos}}$. So the simplex of Equation 7.1
+  is strictly larger than the set of distributions that a model produces.
+  \lean{addStartSymbol_injective}
+  \lean{startPointMass_not_mem_range}
+\end{counterexample}
+
+\begin{theorem}[The text metric is the shared Lawvere metric]
+  The $[0,\infty]$-category of Section 2.17 is the Lawvere metric $d(x,y)=-\ln\pi(y\given x)$ of
+  the shared code. Categories enriched over $[0,\infty]$ are exactly the Lawvere metrics. The
+  metric is skeletal, so its symmetrization is a Mathlib extended metric space.
+  \lean{TextMagnitude.lawvereMetricEquiv}
+  \lean{TextMagnitude.LanguageModel.toLawvereMetric_isSkeletal}
+  \lean{textEMetricSpace}
+\end{theorem}
+
+\begin{theorem}[Gaps in the text metric]
+  Measure the observation gap between two cases in the text metric. The gap has size $0$ exactly
+  when every proxy text surely continues the matching target text, that is, when
+  $\pi(G_i\given F_i)=1$ for every case $i$. For two models on the same texts, the observational
+  residual of the comparison of models is $\sup_x\sup_z\,(d_q(x,z)-d_p(x,z))$.
+  \lean{textObservationMetric}
+  \lean{gapSize_textMetric_eq_zero_iff}
+  \lean{compareModels_residual_textMetric}
+\end{theorem}
+\begin{example}
+  For the uniform model on $\{\mathsf{true},\mathsf{false}\}$ with cutoff $2$, the gap from the
+  constant functor at $\bot$ to the constant functor at $\bot\,\mathsf{true}$ has size
+  $\ln 3$. \status{sanity check}
+  \lean{gapSize_root_rootTrue}
+\end{example}
+
+\begin{theorem}[Semantic distance is the reversed text metric]\label{thm:bridge-yoneda}
+  The semantic log-ratio distance of Wanderings Section 6 between the copresheaves $\pi(-\given x)$
+  and $\pi(-\given y)$ is $d(y,x)$. This is the enriched Yoneda lemma.
+  \lean{toContinuationModel}
+  \lean{semanticDistance_copresheaf}
+  \lean{LeanInterp.LawvereMetric.logRatioDistance_yoneda}
+\end{theorem}
+
+\begin{counterexample}[The text metric is not symmetric]\label{cex:bridge-asym}
+  Total variation and Jensen-Shannon distance are symmetric. The text metric is not. For the
+  uniform model on $\{\mathsf{true},\mathsf{false}\}$ with cutoff $2$ we have
+  $d(\bot,\bot\,\mathsf{true})=\ln 3$ and $d(\bot\,\mathsf{true},\bot)=\infty$. So no extended
+  pseudometric on texts has the text metric as its distance, and the asymmetry is needed.
+  \lean{textMetric_not_isSymmetric}
+  \lean{textMetric_not_ofEMetric}
+\end{counterexample}
+
+\begin{theorem}[Top-1 is the nearest continuation]\label{thm:bridge-top1}
+  For an unfinished text $x$ below the cutoff, a one-step continuation $xc^{\star}$ is at least as
+  close to $x$ as every $xc$ exactly when $c^{\star}$ is a most likely symbol. In particular the
+  top-1 symbol of Equation 7.4 gives a nearest continuation. The distance to a one-step
+  continuation is the surprisal $-\ln p(c\given x)$.
+  \lean{dist_extend}
+  \lean{isNearest_iff}
+  \lean{isArgmax_nearest}
+\end{theorem}
+
+\begin{counterexample}[Top-1 cannot separate models]\label{cex:bridge-top1}
+  Let two models over a one-token alphabet stop with probability $0.6$ and $0.7$ respectively.
+  Every argmax map gives them the same top-1 prediction on every prompt, so they have the same
+  top-1 view (Equation 7.5). The two models are different, and their text metrics differ.
+  \lean{top1_cannot_separate}
+  \lean{argmax_stopModel}
+\end{counterexample}
+
+\begin{theorem}[Slope of magnitude and Jensen-Shannon]\label{thm:bridge-slope}
+  The slope of the magnitude function at $t=1$ (Equation 12) is
+  $\sum_x\bigl(\ln(\#A+1)-\KL{p_x}{u}\bigr)$ over non-terminal texts $x$, where $u$ is uniform on
+  $A\cup\{\dagger\}$. It is at most $\#(\mathrm{ob}\,M\setminus T(\bot))\ln(\#A+1)$, with equality
+  exactly when every non-terminal text has the uniform next-symbol distribution. The
+  Jensen-Shannon divergence of Section 6 is the limit as $t\to1$ of the Tsallis gap
+  $H_t(m)-\tfrac12\bigl(H_t(p)+H_t(q)\bigr)$, where $m=\tfrac12(p+q)$.
+  \lean{hasDerivAt_magnitudeFunction_one_klDiv}
+  \lean{deriv_magnitudeFunction_one_le}
+  \lean{deriv_magnitudeFunction_one_eq_max_iff}
+  \lean{tendsto_tsallisGap_jsDivergence}
+\end{theorem}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Lorenz and Tull and Wanderings}\label{sec:bridges-ltw}
+
+\leanfile{Bridges/CompositionalWanderings/}.
+
+Both papers draw the same square. A low-level process and a high-level process are compared by
+running low and then translating, against translating and then running high. Lorenz and Tull ask
+the square to commute (Equation 15). Wanderings allow a gap in the square and measure its size.
+We prove the correspondence in both directions. The per-query bridge works in the deterministic
+semantics $\mathsf{Type}$. The shape-level bridge works in $\mathsf{Cat}$.
+
+\subsection{From Lorenz and Tull to Wanderings}
+
+A family of \textbf{obligations} is a set of consistency requirements. A case is a pair of
+answers that must agree: the low-level answer translated by $\tau$ and the high-level answer. A
+downward abstraction has one case for each high-level query. An upward abstraction has one case for
+each pair $(q_L,\omega\,q_L)$. The target explanation evaluates at the low level, the proxy at the
+high level, and both transports are $\tau$.
+\begin{definition}[Interpretation of obligations]
+  A family of obligations gives a Wanderings interpretation between two ideal explanations
+  (Figure 7). \status{defined}
+  \lean{Obligations}
+  \lean{Obligations.targetExplanation}
+  \lean{Obligations.proxyExplanation}
+  \lean{Obligations.idealInterpretation}
+  \lean{Obligations.interpretation}
+  \lean{Obligations.mechanismInterpretation}
+\end{definition}
+
+\begin{theorem}[Consistency is strictness]\label{thm:bridge-lt-strict}
+  Equation 15 in $\mathsf{Type}$ is the pointwise equation $\tau(f_L\,l)=f_H(\tau\,l)$. The
+  mechanism square and the observation square of the interpretation commute exactly when the
+  obligations hold. Perfect observational transport (Equation 5.17) holds exactly then, and so
+  does strictness. For thin proxy categories strictness and perfect transport coincide.
+  \lean{consistent_iff_pointwise}
+  \lean{Obligations.consistent_iff_forall}
+  \lean{Obligations.mechanism_comm_iff}
+  \lean{Obligations.observation_comm_iff}
+  \lean{Obligations.perfectTransport_iff}
+  \lean{Obligations.isStrict_iff}
+  \lean{Interpretation.isStrict_iff_perfectTransport}
+\end{theorem}
+
+\begin{theorem}[Downward and upward abstraction]\label{thm:bridge-lt-down}
+  A type alignment with a query map is a downward abstraction (Definition 15) exactly when its
+  interpretation is strict. A downward abstraction gives a strict interpretation. An upward
+  abstraction (Definition 16) also gives a strict interpretation, and every high-level query
+  occurs in one of its cases.
+  \lean{queryObligations}
+  \lean{isStrict_iff_downward}
+  \lean{downwardOfIsStrict}
+  \lean{downwardObligations}
+  \lean{downward_isStrict}
+  \lean{upwardObligations}
+  \lean{upward_isStrict}
+  \lean{upward_cases_cover}
+\end{theorem}
+\begin{example}
+  The toy abstraction of Lorenz and Tull gives a strict interpretation. The reading ``the count is
+  nonzero'' does not. \status{sanity check}
+  \lean{ToyExample.count_isStrict}
+  \lean{ToyExample.atLeastOne_not_isStrict}
+\end{example}
+
+\subsection{Approximate abstraction}
+
+The \textbf{consistency defect} of a family of obligations is the largest distance between
+$\tau(f_L\,l)$ and $f_H(\tau\,l)$ over cases and inputs. It is by construction the size
+$\|\varphi_{\mathbb Y}\|$ of the observation gap of the interpretation.
+\begin{definition}[Consistency defect]
+  \status{defined}
+  \lean{Obligations.outputMetric}
+  \lean{Obligations.defect}
+\end{definition}
+\begin{theorem}[Zero defect is exact abstraction]\label{thm:bridge-lt-defect}
+  Consistent obligations have defect $0$ for any metrics. When the metrics separate points,
+  zero defect means that the obligations hold, that is, the abstraction is exact.
+  \lean{Obligations.defect_eq_iSup}
+  \lean{Obligations.defect_eq_zero_of_consistent}
+  \lean{Obligations.defect_eq_zero_iff}
+  \lean{Obligations.isStrict_iff_defect_eq_zero}
+\end{theorem}
+\begin{counterexample}[Separation cannot be dropped]\label{cex:bridge-blind}
+  A blind metric, one that gives distance $0$ to distinct points, gives defect $0$ to an
+  inconsistent pair of answers.
+  \lean{BlindExample.blindMetric_not_separates}
+  \lean{BlindExample.defect_zero_not_downward}
+\end{counterexample}
+
+\subsection{Composition}
+
+Query alignments are downward abstractions without the consistency condition. They compose as in
+Proposition 17 of Lorenz and Tull.
+\begin{theorem}[Composition]\label{thm:bridge-lt-comp}
+  The mechanism interpretation of a composite alignment is the composite of the mechanism
+  interpretations. This is Proposition 17 against Equation 7.15 of Wanderings. The identity
+  alignment gives the identity interpretation. If every second abstraction map $\tau'_Y$ is
+  $L$-Lipschitz, then
+  \[
+    \mathrm{defect}(A\circ B)\;\le\;L\cdot\mathrm{defect}(A)+\mathrm{defect}(B).
+  \]
+  \lean{QueryAlignment.comp}
+  \lean{QueryAlignment.ofDownward_comp}
+  \lean{QueryAlignment.mechanismInterpretation_comp}
+  \lean{QueryAlignment.mechanismInterpretation_id}
+  \lean{QueryAlignment.defect_comp_le}
+\end{theorem}
+\begin{example}
+  On the real line, the shift alignment is strict exactly when there is no shift. The composition
+  bound is attained, with both defects $1$ and the composite defect $2$. \status{sanity check}
+  \lean{ShiftExample.shift_isStrict_iff}
+  \lean{ShiftExample.comp_defect}
+  \lean{ShiftExample.defect_comp_attained}
+\end{example}
+
+\subsection{From Wanderings back to Lorenz and Tull}
+
+The shape $\mathcal S$ of an explanation is a signature in the sense of Lorenz and Tull. An
+explanation is a compositional model of that signature in $\mathsf{Cat}$, in which every functor
+is deterministic.
+\begin{theorem}[Explanations are models]\label{thm:bridge-lt-shape}
+  The functor of the model $\mathsf{explanationModel}$ is the Wanderings diagram (Equations 5.4
+  and 5.5). Equation 15 at every generating arrow is perfect transport (Equation 5.17). A
+  strict interpretation with epic transports is a downward abstraction, and its natural
+  transformation of Definition 15 is the one of Equation 5.17. The same interpretation is a
+  component-level abstraction (Definition 46) whose structure functor is the identity of the
+  shape. Naturality on generators suffices, since Wanderings' strict transformation equals the lifted
+  natural transformation of Lorenz and Tull.
+  \lean{shapeSignature}
+  \lean{explanationModel}
+  \lean{explanationModel_functor}
+  \lean{catCopyDiscard}
+  \lean{consistent_iff_perfectTransport}
+  \lean{PerfectTransport.toDownward}
+  \lean{toDownward_natTrans}
+  \lean{PerfectTransport.toComponent}
+  \lean{strictTransformation_eq_liftNatTrans}
+\end{theorem}
+\begin{example}
+  A strict interpretation whose transports are all negation is a downward and a component-level
+  abstraction with a non-identity $\tau$. \status{sanity check}
+  \lean{NegationExample.perfect}
+  \lean{NegationExample.downward}
+  \lean{NegationExample.component}
+\end{example}
+
+\subsection{Differences between the frameworks}
+
+We prove each of the following differences.
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Gaps against equations.} Lorenz and Tull work in a $1$-category, so two processes
+    are equal or not. In the discrete encoding a gap is a proof of Equation 15, and it exists exactly
+    when the obligations hold. In the codiscrete encoding every gap exists, and its size is
+    a consistency defect. An approximate abstraction with defect $\varepsilon>0$ has no counterpart
+    in Lorenz and Tull.
+    \lean{Obligations.nonempty_discreteGap_iff}
+  \item \textbf{Surjective transports.} Lorenz and Tull require every $\tau_X$ to be epic.
+    Wanderings ask nothing of the transports.
+\end{enumerate}
+\begin{counterexample}[Transports need not be epic]\label{cex:bridge-nonepic}
+  A strict interpretation whose input transport sends one input to $\mathsf{true}$ inside the
+  Booleans is not epic in $\mathsf{Cat}$. It is no type alignment of Lorenz and Tull.
+  \lean{NonEpicExample.pickTrue_not_epi}
+  \lean{NonEpicExample.not_all_epi}
+\end{counterexample}
+\begin{enumerate}[label=(\arabic*),resume]
+  \item \textbf{The shared index category.} Wanderings fix the index category: every interpretation
+    is the identity at the apex (Equation 5.12). Lorenz and Tull allow any epic $\tau$ on every type.
+\end{enumerate}
+\begin{counterexample}[A moving apex]\label{cex:bridge-apex}
+  A downward abstraction between two explanation models whose component at the apex negates the
+  cases. No transformation of Equation 5.12 has these components.
+  \lean{MovingApexExample.downward}
+  \lean{MovingApexExample.no_generatorTransformation}
+\end{counterexample}
+\begin{enumerate}[label=(\arabic*),resume]
+  \item \textbf{The shape is fixed.} A component-level abstraction of Lorenz and Tull carries a
+    functor $\pi^{S}$ between structure categories. It may send one high-level box to a composite
+    low-level diagram. An interpretation of Wanderings compares two diagrams of the same shape. So
+    interpretations match the component-level abstractions with the identity structure functor,
+    and only those whose gaps are identities.
+  \item \textbf{Oplax transformations.} Footnote 32 of Wanderings makes interpretations oplax
+    transformations. Lorenz and Tull have no lax or oplax abstraction, since their semantics
+    category has no $2$-cells. An upward abstraction is not a lax version of a downward one:
+    it is strict on its own cases, and Proposition 78 of Lorenz and Tull writes it as a span of
+    strict downward abstractions. For thin proxy categories the oplax $2$-cells are forced.
+    \lean{upward_isStrict}
+\end{enumerate}
+
+\paragraph{Hypotheses we added.} The per-query bridge takes the semantics category to be
+$\mathsf{Type}$, because the interpretation needs the values of each type as a set. The data
+categories are codiscrete over a discrete index category. The index category is the set of
+low-level inputs, with one case per obligation and input. The metrics separate points where we
+claim that zero defect means exact. Outputs of different cases are infinitely far apart in the
+glued metric, which does not affect any defect. Transports are epic for the two
+results that need it. The second abstraction map is Lipschitz in the composition bound.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Zhu et al.\ and Wanderings}\label{sec:bridges-zw}
+
+\leanfiles{Bridges/WanderingsZhu.lean, Bridges/WanderingsZhuAuditEdit.lean}.
+
+Zhu et al.\ define a macro model of a micro structural causal model $M$ by an aggregation $p$ and
+a macro noise $q$ (\cref{ch:constructive-abstraction}). An \textbf{implementation} $i$ of a macro
+intervention $\bar\imath$ is a micro intervention that moves the aggregation as $\bar\imath$
+does and does not change the macro noise. Write $s^{(i)}(n)$ for the solution of the intervened micro
+model at noise $n$, and $\bar s^{(\bar\imath)}(\bar n)$ for the macro one.
+
+\subsection{Macro interventions}
+
+The cases of the interpretation are noise values. The micro states are $(s(n),n)$, the macro
+states are $(\bar s(\bar n),\bar n)$, and the alignment is $(x,n)\mapsto(p(x),q(x,n))$. An
+implementation $i$ of $\bar\imath$ is a study arm. The \textbf{full metric} compares both the
+macro state and the macro noise, and the \textbf{macro metric} compares only the macro
+state. \status{defined}
+\lean{zhuAlign}
+\lean{microRuns}
+\lean{macroRuns}
+\lean{zhuInterpretation}
+\lean{zhuArm}
+\lean{fullMetric}
+\lean{macroMetric}
+\lean{zhuArm_residual}
+
+\begin{theorem}[Zero defect is consistency and noise preservation]\label{thm:bridge-zhu-defect}
+  Under the full metric, the arm of $i$ and $\bar\imath$ has zero defect exactly when, for every
+  noise $n$,
+  \[
+    p\bigl(s^{(i)}(n)\bigr)=\bar s^{(\bar\imath)}\bigl(q(s(n),n)\bigr)
+    \quad\text{and}\quad q\bigl(s^{(i)}(n),n\bigr)=q\bigl(s(n),n\bigr).
+  \]
+  The first equation is criterion 2 of Definition 5, and the second is the noise preservation of
+  Definition 3. The macro metric gives the first equation alone. For an implementation the two
+  metrics agree on zero defect.
+  \lean{zhuArm_residual_eq_zero_iff}
+  \lean{zhuArm_macroResidual_eq_zero_iff}
+  \lean{zhuArm_residual_eq_zero_iff_of_implementation}
+  \lean{zhuArm_macroResidual_eq_zero_of_residual_eq_zero}
+\end{theorem}
+
+\begin{theorem}[Theorem 4 closes the gap]\label{thm:bridge-zhu-thm4}
+  Assume Equation 4 (the aggregated mechanism factors through the macro noise), assume $i$
+  implements $\bar\imath$, and assume the intervened macro equation has at most one solution at
+  every macro noise. Then the arm of $i$ and $\bar\imath$ has zero defect.
+  \lean{zhuArm_residual_eq_zero_of_factorization}
+\end{theorem}
+The uniqueness of macro solutions is the hypothesis that Theorem 4 of Zhu et al.\ needs, and it is
+absent from the paper (\cref{ch:findings}).
+
+\begin{theorem}[Well-defined macro models are faithful]\label{thm:bridge-zhu-faithful}
+  Criterion 2 of Definition 5 holds for all implementations of every macro intervention in a class
+  $\mathcal I$ if and only if the study of all implementations is $0$-interventionally faithful
+  under the max statistic (Equation 6.25). In particular a well-defined macro causal model is
+  $0$-faithful.
+  \lean{Implementations}
+  \lean{implementationStudy}
+  \lean{consistent_iff_faithful}
+  \lean{faithful_of_isWellDefinedMacroModel}
+\end{theorem}
+
+\begin{theorem}[Ill-defined interventions leave a gap]\label{thm:bridge-zhu-ill}
+  Suppose a macro intervention $\bar\imath$ has an implementation but is not well-defined
+  (Definition 4). Then for every macro model some implementation arm has nonzero defect, already
+  under the macro metric.
+  \lean{exists_residual_ne_zero_of_ill_defined}
+\end{theorem}
+
+\begin{example}[The retail example]\label{ex:bridge-retail}
+  Zhu et al.'s motivating example raises the sales of a product category by one. With the trivial
+  macro noise the intervention has implementations, and for every macro model one of them has a
+  nonzero gap. This is the ill-definedness of Zhu et al.\ stated as a Wanderings gap. With the
+  canonical macro noise of Equation 3 and the macro model $\bar Y=\beta\bar X+\bar n$, every
+  implementation has zero defect, including the implementation that adds half a unit of each of
+  two products. \status{sanity check}
+  \lean{Retail.trivialNoise_gap}
+  \lean{Retail.canonicalNoise_closes}
+  \lean{Retail.halfHalf_closes}
+  \lean{Retail.raiseSales_faithful}
+\end{example}
+
+\subsection{Auditing and editing}
+
+Zhu et al.\ distinguish \textbf{auditing}, which asks whether a macro model predicts the output
+of a network on natural states, from \textbf{editing}, which asks whether the macro model predicts the
+output after an edit. We read a network by a readout model $Y\approx m(G\,h)$ with hidden state $h$ and
+probe $G$. The cases are hidden states, the state alignment is the probe, and an edit $e$ paired
+with a macro intervention $\bar\imath$ is an arm. The residual of the readout is
+$q(h)=Y(h)-m(G\,h)$. \status{defined}
+\lean{hiddenRuns}
+\lean{readoutRuns}
+\lean{readoutInterpretation}
+\lean{readoutArm}
+\lean{outputEffect}
+\lean{casesIn}
+
+\begin{theorem}[An exact audit is observational faithfulness]\label{thm:bridge-audit}
+  On a set of cases, the observational residual (Equation 6.7) under the discrete metric is zero
+  exactly when $q(h)=0$ at every $h$ in the set. So an exact audit is $0$-observational
+  faithfulness (Equation 6.8).
+  \lean{observationalResidual_eq_zero_iff}
+  \lean{isObservationallyFaithful_zero_iff}
+\end{theorem}
+
+\begin{theorem}[A residual-preserving edit is counterfactual faithfulness]\label{thm:bridge-edit}
+  If the edit hits the macro target, $G(e\,h)=\bar\imath(G\,h)$, then the effect residual is
+  $\rcf(h)=\|q(e\,h)-q(h)\|$. So the edit preserves the residual if and only if $\rcf=0$, and
+  an edit that hits the macro target everywhere preserves the residual at every state exactly when
+  its one-arm study is $0$-counterfactually faithful (Equation 6.36, max statistic). Definition 3
+  for a readout model is zero defect together with zero effect residual at every case.
+  \lean{effectResidual_eq_sub}
+  \lean{effectResidual_eq}
+  \lean{preservesResidual_iff}
+  \lean{defectResidual_eq_zero_iff}
+  \lean{isCounterfactuallyFaithful_zero_iff}
+  \lean{macroTarget_and_preserves_iff}
+\end{theorem}
+
+\begin{counterexample}[The interpretability illusion]\label{cex:bridge-illusion}
+  Let the edit move the hidden state along a direction $v$ so that it hits the macro target
+  ``raise $\bar x$ by one'' at every hidden state. The auditing readout $m=0$ has zero
+  observational residual on natural states, but $\rcf=\tfrac12$ for the edit along $v$. The
+  editing readout $m(\bar x)=\bar x/2$ has $\rcf=0$, but its observational residual on natural
+  states is nonzero: at $h=(2,0)$ it predicts $1$ where the output is $0$. Both arms have
+  zero defect. So neither kind of faithfulness implies the other.
+  \lean{Illusion.audit_observational_not_counterfactual}
+  \lean{Illusion.edit_counterfactual_not_observational}
+  \lean{Illusion.faithfulness_independent}
+  \lean{Illusion.defects_zero}
+\end{counterexample}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{D'Acunto et al.\ and Wanderings}\label{sec:bridges-nw}
+
+\leanfile{Bridges/WanderingsNetworks.lean}.
+
+Wanderings compares graphs by the spectrum of the normalized Laplacian
+$\mathcal L$ (\cref{ch:wanderings}). D'Acunto et al.\ study a network sheaf and its normalized sheaf
+Laplacian $\tilde L=D^{-1/2}LD^{-1/2}$ (Equation 37) (\cref{ch:abstraction-networks}). The
+two Laplacians agree on a constant sheaf when no vertex is isolated.
+
+The \textbf{dart sheaf} of a simple graph $H$ is D'Acunto's constant sheaf with stalk $\R$ on the
+darts of $H$. A dart is an edge with a direction. The weighted graph of the dart sheaf has weight
+$2$ on every edge of $H$, namely one dart in each direction, so its weight matrix is $2A$ with $A$
+the adjacency matrix. \status{defined}
+\lean{dartSheaf}
+\lean{dartSheaf_edgeCount}
+\lean{dartSheaf_weight}
+
+\begin{theorem}[Laplacians of the dart sheaf]\label{thm:bridge-dart}
+  The normalized sheaf Laplacian of the dart sheaf acts as $\mathcal L-J$, the normalized Laplacian
+  of Wanderings minus the diagonal indicator $J$ of the isolated vertices. The characteristic
+  polynomials agree. If every vertex has a neighbour, then $J=0$, the spectrum that Wanderings
+  compares is the multiset of roots of the characteristic polynomial of D'Acunto's $\tilde L$, and
+  the spectral distance of Wanderings between two such graphs is the $d_1$ distance between the
+  spectra of their normalized sheaf Laplacians.
+  \lean{dartSheaf_normalizedLaplacian_apply}
+  \lean{charpoly_dartSheaf_normalizedLaplacian}
+  \lean{charpoly_eq_of_apply}
+  \lean{isolatedIndicator_eq_zero}
+  \lean{laplacianSpectrum_eq_roots_dartSheaf}
+  \lean{graphSpectralDistance_eq_dartSheaf}
+\end{theorem}
+\begin{example}
+  The hypothesis holds on the edge between two vertices, with shared spectrum
+  $\{0,2\}$. \status{sanity check}
+  \lean{laplacianSpectrum_top_eq_roots_dartSheaf}
+\end{example}
+
+\begin{counterexample}[Isolated vertices]\label{cex:bridge-isolated}
+  On two isolated vertices the normalized Laplacian of Wanderings is the identity, with spectrum
+  $\{1,1\}$. The normalized sheaf Laplacian of the dart sheaf is zero, with spectrum $\{0,0\}$.
+  The two normalizations differ at isolated vertices.
+  \lean{spectra_differ_on_isolated_vertices}
+\end{counterexample}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Between the causal model papers}\label{sec:bridges-causal}
+
+\leanfiles{Bridges/CausalModelsLinear.lean, Bridges/CausalModelsCLCA.lean, Bridges/CausalModelsZhu.lean, Bridges/ProbabilisticModels.lean}.
+
+Geiger et al., Zhu et al.\ and D'Acunto et al.\ all describe causal models, and they describe
+abstraction in three different ways. We relate them on the one family where all three apply, the
+linear models $x=Ax+n$ of \leanfile{Common/LinearSCM.lean}. D'Acunto et al.\ abstract by a
+\textbf{constructive linear causal abstraction} (CLCA), a Stiefel embedding $V$ with abstraction
+$x\mapsto V^{\top}x$. A \textbf{Stiefel} matrix has orthonormal columns.
+
+\subsection{Linear models are affine Geiger models}
+
+A linear model with the noise frozen at $n$ is a Geiger causal model whose variable $i$ has the
+mechanism $v\mapsto(Av)_i+n_i$.
+\begin{theorem}[Frozen linear models]\label{thm:bridge-linear}
+  The solutions of the frozen Geiger model are the solutions of $x=Ax+n$. If $I-A$ is bijective,
+  then $\Solve$ is $(I-A)^{-1}n$.
+  \lean{toCausalModel}
+  \lean{mem_solutions_toCausalModel}
+  \lean{solve_toCausalModel}
+\end{theorem}
+\begin{theorem}[Affine mechanisms]\label{thm:bridge-affine}
+  A Geiger model with values in a field $K$ has affine mechanisms, that is, each mechanism is an
+  affine map of the whole setting, if and only if it is a frozen linear model. The frozen model
+  determines the matrix and the noise.
+  \lean{HasAffineMechanisms}
+  \lean{hasAffineMechanisms_iff}
+  \lean{toCausalModel_injective}
+\end{theorem}
+\begin{theorem}[Interventions]\label{thm:bridge-linear-int}
+  A hard intervention on the frozen model is the linear hard intervention at the intervened
+  noise. A soft intervention that gives variable $i$ the new linear mechanism $r_i$ is the linear
+  soft intervention. A matrix whose support lies in a well-founded relation gives a recursive Geiger
+  model.
+  \lean{toCausalModel_hard}
+  \lean{toCausalModel_soft}
+  \lean{isRecursiveFor_ofMatrix}
+  \lean{LinearSanity.chain_sanity}
+\end{theorem}
+
+\subsection{CLCA is constructive abstraction exactly under commuting}
+
+A CLCA with a Stiefel embedding $V$ is a Geiger alignment with $\tau^{\pi}=V^{\top}$. We say that
+$V$ \textbf{commutes with the mechanisms} when $V^{\top}A=\bar AV^{\top}$.
+\begin{theorem}[CLCA and constructive abstraction]\label{thm:bridge-clca}
+  Let the low-level and high-level linear models be recursive at every noise. The high-level model
+  at the noise $V^{\top}n$ is a Geiger constructive abstraction of the low-level model at $n$,
+  for every $n$, if and only if $V^{\top}A=\bar AV^{\top}$. The direction from Geiger to
+  commuting needs no recursion, because the empty intervention already forces it. For a
+  linear mixture causal model the same holds in every configuration, and the mixing functions
+  then commute with $V^{\top}$.
+  \lean{AbstractionNetworks.CLCA.toAlignment}
+  \lean{toAlignment_tau}
+  \lean{CLCA.isConstructiveAbstraction_iff_structurallyCommutes}
+  \lean{structurallyCommutes_of_isConstructiveAbstraction}
+  \lean{MixtureCausalModel.IsLinearWith}
+  \lean{isConstructiveAbstraction_iff_mechanismCLCA}
+  \lean{abstract_mixingFunction}
+\end{theorem}
+\begin{example}
+  A three-to-two CLCA with an edge between cells is a Geiger constructive abstraction, and two
+  linear mixture models whose configurations differ satisfy the configuration-wise statement.
+  \status{sanity check}
+  \lean{CLCASanity.clca_isConstructiveAbstraction}
+  \lean{CLCASanity.mcm_sanity}
+\end{example}
+
+\begin{counterexample}[The reversed chain]\label{cex:bridge-reversed}
+  Let $X_0\to X_1$ be the chain and let $Y_0\leftarrow Y_1$ be the reversed chain, related by the
+  identity CLCA. The reversed chain meets the CLCA condition on observational laws. But for every
+  low-level noise $n$ and every high-level noise $m$, it is not a Geiger constructive abstraction:
+  under $\mathrm{do}(X_0=c)$ the low-level value of $X_1$ is $c+n_1$ and the high-level value of
+  $Y_1$ is $m_1$. These cannot agree for both $c=0$ and $c=1$.
+  \lean{Bridges.CausalModels.ReversedChain.not_isConstructiveAbstraction}
+\end{counterexample}
+
+\subsection{Zhu et al.\ and Geiger et al.}
+
+A model of Zhu et al.\ on total settings $x$ with noise $n$ is the same thing as a Geiger model for
+each noise value.
+\begin{theorem}[Models and interventions]\label{thm:bridge-zhu-geiger}
+  A structural causal model of Zhu et al.\ is a noise-indexed family of Geiger models. A model
+  without noise is a Geiger model. An intervention $i$ of Zhu et al.\ acts on each frozen model as
+  the Geiger interventional $\mathsf{postCompose}\ i$. This map is a monoid homomorphism from
+  the opposite monoid of maps on total settings, and the do-intervention of Zhu et al.\ is
+  the Geiger hard intervention.
+  \lean{scmEquivFamily}
+  \lean{scmEquivFamily_intervene}
+  \lean{scmEquivCausalModel}
+  \lean{postCompose_comp}
+  \lean{postComposeHom}
+  \lean{postCompose_doIntervention}
+  \lean{postCompose_shiftIntervention}
+\end{theorem}
+\begin{theorem}[The linear case]\label{thm:bridge-zhu-linear}
+  The linear model of Zhu et al., frozen at $n$, is the shared frozen linear model. A shift by
+  $\delta$ moves the noise to $n+\delta$, and a do on some variables is the linear hard
+  intervention.
+  \lean{atNoise_linearSCM}
+  \lean{atNoise_linearSCM_shift}
+  \lean{atNoise_linearSCM_overwrite}
+\end{theorem}
+\begin{theorem}[Implementations under commuting]\label{thm:bridge-zhu-impl}
+  Assume $V^{\top}A=\bar AV^{\top}$. Then the canonical macro noise is $V^{\top}n$, and an
+  intervention of the micro model is an implementation in the sense of Zhu et al.\ exactly when it is
+  uniquely solvable and attains the macro target. On an acyclic model, every aligned Geiger
+  intervention on whole cells, read as a do, implements its image under $\omega^{\pi}$.
+  \lean{CLCA.isImplementation_iff}
+  \lean{CLCA.isImplementation_overwrite}
+  \lean{uniquelySolvable_overwrite}
+  \lean{abstract_overwrite}
+  \lean{ZhuSanity.isImplementation_fixLast}
+\end{theorem}
+
+\begin{theorem}[The three linear notions coincide]\label{thm:bridge-coincide}
+  Let $V$ be a Stiefel CLCA with $V^{\top}A=\bar AV^{\top}$ between acyclic linear models with
+  $I-A$ and $I-\bar A$ invertible. Then the following hold together.
+  \begin{enumerate}[nosep]
+    \item (Geiger et al.) The high-level model at $V^{\top}n$ is a constructive abstraction of the
+      low-level model at $n$, for every $n$.
+    \item (Zhu et al.) The canonical macro noise of Equation 3 is $V^{\top}n$ whatever the micro
+      state.
+    \item (D'Acunto et al.) The CLCA relates the observational laws of Gaussian mixtures.
+  \end{enumerate}
+  \lean{linear_notions_coincide}
+  \lean{ZhuSanity.linear_notions_coincide_sanity}
+\end{theorem}
+
+\begin{counterexample}[The notions differ on the reversed chain]\label{cex:bridge-notions}
+  Take the chain $X_0\to X_1$, the reversed chain $Y_0\leftarrow Y_1$ and the identity CLCA.
+  Then:
+  \begin{enumerate}[nosep]
+    \item the CLCA relates the observational laws (D'Acunto et al.);
+    \item the canonical macro noise turns the chain into the reversed chain's macro model, so
+      Equation 4 holds (Zhu et al.), as their Proposition 1 promises for any $\bar A$;
+    \item that macro noise reads the micro state: at the noise $0$ it takes different values at the
+      micro states $(1,0)$ and $0$;
+    \item Geiger's condition fails for every pair of noises;
+    \item the CLCA does not commute with the mechanisms, so $V^{\top}A\neq\bar AV^{\top}$.
+  \end{enumerate}
+  \lean{reversedChain_notions_differ}
+\end{counterexample}
+
+\subsection{Language models as compositional models}
+
+Bradley and Vigneaux define a language model as a probability on texts. Lorenz and Tull define a
+compositional model in a category of processes. We take the category $\DStoch$ of discrete
+stochastic maps (the Kleisli category of the distribution monad). The \textbf{chain signature} has
+one type for each position and one step from each position to the next.
+\begin{definition}[Language model as a compositional model]
+  A stationary chain model in $\DStoch$ sends the diagram of $n$ steps to the step channel run
+  $n$ times. A language model is a compositional model in $\DStoch$ in which every step is its
+  step kernel on texts. \status{defined}
+  \lean{chainSignature}
+  \lean{chainModel}
+  \lean{chainModel_functor_map_chainPath}
+  \lean{lmCompositionalModel}
+\end{definition}
+\begin{theorem}[Steps are mechanisms; generation is the diagram]\label{thm:bridge-lm-chain}
+  Each step is the causal mechanism ``copy the prefix, draw the next symbol, append it''. The
+  diagram of $N$ steps from the first position is the output distribution of Proposition 2.9 of
+  Bradley and Vigneaux.
+  \lean{lmChainModel_sem_eq_mechanism}
+  \lean{lmCompositionalModel_generate}
+\end{theorem}
+\begin{counterexample}[Not a function]\label{cex:bridge-notfun}
+  The step kernel of the uniform model on $\{\mathsf{true},\mathsf{false}\}$ with cutoff $2$ is
+  not deterministic. From $\bot$ it can write $\mathsf{true}$ and it can stop. So it is not a
+  function, and it is no morphism of the deterministic semantics $\mathsf{Type}$ in which the
+  causal models of the compositional abstraction chapter live.
+  \lean{uniform_stepKernel_root_support}
+  \lean{uniform_stepKernel_not_ofFun}
+\end{counterexample}
+
+\begin{theorem}[Probabilities are queries]\label{thm:bridge-lm-query}
+  When $x$ is a prefix of $y$, the probability $\pi(y\given x)$ is the answer of the abstract query
+  ``continue for $|y|-|x|$ steps''. Continuing to the cutoff gives Proposition 2.9.
+  \lean{lmQueryModel}
+  \lean{lmQueryModel_sem_steps}
+  \lean{lmQueryModel_answer}
+  \lean{lmQueryModel_generate}
+\end{theorem}
+
+A coarsening of texts is a surjective map $\tau$ from texts to a set $B$. The step kernel is
+\textbf{lumpable} along $\tau$ when two texts with the same coarse value have the same distribution
+of next coarse values.
+\begin{theorem}[Coarsening and lumpability]\label{thm:bridge-lump}
+  Some high-level chain model admits a downward abstraction (Definition 15 of Lorenz and Tull) from
+  the language model with $\tau$ as the abstraction map at every position if and only if the step
+  kernel is lumpable along $\tau$.
+  \lean{coarseningAbstraction}
+  \lean{exists_coarseningAbstraction_iff}
+\end{theorem}
+\begin{example}
+  If the next-symbol law ignores the prompt, as for the uniform model, coarsening a text to its length and
+  end flag is lumpable, and it merges the distinct texts $\bot\,\mathsf{true}$ and
+  $\bot\,\mathsf{false}$. \status{sanity check}
+  \lean{lengthClass_isLumpable}
+  \lean{uniform_lengthClass_abstraction}
+\end{example}
+\begin{counterexample}[Coarsening by the end flag]\label{cex:bridge-endflag}
+  For the uniform model on $\{\mathsf{true},\mathsf{false}\}$ with cutoff $2$, coarsening a text to
+  whether it has ended is not lumpable. The texts $\bot$ and $\bot\,\mathsf{true}$ have both not
+  ended. But $\bot$ can end at the next step, while $\bot\,\mathsf{true}$ has reached the cutoff and
+  stays. So no abstraction exists.
+  \lean{uniform_finished_not_isLumpable}
+\end{counterexample}
+
+\begin{theorem}[Zhu's stochastic intervention]\label{thm:bridge-plug}
+  Plugging a state into the chosen input of a query of Lorenz and Tull is their concrete query
+  $\mathrm{Do}(S=s)$ for a sharp state, and it averages the answer over the state in general. Zhu's
+  micro model with query $\mathrm{Do}(X)$ is a parametrized query model. Plugging the state of
+  $\mathrm{do}(X\sim\rho)$ gives the outcome distribution, and with the aggregation as readout it
+  gives the point mass at $\bar x$. The model does not depend on the SCM or the noise, because
+  $\mathrm{do}(X:=x)$ fixes the whole micro state.
+  \lean{plugState}
+  \lean{plugState_sharp}
+  \lean{plugState_apply}
+  \lean{zhuDoModel}
+  \lean{solution_doIntervention}
+  \lean{plugState_zhuDoModel}
+  \lean{plugState_zhuDoModel_aggregate}
+  \lean{plugState_zhuDoModel_sixthThirdHalf}
+\end{theorem}
+\begin{counterexample}[The state is not sharp]\label{cex:bridge-notsharp}
+  In Zhu's three-state example, no sharp state of the micro space equals the stochastic
+  intervention. So it is not a concrete Do-query $\mathrm{Do}(X=x)$ of Lorenz and Tull. It is their
+  abstract query $\mathrm{Do}(X)$ with a random input.
+  \lean{zhu_state_not_sharp}
+\end{counterexample}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The transformer as the model being explained}\label{sec:bridges-llm}
+
+\leanfiles{Bridges/LLMTextMagnitude.lean, Bridges/LLMGeiger*.lean, Bridges/LLMWanderings*.lean, Bridges/LLMZhu.lean, Bridges/LLMLorenzTull.lean}.
+
+A \textbf{residual-stream transformer} has an embedding, a number of layers and a linear unembedding.
+Each layer reads the stream at the positions up to the current one and adds a vector to the
+stream at the current position. The logits are the unembedding of the stream at the last
+position, and the next-symbol law is the softmax of the logits. We write $\softmax(\ell)_c=e^{\ell_c}/\sum_{c'}e^{\ell_{c'}}$.
+The stream at position $i$ reads only positions up to $i$, and the logits are the unembedding of
+the embedding plus the unembedding of every layer's write.
+\lean{ResidualLM.stage_congr}
+\lean{ResidualLM.logits_eq_sum_writes}
+
+\subsection{Bradley and Vigneaux}
+
+\begin{theorem}[A transformer is a language model]\label{thm:bridge-llm-bv}
+  A transformer is a language model of Bradley and Vigneaux whose next-symbol law is the softmax
+  of its logits. The map forgets the internals: two transformers with the same logits on every
+  prompt give the same language model. The one-step probability and the text distance are read
+  off the logits, and $d(x,xc)=\log\sum_{c'}e^{\ell_{c'}}-\ell_c$ is a surprisal. Two symbols are
+  equally likely exactly when their logits are equal. If two models agree on every prompt between
+  $x$ and $y$ in the prefix order, they give the same $\pi(y\given x)$ and the same $d(x,y)$.
+  \lean{toLanguageModel}
+  \lean{toLanguageModel_next}
+  \lean{toLanguageModel_eq_of_logits_eq}
+  \lean{prob_extend_eq_softmax}
+  \lean{dist_extend_eq}
+  \lean{nextProb_eq_nextProb_iff}
+  \lean{prob_congr}
+  \lean{dist_congr}
+\end{theorem}
+\begin{example}
+  A one-layer model over a one-token alphabet, whose layer writes the length of the prefix it
+  reads, gives the token a strictly larger probability than the end symbol, so it is not the
+  uniform model. \status{sanity check}
+  \lean{exampleModel_logits_token}
+  \lean{exampleModel_token_more_likely}
+\end{example}
+
+\subsection{Geiger et al.}
+
+The internals of a transformer are a causal model. Its variables are the token inputs, the stream
+vectors for each layer and position, and the logits. The mechanisms are the layers. Token variables
+have a constant default mechanism.
+\begin{theorem}[The internals are a recursive causal model]\label{thm:bridge-llm-model}
+  The internals are recursive, so they are acyclic with a unique solution under every hard
+  intervention. Under the intervention that sets the prompt, the unique solution is the run of the
+  transformer, and its output variable is the logit vector.
+  \lean{Var}
+  \lean{causalModel}
+  \lean{isRecursive_causalModel}
+  \lean{solve_intervene_prompt}
+  \lean{solve_logits}
+\end{theorem}
+
+\begin{theorem}[Patching and steering]\label{thm:bridge-llm-methods}
+  Patching a whole layer from a source prompt $b$ into the run of a base prompt gives the logits of
+  $b$, so the stream at any layer is a bottleneck. Steering the last stream vector by $v$ adds
+  $\mathrm{unembed}(v)$ to the logits. It multiplies the odds of $c$ over $c'$ by
+  $\exp\bigl(u_c-u_{c'}\bigr)$, where $u=\mathrm{unembed}(v)$.
+  \lean{patch_layer_logits}
+  \lean{patch_layer_nextProb}
+  \lean{steer_last_logits}
+  \lean{steer_last_odds}
+\end{theorem}
+Token variables are not steerable, because their addition is $\lambda a\,b.\,a$.
+
+An \textbf{algorithm} is a causal model with a designated output variable and a decoding from its
+output values to logits. An alignment of the internals onto an algorithm \textbf{preserves the
+output} when decoding the algorithm's output gives the logits of the transformer wherever the
+translation is defined. The abstraction is \textbf{exact at a prompt} when the prompt is an
+aligned intervention and the diagram of Equation 3 commutes for it. \status{defined}
+\begin{theorem}[Exact abstraction fixes the output]\label{thm:bridge-llm-abs}
+  If the abstraction is exact at a prompt and the algorithm has a unique solution, the logits are
+  the algorithm's decoded output. So two transformers with exact abstractions onto the same
+  algorithm and input have the same next-symbol law at that prompt. If the abstractions are exact
+  at every prompt between $x$ and $y$, they have the same text distance $d(x,y)$. The result is
+  local to the prompts where the abstraction is exact.
+  \lean{logits_eq_decode_of_exactAt}
+  \lean{nextProb_eq_of_exactAt}
+  \lean{dist_eq_of_exactAt}
+\end{theorem}
+\begin{example}
+  A transformer is an exact abstraction of itself under the identity alignment.
+  \status{sanity check}
+  \lean{exactAt_self}
+\end{example}
+
+\subsection{Wanderings}
+
+\begin{theorem}[The transformer is a mechanism]\label{thm:bridge-llm-mech}
+  A prompt goes to the softmax of its logits. This is the mechanism of Equation 7.1, and the
+  target explanation is the one of the bridge to Bradley and Vigneaux.
+  \lean{LLMWanderings.mechanism}
+  \lean{targetExplanation}
+\end{theorem}
+
+\begin{counterexample}[Top-1 does not see a doubling of the logits]\label{cex:bridge-double}
+  Top-1 (Equation 7.4) is the argmax of the logits. Let the second model have the same internals
+  with the unembedding added to itself, so that its logits are doubled. Where the logits of a prompt
+  have a unique maximum, any top-1 selector gives the same token for both models. The doubling
+  changes the next-symbol distribution wherever two symbols have different logits, so there is a text
+  $x$ and a symbol $d$ with $d(x,xd)$ different for the two models. The text metric sees what top-1
+  does not.
+  \lean{isArgmax_logit}
+  \lean{top1_eq_of_unique_max}
+  \lean{top1_scaled}
+  \lean{scaled_text_distance_ne}
+  \lean{exampleModel_scaled_distance_ne}
+\end{counterexample}
+
+\begin{theorem}[The logit as a sum of edges]\label{thm:bridge-llm-edges}
+  The logit of a symbol is the sum of the contributions of the sources that write to it. Assume a
+  \textbf{feature factorization}: every contribution is an activation times a virtual weight. Then
+  the logit is a sum of attribution edges (Equation 7.13), and keeping only a set of sources
+  changes the logit by the sum of the pruned contributions.
+  \lean{logit_eq_sum_contribution}
+  \lean{logit_eq_sum_attributionEdge}
+  \lean{logit_pruning_error}
+  \lean{exists_factorization}
+\end{theorem}
+The factorization is an assumption. It holds for every model with the contribution itself as the
+activation and the virtual weight $1$. The content of Equation 7.13, that the sources are
+interpretable features with their own weights, is a modelling choice that Lean cannot check
+(\cref{sec:bridges-analogies}).
+
+\begin{theorem}[Direct ablation]\label{thm:bridge-llm-ablate}
+  The defect residual of the direct ablation of layer $l$ (Figure 10), which removes its
+  contribution from the logits, is the largest total-variation distance by which the ablation
+  moves a next-token distribution. For the last layer, direct ablation and ablation in the model
+  agree, since nothing reads that layer afterwards.
+  \lean{directAblation_defect}
+  \lean{logits_ablatedModel_last}
+\end{theorem}
+\begin{counterexample}[Direct and causal ablation differ]\label{cex:bridge-ablate}
+  Take a two-layer model with one token and stream $\R$. Layer $0$ writes $1$, and layer $1$
+  writes the last vector of the stream it reads. The unembedding scores the token by the stream value
+  and the end symbol by $0$. On the empty prompt the token scores $2$. Layer $0$ contributes
+  $1$ directly, so removing its contribution from the logits leaves $2-1=1$. Ablating layer $0$ in
+  the model leaves $0$, because layer $1$ read what layer $0$ wrote. The defect of Figure 10 depends on
+  which ablation is meant.
+  \lean{directAblation_ne_causalAblation}
+\end{counterexample}
+
+\subsection{Zhu et al.}
+
+Treat the hidden vector as the micro state and the prompt as the noise. The aggregation is a linear
+probe, and the concept edit ``shift the concept by $\delta$'' moves the probe reading.
+\begin{counterexample}[A concept edit is ill-defined]\label{cex:bridge-concept}
+  Without a complementary variable, two hidden-state shifts that move the probe by the same $\delta$
+  can move the logits differently. Then the edit has no well-defined macro effect in the sense of
+  Definition 4, and for every macro model some implementation has nonzero defect. In a model with
+  no layers and a two-dimensional hidden state with probe $a+b$, the shifts $(1,0)$ and $(0,1)$
+  both raise the concept by $1$ and give the token different scores.
+  \lean{concept_edit_ill_defined}
+  \lean{concept_edit_gap}
+  \lean{planeModel_ill_defined}
+\end{counterexample}
+\begin{theorem}[A complement closes the gap]\label{thm:bridge-concept-closed}
+  Let the complementary variable record the probe reading and the part of the logits that the
+  concept does not explain, namely the logits minus $\beta$ times the probe reading. Suppose
+  some hidden-state shift moves the probe by $\delta$ and the logits by $\delta\beta$. Then the concept
+  edit is well-defined, every implementation shifts the logits by $\delta$ times a fixed vector,
+  and the macro model has zero defect.
+  \lean{concept_edit_wellDefined}
+  \lean{logits_of_implementation}
+  \lean{concept_edit_closes}
+  \lean{planeModel_wellDefined}
+\end{theorem}
+In the instance, the macro coefficient is $\beta=\tfrac12$ and the shift $(\tfrac12,\tfrac12)$
+realizes it. \status{sanity check}
+
+\subsection{Lorenz and Tull}
+
+\begin{theorem}[The forward pass is a query]\label{thm:bridge-llm-lt}
+  The embedding, the layers and the readout form a compositional model in $\DStoch$ with one
+  abstract query $\mathsf{next}$ whose diagram is the forward pass. The forward pass is the
+  next-token channel of the language model of Bradley and Vigneaux. The internal model is a
+  downward (Definition 15) and an upward (Definition 16) abstraction onto the token-level model,
+  with $\tau$ the identity.
+  \lean{internalModel}
+  \lean{forward_eq_nextKernel}
+  \lean{sem_next_eq}
+  \lean{downwardAbstraction}
+  \lean{upwardAbstraction}
+\end{theorem}
+The bridge is nearly trivial. The only query is $\mathsf{next}$, so it says nothing about the
+stream, and patching and steering are not queries of the token model.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Reinforcement learning and reward hacking}\label{sec:bridges-rl}
+
+\leanfiles{Bridges/LLMPolicy.lean, Bridges/LLMPolicyTrajectory.lean, Bridges/LLMPolicyRLHF.lean, Bridges/RewardHackingOccupancy.lean}.
+
+The bridges of \texttt{LLMPolicy} are part of \cref{ch:rl-for-llm}, which states them in full. We
+list their content here, so that the map is complete. In the \textbf{text MDP} the states are texts,
+the actions are next symbols, a terminal text absorbs, and a reward is paid once, on the step that
+lands on a terminal text. A language model is a stationary policy. One step of the chain is the
+step kernel of the model. After $t$ steps the chain is at $y$ with probability $\pi(y\given x)$,
+and after $N$ steps its distribution is Proposition 2.9 of Bradley and Vigneaux. The undiscounted
+value of a non-terminal prompt is the expected reward of the output, and the value of the reward
+$\ind{\text{text}=y}$ is $\pi(y\given x)$. The KL-regularized RLHF objective of a model is the
+Gibbs objective of its output distribution. No model exceeds $\beta\ln Z$, and the Gibbs
+distribution reaches it. That some language model attains the Gibbs distribution
+(autoregressive realizability) is open.
+
+\begin{theorem}[Occupancy measures]\label{thm:bridge-occ}
+  The occupancy measure of the shared MDP, flattened and rescaled by $1-\gamma$, is a probability
+  vector on state-action pairs. The mean of a reward under it is $1-\gamma$ times the expected
+  return. So Theorem 5.1 of Laidlaw et al.\ holds for two stationary policies of a finite MDP.
+  \lean{normOcc}
+  \lean{normOcc_isProbabilityVector}
+  \lean{mean_normOcc}
+  \lean{theorem5_1_mdp}
+\end{theorem}
+
+\begin{theorem}[Influence diagrams]\label{thm:bridge-cid}
+  A causal influence diagram of Everitt et al.\ together with a policy gives a Geiger causal model.
+  The model is acyclic and has exactly one solution.
+  \lean{CID.model}
+  \lean{CID.model_isAcyclic}
+  \lean{CID.solutions_model}
+\end{theorem}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Analogies we did not prove}\label{sec:bridges-analogies}
+
+Some links between the papers are analogies. We list each as an analogy, because we prove no
+statement about it.
+\begin{description}
+  \item[Circuit tracing.] Equation 7.13 of Wanderings and the attribution graphs of circuit
+    tracing assume a feature factorization of the logit. The assumption is not derived from the
+    transformer (\cref{thm:bridge-llm-edges}).
+  \item[Internal interventions.] The abstraction of the forward pass in \cref{thm:bridge-llm-lt}
+    is lossy by design. It forgets every internal intervention, and we claim no token-level image
+    of an intervention on the stream.
+  \item[Global exactness.] The exactness of an alignment of a transformer holds at prompts, and we
+    claim no global abstraction (\cref{thm:bridge-llm-abs}).
+  \item[Regularizers.] The chi-squared regularizer of Laidlaw et al.\ and the KL regularizer of
+    \cref{ch:rl-for-llm} both penalize distance from a reference. We prove no inequality between
+    them.
+  \item[Faithfulness and hackability.] A faithfulness gap of Wanderings and the hackability of
+    Skalse et al.\ have no common definition, so we make no statement.
+\end{description}
