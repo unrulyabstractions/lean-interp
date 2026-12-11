@@ -1,0 +1,414 @@
+% Chapter: value-iteration-optics. Covers LeanInterp/ValueIterationOptics/.
+\chapter{Value iteration is optic composition}\label{ch:value-iteration-optics}
+
+\usetikzlibrary{arrows.meta}
+% Local notation for this chapter.
+\providecommand{\Resid}{M}                       % residual of an optic
+\providecommand{\Aff}{\mathrm{Aff}}              % affine maps of the reals
+\providecommand{\costate}{\mathsf{K}}            % continuation functor
+\providecommand{\Bell}{\mathfrak{B}}             % Bellman operator
+\providecommand{\transopt}{\lambda}              % transition optic
+\providecommand{\polopt}{\pi}                    % policy optic
+\providecommand{\disc}{\beta}                    % discount factor
+\providecommand{\rew}{U}                         % reward function
+\tikzset{
+  box/.style={draw, rounded corners=2pt, minimum width=10mm, minimum height=7mm, inner sep=2pt},
+  wire/.style={-{Latex[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize, inner sep=1.5pt}}
+\setlength{\emergencystretch}{3em}
+
+Dynamic programming computes the best way to control a Markov decision process.
+Hedges and Rodr\'iguez Sakamoto show that its basic step has a precise categorical form.
+One round of \textbf{value improvement} is the composition of an \textbf{optic} for the process with a value function.
+Iterating the round composes the optic with itself.
+The paper states these facts and illustrates them on examples.
+It cites textbooks for the convergence of the iteration.
+
+This chapter covers two papers.
+The first is \emph{Value Iteration is Optic Composition} (arXiv 2206.04547).
+We call it HS.
+The second is \emph{Reinforcement Learning in Categorical Cybernetics} (arXiv 2404.02688).
+We call it HS2 and take from it only the statements that are precise.
+We prove that the Bellman backup is an optic, that value iteration is iterated composition, and that the composite equals the value of the shared finite process of \cref{ch:common}.
+We also prove the same for value iteration with policy improvement.
+The last sections list one inconsistency in a printed example and what we did not formalize.
+Markov decision processes and policies come from the shared files below.
+\begin{center}\leanfile{Common/MDP.lean}\quad\leanfile{Common/DStoch.lean}\end{center}
+
+Throughout, $\States$ and $\Actions$ are finite sets, $P(s'\given s,a)$ is the chance of moving to $s'$ after action $a$ in state $s$, $\rew(s,a)$ is the reward and $\disc\in[0,1)$ is the discount.
+A policy $\pi$ gives the chance $\pi(a\given s)$ of action $a$ in state $s$.
+The value $\Val^\pi(s)$ is the expected discounted return from $s$ under $\pi$.
+It is defined in \cref{ch:common}.
+
+\section{Lenses and optics}\label{sec:vio-optics}
+
+\leanfile{ValueIterationOptics/Lens.lean}\quad\leanfile{ValueIterationOptics/Optic.lean}
+
+An optic is a two-way process.
+The forward pass turns an input into an output and leaves a note, the \textbf{residual}.
+The backward pass reads the note and turns feedback on the output into feedback on the input.
+\Cref{fig:vio-optic} draws one optic.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \node[box] (f) at (0,0.65) {$f$};
+  \node[box] (g) at (0,-0.65) {$f'$};
+  \draw[wire] (-1.8,0.65) -- node[above,lbl]{$X$} (f);
+  \draw[wire] (f) -- node[above,lbl]{$Y$} (1.8,0.65);
+  \draw[wire] (1.8,-0.65) -- node[below,lbl]{$Y'$} (g);
+  \draw[wire] (g) -- node[below,lbl]{$X'$} (-1.8,-0.65);
+  \draw[wire] (f) -- node[right,lbl]{$\Resid$} (g);
+\end{tikzpicture}
+\caption{An optic from $(X,X')$ to $(Y,Y')$. The forward pass $f$ runs left to right and the backward pass $f'$ runs right to left. The residual $\Resid$ carries what $f'$ needs to know about $f$.}
+\label{fig:vio-optic}
+\end{figure}
+
+\begin{definition}[Lens, composition, costate; Section 3.1 of HS]
+A \textbf{lens} from $(X,X')$ to $(Y,Y')$ is a pair of functions $\mathrm{get}:X\to Y$ and $\mathrm{put}:X\times Y'\to X'$.
+The \textbf{composite} of lenses $\ell$ and $m$ has forward pass $\mathrm{get}_m\comp\mathrm{get}_\ell$ and backward pass $(x,z')\mapsto \mathrm{put}_\ell(x,\mathrm{put}_m(\mathrm{get}_\ell x,z'))$.
+Closing a lens by a function $k:Y\to Y'$ gives the \textbf{costate}
+\[
+  \costate(\ell)(k)(x)=\mathrm{put}_\ell\big(x,\,k(\mathrm{get}_\ell\,x)\big).
+\]
+\lean{LeanInterp.ValueIterationOptics.Lens}
+\lean{LeanInterp.ValueIterationOptics.Lens.comp}
+\lean{LeanInterp.ValueIterationOptics.Lens.costate}
+\end{definition}
+
+\begin{proposition}[$\costate$ is a functor]\label{prop:vio-lens-functor}
+Closing a composite equals closing the second lens and then the first: $\costate(\ell;m)(k)=\costate(\ell)(\costate(m)(k))$.
+It follows that closing the $n$-fold composite of an endolens $\ell$ by $k$ applies $v\mapsto\costate(\ell)(v)$ to $k$ exactly $n$ times.
+\lean{LeanInterp.ValueIterationOptics.Lens.costate_comp}
+\lean{LeanInterp.ValueIterationOptics.Lens.costate_pow}
+\end{proposition}
+
+A decision process with random transitions needs a random forward pass.
+HS works in the category of optics whose forward category is the Kleisli category of the probability monad and whose backward category is the category of convex sets (Section 3.1 and Example 4).
+We use the case that every process of the paper needs, where the feedback is a real number.
+
+\begin{definition}[Stochastic optic; Section 4.3 of HS]\label{def:vio-stochoptic}
+An \textbf{affine map} of the reals is $r\mapsto c+w\,r$.
+A \textbf{stochastic optic} $X\kernel Y$ consists of a finite residual set $\Resid$, a forward channel $X\kernel\Resid\times Y$ in $\DStoch$, and for each $m\in\Resid$ an affine map $b_m$.
+The \textbf{composite} of $(\Resid,f,b)$ and $(N,g,c)$ has residual $\Resid\times N$.
+Its forward channel runs $f$ and then $g$ on the output of $f$.
+Its backward map at $(m,n)$ is $b_m\comp c_n$.
+Closing by $k:Y\to\R$ gives the \textbf{costate}
+\[
+  \costate(\ell)(k)(x)=\E_{(m,y)\sim f(x)}\big[\,b_m(k(y))\,\big].
+\]
+\lean{LeanInterp.ValueIterationOptics.StochOptic}
+\lean{LeanInterp.ValueIterationOptics.StochOptic.comp}
+\lean{LeanInterp.ValueIterationOptics.StochOptic.costate}
+\end{definition}
+
+We keep one representative of each optic and do not quotient by a change of residual.
+We compare optics through their costates, which is how HS uses them.
+
+\begin{theorem}[$\costate$ is a functor on stochastic optics]\label{thm:vio-functor}
+For stochastic optics $\ell:X\kernel Y$ and $m:Y\kernel Z$ with $Y$ and $Z$ finite, and $k:Z\to\R$,
+\[
+  \costate(\ell;m)(k)=\costate(\ell)\big(\costate(m)(k)\big),
+\]
+and $\costate$ of the identity optic is the identity.
+The $n$-fold composite of $\ell:X\kernel X$ closes to the $n$-fold iterate of $v\mapsto\costate(\ell)(v)$.
+\lean{LeanInterp.ValueIterationOptics.StochOptic.costate_comp}
+\lean{LeanInterp.ValueIterationOptics.StochOptic.costate_id}
+\lean{LeanInterp.ValueIterationOptics.StochOptic.costate_pow}
+\end{theorem}
+
+The proof pushes the expectation through the two stages of the forward channel.
+It then uses that each backward map is affine, so it commutes with expectation.
+\lean{LeanInterp.ValueIterationOptics.RealAffine.expectation_apply}
+
+\section{The Bellman backup is an optic}\label{sec:vio-backup}
+
+\leanfile{ValueIterationOptics/Bellman.lean}
+
+A decision process gives two optics.
+The \textbf{transition optic} $\transopt:\States\times\Actions\kernel\States$ samples the next state $s'\sim P(\cdot\given s,a)$ and keeps $(s,a)$ as the residual.
+Its backward map is $r\mapsto \rew(s,a)+\disc\,r$.
+The \textbf{policy optic} $\polopt:\States\kernel\States\times\Actions$ samples $a\sim\pi(\cdot\given s)$ and keeps $s$.
+Its backward map is the identity.
+Their composite $\polopt;\transopt$ is the \textbf{Bellman backup optic}.
+\Cref{fig:vio-backup} draws it.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \node[box] (p) at (0,0.8) {$\pi$};
+  \node[box] (l) at (3.2,0.8) {$\transopt$};
+  \node[box] (i) at (0,-0.8) {$\mathrm{id}$};
+  \node[box] (a) at (3.2,-0.8) {$\rew+\disc\,\cdot$};
+  \draw[wire] (-1.6,0.8) -- node[above,lbl]{$s$} (p);
+  \draw[wire] (p) -- node[above,lbl]{$(s,a)$} (l);
+  \draw[wire] (l) -- node[above,lbl]{$s'$} (4.8,0.8);
+  \draw[wire] (4.8,-0.8) -- node[below,lbl]{$V(s')$} (a);
+  \draw[wire] (a) -- node[below,lbl]{$q(s,a)$} (i);
+  \draw[wire] (i) -- node[below,lbl]{$V'(s)$} (-1.6,-0.8);
+  \draw[wire] (p) -- node[left,lbl]{$s$} (i);
+  \draw[wire] (l) -- node[right,lbl]{$(s,a)$} (a);
+\end{tikzpicture}
+\caption{The Bellman backup $\polopt;\transopt$. A value function $V$ closes the right end. The forward pass picks an action and a next state. The backward pass returns $V'(s)=\E_{a\sim\pi}\big[\rew(s,a)+\disc\,\E_{s'}V(s')\big]$.}
+\label{fig:vio-backup}
+\end{figure}
+
+\begin{definition}[Transition and policy optics; Sections 4 and 4.3 of HS]
+For a finite process $\M$, a stationary policy $\pi$ and a discount $\disc$, $\transopt$ and $\polopt$ are the optics above.
+The \textbf{backup optic} is $\polopt;\transopt$.
+We take the discount as an argument, so that undiscounted processes are covered with $\disc=1$.
+\lean{LeanInterp.ValueIterationOptics.transitionOptic}
+\lean{LeanInterp.ValueIterationOptics.policyOptic}
+\lean{LeanInterp.ValueIterationOptics.backupOptic}
+\end{definition}
+
+\begin{definition}[Bellman operator; equation (6) of HS]
+The \textbf{Bellman operator} of $\pi$ sends a value function $V$ to
+\[
+  (\Bell_\pi V)(s)=\sum_a\pi(a\given s)\Big(\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)\,V(s')\Big).
+\]
+\lean{LeanInterp.ValueIterationOptics.bellmanOperator}
+\end{definition}
+
+\begin{theorem}[The Bellman backup is an optic]\label{thm:vio-backup}
+Closing the transition optic by $V$ gives the action value $q(s,a)=\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)V(s')$.
+Closing the backup optic by $V$ gives the Bellman operator,
+\[
+  \costate(\polopt;\transopt)(V)=\Bell_\pi V.
+\]
+This is the statement $\Bell_\pi=\costate(\ell_\pi)$ of Section 5 of HS2.
+\lean{LeanInterp.ValueIterationOptics.costate_transitionOptic}
+\lean{LeanInterp.ValueIterationOptics.costate_policyOptic}
+\lean{LeanInterp.ValueIterationOptics.costate_backupOptic}
+\end{theorem}
+
+The proof applies \cref{thm:vio-functor} to $\polopt;\transopt$ and computes the two expectations.
+The shared library defines the same operator through the state kernel $K_\pi(s,s')=\sum_a\pi(a\given s)P(s'\given s,a)$ and the expected reward $r_\pi$.
+The two forms agree, and the value function of $\M$ is the fixed point.
+
+\begin{proposition}[Agreement with the shared process]\label{prop:vio-kernel}
+For every $V$ and $s$, $(\Bell_\pi V)(s)=r_\pi(s)+\disc\,(K_\pi V)(s)$.
+The value function satisfies $\Bell_\pi\Val^\pi=\Val^\pi$ at the discount of $\M$.
+\lean{LeanInterp.ValueIterationOptics.bellmanOperator_eq_kernel_form}
+\lean{LeanInterp.ValueIterationOptics.bellmanOperator_value}
+\end{proposition}
+
+\section{Value iteration is iterated composition}\label{sec:vio-iteration}
+
+\leanfile{ValueIterationOptics/ValueIteration.lean}
+
+HS says that value improvement, repeated, "converges efficiently to the true value function of the policy".
+In terms of optics, the iteration is the composite $\cdots;(\polopt;\transopt);(\polopt;\transopt);V$.
+\Cref{fig:vio-chain} draws it.
+We prove that the composite equals $n$ backups, that it converges to the value of the process, and that its finite stages are the finite-horizon values.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \node[box] (b1) at (0,0.8) {$\polopt;\transopt$};
+  \node[box] (b2) at (2.6,0.8) {$\polopt;\transopt$};
+  \node[box] (b3) at (5.2,0.8) {$\polopt;\transopt$};
+  \node[box] (c1) at (0,-0.8) {$\Bell_\pi$};
+  \node[box] (c2) at (2.6,-0.8) {$\Bell_\pi$};
+  \node[box] (c3) at (5.2,-0.8) {$\Bell_\pi$};
+  \draw[wire] (-1.5,0.8) -- (b1);
+  \draw[wire] (b1) -- (b2);
+  \draw[wire] (b2) -- (b3);
+  \draw[wire] (b3) -- (6.4,0.8) -- (6.4,-0.8) node[midway,right,lbl]{$V_0$};
+  \draw[wire] (6.4,-0.8) -- (c3);
+  \draw[wire] (c3) -- node[below,lbl]{$\Bell_\pi V_0$} (c2);
+  \draw[wire] (c2) -- node[below,lbl]{$\Bell_\pi^2V_0$} (c1);
+  \draw[wire] (c1) -- node[below,lbl]{$\Bell_\pi^3V_0$} (-1.5,-0.8);
+\end{tikzpicture}
+\caption{Three backups composed and closed by a guess $V_0$. The backward pass applies the Bellman operator once per box, so the left end returns $\Bell_\pi^3V_0$.}
+\label{fig:vio-chain}
+\end{figure}
+
+\begin{definition}[Value-iteration optic]
+The \textbf{$n$-step value-iteration optic} is the $n$-fold composite of the backup optic at the discount of $\M$.
+\lean{LeanInterp.ValueIterationOptics.valueIterationOptic}
+\end{definition}
+
+\begin{theorem}[Value iteration is iterated optic composition]\label{thm:vio-iteration}
+For every $n$ and every $V_0:\States\to\R$, closing the $n$-step optic by $V_0$ gives $n$ Bellman backups, $\costate(\text{$n$-step optic})(V_0)=\Bell_\pi^{\,n}V_0$.
+\lean{LeanInterp.ValueIterationOptics.costate_valueIterationOptic}
+\end{theorem}
+
+\begin{theorem}[The composite converges to the value of the process]\label{thm:vio-converge}
+For every $V_0$ and every state $s$, $\Bell_\pi^{\,n}V_0(s)\to\Val^\pi(s)$ as $n\to\infty$.
+The error obeys $|\Bell_\pi^{\,n}V_0(s)-\Val^\pi(s)|\le\disc^{\,n}B$ whenever $|V_0-\Val^\pi|\le B$ everywhere.
+\lean{LeanInterp.ValueIterationOptics.tendsto_valueIteration}
+\lean{LeanInterp.ValueIterationOptics.abs_iterate_sub_value_le}
+\end{theorem}
+
+The proof subtracts the fixed-point equation.
+One backup sends the error $V-\Val^\pi$ to $\disc\,K_\pi(V-\Val^\pi)$.
+The kernel $K_\pi$ never increases a bound, so the error shrinks by $\disc$ per round.
+
+\begin{proposition}[Finite-horizon value iteration]\label{prop:vio-horizon}
+From the zero guess, $n$ backups give the expected reward of the first $n$ steps,
+\[
+  \Bell_\pi^{\,n}0\,(s)=\sum_{t<n}\disc^{\,t}\,(K_\pi^{\,t}r_\pi)(s).
+\]
+With $\disc=1$ and a chain that is absorbed after $T$ steps ($K_\pi^{\,T}r_\pi=0$), every $n\ge T$ gives the episodic value of the shared library.
+\lean{LeanInterp.ValueIterationOptics.bellman_iterate_zero}
+\lean{LeanInterp.ValueIterationOptics.episodeValue_eq_iterate}
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Value iteration on the two-state chain $\mathsf{chainMDP}$ of the shared library, under the policy that always switches state. The state moves to the chosen action. State $1$ pays $1$ and state $0$ pays $0$. The discount is $1/2$. Rows give $\Bell_\pi^{\,n}0$.}
+\begin{tabular}{lccccc}
+\toprule
+$n$ & $0$ & $1$ & $2$ & $3$ & $\infty$ \\
+\midrule
+state $0$ & $0$ & $0$ & $1/2$ & $1/2$ & $2/3$ \\
+state $1$ & $0$ & $1$ & $1$ & $5/4$ & $4/3$ \\
+\bottomrule
+\end{tabular}
+\label{tab:vio-chain}
+\end{table}
+
+\Cref{tab:vio-chain} shows a non-constant instance of \cref{thm:vio-converge}.
+The first row of the table is the backup of the zero guess, and the limit is the value computed by hand in the shared library.
+\lean{LeanInterp.ValueIterationOptics.chain_backup_zero}
+\lean{LeanInterp.ValueIterationOptics.chain_valueIteration}
+
+\section{The deterministic case and the gridworld}\label{sec:vio-deterministic}
+
+\leanfile{ValueIterationOptics/Deterministic.lean}\quad\leanfile{ValueIterationOptics/Gridworld.lean}
+
+In a deterministic process the transition is a function $f:\States\times\Actions\to\States$, and the optics are lenses (Section 4.1 of HS).
+The transition lens has forward pass $(s,a)\mapsto f(s,a)$ and backward pass $(s,a,r)\mapsto\rew(s,a)+\disc\,r$.
+The policy lens of a function $p:\States\to\Actions$ has forward pass $s\mapsto(s,p(s))$.
+
+\begin{proposition}[Value improvement as a lens; equation (2) of HS]\label{prop:vio-lens}
+Closing $\polopt;\transopt$ by $V$ gives $V'(s)=\rew(s,p(s))+\disc\,V(f(s,p(s)))$.
+If the transitions of $\M$ are point masses at $f$, the stochastic backup of the policy that plays $p$ closes to the same function.
+\lean{LeanInterp.ValueIterationOptics.costate_backupLens}
+\lean{LeanInterp.ValueIterationOptics.costate_backupOptic_deterministic}
+\end{proposition}
+
+The two-state chain is deterministic, and the two sides agree on it.
+\lean{LeanInterp.ValueIterationOptics.chain_lens_agrees}
+
+\begin{example}[The gridworld of Example 5 of HS]\label{ex:vio-grid}
+The agent walks on a $4\times4$ grid and a move off the grid leaves it in place.
+The reward is $1$ in the top-left corner and $0$ elsewhere.
+The value starts as the reward, so $V(\text{corner})=1$, and the policy moves up.
+HS says one value-improvement step "differs with $V$ only at $(0,1)\mapsto\disc$".
+Equation (2) gives $V'(\text{corner})=\rew(\text{corner},\uparrow)+\disc\,V(\text{corner})=1+\disc$, because moving up from the corner returns to the corner.
+Lean computes the whole step: the corner becomes $1+\disc$, the cell below it becomes $\disc$, and every other cell stays $0$.
+\lean{LeanInterp.ValueIterationOptics.gridworld_value_improvement}
+\lean{LeanInterp.ValueIterationOptics.gridworld_corner_changes}
+\end{example}
+
+Figure 1 of HS keeps the corner at $1$.
+That reading makes the corner absorbing with no further reward, which the text does not state.
+We record the difference in \cref{sec:vio-closing}.
+
+\section{Value iteration with policy improvement}\label{sec:vio-optimal}
+
+\leanfile{ValueIterationOptics/Optimality.lean}\quad\leanfile{ValueIterationOptics/OptimalValue.lean}\quad\leanfile{ValueIterationOptics/Affinity.lean}
+
+Value iteration proper interleaves a value step with a policy step.
+In HS it is the composite $\cdots;\polopt_2;\transopt;\polopt_1;\transopt;V$ "where each policy $\polopt_i$ is optimal for the value function to the right of it".
+The fused step is $V'(s)=\max_a\big(\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)V(s')\big)$.
+
+\begin{definition}[Optimality operator and greedy policy; Section 2.2 of HS]
+The \textbf{action value} of a guess $V$ is $q_V(s,a)=\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)V(s')$.
+The \textbf{Bellman optimality operator} is $(\Bell^{*}V)(s)=\max_a q_V(s,a)$.
+The \textbf{greedy policy} of $V$ puts all its weight on a maximizing action in each state.
+\lean{LeanInterp.ValueIterationOptics.actionValue}
+\lean{LeanInterp.ValueIterationOptics.optimalityOperator}
+\lean{LeanInterp.ValueIterationOptics.greedyPolicy}
+\end{definition}
+
+\begin{theorem}[Value iteration with policy improvement is optic composition]\label{thm:vio-greedy}
+Backing up the greedy policy of $V$ gives $\Bell^{*}V$.
+Define the composite whose leftmost backup uses the greedy policy of the guess after the rounds to its right.
+Closing it by $V_0$ gives $n$ rounds of $\Bell^{*}$.
+Every policy's backup is at most $\Bell^{*}$.
+\lean{LeanInterp.ValueIterationOptics.bellmanOperator_greedyPolicy}
+\lean{LeanInterp.ValueIterationOptics.greedyChain}
+\lean{LeanInterp.ValueIterationOptics.costate_greedyChain}
+\lean{LeanInterp.ValueIterationOptics.bellmanOperator_le_optimalityOperator}
+\end{theorem}
+
+HS asserts that this composite "converges to the optimal policy and value function" and cites textbooks.
+We prove the convergence for the shared process.
+
+\begin{theorem}[Convergence to the optimal value]\label{thm:vio-optimal}
+The operator $\Bell^{*}$ is a $\disc$-contraction for the supremum distance.
+It has a unique fixed point $\Val^{*}$, the \textbf{optimal value}.
+The greedy composite closed by any $V_0$ converges to $\Val^{*}$.
+The value of every stationary policy is at most $\Val^{*}$.
+The greedy policy of $\Val^{*}$ has value exactly $\Val^{*}$.
+\lean{LeanInterp.ValueIterationOptics.contractingWith_optimalityOperator}
+\lean{LeanInterp.ValueIterationOptics.optimalValue}
+\lean{LeanInterp.ValueIterationOptics.tendsto_greedyChain}
+\lean{LeanInterp.ValueIterationOptics.value_le_optimalValue}
+\lean{LeanInterp.ValueIterationOptics.value_greedyPolicy_optimalValue}
+\end{theorem}
+
+The contraction follows from the fact that the maximum of numbers moves by at most the largest move of the numbers.
+The bound $\Val^\pi\le\Val^{*}$ starts value iteration at $\Val^\pi$.
+One optimality step beats one $\pi$-step, so the guess never falls, and it converges to $\Val^{*}$.
+The last claim holds because $\Val^{*}$ satisfies the Bellman equation of its greedy policy, and that equation has one solution.
+
+\begin{table}[ht]
+\centering
+\caption{The optimal value on the two-state chain, against the value of the policy that always switches. The optimal plan moves to state $1$ and stays there.}
+\begin{tabular}{lcc}
+\toprule
+ & $\Val^{\mathrm{switch}}$ & $\Val^{*}$ \\
+\midrule
+state $0$ & $2/3$ & $1$ \\
+state $1$ & $4/3$ & $2$ \\
+\bottomrule
+\end{tabular}
+\label{tab:vio-optimal}
+\end{table}
+
+\Cref{tab:vio-optimal} gives a non-trivial instance: the inequality $\Val^\pi\le\Val^{*}$ is strict.
+\lean{LeanInterp.ValueIterationOptics.chain_optimalValue}
+\lean{LeanInterp.ValueIterationOptics.chain_value_lt_optimalValue}
+
+HS2 remarks that policy improvement $\mathfrak B_{\mathrm{pol}}$ is not the image of an optic under $\costate$, because it involves two currying maps (Section 5).
+We do not formalize that argument.
+We prove a concrete form for the real-valued part of policy improvement.
+A map $F$ on value functions is \textbf{affine} if $F((1-t)V+tW)=(1-t)F(V)+tF(W)$ for all real $t$.
+
+\begin{proposition}[The optimality operator is not a costate]\label{prop:vio-affine}
+For every stochastic optic $\ell$, the map $V\mapsto\costate(\ell)(V)$ is affine.
+On the two-state chain, $\Bell^{*}$ is not affine: at state $0$, $(\Bell^{*}V)(0)=\tfrac12\max(V(0),V(1))$, so the guesses $(1,0)$ and $(0,1)$ give $\tfrac12$ each and their midpoint $(\tfrac12,\tfrac12)$ gives $\tfrac14$.
+It follows that no stochastic optic $\ell$ has $\costate(\ell)=\Bell^{*}$ on the chain.
+\lean{LeanInterp.ValueIterationOptics.StochOptic.costate_isAffine}
+\lean{LeanInterp.ValueIterationOptics.chain_optimalityOperator_not_affine}
+\lean{LeanInterp.ValueIterationOptics.chain_not_costate}
+\end{proposition}
+
+The greedy composite does not contradict this.
+Each round closes a backup optic whose policy depends on the guess, so the composite is not a single optic closed by $V_0$ for a fixed optic.
+
+
+\section{Hypotheses we added, one inconsistency, and what is open}\label{sec:vio-closing}
+
+\paragraph{Hypotheses we added.}
+The feedback objects are the reals, as in every process of HS.
+A backward pass is a function from residuals to affine maps, which is the free-convex-set case of a morphism in the category of convex sets.
+The residual and the output sets are finite.
+The discount lies in $[0,1)$ for every convergence statement.
+We do not quotient optics by a change of residual, and we do not formalize their monoidal structure.
+
+\paragraph{An inconsistency in Example 5.}
+\Cref{ex:vio-grid} computes the gridworld step under the rules stated in the text.
+The printed claim and Figure 1 leave the corner at $1$, and the rules give $1+\disc$.
+The claim is true if the corner is absorbing with no further reward.
+The example also tacitly needs ties in the policy-improvement step to resolve to the action $\uparrow$.
+With the first maximizer in the listed order $\{\leftarrow,\rightarrow,\uparrow,\downarrow\}$, the improved policy would change in many more cells than the one the paper names.
+\lean{LeanInterp.ValueIterationOptics.gridworld_corner_changes}
+
+\paragraph{Not formalized.}
+We do not formalize the iteration functor and the contexts of Section 4 of HS2, the free autonomisation of Remark 5.1, the optic for actor-critic methods, or the continuous-space examples of HS (the inverted pendulum and the savings problem).
+The two sentences of HS2 that call a Bellman operator a ``cotangent vector'' are informal and have no formal statement to prove.
