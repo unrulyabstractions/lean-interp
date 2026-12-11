@@ -66,7 +66,7 @@ theorem dist_pointMass (y₀ : Y) (q : Simplex Y) :
       exact abs_of_nonneg (hq.1 y)
     rw [sum_congr rfl this]
     have := add_sum_erase univ q.val.ofLp (mem_univ y₀)
-    linarith [hq.property]
+    linarith [hq.2]
   simp only [ite_true]
   rw [h1, h2]
   ring
