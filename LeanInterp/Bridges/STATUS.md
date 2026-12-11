@@ -444,3 +444,27 @@ second is about Wanderings' mean and max statistics (Eq. 6.25).
 | `E[∂] ≤ 2 (max − mean)` | `expectedDeviance_le_two_mul_gap`, `expectedDeviance_le_two_mul_gap_statistics` | `HomogenizationWanderings.lean` | proved |
 | Two arms with residuals `0`, `1`: mean `1/2`, max `1`, `E[∂] = 1/2` | `two_arm_example` | `HomogenizationWanderings.lean` | sanity check |
 | Escort power mean (Eq. B.13): `(1,1)` is the default behavior, `(1,0)` the plain average over all responses, `(1,r)` tends to the score of the unique most probable response as `r → ∞`, `(q,1)` tends to the maximum over the support as `q → ∞` | `escortMean_one_one`, `escortMean_one_zero`, `tendsto_escortMean_one_atTop`, `tendsto_powerMean_atTop`, `escort_example` | `Homogenization/Escort.lean` | proved; the `r → ∞` limit with several modes, and `q → -∞` with `r = ∞`, are open |
+
+## Homogenization and RL for language models (Gibbs tilt, RLHF)
+
+`Homogenization` is Rios-Sialer, *The Homogenization Problem in LLMs*. `RLForLLM` supplies the
+Gibbs policy `π*(y) ∝ π_ref(y) exp(r(y)/β)`. We reuse `RLForLLM.gibbsPolicy`, not a new definition.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| Appendix A.8 `P ∝ P₀ exp(β_r r_χ)` is `gibbsPolicy` at `β = 1/β_r` | `tilt`, `tilt_eq`, `tilt_isProbabilityVector`, `tilt_zero` | `HomogenizationTilt.lean` | theorem (definition and its identities) |
+| A tilt keeps its support, so an axis no sampled response scores cannot move (root row of Table A.1) | `tilt_eq_zero_of_eq_zero`, `tilt_pos`, `sum_tilt_mul_eq_zero` | `HomogenizationTilt.lean` | proved |
+| The mean reward under the tilt is nondecreasing in `t`, strictly when the reward is not constant on the support (pairwise symmetrization, no derivatives) | `tiltMean_mono`, `tiltMean_strictMono` | `HomogenizationTilt.lean` | proved |
+| The stray reward `r_χ = ∂` of Eq. A.7, measured from the BASE default, has a nondecreasing mean under the tilt: the sense in which Appendix A "increases expected deviance" | `strayReward_mean_mono`, `strayReward_mean_strictMono`, `strayReward_strict_sanity` | `HomogenizationTilt.lean` | proved; sanity instance on two responses |
+| The expected deviance measured from the REORIENTED default (Eq. 15, the `E[∂]` column of Table A.1) can fall: binary axis, base share `1/10`, `e^{4t/5} = 729`: stray reward `9/50 → 73/82`, reoriented `E[∂]` `9/50 → 81/3362`. The paper reports the turn-over empirically; this says which quantity is monotone | `reoriented_deviance_not_mono` | `HomogenizationTilt.lean` | counterexample (meets every hypothesis of Eqs. A.7, A.8) |
+| Eq. A.6 `π(w) ∝ exp(τ ρ_χ(w))` over a finite pool is the tilt of the uniform pool, and the unique maximizer of `E_π[ρ] − (1/τ) KL(π ‖ uniform)` | `tilt_uniform_eq_poolPolicy`, `poolPolicy_isUniqueMaximizer`, `poolPolicy_sanity` | `HomogenizationTilt.lean` | proved (reuses `klRegularizedObjective_eq_max_iff`) |
+| As `β → 0+` the RLHF optimum tends to the reference conditioned on `argmax r` | `gibbsPolicy_shifted`, `tendsto_gibbsPolicy_argmax`, `argmaxCond` | `HomogenizationRLHF.lean` | proved (positive reference, finite responses) |
+| The default behavior of the optimum tends to the argmax mean; `E[∂]` (from the moving default) tends to `∑ π_A(y) ∂(B(y) \| m)` | `tendsto_defaultBehavior_gibbs`, `tendsto_expectedDeviance_gibbs` | `HomogenizationRLHF.lean` | proved |
+| **When RLHF homogenizes (Eqs. 15, 16):** the limit `E[∂]` is `0` exactly when `B` is constant on the reward's argmax set; then the default tends to that constant and `Var[∂] → 0` | `limit_expectedDeviance_eq_zero_iff`, `gibbs_homogenizes` | `HomogenizationRLHF.lean` | proved; three-response instance `toy_homogenizes` (uniform reference, reward `(1,1,0)`, scores `.9,.9,.1`) |
+| For every `β` and positive reference, `E[∂] = 0` exactly when `B` is constant on all responses: no finite KL penalty fully homogenizes | `expectedDeviance_gibbs_eq_zero_iff` | `HomogenizationRLHFEntropy.lean` | proved |
+| Eq. 14 in the limit: the profile entropy of the optimum's default tends to that of the argmax mean, which is `0` exactly when that mean has one nonzero axis | `tendsto_profileEntropy_gibbs`, `profileEntropy_eq_zero_iff` | `HomogenizationRLHFEntropy.lean` | proved |
+| The entropy of the policy itself tends to that of the conditioned reference, `0` for a unique best response | `tendsto_shannonEntropy_gibbs`, `shannonEntropy_limit_unique_argmax` | `HomogenizationRLHFEntropy.lean` | proved |
+| "Entropy falls as `β` falls" is false for a non-uniform reference: reference `(0.99, 0.01)`, reward `(0,1)`, `β₀ = 1/log 99` gives `(½,½)` with entropy `log 2`, `β₁ = 1/log 11 > β₀` gives `(0.9, 0.1)` with smaller entropy | `entropy_not_monotone_in_beta` | `HomogenizationRLHFEntropy.lean` | counterexample (the paper does not state this claim; it is a caution for readers who expect monotone mode collapse) |
+| Monotone decrease of the optimum's entropy as `β` falls, for a uniform reference | not attempted | | open |
+| Desired versus harmful homogenization (Section 8) is a proxy-versus-true objective distinction | none | | analogy (see the Reward hacking section; no precise link proved here) |
+

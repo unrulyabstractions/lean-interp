@@ -26,6 +26,9 @@ import LeanInterp.Bridges.HomogenizationGeneration
 import LeanInterp.Bridges.HomogenizationMagnitude
 import LeanInterp.Bridges.HomogenizationEstimator
 import LeanInterp.Bridges.HomogenizationWanderings
+import LeanInterp.Bridges.HomogenizationTilt
+import LeanInterp.Bridges.HomogenizationRLHF
+import LeanInterp.Bridges.HomogenizationRLHFEntropy
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -119,4 +122,11 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   with a Hoeffding bound per axis, a union bound over axes and an explicit `1/√N` rate.
 * `HomogenizationWanderings`: Wanderings' mean and max statistics are the `(1,1)` and `(∞,1)`
   default behaviors of the residuals, and they agree exactly at zero expected deviance.
+* `HomogenizationTilt`: xeno-reproduction (Eq. A.8) is an exponential tilt, the Gibbs policy of
+  `RLForLLM` at `β = 1/t`. The mean stray reward rises with `t`. The expected deviance from the
+  reoriented default need not (counterexample). Eq. A.6 is the unique maximizer of a KL-regularized
+  objective.
+* `HomogenizationRLHF`, `HomogenizationRLHFEntropy`: as `β → 0` the RLHF optimum concentrates on the
+  reward's argmax set. The homogenization symptoms (Eqs. 14 to 16) follow exactly when the behavior
+  characterization is constant on that set. At every finite `β` they do not.
 -/
