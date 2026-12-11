@@ -567,3 +567,14 @@ guess `R` (reward-free).
 | The residual stream after `k` layers of a `ResidualLM` is the composite of the first `k` layers as parametrised functions (`ParaFn`), evaluated at the weights | `ParametrisedLM.stage_eq_chainFn` | `GradientLearningTransformer.lean` | proved |
 | Gradient descent on the whole transformer is backpropagation through its layers | none | none | open: needs the layers as smooth `ParaMap`s between Euclidean spaces |
 | A policy-gradient step of `RLForLLM` as a gradient-descent learner | none | none | not stated: the score-function identity is one-dimensional and has no `ParaMap` form here |
+
+## Learning in the limit and hallucination rates
+
+`LearningInTheLimit` is Li, Han, Jiang, Gao (arXiv 2605.06211). `HallucinationRates` is
+Panigrahi, Wei, Zhang (arXiv 2607.23361).
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| The two readings of "the first `t` examples" (list and set) agree | `prefixList_eq_streamPrefix`, `seen_eq_seenAt` | `LearningInTheLimitHallucinationRates.lean` | proved |
+| A generator that generates `K` in the limit (all presentations, repeats allowed) has finite error on `K` (injective enumerations, never-repeating generator) after the repair `toGenerator` | `finiteError_of_generates`, `generatableFiniteError_of_generatableInTheLimit` | `LearningInTheLimitHallucinationRates.lean` | proved, assuming an infinite domain |
+| Converse for classes of infinite languages | `HallucinationConverse` | `LearningInTheLimitHallucinationRates.lean` | open: needs a deduplication argument |

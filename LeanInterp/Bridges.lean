@@ -40,6 +40,7 @@ import LeanInterp.Bridges.EnrichedLanguageMagnitude
 import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer
 import LeanInterp.Bridges.GradientLearningTransformer
+import LeanInterp.Bridges.LearningInTheLimitHallucinationRates
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
