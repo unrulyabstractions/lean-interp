@@ -76,11 +76,11 @@ instance instMonoidalCategory : MonoidalCategory (Lens C) where
   leftUnitor_naturality f := by
     refine hom_ext ?_ ?_
     · simp [tensorHom, isoOfIsos]
-    · simp [tensorHom, isoOfIsos, comp_put, leftUnitor_hom]
+    · ext; simp [tensorHom, isoOfIsos, comp_put, leftUnitor_hom]
   rightUnitor_naturality f := by
     refine hom_ext ?_ ?_
     · simp [tensorHom, isoOfIsos]
-    · simp [tensorHom, isoOfIsos, comp_put, rightUnitor_hom]
+    · ext; simp [tensorHom, isoOfIsos, comp_put, rightUnitor_hom]
   pentagon W X Y Z := by
     refine hom_ext ?_ ?_
     · simp [tensorHom, isoOfIsos]
