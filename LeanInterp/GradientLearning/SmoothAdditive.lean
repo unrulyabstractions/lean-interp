@@ -24,16 +24,21 @@ namespace Euclid.Smooth
 
 variable {V W : Euclid}
 
+/-- The zero smooth map. -/
 instance : Zero (Smooth V W) := ⟨⟨fun _ ↦ 0, contDiff_const⟩⟩
 
+/-- The sum of smooth maps, pointwise. -/
 instance : Add (Smooth V W) := ⟨fun f g ↦ ⟨fun x ↦ f.toFun x + g.toFun x, f.smooth.add g.smooth⟩⟩
 
+/-- Natural-number multiples of a smooth map, as repeated sums. -/
 instance : SMul ℕ (Smooth V W) :=
   ⟨fun n f ↦ ⟨fun x ↦ n • f.toFun x, by
     simpa only [← Nat.cast_smul_eq_nsmul ℝ] using f.smooth.const_smul (n : ℝ)⟩⟩
 
+/-- The underlying function of the zero map is constant zero. -/
 @[simp] theorem zero_toFun : (0 : Smooth V W).toFun = fun _ ↦ 0 := rfl
 
+/-- The underlying function of a sum is the pointwise sum. -/
 @[simp] theorem add_toFun (f g : Smooth V W) : (f + g).toFun = fun x ↦ f.toFun x + g.toFun x :=
   rfl
 

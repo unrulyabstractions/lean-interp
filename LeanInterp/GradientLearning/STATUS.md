@@ -25,7 +25,7 @@ No `sorry`, no new axiom. Names live in `LeanInterp.GradientLearning`. Status wo
 | Item | Lean name | File | Status |
 |---|---|---|---|
 | Learner `(P, I, U, r)`, equivalence of learners | `Learner`, `Learner.Equiv` | `Learner.lean` | proved |
-| Series composition, identity, tensor (Def. II.1, Prop. II.2) | `Learner.comp`, `Learner.id`, `Learner.tensor`, `Learner.comp_congr`, `Learner.tensor_congr` | `Learner.lean` | proved |
+| Series composition, identity, tensor (Section II a to c) | `Learner.comp`, `Learner.id`, `Learner.tensor`, `Learner.comp_congr`, `Learner.tensor_congr` | `Learner.lean` | proved |
 | Category `Learn` (Prop. II.4) | `Learn`, `Learn.instCategory` | `LearnCategory.lean` | proved |
 | `Learn` is symmetric monoidal (Prop. II.4) | `Learn.instMonoidalCategory`, `Learn.instSymmetricCategory` | `LearnMonoidal.lean`, `LearnSymmetric.lean` | proved |
 | Category `Para` (Def. III.1), reparametrisation laws | `ParaMap`, `ParaMap.id_comp_equiv`, `ParaMap.comp_id_equiv`, `ParaMap.comp_assoc_equiv`, `EuclidPara.instCategory` | `Para.lean`, `ParaCategory.lean` | proved |
@@ -35,11 +35,12 @@ No `sorry`, no new axiom. Names live in `LeanInterp.GradientLearning`. Status wo
 | Preserves identities and respects equivalence | `ParaMap.learner_id`, `ParaMap.learner_equiv` | `GradientDescentRespects.lean` | proved |
 | **The functor** `Para → Learn` (Thm. III.2) | `EuclidPara.gradientDescent` | `GradientDescentFunctor.lean` | proved |
 | Monoidality: tensor and swap | `ParaMap.learner_tensor`, `ParaMap.learner_swap` | `GradientDescentTensor.lean` | proved on representatives; packaging as a monoidal functor open |
-| Quadratic and inner-product error (Examples III.4, III.5) | `ErrorFn.quadratic`, `ErrorFn.innerProduct`, `ErrorFn.quadratic_additive`, `ErrorFn.innerProduct_additive` | `ErrorFn.lean`, `ErrorFnAdditive.lean` | sanity check |
+| Quadratic and inner-product error (Example III.4, Remark V.2) | `ErrorFn.quadratic`, `ErrorFn.innerProduct`, `ErrorFn.quadratic_additive`, `ErrorFn.innerProduct_additive` | `ErrorFn.lean`, `ErrorFnAdditive.lean` | sanity check |
 | One-weight network (Example V.3) | `ParaMap.scalarMul_update`, `ParaMap.scalarMul_request`, `ParaMap.scalarMul_comp_update` | `GradientDescentExamples.lean` | sanity check |
 | The paper's equivalence of parametrised maps does not give a functor (Cruttwell, Sec. 6) | `ParaMap.not_learner_equiv_of_rescaling` | `GradientDescentCounterexample.lean` | counterexample |
 | Layers and networks as `Para` (Sec. IV, Prop. IV.2) | `layerMap`, `NNet`, `NNet.paraMap`, `NNet.paraMap_append` | `NeuralNet.lean` | proved |
 | A concatenated network trains as the composite | `NNet.learner_append` | `NeuralNet.lean` | proved |
+| The functor is faithful and injective on objects (Thm. III.2) | none | none | open |
 | Printed formulas of Section VI (indices, stray `σ`, `ε` in `r_A`) | none | none | open: not checked in Lean |
 
 ## Cruttwell

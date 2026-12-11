@@ -48,6 +48,7 @@ theorem target_prod (h : e.Additive) (V W : Euclid) (y₁ w₁ : V) (y₂ w₂ :
   change e.grad _ _ _ = e.grad _ _ _
   rw [e.grad_target, grad_prod h, e.grad_target, e.grad_target]
 
+/-- Quadratic error is additive over products. -/
 theorem quadratic_additive : quadratic.Additive where
   prod V W y₁ b₁ y₂ b₂ := by
     change ‖toLp 2 (y₁, y₂) - toLp 2 (b₁, b₂)‖ ^ 2 / 2 = ‖y₁ - b₁‖ ^ 2 / 2 + ‖y₂ - b₂‖ ^ 2 / 2
@@ -55,6 +56,7 @@ theorem quadratic_additive : quadratic.Additive where
     simp [WithLp.fst, WithLp.snd]
     ring
 
+/-- The inner-product error is additive over products. -/
 theorem innerProduct_additive : innerProduct.Additive where
   prod V W y₁ b₁ y₂ b₂ := by
     change inner ℝ (toLp 2 (y₁, y₂) : WithLp 2 (V × W)) (toLp 2 (b₁, b₂)) =

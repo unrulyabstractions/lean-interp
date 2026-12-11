@@ -32,15 +32,19 @@ section Smoothness
 variable {V W : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
 
+/-- The first projection of `WithLp 2 (V × W)` is smooth. -/
 theorem contDiff_fst' : ContDiff ℝ ∞ (fun x : WithLp 2 (V × W) ↦ x.fst) :=
   (WithLp.fstL 2 ℝ V W).contDiff
 
+/-- The second projection of `WithLp 2 (V × W)` is smooth. -/
 theorem contDiff_snd' : ContDiff ℝ ∞ (fun x : WithLp 2 (V × W) ↦ x.snd) :=
   (WithLp.sndL 2 ℝ V W).contDiff
 
+/-- Pairing into `WithLp 2 (V × W)` is smooth. -/
 theorem contDiff_toLp' : ContDiff ℝ ∞ (fun x : V × W ↦ (toLp 2 x : WithLp 2 (V × W))) :=
   (prodContinuousLinearEquiv 2 ℝ V W).symm.contDiff
 
+/-- A pair of smooth maps gives a smooth map into `WithLp 2 (V × W)`. -/
 theorem contDiff_toLp_pair {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] {f : X → V}
     {g : X → W} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) :
     ContDiff ℝ ∞ (fun x ↦ (toLp 2 (f x, g x) : WithLp 2 (V × W))) :=
@@ -63,6 +67,7 @@ variable {A B C D : Euclid}
 /-- The function `a ↦ I(p, a)` that a parameter `p` picks out. -/
 def eval (I : ParaMap A B) (p : I.Param) (a : A) : B := I.map.toFun (toLp 2 (p, a))
 
+/-- Evaluation is smooth in the parameter and the input together. -/
 theorem eval_smooth (I : ParaMap A B) : ContDiff ℝ ∞ (fun x : I.Param × A ↦ I.eval x.1 x.2) :=
   I.map.smooth.comp contDiff_toLp'
 
@@ -103,13 +108,16 @@ reflection does not change the morphism. -/
 def Equiv (I J : ParaMap A B) : Prop :=
   ∃ φ : I.Param ≃ₗᵢ[ℝ] J.Param, ∀ p a, J.eval (φ p) a = I.eval p a
 
+/-- Every parametrised map is equivalent to itself. -/
 theorem Equiv.refl (I : ParaMap A B) : I.Equiv I :=
   ⟨LinearIsometryEquiv.refl ℝ _, fun _ _ ↦ rfl⟩
 
+/-- Equivalence of parametrised maps is symmetric. -/
 theorem Equiv.symm {I J : ParaMap A B} (h : I.Equiv J) : J.Equiv I := by
   obtain ⟨φ, hφ⟩ := h
   exact ⟨φ.symm, fun p a ↦ by simpa using (hφ (φ.symm p) a).symm⟩
 
+/-- Equivalence of parametrised maps is transitive. -/
 theorem Equiv.trans {I J K : ParaMap A B} (h₁ : I.Equiv J) (h₂ : J.Equiv K) : I.Equiv K := by
   obtain ⟨φ, hφ⟩ := h₁
   obtain ⟨ψ, hψ⟩ := h₂

@@ -59,9 +59,11 @@ when `e : P ≅ P'` satisfies `(e ⊗ 1) ; f' = f`. -/
 def Equiv {A B : M} (f g : ParaCell M A B) : Prop :=
   ∃ e : f.param ≅ g.param, e.hom ▷ A ≫ g.map = f.map
 
+/-- Every cell of `Para` is equivalent to itself. -/
 theorem Equiv.refl {A B : M} (f : ParaCell M A B) : f.Equiv f :=
   ⟨Iso.refl _, by simp⟩
 
+/-- Equivalence of cells of `Para` is symmetric. -/
 theorem Equiv.symm {A B : M} {f g : ParaCell M A B} (h : f.Equiv g) : g.Equiv f := by
   obtain ⟨e, he⟩ := h
   refine ⟨e.symm, ?_⟩
@@ -69,6 +71,7 @@ theorem Equiv.symm {A B : M} {f g : ParaCell M A B} (h : f.Equiv g) : g.Equiv f 
   simp only [Iso.symm_hom, ← Category.assoc, ← comp_whiskerRight, Iso.inv_hom_id,
     id_whiskerRight, Category.id_comp]
 
+/-- Equivalence of cells of `Para` is transitive. -/
 theorem Equiv.trans {A B : M} {f g h : ParaCell M A B} (h₁ : f.Equiv g) (h₂ : g.Equiv h) :
     f.Equiv h := by
   obtain ⟨e, he⟩ := h₁

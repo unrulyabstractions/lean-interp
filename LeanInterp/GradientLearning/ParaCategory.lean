@@ -33,6 +33,7 @@ abbrev Hom (A B : EuclidPara) : Type 1 := Quotient (ParaMap.setoid A.space B.spa
 /-- The morphism represented by a parametrised function. -/
 def ofParaMap {A B : EuclidPara} (I : ParaMap A.space B.space) : Hom A B := Quotient.mk _ I
 
+/-- Equivalent parametrised maps give the same morphism of `EuclidPara`. -/
 theorem ofParaMap_eq {A B : EuclidPara} {I J : ParaMap A.space B.space} (h : I.Equiv J) :
     ofParaMap I = ofParaMap J := Quotient.sound h
 

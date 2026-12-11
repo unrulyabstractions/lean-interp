@@ -24,8 +24,8 @@ namespace Smooth
 
 variable {U V W : Euclid}
 
-@[ext]
-theorem ext {f g : Smooth V W} (h : f.toFun = g.toFun) : f = g := by
+/-- Smooth maps are equal when their underlying functions are. -/
+@[ext] theorem ext {f g : Smooth V W} (h : f.toFun = g.toFun) : f = g := by
   cases f; cases g; simpa using h
 
 /-- The identity smooth map. -/
@@ -67,8 +67,10 @@ namespace SmoothCat
 
 variable {U V W : Euclid}
 
+/-- The identity morphism of `SmoothCat` is the identity function. -/
 @[simp] theorem id_apply (v : V) : (𝟙 V : V ⟶ V).toFun v = v := rfl
 
+/-- Composition in `SmoothCat` is composition of functions. -/
 @[simp] theorem comp_apply (f : U ⟶ V) (g : V ⟶ W) (u : U) :
     (f ≫ g).toFun u = g.toFun (f.toFun u) := rfl
 

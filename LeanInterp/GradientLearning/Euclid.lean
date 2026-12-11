@@ -29,6 +29,7 @@ structure Euclid : Type 1 where
 attribute [instance] Euclid.normedAddCommGroup Euclid.innerProductSpace
   Euclid.finiteDimensional
 
+/-- A Euclidean space is read as its carrier type. -/
 instance : CoeSort Euclid Type := ⟨Euclid.carrier⟩
 
 namespace Euclid

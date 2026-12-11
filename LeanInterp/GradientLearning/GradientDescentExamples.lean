@@ -29,6 +29,7 @@ noncomputable abbrev scalarMul : ParaMap line line where
   Param := line
   map := ⟨fun x ↦ x.fst * x.snd, contDiff_fst'.mul contDiff_snd'⟩
 
+/-- The multiplication map evaluates to the product `w * x`. -/
 theorem scalarMul_eval (w x : ℝ) : scalarMul.eval w x = w * x := rfl
 
 /-- The gradient of `½ (f s)²` on the line is `f t · f′(t)`. -/

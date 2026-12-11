@@ -122,6 +122,7 @@ instance setoid (A B : Type u) : Setoid (Learner A B) where
   r := Equiv
   iseqv := ⟨Equiv.refl, Equiv.symm, Equiv.trans⟩
 
+/-- A product of bijections acts on a pair componentwise. -/
 private theorem prodCongr_pair {α β γ δ : Type u} (f : α ≃ β) (g : γ ≃ δ) (p : α) (q : γ) :
     (f.prodCongr g) (p, q) = (f p, g q) := rfl
 

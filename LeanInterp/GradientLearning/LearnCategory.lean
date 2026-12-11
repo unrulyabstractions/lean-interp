@@ -37,6 +37,7 @@ abbrev Hom (A B : Learn.{u}) : Type (u + 1) := Quotient (Learner.setoid A.carrie
 def ofLearner {A B : Learn.{u}} (L : Learner A.carrier B.carrier) : Hom A B :=
   Quotient.mk _ L
 
+/-- Equivalent learners give the same morphism of `Learn`. -/
 theorem ofLearner_eq_ofLearner {A B : Learn.{u}} {L M : Learner A.carrier B.carrier}
     (h : L.Equiv M) : ofLearner L = ofLearner M := Quotient.sound h
 
@@ -47,6 +48,7 @@ theorem ofLearner_eq_of_equiv {A B : Learn.{u}} {L M : Learner A.carrier B.carri
     (hr : ∀ p a b, M.request (f p) a b = L.request p a b) : ofLearner L = ofLearner M :=
   ofLearner_eq_ofLearner ⟨f, hI, hU, hr⟩
 
+/-- Induction on a morphism of `Learn`: it is the class of a learner. -/
 theorem ind {A B : Learn.{u}} {motive : Hom A B → Prop} (h : ∀ L, motive (ofLearner L))
     (f : Hom A B) : motive f := Quotient.ind h f
 
@@ -54,6 +56,7 @@ theorem ind {A B : Learn.{u}} {motive : Hom A B → Prop} (h : ∀ L, motive (of
 def comp {A B C : Learn.{u}} (f : Hom A B) (g : Hom B C) : Hom A C :=
   Quotient.map₂ Learner.comp (fun _ _ hL _ _ hM ↦ Learner.comp_congr hL hM) f g
 
+/-- Composition of morphisms of `Learn` is the class of the composite learner. -/
 theorem comp_ofLearner {A B C : Learn.{u}} (L : Learner A.carrier B.carrier)
     (M : Learner B.carrier C.carrier) :
     comp (ofLearner L) (ofLearner M) = ofLearner (L.comp M) := rfl
@@ -83,9 +86,11 @@ instance instCategory : Category.{u + 1, u + 1} Learn.{u} where
 def homOfEquiv {A B : Learn.{u}} (e : A.carrier ≃ B.carrier) : A ⟶ B :=
   ofLearner (Learner.ofEquiv e)
 
+/-- The morphism of the identity bijection is the identity. -/
 theorem homOfEquiv_refl (A : Learn.{u}) :
     homOfEquiv (_root_.Equiv.refl A.carrier) = 𝟙 A := rfl
 
+/-- The morphism of a composite of bijections is the composite of the morphisms. -/
 theorem homOfEquiv_trans {A B C : Learn.{u}} (e : A.carrier ≃ B.carrier)
     (e' : B.carrier ≃ C.carrier) : homOfEquiv (e.trans e') = homOfEquiv e ≫ homOfEquiv e' :=
   ofLearner_eq_of_equiv (_root_.Equiv.punitProd PUnit).symm (fun _ _ ↦ rfl) (fun _ _ _ ↦ rfl)

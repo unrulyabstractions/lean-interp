@@ -49,9 +49,11 @@ noncomputable def grad (y b : V) : V := gradient (fun y' ↦ e.err V y' b) y
 `w`, it returns the target `b` that would produce that gradient at `y`. -/
 noncomputable def target (y w : V) : V := (Equiv.ofBijective _ (e.invertible V y)).symm w
 
+/-- The gradient of the error at the target for a change `w` is `w`. -/
 theorem grad_target (y w : V) : e.grad V y (e.target V y w) = w :=
   (Equiv.ofBijective _ (e.invertible V y)).apply_symm_apply w
 
+/-- The target of the gradient of `b` is `b`. -/
 theorem target_grad (y b : V) : e.target V y (e.grad V y b) = b :=
   (Equiv.ofBijective _ (e.invertible V y)).symm_apply_apply b
 
@@ -59,6 +61,7 @@ section Instances
 
 variable {V : Euclid}
 
+/-- The gradient of `b ↦ ‖y - b‖² / 2` at `b` is `b - y`. -/
 theorem hasGradientAt_half_sq (y b : V) :
     HasGradientAt (fun y' : V ↦ ‖y' - b‖ ^ 2 / 2) (y - b) y := by
   rw [hasGradientAt_iff_hasFDerivAt]
@@ -71,6 +74,7 @@ theorem hasGradientAt_half_sq (y b : V) :
   · ext z
     simp [toDual_apply_apply]
 
+/-- The gradient of `b ↦ ⟪y, b⟫` is `y`. -/
 theorem hasGradientAt_inner_left (y b : V) :
     HasGradientAt (fun y' : V ↦ inner ℝ y' b) b y := by
   rw [hasGradientAt_iff_hasFDerivAt]
@@ -105,12 +109,14 @@ noncomputable def innerProduct : ErrorFn where
     rw [this]
     exact Function.bijective_id
 
+/-- For quadratic error the target of `w` at `y` is `y - w` (FST, Example III.4). -/
 theorem quadratic_target (V : Euclid) (y w : V) : quadratic.target V y w = y - w := by
   apply (quadratic.invertible V y).1
   change quadratic.grad V y _ = quadratic.grad V y _
   rw [quadratic.grad_target V y w]
   exact (((hasGradientAt_half_sq y (y - w)).gradient).trans (sub_sub_cancel y w)).symm
 
+/-- For the inner-product error the target of `w` at `y` is `w` (FST, Remark V.2). -/
 theorem innerProduct_target (V : Euclid) (y w : V) : innerProduct.target V y w = w := by
   apply (innerProduct.invertible V y).1
   change innerProduct.grad V y _ = innerProduct.grad V y _
