@@ -1,0 +1,80 @@
+# Status: Smithe, Bayesian lenses (arXiv:2212.12538, arXiv:2006.01631)
+
+This folder formalizes the core of Toby St Clere Smithe, *Mathematical Foundations for a
+Compositional Account of the Bayesian Brain* (DPhil thesis, Oxford 2023, arXiv:2212.12538), and of
+the companion paper *Bayesian Updates Compose Optically* (arXiv:2006.01631), cited as "Smithe 2020".
+Every result marked proved has a complete Lean proof. The files contain no placeholder proofs and no
+new axioms.
+
+All of it lives in `DStoch` (`Common/DStoch.lean`), the Kleisli category of `PMF`. A `PMF` has
+countable support, so `DStoch` is slightly more general than the finitely-supported `Kl(D)` of the
+thesis.
+
+## How to read this formalization
+
+Start with `Inversion.lean` (Bayesian inversion), then `Composition.lean` (the main theorem), then
+`Lens.lean` (the lens categories). `Examples.lean` is a noisy channel on `Bool`.
+
+## Encoding choices
+
+* **Inversion as the product rule.** A Bayesian inversion of `c : X ⟶ Y` at the prior `π` is a
+  channel `c'` with `π(x) c(y | x) = (c ∘ π)(y) c'(x | y)` for all `x, y` (thesis Equation (4.5),
+  Smithe 2020 Equation (8)). `isInversion_iff_joint` shows this is the equality of two joint states.
+* **Every channel has an inversion.** The thesis assumes `c ∘ π` has full support (Remark 4.1.22).
+  We drop that: the canonical inversion returns the prior at an observation of probability zero.
+  So `DStoch` admits inversion with respect to every prior.
+* **Lenses as pairs of maps, not optics.** The thesis defines `BayesLens` as the Grothendieck
+  lenses of the state-indexed category `Stat` (Definition 4.3.8, Proposition 4.2.23), and Smithe 2020
+  as profunctor optics. We formalize the Grothendieck form directly, with `PMF X` as the states. We
+  do not formalize the coend or Yoneda translation to optics.
+* **Almost-equality is a relation, not a quotient.** We keep the chosen inversion in the lens and
+  state functoriality up to strong equivalence, as in the thesis's "almost sure section".
+
+## Thesis, Chapter 4 (compositional structure of Bayesian inference)
+
+| Item | Lean name | File | Status |
+|---|---|---|---|
+| Def. 4.1.21 / Smithe 2020 Def. 2.3: Bayesian inversion | `IsInversion` | `Inversion.lean` | proved (defined) |
+| Eq. (4.2)–(4.3): Bayes' formula for the canonical inversion | `bayesInverse`, `bayesInverse_apply` | `Inversion.lean` | proved |
+| Every channel admits inversion at every prior | `isInversion_bayesInverse` | `Inversion.lean` | proved |
+| Eq. (4.5) as equality of joint states | `jointState`, `jointState_apply`, `isInversion_iff_joint` | `Inversion.lean` | proved |
+| Remark 2.1 (Smithe 2020): the Bayesian update | `bayesUpdate` | `Inversion.lean` | defined |
+| Def. 4.1.25: almost-equality (equivalence relation) | `AlmostEq`, `AlmostEq.refl`, `.symm`, `.trans` | `Inversion.lean` | proved |
+| Prop. 4.1.29: Bayesian inverses are almost-equal | `IsInversion.almostEq` | `Inversion.lean` | proved |
+| Prop. 4.1.26: composition preserves almost-equality | `AlmostEq` is pointwise, so `f ∘ c` follows by `congrArg` | | not stated separately (immediate) |
+| Def. 4.2.23: Grothendieck lenses; Def. 4.3.2 and 4.3.8: state-dependent lenses | `StatObj`, `StatLens`, the `Category` instance | `Lens.lean` | proved (category laws) |
+| Def. 4.3.13: exact Bayesian lens | `ExactLens` | `Lens.lean` | defined |
+| **Theorem 4.3.14 / Smithe 2020 Theorem 5.2: Bayesian updates compose optically** | `IsInversion.comp`, `bayes_updates_compose`, `bayesInverse_comp`, `bayesUpdate_comp` | `Composition.lean` | proved |
+| Theorem 4.3.14, closure of exact lenses under lens composition | `ExactLens.comp`, the `Category BayesObj` instance | `Lens.lean` | proved |
+| The identity channel is its own inversion | `IsInversion.id` | `Composition.lean` | proved |
+| Cor. 4.3.15, Rem. 4.3.16: almost sure section `C† → BayesLens` | `ExactLens.canonical`, `ExactLens.canonical_comp`, `ExactLens.canonical_id`, `ExactLens.forget`, `ExactLens.forget_full` | `Lens.lean` | proved |
+| Rem. 4.3.16: strong equivalence; same forward channel implies it | `ExactLens.StronglyEquiv`, `ExactLens.stronglyEquiv_of_fwd_eq` | `Lens.lean` | proved |
+| Rem. 4.3.17: in finite support, inversions are equal over the support | `IsInversion.almostEq` (the equality is on the support) | `Inversion.lean` | proved |
+
+### Sanity instances
+
+| Statement | Lean name | File |
+|---|---|---|
+| Two distinct inversions exist, so almost-equality cannot be improved to equality | `not_unique_example` | `Composition.lean` |
+| Noisy channel on `Bool` with a fair prior: posterior is `3/4`, not the prior | `noisy_posterior`, `noisy_posterior_ne_prior` | `Examples.lean` |
+| Theorem 4.3.14 on `noisy ≫ noisy`, equal at every observation | `noisy_comp_two_step` | `Examples.lean` |
+
+## Not formalized
+
+| Item | Reason |
+|---|---|
+| Thesis Ch. 2 and 3 (basic category theory, algebraic connectomics, circuits, polynomial functors) | Background and neuroscience-specific constructions. Out of scope. |
+| Sec. 4.1.3–4.1.5 (density functions, s-finite kernels, quasi-Borel spaces) | Measure-theoretic settings. `DStoch` is the discrete case, which Smithe 2020 proves directly (Section 5.1). Out of scope. |
+| Sec. 4.2 (general indexed categories, the Grothendieck construction) | We use only the one instance `Stat`, defined by hand. Out of scope. |
+| Smithe 2020 Def. 4.3, Prop. 4.2, Def. 4.7: optic form via coends and the Yoneda embedding; mixed lenses | The Grothendieck form (above) is the thesis's own Definition 4.3.8. Not formalized. |
+| Prop. 4.3.11, Rem. 4.3.18: the monoidal structure of `BayesLens`, and non-monoidality of `†` | Not formalized. |
+| Def. 4.3.19, Prop. 4.3.20 (Smithe 2020 Sec. 6): lens laws (GetPut and others) | Not formalized. |
+| Ch. 5 (statistical games, copy-composition, free energy, Laplace) | See `Games.lean` if present; the chain rule for relative entropy, lax sections, copy-composition and Laplace approximations are not formalized. |
+| Ch. 6 (open dynamical systems, coalgebra, cilia) | Different subject (dynamics, polynomial functors). Out of scope. |
+| Ch. 7 (approximate inference doctrines, predictive coding, Hebb–Laplace) | Builds on Ch. 5 and Gaussian channels. Out of scope. |
+| Ch. 8, Appendix A | Future directions and multicategory background. Out of scope. |
+
+## Shared code and bridges
+
+This folder imports `Common/DStoch.lean` only. See `Bridges/STATUS.md` for the bridges to other
+papers.
