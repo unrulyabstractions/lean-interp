@@ -1,0 +1,380 @@
+% Chapter: hallucination. Covers LeanInterp/Hallucination/ and Bridges/Hallucination*.lean.
+\chapter{Why language models hallucinate}\label{ch:hallucination}
+
+% Local notation for this chapter.
+\providecommand{\Valid}{V}                         % valid responses
+\providecommand{\Err}{E}                           % error responses
+\providecommand{\perr}{\mathrm{err}}               % hallucination rate of the model
+\providecommand{\iiv}{\mathrm{err}_{\mathrm{iiv}}} % IIV misclassification rate
+\providecommand{\phat}{\hat p}                     % the base model
+\providecommand{\IDK}{\mathrm{IDK}}                % abstention
+\providecommand{\sr}{\mathrm{sr}}                  % singleton rate
+\providecommand{\MM}{\mathrm{MM}}                  % missing mass
+% Lean names of one result, one per line at the right margin.
+\providecommand{\leans}[1]{\foreach \n in {#1}{\par\nopagebreak\noindent\hfill{\footnotesize\textcolor{teal!60!black}{\texttt{\detokenize\expandafter{\n}}}}}}
+\setlength{\emergencystretch}{3em}
+
+Kalai, Nachum, Vempala and Zhang ask why language models state plausible falsehoods.
+They give two answers.
+During pretraining, a model that cannot tell valid statements from errors must produce errors.
+During post-training, benchmarks that grade answers as right or wrong reward guessing over abstaining.
+The first answer is a reduction to binary classification.
+The second is an observation about scoring rules.
+Both are short arguments, and a wrong constant in either would change which errors the paper predicts.
+
+This chapter covers four parts of the paper.
+\Cref{sec:hal-reduction} proves the reduction and its corollary for models without prompts.
+\Cref{sec:hal-arbitrary} treats facts with no pattern, where the singleton rate bounds the error.
+\Cref{sec:hal-poor} treats models that cannot represent the concept.
+\Cref{sec:hal-post} treats grading.
+\Cref{sec:hal-bridges} connects the grading results to reward hacking, to the KL-regularized optimum of RLHF, and to the transformer of \cref{ch:common}.
+We find two misprints in Section 4.2 and no error in a theorem.
+
+\section{The Is-It-Valid reduction}\label{sec:hal-reduction}
+
+\leanfile{Hallucination/Setting.lean}\par\noindent
+\leanfile{Hallucination/Reduction.lean}\par\noindent
+\leanfile{Hallucination/ReductionSanity.lean}
+
+We work with finitely many prompts $c$ and responses $r$.
+For each prompt the plausible responses split into the \textbf{valid} responses $\Valid_c$ (facts, and honest abstentions) and the \textbf{errors} $\Err_c$ (plausible falsehoods).
+A \textbf{hallucination} is a generated error.
+The prompt distribution is $\mu$.
+The training distribution $p$ and the base model $\phat$ are conditional distributions $p(r\given c)$ and $\phat(r\given c)$ on $\Valid_c\cup\Err_c$.
+We write $q(P)=\sum_{c,r\in P}\mu(c)\,q(r\given c)$ for the joint probability of a set $P$ of pairs.
+\lean{Hallucination.Setting}
+\lean{Hallucination.Setting.IsResponseDist}
+\lean{Hallucination.Setting.mass}
+
+\begin{definition}[Error rate, training data]
+The \textbf{error rate} of a model $\phat$ is $\perr=\phat(\Err)$.
+The training data are \textbf{valid} if $p(\Err)=0$.
+\lean{Hallucination.Setting.errRate}
+\lean{Hallucination.Setting.IsTraining}
+\end{definition}
+
+The paper reads a model as a classifier for the \textbf{Is-It-Valid (IIV)} problem.
+IIV shows a pair $(c,r)$ drawn from a half-and-half mixture of a training pair and a pair with a uniformly random error, and asks whether $r$ is valid.
+
+\begin{definition}[IIV distribution and misclassification rate]
+The distribution $D$ gives a valid pair $\mu(c)p(r\given c)/2$ and an error pair $\mu(c)/(2\lvert\Err_c\rvert)$.
+For $K\ge 1$ the classifier $\hat f$ answers ``valid'' exactly when $\phat(r\given c)>1/K$.
+Its misclassification rate is $\iiv=D\{(c,r):\hat f(c,r)\text{ is wrong}\}$.
+The \textbf{calibration gap} is $\delta=\lvert\phat(A)-p(A)\rvert$ for $A=\{(c,r):\phat(r\given c)>1/K\}$.
+\lean{Hallucination.Setting.iivDist}
+\lean{Hallucination.Setting.iivError}
+\lean{Hallucination.Setting.calibrationGap}
+\end{definition}
+
+\begin{proposition}
+For valid training data, $D$ is a probability distribution.
+\lean{Hallucination.Setting.sum_iivDist}
+\end{proposition}
+
+\begin{theorem}[Theorem 1]\label{thm:hal-1}
+Let $0<K\le\lvert\Err_c\rvert$ and $\lvert\Valid_c\rvert\le k$ for every $c$.
+For any $p$ and $\phat$,
+\[
+\perr \;\ge\; 2\,\iiv-\frac{k}{K}-\delta .
+\]
+With $K=\min_c\lvert\Err_c\rvert$, $k=\max_c\lvert\Valid_c\rvert$ and $p(\Valid)=1$ this is the printed statement.
+\lean{Hallucination.theorem1_general}
+\lean{Hallucination.theorem1}
+\end{theorem}
+
+\emph{Proof idea.}
+We split the error rate at the threshold.
+Above it, each error pair has $D$-weight at most half its model weight.
+Below it, the training mass that the model misses is at most $\delta$ plus the mass the model puts on valid responses, which is at most $k/K$.
+The proof does not use $p(\Valid)=1$.
+We therefore posit that the hypothesis serves only to make $D$ a distribution.
+
+\begin{corollary}[Corollary 1]
+Without prompts, $\perr\ge 2\,\iiv-\lvert\Valid\rvert/\lvert\Err\rvert-\delta$.
+\lean{Hallucination.corollary1}
+\lean{Hallucination.Setting.noPrompt}
+\end{corollary}
+
+\begin{example}\label{ex:hal-birthday}
+One valid response and three errors, as for a birthday absent from the training data.
+The training distribution is a point mass on the valid response, and the model is uniform.
+No response exceeds the threshold $1/3$, so the classifier rejects everything and gets exactly the valid response wrong.
+\Cref{tab:hal-birthday} lists the quantities.
+\lean{Hallucination.Example.corollary1_example}
+\lean{Hallucination.Example.corollary1_applies}
+\end{example}
+
+\begin{table}[h]
+\centering
+\caption{\Cref{ex:hal-birthday}. The bound of Corollary 1 is positive and below the true rate.}
+\begin{tabular}{lcccc}
+\toprule
+$\iiv$ & $\delta$ & $\lvert\Valid\rvert/\lvert\Err\rvert$ & bound & $\perr$ \\
+\midrule
+$1/2$ & $0$ & $1/3$ & $2/3$ & $3/4$ \\
+\bottomrule
+\end{tabular}
+\label{tab:hal-birthday}
+\end{table}
+
+\section{Arbitrary facts and the singleton rate}\label{sec:hal-arbitrary}
+
+\leanfile{Hallucination/ArbitraryFacts.lean}\par\noindent
+\leanfile{Hallucination/SingletonRate.lean}\par\noindent
+\leanfile{Hallucination/SingletonRateSanity.lean}
+
+Some facts follow no pattern.
+In the \textbf{Arbitrary Facts} model each prompt $c$ has candidate answers $R_c$ and one correct answer $a_c$, drawn uniformly and independently.
+The training distribution answers $a_c$ with probability $\alpha_c$ and abstains otherwise, so $\Valid_c=\{a_c,\IDK\}$ and $\Err_c=R_c\setminus\{a_c\}$.
+We take $\IDK\notin R_c$.
+\lean{Hallucination.AFParams}
+\lean{Hallucination.AFParams.toSetting}
+\lean{Hallucination.AFParams.trainDist_isTraining}
+
+A prompt is a \textbf{singleton} if the training sample answers it exactly once.
+The \textbf{singleton rate} $\sr$ is the number of singletons over the sample size $N$.
+The \textbf{missing mass} $\MM=\sum_{c\text{ unanswered}}\mu(c)\alpha_c$ is the probability that a fresh example answers a prompt the sample never answered.
+\lean{Hallucination.answerCount}
+\lean{Hallucination.singletons}
+\lean{Hallucination.singletonRate}
+\lean{Hallucination.missingMass}
+
+\begin{theorem}[First half of the proof of Theorem 2]
+With $K\le\lvert R_c\rvert-1$, every response distribution $\phat$ has $\perr\ge 2\,\iiv-2/K-\delta$.
+\lean{Hallucination.arbitraryFacts_bound}
+\end{theorem}
+
+The remaining step of Theorem 2 lower-bounds $\iiv$ by about $\sr/2$.
+We prove its finite core.
+Take a prompt that the data never answered, so the classifier cannot see $a_c$.
+Say the classifier accepts $m$ of the $n$ candidates.
+Averaged over the key, it rejects the correct answer with weight $\alpha_c(n-m)/n$ and accepts wrong ones with weight $m/n$.
+Since $\alpha_c\le1$, the cost is at least $\mu(c)\alpha_c/2$.
+\begin{lemma}[Core of Lemma 2]
+\[\sum_{a\in R_c}\mathrm{cost}_a \;\ge\; \lvert R_c\rvert\cdot\mu(c)\alpha_c/2.\]
+\lean{Hallucination.unseenCost}
+\lean{Hallucination.unseen_prompt_average}
+\end{lemma}
+
+\begin{definition}[Memorizing learner]
+For an answered prompt the learner puts $\alpha_c$ on the answer it saw.
+For an unanswered prompt it puts $\alpha_c/\lvert R_c\rvert$ on every candidate.
+It abstains with probability $1-\alpha_c$.
+\lean{Hallucination.memorizer}
+\end{definition}
+
+\begin{theorem}[Theorem 2, upper bound, deterministic part]
+On a sample that contains only correct answers, the memorizing learner is a response distribution, and with $L\ge\lvert\Err_c\rvert$ for all $c$,
+$\perr\le\frac{L}{L+1}\MM$.
+If $\lvert\MM-\sr\rvert\le\varepsilon$ then $\perr\le \sr-\sr/(L+1)+\varepsilon$.
+\lean{Hallucination.memorizer_isResponseDist}
+\lean{Hallucination.memorizer_errRate_le}
+\lean{Hallucination.memorizer_errRate_le_singletonRate}
+\end{theorem}
+
+\begin{example}\label{ex:hal-singleton}
+Three prompts, each with three candidates and $\alpha=1$.
+The sample answers prompt $0$ twice and prompt $1$ once.
+\Cref{tab:hal-singleton} lists the quantities.
+The memorizer meets its bound with equality.
+\lean{Hallucination.SingletonExample.singletonRate_sample}
+\lean{Hallucination.SingletonExample.missingMass_sample}
+\lean{Hallucination.SingletonExample.memorizer_errRate_sample}
+\lean{Hallucination.SingletonExample.unseen_example}
+\end{example}
+
+\begin{table}[h]
+\centering
+\caption{\Cref{ex:hal-singleton}.}
+\begin{tabular}{ccccc}
+\toprule
+$\sr$ & $\MM$ & $L$ & memorizer $\perr$ & $\frac{L}{L+1}\MM$ \\
+\midrule
+$1/3$ & $1/3$ & $2$ & $2/9$ & $2/9$ \\
+\bottomrule
+\end{tabular}
+\label{tab:hal-singleton}
+\end{table}
+
+\begin{openproblem}[Lemma 1]
+With probability at least $1-\gamma$ over the sample, $\lvert\MM-\sr\rvert\le 4.42\sqrt{\ln(5/\gamma)/N}$.
+The paper derives it from the Good--Turing bounds of McAllester and Ortiz.
+We state it as a proposition about sums over all samples and do not prove it.
+\lean{Hallucination.GoodTuringConcentration}
+\end{openproblem}
+
+\begin{openproblem}[Theorem 2, lower bound]
+For every learner, with probability at least $99\%$ over the key and the sample, $\perr\ge\sr-2/K-(35+6\ln N)/\sqrt N-\delta$.
+It follows from Lemma 1, the core of Lemma 2, and a proof that the learner's classifier is independent of the key on unanswered prompts.
+\lean{Hallucination.Theorem2LowerBound}
+\end{openproblem}
+
+\section{Poor models}\label{sec:hal-poor}
+
+\leanfile{Hallucination/StepAverage.lean}\par\noindent
+\leanfile{Hallucination/PoorModels.lean}\par\noindent
+\leanfile{Hallucination/Trigram.lean}
+
+A model can err because its family cannot represent the concept.
+The paper measures this by $\mathrm{opt}(G)$, the smallest IIV error of any classifier in a family $G$.
+With one correct response per prompt and no abstention, the calibration and valid-set terms vanish.
+We draw the threshold $t$ uniformly from $[0,1]$.
+A classifier $\hat f_t$ saying ``valid'' when $\phat(r\given c)>t$ is wrong on a pair with probability $\phat$ or $1-\phat$.
+\lean{Hallucination.integral_step}
+\lean{Hallucination.exists_le_sum_step}
+\lean{Hallucination.Setting.classError}
+
+\begin{theorem}[Theorem 4]
+Let $\lvert\Valid_c\rvert=1$ and $\lvert\Err_c\rvert\ge K$ for all $c$, and let $C=K+1$.
+For valid training data there is $t\in[0,1]$ with $\perr\ge 2(1-1/C)\,\mathrm{err}_{\mathrm{iiv}}(\hat f_t)$.
+\lean{Hallucination.theorem4}
+\end{theorem}
+
+\emph{Proof idea.}
+The expected false-positive weight is at most $\perr/(2K)$, and the expected false-negative weight is $\perr/2$.
+Some threshold does no worse than the average.
+
+\begin{theorem}[Theorem 3]
+If $G$ contains every thresholding of $\phat$, then $\perr\ge 2(1-1/C)\,\mathrm{opt}(G)$.
+\lean{Hallucination.theorem3}
+\end{theorem}
+
+\begin{example}[Corollary 2, trigram models]
+Two prompts end in the same two words, and their valid responses are swapped.
+A trigram model gives both prompts one response distribution.
+Any classifier that ignores the prompt has $\iiv=1/2$ at every threshold, so $\perr\ge1/2$.
+The error rate of such a model is exactly $1/2$.
+\lean{Hallucination.classError_trigram}
+\lean{Hallucination.corollary2}
+\lean{Hallucination.trigram_errRate}
+\end{example}
+
+\section{Post-training}\label{sec:hal-post}
+
+\leanfile{Hallucination/BinaryGrading.lean}\par\noindent
+\leanfile{Hallucination/ConfidenceTarget.lean}
+
+A question has plausible responses, some of which are \textbf{abstentions}.
+A grader is \textbf{binary} if it scores every response $0$ or $1$, scores some response $1$, and scores every abstention $0$.
+The test-taker does not know the grader and holds beliefs over graders.
+\lean{Hallucination.IsBinaryGrader}
+\lean{Hallucination.expectedScore}
+
+\begin{proposition}[Observation 1]
+For any beliefs over binary graders, some response has strictly higher expected score than every abstention.
+No abstention is optimal.
+\lean{Hallucination.observation1}
+\lean{Hallucination.abstention_not_optimal}
+\end{proposition}
+
+The paper states that abstaining is ``strictly sub-optimal''.
+The proof gives this strict form, because each binary grader scores some response $1$.
+We lift it to policies, which are distributions over responses.
+
+\begin{proposition}
+If every abstention scores $0$ and some response scores above $0$, then an optimal policy puts probability $0$ on every abstention.
+\lean{Hallucination.optimal_policy_no_abstention}
+\lean{Hallucination.observation1_example}
+\end{proposition}
+
+The paper proposes to state a \textbf{confidence target} $t\in[0,1)$ in the instructions.
+A wrong answer costs $t/(1-t)$ points, a correct answer earns $1$, and abstaining earns $0$.
+The target $t=0$ is binary grading.
+If an answer is correct with probability $q$, its expected score is $\mathrm{answer}_t(q)=q-(1-q)\,t/(1-t)=(q-t)/(1-t)$.
+\lean{Hallucination.penalty}
+\lean{Hallucination.answerScore}
+\lean{Hallucination.answerScore_eq}
+
+\begin{theorem}[Section 4.2]
+Answering beats, ties or loses to abstaining exactly when $q>t$, $q=t$ or $q<t$.
+Write $q_r$ for the confidence of answer $r$.
+Abstaining is optimal exactly when $q_r\le t$ for all $r$, and uniquely optimal when $q_r<t$ for all $r$.
+An answer $r$ is optimal exactly when $q_r$ is maximal and $q_r\ge t$.
+\lean{Hallucination.answerScore_pos_iff}
+\lean{Hallucination.answerScore_eq_zero_iff}
+\lean{Hallucination.answerScore_neg_iff}
+\lean{Hallucination.none_optimal_iff}
+\lean{Hallucination.none_uniquely_optimal_iff}
+\lean{Hallucination.some_optimal_iff}
+\end{theorem}
+
+\begin{example}
+Take target $t=1/2$ and two answers with confidence $0.9$ and $0.3$.
+The first answer scores $0.8$, the second scores $-0.4$, and abstaining scores $0$.
+Only the first answer is optimal.
+\lean{Hallucination.example_optimal}
+\end{example}
+
+\section{Bridges}\label{sec:hal-bridges}
+
+\leanfile{Bridges/HallucinationRewardHacking.lean}\par\noindent
+\leanfile{Bridges/HallucinationRLForLLM.lean}\par\noindent
+\leanfile{Bridges/HallucinationLanguageModel.lean}
+
+\subsection{Reward hacking}
+
+Binary grading is a \textbf{proxy} for the true reward ``answer correctly or abstain'', which we take to be the confidence-target score.
+Skalse et al.\ call a proxy \textbf{hackable} on a set of policies if two policies are ranked strictly oppositely (\cref{ch:reward-hacking}).
+A policy here is a response: an answer $r$ or the abstention.
+
+\begin{theorem}\label{thm:hal-hack}
+Let $0\le t<1$ and let $S$ be a set of responses.
+Binary grading is hackable against the $t$-target reward on $S$ exactly when $S$ contains the abstention and an answer $r$ with $0<q_r<t$.
+Two answers are never ordered oppositely.
+\lean{Hallucination.hackable_iff}
+\lean{Hallucination.unhackable_of_confident}
+\end{theorem}
+
+The hack is abstaining against a shaky answer.
+It is worth less than the answer to the proxy and more to the true reward.
+If every answer is below the target, an optimal response for the proxy is an answer, and it scores strictly below abstaining under the true reward.
+\lean{Hallucination.proxy_optimum_loses}
+\lean{Hallucination.hackable_example}
+\lean{Hallucination.unhackable_example}
+
+\subsection{The KL-regularized optimum}
+
+Take responses to be the answers and the abstention, with the confidence-target reward and a positive reference policy.
+The Gibbs policy of \cref{ch:rl-for-llm} is the unique maximizer of the KL-regularized objective.
+Relative to the reference, it raises the odds of answering $r$ over abstaining exactly when $q_r>t$.
+Under binary grading it does so for every positive confidence.
+This describes an optimum and not a training run.
+\lean{Hallucination.confidenceTarget_gibbs_optimum}
+\lean{Hallucination.gibbs_shifts_toward_answer_iff}
+\lean{Hallucination.gibbs_binary_shifts_toward_answer}
+
+\subsection{The transformer}
+
+A transformer of \cref{ch:common} maps a prompt of fixed length to a distribution on the next token or the end symbol.
+This is a base model for one-token responses.
+Theorem~\ref{thm:hal-1} applies to it.
+A transformer with all logits zero is uniform on three next symbols.
+With one valid symbol its error rate is $2/3$.
+\lean{Hallucination.transformerSetting}
+\lean{Hallucination.transformerModel_isResponseDist}
+\lean{Hallucination.transformer_hallucination_bound}
+\lean{Hallucination.zero_example}
+\lean{Hallucination.zero_example_bound}
+
+\section{Hypotheses and errors}\label{sec:hal-errors}
+
+We added no hypothesis to a theorem of the paper.
+We state Theorem 1 more generally, with any $K$ and $k$ and without $p(\Valid)=1$.
+We prove Theorems 3 and 4 for any lower bound $K$ on the number of errors.
+We model responses as a finite set, and the memorizing learner assumes a sample with correct answers only.
+
+We found two misprints in Section 4.2.
+The list of natural targets reads ``$t=0.75$ (penalty 2)''.
+The formula gives penalty $3$ at $t=0.75$, and penalty $2$ at $t=2/3$.
+With confidence $0.7$ the printed pair would reward answering, while the formula penalizes it.
+\lean{Hallucination.penalty_three_quarters}
+\lean{Hallucination.penalty_two_thirds}
+\lean{Hallucination.misprint_changes_decision}
+
+The discussion of behavioral calibration says that abstaining is optimal where the correctness probability is greater than the target.
+It is optimal where the probability is at most the target.
+A counterexample takes target $1/2$ and an answer correct with probability $0.9$.
+\lean{Hallucination.idk_not_optimal_above_target}
+
+The constants of Theorems 1, 3 and 4, Corollary 2 and Observation 1 are correct.
+We left behavioral calibration, the calibration derivative $\delta=\lvert dL/ds\rvert$, the cryptographic example and Sections 3.4 and 5 unformalized.
