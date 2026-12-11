@@ -28,9 +28,11 @@ Main declarations:
 
 * `visitCount`, `surrogate`, `surrogate_eq_ratio_form`.
 * `value_sub_surrogate`: the exact identity above.
-* `l1_stateDistribution_sub_le`: the visit distributions drift at most linearly in time.
+* `l1_pow_sub_le`: the state distributions of two close chains drift at most linearly in time.
+* `l1_visitCount_sub_le`: so the visit counts differ by at most `α γ / (1 - γ)²`.
+* `abs_policyAdvantage_le`: the surrogate's per-state term is at most `ε α`.
 * `trust_region_bound`: the bound.
-* `trust_region_sanity`: the bound holds with a nonzero gap in a two-state chain.
+* `trust_region_sanity`: the bound holds in a two-state chain whose policies have different returns.
 -/
 
 open Finset Matrix Filter
@@ -271,7 +273,7 @@ theorem l1_visitCount_sub_le {μ : S → ℝ} (hμ : IsProbabilityVector μ)
     _ = α * (M.discount / (1 - M.discount) ^ 2) := by
         rw [tsum_mul_left, tsum_coe_mul_geometric_of_norm_lt_one hnorm]
 
-/-- **The trust-region bound** (Schulman et al., TRPO, 2015, Theorem 1; Achiam et al., 2017). If
+/-- **The trust-region bound** (Schulman et al., TRPO, 2015, Theorem 1; cf. Achiam et al.). If
 the advantages of `π` are at most `ε` in absolute value and `π'` differs from `π` by at most `α`
 in `ℓ¹` in every state, then
 `|J(π') - L_π(π')| ≤ γ ε α² / (1 - γ)²`.

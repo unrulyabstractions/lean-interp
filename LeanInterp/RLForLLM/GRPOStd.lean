@@ -23,9 +23,9 @@ estimator then follows the **rank** of the rewards, not their size. The response
 reward gets no push at all.
 
 Conventions. The standard deviation is the population one, `√((1/G) ∑ (Rᵢ - mean)²)`. A sample
-standard deviation differs by a positive constant, which changes nothing in the argument.
+standard deviation differs by a positive constant factor (informal remark; not formalized).
 In Lean `x / 0 = 0`, so a group with equal rewards has zero advantages. This matches GRPO, which
-divides by `std + ε` and gets advantages near `0` there.
+divides by `std + ε` and gets advantages exactly `0` there, since the numerator is `0`.
 
 Main declarations:
 
@@ -160,8 +160,9 @@ theorem stdGrpo_not_proportional :
   linarith
 
 /-- **Contrast: in the same example the leave-one-out estimate is exactly unbiased.** Its
-expectation is the true gradient `(-11/9, -8/9, 19/9)`, which is not zero. So the example meets
-the hypotheses of `loo_unbiased`, and only the standard-deviation step causes the bias. -/
+expectation is the true gradient `(-11/9, -8/9, 19/9)`. The mean-centered advantage is a rescaling
+of the leave-one-out one (`meanAdvantage_eq_scaled_loo`), so the bias of `stdGrpo_expectation`
+comes from dividing by the standard deviation. -/
 theorem loo_example (k : Fin 3) :
     groupExpectation exampleLaw
         (gradientEstimator looAdvantage exampleReward (uniformScore k) : (Fin 2 → Fin 3) → ℝ)
