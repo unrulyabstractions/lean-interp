@@ -656,3 +656,24 @@ are in `Bridges.CategoricalLyapunovRobbinsSiegmund`.
 | `ValueIterationOptics.ParaLens` is a parametrised lens with port `(P, 1)` | `tdParaLensEquiv` | `CategoricalCyberneticsValueIteration.lean` | proved |
 | `StochOptic` as an optic of sets | none | none | analogy: forward pass lives in `Kl(Dist)`, a mixed optic |
 | Bayesian lenses as optics of sets | none | none | analogy: backward map indexed by a prior and carrying channels |
+
+
+## Categorical Lyapunov theory and gradient descent
+
+`Ames` is Ames, Moeller and Tabuada, *Categorical Lyapunov Theory I* (arXiv 2502.15276),
+Section 4.2, as formalized in `CategoricalLyapunov/Discrete.lean`. The gradient is Mathlib's
+`gradient`, the one `GradientLearning.ParaMap.learner` uses.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| On `ℝ`, `∇L(w) = a (w − w*)` for `L(w) = (a/2)(w − w*)²`; the step `F(w) = w − η ∇L(w)` fixes `w*` and multiplies `w − w*` by `1 − η a` and `L` by `(1 − η a)²` | `gradient_quadLoss`, `gdStep_wstar`, `iterate_gdStep_sub`, `quadLoss_gdStep` | `CategoricalLyapunovGradient.lean` | proved |
+| For `a > 0`, the loss is an Ames discrete Lyapunov function at `w*` (squeeze `r ↦ (a/2) r²` on both sides) exactly when `0 ≤ η a ≤ 2` | `lossNN_lyapunov`, `lossNN_lyapunov_iff` | `CategoricalLyapunovGradient.lean` | proved |
+| Hence `w*` is stable, pointwise and in the categorical `metricSetting`, and the loss is a categorical Lyapunov morphism | `gdStep_stable`, `gdStep_isStable`, `lossNN_lyapunovMorphism` | `CategoricalLyapunovGradient.lean` | proved |
+| For `0 < η a < 2` the loss drops strictly at every `w ≠ w*` | `quadLoss_gdStep_lt` | `CategoricalLyapunovGradient.lean` | proved |
+| For `η a > 2` the minimum is not stable, so no Lyapunov function exists (the step-size bound cannot be dropped) | `not_discreteStable_of_two_lt`, `no_lyapunov_of_two_lt` | `CategoricalLyapunovGradient.lean` | proved |
+| `a = 2`, `η = 1/4`, `w* = 3`: from `0` the step lands at `3/2` and the loss drops from `9` to `9/4`; with `η = 2` it overshoots to `12`, the loss rises to `81`, and `3` is not stable | `example_hyps`, `example_step`, `example_loss_drops`, `example_stable`, `example_large_step` | `CategoricalLyapunovGradient.lean` | sanity check |
+| In a real inner product space, for symmetric `A`, `∇ ½⟪x − x*, A (x − x*)⟫ = A (x − x*)`, and one step changes the loss by `−η ‖u‖² + (η²/2)⟪u, A u⟫` with `u = A (x − x*)` | `hasGradientAt_quadFormLoss`, `quadFormLoss_gdStepE` | `CategoricalLyapunovGradientEuclid.lean` | proved |
+| For symmetric `A` with Rayleigh bounds `m ‖v‖² ≤ ⟪v, A v⟫ ≤ M ‖v‖²`, `m > 0`, and `0 ≤ η`, `η M ≤ 2`: the loss is an Ames Lyapunov function at `x*` and `x*` is stable (pointwise and categorical); strict decrease for `0 < η`, `η M < 2`; `M = ‖A‖` always works | `lossE_lyapunov`, `gdStepE_stable`, `gdStepE_isStable`, `quadFormLoss_gdStepE_lt`, `rayleigh_le_opNorm` | `CategoricalLyapunovGradientEuclid.lean` | proved, with the Rayleigh bounds `m`, `M` as hypotheses in place of "positive definite" and `λmax` |
+| `A v = v + ⟪u, v⟫ u` with `‖u‖ = 1` has Rayleigh bounds `1` and `2`; on `ℝ²` with `u = e₁` it is not a multiple of the identity, and with `η = 1/4` one step from `e₁` drops the loss from `1` to `1/4` | `rankOne_bounds`, `rankOne_example`, `rankOne_unitR2_not_scalar`, `example_R2` | `CategoricalLyapunovGradientEuclid.lean` | sanity check |
+| In finite dimension, a symmetric positive definite `A` has Rayleigh bounds `m = λmin > 0` and `M = λmax` | none | none | open: not proved here; the theorems take `m` and `M` as hypotheses |
+| The sharp converse in higher dimension (`η λmax > 2` makes `x*` unstable) | none | none | open: proved only on `ℝ` |

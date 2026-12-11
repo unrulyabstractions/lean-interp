@@ -51,6 +51,8 @@ import LeanInterp.Bridges.CategoricalCyberneticsFSTLearner
 import LeanInterp.Bridges.CategoricalCyberneticsParaCell
 import LeanInterp.Bridges.CategoricalCyberneticsParaMap
 import LeanInterp.Bridges.CategoricalCyberneticsValueIteration
+import LeanInterp.Bridges.CategoricalLyapunovGradient
+import LeanInterp.Bridges.CategoricalLyapunovGradientEuclid
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -189,4 +191,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   `...ValueIteration`: the
   `Para` of gradient-based learning and the lenses of value iteration are instances of the
   `Para` and the lenses of Capucci et al.; the comparison from Fong et al. is not faithful.
+* `CategoricalLyapunovGradient` (with `...Euclid`): gradient descent on a quadratic loss has the
+  loss as a discrete Lyapunov function of Ames et al.'s Categorical Lyapunov Theory, so the
+  minimum is stable; on the line this holds exactly when `0 ≤ η a ≤ 2`, and for `η a > 2` the
+  minimum is not stable.
 -/
