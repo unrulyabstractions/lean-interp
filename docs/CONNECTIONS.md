@@ -26,6 +26,7 @@ graph LR
   LM["Transformer<br/>(Common.LanguageModel)"]
   RL["RLForLLM"]
   RH["RewardHacking"]
+  HO["Homogenization<br/>(Rios-Sialer)"]
   EX["External libraries<br/>(AI4SLT, RL theory, TorchLean)"]
 
   W --- |WanderingsGeiger*| G
@@ -46,6 +47,11 @@ graph LR
   RL --- |RewardHackingOccupancy| RH
   RH --- |Everitt diagrams| G
   EX --- |ExternalSLT| G
+  HO --- |HomogenizationGeneration, Magnitude| BV
+  HO --- |HomogenizationTilt, RLHF*| RL
+  HO --- |HomogenizationWanderings| W
+  HO --- |HomogenizationEstimator| EX
+  HO -.- |analogy| RH
   EX --- |ExternalTorchLean| RL
 ```
 
@@ -97,11 +103,25 @@ stream, and a softmax readout.
 | Stochastic approximation | Robbins-Siegmund convergence under Robbins-Monro step sizes, ported from Zhang's library. | `ExternalRLTheory.lean` |
 | TorchLean | Our value function is the fixed point of TorchLean's Bellman operator. TorchLean's terminal states are not finite MDPs. | `ExternalTorchLean.lean` |
 
+### Homogenization
+
+`Homogenization` is Rios-Sialer, *The Homogenization Problem in LLMs*. Its default behavior is an
+average of scores, so it meets the language model, the Gibbs policy and the sampling bounds.
+
+| Bridge | Headline | File |
+|---|---|---|
+| Bradley and Vigneaux, generation | The default behavior of a text is the average of the defaults of its children, so it is a martingale along decoding. The toy tree of Fig. B.14 checks exactly. | `HomogenizationGeneration.lean` |
+| Bradley and Vigneaux, diversity | The paper's `exp H` is the order-one Hill number, the `t → 1` limit of the Tsallis-based Hill numbers. Magnitude is `#T` plus a sum of Hill-number deficits. | `HomogenizationMagnitude.lean` |
+| RL for language models, xeno-reproduction | Reweighting by `exp(β ∂)` is a Gibbs tilt. The mean stray reward rises with `β`. The deviance from the reoriented default need not. | `HomogenizationTilt.lean` |
+| RL for language models, mode collapse | KL-regularized RLHF homogenizes only as `β → 0`, and only when the behavior is constant on the reward's argmax set. Policy entropy need not fall monotonically in `β`. | `HomogenizationRLHF*.lean` |
+| Wanderings | The mean and max statistics of faithfulness residuals are the default behaviors of types `(1,1)` and `(∞,1)`. They agree exactly when the deviance is zero. | `HomogenizationWanderings.lean` |
+| Sampling theory | Eq. 9 is unbiased and Hoeffding gives `2n exp(-2 N ε²)` over `n` axes. A plug-in deviance is biased. | `HomogenizationEstimator.lean` |
+
 ### Analogies we did not prove
 
 Some links are analogies, not theorems. `Bridges/STATUS.md` lists each one as such. Examples are
 circuit tracing in Equation 7.13 of Wanderings, which needs an assumed feature factorization, and
-the link between Wanderings' faithfulness gaps and reward hackability.
+the link between Wanderings' faithfulness gaps and reward hackability. Another is the contrast between desired and harmful homogenization (Section 5) and a proxy versus a true reward in `RewardHacking`. Leinster and Cobbold's similarity-sensitive diversity and the Leinster-Meckes theorem relate to magnitude, and we prove no precise link.
 
 ## Shared code
 

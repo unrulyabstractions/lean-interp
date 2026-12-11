@@ -51,6 +51,39 @@ Every file builds with no `sorry` and no new axiom.
 | Nurse trunk satisfies the hypotheses of the entropy bounds | `nurseTrunk_effectiveAxes_bounds` | `Examples.lean` | sanity check |
 | Appendix B.3.3, consistency `⟨B_K⟩ = 1` when `E[∂_K] → 0` | `expectedDeviance_eq_zero_of_default_eq_one`, `zero_deviance_not_consistent` | `AppendixB.lean` | proved; converse is a counterexample (gap 7) |
 | Appendix B.7.5, default far from every sample splits the samples | `exists_samples_on_both_sides` | `AppendixB.lean` | proved on one axis |
+| Eqs. B.11 to B.13, escort power mean; `(1,1)` is the mean, `(1,0)` the average | `escortMean`, `escortMean_one_one`, `escortMean_one_zero` | `Escort.lean` | defined, proved |
+| `r → ∞` gives the mode; `q → ∞` gives the maximum | `tendsto_escortMean_one_atTop`, `tendsto_powerMean_atTop` | `Escort.lean` | proved for a unique mode, resp. a maximizer on the support |
+| Non-unique mode; `q → -∞` with `r = ∞`; Rényi deviance (Eqs. B.14 to B.17) | none | none | stated, open |
+| Plug-in deviance is biased (gap 6) | `plugInDeviance_expectation`, `plugIn_biased`, `plugIn_fair_coin` | `PlugIn.lean` | proved for a binary axis and `N = 2`: half of the true value; general `N` open |
+| Eq. A.9 and Eq. 9, estimator unbiased, rate | see Shared code and bridges | `Bridges/HomogenizationEstimator.lean` | proved |
+| Appendix A.6 to A.8, xeno-reproduction | see Shared code and bridges | `Bridges/HomogenizationTilt.lean` | proved, with a counterexample |
+| Not formalized | Eqs. A.1 to A.5 scores `ρ_b, ρ_s, ρ_d, γ_c, ρ_χ` as numbers; Table B.1 and Table A.1 data (empirical); B.5 forking magnitudes (sampled); B.7 current, sink and dominant axis (definitions only, prose) | none | out of scope |
+
+## Shared code and bridges
+
+Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Tsallis, KL),
+`RLForLLM/Gibbs`, `TextMagnitude` (language models, Proposition 3.10), `Bridges/ExternalSLT`
+(Hoeffding) and `Wanderings` statistics. Nothing is redefined. Bridge rows are in
+`LeanInterp/Bridges/STATUS.md`. Each is labelled below.
+
+| Bridge | Lean names | Label |
+|---|---|---|
+| Default behavior is a martingale along Bradley-Vigneaux decoding | `textDefault_tower`, `textDefault_terminal`, `expectedDeviance_terminal`, `FigB14.*` | theorem |
+| `exp H` is the order-one Hill number | `hillNumber_eq_tsallis`, `tendsto_hillNumber_one`, `tendsto_hillNumber_profile` | theorem |
+| Magnitude as `#T` plus Hill-number deficits | `magnitudeFunction_eq_card_add_sum_hill` | theorem (Proposition 3.10 rescaled) |
+| Leinster-Cobbold diversity and Leinster-Meckes | none | analogy, not proved |
+| Tilting preserves support; mean stray reward rises with `β` | `tiltMean_mono`, `tiltMean_strictMono`, `strayReward_mean_strictMono` | theorem |
+| Deviance from the reoriented default can fall under tilting | `reoriented_deviance_not_mono` | counterexample (clarifies a gap, not an error) |
+| Eq. A.6 is the unique maximizer of the KL-regularized score | `poolPolicy_isUniqueMaximizer` | theorem |
+| RLHF homogenizes as `β → 0` when `B` is constant on the argmax set | `tendsto_gibbsPolicy_argmax`, `gibbs_homogenizes`, `limit_expectedDeviance_eq_zero_iff`, `tendsto_profileEntropy_gibbs` | theorem |
+| At fixed `β > 0` there is no exact homogenization | `expectedDeviance_gibbs_eq_zero_iff` | theorem |
+| Policy entropy need not fall as `β` falls | `entropy_not_monotone_in_beta` | counterexample (the paper does not claim monotonicity) |
+| Eq. 9 unbiased, Hoeffding, union bound, sample size | `integral_estimatedDefault`, `estimatedDefault_deviation_le`, `estimatedDefault_supDeviation_le`, `estimatedDefault_confidence`, `estimatedDefault_rate` | theorem |
+| Wanderings mean and max are default behaviors `(1,1)`, `(∞,1)` | `meanStatistic_eq_defaultBehavior`, `maxStatistic_eq_maxOverSupport`, `mean_eq_max_iff_expectedDeviance_eq_zero`, `expectedDeviance_le_two_mul_gap` | theorem |
+| Desired against harmful homogenization and proxy against true reward (`RewardHacking`) | none | analogy |
+
+Import depth: the core folder is at most 8 local modules deep. The bridges reach 10 (the
+estimator, through `ExternalSLT`).
 
 ## Gaps and ambiguities
 
@@ -80,7 +113,16 @@ Every file builds with no `sorry` and no new axiom.
 7. **Consistency in the limit (B.3.3).** "`⟨B_K⟩ = 1` when `E[∂_K] → 0`" reads as an implication
    from the second to the first, which is false (`zero_deviance_not_consistent`). Reading:
    consistency is `⟨B_K⟩ = 1`, and it implies `E[∂_K] = 0`.
-8. **Dimension zero.** Eq. 8 divides by `√dim`. We use `n > 0` where it matters, and Lean's
+8. **Which deviance rises under reweighting (A.7, A.8, Table A.1).** The stray reward `r_χ` is
+   measured from the base default, and its mean rises with `β` (theorem). The column `E[∂]` of
+   Table A.1 is measured from each row's reoriented default and can fall. The paper reports the
+   turn-over itself. Reading: Appendix A's "increases expected deviance" means the stray reward.
+9. **Mode collapse and RLHF (Section 8).** Homogenization symptoms follow from KL-regularized
+   RLHF only as `β → 0` and only when `B` is constant on the reward's argmax set. Policy entropy
+   need not fall monotonically (counterexample).
+10. **Estimator rate.** "The `1/√N` rate" holds per axis. We prove the explicit width
+   `√(ln(2n/δ)/(2N))` over `n` axes.
+11. **Dimension zero.** Eq. 8 divides by `√dim`. We use `n > 0` where it matters, and Lean's
    `x / 0 = 0` otherwise.
 
 ## Honesty notes

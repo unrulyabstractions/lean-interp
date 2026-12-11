@@ -10,6 +10,7 @@
 \providecommand{\prof}{\bar B}                             % behavior profile
 \providecommand{\Resp}{\mathcal{Y}}                        % finite set of responses
 \providecommand{\Hill}{\mathrm{Hill}}                      % Hill number
+\providecommand{\piref}{\pi_{\mathrm{ref}}}                  % reference model
 \setlength{\emergencystretch}{3em}
 
 Language models reproduce the biases of their training data and then amplify them.
@@ -489,7 +490,127 @@ The two statistics agree when the residuals are homogeneous.
 Two interventions with residuals $0$ and $1$ give mean $\tfrac12$, maximum $1$ and $\E[\dev]=\tfrac12$.
 \lean{Bridges.two_arm_example}
 
-%BRIDGES-TILT-PLACEHOLDER
+\section{Xeno-reproduction as exponential tilting}\label{sec:hom-tilt}
+
+\leanfile{Bridges/HomogenizationTilt.lean}
+
+Appendix A.2 reorients decoding by reweighting trajectories with their deviance.
+The \textbf{stray reward} of a response is its deviance, $r_\chi(y)=\dev(y\given x_p)$ (Eq.~A.7).
+The reweighted model is
+\[
+  P_t(y)\;\propto\;P(y)\,e^{t\,r_\chi(y)}\qquad(\text{Eq.~A.8, with }t=\beta_r).
+\]
+This is the Gibbs policy of the chapter on reinforcement learning with the reward $r_\chi$ and temperature $1/t$.
+\lean{Bridges.tilt}
+
+\begin{theorem}[Tilting moves mass but not support]\label{thm:hom-tilt-support}
+If $P(y)=0$ then $P_t(y)=0$.
+An axis that no response of positive probability scores cannot move under any tilt.
+\lean{Bridges.tilt_eq_zero_of_eq_zero}
+\lean{Bridges.sum_tilt_mul_eq_zero}
+\end{theorem}
+
+This explains the root arm of Table~A.1.
+No sampled trajectory scores the same-sex axis, so reweighting cannot raise it.
+
+\begin{theorem}[The mean stray reward rises with the tilt]\label{thm:hom-tilt-mono}
+For a probability vector $P$ and a reward $r$, the tilted mean $\E_{P_t}[r]$ is nondecreasing in $t$.
+It is strictly increasing when two responses of positive probability have different reward.
+In particular the mean stray reward, measured from the default of the base model, rises with $t$.
+\lean{Bridges.tiltMean_mono}
+\lean{Bridges.tiltMean_strictMono}
+\lean{Bridges.strayReward_mean_mono}
+\lean{Bridges.strayReward_mean_strictMono}
+\end{theorem}
+\begin{proof}
+The difference of two tilted means is a double sum of terms $(r_y-r_z)(e^{t_2r_y+t_1r_z}-e^{t_2r_z+t_1r_y})$, and each term is nonnegative.
+\end{proof}
+
+The paper's tables report a second quantity.
+The column $\E[\dev]$ of Table~A.1 measures deviance from each row's reoriented default.
+That quantity need not rise.
+\begin{counterexample}[Deviance from the reoriented default can fall]\label{cex:hom-reoriented}
+Take a binary axis with $P(1)=\tfrac1{10}$ and stray reward $0.9$ on score $1$ and $0.1$ on score $0$.
+Tilt by the factor $e^{0.8t}=729$.
+The tilted share is $P_t(1)=81/82$.
+The mean stray reward rises from $9/50$ to $73/82$.
+The expected deviance from the reoriented default falls from $9/50$ to $81/3362$.
+The paper reports the same turn-over in Table~A.1.
+This counterexample clarifies which quantity is monotone and does not contradict the paper.
+\lean{Bridges.reoriented_deviance_not_mono}
+\end{counterexample}
+
+Equation~A.6 draws an intervention $w$ from a finite pool with probability proportional to $e^{\tau\rho_\chi(w)}$.
+
+\begin{proposition}[Eq.~A.6 is a KL-regularized optimum]
+The pool distribution $\pi(w)\propto e^{\tau\rho_\chi(w)}$ is the unique maximizer of $\E_\pi[\rho_\chi]-\tau^{-1}\KL{\pi}{\text{uniform}}$.
+\lean{Bridges.poolPolicy_isUniqueMaximizer}
+\lean{Bridges.tilt_uniform_eq_poolPolicy}
+\end{proposition}
+
+\section{When does RLHF homogenize?}\label{sec:hom-rlhf}
+
+\leanfile{Bridges/HomogenizationRLHF.lean}
+
+Section~8 says that alignment can collapse modes we wanted to keep.
+We state exactly when KL-regularized RLHF produces the symptoms of Section~\ref{sec:hom-symptoms}.
+Let $\piref$ be a reference model with full support on a finite set of responses and $r$ a reward.
+Let $\pi^*_\beta\propto\piref\,e^{r/\beta}$ be the Gibbs optimum.
+Let $A$ be the set of responses that maximize $r$.
+
+\begin{theorem}[RLHF homogenizes as $\beta\to0$]\label{thm:hom-rlhf}
+As $\beta\to0^+$, $\pi^*_\beta$ tends to $\piref$ conditioned on $A$.
+The default behavior tends to the mean of $\Beh$ over this conditioned law.
+Suppose $\Beh$ is constant, equal to $b$, on $A$.
+Then $\dflt{\pi^*_\beta}\to b$, $\E[\dev]\to0$ and $\Var[\dev]\to0$, where each deviance is measured from the moving default.
+\lean{Bridges.tendsto_gibbsPolicy_argmax}
+\lean{Bridges.tendsto_defaultBehavior_gibbs}
+\lean{Bridges.tendsto_expectedDeviance_gibbs}
+\lean{Bridges.gibbs_homogenizes}
+\end{theorem}
+\begin{proof}
+Responses outside $A$ lose weight like $e^{-c/\beta}$.
+The deviance is continuous in the default, and Eq.~16 follows from Eq.~15 by Proposition~\ref{prop:hom-var}.
+\end{proof}
+
+The hypothesis on $\Beh$ is sharp.
+\begin{proposition}[The limit of ${\E[\dev]}$]
+The limit of $\E[\dev]$ equals $0$ exactly when $\Beh$ is constant on $A$.
+\lean{Bridges.limit_expectedDeviance_eq_zero_iff}
+\end{proposition}
+
+Equation~14 needs more.
+The profile entropy of $\pi^*_\beta$ tends to the entropy of the profile of the limiting default.
+It is $0$ exactly when that default has one nonzero axis.
+\lean{Bridges.tendsto_profileEntropy_gibbs}
+\lean{Bridges.profileEntropy_eq_zero_iff}
+
+\begin{proposition}[No exact homogenization at a positive $\beta$]
+For every $\beta>0$ and every reward, $\E[\dev]=0$ under $\pi^*_\beta$ exactly when $\Beh$ is constant on all responses.
+\lean{Bridges.expectedDeviance_gibbs_eq_zero_iff}
+\end{proposition}
+
+So KL-regularized RLHF homogenizes in the limit $\beta\to0$, and only along axes that the reward fixes.
+At a positive $\beta$ the policy keeps the full support of the reference.
+The paper's Section~8 reading of mode collapse as a loss of policy entropy needs care.
+\begin{counterexample}[Entropy need not fall as $\beta$ falls]
+Take the reference $(0.99,0.01)$ and the reward $(0,1)$.
+At $\beta_0=1/\ln 99$ the policy is $(\tfrac12,\tfrac12)$, with entropy $\ln2$.
+At $\beta_1=1/\ln 11>\beta_0$ it is $(0.9,0.1)$, with smaller entropy.
+Lowering $\beta$ from $\beta_1$ to $\beta_0$ raises the entropy.
+As $\beta\to0^+$ the entropy tends to that of the reference conditioned on $A$, which is $0$ when $A$ is a single response.
+The paper does not claim monotone entropy.
+\lean{Bridges.entropy_not_monotone_in_beta}
+\lean{Bridges.tendsto_shannonEntropy_gibbs}
+\lean{Bridges.shannonEntropy_limit_unique_argmax}
+\end{counterexample}
+
+\subsection{Desired and harmful homogenization}
+
+Section~5 separates desired homogenization, such as driving a toxicity score to zero, from harmful homogenization.
+This resembles the distinction in reward hacking between a proxy and a true objective.
+We state it as an analogy and prove no link.
+
 
 \section{Gaps and proposed readings}\label{sec:hom-gaps}
 
