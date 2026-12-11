@@ -7,6 +7,8 @@ import LeanInterp.ValueIterationOptics.Optimality
 import LeanInterp.ValueIterationOptics.OptimalValue
 import LeanInterp.ValueIterationOptics.Affinity
 import LeanInterp.ValueIterationOptics.Gridworld
+import LeanInterp.ValueIterationOptics.QLearning
+import LeanInterp.ValueIterationOptics.TDTargets
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

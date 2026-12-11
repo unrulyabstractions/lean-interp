@@ -38,6 +38,19 @@ free-convex-set case of `Conv(∆(M) ⊗ ℝ, ℝ)`.
 | Sanity: chain has `V* = (1, 2)`, strictly above `(2/3, 4/3)` | `chain_optimalValue`, `chain_value_lt_optimalValue` | `OptimalValue.lean` | proved |
 | Every `K(ℓ)` is affine in `V`; the optimality operator is not (concrete form of HS2 Sec. 5: policy improvement is not `K` of an optic) | `StochOptic.costate_isAffine`, `chain_optimalityOperator_not_affine`, `chain_not_costate` | `Affinity.lean` | proved on the two-state chain; the paper's currying argument is not formalized |
 | Example 5 (gridworld), one value-improvement step computed exactly | `gridworld_value_improvement` | `Gridworld.lean` | proved |
+| State-action optic `λ ; π : S × A ⟶ S × A`, flipped order (HS Sec. 5); `K(λ ; π)(q) = λ # π # q` | `stateActionOptic`, `qBackup`, `costate_stateActionOptic` | `QLearning.lean` | proved |
+| `Q^π` of `Common.MDP` is the fixed point of the Q-backup (`qValue_eq_reward_add_next`) | `qBackup_qValue` | `QLearning.lean` | proved |
+| **The `n`-fold state-action composite converges to `FiniteMDP.qValue`**, any start | `qValueIterationOptic`, `costate_qValueIterationOptic`, `tendsto_qValueIteration` | `QLearning.lean` | proved |
+| Fused state-action step with greedy `π` closes to `r + β ∑ P max_{a'} q` (HS Sec. 5) | `qGreedyPolicy`, `greedyQOptic`, `qOptimalityOperator`, `costate_greedyQOptic` | `QLearning.lean` | proved |
+| `Q* = q_{V*}` is a fixed point; `maxₐ Q*(s, a) = V*(s)`; greedy composite converges to `Q*` | `optimalQValue`, `qOptimalityOperator_optimalQValue`, `qMax_optimalQValue`, `greedyQChain`, `tendsto_greedyQChain` | `QLearning.lean` | proved |
+| Sanity: chain `Q^π = (1/3, 2/3, 4/3, 5/3)`, `Q* = (1/2, 1, 3/2, 2)` checked as a fixed point by hand | `chain_qValue`, `chain_qValueIteration`, `chain_qOptimalityOperator_fixed`, `chain_optimalQValue` | `QLearning.lean` | proved |
+| **Q-learning is sampled state-action value iteration**: `E_{s'}[r + β max q(s', ·)]` is the greedy optic's costate (HS Sec. 5) | `qLearningTarget`, `expectation_qLearningTarget` | `TDTargets.lean` | proved |
+| SARSA and Expected SARSA targets average to `K(λ ; π)(q)` (HS2 Ex. 2.1) | `sarsaTarget`, `expectedSarsaTarget`, `expectation_sarsaTarget`, `expectation_expectedSarsaTarget`, `expectation_expectation_sarsaTarget` | `TDTargets.lean` | proved |
+| TD update `q(s, a) ← (1 - α) q(s, a) + α G`; `α = 1` replaces, `α = 0` keeps; exact target at a fixed point keeps the table for every `α` | `tdUpdate`, `tdUpdate_one`, `tdUpdate_zero`, `tdUpdate_fixedPoint`, `tdUpdate_expected_qLearning_optimalQValue`, `tdUpdate_expected_sarsa_qValue` | `TDTargets.lean` | proved |
+| SARSA Bellman operator as a parametrised lens, `Υ = S × A × ℝ × S × A`, `K`-image `(s, a, r + γ Q(s', a'))` (HS2 Sec. 5.1) | `ParaLens`, `SarsaSample`, `sarsaLens`, `costate_sarsaLens`, `applyTarget_costate_sarsaLens` | `TDTargets.lean` | proved |
+| Q-learning target as a parametrised lens closed by the curried table | `QLearningSample`, `qLearningLens`, `costate_qLearningLens` | `TDTargets.lean` | proved; our encoding, the paper gives a lens only for SARSA |
+| Harmonic steps `1 / (n + 1)` meet the step-size hypotheses of Robbins-Siegmund | `harmonicStepSize_robbinsSiegmund`, `ae_tendsto_zero_of_harmonic`, `harmonic_almostSupermartingale_example` | `TDTargets.lean` | proved; step sizes only, no convergence of Q-learning |
+| Sanity: one Q-learning target, one TD update and one SARSA lens image on the chain | `chain_qLearningTarget`, `chain_tdUpdate`, `chain_tdUpdate_fixed`, `chain_costate_sarsaLens` | `TDTargets.lean` | proved |
 
 ## Findings
 
@@ -61,3 +74,15 @@ a different answer from the printed one under the paper's own rules.
 * **Typographical slip, Section 5.** The Q-learning update is printed
   `q'(x', a) = (1 - α) q(x, a) + α (r + β max q(x', a'))`. The updated entry must be `(x, a)`:
   the right side averages the old value at `(x, a)` with the target. Not a result; no Lean item.
+
+**Q-learning and TD targets: hypotheses and not formalized.**
+
+* HS Section 5 treats a deterministic process. We state it for the stochastic optics of Section
+  4.3, which contain it. The TD update changes the entry `(x, a)` the sample visits (see the
+  Section 5 slip under Findings).
+* Not formalized: convergence of Q-learning or SARSA. That needs every pair visited infinitely
+  often, bounded reward noise, and the almost-supermartingale inequality for the error of the
+  asynchronous update. We only check the step-size hypotheses of Robbins-Siegmund.
+* Not formalized: `n`-SARSA, the off-policy behaviour and target policies of HS2 Example 2.2 and
+  Section 6, and the cotangent-vector reading of `S × A × ℝ` in HS2 Section 5.1. They have no
+  precise statement in the papers and stay analogies.
