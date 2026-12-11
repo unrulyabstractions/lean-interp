@@ -63,3 +63,163 @@ All names below are in `Bridges.TextMagnitudeWanderings` unless qualified.
 | Top-1 (Eq. 7.5) cannot separate two different language models that the text metric separates | `top1_cannot_separate` | `TextMagnitudeWanderings.lean` | counterexample (stop probabilities `0.6` and `0.7`) |
 | The slope of magnitude at `t = 1` (Eq. 12) is `∑_x (ln (#A + 1) - D(p_x ‖ u))`; it is at most `#(ob M \ T(⊥)) ln (#A + 1)`, with equality exactly for uniform next-symbol distributions | `hasDerivAt_magnitudeFunction_one_klDiv`, `deriv_magnitudeFunction_one_le`, `deriv_magnitudeFunction_one_eq_max_iff` | `TextMagnitudeWanderings.lean` | proved, with the random model as a sanity check |
 | Jensen-Shannon (Wanderings Section 6) is the `t → 1` limit of the Tsallis gap `H_t(m) - (H_t(p) + H_t(q)) / 2` | `tendsto_tsallisGap_jsDivergence` | `TextMagnitudeWanderings.lean` | proved, with a sanity check |
+
+
+## Lorenz and Tull and Wanderings (compositional abstraction)
+
+`L-T` is Lorenz and Tull, *Causal and Compositional Abstraction* (arXiv:2602.16612), formalized
+in `LeanInterp/CompositionalAbstraction`. `Wanderings` is as above. The files are in
+`CompositionalWanderings/`. Every row marked proved has a complete Lean proof, with no
+placeholder proofs and no new axioms. No claim is left open.
+
+### Reading guide
+
+Both papers draw the same square. A low-level process and a high-level process are compared by
+"run low, then translate" against "translate, then run high". L-T ask the square to commute
+(Equation (15)). Wanderings allow a 2-cell, the **gap**, in the square and measure its size
+(Section 6). The bridge makes this precise in two directions.
+
+Read the files in `CompositionalWanderings/` in this order.
+
+1. `Basic.lean`. Thin and codiscrete categories, and Lawvere metrics that separate points.
+   A **codiscrete** category has exactly one arrow between any two objects, so a gap always
+   exists and only its size carries information. A **discrete** category has only identity
+   arrows, so a gap exists only when the square commutes.
+2. `Consistency.lean`. From L-T to Wanderings. Any family of L-T consistency obligations (a
+   **case** is a pair of answers that must agree) gives a Wanderings interpretation between two
+   ideal explanations. The target answers at the low level, the proxy at the high level, and
+   both transports are `τ`. Downward abstractions give one case per high-level query, upward
+   abstractions one case per pair `(q_L, ω q_L)`.
+3. `Approximate.lean`. The size of the observation gap of that interpretation is a
+   **consistency defect**: the largest distance between `τ(f_L l)` and `f_H(τ l)`.
+4. `Composition.lean`. The bridge respects L-T's Proposition 17 and Wanderings' Equation 7.15.
+5. `Shape.lean`. From Wanderings to L-T. An explanation is an L-T model of the shape
+   signature in `Cat`, and a strict interpretation with epic transports is an L-T downward and
+   component-level abstraction.
+6. `ShapeExamples.lean`. Examples that separate the frameworks.
+
+The per-query bridge (items 2 to 4) works in L-T's deterministic semantics `C = Type`. The
+shape-level bridge (item 5) works in `C = Cat`.
+
+### Bridge claims
+
+Status words: **proved** (a theorem or a construction that typechecks), **sanity check** (a
+small theorem on a concrete model that shows the hypotheses of a proved row can be met).
+
+#### From L-T to Wanderings
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Equation (15) in `Type` is pointwise equality `τ(f_L l) = f_H(τ l)` | `consistent_iff_forall`, `Obligations.consistent_iff_forall` | `Consistency.lean` | proved |
+| A family of L-T obligations gives a Wanderings interpretation (Figure 7) with transports `τ` | `Obligations`, `Obligations.targetExplanation`, `.proxyExplanation`, `.idealInterpretation`, `.interpretation`, `.mechanismInterpretation` | `Consistency.lean` | proved (a construction) |
+| The mechanism square and the observation square commute exactly when the obligations hold | `Obligations.mechanism_comm_iff`, `Obligations.observation_comm_iff` | `Consistency.lean` | proved |
+| Perfect observational transport (Eq. 5.17) exactly when the obligations hold | `Obligations.perfectTransport_iff` | `Consistency.lean` | proved |
+| For thin proxy categories, strict (all gaps identities) is the same as perfect transport | `Interpretation.isStrict_iff_perfectTransport` | `Basic.lean` | proved |
+| The interpretation is strict exactly when the obligations hold | `Obligations.isStrict_iff` | `Consistency.lean` | proved |
+| A type alignment with a query map is a downward abstraction (Def. 15) exactly when its interpretation is strict | `queryObligations`, `isStrict_iff_downward`, `downwardOfIsStrict` | `Consistency.lean` | proved |
+| A downward abstraction gives a strict interpretation | `downwardObligations`, `downward_isStrict` | `Consistency.lean` | proved |
+| An upward abstraction (Def. 16) gives a strict interpretation; every high-level query occurs in a case | `upwardObligations`, `upward_isStrict`, `upward_cases_cover` | `Consistency.lean` | proved |
+| In the discrete encoding a mechanism gap exists exactly when the obligations hold | `Obligations.nonempty_discreteGap_iff` | `Consistency.lean` | proved |
+| L-T's toy abstraction gives a strict interpretation; the reading "count is nonzero" does not | `ToyExample.count_isStrict`, `ToyExample.atLeastOne_not_isStrict` | `Approximate.lean` | sanity check |
+
+#### From Wanderings back to L-T
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| The shape `𝒮` is an L-T signature, and an explanation is an L-T model of it in `Cat` | `shapeSignature`, `explanationModel` | `Shape.lean` | proved (a construction) |
+| The L-T functor of that model is the Wanderings diagram (Eqs. 5.4, 5.5) | `explanationModel_functor` | `Shape.lean` | proved |
+| `Cat` is a copy-discard category in which every functor is deterministic | `catCopyDiscard` | `Shape.lean` | proved (an instance from Mathlib's Cartesian structure) |
+| Equation (15) at every generating arrow is the same as perfect transport (Eq. 5.17) | `transportComponents`, `transportAlignment`, `consistent_iff_perfectTransport` | `Shape.lean` | proved |
+| A strict interpretation with epic transports is a downward abstraction (Def. 15) | `PerfectTransport.toDownward` | `Shape.lean` | proved |
+| Its natural transformation of Def. 15 is the natural transformation of Eq. 5.17 | `toDownward_natTrans` | `Shape.lean` | proved |
+| The same interpretation is a component-level abstraction (Def. 46) with structure functor the identity of the shape, and Prop. 47 gives back the transports | `explanationAbstractModel`, `PerfectTransport.toComponent`, `toComponent_toDownward_tau` | `Shape.lean` | proved |
+| A strict interpretation whose transports are all negation is a downward and a component-level abstraction with non-identity `τ` | `NegationExample.perfect`, `.epi`, `.downward`, `.downward_tau_input_ne_id`, `.component`, `.component_toDownward_tau_input_ne_id` | `ShapeExamples.lean` | sanity check |
+
+#### Approximate abstraction
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| The consistency defect is Wanderings' size `‖φ𝕐‖` of the observation gap | `Obligations.outputMetric`, `Obligations.defect` | `Approximate.lean` | proved (a definition, by construction equal to the size) |
+| The defect, spelled out as a supremum over cases and inputs | `Obligations.outputMetric_dist_case`, `.dist_le_defect`, `.defect_le_iff`, `.defect_eq_iSup` | `Approximate.lean` | proved |
+| Consistent obligations have defect zero, for any metrics | `Obligations.defect_eq_zero_of_consistent`, `QueryAlignment.defect_ofDownward` | `Approximate.lean`, `Composition.lean` | proved |
+| Zero defect means exact abstraction, when the metrics separate points | `Obligations.defect_eq_zero_iff`, `Obligations.isStrict_iff_defect_eq_zero`, `QueryAlignment.toDownward` | `Approximate.lean`, `Composition.lean` | proved |
+| Separation cannot be dropped: a blind metric gives defect zero to an inconsistent pair | `BlindExample.blindMetric_not_separates`, `BlindExample.defect_zero_not_downward` | `Approximate.lean` | proved |
+| The shift alignment on real numbers is strict exactly when there is no shift | `ShiftExample.shiftAlignment_defect`, `ShiftExample.realMetric_separates`, `ShiftExample.shift_isStrict_iff` | `Composition.lean` | sanity check |
+
+#### Composition
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Query alignments (Def. 15 without consistency) compose as in Prop. 17 | `QueryAlignment`, `QueryAlignment.comp`, `QueryAlignment.ofDownward_comp`, `QueryAlignment.id` | `Composition.lean` | proved |
+| The mechanism interpretation of a composite is the composite of mechanism interpretations (Prop. 17 against Eq. 7.15) | `QueryAlignment.alongObligations`, `QueryAlignment.mechanismInterpretation_comp` | `Composition.lean` | proved |
+| The identity alignment gives the identity interpretation | `QueryAlignment.mechanismInterpretation_id` | `Composition.lean` | proved |
+| Defects add up: `defect(A ∘ B) ≤ L · defect(A) + defect(B)` when every `τ'_Y` is `L`-Lipschitz | `QueryAlignment.defect_comp_le`, `QueryAlignment.defect_along_le` | `Composition.lean` | proved |
+| The bound is attained, with both defects `1` and composite defect `2` | `ShiftExample.lipschitz_one`, `ShiftExample.comp_defect`, `ShiftExample.defect_comp_attained` | `Composition.lean` | sanity check |
+| "Naturality on generators suffices": Wanderings' `strictTransformation` equals L-T's `liftNatTrans` | `strictTransformation_eq_liftNatTrans` | `Shape.lean` | proved |
+| Component-level abstraction (L-T Section 6) against generator-wise transformations (Eq. 5.12) | `PerfectTransport.toComponent` | `Shape.lean` | proved for structure functor the identity; see difference 4 |
+
+#### Oplax transformations
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| With thin proxy categories every gap is determined by its endpoints, so the oplax 2-cells of footnote 32 carry nothing beyond Eq. 5.17 | `Interpretation.isStrict_iff_perfectTransport` | `Basic.lean` | proved |
+| In L-T's discrete world a gap is a proof of Eq. (15): it exists only when the square commutes | `Obligations.nonempty_discreteGap_iff` | `Consistency.lean` | proved |
+| An upward abstraction gives a strict interpretation, not a lax one | `upward_isStrict` | `Consistency.lean` | proved |
+
+### Hypotheses we added
+
+* **The semantics category is `Type` for the per-query bridge.** L-T allow any copy-discard
+  category `C`. The interpretation needs the values of each type as a set, so the files
+  `Consistency.lean`, `Approximate.lean` and `Composition.lean` take `C = Type`, the
+  deterministic semantics of L-T's Section 5. The shape-level bridge takes `C = Cat`.
+* **Codiscrete data categories.** The interpretation of a family of obligations uses
+  codiscrete input and observation categories, as Wanderings does for its production model,
+  and a discrete index category. With discrete data categories the gap would exist only for
+  consistent obligations (`nonempty_discreteGap_iff`).
+* **The index category is the set of low-level inputs.** L-T have no index category. We take
+  one case per obligation and low-level input. The target evaluates at the input, the proxy at
+  its image under `τ`.
+* **Metrics separate points** for "zero defect means exact" (`defect_eq_zero_iff`). The
+  hypothesis is needed (`BlindExample`).
+* **Outputs of different cases are infinitely far apart** in the glued metric
+  `LawvereMetric.sigma`. Every gap compares outputs of the same case, so this choice does not
+  affect any defect.
+* **Epic transports** for `PerfectTransport.toDownward` and `PerfectTransport.toComponent`.
+  L-T's Definition 14 asks for it; Wanderings does not (`NonEpicExample`).
+* **A Lipschitz constant for the second abstraction map** in `defect_comp_le`. Without it the
+  first defect can be stretched without bound.
+
+### Differences between the frameworks
+
+1. **Gaps against equations.** L-T work in a 1-category: two processes are equal or not.
+   Wanderings work in `Cat`, where a gap is a natural transformation with a size. Through the
+   discrete encoding every gap is a proof of Eq. (15) (`nonempty_discreteGap_iff`). Through the
+   codiscrete encoding every gap exists, and its size is a consistency defect. An approximate
+   abstraction (defect `ε > 0`) has no counterpart in L-T.
+2. **Surjective transports.** L-T require every `τ_X` to be epic (Definition 14). Wanderings
+   ask nothing of the transports. `NonEpicExample` gives a strict interpretation whose input
+   transport sends one input to `true` inside the Booleans. It is not epic in `Cat`, so it is no
+   L-T type alignment (`NonEpicExample.pickTrue_not_epi`, `NonEpicExample.not_all_epi`).
+3. **The shared index category.** Wanderings fix the index category `ℐ`: every interpretation
+   is the identity at the apex (Equation 5.12). L-T allow any epic `τ` on every type.
+   `MovingApexExample.downward` is an L-T downward abstraction between two explanation models
+   whose component at the apex negates the cases. No transformation of Equation 5.12 has these
+   components (`MovingApexExample.no_generatorTransformation`).
+4. **The shape is fixed.** L-T's component-level abstraction carries a functor `π^S` between
+   structure categories, which may send one high-level box to a composite low-level diagram.
+   A Wanderings interpretation compares two diagrams of the same shape. So interpretations
+   match the component-level abstractions whose structure functor is the identity of the shape
+   (`PerfectTransport.toComponent`), and only those whose gaps are identities.
+5. **Oplax.** Footnote 32 makes interpretations oplax transformations. L-T have no lax or
+   oplax abstraction: their semantics category has no 2-cells. Upward abstractions are not a
+   lax version of downward ones. They are strict on their own cases (`upward_isStrict`), and
+   L-T's Proposition 78 writes them as spans of strict downward abstractions. When the proxy's
+   categories are thin, as in both encodings, the oplax 2-cells are forced and an interpretation
+   is strict exactly when its squares commute (`Interpretation.isStrict_iff_perfectTransport`).
+
+### Import depth
+
+The longest chain of local imports from `LeanInterp.Bridges` has 10 modules:
+`Bridges`, `Bridges.CompositionalWanderings`, `.Composition`, `.Approximate`,
+`CompositionalAbstraction.Examples.Toy`, `CompositionalAbstraction.Abstraction`,
+`.Abstraction.Sharp`, `.Abstraction.Basic`, `.Model`, `.Semantics`.

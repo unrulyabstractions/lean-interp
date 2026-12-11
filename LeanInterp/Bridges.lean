@@ -3,6 +3,7 @@ import LeanInterp.Bridges.WanderingsGeigerInterchange
 import LeanInterp.Bridges.WanderingsGeigerApprox
 import LeanInterp.Bridges.WanderingsGeigerAblation
 import LeanInterp.Bridges.TextMagnitudeWanderings
+import LeanInterp.Bridges.CompositionalWanderings
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -30,4 +31,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   which gaps can be measured, and the semantic distance of Section 6 is that metric reversed;
   top-1 is nearest-neighbour search in it; the slope of magnitude at `t = 1` is a sum of KL
   deficits from uniform.
+* `CompositionalWanderings`: Lorenz and Tull's downward, upward and component-level
+  abstractions give Wanderings interpretations, strict exactly when the abstraction is exact;
+  the size of the gap is a consistency defect; explanations are Lorenz and Tull models of the
+  shape signature in `Cat`.
 -/

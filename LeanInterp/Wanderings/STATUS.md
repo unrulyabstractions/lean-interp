@@ -308,3 +308,20 @@ as `PathPasting.pathMap`, which agrees with it by definition.
   `LeanInterp/Bridges/STATUS.md`): a language model is a mechanism into Eq. 7.1's
   observations; the semantic distance of Section 6 is the text metric `-ln π(y | x)`, reversed;
   top-1 (Eq. 7.4) is nearest-neighbour search in that metric.
+
+## Bridge to Lorenz and Tull
+
+`LeanInterp/Bridges/CompositionalWanderings` connects this formalization with Lorenz and
+Tull's *Causal and Compositional Abstraction* (`LeanInterp/CompositionalAbstraction`). Its
+`STATUS.md` (`LeanInterp/Bridges/STATUS.md`) lists every claim. In short:
+
+* Every L-T downward or upward abstraction gives an interpretation (Figure 7) whose transports
+  are L-T's maps `τ`. It is strict (Equation 5.17) exactly when the abstraction is exact.
+* The size `‖φ𝕐‖` of its observation gap is a consistency defect. Size zero means exact
+  abstraction when the metric separates points, and not otherwise.
+* The bridge respects composition (Equation 7.15 against L-T's Proposition 17), and defects add
+  up along a chain.
+* An explanation is an L-T model of the shape signature in `Cat`. A strict interpretation with
+  epic transports is an L-T downward abstraction and a component-level abstraction.
+* The frameworks differ on four points: transports need not be epic here, the apex is fixed
+  here, the shape is fixed here, and the oplax 2-cells of footnote 32 have no L-T counterpart.
