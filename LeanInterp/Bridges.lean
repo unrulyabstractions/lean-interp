@@ -36,6 +36,8 @@ import LeanInterp.Bridges.HomogenizationMagnitude
 import LeanInterp.Bridges.HomogenizationEstimator
 import LeanInterp.Bridges.HomogenizationWanderings
 import LeanInterp.Bridges.HomogenizationTilt
+import LeanInterp.Bridges.HomogenizationXenoConnection
+import LeanInterp.Bridges.HomogenizationXenoExample
 import LeanInterp.Bridges.HomogenizationRLHF
 import LeanInterp.Bridges.HomogenizationRLHFEntropy
 import LeanInterp.Bridges.EnrichedLanguageMagnitude
@@ -176,6 +178,11 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   `RLForLLM` at `β = 1/t`. The mean stray reward rises with `t`. The expected deviance from the
   reoriented default need not (counterexample). Eq. A.6 is the unique maximizer of a KL-regularized
   objective.
+* `HomogenizationXenoConnection`, `HomogenizationXenoExample`: the two definitions of
+  xeno-reproduction (Eqs. A.6 and A.8) are one variational principle with different priors. The
+  trajectory level is the distribution level on point interventions, with the base model as
+  prior. The disruption score is at most the mean stray reward, strictly in an example, and it is
+  not monotone in `β` (counterexample).
 * `HomogenizationRLHF`, `HomogenizationRLHFEntropy`: as `β → 0` the RLHF optimum concentrates on the
   reward's argmax set. The homogenization symptoms (Eqs. 14 to 16) follow exactly when the behavior
   characterization is constant on that set. At every finite `β` they do not.

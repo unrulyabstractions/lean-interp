@@ -485,6 +485,30 @@ Gibbs policy `π*(y) ∝ π_ref(y) exp(r(y)/β)`. We reuse `RLForLLM.gibbsPolicy
 | Monotone decrease of the optimum's entropy as `β` falls, for a uniform reference | not attempted | | open |
 | Desired versus harmful homogenization (Section 8) is a proxy-versus-true objective distinction | none | | analogy (see the Reward hacking section; no precise link proved here) |
 
+### The two definitions of xeno-reproduction (Eqs. A.6 and A.8)
+
+The distribution level (Eq. A.6) draws an intervention `w ∝ exp(τ ρ_χ(w))`. The trajectory level
+(Eq. A.8) reweights the base model, `P(y) exp(β r_χ(y))`, with the stray reward `r_χ` (Eq. A.7).
+The disruption score `ρ_s(w) = ‖⟨B⟩(w) − ⟨B⟩(w₀)‖_θ` (Eq. A.2) uses the norm of Eq. 8, the
+dimension-normalized `ℓ2` norm. It is not orientation-weighted: the subscript `θ` only marks a
+difference of behavior vectors. The deviance (Eq. 11) uses the same norm.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| **One variational principle.** For any prior with full support on a finite set and `T > 0`, the tilt `prior · exp(T · score) / Z` is the unique maximizer of `E_q[score] − (1/T) KL(q ‖ prior)` | `xenoObjective`, `xenoObjective_tilt`, `tilt_isUniqueMaximizer` | `HomogenizationXenoConnection.lean` | proved (reuses `RLForLLM` Gibbs) |
+| Eq. A.6 is the instance with the uniform prior, score `ρ_χ`, `T = τ`: the same statement as `poolPolicy_isUniqueMaximizer` | `poolPolicy_isUniqueMaximizer_of_tilt` | `HomogenizationXenoConnection.lean` | proved |
+| Eq. A.8 is the instance with the base model as prior, score `r_χ`, `T = β`. Needs a base model with full support (not stated in the paper) | `trajectoryTilt_isUniqueMaximizer`, `trajectoryTilt_sanity` | `HomogenizationXenoConnection.lean`, `HomogenizationXenoExample.lean` | proved; sanity instance with four responses where the maximizer is not the base |
+| On the point intervention at `y` (the model that always outputs `y`), `ρ_s` is the stray reward `r_χ(y)` and the divergence `E[∂]` is `0` | `pointIntervention`, `disruptionScore`, `disruptionScore_pointIntervention`, `expectedDeviance_pointIntervention` | `HomogenizationXenoConnection.lean` | proved |
+| **Embedding.** Draw a point intervention from the tilt of the base model by `ρ_s` at `β`, then a trajectory from it: the law is Eq. A.8. The trajectory level is the distribution level on point interventions with `λ_s = 1`, `λ_b = λ_d = λ_c = 0` and the base model as prior | `trajectory_eq_pointPool` | `HomogenizationXenoConnection.lean` | proved |
+| **What changes: the prior.** Eq. A.8 equals the uniform pool policy with the same score exactly when the base model is uniform. In general the base prior is the extra score `(1/τ) log P(y \| x, w₀)` on a uniform pool | `tilt_eq_poolPolicy_iff`, `poolPolicy_add_log_prior`, `tilt_ne_poolPolicy_sanity`, `poolPolicy_add_log_prior_sanity` | `HomogenizationXenoConnection.lean`, `HomogenizationXenoExample.lean` | proved; sanity instances |
+| **Score link.** For any reweighting `Q` of the base model, `ρ_s(Q) ≤ E_Q[r_χ]` (Jensen for the norm of Eq. 8). The constant is `1`. In particular for the trajectory-level reweighting at any `β` | `rms_sum_mul_le`, `defaultBehavior_sub_eq`, `disruptionScore_le_meanStray`, `disruption_tilt_le_meanStray` | `HomogenizationXenoConnection.lean` | proved |
+| The score link is strict in a non-degenerate case: one axis, four responses, base `(1/5,1/5,1/5,2/5)`, scores `(0,1,3/4,3/8)`, `β = 8 log 2`: `ρ_s = 1/80 < 7/16 = E[r_χ]` | `four_disruption_lt_meanStray`, `four_disruption`, `four_meanStray` | `HomogenizationXenoExample.lean` | proved |
+| `ρ_s` of the trajectory-level reweighting is not monotone in `β`: in the same example it is `0` at `β = 0`, `1/80` at `β = 8 log 2`, `9/8048` at `β = 8 log 10`. The responses of highest stray reward sit on both sides of the base default | `disruption_not_monotone_in_beta` | `HomogenizationXenoExample.lean` | counterexample (meets every hypothesis of Eqs. A.2, A.7, A.8) |
+| **Divergence.** Under any `Q`, the deviance from the new default is at most stray reward plus `ρ_s`, so `E_Q[∂_Q] ≤ E_Q[r_χ] + ρ_s(Q) ≤ 2 E_Q[r_χ]` | `localDeviance_le_stray_add_disruption`, `expectedDeviance_le_two_meanStray` | `HomogenizationXenoConnection.lean` | proved |
+| **Parallel-axis identity.** `E_Q[∂_Q²] = E_Q[r_χ²] − ρ_s(Q)²` (needs one axis). With `Var[∂] = E[∂²] − E[∂]²` this writes the variance part of `ρ_d` (Eq. A.3) through the stray reward and the disruption | `meanSq_reoriented_eq`, `meanSq_reoriented_sanity` | `HomogenizationXenoConnection.lean`, `HomogenizationXenoExample.lean` | proved; sanity instance where the inequality it implies is strict |
+| Balance `ρ_b` (Eq. A.1) under the tilt | none | | no clean relation found: `ρ_b` is the entropy of the profile of the new default, and the tilt moves that profile in no fixed direction. Not formalized |
+| Constraint `γ_c` (Eq. A.4) under the tilt | none | | out of scope (depends on the chosen target, avoid and conserve characterizations) |
+
 ## Smithe (Bayesian lenses) and other papers
 
 `BayesianLenses` is Smithe, *Mathematical Foundations for a Compositional Account of the Bayesian

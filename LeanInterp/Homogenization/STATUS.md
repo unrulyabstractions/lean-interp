@@ -57,7 +57,7 @@ Every file builds with no `sorry` and no new axiom.
 | Plug-in deviance is biased (gap 6) | `plugInDeviance_expectation`, `plugIn_biased`, `plugIn_fair_coin` | `PlugIn.lean` | proved for a binary axis and `N = 2`: half of the true value; general `N` open |
 | Eq. A.9 and Eq. 9, estimator unbiased, rate | see Shared code and bridges | `Bridges/HomogenizationEstimator.lean` | proved |
 | Appendix A.6 to A.8, xeno-reproduction | see Shared code and bridges | `Bridges/HomogenizationTilt.lean` | proved, with a counterexample |
-| Not formalized | Eqs. A.1 to A.5 scores `ρ_b, ρ_s, ρ_d, γ_c, ρ_χ` as numbers; Table B.1 and Table A.1 data (empirical); B.5 forking magnitudes (sampled); B.7 current, sink and dominant axis (definitions only, prose) | none | out of scope |
+| Not formalized | Eqs. A.1, A.3 to A.5 scores `ρ_b, ρ_d, γ_c, ρ_χ` as numbers (Eq. A.2 `ρ_s` is `disruptionScore`, see Shared code and bridges); Table B.1 and Table A.1 data (empirical); B.5 forking magnitudes (sampled); B.7 current, sink and dominant axis (definitions only, prose) | none | out of scope |
 
 ## Shared code and bridges
 
@@ -75,6 +75,10 @@ Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Ts
 | Tilting preserves support; mean stray reward rises with `β` | `tiltMean_mono`, `tiltMean_strictMono`, `strayReward_mean_strictMono` | theorem |
 | Deviance from the reoriented default can fall under tilting | `reoriented_deviance_not_mono` | counterexample (clarifies a gap, not an error) |
 | Eq. A.6 is the unique maximizer of the KL-regularized score | `poolPolicy_isUniqueMaximizer` | theorem |
+| Eqs. A.6 and A.8 are one variational principle with different priors (uniform against base model) | `tilt_isUniqueMaximizer`, `poolPolicy_isUniqueMaximizer_of_tilt`, `trajectoryTilt_isUniqueMaximizer` | theorem |
+| Eq. A.8 is Eq. A.6 on the pool of point interventions, where `ρ_s` is the stray reward | `trajectory_eq_pointPool`, `disruptionScore_pointIntervention`, `tilt_eq_poolPolicy_iff` | theorem |
+| Disruption is at most the mean stray reward, `ρ_s ≤ E[r_χ]`; strict in an example; `ρ_s` not monotone in `β` | `disruptionScore_le_meanStray`, `four_disruption_lt_meanStray`, `disruption_not_monotone_in_beta` | theorem; counterexample |
+| `E_Q[∂_Q] ≤ 2 E_Q[r_χ]` and `E_Q[∂_Q²] = E_Q[r_χ²] − ρ_s²`; no clean relation for `ρ_b` | `expectedDeviance_le_two_meanStray`, `meanSq_reoriented_eq` | theorem |
 | RLHF homogenizes as `β → 0` when `B` is constant on the argmax set | `tendsto_gibbsPolicy_argmax`, `gibbs_homogenizes`, `limit_expectedDeviance_eq_zero_iff`, `tendsto_profileEntropy_gibbs` | theorem |
 | At fixed `β > 0` there is no exact homogenization | `expectedDeviance_gibbs_eq_zero_iff` | theorem |
 | Policy entropy need not fall as `β` falls | `entropy_not_monotone_in_beta` | counterexample (the paper does not claim monotonicity) |
