@@ -163,6 +163,7 @@ theorem outputExpectation_terminal {x : Text A N} (hx : x.IsTerminal) :
   rw [LanguageModel.outputExpectation, Text.terminatingStates_of_isTerminal hx, sum_singleton,
     p.prob_self, one_mul]
 
+omit [DecidableEq A] in
 /-- **Equation 6 as a Bellman equation.** For a text `x` that can grow, the expected reward of the
 output is the model's average, over the next symbol `c`, of the expected reward of the output
 from `xc`: `E_x[R] = ∑_c p(c | x) E_{xc}[R]`. The proof splits `T(x)` along the children of `x`

@@ -104,7 +104,7 @@ theorem rlhfObjective_le (hβ : 0 < β) (hx : ¬ x.IsTerminal) (p : LanguageMode
     rlhfObjective pref β R x p ≤ β * Real.log (outputPartition pref β R x) := by
   rw [rlhfObjective_eq pref β R hx p]
   exact klRegularizedObjective_le (isProbabilityVector_outputDist pref x)
-    (fun y => prob_pos pref hpref (Text.mem_terminatingStates.1 y.2).1) hβ
+    (fun y => prob_pos pref hpref (Text.mem_terminatingStates.1 y.property).1) hβ
     (isProbabilityVector_outputDist p x)
 
 include hpref in
@@ -115,7 +115,7 @@ theorem rlhfObjective_eq_max_iff (hβ : 0 < β) (hx : ¬ x.IsTerminal) (p : Lang
       outputDist p x = gibbsPolicy (outputDist pref x) (fun y => R y) β := by
   rw [rlhfObjective_eq pref β R hx p]
   exact klRegularizedObjective_eq_max_iff (isProbabilityVector_outputDist pref x)
-    (fun y => prob_pos pref hpref (Text.mem_terminatingStates.1 y.2).1) hβ
+    (fun y => prob_pos pref hpref (Text.mem_terminatingStates.1 y.property).1) hβ
     (isProbabilityVector_outputDist p x)
 
 /-! ### Sanity instance -/
@@ -147,7 +147,7 @@ theorem rlhf_sanity :
   let y₂ : (Text.root (by decide) : Text Bool 3).terminatingStates :=
     ⟨⟨[false], true, by decide⟩, Text.mem_terminatingStates.2 ⟨Text.root_le _ _, Or.inl rfl⟩⟩
   have pos : ∀ y, 0 < outputDist pref (Text.root (by decide) : Text Bool 3) y := fun y =>
-    prob_pos pref hpref (Text.mem_terminatingStates.1 y.2).1
+    prob_pos pref hpref (Text.mem_terminatingStates.1 y.property).1
   have hZ : 0 < outputPartition pref 1 R (Text.root (by decide)) :=
     partitionFunction_pos
       (fun y : (Text.root (by decide) : Text Bool 3).terminatingStates => R y) 1
