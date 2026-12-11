@@ -697,3 +697,10 @@ confidence-target score `actionScore t q` is the common reward. Binary grading i
 
 Not stated: that a training run of RL with a binary reward reaches the Gibbs optimum, and the
 extension of the language-model bridge to multi-token responses.
+## FunctorialDynamics bridges
+
+| Bridge | File | Status |
+|---|---|---|
+| MDP policy chain is a `B ℕ ⥤ DStoch` system; stationary distribution is an invariant subsystem | `FunctorialDynamicsMDP.lean` | proved |
+| `ResidualLM` is a non-autonomous system, causal masking is a natural transformation | `FunctorialDynamicsTransformer.lean` | proved |
+| Ames `DiscreteLyapunov` gives Wang `LyapunovData`, stability and convergence | `FunctorialDynamicsLyapunov.lean` | proved (forward direction only) |

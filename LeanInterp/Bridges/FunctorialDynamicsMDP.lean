@@ -24,6 +24,10 @@ What the bridge does not cover: rewards and discounting. The system is the chain
 Wang's framework has no notion of reward.
 -/
 
+-- `Common.MDP` carries `DecidableEq S` in its section variables, so every theorem here does too.
+set_option linter.unusedDecidableInType false
+set_option linter.unusedSectionVars false
+
 namespace LeanInterp.Bridges.FunctorialDynamicsMDP
 
 open CategoryTheory LeanInterp FunctorialDynamics Matrix

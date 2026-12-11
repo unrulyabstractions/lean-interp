@@ -56,6 +56,9 @@ import LeanInterp.Bridges.CategoricalLyapunovGradientEuclid
 import LeanInterp.Bridges.HallucinationRewardHacking
 import LeanInterp.Bridges.HallucinationRLForLLM
 import LeanInterp.Bridges.HallucinationLanguageModel
+import LeanInterp.Bridges.FunctorialDynamicsMDP
+import LeanInterp.Bridges.FunctorialDynamicsTransformer
+import LeanInterp.Bridges.FunctorialDynamicsLyapunov
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

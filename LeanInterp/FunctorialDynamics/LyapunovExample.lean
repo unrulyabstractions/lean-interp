@@ -42,14 +42,14 @@ def realMeasurement : MeasurementDatum Type where
   R := NNReal
   zero := TypeCat.ofHom fun _ => 0
   Index := {ε : NNReal // 0 < ε}
-  level ε := setSub (Set.Iio ε.1)
+  level ε := setSub (Set.Iio ε.val)
   le {Y} h k := ∀ y, h y ≤ k y
   le_refl _ _ := le_rfl
   le_trans h k y := (h y).trans (k y)
   le_comp := fun {Y Z} f {h k} hle y => hle (f y)
   zero_mem ε := by
     refine (factors_iff_forall_mem _ _).2 fun a => ?_
-    exact (mem_setSub _ _).2 ε.2
+    exact (mem_setSub _ _).2 ε.property
   downward ε {Y} {h k} hle hk := by
     refine (factors_iff_forall_mem _ _).2 fun y => ?_
     have := (mem_setSub _ _).1 ((factors_iff_forall_mem _ _).1 hk y)
@@ -115,7 +115,7 @@ def halvingData : LyapunovData realMeasurement halvingZero where
 theorem realMeasurement_directed (ε ε' : realMeasurement.Index) :
     ∃ ε'' : realMeasurement.Index, realMeasurement.level ε'' ≤ realMeasurement.level ε ∧
       realMeasurement.level ε'' ≤ realMeasurement.level ε' := by
-  refine ⟨⟨min ε.1 ε'.1, lt_min ε.2 ε'.2⟩, ?_, ?_⟩
+  refine ⟨⟨min ε.val ε'.val, lt_min ε.property ε'.property⟩, ?_, ?_⟩
   · refine (setSub_le_iff _ _).2 fun y hy => (mem_setSub _ _).2 ?_
     exact lt_of_lt_of_le (Set.mem_Iio.1 hy) (min_le_left _ _)
   · refine (setSub_le_iff _ _).2 fun y hy => (mem_setSub _ _).2 ?_
@@ -142,17 +142,17 @@ theorem halving_converges (x : NNReal) :
     Converges tailFilterBN halvingFilter (pt x : PUnit ⟶ halvingSystem.obj (SingleObj.star _)) := by
   refine converges_of_lyapunovDecay halvingFunction fun ε => ?_
   rw [eventually_tailFilterBN_iff]
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (x / ε.1) (one_lt_two (α := NNReal))
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (x / ε.val) (one_lt_two (α := NNReal))
   refine ⟨N, fun n hn => (factors_iff_forall_mem _ _).2 fun _ => (mem_setSub _ _).2 ?_⟩
   have hε : (0 : NNReal) < 2 ^ n := pow_pos two_pos n
   have e : @Eq NNReal (halvingSystem.map (evN n) x) (x / 2 ^ n) := halvingSystem_map n x
-  have hlt : x / 2 ^ n < ε.1 := by
+  have hlt : x / 2 ^ n < ε.val := by
     rw [div_lt_iff₀ hε]
-    rw [div_lt_iff₀ ε.2] at hN
-    calc x < 2 ^ N * ε.1 := hN
-      _ ≤ 2 ^ n * ε.1 := by gcongr; exact one_le_two
-      _ = ε.1 * 2 ^ n := mul_comm _ _
-  have hlt' : @LT.lt NNReal _ (halvingSystem.map (evN n) x) ε.1 := e ▸ hlt
+    rw [div_lt_iff₀ ε.property] at hN
+    calc x < 2 ^ N * ε.val := hN
+      _ ≤ 2 ^ n * ε.val := by gcongr; exact one_le_two
+      _ = ε.val * 2 ^ n := mul_comm _ _
+  have hlt' : @LT.lt NNReal _ (halvingSystem.map (evN n) x) ε.val := e ▸ hlt
   exact hlt'
 
 /-- **Convergence is strictly weaker than absorption.** The state `1` converges to `0` but is
@@ -163,7 +163,8 @@ theorem halving_not_absorbed :
   rw [eventuallyAbsorbed_BN_iff]
   rintro ⟨N, hN⟩
   obtain ⟨y, hy⟩ := hN N le_rfl PUnit.unit
-  have h0 : (0 : NNReal) = 1 / 2 ^ N := (show (0 : NNReal) = _ from hy).trans (halvingSystem_map N 1)
+  have h0 : (0 : NNReal) = 1 / 2 ^ N :=
+    (show (0 : NNReal) = _ from hy).trans (halvingSystem_map N 1)
   have : (1 / 2 ^ N : NNReal) ≠ 0 := by positivity
   exact this h0.symm
 

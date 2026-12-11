@@ -45,6 +45,7 @@ plain explanation, and every result cites the paper's numbering.
 | Hedges and Rodríguez Sakamoto, *Value Iteration is Optic Composition* (arXiv:2206.04547), with the Q-learning part of *Reinforcement Learning in Categorical Cybernetics* (arXiv:2404.02688) | `ValueIterationOptics` | `LeanInterp/ValueIterationOptics.lean` |
 | Mattenet, *Lyapunov theory done categorically* (PhD thesis, UCLouvain 2026; unpublished, not redistributed): Chapter 9 path-complete Lyapunov functions and extremal lifts, Chapter 2 finite sets | `LyapunovThesis` | `LeanInterp/LyapunovThesis.lean` |
 | Ames, Moeller and Tabuada, *Categorical Lyapunov Theory I: Stability of Flows* (arXiv:2502.15276), and Ames, Mattenet and Moeller, *Categorical Lyapunov Theory II: Stability of Systems* (arXiv:2505.22968): settings for stability, Lyapunov morphisms, converse theorems, systems as coalgebras | `CategoricalLyapunov` | `LeanInterp/CategoricalLyapunov.lean` |
+| Wang, *Dynamical Systems as Functorial Realisations of Abstract Evolution Shapes* (arXiv:2607.17455): systems as functors, invariant subsystems, eventuality filters, categorical Lyapunov principle | `FunctorialDynamics` | `LeanInterp/FunctorialDynamics.lean` |
 
 | Ghani, *A Category Theoretic Approach to Compositional Approximation in Game Theory* (arXiv:2509.20932) | `ApproximateGames` | `LeanInterp/ApproximateGames.lean` |
 

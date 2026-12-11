@@ -1,0 +1,245 @@
+% Chapter: functorial-dynamics. Covers LeanInterp/FunctorialDynamics/ and Bridges/FunctorialDynamics*.lean.
+\chapter{Dynamical systems as functors}\label{ch:functorial-dynamics}
+
+% Local notation for this chapter.
+\providecommand{\Bnat}{\mathbf{B}\mathbb{N}}       % one-object category of the naturals
+\providecommand{\Shape}{\mathcal{S}}               % the shape of evolution
+\providecommand{\Eq}{\operatorname{Eq}}            % equilibria
+\setlength{\emergencystretch}{3em}
+
+A dynamical system is usually a map on a state space, a flow, a switched family or a Markov kernel.
+Each has its own notion of invariant set, equilibrium and convergence.
+Wang observes that all of them are functors $X\colon\Shape\to\mathcal{C}$ from a small category of evolutions into a category of state spaces.
+The difficulty is to state invariance, convergence and the Lyapunov method once for every shape.
+This chapter covers the functorial definitions, the eventuality filters that replace ``as $t\to\infty$'', and the categorical Lyapunov principle.
+We prove the basic theorems, check each against a concrete system, and connect the framework to the Markov chain of a policy, to a transformer, and to the stability theory of Ames, Moeller and Tabuada.
+We found no error in the paper.
+
+\section{Systems and invariant subsystems}\label{sec:fd-basic}
+
+\leanfile{FunctorialDynamics/Basic.lean}
+
+\begin{definition}[Closed system and invariant subsystem; Sections 2.1 and 3.1 of Wang]\label{def:fd-sys}
+A \textbf{closed dynamical system} on the shape $\Shape$ in $\mathcal{C}$ is a functor $X\colon\Shape\to\mathcal{C}$.
+An \textbf{invariant subsystem} is an object $I$ with a monic natural transformation $\iota\colon\Delta I\Rightarrow X$.
+An \textbf{invariant state} is an invariant subsystem with $I=1$.
+\lean{FunctorialDynamics.DynSys}
+\lean{FunctorialDynamics.InvariantSubsystem}
+\lean{FunctorialDynamics.InvariantState}
+\end{definition}
+
+An equilibrium is an invariant state whose components all agree under a state space identification.
+On the shape $\Bnat$ with values in sets, a fixed point of the generating map is exactly such a state.
+\lean{FunctorialDynamics.InvariantSubsystem.ofFixed}
+\lean{FunctorialDynamics.IsEquilibrium}
+
+\begin{theorem}[Invariant subsystems and limits; Equations 3.25 to 3.33 of Wang]\label{thm:fd-limit}
+Every invariant subsystem factors uniquely through the limit of $X$, and the factorisation is monic.
+Conversely every monic map $I\to\lim X$ gives an invariant subsystem.
+\lean{FunctorialDynamics.exists_unique_lift_to_limit}
+\lean{FunctorialDynamics.mono_lift_to_limit}
+\lean{FunctorialDynamics.InvariantSubsystem.ofMonoToLimit}
+\end{theorem}
+
+\begin{theorem}[Orbits; Section 3.2 of Wang]\label{thm:fd-orbit}
+In sets, two states lie in the same orbit exactly when they are related by the colimit relation of $X$.
+\lean{FunctorialDynamics.orbit_eq_iff}
+\end{theorem}
+
+\section{Examples of shapes}\label{sec:fd-examples}
+
+\leanfile{FunctorialDynamics/Examples.lean}
+
+The shape $\Bnat$ gives autonomous systems, and the poset $(\mathbb{N},\le)$ gives non-autonomous ones.
+A path category on a mode graph gives switched systems.
+The word system runs a free monoid of inputs.
+\begin{example}[Autonomous and non-autonomous systems; Sections 2.2 and 2.3 of Wang]\label{ex:fd-auto}
+The autonomous system of $f$ sends the evolution $n$ to the iterate $f^n$.
+A sequence of maps $f_i$ gives a non-autonomous system whose transition from $i$ to $j$ composes $f_i,\dots,f_{j-1}$.
+An autonomous system is a non-autonomous one in which every $f_i$ is the same map, and then only the elapsed time matters.
+\lean{FunctorialDynamics.map_eq_iter}
+\lean{FunctorialDynamics.nonAutonomous_map_add}
+\lean{FunctorialDynamics.autonomousAsNonAutonomous_map}
+\end{example}
+
+\begin{example}[Switched system; Section 2.4 of Wang]\label{ex:fd-switch}
+The doubling map, run on a two-mode graph, is a switched system.
+A trajectory along a path of modes computes the composite of the mode maps.
+On the concrete instance the trajectory differs from the initial state.
+\lean{FunctorialDynamics.switched_map_cons}
+\lean{FunctorialDynamics.switchedExample_trajectory}
+\end{example}
+
+We do not formalise the hybrid systems of Examples 2.10 and 4.13.
+They need a category of partial maps and a quotient shape.
+
+\section{Stochastic systems}\label{sec:fd-stoch}
+
+\leanfile{FunctorialDynamics/Stochastic.lean}
+
+\begin{definition}[Markov chain as a functor; Section 2.5 of Wang]\label{def:fd-markov}
+A kernel $P$ on a type $\alpha$ gives a functor $\Bnat\to\mathrm{DStoch}$ into the Kleisli category of the distribution monad.
+It sends the single object to $\alpha$ and the step to $P$.
+A \textbf{stationary distribution} is a distribution $\mu$ with $\mu\gg P=\mu$.
+\lean{FunctorialDynamics.markovChain}
+\lean{FunctorialDynamics.IsStationary}
+\end{definition}
+
+\begin{theorem}[Stationary distributions are invariant states]\label{thm:fd-stat}
+A distribution is fixed by every evolution of the chain exactly when it is stationary.
+We therefore get an invariant state from each stationary distribution.
+\lean{FunctorialDynamics.state_fixed_iff_isStationary}
+\lean{FunctorialDynamics.stationaryInvariant}
+\end{theorem}
+
+\begin{example}[The flip chain]\label{ex:fd-flip}
+On $\mathrm{Bool}$ the chain that always moves to the other state has the fair coin as stationary distribution.
+The point mass at \texttt{true} is not stationary, so the hypothesis is not trivial.
+\lean{FunctorialDynamics.flipChain_stationary}
+\lean{FunctorialDynamics.flipChain_not_stationary}
+\end{example}
+
+\section{Eventuality and convergence}\label{sec:fd-conv}
+
+\leanfile{FunctorialDynamics/Eventuality.lean}
+
+On a general shape there is no time going to infinity.
+Wang replaces it by a filter of cosieves.
+A \textbf{cosieve} on a stage $s$ is a set of evolutions out of $s$ closed under further evolution.
+An \textbf{eventuality filter} chooses, for each stage, which cosieves count as ``late enough''.
+A property of evolutions holds \textbf{eventually} when it holds on a chosen cosieve.
+\lean{FunctorialDynamics.Cosieve}
+\lean{FunctorialDynamics.EventualityFilter}
+\lean{FunctorialDynamics.Eventually}
+
+\begin{theorem}[Tail filters; Example 3.13 of Wang]\label{thm:fd-tail}
+On $\Bnat$ every nonempty cosieve contains a tail $\{n\mid n\ge N\}$.
+We therefore read eventual absorption of a state of a set-valued system as the classical statement that the orbit lies in $I$ from some time on.
+\lean{FunctorialDynamics.cosieve_mem_of_le_BN}
+\lean{FunctorialDynamics.eventuallyAbsorbed_BN_iff}
+\end{theorem}
+
+\leanfile{FunctorialDynamics/Convergence.lean}
+
+A \textbf{stagewise neighbourhood} of an invariant subsystem is a choice of subobject $U_s\le X_s$ containing $I$ at every stage.
+A \textbf{neighbourhood filter} is a filter of these.
+A state \textbf{converges} to $I$ when it is eventually in every neighbourhood.
+\lean{FunctorialDynamics.StagewiseNbhd}
+\lean{FunctorialDynamics.NbhdFilter}
+\lean{FunctorialDynamics.Converges}
+
+\begin{proposition}[Absorption implies convergence]\label{prop:fd-absorb}
+A state eventually absorbed by $I$ converges to $I$ in every neighbourhood filter.
+\lean{FunctorialDynamics.EventuallyAbsorbed.converges}
+\end{proposition}
+
+\leanfile{FunctorialDynamics/TopConvergence.lean}
+
+\begin{theorem}[Convergence in a topological space; Example 3.18 of Wang]\label{thm:fd-top}
+For a sequence in a topological space with the filter of open neighbourhoods of a limit, convergence in Wang's sense is $\mathrm{Tendsto}$.
+\lean{FunctorialDynamics.converges_iff_tendsto}
+\end{theorem}
+
+\section{The categorical Lyapunov principle}\label{sec:fd-lyap}
+
+\leanfile{FunctorialDynamics/Lyapunov.lean}
+
+\begin{definition}[Stability and Lyapunov basis; Definitions 4.1 to 4.3 of Wang]\label{def:fd-stable}
+An invariant subsystem is \textbf{Lyapunov stable} for a neighbourhood filter $N$ when each $U\in N$ contains some $V\in N$ that every evolution carries into $U$.
+A neighbourhood is \textbf{forward invariant} when every evolution carries it into itself.
+A \textbf{Lyapunov basis} is a cofinal set of forward invariant neighbourhoods in $N$.
+\lean{FunctorialDynamics.LyapunovStable}
+\lean{FunctorialDynamics.LyapunovBasis}
+\end{definition}
+
+\begin{lemma}[Lemma 4.4 of Wang]\label{lem:fd-basis}
+A neighbourhood filter with a Lyapunov basis is stable.
+\lean{FunctorialDynamics.lyapunovStable_of_basis}
+\end{lemma}
+
+A \textbf{measurement datum} replaces the half line $\mathbb{R}_{\ge0}$ by an object with a zero, sublevel subobjects and an order on maps into it.
+A \textbf{categorical Lyapunov function} is a family of measurements that vanishes on $I$, does not increase along evolutions, and whose sublevel neighbourhoods are a basis of $N$.
+\lean{FunctorialDynamics.MeasurementDatum}
+\lean{FunctorialDynamics.LyapunovFunction}
+
+\begin{theorem}[Theorem 4.9 of Wang]\label{thm:fd-lyap}
+The sublevel neighbourhoods of a categorical Lyapunov function are forward invariant and form a Lyapunov basis.
+The invariant subsystem is therefore Lyapunov stable.
+\lean{FunctorialDynamics.LyapunovFunction.lyapunovBasis}
+\lean{FunctorialDynamics.LyapunovFunction.stable}
+\end{theorem}
+
+\begin{theorem}[Lyapunov convergence criterion; Theorem 4.11 of Wang]\label{thm:fd-decay}
+A state whose measurements eventually fall into every sublevel converges to $I$.
+\lean{FunctorialDynamics.converges_of_lyapunovDecay}
+\end{theorem}
+
+\leanfile{FunctorialDynamics/LyapunovExample.lean}
+
+\begin{example}[The halving map; Examples 4.6 and 4.12 of Wang]\label{ex:fd-halve}
+On $\mathbb{R}_{\ge0}$ the map $x\mapsto x/2$ with $L=\mathrm{id}$ is a categorical Lyapunov function for the equilibrium $0$.
+Every state converges to $0$.
+The state $1$ is never absorbed by $\{0\}$ and lies outside the sublevel $[0,1/2)$, so convergence is strictly weaker than absorption and the neighbourhoods are proper.
+\lean{FunctorialDynamics.halving_stable}
+\lean{FunctorialDynamics.halving_converges}
+\lean{FunctorialDynamics.halving_not_absorbed}
+\lean{FunctorialDynamics.halving_initial_outside}
+\end{example}
+
+\section{Bridges}\label{sec:fd-bridges}
+
+\leanfile{Bridges/FunctorialDynamicsMDP.lean}
+
+\begin{theorem}[The Markov chain of a policy is a stochastic system]\label{thm:fd-mdp}
+The state kernel of a finite MDP under a fixed policy defines a functor $\Bnat\to\mathrm{DStoch}$.
+Its $n$-step channel is the $n$-th power of the kernel, and a start distribution evolves to the state distribution of the MDP library.
+A distribution fixed by the kernel is an invariant subsystem.
+\lean{Bridges.FunctorialDynamicsMDP.policySystem}
+\lean{Bridges.FunctorialDynamicsMDP.iterate_stateChannel_apply}
+\lean{Bridges.FunctorialDynamicsMDP.iterate_state_apply}
+\lean{Bridges.FunctorialDynamicsMDP.policyInvariant}
+\end{theorem}
+
+\begin{example}[A switching policy]\label{ex:fd-switchmdp}
+On the two-state example the uniform distribution is fixed by the switching chain, and the point mass at state $0$ is not.
+\lean{Bridges.FunctorialDynamicsMDP.uniformTwo_fixed}
+\lean{Bridges.FunctorialDynamicsMDP.startAtZero_not_fixed}
+\end{example}
+
+\leanfile{Bridges/FunctorialDynamicsTransformer.lean}
+
+\begin{theorem}[A transformer is a non-autonomous system]\label{thm:fd-transformer}
+A residual language model is a functor on $(\mathbb{N},\le)$ whose time is the layer index.
+The streams after $l$ layers are the transitions from the first time, the logits are a readout of the stream at depth, and the system is constant from the depth on.
+Every input stream is eventually absorbed by its own trajectory.
+Causal masking is a natural transformation to the system of streams modulo agreement up to a position, and it recovers the causality lemma of the model library.
+\lean{Bridges.FunctorialDynamicsTransformer.transformerSystem}
+\lean{Bridges.FunctorialDynamicsTransformer.logits_eq_readout}
+\lean{Bridges.FunctorialDynamicsTransformer.stage_eq_of_depth_le}
+\lean{Bridges.FunctorialDynamicsTransformer.transformerSystem_absorbed}
+\lean{Bridges.FunctorialDynamicsTransformer.restrictPosition}
+\lean{Bridges.FunctorialDynamicsTransformer.stage_congr_of_restrict}
+\end{theorem}
+
+\begin{example}[A two-layer toy model]\label{ex:fd-toy}
+On the alphabet $\mathrm{Bool}$ with integer vectors, the transition to the last layer differs from the identity, and the system is constant after the depth.
+\lean{Bridges.FunctorialDynamicsTransformer.toyLM_transition}
+\lean{Bridges.FunctorialDynamicsTransformer.toyLM_constant_after_depth}
+\end{example}
+
+\leanfile{Bridges/FunctorialDynamicsLyapunov.lean}
+
+Ames, Moeller and Tabuada define stability of a fixed point through a class K bound on all iterates, and a Lyapunov function squeezed between two class K functions of the distance.
+Wang defines it through neighbourhood filters, so it is local.
+
+\begin{theorem}[Ames stability gives Wang stability]\label{thm:fd-ames}
+An Ames Lyapunov function for a fixed point of a map on a metric space is Wang's Lyapunov data with the standard measurement datum.
+A fixed point that is stable in the sense of Ames is therefore Lyapunov stable in the sense of Wang.
+An orbit whose distance to the fixed point tends to zero converges in Wang's sense.
+\lean{Bridges.FunctorialDynamicsLyapunov.lyapunovData}
+\lean{Bridges.FunctorialDynamicsLyapunov.ames_stable_gives_wang_stable}
+\lean{Bridges.FunctorialDynamicsLyapunov.wang_converges_of_dist}
+\end{theorem}
+
+The converse fails because Ames's stability is global and Wang's is local.
+We conjecture that Wang stability together with a global bound recovers Ames stability, and leave it open.
