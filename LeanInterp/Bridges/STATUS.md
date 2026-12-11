@@ -590,3 +590,22 @@ is Ames, Moeller, Tabuada (Paper I) and Ames, Mattenet, Moeller.
 | The same for any path-complete graph on finitely many nodes, through the observer graph | `modes_stable_of_pathComplete` | `LyapunovThesisCategorical.lean` | proved |
 | Sanity: both matrices of the two-matrix example have the origin as a categorically stable fixed point | `example_modes_stable` | `LyapunovThesisCategorical.lean` | sanity check |
 | Stability of the switched system under all switching words in the categorical setting | none | none | open: the thesis's setting for switching systems is not formalized |
+
+## Categorical Lyapunov theory and value iteration
+
+`Lyapunov` is Ames, Moeller, Tabuada, *Categorical Lyapunov Theory I* (arXiv 2502.15276),
+Section 4.2. `VI` is Hedges and Rodríguez Sakamoto, *Value Iteration is Optic Composition*
+(arXiv 2206.04547), on the shared MDP of `Common.MDP`. Value functions `S → ℝ` carry the supremum
+distance; `S` and `A` are finite types in `Type`.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| A map that pulls every point toward `x` by `K ≤ 1` (`‖F y - x‖ ≤ K ‖y - x‖`) has `x` as a fixed point, and the error `y ↦ ‖y - x‖` is a pointwise Lyapunov function (both class-`K` bounds the identity), so `x` is stable pointwise and categorically, and the error is a categorical Lyapunov morphism | `ContractsToward`, `distanceLyapunov`, `ContractsToward.fixed`, `.discreteLyapunov`, `.discreteStable`, `.isStable`, `.lyapunovMorphism` | `CategoricalLyapunovMDP.lean` | proved |
+| With `K < 1` the error drops strictly off the equilibrium, and `‖Fⁿ y - x‖ ≤ Kⁿ ‖y - x‖` | `ContractsToward.distance_lt`, `ContractsToward.iterate` | `CategoricalLyapunovMDP.lean` | proved |
+| Policy case: `V^π` is an equilibrium of the Bellman operator; `‖V - V^π‖` is a Lyapunov function; `‖𝔅_π V - V^π‖ ≤ β ‖V - V^π‖`, strictly smaller than `‖V - V^π‖` when `V ≠ V^π`; `V^π` is stable for the flow `n ↦ 𝔅_πⁿ` (`IsStable` in the metric setting) | `bellman_contractsToward`, `value_isEquilibrium`, `value_discreteLyapunov`, `value_error_step`, `value_discreteStable`, `value_isStable`, `value_lyapunovMorphism` | `CategoricalLyapunovMDP.lean` | proved, from the repository's `abs_iterate_sub_value_le` |
+| The value-iteration optic composite closed by `V₀` has error at most `βⁿ ‖V₀ - V^π‖` | `bellman_iterate_dist_le`, `valueIteration_nnDist_le` | `CategoricalLyapunovMDP.lean` | proved |
+| Optimality case: `‖V - V*‖` is a Lyapunov function for the Bellman optimality operator, drops strictly off `V*`, `V*` is stable, and the greedy optic composite has error at most `βⁿ ‖V₀ - V*‖` | `optimality_contractsToward`, `optimalValue_discreteLyapunov`, `optimalValue_error_lt`, `optimalValue_isStable`, `greedyChain_nnDist_le` | `CategoricalLyapunovMDP.lean` | proved, from the repository's `contractingWith_optimalityOperator` |
+| Two-state chain (`β = 1/2`, switching policy): the error is `0` at `V^π = (2/3, 4/3)`, `4/3` at the zero guess and `2/3` after one backup, so it is not constant and the factor `1/2` is attained; for the optimality operator it is `0` at `V* = (1, 2)` and `2` at the zero guess | `chain_lyapunov_values`, `chain_optimal_lyapunov_values` | `CategoricalLyapunovMDP.lean` | sanity check |
+
+Not stated: asymptotic stability in Paper I's categorical sense; only the stability notion of
+`IsStable` is connected here. The universe is fixed to `Type`, because `metricSetting` lives there.

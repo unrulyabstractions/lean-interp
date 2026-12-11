@@ -42,6 +42,7 @@ import LeanInterp.Bridges.EnrichedLanguageTransformer
 import LeanInterp.Bridges.GradientLearningTransformer
 import LeanInterp.Bridges.LearningInTheLimitHallucinationRates
 import LeanInterp.Bridges.LyapunovThesisCategorical
+import LeanInterp.Bridges.CategoricalLyapunovMDP
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -169,4 +170,7 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   category, for every pair of functions, not only representables.
 * `EnrichedLanguageTransformer`: the syntax category of a transformer is fixed by its logits up to
   a shift per prompt, and fixes them.
+* `CategoricalLyapunovMDP`: the value-iteration error `‖V - V*‖` is a Lyapunov function of Ames et
+  al. for the Bellman operator of a policy and for the optimality operator; it shrinks by the
+  discount each step, so the value is a stable equilibrium, pointwise and categorically.
 -/
