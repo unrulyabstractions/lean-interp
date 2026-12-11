@@ -58,7 +58,8 @@ All rows are proved (no `sorry`, standard axioms only) unless marked open.
 | Membership indicator of a `LearningInTheLimit` language; probability shift and forking mass | `membershipBehavior`, `membership_probability_shift_le`, `membership_forking_mass` | proved |
 | `V` is a `DiscreteLyapunov` function of the tilt map on the simplex with the `ℓ¹` metric, at the point mass on a unique maximizer | `xeno_discreteLyapunov`, `tiltMap_pointMass`, `dist_pointMass` | proved (`Bridges/BehaviorDynamicsLyapunov.lean`) |
 | The point mass is `ε`-`δ` stable in the metric balls of the simplex | `xeno_epsilon_delta_stable` | proved, via the ball lemmas of `FunctorialDynamicsLyapunov` (not the sublevel filter) |
-| Kalai et al. "Is-It-Valid" indicator | none | not in the library; any indicator is a `membershipBehavior` |
+| Kalai et al. "Is-It-Valid" indicator is a `membershipBehavior` of the valid pairs | `iivScore_eq_membershipBehavior` | proved (`Bridges/HomogenizationHallucination.lean`) |
+| Homogenization's pull (Appendix B.7) is `condExp` per axis; deviance, entropy and convention budgets (B.9.2, B.9.7) | `pullProcess_isMartingale`, `deviance_budget`, `entropy_budget`, `convention_budget`, `lottery_eq_initial_share` | proved (`Homogenization/PopulationsBudgets.lean`) |
 
 ## Open
 

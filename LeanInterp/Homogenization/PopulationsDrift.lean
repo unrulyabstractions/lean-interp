@@ -7,12 +7,15 @@ Appendix B.9.4 restates the naming-game model of Tanaka et al. in the paper's no
 state of agent `a` is a vector `x a` on `n` axes (its default behavior). In one interaction a
 speaker `S` sends a message `ŷ` to a listener `L`, and the listener moves toward it at the
 adaptation rate `η` (Eq. B.36). On the **soft channel** the message is the speaker's state. On
-the **sampled channel** it is the mean of `b` one-hot samples drawn from the speaker's state.
+the **sampled channel** it is the mean of `b` one-hot samples drawn from the speaker's state. We
+call `b` the **bandwidth**. The **group default** `m̄` is the average state. The **between term**
+is the spread of the states around `m̄`.
 
 This file proves the exact one-step facts about the two channels. The drift law and its
 consequences are in `PopulationsDriftLaw.lean`.
 
-* The soft channel conserves the group default in expectation and shrinks the between term.
+* The soft channel conserves the group default in expectation and never increases the between
+  term in expectation.
 * A sampled message has mean `x S` and squared error `(1 - ∑ᵢ x_{S,i}²) / b`.
 
 Modelling choice. The speaker and the listener are independent and uniform on the `M` agents,
@@ -48,8 +51,9 @@ def listenerUpdate (η : ℝ) (x : Fin M → Fin n → ℝ) (L : Fin M) (msg : F
 noncomputable def groupMean (x : Fin M → Fin n → ℝ) (i : Fin n) : ℝ :=
   realizedMean fun a => x a i
 
-/-- **Concentration** `κ = ∑ᵢ m̄ᵢ²` of the group default (Appendix B.9.4). For a probability
-vector it runs from `1/n` at balance to `1` at a convention. -/
+/-- **Concentration** `κ = ∑ᵢ m̄ᵢ²` of the group default `m̄` (Appendix B.9.4). For a
+probability vector it is `1/n` when all names are equally likely and `1` when every agent uses
+one name. -/
 noncomputable def concentration (x : Fin M → Fin n → ℝ) : ℝ := ∑ i, groupMean x i ^ 2
 
 /-- **The between term** of a population state: the spread of the states around the group
@@ -185,7 +189,7 @@ theorem realizedVariance_bump (v : Fin M → ℝ) (L : Fin M) (d : ℝ) (hM : 0 
 
 /-- **The between term under the soft channel, in expectation** (Appendix B.9.4). Averaged
 over a uniform independent speaker and listener, its change is `-(2η/M)(1 - η(1 - 1/M))` times
-itself. -/
+`stateSpread x`. -/
 theorem soft_stateSpread_change (η : ℝ) (x : Fin M → Fin n → ℝ) (hM : 0 < M) :
     pairAverage (fun S L => stateSpread (listenerUpdate η x L (x S)) - stateSpread x) =
       -(2 * η / M) * (1 - η * (1 - 1 / M)) * stateSpread x := by
@@ -214,8 +218,9 @@ theorem soft_stateSpread_change (η : ℝ) (x : Fin M → Fin n → ℝ) (hM : 0
   field_simp
   ring
 
-/-- **The soft channel shrinks the between term in expectation** (Appendix B.9.4), for an
-adaptation rate `η ∈ [0, 1]`. -/
+/-- **The soft channel never increases the between term in expectation** (Appendix B.9.4), for
+an adaptation rate `η ∈ [0, 1]`. The decrease is strict when `0 < η` and the spread is
+positive (`soft_stateSpread_change`). -/
 theorem soft_stateSpread_le {η : ℝ} (hη0 : 0 ≤ η) (hη1 : η ≤ 1) (x : Fin M → Fin n → ℝ)
     (hM : 0 < M) :
     pairAverage (fun S L => stateSpread (listenerUpdate η x L (x S)) - stateSpread x) ≤ 0 := by
@@ -248,7 +253,8 @@ theorem soft_stateSpread_example :
 
 /-! ### The sampled channel -/
 
-/-- **Weight of a sample** of `b` names drawn independently from a probability vector `p`. -/
+/-- **Weight of a sample**: the probability of drawing the name sequence `z` in `b` independent
+draws from `p`. -/
 def sampleWeight {b : ℕ} (p : Fin n → ℝ) (z : Fin b → Fin n) : ℝ := ∏ j, p (z j)
 
 /-- **The sampled message** (Appendix B.9.4): the mean of the `b` one-hot vectors of the
@@ -285,8 +291,8 @@ theorem sampled_mean (hp : ∑ i, p i = 1) (hb : 0 < b) (i : Fin n) :
   simp only [hj, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   field_simp
 
-/-- Independent draws: the mean square of a sum of `b` centered draws is `b` times the mean
-square of one draw. -/
+/-- Let `g` have mean `0` under `p` (`hg`). Over `b` independent draws, the mean square of
+`∑ⱼ g(zⱼ)` is `b` times the mean square of one draw. -/
 theorem sampleWeight_sq_sum (hp : ∑ i, p i = 1) (g : Fin n → ℝ) (hg : ∑ k, p k * g k = 0) :
     ∑ z : Fin b → Fin n, sampleWeight p z * (∑ j, g (z j)) ^ 2 = b * ∑ k, p k * g k ^ 2 := by
   classical
@@ -310,7 +316,8 @@ theorem sampleWeight_sq_sum (hp : ∑ i, p i = 1) (g : Fin n → ℝ) (hg : ∑ 
     nsmul_eq_mul]
 
 /-- **The squared error of the sampled message** (Appendix B.9.4):
-`E ‖ŷ - p‖² = (1 - ∑ᵢ pᵢ²) / b`. This is the `1/√N` error of the Monte Carlo estimator. -/
+`E ‖ŷ - p‖² = (1 - ∑ᵢ pᵢ²) / b`. The squared error falls as `1/b`, so the error falls as
+`1/√b`, as for the Monte Carlo estimator. -/
 theorem sampled_sqError (hp : ∑ i, p i = 1) (hb : 0 < b) :
     ∑ z : Fin b → Fin n, sampleWeight p z * ∑ i, (sampledMessage z i - p i) ^ 2 =
       (1 - ∑ i, p i ^ 2) / b := by

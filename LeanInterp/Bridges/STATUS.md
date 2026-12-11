@@ -440,6 +440,23 @@ terminating states of `x`.
 | `Mag(tM) = #T(⊥) + ∑_{x non-terminal} (1 - D_t(p_x)^(1-t))` for `t > 0`, `t ≠ 1` | `magnitudeFunction_eq_card_add_sum_hill` | `HomogenizationMagnitude.lean` | proved (Prop. 3.10 rewritten; no new content beyond the change of scale) |
 | Leinster-Cobbold similarity-sensitive diversity and Leinster-Meckes (maximum diversity equals magnitude) versus Bradley-Vigneaux magnitude | none | none | analogy only, not proved |
 
+## Homogenization, Appendices B.3.2, B.7 and B.9
+
+`Homogenization` is Rios-Sialer, *The Homogenization Problem in LLMs* (LaTeX source at commit
+`4cfcb8a`). `Hallucination` is Kalai et al., *Why Language Models Hallucinate*.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| The Is-It-Valid axis `1[r ∈ V_c]` on prompt-response pairs has default `1 - err` and expected deviance `2 err (1 - err)`, for a model with no mass outside `V ∪ E` | `iivCharacterization`, `defaultBehavior_iiv`, `expectedDeviance_iiv` | `HomogenizationHallucination.lean` | proved |
+| Without the plausibility hypothesis the identity fails | `Implausible.iiv_needs_plausible` | `HomogenizationHallucination.lean` | counterexample |
+| The IIV score is BehaviorDynamics' `membershipBehavior` of the valid pairs | `iivScore_eq_membershipBehavior` | `HomogenizationHallucination.lean` | proved |
+| Kalai's uniform example: default `1/4`, `E[∂] = 3/8` | `example_defaultBehavior_iiv`, `example_expectedDeviance_iiv` | `HomogenizationHallucination.lean` | sanity check |
+| Toy tree of Fig. B.14 as a `PrefixFiltration`; pulls match Table B.4; Table B.7 deviance budget exactly, entropy total `H(⟨B⟩(x_0))`; currents | `toyFiltration`, `toy_hypotheses`, `toy_deviance_budget_positions`, `toy_deviance_budget_total`, `toy_entropy_budget`, `toy_dominantAxes`, `toy_current_excludes_dontBlock` | `HomogenizationDynamics.lean` | proved |
+| On two names the reweighting of Eq. A.8 shifts the log-odds by `-β s` (Eq. B.43); overshoot for `β > 2` | `logOdds_tilt_twoNames`, `reweightedShare_lt_half`, `hasDerivAt_logOddsShift` | `HomogenizationPopulationsXeno.lean` | proved |
+| `d/dβ E_β[r] = Var_β[r]` for the tilt (Eq. B.45); zero `Var[∂]` freezes the reweighting | `hasDerivAt_tiltMean`, `tiltPMF_eq_self_of_devianceVariance_eq_zero` | `HomogenizationPopulationsXeno.lean` | proved |
+| The first-order prediction of Table B.12 is no bound | `firstOrder_prediction_can_exceed` | `HomogenizationPopulationsXeno.lean` | counterexample |
+| The escort distribution tends to the uniform distribution on the support as `r → 0⁺` | `tendsto_escortWeight_zero` | `HomogenizationPopulationsXeno.lean` | proved |
+
 ## Homogenization and Wanderings, estimation
 
 Both papers are by Rios-Sialer. The first bridge is about estimating the default behavior from

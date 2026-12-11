@@ -1,10 +1,19 @@
 # Status: Rios-Sialer, *The Homogenization Problem in LLMs: Towards Meaningful Diversity in AI Safety*
 
 The paper is a position paper. Its formal core is Section 4 (Eqs. 1 to 11), Section 5 (Eqs. 12 to
-16), Section 5.2 with Appendix A (xeno-reproduction) and Appendix B (a family of statistics and
-deviance as relative entropy). Sections 1 to 3 and 6 to 12 and Appendices C to E are prose,
-experiments and judge prompts, and are out of scope. We use the nurse numbers of Section 6 and
-the toy tree of Fig. B.14 as test data.
+16), Section 5.2 with Appendix A (xeno-reproduction) and Appendix B (a family of statistics,
+deviance as relative entropy, the dynamics of meaning and populations of agents). Sections 1 to 3
+and 6 to 12 and Appendices C to E are prose, experiments and judge prompts, and are out of scope.
+We use the nurse numbers of Section 6 and the toy tree of Fig. B.14 as test data.
+
+Source. The formalization follows the LaTeX source of the paper repository `papers/homo` at commit
+`4cfcb8a82370dcd54ec1537514df41d4419c6a36` (2026-12-11), with equation, table and section numbers
+from its compiled `build/facct.aux`. Earlier rows were made from the PDF of 2026-12-10, which lacks
+Appendix B.9. We checked every appendix reference in this file against that commit. The order is
+B.1 trees of strings, B.2 contextuality, B.3 theoretical touchpoints, B.4 linguistic metrics, B.5
+generalizing the default, B.6 generalized diversities, B.7 dynamics of meaning, B.8 illustrative
+example, B.9 populations of agents (new), B.10 behavior-axis specification. Numbers that existed
+in the old PDF (B.3.1, B.3.3, B.7.5, Eqs. B.2, B.11 to B.17, Fig. B.14, Table A.1) are unchanged.
 
 Conventions. A **response** is an element of a finite type `Y` (the paper's `Str`, finite by
 Appendix B.1, footnote 3). A prompt's response distribution is a `PMF Y`. Status words follow
@@ -53,11 +62,187 @@ Every file builds with no `sorry` and no new axiom.
 | Appendix B.7.5, default far from every sample splits the samples | `exists_samples_on_both_sides` | `AppendixB.lean` | proved on one axis |
 | Eqs. B.11 to B.13, escort power mean; `(1,1)` is the mean, `(1,0)` the average over all of `Y`, with `0^0 = 1` so zero-probability responses count | `escortMean`, `escortMean_one_one`, `escortMean_one_zero` | `Escort.lean` | defined, proved |
 | `r → ∞` gives the mode; `q → ∞` gives the maximum | `tendsto_escortMean_one_atTop`, `tendsto_powerMean_atTop` | `Escort.lean` | proved for a unique mode, resp. a maximizer on the support |
-| Non-unique mode; `q → -∞` with `r = ∞`; Rényi deviance (Eqs. B.14 to B.17) | none | none | stated, open |
+| Non-unique mode; `q → -∞` with `r = ∞` | none | none | stated, open |
+| Rényi deviance (Eqs. B.14 to B.17) | see Appendix B.6 below | `Renyi.lean` | proved where it holds; one misprint (E1) |
 | Plug-in deviance is biased (gap 6) | `plugInDeviance_expectation`, `plugIn_biased`, `plugIn_fair_coin` | `PlugIn.lean` | proved for a binary axis and `N = 2`: half of the true value; general `N` open |
 | Eq. A.9 and Eq. 9, estimator unbiased, rate | see Shared code and bridges | `Bridges/HomogenizationEstimator.lean` | proved |
 | Appendix A.6 to A.8, xeno-reproduction | see Shared code and bridges | `Bridges/HomogenizationTilt.lean` | proved, with a counterexample |
-| Not formalized | Eqs. A.1, A.3 to A.5 scores `ρ_b, ρ_d, γ_c, ρ_χ` as numbers (Eq. A.2 `ρ_s` is `disruptionScore`, see Shared code and bridges); Table B.1 and Table A.1 data (empirical); B.5 forking magnitudes (sampled); B.7 current, sink and dominant axis (definitions only, prose) | none | out of scope |
+| Not formalized | Eqs. A.1, A.3 to A.5 scores `ρ_b, ρ_d, γ_c, ρ_χ` as numbers (Eq. A.2 `ρ_s` is `disruptionScore`, see Shared code and bridges); Table B.1 and Table A.1 data (empirical); B.7 figures from the simplified per-prefix pipeline (sampled). The B.7 and B.8 definitions and claims are in the Appendix B.7 section below | none | out of scope |
+
+## Appendix B.3.2: Is-It-Valid classification
+
+File `Bridges/HomogenizationHallucination.lean`. Kalai et al.'s setting is `Hallucination.Setting`.
+
+| Paper | Lean name | Status |
+|---|---|---|
+| The IIV axis `B_IIV(c, r) = 1[r ∈ V_c]` on prompt-response pairs, under `µ(c) p̂(r \| c)` | `iivScore`, `iivCharacterization`, `iivCharacterization_isBinary`, `jointVector`, `jointPMF` | defined |
+| `⟨B_IIV⟩ = 1 - err` | `defaultBehavior_iiv` | proved, for a model with no mass outside `V_c ∪ E_c` (`IsResponseDist`) |
+| `E[∂_IIV] = 2 err (1 - err)` (B.3.1 applied to IIV) | `expectedDeviance_iiv` | proved |
+| The plausibility hypothesis is needed | `Implausible.iiv_needs_plausible` | counterexample (`⟨B_IIV⟩ = 0`, `1 - err = 1`); a hypothesis note, not a paper error |
+| Kalai's uniform example: default `1/4`, `E[∂] = 3/8` | `example_defaultBehavior_iiv`, `example_expectedDeviance_iiv` | sanity check |
+| The IIV score is a `membershipBehavior`, so BehaviorDynamics applies | `iivScore_eq_membershipBehavior` | proved |
+| "graded notions of hallucination" | none | out of scope (prose) |
+
+## Appendix B.6: deviance as relative entropy (Eqs. B.14 to B.17)
+
+File `Renyi.lean`.
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Eqs. B.14, B.15, generalized orientation and deviance | `generalizedOrientation`, `generalizedDeviance` | defined |
+| Subtraction and `rms` recover Eq. 11 | `generalizedDeviance_sub_rms` | proved |
+| "`orient` maps a pair of behavior vectors to `[0,1]^k`" | `orientation_not_mem_unitCube` | counterexample: the subtraction that recovers Eq. 11 leaves `[0,1]^k` (error E1) |
+| Eq. B.16, Rényi divergence over `supp(p)` | `supp`, `renyiDivergence` | defined |
+| Eq. B.17, excess and deficit deviances | `excessDeviance`, `deficitDeviance` | defined |
+| The `q → 1` limit is `KL(p ‖ r)` (the reading of Eq. B.26) | `tendsto_renyiDivergence_one` | proved, under `RenyiHyp` (`p` a probability vector, `r > 0` on `supp p`) |
+| `q → ∞`: both deviances become plain ratios, `max_i p_i / r_i` | `tendsto_exp_renyiDivergence_atTop`, `tendsto_excessDeviance_atTop`, `tendsto_deficitDeviance_atTop` | proved, under `RenyiHyp` |
+| Hypotheses non-degenerate | `halfHalf_renyiHyp`, `halfHalf_limits` | sanity check |
+| "The divergence is not symmetric" | `renyiDivergence_not_symm` | proved (`log(4/3)` against `log(5/4)` at `q = 2`) |
+| The deficit of a one-hot response | `deficitHyp_fails_oneHot` | counterexample to `RenyiHyp`: the deficit is infinite in real arithmetic (gap 13) |
+
+## Appendix B.7: dynamics of meaning (and the forking claims of B.8)
+
+File `Dynamics.lean`, on a tree of prefixes `List A` with any local default `d`. Toy-tree
+instances in `Bridges/HomogenizationDynamics.lean` (namespace `Bridges.FigB14`).
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Eq. B.18, deviance preorder | `DevianceLE`, `devianceLE_isTotalPreorder` | defined, proved (total preorder) |
+| Eqs. B.20 to B.22, pull, drift, potential | `pull`, `drift`, `potential` | defined |
+| Table B.2, boundary values | `pull_zero`, `pull_length`, `drift_zero`, `drift_length_eq_potential_zero`, `potential_length` | proved; `pull_length` and `potential_length` assume the default of a finished text is its score, `drift_zero` that the bare prompt scores `0` |
+| "The potential at the prompt is the sum of the later steps of the pull" (B.9.2) | `potential_eq_sum_pull_steps` | proved |
+| Eq. B.23, dominant axis | `dominantAxes`, `mem_dominantAxes`, `dominantAxes_nonempty` | defined as the argmax set (gap 16) |
+| Eq. B.24, current | `current`, `append_mem_current_iff`, `self_mem_current`, `take_mem_current` | defined, proved |
+| Eq. B.25, sink | `IsSink`, `IsSink.append_mem`, `isSink_iff` | defined; proved: a sink iff the dominant axes are constant on the subtree |
+| "Once the trajectory has crossed in, the dominant axis is locked" | `IsSink.locks_scores` | proved: every finished extension scores highest on the sink's dominant axes, when the default of a finished text is its score |
+| Currents on a small tree; the toy tree's dominant axes match Table B.4, and `don't block` leaves the prompt's current | `toyCurrentDefault`, `toyCurrent_sanity`, `FigB14.toy_dominantAxes`, `FigB14.toy_current_excludes_dontBlock` | sanity check |
+| Eqs. B.26, B.27, forking magnitude and forking token | `forkingMagnitude`, `IsForkingToken`, `trajectoryForking` | defined (gap 17) |
+| B.8: `Δ(b) ≤ -ln P_edge(b)` for one-hot defaults | `forkDefault`, `forkingMagnitude_le_neg_log` | proved |
+| B.8: the estimate (Eq. B.28) is exact when no axis has weight after two branches | `forkingMagnitude_eq_neg_log`, `branchEstimate`, `branchEstimate_eq` | proved |
+| Hypotheses at the last and the first fork of the toy tree | `lastFork_hypotheses`, `firstFork_hypotheses` | sanity check |
+| Pull is a martingale (link to BehaviorDynamics) | `pullProcess_isMartingale` | proved (B.9.2 below) |
+
+
+## Appendix B.9: from one model to a population of agents
+
+### B.9.1 Deviance as variance (`PopulationsVariance.lean`)
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Eq. B.29, `E[∂²] = Var[∂] + E[∂]² = (1/n) ∑ Var[B_i]` | `meanSqDeviance`, `axisVariance`, `meanSqDeviance_eq_variance_add_sq`, `meanSqDeviance_eq_avg_axisVariance` | proved (`n > 0` for the second) |
+| `Var[∂] ≤ E[∂²] ≤ E[∂]` | `devianceVariance_le_meanSqDeviance`, `meanSqDeviance_le_expectedDeviance` | proved |
+| "In the limit, the variance condition follows from the mean condition" | `tendsto_devianceVariance_of_tendsto_expectedDeviance` | proved (existing) |
+| One-hot characterization; its default is a probability vector equal to its profile | `IsOneHot`, `IsOneHot.defaultBehavior_isProbabilityVector`, `IsOneHot.profile_defaultBehavior` | defined, proved |
+| A binary axis has variance `μ(1 - μ)` | `IsOneHot.axisVariance_eq` | proved |
+| Eq. B.30, `n E[∂²] = 1 - ∑ ⟨B_i⟩²` | `giniSimpson`, `IsOneHot.meanSqDeviance_eq` | proved (`n > 0`) |
+| `∑ ⟨B_i⟩²` is the inverse order-two Hill number | `hillNumber` (`Bridges/HomogenizationMagnitude.lean`) | definitional; not restated |
+| "the two symptoms ... vanish together" | `giniSimpson_le_shannonEntropy`, `shannonEntropy_le_sqrt_giniSimpson`, `IsOneHot.symptoms_vanish_together` | proved: `GS ≤ H ≤ 2n√(2 GS)`, and `H(profile) → 0` iff `E[∂] → 0` along any filter |
+| The two-name characterization is one-hot | `twoNames`, `twoNames_isOneHot` | sanity check |
+
+### B.9.2 Budgets along one generation (`PopulationsBudgets.lean`)
+
+Standing hypotheses: `P` a probability vector with full support on finished texts, one prompt at
+time `0`, scores fixed by the prefix of length `N`.
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Pull as conditional expectation on a `PrefixFiltration` | `pullProcess`, `promptDefault`, `pullProcess_zero`, `pullProcess_terminal` | defined, proved |
+| Eq. B.31, pull is a martingale; no expected direction | `pullProcess_isMartingale`, `pullProcess_no_drift` | proved |
+| Eq. B.32, deviance budget | `deviance_budget` | proved (`n > 0`) |
+| Eq. B.33, entropy budget, one-hot | `entropy_budget`, `pullProcess_sum_one` | proved |
+| Non-degenerate instance: two fair flips | `bothHeadsAxes`, `budgets_hypotheses` | sanity check |
+| Table B.7 on the toy tree: positions `3591/2000000`, `6783/200000`, `161/10000`, total `103621/2000000 = E[∂²] = GS/3` | `FigB14.toy_hypotheses`, `toy_deviance_budget_positions`, `toy_deviance_budget_total` | proved, exact rationals |
+| Table B.7, entropy total `= H(⟨B⟩(x_0))` | `FigB14.toy_entropy_budget` | proved; per-position entries `0.032, 0.204, 0.084` checked by script only, UNVERIFIED in Lean |
+
+### B.9.3 A population of agents (`PopulationsGroup.lean`)
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Eq. B.34, group default | `groupDefault` | defined |
+| Eq. B.35, Total, Within, Between; `Total = Within + Between` | `totalSpread`, `withinSpread`, `betweenSpread`, `totalSpread_eq` | proved, no hypotheses |
+| Round zero: `Between_0 = 0` and the group default is the single-model default | `groupDefault_const`, `betweenSpread_const`, `roundZero_example` | proved |
+| A population with both terms nonzero (`Within = 1/8`, `Between = 1/16`) | `mixedPair`, `mixedPair_default`, `mixedPair_within_between` | sanity check |
+
+### B.9.4 Conventions from sampling error (`PopulationsDrift.lean`, `PopulationsDriftLaw.lean`)
+
+States are vectors `x : Fin M → Fin n → ℝ`. Speaker and listener are independent and uniform,
+and an agent may meet itself (a no-op). The distinct-pair model is not formalized.
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Eq. B.36, listener update; group default moves by `η(ŷ - x_L)/M` | `listenerUpdate`, `groupMean`, `groupMean_listenerUpdate` | defined, proved |
+| Soft channel: group default conserved in expectation | `soft_groupMean_conserved` | proved |
+| Soft channel: Between shrinks in expectation | `stateSpread`, `betweenSpread_eq_stateSpread`, `soft_stateSpread_change`, `soft_stateSpread_le`, `soft_stateSpread_example` | proved: change `-(2η/M)(1 - η(1 - 1/M))` times the spread, `≤ 0` for `η ∈ [0,1]` |
+| Sampled channel: mean of `b` one-hot draws; unbiased; `E‖ŷ - x_S‖² = (1 - ∑ x_S,i²)/b` | `sampleWeight`, `sampledMessage`, `sampled_mean`, `sampled_sqError`, `sampled_sqError_example` | proved (`b > 0`) |
+| Concentration `κ = ∑ m̄ᵢ²` | `concentration`, `concentration_listenerUpdate` | defined, proved |
+| Eq. B.37, drift law | `sampledConcentration`, `drift_law`, `drift_law_average`, `drift_law_example` | proved exactly, for each speaker-listener pair and under any weights on pairs |
+| "the bracket is `n` times the expected squared deviance of the speaker" | `drift_law_oneHot`, `drift_law_oneHot_hypotheses` | proved, one-hot characterization |
+| Identical agents: `E[Δκ] = η²(1 - κ)/(b M²)` | `drift_identical` | proved |
+| Eq. B.38, exponential relaxation | `relaxedConcentration`, `relaxedConcentration_zero`, `hasDerivAt_relaxedConcentration`, `relaxedConcentration_timeScale`, `relaxedConcentration_timeScale_example` | proved: the curve solves `κ' = (η²/(bM))(1 - κ)` with `κ(0) = 1/n`. The derivation "while the agents stay close" is a diffusion approximation, out of scope |
+| "A convention takes on the order of `bM/η²` rounds" | `relaxedConcentration_timeScale` | proved: at `t = bM/η²`, `1 - κ = (1 - 1/n)/e` |
+| Pure copying: the group default is a martingale (one step) | `sampled_groupMean_conserved` | proved |
+| Lottery: name `i` wins with probability equal to its initial share | `lottery_eq_initial_share` (`PopulationsBudgets.lean`), `lottery_hypotheses` | proved, assuming the group default is a martingale absorbed into one-hot states by a fixed round `T` (hypothesis added: the voter model is absorbed almost surely, not by a fixed round) |
+| Eq. B.39, `Γ_h`, `M_c`, logistic win probability | `selectionParameter`, `criticalSize`, `favoredWinApprox`, `favoredWinApprox_zero`, `favoredWinApprox_mem_Ioo` | defined; the diffusion approximation itself is out of scope |
+| "Below `M_c` the convention is a lottery": `\|Γ_h\| < 1` iff `M < M_c` | `abs_selectionParameter_lt_one_iff`, `selection_example` | proved (`b, η > 0`, `h ≠ 0`) |
+| "With pure copying the agents become one-hot, and the tilt stops acting" | `pureCopy_oneHot`, `tiltVec`, `tiltVec_single`, `tiltVec_example` | proved |
+
+### B.9.5 Defaults at every memory state (`PopulationsNorms.lean`)
+
+| Paper | Lean name | Status |
+|---|---|---|
+| A policy table: the default behavior at every memory | `MemoryPolicy` | defined (two names, one-name memory) |
+| A population simulated from the table; collective bias | `chainShare`, `chainShare_mem` | defined: a chain of speakers, each hearing the previous one (our minimal reading) |
+| Copying reproduces the individual bias (lottery regime) | `chainShare_copy` | proved |
+| A group can amplify, create from neutrality, or reverse the bias | `chainShare_amplify`, `chainShare_emergence`, `chainShare_reverse` | proved on explicit tables (`21/25 > 3/5`; `1 - 2^{-(k+1)}` from `1/2`; `11/25 < 1/2 < 3/5`) |
+| The collective bias strengthens with group size | `chainShare_emergence_strictMono`, `tendsto_chainShare_emergence` | proved for the emergence table |
+| "The default behavior at the prompt alone cannot predict the collective outcome" | `collectiveBias_not_determined_by_empty` | proved |
+| The empirical thresholds (2 to 10 000 agents), mean-field stability analysis | none | out of scope (empirical) |
+
+### B.9.6 Orchestrated agents (`PopulationsGroup.lean`)
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Eq. B.40, rescaled score, realized mean, realized variance | `rescaleScore`, `rescaleScore_mem`, `realizedMean`, `realizedVariance` | defined |
+| Table B.8, conformity, polarization, inertia | `Conformity`, `Polarization`, `Inertia` | defined |
+| Eq. B.41, `E[V_t] = (1 - 1/M) Within + Between` | `sum_prod_mul_prod`, `expectedRealizedVariance`, `expected_realizedVariance` | proved, one axis, workers independent given the broadcast (product weights), `M > 0` |
+| Polarization iff the binary entropy of the realized mean falls | `polarization_iff_binEntropy_lt`, `polarization_example` | proved, means in `[0,1]` |
+| "An exponential relaxation produces inertia" | `inertia_of_exponential`, `inertia_example` | proved, `1 - c e^{-λt}` with `c ≠ 0`, `λ > 0` |
+| Readings of the experiments of Ganesh et al.; "resampling feeds the within term" | none | out of scope (conjecture) |
+
+### B.9.7 When a regularity is a norm (`PopulationsNorms.lean`)
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Table B.9, the three tests; axiomatic norm | `RegularityTest`, `SocialMaintenanceTest`, `MultipleEquilibriaTest`, `IsAxiomaticNorm`, `isAxiomaticNorm_example` | defined, sanity check |
+| Eq. B.42, convention budget `1 - ∑ qᵢ² = ∑_t E‖Q_{t+1} - Q_t‖²₂` | `winsIndicator`, `convention_budget` (`PopulationsBudgets.lean`) | proved, every run ending on a convention fixed by round `T` |
+| The third test is a positive Gini-Simpson index of conventions (left side of Eq. B.42) | `multipleEquilibria_iff_giniSimpson_pos` | proved |
+| "The third test holds when `\|Γ_h\| ≪ 1` and fails when `\|Γ_h\| ≫ 1`" | `one_sub_favoredWinApprox`, `multipleEquilibria_logistic`, `tendsto_logisticLoss_atTop` | proved under the logistic formula: the strict test holds at every finite `Γ_h`, and the losing share tends to `0` (gap 14) |
+
+### B.9.8 Xeno-reproduction in a population (`Bridges/HomogenizationPopulationsXeno.lean`)
+
+| Paper | Lean name | Status |
+|---|---|---|
+| On two names, a response deviates by the share of the other name | `localDeviance_twoNames_zero`, `localDeviance_twoNames_one` | proved |
+| Eq. B.43, log-odds shift `-β s` | `logOdds_tilt_twoNames` | proved, both shares positive |
+| "its size is bounded by `β`" | `abs_shift_le` | proved, `β ≥ 0` |
+| "`β = 2` cancels the imbalance to first order" | `hasDerivAt_logOddsShift` | proved: slope `2 - β` at `s = 0` |
+| "A larger `β` overshoots to the other name" | `reweightedShare`, `reweightedShare_lt_half`, `reweightedShare_lt_half_sanity` | proved for `β > 2`, `0 < s < (β-2)/(β-1)` |
+| At a convention the off-convention odds gain about `e^β` | `offOdds_tilt_twoNames` | proved: the factor is exactly `e^{β s}` |
+| Temperature divides the log-odds | `logOdds_temper` | proved |
+| Table B.10 values | none | checked by script, all 12 agree to 3 decimals; UNVERIFIED in Lean |
+| The reweighting trades regularity for variety of conventions | none | out of scope (conjecture) |
+
+### B.9.9 The vocabulary of statistical mechanics (`Bridges/HomogenizationPopulationsXeno.lean`)
+
+| Paper | Lean name | Status |
+|---|---|---|
+| `κ = (1 + s²)/2` for two names; `1/n ≤ κ ≤ 1` | `concentration_twoNames`, `inv_card_le_sum_sq`, `sum_sq_le_one`, `sum_sq_uniform` | proved |
+| Eq. B.44, Gibbs variational principle | `trajectoryTilt_isUniqueMaximizer` (`Bridges/HomogenizationXenoConnection.lean`) | proved (existing), base model with full support |
+| Eq. B.45, `d/dβ E_β[r] = Var_β[r]` | `tiltVar`, `hasDerivAt_tiltMean` | proved |
+| "when `Var[∂] → 0`, the reweighting cannot move the model" | `tilt_eq_self_of_variance_eq_zero`, `tiltPMF_eq_self_of_devianceVariance_eq_zero` | proved at `Var[∂] = 0` exactly |
+| Table B.12, the first-order prediction lies below the reported value | `firstOrder_prediction_can_exceed` | counterexample to the general order (not a paper claim: the paper reports it on data) |
+| `r = 0` is uniform over the support | `tendsto_escortWeight_zero` | proved as the limit `r → 0⁺` (gap 15) |
+| Dictionary rows, phases, classes of dynamics, limits of the dictionary | none | out of scope (analogy). Precise readings: the "voter martingale" is `sampled_groupMean_conserved` (B.9.4); the "absorbing state" is `IsSink` (B.7) and the absorbed martingale of B.9.7 |
 
 ## Shared code and bridges
 
@@ -86,6 +271,10 @@ Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Ts
 | Eq. 9 unbiased, Hoeffding, union bound, sample size | `integral_estimatedDefault`, `estimatedDefault_deviation_le`, `estimatedDefault_supDeviation_le`, `estimatedDefault_confidence`, `estimatedDefault_rate` | theorem |
 | Wanderings mean and max are default behaviors `(1,1)`, `(∞,1)` | `meanStatistic_eq_defaultBehavior`, `maxStatistic_eq_maxOverSupport`, `mean_eq_max_iff_expectedDeviance_eq_zero`, `expectedDeviance_le_two_mul_gap` | theorem |
 | Desired against harmful homogenization and proxy against true reward (`RewardHacking`) | none | analogy |
+| The IIV axis of Kalai et al. (B.3.2) is a one-axis characterization with default `1 - err`, and a `membershipBehavior` | `defaultBehavior_iiv`, `iivScore_eq_membershipBehavior` | theorem (`Bridges/HomogenizationHallucination.lean`) |
+| The pull of B.7 is `BehaviorDynamics.condExp`; the budgets of B.9.2 and B.9.7 reuse `IsMartingale.sum_sq_increments` and `forking_mass_eq` | `pullProcess_isMartingale`, `deviance_budget`, `entropy_budget`, `convention_budget` | theorem (`PopulationsBudgets.lean`) |
+| Toy tree of Fig. B.14 as a `PrefixFiltration`; Table B.7 | `FigB14.toyFiltration`, `toy_deviance_budget_total`, `toy_entropy_budget` | theorem (`Bridges/HomogenizationDynamics.lean`) |
+| Eqs. B.43 to B.45 on the tilt of `HomogenizationTilt` | `logOdds_tilt_twoNames`, `hasDerivAt_tiltMean` | theorem (`Bridges/HomogenizationPopulationsXeno.lean`) |
 
 Import depth: the core folder is at most 9 local modules deep. The bridges reach 10 (the
 estimator, through `ExternalSLT`).
@@ -190,8 +379,38 @@ Files `AxisPartitions.lean`, `AxisPartitionRank.lean`, `AxisPartitionExamples.le
    `√(ln(2n/δ)/(2N))` over `n` axes.
 11. **Dimension zero.** Eq. 8 divides by `√dim`. We use `n > 0` where it matters, and Lean's
    `x / 0 = 0` otherwise.
+12. **Kalai's plausibility hypothesis (B.3.2).** `⟨B_IIV⟩ = 1 - err` needs the model to put no
+   mass outside `V ∪ E`, as in Kalai et al. (`iiv_needs_plausible`).
+13. **Infinite deficit (B.6).** The deficit deviance `e^{H_q(⟨B̄⟩ ‖ B̄(y))}` is infinite for
+   `q > 1` when the response profile is zero on an axis where the default is positive, as for every
+   one-hot response against a default with two positive axes. Lean's `0^x = 0` would drop the
+   term. The theorems assume `r > 0` on `supp p` (`RenyiHyp`).
+14. **The third norm test at finite `Γ_h` (B.9.7).** Under the logistic formula of Eq. B.39 both
+   names win a positive share at every finite `Γ_h`, so the strict test `1 - maxᵢ qᵢ > 0` always
+   passes. Reading: the verdict "fails when `|Γ_h| ≫ 1`" uses a tolerance on `1 - maxᵢ qᵢ`.
+15. **`r = 0` in the escort distribution (B.5, B.9.9).** B.9.9 calls it uniform over the support.
+   With `0^0 = 1` the escort at `r = 0` is uniform over all of `Y` (`escortMean_one_zero`). Reading:
+   the limit `r → 0⁺`, which is uniform over the support (`tendsto_escortWeight_zero`).
+16. **Ties in the dominant axis (B.7).** Eq. B.23 writes an argmax. We use the argmax set, so a
+   current preserves the set of dominant axes.
+17. **Infinite forking magnitude (B.7).** Eq. B.26 is infinite when the next profile is positive on
+   an axis where the previous one is zero. Along the pull of a model this cannot happen with full
+   support (`condExp_succ_eq_zero`).
+18. **Minimal readings of the population claims (B.9).** Speaker and listener are independent and
+   uniform, with self-pairs. The lottery assumes absorption by a fixed round. The memory claims of
+   B.9.5 are shown on a chain of speakers. Eqs. B.38 and B.39 are diffusion approximations: we
+   prove the properties of their formulas, not the approximations.
+
+## Errors in the paper
+
+E1. **The range of `orient` (B.6).** The text says "`orient` maps a pair of behavior vectors to
+   `[0,1]^k`" and then "Subtraction and the dimension-normalized `ℓ2` norm recover the original
+   deviance". Subtraction leaves `[0,1]^k`: with two names and the point mass on the first, the
+   second name has orientation `-1` on the first axis (`orientation_not_mem_unitCube`). The range
+   should read `[-1,1]^k`. This is a misprint and affects no equation.
 
 ## Honesty notes
 
-No claim of the paper is called false. Gap 1 is a notation point, gaps 3 to 8 are ambiguities or
-redundancies with a proposed reading, and none of them contradicts a printed equation.
+One sentence of the paper is a misprint (E1). No equation is called false. Gap 1 is a notation
+point. Gaps 3 to 8 and 12 to 18 are ambiguities, redundancies or added hypotheses with a proposed
+reading, and none of them contradicts a printed equation.

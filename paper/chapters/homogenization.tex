@@ -29,6 +29,7 @@ Homogenization has two symptoms: the default is dominated by few axes, and the r
 The chapter follows the paper.
 Our Section~\ref{sec:hom-framework} formalizes Section~4 of the paper, our Section~\ref{sec:hom-symptoms} formalizes Section~5, and our Section~\ref{sec:hom-binary} covers the binary-axis claims and examples.
 Our Section~\ref{sec:hom-appendix} covers two claims of Appendix~B.
+Later sections cover Appendices B.3.2, B.6, B.7 and B.9 of the LaTeX source at commit \texttt{4cfcb8a}, whose Appendix~B.9 the earlier PDF lacks.
 The last section lists the gaps we found and the reading we propose for each.
 All results are proved for a finite set $\Resp$ of responses.
 The paper makes the same assumption in Appendix~B.1, where every response ends within a context window.
@@ -294,6 +295,42 @@ Then some response scores at most $\mu-\varepsilon$ and some scores at least $\m
 If all scores sat on one side, the mean would lie at least $\varepsilon$ from $\mu$.
 \end{proof}
 
+\section{Is-It-Valid classification (Appendix B.3.2)}\label{sec:hom-iiv}
+
+\leanfile{Bridges/HomogenizationHallucination.lean}
+
+Kalai et al.\ split the plausible responses to a prompt $c$ into valid responses $V_c$ and errors $E_c$.
+Their error rate $\mathrm{err}$ is the mass that the model puts on errors.
+Appendix B.3.2 reads validity as a behavior axis.
+
+\begin{definition}[The Is-It-Valid axis]
+The \textbf{Is-It-Valid axis} scores a prompt-response pair $(c,r)$ by $\Beh_{\mathrm{IIV}}(c,r)=\mathbf 1[r\in V_c]$.
+Responses are drawn from the joint distribution $\mu(c)\,\hat p(r\given c)$.
+\lean{Bridges.iivCharacterization}
+\lean{Bridges.jointPMF}
+\end{definition}
+
+\begin{proposition}[Validity is one minus the error rate]
+Let $\hat p$ put all its mass on $V_c\cup E_c$ for every prompt.
+Then $\langle \Beh_{\mathrm{IIV}}\rangle=1-\mathrm{err}$ and $\E[\dev_{\mathrm{IIV}}]=2\,\mathrm{err}\,(1-\mathrm{err})$.
+\lean{Bridges.defaultBehavior_iiv}
+\lean{Bridges.expectedDeviance_iiv}
+\end{proposition}
+\begin{proof}
+The valid and error sets are disjoint and carry all the mass.
+The deviance identity is the binary case of Appendix B.3.1.
+\end{proof}
+
+The hypothesis is needed.
+A model that answers outside $V_c\cup E_c$ has $\langle\Beh_{\mathrm{IIV}}\rangle=0$ and $\mathrm{err}=0$.
+\lean{Bridges.Implausible.iiv_needs_plausible}
+On the example of Kalai et al.\ with one valid response, three errors and a uniform model, the default is $\tfrac14$ and the expected deviance is $\tfrac38$.
+\lean{Bridges.example_defaultBehavior_iiv}
+\lean{Bridges.example_expectedDeviance_iiv}
+The Is-It-Valid axis is a membership indicator of the valid pairs.
+The forking and Pinsker bounds of the behavior-dynamics chapter therefore apply to it.
+\lean{Bridges.iivScore_eq_membershipBehavior}
+
 \section{Estimating the default behavior}\label{sec:hom-estimator}
 
 \leanfile{Bridges/HomogenizationEstimator.lean}
@@ -396,7 +433,84 @@ This is rounding, and the rounded and exact probabilities both sum to $1$.
 
 We checked the expected-deviance column of Table~B.4 by a separate computation and not in Lean.
 The values $0.123$, $0.169$ and $0.341$ agree.
-The forking magnitudes of Table~B.5 are estimated from samples, so we did not check them.
+The forking magnitudes of Table~B.5 follow from these defaults.
+Section~\ref{sec:hom-dynamics} proves the bound and the exact case behind Table~B.6.
+
+\section{Currents, sinks and forking (Appendix B.7)}\label{sec:hom-dynamics}
+
+\leanfile{Homogenization/Dynamics.lean}
+
+Appendix B.7 treats generation as a dynamical system with token position as time.
+We work on a tree of prefixes with any local default $d(x)\in\R^n$.
+\lean{Homogenization.DevianceLE}
+\lean{Homogenization.devianceLE_isTotalPreorder}
+Deviance at a prompt ranks strings by a total preorder (Eq.~B.18).
+
+\begin{definition}[Pull, drift and potential, Eqs.~B.20 to B.22]
+Along a trajectory $y$ with prefixes $x_0,\dots,x_T$, the \textbf{pull} is $d(x_k)$, the \textbf{drift} is $\Beh(x_k)-d(x_0)$, and the \textbf{potential} is $\Beh(y)-d(x_k)$.
+\lean{Homogenization.pull}
+\lean{Homogenization.drift}
+\lean{Homogenization.potential}
+\end{definition}
+\begin{proposition}[The table of three states]
+The pull starts at $d(x_0)$ and ends at $\Beh(y)$ when the default of a finished text is its score.
+The drift starts at $-d(x_0)$ when the bare prompt scores zero, and it ends at the potential at time $0$.
+The potential ends at $0$, and it equals the sum of the later steps of the pull.
+\lean{Homogenization.pull_zero}
+\lean{Homogenization.pull_length}
+\lean{Homogenization.drift_zero}
+\lean{Homogenization.drift_length_eq_potential_zero}
+\lean{Homogenization.potential_length}
+\lean{Homogenization.potential_eq_sum_pull_steps}
+\end{proposition}
+
+\begin{definition}[Dominant axes, currents and sinks, Eqs.~B.23 to B.25]
+The \textbf{dominant axes} at $x$ are the axes where $d(x)$ is largest.
+The paper writes an argmax, and we keep ties as a set.
+The \textbf{current} from $x$ is the set of extensions $x\,t_1\cdots t_m$ whose every intermediate prefix has the dominant axes of $x$.
+A current is a \textbf{sink} when it is closed under appending a token.
+\lean{Homogenization.dominantAxes}
+\lean{Homogenization.current}
+\lean{Homogenization.IsSink}
+\end{definition}
+
+\begin{proposition}[Sinks lock the meaning]
+The current from $x$ contains $x$ and is closed under taking intermediate prefixes.
+The current from $x$ is a sink exactly when the dominant axes are constant on the subtree of $x$.
+If the default of a finished text is its score, then every finished extension of a sink scores highest on the sink's dominant axes.
+\lean{Homogenization.self_mem_current}
+\lean{Homogenization.take_mem_current}
+\lean{Homogenization.isSink_iff}
+\lean{Homogenization.IsSink.locks_scores}
+\end{proposition}
+On the toy tree of Fig.~B.14, the dominant axes match Table~B.4, and the prompt's current excludes \texttt{don't block}.
+The prompt is therefore not a sink.
+\lean{Homogenization.toyCurrent_sanity}
+\lean{Bridges.FigB14.toy_dominantAxes}
+\lean{Bridges.FigB14.toy_current_excludes_dontBlock}
+
+\begin{definition}[Forking magnitude, Eqs.~B.26 and B.27]
+The \textbf{forking magnitude} of step $k$ is $\Delta_k=\KL{\prof(x_k)}{\prof(x_{k-1})}$.
+Position $k$ is a \textbf{$\tau$-forking token} when $\Delta_k\ge\tau$.
+\lean{Homogenization.forkingMagnitude}
+\lean{Homogenization.IsForkingToken}
+\end{definition}
+
+Appendix B.8 bounds the forking magnitude of a branch by its probability.
+\begin{proposition}[Forking and branch probability, Eq.~B.28]
+Let the default at a fork be the probability-weighted average of probability-vector defaults after its branches.
+Then $\Delta(b)\le-\ln P_{\mathrm{edge}}(b)$.
+If the defaults after distinct branches have disjoint supports, equality holds and the estimate $e^{-\Delta(b)}/\sum_{b'}e^{-\Delta(b')}$ is exact.
+\lean{Homogenization.forkingMagnitude_le_neg_log}
+\lean{Homogenization.forkingMagnitude_eq_neg_log}
+\lean{Homogenization.branchEstimate_eq}
+\end{proposition}
+\begin{proof}
+The parent default is at least $P_{\mathrm{edge}}(b)$ times the default after $b$, entry by entry.
+\end{proof}
+The last fork of the toy tree meets the disjointness hypothesis, and the first meets only the bound.
+\lean{Homogenization.lastFork_hypotheses}
+\lean{Homogenization.firstFork_hypotheses}
 
 \section{Effective axes and Hill numbers}\label{sec:hom-hill}
 
@@ -470,8 +584,65 @@ A coin with $P(1)=\tfrac45$ gives $\tfrac45$ at $(1,1)$, $\tfrac12$ at $(1,0)$, 
 \lean{Homogenization.escort_example}
 \begin{openproblem}[Limits not proved]
 The $r\to\infty$ limit when the mode is not unique, and the limit $q\to-\infty$ with $r=\infty$, are not proved.
-The reading of deviance as relative entropy (Eqs.~B.14 to B.17) is not formalized.
+Section~\ref{sec:hom-renyi} treats the reading of deviance as relative entropy (Eqs.~B.14 to B.17).
 \end{openproblem}
+
+\section{Deviance as relative entropy (Appendix B.6)}\label{sec:hom-renyi}
+
+\leanfile{Homogenization/Renyi.lean}
+
+Appendix B.6 replaces the subtraction and the norm of Eqs.~10 and 11 by any pair of functions.
+A \textbf{generalized orientation} compares a response to the default by a function $\mathsf{orient}$.
+A \textbf{generalized deviance} summarizes it by a norm (Eqs.~B.14 and B.15).
+Subtraction and the dimension-normalized norm give back the deviance of Eq.~11.
+\lean{Homogenization.generalizedOrientation}
+\lean{Homogenization.generalizedDeviance}
+\lean{Homogenization.generalizedDeviance_sub_rms}
+
+\begin{counterexample}[The range of $\mathsf{orient}$]
+Appendix B.6 says that $\mathsf{orient}$ maps into $[0,1]^k$.
+Subtraction does not.
+Take two names and the point mass on the first.
+The default is $(1,0)$, and the second name has orientation $-1$ on the first axis.
+The range should read $[-1,1]^k$.
+\lean{Homogenization.orientation_not_mem_unitCube}
+\end{counterexample}
+
+\begin{definition}[R\'enyi divergence and the two Hill deviances]
+For vectors $\mathbf p$ and $\mathbf r$ and an order $q\neq1$,
+\[
+  H_q(\mathbf p\,\|\,\mathbf r)=\frac{1}{q-1}\log\sum_{i\in\mathrm{supp}(\mathbf p)}p_i^{\,q}\,r_i^{\,1-q}
+  \qquad\text{(Eq.~B.16).}
+\]
+The \textbf{excess deviance} is $e^{H_q(\prof(y)\,\|\,\prof(x_p))}$ and the \textbf{deficit deviance} is $e^{H_q(\prof(x_p)\,\|\,\prof(y))}$ (Eq.~B.17).
+\lean{Homogenization.renyiDivergence}
+\lean{Homogenization.excessDeviance}
+\lean{Homogenization.deficitDeviance}
+\end{definition}
+
+We assume that $\mathbf p$ is a probability vector and that $\mathbf r$ is positive on the support of $\mathbf p$.
+\begin{theorem}[The two limits of the order]\label{thm:hom-renyi}
+As $q\to1$, $H_q(\mathbf p\,\|\,\mathbf r)$ tends to $\KL{\mathbf p}{\mathbf r}$.
+As $q\to\infty$, $e^{H_q(\mathbf p\,\|\,\mathbf r)}$ tends to $\max_{i\in\mathrm{supp}(\mathbf p)}p_i/r_i$.
+The excess and deficit deviances therefore tend to the largest over-score and the largest under-score.
+\lean{Homogenization.tendsto_renyiDivergence_one}
+\lean{Homogenization.tendsto_exp_renyiDivergence_atTop}
+\lean{Homogenization.tendsto_excessDeviance_atTop}
+\lean{Homogenization.tendsto_deficitDeviance_atTop}
+\end{theorem}
+\begin{proof}
+The logarithm of the sum vanishes at $q=1$, so $H_q$ is a difference quotient whose limit is the derivative, the Kullback-Leibler divergence.
+As $q\to\infty$, $e^{H_q}$ is a power mean of the ratios $p_i/r_i$ under the weights $p_i$.
+\end{proof}
+The pair $(\tfrac12,\tfrac12)$ against $(\tfrac14,\tfrac34)$ meets the hypotheses, and the second limit is $2$.
+\lean{Homogenization.halfHalf_limits}
+The divergence is not symmetric: $H_2$ is $\log\tfrac43$ one way and $\log\tfrac54$ the other.
+\lean{Homogenization.renyiDivergence_not_symm}
+
+The positivity hypothesis fails for the deficit of a one-hot response.
+Such a response has a zero profile entry where the default is positive.
+Its deficit deviance is then infinite for every $q>1$.
+\lean{Homogenization.deficitHyp_fails_oneHot}
 
 \section{Faithfulness statistics}\label{sec:hom-wanderings}
 
@@ -968,9 +1139,374 @@ We have not proved it.
 We therefore posit that the ideal axes are affinely independent on the support, and that encoding-free statistics such as the covariance rank and the whitened deviance should accompany the profile entropy and the deviance.
 
 
+\section{From one model to a population of agents (Appendix B.9)}\label{sec:hom-populations}
+
+Appendix B.9 carries the default behavior and the deviance from one model to a population of interacting agents.
+Studies of such populations use different vocabularies: scores of orchestrated workers, tests for a norm, naming games and a minimal solvable model.
+The paper restates each in the quantities of Sections 4 and 5.
+We formalize every definition and identity of B.9.
+Its approximations and analogies are out of scope, and for each we prove the precise reading stated below.
+
+\subsection{Deviance as variance (B.9.1)}
+
+\leanfile{Homogenization/PopulationsVariance.lean}
+
+\begin{proposition}[Eq.~B.29]
+For $n>0$ axes, $\E[\dev^2]=\Var[\dev]+\E[\dev]^2=\frac1n\sum_{i}\Var[\Beh_i(y)]$.
+Moreover $\Var[\dev]\le\E[\dev^2]\le\E[\dev]$.
+\lean{Homogenization.meanSqDeviance_eq_variance_add_sq}
+\lean{Homogenization.meanSqDeviance_eq_avg_axisVariance}
+\lean{Homogenization.devianceVariance_le_meanSqDeviance}
+\lean{Homogenization.meanSqDeviance_le_expectedDeviance}
+\end{proposition}
+\begin{proof}
+The squared deviance is the mean of the squared orientation entries, and each entry has mean zero.
+\end{proof}
+
+A characterization is \textbf{one-hot} when every response scores $1$ on exactly one axis and $0$ on the others.
+A choice of name in a naming game is one-hot, with one axis per name.
+\lean{Homogenization.IsOneHot}
+The \textbf{Gini-Simpson index} of a vector $\mathbf p$ is $\mathrm{GS}(\mathbf p)=1-\sum_ip_i^2$.
+\lean{Homogenization.giniSimpson}
+
+\begin{proposition}[Eq.~B.30]
+Under a one-hot characterization the default behavior is a probability vector and equals its own profile.
+Each axis has variance $\langle\Beh_i\rangle(1-\langle\Beh_i\rangle)$, and $n\,\E[\dev^2]=\mathrm{GS}(\langle\Beh\rangle)$.
+\lean{Homogenization.IsOneHot.defaultBehavior_isProbabilityVector}
+\lean{Homogenization.IsOneHot.profile_defaultBehavior}
+\lean{Homogenization.IsOneHot.axisVariance_eq}
+\lean{Homogenization.IsOneHot.meanSqDeviance_eq}
+\end{proposition}
+
+Appendix B.9.1 says that under a one-hot characterization the two symptoms vanish together.
+We prove it through two inequalities between the diversity orders.
+\begin{theorem}[The two symptoms vanish together]
+For a probability vector $\mathbf p$ on $n$ entries, $\mathrm{GS}(\mathbf p)\le H(\mathbf p)\le 2n\sqrt{2\,\mathrm{GS}(\mathbf p)}$.
+Under a one-hot characterization, along any limit of response distributions, the profile entropy tends to $0$ exactly when $\E[\dev]$ does.
+\lean{Homogenization.giniSimpson_le_shannonEntropy}
+\lean{Homogenization.shannonEntropy_le_sqrt_giniSimpson}
+\lean{Homogenization.IsOneHot.symptoms_vanish_together}
+\end{theorem}
+\begin{proof}
+Term by term, $p(1-p)\le -p\log p\le 2\sqrt{2p(1-p)}$ on $[0,1]$.
+Then $\E[\dev]^2\le\E[\dev^2]=\mathrm{GS}/n\le\E[\dev]$ links the index to the mean deviance.
+\end{proof}
+The two-name characterization is one-hot, so the hypotheses are met.
+\lean{Homogenization.twoNames_isOneHot}
+
+
+\subsection{Budgets along one generation (B.9.2)}
+
+\leanfile{Homogenization/PopulationsBudgets.lean}
+
+We place a generation on a prefix filtration of finished texts with weights $P$.
+The \textbf{pull process} $\phi_t$ is the conditional expectation of $\Beh$ given the prefix of length $t$.
+The standing hypotheses are a probability vector $P$ with full support, a common prompt at time $0$, and scores fixed by the prefix of length $N$.
+\lean{Homogenization.pullProcess}
+
+\begin{theorem}[Budgets of one generation, Eqs.~B.31 to B.33]
+Every axis of the pull is a martingale, so $\E[\phi_{t+1}-\phi_t]=0$.
+The expected squared deviance at the prompt equals the total expected squared step of the pull:
+\[
+  \E\bigl[\dev(y\given x_0)^2\bigr]=\sum_{t<N}\E\,\RMS(\phi_{t+1}-\phi_t)^2 .
+\]
+Under a one-hot characterization, the entropy of the prompt's default equals the total expected forking magnitude:
+\[
+  H(\dflt{x_0})=\sum_{t<N}\E\bigl[\KL{\phi_{t+1}}{\phi_t}\bigr].
+\]
+\lean{Homogenization.pullProcess_isMartingale}
+\lean{Homogenization.pullProcess_no_drift}
+\lean{Homogenization.deviance_budget}
+\lean{Homogenization.entropy_budget}
+\end{theorem}
+\begin{proof}
+Martingale steps are orthogonal, which gives the deviance budget axis by axis.
+For the entropy budget, $\E[\phi_{t+1}\log\phi_t]=\E[\phi_t\log\phi_t]$ by the martingale property, so the expected step divergence is a drop in expected entropy.
+The drops telescope from $H(\dflt{x_0})$ to $0$.
+\end{proof}
+Two fair coin flips with the axes ``both heads'' and ``not both heads'' meet every hypothesis.
+\lean{Homogenization.budgets_hypotheses}
+
+\begin{example}[Table~B.7]
+On the toy tree the deviance budget spends $\tfrac{3591}{2000000}$, $\tfrac{6783}{200000}$ and $\tfrac{161}{10000}$ at the three positions.
+The total $\tfrac{103621}{2000000}\approx0.052$ is $\E[\dev^2]$ and $\mathrm{GS}/3$.
+The entropy budget totals $H(\dflt{x_0})$.
+The per-position entropy entries $0.032$, $0.204$ and $0.084$ agree with a separate computation and are not checked in Lean.
+\lean{Bridges.FigB14.toy_hypotheses}
+\lean{Bridges.FigB14.toy_deviance_budget_positions}
+\lean{Bridges.FigB14.toy_deviance_budget_total}
+\lean{Bridges.FigB14.toy_entropy_budget}
+\end{example}
+
+\subsection{A population of agents (B.9.3)}
+
+\leanfile{Homogenization/PopulationsGroup.lean}
+
+Take $M$ agents with response distributions $P_1,\dots,P_M$ at their current prefixes.
+The \textbf{group default} $\bar d$ is the average of their default behaviors (Eq.~B.34).
+The \textbf{total spread} is the mean of $\E_{P_a}\RMS(\Beh(y)-\bar d)^2$ over agents.
+The \textbf{within term} is the mean of $\E_{P_a}[\dev^2]$, and the \textbf{between term} is the mean of $\RMS(\dflt{P_a}-\bar d)^2$.
+\lean{Homogenization.groupDefault}
+\lean{Homogenization.totalSpread}
+\lean{Homogenization.withinSpread}
+\lean{Homogenization.betweenSpread}
+
+\begin{proposition}[Within and between, Eq.~B.35]
+The total spread is the sum of the within term and the between term.
+If every agent has the same distribution, the between term is $0$ and the group default is the single-model default.
+\lean{Homogenization.totalSpread_eq}
+\lean{Homogenization.groupDefault_const}
+\lean{Homogenization.betweenSpread_const}
+\end{proposition}
+\begin{proof}
+Add and subtract each agent's default. The cross term vanishes because each response averages to its agent's default.
+\end{proof}
+Two agents, one uniform on two responses and one always on the second, have within term $\tfrac18$ and between term $\tfrac1{16}$.
+\lean{Homogenization.mixedPair_within_between}
+
+\subsection{Conventions from sampling error (B.9.4)}
+
+\leanfile{Homogenization/PopulationsDrift.lean}
+
+The state of agent $a$ is a vector $x_a$, its default behavior.
+In one interaction a speaker $S$ sends a message $\hat y$ to a listener $L$, and the listener moves to $(1-\eta)x_L+\eta\hat y$ (Eq.~B.36).
+On the \textbf{soft channel} the message is $x_S$.
+On the \textbf{sampled channel} it is the mean of $b$ one-hot draws from $x_S$, and $b$ is the \textbf{bandwidth}.
+The speaker and the listener are independent and uniform on the agents, so an agent may meet itself.
+The \textbf{concentration} is $\kappa=\sum_i\bar x_i^2$ for the group default $\bar x$.
+\lean{Homogenization.listenerUpdate}
+\lean{Homogenization.sampledMessage}
+\lean{Homogenization.concentration}
+
+\begin{proposition}[The two channels]
+On the soft channel the group default is conserved in expectation.
+The expected change of the between term is $-\frac{2\eta}{M}\bigl(1-\eta(1-\frac1M)\bigr)$ times the between term, which is at most $0$ for $\eta\in[0,1]$.
+A sampled message has mean $x_S$ and expected squared error $(1-\sum_ix_{S,i}^2)/b$.
+\lean{Homogenization.soft_groupMean_conserved}
+\lean{Homogenization.soft_stateSpread_change}
+\lean{Homogenization.soft_stateSpread_le}
+\lean{Homogenization.sampled_mean}
+\lean{Homogenization.sampled_sqError}
+\end{proposition}
+
+\leanfile{Homogenization/PopulationsDriftLaw.lean}
+
+\begin{theorem}[The drift law, Eq.~B.37]
+For every speaker and listener, with $x_S$ a probability vector,
+\[
+  \E[\Delta\kappa]_{\text{sampled}}=\E[\Delta\kappa]_{\text{soft}}+\frac{\eta^2}{bM^2}\Bigl(1-\sum_ix_{S,i}^2\Bigr).
+\]
+The same law holds averaged over any distribution of pairs.
+Under a one-hot characterization the bracket is $n$ times the speaker's $\E[\dev^2]$.
+If all agents share one probability vector, $\E[\Delta\kappa]=\eta^2(1-\kappa)/(bM^2)$.
+\lean{Homogenization.drift_law}
+\lean{Homogenization.drift_law_average}
+\lean{Homogenization.drift_law_oneHot}
+\lean{Homogenization.drift_identical}
+\end{theorem}
+\begin{proof}
+The sampled message is the soft message plus noise of mean zero.
+The noise adds its squared size, scaled by $\eta^2/M^2$, to the change of $\kappa$.
+\end{proof}
+
+Eq.~B.38 comes from a diffusion approximation that we do not formalize.
+We prove that its curve $\kappa(t)=1-(1-\tfrac1n)e^{-\eta^2t/(bM)}$ starts at $\tfrac1n$ and solves $\kappa'=\frac{\eta^2}{bM}(1-\kappa)$.
+At $t=bM/\eta^2$ the gap $1-\kappa$ has fallen by the factor $e$.
+\lean{Homogenization.relaxedConcentration_zero}
+\lean{Homogenization.hasDerivAt_relaxedConcentration}
+\lean{Homogenization.relaxedConcentration_timeScale}
+
+\begin{proposition}[Lottery or bias]
+The sampled channel conserves the group default in expectation.
+Let the group default be a martingale on every axis, and let every run reach a convention by a fixed round.
+Then name $i$ wins with probability equal to its initial share.
+\lean{Homogenization.sampled_groupMean_conserved}
+\lean{Homogenization.lottery_eq_initial_share}
+\lean{Homogenization.lottery_hypotheses}
+\end{proposition}
+The voter model reaches a convention almost surely and at no fixed round.
+The fixed round is therefore a hypothesis we add.
+
+Eq.~B.39 sets $\Gamma_h=bMh/\eta$ and $M_c=\eta/(b|h|)$.
+For $h\neq0$, $|\Gamma_h|<1$ exactly when $M<M_c$.
+With pure copying ($\eta=1$, $b=1$) the listener becomes one-hot, and a log-odds tilt leaves a one-hot state unchanged.
+\lean{Homogenization.selectionParameter}
+\lean{Homogenization.criticalSize}
+\lean{Homogenization.abs_selectionParameter_lt_one_iff}
+\lean{Homogenization.pureCopy_oneHot}
+\lean{Homogenization.tiltVec_single}
+
+\subsection{Defaults at every memory state (B.9.5)}
+
+\leanfile{Homogenization/PopulationsNorms.lean}
+
+Appendix B.9.5 posits that the default behavior at the empty memory cannot predict the collective outcome, and that the defaults at all memories can.
+We make this precise on a minimal population with two names.
+A \textbf{memory policy} gives the probability of saying the first name at the empty memory, after hearing the first name, and after hearing the second.
+In a \textbf{chain}, speaker $0$ has an empty memory and speaker $k+1$ hears speaker $k$.
+The \textbf{collective bias} of $M$ speakers is the probability that the last one says the first name.
+\lean{Homogenization.MemoryPolicy}
+\lean{Homogenization.chainShare}
+
+\begin{proposition}[The three relations of Flint et al.]
+A copying policy reproduces the individual bias at every length.
+With neutral individuals $(\tfrac12,1,\tfrac12)$ the collective bias of $k+1$ speakers is $1-2^{-(k+1)}$: it is created from neutrality, it rises with the group, and it tends to $1$.
+The policy $(\tfrac35,1,\tfrac35)$ amplifies the bias to $\tfrac{21}{25}$ with two speakers.
+The policy $(\tfrac35,\tfrac35,\tfrac15)$ reverses it to $\tfrac{11}{25}$.
+In particular two policies with the same empty-memory default give different collective biases.
+\lean{Homogenization.chainShare_copy}
+\lean{Homogenization.chainShare_emergence}
+\lean{Homogenization.chainShare_emergence_strictMono}
+\lean{Homogenization.tendsto_chainShare_emergence}
+\lean{Homogenization.chainShare_amplify}
+\lean{Homogenization.chainShare_reverse}
+\lean{Homogenization.collectiveBias_not_determined_by_empty}
+\end{proposition}
+
+\subsection{Orchestrated agents (B.9.6)}
+
+\leanfile{Homogenization/PopulationsGroup.lean}
+
+Ganesh et al.\ rescale each worker's score to $[0,1]$ and track its realized mean $\bar z_t$ and realized variance $V_t$ over $M$ workers (Eq.~B.40).
+\textbf{Conformity}, \textbf{polarization} and \textbf{inertia} are the three conditions of Table~B.8.
+\lean{Homogenization.rescaleScore}
+\lean{Homogenization.realizedVariance}
+\lean{Homogenization.Conformity}
+\lean{Homogenization.Polarization}
+\lean{Homogenization.Inertia}
+
+\begin{proposition}[Eq.~B.41]
+Let the workers respond independently given the broadcast, on one axis.
+Then $\E[V_t]=(1-\frac1M)\,\mathrm{Within}_t+\mathrm{Between}_t$.
+\lean{Homogenization.expected_realizedVariance}
+\end{proposition}
+\begin{proof}
+The realized mean has variance $\frac1M\,\mathrm{Within}_t$, which the realized variance subtracts.
+\end{proof}
+
+\begin{proposition}[Polarization and inertia]
+For means in $[0,1]$, polarization holds exactly when the binary entropy of the realized mean falls.
+A relaxation $1-ce^{-\lambda t}$ with $c\neq0$ and $\lambda>0$ shows inertia at every $t$.
+\lean{Homogenization.polarization_iff_binEntropy_lt}
+\lean{Homogenization.inertia_of_exponential}
+\end{proposition}
+
+\subsection{When a regularity is a norm (B.9.7)}
+
+Table~B.9 states three tests.
+The \textbf{regularity test} asks that $\mathrm{Total}_t$ fall from round $0$ to round $T$.
+The \textbf{social maintenance test} asks that it fall in the coupled run and not in the decoupled run.
+The \textbf{multiple equilibria test} asks that no name win every rerun, $1-\max_iq_i>0$.
+An \textbf{axiomatic norm} passes all three.
+\lean{Homogenization.RegularityTest}
+\lean{Homogenization.SocialMaintenanceTest}
+\lean{Homogenization.MultipleEquilibriaTest}
+\lean{Homogenization.IsAxiomaticNorm}
+\lean{Homogenization.isAxiomaticNorm_example}
+
+\begin{theorem}[The convention budget, Eq.~B.42]
+Let each run end on a convention fixed by a given round $T$, let $q$ be the law of the convention, and let $Q_t$ be its conditional law given the transcript before round $t$.
+Then $1-\sum_iq_i^2=\sum_{t<T}\E\,\|Q_{t+1}-Q_t\|_2^2$.
+\lean{Homogenization.convention_budget}
+\end{theorem}
+\begin{proof}
+Each $Q_t(i)$ is a martingale that ends at the indicator of name $i$, and its squared steps add up to $q_i(1-q_i)$.
+\end{proof}
+
+\begin{proposition}[The third test is a positive convention budget]
+For a distribution $q$ of conventions, the multiple equilibria test holds exactly when $1-\sum_iq_i^2>0$, the left side of Eq.~B.42.
+\lean{Homogenization.multipleEquilibria_iff_giniSimpson_pos}
+\end{proposition}
+
+The paper reads the third test through Eq.~B.39.
+It holds when $|\Gamma_h|\ll1$ and fails when $|\Gamma_h|\gg1$.
+Under the logistic approximation both names win a positive share at every finite $\Gamma_h$, so the strict test always passes.
+The losing share $1/(1+e^{\Gamma_h})$ tends to $0$ as $\Gamma_h\to\infty$.
+We therefore read the verdict with a tolerance on $1-\max_iq_i$.
+\lean{Homogenization.multipleEquilibria_logistic}
+\lean{Homogenization.tendsto_logisticLoss_atTop}
+\lean{Homogenization.favoredWinApprox_zero}
+
+\subsection{Xeno-reproduction in a population (B.9.8)}
+
+\leanfile{Bridges/HomogenizationPopulationsXeno.lean}
+
+Take the one-hot characterization with two names and shares $p_1,p_2$.
+A response on the first name has deviance $p_2$, and a response on the second has deviance $p_1$.
+\lean{Bridges.localDeviance_twoNames_zero}
+\lean{Bridges.localDeviance_twoNames_one}
+
+\begin{proposition}[Eq.~B.43]
+Let both shares be positive and let $s=p_1-p_2$.
+The reweighting of Eq.~A.8 at strength $\beta$ gives the log-odds $\ln(p_1/p_2)-\beta s$.
+The shift is at most $\beta$ in size, and the odds of the second name gain the factor $e^{\beta s}$.
+\lean{Bridges.logOdds_tilt_twoNames}
+\lean{Bridges.abs_shift_le}
+\lean{Bridges.offOdds_tilt_twoNames}
+\end{proposition}
+
+\begin{proposition}[Cancellation and overshoot]
+Write the favored share as $(1+s)/2$.
+The reweighted log-odds $\ln\frac{1+s}{1-s}-\beta s$ has slope $2-\beta$ at $s=0$, so $\beta=2$ cancels a weak imbalance to first order.
+For $\beta>2$ and $0<s<(\beta-2)/(\beta-1)$ the favored name becomes the minority.
+\lean{Bridges.hasDerivAt_logOddsShift}
+\lean{Bridges.reweightedShare_lt_half}
+\lean{Bridges.reweightedShare_lt_half_sanity}
+\end{proposition}
+\begin{proof}
+Use $\ln(1+s)\le s$ and $-\ln(1-s)\le s/(1-s)$.
+\end{proof}
+Sampling temperature $T$ divides the log-odds by $T$.
+\lean{Bridges.logOdds_temper}
+We checked the twelve entries of Table~B.10 by a separate computation and not in Lean.
+All agree to the printed precision.
+
+\subsection{The vocabulary of statistical mechanics (B.9.9)}
+
+The dictionary of Table~B.11 is an analogy, and we formalize its precise entries.
+On two names the concentration is $\kappa=(1+s^2)/2$.
+For any probability vector on $n$ names, $1/n\le\kappa\le1$, with $\kappa=1/n$ at balance.
+\lean{Bridges.concentration_twoNames}
+\lean{Bridges.inv_card_le_sum_sq}
+\lean{Bridges.sum_sq_le_one}
+\lean{Bridges.sum_sq_uniform}
+
+Eq.~B.44 says that the reweighting maximizes the expected stray reward minus a relative-entropy penalty.
+We proved it in Section~\ref{sec:hom-xeno-connect}.
+\lean{Bridges.trajectoryTilt_isUniqueMaximizer}
+
+\begin{theorem}[Fluctuation and response, Eq.~B.45]
+For a fixed reward $r$ and a distribution $P$, $\frac{d}{d\beta}\E_\beta[r]=\Var_\beta[r]$.
+If $\Var[\dev]=0$ under the base model, the reweighting by the stray reward returns the base model at every strength.
+\lean{Bridges.hasDerivAt_tiltMean}
+\lean{Bridges.tilt_eq_self_of_variance_eq_zero}
+\lean{Bridges.tiltPMF_eq_self_of_devianceVariance_eq_zero}
+\end{theorem}
+\begin{proof}
+Differentiate the quotient of $\sum P\,r\,e^{\beta r}$ by $\sum P\,e^{\beta r}$.
+Zero variance makes $r$ constant on the support, and a constant reward cancels in the normalization.
+\end{proof}
+
+Table~B.12 predicts the stray reward at $\beta=2$ by $\E[\dev]+2\Var[\dev]$ and finds the prediction below the reported value on every arm.
+The order is a property of the data.
+\begin{counterexample}[The first-order prediction is no bound]
+Take the base distribution $(\tfrac1{10},\tfrac9{10})$ and the indicator of the second response.
+The prediction at $\beta=2$ is $0.9+2\cdot0.09=1.08$, while every tilted mean is at most $1$.
+\lean{Bridges.firstOrder_prediction_can_exceed}
+\end{counterexample}
+
+Appendix B.9.9 calls $r=0$ in the escort distribution infinite temperature, uniform over the support.
+At $r=0$ itself the convention $0^0=1$ of Section~\ref{sec:hom-escort} counts every response.
+The limit from above gives the paper's reading.
+\begin{proposition}[Infinite temperature]
+As $r\to0^+$ the escort weight $P(y)^r/\sum_zP(z)^r$ tends to $1/|\mathrm{supp}\,P|$ on the support and to $0$ off it.
+\lean{Bridges.tendsto_escortWeight_zero}
+\end{proposition}
+
 \section{Gaps and proposed readings}\label{sec:hom-gaps}
 
 We found no printed equation that is false.
+One sentence of Appendix B.6 is a misprint (Counterexample in Section~\ref{sec:hom-renyi}): the range of $\mathsf{orient}$ should read $[-1,1]^k$.
 We found notational points, redundancies and ambiguities.
 For each we state the reading we formalized.
 
@@ -997,4 +1533,21 @@ A plug-in estimate measures deviance from the sample mean, which biases it.
 \item \textbf{Dimension zero.}
 Eq.~8 divides by $\sqrt n$.
 We assume $n>0$ where it matters.
+\item \textbf{Plausible outputs (B.3.2).}
+The identity $\langle\Beh_{\mathrm{IIV}}\rangle=1-\mathrm{err}$ needs a model with no mass outside $V_c\cup E_c$.
+\item \textbf{Infinite deficit (B.6).}
+The deficit deviance is infinite when the response profile is zero on an axis where the default is positive.
+We assume positivity on the support.
+\item \textbf{Ties in the dominant axis (B.7).}
+We read the argmax of Eq.~B.23 as a set.
+\item \textbf{The third norm test (B.9.7).}
+Under the logistic formula the strict test passes at every finite $\Gamma_h$.
+We read the verdict with a tolerance.
+\item \textbf{Infinite temperature (B.9.9).}
+We read $r=0$ as the limit $r\to0^+$, which is uniform on the support.
+\item \textbf{Population models (B.9).}
+Speaker and listener are independent and uniform.
+The lottery assumes a convention by a fixed round.
+The memory claims are shown on a chain of speakers.
+Eqs.~B.38 and B.39 are approximations, and we prove the properties of their formulas.
 \end{enumerate}

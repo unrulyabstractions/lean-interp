@@ -7,13 +7,13 @@ import LeanInterp.Homogenization.Profile
 Appendix B.9 carries the default behavior from one model to a population of agents. Its results
 are stated in variances, so B.9.1 first ties the deviance to the variance of the axis scores.
 
-The orientation `B(y) - ⟨B⟩` has mean zero, so its mean squared length is a sum of variances.
-The deviance is the dimension-normalized length of the orientation. Hence the mean square of
-the deviance is the average variance of the axes (Eq. B.29).
+The **orientation** of a response `y` is `B(y) - ⟨B⟩`. It has mean zero, so its mean squared
+length is a sum of variances. The deviance is its dimension-normalized length `√(∑ᵢ vᵢ² / n)`.
+So the mean square of the deviance is the average variance of the axes (Eq. B.29).
 
 A characterization is **one-hot** when every response scores `1` on exactly one axis and `0` on
 the others, as a choice of name does in a naming game. Then the default behavior is a
-probability vector, it equals its own profile, and Eq. B.29 becomes the Gini-Simpson index
+probability vector and equals its own profile. Then `n E[∂²]` is the Gini-Simpson index
 `1 - ∑ ⟨B_i⟩²` (Eq. B.30). Under a one-hot characterization the two symptoms of homogenization,
 the profile entropy and the mean deviance, vanish together.
 
@@ -25,7 +25,7 @@ the profile entropy and the mean deviance, vanish together.
   `Var[∂] ≤ E[∂²] ≤ E[∂]` stated below Eq. B.29.
 * `IsOneHot`, `IsOneHot.defaultBehavior_isProbabilityVector`, `IsOneHot.profile_defaultBehavior`.
 * `giniSimpson`, `IsOneHot.meanSqDeviance_eq`: Eq. B.30.
-* `giniSimpson_le_shannonEntropy`, `shannonEntropy_le_giniSimpson`: the two diversity orders
+* `giniSimpson_le_shannonEntropy`, `shannonEntropy_le_sqrt_giniSimpson`: the two diversity orders
   bound each other.
 * `IsOneHot.symptoms_vanish_together`: the profile entropy tends to `0` exactly when the mean
   deviance does.
@@ -91,7 +91,7 @@ theorem meanSqDeviance_le_expectedDeviance (P : PMF Y) (B : BehaviorCharacteriza
     have h := localDeviance_mem_Icc P B y
     nlinarith [h.1, h.2]
 
-/-- `E[∂]² ≤ E[∂²]`: the variance is nonnegative. Hence `E[∂] ≤ √E[∂²]`. -/
+/-- `E[∂]² ≤ E[∂²]`: the variance is nonnegative. -/
 theorem sq_expectedDeviance_le_meanSqDeviance (P : PMF Y) (B : BehaviorCharacterization Y n) :
     expectedDeviance P B ^ 2 ≤ meanSqDeviance P B := by
   rw [meanSqDeviance_eq_variance_add_sq]
@@ -137,8 +137,8 @@ theorem IsOneHot.profile_defaultBehavior {B : BehaviorCharacterization Y n} (hB 
   funext i
   rw [profile, (hB.defaultBehavior_isProbabilityVector P).2, div_one]
 
-/-- A binary score with mean `μ` has variance `μ (1 - μ)`. Here for each axis of a one-hot
-characterization. -/
+/-- Each axis of a one-hot characterization is a binary score. A binary score with mean `μ` has
+variance `μ (1 - μ)`. -/
 theorem IsOneHot.axisVariance_eq {B : BehaviorCharacterization Y n} (hB : IsOneHot B)
     (P : PMF Y) (i : Fin n) :
     axisVariance P B i = defaultBehavior P B i * (1 - defaultBehavior P B i) := by
@@ -153,7 +153,7 @@ theorem IsOneHot.axisVariance_eq {B : BehaviorCharacterization Y n} (hB : IsOneH
 
 /-- **The Gini-Simpson index** `1 - ∑ᵢ pᵢ²` of a vector: for a probability vector, the chance
 that two independent draws differ. The sum `∑ pᵢ²` is the inverse of the Hill number of order
-two (`Bridges/HomogenizationMagnitude.lean`). -/
+two (`hillNumber` with `q = 2`). -/
 def giniSimpson (p : Fin n → ℝ) : ℝ := 1 - ∑ i, p i ^ 2
 
 /-- For a probability vector the Gini-Simpson index is `∑ pᵢ (1 - pᵢ)`. -/
@@ -174,7 +174,8 @@ theorem IsOneHot.meanSqDeviance_eq {B : BehaviorCharacterization Y n} (hB : IsOn
 
 /-! ### The two diversity orders bound each other -/
 
-/-- `-x ln x ≤ 2 √x` on `[0, 1]`. Write `x = s²`; then `-s ln s ≤ 1 - s ≤ 1`. -/
+/-- For `x ≥ 0`, `-x ln x ≤ 2 √x`. Write `x = s²`. Then `-x ln x = 2 s (-s ln s) ≤ 2 s`,
+because `-s ln s ≤ 1 - s ≤ 1`. -/
 theorem negMulLog_le_two_sqrt {x : ℝ} (h0 : 0 ≤ x) : negMulLog x ≤ 2 * √x := by
   set s := √x with hs
   have hs0 : 0 ≤ s := sqrt_nonneg x
@@ -218,7 +219,7 @@ theorem giniSimpson_le_shannonEntropy {p : Fin n → ℝ} (hp : IsProbabilityVec
 
 /-- **The Shannon entropy is at most `2 n √(2 GS)`**, for a probability vector on `n` entries.
 Each term `pᵢ (1 - pᵢ)` is at most the whole index. So entropy is small when the index is. -/
-theorem shannonEntropy_le_giniSimpson {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
+theorem shannonEntropy_le_sqrt_giniSimpson {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
     shannonEntropy p ≤ 2 * n * √(2 * giniSimpson p) := by
   have hterm : ∀ i, p i * (1 - p i) ≤ giniSimpson p := fun i => by
     rw [giniSimpson_eq_sum hp.2]
@@ -231,7 +232,8 @@ theorem shannonEntropy_le_giniSimpson {p : Fin n → ℝ} (hp : IsProbabilityVec
     _ = 2 * n * √(2 * giniSimpson p) := by simp; ring
 
 /-- **Under a one-hot characterization the two symptoms vanish together** (Appendix B.9.1).
-Along any limit of response distributions, the profile entropy of the default behavior
+Let `P a` be a family of response distributions and `l` a limit along its index, such as
+`a → ∞`. Along `l`, the profile entropy of the default behavior
 (Eq. 14) tends to `0` exactly when the expected deviance (Eq. 15) does. The proof goes through
 `n E[∂²] = GS` (Eq. B.30), `GS ≤ H ≤ 2 n √(2 GS)` and `E[∂]² ≤ E[∂²] ≤ E[∂]`. -/
 theorem IsOneHot.symptoms_vanish_together {ι : Type*} {l : Filter ι}
@@ -270,7 +272,7 @@ theorem IsOneHot.symptoms_vanish_together {ι : Type*} {l : Filter ι}
     simp only [mul_zero, sqrt_zero] at hbound
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound
       (fun a => shannonEntropy_nonneg (hprob a)) fun a => ?_
-    refine (shannonEntropy_le_giniSimpson (hprob a)).trans ?_
+    refine (shannonEntropy_le_sqrt_giniSimpson (hprob a)).trans ?_
     rw [hGS a]
     gcongr
     exact meanSqDeviance_le_expectedDeviance (P a) B

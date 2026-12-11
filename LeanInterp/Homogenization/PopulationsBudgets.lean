@@ -5,16 +5,19 @@ import LeanInterp.Homogenization.PopulationsVariance
 # Budgets along one generation (Rios-Sialer, Appendix B.9.2, Eqs. B.31 to B.33, and Eq. B.42)
 
 Appendix B.9.2 locates where along a generation the diversity of its outcomes is decided. The
-default behavior at a prefix is the probability-weighted average of the defaults of its
-children. So the pull `φ_k` of Eq. B.20 is a martingale under the model's own sampling, and two
-budgets follow.
+**pull** `φ_k` at a prefix (Eq. B.20) is the default behavior of its continuations. It is the
+probability-weighted average of the pulls of its children. A process with this property is a
+**martingale**: its expected next value, given the current prefix, is its current value. A
+**budget** writes a quantity at the prompt as a sum of expected steps along the generation. We
+prove three budgets and the lottery.
 
 We model generation with the prefix filtrations of `BehaviorDynamics`. The finished texts form a
 finite type `Ω` with probabilities `P`. Time `t` knows the prefix of length `t`. The pull at time
 `t` is the conditional expectation of the score vector given that prefix (`pullProcess`). The
-standing hypotheses are those of `BehaviorDynamics.forking_mass_eq`: `P` is a probability vector
-with full support, every text has the same prefix at time `0` (the prompt), and the prefix of
-length `N` fixes every score. The pull is then held at `B(y)` after time `N`, as the paper does.
+standing hypotheses are those of `BehaviorDynamics.forking_mass_eq`. `hP`: every text has
+positive probability. `hP1`: the probabilities sum to `1`. `hroot`: all texts share the prompt at
+time `0`. `hB`: the prefix of length `N` fixes every score. At time `N` the pull equals the text's
+own score `B(y)` (`pullProcess_terminal`).
 
 ## Main declarations
 
@@ -45,7 +48,7 @@ variable {F : PrefixFiltration Ω S} {P : Ω → ℝ} {B : BehaviorCharacterizat
 
 /-- **The pull along generation** (Eq. B.20 on a prefix filtration). Axis `i` of the pull at time
 `t` on the text `y` is the `P`-weighted mean of axis `i` over the texts that share `y`'s prefix of
-length `t`. This is the default behavior of that prefix (Eq. 6 for its continuations). -/
+length `t`. This is the default behavior (Eq. 6) of the continuations of that prefix. -/
 noncomputable def pullProcess (F : PrefixFiltration Ω S) (P : Ω → ℝ)
     (B : BehaviorCharacterization Ω n) (t : ℕ) (y : Ω) : Fin n → ℝ :=
   fun i => F.condExp P (fun z => B.score z i) t y
@@ -59,9 +62,8 @@ theorem pullProcess_isMartingale (hP : ∀ y, 0 ≤ P y) (i : Fin n) :
     IsMartingale F P (fun t y => pullProcess F P B t y i) :=
   F.isMartingale_condExp hP _
 
-/-- **The pull has no expected direction** (Eq. B.31 tested against a constant): the expected
-step `E[φ_{t+1} - φ_t]` is zero on every axis. A default behavior that moves one way on average
-needs a force outside the model's sampling. -/
+/-- **The pull has no expected direction** (Eq. B.31). The expected step `E[φ_{t+1} - φ_t]` is
+zero on every axis. We sum the martingale identity with weight `1`. -/
 theorem pullProcess_no_drift (hP : ∀ y, 0 ≤ P y) (i : Fin n) (t : ℕ) :
     ∑ y, P y * (pullProcess F P B (t + 1) y i - pullProcess F P B t y i) = 0 := by
   simpa using (pullProcess_isMartingale (B := B) hP i).step t (fun _ => 1)
@@ -73,7 +75,7 @@ theorem pullProcess_zero (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) (hP1 : ∑ y, 
   funext fun _ => F.condExp_zero hroot hP1 _ y
 
 /-- Once the prefix of length `N` fixes the scores, the pull at time `N` is the text's own score
-vector: the pull collapses onto the trajectory. -/
+vector. -/
 theorem pullProcess_terminal (hP : ∀ y, 0 < P y) {N : ℕ}
     (hB : ∀ i, F.Known N fun z => B.score z i) (y : Ω) : pullProcess F P B N y = B.score y :=
   funext fun i => PrefixFiltration.condExp_of_known hP (hB i) y
@@ -186,11 +188,11 @@ theorem expected_klDiv_step (hP : ∀ y, 0 < P y) (t : ℕ) :
     log (pullProcess F P B t y i)))]
   exact sum_congr rfl fun i _ => hcross i
 
-/-- **Eq. B.33: the entropy budget.** Under a one-hot characterization, with the standing
-hypotheses, the entropy of the prompt's default behavior equals the total expected forking
-magnitude `∑_k E[Δ_k]`, with `Δ_k` the relative entropy of the pull at `x_k` from the pull at
-`x_{k-1}` (Eq. B.26; the pull is then a probability vector, so it is its own profile, see
-`pullProcess_sum_one`). -/
+/-- **Eq. B.33: the entropy budget.** Assume a one-hot characterization and the standing
+hypotheses. Then the entropy of the prompt's default equals the summed expected forking
+magnitude. The **forking magnitude** of step `t` (Eq. B.26) is the KL divergence of the pull at
+`t + 1` from the pull at `t`. The pull is a probability vector here (`pullProcess_sum_one`), so
+it is its own profile. -/
 theorem entropy_budget (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
     (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) {N : ℕ} (hB : ∀ i, F.Known N fun z => B.score z i)
     (hone : IsOneHot B) :
@@ -234,9 +236,10 @@ variable {F : PrefixFiltration Ω S} {P : Ω → ℝ}
 def winsIndicator (winner : Ω → Fin n) (i : Fin n) (y : Ω) : ℝ := if winner y = i then 1 else 0
 
 /-- **Eq. B.42: the convention budget.** Let `Ω` be the finished runs of a population, with
-probabilities `P` and the convention `winner y` each run ends on, fixed by the transcript before
-round `T`. Let `q` be the law of the convention and `Q_t` its conditional law given the transcript
-before round `t`. Then `1 - ∑ᵢ qᵢ² = ∑_{t < T} E‖Q_{t+1} - Q_t‖²₂`. -/
+probabilities `P` and the convention `winner y` each run ends on. The transcript before round `T`
+fixes the winner. Let `q` be the law of the convention. Let `Q_t(i)` be its conditional law given
+the transcript before round `t`, that is `F.condExp P (winsIndicator winner i) t`. Then
+`1 - ∑ᵢ qᵢ² = ∑_{t < T} E‖Q_{t+1} - Q_t‖²₂`. The left side is the Gini-Simpson index of `q`. -/
 theorem convention_budget (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
     (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) (winner : Ω → Fin n) {T : ℕ}
     (hwin : ∀ y z, F.pre T y = F.pre T z → winner y = winner z) :
@@ -272,7 +275,8 @@ theorem convention_budget (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
 /-- **The lottery** (Appendix B.9.4, "Lottery or bias"). Let the group default `m_t` be a
 martingale on every axis, and let every run have reached a convention by round `T`: `m_T` is the
 one-hot vector of the winning name. Then name `i` wins with probability `m_0(i)`, its initial
-share of the group default. -/
+share of the group default. The value `m 0` is the same on every run (`hroot`), so `y₀` can be
+any run. The theorem needs no positivity of `P`. -/
 theorem lottery_eq_initial_share (hP1 : ∑ y, P y = 1)
     (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) (m : ℕ → Ω → Fin n → ℝ)
     (hM : ∀ i, IsMartingale F P fun t y => m t y i) (winner : Ω → Fin n) {T : ℕ}
@@ -293,7 +297,8 @@ end Conventions
 
 section Sanity
 
-/-- The name a run of two coin flips ends on: name `0` for two heads, name `1` otherwise. -/
+/-- The label of a run of two coin flips: label `0` if both flips are heads, label `1`
+otherwise. -/
 def flipsWinner (y : TwoFlips) : Fin 2 := if y.1 = true ∧ y.2 = true then 0 else 1
 
 /-- The one-hot characterization "both heads" against "not both heads". -/
@@ -331,7 +336,7 @@ theorem budgets_hypotheses :
 
 /-- **The lottery hypotheses hold in a non-degenerate case.** The conditional law of the winner
 is a martingale and reaches the one-hot vector of the winner at time `2`. So
-`lottery_eq_initial_share` applies: name `0` wins with probability `1/4`. -/
+`lottery_eq_initial_share` applies to this example. -/
 theorem lottery_hypotheses :
     (∀ i, IsMartingale twoFlipsFiltration (fun _ => 1 / 4) fun t y =>
         twoFlipsFiltration.condExp (fun _ => 1 / 4) (winsIndicator flipsWinner i) t y) ∧
