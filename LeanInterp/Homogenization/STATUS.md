@@ -275,6 +275,7 @@ Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Ts
 | The pull of B.7 is `BehaviorDynamics.condExp`; the budgets of B.9.2 and B.9.7 reuse `IsMartingale.sum_sq_increments` and `forking_mass_eq` | `pullProcess_isMartingale`, `deviance_budget`, `entropy_budget`, `convention_budget` | theorem (`PopulationsBudgets.lean`) |
 | Toy tree of Fig. B.14 as a `PrefixFiltration`; Table B.7 | `FigB14.toyFiltration`, `toy_deviance_budget_total`, `toy_entropy_budget` | theorem (`Bridges/HomogenizationDynamics.lean`) |
 | Eqs. B.43 to B.45 on the tilt of `HomogenizationTilt` | `logOdds_tilt_twoNames`, `hasDerivAt_tiltMean` | theorem (`Bridges/HomogenizationPopulationsXeno.lean`) |
+| When the reweighting of Eq. A.8 overshoots: on a binary axis `E_β[∂]` peaks at `β*`, is back at its base value at `2β*` and tends to `0`; `E_β[∂²]` falls only when `ρ_s` rises; its large-`β` limit is `0` exactly when the maximizers of the stray reward share one behavior vector | `binary_overshoot`, `meanSqDeviance_tilt_monotoneOn`, `xeno_limit_meanSq_eq_zero_iff` | theorem (`Bridges/HomogenizationOvershoot*.lean`) |
 
 Import depth: the core folder is at most 9 local modules deep. The bridges reach 10 (the
 estimator, through `ExternalSLT`).

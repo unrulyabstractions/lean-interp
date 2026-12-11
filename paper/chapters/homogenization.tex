@@ -849,6 +849,181 @@ The balance score depends on the profile of the new default.
 The tilt moves that profile in no fixed direction.
 We therefore posit that, for the disruption term, the two definitions differ only in their prior and in the pool of interventions they search.
 
+\section{When does xeno-reproduction overshoot?}\label{sec:hom-overshoot}
+
+\leanfile{Bridges/HomogenizationOvershoot.lean}\par\noindent\leanfile{Bridges/HomogenizationOvershootMoments.lean}\par\noindent\leanfile{Bridges/HomogenizationOvershootLimit.lean}
+
+Reweighting by the stray reward always raises the mean stray reward (\cref{thm:hom-tilt-mono}).
+The deviance from the moving default can still fall (\cref{cex:hom-reoriented}).
+We call such a fall an \textbf{overshoot}.
+The reweighting also moves the default that the deviance is measured from.
+Fix a base model $P_0$ and write $P_\beta\propto P_0\,e^{\beta r_\chi}$ for the reweighted model of Eq.~A.8.
+Write $\dev_\beta$ for the deviance from the default of $P_\beta$ and $\E_\beta$ for the mean under $P_\beta$.
+We answer three questions.
+Where does a binary axis overshoot?
+When can the deviance fall in general?
+Where does it end as $\beta\to\infty$?
+
+\subsection{Where does a binary axis overshoot?}
+
+Take one axis that scores $0$ or $1$, with base share $\mu_0\in(0,\tfrac12)$ of the score $1$.
+A response scoring $1$ has stray reward $1-\mu_0$.
+A response scoring $0$ has stray reward $\mu_0$.
+The reweighting multiplies the odds of a $1$ by $e^{\beta(1-2\mu_0)}$.
+
+\begin{definition}[Reweighted share and overshoot threshold]
+The \textbf{reweighted share} is
+\[
+  s_\beta=\frac{\mu_0\,e^{\beta(1-2\mu_0)}}{\mu_0\,e^{\beta(1-2\mu_0)}+1-\mu_0}.
+\]
+The \textbf{overshoot threshold} is $\beta^*=\log\frac{1-\mu_0}{\mu_0}\big/(1-2\mu_0)$.
+\lean{Bridges.binaryShare}
+\lean{Bridges.overshootThreshold}
+\end{definition}
+
+\begin{proposition}[Closed forms on a binary axis]
+The default of $P_\beta$ is $s_\beta$.
+Its expected deviance is $2s_\beta(1-s_\beta)$.
+Its mean stray reward is $\mu_0+(1-2\mu_0)s_\beta$.
+\lean{Bridges.defaultBehavior_tilt_binary}
+\lean{Bridges.expectedDeviance_tilt_binary}
+\lean{Bridges.meanStray_tilt_binary}
+\end{proposition}
+
+\begin{theorem}[The overshoot threshold]\label{thm:hom-overshoot-binary}
+Let $\mu_0\in(0,\tfrac12)$ and let $D(\beta)=\E_\beta[\dev_\beta]$.
+\begin{enumerate}
+\item The share $s_\beta$ rises strictly with $\beta$. It is below $\tfrac12$ for $\beta<\beta^*$, equal to $\tfrac12$ at $\beta^*$ and above $\tfrac12$ for $\beta>\beta^*$.
+\item $D$ rises strictly on $(-\infty,\beta^*]$ and falls strictly on $[\beta^*,\infty)$.
+\item At $2\beta^*$ the share is $1-\mu_0$ and $D(2\beta^*)=D(0)$.
+\item For $\beta>2\beta^*$ we have $D(\beta)<D(0)$, and $D(\beta)\to0$ as $\beta\to\infty$.
+\end{enumerate}
+\lean{Bridges.binary_overshoot}
+\end{theorem}
+\begin{proof}
+The log-odds of $s_\beta$ are $\log\frac{\mu_0}{1-\mu_0}+\beta(1-2\mu_0)$.
+They vanish at $\beta^*$ and equal $\log\frac{1-\mu_0}{\mu_0}$ at $2\beta^*$.
+The index $2s(1-s)$ rises on $[0,\tfrac12]$, falls on $[\tfrac12,1]$ and is symmetric under $s\mapsto1-s$.
+\end{proof}
+
+The deviance peaks when the reweighting balances the axis.
+At $2\beta^*$ the reweighted model is the mirror image of the base model.
+\Cref{tab:hom-overshoot} gives the instance $\mu_0=\tfrac1{10}$ of \cref{cex:hom-reoriented}.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+$\beta$ & $s_\beta$ & $\E_\beta[r_\chi]$ & $\E_\beta[\dev_\beta]$ \\
+\midrule
+$0$ & $1/10$ & $9/50$ & $9/50$ \\
+$\beta^*=\tfrac52\log3$ & $1/2$ & $1/2$ & $1/2$ \\
+$2\beta^*=5\log3$ & $9/10$ & $41/50$ & $9/50$ \\
+$\tfrac{15}{2}\log3$ & $81/82$ & $73/82$ & $81/3362$ \\
+$\beta\to\infty$ & $\to1$ & $\to9/10$ & $\to0$ \\
+\bottomrule
+\end{tabular}
+\caption{The binary axis with base share $1/10$ at five strengths. The fourth row is \cref{cex:hom-reoriented}.}
+\label{tab:hom-overshoot}
+\end{table}
+\lean{Bridges.tenth_overshoot_table}
+\lean{Bridges.reoriented_deviance_not_mono}
+
+We therefore posit that on a binary axis every strength past $2\beta^*$ leaves the model more homogenized than the base model.
+
+\subsection{When can the deviance fall?}
+
+Beyond one binary axis the expected deviance has no closed form.
+Its second moment splits by \cref{prop:hom-xeno-divergence}:
+\[
+  \E_\beta[\dev_\beta^2]=\E_\beta[r_\chi^2]-\rho_s(P_\beta)^2.
+\]
+The first term never falls.
+
+\begin{theorem}[Comonotone means rise]\label{thm:hom-overshoot-comonotone}
+Let $f$ rise with the reward: $r(y)\le r(z)$ implies $f(y)\le f(z)$.
+Then $\E_{P_\beta}[f]$ is nondecreasing in $\beta$.
+In particular $\E_\beta[g(r_\chi)]$ is nondecreasing for every nondecreasing $g$, and so is $\E_\beta[r_\chi^2]$.
+\lean{Bridges.tiltExpectation_monotone}
+\lean{Bridges.tiltExpectation_comp_monotone}
+\lean{Bridges.strayReward_sq_mean_monotone}
+\end{theorem}
+\begin{proof}
+As in \cref{thm:hom-tilt-mono}, the difference of two means is a double sum of terms $(f_y-f_z)(e^{\beta_2r_y+\beta_1r_z}-e^{\beta_2r_z+\beta_1r_y})$.
+Both factors have the sign of $r_y-r_z$.
+\end{proof}
+
+\begin{theorem}[No disruption growth, no overshoot]\label{thm:hom-overshoot-disruption}
+On any set of strengths where $\beta\mapsto\rho_s(P_\beta)$ does not rise, $\beta\mapsto\E_\beta[\dev_\beta^2]$ does not fall.
+In particular it is nondecreasing wherever the default stays put.
+For any two models $Q_1$ and $Q_2$,
+\[
+  \E_{Q_2}[\dev_{Q_2}^2]<\E_{Q_1}[\dev_{Q_1}^2]
+  \iff
+  \E_{Q_2}[r_\chi^2]-\E_{Q_1}[r_\chi^2]<\rho_s(Q_2)^2-\rho_s(Q_1)^2.
+\]
+Along the reweighting with $\beta_1\le\beta_2$, a fall of $\E_\beta[\dev_\beta^2]$ forces $\rho_s(P_{\beta_1})<\rho_s(P_{\beta_2})$.
+\lean{Bridges.meanSqDeviance_tilt_monotoneOn}
+\lean{Bridges.meanSqDeviance_tilt_monotoneOn_of_disruption_eq_zero}
+\lean{Bridges.meanSqDeviance_lt_iff}
+\lean{Bridges.disruption_lt_of_meanSqDeviance_tilt_lt}
+\end{theorem}
+
+\begin{example}[Zero disruption and a fall]
+Take three responses scoring $0$, $\tfrac12$ and $1$ under a uniform base model.
+The base default is $\tfrac12$.
+The two outer responses have the same stray reward.
+The default stays at $\tfrac12$, and $\rho_s(P_\beta)=0$ for every $\beta$.
+With $a=e^{\beta/2}$ we get $\E_\beta[\dev_\beta^2]=a/(2(2a+1))$, which rises strictly to $\tfrac14$.
+On the binary axis of \cref{tab:hom-overshoot}, $\E_\beta[\dev_\beta^2]=s_\beta(1-s_\beta)$.
+It falls from $\tfrac9{100}$ at $\beta=0$ to $\tfrac{81}{6724}$ at $\beta=\tfrac{15}2\log3$, and the disruption rises.
+\lean{Bridges.symThree_meanSq_strictMono}
+\lean{Bridges.tenth_disruption_rises}
+\end{example}
+
+We then contend that a fall of the mean square deviance always comes from a moving default.
+
+\subsection{Where does the deviance end?}
+
+As $\beta\to\infty$ the reweighting concentrates on the set $M$ of responses of maximal stray reward $r_{\max}$.
+Write $P_0(\cdot\given M)$ for the base model conditioned on $M$.
+
+\begin{theorem}[The large-$\beta$ limit]\label{thm:hom-overshoot-limit}
+Let $P_0$ have full support.
+As $\beta\to\infty$, $P_\beta\to P_0(\cdot\given M)$ and
+\[
+  \E_\beta[\dev_\beta^2]\;\to\;r_{\max}^2-\rho_s\bigl(P_0(\cdot\given M)\bigr)^2.
+\]
+The limit is the mean square deviance of $P_0(\cdot\given M)$ from its own default.
+It measures the spread of the behavior vectors within $M$.
+The expected deviance $\E_\beta[\dev_\beta]$ tends to the expected deviance of $P_0(\cdot\given M)$.
+With at least one axis, both limits are $0$ exactly when all responses in $M$ share one behavior vector.
+\lean{Bridges.tendsto_tiltPMF_atTop}
+\lean{Bridges.tendsto_meanSqDeviance_xeno_atTop}
+\lean{Bridges.meanSqDeviance_argmaxPMF}
+\lean{Bridges.tendsto_expectedDeviance_xeno_atTop}
+\lean{Bridges.xeno_limit_meanSq_eq_zero_iff}
+\lean{Bridges.xeno_limit_expectedDeviance_eq_zero_iff}
+\end{theorem}
+\begin{proof}
+The reweighting at strength $\beta$ is the RLHF optimum at regularization $1/\beta$, so \cref{thm:hom-rlhf} gives the limit.
+On $M$ the stray reward equals $r_{\max}$.
+The parallel-axis identity applied to $P_0(\cdot\given M)$ gives the closed form.
+\end{proof}
+
+\begin{example}[One and two maximizers]
+In the three-response example, $M$ holds the responses scoring $0$ and $1$.
+Their behavior vectors differ, and $\E_\beta[\dev_\beta^2]$ tends to $\tfrac14$.
+On the binary axis of \cref{tab:hom-overshoot}, $M$ holds the responses scoring $1$ alone.
+Both limits are $0$.
+\lean{Bridges.symThree_limit}
+\lean{Bridges.tenth_limit}
+\end{example}
+
+The mean square deviance falls only through the disruption.
+Its limit is the spread of the responses of maximal stray reward.
+We therefore posit that strong xeno-reproduction homogenizes exactly when these responses agree on every axis.
+
 \section{When does RLHF homogenize?}\label{sec:hom-rlhf}
 
 \leanfile{Bridges/HomogenizationRLHF.lean}

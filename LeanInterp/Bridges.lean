@@ -43,6 +43,9 @@ import LeanInterp.Bridges.HomogenizationRLHFEntropy
 import LeanInterp.Bridges.HomogenizationHallucination
 import LeanInterp.Bridges.HomogenizationDynamics
 import LeanInterp.Bridges.HomogenizationPopulationsXeno
+import LeanInterp.Bridges.HomogenizationOvershoot
+import LeanInterp.Bridges.HomogenizationOvershootMoments
+import LeanInterp.Bridges.HomogenizationOvershootLimit
 import LeanInterp.Bridges.EnrichedLanguageMagnitude
 import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer
@@ -195,6 +198,11 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   deviance and entropy budgets of Table B.7 and its currents.
 * `HomogenizationPopulationsXeno`: xeno-reproduction on two names (Eq. B.43), fluctuation and
   response (Eq. B.45), and the escort distribution at infinite temperature.
+* `HomogenizationOvershoot`, `HomogenizationOvershootMoments`, `HomogenizationOvershootLimit`:
+  when xeno-reproduction overshoots. On a binary axis the expected deviance peaks at the
+  threshold `β*`, returns to its base value at `2β*` and tends to `0`. In general the mean square
+  deviance falls only when the disruption rises, and its large-`β` limit is the spread of the
+  behavior vectors among the responses of maximal stray reward.
 * `BayesianLensesLorenzTull`: a Lorenz and Tull consistent square `fL ≫ τ_Y = τ_X ≫ fH` survives
   Bayesian inversion: inferring a low-level cause from a high-level effect through the high-level
   channel and through the low-level channel agree almost surely (Smithe's Theorem 5.2).
