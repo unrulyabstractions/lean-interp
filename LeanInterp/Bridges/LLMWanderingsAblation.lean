@@ -73,7 +73,7 @@ theorem stage_ablatedModel_of_le (l : Fin m.depth) (s : ℕ → H) :
     have hl : (ablatedModel m l).stage s k = m.stage s k := funext (ih (by omega))
     have hne : (⟨k, by omega⟩ : Fin m.depth) ≠ l := fun h ↦ by
       have := congrArg Fin.val h; simp at this; omega
-    show (ablatedModel m l).stage s k i + (if h : k < m.depth then
+    change (ablatedModel m l).stage s k i + (if h : k < m.depth then
       (if (⟨k, h⟩ : Fin m.depth) = l then (fun _ ↦ 0) else m.layer ⟨k, h⟩)
         (ResidualLM.streamPrefix ((ablatedModel m l).stage s k) i) else 0) = _
     rw [hl]
@@ -91,7 +91,7 @@ theorem logits_ablatedModel_last (l : Fin m.depth) (hl : l.val + 1 = m.depth)
     intro s i
     have hzero : (ablatedModel m l).stage s (l.val + 1) i =
         (ablatedModel m l).stage s l.val i + 0 := by
-      show (ablatedModel m l).stage s l.val i + (if h : l.val < m.depth then
+      change (ablatedModel m l).stage s l.val i + (if h : l.val < m.depth then
         (if (⟨l.val, h⟩ : Fin m.depth) = l then (fun _ ↦ 0) else m.layer ⟨l.val, h⟩)
           (ResidualLM.streamPrefix ((ablatedModel m l).stage s l.val) i) else 0) = _
       simp
@@ -112,7 +112,7 @@ theorem logits_ablatedModel_last (l : Fin m.depth) (hl : l.val + 1 = m.depth)
   have h1 : (ablatedModel m l).logits prompt c =
       m.unembed (m.stage (m.inputStream prompt) l.val (ResidualLM.lastPosition prompt)) c := by
     unfold ResidualLM.logits
-    show m.unembed ((ablatedModel m l).stage ((ablatedModel m l).inputStream prompt) m.depth
+    change m.unembed ((ablatedModel m l).stage ((ablatedModel m l).inputStream prompt) m.depth
       (ResidualLM.lastPosition prompt)) c = _
     rw [hA]
   have h2 : m.logits prompt c =

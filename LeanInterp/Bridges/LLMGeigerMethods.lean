@@ -98,15 +98,15 @@ theorem patchedRun_mem_solutions [Inhabited A] (a b : Fin n → A) (l : Fin (m.d
           have : (0 : ℕ) ≠ l.val := fun h ↦ hk (Fin.ext h)
           omega
         rcases i with ⟨_ | j, hj⟩
-        · show mixStage m n a b l 0 0 = m.bos
+        · change mixStage m n a b l 0 0 = m.bos
           simp [mixStage, ResidualLM.stage, ResidualLM.inputStream, hl]
         · have hj' : j < n := by omega
-          show mixStage m n a b l 0 (j + 1) = if h : j < n then m.embed (a ⟨j, h⟩) else 0
+          change mixStage m n a b l 0 (j + 1) = if h : j < n then m.embed (a ⟨j, h⟩) else 0
           simp [mixStage, ResidualLM.stage, ResidualLM.inputStream, hl, hj']
       · have hkm : k < m.depth := by omega
         have hne : k + 1 ≠ l.val := fun h ↦ hk (Fin.ext h)
         have hstream := streamPrefix_streamAt m n (v := patchedRun m n a b l)
-          (l := ⟨k, by omega⟩) (s := mixStage m n a b l k) (fun j hj ↦ rfl) i.2
+          (l := ⟨k, by omega⟩) (s := mixStage m n a b l k) (fun j hj ↦ rfl) i.isLt
         have := mixStage_succ m n a b l k hkm hne i
         simp only [patchedRun, causalModel, mech, hstream]
         exact this
@@ -161,7 +161,7 @@ theorem _root_.CausalAbstraction.CausalModel.IsRecursiveFor.steer {V : Type*} {V
     [∀ X, Add (Val X)] {M : CausalModel Val} {r : V → V → Prop} (h : M.IsRecursiveFor r)
     (δ : TotalSetting Val) : (M.intervene (steer δ)).IsRecursiveFor r := by
   refine ⟨h.1, fun X v w hvw ↦ ?_⟩
-  show M.mech X v + δ X = M.mech X w + δ X
+  change M.mech X v + δ X = M.mech X w + δ X
   rw [h.2 X v w hvw]
 
 /-- **Steering the last stream vector by `v` adds `unembed v` to the logits.** The internals
@@ -182,7 +182,7 @@ theorem steer_last_logits [Inhabited A] (a : Fin n → A) (v : H) :
       ((causalModel m n).intervene
         (hard (promptSetting m n a) * steer (lastSteer m n v))).solutions := by
     intro X
-    show steeredRun m n a v X =
+    change steeredRun m n a v X =
       (hard (promptSetting m n a)).apply (causalModel m n).mech X (steeredRun m n a v) +
         lastSteer m n v X
     rcases X with i | ⟨l, i⟩ | _
@@ -193,7 +193,7 @@ theorem steer_last_logits [Inhabited A] (a : Fin n → A) (v : H) :
       have hread := (isRecursiveFor_causalModel m n).2 (.resid l i) (steeredRun m n a v)
         (runSetting m n a) fun Y hY ↦ hlow Y (by
           have hr : rank m n (.resid l i) = l.val + 1 := rfl
-          have := l.2
+          have := l.isLt
           omega)
       have hrun := runSetting_mech m n a (.resid l i) hnone
       change _ = (causalModel m n).mech _ _ + _

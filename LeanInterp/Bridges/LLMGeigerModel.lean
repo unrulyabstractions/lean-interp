@@ -127,7 +127,7 @@ theorem runSetting_mech [Inhabited A] (a : Fin n → A) (X : Var m.depth n)
         simp [mech, runSetting, ResidualLM.stage, ResidualLM.inputStream, hj']
     · have hk : k < m.depth := by omega
       have := streamPrefix_streamAt m n (v := runSetting m n a) (l := ⟨k, by omega⟩)
-        (s := m.stage (m.inputStream (List.ofFn a)) k) (fun j hj ↦ rfl) i.2
+        (s := m.stage (m.inputStream (List.ofFn a)) k) (fun j hj ↦ rfl) i.isLt
       simp only [mech, runSetting, ResidualLM.stage, hk, dite_true, this]
   · simp [mech, runSetting, ResidualLM.logits, ResidualLM.lastPosition]
 
@@ -157,7 +157,7 @@ theorem isRecursiveFor_causalModel [Inhabited A] :
       · rfl
       · have hj' : j < n := by omega
         have := hvw (.token ⟨j, hj'⟩) (by simp [rank])
-        show (if h : j < n then m.embed (v (.token ⟨j, h⟩)) else 0) =
+        change (if h : j < n then m.embed (v (.token ⟨j, h⟩)) else 0) =
           if h : j < n then m.embed (w (.token ⟨j, h⟩)) else 0
         simp [hj', this]
     · have h1 := hvw (.resid ⟨k, by omega⟩ i) (by simp [rank])

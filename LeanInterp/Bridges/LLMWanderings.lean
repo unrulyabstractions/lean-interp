@@ -89,7 +89,7 @@ theorem logits_scaled (prompt : List A) :
     | succ l ih =>
       intro i
       have hl : (scaled m).stage s l = m.stage s l := funext ih
-      show (scaled m).stage s l i + (if h : l < m.depth then
+      change (scaled m).stage s l i + (if h : l < m.depth then
         m.layer ⟨l, h⟩ (ResidualLM.streamPrefix ((scaled m).stage s l) i) else 0) = _
       rw [hl]
       rfl
@@ -98,7 +98,7 @@ theorem logits_scaled (prompt : List A) :
   have hs : (scaled m).stage ((scaled m).inputStream prompt) = m.stage (m.inputStream prompt) := by
     funext l i; rw [hstage, hinput]
   funext c
-  show (m.unembed + m.unembed) ((scaled m).stage ((scaled m).inputStream prompt) m.depth
+  change (m.unembed + m.unembed) ((scaled m).stage ((scaled m).inputStream prompt) m.depth
     (ResidualLM.lastPosition prompt)) c = _
   rw [hs]
   rfl
@@ -172,7 +172,7 @@ theorem logit_eq_sum_contribution (prompt : List A) (c : Option A) :
 /-- **Equation 7.13 for a transformer.** If every contribution to the logit of `c` is an activation
 times a virtual weight, the logit of `c` is the sum of the attribution edges. The factorization is
 an assumption: a general residual-stream model does not come with features. -/
-theorem logit_eq_sum_attributionEdge [DecidableEq (Source m)] (prompt : List A) (c : Option A)
+theorem logit_eq_sum_attributionEdge (prompt : List A) (c : Option A)
     (activation weight : Source m → ℝ)
     (hfactor : ∀ s, contribution m prompt s c = activation s * weight s) :
     m.logits prompt c = ∑ s, attributionEdge activation weight s := by
