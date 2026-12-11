@@ -52,7 +52,7 @@ statements in their order-theoretic form.
 
 | Item | Why open |
 |---|---|
-| Theorem 9.0.2 for **linear** systems with a finite template (the thesis's classes) | Cited from Debauche 2024, Thm 8.1, 8.5, 8.6. Our free problem has nonlinear dynamics (a minimum over coordinates). The linear construction (state dimension grows with the graph) is not formalized. `OpenLinearLift` below records it. |
+| Theorem 9.0.2 for **linear** systems with a finite template (the thesis's classes) | Cited from Debauche 2024, Thm 8.1, 8.5, 8.6. Our free problem has nonlinear dynamics (a minimum over coordinates). The linear construction (state dimension grows with the graph) is not formalized. `LinearGhomIffOpen` records it. |
 | Max-lift and sum-lift (Cor. 9.1.7 for them) | The max-lift is dual to the min-lift and was not written out. The sum-lift is an infinite graph (Remark 9.3.8). |
 | Key lemma for the min-lift class as a universal arrow (Ex. 9.2.7) | We prove the adjunction property directly (`ghom_minLift_iff_conservativeLE`) and not the universal property of the min-closure problem. |
 | Uniqueness of the factorization in the key lemma | `KeyLemma` asks for existence only. This is enough for Theorem 9.2.8 and is weaker as a hypothesis. |

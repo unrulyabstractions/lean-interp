@@ -146,4 +146,19 @@ noncomputable def freeKeyLemma : KeyLemma (Set.univ : Set (Problem L)) where
     · have h1 := hc ⟨fun x => x a, a, rfl⟩
       exact congrArg s.toFun (coord_injective h1)
 
+/-- The problems of the thesis's classes: linear dynamics on a real vector space and a finite
+template. -/
+def linearFiniteProblems : Set (Problem L) :=
+  {p | (∃ (_ : AddCommGroup p.X) (_ : Module ℝ p.X), ∀ i, IsLinearMap ℝ (p.dyn i)) ∧
+    p.cand.Finite}
+
+/-- **Open** (Theorem 9.0.2, first bullet, as the thesis states it, from Debauche 2024,
+Theorem 8.1). If every linear problem with a finite template solved by `H` is solved by `G`, there
+is a graph morphism `G → H`. We prove this for the class of all problems
+(`ghom_iff_conservativeLE_univ`) but not for this class, whose universal problem has dimension
+growing with the graph. -/
+def LinearGhomIffOpen : Prop :=
+  ∀ {N M : Type} [Finite M] (G : LGraph L N) (H : LGraph L M),
+    ConservativeLE linearFiniteProblems H G → Nonempty (GHom G H)
+
 end LyapunovThesis
