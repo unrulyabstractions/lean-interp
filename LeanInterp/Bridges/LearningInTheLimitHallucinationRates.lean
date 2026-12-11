@@ -24,8 +24,8 @@ every step, which is a syntactic constraint. This file proves what the differenc
   error on `K` in the `HallucinationRates` sense.
 * `generatableFiniteError_of_generatableInTheLimit`: the same for a class.
 
-The converse needs infinite languages and a deduplication argument. It is the open item
-`HallucinationConverse`.
+The converse needs infinite languages and a deduplication argument. It is `HallucinationConverse`,
+proved as `hallucinationConverse` in `LearningInTheLimitKM.lean`.
 -/
 
 namespace LeanInterp.Bridges.LearningInTheLimitHallucinationRates
@@ -88,10 +88,10 @@ theorem generatableFiniteError_of_generatableInTheLimit [Infinite U] {C : Set (S
   let ⟨G, hG⟩ := h
   ⟨toGenerator G, fun K hK => finiteError_of_generates (hG K hK)⟩
 
-/-- **Open.** The converse of `generatableFiniteError_of_generatableInTheLimit` for a class of
-infinite languages: a generator with finite error on injective enumerations yields a generator in
-the limit on all presentations. The expected proof deduplicates the prefix and uses that an
-infinite language shows infinitely many distinct strings. -/
+/-- The converse of `generatableFiniteError_of_generatableInTheLimit` for a class of infinite
+languages: a generator with finite error on injective enumerations yields a generator in the limit
+on all presentations. It is proved as `hallucinationConverse` in `LearningInTheLimitKM.lean`, by
+deduplicating the prefix. -/
 def HallucinationConverse : Prop :=
   ∀ {U : Type} [Infinite U] (C : Set (Set U)), (∀ K ∈ C, K.Infinite) →
     HallucinationRates.GeneratableFiniteError C → LearningInTheLimit.GeneratableInTheLimit C

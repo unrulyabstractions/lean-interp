@@ -192,7 +192,7 @@ pass is deterministic. Only their deterministic part is bridged, and the rest is
 
 | Link | What it says | File |
 |---|---|---|
-| Generation in the limit | The Kleinberg-Mullainathan game of `LearningInTheLimit` and the finite-error notion of `HallucinationRates` agree up to repeats and validity: generatable in the limit implies generatable with finite error. The converse is open. | `LearningInTheLimitHallucinationRates.lean` |
+| Generation in the limit | The Kleinberg-Mullainathan game of `LearningInTheLimit` and the finite-error notion of `HallucinationRates` agree up to repeats and validity: generatable in the limit implies generatable with finite error. The converse holds for classes of infinite languages (deduplicate the prefix), and with `HallucinationRates.kmCountable` it proves the Kleinberg-Mullainathan theorem for texts and makes the diamond of `LearningInTheLimit` unconditional. | `LearningInTheLimitHallucinationRates.lean`, `LearningInTheLimitKM.lean` |
 | Error rate of Kalai et al. | The `err` of the uniform model over the first `t` steps of a run equals the error fraction `\|W_t\| / t`. No link between the two lower bounds is proved. | `HallucinationRatesKalai.lean` |
 
 ### Analogies we did not prove

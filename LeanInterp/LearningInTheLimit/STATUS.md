@@ -101,11 +101,11 @@ On UUS classes over `ℕ` (`UUSClass`: countable, proper nontrivial, all support
 | Thm 6.23 `CtrId ⊆ CtrGen` | `ctrIdClasses_subset_ctrGenClasses` (`ctrGeneratable_of_ctrIdentifiable`) | proved |
 | Thm 6.23 `TxtId ⊆ TxtGen` | `txtIdClasses_subset_txtGenClasses` (`txtGeneratable_of_txtIdentifiable`) | proved |
 | Thm 6.23 `CtrGen ⊆ TxtGen` | `ctrGenClasses_subset_txtGenClasses` | proved assuming `KleinbergMullainathanTheorem` |
-| Thm 3.7 Kleinberg and Mullainathan | `KleinbergMullainathanTheorem` | open (cited, stated as a `Prop`) |
+| Thm 3.7 Kleinberg and Mullainathan | `KleinbergMullainathanTheorem` (the `Prop`), `Bridges.LearningInTheLimitHallucinationRates.kleinbergMullainathanTheorem` | proved over `ℕ`, from `HallucinationRates.kmCountable` and the dedup converse bridge (`LearningInTheLimitKM.lean`) |
 | Table 1, disjoint pair | `disjointPair_separation`, `uusClass_disjointPair` | proved: in `TxtId`, `TxtGen`; not in `CtrId`, `CtrGen` |
 | Table 1, punctured supports | `puncturedClass_separation`, `not_txtIdentifiable_puncturedClass`, `uusClass_puncturedClass` | proved: in `CtrGen`, `TxtGen`; not in `TxtId` |
 | Table 1, augmented supports | `augmentedClass_separation`, `not_ctrIdentifiable_augmentedClass`, `uusClass_augmentedClass` | proved: in `CtrGen`; not in `CtrId` |
-| Thm 6.23 packaged | `diamond` | proved assuming `KleinbergMullainathanTheorem`, used only for `CtrGen ⊆ TxtGen`; all strictness and incomparability proved outright |
+| Thm 6.23 packaged | `diamond` (assuming the `Prop`), `Bridges.LearningInTheLimitHallucinationRates.diamond_unconditional` | proved; the unconditional form lives in the bridge file because the Kleinberg and Mullainathan proof does |
 | Non-degeneracy | `ctrIdClasses_nonempty` | sanity check |
 
 Model note. A pair is `Sym2 X`, which also contains one-point pairs `s(x, x)`. The paper's pairs

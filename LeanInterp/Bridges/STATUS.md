@@ -594,7 +594,9 @@ Panigrahi, Wei, Zhang (arXiv 2607.23361).
 |---|---|---|---|
 | The two readings of "the first `t` examples" (list and set) agree | `prefixList_eq_streamPrefix`, `seen_eq_seenAt` | `LearningInTheLimitHallucinationRates.lean` | proved |
 | A generator that generates `K` in the limit (all presentations, repeats allowed) has finite error on `K` (injective enumerations, never-repeating generator) after the repair `toGenerator` | `finiteError_of_generates`, `generatableFiniteError_of_generatableInTheLimit` | `LearningInTheLimitHallucinationRates.lean` | proved, assuming an infinite domain |
-| Converse for classes of infinite languages | `HallucinationConverse` | `LearningInTheLimitHallucinationRates.lean` | open: needs a deduplication argument |
+| Converse for classes of infinite languages: finite error on injective enumerations gives generation in the limit on all texts (deduplicate the prefix) | `HallucinationConverse`, `hallucinationConverse`, `generatableInTheLimit_of_generatableFiniteError` | `LearningInTheLimitKM.lean` | proved, over an infinite type |
+| Kleinberg and Mullainathan for texts: every countable class of infinite sets of naturals is generatable in the limit | `kleinbergMullainathanTheorem` | `LearningInTheLimitKM.lean` | proved, from `HallucinationRates.kmCountable` |
+| The diamond of the four criteria with no hypothesis | `diamond_unconditional` | `LearningInTheLimitKM.lean` | proved |
 
 ## Mattenet's thesis (path-complete Lyapunov functions) and Categorical Lyapunov Theory I
 
