@@ -1,5 +1,6 @@
 import LeanInterp.Wanderings.Observational
 import LeanInterp.CausalAbstraction.ConstructiveAbstraction
+import LeanInterp.CausalAbstraction.BijectiveTranslation
 import Mathlib.CategoryTheory.CodiscreteCategory
 
 /-!
@@ -38,6 +39,8 @@ Main results:
 * `geigerObservationalResidual_eq_zero_iff`, `geigerObservationalResidual_eq_one_iff`: with this
   metric the observational residual `r_o` (Equation 6.7) is `0` when Equation (3) holds on the
   domain of `ω` and `1` when it fails somewhere.
+* `translate_geigerInterpretation_isStrict`: every bijective translation (Theorem 30) gives a
+  strict interpretation, so the hypothesis of the exact-transformation result is met.
 * `Toy.strict_example`, `Toy.not_strict_example`: one strict and one non-strict instance.
 -/
 
@@ -262,6 +265,17 @@ theorem isConstructiveAbstraction_iff_isStrict [∀ X, Nonempty (ValL X)]
       (geigerInterpretation L H A.tau A.omega).toInterpretation.IsStrict := by
   rw [isConstructiveAbstraction_iff, geigerInterpretation_isStrict_iff]
 
+/-- **Bijective translations give strict interpretations.** Geiger et al.'s Theorem 30 makes the
+bijective translation `τ(M)` an exact transformation of `M`, with `ω` the map of Remark 29. So the
+hypothesis of `IsExactTransformation.geigerInterpretation_isStrict` holds for every model `M` and
+every bijection `τ` of total settings, and the induced interpretation is strict. -/
+theorem translate_geigerInterpretation_isStrict {W W' : Type u} {ValW : W → Type u}
+    {ValW' : W' → Type u} [∀ X, Nonempty (ValW X)] [∀ X, Nontrivial (ValW' X)]
+    (τ : TotalSetting ValW ≃ TotalSetting ValW') (M : CausalModel ValW) :
+    (geigerInterpretation M (M.translate τ) (fun v => some (τ v))
+        (translationMap τ)).toInterpretation.IsStrict :=
+  (translate_isExactTransformation τ M).geigerInterpretation_isStrict
+
 /-! ### Graded: the observational residual under the discrete metric -/
 
 /-- **The observational residual of the induced interpretation** (Wanderings, Equation 6.7):
@@ -341,13 +355,18 @@ identity intervention is an exact transformation of itself on the identity inter
 induced interpretation is strict, and its observational residual is `0`. -/
 theorem strict_example :
     (geigerInterpretation constTrue constTrue (fun v => some v)
-        omegaOnlyId).toInterpretation.IsStrict := by
-  refine geigerInterpretation_isStrict_iff.2 fun I I' h => ?_
-  unfold omegaOnlyId at h
-  split_ifs at h with hI
-  cases h
-  subst hI
-  simp [SolutionsCorrespond]
+        omegaOnlyId).toInterpretation.IsStrict ∧
+      geigerObservationalResidual constTrue constTrue (fun v => some v) omegaOnlyId = 0 := by
+  have commutes : ∀ I I', omegaOnlyId I = some I' →
+      SolutionsCorrespond (fun v => some v) constTrue I constTrue I' := by
+    intro I I' h
+    unfold omegaOnlyId at h
+    split_ifs at h with hI
+    cases h
+    subst hI
+    simp [SolutionsCorrespond]
+  exact ⟨geigerInterpretation_isStrict_iff.2 commutes,
+    geigerObservationalResidual_eq_zero_iff.2 commutes⟩
 
 /-- **A non-strict instance.** With `τ` the negation, the translated solution `false` is not the
 high-level solution `true`. The induced interpretation is not strict, and its observational

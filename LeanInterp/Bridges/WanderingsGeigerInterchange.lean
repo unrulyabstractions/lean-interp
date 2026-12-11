@@ -405,6 +405,20 @@ theorem hypotheses_hold (F G : Bool → Bool → Bool) :
     rerun_high_of_translates (H := collider false G) (base := setInput) setAblated
       (fun c => ⟨_, rfl, readInput_run F c⟩) x⟩
 
+/-- **Every hypothesis of the activation patching bridge holds** for two colliders `F` (low) and
+`G` (high), any source input and any set of hidden variables. The base inputs are `X := x`, `τ`
+is the identity, and the proxy edit reruns the high-level collider with the source values. -/
+theorem activationPatch_hypotheses_hold (F G : Bool → Bool → Bool) (source : PartialSetting Val)
+    (hidden : Set ColliderVar) :
+    (∀ x, readInput ((collider false F).intervene (hard (setInput x))).solve = setInput x) ∧
+      ∀ x, Option.map (rerun (collider false G) readInput
+          (sourceValues (collider false F) source hidden))
+          (some ((collider false F).intervene (hard (setInput x))).solve) =
+        some ((collider false G).intervene
+          (hard (setInput x * sourceValues (collider false F) source hidden))).solve :=
+  ⟨readInput_run F, rerun_high_of_translates (H := collider false G) (base := setInput) _
+    fun c => ⟨_, rfl, readInput_run F c⟩⟩
+
 /-- **The bridge on the collider.** The interchange study with the patch `Z := 1` is
 `0`-interventionally faithful on the output exactly when the two colliders agree on every input
 with the ablation bit set. -/

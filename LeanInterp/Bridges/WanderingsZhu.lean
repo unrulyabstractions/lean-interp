@@ -33,7 +33,7 @@ macro states alone (`macroMetric`).
   implementation arm with a nonzero gap, for every macro model.
 * `Retail.trivialNoise_gap` and `Retail.canonicalNoise_closes`: in Zhu's retail example, the
   trivial macro noise leaves a gap that no macro model closes; the macro noise of Equation (3)
-  closes it.
+  closes it, and the study of its implementations is `0`-faithful (`Retail.raiseSales_faithful`).
 -/
 
 noncomputable section
@@ -195,7 +195,7 @@ theorem consistent_iff_faithful {𝓘 : Set (Xbar → Xbar)} :
 
 /-- **A well-defined macro causal model is `0`-interventionally faithful** on the study of all
 implementations of its class `𝓘` (Definition 5 and Equation 6.25). -/
-theorem IsWellDefinedMacroModel.faithful {𝓘 : Set (Xbar → Xbar)}
+theorem faithful_of_isWellDefinedMacroModel {𝓘 : Set (Xbar → Xbar)}
     (h : IsWellDefinedMacroModel M p q Mbar 𝓘) :
     IsInterventionallyFaithful (implementationStudy M p q Mbar 𝓘) fullMetric (𝟭 _)
       maxStatistic 0 :=
@@ -250,6 +250,19 @@ theorem halfHalf_closes :
       (linearSCM macroMap) raiseSales (shiftIntervention ![1 / 2, 1 / 2, 0])).residual
         fullMetric (𝟭 _) = 0 :=
   canonicalNoise_closes half_half_isImplementation
+
+/-- **The retail study is `0`-faithful** (an instance of `consistent_iff_faithful`). With the
+canonical macro noise, the study of all implementations of "raise category sales by one" is
+`0`-interventionally faithful under the max statistic. -/
+theorem raiseSales_faithful :
+    IsInterventionallyFaithful
+      (implementationStudy (linearSCM microMap) aggregation
+        (macroNoise microMap aggregation macroMap) (linearSCM macroMap) {raiseSales})
+      fullMetric (𝟭 _) maxStatistic 0 := by
+  refine consistent_iff_faithful.1 fun ibar hibar i hi => ?_
+  rw [Set.mem_singleton_iff] at hibar
+  subst hibar
+  exact (zhuArm_residual_eq_zero_iff_of_implementation hi).1 (canonicalNoise_closes hi)
 
 end Retail
 
