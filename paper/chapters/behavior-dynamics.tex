@@ -109,6 +109,7 @@ The defining property of conditional expectation, $\sum_y P(y)M_t(y)g(y)=\sum_y 
 The finite-sum proof avoids Mathlib's measure-theoretic martingales, which do not fit a finite text tree without heavy conversion.
 We now link this definition to the Homogenization default behavior $\langle B\rangle(x)$.
 Take $\Omega$ to be the terminating states $T(\bot)$ of the root, with weights $P(y)=\cond{y}{\bot}$.
+These \textbf{outputs} are the finished texts and the unfinished texts cut off at the length limit.
 Let $\mathrm{pre}_t(y)$ be the first $t$ tokens of $y$, and let $|x|$ count the tokens of $x$.
 \lean{LeanInterp.Bridges.textFiltration}
 
@@ -151,7 +152,7 @@ Given the first two tokens of \emph{don't block him}, $M_2$ is the row of \emph{
 \end{counterexample}
 
 \begin{corollary}[The program results for $\langle B\rangle$]\label{cor:bd-textdefault}
-Let every finished text have positive probability, and let $\base=\langle B_i\rangle(\bot)$ be the base rate.
+Let every output have positive probability, and let $\base=\langle B_i\rangle(\bot)$ be the base rate.
 Let $x_t$ be the text generated after $t$ tokens.
 The defaults $\langle B_i\rangle(x_t)$ form a martingale.
 Their expected squared one-token steps add up to at most $\base(1-\base)$ (\cref{thm:bd-forking}).
