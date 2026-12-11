@@ -12,6 +12,14 @@ import LeanInterp.Homogenization.AxisCovariance
 import LeanInterp.Homogenization.AxisWhitening
 import LeanInterp.Homogenization.AxisExamples
 import LeanInterp.Homogenization.AxisTilt
+import LeanInterp.Homogenization.Renyi
+import LeanInterp.Homogenization.Dynamics
+import LeanInterp.Homogenization.PopulationsVariance
+import LeanInterp.Homogenization.PopulationsBudgets
+import LeanInterp.Homogenization.PopulationsGroup
+import LeanInterp.Homogenization.PopulationsDrift
+import LeanInterp.Homogenization.PopulationsDriftLaw
+import LeanInterp.Homogenization.PopulationsNorms
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -38,4 +46,9 @@ precise readings.
 * `AxisCovariance`: covariance of axes, the covariance matrix and its rank.
 * `AxisWhitening`: the whitened (Mahalanobis) deviance and its affine invariance.
 * `AxisExamples`, `AxisTilt`: counterexamples on a few responses.
+* `Renyi`: Appendix B.6, deviance as relative entropy.
+* `Dynamics`: Appendix B.7, pull, drift, potential, currents, sinks and forking.
+* `PopulationsVariance`, `PopulationsBudgets`, `PopulationsGroup`, `PopulationsDrift`,
+  `PopulationsDriftLaw`,
+  `PopulationsNorms`: Appendix B.9, from one model to a population of agents.
 -/

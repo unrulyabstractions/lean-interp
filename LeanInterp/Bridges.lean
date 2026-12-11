@@ -40,6 +40,9 @@ import LeanInterp.Bridges.HomogenizationXenoConnection
 import LeanInterp.Bridges.HomogenizationXenoExample
 import LeanInterp.Bridges.HomogenizationRLHF
 import LeanInterp.Bridges.HomogenizationRLHFEntropy
+import LeanInterp.Bridges.HomogenizationHallucination
+import LeanInterp.Bridges.HomogenizationDynamics
+import LeanInterp.Bridges.HomogenizationPopulationsXeno
 import LeanInterp.Bridges.EnrichedLanguageMagnitude
 import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer
@@ -186,6 +189,12 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `HomogenizationRLHF`, `HomogenizationRLHFEntropy`: as `β → 0` the RLHF optimum concentrates on the
   reward's argmax set. The homogenization symptoms (Eqs. 14 to 16) follow exactly when the behavior
   characterization is constant on that set. At every finite `β` they do not.
+* `HomogenizationHallucination`: Kalai et al.'s Is-It-Valid indicator is a one-axis behavior
+  characterization whose default is `1 - err` (Homogenization Appendix B.3.2).
+* `HomogenizationDynamics`: the toy tree of Homogenization Fig. B.14 as a prefix filtration; the
+  deviance and entropy budgets of Table B.7 and its currents.
+* `HomogenizationPopulationsXeno`: xeno-reproduction on two names (Eq. B.43), fluctuation and
+  response (Eq. B.45), and the escort distribution at infinite temperature.
 * `BayesianLensesLorenzTull`: a Lorenz and Tull consistent square `fL ≫ τ_Y = τ_X ≫ fH` survives
   Bayesian inversion: inferring a low-level cause from a high-level effect through the high-level
   channel and through the low-level channel agree almost surely (Smithe's Theorem 5.2).
