@@ -64,7 +64,6 @@ All names below are in `Bridges.TextMagnitudeWanderings` unless qualified.
 | The slope of magnitude at `t = 1` (Eq. 12) is `∑_x (ln (#A + 1) - D(p_x ‖ u))`; it is at most `#(ob M \ T(⊥)) ln (#A + 1)`, with equality exactly for uniform next-symbol distributions | `hasDerivAt_magnitudeFunction_one_klDiv`, `deriv_magnitudeFunction_one_le`, `deriv_magnitudeFunction_one_eq_max_iff` | `TextMagnitudeWanderings.lean` | proved, with the random model as a sanity check |
 | Jensen-Shannon (Wanderings Section 6) is the `t → 1` limit of the Tsallis gap `H_t(m) - (H_t(p) + H_t(q)) / 2` | `tendsto_tsallisGap_jsDivergence` | `TextMagnitudeWanderings.lean` | proved, with a sanity check |
 
-
 ## Lorenz and Tull and Wanderings (compositional abstraction)
 
 `L-T` is Lorenz and Tull, *Causal and Compositional Abstraction* (arXiv:2602.16612), formalized
@@ -110,7 +109,7 @@ small theorem on a concrete model that shows the hypotheses of a proved row can 
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
-| Equation (15) in `Type` is pointwise equality `τ(f_L l) = f_H(τ l)` | `consistent_iff_forall`, `Obligations.consistent_iff_forall` | `Consistency.lean` | proved |
+| Equation (15) in `Type` is pointwise equality `τ(f_L l) = f_H(τ l)` | `consistent_iff_pointwise`, `Obligations.consistent_iff_forall` | `Consistency.lean` | proved |
 | A family of L-T obligations gives a Wanderings interpretation (Figure 7) with transports `τ` | `Obligations`, `Obligations.targetExplanation`, `.proxyExplanation`, `.idealInterpretation`, `.interpretation`, `.mechanismInterpretation` | `Consistency.lean` | proved (a construction) |
 | The mechanism square and the observation square commute exactly when the obligations hold | `Obligations.mechanism_comm_iff`, `Obligations.observation_comm_iff` | `Consistency.lean` | proved |
 | Perfect observational transport (Eq. 5.17) exactly when the obligations hold | `Obligations.perfectTransport_iff` | `Consistency.lean` | proved |
@@ -219,7 +218,9 @@ small theorem on a concrete model that shows the hypotheses of a proved row can 
 
 ### Import depth
 
-The longest chain of local imports from `LeanInterp.Bridges` has 10 modules:
-`Bridges`, `Bridges.CompositionalWanderings`, `.Composition`, `.Approximate`,
+The longest chain of local imports from `LeanInterp.Bridges.CompositionalWanderings` has 9
+modules: `Bridges.CompositionalWanderings`, `.Composition`, `.Approximate`,
 `CompositionalAbstraction.Examples.Toy`, `CompositionalAbstraction.Abstraction`,
-`.Abstraction.Sharp`, `.Abstraction.Basic`, `.Model`, `.Semantics`.
+`.Abstraction.Sharp`, `.Abstraction.Basic`, `.Model`, `.Semantics`. From the top-level
+`LeanInterp` through these files it has 11. The longest chain in the repository (18, through
+`LeanInterp.CompositionalAbstraction`) does not pass through this bridge.

@@ -98,8 +98,8 @@ def id (M : QueryModel QH (Type u)) : QueryAlignment M M where
 def alongObligations (A : QueryAlignment ML MM) (B : QueryAlignment MM MH) :
     Obligations A.toTypeAlignment where
   Case := Σ X Y : QH.Ty, QH.Query X Y
-  source c := B.typeMap c.1
-  target c := B.typeMap c.2.1
+  inputType c := B.typeMap c.1
+  outputType c := B.typeMap c.2.1
   low c := ML.sem (A.queryMap (B.queryMap c.2.2))
   high c := MM.sem (B.queryMap c.2.2)
 

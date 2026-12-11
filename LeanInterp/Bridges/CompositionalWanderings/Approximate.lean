@@ -5,13 +5,16 @@ import LeanInterp.CompositionalAbstraction.Examples.Toy
 # Approximate abstraction: the size of the gap
 
 L-T (arXiv:2602.16612, Section 4) ask Equation (15) to hold exactly. Wanderings (Section 6,
-"Observational Faithfulness") measures how far an interpretation is from strict: put a Lawvere
-metric `d` on the proxy's observations and take the size of the observation gap,
-`‖φ𝕐‖ = sup_i d(𝘐𝕐 (𝕐_t i), 𝕐_p i)`.
+"Observational Faithfulness") measures how far an interpretation is from strict. It puts a
+**Lawvere metric** `d` on the proxy's observations: a distance in `[0, ∞]` with `d(x, x) = 0`
+and the triangle inequality. It may be asymmetric and may give distance zero to distinct
+points. The size of the observation gap is then `‖φ𝕐‖ = sup_i d(𝘐𝕐 (𝕐_t i), 𝕐_p i)`, the
+supremum over all cases `i` of the index category.
 
 Applied to the interpretation of a family of L-T obligations (`Obligations.interpretation`),
-this size is the **consistency defect**: the largest distance, over all cases `c` and low-level
-inputs `l`, between `τ(f_L l)` and `f_H(τ l)`. It is a quantitative version of Equation (15).
+this size is the **consistency defect**: the supremum, over all cases `c` and low-level inputs
+`l`, of the distance between `τ(f_L l)` and `f_H(τ l)`. It is a quantitative version of
+Equation (15). Throughout, `d Y` measures distances between high-level values of type `Y`.
 
 ## Main results
 
@@ -21,8 +24,8 @@ inputs `l`, between `τ(f_L l)` and `f_H(τ l)`. It is a quantitative version of
   obligations hold exactly, so the interpretation is strict (`isStrict_iff_defect_eq_zero`).
 * `ToyExample`: L-T's toy abstraction (count, then "is the count 2?") gives a strict
   interpretation, and the reading "is the count nonzero?" does not.
-* `BlindExample`: separation is needed. A Lawvere metric that cannot tell outputs apart gives
-  defect zero to a pair of answers that is not consistent.
+* `BlindExample`: separation is needed. A Lawvere metric that puts every pair of outputs at
+  distance zero gives defect zero to a pair of answers that is not consistent.
 -/
 
 noncomputable section
@@ -45,25 +48,28 @@ variable (O : Obligations.{w} A) (d : ∀ Y : TH, Wanderings.LawvereMetric (objH
 metric of that case's high-level output type; outputs of different cases are infinitely far
 apart. -/
 def outputMetric : Wanderings.LawvereMetric (Codiscrete O.HighOutput) :=
-  (LawvereMetric.sigma fun c ↦ d (O.target c)).comap Codiscrete.as
+  (LawvereMetric.sigma fun c ↦ d (O.outputType c)).comap Codiscrete.as
 
 /-- **The consistency defect** (Section 6 applied to Equation (15)). It is Wanderings' size
-`‖φ𝕐‖` of the observation gap of the interpretation: the largest distance between the
-transported low-level answer and the high-level answer, over all cases. -/
+`‖φ𝕐‖` of the observation gap of the interpretation: the supremum, over all cases and
+low-level inputs, of the distance between the transported low-level answer and the high-level
+answer. -/
 def defect : ℝ≥0∞ :=
   (O.outputMetric d).size O.interpretation.observationGap
 
-/-- At the case `(c, l)`, the distance that the size of the observation gap measures is the
-distance between `τ(f_L l)` and `f_H(τ l)` for the metric of the output type of `c`. -/
-theorem outputMetric_dist_case (c : O.Case) (l : objL (A.typeMap (O.source c))) :
-    (O.outputMetric d).dist ((O.targetExplanation.observation ⋙ O.outputTransport).obj ⟨⟨c, l⟩⟩)
+/-- At the case `(c, l)`, the observation gap compares `τ(f_L l)` with `f_H(τ l)`, using the
+metric of the output type of `c`. -/
+theorem outputMetric_dist_case (c : O.Case) (l : objL (A.typeMap (O.inputType c))) :
+    (O.outputMetric d).dist
+        ((O.targetExplanation.observation ⋙ O.observationTransport).obj ⟨⟨c, l⟩⟩)
         (O.proxyExplanation.observation.obj ⟨⟨c, l⟩⟩) =
-      (d (O.target c)).dist (A.tau _ (O.low c l)) (O.high c (A.tau _ l)) :=
-  LawvereMetric.sigma_dist_mk (fun c ↦ d (O.target c)) c _ _
+      (d (O.outputType c)).dist (A.tau _ (O.low c l)) (O.high c (A.tau _ l)) :=
+  LawvereMetric.sigma_dist_mk (fun c ↦ d (O.outputType c)) c _ _
 
-/-- Each pointwise failure of Equation (15) is at most the defect. -/
-theorem dist_le_defect (c : O.Case) (l : objL (A.typeMap (O.source c))) :
-    (d (O.target c)).dist (A.tau _ (O.low c l)) (O.high c (A.tau _ l)) ≤ O.defect d := by
+/-- For each case and input, the distance between the two sides of Equation (15) is at most
+the defect. -/
+theorem dist_le_defect (c : O.Case) (l : objL (A.typeMap (O.inputType c))) :
+    (d (O.outputType c)).dist (A.tau _ (O.low c l)) (O.high c (A.tau _ l)) ≤ O.defect d := by
   rw [← O.outputMetric_dist_case d c l]
   exact (O.outputMetric d).dist_le_supDist _ _ _
 
@@ -71,7 +77,7 @@ theorem dist_le_defect (c : O.Case) (l : objL (A.typeMap (O.source c))) :
 Equation (15) by at most `ε`. -/
 theorem defect_le_iff {ε : ℝ≥0∞} :
     O.defect d ≤ ε ↔
-      ∀ c l, (d (O.target c)).dist (A.tau _ (O.low c l)) (O.high c (A.tau _ l)) ≤ ε := by
+      ∀ c l, (d (O.outputType c)).dist (A.tau _ (O.low c l)) (O.high c (A.tau _ l)) ≤ ε := by
   refine ⟨fun h c l ↦ (O.dist_le_defect d c l).trans h, fun h ↦ ?_⟩
   refine ((O.outputMetric d).supDist_le_iff).2 ?_
   rintro ⟨⟨c, l⟩⟩
@@ -81,7 +87,7 @@ theorem defect_le_iff {ε : ℝ≥0∞} :
 `d(τ(f_L l), f_H(τ l))`. -/
 theorem defect_eq_iSup :
     O.defect d =
-      ⨆ c, ⨆ l, (d (O.target c)).dist (A.tau _ (O.low c l)) (O.high c (A.tau _ l)) :=
+      ⨆ c, ⨆ l, (d (O.outputType c)).dist (A.tau _ (O.low c l)) (O.high c (A.tau _ l)) :=
   le_antisymm ((O.defect_le_iff d).2 fun c l ↦ le_iSup₂_of_le c l le_rfl)
     (iSup₂_le fun c l ↦ O.dist_le_defect d c l)
 
@@ -112,9 +118,10 @@ namespace ToyExample
 
 open CompositionalAbstraction.Examples.Toy
 
-/-- **L-T's toy downward abstraction gives a strict interpretation.** Counting two bits and
-reading "is the count 2?" abstracts conjunction (`countAbstractsAnd`), so its interpretation
-is strict (Equation 5.17), and its defect is zero for every choice of metrics. -/
+/-- **L-T's toy downward abstraction gives a strict interpretation.** The low level counts
+the true bits among two (a value in `Fin 3`). The high level computes `AND`. Reading "is the
+count 2?" makes this a downward abstraction (`countAbstractsAnd`), so its interpretation is
+strict (Equation 5.17). -/
 theorem count_isStrict : (downwardObligations countAbstractsAnd).interpretation.IsStrict :=
   downward_isStrict countAbstractsAnd
 
@@ -132,7 +139,7 @@ def atLeastOne : TypeAlignment lowModel.obj highModel.obj where
         · exact ⟨(1 : Fin 3), rfl⟩
   tau_deterministic _ := types_deterministic _
 
-/-- The query map of the toy example: the one query goes to the one query. -/
+/-- The identity map on queries of the toy example. -/
 def ioMap {X Y : ioSignature.Ty} (q : ioSignature.Query X Y) :
     ioSignature.Query (atLeastOne.typeMap X) (atLeastOne.typeMap Y) := q
 
@@ -144,7 +151,7 @@ theorem atLeastOne_not_isStrict :
     ¬ (queryObligations atLeastOne ioMap).interpretation.IsStrict := by
   rw [isStrict_iff_downward]
   intro h
-  have := (consistent_iff_forall atLeastOne _ _).1
+  have := (consistent_iff_pointwise atLeastOne _ _).1
     (h (X := IOType.input) (Y := IOType.output) ()) (true, false)
   exact Bool.noConfusion (show true = false from this)
 
@@ -163,8 +170,9 @@ def lowModel : QueryModel signature (Type) := ⟨fun _ ↦ Bool, fun _ ↦ TypeC
 /-- The high-level model: the values are Booleans and the query does nothing. -/
 def highModel : QueryModel signature (Type) := ⟨fun _ ↦ Bool, fun _ ↦ 𝟙 Bool⟩
 
-/-- The identity type alignment. Its abstraction map is the identity, which is epic and
-deterministic, so this is a type alignment in the sense of Definition 14. -/
+/-- The identity type alignment. Its abstraction map is the identity. The identity is epic
+(here, surjective) and deterministic (L-T Equation (2)), so this is a type alignment in the
+sense of Definition 14. -/
 def alignment : TypeAlignment lowModel.obj highModel.obj where
   typeMap X := X
   tau _ := 𝟙 Bool
@@ -175,9 +183,9 @@ def alignment : TypeAlignment lowModel.obj highModel.obj where
 def queryMap {X Y : signature.Ty} (q : signature.Query X Y) :
     signature.Query (alignment.typeMap X) (alignment.typeMap Y) := q
 
-/-- A Lawvere metric on Booleans that puts every pair at distance zero. It is a legitimate
-Lawvere metric (footnote 41 pulls distances back along maps in the same way), but it cannot
-see the outputs. -/
+/-- A Lawvere metric on Booleans that puts every pair at distance zero. We pull the
+one-point metric back along the constant map, as footnote 41 pulls distances back along
+maps. -/
 def blindMetric : Wanderings.LawvereMetric Bool :=
   (LawvereMetric.discrete Unit).comap fun _ ↦ ()
 
@@ -198,7 +206,7 @@ theorem defect_zero_not_downward :
   refine ⟨?_, fun h ↦ ?_⟩
   · refine le_antisymm ((Obligations.defect_le_iff _ _).2 fun _ _ ↦ ?_) zero_le
     simp [blindMetric, LawvereMetric.comap, LawvereMetric.discrete]
-  · have := (consistent_iff_forall alignment _ _).1 (h (X := PUnit.unit) (Y := PUnit.unit)
+  · have := (consistent_iff_pointwise alignment _ _).1 (h (X := PUnit.unit) (Y := PUnit.unit)
       PUnit.unit) true
     exact Bool.false_ne_true this
 

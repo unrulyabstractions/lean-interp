@@ -323,5 +323,5 @@ Tull's *Causal and Compositional Abstraction* (`LeanInterp/CompositionalAbstract
   up along a chain.
 * An explanation is an L-T model of the shape signature in `Cat`. A strict interpretation with
   epic transports is an L-T downward abstraction and a component-level abstraction.
-* The frameworks differ on four points: transports need not be epic here, the apex is fixed
+* Among the differences: transports need not be epic here, the apex is fixed
   here, the shape is fixed here, and the oplax 2-cells of footnote 32 have no L-T counterpart.

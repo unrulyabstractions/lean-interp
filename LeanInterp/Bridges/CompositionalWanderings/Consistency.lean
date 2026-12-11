@@ -5,15 +5,20 @@ import LeanInterp.CompositionalAbstraction.Abstraction.Basic
 # From Lorenz and Tull's abstractions to Wanderings interpretations
 
 L-T (arXiv:2602.16612, Section 4) relate a low-level model `L` to a high-level model `H` by a
-type alignment: a low-level type `π X` for each high-level type `X`, and a map
-`τ_X : ⟦π X⟧_L → ⟦X⟧_H` that reads low-level values as high-level values. A low-level answer
-`f_L` and a high-level answer `f_H` are **consistent** (Equation (15)) when "answer low, then
-read off" equals "read off, then answer high": `τ_Y ∘ f_L = f_H ∘ τ_X`.
+type alignment. We write `⟦X⟧_L` for the set of values of type `X` in the model `L`. The map
+`π` sends each high-level type `X` to a low-level type `π X`. The map
+`τ_X : ⟦π X⟧_L → ⟦X⟧_H` reads low-level values as high-level values. A low-level answer `f_L`
+and a high-level answer `f_H` are **consistent** (Equation (15)) when "answer low, then read
+off" equals "read off, then answer high": `τ_Y ∘ f_L = f_H ∘ τ_X`.
 
-Wanderings (Section 5, Figure 7) relates a target explanation to a proxy explanation by an
-interpretation: an input transport `𝘐𝕏`, an observation transport `𝘐𝕐`, and gaps `φ` that
-compare "run, then translate" with "translate, then run". The mechanism gap
-`φ𝕄 : 𝘐𝕐 ∘ 𝕄_t ⇒ 𝕄_p ∘ 𝘐𝕏` has exactly the shape of Equation (15).
+Wanderings (Section 5) describes a system by an **explanation**: an index category of cases,
+an evaluation that picks an input for each case, a mechanism that maps inputs to outputs, and
+an observation of the outputs. The **target** is the system we study and the **proxy** is the
+simpler system that should explain it. An **interpretation** (Figure 7) relates them by an
+input transport `𝘐𝕏`, an observation transport `𝘐𝕐`, and **gaps** `φ`. A gap is a natural
+transformation (written `⇒`) from "run, then translate" to "translate, then run". It records
+how far that square is from commuting. The mechanism gap `φ𝕄 : 𝘐𝕐 ∘ 𝕄_t ⇒ 𝕄_p ∘ 𝘐𝕏` has
+exactly the shape of Equation (15).
 
 So the dictionary is: target = low level, proxy = high level, `𝘐𝕏 = τ` on inputs,
 `𝘐𝕐 = τ` on outputs, mechanisms = answers to queries.
@@ -23,16 +28,20 @@ So the dictionary is: target = low level, proxy = high level, `𝘐𝕏 = τ` on
 We gather the pairs that must be consistent into one family, `Obligations`: a type of
 **cases** `c`, each with high-level types `X c`, `Y c`, a low-level answer and a high-level
 answer. A downward abstraction (Definition 15) gives one case per high-level query. An upward
-abstraction (Definition 16) gives one case per pair `(q_L, ω q_L)`.
+abstraction (Definition 16) has a partial map `ω` from low-level to high-level queries. It
+gives one case per pair `(q_L, q_H)` with `ω q_L = q_H`.
 
-From the family we build two ideal explanations (Equation 5.3) on one index category, the
-discrete category of pairs `(c, l)` with `l` a low-level input of case `c`.
+From the family we build two **ideal explanations** (Equation 5.3): explanations whose
+observation is the mechanism's output itself. Both use one index category, the discrete
+category of pairs `(c, l)` with `l` a low-level input of case `c`. A **discrete** category has
+only identity arrows. A **codiscrete** category has exactly one arrow between any two objects.
 
-* The **target** evaluates `(c, l)` at `l` and runs the low-level answer.
-* The **proxy** evaluates `(c, l)` at `τ(l)` and runs the high-level answer.
+* For each case `(c, l)`, the **target** runs the low-level answer on the input `l`.
+* For each case `(c, l)`, the **proxy** runs the high-level answer on the input `τ(l)`.
 
-The data categories are codiscrete, as in Wanderings' Section 6, so every gap exists and is
-unique. The interpretation `Obligations.interpretation` transports by `τ`.
+The input and output categories are codiscrete, as in Wanderings' Section 6, so every gap
+exists and is unique. The interpretation `Obligations.interpretation` transports by `τ`. It is
+**strict** when every gap is an identity.
 
 ## Main results
 
@@ -42,8 +51,8 @@ unique. The interpretation `Obligations.interpretation` transports by `τ`.
   when its interpretation is strict. `downward_isStrict` and
   `upward_isStrict`: both kinds of abstraction give strict interpretations.
 * `Obligations.nonempty_discreteGap_iff`: with discrete categories instead, a mechanism gap
-  exists exactly when the obligations are consistent. In L-T's world of equations a gap is a
-  proof of an equation, so it cannot be "approximately" there.
+  exists exactly when the obligations are consistent. So with discrete categories a gap can
+  only say yes or no.
 -/
 
 noncomputable section
@@ -63,7 +72,7 @@ variable {TL : Type w₁} {TH : Type w₂} {objL : TL → Type u} {objH : TH →
 /-- **Equation (15) in `Type`, pointwise.** In the category of types and functions, a low-level
 answer `f_L` and a high-level answer `f_H` are consistent exactly when
 `τ_Y (f_L l) = f_H (τ_X l)` for every low-level input `l`. -/
-theorem consistent_iff_forall (A : TypeAlignment objL objH) {X Y : TH}
+theorem consistent_iff_pointwise (A : TypeAlignment objL objH) {X Y : TH}
     (fL : objL (A.typeMap X) ⟶ objL (A.typeMap Y)) (fH : objH X ⟶ objH Y) :
     A.Consistent fL fH ↔ ∀ l, A.tau Y (fL l) = fH (A.tau X l) := by
   refine ⟨fun h l ↦ by simpa using congrArg (fun f ↦ f l) h, fun h ↦ ?_⟩
@@ -77,20 +86,20 @@ end Pointwise
 variable {TL : Type w₁} {TH : Type w₂} {objL : TL → Type u} {objH : TH → Type u}
 
 /-- **A family of consistency obligations** for a type alignment `A` (Equation (15)). Each
-case `c` has a high-level input type `source c`, a high-level output type `target c`, a
-low-level answer `low c : ⟦π (source c)⟧_L ⟶ ⟦π (target c)⟧_L` and a high-level answer
-`high c : ⟦source c⟧_H ⟶ ⟦target c⟧_H`. The family asks that each pair be consistent. -/
+case `c` has a high-level input type `inputType c`, a high-level output type `outputType c`, a
+low-level answer `low c : ⟦π (inputType c)⟧_L ⟶ ⟦π (outputType c)⟧_L` and a high-level answer
+`high c : ⟦inputType c⟧_H ⟶ ⟦outputType c⟧_H`. The family asks that each pair be consistent. -/
 structure Obligations (A : TypeAlignment objL objH) where
   /-- The cases: one for each pair of answers that must be consistent. -/
   Case : Type w
   /-- The high-level input type of each case. -/
-  source : Case → TH
+  inputType : Case → TH
   /-- The high-level output type of each case. -/
-  target : Case → TH
+  outputType : Case → TH
   /-- The low-level answer of each case. -/
-  low : ∀ c, objL (A.typeMap (source c)) ⟶ objL (A.typeMap (target c))
+  low : ∀ c, objL (A.typeMap (inputType c)) ⟶ objL (A.typeMap (outputType c))
   /-- The high-level answer of each case. -/
-  high : ∀ c, objH (source c) ⟶ objH (target c)
+  high : ∀ c, objH (inputType c) ⟶ objH (outputType c)
 
 namespace Obligations
 
@@ -104,20 +113,20 @@ def Consistent : Prop :=
 low-level input. -/
 theorem consistent_iff_forall :
     O.Consistent ↔ ∀ c l, A.tau _ (O.low c l) = O.high c (A.tau _ l) :=
-  forall_congr' fun c ↦ CompositionalWanderings.consistent_iff_forall A (O.low c) (O.high c)
+  forall_congr' fun c ↦ consistent_iff_pointwise A (O.low c) (O.high c)
 
-/-- The low-level inputs of all cases: pairs `(c, l)` with `l ∈ ⟦π (source c)⟧_L`. These are
+/-- The low-level inputs of all cases: pairs `(c, l)` with `l ∈ ⟦π (inputType c)⟧_L`. These are
 also the cases of the two explanations we build. -/
-abbrev LowInput := Σ c : O.Case, objL (A.typeMap (O.source c))
+abbrev LowInput := Σ c : O.Case, objL (A.typeMap (O.inputType c))
 
-/-- The low-level outputs of all cases: pairs `(c, y)` with `y ∈ ⟦π (target c)⟧_L`. -/
-abbrev LowOutput := Σ c : O.Case, objL (A.typeMap (O.target c))
+/-- The low-level outputs of all cases: pairs `(c, y)` with `y ∈ ⟦π (outputType c)⟧_L`. -/
+abbrev LowOutput := Σ c : O.Case, objL (A.typeMap (O.outputType c))
 
-/-- The high-level inputs of all cases: pairs `(c, x)` with `x ∈ ⟦source c⟧_H`. -/
-abbrev HighInput := Σ c : O.Case, objH (O.source c)
+/-- The high-level inputs of all cases: pairs `(c, x)` with `x ∈ ⟦inputType c⟧_H`. -/
+abbrev HighInput := Σ c : O.Case, objH (O.inputType c)
 
-/-- The high-level outputs of all cases: pairs `(c, y)` with `y ∈ ⟦target c⟧_H`. -/
-abbrev HighOutput := Σ c : O.Case, objH (O.target c)
+/-- The high-level outputs of all cases: pairs `(c, y)` with `y ∈ ⟦outputType c⟧_H`. -/
+abbrev HighOutput := Σ c : O.Case, objH (O.outputType c)
 
 /-- The **target mechanism** `𝕄_t`: answer each case at the low level, `(c, l) ↦ (c, low c l)`.
 Inputs and outputs form codiscrete categories. -/
@@ -135,14 +144,14 @@ def inputTransport : Codiscrete O.LowInput ⥤ Codiscrete O.HighInput :=
 
 /-- The **observation transport** `𝘐𝕐`: read each low-level output as a high-level one by
 `τ`. -/
-def outputTransport : Codiscrete O.LowOutput ⥤ Codiscrete O.HighOutput :=
+def observationTransport : Codiscrete O.LowOutput ⥤ Codiscrete O.HighOutput :=
   Codiscrete.functorOfFun fun x ↦ ⟨x.1, A.tau _ x.2⟩
 
-/-- The **target evaluation** `𝕏_t`: the case `(c, l)` is evaluated at `l`. -/
+/-- The **target evaluation** `𝕏_t`: the case `(c, l)` picks the input `l`. -/
 def lowEvaluation : Discrete O.LowInput ⥤ Codiscrete O.LowInput :=
   Codiscrete.functor fun i ↦ i.as
 
-/-- The **proxy evaluation** `𝕏_p`: the case `(c, l)` is evaluated at `τ(l)`. -/
+/-- The **proxy evaluation** `𝕏_p`: the case `(c, l)` picks the input `τ(l)`. -/
 def highEvaluation : Discrete O.LowInput ⥤ Codiscrete O.HighInput :=
   Codiscrete.functor fun i ↦ ⟨i.as.1, A.tau _ i.as.2⟩
 
@@ -164,7 +173,7 @@ transports are `τ`, and each gap is the unique arrow of a codiscrete category. 
 def idealInterpretation :
     IdealInterpretation O.lowEvaluation O.lowMechanism O.highEvaluation O.highMechanism where
   inputTransport := O.inputTransport
-  observationTransport := O.outputTransport
+  observationTransport := O.observationTransport
   evaluationGap := Codiscrete.natTrans
   observationGap := Codiscrete.natTrans
   mechanismGap := Codiscrete.natTrans
@@ -182,38 +191,42 @@ def mechanismInterpretation : MechanismInterpretation O.lowMechanism O.highMecha
 /-- **The mechanism square commutes exactly when the obligations hold.** In Wanderings'
 notation, `𝘐𝕐 ∘ 𝕄_t = 𝕄_p ∘ 𝘐𝕏`; in L-T's, `τ_Y ∘ f_L = f_H ∘ τ_X` for every case. -/
 theorem mechanism_comm_iff :
-    O.lowMechanism ⋙ O.outputTransport = O.inputTransport ⋙ O.highMechanism ↔ O.Consistent := by
+    O.lowMechanism ⋙ O.observationTransport = O.inputTransport ⋙ O.highMechanism ↔
+      O.Consistent := by
   rw [codiscrete_functor_eq_iff, consistent_iff_forall]
   constructor
   · intro h c l
-    simpa [lowMechanism, highMechanism, inputTransport, outputTransport,
+    simpa [lowMechanism, highMechanism, inputTransport, observationTransport,
       Codiscrete.functorOfFun, Codiscrete.functor] using h ⟨⟨c, l⟩⟩
   · rintro h ⟨⟨c, l⟩⟩
-    simpa [lowMechanism, highMechanism, inputTransport, outputTransport,
+    simpa [lowMechanism, highMechanism, inputTransport, observationTransport,
       Codiscrete.functorOfFun, Codiscrete.functor] using h c l
 
 /-- **The observation square commutes exactly when the obligations hold.** The target observes
 `f_L(l)` and the proxy observes `f_H(τ l)`, on every case `(c, l)`. -/
 theorem observation_comm_iff :
-    O.targetExplanation.observation ⋙ O.outputTransport = O.proxyExplanation.observation ↔
+    O.targetExplanation.observation ⋙ O.observationTransport = O.proxyExplanation.observation ↔
       O.Consistent := by
   rw [codiscrete_functor_eq_iff, consistent_iff_forall]
   constructor
   · intro h c l
     simpa [targetExplanation, proxyExplanation, Explanation.ofMechanism, lowEvaluation,
-      highEvaluation, lowMechanism, highMechanism, outputTransport, Codiscrete.functorOfFun,
+      highEvaluation, lowMechanism, highMechanism, observationTransport, Codiscrete.functorOfFun,
       Codiscrete.functor] using h ⟨⟨c, l⟩⟩
   · rintro h ⟨⟨c, l⟩⟩
     simpa [targetExplanation, proxyExplanation, Explanation.ofMechanism, lowEvaluation,
-      highEvaluation, lowMechanism, highMechanism, outputTransport, Codiscrete.functorOfFun,
+      highEvaluation, lowMechanism, highMechanism, observationTransport, Codiscrete.functorOfFun,
       Codiscrete.functor] using h c l
 
-/-- **Perfect transport exactly when the obligations hold** (Equation 5.17). The evaluation,
-analysis and synthesis squares always commute; the observation and mechanism squares commute
-exactly when every obligation is consistent. -/
+/-- **Perfect transport exactly when the obligations hold** (Equation 5.17). Perfect
+transport asks five squares to commute, one for each arrow of the shape: evaluation,
+observation, mechanism, analysis and synthesis. Here the evaluation, analysis and synthesis
+squares always commute. The observation and mechanism squares commute exactly when every
+obligation is consistent. In an ideal explanation the prediction is the observation, so `τ` on
+outputs serves as both the observation and the prediction transport. -/
 theorem perfectTransport_iff :
     Wanderings.Interpretation.PerfectTransport O.targetExplanation O.proxyExplanation
-        O.inputTransport O.outputTransport O.outputTransport ↔ O.Consistent := by
+        O.inputTransport O.observationTransport O.observationTransport ↔ O.Consistent := by
   refine ⟨fun h ↦ O.mechanism_comm_iff.1 h.mechanism_eq, fun h ↦ ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · exact codiscrete_functor_ext fun _ ↦ rfl
   · exact O.observation_comm_iff.2 h
@@ -229,7 +242,8 @@ theorem isStrict_iff : O.interpretation.IsStrict ↔ O.Consistent :=
 
 /-! ### The discrete encoding: a gap exists only when the square commutes -/
 
-/-- The target mechanism on discrete categories: only identity arrows. -/
+/-- The target mechanism, between discrete categories (categories whose only arrows are
+identities). -/
 def discreteLowMechanism : Discrete O.LowInput ⥤ Discrete O.LowOutput :=
   Discrete.functor fun x ↦ ⟨⟨x.1, O.low x.1 x.2⟩⟩
 
@@ -247,9 +261,7 @@ def discreteOutputTransport : Discrete O.LowOutput ⥤ Discrete O.HighOutput :=
 
 /-- **In the discrete encoding a gap is a proof of consistency.** A mechanism gap
 `φ𝕄 : 𝘐𝕐 ∘ 𝕄_t ⇒ 𝕄_p ∘ 𝘐𝕏` between discrete categories exists exactly when every obligation
-is consistent. It is then unique, since discrete categories are thin. So in L-T's world, where
-processes are equal or not, the 2-cells of Wanderings carry no information beyond Equation (15),
-and an interpretation cannot be "approximately" there. -/
+is consistent. So with discrete categories a gap can only say yes or no. -/
 theorem nonempty_discreteGap_iff :
     Nonempty (O.discreteLowMechanism ⋙ O.discreteOutputTransport ⟶
       O.discreteInputTransport ⋙ O.discreteHighMechanism) ↔ O.Consistent := by
@@ -278,8 +290,8 @@ def queryObligations (A : TypeAlignment ML.obj MH.obj)
     (queryMap : ∀ {X Y : QH.Ty}, QH.Query X Y → QL.Query (A.typeMap X) (A.typeMap Y)) :
     Obligations A where
   Case := Σ X Y : QH.Ty, QH.Query X Y
-  source c := c.1
-  target c := c.2.1
+  inputType c := c.1
+  outputType c := c.2.1
   low c := ML.sem (queryMap c.2.2)
   high c := MH.sem c.2.2
 
@@ -299,8 +311,8 @@ theorem isStrict_iff_downward (A : TypeAlignment ML.obj MH.obj)
       ∀ {X Y : QH.Ty} (q : QH.Query X Y), A.Consistent (ML.sem (queryMap q)) (MH.sem q) :=
   (Obligations.isStrict_iff _).trans (queryObligations_consistent_iff A queryMap)
 
-/-- The downward abstraction (Definition 15) whose interpretation is strict: from a type
-alignment and a query map whose interpretation is strict. -/
+/-- Build a downward abstraction (Definition 15) from a type alignment and a query map whose
+interpretation is strict. -/
 def downwardOfIsStrict (A : TypeAlignment ML.obj MH.obj)
     (queryMap : ∀ {X Y : QH.Ty}, QH.Query X Y → QL.Query (A.typeMap X) (A.typeMap Y))
     (h : (queryObligations A queryMap).interpretation.IsStrict) :
@@ -326,13 +338,13 @@ def upwardObligations (U : UpwardAbstraction ML MH) :
     Obligations U.toTypeAlignment where
   Case := Σ X Y : QH.Ty,
     {pair : QL.Query (U.typeMap X) (U.typeMap Y) × QH.Query X Y // U.omega pair.1 = some pair.2}
-  source c := c.1
-  target c := c.2.1
+  inputType c := c.1
+  outputType c := c.2.1
   low c := ML.sem c.2.2.val.1
   high c := MH.sem c.2.2.val.2
 
 /-- Every high-level query occurs in some case of an upward abstraction's obligations, because
-`ω` is surjective (Definition 16). -/
+`ω` is surjective (Definition 16). So the upward obligations check every high-level query. -/
 theorem upward_cases_cover (U : UpwardAbstraction ML MH) :
     Function.Surjective fun c : (upwardObligations U).Case ↦
       (⟨c.1, c.2.1, c.2.2.val.2⟩ : Σ X Y : QH.Ty, QH.Query X Y) := by
@@ -341,8 +353,7 @@ theorem upward_cases_cover (U : UpwardAbstraction ML MH) :
   exact ⟨⟨X, Y, ⟨(qL, q), h⟩⟩, rfl⟩
 
 /-- **An upward abstraction gives a strict interpretation** (Definition 16 to Equation 5.17).
-An upward abstraction is not a lax version of a downward one: its obligations are equations,
-and its interpretation is strict. -/
+-/
 theorem upward_isStrict (U : UpwardAbstraction ML MH) :
     (upwardObligations U).interpretation.IsStrict :=
   (upwardObligations U).isStrict_iff.2 fun c ↦ U.consistent _ _ c.2.2.property
