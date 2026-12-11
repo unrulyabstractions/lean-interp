@@ -99,12 +99,13 @@ theorem can hold.
    equality, and both permutations satisfy (47) (`not_matchingUnderGapUnique`). The proof's step
    "each `λ̂` lies within `Δ/2` of a unique `λ_k`" fails at distance exactly `Δ/2`. Existence of a
    permutation is not refuted; it is the open item `MatchingUnderGap`, which is all Theorem 6.1
-   uses. A strict inequality in the hypothesis repairs uniqueness.
+   uses. A strict inequality in the hypothesis repairs uniqueness (a paper argument, not
+   formalized).
 2. **A step in the proof of Lemma 6.6 fails at the same boundary.** The proof says `λ̂` lies
    strictly inside the circle of radius `Δ/2` and `‖(zI - Â)⁻¹‖ ≤ 4κ₀/Δ` on it. In the example,
    `z = 1/2` is on the circle and `zI - Â` is singular (`resolvent_singular_on_contour`). The bound
-   `4κ₀/Δ` holds for `‖Â - A‖ ≤ Δ/(4κ₀)`. We do not claim the conclusion (48) is false; this is a
-   proof gap.
+   `4κ₀/Δ` holds for `‖Â - A‖ ≤ Δ/(4κ₀)` by a Neumann series (not formalized). We do not claim
+   the conclusion (48) is false; this is a proof gap.
 3. **Theorem 8.1 uses one hypothesis.** Only the common orthonormal eigenbasis is used.
    `ρ(A) < 1`, diagonalisability, simple spectrum, `Σ ≻ 0` and the Lyapunov equation (63) are
    unused (`modal_principal_dissociation` takes them as `_`-named arguments). The theorem holds

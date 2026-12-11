@@ -3,25 +3,32 @@ import LeanInterp.SpectralIdentifiability.Spectrum
 /-!
 # The identifiability–legibility dissociation
 
-Paper: Dhor and Chen, arXiv 2608.10172, Section 8, Theorem 8.1.
+Paper: Dhor and Chen, arXiv 2608.10172, Section 8 ("The identifiability–legibility
+dissociation"), Theorem 8.1. The paper calls a basis **legible** when a practitioner can read it
+off the activations, as with principal components; the spectrum of Sections 5 to 7 is the
+**identifiable** object.
 
-**The idea.** Two bases compete for the title of "the features" of a layer. The **principal
-directions** are the eigenvectors of the activation covariance `Σ`: they carry the variance. The
-**Koopman modes** are the eigenvectors of the realisation `A`: they carry information across
-depth. Theorem 8.1 says the two cannot coincide when `A` is not normal. If one orthonormal basis
-consisted of eigenvectors of both, then `A` would be diagonal in an orthonormal basis, and such
-a matrix commutes with its adjoint.
+**The idea.** A layer has two candidate bases of "features". The **principal directions** are the
+eigenvectors of the activation covariance `Σ` (written `S` in Lean); they carry the variance. The
+**Koopman modes** are the eigenvectors of the realisation `A`, the matrix with
+`Ψ(x_{ℓ+1}) = A Ψ(x_ℓ) + B u_ℓ`; they describe how the lifted state evolves from one layer to the
+next. A matrix `A` is **normal** (`IsStarNormal A`) when `A A* = A* A`. Theorem 8.1 says the two
+bases cannot coincide when `A` is not normal. If one orthonormal basis consisted of eigenvectors
+of both, then `A` would be diagonal in an orthonormal basis, and such a matrix is normal.
 
-**What the proof uses.** Only the orthonormal basis of common eigenvectors. The other printed
-hypotheses (a spectral radius below `1`, diagonalisability, a simple spectrum, and `Σ` being the
-stationary covariance) are not needed. We prove the general statement and then the printed one.
+**What the proof uses.** The proof uses only the orthonormal basis of common eigenvectors. The
+other printed hypotheses (a spectral radius below `1`, diagonalisability, a simple spectrum, and
+`Σ` being the stationary covariance) are not needed. We prove the general statement and then the
+printed one.
 
-**The converse.** The user of the theorem may hope that a normal `A` makes the two bases agree.
-That holds when the input noise `B G_u B*` is diagonal in the eigenbasis of `A`, in particular for
-white noise `B G_u B* = I` (`coincide_of_normal_of_white_noise`). It fails in general: a diagonal
-`A` with correlated noise meets every hypothesis of Theorem 8.1 and is normal, yet no orthonormal
-eigenbasis of `Σ` consists of eigenvectors of `A` (`normal_but_not_coincide`). The paper does not
-claim the converse (Section 8.3 calls the theorem one-directional), so this is no error.
+**The converse.** We ask whether a normal `A` makes the two bases agree. It does when the input
+noise `B G_u B*` (the control matrix `B` times the control covariance `G_u` times `B*`) is
+diagonal in the eigenbasis of `A`, in particular for white noise `B G_u B* = I`
+(`coincide_of_normal_of_white_noise` in `DissociationConverse.lean`). It fails in general. A
+diagonal `A` with correlated noise meets every hypothesis of Theorem 8.1 and is normal. No
+orthonormal eigenbasis of `Σ` consists of eigenvectors of `A` (`normal_but_not_coincide` in
+`DissociationExamples.lean`). The paper does not claim the converse: Section 8.3 calls the
+theorem one-directional.
 
 ## Main declarations
 
@@ -30,11 +37,12 @@ claim the converse (Section 8.3 calls the theorem one-directional), so this is n
 * `modal_principal_dissociation`, `not_coincide_of_not_isStarNormal`: Theorem 8.1 as printed.
 * `conditionNumber_eq_one_of_coincide`: the coincidence gives an eigenvector matrix with
   `κ₂ = 1`.
-* `coincide_of_normal_of_noise_diagonal`, `coincide_of_normal_of_white_noise`: the converse under
-  noise that is diagonal in the modal basis.
-* `normal_but_not_coincide`: the converse fails for correlated noise.
-* `nonNormalExample_hypotheses`, `nonNormalExample_not_coincide`: a non-normal instance of the
-  printed hypotheses, where the bases indeed differ.
+* In `DissociationConverse.lean`: `coincide_of_normal_of_noise_diagonal`,
+  `coincide_of_normal_of_white_noise`, the converse under noise that is diagonal in the modal
+  basis.
+* In `DissociationExamples.lean`: `normal_but_not_coincide`, the converse fails for correlated
+  noise; `nonNormalExample_hypotheses`, `nonNormalExample_not_coincide`, a non-normal instance of
+  the printed hypotheses, where the bases differ.
 -/
 
 namespace LeanInterp.SpectralIdentifiability
@@ -48,8 +56,9 @@ variable {N : ℕ}
 def column (U : Matrix (Fin N) (Fin N) ℂ) (k : Fin N) : Fin N → ℂ := fun i => U i k
 
 /-- **The principal and modal bases coincide.** Some orthonormal basis (the columns of a unitary
-matrix `U`) consists of vectors that are eigenvectors of the covariance `Σ` and of the
-realisation `A` at once. This is the situation Theorem 8.1 rules out. -/
+matrix `U`) consists of vectors that are eigenvectors of `S` and of the realisation `A` at once.
+In the paper `S` is the activation covariance `Σ`; the definition accepts any square matrix.
+Theorem 8.1 says this forces `A` to be normal. -/
 def PrincipalAndModalCoincide (A S : Matrix (Fin N) (Fin N) ℂ) : Prop :=
   ∃ U ∈ unitaryGroup (Fin N) ℂ, ∀ k,
     (∃ μ : ℂ, S *ᵥ column U k = μ • column U k) ∧ (∃ ev : ℂ, A *ᵥ column U k = ev • column U k)
@@ -106,7 +115,8 @@ theorem not_coincide_of_not_isStarNormal {A : Matrix (Fin N) (Fin N) ℂ} (hA : 
 
 /-- **Theorem 8.1 (modal–principal dissociation), as printed.** Let `A = V D V⁻¹` be
 diagonalisable with a simple spectrum inside the unit disc, and let `Σ ≻ 0` solve the discrete
-Lyapunov equation `Σ = A Σ A* + Q` with `Q = B G_u B*` (equation (63)). If some orthonormal
+Lyapunov equation `Σ = A Σ A* + Q` (equation (63); the paper takes `Q = B G_u B*`, and here `Q`
+is any matrix). If some orthonormal
 eigenbasis of `Σ` consists of eigenvectors of `A`, then `A` is normal.
 
 The hypotheses on the spectrum, on `V`, on `Σ` and on `Q` are those of the paper. The proof

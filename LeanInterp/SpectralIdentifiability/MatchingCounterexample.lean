@@ -6,21 +6,27 @@ import LeanInterp.SpectralIdentifiability.Minimax
 
 Paper: Dhor and Chen, arXiv 2608.10172, Lemma 6.5 and the proof of Lemma 6.6.
 
-**The claim.** Lemma 6.5 says: if `A` is diagonalisable with `κ₂(V) ≤ κ₀`, its eigenvalues are
-separated by `Δ`, and `‖Â - A‖ ≤ Δ / (2κ₀)`, then there is a *unique* permutation `π` with
-`|λ_k(Â) - λ_{π(k)}(A)| ≤ κ₀ ‖Â - A‖` for all `k`.
+**The claim.** Write `A = V D V⁻¹` with `D` diagonal, and let `κ₂(V) = ‖V‖ ‖V⁻¹‖` be the
+condition number of `V`. The eigenvalues of `A` are **separated by `Δ`** when every two of them
+are at least `Δ` apart. Lemma 6.5 says: if `κ₂(V) ≤ κ₀`, the eigenvalues are separated by `Δ`,
+and `‖Â - A‖ ≤ Δ / (2κ₀)`, then there is a *unique* permutation `π` with
+`|λ_k(Â) - λ_{π(k)}(A)| ≤ κ₀ ‖Â - A‖` for all `k`. In Lean the eigenvalues `λ_k(Â)` are the
+entries `ahat k` of an eigenvalue tuple.
 
 **The counterexample.** Take `A = diag(0, 1)` (`V = I`, `κ₀ = 1`, `Δ = 1`) and `Â = (1/2) I`.
 Then `‖Â - A‖ = 1/2 = Δ / (2κ₀)`, so the hypothesis holds with equality. Both eigenvalues of `Â`
 equal `1/2`, at distance exactly `1/2` from `0` and from `1`. So the identity and the swap both
 satisfy the bound, and the permutation is not unique. The paper's proof fails at the step "each
-`λ̂` lies within `Δ/2` of a unique `λ_k(A)`": at distance exactly `Δ/2` it can be two.
+`λ̂` lies within `Δ/2` of a unique `λ_k(A)`". An eigenvalue `λ̂` at distance exactly `Δ/2` is
+equally close to two eigenvalues of `A`.
 
-The same example breaks a step in the proof of Lemma 6.6, which says `λ̂` lies *strictly* inside
-the circle of radius `Δ/2` around `λ` and bounds `‖(zI - Â)⁻¹‖ ≤ 4κ₀/Δ` on that circle. Here
-`z = 1/2` lies on the circle around `0`, and `zI - Â = 0` is singular. Both steps hold under the
-strict hypothesis `‖Â - A‖ < Δ / (2κ₀)`; the resolvent bound needs `‖Â - A‖ ≤ Δ / (4κ₀)`. We do
-not claim the conclusion of Lemma 6.6 is false.
+Lemma 6.6 bounds the eigenvector error. Its proof integrates the **resolvent** `(zI - Â)⁻¹` over
+a **contour**, the circle of radius `Δ/2` around an eigenvalue `λ` of `A`. The proof says `λ̂`
+lies strictly inside that circle. It then bounds `‖(zI - Â)⁻¹‖ ≤ 4κ₀/Δ` on the circle. In the
+example, `z = 1/2` lies on the circle around `0`, and `zI - Â = 0` is singular. By a
+pen-and-paper argument that we have not formalized, uniqueness holds under the strict hypothesis
+`‖Â - A‖ < Δ / (2κ₀)`, and the resolvent bound holds for `‖Â - A‖ ≤ Δ / (4κ₀)`. We do not claim
+the conclusion of Lemma 6.6 is false.
 
 The existence half of Lemma 6.5, which Theorem 6.1 uses, is stated as `MatchingUnderGap`; this
 example satisfies it (both permutations work).
@@ -67,7 +73,9 @@ theorem norm_boundary_error : ‖boundaryAhat - boundaryA‖ = 1 / 2 := by
     simpa using h0
 
 /-- **The example meets every hypothesis of Lemma 6.5**, with `V = I`, `κ₀ = 1`, `Δ = 1`, and
-the error at the boundary `‖Â - A‖ = Δ / (2κ₀)`. -/
+the error at the boundary `‖Â - A‖ = Δ / (2κ₀)`. The conjuncts follow `MatchingUnderGapUnique`:
+`V` is invertible, `A = V D V⁻¹`, `κ₂(V) ≤ κ₀`, `0 < Δ`, the eigenvalues `(0, 1)` are separated
+by `Δ`, `‖Â - A‖ ≤ Δ / (2κ₀)`, and `(1/2, 1/2)` lists the eigenvalues of `Â`. -/
 theorem boundary_hypotheses :
     IsUnit (1 : Matrix (Fin 2) (Fin 2) ℂ).det ∧ boundaryA = 1 * diagonal ![0, 1] * 1⁻¹ ∧
       conditionNumber (1 : Matrix (Fin 2) (Fin 2) ℂ) ≤ 1 ∧ (0 : ℝ) < 1 ∧
@@ -80,8 +88,9 @@ theorem boundary_hypotheses :
   · rw [norm_boundary_error]
     norm_num
 
-/-- **Two permutations satisfy the bound of Lemma 6.5.** Each eigenvalue `1/2` of `Â` is at
-distance `1/2 = κ₀ ‖Â - A‖` from both `0` and `1`. -/
+/-- **Two permutations satisfy the bound of Lemma 6.5.** The tuple `(1/2, 1/2)` lists the
+eigenvalues of `Â` and `(0, 1)` those of `A`. Each eigenvalue `1/2` of `Â` is at distance
+`1/2 = κ₀ ‖Â - A‖` from both `0` and `1`, so the identity and the swap both work. -/
 theorem matching_not_unique :
     ∃ π σ : Equiv.Perm (Fin 2), π ≠ σ ∧
       (∀ k, ‖(![1 / 2, 1 / 2] : Fin 2 → ℂ) k - ![0, 1] (π k)‖ ≤ 1 * ‖boundaryAhat - boundaryA‖) ∧
@@ -111,15 +120,17 @@ theorem not_matchingUnderGapUnique : ¬ MatchingUnderGapUnique := by
   exact hne ((huniq π hπ).trans (huniq σ hσ).symm)
 
 /-- **The contour step of Lemma 6.6 fails at the boundary.** The point `z = 1/2` lies on the
-circle of radius `Δ/2 = 1/2` around the eigenvalue `0` of `A`, and `zI - Â` is singular there, so
-`‖(zI - Â)⁻¹‖ ≤ 4κ₀/Δ` cannot hold. -/
+circle of radius `Δ/2 = 1/2` around the eigenvalue `A₀₀ = 0` of `A`, and `zI - Â` is singular
+there. So the resolvent `(zI - Â)⁻¹` does not exist at `z`, and the paper's bound on its norm has
+no meaning. (Mathlib sets the inverse of a singular matrix to `0`, so we state singularity rather
+than a norm bound.) -/
 theorem resolvent_singular_on_contour :
-    ‖(1 / 2 : ℂ) - 0‖ = 1 / 2 ∧ ¬ IsUnit ((1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
+    ‖(1 / 2 : ℂ) - boundaryA 0 0‖ = 1 / 2 ∧ ¬ IsUnit ((1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
       boundaryAhat).det := by
   have hzero : (1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) - boundaryAhat = 0 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [boundaryAhat]
-  refine ⟨by norm_num, ?_⟩
+  refine ⟨by norm_num [boundaryA], ?_⟩
   rw [hzero, det_zero]
   exact not_isUnit_zero
 

@@ -110,6 +110,13 @@ Each counterexample is built in a small MDP of the paper's own kind, with the pr
 |---|---|---|---|
 | Mattenet, Chapter 9, Corollary 9.1.7 | The min-lift taken on the full powerset (empty set included) is not an extremal lift: the loop graph maps into it, but the bare graph solves a linear, finite, min-closed problem that the loop graph does not. The thesis never says nonempty. With nonempty subsets, which we formalize, the corollary holds; we infer that this is the intended reading. Independently verified. | `minLiftPowerset_not_extremal` | [Departures](../LeanInterp/LyapunovThesis/STATUS.md#where-the-thesis-departs-from-the-papers-or-is-imprecise) |
 
+## Spectral identifiability
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Dhor and Chen, Lemma 6.5 | The matching permutation is not unique at the boundary `‖Â - A‖ = Δ/(2κ₀)`. For `A = diag(0, 1)`, `V = I`, `κ₀ = Δ = 1` and `Â = I/2`, both permutations satisfy the bound. The same example makes `zI - Â` singular on the contour used in the proof of Lemma 6.6 (a proof gap, not a false conclusion). Existence of a matching is not refuted. | `not_matchingUnderGapUnique`, `resolvent_singular_on_contour` | [Findings](../LeanInterp/SpectralIdentifiability/STATUS.md#findings) |
+| Dhor and Chen, Theorem 8.1 | Five of the six hypotheses are unused: coinciding principal and modal directions force `A` normal for any `A` and `Σ`. The converse needs the noise to be diagonal in the eigenbasis. | `isStarNormal_of_coincide`, `normal_but_not_coincide` | [Findings](../LeanInterp/SpectralIdentifiability/STATUS.md#findings) |
+
 ## Positive results
 
 | Paper | Result | Lean name | Prior work |

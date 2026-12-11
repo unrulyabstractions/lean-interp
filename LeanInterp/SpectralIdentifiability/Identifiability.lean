@@ -1,14 +1,25 @@
 import LeanInterp.SpectralIdentifiability.Perturbation
 
 /-!
-# Spectral identifiability (Theorems 6.1 and 6.8), conditional on three classical results
+# Spectral identifiability: the deterministic core and event form of Theorems 6.1 and 6.8
 
 Paper: Dhor and Chen, arXiv 2608.10172, Definition 3.3, Section 6 (Theorem 6.1, Lemmas 6.3 to 6.7,
-Theorem 6.8).
+Theorem 6.8). The sample-size thresholds and the rate `M^{-1/2}` are in `IdentifiabilityRate.lean`.
+
+**Notation.** `A` is the `N × N` realisation to estimate. From `M` samples we form the empirical
+second-moment matrix `Ĝ` of the lifted states and the empirical cross-moment matrix `Ĉ` of next
+states against states; `G` and `C` are their population values, with `C = A G`. The estimate of
+`A` is `Ĉ Ĝ⁻¹`. The matrix `G` is **bounded below by `η`** (`IsCoercive G η`) when
+`η ‖v‖² ≤ Re ⟪v, G v⟫` for every `v`. We write `A = V D V⁻¹` with `D` diagonal; `κ₂(V)` is the
+condition number `‖V‖ ‖V⁻¹‖` and `κ₀` bounds it; `Δ` is the least distance between two
+eigenvalues of `A`. Norms of matrices are operator norms. The **spectral distance** is the
+optimal matching distance of the eigenvalues: the least, over pairings of the eigenvalues of
+`Â` with those of `A`, of the largest distance between paired eigenvalues.
 
 **The argument.** The proof of Theorem 6.1 has three steps.
-1. *Concentration* (Lemma 6.3). With high probability the empirical Gramians `Ĝ`, `Ĉ` are within
-   `ε_M = c₃ L² √((N + log(1/δ)) / M)` of the population ones.
+1. *Concentration* (Lemma 6.3). With high probability `Ĝ` and `Ĉ` are within
+   `ε_M = c₃ L² √((N + log(1/δ)) / M)` of `G` and `C`. (Lemma 6.3 has a second-order term
+   `(N + log(1/δ)) / M` that the paper absorbs into `c₃` for large `M`.)
 2. *Least-squares stability* (Lemma 6.4). On that event `‖Ĉ Ĝ⁻¹ - A‖ ≤ (2/η) (1 + ‖A‖) ε_M`.
 3. *Spectral perturbation* (Lemmas 6.5 and 6.7). An operator-norm bound on `Â - A` becomes a
    bound on the optimal matching of the eigenvalues.
@@ -17,19 +28,19 @@ Step 2 is proved in full (`leastSquares_stability`), and so is the Bauer–Fike 
 (`bauerFike_eigenvalueTuple`). Mathlib lacks three classical results, which we state as named
 hypotheses:
 * `SubGaussianGramianConcentration` (Lemma 6.3): sub-Gaussian sample-covariance concentration.
-  The theorems use its conclusion for the sample at hand, `GramianEvent`.
-* `MatchingUnderGap` (Lemma 6.5): under a spectral gap, the Bauer–Fike disks give a bijective
-  matching. The proof needs the continuity of eigenvalues along `A + s (Â - A)`.
+  It covers `Ĝ`; the paper's bound for `Ĉ` uses matrix Bernstein instead. The theorems assume the
+  joint conclusion for the sample at hand, `GramianEvent`, and do not derive it from this `def`.
+* `MatchingUnderGap` (Lemma 6.5): Bauer–Fike puts each eigenvalue of `Â` within `κ₀ ‖Â - A‖` of
+  some eigenvalue of `A`. Under a spectral gap this gives a pairing that is one to one. The
+  proof needs the continuity of eigenvalues along `A + s (Â - A)`.
 * `GapFreeMatching` (Lemma 6.7, Elsner–Bhatia): the matching bound with factor `2N - 1`.
 
-Everything else is proved: the event inclusion, the threshold arithmetic, and the check that
-the single threshold `M₀` of (35) implies the condition (42) of Lemma 6.4 when `N ≥ 2`
-(`threshold_conditions`). For `N = 1` the gap condition is vacuous, `Δ` can be arbitrarily
-large, and (35) alone does not give (42); our theorems ask `N ≥ 2` for this reason.
+Everything else is proved. This file proves the event inclusion. `IdentifiabilityRate.lean`
+proves the threshold arithmetic.
 
-We prove the bound for the decoupled estimator `Ĉ Ĝ⁻¹` of Section 6.4. The paper passes from it
-to the joint EDMDc estimator through a remainder `R_M` it absorbs into the constant (41); we do
-not formalize that step.
+We prove the bound for the estimator `Ĉ Ĝ⁻¹`, which ignores the controls (Section 6.4). The paper
+passes to the full EDMDc estimator, which also fits the control matrix `B`, through a remainder
+`R_M` that it absorbs into the constant (its equation (41)). We do not formalize that step.
 
 ## Main declarations
 
@@ -38,10 +49,6 @@ not formalize that step.
   open ingredients.
 * `spectralDistance_le_of_close`, `spectralDistance_le_of_close_gapFree`: the deterministic core.
 * `spectralDistance_bound_prob`, `spectralDistance_bound_prob_gapFree`: the event form.
-* `separation_le_two_norm`, `threshold_conditions`: the threshold check.
-* `spectral_identifiability`: Theorem 6.1 (i), conditional.
-* `spectral_identifiability_gapFree`: Theorem 6.8, conditional.
-* `close_hypotheses_nondegenerate`: the deterministic hypotheses hold in a concrete case.
 -/
 
 namespace LeanInterp.SpectralIdentifiability
@@ -65,8 +72,9 @@ def SpectrallyIdentifiable {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
 
 /-- **Sub-Gaussian Gramian concentration (Lemma 6.3, open).** Take `M` independent, identically
 distributed random vectors `z_m` in `ℂᴺ` whose one-dimensional projections `Re ⟪w, z_m⟫`
-(`‖w‖ = 1`) are sub-Gaussian with variance proxy `L²`, centred as in Vershynin's Theorem 4.6.1.
-Let `G` be their second-moment matrix. Then the empirical second-moment matrix is within
+(`‖w‖ = 1`) are sub-Gaussian with variance proxy `L²` (a sub-Gaussian bound on the moment
+generating function forces mean zero). Let `G` be their second-moment matrix. For `0 < δ < 1/2`,
+the empirical second-moment matrix is within
 `c₃ L² (√((N + log(1/δ)) / M) + (N + log(1/δ)) / M)` of `G` except with probability `δ`.
 Mathlib has sub-Gaussian scalars but not this matrix inequality (it needs a covering argument). -/
 def SubGaussianGramianConcentration (c₃ : ℝ) : Prop :=
@@ -92,7 +100,8 @@ def GramianEvent {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
 and eigenvalues separated by `Δ > 0`. If `‖Â - A‖ ≤ Δ / (2κ₀)`, some permutation pairs the
 eigenvalues of `Â` with those of `A` within `κ₀ ‖Â - A‖`. The paper's proof deforms `A` into `Â`
 and uses that eigenvalues move continuously, which Mathlib does not provide. (The paper also
-claims the permutation is unique; that part is false, see `matching_not_unique`.) -/
+claims the permutation is unique; that part is false, see `not_matchingUnderGapUnique` in
+`MatchingCounterexample.lean`.) -/
 def MatchingUnderGap : Prop :=
   ∀ (N : ℕ) (A Ahat V : Matrix (Fin N) (Fin N) ℂ) (a ahat : Fin N → ℂ) (Δ κ₀ : ℝ),
     IsUnit V.det → A = V * diagonal a * V⁻¹ → conditionNumber V ≤ κ₀ → 0 < Δ →
@@ -127,7 +136,7 @@ theorem estimator_error_le {A C G Chat Ghat : Matrix (Fin N) (Fin N) ℂ} {η ε
 
 /-- **Theorem 6.1 (i), deterministic core.** Assume the matching lemma. Let `A = V D V⁻¹` have
 eigenvalues separated by `Δ`, let `G` be bounded below by `η`, and `C = A G`. If both Gramians
-are within `ε` and `κ₀ (2/η)(1 + ‖A‖) ε ≤ Δ/2`, the spectrum of `Ĉ Ĝ⁻¹` is within
+are within `ε ≤ η/2` and `κ₀ (2/η)(1 + ‖A‖) ε ≤ Δ/2`, the spectrum of `Ĉ Ĝ⁻¹` is within
 `κ₀ (2/η)(1 + ‖A‖) ε` of that of `A` in the optimal matching distance. -/
 theorem spectralDistance_le_of_close [NeZero N] (hMatch : MatchingUnderGap)
     {A V : Matrix (Fin N) (Fin N) ℂ} {a : Fin N → ℂ} {Δ κ₀ η ε : ℝ} (hV : IsUnit V.det)
@@ -139,6 +148,7 @@ theorem spectralDistance_le_of_close [NeZero N] (hMatch : MatchingUnderGap)
   have hκ₀ : 0 < κ₀ := zero_lt_one.trans_le ((one_le_conditionNumber hV).trans hκ)
   have herr := estimator_error_le hη hG hC hGc hCc hεη
   have hgap : ‖Chat * Ghat⁻¹ - A‖ ≤ Δ / (2 * κ₀) := by
+    -- κ₀ · error ≤ κ₀ · (2/η)(1 + ‖A‖) ε ≤ Δ/2
     rw [le_div_iff₀ (by positivity)]
     nlinarith
   obtain ⟨ahat, hahat⟩ := exists_isEigenvalueTuple (Chat * Ghat⁻¹) (Fintype.card_fin N)
@@ -184,6 +194,7 @@ theorem spectralDistance_bound_prob [NeZero N] (hMatch : MatchingUnderGap)
     (hevent : GramianEvent P G C Ghat Chat ε δ) :
     P {ω | κ₀ * (2 / η * (1 + ‖A‖) * ε) < spectralDistance (Chat ω * (Ghat ω)⁻¹) A} ≤
       ENNReal.ofReal δ := by
+  -- off the Gramian event, the deterministic bound applies
   refine (measure_mono fun ω hω => ?_).trans hevent
   by_contra hgood
   simp only [Set.mem_ofPred_eq, not_or, not_lt] at hω hgood
@@ -200,6 +211,7 @@ theorem spectralDistance_bound_prob_gapFree [NeZero N] (hEB : GapFreeMatching)
     (hevent : GramianEvent P G C Ghat Chat ε δ) :
     P {ω | (2 * N - 1) * κ₀ * (2 / η * (1 + ‖A‖) * ε) <
       spectralDistance (Chat ω * (Ghat ω)⁻¹) A} ≤ ENNReal.ofReal δ := by
+  -- off the Gramian event, the deterministic bound applies
   refine (measure_mono fun ω hω => ?_).trans hevent
   by_contra hgood
   simp only [Set.mem_ofPred_eq, not_or, not_lt] at hω hgood

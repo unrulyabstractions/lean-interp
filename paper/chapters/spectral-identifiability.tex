@@ -1,0 +1,440 @@
+% Chapter: spectral-identifiability. Covers LeanInterp/SpectralIdentifiability/ and
+% Bridges/FunctorialDynamicsSpectral.lean.
+\chapter{Spectral identifiability}\label{ch:spectral-identifiability}
+
+% Local notation for this chapter.
+\providecommand{\Koop}{\mathcal{K}}                % the controlled Koopman operator
+\providecommand{\Kbar}{\bar{\mathcal{K}}}          % the averaged Koopman operator
+\providecommand{\Span}{\operatorname{span}}
+\providecommand{\cnum}{\kappa_2}                   % condition number of a matrix
+\providecommand{\sdist}{d_{\mathrm{sp}}}           % optimal matching distance of two spectra
+\providecommand{\Ghat}{\hat G}
+\providecommand{\Chat}{\hat C}
+\providecommand{\Ahat}{\hat A}
+\setlength{\emergencystretch}{3em}
+
+Dhor and Chen read the forward pass of a transformer as a controlled dynamical system in which depth is time.
+A finite dictionary of observables that the Koopman operator leaves invariant turns the nonlinear recurrence into a linear one.
+The spectrum of the resulting matrix is their candidate for an intrinsic object of interpretability.
+The difficulty is to show that this object does not depend on the dictionary, that it can be estimated from data, and to relate it to the directions a practitioner inspects.
+This chapter covers the definitions, the invariance of the spectrum under change of coordinates, the identifiability theorems of Sections 6 and 7, and the dissociation theorem of Section 8.
+The concentration and perturbation lemmas that Mathlib lacks are named hypotheses, and every theorem that uses one says so.
+We found that Lemma 6.5 is false as printed, and that Theorem 8.1 holds with one of its six hypotheses.
+
+\section{The forward pass as a controlled system}\label{sec:si-defs}
+
+\leanfile{SpectralIdentifiability/Basic.lean}
+
+\begin{definition}[Controlled depth recurrence; Definition 4.1 of Dhor and Chen]\label{def:si-recurrence}
+A \textbf{controlled depth recurrence} is a map $F\colon X\times U\to X$ from a state and a control to the next state.
+A control sequence $u_0,u_1,\dots$ and an input $x_0$ give the \textbf{trajectory} $x_{\ell+1}=F(x_\ell,u_\ell)$.
+For a residual layer the map is $F(x,u)=x+u+m(x+u)$.
+\lean{SpectralIdentifiability.depthLayerMap}
+\lean{SpectralIdentifiability.trajectory}
+\end{definition}
+
+\begin{definition}[Koopman operator and invariant dictionary; Definitions 4.3 to 4.5 and 3.2]\label{def:si-koopman}
+The \textbf{controlled Koopman operator} sends an observable $\psi\colon X\to\mathbb{K}$ to the observable $(x,u)\mapsto\psi(F(x,u))$ of a state and a control.
+A \textbf{dictionary} is a tuple $\Psi=(\psi_1,\dots,\psi_N)$ of observables.
+It is \textbf{Koopman invariant} when, for every control $u$, the operator $\psi\mapsto\psi(F(\cdot,u))$ maps the span of $\Psi$ into itself.
+It is \textbf{rich} when its observables are linearly independent and it is Koopman invariant.
+\lean{SpectralIdentifiability.koopman}
+\lean{SpectralIdentifiability.dictionarySpan}
+\lean{SpectralIdentifiability.KoopmanInvariant}
+\lean{SpectralIdentifiability.DictionaryRich}
+\end{definition}
+
+\begin{definition}[Finite Koopman realisation; Definitions 4.6 and 4.7]\label{def:si-realisation}
+A \textbf{finite Koopman realisation} of $F$ is a pair of matrices $(A,B)$ and a control feature map $u\mapsto\bar u$ with $\Psi(F(x,u))=A\Psi(x)+B\bar u$ for every state $x$ and control $u$.
+A \textbf{read-out} is a linear functional of $\Psi(x)$.
+\lean{SpectralIdentifiability.IsKoopmanRealisation}
+\lean{SpectralIdentifiability.readout}
+\end{definition}
+
+Dhor and Chen ask the realisation to hold for $\mu$-almost every state.
+We ask it at every state, which is the stronger hypothesis.
+
+\begin{proposition}[The lift is linear in depth]\label{prop:si-lift}
+Under a finite realisation, $\Psi(x_\ell)=A^\ell\Psi(x_0)+\sum_{j<\ell}A^{\ell-1-j}B\bar u_j$.
+\lean{SpectralIdentifiability.lift_trajectory}
+\end{proposition}
+
+\begin{example}[A nonlinear layer with an exact realisation]\label{ex:si-quadratic}
+Take $F(x,u)=(x_0/2,\;x_1/3+x_0^2+u)$ on $\R^2$ and the dictionary $\Psi(x)=(x_0,x_1,x_0^2)$.
+Then $\Psi(F(x,u))=A\Psi(x)+Bu$ with $A$ upper triangular with diagonal $(1/2,1/3,1/4)$ and $B=(0,1,0)^\top$.
+\lean{SpectralIdentifiability.quadraticExample}
+\end{example}
+
+\section{Coordinate-free spectra}\label{sec:si-coordinates}
+
+\leanfile{SpectralIdentifiability/Realisation.lean}
+
+Fix a control $u$.
+When the dictionary is rich, Lemma 5.2 of Dhor and Chen gives a unique matrix $A_u$ with $\Psi(F(x,u))=A_u\Psi(x)$ for every $x$.
+
+\begin{lemma}[Pointwise Koopman matrix; Lemma 5.2]\label{lem:si-pointwise}
+If the observables of $\Psi$ are linearly independent, the span of $\Psi$ is invariant under $\psi\mapsto\psi(F(\cdot,u))$ exactly when some matrix $A_u$ satisfies $\Psi(F(x,u))=A_u\Psi(x)$ for all $x$.
+That matrix is unique.
+\lean{SpectralIdentifiability.koopmanInvariant_iff_exists_realisesAt}
+\lean{SpectralIdentifiability.exists_unique_realisesAt}
+\end{lemma}
+
+\begin{lemma}[Basis-change equivariance; Lemma 5.3]\label{lem:si-basis}
+Let $T$ be invertible and $\Psi'=T\Psi$.
+If $A_u$ realises $F$ in $\Psi$, then $TA_uT^{-1}$ realises it in $\Psi'$.
+A realisation $(A,B)$ becomes $(TAT^{-1},TB)$.
+The new dictionary is rich when the old one is, and it has the same span.
+\lean{SpectralIdentifiability.realisesAt_basisChange}
+\lean{SpectralIdentifiability.isKoopmanRealisation_basisChange}
+\lean{SpectralIdentifiability.dictionaryRich_basisChange}
+\lean{SpectralIdentifiability.dictionarySpan_basisChange}
+\end{lemma}
+
+\begin{theorem}[The spectrum is coordinate free; Theorem 5.1(c)]\label{thm:si-coordinate-free}
+A change of dictionary leaves the characteristic polynomial and the spectrum of the realisation unchanged.
+More generally, two linearly independent dictionaries with the same span differ by an invertible $T$, so their realisations have the same characteristic polynomial.
+\lean{SpectralIdentifiability.charpoly_basisChange}
+\lean{SpectralIdentifiability.spectrum_basisChange}
+\lean{SpectralIdentifiability.charpoly_eq_of_dictionarySpan_eq}
+\end{theorem}
+
+The second statement says that the spectrum depends only on the space of observables.
+Any basis of that space gives the same spectrum.
+
+\leanfile{SpectralIdentifiability/Averaged.lean}
+
+Let $\nu$ be a probability measure on the controls.
+The \textbf{averaged Koopman operator} sends $\psi$ to $x\mapsto\int\psi(F(x,u))\,d\nu(u)$, and the \textbf{averaged matrix} is $A=\int A_u\,d\nu(u)$, entry by entry.
+
+\begin{theorem}[Averaged realisation and spectral embedding; Theorem 5.1(a), (d) and Lemma 5.4]\label{thm:si-averaged}
+If each $A_u$ realises $F$ at $u$ and the entries are integrable, then $A\Psi(x)=\int\Psi(F(x,u))\,d\nu(u)$ for every $x$, and $A$ is the unique matrix with this property.
+A change of dictionary sends $A$ to $TAT^{-1}$.
+If $\phi^\top A=\lambda\phi^\top$, then $x\mapsto\phi^\top\Psi(x)$ is an eigenfunction of the averaged Koopman operator with eigenvalue $\lambda$.
+\lean{SpectralIdentifiability.averagedMatrix_mulVec}
+\lean{SpectralIdentifiability.averagedMatrix_unique}
+\lean{SpectralIdentifiability.averagedMatrix_basisChange}
+\lean{SpectralIdentifiability.averagedKoopman_eigenfunction}
+\end{theorem}
+
+\begin{example}[A control-dependent realisation]\label{ex:si-control}
+For the layer of \cref{ex:si-quadratic} and the dictionary $(x_0,x_1,x_0^2,1)$, the matrix $A_u$ carries $u$ in the entry that multiplies the constant.
+The dictionary is rich.
+At every control the Koopman operator has eigenvalue $1$, with the constant observable as eigenfunction.
+\Cref{thm:si-averaged} applies to the fair coin on $\{0,1\}$.
+The constant observable is needed: with $B\ne0$ an invariant span must contain the constants.
+\lean{SpectralIdentifiability.quadraticRich}
+\lean{SpectralIdentifiability.quadratic_hasEigenvalue_one}
+\lean{SpectralIdentifiability.quadratic_averaged_eigenfunction}
+\end{example}
+
+Part (e) of Theorem 5.1 identifies $A$ with the population least-squares solution.
+Its proof needs Fubini over $\mu\otimes\nu$ and the first-order conditions of a quadratic problem.
+We do not formalise it.
+
+\section{Estimation and spectral identifiability}\label{sec:si-identifiability}
+
+\leanfile{SpectralIdentifiability/Estimator.lean}
+
+\begin{definition}[EDMDc estimator; Definition 4.8]\label{def:si-edmdc}
+Given $M$ samples $(x_m,u_m)$, stack $\Psi(x_m)$ as the columns of $X$, $\Psi(F(x_m,u_m))$ as the columns of $Y$, and $\bar u_m$ as the columns of $\Xi$.
+Let $Z$ stack $X$ on top of $\Xi$.
+The \textbf{EDMDc estimator} without regularisation is $[\Ahat,\hat B]=YZ^*(ZZ^*)^{-1}$.
+The \textbf{empirical Gramians} are $\Ghat=XX^*/M$ and $\Chat=YX^*/M$.
+\lean{SpectralIdentifiability.edmdc}
+\lean{SpectralIdentifiability.empiricalGram}
+\lean{SpectralIdentifiability.empiricalCross}
+\end{definition}
+
+\begin{proposition}[Exact recovery]\label{prop:si-exact}
+Under an exact realisation, $Y=AX+B\Xi$.
+If $ZZ^*$ is invertible, EDMDc returns $(A,B)$ with no error.
+Without controls, $\Chat\Ghat^{-1}=A$ whenever $\Ghat$ is invertible.
+\lean{SpectralIdentifiability.edmdc_exact}
+\lean{SpectralIdentifiability.edmdcA_exact}
+\lean{SpectralIdentifiability.decoupled_exact}
+\end{proposition}
+
+The rate $M^{-1/2}$ of Theorem 6.1 therefore concerns a realisation that is not exact: the matrices $A_u$ vary with the control, or invariance holds only approximately.
+For $F(x,u)=2x+u$, $\Psi(x)=x$ and the samples $(1,0)$ and $(0,1)$, the design is the identity and EDMDc returns $A=2$.
+\lean{SpectralIdentifiability.linearExample_exact}
+
+\leanfile{SpectralIdentifiability/Matching.lean}
+
+Eigenvalues come without labels.
+We list them as a tuple $a\colon\{1,\dots,N\}\to\mathbb{C}$ whose multiset is the roots of the characteristic polynomial.
+The \textbf{spectral distance} of two matrices is the optimal matching distance of their eigenvalue tuples,
+\[\sdist(\Ahat,A)=\min_{\pi}\max_k|\hat a_k-a_{\pi(k)}|,\]
+with the minimum over permutations.
+It does not depend on the listing, and it satisfies the triangle inequality.
+\lean{SpectralIdentifiability.IsEigenvalueTuple}
+\lean{SpectralIdentifiability.matchingDistance}
+\lean{SpectralIdentifiability.spectralDistance}
+\lean{SpectralIdentifiability.spectralDistance_triangle}
+
+\begin{definition}[Spectral class and identifiability; Assumption 3, (34) and Definition 3.3]\label{def:si-class}
+The \textbf{condition number} of an invertible $V$ is $\cnum(V)=\|V\|\,\|V^{-1}\|$ in the operator norm.
+The class $\mathcal{A}(\Delta,\kappa_0)$ contains the matrices $A=VDV^{-1}$ with $D$ diagonal, $\cnum(V)\le\kappa_0$ and eigenvalues pairwise at least $\Delta$ apart.
+Estimators $\Ahat_M$ are \textbf{spectrally identifiable at rate $r$} when for every $\delta>0$ there are $C$ and $M_0$ with $P(\sdist(\Ahat_M,A)>Cr(M))\le\delta$ for all $M\ge M_0$.
+\lean{SpectralIdentifiability.conditionNumber}
+\lean{SpectralIdentifiability.InSpectralClass}
+\lean{SpectralIdentifiability.SpectrallyIdentifiable}
+\end{definition}
+
+\leanfile{SpectralIdentifiability/Perturbation.lean}
+
+A matrix $G$ is \textbf{bounded below by $\eta$} when $\eta\|v\|^2\le\operatorname{Re}\langle v,Gv\rangle$ for every $v$.
+
+\begin{lemma}[Least-squares stability; Lemma 6.4, equations (44) to (46)]\label{lem:si-ls}
+Let $G$ be bounded below by $\eta>0$ and $C=AG$.
+If $\|\Ghat-G\|\le\eta/2$, then $\Ghat$ is invertible and
+\[\|\Chat\Ghat^{-1}-A\|\le\tfrac{2}{\eta}\bigl(\|\Chat-C\|+\|A\|\,\|\Ghat-G\|\bigr).\]
+\lean{SpectralIdentifiability.leastSquares_identity}
+\lean{SpectralIdentifiability.leastSquares_stability}
+\end{lemma}
+
+The proof writes $\Chat\Ghat^{-1}-A=(\Chat-C)\Ghat^{-1}-A(\Ghat-G)\Ghat^{-1}$.
+Weyl's inequality keeps $\Ghat$ bounded below by $\eta/2$, so $\|\Ghat^{-1}\|\le2/\eta$.
+
+\begin{theorem}[Bauer and Fike]\label{thm:si-bf}
+If $A=VDV^{-1}$ with $D=\operatorname{diag}(a)$, every eigenvalue $\mu$ of $\Ahat$ satisfies $\min_k|\mu-a_k|\le\cnum(V)\,\|\Ahat-A\|$.
+\lean{SpectralIdentifiability.bauerFike}
+\lean{SpectralIdentifiability.bauerFike_eigenvalueTuple}
+\end{theorem}
+
+Bauer and Fike place every estimated eigenvalue near some true one.
+A bound on $\sdist$ needs more: a matching that pairs the eigenvalues one to one.
+This step rests on the continuity of eigenvalues along the path $A+s(\Ahat-A)$, which Mathlib does not provide.
+
+\leanfile{SpectralIdentifiability/Identifiability.lean}
+
+\begin{openproblem}[Lemma 6.5, existence]\label{op:si-matching}
+If $A\in\mathcal{A}(\Delta,\kappa_0)$ and $\|\Ahat-A\|\le\Delta/(2\kappa_0)$, some permutation $\pi$ satisfies $|\hat a_k-a_{\pi(k)}|\le\kappa_0\|\Ahat-A\|$ for every $k$.
+\lean{SpectralIdentifiability.MatchingUnderGap}
+\end{openproblem}
+
+\begin{openproblem}[Lemma 6.7, Elsner and Bhatia]\label{op:si-eb}
+If $A=VDV^{-1}$ with $\cnum(V)\le\kappa_0$, then $\sdist(\Ahat,A)\le(2N-1)\kappa_0\|\Ahat-A\|$ for every $\Ahat$.
+\lean{SpectralIdentifiability.GapFreeMatching}
+\end{openproblem}
+
+\begin{openproblem}[Lemma 6.3, sub-Gaussian Gramian concentration]\label{op:si-conc}
+For $M$ independent copies of a vector $z$ in $\mathbb{C}^N$ whose one-dimensional projections are sub-Gaussian with proxy $L^2$, the empirical second-moment matrix is within $c_3L^2\bigl(\sqrt{t/M}+t/M\bigr)$ of the population one with probability at least $1-\delta$, where $t=N+\log(1/\delta)$.
+\lean{SpectralIdentifiability.SubGaussianGramianConcentration}
+\end{openproblem}
+
+The theorems below use the conclusion of Lemma 6.3 for the sample at hand.
+The \textbf{Gramian event} at radius $\varepsilon$ and level $\delta$ says that $\|\Ghat-G\|>\varepsilon$ or $\|\Chat-C\|>\varepsilon$ with probability at most $\delta$.
+\lean{SpectralIdentifiability.GramianEvent}
+
+\begin{theorem}[Theorem 6.1(i), conditional on Lemmas 6.3 and 6.5]\label{thm:si-61}
+Let $N\ge2$, $A\in\mathcal{A}(\Delta,\kappa_0)$, $G$ bounded below by $\eta$ and $C=AG$.
+Let $\varepsilon_M=c_3L^2\sqrt{(N+\log(1/\delta))/M}$, and assume the Gramian event at radius $\varepsilon_M$ and level $\delta$.
+If
+\[M\ge M_0=\frac{16c_3^2\kappa_0^2L^4(1+\|A\|)^2}{\eta^2\Delta^2}\bigl(N+\log(1/\delta)\bigr),\]
+then $\sdist(\Chat\Ghat^{-1},A)\le\kappa_0\frac{2}{\eta}(1+\|A\|)\,\varepsilon_M$ with probability at least $1-\delta$.
+\lean{SpectralIdentifiability.spectralDistance_le_of_close}
+\lean{SpectralIdentifiability.spectral_identifiability}
+\end{theorem}
+
+On the event, \cref{lem:si-ls} bounds $\|\Chat\Ghat^{-1}-A\|$, and the matching lemma turns that bound into one on $\sdist$.
+The threshold must give two inequalities.
+The first is $\varepsilon_M\le\eta/2$, which \cref{lem:si-ls} needs.
+The second is $\kappa_0\frac2\eta(1+\|A\|)\varepsilon_M\le\Delta/2$, which the matching lemma needs.
+Dhor and Chen check only the second.
+The first follows because $\kappa_0\ge1$ and $\Delta\le2\|A\|$, since two eigenvalues of modulus at most $\|A\|$ lie at most $2\|A\|$ apart.
+That bound needs two eigenvalues, so we ask $N\ge2$.
+\lean{SpectralIdentifiability.separation_le_two_norm}
+\lean{SpectralIdentifiability.threshold_conditions}
+
+\begin{theorem}[Theorem 6.8, conditional on Lemmas 6.3 and 6.7]\label{thm:si-68}
+Drop the separation.
+If $M\ge M_0^{\mathrm{eig}}=16c_3^2\kappa_0^2L^4(1+\|A\|)^2(N+\log(1/\delta))/\eta^2$, then $\sdist(\Chat\Ghat^{-1},A)\le(2N-1)\kappa_0\frac2\eta(1+\|A\|)\,\varepsilon_M$ with probability at least $1-\delta$.
+\lean{SpectralIdentifiability.spectral_identifiability_gapFree}
+\end{theorem}
+
+The deterministic hypotheses hold together with a nonzero error.
+Take $A=\operatorname{diag}(0,1)$, $V=I$, $\kappa_0=\Delta=\eta=1$, $G=\Ghat=I$ and $\Chat=\operatorname{diag}(1/8,1)$, with $\varepsilon=1/8$.
+\lean{SpectralIdentifiability.close_hypotheses_nondegenerate}
+
+We prove these bounds for the decoupled estimator $\Chat\Ghat^{-1}$.
+Dhor and Chen pass to the joint EDMDc estimator through a remainder that they absorb into the constant.
+We do not formalise that step.
+
+\begin{openproblem}[Eigenvectors and clusters; Theorem 6.1(ii), Lemma 6.6, Corollary 6.11]\label{op:si-eigvec}
+The eigenvector bound $\|\hat v_k-v_{\pi(k)}\|\le4\kappa_0^2\|\Ahat-A\|/\Delta$ and the cluster-level bound use Riesz projectors, which are contour integrals of resolvents.
+We do not state them.
+\end{openproblem}
+
+\section{Optimality and heavy tails}\label{sec:si-optimal}
+
+\leanfile{SpectralIdentifiability/Minimax.lean}
+
+The \textbf{risk} of an estimator at $A$ is the expected spectral distance $\E_A[\sdist(\Ahat,A)]$, where the data have density $p_A$ against a reference measure.
+\lean{SpectralIdentifiability.spectralRisk}
+
+\begin{lemma}[Le Cam's two-point bound]\label{lem:si-lecam}
+If a loss satisfies $\ell_0+\ell_1\ge\varepsilon$ pointwise, then $\int\ell_0p_0+\int\ell_1p_1\ge\varepsilon\int\min(p_0,p_1)$.
+\lean{SpectralIdentifiability.leCam_two_point}
+\lean{SpectralIdentifiability.leCam_two_point_max}
+\end{lemma}
+
+The two hypotheses are $\operatorname{diag}(a)$ and the same matrix with one entry moved by $\varepsilon$.
+Both lie in $\mathcal{A}(\Delta,\kappa_0)$ when the entries of $a$ are $2\Delta$ apart, $0\le\varepsilon\le\Delta/2$ and $\kappa_0\ge1$, and their spectral distance is exactly $\varepsilon$.
+\lean{SpectralIdentifiability.twoPoint_mem_class}
+\lean{SpectralIdentifiability.spectralDistance_twoPoint}
+
+\begin{openproblem}[Gaussian closeness in Theorem 7.1]\label{op:si-gauss}
+Under the Gaussian design of Theorem 7.1 with $\varepsilon=\sigma/\sqrt{2g_1M}$, the two laws overlap: $\int\min(p_0,p_1)\ge1/2$.
+\lean{SpectralIdentifiability.GaussianTwoPointCloseness}
+\end{openproblem}
+
+\begin{theorem}[Theorem 7.1, conditional on \cref{op:si-gauss}]\label{thm:si-71}
+Every estimator has risk at least $\varepsilon/4\ge\sigma/(8\sqrt{g_1M})$ at one of the two hypotheses.
+\lean{SpectralIdentifiability.minimax_lower_bound}
+\lean{SpectralIdentifiability.minimax_lower_bound_rate}
+\end{theorem}
+
+The printed constant $(\varepsilon/2)(1-\mathrm{TV})$ is correct.
+It follows from the pointwise minimum in \cref{lem:si-lecam}.
+
+\leanfile{SpectralIdentifiability/MedianOfMeans.lean}
+
+\begin{proposition}[Median of means for scalars]\label{prop:si-mom}
+A median of $K$ values lies within $r$ of $t$ whenever more than half the values do.
+If a block mean has variance at most $r^2/4$, Chebyshev's inequality makes it farther than $r$ from its mean with probability at most $1/4$.
+Take $K$ independent blocks, each farther than $r$ from $t$ with probability at most $1/4$.
+Hoeffding's inequality bounds the probability that their median is farther than $r$ from $t$ by $e^{-K/8}$.
+\lean{SpectralIdentifiability.abs_sub_le_of_isMedian}
+\lean{SpectralIdentifiability.badBlock_prob_le_quarter}
+\lean{SpectralIdentifiability.median_concentration}
+\end{proposition}
+
+The hypotheses hold for three independent coins that each fail with probability $1/4$.
+\lean{SpectralIdentifiability.median_concentration_hypotheses_nondegenerate}
+
+\begin{openproblem}[Minsker's bound; equation (62)]\label{op:si-minsker}
+Take $K\ge8\log(1/\delta)$ independent block matrices, each with mean square Frobenius error at most $v$.
+Any geometric median of the blocks is within $C\sqrt v$ of the target with probability at least $1-\delta$.
+\lean{SpectralIdentifiability.MinskerGeometricMedianBound}
+\end{openproblem}
+
+\leanfile{SpectralIdentifiability/HeavyTailed.lean}
+
+\begin{theorem}[Theorem 7.2, conditional on \cref{op:si-minsker} and Lemma 6.5 or 6.7]\label{thm:si-72}
+Apply Minsker's bound at level $\delta/2$ to the state Gramian and to the cross-Gramian.
+The geometric medians then satisfy the Gramian event at radius $C\sqrt v$ and level $\delta$, because the Frobenius norm dominates the operator norm.
+The conclusions of \cref{thm:si-61,thm:si-68} follow with $\varepsilon=C\sqrt v$.
+\lean{SpectralIdentifiability.medianOfMeans_gramianEvent}
+\lean{SpectralIdentifiability.heavyTailed_identifiability}
+\lean{SpectralIdentifiability.heavyTailed_identifiability_gapFree}
+\end{theorem}
+
+\section{The modal and principal directions}\label{sec:si-dissociation}
+
+\leanfile{SpectralIdentifiability/Dissociation.lean}
+
+A practitioner inspects the \textbf{principal directions}, the eigenvectors of the activation covariance $\Sigma$.
+The \textbf{modal directions} are the eigenvectors of the realisation $A$.
+We say the two \textbf{coincide} when one orthonormal basis consists of eigenvectors of both $\Sigma$ and $A$.
+\lean{SpectralIdentifiability.PrincipalAndModalCoincide}
+
+\begin{theorem}[Modal and principal dissociation; Theorem 8.1]\label{thm:si-81}
+If the principal and modal directions coincide, then $A$ is normal.
+When $A$ is not normal, they cannot coincide.
+\lean{SpectralIdentifiability.isStarNormal_of_coincide}
+\lean{SpectralIdentifiability.not_coincide_of_not_isStarNormal}
+\lean{SpectralIdentifiability.modal_principal_dissociation}
+\end{theorem}
+
+The common basis is the columns of a unitary $U$ with $A=UDU^*$ for a diagonal $D$, and every such matrix is normal.
+The theorem as printed also assumes $\rho(A)<1$, a diagonalisable $A$ with simple spectrum, $\Sigma\succ0$, and the Lyapunov equation $\Sigma=A\Sigma A^*+BG_uB^*$.
+The proof uses none of them.
+Coincidence also forces the condition number of the eigenbasis to be $1$.
+\lean{SpectralIdentifiability.conditionNumber_eq_one_of_coincide}
+
+\leanfile{SpectralIdentifiability/DissociationConverse.lean}
+
+\begin{theorem}[A converse under diagonal noise]\label{thm:si-converse}
+Let $A=UDU^*$ with $U$ unitary and $\Sigma=A\Sigma A^*+Q$ with $|d_k|<1$.
+If $U^*QU$ is diagonal, the principal and modal directions coincide.
+This holds in particular for white noise $Q=I$.
+\lean{SpectralIdentifiability.coincide_of_normal_of_noise_diagonal}
+\lean{SpectralIdentifiability.coincide_of_normal_of_white_noise}
+\end{theorem}
+
+In the modal basis the Lyapunov equation reads $S_{ij}=d_i\bar d_jS_{ij}+(U^*QU)_{ij}$, so the off-diagonal entries of $S=U^*\Sigma U$ vanish.
+
+\leanfile{SpectralIdentifiability/DissociationExamples.lean}
+
+\begin{counterexample}[Normal is not enough]\label{cex:si-normal}
+Take $A=\operatorname{diag}(1/2,0)$, which is normal and stable, with correlated noise $Q=\bigl(\begin{smallmatrix}3&1\\1&3\end{smallmatrix}\bigr)$.
+The Lyapunov solution is $\Sigma=\bigl(\begin{smallmatrix}4&1\\1&3\end{smallmatrix}\bigr)$, and both $Q$ and $\Sigma$ are positive definite.
+No nonzero vector is an eigenvector of both $A$ and $\Sigma$, so the directions do not coincide.
+Dhor and Chen call Theorem 8.1 one-directional and do not claim the converse.
+\lean{SpectralIdentifiability.normal_but_not_coincide}
+\end{counterexample}
+
+\begin{example}[A non-normal realisation]\label{ex:si-shear}
+The matrix $A=\bigl(\begin{smallmatrix}1/2&1\\0&0\end{smallmatrix}\bigr)$ is stable, diagonalisable with simple spectrum, and not normal.
+With $B=I$ and white noise its stationary covariance is $\operatorname{diag}(8/3,1)$.
+Every hypothesis of Theorem 8.1 holds, and the directions do not coincide.
+\lean{SpectralIdentifiability.nonNormalExample_hypotheses}
+\lean{SpectralIdentifiability.nonNormalExample_not_coincide}
+\end{example}
+
+\section{A bridge to functorial dynamics}\label{sec:si-bridge}
+
+\leanfile{Bridges/FunctorialDynamicsSpectral.lean}
+
+Fix the control sequence $u$.
+The forward pass is then a non-autonomous system in the sense of \cref{ch:functorial-dynamics}: a functor from $(\N,\le)$ to sets whose step at time $\ell$ is $x\mapsto F(x,u_\ell)$.
+Its transition from time $0$ to time $\ell$ is the trajectory.
+The lifted recurrence $z\mapsto Az+B\bar u_\ell$ is a second such system.
+
+\begin{theorem}[The Koopman lift is a morphism of systems]\label{thm:si-bridge}
+A finite Koopman realisation makes $\Psi$ a natural transformation from the forward pass to the lifted recurrence.
+Lifting commutes with evolving between any two depths.
+\lean{Bridges.FunctorialDynamicsSpectral.depthSystem_map_zero}
+\lean{Bridges.FunctorialDynamicsSpectral.koopmanLift}
+\lean{Bridges.FunctorialDynamicsSpectral.lift_commutes}
+\end{theorem}
+
+Naturality on one step is the realisation equation itself.
+We do not transport invariant subsystems or Lyapunov functions along $\Psi$.
+
+\section{Findings and open items}\label{sec:si-findings}
+
+\leanfile{SpectralIdentifiability/MatchingCounterexample.lean}
+
+\begin{counterexample}[Lemma 6.5 is false as printed]\label{cex:si-65}
+Lemma 6.5 claims a unique permutation.
+Take $A=\operatorname{diag}(0,1)$ with $V=I$, $\kappa_0=1$ and $\Delta=1$, and take $\Ahat=\tfrac12I$.
+Then $\|\Ahat-A\|=\tfrac12=\Delta/(2\kappa_0)$, so the hypothesis holds with equality.
+Both eigenvalues of $\Ahat$ equal $\tfrac12$, at distance $\tfrac12$ from $0$ and from $1$.
+The identity and the swap both satisfy the bound, so the permutation is not unique.
+\lean{SpectralIdentifiability.boundary_hypotheses}
+\lean{SpectralIdentifiability.matching_not_unique}
+\lean{SpectralIdentifiability.not_matchingUnderGapUnique}
+\end{counterexample}
+
+The proof fails at the step that places each estimated eigenvalue within $\Delta/2$ of a unique true one.
+At distance exactly $\Delta/2$ there can be two.
+The same example breaks a step of the proof of Lemma 6.6, which bounds $\|(zI-\Ahat)^{-1}\|$ by $4\kappa_0/\Delta$ on the circle of radius $\Delta/2$ around each eigenvalue.
+The point $z=\tfrac12$ lies on the circle around $0$, and $zI-\Ahat=0$ is singular.
+\lean{SpectralIdentifiability.resolvent_singular_on_contour}
+A short argument on paper, which we do not formalise, shows two repairs.
+A strict inequality in the hypothesis restores uniqueness.
+The resolvent bound holds once $\|\Ahat-A\|\le\Delta/(4\kappa_0)$.
+We do not claim that the conclusion of Lemma 6.6 is false.
+Existence of a matching is \cref{op:si-matching}, which is all that Theorem 6.1 uses.
+
+The other findings are weaker.
+Theorem 8.1 uses one of its six hypotheses.
+The proof of Theorem 6.1 does not check condition (42) of Lemma 6.4.
+The threshold implies it when $N\ge2$.
+For $N=1$ the separation is vacuous, and the threshold does not imply it.
+Under an exact realisation EDMDc has no estimation error at all.
+An affine realisation with $B\ne0$ needs the constant observable in the dictionary.
+
+We leave open Theorem 5.1(e), the remainder between $\Chat\Ghat^{-1}$ and the joint estimator, the approximate invariance of Remarks 5.7 and 6.12, Proposition 8.2, and Sections 9 and 10.
+The experiments on GPT-2 small, Gemma-2-2B and Qwen3-8B-Base are out of scope.
