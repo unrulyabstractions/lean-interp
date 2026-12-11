@@ -72,3 +72,14 @@ Each meets the papers' definitions: metric space `E`, time `ℕ`, `R = ℝ≥0`,
 | P1 Prop. 2 (`V ≥ 0`, `V = 0` iff `x = x*`, `V (F x) ≤ V x` iff stable). P2 Theorem 1.1 states the same conditions in continuous time; not formalized | `F x = 2 x`, `V = 1/(1+x²)` off `0`: `V` satisfies the conditions, `0` is unstable. With the squeeze of Definition 8 the proposition is true (`discreteStable_iff_exists_lyapunov`) | `weak_lyapunov_not_stable` |
 | P1 footnote 2 (continuous time): `ε`-`δ` stability and Definition 11 are "actually equivalent". Discrete-time analogue refuted | `F x = x/2 + (3/2)(x - clamp x)`: `0` is `ε`-`δ` stable, orbits from `2` are unbounded so no `α` bounds them | `eps_delta_not_stable` |
 | P2 Example 4.8 (Examples 4.9 to 4.11 use related orders, not checked), axiom D3: `U ≤ V` iff `u ≤ v` for all `u ∈ U`, `v ∈ V` is a partial order on `𝒫(ℝ≥0)` | not reflexive at `{0, 1}`; harmless for the deterministic (singleton) systems the examples use | `powerset_order_not_refl` |
+
+## Bridges
+
+The bridges are in `LeanInterp/Bridges/`. Their rows are in `LeanInterp/Bridges/STATUS.md`.
+
+| Bridge | File | Content |
+|---|---|---|
+| Discounted MDPs and value iteration | `CategoricalLyapunovMDP.lean` | The error `‖V - V^π‖` (and `‖V - V*‖`) is a Lyapunov morphism for the Bellman (optimality) operator; `V^π` is stable; the value-iteration optic composite has error at most `βⁿ ‖V₀ - V^π‖`. Two-state chain as sanity check. |
+| Robbins-Siegmund | `CategoricalLyapunovRobbinsSiegmund.lean` | Stated precisely in the process form: a nonnegative supermartingale `V (X n)` converges almost surely. A deterministic Lyapunov orbit is a supermartingale on a one-point space. Zhang's drift form holds for strictly contracting `V` and for the plane example, and fails for `F = id`. |
+| Gradient descent | `CategoricalLyapunovGradient.lean`, `...GradientEuclid.lean` | On a convex quadratic the loss is a Lyapunov morphism exactly when `0 ≤ η a ≤ 2` on `ℝ`; for larger steps the minimum is unstable. Inner product space version with Rayleigh bounds as hypotheses. |
+
