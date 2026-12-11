@@ -354,3 +354,6 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
 language models of Bradley and Vigneaux into Lorenz and Tull's compositional models in `DStoch`,
 shows that coarsening texts is a downward abstraction exactly when the step kernel is lumpable, and
 relates Zhu et al.'s stochastic intervention to Lorenz and Tull's interventions by a state.
+
+* `Bridges/LLMZhu.lean` (rows in `LeanInterp/Bridges/STATUS.md`): a concept edit on a transformer's
+  hidden state is ill-defined until a complement is added, as in Zhu et al.

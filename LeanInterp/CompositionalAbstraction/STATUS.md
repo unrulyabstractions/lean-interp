@@ -334,3 +334,7 @@ compares exactly that condition; it says nothing about the other clauses of Geig
 language models of Bradley and Vigneaux into Lorenz and Tull's compositional models in `DStoch`,
 shows that coarsening texts is a downward abstraction exactly when the step kernel is lumpable, and
 relates Zhu et al.'s stochastic intervention to Lorenz and Tull's interventions by a state.
+
+* `Bridges/LLMLorenzTull.lean` (rows in `LeanInterp/Bridges/STATUS.md`): a transformer's
+  embedding, layers and readout form a model in `DStoch` that is a downward and an upward
+  abstraction onto the token-level language model.

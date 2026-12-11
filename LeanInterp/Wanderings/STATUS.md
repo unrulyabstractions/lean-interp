@@ -322,6 +322,9 @@ as `PathPasting.pathMap`, which agrees with it by definition.
   most `2` (`graphSpectralDistance_le_two`, via `wassersteinOne_dist_le`).
 * Bridges to D'Acunto, Di Lorenzo and Barbarossa are listed in `LeanInterp/Bridges/STATUS.md`
   (`Bridges/WanderingsNetworks*.lean`).
+* `Bridges/LLMWanderings*.lean` (rows in `LeanInterp/Bridges/STATUS.md`): a transformer is a mechanism
+  whose observations are next-token distributions; top-1, a layer-sum form of Eq. 7.13 (with an
+  assumed factorization) and ablation (Fig. 10) are instantiated.
 
 ## Bridge to Lorenz and Tull
 

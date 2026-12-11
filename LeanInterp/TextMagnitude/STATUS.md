@@ -273,3 +273,6 @@ Slips that do not change any result:
 language models of Bradley and Vigneaux into Lorenz and Tull's compositional models in `DStoch`,
 shows that coarsening texts is a downward abstraction exactly when the step kernel is lumpable, and
 relates Zhu et al.'s stochastic intervention to Lorenz and Tull's interventions by a state.
+
+* `Bridges/LLMTextMagnitude.lean` (rows in `LeanInterp/Bridges/STATUS.md`): a transformer is a
+  language model here, and its text distance is read off its logits.

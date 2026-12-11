@@ -223,3 +223,6 @@ These are places where the paper's statement needed a change or an extra hypothe
   strict Wanderings interpretations; IIA (Def. 48) is `1` iff an interchange study has zero
   defect; the score of Eq. 6 is `1` minus Wanderings' mean defect statistic; the §3.5 collider bit
   is the Wanderings ablation defect.
+* Transformers as Geiger models (`Bridges/LLMGeiger*.lean`, rows in `LeanInterp/Bridges/STATUS.md`): the
+  residual stream is a causal model, patching a layer gives the source's logits, and an exact
+  abstraction onto an algorithm fixes the next-token law on the prompts where it is exact.
