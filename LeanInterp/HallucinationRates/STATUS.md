@@ -42,13 +42,27 @@ not proved), **sanity check**. Every file builds with no `sorry`, no new axiom a
 | Lemma 3.3, `C₀` is not generatable with finite error | `exists_adversary_tree`, `not_generatableFiniteError_treeCollection` | proved |
 | **Theorem 1.1**, rate `0` is strictly stronger than finite error | `theorem_1_1` | proved |
 | Sanity: `C₀` has infinite languages and is uncountable | `rayLanguage_infinite`, `rayLanguage_injective`, `treeCollection_not_countable` | sanity check |
-| Kleinberg and Mullainathan: every countable collection is generatable with finite error | `KMCountable` | stated, open: the proof needs the critical-language argument, which neither this folder nor `LearningInTheLimit` proves |
+| Kleinberg and Mullainathan: every countable collection of infinite languages is generatable with finite error | `generatableFiniteError_of_countable`, `kmCountable` (the `Prop` is `KMCountable`) | proved, over an infinite universe; the generator is `kmGenerator` (critical languages) |
+| Consequence: a collection not generatable with finite error is uncountable | `not_countable_of_not_generatableFiniteError` | proved |
+
+## Breadth (Section 2.2 and Section 3.3)
+
+| Paper | Lean name | Status |
+|---|---|---|
+| Upper and lower density of a set in a language, for an order given by a (not necessarily injective) rank | `densityCount`, `densityRatio`, `upperDensity`, `lowerDensity` | defined |
+| Definition 2.3, generation with upper or lower density `α` | `Generator.UpperDensityAtLeast`, `Generator.LowerDensityAtLeast` | defined |
+| Rate and breadth together | `BetaGeneratableWithUpper`, `BetaGeneratableWithLower` | defined |
+| Lower density implies upper density | `Generator.LowerDensityAtLeast.upper`, `BetaGeneratableWithLower.upper` | proved |
+| Theorem 1.4, a collection generatable with no error and upper density `0` that no generator generates with positive upper density at any rate (the paper's `A` is the powers of two) | `theorem_1_4`, `supersetsOfPowers_generatableFiniteError`, `not_generatable_with_upper_density` | proved |
+| Sanity: the adversary's target lies in the collection; the density notion is not constantly zero | `sanity_adversary_target`, `upperDensity_self_nat` | sanity check |
+| Theorem 1.5, hierarchy by rate and breadth | `BreadthHierarchy` | stated, open: needs the bin-tree collection `C_{β,α}` (Lemmas 3.8 to 3.10) and an order from a partition of `ℕ` into sets of density `2α`, `0`, `1-2α` |
 
 ## Section 4, without repetitions
 
 | Paper | Lean name | Status |
 |---|---|---|
-| Theorem 1.6, hierarchy without repetitions | `TheoremOneSix` | stated, open |
+| Theorem 1.6, hierarchy without repetitions | `TheoremOneSix` | stated, open: Lemma 4.1 needs the stage-by-stage error bookkeeping with `q_i = o(i)`, Lemma 4.2 an adversary that mirrors the generator and reserves sparse cleanup times |
+| Theorem 1.7, breadth hierarchy without repetitions (Lemmas 4.3 to 4.6, product of gadget collections) | `TheoremOneSeven`, `BetaGeneratableNoRepWithLower`, `BetaGeneratableNoRepWithUpper` | stated, open |
 
 ## Bridges
 

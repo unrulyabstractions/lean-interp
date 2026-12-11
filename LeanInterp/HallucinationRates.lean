@@ -5,6 +5,11 @@ import LeanInterp.HallucinationRates.TreeAdversary
 import LeanInterp.HallucinationRates.TreeSanity
 import LeanInterp.HallucinationRates.NoRepetition
 import LeanInterp.HallucinationRates.KMCountable
+import LeanInterp.HallucinationRates.KMCountableProof
+import LeanInterp.HallucinationRates.BreadthDefs
+import LeanInterp.HallucinationRates.BreadthAdversary
+import LeanInterp.HallucinationRates.BreadthSeparation
+import LeanInterp.HallucinationRates.NoRepetitionBreadth
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

@@ -13,9 +13,8 @@ shown or named, so every string the generator names outside `A` is later skipped
 belongs to the target. At even steps it shows the next power of two, so that `A` lies in the
 target. The target then contains the generator's outputs only inside `A`.
 
-**A reading of the paper.** The extracted text of the paper writes `A = {2i | i ∈ N}`. This is
-the flattened form of `{2^i | i ∈ ℕ}`: the proof needs `A` to have density zero in `ℕ`, which is
-false for the even numbers.
+**The set `A`.** The paper takes `A = {2^i | i ∈ ℕ}`, the powers of two. The proof needs `A` to have
+density zero in `ℕ`, which fails for the even numbers.
 
 ## Main declarations
 
