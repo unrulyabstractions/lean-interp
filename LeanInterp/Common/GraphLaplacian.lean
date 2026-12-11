@@ -247,7 +247,7 @@ end SimpleGraph
 
 section Normalized
 
-variable [Fintype V] [DecidableEq V]
+variable [Fintype V]
 
 /-- The factor `1/√(d v)` of `D^{-1/2}`. At a vertex of degree `0` it is `0`. -/
 noncomputable def invSqrtDegree (v : V) : ℝ := (√(G.degree v))⁻¹
@@ -255,7 +255,6 @@ noncomputable def invSqrtDegree (v : V) : ℝ := (√(G.degree v))⁻¹
 /-- The indicator of the **isolated vertices**, those of degree `0`. -/
 noncomputable def isolatedIndicator (v : V) : ℝ := if G.degree v = 0 then 1 else 0
 
-omit [DecidableEq V] in
 /-- **`d · (1/√d)² = 1 - [d = 0]`.** Scaling a degree by the square of its normalizing factor
 gives `1`, except at an isolated vertex, where it gives `0`. -/
 theorem degree_mul_invSqrtDegree_sq (v : V) :
@@ -264,6 +263,26 @@ theorem degree_mul_invSqrtDegree_sq (v : V) :
   split_ifs with h
   · simp [h]
   · rw [inv_pow, Real.sq_sqrt (G.degree_nonneg v), mul_inv_cancel₀ h, sub_zero]
+
+section Scale
+
+variable {G} {G' : WeightedGraph V} {c : ℝ}
+
+/-- Scaling every weight by `c` scales every degree by `c`. -/
+theorem degree_eq_mul (h : ∀ v w, G'.weight v w = c * G.weight v w) (v : V) :
+    G'.degree v = c * G.degree v := by
+  simp only [degree, h, Finset.mul_sum]
+
+/-- **Scaling by `c > 0` keeps the isolated vertices.** -/
+theorem isolatedIndicator_eq_of_weight_eq_mul (hc : 0 < c)
+    (h : ∀ v w, G'.weight v w = c * G.weight v w) :
+    G'.isolatedIndicator = G.isolatedIndicator := by
+  funext v
+  simp only [isolatedIndicator, degree_eq_mul h, mul_eq_zero, hc.ne', false_or]
+
+end Scale
+
+variable [DecidableEq V]
 
 /-- The **normalized Laplacian** `𝓛 = I - D^{-1/2} W D^{-1/2}`. At an isolated vertex it acts as
 the identity. This is the matrix whose spectrum Gu, Hua and Liu compare. -/
@@ -275,6 +294,22 @@ theorem normalizedLaplacian_apply (v w : V) :
     G.normalizedLaplacian v w =
       (if v = w then 1 else 0) - G.invSqrtDegree v * G.weight v w * G.invSqrtDegree w := by
   rw [normalizedLaplacian, Matrix.sub_apply, Matrix.one_apply, mul_diagonal, diagonal_mul]
+
+/-- **Scaling by `c > 0` keeps the normalized Laplacian.** Only relative weights matter. -/
+theorem normalizedLaplacian_eq_of_weight_eq_mul {G' : WeightedGraph V} {c : ℝ} (hc : 0 < c)
+    (h : ∀ v w, G'.weight v w = c * G.weight v w) :
+    G'.normalizedLaplacian = G.normalizedLaplacian := by
+  have hfactor : ∀ v, G'.invSqrtDegree v = (√c)⁻¹ * G.invSqrtDegree v := fun v ↦ by
+    rw [invSqrtDegree, invSqrtDegree, degree_eq_mul h, Real.sqrt_mul hc.le, mul_inv]
+  have hc' : (√c)⁻¹ * c * (√c)⁻¹ = 1 := by
+    have hsq : √c * √c = c := Real.mul_self_sqrt hc.le
+    have hpos : √c ≠ 0 := (Real.sqrt_pos.2 hc).ne'
+    field_simp
+    linarith
+  ext v w
+  rw [normalizedLaplacian_apply, normalizedLaplacian_apply, hfactor, hfactor, h]
+  congr 1
+  linear_combination (G.invSqrtDegree v * G.weight v w * G.invSqrtDegree w) * hc'
 
 /-- The normalized Laplacian is symmetric. -/
 theorem isHermitian_normalizedLaplacian : G.normalizedLaplacian.IsHermitian := by

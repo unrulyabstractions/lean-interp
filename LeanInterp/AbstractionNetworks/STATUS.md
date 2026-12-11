@@ -380,3 +380,21 @@ items 4, 5, 6 and 8 meet all of these.
 11. Smoothness uses any `Discrepancy` that vanishes exactly on equal measures.
 12. Example 5 uses exact Stiefel matrices with the printed sparsity pattern, in place of the
     printed decimals, which are not Stiefel.
+
+## Shared code and bridges
+
+* The Courant–Fischer counting lemmas and Cauchy interlacing moved to
+  `LeanInterp/Common/Spectral.lean` with their names kept (`Submodule.exists_mem_inf_ne_zero`,
+  `LinearMap.IsSymmetric.eigenSpan`, `eigenvalues_le_of_compression`, and the others).
+  `Interlacing.lean` now derives `cauchyInterlacing` from the shared matrix form
+  (`Matrix.IsHermitian.eigenvalues₀_compression_le`, `le_eigenvalues₀_compression`).
+* `ConstantSheaf.lean` connects the network sheaves to the shared graph Laplacians of
+  `LeanInterp/Common/GraphLaplacian.lean`. The weighted graph of a network has the paper's
+  degrees and underlying graph (`NetworkSheaf.degree_weightedGraph`, `support_weightedGraph`). For
+  the constant sheaf (identity restriction maps) the sheaf Laplacian is `L ⊗ I`
+  (`constant_laplacian_apply`), Equation (37) is `(𝓛 - J) ⊗ I` with `J` the isolated nodes
+  (`constant_normalizedLaplacian_apply`), and with stalk `ℝ` there is one global section per
+  connected component (`finrank_globalSections_constant`, Remark 21 with equality).
+* Bridges to Rios-Sialer's *Wanderings* are listed in `LeanInterp/Bridges/STATUS.md`
+  (`Bridges/WanderingsNetworks*.lean`).
+

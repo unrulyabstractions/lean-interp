@@ -314,6 +314,14 @@ as `PathPasting.pathMap`, which agrees with it by definition.
   abstraction score is `1` minus the mean statistic of Eq. 6.25; Geiger's ablation bit is the
   Figure 10 defect; Zhu's well-defined macro models are `0`-interventionally faithful; auditing
   and editing are observational and counterfactual faithfulness.
+* `normalizedLaplacian` is now an `abbrev` of the shared `WeightedGraph.normalizedLaplacian` of
+  `LeanInterp/Common/GraphLaplacian.lean`, applied to the graph with weights `0` and `1`
+  (`normalizedLaplacian_eq` gives the old formula). From the shared code: the spectrum has one
+  eigenvalue per vertex (`card_laplacianSpectrum`), every eigenvalue lies in `[0, 2]`
+  (`mem_Icc_of_mem_laplacianSpectrum`), and the spectral distance between non-empty graphs is at
+  most `2` (`graphSpectralDistance_le_two`, via `wassersteinOne_dist_le`).
+* Bridges to D'Acunto, Di Lorenzo and Barbarossa are listed in `LeanInterp/Bridges/STATUS.md`
+  (`Bridges/WanderingsNetworks*.lean`).
 
 ## Bridge to Lorenz and Tull
 

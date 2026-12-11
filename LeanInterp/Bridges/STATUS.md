@@ -239,3 +239,17 @@ modules: `Bridges.CompositionalWanderings`, `.Composition`, `.Approximate`,
 | Auditing is observational faithfulness: zero observational residual on a set of cases iff the readout residual `q` vanishes there (discrete metric) | `observationalResidual_eq_zero_iff` | `WanderingsZhuAuditEdit.lean` | proved |
 | Editing is counterfactual faithfulness: on the macro target, `r_cf = ‖q(e h) - q(h)‖`, so residual preservation iff `r_cf = 0`; Def. 3 for the readout model iff zero defect and zero `r_cf` everywhere | `effectResidual_eq_sub`, `effectResidual_eq`, `preservesResidual_iff`, `residual_eq_zero_iff`, `isImplementation_iff` | `WanderingsZhuAuditEdit.lean` | proved (`Y` a normed group, discrete metric on probe values) |
 | The illusion: the auditing readout has zero observational residual on natural states but `r_cf = 1/2` for the edit along `v`; the editing readout has `r_cf = 0` but nonzero observational residual. Neither faithfulness implies the other | `Illusion.audit_faithful_observationally`, `Illusion.edit_faithful_counterfactually`, `Illusion.defects_zero` | `WanderingsZhuAuditEdit.lean` | counterexample, both directions |
+
+## Wanderings and D'Acunto et al. (networks of causal abstractions)
+
+`Wanderings` is Rios-Sialer, *Category-Theoretic Wanderings into Interpretability*, Section 6.
+`Networks` is D'Acunto, Di Lorenzo and Barbarossa, *Networks of Causal Abstractions*
+(arXiv:2509.25236). Both use the graph Laplacians of `LeanInterp/Common/GraphLaplacian.lean`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| The dart sheaf of a simple graph `H`: D'Acunto's constant sheaf with stalk `ℝ` on the darts of `H`; its weighted graph is `2 · A` | `dartSheaf`, `dartSheaf_edgeCount`, `dartSheaf_weight` | `WanderingsNetworks.lean` | proved |
+| D'Acunto's normalized sheaf Laplacian `L̃ = D^{-1/2} L D^{-1/2}` (Eq. 37) of the dart sheaf acts as `𝓛 - J`, Wanderings' normalized Laplacian minus the isolated-vertex indicator; equal characteristic polynomials | `dartSheaf_normalizedLaplacian_apply`, `charpoly_dartSheaf_normalizedLaplacian`, `charpoly_eq_of_apply` | `WanderingsNetworks.lean` | proved |
+| Without isolated vertices, Wanderings' spectrum is the spectrum of D'Acunto's `L̃`, and Wanderings' spectral distance is the `d_1` distance between the spectra of D'Acunto's `L̃` | `laplacianSpectrum_eq_roots_dartSheaf`, `graphSpectralDistance_eq_dartSheaf` | `WanderingsNetworks.lean` | proved, assuming every vertex has a neighbour |
+| The hypothesis holds on the edge between two vertices; shared spectrum `{0, 2}` | `laplacianSpectrum_top_eq_roots_dartSheaf` | `WanderingsNetworks.lean` | sanity check |
+| With isolated vertices the normalizations differ: two isolated vertices have Wanderings spectrum `{1, 1}` and D'Acunto spectrum `{0, 0}` | `spectra_differ_on_isolated_vertices` | `WanderingsNetworks.lean` | counterexample |

@@ -6,6 +6,7 @@ import LeanInterp.Bridges.TextMagnitudeWanderings
 import LeanInterp.Bridges.CompositionalWanderings
 import LeanInterp.Bridges.WanderingsZhu
 import LeanInterp.Bridges.WanderingsZhuAuditEdit
+import LeanInterp.Bridges.WanderingsNetworks
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -42,4 +43,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   the macro noise of Theorem 4 closes it.
 * `WanderingsZhuAuditEdit`: auditing is observational faithfulness and editing is counterfactual
   faithfulness; the interpretability illusion separates the two.
+* `WanderingsNetworks`: the normalized Laplacian of Wanderings' spectral distance is D'Acunto
+  et al.'s normalized sheaf Laplacian (Equation 37) of the constant sheaf on the graph's darts, up
+  to isolated vertices; without isolated vertices the spectral distance is computed from
+  D'Acunto's operators.
 -/
