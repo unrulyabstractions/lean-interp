@@ -422,3 +422,25 @@ terminating states of `x`.
 | `1 ≤ D_q ≤ n` for `q > 1` and for `0 < q < 1`; `D_q(uniform) = n` | `one_le_hillNumber_of_one_lt`, `hillNumber_le_card_of_one_lt`, `one_le_hillNumber_of_lt_one`, `hillNumber_le_card_of_lt_one`, `hillNumber_uniform`, `hill_sanity` | `HomogenizationMagnitude.lean` | proved |
 | `Mag(tM) = #T(⊥) + ∑_{x non-terminal} (1 - D_t(p_x)^(1-t))` for `t > 0`, `t ≠ 1` | `magnitudeFunction_eq_card_add_sum_hill` | `HomogenizationMagnitude.lean` | proved (Prop. 3.10 rewritten; no new content beyond the change of scale) |
 | Leinster-Cobbold similarity-sensitive diversity and Leinster-Meckes (maximum diversity equals magnitude) versus Bradley-Vigneaux magnitude | none | none | analogy only, not proved |
+
+## Homogenization and Wanderings, estimation
+
+Both papers are by Rios-Sialer. The first bridge is about estimating the default behavior from
+samples (Homogenization Eq. 9) with the sub-Gaussian bound of `Bridges/ExternalSLT.lean`. The
+second is about Wanderings' mean and max statistics (Eq. 6.25).
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| The Monte Carlo estimator (Eq. 9) is unbiased: the mean of the estimate of axis `i` is `defaultBehavior` (needs `N > 0`, draws of law `P`, no independence) | `integral_estimatedDefault` | `HomogenizationEstimator.lean` | proved |
+| Per axis, the estimate misses by `ε` with probability at most `2 exp(-2 N ε²)` | `estimatedDefault_deviation_le` | `HomogenizationEstimator.lean` | proved (independent draws; reuses `abs_sampleMean_deviation_le`) |
+| Over all `n` axes, some axis misses by `ε` with probability at most `2 n exp(-2 N ε²)` | `estimatedDefault_supDeviation_le` | `HomogenizationEstimator.lean` | proved (union bound) |
+| `N ≥ log(2n/δ)/(2ε²)` draws give confidence `1 - δ` | `estimatedDefault_confidence` | `HomogenizationEstimator.lean` | proved |
+| The rate: with probability `≥ 1 - δ` every axis is within `√(log(2n/δ)/(2N))`, so `O(1/√N)` with a `√(log n)` factor over axes; the paper gives no constant | `estimatedDefault_rate` | `HomogenizationEstimator.lean` | proved |
+| Non-degenerate instance: independent fair-coin draws, `N = 100`, `ε = 0.2`, bound `2 exp(-8) < 0.001` | `evenSplit_estimator_example` | `HomogenizationEstimator.lean` | sanity check |
+| The plug-in estimate of `E[∂]` (deviance from the sample mean) is biased: on a binary axis with two draws its mean is `μ(1-μ)`, half of the true `2μ(1-μ)`; at `μ = 1/2` it is `1/4` against `1/2`. The factor `1 - 1/N` for general `N` is not proved | `plugInDeviance_expectation`, `plugIn_biased`, `plugIn_fair_coin` | `Homogenization/PlugIn.lean` | proved for `N = 2`; general `N` open |
+| Wanderings' mean statistic of residuals `≤ 1` is the default behavior of the one-axis characterization `B(arm) = r(arm)` under the uniform arm distribution | `meanStatistic_eq_defaultBehavior` | `HomogenizationWanderings.lean` | proved |
+| Wanderings' max statistic is the `(q, r) = (∞, 1)` default behavior (maximum over the support) | `maxStatistic_eq_maxOverSupport`, `maxOverSupport` | `HomogenizationWanderings.lean` | proved |
+| mean `≤` max, and mean `=` max exactly when the expected deviance of the residuals is `0` | `meanStatistic_le_maxStatistic`, `default_le_maxOverSupport`, `mean_eq_max_iff_expectedDeviance_eq_zero`, `maxOverSupport_eq_default_iff` | `HomogenizationWanderings.lean` | proved |
+| `E[∂] ≤ 2 (max − mean)` | `expectedDeviance_le_two_mul_gap`, `expectedDeviance_le_two_mul_gap_statistics` | `HomogenizationWanderings.lean` | proved |
+| Two arms with residuals `0`, `1`: mean `1/2`, max `1`, `E[∂] = 1/2` | `two_arm_example` | `HomogenizationWanderings.lean` | sanity check |
+| Escort power mean (Eq. B.13): `(1,1)` is the default behavior, `(1,0)` the plain average over all responses, `(1,r)` tends to the score of the unique most probable response as `r → ∞`, `(q,1)` tends to the maximum over the support as `q → ∞` | `escortMean_one_one`, `escortMean_one_zero`, `tendsto_escortMean_one_atTop`, `tendsto_powerMean_atTop`, `escort_example` | `Homogenization/Escort.lean` | proved; the `r → ∞` limit with several modes, and `q → -∞` with `r = ∞`, are open |

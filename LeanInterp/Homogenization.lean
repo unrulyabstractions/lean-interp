@@ -5,6 +5,8 @@ import LeanInterp.Homogenization.Axes
 import LeanInterp.Homogenization.Binary
 import LeanInterp.Homogenization.Examples
 import LeanInterp.Homogenization.AppendixB
+import LeanInterp.Homogenization.Escort
+import LeanInterp.Homogenization.PlugIn
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -23,5 +25,7 @@ precise readings.
 * `Axes`: duplicated and negated axes.
 * `Binary`: median, mode, Gini-Simpson, and the toxicity example.
 * `Examples`: four modes against a split, and the nurse case study.
+* `Escort`: the escort power mean family of Appendix B.5.
+* `PlugIn`: the plug-in estimate of the expected deviance is biased.
 * `AppendixB`: consistency in the limit and the convex hull test.
 -/

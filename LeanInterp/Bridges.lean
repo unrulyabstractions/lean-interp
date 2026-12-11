@@ -24,6 +24,8 @@ import LeanInterp.Bridges.ExternalTorchLean
 import LeanInterp.Bridges.RewardHackingOccupancy
 import LeanInterp.Bridges.HomogenizationGeneration
 import LeanInterp.Bridges.HomogenizationMagnitude
+import LeanInterp.Bridges.HomogenizationEstimator
+import LeanInterp.Bridges.HomogenizationWanderings
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -113,4 +115,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   martingale along a Bradley-Vigneaux language model's decoding (tower property).
 * `HomogenizationMagnitude`: `exp H` is the order-one Hill number, and Bradley and Vigneaux's
   magnitude is a sum of Hill-number deficits.
+* `HomogenizationEstimator`: the Monte Carlo estimator of the default behavior (Eq. 9) is unbiased,
+  with a Hoeffding bound per axis, a union bound over axes and an explicit `1/√N` rate.
+* `HomogenizationWanderings`: Wanderings' mean and max statistics are the `(1,1)` and `(∞,1)`
+  default behaviors of the residuals, and they agree exactly at zero expected deviance.
 -/
