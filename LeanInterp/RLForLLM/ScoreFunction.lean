@@ -114,8 +114,8 @@ end Family
 /-! ### Sanity instance -/
 
 /-- **Sanity check.** Two responses with probabilities `(1/2 + t/4, 1/2 - t/4)`: all hypotheses
-of the score-function identity hold, the derivative of the expected reward for rewards `(1, 0)` is `1/4`, and it equals the sampled form
-`E[r · score]`. -/
+of the score-function identity hold, the derivative of the expected reward for rewards `(1, 0)`
+is `1/4`, and it equals the sampled form `E[r · score]`. -/
 theorem scoreFunction_sanity :
     let p : ℝ → Fin 2 → ℝ := fun t y => if y = 0 then 1 / 2 + t / 4 else 1 / 2 - t / 4
     let r : Fin 2 → ℝ := ![1, 0]
