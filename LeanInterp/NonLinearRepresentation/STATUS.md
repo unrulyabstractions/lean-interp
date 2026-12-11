@@ -104,7 +104,7 @@ the proof). `Construction.lean`, `Invariants.lean` and `Lemma6.lean` hold the pr
   Assumptions 1 to 5 as printed, plus continuity, finitely many classes, bounded node values and
   `IsArgmax`, under the reading of Definition 7 below.
 * **Figure 7 can loop forever** (`extractUnusedRep_diverges`). The extension it builds exists by a
-  cardinality argument (`Cardinal.extend_function_of_lt`). The formal example lives in `ℝ`, a layer
+  cardinality argument (`Cardinal.extend_function_of_lt`). The formal example is set in `ℝ`, a layer
   of width 1. Assumption 4 rules out width 1 at a layer that holds a node, since such a layer also
   keeps an unused neuron. The example lifts to `ℝ^d` along the diagonal, for instance
   `D = {(n, n) | n ≥ 1}`, `ϕ(n, n) = (n - 1, n - 1)`, start `(0, 0)`. We argue this lift on paper

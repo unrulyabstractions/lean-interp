@@ -245,12 +245,12 @@ The loop visits $0,1,2,3,\dots$ and never stops.
 \lean{NonLinearRepresentation.extractUnusedRep_diverges}
 \end{counterexample}
 
-The counterexample lives in $\R$, a layer of width $1$.
+The counterexample is set in $\R$, a layer of width $1$.
 Assumption 4 rules out width $1$ at a layer that holds a node, since such a layer also keeps an unused neuron.
-The example lifts to $\R^d$ along the diagonal.
+We lift the example to $\R^d$ along the diagonal.
 For $d=2$, take $D=\{(n,n)\mid n\geq 1\}$, $\phi(n,n)=(n-1,n-1)$ and $h=(0,0)$.
 This map is injective on each coordinate, as Definition 8 asks.
-We argue the lift on paper and do not formalize it.
+We do not formalize this lift.
 
 The extension still exists, since an injection from a countable subset of an uncountable set into a set of the same cardinality extends to a bijection.
 
