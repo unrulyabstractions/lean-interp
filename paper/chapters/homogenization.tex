@@ -512,6 +512,106 @@ The last fork of the toy tree meets the disjointness hypothesis, and the first m
 \lean{Homogenization.lastFork_hypotheses}
 \lean{Homogenization.firstFork_hypotheses}
 
+\subsection{How likely is a minority axis to take over?}\label{sec:hom-takeover}
+
+\leanfile{Bridges/HomogenizationTakeover.lean}
+
+A sink locks the dominant axes.
+Outside a sink the dominant axes can change, and we bound how often a small axis rises to the top.
+The pull moves at every token, so a bound must hold over every path of the tree at once.
+We place the generation on a prefix filtration of finished texts with full-support weights $P$, as in Section~\ref{sec:hom-budgets}.
+The pull $\phi_t$ is the conditional expectation of $\Beh$ given the prefix of length $t$.
+Its value $\phi_t(j)$ is the \textbf{share} of axis $j$.
+Each axis of the pull is a nonnegative martingale, so the maximal inequality of Theorem~\ref{thm:bd-maximal} applies to it.
+The $n$ axes \textbf{partition a category} when the scores of every finished text add up to $1$, as the names of one category do under a one-hot characterization.
+Axis $j$ \textbf{takes over} in the window $[t_0,N]$ when $j$ is a dominant axis of $\phi_t$ at some time $t_0\le t\le N$, ties included.
+
+\begin{theorem}[Takeover bound]\label{thm:hom-takeover}
+Fix a prefix $x$ of length $t_0$, and let $p=\phi_{t_0}(j)$ be the share of axis $j$ at $x$.
+Given $x$, the share of $j$ ever reaches $\lambda>0$ by time $N$ with probability at most $p/\lambda$.
+If the axes partition a category, $j$ takes over in $[t_0,N]$ with probability at most $np$.
+With two axes, dominance means share at least $\tfrac12$, and the bound is $2p$.
+\lean{Bridges.share_reaches_le}
+\lean{Bridges.dominant_takeover_le}
+\lean{Bridges.mem_dominantAxes_two_iff}
+\lean{Bridges.two_axes_takeover_le}
+\end{theorem}
+\begin{proof}
+We apply the maximal inequality with the indicator of the prefix $x$ as the weight known at time $t_0$.
+When the shares add up to $1$, a dominant axis has share at least $1/n$.
+\end{proof}
+The bound holds at every prefix, with the share at that prefix.
+At the prompt, $p$ is the share of $j$ in the prompt's default $\dflt{x_0}$.
+The share bound also holds against any nonnegative weight $h$ known at time $t_0$: $\lambda\,\E[h\,\mathbf 1\{\text{the share of $j$ reaches $\lambda$}\}]\le\E[h\,\phi_{t_0}(j)]$.
+\lean{Bridges.condExp_reaches_le}
+\lean{Bridges.share_reaches_weighted}
+\lean{Bridges.dominant_takeover_le_prompt}
+\lean{Bridges.two_axes_takeover_le_prompt}
+
+\begin{proposition}[The bound is attained]
+Let $n\ge2$ and $0<p<1/n$.
+Take a tree with one fork and two finished texts.
+The first text has probability $np$ and scores $1/n$ on every axis.
+The second scores $1$ on an axis $k\ne j$.
+Axis $j$ has share $p$ at the prompt, and it takes over with probability exactly $np$.
+With one-hot scores, two fair coin flips with the axes ``both heads'' and ``not both heads'' attain $2p$ at $p=\tfrac14$.
+\lean{Bridges.dominant_takeover_attained}
+\lean{Bridges.two_axes_takeover_attained}
+\lean{Bridges.twoFlips_two_axes_takeover}
+\end{proposition}
+
+In the extremal tree, axis $j$ ends in a tie with every other axis.
+We next ask how often $j$ becomes the strict top axis.
+\begin{proposition}[Strict top axis]
+Let $n\ge2$ axes partition a category.
+An axis strictly above all others has share above $1/n$.
+For $n=1$ this fails, since the only axis has share $1$.
+The probability that $j$ ever becomes the strict top axis is at most $np$, and below $np$ when $p>0$.
+With two axes, a fork into scores $(s,1-s)$ with probability $p/s$ and $(0,1)$ gives the probability $p/s$ for every $s\in(\tfrac12,1]$.
+For two axes the bound $2p$ is therefore a supremum that no tree attains.
+\lean{Bridges.one_div_lt_of_strictTop}
+\lean{Bridges.strictTop_takeover_le}
+\lean{Bridges.strictTop_takeover_lt}
+\lean{Bridges.two_axes_strictTop_family}
+\end{proposition}
+\begin{proof}
+The tree has finitely many texts, so the shares take finitely many values.
+A strict top share is therefore at least some $\lambda>1/n$, and the bound at $\lambda$ is below $np$.
+\end{proof}
+
+\begin{proposition}[Leaving the dominant axis]
+Let the axes partition a category, and let axis $i$ have share $s$ at the prefix $x$.
+Given $x$, axis $i$ stops being dominant at some time in $[t_0,N]$ with probability at most $2(1-s)$.
+It stays dominant throughout with probability at least $2s-1$.
+\lean{Bridges.leaves_dominance_le}
+\lean{Bridges.stays_dominant_ge}
+\end{proposition}
+\begin{proof}
+A non-dominant axis has share below $\tfrac12$.
+The mass $1-\phi_t(i)$ of the other axes is a nonnegative martingale, and it must reach $\tfrac12$.
+\end{proof}
+A fork into scores $(1,0)$ with probability $\tfrac14$ and $(0,1)$ meets these hypotheses.
+The second axis has share $\tfrac34$, the bound is $\tfrac12$, and the second axis leaves with probability $\tfrac14$.
+\lean{Bridges.leaves_dominance_sanity}
+
+\begin{proposition}[Nothing takes over inside a sink]
+Read each finished text as a token list, and let a default $d$ on token lists agree with the pull.
+Suppose the first $t_0$ tokens of $x$ form a sink and axis $j$ is not dominant there.
+Given $x$, axis $j$ takes over with probability $0$.
+If the default of a finished text is its score, $j$ is a top-scoring axis of the finished text with probability $0$.
+\lean{Bridges.sink_takeover_eq_zero}
+\lean{Bridges.sink_final_takeover_eq_zero}
+\end{proposition}
+\begin{proof}
+A sink keeps its dominant axes on the whole subtree.
+The second claim uses that a sink locks the final scores.
+\end{proof}
+Inside a sink the general bound can be loose.
+In a fork into scores $(1,0)$ and $(\tfrac23,\tfrac13)$ with probability $\tfrac12$ each, the prompt is a sink.
+The second axis has share $\tfrac16$, so Theorem~\ref{thm:hom-takeover} gives $\tfrac13$, and the takeover probability is $0$.
+\lean{Bridges.sink_takeover_sanity}
+We therefore posit that the share of an axis at a prefix bounds how open the generation still is to that axis, and that a sink closes it.
+
 \section{Effective axes and Hill numbers}\label{sec:hom-hill}
 
 \leanfile{Bridges/HomogenizationMagnitude.lean}
@@ -1373,7 +1473,7 @@ The two-name characterization is one-hot, so the hypotheses are met.
 \lean{Homogenization.twoNames_isOneHot}
 
 
-\subsection{Budgets along one generation (B.9.2)}
+\subsection{Budgets along one generation (B.9.2)}\label{sec:hom-budgets}
 
 \leanfile{Homogenization/PopulationsBudgets.lean}
 

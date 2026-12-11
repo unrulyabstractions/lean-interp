@@ -83,6 +83,7 @@ one-round operator `retrainStep`. `GS = giniSimpson = 1 - ∑ pᵢ²`.
 | The point mass is `ε`-`δ` stable in the metric balls of the simplex | `xeno_epsilon_delta_stable` | proved, via the ball lemmas of `FunctorialDynamicsLyapunov` (not the sublevel filter) |
 | Kalai et al. "Is-It-Valid" indicator is a `membershipBehavior` of the valid pairs | `iivScore_eq_membershipBehavior` | proved (`Bridges/HomogenizationHallucination.lean`) |
 | Homogenization's pull (Appendix B.7) is `condExp` per axis; deviance, entropy and convention budgets (B.9.2, B.9.7) | `pullProcess_isMartingale`, `deviance_budget`, `entropy_budget`, `convention_budget`, `lottery_eq_initial_share` | proved (`Homogenization/PopulationsBudgets.lean`) |
+| Theorem 2 given a prefix, applied to the pull: a minority axis with share `p` ever becomes dominant with probability `≤ n p` (`2p` for two axes) | `Bridges.condExp_reaches_le`, `Bridges.dominant_takeover_le` | proved (`Bridges/HomogenizationTakeover.lean`) |
 
 ## Open
 

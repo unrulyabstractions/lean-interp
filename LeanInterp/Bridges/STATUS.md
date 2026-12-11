@@ -456,6 +456,14 @@ terminating states of `x`.
 | `d/dβ E_β[r] = Var_β[r]` for the tilt (Eq. B.45); zero `Var[∂]` freezes the reweighting | `hasDerivAt_tiltMean`, `tiltPMF_eq_self_of_devianceVariance_eq_zero` | `HomogenizationPopulationsXeno.lean` | proved |
 | The first-order prediction of Table B.12 is no bound | `firstOrder_prediction_can_exceed` | `HomogenizationPopulationsXeno.lean` | counterexample |
 | The escort distribution tends to the uniform distribution on the support as `r → 0⁺` | `tendsto_escortWeight_zero` | `HomogenizationPopulationsXeno.lean` | proved |
+| Takeover, given a prefix where axis `j` has share `p`: it ever reaches share `λ` with probability `≤ p/λ`; weighted form for any `h ≥ 0` known at that time | `condExp_reaches_le`, `share_reaches_le`, `share_reaches_weighted` | `HomogenizationTakeover.lean` | proved, scores in `[0,1]`, `P ≥ 0` |
+| `n` axes that partition a category (scores add up to `1`): `j` ever becomes dominant (ties kept) with probability `≤ n p`; two axes: dominance is share `≥ 1/2` and the bound is `2p`; at the prompt with the prompt's default | `dominant_takeover_le`, `two_axes_takeover_le`, `mem_dominantAxes_two_iff`, `everDominant_two_eq_reaches`, `dominant_takeover_le_prompt`, `two_axes_takeover_le_prompt` | `HomogenizationTakeover.lean` | proved, `P > 0` |
+| Strict top axis: share `> 1/n` for `n ≥ 2` (fails for `n = 1`); probability `≤ n p`, and `< n p` when `p > 0` | `one_div_lt_of_strictTop`, `strictTop_takeover_le`, `strictTop_takeover_lt` | `HomogenizationTakeover.lean` | proved |
+| Leaving the dominant axis: an axis of share `s` ever stops being dominant with probability `≤ 2(1 - s)`, so it stays dominant with probability `≥ 2s - 1` | `leaves_dominance_le`, `stays_dominant_ge` | `HomogenizationTakeover.lean` | proved, partition, `P > 0` |
+| Inside a sink (B.7 `IsSink`) a non-dominant axis takes over with probability `0`, along the way and at the end | `sink_takeover_eq_zero`, `sink_final_takeover_eq_zero` | `HomogenizationTakeover.lean` | proved, given a token reading of the texts whose default agrees with the pull (resp. equals the score at the end) |
+| `n p` is attained for every `n ≥ 2`, `0 < p < 1/n` (a tie of all axes); `2p` attained with one-hot scores on two coin flips at `p = 1/4` | `dominant_takeover_attained`, `two_axes_takeover_attained`, `twoFlips_two_axes_takeover` | `HomogenizationTakeoverExamples.lean` | sharp instance |
+| Strict top, two axes: probability `p/s` for every `s ∈ (1/2, 1]`, so `2p` is the supremum and is never attained (`n > 2`: supremum not shown) | `two_axes_strictTop_family` | `HomogenizationTakeoverExamples.lean` | sharp instance |
+| Leaving bound with positive leaving probability; a sink where the minority share is `1/6` (bound `1/3`) and the takeover probability is `0` | `leaves_dominance_sanity`, `sink_takeover_sanity` | `HomogenizationTakeoverExamples.lean` | sanity check |
 
 ## Homogenization and Wanderings, estimation
 
