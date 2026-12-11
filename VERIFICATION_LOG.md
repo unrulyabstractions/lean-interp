@@ -287,3 +287,7 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
   1 to 7 viewed as PNG.
 * RESULT: VERIFIED for the items above. UNVERIFIED: independent verifier and readability review (pending, run next);
   `ChainRuleBound` is a stated, unproved `Prop` (open).
+## 2026-12-10: EnrichedLanguage (Bradley, Terilla, Vlassopoulos) and its chapter (worktree enriched-language, landed 9ac082a)
+- WHAT: LeanInterp/EnrichedLanguage/*.lean, three bridges (Magnitude, Wanderings, Transformer), STATUS.md, docs/FINDINGS.md rows, paper/chapters/enriched-language.tex (7 pp).
+- HOW: `lake build LeanInterp` exit 0 on the rebased tree ("Build completed successfully (19063 jobs)"); a stack overflow from import depth was fixed by merging CartesianClosure into Implication and shrinking imports. Independent verifier agent: sorry/axiom grep empty, per-file `lake env lean` zero warnings, `#print axioms` on 8 theorems only propext/Classical.choice/Quot.sound, 132 STATUS names resolve, 6 rows compared with the paper, counterexample not_adjunction redone by hand. Chapter: standalone build no errors, every `\lean` name found, no em dashes, pages 1, 3, 5, 7 viewed. A fresh readability reviewer's findings were fixed.
+- RESULT: VERIFIED for the above. Caveats: not_adjunction_syntax needs Nonempty (Text A N); Theorem 5 is a transport statement. UNVERIFIED: chapter pages 2, 4, 6; the full 237-page PDF pages outside this chapter; two weak sanity examples in the transformer bridge left as is.
