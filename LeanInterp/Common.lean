@@ -27,4 +27,6 @@ defined once. Files in `LeanInterp/Common/` import only Mathlib.
   positive semidefinite gaps.
 * `GraphLaplacian`: finite weighted graphs, their combinatorial and normalized Laplacians, and
   coarsening along a map of vertices. Agrees with Mathlib's `SimpleGraph.lapMatrix`.
+* `LinearSCM`: linear structural causal models `x = A x + n`, their solutions, hard and soft
+  interventions, and Stiefel matrices for linear abstraction maps.
 -/

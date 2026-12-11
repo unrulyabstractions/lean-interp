@@ -253,3 +253,27 @@ modules: `Bridges.CompositionalWanderings`, `.Composition`, `.Approximate`,
 | Without isolated vertices, Wanderings' spectrum is the spectrum of D'Acunto's `L̃`, and Wanderings' spectral distance is the `d_1` distance between the spectra of D'Acunto's `L̃` | `laplacianSpectrum_eq_roots_dartSheaf`, `graphSpectralDistance_eq_dartSheaf` | `WanderingsNetworks.lean` | proved, assuming every vertex has a neighbour |
 | The hypothesis holds on the edge between two vertices; shared spectrum `{0, 2}` | `laplacianSpectrum_top_eq_roots_dartSheaf` | `WanderingsNetworks.lean` | sanity check |
 | With isolated vertices the normalizations differ: two isolated vertices have Wanderings spectrum `{1, 1}` and D'Acunto spectrum `{0, 0}` | `spectra_differ_on_isolated_vertices` | `WanderingsNetworks.lean` | counterexample |
+
+## Causal models: Geiger et al., Zhu et al. (ZGJ) and D'Acunto et al.
+
+`Geiger` is Geiger et al., *Causal Abstraction*. `ZGJ` is Zhu, Garrido Mejia and Janzing,
+*Constructive abstraction* (`ConstructiveAbstraction`). `CLCA` is D'Acunto, Di Lorenzo and
+Barbarossa, *Abstraction networks* (`AbstractionNetworks`). The shared linear SCM
+`x = A x + n` is `LeanInterp.LinearSCM` in `LeanInterp/Common/LinearSCM.lean`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A linear SCM with a frozen noise is a Geiger causal model; its solutions are the linear solutions | `toCausalModel`, `mem_solutions_toCausalModel`, `solve_toCausalModel` | `CausalModelsLinear.lean` | proved |
+| The Geiger models with affine mechanisms are exactly the frozen linear SCMs, and freezing is injective | `HasAffineMechanisms`, `hasAffineMechanisms_iff`, `toCausalModel_injective` | `CausalModelsLinear.lean` | proved |
+| Linear hard and soft interventions are Geiger hard and soft interventions | `toCausalModel_hard`, `toCausalModel_soft` | `CausalModelsLinear.lean` | proved; sanity check `LinearSanity.chain_sanity` |
+| A matrix with support in a well-founded relation gives a recursive Geiger model | `isRecursiveFor_ofMatrix` | `CausalModelsLinear.lean` | proved |
+| A CLCA with a Stiefel embedding is a Geiger alignment with `τ^π = Vᵀ` | `AbstractionNetworks.CLCA.toAlignment`, `toAlignment_tau` | `CausalModelsCLCA.lean` | defined; proved |
+| With high-level noise `Vᵀ n`, CLCA is a Geiger constructive abstraction at every `n` iff `Vᵀ A = Ā Vᵀ` | `CLCA.isConstructiveAbstraction_iff_structurallyCommutes` | `CausalModelsCLCA.lean` | proved, for recursive models; the direction from Geiger needs no recursion (`structurallyCommutes_of_isConstructiveAbstraction`) |
+| The same per configuration of a linear MCM, and the mixing functions then commute with `Vᵀ` | `MixtureCausalModel.IsLinearWith`, `isConstructiveAbstraction_iff_mechanismCLCA`, `abstract_mixingFunction` | `CausalModelsCLCA.lean` | proved |
+| The reversed chain meets the observational CLCA but is no Geiger constructive abstraction for any pair of noises | `Bridges.CausalModels.ReversedChain.not_isConstructiveAbstraction` | `CausalModelsCLCA.lean` | counterexample |
+| Non-degenerate instances: a three-to-two CLCA with a cross-cell edge, and two linear MCMs whose configurations differ | `CLCASanity.clca_isConstructiveAbstraction`, `CLCASanity.mcm_sanity` | `CausalModelsCLCASanity.lean` | sanity check |
+| A ZGJ model is a noise-indexed family of Geiger models; ZGJ interventions are a monoid map into Geiger interventionals; ZGJ do is Geiger `hard` | `scmEquivFamily`, `scmEquivFamily_intervene`, `postComposeHom`, `postCompose_doIntervention` | `CausalModelsZhu.lean` | proved |
+| ZGJ's linear SCM frozen at `n` is the shared linear model; shift and do interventions match | `atNoise_linearSCM`, `atNoise_linearSCM_shift`, `atNoise_linearSCM_overwrite` | `CausalModelsZhu.lean` | proved |
+| Under `Vᵀ A = Ā Vᵀ`, a ZGJ implementation is a uniquely solvable intervention that hits the target; every aligned Geiger intervention on whole cells implements its `ω^π` image | `CLCA.isImplementation_iff`, `CLCA.isImplementation_overwrite` | `CausalModelsZhu.lean` | proved; sanity check `ZhuSanity.isImplementation_fixLast` |
+| Where the three linear notions coincide: Geiger constructive abstraction, ZGJ macro noise `Vᵀ n`, CLCA on Gaussian mixture laws | `linear_notions_coincide` | `CausalModelsZhu.lean` | proved; sanity check `ZhuSanity.linear_notions_coincide_sanity` |
+| Where they differ: on the reversed chain the CLCA holds on laws and ZGJ's Equation (4) holds with a state-dependent macro noise, but Geiger fails and `Vᵀ A ≠ Ā Vᵀ` | `reversedChain_notions_differ` | `CausalModelsZhu.lean` | counterexample |

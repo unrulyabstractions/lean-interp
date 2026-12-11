@@ -1,4 +1,4 @@
-import LeanInterp.Bridges.CausalModelsCLCA
+import LeanInterp.Bridges.CausalModelsCLCASanity
 import LeanInterp.ConstructiveAbstraction.Bridge
 
 /-!
@@ -287,5 +287,82 @@ theorem reversedChain_notions_differ :
     Bridges.CausalModels.ReversedChain.not_isConstructiveAbstraction, not_structurallyCommutes⟩
   have h1 := congrFun h 1
   simp [Linear.macroNoise_apply, identity, aLow, aHigh, AbstractionNetworks.CLCA.abstract] at h1
+
+/-! ## Sanity checks: every hypothesis holds on the three-to-two CLCA -/
+
+namespace ZhuSanity
+
+open CLCASanity
+
+/-- The intervention `do(X₂ = c)` on the three low-level variables. -/
+def fixLast (c : ℝ) : PartialSetting fun _ : Fin 3 ↦ ℝ := ![none, none, some c]
+
+/-- The intervention `do(Y₁ = c)` on the two high-level variables. -/
+def fixSecond (c : ℝ) : PartialSetting fun _ : Fin 2 ↦ ℝ := ![none, some c]
+
+/-- The CLCA alignment sends `do(X₂ = c)` to `do(Y₁ = c)`. -/
+theorem interventionMap_fixLast (c : ℝ) :
+    (clca.toAlignment clca_isStiefel).interventionMap (fixLast c) = some (fixSecond c) := by
+  have hcell : ∀ i j, (clca.toAlignment clca_isStiefel).cell i = some j ↔ clca.cell i = j := by
+    intro i j; simp [CLCA.toAlignment]
+  have hfix0 : ¬ (clca.toAlignment clca_isStiefel).FixesCell (fixLast c) 0 :=
+    fun h ↦ h 0 ((hcell 0 0).2 rfl) (by simp [fixLast])
+  have hfix1 : (clca.toAlignment clca_isStiefel).FixesCell (fixLast c) 1 := by
+    intro i hi
+    have := (hcell i 1).1 hi
+    fin_cases i <;> simp_all [clca, fixLast]
+  have hal : (clca.toAlignment clca_isStiefel).IsAligned (fixLast c) := by
+    refine ⟨Set.toFinite _, fun i hi ↦ by simp [CLCA.toAlignment] at hi, fun j ↦ ?_⟩
+    refine ⟨?_, fun _ ↦ rfl⟩
+    fin_cases j
+    · refine Or.inr fun i hi ↦ ?_
+      have := (hcell i 0).1 hi
+      fin_cases i <;> simp_all [clca, fixLast]
+    · exact Or.inl hfix1
+  have hfix : ∀ j, (clca.toAlignment clca_isStiefel).FixesCell (fixLast c) j ↔ j = 1 := by
+    intro j
+    fin_cases j
+    · exact ⟨fun h ↦ absurd h hfix0, fun h ↦ absurd h (by decide)⟩
+    · exact ⟨fun _ ↦ rfl, fun _ ↦ hfix1⟩
+  unfold Alignment.interventionMap
+  rw [ite_eq_left hal]
+  congr 1
+  funext j
+  simp only [hfix]
+  fin_cases j
+  · rfl
+  · simp [CLCA.toAlignment, fixLast, fixSecond, AbstractionNetworks.CLCA.abstract, clca,
+      PartialSetting.overwrite, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
+
+/-- `I - A` is invertible for the low-level model: its determinant is `1`. -/
+theorem isUnit_det_low : IsUnit (1 - aLow).det := by
+  simp [Matrix.det_fin_three, aLow]
+
+/-- `I - Ā` is invertible for the high-level model: its determinant is `1`. -/
+theorem isUnit_det_high : IsUnit (1 - aHigh).det := by
+  simp [Matrix.det_fin_two, aHigh]
+
+/-- **Sanity for `linear_notions_coincide`.** The three-to-two CLCA meets every hypothesis, so
+the three linear notions hold together on it. -/
+theorem linear_notions_coincide_sanity :
+    (∀ n, IsConstructiveAbstraction (matrixModel aLow n) (matrixModel aHigh (clca.abstract n))
+        (clca.toAlignment clca_isStiefel)) ∧
+      (∀ x n, Linear.macroNoise (toLin' aLow) clca.abstractLin (toLin' aHigh) x n =
+        clca.abstract n) ∧
+      ∀ {S : ℕ} (χn : AbstractionNetworks.GaussianMixture 3 S),
+        clca.AbstractsMixture (χn.map (1 - aLow)⁻¹)
+          ((χn.map clca.embeddingᵀ).map (1 - aHigh)⁻¹) :=
+  linear_notions_coincide clca_isStiefel clca_commutes recursive_low recursive_high
+    isUnit_det_low isUnit_det_high
+
+/-- **Sanity for `CLCA.isImplementation_overwrite`.** The ZGJ do `do(X₂ = c)` implements the
+macro do `do(Y₁ = c)` with the canonical macro noise. -/
+theorem isImplementation_fixLast (c : ℝ) :
+    IsImplementation (Linear.linearSCM (toLin' aLow)) clca.abstractLin
+      (Linear.macroNoise (toLin' aLow) clca.abstractLin (toLin' aHigh)) (fixSecond c).overwrite
+      (fixLast c).overwrite :=
+  CLCA.isImplementation_overwrite clca_commutes recursive_low (interventionMap_fixLast c)
+
+end ZhuSanity
 
 end Bridges.CausalModels

@@ -336,3 +336,14 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
   zero iff Def. 5 consistency and noise preservation hold; an ill-defined macro intervention
   leaves a nonzero gap; Theorem 4 closes it; auditing and editing (§7) are observational and
   counterfactual faithfulness, and the illusion separates them.
+* `Linear.linearSCM` is now the mechanism of the shared `LeanInterp.LinearSCM`
+  (`LeanInterp/Common/LinearSCM.lean`), and `Linear.identityMinus` is its `I - A`. Both names
+  still work. `Linear.macroNoise_eq_of_commutes` gives the macro noise `P n` for any commuting
+  linear map `P`.
+* `Bridges/CausalModelsZhu.lean`: a ZGJ model is the same data as a noise-indexed family of Geiger
+  models (`scmEquivFamily`), ZGJ interventions form a monoid map into Geiger's interventionals
+  (`postComposeHom`), and a ZGJ do is a Geiger hard intervention (`postCompose_doIntervention`).
+  Under a mechanism-level CLCA, every aligned Geiger intervention on whole cells is a ZGJ
+  implementation of its `ω^π` image (`CLCA.isImplementation_overwrite`). The three linear notions
+  of abstraction coincide there (`linear_notions_coincide`) and differ on the reversed chain
+  (`reversedChain_notions_differ`).

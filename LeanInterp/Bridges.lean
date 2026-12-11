@@ -7,6 +7,7 @@ import LeanInterp.Bridges.CompositionalWanderings
 import LeanInterp.Bridges.WanderingsZhu
 import LeanInterp.Bridges.WanderingsZhuAuditEdit
 import LeanInterp.Bridges.WanderingsNetworks
+import LeanInterp.Bridges.CausalModels
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -47,4 +48,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   et al.'s normalized sheaf Laplacian (Equation 37) of the constant sheaf on the graph's darts, up
   to isolated vertices; without isolated vertices the spectral distance is computed from
   D'Acunto's operators.
+* `CausalModels` (split into `CausalModelsLinear`, `CausalModelsCLCA`, `CausalModelsCLCASanity`,
+  `CausalModelsZhu`): linear SCMs are the Geiger models with affine mechanisms; a CLCA of
+  D'Acunto et al. with the abstracted noise is a Geiger constructive abstraction exactly when it
+  commutes with the mechanisms, also for linear MCMs; ZGJ models are noise-indexed Geiger models;
+  where the CLCA, ZGJ's and Geiger's linear abstractions coincide and where they differ.
 -/

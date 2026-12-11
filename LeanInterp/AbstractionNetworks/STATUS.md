@@ -212,11 +212,24 @@ paper's statement is false and the Lean file proves its negation or a refuting i
   (`ReversedChain.not_structurallyCommutes`). So the paper's CLCA does not imply Zhu's structural
   macro model, nor a constructive abstraction in the sense of Geiger et al. or Lorenz and Tull,
   which both constrain interventions.
-* **Not done.** We did not prove a theorem landing in Geiger et al.'s
-  `CausalAbstraction.IsConstructiveAbstraction` or in Lorenz and Tull's constructive abstractions
-  (`CompositionalAbstraction`). The faithful bridge from CLCA goes through Zhu's linear
-  models above; the reversed chain shows that no bridge from the paper's observational CLCA alone
-  can exist.
+* **CLCA → Geiger et al.** Now proved in `LeanInterp/Bridges/CausalModelsCLCA.lean`; see
+  "Shared code and bridges" below. Lorenz and Tull's constructive abstractions are still not
+  reached directly.
+
+## Shared code and bridges
+
+* `IsStiefel`, its lemmas and the Euclidean-map lemmas now live in
+  `LeanInterp/Common/LinearSCM.lean` (`LeanInterp.IsStiefel`). `CLCA.IsStiefel` is an `abbrev`
+  for it and every old lemma name still works. `structurallyCommutes_iff_commutes` relates
+  `Vᵀ A = Ā Vᵀ` to the shared `LeanInterp.LinearSCM.Commutes`.
+* `Bridges/CausalModelsCLCA.lean`: a CLCA with a Stiefel embedding is a Geiger alignment
+  (`CLCA.toAlignment`). With the high-level noise `Vᵀ n`, it is a Geiger constructive abstraction
+  at every noise exactly when `Vᵀ A = Ā Vᵀ`, for recursive models
+  (`CLCA.isConstructiveAbstraction_iff_structurallyCommutes`). For a linear MCM the same holds
+  configuration by configuration (`MixtureCausalModel.isConstructiveAbstraction_iff_mechanismCLCA`).
+  The reversed chain is no constructive abstraction for any pair of noises
+  (`Bridges.CausalModels.ReversedChain.not_isConstructiveAbstraction`). Non-degenerate instances
+  are in `Bridges/CausalModelsCLCASanity.lean`.
 
 ## Errors and gaps in the paper
 
