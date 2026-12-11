@@ -30,6 +30,7 @@ graph LR
   RH["RewardHacking"]
   HO["Homogenization<br/>(Rios-Sialer)"]
   GL["GradientLearning<br/>(Fong et al., Cruttwell et al.)"]
+  CC["CategoricalCybernetics<br/>(Capucci et al.)"]
   EX["External libraries<br/>(AI4SLT, RL theory, TorchLean)"]
 
   W --- |WanderingsGeiger*| G
@@ -61,6 +62,8 @@ graph LR
   HO -.- |analogy| RH
   EX --- |ExternalTorchLean| RL
   VIO --- |ValueIterationOptics bridges| RL
+  CC --- |CategoricalCybernetics bridges| GL
+  CC --- |CategoricalCybernetics bridges| VIO
   VIO --- EX
 ```
 
@@ -123,6 +126,8 @@ stream, and a softmax readout.
 | Value iteration as optics, and the text MDP | On the text MDP at discount `1`, Equation 6 of Bradley and Vigneaux makes `E[R]` a fixed point of the reward-free backup but not of the backup with reward. `N` rounds compute `E[R]`, and the forward pass is the iterated step channel. | `ValueIterationOpticsLLMPolicy.lean`, `...LLMPolicyChannel.lean` |
 | Value iteration as optics, and gradient-based learning | A concrete lens of `ValueIterationOptics` is a lens of `GradientLearning` over sets. | `ValueIterationOpticsGradientLens.lean` |
 | Path-complete Lyapunov functions and categorical Lyapunov theory | A PCLF on a complete graph, or on any path-complete graph on finitely many nodes, gives a Lyapunov function squeezed by order isomorphisms for every mode, so each mode is stable in the sense of Ames, Moeller and Tabuada. | `LyapunovThesisCategorical.lean` |
+| Categorical cybernetics, and gradient-based learning | Cruttwell's `Para(M)` is the general `Para` for the self-action. Fong et al.'s `Para` maps functorially to `Para(Smooth)` and the map is not faithful. The update and request of Fong et al.'s learner are those of the reverse-derivative cell reparametrised along gradient descent. | `CategoricalCyberneticsParaCell.lean`, `...ParaMap.lean`, `...Learner.lean`, `...FSTLearner.lean` |
+| Categorical cybernetics, and value iteration as optics | The concrete lenses agree with the lenses of Remark 9, with composition and costate. The stochastic optics and the Bayesian lenses are analogies (mixed optics; backward map indexed by a prior). | `CategoricalCyberneticsValueIteration.lean` |
 
 | Approximate games, MDP policies and approximate causal abstraction | An `ε`-selected policy (every played action in `T_ε argmax Q^π`) is `2ε/(1-γ)`-optimal; the converse fails. For exact-match scores, the causal losses add along a chain, the analogue of `T_ε (T_δ G) ⊆ T_{ε+δ} G`. No common statement is proved. | `ApproximateGamesMDP.lean`, `ApproximateGamesCausal.lean` |
 

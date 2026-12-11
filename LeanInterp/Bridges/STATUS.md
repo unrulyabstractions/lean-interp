@@ -640,3 +640,19 @@ are in `Bridges.CategoricalLyapunovRobbinsSiegmund`.
 | A Lyapunov function outside Zhang's hypotheses: `F = id` on `ℝ`, `V = abs` is Lyapunov at `0`, but along the orbit of `1` no Robbins-Monro steps and no `C` give Zhang's drift (it would force `1 → 0`) | `identity_lyapunov`, `identity_no_drift` | `CategoricalLyapunovRobbinsSiegmund.lean` | counterexample |
 | Ames' plane example `F (x, y) = (0, 2x)`, `V = max (abs y) (2 abs x)`: each orbit meets Zhang's hypotheses with harmonic steps and `C = V p`, so `V (Fⁿ p) → 0`; from `(1, 0)` the values are `2, 2, 0`; `V` is not a strict contraction | `example_drift`, `example_orbitValue_tendsto_zero`, `example_orbitValue_values`, `example_not_contracting` | `CategoricalLyapunovRobbinsSiegmund.lean` | sanity check |
 | Robbins-Siegmund in the summable-perturbation form `E[f (n+1) given ℱ n] ≤ (1 + a n) f n + b n - c n` applied to Lyapunov functions | none | none | open: the port does not contain this form |
+## Categorical cybernetics and the gradient and value-iteration folders
+
+`Capucci et al.` is arXiv:2105.06332. Details in `LeanInterp/CategoricalCybernetics/STATUS.md`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| Cruttwell's `ParaCell` is the general `ParaHom` for the self-action (composition, identity, equivalence, reparametrisation) | `toParaHom_comp`, `toParaHom_id`, `toParaHom_equiv_iff`, `toParaHom_reparam` | `CategoricalCyberneticsParaCell.lean` | proved (`rfl`) |
+| FST's `Para` maps functorially to `Para(Smooth)`; composition agrees up to the swap of parameters | `paraMapToHom_comp`, `paraMapToHom_equiv`, `fstToPara` | `CategoricalCyberneticsParaMap.lean` | proved |
+| The comparison functor is not faithful | `identityParam_equiv_halvedParam`, `fstToPara_not_faithful` | `CategoricalCyberneticsParaMap.lean` | counterexample |
+| Parametrised lenses of sets are cells of `Para(Lens (Type))` | `paraLensToHom_comp`, `paraLensToHom_id`, `paraLensToHom_reparam`, `lensToHom_comp` | `CategoricalCyberneticsLearner.lean` | proved (`rfl`) |
+| Cruttwell's `(G ⊗ 1) ; R(f)` is `R[f]` reparametrised along gradient descent with rate `-1` | `learner_eq_reparam_paraR` | `CategoricalCyberneticsLearner.lean` | proved |
+| FST's update and request are those of the reverse-derivative cell fed the loss gradient (request translated by `ErrorFn.target`) | `gradient_comp_adjoint`, `fst_update_eq`, `fst_request_eq` | `CategoricalCyberneticsFSTLearner.lean` | proved per cell; equality of the functors open |
+| Value-iteration lenses are the lenses of Remark 9; composition, identity and costate agree; the Bellman lens closes to value improvement | `lensEquiv`, `toCC_comp`, `toCC_id`, `toCC_costate`, `bellman_costate` | `CategoricalCyberneticsValueIteration.lean` | proved (`rfl`) |
+| `ValueIterationOptics.ParaLens` is a parametrised lens with port `(P, 1)` | `tdParaLensEquiv` | `CategoricalCyberneticsValueIteration.lean` | proved |
+| `StochOptic` as an optic of sets | none | none | analogy: forward pass lives in `Kl(Dist)`, a mixed optic |
+| Bayesian lenses as optics of sets | none | none | analogy: backward map indexed by a prior and carrying channels |

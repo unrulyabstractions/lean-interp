@@ -46,6 +46,11 @@ import LeanInterp.Bridges.CategoricalLyapunovMDP
 import LeanInterp.Bridges.ApproximateGamesCausal
 import LeanInterp.Bridges.ApproximateGamesMDP
 import LeanInterp.Bridges.CategoricalLyapunovRobbinsSiegmund
+import LeanInterp.Bridges.CategoricalCyberneticsLearner
+import LeanInterp.Bridges.CategoricalCyberneticsFSTLearner
+import LeanInterp.Bridges.CategoricalCyberneticsParaCell
+import LeanInterp.Bridges.CategoricalCyberneticsParaMap
+import LeanInterp.Bridges.CategoricalCyberneticsValueIteration
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -180,4 +185,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   deterministic nonnegative supermartingale along each orbit, so it converges there; a nonnegative
   supermartingale converges almost surely; a strictly contracting one meets the hypotheses of
   Zhang's Robbins-Siegmund theorem and goes to `0`, but a general one need not.
+* `CategoricalCyberneticsParaCell`, `...ParaMap`, `...Learner`, `...FSTLearner`,
+  `...ValueIteration`: the
+  `Para` of gradient-based learning and the lenses of value iteration are instances of the
+  `Para` and the lenses of Capucci et al.; the comparison from Fong et al. is not faithful.
 -/

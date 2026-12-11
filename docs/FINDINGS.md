@@ -50,6 +50,7 @@ built in a finite MDP that meets every printed hypothesis.
 |---|---|---|---|
 | Cruttwell et al. | Example 3.4 prints the reverse derivative of quadratic error with its two components swapped. The first component should be `α (b_t − b_p)`. Example 4.1 uses the correct sign. | `quadraticError_reverse`, `quadraticError_reverse_ne_printed` | [STATUS](../LeanInterp/GradientLearning/STATUS.md) |
 | Fong, Spivak and Tuyéras | Reparametrising by a differentiable bijection does not give equivalent learners, so the functor of Theorem III.2 is not well defined on their quotient. Cruttwell et al. remark on this; we prove it. | `ParaMap.not_learner_equiv_of_rescaling` | [STATUS](../LeanInterp/GradientLearning/STATUS.md) |
+| Capucci et al. and Fong et al. | The category `Para` of Fong et al. maps functorially into `Para(Smooth)`, and the map is not faithful: `(p, a) ↦ p` and `(q, a) ↦ q/2` are one morphism of `Para(Smooth)` and two of theirs. Not an error in the 2021 paper, which only uses `Para(C)` abstractly. | `Bridges.fstToPara_not_faithful` | [STATUS](../LeanInterp/CategoricalCybernetics/STATUS.md) |
 
 ## Dynamic programming and optics
 

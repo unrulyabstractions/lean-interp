@@ -1,0 +1,352 @@
+% Chapter: categorical-cybernetics. Covers LeanInterp/CategoricalCybernetics/ and Bridges/CategoricalCybernetics*.lean.
+\chapter{Categorical cybernetics}\label{ch:categorical-cybernetics}
+
+\providecommand{\Para}{\cat{Para}}
+\providecommand{\Lens}{\cat{Lens}}
+\providecommand{\Smooth}{\cat{Smooth}}
+\providecommand{\Optic}{\cat{Optic}}
+\providecommand{\act}{\mathbin{\bullet}}          % the action of a parameter on an object
+\providecommand{\RD}[1]{R[#1]}                     % reverse derivative
+\providecommand{\grad}{\nabla}
+\setlength{\emergencystretch}{3em}
+
+Capucci, Gavranovi\'c, Hedges and Rischel propose one construction for processes that talk to their environment in both directions and also to a controller.
+The controller is an optimiser such as gradient descent in one example, and a group of game-theoretic agents in another.
+The construction has two ingredients.
+The first is $\Para$, which hides parameters inside a morphism.
+The second is $\Optic$, which adds a backward pass.
+Applying the first to the second gives parametrised optics.
+The hard part is to show that the examples from earlier chapters are instances, with composition preserved.
+This chapter formalizes the general $\Para$ on an action of a monoidal category, concrete optics and lenses, open games with a Prisoner's Dilemma, and the comparison maps from \cref{ch:gradient-learning,ch:value-iteration-optics}.
+
+\section{Para on an actegory}\label{sec:cc-para}
+
+\leanfile{CategoricalCybernetics/Para.lean}
+
+A monoidal category $\mathcal M$ of parameters \textbf{acts} on a category $\mathcal C$ when every parameter $m$ and object $X$ give an object $m\act X$.
+The action comes with isomorphisms $(n\otimes m)\act X\cong n\act(m\act X)$ and $I\act X\cong X$ that satisfy coherence laws.
+The paper calls $\mathcal C$ an $\mathcal M$-\textbf{actegory} (Definition 1).
+We use Mathlib's left action of a monoidal category and do not assume $\mathcal M$ is strict.
+
+\begin{definition}[$\Para$; Definition 2 of Capucci et al.]\label{def:cc-para}
+A \textbf{parametrised morphism} $X\to Y$ is a parameter $m\in\mathcal M$ and a morphism $\varphi:m\act X\to Y$ of $\mathcal C$.
+The \textbf{identity} on $X$ has the unit parameter and the unitor.
+For $\varphi:X\to Y$ with parameter $m$ and $\psi:Y\to Z$ with parameter $n$, the \textbf{composite} has parameter $n\otimes m$ and map
+\[
+  (n\otimes m)\act X\;\to\; n\act(m\act X)\;\xrightarrow{\,n\act\varphi\,}\; n\act Y\;\xrightarrow{\,\psi\,}\; Z .
+\]
+A \textbf{2-cell} $\varphi\Rightarrow\varphi'$ is a map $r:m'\to m$ of parameters with $(r\act X);\varphi=\varphi'$.
+Its parameter map runs backwards.
+\lean{CategoricalCybernetics.ParaHom}
+\lean{CategoricalCybernetics.ParaHom.id}
+\lean{CategoricalCybernetics.ParaHom.comp}
+\lean{CategoricalCybernetics.ParaHom.Cell}
+\end{definition}
+
+Two 2-cells compose vertically by composing their parameter maps in the opposite order.
+They compose horizontally by tensoring the parameter maps.
+Both compositions are well defined and satisfy the interchange law.
+\lean{CategoricalCybernetics.ParaHom.Cell.vcomp}
+\lean{CategoricalCybernetics.ParaHom.Cell.hcomp}
+\lean{CategoricalCybernetics.ParaHom.Cell.hcomp_vcomp}
+
+\begin{definition}[Reparametrisation; Remark 3]\label{def:cc-reparam}
+Given $\varphi:m\act X\to Y$ and $r:m'\to m$, the \textbf{reparametrisation} $r_*\varphi$ has parameter $m'$ and map $(r\act X);\varphi$.
+The map $r$ is a 2-cell $\varphi\Rightarrow r_*\varphi$.
+\lean{CategoricalCybernetics.ParaHom.reparam}
+\lean{CategoricalCybernetics.ParaHom.reparamCell}
+\end{definition}
+
+\begin{proposition}[Reparametrise, then compose]\label{prop:cc-reparam-comp}
+For $r:m'\to m$ and $s:n'\to n$ we have $(r_*\varphi)\,;\,(s_*\psi)=(s\otimes r)_*(\varphi\,;\,\psi)$.
+\lean{CategoricalCybernetics.ParaHom.reparam_comp}
+\end{proposition}
+
+\begin{theorem}[Laws of $\Para$ up to isomorphism of parameters]\label{thm:cc-para-laws}
+Composition is associative and unital up to an invertible 2-cell, namely an isomorphism of parameters.
+Composition respects this relation.
+Identifying cells related by it gives a category, with the objects of $\mathcal C$.
+\emph{Proof idea.}
+The associator of $\mathcal M$ is the isomorphism of parameters.
+The pentagon axiom of the action shows that the two maps agree, and the unit laws follow from the two unitor axioms.
+\lean{CategoricalCybernetics.ParaHom.comp_assoc}
+\lean{CategoricalCybernetics.ParaHom.id_comp}
+\lean{CategoricalCybernetics.ParaHom.comp_id}
+\lean{CategoricalCybernetics.ParaHom.comp_congr}
+\lean{CategoricalCybernetics.Para.instCategory}
+\end{theorem}
+
+\begin{openproblem}[$\Para$ is a bicategory; Definition 2]\label{op:cc-bicategory}
+The paper calls $\Para(\mathcal C)$ a bicategory.
+We build the hom-categories of 2-cells and prove interchange.
+We do not build the Mathlib bicategory instance, which needs the pentagon and triangle laws for the associator 2-cells.
+The statement is the proposition \texttt{ParaIsBicategory}.
+\lean{CategoricalCybernetics.ParaHom.instCategory}
+\lean{CategoricalCybernetics.ParaIsBicategory}
+\end{openproblem}
+
+\begin{openproblem}[Further structure of $\Para$]\label{op:cc-monad}
+We do not formalize that $\Para$ is a monad on actegories (Proposition 5), or the symmetric monoidal structure on $\Para(\mathcal C)$ with the interchanger of Definition 6 (Section 2.1, Remark 7).
+\end{openproblem}
+
+\section{Lenses and optics}\label{sec:cc-optic}
+
+\leanfile{CategoricalCybernetics/Optic.lean}
+
+An \textbf{optic} $(X,X')\leftrightarrows(Y,Y')$ runs forward from $X$ to $Y$ and backward from $Y'$ to $X'$.
+The forward pass saves a residual $m$ that the backward pass reads.
+The paper defines optics by a coend over the residual (Definition 8).
+Concretely, an optic is a triple $(m,v,u)$ with $v:X\to m\times Y$ and $u:m\times Y'\to X'$.
+Two triples agree when a map of residuals slides one into the other.
+
+\begin{definition}[Lens and optic of sets; Definition 8 and Remark 9]\label{def:cc-optic}
+A \textbf{lens} is a pair $(\mathrm{get}:X\to Y,\ \mathrm{put}:X\times Y'\to X')$.
+The composite of $\ell$ and $\ell'$ has $\mathrm{get}=\mathrm{get}'\comp\mathrm{get}$ and $\mathrm{put}(x,z')=\mathrm{put}(x,\mathrm{put}'(\mathrm{get}\,x,z'))$.
+An \textbf{optic} $(m,v,u)$ composes by pairing residuals.
+\textbf{Sliding} relates $(m,v,f^*u)$ and $(m',f_*v,u)$ for $f:m\to m'$.
+\lean{CategoricalCybernetics.Lens}
+\lean{CategoricalCybernetics.Lens.comp}
+\lean{CategoricalCybernetics.Optic}
+\lean{CategoricalCybernetics.Optic.comp}
+\lean{CategoricalCybernetics.Optic.Sliding}
+\end{definition}
+
+\begin{theorem}[$\Lens(\Set)=\Optic_\times(\Set)$; Remark 9]\label{thm:cc-optic-lens}
+Optics of sets modulo sliding are the same as lenses.
+Forgetting the residual preserves composition.
+\emph{Proof idea.}
+The lens of an optic reads the backward map at the saved residual.
+The optic of a lens uses the input as residual, and it slides to any optic with the same lens along the residual the forward pass saves.
+\lean{CategoricalCybernetics.Optic.equivLens}
+\lean{CategoricalCybernetics.Optic.toLens_comp}
+\lean{CategoricalCybernetics.Optic.equiv_toOptic_toLens}
+\end{theorem}
+
+A \textbf{costate} $k:Y\to Y'$ closes the backward pass.
+The lens $(\mathrm{get},\mathrm{put})$ closed by $k$ is $x\mapsto\mathrm{put}(x,k(\mathrm{get}\,x))$.
+Closing a composite closes the second lens first.
+This is the continuation functor of \cref{ch:value-iteration-optics}.
+\lean{CategoricalCybernetics.Lens.costate}
+\lean{CategoricalCybernetics.Lens.costate_comp}
+
+\section{Parametrised lenses and open learners}\label{sec:cc-learner}
+
+\leanfile{CategoricalCybernetics/ParaLens.lean}
+
+A \textbf{parametrised lens} is a cell of $\Para(\Lens)$.
+Its parameter is a pair $(P,Q)$: values flow forward in $P$ and changes flow backward in $Q$.
+It has a forward map $P\times X\to Y$ and a backward map $P\times X\times Y'\to Q\times X'$.
+The backward map returns a change of the parameter and a change of the input.
+
+\begin{definition}[Parametrised lens and controller]\label{def:cc-paralens}
+The composite of two parametrised lenses has parameter port $(P'\times P,\,Q'\times Q)$.
+The backward pass of the second lens runs first and hands its input change to the first.
+A \textbf{controller} is a lens $r:(R,R')\leftrightarrows(P,Q)$.
+\textbf{Reparametrising} along $r$ gives a cell with port $(R,R')$, forward map $\rho\mapsto\varphi(r_{\mathrm{get}}\rho,-)$, and the parameter change passed through $r_{\mathrm{put}}$.
+Reparametrising twice is reparametrising along the composite controller.
+\lean{CategoricalCybernetics.ParaLens}
+\lean{CategoricalCybernetics.ParaLens.comp}
+\lean{CategoricalCybernetics.ParaLens.reparam}
+\lean{CategoricalCybernetics.ParaLens.reparam_reparam}
+\end{definition}
+
+\begin{definition}[Gradient descent; Construction 11]\label{def:cc-gd}
+Let $V$ be a real vector space and $\alpha\in\R$.
+The lens $\mathrm{gd}_\alpha:(V,V)\leftrightarrows(V,V)$ has $\mathrm{get}=\id$ and $\mathrm{put}(p,\Delta p)=p-\alpha\Delta p$.
+The \textbf{learner} of a model $\varphi$ is its reparametrisation along $\mathrm{gd}_\alpha$.
+Negative $\alpha$ gives gradient ascent.
+\lean{CategoricalCybernetics.gradientDescent}
+\lean{CategoricalCybernetics.ParaLens.learner}
+\end{definition}
+
+\begin{proposition}[The learner]\label{prop:cc-learner}
+The learner has the forward map of the model.
+Its parameter update is $p\mapsto p-\alpha\Delta p$, where $\Delta p$ is the parameter change that the model reports.
+Its input change is the model's.
+Ascent with rate $\alpha$ adds $\alpha\Delta p$.
+\lean{CategoricalCybernetics.ParaLens.learner_get}
+\lean{CategoricalCybernetics.ParaLens.learner_put_fst}
+\lean{CategoricalCybernetics.ParaLens.learner_put_snd}
+\lean{CategoricalCybernetics.ParaLens.learner_neg_put_fst}
+\end{proposition}
+
+\begin{example}[A worked step]\label{ex:cc-neuron}
+The neuron $y=px$ has backward map $(p,x,y')\mapsto(xy',\,py')$.
+With $p=1$, $x=2$, $y'=3$ and rate $\tfrac12$, the learner outputs $2$, moves the weight to $1-\tfrac12\cdot6=-2$, and passes the change $3$ to the previous layer.
+\lean{CategoricalCybernetics.scalarNeuron_step}
+\end{example}
+
+The weight-tying construction and the GAN of Figure 7 use tensor products of cells and the copy map.
+We do not formalize them.
+
+\section{Selection relations and open games}\label{sec:cc-games}
+
+\leanfile{CategoricalCybernetics/OpenGames.lean}
+
+A \textbf{selection relation} on moves $X$ with outcomes $R$ is a set of pairs $(x,k)$ with $k:X\to R$.
+The pair is in the relation when the agent is happy with $x$ in the context $k$.
+The relation $\mathrm{argmax}$ contains $(x,k)$ when $k(x)\ge k(x')$ for all $x'$ (Example 13).
+
+\begin{definition}[Functor $S$, Nash product; Definition 12 and Proposition 14]\label{def:cc-sel}
+For a lens $\ell:(X,X')\leftrightarrows(Y,Y')$ and a relation $\varepsilon$ on $(X,X')$, the relation $S(\ell)\varepsilon$ contains $(y,k)$ when some $x$ has $\mathrm{get}\,x=y$ and $(x,\ell_k)\in\varepsilon$, where $\ell_k$ is $\ell$ closed by $k$.
+The \textbf{Nash product} $\varepsilon\boxtimes\delta$ contains $((x,y),k)$ when $(x,k(-,y)_1)\in\varepsilon$ and $(y,k(x,-)_2)\in\delta$.
+\lean{CategoricalCybernetics.SelRel}
+\lean{CategoricalCybernetics.SelRel.argmax}
+\lean{CategoricalCybernetics.SelRel.map}
+\lean{CategoricalCybernetics.SelRel.nash}
+\end{definition}
+
+\begin{theorem}[$S$ is a functor, and $\boxtimes$ is natural]\label{thm:cc-sel}
+$S$ preserves composition and identities.
+The Nash product commutes with pushing forward: $S(\ell\otimes m)(\varepsilon\boxtimes\delta)=S(\ell)\varepsilon\boxtimes S(m)\delta$.
+\emph{Proof idea.}
+The paper says that existential quantifiers commute.
+For lenses of sets the two sides unfold to the same pair of witnesses.
+\lean{CategoricalCybernetics.SelRel.map_comp}
+\lean{CategoricalCybernetics.SelRel.map_id}
+\lean{CategoricalCybernetics.SelRel.nash_map}
+\end{theorem}
+
+\begin{openproblem}[Remaining laws of the Nash product]\label{op:cc-nash}
+We do not prove associativity, unit and commutativity of $\boxtimes$, the Grothendieck category of selection relations (Definition 16), or the strong monoidal functor from $\Para(\Lens(\Set))$ with selection relations to open games.
+\end{openproblem}
+
+\begin{definition}[Open game and equilibria; Section 6]\label{def:cc-game}
+An \textbf{open game} is a parametrised lens with parameter port $(\Omega,\Omega')$ and a selection relation $\varepsilon$ on the strategy profiles.
+The forward map is the \textbf{play}, the first component of the backward map is the \textbf{utility}, and the second is the \textbf{coplay}.
+For a history $h$ and a continuation $k$, the \textbf{equilibria} are $\{\omega\mid(\omega,K_{h,k})\in\varepsilon\}$, where $K_{h,k}(\omega)$ is the utility at $\omega$ after play and the continuation.
+\lean{CategoricalCybernetics.OpenGame}
+\lean{CategoricalCybernetics.OpenGame.equilibria}
+\end{definition}
+
+\begin{proposition}[Pull back or push forward]\label{prop:cc-pull-push}
+Reparametrising a game along $r$ and keeping a relation $\varepsilon$ gives equilibria $E$.
+The original game with $S(r)\varepsilon$ has equilibria $r_{\mathrm{get}}(E)$.
+The two are the same up to the image of $r_{\mathrm{get}}$.
+\lean{CategoricalCybernetics.OpenGame.equilibria_withSel_map}
+\end{proposition}
+
+\begin{example}[One decision]\label{ex:cc-decision}
+A player observes $x\in X$, picks $y\in Y$ with a strategy $f:X\to Y$, and receives a real payoff.
+With the relation $\mathrm{argmax}$, the equilibria after history $h$ and context $k$ are the strategies with $k(f'(h))\le k(f(h))$ for all $f'$.
+\lean{CategoricalCybernetics.decision}
+\lean{CategoricalCybernetics.decision_equilibria}
+\end{example}
+
+\section{Prisoner's Dilemma}\label{sec:cc-pd}
+
+\leanfile{CategoricalCybernetics/PrisonersDilemma.lean}
+
+Two players choose to cooperate $C$ or defect $D$.
+Mutual cooperation pays $(3,3)$, mutual defection $(1,1)$, and a lone defector gets $5$ against $0$.
+
+\begin{theorem}[Nash equilibrium; Example 15]\label{thm:cc-pd-nash}
+The game with the Nash product of two maximisers has the unique equilibrium $(D,D)$.
+\lean{CategoricalCybernetics.pdGame}
+\lean{CategoricalCybernetics.pdGame_equilibria}
+\end{theorem}
+
+\begin{theorem}[One agent, two decisions; Figure 8b]\label{thm:cc-pd-hicks}
+Pull the payoff back along the lens that adds the two payoffs and couple it to $\mathrm{argmax}$.
+The unique equilibrium is $(C,C)$.
+Pushing $\mathrm{argmax}$ forward along the same lens gives the same solution.
+Mutual cooperation is not a Nash equilibrium, so the two games differ.
+\lean{CategoricalCybernetics.pdHicks}
+\lean{CategoricalCybernetics.pdHicks_equilibria}
+\lean{CategoricalCybernetics.pdHicks_pushforward}
+\lean{CategoricalCybernetics.pdHicks_ne_nash}
+\end{theorem}
+
+\section{The earlier chapters as instances}\label{sec:cc-bridges}
+
+\leanfiles{Bridges/CategoricalCyberneticsParaCell.lean, Bridges/CategoricalCyberneticsParaMap.lean}
+
+\begin{theorem}[Cruttwell's $\Para(\mathcal M)$ is $\Para$ of the self-action]\label{thm:cc-paracell}
+A monoidal category acts on itself by its tensor product.
+For this action, the construction of \cref{ch:gradient-learning} and \cref{def:cc-para} have the same cells, composition, identities, equivalence and reparametrisation.
+The agreement is definitional, so every law above holds for the earlier construction.
+\lean{Bridges.toParaHom}
+\lean{Bridges.toParaHom_comp}
+\lean{Bridges.toParaHom_id}
+\lean{Bridges.toParaHom_equiv_iff}
+\lean{Bridges.toParaHom_reparam}
+\end{theorem}
+
+\begin{theorem}[Fong et al.'s $\Para$ maps to $\Para(\Smooth)$]\label{thm:cc-fst}
+A parametrised function of Fong, Spivak and Tuyéras is a cell of $\Para(\Smooth)$.
+The composite of two functions has parameters $P\times Q$ with the first map first, and the general composite has $Q\otimes P$.
+The two cells differ by the swap of parameters, an isometry.
+So the assignment is a functor from their $\Para$, which identifies cells up to isometry, to the general $\Para$, which identifies cells up to any isomorphism.
+\lean{Bridges.paraMapToHom_comp}
+\lean{Bridges.paraMapToHom_equiv}
+\lean{Bridges.fstToPara}
+\end{theorem}
+
+\begin{counterexample}[The comparison is not faithful]\label{cex:cc-faithful}
+The cells $(p,a)\mapsto p$ and $(q,a)\mapsto q/2$ of the line are related by the isomorphism $p\mapsto2p$.
+They are the same morphism of $\Para(\Smooth)$.
+They are different morphisms in the category of Fong et al., because equality there would make their gradient-descent learners equivalent, and they are not.
+This is the discrepancy that Cruttwell et al.\ point out in their Section 6.
+\lean{Bridges.identityParam_equiv_halvedParam}
+\lean{Bridges.fstToPara_not_faithful}
+\end{counterexample}
+
+\leanfile{Bridges/CategoricalCyberneticsLearner.lean}
+
+\begin{theorem}[Lenses of Cruttwell et al.]\label{thm:cc-lens}
+A parametrised lens of sets is a cell of $\Para$ for the self-action of $\Lens(\Set)$ from \cref{ch:gradient-learning}.
+Composition, identities and reparametrisation agree, and so does composition of lenses.
+\lean{Bridges.paraLensToHom}
+\lean{Bridges.paraLensToHom_comp}
+\lean{Bridges.paraLensToHom_id}
+\lean{Bridges.paraLensToHom_reparam}
+\lean{Bridges.lensToHom_comp}
+\end{theorem}
+
+\begin{theorem}[The learner of Cruttwell et al. is gradient descent as a controller]\label{thm:cc-learner-cruttwell}
+For a smooth parametrised map $f$, the put map of $(G\otimes1);\RD{f}$, the reparametrisation of $\Para(R)(f)$ by the update lens, equals the put map of the reverse derivative lens of $f$ reparametrised along $\mathrm{gd}_{-1}$.
+\lean{Bridges.rdParaLens}
+\lean{Bridges.learner_eq_reparam_paraR}
+\end{theorem}
+
+\leanfile{Bridges/CategoricalCyberneticsFSTLearner.lean}
+
+\begin{theorem}[The learner of Fong et al. is the same controlled cell]\label{thm:cc-learner-fst}
+Let $I:P\times A\to B$ be a smooth parametrised map and $e$ an error function.
+The gradient of $(p,a)\mapsto e(I(p,a),b)$ is $\RD{I}(p,a,\grad_y e(I(p,a),b))$.
+So the update of the gradient-descent learner of Fong et al.\ is the update of $\RD{I}$ reparametrised along $\mathrm{gd}_\varepsilon$ and fed the loss gradient.
+Their request is the input change of the same cell, translated by the inverse of the error gradient that the paper chooses.
+\emph{Proof idea.}
+The gradient of a composite is the adjoint derivative applied to the gradient.
+The gradient on a product is the pair of partial gradients.
+\lean{Bridges.gradient_comp_adjoint}
+\lean{Bridges.gradient_error_eq_reverse}
+\lean{Bridges.fst_update_eq}
+\lean{Bridges.fst_request_eq}
+\end{theorem}
+
+This proves the comparison cell by cell.
+That the two assignments agree as functors on all of $\Para$ is not formalized.
+
+\leanfile{Bridges/CategoricalCyberneticsValueIteration.lean}
+
+\begin{theorem}[The lenses of value iteration]\label{thm:cc-vio}
+The concrete lens of \cref{ch:value-iteration-optics} is the lens of \cref{def:cc-optic}.
+Composition, identity and closing by a costate agree.
+The Bellman backup of a deterministic policy, the composite of the policy lens and the transition lens, closes to the value improvement $s\mapsto U(s,\pi s)+\beta V(f(s,\pi s))$.
+A lens $(P\times X,X')\leftrightarrows(Y,Y')$ is a parametrised lens with parameter port $(P,1)$.
+\lean{Bridges.lensEquiv}
+\lean{Bridges.toCC_comp}
+\lean{Bridges.toCC_costate}
+\lean{Bridges.bellman_costate}
+\lean{Bridges.tdParaLensEquiv}
+\end{theorem}
+
+\begin{remark}[Two analogies]\label{rem:cc-analogies}
+The stochastic optics of \cref{ch:value-iteration-optics} have the shape of $\Optic$: the residual of a composite is a pair, and the backward maps compose in reverse.
+They are mixed optics whose forward pass lies in the Kleisli category of the distribution monad, so they are not optics of sets and no comparison map preserves composition.
+The Bayesian lenses of \cref{ch:bayesian-lenses} have the same two-way shape.
+Their backward map is indexed by a prior, not by the input, and it returns channels, not points.
+Composition $\pi\mapsto d^\dagger_{c\circ\pi}\,;\,c^\dagger_\pi$ is lens composition with the prior in place of the input.
+We record both as analogies.
+\end{remark}
