@@ -315,8 +315,6 @@ The function $V(q)=1-q(y_0)$ is a Lyapunov function in the sense of Ames et al.\
 \lean{LeanInterp.Bridges.xeno_discreteLyapunov}
 \end{theorem}
 
-Composing with the bridge between the two Lyapunov theories, the point mass is also Lyapunov stable in the functorial sense of Wang.
-\lean{LeanInterp.Bridges.xeno_wang_stable}
 We prove this for a unique maximizer, where the equilibrium is a point.
 For a larger argmax set the equilibrium is a set, and the pointwise definition does not apply.
 
@@ -360,7 +358,7 @@ We do not prove a theorem that connects the two.
 \Cref{op:bd-textdefault} is the one open statement in the Lean code.
 Four extensions are not started.
 The categorical Lyapunov function of \cref{thm:bd-catlyap} needs a set equilibrium for a non-unique argmax set.
-We use the functorial dynamics folder only for Lyapunov stability, and we do not state the filtration as a functor.
+The functorial dynamics folder has landed, but its stability statement for an Ames Lyapunov function covers only the sublevel filter of that function, so we do not use it. We restate stability of the point mass once its comparison with metric neighbourhoods lands.
 Kalai et al.\ have no file, so the validity indicator has no instance.
 The link of \cref{thm:bd-alteration} to Geiger et al.\ remains an analogy.
 

@@ -1,6 +1,5 @@
 import LeanInterp.BehaviorDynamics.Xeno
 import LeanInterp.CategoricalLyapunov.Discrete
-import LeanInterp.Bridges.FunctorialDynamicsLyapunov
 import Mathlib.Analysis.Normed.Lp.PiLp
 
 /-!
@@ -21,9 +20,6 @@ maximizer `y₀`. The map `F` is one round of tilting.
 * `tiltMap_pointMass`: the point mass is an equilibrium.
 * `xeno_discreteLyapunov`: **`V` is a `DiscreteLyapunov` function of `tiltMap` at `pointMass`,**
   with both squeezing isomorphisms equal to halving.
-
-* `xeno_wang_stable`: the same `V` gives Wang's functorial Lyapunov stability of the invariant
-  state, by `FunctorialDynamicsLyapunov.ames_lyapunov_wang_stable`.
 
 We prove this for a unique maximizer, where the equilibrium is a point. For a larger argmax set the
 equilibrium is a set, and the pointwise definition of `Discrete.lean` does not apply.
@@ -126,15 +122,5 @@ theorem xeno_discreteLyapunov (hmax : ∀ y, y ≠ y₀ → r y < r y₀) (ht : 
     unfold lyapunovNN
     refine Real.toNNReal_le_toNNReal ?_
     simpa only [tiltMap, WithLp.ofLp_toLp] using hle
-
-/-- **Wang stability of the point mass.** Composing `xeno_discreteLyapunov` with the bridge of
-`FunctorialDynamicsLyapunov`, the point mass on the unique maximizer is a Lyapunov stable
-invariant state of iterated tilting in Wang's functorial sense. -/
-theorem xeno_wang_stable (hmax : ∀ y, y ≠ y₀ → r y < r y₀) (ht : 0 ≤ t) :
-    FunctorialDynamics.LyapunovStable
-      (FunctorialDynamicsLyapunov.lyapunovFilter (tiltMap_pointMass r t y₀)
-        (xeno_discreteLyapunov hmax ht)) :=
-  FunctorialDynamicsLyapunov.ames_lyapunov_wang_stable (tiltMap_pointMass r t y₀)
-    (xeno_discreteLyapunov hmax ht)
 
 end LeanInterp.Bridges

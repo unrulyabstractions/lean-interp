@@ -57,7 +57,6 @@ All rows are proved (no `sorry`, standard axioms only) unless marked open.
 | Reward rescaled to `[0,1]`; RLHF shift of the rescaled mean reward | `rescaledReward`, `rlhf_rescaledReward_shift_le` | proved |
 | Membership indicator of a `LearningInTheLimit` language; probability shift and forking mass | `membershipBehavior`, `membership_probability_shift_le`, `membership_forking_mass` | proved |
 | `V` is a `DiscreteLyapunov` function of the tilt map on the simplex with the `ℓ¹` metric, at the point mass on a unique maximizer | `xeno_discreteLyapunov`, `tiltMap_pointMass`, `dist_pointMass` | proved (`Bridges/BehaviorDynamicsLyapunov.lean`) |
-| The same `V` gives Wang's functorial Lyapunov stability of the point mass (`FunctorialDynamics`) | `xeno_wang_stable` | proved, via `FunctorialDynamicsLyapunov.ames_lyapunov_wang_stable` |
 | Kalai et al. "Is-It-Valid" indicator | none | not in the library; any indicator is a `membershipBehavior` |
 
 ## Open
@@ -70,7 +69,8 @@ All rows are proved (no `sorry`, standard axioms only) unless marked open.
 * Theorem 4 under the whole-simplex reading: only a tilt with `t ≥ 0` is covered.
 * Link of Theorem 5 to `CausalAbstraction/Approximate.lean`: Geiger et al. grade an abstraction by
   a similarity score (Definition 41), not by total variation. This is an analogy, not a theorem.
-* Next step, functorial dynamics: `FunctorialDynamics/` has landed. We use only its Lyapunov
-  stability, through the Ames bridge. The prefix filtration and the conditional-expectation
-  process as a functor from the prefix poset are not stated.
+* Next step, functorial dynamics: `FunctorialDynamics/` has landed. Its bridge from Ames Lyapunov
+  functions gives stability only for the filter of the function's own sublevel sets, which is
+  nearly vacuous. Once its ball lemmas (`sublevel_contains_ball`, `sublevel_inside_ball`) are on
+  main, restate stability of the point mass for the metric neighbourhoods. Not stated here.
 * The categorical Lyapunov notion has landed. It is used for the unique-maximizer case above.
