@@ -13,7 +13,8 @@ thesis.
 ## How to read this formalization
 
 Start with `Inversion.lean` (Bayesian inversion), then `Composition.lean` (the main theorem), then
-`Lens.lean` (the lens categories). `Examples.lean` is a noisy channel on `Bool`.
+`Lens.lean` (the lens categories) and `Games.lean` (the relative-entropy loss). `Examples.lean` is a
+noisy channel on `Bool`.
 
 ## Encoding choices
 
@@ -51,6 +52,17 @@ Start with `Inversion.lean` (Bayesian inversion), then `Composition.lean` (the m
 | Rem. 4.3.16: strong equivalence; same forward channel implies it | `ExactLens.StronglyEquiv`, `ExactLens.stronglyEquiv_of_fwd_eq` | `Lens.lean` | proved |
 | Rem. 4.3.17: in finite support, inversions are equal over the support | `IsInversion.almostEq` (the equality is on the support) | `Inversion.lean` | proved |
 
+## Thesis, Chapter 5 (statistical games), the relative-entropy case
+
+| Item | Lean name | File | Status |
+|---|---|---|---|
+| Sec. 5.3.3.1: relative-entropy loss of an approximate inversion, `E_y KL(c†_π(y) ‖ b(y))` | `inferenceLoss`, `posteriorLoss` | `Games.lean` | defined, on finite types |
+| Gibbs' inequality for the loss | `inferenceLoss_nonneg` | `Games.lean` | proved, assuming `b` has full support (our hypothesis, needed by `klDiv`) |
+| The loss is zero at an exact inversion | `inferenceLoss_eq_zero_of_isInversion`, `inferenceLoss_eq_zero_of_almostEq` | `Games.lean` | proved |
+| The loss is zero only at the exact inversion, up to almost-equality | `inferenceLoss_eq_zero_iff`, `almostEq_of_inferenceLoss_eq_zero` | `Games.lean` | proved, `b` of full support |
+| Sec. 5.1: chain rule for relative entropy when the marginals agree: the loss is the KL divergence of the true joint from the approximate joint | `trueJoint`, `approxJoint`, `inferenceLoss_eq_klDiv_joint` | `Games.lean` | proved |
+| Sec. 5.1: the loss of a composite is bounded by the sum of the losses | `ChainRuleBound` | `Games.lean` | open (stated as a `Prop`; needs data processing for KL, absent from `Common/Information.lean`) |
+
 ### Sanity instances
 
 | Statement | Lean name | File |
@@ -58,6 +70,7 @@ Start with `Inversion.lean` (Bayesian inversion), then `Composition.lean` (the m
 | Two distinct inversions exist, so almost-equality cannot be improved to equality | `not_unique_example` | `Composition.lean` |
 | Noisy channel on `Bool` with a fair prior: posterior is `3/4`, not the prior | `noisy_posterior`, `noisy_posterior_ne_prior` | `Examples.lean` |
 | Theorem 4.3.14 on `noisy ≫ noisy`, equal at every observation | `noisy_comp_two_step` | `Examples.lean` |
+| The loss is zero at the exact inversion and positive at a wrong one of full support | `noisy_exact_loss`, `ignoreObservation_loss_pos` | `Examples.lean` |
 
 ## Not formalized
 
@@ -69,7 +82,7 @@ Start with `Inversion.lean` (Bayesian inversion), then `Composition.lean` (the m
 | Smithe 2020 Def. 4.3, Prop. 4.2, Def. 4.7: optic form via coends and the Yoneda embedding; mixed lenses | The Grothendieck form (above) is the thesis's own Definition 4.3.8. Not formalized. |
 | Prop. 4.3.11, Rem. 4.3.18: the monoidal structure of `BayesLens`, and non-monoidality of `†` | Not formalized. |
 | Def. 4.3.19, Prop. 4.3.20 (Smithe 2020 Sec. 6): lens laws (GetPut and others) | Not formalized. |
-| Ch. 5 (statistical games, copy-composition, free energy, Laplace) | See `Games.lean` if present; the chain rule for relative entropy, lax sections, copy-composition and Laplace approximations are not formalized. |
+| Ch. 5 except the relative-entropy case above: monoidal and coparameterized games, copy-composition, lax sections, maximum likelihood, free energy, Laplace approximation | Needs fibrations of games, bicategories and Gaussian channels. Not formalized. |
 | Ch. 6 (open dynamical systems, coalgebra, cilia) | Different subject (dynamics, polynomial functors). Out of scope. |
 | Ch. 7 (approximate inference doctrines, predictive coding, Hebb–Laplace) | Builds on Ch. 5 and Gaussian channels. Out of scope. |
 | Ch. 8, Appendix A | Future directions and multicategory background. Out of scope. |
