@@ -96,6 +96,7 @@ def Schedule.HasShape (P : ℕ → ℕ) (L : Set TreeString) : Prop :=
 def Schedule.collection : Set (Set TreeString) :=
   {L | ∃ P, sch.IsRay P ∧ sch.HasShape P L}
 
+/-- Every `q k` is at least `1`, since `1 ≤ p k ≤ q k`. -/
 theorem Schedule.one_le_q (k : ℕ) : 1 ≤ sch.q k := (sch.one_le_p k).trans (sch.p_le_q k)
 
 /-- The pool size is the `A` part, `2 q k`, plus the `B` part, `q k - p k + 1`. -/
@@ -190,7 +191,7 @@ theorem Schedule.explicitLanguage_mem : sch.explicitLanguage ∈ sch.collection 
       · intro h; exact ⟨by omega, Or.inl h⟩
     rw [this]; simp
 
-/-- Every language in `C_β` contains a string at every depth, hence is infinite. -/
+/-- The explicit language `explicitLanguage` contains a string at every depth, hence is infinite. -/
 theorem Schedule.explicitLanguage_infinite : sch.explicitLanguage.Infinite := by
   have hinj : Function.Injective
       (fun k : ℕ => ((pathPrefix (fun _ => 0) k, 2 * sch.q k) : TreeString)) := by

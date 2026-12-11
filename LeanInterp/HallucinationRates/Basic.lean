@@ -17,6 +17,11 @@ infinitely many wrong steps, as long as they are sparse.
 
 ## Conventions
 
+`U` is the universe. Its elements are called strings, and a language is a set of strings. A wrong
+step is also called an error or a hallucination. `atTop` means as `t → ∞`. At `t = 0` the error
+fraction divides by zero, which Lean reads as `0`. The paper writes `V` for the set of correct
+steps and `W_t` for the wrong steps among `1, …, t`.
+
 Time steps are `1, 2, 3, …`, as in the paper. The adversary's enumeration is `e : ℕ → U`, so the
 paper's `x_t` is `e (t - 1)`. After `t` examples the generator sees the list
 `prefixList e t = [e 0, …, e (t-1)]` and outputs `z_t`. A generator is a function from lists to
@@ -29,12 +34,12 @@ strings whose output is never an earlier example (Definition 2.1).
 * `Correct K e G t`: the output at step `t` is a correct unseen string of `K`.
 * `errorCount K e G t`: the number `|W_t|` of wrong steps up to time `t`.
 * `Generator.RateAtMost G C β`: `G` `β`-generates in the limit for `C` (Definition 2.4), with the
-  literal `limsup`.
+  `limsup`, as in the paper.
 * `BetaGeneratable C β`: some generator `β`-generates `C`.
 * `Generator.FiniteError`, `GeneratableFiniteError`: the Kleinberg-Mullainathan notion
   (Definition 2.2).
 * `rateAtMost_iff`: the `limsup` condition unfolded to an explicit `ε`-bound.
-* `betaGeneratable_of_finiteError`: finite error gives rate `0`, hence every rate.
+* `betaGeneratable_of_finiteError`: finite error gives rate `0`, hence every rate `β ≥ 0`.
 -/
 
 open Filter
@@ -46,8 +51,9 @@ variable {U : Type*}
 /-! ### Enumerations and generators -/
 
 /-- `e` is an **enumeration** of the language `K`: it lists every string of `K` and no other, and
-it never repeats a string. The paper forces the adversary to show a new string at every step,
-because repeated examples would let the adversary stall and inflate the error rate. -/
+it never repeats a string. Repeats are banned, since otherwise the adversary could stall and
+inflate the error rate. The adversary shows a new string at every step, so `K` is infinite. A
+finite language has no enumeration, and every statement about it holds vacuously. -/
 structure IsEnumeration (K : Set U) (e : ℕ → U) : Prop where
   /-- No string is shown twice. -/
   injective : Function.Injective e
@@ -75,8 +81,9 @@ structure Generator (U : Type*) where
 /-- The output of `G` at time `t` on the enumeration `e`: the paper's `z_t`. -/
 def Generator.outputAt (G : Generator U) (e : ℕ → U) (t : ℕ) : U := G.out (prefixList e t)
 
-/-- The step `t` is **correct** (the paper's `t ∈ V`): the output is a string of `K` that has not
-been shown yet. -/
+/-- The step `t` is **correct** (the paper's `t ∈ V`, where `V` is the set of correct steps): the
+output is a string of `K` that has not been shown yet. The second part always holds, by
+`out_notMem`. We keep it to match the paper's definition. -/
 def Correct (K : Set U) (e : ℕ → U) (G : Generator U) (t : ℕ) : Prop :=
   G.outputAt e t ∈ K ∧ G.outputAt e t ∉ seen e t
 
@@ -110,7 +117,7 @@ def GeneratableFiniteError (C : Set (Set U)) : Prop :=
 
 /-! ### The limsup unfolded -/
 
-/-- The error fraction is between `0` and `1`. -/
+/-- The error fraction is nonnegative. -/
 theorem errorFraction_nonneg (K : Set U) (e : ℕ → U) (G : Generator U) (t : ℕ) :
     0 ≤ errorFraction K e G t := by
   unfold errorFraction; positivity

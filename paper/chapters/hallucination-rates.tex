@@ -264,6 +264,7 @@ Sanity checks show that the adversary's target lies in $\mathcal C$ and that the
 \begin{openproblem}[Theorem 1.5]\label{op:hr-1-5}
 For every breadth $\alpha\in[0,\tfrac12]$ and rate $\beta\in(0,1]$ there is a collection that is $\beta$-generatable with lower density $\alpha$, not $\beta'$-generatable for any $\beta'<\beta$, and not $\gamma$-generatable with upper density above $\alpha$ for any $\gamma\le1$.
 We state this as a named claim.
+The statement requires that each language fills the order, with infinitely many ranks, since otherwise every upper density is zero.
 Its proof needs a variant of the tree of \cref{sec:hr-hierarchy} whose pools are split into bins, and an order built from a partition of $\mathbb N$ into sets of density $2\alpha$, $0$ and $1-2\alpha$ in which two strings may share a rank.
 \lean{HallucinationRates.BreadthHierarchy}
 \end{openproblem}
@@ -281,9 +282,10 @@ A \textbf{generator without repetitions} names a new string at every step on eve
 \end{definition}
 Steps and output strings are then in bijection, so the fraction of wrong steps equals the fraction of wrong strings among the outputs.
 \begin{proposition}
-Without repetitions, the number of wrong steps up to $t$ equals the number of distinct wrong output strings among the first $t$.
+Without repetitions, the number of wrong steps up to $t$ equals the number of distinct wrong output strings among the first $t$, which are the outputs outside $K$.
 \lean{HallucinationRates.outputAt_injOn}
 \lean{HallucinationRates.errorCount_eq_card_wrong}
+\lean{HallucinationRates.errorCount_eq_card_outputs_notMem}
 \end{proposition}
 
 \begin{openproblem}[Theorem 1.6]\label{op:hr-1-6}

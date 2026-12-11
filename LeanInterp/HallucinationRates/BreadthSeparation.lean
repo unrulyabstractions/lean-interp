@@ -176,10 +176,14 @@ Status: **stated, open.** The proof of the paper needs two ingredients that are 
 First, the tree collection `C_{β,α}` with bins of `q_i + 1` strings (Lemmas 3.8 to 3.10), a
 variant of the collection of Theorem 1.2. Second, an ordering of the universe built from a
 partition of `ℕ` into sets of upper and lower density `2α`, `0` and `1 - 2α`, in which two strings
-may share a rank. The definitions of this file already allow non-injective `rank`. -/
+may share a rank. The definitions of this file already allow non-injective `rank`.
+
+The clause `(rank '' K).Infinite` rules out a degenerate order. If a language had finitely many
+ranks, the `n`th string of `K` would be undefined for large `n` and every upper density would be
+`0`. In the paper's ordering the ranks of each language fill `ℕ`. -/
 def BreadthHierarchy : Prop :=
   ∀ α : ℝ, 0 ≤ α → α ≤ 1 / 2 → ∀ β : ℝ, 0 < β → β ≤ 1 →
-    ∃ (U : Type) (C : Set (Set U)) (rank : U → ℕ),
+    ∃ (U : Type) (C : Set (Set U)) (rank : U → ℕ), (∀ K ∈ C, (rank '' K).Infinite) ∧
       BetaGeneratableWithLower C rank β α ∧
       (∀ β' : ℝ, β' < β → ¬ BetaGeneratable C β') ∧
       (∀ α' γ : ℝ, α < α' → γ ≤ 1 → ¬ BetaGeneratableWithUpper C rank γ α')

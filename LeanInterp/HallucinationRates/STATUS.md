@@ -20,7 +20,7 @@ not proved), **sanity check**. Every file builds with no `sorry`, no new axiom a
 * In Theorem 1.2 the paper takes sequences with `p_i / q_i ≤ β` and `p_i / q_i → β`. A `Schedule`
   records this as `p k ≤ β q k` and the limit.
 * Shared code: none. `LearningInTheLimit` defines the same game for arbitrary presentations; the
-  bridge `Bridges/HallucinationRatesLearningInTheLimit.lean` relates the two.
+  bridge `Bridges/LearningInTheLimitHallucinationRates.lean` relates the two.
 
 ## Definitions (Section 2)
 
@@ -34,7 +34,8 @@ not proved), **sanity check**. Every file builds with no `sorry`, no new axiom a
 | Lemma 2.5 (correct fraction), in the `ε` form | `limsup_errorFraction_le_iff`, `rateAtMost_iff` | proved |
 | Finite error is rate `0` | `Generator.FiniteError.rateAtMost_zero`, `betaGeneratable_of_finiteError` | proved |
 | Definition 2.6, generation without repetitions | `Generator.NoRepeat`, `BetaGeneratableNoRep` | defined |
-| Without repetition, wrong steps are wrong strings | `outputAt_injOn`, `errorCount_eq_card_wrong` | proved |
+| Without repetition, wrong steps are wrong strings, and equal the output strings outside `K` | `outputAt_injOn`, `errorCount_eq_card_wrong`, `errorCount_eq_card_outputs_notMem` | proved |
+| `NoRepeat` asks for distinct outputs only on enumerations of languages of `C`, where the paper asks it on every input; only those inputs occur | `Generator.NoRepeat` | defined |
 
 ## Section 3, with repetitions
 
@@ -48,7 +49,7 @@ not proved), **sanity check**. Every file builds with no `sorry`, no new axiom a
 | Lemma 3.4, the generator for `C_β` has at most `β t` wrong steps at every time `t` (Lemma 3.6, counted by nodes) | `Hierarchy.Schedule.upperGenerator`, `Hierarchy.fiber_bound`, `Hierarchy.Schedule.errorCount_le`, `Hierarchy.Schedule.betaGeneratable` | proved |
 | Lemma 3.7, an adaptive stage adversary makes the last `p_i` steps of each stage wrong, so no `β' < β` works | `Hierarchy.not_correct_stage`, `Hierarchy.not_betaGeneratable_of_lt` | proved |
 | **Theorem 1.2**, strict hierarchy by rate, for every `β ∈ (0, 1]` | `Hierarchy.theorem_1_2` | proved |
-| Sequences `p_i`, `q_i` with `p_i / q_i ↑ β` exist for every `β ∈ (0, 1]` | `Hierarchy.exists_schedule` | proved |
+| Sequences `p_i`, `q_i` with `p_i ≤ β q_i` and `p_i / q_i → β` exist for every `β ∈ (0, 1]` | `Hierarchy.exists_schedule` | proved |
 | Sanity: `C_β` contains an explicit infinite language | `Hierarchy.Schedule.explicitLanguage_mem`, `Hierarchy.Schedule.explicitLanguage_infinite` | sanity check |
 | Sanity: `C₀` has infinite languages and is uncountable | `rayLanguage_infinite`, `rayLanguage_injective`, `treeCollection_not_countable` | sanity check |
 | Kleinberg and Mullainathan: every countable collection of infinite languages is generatable with finite error | `generatableFiniteError_of_countable`, `kmCountable` (the `Prop` is `KMCountable`) | proved, over an infinite universe; the generator is `kmGenerator` (critical languages) |

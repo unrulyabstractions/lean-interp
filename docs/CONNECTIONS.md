@@ -181,6 +181,13 @@ like a Bayesian lens, but their backward pass is an affine map indexed by a resi
 indexed by a prior. The stochastic optics are not lenses of `GradientLearning`, whose forward
 pass is deterministic. Only their deterministic part is bridged, and the rest is an analogy.
 
+### Hallucination rates and learning in the limit
+
+| Link | What it says | File |
+|---|---|---|
+| Generation in the limit | The Kleinberg-Mullainathan game of `LearningInTheLimit` and the finite-error notion of `HallucinationRates` agree up to repeats and validity: generatable in the limit implies generatable with finite error. The converse is open. | `LearningInTheLimitHallucinationRates.lean` |
+| Error rate of Kalai et al. | The `err` of the uniform model over the first `t` steps of a run equals the error fraction `|W_t| / t` (stated when `Hallucination` lands). No link between the two lower bounds is proved. | `HallucinationRatesKalai.lean` |
+
 ### Analogies we did not prove
 
 Some links are analogies, not theorems. `Bridges/STATUS.md` lists each one as such. Examples are

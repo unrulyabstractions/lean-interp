@@ -17,6 +17,7 @@ bijection, so the fraction of wrong steps is the fraction of wrong strings among
 * `BetaGeneratableNoRep C β`: some non-repeating generator `β`-generates `C` (Section 2.4).
 * `outputAt_injOn`: a non-repeating generator names `t` distinct strings in `t` steps.
 * `errorCount_eq_card_wrong`: the wrong steps correspond to the wrong strings.
+* `errorCount_eq_card_outputs_notMem`: the wrong steps correspond to the output strings outside `K`.
 * `TheoremOneSix`: Theorem 1.6 (stated, open).
 -/
 
@@ -25,7 +26,8 @@ namespace LeanInterp.HallucinationRates
 variable {U : Type*}
 
 /-- `G` **does not repeat** (Definition 2.6): on every enumeration of every language of `C`, the
-generator names a different string at every time step. -/
+generator names a different string at every time step. The paper asks this on every input. Only
+inputs that enumerate a language of `C` ever occur, so we ask it there. -/
 def Generator.NoRepeat (G : Generator U) (C : Set (Set U)) : Prop :=
   ∀ K ∈ C, ∀ e, IsEnumeration K e →
     ∀ s t, 1 ≤ s → s < t → G.outputAt e s ≠ G.outputAt e t
@@ -45,6 +47,14 @@ theorem outputAt_injOn {G : Generator U} {C : Set (Set U)} (hG : G.NoRepeat C) {
   · exact hG K hK e he s s' hs.1 hlt h
   · exact hG K hK e he s' s hs'.1 hlt h.symm
 
+/-- A step is wrong exactly when the output is not a string of `K`. A valid generator never
+names an example, so the unseen condition of `Correct` always holds. -/
+theorem not_correct_iff (K : Set U) (e : ℕ → U) (G : Generator U) (t : ℕ) :
+    ¬ Correct K e G t ↔ G.outputAt e t ∉ K := by
+  have h : G.outputAt e t ∉ seen e t := fun h => G.out_notMem _ (mem_prefixList.2 h)
+  unfold Correct
+  tauto
+
 open Classical in
 /-- **Wrong steps are wrong strings.** Without repetitions, the number of wrong steps up to `t`
 equals the number of distinct output strings, among the first `t`, that are not correct unseen
@@ -62,6 +72,23 @@ theorem errorCount_eq_card_wrong {G : Generator U} {C : Set (Set U)} (hG : G.NoR
   have hs1 := Finset.mem_Icc.1 (Finset.mem_filter.1 hs).1
   have hs1' := Finset.mem_Icc.1 (Finset.mem_filter.1 hs').1
   exact outputAt_injOn hG hK he t ⟨hs1.1, hs1.2⟩ ⟨hs1'.1, hs1'.2⟩ h
+
+open Classical in
+/-- **The error count is the number of output strings outside the target.** Without repetitions,
+the number of wrong steps up to `t` equals the number of distinct strings among the first `t`
+outputs that do not belong to `K`. -/
+theorem errorCount_eq_card_outputs_notMem {G : Generator U} {C : Set (Set U)} (hG : G.NoRepeat C)
+    {K : Set U} (hK : K ∈ C) {e : ℕ → U} (he : IsEnumeration K e) (t : ℕ) :
+    errorCount K e G t = (((Finset.Icc 1 t).image (G.outputAt e)).filter fun x => x ∉ K).card := by
+  rw [errorCount_eq_card_wrong hG hK he t]
+  congr 1
+  ext x
+  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_Icc, not_correct_iff]
+  constructor
+  · rintro ⟨s, ⟨hs, hsK⟩, rfl⟩
+    exact ⟨⟨s, hs, rfl⟩, hsK⟩
+  · rintro ⟨⟨s, hs, rfl⟩, hxK⟩
+    exact ⟨s, ⟨hs, hxK⟩, rfl⟩
 
 /-- **Theorem 1.6** (stated, open). For every `β ∈ (0, 1]` there is a collection that is
 `β`-generatable in the limit without repetitions but not `β'`-generatable without repetitions

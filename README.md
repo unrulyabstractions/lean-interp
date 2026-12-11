@@ -60,6 +60,7 @@ Lean name and says whether the result is proved, open or out of scope.
 | `LeanInterp/Common/` | Concepts used by several papers, defined once: Lawvere metrics, information measures, the Markov category `DStoch`, graph Laplacians and spectra, linear causal models, finite MDPs, and a transformer language model. Each file imports only Mathlib. |
 | `LeanInterp/Bridges/` | Theorems that relate two papers. Where two notions differ, a counterexample shows it. [`Bridges/STATUS.md`](LeanInterp/Bridges/STATUS.md) lists every bridge. |
 | `LeanInterp/External/` | Pieces ported from other Lean libraries, with attribution. |
+| Panigrahi, Wei and Zhang, *Hallucination Rates in Language Generation* (arXiv:2607.23361): generation in the limit with a rate of errors, hierarchy by rate, breadth, no repetitions | `HallucinationRates` | `LeanInterp/HallucinationRates.lean` |
 | `external/` | Those libraries, pinned as git submodules for reference. They are not built. |
 
 ## Building

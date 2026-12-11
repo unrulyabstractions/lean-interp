@@ -38,10 +38,11 @@ and is not `γ`-generatable without repetitions with upper density `α' > α` fo
 Status: **stated, open.** The proof of the paper builds three gadget collections (Lemmas 4.3 to
 4.5, each with its own adversary and a stage-by-stage error count), glues two of them by the
 product `C₁ × C₂` (Lemma 4.6), and orders the union of the universes by groups of prescribed
-density. None of this is formalized. -/
+density. None of this is formalized. The clause `(rank '' K).Infinite` rules out a degenerate
+order, as for `BreadthHierarchy`. -/
 def TheoremOneSeven : Prop :=
   ∀ α : ℝ, 0 ≤ α → α ≤ 1 / 2 → ∀ β : ℝ, 0 < β → β ≤ 1 →
-    ∃ (U : Type) (C : Set (Set U)) (rank : U → ℕ),
+    ∃ (U : Type) (C : Set (Set U)) (rank : U → ℕ), (∀ K ∈ C, (rank '' K).Infinite) ∧
       BetaGeneratableNoRepWithLower C rank β α ∧
       (∀ β' : ℝ, β' < β → ¬ BetaGeneratableNoRep C β') ∧
       (∀ α' γ : ℝ, α < α' → γ ≤ 1 → ¬ BetaGeneratableNoRepWithUpper C rank γ α')

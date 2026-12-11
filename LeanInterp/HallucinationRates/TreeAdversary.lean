@@ -5,15 +5,24 @@ import LeanInterp.HallucinationRates.TreeRateZero
 
 Paper: Panigrahi, Wei and Zhang (arXiv 2607.23361), Theorem 1.1, Section 3.1, Lemma 3.3.
 
+**Setting.** This file uses the tree collection `C₀` of `TreeRateZero`. A string is a pair `(v, j)`
+of a tree node `v` (a list of left/right choices) and an index `j ≤ |v|`. The **block** of `v` is
+the set of its `|v| + 1` strings. The language of an infinite path is the union of the blocks of
+the nodes on the path. A **ray** is such an infinite path. As in the paper, a node `v` has depth
+`|v| + 1`, so the root has depth `1` and its block has one string.
+
 **Plain intuition.** The adversary grows a path of the binary tree, one stage per depth. In stage
 `i` it shows the whole block of the current node `v_i`, which has `i + 1` strings. When the block
 is complete, the generator names a string `z`. The adversary now chooses the child of `v_i` whose
 subtree does not contain `z`. From then on every shown string lies below that child, so `z` is
-not in the target language. The generator is wrong at the end of every stage, infinitely often.
+not in the target language. If `z` lies in the block of a node on the path chosen so far, that
+block was already shown in full, so the generator named a string it had seen. The generator is wrong at the end of every
+stage, infinitely often.
 
 ## Main declarations
 
-* `stageState G`: the adversary's history and current node after each stage.
+* `stageState G`: after the first `i` stages (numbered from `0`), the list of examples shown so
+  far, the **history**, and the current node.
 * `adversaryRay G`: the infinite path the adversary builds against `G`.
 * `exists_adversary_tree`: against every generator, a target in `C₀` and an enumeration on
   which the generator is wrong at the end of every stage (Lemma 3.3).
@@ -31,13 +40,14 @@ def tri : ℕ → ℕ
   | 0 => 0
   | i + 1 => tri i + (i + 1)
 
-/-- Stage `i` ends no earlier than time `i`. -/
+/-- The triangular number `tri i` is at least `i`. -/
 theorem le_tri (i : ℕ) : i ≤ tri i := by
   induction i with
   | zero => simp [tri]
   | succ i ih => simp only [tri]; omega
 
-/-- The child to move to: the child of `v` whose subtree does not contain `z`. -/
+/-- The child to move to. Read the bit of the node of `z` at position `|v|`, using `false` if
+there is none, and take the other child. -/
 def nextBit (z : Str) (v : List Bool) : Bool := !(z.1.getD v.length false)
 
 /-- **The child choice avoids `z`.** The path `v` followed by `nextBit z v` is not an initial
@@ -50,9 +60,9 @@ theorem not_prefix_nextBit (z : Str) (v : List Bool) : ¬ (v ++ [nextBit z v]) <
   unfold nextBit at h
   cases hb : z.1.getD v.length false <;> simp at h
 
-/-- The adversary's state after each stage: the examples shown so far and the current node. In
-stage `i` it shows the block of the current node, then moves to the child that avoids the string
-the generator names. -/
+/-- The adversary's state after the first `i` stages: the examples shown so far and the current
+node. In stage `i` it shows the block of the current node, then moves to the child that avoids
+the string the generator names. -/
 def stageState (G : Generator Str) : ℕ → List Str × List Bool
   | 0 => ([], [])
   | i + 1 =>
@@ -60,7 +70,7 @@ def stageState (G : Generator Str) : ℕ → List Str × List Bool
     let l := s.1 ++ stageStrings s.2
     (l, s.2 ++ [nextBit (G.out l) s.2])
 
-/-- After stage `i` the current node has depth `i`. -/
+/-- After `i` stages the current node is a list of `i` choices. -/
 theorem stageState_node_length (G : Generator Str) (i : ℕ) : (stageState G i).2.length = i := by
   induction i with
   | zero => simp [stageState]
@@ -84,8 +94,7 @@ theorem stageState_hist_prefix (G : Generator Str) {i j : ℕ} (h : i ≤ j) :
   | base => exact List.prefix_refl _
   | succ j _ ih => exact ih.trans ⟨_, (stageState_hist_succ G j).symm⟩
 
-/-- Every string shown in stage `i` has a node of depth `i` and a legal index; earlier strings
-have a smaller depth. -/
+/-- After `i` stages, every shown string `(v, j)` has `|v| < i` and `j ≤ |v|`. -/
 theorem stageState_hist_mem (G : Generator Str) (i : ℕ) :
     ∀ x ∈ (stageState G i).1, x.1.length < i ∧ x.2 ≤ x.1.length := by
   induction i with
@@ -115,10 +124,11 @@ theorem stageState_hist_nodup (G : Generator Str) (i : ℕ) : (stageState G i).1
       obtain ⟨j, -, rfl⟩ := hy
       simp [stageState_node_length] at h1
 
-/-- The infinite path the adversary builds: at stage `k` it records the child it moved to. -/
+/-- The infinite path (ray) the adversary builds: `adversaryRay G k` is the choice it made in
+stage `k`. -/
 def adversaryRay (G : Generator Str) (k : ℕ) : Bool := ((stageState G (k + 1)).2).getD k false
 
-/-- The current node after stage `i` is the node at depth `i` on the adversary's path. -/
+/-- The current node after `i` stages is the first `i` choices of the adversary's path. -/
 theorem stageState_node_eq (G : Generator Str) (i : ℕ) :
     (stageState G i).2 = pathPrefix (adversaryRay G) i := by
   induction i with
@@ -135,7 +145,8 @@ theorem stageState_node_eq (G : Generator Str) (i : ℕ) :
     rw [← hr]
     congr 1
 
-/-- The adversary's enumeration: its `n`th example. -/
+/-- The adversary's enumeration: its `n`th example. The history after `n + 1` stages has more than
+`n` entries, so the default value is never used. -/
 def adversaryTreeEnum (G : Generator Str) (n : ℕ) : Str :=
   ((stageState G (n + 1)).1).getD n default
 
@@ -276,8 +287,8 @@ theorem not_generatableFiniteError_treeCollection : ¬ GeneratableFiniteError tr
   exact hwrong N (hN _ ((le_tri N).trans (Nat.le_add_right _ _)))
 
 /-- **Theorem 1.1.** The collection `C₀` is `0`-generatable in the limit but not generatable
-with finite error: allowing infinitely many errors on a set of time steps of density zero makes
-generation strictly more powerful. -/
+with finite error. Allowing errors on a sparse set of steps makes generation strictly
+stronger. Here sparse means rate `0`. -/
 theorem theorem_1_1 :
     BetaGeneratable treeCollection 0 ∧ ¬ GeneratableFiniteError treeCollection :=
   ⟨treeCollection_betaGeneratable_zero, not_generatableFiniteError_treeCollection⟩

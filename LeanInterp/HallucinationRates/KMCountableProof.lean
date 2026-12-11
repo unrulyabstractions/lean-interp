@@ -6,12 +6,14 @@ import LeanInterp.HallucinationRates.KMCountable
 Kleinberg and Mullainathan, "Language generation in the limit" (NeurIPS 2024), as used in
 Panigrahi, Wei and Zhang (arXiv 2607.23361), Section 1.
 
-**Plain intuition.** List the countable collection as `L₀, L₁, L₂, …`. After `t` examples, call
-`Lᵢ` **consistent** if it contains every example, and **critical** if it is consistent and is a
+**Plain intuition.** List the countable collection as `L₀, L₁, L₂, …`. In the code the listing is
+`f : ℕ → Set U`, so `f i` is `Lᵢ`, and the listing may repeat a language. After `t` examples, `Lᵢ`
+is **consistent** if it contains every example. It is **critical** if it is consistent and a
 subset of every consistent `Lⱼ` with `j < i`. The generator finds the last critical language among
 the first `t + 1` and names an unseen string of it. For a target `L_z`, every earlier language
-that is not a superset of the target is eventually inconsistent. From then on `L_z` is critical.
-Any later critical language is a subset of `L_z`, so the output lies in the target.
+that is not a superset of the target is eventually inconsistent. Once `t ≥ z` and these languages
+are gone, every consistent `Lⱼ` with `j < z` contains `L_z`, so `L_z` is critical. Any later
+critical language is a subset of `L_z`, so the output lies in the target.
 
 ## Main declarations
 
@@ -121,7 +123,8 @@ theorem generatableFiniteError_of_countable [Infinite U] {C : Set (Set U)} (hC :
     obtain ⟨z, hz⟩ := hK
     exact kmGenerator_finiteError hfinf hz
 
-/-- **`KMCountable` holds.** -/
+/-- The statement `KMCountable`, over the universe `ℕ`, is a special case of
+`generatableFiniteError_of_countable`. -/
 theorem kmCountable : KMCountable := fun _ hC hinf =>
   generatableFiniteError_of_countable hC hinf
 
