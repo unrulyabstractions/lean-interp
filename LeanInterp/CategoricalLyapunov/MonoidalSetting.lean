@@ -88,7 +88,7 @@ def IsSolution {A X : C} (f : X ⟶ F.obj X) (φ : T ⊗ A ⟶ X) : Prop :=
 
 /-- **Theorem 5.10, Lyapunov's theorem for systems.** Let `V` be positive definite at `x*` with
 `F V ∘ f ≤ 0_R ∘ V`. Then `V` is a Lyapunov morphism for every flow `φ` that solves `f`.
-Hence `x*` is stable for every solution flow (Paper I, Theorem 1). -/
+Stability of `x*` for the solution flows then follows from `LyapunovMorphism.isStable`. -/
 def lyapunov_of_system {f : E ⟶ F.obj E} {x : 𝟙_ C ⟶ E} {V : E ⟶ R}
     (hV : D.toStabilitySetting.PosDef x V) (hdec : f ≫ F.map V ≤ V ≫ D.zeroSys R)
     {φ : Flow T E} (hφ : D.IsSolution f φ.act) : D.toStabilitySetting.LyapunovMorphism φ x V where
@@ -103,7 +103,7 @@ def lyapunov_of_system {f : E ⟶ F.obj E} {x : 𝟙_ C ⟶ E} {V : E ⟶ R}
     rw [← Category.assoc _ φ.act V, Flow.zero_act, Category.id_comp] at h
     exact h
 
-/-- **Derivative** of a flow (Paper II, Definition 6.1): the system `E ⟶ F E` given by following
+/-- **Derivative** of a flow (Paper II, Definition 6.1): the system `A ⟶ F A` given by following
 `ϕ` for an infinitesimal time from `0`. -/
 def derivative {A : C} (φ : Flow T A) : A ⟶ F.obj A :=
   lift (toUnit A ≫ MonObj.one (X := T)) (𝟙 A) ≫ D.L A ≫ F.map φ.act

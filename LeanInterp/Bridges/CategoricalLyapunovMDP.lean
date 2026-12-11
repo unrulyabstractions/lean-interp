@@ -26,8 +26,8 @@ and to the Bellman optimality operator. Section 4 checks everything on the two-s
 
 Main declarations:
 
-* `ContractsToward`: `‖F y - x‖ ≤ K ‖y - x‖` for every `y`.
-* `distanceLyapunov`: the error `y ↦ ‖y - x‖`.
+* `ContractsToward`: `d(F y, x) ≤ K d(y, x)` for every `y`.
+* `distanceLyapunov`: the error `y ↦ d(y, x)`.
 * `ContractsToward.discreteLyapunov`, `.discreteStable`, `.isStable`, `.lyapunovMorphism`:
   the error is a Lyapunov function, so `x` is stable, pointwise and categorically.
 * `ContractsToward.distance_lt`: strict decrease off the equilibrium when `K < 1`.
@@ -56,7 +56,7 @@ property, but the property is weaker: it only compares points with `x`. -/
 def ContractsToward (F : E → E) (x : E) (K : ℝ≥0) : Prop :=
   ∀ y, nnDist (F y) x ≤ K * nnDist y x
 
-/-- **The error function** `y ↦ ‖y - x‖`: the distance to the equilibrium, as a nonnegative real.
+/-- **The error function** `y ↦ d(y, x)`: the distance to the equilibrium, as a nonnegative real.
 This is the candidate Lyapunov function. -/
 def distanceLyapunov (x : E) : E → ℝ≥0 := fun y => nnDist y x
 

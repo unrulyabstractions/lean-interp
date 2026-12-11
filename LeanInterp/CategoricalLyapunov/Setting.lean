@@ -24,8 +24,10 @@ Morphisms out of an object `A` play the role of "generalized points" of `E`.
 
 Main declarations:
 
-* `StabilitySetting`: Definition 4, with the monoid `T` as an instance argument.
-* `StabilitySetting.norm`: Definition 5. `norm_nonneg` and `eq_of_norm_eq_zero` are Lemma 1.
+* `StabilitySetting`: Definition 4. The monoid `T` is an argument so that `Flow`, `IsStable` and
+  `LyapunovMorphism` can refer to it; no field uses it. The `dist` is not assumed symmetric and has
+  no triangle inequality: it is nonnegative and its kernel is the diagonal.
+* `StabilitySetting.norm`: Definition 5. `norm_nonneg` and `norm_eq_zero_iff` are Lemma 1.
 * `StabilitySetting.PosDef`: Definition 8. `PosDef.nonneg` and `PosDef.eq_of_eq_zero` are Lemma 3.
 -/
 
@@ -124,7 +126,7 @@ theorem PosDef.nonneg {x : 𝟙_ C ⟶ E} {V : E ⟶ R} (h : S.PosDef x V) :
   exact h1.trans h.lower_le
 
 /-- **Lemma 3, point separation.** A positive definite morphism vanishes on a generalized point
-exactly when that point is `x*`. -/
+only when that point is `x*`. -/
 theorem PosDef.eq_of_eq_zero {x : 𝟙_ C ⟶ E} {V : E ⟶ R} (h : S.PosDef x V) {A : C}
     {g : A ⟶ E} (hg : g ≫ V = toUnit A ≫ S.zero) : g = toUnit A ≫ x := by
   rw [← S.norm_eq_zero_iff x g]
