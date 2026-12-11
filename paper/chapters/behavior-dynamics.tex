@@ -282,7 +282,7 @@ The theorem needs no sign on $\delta$: for $\delta\le0$ every step forks.
 The bound is informative only when $N\delta^2<L$.
 
 \begin{theorem}[Few forking steps]\label{thm:bd-fork-count}
-For $\delta>0$ and every process, $\E[\Fork]\le\sum_{t<N}\E\|M_{t+1}-M_t\|^2/\delta^2$.
+For $\delta>0$, nonnegative weights $P$ and every process, $\E[\Fork]\le\sum_{t<N}\E\|M_{t+1}-M_t\|^2/\delta^2$.
 For the pull under the standing hypotheses,
 \[
   \E[\Fork]\le\frac{\sum_ip_i(1-p_i)}{\delta^2}.
@@ -303,7 +303,7 @@ Take two fair flips with two axes that score $1$ on every text.
 Every standing hypothesis holds.
 The pull never moves, so no step forks.
 The prompt's default is $(1,1)$ and $\GS(\mathbf p)=-1$, so the bound $\GS(\mathbf p)/\delta^2$ fails at $\delta=1$.
-The bound $\sum_ip_i(1-p_i)/\delta^2=0$ still holds.
+The bound $\sum_ip_i(1-p_i)/\delta^2=0$ of \cref{thm:bd-fork-count} still holds.
 \lean{LeanInterp.BehaviorDynamics.giniSimpson_bound_needs_small_scores}
 \end{counterexample}
 
@@ -381,10 +381,10 @@ We therefore posit that forking steps can be flagged during decoding with a one-
 The three steps lose $\tfrac{10773}{2000000}$, $\tfrac{20349}{200000}$ and $\tfrac{483}{10000}$ of Gini-Simpson diversity in expectation.
 Their sum is $\GS(\mathbf p)=\tfrac{310863}{2000000}\approx0.155$.
 The second step, the token after \texttt{don't}, carries more than half.
-It is the position of the largest forking magnitude in Table~B.5.
+In Table~B.5 of the paper, this position has the largest forking magnitude.
 The local losses are $\tfrac{10773}{2000000}$ at the prompt, $0$ after \texttt{block}, $\tfrac{2907}{20000}\approx0.145$ after \texttt{don't} and $\tfrac{23}{50}=0.46$ after \texttt{don't block}.
 At \texttt{don't} the children are $\top$ and \texttt{block}, with $\pi=\tfrac{17}{20}$ and $\tfrac{3}{20}$.
-The local formula gives $\GS(\texttt{don't})-\tfrac{3}{20}\GS(\texttt{don't block})=\tfrac{2907}{20000}$.
+The local formula gives $\GS(\texttt{don't})-\tfrac{17}{20}\GS(\texttt{healthy})-\tfrac{3}{20}\GS(\texttt{don't block})=\tfrac{2907}{20000}$, with $\GS(\texttt{healthy})=0$.
 This value matches the local loss after \texttt{don't}.
 The detector flags \texttt{don't block} most strongly.
 That prefix has probability $0.105$, so the expected loss concentrates one step earlier.

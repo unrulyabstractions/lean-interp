@@ -97,7 +97,7 @@ step is `δ`-forking when `‖M_{t+1} - M_t‖ ≥ δ` (Euclidean norm).
 | Relation to `forkingMagnitude` (B.26): the definitions differ (KL against squared distance); `nextStepLoss ≤ 2 ∑_b w_b Δ(b) ≤ 2 H(w)` | `sum_sq_sub_le_two_mul_klDiv`, `nextStepLoss_le_two_mul_forkingMagnitude`, `nextStepLoss_le_two_mul_entropy` | proved, needs `w`, `c_b` probability vectors and the parent default `> 0` on every axis |
 | Local formula on a prefix filtration: `M_t(y) = ∑_s π(s) c(s)`, `E[‖ΔM_t‖² ∣ pre_t] = ∑_s π(s)‖c(s) - M_t(y)‖² = GS(M_t(y)) - ∑_s π(s) GS(c(s))` | `children`, `childProb`, `sum_childProb`, `eq_sum_childProb_smul`, `condExp_stepSq_eq_children`, `local_giniSimpson_loss` | proved, full support; `c` the children's values (`hc`) |
 | Expected loss of step `t` is the average local loss | `expected_stepSq_eq_condExp` | proved |
-| Fig. B.14 toy tree: step losses `10773/2000000`, `20349/200000`, `483/10000`, sum `GS = 310863/2000000`; step 2 (token after `don't`) carries more than half | `FigB14.toy_stepSq_positions`, `toy_giniSimpson_budget`, `toy_forking_step` | proved, exact |
+| Fig. B.14 toy tree: step losses `10773/2000000`, `20349/200000`, `483/10000`, sum `GS = 310863/2000000`; step `1` (counted from `0`: the token after `don't`) carries more than half | `FigB14.toy_stepSq_positions`, `toy_giniSimpson_budget`, `toy_forking_step` | proved, exact |
 | Toy tree local losses: prompt `10773/2000000`, `block` `0`, `don't` `2907/20000`, `don't block` `23/50`; children of `don't` and `π = 17/20, 3/20`; fork hypotheses; `L_fork > 0` at `δ = 1/10` | `toy_local_losses`, `toy_detector_dont`, `toy_children_defaults`, `toy_dont_fork`, `toy_forkingLoss_pos` | sanity check |
 
 ## Can xeno-reproduction stop model collapse?
