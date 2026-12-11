@@ -41,6 +41,7 @@ import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer
 import LeanInterp.Bridges.GradientLearningTransformer
 import LeanInterp.Bridges.LearningInTheLimitHallucinationRates
+import LeanInterp.Bridges.LyapunovThesisCategorical
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -169,4 +170,3 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `EnrichedLanguageTransformer`: the syntax category of a transformer is fixed by its logits up to
   a shift per prompt, and fixes them.
 -/
-import LeanInterp.Bridges.LyapunovThesisCategorical
