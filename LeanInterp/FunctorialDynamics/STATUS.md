@@ -7,7 +7,7 @@ category theory, `Common.DStoch`, `Common.MDP` and `Common.LanguageModel`.
 are invariant under isomorphism. `Type`-valued examples use sublevel sets in the model space, not
 `TopCat`.
 
-**Paper errors.** None found. We checked monos into the terminal object, the nonempty cosieves of
+**Paper errors.** None found. We checked that morphisms out of the terminal object are monic, the nonempty cosieves of
 Ex 3.13, the filter of Ex 3.18, Lemma 4.4, Theorems 4.9 and 4.11.
 
 | Item | Lean name | File | Status |
@@ -27,7 +27,7 @@ Ex 3.13, the filter of Ex 3.18, Lemma 4.4, Theorems 4.9 and 4.11.
 | Tail filter on `B ℕ`; absorption is eventual containment (Ex 3.13) | `cosieve_mem_of_le_BN`, `eventuallyAbsorbed_BN_iff` | `Eventuality.lean` | proved |
 | Neighbourhood filters, convergence (Def 3.14 to 3.17) | `StagewiseNbhd`, `NbhdFilter`, `Converges` | `Convergence.lean` | defined |
 | Absorption implies convergence | `EventuallyAbsorbed.converges` | `Convergence.lean` | proved |
-| Convergence is `Tendsto` in a topological space (Ex 3.18) | `converges_iff_tendsto` | `TopConvergence.lean` | proved |
+| Convergence is the open-neighbourhood form of `Tendsto` in a topological space (Ex 3.18) | `converges_iff_tendsto` | `TopConvergence.lean` | proved |
 | Stability, forward invariance, Lyapunov basis (Def 4.1 to 4.3) | `LyapunovStable`, `StagewiseNbhd.ForwardInvariant`, `LyapunovBasis` | `Lyapunov.lean` | defined |
 | Lemma 4.4: a basis gives stability | `lyapunovStable_of_basis` | `Lyapunov.lean` | proved |
 | Measurement datum, Lyapunov function (Def 4.5, 4.7) | `MeasurementDatum`, `LyapunovData`, `LyapunovFunction` | `Lyapunov.lean` | defined |
@@ -36,7 +36,9 @@ Ex 3.13, the filter of Ex 3.18, Lemma 4.4, Theorems 4.9 and 4.11.
 | Ex 4.12 on the halving map: stable, converges, not absorbed, proper nbhds | `halving_stable`, `halving_converges`, `halving_not_absorbed`, `halving_initial_outside` | `LyapunovExample.lean` | proved |
 | **Bridge** MDP policy chain is a `B ℕ ⥤ DStoch` system; `n`-step kernel is the matrix power; start distributions give `stateDistribution`; fixed distribution is an invariant subsystem; two-state example | `policySystem`, `iterate_stateChannel_apply`, `iterate_state_apply`, `policyInvariant`, `uniformTwo_fixed`, `startAtZero_not_fixed` | `Bridges/FunctorialDynamicsMDP.lean` | proved |
 | **Bridge** `ResidualLM` is a non-autonomous system, layer index as time; logits are a readout; constant past depth; trajectories absorbed; causal masking is a natural transformation; toy example | `transformerSystem`, `logits_eq_readout`, `stage_eq_of_depth_le`, `transformerSystem_absorbed`, `restrictPosition`, `stage_congr_of_restrict`, `toyLM_transition` | `Bridges/FunctorialDynamicsTransformer.lean` | proved |
-| **Bridge** Ames `DiscreteLyapunov` is Wang `LyapunovData`; Ames stability gives Wang stability; metric convergence gives Wang convergence | `lyapunovData`, `ames_stable_gives_wang_stable`, `wang_converges_of_dist` | `Bridges/FunctorialDynamicsLyapunov.lean` | proved |
+| **Bridge** Ames `DiscreteLyapunov` is Wang `LyapunovData`; sublevels and metric balls are cofinal (`sublevel_contains_ball`, `sublevel_inside_ball`). Stability for the sublevel filter alone holds for any Lyapunov data, even `V = 0`, so these lemmas carry the content; Ames stability gives Wang stability; metric convergence gives Wang convergence | `lyapunovData`, `ames_stable_gives_wang_stable`, `wang_converges_of_dist` | `Bridges/FunctorialDynamicsLyapunov.lean` | proved |
+
+Note on Ex 4.12: the sublevel filter equals the usual neighbourhood filter only when `L` is positive definite. The `LyapunovExample` uses `[0, ε)` where Ex 4.6 writes `[0, ε]`.
 
 ## Open and not formalized
 

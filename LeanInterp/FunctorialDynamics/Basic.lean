@@ -20,8 +20,8 @@ This file defines the basic vocabulary on top of Mathlib's `CategoryTheory.Funct
 * `InvariantState` (Definition 3.2): an invariant subsystem on the terminal object.
 * `StateIdent`, `EquilibriumSubsystem`, `IsEquilibrium` (Definition 3.3): equilibria, relative to
   an identification of all state spaces with one model space `M`.
-* `invariantSubsystem_iff_fixed` (Section 3.1): for a one-object shape `BM`, invariant subsystems
-  are exactly the subobjects fixed by every evolution.
+* `InvariantSubsystem.fixed_singleObj`, `InvariantSubsystem.ofFixed` (Section 3.1): for a one-object
+  shape `BM`, invariant subsystems are exactly the subobjects fixed by every evolution.
 * `exists_unique_lift_to_limit`, `InvariantSubsystem.ofMonoToLimit` (Equations 3.25 to 3.33):
   invariant subsystems are the admissible monomorphisms into `lim X`.
 * `mono_limit_cone_singleObj` (Equation 3.41): for `S = BM`, the limit `Eq(X)` is an equilibrium

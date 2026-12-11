@@ -38,7 +38,7 @@ On the shape $\Bnat$, the one-object category of the natural numbers, a fixed po
 
 \begin{theorem}[Invariant subsystems and limits; Equations 3.25 to 3.33 of Wang]\label{thm:fd-limit}
 Every invariant subsystem factors uniquely through the limit of $X$, and the factorisation is monic.
-Conversely every monic map $I\to\lim X$ gives an invariant subsystem.
+Conversely every map $u\colon I\to\lim X$ whose composites with the limit projections are all monic gives an invariant subsystem.
 \lean{FunctorialDynamics.exists_unique_lift_to_limit}
 \lean{FunctorialDynamics.mono_lift_to_limit}
 \lean{FunctorialDynamics.InvariantSubsystem.ofMonoToLimit}
@@ -143,7 +143,7 @@ A state eventually absorbed by $I$ converges to $I$ in every neighbourhood filte
 \leanfile{FunctorialDynamics/TopConvergence.lean}
 
 \begin{theorem}[Convergence in a topological space; Example 3.18 of Wang]\label{thm:fd-top}
-For a sequence in a topological space with the filter of open neighbourhoods of a limit, convergence in Wang's sense is $\mathrm{Tendsto}$.
+For a sequence in a topological space with the filter of open neighbourhoods of a limit, convergence in Wang's sense is the open-neighbourhood form of convergence of the sequence.
 \lean{FunctorialDynamics.converges_iff_tendsto}
 \end{theorem}
 
@@ -245,9 +245,12 @@ Wang defines it through neighbourhood filters, which is a local condition.
 
 \begin{theorem}[Ames stability gives Wang stability]\label{thm:fd-ames}
 An Ames Lyapunov function for a fixed point of a map on a metric space is Wang's Lyapunov data with the standard measurement datum.
+Its sublevels and the metric balls around the fixed point are cofinal in each other, which is the content of the bridge.
 A fixed point that is stable in the sense of Ames is therefore Lyapunov stable in the sense of Wang.
 An orbit whose distance to the fixed point tends to zero converges in Wang's sense.
 \lean{Bridges.FunctorialDynamicsLyapunov.lyapunovData}
+\lean{Bridges.FunctorialDynamicsLyapunov.sublevel_contains_ball}
+\lean{Bridges.FunctorialDynamicsLyapunov.sublevel_inside_ball}
 \lean{Bridges.FunctorialDynamicsLyapunov.ames_stable_gives_wang_stable}
 \lean{Bridges.FunctorialDynamicsLyapunov.wang_converges_of_dist}
 \end{theorem}

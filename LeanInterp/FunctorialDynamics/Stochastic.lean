@@ -21,10 +21,10 @@ that every evolution fixes. This is exactly a **stationary distribution**.
 ## Main declarations
 
 * `isTerminal_unit`: the one-point type is terminal in `DStoch`, so every state is monic.
-* `markovChain`, `markovChain_map_apply` (Example 2.11): the chain as a functor, and its `n`-step
+* `markovChain`, `markovChain_map` (Example 2.11): the chain as a functor, and its `n`-step
   kernel as the iterated channel.
-* `IsStationary`, `isStationary_iff_fixed`: stationary distributions are the states fixed by the
-  evolution `1`, hence by every evolution.
+* `IsStationary`, `state_fixed_iff_isStationary`: stationary distributions are the states fixed
+  by the evolution `1`, and so by every evolution.
 * `stationaryInvariant`: a stationary distribution is an invariant subsystem in Wang's sense.
 -/
 

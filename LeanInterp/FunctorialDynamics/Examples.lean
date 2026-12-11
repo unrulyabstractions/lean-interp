@@ -22,10 +22,10 @@ out of the formalization.
 ## Main declarations
 
 * `iter`, `autonomous`, `autonomous_map`: the system of an endomorphism, and `X(n) = fⁿ`.
-* `autonomous_ext`: an autonomous system is determined by its one-step map.
+* `map_eq_iter`: the autonomous system sends the evolution `n` to the `n`-th iterate.
 * `semiflow`: a system on `B ℝ≥0` from a family `φ t` with `φ 0 = id` and `φ (s + t) = φ s ≫ φ t`.
-* `wordSystem`, `wordSystem_append`: a system on `B V*` from one update per letter.
-* `nonAutonomous`, `nonAutonomous_map`: the system on `(ℕ, ≤)` from a sequence of steps.
+* `wordSystem`, `wordSystem_map`: a system on `B V*` from one update per letter.
+* `nonAutonomous`, `nonAutonomous_map_add`: the system on `(ℕ, ≤)` from a sequence of steps.
 * `autonomousAsNonAutonomous`, `autonomousAsNonAutonomous_map`: Equation (2.51).
 * `switched`, `switched_map_cons`: the system on the path category of a graph.
 -/

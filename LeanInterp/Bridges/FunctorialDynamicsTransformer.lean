@@ -15,7 +15,7 @@ because layer `l` and layer `l + 1` apply different maps.
 * `transformerSystem`: the functor on `(ℕ, ≤)`.
 * `transformerSystem_map_zero`: the transition from time `0` to time `l` is `ResidualLM.stage`.
 * `logits_eq_readout`: the logits of a prompt are the readout of the evolved input stream.
-* `transformerSystem_map_of_depth_le`: past the depth the system is constant. Every layer after
+* `transformerSystem_map_depth_add`: past the depth the system is constant. Every layer after
   `depth` is the identity, so the system is eventually autonomous with the identity step.
 * `trajectory`, `transformerSystem_absorbed`: every input stream has an invariant state, its
   trajectory, and it absorbs the input.

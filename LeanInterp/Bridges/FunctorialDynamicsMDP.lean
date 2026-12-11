@@ -12,12 +12,12 @@ the channel `s ↦ K_π(s, ·)`.
 
 * `FiniteMDP.stateChannel`: the state kernel as a channel in `DStoch`.
 * `FiniteMDP.policySystem`: the system, a functor `B ℕ ⥤ DStoch`.
-* `policySystem_map_apply`: the `n`-step transition probability is the `n`-th power of the
+* `iterate_stateChannel_apply`: the `n`-step transition probability is the `n`-th power of the
   matrix `K_π`, `ofReal ((K_π ^ n) s s')`.
-* `policySystem_state`: running a start distribution `μ` through `n` steps gives
+* `iterate_state_apply`: running a start distribution `μ` through `n` steps gives
   `FiniteMDP.stateDistribution μ n`.
 * `policyInvariant`: a distribution fixed by `K_π` is an invariant subsystem of the system.
-* `switchPolicy_uniform`: in the two-state example, the uniform distribution is such a
+* `uniformTwo_fixed`: in the two-state example, the uniform distribution is such a
   distribution, and the start `startAtZero` is not.
 
 What the bridge does not cover: rewards and discounting. The system is the chain alone, and
