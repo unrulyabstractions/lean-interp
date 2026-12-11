@@ -1,0 +1,571 @@
+% Part of the chapter on Lorenz and Tull: Section 7 and the quantum examples.
+\providecommand{\Hom}{\operatorname{Hom}}
+\providecommand{\tr}{\operatorname{Tr}}
+\providecommand{\Lin}{\mathcal{L}}                 % operators on a Hilbert space
+\providecommand{\tensor}{\otimes}
+\providecommand{\dagg}{^{\dagger}}
+\providecommand{\Kraus}{\mathrm{Kraus}}
+\providecommand{\Open}{\mathrm{Open}}
+% Lean names contain underscores, so print them verbatim.
+\makeatletter\g@addto@macro\UrlBreaks{\do\.\do\_}\makeatother
+\urlstyle{tt}
+\tikzset{qw/.style={line width=2.2pt},cw/.style={line width=0.7pt}}
+
+\section{Quantum and classical processes}\label{lt:quantum:sec:qc}
+\leanfile{CompositionalAbstraction/Quantum/Superoperator.lean}\\
+\leanfile{CompositionalAbstraction/Quantum/QC.lean}
+
+Section 7 of Lorenz and Tull applies abstraction to models whose semantics is quantum.
+The difficulty is that quantum states cannot be copied.
+A semantics category with discarding but without copying on every object is not a Markov category.
+Determinism of a map, Equation (2), is then undefined in general.
+This part covers Example 57, which builds the category $\QC$, the abstraction conditions that survive without determinism, and the examples that use $\QC$.
+We first build $\QC$.
+We then study abstraction from quantum models to classical ones.
+
+\subsection{Superoperators}
+
+A quantum system with basis $n$ has operators $\Lin(n)=\mathbb{C}^{n\times n}$.
+A \textbf{superoperator} $S\colon \Lin(n)\to\Lin(m)$ is a linear map between operator spaces.
+It is stored as a matrix with one entry for each pair of an output entry $(k,l)$ and an input entry $(i,j)$.
+Composition of superoperators is then the matrix product, and running two side by side is the entrywise product of entries, $(S\tensor T)_{(k,k'),(l,l')}^{(i,i'),(j,j')}=S^{ij}_{kl}\,T^{i'j'}_{k'l'}$.
+
+\begin{definition}[Kraus form]\label{lt:quantum:def:kraus}
+For a matrix $K\colon \mathbb{C}^n\to\mathbb{C}^m$ the \textbf{Kraus map} is $a\mapsto K a K\dagg$.
+A superoperator is in \textbf{Kraus form} if it is a finite sum of Kraus maps.
+\lean{Quantum.Superop.IsKraus}
+\end{definition}
+
+Kraus maps compose by multiplying their Kraus operators, and the identity is the Kraus map of the identity matrix.
+Kraus form is closed under sums, composites, nonnegative scalars and tensor products.
+\lean{Quantum.Superop.IsKraus.mul}
+
+\begin{definition}[Complete positivity, footnote 40]\label{lt:quantum:def:cp}
+A superoperator $f$ is \textbf{positive} if it sends positive semidefinite operators to positive semidefinite operators.
+It is \textbf{completely positive} if $f\tensor\id_E$ is positive for every finite ancilla system $E$.
+\lean{Quantum.Superop.IsCompletelyPositive}
+\end{definition}
+
+\begin{theorem}[Choi]\label{lt:quantum:thm:choi}
+A superoperator is completely positive exactly when it has Kraus form.
+It has Kraus form exactly when its Choi matrix is positive semidefinite.
+\lean{Quantum.Superop.isKraus_iff_isCompletelyPositive}
+\end{theorem}
+
+The proof applies $f\tensor\id$ to the unnormalised maximally entangled operator, which is positive, and factors the positive result as $B\dagg B$.
+The second equivalence is \leanname{Quantum.Superop.isKraus_iff_choi_posSemidef}.
+A superoperator is \textbf{trace preserving} if $\tr(f(a))=\tr(a)$ for all $a$.
+\lean{Quantum.Superop.IsTracePreserving}
+
+\subsection{The category}
+
+\begin{definition}[Objects and morphisms of $\QC$, Example 57]\label{lt:quantum:def:qc}
+An object of $\QC$ is a pair $(n,X)$ of a finite quantum basis $n$ and a finite set $X$ of classical values.
+We draw $n$ as a thick wire and $X$ as a thin wire.
+A morphism $(n,X)\to(m,Y)$ is a \textbf{controlled quantum instrument}: a family of completely positive maps $f(y\given x)\colon \Lin(n)\to\Lin(m)$, one for each $x\in X$ and $y\in Y$, such that
+\[
+  \sum_{y\in Y}\tr\bigl(f(y\given x)(a)\bigr)=\tr(a)\qquad\text{for all }x\in X,\ a\in\Lin(n).
+\]
+Composition sums over the middle classical value, $(g\comp f)(z\given x)=\sum_y g(z\given y)\comp f(y\given x)$.
+The identity has $\id(y\given x)=\id$ when $x=y$ and $0$ otherwise.
+\lean{Quantum.QC.Hom}
+\end{definition}
+
+A morphism is stored as one matrix indexed by triples (classical value, row, column).
+Trace preservation becomes one matrix equation, and composition becomes the matrix product.
+The comparison with the formula above is \leanname{tracePreserving_iff} and \leanname{block_mul}.
+\lean{Quantum.QC.tracePreserving_iff}
+
+\begin{definition}[Discarding]\label{lt:quantum:def:discard}
+The unit object is $I=(\mathbb{C},\{\star\})$.
+\textbf{Discarding} a system $A$ is the morphism $A\to I$ that takes the trace of the quantum part and forgets the classical value.
+\lean{Quantum.QC.discard}
+\end{definition}
+
+\begin{proposition}[$\QC$ is terminal]\label{lt:quantum:prop:terminal}
+Discarding is the only morphism $A\to I$.
+So $I$ is terminal, and every morphism $f$ is a channel: $f$ followed by discarding is discarding.
+\lean{Quantum.QC.isTerminalUnit}
+\end{proposition}
+
+The proof reads trace preservation at the unit as the statement that the matrix of $f$ is the row of traces.
+The channel property is \leanname{comp_discard}.
+So $\QC$ satisfies the discarding half of Definition 1.
+It has no copy maps on quantum objects, which Section~\ref{lt:quantum:sec:classical} makes precise.
+
+\section{Monoidal structure and the processes of Figure 2}\label{lt:quantum:sec:monoidal}
+\leanfile{CompositionalAbstraction/Quantum/Monoidal.lean}\\
+\leanfile{CompositionalAbstraction/Quantum/Processes.lean}
+
+\begin{proposition}[$\QC$ is symmetric monoidal]\label{lt:quantum:prop:monoidal}
+Put $(n,X)\tensor(m,Y)=(n\times m,\,X\times Y)$ with unit $I$.
+For morphisms, $(f\tensor g)(y,z\given x,w)=f(y\given x)\tensor g(z\given w)$, the Kronecker product on the quantum part and the product of probabilities on the classical part.
+This is a symmetric monoidal structure: the associator, unitors and braiding satisfy the coherence laws.
+\lean{Quantum.QC.tensorHom}
+\end{proposition}
+
+The proof builds every structure map from one construction, a \textbf{renaming}: apply a function to the classical value and a bijection to the basis labels.
+Every coherence law then reduces to an equation between renamings.
+\lean{Quantum.QC.relabel}
+The associator is \leanname{associator}, the unitors are \leanname{leftUnitor} and \leanname{rightUnitor}, and the Kronecker product with its blocks is \leanname{block_tensorMat}.
+
+\begin{theorem}[Channels are CPTP maps, states are density matrices]\label{lt:quantum:thm:cptp}
+Morphisms between purely quantum systems $(n,\{\star\})\to(m,\{\star\})$ correspond one to one to completely positive trace-preserving superoperators.
+Morphisms $I\to(n,\{\star\})$ correspond one to one to density matrices, that is positive semidefinite matrices of trace one.
+\lean{Quantum.QC.channelEquiv}
+\end{theorem}
+
+The second correspondence is \leanname{stateEquiv}.
+It uses Choi's theorem for the single block of a state.
+
+\begin{definition}[The processes of Figure 2]\label{lt:quantum:def:fig2}
+Each process of Figure 2 of the paper is a morphism of $\QC$.
+\begin{itemize}
+\item The \textbf{partial trace} discards a quantum factor.\lean{Quantum.QC.partialTrace}
+\item A \textbf{unitary gate} $U$ is the channel $a\mapsto UaU\dagg$.\lean{Quantum.QC.unitaryGate}
+\item A \textbf{controlled unitary} applies $U_x$ to the quantum system when the classical control has value $x$.\lean{Quantum.QC.controlledUnitary}
+\item A \textbf{quantum channel} is a CPTP map.\lean{Quantum.QC.channel}
+\item A \textbf{state} is a density matrix $\rho\colon I\to H$, and a \textbf{basis state} is $|i\rangle\langle i|$.\lean{Quantum.QC.state}
+\item A \textbf{measurement} is given by a POVM $(M_x)_{x\in X}$ of positive semidefinite matrices with $\sum_x M_x=\id$. Outcome $x$ has probability $\tr(M_x\rho)$.\lean{Quantum.QC.measure}
+\item A \textbf{measurement in a basis} has effects $|x\rangle\langle x|$.\lean{Quantum.QC.measureBasis}
+\item An \textbf{encoder} prepares a state $\rho_x$ from a classical value $x$.\lean{Quantum.QC.prepare}
+\item A \textbf{classical channel} is a stochastic matrix, and a \textbf{distribution} is a state of a classical system.\lean{Quantum.QC.stochastic}
+\end{itemize}
+\end{definition}
+
+The names for the remaining items are \leanname{basisState}, \leanname{prepareBasis} and \leanname{distribution}.
+\Cref{lt:quantum:fig:processes} draws five of these in the notation of the paper.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+% partial trace
+\draw[qw] (0,0) -- (0.9,0); \node[ds] at (1.05,0) {};
+\node[lab] at (0.5,-0.8) {partial trace};
+% controlled unitary
+\node[bx] (u) at (3.6,0) {$U_x$};
+\draw[qw] (2.6,0) -- (u.west); \draw[qw] (u.east) -- (4.6,0);
+\draw[cw] (3.6,1.1) -- (u.north);
+\node[lab] at (3.6,1.35) {$x$};
+\node[lab] at (3.6,-0.8) {controlled unitary};
+% measurement
+\node[bx] (m) at (7,0) {$M$};
+\draw[qw] (6,0) -- (m.west); \draw[cw] (m.east) -- (8,0);
+\node[lab] at (7,-0.8) {measurement};
+% encoder
+\node[bx] (e) at (10.2,0) {$\rho_x$};
+\draw[cw] (9.2,0) -- (e.west); \draw[qw] (e.east) -- (11.2,0);
+\node[lab] at (10.2,-0.8) {encoder};
+\end{tikzpicture}
+\caption{Four processes of $\QC$. Thick wires are quantum, thin wires are classical, and the circle is discarding.}\label{lt:quantum:fig:processes}
+\end{figure}
+
+\begin{proposition}[Preparing and measuring in one basis]\label{lt:quantum:prop:basis}
+Encoding a classical value into a basis state and measuring in the same basis is the identity of the classical system.
+So the basis measurement is a split epimorphism.
+\lean{Quantum.QC.prepareBasis_comp_measureBasis}
+\end{proposition}
+
+The split epimorphism statement is \leanname{isSplitEpi_measureBasis}.
+A basis measurement can therefore serve as an abstraction map $\tau$ out of a quantum system.
+
+\section{The classical part and the embedding of FStoch}\label{lt:quantum:sec:classical}
+\leanfile{CompositionalAbstraction/Quantum/Classical.lean}\\
+\leanfile{CompositionalAbstraction/Quantum/FStochEmbedding.lean}
+
+A system is \textbf{classical} if its quantum part has one element.
+Copying a classical system is the renaming $x\mapsto(x,x)$.
+
+\begin{proposition}[Copying exists only on classical systems]\label{lt:quantum:prop:copy}
+On every classical system, copying and discarding form a commutative comonoid compatible with $\tensor$.
+Copying a pair copies each component.
+\lean{Quantum.QC.isCommComonObj}
+\end{proposition}
+
+The comonoid is \leanname{comonObj} and the compatibility is \leanname{copy_tensor}.
+The full subcategory of classical systems is therefore a copy-discard category and, because every morphism preserves the trace, a Markov category.
+\lean{Quantum.QC.classicalMarkov}
+The copy-discard structure is \leanname{classicalCopyDiscard}, and the subcategory is \leanname{ClassicalQC}.
+The category $\QC$ as a whole is only terminal.
+We do not prove the no-cloning theorem.
+
+\begin{proposition}[Classical channels are stochastic matrices]\label{lt:quantum:prop:stoch}
+Morphisms between purely classical systems $(\{\star\},X)\to(\{\star\},Y)$ are exactly the matrices $p(y\given x)\ge0$ with $\sum_y p(y\given x)=1$.
+\lean{Quantum.QC.classicalChannelEquiv}
+\end{proposition}
+
+Each block is a $1\times1$ matrix.
+Complete positivity makes it nonnegative, and trace preservation makes the rows sum to one.
+
+\begin{theorem}[$\FStoch\hookrightarrow\QC$, Example 57]\label{lt:quantum:thm:fstoch}
+Let $\FStoch$ be the full subcategory of $\DStoch$ on finite types.
+Sending a finite type to the classical system on it, and a channel to its stochastic matrix, is a full and faithful functor $\FStoch\to\QC$.
+\lean{Quantum.QC.fstochEmbedding_fullyFaithful}
+\end{theorem}
+
+The category is \leanname{FinStoch} and the functor is \leanname{fstochEmbedding}.
+
+\begin{openproblem}\label{lt:quantum:op:monoidal}
+Show that the embedding $\FStoch\to\QC$ is monoidal, and that it preserves copy maps.
+We prove only fullness and faithfulness.
+\end{openproblem}
+
+\section{Abstraction without determinism}\label{lt:quantum:sec:abstraction}
+\leanfile{CompositionalAbstraction/Quantum/Abstraction.lean}
+
+Definition 14 asks each abstraction map $\tau_X$ to be an epic deterministic channel.
+Determinism needs copy maps on the source.
+Section 7 uses maps out of quantum systems: a measurement in Example 63 and a channel in Example 77.
+We therefore drop the determinism condition and keep the rest.
+
+\begin{definition}[Channel alignment and downward abstraction]\label{lt:quantum:def:channelalign}
+A \textbf{channel alignment} is a type map $\pi$ and epimorphisms $\tau_X\colon\sem{\pi(X)}_L\to\sem{X}_H$.
+It is \textbf{consistent} with a low-level morphism $f_L\colon \pi(X)\to\pi(Y)$ and a high-level morphism $f_H\colon X\to Y$ if $\tau_Y\comp f_L=f_H\comp\tau_X$.
+A \textbf{channel downward abstraction} is a channel alignment with a query map $q\mapsto\pi(q)$ under which every high-level query is consistent with its low-level image.
+\lean{ChannelDownwardAbstraction}
+\end{definition}
+
+The alignment and its consistency are \leanname{ChannelAlignment} and \leanname{ChannelAlignment.Consistent}.
+
+\begin{proposition}[Props.\ 17 and 47 without determinism]\label{lt:quantum:prop:channelcomp}
+Channel downward abstractions compose.
+Every downward abstraction of Definition 15 is a channel downward abstraction.
+\lean{ChannelDownwardAbstraction.comp}
+\end{proposition}
+
+The inclusion is \leanname{DownwardAbstraction.toChannel}.
+
+\begin{definition}[Channel component-level abstraction]\label{lt:quantum:def:channelcomp}
+A \textbf{channel component-level abstraction} is Definition 46 with the determinism of each component of $\tau$ dropped.
+It has a strict form in which $\tau$ is the identity.
+\lean{ChannelComponentAbstraction}
+\end{definition}
+
+\begin{proposition}[Prop.\ 47 without determinism]\label{lt:quantum:prop:channelcomp47}
+A channel component-level abstraction induces a channel downward abstraction.
+Every component-level abstraction of Definition 46 is a channel component-level abstraction.
+\lean{ChannelComponentAbstraction.toDownward}
+\end{proposition}
+
+The strict case is \leanname{ChannelComponentAbstraction.strict} and the inclusion is \leanname{ComponentAbstraction.toChannel}.
+In a terminal category every morphism is a channel, so the word adds no condition in $\QC$.
+
+\section{Quantum circuit models}\label{lt:quantum:sec:circuit}
+\leanfile{CompositionalAbstraction/Quantum/Circuit.lean}
+
+\begin{definition}[Quantum circuit model, Example 58]\label{lt:quantum:def:circuit}
+A \textbf{quantum circuit model} from classical inputs $X$ to classical outputs $Y$ has an encoder $E\colon X\to H$, a unitary $U$ on $H$ and a measurement $N\colon H\to Y$.
+Its overall channel is $N\comp U\comp E$.
+\lean{Quantum.QC.circuit}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\node[bx] (E) at (0,0) {$E$}; \node[bx] (U) at (2,0) {$U$}; \node[bx] (N) at (4,0) {$N$};
+\draw[cw] (-1,0) -- (E.west); \draw[qw] (E.east) -- (U.west); \draw[qw] (U.east) -- (N.west);
+\draw[cw] (N.east) -- (5,0);
+\node[lab] at (-0.8,0.25) {$X$}; \node[lab] at (1,0.3) {$H$}; \node[lab] at (4.8,0.25) {$Y$};
+\end{tikzpicture}
+\caption{The circuit $N\comp U\comp E$ with thin classical wires at both ends and thick quantum wires between the boxes.}\label{lt:quantum:fig:circuit}
+\end{figure}
+
+\begin{proposition}[The circuit is a classical channel]\label{lt:quantum:prop:circuitchannel}
+The overall channel of a circuit is a stochastic matrix: its entries are nonnegative and its rows sum to one.
+\lean{Quantum.QC.circuit_sum_prob}
+\end{proposition}
+
+The nonnegativity is \leanname{circuit_prob_nonneg}.
+Unitary gates compose by multiplying matrices, \leanname{unitaryGate_mul}, and the gate $1$ is the identity, \leanname{unitaryGate_one}.
+
+\begin{proposition}[Implementation by gates, Example 58]\label{lt:quantum:prop:gates}
+If $U=T\,W\,V$ for unitaries $V,W,T$, then the circuit with $U$ equals the circuit that applies $V$, then $W$, then $T$.
+This is the equation of a strict component-level abstraction from the gate-level model to the circuit model.
+\lean{Quantum.QC.circuit_eq_gates}
+\end{proposition}
+
+Two sanity checks hold.
+For arbitrary $V,W,T$ the product form $U=TWV$ holds by definition, \leanname{circuit_product_gates}.
+Encoding and measuring in one basis around the gates $G,G^{-1},1$ gives the identity, \leanname{circuit_basis_gates}.
+
+\begin{openproblem}\label{lt:quantum:op:circuit}
+Build the four-qubit figure of Example 58, whose gates also act side by side on chosen qubits.
+Construct a \leanname{ChannelComponentAbstraction} from the gate-level model to the circuit model.
+We prove only the sequential equation.
+\end{openproblem}
+
+\section{Models of a DAG and the queries of Section 7}\label{lt:quantum:sec:wire}
+\leanfile{CompositionalAbstraction/Quantum/WireInterpretation.lean}
+
+Example 63 asks when a set of quantum wires in a circuit can be read as a classical variable $X$.
+The setting is the DAG $G$ with vertices $I,X,O$ and edges $I\to X$, $I\to O$, $X\to O$.
+
+\begin{definition}[Model of $G$, Definition 59 for this DAG]\label{lt:quantum:def:triangle}
+A \textbf{model of $G$} in $\QC$ has four boxes:
+\begin{itemize}
+\item $s_I\colon I\to e_{IO}\tensor e_{IX}$ hands the input to its two children;
+\item $c_X\colon e_{IX}\to X$ computes $X$;
+\item $s_X\colon X\to e_{XO}$ hands $X$ to $O$;
+\item $c_O\colon e_{IO}\tensor e_{XO}\to O$ computes the output.
+\end{itemize}
+Following footnote 41 of the paper there is no $s_O$.
+The \textbf{overall channel} is $\vec M=c_O\comp(e_{IO}\tensor(s_X\comp c_X))\comp s_I$.
+\lean{Quantum.QC.TriangleModel}
+\end{definition}
+
+The overall channel is \leanname{TriangleModel.channel}.
+We define the queries of Section 7 for this $G$ by their diagrams.
+
+\begin{definition}[Opening and interchange at $X$]\label{lt:quantum:def:queries}
+\textbf{Opening at $X$} deletes $c_X$ and the wire $e_{IX}$ into it, and makes $X$ a second input:
+$\Open(X)=c_O\comp\bigl((\id\tensor\disc)\comp s_I\ \tensor\ s_X\bigr)\colon I\tensor X\to O$.
+The channel $\vec M_X\colon I\to X$ is the model up to $c_X$, with $e_{IO}$ discarded.
+\textbf{Interchange at $X$} is $\Inc(X)=\Open(X)\comp(\id_I\tensor\vec M_X)\colon I\tensor I\to O$: the second input determines $X$ through $\vec M_X$.
+\lean{Quantum.QC.TriangleModel.openX}
+\end{definition}
+
+The channel $\vec M_X$ is \leanname{TriangleModel.marginalX} and interchange is \leanname{TriangleModel.interchangeX}.
+\Cref{lt:quantum:fig:triangle} draws the model and the two queries.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+% model
+\node[bx] (sI) at (0,0) {$s_I$};
+\node[bx] (cX) at (1.7,0.6) {$c_X$};
+\node[bx] (sX) at (3.2,0.6) {$s_X$};
+\node[bx] (cO) at (4.9,0) {$c_O$};
+\draw[cw] (-0.9,0) -- (sI.west);
+\draw[wr] (sI.east) -- ++(0.35,0) |- (cX.west);
+\draw[wr] (sI.east) -- ++(0.35,0) |- ($(cO.west)+(0,-0.2)$);
+\draw[wr] (cX) -- (sX);
+\draw[wr] (sX.east) -| ($(cO.west)+(-0.4,0.2)$) -- ($(cO.west)+(0,0.2)$);
+\draw[cw] (cO.east) -- ++(0.8,0);
+\node[lab] at (2.4,-1.0) {$\vec M$};
+% opening
+\begin{scope}[xshift=7.6cm]
+\node[bx] (sI2) at (0,0) {$s_I$};
+\node[ds] (d) at (1.4,0.6) {};
+\node[bx] (sX2) at (1.7,-0.9) {$s_X$};
+\node[bx] (cO2) at (3.4,0) {$c_O$};
+\draw[cw] (-0.9,0) -- (sI2.west);
+\draw[wr] (sI2.east) -- ++(0.35,0) |- (d.west);
+\draw[wr] (sI2.east) -- ++(0.35,0) |- ($(cO2.west)+(0,0.2)$);
+\draw[cw] (0.6,-0.9) -- (sX2.west);
+\node[lab] at (0.3,-0.65) {$X$};
+\draw[wr] (sX2.east) -| ($(cO2.west)+(-0.3,-0.2)$) -- ($(cO2.west)+(0,-0.2)$);
+\draw[cw] (cO2.east) -- ++(0.8,0);
+\node[lab] at (1.7,-1.7) {$\Open(X)$};
+\end{scope}
+\end{tikzpicture}
+\caption{A model of $G$ and its opening at $X$. In the opening the wire into $c_X$ is discarded and $X$ enters as a second input.}\label{lt:quantum:fig:triangle}
+\end{figure}
+
+\begin{definition}[Circuits and causal models as models of $G$, Examples 60 and 61, Equation (55)]\label{lt:quantum:def:circuitcausal}
+A circuit with an encoder $E\colon I\to H_{IO}\tensor H_{IX}$, a channel $U\colon H_{IX}\to H_X$ and a measurement $N\colon H_{IO}\tensor H_X\to O$ is a model of $G$ with $s_X=\id$ and $c_X=U$.
+\lean{Quantum.QC.TriangleModel.ofCircuit}
+A \textbf{classical causal model} with $I$ classical, $c_X\colon I\to X$ and $c_O\colon I\tensor X\to O$ is the model of $G$ whose $s_I$ copies and whose $s_X$ is the identity.
+\lean{Quantum.QC.TriangleModel.causal}
+\end{definition}
+
+\begin{proposition}[Queries of a causal model, Equation (55)]\label{lt:quantum:prop:causalq}
+For a classical causal model, $\vec M=c_O\comp(\id\tensor c_X)\comp\Delta$, opening at $X$ is $c_O$, $\vec M_X$ is $c_X$, and interchange at $X$ is $c_O\comp(\id\tensor c_X)$.
+So the overall channel is interchange at $X$ fed with two copies of the input.
+\lean{Quantum.QC.TriangleModel.causal_channel}
+\end{proposition}
+
+The three query formulas are \leanname{TriangleModel.causal_openX}, \leanname{TriangleModel.causal_marginalX} and \leanname{TriangleModel.causal_interchangeX}.
+The last statement is \leanname{TriangleModel.causal_channel_eq_interchangeX}.
+The circuit statement is \leanname{TriangleModel.ofCircuit_channel}.
+
+\subsection{Abstraction conditions}
+
+Let $L$ be a model of $G$ with quantum parts and $H$ a classical causal model.
+Let $\tau_I,\tau_X,\tau_O$ be channels reading low-level types as high-level ones.
+
+\begin{definition}[Consistency conditions]\label{lt:quantum:def:consistency}
+\begin{align*}
+\text{input-output:}\quad & \vec M_L\comp\tau_O=\tau_I\comp\vec M_H,\\
+\text{interchange, (56):}\quad & \Inc_L(X)\comp\tau_O=(\tau_I\tensor\tau_I)\comp\Inc_H(X),\\
+\text{opening, (57):}\quad & \Open_L(X)\comp\tau_O=(\tau_I\tensor\tau_X)\comp\Open_H(X).
+\end{align*}
+The marginal is \textbf{consistent} if $\vec M_{X,L}\comp\tau_X=\tau_I\comp\vec M_{X,H}$.
+\lean{Quantum.QC.TriangleModel.OpeningConsistent}
+\end{definition}
+
+The other three are \leanname{TriangleModel.IOConsistent}, \leanname{TriangleModel.InterchangeConsistent} and \leanname{TriangleModel.MarginalConsistent}.
+The paper says that (57) strengthens (56).
+
+\begin{proposition}[Opening implies interchange, Example 63]\label{lt:quantum:prop:openinc}
+If (57) holds and the marginal is consistent, then (56) holds.
+The second hypothesis is ours: without it, (57) says nothing about how the low-level model prepares $X$.
+\lean{Quantum.QC.TriangleModel.interchange_of_opening}
+\end{proposition}
+
+The proof composes $\id\tensor\vec M_{X,L}$ with the opening equation and uses the marginal equation on the second input.
+The general form, for abstract morphisms, is \leanname{interchange_consistent_of_opening}.
+
+\begin{proposition}[Opening at $X$ as a downward abstraction]\label{lt:quantum:prop:openabs}
+The query model with types $I\tensor X$ and $O$ and the single query $\Open(X)$ is a model in $\QC$.
+Equation (57), with epic $\tau_I\tensor\tau_X$ and $\tau_O$, is a channel downward abstraction between two such models.
+\lean{Quantum.QC.TriangleModel.openingAbstraction}
+\end{proposition}
+
+The query model is \leanname{TriangleModel.openingModel}.
+
+\begin{proposition}[A quantum wire read as a classical variable, sanity check]\label{lt:quantum:prop:wire}
+Let $H$ be a classical causal model with $X=\{1,\dots,n\}$.
+Let $L$ be the model of $G$ with the quantum wire $\mathbb{C}^n$ at $X$, where $c_X$ prepares a basis state and $s_X$ measures in the basis.
+With $\tau_X$ the basis measurement and $\tau_I,\tau_O$ identities, the equations (57), (56) and the input-output equation all hold.
+\lean{Quantum.QC.TriangleModel.quantumWire_opening}
+\end{proposition}
+
+The three statements are \leanname{TriangleModel.quantumWire_opening}, \leanname{TriangleModel.quantumWire_interchange} and \leanname{TriangleModel.quantumWire_io}, with the marginal \leanname{TriangleModel.quantumWire_marginal}.
+Opening at $X$ is packaged as a channel downward abstraction with $\tau_X$ the basis measurement, \leanname{TriangleModel.quantumWireAbstraction}.
+The model of $G$ with this wire is \leanname{TriangleModel.quantumWire}.
+
+\begin{openproblem}\label{lt:quantum:op:general-dag}
+Define the opening and interchange queries for a general DAG $G$.
+We define them only for the triangle $I\to X\to O$, $I\to O$ and for the Geoguesser DAG, since the diagram $D(G,V_{\mathrm{out}})$ is not evaluated in $\QC$ in general.
+\end{openproblem}
+
+\section{The quantum Geoguesser}\label{lt:quantum:sec:geo}
+\leanfile{CompositionalAbstraction/Quantum/Geoguesser.lean}
+
+In Example 64 a quantum model reads an image $I$ and guesses a location $O$.
+It first judges the weather $W$ and the road type $R$, then the country $C$.
+The DAG has edges $I\to W$, $I\to R$, $W\to C$, $R\to C$, $W\to O$ and $C\to O$.
+
+\begin{definition}[Model of the Geoguesser DAG]\label{lt:quantum:def:geo}
+A model has boxes $s_I\colon I\to e_{IW}\tensor e_{IR}$, $c_W\colon e_{IW}\to W$, $s_W\colon W\to e_{WO}\tensor e_{WC}$, $c_R\colon e_{IR}\to R$, $s_R\colon R\to e_{RC}$, $c_C\colon e_{WC}\tensor e_{RC}\to C$, $s_C\colon C\to e_{CO}$ and $c_O\colon e_{WO}\tensor e_{CO}\to O$.
+The overall channel is $\vec M$, \leanname{GeoModel.channel}.
+Opening at $R$ deletes $c_R$ and its input wire and makes $R$ a second input.
+The channel $\vec M_R$ is the model up to $c_R$ with $e_{IW}$ discarded.
+Interchange at $R$ is $\Inc(R)=\Open(R)\comp(\id\tensor\vec M_R)$.
+\lean{Quantum.QC.GeoModel}
+\end{definition}
+
+The queries are \leanname{GeoModel.openR}, \leanname{GeoModel.marginalR} and \leanname{GeoModel.interchangeR}.
+A classical causal model copies the image into $c_W$ and $c_R$ and the weather into $c_C$ and $c_O$, \leanname{GeoModel.causal}.
+Its opening at $R$ and its $\vec M_R$ are computed in \leanname{GeoModel.causal_openR} and \leanname{GeoModel.causal_marginalR}.
+
+\begin{proposition}[Opening at $R$ implies interchange at $R$]\label{lt:quantum:prop:geoopen}
+Let $\tau_R\colon H_R\to R$ be a channel.
+If opening at $R$ is consistent with $\tau_I,\tau_R,\tau_O$, and $\vec M_R$ is consistent, then interchange at $R$ is consistent with $\tau_I,\tau_O$.
+The second hypothesis is ours.
+\lean{Quantum.QC.GeoModel.interchangeR_of_openingR}
+\end{proposition}
+
+The proof is the general \leanname{interchange_consistent_of_opening}.
+The conditions are \leanname{GeoModel.OpeningRConsistent}, \leanname{GeoModel.MarginalRConsistent} and \leanname{GeoModel.InterchangeRConsistent}.
+
+\begin{proposition}[A quantum road wire, sanity check]\label{lt:quantum:prop:road}
+Replace the road type $R$ of a classical causal model by a quantum wire $\mathbb{C}^n$ that is prepared in a basis state and read by a basis measurement.
+Then opening at $R$, the marginal and interchange at $R$ are consistent with $\tau_R$ the basis measurement and identities elsewhere.
+\lean{Quantum.QC.GeoModel.quantumRoad_openingR}
+\end{proposition}
+
+The interchange statement is \leanname{GeoModel.quantumRoad_interchangeR}.
+
+\begin{openproblem}\label{lt:quantum:op:geo}
+Formalize the conditions at $W$ and $C$ of Example 64 and its input-output condition.
+The condition at $W$ is the one at $R$ with the inputs swapped.
+The condition at $C$ is not formalized.
+\end{openproblem}
+
+\section{Quantum decision models}\label{lt:quantum:sec:decision}
+\leanfile{CompositionalAbstraction/Quantum/DecisionModel.lean}
+
+In Example 77 people answer two questions $A$ and $B$ in either order.
+The answer sets are $X_A$ and $X_B$.
+
+\begin{definition}[Decision model]\label{lt:quantum:def:decision}
+A \textbf{decision model} has an internal system $S$, an initial state $\rho\colon I\to S$, and question channels $A\colon S\to X_A\tensor S$ and $B\colon S\to X_B\tensor S$, each answering and updating the state.
+Its two queries are the joint answer distributions
+\[
+  P[A,B]=(\id\tensor\disc_S)\comp(\id\tensor B)\comp A\comp\rho\colon I\to X_A\tensor X_B,
+\]
+and $P[B,A]$ with the questions swapped (footnote 54).
+\lean{Quantum.QC.DecisionModel}
+\end{definition}
+
+The queries are \leanname{DecisionModel.probAB} and \leanname{DecisionModel.probBA}.
+A decision model is quantum when $S$ is a quantum system.
+Example 77 asks when a quantum model $L$ reduces to a classical model $H$, at three levels of strength.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\node[bx] (r) at (0,0) {$\rho$};
+\node[bx] (a) at (1.8,0) {$A$};
+\node[bx] (b) at (3.6,0) {$B$};
+\node[ds] (d) at (5.0,0) {};
+\draw[wr] (r) -- (a); \draw[wr] (a) -- (b); \draw[wr] (b) -- (d);
+\draw[cw] (a.north east) -- ++(0.0,0.7) node[above,lab] {$X_A$};
+\draw[cw] (b.north east) -- ++(0.0,0.7) node[above,lab] {$X_B$};
+\node[lab] at (0.9,-0.4) {$S$}; \node[lab] at (2.7,-0.4) {$S$};
+\end{tikzpicture}
+\caption{The query $P[A,B]$: prepare the state, ask $A$, ask $B$, discard the state.}\label{lt:quantum:fig:decision}
+\end{figure}
+
+\begin{proposition}[Level 1: equal answers]\label{lt:quantum:prop:level1}
+The downward abstraction with $\tau$ the identity on the answers exists exactly when $P_L[A,B]=P_H[A,B]$ and $P_L[B,A]=P_H[B,A]$.
+\lean{Quantum.QC.DecisionModel.consistent_iff}
+\end{proposition}
+
+The abstraction is \leanname{DecisionModel.toDownward}.
+
+\begin{definition}[Level 2: component-level]\label{lt:quantum:def:level2}
+A channel $\tau\colon S_L\to S_H$ is a \textbf{component-level} abstraction if $\rho_L$ followed by $\tau$ is $\rho_H$, and $(\id\tensor\tau)\comp A_L=A_H\comp\tau$ and likewise for $B$.
+\lean{Quantum.QC.DecisionModel.IsComponent}
+\end{definition}
+
+\begin{proposition}[Level 2 implies level 1]\label{lt:quantum:prop:level2}
+If $\tau$ is component-level, then $P_L[A,B]=P_H[A,B]$ and $P_L[B,A]=P_H[B,A]$.
+\lean{Quantum.QC.DecisionModel.probAB_eq_of_component}
+\end{proposition}
+
+This is Proposition 47 for decision models.
+The second equation is \leanname{DecisionModel.probBA_eq_of_component}.
+The component equations are stated directly, not as a \leanname{ChannelComponentAbstraction}.
+
+\begin{proposition}[Level 3: reduction through a preparation]\label{lt:quantum:prop:level3}
+Let $\tau^{-1}\colon S_H\to S_L$ satisfy $\tau\comp\tau^{-1}=\id$.
+For a channel $a\colon S_H\to X\tensor S_H$ the \textbf{reduced channel} is $(\id\tensor\tau^{-1})\comp a\comp\tau$.
+It commutes with $\tau$.
+\lean{Quantum.QC.DecisionModel.reduce_component}
+\end{proposition}
+
+The reduction is \leanname{DecisionModel.reduce}.
+The initial states must match separately.
+
+\begin{proposition}[Classical models have a quantum realisation]\label{lt:quantum:prop:realisation}
+Let $H$ be a classical decision model with internal system isomorphic to a classical system on $n$.
+Reducing its questions through basis preparation and measurement gives a quantum model $L$ with a component-level abstraction $\tau=\mathrm{meas}$ to $H$.
+So $L$ and $H$ have the same answer distributions in both orders.
+\lean{Quantum.QC.DecisionModel.quantumRealisation_isComponent}
+\end{proposition}
+
+The model is \leanname{DecisionModel.quantumRealisation}, the answers are \leanname{DecisionModel.quantumRealisation_probAB} and \leanname{DecisionModel.quantumRealisation_probBA}, and the downward abstraction is \leanname{DecisionModel.quantumRealisationDownward}.
+The proof uses \leanname{DecisionModel.prepare_comp_measure}, the identity $\tau\comp\tau^{-1}=\id$.
+
+\begin{proposition}[Reduced channels are diagonal]\label{lt:quantum:prop:diagonal}
+The \textbf{dephasing} channel $\mathrm{prep}\comp\mathrm{meas}$ keeps exactly the diagonal of an operator.
+Reduced channels are unchanged by dephasing before and after.
+\lean{Quantum.QC.DecisionModel.dephase_apply}
+\end{proposition}
+
+The two invariances are \leanname{DecisionModel.dephase_comp_reduce} and \leanname{DecisionModel.reduce_comp_dephase}, and the channel is \leanname{DecisionModel.dephase}.
+
+\section{Items not formalized}\label{lt:quantum:sec:open}
+
+\begin{openproblem}[Example 62]\label{lt:quantum:op:ex62}
+Example 62 states that a subclass of quantum causal models are models in the sense of Definition 59.
+The quantum causal models of the cited literature are not defined in the paper, so there is nothing to compare with.
+We leave Example 62 out of scope.
+\end{openproblem}
+
+\begin{openproblem}\label{lt:quantum:op:circuitgeneral}
+Construct channel component-level abstractions from circuit models built of several gates acting side by side (Example 58), and from quantum models of general DAGs to classical causal models (Examples 61, 63 and 64).
+The sanity checks of this part use one basis measurement as $\tau$.
+\end{openproblem}

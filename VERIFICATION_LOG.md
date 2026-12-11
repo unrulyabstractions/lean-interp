@@ -228,3 +228,17 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
   `Wanderings/Oplax.lean`. 305 Lean files, 70,373 lines. No worktrees remain.
 - `docs/FINDINGS.md`: added the Karwowski caveat (with the affine-hull reading of the projection
   the counterexample covers only `θ = π`), taken from `RewardHacking/STATUS.md`.
+
+## 2026-12-10: paper chapter `compositional-abstraction` (Lorenz and Tull)
+- Chapter `paper/chapters/compositional-abstraction.tex` plus parts `-framework`, `-constructive`,
+  `-distributed`, `-free`, `-mechanism`, `-quantum`, `-closing`, `-macros` (about 3700 lines, 51 pages).
+- `make -C paper chapter CH=compositional-abstraction`: builds, no errors; the only undefined
+  reference is `ch:causal-abstraction` (another chapter, resolved in the full build). Overfull
+  boxes remain (27, worst about 75pt in one paragraph): UNVERIFIED as cosmetic.
+- All 646 distinct Lean names in `\lean`-type macros: last component checked against a parsed
+  list of declarations in `LeanInterp/` (Python, not the brief's grep, whose `\b` fails on BSD grep): none missing.
+  Full namespace paths were NOT checked, except spot checks by the part writers.
+- `grep '—\|---'` empty; banned connectives removed.
+- Rendered pages 2, 30, 40, 50 viewed (diagram, tables, counterexample, closing). Pages not viewed:
+  the others. Part writers viewed some of their own pages; not independently re-viewed.
+- Proof ideas were written from Lean docstrings; not checked against the Lean proofs. Writing-voice skill not run.

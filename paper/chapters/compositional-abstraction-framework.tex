@@ -1,0 +1,427 @@
+% Part of the chapter on Lorenz and Tull: the general framework (Sections 2 to 4, Appendix F).
+\providecommand{\Ty}{\mathsf{Ty}}
+\providecommand{\Sh}{\mathrm{Sh}}                       % concrete (sharp) queries Q^Sh
+\providecommand{\Mod}{\cat{Model}}
+\providecommand{\Open}{\mathrm{Open}}
+
+\section{Models, semantics and queries}\label{lt:framework:sec:models}
+\leanfile{CompositionalAbstraction/Semantics.lean}, \leanfile{CompositionalAbstraction/Model.lean}
+
+Lorenz and Tull give meaning to a model by sending its boxes and wires into a category.
+A model of a causal system, a language model or a quantum circuit is then a functor, and an abstraction is a comparison of two such functors.
+This section sets up the semantics categories, the signatures of queries, and the models of Sections 2 to 4 of the paper.
+
+\subsection{Semantics categories}
+
+We read a morphism $f\colon X\to Y$ as a process that takes a value of $X$ and produces a value of $Y$.
+A symmetric monoidal category lets us run two processes side by side, $f\otimes g$.
+A \textbf{copy-discard category} has on every object $X$ a copy map $\copyc_X\colon X\to X\otimes X$ and a discard map $\disc_X\colon X\to I$.
+A \textbf{Markov category} is a copy-discard category in which discarding the output of any process $f$ is the same as discarding its input.
+A morphism $f$ is \textbf{deterministic} when copying its output equals running it twice on a copied input (Equation (2)).
+\Cref{lt:framework:fig:det} draws this condition.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[bx] (f) at (0,0) {$f$};
+  \node[cp] (c) at (1.2,0) {};
+  \draw[wr] (-1,0) -- (f) -- (c);
+  \draw[wr] (c) to[out=45,in=180] (2.2,0.5);
+  \draw[wr] (c) to[out=-45,in=180] (2.2,-0.5);
+  \node at (3.0,0) {$=$};
+  \node[cp] (d) at (4.2,0) {};
+  \node[bx] (g1) at (5.4,0.5) {$f$};
+  \node[bx] (g2) at (5.4,-0.5) {$f$};
+  \draw[wr] (3.4,0) -- (d);
+  \draw[wr] (d) to[out=45,in=180] (g1);
+  \draw[wr] (d) to[out=-45,in=180] (g2);
+  \draw[wr] (g1) -- (6.4,0.5);
+  \draw[wr] (g2) -- (6.4,-0.5);
+\end{tikzpicture}
+\caption{A morphism $f$ is deterministic when copying after $f$ equals copying first and running $f$ on both copies.}\label{lt:framework:fig:det}
+\end{figure}
+
+We reuse Mathlib for all of these notions.
+The category of types and functions is a Markov category, with $x\mapsto(x,x)$ as copy and $x\mapsto()$ as discard, and every function is deterministic.
+
+\begin{definition}[Functions as a Markov category]
+The category of types and functions is a copy-discard and Markov category, and a function is deterministic.
+A morphism of this category is epic exactly when the function is surjective.
+\lean{typesCopyDiscard}
+\lean{typesMarkov}
+\lean{types_deterministic}
+\lean{types_epi_iff}
+\end{definition}
+
+\begin{definition}[Sharp states, Equation (3)]
+A \textbf{sharp state} of $X$ is a deterministic morphism $I\to X$.
+In the category of types, sharp states are the elements of $X$.
+\lean{SharpState}
+\lean{sharpStateEquiv}
+\end{definition}
+
+\begin{definition}[Example 3, the category $\DStoch$]\label{lt:framework:def:dstoch}
+The objects of $\DStoch$ are types, and a morphism $X\to Y$ is a channel $X\to\Dist(Y)$ into finite-support distributions, which is the Kleisli category of the distribution monad.
+Composition is the Kleisli composite.
+Copy and discard are the deterministic channels of the same name.
+\lean{DStoch}
+\lean{DStoch.instCopyDiscard}
+\lean{DStoch.instMarkov}
+\end{definition}
+
+The paper's $\FStoch$ is the full subcategory on finite types.
+No result here uses finiteness, so we work with all types.
+
+\begin{proposition}[Example 3, facts about $\DStoch$]
+A channel is deterministic exactly when it is a function.
+A sharp state of $X$ is an element of $X$.
+A function channel is epic exactly when the function is surjective.
+\lean{DStoch.ofFun}
+\lean{DStoch.deterministic_iff}
+\lean{DStoch.sharpStateEquiv}
+\lean{DStoch.epi_ofFun_iff}
+\end{proposition}
+
+Remark 4 of the paper discusses other choices of semantics category.
+It is commentary, and we do not formalize it.
+
+\subsection{Signatures and models of queries}
+
+\begin{definition}[Signatures of queries, Definitions 5 and 8]
+A \textbf{signature of queries} $\Sig$ has a set of \textbf{query types} $\Ty$ and, for types $X,Y$, a set of \textbf{queries} $X\to Y$.
+We view it as a graph.
+The \textbf{free category} $\Sig^{*}$ has the types as objects and finite chains of queries as morphisms.
+\lean{QuerySignature}
+\lean{QuerySignature.Free}
+\end{definition}
+
+\begin{definition}[Model of queries, Definitions 6 and 8]
+A \textbf{model of queries} in $\C$ assigns to each type $X$ an object $\sem{X}$ and to each query $q\colon X\to Y$ a morphism $\sem{q}\colon\sem{X}\to\sem{Y}$.
+It extends to a functor $\sem{-}\colon\Sig^{*}\to\C$ out of the free category, and this functor is the unique one that agrees with the model on types and queries.
+\lean{QueryModel}
+\lean{QueryModel.functor}
+\lean{QueryModel.functor_unique}
+\end{definition}
+
+\begin{definition}[Compositional model, Definition 7]
+A \textbf{compositional model} has a category $\cat{S}$ of structure, whose morphisms are diagrams, and a functor $[-]\colon\cat{S}\to\C$ that interprets them.
+We allow any category of diagrams.
+\lean{CompositionalModel}
+\end{definition}
+
+\begin{definition}[Abstract queries, Definition 9]
+A model has \textbf{abstract queries} when each query $q$ is the interpretation of a diagram $|q|$ in $\cat{S}$.
+The model of queries is then the composite of the abstraction functor $|-|\colon\Sig^{*}\to\cat{S}$ with the interpretation.
+\Cref{lt:framework:fig:model} shows the triangle.
+\lean{AbstractQueryModel}
+\lean{AbstractQueryModel.functor_eq}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzcd}[column sep=huge]
+  \Sig^{*} \arrow[r,"{|-|}"] \arrow[dr,swap,"{\sem{-}}"] & \cat{S} \arrow[d,"{[-]}"] \\
+  & \C
+\end{tikzcd}
+\caption{A model with abstract queries: $\sem{-}=[-]\circ|-|$.}\label{lt:framework:fig:model}
+\end{figure}
+
+\section{Abstraction between models}\label{lt:framework:sec:abstraction}
+\leanfile{CompositionalAbstraction/Abstraction/Basic.lean}
+
+A \textbf{low-level} model $\Low$ and a \textbf{high-level} model $\High$ answer queries in the same category $\C$.
+An abstraction says how the answers correspond.
+We first align types, then say which queries must be consistent.
+
+\begin{definition}[Type alignment, Definition 14]\label{lt:framework:def:align}
+A \textbf{type alignment} sends each high-level type $X$ to a low-level type $\pit(X)$ and gives a morphism $\tau_X\colon\sem{\pit(X)}_{\Low}\to\sem{X}_{\High}$.
+Each $\tau_X$ is epic and deterministic.
+The map $\tau_X$ reads a low-level value as a high-level value.
+\lean{TypeAlignment}
+\end{definition}
+
+\begin{definition}[Consistency, Equation (15)]
+A low-level query $q_L\colon\pit(X)\to\pit(Y)$ and a high-level query $q_H\colon X\to Y$ are \textbf{consistent} when
+\[
+  \tau_Y\comp\sem{q_L}_{\Low} \;=\; \sem{q_H}_{\High}\comp\tau_X .
+\]
+Answering at the low level and then reading off with $\tau$ gives the same result as reading off first and answering at the high level.
+\lean{TypeAlignment.Consistent}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzcd}
+  \sem{\pit(X)}_{\Low} \arrow[r,"{\sem{q_L}_{\Low}}"] \arrow[d,swap,"\tau_X"] & \sem{\pit(Y)}_{\Low} \arrow[d,"\tau_Y"] \\
+  \sem{X}_{\High} \arrow[r,swap,"{\sem{q_H}_{\High}}"] & \sem{Y}_{\High}
+\end{tikzcd}
+\caption{Consistency of a low-level query with a high-level query.}\label{lt:framework:fig:consistent}
+\end{figure}
+
+There are two ways to say which queries must be consistent.
+
+\begin{definition}[Downward abstraction, Definition 15]
+A \textbf{downward abstraction} $\Low\Rightarrow\High$ is a type alignment $(\pit,\tau)$ together with a map sending each high-level query $q\colon X\to Y$ to a low-level query $\pit(q)\colon\pit(X)\to\pit(Y)$, such that $\pit(q)$ and $q$ are consistent.
+\lean{DownwardAbstraction}
+\end{definition}
+
+\begin{proposition}[Definition 15 as a natural transformation]
+A type alignment together with a query map is a downward abstraction exactly when the maps $\tau_X$ form a natural transformation $\sem{\pit(-)}_{\Low}\Rightarrow\sem{-}_{\High}$ of functors out of the free category $\Sig_{\High}^{*}$.
+\lean{DownwardAbstraction.natTrans}
+\lean{DownwardAbstraction.consistent_iff_natTrans}
+\end{proposition}
+
+\begin{definition}[Upward abstraction, Definition 16]
+An \textbf{upward abstraction} $\Low\Rightarrow\High$ is a type alignment together with a partial map $\omega$ from low-level queries $\pit(X)\to\pit(Y)$ to high-level queries $X\to Y$.
+The map $\omega$ is surjective.
+Whenever $\omega(q_L)=q_H$, the queries $q_L$ and $q_H$ are consistent.
+\lean{UpwardAbstraction}
+\end{definition}
+
+The paper's $\omega$ is one partial map on all low-level queries.
+We give a family of partial maps, one for each pair of high-level types $(X,Y)$.
+The two agree when $\pit$ is injective on types, as in all of the paper's examples.
+Otherwise our family is slightly more general.
+
+\begin{proposition}[Composition, Proposition 17]
+Type alignments compose, with $\pit=\pit_1\comp\pit_2$ and $\tau=\tau'\comp\tau_{\pit'}$.
+Consistency is preserved.
+Downward abstractions compose, and so do upward abstractions.
+\lean{TypeAlignment.comp}
+\lean{TypeAlignment.Consistent.comp}
+\lean{DownwardAbstraction.comp}
+\lean{UpwardAbstraction.comp}
+\end{proposition}
+
+\begin{example}[A toy downward abstraction]
+Both models answer one query $\mathrm{io}\colon\mathrm{in}\to\mathrm{out}$ in the category of functions.
+The low-level model reads two bits and counts how many are on, a value in $\{0,1,2\}$.
+The high-level model reads the two bits and returns their conjunction.
+The abstraction keeps the inputs and reads a count $c$ as the truth value of $c=2$.
+Consistency says that counting and then testing $c=2$ equals taking the conjunction.
+This is a sanity check, not a result of the paper.
+\lean{Examples.Toy.countAbstractsAnd}
+\end{example}
+
+\section{From abstract to concrete queries}\label{lt:framework:sec:sharp}
+\leanfile{CompositionalAbstraction/Abstraction/Sharp.lean}
+
+An abstract query such as $\Do(S)$ has a \textbf{chosen input} $Z$ where intervened values enter.
+Filling $Z$ with a sharp state $s$ gives a concrete query such as $\Do(S=s)$.
+Proposition 18 turns a downward abstraction between abstract queries into an upward abstraction between concrete queries.
+
+\begin{definition}[Queries with chosen inputs]
+A \textbf{signature with chosen inputs} has queries $q$ with an ordinary input $X$, a chosen input $Z$ and an output $Y$.
+A model answers $q$ by a morphism $\sem{X}\otimes\sem{Z}\to\sem{Y}$.
+The \textbf{concrete signature} $\Qs^{\Sh}$ has the same types.
+Its queries are pairs $(q,s)$ with $s$ a sharp state of $\sem{Z}$, answered by plugging $s$ into the chosen input.
+\lean{ParamQuerySignature}
+\lean{ParamQueryModel}
+\lean{ParamQueryModel.sharpSignature}
+\lean{ParamQueryModel.sharpModel}
+\end{definition}
+
+\begin{definition}[Downward abstraction with chosen inputs]
+This is Definition 15 for such signatures.
+Consistency is Equation (15) with $\tau_X\otimes\tau_Z$ on the inputs:
+\[
+  \tau_Y\comp\sem{\pit(q)}_{\Low} = \sem{q}_{\High}\comp(\tau_X\otimes\tau_Z).
+\]
+\lean{ParamDownwardAbstraction}
+\end{definition}
+
+Two hypotheses enter Proposition 18.
+The alignment is \textbf{surjective on sharp states} when each sharp state of $\sem{Z}_{\High}$ is $\tau_Z\comp s$ for a sharp state $s$ of $\sem{\pit(Z)}_{\Low}$.
+The query map is \textbf{injective} when distinct high-level queries with the same input types have distinct images.
+\lean{ParamDownwardAbstraction.SurjectiveOnSharp}
+\lean{ParamDownwardAbstraction.QueryInjective}
+
+\begin{proposition}[Proposition 18]\label{lt:framework:prop:18}
+Let $D$ be a downward abstraction with chosen inputs that is surjective on sharp states and has an injective query map.
+Then there is an upward abstraction between the concrete models, with
+\[
+  \omega(\pit(q),s) = (q,\ \tau_Z\comp s).
+\]
+The proof computes that plugging $s$ into $\pit(q)$ and abstracting equals plugging $\tau_Z\comp s$ into $q$ (Equation (19)).
+\lean{ParamDownwardAbstraction.toUpward}
+\lean{ParamDownwardAbstraction.consistent_sharp}
+\lean{ParamDownwardAbstraction.sharpOmega_queryMap}
+\lean{ParamDownwardAbstraction.toUpward_omega}
+\end{proposition}
+
+\begin{remark}[Finding: injectivity is needed]
+The paper states Proposition 18 without injectivity of $\pit$ on queries.
+If two high-level queries $q\neq q'$ of the same types have $\pit(q)=\pit(q')$, the formula gives two values for $\omega(\pit(q),s)$, so it does not define a function.
+We add injectivity as a hypothesis.
+For constructive and interchange abstraction we prove injectivity from non-empty cells.
+\end{remark}
+
+\begin{proposition}[Surjectivity on sharp states in $\cat{Type}$]
+In the category of types the surjectivity hypothesis of Proposition 18 holds automatically, because $\tau_Z$ is epic and sharp states are elements.
+\lean{ParamDownwardAbstraction.surjectiveOnSharp_types}
+\end{proposition}
+
+\section{Upward abstraction as a span}\label{lt:framework:sec:span}
+\leanfile{CompositionalAbstraction/Abstraction/Span.lean}
+
+\begin{proposition}[Proposition 78]\label{lt:framework:prop:78}
+An upward abstraction $\Low\Rightarrow\High$ is the same as a pair of downward abstractions into a middle model $M$.
+The middle model has the high-level types.
+Its queries are the low-level queries on which $\omega$ is defined, and each is answered by the high-level answer to its image under $\omega$.
+The left leg $\Low\Rightarrow M$ is a downward abstraction $(\pit,\tau)$ with injective query map.
+The right leg $\High\Rightarrow M$ is a strict downward abstraction $(\tilde\omega,\id)$ with surjective query map.
+Conversely, such a pair gives an upward abstraction.
+\lean{UpwardAbstraction.spanMiddle}
+\lean{UpwardAbstraction.middleQuery}
+\lean{UpwardAbstraction.toSpanLower}
+\lean{UpwardAbstraction.toSpanUpperDownward}
+\lean{UpwardAbstraction.toSpanUpper}
+\lean{UpwardAbstraction.ofSpan}
+\end{proposition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzcd}[column sep=huge]
+  & M \arrow[dl,swap,"\text{injective on queries}"'] \arrow[dr,"\text{strict, surjective}"] & \\
+  \Sig_{\Low} & & \Sig_{\High}
+\end{tikzcd}
+\caption{The span of Proposition 78. The arrows are maps of query signatures.}\label{lt:framework:fig:span}
+\end{figure}
+
+\section{Open causal models and their queries}\label{lt:framework:sec:open}
+\leanfile{CompositionalAbstraction/Causal/OpenModel.lean}
+
+Section 3 of the paper applies the framework to causal models with inputs.
+We treat the deterministic case, with semantics category the category of types.
+We build on the causal models of Geiger et al.\ (\cref{ch:causal-abstraction}).
+The results on these queries are in later sections of this chapter.
+
+\begin{definition}[Open causal model, Definition 10, Section 3.1]
+An \textbf{open causal model} $\M$ is a causal model with a set $\Vin$ of \textbf{input} variables, a set $\Vout$ of \textbf{output} variables, and a well-founded evaluation order.
+Inputs have no mechanism: their values are supplied by an intervention, and no query reads the mechanism that the underlying model gives them.
+With the order, every hard intervention has exactly one solution.
+We write $\mathrm{run}(\M,x)$ for the solution under the hard intervention $x$.
+\lean{Causal.OpenModel}
+\lean{Causal.OpenModel.run}
+\lean{Causal.OpenModel.existsUnique_solution}
+\end{definition}
+
+A \textbf{setting} of a set $S$ of variables is an element of $\sem{S}=\prod_{X\in S}\sem{X}$.
+Sets of variables replace the paper's lists of variables, as types of queries.
+Sections on the converse of Theorem 25 use lists, where repeats must be visible.
+\lean{Causal.Setting}
+
+\begin{definition}[Input-output and open channels, Equations (8) and (10)]
+For sets $A,B,O$ of variables, the channel $\mathrm{do}(A,B;O)$ fixes the variables in $A$ and $B$ to the given values, solves the model, and reads the variables in $O$.
+With $A=\Vin$ and $B=S$ it is the Do-query $\Do(S)$.
+With $B=\emptyset$ it is the input-output query $(O\mid\Vin)$.
+\lean{Causal.OpenModel.doChannel}
+\lean{Causal.OpenModel.ioChannel}
+\end{definition}
+
+\begin{definition}[Query signatures of a causal model, Section 3.2]
+The \textbf{abstract Do-queries} $\Do(V)$ form a signature with chosen inputs: the query $(O\mid\Vin,\Do(S))$ has input $\Vin$, chosen input $S$ and output $O$.
+The \textbf{input-output signature} $I^{\mathrm{io}}$ has one query per intervention in a given set $I$ of interventions.
+The \textbf{concrete Do-interventions} are the pairs $(S,s)$, and they form an intervention set of $I^{\mathrm{io}}$.
+\lean{Causal.OpenModel.doSignature}
+\lean{Causal.OpenModel.doModel}
+\lean{Causal.ioSignature}
+\lean{Causal.InterventionSet}
+\lean{Causal.InterventionSet.ioModel}
+\lean{Causal.OpenModel.ConcreteDo}
+\lean{Causal.OpenModel.doInterventions}
+\end{definition}
+
+\begin{definition}[Interchange queries, Section 3.2.4 and Equation (12)]
+An \textbf{interchange intervention} $\Inc(S_1,x_1;\dots;S_n,x_n)$ sets the variables of each $S_j$ to the values they take when the model is run on the source input $x_j$.
+The \textbf{abstract interchange queries} $\Inc(V)$ form a signature with chosen inputs, with $n+1$ copies of $\Vin$ as inputs.
+\lean{Causal.OpenModel.interchange}
+\lean{Causal.OpenModel.incChannel}
+\lean{Causal.IncType}
+\lean{Causal.OpenModel.incSignature}
+\lean{Causal.OpenModel.incModel}
+\end{definition}
+
+Examples 11, 12 and 13 of the paper are illustrations by network diagrams, and we do not formalize them.
+
+\section{The category of models}\label{lt:framework:sec:modelcat}
+\leanfile{CompositionalAbstraction/ModelCategory/Basic.lean}
+
+Appendix F.3 collects all models and abstractions in one category.
+
+\begin{definition}[The category $\Mod(\C)$, Definition 81]
+An object is a category $\cat{G}$ generated by a signature together with a functor $\sem{-}\colon\cat{G}\to\C$.
+A model of queries and the structure of a compositional model are both objects.
+A morphism $(F,\tau)\colon(\cat{G},\sem{-})\to(\cat{G}',\sem{-}')$ is a functor $F\colon\cat{G}\to\cat{G}'$ with a natural transformation $\tau\colon\sem{F-}'\Rightarrow\sem{-}$.
+Each component of $\tau$ is epic and deterministic, as in Definitions 14 and 15.
+The paper asks only that $\tau$ be epic.
+Composition is $(F',\tau')\comp(F,\tau)=(F'\comp F,\ \tau\comp\tau'_F)$.
+\lean{Model}
+\lean{Model.Hom}
+\lean{Model.category}
+\lean{Model.ofQuery}
+\lean{Model.ofStruct}
+\end{definition}
+
+\begin{definition}[Strict morphisms and maps]
+A morphism is \textbf{strict} when $\tau$ is the identity.
+Strict morphisms are closed under composition.
+Between the free categories of two signatures, a morphism is a \textbf{map} when $F$ sends generators to generators.
+A map is \textbf{surjective} when it hits every generator of the target.
+Maps are defined for path categories, which matches our sequential free categories.
+\lean{Model.Hom.IsStrict}
+\lean{Model.Hom.IsStrict.comp}
+\lean{Model.Hom.IsMap}
+\lean{Model.Hom.IsSurjectiveMap}
+\lean{Model.MapHom}
+\end{definition}
+
+\leanfile{CompositionalAbstraction/ModelCategory/Abstraction.lean}
+\begin{proposition}[Abstractions as morphisms, Definition 81]
+A model has abstract queries exactly when there is a strict morphism $\mathcal{Q}_M\to\cat{S}_M$ from its model of queries to its structure.
+Downward abstractions are equivalent to maps.
+A component-level abstraction is a commuting square in $\Mod(\C)$, and every such square gives one.
+\lean{Model.abstract_iff_strict}
+\lean{Model.downwardEquivMap}
+\lean{ComponentAbstraction.square}
+\lean{ComponentAbstraction.isStrict_homs}
+\lean{ComponentAbstraction.ofSquare}
+\end{proposition}
+
+\leanfile{CompositionalAbstraction/ModelCategory/Transformation.lean}
+\begin{definition}[Transformation, Equation (74)]
+A \textbf{transformation} $\Low\to\High$ is a pair of maps out of a middle model $M$,
+\[
+  \Sig_{\Low}\xleftarrow{\ \pit\ } \Sig_M \xrightarrow{\ \omega\ } \Sig_{\High},
+\]
+where the right leg is strict, surjective and the identity on types.
+A middle query $q$ stands for the low-level query $\pit(q)$ and the high-level query $\omega(q)$, and the two are consistent.
+\lean{Model.Transformation}
+\end{definition}
+
+\begin{proposition}[Abstractions are transformations]
+An upward abstraction is a transformation whose left leg is injective on queries between each pair of types.
+A downward abstraction is a transformation whose middle model is the high-level model and whose right leg is the identity.
+Composition of downward abstractions (Proposition 17) is composition in $\Mod(\C)$.
+We prove only this direction.
+We do not formalize the converse, nor injectivity on types.
+\lean{UpwardAbstraction.toTransformation}
+\lean{UpwardAbstraction.toTransformation_lower_injective}
+\lean{DownwardAbstraction.toTransformation}
+\lean{Model.ofDownward_comp}
+\end{proposition}
+
+\begin{example}[The toy abstraction in $\Mod(\cat{Type})$]
+The downward abstraction of the toy example is a map in $\Mod(\cat{Type})$ and is not strict, since it reads the counts $0$ and $1$ both as false.
+Read upward, it is an upward abstraction whose transformation has a left leg injective on queries.
+The same data is a component-level abstraction between abstract query models whose square commutes, and this abstraction is not strict.
+\lean{Examples.Toy.countAbstractsAnd_isMap}
+\lean{Examples.Toy.countAbstractsAnd_not_isStrict}
+\lean{Examples.Toy.countUpward_transformation}
+\lean{Examples.Toy.countComponent_not_isStrict}
+\end{example}
+
+Example 82 of the paper is not formalized.
+Our $\Do(V)$ is a signature with chosen inputs and so is not an object of $\Mod(\C)$.
+Our $I^{\mathrm{io}}$ is indexed by interventions rather than by output sets.
+The query $\Do(\emptyset)$ takes inputs in $\sem{\Vin}\times\sem{\emptyset}$, so the map is strict only up to isomorphism.

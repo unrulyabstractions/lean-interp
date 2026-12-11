@@ -1,0 +1,479 @@
+% Part of the chapter on Lorenz and Tull: component-level abstraction and the free structure categories.
+\providecommand{\Tauc}{\tau}
+\providecommand{\alphaset}{\alpha}
+\providecommand{\Net}{D}
+% \leanl: a Lean name that may break after dots, set inline in the margin colour.
+\makeatletter
+\def\ltfree@pre#1CompositionalAbstraction.#2\relax{#1#2}
+\providecommand{\ltfree@brk}[1]{\ltfree@brka#1.\relax}
+\def\ltfree@brka#1.#2\relax{#1\ifx\relax#2\relax\else.\allowbreak\ltfree@brka#2\relax\fi}
+\providecommand{\leanl}[1]{\protected@edef\ltfree@tmp{\ltfree@pre#1\relax}\ {\footnotesize\textcolor{teal!60!black}{\texttt{\expandafter\ltfree@brk\expandafter{\ltfree@tmp}}}}}
+\makeatother
+
+\section{Component-level abstraction}\label{lt:free:sec:component}\label{lt:free:sec}
+\leanfile{CompositionalAbstraction/Component.lean}
+
+The abstractions of the earlier sections compare two models only through their answers to queries.
+Section 6 of the paper also compares their internal structure. Each model sits in a
+\textbf{structure category} $S$ of diagrams. Its boxes are the components of the model, and the
+meaning functor $\sem{-}\colon S\to\C$ interprets them. We call an abstract query model $(S,\Qs)$ with
+a map $|-|\colon\Qs\to S$ that sends each query to its diagram.
+
+\begin{definition}[Component-level abstraction, Def.\ 46]\label{lt:free:def:component}
+Let $(S_L,\Qs_L)$ and $(S_H,\Qs_H)$ be abstract query models in a copy-discard category $\C$.
+A \textbf{component-level abstraction} from low to high consists of
+\begin{itemize}
+\item a map $\pi$ on query types and on queries, $\pi(Q)\colon\pi(X)\to\pi(Y)$ for $Q\colon X\to Y$;
+\item a functor $\pi^S\colon S_H\to S_L$ that implements each high-level diagram by a low-level one;
+\item a natural transformation $\tau\colon \sem{\pi^S(-)}_L\Rightarrow\sem{-}_H$ whose components are epic and deterministic.
+\end{itemize}
+The upper square of Eq.~(47) commutes: $|\pi(Q)|_L=\pi^S(|Q|_H)$. We state this equality up to transport along the equality of objects $|\pi(X)|_L=\pi^S(|X|_H)$.
+\[
+\begin{tikzcd}
+\Qs_H \arrow[r,"\pi"] \arrow[d,"{|-|_H}"'] & \Qs_L \arrow[d,"{|-|_L}"] \\
+S_H \arrow[r,"\pi^S"'] \arrow[d,"{\sem{-}_H}"'] & S_L \arrow[d,"{\sem{-}_L}"] \\
+\C \arrow[r,equal] \arrow[ur,phantom,"\Downarrow\tau"] & \C
+\end{tikzcd}
+\]
+\leanl{CompositionalAbstraction.ComponentAbstraction}
+\end{definition}
+
+Naturality of $\tau$ says that implementing a box by its low-level diagram and then abstracting the
+output equals abstracting the inputs and then running the high-level box. As in Definitions 14 and 15,
+we ask each component of $\tau$ to be epic and deterministic. This is stronger than asking for an epic natural
+transformation.
+
+\begin{proposition}[Prop.\ 47]\label{lt:free:prop:47}
+A component-level abstraction gives a downward abstraction between the query models, with the same
+map on queries and with abstraction maps $\tau'_X=\tau_{|X|_H}$, taken after the transport above.
+\end{proposition}
+The consistency square of the downward abstraction is the naturality square of $\tau$ at the
+diagram $|Q|_H$, pasted onto the upper square of Eq.~(47).
+\leanl{CompositionalAbstraction.ComponentAbstraction.toDownward}
+\leanl{CompositionalAbstraction.ComponentAbstraction.queryTau}
+
+\begin{definition}[Strict component-level abstraction, Sec.\ 6.1]\label{lt:free:def:strict}
+A component-level abstraction is \textbf{strict} when $\tau$ is the identity. Then
+$\sem{\pi^S(-)}_L=\sem{-}_H$: each high-level box is implemented exactly by a low-level diagram.
+\leanl{CompositionalAbstraction.ComponentAbstraction.IsStrict}
+\end{definition}
+
+A strict abstraction is built from a functor $\pi^S$ with $\sem{\pi^S(-)}_L=\sem{-}_H$ and the upper
+square alone (\leanl{CompositionalAbstraction.ComponentAbstraction.strict}, with
+\leanl{CompositionalAbstraction.ComponentAbstraction.strict\_isStrict}). For it, the downward
+abstraction of \cref{lt:free:prop:47} has identity abstraction maps, up to transport along
+$\sem{\pi(X)}_L=\sem{X}_H$
+\leanl{CompositionalAbstraction.ComponentAbstraction.toDownward\_tau\_of\_strict}
+
+\begin{remark}[Examples 48]
+The two examples of component-level abstraction in the paper need models whose structure category
+is a free cd-category. We do not formalize them, because the free cd-category is not a Mathlib
+copy-discard category here (see \cref{lt:free:sec:termgraphs}). The causal case is treated in
+\cref{lt:free:sec:graphs} and in \cref{lt:mechanism:sec}.
+\end{remark}
+
+\section{Causal graphs and the sets $\alphaset(X)$}\label{lt:free:sec:graphs}
+\leanfile{CompositionalAbstraction/Causal/MechanismLevel.lean}
+
+A causal model has a graph. We read the graph off the mechanisms, as Geiger et al.\ do. A variable $Y$ is a
+\textbf{parent} of $X$ when changing $Y$ alone can change the mechanism of $X$. An edge $Y\to X$ exists when $Y$ is a
+parent of $X$ and $X$ is not an input. Inputs have no mechanism, so no edge enters them.
+
+\begin{definition}[Edges and parents]\label{lt:free:def:edge}
+For an open model $M$, write $Y\to X$ when $Y$ is a parent of $X$ and $X\notin V^{\mathrm{in}}$. The set $\Pa(X)$ collects the sources of
+edges into $X$.
+\leanl{CompositionalAbstraction.Causal.OpenModel.IsEdge}
+\leanl{CompositionalAbstraction.Causal.OpenModel.parentsOf}
+\end{definition}
+
+No variable is its own parent, since a well-founded evaluation order reads each mechanism only at
+earlier variables.
+\leanl{CompositionalAbstraction.Causal.OpenModel.not\_isParent\_self}
+
+Fix a disjoint variable alignment $\pi$ from a low-level model $L$ to a high-level model $H$. It gives each high-level variable $X$ a
+\textbf{cell} $\pi(X)$ of low-level variables, and $\pi(P)=\bigcup_{X\in P}\pi(X)$.
+
+\begin{definition}[Def.\ 49]\label{lt:free:def:alpha}
+For a high-level variable $X$, let $\alpha(X)$ be the set of low-level variables $Z$ with a directed path from $Z$ into $\pi(X)$
+that avoids $\pi(\Pa(X))$. A path of length zero counts. The alignment $\pi$ is
+\begin{itemize}
+\item \textbf{simple} if $\alpha(X)\cap\pi(Y)=\emptyset$ for all $X\neq Y$;
+\item \textbf{extra-simple} if $\alpha(X)\cap\alpha(Y)=\emptyset$ for all $X\neq Y$;
+\item \textbf{full} if for each non-input parent $Y$ of $X$ and each $y\in\pi(Y)$ there is a path from $y$ into $\pi(X)$.
+\end{itemize}
+\leanl{CompositionalAbstraction.Causal.VariableAlignment.alpha}
+\leanl{CompositionalAbstraction.Causal.VariableAlignment.IsSimple}
+\leanl{CompositionalAbstraction.Causal.VariableAlignment.IsExtraSimple}
+\leanl{CompositionalAbstraction.Causal.VariableAlignment.IsFull}
+\end{definition}
+
+In Lean, fullness quantifies over $y$ in the cell of the non-input parents of $X$ and asks for a path of positive length.
+The next result is footnote 35.
+
+\begin{proposition}[Footnote 35]\label{lt:free:prop:fn35}
+We have $\pi(X)\subseteq\alpha(X)$ for every $X$. In particular, extra-simple implies simple.
+\leanl{CompositionalAbstraction.Causal.VariableAlignment.cellOf\_subset\_alpha}
+\leanl{CompositionalAbstraction.Causal.VariableAlignment.IsExtraSimple.isSimple}
+\end{proposition}
+
+\begin{example}[Ex.\ 54: simple but not extra-simple]\label{lt:free:ex:54}
+The low-level model has variables $W,Z,X,Y$ with $Z=e(W)$, $X=c(Z)$ and $Y=d(Z)$. The high-level model has $W,X,Y$ with $X=a(W)$ and $Y=b(W)$.
+All variables are Boolean and the functions are identities. The partition sends $W,X,Y$ to $\{W\},\{X\},\{Y\}$ and leaves $Z$ in no cell.
+\begin{center}
+\begin{tikzpicture}[node distance=9mm,every node/.style={font=\small}]
+\node (w) {$W$}; \node[right=of w] (z) {$Z$}; \node[above right=3mm and 9mm of z] (x) {$X$}; \node[below right=3mm and 9mm of z] (y) {$Y$};
+\draw[->] (w)--(z); \draw[->] (z)--(x); \draw[->] (z)--(y);
+\node[left=6mm of w,font=\small] {low};
+\begin{scope}[xshift=7cm]
+\node (w2) {$W$}; \node[above right=3mm and 14mm of w2] (x2) {$X$}; \node[below right=3mm and 14mm of w2] (y2) {$Y$};
+\draw[->] (w2)--(x2); \draw[->] (w2)--(y2);
+\node[left=6mm of w2,font=\small] {high};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+Then $\alpha(W)=\{W\}$, $\alpha(X)=\{X,Z\}$ and $\alpha(Y)=\{Y,Z\}$. The partition is simple. It is not extra-simple, because $Z$ lies in $\alpha(X)\cap\alpha(Y)$.
+We prove all three equalities and both claims. We do not formalize the constructive abstraction itself, the claims about component-level abstraction, Eq.~(53), or the alternative partition $W\mapsto\{W,Z\}$.
+\leanl{CompositionalAbstraction.Causal.Examples.SimpleNotExtraSimple.simple}
+\leanl{CompositionalAbstraction.Causal.Examples.SimpleNotExtraSimple.not\_extraSimple}
+\leanl{CompositionalAbstraction.Causal.Examples.SimpleNotExtraSimple.alpha\_w}
+\leanl{CompositionalAbstraction.Causal.Examples.SimpleNotExtraSimple.alpha\_x}
+\leanl{CompositionalAbstraction.Causal.Examples.SimpleNotExtraSimple.alpha\_y}
+\end{example}
+
+\begin{remark}[Terminology, finding 3]
+Definition 49 calls the conditions simple and extra-simple. The proof in Appendix A.1 speaks of a partition that is
+``not strong'' in the Cartesian case and ``not extra strong'' in the Markov case. We read strong as simple and extra strong as extra-simple.
+\end{remark}
+
+\begin{proposition}[Rem.\ 56, Eq.~(54), semantic half]\label{lt:free:prop:56}
+Let $\pi$ be a constructive abstraction with finitely many high-level variables, and let $X$ be a high-level non-input with non-input parents $S=\Pa(X)\setminus V^{\mathrm{in}}$.
+Run the low-level model with inputs $i$ and the cells of $S$ set to $s$. Then $\tau_X$ of the resulting cell of $X$ equals $c_X$ applied to any high-level setting that carries $\tau(i)$ on the inputs and $\tau(s)$ on $S$.
+Low-level computation of a cell from the cells of its parents abstracts to the high-level mechanism.
+\leanl{CompositionalAbstraction.Causal.VariableAlignment.IsConstructive.mechanism\_eq}
+\end{proposition}
+The diagram half of Remark 56, the existence of a diagram $h_X\colon\pi(\Pa(X))\to\pi(X)$, is stated in \cref{lt:free:sec:diagrams}.
+
+\section{The free Cartesian category}\label{lt:free:sec:cart}
+\leanfile{CompositionalAbstraction/Free/Cartesian.lean}
+
+A causal model has one box $c_V\colon\Pa(V)\to V$ per non-input variable $V$. The list of these boxes is the model's
+\textbf{signature}. The paper builds three structure categories from a signature: the free cd-category $\CD(S)$, the free Markov category $\Markov(S)$ and the free Cartesian category $\Cart(S)$.
+We start with $\Cart(S)$ because it has the simplest description.
+
+\begin{definition}[Causal signature, $\Cart(S)$]\label{lt:free:def:cart}
+A \textbf{causal signature} $S$ consists of variables, for each variable $V$ a list $\Pa(V)$ of parents, and a set of input variables.
+The category $\Cart(S)$ has lists of variables as objects. A morphism $X\to Y$ is a tuple of \textbf{terms}, one for each variable of $Y$. A term over $X$ is a tree whose leaves are variables of $X$ and whose nodes are boxes $c_V$, with one subtree per parent.
+Composition substitutes terms for variables.
+\leanl{CompositionalAbstraction.Free.CausalSignature}
+\leanl{CompositionalAbstraction.Free.Term}
+\leanl{CompositionalAbstraction.Free.FreeCart}
+\end{definition}
+
+A morphism into a list is a tuple of terms by definition, and the empty list is terminal
+\leanl{CompositionalAbstraction.Free.FreeCart.homEquivTerms}
+\leanl{CompositionalAbstraction.Free.FreeCart.homNilUnique}.
+A box $c_V$ is itself a morphism \leanl{CompositionalAbstraction.Free.FreeCart.boxHom}.
+This is the clone of terms of the signature, the standard presentation of a free Cartesian category on boxes with one output.
+
+\begin{proposition}[$\Cart(S)$ is Cartesian monoidal]\label{lt:free:prop:cartmon}
+The category $\Cart(S)$ is a Cartesian monoidal category. The product of $X$ and $Y$ is the concatenation $X\mathbin{+\!\!+}Y$, the unit is the empty list, and pairing is pairing of tuples of terms.
+\leanl{CompositionalAbstraction.Free.FreeCart.cartesianMonoidal}
+\leanl{CompositionalAbstraction.Free.FreeCart.appendLift\_unique}
+\end{proposition}
+
+\begin{theorem}[Universal property of $\Cart(S)$]\label{lt:free:thm:cartuniv}
+Let $\C$ be a Cartesian monoidal category. An \textbf{interpretation} of $S$ in $\C$ gives an object for each variable and a morphism $\prod\Pa(V)\to V$ for each box.
+It extends to a functor $\Cart(S)\to\C$ that preserves finite products and sends each box to its morphism. This functor is unique among functors that send each list to the nested product of its objects on the nose and agree on projections and boxes.
+Uniqueness up to isomorphism, for functors that preserve products only up to isomorphism, is not stated.
+\leanl{CompositionalAbstraction.Free.CartInterp}
+\leanl{CompositionalAbstraction.Free.CartInterp.functor}
+\leanl{CompositionalAbstraction.Free.CartInterp.preservesFiniteProducts}
+\leanl{CompositionalAbstraction.Free.CartInterp.functor\_unique}
+\end{theorem}
+The hypotheses of the uniqueness statement are consistent
+\leanl{CompositionalAbstraction.Free.CartInterp.functor\_unique\_hypotheses}.
+For $\C=\cat{Type}$, a family of mechanisms gives the functor $\mathrm{FreeCart.interp}\colon\Cart(S)\to\cat{Type}$ that sends $c_V$ to the mechanism of $V$.
+It is isomorphic to the functor of the universal property
+\leanl{CompositionalAbstraction.Free.FreeCart.interp}
+\leanl{CompositionalAbstraction.Free.FreeCart.interp\_box}
+\leanl{CompositionalAbstraction.Free.FreeCart.TypeModel.functorIsoInterp}.
+
+\begin{lemma}[Lemma 66 (4), term model]\label{lt:free:lem:66-4}
+From a list of input variables without repeats there is at most one morphism in $\Cart(S)$ to any list. The proof needs only that the source has no repeats.
+\leanl{CompositionalAbstraction.Free.FreeCart.hom\_subsingleton}
+\end{lemma}
+
+\section{Causal graphs of a signature}\label{lt:free:sec:sigraph}
+\leanfile{CompositionalAbstraction/Free/CausalGraph.lean}
+
+The graph of a signature has an edge $Y\to X$ when $Y\in\Pa(X)$ and $X$ is not an input.
+We call the signature \textbf{acyclic} when following edges backwards always stops.
+A \textbf{directed path from $V$ to $W$ that avoids $A$} has all its vertices, both ends included, outside $A$. A path of length zero counts.
+These notions carry Definition 49 over from models to signatures, and they carry the proofs below.
+\leanl{CompositionalAbstraction.Free.CausalSignature.Edge}
+\leanl{CompositionalAbstraction.Free.CausalSignature.IsAcyclic}
+\leanl{CompositionalAbstraction.Free.CausalSignature.PathAvoiding}
+\leanl{CompositionalAbstraction.Free.CausalSignature.ReachesAvoiding}
+
+\section{String diagrams and the three structure categories}\label{lt:free:sec:diagrams}
+\leanfile{CompositionalAbstraction/Free/Diagram.lean}
+
+A morphism of $\CD(S)$, $\Markov(S)$ or $\Cart(S)$ is a string diagram. Boxes are wired together. A wire may feed several boxes, which is copying, or feed none, which is discarding.
+We present diagrams as \textbf{term graphs} after Fritz and Liang.
+
+\begin{definition}[Diagram, term graph]\label{lt:free:def:diagram}
+A \textbf{diagram} $A\to B$ between sets of variables has a finite set of nodes, each labelled by a non-input variable $V$ and standing for a copy of the box $c_V$.
+Each input wire $Y\in\Pa(V)$ of a node is fed by a \textbf{source}, which is an input $a\in A$ or another node. Each output $b\in B$ is fed by a source. The wiring has no cycles.
+\leanl{CompositionalAbstraction.Free.Diagram}
+\end{definition}
+
+We take the boundary to be a set of variables, as the paper does after Lemma 66, where lists have no repeats and are taken up to swaps.
+The three structure categories differ only in when two diagrams are equal.
+
+\begin{definition}[Equality in $\CD(S)$, $\Markov(S)$, $\Cart(S)$]\label{lt:free:def:equality}
+\begin{itemize}
+\item In $\CD(S)$, two diagrams are equal when they are \textbf{isomorphic}: they differ by a renaming of nodes.
+\item In $\Markov(S)$, every box is a channel, so a box whose output is discarded can be deleted. The \textbf{pruning} of a diagram keeps the nodes that have a path to an output. Two diagrams are equal when their prunings are isomorphic.
+\item In $\Cart(S)$, every box is deterministic, so copying the output of a box equals running it twice. Two diagrams are equal when each output unfolds to the same \textbf{tree}.
+\end{itemize}
+\leanl{CompositionalAbstraction.Free.Diagram.Iso}
+\leanl{CompositionalAbstraction.Free.Diagram.prune}
+\leanl{CompositionalAbstraction.Free.Diagram.MarkovEq}
+\leanl{CompositionalAbstraction.Free.Tree}
+\leanl{CompositionalAbstraction.Free.Diagram.CartEq}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+% Markov: discarded box
+\begin{scope}
+\node[bx] (c) at (0,0) {$c$}; \draw[wr] (-1,0)--(c); \draw[wr] (c)--(0.9,0) node[ds] {};
+\node at (1.5,0) {$=$};
+\draw[wr] (2,0)--(2.9,0) node[ds] {};
+\node[lab] at (1,-0.9) {$\Markov(S)$, $\Cart(S)$ only};
+\end{scope}
+% Cart: copying a box output
+\begin{scope}[xshift=5.6cm]
+\node[bx] (c1) at (0,0) {$c$}; \node[cp] (k) at (1,0) {}; \draw[wr] (-1,0)--(c1); \draw[wr] (c1)--(k);
+\draw[wr] (k)--(2,0.5); \draw[wr] (k)--(2,-0.5);
+\node at (3,0) {$=$};
+\node[cp] (k2) at (4,0) {}; \draw[wr] (3.5,0)--(k2) ; 
+\node[bx] (c2) at (5,0.5) {$c$}; \node[bx] (c3) at (5,-0.5) {$c$};
+\draw[wr] (k2)--(c2); \draw[wr] (k2)--(c3); \draw[wr] (c2)--(6,0.5); \draw[wr] (c3)--(6,-0.5);
+\node[lab] at (3,-1.3) {$\Cart(S)$ only};
+\end{scope}
+\end{tikzpicture}
+\caption{What each structure category identifies beyond isomorphism of term graphs. Left: discarding a box output is deleting the box, which holds in $\Markov(S)$ and $\Cart(S)$. Right: copying the output of a box is running it twice, which holds in $\Cart(S)$. $\CD(S)$ identifies neither.}
+\label{lt:free:fig:equalities}
+\end{figure}
+
+Fritz and Liang prove that the first two descriptions present the free cd-category and the free Markov category. We do not prove these universal properties.
+The term model serves as the definition.
+
+\begin{definition}[Network and normalised diagrams, Def.\ 65]\label{lt:free:def:network}
+A diagram is a \textbf{network diagram} when different wires carry different variables: no two nodes copy the same box, and no node produces an input variable of the diagram.
+It is \textbf{normalised} when every node has a path to an output, so nothing is computed only to be discarded.
+\leanl{CompositionalAbstraction.Free.Diagram.IsNetwork}
+\leanl{CompositionalAbstraction.Free.Diagram.IsNormalised}
+\end{definition}
+
+\begin{lemma}[Lemma 66]\label{lt:free:lem:66}
+Let $A,B$ be sets of variables of an acyclic signature.
+\begin{enumerate}
+\item A diagram is a normalised network diagram exactly when each box $c_V$ appears at most once, $V$ is not an input of the diagram, and $c_V$ has a path to an output. In the term model this restates Definition 65.
+\leanl{CompositionalAbstraction.Free.Diagram.isNormalisedNetwork\_iff}
+\item If a path from $V$ to an output $b$ avoids the inputs $A$, then $c_V$ appears in the diagram and its copy feeds $b$ through a chain of boxes. We prove the stronger statement with the chain.
+\leanl{CompositionalAbstraction.Free.Diagram.exists\_node\_of\_pathAvoiding}
+\item Two normalised network diagrams $A\to B$ are isomorphic, so equal in $\CD(S)$. Their boxes are exactly the variables that reach $B$ while avoiding $A$. Any two network diagrams are equal in $\Markov(S)$.
+\leanl{CompositionalAbstraction.Free.Diagram.nonempty\_iso\_of\_normalisedNetwork}
+\leanl{CompositionalAbstraction.Free.Diagram.range\_label\_eq}
+\leanl{CompositionalAbstraction.Free.Diagram.markovEq\_of\_isNetwork}
+\item In $\Cart(S)$ two diagrams $A\to B$ that use no box of a variable in $A$ are equal. For a set of inputs $A$ this is the paper's statement. The general form is how Appendix A.1 uses it.
+\leanl{CompositionalAbstraction.Free.Diagram.cartEq\_of\_avoids}
+\leanl{CompositionalAbstraction.Free.Diagram.cartEq\_of\_subset\_inputs}
+\leanl{CompositionalAbstraction.Free.Tree.eq\_of\_avoids}
+\end{enumerate}
+\end{lemma}
+
+Pruning keeps what the outputs need. \leanl{CompositionalAbstraction.Free.Diagram.prune\_isNormalised} shows the result is normalised, and
+\leanl{CompositionalAbstraction.Free.Diagram.prune\_isNetwork} that it stays a network diagram.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[lab] at (0,2) {$I$};
+\node[bx] (a) at (1.4,1.2) {$c_X$}; \node[bx] (b) at (1.4,0) {$c_Z$}; \node[bx] (c) at (3.2,0.6) {$c_{Y}$};
+\draw[wr] (0.3,2)--(0.7,1.2)--(a); 
+\draw[wr] (0.3,2) -- (0.7,0) -- (b);
+\draw[wr] (a)--(2.4,1.2)--(c.north west); \draw[wr] (b)--(2.4,0)--(c.south west);
+\draw[wr] (c)--(4.2,0.6) node[right,lab] {$Y$};
+\node[lab] at (2,-1) {a normalised network diagram $\{I\}\to\{Y\}$};
+\end{tikzpicture}
+\caption{A normalised network diagram. Each box occurs once and every box feeds the output $Y$. The input $I$ is copied to two boxes.}
+\label{lt:free:fig:network}
+\end{figure}
+
+\begin{theorem}[Existence of the normalised network diagram]\label{lt:free:thm:exists}
+A normalised network diagram $A\to B$ exists exactly when no input variable of the signature reaches $B$ while avoiding $A$. By Lemma 66 (3) it is then unique up to isomorphism.
+This is our addition. It is the general form of Remark 56 and Eq.~(63). We write $\Net_{A\to B}$ for this diagram.
+\leanl{CompositionalAbstraction.Free.Diagram.net}
+\leanl{CompositionalAbstraction.Free.Diagram.exists\_normalisedNetwork\_iff}
+\end{theorem}
+
+\subsection*{Meaning in Type}
+\leanfile{CompositionalAbstraction/Free/DiagramInterp.lean}
+
+A model of the signature in $\cat{Type}$ gives each box a function. A diagram then has a meaning: it sends the values on its inputs to the values on its outputs.
+If a family of values is a fixed point of all the boxes of the diagram, the diagram carries its values on the inputs to its values on the outputs.
+\leanl{CompositionalAbstraction.Free.Diagram.interp}
+\leanl{CompositionalAbstraction.Free.Diagram.interp\_eq\_of\_isFixedPoint}
+
+\section{The functor $\pi^S$ by substitution}\label{lt:free:sec:subst}
+\leanfile{CompositionalAbstraction/Free/Substitution.lean}
+
+A mechanism-level abstraction sends each high-level box $c_X$ to a low-level diagram $\pi^S(c_X)\colon\pi(\Pa(X))\to\pi(X)$, Eq.~(50), and extends it freely to a functor $\pi^S$.
+A functor out of a free category is determined by the generators. So $\pi^S$ of a diagram is obtained by \textbf{substitution}: replace each copy of a box $c_X$ by a copy of $\pi^S(c_X)$ and each wire $X$ by the bundle of wires $\pi(X)$.
+
+\begin{definition}[Cell map, box map, substitution]\label{lt:free:def:subst}
+A \textbf{cell map} gives each low-level variable at most one high-level owner, so that $\pi(P)=\{v\mid \mathrm{owner}(v)\in P\}$ is a disjoint union of cells.
+A \textbf{box map} gives for each non-input high-level $X$ a low-level diagram $\pi(\Pa(X))\to\pi(\{X\})$.
+The diagram $\pi^S(D)$ has as nodes the pairs $(n,k)$ of a node $n$ of $D$ and a node $k$ of the image of the box of $n$.
+\leanl{CompositionalAbstraction.Free.cellSet}
+\leanl{CompositionalAbstraction.Free.BoxMap}
+\leanl{CompositionalAbstraction.Free.Diagram.subst}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[bx] (c) at (0,0) {$c_X$}; \draw[wr] (-1,0.2)--(-0.35,0.2); \draw[wr] (-1,-0.2)--(-0.35,-0.2);
+\draw[wr] (0.35,0)--(1,0);
+\node[lab] at (-1.2,0.2) {$P_1$}; \node[lab] at (-1.2,-0.2) {$P_2$};
+\draw[->,thick] (1.5,0)--(2.4,0) node[midway,above,lab] {$\pi^S$};
+\begin{scope}[xshift=4.5cm]
+\node[bx] (u) at (0,0.5) {$h_1$}; \node[bx] (v) at (0,-0.5) {$h_2$}; \node[bx] (w) at (1.7,0) {$h_3$};
+\draw[wr] (-1,0.5)--(u); \draw[wr] (-1,-0.5)--(v);
+\draw[wr] (u)--(1.2,0.5)--(w.north west); \draw[wr] (v)--(1.2,-0.5)--(w.south west);
+\draw[wr] (w)--(2.7,0);
+\node[draw,dashed,rounded corners,fit=(u)(v)(w),inner sep=5pt] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Substitution. The box $c_X$ becomes the low-level diagram $\pi^S(c_X)$ and its wires become bundles of low-level wires.}
+\label{lt:free:fig:subst}
+\end{figure}
+
+That $\pi^S$ respects composition, copying and discarding is the universal property of the free categories. Our term model takes it as given.
+We prove the facts that Appendix A.1 uses about the result: which boxes it contains and which of them feed which.
+\leanl{CompositionalAbstraction.Free.Diagram.subst\_feeds\_inner}
+\leanl{CompositionalAbstraction.Free.Diagram.subst\_feeds\_cross}
+\leanl{CompositionalAbstraction.Free.Diagram.subst\_out\_eq}
+
+\section{Term graphs with many-output boxes}\label{lt:free:sec:termgraphs}
+\leanfile{CompositionalAbstraction/Free/TermGraph.lean}
+
+Section 7 draws diagrams whose boxes have several outputs. The box $s_X\colon X\to\mathrm{Ch}(X)$ sends one wire to one wire per child of $X$.
+The diagrams above cannot express this, since each of their boxes has one output. We generalize them.
+
+\begin{definition}[Box signature, term graph]\label{lt:free:def:termgraph}
+A \textbf{box signature} lists wire labels and boxes. Each box has labelled input ports and labelled output ports.
+A \textbf{term graph} between two labelled boundaries has nodes, each a copy of a box. Each input port of a node and each boundary output is plugged into a source, which is a boundary input or an output port of a node.
+The wiring has no cycles. Two term graphs are the same morphism of the free cd-category when they differ by a renaming of nodes.
+\leanl{CompositionalAbstraction.Free.BoxSignature}
+\leanl{CompositionalAbstraction.Free.TermGraph}
+\leanl{CompositionalAbstraction.Free.TermGraph.Iso}
+\end{definition}
+
+A term graph has a meaning in $\cat{Type}$, and isomorphic term graphs have the same meaning
+\leanl{CompositionalAbstraction.Free.TermGraph.interp}
+\leanl{CompositionalAbstraction.Free.TermGraph.Iso.interp\_eq}.
+A one-output diagram embeds as a term graph and keeps its isomorphism class and its meaning
+\leanl{CompositionalAbstraction.Free.Diagram.toTermGraph}
+\leanl{CompositionalAbstraction.Free.Diagram.Iso.toTermGraph}
+\leanl{CompositionalAbstraction.Free.Diagram.toTermGraph\_interp}.
+
+\begin{proposition}[The category of term graphs]\label{lt:free:prop:freecd}
+Term graphs up to isomorphism form a category $\mathrm{FreeCD}(\Gamma)$ whose objects are lists of wire labels. Composition glues term graphs end to end and the identity has no nodes.
+Interpretation is a functor to $\cat{Type}$ that sends a box to its function.
+\leanl{CompositionalAbstraction.Free.FreeCD}
+\leanl{CompositionalAbstraction.Free.FreeCD.category}
+\leanl{CompositionalAbstraction.Free.TermGraph.comp}
+\leanl{CompositionalAbstraction.Free.TermGraph.id}
+\leanl{CompositionalAbstraction.Free.FreeCD.interp}
+\leanl{CompositionalAbstraction.Free.TermGraph.interp\_comp}
+\end{proposition}
+
+Associativity and the unit laws hold up to isomorphism
+\leanl{CompositionalAbstraction.Free.TermGraph.assocIso}
+\leanl{CompositionalAbstraction.Free.TermGraph.idCompIso}
+\leanl{CompositionalAbstraction.Free.TermGraph.compIdIso}.
+Tensor, copy, discard and swap are built on term graphs, with their meanings, and the interchange law holds up to isomorphism
+\leanl{CompositionalAbstraction.Free.TermGraph.tensor}
+\leanl{CompositionalAbstraction.Free.TermGraph.interchangeIso}
+\leanl{CompositionalAbstraction.Free.TermGraph.copy}
+\leanl{CompositionalAbstraction.Free.TermGraph.discard}
+\leanl{CompositionalAbstraction.Free.TermGraph.swap}.
+
+\begin{openproblem}\label{lt:free:open:freecd}
+We do not build Mathlib monoidal or copy-discard instances on $\mathrm{FreeCD}(\Gamma)$, a functor to $\DStoch$, or its universal property.
+The general results of Section 4 do not need any of this.
+\end{openproblem}
+
+\section{Compositional models of a DAG}\label{lt:free:sec:dag}
+\leanfile{CompositionalAbstraction/Free/DAGModel.lean}
+
+Section 7 draws a diagram $D(G,V_{\mathrm{out}})$ from an open DAG $G$ and a set $V_{\mathrm{out}}$ of output vertices.
+It has a wire $X$ per vertex, a wire $e_{X,Y}$ per edge and a wire $X^{\mathrm{out}}$ per output. It has two kinds of box.
+Each non-input vertex $X$ has a box $c_X\colon\Pa(X)\to X$ that reads the edge wires from its parents. Each vertex $X$ has a box $s_X\colon X\to\mathrm{Ch}(X)$ whose outputs are the edge wires to its children, and $X^{\mathrm{out}}$ when $X$ is an output.
+A classical model lets $s_X$ copy. A quantum model cannot copy, so it may choose $s_X$ freely.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[lab] at (-0.3,0.6) {$I$};
+\node[bx] (si) at (0.8,0.6) {$s_I$};
+\node[bx] (cx) at (3.2,1.4) {$c_X$};
+\node[bx] (sx) at (4.8,1.4) {$s_X$};
+\node[bx,minimum height=11mm] (co) at (7.2,0.4) {$c_O$};
+\node[bx] (so) at (8.8,0.4) {$s_O$};
+\draw[wr] (-0.1,0.6)--(si);
+\draw[wr] (si.east)++(0,0.15)-|(2,1.4)--(cx);
+\node[lab] at (2.5,1.65) {$e_{I,X}$};
+\draw[wr] (si.east)++(0,-0.15)-|(2,-0.6)--(6.2,-0.6)|-(co.south west);
+\node[lab] at (4,-0.85) {$e_{I,O}$};
+\draw[wr] (cx)--(sx);
+\draw[wr] (sx)--(6.2,1.4)|-(co.north west);
+\node[lab] at (5.7,1.65) {$e_{X,O}$};
+\draw[wr] (co)--(so);
+\draw[wr] (so)--(9.8,0.4) node[right,lab] {$O^{\mathrm{out}}$};
+\end{tikzpicture}
+\caption{The diagram $D(G,V_{\mathrm{out}})$ for the DAG $I\to X\to O$, $I\to O$, with output $O$. Each vertex has a computing box $c$ and a distributing box $s$. The input $I$ has no box $c_I$.}
+\label{lt:free:fig:dag}
+\end{figure}
+
+\begin{definition}[$D(G,V_{\mathrm{out}})$, Def.\ 58]\label{lt:free:def:dag}
+The wires and boxes above form a box signature. The diagram $D(G,V_{\mathrm{out}})$ is the term graph that plugs the boxes together along matching wires. Its inputs are the input vertices and its outputs are the wires $X^{\mathrm{out}}$.
+We always draw $s_X$, also for an output with no children. The paper's footnote 41 omits it there and identifies $X$ with $X^{\mathrm{out}}$. Its diagram is ours with that $s_X$ read as the identity.
+\leanl{CompositionalAbstraction.Free.CausalSignature.DAGWire}
+\leanl{CompositionalAbstraction.Free.CausalSignature.DAGBox}
+\leanl{CompositionalAbstraction.Free.CausalSignature.dagSignature}
+\leanl{CompositionalAbstraction.Free.CausalSignature.dagDiagram}
+\end{definition}
+
+\begin{definition}[Compositional model of a DAG, Def.\ 59]\label{lt:free:def:compmodel}
+A \textbf{compositional model} of $G$ in $\cat{Type}$ assigns a value set to each wire and a function to each box. Its overall channel $\sem{D(G,V_{\mathrm{out}})}$ is the meaning of the diagram. We do not treat $\DStoch$ here.
+\leanl{CompositionalAbstraction.Free.CausalSignature.CompModel}
+\leanl{CompositionalAbstraction.Free.CausalSignature.CompModel.channel}
+\end{definition}
+
+\begin{proposition}[Ex.\ 60: classical causal models]\label{lt:free:prop:60}
+Mechanisms of an open causal model of $G$ correspond one to one to compositional models whose boxes $s_X$ copy. The bijection reads $c_X$ as the mechanism of $X$.
+The overall channel of the compositional model equals the solution of the causal model, and equals the channel of the normalised network diagram $\Net$ from the inputs to the outputs.
+\leanl{CompositionalAbstraction.Free.CausalSignature.causalEquiv}
+\leanl{CompositionalAbstraction.Free.CausalSignature.IsCopy}
+\leanl{CompositionalAbstraction.Free.CausalSignature.ofCausal}
+\leanl{CompositionalAbstraction.Free.CausalSignature.channel\_ofCausal}
+\leanl{CompositionalAbstraction.Free.CausalSignature.channel\_ofCausal\_eq\_net}
+\end{proposition}
+A worked chain model checks the channel
+\leanl{CompositionalAbstraction.Free.DAGModelExample.chain\_channel}.

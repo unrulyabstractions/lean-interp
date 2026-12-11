@@ -1,0 +1,29 @@
+% Macros shared by the parts of the chapter on Lorenz and Tull. All use \providecommand.
+\providecommand{\C}{\cat{C}}                            % a semantics category
+\providecommand{\sem}[1]{\llbracket #1 \rrbracket}      % meaning of a type or query
+\providecommand{\Sig}{\mathsf{S}}                       % a query signature
+\providecommand{\Qs}{\mathcal{Q}}                       % a set of queries
+\providecommand{\copyc}{\Delta}                         % copy map
+\providecommand{\disc}{\varepsilon}                     % discard map
+\providecommand{\pit}{\pi}                              % type map of an abstraction
+\providecommand{\Vin}{V^{\mathrm{in}}}
+\providecommand{\Vout}{V^{\mathrm{out}}}
+\providecommand{\Do}{\mathrm{Do}}
+\providecommand{\Inc}{\mathrm{Inc}}
+\providecommand{\Pa}{\mathrm{Pa}}
+\providecommand{\Cart}{\cat{Cart}}
+\providecommand{\CD}{\cat{CD}}
+\providecommand{\Markov}{\cat{Markov}}
+\providecommand{\FStoch}{\cat{FStoch}}
+\providecommand{\QC}{\cat{QC}}
+\providecommand{\Rel}{\cat{Rel}}
+\providecommand{\Hilb}{\mathcal{H}}
+% String diagram styles. A box is a rounded rectangle; wires run left to right.
+\usetikzlibrary{positioning,arrows.meta,calc,fit,shapes.geometric}
+\tikzset{
+  bx/.style={draw,rounded corners=2pt,minimum height=7mm,minimum width=7mm,inner sep=2pt,fill=white},
+  wr/.style={thick},
+  cp/.style={circle,fill,inner sep=1.2pt},
+  ds/.style={circle,draw,inner sep=1.2pt,fill=white},
+  lab/.style={font=\scriptsize},
+}

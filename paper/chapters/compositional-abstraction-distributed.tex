@@ -1,0 +1,687 @@
+% Part of the chapter on Lorenz and Tull: counterfactual and distributed abstraction,
+% monoids of interventions, and traces of parallel mechanism channels.
+\providecommand{\Vperp}{{V^{\mathrm{in}}}^{\perp}}
+\ExplSyntaxOn
+\cs_if_exist:NF \leansd
+  {
+    \NewDocumentCommand \leansd { m }
+      {
+        \par \begingroup \footnotesize \raggedleft \color{teal!60!black} \ttfamily
+        \clist_map_inline:nn {#1}
+          {
+            \tl_set:Nn \l_tmpa_tl {##1}
+            \tl_replace_all:Nnn \l_tmpa_tl {.} {.\allowbreak}
+            \tl_replace_all:Nnn \l_tmpa_tl {\_} {\_\allowbreak}
+            \l_tmpa_tl \par
+          }
+        \endgroup
+      }
+  }
+\ExplSyntaxOff
+\providecommand{\Fpar}{F}                               % parallel mechanism channel F_M
+\providecommand{\run}[1]{\overrightarrow{#1}}           % input-output channel of a model
+\providecommand{\Ddo}{\mathrm{Ddo}}                     % distributed Do-intervention
+\providecommand{\cf}[1]{\mathrm{cf}\bigl(#1\bigr)}
+\providecommand{\flipe}[1]{{#1}^{\dagger}}              % flipped effect of a state
+
+\section{Counterfactual abstraction}\label{lt:distributed:sec:cf}
+\leanfile{CompositionalAbstraction/Causal/Counterfactual.lean}
+
+Section 5.3 abstracts interventions on one run of a model. Counterfactual queries ask about several
+runs at once.
+They compare what happens in different worlds that share the same background noise.
+Such queries are more informative than interventions, and abstraction must respect them.
+This section defines functional causal models, their counterfactual queries, and the abstraction
+notion that preserves them.
+We then show that it is a downward abstraction, and that it gives an upward abstraction on
+concrete queries.
+
+\subsection{Functional causal models and their queries}
+
+\begin{definition}[Functional causal model; Def.~32 and Ex.~33 of Lorenz and Tull]
+A \textbf{functional causal model} (FCM) has endogenous variables $E$ and exogenous noise $U$.
+The noise $U$ has a distribution $\lambda$.
+For each value $u$ of the noise, the model $F(u)$ is a deterministic open model on $E$ with no
+inputs, in which every variable is an output.
+We write $\Vals(S)$ for the settings of a set $S$ of variables.
+In the formalization the noise is one joint variable with a mass function $\lambda$.
+Independent exogenous variables are the product case.
+\lean{Causal.FCM}
+\end{definition}
+
+A \textbf{counterfactual query} $Y_1\mid S_1,\dots,Y_m\mid S_m$ has $m$ worlds.
+We draw one noise sample and run the model $F(u)$ once in each world.
+In world $j$ we set the variables $S_j$ to a value $s_j$ and read the variables $Y_j$.
+\Cref{lt:distributed:fig:cf} shows the shared noise.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[bx] (lam) at (0,0) {$\lambda$};
+  \node[cp] (c) at (1.4,0) {};
+  \draw[wr] (lam) -- (c);
+  \node[bx,minimum width=14mm] (f1) at (4,1.1) {$F$ with $S_1\!\mapsto\! s_1$};
+  \node[bx,minimum width=14mm] (f2) at (4,-1.1) {$F$ with $S_2\!\mapsto\! s_2$};
+  \draw[wr] (c) to[out=60,in=180] node[lab,above left] {$u$} (f1.west);
+  \draw[wr] (c) to[out=-60,in=180] node[lab,below left] {$u$} (f2.west);
+  \draw[wr] (f1.east) -- ++(1.4,0) node[right] {$Y_1$};
+  \draw[wr] (f2.east) -- ++(1.4,0) node[right] {$Y_2$};
+\end{tikzpicture}
+\caption{A counterfactual query with two worlds. The noise is sampled once and copied into both
+worlds.}\label{lt:distributed:fig:cf}
+\end{figure}
+
+\begin{definition}[Counterfactual channel; Eq.~(30)]
+The channel of the query is
+\[
+  \cf{Y_1\mid S_1,\dots,Y_m\mid S_m}\colon \textstyle\prod_j \Vals(S_j)\kernel\prod_j\Vals(Y_j).
+\]
+It samples $u\sim\lambda$, runs world $j$ with $S_j$ set to $s_j$, and reads $Y_j$.
+\lean{Causal.FCM.cfChannel}
+\end{definition}
+
+Let $\pi$ be a disjoint variable alignment from low-level variables to high-level variables, with
+cells $\pi(X)$ and abstraction maps $\tau_X$ (Section 5.2 of the paper).
+For a set $S$ of high-level variables, $\pi(S)$ is the union of the cells and $\tau_S$ reads a
+value of $S$ off a setting of $\pi(S)$.
+
+\begin{definition}[Counterfactual abstraction; Def.~35, Eq.~(31)]
+Let $\Low$ and $\High$ be FCMs.
+The alignment $(\pi,\tau)$ is a \textbf{counterfactual abstraction} when, for every high-level
+query and every low-level setting $s_j$ of $\pi(S_j)$, the following holds.
+The low-level query $\pi(Y_1)\mid\pi(S_1),\dots$, followed by $\tau$ in each world, has the same
+distribution as the high-level query at the inputs $\tau(s_j)$.
+We state this pointwise, as an equation between mass functions.
+\lean{Causal.IsCounterfactual}
+\end{definition}
+
+\begin{remark}[Encoding]
+The paper works in an arbitrary Markov category with $\FStoch$ as the main example.
+This file states each equation pointwise with probability mass functions.
+The next subsection reads the same data in the Markov category $\DStoch$.
+\end{remark}
+
+\begin{proposition}[Sufficient condition, our addition]\label{lt:distributed:prop:worlds}
+Let $\rho$ be a map from low-level noise to high-level noise that carries $\lambda_\Low$ to
+$\lambda_\High$.
+Suppose that for every noise value $u$ the alignment is a constructive abstraction from the
+low-level world $u$ to the high-level world $\rho(u)$.
+Then $(\pi,\tau)$ is a counterfactual abstraction.
+The proof maps the shared sample through $\rho$ and applies constructive abstraction in each world.
+\lean{Causal.isCounterfactual_of_worlds}
+\end{proposition}
+
+\subsection{Counterfactual abstraction as a downward abstraction}
+\leanfile{CompositionalAbstraction/Causal/CounterfactualQueries/Basic.lean}
+
+The signature $L^3(E)$ of counterfactual queries has as types the lists $S_1,\dots,S_m$ of sets of
+variables.
+There is exactly one query between two lists of the same length, namely
+$Y_1\mid S_1,\dots,Y_m\mid S_m$.
+The object of a list in $\DStoch$ is $\prod_j\Vals(S_j)$.
+
+\begin{definition}[Signature of counterfactual queries]
+The types are the lists of sets of variables, the queries are as above.
+An FCM is a model of this signature in $\DStoch$, sending each query to its channel (Eq.~(30)).
+\leansd{Causal.CFType,Causal.CFQuery,Causal.cfSignature,Causal.FCM.cfModel}
+\end{definition}
+
+\begin{definition}[Counterfactual queries with a chosen input]
+A concrete counterfactual query has no ordinary input.
+Its whole input $S_1,\dots,S_m$ is the chosen input $Z_Q$ that Proposition~18 needs.
+Filling it with a sharp state $s$ gives the concrete query $Y_1\mid s_1,\dots,Y_m\mid s_m$.
+\leansd{Causal.CFParamQuery,Causal.FCM.cfParamModel}
+\end{definition}
+
+The alignment gives a type alignment on lists, $\pi(S_1,\dots,S_m)=\pi(S_1),\dots,\pi(S_m)$, with
+$\tau$ acting in each world.
+Each $\tau$ is a deterministic function and it is surjective, so it is epic.
+The query map is forced (Eq.~(32)):
+\[
+  \pi(Y_1\mid S_1,\dots,Y_m\mid S_m)=\pi(Y_1)\mid\pi(S_1),\dots,\pi(Y_m)\mid\pi(S_m).
+\]
+\leansd{Causal.CellAlignment.cfTypeAlignment,Causal.CellAlignment.cfQueryMap}
+
+\leanfile{CompositionalAbstraction/Causal/CounterfactualQueries/Downward.lean}
+\begin{proposition}[Prop.~36 of Lorenz and Tull]\label{lt:distributed:prop:36}
+A cell alignment is a counterfactual abstraction if and only if every counterfactual query is
+consistent, in the sense of Eq.~(15), with its image under Eq.~(32) in $\DStoch$.
+Equivalently, its type alignment underlies a downward abstraction
+$(\Low,L^3(E_\Low))\rightleftarrows(\High,L^3(E_\High))$.
+The query map is then Eq.~(32), since only one query joins two lists.
+The proof shows that consistency at a query is Eq.~(31) at that query.
+The converse starts from a downward abstraction whose type alignment comes from a cell
+alignment, which our encoding builds in.
+\leansd{Causal.isCounterfactual\_iff\_consistent,Causal.isCounterfactual\_iff\_downward,Causal.IsCounterfactual.toDownward}
+\end{proposition}
+
+\subsection{Upward abstraction on concrete queries}
+
+\begin{corollary}[Cor.~37 of Lorenz and Tull]\label{lt:distributed:cor:37}
+Assume that every cell $\pi(X)$ is non-empty.
+A counterfactual abstraction gives an upward abstraction between the concrete counterfactual
+queries of $\Low$ and of $\High$ in $\DStoch$.
+Its map $\omega$ is
+\[
+  \omega\bigl(\pi(Y_1)\mid s_1,\dots,\pi(Y_m)\mid s_m\bigr)=Y_1\mid\tau\circ s_1,\dots,Y_m\mid\tau\circ s_m.
+  \tag{33}
+\]
+We obtain it from Proposition~18, as in the paper's alternative proof.
+The chosen input is the whole list $S_1,\dots,S_m$, which is correct here.
+\leansd{Causal.IsCounterfactual.toParamDownward,Causal.IsCounterfactual.toConcreteUpward,Causal.IsCounterfactual.toConcreteUpward\_omega}
+\end{corollary}
+
+Two hypotheses sit behind this corollary.
+Proposition~18 needs the query map to be injective, and Eq.~(33) is a function only if $\pi$
+determines $S$ from $\pi(S)$.
+Non-empty cells give both, and the paper does not state them (finding~1).
+The sharp-state map $\tau$ is surjective in every world, which is the other hypothesis of
+Proposition~18.
+\leansd{Causal.IsCounterfactual.queryInjective,Causal.IsCounterfactual.surjectiveOnSharp,Causal.CellAlignment.cellSet\_injective}
+The formula for $\omega$ in general is the one of Proposition~18:
+with an injective query map, $\omega(\pi q,s)=(q,\tau\circ s)$.
+\lean{ParamDownwardAbstraction.sharpOmega_queryMap}
+
+\begin{definition}[Concrete query and $Q$-$\tau$ consistency]
+A concrete counterfactual query is a number of worlds, sets $S_j,Y_j$, and values $t_j$ of $S_j$.
+Fix a collection $\mathcal{Q}$ of such queries.
+The FCMs are \textbf{$\mathcal{Q}$-$\tau$ consistent} (Xia and Bareinboim) when, for each query in
+$\mathcal{Q}$ and each low-level $s$ with $\tau(s_j)=t_j$, Eq.~(34) holds:
+the low-level concrete query followed by $\tau$ equals the high-level concrete query.
+\leansd{Causal.ConcreteCFQuery,Causal.QTauConsistent}
+\end{definition}
+
+\begin{proposition}[Easy half of Cor.~38]
+A counterfactual abstraction is $\mathcal{Q}$-$\tau$ consistent for every collection $\mathcal{Q}$.
+\lean{Causal.IsCounterfactual.qTauConsistent}
+\end{proposition}
+
+\leanfile{CompositionalAbstraction/Causal/CounterfactualQueries/Upward.lean}
+\begin{corollary}[Cor.~38 of Lorenz and Tull]\label{lt:distributed:cor:38}
+Assume that every cell is non-empty.
+For a collection $\mathcal{Q}$ of concrete high-level queries, the following are equivalent.
+\begin{enumerate}[nosep]
+  \item The FCMs are $\mathcal{Q}$-$\tau$ consistent.
+  \item The data $(\pi,\tau)$, with $\omega$ from Eq.~(33) restricted to $\mathcal{Q}$, meets both
+        conditions of Def.~16 towards the queries in $\mathcal{Q}$: $\omega$ is surjective and
+        consistent where defined.
+\end{enumerate}
+The map $\omega$ is undefined when the high-level query is not in $\mathcal{Q}$.
+The second condition packages as an upward abstraction onto $\mathcal{Q}$.
+\leansd{Causal.qTauConsistent\_iff\_determinesUpwardOn,Causal.DeterminesUpwardOn,Causal.DeterminesUpwardOn.toUpward,Causal.CellAlignment.cfOmegaOn,Causal.cfModelOn}
+\end{corollary}
+
+\begin{remark}
+The statement \leanname{IsCounterfactual.concrete} restates Def.~35 at one input.
+It is a check on the statement of Cor.~37, Eq.~(34), and adds no content.
+\lean{Causal.IsCounterfactual.concrete}
+\end{remark}
+
+\section{Distributed abstraction}\label{lt:distributed:sec:dist}
+\leanfile{CompositionalAbstraction/Causal/Distributed.lean}
+
+Constructive abstraction is local.
+Each high-level variable reads one disjoint block of low-level variables.
+A neural network need not be organised this way.
+Its information may sit along a rotated basis of the neurons.
+Distributed abstraction first re-describes the low-level model through an isomorphism $\rho$ of its
+whole state space, and then abstracts.
+To state this we need a way to view a model through $\rho$.
+This is \textbf{model induction}, and it needs the parallel mechanism channel.
+
+\subsection{The parallel mechanism channel}
+
+\begin{definition}[Parallel mechanism channel; Def.~39, Eqs.~(36), (37)]
+Let $\M$ be an open causal model with inputs $\Vin$.
+Its \textbf{parallel mechanism channel} $\Fpar_\M\colon V\to V$ updates every non-input variable by
+its mechanism and leaves every input alone.
+In the deterministic setting $\Fpar_\M$ is the update map of $\M$.
+We give the forward direction only.
+The paper's converse, which recovers minimal parent sets from a channel, is not needed for
+models in the sense of Geiger et al.
+\leansd{Causal.OpenModel.parallel,Causal.OpenModel.parallelModel}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[cp] (c) at (0.8,1) {};
+  \node[bx,minimum height=14mm] (f) at (3,-0.2) {$F_{\mathrm{mech}}$};
+  \draw[wr] (-0.4,1) node[left] {$\Vin$} -- (c);
+  \draw[wr] (c) -- (5.6,1) node[right] {$\Vin$};
+  \draw[wr] (c) to[out=-90,in=180] ($(f.west)+(0,0.25)$);
+  \draw[wr] (-0.4,-0.45) node[left] {$\Vperp$} -- ($(f.west)+(0,-0.25)$);
+  \draw[wr] (f.east) -- (5.6,-0.2) node[right] {$\Vperp$};
+\end{tikzpicture}
+\caption{The parallel mechanism channel $\Fpar_\M$. The inputs pass through unchanged and are
+copied into the mechanisms $F_{\mathrm{mech}}$ of the non-inputs.}\label{lt:distributed:fig:par}
+\end{figure}
+
+\begin{lemma}[Lemma~40 of Lorenz and Tull]\label{lt:distributed:lem:40}
+Let $v$ be a total setting of $\M$ with input part $i$.
+Then $v$ is the run of $\M$ on $i$ if and only if $v$ is a fixed point of $\Fpar_\M$.
+In terms of the input-output channel $\run{\M}$: for a setting $v=(i,o)$ of
+$\Vin\otimes\Vperp$, we have $\run{\M}(i)=o$ if and only if $\Fpar_\M(i,o)=(i,o)$.
+\leansd{Causal.OpenModel.run\_eq\_self\_iff,Causal.OpenModel.ioChannel\_eq\_iff}
+\end{lemma}
+
+\begin{example}[Interventions on $\Fpar_\M$; Ex.~41, Eq.~(39)]\label{lt:distributed:ex:41}
+Let $x$ be a hard intervention that leaves the inputs alone.
+The parallel channel of the intervened model is $\Fpar_\M$ followed by overwriting the intervened
+variables:
+\[
+  \Fpar_{\M_x}=\mathrm{overwrite}_x\circ\Fpar_\M.
+\]
+This holds for Do-interventions $\Do(S=s)$ with $S$ among the non-inputs, and for interchange
+interventions whose targets avoid the inputs.
+\leansd{Causal.OpenModel.hardIntervened,Causal.OpenModel.parallel\_hardIntervened,Causal.OpenModel.parallel\_doIntervened,Causal.OpenModel.parallel\_interchange}
+\end{example}
+
+\subsection{Model induction}
+
+\begin{definition}[Split isomorphism; Eq.~(41)]
+Let $\rho$ be a bijection from the total settings of $\M$ to those of a model on variables $W$.
+Let $\Vin$ and $W^{\mathrm{in}}$ be input sets.
+The bijection $\rho$ \textbf{splits} along $\Vin$ and $W^{\mathrm{in}}$ when
+$\rho=\rho_{\mathrm{in}}\otimes\rho_{\mathrm{in}^\perp}$ for bijections $\rho_{\mathrm{in}}$ of
+input settings and $\rho_{\mathrm{in}^\perp}$ of non-input settings.
+\lean{Causal.SplitIso}
+\end{definition}
+
+\begin{definition}[Model induction; Def.~42, Eqs.~(40), (41)]\label{lt:distributed:def:42}
+Let $\rho$ split along $\Vin$ and $W^{\mathrm{in}}$.
+The \textbf{induced channel} is
+\[
+  \Fpar_{\rho(\M)}=\rho\circ\Fpar_\M\circ\rho^{-1}.
+\]
+We say that $\rho$ \textbf{respects} $\M$ when $\M$ has inputs $\Vin$ and the induced model is
+recursive.
+The induced model $\rho(\M)$ has inputs $W^{\mathrm{in}}$, outputs $(W^{\mathrm{in}})^{\perp}$, and
+for each non-input $X$ the mechanism given by the $X$ component of $\Fpar_{\rho(\M)}$.
+An input of $\rho(\M)$ has no mechanism, as in the paper.
+We give it a constant one that no run reads.
+Acyclicity of the induced channel is read as recursiveness of $\rho(\M)$.
+\leansd{Causal.OpenModel.inducedChannel,Causal.OpenModel.inducedModel,Causal.OpenModel.Respects,Causal.OpenModel.induce}
+\end{definition}
+
+The definition of \leanname{OpenModel.Respects} does not require that variables outside $W^{\mathrm{in}}$
+fail the input form (37).
+The induced model takes $W^{\mathrm{in}}$ as its inputs by definition.
+Half of the paper's input condition follows from Eq.~(41): the induced channel is the identity on
+every variable of $W^{\mathrm{in}}$.
+This is a redundancy in the paper's definition and not an error (finding~5).
+\lean{Causal.OpenModel.induce_parallel}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node (a) at (0,2) {$\Vals(\Vin)$};
+  \node (b) at (5,2) {$\Vals(\Vperp)$};
+  \node (c) at (0,0) {$\Vals(W^{\mathrm{in}})$};
+  \node (d) at (5,0) {$\Vals((W^{\mathrm{in}})^{\perp})$};
+  \draw[->,thick] (a) -- node[above,lab] {$\run{\M}$} (b);
+  \draw[->,thick] (c) -- node[below,lab] {$\run{\rho(\M)}$} (d);
+  \draw[->,thick] (a) -- node[left,lab] {$\rho_{\mathrm{in}}$} (c);
+  \draw[->,thick] (b) -- node[right,lab] {$\rho_{\mathrm{in}^\perp}$} (d);
+\end{tikzpicture}
+\caption{Model induction commutes with running the model (Prop.~43).}\label{lt:distributed:fig:ind}
+\end{figure}
+
+\begin{proposition}[Prop.~43 of Lorenz and Tull]\label{lt:distributed:prop:43}
+If $\rho$ splits along the inputs and respects $\M$, then
+$\rho_{\mathrm{in}^\perp}\circ\run{\M}=\run{\rho(\M)}\circ\rho_{\mathrm{in}}$.
+More generally, let $(\M_\sigma)_{\sigma\in I}$ be a family of intervened models that $\rho$
+respects.
+Then $(\rho_{\mathrm{in}},\rho_{\mathrm{in}^\perp})$, with $\omega$ the identity on indices, is an
+exact transformation from the family $(\M_\sigma)$ to the family of induced models.
+It is bijective.
+The proof uses Lemma~\ref{lt:distributed:lem:40} twice.
+The run $v$ of $\M$ is a fixed point of $\Fpar_\M$, so $\rho(v)$ is a fixed point of
+$\Fpar_{\rho(\M)}$, so it is the run of $\rho(\M)$.
+\leansd{Causal.OpenModel.induce\_ioChannel,Causal.familySet,Causal.inductionTransformation}
+\end{proposition}
+
+\begin{remark}[Sanity check]
+The first version of Def.~42 asked the model with update map $\Fpar_{\rho(\M)}$ to be recursive.
+That forced every input to have one value, and Prop.~43 held vacuously.
+We check the final version on a two-variable model with a Boolean input that takes both values.
+Its output copies the input.
+The identity respects it, the induced model copies its input, and Prop.~43 applies.
+\leansd{Causal.Examples.InductionSanity.copyModel\_respects,Causal.Examples.InductionSanity.induced\_copies\_input,Causal.Examples.InductionSanity.prop43\_applies}
+\end{remark}
+
+\begin{proposition}[Bridge to Geiger et al.]\label{lt:distributed:prop:bridge}
+The model with update map $\Fpar_{\rho(\M)}$ is the bijective translation of the model with update
+map $\Fpar_\M$ (Definition 28 of Geiger et al.).
+Its fixed points are the images under $\rho$ of the fixed points of $\Fpar_\M$.
+\leansd{Causal.OpenModel.induce\_parallelModel\_eq,Causal.OpenModel.induce\_solutions}
+\end{proposition}
+
+\subsection{Distributed interventions}
+\leanfile{CompositionalAbstraction/Causal/DistributedIntervention.lean}
+
+Let $\Low$ be a low-level model and set $\M=\rho(\Low)$.
+A Do-intervention $\Do(S'=p)$ on $\M$ pulls back along $\rho$ to an intervention on $\Low$.
+This is the \textbf{distributed Do-intervention} $\Ddo(S'=p,\rho)$.
+With an interchange intervention in place of the Do-intervention we get a distributed interchange
+intervention.
+
+\begin{definition}[Distributed intervention; Eqs.~(45), (46)]
+Let $x$ be a hard intervention on the variables of $\rho(\Low)$ that leaves its inputs alone.
+The distributed intervention $\rho^{-1}(x)$ replaces the mechanism of each non-input $X$ of $\Low$ by
+the $X$ component of
+\[
+  \rho^{-1}\circ\mathrm{overwrite}_x\circ\rho\circ\Fpar_\Low.
+\]
+Input mechanisms are kept, so that the empty intervention pulls back to the empty one.
+The paper defines $\rho^{-1}(x)$ by model induction along $\rho^{-1}$ from the intervened model
+$\M_x$.
+We define it directly by its parallel channel, Eq.~(45).
+This needs no assumption that $\rho^{-1}$ respects $\M_x$.
+\leansd{Causal.distributedDo,Causal.distributedDo\_one}
+\end{definition}
+
+\begin{proposition}[Eqs.~(45) and (46)]
+The parallel channel of $\Low$ under $\rho^{-1}(x)$ is the formula above, for $x$ a Do- or an
+interchange intervention.
+Pulling back respects composition of interventions.
+\leansd{Causal.distributedDo\_parallel,Causal.distributed\_parallel,Causal.distributedDo\_mul}
+\end{proposition}
+
+\begin{proposition}[Solutions under a distributed intervention]\label{lt:distributed:prop:solve}
+Assume $\rho$ respects $\Low$.
+The intervened model $\Low$ under $\rho^{-1}(x)$ has exactly one solution.
+Running $\Low$ under $\rho^{-1}(x)$ is the same as running $\rho(\Low)$ under $x$ and reading the
+result back through $\rho^{-1}$.
+This is the half of Prop.~43 that Section~5.5.2 needs.
+\leansd{Causal.existsUnique\_solution\_distributed,Causal.distributed\_solve}
+\end{proposition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[bx] (f) at (0,0) {$\Fpar_\Low$};
+  \node[bx] (r) at (2.2,0) {$\rho$};
+  \node[bx] (o) at (4.4,0) {$\mathrm{ov}_x$};
+  \node[bx] (ri) at (6.6,0) {$\rho^{-1}$};
+  \draw[wr] (-1.4,0) -- (f) -- (r) -- (o) -- (ri) -- (8,0);
+  \node[lab] at (-1.2,0.3) {$\Low$};
+  \node[lab] at (7.8,0.3) {$\Low$};
+\end{tikzpicture}
+\caption{The parallel channel of $\Low$ under the distributed intervention $\rho^{-1}(x)$,
+Eq.~(45). The box $\mathrm{ov}_x$ overwrites the variables that $x$ sets.}\label{lt:distributed:fig:dist}
+\end{figure}
+
+\subsection{Iso-constructive abstraction}
+\leanfile{CompositionalAbstraction/Causal/IsoConstructive.lean}
+
+We first record the form of Cor.~26 that the composite needs.
+A \textbf{Do-intervention on cells} $\Do(\pi(S)=p)$ fixes the cells of a high-level set $S$ to
+values $p$.
+It goes up to $\Do(S=\tau(p))$.
+The input map restricts a low-level input setting to $\pi(\Vin_\High)$ and applies $\tau$.
+The output map does the same on $\pi(\Vout_\High)$.
+
+\begin{corollary}[Cor.~26, exact transformation and strong abstraction]
+A constructive abstraction defines an exact transformation (Def.~21) of Do-interventions, with low-level
+interventions $\Do(\pi(S)=p)$ and $\omega(\Do(\pi(S)=p))=\Do(S=\tau(p))$.
+It is a strong causal abstraction (Def.~23).
+Non-empty cells are not needed, because $\omega$ is indexed by $(S,p)$.
+\leansd{Causal.VariableAlignment.CellDo,Causal.VariableAlignment.cellDoTransformation,Causal.VariableAlignment.IsConstructive.channelUnder\_cellDo,Causal.VariableAlignment.toStrong}
+\end{corollary}
+
+\begin{definition}[Iso-constructive abstraction; Def.~44]\label{lt:distributed:def:44}
+An \textbf{iso-constructive abstraction} from $\Low$ to $\High$ consists of the following data.
+\begin{enumerate}[nosep]
+  \item A bijection $\rho$ that splits along the inputs and respects $\Low$, so the model
+        $\M=\rho(\Low)$ is defined.
+  \item Every non-input of $\Low$ is an output, as throughout Section~5.5.
+  \item A disjoint variable alignment from $\M$ to $\High$ that is a constructive abstraction.
+\end{enumerate}
+The low-level interventions are the distributed Do-interventions
+\[\Ddo(\pi(S)=p,\rho)=\rho^{-1}\bigl(\Do(\pi(S)=p)\bigr).\]
+The paper also asks that $\rho^{-1}$ respect the intervened models $\M_\sigma$.
+We drop this, since the interventions are defined by Eq.~(45).
+\leansd{Causal.IsoConstructive,Causal.IsoConstructive.distributedAct}
+\end{definition}
+
+\begin{proposition}[Prop.~45 of Lorenz and Tull]\label{lt:distributed:prop:45}
+An iso-constructive abstraction defines an exact transformation, the composite (43), which sends
+$\Ddo(\pi(S)=p,\rho)$ to $\Do(S=\tau(p))$.
+It is a strong causal abstraction.
+The proof composes the exact transformation of Prop.~43 for distributed interventions with the one
+of Cor.~26.
+The composite of exact transformations is itself one (Eq.~(43)).
+\leansd{Causal.distributedTransformation,Causal.ExactTransformation.comp,Causal.IsoConstructive.toExact,Causal.IsoConstructive.toExact\_omega,Causal.IsoConstructive.toStrong}
+\end{proposition}
+
+The case of iso-interchange abstraction is not formalized as an exact transformation.
+Its parallel channels, Eq.~(46), are proved above.
+
+\begin{remark}[Sanity checks]
+The low-level model is the copy model above, and the bijection negates the output and keeps the
+input.
+It is not the identity, it respects the model, and the induced model outputs the negation of its
+input.
+Taking the induced model as $\High$ with the identity alignment gives an iso-constructive
+abstraction, and Prop.~45 applies.
+Cor.~26 also applies to the copy model.
+\leansd{Causal.Examples.IsoConstructiveSanity.flip\_ne\_refl,Causal.Examples.IsoConstructiveSanity.isoExample,Causal.Examples.IsoConstructiveSanity.isoExample\_strong,Causal.Examples.IsoConstructiveSanity.copy\_strong}
+\end{remark}
+
+\section{Monoids of interventions}\label{lt:distributed:sec:monoid}
+\leanfile{CompositionalAbstraction/Causal/QueryMonoid.lean}
+
+Interventions can be applied one after the other.
+Appendix~B asks whether abstractions respect this composition.
+It first records composition as extra structure on a query signature.
+
+\begin{definition}[Monoid structure; Def.~68]
+A query signature $\Sig$ has \textbf{monoid structure} when each query $X\to Y$ is a pair of a
+query $X\to Y$ of a simpler signature $T$ with the same types, and an element of a monoid $M_\Sig$.
+The signature \textbf{forms a monoid} when $T$ has two types $\mathrm{in}$ and $\mathrm{out}$ and
+one query $\mathrm{in}\to\mathrm{out}$.
+Then the queries are the elements of $M_\Sig$.
+A map of signatures is a \textbf{homomorphism} when it acts on the two parts separately, and
+by a monoid homomorphism on $M_\Sig$.
+\leansd{QueryMonoidStructure,QueryMonoidStructure.FormsMonoid,QueryMonoidStructure.IsHom}
+\end{definition}
+
+The map $\omega$ of an upward abstraction is partial.
+We read ``homomorphism'' for it as follows.
+
+\begin{definition}[Partial homomorphism, our reading]
+A partial map $\omega\colon M\rightharpoonup N$ of monoids is a \textbf{partial homomorphism} when
+it sends the unit to the unit.
+It must also satisfy: if $\omega$ is defined on $a$ and on $b$, then it is defined on $ab$ and
+$\omega(ab)=\omega(a)\,\omega(b)$.
+\lean{IsPartialHom}
+\end{definition}
+
+\begin{example}[Ex.~69]\label{lt:distributed:ex:69}
+\begin{enumerate}[nosep]
+  \item Abstract Do-queries with the same inputs and outputs combine by union of the intervened
+        sets: $(O\mid\Vin,\Do(S))\bullet(O\mid\Vin,\Do(T))=(O\mid\Vin,\Do(S\cup T))$.
+        Our $\Do(V)$ is a parameterised signature, so we define the operation and do not package it
+        as a monoid structure.
+  \item Concrete Do-interventions form a monoid:
+        $\Do(X=x)\bullet\Do(Y=y)=\Do(X=x,\,Y\setminus X=y)$, with unit $\Do(\emptyset)$.
+        The left factor wins where both intervene.
+        The product $d\bullet e$ acts as Geiger's $\mathrm{act}(e)\ast\mathrm{act}(d)$.
+        The monoid is not commutative, and we check this in the copy model.
+  \item For any monoid $I$ of interventions, the signature $I^{\mathrm{io}}$ forms a monoid.
+\end{enumerate}
+\leansd{Causal.doQueryUnion,Causal.OpenModel.ConcreteDo.act\_mul,Causal.OpenModel.ConcreteDo.act\_one,ioMonoidStructure,ioMonoidStructure\_formsMonoid,Causal.Examples.InterventionMonoidSanity.doOut\_mul\_ne}
+\end{example}
+
+\begin{proposition}[Prop.~70 of Lorenz and Tull]\label{lt:distributed:prop:70}
+\begin{enumerate}[nosep]
+  \item[(a)] Let $(\pi,\tau)$ be a constructive abstraction.
+    On intervened sets, $\pi$ is $S\mapsto\pi(S)$.
+    This is a homomorphism of subsets under union, and it sends $\Do(S\cup T)$ to
+    $\Do(\pi(S)\cup\pi(T))$.
+    The map $\omega$, $\Do(\pi(S)=p)\mapsto\Do(S=\tau(p))$, is a monoid homomorphism on
+    Do-interventions on cells.
+    On all concrete Do-interventions of $\Low$, the partial $\omega$ is a partial homomorphism,
+    under the added hypothesis that every cell is non-empty.
+  \item[(b)] For an iso-constructive abstraction, the map $\omega$ of the overall upward
+    abstraction is a homomorphism.
+    The distributed Do-interventions compose as their indices.
+\end{enumerate}
+The paper calls the proof straightforward and omits it.
+\par\leanfile{CompositionalAbstraction/Causal/InterventionMonoid.lean}
+\leansd{Causal.VariableAlignment.cellSetHom,Causal.VariableAlignment.doQueryMap\_union,Causal.VariableAlignment.upHom,Causal.VariableAlignment.cellDoTransformation\_omega\_isPartialHom,Causal.VariableAlignment.concreteOmega,Causal.VariableAlignment.concreteOmega\_isPartialHom,Causal.IsoConstructive.toExact\_omega\_isPartialHom,Causal.IsoConstructive.distributedAct\_mul,Causal.distributedDo\_mul}
+\end{proposition}
+
+\begin{remark}[Sanity checks]
+The hypotheses of Cor.~26, Eqs.~(39), (45), (46) and Prop.~70 hold in the two-variable copy model,
+and in the negation alignment, which is constructive and not the identity.
+In the iso-constructive example the distributed interventions leave the inputs alone, the
+intervened model has one solution, and Prop.~70 (b) applies.
+\leansd{Causal.Examples.InterventionMonoidSanity.copy\_parallel\_doIntervened,Causal.Examples.InterventionMonoidSanity.copy\_parallel\_interchange,Causal.Examples.InterventionMonoidSanity.isoExample\_distributed\_parallel,Causal.Examples.InterventionMonoidSanity.isoExample\_existsUnique\_solution,Causal.Examples.InterventionMonoidSanity.not\_strong,Causal.Examples.InterventionMonoidSanity.not\_concreteOmega\_isPartialHom,Causal.Examples.InterventionMonoidSanity.isoExample\_omega\_isPartialHom}
+\end{remark}
+
+\section{Traces of parallel mechanism channels}\label{lt:distributed:sec:trace}
+\leanfile{CompositionalAbstraction/Semantics/CompactClosed.lean}
+
+Distributed abstraction states its consistency conditions with $\Fpar_\M$.
+Appendix D shows how $\Fpar_\M$ determines the input-output channel $\run{\M}$.
+Feed a guess for the non-input variables into the mechanisms.
+They return a new value.
+Copy it: one copy is the answer, and the other is compared with the guess.
+Only guesses that the mechanisms reproduce survive.
+That value is $\run{\M}$ applied to the inputs.
+In matrices this is a partial trace.
+
+\subsection{Self-dual compact closed cd-categories}
+
+In a copy-discard category every object $X$ has a copy map $\copyc\colon X\to X\otimes X$ and a
+discard map $\disc\colon X\to I$.
+A \textbf{normalised sharp state} of $X$ is a deterministic state $x\colon I\to X$.
+In functions and relations it is a single value.
+We write composition in diagrammatic order, so $y\gg x^{\dagger}$ means first $y$ and then
+$x^{\dagger}$.
+
+\begin{definition}[Self-dual compact closed cd-category; Eqs.~(64), (65)]
+Every object $X$ carries a \textbf{cup} $\eta_X\colon I\to X\otimes X$ and a \textbf{cap}
+$\varepsilon_X\colon X\otimes X\to I$ that satisfy the snake equations (64).
+Cup and cap are symmetric.
+They interact with copying as in (65):
+(a) copying a cap equals discarding, and (b) a Frobenius-style law holds.
+We write the cap as $\varepsilon_X$ and discarding as $\disc$.
+The category of positive matrices is the main example, with cup and cap both the identity matrix.
+\lean{SelfDualCompactCD}
+\end{definition}
+
+\begin{definition}[Normalised sharp states; flipped effects; Eq.~(66)]
+A state $x$ is a normalised sharp state if it is deterministic and $x\gg\disc=1$.
+A category has \textbf{enough normalised sharp states} when two morphisms that agree on every
+normalised sharp state are equal.
+For a state $x$, the \textbf{flipped effect} $\flipe{x}\colon X\to I$ caps the input wire with $x$.
+\leansd{NormalisedSharp,EnoughNormalisedSharpStates,flipEffect}
+\end{definition}
+
+\begin{proposition}[Eqs.~(65), (67) and consequences]
+For a normalised sharp state $x$ we have $x\gg\flipe{x}=1$.
+For a deterministic state $x$, copying a wire and applying $\flipe{x}$ to one copy equals applying
+$\flipe{x}$ and then preparing $x$ (Eq.~(67)).
+The scalars satisfy $y\gg\flipe{x}=x\gg\flipe{y}$.
+Two states are equal when every flipped effect $\flipe{o}$ of a normalised sharp state gives them
+the same scalar.
+This last statement is the step ``thanks to (68)'' in the paper, for states that need not be
+sharp.
+\leansd{comp\_flipEffect\_self,copy\_flipEffect,state\_comp\_flipEffect\_comm,state\_ext\_of\_flipEffect}
+\end{proposition}
+
+\subsection{Lemma 75}
+
+Let $A=\Vin$ and $W=\Vperp$.
+Let $f\colon A\otimes W\to W$ be the mechanism of the non-inputs.
+Its \textbf{feedback loop} is the morphism $A\to W$ in \Cref{lt:distributed:fig:loop}.
+A cup creates two linked wires.
+The first feeds the $W$ input of $f$.
+The output is copied.
+One copy leaves, and the cap joins the other copy to the second leg of the cup.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[bx,minimum height=12mm] (f) at (0,0) {$f$};
+  \node[cp] (c) at (1.4,-0.3) {};
+  \draw[wr] (-2.2,0.3) node[left] {$A$} -- (f.west |- 0,0.3);
+  \draw[wr] (f.east |- 0,-0.3) -- (c);
+  \draw[wr] (c) -- (3.2,-0.3) node[right] {$W$};
+  % the bent wire from the copy back to the W input
+  \draw[wr] (c) to[out=-90,in=0] (1.4,-1.4) -- (-1.6,-1.4) to[out=180,in=180,looseness=1.2] (-1.6,-0.3)
+        -- (f.west |- 0,-0.3);
+  \node[lab] at (0,-1.7) {cap and cup bend the wire back};
+\end{tikzpicture}
+\caption{The feedback loop of the mechanism $f$, the left side of Eq.~(70).}\label{lt:distributed:fig:loop}
+\end{figure}
+
+\begin{definition}[Feedback loop and parallel loop; Eq.~(70)]
+The loop of $f\colon A\otimes W\to W$ is the morphism $A\to W$ of
+\Cref{lt:distributed:fig:loop}.
+For a parallel mechanism channel $F\colon A\otimes W\to A\otimes W$ we first discard the $A$ output
+and then close the loop on $W$.
+\leansd{feedbackLoop,parallelLoop}
+\end{definition}
+
+\begin{definition}[Sharp orthogonality; our addition]\label{lt:distributed:def:sharporth}
+An object $W$ satisfies \textbf{sharp orthogonality} when the following holds.
+For normalised sharp states $x\ne y$ and $x'\ne y'$ of $W$, the scalars $y\gg\flipe{x}$ and
+$y'\gg\flipe{x'}$ are equal.
+In relations all such scalars are the empty relation.
+In positive matrices they are all zero, which we do not formalize.
+\lean{SharpOrthogonal}
+\end{definition}
+
+\begin{theorem}[Lemma~75 of Lorenz and Tull]\label{lt:distributed:lem:75}
+Let $C$ be a self-dual compact closed cd-category with enough normalised sharp states.
+Let $f\colon A\otimes W\to W$ and $m\colon A\to W$ be deterministic.
+Assume that $W$ satisfies sharp orthogonality.
+Assume the relation of Lemma~\ref{lt:distributed:lem:40}: for normalised sharp $i$ and $o$, the
+mechanism $f$ fixes $o$ on input $i$ if and only if $i\gg m=o$.
+Then the loop of $f$ is $m$.
+The same holds for a deterministic parallel channel $F$ that is the identity on $A$, with the
+parallel loop.
+The proof tests both sides against $\flipe{o}$ for normalised sharp $o$.
+Eq.~(67) cuts the loop open, and Eq.~(68) turns the fixed-point relation into an equation of states.
+\leansd{lemma75,lemma75\_parallel}
+\end{theorem}
+
+We state the added hypotheses plainly.
+Lemma~\ref{lt:distributed:lem:40} is an assumption here, and it is proved only in $\mathsf{Type}$.
+Eq.~(68) holds for sharp states.
+The paper's last step applies it to the state $i\gg\mathrm{loop}(f)$, which is not known to be sharp.
+We close that step with sharp orthogonality.
+We do not claim that the paper is wrong.
+The parallel form also assumes that $F$ is the identity on $\Vin$.
+
+\subsection{Relations}
+\leanfile{CompositionalAbstraction/Semantics/Rel.lean}
+
+Relations give a concrete model.
+A relation $X\kernel Y$ says which outputs a process may give on each input.
+It may give several or none.
+Copying relates $x$ to $(x,x)$.
+Discarding relates every value to the point.
+The cup and the cap relate the point to every pair $(x,x)$ and back.
+
+\begin{proposition}[$\Rel$ satisfies the hypotheses of Lemma~75]
+Mathlib's category of relations is a symmetric monoidal copy-discard category in which every object
+is its own dual, and it satisfies Eqs.~(64) and (65).
+Its normalised sharp states are the points.
+It has enough normalised sharp states.
+It satisfies sharp orthogonality, since distinct points cap to the empty relation.
+Every hypothesis of Lemma~75 holds, the added one included.
+\leanfile{CompositionalAbstraction/Semantics/RelLemma75.lean}
+\leansd{RelCat.instMonoidal,RelCat.instSymmetric,RelCat.instCopyDiscard,RelCat.instExactPairing,RelCat.instSelfDualCompactCD,RelCat.enoughNormalisedSharpStates,RelCat.sharpOrthogonal}
+\end{proposition}
+
+\begin{example}[Lemma~75 on Booleans]
+Take the mechanism $w:=a$ on Booleans.
+Its loop is the identity.
+Lemma~75 runs on it directly, and also through the parallel channel $(a,w)\mapsto(a,a)$.
+\leansd{RelCat.loop\_copyMech,RelCat.parallelLoop\_copyPar}
+\end{example}

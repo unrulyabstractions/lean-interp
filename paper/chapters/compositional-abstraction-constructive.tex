@@ -1,0 +1,545 @@
+% Part of the chapter on Lorenz and Tull: open causal models, exact transformations,
+% constructive and interchange abstraction, and the bridge to Geiger et al.
+\providecommand{\leanlist}[1]{\par\smallskip{\raggedleft\footnotesize\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}\par}}
+\providecommand{\Sett}[1]{\Vals(#1)}                    % settings of a set of variables
+\providecommand{\run}[1]{\mathrm{run}_{#1}}              % the unique solution of an intervened model
+\providecommand{\io}{\mathrm{io}}
+\providecommand{\Vnon}{V^{\mathrm{in}\perp}}             % non-inputs
+\providecommand{\Dochan}[2]{\vec{#1}_{\Do(#2)}}          % open channel of a model
+\providecommand{\Incchan}[1]{\vec{#1}_{\Inc}}
+
+\section{Open causal models and their queries}\label{lt:constructive:open}
+\leanfile{CompositionalAbstraction/Causal/OpenModel.lean}
+
+The causal part of the paper studies models with inputs.
+An input is a variable whose value comes from outside the model.
+The paper builds its models in a Markov category.
+We treat the deterministic case, where every mechanism is a function and the semantics category is $\cat{Set}$.
+We build on the causal models of Geiger et al., which the chapter on causal abstraction treats.
+A model there is a family of mechanisms, and its solutions are the settings that every mechanism leaves unchanged.
+
+For a set $S$ of variables, a \textbf{setting} of $S$ is a choice of value $s_X\in\Vals(X)$ for each $X\in S$.
+We write $\Sett{S}=\prod_{X\in S}\Vals(X)$ for the set of settings.
+This set is the meaning $\sem{S}$ of $S$ in $\cat{Set}$.
+We use sets of variables, not lists, as query types.
+A list can repeat a variable, and \cref{lt:constructive:converse} is the only place where that matters.
+
+\begin{definition}[Open causal model, Definition 10]\label{def:lt:constructive:open}
+An \textbf{open causal model} $\M$ consists of a Geiger causal model together with a set $\Vin$ of \textbf{input} variables, a set $\Vout$ of \textbf{output} variables, and a well-founded order in which the model can be evaluated.
+The well-founded order is the paper's acyclicity.
+Every hard intervention on $\M$ then has exactly one solution.
+We write $\run{\M}(x)$ for the solution under the hard intervention $x$.
+The mechanisms that the underlying model assigns to the inputs are never used by any query below.
+This is the meaning of ``inputs have no mechanism''.
+\leanlist{CompositionalAbstraction.Causal.OpenModel}
+\end{definition}
+
+\begin{proposition}[Unique solutions]\label{prop:lt:constructive:unique}
+For every partial setting $x$ of the variables, the intervened model $\M_x$ has exactly one solution, and $\run{\M}(x)$ is that solution.
+A variable fixed by $x$ takes its fixed value in the run.
+A variable not fixed by $x$ satisfies its own mechanism in the run.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.existsUnique_solution}
+\end{proposition}
+
+\begin{definition}[Open channels, Equations (8) and (10)]\label{def:lt:constructive:channels}
+Let $A$, $B$, $O$ be sets of variables.
+The \textbf{open channel} $\Dochan{\M}{B}$ with outputs $O$ is the function
+\[
+ \Sett{A}\times\Sett{B}\to\Sett{O},\qquad (a,b)\mapsto \bigl(\run{\M}(a,b)\bigr)|_O .
+\]
+It fixes $A$ to $a$, then fixes $B$ to $b$, solves, and reads the variables of $O$.
+The later assignment wins where $A$ and $B$ overlap.
+With $A=\Vin$ it is the answer to the abstract Do-query $\Do(B)$ of Equation (11).
+With $B=\emptyset$ it is the \textbf{input-output channel} $\vec{\M}:\Sett{\Vin}\to\Sett{O}$ of Equation (8).
+Reading fewer outputs is restricting the larger channel.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.doChannel, CompositionalAbstraction.Causal.OpenModel.ioChannel}
+\end{definition}
+
+\begin{definition}[Abstract Do-queries, Section 3.2.3]\label{def:lt:constructive:do}
+The signature $\Do(V)$ has one type for each set of variables.
+It has a query $\Do(S):\Vin\otimes S\to O$ exactly when $S$ consists of non-inputs and $O$ consists of outputs.
+Such a query is unique, so its type is a proposition.
+The set $S$ is the \textbf{chosen input} of the query, as Proposition 18 requires.
+The model $\M\mapsto\Do(\M)$ answers a set $S$ by $\Sett{S}$ and the query $\Do(S)$ by the open channel $\Dochan{\M}{S}$.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.doSignature, CompositionalAbstraction.Causal.OpenModel.doModel}
+\end{definition}
+
+\begin{definition}[Concrete Do-interventions, Section 3.2.3]\label{def:lt:constructive:concretedo}
+A \textbf{concrete Do-intervention} $\Do(S=s)$ is a set $S$ of non-inputs together with a setting $s$ of $S$.
+It acts as the hard intervention that fixes $S$ to $s$.
+The trivial intervention $\Do(\emptyset)$ changes nothing.
+We write $\Do(\M)$ for the set of all of them.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.ConcreteDo, CompositionalAbstraction.Causal.OpenModel.doInterventions}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+ \node[bx,minimum height=11mm] (M) at (0,0) {$\vec{\M}_{\Do(S)}$};
+ \draw[wr] ($(M.west)+(-1.4,0.3)$) -- ($(M.west)+(0,0.3)$) node[lab,pos=0,above]{$\Vin$};
+ \draw[wr] ($(M.west)+(-1.4,-0.3)$) -- ($(M.west)+(0,-0.3)$) node[lab,pos=0,below]{$S$};
+ \draw[wr] (M.east) -- ++(1.4,0) node[lab,right]{$O$};
+\end{tikzpicture}
+\caption{The abstract Do-query $\Do(S)$ with outputs $O$. The variables of $S$ become extra inputs.}
+\end{figure}
+
+\subsection*{Interchange interventions}
+An \textbf{interchange intervention} sets some variables to the values that they take when the model runs on other inputs.
+Let $S_1,\dots,S_n$ be disjoint sets of non-inputs, and let $x_1,\dots,x_n$ be inputs.
+We encode the sets by a target map $t:V\to\{1,\dots,n\}\cup\{\bot\}$ with $S_j=t^{-1}(j)$.
+Disjointness is then automatic.
+
+\begin{definition}[Interchange interventions and queries, Section 3.2.4, Equation (12)]\label{def:lt:constructive:inc}
+The intervention $\Inc(S_j,x_j)_{j=1}^n$ is $\Do(S_j=\vec{\M}\circ x_j)_j$: each $y\in S_j$ is fixed to its value in the run of $\M$ on the input $x_j$.
+The \textbf{interchange query} $\Inc(S_1,\dots,S_n)$ goes from a base input and the $n$ source inputs to the outputs.
+It fixes the base input, performs the interchange intervention, solves, and reads $O$.
+Its types are sets of variables and $n$ copies of a set of inputs.
+The source inputs form the chosen input $(\Vin)^{n}$.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.interchange, CompositionalAbstraction.Causal.OpenModel.incChannel, CompositionalAbstraction.Causal.IncType, CompositionalAbstraction.Causal.OpenModel.incSignature, CompositionalAbstraction.Causal.OpenModel.incModel}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+ \node[bx,minimum height=11mm] (D) at (4,0) {$\vec{\M}_{\Do(S_1)}$};
+ \node[bx] (R) at (1.6,-1.1) {$\vec{\M}_{S_1}$};
+ \draw[wr] (-0.5,0.3) node[lab,left]{base $i$} -- ($(D.west)+(0,0.3)$);
+ \draw[wr] (-0.5,-1.1) node[lab,left]{source $x_1$} -- (R.west);
+ \draw[wr] (R.east) -| ($(D.west)+(-0.5,-0.3)$) -- ($(D.west)+(0,-0.3)$) node[lab,pos=0.35,above]{$S_1$};
+ \draw[wr] (D.east) -- ++(1.2,0) node[lab,right]{$O$};
+\end{tikzpicture}
+\caption{The interchange query $\Inc(S_1)$. A run on the source input $x_1$ supplies the values of $S_1$ for the intervened run on the base input $i$.}
+\end{figure}
+
+\begin{theorem}[Interchange agrees with Geiger et al.]\label{thm:lt:constructive:incgeiger}
+The intervention $\Inc(S_j,x_j)$ of Lorenz and Tull is the interchange intervention of Geiger et al.\ (their Definition 35) whose sources are the hard interventions that fix the inputs to $x_j$.
+The two agree by definition.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.interchange_eq}
+\end{theorem}
+
+\section{Disjoint variable alignments}\label{lt:constructive:alignment}
+\leanfile{CompositionalAbstraction/Causal/Constructive.lean}
+
+An abstraction between causal models relates variables to variables.
+A high-level variable stands for a set of low-level ones.
+The map $\tau$ reads the values of that set as one value.
+
+\begin{definition}[Disjoint variable alignment, Definition 19]\label{def:lt:constructive:alignment}
+Let $\Low$ and $\High$ be open causal models.
+A \textbf{disjoint variable alignment} $(\pi,\tau)$ assigns to each high-level variable $X$ a \textbf{cell} $\pi(X)$ of low-level variables, and to each cell a surjective function $\tau_X:\Sett{\pi(X)}\to\Vals(X)$.
+Distinct cells are disjoint.
+Two conditions tie the alignment to the inputs and outputs:
+\[
+ \pi(\Vin_{\High})=\Vin_{\Low},\qquad \pi(\Vout_{\High})\subseteq\Vout_{\Low}.
+\]
+We encode the cells by an owner map $\mathrm{cell}:V_{\Low}\to V_{\High}\cup\{\bot\}$ with $\pi(X)=\mathrm{cell}^{-1}(X)$.
+Disjointness is then automatic, and variables with owner $\bot$ belong to no cell.
+\leanlist{CompositionalAbstraction.Causal.CellAlignment, CompositionalAbstraction.Causal.VariableAlignment}
+\end{definition}
+
+\begin{definition}[Extension to sets, Equation (14)]\label{def:lt:constructive:extend}
+For a set $S$ of high-level variables, $\pi(S)=\bigcup_{X\in S}\pi(X)$.
+The map $\tau_S:\Sett{\pi(S)}\to\Sett{S}$ reads each $X\in S$ off its own cell with $\tau_X$.
+Since each $\tau_X$ is surjective and cells are disjoint, $\tau_S$ is surjective.
+\leanlist{CompositionalAbstraction.Causal.CellAlignment.cellSet, CompositionalAbstraction.Causal.CellAlignment.tauSet, CompositionalAbstraction.Causal.CellAlignment.tauSet_surjective}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+ % high level
+ \node[bx] (X) at (0,2) {$X$};
+ \node[bx] (Y) at (3.2,2) {$Y$};
+ \node[bx] (Z) at (6.4,2) {$Z$};
+ \draw[wr,-{Stealth}] (X) -- (Y);
+ \draw[wr,-{Stealth}] (Y) -- (Z);
+ % low level cells
+ \foreach \c/\n in {0/3,3.2/2,6.4/3}{
+   \node[draw,rounded corners=4pt,dashed,minimum width={0.9cm*\n+0.4cm},minimum height=8mm] (cell\n\c) at (\c,0) {};
+ }
+ \foreach \p in {-0.9,0,0.9}{ \node[cp] at (\p,0){}; }
+ \foreach \p in {2.75,3.65}{ \node[cp] at (\p,0){}; }
+ \foreach \p in {5.5,6.4,7.3}{ \node[cp] at (\p,0){}; }
+ \draw[wr,-{Stealth}] (0,0.55) -- (0,1.55) node[lab,midway,right]{$\tau_X$};
+ \draw[wr,-{Stealth}] (3.2,0.55) -- (3.2,1.55) node[lab,midway,right]{$\tau_Y$};
+ \draw[wr,-{Stealth}] (6.4,0.55) -- (6.4,1.55) node[lab,midway,right]{$\tau_Z$};
+ \node[lab,left] at (-1.6,2) {$\High$};
+ \node[lab,left] at (-1.6,0) {$\Low$};
+ \node[lab] at (0,-0.65) {$\pi(X)$};
+ \node[lab] at (3.2,-0.65) {$\pi(Y)$};
+ \node[lab] at (6.4,-0.65) {$\pi(Z)$};
+\end{tikzpicture}
+\caption{A disjoint variable alignment. Each high-level variable owns a cell of low-level variables (dots). The map $\tau$ reads a cell as a value of its variable.}
+\end{figure}
+
+\leanfile{CompositionalAbstraction/Causal/VariableSignature.lean}
+\begin{remark}[Alignments as downward abstractions, Remark 20]\label{rem:lt:constructive:rem20}
+Remark 20 reads an alignment as a downward abstraction between very simple models of queries.
+Its types are lists of variables.
+For each list $S$ without repeats there is one query $Q_S:S\to S$ in a signature $V^*$, answered by the identity.
+A downward abstraction $(\Low,V_{\Low}^*)\rightleftarrows(\High,V_{\High}^*)$ whose type map sends a list $T$ to the list $\bigl(\pi(X)\bigr)_{X\in T}$ of its cells is a disjoint variable alignment.
+The argument runs through the query on the list of all high-level variables.
+Its image has no repeats, and the image is the concatenation of all cells.
+So no cell repeats a variable and distinct cells are disjoint.
+We prove both directions.
+The first gives a cell alignment from a downward abstraction.
+The second gives a downward abstraction from an alignment whose cells are given as lists.
+We add two hypotheses.
+The type map is given by cells (the paper's ``monoidal functor''), and the high-level variables form one finite list without repeats.
+The conditions $\pi(\Vin_{\High})=\Vin_{\Low}$ and $\pi(\Vout_{\High})\subseteq\Vout_{\Low}$ are not visible to $V^*$.
+So the derived object is a cell alignment, not a full variable alignment.
+\leanlist{CompositionalAbstraction.Causal.varListSignature, CompositionalAbstraction.Causal.varListModel, CompositionalAbstraction.Causal.remark20_cells_nodup, CompositionalAbstraction.Causal.remark20_cells_disjoint, CompositionalAbstraction.Causal.remark20_cellAlignment, CompositionalAbstraction.Causal.VariableAlignment.ListCells.toVarDownward}
+\end{remark}
+
+\begin{example}[Remark 20 is not vacuous]\label{ex:lt:constructive:rem20}
+Take the model with an input variable $\mathsf{f}$ and an output variable $\mathsf{t}$ that copies it, both Boolean.
+The \textbf{negation alignment} gives each variable its own cell and sets $\tau$ to negation.
+It meets every hypothesis of Remark 20, and the cell alignment derived from it again has $\tau_{\mathsf t}$ equal to negation.
+\leanlist{CompositionalAbstraction.Causal.Example.remark20_example}
+\end{example}
+
+\section{Exact transformations}\label{lt:constructive:exact}
+\leanfile{CompositionalAbstraction/Causal/ExactTransformation.lean}
+
+The oldest notion of causal abstraction compares two models intervention by intervention.
+Each model comes with a set $I$ of interventions.
+An intervention $\sigma\in I$ turns the model into a new one, whose input-output behaviour is a morphism $\vec{\M}_\sigma:\Vin\to\Vout$.
+
+\begin{definition}[Exact transformation, Definition 21]\label{def:lt:constructive:exact}
+Let $(\Low,I_{\Low})$ and $(\High,I_{\High})$ be models with sets of interventions.
+An \textbf{exact transformation} consists of epic deterministic maps $\tau_{\mathrm{in}}:\Vin_{\Low}\to\Vin_{\High}$ and $\tau_{\mathrm{out}}:\Vout_{\Low}\to\Vout_{\High}$, and a partial surjective map $\omega:I_{\Low}\rightharpoonup I_{\High}$, such that
+\[
+ \tau_{\mathrm{out}}\circ\vec{\Low}_\sigma=\vec{\High}_{\omega(\sigma)}\circ\tau_{\mathrm{in}}
+ \qquad\text{whenever }\omega(\sigma)\text{ is defined.}\tag{20}
+\]
+\leanlist{CompositionalAbstraction.Causal.InterventionSet, CompositionalAbstraction.Causal.InterventionSet.ioModel, CompositionalAbstraction.Causal.ExactTransformation}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzcd}[column sep=large]
+ \Sett{\Vin_{\Low}} \arrow[r,"\vec{\Low}_\sigma"] \arrow[d,"\tau_{\mathrm{in}}"'] & \Sett{\Vout_{\Low}} \arrow[d,"\tau_{\mathrm{out}}"]\\
+ \Sett{\Vin_{\High}} \arrow[r,"\vec{\High}_{\omega(\sigma)}"'] & \Sett{\Vout_{\High}}
+\end{tikzcd}
+\caption{Equation (20). Intervening low and abstracting equals abstracting and intervening high.}
+\end{figure}
+
+\begin{proposition}[Exact transformations are upward abstractions, Proposition 22]\label{prop:lt:constructive:22}
+Let $I^{\io}$ be the signature with two types $\mathsf{in}$ and $\mathsf{out}$ and one query $\sigma:\mathsf{in}\to\mathsf{out}$ for each intervention $\sigma$.
+An exact transformation is the same as an upward abstraction between the models of $I^{\io}_{\Low}$ and $I^{\io}_{\High}$ whose map on types is the identity.
+We prove both directions and both round trips.
+The map on types is forced to be the identity as soon as the high level has at least one intervention.
+That step uses the hypothesis that $I_{\High}$ is non-empty.
+\leanlist{CompositionalAbstraction.Causal.ExactTransformation.toUpward, CompositionalAbstraction.Causal.ExactTransformation.ofUpward, CompositionalAbstraction.Causal.ExactTransformation.ofUpward_toUpward, CompositionalAbstraction.Causal.ExactTransformation.toUpward_ofUpward, CompositionalAbstraction.Causal.ExactTransformation.typeMap_eq_id}
+\end{proposition}
+
+\begin{definition}[Interventions on open models, Section 3.2.2]\label{def:lt:constructive:io}
+For an open model $\M$ and an arbitrary intervention $\sigma$ in Geiger's sense (a map on mechanisms), the behaviour $\vec{\M}_\sigma$ sets the inputs, solves the intervened model, and reads the outputs.
+The paper's interventions replace mechanisms by new ones (Equation (9)).
+These are Geiger's soft interventions.
+\leanlist{CompositionalAbstraction.Causal.ioSignature, CompositionalAbstraction.Causal.OpenModel.interventionSet}
+\end{definition}
+
+\begin{definition}[Strong causal abstraction, Definition 23]\label{def:lt:constructive:strong}
+A \textbf{strong causal abstraction} is an exact transformation from $(\Low,I_{\Low})$ to the concrete Do-interventions $\Do(\High)$ such that every high-level non-input is an output, and $I_{\Low}$ contains a trivial intervention that $\omega$ sends to $\Do(\emptyset)$.
+\leanlist{CompositionalAbstraction.Causal.StrongCausalAbstraction}
+\end{definition}
+
+\begin{proposition}[Composition, Equation (43)]\label{prop:lt:constructive:comp}
+Exact transformations compose.
+The maps $\tau$ compose, and a low-level intervention goes up twice if both $\omega$ are defined.
+\leanlist{CompositionalAbstraction.Causal.ExactTransformation.comp}
+\end{proposition}
+
+\section{Constructive abstraction}\label{lt:constructive:constructive}
+\leanfile{CompositionalAbstraction/Causal/Constructive.lean}
+
+A constructive abstraction asks that opening the models at corresponding variables commutes with $\tau$.
+Opening at $S$ means that the variables of $S$ become extra inputs.
+
+\begin{definition}[Constructive abstraction, Definition 24]\label{def:lt:constructive:constructive}
+Let $(\pi,\tau)$ be a disjoint variable alignment from $\Low$ to $\High$.
+It is a \textbf{constructive abstraction} if every high-level non-input is an output, and for every set $S\subseteq\Vnon_{\High}$ of non-inputs,
+\[
+ \tau_{\Vout}\circ\Dochan{\Low}{\pi(S)}=\Dochan{\High}{S}\circ(\tau_{\Vin}\times\tau_S).\tag{21}
+\]
+Run the low-level model on inputs $i$ with the cells of $S$ set to $s$, and read the high-level outputs with $\tau$.
+The result is the high-level run on inputs $\tau(i)$ with $S$ set to $\tau(s)$.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.IsConstructive, CompositionalAbstraction.Causal.VariableAlignment.IsConstructive.commutes_at}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+ \node[bx,minimum height=11mm] (L) at (0,0) {$\vec{\Low}_{\Do(\pi S)}$};
+ \node[bx] (t) at (2.2,0) {$\tau_{\Vout}$};
+ \draw[wr] ($(L.west)+(-1.3,0.3)$) -- ($(L.west)+(0,0.3)$) node[lab,pos=0,above]{$\pi(\Vin)$};
+ \draw[wr] ($(L.west)+(-1.3,-0.3)$) -- ($(L.west)+(0,-0.3)$) node[lab,pos=0,below]{$\pi(S)$};
+ \draw[wr] (L) -- (t);
+ \draw[wr] (t.east) -- ++(1,0);
+ \node at (4.5,0) {$=$};
+ \node[bx] (a) at (7,0.3) {$\tau_{\Vin}$};
+ \node[bx] (b) at (7,-0.4) {$\tau_S$};
+ \node[bx,minimum height=11mm] (H) at (9.2,0) {$\vec{\High}_{\Do(S)}$};
+ \draw[wr] ($(a.west)+(-1.3,0)$) -- (a.west) node[lab,pos=0,above]{$\pi(\Vin)$};
+ \draw[wr] ($(b.west)+(-1.3,0)$) -- (b.west) node[lab,pos=0,below]{$\pi(S)$};
+ \draw[wr] (a.east) -- ($(H.west)+(0,0.3)$);
+ \draw[wr] (b.east) -- ($(H.west)+(0,-0.3)$);
+ \draw[wr] (H.east) -- ++(1,0);
+\end{tikzpicture}
+\caption{Equation (21). Both sides are processes from the low-level inputs and the cells of $S$ to the high-level outputs.}
+\end{figure}
+
+\begin{theorem}[Constructive abstraction as downward abstraction, Theorem 25]\label{thm:lt:constructive:25}
+A disjoint variable alignment whose high-level non-inputs are outputs is a constructive abstraction exactly when the following data is a downward abstraction between the Do-query models of $\Low$ and $\High$.
+The type map is $S\mapsto\pi(S)$, the abstraction maps are $\tau_S$, and the query map is $\Do(S)\mapsto\Do(\pi(S))$.
+Each $\tau_S$ is epic and deterministic because it is a surjective function.
+The query map is forced, because there is at most one Do-query of each type.
+We prove both directions.
+Equation (21) is exactly the consistency condition (15) at the query $\Do(S)$.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.toDownward, CompositionalAbstraction.Causal.VariableAlignment.isConstructive_iff_downward, CompositionalAbstraction.Causal.VariableAlignment.queryMap_unique}
+\end{theorem}
+
+\subsection{The converse from an arbitrary downward abstraction}\label{lt:constructive:converse}
+\leanfile{CompositionalAbstraction/Causal/ConstructiveConverse.lean}
+
+The paper's converse is stronger than \cref{thm:lt:constructive:25}.
+It starts from any downward abstraction between the Do-query models, and it derives that the cells are disjoint.
+The argument needs types that are lists, so that a repeated variable is visible.
+Let $\Do_{\mathrm{list}}(\M)$ be the model of Do-queries whose types are lists of variables.
+A query $\Do(Z):X\otimes Z\to Y$ exists exactly when $X\mathbin{+\!\!+}Z$ has no repeats, $X$ lists the inputs, $Z$ lists non-inputs, and $Y$ lists outputs without repeats.
+Take the high-level query that fixes every non-input.
+Its inputs list every high-level variable once.
+The downward abstraction sends it to a low-level query, and a low-level query never repeats an input.
+Its inputs are the cells laid end to end.
+So no cell repeats a variable, and no variable lies in two cells.
+
+\begin{theorem}[Converse of Theorem 25, Appendix A]\label{thm:lt:constructive:25converse}
+Let $D$ be a downward abstraction between the list Do-query models of $\Low$ and $\High$.
+Assume the following.
+\begin{itemize}
+\item The type map is $T\mapsto\bigl(\pi(X)\bigr)_{X\in T}$ for lists of cells $\pi(X)$ (the paper's ``$\pi$ is a monoidal functor'').
+\item Each $\tau_T$ reads each member of $T$ off its own block (the paper's ``products as in (14)'').
+\item The high-level model has finitely many variables, listed without repeats.
+\item Every high-level non-input is an output.
+\end{itemize}
+Then the cells are disjoint and have no repeats, the cells of the inputs are the low-level inputs, and the cells of outputs and non-inputs are outputs and non-inputs respectively.
+The derived disjoint variable alignment is a constructive abstraction.
+Conversely, a constructive abstraction whose cells are given as lists without repeats gives such a downward abstraction.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.doListSignature, CompositionalAbstraction.Causal.OpenModel.doListModel, CompositionalAbstraction.Causal.cells_nodup, CompositionalAbstraction.Causal.cells_disjoint, CompositionalAbstraction.Causal.cells_inputs, CompositionalAbstraction.Causal.cells_outputs, CompositionalAbstraction.Causal.cells_nonInputs, CompositionalAbstraction.Causal.alignmentOfDownward, CompositionalAbstraction.Causal.alignmentOfDownward_isConstructive, CompositionalAbstraction.Causal.theorem25_converse, CompositionalAbstraction.Causal.VariableAlignment.ListCells.toListDownward}
+\end{theorem}
+
+\begin{example}[The hypotheses of the converse are met]\label{ex:lt:constructive:converse}
+The negation alignment of the copy model of \cref{ex:lt:constructive:rem20} gives a list downward abstraction that satisfies every hypothesis above with a non-identity alignment.
+The converse returns the alignment we started from.
+So its conclusions are not vacuous.
+\leanlist{CompositionalAbstraction.Causal.Example.converse_hypotheses, CompositionalAbstraction.Causal.Example.converse_conclusions}
+\end{example}
+
+\subsection{Concrete interventions}
+
+\begin{corollary}[Constructive abstraction relates Do-interventions, Corollary 26]\label{cor:lt:constructive:26}
+A constructive abstraction defines an upward abstraction between the models of concrete Do-interventions.
+A low-level intervention $\Do(\pi(S)=s)$ goes up to $\Do(S=\tau(s))$.
+The proof applies Proposition 18 to the downward abstraction of \cref{thm:lt:constructive:25}.
+Proposition 18 needs two things.
+The query map must be injective, and $\tau$ must be surjective on sharp states.
+The second holds automatically in $\cat{Set}$, since a sharp state is an element.
+The first follows from non-empty cells, because then $\pi$ is injective on sets of variables.
+We assume non-empty cells.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.toConcreteUpward, CompositionalAbstraction.Causal.VariableAlignment.queryInjective, CompositionalAbstraction.Causal.VariableAlignment.surjectiveOnSharp}
+\end{corollary}
+
+\begin{remark}[Why Proposition 18 needs injectivity]\label{rem:lt:constructive:18}
+The paper states Proposition 18 without asking the query map to be injective.
+If two high-level queries $Q\ne Q'$ of the same types have $\pi(Q)=\pi(Q')$, the formula $\omega(\pi(Q),s)=(Q,\tau\circ s)$ gives two values and does not define a function.
+We therefore assume injectivity in Proposition 18, and we prove it from non-empty cells for constructive and interchange abstraction.
+\end{remark}
+
+\leanfile{CompositionalAbstraction/Causal/IsoConstructive.lean}
+\begin{corollary}[Strong causal abstraction, Corollary 26]\label{cor:lt:constructive:26strong}
+The corollary also says that a constructive abstraction is an exact transformation of Do-interventions, and in fact a strong causal abstraction.
+Let $\mathrm{Do}(\pi(S)=p)$ range over the low-level interventions that fix the cells of a set $S$ of high-level non-inputs.
+Send each to $\Do(S=\tau(p))$.
+Together with $\tau$ on inputs and outputs this is an exact transformation in the sense of \cref{def:lt:constructive:exact}, and it is a strong causal abstraction in the sense of \cref{def:lt:constructive:strong}.
+Inputs and outputs are transported by restricting low-level settings to $\pi(\Vin_{\High})=\Vin_{\Low}$ and $\pi(\Vout_{\High})\subseteq\Vout_{\Low}$.
+This version needs no extra hypothesis, because $\omega$ is indexed by the pair $(S,p)$, so non-empty cells are not needed.
+The negation alignment of the copy model gives a strong causal abstraction with a non-identity alignment.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.CellDo, CompositionalAbstraction.Causal.VariableAlignment.cellDoTransformation, CompositionalAbstraction.Causal.VariableAlignment.IsConstructive.channelUnder_cellDo, CompositionalAbstraction.Causal.VariableAlignment.toStrong, CompositionalAbstraction.Causal.Examples.InterventionMonoidSanity.not_strong}
+\end{corollary}
+
+\subsection{The petition example}\label{lt:constructive:petition}
+\leanfile{CompositionalAbstraction/Examples/Petition.lean}
+
+\begin{example}[Petition, Example 27]\label{ex:lt:constructive:petition}
+This example is from Beckers and Halpern.
+The low-level model has $99$ voters.
+Voter $i$ votes $X_i\in\{0,1\}$ as a function $f_{X_i}$ of two advertisements $A_1,A_2$ and a background input $U_i$.
+The variable $T=\sum_iX_i$ counts the yes votes.
+The high-level model groups the voters in three groups of $33$.
+The variable $G_k$ counts the yes votes of group $k$.
+Its input $U'_k$ is the tuple of the background inputs of its voters.
+The variable $T'$ says whether more than $49$ voters vote yes.
+
+The alignment sends $G_k$ to the voters of group $k$, $U'_k$ to their inputs, $T'$ to $T$, and each advertisement and its input to itself.
+The map $\tau_{G_k}$ sums the votes of the group.
+The map $\tau_{T'}$ sends $t$ to $\ind{t>49}$.
+On advertisements and inputs $\tau$ is the identity.
+The equations are (24): the low-level mechanism of $T$ composed with $\tau_{T'}$ is the high-level mechanism of $T'$ applied to the three group counts.
+We prove that $(\pi,\tau)$ is a constructive abstraction for every choice of the functions $f_{X_i}$, $f_{A_1}$, $f_{A_2}$.
+The proof is in the solution form of Definition 24 for signature models in $\cat{Set}$, which the part on mechanism-level abstraction treats.
+All values are natural numbers, and votes lie in $\{0,1\}$.
+\leanlist{CompositionalAbstraction.Free.Examples.Petition.petition_isConstructive, CompositionalAbstraction.Free.Examples.Petition.isLocallyNatural, CompositionalAbstraction.Free.Examples.Petition.sum_groups}
+\end{example}
+
+\begin{remark}[Range of the group counts]\label{rem:lt:constructive:range}
+The paper says that $G_1$ is valued in $[1,33]$.
+It counts the yes votes of $33$ voters, so it can be $0$.
+We take values in $\N$, and the range should read $[0,33]$.
+\end{remark}
+
+\section{Interchange abstraction}\label{lt:constructive:interchange}
+\leanfile{CompositionalAbstraction/Causal/Interchange.lean}
+
+\begin{definition}[Interchange abstraction, Definition 28]\label{def:lt:constructive:interchange}
+A disjoint variable alignment is an \textbf{interchange abstraction} if, for every family of disjoint sets $S_1,\dots,S_n$ of high-level non-inputs, every base input $i$ and all source inputs $x_1,\dots,x_n$ of the low-level model,
+\[
+ \tau_{\Vout}\bigl(\Incchan{\Low}(\pi(S_j);\,i,x_j)\bigr)=\Incchan{\High}(S_j;\,\tau(i),\tau(x_j)).\tag{25}
+\]
+The low-level targets are the sets $\pi(S_j)$.
+They have the target map $y\mapsto t(\mathrm{cell}(y))$.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.IsInterchange, CompositionalAbstraction.Causal.VariableAlignment.lowTargets}
+\end{definition}
+
+\begin{theorem}[Interchange abstraction as downward abstraction, Proposition 29]\label{thm:lt:constructive:29}
+A disjoint variable alignment is an interchange abstraction exactly when the following data is a downward abstraction between the models of $\Inc(V_{\Low})$ and $\Inc(V_{\High})$.
+The type map sends a set $S$ to $\pi(S)$ and $n$ copies of $B$ to $n$ copies of $\pi(B)$.
+The query map is
+\[
+ \Inc(S_1,\dots,S_n)\longmapsto\Inc(\pi(S_1),\dots,\pi(S_n)).\tag{26}
+\]
+The conditions $\pi(\Vin_{\High})=\Vin_{\Low}$ and $\pi(\Vnon_{\High})\subseteq\Vnon_{\Low}$ hold for every disjoint variable alignment here.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.isInterchange_iff_downward, CompositionalAbstraction.Causal.VariableAlignment.incDownward, CompositionalAbstraction.Causal.VariableAlignment.incQueryMap, CompositionalAbstraction.Causal.VariableAlignment.incTypeAlignment}
+\end{theorem}
+
+\begin{corollary}[Interchange abstraction relates interchange interventions, Corollary 30]\label{cor:lt:constructive:30}
+An interchange abstraction with non-empty cells defines an upward abstraction between the concrete interchange queries.
+By Proposition 18, the low-level intervention $\Inc(\pi(S_j),x_j)$ goes up to $\Inc(S_j,\tau\circ x_j)$.
+Non-empty cells make the query map of (26) injective, which Proposition 18 needs.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.toInterchangeUpward, CompositionalAbstraction.Causal.VariableAlignment.incQueryInjective}
+\end{corollary}
+
+\begin{remark}[The chosen input in the proof of Corollary 30]\label{rem:lt:constructive:cor30}
+The paper's proof applies Proposition 18 with $Z_Q=S_1\otimes\cdots\otimes S_n$.
+That is not an input of $\Inc(S_1,\dots,S_n)$.
+The inputs of this query are $n+1$ copies of $\Vin$.
+Plugging sharp states into $S_1\otimes\cdots\otimes S_n$ would give concrete Do-interventions, not the interchange interventions of the corollary.
+The formula $\omega(\Inc(\pi(S_j),x_j))=\Inc(S_j,\tau\circ x_j)$ is what Proposition 18 gives with the source inputs $(\Vin)^{n}$ as the chosen input.
+We formalize that version.
+The same sentence in the proof of Corollary 37 is correct there, because the inputs of a counterfactual query are the $S_j$.
+The text of Corollary 30 appears to copy it.
+\end{remark}
+
+\begin{proposition}[Constructive implies interchange, Remark 31]\label{prop:lt:constructive:31}
+Every constructive abstraction is an interchange abstraction.
+An interchange intervention is a Do-intervention on $\pi(S)$, with $S=\bigcup_jS_j$, whose values are low-level runs.
+By Equation (21) with $S=\emptyset$ these values abstract to the high-level runs.
+Equation (21) for $S$ then gives Equation (25).
+The converse fails in general, because the values written into $\pi(S_j)$ must be values that the low-level model produces.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.IsConstructive.isInterchange}
+\end{proposition}
+
+\leanfile{CompositionalAbstraction/Causal/InterchangeParallel.lean}
+\begin{theorem}[Interchange on parallel channels, Equation (39)]\label{thm:lt:constructive:39}
+Let $F_\M$ be the parallel mechanism channel of $\M$ (see the part on distributed abstraction).
+The channel of the model under $\Inc(S_j,x_j)$ is $F_\M$ followed by the overwrite that sets each variable of $S_j$ to its value in the run on $x_j$.
+This holds when no input is a target.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.parallel_interchange}
+\end{theorem}
+
+\section{The bridge to Geiger et al.}\label{lt:constructive:bridge}
+\leanfile{CompositionalAbstraction/Causal/Bridge.lean}
+
+Geiger et al.\ define constructive abstraction (their Definition 33) by one equation, their Equation (3), at every \textbf{aligned} low-level hard intervention.
+An intervention is aligned if it fixes whole cells and leaves the forgotten cell alone.
+Lorenz and Tull only constrain interventions that fix the inputs, because inputs have no mechanism.
+We prove that the two notions agree on exactly those interventions, and that Geiger's notion is strictly stronger.
+Geiger's Definition 33 in Lean checks only Equation (3) on aligned interventions.
+The bridge compares exactly that condition.
+It says nothing about the other clauses of Geiger's Definition 25.
+
+\begin{theorem}[Open models run Geiger models]\label{thm:lt:constructive:run}
+$\run{\M}(x)$ is Geiger's $\mathrm{solve}$ of the model $\M$ intervened by the hard intervention $x$, and it is the unique solution.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.run, CompositionalAbstraction.Causal.OpenModel.existsUnique_solution}
+\end{theorem}
+
+\begin{definition}[Induced Geiger alignment]\label{def:lt:constructive:geigeralign}
+A disjoint variable alignment with non-empty cells induces a Geiger alignment.
+It has the same partition, and the variables in no cell form Geiger's forgotten cell $\bot$.
+Its cell maps are total: it applies $\tau_X$ to the values on the cell of $X$.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.toAlignment, CompositionalAbstraction.Causal.VariableAlignment.toAlignment_tau}
+\end{definition}
+
+\begin{proposition}[Geiger's $\omega$ on Do-interventions]\label{prop:lt:constructive:omega}
+Geiger's map $\omega^\pi$ sends the low-level intervention ``inputs $i$, cells of $S$ set to $s$'' to the high-level intervention ``inputs $\tau(i)$, $S$ set to $\tau(s)$''.
+This is the concrete Do-intervention of \cref{cor:lt:constructive:26}.
+The intervention is aligned if its support is finite.
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.interventionMap_fix}
+\end{proposition}
+
+\begin{theorem}[Constructive abstraction, both ways]\label{thm:lt:constructive:bridge}
+Let the low-level model have finitely many variables, and let every cell be non-empty.
+Then a disjoint variable alignment satisfies Definition 24 of Lorenz and Tull exactly when
+\begin{enumerate}
+\item every high-level non-input is an output, and
+\item Geiger's Equation (3) holds, for the induced Geiger alignment, at every aligned low-level hard intervention that fixes every input cell.
+\end{enumerate}
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.isConstructive_iff_geiger}
+\end{theorem}
+
+\begin{corollary}[Geiger to Lorenz and Tull]\label{cor:lt:constructive:geiger}
+Let the low-level model have finitely many variables and every cell be non-empty, and let the high-level non-inputs be outputs.
+A constructive abstraction in the sense of Geiger et al.\ (Definition 33) is a constructive abstraction in the sense of Lorenz and Tull (Definition 24).
+\leanlist{CompositionalAbstraction.Causal.VariableAlignment.isConstructive_of_geiger}
+\end{corollary}
+
+\leanfile{CompositionalAbstraction/Examples/InputMechanism.lean}
+\begin{counterexample}[Lorenz and Tull to Geiger fails]\label{cex:lt:constructive:inputmech}
+Both models have one Boolean variable, which is the input and the output.
+In Geiger's formalism the input has a mechanism.
+The low-level mechanism outputs $\mathsf{false}$ and the high-level mechanism outputs $\mathsf{true}$.
+The identity alignment is a constructive abstraction in the sense of Lorenz and Tull, because every query fixes the input.
+It is not one in the sense of Geiger et al.
+The empty intervention is aligned and goes to the empty intervention, and then the low-level model solves to $\mathsf{false}$ while the high-level model solves to $\mathsf{true}$.
+This is not an error in the paper.
+It is a difference between the two definitions.
+Geiger's notion also constrains interventions that leave inputs to their mechanisms.
+\leanlist{CompositionalAbstraction.Causal.Examples.InputMechanism.idAlignment_isConstructive, CompositionalAbstraction.Causal.Examples.InputMechanism.not_geiger}
+\end{counterexample}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{p{4.2cm}p{9.6cm}}
+\toprule
+Statement & What it proves\\
+\midrule
+Alignments & A disjoint variable alignment with non-empty cells is a Geiger alignment with total cell maps.\\
+$\tau$ & Geiger's $\tau^\pi$ is total and reads each cell with $\tau_X$.\\
+$\omega$ on Do-interventions & Geiger's $\omega^\pi$ sends ``inputs $i$, cells of $S$ set to $s$'' to ``inputs $\tau(i)$, $S$ set to $\tau(s)$''.\\
+Constructive, both ways & Equivalence with Geiger's Equation (3) on interventions that fix every input cell.\\
+Geiger to Lorenz and Tull & Definition 33 implies Definition 24.\\
+Lorenz and Tull to Geiger & Fails on free inputs.\\
+Interchange & The two interchange interventions agree by definition.\\
+Model induction & The parallel-mechanism model of $\rho(\M)$ is Geiger's bijective translation of $\M$. Its solutions are $\rho$ of the solutions of $\M$.\\
+Parents & Definition 49 reads the causal graphs through Geiger's parent relation, with the edges into inputs removed.\\
+\bottomrule
+\end{tabular}
+\caption{The bridge between the formalization of Lorenz and Tull and that of Geiger et al.}
+\end{table}
+
+\begin{theorem}[Model induction and parents]\label{thm:lt:constructive:induce}
+The model whose update map is the parallel mechanism channel $F_{\rho(\M)}$ is Geiger's bijective translation of the model with update map $F_\M$.
+Its fixed points are $\rho$ of the fixed points of $F_\M$.
+The definitions of induction and of the parent relation are in the parts on distributed and component-level abstraction.
+\leanlist{CompositionalAbstraction.Causal.OpenModel.induce_parallelModel_eq, CompositionalAbstraction.Causal.OpenModel.induce_solutions, CompositionalAbstraction.Causal.OpenModel.IsEdge, CompositionalAbstraction.Causal.OpenModel.parentsOf}
+\end{theorem}

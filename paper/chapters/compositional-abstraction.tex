@@ -1,4 +1,63 @@
-% Chapter: compositional-abstraction. Placeholder until the chapter is written.
-\chapter{Compositional abstraction}\label{ch:compositional-abstraction}
+% Chapter: compositional-abstraction. Lorenz and Tull, Causal and Compositional Abstraction.
+\input{chapters/compositional-abstraction-macros}
+\chapter{Causal and compositional abstraction}\label{ch:compositional-abstraction}
 
-This chapter is being written.
+Lorenz and Tull (arXiv:2602.16612) study abstraction between a detailed \emph{low-level} model $\Low$ and a coarser \emph{high-level} model $\High$.
+Earlier work on causal abstraction fixes one notion of model and one family of interventions.
+Each variant then needs its own definitions and its own proofs.
+The paper replaces them by one construction.
+A \textbf{compositional model} sends the boxes and wires of a diagram into a semantics category.
+An \textbf{abstraction} is a pair of a map on types and a natural transformation between the two models.
+Constructive abstraction, abstraction by interchange interventions, Q-$\tau$ consistency, and distributed abstraction are all instances.
+The framework also reaches beyond causal models.
+The paper takes the first steps towards abstracting quantum circuit models by classical causal models.
+
+The difficulty is to keep the general statements and the causal statements apart.
+The general part uses only a monoidal category.
+The causal part needs interventions, solutions of equations, and graphs.
+The deepest results, on abstraction between the free categories of causal signatures, need diagrams with copying and discarding.
+Their proofs compare diagrams up to different notions of equality.
+
+This chapter covers the folder \leanfile{CompositionalAbstraction/}.
+It follows the paper's order.
+\Cref{sec:lt:overview} fixes the picture.
+The next parts cover the general framework, the constructive and interchange abstractions, the counterfactual and distributed abstractions with the appendices on monoids and compact closed categories, the component-level abstraction with the free structure categories, the characterisation of mechanism-level abstraction, and the quantum examples.
+The last part lists the hypotheses we added, the errors we found in the paper, and the items that remain open.
+Every definition and result of the folder's status file is stated, with the Lean name printed at the margin.
+
+\section{Overview}\label{sec:lt:overview}
+
+We write $\C$ for a semantics category, and $\sem{X}$ for the meaning of a type $X$.
+A \textbf{query signature} lists types and the queries between them.
+A \textbf{model} sends each type to an object of $\C$ and each query to a morphism.
+For a causal model the queries are interventions, such as $\Do(S)$, which set the variables in $S$ and read some outputs.
+\Cref{fig:lt:overview} shows the two basic kinds of abstraction.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=2.2cm]
+  \node (HQ) {$\Qs_{\High}$};
+  \node[right=3.2cm of HQ] (LQ) {$\Qs_{\Low}$};
+  \node[below=2.2cm of HQ] (HC) {$\C$};
+  \node[below=2.2cm of LQ] (LC) {$\C$};
+  \draw[->] (HQ) -- node[above,lab]{$\pi$ (down)} (LQ);
+  \draw[->] (HQ) -- node[left,lab]{$\sem{-}_{\High}$} (HC);
+  \draw[->] (LQ) -- node[right,lab]{$\sem{-}_{\Low}$} (LC);
+  \draw[->] (LC) -- node[below,lab]{$\tau$, a natural transformation} (HC);
+  \draw[->,dashed,bend left=40] (LQ) to node[above,lab]{$\omega$ (up, partial)} (HQ);
+\end{tikzpicture}
+\caption{A downward abstraction maps high-level queries to low-level queries. An upward abstraction maps concrete low-level queries to high-level ones.}\label{fig:lt:overview}
+\end{figure}
+
+A \textbf{downward abstraction} maps each abstract high-level query to a low-level query and relates the two meanings by $\tau$.
+An \textbf{upward abstraction} maps concrete low-level queries, such as one specific intervention, to high-level queries.
+The results of the paper say that the familiar notions of causal abstraction are downward abstractions of a special form.
+They then give an upward abstraction by a general recipe.
+
+\input{chapters/compositional-abstraction-framework}
+\input{chapters/compositional-abstraction-constructive}
+\input{chapters/compositional-abstraction-distributed}
+\input{chapters/compositional-abstraction-free}
+\input{chapters/compositional-abstraction-mechanism}
+\input{chapters/compositional-abstraction-quantum}
+\input{chapters/compositional-abstraction-closing}

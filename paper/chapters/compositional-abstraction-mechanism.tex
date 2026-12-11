@@ -1,0 +1,557 @@
+% Part of the chapter on Lorenz and Tull: mechanism-level abstraction (Section 6.2, Appendix A.1).
+\providecommand{\al}{\alpha}                         % the set alpha(X) of Definition 49
+\providecommand{\ps}{\pi^{\mathsf{S}}}               % the functor pi^S on diagrams
+\providecommand{\Hin}{V_{\High}^{\mathrm{in}}}
+\providecommand{\Hout}{V_{\High}^{\mathrm{out}}}
+\providecommand{\Lin}{V_{\Low}^{\mathrm{in}}}
+\providecommand{\Lout}{V_{\Low}^{\mathrm{out}}}
+\providecommand{\leanx}[1]{\par{\raggedleft\footnotesize\color{teal!60!black}\ttfamily\detokenize{#1}\par}}
+\providecommand{\Diag}[1]{\lvert #1\rvert}           % the diagram of a query
+
+\section{Mechanism-level abstraction}\label{lt:mechanism:sec}
+\leanfile{CompositionalAbstraction/Free/Partition.lean}
+
+A constructive abstraction relates the solutions of two models.
+It says nothing about how a high-level mechanism $c_X$ is computed at the low level.
+A \textbf{mechanism-level abstraction} adds this.
+Each box $c_X$ of the high-level model is implemented by a low-level diagram $\ps(c_X)$, and opening the low-level model at the cells of a set $S$ gives the same diagram as applying $\ps$ to the high-level model opened at $S$.
+This is hard to state because the answer depends on the structure category in which diagrams are compared.
+In the free cd-category copies of a box cannot be merged and discarded boxes cannot be deleted.
+In the free Markov category discarded boxes can be deleted.
+In the free Cartesian category copies can also be merged.
+The paper characterises the abstractions that lift to mechanisms by graph conditions on the partition (Definition 49, Theorem 51, Proposition 67).
+
+This section covers the signature-level formalization of these results.
+The free structure categories $\Cart(\Sig)$, $\Markov(\Sig)$ and $\CD(\Sig)$, the diagrams in them and the functor $\ps$ are defined in \cref{lt:free:sec}.
+We recall only that a diagram is a term graph, that $\CD(\Sig)$ identifies isomorphic term graphs, that $\Markov(\Sig)$ identifies term graphs with isomorphic prunings, and that $\Cart(\Sig)$ identifies term graphs whose outputs unfold to the same trees.
+We prove a corrected version of the result for $\CD(\Sig)$.
+We show that the paper's version of Proposition 67 and of Theorem 51 is false in $\CD(\Sig)$, and we give the exact condition.
+
+\subsection{Signatures, partitions and the diagrams of queries}
+
+\begin{definition}[Open signature]\label{lt:mechanism:opensig}
+An \textbf{open signature} has finitely many variables, an acyclic causal graph, a set $V^{\mathrm{in}}$ of input variables that have no parents, and a set $V^{\mathrm{out}}$ of output variables.
+It is the signature of an open causal model.
+\leanx{Free.OpenSignature}
+\end{definition}
+
+\begin{definition}[Diagram of a Do-query]\label{lt:mechanism:dodiag}
+Let $O$ and $T$ be sets of variables of an open signature, with $T$ a set of non-inputs.
+The \textbf{Do-query} $Q=(O\mid V^{\mathrm{in}},\Do(T))$ opens the model at $T$.
+Its diagram $\Diag{Q}$ is the normalised network diagram from $V^{\mathrm{in}}\cup T$ to $O$.
+Its boxes are the variables that reach $O$ along a path that avoids $V^{\mathrm{in}}\cup T$.
+\leanx{Free.OpenSignature.doDiagram}
+\end{definition}
+
+\begin{definition}[Partition]\label{lt:mechanism:partition}
+Let $\Low$ and $\High$ be open signatures.
+A \textbf{partition} assigns to each low-level variable at most one high-level owner.
+For $X\in V_{\High}$ the \textbf{cell} $\pi(X)$ is the set of low-level variables it owns, and $\pi(P)=\bigcup_{X\in P}\pi(X)$.
+The cells are disjoint.
+We require $\pi(\Hin)=\Lin$ and $\pi(\Hout)\subseteq\Lout$.
+This is the variable part of a disjoint variable alignment.
+\leanx{Free.Partition}
+\end{definition}
+
+For a Do-query $Q=(O\mid V_{\High}^{\mathrm{in}},\Do(T))$ of $\High$ we write $\pi(Q)=(\pi(O)\mid \Lin,\Do(\pi(T)))$ for the query it induces on $\Low$.
+Its diagram is $\Diag{\pi(Q)}_{\Low}$.
+Its inputs are $\Lin\cup\pi(T)=\pi(\Hin\cup T)$.
+\leanx{Free.Partition.lowDo, Free.Partition.cells_inputs_union}
+
+\subsection{Definition 49: simple, extra-simple, full}
+
+\begin{definition}[Definition 49]\label{lt:mechanism:def49}
+Let $\pi$ be a partition and $X\in V_{\High}$.
+Write $\Pa(X)$ for the parents of $X$.
+The set $\al(X)$ contains the low-level variables that compute $\pi(X)$ from the cells of the parents.
+It consists of the $Z\in V_{\Low}$ with a directed path $Z\to\pi(X)$ in the low-level graph that does not pass through $\pi(\Pa(X))$.
+The partition $\pi$ is
+\begin{itemize}
+\item \textbf{simple} if $\al(X)\cap\pi(Y)=\emptyset$ for $X\neq Y$;
+\item \textbf{extra-simple} if $\al(X)\cap\al(Y)=\emptyset$ for $X\neq Y$;
+\item \textbf{full} if for every non-input $X$, every non-input parent $Y$ of $X$ and every $v\in\pi(Y)$ there is a directed path from $v$ to $\pi(X)$ in the low-level graph.
+\end{itemize}
+We read the graphs off the signatures, with no edges into inputs.
+The formalization quantifies the fullness condition over non-inputs $X$ only.
+\leanx{Free.Partition.alpha, Free.Partition.IsSimple, Free.Partition.IsExtraSimple, Free.Partition.IsFull}
+\end{definition}
+
+The set $\al(X)$ measures how far the low-level representation of $\Pa(X)$ screens off that of $X$.
+We have $\pi(X)\subseteq\al(X)$ (footnote 35 of the paper).
+The next result is proved with no extra hypothesis.
+
+\begin{proposition}[Footnote 35]\label{lt:mechanism:fn35}
+For every $X$ we have $\pi(X)\subseteq\al(X)$.
+Every extra-simple partition is simple.
+\leanx{Free.Partition.cells_subset_alpha, Free.Partition.IsExtraSimple.isSimple}
+\end{proposition}
+
+\begin{proof}[Proof idea]
+A cell variable has the trivial path to $\pi(X)$, and it is not in $\pi(\Pa(X))$ because $X$ is not its own parent.
+If $\al(X)$ meets $\pi(Y)\subseteq\al(Y)$, then $\al(X)$ meets $\al(Y)$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,node distance=9mm,
+  v/.style={circle,draw,minimum size=6mm,inner sep=0pt,font=\scriptsize}]
+% simple but not extra-simple: Example 54 shape. High: W, X, Y ; low cells
+\node[v] (w) at (0,0) {$W$};
+\node[v] (x) at (1.6,0.8) {$X$};
+\node[v] (y) at (1.6,-0.8) {$Y$};
+\node[v] (z) at (0.8,0) {$Z$};
+\draw[->] (w)--(z);\draw[->] (z)--(x);\draw[->] (z)--(y);
+\node[lab] at (0.8,-1.6) {$\al(W)=\{W\}$, $\al(X)=\{X,Z\}$, $\al(Y)=\{Y,Z\}$};
+\end{tikzpicture}
+\caption{The low-level graph of Example 54. The cells are $\pi(W)=\{W\}$, $\pi(X)=\{X\}$, $\pi(Y)=\{Y\}$, and $Z$ is in no cell. The sets $\al(X)$ and $\al(Y)$ share $Z$.}
+\label{lt:mechanism:fig54}
+\end{figure}
+
+\begin{example}[Example 54, simple but not extra-simple]\label{lt:mechanism:ex54}
+The low-level model has the variables $W,Z,X,Y$ with edges $W\to Z$, $Z\to X$ and $Z\to Y$.
+The partition has the cells $\{W\}$, $\{X\}$, $\{Y\}$ and leaves $Z$ in no cell, so that $Z$ is computed inside the high-level mechanisms of both $X$ and $Y$.
+We prove that the partition is simple and not extra-simple, as the paper says, and that
+$\al(W)=\{W\}$, $\al(X)=\{X,Z\}$ and $\al(Y)=\{Y,Z\}$ exactly (Figure~\ref{lt:mechanism:fig54}).
+We do not formalize the constructive abstraction itself, the claims about component-level abstraction and Eq.~(53), or the alternative partition $W\mapsto\{W,Z\}$.
+Both Lean models take every variable as an output, which Definition 49 does not need.
+\leanx{Free.Examples.SimpleNotExtraSimple.simple, Free.Examples.SimpleNotExtraSimple.not_extraSimple, Free.Examples.SimpleNotExtraSimple.alpha_w, Free.Examples.SimpleNotExtraSimple.alpha_x, Free.Examples.SimpleNotExtraSimple.alpha_y}
+\end{example}
+
+Two sufficient criteria, which the examples use, are our addition.
+
+\begin{proposition}[Criteria for extra-simplicity]\label{lt:mechanism:criteria}
+If every low-level edge into a cell $\pi(X)$ comes from the cells of the high-level parents of $X$, then $\al(X)=\pi(X)$ for all $X$, and $\pi$ is extra-simple.
+If in addition every variable in the cell of a non-input parent has an edge into a variable of $\al(X)$, then $\pi$ is strongly full (Definition~\ref{lt:mechanism:strong}).
+\leanx{Free.Partition.isExtraSimple_of_parents, Free.Partition.alpha_subset_cells_of_parents, Free.Partition.isStronglyFull_of_edges}
+\end{proposition}
+
+\subsection{Remark 56: the box images exist exactly when $\al(X)$ has no input}
+
+The box image $\ps(c_X)$ must be a diagram from $\ps(\Pa(X))=\pi(\Pa(X))$ to $\pi(X)$.
+Its boxes must lie in $\al(X)$, since these are the variables that compute $\pi(X)$ from the parents.
+
+\begin{definition}[Box images that are network diagrams]\label{lt:mechanism:netmap}
+A choice of box images for the non-inputs is a \textbf{network map}.
+It is \textbf{normalised} when each image is a normalised network diagram.
+We call it \textbf{pruned} when each image becomes a network diagram after pruning, that is, after the deletion of boxes whose outputs are discarded.
+\leanx{Free.Partition.IsNormalisedNetworkMap, Free.Partition.IsPrunedNetworkMap}
+\end{definition}
+
+\begin{proposition}[Remark 56, diagram half]\label{lt:mechanism:rem56}
+For a non-input $X$, a normalised network diagram $h_X\colon\pi(\Pa(X))\to\pi(X)$ exists if and only if $\al(X)$ contains no low-level input.
+\leanx{Free.Partition.exists_boxImage_iff, Free.Diagram.exists_normalisedNetwork_iff}
+\end{proposition}
+
+The semantic half of Remark 56, Eq.~(54), concerns mechanisms of Geiger-style models and belongs to \cref{lt:free:sec}.
+For a simple partition the paper takes the canonical box images of Eq.~(62).
+
+\begin{definition}[Canonical box images]\label{lt:mechanism:canon}
+For a simple partition $\pi$, the box image $\ps(c_X)$ is the normalised network diagram on the boxes $\al(X)$.
+\leanx{Free.Partition.canonicalBoxes}
+\end{definition}
+
+\subsection{Equation (52) in the three structure categories}
+
+\begin{definition}[Equation (52)]\label{lt:mechanism:eq52}
+Let $\ps$ be given by box images.
+The partition \textbf{squares} in a structure category if, for every Do-query $Q$ of $\High$,
+\[
+  \Diag{\pi(Q)}_{\Low} \;=\; \ps\bigl(\Diag{Q}_{\High}\bigr).
+\]
+We write $\mathrm{Sq}_{\Cart}$, $\mathrm{Sq}_{\Markov}$ and $\mathrm{Sq}_{\CD}$ for the three versions.
+The equality is the equality of the structure category: isomorphism of term graphs in $\CD(\Sig)$, isomorphism of prunings in $\Markov(\Sig)$, and equality of unfolded output trees in $\Cart(\Sig)$.
+\leanx{Free.Partition.SquareCart, Free.Partition.SquareMarkov, Free.Partition.SquareCD}
+\end{definition}
+
+Throughout we assume that every high-level non-input is an output.
+This is the paper's hypothesis $V_{\High}^{\mathrm{in}\perp}\subseteq V_{\High}^{\mathrm{out}}$ of Theorem 51.
+We call it \textbf{hout}.
+
+\begin{proposition}[Proposition 67, $\Cart(\Sig)$]\label{lt:mechanism:p67cart}
+Assume hout and let the box images be normalised network diagrams.
+Then Eq.~(52) holds in $\Cart(\Sig)$ for all Do-queries if and only if $\pi$ is simple.
+Necessity holds for any box images.
+\leanx{Free.Partition.square_cart_iff, Free.Partition.square_cart_of_isSimple, Free.Partition.isSimple_of_square_cart}
+\end{proposition}
+
+\begin{proof}[Proof idea]
+If $\pi$ is simple, then $\al(X)$ avoids the other cells, so no box of $\ps(\Diag{Q}_{\High})$ is a box of another cell, and both sides have the same output trees.
+If $\al(X)$ meets $\pi(Y)$ for some $Y\neq X$, a query that opens $Y$ makes the left side read the box of that variable and the right side not.
+\end{proof}
+
+\begin{proposition}[Proposition 67, $\Markov(\Sig)$]\label{lt:mechanism:p67markov}
+Assume hout.
+Then Eq.~(52) holds in $\Markov(\Sig)$ for all Do-queries if and only if $\pi$ is extra-simple and the box images are normalised network diagrams in $\Markov(\Sig)$.
+The second condition is that their prunings are network diagrams.
+If the box images are normalised network diagrams already, Eq.~(52) holds in $\Markov(\Sig)$ if and only if $\pi$ is extra-simple.
+\leanx{Free.Partition.square_markov_iff, Free.Partition.square_markov_iff_boxes, Free.Partition.square_markov_of_isPrunedNetworkMap, Free.Partition.isExtraSimple_of_square_markov}
+\end{proposition}
+
+\begin{proof}[Proof idea]
+Pruning deletes discarded boxes, so the only obstruction is a variable that two boxes of $\ps(\Diag{Q}_{\High})$ both contain.
+Such a variable lies in $\al(X)\cap\al(Y)$ for two high-level variables $X\neq Y$.
+\end{proof}
+
+The paper derives from Eq.~(52) that each $\ps(c_X)$ is a normalised network diagram.
+We prove this from the single query $(X\mid V^{\mathrm{in}},\Do(\Pa(X)\setminus V^{\mathrm{in}}))$ for any box images.
+In $\CD(\Sig)$ the box image is a normalised network diagram, and in $\Markov(\Sig)$ its pruning is a network diagram.
+We do not derive it for $\Cart(\Sig)$, where the paper does not claim it.
+
+\begin{proposition}[Box images are forced]\label{lt:mechanism:forced}
+Assume hout.
+If Eq.~(52) holds in $\CD(\Sig)$, every $\ps(c_X)$ is a normalised network diagram.
+If it holds in $\Markov(\Sig)$, every $\ps(c_X)$ is a pruned network diagram.
+\leanx{Free.Partition.isNormalisedNetworkMap_of_square_cd, Free.Partition.isPrunedNetworkMap_of_square_markov}
+\end{proposition}
+
+\subsection{Proposition 67 in $\CD(\Sig)$: the paper's claim is false}
+
+\leanfile{CompositionalAbstraction/Free/MechanismCD.lean}
+
+In $\CD(\Sig)$ a box cannot be deleted even if its output is discarded.
+So Eq.~(52) needs two things.
+The partition must be extra-simple, as in $\Markov(\Sig)$.
+Every box of $\ps(\Diag{Q}_{\High})$ must also reach an output, because $\Diag{\pi(Q)}_{\Low}$ is normalised.
+
+The paper states Proposition 67 for $\CD(\Sig)$ as follows: for box images that are normalised network diagrams, Eq.~(52) holds if and only if $\pi$ is extra-simple and full.
+Necessity of both conditions is correct.
+Sufficiency is false.
+
+\begin{proposition}[Necessity in $\CD(\Sig)$]\label{lt:mechanism:p67cdnec}
+Assume hout and Eq.~(52) in $\CD(\Sig)$.
+Then $\pi$ is extra-simple and full.
+\leanx{Free.Partition.isExtraSimple_of_square_cd, Free.Partition.isFull_of_square_cd}
+\end{proposition}
+
+\subsubsection*{Why fullness does not suffice}
+
+The paper argues that each $\ps(c_X)$ involves no discarding, because it is normalised and fullness ensures that every input of the diagram has a path to an output.
+Fullness gives a path from each $v\in\pi(Y)$ into $\pi(X)$ in the whole low-level graph.
+That path may run through the cell of another parent of $X$.
+Inside $\ps(c_X)$ the path is cut at the inputs $\pi(\Pa(X))$, so the wire $v$ can still be discarded.
+
+\begin{counterexample}[Fullness is not enough in $\CD(\Sig)$]\label{lt:mechanism:cex}
+The high-level signature has an input $I$ and non-inputs $X$, $Z$, $X'$ with
+\[
+  \Pa(X)=\{I\},\qquad \Pa(Z)=\{X\},\qquad \Pa(X')=\{X,Z\}.
+\]
+The low-level signature has an input $i$ and non-inputs $w$, $z$, $x'$ with
+\[
+  \Pa(w)=\{i\},\qquad \Pa(z)=\{w\},\qquad \Pa(x')=\{z\}.
+\]
+The partition is $I\mapsto\{i\}$, $X\mapsto\{w\}$, $Z\mapsto\{z\}$ and $X'\mapsto\{x'\}$ (Figure~\ref{lt:mechanism:figgraphs}).
+It is extra-simple, since each $\al(\cdot)$ is the cell.
+It is full, since $w$ reaches $x'$ through $z$.
+Consider the query $Q=(X'\mid V^{\mathrm{in}},\Do(Z))$.
+The box image $\ps(c_{X'})\colon\{w,z\}\to\{x'\}$ has to discard $w$, since $x'$ reads only $z$.
+So $\ps(\Diag{Q}_{\High})$ contains a box $c_w$ whose output is discarded.
+The diagram $\Diag{\pi(Q)}_{\Low}$ is the single box $c_{x'}$ with input $z$ (Figure~\ref{lt:mechanism:figsq}).
+In $\CD(\Sig)$ a discarded box cannot be deleted, so the two diagrams differ.
+This holds for every choice of box images.
+Both necessity claims of the proof still hold for this example.
+The partition is not box-full (Definition~\ref{lt:mechanism:boxfull}).
+In $\Markov(\Sig)$ Eq.~(52) holds, as Proposition 67 says.
+\leanx{Free.Examples.FullNotEnough.not_squareCD_any, Free.Examples.FullNotEnough.not_squareCD, Free.Examples.FullNotEnough.part_isExtraSimple, Free.Examples.FullNotEnough.part_isFull, Free.Examples.FullNotEnough.not_part_isBoxFull, Free.Examples.FullNotEnough.squareMarkov}
+\end{counterexample}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  v/.style={circle,draw,minimum size=6mm,inner sep=0pt,font=\scriptsize}]
+\node[lab] at (1.4,1.5) {high level $\High$};
+\node[v] (I) at (0,0) {$I$};
+\node[v] (X) at (1.4,0) {$X$};
+\node[v] (Z) at (2.8,0.9) {$Z$};
+\node[v] (Xp) at (4.2,0) {$X'$};
+\draw[->] (I)--(X);\draw[->] (X)--(Z);\draw[->] (Z)--(Xp);\draw[->] (X)--(Xp);
+\begin{scope}[xshift=7.2cm]
+\node[lab] at (1.4,1.5) {low level $\Low$};
+\node[v] (i) at (0,0) {$i$};
+\node[v] (w) at (1.4,0) {$w$};
+\node[v] (z) at (2.8,0) {$z$};
+\node[v] (xp) at (4.2,0) {$x'$};
+\draw[->] (i)--(w);\draw[->] (w)--(z);\draw[->] (z)--(xp);
+\end{scope}
+\foreach \a/\b in {I/i,X/w,Z/z,Xp/xp}{}
+\end{tikzpicture}
+\caption{The causal graphs of Counterexample~\ref{lt:mechanism:cex}. The partition sends $I,X,Z,X'$ to $i,w,z,x'$.}
+\label{lt:mechanism:figgraphs}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth]
+% left: |pi(Q)|_L
+\node[lab] at (1.2,2.1) {$\Diag{\pi(Q)}_{\Low}$};
+\node[bx] (cxp) at (1.2,0.2) {$c_{x'}$};
+\draw[wr] (-0.3,0.2)--(cxp.west) node[lab,pos=0.1,above] {$z$};
+\draw[wr] (cxp.east)--(2.7,0.2) node[lab,pos=0.7,above] {$x'$};
+\draw[wr] (-0.3,1.2)--(0.5,1.2) node[ds,pos=1] {};
+\node[lab] at (-0.55,1.2) {$i$};
+% right: pi^S(|Q|_H)
+\begin{scope}[xshift=6cm]
+\node[lab] at (2.0,2.1) {$\ps(\Diag{Q}_{\High})$};
+\draw[wr] (-0.3,1.2)--(0.35,1.2); \node[lab] at (-0.55,1.2) {$i$};
+\node[bx] (cw) at (0.9,1.2) {$c_w$};
+\draw[wr] (cw.east)--(1.6,1.2) node[ds] {};
+\node[lab] at (1.5,0.62) {$w$ discarded};
+\draw[wr] (-0.3,0.2)--(1.6,0.2) node[lab,pos=0.1,above] {$z$};
+\node[bx] (c2) at (2.3,0.2) {$c_{x'}$};
+\draw[wr] (1.6,0.2)--(c2.west);
+\draw[wr] (c2.east)--(3.6,0.2) node[lab,pos=0.7,above] {$x'$};
+\end{scope}
+\node at (4.35,0.7) {$\neq$};
+\end{tikzpicture}
+\caption{The two sides of Eq.~(52) for the query $Q=(X'\mid V^{\mathrm{in}},\Do(Z))$ in Counterexample~\ref{lt:mechanism:cex}. An open circle is a discard. On the right the box $c_w$ implements $c_X$ and its output is discarded inside $\ps(c_{X'})$. In $\CD(\Sig)$ this box cannot be removed. The input $i$ is unused on the left and discarded.}
+\label{lt:mechanism:figsq}
+\end{figure}
+
+\subsubsection*{The exact condition}
+
+\begin{definition}[Strongly full and box-full]\label{lt:mechanism:strong}\label{lt:mechanism:boxfull}
+The partition $\pi$ is \textbf{strongly full} if for every non-input $X$, every non-input parent $Y$ of $X$ and every $v\in\pi(Y)$ there is an edge $v\to z$ with $z\in\al(X)$.
+So $v$ is read by the box image $\ps(c_X)$.
+The partition is \textbf{box-full} if for every non-input $X$, every non-input parent $Y$ of $X$ and every $v\in\al(Y)$ there is a $w\in\pi(Y)$ such that
+\begin{itemize}
+\item there is a path from $v$ to $w$ that avoids $\pi(\Pa(Y))$, and
+\item $w$ has an edge into $\al(X)$.
+\end{itemize}
+In diagram terms, every box of $\ps(c_Y)$ feeds an output wire $w$ of $\ps(c_Y)$ that a box of $\ps(c_X)$ reads.
+So no box of $\ps(c_Y)$ is cut off when $\ps(c_Y)$ is plugged into $\ps(c_X)$.
+Strongly full implies box-full, and box-full implies full.
+Box-full does not imply strongly full.
+\leanx{Free.Partition.IsStronglyFull, Free.Partition.IsBoxFull}
+\end{definition}
+
+\begin{theorem}[Proposition 67 in $\CD(\Sig)$, corrected]\label{lt:mechanism:p67cd}
+Assume hout and let the box images be normalised network diagrams.
+Then Eq.~(52) holds in $\CD(\Sig)$ for all Do-queries if and only if $\pi$ is extra-simple and box-full.
+With no assumption on the box images, Eq.~(52) holds in $\CD(\Sig)$ if and only if the box images are normalised network diagrams and $\pi$ is extra-simple and box-full.
+Extra-simplicity, fullness and box-fullness are each necessary.
+Strong fullness together with extra-simplicity and normalised network box images is sufficient.
+\leanx{Free.Partition.square_cd_iff, Free.Partition.square_cd_iff_boxes, Free.Partition.isBoxFull_of_square_cd, Free.Partition.square_cd_of_isBoxFull, Free.Partition.square_cd_of}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+A box of $\ps(c_Y)$ is a variable $v\in\al(Y)$.
+It survives in $\Diag{\pi(Q)}_{\Low}$ only if it reaches an output, and in $\ps(\Diag{Q}_{\High})$ only through the wires that $\ps(c_X)$ reads.
+Box-fullness says that each such $v$ reaches a wire $w\in\pi(Y)$ that $\ps(c_X)$ reads.
+In the other direction, a box $v\in\al(Y)$ without such a route is discarded in $\ps(\Diag{Q}_{\High})$ for the query that opens the other parents of $X$, and so gives a box that $\Diag{\pi(Q)}_{\Low}$ lacks.
+\end{proof}
+
+\begin{example}[The strong variant]\label{lt:mechanism:strongex}
+Add the edge $w\to x'$ to the low level of Counterexample~\ref{lt:mechanism:cex}, so that $\Pa(x')=\{w,z\}$.
+The partition becomes strongly full, so it is box-full.
+Eq.~(52) holds in $\CD(\Sig)$.
+This also checks that the hypotheses of the sufficiency statement can be met.
+\leanx{Free.Examples.FullNotEnough.part_isStronglyFull, Free.Examples.FullNotEnough.part_isBoxFull, Free.Examples.FullNotEnough.squareCD_strong, Free.Examples.FullNotEnough.necessity_sanity}
+\end{example}
+
+\subsection{Definition 24 and Equation (51) in $\mathsf{Type}$}
+
+\leanfile{CompositionalAbstraction/Free/MechanismAbstraction.lean}
+
+We now give the semantic side.
+We work with deterministic models in $\mathsf{Type}$ whose signature is an open signature.
+A \textbf{model} assigns a set of values to each variable and a function $F_X\colon\prod_{Y\in\Pa(X)}\Vals(Y)\to\Vals(X)$ to each non-input $X$.
+For a set $T$ of variables, a total setting $r$ \textbf{solves the model opened at $T$} if every non-input $X\notin T$ satisfies $r(X)=F_X(r|_{\Pa(X)})$.
+Inputs and variables in $T$ are free.
+In an acyclic model, solutions exist and two solutions that agree on the inputs and on $T$ are equal.
+\leanx{Free.FreeCart.TypeModel.Solves, Free.FreeCart.TypeModel.solve, Free.FreeCart.TypeModel.Solves.eq_of_agree}
+
+\begin{definition}[Definition 24 in solution form]\label{lt:mechanism:def24}
+Let $\tau$ assign to each high-level variable $X$ a map $\tau_X\colon\Vals(\pi(X))\to\Vals(X)$.
+It is a \textbf{constructive abstraction} if for every set $T$ of high-level variables, $\tau$ sends each solution of the low-level model opened at $\pi(T)$ to a solution of the high-level model opened at $T$.
+Since solutions are unique, this is the run equation of Definition 24: for every low-level setting $p$ of $\pi(T)$ the solution under $\Do(\pi(T)=p)$ is sent to the solution under $\Do(T=\tau(p))$.
+\leanx{Free.Partition.TauMap, Free.Partition.IsConstructive, Free.Partition.IsConstructive.tau_solve}
+\end{definition}
+
+The paper's Definition 24 compares the outputs only.
+Our definition compares every variable.
+The two agree when every high-level non-input is an output, as Theorem 51 assumes.
+This definition is separate from the Geiger-based notion of constructive abstraction of the part on constructive abstraction, and we prove no bridge between the two.
+
+\begin{definition}[Equation (51), naturality of $\tau$ on the boxes]\label{lt:mechanism:eq51}
+For box images $\ps(c_X)$ the abstraction $\tau$ is \textbf{natural} if
+\[
+  \tau_X\circ[\ps(c_X)]_{\Low} \;=\; [c_X]_{\High}\circ\tau_{\Pa(X)}
+\]
+in $\mathsf{Type}$ for every non-input $X$, where $[-]$ is the meaning of a diagram (\cref{lt:free:sec}).
+It is \textbf{locally natural} if $\tau$ sends each solution of the low-level model opened at $\pi(\Pa(X))$ to a value of $X$ that obeys $c_X$.
+\leanx{Free.Partition.IsNatural, Free.Partition.IsLocallyNatural}
+\end{definition}
+
+\begin{proposition}[Equivalence of the three conditions]\label{lt:mechanism:equiv}
+Assume that every low-level input has a value (\textbf{hinh}, the paper's normalised states).
+Let $\pi$ be simple and the box images normalised network diagrams.
+Then $\tau$ is a constructive abstraction if and only if it is natural, and if and only if it is locally natural.
+\leanx{Free.Partition.isConstructive_iff_isNatural, Free.Partition.isConstructive_of_isNatural, Free.Partition.isNatural_of_isLocallyNatural, Free.Partition.IsConstructive.isLocallyNatural}
+\end{proposition}
+
+\subsection{Definition 50, Theorem 51 and Lemma 52}
+
+\leanfile{CompositionalAbstraction/Free/Theorem51.lean}
+
+\begin{definition}[Definition 50]\label{lt:mechanism:def50}
+The three structure categories give three conditions on $\pi$.
+The partition is \textbf{structurally well-behaved} when it is
+\begin{itemize}
+\item simple, for $\Cart(\Sig)$;
+\item extra-simple, for $\Markov(\Sig)$;
+\item extra-simple and full, for $\CD(\Sig)$.
+\end{itemize}
+A functor $\ps$ given by box images is structurally well-behaved if each $\ps(c_X)$ is a normalised network diagram and the partition it induces is well-behaved in the chosen category.
+The conditions on inputs, outputs and disjointness are part of the definition of a partition.
+\leanx{Free.Partition.StructureKind, Free.Partition.IsWellBehaved, Free.Partition.IsFunctorWellBehaved, Free.Partition.Square}
+\end{definition}
+
+The paper's condition for $\CD(\Sig)$ is the one we showed to be too weak.
+The formalization keeps the paper's definition and proves the correction as a separate theorem.
+For any box images, Eq.~(52) implies that the partition is well-behaved.
+\leanx{Free.Partition.isWellBehaved_of_square}
+
+\begin{definition}[Mechanism-level abstraction]\label{lt:mechanism:mlevel}
+A \textbf{mechanism-level abstraction} in a structure category consists of a constructive abstraction $(\pi,\tau)$ and box images $\ps$ such that Eq.~(52) holds for every Do-query and Eq.~(51) holds.
+Nothing is asked of the box images.
+That they are normalised network diagrams follows from Eq.~(52) (Proposition~\ref{lt:mechanism:forced}).
+\leanx{Free.Partition.IsMechanismLevel, Free.Partition.IsMechanismLevel.isNormalisedNetworkMap, Free.Partition.IsMechanismLevel.isPrunedNetworkMap}
+\end{definition}
+
+\begin{theorem}[Theorem 51, $\Cart(\Sig)$ and $\Markov(\Sig)$]\label{lt:mechanism:t51}
+Assume hout and hinh.
+For a constructive abstraction $(\pi,\tau)$ and $k\in\{\Cart,\Markov\}$, the following are equivalent.
+\begin{enumerate}
+\item There are box images $\ps$ such that $(\pi,\ps,\tau)$ is a mechanism-level abstraction in $k(\Sig)$.
+\item $(\pi,\tau)$ is constructive and $\pi$ is structurally well-behaved for $k$.
+\item There is a structurally well-behaved $\ps$ with $\tau$ natural over it.
+\end{enumerate}
+\leanx{Free.Partition.theorem51, Free.Partition.IsMechanismLevel.isConstructive_isWellBehaved, Free.Partition.isConstructive_isWellBehaved_iff, Free.Partition.isMechanismLevel_canonicalBoxes}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+(1) implies (2) by Propositions~\ref{lt:mechanism:p67cart} and \ref{lt:mechanism:p67markov}.
+(2) implies (1) by taking the canonical box images (Definition~\ref{lt:mechanism:canon}) and using the equivalence of Proposition~\ref{lt:mechanism:equiv}.
+(2) and (3) are equivalent by the same equivalence.
+\end{proof}
+
+\begin{theorem}[Theorem 51, $\CD(\Sig)$, corrected]\label{lt:mechanism:t51cd}
+Assume hout and hinh.
+The implication (1) $\Rightarrow$ (2) and the equivalence (2) $\Leftrightarrow$ (3) of Theorem 51 hold in $\CD(\Sig)$.
+The implication (2) $\Rightarrow$ (1) is false.
+With box-fullness in place of fullness it is true: a constructive abstraction $(\pi,\tau)$ is mechanism-level in $\CD(\Sig)$ if and only if $\pi$ is extra-simple and box-full.
+In particular, a strongly full extra-simple partition gives a mechanism-level abstraction.
+\leanx{Free.Partition.theorem51_cd, Free.Partition.mechanismLevel_cd_of_isStronglyFull}
+\end{theorem}
+
+The failure comes from Proposition 67, through which the paper proves (2) $\Rightarrow$ (1).
+
+\begin{counterexample}[Theorem 51 (2) $\Rightarrow$ (1) fails in $\CD(\Sig)$]\label{lt:mechanism:cext51}
+Take the signatures of Counterexample~\ref{lt:mechanism:cex}.
+The high-level model in $\mathsf{Type}$ has $X=f(I)$, $Z=g(X)$ and $X'=h(Z)$.
+The mechanism of $X'$ ignores its parent $X$, which Definition 10 allows.
+The low-level model has $w=f(i)$, $z=g(w)$ and $x'=h(z)$.
+The map $\tau$ is the identity on each one-variable cell.
+This is a constructive abstraction.
+Every hypothesis of Theorem 51 holds: hout, hinh, extra-simple and full.
+Yet no box images make it mechanism-level in $\CD(\Sig)$.
+It is mechanism-level in $\Markov(\Sig)$.
+\leanx{Free.Examples.FullNotEnough.not_theorem51_cd, Free.Examples.FullNotEnough.isConstructive, Free.Examples.FullNotEnough.mechanismLevel_markov}
+\end{counterexample}
+
+\begin{lemma}[Lemma 52]\label{lt:mechanism:l52}
+Assume hout, and let $D_{\High}=\Diag{(V_{\High}^{\mathrm{out}}\mid V_{\High}^{\mathrm{in}},\Do(\emptyset))}_{\High}$ be the diagram of the model with nothing opened.
+For box images that are normalised network diagrams, $\ps$ is structurally well-behaved for $\Markov(\Sig)$ if and only if $\ps(D_{\High})$ is a network diagram.
+With no assumption on the box images, the box images are pruned network diagrams and $\pi$ is extra-simple if and only if the pruning of $\ps(D_{\High})$ is a network diagram in $\Markov(\Sig)$.
+\leanx{Free.Partition.lemma52, Free.Partition.lemma52_markov, Free.Partition.isExtraSimple_of_subst_prune_isNetwork, Free.Partition.isPrunedNetworkMap_of_subst_prune_isNetwork}
+\end{lemma}
+
+\subsection{The petition example: Examples 27 and 53}
+
+\leanfile{CompositionalAbstraction/Examples/Petition.lean}
+
+\begin{example}[Examples 27 and 53, the petition]\label{lt:mechanism:petition}
+At the low level, 99 voters $X_1,\dots,X_{99}$ each vote yes ($1$) or no ($0$).
+The vote $X_i$ is a function $f_{X_i}$ of two advertisements $A_1,A_2$ and of the voter's background input $U_i$.
+The variable $T$ counts the yes votes.
+At the high level the voters form three groups of $33$.
+The variable $G_k$ counts the yes votes of group $k$.
+The variable $T'$ says whether more than $49$ voters say yes.
+The partition sends $G_k$ to the voters of group $k$, $U'_k$ to the background inputs of group $k$, $T'$ to $T$, and each advertisement and its input to itself.
+The map $\tau$ sums the votes of a group and sends $T$ to whether it exceeds $49$.
+For every choice of the functions $f_{X_i}$, $f_{A_1}$, $f_{A_2}$ we prove the following.
+\begin{itemize}
+\item $(\pi,\tau)$ is a constructive abstraction, in the solution form of Definition~\ref{lt:mechanism:def24} (Example 27).
+\item The partition is extra-simple, so it is simple (Example 53).
+\item The abstraction is mechanism-level in $\Cart(\Sig)$ and in $\Markov(\Sig)$ (Example 53).
+\item It is also mechanism-level in $\CD(\Sig)$, because the partition is strongly full.
+\end{itemize}
+Values are natural numbers, with votes in $\{0,1\}$.
+The paper writes that $G_1$ is valued in $[1,33]$.
+A count of $33$ binary votes lies in $[0,33]$, so we take values in $\mathbb{N}$.
+The variable $U'_k$ is the tuple of the inputs of its voters.
+These are the sanity checks of Theorem 51 and of its corrected $\CD(\Sig)$ case.
+\leanx{Free.Examples.Petition.petition_isConstructive, Free.Examples.Petition.isLocallyNatural, Free.Examples.Petition.sum_groups, Free.Examples.Petition.part_isExtraSimple, Free.Examples.Petition.part_isSimple, Free.Examples.Petition.mechanismLevel_cart, Free.Examples.Petition.mechanismLevel_markov, Free.Examples.Petition.mechanismLevel_cd, Free.Examples.Petition.part_isStronglyFull, Free.Examples.Petition.theorem51_cd_sanity, Free.Examples.Petition.theorem51_converse_sanity, Free.Examples.Petition.tau_solve_sanity, Free.Examples.Petition.lemma52_sanity, Free.Examples.Petition.lemma52_markov_sanity}
+\end{example}
+
+\subsection{Example 55: a constructive abstraction that is not simple}
+
+\leanfile{CompositionalAbstraction/Examples/NotSimple.lean}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  v/.style={circle,draw,minimum size=6mm,inner sep=0pt,font=\scriptsize}]
+\node[lab] at (1.0,1.5) {high level $\High$};
+\node[v] (X) at (0,0) {$X$};
+\node[v] (Y) at (1.0,0.5) {$Y$};
+\node[v] (Z) at (2.0,0.5) {$Z$};
+\node[lab] at (1.0,-0.6) {$Y=a$ and $Z=b$ are states};
+\begin{scope}[xshift=6cm]
+\node[lab] at (1.0,1.5) {low level $\Low$};
+\node[v] (x) at (0,0) {$X$};
+\node[v] (y1) at (1.0,0.8) {$Y_1$};
+\node[v] (z1) at (1.0,-0.8) {$Z_1$};
+\node[v] (y) at (2.2,1.1) {$Y$};
+\node[v] (z) at (2.2,-1.1) {$Z$};
+\draw[->] (x)--(y1);\draw[->] (x)--(z1);
+\node[lab] at (1.1,-1.8) {cells $\pi(Y)=\{Y,Y_1\}$, $\pi(Z)=\{Z,Z_1\}$};
+\end{scope}
+\end{tikzpicture}
+\caption{The models of Example 55, in our reading. The low-level $Y$ and $Z$ are states. The variables $Y_1=c(X)$ and $Z_1=d(X)$ read the input.}
+\label{lt:mechanism:fig55}
+\end{figure}
+
+\begin{example}[Example 55]\label{lt:mechanism:ex55}
+The paper gives the models as pictures.
+We read them as follows (Figure~\ref{lt:mechanism:fig55}).
+The high level has an input $X$ and two variables $Y=a$ and $Z=b$ given by states, that is, mechanisms with no parents.
+The low level has the same input $X$, the states $Y=a$ and $Z=b$, and two further variables $Y_1=c(X)$ and $Z_1=d(X)$.
+The partition is $X\mapsto\{X\}$, $Y\mapsto\{Y,Y_1\}$ and $Z\mapsto\{Z,Z_1\}$.
+The map $\tau$ is the identity on $X$ and keeps the first wire of each cell: $\tau_Y(y,y_1)=y$ and $\tau_Z(z_1,z)=z$.
+We prove the three claims of the paper.
+\begin{itemize}
+\item $(\pi,\tau)$ is a constructive abstraction.
+\item It is not simple, since $X\in\pi(X)\cap\al(Y)$.
+\item The box image $\ps(a)$ cannot be defined, since it would be a state of $Y\otimes Y_1$, and no such state exists.
+\end{itemize}
+The third claim holds for every diagram, normalised or not: a diagram into $Y_1$ with no inputs would need a box for the input $X$.
+So there are no box images at all, and the abstraction is not mechanism-level for any structure category.
+This shows that the simplicity hypothesis of Theorem 51 cannot be dropped.
+\leanx{Free.Examples.NotSimple.isConstructive, Free.Examples.NotSimple.not_isSimple, Free.Examples.NotSimple.x_mem_alpha_y, Free.Examples.NotSimple.no_state, Free.Examples.NotSimple.isEmpty_boxMap, Free.Examples.NotSimple.no_boxImage, Free.Examples.NotSimple.not_isNormalisedNetworkMap, Free.Examples.NotSimple.not_mechanismLevel, Free.Diagram.isEmpty_of_input_reaches}
+\end{example}
+
+\subsection{Summary of the corrections}
+
+\begin{remark}[What the formalization changes]\label{lt:mechanism:summary}
+We add four hypotheses to the paper's statements, all of which the paper uses.
+\begin{itemize}
+\item hout: every high-level non-input is an output.
+\item hinh: every low-level input has a value, which is the paper's normalised state.
+\item The box images are normalised network diagrams, or pruned network diagrams in $\Markov(\Sig)$.
+\item Constructive abstraction is stated on solutions, which agrees with the paper's outputs under hout.
+\end{itemize}
+We change one claim.
+Proposition 67 and Theorem 51 for $\CD(\Sig)$ need box-fullness instead of fullness.
+The paper's proof in Appendix A.1 also uses the names ``strong'' and ``extra strong'' in the $\Cart(\Sig)$ and $\Markov(\Sig)$ cases.
+We read them as ``simple'' and ``extra-simple''.
+\end{remark}

@@ -1,0 +1,118 @@
+\section{Hypotheses added and errors found}\label{sec:lt:closing}
+
+This section collects what the formalization changes or adds.
+We first list the errors in the paper, then the hypotheses we added to results that are otherwise as stated, then the items that remain open.
+
+\subsection{Errors in the paper}
+
+\begin{proposition}[Finding 1: Proposition 18 needs injectivity]\label{lt:closing:f1}
+Proposition 18 builds an upward abstraction from a downward abstraction with surjective $\tau$ by $\omega(\pi(Q), s) = (Q, \tau\circ s)$.
+This defines a function only if $\pi$ is injective on queries.
+We assume injectivity in the general statement.
+For constructive and interchange abstraction we prove it from non-empty cells.
+\lean{CompositionalAbstraction.ParamDownwardAbstraction.toUpward}
+\end{proposition}
+
+\begin{remark}[Finding 2: Corollary 30 names the wrong chosen input]
+The proof of Corollary 30 takes the chosen input of $\Inc(S_1,\dots,S_n)$ to be $S_1\otimes\cdots\otimes S_n$.
+The inputs of that query are $n+1$ copies of $V^{\mathrm{in}}$, so this is not one of them.
+The formula of the corollary is Proposition 18 with chosen input $(V^{\mathrm{in}})^{\otimes n}$, the source inputs.
+We formalize that version.
+The same sentence in the proof of Corollary 37 is correct, because the inputs of a counterfactual query are the $S_j$.
+\lean{CompositionalAbstraction.Causal.VariableAlignment.toInterchangeUpward}
+\end{remark}
+
+\begin{remark}[Finding 3: two names for one condition]
+Definition 49 says \emph{simple} and \emph{extra-simple}.
+Appendix A.1 says ``strong'' and ``extra strong''.
+We read them as the same conditions.
+\end{remark}
+
+\begin{remark}[Finding 4: free inputs]
+Constructive abstraction in the paper constrains only interventions that fix every input, because inputs have no mechanism.
+The definition of Geiger et al. also constrains interventions that leave an input free.
+This is a difference of definitions and not an error.
+A one-variable model separates them.
+\lean{CompositionalAbstraction.Examples.InputMechanism.not_geiger}
+\end{remark}
+
+\begin{remark}[Finding 5: a redundant clause in Definition 42]
+Equation (41) already implies one half of the input condition of Definition 42, namely that the induced channel is the identity on $W_{\mathrm{in}}$.
+We do not derive the other half.
+This is a redundancy.
+\lean{CompositionalAbstraction.Causal.OpenModel.induce_parallel}
+\end{remark}
+
+\begin{counterexample}[Finding 6: Proposition 67 and Theorem 51 in $\CD(S)$]\label{lt:closing:f6}
+Proposition 67 claims that Equation (52) holds in $\CD(S)$ when $\pi$ is extra-simple and full.
+Theorem 51 claims that every constructive abstraction with an extra-simple and full partition is mechanism-level in $\CD(S)$.
+Both are false.
+The corrected condition is \emph{box-full} in place of full.
+\Cref{lt:mechanism:sec} gives the counterexample with its numbers and the corrected statements.
+\lean{CompositionalAbstraction.Examples.FullNotEnough.not_theorem51_cd}
+\end{counterexample}
+
+\begin{remark}[Finding 7: the range in Example 27]
+The paper gives the group counts $G_k$ the range $[1,33]$.
+A group can have no yes votes, so the range is $[0,33]$.
+We take values in $\N$.
+\end{remark}
+
+\subsection{Hypotheses we added}
+
+Each result below is proved with a hypothesis that the paper leaves implicit.
+\Cref{tab:lt:hyp} lists them.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}p{4.2cm}p{9.3cm}@{}}
+\toprule
+Result & Added hypothesis \\
+\midrule
+Proposition 18 & $\pi$ injective on queries \\
+Corollaries 26, 30, 37, 38 & every cell of the alignment is non-empty \\
+Proposition 22 & at least one high-level intervention exists, to force the type map to be the identity \\
+Remark 20 and converse of Theorem 25 & the type map is given by cells (the paper's ``monoidal functor''), the high-level variables form one finite list, every high-level non-input is an output \\
+Lemma 75 & $\mathrm{SharpOrthogonal}$ on the object, and the conclusion of Lemma 40 as a hypothesis \\
+Theorem 51 and Proposition 67 & $V_H^{\mathrm{in}\perp}\subseteq V_H^{\mathrm{out}}$, high non-inputs are outputs, every low-level input has a value \\
+Proposition 78 & both legs are downward abstractions, with injective query map on the low side \\
+Definition 46 & each component of $\tau$ is epic and deterministic \\
+Section 5.4 & the noise is one joint variable with a mass function \\
+\bottomrule
+\end{tabular}
+\caption{Hypotheses added to results of the paper.}\label{tab:lt:hyp}
+\end{table}
+
+\subsection{Open items}
+
+The following items are not formalized.
+We state each and say why.
+
+\begin{openproblem}[Universal properties of the free cd- and Markov categories]
+We define $\CD(S)$ and $\Markov(S)$ by term graphs and prove the universal property only for $\Cart(S)$.
+The monoidal and copy-discard structure of term graphs with several outputs exists as operations, not as Mathlib instances.
+\end{openproblem}
+
+\begin{openproblem}[Iso-interchange abstraction]
+Section 5.5 treats iso-constructive abstraction as an exact transformation.
+Iso-interchange abstraction is covered only through its parallel channels, Equation (46).
+\end{openproblem}
+
+\begin{openproblem}[The two readings of Definition 24]
+The Geiger-based $\mathrm{IsConstructive}$ and the signature-model version in $\mathrm{Type}$ are separate definitions.
+No bridge between them is proved.
+\end{openproblem}
+
+\begin{openproblem}[Quantum models over general graphs]
+Queries for a general DAG are defined only for the triangle $I\to X\to O$, $I\to O$.
+The four-qubit circuit of Example 58, the conditions at $W$ and $C$ in Example 64, and the no-cloning theorem are not formalized.
+Example 62 is out of scope, since the paper does not define the quantum causal models it compares with.
+\end{openproblem}
+
+\begin{openproblem}[Spans and queries]
+Equation (74) is proved in one direction.
+Lemmas 79 and 80 and Example 82 are not formalized, because our free categories on query signatures have sequential composition only and $\Do(V)$ is a parameterised signature.
+\end{openproblem}
+
+The remaining omissions are commentary: Remark 4, Examples 11 to 13, 34 and 48, Remarks 71 to 74 and 76.
+They are illustrations or comparisons with the literature and contain no statements to prove.
