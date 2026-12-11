@@ -56,3 +56,12 @@ built in a finite MDP that meets every printed hypothesis.
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
 | Hedges and Rodríguez Sakamoto | Example 5 and Figure 1 omit the reward the agent collects again when it bumps into the wall of the corner. One value-improvement step changes the corner from `1` to `1 + β`, not only the cell `(0,1)`. The claim holds if the corner is a terminal state whose value is frozen at `1`, which the text does not state. | `gridworld_value_improvement`, `gridworld_corner_changes` | [Findings](../LeanInterp/ValueIterationOptics/STATUS.md#findings) |
+
+## Categorical Lyapunov theory
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Ames, Moeller and Tabuada (Paper I), Section 4.1 | The class K squeeze of Definition 8 is not "positive definite in the usual sense". `V(x) = x² / (1 + x²)` is nonnegative and vanishes only at `0`, but it is bounded, so no class K lower bound exists. | `bounded_not_posDef`, `boundedV_usual` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
+| Paper I Proposition 2, Paper II Theorem 1.1 | With "positive definite" read as `V ≥ 0` and `V = 0` iff `x = x*`, the converse direction fails. `F x = 2 x` with `V = 1 / (1 + x²)` off `0` meets both conditions, and `0` is not stable. With the squeeze the proposition is true. | `weak_lyapunov_not_stable`, `discreteStable_iff_exists_lyapunov` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
+| Paper I, footnote 2 | Classical `ε`-`δ` stability and stability in the sense of Definition 11 are not equivalent. Definition 11 bounds every orbit by a class K function of its start. A piecewise linear `F` has `0` stable in the `ε`-`δ` sense, and the orbit of `2` diverges. | `eps_delta_not_stable`, `eps_delta_of_stable` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
+| Ames, Mattenet and Moeller (Paper II), Examples 4.8 to 4.11 | The relation "every element of `U` is below every element of `V`" is not reflexive on `{0, 1}`, so it is not the partial order that axiom D3 asks for. It is harmless for singleton (deterministic) systems. | `powerset_order_not_refl` | [STATUS](../LeanInterp/CategoricalLyapunov/STATUS.md) |
