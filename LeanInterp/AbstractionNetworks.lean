@@ -21,6 +21,9 @@ import LeanInterp.AbstractionNetworks.Learning
 import LeanInterp.AbstractionNetworks.Wasserstein
 import LeanInterp.AbstractionNetworks.Sanity
 
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
 /-!
 # Networks of causal abstractions (D'Acunto, Di Lorenzo and Barbarossa, arXiv:2509.25236)
 
