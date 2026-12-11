@@ -1,0 +1,447 @@
+% Chapter: bayesian-lenses. Covers LeanInterp/BayesianLenses/ and Bridges/BayesianLenses*.lean.
+\chapter{Bayesian lenses}\label{ch:bayesian-lenses}
+
+% Local notation for this chapter.
+\usetikzlibrary{shapes.geometric}
+\providecommand{\inv}[2]{#1^{\dagger}_{#2}}        % \inv{c}{\pi}: Bayesian inversion of c at the prior pi
+\providecommand{\aeq}[1]{\overset{#1}{\sim}}       % almost-equality with respect to a state
+\providecommand{\push}[2]{#1\comp#2}               % pushforward of a prior
+\providecommand{\lens}[2]{\langle #1,#2\rangle}    % a lens
+\providecommand{\fibre}[2]{#1^{-1}(#2)}            % fibre of a function
+\setlength{\emergencystretch}{3em}
+
+Bayes' rule tells us how to run a random process backwards.
+A cause $x$ produces an effect $y$ at random.
+We see $y$, and we want a belief about $x$.
+The answer depends on what we believed about $x$ before, so the inversion takes a prior as input and returns a channel.
+This chapter covers the core of Smithe's thesis and of his paper \emph{Bayesian updates compose optically}.
+The hard question is whether the inversion of a two-stage process equals the two inversions put together.
+The answer is yes, and the pieces compose as a lens: the forward channels compose in one order, and the backward inversions compose in the other.
+We prove this in the category $\DStoch$ of discrete channels, build the category of Bayesian lenses, and study the relative-entropy loss of an approximate inversion.
+We then relate the result to the formalizations of Lorenz and Tull, of Bradley and Vigneaux, and of Rios-Sialer's homogenization paper.
+
+A \textbf{channel} $c:X\kernel Y$ gives a distribution $c(-\given x)$ on $Y$ for each $x\in X$.
+A \textbf{prior} is a distribution $\pi$ on $X$.
+Running $c$ on $\pi$ gives the distribution $\push{c}{\pi}(y)=\sum_x c(y\given x)\pi(x)$ on $Y$.
+We write $d\comp c$ for the channel that runs $c$ and then $d$.
+Everything lives in $\DStoch$, the Kleisli category of the distribution monad, as in \cref{ch:common}.
+The formalization has no hypothesis of finite support: a distribution has countably many points of positive probability.
+
+\section{Bayesian inversion}\label{sec:bl-inversion}
+
+\leanfile{BayesianLenses/Inversion.lean}
+
+The product rule says that the joint probability of cause and effect is the same whichever way we read it.
+\begin{definition}[Bayesian inversion; Definition 2.3 of Smithe 2020, Definition 4.1.21 of the thesis]\label{def:bl-inversion}
+Let $c:X\kernel Y$ be a channel and $\pi$ a prior on $X$.
+A channel $c':Y\kernel X$ is a \textbf{Bayesian inversion} of $c$ at $\pi$ if
+\[
+  \pi(x)\,c(y\given x)\;=\;(\push{c}{\pi})(y)\,c'(x\given y)\qquad\text{for all }x\in X,\ y\in Y.
+\]
+\lean{BayesianLenses.IsInversion}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw, regular polygon, regular polygon sides=3, shape border rotate=180, inner sep=1.5pt, font=\small},
+  bx/.style={draw, rounded corners=1pt, minimum width=7mm, minimum height=5mm, inner sep=1pt, font=\small},
+  cp/.style={circle, fill, inner sep=1.2pt}]
+  % left side: copy the prior, then run c on one copy
+  \node[st] (p1) at (0,0) {$\pi$};
+  \node[cp] (k1) at (0,0.9) {};
+  \node[bx] (c1) at (0.9,1.8) {$c$};
+  \draw (p1.north) -- (k1);
+  \draw (k1) to[out=135,in=-90] (-0.9,3.2);
+  \draw (k1) to[out=45,in=-90] (c1.south);
+  \draw (c1.north) -- (0.9,3.2);
+  \node at (-0.9,3.5) {$X$};
+  \node at (0.9,3.5) {$Y$};
+  \node at (2.6,1.6) {$=$};
+  % right side: run c, copy the output, invert on one copy
+  \node[st] (p2) at (5,0) {$\pi$};
+  \node[bx] (c2) at (5,0.9) {$c$};
+  \node[cp] (k2) at (5,1.8) {};
+  \node[bx] (d2) at (4.1,2.5) {$\inv{c}{\pi}$};
+  \draw (p2.north) -- (c2.south);
+  \draw (c2.north) -- (k2);
+  \draw (k2) to[out=135,in=-90] (d2.south);
+  \draw (k2) to[out=45,in=-90] (5.9,3.2);
+  \draw (d2.north) -- (4.1,3.2);
+  \node at (4.1,3.5) {$X$};
+  \node at (5.9,3.5) {$Y$};
+\end{tikzpicture}
+\caption{The product rule as an equation of string diagrams. A triangle is a state, a dot copies a wire, and a box is a channel. The left side draws a cause and then an effect. The right side draws the effect first and then a cause from the inversion.}
+\label{fig:bl-product-rule}
+\end{figure}
+
+The inversion depends on the prior.
+It is also only determined where the effect can happen.
+We say that two channels $f,g:Y\kernel X$ are \textbf{$\sigma$-almost-equal}, written $f\aeq{\sigma}g$, if $f(y)=g(y)$ for every $y$ with $\sigma(y)>0$.
+
+\begin{definition}[Almost-equality; Definition 2.5 of Smithe 2020, Definition 4.1.25 of the thesis]
+For a state $\sigma$ on $Y$, the channels $f,g$ are $\sigma$-almost-equal if they agree at every $y$ in the support of $\sigma$.
+This is an equivalence relation.
+\lean{BayesianLenses.AlmostEq}
+\lean{BayesianLenses.AlmostEq.refl}
+\lean{BayesianLenses.AlmostEq.symm}
+\lean{BayesianLenses.AlmostEq.trans}
+\end{definition}
+
+\begin{proposition}[Inversions are unique up to almost-equality; Proposition 4.1.29 of the thesis]\label{prop:bl-unique}
+If $c'$ and $c''$ are both Bayesian inversions of $c$ at $\pi$, then $c'\aeq{\push{c}{\pi}}c''$.
+\lean{BayesianLenses.IsInversion.almostEq}
+\end{proposition}
+\noindent The proof cancels the nonzero factor $(\push{c}{\pi})(y)$ from the two product rules.
+
+\begin{proposition}[Every channel has an inversion at every prior]\label{prop:bl-exists}
+Define $\inv{c}{\pi}(y)$ to be $x\mapsto \pi(x)c(y\given x)/(\push{c}{\pi})(y)$ when $(\push{c}{\pi})(y)>0$, and the prior $\pi$ otherwise.
+Then $\inv{c}{\pi}$ is a Bayesian inversion of $c$ at $\pi$.
+\lean{BayesianLenses.bayesInverse}
+\lean{BayesianLenses.bayesInverse_apply}
+\lean{BayesianLenses.isInversion_bayesInverse}
+\end{proposition}
+\noindent The thesis assumes that $\push{c}{\pi}$ has full support.
+The fallback to the prior removes that assumption.
+We call $\inv{c}{\pi}(y)$ the \textbf{Bayesian update} of $\pi$ along $c$ given $y$ (Remark 2.1).
+\lean{BayesianLenses.bayesUpdate}
+
+The product rule is an equation between two joint distributions on $X\times Y$.
+Let $\pi\otimes c$ be the joint that draws $x\sim\pi$ and then $y\sim c(-\given x)$.
+\begin{proposition}[Equation (2) of Smithe 2020]
+A channel $c'$ inverts $c$ at $\pi$ exactly when $\pi\otimes c$ equals the swap of the joint $(\push{c}{\pi})\otimes c'$.
+\lean{BayesianLenses.jointState}
+\lean{BayesianLenses.jointState_apply}
+\lean{BayesianLenses.isInversion_iff_joint}
+\end{proposition}
+
+\begin{example}[A noisy channel]\label{ex:bl-noisy}
+Let $X=Y=\{0,1\}$ and let $c$ keep its input with probability $\tfrac34$ and flip it with probability $\tfrac14$.
+Take the fair prior $\pi=(\tfrac12,\tfrac12)$.
+Then $(\push{c}{\pi})(y)=\tfrac12$ for both $y$, and the posterior after seeing $y=1$ puts probability $\tfrac34$ on $x=1$.
+This differs from the prior.
+\lean{BayesianLenses.noisy}
+\lean{BayesianLenses.noisy_posterior}
+\lean{BayesianLenses.noisy_posterior_ne_prior}
+\end{example}
+
+\begin{counterexample}[Inversions need not be equal]\label{cex:bl-not-unique}
+Let $X=Y=\{\mathrm{false},\mathrm{true}\}$, let $c$ be the identity channel and let $\pi$ be the point distribution at true.
+The observation false never happens, so the product rule says nothing about $c'(\mathrm{false})$.
+The identity channel and the constant channel to true are both inversions of $c$ at $\pi$.
+They differ at false.
+Almost-equality cannot be improved to equality.
+\lean{BayesianLenses.not_unique_example}
+\end{counterexample}
+
+\section{Bayesian updates compose optically}\label{sec:bl-compose}
+
+\leanfile{BayesianLenses/Composition.lean}
+
+Take two channels in a row, $c:X\kernel Y$ and $d:Y\kernel Z$, and a prior $\pi$ on $X$.
+To invert $d\comp c$ in two steps, we first invert $d$ at the prior $\push{c}{\pi}$ that $c$ produces.
+This gives a belief about $Y$ from an observation in $Z$.
+We then invert $c$ at $\pi$ to turn that belief into one about $X$.
+
+\begin{theorem}[Bayesian updates compose optically; Theorem 5.2 of Smithe 2020, Theorem 4.3.14 of the thesis]\label{thm:bl-compose}
+Let $c'$ invert $c$ at $\pi$ and let $d'$ invert $d$ at $\push{c}{\pi}$.
+Then $c'\comp d'$ is a Bayesian inversion of $d\comp c$ at $\pi$.
+Consequently every inversion $e$ of $d\comp c$ at $\pi$ satisfies
+\[
+  e\;\aeq{\,\push{(d\comp c)}{\pi}\,}\;c'\comp d'.
+\]
+In symbols, $\inv{(d\comp c)}{\pi}\sim\inv{c}{\pi}\comp\inv{d}{\push{c}{\pi}}$.
+\lean{BayesianLenses.IsInversion.comp}
+\lean{BayesianLenses.bayes_updates_compose}
+\lean{BayesianLenses.bayesInverse_comp}
+\end{theorem}
+\noindent The first claim is an exact equation.
+The proof multiplies the two product rules and sums over the middle value $y$:
+\[
+  \pi(x)\sum_y c(y\given x)d(z\given y)
+  =\sum_y d(z\given y)\,(\push{c}{\pi})(y)\,c'(x\given y)
+  =(\push{(d\comp c)}{\pi})(z)\sum_y d'(y\given z)\,c'(x\given y).
+\]
+The second claim follows from \cref{prop:bl-unique}.
+The Lean proof is the same calculation in $\DStoch$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  bx/.style={draw, rounded corners=1pt, minimum width=18mm, minimum height=7mm, inner sep=2pt, font=\small},
+  lb/.style={font=\small, fill=white, inner sep=1pt},
+  >=stealth]
+  \node[bx] (c) at (0,2.4) {$c$};
+  \node[bx] (d) at (4.5,2.4) {$d$};
+  \node[bx] (ci) at (0,0) {$\inv{c}{\pi}$};
+  \node[bx] (di) at (4.5,0) {$\inv{d}{\push{c}{\pi}}$};
+  \draw[->] (-2.2,2.4) -- node[lb,pos=0.2]{$X$} (c);
+  \draw[->] (c) -- node[lb]{$Y$} (d);
+  \draw[->] (d) -- node[lb,pos=0.8]{$Z$} (6.7,2.4);
+  \draw[->] (6.7,0) -- node[lb,pos=0.2]{$Z$} (di);
+  \draw[->] (di) -- node[lb]{$Y$} (ci);
+  \draw[->] (ci) -- node[lb,pos=0.8]{$X$} (-2.2,0);
+  \draw[dashed,->] (-1.5,2.4) to[out=-90,in=90] node[lb,pos=0.45]{$\pi$} (-0.5,0.35);
+  \draw[dashed,->] (2.25,2.4) to[out=-90,in=90] node[lb,pos=0.45]{$\push{c}{\pi}$} (3.8,0.35);
+\end{tikzpicture}
+\caption{The lens composite. Forward channels run along the top from left to right. Inversions run along the bottom from right to left. The prior $\pi$ feeds the first inversion, and the pushed-forward prior $\push{c}{\pi}$ feeds the second.}
+\label{fig:bl-lens-composite}
+\end{figure}
+
+The theorem is a statement about composition, so it also holds for the identity.
+\begin{proposition}
+The identity channel is its own inversion at every prior.
+\lean{BayesianLenses.IsInversion.id}
+\end{proposition}
+
+\begin{example}[Two noisy stages]
+Compose the noisy channel of \cref{ex:bl-noisy} with itself, and take the fair prior.
+Every observation has probability $\tfrac12$, so no observation is impossible.
+The inversion of the composite equals the lens composite at every observation, with no appeal to almost-equality.
+\lean{BayesianLenses.noisy_comp_support}
+\lean{BayesianLenses.noisy_comp_two_step}
+\end{example}
+
+\section{Lenses and the almost sure section}\label{sec:bl-lens}
+
+\leanfile{BayesianLenses/Lens.lean}
+
+A lens has a forward map that views and a backward map that updates.
+In the state-dependent form, the backward map is indexed by a prior.
+
+\begin{definition}[State-dependent lens; Section 4.3 of the thesis]
+An object is a pair $(X,A)$ of types.
+A morphism $(X,A)\to(Y,B)$ is a channel $c:X\kernel Y$ and, for each prior $\pi$ on $X$, a channel $c^{\flat}_\pi:B\kernel A$.
+Composition of $(c,c^\flat)$ with $(d,d^\flat)$ is the lens $\bigl(d\comp c,\ \pi\mapsto c^\flat_\pi\comp d^\flat_{\push{c}{\pi}}\bigr)$.
+The identity has the identity channel in both directions.
+\lean{BayesianLenses.StatObj}
+\lean{BayesianLenses.StatLens}
+\end{definition}
+
+\begin{proposition}
+State-dependent lenses form a category.
+Associativity holds because $\push{(d\comp c)}{\pi}=\push{d}{(\push{c}{\pi})}$.
+\lean{BayesianLenses.StatLens.comp_bwd}
+\lean{BayesianLenses.StatLens.id_bwd}
+\end{proposition}
+
+A \textbf{Bayesian lens} is a lens whose backward channel is a Bayesian inversion.
+
+\begin{definition}[Exact Bayesian lens; Definition 4.3.13 of the thesis]
+An \textbf{exact Bayesian lens} $X\to Y$ is a channel $c:X\kernel Y$ together with, for each prior $\pi$, a Bayesian inversion $c^\flat_\pi$ of $c$ at $\pi$.
+\lean{BayesianLenses.ExactLens}
+\end{definition}
+
+\begin{proposition}[Exact lenses form a category; Theorem 4.3.14]
+Exact lenses are closed under lens composition.
+So they form a category, with the identity channel as identity lens.
+The functor that returns the forward channel is full.
+\lean{BayesianLenses.ExactLens.comp}
+\lean{BayesianLenses.ExactLens.forget}
+\lean{BayesianLenses.ExactLens.forget_full}
+\end{proposition}
+
+Inversions are determined only almost everywhere, so choosing one for each channel does not give a functor.
+Two exact lenses are \textbf{strongly equivalent} if they have the same forward channel and their backward channels are almost-equal at every prior.
+\begin{definition}[Strong equivalence; Remark 4.3.16]
+\lean{BayesianLenses.ExactLens.StronglyEquiv}
+\end{definition}
+Two exact lenses with the same forward channel are strongly equivalent.
+\lean{BayesianLenses.ExactLens.stronglyEquiv_of_fwd_eq}
+
+\begin{corollary}[Channels embed into exact lenses; Corollary 5.3 of Smithe 2020, Corollary 4.3.15 of the thesis]\label{cor:bl-section}
+Send each channel $c$ to its canonical lens $\lens{c}{\inv{c}{(-)}}$.
+This map is the identity on forward channels.
+It preserves composition and identities up to strong equivalence.
+The thesis calls it an \textbf{almost sure section} of the forward functor.
+\lean{BayesianLenses.ExactLens.canonical}
+\lean{BayesianLenses.ExactLens.canonical_comp}
+\lean{BayesianLenses.ExactLens.canonical_id}
+\end{corollary}
+
+\section{Inverting a function}\label{sec:bl-fibre}
+
+\leanfile{BayesianLenses/Deterministic.lean}
+
+A function $t:X\to Y$ is a channel with no randomness.
+Given a prior on $X$, observing $y=t(x)$ tells us that $x$ lies in the fibre $\fibre{t}{y}$.
+The inversion conditions the prior on that fibre.
+
+\begin{proposition}[Posterior of a function]\label{prop:bl-fibre}
+Let $\pi$ be a prior and let $y$ have positive probability under the pushforward $t_*\pi$.
+The posterior probability of $x$ is $\pi(x)/(t_*\pi)(y)$ if $t(x)=y$, and $0$ otherwise.
+So the posterior lives on the fibre, and sums to one.
+\lean{BayesianLenses.pushforward_ofFun}
+\lean{BayesianLenses.bayesInverse_ofFun_apply}
+\lean{BayesianLenses.support_bayesInverse_ofFun}
+\lean{BayesianLenses.tsum_bayesInverse_ofFun}
+\end{proposition}
+
+\section{Statistical games: the relative-entropy loss}\label{sec:bl-games}
+
+\leanfile{BayesianLenses/Games.lean}
+
+An exact inversion is often too costly to compute, so we use an approximate one.
+A \textbf{statistical game} attaches a loss to a lens.
+The loss measures the distance of the approximate update from the exact one.
+We treat the case that the thesis calls relative entropy and Bayesian inference (Section 5.3.3.1), on finite types.
+
+\begin{definition}[Relative-entropy loss]
+Let $b:Y\kernel X$ be any channel, used as an approximate inversion of $c$ at $\pi$.
+Its \textbf{loss} is the average, over effects $y\sim\push{c}{\pi}$, of the divergence from the exact posterior to the approximate one:
+\[
+  \mathcal L(c,\pi,b)\;=\;\sum_y(\push{c}{\pi})(y)\ \KL{\inv{c}{\pi}(y)}{b(y)}.
+\]
+\lean{BayesianLenses.posteriorLoss}
+\lean{BayesianLenses.inferenceLoss}
+\end{definition}
+
+\begin{theorem}[The loss measures the error of an inversion]\label{thm:bl-loss}
+Suppose $b(y)$ has full support for every $y$.
+\begin{enumerate}[label=(\roman*)]
+\item The loss is nonnegative (Gibbs' inequality).
+\item The loss is zero exactly when $b\aeq{\push{c}{\pi}}\inv{c}{\pi}$.
+\item An exact inversion has loss zero, with no assumption on the support of $b$.
+\end{enumerate}
+\lean{BayesianLenses.inferenceLoss_nonneg}
+\lean{BayesianLenses.inferenceLoss_eq_zero_iff}
+\lean{BayesianLenses.almostEq_of_inferenceLoss_eq_zero}
+\lean{BayesianLenses.inferenceLoss_eq_zero_of_isInversion}
+\end{theorem}
+\noindent The full-support assumption is ours.
+The divergence formula in the shared library is meant for a second argument of full support.
+
+The loss is the divergence between two joint distributions.
+The first is the true joint $\pi\otimes c$.
+The second draws $y\sim\push{c}{\pi}$ and then draws $x$ from $b(y)$.
+They have the same marginal on effects, so the chain rule for relative entropy leaves only the conditional term.
+\begin{proposition}[Chain rule for relative entropy, with equal marginals; Section 5.1]\label{prop:bl-chain}
+For finite types, $\mathcal L(c,\pi,b)=\KL{\pi\otimes c}{\widehat{b}}$, where $\widehat{b}(x,y)=(\push{c}{\pi})(y)\,b(x\given y)$.
+\lean{BayesianLenses.trueJoint}
+\lean{BayesianLenses.approxJoint}
+\lean{BayesianLenses.inferenceLoss_eq_klDiv_joint}
+\end{proposition}
+
+\begin{example}[A wrong inversion has positive loss]
+In the noisy channel of \cref{ex:bl-noisy} with the fair prior, the exact inversion has loss zero.
+The channel that ignores its observation and returns the fair prior has full support and a strictly positive loss.
+\lean{BayesianLenses.noisy_exact_loss}
+\lean{BayesianLenses.ignoreObservation_loss_pos}
+\end{example}
+
+\begin{openproblem}[Loss of a composite]\label{op:bl-chain-bound}
+Let $b_1$ approximate the inversion of $c$ at $\pi$, and let $b_2$ approximate the inversion of $d$ at $\push{c}{\pi}$.
+The loss of the composite approximation $b_1\comp b_2$ for $d\comp c$ should be at most the sum of the two losses.
+This is the chain rule at work on a composite, and the thesis uses it to make the loss compositional.
+Its proof needs the data-processing inequality for divergence, which the shared library does not contain.
+\lean{BayesianLenses.ChainRuleBound}
+\end{openproblem}
+
+\section{Bridges to other papers}\label{sec:bl-bridges}
+
+\leanfile{Bridges/BayesianLensesLorenzTull.lean}\par\noindent
+\leanfile{Bridges/BayesianLensesTextMagnitude.lean}\par\noindent
+\leanfile{Bridges/BayesianLensesHomogenization.lean}
+
+\subsection{Abstraction commutes with inference}
+
+Lorenz and Tull call a low-level channel $f_L$ and a high-level channel $f_H$ \textbf{consistent} if the square
+\[
+\begin{tikzcd}
+\pi X \arrow[r,"f_L"] \arrow[d,"\tau_X"'] & \pi Y \arrow[d,"\tau_Y"] \\
+X \arrow[r,"f_H"'] & Y
+\end{tikzcd}
+\]
+commutes.
+Both paths are the same channel, so they have the same inversions up to almost-equality.
+Theorem \ref{thm:bl-compose} splits each inversion into two stages.
+This gives a statement that neither paper makes.
+
+\begin{theorem}[Abstraction commutes with inference]\label{thm:bl-lt}
+Let $f_L$ and $f_H$ be consistent with abstraction maps $\tau_X,\tau_Y$, and let $\pi$ be a prior on the low-level cause.
+Then
+\[
+  \inv{(f_H)}{\push{\tau_X}{\pi}}\ \text{ followed by }\ \inv{(\tau_X)}{\pi}
+  \quad\sim\quad
+  \inv{(\tau_Y)}{\push{f_L}{\pi}}\ \text{ followed by }\ \inv{(f_L)}{\pi},
+\]
+as channels from the high-level effect to the low-level cause, almost everywhere for the distribution of the high-level effect.
+\lean{Bridges.BayesianLensesLorenzTull.bayes_square}
+\lean{CompositionalAbstraction.TypeAlignment.Consistent.bayes_square}
+\end{theorem}
+\noindent Read the left side as inference through the high-level model: invert $f_H$, then lift the belief to the low level by conditioning $\pi$ on the fibre of $\tau_X$ (\cref{prop:bl-fibre}).
+Read the right side as inference through the low-level model.
+The two routes agree.
+
+\begin{example}
+On $\{0,1\}$ the noisy channel commutes with negation.
+So the square with $f_L=f_H=c$ and $\tau_X=\tau_Y=\lnot$ is consistent, and the theorem applies to a channel with a nontrivial posterior.
+\lean{Bridges.BayesianLensesLorenzTull.noisy_not_square}
+\lean{Bridges.BayesianLensesLorenzTull.noisy_bayes_square}
+\end{example}
+
+\subsection{Which prompt produced this text?}
+
+Bradley and Vigneaux read a language model as a channel.
+Running the step kernel $n$ times from a prompt $x$ produces a text $y$ with probability $\pi(y\given x)$ when $y$ is reachable in $n$ steps.
+With a prior $\rho$ on prompts, Bayesian inversion of the $n$-step channel gives the \textbf{prompt posterior} given a generated text.
+\lean{Bridges.BayesianLensesTextMagnitude.promptPosterior}
+
+\begin{proposition}[Prompt posterior]\label{prop:bl-prompt}
+Let $y$ be a text of positive probability under $\rho$ and $n$ generation steps.
+\begin{enumerate}[label=(\roman*)]
+\item The posterior of a prompt $x$ is $\rho(x)\pi(y\given x)$ divided by the probability of $y$, for $x$ that reach $y$ in $n$ steps, and zero otherwise.
+\item Every prompt of positive posterior probability is a prefix of $y$.
+\item Inverting $n+1$ steps equals, almost everywhere, inverting the last $n$ steps at the prior pushed through the first step, followed by inverting the first step.
+\end{enumerate}
+\lean{Bridges.BayesianLensesTextMagnitude.promptPosterior_apply}
+\lean{Bridges.BayesianLensesTextMagnitude.mem_support_promptPosterior}
+\lean{Bridges.BayesianLensesTextMagnitude.promptPosterior_succ}
+\end{proposition}
+
+\begin{example}
+In the coin model of the worked example of Bradley and Vigneaux, split the prior equally between the prompts $\bot$ and $\bot H$.
+The terminal text $\bot H\dagger$ is reachable from both in two steps, with probabilities $\tfrac18$ and $\tfrac14$.
+Both prompts have positive posterior probability, so the posterior is not a point mass.
+\lean{Bridges.BayesianLensesTextMagnitude.promptPosterior_example}
+\end{example}
+
+\subsection{Which responses produce a behavior?}
+
+Rios-Sialer's homogenization paper defines a behavior distribution as the pushforward of the model's response distribution under a scoring function $B$ (Eqs.\ 4 and 5).
+In $\DStoch$ the global behavior distribution is the composite channel $B\comp\mathrm{llm}$ applied to the community prior $U$.
+\begin{proposition}[Behavior posterior]\label{prop:bl-behavior}
+\begin{enumerate}[label=(\roman*)]
+\item The global behavior distribution $\beta_U$ is $\push{(B\comp\mathrm{llm})}{U}$.
+\item If $\beta_U(b)>0$, the posterior probability of a response $y$ given the behavior $b$ is $(\push{\mathrm{llm}}{U})(y)/\beta_U(b)$ if $B(y)=b$, and $0$ otherwise.
+\item The posterior over prompts given a behavior equals, almost everywhere, the posterior over responses given the behavior, followed by the posterior over prompts given the response.
+\end{enumerate}
+\lean{Bridges.BayesianLensesHomogenization.globalBehaviorDistribution_eq_bind}
+\lean{Bridges.BayesianLensesHomogenization.responsePosterior_apply}
+\lean{Bridges.BayesianLensesHomogenization.promptPosterior_behavior}
+\end{proposition}
+
+\begin{example}
+Let responses be pairs of tokens, uniformly distributed, and let a one-axis score read only the first token.
+For the behavior ``first token true'', both responses $(\mathrm{true},\mathrm{false})$ and $(\mathrm{true},\mathrm{true})$ have positive posterior probability, and no response that begins with false does.
+\lean{Bridges.BayesianLensesHomogenization.behavior_example}
+\end{example}
+
+\subsection{Relations we do not prove}
+
+The Bellman backup of Hedges and Rodríguez Sakamoto is an optic with a random forward pass, as a Bayesian lens is.
+Its backward pass is an affine map on the reals that depends on a residual.
+A Bayesian lens has a backward channel that depends on a prior.
+A Bellman backward pass is not a Bayesian inversion, so neither structure contains the other.
+We record the two as a loose analogy and prove nothing.
+The gradient-learning lenses of Cruttwell et al.\ are a second analogy of the same kind.
+
+\section{What we did not formalize}\label{sec:bl-limits}
+
+We formalize the Grothendieck form of the lenses, which the thesis uses for its definition of Bayesian lenses.
+The optic form through coends and the Yoneda embedding is left out.
+We also leave out the monoidal structure of Bayesian lenses, the lens laws, the measure-theoretic settings, and the later chapters on coparameterized lenses, free energy, open dynamical systems and predictive coding.
+We add two hypotheses.
+The inversion at an impossible observation returns the prior, which the thesis avoids by assuming full support.
+The loss theorems assume that the approximate inversion has full support.
+We found no error in either source.

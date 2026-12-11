@@ -129,6 +129,24 @@ average of scores, so it meets the language model, the Gibbs policy and the samp
 | Wanderings | The mean and max statistics of faithfulness residuals are the default behaviors of types `(1,1)` and `(∞,1)`. They agree exactly when the deviance is zero. | `HomogenizationWanderings.lean` |
 | Sampling theory | Eq. 9 is unbiased and Hoeffding gives `2n exp(-2 N ε²)` over `n` axes. A plug-in deviance is biased. | `HomogenizationEstimator.lean` |
 
+### Bayesian lenses
+
+`BayesianLenses` is Smithe's thesis (Chapter 4) and *Bayesian Updates Compose Optically*. Bayesian
+inversion lives in `DStoch`, the category that Lorenz and Tull, Bradley and Vigneaux and the
+homogenization paper already use. The inversion of a composite is the lens composite of the
+inversions, almost surely.
+
+| Bridge | Headline | File |
+|---|---|---|
+| Lorenz and Tull | A consistent square `fL ≫ τY = τX ≫ fH` survives inversion: inference through the high-level model and through the low-level model agree almost surely. Inverting a deterministic `τ` conditions the prior on a fibre. | `BayesianLensesLorenzTull.lean` |
+| Bradley and Vigneaux | The posterior over prompts given a generated text is `ρ(x) π(y \| x)` over a normalizer, lives on prefixes of the text, and inverts `n + 1` steps as one step after `n`. | `BayesianLensesTextMagnitude.lean` |
+| Homogenization | The behavior distribution is the composite `llm ≫ B` at the prior. The response posterior given a behavior conditions on the score's fibre, and the prompt posterior is a two-stage inference. | `BayesianLensesHomogenization.lean` |
+
+Two relations are analogies. The Bellman optics of `ValueIterationOptics` have a random forward pass
+like a Bayesian lens, but their backward pass is an affine map indexed by a residual, not a channel
+indexed by a prior. The gradient-learning lenses of Cruttwell et al. had not landed when we wrote
+this, and the relation is open.
+
 ### Analogies we did not prove
 
 Some links are analogies, not theorems. `Bridges/STATUS.md` lists each one as such. Examples are
@@ -142,7 +160,7 @@ each file directly.
 
 | File | What it defines | Used by |
 |---|---|---|
-| `DStoch` | Discrete stochastic maps (the Kleisli category of `PMF`) as a Markov category | CompositionalAbstraction, ConstructiveAbstraction, TextMagnitude |
+| `DStoch` | Discrete stochastic maps (the Kleisli category of `PMF`) as a Markov category | CompositionalAbstraction, ConstructiveAbstraction, TextMagnitude, BayesianLenses |
 | `Expectation` | Expected values under discrete distributions | CausalAbstraction, ConstructiveAbstraction, RewardHacking, Bridges |
 | `LawvereMetric` | Distances in `[0, ∞]` with the triangle inequality, symmetry optional | TextMagnitude, EnrichedLanguage, Wanderings |
 | `Information` | Shannon, Tsallis, KL, Jensen-Shannon and total variation | TextMagnitude, Wanderings, RLForLLM, RewardHacking |

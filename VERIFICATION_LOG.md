@@ -276,3 +276,14 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
    - `grep -n '—\|---'` on both chapters prints nothing. VERIFIED.
    - Rendered pages viewed with image tokens: common pages 1, 2, 5, 8, 11; abstraction-networks pages 1, 6, 10, 13, 16, 18. Layout acceptable. The other pages were NOT viewed. UNVERIFIED.
    - The mathematics was written from the Lean docstrings and STATUS.md. Claims marked "prose argument" or "checked by hand" in STATUS.md are marked so in the text. No Lean build was run (not needed for this work). The paper text in `papers/` was not re-read; Equation 33 corrections are copied from STATUS.md. UNVERIFIED against the paper.
+
+## 2026-12-10 BayesianLenses (Smithe, arXiv:2212.12538 and 2006.01631)
+
+* WHAT: `LeanInterp/BayesianLenses/*` (Inversion, Composition, Deterministic, Lens, Games, Examples),
+  `Bridges/BayesianLenses{LorenzTull,TextMagnitude,Homogenization}.lean`, chapter `paper/chapters/bayesian-lenses.tex`.
+* HOW: `lake build` exit 0 on main at the landing commit; each file checked alone with `lake env lean` (no output);
+  `#print axioms` on ten key theorems (only propext, Classical.choice, Quot.sound); sorry/admit/native_decide grep
+  empty; all 65 `\lean{}` names resolved against the environment with a `MetaM` script; chapter rendered and pages
+  1 to 7 viewed as PNG.
+* RESULT: VERIFIED for the items above. UNVERIFIED: independent verifier and readability review (pending, run next);
+  `ChainRuleBound` is a stated, unproved `Prop` (open).
