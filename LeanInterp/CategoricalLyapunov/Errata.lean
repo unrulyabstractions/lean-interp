@@ -4,10 +4,11 @@ import LeanInterp.CategoricalLyapunov.Discrete
 # Errata: statements in the two papers that fail as written
 
 Each theorem below is a Lean counterexample. It meets the papers' definitions: the setting is the
-set-based setting of Paper I, Section 4 (`E` a metric space, `T = ℕ`, `R = ℝ≥0`). The counterexamples
-are in discrete time. The corresponding continuous-time claims in the papers are not formalized.
+set-based setting of Paper I, Section 4 (`E` a metric space, `T = ℕ`, `R = ℝ≥0`).
+The counterexamples are in discrete time. The corresponding continuous-time claims in the papers are not formalized.
 
-1. **Positive definite is not the squeeze** (Paper I, Section 4.1, "Positive Definite Functions"). Paper I says Definition 8 "is equivalent to `V` being positive
+1. **Positive definite is not the squeeze** (Paper I, Section 4.1, "Positive Definite Functions").
+   Paper I says Definition 8 "is equivalent to `V` being positive
    definite in the usual sense" (`V ≥ 0`, `V = 0` only at `x*`). Definition 8 forces
    `V → ∞` as `‖x‖ → ∞`, because `α` is onto `ℝ≥0`. `bounded_not_posDef`: `V(x) = x² / (1 + x²)`
    is nonnegative, continuous, zero only at `0`, and has no class K lower bound.
@@ -22,7 +23,8 @@ are in discrete time. The corresponding continuous-time claims in the papers are
    analogue: `F x = x/2 + (3/2)(x - clamp x)` has `0` stable in the
    `ε`-`δ` sense, but no class K `α` bounds `‖Fᵏ x‖ ≤ α (‖x‖)`, since orbits from `x = 2` are
    unbounded. Definition 11 asks that every orbit be bounded in terms of its start.
-4. **The order on the power set is not reflexive** (Paper II, Example 4.8, axiom D3; Examples 4.9 to 4.11 use related orders that we do not check).
+4. **The order on the power set is not reflexive** (Paper II, Example 4.8, axiom D3;
+   Examples 4.9 to 4.11 use related orders that we do not check).
    The relation `U ≤ V` iff `u ≤ v` for all `u ∈ U, v ∈ V` is not a partial order on `𝒫(ℝ≥0)`:
    `powerset_order_not_refl`. The examples only use sets with one element (deterministic
    systems), where it is the usual order.
