@@ -26,7 +26,7 @@ open Matrix Module CausalAbstractionNetwork
 
 /-- Two orthonormal-column checks reduce to arithmetic on the entries. -/
 macro "stiefel_tac" : tactic =>
-  `(tactic| (unfold IsStiefel; ext i j; fin_cases i <;> fin_cases j <;>
+  `(tactic| (unfold IsStiefel LeanInterp.IsStiefel; ext i j; fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_succ] <;> norm_num))
 
 /-- Read one coordinate of a vector equation in a Euclidean space. -/

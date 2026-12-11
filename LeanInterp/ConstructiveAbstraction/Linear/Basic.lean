@@ -1,4 +1,5 @@
 import LeanInterp.ConstructiveAbstraction.WellDefined
+import LeanInterp.Common.LinearSCM
 
 /-!
 # The linear case: the macro noise and Proposition 1 (Section 5)
@@ -16,12 +17,18 @@ when `P` is onto (`kernelCondition_iff_exists`, `noiseCoefficient_bijective`). E
 together with Equation (1) at solutions only does not force the form of `q`
 (`proposition1_needs_structural_reading`).
 
-We work with linear maps over any field `K`. `Linear.lean` gives the overview of Section 5.
+We work with linear maps over any field `K`. `Linear.lean` gives the overview of Section 5. The
+linear model itself is the shared `LeanInterp.LinearSCM` (`LeanInterp/Common/LinearSCM.lean`), which
+D'Acunto et al.'s constructive linear causal abstraction also uses: `linearSCM A` is its mechanism.
+When the aggregation commutes with the models, `P A = Ā P`, the canonical macro noise is the
+aggregated micro noise `P n` (`macroNoise_eq_of_commutes`).
 
 ## Main declarations
 
-* `linearSCM`: the linear SCM `x = A x + n`.
+* `linearSCM`, `isSolution_linearSCM_iff`: the linear SCM `x = A x + n`, built on
+  `LeanInterp.LinearSCM`.
 * `canonicalNoise`, `macroNoise`: Equation (3).
+* `macroNoise_eq_of_commutes`: a commuting aggregation gives the macro noise `P n`.
 * `macroEquation_iff`: Proposition 1.
 * `KernelCondition`, `kernelCondition_iff_exists`, `noiseCoefficient_bijective`,
   `kernelCondition_canonicalNoise`: Equation (2) and the proof of Proposition 1.
@@ -39,12 +46,18 @@ variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W
 
 /-! ## The linear model and the macro noise -/
 
-/-- The **linear SCM** `x = A x + n`. The noise lives in the same space as the state. -/
-def linearSCM (A : V →ₗ[K] V) : SCM V V := ⟨fun x n ↦ A x + n⟩
+/-- The **linear SCM** `x = A x + n`. The noise lives in the same space as the state. Its mechanism
+is the mechanism of the shared linear model `LeanInterp.LinearSCM` with coefficient map `A`. -/
+def linearSCM (A : V →ₗ[K] V) : SCM V V := ⟨(⟨A⟩ : LeanInterp.LinearSCM K V).mechanism⟩
 
 /-- The mechanism of the linear SCM is `x ↦ A x + n`. -/
 @[simp] theorem linearSCM_mechanism (A : V →ₗ[K] V) (x n : V) :
     (linearSCM A).mechanism x n = A x + n := rfl
+
+/-- The solutions of `linearSCM A` are the solutions of the shared linear model with coefficient
+map `A`. -/
+theorem isSolution_linearSCM_iff (A : V →ₗ[K] V) (n x : V) :
+    (linearSCM A).IsSolution n x ↔ (⟨A⟩ : LeanInterp.LinearSCM K V).IsSolution n x := Iff.rfl
 
 /-- **Equation (3)**, as a linear map on pairs `(x, n)`: the canonical macro noise
 `q(x, n) = (P A - Ā P) x + P n`. Here `A` is the micro causal map, `P` the aggregation map and `Ā`
@@ -68,6 +81,15 @@ variable {A : V →ₗ[K] V} {P : V →ₗ[K] W} {Abar : W →ₗ[K] W}
 @[simp] theorem canonicalNoise_apply (x n : V) :
     canonicalNoise A P Abar (x, n) = P (A x) - Abar (P x) + P n :=
   macroNoise_apply x n
+
+/-- **A commuting aggregation needs only the aggregated noise.** If `P A = Ā P`
+(`LeanInterp.LinearSCM.Commutes`), the canonical macro noise of Equation (3) is `P n`: it does not
+read the micro state. -/
+theorem macroNoise_eq_of_commutes
+    (h : LeanInterp.LinearSCM.Commutes P (⟨A⟩ : LeanInterp.LinearSCM K V) ⟨Abar⟩) (x n : V) :
+    macroNoise A P Abar x n = P n := by
+  rw [macroNoise_apply, ← LinearMap.comp_apply P A, show P ∘ₗ A = Abar ∘ₗ P from h,
+    LinearMap.comp_apply, sub_self, zero_add]
 
 /-! ## Proposition 1 -/
 

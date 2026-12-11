@@ -192,7 +192,7 @@ theorem keepFirst_sanity :
     IsStiefel keepFirst.embedding ∧ keepFirst.StructurallyCommutes aChain 0 ∧
       IsUnit (1 - aChain).det ∧ IsUnit (1 - (0 : Matrix (Fin 1) (Fin 1) ℝ)).det := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · unfold IsStiefel
+  · unfold IsStiefel LeanInterp.IsStiefel
     ext i j; fin_cases i; fin_cases j
     simp [keepFirst, Matrix.mul_apply, Fin.sum_univ_succ]
   · unfold CLCA.StructurallyCommutes

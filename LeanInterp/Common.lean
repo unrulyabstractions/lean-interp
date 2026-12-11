@@ -4,6 +4,7 @@ import LeanInterp.Common.LawvereMetric
 import LeanInterp.Common.Information
 import LeanInterp.Common.Spectral
 import LeanInterp.Common.GraphLaplacian
+import LeanInterp.Common.LinearSCM
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

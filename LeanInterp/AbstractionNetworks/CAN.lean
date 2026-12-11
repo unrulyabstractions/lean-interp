@@ -97,7 +97,7 @@ theorem isConsistent_iff :
       (G.embedding e)ᵀ *ᵥ ((G.embedding e) *ᵥ y) = y) ↔ G.IsConsistent := by
   constructor
   · intro h e
-    rw [IsStiefel, Matrix.ext_iff_mulVec]
+    rw [IsStiefel, LeanInterp.IsStiefel, Matrix.ext_iff_mulVec]
     intro y
     rw [← Matrix.mulVec_mulVec, h e, Matrix.one_mulVec]
   · intro h e y

@@ -31,8 +31,9 @@ variable {A : V →ₗ[K] V} {P : V →ₗ[K] W} {Abar : W →ₗ[K] W}
 
 omit [AddCommGroup W] [Module K W] in
 /-- The linear map `I - A`, the identity minus `A`. The linear model `x = A x + n` has the unique
-solution `(I - A)⁻¹ n` when it is a bijection. -/
-def identityMinus (A : V →ₗ[K] V) : V →ₗ[K] V := LinearMap.id - A
+solution `(I - A)⁻¹ n` when it is a bijection. It is the map `I - A` of the shared linear model
+`LeanInterp.LinearSCM`. -/
+abbrev identityMinus (A : V →ₗ[K] V) : V →ₗ[K] V := (⟨A⟩ : LeanInterp.LinearSCM K V).identityMinus
 
 omit [AddCommGroup W] [Module K W] in
 /-- `(I - A) x = x - A x`. -/

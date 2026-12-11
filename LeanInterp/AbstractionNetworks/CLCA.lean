@@ -1,4 +1,5 @@
 import LeanInterp.AbstractionNetworks.GaussianMixture
+import LeanInterp.Common.LinearSCM
 
 /-!
 # Constructive linear causal abstraction (D'Acunto, Di Lorenzo and Barbarossa, Sections 4 and 6.1)
@@ -19,8 +20,9 @@ conjugating a covariance by a Stiefel matrix keeps its nonzero eigenvalues.
 
 ## Main declarations
 
-* `IsStiefel`: Equation (1), `Vᵀ V = I`.
-* `IsStiefel.mul`, `IsStiefel.mulVec_injective`, `IsStiefel.transpose_mulVec_mulVec`.
+* `IsStiefel`: Equation (1), `Vᵀ V = I`. It is the shared `LeanInterp.IsStiefel`, whose basic facts
+  (`IsStiefel.mul`, `IsStiefel.mulVec_injective`, `IsStiefel.transpose_mulVec_mulVec`, …) live in
+  `LeanInterp/Common/LinearSCM.lean` and keep their names here.
 * `CLCA`: the partition and the embedding matrix with the support condition.
 * `CLCA.comp`, `CLCA.comp_structure`, `CLCA.comp_isStiefel`: Lemma 6.
 * `CLCA.AbstractsMixture`: the high-level mixture is the abstraction of the low-level one
@@ -37,72 +39,58 @@ open Matrix Polynomial
 
 /-- **Equation (1).** The matrix `V ∈ ℝ^{ℓ×h}` lies on the **Stiefel manifold** `St(ℓ, h)`: its
 columns are orthonormal, `Vᵀ V = I_h`. For an embedding `V` of a CLCA this is the semantic
-embedding principle: abstracting an embedded state gives it back. -/
-def IsStiefel {ℓ h : ℕ} (V : Matrix (Fin ℓ) (Fin h) ℝ) : Prop := Vᵀ * V = 1
+embedding principle: abstracting an embedded state gives it back. The definition and its basic
+facts are shared with the other formalizations: this is `LeanInterp.IsStiefel`. -/
+abbrev IsStiefel {ℓ h : ℕ} (V : Matrix (Fin ℓ) (Fin h) ℝ) : Prop := LeanInterp.IsStiefel V
 
 namespace IsStiefel
+
+/-! The basic facts about Stiefel matrices are proved once, in `LeanInterp.IsStiefel`. We
+restate them for `AbstractionNetworks.IsStiefel`, so that they keep their names and field
+notation. -/
 
 variable {ℓ m h : ℕ}
 
 /-- The semantic embedding principle on vectors: `Vᵀ (V y) = y`. -/
 theorem transpose_mulVec_mulVec {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V)
-    (y : Fin h → ℝ) : Vᵀ *ᵥ (V *ᵥ y) = y := by
-  rw [mulVec_mulVec, hV, one_mulVec]
+    (y : Fin h → ℝ) : Vᵀ *ᵥ (V *ᵥ y) = y :=
+  LeanInterp.IsStiefel.transpose_mulVec_mulVec hV y
 
 /-- A Stiefel embedding is injective. -/
 theorem mulVec_injective {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V) :
-    Function.Injective (V *ᵥ ·) := fun y z hyz ↦ by
-  simpa [hV.transpose_mulVec_mulVec] using congrArg (Vᵀ *ᵥ ·) hyz
+    Function.Injective (V *ᵥ ·) :=
+  LeanInterp.IsStiefel.mulVec_injective hV
 
 /-- Stiefel matrices compose: if `V₁ ∈ St(ℓ, m)` and `V₂ ∈ St(m, h)` then `V₁ V₂ ∈ St(ℓ, h)`. -/
 theorem mul {V₁ : Matrix (Fin ℓ) (Fin m) ℝ} {V₂ : Matrix (Fin m) (Fin h) ℝ}
-    (h₁ : IsStiefel V₁) (h₂ : IsStiefel V₂) : IsStiefel (V₁ * V₂) := by
-  unfold IsStiefel at *
-  rw [transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc V₁ᵀ, h₁, Matrix.one_mul, h₂]
+    (h₁ : IsStiefel V₁) (h₂ : IsStiefel V₂) : IsStiefel (V₁ * V₂) :=
+  LeanInterp.IsStiefel.mul h₁ h₂
 
 /-- The identity is a Stiefel matrix. -/
-theorem one : IsStiefel (1 : Matrix (Fin h) (Fin h) ℝ) := by
-  simp [IsStiefel]
+theorem one : IsStiefel (1 : Matrix (Fin h) (Fin h) ℝ) := LeanInterp.IsStiefel.one
+
+/-- A Stiefel matrix `V ∈ St(ℓ, h)` has at least as many rows as columns: `h ≤ ℓ`. -/
+theorem le {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V) : h ≤ ℓ := LeanInterp.IsStiefel.le hV
+
+/-- **Abstracting an embedded vector gives it back** for a Stiefel embedding: `Vᵀ (V y) = y`. -/
+theorem toEuclideanLin_transpose_apply {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V)
+    (y : EuclideanSpace ℝ (Fin h)) : toEuclideanLin Vᵀ (toEuclideanLin V y) = y :=
+  LeanInterp.IsStiefel.toEuclideanLin_transpose_apply hV y
+
+/-- **A Stiefel embedding keeps lengths:** `‖V y‖ = ‖y‖` when `Vᵀ V = I`. -/
+theorem norm_toEuclideanLin {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V)
+    (y : EuclideanSpace ℝ (Fin h)) : ‖toEuclideanLin V y‖ = ‖y‖ :=
+  LeanInterp.IsStiefel.norm_toEuclideanLin hV y
 
 end IsStiefel
 
-/-! ## Matrices as maps of Euclidean spaces -/
+/-- The map of a product of matrices is the composite of their maps
+(`LeanInterp.toEuclideanLin_mul_apply`). -/
+alias toEuclideanLin_mul_apply := LeanInterp.toEuclideanLin_mul_apply
 
-section EuclideanMaps
-
-variable {ℓ m h : ℕ}
-
-/-- The map of a product of matrices is the composite of their maps. -/
-theorem toEuclideanLin_mul_apply (A : Matrix (Fin ℓ) (Fin m) ℝ) (B : Matrix (Fin m) (Fin h) ℝ)
-    (y : EuclideanSpace ℝ (Fin h)) :
-    toEuclideanLin (A * B) y = toEuclideanLin A (toEuclideanLin B y) := by
-  apply WithLp.ofLp_injective 2
-  simp [Matrix.ofLp_toLpLin, Matrix.mulVec_mulVec]
-
-/-- The transpose of a real matrix is the adjoint of its map between Euclidean spaces:
-`⟪y, Vᵀ x⟫ = ⟪V y, x⟫`. -/
-theorem inner_toEuclideanLin_transpose (V : Matrix (Fin ℓ) (Fin h) ℝ)
-    (y : EuclideanSpace ℝ (Fin h)) (x : EuclideanSpace ℝ (Fin ℓ)) :
-    inner ℝ y (toEuclideanLin Vᵀ x) = inner ℝ (toEuclideanLin V y) x := by
-  rw [← conjTranspose_eq_transpose_of_trivial, toEuclideanLin_conjTranspose_eq_adjoint,
-    LinearMap.adjoint_inner_right]
-
-/-- **Abstracting an embedded vector gives it back** for a Stiefel embedding: `Vᵀ (V y) = y`. -/
-theorem IsStiefel.toEuclideanLin_transpose_apply {V : Matrix (Fin ℓ) (Fin h) ℝ}
-    (hV : IsStiefel V) (y : EuclideanSpace ℝ (Fin h)) :
-    toEuclideanLin Vᵀ (toEuclideanLin V y) = y := by
-  apply WithLp.ofLp_injective 2
-  simp [Matrix.ofLp_toLpLin, hV.transpose_mulVec_mulVec]
-
-/-- **A Stiefel embedding keeps lengths:** `‖V y‖ = ‖y‖` when `Vᵀ V = I`. -/
-theorem IsStiefel.norm_toEuclideanLin {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V)
-    (y : EuclideanSpace ℝ (Fin h)) : ‖toEuclideanLin V y‖ = ‖y‖ := by
-  have hsq : ‖toEuclideanLin V y‖ ^ 2 = ‖y‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
-      ← inner_toEuclideanLin_transpose, hV.toEuclideanLin_transpose_apply]
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hsq
-
-end EuclideanMaps
+/-- The transpose of a real matrix is the adjoint of its map between Euclidean spaces
+(`LeanInterp.inner_toEuclideanLin_transpose`). -/
+alias inner_toEuclideanLin_transpose := LeanInterp.inner_toEuclideanLin_transpose
 
 /-- A **constructive linear causal abstraction** (CLCA) from a model with `ℓ` variables to a model
 with `h` variables (Section 4). The partition `cell` is the structural map `Bᵀ`: every low-level
@@ -217,14 +205,6 @@ theorem charpoly_conj_stiefel {di dj : ℕ} {V : Matrix (Fin di) (Fin dj) ℝ} (
   have h := charpoly_mul_comm' (V * C) Vᵀ
   simp only [Fintype.card_fin] at h
   rw [h, ← Matrix.mul_assoc, hV, Matrix.one_mul]
-
-/-- A Stiefel matrix `V ∈ St(ℓ, h)` has at least as many rows as columns: `h ≤ ℓ`. -/
-theorem IsStiefel.le {ℓ h : ℕ} {V : Matrix (Fin ℓ) (Fin h) ℝ} (hV : IsStiefel V) : h ≤ ℓ := by
-  have h1 : (Vᵀ * V).rank = h := by rw [hV, rank_one, Fintype.card_fin]
-  have h2 := Matrix.rank_mul_le_right Vᵀ V
-  have h3 := Matrix.rank_le_card_height V
-  simp only [Fintype.card_fin] at h3
-  omega
 
 /-- The eigenvalues of a symmetric matrix in decreasing order, `λ↓_0 ≥ λ↓_1 ≥ …`. -/
 noncomputable def sortedEigenvalues {d : ℕ} {C : Matrix (Fin d) (Fin d) ℝ} (hC : C.IsHermitian) :

@@ -131,7 +131,7 @@ end IsStrictlyRelevant
 `(V P)ᵀ (V P) = Pᵀ P`. -/
 theorem isStiefel_mul_iff {ℓ m h : ℕ} {V : Matrix (Fin ℓ) (Fin m) ℝ} (hV : IsStiefel V)
     (P : Matrix (Fin m) (Fin h) ℝ) : IsStiefel (V * P) ↔ IsStiefel P := by
-  unfold IsStiefel
+  unfold IsStiefel LeanInterp.IsStiefel
   rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Vᵀ, hV, Matrix.one_mul]
 
 /-! ## The order of Equation (11) and its covers -/

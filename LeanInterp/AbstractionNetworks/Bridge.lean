@@ -12,7 +12,11 @@ entries respect a partition. The paper defines CLCA between mixture causal model
 **laws**: the high-level Gaussian mixture is the pushforward of the low-level one by `Vᵀ`
 (`CLCA.AbstractsMixture`). Zhu, Garrido Mejia and Janzing study the abstraction of a linear SCM
 `x = A x + n` by a linear map `P` through **structural equations**: the macro model is
-`x̄ = Ā x̄ + n̄` with the macro noise of their Equation (3).
+`x̄ = Ā x̄ + n̄` with the macro noise of their Equation (3). Both use the shared linear model
+`LeanInterp.LinearSCM` and the shared Stiefel matrices `LeanInterp.IsStiefel`. The structural
+condition below is the shared commuting condition `LeanInterp.LinearSCM.Commutes` for `P = Vᵀ`
+(`structurallyCommutes_iff_commutes`). The bridges to Geiger et al.'s causal models are in
+`LeanInterp/Bridges/CausalModels*.lean`.
 
 We connect the two.
 
@@ -35,7 +39,8 @@ We connect the two.
 ## Main declarations
 
 * `CLCA.abstract_surjective`, `CLCA.abstractLin`.
-* `CLCA.StructurallyCommutes`, `CLCA.macroNoise_eq_abstract`.
+* `CLCA.StructurallyCommutes`, `CLCA.structurallyCommutes_iff_commutes`,
+  `CLCA.macroNoise_eq_abstract`.
 * `isSolution_iff`, `CLCA.abstract_solution`, `CLCA.abstractsMixture_solution`.
 * `ReversedChain.abstractsMixture`, `ReversedChain.interventions_differ`,
   `ReversedChain.not_structurallyCommutes`.
@@ -58,7 +63,7 @@ def abstractLin : (Fin ℓ → ℝ) →ₗ[ℝ] (Fin h → ℝ) := Matrix.toLin'
 /-- **The CLCA abstraction is onto.** With a Stiefel embedding, `Vᵀ (V y) = y`. This is the
 full-rank condition that Zhu et al. impose on the aggregation map `P` in Section 5. -/
 theorem abstract_surjective (hα : IsStiefel α.embedding) : Function.Surjective α.abstract :=
-  fun y ↦ ⟨α.embedding *ᵥ y, hα.transpose_mulVec_mulVec y⟩
+  LeanInterp.IsStiefel.transpose_mulVec_surjective hα
 
 /-- The **structural commuting condition** `Vᵀ A = Ā Vᵀ` between a low-level linear SCM
 `x = A x + n` and a high-level one `x̄ = Ā x̄ + n̄`. -/
@@ -66,39 +71,33 @@ def StructurallyCommutes (A : Matrix (Fin ℓ) (Fin ℓ) ℝ) (Abar : Matrix (Fi
     Prop :=
   α.embeddingᵀ * A = Abar * α.embeddingᵀ
 
+/-- The structural commuting condition is the shared commuting condition
+`LeanInterp.LinearSCM.Commutes` for the abstraction map `Vᵀ` and the matrix models of `A` and
+`Ā`. -/
+theorem structurallyCommutes_iff_commutes {A : Matrix (Fin ℓ) (Fin ℓ) ℝ}
+    {Abar : Matrix (Fin h) (Fin h) ℝ} :
+    α.StructurallyCommutes A Abar ↔
+      LeanInterp.LinearSCM.Commutes α.abstractLin (LeanInterp.LinearSCM.ofMatrix A)
+        (LeanInterp.LinearSCM.ofMatrix Abar) :=
+  (LeanInterp.LinearSCM.commutes_ofMatrix_iff _ A Abar).symm
+
 /-- **Zhu et al.'s canonical macro noise is the CLCA abstraction of the noise.** Under the
 structural commuting condition, the macro noise `q(x, n) = (P A - Ā P) x + P n` of their
-Equation (3), with `P = Vᵀ`, is `Vᵀ n`. -/
+Equation (3), with `P = Vᵀ`, is `Vᵀ n`. This is `Linear.macroNoise_eq_of_commutes` for `P = Vᵀ`. -/
 theorem macroNoise_eq_abstract {A : Matrix (Fin ℓ) (Fin ℓ) ℝ} {Abar : Matrix (Fin h) (Fin h) ℝ}
     (hc : α.StructurallyCommutes A Abar) (x n : Fin ℓ → ℝ) :
-    Linear.macroNoise (Matrix.toLin' A) α.abstractLin (Matrix.toLin' Abar) x n = α.abstract n := by
-  rw [Linear.macroNoise_apply]
-  simp only [abstractLin_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply, abstract,
-    mulVec_mulVec]
-  rw [hc]
-  simp
+    Linear.macroNoise (Matrix.toLin' A) α.abstractLin (Matrix.toLin' Abar) x n = α.abstract n :=
+  Linear.macroNoise_eq_of_commutes (α.structurallyCommutes_iff_commutes.1 hc) x n
 
 end CLCA
 
 /-- The solutions of the linear SCM `x = A x + n` of Zhu et al.: when `I - A` is invertible, `x`
-solves the model for the noise `n` exactly when `x = (I - A)⁻¹ n`. -/
+solves the model for the noise `n` exactly when `x = (I - A)⁻¹ n`. This is the shared
+`LeanInterp.LinearSCM.isSolution_ofMatrix_iff`. -/
 theorem isSolution_iff {ℓ : ℕ} {A : Matrix (Fin ℓ) (Fin ℓ) ℝ} (hA : IsUnit (1 - A).det)
     (n x : Fin ℓ → ℝ) :
-    (Linear.linearSCM (Matrix.toLin' A)).IsSolution n x ↔ x = (1 - A)⁻¹ *ᵥ n := by
-  change x = A *ᵥ x + n ↔ _
-  constructor
-  · intro hx
-    have h1 : (1 - A) *ᵥ x = n := by
-      rw [sub_mulVec, one_mulVec]
-      nth_rewrite 1 [hx]
-      abel
-    rw [← h1, mulVec_mulVec, nonsing_inv_mul _ hA, one_mulVec]
-  · intro hx
-    have h1 : (1 - A) *ᵥ x = n := by
-      rw [hx, mulVec_mulVec, mul_nonsing_inv _ hA, one_mulVec]
-    rw [sub_mulVec, one_mulVec] at h1
-    rw [← h1]
-    abel
+    (Linear.linearSCM (Matrix.toLin' A)).IsSolution n x ↔ x = (1 - A)⁻¹ *ᵥ n :=
+  LeanInterp.LinearSCM.isSolution_ofMatrix_iff hA n x
 
 namespace CLCA
 
@@ -111,15 +110,8 @@ the low-level model for the noise `n` gives the solution of the high-level model
 theorem abstract_solution {A : Matrix (Fin ℓ) (Fin ℓ) ℝ} {Abar : Matrix (Fin h) (Fin h) ℝ}
     (hc : α.StructurallyCommutes A Abar) (hA : IsUnit (1 - A).det)
     (hAbar : IsUnit (1 - Abar).det) :
-    α.embeddingᵀ * (1 - A)⁻¹ = (1 - Abar)⁻¹ * α.embeddingᵀ := by
-  have key : α.embeddingᵀ * (1 - A) = (1 - Abar) * α.embeddingᵀ := by
-    rw [Matrix.mul_sub, Matrix.sub_mul, ← hc, Matrix.mul_one, Matrix.one_mul]
-  calc α.embeddingᵀ * (1 - A)⁻¹
-      = (1 - Abar)⁻¹ * ((1 - Abar) * α.embeddingᵀ) * (1 - A)⁻¹ := by
-        rw [← Matrix.mul_assoc, nonsing_inv_mul _ hAbar, Matrix.one_mul]
-    _ = (1 - Abar)⁻¹ * α.embeddingᵀ * ((1 - A) * (1 - A)⁻¹) := by
-        rw [← key, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
-    _ = (1 - Abar)⁻¹ * α.embeddingᵀ := by rw [mul_nonsing_inv _ hA, Matrix.mul_one]
+    α.embeddingᵀ * (1 - A)⁻¹ = (1 - Abar)⁻¹ * α.embeddingᵀ :=
+  LeanInterp.LinearSCM.mul_inv_eq_of_commutes hc hA hAbar
 
 /-- **Structural CLCA implies the paper's CLCA on observational laws.** Let the low-level noise be
 a Gaussian mixture `χn`, and the high-level noise its CLCA abstraction `χn.map Vᵀ`. Under the

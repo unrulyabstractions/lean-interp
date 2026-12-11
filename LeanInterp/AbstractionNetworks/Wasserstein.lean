@@ -228,7 +228,7 @@ noncomputable def embedding : Matrix (Fin 2) (Fin 1) ℝ := !![3/5; 4/5]
 
 /-- The embedding is Stiefel. -/
 theorem embedding_isStiefel : IsStiefel embedding := by
-  unfold IsStiefel embedding
+  unfold IsStiefel LeanInterp.IsStiefel embedding
   ext i j
   fin_cases i; fin_cases j
   simp [Matrix.mul_apply, Fin.sum_univ_succ]
