@@ -1,3 +1,4 @@
+import LeanInterp.Common.Expectation
 import LeanInterp.CausalAbstraction.ExactTransformation
 import LeanInterp.CausalAbstraction.Recursive
 
@@ -42,28 +43,10 @@ universe u v u' v'
 variable {V : Type u} {Val : V → Type v} {V' : Type u'} {Val' : V' → Type v'}
   [∀ X, Nonempty (Val X)] [∀ X, Nonempty (Val' X)]
 
-/-- The statistic "expected value" of a real random variable `f` under the distribution `P`. -/
-noncomputable def expectation {ι : Type*} (P : PMF ι) (f : ι → ℝ) : ℝ :=
-  ∑' i, (P i).toReal * f i
-
-/-- The uniform distribution on a nonempty finite set. -/
-noncomputable def uniformPMF {ι : Type*} [DecidableEq ι] (s : Finset ι) (hs : s.Nonempty) : PMF ι :=
-  PMF.ofFinset (fun i ↦ if i ∈ s then (s.card : ENNReal)⁻¹ else 0) s
-    (by
-      rw [Finset.sum_congr rfl fun i hi ↦ ite_eq_left hi, Finset.sum_const, nsmul_eq_mul]
-      exact ENNReal.mul_inv_cancel (by simpa using hs.ne_empty) (by simp))
-    (fun i hi ↦ ite_eq_right hi)
-
-/-- The expectation under the uniform distribution on a finite set is the average. -/
-theorem expectation_uniformPMF {ι : Type*} [DecidableEq ι] (s : Finset ι) (hs : s.Nonempty)
-    (f : ι → ℝ) :
-    expectation (uniformPMF s hs) f = (∑ i ∈ s, f i) / s.card := by
-  unfold expectation
-  rw [tsum_eq_sum (s := s) fun i hi ↦ by simp [uniformPMF, PMF.ofFinset_apply, hi],
-    Finset.sum_div]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [uniformPMF, PMF.ofFinset_apply, ite_eq_left hi, ENNReal.toReal_inv, ENNReal.toReal_natCast]
-  field_simp
+/- The statistic "expected value" (`expectation`), the uniform distribution on a finite set
+(`uniformPMF`) and their two basic facts are shared with Zhu et al. and live in
+`LeanInterp/Common/Expectation.lean`. -/
+export LeanInterp (expectation uniformPMF expectation_uniformPMF expectation_eq_one)
 
 /-- **Equation (6).** The degree to which `M'` approximates `M`. For each intervention name `i`,
 solve `M` under `realize i`, translate the solution with `τ`, and compare it with the solution of
@@ -90,18 +73,6 @@ open Classical in
 setting, `0` otherwise. -/
 noncomputable def exactMatch (a : Option (TotalSetting Val')) (b : TotalSetting Val') : ℝ :=
   if a = some b then 1 else 0
-
-/-- The expectation of a random variable that is `1` on the support of `P` is `1`. -/
-theorem expectation_eq_one {ι : Type*} (P : PMF ι) (f : ι → ℝ) (hf : ∀ i ∈ P.support, f i = 1) :
-    expectation P f = 1 := by
-  have hterm : ∀ i, (P i).toReal * f i = (P i).toReal := by
-    intro i
-    by_cases hi : i ∈ P.support
-    · rw [hf i hi, mul_one]
-    · rw [(P.apply_eq_zero_iff i).2 hi]; simp
-  unfold expectation
-  simp_rw [hterm]
-  rw [← ENNReal.tsum_toReal_eq P.apply_ne_top, P.tsum_coe, ENNReal.toReal_one]
 
 /-- With unique solutions on both sides, Equation (3) says that `τ` sends the solution of `M_I` to
 the solution of `M'_{I'}`. -/

@@ -1,3 +1,9 @@
+import LeanInterp.Common.DStoch
+import LeanInterp.Common.Expectation
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
 /-!
 # Shared foundations
 
