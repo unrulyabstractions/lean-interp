@@ -20,7 +20,7 @@ appeared and that has at most `k` violations.
   `noNesting_of_fin`).
 * Sufficiency of (I) and (II) at every finite budget (`ctrIdentifiable_of_robust`).
 
-The other two directions are listed as open in `TheoremFive2Open`.
+The two necessity directions are in `NecessityTellTale.lean` and `FinIdentification.lean`.
 -/
 
 namespace LeanInterp.LearningInTheLimit

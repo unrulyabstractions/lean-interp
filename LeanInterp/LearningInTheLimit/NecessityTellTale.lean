@@ -121,20 +121,26 @@ theorem exists_limit_set [Countable X] {C : Set (Set X)} {g : Set X} (g0 : g.Non
 
 /-! ### The reduction to Angluin's theorem -/
 
-/-- `k` pairs that together mention every point of `L`, when `L` has at most `2k` points. Missing
-slots are filled with the point `y₀`. -/
-noncomputable def coverPairs (L : Finset X) (y₀ : X) (k : ℕ) : List (Sym2 X) :=
-  (List.range k).map fun i => s(L.toList.getD (2 * i) y₀, L.toList.getD (2 * i + 1) y₀)
+/-- Pairs that together mention every point of `L`: slot `i` holds the `2i`-th and `(2i+1)`-th
+points of `L`, and the last slot of an odd-sized `L` is completed with `y₀`. There are
+`⌈|L|/2⌉` pairs, so at most `k` when `|L| ≤ 2k`. No slot is empty, so no pair repeats one point
+(see `coverPairs_not_isDiag`). -/
+noncomputable def coverPairs (L : Finset X) (y₀ : X) : List (Sym2 X) :=
+  (List.range ((L.card + 1) / 2)).map fun i =>
+    s(L.toList.getD (2 * i) y₀, L.toList.getD (2 * i + 1) y₀)
 
-theorem length_coverPairs (L : Finset X) (y₀ : X) (k : ℕ) : (coverPairs L y₀ k).length = k := by
-  simp [coverPairs]
+/-- The number of covering pairs is at most `k` when `L` has at most `2k` points. -/
+theorem length_coverPairs_le {L : Finset X} {k : ℕ} (hL : L.card ≤ 2 * k) (y₀ : X) :
+    (coverPairs L y₀).length ≤ k := by
+  simp only [coverPairs, List.length_map, List.length_range]
+  omega
 
 /-- Every point of `L` appears in a pair of `coverPairs`. -/
-theorem subset_listPoints_coverPairs {L : Finset X} {k : ℕ} (hL : L.card ≤ 2 * k) (y₀ : X) :
-    (L : Set X) ⊆ listPoints (coverPairs L y₀ k) := by
+theorem subset_listPoints_coverPairs (L : Finset X) (y₀ : X) :
+    (L : Set X) ⊆ listPoints (coverPairs L y₀) := by
   intro x hx
   obtain ⟨j, hj, hjx⟩ := List.mem_iff_getElem.1 (Finset.mem_toList.2 hx)
-  have hjk : j < 2 * k := lt_of_lt_of_le (by simpa using hj) hL
+  have hjc : j < L.card := by simpa using hj
   refine ⟨s(L.toList.getD (2 * (j / 2)) y₀, L.toList.getD (2 * (j / 2) + 1) y₀), ?_, ?_⟩
   · exact List.mem_map.2 ⟨j / 2, List.mem_range.2 (by omega), rfl⟩
   · rcases Nat.even_or_odd j with ⟨r, hr⟩ | ⟨r, hr⟩
@@ -144,6 +150,24 @@ theorem subset_listPoints_coverPairs {L : Finset X} {k : ℕ} (hL : L.card ≤ 2
     · have : 2 * (j / 2) + 1 = j := by omega
       rw [this, List.getD_eq_getElem _ _ hj, hjx]
       exact Sym2.mem_mk_right _ _
+
+/-- The covering pairs are genuine two-point pairs when `L ⊆ g` and `y₀ ∉ g`. The paper's pairs
+have two distinct points, so the adversary stays inside the paper's model. -/
+theorem coverPairs_not_isDiag {L : Finset X} {g : Set X} {y₀ : X} (hLg : (L : Set X) ⊆ g)
+    (hy : y₀ ∉ g) : ∀ p ∈ coverPairs L y₀, ¬ p.IsDiag := by
+  intro p hp
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hp
+  have hi' : i < (L.card + 1) / 2 := List.mem_range.1 hi
+  have hlen : 2 * i < L.toList.length := by simp; omega
+  have hmem : L.toList[2 * i] ∈ L := Finset.mem_toList.1 (List.getElem_mem hlen)
+  rw [List.getD_eq_getElem _ _ hlen]
+  rintro (hd : L.toList[2 * i] = L.toList.getD (2 * i + 1) y₀)
+  by_cases h2 : 2 * i + 1 < L.toList.length
+  · rw [List.getD_eq_getElem _ _ h2] at hd
+    have := (L.nodup_toList).getElem_inj_iff.1 hd
+    omega
+  · rw [List.getD_eq_default _ _ (by omega)] at hd
+    exact hy (hd ▸ hLg hmem)
 
 /-- The stream of pairs `{eₙ, y₀}` after the covering pairs of `L`. -/
 def adversaryStream (τ : List (Sym2 X)) (y₀ : X) (e : ℕ → X) : ℕ → Sym2 X :=
@@ -158,30 +182,44 @@ theorem streamPrefix_adversaryStream (τ : List (Sym2 X)) (y₀ : X) (e : ℕ �
   simp only [streamPrefix, List.map_ofFn]
   rfl
 
+/-- Every pair of the adversary stream is a genuine two-point pair, when `L ⊆ g`, `y₀ ∉ g` and
+`e` lists points of `g`. The reduction below applies the identifier only to such streams. -/
+theorem adversaryStream_not_isDiag {L : Finset X} {g : Set X} {y₀ : X} {e : ℕ → X}
+    (hLg : (L : Set X) ⊆ g) (hy : y₀ ∉ g) (he : ∀ n, e n ∈ g) (t : ℕ) :
+    ¬ (adversaryStream (coverPairs L y₀) y₀ e t).IsDiag := by
+  unfold adversaryStream
+  by_cases ht : t < (coverPairs L y₀).length
+  · rw [prefixThen_of_lt ht]
+    exact coverPairs_not_isDiag hLg hy _ (List.getElem_mem ht)
+  · rw [prefixThen_of_ge (not_lt.1 ht)]
+    rintro (hd : e _ = y₀)
+    exact hy (hd ▸ he _)
+
 /-- The adversary stream is a `k`-corrupted contrastive presentation of `S ⊆ g` when `e` lists
 only points of `S` and `L` together with `e` covers `S`, and `y₀ ∉ g`. Only the first `k` pairs
 can be corrupt. -/
 theorem isCtrPresentation_adversaryStream {S : Set X} {L : Finset X} {k : ℕ} {y₀ : X}
     (hy : y₀ ∉ S) (hL : L.card ≤ 2 * k) {e : ℕ → X} (heS : ∀ n, e n ∈ S)
     (hcov : S ⊆ Set.range e ∪ L) :
-    IsCtrPresentation k S (adversaryStream (coverPairs L y₀ k) y₀ e) := by
+    IsCtrPresentation k S (adversaryStream (coverPairs L y₀) y₀ e) := by
   refine ⟨?_, fun x hx => ?_⟩
-  · have hsub : corruptTimes S (adversaryStream (coverPairs L y₀ k) y₀ e) ⊆
-        ↑(Finset.range k) := by
+  · have hsub : corruptTimes S (adversaryStream (coverPairs L y₀) y₀ e) ⊆
+        ↑(Finset.range (coverPairs L y₀).length) := by
       intro t ht
       simp only [Finset.coe_range, Set.mem_Iio]
       by_contra hno
       apply ht
-      rw [adversaryStream, prefixThen_of_ge (by rw [length_coverPairs]; omega)]
+      rw [adversaryStream, prefixThen_of_ge (not_lt.1 hno)]
       simp only [crosses_mk]
       exact ⟨fun _ => hy, fun _ => heS _⟩
     refine (Set.encard_le_encard hsub).trans ?_
     rw [Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
+    exact_mod_cast length_coverPairs_le hL y₀
   · rcases hcov hx with ⟨n, rfl⟩ | hxL
-    · refine ⟨(coverPairs L y₀ k).length + n, ?_⟩
+    · refine ⟨(coverPairs L y₀).length + n, ?_⟩
       rw [adversaryStream, prefixThen_of_ge (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
       exact Sym2.mem_mk_left _ _
-    · obtain ⟨p, hp, hxp⟩ := subset_listPoints_coverPairs hL y₀ hxL
+    · obtain ⟨p, hp, hxp⟩ := subset_listPoints_coverPairs L y₀ hxL
       obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.1 hp
       exact ⟨t, by rw [adversaryStream, prefixThen_of_lt ht]; exact hxp⟩
 
@@ -196,7 +234,7 @@ theorem false_of_approximants [Countable X] {C : Set (Set X)} (hC : ProperClass 
   classical
   obtain ⟨I, hI⟩ := hid
   obtain ⟨y₀, hy₀⟩ : gᶜ.Nonempty := Set.nonempty_compl.2 (hC g hg).2
-  let τ := coverPairs L y₀ k
+  let τ := coverPairs L y₀
   let J : Identifier X X := fun l => I (τ ++ l.map fun x => s(x, y₀))
   -- `J` identifies from texts every member that lies in `g`
   have hJ : ∀ S ∈ C, S ⊆ g → ∀ e : ℕ → X, (∀ n, e n ∈ S) → S ⊆ Set.range e ∪ L →

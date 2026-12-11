@@ -85,10 +85,12 @@ theorem exists_partners {h g : Set X} (h1 : h ≠ Set.univ) (h0 : h.Nonempty) (g
 def prefixThen {α : Type*} (L : List α) (Q : ℕ → α) : ℕ → α := fun t =>
   if h : t < L.length then L[t] else Q (t - L.length)
 
+/-- Inside the prefix, the stream reads the list. -/
 theorem prefixThen_of_lt {α : Type*} {L : List α} {Q : ℕ → α} {t : ℕ} (h : t < L.length) :
     prefixThen L Q t = L[t] := by
   simp [prefixThen, h]
 
+/-- After the prefix, the stream reads the tail, shifted by the prefix length. -/
 theorem prefixThen_of_ge {α : Type*} {L : List α} {Q : ℕ → α} {t : ℕ} (h : L.length ≤ t) :
     prefixThen L Q t = Q (t - L.length) := by
   simp [prefixThen, not_lt.2 h]

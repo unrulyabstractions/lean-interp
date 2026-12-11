@@ -15,7 +15,7 @@ infinitely many points.
 * `ctrIdentifiable_pair_iff`: Theorem 5.1(a), (i) iff (iii).
 * `exists_shared_iff`: Theorem 5.1(a), (ii) iff the negation of (iii).
 * `finCtrIdentifiable_pair_iff`: Theorem 5.1(b).
-* `evens_nonSingleton_pair`: the example after Theorem 5.1.
+* `evens_notOne_pair`: the example after Theorem 5.1.
 -/
 
 namespace LeanInterp.LearningInTheLimit

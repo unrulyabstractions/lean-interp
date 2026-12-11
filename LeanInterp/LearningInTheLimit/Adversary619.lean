@@ -40,6 +40,7 @@ def kpair2 (j : ℕ) : Sym2 Dom619 := s(((3 : Fin 6), j), ((2 : Fin 6), j))
 def IsAdv (B : ℕ) (p : Sym2 Dom619) : Prop :=
   (∃ i < B, p = cpair i) ∨ (∃ j, p = kpair1 j) ∨ (∃ j, p = kpair2 j)
 
+/-- Allowing more phases keeps a pair admissible. -/
 theorem IsAdv.mono {B B' : ℕ} {p : Sym2 Dom619} (h : IsAdv B p) (hB : B ≤ B') : IsAdv B' p := by
   rcases h with ⟨i, hi, rfl⟩ | h | h
   · exact Or.inl ⟨i, lt_of_lt_of_le hi hB, rfl⟩
@@ -70,6 +71,7 @@ def phaseStream (m j t : ℕ) : Sym2 Dom619 :=
   if t = 0 then cpair m
   else if (t - 1) % 2 = 0 then kpair1 (j + (t - 1) / 2) else kpair2 (j + (t - 1) / 2)
 
+/-- Every pair of phase `m` is admissible once `m + 1` phases are allowed. -/
 theorem isAdv_phaseStream (m j t : ℕ) : IsAdv (m + 1) (phaseStream m j t) := by
   unfold phaseStream
   split_ifs
@@ -77,14 +79,17 @@ theorem isAdv_phaseStream (m j t : ℕ) : IsAdv (m + 1) (phaseStream m j t) := b
   · exact Or.inr (Or.inl ⟨_, rfl⟩)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
 
+/-- Phase `m` opens with the pair `{c_m, z}`. -/
 theorem phaseStream_zero (m j : ℕ) : phaseStream m j 0 = cpair m := by simp [phaseStream]
 
+/-- The odd positions of a phase show the pairs `{α, β′}`, in order. -/
 theorem phaseStream_one (m j r : ℕ) : phaseStream m j (1 + 2 * r) = kpair1 (j + r) := by
   have h0 : ¬ (1 + 2 * r = 0) := by omega
   have h1 : (1 + 2 * r - 1) % 2 = 0 := by omega
   have h2 : (1 + 2 * r - 1) / 2 = r := by omega
   simp only [phaseStream, h0, h1, h2, ↓reduceIte]
 
+/-- The even positions of a phase show the pairs `{β, α′}`, in order. -/
 theorem phaseStream_two (m j r : ℕ) : phaseStream m j (2 + 2 * r) = kpair2 (j + r) := by
   have h0 : ¬ (2 + 2 * r = 0) := by omega
   have h1 : ¬ ((2 + 2 * r - 1) % 2 = 0) := by omega
@@ -99,6 +104,7 @@ theorem streamPrefix_getElem {α : Type*} (e : ℕ → α) (n i : ℕ) (h : i < 
 /-- Phase `m` with `k` rounds, rounds starting at index `j`: a finite block of pairs. -/
 def block (m j k : ℕ) : List (Sym2 Dom619) := streamPrefix (phaseStream m j) (1 + 2 * k)
 
+/-- A block of `k` rounds has `1 + 2k` pairs. -/
 @[simp] theorem length_block (m j k : ℕ) : (block m j k).length = 1 + 2 * k := by
   simp [block]
 
@@ -107,6 +113,7 @@ def build : ℕ → ℕ → List ℕ → List (Sym2 Dom619)
   | _, _, [] => []
   | m, j, k :: ks => block m j k ++ build (m + 1) (j + k) ks
 
+/-- Appending one more phase to the list of phase lengths appends its block to the stream. -/
 theorem build_snoc (m j : ℕ) (ks : List ℕ) (k : ℕ) :
     build m j (ks ++ [k]) = build m j ks ++ block (m + ks.length) (j + ks.sum) k := by
   induction ks generalizing m j with
@@ -130,6 +137,7 @@ theorem isAdv_of_mem_build {m j : ℕ} {ks : List ℕ} {p : Sym2 Dom619} (h : p 
       simp only [List.length_cons]
       omega
 
+/-- The opening pair `{c_i, z}` of every built phase `i`, with `m ≤ i < m + ks.length`, appears. -/
 theorem cpair_mem_build {m j : ℕ} {ks : List ℕ} {i : ℕ} (h1 : m ≤ i) (h2 : i < m + ks.length) :
     cpair i ∈ build m j ks := by
   induction ks generalizing m j with
@@ -144,6 +152,7 @@ theorem cpair_mem_build {m j : ℕ} {ks : List ℕ} {i : ℕ} (h1 : m ≤ i) (h2
     · right
       exact ih (by omega) (by simp at h2; omega)
 
+/-- The pair `{α_i, β′_i}` appears for every round index `i` with `j ≤ i < j + ks.sum`. -/
 theorem kpair1_mem_build {m j : ℕ} {ks : List ℕ} {i : ℕ} (h1 : j ≤ i) (h2 : i < j + ks.sum) :
     kpair1 i ∈ build m j ks := by
   induction ks generalizing m j with
@@ -159,6 +168,7 @@ theorem kpair1_mem_build {m j : ℕ} {ks : List ℕ} {i : ℕ} (h1 : j ≤ i) (h
     · right
       exact ih (by omega) (by simp at h2; omega)
 
+/-- The pair `{β_i, α′_i}` appears for every round index `i` with `j ≤ i < j + ks.sum`. -/
 theorem kpair2_mem_build {m j : ℕ} {ks : List ℕ} {i : ℕ} (h1 : j ≤ i) (h2 : i < j + ks.sum) :
     kpair2 i ∈ build m j ks := by
   induction ks generalizing m j with
@@ -180,10 +190,12 @@ theorem kpair2_mem_build {m j : ℕ} {ks : List ℕ} {i : ℕ} (h1 : j ≤ i) (h
 def glueStream (L : List (Sym2 Dom619)) (f : ℕ → Sym2 Dom619) (n : ℕ) : Sym2 Dom619 :=
   if h : n < L.length then L[n] else f (n - L.length)
 
+/-- Inside the finite prefix, the glued stream reads the prefix. -/
 theorem glueStream_of_lt {L : List (Sym2 Dom619)} {f : ℕ → Sym2 Dom619} {n : ℕ}
     (h : n < L.length) : glueStream L f n = L[n] := by
   simp [glueStream, h]
 
+/-- After the finite prefix, the glued stream reads the tail stream. -/
 theorem glueStream_add {L : List (Sym2 Dom619)} {f : ℕ → Sym2 Dom619} (t : ℕ) :
     glueStream L f (L.length + t) = f t := by
   simp [glueStream]

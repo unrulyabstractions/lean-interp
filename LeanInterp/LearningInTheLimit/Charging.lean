@@ -16,7 +16,7 @@ learner in the paper.
 
 * `viol g P n`: the number of violations of `g` among the first `n` pairs of `P`.
 * `charging`: Lemma 4.8 for a finite set `W` of defect points.
-* `eventually_le_viol`: the "consequently" part of Lemma 4.8.
+* `exists_forall_le_viol`: the "consequently" part of Lemma 4.8.
 * `charging_disjoint_holes`: Lemma 4.9.
 -/
 

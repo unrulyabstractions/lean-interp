@@ -20,8 +20,8 @@ distinct pairs that works for every target, exactly when this dimension is finit
 * `versionSpace C E`, `edgeClosure C E`: Definition 6.1.
 * `CtrGenerator.UniformWith G C d`: Definition 6.2 (uniform generation with `d` distinct pairs).
 * `Hollow C E`, `closureDim C`: Definition 6.3.
-* `closureDim_lt_top_iff`, `exists_uniformWith_succ`, `uniformWith_iff`: Theorem 6.4.
-* `disjointPair_closureDim_top`: Remark 6.5, the disjoint pair has infinite dimension.
+* `closureDim_lt_top_iff`, `closureGenerator_uniformWith`, `uniformWith_iff`: Theorem 6.4.
+* `closureDim_disjointPair` (in `Examples.lean`): Remark 6.5, the disjoint pair has infinite dimension.
 -/
 
 namespace LeanInterp.LearningInTheLimit

@@ -133,6 +133,7 @@ def hierH (k : ℕ) : Set ℕ := {n | n < 2 * k + 1 ∨ Even n}
 /-- The second hypothesis: the first `2k + 1` numbers together with the odd numbers. -/
 def hierG (k : ℕ) : Set ℕ := {n | n < 2 * k + 1 ∨ Odd n}
 
+/-- The two hierarchy supports cover the whole domain. -/
 theorem hierH_union_hierG (k : ℕ) : hierH k ∪ hierG k = Set.univ := by
   ext n
   simp only [hierH, hierG, Set.mem_union, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
@@ -140,6 +141,7 @@ theorem hierH_union_hierG (k : ℕ) : hierH k ∪ hierG k = Set.univ := by
   · exact Or.inl (Or.inr h)
   · exact Or.inr (Or.inr h)
 
+/-- The two hierarchy supports share exactly the first `2k + 1` points. -/
 theorem hierH_inter_hierG (k : ℕ) : hierH k ∩ hierG k = ↑(Finset.range (2 * k + 1)) := by
   ext n
   simp only [hierH, hierG, Set.mem_inter_iff, Set.mem_ofPred_eq, Finset.coe_range, Set.mem_Iio]
