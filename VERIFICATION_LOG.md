@@ -149,3 +149,12 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
   Common, notation notes in `LLMPolicy` docstring. UNVERIFIED for readability.
 - Known weak sanity checks: second half of `performance_difference_sanity` is circular; `trust_region_sanity` is loose.
 - Open: autoregressive realizability of the Gibbs distribution by a language model is not proved.
+
+## 2026-12-10 Reward hacking formalization (branch reward-hacking, main 9dda658 and follow-up)
+
+- WHAT: `LeanInterp/RewardHacking/*.lean`, `LeanInterp/Bridges/RewardHackingOccupancy.lean`, two STATUS files.
+- HOW: `verifier` agent re-ran `lake build` (18961 jobs, 0 errors), grepped for sorry/native_decide/axiom (none), ran `#print axioms` on 19 main theorems and scanned 506 declarations (only propext, Classical.choice, Quot.sound), resolved all 124 STATUS names, read every forked-agent file against the papers, and checked both claimed paper errors.
+- RESULT: VERIFIED for build, axioms, names, faithfulness of the proved rows, Skalse Theorem 2 counterexample (real one-state MDP), Karwowski Theorem 1 counterexample (in R only, hand-checked in an MDP by the verifier, not in Lean).
+- BROKEN, then fixed: `StopMaximizesWorstCase` was vacuous (unnormalized reward set). Now stated over `normalizedRewards`. Fix verified by build only; not re-verified by the verifier.
+- Known weaker items: `worstCase_eq_objective` is a per-step closed form; `IsRewardHacking` omits the r-correlation requirement; Proposition 3's added hypothesis has no Lean counterexample; no MDP-level sanity instance for `theorem1_mdp` or `theorem5_1_mdp`; 23 style warnings remain (8 show, 6 unused Fintype in Goodhart, 5 long lines, 4 flexible simp). UNVERIFIED: fork-written files by anyone other than the verifier.
+- Readability review (fresh reviewer, 4 files): 10 findings; vacuity, wrong names, year, docstring overclaims fixed. STATUS section order (1,3,5,6,7,2,4) not fixed.

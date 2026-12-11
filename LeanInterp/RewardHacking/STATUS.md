@@ -162,9 +162,9 @@ Files: `KarwowskiGeometry`, `KarwowskiAngle`, `KarwowskiStopping`, `KarwowskiReg
 | Theorem 1 for `θ > π/2` | `theorem1_fails_above_half_pi` | counterexample |
 | Slope criterion for a safe step | `exists_losing_reward_iff`, `no_loser_of_slope_ge` | proved |
 | Early stopping rule: return rises before the stop index, Goodhart is possible from it | `return_mono_before_stop`, `goodhart_possible_from_stop` | proved |
-| Corollary 1, the stop index maximizes the worst case | `StopMaximizesWorstCase` | stated, open |
+| Corollary 1, the stop index maximizes the worst case | `StopMaximizesWorstCase` | stated, open (over `normalizedRewards`; an earlier version without the norm was vacuous and was fixed) |
 | Proposition 3, slopes of steepest ascent decrease | `steepest_slope_antitone` | proved with an added hypothesis `0 ≤ ⟪t₀, R⟫` |
-| Proposition 4, worst-case value of a step is the regularized objective | `worstCase_eq_objective`, `isLeast_inner_rewardCone` | proved for `θ < π/2` |
+| Proposition 4, worst-case value of a step is the regularized objective | `worstCase_eq_objective`, `isLeast_inner_rewardCone` | proved for `θ < π/2`; the closed form per step, not the paper's iff between worst-case and objective maximizers |
 | Proposition 4, local maximum claim | none | not formalized |
 | Proposition 5 | none | not formalized, the paper's proof is informal |
 | Definitions 3 and 4, MCE and Boltzmann policies | none | out of scope |

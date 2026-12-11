@@ -24,8 +24,8 @@ Main declarations:
 * `inner_lt_of_angle_le`, `exists_angle_le_inner_neg`: the two halves, on unit vectors.
 * `exists_reward_decreasing_iff`: **Theorem 1** (Optimal Stopping), for `θ ≤ π/2`.
 * `theorem1_fails_above_half_pi`: the failure for `θ = π`.
-* `min_inner_cone`: the worst-case reward in the cone around `r₁` and its value, used for
-  Proposition 4 in `Karwowski.lean`.
+* `exists_rotation`, `exists_angle_le_inner_neg`: the rotation that builds the worst-case
+  reward, used by `KarwowskiRegularizer.lean` for Proposition 4.
 -/
 
 open InnerProductGeometry Real
