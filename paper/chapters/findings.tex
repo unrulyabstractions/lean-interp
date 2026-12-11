@@ -643,3 +643,12 @@ differences, and needs non-constant rewards. The formula of Proposition 4 needs 
   \lean{stdGrpo_not_proportional}
   \lean{loo_example}
 \end{counterexample}
+\begin{counterexample}[Gridworld example of value iteration]
+  Hedges and Rodr\'iguez Sakamoto, Example 5 and Figure 1, say one value-improvement step changes one cell of the gridworld.
+  We computed it with discount $\beta$ and reward $1$ at the corner.
+  The corner becomes $1+\beta$, the cell next to it becomes $\beta$, and every other cell stays $0$.
+  So two cells change, not one.
+  The text does not say that the corner is absorbing, and the claim holds if it is.
+  \lean{LeanInterp.ValueIterationOptics.gridworld_value_improvement}
+  \lean{LeanInterp.ValueIterationOptics.gridworld_corner_changes}
+\end{counterexample}

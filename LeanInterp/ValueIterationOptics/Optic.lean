@@ -10,18 +10,24 @@ works with **mixed optics** in `Optic_{Mark,Conv}`: the forward pass is a Markov
 is a morphism of the Kleisli category `Mark` of the probability monad, and the backward pass is
 an affine map on a convex set (Example 4).
 
+**Vocabulary.** A **costate** of an output type `Y` is a payoff function `k : Y → ℝ`. Closing an
+optic `X ⟶ Y` by `k` gives a payoff function on `X`: run forward, score the output with `k`, pass
+the score back, and average. We write `ℓ ; m` for `ℓ.comp m`: run `ℓ`, then `m`.
+
 **What we formalize.** We take the case the paper uses for every MDP, where the feedback
 objects are the real line. Then:
 
 * The forward pass is a morphism `X ⟶ Residual × Y` of `DStoch`, the Kleisli category of `PMF`
   from `Common.DStoch`. It also hands a **residual** to the backward pass.
 * The backward pass is, for each residual value `m`, an affine map `r ↦ c + w r` on `ℝ`. The
-  paper writes `g'(x, a)(r) = U(x, a) + β r`. A morphism `∆(M) ⊗ ℝ → ℝ` of `Conv` is the same as
-  a function from `M` to affine maps, extended by expectation. We store that function.
+  paper writes `g'(x, a)(r) = U(x, a) + β r`. The paper's backward pass takes a distribution over
+  residuals and a payoff. Because it must respect averaging, a single residual determines it, so
+  we store the per-residual affine map.
 
-**What we leave out.** The paper takes optics up to reparametrization of the residual (a coend).
-We do not quotient. We keep one representative and compare optics through their action on
-costates, which is what the paper uses. The monoidal structure of optics is not needed.
+**What we leave out.** In the paper, two optics are equal when they differ only in how they
+encode the residual. We do not identify them. We compare optics only through the payoff functions
+they produce (their costates), which is what the paper uses. We do not need the monoidal structure
+of optics.
 
 **Plain intuition.** An optic is a two-way street with a random forward pass. The forward pass
 turns an input into a random output and leaves a note (the residual). The backward pass reads
@@ -33,7 +39,8 @@ Main declarations:
 * `RealAffine`: the backward maps `r ↦ c + w r`, with composition.
 * `StochOptic`, `StochOptic.comp`, `StochOptic.id`, `StochOptic.pow`: optics and their
   composition.
-* `StochOptic.costate`: the continuation functor `K`. A value function is a costate.
+* `StochOptic.costate`: closing an optic by a payoff function (the paper's continuation functor
+  `K`). A value function is a costate.
 * `StochOptic.costate_comp`, `StochOptic.costate_id`, `StochOptic.costate_pow`: `K` is a functor.
 -/
 
@@ -78,7 +85,8 @@ theorem comp_apply (f g : RealAffine) (r : ℝ) : (f.comp g).apply r = f.apply (
 
 /-- **Affine maps commute with expectation.** On a finite type, the expected value of
 `c + w h` is `c + w` times the expected value of `h`, because the weights add up to `1`. This is
-the convexity (Eilenberg–Moore) structure that makes the backward pass a morphism of `Conv`. -/
+the convexity structure (averaging commutes with the map) that makes the backward pass a
+morphism of `Conv`. -/
 theorem expectation_apply {ι : Type*} [Finite ι] (P : PMF ι) (f : RealAffine) (h : ι → ℝ) :
     expectation P (fun i => f.apply (h i)) = f.apply (expectation P h) := by
   have hsum : expectation P (fun i => f.const + f.slope * h i)
@@ -105,7 +113,7 @@ theorem expectation_map {α β : Type*} [Finite α] [Finite β] (P : PMF α) (g 
 
 universe u
 
-/-- **A stochastic optic** `X ⟶ Y` with real feedback, an object of `Optic_{Mark,Conv}` in the
+/-- **A stochastic optic** `X ⟶ Y` with real feedback, a morphism of `Optic_{Mark,Conv}` in the
 case the paper uses (Section 4.3). The forward pass is a channel of `DStoch` that outputs a
 residual `m` together with the value `y`. The backward pass is an affine map for each residual.
 The residual set is finite, so that expectations are finite sums. -/
@@ -137,7 +145,9 @@ def id : StochOptic X X where
 /-- **Sequential composition of optics** (Section 3.1: "composition of optics works by taking
 the monoidal product of the residuals"). The forward pass of `ℓ` feeds the forward pass of `m`
 in `DStoch`, and the residual is the pair of residuals. The backward pass composes the affine
-maps, with `m`'s applied first. -/
+maps, with `m`'s applied first. The two orders differ on purpose: `StochOptic.comp` is
+diagrammatic (the left optic runs first), while `RealAffine.comp` is function composition (the
+right map acts first). So the backward pass runs in reverse. -/
 def comp (ℓ : StochOptic X Y) (m : StochOptic Y Z) : StochOptic X Z where
   Residual := ℓ.Residual × m.Residual
   finite_residual := by
@@ -159,8 +169,9 @@ theorem costate_id (k : X → ℝ) : (StochOptic.id : StochOptic X X).costate k 
   funext x
   simp [costate, id, expectation_pure]
 
-/-- **`K` is functorial** (Section 3.1: `K` is a representable functor, so it respects
-composition): `K(ℓ ; m)(k) = K(ℓ)(K(m)(k))`. The proof pushes the expectation through the two-stage
+/-- **`K` is functorial** (Section 3.1: `K` respects composition: scoring a composite
+equals scoring the second optic, then feeding that score into the first):
+`K(ℓ ; m)(k) = K(ℓ)(K(m)(k))`. The proof pushes the expectation through the two-stage
 forward pass and uses that the backward maps are affine. -/
 theorem costate_comp [Finite Y] [Finite Z] (ℓ : StochOptic X Y) (m : StochOptic Y Z) (k : Z → ℝ) :
     (ℓ.comp m).costate k = ℓ.costate (m.costate k) := by

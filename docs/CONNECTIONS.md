@@ -26,6 +26,7 @@ graph LR
   BTV["EnrichedLanguage<br/>(Bradley, Terilla, Vlassopoulos)"]
   LM["Transformer<br/>(Common.LanguageModel)"]
   RL["RLForLLM"]
+  VIO["ValueIterationOptics"]
   RH["RewardHacking"]
   HO["Homogenization<br/>(Rios-Sialer)"]
   GL["GradientLearning<br/>(Fong et al., Cruttwell et al.)"]
@@ -59,6 +60,8 @@ graph LR
   HO --- |HomogenizationEstimator| EX
   HO -.- |analogy| RH
   EX --- |ExternalTorchLean| RL
+  VIO --- |ValueIterationOptics bridges| RL
+  VIO --- EX
 ```
 
 ## What each bridge says
@@ -116,6 +119,9 @@ stream, and a softmax readout.
 | Statistical learning theory | Interchange intervention accuracy estimated from `n` samples is within `ε` of the truth except with probability `2 exp(-2 n ε²)`. | `ExternalSLT.lean` |
 | Stochastic approximation | Robbins-Siegmund convergence under Robbins-Monro step sizes, ported from Zhang's library. | `ExternalRLTheory.lean` |
 | TorchLean | Our value function is the fixed point of TorchLean's Bellman operator. TorchLean's terminal states are not finite MDPs. | `ExternalTorchLean.lean` |
+| Value iteration as optics, and TorchLean | Closing the backup optics of Hedges and Rodríguez Sakamoto gives TorchLean's `actionValue`, `bellmanPolicy` and `bellmanMax`, so the optic composites close to TorchLean's iterates. TorchLean's terminal pairs are optics with backward slope `0`. | `ValueIterationOpticsTorchLean.lean`, `...TorchLeanTerminal.lean` |
+| Value iteration as optics, and the text MDP | On the text MDP at discount `1`, Equation 6 of Bradley and Vigneaux makes `E[R]` a fixed point of the reward-free backup but not of the backup with reward. `N` rounds compute `E[R]`, and the forward pass is the iterated step channel. | `ValueIterationOpticsLLMPolicy.lean`, `...LLMPolicyChannel.lean` |
+| Value iteration as optics, and gradient-based learning | A concrete lens of `ValueIterationOptics` is a lens of `GradientLearning` over sets. | `ValueIterationOpticsGradientLens.lean` |
 
 ### Homogenization
 
@@ -146,8 +152,8 @@ inversions, almost surely.
 
 Two relations are analogies. The Bellman optics of `ValueIterationOptics` have a random forward pass
 like a Bayesian lens, but their backward pass is an affine map indexed by a residual, not a channel
-indexed by a prior. The gradient-learning lenses of Cruttwell et al. had not landed when we wrote
-this, and the relation is open.
+indexed by a prior. The stochastic optics are not lenses of `GradientLearning`, whose forward
+pass is deterministic. Only their deterministic part is bridged, and the rest is an analogy.
 
 ### Analogies we did not prove
 

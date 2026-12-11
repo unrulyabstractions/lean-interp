@@ -483,6 +483,80 @@ This is a check of hypotheses and not a convergence result for Q-learning.
 \lean{LeanInterp.ValueIterationOptics.harmonicStepSize_robbinsSiegmund}
 \lean{LeanInterp.ValueIterationOptics.harmonic_almostSupermartingale_example}
 
+\section{Links to other parts of the library}\label{sec:vio-links}
+
+\leanfiles{Bridges/ValueIterationOpticsTorchLean.lean, Bridges/ValueIterationOpticsTorchLeanTerminal.lean, Bridges/ValueIterationOpticsLLMPolicy.lean, Bridges/ValueIterationOpticsLLMPolicyChannel.lean, Bridges/ValueIterationOpticsGradientLens.lean}
+
+\paragraph{TorchLean.}
+TorchLean defines a discounted process with a Bellman operator for a deterministic policy and a Bellman optimality operator (\cref{ch:external}).
+Reading a finite process as a TorchLean process at any discount gives the same operators.
+
+\begin{theorem}[The optic composites are TorchLean's iterates]\label{thm:vio-torch}
+Closing the transition optic by $V$ gives TorchLean's action value.
+For a deterministic policy, closing the backup optic gives TorchLean's \texttt{bellmanPolicy}.
+The optimality operator is TorchLean's \texttt{bellmanMax}.
+Consequently the $n$-fold backup composite closes to the $n$-th iterate of \texttt{bellmanPolicy}, the greedy composite closes to the $n$-th iterate of \texttt{bellmanMax}, and these iterates converge to $\Val^p$ and $\Val^{*}$.
+\lean{LeanInterp.Bridges.costate_transitionOptic_eq_torch}
+\lean{LeanInterp.Bridges.costate_backupOptic_eq_bellmanPolicy}
+\lean{LeanInterp.Bridges.optimalityOperator_eq_bellmanMax}
+\lean{LeanInterp.Bridges.costate_pow_backupOptic_eq_iterate}
+\lean{LeanInterp.Bridges.costate_greedyChain_eq_iterate}
+\lean{LeanInterp.Bridges.tendsto_iterate_bellmanMax}
+\end{theorem}
+
+TorchLean also allows \textbf{terminal pairs}, where a step ends the episode and ignores the next-state value.
+A finite process cannot express this.
+An optic can: let the backward slope be $0$ at terminal pairs and $\disc$ elsewhere.
+If the rows of TorchLean's process are probability vectors at non-terminal pairs, closing this optic by $V$ gives TorchLean's action value at every pair.
+The composites then close to the iterates of \texttt{bellmanPolicy} and \texttt{bellmanMax} with terminal pairs included.
+Neither paper treats terminal states, so this construction is ours.
+\lean{LeanInterp.Bridges.costate_terminalTransitionOptic}
+\lean{LeanInterp.Bridges.costate_terminalGreedyChain}
+\lean{LeanInterp.Bridges.terminalChain_sanity}
+
+\paragraph{Language models as policies.}
+A language model of Bradley and Vigneaux is a policy in a text process whose states are texts (\cref{ch:rl-for-llm}).
+We use the discount $\disc=1$, since text generation ends after at most $N$ symbols.
+Equation 6 of Bradley and Vigneaux says $\E_x[R]=\sum_c p(c\given x)\,\E_{xc}[R]$.
+
+\begin{proposition}[Equation 6 and the backup optic]\label{prop:vio-text}
+The expected reward $\E[R]$ of the output is a fixed point of the backup optic of the reward-free process, at every text.
+It is \emph{not} a fixed point of the backup of the process that pays $R$: that backup sends $\E[R]$ to $\E[R]+r_\pi$.
+The two conventions differ at terminal texts.
+Equation 6 gives $R(x)$ at a terminal text $x$, while the process pays $R$ on arrival and values terminal texts at $0$.
+The episodic value, which equals $\E[R]$ off terminal texts and $0$ on them, is a fixed point of the backup with reward.
+\lean{TextMagnitude.costate_textBackupOptic}
+\lean{TextMagnitude.costate_rewardFreeBackupOptic_outputExpectation}
+\lean{TextMagnitude.costate_textBackupOptic_outputExpectation}
+\lean{TextMagnitude.costate_textBackupOptic_episodeValue}
+\end{proposition}
+
+\begin{theorem}[Value iteration computes the expected output reward]\label{thm:vio-text}
+For $n\ge N$, the $n$-fold backup composite closed by $0$ equals $\E_{y\sim\pi(\cdot\given x)}[R(y)]$ at every non-terminal prompt $x$, and equals $0$ at terminal texts.
+The $n$-fold reward-free composite closed by $R$ equals $\E[R]$ at every text.
+\lean{TextMagnitude.costate_pow_textBackupOptic_eq_outputExpectation}
+\lean{TextMagnitude.costate_pow_rewardFreeBackupOptic}
+\end{theorem}
+
+The forward pass has its own meaning.
+Forgetting the residual turns an optic into a channel, and this is functorial.
+The forward channel of the $n$-fold text backup is the $n$-th power of the one-step text channel, and at $n=N$ it is the distribution on texts of Proposition 2.9 of Bradley and Vigneaux.
+So value iteration on the text process runs the generation channel forward and the reward back.
+\lean{LeanInterp.ValueIterationOptics.StochOptic.forwardKernel_comp}
+\lean{LeanInterp.ValueIterationOptics.StochOptic.forwardKernel_pow}
+\lean{TextMagnitude.forwardKernel_pow_textBackupOptic}
+\lean{TextMagnitude.forwardKernel_pow_textBackupOptic_cutoff}
+
+\paragraph{Gradient-based learning.}
+A concrete lens of this chapter is a morphism of the category of lenses of a cartesian category in the chapter on gradient-based learning, with the category taken to be sets.
+Composition and identities agree.
+So the deterministic Bellman backup is a composite in the category that the backpropagation functor lands in.
+\lean{LeanInterp.Bridges.toGradientLens}
+\lean{LeanInterp.Bridges.toGradientLens_comp}
+The stochastic optics of this chapter are not morphisms of that category, because their forward pass is random and their feedback is an affine real map.
+The lenses of Bayesian updating have a Bayesian inversion as backward pass.
+We list both as analogies that we did not prove.
+
 \section{Hypotheses we added, one inconsistency, and what is open}\label{sec:vio-closing}
 
 \paragraph{Hypotheses we added.}

@@ -5,7 +5,7 @@ import LeanInterp.ValueIterationOptics.Optimality
 
 Hedges and Rodríguez Sakamoto, *Value Iteration is Optic Composition* (arXiv 2206.04547),
 Introduction and Section 4.3: value iteration "also converges to the optimal policy and value
-function". The paper cites Bertsekas and Sutton and Barto for the proof. We prove it for the
+function". The paper cites Bertsekas, and Sutton and Barto, for the proof. We prove it for the
 shared finite MDP, with the contraction principle of Mathlib.
 
 **Plain intuition.** One round of the optimality operator moves two guesses closer by the
@@ -15,6 +15,10 @@ converges to it. That fixed point is the optimal value `V*`. It lies above the v
 policy, and the greedy policy for `V*` attains it.
 
 Main declarations:
+
+From `Optimality.lean`: `actionValue M β V s a` is the look-ahead value `R(s,a) + β ∑ P V` of
+action `a`; `optimalityOperator` takes the maximum over `a`; `greedyPolicy` picks a maximizing
+action; `greedyChain n` composes `n` backup optics with greedy policies.
 
 * `contractingWith_optimalityOperator`: the optimality operator is a `β`-contraction.
 * `optimalValue`: its unique fixed point `V*`.
@@ -64,7 +68,8 @@ theorem abs_optimalityOperator_sub_le {β : ℝ} (hβ : 0 ≤ β) {V W : S → �
   constructor <;> linarith
 
 /-- **The optimality operator is a contraction** with factor the discount, for the supremum
-distance on value functions. -/
+distance on value functions. Mathlib states contraction factors as nonnegative reals, so the
+discount is converted with `Real.toNNReal`. -/
 theorem contractingWith_optimalityOperator :
     ContractingWith (Real.toNNReal M.discount) (optimalityOperator M M.discount) := by
   refine ⟨?_, LipschitzWith.of_dist_le_mul fun V W => ?_⟩
@@ -91,7 +96,8 @@ theorem eq_optimalValue_of_fixedPoint {w : S → ℝ}
   ContractingWith.fixedPoint_unique _ hw
 
 /-- **The optic composite with greedy policies converges to the optimal value** (Introduction
-and Section 4.3), from every starting guess. -/
+and Section 4.3), from every starting guess. By `costate_greedyChain`, the left side is the
+optimality operator applied `n` times to `V₀`, and the contraction principle gives convergence. -/
 theorem tendsto_greedyChain [DecidableEq A] (V₀ : S → ℝ) (s : S) :
     Tendsto (fun n => (greedyChain M M.discount V₀ n).costate V₀ s) atTop
       (nhds (optimalValue M s)) := by

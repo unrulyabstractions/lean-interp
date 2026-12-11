@@ -14,15 +14,18 @@ function (a costate) gives one step of value improvement.
 * The **transition optic** `λ : (S × A) ⟶ S`. Forward pass: from `(s, a)` sample the next
   state `s'` and remember `(s, a)` as the residual. Backward pass: `r ↦ U(s, a) + β r`. The
   paper writes `g'(x, a)(r) = U(x, a) + β r`.
-* The **policy optic** `π : S ⟶ (S × A)`. Forward pass: from `s` sample `a ∼ π(- | s)` and
+* The **policy optic** `policyOptic π : S ⟶ (S × A)` (the paper's `π`). Forward pass:
+  from `s` sample `a ∼ π(- | s)` and
   remember `s`. Backward pass: the identity on payoffs (the paper's `p₂`).
 
-The discount `β` is an explicit argument. Section 4.3 has `β ∈ (0, 1)`. The text MDP of the
-bridge to language models needs `β = 1`, with a finite horizon instead.
+The discount `β` is an explicit argument. We write `β` (the paper's letter) for what
+`Common.MDP` calls `γ`. Section 4.3 has `β ∈ (0, 1)`. No theorem of this file needs a bound on
+`β`, so another part of this library can use `β = 1` on episodes that end.
 
 Main declarations:
 
-* `transKernel`, `policyKernel`: the real-valued rows of an MDP and a policy as `PMF`s.
+* `transKernel`, `policyKernel`: the transition and policy probabilities repackaged as Lean
+  probability distributions (`PMF`).
 * `transitionOptic`, `policyOptic`, `backupOptic`: `λ`, `π` and `π ; λ`.
 * `costate_transitionOptic`: closing `λ` by `V` gives the action value `q(s, a)`.
 * `bellmanOperator`: the Bellman operator `V ↦ ∑ₐ π(a | s) (r + β ∑ P V)`, equation (6).
@@ -121,7 +124,8 @@ def bellmanOperator (M : FiniteMDP S A) (π : StationaryPolicy S A) (β : ℝ) (
     S → ℝ :=
   fun s => ∑ a, π.prob s a * (M.reward s a + β * ∑ s', M.trans s a s' * V s')
 
-/-- **The Bellman backup is an optic** (Sections 4 and 4.3, and Section 5 of the second paper,
+/-- **The Bellman backup is an optic** (Sections 4 and 4.3 of the first paper; Section 5 of
+Hedges and Rodríguez Sakamoto, *Reinforcement Learning in Categorical Cybernetics*, writes it as
 `𝔅_π = K(ℓ_π)`). Closing the optic `π ; λ` by a value function `V` gives exactly the Bellman
 operator of the policy applied to `V`. -/
 theorem costate_backupOptic (M : FiniteMDP S A) (π : StationaryPolicy S A) (β : ℝ)
@@ -137,7 +141,8 @@ variable [DecidableEq S]
 
 omit [DecidableEq S] in
 /-- **The Bellman operator in kernel form**: `𝔅_π V = r_π + β K_π V`, with `K_π` the state
-kernel and `r_π` the expected reward of `Common.MDP`. So the optic computes the same affine
+transition matrix under `π` (`M.stateKernel π`; not the functor `K`) and
+`r_π` the expected reward of `Common.MDP`. So the optic computes the same affine
 map as the shared MDP library. -/
 theorem bellmanOperator_eq_kernel_form (M : FiniteMDP S A) (π : StationaryPolicy S A) (β : ℝ)
     (V : S → ℝ) (s : S) :

@@ -87,3 +87,15 @@ a different answer from the printed one under the paper's own rules.
 * Analogies only: the off-policy behaviour and target policies of HS2 Example 2.2 and Section 6,
   and the cotangent-vector reading of `S × A × ℝ` in HS2 Section 5.1. The papers give them no
   precise statement.
+
+## Shared code and bridges
+
+* Uses `Common.MDP` (`FiniteMDP`, `value`, `stateKernel`) and `Common.DStoch` (the probability
+  monad). No MDP is redefined.
+* Bridges, all in `LeanInterp/Bridges/`, with their rows in `Bridges/STATUS.md`:
+  `ValueIterationOpticsTorchLean` and `...TorchLeanTerminal` (optic composites close to TorchLean's
+  Bellman operators), `ValueIterationOpticsLLMPolicy` and `...LLMPolicyChannel` (text MDP and
+  Bradley and Vigneaux's Equation 6), `ValueIterationOpticsGradientLens` (concrete lenses are
+  `GradientLearning` lenses).
+* Analogies, not proved: stochastic optics against `GradientLearning` lenses and against Bayesian
+  lenses. Their backward passes differ in kind.
