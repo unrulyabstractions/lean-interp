@@ -208,6 +208,12 @@ theorem eq_point_of_subsingleton [Subsingleton S] (μ : FinDist S) (s : S) : μ 
 noncomputable def expect (μ : FinDist S) (v : S → ℝ) : ℝ :=
   μ.weight.sum fun s p => p * v s
 
+/-- **On a finite type** the expectation is the finite sum `∑ₛ μ(s) v(s)`. -/
+theorem expect_fintype [Fintype S] (μ : FinDist S) (v : S → ℝ) :
+    μ.expect v = ∑ s, μ s * v s := by
+  unfold expect
+  exact Finsupp.sum_fintype _ _ (fun _ => zero_mul _)
+
 /-- **Change of variables.** `E_{f_*μ}[v] = E_μ[v ∘ f]`. -/
 theorem expect_map (f : S → T) (μ : FinDist S) (v : T → ℝ) :
     (μ.map f).expect v = μ.expect (v ∘ f) := by
