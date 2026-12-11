@@ -11,6 +11,7 @@ Lean 4 formalizations of the theory of mechanistic interpretability, built on Ma
 | Bradley and Vigneaux, *The Magnitude of Categories of Texts Enriched by Language Models* (arXiv:2501.06662) | `TextMagnitude` | `LeanInterp/TextMagnitude.lean` |
 | Rios-Sialer, *Category-Theoretic Wanderings into Interpretability* (2025), sections 5 to 7 | `Wanderings` | `LeanInterp/Wanderings.lean` |
 | Standard RL-for-LLM theory (no single paper): Gibbs variational principle, DPO, policy gradients, GRPO, bridged to Bradley and Vigneaux's language model | `RLForLLM` | `LeanInterp/RLForLLM.lean` |
+| Skalse et al., *Defining and Characterizing Reward Hacking* (arXiv:2209.13085), Karwowski et al., Zhuang and Hadfield-Menell, Laidlaw et al., Manheim and Garrabrant, Everitt et al., Gao et al. (seven papers on reward hacking and Goodhart's law) | `RewardHacking` | `LeanInterp/RewardHacking.lean` |
 
 Each paper has a `STATUS.md` in its folder. It maps every definition and result of the paper to its Lean name and says whether the result is proved.
 

@@ -1,5 +1,6 @@
 import LeanInterp.RewardHacking.Impossibility
 import LeanInterp.RewardHacking.FinitePolicySets
+import LeanInterp.RewardHacking.Skalse
 
 /-!
 # Sanity checks for the Skalse et al. results
@@ -128,17 +129,86 @@ theorem two_policies_counterexample :
     ∀ ℓ₂ : ℝ × ℝ →ₗ[ℝ] ℝ, ¬ Trivial (fun x => ℓ₂ x) twoPolicies →
       Unhackable (fun x => sndReward x) (fun x => ℓ₂ x) twoPolicies →
       Equivalent (fun x => sndReward x) (fun x => ℓ₂ x) twoPolicies := by
-  refine ⟨by simp [twoPolicies], by simp [twoPolicies], by simp [twoPolicies], by simp, ?_⟩
-  intro ℓ₂ hnt hu
-  have hne : ℓ₂ (2, 0) ≠ ℓ₂ (0, 2) := fun h => hnt (by
-    intro a ha b hb
-    simp only [twoPolicies, mem_insert_iff, mem_singleton_iff] at ha hb
-    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp [h])
-  have hlt : ℓ₂ (2, 0) < ℓ₂ (0, 2) := by
-    refine lt_of_le_of_ne (not_lt.1 fun h => hu ⟨(2, 0), by simp [twoPolicies], (0, 2),
-      by simp [twoPolicies], by simp [sndReward], h⟩) hne
-  intro a ha b hb
-  simp only [twoPolicies, mem_insert_iff, mem_singleton_iff] at ha hb
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp [sndReward, hlt.le, hlt.not_ge]
+  refine ⟨by simp [twoPolicies], by simp [twoPolicies], by simp [twoPolicies], by simp,
+    fun ℓ₂ hnt hu => ?_⟩
+  exact equivalent_of_two_policies (p := ((2 : ℝ), (0 : ℝ))) (q := (0, 2))
+    (by simp [sndReward]) hnt hu
+
+/-! ### The failure of the printed Theorem 2 inside a real MDP -/
+
+open LeanInterp
+
+noncomputable section
+
+/-- A one-state MDP with two actions and discount `1/2`. Every action leaves the agent in the
+only state, so every policy can be told by its action probabilities alone. -/
+def oneStateMDP : FiniteMDP Unit (Fin 2) where
+  trans _ _ _ := 1
+  reward _ _ := 0
+  discount := 1 / 2
+  trans_nonneg _ _ _ := by norm_num
+  trans_sum _ _ := by simp
+  discount_nonneg := by norm_num
+  discount_lt_one := by norm_num
+
+/-- The deterministic policy that always takes action `i`. -/
+def alwaysTake (i : Fin 2) : StationaryPolicy Unit (Fin 2) where
+  prob _ a := if a = i then 1 else 0
+  prob_nonneg _ a := by split_ifs <;> norm_num
+  prob_sum _ := by simp
+
+/-- The agent starts in the only state. -/
+def startUnit : Unit → ℝ := fun _ => 1
+
+theorem startUnit_isProbabilityVector : IsProbabilityVector startUnit :=
+  ⟨fun _ => by norm_num [startUnit], by simp [startUnit]⟩
+
+/-- In the one-state MDP the state kernel of every policy is the identity matrix. -/
+theorem oneStateMDP_stateKernel (π : StationaryPolicy Unit (Fin 2)) :
+    oneStateMDP.stateKernel π = 1 := by
+  ext s s'
+  simp [FiniteMDP.stateKernel, oneStateMDP, π.prob_sum]
+
+/-- The policy `alwaysTake i` has occupancy `2` on action `i` and `0` on the other action. -/
+theorem occupancy_alwaysTake (i a : Fin 2) :
+    oneStateMDP.occupancy (alwaysTake i) startUnit () a = if a = i then 2 else 0 := by
+  have hdist : ∀ t, oneStateMDP.stateDistribution (alwaysTake i) startUnit t () = 1 := by
+    intro t
+    simp [FiniteMDP.stateDistribution, oneStateMDP_stateKernel, startUnit]
+  have hdisc : oneStateMDP.discount = 1 / 2 := rfl
+  simp only [FiniteMDP.occupancy, hdist, mul_one, hdisc]
+  rw [tsum_geometric_two]
+  simp [alwaysTake]
+
+/-- **The printed Theorem 2 fails inside a genuine MDP.** The MDP is `oneStateMDP`, a finite
+MDP with `|A| = 2 > 1` and all states reachable. The policy set `{always 0, always 1}` is
+finite and its two policies have different occupancy vectors, so the printed hypotheses hold.
+Take the reward `R₁` that pays `1` for action `1`. Every reward `R₂` that is non-trivial and
+unhackable with `R₁` on this set is equivalent to `R₁`. The paper claims such an `R₂` that is
+not equivalent. -/
+theorem printed_theorem2_fails_in_mdp :
+    ({alwaysTake 0, alwaysTake 1} : Set (StationaryPolicy Unit (Fin 2))).Finite ∧
+    oneStateMDP.occupancy (alwaysTake 0) startUnit ≠ oneStateMDP.occupancy (alwaysTake 1) startUnit ∧
+    ∀ R₂ : Unit → Fin 2 → ℝ,
+      ¬ Trivial (policyValue oneStateMDP startUnit R₂) {alwaysTake 0, alwaysTake 1} →
+      Unhackable (policyValue oneStateMDP startUnit (fun _ a => if a = 1 then 1 else 0))
+        (policyValue oneStateMDP startUnit R₂) {alwaysTake 0, alwaysTake 1} →
+      Equivalent (policyValue oneStateMDP startUnit (fun _ a => if a = 1 then 1 else 0))
+        (policyValue oneStateMDP startUnit R₂) {alwaysTake 0, alwaysTake 1} := by
+  have hval : ∀ (R : Unit → Fin 2 → ℝ) (i : Fin 2),
+      policyValue oneStateMDP startUnit R (alwaysTake i) = 2 * R () i := by
+    intro R i
+    rw [policyValue_eq_functional _ startUnit_isProbabilityVector, rewardFunctional_apply]
+    simp [occupancy_alwaysTake, Fin.sum_univ_two]
+    fin_cases i <;> simp [mul_comm]
+  refine ⟨by simp, ?_, fun R₂ hnt hu => ?_⟩
+  · intro h
+    have := congrFun (congrFun h ()) 0
+    simp [occupancy_alwaysTake] at this
+  · refine equivalent_of_two_policies (p := alwaysTake 0) (q := alwaysTake 1) ?_ hnt hu
+    rw [hval, hval]
+    norm_num
+
+end
 
 end RewardHacking

@@ -134,4 +134,64 @@ theorem not_unhackable_of_refinements_flip :
     ⟨?_, ?_, false, trivial, true, trivial, rfl, by simp⟩,
     false, trivial, true, trivial, by simp, by simp⟩ <;> simp
 
+/-! ### Transfer along a map of policies -/
+
+section Image
+
+variable {Q : Type*} (f : Q → P)
+
+/-- Hackability of value functions `J₁ ∘ f` and `J₂ ∘ f` on a set `S` of policies is
+hackability of `J₁` and `J₂` on the image `f '' S`. This moves statements about policies to
+statements about their occupancy vectors. -/
+theorem hackable_comp_iff {J₁ J₂ : P → ℝ} {S : Set Q} :
+    Hackable (J₁ ∘ f) (J₂ ∘ f) S ↔ Hackable J₁ J₂ (f '' S) := by
+  constructor
+  · rintro ⟨a, ha, b, hb, h₁, h₂⟩
+    exact ⟨f a, ⟨a, ha, rfl⟩, f b, ⟨b, hb, rfl⟩, h₁, h₂⟩
+  · rintro ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, h₁, h₂⟩
+    exact ⟨a, ha, b, hb, h₁, h₂⟩
+
+/-- Unhackability transfers along a map of policies, as `hackable_comp_iff`. -/
+theorem unhackable_comp_iff {J₁ J₂ : P → ℝ} {S : Set Q} :
+    Unhackable (J₁ ∘ f) (J₂ ∘ f) S ↔ Unhackable J₁ J₂ (f '' S) :=
+  not_congr (hackable_comp_iff f)
+
+/-- Triviality transfers along a map of policies. -/
+theorem trivial_comp_iff {J : P → ℝ} {S : Set Q} :
+    Trivial (J ∘ f) S ↔ Trivial J (f '' S) := by
+  constructor
+  · rintro h _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
+    exact h a ha b hb
+  · intro h a ha b hb
+    exact h (f a) ⟨a, ha, rfl⟩ (f b) ⟨b, hb, rfl⟩
+
+/-- Equivalence transfers along a map of policies. -/
+theorem equivalent_comp_iff {J₁ J₂ : P → ℝ} {S : Set Q} :
+    Equivalent (J₁ ∘ f) (J₂ ∘ f) S ↔ Equivalent J₁ J₂ (f '' S) := by
+  constructor
+  · rintro h _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
+    exact h a ha b hb
+  · intro h a ha b hb
+    exact h (f a) ⟨a, ha, rfl⟩ (f b) ⟨b, hb, rfl⟩
+
+end Image
+
+/-- **Two policies leave no room.** On a set of exactly two policies `p`, `q`, if `J₁` ranks
+`p` below `q`, every non-trivial `J₂` that is unhackable with `J₁` ranks them the same way, so
+`J₂` is equivalent to `J₁`. This is why Skalse et al.'s Theorem 2 needs more than two
+policies. -/
+theorem equivalent_of_two_policies {J₁ J₂ : P → ℝ} {p q : P} (hlt : J₁ p < J₁ q)
+    (hnt : ¬ Trivial J₂ {p, q}) (hu : Unhackable J₁ J₂ {p, q}) :
+    Equivalent J₁ J₂ {p, q} := by
+  have hne : J₂ p ≠ J₂ q := fun h => hnt (by
+    intro a ha b hb
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
+    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp [h])
+  have hle : J₂ p < J₂ q :=
+    lt_of_le_of_ne (not_lt.1 fun h => hu ⟨p, by simp, q, by simp, hlt, h⟩) hne
+  intro a ha b hb
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
+    simp [hlt.le, hle.le, hlt.not_ge, hle.not_ge]
+
 end RewardHacking
