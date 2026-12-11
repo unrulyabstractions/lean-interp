@@ -25,6 +25,17 @@ A declaration ported from an external library goes in `LeanInterp/External/<Name
 
 Nothing from these folders is copied without that attribution.
 
+## What we ported
+
+| Library | Our file | What |
+|---|---|---|
+| `lean-stat-learning-theory` | `LeanInterp/External/SLT/SubGaussian.lean` | `IsSubGaussian`, `hasSubgaussianMGF_mono_param` |
+| `rl-theory-in-lean` | `LeanInterp/External/RLTheory/Convergence.lean` | the Robbins-Siegmund theorem, repaired for our Mathlib |
+| `TorchLean` | `LeanInterp/External/TorchLean/MDP.lean` | `discountedBackup`, `MDP`, `actionValue`, `bellmanPolicy`, `bellmanMax` at scalars `ℝ` and row transitions |
+
+The bridges that use them are `LeanInterp/Bridges/External*.lean`, listed in
+`LeanInterp/Bridges/STATUS.md`. The related projects we did not pin are in `docs/RELATED_WORK.md`.
+
 ## Updating a pin
 
 ```

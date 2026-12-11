@@ -18,6 +18,9 @@ import LeanInterp.Bridges.LLMWanderings
 import LeanInterp.Bridges.LLMWanderingsAblation
 import LeanInterp.Bridges.LLMZhu
 import LeanInterp.Bridges.LLMLorenzTull
+import LeanInterp.Bridges.ExternalSLT
+import LeanInterp.Bridges.ExternalRLTheory
+import LeanInterp.Bridges.ExternalTorchLean
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -92,4 +95,12 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `LLMLorenzTull`: the transformer's embedding, layers and readout form a Lorenz and Tull model in
   `DStoch` whose forward-pass query equals the next-token channel of the Bradley and Vigneaux
   model; it is a downward and an upward abstraction onto the token-level model.
+* `ExternalSLT`: the interchange intervention accuracy of Geiger et al. estimated from `n`
+  independent samples is within `ε` of the true value except with probability `2 exp(-2 n ε²)`;
+  the tool is sub-Gaussian concentration as in AI4SLT, with Mathlib's Hoeffding inequality.
+* `ExternalRLTheory`: nonnegative errors that contract in conditional expectation under
+  Robbins-Monro step sizes converge to `0` almost surely (Zhang's Robbins-Siegmund theorem).
+* `ExternalTorchLean`: our value of a deterministic policy is the unique fixed point of TorchLean's
+  Bellman operator, our `Q^π` is TorchLean's action value, and TorchLean's terminal pairs are not
+  finite MDPs.
 -/

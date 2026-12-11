@@ -369,3 +369,28 @@ undiscounted (`Common.MDPEpisodic`); the MDP's `discount` field is `0` and unuse
 
 Open: that some language model attains the Gibbs distribution (autoregressive realizability) is
 not proved here.
+
+## External libraries (AI4SLT, rl-theory-in-lean, TorchLean)
+
+Ports live in `LeanInterp/External/`, each with the original library, license and changes in its
+module docstring. `external/README.md` states the porting rule. The pinned sources are in
+`external/` and are never built.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A `[0,1]`-valued score of one sample, centered, is sub-Gaussian with proxy `1/4` (Hoeffding's lemma in AI4SLT's `IsSubGaussian`) | `centered_score_isSubGaussian` | `ExternalSLT.lean` | proved |
+| Sample mean of a `[0,1]` score over `n` independent draws from `P` exceeds `E_P[f]` by `ε` with probability at most `exp(-2 n ε²)`, and the lower tail likewise | `sampleMean_deviation_le`, `sampleMean_deviation_le_neg` | `ExternalSLT.lean` | proved |
+| Two-sided bound `2 exp(-2 n ε²)` | `abs_sampleMean_deviation_le` | `ExternalSLT.lean` | proved |
+| The sample estimate of Geiger's interchange intervention accuracy (Def. 48) is within `ε` of it except with probability `2 exp(-2 n ε²)` | `iia_sampleMean_deviation_le` | `ExternalSLT.lean` | proved |
+| Independent samples with law `P` exist for every `P`; on a fair coin and `n = 100`, `ε = 0.2` the bound is below `0.001` | `exists_iid_samples`, `coin_example` | `ExternalSLT.lean` | sanity check |
+| Robbins-Siegmund: nonnegative adapted errors with drift `(1 - α n) f n + C (α n)²` under Robbins-Monro steps converge to `0` almost surely | `RobbinsMonro`, `converges_of_robbinsMonro` (from `External.RLTheory.ae_tendsto_zero_of_almost_supermartingale`) | `ExternalRLTheory.lean` | proved |
+| Harmonic steps `1/(n+1)` are Robbins-Monro; the recursion `f n = 1/(n+1)` with `C = 2` meets every hypothesis | `harmonic_robbinsMonro`, `example_converges` | `ExternalRLTheory.lean` | sanity check |
+| TorchLean's `actionValue` at our `V^π` is our `Q^π` | `actionValue_value_eq_qValue` | `ExternalTorchLean.lean` | proved |
+| Our `V^p` of a deterministic policy is a fixed point of TorchLean's `bellmanPolicy`, and the only one | `bellmanPolicy_value`, `eq_value_of_bellmanPolicy` | `ExternalTorchLean.lean` | proved |
+| One step of any policy against `Q^π` is at most TorchLean's `bellmanMax` at `V^π` | `sum_policy_qValue_le_bellmanMax` | `ExternalTorchLean.lean` | proved |
+| TorchLean terminal pairs ignore next values; finite MDPs shift by `γ c`; so they differ whenever `γ > 0` | `terminal_actionValue_shift`, `finite_actionValue_shift`, `terminal_not_finite` | `ExternalTorchLean.lean` | counterexample |
+| The fixed-point equivalence on the two-state `chainMDP` | `example_bellmanPolicy` | `ExternalTorchLean.lean` | sanity check |
+
+Not bridged: TorchLean's tensor semantics, measure-valued transitions and GAE; SLT's Dudley and
+Rademacher results; Optlib. Hoeffding's inequality itself is Mathlib's; from AI4SLT we use only the
+`IsSubGaussian` interface.
