@@ -191,7 +191,7 @@ Let $R$ have local suprema that commute with whiskering.
 If $x^*$ is a stable equilibrium of $\phi$, then a Lyapunov morphism for $\phi$ at $x^*$ exists.
 \lean{LeanInterp.CategoricalLyapunov.StabilitySetting.exists_lyapunov}
 \end{theorem}
-Stability makes $\overline\alpha\comp\nrm{\cdot}$ an upper bound of $\nrm{\phi}$, so $V=\sup_T\nrm{\phi}$ exists and lies below it.
+Stability makes $\alpha\comp\nrm{\cdot}$ an upper bound of $\nrm{\phi}$, so $V=\sup_T\nrm{\phi}$ exists and lies below it.
 Time $0$ gives $\nrm{x}\le V(x)$, so the lower bound is the identity.
 For the decrescent condition, $V(\phi(s,x))=\sup_t\nrm{\phi(t+s,x)}$ by whiskering, and this is at most $V(x)$.
 
@@ -398,6 +398,7 @@ The \textbf{derivative} of a flow $\phi$ on $A$ is the system $D\phi=\Fn\phi\com
 The square states $\partial\phi/\partial t=f(\phi)$ without derivatives.
 
 \begin{theorem}[Theorem 5.10 of Paper II]\label{thm:cl-510}
+Work in a monoidal setting.
 Let $V$ be positive definite at $x^*$ with $\Fn V\comp f\le\zs{R}\comp V$.
 Then $V$ is a Lyapunov morphism for every flow $\phi$ that solves $f$.
 So $x^*$ is stable for every solution flow, by \cref{thm:cl-t1}.
@@ -443,13 +444,14 @@ Written out, this is $\Fn(!_T)\comp\clock=\zs{1}\comp{!_T}$.
 \lean{LeanInterp.CategoricalLyapunov.ConverseSetting.clock_comp_toUnit}
 
 \begin{lemma}[Lemma 7.3 of Paper II]
-The projection $\pi_X:T\times X\to X$ is a morphism of systems $L_X\to\zs{X}$.
+In a converse setting, the projection $\pi_X:T\times X\to X$ is a morphism of systems $L_X\to\zs{X}$.
 \lean{LeanInterp.CategoricalLyapunov.ConverseSetting.projection_isSolution}
 \end{lemma}
 Write $\pi_X$ as $!_T\times\id_X$ followed by the unitor.
 Naturality of the laxator, the identity above, and the unit axiom D7 turn $\Fn\pi_X\comp L_X$ into $\zs{X}\comp\pi_X$.
 
 \begin{lemma}[Lemma 7.6 of Paper II]
+Work in a converse setting.
 Let $\phi$ solve $f$ and let $V\comp\phi\le V\comp\pi_E$.
 Then $\Fn V\comp f\le\zs{R}\comp V$.
 \lean{LeanInterp.CategoricalLyapunov.ConverseSetting.systemDecrescent_of_flowDecrescent}
@@ -459,6 +461,7 @@ The left side becomes $\Fn V\comp D\phi=\Fn V\comp f$.
 The right side becomes $\Fn V\comp\zs{E}=\zs{R}\comp V$ by Lemma 7.3 and the naturality of $0$.
 
 \begin{theorem}[Theorem 7.7 of Paper II]\label{thm:cl-77}
+Work in a converse setting.
 Let $R$ have local suprema that commute with whiskering, and let $\phi$ be a flow that solves $f$.
 If $x^*$ is a stable equilibrium of $\phi$, there is a positive definite $V$ with $\Fn V\comp f\le\zs{R}\comp V$.
 \lean{LeanInterp.CategoricalLyapunov.ConverseSetting.exists_lyapunov_system}
@@ -475,8 +478,10 @@ The diagram shows how the four main theorems connect.
   x^*\text{ stable} \arrow[l,"\text{Thm 2}",shift left]
 \end{tikzcd}
 \]
-Every arrow keeps $V$ positive definite.
-The left pair needs $\phi$ to solve $f$, and the right-to-left arrows need local suprema in $R$.
+Each inequality in the diagram is for a positive definite $V$.
+Both left arrows need $\phi$ to solve $f$.
+Lemma 7.6 needs the axioms of a converse setting.
+Theorem 2 needs local suprema in $R$ and builds its own $V$.
 
 \section{Discrete-time systems}\label{sec:cl-discrete-systems}
 
@@ -548,7 +553,7 @@ Show that an equilibrium of the system $f$ is an equilibrium of $\phi$.
 \end{openproblem}
 
 \begin{remark}[Not formalized]
-From Paper I we leave out the converse direction of Proposition 3, the Kalman filter of Proposition 4, and Section 5 on enriched categories, Lawvere metric spaces and power sets.
+From Paper I we leave out the converse direction of Proposition 3, Propositions 4 and 5, including the Kalman filter, and Section 5 on enriched categories, Lawvere metric spaces and power sets.
 From Paper II we leave out the functors $\int$ and $D$ and the isomorphism between complete systems and flows (Theorem 6.4, Corollary 6.5).
 We also leave out Lemmas 6.9, 6.10, 6.13, 6.16 and 6.18, and the examples on manifolds, labelled transition systems and Markov kernels (Examples 5.2, 5.4, 5.11, 6.14 and 6.15).
 \end{remark}
@@ -563,8 +568,9 @@ Proposition 2 uses the squeeze of Definition 8 for ``positive definite''.
 We prove that a Lyapunov morphism forces its point to be an equilibrium, so Theorem 1 needs no separate equilibrium hypothesis.
 
 Four statements of the papers fail as written or in their discrete-time form.
-Each counterexample below meets the papers' definitions in the setting of Section 4 of Paper I: a metric space $E$, time $\N$, and $R=\Rnn$.
-The counterexamples are in discrete time.
+The first three counterexamples meet the papers' definitions in the setting of Section 4 of Paper I: a metric space $E$, time $\N$, and $R=\Rnn$.
+They are in discrete time.
+The fourth concerns the order on the power set in Paper II.
 We do not formalize the corresponding continuous-time claims.
 
 \begin{counterexample}[Section 4.1 of Paper I: the squeeze is stronger than positivity]\label{cex:cl-bounded}
@@ -574,7 +580,7 @@ Then $V\ge0$, $V(x)=0$ exactly at $x=0$, and $V<1$ everywhere.
 No class $\mathcal{K}$ morphism $\underline\alpha$ satisfies $\underline\alpha(\nrm{x})\le V(x)$.
 An order isomorphism of $\Rnn$ is onto, so some $r$ has $\underline\alpha(r)=1$.
 At the point at distance $r$ from $x^*$ the bound would give $1\le V<1$.
-The squeeze forces $V$ to be unbounded.
+The same argument shows that the squeeze forces $V$ to be unbounded.
 \lean{LeanInterp.CategoricalLyapunov.Errata.boundedV}
 \lean{LeanInterp.CategoricalLyapunov.Errata.boundedV_usual}
 \lean{LeanInterp.CategoricalLyapunov.Errata.boundedV_lt_one}
