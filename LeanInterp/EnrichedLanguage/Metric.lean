@@ -1,5 +1,4 @@
-import LeanInterp.EnrichedLanguage.CartesianClosure
-import Mathlib.Algebra.Tropical.Basic
+import LeanInterp.EnrichedLanguage.Limits
 
 /-!
 # The metric interpretation (Section 5)
@@ -15,7 +14,8 @@ This file shows that the whole semantic construction of Sections 3 and 4 goes th
 * weighted products and coproducts become `max {u c - w₁, v c - w₂}` and
   `min {u c + w₁, v c + w₂}` (Theorem 5);
 * the coproduct with trivial weights is a commutative monoid on which `[0, ∞]` acts by adding
-  (Theorem 6), and `(min, +)` is the tropical semiring of Definition 14.
+  (Theorem 6), a module over the tropical semiring `([0, ∞], min, +)` of Definition 14. We state
+  the module laws directly and do not use Mathlib's `MinTropical`.
 
 Main declarations: `nl_ihom`, `categoryMetric`, `isCopresheaf_iff_contraction`,
 `nl_funHom` (Equation 11 in `M`), `nl_weightedProduct` and `nl_weightedCoproduct`
@@ -161,9 +161,6 @@ theorem nl_weightedCoproduct {C : VCategory I Obj} (w₁ : I) (f : Copresheaf C)
   rw [weightedCoproduct_apply, nl_max, nl_mul, nl_mul, add_comm (nl w₁), add_comm (nl w₂)]
 
 /-! ### Theorem 6: the tropical module structure -/
-
-/-- **Definition 14, as in Mathlib.** `([0, ∞], min, +)` is the semi-tropical semiring. -/
-example : CommSemiring (MinTropical ℝ≥0∞) := inferInstance
 
 /-- **The coproduct of contractions with trivial weights** is the pointwise minimum
 `(u ⊕ v)(x) = min {u x, v x}` (Theorem 6). -/

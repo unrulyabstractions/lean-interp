@@ -1,4 +1,4 @@
-import LeanInterp.EnrichedLanguage.CartesianClosure
+import LeanInterp.EnrichedLanguage.Copresheaf
 import LeanInterp.TextMagnitude.ModelExamples
 
 /-!
@@ -28,7 +28,7 @@ statements about `L` off that category and checks where the two papers differ.
 
 Main declarations: `LanguageModel.syntaxCategory` (Definition 4), `syntaxCategory_isSkeletal`,
 `representable_syntax_apply` (Equation 12), `weight_mul_representable_le` (Section 3.2),
-`eq_eight_of_chain`, `eq_eight_fails`, `triangle_not_equality`, `not_adjunction_syntax`.
+`eq_eight_of_chain`, `eq_eight_fails`, `triangle_not_equality`.
 -/
 
 noncomputable section
@@ -123,14 +123,5 @@ example : ∃ x y : Text Bool 2, y < x ∧
     exact lt_of_le_of_ne (Text.root_le hN _) (fun h => by
       have := congrArg Text.length h
       simp [Text.extend_length, r, Text.root_length] at this)
-
-/-! ### The adjunction fails for every syntax category -/
-
-/-- **Section 4.4 fails in every language model.** `L̂` is not enriched Cartesian closed. Take
-constant copresheaves; the proof of `not_adjunction` applies since `L` has an object. -/
-theorem not_adjunction_syntax [Nonempty (Text A N)] :
-    ∃ h f g : Copresheaf (p.syntaxCategory (N := N)),
-      funHom (product h f) g ≠ funHom h (implication f g) :=
-  not_adjunction
 
 end EnrichedLanguage

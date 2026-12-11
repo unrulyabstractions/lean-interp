@@ -264,7 +264,7 @@ Modus ponens holds with the product of values: $[f,g](c)\,f(c)\le g(c)$.
 
 \subsection{The semantic category is not Cartesian closed}\label{sec:el-cartesian}
 
-\leanfile{EnrichedLanguage/CartesianClosure.lean}
+\leanfile{EnrichedLanguage/Implication.lean}
 
 After Lemma 5 the paper says that $[f,-]$ is right adjoint to $-\wprod f$.
 This means $\Chat(h\wprod f,g)=\Chat(h,[f,g])$ for all copresheaves $h$, and the authors conclude that the semantic category is enriched Cartesian closed.
@@ -333,7 +333,7 @@ The paper's extra argument $0$ in the maximum is automatic for truncated subtrac
 
 \begin{definition}[Definition 14]
 The \textbf{semi-tropical semiring} is $([0,\infty],\min,+)$.
-Mathlib has it as the semiring of min-tropical numbers.
+We state its operations directly.
 \end{definition}
 
 \begin{theorem}[Theorem 6]
@@ -378,7 +378,7 @@ The distance is zero exactly when $f\le g$ pointwise, so a conjunction $f\wprod 
 \end{proposition}
 
 \begin{theorem}[Transformers]
-A transformer with logits $\ell(a,-)$ at prompt $a$ gives a language model by the softmax, hence a syntax category and a semantic category.
+A transformer with logits $\ell(a,-)$ at prompt $a$ gives a language model by the softmax. That model has a syntax category and a semantic category.
 The softmax ignores a constant added to all logits of a prompt.
 For cutoff $N$, two transformers have the same syntax category exactly when their logits differ by a constant on every prompt $a$ with $|a|+2\le N$.
 The hom of $\Lhat$ between representables determines the syntax category, so it determines the logits up to these constants.

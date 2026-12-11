@@ -145,6 +145,15 @@ every limit. This is the fact behind Lemma 2 and Theorem 2. -/
 theorem ihom_iInf {ι : Type*} (a : I) (f : ι → I) : ihom a (⨅ i, f i) = ⨅ i, ihom a (f i) :=
   (gc_ihom a).u_iInf
 
+/-- `ihom a b = 1` exactly when `a ≤ b`. -/
+theorem ihom_eq_one_iff {a b : I} : ihom a b = 1 ↔ a ≤ b := by
+  constructor
+  · intro h
+    have := mul_le_iff_le_ihom.2 (h ▸ le_rfl : (1 : I) ≤ ihom a b)
+    rwa [one_mul] at this
+  · intro h
+    exact le_antisymm (unitInterval.le_one _) (mul_le_iff_le_ihom.1 (by rwa [one_mul]))
+
 /-! ### Thin categories and the sub-preorder `{0, 1}` -/
 
 /-- **A thin category is a `[0, 1]`-category** (end of Section 2.1). Set `C(x, y) = 1` if there

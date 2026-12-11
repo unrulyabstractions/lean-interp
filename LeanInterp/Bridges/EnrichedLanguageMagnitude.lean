@@ -1,7 +1,6 @@
 import LeanInterp.EnrichedLanguage.SyntaxCategory
 import LeanInterp.EnrichedLanguage.Metric
 import LeanInterp.TextMagnitude.Magnitude
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Bridge: Bradley, Terilla and Vlassopoulos and Bradley and Vigneaux
@@ -31,6 +30,28 @@ open scoped unitInterval ENNReal
 open TextMagnitude EnrichedLanguage
 
 namespace Bridges.EnrichedLanguageMagnitude
+
+/-- The transpose of a unit matrix, as a unit. We build it from the transpose of a product, to
+keep the import chain of this file short. -/
+def transposeUnit {n : Type*} [Fintype n] [DecidableEq n] (u : (Matrix n n ℝ)ˣ) :
+    (Matrix n n ℝ)ˣ :=
+  ⟨(u : Matrix n n ℝ).transpose, ((u⁻¹ : (Matrix n n ℝ)ˣ) : Matrix n n ℝ).transpose,
+    by rw [← Matrix.transpose_mul, Units.inv_mul, Matrix.transpose_one],
+    by rw [← Matrix.transpose_mul, Units.mul_inv, Matrix.transpose_one]⟩
+
+/-- `Ring.inverse` commutes with the transpose of a real square matrix. -/
+theorem ringInverse_transpose {n : Type*} [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) :
+    Ring.inverse M.transpose = (Ring.inverse M).transpose := by
+  by_cases hM : IsUnit M
+  · obtain ⟨u, rfl⟩ := hM
+    exact Ring.inverse_unit (transposeUnit u) |>.trans (by rw [Ring.inverse_unit]; rfl)
+  · have hT : ¬ IsUnit M.transpose := fun h => by
+      obtain ⟨w, hw⟩ := h
+      exact hM ⟨transposeUnit w, by
+        change (w : Matrix n n ℝ).transpose = M
+        rw [hw, Matrix.transpose_transpose]⟩
+    rw [Ring.inverse_non_unit _ hM, Ring.inverse_non_unit _ hT]
+    simp
 
 variable {A : Type*} [Fintype A] {N : ℕ} (p : LanguageModel A)
 
@@ -79,8 +100,7 @@ theorem magnitude_representables [DecidableEq A] (t : ℝ) :
     Matrix.ext fun x y => zeta_representables p t x y
   have hinv : Ring.inverse (p.zeta (N := N) t).transpose =
       (Ring.inverse (p.zeta (N := N) t)).transpose := by
-    rw [← Matrix.nonsing_inv_eq_ringInverse, ← Matrix.nonsing_inv_eq_ringInverse,
-      Matrix.transpose_nonsing_inv]
+    exact ringInverse_transpose _
   rw [hT, hinv, p.magnitudeFunction_eq]
   simp only [Matrix.transpose_apply]
   exact Finset.sum_comm

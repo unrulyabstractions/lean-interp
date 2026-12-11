@@ -18,7 +18,7 @@ Read in this order.
    Yoneda lemma. It works for any `[0, 1]`-category `C : VCategory I Obj`.
 3. `Limits.lean`: weighted limits and colimits over any discrete index, then the binary case
    (Theorems 2 and 3) and Lemma 4.
-4. `Implication.lean` and `CartesianClosure.lean`: the implication `[f, g]`, Theorem 4, and the
+4. `Implication.lean`: the implication `[f, g]`, Theorem 4, and the
    adjunction that holds only on representables.
 5. `Metric.lean`: Section 5. `-ln` carries every statement to generalized metric spaces, and
    `(min, +)` gives the tropical structure.
@@ -111,7 +111,7 @@ proved), **out of scope** (with the reason).
 | Yoneda embedding of `M` is an isometry | `logRatioDistance_representable` (and `LeanInterp.LawvereMetric.logRatioDistance_yoneda`) | proved |
 | Theorem 5, weighted product `max {f c - w₁, g c - w₂, 0}` | `nl_weightedProduct` | proved |
 | Theorem 5, weighted coproduct `min {f c + w₁, g c + w₂}` | `nl_weightedCoproduct` | proved |
-| Definition 14, tropical semiring | `MinTropical ℝ≥0∞` (Mathlib, `CommSemiring` instance checked) | reused |
+| Definition 14, tropical semiring `([0, ∞], min, +)` | none: the module laws of Theorem 6 are stated directly on `ℝ≥0∞` with `min` and `+` | defined by its operations |
 | Theorem 6, commutative monoid and module over `([0, ∞], min, +)` | `tropicalAdd`, `tropicalAdd_comm`, `tropicalAdd_assoc`, `tropicalAdd_zero`, `tropicalSmul`, `tropicalSmul_min`, `tropicalSmul_add`, `tropicalSmul_tropicalAdd`, `tropicalSmul_zero`, `IsContraction.tropicalAdd`, `IsContraction.tropicalSmul`, `nl_coproduct_trivial` | proved |
 | Metric completion, phylogenetic trees (Section 5.1 remarks) | none | out of scope: conjectures and speculation, no statement |
 
@@ -175,7 +175,7 @@ Shared with `TextMagnitude`: `VCategory`, `LanguageModel.unitIntervalCategory`,
 `negLogHom`, `LanguageModel.prob_mul`, `LanguageModel.prob_mul_le`, `Text` and its order. Shared
 with `Common`: `LeanInterp.negLog`, `negLogEquiv`, `internalHom`, `logRatioDistance`, and its
 Yoneda lemma. We did not edit any of these files. Mathlib: `unitInterval`, `GaloisConnection`,
-`OrderIso`, `MinTropical`. We did not connect `VCategory I` to Mathlib's
+`OrderIso`. We did not connect `VCategory I` to Mathlib's
 `CategoryTheory.EnrichedCategory`: that needs `[0, 1]` as a monoidal category, which we did not
 build. We use the existing `VCategory` throughout, as the brief allows.
 

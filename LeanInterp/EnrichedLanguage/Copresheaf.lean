@@ -13,13 +13,13 @@ infimum over all objects (Lemma 2): `Ĉ(f, g) = inf_c [f c, g c]`.
 
 Every object `x` gives the **representable copresheaf** `h^x = C(x, -)` (Lemma 3 and
 Definition 7). The **enriched Yoneda lemma** says `Ĉ(h^x, f) = f(x)` (Theorem 1). Hence
-`Ĉ(h^x, h^y) = C(y, x)` (Corollary 1), so `x ↦ h^x` embeds the opposite category
-(Corollary 2).
+`Ĉ(h^x, h^y) = C(y, x)` (Corollary 1), so `x ↦ h^x` is fully faithful from the opposite
+category (Corollary 2). It is injective on objects when `C` is skeletal.
 
 Main declarations:
 
 * `EnrichedFunctor`: Definition 5.
-* `Copresheaf`, `Copresheaf.ofCategory`: Definition 6.
+* `Copresheaf`, `Copresheaf.ofMulLe`: Definition 6.
 * `funHom`, `semanticCategory`: Lemma 2 and Definition 8.
 * `representable`: Lemma 3 and Definition 7, and its formula, Equation 12.
 * `funHom_representable`: Theorem 1. `yoneda_hom`: Corollary 1. `yonedaFunctor`: Corollary 2.
@@ -140,7 +140,7 @@ def representable (C : VCategory I Obj) (x : Obj) : Copresheaf C :=
 
 /-! ### The Yoneda lemma (Section 3.1) -/
 
-/-- The unit of the hom is exactly `1`: `C(x, x) = 1`. -/
+/-- Self-homs equal `1`: `C(x, x) = 1`. -/
 theorem VCategory_hom_self (C : VCategory I Obj) (x : Obj) : C.hom x x = 1 :=
   le_antisymm (unitInterval.le_one _) (C.one_le_hom_self x)
 

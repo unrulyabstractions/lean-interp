@@ -4,6 +4,11 @@ import LeanInterp.EnrichedLanguage.SyntaxCategory
 /-!
 # Bridge: how the semantics of a transformer depends on its logits
 
+Terms. The **logits** of a prompt `a` are the transformer's scores for the next symbol. The
+**cutoff** `N` bounds the number of symbols of a text, counting `⊥` and `†`. `|a|` is the number
+of tokens of the prompt `a`. The **syntax category** is the `[0, 1]`-category of texts with hom
+`π(y | x)`.
+
 A transformer (`LeanInterp.ResidualLM`) is a Bradley–Vigneaux language model
 (`toLanguageModel`). That model gives the syntax category `L` of
 Bradley, Terilla and Vlassopoulos, hence the semantic category `L̂` of copresheaves. We ask what
@@ -23,8 +28,7 @@ in the transformer `L̂` depends on.
   (`logit_shift_of_representable_hom_eq`).
 * **Stability.** If the logits of two transformers differ by at most `ε` at a prompt, the
   next-symbol probabilities differ by a factor of at most `e^{2ε}`
-  (`softmax_le_exp_two_mul`). The text distance `d(x, xc)` then changes by at most `2ε` per
-  generation step.
+  (`softmax_le_exp_two_mul`). We do not formalize the resulting bound on the text distance.
 -/
 
 noncomputable section
@@ -147,7 +151,8 @@ theorem prob_congr_of_length (p q : LanguageModel A) {N : ℕ} (x y : Text A N)
         · rfl
   · rw [p.prob_of_not_le hxy, q.prob_of_not_le hxy]
 
-/-- A model's one-step probability determines its prompt distribution. -/
+/-- Equal syntax categories force equal next-symbol distributions on every prompt `a` with
+`|a| + 2 ≤ N`. -/
 theorem next_eq_of_syntaxCategory_eq {N : ℕ} (p q : LanguageModel A)
     (h : p.syntaxCategory (N := N) = q.syntaxCategory (N := N)) (a : List A)
     (ha : a.length + 2 ≤ N) : p.next a = q.next a := by
