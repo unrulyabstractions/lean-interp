@@ -16,3 +16,4 @@ import LeanInterp.BayesianLenses
 import LeanInterp.GradientLearning
 import LeanInterp.CategoricalLyapunov
 import LeanInterp.LearningInTheLimit
+import LeanInterp.HallucinationRates
