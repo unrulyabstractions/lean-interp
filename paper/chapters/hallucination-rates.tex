@@ -10,8 +10,8 @@
 \providecommand{\pool}{A}                          % the pool of strings from which a language takes a few
 \providecommand{\Cz}{\mathcal{C}_0}                % the rate-zero collection
 \providecommand{\Cb}{\mathcal{C}_\beta}            % the collection of rate beta
-\providecommand{\upd}{\overline{\mu}}              % upper density
-\providecommand{\lowd}{\underline{\mu}}            % lower density
+\providecommand{\updens}{\overline{\mu}}           % upper density
+\providecommand{\lowdens}{\underline{\mu}}         % lower density
 \setlength{\emergencystretch}{3em}
 
 A language model sometimes writes a false sentence among true ones.
@@ -227,11 +227,11 @@ Let $O$ be the set of strings the generator ever names.
 \begin{definition}[Densities and breadth; Definition 2.3]
 The \textbf{upper density} and \textbf{lower density} of $O$ in $K$ are
 \[
-\upd(O,K)=\limsup_{n\to\infty}\frac{|O\cap\{\ell_1,\dots,\ell_n\}|}{n},
+\updens(O,K)=\limsup_{n\to\infty}\frac{|O\cap\{\ell_1,\dots,\ell_n\}|}{n},
 \qquad
-\lowd(O,K)=\liminf_{n\to\infty}\frac{|O\cap\{\ell_1,\dots,\ell_n\}|}{n}.
+\lowdens(O,K)=\liminf_{n\to\infty}\frac{|O\cap\{\ell_1,\dots,\ell_n\}|}{n}.
 \]
-A generator \textbf{generates with upper density $\alpha$} if $\upd(O,K)\ge\alpha$ for every target and enumeration, and likewise for lower density.
+A generator \textbf{generates with upper density $\alpha$} if $\updens(O,K)\ge\alpha$ for every target and enumeration, and likewise for lower density.
 A collection is \textbf{$\beta$-generatable with breadth $\alpha$} if one generator $\beta$-generates it and generates with density $\alpha$.
 \lean{HallucinationRates.upperDensity}
 \lean{HallucinationRates.lowerDensity}
@@ -382,7 +382,7 @@ The axis scores each of the first $n$ strings $\ell_1,\dots,\ell_n$ of $K$ by $\
 Its reference distribution is uniform on $\{\ell_1,\dots,\ell_n\}$, a distribution over the target.
 We call its default behavior the \textbf{coverage} and say a run \textbf{collapses} when the coverage tends to zero.
 The default behavior of this axis is the density ratio of Definition 2.3.
-The upper density $\upd(O,K)$ is its limit superior.
+The upper density $\updens(O,K)$ is its limit superior.
 \lean{Bridges.ConsistencyHomogenization.coverageCharacterization}
 \lean{Bridges.ConsistencyHomogenization.coverage_eq_densityRatio}
 \lean{Bridges.ConsistencyHomogenization.upperDensity_eq_limsup_coverage}
@@ -403,6 +403,7 @@ We therefore contend that \cref{thm:hr-1-4} exhibits no price of consistency.
 \begin{openproblem}[Breadth as the price of consistency]\label{op:hr-breadth-price}
 A collection is a \textbf{breadth-price witness} at level $\alpha>0$ if some generator has finite error on it, some generator generates it with upper density $\alpha$, and no generator does both.
 The second generator may hallucinate at any rate.
+The order on strings is any rank function into $\mathbb N$, as in Definition 2.3, and two strings may share a rank.
 Is there a witness?
 The same question stands for lower density.
 The collection of \cref{thm:hr-1-4} is not a witness, because no generator has positive breadth there.

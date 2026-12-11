@@ -45,7 +45,8 @@ run stands for `t + 1` steps.
   read this as follows: on this collection the loss of breadth is no price of consistency.
 * (c) **Is breadth ever the price of consistency? (open).** `ConsistencyCostsBreadth` asks for a
   collection where some generator has positive breadth (at any hallucination rate) and some
-  generator has finite error, but no generator has both. Theorem 1.4's collection is not a witness
+  generator has finite error, but no generator has both. The order `rank` may be any map into
+  `ℕ`, as in Definition 2.3. Theorem 1.4's collection is not a witness
   (`not_isBreadthPriceWitness_supersetsOfPowers`).
 
 `ConsistencyHomogenizationExamples.lean` shows that breadth and the expected deviance on a
@@ -72,8 +73,8 @@ variable {U Y : Type*} {n : ℕ}
 /-- **A deterministic response has zero expected deviance on every axis.** The default behavior
 of a point mass is the score of its one response, so that response deviates by `0`. A generator
 in the limit names one string per step, so its per-step distribution is homogeneous on every
-axis, whatever it names. -/
-theorem expectedDeviance_pure [Finite Y] (B : BehaviorCharacterization Y n) (y : Y) :
+axis, whatever it names. The response type may be infinite, such as the naturals. -/
+theorem expectedDeviance_pure (B : BehaviorCharacterization Y n) (y : Y) :
     expectedDeviance (PMF.pure y) B = 0 := by
   have hexp : ∀ f : Y → ℝ, expectation (PMF.pure y) f = f y := by
     intro f

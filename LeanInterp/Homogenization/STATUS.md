@@ -284,7 +284,7 @@ Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Ts
 | `exp H` is the order-one Hill number | `hillNumber_eq_tsallis`, `tendsto_hillNumber_one`, `tendsto_hillNumber_profile` | theorem |
 | Magnitude as `#T` plus Hill-number deficits | `magnitudeFunction_eq_card_add_sum_hill` | theorem (Proposition 3.10 rescaled) |
 | Leinster-Cobbold diversity and Leinster-Meckes | none | analogy, not proved |
-| B.3.3 in the limit: a generator with finite error on `K` has membership deviance `E[∂_K] → 0` along its run; breadth is the default behavior of a coverage axis; breadth and the deviance on a chosen content axis do not determine each other | `tendsto_runDeviance_membership_of_finiteError`, `coverage_eq_densityRatio`, `collapse_without_homogenization`, `homogenization_without_collapse` (`Bridges/ConsistencyHomogenization*.lean`) | theorem, counterexamples |
+| B.3.3 in the limit: a generator with finite error on `K` has membership deviance `E[∂_K] → 0` along its run; breadth is the `limsup` of the default behavior of a coverage axis; breadth and the deviance on a chosen content axis do not determine each other | `tendsto_runDeviance_membership_of_finiteError`, `coverage_eq_densityRatio`, `collapse_without_homogenization`, `homogenization_without_collapse` (`Bridges/ConsistencyHomogenization*.lean`) | theorem, counterexamples |
 | Tilting preserves support; mean stray reward rises with `β` | `tiltMean_mono`, `tiltMean_strictMono`, `strayReward_mean_strictMono` | theorem |
 | Deviance from the reoriented default can fall under tilting | `reoriented_deviance_not_mono` | counterexample (clarifies a gap, not an error) |
 | Eq. A.6 is the unique maximizer of the KL-regularized score | `poolPolicy_isUniqueMaximizer` | theorem |
