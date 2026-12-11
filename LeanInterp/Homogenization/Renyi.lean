@@ -381,6 +381,48 @@ theorem deficitHyp_fails_oneHot :
   have := h.pos 1 (by norm_num [profile, halfHalf, Fin.sum_univ_two])
   simp [profile, twoNames] at this
 
+/-- A one-response characterization whose only response scores `(1/2, 1/2)`. -/
+noncomputable def halfChar : BehaviorCharacterization Unit 2 where
+  score _ := halfHalf
+  score_mem _ i := by fin_cases i <;> norm_num [halfHalf]
+
+/-- A vector with entries adding up to `1` is its own profile. -/
+theorem profile_of_sum_one {v : Fin 2 → ℝ} (h : ∑ i, v i = 1) : profile v = v := by
+  funext i; simp [profile, h]
+
+/-- **Sanity check for the deviance limits** on a concrete characterization. The response
+`(1/2, 1/2)` against the default `(1/4, 3/4)`: the excess deviance tends to `2` and the deficit
+deviance tends to `3/2` as `q → ∞`. -/
+theorem halfChar_deviance_limits :
+    Tendsto (fun q => excessDeviance q halfChar quarterSplit ()) atTop (𝓝 2) ∧
+      Tendsto (fun q => deficitDeviance q halfChar quarterSplit ()) atTop (𝓝 (3 / 2)) := by
+  have hh : profile (halfChar.score ()) = halfHalf :=
+    profile_of_sum_one (by norm_num [halfChar, halfHalf, Fin.sum_univ_two])
+  have hq : profile quarterSplit = quarterSplit :=
+    profile_of_sum_one (by norm_num [quarterSplit, Fin.sum_univ_two])
+  obtain ⟨h, hmax⟩ := halfHalf_renyiHyp
+  constructor
+  · have := tendsto_excessDeviance_atTop halfChar quarterSplit () (i₀ := 0)
+      (by rw [hh, hq]; exact h) (by rw [hh]; norm_num [halfHalf])
+      (by rw [hh, hq]; exact hmax)
+    rw [hh, hq] at this
+    norm_num [halfHalf, quarterSplit] at this
+    exact this
+  · have hd : RenyiHyp quarterSplit halfHalf := by
+      refine ⟨⟨fun i => ?_, ?_⟩, fun i _ => ?_⟩
+      · fin_cases i <;> norm_num [quarterSplit]
+      · norm_num [quarterSplit, Fin.sum_univ_two]
+      · fin_cases i <;> norm_num [halfHalf]
+    have := tendsto_deficitDeviance_atTop halfChar quarterSplit () (i₀ := 1)
+      (by rw [hh, hq]; exact hd) (by rw [hq]; norm_num [quarterSplit])
+      (by
+        rw [hh, hq]
+        intro i _
+        fin_cases i <;> norm_num [halfHalf, quarterSplit])
+    rw [hh, hq] at this
+    norm_num [halfHalf, quarterSplit] at this
+    exact this
+
 end Examples
 
 end LeanInterp.Homogenization

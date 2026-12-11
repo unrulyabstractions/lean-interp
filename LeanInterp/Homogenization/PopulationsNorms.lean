@@ -103,7 +103,8 @@ theorem chainShare_emergence_strictMono : StrictMono (chainShare emergencePolicy
   have : (0 : ℝ) < (1 / 2) ^ (k + 1) := by positivity
   linarith
 
-/-- The created bias tends to a full convention on the first name as the chain grows. -/
+/-- The created bias tends to `1` as the chain grows: the last speaker almost surely says the
+first name. -/
 theorem tendsto_chainShare_emergence :
     Tendsto (chainShare emergencePolicy) atTop (𝓝 1) := by
   have h : Tendsto (fun k : ℕ => (1 / 2 : ℝ) ^ (k + 1)) atTop (𝓝 0) :=

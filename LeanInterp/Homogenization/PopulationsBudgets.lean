@@ -1,5 +1,6 @@
 import LeanInterp.BehaviorDynamics.Martingale
 import LeanInterp.Homogenization.PopulationsVariance
+import LeanInterp.Homogenization.Dynamics
 
 /-!
 # Budgets along one generation (Rios-Sialer, Appendix B.9.2, Eqs. B.31 to B.33, and Eq. B.42)
@@ -25,8 +26,8 @@ own score `B(y)` (`pullProcess_terminal`).
   expected direction.
 * `deviance_budget`: Eq. B.32. The mean squared deviance at the prompt is the total expected
   squared step of the pull.
-* `entropy_budget`: Eq. B.33. Under a one-hot characterization the entropy of the prompt's
-  default is the total expected forking magnitude.
+* `entropy_budget`, `entropy_budget_forkingMagnitude`: Eq. B.33. Under a one-hot
+  characterization the entropy of the prompt's default is the total expected forking magnitude.
 * `convention_budget`: Eq. B.42 of Appendix B.9.7. The Gini-Simpson index of the conventions is
   the total expected squared step of the conditional law of the convention.
 * `lottery_eq_initial_share`: a martingale group default that has reached a convention by round
@@ -223,6 +224,19 @@ theorem pullProcess_sum_one (hP : ∀ y, 0 < P y) (hone : IsOneHot B) (t : ℕ) 
   rw [sum_comm]
   simp only [← mul_sum, hone.sum_score, mul_one]
   exact div_self hden.ne'
+
+/-- **Eq. B.33 with the forking magnitude of Eq. B.26.** Under the hypotheses of
+`entropy_budget`, the entropy of the prompt's default equals the summed expected
+`forkingMagnitude` of the pull. -/
+theorem entropy_budget_forkingMagnitude (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
+    (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) {N : ℕ} (hB : ∀ i, F.Known N fun z => B.score z i)
+    (hone : IsOneHot B) :
+    shannonEntropy (promptDefault P B) = ∑ t ∈ range N, ∑ y, P y *
+      forkingMagnitude (pullProcess F P B t y) (pullProcess F P B (t + 1) y) := by
+  rw [entropy_budget hP hP1 hroot hB hone]
+  refine sum_congr rfl fun t _ => sum_congr rfl fun y _ => ?_
+  rw [forkingMagnitude_of_sum_one (pullProcess_sum_one hP hone t y)
+    (pullProcess_sum_one hP hone (t + 1) y)]
 
 end Entropy
 

@@ -203,6 +203,27 @@ theorem logOdds_temper {p₀ p₁ : ℝ} (h0 : 0 < p₀) (h1 : 0 < p₁) (T : �
     log (p₀ ^ T⁻¹ / p₁ ^ T⁻¹) = T⁻¹ * log (p₀ / p₁) := by
   rw [← div_rpow h0.le h1.le, log_rpow (div_pos h0 h1)]
 
+/-- The two-name distribution with shares `1/4` and `3/4`. -/
+noncomputable def quarterNames : PMF (Fin 2) :=
+  (show IsProbabilityVector (![1 / 4, 3 / 4] : Fin 2 → ℝ) from
+    ⟨fun i => by fin_cases i <;> norm_num, by norm_num [Fin.sum_univ_two]⟩).toPMF
+
+/-- **Sanity check for Eq. B.43.** Shares `1/4` and `3/4` meet the hypotheses, and the
+reweighting at `β = 1` moves the log-odds `ln(1/3)` by `+1/2`. -/
+theorem logOdds_tilt_twoNames_sanity :
+    let q := tilt (fun y => (quarterNames y).toReal) (localDeviance quarterNames twoNames) 1
+    log (q 0 / q 1) = log ((1 / 4 : ℝ) / (3 / 4)) + 1 / 2 := by
+  have h0 : (quarterNames 0).toReal = 1 / 4 := by
+    rw [quarterNames, IsProbabilityVector.toPMF_toReal]; norm_num
+  have h1 : (quarterNames 1).toReal = 3 / 4 := by
+    rw [quarterNames, IsProbabilityVector.toPMF_toReal]; norm_num
+  intro q
+  have := logOdds_tilt_twoNames quarterNames (by rw [h0]; norm_num) (by rw [h1]; norm_num) 1
+  simp only [h0, h1] at this
+  change log (q 0 / q 1) = _ at this
+  rw [this]
+  norm_num
+
 end TwoNames
 
 /-! ### Concentration (Table B.11) -/

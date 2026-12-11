@@ -14,7 +14,8 @@ Appendix B.9.6 reads three metrics of orchestrated multi-agent systems in these 
 worker returns one score per round. The realized mean `z̄` and the realized variance `V` of the
 scores (Eq. B.40) define conformity, polarization and inertia (Table B.8). When the workers
 respond independently, `E[V] = (1 - 1/M) Within + Between` (Eq. B.41). Polarization is a fall
-of the binary entropy of `z̄`. An exponential relaxation always shows inertia.
+of the binary entropy of `z̄`. An exponential relaxation `1 - c e^{-λt}` with `c ≠ 0` and
+`λ > 0` shows inertia.
 
 ## Main declarations
 

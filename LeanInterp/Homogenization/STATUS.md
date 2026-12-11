@@ -96,7 +96,7 @@ File `Renyi.lean`.
 | Eq. B.17, excess and deficit deviances | `excessDeviance`, `deficitDeviance` | defined |
 | The `q → 1` limit is `KL(p ‖ r)` (the reading of Eq. B.26) | `tendsto_renyiDivergence_one` | proved, under `RenyiHyp` (`p` a probability vector, `r > 0` on `supp p`) |
 | `q → ∞`: both deviances become plain ratios, `max_i p_i / r_i` | `tendsto_exp_renyiDivergence_atTop`, `tendsto_excessDeviance_atTop`, `tendsto_deficitDeviance_atTop` | proved, under `RenyiHyp` |
-| Hypotheses non-degenerate | `halfHalf_renyiHyp`, `halfHalf_limits` | sanity check |
+| Hypotheses non-degenerate | `halfHalf_renyiHyp`, `halfHalf_limits`, `halfChar_deviance_limits` | sanity check (limits `2` and `3/2` on a concrete characterization) |
 | "The divergence is not symmetric" | `renyiDivergence_not_symm` | proved (`log(4/3)` against `log(5/4)` at `q = 2`) |
 | The deficit of a one-hot response | `deficitHyp_fails_oneHot` | counterexample to `RenyiHyp`: the deficit is infinite in real arithmetic (gap 13) |
 
@@ -149,7 +149,7 @@ time `0`, scores fixed by the prefix of length `N`.
 | Pull as conditional expectation on a `PrefixFiltration` | `pullProcess`, `promptDefault`, `pullProcess_zero`, `pullProcess_terminal` | defined, proved |
 | Eq. B.31, pull is a martingale; no expected direction | `pullProcess_isMartingale`, `pullProcess_no_drift` | proved |
 | Eq. B.32, deviance budget | `deviance_budget` | proved (`n > 0`) |
-| Eq. B.33, entropy budget, one-hot | `entropy_budget`, `pullProcess_sum_one` | proved |
+| Eq. B.33, entropy budget, one-hot | `entropy_budget`, `pullProcess_sum_one`, `entropy_budget_forkingMagnitude` | proved, also stated with `forkingMagnitude` of Eq. B.26 |
 | Non-degenerate instance: two fair flips | `bothHeadsAxes`, `budgets_hypotheses` | sanity check |
 | Table B.7 on the toy tree: positions `3591/2000000`, `6783/200000`, `161/10000`, total `103621/2000000 = E[∂²] = GS/3` | `FigB14.toy_hypotheses`, `toy_deviance_budget_positions`, `toy_deviance_budget_total` | proved, exact rationals |
 | Table B.7, entropy total `= H(⟨B⟩(x_0))` | `FigB14.toy_entropy_budget` | proved; per-position entries `0.032, 0.204, 0.084` checked by script only, UNVERIFIED in Lean |
@@ -223,7 +223,7 @@ and an agent may meet itself (a no-op). The distinct-pair model is not formalize
 | Paper | Lean name | Status |
 |---|---|---|
 | On two names, a response deviates by the share of the other name | `localDeviance_twoNames_zero`, `localDeviance_twoNames_one` | proved |
-| Eq. B.43, log-odds shift `-β s` | `logOdds_tilt_twoNames` | proved, both shares positive |
+| Eq. B.43, log-odds shift `-β s` | `logOdds_tilt_twoNames`, `logOdds_tilt_twoNames_sanity` | proved, both shares positive; sanity check at shares `1/4`, `3/4` |
 | "its size is bounded by `β`" | `abs_shift_le` | proved, `β ≥ 0` |
 | "`β = 2` cancels the imbalance to first order" | `hasDerivAt_logOddsShift` | proved: slope `2 - β` at `s = 0` |
 | "A larger `β` overshoots to the other name" | `reweightedShare`, `reweightedShare_lt_half`, `reweightedShare_lt_half_sanity` | proved for `β > 2`, `0 < s < (β-2)/(β-1)` |
