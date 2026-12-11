@@ -111,7 +111,7 @@ the composite from the right.
 | Related stationary policies have equal `FiniteMDP.value` | `Morphism.value_eq` | same | proved |
 | Unhackability moves along a morphism, given related policies | `unhackable_of_related`, `Morphism.unhackable_pullback` | `Bridges/CompositionalRLRewardHacking.lean` | proved, with totality of the relation as a hypothesis |
 | Totality of the policy relation for a given morphism | none | none | not stated |
-| Functorial dynamical systems of Wang | none | none | not linked: no precise statement |
+| Functorial dynamical systems of Wang | none | none | not linked by us. `Bridges/FunctorialDynamicsMDP.lean` already views the policy chain of a finite MDP as a stochastic dynamical system. We state no link from morphisms of MDPs to maps of systems |
 
 ## Paper issues found
 
