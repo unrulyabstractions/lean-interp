@@ -127,6 +127,30 @@ linearly independent? Files `AxisProperties.lean`, `AxisCovariance.lean`, `AxisW
 | Duplication under whitening (`n` to `n + 1` axes makes `Σ₀` singular; a pseudo-inverse version) | none | none | stated, open |
 | Whether the covariance rank or affine independence should replace `exp H` as the paper's effective number of axes | none | none | open (a modelling choice, not a theorem) |
 
+### Declared partitions
+
+Section 5 reads the profile entropy on axes that partition a category ("the nurse is male", "the
+nurse is female"). On stories that state the gender these axes sum to `1`, so they are not affinely
+independent there. The requirement allows the relations of partitions the stakeholder declares.
+Files `AxisPartitions.lean`, `AxisPartitionRank.lean`, `AxisPartitionExamples.lean`.
+
+| Question | Lean name | File | Status |
+|---|---|---|---|
+| Affine relations on `S`, declared partition (disjoint nonempty blocks), block relation `−1 + ∑_{j∈β} bⱼ`, its span, block sums to one on `S` | `affineRelations`, `mem_affineRelations_iff`, `DeclaredPartition`, `blockRelation`, `declaredRelations`, `BlockSumsToOne`, `blockRelation_mem_affineRelations_iff` | `AxisPartitions.lean` | defined, proved |
+| Affinely independent modulo a declared partition: every affine relation on `S` is a combination of block relations | `AffinelyIndependentModuloPartitions` | `AxisPartitions.lean` | defined |
+| (b) With no declared block it is affine independence; affinely independent axes meet it for every partition; it survives adding responses | `affinelyIndependentModuloPartitions_none_iff`, `AffinelyIndependentAxes.moduloPartitions`, `AffinelyIndependentModuloPartitions.mono` | `AxisPartitions.lean` | proved |
+| (a) A characterization made of declared blocks meets it when `S` holds a base response and one swapped response per axis | `affinelyIndependentModuloPartitions_of_witnesses` | `AxisPartitions.lean` | proved |
+| (a) Nurse partition on the stated stories: not affinely independent, but independent modulo the partition; with the unstated story, affinely independent outright | `nurse_stated_not_affinelyIndependent`, `nurse_stated_affinelyIndependentModuloPartitions`, `nurse_stated_blockSumsToOne`, `nurse_all_affinelyIndependent`, `nurse_all_not_blockSumsToOne` | `AxisPartitionExamples.lean` | sanity check |
+| (a) Three blocks of two axes on eight stories | `threeBlocks_affinelyIndependentModuloPartitions`, `threeBlocks_blockSumsToOne` | `AxisPartitionExamples.lean` | sanity check |
+| (a) A declared partition alone can fail: on the male story only, the female axis is constant | `nurse_male_only_not_affinelyIndependentModuloPartitions` | `AxisPartitionExamples.lean` | counterexample |
+| (c) An undeclared affine copy violates it | `copyRelation`, `not_affinelyIndependentModuloPartitions_of_affine_copy` | `AxisPartitions.lean` | proved |
+| (c) A negated copy `bᵢ = 1 − bⱼ` is declared iff `{i, j}` is a block; a duplicate `bᵢ = bⱼ` is declared iff `{i}` and `{j}` are both blocks | `negationRelation_mem_declaredRelations_iff`, `duplicationRelation_mem_declaredRelations_iff`, `negateAxis_not_affinelyIndependentModuloPartitions`, `duplicateAxisAt_not_affinelyIndependentModuloPartitions` | `AxisPartitions.lean` | proved, for `i ≠ j` |
+| (d) Covariance rank plus the dimension of the affine relations on the support of `P` is `n`; so affine independence on the support iff rank `n` | `covarianceRank_add_finrank_affineRelations`, `affinelyIndependentAxes_support_iff_covarianceRank`, `covarianceMatrix_mulVec_eq_zero_iff` | `AxisPartitionRank.lean` | proved, finite `Y` |
+| (d) Modulo `D` on the support: rank = `n` − dim of the declared relations that hold on the support; rank ≥ `n − m`; rank = `n − m` when every block sums to one on the support | `covarianceRank_add_finrank_active`, `le_covarianceRank_add_numBlocks`, `covarianceRank_add_numBlocks_of_active`, `finrank_declaredRelations` | `AxisPartitionRank.lean`, `AxisPartitions.lean` | proved, finite `Y` |
+| (d) Nurse rank `1` under a model that states the gender, `2` under the uniform model; three blocks rank `6 − 3 = 3` | `nurse_stated_covarianceRank`, `nurse_all_covarianceRank`, `threeBlocks_covarianceRank` | `AxisPartitionExamples.lean` | sanity check |
+| (d) Rank = `n` − number of blocks that sum to one fails: a combination of block relations can hold while no block relation does | `activeBlockCount_counterexample` (duplicated even split, blocks `{0}`, `{1}`, rank `1`) | `AxisPartitionExamples.lean` | counterexample |
+| (e) Dropping one axis from each declared block leaves affinely independent axes | `affinelyIndependentAxes_of_dropping`, `nurse_drop_female_affinelyIndependent`, `threeBlocks_drop_affinelyIndependent` | `AxisPartitions.lean`, `AxisPartitionExamples.lean` | proved, sanity check |
+
 ## Gaps and ambiguities
 
 1. **Eq. 12 on the profile, not on the default.** In the PDF Eq. 12 carries an overline

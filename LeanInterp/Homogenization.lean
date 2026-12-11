@@ -20,6 +20,9 @@ import LeanInterp.Homogenization.PopulationsGroup
 import LeanInterp.Homogenization.PopulationsDrift
 import LeanInterp.Homogenization.PopulationsDriftLaw
 import LeanInterp.Homogenization.PopulationsNorms
+import LeanInterp.Homogenization.AxisPartitions
+import LeanInterp.Homogenization.AxisPartitionRank
+import LeanInterp.Homogenization.AxisPartitionExamples
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -51,4 +54,8 @@ precise readings.
 * `PopulationsVariance`, `PopulationsBudgets`, `PopulationsGroup`, `PopulationsDrift`,
   `PopulationsDriftLaw`,
   `PopulationsNorms`: Appendix B.9, from one model to a population of agents.
+* `AxisPartitions`: affine independence up to the relations of declared partitions.
+* `AxisPartitionRank`: covariance rank plus the dimension of the affine relations on the support
+  is the number of axes.
+* `AxisPartitionExamples`: the nurse partition, three blocks, and counterexamples.
 -/
