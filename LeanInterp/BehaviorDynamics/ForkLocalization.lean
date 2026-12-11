@@ -5,34 +5,32 @@ import LeanInterp.BehaviorDynamics.Pinsker
 # Where the diversity of one generation is lost: forking steps
 
 A model answers a prompt one token at a time. Before the first token, many outcomes are still
-possible. At the end, one outcome is fixed. We ask where along the way the diversity of the
-possible outcomes is lost, and whether we can see it happen while decoding.
+possible. At the end, one outcome is fixed. We ask at which steps the generation loses the
+diversity of its possible outcomes.
 
-The object is the **pull** `M t`: the default behavior (Homogenization, Eq. 6) of the
-continuations of the prefix of length `t`. It is a vector with one entry per behavior axis, and
-each entry is a martingale (`pullProcess_isMartingale`). We measure diversity by the
-**Gini-Simpson index** `GS(m) = 1 - ∑ᵢ mᵢ²` (`giniSimpson`, Eq. B.30).
+A **behavior characterization** `B` scores each finished text on `n` axes, each in `[0,1]`. It is
+**one-hot** when every text scores `1` on exactly one axis and `0` on the others. The **pull** `M t`
+(`pullProcess`) is the expected score vector of the texts that extend the prefix of length `t`.
+At time `0` it is the prompt's default `p = promptDefault P B`. Each axis of the pull is a
+**martingale**: its expected next value, given the current prefix, is its current value
+(`pullProcess_isMartingale`). We measure diversity by the **Gini-Simpson index**
+`GS(m) = 1 - ∑ᵢ mᵢ²` (`giniSimpson`, Eq. B.30). The **jump** of step `t` is `M_{t+1} - M_t`.
 
-* `expected_giniSimpson_fall`, `giniSimpson_loss_eq_sum`: the expected fall of `GS` in one step is
-  the expected squared jump `E‖M_{t+1} - M_t‖²`, so the total loss is the sum of these.
-* `pull_giniSimpson_budget_oneHot`: under a one-hot characterization the whole Gini-Simpson
-  index of the prompt's default is spent along the generation.
-* `forkingLoss_add_quietLoss`, `quietLoss_le_travel`, `travel_le_quietMass`,
-  `forkingLoss_ge`: **localization.** Call step `t` **forking** when the jump has length at least
-  `δ` and **quiet** otherwise. Quiet steps carry at most `δ²` per step, so on `N` steps at least
-  `total - N δ²` of the loss happens on forking steps.
+* `expected_giniSimpson_fall`, `giniSimpson_loss_eq_sum`, `pull_giniSimpson_budget_oneHot`:
+  **the budget.** The expected fall of `GS` in one step is the expected squared jump. Under a
+  one-hot characterization the steps spend all of `GS(p)`.
+* `forkingLoss_add_quietLoss`, `quietLoss_le_travel`, `travel_le_quietMass`, `forkingLoss_ge`:
+  **Result 1, localization.** Step `t` is **forking** when the jump has length at least `δ` and
+  **quiet** otherwise. Quiet steps carry at most `δ²` each, so on `N` steps at least
+  `total - N δ²` of the loss happens on forking steps. The bound says something only when
+  `N δ² < total`.
 * `expected_vecForkCount_le_sum_sq`, `expected_pullForkCount_le`,
-  `expected_pullForkCount_le_giniSimpson`: **few forks.** The expected number of forking steps is
-  at most `∑ᵢ pᵢ(1 - pᵢ) / δ²`, and at most `GS(p) / δ²` when every score vector has squared
-  length at most `1`. `giniSimpson_bound_needs_small_scores` shows that the second bound fails
-  without that hypothesis.
-* `giniSimpson_jensen_gap`, `condExp_stepSq_eq_children`, `local_giniSimpson_loss`: **locating
-  forks.** At each prefix, the expected loss of the next step is
-  `∑_children p(child) ‖M_child - M_prefix‖²`. It needs only the next-token distribution and the
-  children's defaults, so a detector can run at decoding time with a one-step lookahead.
-* `nextStepLoss_le_two_mul_forkingMagnitude`, `nextStepLoss_le_two_mul_entropy`: the local loss is
-  at most twice the expected forking magnitude of Eq. B.26, and so at most twice the entropy of the
-  next token.
+  `expected_pullForkCount_le_giniSimpson`: **Result 2, few forks.** The expected number of forking
+  steps is at most `∑ᵢ pᵢ(1 - pᵢ) / δ²`. It is at most `GS(p) / δ²` when every score vector has
+  squared length at most `1`. `giniSimpson_bound_needs_small_scores` shows that the second bound
+  fails without that hypothesis.
+
+Result 3, locating the forking steps at each prefix, is in `ForkDetector.lean`.
 
 Standing hypotheses, named in each theorem: `hP`, every text has positive probability; `hP1`, the
 probabilities add up to `1`; `hroot`, all texts share the prompt at time `0`; `hB`, the prefix
@@ -227,7 +225,7 @@ theorem travel_le_quietMass (hP : ∀ y, 0 ≤ P y) (δ : ℝ) (N : ℕ) :
     nlinarith [hP y]
 
 /-- Each of the first `N` steps is either forking or quiet: the expected numbers add up to `N`
-when `P` is a probability vector. -/
+when `P` adds up to `1`. -/
 theorem quietMass_add_forkCount (hP1 : ∑ y, P y = 1) (δ : ℝ) (N : ℕ) :
     quietMass P M δ N + ∑ y, P y * vecForkCount M δ N y = N := by
   have hsplit : ∀ t y, P y * (if δ ≤ stepSize M t y then (0 : ℝ) else 1) +
@@ -308,7 +306,7 @@ theorem sum_stepSq_pull_eq_sum_axes (N : ℕ) :
           exact sum_comm
     _ = _ := sum_comm
 
-/-- **The vector forking mass is at most `∑ᵢ pᵢ (1 - pᵢ)`.** Under the standing hypotheses, the
+/-- **The expected total squared jump of the pull is at most `∑ᵢ pᵢ (1 - pᵢ)`.** Under the standing hypotheses, the
 expected total squared jump of the pull is at most `∑ᵢ pᵢ (1 - pᵢ)`, with `p` the prompt's
 default. This is `forking_mass_le` summed over the axes. -/
 theorem pull_sum_stepSq_le (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
@@ -361,8 +359,8 @@ def allOnesAxes : BehaviorCharacterization TwoFlips 2 where
 
 /-- **The hypothesis `hB2` of `expected_pullForkCount_le_giniSimpson` is needed.** Two fair flips
 with the uniform law and two axes that always score `1` meet every standing hypothesis. The pull
-never moves, so no step forks. But the Gini-Simpson index of the prompt's default is
-`1 - 2 = -1`, so the bound `GS(p) / δ²` fails at `δ = 1`. The bound `∑ᵢ pᵢ (1 - pᵢ) / δ² = 0` of
+never moves, so no step forks. But each axis of the prompt's default is `1`, so its
+Gini-Simpson index is `1 - (1 + 1) = -1`, and the bound `GS(p) / δ²` fails at `δ = 1`. The bound `∑ᵢ pᵢ (1 - pᵢ) / δ² = 0` of
 `expected_pullForkCount_le` still holds. -/
 theorem giniSimpson_bound_needs_small_scores :
     (∀ _y : TwoFlips, (0 : ℝ) < 1 / 4) ∧ ∑ _y : TwoFlips, (1 / 4 : ℝ) = 1 ∧

@@ -1,20 +1,23 @@
 import LeanInterp.BehaviorDynamics.ForkLocalization
 
 /-!
-# Locating forking steps at decoding time
+# Locating forking steps at decoding time (Result 3)
 
-`ForkLocalization.lean` shows that the Gini-Simpson diversity of one generation is lost on a few
-forking steps. Here we show that the forking steps can be found while decoding. At each prefix,
-the expected loss of the next step depends only on the next-token distribution and on the
-defaults of the children. No rollout beyond one step is needed once the children's defaults are
-known.
+`ForkLocalization.lean` shows that a few forking steps carry the Gini-Simpson loss of one
+generation. Here we show how to find them while decoding. At each prefix, the expected loss of the
+next step depends only on the next-token distribution and on the defaults of the children. Given
+the children's defaults, the detector needs no further lookahead. Estimating those defaults still
+requires sampling continuations of each child.
+
+The **cell** of a text `y` at time `t` is the set of texts that share `y`'s prefix of length `t`.
+The **forking magnitude** `Δ(b)` of Eq. B.26 (Appendix B.7) is the KL divergence of the default
+after branch `b` from the default before it.
 
 * `giniSimpson_sub_sum_eq`, `giniSimpson_jensen_gap`, `nextStepLoss`: at a fork with weights `w`
   and children's defaults `c`, the fall of the Gini-Simpson index is
   `∑_b w_b ‖c_b - m‖²`, where `m = ∑_b w_b c_b` is the default before the fork.
 * `nextStepLoss_le_two_mul_forkingMagnitude`, `nextStepLoss_le_two_mul_entropy`: the local loss is
-  at most twice the expected forking magnitude of Eq. B.26 (Appendix B.7), and so at most twice the
-  entropy of the next token.
+  at most twice the expected forking magnitude, and so at most twice the entropy of the next token.
 * `children`, `childProb`: the one-token extensions of a prefix and their next-token
   probabilities, read off a prefix filtration.
 * `eq_sum_childProb_smul`, `condExp_stepSq_eq_children`, `local_giniSimpson_loss`: **the local
@@ -72,8 +75,8 @@ theorem giniSimpson_jensen_gap [Fintype β] {w : β → ℝ} (hw : ∑ b, w b = 
     giniSimpson (forkDefault w c) - ∑ b, w b * giniSimpson (c b) = nextStepLoss w c :=
   giniSimpson_sub_sum_eq univ w c _ hw rfl
 
-/-- **Squared distance is at most twice the KL divergence** for probability vectors, when the
-second has full support. Pinsker's inequality (`pinsker_finite`) and `‖x‖₂ ≤ ‖x‖₁`. -/
+/-- **Squared distance is at most twice the KL divergence** for probability vectors `p` and `q`,
+when `p` has full support. Pinsker's inequality (`pinsker_finite`) and `‖x‖₂ ≤ ‖x‖₁`. -/
 theorem sum_sq_sub_le_two_mul_klDiv {p q : Fin n → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) (hpos : ∀ i, 0 < p i) :
     ∑ i, (q i - p i) ^ 2 ≤ 2 * klDiv q p := by
@@ -90,9 +93,8 @@ variable [Fintype β] {w : β → ℝ} {c : β → Fin n → ℝ}
 /-- **The local loss is at most twice the expected forking magnitude** (Eq. B.26). Let the
 next-token distribution `w` and the children's defaults `c b` be probability vectors, as under a
 one-hot characterization, and let the parent default have full support. Then
-`nextStepLoss w c ≤ 2 ∑_b w_b Δ(b)`. The paper's forking magnitude is a KL divergence, our local
-loss a squared distance, so they differ, but a large local loss forces a large expected
-magnitude. -/
+`nextStepLoss w c ≤ 2 ∑_b w_b Δ(b)`. The paper's forking magnitude is a KL divergence. Our local
+loss is a squared distance. A large local loss still forces a large expected magnitude. -/
 theorem nextStepLoss_le_two_mul_forkingMagnitude (hw : IsProbabilityVector w)
     (hc : ∀ b, IsProbabilityVector (c b)) (hpos : ∀ i, 0 < forkDefault w c i) :
     nextStepLoss w c ≤ 2 * ∑ b, w b * forkingMagnitude (forkDefault w c) (c b) := by
@@ -195,8 +197,10 @@ theorem eq_sum_childProb_smul (hM : ∀ i, IsMartingale F P fun t y => M t y i)
     M t y = ∑ s ∈ children F t y, childProb F P t y s • c s := by
   classical
   funext i
+  -- The indicator of the cell of `y` is known at time `t`.
   have hind : F.Known t fun z => if F.pre t z = F.pre t y then (1 : ℝ) else 0 :=
     PrefixFiltration.known_indicator _ fun a b h => by rw [h]
+  -- So the martingale step, summed over the cell, is `0`.
   have hstep := (hM i).step t _ hind
   have hcell : ∑ z ∈ F.cell t y, P z * (M (t + 1) z i - M t z i) = 0 := by
     rw [← hstep]
@@ -208,13 +212,14 @@ theorem eq_sum_childProb_smul (hM : ∀ i, IsMartingale F P fun t y => M t y i)
   have hnext := sum_cell_eq_sum_children (P := P) (t := t) (y := y) (fun z => M (t + 1) z i)
     (fun s => c s i) fun z _ => by rw [hc z]
   simp only [mul_sub, sum_sub_distrib, sub_eq_zero, hnow, hnext] at hcell
+  -- Divide by the mass of the cell.
   have hden := (cell_mass_pos (F := F) hP t y).ne'
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, childProb, div_mul_eq_mul_div,
     ← sum_div, hcell]
   field_simp
 
-/-- **The local formula for the expected squared jump.** Let `M` be known at each time, and let
-`c s` be its value at time `t + 1` on the texts through the child `s`. Then the conditional
+/-- **The local formula for the expected squared jump.** Let every axis of `M` be a martingale
+(only its adaptedness is used), and let `c s` be its value at time `t + 1` on the texts through the child `s`. Then the conditional
 expected squared jump at the prefix of `y` is `∑_children p(child) ‖c(child) - M_t(y)‖²`. -/
 theorem condExp_stepSq_eq_children (hM : ∀ i, IsMartingale F P fun t y => M t y i) {t : ℕ}
     (y : Ω) (c : S → Fin n → ℝ) (hc : ∀ z, M (t + 1) z = c (F.pre (t + 1) z)) :

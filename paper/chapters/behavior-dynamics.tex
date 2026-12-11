@@ -278,6 +278,7 @@ For the pull of a one-hot characterization, $L_{\mathrm{fork}}\ge\GS(\mathbf p)-
 A quiet jump is shorter than $\delta$.
 Its square is at most $\delta$ times its length, and its length is at most $\delta$.
 The theorem needs no sign on $\delta$: for $\delta\le0$ every step forks.
+The bound is informative only when $N\delta^2<L$.
 
 \begin{theorem}[Few forking steps]\label{thm:bd-fork-count}
 For $\delta>0$ and every process, $\E[\Fork]\le\sum_{t<N}\E\|M_{t+1}-M_t\|^2/\delta^2$.
@@ -372,6 +373,7 @@ The martingale property makes the prefix the weighted mean of its children.
 A detector can therefore run at decoding time.
 At each prefix, the detector takes the next-token distribution and the children's defaults and returns the local loss.
 It needs no rollout beyond one step once the children's defaults are known.
+Estimating the children's defaults still requires sampling continuations of each child.
 We therefore posit that forking steps can be flagged during decoding with a one-step lookahead.
 
 \begin{example}[The toy tree of Fig.~B.14]\label{ex:bd-fork-toy}

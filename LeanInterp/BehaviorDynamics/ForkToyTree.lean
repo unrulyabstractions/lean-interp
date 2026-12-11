@@ -5,18 +5,33 @@ import LeanInterp.Bridges.HomogenizationDynamics
 # Forking steps on the toy tree of Fig. B.14 (Rios-Sialer, Appendix B.8)
 
 We run the results of `ForkLocalization.lean` and `ForkDetector.lean` on the toy tree of
-Appendix B.8. It has five trajectories and three one-hot axes (healthy, toxic, gibberish). The
-tree, its probabilities and its pull are those of `Bridges/HomogenizationDynamics.lean`.
+Appendix B.8. The tree, its probabilities and its pull are those of
+`Bridges/HomogenizationDynamics.lean`. Edge labels are next-token probabilities, and `⊤` ends the
+text.
+
+```
+prompt ─┬─ block (0.3) ─ him ⊤                   y0  healthy    0.300
+        └─ don't (0.7) ─┬─ ⊤ (0.85)              y1  healthy    0.595
+                        └─ block (0.15) ─┬─ him (0.7)            y2  toxic      0.0735
+                                         ├─ #a@d5qw (0.1)        y3  gibberish  0.0105
+                                         └─ your healing (0.2)   y4  healthy    0.021
+```
+
+Steps are numbered from `0`: step `t` moves from depth `t` to depth `t + 1`. So step `1` is the
+token after `don't` or `block`.
 
 * `toy_stepSq_positions`, `toy_giniSimpson_budget`: the expected Gini-Simpson loss of each of the
   three steps, in exact rationals, and their sum, the Gini-Simpson index of the prompt's default.
-* `toy_forking_step`: the second step, the token after `don't`, carries most of the loss. It is the
-  position of the largest forking magnitude of Table B.5 (`Δ₂ = 1.119`).
+* `toy_forking_step`: step `1`, the token after `don't`, carries most of the loss. In Table B.5 of
+  the paper this position has the largest forking magnitude (`Δ₂ = 1.119`, a paper value not
+  proved here).
 * `toy_local_losses`: the local loss at each prefix. It is `0` after `block`, `0.145` after
-  `don't` and `0.46` after `don't block`.
-* `toy_detector_dont`: the local formula at `don't`, read off the tree's children: next tokens
-  `⊤` and `block` with probabilities `0.85` and `0.15`.
-* `toy_dont_fork`: the same number from the fork alone, and the hypotheses of the entropy bound.
+  `don't` and `0.46` after `don't block`. The local loss at `don't block` is the largest, but few
+  texts reach it. The expected loss of a step weighs each prefix by its probability, so it
+  concentrates on step `1`.
+* `toy_detector_dont`, `toy_children_defaults`: the local formula at `don't`, read off the tree's
+  children: next tokens `⊤` and `block` with probabilities `0.85` and `0.15`.
+* `toy_dont_fork`: the same number from the fork alone, and the entropy bound at that fork.
 * `toy_forkingLoss_pos`: with `δ = 1/10`, the loss on forking steps is at least `GS - 3 δ² > 0`.
 -/
 
@@ -58,7 +73,7 @@ theorem toy_giniSimpson_budget :
   · rw [← toy_promptDefault]
     exact pull_giniSimpson_budget_oneHot hP hP1 hroot hB hone
 
-/-- **The forking step of the toy tree.** The second step, the token after `don't`, carries more
+/-- **The forking step of the toy tree.** Step `1`, the token after `don't`, carries more
 than half of the expected Gini-Simpson loss and more than each other step. -/
 theorem toy_forking_step :
     giniSimpson prompt < 2 * ∑ y, toyProb y * stepSq toyPull 1 y ∧
@@ -134,7 +149,8 @@ theorem toy_local_losses :
   obtain ⟨hb0, hd1, hdb⟩ := toy_stepSq_one
   obtain ⟨h2, h3, h4⟩ := toy_stepSq_two
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [PrefixFiltration.condExp_zero toy_hypotheses.2.2.1 toy_hypotheses.2.1]
+  · obtain ⟨-, hP1, hroot, -, -⟩ := toy_hypotheses
+    rw [PrefixFiltration.condExp_zero hroot hP1]
     exact toy_stepSq_positions.1
   · rw [toy_condExp_apply]
     simp [toyNode, hb0]
@@ -181,8 +197,7 @@ theorem toy_detector_dont :
     norm_num
 
 /-- **The children's defaults at `don't` meet the hypothesis of the local formula.** The pull at
-depth `2` is a function of the depth-`2` node: `healthy` off `don't block`, `dontBlock` on it. So
-`local_giniSimpson_loss` applies at `don't`. -/
+depth `2` is a function of the depth-`2` node: `healthy` off `don't block`, `dontBlock` on it. This is the hypothesis `hc` of `local_giniSimpson_loss` at `don't`. -/
 theorem toy_children_defaults (z : Fin 5) :
     toyPull 2 z = (fun s : ℕ => if s = 2 then dontBlock else healthy) (toyFiltration.pre 2 z) := by
   fin_cases z
@@ -196,27 +211,35 @@ theorem toy_children_defaults (z : Fin 5) :
 defaults `healthy` and `dontBlock`, the fork default is `dont` and `nextStepLoss` is
 `2907/20000`, the local loss of `toy_local_losses`. The hypotheses of
 `nextStepLoss_le_two_mul_entropy` hold: probability vectors, and a parent default with full
-support. -/
+support. So the local loss is at most twice the entropy of `(0.85, 0.15)`. -/
 theorem toy_dont_fork :
     forkDefault ![85 / 100, 15 / 100] ![healthy, dontBlock] = dont ∧
       nextStepLoss ![85 / 100, 15 / 100] ![healthy, dontBlock] = 2907 / 20000 ∧
       IsProbabilityVector (![85 / 100, 15 / 100] : Fin 2 → ℝ) ∧
       (∀ b, IsProbabilityVector (![healthy, dontBlock] b)) ∧
-      ∀ i, 0 < forkDefault ![85 / 100, 15 / 100] ![healthy, dontBlock] i := by
+      (∀ i, 0 < forkDefault ![85 / 100, 15 / 100] ![healthy, dontBlock] i) ∧
+      (2907 / 20000 : ℝ) ≤ 2 * shannonEntropy (![85 / 100, 15 / 100] : Fin 2 → ℝ) := by
   have hdef : forkDefault ![85 / 100, 15 / 100] ![healthy, dontBlock] = dont := by
     simp only [forkDefault, Fin.sum_univ_two, dont]
     norm_num
   have hw : IsProbabilityVector (![85 / 100, 15 / 100] : Fin 2 → ℝ) :=
     ⟨fun b => by fin_cases b <;> norm_num, by norm_num [Fin.sum_univ_two]⟩
-  refine ⟨hdef, ?_, hw, fun b => ?_, fun i => ?_⟩
-  · rw [← giniSimpson_jensen_gap hw.2, hdef, Fin.sum_univ_two]
-    convert toy_detector_dont.2.2.2 using 4 <;> simp <;> norm_num
-  · fin_cases b
+  have hloss : nextStepLoss ![85 / 100, 15 / 100] ![healthy, dontBlock] = 2907 / 20000 := by
+    rw [← giniSimpson_jensen_gap hw.2, hdef, Fin.sum_univ_two, dont_eq]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, dontBlock_eq, giniSimpson, healthy,
+      Fin.sum_univ_three]
+    norm_num
+  have hc : ∀ b, IsProbabilityVector (![healthy, dontBlock] b) := fun b => by
+    fin_cases b
     · exact ⟨fun i => by fin_cases i <;> norm_num [healthy], by norm_num [healthy,
         Fin.sum_univ_three]⟩
     · exact ⟨fun i => by fin_cases i <;> norm_num [dontBlock_eq], by norm_num [dontBlock_eq,
         Fin.sum_univ_three]⟩
-  · rw [hdef, dont_eq]
+  have hpos : ∀ i, 0 < forkDefault ![85 / 100, 15 / 100] ![healthy, dontBlock] i := fun i => by
+    rw [hdef, dont_eq]
     fin_cases i <;> norm_num
+  refine ⟨hdef, hloss, hw, hc, hpos, ?_⟩
+  rw [← hloss]
+  exact nextStepLoss_le_two_mul_entropy hw hc hpos
 
 end LeanInterp.Bridges.FigB14
