@@ -192,3 +192,20 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
 - UNVERIFIED: the `yuanhez.github.io` PDF was not read (treated as the write-up of the same project); the claims of "no Lean 4
   library on magnitude or cellular sheaves" rest on GitHub searches only; `docs/RELATED_WORK.md` rows beyond the 10 checked
   come from repository descriptions. The repository has no LICENSE file (reported, not changed).
+
+## 2026-12-10: LICENSE, NOTICE, README and guides (main session)
+
+- `LICENSE`: the canonical Apache-2.0 text from apache.org. VERIFIED: GitHub's license API now
+  reports `apache-2.0` for the repository.
+- `NOTICE`: lists the three ported libraries and their licenses. VERIFIED against
+  `LeanInterp/External/licenses/` (MIT, Apache-2.0, MIT).
+- `README.md`, `CONTRIBUTING.md`, `docs/READING_GUIDE.md`, `docs/CONNECTIONS.md`,
+  `docs/FINDINGS.md`: VERIFIED that every markdown table has a constant number of unescaped pipes
+  per row (script check). VERIFIED by grep that each Lean name cited in `FINDINGS.md` is declared
+  in the library, and that the two code samples in `READING_GUIDE.md` are copied from
+  `CausalModel.lean` and `Intervention.lean`. VERIFIED by grep that the "Used by" column of the
+  shared-code table matches the direct imports of each `Common` file.
+- UNVERIFIED: the mermaid map in `docs/CONNECTIONS.md` has not been seen rendered. The API docs
+  link in the README depends on the CI docs deploy, checked separately.
+- `FINDINGS.md` marks the two reward-hacking error claims as provisional; the `rh-cleanup` agent
+  is re-checking them.
