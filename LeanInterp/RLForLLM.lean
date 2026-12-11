@@ -1,0 +1,22 @@
+import LeanInterp.RLForLLM.Gibbs
+import LeanInterp.RLForLLM.DPO
+import LeanInterp.RLForLLM.ScoreFunction
+import LeanInterp.RLForLLM.Softmax
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
+/-!
+# Reinforcement learning for language models
+
+Standard results behind RLHF, DPO and GRPO, proved for finite response sets and tied to the
+shared `Common` library. See `STATUS.md` in this folder for the list of results and their status.
+
+* `Gibbs`: the KL-regularized reward objective has the unique optimum
+  `π*(y) ∝ π_ref(y) exp(r(y) / β)`, with maximum value `β ln Z`.
+* `DPO`: reparameterization of the reward by `π*`, cancellation of `Z` under Bradley-Terry
+  preferences, and minimization of the DPO loss by `π*`.
+* `ScoreFunction`: the score-function identity `∇E[r] = E[r ∇ln π]` and unbiasedness of constant
+  baselines, for any differentiable one-parameter family of finite policies.
+* `Softmax`: the same for softmax policies, with the coordinate formula `π(k) (r(k) - J)`.
+-/

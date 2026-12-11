@@ -1,0 +1,31 @@
+# Status: reinforcement learning for language models
+
+This folder is not tied to one paper. It formalizes standard results of RL for LLMs (the
+Gibbs variational principle behind RLHF, DPO, policy-gradient estimators and GRPO) on finite
+response sets. It reuses `Common.Information` (`klDiv`, `IsProbabilityVector`) and, in the
+bridge `Bridges/LLMPolicy.lean`, `Common.MDP`.
+
+No `sorry`, no new axiom. Sources: Rafailov et al., *Direct Preference Optimization* (2023) for
+DPO; Williams (1992) for the score-function identity; Shao et al., *DeepSeekMath* (2024) for
+GRPO. The statements are ours; no code was ported.
+
+| Result | Lean name | Status |
+|---|---|---|
+| Gibbs variational principle: `J(π) = β ln Z - β KL(π ‖ π*)` | `RLForLLM.klRegularizedObjective_eq` | proved |
+| Maximum is `β ln Z`, attained by `π*` | `klRegularizedObjective_le`, `klRegularizedObjective_gibbsPolicy` | proved |
+| `π*` is the unique maximizer | `klRegularizedObjective_eq_max_iff`, `gibbs_variational_principle` | proved |
+| Sanity: two-response example, `π* ≠ π_ref` | `gibbs_sanity` | proved |
+| DPO reparameterization `r = β ln(π*/π_ref) + β ln Z` | `reward_eq_implicitReward` | proved |
+| `Z` cancels under Bradley-Terry | `bradleyTerry_gibbs` | proved |
+| Cross-entropy of a sigmoid is minimized at its logit | `logisticCrossEntropy_ge`, `logisticCrossEntropy_eq_iff` | proved |
+| `π*` minimizes the DPO loss | `dpoLoss_gibbsPolicy_le` | proved |
+| `π*` is the only minimizer (full-support pairs, positive policies) | `dpoLoss_eq_min_iff` | proved |
+| Sanity: DPO loss strictly lower at `π*` | `dpo_sanity` | proved |
+| Score-function identity for a one-parameter family | `hasDerivAt_expectedReward` | proved |
+| `E[score] = 0` and constant baselines are unbiased | `expectation_score_eq_zero`, `expectation_baseline_score`, `hasDerivAt_expectedReward_baseline` | proved |
+| Softmax policy gradient `π(k) (r(k) - J)` | `hasDerivAt_softmaxReturn_coord`, `softmaxGradient_coord` | proved |
+| Sanity: three-response softmax with gradient `19/9` | `softmax_sanity` | proved |
+
+Hypotheses added beyond the textbook statements: the reference model has full support
+(`ref y > 0`) because `klDiv` takes logarithms of it; the DPO loss is defined only for policies
+with `π > 0`.
