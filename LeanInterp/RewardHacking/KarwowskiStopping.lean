@@ -171,8 +171,10 @@ with reward `R = 1`, the point `x₀ = 1` is the maximum. Its only tangent direc
 which is therefore the steepest one, with gain `-1`. A step of length `1/2` lands at `1/2`,
 where the steepest direction is `+1`, with gain `1`. The next step of length `1/4` stays in
 `Ω`. The slopes go from `-1` up to `1`, so they do not decrease. The paper's statement does
-not rule this out, and `steepest_slope_antitone` therefore carries `0 ≤ ⟪t₀, R⟫`. The
-segment is a convex polytope, the shape of an occupancy set. -/
+not rule this out, though its proof assumes the first step ascends. So
+`steepest_slope_antitone` carries `0 ≤ ⟪t₀, R⟫`. A steepest ascent method that stops at an
+optimum never takes this step. The segment is a convex polytope, the shape of an occupancy
+set. -/
 theorem steepest_slope_antitone_needs_ascent :
     ∃ (Ω : Set ℝ) (R x₀ t₀ t₁ l₀ l₁ : ℝ), Convex ℝ Ω ∧ 0 < l₀ ∧ 0 < l₁ ∧
       IsSteepest Ω R x₀ t₀ ∧ IsSteepest Ω R (x₀ + l₀ • t₀) t₁ ∧

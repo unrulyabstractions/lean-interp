@@ -34,10 +34,10 @@ The table gives one Lean name per finding. The STATUS section gives the full lis
 
 ## Reward hacking
 
-These two claims are being checked again against each paper's full hypotheses. Treat them as
-provisional until `RewardHacking/STATUS.md` records the result.
+Both claims were checked against each paper's full hypotheses and stand. Each counterexample is
+built in a finite MDP that meets every printed hypothesis.
 
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
-| Skalse et al. | Theorem 2 and Corollary 3 fail for a set of two policies. They need the policies' occupancy vectors to be non-collinear. | `printed_theorem2_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
-| Karwowski et al. | Theorem 1 fails for angles above `π/2`. The counterexample is in the plane, not yet in an MDP. | `theorem1_fails_above_half_pi` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
+| Skalse et al. | Theorem 2 and Corollary 3 fail for a set of two policies. They need the policies' occupancy vectors to be non-collinear. | `printed_theorem2_fails_in_mdp`, `printed_corollary3_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
+| Karwowski et al. | Theorem 1 fails for every angle in `(π/2, π]`, with the projection onto `span Ω` of the paper. The counterexample is in the one-state MDP. | `karwowski_theorem1_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
