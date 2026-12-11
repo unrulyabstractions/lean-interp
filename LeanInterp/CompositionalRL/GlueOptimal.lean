@@ -155,6 +155,58 @@ theorem glue_solved (h₁ : IsFull m₁) (h₂ : IsSubprocess m₂) {w : M.S →
       exact hσ s hs
   | hr s' => exact inr_case s'
 
+/-- **Assembled policies exist.** Given policies `σ` of `M` and `σ'` of `M'`, the glued MDP has a
+policy that follows `σ'` on `M'` and `σ` on the states of `M` outside `N`. This shows that the
+hypotheses of `glue_solved` on `σ_C` can be met. -/
+theorem exists_gluedPolicy (h₁ : IsFull m₁) (h₂ : IsSubprocess m₂) {σ : M.S → M.A}
+    {σ' : M'.S → M'.A} (hσ : M.IsPolicy σ) (hσ' : M'.IsPolicy σ') :
+    ∃ σC : (glue m₁ m₂).S → (glue m₁ m₂).A, (glue m₁ m₂).IsPolicy σC ∧
+      (∀ s', σC ((glueInr m₁ m₂).onState s') = (glueInr m₁ m₂).onAction (σ' s')) ∧
+      ∀ s, s ∉ Set.range m₁.onState →
+        σC ((glueInl m₁ m₂).onState s) = (glueInl m₁ m₂).onAction (σ s) := by
+  classical
+  have hinr := (glueInr_isSubprocess (m₂ := m₂) h₁.1).1
+  have hinl := (glueInl_isSubprocess (m₁ := m₁) h₂).1
+  let σC : (glue m₁ m₂).S → (glue m₁ m₂).A := fun x =>
+    if h : ∃ s', (glueInr m₁ m₂).onState s' = x then (glueInr m₁ m₂).onAction (σ' h.choose)
+    else (glueInl m₁ m₂).onAction (σ (Classical.choose
+      (show ∃ s, (glueInl m₁ m₂).onState s = x from by
+        induction x using SetPushout.ind with
+        | hl s => exact ⟨s, rfl⟩
+        | hr s' => exact absurd ⟨s', rfl⟩ h)))
+  have hr : ∀ s', σC ((glueInr m₁ m₂).onState s') = (glueInr m₁ m₂).onAction (σ' s') := by
+    intro s'
+    have hex : ∃ t, (glueInr m₁ m₂).onState t = (glueInr m₁ m₂).onState s' := ⟨s', rfl⟩
+    have : hex.choose = s' := hinr hex.choose_spec
+    simp only [σC, hex, ↓reduceDIte, this]
+  have hl : ∀ s, s ∉ Set.range m₁.onState →
+      σC ((glueInl m₁ m₂).onState s) = (glueInl m₁ m₂).onAction (σ s) := by
+    intro s hs
+    have hno : ¬ ∃ t, (glueInr m₁ m₂).onState t = (glueInl m₁ m₂).onState s := by
+      rintro ⟨t, ht⟩
+      obtain ⟨l, hl, -⟩ := (glue_inl_state_eq_inr_iff h₂ s t).1 ht.symm
+      exact hs ⟨l, hl.symm⟩
+    have hex : ∃ t, (glueInl m₁ m₂).onState t = (glueInl m₁ m₂).onState s := ⟨s, rfl⟩
+    have hch : (Classical.choose (show ∃ t, (glueInl m₁ m₂).onState t
+        = (glueInl m₁ m₂).onState s from hex)) = s := hinl (Classical.choose_spec hex)
+    simp only [σC, hno, ↓reduceDIte]
+    exact congrArg _ (congrArg σ hch)
+  refine ⟨σC, fun x => ?_, hr, hl⟩
+  induction x using SetPushout.ind with
+  | hl s =>
+    by_cases hs : s ∈ Set.range m₁.onState
+    · obtain ⟨l, rfl⟩ := hs
+      have e : (glueInl m₁ m₂).onState (m₁.onState l) = (glueInr m₁ m₂).onState (m₂.onState l) :=
+        SetPushout.glue _ _ l
+      change (glue m₁ m₂).state (σC ((glueInl m₁ m₂).onState (m₁.onState l)))
+        = (glueInl m₁ m₂).onState (m₁.onState l)
+      rw [e, hr, (glueInr m₁ m₂).state_comm, hσ']
+    · change (glue m₁ m₂).state (σC ((glueInl m₁ m₂).onState s)) = (glueInl m₁ m₂).onState s
+      rw [hl s hs, (glueInl m₁ m₂).state_comm, hσ]
+  | hr s' =>
+    change (glue m₁ m₂).state (σC ((glueInr m₁ m₂).onState s')) = (glueInr m₁ m₂).onState s'
+    rw [hr, (glueInr m₁ m₂).state_comm, hσ']
+
 end CMDP
 
 end LeanInterp.CompositionalRL

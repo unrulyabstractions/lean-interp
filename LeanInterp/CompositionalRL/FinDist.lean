@@ -74,6 +74,18 @@ theorem mapDomain_apply_eq_sum [DecidableEq T] (f : S → T) (w : S →₀ ℝ) 
   · subst h; simp
   · simp [Finsupp.single_eq_of_ne' h, h]
 
+/-- **A distribution on a finite type**, from its weights. -/
+noncomputable def ofFintype [Fintype S] (p : S → ℝ) (h0 : ∀ s, 0 ≤ p s) (h1 : ∑ s, p s = 1) :
+    FinDist S where
+  weight := Finsupp.equivFunOnFinite.symm p
+  nonneg := h0
+  total := by
+    rw [Finsupp.sum_fintype _ _ (fun _ => rfl)]
+    exact h1
+
+@[simp] theorem ofFintype_apply [Fintype S] (p : S → ℝ) (h0 : ∀ s, 0 ≤ p s) (h1 : ∑ s, p s = 1)
+    (s : S) : ofFintype p h0 h1 s = p s := rfl
+
 /-- The pushforward weight can be summed over any finite set that contains the support. -/
 theorem mapDomain_apply_of_support_subset [DecidableEq T] (f : S → T) (w : S →₀ ℝ) (U : Finset S)
     (hU : w.support ⊆ U) (t : T) :
@@ -95,6 +107,11 @@ noncomputable def map (f : S → T) (μ : FinDist S) : FinDist T where
   total := by
     rw [Finsupp.sum_mapDomain_index (fun _ => rfl) (fun _ _ _ => rfl)]
     exact μ.total
+
+/-- On a finite type, `(f_*μ)(t)` sums over all of the type. -/
+theorem map_apply_fintype [Fintype S] [DecidableEq T] (f : S → T) (μ : FinDist S) (t : T) :
+    μ.map f t = ∑ s with f s = t, μ s :=
+  mapDomain_apply_of_support_subset f μ.weight Finset.univ (fun _ _ => Finset.mem_univ _) t
 
 /-- `(f_*μ)(t) = ∑_{f s = t} μ(s)`. -/
 theorem map_apply [DecidableEq T] (f : S → T) (μ : FinDist S) (t : T) :

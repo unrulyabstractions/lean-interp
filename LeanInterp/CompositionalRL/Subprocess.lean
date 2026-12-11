@@ -141,6 +141,12 @@ theorem subLift_unique (N : CMDP.{u}) (U : Set N.S) (m : M ⟶ N) (hU : Set.rang
   subst hl
   refine hom_ext (fun s => Subtype.ext rfl) fun a => Subtype.ext rfl
 
+/-- The inclusion of `sub N U` can be cancelled on the right: it is a monomorphism. -/
+theorem subIncl_cancel {N : CMDP.{u}} {U : Set N.S} {l l' : M ⟶ sub N U}
+    (h : l ≫ subIncl N U = l' ≫ subIncl N U) : l = l' :=
+  hom_ext (fun s => Subtype.ext (congrArg (fun k => k.onState s) h))
+    fun a => Subtype.ext (congrArg (fun k => k.onAction a) h)
+
 /-- `sub N U` is a **maximal** subprocess on `U`: every subprocess of `N` whose states lie in `U`
 is a subprocess of `sub N U`, in exactly one way (Proposition 7). -/
 theorem exists_unique_factor (N : CMDP.{u}) (U : Set N.S) (m : M ⟶ N)
@@ -155,10 +161,10 @@ def reachesBad (N : CMDP.{u}) (O : Set N.S) : Set N.A :=
 
 /-- **Puncturing** `N` along the undesired states `O` (Definition 22). We delete `O` and every
 action that starts in `O` or can reach `O`. This is the canonical subprocess on `Oᶜ`. -/
-noncomputable def puncture (N : CMDP.{u}) (O : Set N.S) : CMDP.{u} := sub N Oᶜ
+noncomputable abbrev puncture (N : CMDP.{u}) (O : Set N.S) : CMDP.{u} := sub N Oᶜ
 
 /-- The canonical morphism `M° → M` of Definition 22. -/
-noncomputable def punctureIncl (N : CMDP.{u}) (O : Set N.S) : puncture N O ⟶ N := subIncl N Oᶜ
+noncomputable abbrev punctureIncl (N : CMDP.{u}) (O : Set N.S) : puncture N O ⟶ N := subIncl N Oᶜ
 
 /-- **Definition 22.** The actions of the punctured MDP are `A \ (ψ⁻¹(O) ∪ B)`: the actions
 that neither start in `O` nor can reach `O`. (The printed formula for `A°` also shows the

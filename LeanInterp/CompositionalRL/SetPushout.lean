@@ -1,6 +1,9 @@
 import Mathlib.Logic.Function.Basic
 import Mathlib.Data.Sum.Basic
 import Mathlib.Order.Defs.Unbundled
+import Mathlib.Basic.Finite.Defs
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # Pushouts of sets
@@ -42,6 +45,8 @@ def inr (y : Y) : Po f g := Quot.mk _ (Sum.inr y)
 theorem glue (l : L) : inl f g (f l) = inr f g (g l) := Quot.sound ⟨l, rfl, rfl⟩
 
 variable {f g}
+
+instance [Finite X] [Finite Y] : Finite (Po f g) := Quot.finite _
 
 /-- **The universal property.** Functions `u : X → Z` and `v : Y → Z` that agree on `L` give a
 function on the pushout. -/
