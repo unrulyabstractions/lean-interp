@@ -13,18 +13,17 @@
 \usepackage[capitalise,noabbrev]{cleveref}
 
 % ---------- Results ----------
-\theoremstyle{plain}
-\newtheorem{theorem}{Theorem}[chapter]
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
-\theoremstyle{definition}
-\newtheorem{definition}[theorem]{Definition}
-\newtheorem{example}[theorem]{Example}
-\newtheorem{counterexample}[theorem]{Counterexample}
-\newtheorem{openproblem}[theorem]{Open problem}
-\theoremstyle{remark}
-\newtheorem{remark}[theorem]{Remark}
+% thmtools makes cleveref name each kind correctly despite the shared counter.
+\usepackage{thmtools}
+\declaretheorem[style=plain,numberwithin=chapter]{theorem}
+\declaretheorem[style=plain,sibling=theorem]{proposition}
+\declaretheorem[style=plain,sibling=theorem]{lemma}
+\declaretheorem[style=plain,sibling=theorem]{corollary}
+\declaretheorem[style=definition,sibling=theorem]{definition}
+\declaretheorem[style=definition,sibling=theorem]{example}
+\declaretheorem[style=definition,sibling=theorem]{counterexample}
+\declaretheorem[style=definition,sibling=theorem,name={Open problem}]{openproblem}
+\declaretheorem[style=remark,sibling=theorem]{remark}
 
 % ---------- Links to the Lean code ----------
 % \lean{Name}: the Lean declaration that formalizes the statement above it.
