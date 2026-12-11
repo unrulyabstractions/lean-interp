@@ -130,7 +130,7 @@ def empty : CMDP.{u} where
 
 /-- **A constant MDP** `pt c` (Definition 3 and Remark 4): one state, one action that stays
 put, and reward `c`. The reward `c` is arbitrary, so there are many constant MDPs. -/
-noncomputable def pt (c : ℝ) : CMDP.{u} where
+noncomputable abbrev pt (c : ℝ) : CMDP.{u} where
   S := PUnit
   A := PUnit
   state _ := PUnit.unit
