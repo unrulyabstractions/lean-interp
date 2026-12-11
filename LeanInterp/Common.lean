@@ -2,6 +2,8 @@ import LeanInterp.Common.DStoch
 import LeanInterp.Common.Expectation
 import LeanInterp.Common.LawvereMetric
 import LeanInterp.Common.Information
+import LeanInterp.Common.Spectral
+import LeanInterp.Common.GraphLaplacian
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -19,4 +21,9 @@ defined once. Files in `LeanInterp/Common/` import only Mathlib.
   `-ln : [0, 1] → [0, ∞]`, and the log-ratio distance with its Yoneda lemma.
 * `Information`: Shannon, Tsallis, KL, Jensen-Shannon and total variation on finite
   distributions.
+* `Spectral`: eigenvalues of symmetric operators and matrices. Courant–Fischer counting, Cauchy
+  interlacing, the spectrum of a real symmetric matrix as a multiset, eigenvalue bounds from
+  positive semidefinite gaps.
+* `GraphLaplacian`: finite weighted graphs, their combinatorial and normalized Laplacians, and
+  coarsening along a map of vertices. Agrees with Mathlib's `SimpleGraph.lapMatrix`.
 -/

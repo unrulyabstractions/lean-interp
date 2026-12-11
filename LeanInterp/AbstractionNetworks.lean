@@ -8,6 +8,7 @@ import LeanInterp.AbstractionNetworks.Components
 import LeanInterp.AbstractionNetworks.Examples
 import LeanInterp.AbstractionNetworks.Counterexamples
 import LeanInterp.AbstractionNetworks.Diffusion
+import LeanInterp.AbstractionNetworks.ConstantSheaf
 import LeanInterp.AbstractionNetworks.MeanConvergenceSpectral
 import LeanInterp.AbstractionNetworks.MeanConvergence
 import LeanInterp.AbstractionNetworks.Theorem25Counterexample
@@ -46,6 +47,9 @@ Read `AbstractionNetworks/STATUS.md` first. The files, in reading order:
   Theorems 16 and 17 need Definition 7 and the wedge behind the failure of Theorem 20.
 * `Diffusion`: heat diffusion and the step-size criterion, convergence of the mean dynamics to the
   projection onto the global sections, and the counterexample to Theorem 25 (Sections 6.5, 6.6).
+* `ConstantSheaf`: the weighted graph of a network, and the constant sheaf, whose sheaf Laplacian
+  and normalized Laplacian (Equation 37) are the shared graph Laplacians of
+  `LeanInterp/Common/GraphLaplacian.lean`.
 * `CK`: diffusion of causal knowledge as probability measures (Equations 19 to 22 and 28), Lemma 18,
   Theorem 19 and the failure of Theorem 20 as stated.
 * `Smoothness`: the precise claims of Section 6.7 and the smoothness functional of Section 6.8
