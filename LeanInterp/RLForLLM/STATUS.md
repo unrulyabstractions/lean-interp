@@ -25,6 +25,19 @@ GRPO. The statements are ours; no code was ported.
 | `E[score] = 0` and constant baselines are unbiased | `expectation_score_eq_zero`, `expectation_baseline_score`, `hasDerivAt_expectedReward_baseline` | proved |
 | Softmax policy gradient `π(k) (r(k) - J)` | `hasDerivAt_softmaxReturn_coord`, `softmaxGradient_coord` | proved |
 | Sanity: three-response softmax with gradient `19/9` | `softmax_sanity` | proved |
+| Expectation over `G` independent samples; coordinate and pair rules | `groupExpectation_coord`, `groupExpectation_pair` | proved |
+| Constant baseline: unbiased group estimator | `constantBaseline_unbiased` | proved |
+| Leave-one-out baseline: unbiased (`G ≥ 2`) | `loo_unbiased` | proved |
+| GRPO group-mean advantage `= (G-1)/G ·` LOO advantage | `meanAdvantage_eq_scaled_loo` | proved |
+| GRPO group-mean estimator has expectation exactly `(G-1)/G · g` | `groupMean_expectation`, `groupMean_unbiased_iff` | proved |
+| Sanity: group-mean estimate strictly biased, LOO exact | `grpo_sanity` | proved |
+| Dividing by the group std biases the gradient, not by a rescaling (`G = 2`, 3 responses) | `stdGrpo_expectation`, `stdGrpo_not_proportional` | proved by counterexample |
+| Same example: LOO estimate equals the true gradient | `loo_example`, `example_gradient` | proved |
+
+The std result is for groups of size `G = 2` only. For `G = 2` the normalized advantage is the
+sign of the reward difference, so the estimator follows reward ranks. We did not prove the
+statement for larger `G`; the counterexample shows the claim "std normalization is unbiased up to
+scale" is false in general.
 
 Hypotheses added beyond the textbook statements: the reference model has full support
 (`ref y > 0`) because `klDiv` takes logarithms of it; the DPO loss is defined only for policies
