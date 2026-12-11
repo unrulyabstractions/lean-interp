@@ -84,7 +84,7 @@ theorem tendsto_exp_shifted {r : Y → ℝ} {M : ℝ} (hM : ∀ y, r y ≤ M) (y
     have h2 := Real.tendsto_exp_atBot.comp h1
     simpa [h, div_eq_mul_inv, Function.comp_def] using h2
 
-/-- The argmax set has positive reference mass when the reference is positive and the set is nonempty. -/
+/-- The argmax set has positive reference mass when it is nonempty and the reference is positive. -/
 theorem argmaxMass_pos {ref : Y → ℝ} (hpos : ∀ y, 0 < ref y) {r : Y → ℝ} {M : ℝ}
     (hA : ∃ y, r y = M) : 0 < argmaxMass ref r M := by
   obtain ⟨y0, hy0⟩ := hA
