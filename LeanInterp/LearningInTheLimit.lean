@@ -23,6 +23,7 @@ import LeanInterp.LearningInTheLimit.TwoHypotheses
 import LeanInterp.LearningInTheLimit.UnknownBudget
 import LeanInterp.LearningInTheLimit.SharedCorrupted
 import LeanInterp.LearningInTheLimit.Identification
+import LeanInterp.LearningInTheLimit.Diamond
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

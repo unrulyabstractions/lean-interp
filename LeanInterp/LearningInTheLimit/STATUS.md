@@ -90,3 +90,20 @@ robust tell-tale necessity is proved by a compactness step (`exists_limit_set`, 
 indicator functions in `X → Bool`) and a reduction to Angluin's theorem on the class
 `{g \ L} ∪ {f}` (`false_of_approximants`). The sufficiency learner for `k = Fin` uses the least
 index with fewest violations over the first `n` hypotheses (Remark 5.8) and is noncomputable here.
+
+## The diamond (`Diamond`)
+
+On UUS classes over `ℕ` (`UUSClass`: countable, proper nontrivial, all supports infinite).
+
+| Paper item | Lean name | Status |
+|---|---|---|
+| Thm 6.23 `CtrId ⊆ TxtId` | `ctrIdClasses_subset_txtIdClasses` | proved |
+| Thm 6.23 `CtrId ⊆ CtrGen` | `ctrIdClasses_subset_ctrGenClasses` (`ctrGeneratable_of_ctrIdentifiable`) | proved |
+| Thm 6.23 `TxtId ⊆ TxtGen` | `txtIdClasses_subset_txtGenClasses` (`txtGeneratable_of_txtIdentifiable`) | proved |
+| Thm 6.23 `CtrGen ⊆ TxtGen` | `ctrGenClasses_subset_txtGenClasses` | proved assuming `KleinbergMullainathanTheorem` |
+| Thm 3.7 Kleinberg and Mullainathan | `KleinbergMullainathanTheorem` | open (cited, stated as a `Prop`) |
+| Table 1, disjoint pair | `disjointPair_separation`, `uusClass_disjointPair` | proved: in `TxtId`, `TxtGen`; not in `CtrId`, `CtrGen` |
+| Table 1, punctured supports | `puncturedClass_separation`, `not_txtIdentifiable_puncturedClass`, `uusClass_puncturedClass` | proved: in `CtrGen`, `TxtGen`; not in `TxtId` |
+| Table 1, augmented supports | `augmentedClass_separation`, `not_ctrIdentifiable_augmentedClass`, `uusClass_augmentedClass` | proved: in `CtrGen`; not in `CtrId` |
+| Thm 6.23 packaged | `diamond` | proved assuming `KleinbergMullainathanTheorem`, used only for `CtrGen ⊆ TxtGen`; all strictness and incomparability proved outright |
+| Non-degeneracy | `ctrIdClasses_nonempty` | sanity check |
