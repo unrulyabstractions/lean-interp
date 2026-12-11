@@ -4,7 +4,9 @@ This folder formalizes the theory of the paper: the definitions of Sections 2 an
 assumptions of Section 4 and Appendix F, and Theorem 1 with its proof. The experiments are out of
 scope.
 
-Every file builds with no placeholder proofs and no new axioms. No claim is left open.
+Every file builds with no placeholder proofs and no new axioms. Every formal result of the paper
+in scope is proved. One question stays open: whether Theorem 1 holds when network interventions
+may fix any subset of the latent variables (see "Reading of Definition 7" under Findings).
 
 Status words: **proved** (a theorem or construction that typechecks), **defined** (a definition
 with no claim attached), **stated, open** (a named `Prop`, not proved), **out of scope** (with the
@@ -70,7 +72,7 @@ the proof). `Construction.lean`, `Invariants.lean` and `Lemma6.lean` hold the pr
 | Fig. 7, `extract_unused_rep` | `BackwardChainDiverges`, `extractUnusedRep_diverges` | counterexample: the loop never stops on `D = {1, 2, …}`, `ϕ(r) = r - 1`, start `0` |
 | Condition ②, activations predict the right class | `MatchableOrdering.argmax_rest_cPost` | proved |
 | Eq. (6) for the construction | `MatchableOrdering.post_eq_cPost_of_mem`, `MatchableOrdering.tau_netRun_of_post` | proved |
-| **Theorem 1** | `theorem1` | proved, with `ValueBound`, `LayersContinuous` and `Finite Y` as hypotheses |
+| **Theorem 1** | `theorem1` | proved, with `IsArgmax`, `ValueBound`, `LayersContinuous` and `Finite Y` as hypotheses; interventions on node blocks only (see Findings) |
 | Theorem 1, general form | `theorem1_of_freshRoom` | proved, with `FreshRoom` (or a single input) in place of continuity and Assumption 3 |
 | A non-degenerate instance of every hypothesis | `Sanity.copy_isInputRestrictedDistributedAbstraction` | sanity check: two inputs, two nodes in two layers, two classes |
 
@@ -97,16 +99,20 @@ the proof). `Construction.lean`, `Invariants.lean` and `Lemma6.lean` hold the pr
 * **Proof gap in steps (23) and (32) of Appendix F.** The paper applies Assumption 2 to hidden
   states produced by interventions. Assumption 2 covers only the states of actual inputs. We close
   the gap by choosing fresh activations whose images in the last hidden layer are new
-  (`FreshSpec`). Then Assumption 2 is needed only at the last hidden layer, and Theorem 1 holds as
-  printed, with continuity, finitely many classes and bounded node values.
+  (`FreshSpec`). Then Assumption 2 is needed only at the last hidden layer. Theorem 1 holds with
+  Assumptions 1 to 5 as printed, plus continuity, finitely many classes, bounded node values and
+  `IsArgmax`, under the reading of Definition 7 below.
 * **Figure 7 can loop forever** (`extractUnusedRep_diverges`). The extension it builds exists by a
   cardinality argument (`Cardinal.extend_function_of_lt`).
 * **Implicit hypotheses.** Theorem 1 needs every node value set to be nonempty and at most of
   continuum cardinality (`ValueBound`); the conclusion forces it. The paper's Figure 6 draws node
   values as real vectors, which satisfy it. Lemma 6 needs continuity and finitely many classes, which
   the paper uses in the proof.
-* **Reading of Definition 7.** Network interventions act on the blocks of nodes. Lemma 2 of the
-  paper says the proof never intervenes on `ψ⊥`, and we follow it.
+* **Reading of Definition 7.** Network interventions act on whole blocks of nodes and on the
+  output. Alternative Definition 1 as printed also allows interventions on any subset of the latent
+  variables, including `ψ⊥` and parts of blocks. Lemma 2 of the paper says the proof never
+  intervenes on `ψ⊥`, and we follow it. Whether Theorem 1 holds under the literal reading is not
+  settled here.
 
 ## Differences between the arXiv and NeurIPS versions
 

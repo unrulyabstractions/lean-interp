@@ -134,6 +134,7 @@ noncomputable def stateSetting (A : Algorithm X Y Node Val) (x : X) (J : AlgInte
 
 variable [Nonempty X] [Nonempty Y] [∀ η, Nonempty (Val η)]
 
+/-- Every variable of the causal model has a value, so Geiger's settings exist. -/
 instance (a : GVar Node) : Nonempty (GVal X Y Val a) := by
   cases a <;> infer_instance
 

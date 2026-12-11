@@ -3,20 +3,24 @@ import LeanInterp.NonLinearRepresentation.InterventionMap
 import LeanInterp.NonLinearRepresentation.Lemma6
 
 /-!
-# Theorem 1: every algorithm abstracts every network (Sutter et al., Section 4)
+# Theorem 1: under Assumptions 1 to 5, every algorithm abstracts every network (Section 4)
 
-**Theorem 1** says that, under Assumptions 1 to 5, any algorithm `A` is an input-restricted
-distributed abstraction of any network `N` (Definition 7). We prove it with the construction of
-`Construction.lean` (`theorem1`). Besides Assumptions 1 to 5 we use three hypotheses, named in
-`Assumptions.lean`:
+**Theorem 1** of Sutter et al. says that, under Assumptions 1 to 5, any algorithm `A` is an
+input-restricted distributed abstraction of any network `N` (Definition 7). This file proves it as
+`theorem1`, using the construction of `Construction.lean`. Besides Assumptions 1 to 5 we use the
+four hypotheses listed in `Assumptions.lean`: `IsArgmax`, `ValueBound`, `LayersContinuous` and
+`Finite Y`.
 
-* every node has at least one and at most continuum many values (`ValueBound`);
-* every layer map and the head are continuous (`LayersContinuous`), which the paper uses in the
-  proof of Lemma 6;
-* there are finitely many classes, as the output lies in the simplex `Δ^{|Y|-1}`.
+Continuity, finite `Y` and Assumption 3 enter only through `FreshRoom` (`freshRoom_of_continuous`).
+The general form, `theorem1_of_freshRoom`, assumes `FreshRoom` directly, or that there is at most
+one input. With at most one input no intervention changes a node, so no run needs a fresh
+activation.
 
-The last two enter only through `FreshRoom` (`freshRoom_of_continuous`). The general form,
-`theorem1_of_freshRoom`, assumes `FreshRoom` directly.
+Terms from `Construction.lean`: a **configuration** is an input with values for all nodes. Each node
+value has a real **code**. The **target latent vector** `enc ℓ c` of a configuration `c` puts each
+node's code in that node's neuron. `cPre ℓ c` is the activation that the layer maps carry into
+layer `ℓ` for `c`. `cPost ℓ c` is the same activation, or a fresh one when an intervention changes
+a node of layer `ℓ`. The bijection `ϕ_ℓ` sends `cPost ℓ c` to `enc ℓ c` (`phiC_spec`).
 
 The proof runs by induction over input-restricted network interventions, and inside it by
 induction over layers. For an intervention `I` with algorithm image `J = ω_τ(I)` and input `x`, the
@@ -30,7 +34,7 @@ patched run.
 
 * `MatchableOrdering.post_eq_cPost`: the network's activations follow the construction.
 * `MatchableOrdering.tau_netRun_of_post`: reading the network through `τ` gives the algorithm.
-* `MatchableOrdering.post_eq_cPost_of_mem`: Equation (6) on every input-restricted intervention.
+* `MatchableOrdering.post_eq_cPost_of_mem`: the induction over input-restricted interventions.
 * `theorem1_of_freshRoom`: Theorem 1, with `FreshRoom` as a hypothesis.
 * `theorem1`: Theorem 1, with continuity and finitely many classes.
 -/
@@ -45,7 +49,11 @@ namespace MatchableOrdering
 
 variable (M : MatchableOrdering A N)
 
-/-! ## Comparing a run with the same run below a layer -/
+/-! ## Comparing a run with the same run below a layer
+
+To compute the activation of layer `ℓ` under `J`, we compare with the run `c1` under
+`restrictBelow ℓ J`. That run keeps only the fixes below layer `ℓ`, so it changes no node of layer
+`ℓ`, and its activation at layer `ℓ` is the activation that enters layer `ℓ` under `J`. -/
 
 /-- Keep only the fixes of `J` on nodes of layers below `ℓ`, and drop the fixed output. -/
 def restrictBelow (ℓ : ℕ) (J : AlgIntervention Y Val) : AlgIntervention Y Val
@@ -143,6 +151,7 @@ theorem post_eq_cPost (argmax : (Y → ℝ) → Y) (I : NetIntervention (M.tauMa
       funext i
       cases hb : M.nodeAt ⟨ℓ, i⟩ with
       | none =>
+        -- an unused neuron: it holds the code of the run below `ℓ`, the same for `c1` and `c`
         rw [N.patch_of_none (M.tauMap hV).blockOf fun η h ↦ by
           change M.nodeAt ⟨ℓ, i⟩ = some η at h; rw [hb] at h; cases h]
         simp only [enc, hb]
@@ -152,6 +161,7 @@ theorem post_eq_cPost (argmax : (Y → ℝ) → Y) (I : NetIntervention (M.tauMa
         have hl : M.layer η = ℓ := congrArg Sigma.fst hslot
         cases hI : I (some η) with
         | none =>
+          -- a node that `I` leaves alone: its mechanism sees the same values in `c1` and `c`
           rw [N.patch_of_none (M.tauMap hV).blockOf fun η' h ↦ by
             change M.nodeAt ⟨ℓ, i⟩ = some η' at h; rw [hb] at h; cases h; exact hI]
           simp only [enc, hb]
@@ -161,6 +171,7 @@ theorem post_eq_cPost (argmax : (Y → ℝ) → Y) (I : NetIntervention (M.tauMa
           rw [A.runNodes_of_none h1η, A.runNodes_of_none hJη]
           exact congrArg _ (M.mech_congr (c := c1) (c' := c) (hagree.mono (by omega)))
         | some b =>
+          -- a node that `I` fixes: the patched value is the code of the value that `J` fixes
           rw [N.patch_of_some (M.tauMap hV).blockOf hb hI]
           simp only [enc, hb]
           obtain ⟨v, hv⟩ := hsrc η b hI
@@ -172,6 +183,7 @@ theorem post_eq_cPost (argmax : (Y → ℝ) → Y) (I : NetIntervention (M.tauMa
               (Function.leftInverse_invFun (hV.code η).injective v))
           change b ⟨⟨ℓ, i⟩, hb⟩ = hV.code η (A.runNodes x J η)
           rw [hbv, A.runNodes_of_some hJη]
+    -- the activation after layer `ℓ` is `ϕ_ℓ⁻¹ (patch (ϕ_ℓ (activation before layer ℓ)))`
     change (M.phiC hV ℓ).symm (N.patch (M.tauMap hV).blockOf I ℓ
       (M.phiC hV ℓ (N.pre (M.tauMap hV).phi (M.tauMap hV).blockOf I x ℓ))) = _
     rw [hpre, hpre1, M.phiC_spec hV hInj hS h1 hL c1 hc1, hpatch, Equiv.symm_apply_eq,
@@ -208,8 +220,9 @@ theorem tau_netRun_of_post {argmax : (Y → ℝ) → Y} {T : X → Y} (hArg : Is
     change argmax ((I none).getD (N.head (N.post (M.tauMap hV).phi (M.tauMap hV).blockOf I x N.L)))
       = ((I none).map argmax).getD (A.out x (A.runNodes x J))
     cases hI : I none with
-    | some p => rfl
+    | some p => rfl -- a fixed output `p` is read as `argmax p` on both sides
     | none =>
+      -- the network's output is the strict maximiser at the last layer's activation
       simp only [Option.getD_none, Option.map_none]
       rw [hpost x N.L N.one_le_L le_rfl, ← N.rest_L,
         M.argmax_rest_cPost hArg hS hT hA N.one_le_L le_rfl _ hc]
@@ -218,9 +231,9 @@ theorem tau_netRun_of_post {argmax : (Y → ℝ) → Y} {T : X → Y} (hArg : Is
       rfl
 
 include hInj hS in
-/-- **Equation (6) on every input-restricted intervention.** For every input-restricted network
+/-- **Induction over input-restricted interventions.** For every input-restricted network
 intervention `I`, its algorithm image `J = ω_τ(I)` is input-restricted, and the network's
-activations under `I` follow the construction. -/
+activations under `I` follow the construction. With `tau_netRun_of_post` this gives Equation (6). -/
 theorem post_eq_cPost_of_mem {argmax : (Y → ℝ) → Y} {T : X → Y} (hArg : IsArgmax argmax)
     (hT : SolvesTask N argmax T) (hA : A.Computes T) (I : NetIntervention (M.tauMap hV).blockOf)
     (hI : I ∈ (M.tauMap hV).netInputRestricted) :
@@ -256,13 +269,15 @@ end MatchableOrdering
 /-- **Theorem 1** (Section 4) with `FreshRoom` as a hypothesis. Let `X` be countable
 (Assumption 1), let the network be injective on inputs (Assumption 2), let the nodes of `A` match
 neurons of `N` (Assumption 4), and let the network solve the task `T` that the algorithm computes
-(Assumption 5). Let `argmax` return strict maximisers, let node values be bounded (`ValueBound`),
-and let there be room for fresh activations (`FreshRoom`) unless there is only one input. Then `A`
-is an input-restricted distributed abstraction of `N` (Definition 7). -/
+(Assumption 5). Let `argmax` return strict maximisers and let node values be bounded
+(`ValueBound`). Let there be at most one input, or room for fresh activations (`FreshRoom`). Then
+`A` is an input-restricted distributed abstraction of `N` (Definition 7). This form does not assume
+Assumption 3, continuity or finitely many classes. -/
 theorem theorem1_of_freshRoom [Countable X] {argmax : (Y → ℝ) → Y} {T : X → Y}
     (hArg : IsArgmax argmax) (hInj : InputInjective N) (M : MatchableOrdering A N)
     (hT : SolvesTask N argmax T) (hA : A.Computes T) (hV : ValueBound Val)
     (hS : Subsingleton X ∨ FreshRoom N) : IsInputRestrictedDistributedAbstraction A N argmax := by
+  -- the reduction to Equation (6) needs a value at every site; the output gets `argmax 0`
   have : ∀ η, Nonempty (Val η) := fun η ↦ (hV η).1
   have : ∀ o, Nonempty (IntVal Y Val o) := fun o ↦ by
     cases o with

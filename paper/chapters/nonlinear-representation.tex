@@ -23,7 +23,7 @@ We formalize the definitions, the assumptions, Lemmas 3 to 7, 10 and 11, and The
 The paper's proof applies Assumption 2 to activations that the assumption does not cover.
 Its Figure 7 can loop forever.
 We repair both gaps.
-We therefore contend that Theorem 1 holds as printed once two implicit hypotheses are stated.
+We therefore contend that Theorem 1 holds once its implicit hypotheses are stated, for interventions on whole node blocks.
 The experiments of Section 5 and Appendices H and I are out of scope.
 Lean names live in the namespace \leanname{NonLinearRepresentation}.
 
@@ -202,7 +202,7 @@ Then $A$ is an input-restricted distributed abstraction of $N$.
 \end{theorem}
 
 \begin{theorem}[Theorem 1, general form]
-Theorem 1 holds with continuity, finitely many classes and Assumption 3 replaced by room for fresh activations, or by a single input.
+Theorem 1 holds with continuity, finitely many classes and Assumption 3 replaced by room for fresh activations, or by at most one input.
 \lean{NonLinearRepresentation.theorem1_of_freshRoom}
 \end{theorem}
 
@@ -338,7 +338,12 @@ Lemma 6 needs a continuous network and finitely many classes.
 The paper uses both in its proof.
 
 \paragraph{Interventions on the unused block.}
-We let network interventions act on node blocks only, as Lemma 2 of the paper does.
+We let network interventions act on whole node blocks and the output, as Lemma 2 of the paper does.
+Alternative Definition 1 as printed also allows interventions on the unused block and on parts of blocks.
+
+\begin{openproblem}[Theorem 1 for all latent interventions]
+Does Theorem 1 hold when input-restricted network interventions may fix any subset of the latent variables, including the unused block and parts of node blocks?
+\end{openproblem}
 
 \paragraph{Lemmas 1 and 2.}
 These lemmas carry the paper's layer induction.
