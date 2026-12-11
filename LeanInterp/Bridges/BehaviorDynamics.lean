@@ -31,9 +31,10 @@ library already carries several such objects, and applies the layer to each.
 * `membership_forking_mass`: the forking mass of the membership indicator is `p (1 - p)`,
   an instance of Theorem 1.
 * `TextDefaultIsCondExp`: the statement that the Homogenization default behavior at a text
-  prefix equals the conditional expectation of `LeanInterp.BehaviorDynamics.condExp`. The
-  one-step form of it is `textDefault_tower`. `BehaviorDynamicsTextDefault.lean` settles it: it
-  holds exactly when every unfinished text has positive probability.
+  prefix equals the conditional expectation `PrefixFiltration.condExp` of the score given the
+  prefix. `textDefault_tower` is the one-step recursion behind it.
+  `BehaviorDynamicsTextDefault.lean` settles it: it holds exactly when every unfinished text has
+  positive probability.
 
 Kalai et al.'s "Is-It-Valid" indicator would be a fourth instance. The library has no file for
 that paper yet, so there is no instance to state. Any indicator of a set of valid texts is a
@@ -163,8 +164,9 @@ section TextTree
 
 variable {A : Type*} [Fintype A] [DecidableEq A] {N : ℕ}
 
-/-- **The prefix filtration on the finished texts of a model.** The finished texts are the
-terminating states of the root. The prefix of length `t` is the first `t` tokens. -/
+/-- **The prefix filtration on the outputs of a model.** The outputs are the terminating states
+of the root: the finished texts, and the unfinished texts cut off at the length limit `N`. The
+prefix of length `t` is the first `t` tokens. -/
 def textFiltration (hN : 1 ≤ N) :
     PrefixFiltration (Text.root (A := A) hN).terminatingStates (List A) where
   pre t y := y.val.body.take t
@@ -174,8 +176,9 @@ def textFiltration (hN : 1 ≤ N) :
 
 /-- **The default behavior is a conditional expectation, literal form.** The default behavior
 `textDefault` of the Homogenization bridge at an unfinished text `x` equals the conditional
-expectation of the score given the prefix of length `|x.body|`, evaluated at any finished text
-`y` that extends `x`. The one-step version of this is `textDefault_tower`.
+expectation of the score given the first `x.body.length` tokens, evaluated at any output `y`
+that extends `x`. It covers a one-axis `B` at axis `0`; `textDefault_eq_condExp` covers every
+axis. `textDefault_tower` is the one-step recursion behind it.
 
 As written this is false for some models: `textDefaultIsCondExp_iff` in
 `BehaviorDynamicsTextDefault.lean` shows it holds exactly when every unfinished text has positive

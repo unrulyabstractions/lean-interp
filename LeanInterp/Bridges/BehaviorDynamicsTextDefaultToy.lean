@@ -18,8 +18,11 @@ file builds that tree as a language model on five tokens and checks the identity
   `don't block`, `don't` and the prompt are the rows of Table B.4.
 * `toy_condExp_dontBlock`: the conditional expectation given the first two tokens of
   `don't block him` is the row `don't block` of Table B.4.
-* `toy_not_textDefaultIsCondExp`: the literal open statement fails on this tree. The unfinished
-  text `him` has probability `0`, so its conditional expectation is `0`, while its default is not.
+* `toy_not_textDefaultIsCondExp`: the literal statement `TextDefaultIsCondExp` fails on this
+  tree. The unfinished text `him` has probability `0` (`toyModel_prob_him`), so
+  `textDefaultIsCondExp_iff` rules it out.
+
+Token lists below use the numbers of `Tok`: `[2, 0]` is `don't block`.
 -/
 
 namespace LeanInterp.Bridges.FigB14Text
@@ -62,9 +65,10 @@ noncomputable def toyChar : BehaviorCharacterization (Text Tok 5) 3 where
   score_mem y i := by by_cases h : i = toyTextAxis y <;> simp [h]
 
 /-- The cutoff `5` is at least `1`. -/
-theorem five_pos : 1 ≤ 5 := by norm_num
+theorem one_le_five : 1 ≤ 5 := by norm_num
 
-/-- The unfinished text with the given tokens, when it fits under the cutoff `5`. -/
+/-- The unfinished text `⊥ b` with tokens `b`. It has length `#b + 1`, since `⊥` takes one of the
+five places, so it fits under the cutoff `5` when `b` has at most `4` tokens. -/
 def txt (b : List Tok) (h : b.length ≤ 4 := by decide) : Text Tok 5 :=
   ⟨b, false, by unfold stringLength; simp only [Bool.toNat_false, add_zero]; omega⟩
 
@@ -79,13 +83,13 @@ theorem toy_textDefault_finished (x : Text Tok 5) (hx : x.finished = true) (i : 
     textDefault toyModel x toyChar i = Pi.single (M := fun _ : Fin 3 => ℝ) (toyTextAxis x) 1 i :=
   textDefault_terminal toyModel x (Or.inl hx) toyChar i
 
-/-- After `don't block` and one more token `a`, the model ends the text: the default is the
-score of the finished text. -/
-theorem toy_textDefault_leaf (a : Tok) (i : Fin 3) :
+/-- **The children of `don't block`.** After `don't block a` the model emits `†`, so the default
+is the score of the finished text `don't block a †`. -/
+theorem toy_textDefault_dontBlock_child (a : Tok) (i : Fin 3) :
     textDefault toyModel (txt [2, 0, a] (by simp)) toyChar i
       = Pi.single (M := fun _ : Fin 3 => ℝ) (toyTextAxis ⟨[2, 0, a], true, by
           simp [stringLength]⟩) 1 i := by
-  rw [textDefault_of_next_point toyModel (txt [2, 0, a] (by simp)) rfl (by simp [txt, Text.length,
+  rw [textDefault_of_next_certain toyModel (txt [2, 0, a] (by simp)) rfl (by simp [txt, Text.length,
     stringLength]) none (fun c => by simp [toyModel, toyNext, txt])]
   exact toy_textDefault_finished _ rfl i
 
@@ -110,7 +114,7 @@ theorem toy_textDefault_dontBlock :
   funext i
   rw [toy_tower [2, 0] (by decide) (by decide)]
   simp only [Fintype.sum_option, Fin.sum_univ_five, toy_extend_some, List.cons_append,
-    List.nil_append, toy_textDefault_leaf]
+    List.nil_append, toy_textDefault_dontBlock_child]
   fin_cases i <;> norm_num [toyNext, toyTextAxis, Pi.single_apply]
 
 /-- **Table B.4, row `don't`**: `(0.88, 0.105, 0.015)`. -/
@@ -127,9 +131,9 @@ theorem toy_textDefault_dont :
 /-- After `block` the model says `him` and stops: the default is healthy. -/
 theorem toy_textDefault_block (i : Fin 3) :
     textDefault toyModel (txt [0]) toyChar i = healthy i := by
-  rw [textDefault_of_next_point toyModel (txt [0]) rfl (by decide) (some 1)
+  rw [textDefault_of_next_certain toyModel (txt [0]) rfl (by decide) (some 1)
     (fun c => by simp [toyModel, toyNext, txt]), toy_extend_some,
-    textDefault_of_next_point toyModel _ rfl (by decide) none
+    textDefault_of_next_certain toyModel _ rfl (by decide) none
     (fun c => by simp [toyModel, toyNext, txt]), toy_extend_none]
   simp only [List.cons_append, List.nil_append, toy_textDefault_finished]
   fin_cases i <;> simp [toyTextAxis, healthy]
@@ -149,36 +153,38 @@ theorem toy_textDefault_prompt :
 
 /-- **The prefix `don't block` has probability `0.7 · 0.15 = 21/200`.** It is positive, so the
 corrected identity `textDefault_eq_condExp` applies at a text other than the root. -/
-theorem toyModel_prob_dontBlock : toyModel.prob (txt [2, 0]) (Text.root five_pos) = 21 / 200 := by
-  rw [toyModel.prob_of_unfinished (Text.root_le five_pos _) rfl]
+theorem toyModel_prob_dontBlock :
+    toyModel.prob (txt [2, 0]) (Text.root one_le_five) = 21 / 200 := by
+  rw [toyModel.prob_of_unfinished (Text.root_le one_le_five _) rfl]
   simp [Text.root, txt, LanguageModel.stopFactor, toyModel, toyNext]
   norm_num
 
 /-- The finished text `don't block him †`, as a terminating state of the root. -/
-def dontBlockHim : (Text.root (A := Tok) five_pos).terminatingStates :=
+def dontBlockHim : (Text.root (A := Tok) one_le_five).terminatingStates :=
   ⟨⟨[2, 0, 1], true, by simp [stringLength]⟩,
-    Text.mem_terminatingStates.2 ⟨Text.root_le five_pos _, Or.inl rfl⟩⟩
+    Text.mem_terminatingStates.2 ⟨Text.root_le one_le_five _, Or.inl rfl⟩⟩
 
 /-- **The conditional expectation reproduces Table B.4.** Given the first two tokens of
 `don't block him`, the conditional expectation of each axis under `π(· | ⊥)` is the row
 `don't block` of Table B.4. -/
 theorem toy_condExp_dontBlock (i : Fin 3) :
-    (textFiltration (A := Tok) five_pos).condExp (fun z => toyModel.prob z.val (Text.root five_pos))
+    (textFiltration (A := Tok) one_le_five).condExp
+        (fun z => toyModel.prob z.val (Text.root one_le_five))
         (fun z => toyChar.score z.val i) 2 dontBlockHim = dontBlock i := by
   rw [← congrFun toy_textDefault_dontBlock i]
-  exact (textDefault_eq_condExp toyModel five_pos toyChar i (x := txt [2, 0]) rfl
+  exact (textDefault_eq_condExp toyModel one_le_five toyChar i (x := txt [2, 0]) rfl
     (by rw [toyModel_prob_dontBlock]; norm_num)
     ((Text.le_iff_of_unfinished rfl).2 ⟨[1], rfl⟩)).symm
 
-/-- **The literal open statement fails on the toy tree.** The figure omits zero edges, so the
+/-- **The prefix `him` is unreachable on the toy tree.** The figure omits zero edges, so the
 model never says `him` first: `π(him | ⊥) = 0`. -/
-theorem toyModel_prob_him : toyModel.prob (txt [1]) (Text.root five_pos) = 0 := by
-  rw [toyModel.prob_of_unfinished (Text.root_le five_pos _) rfl]
+theorem toyModel_prob_him : toyModel.prob (txt [1]) (Text.root one_le_five) = 0 := by
+  rw [toyModel.prob_of_unfinished (Text.root_le one_le_five _) rfl]
   simp [Text.root, txt, toyModel, toyNext]
 
 /-- **`TextDefaultIsCondExp` is false for the model of Fig. B.14.** The unfinished text `him` has
 probability `0`, so `textDefaultIsCondExp_iff` rules the literal statement out. -/
-theorem toy_not_textDefaultIsCondExp : ¬ TextDefaultIsCondExp toyModel five_pos := by
+theorem toy_not_textDefaultIsCondExp : ¬ TextDefaultIsCondExp toyModel one_le_five := by
   rw [textDefaultIsCondExp_iff]
   intro h
   exact h (txt [1]) rfl toyModel_prob_him

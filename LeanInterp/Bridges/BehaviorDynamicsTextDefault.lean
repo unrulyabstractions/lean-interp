@@ -7,28 +7,36 @@ import LeanInterp.Bridges.BehaviorDynamics
 Rios-Sialer, *The Homogenization Problem in LLMs*, Section 6 and Appendix B.7, measures the
 default behavior `⟨B⟩(x)` at every prefix `x` of a generation. The behavior-dynamics layer
 (`LeanInterp/BehaviorDynamics/`) works with the conditional expectation `condExp` of a score
-given the prefix of length `t`. This file proves that the two agree, so every theorem of that
-layer speaks about the paper's own `textDefault`.
+given the prefix of length `t`. This file proves that the two agree at every prefix of positive
+probability. It then restates Theorems 1 and 2 of the program (`BehaviorDynamics/STATUS.md`) on
+`textDefault`.
 
-The finished texts are the terminating states `T(⊥)` of the root, weighted by `π(y | ⊥)`. The
-prefix filtration `textFiltration` reveals the first `t` tokens.
+Notation. `⊥` is the empty prompt `Text.root`, and `†` is the end symbol. `π(y | x)` is
+`p.prob y x`, the probability that the model grows `x` into `y`. `T(x)` is
+`x.terminatingStates`, the **outputs** below `x`: the finished texts that extend `x`, and the
+unfinished ones cut off at the length limit `N`. `⟨B⟩(x)` is `textDefault p x B`, the
+`π(· | x)`-average of the score `B` over `T(x)`. We write `#x` for the number of tokens of `x`,
+`x.body.length`. It does not count `⊥` or `†`.
+
+The sample space is `T(⊥)`, weighted by `π(y | ⊥)`. The prefix filtration `textFiltration`
+reveals the first `t` tokens of an output.
 
 * `textDefault_eq_condExp`: **the identity.** For an unfinished text `x` that the model reaches
-  with positive probability, and any finished `y` extending `x`, the default `⟨B⟩(x)` equals the
-  conditional expectation of `B` given the first `|x|` tokens of `y`.
+  with positive probability, and any output `y` extending `x`, the default `⟨B⟩(x)` equals the
+  conditional expectation of `B` given the first `#x` tokens of `y`.
 * `condExp_eq_zero_of_prob_eq_zero`: if `π(x | ⊥) = 0`, the cell of `x` has no mass and the
   conditional expectation is `0` by Lean's convention `0 / 0 = 0`.
-* `textDefaultIsCondExp_iff`: the open statement `TextDefaultIsCondExp` holds exactly when every
+* `textDefaultIsCondExp_iff`: the literal statement `TextDefaultIsCondExp` holds exactly when every
   unfinished text has positive probability. So the literal statement is false for some models
   (see the Fig. B.14 model in `BehaviorDynamicsTextDefaultToy.lean`), and true for every model
   with positive next-symbol probabilities (`textDefaultIsCondExp_of_next_pos`).
-* `textPrefix`, `textDefault_eq_condExp_textPrefix`: the text generated after `t` tokens, and
-  the identity along a whole generation.
+* `textPrefix`, `textDefaultProcess`, `textDefaultProcess_eq_condExp`: the text generated after
+  `t` tokens, the defaults along a generation, and the identity at every time.
 * `isMartingale_textDefault`, `textDefault_forking_mass_le`, `textDefault_ever_reaches_le`:
   Theorems 1 and 2 of the behavior-dynamics program stated on `textDefault` itself.
 
 The extra hypothesis for the identity is positive probability of the prefix, `π(x | ⊥) ≠ 0`.
-The corollaries need every finished text to have positive probability, as the layer's theorems do.
+The corollaries need every output to have positive probability, as the layer's theorems do.
 -/
 
 namespace LeanInterp.Bridges
@@ -52,7 +60,7 @@ theorem Text.eq_of_isTerminal_of_body_eq {y z : Text A N} (hy : y.IsTerminal)
   rw [h] at ly hy
   cases hfy : y.finished <;> cases hfz : z.finished <;> simp_all
 
-/-- For an unfinished `x`, the first `|x|` tokens of a text are those of `x` exactly when the
+/-- For an unfinished `x`, the first `#x` tokens of a text are those of `x` exactly when the
 text extends `x`. -/
 theorem Text.take_body_eq_iff {x z : Text A N} (hx : x.finished = false) :
     z.body.take x.body.length = x.body ↔ x ≤ z := by
@@ -68,9 +76,9 @@ theorem Text.exists_terminal_ge (x : Text A N) : ∃ y, x ≤ y ∧ y.IsTerminal
 
 variable [Fintype A]
 
-/-- **The mass of the cell of `x` is `π(x | ⊥)`**, and its `B`-weighted mass is
-`π(x | ⊥) ⟨B⟩(x)`. Both follow from `π(w | ⊥) = π(x | ⊥) π(w | x)` (Eq. 6 of Bradley and
-Vigneaux) and `∑_{w ∈ T(x)} π(w | x) = 1` (their Proposition 2.9). -/
+/-- **Factor `π(x | ⊥)` out of a sum over `T(x)`.** Summing `π(w | ⊥) f(w)` over `T(x)` gives
+`π(x | ⊥)` times the sum of `π(w | x) f(w)`. The step is `π(w | ⊥) = π(x | ⊥) π(w | x)`
+(`LanguageModel.prob_mul`). -/
 theorem sum_terminatingStates_prob_root (p : LanguageModel A) (hN : 1 ≤ N) (x : Text A N)
     (f : Text A N → ℝ) :
     ∑ w ∈ x.terminatingStates, p.prob w (Text.root hN) * f w
@@ -85,8 +93,8 @@ section Cell
 
 omit [Fintype A] in
 open Classical in
-/-- Sum over the finished texts that extend `x`, written over the subtype of `T(⊥)`, equals
-the sum over `T(x)`. -/
+/-- A sum over the outputs in `T(⊥)` that extend `x` is a sum over `T(x)`. The left side runs over
+the subtype of `T(⊥)`, the right side over the finite set `T(x)`. -/
 theorem sum_filter_le_eq_sum_terminatingStates [Finite A] (hN : 1 ≤ N) (x : Text A N)
     (g : Text A N → ℝ) :
     ∑ z ∈ (univ : Finset (Text.root (A := A) hN).terminatingStates).filter (fun z => x ≤ z.val),
@@ -100,8 +108,8 @@ theorem sum_filter_le_eq_sum_terminatingStates [Finite A] (hN : 1 ≤ N) (x : Te
   simp [Text.mem_terminatingStates, Text.root_le, and_comm]
 
 open Classical in
-/-- **The cell of `y` at time `|x|` is `T(x)`.** For an unfinished `x` below a finished `y`, the
-finished texts that share `y`'s first `|x|` tokens are exactly those that extend `x`. -/
+/-- **The cell of `y` at time `#x` is `T(x)`.** For an unfinished `x` below an output `y`, the
+outputs that share `y`'s first `#x` tokens are exactly those that extend `x`. -/
 theorem textFiltration_cell (hN : 1 ≤ N) {x : Text A N} (hx : x.finished = false)
     {y : (Text.root (A := A) hN).terminatingStates} (hxy : x ≤ y.val) :
     (textFiltration (A := A) hN).cell x.body.length y = univ.filter fun z => x ≤ z.val := by
@@ -113,8 +121,9 @@ theorem textFiltration_cell (hN : 1 ≤ N) {x : Text A N} (hx : x.finished = fal
 
 variable (p : LanguageModel A)
 
-/-- The conditional expectation at time `|x|` is the `π(· | ⊥)`-average of the score over `T(x)`,
-written as a ratio. -/
+/-- The conditional expectation at time `#x` is the `π(· | ⊥)`-average of the score over `T(x)`,
+written as a ratio. We keep `π(x | ⊥)` in the numerator and the denominator, so that the case
+`π(x | ⊥) = 0` follows from the same lemma. -/
 theorem condExp_textFiltration_eq (hN : 1 ≤ N) (f : Text A N → ℝ) {x : Text A N}
     (hx : x.finished = false) {y : (Text.root (A := A) hN).terminatingStates} (hxy : x ≤ y.val) :
     (textFiltration (A := A) hN).condExp (fun z => p.prob z.val (Text.root hN))
@@ -139,8 +148,9 @@ variable (p : LanguageModel A)
 
 /-- **The default behavior is a conditional expectation** (the corrected `TextDefaultIsCondExp`).
 Let `x` be an unfinished text that the model reaches with positive probability, `π(x | ⊥) ≠ 0`.
-For every finished text `y` that extends `x`, the default behavior `⟨B_i⟩(x)` equals the
-conditional expectation of `B_i`, under `π(· | ⊥)`, given the first `|x|` tokens of `y`. -/
+For every output `y` that extends `x`, the default behavior `⟨B_i⟩(x)` equals the conditional
+expectation of `B_i`, under `π(· | ⊥)`, given the first `#x` tokens of `y`. This holds for
+every axis `i`. -/
 theorem textDefault_eq_condExp (hN : 1 ≤ N) (B : BehaviorCharacterization (Text A N) n)
     (i : Fin n) {x : Text A N} (hx : x.finished = false)
     (hreach : p.prob x (Text.root hN) ≠ 0) {y : (Text.root (A := A) hN).terminatingStates}
@@ -151,7 +161,7 @@ theorem textDefault_eq_condExp (hN : 1 ≤ N) (B : BehaviorCharacterization (Tex
   rw [condExp_textFiltration_eq p hN (fun w => B.score w i) hx hxy, mul_div_cancel_left₀ _ hreach,
     textDefault_eq_sum]
 
-/-- **Off the support the conditional expectation is `0`.** If `π(x | ⊥) = 0`, the finished texts
+/-- **Off the support the conditional expectation is `0`.** If `π(x | ⊥) = 0`, the outputs
 extending `x` have no mass, and `condExp` returns `0 / 0 = 0` whatever the score. -/
 theorem condExp_eq_zero_of_prob_eq_zero (hN : 1 ≤ N) (f : Text A N → ℝ) {x : Text A N}
     (hx : x.finished = false) (hzero : p.prob x (Text.root hN) = 0)
@@ -160,8 +170,9 @@ theorem condExp_eq_zero_of_prob_eq_zero (hN : 1 ≤ N) (f : Text A N → ℝ) {x
         (fun z => f z.val) x.body.length y = 0 := by
   rw [condExp_textFiltration_eq p hN f hx hxy, hzero, div_zero]
 
-/-- **If the model surely emits `c₀` next, the default is the default one symbol later.** -/
-theorem textDefault_of_next_point [DecidableEq A] (x : Text A N) (hx : x.finished = false)
+/-- **If the model emits `c₀` next with probability one, the default is the default one symbol
+later.** Here `c₀ = some a` is the token `a`, and `c₀ = none` is the end symbol `†`. -/
+theorem textDefault_of_next_certain [DecidableEq A] (x : Text A N) (hx : x.finished = false)
     (hlen : x.length < N) (c₀ : Option A) (hnext : ∀ c, p.next x.body c = if c = c₀ then 1 else 0)
     (B : BehaviorCharacterization (Text A N) n) (i : Fin n) :
     textDefault p x B i = textDefault p (x.extend c₀ hx hlen) B i := by
@@ -173,7 +184,7 @@ def constOneCharacterization : BehaviorCharacterization (Text A N) 1 where
   score _ _ := 1
   score_mem _ _ := ⟨zero_le_one, le_rfl⟩
 
-/-- **When `TextDefaultIsCondExp` holds.** The literal open statement holds exactly when every
+/-- **When `TextDefaultIsCondExp` holds.** The literal statement holds exactly when every
 unfinished text has positive probability under the model. If some unfinished `x` has
 `π(x | ⊥) = 0`, the constant score `1` has default `1` at `x` but conditional expectation `0`. -/
 theorem textDefaultIsCondExp_iff (hN : 1 ≤ N) :
@@ -209,8 +220,8 @@ theorem prob_pos_of_next_pos (hp : ∀ a c, 0 < p.next a c) {x y : Text A N} (hx
     exact mul_pos (hpath _ _) hstop
   · simp [LanguageModel.prob, hxy, hx]
 
-/-- **The literal statement for a model with positive next-symbol probabilities**, such as any
-softmax model. -/
+/-- **The literal statement for a model with positive next-symbol probabilities**, for example a
+softmax over finite logits. -/
 theorem textDefaultIsCondExp_of_next_pos (hN : 1 ≤ N) (hp : ∀ a c, 0 < p.next a c) :
     TextDefaultIsCondExp p hN :=
   (textDefaultIsCondExp_iff p hN).2 fun _ _ =>
@@ -223,8 +234,8 @@ end Identity
 section Process
 
 /-- **The text generated after `t` tokens.** While `t` is at most the number of tokens of `y`,
-it is the unfinished text `⊥ y₁ ⋯ y_t`. After that it is `y` itself: the next step closes a
-finished text with `†`, and nothing changes afterwards. -/
+it is the unfinished text `⊥ y₁ ⋯ y_t`. After that it is `y` itself. For a finished `y` the
+next step adds `†`. A cut-off `y` has already stopped. Nothing changes afterwards. -/
 def textPrefix (y : Text A N) (t : ℕ) : Text A N :=
   if t ≤ y.body.length then
     ⟨y.body.take t, false, by
@@ -250,7 +261,7 @@ theorem textPrefix_zero (hN : 1 ≤ N) (y : Text A N) : textPrefix y 0 = Text.ro
 variable (p : LanguageModel A)
 
 /-- **The identity along a generation, before the last token.** For `t` at most the number of
-tokens of a finished `y`, the conditional expectation at time `t` is the default at
+tokens of an output `y`, the conditional expectation at time `t` is the default at
 `⊥ y₁ ⋯ y_t`, if that prefix has positive probability. -/
 theorem condExp_eq_textDefault_of_le (hN : 1 ≤ N) (B : BehaviorCharacterization (Text A N) n)
     (i : Fin n) (y : (Text.root (A := A) hN).terminatingStates) {t : ℕ}
@@ -265,8 +276,8 @@ theorem condExp_eq_textDefault_of_le (hN : 1 ≤ N) (B : BehaviorCharacterizatio
   rw [hlen] at heq
   exact heq.symm
 
-/-- After the last token, the cell of a finished text `y` is `{y}`: no other finished text shares
-all of its tokens. -/
+/-- After the last token, the cell of an output `y` is `{y}`: no other output has the same
+tokens. -/
 theorem textFiltration_cell_of_lt (hN : 1 ≤ N) (y : (Text.root (A := A) hN).terminatingStates)
     {t : ℕ} (ht : y.val.body.length < t) : (textFiltration (A := A) hN).cell t y = {y} := by
   classical
@@ -305,9 +316,9 @@ noncomputable def textDefaultProcess (hN : 1 ≤ N) (B : BehaviorCharacterizatio
     (i : Fin n) (t : ℕ) (y : (Text.root (A := A) hN).terminatingStates) : ℝ :=
   textDefault p (textPrefix y.val t) B i
 
-/-- **The default-behavior process is the conditional-expectation process**, when every finished
-text has positive probability. Then every prefix of a finished text has positive probability, and
-the identity holds at every time. -/
+/-- **The default-behavior process is the conditional-expectation process**, when every output has
+positive probability. Then every prefix of an output has positive probability, and the identity
+holds at every time. -/
 theorem textDefaultProcess_eq_condExp (hN : 1 ≤ N)
     (hpos : ∀ z : (Text.root (A := A) hN).terminatingStates, 0 < p.prob z.val (Text.root hN))
     (B : BehaviorCharacterization (Text A N) n) (i : Fin n) :
@@ -332,7 +343,7 @@ section Corollaries
 
 variable (p : LanguageModel A) (hN : 1 ≤ N)
 
-/-- The weights `π(y | ⊥)` on the finished texts sum to one (Proposition 2.9 of Bradley and
+/-- The weights `π(y | ⊥)` on the outputs sum to one (Proposition 2.9 of Bradley and
 Vigneaux). -/
 theorem sum_prob_root_eq_one :
     ∑ z : (Text.root (A := A) hN).terminatingStates, p.prob z.val (Text.root hN) = 1 := by
@@ -346,8 +357,8 @@ theorem sum_prob_root_mul_score (B : BehaviorCharacterization (Text A N) n) (i :
   rw [textDefault_eq_sum,
     sum_coe_sort (Text.root hN).terminatingStates (fun w => p.prob w (Text.root hN) * B.score w i)]
 
-/-- **Every score is known after `N` tokens.** A terminal text has fewer than `N` tokens, and
-its tokens determine it. -/
+/-- **Every score is known after `N` tokens.** An output has fewer than `N` tokens, and its tokens
+determine it. -/
 theorem textFiltration_known (f : (Text.root (A := A) hN).terminatingStates → ℝ) :
     (textFiltration (A := A) hN).Known N f := by
   intro y z hyz
@@ -363,7 +374,7 @@ theorem textFiltration_known (f : (Text.root (A := A) hN).terminatingStates → 
     (Text.mem_terminatingStates.1 y.property).2 (Text.mem_terminatingStates.1 z.property).2 hbody)]
 
 /-- **The paper's default behavior is a martingale along generation** (Theorem 1, first part),
-when every finished text has positive probability. -/
+when every output has positive probability. -/
 theorem isMartingale_textDefault
     (hpos : ∀ z : (Text.root (A := A) hN).terminatingStates, 0 < p.prob z.val (Text.root hN))
     (B : BehaviorCharacterization (Text A N) n) (i : Fin n) :
@@ -372,9 +383,10 @@ theorem isMartingale_textDefault
   rw [textDefaultProcess_eq_condExp p hN hpos B i]
   exact PrefixFiltration.isMartingale_condExp (fun z => p.prob_nonneg _ _) _
 
-/-- **Forking mass of the paper's default behavior** (Theorem 1). Let every finished text have
-positive probability and `q = ⟨B_i⟩(⊥)` be the default at the prompt. The expected squared
-one-token steps of the default along a generation add up to at most `q (1 - q)`. -/
+/-- **Forking mass of the paper's default behavior** (Theorem 1). The forking mass is the sum,
+over the first `N` steps, of the expected squared one-token change of the default. Let every
+output have positive probability and `q = ⟨B_i⟩(⊥)` be the default at the prompt. Then the
+forking mass is at most `q (1 - q)`. -/
 theorem textDefault_forking_mass_le
     (hpos : ∀ z : (Text.root (A := A) hN).terminatingStates, 0 < p.prob z.val (Text.root hN))
     (B : BehaviorCharacterization (Text A N) n) (i : Fin n) :
@@ -389,8 +401,8 @@ theorem textDefault_forking_mass_le
   rw [sum_prob_root_mul_score p hN B i, ← textDefaultProcess_eq_condExp p hN hpos B i] at h
   exact h
 
-/-- **The paper's default behavior rarely climbs high** (Theorem 2, the ever-reaches bound). Let
-every finished text have positive probability and `q = ⟨B_i⟩(⊥)`. The probability that, within
+/-- **The ever-reaches bound for the paper's default behavior** (Theorem 2). Let every output have
+positive probability and `q = ⟨B_i⟩(⊥)`. The probability that, within
 the first `m` tokens, generation reaches a text whose default on axis `i` is at least `λ` is at
 most `q / λ`. -/
 theorem textDefault_ever_reaches_le
@@ -410,8 +422,8 @@ end Corollaries
 
 /-- **The hypotheses of the corollaries hold in a non-degenerate case.** The model `uniformBool`
 picks each of `a`, `b`, `†` with probability `1/3`. With cutoff `3`, every next-symbol probability
-is positive, so the literal `TextDefaultIsCondExp` holds and every finished text has positive
-probability. There are at least two finished texts, `⊥†` and `⊥a†`. -/
+is positive, so the literal `TextDefaultIsCondExp` holds and every output has positive
+probability. There are at least two outputs, `⊥†` and `⊥a†`, where `a` is the token `true`. -/
 theorem uniformBool_textDefault_hypotheses :
     (∀ a c, 0 < uniformBool.next a c) ∧ TextDefaultIsCondExp uniformBool (N := 3) (by norm_num) ∧
       (∀ z : (Text.root (A := Bool) (N := 3) (by norm_num)).terminatingStates,
