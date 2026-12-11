@@ -9,7 +9,7 @@ and ③ of Appendix F.
 
 * **Fresh activations exist** (`fresh_spec`, the paper's Definition 9 and Lemma 6). Each class `y`
   is predicted at uncountably many points of the last hidden layer, and only countably many are
-  already used, so the deviating configurations can each get their own. With a single input no
+  already used, so the deviating configurations can each get their own. With at most one input no
   configuration deviates.
 * **Activations separate configurations** (`cPre_cPost_inj`, the paper's condition ③). Two
   reachable configurations whose activations at layer `ℓ` reach the same point of the last hidden
@@ -44,7 +44,7 @@ variable (M : MatchableOrdering A N) [∀ η, Nonempty (Val η)]
 /-! ## Fresh activations -/
 
 omit [∀ η, Nonempty (Val η)] in
-/-- **With a single input, nothing deviates.** Every input-restricted intervention copies values
+/-- **With at most one input, nothing deviates.** Every input-restricted intervention copies values
 from runs on the same input, so it fixes every node to the value it already takes. -/
 theorem runNodes_of_subsingleton [Subsingleton X] {J : AlgIntervention Y Val}
     (hJ : InputRestricted A.state J) (x : X) :
@@ -60,7 +60,7 @@ theorem runNodes_of_subsingleton [Subsingleton X] {J : AlgIntervention Y Val}
     rw [← hrun, Algorithm.state_some, hI' x', Subsingleton.elim x' x]
 
 omit [∀ η, Nonempty (Val η)] in
-/-- With a single input, no reachable configuration deviates at any layer. -/
+/-- With at most one input, no reachable configuration deviates at any layer. -/
 theorem not_deviates_of_subsingleton [Subsingleton X] {ℓ : ℕ} {c : Config X Val}
     (hc : c ∈ A.reach) : ¬ M.Deviates ℓ c := by
   obtain ⟨J, hJ, hs⟩ := hc
@@ -76,7 +76,7 @@ theorem exists_freshSpec [Countable X] {ℓ : ℕ} (hL : ℓ ≤ N.L)
     (p : Config X Val → N.Hid ℓ) : ∃ F, M.FreshSpec ℓ p F := by
   classical
   rcases hS with hX | hS
-  · -- with a single input the set of deviating configurations is empty
+  · -- with at most one input the set of deviating configurations is empty
     refine ⟨fun _ ↦ 0, fun d hd ↦ ?_, fun d hd ↦ ?_⟩ <;>
     · obtain ⟨c, ⟨hc, hdev⟩, -⟩ := hd
       exact absurd hdev (M.not_deviates_of_subsingleton hc)

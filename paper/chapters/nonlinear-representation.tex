@@ -15,6 +15,7 @@ Causal abstraction says that an algorithm describes a network when some map $\ta
 Distributed alignment search reads the algorithm's variables off rotated activations.
 The paper asks what happens when the rotation is replaced by an arbitrary bijection.
 The answer is its Theorem 1: under five mild assumptions, every algorithm is an input-restricted distributed abstraction of every network.
+We prove Theorem 1 with four added hypotheses, for network interventions that fix whole node blocks and the output.
 So causal abstraction with unrestricted maps says nothing about the network.
 The difficulty is that the bijection must work for all interventions at once, including interventions whose values come from other intervened runs.
 
@@ -165,7 +166,8 @@ We sort the interventions by nesting depth.
 Depth $n+1$ draws each fixed value from an input and an intervention of depth $n$, so each depth is countable.
 
 \begin{lemma}[Lemmas 4 and 5]
-Under Assumption 1 and Assumption 4, the algorithm reaches countably many configurations, that is, pairs of an input and node values on a run under an input-restricted intervention.
+Let $X$ be countable (Assumption 1) and let the algorithm have finitely many nodes.
+Then the algorithm reaches countably many configurations, that is, pairs of an input and node values on a run under an input-restricted intervention.
 \lean{NonLinearRepresentation.Algorithm.reach_countable}
 \end{lemma}
 
@@ -183,7 +185,7 @@ A nonempty open part of a connected metric space with two points is uncountable,
 
 \begin{proposition}[Room for fresh activations]
 Let the network be continuous with finitely many classes, and let Assumptions 2 and 3 hold.
-Then either there is a single input, or \leanname{NonLinearRepresentation.FreshRoom} holds.
+Then either there is at most one input, or \leanname{NonLinearRepresentation.FreshRoom} holds.
 \lean{NonLinearRepresentation.freshRoom_of_continuous}
 \end{proposition}
 
@@ -196,10 +198,13 @@ Its part classified as $y$ is open in it and nonempty by Assumption 3, so it is 
 
 \begin{theorem}[Theorem 1]
 Let $X$ be countable, let $Y$ be finite, and let the network be continuous.
-Let Assumptions 2 to 5 hold and let node values be bounded.
-Then $A$ is an input-restricted distributed abstraction of $N$.
+Let Assumptions 2 to 5 hold, let node values be bounded, and let $\argmaxop$ return the strict maximiser when there is one.
+Then $A$ is an input-restricted distributed abstraction of $N$, where network interventions fix only whole node blocks and the output.
 \lean{NonLinearRepresentation.theorem1}
 \end{theorem}
+
+The paper's Alternative Definition 1 also allows interventions on any subset of the latent variables, including the unused block $\psi^\phi_\perp$.
+Theorem 1 in that literal form is open (\cref{sec:nlr-notes}).
 
 \begin{theorem}[Theorem 1, general form]
 Theorem 1 holds with continuity, finitely many classes and Assumption 3 replaced by room for fresh activations, or by at most one input.
@@ -240,6 +245,13 @@ The loop visits $0,1,2,3,\dots$ and never stops.
 \lean{NonLinearRepresentation.extractUnusedRep_diverges}
 \end{counterexample}
 
+The counterexample lives in $\R$, a layer of width $1$.
+Assumption 4 rules out width $1$ at a layer that holds a node, since such a layer also keeps an unused neuron.
+The example lifts to $\R^d$ along the diagonal.
+For $d=2$, take $D=\{(n,n)\mid n\geq 1\}$, $\phi(n,n)=(n-1,n-1)$ and $h=(0,0)$.
+This map is injective on each coordinate, as Definition 8 asks.
+We argue the lift on paper and do not formalize it.
+
 The extension still exists, since an injection from a countable subset of an uncountable set into a set of the same cardinality extends to a bijection.
 
 \section{Are the hypotheses needed?}\label{sec:nlr-necessity}
@@ -254,9 +266,12 @@ The map $\tau$ is surjective, so each $\tau_\eta$ is surjective.
 Its domain is the real vectors on a countable block, a set of size $\cc$.
 
 \begin{counterexample}[Nodes valued in sets of reals]
-No algorithm with a node valued in the subsets of $\R$ is an input-restricted distributed abstraction of any network, since there are $2^{\cc}>\cc$ such subsets.
+Let $X$ and the set of nodes be nonempty.
+No algorithm whose nodes are all valued in the subsets of $\R$ is an input-restricted distributed abstraction of any network, since there are $2^{\cc}>\cc$ such subsets.
 \lean{NonLinearRepresentation.not_isInputRestrictedDistributedAbstraction_setReal}
 \end{counterexample}
+
+One node valued in the subsets of $\R$ already rules out abstraction, by the proposition above.
 
 \begin{proposition}[Assumption 5 is needed]
 If $A$ is an input-restricted $\tau$-abstraction of $N$, then $\argmaxop\,\rest{1}(f^0(x)) = f_A(x)$ for every input $x$.
@@ -322,7 +337,8 @@ Under the hypotheses of Theorem 1, some $\tau$ realises every input-restricted a
 \section{Hypotheses and errors}\label{sec:nlr-notes}
 
 \paragraph{Assumption 2 in the proof.}
-Steps (23) and (32) of Appendix F apply Assumption 2 to hidden states produced by interventions.
+Steps (23), (30a-b) and (32) of Appendix F apply Assumption 2 to hidden states produced by interventions.
+Each step builds a partial inverse of a layer map on such states, citing that $\hid{\ell}$ is injective.
 Assumption 2 covers only the hidden states of inputs.
 We choose fresh activations with new images in the last hidden layer.
 Then Assumption 2 at layer $L$ suffices, and Theorem 1 needs no stronger injectivity.
@@ -332,10 +348,13 @@ The procedure can loop forever (\cref{sec:nlr-fig7}).
 We use a cardinality argument for the extension.
 
 \paragraph{Implicit hypotheses.}
-Theorem 1 needs every node value set to be nonempty and of size at most $\cc$, and its conclusion forces this (\cref{sec:nlr-necessity}).
+We add four hypotheses to Assumptions 1 to 5.
+First, every node value set is nonempty and of size at most $\cc$, and the conclusion of Theorem 1 forces this (\cref{sec:nlr-necessity}).
 The paper's Figure 6 draws node values as real vectors, which meet this bound.
-Lemma 6 needs a continuous network and finitely many classes.
+Second and third, Lemma 6 needs a continuous network and finitely many classes.
 The paper uses both in its proof.
+Fourth, $\argmaxop$ returns the strict maximiser when there is one (\leanname{NonLinearRepresentation.IsArgmax}).
+Definition 10 of the paper presumes this when it says a class is predicted no matter how ties are broken.
 
 \paragraph{Interventions on the unused block.}
 We let network interventions act on whole node blocks and the output, as Lemma 2 of the paper does.

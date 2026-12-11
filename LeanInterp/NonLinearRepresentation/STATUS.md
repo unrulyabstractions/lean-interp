@@ -40,7 +40,7 @@ the proof). `Construction.lean`, `Invariants.lean` and `Lemma6.lean` hold the pr
 | Def. 6, distributed abstraction | `IsDistributedAbstraction` | defined |
 | Constructive implies distributed (Fig. 6) | `IsConstructiveAbstraction.isDistributedAbstraction` | proved |
 | Input-restricted interventions (Sec. 3.2) | `InputRestricted`, `DistributedMap.algInputRestricted`, `DistributedMap.netInputRestricted` | defined |
-| Def. 7, input-restricted distributed abstraction (Alternative Def. 1, App. F.2) | `IsInputRestrictedTauAbstraction`, `IsInputRestrictedDistributedAbstraction` | defined |
+| Def. 7, input-restricted distributed abstraction (Alternative Def. 1, App. F.2) | `IsInputRestrictedTauAbstraction`, `IsInputRestrictedDistributedAbstraction` | defined, with network interventions on whole node blocks and the output only (see "Reading of Definition 7") |
 | `V`-abstraction, linear abstraction (Sec. 3.2) | `IsInputRestrictedVAbstraction`, `IsInputRestrictedLinearAbstraction` | defined |
 | `V`-abstraction implies distributed (Fig. 6) | `IsInputRestrictedVAbstraction.isInputRestrictedDistributedAbstraction` | proved |
 | `ω_τ` on block-wise interventions | `DistributedMap.mapIntervention`, `DistributedMap.omegaRel_mapIntervention` | proved |
@@ -64,16 +64,16 @@ the proof). `Construction.lean`, `Invariants.lean` and `Lemma6.lean` hold the pr
 | `f^{:ℓ}(x)`, Eq. (17); `f^{ℓ:L}` | `Network.hidden`, `Network.fwd`, `Network.rest_eq_rest_fwd`, `Network.fwd_hidden` | defined; identities proved |
 | Lemmas 1 and 2 (post-intervention activations keep conditions ① and ③) | `MatchableOrdering.post_eq_cPost` | superseded: our proof replaces the paper's layer induction by one induction over interventions; this theorem carries the content of both lemmas |
 | Lemma 3, countably many input-restricted interventions | `InputRestricted.countable` | proved |
-| Lemmas 4 and 5, countably many reachable states | `Algorithm.reach_countable` | proved, as countably many reachable configurations |
+| Lemmas 4 and 5, countably many reachable states | `Algorithm.reach_countable` | proved, as countably many reachable configurations, for countable `X` and finitely many nodes |
 | Lemma 6, uncountably many activations per class | `lemma6` | proved, for a continuous network with finitely many classes and a nonempty layer |
 | Def. 8 and Def. 9, the partial maps `ϕ` | `MatchableOrdering.enc`, `MatchableOrdering.fresh`, `MatchableOrdering.exists_freshSpec`, `MatchableOrdering.fresh_spec` | proved; fresh activations are chosen so that their images in the last hidden layer are new |
 | Condition ③, activations separate configurations | `MatchableOrdering.cPre_cPost_inj` | proved |
 | Eqs. (29) and (34), the alignment map | `MatchableOrdering.phiC`, `MatchableOrdering.phiC_spec` | proved, with `Cardinal.extend_function_of_lt` in place of Fig. 7 |
-| Fig. 7, `extract_unused_rep` | `BackwardChainDiverges`, `extractUnusedRep_diverges` | counterexample: the loop never stops on `D = {1, 2, …}`, `ϕ(r) = r - 1`, start `0` |
+| Fig. 7, `extract_unused_rep` | `BackwardChainDiverges`, `extractUnusedRep_diverges` | counterexample in `ℝ` (width 1): the loop never stops on `D = {1, 2, …}`, `ϕ(r) = r - 1`, start `0`; the lift to `ℝ^d` is argued, not formalized (see Findings) |
 | Condition ②, activations predict the right class | `MatchableOrdering.argmax_rest_cPost` | proved |
 | Eq. (6) for the construction | `MatchableOrdering.post_eq_cPost_of_mem`, `MatchableOrdering.tau_netRun_of_post` | proved |
 | **Theorem 1** | `theorem1` | proved, with `IsArgmax`, `ValueBound`, `LayersContinuous` and `Finite Y` as hypotheses; interventions on node blocks only (see Findings) |
-| Theorem 1, general form | `theorem1_of_freshRoom` | proved, with `FreshRoom` (or a single input) in place of continuity and Assumption 3 |
+| Theorem 1, general form | `theorem1_of_freshRoom` | proved, with `FreshRoom` (or at most one input) in place of continuity and Assumption 3; interventions on node blocks only |
 | A non-degenerate instance of every hypothesis | `Sanity.copy_isInputRestrictedDistributedAbstraction` | sanity check: two inputs, two nodes in two layers, two classes |
 
 ## Are the hypotheses needed?
@@ -81,7 +81,7 @@ the proof). `Construction.lean`, `Invariants.lean` and `Lemma6.lean` hold the pr
 | Hypothesis | Lean name | Status |
 |---|---|---|
 | `ValueBound`: the conclusion of Def. 1 forces it (for a nonempty input set) | `valueBound_of_isTauAbstractionOn` | proved |
-| A node valued in sets of reals is never abstracted | `not_isTauAbstractionOn_setReal`, `not_isInputRestrictedDistributedAbstraction_setReal` | counterexample |
+| An algorithm whose nodes are all valued in sets of reals is never abstracted (with an input and a node); one such node suffices by `valueBound_of_isTauAbstractionOn` | `not_isTauAbstractionOn_setReal`, `not_isInputRestrictedDistributedAbstraction_setReal` | counterexample |
 | Assumption 5: the conclusion forces it | `solvesTask_of_isInputRestrictedTauAbstraction` | proved |
 | Assumptions 1 to 4, continuity | none | not checked |
 
@@ -96,18 +96,25 @@ the proof). `Construction.lean`, `Invariants.lean` and `Lemma6.lean` hold the pr
 
 ## Findings
 
-* **Proof gap in steps (23) and (32) of Appendix F.** The paper applies Assumption 2 to hidden
-  states produced by interventions. Assumption 2 covers only the states of actual inputs. We close
-  the gap by choosing fresh activations whose images in the last hidden layer are new
-  (`FreshSpec`). Then Assumption 2 is needed only at the last hidden layer. Theorem 1 holds with
+* **Proof gap in steps (23), (30a-b) and (32) of Appendix F.** The paper applies Assumption 2 to
+  hidden states produced by interventions. Each step builds a partial inverse of a layer map on
+  such states, citing that `f^{:ℓ}` is injective. Assumption 2 covers only the states of actual
+  inputs. We close the gap by choosing fresh activations whose images in the last hidden layer
+  are new (`FreshSpec`). Then Assumption 2 is needed only at the last hidden layer. Theorem 1 holds with
   Assumptions 1 to 5 as printed, plus continuity, finitely many classes, bounded node values and
   `IsArgmax`, under the reading of Definition 7 below.
 * **Figure 7 can loop forever** (`extractUnusedRep_diverges`). The extension it builds exists by a
-  cardinality argument (`Cardinal.extend_function_of_lt`).
-* **Implicit hypotheses.** Theorem 1 needs every node value set to be nonempty and at most of
-  continuum cardinality (`ValueBound`); the conclusion forces it. The paper's Figure 6 draws node
-  values as real vectors, which satisfy it. Lemma 6 needs continuity and finitely many classes, which
-  the paper uses in the proof.
+  cardinality argument (`Cardinal.extend_function_of_lt`). The formal example lives in `ℝ`, a layer
+  of width 1. Assumption 4 rules out width 1 at a layer that holds a node, since such a layer also
+  keeps an unused neuron. The example lifts to `ℝ^d` along the diagonal, for instance
+  `D = {(n, n) | n ≥ 1}`, `ϕ(n, n) = (n - 1, n - 1)`, start `(0, 0)`. We argue this lift on paper
+  and do not formalize it.
+* **Implicit hypotheses.** `theorem1` adds four hypotheses to Assumptions 1 to 5. First, every
+  node value set is nonempty and at most of continuum cardinality (`ValueBound`); the conclusion
+  forces it. The paper's Figure 6 draws node values as real vectors, which satisfy it. Second and
+  third, Lemma 6 needs continuity and finitely many classes, which the paper uses in the proof.
+  Fourth, `argmax` returns the strict maximiser when there is one (`IsArgmax`), the paper's "no
+  matter how ties are broken".
 * **Reading of Definition 7.** Network interventions act on whole blocks of nodes and on the
   output. Alternative Definition 1 as printed also allows interventions on any subset of the latent
   variables, including `ψ⊥` and parts of blocks. Lemma 2 of the paper says the proof never

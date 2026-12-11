@@ -10,8 +10,9 @@ implies the hypothesis, so no weaker statement can drop it.
 * **Bounded node values** (`ValueBound`, our added hypothesis). Definition 1 asks `τ` to be
   surjective. Each node map `τ_η` reads countably many real numbers, so a node with more than
   continuum many values cannot be reached (`valueBound_of_isTauAbstractionOn`). For instance no
-  algorithm with a node valued in sets of reals abstracts any network
-  (`not_isInputRestrictedDistributedAbstraction_setReal`). The paper does not bound the node values
+  algorithm whose nodes are all valued in sets of reals abstracts any network, given an input and a
+  node (`not_isInputRestrictedDistributedAbstraction_setReal`). One such node already suffices, by
+  `valueBound_of_isTauAbstractionOn`. The paper does not bound the node values
   in the statement of Theorem 1. Its Figure 6 draws node values as real vectors.
 * **The network solves the task** (Assumption 5). The empty intervention is input-restricted, so
   Equation (6) for it says that the network's prediction is the algorithm's output
@@ -53,8 +54,10 @@ theorem valueBound_of_isTauAbstractionOn [Nonempty X] {A : Algorithm X Y Node Va
     simpa [DistributedMap.tau] using this
   exact (Cardinal.mk_le_of_surjective hsurj).trans (mk_bVal_le τ.blockOf η)
 
-/-- **No algorithm with a node valued in sets of reals abstracts a network**, for any `τ` and any
-sets of interventions: there are `2^𝔠 > 𝔠` sets of reals. -/
+/-- **No algorithm whose nodes are valued in sets of reals abstracts a network**, for any `τ` and
+any sets of interventions: there are `2^𝔠 > 𝔠` sets of reals. The statement asks every node to be
+valued in `Set ℝ`, with at least one input and one node. A single node valued in `Set ℝ` already
+rules out abstraction, by `valueBound_of_isTauAbstractionOn`. -/
 theorem not_isTauAbstractionOn_setReal [Nonempty X] [Nonempty Node]
     (A : Algorithm X Y Node fun _ ↦ Set ℝ) {N : Network X Y} (τ : DistributedMap N fun _ ↦ Set ℝ)
     (argmax : (Y → ℝ) → Y) (IA : Set (AlgIntervention Y fun _ ↦ Set ℝ))
@@ -64,8 +67,10 @@ theorem not_isTauAbstractionOn_setReal [Nonempty X] [Nonempty Node]
   rw [Cardinal.mk_set, Cardinal.mk_real] at hle
   exact absurd hle (not_le.2 (Cardinal.cantor 𝔠))
 
-/-- **Theorem 1 fails for nodes valued in sets of reals**: such an algorithm is never an
-input-restricted distributed abstraction of a network. -/
+/-- **Theorem 1 fails for nodes valued in sets of reals**: an algorithm whose nodes are all valued
+in `Set ℝ`, with at least one input and one node, is never an input-restricted distributed
+abstraction of a network. A single node valued in `Set ℝ` already suffices, by
+`valueBound_of_isTauAbstractionOn`. -/
 theorem not_isInputRestrictedDistributedAbstraction_setReal [Nonempty X] [Nonempty Node]
     (A : Algorithm X Y Node fun _ ↦ Set ℝ) (N : Network X Y) (argmax : (Y → ℝ) → Y) :
     ¬ IsInputRestrictedDistributedAbstraction A N argmax := fun ⟨τ, h⟩ ↦

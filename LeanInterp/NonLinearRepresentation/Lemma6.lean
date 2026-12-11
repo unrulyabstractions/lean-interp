@@ -110,8 +110,9 @@ theorem lemma6 [Finite Y] {N : Network X Y} (hCont : LayersContinuous N)
     (hc.mono Set.inter_subset_right)
 
 /-- **Room for fresh activations.** Let the network be continuous with finitely many classes, and
-let it satisfy Assumptions 2 and 3. Then either there is a single input, or from every hidden layer
-each class reaches uncountably many points of the last hidden layer (`FreshRoom`). -/
+let it satisfy Assumptions 2 and 3. Then either there is at most one input (`Subsingleton X`), or
+from every hidden layer each class reaches uncountably many points of the last hidden layer
+(`FreshRoom`). -/
 theorem freshRoom_of_continuous [Finite Y] {N : Network X Y} (hCont : LayersContinuous N)
     (hInj : InputInjective N) (hSurj : StrictOutputSurjective N) :
     Subsingleton X ∨ FreshRoom N := by

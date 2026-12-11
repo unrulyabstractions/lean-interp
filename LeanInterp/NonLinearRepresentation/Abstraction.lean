@@ -28,14 +28,21 @@ set `𝓘_A` of algorithm interventions when `τ` is surjective, `ω_τ` maps th
 with `τ` gives the run of the algorithm under `ω_τ(I_N)`. Here the input map `τ_{η_x}` is the
 identity (Section 3). Definitions 2, 6 and 7 choose the map and the intervention sets.
 
+**Interventions act on whole blocks.** A network intervention (`NetIntervention`) fixes some node
+blocks `ψ^ϕ_η` as a whole, and possibly the output. It never fixes the unused block `ψ^ϕ_⊥` or part
+of a block. Alternative Definition 1 of the paper (Appendix F.2) allows an intervention on any
+subset `ψ^ϕ ⊆ ψ^ϕ_int` of the latent variables, including `ψ^ϕ_⊥`. Our Definition 7 is therefore
+the block-only reading of Alternative Definition 1. Lemma 2 of the paper says its proof never
+intervenes on `ψ^ϕ_⊥`.
+
 ## Main declarations
 
 * `DistributedMap`, `DistributedMap.tau`: distributed abstraction maps (Section 3.2).
 * `DistributedMap.OmegaRel`: the intervention map `ω_τ` of Equation (4).
-* `DistributedMap.IsTauAbstractionOn`: Definition 1 and Alternative Definition 1, for given
-  intervention sets.
+* `DistributedMap.IsTauAbstractionOn`: Definition 1 and Alternative Definition 1 (block-only), for
+  given intervention sets.
 * `IsDistributedAbstraction`, `IsConstructiveAbstraction`: Definitions 6 and 2.
-* `IsInputRestrictedDistributedAbstraction`: Definition 7 (Alternative Definition 1).
+* `IsInputRestrictedDistributedAbstraction`: Definition 7 (Alternative Definition 1, block-only).
 * `IsInputRestrictedVAbstraction`, `IsInputRestrictedLinearAbstraction`: Section 3.2.
 
 `DistributedMap.isInputRestrictedTauAbstraction_of_correspond` in `InterventionMap.lean` reduces
@@ -147,14 +154,20 @@ def IsConstructiveAbstraction (A : Algorithm X Y Node Val) (N : Network X Y)
   ∃ τ : DistributedMap N Val, (∀ ℓ, τ.phi ℓ = Equiv.refl _) ∧ IsStrongTauAbstraction A τ argmax
 
 /-- **Input-restricted `τ`-abstraction** (Section 3.2, Alternative Definition 1): Definition 1
-with both intervention sets restricted to the input-restricted interventions. -/
+with both intervention sets restricted to the input-restricted interventions. Network interventions
+fix whole node blocks and the output only, never `ψ^ϕ_⊥` or part of a block. -/
 def IsInputRestrictedTauAbstraction (A : Algorithm X Y Node Val) {N : Network X Y}
     (τ : DistributedMap N Val) (argmax : (Y → ℝ) → Y) : Prop :=
   τ.IsTauAbstractionOn argmax A (DistributedMap.algInputRestricted A) τ.netInputRestricted
 
-/-- **Definition 7 (input-restricted distributed abstraction)**, in the self-contained form of
-Alternative Definition 1: some distributed abstraction map makes `A` an input-restricted
-`τ`-abstraction of `N`. This is the notion behind distributed alignment search. -/
+/-- **Definition 7 (input-restricted distributed abstraction)**, read through Alternative
+Definition 1 with interventions on whole blocks: some distributed abstraction map makes `A` an
+input-restricted `τ`-abstraction of `N`. This is the notion behind distributed alignment search.
+
+Network interventions fix whole node blocks `ψ^ϕ_η` and the output, and nothing else. Alternative
+Definition 1 as printed allows an intervention on any subset `ψ^ϕ ⊆ ψ^ϕ_int` of the latent
+variables, including the unused block `ψ^ϕ_⊥`. That literal reading is not formalized here, and
+Theorem 1 under it is open. -/
 def IsInputRestrictedDistributedAbstraction (A : Algorithm X Y Node Val) (N : Network X Y)
     (argmax : (Y → ℝ) → Y) : Prop :=
   ∃ τ : DistributedMap N Val, IsInputRestrictedTauAbstraction A τ argmax

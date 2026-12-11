@@ -11,6 +11,13 @@ input-restricted distributed abstraction of any network `N` (Definition 7). This
 four hypotheses listed in `Assumptions.lean`: `IsArgmax`, `ValueBound`, `LayersContinuous` and
 `Finite Y`.
 
+**Scope: interventions on whole blocks.** A network intervention here (`NetIntervention`) fixes
+whole node blocks `ψ^ϕ_η` and the output, and nothing else. Alternative Definition 1 of the paper
+allows an intervention on any subset `ψ^ϕ ⊆ ψ^ϕ_int` of the latent variables, including the unused
+block `ψ^ϕ_⊥` and parts of node blocks. So `theorem1` proves Theorem 1 for the block-only reading
+of Definition 7. The paper's literal Theorem 1, with interventions on any subset, is open (see
+`STATUS.md`).
+
 Continuity, finite `Y` and Assumption 3 enter only through `FreshRoom` (`freshRoom_of_continuous`).
 The general form, `theorem1_of_freshRoom`, assumes `FreshRoom` directly, or that there is at most
 one input. With at most one input no intervention changes a node, so no run needs a fresh
@@ -271,8 +278,13 @@ end MatchableOrdering
 neurons of `N` (Assumption 4), and let the network solve the task `T` that the algorithm computes
 (Assumption 5). Let `argmax` return strict maximisers and let node values be bounded
 (`ValueBound`). Let there be at most one input, or room for fresh activations (`FreshRoom`). Then
-`A` is an input-restricted distributed abstraction of `N` (Definition 7). This form does not assume
-Assumption 3, continuity or finitely many classes. -/
+`A` is an input-restricted distributed abstraction of `N` (Definition 7), where network
+interventions fix only whole node blocks and the output. This form does not assume Assumption 3,
+continuity or finitely many classes.
+
+The paper's Alternative Definition 1 also allows interventions on any subset of the latent
+variables, including the unused block `ψ^ϕ_⊥`. This theorem does not cover them, and Theorem 1 in
+that literal form is open. -/
 theorem theorem1_of_freshRoom [Countable X] {argmax : (Y → ℝ) → Y} {T : X → Y}
     (hArg : IsArgmax argmax) (hInj : InputInjective N) (M : MatchableOrdering A N)
     (hT : SolvesTask N argmax T) (hA : A.Computes T) (hV : ValueBound Val)
@@ -294,7 +306,11 @@ nodes of `A` match neurons of `N` (Assumption 4), and let the network solve the 
 algorithm computes (Assumption 5). Let `argmax` return strict maximisers, let there be finitely
 many classes, let every layer be continuous (used in the paper's proof of Lemma 6), and let node
 values be bounded (`ValueBound`). Then `A` is an input-restricted distributed abstraction of `N`
-(Definition 7). -/
+(Definition 7), where network interventions fix only whole node blocks and the output.
+
+The paper's Alternative Definition 1 also allows interventions on any subset of the latent
+variables, including the unused block `ψ^ϕ_⊥`. This theorem does not cover them, and Theorem 1 in
+that literal form is open. -/
 theorem theorem1 [Countable X] [Finite Y] {argmax : (Y → ℝ) → Y} {T : X → Y}
     (hArg : IsArgmax argmax) (hInj : InputInjective N) (hSurj : StrictOutputSurjective N)
     (M : MatchableOrdering A N) (hT : SolvesTask N argmax T) (hA : A.Computes T)
