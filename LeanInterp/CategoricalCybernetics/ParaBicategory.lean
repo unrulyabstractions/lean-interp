@@ -62,12 +62,15 @@ instance (M : Type u₁) [Category.{v₁} M] [MonoidalCategory M] (C : Type u₂
   id X := ParaHom.id X.obj
   comp φ ψ := φ.comp ψ
 
-/-- **Open (Definition 2): `Para(C)` is a bicategory.** The associator and the unitors are the
-invertible 2-cells that `ParaHom.comp_assoc`, `ParaHom.id_comp` and `ParaHom.comp_id` provide, as
-isomorphisms of parameters. We do not build the `Bicategory` instance, which needs the
-whiskering operations, their naturality, the pentagon and the triangle. -/
+/-- **Open (Definition 2): `Para(C)` is a bicategory.** The statement asks for a bicategory
+structure on `ParaObj M C` whose hom-categories are the categories of cells `ParaHom.instCategory`
+(the 1-cells and 1-composition are fixed by the `CategoryStruct`). The associator and the unitors
+would be the invertible 2-cells that `ParaHom.comp_assoc`, `ParaHom.id_comp` and
+`ParaHom.comp_id` provide. We do not build the instance, which needs the whiskering operations,
+their naturality, the pentagon and the triangle. -/
 def ParaIsBicategory (M : Type u₁) [Category.{v₁} M] [MonoidalCategory M] (C : Type u₂)
     [Category.{v₂} C] [MonoidalLeftAction M C] : Prop :=
-  Nonempty (Bicategory.{v₁, max u₁ v₂, u₂} (ParaObj M C))
+  ∃ b : Bicategory.{v₁, max u₁ v₂, u₂} (ParaObj M C),
+    ∀ X Y : ParaObj M C, HEq (b.homCategory X Y) (ParaHom.instCategory : Category.{v₁} (ParaHom M X.obj Y.obj))
 
 end LeanInterp.CategoricalCybernetics

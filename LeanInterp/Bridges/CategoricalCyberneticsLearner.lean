@@ -21,7 +21,7 @@ al. build the same objects by hand: `Para(R)` (equation 8) and the gradient upda
 
 **Open.** The learner of Fong, Spivak and Tuyéras (`GradientLearning.ParaMap.learner`) equals this
 composite followed by a translation of the error function. We do not prove it; see
-`fstLearnerIsParaR`.
+the statement in `CategoricalCyberneticsFSTLearner.lean` (per cell only).
 -/
 
 namespace LeanInterp.Bridges

@@ -80,7 +80,7 @@ The pentagon axiom of the action shows that the two maps agree, and the unit law
 The paper calls $\Para(\mathcal C)$ a bicategory.
 We build the hom-categories of 2-cells and prove interchange.
 We do not build the Mathlib bicategory instance, which needs the pentagon and triangle laws for the associator 2-cells.
-The statement is the proposition \texttt{ParaIsBicategory}.
+The statement is the proposition \texttt{ParaIsBicategory}: a bicategory structure whose hom-categories are those of 2-cells.
 \lean{CategoricalCybernetics.ParaHom.instCategory}
 \lean{CategoricalCybernetics.ParaIsBicategory}
 \end{openproblem}
@@ -238,9 +238,9 @@ With the relation $\mathrm{argmax}$, the equilibria after history $h$ and contex
 \leanfile{CategoricalCybernetics/PrisonersDilemma.lean}
 
 Two players choose to cooperate $C$ or defect $D$.
-Mutual cooperation pays $(3,3)$, mutual defection $(1,1)$, and a lone defector gets $5$ against $0$.
+Mutual cooperation pays $(3,3)$, mutual defection $(1,1)$, and a lone defector gets $5$ against $0$. These payoffs are ours; the paper gives none.
 
-\begin{theorem}[Nash equilibrium; Example 15]\label{thm:cc-pd-nash}
+\begin{theorem}[Nash equilibrium; instance of Example 15]\label{thm:cc-pd-nash}
 The game with the Nash product of two maximisers has the unique equilibrium $(D,D)$.
 \lean{CategoricalCybernetics.pdGame}
 \lean{CategoricalCybernetics.pdGame_equilibria}
@@ -344,9 +344,9 @@ A lens $(P\times X,X')\leftrightarrows(Y,Y')$ is a parametrised lens with parame
 
 \begin{remark}[Two analogies]\label{rem:cc-analogies}
 The stochastic optics of \cref{ch:value-iteration-optics} have the shape of $\Optic$: the residual of a composite is a pair, and the backward maps compose in reverse.
-They are mixed optics whose forward pass lies in the Kleisli category of the distribution monad, so they are not optics of sets and no comparison map preserves composition.
+They are mixed optics whose forward pass lies in the Kleisli category of the distribution monad, so they are not optics of sets, and we give no comparison map.
 The Bayesian lenses of \cref{ch:bayesian-lenses} have the same two-way shape.
 Their backward map is indexed by a prior, not by the input, and it returns channels, not points.
-Composition $\pi\mapsto d^\dagger_{c\circ\pi}\,;\,c^\dagger_\pi$ is lens composition with the prior in place of the input.
+Composition $\pi\mapsto d^\dagger_{c\circ\pi}\,;\,c^\dagger_\pi$ has the shape of lens composition, with the prior in place of the input.
 We record both as analogies.
 \end{remark}

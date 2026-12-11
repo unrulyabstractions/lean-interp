@@ -18,14 +18,14 @@ parameters.
   same function in both languages.
 * `tdParaLensEquiv`: the parametrised lenses `Lens (P × X) X' Y Y'` of value iteration are the
   parametrised lenses with parameter port `(P, 1)`.
-* `toCC_stochastic_gap`: the stochastic optics of value iteration are not covered (see below).
+* The stochastic optics of value iteration are not covered (see below).
 
 **What this does not say.** `ValueIterationOptics.StochOptic` has a random forward pass in the
 Kleisli category of the probability monad and affine real feedback. It is a mixed optic
 `Optic_{Mark,Conv}`, and it is not an optic for the cartesian action of sets that the core of
 `CategoricalCybernetics` treats. The shape of its composition (a pair of residuals, backward
 maps composed in reverse) is the shape of `Optic.comp`, but the forward pass lives in a different
-category, so no composition-preserving map to `Optic` exists. We record this as an analogy.
+category, so we give no composition-preserving map to `Optic`. We record this as an analogy.
 -/
 
 namespace LeanInterp.Bridges

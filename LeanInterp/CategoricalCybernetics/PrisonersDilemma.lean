@@ -8,7 +8,8 @@ Two players each choose to cooperate (`C`) or defect (`D`). The payoffs are `3` 
 cooperation, `1` each for mutual defection, and `5` against `0` for a lone defector.
 
 * `pdGame`: the game with two independent maximisers, the Nash product of two `argmax`
-  relations. Its equilibria are the pure Nash equilibria (Example 15). The only one is `(D, D)`
+  relations. Its equilibria are the pure Nash equilibria (the instance of Example 15 for these
+  payoffs, which are ours, not the paper's). The only one is `(D, D)`
   (`pdGame_equilibria`).
 * `pdHicks`: the same payoffs with one agent who makes both decisions and maximises the sum of
   the two payoffs, obtained by reparametrising along the lens `sumLens`. Its only equilibrium is
@@ -40,8 +41,9 @@ def payoff : Move × Move → ℝ × ℝ
   | (.D, .C) => (5, 0)
   | (.D, .D) => (1, 1)
 
-/-- **The standard game** (Figure 8a): two decisions in parallel, closed by the payoff costate,
-with the parameter port the pair of strategy profiles and the pair of payoffs. The selection
+/-- **The standard game** (Figure 8a), written directly as the result of two decisions in
+parallel closed by the payoff costate (open games are not composed in Lean), with the
+parameter port the pair of strategy profiles and the pair of payoffs. The selection
 relation is the Nash product of two maximisers. The game has no inputs and no outputs, so it is
 a scalar. -/
 def pdGame : OpenGame (Move × Move) (ℝ × ℝ) Unit Unit Unit Unit :=

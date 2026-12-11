@@ -2,7 +2,8 @@
 
 Capucci, Gavranović, Hedges and Rischel. Names live in `LeanInterp.CategoricalCybernetics`; bridges
 live in `LeanInterp.Bridges.CategoricalCybernetics*`. No `sorry`, no new axiom. Status words:
-**proved**, **sanity check**, **open**, **analogy**.
+**proved**, **defined**, **sanity check**, **counterexample**, **open**, **analogy**, **reused**.
+"Proved per cell" means proved for every cell, without the statement about functors.
 
 ## Hypotheses we add
 
@@ -53,7 +54,7 @@ live in `LeanInterp.Bridges.CategoricalCybernetics*`. No `sorry`, no new axiom. 
 | Open game, equilibria (Section 6) | `OpenGame`, `OpenGame.equilibria` | `OpenGames.lean` | defined |
 | Pull back or push forward gives the same equilibria up to `get` | `OpenGame.equilibria_withSel_map` | `OpenGames.lean` | proved |
 | One-player game | `decision`, `decision_equilibria` | `OpenGames.lean` | proved |
-| Prisoner's Dilemma: unique Nash equilibrium `(D, D)` (Ex. 15) | `pdGame`, `pdGame_equilibria` | `PrisonersDilemma.lean` | proved |
+| Prisoner's Dilemma: unique Nash equilibrium `(D, D)` (instance of Ex. 15; payoffs are ours) | `pdGame`, `pdGame_equilibria` | `PrisonersDilemma.lean` | proved |
 | Modified game: solution `(C, C)`, pulled back and pushed forward | `pdHicks`, `pdHicks_equilibria`, `pdHicks_pushforward`, `pdHicks_ne_nash` | `PrisonersDilemma.lean` | proved |
 | Strong monoidal functor `Para(Lens(Set)) → OG` | none | none | open |
 
