@@ -1,5 +1,5 @@
 import LeanInterp.TextMagnitude.LanguageModel
-import LeanInterp.Wanderings.Metric
+import LeanInterp.Common.LawvereMetric
 import Mathlib.Topology.UnitInterval
 import Mathlib.Algebra.Order.Monoid.TypeTags
 import Mathlib.Algebra.Order.Monoid.OrderDual
@@ -34,10 +34,16 @@ Main declarations:
 * `LawvereBase`: Example 2.13, the preorder `([0, ∞], ≥, +, 0)`.
 * `negLog`, `expNeg`, `negLogHom`, `negLogEquiv`: the map `-ln : [0, 1] → [0, ∞]` of
   Section 2.17, a monoid map that is a bijection, reverses the order, and has an inverse
-  that reverses the order.
+  that reverses the order. `negLog`, `expNeg` and `negLogEquiv` are shared, from
+  `LeanInterp/Common/LawvereMetric.lean`.
+* `lawvereMetricEquiv`: a `[0, ∞]`-category in the sense of Definition 2.14 is the same thing
+  as a shared `LeanInterp.LawvereMetric`.
 * `LanguageModel.unitIntervalCategory`: Proposition 2.16.
 * `LanguageModel.dist`, `LanguageModel.lawvereCategory`: Section 2.17.
-* `LanguageModel.dist_triangle`, `LanguageModel.toLawvereMetric`: `d` is a Lawvere metric.
+* `LanguageModel.dist_triangle`, `LanguageModel.toLawvereMetric`: `d` is a Lawvere metric, and
+  `lawvereMetricEquiv` sends it to `M`.
+* `LanguageModel.dist_eq_zero_iff`, `LanguageModel.toLawvereMetric_isSkeletal`: `d(x, y) = 0`
+  exactly when `π(y | x) = 1`, and texts at distance zero both ways are equal.
 -/
 
 namespace TextMagnitude
@@ -125,82 +131,12 @@ example : IsOrderedMonoid LawvereBase := inferInstance
 
 /-! ### The isomorphism `-ln : [0, 1] → [0, ∞]` -/
 
-/-- **`-ln p` with values in `[0, ∞]`** (Section 2.17). It sends `0` to `∞` and a positive
-`p ≤ 1` to `-ln p ≥ 0`. It is defined on all of `ℝ` for convenience. Outside `[0, 1]` its
-value means nothing, and every lemma below assumes `0 ≤ p ≤ 1`. -/
-noncomputable def negLog (p : ℝ) : ℝ≥0∞ :=
-  if p = 0 then ⊤ else ENNReal.ofReal (-Real.log p)
-
-/-- **`e^{-d}` for `d ∈ [0, ∞]`**, with `e^{-∞} = 0`. It is the inverse of `negLog`. -/
-noncomputable def expNeg (d : ℝ≥0∞) : ℝ := if d = ⊤ then 0 else Real.exp (-d.toReal)
-
-/-- `-ln 0 = ∞`. -/
-@[simp] theorem negLog_zero : negLog 0 = ⊤ := by simp [negLog]
-
-/-- `-ln 1 = 0`. -/
-@[simp] theorem negLog_one : negLog 1 = 0 := by simp [negLog]
-
-/-- For `p > 0`, `negLog p` is the real number `-ln p`. -/
-theorem negLog_of_pos {p : ℝ} (hp : 0 < p) : negLog p = ENNReal.ofReal (-Real.log p) := by
-  simp [negLog, hp.ne']
-
-/-- `negLog` turns products of probabilities into sums of distances. -/
-theorem negLog_mul {p q : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hq : 0 ≤ q) (hq1 : q ≤ 1) :
-    negLog (p * q) = negLog p + negLog q := by
-  rcases hp.eq_or_lt with rfl | hp'
-  · simp
-  rcases hq.eq_or_lt with rfl | hq'
-  · simp
-  rw [negLog_of_pos (mul_pos hp' hq'), negLog_of_pos hp', negLog_of_pos hq',
-    Real.log_mul hp'.ne' hq'.ne', neg_add, ENNReal.ofReal_add]
-  · exact neg_nonneg.2 (Real.log_nonpos hp hp1)
-  · exact neg_nonneg.2 (Real.log_nonpos hq hq1)
-
-/-- `negLog` reverses the order on `[0, 1]`: if `p ≤ q`, then `negLog q ≤ negLog p`. A
-likelier extension is closer. -/
-theorem negLog_le_negLog {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q) : negLog q ≤ negLog p := by
-  rcases hp.eq_or_lt with rfl | hp'
-  · simp
-  rw [negLog_of_pos hp', negLog_of_pos (hp'.trans_le hpq)]
-  exact ENNReal.ofReal_le_ofReal (neg_le_neg (Real.log_le_log hp' hpq))
-
-/-- `expNeg` undoes `negLog` on `[0, 1]`. -/
-theorem expNeg_negLog {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) : expNeg (negLog p) = p := by
-  rcases hp.eq_or_lt with rfl | hp'
-  · simp [expNeg]
-  rw [negLog_of_pos hp', expNeg, ite_eq_right ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal (neg_nonneg.2 (Real.log_nonpos hp hp1)), neg_neg, Real.exp_log hp']
-
-/-- `negLog` undoes `expNeg`. -/
-theorem negLog_expNeg (d : ℝ≥0∞) : negLog (expNeg d) = d := by
-  rcases eq_or_ne d ⊤ with rfl | hd
-  · simp [expNeg]
-  rw [expNeg, ite_eq_right hd, negLog_of_pos (Real.exp_pos _), Real.log_exp, neg_neg,
-    ENNReal.ofReal_toReal hd]
-
-/-- `e^{-d}` lies in `[0, 1]`. -/
-theorem expNeg_mem_unitInterval (d : ℝ≥0∞) : expNeg d ∈ I := by
-  unfold expNeg
-  split_ifs
-  · exact unitInterval.zero_mem
-  · exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.2 (neg_nonpos.2 ENNReal.toReal_nonneg)⟩
-
-/-- `expNeg` reverses the order: a larger distance gives a smaller probability. -/
-theorem expNeg_antitone : Antitone expNeg := by
-  intro d d' h
-  by_cases hd' : d' = ⊤
-  · rw [expNeg, ite_eq_left hd']
-    exact (expNeg_mem_unitInterval d).1
-  have hd : d ≠ ⊤ := ne_top_of_le_ne_top hd' h
-  rw [expNeg, expNeg, ite_eq_right hd', ite_eq_right hd]
-  exact Real.exp_le_exp.2 (neg_le_neg (ENNReal.toReal_mono hd' h))
-
-/-- **`-ln` is a bijection from `[0, 1]` onto `[0, ∞]`**, with inverse `e^{-d}`. -/
-noncomputable def negLogEquiv : I ≃ ℝ≥0∞ where
-  toFun p := negLog p
-  invFun d := ⟨expNeg d, expNeg_mem_unitInterval d⟩
-  left_inv p := Subtype.ext (expNeg_negLog (unitInterval.nonneg p) (unitInterval.le_one p))
-  right_inv := negLog_expNeg
+/-! `-ln p` with values in `[0, ∞]` (Section 2.17), its inverse `e^{-d}`, and their basic
+properties are shared, from `LeanInterp/Common/LawvereMetric.lean`. `-ln` sends `0` to `∞`,
+turns products into sums, reverses the order, and is a bijection
+`negLogEquiv : [0, 1] ≃ [0, ∞]`. The names below are aliases of the shared ones. -/
+export LeanInterp (negLog expNeg negLog_zero negLog_one negLog_of_pos negLog_mul negLog_le_negLog
+  expNeg_negLog negLog_expNeg expNeg_mem_unitInterval expNeg_antitone negLogEquiv)
 
 /-- **`-ln` is a map of commutative monoidal preorders** `[0, 1] → [0, ∞]` (Section 2.17). It
 preserves the unit and the product, and it is monotone for the reversed order on `[0, ∞]`.
@@ -218,6 +154,38 @@ noncomputable def negLogHom : I →* LawvereBase where
 /-- `-ln` respects the orders: `p ≤ q` in `[0, 1]` gives `-ln q ≤ -ln p`. -/
 theorem negLogHom_monotone : Monotone negLogHom := fun p _ hpq =>
   LawvereBase.le_iff_toDist.2 (negLog_le_negLog (unitInterval.nonneg p) hpq)
+
+/-! ### Lawvere metrics are `[0, ∞]`-categories -/
+
+/-- **A `[0, ∞]`-category is a Lawvere metric** (Section 2.17, after Lawvere). A Lawvere
+metric `d` gives the `LawvereBase`-category with hom-objects `d(x, y)`. Identities are
+`d(x, x) = 0` and composition is the triangle inequality. Every `LawvereBase`-category arises
+this way from exactly one Lawvere metric. -/
+def lawvereMetricEquiv (Obj : Type*) :
+    LeanInterp.LawvereMetric Obj ≃ VCategory LawvereBase Obj where
+  toFun d :=
+    { hom := fun x y => LawvereBase.ofDist (d.dist x y)
+      one_le_hom_self := fun x => by
+        rw [LawvereBase.le_iff_toDist, LawvereBase.toDist_ofDist, d.dist_self]
+        rfl
+      hom_mul_hom_le := fun x y z => by
+        rw [LawvereBase.le_iff_toDist, LawvereBase.toDist_mul, LawvereBase.toDist_ofDist,
+          LawvereBase.toDist_ofDist, LawvereBase.toDist_ofDist, add_comm]
+        exact d.triangle x y z }
+  invFun C :=
+    { dist := fun x y => LawvereBase.toDist (C.hom x y)
+      dist_self := fun x => le_antisymm (LawvereBase.le_iff_toDist.1 (C.one_le_hom_self x))
+        bot_le
+      triangle := fun x y z => by
+        have h := LawvereBase.le_iff_toDist.1 (C.hom_mul_hom_le x y z)
+        rwa [LawvereBase.toDist_mul, add_comm] at h }
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The hom-objects of the category of a Lawvere metric are its distances. -/
+@[simp] theorem lawvereMetricEquiv_hom {Obj : Type*} (d : LeanInterp.LawvereMetric Obj)
+    (x y : Obj) :
+    LawvereBase.toDist ((lawvereMetricEquiv Obj d).hom x y) = d.dist x y := rfl
 
 namespace LanguageModel
 
@@ -272,12 +240,36 @@ theorem dist_eq_top_of_not_le {x y : Text A N} (h : ¬ x ≤ y) : p.dist x y = �
 theorem expNeg_dist (x y : Text A N) : expNeg (p.dist x y) = p.prob y x :=
   expNeg_negLog (p.prob_nonneg y x) (p.prob_le_one y x)
 
-/-- **`M` is a Lawvere metric space**, in the sense of `Wanderings.LawvereMetric`: zero
-self-distance and the triangle inequality, with no symmetry. -/
-noncomputable def toLawvereMetric : Wanderings.LawvereMetric (Text A N) where
+/-- **`M` is a Lawvere metric space**, in the shared sense of `LeanInterp.LawvereMetric` (which
+is also `Wanderings.LawvereMetric`): zero self-distance and the triangle inequality, with no
+symmetry. -/
+noncomputable def toLawvereMetric : LeanInterp.LawvereMetric (Text A N) where
   dist := p.dist
   dist_self := p.dist_self
   triangle := p.dist_triangle
+
+/-- **The `[0, ∞]`-category `M` is the Lawvere metric `d`.** Under `lawvereMetricEquiv`, the
+Lawvere metric of the model is exactly the category `M` of Section 2.17. -/
+theorem lawvereMetricEquiv_toLawvereMetric :
+    lawvereMetricEquiv (Text A N) p.toLawvereMetric = p.lawvereCategory := rfl
+
+/-- **Distance zero means certainty**: `d(x, y) = 0` exactly when `π(y | x) = 1`, that is,
+when the model surely turns `x` into `y`. -/
+theorem dist_eq_zero_iff (x y : Text A N) : p.dist x y = 0 ↔ p.prob y x = 1 :=
+  LeanInterp.negLog_eq_zero_iff (p.prob_nonneg y x) (p.prob_le_one y x)
+
+/-- **The text metric is skeletal.** Two texts at distance zero from each other in both
+directions are equal: each is a prefix of the other. The metric is not separated in general,
+because a model can be certain to extend `x` to a longer `y`. -/
+theorem toLawvereMetric_isSkeletal : (p.toLawvereMetric (N := N)).IsSkeletal := by
+  intro x y hxy hyx
+  have prefix_xy : x ≤ y := p.le_of_prob_ne_zero (by
+    rw [(p.dist_eq_zero_iff x y).1 hxy]
+    exact one_ne_zero)
+  have prefix_yx : y ≤ x := p.le_of_prob_ne_zero (by
+    rw [(p.dist_eq_zero_iff y x).1 hyx]
+    exact one_ne_zero)
+  exact le_antisymm prefix_xy prefix_yx
 
 end LanguageModel
 

@@ -1,3 +1,4 @@
+import LeanInterp.Common.Information
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -14,7 +15,9 @@ theorem of Endres and Schindelin (2003, *A new metric for probability distributi
 The paper formalized in `LeanInterp/Wanderings` uses this fact twice. Equation 4.5 compares
 continuation distributions with "a probability metric like Jensen-Shannon Distance", and
 Section 6 says the Jensen-Shannon distance can measure the size of a gap because it obeys the
-triangle inequality. This file proves that it does. It imports only Mathlib.
+triangle inequality. This file proves that it does. The divergence itself and its basic
+properties are shared, in `LeanInterp/Common/Information.lean`. This file imports nothing
+else from the repository.
 
 A kernel `K` is *conditionally negative definite* when `∑_i ∑_j c_i c_j K(x_i, x_j) ≤ 0` for
 all points `x_i` and all real weights `c_i` that sum to zero. It is *conditionally positive
@@ -39,9 +42,9 @@ route of Fuglede and Topsøe (2004), in the language of Berg, Christensen and Re
 
 Main declarations:
 
-* `JensenShannon.jsDivergence`: the divergence.
+* `JensenShannon.jsDivergence`: the divergence (an alias of `LeanInterp.jsDivergence`).
 * `JensenShannon.jsDivergence_nonneg`, `jsDivergence_comm`, `jsDivergence_self`,
-  `jsDivergence_eq_zero_iff`: its basic properties.
+  `jsDivergence_eq_zero_iff`: its basic properties (aliases of the shared `LeanInterp` lemmas).
 * `JensenShannon.sum_mul_mul_div_nonneg`: step 1.
 * `JensenShannon.mul_log_eq_integral`, `JensenShannon.sum_mul_mul_mul_log_nonneg`: step 2.
 * `JensenShannon.sum_mul_mul_jsDivergence_nonpos`: step 3, conditional negative definiteness.
@@ -57,73 +60,14 @@ open Real Finset MeasureTheory Set
 
 variable {ι : Type*} [Fintype ι]
 
-/-! ### The divergence and its basic properties -/
+/-! ### The divergence and its basic properties
 
-/-- **The Jensen-Shannon divergence** of two vectors on a finite set `ι`:
-`JS(p, q) = ∑_k [φ(p k) / 2 + φ(q k) / 2 - φ((p k + q k) / 2)]`, with `φ(s) = s log s`.
-For probability vectors this is `H(m) - (H(p) + H(q)) / 2`, where `m = (p + q) / 2` and `H` is
-Shannon entropy in nats. The definition accepts any real vectors, but it means something
-only for nonnegative ones, and every theorem below assumes that. -/
-noncomputable def jsDivergence (p q : ι → ℝ) : ℝ :=
-  ∑ k, (p k * log (p k) / 2 + q k * log (q k) / 2 - (p k + q k) / 2 * log ((p k + q k) / 2))
+The divergence `JS(p, q) = ∑_k [φ(p k) / 2 + φ(q k) / 2 - φ((p k + q k) / 2)]`, with
+`φ(s) = s log s`, is `LeanInterp.jsDivergence`. It is symmetric, nonnegative on nonnegative
+vectors, and zero only on equal vectors. The names below are aliases of the shared ones. -/
 
-/-- The divergence of a vector from itself is zero. -/
-@[simp] theorem jsDivergence_self (p : ι → ℝ) : jsDivergence p p = 0 := by
-  unfold jsDivergence
-  refine Finset.sum_eq_zero fun k _ => ?_
-  have halves : (p k + p k) / 2 = p k := by ring
-  rw [halves]
-  ring
-
-/-- The divergence is symmetric. -/
-theorem jsDivergence_comm (p q : ι → ℝ) : jsDivergence p q = jsDivergence q p := by
-  unfold jsDivergence
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [add_comm (q k) (p k)]
-  ring
-
-/-- The midpoint of `x` and `y`, written with the weights `1/2` that Mathlib's convexity
-lemmas use. -/
-private theorem half_smul_add_half_smul (x y : ℝ) :
-    (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y = (x + y) / 2 := by
-  simp only [smul_eq_mul]; ring
-
-/-- One summand of the divergence, at a coordinate where the entries are `x` and `y`. It is
-the gap in Jensen's inequality for the convex function `s ↦ s log s`. -/
-private theorem midpoint_term_nonneg {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    0 ≤ x * log x / 2 + y * log y / 2 - (x + y) / 2 * log ((x + y) / 2) := by
-  -- Jensen's inequality with weights `1/2` and `1/2`, which are nonnegative and sum to `1`.
-  have jensen := convexOn_mul_log.2 (Set.mem_Ici.2 hx) (Set.mem_Ici.2 hy)
-    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-  rw [half_smul_add_half_smul] at jensen
-  simp only [smul_eq_mul] at jensen
-  linarith
-
-/-- **The divergence is nonnegative** on nonnegative vectors, by Jensen's inequality for the
-convex function `s ↦ s log s`. -/
-theorem jsDivergence_nonneg {p q : ι → ℝ} (hp : ∀ k, 0 ≤ p k) (hq : ∀ k, 0 ≤ q k) :
-    0 ≤ jsDivergence p q :=
-  Finset.sum_nonneg fun k _ => midpoint_term_nonneg (hp k) (hq k)
-
-/-- **The divergence vanishes only on equal vectors** (for nonnegative vectors). This follows
-from the strict convexity of `s ↦ s log s`. -/
-theorem jsDivergence_eq_zero_iff {p q : ι → ℝ} (hp : ∀ k, 0 ≤ p k) (hq : ∀ k, 0 ≤ q k) :
-    jsDivergence p q = 0 ↔ p = q := by
-  constructor
-  · intro hzero
-    have each := (Finset.sum_eq_zero_iff_of_nonneg
-      fun k _ => midpoint_term_nonneg (hp k) (hq k)).1 hzero
-    funext k
-    by_contra hne
-    -- Strict Jensen with weights `1/2` and `1/2`, which are positive and sum to `1`.
-    have strict := strictConvexOn_mul_log.2 (Set.mem_Ici.2 (hp k)) (Set.mem_Ici.2 (hq k)) hne
-      (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)
-    rw [half_smul_add_half_smul] at strict
-    simp only [smul_eq_mul] at strict
-    have := each k (Finset.mem_univ k)
-    linarith
-  · rintro rfl
-    exact jsDivergence_self p
+export LeanInterp (jsDivergence jsDivergence_self jsDivergence_comm jsDivergence_nonneg
+  jsDivergence_eq_zero_iff)
 
 /-! ### Double sums against weights that sum to zero -/
 

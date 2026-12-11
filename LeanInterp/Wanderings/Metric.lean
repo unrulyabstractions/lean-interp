@@ -1,10 +1,6 @@
-import Mathlib.CategoryTheory.Functor.Basic
-import Mathlib.Topology.EMetricSpace.Defs
-import Mathlib.Basic.ENNReal.Operations
-import Mathlib.Basic.ENNReal.Inv
+import LeanInterp.Common.LawvereMetric
+import LeanInterp.Common.Information
 import Mathlib.CategoryTheory.Functor.Category
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Sizes of gaps: Lawvere metric spaces (Section 6, "Observational Faithfulness")
@@ -19,10 +15,15 @@ The size of a gap `φ : 𝔽 ⇒ 𝔾` between two functors into such a category
 We take distances in `ℝ≥0∞` (the extended non-negative reals). Suprema then always exist,
 and an infinite distance is allowed, as in Lawvere's original definition.
 
+The Lawvere metric itself, and the information measures this section discusses, are shared
+with the formalization of Bradley and Vigneaux. They live in `LeanInterp/Common/`.
+`Wanderings.LawvereMetric` is an abbreviation of `LeanInterp.LawvereMetric`, and the old names
+below are aliases of the shared ones.
+
 Main declarations:
 
 * `LawvereMetric`, `LawvereMetric.ofEMetric`: Lawvere metrics, and every extended
-  pseudometric as one.
+  pseudometric as one (shared, from `LeanInterp.LawvereMetric`).
 * `LawvereMetric.supDist`, `LawvereMetric.gapSize`: the size `‖φ‖` of a gap.
 * `LawvereMetric.gapSize_self`, `LawvereMetric.gapSize_triangle`,
   `LawvereMetric.gapSize_comp_le`: the size is zero on equal functors, obeys the triangle
@@ -30,8 +31,8 @@ Main declarations:
 * `LawvereMetric.comap`, `LawvereMetric.comap_supDist`: footnote 41. A distance computed
   through a map `g` is the same as transporting observations through `g` first.
 * `logRatioDistance`, `negLog_internalHom`: the distance on semantic copresheaves that the
-  paper reads off Equation 4.2 through `-log`.
-* `klDiv`, `klDiv_not_triangle`: KL divergence has no triangle inequality.
+  paper reads off Equation 4.2 through `-log` (shared).
+* `klDiv`, `klDiv_not_triangle`: KL divergence has no triangle inequality (shared).
 * `totalVariation`: total variation is a Lawvere metric.
 -/
 
@@ -44,81 +45,69 @@ open scoped ENNReal
 
 /-- **A Lawvere metric** on a type `α` (Section 6, citing Lawvere). A distance with values in
 `[0, ∞]`, zero from a point to itself, and satisfying the triangle inequality. It need not
-be symmetric, and distinct points may be at distance zero. -/
-structure LawvereMetric (α : Type*) where
-  /-- The distance `d(a, b)` from `a` to `b`. -/
-  dist : α → α → ℝ≥0∞
-  /-- `d(a, a) = 0`. -/
-  dist_self : ∀ a, dist a a = 0
-  /-- The triangle inequality `d(a, c) ≤ d(a, b) + d(b, c)`. -/
-  triangle : ∀ a b c, dist a c ≤ dist a b + dist b c
+be symmetric, and distinct points may be at distance zero. This is the shared
+`LeanInterp.LawvereMetric`. -/
+abbrev LawvereMetric (α : Type*) := LeanInterp.LawvereMetric α
 
 namespace LawvereMetric
 
+/-! ### The shared API, under its old names
+
+Each name below is the shared `LeanInterp.LawvereMetric` one. We restate the ones that are used
+with dot notation (`d.supDist`), because Lean's dot notation needs the argument `d` to have
+the type `Wanderings.LawvereMetric` literally. -/
+
+export LeanInterp.LawvereMetric (ofEMetric IsLipschitz)
+
 variable {α β : Type*}
 
-/-- Every extended pseudometric space (for example every metric space) is a Lawvere metric
-space. -/
-def ofEMetric (α : Type*) [PseudoEMetricSpace α] : LawvereMetric α where
-  dist := edist
-  dist_self := edist_self
-  triangle := edist_triangle
-
-/-- **Pulling a distance back along a map** (footnote 41). Measure the distance between `a`
-and `b` by the distance between `g a` and `g b`. Anything `g` merges is at distance zero. -/
-def comap (d : LawvereMetric β) (g : α → β) : LawvereMetric α where
-  dist a b := d.dist (g a) (g b)
-  dist_self a := d.dist_self (g a)
-  triangle a b c := d.triangle (g a) (g b) (g c)
-
-/-- `f : α → β` is `L`-Lipschitz from `d₁` to `d₂`: it stretches distances by at most `L`. -/
-def IsLipschitz (d₁ : LawvereMetric α) (d₂ : LawvereMetric β) (L : ℝ≥0∞) (f : α → β) : Prop :=
-  ∀ a b, d₂.dist (f a) (f b) ≤ L * d₁.dist a b
-
-/-! ### The size of a gap -/
+/-- **Pulling a distance back along a map** (footnote 41): `LeanInterp.LawvereMetric.comap`.
+Measure the distance between `a` and `b` by the distance between `g a` and `g b`. Anything
+`g` merges is at distance zero. -/
+abbrev comap (d : LawvereMetric β) (g : α → β) : LawvereMetric α :=
+  LeanInterp.LawvereMetric.comap d g
 
 variable (d : LawvereMetric α) {ι : Type*}
 
-/-- The largest distance between two families of points indexed by the same cases:
-`sup_i d(f i, g i)`. -/
-def supDist (f g : ι → α) : ℝ≥0∞ := ⨆ i, d.dist (f i) (g i)
+/-- The largest distance between two families of points indexed by the same cases,
+`sup_i d(f i, g i)`: `LeanInterp.LawvereMetric.supDist`. -/
+abbrev supDist (f g : ι → α) : ℝ≥0∞ := LeanInterp.LawvereMetric.supDist d f g
 
 /-- Each pointwise distance is at most the supremum distance. -/
 lemma dist_le_supDist (f g : ι → α) (i : ι) : d.dist (f i) (g i) ≤ d.supDist f g :=
-  le_iSup (fun i => d.dist (f i) (g i)) i
+  LeanInterp.LawvereMetric.dist_le_supDist d f g i
 
 /-- The supremum distance is at most `ε` exactly when every pointwise distance is. -/
 lemma supDist_le_iff {f g : ι → α} {ε : ℝ≥0∞} :
     d.supDist f g ≤ ε ↔ ∀ i, d.dist (f i) (g i) ≤ ε :=
-  iSup_le_iff
+  LeanInterp.LawvereMetric.supDist_le_iff d
 
 /-- A family is at supremum distance zero from itself. -/
-@[simp] lemma supDist_self (f : ι → α) : d.supDist f f = 0 := by
-  simp [supDist, d.dist_self]
+@[simp] lemma supDist_self (f : ι → α) : d.supDist f f = 0 :=
+  LeanInterp.LawvereMetric.supDist_self d f
 
 /-- The supremum distance obeys the triangle inequality. -/
 lemma supDist_triangle (f g h : ι → α) : d.supDist f h ≤ d.supDist f g + d.supDist g h :=
-  (d.supDist_le_iff).2 fun i =>
-    (d.triangle _ (g i) _).trans
-      (add_le_add (d.dist_le_supDist f g i) (d.dist_le_supDist g h i))
+  LeanInterp.LawvereMetric.supDist_triangle d f g h
 
 /-- Looking at fewer cases can only shrink the supremum distance. -/
 lemma supDist_comp_le {κ : Type*} (r : κ → ι) (f g : ι → α) :
     d.supDist (f ∘ r) (g ∘ r) ≤ d.supDist f g :=
-  (d.supDist_le_iff).2 fun k => d.dist_le_supDist f g (r k)
+  LeanInterp.LawvereMetric.supDist_comp_le d r f g
 
 /-- An `L`-Lipschitz map stretches the supremum distance by at most `L`. -/
 lemma supDist_map_le {d₂ : LawvereMetric β} {L : ℝ≥0∞} {J : α → β}
     (hJ : IsLipschitz d d₂ L J) (f g : ι → α) :
     d₂.supDist (J ∘ f) (J ∘ g) ≤ L * d.supDist f g :=
-  (d₂.supDist_le_iff).2 fun i =>
-    (hJ (f i) (g i)).trans (mul_le_mul_right (d.dist_le_supDist f g i) L)
+  LeanInterp.LawvereMetric.supDist_map_le d hJ f g
 
 /-- **Footnote 41, precisely.** A distance computed through `g` sees exactly what
 transporting the observations through `g` sees. So choosing such a distance has "the
 equivalent effect of doing an `𝘐𝕐^lossy` transformation". -/
 lemma comap_supDist {γ : Type*} (d : LawvereMetric γ) (g : α → γ) (f f' : ι → α) :
     (d.comap g).supDist f f' = d.supDist (g ∘ f) (g ∘ f') := rfl
+
+/-! ### The size of a gap -/
 
 variable {Index : Type*} [Category Index] {Obs : Type*} [Category Obs]
 
@@ -162,86 +151,41 @@ theorem gapSize_comp_le {Obs' : Type*} [Category Obs'] (d : LawvereMetric Obs)
 
 end LawvereMetric
 
-/-! ### The log-ratio distance on semantic copresheaves (Equation 4.2 through `-log`) -/
+/-! ### The log-ratio distance on semantic copresheaves (Equation 4.2 through `-log`)
 
-/-- **The internal hom of `[0, 1]`** (Equation 4.3): `[a, b] = b / a` if `b < a`, and `1`
-otherwise. It is the largest `c` with `a * c ≤ b`. -/
-def internalHom (a b : ℝ) : ℝ := if b < a then b / a else 1
+`internalHom` is the internal hom of `[0, 1]` (Equation 4.3). `negLog_internalHom` shows that
+`-log` turns it into a truncated difference. `logRatioDistance` is the resulting distance on
+`[0, ∞]`-valued functions. All three are shared, from `LeanInterp/Common/LawvereMetric.lean`. -/
 
-/-- Under `-log` the internal hom of Equation 4.3 becomes a truncated difference:
-`-log [a, b] = max(0, log a - log b) = max(0, (-log b) - (-log a))`. This is why the hom
-objects of Equation 4.2 become distances, as the paper says. -/
-theorem negLog_internalHom {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    -Real.log (internalHom a b) = max 0 (Real.log a - Real.log b) := by
-  unfold internalHom
-  split_ifs with h
-  · rw [Real.log_div hb.ne' ha.ne', max_eq_right]
-    · ring
-    · linarith [Real.log_lt_log hb h]
-  · rw [Real.log_one, neg_zero, max_eq_left]
-    linarith [Real.log_le_log ha (not_lt.1 h)]
+export LeanInterp (internalHom negLog_internalHom logRatioDistance)
 
-/-- **The log-ratio distance** (Section 6, "Observational Faithfulness"). Represent a
-`[0, 1]`-valued function `h` on strings by `u = -log h`, valued in `[0, ∞]`. The hom object
-of Equation 4.2, `inf_z [h z, h' z]`, then becomes `sup_z (u' z - u z)` with truncated
-subtraction. In words: the largest log-ratio `log (h z / h' z)` over all strings `z`. -/
-def logRatioDistance {S : Type*} : LawvereMetric (S → ℝ≥0∞) where
-  dist u v := ⨆ z, (v z - u z)
-  dist_self u := by simp
-  triangle u v w := by
-    refine iSup_le fun z => ?_
-    calc w z - u z ≤ (v z - u z) + (w z - v z) := by
-          rw [add_comm]; exact tsub_le_tsub_add_tsub
-      _ ≤ (⨆ z, (v z - u z)) + ⨆ z, (w z - v z) :=
-          add_le_add (le_iSup (fun z => v z - u z) z) (le_iSup (fun z => w z - v z) z)
+/-! ### KL divergence is not a distance; total variation is
 
-/-! ### KL divergence is not a distance; total variation is -/
+`klDiv`, `IsProbabilityVector` and `klDiv_not_triangle` ("KL divergence has no triangle
+inequality", Section 6) are shared, from `LeanInterp/Common/Information.lean`. -/
 
-/-- **KL divergence** between two finite distributions `p` and `q`:
-`D_KL(p ‖ q) = Σ_a p(a) log (p(a) / q(a))`. Terms with `p(a) = 0` vanish because
-`Real.log 0 = 0` in Mathlib. The formula is meant for `q` with full support: Mathlib's
-convention would also give `0` where `q(a) = 0 < p(a)`, instead of `∞`. -/
-def klDiv {A : Type*} [Fintype A] (p q : A → ℝ) : ℝ :=
-  ∑ a, p a * Real.log (p a / q a)
-
-/-- A probability vector: nonnegative entries that add up to `1`. -/
-def IsProbabilityVector {A : Type*} [Fintype A] (p : A → ℝ) : Prop :=
-  (∀ a, 0 ≤ p a) ∧ ∑ a, p a = 1
-
-/-- **"KL divergence has no triangle inequality"** (Section 6). Take three distributions on
-two outcomes: `p = (1, 0)`, `q = (1/2, 1/2)`, `r = (1/4, 3/4)`. Then
-`D_KL(p ‖ r) = log 4` is larger than `D_KL(p ‖ q) + D_KL(q ‖ r)`. -/
-theorem klDiv_not_triangle :
-    ∃ p q r : Fin 2 → ℝ, IsProbabilityVector p ∧ IsProbabilityVector q ∧
-      IsProbabilityVector r ∧ klDiv p q + klDiv q r < klDiv p r := by
-  refine ⟨![1, 0], ![1/2, 1/2], ![1/4, 3/4],
-    ⟨fun a => by fin_cases a <;> norm_num, by simp [Fin.sum_univ_two]⟩,
-    ⟨fun a => by fin_cases a <;> norm_num, by simp [Fin.sum_univ_two]; norm_num⟩,
-    ⟨fun a => by fin_cases a <;> norm_num, by simp [Fin.sum_univ_two]; norm_num⟩, ?_⟩
-  simp only [klDiv, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, zero_mul, add_zero, one_mul]
-  have h₂ : Real.log (1 / (1 / 2)) = Real.log 2 := by norm_num
-  have h₄ : Real.log (1 / (1 / 4)) = 2 * Real.log 2 := by
-    rw [show (1 : ℝ) / (1 / 4) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
-  have h₂₄ : Real.log ((1 / 2) / (1 / 4)) = Real.log 2 := by norm_num
-  have h₂₃ : Real.log ((1 / 2) / (3 / 4)) < Real.log 2 :=
-    Real.log_lt_log (by norm_num) (by norm_num)
-  rw [h₂, h₄, h₂₄]
-  linarith
+export LeanInterp (klDiv IsProbabilityVector klDiv_not_triangle)
 
 /-- **Total variation distance** `TV(p, q) = ½ Σ_a |p(a) - q(a)|` (Section 6). Unlike KL,
-it satisfies the triangle inequality, so it can serve as the distance `d`. -/
+it satisfies the triangle inequality, so it can serve as the distance `d`. The numbers come
+from `LeanInterp.totalVariationDist`. -/
 def totalVariation (A : Type*) [Fintype A] : LawvereMetric (A → ℝ) where
-  dist p q := ENNReal.ofReal ((1 / 2) * ∑ a, |p a - q a|)
+  dist p q := ENNReal.ofReal (LeanInterp.totalVariationDist p q)
   dist_self p := by simp
   triangle p q r := by
-    have nonneg : ∀ f g : A → ℝ, (0 : ℝ) ≤ 1 / 2 * ∑ a, |f a - g a| := fun f g =>
-      mul_nonneg (by norm_num) (Finset.sum_nonneg fun a _ => abs_nonneg _)
-    rw [← ENNReal.ofReal_add (nonneg p q) (nonneg q r)]
-    apply ENNReal.ofReal_le_ofReal
-    rw [← mul_add, ← Finset.sum_add_distrib]
-    gcongr with a
-    exact abs_sub_le (p a) (q a) (r a)
+    rw [← ENNReal.ofReal_add (LeanInterp.totalVariationDist_nonneg p q)
+      (LeanInterp.totalVariationDist_nonneg q r)]
+    exact ENNReal.ofReal_le_ofReal (LeanInterp.totalVariationDist_triangle p q r)
+
+/-- Total variation is symmetric and separates distributions. So it is a genuine extended
+metric, through `LeanInterp.LawvereMetric.toEMetricSpace`. -/
+theorem totalVariation_isSymmetric_isSeparated (A : Type*) [Fintype A] :
+    (totalVariation A).IsSymmetric ∧ (totalVariation A).IsSeparated := by
+  refine ⟨fun p q => by simp only [totalVariation, LeanInterp.totalVariationDist_comm],
+    fun p q h => ?_⟩
+  have hzero := ENNReal.ofReal_eq_zero.1 h
+  exact (LeanInterp.totalVariationDist_eq_zero_iff p q).1
+    (le_antisymm hzero (LeanInterp.totalVariationDist_nonneg p q))
 
 /-- **Footnote 41.** The peak distance `D_max(p, q) = |max p - max q|` is a distance pulled
 back along `p ↦ max p`. Two different distributions with the same peak probability are at
@@ -251,7 +195,7 @@ example :
     let dMax := (LawvereMetric.ofEMetric ℝ).comap peak
     ![(0.6 : ℝ), 0.4] ≠ ![0.4, 0.6] ∧ dMax.dist ![0.6, 0.4] ![0.4, 0.6] = 0 := by
   refine ⟨fun h => by have := congrFun h 0; norm_num at this, ?_⟩
-  simp [LawvereMetric.comap, LawvereMetric.ofEMetric, max_comm]
+  simp [max_comm]
 
 end Wanderings
 

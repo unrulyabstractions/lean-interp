@@ -18,6 +18,7 @@ Main declarations:
 * `jensenShannonDistance`: the Jensen-Shannon distance as a Lawvere metric.
 * `jensenShannonDistance_symm`, `jensenShannonDistance_eq_zero_iff`: it is symmetric and
   separates points, so it is a genuine metric and not only a Lawvere metric.
+* `jensenShannonEMetricSpace`: the same distance as a Mathlib `EMetricSpace`.
 -/
 
 noncomputable section
@@ -63,5 +64,12 @@ theorem jensenShannonDistance_eq_zero_iff (p q : A → ℝ≥0) :
     exact NNReal.coe_injective (congrFun h a)
   · rintro rfl
     rfl
+
+/-- **The Jensen-Shannon distance is an extended metric** in Mathlib's sense
+(`EMetricSpace`), with `edist p q = √JS(p, q)`. It is a definition, not an instance, so it
+does not compete with the sup metric that Mathlib puts on function types. -/
+abbrev jensenShannonEMetricSpace : EMetricSpace (A → ℝ≥0) :=
+  (jensenShannonDistance A).toEMetricSpace jensenShannonDistance_symm
+    fun p q => (jensenShannonDistance_eq_zero_iff p q).1
 
 end Wanderings

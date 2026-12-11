@@ -87,8 +87,9 @@ theorem productionExplanation_idealPrediction (M : ContinuationModel Str) :
 
 /-! ### Comparing two models -/
 
-/-- `-log p` with values in `[0, ∞]`, and `-log 0 = ∞`. -/
-def negLog (p : I) : ℝ≥0∞ := if (p : ℝ) = 0 then ∞ else ENNReal.ofReal (-Real.log p)
+/-- `-log p` with values in `[0, ∞]`, and `-log 0 = ∞`: the shared `LeanInterp.negLog`, restricted
+to probabilities in `[0, 1]`. -/
+abbrev negLog (p : I) : ℝ≥0∞ := LeanInterp.negLog p
 
 /-- **The log-ratio distance on semantic observations** (Section 6, Observational
 Faithfulness). Pull the log-ratio distance back along `h ↦ -log ∘ h`. The distance from `h`

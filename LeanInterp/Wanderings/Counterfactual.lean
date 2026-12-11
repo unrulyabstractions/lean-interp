@@ -351,14 +351,14 @@ theorem hypotheses_hold :
         ((𝟭 OneCase).obj i)) = 2 ∧
       arm.effectResidual (𝟭 OneCase) ⟨()⟩ effect = 1 := by
   refine ⟨fun a b => ?_, ?_, ?_, ?_⟩
-  · simp [distance, effect, LawvereMetric.comap, LawvereMetric.ofEMetric, edist_dist,
+  · simp [distance, effect, LawvereMetric.ofEMetric, edist_dist,
       Real.dist_eq, abs_sub_comm]
-  · simp [meanStatistic, BasicInterpretation.pointwiseResidual, distance, LawvereMetric.comap,
+  · simp [meanStatistic, BasicInterpretation.pointwiseResidual, distance,
       LawvereMetric.ofEMetric, alignment, target, proxy, StatefulInterpretation.toBasic,
       StatefulMechanism.mechanism, edist_dist, Codiscrete.functor, Real.dist_eq]
   · have twoSteps : |(-1 : ℝ) + -1| = 2 := by norm_num
     simp [twoSteps, meanStatistic, BasicInterpretation.pointwiseResidual, distance,
-      LawvereMetric.comap, LawvereMetric.ofEMetric, arm, target, proxy, shift,
+      LawvereMetric.ofEMetric, arm, target, proxy, shift,
       StatefulInterpretation.toBasic, StatefulMechanism.mechanism, StatefulMechanism.edit,
       edist_dist, Codiscrete.functor, Real.dist_eq]
   · simp [StudyArm.effectResidual, contrast, StudyArm.baseProxy, StudyArm.postProxy,

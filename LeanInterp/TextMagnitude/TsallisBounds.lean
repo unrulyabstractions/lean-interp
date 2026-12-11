@@ -42,17 +42,15 @@ open Finset
 
 variable {S : Type*} [Fintype S] {q : S → ℝ}
 
-/-- Each entry of a probability vector is at most `1`. -/
+/-- Each entry of a probability vector is at most `1` (the shared
+`LeanInterp.IsProbabilityVector.le_one`). -/
 theorem le_one_of_sum_eq_one (hq0 : ∀ s, 0 ≤ q s) (hq1 : ∑ s, q s = 1) (s : S) :
-    q s ≤ 1 := by
-  rw [← hq1]
-  exact single_le_sum (fun s _ => hq0 s) (mem_univ s)
+    q s ≤ 1 :=
+  LeanInterp.IsProbabilityVector.le_one ⟨hq0, hq1⟩ s
 
-/-- A probability vector lives on a nonempty set: on the empty set every sum is `0`. -/
-theorem nonempty_of_sum_eq_one (hq1 : ∑ s, q s = 1) : Nonempty S := by
-  by_contra h
-  rw [not_nonempty_iff] at h
-  simp at hq1
+/-! A vector of total mass `1` lives on a nonempty set: `nonempty_of_sum_eq_one` is an alias
+of the shared `LeanInterp.nonempty_of_sum_eq_one`. -/
+export LeanInterp (nonempty_of_sum_eq_one)
 
 /-- **The power sum is at most `1` for `t ≥ 1`.** Each `q(s) ≤ 1`, so `q(s)^t ≤ q(s)`. -/
 theorem sum_rpow_le_one {t : ℝ} (ht : 1 ≤ t) (hq0 : ∀ s, 0 ≤ q s) (hq1 : ∑ s, q s = 1) :
