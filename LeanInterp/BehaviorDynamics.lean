@@ -17,6 +17,9 @@ import LeanInterp.BehaviorDynamics.RefitMixing
 import LeanInterp.BehaviorDynamics.RefitAbsorption
 import LeanInterp.BehaviorDynamics.XenoCollapse
 import LeanInterp.BehaviorDynamics.XenoCollapseSharp
+import LeanInterp.BehaviorDynamics.Supermartingale
+import LeanInterp.BehaviorDynamics.SupermartingaleDiversity
+import LeanInterp.BehaviorDynamics.SupermartingaleExample
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -44,6 +47,9 @@ folder for the list of results and their status.
 * `Refit`, `RefitMixing`, `RefitAbsorption`, `XenoCollapse`, `XenoCollapseSharp`: retraining
   followed by a refit map. Mixing with the uniform distribution keeps the Gini-Simpson index at a
   positive level. A tilt, xeno-reproduction included, cannot stop collapse.
+* `Supermartingale`, `SupermartingaleDiversity`, `SupermartingaleExample`: a concave diversity of
+  the default behavior (Shannon entropy, Gini-Simpson, binary deviance) is a supermartingale
+  along the text. Its expected fall is a squared step or a KL divergence.
 
 Instances of the common object, and the bridge to the categorical Lyapunov library, are in
 `Bridges/BehaviorDynamics.lean` and `Bridges/BehaviorDynamicsLyapunov.lean`.

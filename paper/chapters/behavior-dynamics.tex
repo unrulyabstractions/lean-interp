@@ -21,6 +21,7 @@ This chapter studies the system once, for every behavior at the same time.
 It uses only $0\le b\le 1$.
 We prove five results: the forking mass of a behavior is fixed by its base rate, a behavior is rarely close to happening if it is rare, a small KL budget moves a behavior little, iterated reweighting has a Lyapunov function, and an interpretable summary bounds how far interventions can alter a behavior.
 A further section asks whether xenoreproduction can stop a model that retrains on its own samples from collapsing onto one output.
+We also prove that every concave diversity of the default behavior falls in expectation along the text.
 
 \section{The common object and its instances}\label{sec:bd-instances}
 
@@ -397,6 +398,121 @@ At $\delta=\tfrac1{10}$ the loss on forking steps is positive by \cref{thm:bd-fo
 \lean{LeanInterp.Bridges.FigB14.toy_children_defaults}
 \lean{LeanInterp.Bridges.FigB14.toy_dont_fork}
 \lean{LeanInterp.Bridges.FigB14.toy_forkingLoss_pos}
+
+\section{Concave diversities fall along the text}\label{sec:bd-diversity}
+
+\leanfile{BehaviorDynamics/Supermartingale.lean}
+
+A behavior characterization scores a text on $n$ axes.
+Its \textbf{pull} $M_t(y)\in\unit^n$ is the default behavior of the continuations of $\mathrm{pre}_t(y)$.
+Each axis of the pull is a martingale (\cref{thm:bd-martingale}).
+A \textbf{diversity} is a function $\varphi$ of a vector of shares that measures how spread out the vector is.
+We ask how the diversity of what can still happen changes as the text grows.
+The question is hard because the diversity can rise on a single text.
+We write $\E_t[f]$ for $\E_P[f\given\mathrm{pre}_t]$.
+
+\begin{definition}[Supermartingale]\label{def:bd-supermartingale}
+A process $X_t$ is a \textbf{supermartingale} if each $X_t$ is known at time $t$ and $\E_t[X_{t+1}]\le X_t$.
+The expectation $\E[X_t]$ of a supermartingale never rises.
+\lean{LeanInterp.BehaviorDynamics.IsSupermartingale}
+\lean{LeanInterp.BehaviorDynamics.IsSupermartingale.expect_antitone}
+\end{definition}
+
+\begin{theorem}[Conditional Jensen]\label{thm:bd-jensen}
+Let every coordinate of $M_t$ be a martingale.
+Let $M_t$ take values in a convex set $C$, and let $\varphi$ be concave on $C$.
+Then $\varphi(M_t)$ is a supermartingale.
+\lean{LeanInterp.BehaviorDynamics.concave_isSupermartingale}
+\end{theorem}
+
+The conditional expectation $\E_t$ is a weighted average over the texts that share the prefix.
+Under these weights the average of $M_{t+1}$ is $M_t$.
+Jensen's inequality for weighted averages gives the bound.
+
+We take three diversities.
+The \textbf{Shannon entropy} $H(q)=-\sum_i q_i\ln q_i$ is concave on vectors with nonnegative entries.
+The \textbf{Gini-Simpson index} $\mathrm{GS}(q)=1-\sum_i q_i^2$ is concave everywhere.
+The \textbf{binary deviance} $2q_i(1-q_i)$ of one axis is concave everywhere.
+
+\begin{theorem}[The diversity of the pull falls in expectation]\label{thm:bd-diversity}
+For every behavior characterization, $H(M_t)$, $\mathrm{GS}(M_t)$ and $2M_t^i(1-M_t^i)$ are supermartingales.
+Under a one-hot characterization the pull is a probability vector, and $H(M_t)$ is the entropy of the behavior profile.
+\lean{LeanInterp.BehaviorDynamics.pull_shannon_isSupermartingale}
+\lean{LeanInterp.BehaviorDynamics.pull_giniSimpson_isSupermartingale}
+\lean{LeanInterp.BehaviorDynamics.pull_binaryAxisDeviance_isSupermartingale}
+\lean{LeanInterp.BehaviorDynamics.pull_profileEntropy_isSupermartingale}
+\end{theorem}
+
+We therefore contend that the expected diversity of what can still happen never rises along the text.
+We next measure the fall at each step.
+
+\begin{theorem}[The fall per step]\label{thm:bd-fall}
+Let every coordinate of $M_t$ be a martingale.
+Then
+\[
+  \mathrm{GS}(M_t)-\E_t\bigl[\mathrm{GS}(M_{t+1})\bigr]=\E_t\bigl[\|M_{t+1}-M_t\|^2\bigr].
+\]
+If also $M_t\ge 0$, then
+\[
+  H(M_t)-\E_t\bigl[H(M_{t+1})\bigr]=\E_t\bigl[\KL{M_{t+1}}{M_t}\bigr].
+\]
+Each fall is zero exactly when $M_{t+1}=M_t$ on every text that shares the prefix.
+\lean{LeanInterp.BehaviorDynamics.condExp_giniSimpson_step}
+\lean{LeanInterp.BehaviorDynamics.condExp_shannonEntropy_step}
+\lean{LeanInterp.BehaviorDynamics.condExp_binaryAxisDeviance_step}
+\lean{LeanInterp.BehaviorDynamics.giniSimpson_fall_eq_zero_iff}
+\lean{LeanInterp.BehaviorDynamics.shannon_fall_eq_zero_iff}
+\end{theorem}
+
+The cross term $\E_t[M_{t+1}M_t]$ equals $M_t^2$, because $M_t$ is known at time $t$.
+The same step applies to $\ln M_t$ in the Shannon case.
+The KL divergence splits into terms $b\,\mathrm{kl}(a/b)$ and the differences $a-b$.
+The differences average to zero, and each term vanishes only at $a=b$.
+A step with zero expected fall is a step at which the text does not fork.
+The binary deviance falls by twice the expected squared step of its axis.
+
+\begin{corollary}[The falls recover the budgets]\label{cor:bd-budgets}
+Let $P$ be a probability vector, let every text share the prompt at time $0$, and let the prefix of length $N$ fix the scores.
+The Gini-Simpson falls sum to $n\,\E\bigl[\partial(y\mid x_0)^2\bigr]$, the deviance budget of Homogenization (Appendix B.9.2).
+Under a one-hot characterization, the Gini-Simpson falls sum to $\mathrm{GS}(\langle B\rangle(x_0))$ and the Shannon falls sum to $H(\langle B\rangle(x_0))$, the entropy budget.
+\lean{LeanInterp.BehaviorDynamics.giniSimpson_fall_budget}
+\lean{LeanInterp.BehaviorDynamics.giniSimpson_fall_budget_oneHot}
+\lean{LeanInterp.BehaviorDynamics.shannon_fall_budget}
+\end{corollary}
+
+\begin{example}[Two fair flips]\label{ex:bd-flips-diversity}
+Take the flips of \cref{ex:bd-flips} with the one-hot characterization ``both heads'' against ``not both heads''.
+\Cref{tab:bd-flips-gs} gives the Gini-Simpson index of the pull.
+The expectation falls strictly at both steps.
+On the text $HH$ the index rises at the first step.
+The theorem bounds only the expectation.
+\lean{LeanInterp.BehaviorDynamics.twoFlips_expected_giniSimpson}
+\lean{LeanInterp.BehaviorDynamics.twoFlips_giniSimpson_strict}
+\lean{LeanInterp.BehaviorDynamics.twoFlips_giniSimpson_rises_on_heads}
+\end{example}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Time $t$ & $0$ & $1$ & $2$ \\
+\midrule
+$\E[\mathrm{GS}(M_t)]$ & $3/8$ & $1/4$ & $0$ \\
+$\mathrm{GS}(M_t)$ on the text $HH$ & $3/8$ & $1/2$ & $0$ \\
+\bottomrule
+\end{tabular}
+\caption{The Gini-Simpson index of the pull along two fair flips.}\label{tab:bd-flips-gs}
+\end{table}
+
+\begin{example}[The profile entropy needs one-hot axes]\label{ex:bd-profile-counter}
+The \textbf{behavior profile} divides the pull by its sum over axes.
+This normalization breaks the martingale property.
+Take two fair flips and a characterization that scores a first head $(1,0)$ and a first tail $(\tfrac1{14},\tfrac1{14})$.
+At time $0$ the profile is $(\tfrac{15}{16},\tfrac1{16})$, with entropy below $\tfrac12\ln 2$.
+After the first flip the profile entropy is $0$ or $\ln 2$, with expectation $\tfrac12\ln 2$.
+So the expected profile entropy rises.
+The profile case of \cref{thm:bd-diversity} needs the one-hot hypothesis.
+\lean{LeanInterp.BehaviorDynamics.profileEntropy_not_supermartingale}
 \end{example}
 
 \section{Spontaneous misalignment}\label{sec:bd-maximal}
