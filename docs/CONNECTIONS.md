@@ -28,6 +28,7 @@ graph LR
   RL["RLForLLM"]
   VIO["ValueIterationOptics"]
   RH["RewardHacking"]
+  CR["CompositionalRL<br/>(Bakirtzis et al.)"]
   HO["Homogenization<br/>(Rios-Sialer)"]
   HA["Hallucination<br/>(Kalai et al.)"]
   GL["GradientLearning<br/>(Fong et al., Cruttwell et al.)"]
@@ -53,6 +54,8 @@ graph LR
   LM --- |LLMLorenzTull| LT
   BV --- |LLMPolicy*| RL
   RL --- |RewardHackingOccupancy| RH
+  CR --- |CompositionalRLValues| VIO
+  CR --- |CompositionalRLRewardHacking| RH
   RH --- |Everitt diagrams| G
   LM --- |GradientLearningTransformer| GL
   HA --- |HallucinationRewardHacking| RH
@@ -126,6 +129,8 @@ stream, and a softmax readout.
 | Hallucination, RL for LLMs | The KL-regularized optimum under the confidence-target reward is the Gibbs policy. It answers more than the reference exactly when confidence exceeds the target. Under binary grading it does so for every positive confidence. | `HallucinationRLForLLM.lean` |
 | Hallucination, language model | A transformer's next-token distribution is a base model of Kalai et al. Theorem 1 applies to it. | `HallucinationLanguageModel.lean` |
 | Occupancy measures | The normalized occupancy measure of the shared MDP is a distribution, so Laidlaw et al.'s Theorem 5.1 applies to finite MDPs. | `RewardHackingOccupancy.lean` |
+| Compositional RL and value iteration | The shared finite MDP embeds in the paper's category of MDPs. The optimal value of `ValueIterationOptics` is optimal in the paper's sense, a morphism bounds it from above and preserves it when onto on actions, and related policies have equal values. | `CompositionalRLValues.lean` |
+| Compositional RL and reward hacking | Returns of related policies agree along a morphism, so unhackability of a proxy and a true reward moves along it, given that related policies exist. | `CompositionalRLRewardHacking.lean` |
 | Statistical learning theory | Interchange intervention accuracy estimated from `n` samples is within `ε` of the truth except with probability `2 exp(-2 n ε²)`. | `ExternalSLT.lean` |
 | Stochastic approximation | Robbins-Siegmund convergence under Robbins-Monro step sizes, ported from Zhang's library. | `ExternalRLTheory.lean` |
 | TorchLean | Our value function is the fixed point of TorchLean's Bellman operator. TorchLean's terminal states are not finite MDPs. | `ExternalTorchLean.lean` |

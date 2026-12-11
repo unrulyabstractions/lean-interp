@@ -19,7 +19,7 @@ composite. Theorem 25 says: when the diagram is forward-moving and the optimal v
 composite is monotonic. The paper's monotonicity condition is not stated in a form that can be
 checked. We read it as: the policy of each part is optimal for the part, **with the values that the
 continuation gives to the exit states as boundary values**. With this reading the theorem is
-`ZigZag.Assembled.solved`. Without it the theorem fails (see `Examples.lean`).
+`ZigZag.Assembled.solved`. Without it the theorem fails (see `ExamplesZigZag.lean`).
 
 Main declarations:
 

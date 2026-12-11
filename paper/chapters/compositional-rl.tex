@@ -1,0 +1,379 @@
+% Chapter: compositional-rl. Covers LeanInterp/CompositionalRL/ and Bridges/CompositionalRL*.lean.
+\chapter{Categorical semantics of compositional reinforcement learning}\label{ch:compositional-rl}
+
+\providecommand{\MDP}{\cat{MDP}}                  % the category of MDPs
+\providecommand{\Pb}[3]{#1\times_{#3}#2}          % pullback
+\providecommand{\Po}[3]{#1\cup_{#3}#2}            % pushout
+\providecommand{\act}{\psi}                       % base state of an action
+\providecommand{\trans}{T}                        % transition of an action
+\providecommand{\rew}{R}                          % reward of an action
+\providecommand{\push}[1]{{#1}_{*}}               % pushforward of a distribution
+\setlength{\emergencystretch}{3em}
+
+Large tasks are built from small ones.
+A robot first opens a door and then crosses a room.
+Bakirtzis, Savvas and Topcu give this idea a precise form.
+They define a category whose objects are Markov decision processes and whose morphisms are maps that respect states, actions, transitions and rewards.
+Gluing two processes along a shared part is then a pushout, and the optimal policy of a glued process is assembled from the optimal policies of the pieces.
+We call the paper BST (arXiv 2208.13687).
+
+The difficulty is that BST's processes differ from the finite processes of \cref{ch:common}.
+Actions depend on the state, there is no discount, and morphisms must carry actions as well as states.
+We therefore build the category of BST from scratch and connect it to the shared files afterwards.
+The paper works with discrete transitions ``for simplicity''.
+We do the same, and every distribution has finite support.
+This chapter covers the category, subprocesses, pushouts, pullbacks, static obstacles, the composition theorem, symmetry quotients, and two bridges.
+We find one false proposition and one reading of the composition theorem that fails.
+\begin{center}\leanfile{CompositionalRL.lean}\end{center}
+
+\section{The category of MDPs}\label{sec:crl-category}
+
+\leanfile{CompositionalRL/Category.lean}\quad\leanfile{CompositionalRL/FinDist.lean}
+
+\begin{definition}[MDP and morphism; Definitions 1 and 2 of BST]
+An \textbf{MDP} $M=(S,A,\act,\trans,\rew)$ has a set of states $S$, a set of actions $A$, a map $\act:A\to S$ that gives the state where an action is taken, a transition $\trans:A\to\Dist(S)$, and a reward $\rew:A\to\R$.
+Here $\Dist(S)$ is the set of finitely supported distributions on $S$.
+A \textbf{morphism} $(f,g):M_1\to M_2$ is a pair of maps $f:S_1\to S_2$ and $g:A_1\to A_2$ with three commuting squares:
+\[
+\act_2\comp g=f\comp\act_1,\qquad
+\trans_2\comp g=\push{f}\comp\trans_1,\qquad
+\rew_2\comp g=\rew_1.
+\]
+Here $\push{f}$ is the pushforward of a distribution along $f$.
+MDPs and morphisms form a category $\MDP$.
+\end{definition}
+\lean{CompositionalRL.CMDP}
+\lean{CompositionalRL.CMDP.Hom}
+\lean{CompositionalRL.CMDP.instCategory}
+
+The empty MDP $\emptyset$ has no states and no actions.
+The \textbf{point} $\mathrm{pt}_c$ has one state and one action that stays put with reward $c$.
+There are many points, one for each real number $c$.
+
+\begin{proposition}[Proposition 5 of BST]
+The empty MDP is initial.
+A morphism $M\to\mathrm{pt}_c$ exists if and only if every reward of $M$ equals $c$, and it is then unique.
+\end{proposition}
+\lean{CompositionalRL.CMDP.emptyIsInitial}
+\lean{CompositionalRL.CMDP.exists_hom_pt_iff}
+\lean{CompositionalRL.CMDP.toPt_unique}
+
+\section{Subprocesses and puncturing}\label{sec:crl-sub}
+
+\leanfile{CompositionalRL/Subprocess.lean}
+
+\begin{definition}[Subprocess; Definition 6 of BST]
+A morphism $(f,g):M_1\to M_2$ makes $M_1$ a \textbf{subprocess} of $M_2$ when $f$ and $g$ are injective.
+The subprocess is \textbf{full} when the actions of $M_1$ are exactly the actions of $M_2$ that start in the image of $f$, that is $A_1=\act_2^{-1}(f(S_1))$.
+\end{definition}
+\lean{CompositionalRL.CMDP.IsSubprocess}
+\lean{CompositionalRL.CMDP.IsFull}
+
+Given $U\subseteq S$, the \textbf{maximal subprocess} of $M$ on $U$ keeps the actions that start in $U$ and cannot leave $U$ (equation (5) of BST).
+\begin{proposition}[Proposition 7 of BST]
+Every morphism $N\to M$ whose image of states lies in $U$ factors through the maximal subprocess on $U$, in exactly one way.
+\end{proposition}
+\lean{CompositionalRL.CMDP.sub}
+\lean{CompositionalRL.CMDP.mem_sub_action_iff}
+\lean{CompositionalRL.CMDP.exists_unique_factor}
+
+\begin{definition}[Puncturing; Definition 22 of BST]
+Puncturing $M$ along a set of obstacles $O\subseteq S$ gives the maximal subprocess on $S\setminus O$.
+It removes every action that starts in $O$ and every action that can reach $O$ with positive probability.
+\end{definition}
+\lean{CompositionalRL.CMDP.puncture}
+\lean{CompositionalRL.CMDP.puncture_actions_iff}
+
+The printed definition reads $A^{\circ}=A\setminus\act^{-1}(O)\cup B$, where $B$ is the set of actions that can reach $O$.
+Read literally, this keeps $B$.
+The text around it says that $B$ is removed, so the intended set is $A\setminus(\act^{-1}(O)\cup B)$.
+The printed reward $\rew^{\circ}=\rew|_{S^{\circ}}$ should restrict to $A^{\circ}$.
+We use the corrected form.
+
+\section{Pushouts and gluing}\label{sec:crl-pushout}
+
+\leanfile{CompositionalRL/Pushout.lean}\quad\leanfile{CompositionalRL/PushoutProps.lean}
+
+\begin{theorem}[Theorem 19 of BST]
+Let $m_1:N\to M$ and $m_2:N\to M'$ be morphisms.
+The pushout $\Po{M}{M'}{N}$ exists.
+Its states and its actions are the pushouts of the state sets and of the action sets.
+The transition of a glued action is the pushforward of its transition in $M$ or in $M'$.
+\end{theorem}
+\lean{CompositionalRL.CMDP.glue}
+\lean{CompositionalRL.CMDP.glueIsColimit}
+
+The proof checks that the two pushforwards agree on the shared part, which is the commuting square of $m_1$ and $m_2$.
+The universal property follows from the universal properties of the two set pushouts.
+
+\begin{proposition}[Proposition 20 of BST]
+If $m_1$ and $m_2$ are subprocess inclusions, so are the two maps into the pushout.
+\end{proposition}
+\lean{CompositionalRL.CMDP.glue_isSubprocess}
+
+\begin{corollary}[Corollary 21 of BST]
+$\MDP$ has all finite colimits.
+\end{corollary}
+\lean{CompositionalRL.CMDP.instHasFiniteColimits}
+
+\section{Pullbacks and conditional independence}\label{sec:crl-pullback}
+
+\leanfile{CompositionalRL/PullbackDist.lean}\quad\leanfile{CompositionalRL/Pullback.lean}
+
+Take $m_1:M_1\to M_3$ and $m_2:M_2\to M_3$.
+The states of the pullback are the pairs $(s_1,s_2)$ with $f_1(s_1)=f_2(s_2)$, and its actions are defined the same way.
+The transition of a pair of actions $(a_1,a_2)$ must have first marginal $\trans_1(a_1)$ and second marginal $\trans_2(a_2)$.
+BST takes the \textbf{conditional product} of the two transitions over $M_3$,
+\[
+\nu(s_1,s_2)=\frac{\trans_1(a_1)(s_1)\,\trans_2(a_2)(s_2)}{\trans_3(a_3)(f_1(s_1))}
+\quad\text{when } f_1(s_1)=f_2(s_2),
+\]
+and zero otherwise (equation (10) of BST).
+
+\begin{proposition}[Proposition 12 of BST]
+The two marginals of the conditional product are $\trans_1(a_1)$ and $\trans_2(a_2)$.
+\end{proposition}
+\lean{CompositionalRL.FinDist.condProd}
+\lean{CompositionalRL.FinDist.map_fst_condProd}
+\lean{CompositionalRL.FinDist.map_snd_condProd}
+
+\begin{theorem}[Theorem 8 of BST]
+This defines an MDP $\Pb{M_1}{M_2}{M_3}$ with two projections that commute over $M_3$.
+\end{theorem}
+\lean{CompositionalRL.CMDP.pb}
+
+\begin{definition}[Conditional independence; Definition 10 of BST]
+Two morphisms $\alpha:N\to M_1$ and $\beta:N\to M_2$ that commute over $M_3$ are \textbf{conditionally independent} when, for every action $a$ of $N$, the law of $(\alpha(n),\beta(n))$ under $\trans_N(a)$ is the conditional product of $\trans_1(\alpha a)$ and $\trans_2(\beta a)$.
+\end{definition}
+\lean{CompositionalRL.CMDP.CondIndep}
+
+\begin{proposition}[Proposition 11 of BST]
+Every conditionally independent pair factors through the pullback in exactly one way.
+\end{proposition}
+\lean{CompositionalRL.CMDP.existsUnique_lift}
+
+The pullback is therefore not a categorical pullback of $\MDP$.
+It is universal only among conditionally independent pairs.
+We prove that the hypothesis is necessary: a commuting pair factors if and only if it is conditionally independent.
+\lean{CompositionalRL.CMDP.exists_lift_iff}
+
+\begin{proposition}[Proposition 9 of BST, sharper]
+If $m_2$ has an injective map on states, every commuting pair is conditionally independent.
+\end{proposition}
+\lean{CompositionalRL.CMDP.condIndep_of_injective}
+
+BST assumes that the map out of $N$ is a subprocess inclusion.
+We need neither that nor injectivity of the map on actions.
+
+\begin{counterexample}[A pair that does not factor]
+Let $\mathrm{coin}$ have states $0,1$.
+At $0$ the one action goes to $0$ or to $1$ with probability $\tfrac12$ each.
+At $1$ the one action stays.
+All rewards are $0$, so $\mathrm{coin}$ maps to $\mathrm{pt}_0$.
+The pair $(\id,\id)$ of $\mathrm{coin}$ commutes over the point.
+Its law is concentrated on the diagonal, so it gives $(0,1)$ probability $0$.
+The conditional product over the point is the independent product, which gives $(0,1)$ probability $\tfrac14$.
+The pair is not conditionally independent and has no factorization.
+\end{counterexample}
+\lean{CompositionalRL.Examples.coin_not_condIndep}
+\lean{CompositionalRL.Examples.coin_no_lift}
+
+BST Theorem 17 treats general measurable spaces.
+It needs Polish spaces, local fibrations and disintegration of kernels.
+We do not formalize it.
+
+\section{Static obstacles}\label{sec:crl-obstacles}
+
+\leanfile{CompositionalRL/StaticObstacles.lean}\quad\leanfile{CompositionalRL/ExamplesObstacles.lean}
+
+Puncture $M$ along two obstacle sets $O_1$ and $O_2$.
+Proposition 24 of BST says that the square formed by $M^{\circ}_{12}$ (puncturing along $O_1\cup O_2$), $M^{\circ}_1$, $M^{\circ}_2$ and $M$ is both a pullback and a pushout.
+
+\begin{proposition}[Proposition 24 of BST, pullback half]
+$M^{\circ}_{12}$ is the pullback of $M^{\circ}_1\to M\leftarrow M^{\circ}_2$.
+It is a limit in the full categorical sense.
+\end{proposition}
+\lean{CompositionalRL.CMDP.punctureUnionIsLimit}
+
+\begin{counterexample}[Proposition 24, pushout half]
+Let $M$ have states $x,y,z$.
+At $x$ and at $y$ there is one action that stays.
+At $z$ there is one action $\mathit{go}$ that moves to $x$ or to $y$ with probability $\tfrac12$ each.
+Take the disjoint obstacles $O_1=\{x\}$ and $O_2=\{y\}$.
+The action $\mathit{go}$ is not an action of $M^{\circ}_1$, because it can reach $x$.
+It is not an action of $M^{\circ}_2$, because it can reach $y$.
+So it is missing from the glued process.
+Let $M'$ be $M$ with a second copy of $\mathit{go}$.
+Two morphisms $M\to M'$ send $\mathit{go}$ to different copies and agree on both punctured pieces.
+A pushout would make them equal.
+\end{counterexample}
+\lean{CompositionalRL.Examples.not_pushout}
+
+The printed proof of the pushout half says only that the reasoning is analogous.
+The reasoning for the pullback uses that an action avoids both obstacles when it avoids each.
+The pushout needs the converse, that every action of $M$ lies in one of the two pieces, and this fails.
+The counterexample meets the printed hypothesis that the obstacles are disjoint.
+
+\section{Compositionality}\label{sec:crl-zigzag}
+
+\leanfile{CompositionalRL/Value.lean}\quad\leanfile{CompositionalRL/GlueOptimal.lean}\quad\leanfile{CompositionalRL/ZigZag.lean}
+
+BST's actions vary with the state, so we state the Bellman optimality equation as a predicate.
+The \textbf{look-ahead value} of an action $a$ against $v:S\to\R$ is $\rew(a)+\gamma\,\E_{\trans(a)}[v]$.
+A function $v$ is an \textbf{optimal value} when, at every state, no action available there looks ahead to more than $v(s)$ and some action looks ahead to exactly $v(s)$.
+A \textbf{policy} picks one available action at each state, and it is \textbf{greedy} for $v$ when it picks an action that attains $v(s)$.
+\lean{CompositionalRL.CMDP.IsOptimalValue}
+
+\begin{proposition}
+On finitely many states with discount $\gamma<1$, the optimal value is unique.
+\end{proposition}
+\lean{CompositionalRL.CMDP.isOptimalValue_unique}
+
+A \textbf{zig-zag} is a chain $M_0\leftarrow N_0\to M_1\leftarrow N_1\to\cdots\to M_n$.
+Its \textbf{composite} is built by iterated pushouts.
+It is \textbf{forward-moving} when each $N_i$ is a full subprocess of $M_i$.
+\lean{CompositionalRL.ZigZag}
+\lean{CompositionalRL.ZigZag.IsForwardMoving}
+
+The induction step handles one pushout.
+Let $N$ be a full subprocess of $M$ and a subprocess of $M'$.
+Let $v'$ be optimal for $M'$.
+Let $w$ be a value on $M$ that agrees with $v'$ on $N$ and is optimal at every state of $M$ outside $N$.
+Then $w$ and $v'$ glue to an optimal value of $\Po{M}{M'}{N}$.
+A policy that follows greedy policies of $M'$ and of $M$ outside $N$ is greedy for it.
+\lean{CompositionalRL.CMDP.glue_isOptimalValue}
+\lean{CompositionalRL.CMDP.glue_solved}
+
+\begin{theorem}[Theorem 25 of BST, our reading]
+Let the zig-zag be forward-moving.
+Suppose each piece $M_i$ carries a value and a policy that are optimal outside the exit states $N_i$, where the exit values are those of the optimal value of the rest of the chain.
+Then the assembled policy of the composite is optimal, and its value is the glued value.
+\end{theorem}
+\lean{CompositionalRL.ZigZag.Assembled.solved}
+
+The proof is induction from the right.
+The last piece is optimal on its own, and each step applies the induction step above.
+
+\paragraph{Why our reading.}
+BST asks for a ``monotonic'' optimal value and for the ``optimal policy of $M_i$ given $\rew_i$''.
+Monotonicity as printed holds for every zig-zag, because the composite and the tail composite share one optimal value on $M_i$.
+The second phrase can mean the policy that is optimal for $M_i$ alone.
+That reading is false.
+
+\begin{counterexample}[Optimising each piece alone]
+Take $\gamma=\tfrac12$.
+The first piece $M$ has states $x$ and $g$.
+At $x$ the action $\mathit{stay}$ earns $1$ and stays.
+The action $\mathit{go}$ earns $0$ and moves to $g$.
+At $g$ the only action stays and earns $0$.
+The second piece $M'$ has states $g'$ and $h$.
+At $g'$ the action $\mathit{stay}$ earns $0$ and stays.
+The action $\mathit{advance}$ earns $10$ and moves to $h$.
+At $h$ the only action stays and earns $0$.
+Glue $M$ and $M'$ along the point that sends $g$ to $g'$.
+This point is a full subprocess of $M$, so the zig-zag is forward-moving.
+The optimal value of $M$ alone at $x$ is $2$, reached by $\mathit{stay}$.
+In the composite the optimal value at $x$ is $5$, reached by $\mathit{go}$.
+The action $\mathit{stay}$ looks ahead to $1+\tfrac12\cdot 5=3.5$, so no optimal policy of the composite takes it.
+\end{counterexample}
+\lean{CompositionalRL.Examples.exampleSolved}
+\lean{CompositionalRL.Examples.exM_standalone}
+\lean{CompositionalRL.Examples.composite_not_standalone}
+
+The same example shows that the hypotheses of the theorem are met non-vacuously.
+The assembled policy takes $\mathit{go}$ at $x$ and $\mathit{advance}$ at $g'$, and it is optimal with value $5$ at $x$ and $10$ at $g$.
+
+\section{Symmetry}\label{sec:crl-symmetry}
+
+\leanfile{CompositionalRL/Symmetry.lean}
+
+A \textbf{symmetry group} of $M$ is a group $G$ that acts on states and on actions so that each element is an automorphism of $M$.
+Form $M\times G$, whose actions are pairs $(a,g)$, whose transition is that of $a$ with the label $g$ attached, and whose reward is that of $a$.
+It has two morphisms to $M$.
+The projection $\mathrm{pr}_1$ forgets $g$ and the action $\rho$ sends $(s,g)$ to $g\cdot s$.
+\lean{CompositionalRL.CMDP.IsSymmetry}
+\lean{CompositionalRL.CMDP.withGroup}
+
+\begin{proposition}[Proposition 26 of BST]
+The \textbf{quotient} $M/G$ is the pushout of $\mathrm{pr}_1$ and $\rho$.
+A morphism out of $M$ factors through $M/G$, in exactly one way, if and only if it is $G$-invariant.
+\end{proposition}
+\lean{CompositionalRL.CMDP.quotient}
+\lean{CompositionalRL.CMDP.quotient_universal}
+
+We do not give a concrete quotient.
+
+\section{Values along a morphism}\label{sec:crl-values}
+
+\leanfile{CompositionalRL/MorphismValue.lean}
+
+BST does not say what a morphism does to values.
+The look-ahead value of $g(a)$ in $N$ against $v$ equals the look-ahead value of $a$ in $M$ against $v\comp f$.
+Two consequences follow.
+\lean{CompositionalRL.CMDP.qVal_map}
+
+\begin{proposition}
+Let $(f,g):M\to N$ and let $v$, $u$ be the optimal values of $M$ and $N$.
+Then $v\le u\comp f$.
+If $g$ maps the actions of $M$ at each state $s$ onto the actions of $N$ at $f(s)$, then $v=u\comp f$.
+A full subprocess has this property.
+\end{proposition}
+\lean{CompositionalRL.CMDP.optimal_le_comp}
+\lean{CompositionalRL.CMDP.optimal_eq_comp}
+\lean{CompositionalRL.CMDP.IsFull.fiberSurjective}
+
+\section{Bridges}\label{sec:crl-bridges}
+
+\leanfile{CompositionalRL/Embedding.lean}\quad\leanfile{Bridges/CompositionalRLValues.lean}\quad\leanfile{Bridges/CompositionalRLRewardHacking.lean}
+
+A finite MDP $(S,A,P,U,\gamma)$ of \cref{ch:common} is a BST MDP with actions $S\times A$ and $\act(s,a)=s$.
+A morphism of finite MDPs with equal discount is a map $f$ of states and a map $h_s$ of actions at each state $s$ with the three squares.
+\lean{LeanInterp.FiniteMDP.toCMDP}
+\lean{LeanInterp.FiniteMDP.Morphism}
+
+\paragraph{Values.}
+The optimal value $V^{*}$ of \cref{ch:value-iteration-optics} is an optimal value in the sense above.
+By the proposition of \cref{sec:crl-values}, a morphism $(f,h)$ gives $V^{*}_1\le V^{*}_2\comp f$, with equality when each $h_s$ is onto.
+\lean{LeanInterp.optimalValue_isOptimalValue}
+\lean{LeanInterp.FiniteMDP.Morphism.optimalValue_le}
+\lean{LeanInterp.FiniteMDP.Morphism.optimalValue_eq}
+
+Call a policy $\pi_2$ of $M_2$ \textbf{related} to $\pi_1$ when, at each state $f(s)$, it puts on $b$ the total weight that $\pi_1(\cdot\given s)$ puts on the actions sent to $b$.
+\begin{proposition}
+Related policies have equal values: $\Val^{\pi_2}(f(s))=\Val^{\pi_1}(s)$.
+\end{proposition}
+\lean{LeanInterp.FiniteMDP.Morphism.value_eq}
+
+\paragraph{Reward hacking.}
+A reward on $M_2$ pulls back to $M_1$ along a morphism.
+Related policies earn the same return under the pulled-back reward.
+Suppose every policy of $M_1$ has a related policy of $M_2$.
+Then a proxy reward and a true reward that are unhackable on all policies of $M_2$, in the sense of \cref{ch:reward-hacking}, are unhackable on all policies of $M_1$.
+The converse holds when every policy of $M_2$ has a related policy of $M_1$.
+\lean{RewardHacking.unhackable_of_related}
+\lean{RewardHacking.unhackable_of_related_onto}
+\lean{LeanInterp.FiniteMDP.Morphism.unhackable_pullback}
+We assume that related policies exist, as a hypothesis.
+We do not prove it for a given morphism.
+
+\paragraph{Functorial dynamics.}
+We prove no link to functorial dynamical systems.
+
+\section{Hypotheses added and errors found}\label{sec:crl-errors}
+
+We add four hypotheses to the printed statements.
+All distributions have finite support, as the paper does informally.
+Uniqueness of optimal values needs finitely many states and a discount below one.
+Theorem 25 is read as optimality with exit values taken from the continuation.
+The reward-hacking bridge assumes related policies exist.
+
+We find three problems in the paper.
+The pushout half of Proposition 24 is false.
+The reading of Theorem 25 in which each piece is optimised alone is false.
+Definition 22 prints its action set with the wrong grouping.
+
+\begin{openproblem}
+Theorem 17 of BST, pullbacks of measurable MDPs over Polish spaces with local fibrations, is not formalized.
+Proposition 23 of BST is not formalized.
+We therefore conjecture that the discrete proofs carry over once kernels are disintegrated, and we do not prove it.
+\end{openproblem}

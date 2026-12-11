@@ -28,6 +28,8 @@ import LeanInterp.Bridges.ValueIterationOpticsGradientLens
 import LeanInterp.Bridges.RewardHackingOccupancy
 import LeanInterp.Bridges.BayesianLensesLorenzTull
 import LeanInterp.Bridges.BayesianLensesTextMagnitude
+import LeanInterp.Bridges.CompositionalRLValues
+import LeanInterp.Bridges.CompositionalRLRewardHacking
 import LeanInterp.Bridges.BayesianLensesHomogenization
 import LeanInterp.Bridges.HomogenizationGeneration
 import LeanInterp.Bridges.HomogenizationMagnitude

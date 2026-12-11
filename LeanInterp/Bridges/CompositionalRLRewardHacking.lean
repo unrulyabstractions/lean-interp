@@ -15,7 +15,7 @@ Definition 2. We prove that the returns of related policies agree
 
 * `RewardHacking.unhackable_of_related`: if every policy of `M₁` has a related policy of `M₂`,
   then unhackability on `M₂` gives unhackability on `M₁`.
-* `RewardHacking.unhackable_of_related'`: if every policy of `M₂` has a related policy of `M₁`,
+* `RewardHacking.unhackable_of_related_onto`: if every policy of `M₂` has a related policy of `M₁`,
   the converse.
 * `FiniteMDP.Morphism.unhackable_pullback`: the statement for a pair of rewards on finite MDPs.
 
@@ -45,7 +45,7 @@ theorem unhackable_of_related {J₁ J₂ : P₁ → ℝ} {K₁ K₂ : P₂ → �
 
 /-- **The converse**: unhackability ascends along a relation that reaches every policy of the
 target. -/
-theorem unhackable_of_related' {J₁ J₂ : P₁ → ℝ} {K₁ K₂ : P₂ → ℝ} (Rel : P₁ → P₂ → Prop)
+theorem unhackable_of_related_onto {J₁ J₂ : P₁ → ℝ} {K₁ K₂ : P₂ → ℝ} (Rel : P₁ → P₂ → Prop)
     (h₁ : ∀ p q, Rel p q → J₁ p = K₁ q) (h₂ : ∀ p q, Rel p q → J₂ p = K₂ q)
     (honto : ∀ q, ∃ p, Rel p q) (h : Unhackable J₁ J₂ Set.univ) :
     Unhackable K₁ K₂ Set.univ := by

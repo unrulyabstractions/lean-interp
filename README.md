@@ -48,6 +48,7 @@ plain explanation, and every result cites the paper's numbering.
 | Wang, *Dynamical Systems as Functorial Realisations of Abstract Evolution Shapes* (arXiv:2607.17455): systems as functors, invariant subsystems, eventuality filters, categorical Lyapunov principle | `FunctorialDynamics` | `LeanInterp/FunctorialDynamics.lean` |
 
 | Ghani, *A Category Theoretic Approach to Compositional Approximation in Game Theory* (arXiv:2509.20932) | `ApproximateGames` | `LeanInterp/ApproximateGames.lean` |
+| Bakirtzis, Savvas and Topcu, *Categorical Semantics of Compositional Reinforcement Learning* (arXiv:2208.13687, JMLR 26) | `CompositionalRL` | `LeanInterp/CompositionalRL.lean` |
 
 Each paper's folder has a `STATUS.md`. It maps every definition and result of the paper to its
 Lean name and says whether the result is proved, open or out of scope.

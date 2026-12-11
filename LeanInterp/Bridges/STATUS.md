@@ -405,6 +405,23 @@ Rademacher results; Optlib. Hoeffding's inequality itself is Mathlib's; from AI4
 | Laidlaw's chi-squared regularizer versus the KL regularizer of `RLForLLM/Gibbs.lean` | none | none | analogy only: both penalize distance from a reference, and no inequality between them is proved here |
 | A Wanderings faithfulness gap versus Skalse hackability | none | none | analogy only: no common definition, so no statement is made |
 
+## Compositional reinforcement learning (Bakirtzis, Savvas and Topcu), values and reward hacking
+
+The paper's MDPs have actions that vary with the state and no discount. `FiniteMDP` embeds with
+actions `S × A` (`FiniteMDP.toCMDP`). A morphism of finite MDPs with equal discount is a map of
+states and, at each state, a map of actions (`FiniteMDP.Morphism`).
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| `optimalValue` of `ValueIterationOptics` is an optimal value in the paper's sense | `optimalValue_isOptimalValue` | `CompositionalRLValues.lean` | proved |
+| A morphism bounds optimal values: `optimalValue M₁ ≤ optimalValue M₂ ∘ f` | `FiniteMDP.Morphism.optimalValue_le` | `CompositionalRLValues.lean` | proved |
+| Equality when each `h s` is onto | `FiniteMDP.Morphism.optimalValue_eq` | `CompositionalRLValues.lean` | proved |
+| Related stationary policies have equal `FiniteMDP.value` | `FiniteMDP.Morphism.value_eq` | `CompositionalRLValues.lean` | proved |
+| Unhackability moves along a policy relation that preserves returns | `RewardHacking.unhackable_of_related`, `unhackable_of_related_onto` | `CompositionalRLRewardHacking.lean` | proved |
+| The same for a pair of rewards on finite MDPs along a morphism | `FiniteMDP.Morphism.unhackable_pullback` | `CompositionalRLRewardHacking.lean` | proved, assuming every policy of `M₁` has a related policy of `M₂` |
+| That related policies exist for a given morphism | none | none | not stated: holds when the state map is injective, not proved |
+| Functorial dynamical systems (Wang) and the category of MDPs | none | none | analogy only: no precise statement found |
+
 ## Homogenization and Bradley-Vigneaux (text magnitude)
 
 `Homogenization` is Rios-Sialer, *The Homogenization Problem in LLMs*. `TextMagnitude` is

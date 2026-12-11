@@ -22,3 +22,4 @@ import LeanInterp.LyapunovThesis
 import LeanInterp.ApproximateGames
 import LeanInterp.CategoricalCybernetics
 import LeanInterp.FunctorialDynamics
+import LeanInterp.CompositionalRL
