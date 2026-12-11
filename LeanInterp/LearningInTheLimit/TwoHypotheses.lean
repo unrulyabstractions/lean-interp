@@ -122,7 +122,7 @@ theorem finCtrIdentifiable_pair_iff [Countable X] {h g : Set X} (hne : h ≠ g) 
       refine ⟨N, fun n hn => ?_⟩
       change (if violList S (streamPrefix P n) ≤ violList g (streamPrefix P n) then S else g) = S
       rw [violList_streamPrefix, violList_streamPrefix]
-      have h1' := viol_le_of_isCtrPresentation hP n
+      have h1' := viol_le_of_presentation hP n
       have h2' := hN n hn
       have hc : viol S P n ≤ viol g P n := by omega
       simp [hc]
@@ -131,7 +131,7 @@ theorem finCtrIdentifiable_pair_iff [Countable X] {h g : Set X} (hne : h ≠ g) 
       refine ⟨N, fun n hn => ?_⟩
       change (if violList h (streamPrefix P n) ≤ violList S (streamPrefix P n) then h else S) = S
       rw [violList_streamPrefix, violList_streamPrefix]
-      have h1' := viol_le_of_isCtrPresentation hP n
+      have h1' := viol_le_of_presentation hP n
       have h2' := hN n hn
       have hc : ¬ viol h P n ≤ viol S P n := by omega
       simp [hc]
@@ -157,9 +157,9 @@ theorem evens_notOne_pair :
   have hinf : (G \ E).Infinite := by
     refine Set.infinite_of_injective_forall_mem (f := fun n : ℕ => 2 * n + 3)
       (fun a b hab => by simpa using hab) fun n => ⟨?_, ?_⟩
-    · show 2 * n + 3 ≠ 1
+    · change 2 * n + 3 ≠ 1
       omega
-    · show ¬ Even (2 * n + 3)
+    · change ¬ Even (2 * n + 3)
       rw [Nat.not_even_iff_odd]
       exact ⟨n + 1, by ring⟩
   constructor

@@ -44,7 +44,7 @@ theorem violList_streamPrefix (g : Set X) (P : ℕ → Sym2 X) (n : ℕ) :
     by_cases hx : Crosses g (P n) <;> simp [hx]
 
 /-- On a `k`-corrupted presentation of `g`, the violation count of `g` never exceeds `k`. -/
-theorem viol_le_of_isCtrPresentation {g : Set X} {k : ℕ} {P : ℕ → Sym2 X}
+theorem viol_le_of_presentation {g : Set X} {k : ℕ} {P : ℕ → Sym2 X}
     (hP : IsCtrPresentation k g P) (n : ℕ) : viol g P n ≤ k := by
   classical
   have hsub : (((Finset.range n).filter fun t => ¬ Crosses g (P t) : Finset ℕ) : Set ℕ) ⊆
@@ -67,7 +67,7 @@ theorem ctrIdentifiable_pair_of_defect {h g : Set X} (h1 : h ≠ Set.univ) {k : 
     rintro rfl
     refine ⟨0, fun n _ => ?_⟩
     rw [violList_streamPrefix]
-    simp [not_lt.2 (viol_le_of_isCtrPresentation hP n)]
+    simp [not_lt.2 (viol_le_of_presentation hP n)]
   rcases hS with rfl | hS
   · by_cases hhg : S = g
     · exact hg hhg

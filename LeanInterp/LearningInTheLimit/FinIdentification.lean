@@ -49,13 +49,13 @@ theorem disjoint_holes_of_fin {C : Set (Set X)} (hI : IncomparableOverlapFin C)
   · exact hx' h
 
 /-- The positives of `S` that lie in some honest pair of `P`. -/
-def honestPositives (S : Set X) (P : ℕ → Sym2 X) : Set X :=
+def allHonestPositives (S : Set X) (P : ℕ → Sym2 X) : Set X :=
   {x | x ∈ S ∧ ∃ t, Crosses S (P t) ∧ x ∈ P t}
 
 /-- All but finitely many positives of `S` lie in an honest pair, since only finitely many pairs
 are corrupt. -/
-theorem finite_sdiff_honestPositives {S : Set X} {k : ℕ} {P : ℕ → Sym2 X}
-    (hP : IsCtrPresentation k S P) : (S \ honestPositives S P).Finite := by
+theorem finite_sdiff_allHonestPositives {S : Set X} {k : ℕ} {P : ℕ → Sym2 X}
+    (hP : IsCtrPresentation k S P) : (S \ allHonestPositives S P).Finite := by
   have hfin : (corruptTimes S P).Finite :=
     Set.finite_of_encard_le_coe hP.corrupt_le
   refine (hfin.biUnion fun t _ => finite_mem_sym2 (P t)).subset ?_
@@ -89,16 +89,16 @@ theorem finCtrIdentifiable_of_robust {C : Set (Set X)} (hCc : C.Countable)
     · exact ⟨0, fun n _ g hg hgS => absurd ⟨g, hg, hgS⟩ hrival⟩
     obtain ⟨g₀, hg₀, hg₀S⟩ := hrival
     have hSinf : (S ∩ g₀).Infinite := (cover_and_overlap_of_fin hI hN hS hg₀ (Ne.symm hg₀S)).2
-    have hHinf : (honestPositives S P).Infinite := by
+    have hHinf : (allHonestPositives S P).Infinite := by
       intro hfin
-      refine hSinf ((hfin.union (finite_sdiff_honestPositives hP)).subset ?_)
+      refine hSinf ((hfin.union (finite_sdiff_allHonestPositives hP)).subset ?_)
       intro x hx
-      by_cases hxH : x ∈ honestPositives S P
+      by_cases hxH : x ∈ allHonestPositives S P
       · exact Or.inl hxH
       · exact Or.inr ⟨hx.1, hxH⟩
     obtain ⟨Z, hZsub, hZcard⟩ := hHinf.exists_subset_card_eq (2 * k₀ + 1)
     -- `Z` has appeared in honest pairs from round `N1` on
-    have hhon : ∀ x ∈ honestPositives S P, ∃ t, Crosses S (P t) ∧ x ∈ P t := fun x hx => hx.2
+    have hhon : ∀ x ∈ allHonestPositives S P, ∃ t, Crosses S (P t) ∧ x ∈ P t := fun x hx => hx.2
     choose! tt htt using hhon
     let N1 := Z.sup fun x => tt x + 1
     have hZn : ∀ n ≥ N1, ∀ x ∈ Z, ∃ t < n, Crosses S (P t) ∧ x ∈ P t := by
@@ -136,12 +136,12 @@ theorem finCtrIdentifiable_of_robust {C : Set (Set X)} (hCc : C.Countable)
         have := Finset.card_le_card hsub
         omega
       -- the exceptional rival shares infinitely many honest positives with the target
-      have hinf2 : (honestPositives S P ∩ gs).Infinite := by
+      have hinf2 : (allHonestPositives S P ∩ gs).Infinite := by
         intro hfin
         have hSg := (cover_and_overlap_of_fin hI hN hS hgs (Ne.symm hgsS)).2
-        refine hSg ((hfin.union (finite_sdiff_honestPositives hP)).subset ?_)
+        refine hSg ((hfin.union (finite_sdiff_allHonestPositives hP)).subset ?_)
         intro x hx
-        by_cases hxH : x ∈ honestPositives S P
+        by_cases hxH : x ∈ allHonestPositives S P
         · exact Or.inl ⟨hxH, hx.2⟩
         · exact Or.inr ⟨hx.1, hxH⟩
       obtain ⟨Z2, hZ2sub, hZ2card⟩ := hinf2.exists_subset_card_eq (k₀ + 1)
@@ -176,7 +176,7 @@ theorem finCtrIdentifiable_of_robust {C : Set (Set X)} (hCc : C.Countable)
   refine ⟨max N (m + 1), fun n hn => ?_⟩
   have hbound : ∀ j, idx j ≠ S → k₀ < viol (idx j) P n := fun j hj =>
     hN' n (le_trans (le_max_left _ _) hn) _ (hidx ▸ Set.mem_range_self j) hj
-  have hSle : viol S P n ≤ k₀ := viol_le_of_isCtrPresentation hP n
+  have hSle : viol S P n ≤ k₀ := viol_le_of_presentation hP n
   have hmn : m < n := lt_of_lt_of_le (Nat.lt_succ_self m) (le_trans (le_max_right _ _) hn)
   have hMm : Mn m (streamPrefix P n) := by
     refine ⟨by simpa using hmn, fun i hi => ?_⟩

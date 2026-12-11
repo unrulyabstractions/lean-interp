@@ -1,5 +1,6 @@
 import LeanInterp.LearningInTheLimit.Robust
 import LeanInterp.LearningInTheLimit.Charging
+import LeanInterp.LearningInTheLimit.Identification
 
 /-!
 # Progress beats corruption: classes with small disjoint holes
@@ -29,25 +30,6 @@ fewest rejected pairs. It succeeds once honest progress outpaces the target's ow
 namespace LeanInterp.LearningInTheLimit
 
 variable {X : Type*}
-
-open Classical in
-/-- The **violation count** of `g` on a list of pairs: how many pairs are not valid for `g`. -/
-noncomputable def violList (g : Set X) (l : List (Sym2 X)) : ℕ :=
-  l.countP fun p => decide (¬ Crosses g p)
-
-open Classical in
-/-- The list version of the violation count agrees with `viol` on stream prefixes. -/
-theorem violList_streamPrefix (g : Set X) (P : ℕ → Sym2 X) (n : ℕ) :
-    violList g (streamPrefix P n) = viol g P n := by
-  induction n with
-  | zero => simp [violList, viol, streamPrefix]
-  | succ n ih =>
-    have h : streamPrefix P (n + 1) = streamPrefix P n ++ [P n] := by
-      rw [streamPrefix, List.ofFn_succ']
-      simp [streamPrefix]
-    rw [h, violList, List.countP_append, ← violList, ih]
-    simp only [viol, Finset.range_add_one, Finset.filter_insert]
-    by_cases hx : Crosses g (P n) <;> simp [hx]
 
 /-- The positives of `h` that lie in an honest pair among the first `n` pairs of `P`. -/
 def honestPositives (h : Set X) (P : ℕ → Sym2 X) (n : ℕ) : Set X :=

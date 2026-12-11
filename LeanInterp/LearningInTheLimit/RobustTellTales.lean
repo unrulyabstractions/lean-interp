@@ -186,7 +186,7 @@ theorem ctrIdentifiable_of_robust {C : Set (Set X)} {k : ℕ} (hCc : C.Countable
       exact lt_of_lt_of_le (Nat.lt_succ_self _) (le_trans (Finset.le_sup (f := fun x =>
         firstIndex P x + 1) (by simpa using hx)) hn)
     · rw [hmS, violList_streamPrefix]
-      exact viol_le_of_isCtrPresentation hP n
+      exact viol_le_of_presentation hP n
   -- every earlier rival is eventually ineligible
   have hS2 : ∀ j < m, ∃ Nj, ∀ n ≥ Nj, ¬ Elig j (streamPrefix P n) := by
     intro j hj
