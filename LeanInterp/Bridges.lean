@@ -22,6 +22,8 @@ import LeanInterp.Bridges.ExternalSLT
 import LeanInterp.Bridges.ExternalRLTheory
 import LeanInterp.Bridges.ExternalTorchLean
 import LeanInterp.Bridges.RewardHackingOccupancy
+import LeanInterp.Bridges.HomogenizationGeneration
+import LeanInterp.Bridges.HomogenizationMagnitude
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -107,4 +109,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `RewardHackingOccupancy`: the shared MDP's occupancy measure, rescaled by `1 - γ`, is a
   probability vector on state-action pairs whose mean of a reward is `(1 - γ)` times the
   expected return, so Laidlaw et al.'s Theorem 5.1 applies to policies of a finite MDP.
+* `HomogenizationGeneration`: the default behavior of Rios-Sialer's Homogenization paper is a
+  martingale along a Bradley-Vigneaux language model's decoding (tower property).
+* `HomogenizationMagnitude`: `exp H` is the order-one Hill number, and Bradley and Vigneaux's
+  magnitude is a sum of Hill-number deficits.
 -/

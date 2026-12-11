@@ -405,3 +405,20 @@ Rademacher results; Optlib. Hoeffding's inequality itself is Mathlib's; from AI4
 | Laidlaw's chi-squared regularizer versus the KL regularizer of `RLForLLM/Gibbs.lean` | none | none | analogy only: both penalize distance from a reference, and no inequality between them is proved here |
 | A Wanderings faithfulness gap versus Skalse hackability | none | none | analogy only: no common definition, so no statement is made |
 
+## Homogenization and Bradley-Vigneaux (text magnitude)
+
+`Homogenization` is Rios-Sialer, *The Homogenization Problem in LLMs*. `TextMagnitude` is
+Bradley and Vigneaux. Here `B` is a behavior characterization on texts, and `T(x)` the
+terminating states of `x`.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Default behavior at a text `x` is the default (Eq. 6) of `outputPMF x`, and equals `∑_{y ∈ T(x)} π(y \| x) B(y)` (Eq. B.2) | `textDefault`, `textDefault_eq_sum` | `HomogenizationGeneration.lean` | proved |
+| **Tower property.** For non-terminal `x`, `⟨B⟩(x) = ∑_c p(c \| x) ⟨B⟩(xc)`: the default behavior is a martingale along decoding | `textDefault_tower` | `HomogenizationGeneration.lean` | proved; hypotheses met by `tower_sanity` (cutoff 3, uniform model) |
+| At a terminal text `⟨B⟩(x) = B(x)` and the expected deviance is `0` | `textDefault_terminal`, `expectedDeviance_terminal` | `HomogenizationGeneration.lean` | proved (needs one axis) |
+| Fig. B.14, Table B.4 defaults by the tower identity with exact rationals; Table B.3 `0.074`, `0.010` are roundings of `0.0735`, `0.0105` | `FigB14.dontBlock_eq`, `dont_eq`, `prompt_eq`, `trajectory_probabilities` | `HomogenizationGeneration.lean` | proved on the numbers; not an LM instance. The expected-deviance column of Table B.4 and the forking table B.5 (sample-estimated) are not checked in Lean |
+| Hill number `D_q(p) = (∑ p^q)^(1/(1-q))` equals `(1 + (1-q) H_q)^(1/(1-q))` with `H_q` the Tsallis entropy | `hillNumber`, `hillNumber_eq_tsallis` | `HomogenizationMagnitude.lean` | proved |
+| `exp H` is the `q → 1` limit of `D_q`; the paper's `effectiveAxes` is the order-one Hill number of the profile | `tendsto_hillNumber_one`, `tendsto_hillNumber_profile` | `HomogenizationMagnitude.lean` | proved |
+| `1 ≤ D_q ≤ n` for `q > 1` and for `0 < q < 1`; `D_q(uniform) = n` | `one_le_hillNumber_of_one_lt`, `hillNumber_le_card_of_one_lt`, `one_le_hillNumber_of_lt_one`, `hillNumber_le_card_of_lt_one`, `hillNumber_uniform`, `hill_sanity` | `HomogenizationMagnitude.lean` | proved |
+| `Mag(tM) = #T(⊥) + ∑_{x non-terminal} (1 - D_t(p_x)^(1-t))` for `t > 0`, `t ≠ 1` | `magnitudeFunction_eq_card_add_sum_hill` | `HomogenizationMagnitude.lean` | proved (Prop. 3.10 rewritten; no new content beyond the change of scale) |
+| Leinster-Cobbold similarity-sensitive diversity and Leinster-Meckes (maximum diversity equals magnitude) versus Bradley-Vigneaux magnitude | none | none | analogy only, not proved |
