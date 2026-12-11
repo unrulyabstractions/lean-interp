@@ -18,7 +18,7 @@ same morphism of `Para` when a linear isometry of parameter spaces matches them.
 
 Fong et al. use any differentiable bijection of parameter spaces. We use a linear isometry
 because the paper's relation does not give a well defined functor to learners: see
-`GradientDescent.lean`, `Counterexample.lean`.
+`GradientDescent.lean`, `GradientDescentCounterexample.lean`.
 -/
 
 open scoped ContDiff

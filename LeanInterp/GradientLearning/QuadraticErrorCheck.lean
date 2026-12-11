@@ -12,7 +12,7 @@ derivative in the first argument `b_t`. We compute both reverse derivatives from
 
 * `quadraticError_reverse`: the reverse derivative of the quadratic error is
   `α · (b_t - b_p, b_p - b_t)`.
-* `quadraticError_reverse_ne_paper`: this differs from the printed formula whenever
+* `quadraticError_reverse_ne_printed`: this differs from the printed formula whenever
   `b_t ≠ b_p`. With the paper's own convention (Example 3.7) the printed first component has the
   wrong sign. The error is a swap of the two components. It does not affect Example 4.1, which
   uses only the component for `b_p` (see `quadraticError_reverse_snd`).

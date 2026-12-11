@@ -259,7 +259,7 @@ The gradient in each parameter then involves only its own side.
 Let $\lambda(w,x)=wx$ on the real line, with quadratic error.
 Its learner has update $w-\varepsilon x(wx-y)$ and request $x-w(wx-y)$.
 For the composite $\lambda\then\lambda$, \cref{thm:gl-backprop} gives the update $w_1-\varepsilon\,x\,w_2(w_2w_1x-y)$ of the first weight.
-This is the derivative of $\tfrac12(w_2w_1x-y)^2$ in $w_1$.
+The step uses the derivative of $\tfrac12(w_2w_1x-y)^2$ in $w_1$.
 \lean{GradientLearning.ParaMap.scalarMul}
 \lean{GradientLearning.ParaMap.scalarMul_update}
 \lean{GradientLearning.ParaMap.scalarMul_request}
@@ -475,7 +475,7 @@ For the quadratic error on the line,
   \RD e\bigl((b_t,b_p),\alpha\bigr)=\bigl(\alpha(b_t-b_p),\,\alpha(b_p-b_t)\bigr).
 \]
 The paper prints $\alpha(b_p-b_t,\,b_t-b_p)$, which is the true value with its two components swapped.
-The two differ whenever $b_t\ne b_p$ and $\alpha\ne0$.
+The two differ at the point of \cref{tab:gl-quad}.
 The component for $b_p$ is $\alpha(b_p-b_t)$.
 \lean{GradientLearning.SmoothCat.quadraticError}
 \lean{GradientLearning.SmoothCat.quadraticError_reverse}

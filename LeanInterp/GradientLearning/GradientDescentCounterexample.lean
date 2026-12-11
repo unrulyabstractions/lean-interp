@@ -12,7 +12,7 @@ bijection with `J(f(p), a) = I(p, a)`. The learners of `I` and `J` for quadratic
 step size `ε ≠ 0` are not equivalent as learners. A rescaling of the parameters that is not an
 isometry changes the gradient, and so changes the update.
 
-* `ParaMap.rescaled`: the pair `I`, `J`.
+* `ParaMap.identityParam`, `ParaMap.halvedParam`: the pair `I`, `J`.
 * `ParaMap.not_learner_equiv_of_rescaling`: the learners are not equivalent.
 -/
 

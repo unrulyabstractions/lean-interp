@@ -46,7 +46,7 @@ No `sorry`, no new axiom. Names live in `LeanInterp.GradientLearning`. Status wo
 
 | Item | Lean name | File | Status |
 |---|---|---|---|
-| Smooth maps form a cartesian category | `Euclid` as `SmoothCat`, `Smooth.instCartesianMonoidalCategory` | `Smooth.lean` | proved |
+| Smooth maps form a cartesian category | `Euclid` as `SmoothCat`, `SmoothCat.instCartesianMonoidalCategory` | `Smooth.lean` | proved |
 | `Para(C)`, composition and reparametrisation (Def. 2.1, 2.3) | `ParaCell`, `ParaCell.comp_assoc`, `ParaCell.id_comp`, `ParaCell.comp_id`, `ParaCell.reparam_comp` | `ParaCell.lean` | proved up to isomorphism of parameters; no bicategory instance |
 | `Lens(C)` is a category (Def. 2.4) | `Lens`, `Lens.instCategory` | `Lens.lean` | proved |
 | `Lens(C)` is monoidal | `Lens.instMonoidalCategory` | `LensMonoidal.lean` | proved; symmetry open |
