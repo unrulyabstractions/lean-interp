@@ -56,7 +56,7 @@ All names below are in the namespace `Identifiability`.
 | Question (ii): the interpretation of one circuit is not unique (Table 1: OR versus a projection at one neuron) | `interpretation_not_identifiable` (`orInterpretation`, `projInterpretation`) | `XorInterpretations.lean` | proved on `xorNet` |
 | Where-then-what is not identifiable | `whereThenWhat_not_identifiable` | `XorInterpretations.lean` | proved on `xorNet` |
 | Table 2, Formulas 1 and 2 | `formula1`, `formula2` | `XorAlignments.lean` | defined |
-| Perfect mappings for Formula 1 (two locations) and Formula 2 | `formula1_perfect_upper`, `formula1_perfect_lower`, `formula2_perfect_upper` | `XorAlignments.lean` | proved on `xorNet`; disjoint (`perfect_mappings_isDisjoint`) |
+| Perfect mappings for Formula 1 (two locations) and Formula 2 | `formula1_perfect_upper`, `formula1_perfect_lower`, `formula2_perfect_upper` | `XorAlignments.lean` | proved on `xorNet`; disjoint (`perfect_mappings_isDisjoint`). Formula 2 is Formula 1 with `P`, `Q` swapped and every gate negated, on the same two neurons: a relabeling, as in the paper's Table 2 |
 | Question (iii): the algorithm is not unique | `algorithm_not_identifiable` | `XorAlignments.lean` | proved on `xorNet` |
 | Question (iv): the location of an algorithm is not unique | `location_not_identifiable` | `XorAlignments.lean` | proved on `xorNet` |
 | What-then-where is not identifiable | `whatThenWhere_not_identifiable` | `XorAlignments.lean` | proved on `xorNet` |
@@ -98,8 +98,13 @@ These are places where the paper's statement needed a reading, a change or an ex
    data, but we prove them only under our reading.
 3. **Def. 3 as printed admits almost no interpretation.** If a neuron has two parents with nonzero
    weights and the square commutes on all of `ℝ^{|V_{PA_j}|}`, then the neuron's read-out is
-   constant (`literal_consistency_forces_constant`, via `const_of_finite_translates`), which
-   contradicts the surjectivity of Def. 2. So no mapping of the XOR network's full circuit with
+   constant (`literal_consistency_forces_constant`, via `const_of_finite_translates`). This is
+   `τ(σ(z + c))` constant in `z`, so it contradicts the surjectivity of Def. 2 only when the
+   activation `σ` reaches enough values: at the linear output neuron of `xorNet` it does. At a
+   ReLU neuron it need not: `relu(h₁ + h₂)` read by `τ(r) = (0 ≤ r)` with a constant gate
+   satisfies the printed square for every `h`, and `τ` is surjective (`-1 ↦ false`). The
+   theorem also assumes each parent is read by its own map; parents read jointly as one group
+   escape it. So no mapping of the XOR network's full circuit with
    single-neuron groups is consistent in the printed sense (`xorNet_not_consistentEverywhere`),
    when the arrow `NN` computes the output as `g' - 2 k'`. Two interpretations are consistent on
    the data (`orInterpretation_not_consistentEverywhere`). With one nonzero weight the printed form

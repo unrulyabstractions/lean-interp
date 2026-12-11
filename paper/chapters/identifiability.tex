@@ -224,6 +224,9 @@ All three are disjoint.
 \lean{Identifiability.perfect_mappings_isDisjoint}
 \end{theorem}
 
+Formula 2 is Formula 1 with $P$ and $Q$ swapped and every gate negated, and its mapping uses the same two neurons.
+The two formulas therefore differ by a relabeling, as in the paper's Table 2, which pairs them the same way.
+
 Each proof expands both forward passes on the sixteen pairs of base and source.
 Patching $g'$ in the network changes only the left input of the output, which is what patching $P$ does in Formula 1.
 
@@ -279,6 +282,8 @@ The paper's interpretations of \cref{sec:id-xor} are consistent on the data but 
 
 The output computes $y=g'-2k'$, so the printed square makes the read-out of $y$ constant.
 Definition 2 asks it to be surjective onto two values.
+A constant read-out of $\sigma(z+c)$ contradicts surjectivity only when $\sigma$ is onto, as at this linear output.
+At a ReLU neuron it does not: $\mathrm{relu}(h_1+h_2)$ read by $\tau(r)=[0\le r]$ with a constant gate satisfies the square for every $h$, and $\tau$ is surjective.
 
 \section{Towards larger models}\label{sec:id-composition}
 \leanfile{Identifiability/Composition.lean}
@@ -295,6 +300,7 @@ If gluing is injective, the whole network has at least as many valid circuits as
 \lean{Identifiability.encard_valid_le}
 \end{theorem}
 
+The theorem treats circuits abstractly: the gluing law and its injectivity are hypotheses, and we do not prove them for the circuits of Definition 1.
 The whole first half is an exact circuit of itself, so the case of a first half with no valid circuit does not arise.
 A toy pair of halves with two valid second-half circuits out of three checks the hypotheses (\leanname{encard_valid_le_example}).
 
@@ -360,9 +366,11 @@ IIA never reads the maps $\tau_k$ of intermediate variables.
 A perfect mapping can misread its variable on the data (\cref{sec:id-xor}).
 This depends on our reading of Definition 5.
 Under the second reading, IIA reads $\tau_k$, and the misreading mapping fails on base and source $(0,0)$.
+This last check is a hand computation and is not in Lean.
 
 \paragraph{Definition 3.}
-On all of $\R^{|V_{\PA_j}|}$, Definition 3 forces a constant read-out at every neuron with two weighted parents (\cref{sec:id-literal}).
+On all of $\R^{|V_{\PA_j}|}$, Definition 3 forces $\tau(\sigma(z+c))$ to be constant at every neuron with two weighted parents that are read by separate maps (\cref{sec:id-literal}).
+This rules out a surjective read-out at a linear neuron such as the output of the XOR network.
 We use the form on data for questions (i) and (ii), as the paper's search does.
 The argument needs the total read-out maps of Definition 2.
 With the partial maps of Figure 1 the square can commute, for example when the parents are read only near $0$ and $1$.
