@@ -41,6 +41,11 @@ structure Learner (A B : Type u) where
   sent to the learner upstream. -/
   request : Param → A → B → A
 
+/-- A product of one-point sets is a one-point set. -/
+instance uniqueProd {α β : Type u} [Unique α] [Unique β] : Unique (α × β) where
+  default := (default, default)
+  uniq _ := Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+
 namespace Learner
 
 variable {A B C D : Type u}

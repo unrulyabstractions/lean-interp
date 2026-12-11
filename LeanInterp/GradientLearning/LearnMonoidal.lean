@@ -20,11 +20,6 @@ namespace LeanInterp.GradientLearning
 
 namespace Learn
 
-/-- A product of one-point sets is a one-point set. -/
-instance uniqueProd {α β : Type u} [Unique α] [Unique β] : Unique (α × β) where
-  default := (default, default)
-  uniq _ := Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-
 /-- The parallel product of morphisms, well defined by `Learner.tensor_congr`. -/
 def tensorMap {A B C D : Learn.{u}} (f : A ⟶ B) (g : C ⟶ D) :
     Learn.mk (A.carrier × C.carrier) ⟶ Learn.mk (B.carrier × D.carrier) :=

@@ -30,6 +30,18 @@ theorem gradient_eq_iff_fderiv_eq {f g : X → ℝ} {x : X} :
   have hg := toDual_gradient (𝕜 := ℝ) (f := g) (x := x)
   rw [← hf, ← hg, h]
 
+/-- Adding a constant does not change the gradient. -/
+theorem gradient_add_const (f : X → ℝ) (c : ℝ) :
+    gradient (fun x ↦ f x + c) = gradient f := by
+  funext x
+  simp [gradient, fderiv_add_const]
+
+/-- Adding a constant on the left does not change the gradient. -/
+theorem gradient_const_add (f : X → ℝ) (c : ℝ) :
+    gradient (fun x ↦ c + f x) = gradient f := by
+  simp only [add_comm c]
+  exact gradient_add_const f c
+
 /-- **Chain rule for gradients, in the form used for backpropagation.** If `ψ₁` and `ψ₂` have
 the same gradient at `g x`, then `ψ₁ ∘ g` and `ψ₂ ∘ g` have the same gradient at `x`. -/
 theorem gradient_comp_congr {ψ₁ ψ₂ : Y → ℝ} {g : X → Y} {x : X}
