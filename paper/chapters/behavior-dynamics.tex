@@ -119,7 +119,6 @@ Let $\mathrm{pre}_t(y)$ be the first $t$ tokens of $y$, and let $|x|$ count the 
 Let $x$ be an unfinished text with $\cond{x}{\bot}>0$, and let $y\in T(\bot)$ extend $x$.
 Then $\langle B_i\rangle(x)=M_{|x|}(y)$ for the behavior $b=B_i$.
 \lean{LeanInterp.Bridges.textDefault_eq_condExp}
-\lean{LeanInterp.Bridges.textDefaultProcess_eq_condExp}
 \end{theorem}
 
 The texts that share the first $|x|$ tokens of $y$ are exactly $T(x)$.
@@ -159,6 +158,7 @@ Let $x_t$ be the text generated after $t$ tokens.
 The defaults $\langle B_i\rangle(x_t)$ form a martingale.
 Their expected squared one-token steps add up to at most $\base(1-\base)$ (\cref{thm:bd-forking}).
 The probability that they reach $\lambda>0$ within $m$ tokens is at most $\base/\lambda$ (\cref{thm:bd-ever}).
+\lean{LeanInterp.Bridges.textDefaultProcess_eq_condExp}
 \lean{LeanInterp.Bridges.isMartingale_textDefault}
 \lean{LeanInterp.Bridges.textDefault_forking_mass_le}
 \lean{LeanInterp.Bridges.textDefault_ever_reaches_le}

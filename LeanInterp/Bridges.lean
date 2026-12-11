@@ -264,8 +264,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   conditioned on the argmax set. The face of distributions on that set is stable and attracting;
   each of its points is stable but, with two or more maximizers, not asymptotically stable.
 * `BehaviorDynamicsTextDefault`, `BehaviorDynamicsTextDefaultToy`: Homogenization's default
-  behavior at a prefix of positive probability is the conditional expectation `condExp`, so the
-  forking-mass and ever-reaches bounds hold for `textDefault`. The literal identity fails at
+  behavior at a prefix of positive probability is the conditional expectation `condExp`. When
+  every output has positive probability, the forking-mass and ever-reaches bounds hold for
+  `textDefault`. The literal identity fails at
   prefixes of probability zero, as on the model of Fig. B.14.
 * `IdentifiabilityGeiger`: a Geiger model is a Méloux system. A constructive abstraction has
   Méloux IIA `1` for every variable. The converse fails: IIA never sees hidden values that no
