@@ -31,7 +31,7 @@ Ex 3.13, the filter of Ex 3.18, Lemma 4.4, Theorems 4.9 and 4.11.
 | Stability, forward invariance, Lyapunov basis (Def 4.1 to 4.3) | `LyapunovStable`, `StagewiseNbhd.ForwardInvariant`, `LyapunovBasis` | `Lyapunov.lean` | defined |
 | Lemma 4.4: a basis gives stability | `lyapunovStable_of_basis` | `Lyapunov.lean` | proved |
 | Measurement datum, Lyapunov function (Def 4.5, 4.7) | `MeasurementDatum`, `LyapunovData`, `LyapunovFunction` | `Lyapunov.lean` | defined |
-| Theorem 4.9: sublevels are a Lyapunov basis, hence stability | `LyapunovFunction.lyapunovBasis`, `LyapunovFunction.stable` | `Lyapunov.lean` | proved |
+| Theorem 4.9: sublevels are a Lyapunov basis, and so stability | `LyapunovFunction.lyapunovBasis`, `LyapunovFunction.stable` | `Lyapunov.lean` | proved |
 | Theorem 4.11: Lyapunov decay implies convergence | `converges_of_lyapunovDecay` | `Lyapunov.lean` | proved |
 | Ex 4.12 on the halving map: stable, converges, not absorbed, proper nbhds | `halving_stable`, `halving_converges`, `halving_not_absorbed`, `halving_initial_outside` | `LyapunovExample.lean` | proved |
 | **Bridge** MDP policy chain is a `B ℕ ⥤ DStoch` system; `n`-step kernel is the matrix power; start distributions give `stateDistribution`; fixed distribution is an invariant subsystem; two-state example | `policySystem`, `iterate_stateChannel_apply`, `iterate_state_apply`, `policyInvariant`, `uniformTwo_fixed`, `startAtZero_not_fixed` | `Bridges/FunctorialDynamicsMDP.lean` | proved |

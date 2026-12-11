@@ -9,10 +9,13 @@
 
 A dynamical system is usually a map on a state space, a flow, a switched family or a Markov kernel.
 Each has its own notion of invariant set, equilibrium and convergence.
-Wang observes that all of them are functors $X\colon\Shape\to\mathcal{C}$ from a small category of evolutions into a category of state spaces.
+Wang observes that all of them are functors $X\colon\Shape\to\mathcal{C}$.
+The source $\Shape$ is a small category called the \textbf{shape}. Its objects are \textbf{stages} and its morphisms are \textbf{evolutions}.
+The target $\mathcal{C}$ is a category of state spaces.
 The difficulty is to state invariance, convergence and the Lyapunov method once for every shape.
 This chapter covers the functorial definitions, the eventuality filters that replace ``as $t\to\infty$'', and the categorical Lyapunov principle.
-We prove the basic theorems, check each against a concrete system, and connect the framework to the Markov chain of a policy, to a transformer, and to the stability theory of Ames, Moeller and Tabuada.
+We prove the basic theorems, check each against a concrete system, and connect the framework to the Markov chain of a policy and to a transformer.
+We also connect it to the stability theory of Ames, Moeller and Tabuada.
 We found no error in the paper.
 
 \section{Systems and invariant subsystems}\label{sec:fd-basic}
@@ -21,15 +24,15 @@ We found no error in the paper.
 
 \begin{definition}[Closed system and invariant subsystem; Sections 2.1 and 3.1 of Wang]\label{def:fd-sys}
 A \textbf{closed dynamical system} on the shape $\Shape$ in $\mathcal{C}$ is a functor $X\colon\Shape\to\mathcal{C}$.
-An \textbf{invariant subsystem} is an object $I$ with a monic natural transformation $\iota\colon\Delta I\Rightarrow X$.
-An \textbf{invariant state} is an invariant subsystem with $I=1$.
+An \textbf{invariant subsystem} is an object $I$ with a natural transformation $\iota\colon\Delta I\Rightarrow X$ from the constant functor, all of whose components are monic.
+An \textbf{invariant state} is an invariant subsystem whose object $I$ is the terminal object $1$.
 \lean{FunctorialDynamics.DynSys}
 \lean{FunctorialDynamics.InvariantSubsystem}
 \lean{FunctorialDynamics.InvariantState}
 \end{definition}
 
-An equilibrium is an invariant state whose components all agree under a state space identification.
-On the shape $\Bnat$ with values in sets, a fixed point of the generating map is exactly such a state.
+An \textbf{equilibrium} is an invariant state that corresponds to a single point of a fixed state space $M$ under an identification of every stage with $M$.
+On the shape $\Bnat$, the one-object category of the natural numbers, a fixed point of the generating map gives such a state.
 \lean{FunctorialDynamics.InvariantSubsystem.ofFixed}
 \lean{FunctorialDynamics.IsEquilibrium}
 
@@ -42,7 +45,7 @@ Conversely every monic map $I\to\lim X$ gives an invariant subsystem.
 \end{theorem}
 
 \begin{theorem}[Orbits; Section 3.2 of Wang]\label{thm:fd-orbit}
-In sets, two states lie in the same orbit exactly when they are related by the colimit relation of $X$.
+The \textbf{orbit} of a state is its class in the colimit of $X$. In sets, two states lie in the same orbit exactly when the colimit relation of $X$ relates them.
 \lean{FunctorialDynamics.orbit_eq_iff}
 \end{theorem}
 
@@ -106,15 +109,19 @@ The point mass at \texttt{true} is not stationary, so the hypothesis is not triv
 On a general shape there is no time going to infinity.
 Wang replaces it by a filter of cosieves.
 A \textbf{cosieve} on a stage $s$ is a set of evolutions out of $s$ closed under further evolution.
-An \textbf{eventuality filter} chooses, for each stage, which cosieves count as ``late enough''.
+An \textbf{eventuality filter} chooses, for each stage, a nonempty family of cosieves that counts as ``late enough''. The family is upward closed and closed under finite intersection.
 A property of evolutions holds \textbf{eventually} when it holds on a chosen cosieve.
+A state is \textbf{eventually absorbed} by an invariant subsystem when, from some evolution on, its image lies in the subsystem.
+The \textbf{tail filter} on $\Bnat$ takes the cosieves that contain all evolutions $n\ge N$ for some $N$.
 \lean{FunctorialDynamics.Cosieve}
 \lean{FunctorialDynamics.EventualityFilter}
 \lean{FunctorialDynamics.Eventually}
+\lean{FunctorialDynamics.EventuallyAbsorbed}
+\lean{FunctorialDynamics.tailFilterBN}
 
 \begin{theorem}[Tail filters; Example 3.13 of Wang]\label{thm:fd-tail}
 On $\Bnat$ every nonempty cosieve contains a tail $\{n\mid n\ge N\}$.
-We therefore read eventual absorption of a state of a set-valued system as the classical statement that the orbit lies in $I$ from some time on.
+In a set-valued system, a state is eventually absorbed exactly when its orbit lies in $I$ from some time on.
 \lean{FunctorialDynamics.cosieve_mem_of_le_BN}
 \lean{FunctorialDynamics.eventuallyAbsorbed_BN_iff}
 \end{theorem}
@@ -147,20 +154,24 @@ For a sequence in a topological space with the filter of open neighbourhoods of 
 \begin{definition}[Stability and Lyapunov basis; Definitions 4.1 to 4.3 of Wang]\label{def:fd-stable}
 An invariant subsystem is \textbf{Lyapunov stable} for a neighbourhood filter $N$ when each $U\in N$ contains some $V\in N$ that every evolution carries into $U$.
 A neighbourhood is \textbf{forward invariant} when every evolution carries it into itself.
-A \textbf{Lyapunov basis} is a cofinal set of forward invariant neighbourhoods in $N$.
+A \textbf{Lyapunov basis} is a set of forward invariant neighbourhoods in $N$ such that every member of $N$ contains one of them.
 \lean{FunctorialDynamics.LyapunovStable}
 \lean{FunctorialDynamics.LyapunovBasis}
 \end{definition}
 
 \begin{lemma}[Lemma 4.4 of Wang]\label{lem:fd-basis}
-A neighbourhood filter with a Lyapunov basis is stable.
+If a neighbourhood filter has a Lyapunov basis, the invariant subsystem is Lyapunov stable.
 \lean{FunctorialDynamics.lyapunovStable_of_basis}
 \end{lemma}
 
 A \textbf{measurement datum} replaces the half line $\mathbb{R}_{\ge0}$ by an object with a zero, sublevel subobjects and an order on maps into it.
-A \textbf{categorical Lyapunov function} is a family of measurements that vanishes on $I$, does not increase along evolutions, and whose sublevel neighbourhoods are a basis of $N$.
+A \textbf{categorical Lyapunov function} is a family of measurements $L_s\colon X_s\to R$ that vanishes on $I$ and does not increase along evolutions.
+The \textbf{sublevel neighbourhood} for a level is the pullback of the sublevel along $L_s$.
+The sublevel neighbourhoods must lie in $N$, and every member of $N$ must contain one of them.
 \lean{FunctorialDynamics.MeasurementDatum}
 \lean{FunctorialDynamics.LyapunovFunction}
+\lean{FunctorialDynamics.LyapunovData}
+\lean{FunctorialDynamics.HasLyapunovDecay}
 
 \begin{theorem}[Theorem 4.9 of Wang]\label{thm:fd-lyap}
 The sublevel neighbourhoods of a categorical Lyapunov function are forward invariant and form a Lyapunov basis.
@@ -170,7 +181,7 @@ The invariant subsystem is therefore Lyapunov stable.
 \end{theorem}
 
 \begin{theorem}[Lyapunov convergence criterion; Theorem 4.11 of Wang]\label{thm:fd-decay}
-A state whose measurements eventually fall into every sublevel converges to $I$.
+A state has \textbf{Lyapunov decay} when for every level its measurement eventually falls into that sublevel. A state with Lyapunov decay converges to $I$.
 \lean{FunctorialDynamics.converges_of_lyapunovDecay}
 \end{theorem}
 
@@ -179,7 +190,7 @@ A state whose measurements eventually fall into every sublevel converges to $I$.
 \begin{example}[The halving map; Examples 4.6 and 4.12 of Wang]\label{ex:fd-halve}
 On $\mathbb{R}_{\ge0}$ the map $x\mapsto x/2$ with $L=\mathrm{id}$ is a categorical Lyapunov function for the equilibrium $0$.
 Every state converges to $0$.
-The state $1$ is never absorbed by $\{0\}$ and lies outside the sublevel $[0,1/2)$, so convergence is strictly weaker than absorption and the neighbourhoods are proper.
+The state $1$ is never absorbed by $\{0\}$. It also lies outside the sublevel $[0,1/2)$. Convergence is therefore strictly weaker than absorption, and the neighbourhoods are proper.
 \lean{FunctorialDynamics.halving_stable}
 \lean{FunctorialDynamics.halving_converges}
 \lean{FunctorialDynamics.halving_not_absorbed}
@@ -193,7 +204,7 @@ The state $1$ is never absorbed by $\{0\}$ and lies outside the sublevel $[0,1/2
 \begin{theorem}[The Markov chain of a policy is a stochastic system]\label{thm:fd-mdp}
 The state kernel of a finite MDP under a fixed policy defines a functor $\Bnat\to\mathrm{DStoch}$.
 Its $n$-step channel is the $n$-th power of the kernel, and a start distribution evolves to the state distribution of the MDP library.
-A distribution fixed by the kernel is an invariant subsystem.
+A distribution fixed by the kernel is an invariant state.
 \lean{Bridges.FunctorialDynamicsMDP.policySystem}
 \lean{Bridges.FunctorialDynamicsMDP.iterate_stateChannel_apply}
 \lean{Bridges.FunctorialDynamicsMDP.iterate_state_apply}
@@ -230,7 +241,7 @@ On the alphabet $\mathrm{Bool}$ with integer vectors, the transition to the last
 \leanfile{Bridges/FunctorialDynamicsLyapunov.lean}
 
 Ames, Moeller and Tabuada define stability of a fixed point through a class K bound on all iterates, and a Lyapunov function squeezed between two class K functions of the distance.
-Wang defines it through neighbourhood filters, so it is local.
+Wang defines it through neighbourhood filters, which is a local condition.
 
 \begin{theorem}[Ames stability gives Wang stability]\label{thm:fd-ames}
 An Ames Lyapunov function for a fixed point of a map on a metric space is Wang's Lyapunov data with the standard measurement datum.
@@ -242,4 +253,5 @@ An orbit whose distance to the fixed point tends to zero converges in Wang's sen
 \end{theorem}
 
 The converse fails because Ames's stability is global and Wang's is local.
+We argue this on paper and do not formalise the counterexample.
 We conjecture that Wang stability together with a global bound recovers Ames stability, and leave it open.
