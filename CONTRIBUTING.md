@@ -29,8 +29,14 @@ The toolchain is pinned in `lean-toolchain` and Mathlib in `lakefile.toml`. Do n
 - **Reuse Mathlib.** Search Mathlib before defining anything.
 - **Zero warnings.** The build runs Mathlib's style linters. Lines stay under 100 characters.
 - **Short files.** Split a file before it passes about 450 lines.
-- **Shallow imports.** A chain of about 18 local imports overflows the stack in `lake build`.
-  Import the specific modules you need, not a paper's root file.
+- **Imports.** Deep chains are safe as long as every module builds with zero warnings. Lake
+  stores each module's log in its trace file and replays the logs of all imports into it, so one
+  warning is copied twice per level of depth. A chain of about 18 modules with one upstream
+  warning makes a trace of hundreds of megabytes, and `lake` aborts with "Stack overflow
+  detected" while it pretty-prints that file. `allowNonModules = true` in `lakefile.toml` removes
+  the warning that every file used to emit. A chain of 60 modules builds with it. Any other
+  warning brings the crash back, so fix warnings at once. Import the specific modules you need
+  anyway, because it keeps rebuilds small.
 
 ## Rules for prose
 
