@@ -10,6 +10,11 @@ import LeanInterp.HallucinationRates.BreadthDefs
 import LeanInterp.HallucinationRates.BreadthAdversary
 import LeanInterp.HallucinationRates.BreadthSeparation
 import LeanInterp.HallucinationRates.NoRepetitionBreadth
+import LeanInterp.HallucinationRates.HierarchyDef
+import LeanInterp.HallucinationRates.HierarchyUpper
+import LeanInterp.HallucinationRates.HierarchyAdversary
+import LeanInterp.HallucinationRates.HierarchyShape
+import LeanInterp.HallucinationRates.HierarchyLower
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

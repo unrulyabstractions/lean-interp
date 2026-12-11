@@ -14,7 +14,11 @@ not proved), **sanity check**. Every file builds with no `sorry`, no new axiom a
 * The rate is the literal `limsup` of `|W_t| / t`. `limsup_errorFraction_le_iff` and
   `rateAtMost_iff` unfold it to an explicit `ε`-bound.
 * The paper's collections use strings named by tuples. We use pairs `(node, index)` with nodes as
-  lists, and 0-indexed sequences. This is a renaming.
+  lists, and 0-indexed sequences. This is a renaming. The hierarchy files live in the namespace
+  `LeanInterp.HallucinationRates.Hierarchy`, because their tree has branching `q_i + 1`, while the
+  tree of `C₀` is binary.
+* In Theorem 1.2 the paper takes sequences with `p_i / q_i ≤ β` and `p_i / q_i → β`. A `Schedule`
+  records this as `p k ≤ β q k` and the limit.
 * Shared code: none. `LearningInTheLimit` defines the same game for arbitrary presentations; the
   bridge `Bridges/HallucinationRatesLearningInTheLimit.lean` relates the two.
 
@@ -41,6 +45,11 @@ not proved), **sanity check**. Every file builds with no `sorry`, no new axiom a
 | Lemma 3.1, `C₀` is `0`-generatable (errors on `O(√t)` steps) | `treeGenerator_rateAtMost_zero`, `treeCollection_betaGeneratable_zero` | proved |
 | Lemma 3.3, `C₀` is not generatable with finite error | `exists_adversary_tree`, `not_generatableFiniteError_treeCollection` | proved |
 | **Theorem 1.1**, rate `0` is strictly stronger than finite error | `theorem_1_1` | proved |
+| Lemma 3.4, the generator for `C_β` has at most `β t` wrong steps at every time `t` (Lemma 3.6, counted by nodes) | `Hierarchy.Schedule.upperGenerator`, `Hierarchy.fiber_bound`, `Hierarchy.Schedule.errorCount_le`, `Hierarchy.Schedule.betaGeneratable` | proved |
+| Lemma 3.7, an adaptive stage adversary makes the last `p_i` steps of each stage wrong, so no `β' < β` works | `Hierarchy.not_correct_stage`, `Hierarchy.not_betaGeneratable_of_lt` | proved |
+| **Theorem 1.2**, strict hierarchy by rate, for every `β ∈ (0, 1]` | `Hierarchy.theorem_1_2` | proved |
+| Sequences `p_i`, `q_i` with `p_i / q_i ↑ β` exist for every `β ∈ (0, 1]` | `Hierarchy.exists_schedule` | proved |
+| Sanity: `C_β` contains an explicit infinite language | `Hierarchy.Schedule.explicitLanguage_mem`, `Hierarchy.Schedule.explicitLanguage_infinite` | sanity check |
 | Sanity: `C₀` has infinite languages and is uncountable | `rayLanguage_infinite`, `rayLanguage_injective`, `treeCollection_not_countable` | sanity check |
 | Kleinberg and Mullainathan: every countable collection of infinite languages is generatable with finite error | `generatableFiniteError_of_countable`, `kmCountable` (the `Prop` is `KMCountable`) | proved, over an infinite universe; the generator is `kmGenerator` (critical languages) |
 | Consequence: a collection not generatable with finite error is uncountable | `not_countable_of_not_generatableFiniteError` | proved |

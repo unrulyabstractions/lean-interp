@@ -170,7 +170,47 @@ The adversary shows a number larger than every number shown or named so far.
 A string the generator names is smaller than every later example.
 \end{proof}
 
-HIERARCHY_PLACEHOLDER
+Below the top, every rate $\beta\in(0,1]$ has its own collection.
+The collection $\Cb$ is a tree like $\Cz$ with two changes.
+Fix integers $1\le p_i\le q_i$ with $p_i/q_i\le\beta$ and $p_i/q_i\to\beta$.
+A node at depth $i$ has $q_i+1$ children and a pool of strings split into a set $\pool$ of $2q_i$ strings and a set $\blk$ of $q_i-p_i+1$ strings.
+A language follows an infinite path.
+At each node of the path it contains all of $\blk$ and exactly $p_i-1$ strings of $\pool$, and nothing else.
+So each language takes exactly $q_i$ strings from the pool of each node on its path.
+\begin{definition}[The collection $\Cb$]
+A schedule is a pair of such sequences.
+\lean{HallucinationRates.Hierarchy.Schedule}
+\lean{HallucinationRates.Hierarchy.Schedule.collection}
+\end{definition}
+Such sequences exist for every $\beta\in(0,1]$ (take $q_i=\lceil1/\beta\rceil+i$ and $p_i=\lfloor\beta q_i\rfloor$), and $\Cb$ contains an explicit infinite language.
+\lean{HallucinationRates.Hierarchy.exists_schedule}
+\lean{HallucinationRates.Hierarchy.Schedule.explicitLanguage_mem}
+
+\begin{theorem}[Theorem 1.2]\label{thm:hr-1-2}
+For every $\beta\in(0,1]$ there is a collection that is $\beta$-generatable in the limit and not $\beta'$-generatable for any $\beta'<\beta$.
+\lean{HallucinationRates.Hierarchy.theorem_1_2}
+\end{theorem}
+\begin{proof}[Proof idea]
+Upper bound (Lemmas 3.4 and 3.6).
+One string of a pool shows that all of $\blk$ lies in the target.
+The generator names an unseen string of $\blk$ at the node of the latest example.
+It is wrong at a node only after $\blk$ is complete, and the target has only $q_i$ strings in the pool of the node.
+So the wrong steps are at most a fraction $p_i/q_i\le\beta$ of the steps at each node, and at most $\beta t$ steps up to every time $t$.
+\lean{HallucinationRates.Hierarchy.Schedule.betaGeneratable}
+Lower bound (Lemma 3.7).
+The adversary adapts as in \cref{lem:hr-tree-lower}.
+In stage $i$ it shows all of $\blk$, then $p_i-1$ strings of $\pool$ that the generator has not named.
+There are $2q_i$ strings in $\pool$ and the generator names at most $q_i$ strings in the stage, so a free string exists.
+The adversary then moves to a child of the current node that contains none of the generator's outputs.
+There are $q_i+1$ children and at most $q_i$ outputs, so such a child exists.
+The last $p_i$ steps of the stage are wrong.
+Over $q_1+\dots+q_i$ steps at least $p_1+\dots+p_i$ are wrong, and this ratio tends to $\beta$.
+\lean{HallucinationRates.Hierarchy.not_correct_stage}
+\lean{HallucinationRates.Hierarchy.not_betaGeneratable_of_lt}
+\end{proof}
+Together with \cref{thm:hr-1-1,thm:hr-1-3} the picture is a ladder.
+Countable collections sit at finite error, $\Cz$ sits at rate zero, each $\Cb$ sits at rate $\beta$, and the collection of all infinite languages sits above every rate below one.
+
 
 \section{Breadth}\label{sec:hr-breadth}
 
@@ -269,7 +309,8 @@ The chapter on learning in the limit uses the same game with two differences.
 Its adversary may repeat strings, and its generators need not avoid the examples.
 A generator that generates $K$ in the limit, repaired to avoid the examples, has finite error on $K$ here.
 So a collection generatable in the limit is generatable with finite error.
-The converse is the observation of Bhattacharyya et al.\ that the adversary may or may not repeat strings, and it is stated and open.
+The converse is the observation, which the paper cites from [BPZ26], that generation does not depend on whether the adversary may repeat strings.
+We state it as an open problem.
 \lean{Bridges.LearningInTheLimitHallucinationRates.generatableFiniteError_of_generatableInTheLimit}
 \lean{Bridges.LearningInTheLimitHallucinationRates.HallucinationConverse}
 
