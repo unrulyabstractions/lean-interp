@@ -219,8 +219,9 @@ theorem eq_sum_childProb_smul (hM : ∀ i, IsMartingale F P fun t y => M t y i)
   field_simp
 
 /-- **The local formula for the expected squared jump.** Let every axis of `M` be a martingale
-(only its adaptedness is used), and let `c s` be its value at time `t + 1` on the texts through the child `s`. Then the conditional
-expected squared jump at the prefix of `y` is `∑_children p(child) ‖c(child) - M_t(y)‖²`. -/
+(only its adaptedness is used), and let `c s` be its value at time `t + 1` on the texts through
+the child `s`. Then the conditional expected squared jump at the prefix of `y` is
+`∑_children p(child) ‖c(child) - M_t(y)‖²`. -/
 theorem condExp_stepSq_eq_children (hM : ∀ i, IsMartingale F P fun t y => M t y i) {t : ℕ}
     (y : Ω) (c : S → Fin n → ℝ) (hc : ∀ z, M (t + 1) z = c (F.pre (t + 1) z)) :
     F.condExp P (stepSq M t) t y =

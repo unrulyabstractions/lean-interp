@@ -197,7 +197,8 @@ theorem toy_detector_dont :
     norm_num
 
 /-- **The children's defaults at `don't` meet the hypothesis of the local formula.** The pull at
-depth `2` is a function of the depth-`2` node: `healthy` off `don't block`, `dontBlock` on it. This is the hypothesis `hc` of `local_giniSimpson_loss` at `don't`. -/
+depth `2` is a function of the depth-`2` node: `healthy` off `don't block`, `dontBlock` on it.
+This is the hypothesis `hc` of `local_giniSimpson_loss` at `don't`. -/
 theorem toy_children_defaults (z : Fin 5) :
     toyPull 2 z = (fun s : ℕ => if s = 2 then dontBlock else healthy) (toyFiltration.pre 2 z) := by
   fin_cases z

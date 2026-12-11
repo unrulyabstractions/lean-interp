@@ -306,9 +306,9 @@ theorem sum_stepSq_pull_eq_sum_axes (N : ℕ) :
           exact sum_comm
     _ = _ := sum_comm
 
-/-- **The expected total squared jump of the pull is at most `∑ᵢ pᵢ (1 - pᵢ)`.** Under the standing hypotheses, the
-expected total squared jump of the pull is at most `∑ᵢ pᵢ (1 - pᵢ)`, with `p` the prompt's
-default. This is `forking_mass_le` summed over the axes. -/
+/-- **The expected total squared jump of the pull is at most `∑ᵢ pᵢ (1 - pᵢ)`**, under the
+standing hypotheses, with `p` the prompt's default. This is `forking_mass_le` summed over the
+axes. -/
 theorem pull_sum_stepSq_le (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
     (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) {N : ℕ} (hB : ∀ i, F.Known N fun z => B.score z i) :
     ∑ t ∈ range N, ∑ y, P y * stepSq (pullProcess F P B) t y ≤
@@ -360,8 +360,8 @@ def allOnesAxes : BehaviorCharacterization TwoFlips 2 where
 /-- **The hypothesis `hB2` of `expected_pullForkCount_le_giniSimpson` is needed.** Two fair flips
 with the uniform law and two axes that always score `1` meet every standing hypothesis. The pull
 never moves, so no step forks. But each axis of the prompt's default is `1`, so its
-Gini-Simpson index is `1 - (1 + 1) = -1`, and the bound `GS(p) / δ²` fails at `δ = 1`. The bound `∑ᵢ pᵢ (1 - pᵢ) / δ² = 0` of
-`expected_pullForkCount_le` still holds. -/
+Gini-Simpson index is `1 - (1 + 1) = -1`, and the bound `GS(p) / δ²` fails at `δ = 1`. The
+bound `∑ᵢ pᵢ (1 - pᵢ) / δ² = 0` of `expected_pullForkCount_le` still holds. -/
 theorem giniSimpson_bound_needs_small_scores :
     (∀ _y : TwoFlips, (0 : ℝ) < 1 / 4) ∧ ∑ _y : TwoFlips, (1 / 4 : ℝ) = 1 ∧
       (∀ y z, twoFlipsFiltration.pre 0 y = twoFlipsFiltration.pre 0 z) ∧
