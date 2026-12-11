@@ -104,13 +104,14 @@ step is `δ`-forking when `‖M_{t+1} - M_t‖ ≥ δ` (Euclidean norm).
 
 Each round draws `m` names from the model `p` over `n` names, refits to the empirical frequencies
 `p̂`, and applies a refit map `F`. Diversity is the Gini-Simpson index `GS(p) = 1 - ∑ pᵢ²`. The
-chain is encoded as operators on observables (`refitStep`, `refitExpect`), as in Wright-Fisher.
+chain is encoded as operators on observables (`refitStep`, `refitExpect`), as in `Retraining.lean`.
+`IsPointMass` and `notFixed` come from `RetrainingFixation.lean`.
 Files: `Refit.lean`, `RefitMixing.lean`, `RefitAbsorption.lean`, `XenoCollapse.lean`,
 `XenoCollapseSharp.lean`.
 
 | Result | Lean | Status |
 |---|---|---|
-| One refit: `E[GS(p̂)] = (1 - 1/m) GS(p)` | `sampled_giniSimpson` | proved |
+| With `F = id` the operators are `retrainStep`, `retrainExpect`, so `retrain_giniSimpson` gives one refit | `refitStep_id`, `refitExpect_id` | proved |
 | Mixing step: `GS((1-u)q + u/n) = (1-u)² GS(q) + (1-1/n) u(2-u)` | `giniSimpson_mixUniform` | proved |
 | Mixing round: `E[GS'] = a GS + c`, `a = (1-u)²(1-1/m)`, `c = (1-1/n)u(2-u)` | `mixRound_giniSimpson`, `mix_giniSimpson_succ` | proved |
 | Stationary level `GS* = c/(1-a)`, the unique fixed point | `mixStationary`, `mixStationary_isFixed`, `mixStationary_unique` | proved |
@@ -118,12 +119,12 @@ Files: `Refit.lean`, `RefitMixing.lean`, `RefitAbsorption.lean`, `XenoCollapse.l
 | `GS* > 0 ↔ u > 0` (`n ≥ 2`); `GS* ≤ 1 - 1/n` | `mixStationary_pos_iff`, `mixStationary_le` | proved |
 | Rate for a target: `g ≤ GS*(u) ↔ u ≥ 1 - √((N-g)/(N-gq))`, `N = 1-1/n`, `q = 1-1/m` | `le_mixStationary_iff`, `mixRateFor` | proved, for `g ≤ 1 - 1/n`, `n ≥ 2` |
 | Example `n = m = 2`, `u = 1/2`: `GS* = 3/7`, collapsed start gives `(3/7)(1 - 8^{-k})`; target `3/7` needs `u = 1/2` | `mix_example`, `mixRateFor_example` | proved |
-| One round samples a single name with probability `∑ pᵢ^m ≥ n^{1-m}` | `sampleWeight_collapsed`, `inv_pow_le_sum_pow` | proved |
-| Any refit map keeping probability vectors and point masses: survival after `k` rounds `≤ (1 - n^{1-m})^k`; collapse with probability `1`; `E[GS_k] ≤ (1 - n^{1-m})^k`; `E[T] ≤ n^{m-1}` | `refit_uncollapsed_le`, `tendsto_refit_uncollapsed`, `refit_giniSimpson_le`, `sum_refit_uncollapsed_le` | proved |
-| A tilt keeps exactly the collapsed models collapsed | `tilt_isCollapsed_iff` | proved |
-| **The tilt cannot stop collapse**, for every reward rule and strength: one-round collapse is exactly `∑ pᵢ^m`; survival `≤ (1 - n^{1-m})^k`; `E[GS_k] → 0`; `E[T] ≤ n^{m-1}` | `tiltRefit_collapse_one_round`, `tiltRefit_uncollapsed_le`, `tendsto_tiltRefit_giniSimpson`, `sum_tiltRefit_uncollapsed_le`, `xenoRefit_uncollapsed_le` | proved |
+| One round samples a single name with probability `∑ pᵢ^m ≥ n^{1-m}` | `sampleWeight_pointMass`, `inv_pow_le_sum_pow` | proved |
+| Any refit map keeping probability vectors and point masses: survival after `k` rounds `≤ (1 - n^{1-m})^k`; collapse with probability `1`; `E[GS_k] ≤ (1 - n^{1-m})^k`; `E[T] ≤ n^{m-1}` | `refit_notFixed_le`, `tendsto_refit_notFixed`, `refit_giniSimpson_le`, `sum_refit_notFixed_le` | proved |
+| A tilt keeps exactly the collapsed models collapsed | `tilt_isPointMass_iff` | proved |
+| **The tilt cannot stop collapse**, for every reward rule and strength: one-round collapse is exactly `∑ pᵢ^m`; survival `≤ (1 - n^{1-m})^k`; `E[GS_k] → 0`; `E[T] ≤ n^{m-1}` | `tiltRefit_collapse_one_round`, `tiltRefit_notFixed_le`, `tendsto_tiltRefit_giniSimpson`, `sum_tiltRefit_notFixed_le`, `xenoRefit_notFixed_le` | proved |
 | Stray reward of a vector model equals the paper's local deviance; on two names it is `1 - qᵢ` | `strayReward_eq_localDeviance`, `strayReward_twoNames` | proved |
-| Mixing at `u > 0` never produces a collapsed model, so the absorption theorem does not apply | `mixUniform_not_isCollapsed` | proved |
+| Mixing at `u > 0` never produces a collapsed model, so the absorption theorem does not apply | `mixUniform_not_isPointMass` | proved |
 | Examples: `β = 2 ln 3` sends `(1/4,3/4)` to `(1/2,1/2)`; one-round survival `3/8`; the bound `1/2` is attained at `n = m = 2` | `xenoRefit_recenter_example`, `xenoRefit_collapse_example`, `xenoRefit_survival_tight` | proved |
 | **Both bounds are sharp**: `n = 2`, `m = 4`, `β = 2 ln 3`, uniform start: survival exactly `(7/8)^k`, `E[T] = 8 = 2^{4-1}` | `xenoSharp_survival`, `tendsto_xenoSharp_expectedTime` | proved |
 
@@ -141,8 +142,6 @@ Open:
   bound `3^{m-1}` at `n = 3`).
 * The quasi-stationary diversity conditional on survival.
 * The small-rate approximation `GS* ≈ θ/(1+θ)`, `θ = 2mu`, is stated in a docstring, not proved.
-* The plain-retraining operator `refitStep id` is the `retrainStep` of the parallel `Retraining`
-  work; the two are not yet linked.
 
 ## Instances and bridges
 

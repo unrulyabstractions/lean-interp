@@ -21,13 +21,13 @@ it does keep the diversity at a positive level (`RefitMixing.lean`).
 ## Results
 
 Proved, for every reward rule `R`, every strength `β` and every start `p`:
-* The tilt keeps exactly the collapsed models collapsed (`tilt_isCollapsed_iff`).
+* The tilt keeps exactly the collapsed models collapsed (`tilt_isPointMass_iff`).
 * One round collapses with probability exactly `∑ᵢ pᵢ^m`, as for plain retraining
   (`tiltRefit_collapse_one_round`). The tilt only acts through the next model.
 * The run survives `k` rounds with probability at most `(1 - n^{1-m})^k`
-  (`tiltRefit_uncollapsed_le`). It collapses with probability `1`, and the expected
+  (`tiltRefit_notFixed_le`). It collapses with probability `1`, and the expected
   Gini-Simpson index tends to `0` (`tendsto_tiltRefit_giniSimpson`).
-* The expected time to collapse is at most `n^{m-1}` rounds (`sum_tiltRefit_uncollapsed_le`).
+* The expected time to collapse is at most `n^{m-1}` rounds (`sum_tiltRefit_notFixed_le`).
 * On two names the stray reward of a name is the share of the other name
   (`strayReward_twoNames`). At `β = 2 ln 3` the tilt sends `(1/4, 3/4)` to `(1/2, 1/2)`
   (`xenoRefit_recenter_example`).
@@ -38,7 +38,7 @@ Proved, for every reward rule `R`, every strength `β` and every start `p`:
   `8 = 2^{4-1}` (`xenoSharp_survival`, `tendsto_xenoSharp_expectedTime` in
   `XenoCollapseSharp.lean`).
 * In contrast, mixing at a positive rate never produces a collapsed model
-  (`mixUniform_not_isCollapsed`), so the absorption theorem does not apply to it.
+  (`mixUniform_not_isPointMass`), so the absorption theorem does not apply to it.
 
 ## Numerics
 
@@ -127,22 +127,22 @@ noncomputable def xenoRefit (B : BehaviorCharacterization (Fin n) d) (β : ℝ) 
 
 /-- **A tilt keeps exactly the collapsed models collapsed.** A tilt preserves the support: a
 name with no mass gets no mass, and a name with mass keeps some. -/
-theorem tilt_isCollapsed_iff {q : Fin n → ℝ} (hq : IsProbabilityVector q) (r : Fin n → ℝ)
-    (t : ℝ) : IsCollapsed (tilt q r t) ↔ IsCollapsed q := by
+theorem tilt_isPointMass_iff {q : Fin n → ℝ} (hq : IsProbabilityVector q) (r : Fin n → ℝ)
+    (t : ℝ) : IsPointMass (tilt q r t) ↔ IsPointMass q := by
   have ht := tilt_isProbabilityVector hq r t
   constructor
   · rintro ⟨i, hi⟩
     have hzero : ∀ j, j ≠ i → q j = 0 := fun j hj => by
       by_contra hne
       have := tilt_pos hq r t (lt_of_le_of_ne (hq.1 j) (Ne.symm hne))
-      rw [eq_zero_of_eq_one_of_ne ht hi hj] at this
+      rw [eq_zero_of_share_eq_one ht hi hj] at this
       exact lt_irrefl 0 this
     refine ⟨i, ?_⟩
     rw [← hq.2, sum_eq_single i (fun j _ hj => hzero j hj) (fun h => absurd (mem_univ i) h)]
   · rintro ⟨i, hi⟩
     refine ⟨i, ?_⟩
     rw [← ht.2, sum_eq_single i (fun j _ hj => tilt_eq_zero_of_eq_zero
-      (eq_zero_of_eq_one_of_ne hq hi hj)) (fun h => absurd (mem_univ i) h)]
+      (eq_zero_of_share_eq_one hq hi hj)) (fun h => absurd (mem_univ i) h)]
 
 /-- The tilt refit sends probability vectors to probability vectors. -/
 theorem tiltRefit_isProbabilityVector (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ) {q : Fin n → ℝ}
@@ -155,31 +155,31 @@ theorem tiltRefit_isProbabilityVector (R : (Fin n → ℝ) → Fin n → ℝ) (�
 plain retraining, for every reward rule and every strength. -/
 theorem tiltRefit_collapse_one_round (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ)
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    refitStep (tiltRefit R β) m uncollapsed p = 1 - ∑ i, p i ^ m :=
-  refitStep_uncollapsed_eq hm (fun q hq => tilt_isCollapsed_iff hq (R q) β) hp
+    refitStep (tiltRefit R β) m notFixed p = 1 - ∑ i, p i ^ m :=
+  refitStep_notFixed_eq hm (fun q hq => tilt_isPointMass_iff hq (R q) β) hp
 
 /-- **The tilt cannot stop collapse.** For every reward rule `R` and every strength `β`, the
 run survives `k` rounds with probability at most `(1 - n^{1-m})^k`. -/
-theorem tiltRefit_uncollapsed_le (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ) (k : ℕ)
+theorem tiltRefit_notFixed_le (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ) (k : ℕ)
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    refitExpect (tiltRefit R β) m k uncollapsed p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k :=
-  (refit_uncollapsed_le hm (fun _ hq => tiltRefit_isProbabilityVector R β hq)
-    (fun q hq => (tilt_isCollapsed_iff hq (R q) β).2) k hp).trans
-    (mul_le_of_le_one_right (pow_nonneg (survivalRate_mem hp m).1 k) (uncollapsed_mem p).2)
+    refitExpect (tiltRefit R β) m k notFixed p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k :=
+  (refit_notFixed_le hm (fun _ hq => tiltRefit_isProbabilityVector R β hq)
+    (fun q hq => (tilt_isPointMass_iff hq (R q) β).2) k hp).trans
+    (mul_le_of_le_one_right (pow_nonneg (survivalRate_mem hp m).1 k) (notFixed_mem_Icc p).2)
 
 /-- **The run collapses with probability `1`** under the tilt refit. -/
-theorem tendsto_tiltRefit_uncollapsed (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ)
+theorem tendsto_tiltRefit_notFixed (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ)
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    Tendsto (fun k => refitExpect (tiltRefit R β) m k uncollapsed p) atTop (𝓝 0) :=
-  tendsto_refit_uncollapsed hm (fun _ hq => tiltRefit_isProbabilityVector R β hq)
-    (fun q hq => (tilt_isCollapsed_iff hq (R q) β).2) hp
+    Tendsto (fun k => refitExpect (tiltRefit R β) m k notFixed p) atTop (𝓝 0) :=
+  tendsto_refit_notFixed hm (fun _ hq => tiltRefit_isProbabilityVector R β hq)
+    (fun q hq => (tilt_isPointMass_iff hq (R q) β).2) hp
 
 /-- **The expected diversity tends to `0`** under the tilt refit. -/
 theorem tendsto_tiltRefit_giniSimpson (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ)
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
     Tendsto (fun k => refitExpect (tiltRefit R β) m k giniSimpson p) atTop (𝓝 0) := by
   have hF := fun q (hq : IsProbabilityVector q) => tiltRefit_isProbabilityVector R β hq
-  have hfix := fun q (hq : IsProbabilityVector q) => (tilt_isCollapsed_iff hq (R q) β).2
+  have hfix := fun q (hq : IsProbabilityVector q) => (tilt_isPointMass_iff hq (R q) β).2
   obtain ⟨hr0, hr1⟩ := survivalRate_mem hp m
   refine squeeze_zero (fun k => refitExpect_nonneg hF hm k
     (fun q hq => sub_nonneg.2 (sum_sq_le_one hq)) p hp)
@@ -187,27 +187,27 @@ theorem tendsto_tiltRefit_giniSimpson (hm : 0 < m) (R : (Fin n → ℝ) → Fin 
   exact tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1
 
 /-- **The expected time to collapse under the tilt refit is at most `n^{m-1}` rounds.** -/
-theorem sum_tiltRefit_uncollapsed_le (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ)
+theorem sum_tiltRefit_notFixed_le (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ)
     (K : ℕ) {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    ∑ k ∈ range K, refitExpect (tiltRefit R β) m k uncollapsed p ≤ (n : ℝ) ^ (m - 1) :=
-  sum_refit_uncollapsed_le hm (fun _ hq => tiltRefit_isProbabilityVector R β hq)
-    (fun q hq => (tilt_isCollapsed_iff hq (R q) β).2) K hp
+    ∑ k ∈ range K, refitExpect (tiltRefit R β) m k notFixed p ≤ (n : ℝ) ^ (m - 1) :=
+  sum_refit_notFixed_le hm (fun _ hq => tiltRefit_isProbabilityVector R β hq)
+    (fun q hq => (tilt_isPointMass_iff hq (R q) β).2) K hp
 
 /-- **Xeno-reproduction cannot stop collapse** (Eqs. A.7 and A.8 iterated with retraining). For
 every behavior characterization `B` and every strength `β`, the xeno refit survives `k` rounds
 with probability at most `(1 - n^{1-m})^k`. -/
-theorem xenoRefit_uncollapsed_le (hm : 0 < m) (B : BehaviorCharacterization (Fin n) d) (β : ℝ)
+theorem xenoRefit_notFixed_le (hm : 0 < m) (B : BehaviorCharacterization (Fin n) d) (β : ℝ)
     (k : ℕ) {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    refitExpect (xenoRefit B β) m k uncollapsed p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k :=
-  tiltRefit_uncollapsed_le hm (strayReward B) β k hp
+    refitExpect (xenoRefit B β) m k notFixed p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k :=
+  tiltRefit_notFixed_le hm (strayReward B) β k hp
 
 /-! ### Mixing escapes the theorem -/
 
 /-- **Mixing at a positive rate never produces a collapsed model**, on at least two names.
 Every name keeps mass at least `u / n`. So the point masses are not absorbing, and
-`refit_uncollapsed_le` does not apply. -/
-theorem mixUniform_not_isCollapsed (hn : 2 ≤ n) {u : ℝ} (hu0 : 0 < u) (hu1 : u ≤ 1)
-    {q : Fin n → ℝ} (hq : IsProbabilityVector q) : ¬ IsCollapsed (mixUniform u q) := by
+`refit_notFixed_le` does not apply. -/
+theorem mixUniform_not_isPointMass (hn : 2 ≤ n) {u : ℝ} (hu0 : 0 < u) (hu1 : u ≤ 1)
+    {q : Fin n → ℝ} (hq : IsProbabilityVector q) : ¬ IsPointMass (mixUniform u q) := by
   rintro ⟨i, hi⟩
   have hnR : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hle : q i ≤ 1 := by
@@ -262,15 +262,15 @@ theorem xenoRefit_recenter_example :
 This is a sanity check that the hypotheses of `tiltRefit_collapse_one_round` hold in a
 nondegenerate case: the survival probability is strictly between `0` and `1`. -/
 theorem xenoRefit_collapse_example (β : ℝ) :
-    refitStep (xenoRefit twoNames β) 2 uncollapsed quarterModel = 3 / 8 := by
+    refitStep (xenoRefit twoNames β) 2 notFixed quarterModel = 3 / 8 := by
   rw [xenoRefit, tiltRefit_collapse_one_round (by norm_num) _ _ quarterModel_isProbabilityVector]
   norm_num [quarterModel, Fin.sum_univ_two]
 
 /-- **The one-round bound is attained.** From the uniform model on two names with two samples,
 the xeno refit survives one round with probability exactly `1/2 = 1 - 2^{1-2}`, at every
-strength. So `tiltRefit_uncollapsed_le` cannot be improved at `k = 1`. -/
+strength. So `tiltRefit_notFixed_le` cannot be improved at `k = 1`. -/
 theorem xenoRefit_survival_tight (β : ℝ) :
-    refitStep (xenoRefit twoNames β) 2 uncollapsed ![1 / 2, 1 / 2] = 1 / 2 ∧
+    refitStep (xenoRefit twoNames β) 2 notFixed ![1 / 2, 1 / 2] = 1 / 2 ∧
       (1 : ℝ) - 1 / (2 : ℕ) ^ (2 - 1) = 1 / 2 := by
   have hp : IsProbabilityVector (![1 / 2, 1 / 2] : Fin 2 → ℝ) :=
     ⟨fun i => by fin_cases i <;> norm_num, by norm_num [Fin.sum_univ_two]⟩
@@ -278,11 +278,11 @@ theorem xenoRefit_survival_tight (β : ℝ) :
   rw [xenoRefit, tiltRefit_collapse_one_round (by norm_num) _ _ hp]
   norm_num [Fin.sum_univ_two]
 
-/-- **Sanity check for `mixUniform_not_isCollapsed`**: its hypotheses hold for two names, rate
+/-- **Sanity check for `mixUniform_not_isPointMass`**: its hypotheses hold for two names, rate
 `1/2` and the collapsed model `(1, 0)`, which mixing sends to `(3/4, 1/4)`. -/
-theorem mixUniform_not_isCollapsed_example :
-    ¬ IsCollapsed (mixUniform (n := 2) (1 / 2) ![1, 0]) :=
-  mixUniform_not_isCollapsed le_rfl (by norm_num) (by norm_num)
+theorem mixUniform_not_isPointMass_example :
+    ¬ IsPointMass (mixUniform (n := 2) (1 / 2) ![1, 0]) :=
+  mixUniform_not_isPointMass le_rfl (by norm_num) (by norm_num)
     ⟨fun i => by fin_cases i <;> norm_num, by norm_num [Fin.sum_univ_two]⟩
 
 end LeanInterp.BehaviorDynamics

@@ -97,9 +97,11 @@ theorem mixRound_giniSimpson (hn : 0 < n) (hm : 0 < m) (u : ℝ) {p : Fin n → 
   have htotal := sum_sampleWeight (b := m) hp
   have hmix : ∀ z : Fin m → Fin n, giniSimpson (mixUniform u (sampledMessage z)) =
       (1 - u) ^ 2 * giniSimpson (sampledMessage z) + mixInflow n u := fun z =>
-    giniSimpson_mixUniform hn u (isProbabilityVector_sampledMessage hm z).2
+    giniSimpson_mixUniform hn u (sampledMessage_isProbabilityVector hm z).2
+  have hrefit : ∑ z : Fin m → Fin n, sampleWeight p z * giniSimpson (sampledMessage z) =
+      (1 - 1 / m) * giniSimpson p := retrain_giniSimpson hp hm
   simp only [refitStep, hmix, mul_add, sum_add_distrib, ← sum_mul, htotal, one_mul,
-    mul_left_comm (sampleWeight p _), ← mul_sum, sampled_giniSimpson hp hm, mixContraction]
+    mul_left_comm (sampleWeight p _), ← mul_sum, hrefit, mixContraction]
   ring
 
 /-- The contraction lies in `[0, 1)` for a rate in `[0, 1]` and at least one sample. -/
@@ -149,7 +151,7 @@ theorem mix_giniSimpson_iterate (hn : 0 < n) (hm : 0 < m) {u : ℝ} (hu0 : 0 ≤
     have hfix := mixStationary_isFixed (n := n) hm hu0 hu1
     have hone := mixRound_giniSimpson hn hm u hp
     rw [refitExpect_succ]
-    simp only [fun z => ih (sum_mixUniform hn u (isProbabilityVector_sampledMessage hm z).2)]
+    simp only [fun z => ih (sum_mixUniform hn u (sampledMessage_isProbabilityVector hm z).2)]
     simp only [refitStep] at hone
     simp only [mul_add, mul_sub, sum_add_distrib, sum_sub_distrib, ← sum_mul, htotal, one_mul,
       mul_left_comm (sampleWeight p _), ← mul_sum, hone]

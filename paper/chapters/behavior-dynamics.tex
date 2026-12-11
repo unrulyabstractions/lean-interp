@@ -780,22 +780,18 @@ We therefore posit that retraining on its own samples homogenizes a model even w
 
 \leanfile{BehaviorDynamics/XenoCollapse.lean}
 
-A model that retrains on its own samples loses diversity, and in the end it says one name only.
+\Cref{sec:bd-retrain} shows that a model retrained on its own samples loses diversity and fixes on one name.
 We ask whether xenoreproduction prevents this.
 The question is hard because the tilt pushes toward rare names, yet it acts only on the names a round has sampled.
 
-A model over $n$ names is a probability vector $p$.
-One \textbf{round} draws $m$ names from $p$, refits to their empirical frequencies $\hat p$, and applies a \textbf{refit map} $F$.
+We generalize the round of \cref{sec:bd-retrain}.
+One round draws $m$ names from $p$, refits to their empirical frequencies $\hat p$, and applies a \textbf{refit map} $F$.
 The next model is $F(\hat p)$.
-We measure diversity by the \textbf{Gini-Simpson index} $\mathrm{GS}(p)=1-\sum_i p_i^2$, the chance that two draws differ.
-We encode the chain by its action on an observable $f$: one round sends $f$ to $p\mapsto\E[f(F(\hat p))]$, and $k$ rounds iterate this operator.
+An observable $f$ then moves to $p\mapsto\E[f(F(\hat p))]$, and $k$ rounds iterate this operator.
+With $F$ the identity we recover plain retraining, so \cref{thm:bd-retrain-one} gives $\E[\mathrm{GS}(\hat p)]=(1-1/m)\,\mathrm{GS}(p)$.
 \lean{LeanInterp.BehaviorDynamics.refitStep}
 \lean{LeanInterp.BehaviorDynamics.refitExpect}
-
-\begin{lemma}[One refit]\label{lem:bd-refit}
-For every distribution $p$, $\E[\mathrm{GS}(\hat p)]=(1-1/m)\,\mathrm{GS}(p)$.
-\lean{LeanInterp.BehaviorDynamics.sampled_giniSimpson}
-\end{lemma}
+\lean{LeanInterp.BehaviorDynamics.refitExpect_id}
 
 \paragraph{Mixing with the uniform distribution.}
 The refit map $F(q)=(1-u)\,q+u/n$ mixes with the uniform distribution at rate $u\in\unit$.
@@ -806,7 +802,7 @@ Set the contraction $a=(1-u)^2(1-1/m)$ and the inflow $c=(1-1/n)\,u(2-u)$.
 \lean{LeanInterp.BehaviorDynamics.mixInflow}
 
 \begin{theorem}[Mixing keeps diversity]\label{thm:bd-mixing}
-Let $m\ge1$ and $u\in\unit$.
+Let $n,m\ge1$ and $u\in\unit$.
 \begin{enumerate}
 \item One mixing step gives $\mathrm{GS}(F(q))=(1-u)^2\,\mathrm{GS}(q)+c$, and one round gives $\E[\mathrm{GS}_{k+1}]=a\,\E[\mathrm{GS}_k]+c$.
 \item The recursion has the unique fixed point $\mathrm{GS}^\ast=c/(1-a)$, and $\E[\mathrm{GS}_k]=\mathrm{GS}^\ast+a^k(\mathrm{GS}(p_0)-\mathrm{GS}^\ast)$.
@@ -825,7 +821,7 @@ The expected index converges to $\mathrm{GS}^\ast$ at the geometric rate $a<1$.
 \end{theorem}
 
 The proof expands the square of the mixed vector.
-The refit then contributes the factor $1-1/m$ of \cref{lem:bd-refit}.
+The refit then contributes the factor $1-1/m$ of \cref{thm:bd-retrain-one}.
 
 \begin{corollary}[The rate for a target diversity]\label{cor:bd-mixrate}
 Let $n\ge2$, $N=1-1/n$, $q=1-1/m$ and $g\le N$.
@@ -844,11 +840,10 @@ The target $3/7$ needs the rate $1/2$.
 \end{example}
 
 \paragraph{Absorption.}
-A model is \textbf{collapsed} when one name has all the mass.
-Let $\mathrm{alive}(q)$ be $0$ on a collapsed model and $1$ otherwise.
-After $k$ rounds, $\E[\mathrm{alive}(p_k)]$ is the probability that the run has not collapsed.
-\lean{LeanInterp.BehaviorDynamics.IsCollapsed}
-\lean{LeanInterp.BehaviorDynamics.uncollapsed}
+We call a point mass a \textbf{collapsed} model.
+As in \cref{sec:bd-retrain}, the expected value of the indicator of not being fixed is the probability that the run has not collapsed.
+\lean{LeanInterp.BehaviorDynamics.IsPointMass}
+\lean{LeanInterp.BehaviorDynamics.notFixed}
 
 \begin{theorem}[A refit map that keeps point masses cannot stop collapse]\label{thm:bd-absorb}
 Let $m\ge1$.
@@ -859,17 +854,18 @@ Let $F$ send distributions to distributions and collapsed models to collapsed mo
 It collapses with probability $1$, and $\E[\mathrm{GS}_k]\le(1-n^{1-m})^k$.
 \item The expected time to collapse is at most $n^{m-1}$ rounds.
 \end{enumerate}
-\lean{LeanInterp.BehaviorDynamics.sampleWeight_collapsed}
+\lean{LeanInterp.BehaviorDynamics.sampleWeight_pointMass}
 \lean{LeanInterp.BehaviorDynamics.inv_pow_le_sum_pow}
-\lean{LeanInterp.BehaviorDynamics.refit_uncollapsed_le}
-\lean{LeanInterp.BehaviorDynamics.tendsto_refit_uncollapsed}
+\lean{LeanInterp.BehaviorDynamics.refit_notFixed_le}
+\lean{LeanInterp.BehaviorDynamics.tendsto_refit_notFixed}
 \lean{LeanInterp.BehaviorDynamics.refit_giniSimpson_le}
-\lean{LeanInterp.BehaviorDynamics.sum_refit_uncollapsed_le}
+\lean{LeanInterp.BehaviorDynamics.sum_refit_notFixed_le}
 \end{theorem}
 
 A sample of one repeated name refits to a point mass, and $F$ keeps it there.
 The power-mean inequality bounds the chance of such a sample from below, whatever the model.
-The bound does not depend on $F$, so no choice of $F$ in this class escapes it.
+The bound does not depend on $F$, so it holds for every $F$ in this class.
+For plain retraining \cref{thm:bd-retrain-fix} gives a faster rate.
 
 \paragraph{The xeno tilt.}
 The \textbf{stray reward} of name $i$ is its deviance from the default behavior of the refitted model itself.
@@ -890,18 +886,19 @@ For every reward that may depend on the model, and every strength $\beta$:
 \item the conclusions of \cref{thm:bd-absorb} hold, so the run collapses with probability $1$ and $\E[\mathrm{GS}_k]\to0$.
 \end{enumerate}
 Mixing at a positive rate never produces a collapsed model, so \cref{thm:bd-absorb} does not apply to it.
-\lean{LeanInterp.BehaviorDynamics.tilt_isCollapsed_iff}
+\lean{LeanInterp.BehaviorDynamics.tilt_isPointMass_iff}
 \lean{LeanInterp.BehaviorDynamics.tiltRefit_collapse_one_round}
-\lean{LeanInterp.BehaviorDynamics.tiltRefit_uncollapsed_le}
+\lean{LeanInterp.BehaviorDynamics.tiltRefit_notFixed_le}
 \lean{LeanInterp.BehaviorDynamics.tendsto_tiltRefit_giniSimpson}
-\lean{LeanInterp.BehaviorDynamics.sum_tiltRefit_uncollapsed_le}
-\lean{LeanInterp.BehaviorDynamics.xenoRefit_uncollapsed_le}
-\lean{LeanInterp.BehaviorDynamics.mixUniform_not_isCollapsed}
+\lean{LeanInterp.BehaviorDynamics.sum_tiltRefit_notFixed_le}
+\lean{LeanInterp.BehaviorDynamics.xenoRefit_notFixed_le}
+\lean{LeanInterp.BehaviorDynamics.mixUniform_not_isPointMass}
 \end{theorem}
 
 A tilt multiplies each share by a positive factor.
 It cannot give mass to a name with none, and it cannot take all the mass from a name with some.
 The tilt acts only through the next model.
+We therefore posit that xenoreproduction can delay collapse but cannot prevent it.
 
 \begin{theorem}[The bounds are sharp]\label{thm:bd-xenosharp}
 Take two names, four samples, $\beta=2\ln 3$ and the uniform start.

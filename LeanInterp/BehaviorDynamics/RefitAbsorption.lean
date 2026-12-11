@@ -1,4 +1,5 @@
 import LeanInterp.BehaviorDynamics.Refit
+import LeanInterp.BehaviorDynamics.RetrainingFixation
 
 /-!
 # A refit map that keeps point masses cannot stop collapse
@@ -14,20 +15,24 @@ depend on `p`, so it cannot be dodged by any choice of `F`.
 
 ## Main declarations
 
-* `IsCollapsed`, `uncollapsed`: a collapsed model, and the indicator of the event that the model
-  is not collapsed. `E[uncollapsed(p_k)]` is the probability that the chain survives `k` rounds.
-* `sampledMessage_isCollapsed_iff`: the refit is collapsed exactly when the sample repeats one
+We reuse `IsPointMass` and `notFixed` of `RetrainingFixation.lean`: a collapsed model, and the
+indicator that the model is not collapsed. `E[notFixed(p_k)]` is the probability that the chain
+survives `k` rounds. For plain retraining `RetrainingFixation.lean` proves the sharper rate
+`(m/2)(1 - 1/m)^k GS(p₀)` (`retrain_notFixed_le`). The rate here is never faster for plain
+retraining, and it holds for every refit map that keeps point masses.
+
+* `sampledMessage_isPointMass_iff`: the refit is collapsed exactly when the sample repeats one
   name.
-* `sampleWeight_collapsed`, `sampleWeight_uncollapsed`: one round samples a single name with
+* `sampleWeight_pointMass`, `sampleWeight_notFixed`: one round samples a single name with
   probability `∑ᵢ pᵢ^m`.
 * `inv_pow_le_sum_pow`: `∑ᵢ pᵢ^m ≥ n^{1-m}` on probability vectors.
-* `refit_uncollapsed_le`: **the survival probability after `k` rounds is at most
+* `refit_notFixed_le`: **the survival probability after `k` rounds is at most
   `(1 - n^{1-m})^k`**, for every refit map that keeps probability vectors and point masses.
-* `tendsto_refit_uncollapsed`, `refit_giniSimpson_le`: the chain collapses with probability `1`,
+* `tendsto_refit_notFixed`, `refit_giniSimpson_le`: the chain collapses with probability `1`,
   and the expected Gini-Simpson index tends to `0`.
-* `sum_refit_uncollapsed_le`: the expected number of rounds before collapse is at most
+* `sum_refit_notFixed_le`: the expected number of rounds before collapse is at most
   `n^{m-1}`.
-* `refitStep_uncollapsed_eq`: for a map that keeps the collapsed models exactly (a tilt does),
+* `refitStep_notFixed_eq`: for a map that keeps the collapsed models exactly (a tilt does),
   the chance to collapse in one round is exactly `∑ᵢ pᵢ^m`, the same as for plain retraining.
 -/
 
@@ -39,63 +44,40 @@ variable {n m : ℕ}
 
 /-! ### Collapsed models -/
 
-/-- **A collapsed model**: one name has all the mass. On a probability vector this is a point
-mass. -/
-def IsCollapsed (q : Fin n → ℝ) : Prop := ∃ i, q i = 1
-
-open scoped Classical in
-/-- **The indicator of survival**: `0` on a collapsed model and `1` otherwise. Its expectation
-after `k` rounds is the probability that the chain has not collapsed by round `k`. -/
-noncomputable def uncollapsed (q : Fin n → ℝ) : ℝ := if IsCollapsed q then 0 else 1
-
 /-- The survival indicator vanishes on a collapsed model. -/
-theorem uncollapsed_of_isCollapsed {q : Fin n → ℝ} (h : IsCollapsed q) : uncollapsed q = 0 := by
-  simp [uncollapsed, h]
+theorem notFixed_of_isPointMass {q : Fin n → ℝ} (h : IsPointMass q) : notFixed q = 0 := by
+  simp [notFixed, h]
 
 /-- The survival indicator is `1` on a model that is not collapsed. -/
-theorem uncollapsed_of_not {q : Fin n → ℝ} (h : ¬ IsCollapsed q) : uncollapsed q = 1 := by
-  simp [uncollapsed, h]
-
-/-- The survival indicator lies in `[0, 1]`. -/
-theorem uncollapsed_mem (q : Fin n → ℝ) : 0 ≤ uncollapsed q ∧ uncollapsed q ≤ 1 := by
-  by_cases h : IsCollapsed q
-  · simp [uncollapsed_of_isCollapsed h]
-  · simp [uncollapsed_of_not h]
-
-/-- On a collapsed probability vector every other name has mass `0`. -/
-theorem eq_zero_of_eq_one_of_ne {q : Fin n → ℝ} (hq : IsProbabilityVector q) {i : Fin n}
-    (hi : q i = 1) {j : Fin n} (hj : j ≠ i) : q j = 0 := by
-  have hsplit := add_sum_erase univ q (mem_univ i)
-  rw [hq.2, hi] at hsplit
-  have hrest : ∑ k ∈ univ.erase i, q k = 0 := by linarith
-  exact (sum_eq_zero_iff_of_nonneg fun k _ => hq.1 k).1 hrest j (mem_erase.2 ⟨hj, mem_univ j⟩)
+theorem notFixed_of_not {q : Fin n → ℝ} (h : ¬ IsPointMass q) : notFixed q = 1 := by
+  simp [notFixed, h]
 
 /-- **A collapsed probability vector has `∑ᵢ qᵢ^m = 1`** for `m ≥ 1`. -/
-theorem sum_pow_of_isCollapsed {q : Fin n → ℝ} (hq : IsProbabilityVector q) (h : IsCollapsed q)
+theorem sum_pow_of_isPointMass {q : Fin n → ℝ} (hq : IsProbabilityVector q) (h : IsPointMass q)
     (hm : 0 < m) : ∑ i, q i ^ m = 1 := by
   obtain ⟨i, hi⟩ := h
-  rw [sum_eq_single i (fun j _ hj => by rw [eq_zero_of_eq_one_of_ne hq hi hj, zero_pow hm.ne'])
+  rw [sum_eq_single i (fun j _ hj => by rw [eq_zero_of_share_eq_one hq hi hj, zero_pow hm.ne'])
     (fun h => absurd (mem_univ i) h), hi, one_pow]
 
 /-- A collapsed probability vector has no diversity: `GS(q) = 0`. -/
-theorem giniSimpson_of_isCollapsed {q : Fin n → ℝ} (hq : IsProbabilityVector q)
-    (h : IsCollapsed q) : giniSimpson q = 0 := by
-  rw [giniSimpson, sum_pow_of_isCollapsed hq h two_pos, sub_self]
+theorem giniSimpson_of_isPointMass {q : Fin n → ℝ} (hq : IsProbabilityVector q)
+    (h : IsPointMass q) : giniSimpson q = 0 := by
+  rw [giniSimpson, sum_pow_of_isPointMass hq h two_pos, sub_self]
 
-/-- **The diversity is at most the survival indicator**: `0 ≤ GS(q) ≤ uncollapsed(q)` on
-probability vectors. -/
-theorem giniSimpson_le_uncollapsed {q : Fin n → ℝ} (hq : IsProbabilityVector q) :
-    giniSimpson q ≤ uncollapsed q := by
-  by_cases h : IsCollapsed q
-  · rw [giniSimpson_of_isCollapsed hq h, uncollapsed_of_isCollapsed h]
-  · rw [uncollapsed_of_not h, giniSimpson]
+/-- **The diversity is at most the survival indicator**: `GS(q) ≤ notFixed(q)` on probability
+vectors. -/
+theorem giniSimpson_le_notFixed {q : Fin n → ℝ} (hq : IsProbabilityVector q) :
+    giniSimpson q ≤ notFixed q := by
+  by_cases h : IsPointMass q
+  · rw [giniSimpson_of_isPointMass hq h, notFixed_of_isPointMass h]
+  · rw [notFixed_of_not h, giniSimpson]
     linarith [sum_nonneg fun i (_ : i ∈ univ) => sq_nonneg (q i)]
 
 /-! ### The chance to collapse in one round -/
 
 /-- **The refit is collapsed exactly when the sample repeats one name.** -/
-theorem sampledMessage_isCollapsed_iff (hm : 0 < m) (z : Fin m → Fin n) :
-    IsCollapsed (sampledMessage z) ↔ ∃ i, z = fun _ => i := by
+theorem sampledMessage_isPointMass_iff (hm : 0 < m) (z : Fin m → Fin n) :
+    IsPointMass (sampledMessage z) ↔ ∃ i, z = fun _ => i := by
   have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
   constructor
   · rintro ⟨i, hi⟩
@@ -114,21 +96,21 @@ theorem sampledMessage_isCollapsed_iff (hm : 0 < m) (z : Fin m → Fin n) :
 
 /-- **One round samples a single name with probability `∑ᵢ pᵢ^m`**: the refit is collapsed
 with that probability. -/
-theorem sampleWeight_collapsed (hm : 0 < m) (p : Fin n → ℝ) :
-    ∑ z : Fin m → Fin n, sampleWeight p z * (1 - uncollapsed (sampledMessage z)) =
+theorem sampleWeight_pointMass (hm : 0 < m) (p : Fin n → ℝ) :
+    ∑ z : Fin m → Fin n, sampleWeight p z * (1 - notFixed (sampledMessage z)) =
       ∑ i, p i ^ m := by
   classical
   -- For a nonempty sample, at most one constant sequence equals `z`.
-  have hind : ∀ z : Fin m → Fin n, 1 - uncollapsed (sampledMessage z) =
+  have hind : ∀ z : Fin m → Fin n, 1 - notFixed (sampledMessage z) =
       ∑ i, if z = (fun _ => i) then 1 else 0 := fun z => by
-    have hiff : IsCollapsed (sampledMessage z) ↔ z = fun _ => z ⟨0, hm⟩ := by
-      rw [sampledMessage_isCollapsed_iff hm]
+    have hiff : IsPointMass (sampledMessage z) ↔ z = fun _ => z ⟨0, hm⟩ := by
+      rw [sampledMessage_isPointMass_iff hm]
       exact ⟨fun ⟨i, hi⟩ => by rw [hi], fun h => ⟨_, h⟩⟩
     rw [sum_eq_single (z ⟨0, hm⟩)]
-    · by_cases h : IsCollapsed (sampledMessage z)
-      · rw [uncollapsed_of_isCollapsed h, ite_eq_left_iff.2 fun h' => absurd (hiff.1 h) h']
+    · by_cases h : IsPointMass (sampledMessage z)
+      · rw [notFixed_of_isPointMass h, ite_eq_left_iff.2 fun h' => absurd (hiff.1 h) h']
         norm_num
-      · rw [uncollapsed_of_not h, ite_eq_right_iff.2 fun h' => absurd (hiff.2 h') h, sub_self]
+      · rw [notFixed_of_not h, ite_eq_right_iff.2 fun h' => absurd (hiff.2 h') h, sub_self]
     · intro i _ hi
       refine ite_eq_right_iff.2 fun hz => absurd ?_ hi
       rw [hz]
@@ -141,10 +123,10 @@ theorem sampleWeight_collapsed (hm : 0 < m) (p : Fin n → ℝ) :
 
 /-- **One round survives plain refitting with probability `1 - ∑ᵢ pᵢ^m`**: the refit `p̂` is not
 collapsed with that probability. -/
-theorem sampleWeight_uncollapsed (hm : 0 < m) {p : Fin n → ℝ} (hp : ∑ i, p i = 1) :
-    ∑ z : Fin m → Fin n, sampleWeight p z * uncollapsed (sampledMessage z) =
+theorem sampleWeight_notFixed (hm : 0 < m) {p : Fin n → ℝ} (hp : ∑ i, p i = 1) :
+    ∑ z : Fin m → Fin n, sampleWeight p z * notFixed (sampledMessage z) =
       1 - ∑ i, p i ^ m := by
-  rw [← sampleWeight_collapsed hm p, ← sum_sampleWeight (b := m) hp, ← sum_sub_distrib,
+  rw [← sampleWeight_pointMass hm p, ← sum_sampleWeight (b := m) hp, ← sum_sub_distrib,
     sum_sampleWeight hp]
   exact sum_congr rfl fun z _ => by ring
 
@@ -175,94 +157,94 @@ theorem survivalRate_mem {p : Fin n → ℝ} (hp : IsProbabilityVector p) (m : �
 
 /-- **One round: the survival probability is at most `1 - ∑ᵢ pᵢ^m`.** Let `F` keep the
 probability vectors and send collapsed models to collapsed models. -/
-theorem refitStep_uncollapsed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
-    (hfix : ∀ q, IsProbabilityVector q → IsCollapsed q → IsCollapsed (F q))
+theorem refitStep_notFixed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
+    (hfix : ∀ q, IsProbabilityVector q → IsPointMass q → IsPointMass (F q))
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    refitStep F m uncollapsed p ≤ 1 - ∑ i, p i ^ m := by
+    refitStep F m notFixed p ≤ 1 - ∑ i, p i ^ m := by
   have hpt : ∀ z : Fin m → Fin n,
-      uncollapsed (F (sampledMessage z)) ≤ uncollapsed (sampledMessage z) := fun z => by
-    by_cases h : IsCollapsed (sampledMessage z)
-    · rw [uncollapsed_of_isCollapsed (hfix _ (isProbabilityVector_sampledMessage hm z) h),
-        uncollapsed_of_isCollapsed h]
-    · rw [uncollapsed_of_not h]; exact (uncollapsed_mem _).2
-  rw [← sampleWeight_uncollapsed hm hp.2]
-  exact sum_le_sum fun z _ => mul_le_mul_of_nonneg_left (hpt z) (sampleWeight_nonneg_of hp.1 z)
+      notFixed (F (sampledMessage z)) ≤ notFixed (sampledMessage z) := fun z => by
+    by_cases h : IsPointMass (sampledMessage z)
+    · rw [notFixed_of_isPointMass (hfix _ (sampledMessage_isProbabilityVector hm z) h),
+        notFixed_of_isPointMass h]
+    · rw [notFixed_of_not h]; exact (notFixed_mem_Icc _).2
+  rw [← sampleWeight_notFixed hm hp.2]
+  exact sum_le_sum fun z _ => mul_le_mul_of_nonneg_left (hpt z) (sampleWeight_nonneg hp.1 z)
 
 /-- **One round shrinks the survival indicator by the factor `1 - 1/n^{m-1}`**, from every
 probability vector. On a collapsed model both sides are `0`. -/
-theorem refitStep_uncollapsed_le_mul {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
-    (hfix : ∀ q, IsProbabilityVector q → IsCollapsed q → IsCollapsed (F q))
+theorem refitStep_notFixed_le_mul {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
+    (hfix : ∀ q, IsProbabilityVector q → IsPointMass q → IsPointMass (F q))
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    refitStep F m uncollapsed p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) * uncollapsed p := by
-  have hstep := refitStep_uncollapsed_le hm hfix hp
-  by_cases h : IsCollapsed p
-  · rw [sum_pow_of_isCollapsed hp h hm, sub_self] at hstep
-    rw [uncollapsed_of_isCollapsed h, mul_zero]
+    refitStep F m notFixed p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) * notFixed p := by
+  have hstep := refitStep_notFixed_le hm hfix hp
+  by_cases h : IsPointMass p
+  · rw [sum_pow_of_isPointMass hp h hm, sub_self] at hstep
+    rw [notFixed_of_isPointMass h, mul_zero]
     exact hstep
-  · rw [uncollapsed_of_not h, mul_one]
+  · rw [notFixed_of_not h, mul_one]
     linarith [inv_pow_le_sum_pow hp hm]
 
 /-- **The chain collapses at a geometric rate.** Let the refit map `F` keep the probability
 vectors and send collapsed models to collapsed models. From any model `p`, the probability of
 surviving `k` rounds is at most `(1 - 1/n^{m-1})^k`. -/
-theorem refit_uncollapsed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
+theorem refit_notFixed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
     (hF : ∀ q, IsProbabilityVector q → IsProbabilityVector (F q))
-    (hfix : ∀ q, IsProbabilityVector q → IsCollapsed q → IsCollapsed (F q)) (k : ℕ)
+    (hfix : ∀ q, IsProbabilityVector q → IsPointMass q → IsPointMass (F q)) (k : ℕ)
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    refitExpect F m k uncollapsed p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * uncollapsed p := by
+    refitExpect F m k notFixed p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * notFixed p := by
   have hr := (survivalRate_mem hp m).1
   induction k generalizing p with
   | zero => simp
   | succ k ih =>
-    have hq := fun z : Fin m → Fin n => hF _ (isProbabilityVector_sampledMessage hm z)
+    have hq := fun z : Fin m → Fin n => hF _ (sampledMessage_isProbabilityVector hm z)
     rw [refitExpect_succ]
     calc ∑ z : Fin m → Fin n,
-          sampleWeight p z * refitExpect F m k uncollapsed (F (sampledMessage z))
+          sampleWeight p z * refitExpect F m k notFixed (F (sampledMessage z))
         ≤ ∑ z : Fin m → Fin n, sampleWeight p z *
-            ((1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * uncollapsed (F (sampledMessage z))) :=
+            ((1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * notFixed (F (sampledMessage z))) :=
           sum_le_sum fun z _ =>
-            mul_le_mul_of_nonneg_left (ih (hq z)) (sampleWeight_nonneg_of hp.1 z)
-      _ = (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * refitStep F m uncollapsed p := by
+            mul_le_mul_of_nonneg_left (ih (hq z)) (sampleWeight_nonneg hp.1 z)
+      _ = (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * refitStep F m notFixed p := by
           rw [refitStep, mul_sum]
           exact sum_congr rfl fun z _ => by ring
-      _ ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * ((1 - 1 / (n : ℝ) ^ (m - 1)) * uncollapsed p) :=
-          mul_le_mul_of_nonneg_left (refitStep_uncollapsed_le_mul hm hfix hp) (pow_nonneg hr k)
-      _ = (1 - 1 / (n : ℝ) ^ (m - 1)) ^ (k + 1) * uncollapsed p := by ring
+      _ ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * ((1 - 1 / (n : ℝ) ^ (m - 1)) * notFixed p) :=
+          mul_le_mul_of_nonneg_left (refitStep_notFixed_le_mul hm hfix hp) (pow_nonneg hr k)
+      _ = (1 - 1 / (n : ℝ) ^ (m - 1)) ^ (k + 1) * notFixed p := by ring
 
 /-- **Collapse with probability one**: the survival probability tends to `0`. -/
-theorem tendsto_refit_uncollapsed {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
+theorem tendsto_refit_notFixed {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
     (hF : ∀ q, IsProbabilityVector q → IsProbabilityVector (F q))
-    (hfix : ∀ q, IsProbabilityVector q → IsCollapsed q → IsCollapsed (F q))
+    (hfix : ∀ q, IsProbabilityVector q → IsPointMass q → IsPointMass (F q))
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    Tendsto (fun k => refitExpect F m k uncollapsed p) atTop (𝓝 0) := by
+    Tendsto (fun k => refitExpect F m k notFixed p) atTop (𝓝 0) := by
   obtain ⟨hr0, hr1⟩ := survivalRate_mem hp m
-  have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).mul_const (uncollapsed p)
+  have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).mul_const (notFixed p)
   rw [zero_mul] at hlim
-  have hlow : ∀ k, 0 ≤ refitExpect F m k uncollapsed p := fun k =>
-    refitExpect_nonneg hF hm k (fun q _ => (uncollapsed_mem q).1) p hp
-  exact squeeze_zero hlow (fun k => refit_uncollapsed_le hm hF hfix k hp) hlim
+  have hlow : ∀ k, 0 ≤ refitExpect F m k notFixed p := fun k =>
+    refitExpect_nonneg hF hm k (fun q _ => (notFixed_mem_Icc q).1) p hp
+  exact squeeze_zero hlow (fun k => refit_notFixed_le hm hF hfix k hp) hlim
 
 /-- **The expected diversity vanishes at the same rate**: `E[GS(p_k)] ≤ (1 - 1/n^{m-1})^k`. -/
 theorem refit_giniSimpson_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
     (hF : ∀ q, IsProbabilityVector q → IsProbabilityVector (F q))
-    (hfix : ∀ q, IsProbabilityVector q → IsCollapsed q → IsCollapsed (F q)) (k : ℕ)
+    (hfix : ∀ q, IsProbabilityVector q → IsPointMass q → IsPointMass (F q)) (k : ℕ)
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
     refitExpect F m k giniSimpson p ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k := by
   calc refitExpect F m k giniSimpson p
-      ≤ refitExpect F m k uncollapsed p :=
-        refitExpect_mono hF hm k (fun q hq => giniSimpson_le_uncollapsed hq) p hp
-    _ ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * uncollapsed p := refit_uncollapsed_le hm hF hfix k hp
+      ≤ refitExpect F m k notFixed p :=
+        refitExpect_mono hF hm k (fun q hq => giniSimpson_le_notFixed hq) p hp
+    _ ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k * notFixed p := refit_notFixed_le hm hF hfix k hp
     _ ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k :=
-        mul_le_of_le_one_right (pow_nonneg (survivalRate_mem hp m).1 k) (uncollapsed_mem p).2
+        mul_le_of_le_one_right (pow_nonneg (survivalRate_mem hp m).1 k) (notFixed_mem_Icc p).2
 
 /-- **The expected time to collapse is at most `n^{m-1}` rounds.** The time `T` to collapse
 satisfies `E[T] = ∑_k P(T > k)`, and every partial sum of the survival probabilities is at most
 `n^{m-1}`. -/
-theorem sum_refit_uncollapsed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
+theorem sum_refit_notFixed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
     (hF : ∀ q, IsProbabilityVector q → IsProbabilityVector (F q))
-    (hfix : ∀ q, IsProbabilityVector q → IsCollapsed q → IsCollapsed (F q)) (K : ℕ)
+    (hfix : ∀ q, IsProbabilityVector q → IsPointMass q → IsPointMass (F q)) (K : ℕ)
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    ∑ k ∈ range K, refitExpect F m k uncollapsed p ≤ (n : ℝ) ^ (m - 1) := by
+    ∑ k ∈ range K, refitExpect F m k notFixed p ≤ (n : ℝ) ^ (m - 1) := by
   obtain ⟨hr0, hr1⟩ := survivalRate_mem hp m
   set r := 1 - 1 / (n : ℝ) ^ (m - 1)
   have hc : 0 < 1 - r := by linarith
@@ -271,26 +253,26 @@ theorem sum_refit_uncollapsed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0
     have := geom_sum_mul r K
     nlinarith [pow_nonneg hr0 K]
   have hinv : 1 / (1 - r) = (n : ℝ) ^ (m - 1) := by simp [r]
-  calc ∑ k ∈ range K, refitExpect F m k uncollapsed p
+  calc ∑ k ∈ range K, refitExpect F m k notFixed p
       ≤ ∑ k ∈ range K, r ^ k := sum_le_sum fun k _ =>
-        (refit_uncollapsed_le hm hF hfix k hp).trans
-          (mul_le_of_le_one_right (pow_nonneg hr0 k) (uncollapsed_mem p).2)
+        (refit_notFixed_le hm hF hfix k hp).trans
+          (mul_le_of_le_one_right (pow_nonneg hr0 k) (notFixed_mem_Icc p).2)
     _ ≤ (n : ℝ) ^ (m - 1) := hinv ▸ hgeom
 
 /-- **The exact one-round collapse probability.** Let `F` keep the probability vectors and send
 a probability vector to a collapsed model exactly when it was collapsed. Then one round
 survives with probability exactly `1 - ∑ᵢ pᵢ^m`, whatever else `F` does. -/
-theorem refitStep_uncollapsed_eq {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
-    (hcol : ∀ q, IsProbabilityVector q → (IsCollapsed (F q) ↔ IsCollapsed q))
+theorem refitStep_notFixed_eq {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
+    (hcol : ∀ q, IsProbabilityVector q → (IsPointMass (F q) ↔ IsPointMass q))
     {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
-    refitStep F m uncollapsed p = 1 - ∑ i, p i ^ m := by
+    refitStep F m notFixed p = 1 - ∑ i, p i ^ m := by
   have hpt : ∀ z : Fin m → Fin n,
-      uncollapsed (F (sampledMessage z)) = uncollapsed (sampledMessage z) := fun z => by
-    have hiff := hcol _ (isProbabilityVector_sampledMessage hm z)
-    by_cases h : IsCollapsed (sampledMessage z)
-    · rw [uncollapsed_of_isCollapsed (hiff.2 h), uncollapsed_of_isCollapsed h]
-    · rw [uncollapsed_of_not (fun h' => h (hiff.1 h')), uncollapsed_of_not h]
+      notFixed (F (sampledMessage z)) = notFixed (sampledMessage z) := fun z => by
+    have hiff := hcol _ (sampledMessage_isProbabilityVector hm z)
+    by_cases h : IsPointMass (sampledMessage z)
+    · rw [notFixed_of_isPointMass (hiff.2 h), notFixed_of_isPointMass h]
+    · rw [notFixed_of_not (fun h' => h (hiff.1 h')), notFixed_of_not h]
   simp only [refitStep, hpt]
-  exact sampleWeight_uncollapsed hm hp.2
+  exact sampleWeight_notFixed hm hp.2
 
 end LeanInterp.BehaviorDynamics

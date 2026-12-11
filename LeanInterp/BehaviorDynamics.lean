@@ -12,6 +12,11 @@ import LeanInterp.BehaviorDynamics.RetrainingFixation
 import LeanInterp.BehaviorDynamics.ForkLocalization
 import LeanInterp.BehaviorDynamics.ForkDetector
 import LeanInterp.BehaviorDynamics.ForkToyTree
+import LeanInterp.BehaviorDynamics.Refit
+import LeanInterp.BehaviorDynamics.RefitMixing
+import LeanInterp.BehaviorDynamics.RefitAbsorption
+import LeanInterp.BehaviorDynamics.XenoCollapse
+import LeanInterp.BehaviorDynamics.XenoCollapseSharp
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -36,6 +41,9 @@ folder for the list of results and their status.
   Gini-Simpson index by exactly `1 - 1/m` per round, and fixes the model on one name.
 * `ForkLocalization`, `ForkDetector`, `ForkToyTree`: the Gini-Simpson diversity of one generation
   is lost on a few forking steps, and a one-step lookahead locates them.
+* `Refit`, `RefitMixing`, `RefitAbsorption`, `XenoCollapse`, `XenoCollapseSharp`: retraining
+  followed by a refit map. Mixing with the uniform distribution keeps the Gini-Simpson index at a
+  positive level. A tilt, xeno-reproduction included, cannot stop collapse.
 
 Instances of the common object, and the bridge to the categorical Lyapunov library, are in
 `Bridges/BehaviorDynamics.lean` and `Bridges/BehaviorDynamicsLyapunov.lean`.

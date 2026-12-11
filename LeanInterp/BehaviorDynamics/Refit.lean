@@ -1,5 +1,4 @@
-import LeanInterp.Homogenization.PopulationsDrift
-import LeanInterp.Homogenization.PopulationsVariance
+import LeanInterp.BehaviorDynamics.Retraining
 
 /-!
 # Refitting a model to its own samples, then transforming it
@@ -7,8 +6,9 @@ import LeanInterp.Homogenization.PopulationsVariance
 A model over `n` names is a probability vector `p`. One **round** draws `m` independent names
 from `p`, refits to their empirical frequencies `p̂`, and then applies a **refit map** `F`. The
 next model is `F(p̂)`. With `F = id` this is plain retraining on the model's own samples, the
-Wright-Fisher model of population genetics. Two other refit maps matter here: mixing with the
-uniform distribution (`RefitMixing.lean`) and the xeno tilt (`XenoCollapse.lean`).
+Wright-Fisher model of `Retraining.lean` (`refitStep_id`, `refitExpect_id`). Two other refit maps
+matter here: mixing with the uniform distribution (`RefitMixing.lean`) and the xeno tilt
+(`XenoCollapse.lean`).
 
 We do not build a measure on paths. One round acts on an observable `f` of the model by
 `(Q_F f)(p) = ∑_z P(z | p) f(F(p̂_z))`. The sum runs over the sample sequences
@@ -23,8 +23,9 @@ Markov.
 * `refitExpect_succ`: the Markov property, round `k + 1` is one draw and then `k` more rounds.
 * `refitExpect_mono`, `refitExpect_nonneg`: the operators are monotone and positive on
   observables of probability vectors.
-* `sampled_giniSimpson`: the refit to `m` samples multiplies the Gini-Simpson index
-  `GS(p) = 1 - ∑ᵢ pᵢ²` by `1 - 1/m` on average.
+* `refitStep_id`, `refitExpect_id`: with the identity refit map these are `retrainStep` and
+  `retrainExpect`, so the results of `Retraining.lean` apply, for instance `retrain_giniSimpson`:
+  one refit multiplies the expected Gini-Simpson index by `1 - 1/m`.
 -/
 
 namespace LeanInterp.BehaviorDynamics
@@ -61,27 +62,13 @@ theorem refitExpect_succ (F : (Fin n → ℝ) → Fin n → ℝ) (k : ℕ) (f : 
   rw [refitExpect, Function.iterate_succ_apply']
   rfl
 
-/-! ### Probability vectors -/
+/-- **With the identity refit map, one round is plain retraining**: `Q_id = retrainStep`. -/
+theorem refitStep_id (m : ℕ) : refitStep (n := n) id m = retrainStep m := rfl
 
-/-- Sample weights from a nonnegative vector are nonnegative. -/
-theorem sampleWeight_nonneg_of {p : Fin n → ℝ} (hp : ∀ i, 0 ≤ p i) (z : Fin m → Fin n) :
-    0 ≤ sampleWeight p z :=
-  prod_nonneg fun j _ => hp (z j)
+/-- **With the identity refit map, `k` rounds are plain retraining**: `Q_id^k = retrainExpect`. -/
+theorem refitExpect_id (m k : ℕ) : refitExpect (n := n) id m k = retrainExpect m k := rfl
 
-/-- **The refitted model is a probability vector**: the empirical frequencies of a nonempty
-sample are nonnegative and add up to `1`. -/
-theorem isProbabilityVector_sampledMessage (hm : 0 < m) (z : Fin m → Fin n) :
-    IsProbabilityVector (sampledMessage z) := by
-  have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
-  refine ⟨fun i => ?_, ?_⟩
-  · unfold sampledMessage
-    exact div_nonneg (sum_nonneg fun j _ => by split_ifs <;> norm_num) (Nat.cast_nonneg m)
-  · have hcount : ∀ j : Fin m, ∑ i : Fin n, (if z j = i then (1 : ℝ) else 0) = 1 := fun j => by
-      simp
-    simp only [sampledMessage, ← sum_div]
-    rw [sum_comm]
-    simp only [hcount, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-    exact div_self hmR
+/-! ### Monotonicity and positivity -/
 
 /-- **The operators are monotone.** Let `F` send probability vectors to probability vectors. If
 `f ≤ g` on probability vectors, then after `k` rounds the expected values keep the order. -/
@@ -95,7 +82,7 @@ theorem refitExpect_mono {F : (Fin n → ℝ) → Fin n → ℝ}
     intro p hp
     simp only [refitExpect_succ]
     exact sum_le_sum fun z _ => mul_le_mul_of_nonneg_left
-      (ih _ (hF _ (isProbabilityVector_sampledMessage hm z))) (sampleWeight_nonneg_of hp.1 z)
+      (ih _ (hF _ (sampledMessage_isProbabilityVector hm z))) (sampleWeight_nonneg hp.1 z)
 
 /-- **Expected values of a nonnegative observable are nonnegative.** Let `F` send probability
 vectors to probability vectors, and let `f ≥ 0` on probability vectors. -/
@@ -108,47 +95,7 @@ theorem refitExpect_nonneg {F : (Fin n → ℝ) → Fin n → ℝ}
   | succ k ih =>
     intro p hp
     rw [refitExpect_succ]
-    exact sum_nonneg fun z _ => mul_nonneg (sampleWeight_nonneg_of hp.1 z)
-      (ih _ (hF _ (isProbabilityVector_sampledMessage hm z)))
-
-/-! ### The refit to `m` samples loses diversity at the rate `1/m` -/
-
-/-- The Gini-Simpson index of `q`, split around a reference `p`:
-`∑ qᵢ² = ∑ (qᵢ - pᵢ)² + 2 ∑ pᵢ qᵢ - ∑ pᵢ²`. -/
-theorem giniSimpson_eq_around (p q : Fin n → ℝ) :
-    giniSimpson q =
-      1 - ∑ i, (q i - p i) ^ 2 - 2 * ∑ i, p i * q i + ∑ i, p i ^ 2 := by
-  have h : ∀ i, q i ^ 2 = (q i - p i) ^ 2 + 2 * (p i * q i) - p i ^ 2 := fun i => by ring
-  rw [giniSimpson, sum_congr rfl fun i _ => h i, sum_sub_distrib, sum_add_distrib, ← mul_sum]
-  ring
-
-/-- **One refit multiplies the expected Gini-Simpson index by `1 - 1/m`**:
-`E[GS(p̂)] = (1 - 1/m) GS(p)`. The refit is unbiased, `E[p̂] = p`, and its squared error is
-`GS(p)/m` (`sampled_sqError`). The loss of diversity is that squared error. -/
-theorem sampled_giniSimpson {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < m) :
-    ∑ z : Fin m → Fin n, sampleWeight p z * giniSimpson (sampledMessage z) =
-      (1 - 1 / m) * giniSimpson p := by
-  have htotal := sum_sampleWeight (b := m) hp
-  have herr := sampled_sqError (b := m) hp hm
-  have hcross : ∑ z : Fin m → Fin n, sampleWeight p z * ∑ i, p i * sampledMessage z i =
-      ∑ i, p i ^ 2 := by
-    simp only [mul_sum]
-    rw [sum_comm]
-    refine sum_congr rfl fun i _ => ?_
-    simp only [mul_left_comm (sampleWeight p _), ← mul_sum, sampled_mean hp hm i, sq]
-  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
-  calc ∑ z : Fin m → Fin n, sampleWeight p z * giniSimpson (sampledMessage z)
-      = ∑ z : Fin m → Fin n, (sampleWeight p z
-          - sampleWeight p z * ∑ i, (sampledMessage z i - p i) ^ 2
-          - 2 * (sampleWeight p z * ∑ i, p i * sampledMessage z i)
-          + sampleWeight p z * ∑ i, p i ^ 2) :=
-        sum_congr rfl fun z _ => by rw [giniSimpson_eq_around p]; ring
-    _ = 1 - (1 - ∑ i, p i ^ 2) / m - 2 * ∑ i, p i ^ 2 + ∑ i, p i ^ 2 := by
-        rw [sum_add_distrib, sum_sub_distrib, sum_sub_distrib, ← mul_sum, ← sum_mul, htotal,
-          herr, hcross, one_mul]
-    _ = (1 - 1 / m) * giniSimpson p := by
-        rw [giniSimpson]
-        field_simp
-        ring
+    exact sum_nonneg fun z _ => mul_nonneg (sampleWeight_nonneg hp.1 z)
+      (ih _ (hF _ (sampledMessage_isProbabilityVector hm z)))
 
 end LeanInterp.BehaviorDynamics

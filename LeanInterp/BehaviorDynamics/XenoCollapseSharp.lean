@@ -16,9 +16,9 @@ does not collapse. From the uniform model one round collapses with probability `
 
 * `xenoRefit_sample_cases`: after one round the model is collapsed or uniform.
 * `xenoSharp_survival`: the survival probability after `k` rounds is exactly `(7/8)^k`, which is
-  the bound `(1 - 2^{1-4})^k` of `tiltRefit_uncollapsed_le`.
+  the bound `(1 - 2^{1-4})^k` of `tiltRefit_notFixed_le`.
 * `tendsto_xenoSharp_expectedTime`: the expected time to collapse is exactly `8 = 2^{4-1}`, the
-  bound of `sum_tiltRefit_uncollapsed_le`.
+  bound of `sum_tiltRefit_notFixed_le`.
 -/
 
 namespace LeanInterp.BehaviorDynamics
@@ -119,10 +119,10 @@ theorem sampledMessage_four (z : Fin 4 → Fin 2) :
 /-- **After one round the model is collapsed or uniform.** With two names, four samples and
 `β = 2 ln 3`, the xeno refit of every sample is a point mass or `(1/2, 1/2)`. -/
 theorem xenoRefit_sample_cases (z : Fin 4 → Fin 2) :
-    IsCollapsed (xenoRefit twoNames recenterStrength (sampledMessage z)) ∨
+    IsPointMass (xenoRefit twoNames recenterStrength (sampledMessage z)) ∨
       xenoRefit twoNames recenterStrength (sampledMessage z) = halfModel := by
-  have hq := isProbabilityVector_sampledMessage (by norm_num) z
-  have hcol := tilt_isCollapsed_iff hq (strayReward twoNames (sampledMessage z)) recenterStrength
+  have hq := sampledMessage_isProbabilityVector (by norm_num) z
+  have hcol := tilt_isPointMass_iff hq (strayReward twoNames (sampledMessage z)) recenterStrength
   have hform := eq_of_first_share hq
   obtain ⟨c, hc, hval⟩ := sampledMessage_four z
   rw [hval] at hform
@@ -147,44 +147,44 @@ theorem xenoRefit_sample_cases (z : Fin 4 → Fin 2) :
     rw [hform]; norm_num
 
 /-- From a collapsed model the survival probability stays `0`. -/
-theorem refitExpect_uncollapsed_of_isCollapsed {F : (Fin n → ℝ) → Fin n → ℝ} {m : ℕ}
+theorem refitExpect_notFixed_of_isPointMass {F : (Fin n → ℝ) → Fin n → ℝ} {m : ℕ}
     (hm : 0 < m) (hF : ∀ q, IsProbabilityVector q → IsProbabilityVector (F q))
-    (hfix : ∀ q, IsProbabilityVector q → IsCollapsed q → IsCollapsed (F q)) (k : ℕ)
-    {p : Fin n → ℝ} (hp : IsProbabilityVector p) (h : IsCollapsed p) :
-    refitExpect F m k uncollapsed p = 0 := by
-  have hup := refit_uncollapsed_le hm hF hfix k hp
-  rw [uncollapsed_of_isCollapsed h, mul_zero] at hup
-  exact le_antisymm hup (refitExpect_nonneg hF hm k (fun q _ => (uncollapsed_mem q).1) p hp)
+    (hfix : ∀ q, IsProbabilityVector q → IsPointMass q → IsPointMass (F q)) (k : ℕ)
+    {p : Fin n → ℝ} (hp : IsProbabilityVector p) (h : IsPointMass p) :
+    refitExpect F m k notFixed p = 0 := by
+  have hup := refit_notFixed_le hm hF hfix k hp
+  rw [notFixed_of_isPointMass h, mul_zero] at hup
+  exact le_antisymm hup (refitExpect_nonneg hF hm k (fun q _ => (notFixed_mem_Icc q).1) p hp)
 
 /-- **The survival probability is exactly `(7/8)^k`.** Two names, four samples, `β = 2 ln 3`,
-uniform start. This attains the bound `(1 - 2^{1-4})^k` of `tiltRefit_uncollapsed_le`. -/
+uniform start. This attains the bound `(1 - 2^{1-4})^k` of `tiltRefit_notFixed_le`. -/
 theorem xenoSharp_survival (k : ℕ) :
-    refitExpect (xenoRefit twoNames recenterStrength) 4 k uncollapsed halfModel = (7 / 8) ^ k ∧
+    refitExpect (xenoRefit twoNames recenterStrength) 4 k notFixed halfModel = (7 / 8) ^ k ∧
       (1 : ℝ) - 1 / ((2 : ℕ) : ℝ) ^ (4 - 1) = 7 / 8 := by
   refine ⟨?_, by norm_num⟩
   have hF : ∀ q, IsProbabilityVector q →
       IsProbabilityVector (xenoRefit twoNames recenterStrength q) := fun _ hq =>
     tiltRefit_isProbabilityVector _ _ hq
-  have hfix : ∀ q, IsProbabilityVector q → IsCollapsed q →
-      IsCollapsed (xenoRefit twoNames recenterStrength q) := fun q hq =>
-    (tilt_isCollapsed_iff hq _ _).2
-  have hhalf : uncollapsed halfModel = 1 := by
-    refine uncollapsed_of_not ?_
+  have hfix : ∀ q, IsProbabilityVector q → IsPointMass q →
+      IsPointMass (xenoRefit twoNames recenterStrength q) := fun q hq =>
+    (tilt_isPointMass_iff hq _ _).2
+  have hhalf : notFixed halfModel = 1 := by
+    refine notFixed_of_not ?_
     rintro ⟨i, hi⟩
     fin_cases i <;> norm_num [halfModel] at hi
   induction k with
   | zero => simpa using hhalf
   | succ k ih =>
     have hpt : ∀ z : Fin 4 → Fin 2, refitExpect (xenoRefit twoNames recenterStrength) 4 k
-        uncollapsed (xenoRefit twoNames recenterStrength (sampledMessage z)) =
-        (7 / 8) ^ k * uncollapsed (xenoRefit twoNames recenterStrength (sampledMessage z)) :=
+        notFixed (xenoRefit twoNames recenterStrength (sampledMessage z)) =
+        (7 / 8) ^ k * notFixed (xenoRefit twoNames recenterStrength (sampledMessage z)) :=
       fun z => by
         rcases xenoRefit_sample_cases z with h | h
-        · rw [refitExpect_uncollapsed_of_isCollapsed (by norm_num) hF hfix k
-            (hF _ (isProbabilityVector_sampledMessage (by norm_num) z)) h,
-            uncollapsed_of_isCollapsed h, mul_zero]
+        · rw [refitExpect_notFixed_of_isPointMass (by norm_num) hF hfix k
+            (hF _ (sampledMessage_isProbabilityVector (by norm_num) z)) h,
+            notFixed_of_isPointMass h, mul_zero]
         · rw [h, ih, hhalf, mul_one]
-    have hone : refitStep (xenoRefit twoNames recenterStrength) 4 uncollapsed halfModel =
+    have hone : refitStep (xenoRefit twoNames recenterStrength) 4 notFixed halfModel =
         7 / 8 := by
       rw [xenoRefit, tiltRefit_collapse_one_round (by norm_num) _ _ halfModel_isProbabilityVector]
       norm_num [halfModel, Fin.sum_univ_two]
@@ -193,10 +193,10 @@ theorem xenoSharp_survival (k : ℕ) :
     rw [← refitStep, hone, pow_succ]
 
 /-- **The expected time to collapse is exactly `8 = 2^{4-1}`.** The partial sums
-`∑_{k<K} P(T > k)` tend to `8`, the bound of `sum_tiltRefit_uncollapsed_le`. -/
+`∑_{k<K} P(T > k)` tend to `8`, the bound of `sum_tiltRefit_notFixed_le`. -/
 theorem tendsto_xenoSharp_expectedTime :
     Tendsto (fun K => ∑ k ∈ range K,
-        refitExpect (xenoRefit twoNames recenterStrength) 4 k uncollapsed halfModel)
+        refitExpect (xenoRefit twoNames recenterStrength) 4 k notFixed halfModel)
       atTop (𝓝 8) := by
   have hsum := hasSum_geometric_of_lt_one (r := (7 / 8 : ℝ)) (by norm_num) (by norm_num)
   have h8 : (1 - (7 / 8 : ℝ))⁻¹ = 8 := by norm_num
