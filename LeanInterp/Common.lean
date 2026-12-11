@@ -5,6 +5,7 @@ import LeanInterp.Common.Information
 import LeanInterp.Common.Spectral
 import LeanInterp.Common.GraphLaplacian
 import LeanInterp.Common.LinearSCM
+import LeanInterp.Common.MDP
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -29,4 +30,7 @@ defined once. Files in `LeanInterp/Common/` import only Mathlib.
   coarsening along a map of vertices. Agrees with Mathlib's `SimpleGraph.lapMatrix`.
 * `LinearSCM`: linear structural causal models `x = A x + n`, their solutions, hard and soft
   interventions, and Stiefel matrices for linear abstraction maps.
+* `MDP`: finite Markov decision processes: policies, discounted value and Q functions, the Bellman
+  equations, the occupancy measure, and expected return as `⟨occupancy, reward⟩`.
+  `MDPDiscounted` holds the discounted-series analysis behind it.
 -/
