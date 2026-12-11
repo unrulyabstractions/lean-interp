@@ -1,5 +1,13 @@
 import LeanInterp.HallucinationRates.Basic
 import LeanInterp.HallucinationRates.AllInfinite
+import LeanInterp.HallucinationRates.TreeRateZero
+import LeanInterp.HallucinationRates.TreeAdversary
+import LeanInterp.HallucinationRates.TreeSanity
+import LeanInterp.HallucinationRates.NoRepetition
+import LeanInterp.HallucinationRates.KMCountable
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
 
 /-!
 # Hallucination rates in language generation
