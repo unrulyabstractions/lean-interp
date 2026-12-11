@@ -14,3 +14,4 @@ import LeanInterp.External
 import LeanInterp.ValueIterationOptics
 import LeanInterp.BayesianLenses
 import LeanInterp.GradientLearning
+import LeanInterp.CategoricalLyapunov
