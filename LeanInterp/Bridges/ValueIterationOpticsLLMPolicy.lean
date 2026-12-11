@@ -38,8 +38,9 @@ of the reward-free MDP `textMDP N 0`.
 2. `E[R]` is **not** a fixed point of the backup of `textMDP N R`. That backup sends `E[R]` to
    `E[R] + r_π`, where `r_π(x)` is the expected reward of one step from `x`. The two conventions
    differ at terminal texts: `E[R]` is `R(x)` there, while the MDP has value `0` there, because
-   the reward was already paid on arrival. The fixed point of the backup is the episodic value,
-   which is `E[R]` on non-terminal texts and `0` on terminal ones.
+   the reward was already paid on arrival. The episodic value, which is `E[R]` on non-terminal
+   texts and `0` on terminal ones, is a fixed point of the backup. It is not the only one: a
+   terminal text keeps any guess, since the chain stays there and pays nothing.
 3. The `n`-fold optic composite, `n ≥ N`, closed by `0` is the episodic value, so it is
    `E_{y ∼ π(- | x)}[R(y)]` at every non-terminal prompt `x`. The `n`-fold reward-free composite
    closed by `R` is `E[R]` at every text, terminal ones included.
@@ -54,7 +55,8 @@ Main declarations:
   **Equation 6 is the fixed-point equation of the reward-free backup**.
 * `costate_textBackupOptic_outputExpectation`, `textBackup_outputExpectation_sanity`: the backup
   with reward shifts `E[R]` by `r_π`, and on an example it really moves.
-* `costate_textBackupOptic_episodeValue`, `episodeValue_eq_ite`: the correct fixed point.
+* `costate_textBackupOptic_episodeValue`, `episodeValue_eq_ite`: the episodic value is a fixed
+  point.
 * `costate_pow_textBackupOptic_zero`, `costate_pow_textBackupOptic_eq_outputExpectation`,
   `costate_pow_rewardFreeBackupOptic`: **`N` rounds of value iteration compute `E[R]`**.
 * `textValueIteration_sanity`: three rounds on the uniform model give `1/9` for a non-constant
@@ -134,9 +136,11 @@ theorem episodeValue_eq_ite (x : Text A N) :
   · exact episodeValue_terminal p R hx
   · exact episodeValue_eq_outputExpectation p R x hx
 
-/-- **The correct fixed point.** Closing the backup optic of `textMDP N R` by the episodic value
-returns the episodic value. By `episodeValue_eq_ite`, this is `E[R]` with the terminal texts
-reset to `0`. -/
+/-- **The episodic value is a fixed point.** Closing the backup optic of `textMDP N R` by the
+episodic value returns the episodic value. By `episodeValue_eq_ite`, this is `E[R]` with the
+terminal texts reset to `0`. The fixed point is not unique: the backup leaves any guess unchanged
+at a terminal text. Value iteration from `0` picks the episodic value
+(`costate_pow_textBackupOptic_zero`). -/
 theorem costate_textBackupOptic_episodeValue :
     (backupOptic (textMDP N R) p.policy 1).costate ((textMDP N R).episodeValue p.policy)
       = (textMDP N R).episodeValue p.policy := by
@@ -249,5 +253,15 @@ theorem textValueIteration_sanity :
       0 (Text.root (by decide)) = 1 / 9 := by
   rw [costate_pow_textBackupOptic_zero _ _ le_rfl]
   exact llmPolicy_sanity
+
+/-- **Sanity: the reward-free composite.** On the uniform model on `Bool` with cutoff `3` and the
+reward `1[text = ⊥ †]`, the hypothesis `N ≤ n` of `costate_pow_rewardFreeBackupOptic` holds with
+`n = 4`, and four reward-free rounds closed by the reward give `E[R]` at the root. The two other
+results of this section apply to the same instance (`textValueIteration_sanity`). -/
+theorem rewardFreeValueIteration_sanity :
+    ((backupOptic (textMDP 3 fun _ => (0 : ℝ)) (LanguageModel.uniform Bool).policy 1).pow 4).costate
+        stopReward (Text.root (by decide))
+      = (LanguageModel.uniform Bool).outputExpectation stopReward (Text.root (by decide)) := by
+  rw [costate_pow_rewardFreeBackupOptic _ _ (by norm_num)]
 
 end TextMagnitude

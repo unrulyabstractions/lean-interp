@@ -504,6 +504,7 @@ All bridges are in `DStoch`.
 | The syntax category of a transformer equals that of another exactly when the logits agree up to a shift on every prompt `a` with `\|a\| + 2 ≤ N` | `syntaxCategory_eq_iff_logit_shift` | `EnrichedLanguageTransformer.lean` | proved |
 | The semantic hom between representables determines the logits up to those shifts | `logit_shift_of_representable_hom_eq` | `EnrichedLanguageTransformer.lean` | proved |
 | A logit change of at most `ε` changes a next-symbol probability by at most `e^{2ε}` | `softmax_le_exp_two_mul` | `EnrichedLanguageTransformer.lean` | proved (one step only; chains not proved) |
+
 ## Value iteration as optic composition, TorchLean and Bradley-Vigneaux
 
 `HS` is Hedges and Rodríguez Sakamoto, *Value Iteration is Optic Composition*
@@ -524,10 +525,11 @@ two are in `TextMagnitude`.
 | The `n`-fold backup composite closes to `bellmanPolicy^[n]`; the greedy composite closes to `bellmanMax^[n]` | `costate_pow_backupOptic_eq_iterate`, `costate_greedyChain_eq_iterate` | `ValueIterationOpticsTorchLean.lean` | proved |
 | Hence TorchLean's iterates converge to `V^p` and to `V*` (at `β = M.discount < 1`) | `tendsto_iterate_bellmanPolicy`, `tendsto_iterate_bellmanMax` | `ValueIterationOpticsTorchLean.lean` | proved |
 | Two-state `chainMDP`: composite = TorchLean iterate, one round gives `(0, 1)`, limit `(2/3, 4/3)` | `chain_torch_iterate` | `ValueIterationOpticsTorchLean.lean` | sanity check |
-| Where they differ: TorchLean's terminal pairs are not finite MDPs (already `terminal_not_finite`). They **are** optics: a transition optic whose backward slope is `0` at terminal pairs and `γ` elsewhere closes to TorchLean's `actionValue` at every pair | `TorchMDP.HasStochasticRows`, `rowKernel`, `terminalTransitionOptic`, `costate_terminalTransitionOptic` | `ValueIterationOpticsTorchLeanTerminal.lean` | proved, assuming the rows of non-terminal pairs are probability vectors (rows of terminal pairs are unconstrained; the forward pass uses a point mass there) |
+| Where they differ: TorchLean's terminal pairs are not finite MDPs (already `terminal_not_finite`). They **are** optics: a transition optic whose backward slope is `0` at terminal pairs and the discount `β` elsewhere closes to TorchLean's `actionValue` at every pair | `TorchMDP.HasStochasticRows`, `rowKernel`, `terminalTransitionOptic`, `costate_terminalTransitionOptic` | `ValueIterationOpticsTorchLeanTerminal.lean` | proved, assuming the rows of non-terminal pairs are probability vectors (rows of terminal pairs are unconstrained; the forward pass uses a point mass there) |
 | Its backup composites close to TorchLean's `bellmanPolicy^[n]` and, with greedy policies, `bellmanMax^[n]`, terminal pairs included | `terminalBackupOptic`, `costate_pow_terminalBackupOptic`, `terminalGreedyChain`, `costate_terminalGreedyChain` | `ValueIterationOpticsTorchLeanTerminal.lean` | proved, same hypothesis |
 | On a finite MDP the terminal-aware optic closes like HS's `λ` | `costate_terminalTransitionOptic_toTorchAt` | `ValueIterationOpticsTorchLeanTerminal.lean` | proved |
 | Chain with state `1` terminal: hypotheses hold; at `(1, 0)` with guess `1` the terminal-aware optic gives `1`, HS's `λ` on `chainMDP` gives `3/2` | `terminalChain`, `terminalChain_sanity` | `ValueIterationOpticsTorchLeanTerminal.lean` | sanity check |
+| Same chain: one terminal-aware backup of `s ↦ 1 - s` from `0`, and one greedy round, give `(0, 1)` | `terminalChain_iterate_sanity` | `ValueIterationOpticsTorchLeanTerminal.lean` | sanity check |
 
 ### HS optics on BV's text MDP (Equation 6)
 
@@ -537,10 +539,11 @@ two are in `TextMagnitude`.
 | BV's Equation 6, as `E_x[R] = ∑_c p(c given x) E_{xc}[R]`, says the output expectation `E[R]` is fixed by the state kernel, and so by the **reward-free** backup optic (of `textMDP N 0`), at every text | `stateKernel_mulVec_outputExpectation`, `costate_rewardFreeBackupOptic_outputExpectation` | `ValueIterationOpticsLLMPolicy.lean` | proved |
 | `E[R]` is **not** a fixed point of the backup of `textMDP N R`: the backup sends it to `E[R] + r_π`. The conventions differ at terminal texts (`E[R] = R(x)` there; the MDP pays `R` on arrival and values terminal texts at `0`) | `costate_textBackupOptic_outputExpectation`, `episodeValue_eq_ite` | `ValueIterationOpticsLLMPolicy.lean` | proved |
 | Uniform model on `Bool`, `N = 3`, `R = 1[text = ⊥ †]`: at `⊥` the backup gives `E_⊥[R] + 1/3` | `textBackup_outputExpectation_sanity` | `ValueIterationOpticsLLMPolicy.lean` | counterexample |
-| The correct fixed point of the backup with reward is the episodic value (`E[R]` off terminal texts, `0` on them) | `costate_textBackupOptic_episodeValue` | `ValueIterationOpticsLLMPolicy.lean` | proved |
+| The episodic value (`E[R]` off terminal texts, `0` on them) is a fixed point of the backup with reward; not the only one, since a terminal text keeps any guess | `costate_textBackupOptic_episodeValue` | `ValueIterationOpticsLLMPolicy.lean` | proved |
 | For `n ≥ N`, the `n`-fold composite closed by `0` is the episodic value, so it is `E_{y ∼ π(- given x)}[R(y)]` at every non-terminal prompt (and `0`, not `R(x)`, at terminal ones) | `costate_pow_textBackupOptic_zero`, `costate_pow_textBackupOptic_eq_outputExpectation` | `ValueIterationOpticsLLMPolicy.lean` | proved |
 | For `n ≥ N`, the `n`-fold reward-free composite closed by `R` is `E[R]` at every text | `costate_pow_rewardFreeBackupOptic` | `ValueIterationOpticsLLMPolicy.lean` | proved |
 | Uniform model on `Bool`, `N = 3`, `R = 1[text = ⊥ true †]`: three rounds from `0` give `1/9` at `⊥` | `textValueIteration_sanity` | `ValueIterationOpticsLLMPolicy.lean` | sanity check |
+| Same model, `R = 1[text = ⊥ †]`: four reward-free rounds closed by `R` give `E[R]` at `⊥` | `rewardFreeValueIteration_sanity` | `ValueIterationOpticsLLMPolicy.lean` | sanity check |
 
 ### Forward pass and BV's iterated channel
 

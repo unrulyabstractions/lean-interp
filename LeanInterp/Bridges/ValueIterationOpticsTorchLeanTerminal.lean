@@ -39,7 +39,8 @@ Main declarations:
 * `costate_pow_terminalBackupOptic`, `costate_terminalGreedyChain`: the `n`-fold composites close
   to TorchLean's iterated `bellmanPolicy` and `bellmanMax`.
 * `costate_terminalTransitionOptic_toTorchAt`: on a finite MDP the new optic closes like `λ`.
-* `terminalChain_sanity`: a two-state chain with one terminal state, where the slope matters.
+* `terminalChain_sanity`, `terminalChain_iterate_sanity`: a two-state chain with one terminal
+  state, where the slope matters.
 -/
 
 namespace LeanInterp.Bridges
@@ -222,5 +223,27 @@ theorem terminalChain_sanity :
   · rw [costate_transitionOptic]
     simp [chainMDP]
     norm_num
+
+/-- **Sanity: one round of value iteration with a terminal state.** On `terminalChain` with the
+switching policy `s ↦ 1 - s`, closing the terminal-aware backup optic once by `0` gives `(0, 1)`:
+state `1` is terminal and pays `1`. The greedy composite closes to TorchLean's `bellmanMax`, which
+from `0` also gives `(0, 1)`, since the reward does not depend on the action. -/
+theorem terminalChain_iterate_sanity :
+    ((terminalBackupOptic terminalChain terminalChain_hasStochasticRows
+        (deterministicPolicy fun s : Fin 2 => 1 - s)).pow 1).costate 0
+      = (fun s => if s = 1 then 1 else 0) ∧
+    (terminalGreedyChain terminalChain terminalChain_hasStochasticRows 0 1).costate 0
+      = (fun s => if s = 1 then 1 else 0) := by
+  -- From the guess `0`, every action earns just the reward of its state.
+  have reward_only (s : Fin 2) :
+      terminalChain.actionValue 0 s = fun _ => if s = 1 then 1 else 0 := by
+    funext a
+    fin_cases s <;> simp [TorchMDP.actionValue, TorchMDP.expectedNextValue, discountedBackup,
+      terminalChain, chainMDP]
+  rw [costate_pow_terminalBackupOptic, costate_terminalGreedyChain, Function.iterate_one,
+    Function.iterate_one]
+  refine ⟨funext fun s => ?_, funext fun s => ?_⟩
+  · simp only [TorchMDP.bellmanPolicy, reward_only]
+  · simp only [TorchMDP.bellmanMax, reward_only, sup'_const]
 
 end LeanInterp.Bridges
