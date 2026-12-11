@@ -1,4 +1,655 @@
-% Chapter: common. Placeholder until the chapter is written.
-\chapter{Common}\label{ch:common}
+% Chapter: common. The shared foundations in LeanInterp/Common/.
+\chapter{Shared foundations}\label{ch:common}
 
-This chapter is being written.
+% Shared macros of the foundations chapter. They belong in notation.tex; they are declared here
+% with \providecommand so that this chapter builds on its own and later chapters can use them.
+\providecommand{\tp}{^{\top}}                                   % transpose: V\tp
+\providecommand{\inner}[2]{\langle #1,\,#2\rangle}              % inner product
+\providecommand{\tr}{\operatorname{tr}}                         % trace
+\providecommand{\Lap}{L}                                        % combinatorial or sheaf Laplacian
+\providecommand{\NLap}{\mathcal{L}}                             % normalized Laplacian
+\providecommand{\Stiefel}[2]{\mathrm{St}(#1,#2)}                % matrices V in R^{l x h} with V^T V = I
+\providecommand{\nl}{\operatorname{nl}}                         % -ln : [0,1] -> [0,\infty]
+\providecommand{\reach}{\operatorname{reach}}                   % reachability probability under a channel
+\providecommand{\softmax}{\operatorname{softmax}}               % scores to a probability vector
+\providecommand{\Stream}{\mathcal{R}}                           % residual-stream vectors of a transformer
+\providecommand{\Disc}{\gamma}                                  % MDP discount factor
+\providecommand{\leans}[1]{\par\nopagebreak{\raggedleft\footnotesize\color{teal!60!black}\ttfamily\detokenize{#1}\par}}
+
+The papers of this companion study different objects, but they share a small set of mathematical
+tools. Each paper compares causal models, so it needs distributions, stochastic maps and linear
+models. Each asks how far apart two descriptions are, so it needs distances, entropies and
+divergences. Several study networks or sequential decisions, so they need graph Laplacians and
+Markov decision processes. The last group studies a language model, so it needs a precise object
+for a transformer. The difficulty is that a definition made twice drifts apart. The folder
+\leanname{LeanInterp/Common/} therefore defines each tool once, and every later chapter cites it.
+
+This chapter states every definition and result of that folder in ordinary notation. It fixes the
+notation that the other chapters reuse, and it ends with a table of that notation. We read it as
+the reference for the whole document, and we keep to its symbols in every later chapter.
+
+\paragraph{Conventions.}
+We write $\R$ for the reals and $\Rext$ for the extended nonnegative reals. A vector $p\colon S\to\R$
+on a finite set $S$ is a \textbf{probability vector} when $p(s)\ge 0$ and $\sum_s p(s)=1$. The
+transpose of a matrix $V$ is $V\tp$. For a finite type $S$, a vector in $\R^S$ is a function on $S$.
+Sums over an infinite index are written only where the Lean file uses them. The shared files import
+only Mathlib, so every statement below is self-contained.
+
+\section{Distributions and stochastic maps}\label{sec:common-dstoch}
+\leanfile{Common/DStoch.lean}\\
+\leanfile{Common/Expectation.lean}
+
+A causal model, a language model and a Markov chain all turn an input into a random output. We
+need one calculus for this that composes and runs in parallel. We contend that the Kleisli category
+of the probability monad is the right one.
+
+\begin{definition}[Distribution]
+A \textbf{distribution} on a set $S$ is a function $\mu\colon S\to[0,1]$ with $\sum_s\mu(s)=1$.
+We write $\Dist(S)$ for the set of distributions on $S$. A distribution has countable support.
+The \textbf{point distribution} $\delta_s$ puts mass $1$ on $s$. The \textbf{pushforward} of $\mu$
+along a function $g\colon S\to T$ is $g_\#\mu(t)=\sum_{g(s)=t}\mu(s)$.
+\end{definition}
+
+\begin{definition}[Stochastic map]\label{def:common-channel}
+A \textbf{stochastic map} (or channel, or Markov kernel) $f\colon X\kernel Y$ gives, for each
+$x\in X$, a distribution $f(\cdot\given x)\in\Dist(Y)$. The composite of $f\colon X\kernel Y$ and
+$g\colon Y\kernel Z$ is
+\[
+  (g\comp f)(z\given x)=\sum_{y}f(y\given x)\,g(z\given y).
+\]
+The identity $\id_X$ sends $x$ to $\delta_x$. The \textbf{product} $f\otimes g\colon X\times X'\kernel
+Y\times Y'$ of $f\colon X\kernel Y$ and $g\colon X'\kernel Y'$ runs the two maps independently,
+$(f\otimes g)(y,y'\given x,x')=f(y\given x)\,g(y'\given x')$. \textbf{Copying} sends $x$ to $(x,x)$
+and \textbf{discarding} sends every value to the single point of a one-point set $\{\ast\}$.
+We write $\DStoch$ for the resulting category of sets and stochastic maps.
+\leans{LeanInterp.DStoch}
+\end{definition}
+
+The composition rule is the Chapman--Kolmogorov equation, and in matrix form it is the product of
+stochastic matrices. The Lean file builds the structure by hand on Mathlib's \texttt{PMF}, so every
+equation of maps reduces to a law of the probability monad.
+
+\begin{theorem}[$\DStoch$ is a Markov category; Lorenz and Tull, Definition 2]
+$\DStoch$ is a symmetric monoidal category under $\otimes$ with unit $\{\ast\}$, copying and
+discarding make it a copy-discard category, and discarding the output of any map equals
+discarding its input, because every map returns a distribution of total mass one. So $\DStoch$
+is a Markov category. Its full subcategory on finite sets is $\cat{FStoch}$.
+\leans{LeanInterp.DStoch.instMarkov, LeanInterp.DStoch.comp_apply_apply, LeanInterp.DStoch.instCopyDiscard}
+\end{theorem}
+
+A function $g\colon X\to Y$ gives the stochastic map $x\mapsto\delta_{g(x)}$. A map from the
+one-point set is a distribution, and composing it with a map pushes the distribution through.
+
+\begin{theorem}[Deterministic maps, epimorphisms and states]
+A stochastic map is deterministic, meaning that copying its output equals running it on two copies
+of its input, exactly when it is a function (Lorenz and Tull, Example 3). The stochastic map of a
+function $t$ is an epimorphism exactly when $t$ is surjective. The maps $\{\ast\}\kernel X$ are
+exactly the distributions on $X$, and the composite of a state $\mu$ with a map $f$ is the
+distribution $\sum_x\mu(x)f(\cdot\given x)$. For a function channel the composite is the pushforward.
+\leans{LeanInterp.DStoch.deterministic_iff, LeanInterp.DStoch.epi_ofFun_iff, LeanInterp.DStoch.stateEquiv, LeanInterp.DStoch.ofPMF_comp, LeanInterp.DStoch.ofPMF_comp_ofFun}
+\end{theorem}
+
+\paragraph{Iterating a map.}
+For $k\colon X\kernel X$ the \textbf{iterate} $k^{n}$ runs $k$ a total of $n$ times, so $k^{0}=\id_X$
+and $k^{m+n}=k^{n}\comp k^{m}$. If $k$ is the kernel of a Markov chain, $k^{n}(y\given x)$ is the
+probability of being at $y$ after $n$ steps from $x$. The \textbf{reachability probability}
+$\reach_k(y\given x)=\sup_n k^{n}(y\given x)$ is the best probability of being at $y$ at some step.
+When a chain can visit $y$ at only one step count, as a language model visits a text only at the
+step equal to its length, this is the probability that the chain ever visits $y$.
+
+\begin{proposition}[Reachability is an enriched category]
+The reachability probabilities satisfy $\reach_k(x\given x)=1$, $\reach_k(y\given x)\le1$ and
+$\reach_k(y\given x)\,\reach_k(z\given y)\le\reach_k(z\given x)$. So $X$ with hom objects
+$\reach_k(y\given x)$ is a category enriched over $([0,1],\le,\cdot,1)$.
+\leans{LeanInterp.DStoch.reachProb_mul_le, LeanInterp.DStoch.iterate_add, LeanInterp.DStoch.reachProb_self, LeanInterp.DStoch.reachProb_le_one}
+\end{proposition}
+
+\paragraph{Coarse-graining a map.}
+Let $f\colon X\kernel Y$ and let $\tau\colon X\to X'$ and $\sigma\colon Y\to Y'$ be functions. We call
+$f$ \textbf{lumpable} along $(\tau,\sigma)$ when $\tau(x)=\tau(x')$ implies $\sigma_\#f(\cdot\given x)
+=\sigma_\#f(\cdot\given x')$. For a Markov chain with $Y=X$ and $\sigma=\tau$ this is strong
+lumpability.
+\leans{LeanInterp.DStoch.IsLumpable}
+
+\begin{theorem}[Coarse-grained maps]
+For surjective $\tau$ there is a map $h\colon X'\kernel Y'$ with $\sigma_\#\comp f=h\comp\tau_\#$
+exactly when $f$ is lumpable along $(\tau,\sigma)$. The map $h$ is unique, and $h(\cdot\given x')$
+is $\sigma_\#f(\cdot\given x)$ for any $x$ with $\tau(x)=x'$.
+\leans{LeanInterp.DStoch.exists_coarse_iff_isLumpable, LeanInterp.DStoch.coarse_unique}
+\end{theorem}
+
+\paragraph{Expectation.}
+The \textbf{expectation} of $f\colon S\to\R$ under $\mu\in\Dist(S)$ is $\E_\mu[f]=\sum_s\mu(s)f(s)$.
+Geiger et al. summarize similarity scores by it, and Zhu et al. average an outcome over the micro
+implementations of a stochastic intervention.
+\leans{LeanInterp.expectation}
+
+\begin{proposition}[Laws of expectation]
+On finite sets, $\E_\mu$ is additive in $f$, equals $c$ on the constant $c$, and equals $1$ on a
+function that is $1$ on the support of $\mu$. Under the uniform distribution on a finite set $T$
+it is the average $\tfrac1{|T|}\sum_{t\in T}f(t)$. For a two-stage experiment, drawing $a\sim\mu$
+and then $b\sim k(\cdot\given a)$, the expectation of $f(b)$ is
+$\E_{a\sim\mu}\,\E_{b\sim k(\cdot\given a)}[f(b)]$. In $\DStoch$ the two-stage experiment is the
+composite of the state $\mu$ with the map $k$.
+\leans{LeanInterp.expectation_bind, LeanInterp.expectation_add, LeanInterp.expectation_const, LeanInterp.expectation_eq_sum, LeanInterp.expectation_uniformPMF}
+\end{proposition}
+
+\section{Lawvere metrics}\label{sec:common-lawvere}
+\leanfile{Common/LawvereMetric.lean}
+
+A distance between explanations or between texts need not be symmetric. Going from $a$ to $b$ can
+cost less than going back. We therefore use the weakest notion of distance, which Lawvere
+identified with an enriched category.
+
+\begin{definition}[Lawvere metric]
+A \textbf{Lawvere metric} on a set $\alpha$ is a function $\dd\colon\alpha\times\alpha\to\Rext$ with
+$\dd(a,a)=0$ and $\dd(a,c)\le\dd(a,b)+\dd(b,c)$. It is \textbf{symmetric} if $\dd(a,b)=\dd(b,a)$,
+\textbf{separated} if $\dd(a,b)=0$ implies $a=b$, and \textbf{skeletal} if $\dd(a,b)=\dd(b,a)=0$
+implies $a=b$. A separated metric is skeletal.
+\leans{LeanInterp.LawvereMetric, LeanInterp.LawvereMetric.IsSymmetric, LeanInterp.LawvereMetric.IsSeparated, LeanInterp.LawvereMetric.IsSkeletal, LeanInterp.LawvereMetric.IsSeparated.isSkeletal}
+\end{definition}
+
+Equivalently, a Lawvere metric is a category enriched over $([0,\infty],\ge,+,0)$. The hom object
+from $a$ to $b$ is $\dd(a,b)$, the identity is the inequality $0\ge\dd(a,a)$, and composition is the
+triangle inequality. Mathlib has the symmetric case only.
+
+\begin{proposition}[Comparison with extended metrics]
+Every extended pseudometric space is a Lawvere metric space with $\dd=\mathrm{edist}$, symmetric,
+and separated when the space is an extended metric space. Conversely a symmetric Lawvere metric
+is an extended pseudometric, and a symmetric and separated one is an extended metric. The two
+passages are inverse to each other.
+\leans{LeanInterp.LawvereMetric.ofEMetric, LeanInterp.LawvereMetric.toPseudoEMetricSpace, LeanInterp.LawvereMetric.toEMetricSpace, LeanInterp.LawvereMetric.ofEMetric_toPseudoEMetricSpace, LeanInterp.LawvereMetric.toPseudoEMetricSpace_ofEMetric}
+\end{proposition}
+
+\paragraph{Operations on metrics.}
+The \textbf{reverse} $\dd^{\op}(a,b)=\dd(b,a)$ and the \textbf{symmetrization}
+$\dd^{\mathrm{sym}}(a,b)=\max(\dd(a,b),\dd(b,a))$ are Lawvere metrics. The symmetrization is the
+smallest symmetric metric above $\dd$, and it is separated whenever $\dd$ is skeletal. The
+\textbf{pullback} of a metric $\dd'$ on $\beta$ along $g\colon\alpha\to\beta$ is
+$(g^{*}\dd')(a,b)=\dd'(g(a),g(b))$. A map $f$ is \textbf{$L$-Lipschitz} from $\dd_1$ to $\dd_2$ when
+$\dd_2(f(a),f(b))\le L\,\dd_1(a,b)$. For two families $f,g\colon I\to\alpha$ the
+\textbf{supremum distance} is $\sup_i\dd(f(i),g(i))$.
+\leans{LeanInterp.LawvereMetric.reverse, LeanInterp.LawvereMetric.symmetrize, LeanInterp.LawvereMetric.symmetrize_isSeparated, LeanInterp.LawvereMetric.comap, LeanInterp.LawvereMetric.IsLipschitz, LeanInterp.LawvereMetric.supDist}
+
+\begin{proposition}[Supremum distance]
+The supremum distance is a Lawvere metric on families: it vanishes on $f,f$ and obeys the triangle
+inequality. It is at most $\epsilon$ exactly when every pointwise distance is. It does not grow
+when we restrict to fewer cases, an $L$-Lipschitz map stretches it by at most $L$, and pulling a
+metric back along $g$ before taking it equals taking it after applying $g$ to both families.
+\leans{LeanInterp.LawvereMetric.supDist_triangle, LeanInterp.LawvereMetric.supDist_le_iff, LeanInterp.LawvereMetric.supDist_comp_le, LeanInterp.LawvereMetric.supDist_map_le, LeanInterp.LawvereMetric.comap_supDist}
+\end{proposition}
+
+\begin{example}[A skeletal metric that is neither symmetric nor separated]
+On $\{\mathrm{false},\mathrm{true}\}$ set $\dd(\mathrm{false},\mathrm{true})=0$ and
+$\dd(\mathrm{true},\mathrm{false})=1$. This is a Lawvere metric. It is skeletal, it is not
+symmetric, and it is not separated, since $\mathrm{false}\neq\mathrm{true}$ lie at distance zero
+in one direction. Its symmetrization is separated.
+\leans{LeanInterp.boolOrderMetric_properties}
+\end{example}
+
+\paragraph{From probabilities to distances.}
+The \textbf{surprisal} $\nl(p)=-\ln p\in[0,\infty]$ sends $0$ to $\infty$ and $1$ to $0$. Its
+inverse is $e^{-d}$, with $e^{-\infty}=0$.
+\leans{LeanInterp.negLog}
+
+\begin{proposition}[$-\ln$ is a bijection]
+On $[0,1]$ the map $\nl$ is an order-reversing bijection onto $[0,\infty]$ with inverse $d\mapsto
+e^{-d}$. It turns products into sums, $\nl(pq)=\nl(p)+\nl(q)$. It reflects the order, so
+comparing surprisals is comparing probabilities. It is zero exactly at $p=1$.
+\leans{LeanInterp.negLogEquiv, LeanInterp.negLog_mul, LeanInterp.negLog_le_negLog, LeanInterp.le_of_negLog_le_negLog, LeanInterp.negLog_eq_zero_iff, LeanInterp.expNeg_negLog, LeanInterp.negLog_expNeg}
+\end{proposition}
+
+With this bijection a language model becomes a metric on texts, $\dd(x,y)=\nl(\cond{y}{x})$. This is
+the construction of Bradley and Vigneaux, and Rios-Sialer uses the same notion for the gap between
+explanations.
+
+\paragraph{The log-ratio distance.}
+The internal hom of $([0,1],\le,\cdot,1)$ is $[a,b]=b/a$ if $b<a$ and $[a,b]=1$ otherwise, the
+largest $c$ with $ac\le b$. Under $\nl$ it becomes a truncated difference,
+$-\ln[a,b]=\max(0,\ln a-\ln b)$ for $a,b>0$.
+\leans{LeanInterp.negLog_internalHom}
+
+\begin{definition}[Log-ratio distance]
+On functions $u,v\colon S\to\Rext$ the \textbf{log-ratio distance} is
+\[
+  \dd_{\ln}(u,v)=\sup_{z\in S}\,(v(z)\mathbin{\dot-}u(z)),
+\]
+with truncated subtraction. It is the largest log-ratio $\ln(h(z)/h'(z))$ of the $[0,1]$-valued
+functions $h=e^{-u}$ and $h'=e^{-v}$. It is a Lawvere metric on $S\to\Rext$.
+\leans{LeanInterp.logRatioDistance}
+\end{definition}
+
+\begin{theorem}[Enriched Yoneda lemma]
+For a Lawvere metric $\dd$ on $\alpha$ and points $a,b$,
+\[
+  \dd_{\ln}\bigl(\dd(a,\cdot),\,\dd(b,\cdot)\bigr)=\dd(b,a).
+\]
+So $a\mapsto\dd(a,\cdot)$ reverses distances and loses nothing. The proof takes $z=a$ for the lower
+bound and the triangle inequality for the upper bound.
+\leans{LeanInterp.LawvereMetric.logRatioDistance_yoneda, LeanInterp.logRatioDistance_dist}
+\end{theorem}
+
+\section{Entropies and divergences}\label{sec:common-information}
+\leanfile{Common/Information.lean}
+
+Every paper that measures how uncertain a distribution is, or how far two are apart, uses the same
+five quantities on a finite set of outcomes. We define them on probability vectors in nats.
+
+\begin{definition}[Probability vectors]
+A vector $p\colon A\to\R$ on a finite set $A$ is a \textbf{probability vector} when
+$p\ge0$ and $\sum_ap(a)=1$. Such a vector lives on a nonempty set, and each entry is at most $1$.
+The probability vectors on $A$ are exactly the distributions $\Dist(A)$ read in $\R$. The
+\textbf{uniform vector} is $u(a)=1/|A|$.
+\leans{LeanInterp.IsProbabilityVector, LeanInterp.isProbabilityVector_iff_exists_pmf, LeanInterp.IsProbabilityVector.toPMF, LeanInterp.uniformVector}
+\end{definition}
+
+\begin{definition}[Entropies]
+The \textbf{Shannon entropy} of $q$ is $\Shannon(q)=-\sum_aq(a)\ln q(a)$ with $0\ln0=0$. The
+\textbf{Tsallis entropy} of order $t$ is $\Tsallis{t}(q)=(1-\sum_aq(a)^t)/(t-1)$. At $t=1$ the
+formula divides by zero and Lean's convention makes it $0$. The limit $t\to1$ is Shannon entropy
+(proved in the chapter on text magnitude).
+\leans{LeanInterp.shannonEntropy, LeanInterp.tsallisEntropy, LeanInterp.sub_one_mul_tsallisEntropy}
+\end{definition}
+
+\begin{proposition}[Entropy facts]
+The Shannon entropy of a probability vector is nonnegative and at most $\ln|A|$. On two outcomes it
+is Mathlib's binary entropy, $\Shannon(p,1-p)=\mathrm{binEntropy}(p)$.
+\leans{LeanInterp.shannonEntropy_le_log_card, LeanInterp.shannonEntropy_nonneg, LeanInterp.shannonEntropy_two_eq_binEntropy}
+\end{proposition}
+
+\begin{definition}[Divergences]
+For vectors $p,q$ the \textbf{Kullback--Leibler divergence} is
+$\KL pq=\sum_ap(a)\ln\frac{p(a)}{q(a)}$, with terms at $p(a)=0$ equal to $0$. The formula is
+meant for $q>0$. Where $q(a)=0<p(a)$ the true value is $\infty$ and the formula gives a finite
+number, so every theorem assumes $q>0$. The \textbf{Jensen--Shannon divergence} is
+$\JS pq=\sum_k\bigl[\tfrac12\varphi(p_k)+\tfrac12\varphi(q_k)-\varphi(\tfrac{p_k+q_k}2)\bigr]$ with
+$\varphi(s)=s\ln s$. The \textbf{total variation distance} is $\TV pq=\tfrac12\sum_a|p(a)-q(a)|$.
+\leans{LeanInterp.klDiv, LeanInterp.jsDivergence, LeanInterp.totalVariationDist}
+\end{definition}
+
+\begin{theorem}[Gibbs' inequality]
+If $p\ge0$, $q>0$ and $p$, $q$ have the same total mass, then $\KL pq=\sum_aq(a)\,\mathrm{klFun}(p(a)/q(a))$
+with $\mathrm{klFun}(x)=x\ln x+1-x$. So $\KL pq\ge0$, with equality exactly when $p=q$.
+\leans{LeanInterp.klDiv_nonneg, LeanInterp.klDiv_eq_sum_klFun, LeanInterp.klDiv_eq_zero_iff, LeanInterp.klDiv_self}
+\end{theorem}
+
+\begin{proposition}[KL to the uniform vector]
+For a probability vector $q$ on $n$ outcomes, $\KL qu=\ln n-\Shannon(q)$. This is Gibbs' inequality
+against $u$, and it gives the bound $\Shannon(q)\le\ln n$.
+\leans{LeanInterp.klDiv_uniform}
+\end{proposition}
+
+\begin{counterexample}[KL has no triangle inequality]
+Take the distributions $p=(1,0)$, $q=(\tfrac12,\tfrac12)$ and $r=(\tfrac14,\tfrac34)$ on two
+outcomes. Then $\KL pq=\ln2$ and $\KL qr=\tfrac12\ln\tfrac43$, while $\KL pr=\ln4$. So
+$\KL pq+\KL qr<\KL pr$.
+\leans{LeanInterp.klDiv_not_triangle}
+\end{counterexample}
+
+\begin{theorem}[Jensen--Shannon and total variation]
+On nonnegative vectors $\JS pq\ge0$, with equality exactly when $p=q$, by strict convexity of
+$s\mapsto s\ln s$. It is symmetric. With the midpoint $m=(p+q)/2$,
+\[
+  \JS pq=\Shannon(m)-\tfrac12\bigl(\Shannon(p)+\Shannon(q)\bigr)=\tfrac12\bigl(\KL pm+\KL qm\bigr).
+\]
+The mixture is more uncertain than the average of its parts, and $\JS pq$ is the gap. Total variation
+is nonnegative, symmetric, zero exactly on equal vectors, and obeys the triangle inequality, so it
+is a metric. That $\sqrt{\JS pq}$ is a metric is proved in the chapter on wanderings.
+\leans{LeanInterp.jsDivergence_eq_shannonEntropy, LeanInterp.jsDivergence_nonneg, LeanInterp.jsDivergence_eq_zero_iff, LeanInterp.jsDivergence_comm, LeanInterp.jsDivergence_eq_klDiv_midpoint, LeanInterp.totalVariationDist_triangle, LeanInterp.totalVariationDist_eq_zero_iff, LeanInterp.totalVariationDist_comm, LeanInterp.totalVariationDist_nonneg}
+\end{theorem}
+
+\section{Eigenvalues of symmetric operators}\label{sec:common-spectral}
+\leanfile{Common/Spectral.lean}
+
+The spectral facts behind interlacing and graph distances do not depend on any paper, so they sit in
+the shared folder. Let $T$ be a symmetric operator on an $n$-dimensional real inner product space.
+We list its eigenvalues in decreasing order, $\lambda_0\ge\dots\ge\lambda_{n-1}$, with an
+orthonormal eigenbasis $b_0,\dots,b_{n-1}$. Mathlib has no Courant--Fischer theorem, so we prove
+the counting argument that interlacing needs.
+
+\begin{proposition}[Quadratic form and Rayleigh bounds]
+The quadratic form is $\inner x{Tx}=\sum_i\lambda_i\inner{b_i}x^2$ and the squared norm is
+$\|x\|^2=\sum_i\inner{b_i}x^2$. On the span of the eigenvectors $b_i$ with $i\in s$, which has
+dimension $|s|$, the form is at most $c\|x\|^2$ if $\lambda_i\le c$ for all $i\in s$, and at least
+$c\|x\|^2$ if $\lambda_i\ge c$ for all $i\in s$.
+\leans{LinearMap.IsSymmetric.inner_apply_self_eq_sum, LinearMap.IsSymmetric.norm_sq_eq_sum, LinearMap.IsSymmetric.eigenSpan, LinearMap.IsSymmetric.finrank_eigenSpan, LinearMap.IsSymmetric.inner_apply_self_le, LinearMap.IsSymmetric.le_inner_apply_self}
+\end{proposition}
+
+\begin{theorem}[Cauchy interlacing]\label{thm:common-interlacing}
+Let $T$ act on an $n$-dimensional space $E$ and $S$ on an $m$-dimensional space $F$. Let
+$J\colon F\to E$ keep norms and quadratic forms, $\inner{Jy}{TJy}=\inner y{Sy}$. Then for every
+$j<m$,
+\[
+  \lambda_{j+n-m}(T)\;\le\;\lambda_j(S)\;\le\;\lambda_j(T).
+\]
+For matrices, let $V\in\Stiefel{n}{m}$, that is $V\tp V=I$, and let $C$ be symmetric. The
+eigenvalues of $V\tp CV$ interlace those of $C$ in the same way. The proof finds, for two index sets
+whose sizes add to more than $n$, a nonzero vector in both eigenspans, and applies the Rayleigh
+bounds.
+\leans{LinearMap.IsSymmetric.eigenvalues_le_of_compression, LinearMap.IsSymmetric.eigenvalues_le_of_compression', LinearMap.IsSymmetric.exists_common_vector, Submodule.exists_mem_inf_ne_zero}
+{\raggedleft\footnotesize\color{teal!60!black}\ttfamily Matrix.IsHermitian.eigenvalues\textsubscript{0}\_compression\_le, Matrix.IsHermitian.le\_eigenvalues\textsubscript{0}\_compression\par}
+\end{theorem}
+
+\begin{proposition}[Spectrum as a multiset]
+The roots of the characteristic polynomial of a real symmetric $n\times n$ matrix are its $n$
+eigenvalues, counted with multiplicity. A real number is a root exactly when it is an eigenvalue.
+If $cI-A$ is positive semidefinite, every eigenvalue of $A$ is at most $c$. If $A-cI$ is positive
+semidefinite, every eigenvalue is at least $c$.
+\leans{Matrix.IsHermitian.roots_charpoly_eq_map_eigenvalues, Matrix.IsHermitian.card_roots_charpoly, Matrix.IsHermitian.mem_roots_charpoly_iff, Matrix.IsHermitian.eigenvalues_le_of_posSemidef_sub, Matrix.IsHermitian.le_eigenvalues_of_posSemidef_sub}
+\end{proposition}
+
+\section{Weighted graphs and Laplacians}\label{sec:common-laplacian}
+\leanfile{Common/GraphLaplacian.lean}
+
+A network assigns a number to every pair of nodes, and a Laplacian measures how a function on the
+nodes varies along the edges. Two chapters use the two standard normalizations, so the folder
+proves how they relate.
+
+\begin{definition}[Weighted graph and Laplacian]
+A \textbf{weighted graph} on a finite vertex set $V$ is a symmetric matrix $W\colon V\times V\to
+\R_{\ge0}$. A weight $0$ means no edge, and a positive diagonal entry is a loop. The
+\textbf{degree} is $d(v)=\sum_wW(v,w)$. The \textbf{support graph} joins $v\ne w$ when
+$W(v,w)\ne0$. The \textbf{combinatorial Laplacian} is $\Lap=D-W$ with $D=\mathrm{diag}(d)$. The
+\textbf{normalized Laplacian} is $\NLap=I-D^{-1/2}WD^{-1/2}$, where $D^{-1/2}$ is $0$ at a vertex of
+degree $0$, so $\NLap$ is the identity there.
+\leans{WeightedGraph, WeightedGraph.degree, WeightedGraph.support, WeightedGraph.laplacian, WeightedGraph.normalizedLaplacian}
+\end{definition}
+
+\begin{theorem}[The combinatorial Laplacian]\label{thm:common-laplacian}
+For $x\in\R^V$,
+\[
+  (\Lap x)(v)=\sum_wW(v,w)\,(x(v)-x(w)),\qquad x\tp\Lap x=\tfrac12\sum_{v,w}W(v,w)\,(x(v)-x(w))^2.
+\]
+So $\Lap$ is symmetric and positive semidefinite. We have $\Lap x=0$ exactly when $x$ takes the
+same value at the two ends of every edge of positive weight, that is, when $x$ is constant on each
+connected component of the support graph. So $\dim\ker\Lap$ is the number of connected components.
+\leans{WeightedGraph.dotProduct_laplacian_mulVec, WeightedGraph.laplacian_mulVec_apply, WeightedGraph.isHermitian_laplacian, WeightedGraph.posSemidef_laplacian, WeightedGraph.laplacian_mulVec_eq_zero_iff, WeightedGraph.laplacian_mulVec_eq_zero_iff_reachable, WeightedGraph.finrank_ker_laplacian}
+\end{theorem}
+
+\begin{theorem}[The normalized Laplacian]\label{thm:common-normalized}
+Let $J=\mathrm{diag}(\ind{d(v)=0})$ be the indicator of the isolated vertices. Then
+\[
+  D^{-1/2}\Lap D^{-1/2}=\NLap-J,
+\]
+so the two normalizations agree exactly when no vertex is isolated. The normalized Laplacian is
+symmetric and positive semidefinite. With the signless Laplacian $D+W$ we have
+$2I-\NLap=D^{-1/2}(D+W)D^{-1/2}+J$, which is positive semidefinite, so every eigenvalue of $\NLap$
+lies in $[0,2]$. Scaling every weight by $c>0$ keeps $\NLap$ and the isolated vertices.
+\leans{WeightedGraph.invSqrtDegree_mul_laplacian_mul_invSqrtDegree, WeightedGraph.normalizedLaplacian_eq, WeightedGraph.posSemidef_normalizedLaplacian, WeightedGraph.signlessLaplacian, WeightedGraph.two_sub_normalizedLaplacian, WeightedGraph.posSemidef_two_sub_normalizedLaplacian, WeightedGraph.eigenvalues_normalizedLaplacian_mem_Icc, WeightedGraph.normalizedLaplacian_eq_of_weight_eq_mul}
+\end{theorem}
+
+The chapter on wanderings uses $\NLap$, in the convention of Gu, Hua and Liu. The chapter on
+abstraction networks uses $D^{-1/2}\Lap D^{-1/2}$ (Equation 37 of D'Acunto et al.). The identity
+above is their dictionary.
+
+\begin{proposition}[Agreement with Mathlib]
+A simple graph is a weighted graph with weights $0$ and $1$. Its combinatorial Laplacian is
+Mathlib's \texttt{SimpleGraph.lapMatrix}, its degree is the number of neighbours, and its support
+is the graph itself.
+\leans{SimpleGraph.toWeightedGraph, WeightedGraph.laplacian_toWeightedGraph, WeightedGraph.degree_toWeightedGraph, WeightedGraph.support_toWeightedGraph}
+\end{proposition}
+
+\begin{theorem}[Coarsening]
+For a map of vertices $f\colon V\to U$ let $B$ be the $0/1$ matrix with $B(x,a)=1$ when $f(x)=a$.
+The \textbf{coarsening} has weights $W'=B\tp WB$, which add up the weight between the fibres. Its
+degrees add up the degrees of each fibre, and its Laplacian is $\Lap'=B\tp\Lap B$.
+\leans{WeightedGraph.laplacian_coarsen, WeightedGraph.coarsen, WeightedGraph.coarsen_weight_apply, WeightedGraph.degree_coarsen}
+\end{theorem}
+
+\section{Linear causal models}\label{sec:common-scm}
+\leanfile{Common/LinearSCM.lean}
+
+Zhu et al. aggregate a linear causal model with a linear map, and D'Acunto et al. abstract linear
+Gaussian models with a matrix $V\tp$. Both use the same model and the same matrices.
+
+\begin{definition}[Linear structural causal model]
+A \textbf{linear structural causal model} on a module $V$ over a ring $K$ is a linear
+\textbf{coefficient map} $A\colon V\to V$. Its structural equation is $x=Ax+n$. For a noise $n$,
+a state $x$ is a \textbf{solution} when $x=Ax+n$. The \textbf{mechanism} is $x\mapsto Ax+n$.
+\leans{LeanInterp.LinearSCM, LeanInterp.LinearSCM.mechanism, LeanInterp.LinearSCM.IsSolution}
+\end{definition}
+
+\begin{proposition}[Solutions]
+A state $x$ solves the model for the noise $n$ exactly when $(I-A)x=n$. Every state is a solution
+for the noise $(I-A)x$. The model has exactly one solution for every noise exactly when $I-A$ is
+a bijection, and the solution is then $(I-A)^{-1}n$. A shift $x\mapsto x+\delta$ after the
+mechanism is the equation for the noise $n+\delta$.
+\leans{LeanInterp.LinearSCM.existsUnique_isSolution_iff, LeanInterp.LinearSCM.isSolution_iff, LeanInterp.LinearSCM.solutionMap, LeanInterp.LinearSCM.eq_solutionMap, LeanInterp.LinearSCM.isSolution_shift_iff}
+\end{proposition}
+
+\paragraph{Interventions.}
+In coordinates $V=K^\iota$, a \textbf{hard intervention} with syntax $s\colon\iota\to\mathrm{Option}\,K$
+fixes variable $i$ to $c$ when $s(i)=\mathrm{some}\,c$. As a linear model it zeroes the rows of $A$ for
+the fixed variables and uses the noise that carries the fixed values. A \textbf{soft intervention}
+gives some variables a new linear mechanism and keeps their additive noise.
+\leans{LeanInterp.LinearSCM.hard, LeanInterp.LinearSCM.hardNoise, LeanInterp.LinearSCM.soft}
+
+\begin{theorem}[Hard interventions]
+A state solves the intervened model with the intervened noise exactly when $x_i=c$ on each fixed
+variable $i$ and $x_i=(Ax+n)_i$ on each free one. For a soft intervention, the mechanism of a
+targeted variable $i$ is its new linear mechanism applied to $x$, plus $n_i$.
+\leans{LeanInterp.LinearSCM.isSolution_hard_iff, LeanInterp.LinearSCM.hard_mechanism, LeanInterp.LinearSCM.soft_mechanism}
+\end{theorem}
+
+\begin{definition}[Commuting abstraction map]
+A linear map $P\colon V\to W$ \textbf{commutes} with models $A$ on $V$ and $\bar A$ on $W$ when
+$PA=\bar AP$.
+\leans{LeanInterp.LinearSCM.Commutes}
+\end{definition}
+
+\begin{theorem}[Abstraction maps]\label{thm:common-commutes}
+If $P$ commutes with $A$ and $\bar A$, then $P(Ax+n)=\bar A(Px)+Pn$, so $P$ sends solutions with
+noise $n$ to solutions with noise $Pn$. The converse holds: if $P$ sends every solution to a
+solution with noise $Pn$, then $P$ commutes. If both models are uniquely solvable, then solving
+commutes with abstracting, $P(I-A)^{-1}=(I-\bar A)^{-1}P$, also in matrix form. The identity
+commutes with a model and itself, and commuting maps compose.
+\leans{LeanInterp.LinearSCM.commutes_iff_isSolution, LeanInterp.LinearSCM.Commutes.mechanism, LeanInterp.LinearSCM.Commutes.isSolution, LeanInterp.LinearSCM.Commutes.identityMinus, LeanInterp.LinearSCM.Commutes.solutionMap, LeanInterp.LinearSCM.commutes_ofMatrix_iff, LeanInterp.LinearSCM.mul_inv_eq_of_commutes, LeanInterp.LinearSCM.commutes_id, LeanInterp.LinearSCM.Commutes.comp}
+\end{theorem}
+
+\begin{definition}[Stiefel matrix]
+A real matrix $V\in\R^{\ell\times h}$ lies in $\Stiefel{\ell}{h}$ when its columns are orthonormal,
+$V\tp V=I_h$. Read as an embedding of $h$ high-level variables into $\ell$ low-level ones, it says
+that abstracting an embedded state with $V\tp$ gives the state back.
+\leans{LeanInterp.IsStiefel}
+\end{definition}
+
+\begin{proposition}[Stiefel matrices]
+For $V\in\Stiefel{\ell}{h}$ we have $V\tp(Vy)=y$, the embedding $y\mapsto Vy$ is injective, the
+abstraction $V\tp$ is onto, $V$ keeps Euclidean lengths, and $h\le\ell$. The identity is Stiefel and
+products are Stiefel: if $V_1\in\Stiefel{\ell}{m}$ and $V_2\in\Stiefel{m}{h}$, then
+$V_1V_2\in\Stiefel{\ell}{h}$.
+\leans{LeanInterp.IsStiefel.transpose_mulVec_mulVec, LeanInterp.IsStiefel.mulVec_injective, LeanInterp.IsStiefel.transpose_mulVec_surjective, LeanInterp.IsStiefel.mul, LeanInterp.IsStiefel.one, LeanInterp.IsStiefel.le, LeanInterp.IsStiefel.norm_toEuclideanLin}
+\end{proposition}
+
+\section{Markov decision processes}\label{sec:common-mdp}
+\leanfile{Common/MDP.lean}\\
+\leanfile{Common/MDPDiscounted.lean}\\
+\leanfile{Common/MDPEpisodic.lean}
+
+A Markov decision process is a sequential decision problem. The reinforcement-learning chapters and
+the chapter on reward hacking use one finite version, written with real vectors.
+
+\begin{definition}[Finite MDP, policy]\label{def:common-mdp}
+A \textbf{finite MDP} has finite sets $\States$ of states and $\Actions$ of actions, a transition
+probability $P(s'\given s,a)$, a reward $r(s,a)$ and a discount $\Disc\in[0,1)$. A \textbf{stationary
+policy} gives a distribution $\cond as$ on $\Actions$ for each state $s$. (A language model is a
+policy, which is why we reuse the symbol $\pi$.) A policy induces the \textbf{state kernel}
+$K_\pi(s,s')=\sum_a\cond as\,P(s'\given s,a)$, a row-stochastic matrix, and the \textbf{expected
+one-step reward} $r_\pi(s)=\sum_a\cond as\,r(s,a)$.
+\leans{LeanInterp.FiniteMDP, LeanInterp.StationaryPolicy, LeanInterp.FiniteMDP.stateKernel, LeanInterp.FiniteMDP.stateReward, LeanInterp.FiniteMDP.stateKernel_mem}
+\end{definition}
+
+\paragraph{Discounted sums.}
+For a row-stochastic matrix $K$, a vector $v$ and $\Disc\in[0,1)$ the \textbf{discounted sum} is
+$\sum_{t\ge0}\Disc^tK^tv$. Entry $s$ is the expected discounted reward collected from $s$ by the chain
+$K$ with reward $v$. A step of $K$ never increases a bound on the entries of $v$.
+\leans{LeanInterp.discountedSum}
+
+\begin{theorem}[Discounted sums]\label{thm:common-discounted}
+If $|v(s)|\le B$ for all $s$, the series converges, since its $t$-th term is bounded by $\Disc^tB$. Its
+sum $w$ solves the fixed-point equation $w=v+\Disc Kw$, and this is the only solution. The
+fixed-point equation also follows from convergence alone, with no bound $\Disc<1$. In particular, if
+the chain is absorbed, $K^Tv=0$ for some $T$, then the series is finite for every $\Disc$.
+\leans{LeanInterp.summable_discounted_term, LeanInterp.discountedSum_eq, LeanInterp.discountedSum_eq_of_summable, LeanInterp.eq_discountedSum_of_fixedPoint, LeanInterp.summable_of_pow_mulVec_eq_zero, LeanInterp.abs_pow_mulVec_le}
+\end{theorem}
+
+\begin{definition}[Value, action value, occupancy]
+The \textbf{state value} is $\Val^\pi(s)=\sum_t\Disc^t(K_\pi^tr_\pi)(s)$, the expected discounted
+return from $s$ under $\pi$. The \textbf{action value} is
+$\Qf^\pi(s,a)=r(s,a)+\Disc\sum_{s'}P(s'\given s,a)\Val^\pi(s')$. For a start distribution $\mu$ the
+\textbf{state distribution at time $t$} is $\mu K_\pi^t$, the \textbf{occupancy measure} is
+$\occ^\pi(s,a)=\cond as\sum_t\Disc^t(\mu K_\pi^t)(s)$, and the \textbf{expected return} is
+$\sum_s\mu(s)\Val^\pi(s)$.
+\leans{LeanInterp.FiniteMDP.value, LeanInterp.FiniteMDP.qValue, LeanInterp.FiniteMDP.stateDistribution, LeanInterp.FiniteMDP.occupancy, LeanInterp.FiniteMDP.expectedReturn}
+\end{definition}
+
+\begin{theorem}[Bellman equations]\label{thm:common-bellman}
+$\Val^\pi=r_\pi+\Disc K_\pi\Val^\pi$. The value is the policy's average of the action values,
+$\Val^\pi(s)=\sum_a\cond as\,\Qf^\pi(s,a)$, and the action value satisfies
+\[
+  \Qf^\pi(s,a)=r(s,a)+\Disc\sum_{s'}P(s'\given s,a)\sum_{a'}\cond{a'}{s'}\,\Qf^\pi(s',a').
+\]
+A vector $w$ with $w(s)=\sum_a\cond as\bigl(r(s,a)+\Disc\sum_{s'}P(s'\given s,a)w(s')\bigr)$ equals
+$\Val^\pi$. One step of another policy $\pi'$ against $\Qf^\pi$ earns
+$\sum_a\pi'(a\given s)\Qf^\pi(s,a)=r_{\pi'}(s)+\Disc(K_{\pi'}\Val^\pi)(s)$.
+\leans{LeanInterp.FiniteMDP.value_eq_reward_add_next, LeanInterp.FiniteMDP.value_eq_sum_qValue, LeanInterp.FiniteMDP.qValue_eq_reward_add_next, LeanInterp.FiniteMDP.eq_value_of_bellman, LeanInterp.FiniteMDP.sum_policy_qValue}
+\end{theorem}
+
+\begin{theorem}[Occupancy and expected return]\label{thm:common-occupancy}
+The state distributions are probability vectors, the occupancy is nonnegative, and its total mass is
+$1/(1-\Disc)$. The expected return is the pairing of the occupancy with the reward,
+\[
+  \sum_s\mu(s)\Val^\pi(s)=\sum_{s,a}\occ^\pi(s,a)\,r(s,a).
+\]
+This turns a sequential problem into one that is linear in $\occ^\pi$. The proof moves the
+start-weighted discounted sum onto the visit counts $\sum_t\Disc^t(\mu K_\pi^t)(s)$.
+\leans{LeanInterp.FiniteMDP.expectedReturn_eq_occupancy_dot_reward, LeanInterp.FiniteMDP.occupancy_total, LeanInterp.FiniteMDP.occupancy_nonneg, LeanInterp.FiniteMDP.sum_start_mul_discountedSum, LeanInterp.FiniteMDP.isProbabilityVector_stateDistribution, LeanInterp.FiniteMDP.summable_visits}
+\end{theorem}
+
+\begin{example}[A two-state chain]
+Let $\States=\Actions=\{0,1\}$, let the action be the next state, $P(s'\given s,a)=\ind{s'=a}$, and
+let standing in state $1$ pay $1$ and in state $0$ pay nothing. Let $\Disc=\tfrac12$ and let $\pi$ always
+move to the other state. The Bellman equations $\Val_0=\Disc\Val_1$ and $\Val_1=1+\Disc\Val_0$ give
+$\Val^\pi(0)=\tfrac23$ and $\Val^\pi(1)=\tfrac43$. Starting at $0$, the expected return is $\tfrac23$,
+the total occupancy is $2$, and $\langle\occ^\pi,r\rangle=\tfrac23$.
+\leans{LeanInterp.chainMDP_value, LeanInterp.chainMDP_expectedReturn}
+\end{example}
+
+\paragraph{Episodic values.}
+Text generation has no discount. The model writes until it ends or reaches a length cutoff, so every
+episode is finite. The \textbf{episodic value} is $\Val(s)=\sum_t(K_\pi^tr_\pi)(s)$, defined inside the
+same MDP and ignoring its discount. The \textbf{episodic action value} is
+$\Qf(s,a)=r(s,a)+\sum_{s'}P(s'\given s,a)\Val(s')$.
+\leans{LeanInterp.FiniteMDP.episodeValue, LeanInterp.FiniteMDP.episodeQValue}
+
+\begin{theorem}[Episodic Bellman equations]
+If the policy is absorbed, $K_\pi^Tr_\pi=0$ for some $T$, the series for $\Val$ has finitely many
+nonzero terms. Then $\Val=r_\pi+K_\pi\Val$ and $\Val(s)=\sum_a\cond as\,\Qf(s,a)$. One step of the
+policy's chain acts on a vector $w$ by $s\mapsto\sum_a\cond as\sum_{s'}P(s'\given s,a)w(s')$.
+\leans{LeanInterp.FiniteMDP.episodeValue_eq_reward_add_next, LeanInterp.FiniteMDP.summable_episode_of_absorbed, LeanInterp.FiniteMDP.episodeValue_eq_sum_episodeQValue, LeanInterp.FiniteMDP.stateKernel_mulVec}
+\end{theorem}
+
+\section{A transformer as a residual stream}\label{sec:common-lm}
+\leanfile{Common/LanguageModel.lean}
+
+Mechanistic interpretability reads a transformer as a \textbf{residual stream}. Every token position
+carries a vector. The input layer writes the token's embedding into it. Each layer reads the stream
+at the positions up to the current one, computes an update, and adds it to the stream at the current
+position. At the end an additive unembedding turns the stream at the last position into one score
+per next symbol, and a softmax turns the scores into a distribution. We define the smallest abstract
+object with this shape. It leaves the layer computation open, so attention, MLPs and normalization
+are all instances.
+
+\begin{definition}[Softmax]
+For scores $z\colon S\to\R$ on a finite nonempty set $S$ the \textbf{softmax} is
+$\softmax(z)(c)=e^{z(c)}/\sum_{c'}e^{z(c')}$.
+\leans{LeanInterp.softmax}
+\end{definition}
+
+\begin{proposition}[Softmax]
+Softmax is a probability vector. Adding scores $u$ multiplies the odds of $c$ over $c'$ by
+$e^{u(c)-u(c')}$, because the normalizing constants cancel.
+\leans{LeanInterp.sum_softmax, LeanInterp.softmax_nonneg, LeanInterp.softmax_add_mul}
+\end{proposition}
+
+\begin{definition}[Residual-stream model]\label{def:common-residual}
+Fix a finite alphabet $A$ of tokens and an additive commutative monoid $\Stream$ of stream vectors.
+A \textbf{residual-stream model} $\mathsf{ResidualLM}(A,\Stream)$ consists of a number $L$ of layers,
+a vector $b\in\Stream$ written for the start symbol $\bot$, an embedding $e\colon A\to\Stream$, layers
+$f_l\colon\Stream^{*}\to\Stream$ for $l<L$, and an additive unembedding
+$U\colon\Stream\to\R^{A\cup\{\dagger\}}$. The next symbol ranges over $A\cup\{\dagger\}$, where
+$\dagger$ is the end symbol of Bradley and Vigneaux. A layer maps the prefix of the stream, from
+position $0$ to the current position, to the vector it writes there.
+\leans{LeanInterp.ResidualLM}
+\end{definition}
+
+For a prompt $x=x_1\cdots x_n\in\Texts$ the \textbf{input stream} is $s^{(0)}_0=b$, $s^{(0)}_i=e(x_i)$
+for $1\le i\le n$, and $s^{(0)}_i=0$ beyond the prompt. The \textbf{stream after $l+1$ layers} adds the
+write of layer $l$ at every position,
+\[
+  s^{(l+1)}_i=s^{(l)}_i+w_{l,i},\qquad w_{l,i}=f_l\bigl(s^{(l)}_0,\dots,s^{(l)}_i\bigr)\ \text{for }l<L,
+\]
+and layers past $L$ write $0$. The \textbf{logits} of the prompt are $z(x)=U\,s^{(L)}_n$, the
+unembedding of the final stream at the last position, and the \textbf{next-symbol distribution} is
+$\cond cx=\softmax(z(x))(c)$ for $c\in A\cup\{\dagger\}$.
+\leans{LeanInterp.ResidualLM.inputStream, LeanInterp.ResidualLM.stage, LeanInterp.ResidualLM.write, LeanInterp.ResidualLM.logits, LeanInterp.ResidualLM.nextProb}
+
+\begin{theorem}[Causal masking]\label{thm:common-causal}
+If two input streams agree at the positions $\le i$, then their streams after any number of layers
+agree at position $i$. So no layer reads a later position.
+\leans{LeanInterp.ResidualLM.stage_congr, LeanInterp.ResidualLM.stage_succ}
+\end{theorem}
+
+\begin{theorem}[Next-symbol distribution]
+For every prompt, $\cond cx\ge0$ and $\sum_{c\in A\cup\{\dagger\}}\cond cx=1$.
+\leans{LeanInterp.ResidualLM.sum_nextProb, LeanInterp.ResidualLM.nextProb_nonneg}
+\end{theorem}
+
+\begin{theorem}[Logits are a sum of writes]\label{thm:common-attribution}
+After $l$ layers the stream is the input plus the writes of layers $0,\dots,l-1$, so
+\[
+  z(x)=U\bigl(s^{(0)}_n\bigr)+\sum_{l<L}U\bigl(w_{l,n}\bigr).
+\]
+Each term is the direct contribution of one layer. The terms are not independent, since later layers
+read earlier writes. This is the decomposition behind attribution graphs.
+\leans{LeanInterp.ResidualLM.logits_eq_sum_writes, LeanInterp.ResidualLM.stage_eq_sum_writes}
+\end{theorem}
+
+The bridges of the last part relate this object to the language model of Bradley and Vigneaux, the
+causal models of Geiger et al., the explanations of Rios-Sialer, the models of Lorenz and Tull and
+the interventions of Zhu et al.
+
+\section{Notation used in later chapters}\label{sec:common-notation}
+
+\Cref{tab:common-notation} lists the symbols that two or more chapters share. A chapter that needs
+another symbol defines it at its start. We therefore commit to these meanings throughout.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Meaning & Section \\
+\midrule
+$\Dist(S)$, $\delta_s$ & distributions on $S$, point distribution & \ref{sec:common-dstoch} \\
+$f\colon X\kernel Y$, $g\comp f$, $f\otimes g$ & stochastic map, composite, product & \ref{sec:common-dstoch} \\
+$\DStoch$ & category of sets and stochastic maps & \ref{sec:common-dstoch} \\
+$\E_\mu[f]$ & expectation under $\mu$ & \ref{sec:common-dstoch} \\
+$\dd(a,b)$ & Lawvere distance from $a$ to $b$ & \ref{sec:common-lawvere} \\
+$\nl(p)=-\ln p$ & surprisal, $[0,1]\to[0,\infty]$ & \ref{sec:common-lawvere} \\
+$\Shannon(p)$, $\Tsallis{t}(p)$ & Shannon and Tsallis entropy & \ref{sec:common-information} \\
+$\KL pq$, $\JS pq$, $\TV pq$ & Kullback--Leibler, Jensen--Shannon, total variation & \ref{sec:common-information} \\
+$\Lap$, $\NLap$ & combinatorial and normalized Laplacian & \ref{sec:common-laplacian} \\
+$\Stiefel{\ell}{h}$ & matrices $V\in\R^{\ell\times h}$ with $V\tp V=I$ & \ref{sec:common-scm} \\
+$x=Ax+n$ & linear structural causal model & \ref{sec:common-scm} \\
+$\States$, $\Actions$, $\Disc$ & states, actions, discount & \ref{sec:common-mdp} \\
+$\cond as$ & policy; next-symbol probability of a language model & \ref{sec:common-mdp}, \ref{sec:common-lm} \\
+$\Val^\pi$, $\Qf^\pi$, $\occ^\pi$ & value, action value, occupancy measure & \ref{sec:common-mdp} \\
+$\Tokens$, $\Texts$ & token alphabet, finite texts & \ref{sec:common-lm} \\
+$\Stream$, $s^{(l)}_i$, $w_{l,i}$ & stream vectors, stream, layer write & \ref{sec:common-lm} \\
+$\softmax$ & scores to a probability vector & \ref{sec:common-lm} \\
+\bottomrule
+\end{tabular}
+\caption{Shared notation. The macros live in \texttt{notation.tex}.}
+\label{tab:common-notation}
+\end{table}

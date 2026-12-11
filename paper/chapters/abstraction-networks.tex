@@ -1,4 +1,949 @@
-% Chapter: abstraction-networks. Placeholder until the chapter is written.
-\chapter{Abstraction networks}\label{ch:abstraction-networks}
+% Chapter: abstraction-networks. D'Acunto, Di Lorenzo and Barbarossa, Networks of Causal Abstractions.
+\chapter{Networks of causal abstractions}\label{ch:abstraction-networks}
 
-This chapter is being written.
+% Shared macros of the foundations chapter. They belong in notation.tex; they are declared here
+% with \providecommand so that this chapter builds on its own and later chapters can use them.
+\providecommand{\tp}{^{\top}}                                   % transpose: V\tp
+\providecommand{\inner}[2]{\langle #1,\,#2\rangle}              % inner product
+\providecommand{\tr}{\operatorname{tr}}                         % trace
+\providecommand{\Lap}{L}                                        % combinatorial or sheaf Laplacian
+\providecommand{\NLap}{\mathcal{L}}                             % normalized Laplacian
+\providecommand{\Stiefel}[2]{\mathrm{St}(#1,#2)}                % matrices V in R^{l x h} with V^T V = I
+\providecommand{\nl}{\operatorname{nl}}                         % -ln : [0,1] -> [0,\infty]
+\providecommand{\reach}{\operatorname{reach}}                   % reachability probability under a channel
+\providecommand{\softmax}{\operatorname{softmax}}               % scores to a probability vector
+\providecommand{\Stream}{\mathcal{R}}                           % residual-stream vectors of a transformer
+\providecommand{\Disc}{\gamma}                                  % MDP discount factor
+\providecommand{\leans}[1]{\par\nopagebreak{\raggedleft\footnotesize\color{teal!60!black}\ttfamily\detokenize{#1}\par}}
+
+\providecommand{\fine}{\mathrm{fine}}      % the finer end of an edge
+\providecommand{\coarse}{\mathrm{coarse}}  % the coarser end of an edge
+\providecommand{\Gauss}{\mathcal{N}}       % a Gaussian law
+\providecommand{\Cov}{\Sigma}              % a covariance matrix
+\providecommand{\CK}{\chi}                 % causal knowledge of an agent (a measure)
+
+D'Acunto, Di Lorenzo and Barbarossa study a network of agents. Each agent holds a causal model of
+the same world at its own resolution. One agent may track every variable, and another may track a
+few combinations of them. An edge joins a finer agent to a coarser agent that abstracts it. The
+paper asks when the agents agree, how the agreement is measured, how causal knowledge flows along
+the edges until the agents agree, and how the edges can be learned. The difficulty is that
+agreement is a property of the whole network. Two paths from one agent to another must give the same
+translation, and the claims about this are easy to state and delicate to prove.
+
+The paper answers with three ideas. A \textbf{constructive linear causal abstraction} compresses
+a linear Gaussian model by a matrix with orthonormal columns. A \textbf{network sheaf} attaches a
+vector space to every agent and a translation to every edge, and its \textbf{Laplacian} measures
+disagreement. A \textbf{diffusion} lets the agents average what their neighbours tell them. This chapter
+states the definitions and every result of the formalization in the folder
+\leanname{LeanInterp/AbstractionNetworks/}. It reads the paper at two levels. At the
+\textbf{vector level} we work with means in $\R^{d_i}$ and with the linear sheaf Laplacian. At the
+\textbf{measure level} we work with causal knowledge itself, a probability measure at each agent,
+mixed by convex combinations. The paper states Theorems 19 and 20 at the measure level and proves
+them through the vector level. We keep the two apart, because some statements hold at one level and
+fail at the other. We therefore mark each result with its level, and the last section lists the places
+where the paper's statements are false or need an added hypothesis.
+
+\paragraph{Notation.}
+Agent $i$ has $d_i$ variables, and its states form $\R^{d_i}$. An edge $e$ joins a \textbf{fine}
+agent $\fine(e)=i$ to a \textbf{coarse} agent $\coarse(e)=j$ with $d_j\le d_i$. It carries an
+\textbf{embedding} $V_e\in\R^{d_i\times d_j}$, and its transpose $V_e\tp$ is the abstraction. We
+write $\Stiefel{\ell}{h}$ for the matrices with orthonormal columns (\cref{ch:common}). The
+Laplacians of \cref{sec:common-laplacian} and the linear models of \cref{sec:common-scm} are the
+shared tools of this chapter.
+
+\section{Gaussian mixtures}\label{sec:an-gm}
+\leanfile{AbstractionNetworks/GaussianMixture.lean}
+
+The paper describes the causal knowledge of an agent by a Gaussian mixture (Section 4, Equation 3).
+Everything it proves about mixtures goes through two numbers per mixture, the mean and the
+covariance. We therefore describe a mixture by its parameters and do not build the Gaussian
+measures.
+
+\begin{definition}[Gaussian mixture, Equations 3 to 5]
+A \textbf{Gaussian mixture} in $\R^d$ with $S$ components consists of weights $w\in\Delta^S$ in the
+probability simplex, component means $\mu_s\in\R^d$ and positive semidefinite covariances
+$\Cov_s\in\R^{d\times d}$. A sample draws a component $s$ with probability $w_s$ and then a sample
+from $\Gauss(\mu_s,\Cov_s)$. The \textbf{mixture mean} and \textbf{mixture covariance} are
+\[
+  \mu=\sum_sw_s\mu_s,\qquad
+  \Cov=\sum_sw_s\bigl(\Cov_s+(\mu_s-\mu)(\mu_s-\mu)\tp\bigr).
+\]
+\leans{AbstractionNetworks.GaussianMixture, AbstractionNetworks.GaussianMixture.mean, AbstractionNetworks.GaussianMixture.covariance}
+\end{definition}
+
+\begin{proposition}\label{prop:an-cov-psd}
+The mixture covariance is positive semidefinite.
+\leans{AbstractionNetworks.GaussianMixture.covariance_posSemidef}
+\end{proposition}
+
+A linear map $V\colon\R^d\to\R^h$ pushes a mixture forward component by component. The weights stay,
+the means become $V\mu_s$ and the covariances $V\Cov_sV\tp$ (Section 6.1, after Equation 11).
+
+\begin{proposition}[Equation 78]\label{prop:an-eq78}
+The mean and covariance of the pushforward are $V\mu$ and $V\Cov V\tp$. Pushing forward along $A$ and
+then $B$ is pushing forward along $BA$, and the identity does nothing.
+\leans{AbstractionNetworks.GaussianMixture.covariance_map, AbstractionNetworks.GaussianMixture.map, AbstractionNetworks.GaussianMixture.mean_map, AbstractionNetworks.GaussianMixture.map_map, AbstractionNetworks.GaussianMixture.map_one}
+\end{proposition}
+
+\section{Mixture causal models}\label{sec:an-mcm}
+\leanfile{AbstractionNetworks/MCM.lean}
+
+A mixture causal model (Section 3) is a structural causal model whose mechanisms are switched by
+hidden activation variables. Once the switches are fixed, it is an ordinary acyclic model.
+
+\begin{definition}[Mixture causal model, Definition 1]\label{def:an-mcm}
+A \textbf{mixture causal model} (MCM) has endogenous variables $X_0,\dots,X_{n-1}$ with value types
+$\Vals(X_i)$ and one exogenous noise variable $Z_i$ for each. A global activation variable $W$ takes one of $w$
+values with distribution $(w_r)$ and selects a causal graph $D_r$, which is acyclic. Local activation
+variables $L_1,\dots,L_u$ with $k_j$ values and distributions $\upsilon_j$ select a version of the
+mechanism of each endogenous variable, through a surjective map $X\to L$. The structural assignment
+$f_{r,i,h}$ of $X_i$ reads only its parents in $D_r$. A \textbf{configuration} is a pair $(r,h)$ of a
+graph and a value of every local variable. Its probability is $p_{r,h}=w_r\prod_j\upsilon_{j,h_j}$,
+which builds the joint independence of the activation variables into the encoding.
+\leans{AbstractionNetworks.MixtureCausalModel, AbstractionNetworks.MixtureCausalModel.activationLaw, AbstractionNetworks.MixtureCausalModel.sum_activationWeight}
+\end{definition}
+
+For a configuration and a noise value the assignments form a causal model in the sense of Geiger et
+al., recursive along $D_r$. Its unique solution expresses the endogenous variables through the noise
+alone. We call it the \textbf{mixing function} $M_{r,h}$.
+
+\begin{proposition}[Equation 6]\label{prop:an-mixing}
+The mixing function solves the structural equations of its configuration, $X_i=f_{r,i,h_j}(P_i,Z_i)$,
+and is the only solution.
+\leans{AbstractionNetworks.MixtureCausalModel.mixingFunction_spec, AbstractionNetworks.MixtureCausalModel.configModel, AbstractionNetworks.MixtureCausalModel.configModel_isRecursiveFor, AbstractionNetworks.MixtureCausalModel.mixingFunction, AbstractionNetworks.MixtureCausalModel.eq_mixingFunction}
+\end{proposition}
+
+\begin{definition}[Endogenous law, Equation 9]
+For a noise distribution $\zeta$ the \textbf{endogenous law} is the convex combination
+$\sum_{r,h}p_{r,h}\,(M_{r,h})_\#\zeta$ of the pushforwards of $\zeta$ along the mixing functions. It is a
+probability distribution when $\zeta$ is one and every mixing function is measurable.
+\leans{AbstractionNetworks.MixtureCausalModel.endogenousLaw, AbstractionNetworks.MixtureCausalModel.endogenousLaw_isProbability}
+\end{definition}
+
+\paragraph{The category of MCMs.}
+The paper reads an MCM as a functor into the category $\cat{CSprob}$ of convex spaces of probability
+distributions. An object is a measurable space, standing for the convex space of probability
+measures on it. For $\lambda\in[0,1]$ the \textbf{convex combination} is
+$\mathrm{cc}_\lambda(P,Q)=\lambda P+(1-\lambda)Q$ (Equation 7). A morphism is a map between probability
+measures that commutes with every $\mathrm{cc}_\lambda$. We drop the measurability the paper also asks of
+morphisms, which no result uses.
+\leans{AbstractionNetworks.CSprob, AbstractionNetworks.ProbabilityMeasure.cc, AbstractionNetworks.AffineProbMap}
+
+\begin{definition}[Categorical MCM, Definitions 2 and 4]
+A \textbf{mixture family} is a finite family of measurable mixing functions $U\to V$ with probability
+weights (Remark 3). It gives an affine map $P(U)\to P(V)$ that sends $\zeta$ to the convex combination
+of its pushforwards. This map commutes with $\mathrm{cc}_\lambda$. The \textbf{categorical MCM}
+(Definition 2) is the functor from the index category $\{I\to I'\}$ to $\cat{CSprob}$ that sends the
+arrow to this map. An MCM in the sense of Definition 1 gives one in the sense of Definition 2 when
+its mixing functions are measurable, and both give the same endogenous law. The \textbf{category of
+MCMs} (Definition 4) is the functor category. Its morphisms are natural transformations, so for a
+morphism $\eta$ the square $F(0\to1)\comp\eta_1\!=\!\eta_0\comp G(0\to1)$ commutes (Equation 10).
+\leans{AbstractionNetworks.MixtureFamily.toFunctor, AbstractionNetworks.MixtureFamily, AbstractionNetworks.MixtureFamily.pushMixture, AbstractionNetworks.MixtureFamily.pushMixture_cc, AbstractionNetworks.MixtureFamily.toHom, AbstractionNetworks.MixtureCausalModel.toMixtureFamily_pushMixture, AbstractionNetworks.MCMCategory, AbstractionNetworks.MCMCategory.square}
+\end{definition}
+
+A structural causal model is an MCM with one configuration, and its map is the plain pushforward of
+the noise (\leanname{AbstractionNetworks.MixtureFamily.ofSCM}). In the discrete case a mixture family is a
+channel of the Markov category $\DStoch$ (\cref{sec:common-dstoch}).
+
+\begin{proposition}[Equation 9 in $\DStoch$]\label{prop:an-mcm-dstoch}
+Feeding a discrete noise distribution $\zeta$ into the channel of a mixture family gives the
+$p$-weighted mixture of the pushforwards of $\zeta$ along the mixing functions. In $\DStoch$ a convex
+combination with weights $p$ is a bind.
+\leans{AbstractionNetworks.MixtureFamily.bind_channel, AbstractionNetworks.MixtureFamily.channel}
+\end{proposition}
+
+\section{Constructive linear causal abstraction}\label{sec:an-clca}
+\leanfile{AbstractionNetworks/CLCA.lean}\\
+\leanfile{AbstractionNetworks/Interlacing.lean}
+
+A CLCA compresses a model with $\ell$ variables into one with $h$ variables in two steps. A
+partition sends each low-level variable to the cell of exactly one high-level variable. Then a
+matrix $V\tp\in\R^{h\times\ell}$ reads each high-level value as a combination of the values in its
+cell.
+
+\begin{definition}[CLCA, Section 4 and Equation 1]\label{def:an-clca}
+A \textbf{constructive linear causal abstraction} (CLCA) from $\ell$ to $h$ variables is a surjective
+\textbf{cell} map $c\colon[\ell]\to[h]$ and an \textbf{embedding} $V\in\R^{\ell\times h}$ whose entry
+$V_{ij}$ can be nonzero only when $c(i)=j$. The \textbf{structure matrix} $B\in\{0,1\}^{\ell\times h}$
+has $B_{ij}=1$ exactly when $c(i)=j$. The \textbf{abstraction} on values is $x\mapsto V\tp x$, so
+$(V\tp x)_j=\sum_{c(i)=j}V_{ij}x_i$. The \textbf{semantic embedding principle} (SEP) asks that
+$V\in\Stiefel{\ell}{h}$, that is $V\tp V=I$: embedding a high-level state and abstracting it back gives
+the state.
+\leans{AbstractionNetworks.CLCA, AbstractionNetworks.CLCA.structureMatrix, AbstractionNetworks.CLCA.abstract, AbstractionNetworks.CLCA.abstract_apply, AbstractionNetworks.IsStiefel}
+\end{definition}
+
+\begin{lemma}[Composition, Lemma 6 and Equation 60]\label{lem:an-comp}
+A CLCA from $\ell$ to $m$ variables followed by a CLCA from $m$ to $h$ variables is a CLCA from
+$\ell$ to $h$. Its partition is the composite partition and its embedding is $V_1V_2$, so its
+abstraction is $V_2\tp V_1\tp$. The structure matrix of the composite is $B_1B_2$. If both embeddings
+satisfy SEP, so does the composite.
+\leans{AbstractionNetworks.CLCA.comp, AbstractionNetworks.CLCA.comp_abstract, AbstractionNetworks.CLCA.comp_structure, AbstractionNetworks.CLCA.comp_isStiefel}
+\end{lemma}
+
+On causal knowledge a CLCA acts by pushforward. The CLCA \textbf{abstracts} the low-level mixture
+$\CK_\ell$ to the high-level mixture $\CK_h$ when the two have the same weights and each component of
+$\CK_h$ is the image of the matching component of $\CK_\ell$ under $V\tp$ (Equation 11).
+\leans{AbstractionNetworks.CLCA.AbstractsMixture}
+
+\begin{proposition}\label{prop:an-abstracts}
+If a CLCA abstracts $\CK_\ell$ to $\CK_h$, then $\Cov_h=V\tp\Cov_\ell V$ (Equation 78). Abstractions of
+mixtures compose along composite CLCAs, which is Lemma 6 on causal knowledge.
+\leans{AbstractionNetworks.CLCA.AbstractsMixture.covariance_eq, AbstractionNetworks.CLCA.AbstractsMixture.comp}
+\end{proposition}
+
+\begin{lemma}[Lemma 22]\label{lem:an-22}
+If $\Cov_i=V\Cov_jV\tp$ with $V\in\Stiefel{d_i}{d_j}$, then $\Cov_i$ and $\Cov_j$ have the same nonzero
+eigenvalues with multiplicity. We state it as the identity of characteristic polynomials
+$X^{d_j}\chi_{\Cov_i}=X^{d_i}\chi_{\Cov_j}$.
+\leans{AbstractionNetworks.charpoly_conj_stiefel}
+\end{lemma}
+
+\begin{theorem}[Cauchy interlacing and Corollary 24]\label{thm:an-cor24}
+Let $C\in\R^{\ell\times\ell}$ be symmetric and $V\in\Stiefel{\ell}{h}$. In decreasing order the
+eigenvalues $\kappa_j$ of $V\tp CV$ satisfy $\lambda_{j+\ell-h}\le\kappa_j\le\lambda_j$ for $j<h$, where
+$\lambda$ are the eigenvalues of $C$ (Equations 2 and 31). So if a CLCA with SEP abstracts the
+mixture $\CK_\ell$ to $\CK_h$, the eigenvalues of the two mixture covariances interlace
+(Corollary 24). The proof of interlacing is the Courant--Fischer counting argument of
+\hyperref[thm:common-interlacing]{Theorem~\ref*{thm:common-interlacing}}, specialized to Stiefel matrices. Corollary 24 follows from it and
+\hyperref[prop:an-abstracts]{Proposition~\ref*{prop:an-abstracts}}.
+\leans{AbstractionNetworks.corollary24, AbstractionNetworks.cauchyInterlacing, AbstractionNetworks.CauchyInterlacing, AbstractionNetworks.Interlace, AbstractionNetworks.Corollary24Statement, AbstractionNetworks.corollary24_of_cauchyInterlacing, AbstractionNetworks.sortedEigenvalues}
+\end{theorem}
+
+Remark 5 of the paper describes possible generalizations and is not formalized.
+
+\section{Network sheaves and the causal abstraction network}\label{sec:an-sheaf}
+\leanfile{AbstractionNetworks/NetworkSheaf.lean}\\
+\leanfile{AbstractionNetworks/CAN.lean}
+
+We now join agents into a network. A network sheaf puts a vector space on every node and every edge,
+and a linear translation from each end of an edge to the edge. Think of the node space, the
+\textbf{stalk}, as the agent's private language, and of an edge as a shared meeting point.
+
+\begin{definition}[Network sheaf, Definition 12]
+A \textbf{network sheaf} on a network with nodes $N$ and oriented edges $E$, each with a head and a
+tail, gives each node $v$ a stalk $\R^{d_v}$, each edge $e$ a stalk $\R^{d_e}$, and each end of an edge
+a linear \textbf{restriction map} from the node stalk to the edge stalk. A \textbf{0-cochain} $x$ picks
+one vector $x_v$ at every node. The \textbf{coboundary} $\delta$ records the disagreement on every edge,
+$(\delta x)_e=F_{\mathrm{head}(e)}x_{\mathrm{head}(e)}-F_{\mathrm{tail}(e)}x_{\mathrm{tail}(e)}$. A
+\textbf{global section} is a 0-cochain with $\delta x=0$. The \textbf{sheaf Laplacian} is
+$\Lap=\delta\tp\delta$. We give the space of 0-cochains the inner product $\sum_v\inner{x_v}{y_v}$.
+\leans{AbstractionNetworks.NetworkSheaf, AbstractionNetworks.NetworkSheaf.coboundary, AbstractionNetworks.NetworkSheaf.globalSections, AbstractionNetworks.NetworkSheaf.laplacian}
+\end{definition}
+
+\begin{theorem}[The sheaf Laplacian, Equations 16 and 63]\label{thm:an-sheaf-laplacian}
+A 0-cochain is a global section exactly when the two restriction maps agree on every edge. The
+Laplacian is symmetric and positive semidefinite, and its quadratic form is the total disagreement
+\[
+  \inner x{\Lap x}=\|\delta x\|^2=\sum_e\bigl\|F_{\mathrm{head}(e)}x_{\mathrm{head}(e)}-F_{\mathrm{tail}(e)}x_{\mathrm{tail}(e)}\bigr\|^2.
+\]
+So $\ker\Lap=\ker\delta$ is the space of global sections, and every eigenvalue of $\Lap$ is nonnegative.
+So $\dim\ker\Lap$ is the multiplicity of the eigenvalue $0$, and a nonzero global section exists
+exactly when $0$ is an eigenvalue. In operator form $\Lap=BB\tp$: each edge $e$ adds
+$F_{\mathrm{head}}\tp(\delta x)_e$ at its head and subtracts $F_{\mathrm{tail}}\tp(\delta x)_e$ at its
+tail.
+\leans{AbstractionNetworks.NetworkSheaf.ker_laplacian, AbstractionNetworks.NetworkSheaf.mem_globalSections_iff, AbstractionNetworks.NetworkSheaf.laplacian_isSymmetric, AbstractionNetworks.NetworkSheaf.inner_laplacian_self, AbstractionNetworks.NetworkSheaf.inner_laplacian_self_eq_sum, AbstractionNetworks.NetworkSheaf.eigenvalues_nonneg, AbstractionNetworks.NetworkSheaf.finrank_globalSections_eq_card_zero_eigenvalues, AbstractionNetworks.NetworkSheaf.exists_ne_zero_globalSection_iff, AbstractionNetworks.NetworkSheaf.adjoint_coboundary_apply, AbstractionNetworks.NetworkSheaf.laplacian_apply}
+\end{theorem}
+
+\begin{definition}[Causal abstraction network, Definitions 9 and 10 and Equation 18]\label{def:an-can}
+A \textbf{causal abstraction network} (CAN) has agents $i$ with $d_i$ variables. Each edge $e$ joins a
+finer agent $i$ to a coarser agent $j$ that is a CLCA of $i$, and carries the embedding
+$V_e\in\R^{d_i\times d_j}$. The CAN is a network sheaf. The stalk of node $i$ is $\R^{d_i}$, the stalk
+of an edge is the stalk of its finer end, the restriction map at the finer end is the identity, and at
+the coarser end it is $V_e$. The head of an edge is its finer end. A global section is therefore a choice
+of $x_i$ at every agent with $x_i=V_ex_j$ on every edge: every finer agent sees exactly the
+embedding of what the coarser agent sees. The \textbf{underlying graph} joins two distinct nodes when
+some edge joins them in either direction. The paper builds the edges from the transitive reduction of
+the abstraction poset. We take the edges as given (\cref{sec:an-errors}).
+\leans{AbstractionNetworks.CausalAbstractionNetwork, AbstractionNetworks.CausalAbstractionNetwork.toSheaf, AbstractionNetworks.CausalAbstractionNetwork.mem_globalSections_iff, AbstractionNetworks.NetworkSheaf.graph}
+\end{definition}
+
+The paper's Definitions 7 and 8, the abstraction and embedding functors on the poset, are not
+formalized as functors. We give a network by its edges, and the functoriality along paths is exactly
+what fails in the diamond (\hyperref[ex:an-diamond]{Counterexample~\ref*{ex:an-diamond}}).
+
+\begin{definition}[Consistency, Section 6.4]
+A CAN is \textbf{consistent} when embedding a coarse state and abstracting it back gives the state on
+every edge, $V_e\tp V_e=I$. This is the Stiefel condition on every edge.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.IsConsistent}
+\end{definition}
+
+\begin{theorem}[Theorem 16, edge by edge]\label{thm:an-16}
+The loop ``embed, then abstract'' is the identity on every edge exactly when every embedding is
+Stiefel. In a consistent CAN every restriction map is injective, and
+\[
+  \Lap x=\sum_e\Bigl(\iota_{\fine(e)}\bigl(x_{\fine(e)}-V_ex_{\coarse(e)}\bigr)+\iota_{\coarse(e)}\bigl(x_{\coarse(e)}-V_e\tp x_{\fine(e)}\bigr)\Bigr),
+\]
+where $\iota_v$ places a vector at node $v$. Summing over the edges at a node gives $\deg(i)\,x_i$ on the
+diagonal, because $V_e\tp V_e=I$, so $\Lap=D-A$ with $D=\deg\cdot I$ (Equation 25).
+\leans{AbstractionNetworks.CausalAbstractionNetwork.isConsistent_iff, AbstractionNetworks.CausalAbstractionNetwork.hasInjectiveRestrictions, AbstractionNetworks.CausalAbstractionNetwork.laplacian_apply_of_consistent}
+\end{theorem}
+
+\status{restatement} Our Theorem 16 restates the definition of consistency, since the partition part of
+a CLCA is not modelled at the network level. The paper's proof also claims that loops through longer
+paths commute. We show in \hyperref[ex:an-diamond]{Counterexample~\ref*{ex:an-diamond}} that the cited justification does not give this.
+
+\paragraph{Connectivity and the dimension bound.}
+On a connected network with injective restriction maps, a global section that vanishes at one node
+vanishes everywhere. So a global section is determined by its value at any one node, and the
+dimension of the space of global sections is at most the dimension of every stalk.
+\leans{AbstractionNetworks.NetworkSheaf.eq_zero_of_connected, AbstractionNetworks.NetworkSheaf.HasInjectiveRestrictions, AbstractionNetworks.NetworkSheaf.evalAt_injective, AbstractionNetworks.NetworkSheaf.finrank_globalSections_le, AbstractionNetworks.CausalAbstractionNetwork.finrank_globalSections_le}
+
+For a connected consistent CAN this is the bound $\dim\ker\Lap\le h$ of Theorem 20, where $h$ is the
+number of variables of the coarsest agent.
+
+\begin{theorem}[Theorem 20 at the vector level]\label{thm:an-20-vector}
+A connected consistent CAN has a nonzero vector global section exactly when $0$ is an eigenvalue of
+$\Lap$, that is when $0<\dim\ker\Lap$. With the bound above this is the paper's
+$0<\dim\ker\Lap\le h$.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.exists_ne_zero_globalSection_iff}
+\end{theorem}
+
+At the measure level the paper's Theorem 20 fails (\hyperref[thm:an-20-fail]{Counterexample~\ref*{thm:an-20-fail}}).
+
+\subsection{Theorem 17: which agents are reachable}
+
+\begin{definition}[Reachability]
+A node $w$ is \textbf{oriented-reachable} from $v$ when an oriented path of edges leads from $v$ to
+$w$ in the embedding direction, from coarse to fine.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.OrientedReachable}
+\end{definition}
+
+The paper states Theorem 17: in a consistent connected CAN whose coarsest agent $\mathrm{MCM}_N$ has $h$
+variables, $\Lap$ has the eigenvalue $0$ with multiplicity $h$ if and only if every agent is
+reachable from $\mathrm{MCM}_N$ along an oriented path. We read its hypotheses as follows. The CAN is
+consistent and connected. Its poset is built by Equation 11, $i\le j$ when $\mathrm{MCM}_j$ is a CLCA of
+$\mathrm{MCM}_i$. In every CLCA all low-level variables are relevant, so each row of an embedding has
+exactly one nonzero entry. The functor of Definition 7 is a functor on the poset, and the dimensions
+are distinct.
+
+\begin{definition}[Frame and composite embeddings]
+A \textbf{frame} based at a node $v$ is a family of linear maps $P_w$ from the stalk at $v$ to the stalk
+at each node $w$, equal to the identity at $v$ and compatible with every edge. In a CAN, a frame is a
+family of \textbf{composite embeddings} $P_w\in\R^{d_w\times d_v}$ with $P_v=I$ and $P_i=V_eP_j$ on every
+edge. It says that every agent sees the data at $v$ through one consistent family of maps.
+\leans{AbstractionNetworks.NetworkSheaf.Frame, AbstractionNetworks.CausalAbstractionNetwork.CompositeEmbeddings, AbstractionNetworks.CausalAbstractionNetwork.CompositeEmbeddings.toFrame, AbstractionNetworks.CausalAbstractionNetwork.CompositeEmbeddings.ofFrame}
+\end{definition}
+
+\begin{theorem}[Theorem 17, corrected]\label{thm:an-17-corrected}
+On a connected network with injective restriction maps, the space of global sections has the largest
+possible dimension $d_v$ exactly when there is a frame based at $v$. For a connected consistent CAN
+this reads: $\dim\ker\Lap=d_v$ exactly when there are composite embeddings from $v$ into every
+node, compatible with every edge. For the coarsest node $v$ this is the paper's $m(\mu_0)=h$.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.finrank_globalSections_eq_dim_iff, AbstractionNetworks.NetworkSheaf.finrank_globalSections_eq_iff_frame}
+\end{theorem}
+
+The paper's condition, oriented reachability, gives composite embeddings when the functor of
+Definition 8 is a functor on the poset. Then the composites along all paths agree. For a network given
+by its edges, reachability is neither sufficient nor necessary.
+
+\begin{counterexample}[The diamond]\label{ex:an-diamond}
+Four agents $\mathrm{top},\mathrm{left},\mathrm{right},\mathrm{bottom}$ with $1,2,3,4$ variables and the
+four edges $\mathrm{left}\le\mathrm{top}$, $\mathrm{right}\le\mathrm{top}$,
+$\mathrm{bottom}\le\mathrm{left}$, $\mathrm{bottom}\le\mathrm{right}$, with embeddings
+\[
+  V_{\mathrm{lt}}=\begin{pmatrix}1\\0\end{pmatrix},\quad
+  V_{\mathrm{rt}}=\begin{pmatrix}1\\0\\0\end{pmatrix},\quad
+  V_{\mathrm{bl}}=\begin{pmatrix}1&0\\0&1\\0&0\\0&0\end{pmatrix},\quad
+  V_{\mathrm{br}}=\begin{pmatrix}0&0&0\\1&0&0\\0&1&0\\0&0&1\end{pmatrix}.
+\]
+Every edge is Stiefel, and every agent is reachable from the top. The two composites down to the
+bottom are $V'=V_{\mathrm{bl}}V_{\mathrm{lt}}=e_1$ and $V''=V_{\mathrm{br}}V_{\mathrm{rt}}=e_2$, and
+$V'{}\tp V''=e_1\tp e_2=0\ne I$. The only global section is zero, so $\dim\ker\Lap=0<1=h$. The diamond
+violates Definition 7, whose functor must give both paths the same composite. It also violates strict
+relevance, since its embeddings have zero rows.
+\leans{AbstractionNetworks.Examples.Diamond.composites_not_inverse, AbstractionNetworks.Examples.Diamond.finrank_globalSections_eq_zero, AbstractionNetworks.Examples.Diamond.reachable_from_top, AbstractionNetworks.Examples.Diamond.composite_left, AbstractionNetworks.Examples.Diamond.composite_right}
+\end{counterexample}
+
+\begin{counterexample}[An unreachable agent with full-dimensional sections]\label{ex:an-unreachable}
+Three agents $\mathrm{finest},\mathrm{side},\mathrm{coarsest}$ with $3,2,1$ variables, and two edges from
+the finest agent, with embeddings $V_{\mathrm{side}}=\bigl(\begin{smallmatrix}1&0\\0&1\\0&0\end{smallmatrix}\bigr)$ and
+$V_{\mathrm{coarsest}}=(1,0,0)\tp$. The side agent is not reachable from the coarsest, yet
+$\dim\ker\Lap=1=h$. The network is outside the paper's hypotheses. Its embeddings have zero rows, and
+the factorization $V_{\mathrm{side}}(1,0)\tp=V_{\mathrm{coarsest}}$ would put $\mathrm{side}\le\mathrm{coarsest}$
+in the poset of Equation 11.
+\leans{AbstractionNetworks.Examples.Unreachable.not_reachable, AbstractionNetworks.Examples.Unreachable.finrank_globalSections_eq_one, AbstractionNetworks.Examples.Unreachable.vSide_mul}
+\end{counterexample}
+
+\begin{theorem}[Theorem 17, ``$\Rightarrow$'', under the paper's hypotheses]\label{thm:an-17-forward}
+Let the CAN be connected and consistent, let every agent carry causal knowledge, let the embedding on
+every edge be strictly relevant (each row has exactly one nonzero entry) and map causal knowledge,
+let the dimensions be distinct, and let every cover of the order of Equation 11 be an edge. If
+$\dim\ker\Lap=h$ then every agent is reachable from the coarsest agent. The functoriality of
+Definition 7 is not used.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.theorem17_forward, AbstractionNetworks.CausalAbstractionNetwork.AbstractsCK, AbstractionNetworks.IsStrictlyRelevant, AbstractionNetworks.IsCover, AbstractionNetworks.CausalAbstractionNetwork.orientedReachable_of_abstractsCK, AbstractionNetworks.CausalAbstractionNetwork.isCLCAFrame_fine_iff}
+\end{theorem}
+
+\emph{Proof idea.} A kernel of dimension $h$ gives composite embeddings $P_w$ from the top agent
+(\hyperref[thm:an-17-corrected]{Theorem~\ref*{thm:an-17-corrected}}). Each $P_w$ is a strictly relevant Stiefel matrix whose transpose maps
+causal knowledge, and these properties pass along every edge in both directions. So by connectivity
+$P_w$ is a CLCA from $w$ to the top agent, and Equation 11 puts $w\le\mathrm{top}$. With distinct
+dimensions, $w\le\mathrm{top}$ is a chain of covers, and each cover is an edge. The paper proves this
+for a path of length two by Lemma 28, and the proof does not cover longer paths. The direction
+``reachable $\Rightarrow m(\mu_0)=h$'' holds under Definition 7 by \hyperref[thm:an-17-corrected]{Theorem~\ref*{thm:an-17-corrected}}, by a
+prose argument that we do not formalize.
+
+\begin{remark}[Remark 21: several components]\label{rem:an-21}
+Suppose the network has $k$ connected components, and pick one node $\mathrm{rep}(c)$ in each. A global
+section is determined by its values at the chosen nodes, so $\dim\ker\Lap\le\sum_cd_{\mathrm{rep}(c)}$.
+Choosing the coarsest node of each component gives the paper's $\sum_ch_c$. If every component carries
+a global section that is nonzero somewhere in it, then cutting each down to its own component gives $k$
+sections with disjoint supports, so $k\le\dim\ker\Lap$. At the measure level the lower bound fails, for
+the reason Theorem 20 fails (\hyperref[thm:an-20-fail]{Counterexample~\ref*{thm:an-20-fail}}). In the network with one fine agent of two
+variables, one coarse agent of one variable and one isolated agent, both bounds hold.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.remark21, AbstractionNetworks.NetworkSheaf.finrank_globalSections_le_sum, AbstractionNetworks.NetworkSheaf.card_components_le_finrank, AbstractionNetworks.NetworkSheaf.evalAtReps_injective, AbstractionNetworks.NetworkSheaf.restrictToComponent, AbstractionNetworks.TwoComponents.remark21_sanity}
+\end{remark}
+
+\section{The constant sheaf and the shared graph Laplacian}\label{sec:an-constant}
+\leanfile{AbstractionNetworks/ConstantSheaf.lean}
+
+The simplest network sheaf puts the same stalk $\R^d$ on every node and edge with identity restriction
+maps. A global section is then constant on each connected component. This case links the sheaf
+Laplacian to the graph Laplacians of \cref{sec:common-laplacian}.
+
+\begin{definition}[Weighted graph of a network]
+The \textbf{weighted graph of a network} has weight $W(v,w)$ equal to the number of oriented edges that
+join $v$ and $w$ in either direction, so a loop at $v$ counts twice on the diagonal. The
+\textbf{degree} of a node in the paper is its number of edge ends.
+\leans{AbstractionNetworks.NetworkSheaf.weightedGraph, AbstractionNetworks.NetworkSheaf.edgeCount, AbstractionNetworks.NetworkSheaf.edgeCount_eq_zero_iff, AbstractionNetworks.NetworkSheaf.degree}
+\end{definition}
+
+\begin{proposition}
+The degrees of the weighted graph of a network are the paper's degrees, and its support is the paper's
+underlying simple graph.
+\leans{AbstractionNetworks.NetworkSheaf.degree_weightedGraph, AbstractionNetworks.NetworkSheaf.support_weightedGraph}
+\end{proposition}
+
+\begin{theorem}[The constant sheaf]\label{thm:an-constant}
+For the constant sheaf with stalk $\R^d$, a 0-cochain is a global section exactly when it agrees at
+the two ends of every edge, and the sheaf Laplacian is the graph Laplacian acting on each coordinate,
+$(\Lap x)_v=\sum_w\Lap_{vw}x_w$, in matrix form $\Lap\otimes I_d$. The paper's normalized Laplacian
+$\tilde\Lap=D^{-1/2}\Lap D^{-1/2}$ of Equation 37 acts on each coordinate by $\NLap-J$, where $\NLap$ is
+the shared normalized Laplacian and $J$ the indicator of the isolated nodes
+(\hyperref[thm:common-normalized]{Theorem~\ref*{thm:common-normalized}}). With stalk $\R$ the space of global sections has one dimension per
+connected component. This is Remark 21 with equality.
+\leans{AbstractionNetworks.NetworkSheaf.constant_laplacian_apply, AbstractionNetworks.NetworkSheaf.constant, AbstractionNetworks.NetworkSheaf.constant_mem_globalSections_iff, AbstractionNetworks.NetworkSheaf.constant_normalizedLaplacian_apply, AbstractionNetworks.NetworkSheaf.invSqrtDegree_weightedGraph, AbstractionNetworks.NetworkSheaf.finrank_globalSections_constant}
+\end{theorem}
+
+So for graphs without isolated nodes the paper's normalized sheaf Laplacian is exactly the normalized
+Laplacian of Gu, Hua and Liu that Rios-Sialer uses. The chapter on wanderings carries this to the
+spectral distance, through the \textbf{dart sheaf} of a simple graph, the constant sheaf with stalk
+$\R$ on its darts. Its weighted graph is twice the adjacency matrix. Wanderings' spectrum equals that
+of $\tilde\Lap$ when every vertex has a neighbour. With isolated vertices the normalizations differ.
+Two isolated vertices have Wanderings spectrum $\{1,1\}$ and spectrum $\{0,0\}$ for $\tilde\Lap$.
+\leans{Bridges.WanderingsNetworks.dartSheaf, Bridges.WanderingsNetworks.dartSheaf_normalizedLaplacian_apply, Bridges.WanderingsNetworks.graphSpectralDistance_eq_dartSheaf, Bridges.WanderingsNetworks.spectra_differ_on_isolated_vertices}
+
+\section{Diffusion of causal knowledge}\label{sec:an-ck}
+\leanfile{AbstractionNetworks/CK.lean}\\
+\leanfile{AbstractionNetworks/CKExamples.lean}
+
+Every agent holds its \textbf{causal knowledge} (CK), a probability measure on $\R^{d_i}$. The paper
+moves it along a consistent network in three steps. We work with measures rather than probability
+measures, so that the operations are sums and scalar multiples. The weights are in $\R_{\ge0}$ and
+bounded by one.
+
+\begin{definition}[CK cochain and global section, Equation 27]
+A \textbf{CK cochain} is a measure $\CK_v$ on $\R^{d_v}$ at every node. It is a \textbf{probability
+cochain} if every $\CK_v$ has total mass one. For an edge $e$ the pushforward $(V_e)_\#$ along the
+embedding and $(V_e\tp)_\#$ along the abstraction move measures between its ends. A CK cochain is a
+\textbf{global section} when $\CK_{\fine(e)}=(V_e)_\#\CK_{\coarse(e)}$ on every edge.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.CKCochain, AbstractionNetworks.CausalAbstractionNetwork.embedPush, AbstractionNetworks.CausalAbstractionNetwork.abstractPush, AbstractionNetworks.CausalAbstractionNetwork.IsGlobalSection, AbstractionNetworks.CausalAbstractionNetwork.IsProbability}
+\end{definition}
+
+\begin{definition}[Hyper-parameters and the update, Equations 19 to 22 and 28]\label{def:an-ckparams}
+The \textbf{hyper-parameters} are an aggregation $\alpha_e\in[0,1]$ for each edge, assimilation weights
+$\beta_{i,e}\ge0$ that sum to one over the star of each node, with the weight of the fine end and of
+the coarse end of $e$ kept apart, and an update $\lambda_i\in[0,1]$ for each node. The
+\textbf{coboundary} mixes the fine CK and the embedded coarse CK on each edge,
+\[
+  \delta(\CK)_e=\alpha_e\,\CK_{\fine(e)}+(1-\alpha_e)\,(V_e)_\#\CK_{\coarse(e)}.
+\]
+The \textbf{dual coboundary}, which we call the CK Laplacian $L$, has node $i$ assimilate its star: as
+the fine end of $e$ it receives $\delta(\CK)_e$, and as the coarse end it receives
+$(V_e\tp)_\#\delta(\CK)_e$, with the weights $\beta_{i,e}$. One \textbf{update step} is
+\[
+  \CK_i(t+1)=\lambda_i\,\CK_i(t)+(1-\lambda_i)\,L(\CK(t))_i.
+\]
+A cochain is \textbf{fixed} if one step leaves it unchanged. The set of fixed cochains is
+$\mathrm{Fix}$.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.CKParams, AbstractionNetworks.CausalAbstractionNetwork.ckCoboundary, AbstractionNetworks.CausalAbstractionNetwork.ckLaplacian, AbstractionNetworks.CausalAbstractionNetwork.ckStep, AbstractionNetworks.CausalAbstractionNetwork.IsFixed}
+\end{definition}
+
+The paper's dual coboundary (Definition 13, a cosheaf) is defined inside the Laplacian. We do not give it as a separate functor.
+
+\begin{proposition}\label{prop:an-ck-prob}
+The CK Laplacian maps probability cochains to probability cochains.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.laplacian_univ}
+\end{proposition}
+
+\begin{theorem}[Lemma 18]\label{thm:an-18}
+If $\CK$ is fixed, $\lambda_i<1$ and the measure $\CK_i$ is finite, then $\CK_i=L(\CK)_i$. Finiteness
+is automatic for probability cochains.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.lemma18, AbstractionNetworks.CausalAbstractionNetwork.lemma18_of_isProbability}
+\end{theorem}
+
+\begin{counterexample}[Lemma 18 at $\lambda_i=1$]
+The paper claims Lemma 18 for all $\lambda\in[0,1]^N$. With $\lambda_i=1$ for every node the update is
+the identity, so every cochain is fixed. On the two-node network with fine agent of two variables,
+coarse agent of one and $V=(3/5,4/5)\tp$, the cochain $(\delta_{(4/5,-3/5)},\delta_0)$ is fixed but is not
+equal to its Laplacian.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.isFixed_of_update_one, AbstractionNetworks.TwoNodesCK.lemma18_fails_at_one}
+\end{counterexample}
+
+\subsection{Theorem 19: fixed points and global sections}
+
+\begin{theorem}[Theorem 19, ``$\Gamma\subseteq\mathrm{Fix}$'']\label{thm:an-19-forward}
+In a consistent CAN, abstracting an embedded measure gives it back, $(V_e\tp)_\#(V_e)_\#\mu=\mu$. On a
+global section the CK Laplacian is the identity, so every global section is fixed, for all parameters
+$\alpha,\beta,\lambda$.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.isFixed_of_isGlobalSection, AbstractionNetworks.CausalAbstractionNetwork.abstractPush_embedPush, AbstractionNetworks.CausalAbstractionNetwork.ckLaplacian_of_isGlobalSection}
+\end{theorem}
+
+The converse direction of Theorem 19, $\mathrm{Fix}\subseteq\Gamma$, is false at $\alpha_e=1$ and also with
+$\alpha_e<1$ and $\lambda_i<1$.
+
+\begin{counterexample}[Theorem 19 at $\alpha_e=1$]\label{ex:an-19-two-nodes}
+On the two-node network with $V=(3/5,4/5)\tp$ take $\alpha_e=1$, assimilation weights $1$ and any
+$\lambda$. The cochain with fine CK $\delta_{(4/5,-3/5)}$ and coarse CK $\delta_0$ is fixed, because
+$V\tp(4/5,-3/5)\tp=0$. It is not a global section, because $\delta_{(4/5,-3/5)}$ is not the pushforward
+of $\delta_0$, which is $\delta_0$. At $\alpha_e=1$ every smooth cochain (\cref{sec:an-smooth}) is
+fixed.
+\leans{AbstractionNetworks.TwoNodesCK.fixed_not_section, AbstractionNetworks.CausalAbstractionNetwork.ckLaplacian_of_smooth, AbstractionNetworks.CausalAbstractionNetwork.ckCoboundary_of_aggregation_one, AbstractionNetworks.CausalAbstractionNetwork.ckLaplacian_of_aggregation_one}
+\end{counterexample}
+
+\begin{counterexample}[Theorem 19 with $\alpha_e<1$ and $\lambda_i<1$]\label{ex:an-19-chain}
+Take the chain $a\le b\le c$ with $3,2,1$ variables and embeddings
+$V_{ab}=\bigl(\begin{smallmatrix}1&0\\0&3/5\\0&4/5\end{smallmatrix}\bigr)$ and $V_{bc}=(3/5,4/5)\tp$. Let the middle agent
+put assimilation weight $1$ on its edge to $a$ and $0$ on its edge to $c$. This is a point of the paper's
+simplex $\Delta^2$. Let $y=(4/5,-3/5)\tp$. The cochain $\bigl((V_{ab})_\#\delta_y,\ \delta_y,\ \delta_0\bigr)$
+is fixed for every $\alpha,\lambda\in[0,1]$ and is not a global section. The proof of the paper reads
+the section condition off $\CK=L(\CK)$, which ignores edges to which an agent gives weight zero. A
+cochain that every listening edge end already agrees with is fixed.
+\leans{AbstractionNetworks.ChainCK.fixed_not_section, AbstractionNetworks.not_theorem19Converse, AbstractionNetworks.CausalAbstractionNetwork.Theorem19Converse, AbstractionNetworks.CausalAbstractionNetwork.ckLaplacian_eq_self_of_agree}
+\end{counterexample}
+
+\begin{openproblem}[Theorem 19 with positive weights]\label{op:an-19}
+Suppose every assimilation weight is positive, every aggregation lies strictly between $0$ and $1$,
+every update is below $1$, and the network is connected. Is every fixed probability cochain a global
+section? It holds by hand on one edge and on a chain of two edges. We do not know the general case.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.Theorem19ConversePositive}
+\end{openproblem}
+
+\subsection{Theorem 20: fixed points and the kernel}
+
+\begin{counterexample}[Theorem 20 at the measure level]\label{thm:an-20-fail}
+The paper claims that $\mathrm{Fix}\ne\emptyset$ if and only if $0<\dim\ker\Lap\le h$. The Dirac cochain
+at the origin is a global section of every network, because every embedding sends $0$ to $0$, so it is
+fixed in every consistent network. The \textbf{wedge} has a fine agent of $3$ variables and two coarse
+agents of $2$ and $1$ variables, with embeddings
+$V_{\mathrm{left}}=\bigl(\begin{smallmatrix}1&0\\0&3/5\\0&4/5\end{smallmatrix}\bigr)$ and
+$V_{\mathrm{right}}=(2/3,2/3,1/3)\tp$. It is consistent and connected, yet $\dim\ker\Lap=0$: a section needs
+$a=\tfrac23c$, $\tfrac35b=\tfrac23c$ and $\tfrac45b=\tfrac13c$, which forces $c=0$. Every oriented path
+has length one, so Definition 7 holds, every fine variable is relevant, and the dimensions are distinct.
+So the direction $\mathrm{Fix}\ne\emptyset\Rightarrow0<\dim\ker\Lap$ fails. The proof of the paper says
+``Since $\chi$ is a non-trivial global section'', which the statement does not assume. The wedge has two
+maximal agents, and we take the one-dimensional one as $\mathrm{MCM}_N$. The right embedding does not factor
+through the left one, so for fine causal knowledge whose mixture means span $\R^3$ the two coarse agents
+are incomparable under Equation 11. This last step is a prose argument, because our networks do not carry
+causal knowledge.
+\leans{AbstractionNetworks.not_theorem20Forward, AbstractionNetworks.Theorem20Forward, AbstractionNetworks.CausalAbstractionNetwork.isGlobalSection_dirac_zero, AbstractionNetworks.Examples.Wedge.dirac_zero_isFixed, AbstractionNetworks.Examples.Wedge.finrank_globalSections_eq_zero, AbstractionNetworks.Examples.Wedge.not_factor, AbstractionNetworks.Examples.Diamond.dirac_zero_isFixed}
+\end{counterexample}
+
+If every agent lies below $\mathrm{MCM}_N$ and Definition 7 holds, then $\dim\ker\Lap\ge h>0$ and the
+direction holds trivially. This is a prose argument. The vector-level form is \hyperref[thm:an-20-vector]{Theorem~\ref*{thm:an-20-vector}}.
+
+\section{Convergence}\label{sec:an-conv}
+\leanfile{AbstractionNetworks/Diffusion.lean}\\
+\leanfile{AbstractionNetworks/MeanConvergence.lean}\\
+\leanfile{AbstractionNetworks/Theorem25Covariance.lean}
+
+Section 6.6 asks whether the diffusion converges, and to what. For the means of the Gaussian mixtures
+the diffusion is a linear iteration, and we formalize this part of the section.
+
+\subsection{Heat diffusion}
+
+For a self-adjoint operator $T$ and a step size $\gamma>0$, one step of \textbf{heat diffusion} is
+$x\mapsto x-\gamma Tx$.
+\leans{AbstractionNetworks.diffusionStep}
+
+\begin{proposition}[Diffusion in the eigenbasis]
+After $t$ steps from $x$ the state is $\sum_i(1-\gamma\lambda_i)^t\inner{b_i}x\,b_i$, where $\lambda_i$ are the
+eigenvalues of $T$ and $b_i$ an orthonormal eigenbasis. The orthogonal projection onto $\ker T$ keeps
+exactly the components with $\lambda_i=0$.
+\leans{AbstractionNetworks.diffusionStep_pow_apply, AbstractionNetworks.diffusionStep_pow_eigenvector, AbstractionNetworks.starProjection_ker_eq}
+\end{proposition}
+
+\begin{theorem}[Convergence of heat diffusion, Section 6.6]\label{thm:an-heat}
+Let $T$ be self-adjoint and positive semidefinite and $\gamma>0$. If $\gamma\lambda<2$ for every
+eigenvalue $\lambda$, the diffusion converges from every start to the orthogonal projection onto
+$\ker T$. The condition is necessary: if every start converges to its projection, then
+$|1-\gamma\lambda|<1$ for every nonzero eigenvalue. So the iteration converges exactly when
+$\gamma\lambda<2$ for every eigenvalue, and it suffices to check the largest. For the sheaf Laplacian the
+limit is the orthogonal projection onto the global sections.
+\leans{AbstractionNetworks.tendsto_diffusion_iff, AbstractionNetworks.tendsto_diffusion, AbstractionNetworks.abs_lt_of_tendsto_diffusion, AbstractionNetworks.tendsto_diffusion_of_largest, AbstractionNetworks.NetworkSheaf.tendsto_diffusion, AbstractionNetworks.NetworkSheaf.starProjection_mem_globalSections}
+\end{theorem}
+
+\subsection{The mean dynamics}
+
+\begin{definition}[Mixing shares and the mean step, Equations 33, 34, 82 to 84]\label{def:an-meanweights}
+Each agent keeps a share $a_i$ of its own mean. Along an edge $e$, the fine end takes a share $b_e$ of the
+embedded coarse mean and the coarse end takes a share $c_e$ of the abstracted fine mean. The shares at
+each node sum to one (Equation 34). The \textbf{mean step} is
+\[
+  \mu_i(t+1)=a_i\mu_i(t)+\sum_{\fine(e)=i}b_eV_e\mu_{\coarse(e)}(t)+\sum_{\coarse(e)=i}c_eV_e\tp\mu_{\fine(e)}(t).
+\]
+We use the shares only through Equation 34. The \textbf{heat shares} with step $\gamma$ keep
+$a_i=1-\gamma\deg(i)$ and take $b_e=c_e=\gamma$.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.MeanWeights, AbstractionNetworks.CausalAbstractionNetwork.meanStep, AbstractionNetworks.CausalAbstractionNetwork.heatWeights}
+\end{definition}
+
+\begin{proposition}[Equation 91, corrected]\label{prop:an-91}
+In a consistent CAN every global section is fixed by the mean step, for all shares. With the heat shares,
+one step is exactly the sheaf heat diffusion $x\mapsto x-\gamma\Lap x$, and the fixed points are exactly the
+global sections.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.meanStep_apply_of_mem, AbstractionNetworks.CausalAbstractionNetwork.meanStep_heatWeights, AbstractionNetworks.CausalAbstractionNetwork.meanStep_heatWeights_eq_self_iff}
+\end{proposition}
+
+\begin{theorem}[Theorem 25, means]\label{thm:an-25-means}
+With the heat shares and $\gamma\lambda<2$ for every eigenvalue $\lambda$ of $\Lap$, the mean dynamics
+converges from every start to the orthogonal projection onto the global sections. For arbitrary shares
+with $a_i>0$ and nonnegative edge shares, the mean dynamics converges from every start. We prove
+convergence only and do not describe the limit. Connectivity is not needed.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.meanStep_tendsto, AbstractionNetworks.CausalAbstractionNetwork.MeanDynamicsConverges, AbstractionNetworks.meanDynamicsConverges, AbstractionNetworks.CausalAbstractionNetwork.meanStep_converges}
+\end{theorem}
+
+\emph{Proof idea.} An embedding keeps lengths and an abstraction shortens them, because $V_e$ is Stiefel.
+Each new mean is a convex combination of such vectors, so the largest node length never grows
+(\leanname{AbstractionNetworks.CausalAbstractionNetwork.norm_meanStep_apply_le}). With $a$ below every keep
+share the step is $aI+(1-a)T$, an averaged power-bounded map. Such a map has convergent powers
+(\hyperref[prop:an-averaged]{Proposition~\ref*{prop:an-averaged}}).
+
+\begin{proposition}[Averaged power-bounded maps]\label{prop:an-averaged}
+A power-bounded linear map of the form $aI+(1-a)T$ with $0<a\le1$ has convergent powers, because no
+eigenvalue other than $1$ has modulus one. This is a general fact of linear algebra.
+\leans{AbstractionNetworks.tendsto_pow_apply_of_averaged, AbstractionNetworks.tendsto_pow_apply_of_peripheral, AbstractionNetworks.CausalAbstractionNetwork.meanStepLinear, AbstractionNetworks.CausalAbstractionNetwork.meanStep_averaged}
+\end{proposition}
+
+\subsection{The normalized Laplacian and the limit}
+
+The paper places the limit means in the kernel of the \textbf{normalized sheaf Laplacian}
+$\tilde\Lap=D^{-1/2}\Lap D^{-1/2}$ (Equation 37), with $D=\deg\cdot I$ the degree matrix. When every
+node has an edge, $\tilde\Lap x=0$ exactly when $D^{-1/2}x$ is a global section, so
+$\ker\tilde\Lap=D^{1/2}\ker\Lap$ and the two kernels have the same dimension.
+\leans{AbstractionNetworks.NetworkSheaf.normalizedLaplacian, AbstractionNetworks.NetworkSheaf.normalizedLaplacian_eq_zero_iff, AbstractionNetworks.NetworkSheaf.finrank_ker_normalizedLaplacian}
+
+\begin{counterexample}[Theorem 25 places the limit means in the wrong kernel]\label{ex:an-25}
+The proof of Theorem 25 takes a global section $v$ and sets $u=D^{1/2}v$, so that $u\in\ker\tilde\Lap$.
+It then states that $u_i=V_{ij}u_j$ on every edge and concludes that $u$ is fixed by the mean step
+(Equation 91). Rescaling breaks the section condition whenever two neighbours have different degrees.
+On the chain $a\le b\le c$ with $3,2,1$ variables, embeddings as in \hyperref[ex:an-19-chain]{Counterexample~\ref*{ex:an-19-chain}} and degrees
+$1,2,1$, let $v$ be the global section with $v_c=1$. Then $u$ multiplies the value at $b$ by $\sqrt2$. It
+lies in $\ker\tilde\Lap$, but it is neither a global section nor a fixed point of the mean step with the
+heat shares for $\gamma=\tfrac14$. The chain meets all of the paper's hypotheses. The path of three
+agents with one variable each and identity edges gives the same failure, but it violates Equation 11
+because identity edges break antisymmetry. We checked by hand, from Equation 22, that the heat shares
+for $\gamma=\tfrac14$ arise on the chain from $\alpha_e=\tfrac12$ and suitable $\beta,\lambda$. This is
+not a Lean theorem.
+\leans{AbstractionNetworks.Chain.u_not_fixed, AbstractionNetworks.Chain.normalizedLaplacian_u, AbstractionNetworks.Chain.u_not_mem, AbstractionNetworks.Chain.heatWeights_keep_pos, AbstractionNetworks.PathOfThree.u_not_fixed, AbstractionNetworks.PathOfThree.normalizedLaplacian_u}
+\end{counterexample}
+
+\paragraph{Covariances.}
+The paper also claims that the limit covariances come from a basis $u_1,\dots,u_k$ of
+$\ker\tilde\Lap$: every limit covariance is one of the matrices
+$\tfrac12(u_{in}u_{jn}\tp+u_{jn}u_{in}\tp)$ with $i\le j$ (Equation 38). It uses the covariance recursion
+\[
+  \Cov_i(t+1)=a_i\Cov_i(t)+\sum_{\fine(e)=i}b_eV_e\Cov_{\coarse(e)}(t)V_e\tp+\sum_{\coarse(e)=i}c_eV_e\tp\Cov_{\fine(e)}(t)V_e
+\]
+(Equation 92). We take the recursion as printed and do not derive it from the measure-level update.
+A \textbf{covariance section} is a family with $\Cov_i=V_e\Cov_jV_e\tp$ on every edge.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.covStep, AbstractionNetworks.CausalAbstractionNetwork.IsCovSection}
+
+\begin{proposition}\label{prop:an-cov-fixed}
+On a consistent CAN, a covariance section is fixed by the recursion for every choice of shares, so a
+trajectory started there stays there and converges to it. The outer products $vv\tp$ of a global section
+form a covariance section.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.covStep_eq_self, AbstractionNetworks.CausalAbstractionNetwork.tendsto_covStep_of_isCovSection, AbstractionNetworks.CausalAbstractionNetwork.isCovSection_outer}
+\end{proposition}
+
+\begin{counterexample}[Equation 38]\label{ex:an-38}
+On the chain, take the global section $v$ with $v_c=1$ and the covariances $\Cov_n=s^2v_nv_n\tp$, the
+covariances of the pushforwards of $\Gauss(0,s^2)$ at $c$. Here $k=1$, and for $s\ne0$ no vector $u$ in
+$\ker\tilde\Lap$ gives $\Cov_n=u_nu_n\tp$ at every node. The rescaling by $\sqrt2$ at the middle agent
+breaks it. So the limit covariance of Theorem 25 is not of the form of Equation 38.
+\leans{AbstractionNetworks.Chain.not_eq38, AbstractionNetworks.CausalAbstractionNetwork.Eq38Holds, AbstractionNetworks.Chain.theorem25_covariance_sanity}
+\end{counterexample}
+
+\section{Hyper-parameters and smoothness}\label{sec:an-smooth}
+\leanfile{AbstractionNetworks/Smoothness.lean}
+
+Section 6.7 discusses how $\alpha_e$, $\beta_{i,e}$ and $\lambda_i$ shape the diffusion. We prove its two
+precise claims. With $\lambda_i=1$ at every node the causal knowledge is stationary
+(\hyperref[thm:an-19-forward]{Theorem~\ref*{thm:an-19-forward}} and the counterexample at $\lambda_i=1$). The paper also says that zeroing
+$\alpha_e$ and $\beta$ for an edge removes the edge. We prove it from a weaker hypothesis.
+
+\begin{theorem}[Removing an edge, Section 6.7]
+If the edges in a set carry zero assimilation weight at both ends, the CK Laplacian equals the CK
+Laplacian of the network without them, whatever their aggregation parameters.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.ckLaplacian_removeEdges, AbstractionNetworks.CausalAbstractionNetwork.removeEdges, AbstractionNetworks.CausalAbstractionNetwork.CKParams.removeEdges}
+\end{theorem}
+
+The remaining remarks of Section 6.7, on $\alpha,\beta\to0$ or $1$ as limits and on controller use, are
+qualitative and are not formalized.
+
+\paragraph{Smoothness.}
+A \textbf{discrepancy} is a nonnegative extended number, possibly infinite, assigned to a pair of
+measures, that vanishes exactly on equal measures. A divergence or a metric is an example. The
+\textbf{smoothness functional} (Equation 41) is
+$f(\CK)=\sum_eD_{V_e\tp}\bigl(\CK_{\coarse(e)},(V_e\tp)_\#\CK_{\fine(e)}\bigr)$.
+\leans{AbstractionNetworks.Discrepancy, AbstractionNetworks.CausalAbstractionNetwork.smoothness}
+
+\begin{proposition}[Remark 26]\label{prop:an-26}
+The smoothness functional vanishes exactly when every coarse CK is the abstraction of the fine CK on its
+edge. In a consistent CAN every global section is smooth (Equation 42). The converse fails: on the
+two-node network the cochain $(\delta_{(4/5,-3/5)},\delta_0)$ of \hyperref[ex:an-19-two-nodes]{Counterexample~\ref*{ex:an-19-two-nodes}} has smoothness
+zero for every discrepancy and is not a global section.
+\leans{AbstractionNetworks.CausalAbstractionNetwork.smoothness_eq_zero_of_isGlobalSection, AbstractionNetworks.CausalAbstractionNetwork.smoothness_eq_zero_iff, AbstractionNetworks.TwoNodesCK.smooth_not_section}
+\end{proposition}
+
+\section{Learning a network}\label{sec:an-learn}
+\leanfile{AbstractionNetworks/Learning.lean}\\
+\leanfile{AbstractionNetworks/Wasserstein.lean}
+
+Section 7 learns the edges of a network and their CLCAs from the agents' Gaussian mixtures. We
+formalize the definitions and the structural claims, not the search procedure of Section 7.1, the local
+solver of Section 7.2, or the experiments and the finance application of Sections 8 and 9.
+
+\begin{definition}[Couplings, Equation 12]
+The \textbf{couplings} $\Pi(w_i,w_j)$ of two weight vectors are the nonnegative matrices with row sums
+$w_i$ and column sums $w_j$. The product coupling $w_iw_j\tp$ lies in $\Pi(w_i,w_j)$ for probability
+vectors, so the set of couplings is never empty.
+\leans{AbstractionNetworks.Coupling, AbstractionNetworks.productCoupling_mem}
+\end{definition}
+
+\begin{theorem}[Problem (P1) is edge-local]\label{thm:an-p1}
+An edge set $E$ is \textbf{feasible} for a candidate set $F$, local costs $c_e=\inf_V D_{V\tp}(\CK_j,\CK_i)$ and
+a tolerance $\tau$ when $E\subseteq F$ and $c_e\le\tau$ on every edge of $E$. The candidate edges whose local
+problem meets the tolerance form a feasible set, every feasible set is contained in it, and so it has the
+largest size. This is the paper's remark that solving (P1) reduces to finding the CLCAs that satisfy the
+local constraints.
+\leans{AbstractionNetworks.p1_solution, AbstractionNetworks.P1Feasible}
+\end{theorem}
+
+\begin{proposition}[Compositionality, Section 7.1]\label{prop:an-learn-comp}
+If $\CK_j=(V_{ij}\tp)_\#\CK_i$ and $\CK_k=(V_{jk}\tp)_\#\CK_j$, then $\CK_k=((V_{ij}V_{jk})\tp)_\#\CK_i$. For
+Gaussian mixtures given by parameters this is the composition of abstractions of mixtures. With
+\hyperref[lem:an-comp]{Lemma~\ref*{lem:an-comp}} this is the transitive closure that the search procedure exploits.
+\leans{AbstractionNetworks.pushforward_comp, AbstractionNetworks.CLCA.AbstractsMixture.comp, AbstractionNetworks.CLCA.comp_isStiefel}
+\end{proposition}
+
+\begin{definition}[Wasserstein discrepancy, Equations 43 and 44]\label{def:an-w2}
+The squared 2-Wasserstein distance between two Gaussians is given by the closed formula
+\[
+  W_2^2\bigl(\Gauss(m_1,C_1),\Gauss(m_2,C_2)\bigr)=\|m_1-m_2\|^2+\tr\bigl(C_1+C_2-2(C_2^{1/2}C_1C_2^{1/2})^{1/2}\bigr).
+\]
+We define the number by this formula with the matrix square root of the continuous functional calculus.
+We do not derive it from optimal transport. The \textbf{mixture projection Wasserstein discrepancy}
+$\mathrm{MPW}_2(\CK_i,\CK_j)$ (Equation 44) is the infimum, over couplings $\Omega\in\Pi(w_i,w_j)$ and
+embeddings $V\in\Stiefel{d_i}{d_j}$, of $\sum_{p,q}\omega_{pq}\,W_2^2\bigl((V\tp)_\#\CK_i^p,\CK_j^q\bigr)$, where
+component $p$ of the fine mixture is pushed forward by $V\tp$. We take the infimum in the extended reals,
+where it always exists.
+\leans{AbstractionNetworks.gaussianW2Sq, AbstractionNetworks.componentW2Sq, AbstractionNetworks.mpwCost, AbstractionNetworks.mpw2}
+\end{definition}
+
+\begin{proposition}[Properties of the discrepancy]\label{prop:an-w2}
+The formula vanishes on equal Gaussians. For isotropic covariances $aI$ and $bI$ it equals
+$\|m_1-m_2\|^2+d(\sqrt a-\sqrt b)^2$. An exact abstraction has discrepancy at most zero: if
+$\CK_j=(V\tp)_\#\CK_i$ with $V$ Stiefel, the diagonal coupling and $V$ make every term vanish. We do not
+prove that $W_2^2$ is nonnegative.
+\leans{AbstractionNetworks.mpw2_le_zero_of_eq_map, AbstractionNetworks.gaussianW2Sq_self, AbstractionNetworks.gaussianW2Sq_isotropic, AbstractionNetworks.mpwCost_diagonal, AbstractionNetworks.diagonal_mem_coupling}
+\end{proposition}
+
+\begin{theorem}[Problem (P2) is edge-local]\label{thm:an-p2}
+An edge set is \textbf{feasible} for (P2) with a candidate set $F$ and a tolerance $\tau$ when it lies in
+$F$ and every edge $(i,j)$ in it has $\mathrm{MPW}_2(\CK_i,\CK_j)\le\tau$. The candidate edges that meet the
+tolerance form the unique largest feasible set. An exact CLCA meets every tolerance $\tau\ge0$. On the
+two-node network, the fine mixture $\Gauss((1,2),I)$ and its abstraction $\Gauss(11/5,1)$ along
+$(3/5,4/5)\tp$ have discrepancy at most zero, so the edge is feasible with tolerance $0$.
+\leans{AbstractionNetworks.p2_solution, AbstractionNetworks.P2Feasible, AbstractionNetworks.p2_feasible_of_eq_map, AbstractionNetworks.TwoNodesMixture.mpw2_le_zero, AbstractionNetworks.TwoNodesMixture.p2_feasible}
+\end{theorem}
+
+\section{Bridges to the other formalizations}\label{sec:an-bridges}
+\leanfile{AbstractionNetworks/Bridge.lean}\\
+\leanfile{Bridges/CausalModelsCLCA.lean}
+
+The paper defines a CLCA between models through their laws. Zhu, Garrido Mejia and Janzing abstract a
+linear model $x=Ax+n$ through its structural equations, and Geiger et al. and Lorenz and Tull constrain
+interventions. We connect them, and the connection shows where the notions differ.
+
+\begin{theorem}[CLCA and Zhu et al.]\label{thm:an-zhu}
+With a Stiefel embedding the abstraction $V\tp$ is onto, the full-rank aggregation that Zhu et al.
+assume. Under the structural condition $V\tp A=\bar AV\tp$, which is the shared commuting condition of
+\hyperref[thm:common-commutes]{Theorem~\ref*{thm:common-commutes}}, Zhu's canonical macro noise is the abstraction $V\tp n$ of the micro noise.
+If also $I-A$ and $I-\bar A$ are invertible, solving commutes with abstracting, so if the noise
+mixtures are related by the CLCA then the observational state mixtures are related by the same CLCA.
+\leans{AbstractionNetworks.CLCA.abstract_solution, AbstractionNetworks.CLCA.abstract_surjective, AbstractionNetworks.CLCA.structurallyCommutes_iff_commutes, AbstractionNetworks.CLCA.macroNoise_eq_abstract, AbstractionNetworks.CLCA.abstractsMixture_solution, AbstractionNetworks.CLCA.StructurallyCommutes}
+\end{theorem}
+
+\begin{counterexample}[The reversed chain]\label{ex:an-reversed}
+The paper's CLCA constrains observational laws only. Take the low-level chain $X_1=N_1$, $X_2=X_1+N_2$
+with independent standard noises, and the high-level chain $Y_1=Y_2/2+M_1$, $Y_2=M_2$ with independent
+noises of variances $1/2$ and $2$. Both have the covariance $\bigl(\begin{smallmatrix}1&1\\1&2\end{smallmatrix}\bigr)$, so the
+identity CLCA relates them. The intervention $\doop(X_1=c)$ moves $X_2$ in the first model and not in the
+second, and the structural condition fails. So the paper's CLCA does not imply Zhu's structural macro
+model, nor a constructive abstraction in the sense of Geiger et al. or Lorenz and Tull, which both
+constrain interventions.
+\leans{AbstractionNetworks.ReversedChain.abstractsMixture, AbstractionNetworks.ReversedChain.interventions_differ, AbstractionNetworks.ReversedChain.not_structurallyCommutes}
+\end{counterexample}
+
+\begin{theorem}[CLCA and Geiger et al.]\label{thm:an-geiger}
+Each configuration of an MCM is a Geiger causal model, recursive along the paper's parent order
+(\hyperref[prop:an-mixing]{Proposition~\ref*{prop:an-mixing}}). A CLCA with a Stiefel embedding is a Geiger alignment. With the high-level noise
+$V\tp n$ it is a Geiger constructive abstraction at every noise exactly when $V\tp A=\bar AV\tp$, for
+recursive models. For a linear MCM the same holds configuration by configuration. The reversed chain of
+\hyperref[ex:an-reversed]{Counterexample~\ref*{ex:an-reversed}} is no constructive abstraction for any pair of noises.
+\leans{AbstractionNetworks.CLCA.isConstructiveAbstraction_iff_structurallyCommutes, AbstractionNetworks.CLCA.toAlignment, AbstractionNetworks.MixtureCausalModel.isConstructiveAbstraction_iff_mechanismCLCA, Bridges.CausalModels.ReversedChain.not_isConstructiveAbstraction}
+\end{theorem}
+
+The other bridges are \hyperref[prop:an-mcm-dstoch]{Proposition~\ref*{prop:an-mcm-dstoch}} to $\DStoch$ and the constant-sheaf link to Rios-Sialer's
+graph Laplacian in \cref{sec:an-constant}. Lorenz and Tull's constructive abstractions are not reached
+directly.
+
+\section{Small networks}\label{sec:an-examples}
+\leanfile{AbstractionNetworks/Examples.lean}\\
+\leanfile{AbstractionNetworks/Counterexamples.lean}\\
+\leanfile{AbstractionNetworks/Sanity.lean}
+
+The formalization uses a few small networks as teaching examples and as counterexamples.
+\Cref{tab:an-examples} lists them with what each shows.
+
+\begin{example}[Example 5]\label{ex:an-example5}
+The paper's Example 5 has three agents $M_1,M_2,M_3$ with $3,2,2$ variables and edges $1\le2$ and $1\le3$.
+The printed matrices are not Stiefel. The rows $(0.83,0,0.56)$ and $(0,0.29,0.96)$ have squared norms
+$1.0025$ and $1.0057$. We keep the sparsity pattern and use the unit vectors $(3/5,0,4/5)$ and
+$(0,3/5,4/5)$. These are different directions from the printed ones. For our matrices the
+paper's conclusion $m(\mu_0)=1$ holds, and the dimension of the global sections is below the smallest stalk
+dimension $2$, because $M_2$ and $M_3$ are not joined.
+\leans{AbstractionNetworks.Examples.Example5.finrank_globalSections, AbstractionNetworks.Examples.Example5.network, AbstractionNetworks.Examples.Example5.consistent, AbstractionNetworks.Examples.Example5.connected, AbstractionNetworks.Examples.Example5.v12, AbstractionNetworks.Examples.Example5.v13, AbstractionNetworks.Examples.Example5.finrank_le_sanity}
+\end{example}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}p{0.2\textwidth}p{0.72\textwidth}@{}}
+\toprule
+Network & What it shows \\
+\midrule
+Two nodes & one fine agent with two variables, one coarse agent with one, $V=(3/5,4/5)\tp$; global sections form a line \\
+Example 5 & exact Stiefel matrices; global sections form a line, below the smallest stalk dimension \\
+Chain $3,2,1$ & meets every hypothesis; global sections form a line; refutes Theorems 19 and 25 \\
+Wedge & dimensions $3,2,1$; respects Definition 7 and strict relevance; only the zero vector section; refutes Theorem 20 \\
+Diamond & consistent, connected, every node reachable; only the zero section; violates Definition 7 \\
+Unreachable & maximal global sections with an unreachable node; outside the paper's hypotheses \\
+Path of three & kernel vectors of $\tilde\Lap$ that are neither sections nor fixed points; identity edges break Equation 11 \\
+Reversed chain & same Gaussian law, different interventions \\
+Two components & the two-node network and an isolated node; both bounds of Remark 21 \\
+Two-node mixture & a Gaussian mixture and its exact pushforward, with $\mathrm{MPW}_2\le0$ \\
+\bottomrule
+\end{tabular}
+\caption{The small networks of the formalization.}
+\label{tab:an-examples}
+\end{table}
+
+Each main theorem has a sanity theorem that shows its hypotheses hold in a non-degenerate case.
+\Cref{tab:an-sanity} lists them.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}p{0.43\textwidth}p{0.49\textwidth}@{}}
+\toprule
+Result & Network where its hypotheses hold \\
+\midrule
+heat diffusion convergence & a step size exists for every network \\
+Theorem 25, means, heat shares & two-node network \\
+Theorem 25, means, general shares & two-node network with unequal positive shares \\
+Theorem 19 counterexample & chain, with probability cochain and parameters \\
+Theorem 17, $\Rightarrow$ & chain, with causal knowledge at a nonzero section \\
+Theorem 20 counterexample & wedge: consistent, connected, parameters \\
+Remark 21 & two components \\
+Equation 38 counterexample & chain \\
+Removing an edge & two parallel edges \\
+Zhu bridge & a CLCA with embedding $(1,0)\tp$ \\
+Section 7 & two-node mixture \\
+\bottomrule
+\end{tabular}
+\caption{Sanity examples for the main results.}
+\label{tab:an-sanity}
+\end{table}
+
+\section{Errors found and hypotheses added}\label{sec:an-errors}
+
+\paragraph{Reading of the paper.}
+Our reading takes the poset of agents as a category with at most one arrow between two objects, as the
+paper says. If the source were read as the free category on the transitive reduction, functoriality would
+force nothing, the diamond would be allowed, and the first two items below would be errors. Item 3 is a
+gap in a proof whose statement we prove by another route. The other items are errors in statements,
+proofs or numbers as printed. The counterexamples of items 4, 5, 6 and 8 meet every hypothesis listed in
+the section on Theorem 17.
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=*]
+\item \textbf{The loop step of Theorem 16 (Equation 61).} The proof says that $(V'_{ij})\tp=(V''_{ij})\tp$
+``by Lem.\ 6'' and $(V'_{ij})\tp V''_{ij}=I$ ``by SEP''. Lemma 6 composes along one path and does not make two
+paths agree. In the diamond both composites are Stiefel and $V'{}\tp V''=0$ (\hyperref[ex:an-diamond]{Counterexample~\ref*{ex:an-diamond}}). The step
+holds for the paper's CANs because Definition 7 gives both paths the same composite. So the proof cites the wrong result, and the theorem is true.
+\item \textbf{Theorem 17, ``$\Leftarrow$'', needs functoriality.} For a network given by its edges, the
+diamond has every node reachable and $\dim\ker\Lap=0$. Under Definition 7 the direction follows from
+\hyperref[thm:an-17-corrected]{Theorem~\ref*{thm:an-17-corrected}} by a prose argument.
+\item \textbf{Theorem 17, ``$\Rightarrow$'', has a gap in its proof but holds.} The proof treats a path of
+length two. We prove the direction for every connected consistent CAN under the paper's hypotheses
+(\hyperref[thm:an-17-forward]{Theorem~\ref*{thm:an-17-forward}}). For a network given by its edges it fails (\hyperref[ex:an-unreachable]{Counterexample~\ref*{ex:an-unreachable}}).
+\item \textbf{Lemma 18 at $\lambda_i=1$.} It fails (\hyperref[thm:an-18]{Theorem~\ref*{thm:an-18}} and the counterexample after it).
+\item \textbf{Theorem 19, ``$\mathrm{Fix}\subseteq\Gamma$''.} It fails at $\alpha_e=1$
+(\hyperref[ex:an-19-two-nodes]{Counterexample~\ref*{ex:an-19-two-nodes}}) and with $\alpha_e<1$, $\lambda_i<1$ and a zero assimilation weight
+(\hyperref[ex:an-19-chain]{Counterexample~\ref*{ex:an-19-chain}}). With positive weights it is open (\hyperref[op:an-19]{Open problem~\ref*{op:an-19}}). The direction
+$\Gamma\subseteq\mathrm{Fix}$ holds.
+\item \textbf{Theorem 20, ``$\Rightarrow$''.} The Dirac cochain at the origin is fixed in every consistent
+network, and the wedge has $\dim\ker\Lap=0$ (\hyperref[thm:an-20-fail]{Counterexample~\ref*{thm:an-20-fail}}).
+\item \textbf{Equation 33} (not formalized). The formula
+for $a_{ii}$ sums over $\star(i)^-$ twice, and the second sum should run over $\star(i)^+$. With that
+index fixed, the summand $\beta_{ij}(1-\alpha_{ji})$ is right. The wrong entry is
+$c_{ij}=(1-\lambda_i)\beta_{ij}(1-\alpha_{ji})$, which should be $(1-\lambda_i)\beta_{ij}\alpha_{ji}$. As
+printed, Equation 34 fails unless $\lambda_i=1$ or $\sum\beta_{ij}(2\alpha_{ji}-1)$ over $\star(i)^+$ vanishes.
+After Equation 35 the paper says that $C$ has entries $b_{ij}$, and it should say $c_{ij}$. We use the
+shares only through Equation 34.
+\item \textbf{Theorem 25 and Equation 91.} The kernel of $\tilde\Lap$ does not consist of fixed points
+(\hyperref[ex:an-25]{Counterexample~\ref*{ex:an-25}}), and Equation 38 fails (\hyperref[ex:an-38]{Counterexample~\ref*{ex:an-38}}). The Gerschgorin bound of Equations 85 to 88
+bounds the eigenvalues of the non-symmetric step but does not give convergence by itself. Convergence
+holds for all shares with $a_{ii}>0$, and for the heat shares the limit is the orthogonal projection onto
+the global sections (\hyperref[thm:an-25-means]{Theorem~\ref*{thm:an-25-means}}). On the path of three the printed Equation 33 gives
+$a_{aa}=1$ and $a_{bb}=0$, which are not the heat shares.
+\item \textbf{Example 5, Equation 39.} The printed matrices are not Stiefel (\hyperref[ex:an-example5]{Example~\ref*{ex:an-example5}}).
+\end{enumerate}
+
+\paragraph{Hypotheses added.}
+We add the following choices beyond the paper.
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=*]
+\item Gaussian mixtures are given by their parameters. The measure-level causal knowledge of
+\cref{sec:an-ck} uses arbitrary measures.
+\item The endogenous law assumes measurable mixing functions, and morphisms of $\cat{CSprob}$ are affine
+maps with no measurability requirement.
+\item A network is given by its edges and their embeddings, and Definitions 7 and 8 are not formalized.
+Embeddings respect no partition structure at the network level, and nothing enforces Equation 11.
+\hyperref[thm:an-17-forward]{Theorem~\ref*{thm:an-17-forward}} states Equation 11 and strict relevance as explicit hypotheses. So our examples may
+leave the paper's hypotheses. The diamond violates Definition 7 and strict relevance. The unreachable
+network violates strict relevance. The path of three violates Equation 11. A network with two parallel
+edges has an embedding $(1,0)\tp$ and violates strict relevance. Example 5 has $d_2=d_3$, against the
+``w.l.o.g.'' distinct dimensions, which is the paper's own example. The two-node network, the wedge and the
+chain meet every hypothesis, where for these three we check the poset shape and the CLCA form of the
+embeddings only, since our networks do not carry causal knowledge.
+\item Consistency is the Stiefel condition on every edge.
+\item Lemma 18 needs $\lambda_i<1$ and a finite measure.
+\item The hyper-parameters are in $\R_{\ge0}$ with $\alpha_e\le1$ and $\lambda_i\le1$, and the assimilation
+weights split by the role of the node on the edge and sum to one over each star.
+\item The mean dynamics is modelled directly by Equations 82 to 84 with free shares that satisfy Equation
+34. We do not derive it from the measure-level update, and we do not check in Lean that given shares come
+from some $(\alpha,\beta,\lambda)$.
+\item The degree in the normalized Laplacian counts edge ends. For a consistent CAN it is the diagonal
+block of $\Lap$ (Equation 25).
+\item The bridge to Zhu et al. assumes $V\tp A=\bar AV\tp$ and invertible $I-A$ and $I-\bar A$.
+\item Smoothness uses any discrepancy that vanishes exactly on equal measures.
+\end{enumerate}
