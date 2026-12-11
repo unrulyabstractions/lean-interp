@@ -95,14 +95,3 @@
 \renewcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}}}
 \renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}}
 \renewcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\texttt{LeanInterp/\detokenize{#1}}}}}
-
-% ---------- Causal abstraction (chapters causal-abstraction and constructive-abstraction) ----------
-% A signature is (V, Vals). Tot_S and Par_S are its total and partial settings.
-\newcommand{\Tot}{\mathrm{Tot}}                % \Tot_\Sigma: total settings
-\newcommand{\Par}{\mathrm{Par}}                % \Par_\Sigma: partial settings
-\newcommand{\Solve}{\operatorname{Solve}}      % Solve(M): the unique solution of M
-\newcommand{\hard}{\mathsf{hard}}              % \hard(i): the hard intervention with syntax i
-\newcommand{\Interv}{\mathrm{Int}}             % \Interv_\Sigma: interventionals on a signature
-\newcommand{\upd}[2]{#1\llbracket #2\rrbracket} % \upd{v}{i}: the total setting v overwritten by i
-\newcommand{\fseq}{\mathbin{\fatsemi}}         % I \fseq J: first I, then J (the paper's I \circ J)
-\newcommand{\IntInv}{\operatorname{IntInv}}    % interchange intervention

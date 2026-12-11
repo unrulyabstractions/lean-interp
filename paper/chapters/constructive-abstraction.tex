@@ -2,13 +2,14 @@
 % Abstraction and a Case Study in Mechanistic Interpretability" (LeanInterp/ConstructiveAbstraction/).
 \chapter{Constructive causal abstraction}\label{ch:constructive-abstraction}
 
-% Lean names in this chapter may break across lines after a dot or an underscore.
-\begingroup
-\urlstyle{tt}
-\makeatletter\g@addto@macro\UrlBreaks{\do\.}\makeatother
-\renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\nolinkurl{#1}}}
-\renewcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\nolinkurl{#1}}}}
-
+\providecommand{\Tot}{\mathrm{Tot}}                % total settings of a signature
+\providecommand{\Par}{\mathrm{Par}}                % partial settings
+\providecommand{\Solve}{\operatorname{Solve}}      % the unique solution of a model
+\providecommand{\hard}{\mathsf{hard}}              % hard intervention with given syntax
+\providecommand{\Interv}{\mathrm{Int}}             % interventionals on a signature
+\providecommand{\upd}[2]{#1\llbracket #2\rrbracket} % total setting overwritten by a partial one
+\providecommand{\fseq}{\mathbin{\fatsemi}}         % first I, then J
+\providecommand{\IntInv}{\operatorname{IntInv}}    % interchange intervention
 % Local macros. The shared ones (\Tot, \Solve, \hard, \Interv, \upd, \fseq) are in notation.tex.
 \providecommand{\macroGap}{\mathrm{gap}}       % the macro gap p(x) - p(f(x,n))
 \providecommand{\Jac}{D}                       % derivative
@@ -911,4 +912,3 @@ The conclusion says that in the nonlinear case ``the same uniqueness holds''.
 The preceding sentence is about the unique form of $q$, which Section 6 denies.
 If it means uniqueness of intervention effects, there is no conflict.
 This is an interpretation, and we have no formal result for it.
-\endgroup

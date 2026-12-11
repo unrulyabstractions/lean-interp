@@ -2,13 +2,14 @@
 % Mechanistic Interpretability" (LeanInterp/CausalAbstraction/).
 \chapter{Causal abstraction}\label{ch:causal-abstraction}
 
-% Lean names in this chapter may break across lines after a dot or an underscore.
-\begingroup
-\urlstyle{tt}
-\makeatletter\g@addto@macro\UrlBreaks{\do\.}\makeatother
-\renewcommand{\leanname}[1]{\textcolor{teal!60!black}{\nolinkurl{#1}}}
-\renewcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\nolinkurl{#1}}}}
-
+\providecommand{\Tot}{\mathrm{Tot}}                % total settings of a signature
+\providecommand{\Par}{\mathrm{Par}}                % partial settings
+\providecommand{\Solve}{\operatorname{Solve}}      % the unique solution of a model
+\providecommand{\hard}{\mathsf{hard}}              % hard intervention with given syntax
+\providecommand{\Interv}{\mathrm{Int}}             % interventionals on a signature
+\providecommand{\upd}[2]{#1\llbracket #2\rrbracket} % total setting overwritten by a partial one
+\providecommand{\fseq}{\mathbin{\fatsemi}}         % first I, then J
+\providecommand{\IntInv}{\operatorname{IntInv}}    % interchange intervention
 % Local macros. The shared ones (\Tot, \Par, \Solve, \hard, \Interv, \upd, \fseq, \IntInv) are in notation.tex.
 \providecommand{\Vars}{\mathcal{V}}            % the variables of a signature
 \providecommand{\Sig}{\Sigma}                  % a signature (V, Vals)
@@ -1191,4 +1192,3 @@ The formalization also connects this paper to others of the library.
 Exact transformations and constructive abstractions are the strict interpretations of the Wanderings chapter, and interchange intervention accuracy is $1$ exactly when an interchange study has zero defect.
 A transformer's residual stream is a causal model of this chapter, and patching a layer gives the source's logits.
 The bridge to the macro-noise framework of Zhu, Garrido Mejia and Janzing is in the chapter on constructive abstraction.
-\endgroup
