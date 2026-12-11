@@ -620,3 +620,23 @@ Not stated: asymptotic stability in Paper I's categorical sense; only the stabil
 | `ε`-selected is the `2ε`-greedy rule | `isApproxSelected_iff` | `ApproximateGamesMDP.lean` | proved |
 | `ε`-optimal does not give `ε`-selected | `epsOptimal_not_approxSelected` | `ApproximateGamesMDP.lean` | counterexample |
 | For the exact-match score of Geiger Eq. 6, losses add along a chain of translations (analogue of `T_ε (T_δ G) ⊆ T_{ε+δ} G`) | `Bridges.ApproximateGamesCausal.approximationScore_comp_ge` | `ApproximateGamesCausal.lean` | proved; no hypotheses beyond a finite intervention set; no common statement with the games result |
+
+## Categorical Lyapunov theory and Robbins-Siegmund
+
+`Ames` is Ames, Moeller and Tabuada, *Categorical Lyapunov Theory I* (arXiv 2502.15276), Section
+4.2. `Zhang` is the Robbins-Siegmund port `External.RLTheory.ae_tendsto_zero_of_almost_supermartingale`:
+for `f n ≥ 0` adapted and integrable, steps `T n > 0` with `∑ T n = ∞`, `∑ (T n)² < ∞`, and
+`E[f (n+1) | ℱ n] ≤ (1 - T n) f n + C (T n)²`, it gives `f n → 0` almost surely. All names below
+are in `Bridges.CategoricalLyapunovRobbinsSiegmund`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A nonnegative supermartingale on a probability space converges almost surely (from Zhang's `uniform_bdd_l1_of_uniform_bdd_above` and Mathlib's martingale convergence theorem) | `ae_exists_tendsto_of_nonneg_supermartingale` | `CategoricalLyapunovRobbinsSiegmund.lean` | proved |
+| Stochastic Lyapunov analogy: a random state `X n` and `V : E → ℝ≥0` with `V (X n)` adapted, integrable and `E[V (X (n+1)) given ℱ n] ≤ V (X n)` has `V (X n ω)` convergent for almost every `ω` | `StochasticLyapunov`, `StochasticLyapunovConvergence`, `stochasticLyapunovConvergence_holds` | `CategoricalLyapunovRobbinsSiegmund.lean` | proved, in the process form with a filtration; the Markov-kernel form (`X (n+1)` drawn from `κ (X n)` with `∫ V dκ(y) ≤ V y`) is not stated |
+| Fair coin, outcome revealed at time `0`, state `1/(n+1)` on heads and `2` on tails, `V = abs`: the stochastic Lyapunov condition holds with both outcomes of positive probability and non-constant paths | `coin_sanity` | `CategoricalLyapunovRobbinsSiegmund.lean` | sanity check (the filtration reveals the outcome at once, so no fresh randomness per step) |
+| Deterministic bridge: for an Ames `DiscreteLyapunov F x V`, `n ↦ V (Fⁿ y)` is a nonnegative supermartingale on the one-point space (Dirac measure, trivial filtration), hence convergent | `orbitValue`, `orbitValue_supermartingale`, `orbitValue_converges` | `CategoricalLyapunovRobbinsSiegmund.lean` | proved; the limit need not be `0` |
+| Zhang's theorem for a deterministic nonnegative sequence: `a (n+1) ≤ (1 - T n) a n + C (T n)²` with Robbins-Monro `T` gives `a n → 0` | `tendsto_zero_of_drift`, `scaledHarmonic_robbinsMonro` | `CategoricalLyapunovRobbinsSiegmund.lean` | proved |
+| A strictly contracting `V` (`V (F z) ≤ λ V z`, `λ < 1`) meets Zhang's hypotheses with `T n = (1 - λ)/(n+1)` and `C = 0`, so `V (Fⁿ y) → 0`; with the Ames squeeze, `Fⁿ y → x*` | `orbitValue_tendsto_zero_of_contracting`, `tendsto_orbit_of_contracting_lyapunov` | `CategoricalLyapunovRobbinsSiegmund.lean` | proved; sanity check `halving_sanity` (`F y = y/2`, `V = abs`, values `1, 1/2, …`) |
+| A Lyapunov function outside Zhang's hypotheses: `F = id` on `ℝ`, `V = abs` is Lyapunov at `0`, but along the orbit of `1` no Robbins-Monro steps and no `C` give Zhang's drift (it would force `1 → 0`) | `identity_lyapunov`, `identity_no_drift` | `CategoricalLyapunovRobbinsSiegmund.lean` | counterexample |
+| Ames' plane example `F (x, y) = (0, 2x)`, `V = max (abs y) (2 abs x)`: each orbit meets Zhang's hypotheses with harmonic steps and `C = V p`, so `V (Fⁿ p) → 0`; from `(1, 0)` the values are `2, 2, 0`; `V` is not a strict contraction | `example_drift`, `example_orbitValue_tendsto_zero`, `example_orbitValue_values`, `example_not_contracting` | `CategoricalLyapunovRobbinsSiegmund.lean` | sanity check |
+| Robbins-Siegmund in the summable-perturbation form `E[f (n+1) given ℱ n] ≤ (1 + a n) f n + b n - c n` applied to Lyapunov functions | none | none | open: the port does not contain this form |
