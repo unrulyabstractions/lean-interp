@@ -26,11 +26,16 @@
 \declaretheorem[style=remark,sibling=theorem]{remark}
 
 % ---------- Links to the Lean code ----------
+% \lnname{Name}: monospace text that may break after dots, slashes and underscores.
+\usepackage{url}
+\newcommand{\lnname}[1]{{\urlstyle{tt}\nolinkurl{#1}}}
+\def\UrlBreaks{\do\.\do\/\do\_\do\-}
+\Urlmuskip=0mu plus 1mu
 % \lean{Name}: the Lean declaration that formalizes the statement above it.
 % \leanfile{Path/File.lean}: the file that holds a group of declarations.
-\newcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}}}
-\newcommand{\leanname}[1]{\textcolor{teal!60!black}{\texttt{\detokenize{#1}}}}
-\newcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\texttt{LeanInterp/\detokenize{#1}}}}}
+\newcommand{\lean}[1]{\hfill{\footnotesize\textcolor{teal!60!black}{\lnname{#1}}}\par}
+\newcommand{\leanname}[1]{\textcolor{teal!60!black}{\lnname{#1}}}
+\newcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\lnname{LeanInterp/#1}}}}
 % Status tags, placed after a result.
 \newcommand{\status}[1]{\textsc{\small #1}}
 

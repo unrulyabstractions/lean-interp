@@ -1,4 +1,595 @@
-% Chapter: text-magnitude. Placeholder until the chapter is written.
-\chapter{Text magnitude}\label{ch:text-magnitude}
+% Chapter: text-magnitude. Bradley and Vigneaux, The magnitude of categories of texts enriched by
+% language models (arXiv:2501.06662). Lean folder: LeanInterp/TextMagnitude/.
+\chapter{The magnitude of texts enriched by language models}\label{ch:text-magnitude}
 
-This chapter is being written.
+% Macros local to this chapter.
+\providecommand{\Mag}{\operatorname{Mag}}          % magnitude
+\providecommand{\ob}{\operatorname{ob}}            % objects of a category
+\providecommand{\Term}[1]{T(#1)}                   % terminating states of a text
+\providecommand{\Zpart}{Z}                         % partition function
+\providecommand{\rank}{\operatorname{rank}}
+\providecommand{\MC}{\mathit{MC}}                  % magnitude chains
+\providecommand{\Hom}{\mathit{H}}                  % magnitude homology
+\providecommand{\TextCat}{\mathsf{L}}              % the category of texts
+\providecommand{\TextMet}{\mathsf{M}}              % its metric space
+
+\leanfile{TextMagnitude/Texts.lean}
+
+Bradley and Vigneaux study the set of finite texts that a language model can write.
+Texts are ordered by the prefix relation.
+A language model gives every pair of a text and a continuation a probability, and this probability turns the set of texts into an enriched category.
+The paper asks how large this category is, and measures size by the \textbf{magnitude}, an Euler-characteristic-like invariant of enriched categories.
+The difficulty is that magnitude needs a matrix inverse, which may not exist.
+We prove that it exists, that it has a closed form, and that the magnitude is a sum of Tsallis entropies of the model's next-symbol distributions.
+The chapter covers texts and language models, the two enriched categories, magnitude, the entropy formula with its bounds and limits, magnitude homology, and a worked example.
+It ends with the hypotheses we added and the errors we found.
+
+Every statement carries the numbering of the paper.
+The Lean folder proves Sections 2, 3 and 4, except for two remarks that make no mathematical claim.
+
+\section{Texts and language models}
+
+\subsection{The poset of texts}
+
+Fix a finite set $A$ of \textbf{tokens}.
+We add a start symbol $\bot$ and an end symbol $\dagger$.
+A \textbf{text} is a string $\bot a$ with $a$ a word in $A$, or a string $\bot a\dagger$.
+The first kind is \textbf{unfinished} and the second is \textbf{finished}.
+The \textbf{length} of a text counts all its symbols, including $\bot$ and $\dagger$.
+Fix a cutoff $N\ge 1$.
+We write $\TextCat=\TextCat_{\le N}$ for the finite set of texts of length at most $N$.
+It has the unfinished texts $\bot a$ with $|a|\le N-1$ and the finished texts $\bot a\dagger$ with $|a|\le N-2$.
+
+\begin{definition}[Prefix order]
+For texts $x,y$ we write $x\le y$ when $x$ is a prefix of $y$.
+A finished text is a prefix only of itself.
+\lean{Text.le_def}
+\end{definition}
+
+The text $\bot$ is the least element.
+An arrow $x\to y$ of $\TextCat$ is an inequality $x\le y$, so $\TextCat$ is a thin category.
+
+\begin{proposition}[Texts form a tree, Section 2.1]
+The prefixes of a text form a chain.
+Every text $y\neq\bot$ has a unique \textbf{parent}, obtained by deleting its last symbol, and every proper prefix of $y$ is a prefix of the parent.
+The texts covered by $x$ are its one-symbol extensions $xc$ with $c\in A\cup\{\dagger\}$.
+\lean{Text.isChain_Iic}
+\end{proposition}
+
+We write $\TextCat_x$ for the set of texts that extend $x$, and $\TextCat_x^{(1)}=\{xc : c\in A\cup\{\dagger\}\}$ for its first layer.
+For a finished $x$ we have $\TextCat_x=\{x\}$.
+The arrows of the poset are the extensions, and the arrows between distinct texts that are not covers are composites of covers.
+
+\begin{definition}[Terminating states, Definition 2.7]
+A text is \textbf{terminal} when it is maximal in the prefix order.
+These are the finished texts and the unfinished texts of length $N$.
+The set $\Term{x}$ of \textbf{terminating states} of $x$ is the set of terminal texts that extend $x$.
+\lean{Text.terminatingStates}
+\end{definition}
+
+We write $\ob(\TextCat)\setminus\Term{\bot}$ for the \textbf{non-terminal} texts.
+These are the unfinished texts $\bot a$ with $|a|\le N-2$.
+They are the prompts on which the model still has to choose a next symbol.
+
+\subsection{Language models}
+
+\begin{definition}[Language model, Section 2.2]
+A \textbf{language model} assigns to every unfinished text $x$ a probability distribution $p_x$ on $A\cup\{\dagger\}$.
+In the Lean code the distribution depends on the body of the text.
+We write $p_x(c)$ for the probability of the next symbol $c$.
+\lean{LanguageModel}
+\end{definition}
+
+The paper gives three families of examples.
+A \textbf{deterministic} model has one preferred continuation for every prompt, so each $p_x$ is a point mass (Example 2.3).
+A \textbf{Markov} model lets $p_x$ depend only on the last token of $x$ (Example 2.4).
+An \textbf{$n$-gram} model lets $p_x$ depend only on the last $n-1$ tokens, and Markov models are the $2$-gram models (Example 2.5).
+The \textbf{uniform} model has $p_x(c)=1/(\#A+1)$ for all $x$ and $c$.
+Large language models (Example 2.6) are a description of neural networks and carry no claim.
+\lean{LanguageModel.isNGram_two_iff_isMarkov}
+
+\begin{definition}[Continuation probability, Definition 2.8]
+For texts $x\le y$ the number $\cond{y}{x}$ is the probability that the model, started at $x$, writes $y$ as a prefix of its output.
+It is the product of the probabilities $p_z(c)$ of the symbols that extend $x$ to $y$, and the last factor is $p_{y'}(\dagger)$ when $y=y'\dagger$ is finished.
+For $x\not\le y$ we set $\cond{y}{x}=0$, and $\cond{x}{x}=1$.
+\lean{LanguageModel.prob}
+\end{definition}
+
+\begin{proposition}[Proposition 2.9]
+For every text $x$, the function $y\mapsto\cond{y}{x}$ restricted to $\Term{x}$ is a probability mass function.
+\lean{LanguageModel.sum_prob_terminatingStates}
+\end{proposition}
+
+The proof is induction on the cutoff.
+The probabilities of the children of $x$ sum to one, and each child distributes its mass over its own terminating states.
+
+\begin{proposition}[Equation 6]
+If $x\le y\le z$, then $\cond{y}{x}\,\cond{z}{y}=\cond{z}{x}$.
+In general $\cond{y}{x}\,\cond{z}{y}\le\cond{z}{x}$.
+\lean{LanguageModel.prob_mul}
+\end{proposition}
+
+The inequality can be strict (footnotes 3 and 4 of the paper).
+We give a concrete case in the worked example of \cref{sec:tm-example}.
+\lean{LanguageModel.prob_mul_le}
+
+\section{Two enriched categories}\label{sec:tm-enriched}
+
+\leanfile{TextMagnitude/Enrichment.lean}
+
+\subsection{Monoidal preorders and enriched categories}
+
+\begin{definition}[Definition 2.11]
+A \textbf{commutative monoidal preorder} is a preorder $(V,\le)$ with a commutative monoid structure $(\otimes,1)$ such that $v\le v'$ and $w\le w'$ imply $v\otimes w\le v'\otimes w'$.
+\end{definition}
+
+We use two of them.
+The first is $([0,1],\le,\cdot,1)$ (Example 2.12).
+The second is $([0,\infty],\ge,+,0)$ (Example 2.13), with the reversed order, which we call the \textbf{Lawvere base}.
+\lean{LawvereBase}
+
+\begin{definition}[Definition 2.14]
+A \textbf{$V$-category} $\mathsf{C}$ is a set of objects with a hom-object $\mathsf{C}(x,y)\in V$ for each pair of objects, such that $1\le\mathsf{C}(x,x)$ and $\mathsf{C}(x,y)\otimes\mathsf{C}(y,z)\le\mathsf{C}(x,z)$.
+\lean{VCategory}
+\end{definition}
+
+\subsection{The category of texts}
+
+\begin{proposition}[Proposition 2.16]
+Setting $\TextCat(x,y)=\cond{y}{x}$ makes $\TextCat$ a $[0,1]$-category.
+\lean{LanguageModel.unitIntervalCategory}
+\end{proposition}
+
+The two axioms are $\cond{x}{x}=1$ and the inequality of Equation 6.
+The map $-\ln\colon[0,1]\to[0,\infty]$ is an isomorphism of monoidal preorders, with inverse $e^{-(-)}$.
+\lean{negLogEquiv}
+
+\begin{definition}[Section 2.17]
+The \textbf{text metric space} $\TextMet$ has the texts as objects and the hom-objects $\dd(x,y)=-\ln\cond{y}{x}\in[0,\infty]$.
+It is a $[0,\infty]$-category, that is, a generalized metric space in the sense of Lawvere.
+\lean{LanguageModel.lawvereCategory}
+\end{definition}
+
+The distance satisfies $\dd(x,x)=0$ and the triangle inequality.
+It is infinite from $x$ to every $y$ that does not extend $x$.
+It is symmetric only on the diagonal, and $\dd(x,y)=0$ exactly when $\cond{y}{x}=1$.
+\lean{LanguageModel.dist_triangle}
+
+\section{Magnitude}\label{sec:tm-magnitude}
+
+\leanfile{TextMagnitude/Magnitude.lean}
+
+\subsection{The definition}
+
+\begin{definition}[Definition 3.1]
+Let $V$ be a commutative monoidal preorder and $R$ a semiring.
+A \textbf{size function} is a multiplicative map $\|\cdot\|\colon V\to R$ with $\|1\|=1$ that sends isomorphic objects of $V$ to the same value.
+For a finite $V$-category $\mathsf{C}$ the \textbf{zeta matrix} is $\zeta_{\mathsf{C}}(x,y)=\|\mathsf{C}(x,y)\|$.
+When $\zeta_{\mathsf{C}}$ is invertible, its inverse is the \textbf{M\"obius inversion}, and the \textbf{magnitude} of $\mathsf{C}$ is the sum of all entries of the inverse,
+\[
+  \Mag(\mathsf{C})=\sum_{x,y\in\ob(\mathsf{C})}\zeta_{\mathsf{C}}^{-1}(x,y).
+\]
+\lean{VCategory.magnitude}
+\end{definition}
+
+On $[0,\infty]$ the functions $\|v\|_t=e^{-tv}$ are size functions for $t\in\mathbb{R}$, and so is the function for $t=\infty$ that is $1$ at $0$ and $0$ elsewhere.
+\lean{expSize}
+The paper claims that every size function on $[0,\infty]$ has this form.
+This claim is false, and we return to it in \cref{sec:tm-errors}.
+
+For $t\ge0$ the \textbf{scaled space} $t\TextMet$ multiplies every distance by $t$.
+Its zeta matrix is
+\[
+  \zeta_t(x,y)=e^{-t\dd(x,y)}=\cond{y}{x}^{\,t}.
+\]
+\lean{LanguageModel.zeta_apply}
+The \textbf{magnitude function} of the model is $t\mapsto\Mag(t\TextMet)$.
+\lean{LanguageModel.magnitudeFunction}
+
+\subsection{Magnitude of the poset of texts}
+
+\leanfile{TextMagnitude/PosetMagnitude.lean}
+
+A poset is a category enriched over truth values.
+Its zeta matrix has entry $1$ at $x\le y$ and $0$ elsewhere, and its inverse is the M\"obius function $\mu_{\TextCat}$ of the incidence algebra.
+\lean{Text.mu_eq_posetMobius}
+
+\begin{example}[Example 3.3]
+For the poset of texts, $\mu_{\TextCat}(x,x)=1$ and $\mu_{\TextCat}(x,xc)=-1$ for every one-symbol extension $xc$.
+Also $\mu_{\TextCat}(x,y)=0$ when $y$ extends $x$ by two or more symbols, and when $x\not\le y$.
+\lean{Text.posetMobius_extend}
+\end{example}
+
+The proof is the recursion $\mu(x,y)=-\sum_{x\le z<y}\mu(x,z)$ together with the fact that the interval below $y$ is a chain.
+
+\begin{example}[Example 3.4]
+The poset of texts has magnitude $\Mag(\TextCat)=1$.
+Write $\TextCat^{(i)}$ for the texts of length $i+1$.
+Then $\#\TextCat^{(0)}=1$, and for $1\le i\le N-1$
+\[
+  \#\TextCat^{(i)}=(\#A)^i+(\#A)^{i-1}.
+\]
+Summing over layers gives two closed forms, for $N\ge2$,
+\begin{align*}
+  \#\ob(\TextCat)&=(\#A)^{N-1}+2(\#A)^{N-2}+\dots+2\,\#A+2,\\
+  \#\bigl(\ob(\TextCat)\setminus\Term{\bot}\bigr)\,(\#A+1)&=(\#A)^{N-1}+2(\#A)^{N-2}+\dots+2\,\#A+1.
+\end{align*}
+The second number counts the covers $x\lessdot xc$, so $\Mag(\TextCat)=\#\ob(\TextCat)-\#\{\text{covers}\}=1$.
+\lean{Text.magnitude_posetCategory}
+\end{example}
+
+The layer counts are \leanname{Text.card_layer}, the number of texts is \leanname{Text.card_text_closed_form}, and the number of covers is \leanname{Text.card_nonterminal_mul_closed_form}.
+The number of terminating states is $\#\Term{\bot}=(\#A)^{N-1}+\sum_{i<N-1}(\#A)^i$ (\leanname{Text.card_terminal}), and the non-terminal texts number $\sum_{i\le N-2}(\#A)^i$ (\leanname{Text.card_nonterminal}).
+
+\subsection{The M\"obius function of the text metric space}
+
+\leanfile{TextMagnitude/Mobius.lean}
+
+\begin{proposition}[Proposition 3.6]
+For every $t>0$ the matrix $\zeta_t$ is invertible.
+For texts $x,y$,
+\[
+  \zeta_t^{-1}(x,y)=\sum_{k\ge0}(-1)^k\sum_{x=y_0<y_1<\dots<y_k=y}\ \prod_{i=1}^{k}\cond{y_i}{y_{i-1}}^{\,t},
+\]
+where the inner sum runs over strictly increasing chains from $x$ to $y$.
+\lean{LanguageModel.isUnit_zeta}
+\end{proposition}
+
+The sum over chains is Equation 8 of the paper.
+\lean{LanguageModel.inverse_zeta_apply_eq_sum_chains}
+The sum is finite, because chains have at most $N$ steps.
+The paper writes it as Rota's expansion $\zeta_t^{-1}=\sum_{k\ge0}(-1)^k(\zeta_t-\delta)^k$ (Equation 9), where $\delta$ is the identity matrix.
+The matrix $\zeta_t-\delta$ is nilpotent, so the geometric series is a finite sum.
+\lean{Text.inverse_weightedZeta_eq_geom_sum}
+
+\begin{corollary}[Corollary 3.9]
+For $t>0$,
+\[
+  \zeta_t^{-1}(x,y)=\begin{cases}
+    1 & y=x,\\
+    -\cond{y}{x}^{\,t} & y\text{ covers }x,\\
+    0 & \text{otherwise.}
+  \end{cases}
+\]
+\lean{LanguageModel.inverse_zeta_apply}
+\end{corollary}
+
+The proof shows that the matrix of the corollary is a two-sided inverse of $\zeta_t$.
+For $y\ne x$ the product $(\zeta_t\zeta_t^{-1})(x,y)$ has exactly two nonzero terms, $\zeta_t(x,y)$ and $-\zeta_t(x,y')\,\cond{y}{y'}^t$ with $y'$ the parent of $y$.
+They cancel by Equation 6.
+\lean{LanguageModel.zeta_mul_zetaInverse}
+
+\begin{corollary}[Corollary 3.8]
+For $t>0$, $\zeta_t^{-1}(x,y)=\cond{y}{x}^{\,t}\,\mu_{\TextCat}(x,y)$.
+The M\"obius function of the metric space is the M\"obius function of the poset, weighted by $\cond{y}{x}^t$.
+\lean{LanguageModel.inverse_zeta_eq_mul_inverse_posetZeta}
+\end{corollary}
+
+The paper reaches Corollary 3.8 through Philip Hall's theorem, which writes $\mu_{\TextCat}(x,y)=\sum_k(-1)^k\,\#\{\text{chains of length }k\text{ from }x\text{ to }y\}$.
+We prove that route as well (\leanname{LanguageModel.inverse_zeta_eq_mul_inverse_posetZeta_via_chains}).
+Remark 3.7 speculates about categories that are not posets and has no formal content.
+
+\subsection{Magnitude as a sum of entropies}
+
+\leanfile{TextMagnitude/MagnitudeFormula.lean}
+
+\begin{definition}[Tsallis entropy]
+For a probability vector $q=(q_1,\dots,q_n)$ and a real $t\ne1$, the \textbf{$t$-logarithmic entropy} (Havrda and Charv\'at, also called Tsallis entropy) is
+\[
+  \Tsallis{t}(q)=\frac{1-\sum_i q_i^{\,t}}{t-1}.
+\]
+As $t\to1$ it tends to the Shannon entropy $\Shannon(q)=-\sum_iq_i\ln q_i$.
+\lean{tsallisEntropy}
+\end{definition}
+
+Lean's convention $a/0=0$ gives $\Tsallis{1}(q)=0$.
+Every formula below multiplies $\Tsallis{t}$ by $t-1$, so this value never matters.
+The limit $t\to1$ is \leanname{tendsto_tsallisEntropy_one}.
+
+\begin{proposition}[Proposition 3.10]
+For $t>0$,
+\[
+  \Mag(t\TextMet)=(t-1)\sum_{x\in\ob(\TextMet)\setminus\Term{\bot}}\Tsallis{t}(p_x)\;+\;\#\Term{\bot}.
+\]
+Equivalently (Equation 10),
+\[
+  \Mag(t\TextMet)=\#\ob(\TextMet)-\sum_{x\ \text{non-terminal}}\ \sum_{c}p_x(c)^t.
+\]
+\lean{LanguageModel.magnitudeFunction_eq_tsallis}
+\end{proposition}
+
+The proof sums the rows of $\zeta_t^{-1}$ from Corollary 3.9.
+The row of a terminal text sums to $1$.
+The row of a non-terminal text $x$ sums to $1-\sum_cp_x(c)^t$.
+We then use $(t-1)\Tsallis{t}(p_x)=1-\sum_cp_x(c)^t$ and $\#\ob(\TextMet)-\#\{\text{non-terminal}\}=\#\Term{\bot}$.
+The Lean statement also holds at $t=1$, where it gives $\Mag(\TextMet)=\#\Term{\bot}$.
+\lean{LanguageModel.magnitudeFunction_eq_card_sub_sum}
+
+\subsection{Bounds and limits}
+
+\leanfile{TextMagnitude/MagnitudeBounds.lean}
+
+The Introduction of the paper lists consequences of Proposition 3.10.
+Throughout, $n=\#A+1$ is the number of possible next symbols, and $K=\#(\ob(\TextMet)\setminus\Term{\bot})$.
+The entropy $\Tsallis{t}$ is nonnegative, vanishes on a point mass, and is maximal at the uniform distribution (\leanname{tsallisEntropy_nonneg}, \leanname{tsallisEntropy_pointMass}, \leanname{tsallisEntropy_le_uniform}).
+The paper also says that $\Tsallis{t}$ is strictly concave.
+We do not formalize this, since no claim of the paper uses it.
+
+\begin{theorem}[Bounds for $t>1$]
+For $t>1$,
+\[
+  \#\Term{\bot}\ \le\ \Mag(t\TextMet)\ \le\ (1-n^{1-t})\,K+\#\Term{\bot}.
+\]
+The lower bound is attained by every deterministic model, and the upper bound by the uniform model.
+\lean{LanguageModel.magnitudeFunction_le}
+\end{theorem}
+
+The lower bound is \leanname{LanguageModel.card_terminal_le_magnitudeFunction}, and its equality case is \leanname{LanguageModel.magnitudeFunction_of_isDeterministic}.
+The equality case of the upper bound is \leanname{LanguageModel.magnitudeFunction_uniform}.
+The paper writes the upper bound as $(t-1)(n^{1-t}-1)/(1-t)\cdot K+\#\Term{\bot}$, which is the same number.
+
+\begin{theorem}[Limit at infinity]
+The limit $\lim_{t\to\infty}\Mag(t\TextMet)$ exists for every model.
+It lies between $\#\Term{\bot}$ and $\#\ob(\TextMet)$.
+It equals $\#\ob(\TextMet)$ minus the number of pairs $(x,c)$ with $p_x(c)=1$.
+\lean{LanguageModel.tendsto_magnitudeFunction_atTop}
+\end{theorem}
+
+The two outer bounds are \leanname{LanguageModel.card_terminal_le_limit_atTop} and \leanname{LanguageModel.limit_atTop_le_card}.
+The deterministic model attains the lower bound (\leanname{LanguageModel.tendsto_magnitudeFunction_atTop_of_isDeterministic}).
+The uniform model attains the upper bound when the alphabet is nonempty (\leanname{LanguageModel.tendsto_magnitudeFunction_uniform_atTop}).
+
+\begin{proposition}[Monotonicity in one prompt]
+Let two models agree on every non-terminal prompt except $x'$, and let $t>1$.
+If $\Tsallis{t}(p^{(1)}_{x'})>\Tsallis{t}(p^{(2)}_{x'})$, then $\Mag(t\TextMet_1)>\Mag(t\TextMet_2)$.
+\lean{LanguageModel.magnitudeFunction_lt_of_tsallisEntropy_lt}
+\end{proposition}
+
+The paper does not say that $x'$ must be non-terminal.
+At a terminal prompt nothing changes, so we add this hypothesis.
+
+\subsection{The derivative at $t=1$ and the Gibbs state}
+
+\leanfile{TextMagnitude/MagnitudeEntropy.lean}
+
+\begin{theorem}[Remark 3.11, Equation 12]
+The magnitude function is differentiable at $t=1$, and
+\[
+  \frac{d}{dt}\Mag(t\TextMet)\Big|_{t=1}=\sum_{x\in\ob(\TextMet)\setminus\Term{\bot}}\Shannon(p_x).
+\]
+\lean{LanguageModel.hasDerivAt_magnitudeFunction_one}
+\end{theorem}
+
+The proof writes the magnitude function as $f(t)=\#\ob(\TextMet)-\sum_x\Zpart_x(t)$ with the \textbf{partition function} $\Zpart_x(t)=\sum_cp_x(c)^t$.
+Then $\Shannon(p_x)=-\Zpart_x'(1)$.
+\lean{LanguageModel.magnitudeFunction_eq_card_sub_partitionFunction}
+
+Remark 3.11 reads this as statistical mechanics.
+Give the pair $(x,xc)$ the \textbf{energy} $E(x,xc)=\dd(x,xc)$.
+The \textbf{Gibbs state} at inverse temperature $t$ puts weight $e^{-tE}/\tilde\Zpart(t)$ on each pair, where $\tilde\Zpart(t)=\sum_x\Zpart_x(t)$.
+Its mean energy satisfies
+\[
+  \E_\rho(E)=-\frac{d}{dt}\ln\tilde\Zpart(t)=\frac{f'(t)}{\tilde\Zpart(t)}.
+\]
+\lean{LanguageModel.meanEnergy_eq_deriv_div}
+This needs $N\ge2$, since otherwise there are no non-terminal texts and $\tilde\Zpart=0$.
+The paper writes the energy as $E(x,a)=\dd(x,a)$, and the intended reading is $\dd(x,xa)$.
+The Gibbs state is \leanname{LanguageModel.gibbsState}.
+
+\subsection{Subspaces of continuations}
+
+\leanfile{TextMagnitude/SubspaceMagnitude.lean}
+
+For a text $x$, the subspace $\TextMet_x$ has the texts that extend $x$ as objects.
+
+\begin{proposition}[Remark 3.12]
+For $t>0$,
+\[
+  \Mag(t\TextMet_x)=(t-1)\sum_{y\in\TextCat_x\setminus\Term{x}}\Tsallis{t}(p_y)+\#\Term{x}.
+\]
+The formula holds for every $x$.
+For a finished $x$ both sides equal $1$.
+\lean{LanguageModel.subspaceMagnitude_eq_tsallis}
+\end{proposition}
+
+\section{Magnitude homology}\label{sec:tm-homology}
+
+\leanfile{TextMagnitude/Homology/EulerCharacteristic.lean}
+
+Leinster and Shulman attach a chain complex to every generalized metric space.
+Sections 3.13 to 3.15 of the paper transfer their construction to $\TextMet$.
+
+\begin{definition}[Magnitude complex, Section 3.13]
+For $\ell\in[0,\infty)$ and $k\ge0$ let $G_{k,\ell}$ be the set of tuples $(y_0,\dots,y_k)$ of texts with $y_i\ne y_{i+1}$ and $\sum_{i<k}\dd(y_i,y_{i+1})=\ell$.
+The group of \textbf{magnitude chains} is the free abelian group $\MC_{k,\ell}=\mathbb{Z}[G_{k,\ell}]$.
+The \textbf{differential} is $\partial=\sum_{0<i<k}(-1)^i\partial^i$, where $\partial^i$ deletes $y_i$ if $\dd(y_{i-1},y_i)+\dd(y_i,y_{i+1})=\dd(y_{i-1},y_{i+1})$ and is zero otherwise.
+Then $\partial\circ\partial=0$.
+The homology of $(\MC_{\bullet,\ell},\partial)$ is the \textbf{magnitude homology} $\Hom_{k,\ell}(\TextMet)$.
+\lean{LanguageModel.Homology}
+\end{definition}
+
+The differential is \leanname{LanguageModel.boundary}, and the identity $\partial\partial=0$ is \leanname{LanguageModel.boundary_boundary}.
+Only finitely many lengths $\ell$ have nonempty generator sets, because $\TextMet$ is finite (\leanname{LanguageModel.lengths}).
+The paper writes the condition on $\ell$ as ``$\bigcup_k\MC_{k,\ell}\ne\emptyset$''.
+A free abelian group is never empty, so we read the condition as $G_{k,\ell}\neq\emptyset$ for some $k$.
+
+\begin{proposition}[Proposition 3.14]
+For $t>0$ and $q=e^{-t}$,
+\[
+  \Mag(t\TextMet)=\sum_{\ell}q^{\ell}\sum_{k\ge0}(-1)^k\rank\Hom_{k,\ell}(\TextMet),
+\]
+where $\ell$ runs over the finitely many lengths that occur.
+\lean{LanguageModel.magnitudeFunction_eq_sum_euler}
+\end{proposition}
+
+The proof combines Equation 8 with a bijection between non-degenerate chains of total length $\ell$ and the generators in $G_{k,\ell}$.
+It then groups the terms by $\ell$, and uses that Euler characteristics of bounded complexes of free groups equal Euler characteristics of their homology.
+
+Two results of Leinster and Shulman transfer directly (Remark 3.15).
+
+\begin{proposition}[Low degrees]
+$\Hom_{0,0}(\TextMet)$ is the free abelian group on $\ob(\TextMet)$, and $\Hom_{0,\ell}(\TextMet)=0$ for $\ell>0$.
+The group $\Hom_{1,\ell}(\TextMet)$ is free on the ordered pairs $(x,y)$ with $x\ne y$, $\dd(x,y)=\ell$, and no text strictly between $x$ and $y$.
+\lean{LanguageModel.homologyOneEquiv}
+\end{proposition}
+
+The degree-zero statement is \leanname{LanguageModel.homologyZeroZeroEquiv} together with \leanname{LanguageModel.subsingleton_homology_zero}.
+The pairs in degree one are the covers $x\lessdot y$ (\leanname{LanguageModel.covBy_and_dist_eq_iff}).
+These facts rewrite Proposition 3.14 as
+\[
+  \Mag(t\TextMet)=\rank\Hom_{0,0}-\sum_\ell q^\ell\rank\Hom_{1,\ell}\qquad(\text{Equation 14}),
+\]
+once higher homology vanishes.
+\lean{LanguageModel.magnitudeFunction_eq_finrank_sub}
+
+\begin{theorem}[The conjecture of Section 3.15]
+For $k\ge2$ and every $\ell$, $\Hom_{k,\ell}(\TextMet)=0$.
+\lean{LanguageModel.subsingleton_homology_of_two_le}
+\end{theorem}
+
+The paper states this as a conjecture.
+The proof is a contracting homotopy: inserting the first symbol on the way from $y_0$ to $y_k$ gives a map $h$ on chains of degree $k\ge2$ with $\partial h+h\partial=\mathrm{id}$.
+\lean{LanguageModel.boundary_homotopy_add_homotopy_boundary}
+Equation 14 therefore holds without qualification, and magnitude homology of a text metric space is concentrated in degrees $0$ and $1$.
+The remark that Section 3.15 connects entropy with topological invariants is commentary and has no formal content.
+
+\section{Final remarks: perplexity and diversity}
+
+\leanfile{TextMagnitude/FinalRemarks.lean}
+
+Section 4 relates the zeta matrix to two familiar quantities.
+
+\begin{proposition}[Perplexity]
+For a text $y=\bot a_1\cdots a_n$ with $n\ge1$ generated symbols and $\cond{y}{\bot}>0$, the \textbf{perplexity} is
+\[
+  \mathrm{PPL}(y)=\exp\Bigl(-\tfrac1n\sum_{i=1}^n\ln p(a_i\given y_{<i})\Bigr)=\frac{1}{\zeta_{1/n}(\bot,y)}.
+\]
+\lean{LanguageModel.perplexity_eq_inv_zeta}
+\end{proposition}
+
+\begin{proposition}[Diversity]
+For a weight $w$ on texts, the \textbf{categorical diversity} is $H(\TextMet,w,\zeta_t)=-\sum_yw(y)\ln\sum_z\zeta_t(y,z)w(z)$.
+If $w$ vanishes outside terminal texts, it equals the Shannon entropy of $w$.
+In particular, for $w=\cond{-}{x}$ restricted to $\Term{x}$, it is the Shannon entropy of the output distribution of $x$.
+\lean{LanguageModel.diversity_eq_shannonEntropy}
+\end{proposition}
+
+The corollary for output distributions is \leanname{LanguageModel.diversity_terminatingStates}.
+Two suggestions of Section 4 have no formal statement.
+One is the magnitude of the copresheaf category of $\TextMet$.
+The other is that the diversity rate tends to the Kolmogorov-Sinai entropy, which the paper sketches with ``one can verify''.
+We leave both out.
+
+\section{A worked example}\label{sec:tm-example}
+
+\leanfile{TextMagnitude/WorkedExample.lean}
+
+Take two tokens $H$ and $T$, the cutoff $N=3$, and the model that ignores its prompt and writes $H$ with probability $\tfrac12$, $T$ with probability $\tfrac14$, and $\dagger$ with probability $\tfrac14$.
+\lean{WorkedExample.coinModel}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Length & Texts & Number\\
+\midrule
+1 & $\bot$ & 1\\
+2 & $\bot H,\ \bot T,\ \bot\dagger$ & 3\\
+3 & $\bot HH,\ \bot HT,\ \bot H\dagger,\ \bot TH,\ \bot TT,\ \bot T\dagger$ & 6\\
+\bottomrule
+\end{tabular}
+\caption{The ten texts of the coin model. The terminal texts are $\bot\dagger$ and the six texts of length $3$, so $\#\Term{\bot}=7$. The non-terminal texts are $\bot$, $\bot H$ and $\bot T$.}
+\end{table}
+
+Every non-terminal prompt has the same distribution, so Equation 10 gives $\Mag(t\TextMet)=10-3\bigl((\tfrac12)^t+2(\tfrac14)^t\bigr)$.
+\lean{WorkedExample.magnitudeFunction_coin}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Quantity & Value & Source\\
+\midrule
+$\cond{\bot HT}{\bot}$ & $\tfrac18$ & product $\tfrac12\cdot\tfrac14$\\
+$\mathrm{PPL}(\bot HT)$ & $(\tfrac18)^{-1/2}$ & $1/\zeta_{1/2}(\bot,\bot HT)$\\
+$\Mag(\TextMet)$ & $7$ & $t=1$, equals $\#\Term{\bot}$\\
+$\Tsallis{2}(p_x)$ & $\tfrac58$ & $1-(\tfrac14+\tfrac1{16}+\tfrac1{16})$\\
+$\Mag(2\TextMet)$ & $\tfrac{71}{8}$ & Equation 10, and $15/8+7$ by Proposition 3.10\\
+$H(\TextMet,w,\zeta)$ for $w=\tfrac12$ on $\bot H\dagger,\bot T\dagger$ & $\ln2$ & Section 4\\
+\bottomrule
+\end{tabular}
+\caption{Quantities of the coin model. The value $71/8$ exceeds $7$, as the bounds for $t>1$ require.}
+\end{table}
+
+The two computations of $\Mag(2\TextMet)$ agree (\leanname{WorkedExample.magnitudeFunction_coin_two} and \leanname{WorkedExample.magnitudeFunction_coin_two_via_tsallis}).
+The value at $t=1$ is \leanname{WorkedExample.magnitudeFunction_coin_one}, the perplexity is \leanname{WorkedExample.perplexity_textHT}, and the diversity is \leanname{WorkedExample.diversity_halfHalf}.
+
+The same model shows that composition can lose probability.
+Take $x=\bot H$, $y=\bot HH$ and $z=\bot HT$.
+Then $\cond{y}{x}\,\cond{z}{y}=\tfrac12\cdot0$, which is smaller than $\cond{z}{x}=\tfrac14$.
+\lean{WorkedExample.prob_mul_lt}
+
+\section{Hypotheses we added and errors in the paper}\label{sec:tm-errors}
+
+\subsection{Errors}
+
+We found two statements of the paper that are false as written.
+We also proved a conjecture.
+
+\begin{counterexample}[Size functions on ${[0,\infty]}$, Section 3.1]
+The paper says that every size function on $[0,\infty]$ has the form $\|x\|_t=e^{-tx}$ for some $t\in\mathbb{R}\cup\{\infty\}$.
+Definition 3.1 asks only for multiplicativity and invariance under isomorphism.
+The reals $1$ and $\sqrt2$ are linearly independent over $\mathbb{Q}$, so there is a $\mathbb{Q}$-linear map $g\colon\mathbb{R}\to\mathbb{R}$ with $g(1)=0$ and $g(\sqrt2)=1$.
+Then $\|x\|=e^{-g(x)}$, with value $0$ at $\infty$, is a size function.
+It equals $1$ at $x=1$, which forces $t=0$ among the functions $e^{-tx}$, but it is not $1$ at $\sqrt2$.
+It is not the $t=\infty$ function either, since that function vanishes at $1$.
+\lean{exists_size_ne_exp}
+\end{counterexample}
+
+A regularity assumption such as measurability or monotonicity repairs the claim.
+Nothing else in the paper uses it, since the results need only $e^{-tx}$ with $t>0$.
+
+\begin{counterexample}[The limit $t\to0$ for the uniform model, Introduction]
+The paper says that for the uniform model $\lim_{t\to0}\Mag(t\TextMet)=(1-n)K+\#\Term{\bot}$, ``which is negative''.
+The limit is correct.
+Its value is always $1$.
+Example 3.4 gives $\#\Term{\bot}=\#A\cdot K+1$, and $n=\#A+1$, so $(1-n)K+\#\Term{\bot}=1$.
+This holds for every alphabet and every cutoff $N\ge1$, so it is not an edge case.
+\lean{LanguageModel.limit_uniform_zero_eq_one}
+\end{counterexample}
+
+The value agrees with the poset picture: as $t\to0$ the matrix $\zeta_t$ tends to the zeta matrix of $\TextCat$, whose magnitude is $1$ by Example 3.4.
+The limit itself is \leanname{LanguageModel.tendsto_magnitudeFunction_uniform_zero}.
+
+The third result is the vanishing of $\Hom_{k,\ell}$ for $k\ge2$, which the paper conjectured (\cref{sec:tm-homology}).
+
+\subsection{Hypotheses we added}
+
+\begin{itemize}
+  \item $N\ge1$ wherever $\bot$ is named. With $N=0$ there are no texts.
+  \item $t>0$ for every statement about $\zeta_t$, as in the paper. Lean's convention $0^0=1$ would break $\zeta_0$ on pairs that are not comparable.
+  \item The magnitude is meaningful only when $\zeta^{-1}$ exists, which the paper also assumes. We use a matrix inverse that equals the inverse whenever the matrix is invertible.
+  \item The bounds of the Introduction use $n=\#A+1$. The paper calls $n$ the size of the token set and then says $n>1$ unless $\dagger$ is the only token besides $\bot$, which fixes this reading.
+  \item The scaling $t\TextMet$ is the paper's only for $t\ge0$.
+  \item Equation 9 sums over $k<K$ for any $K\ge N$ instead of over all $k\ge0$, since the terms with $k\ge N$ vanish.
+  \item Strict monotonicity in one prompt needs the changed prompt to be non-terminal.
+  \item The Gibbs state needs $N\ge2$.
+  \item The limit $t\to\infty$ of the uniform model is $\#\ob(\TextMet)$ only for a nonempty alphabet. With no tokens it is $\#\Term{\bot}$.
+\end{itemize}
+
+\subsection{Slips that change no result}
+
+\begin{itemize}
+  \item Definition 2.8, the worked case: the probability of the output $a_1a_2a_3a_4a_5$ uses the text $\bot a_1a_2a_3a_4a_5\dagger$ of length $7$, so it needs $N\ge7$.
+  \item Example 2.4: a matrix ``with positive entries'' means nonnegative entries.
+  \item Example 3.4: ``for each $i\le1$'' means $i\ge1$.
+  \item Proof of Proposition 3.6: $(\zeta_t-\delta)(x,y)=\pi(x,y)^t$ means $\cond{y}{x}^t$.
+  \item Remark 3.11: the internal energy $E(x,a)=\dd(x,a)$ means $\dd(x,xa)$.
+  \item Remark 3.12: ``its magnitude function is given by $\zeta_{M_x}=\dots$'' means its zeta function, and $y\in L_y^{(1)}$ means $z\in L_y^{(1)}$.
+  \item Section 4: perplexity is written $\mathrm{PPL}(x)$ for a sequence named $y$, and the Kolmogorov-Sinai formula mixes $n$ and $N$.
+\end{itemize}
+
+\subsection{Results the formalization leaves out}
+
+The folder omits the stationary distribution of homogeneous irreducible Markov chains (Example 2.4), which is standard theory that the paper cites.
+It omits the description of large language models (Example 2.6), Remark 3.7, the copresheaf category of Section 4, and the Kolmogorov-Sinai limit, as discussed above.

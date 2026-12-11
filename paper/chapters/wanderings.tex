@@ -1,4 +1,1159 @@
-% Chapter: wanderings. Placeholder until the chapter is written.
-\chapter{Wanderings}\label{ch:wanderings}
+% Chapter: wanderings. Rios-Sialer, Category-Theoretic Wanderings into Interpretability
+% (2025), Sections 5 to 7 and the appendix side quest. Lean folder: LeanInterp/Wanderings/.
+\chapter{Category-theoretic wanderings into interpretability}\label{ch:wanderings}
 
-This chapter is being written.
+% Macros local to this chapter.
+\providecommand{\Expl}{\mathbb{E}}                 % an explanation
+\providecommand{\Mech}{\mathbb{M}}                 % mechanism functor
+\providecommand{\Eval}{\mathbb{X}}                 % evaluation functor
+\providecommand{\Obs}{\mathbb{Y}}                  % observation functor
+\providecommand{\Pred}{\mathbb{Z}}                 % prediction functor
+\providecommand{\Intp}{\mathbb{I}}                 % an interpretation
+\providecommand{\Edit}{\mathbb{J}}                 % an edit (intervention)
+\providecommand{\StateF}{\mathbb{W}}               % state functor
+\providecommand{\Readout}{\mathbb{O}}              % readout functor
+\providecommand{\cI}{\mathcal{I}}                  % index category
+\providecommand{\cX}{\mathcal{X}}                  % input category
+\providecommand{\cY}{\mathcal{Y}}                  % observation category
+\providecommand{\cZ}{\mathcal{Z}}                  % prediction category
+\providecommand{\cW}{\mathcal{W}}                  % state category
+\providecommand{\cS}{\mathcal{S}}                  % shape category
+\providecommand{\tr}[1]{\mathsf{I}_{#1}}           % a transport functor
+\providecommand{\gap}[1]{\varphi_{#1}}             % a gap
+\providecommand{\Cat}{\mathsf{Cat}}
+\providecommand{\Und}{\mathsf{Und}}
+\providecommand{\size}[1]{\lVert #1\rVert}         % size of a gap
+\providecommand{\Lip}{\operatorname{Lip}}
+\providecommand{\hcomp}{\mathbin{*}}               % horizontal composition of 2-cells
+\providecommand{\whisk}[2]{#1\hcomp #2}
+
+\leanfile{Wanderings/Explanation.lean}
+
+Rios-Sialer writes a category-theoretic language for interpretability.
+The question is what it means for an interpretation of a model to be faithful.
+This is hard because the word covers many distinct sameness claims, and each can hold or fail independently.
+The paper answers in four steps.
+It defines an \textbf{explanation} as a mechanism that connects evaluations to observations.
+It defines an \textbf{interpretation} as a transformation between explanations that records its own errors as natural transformations, the \textbf{gaps}.
+It measures the size of a gap in a Lawvere metric space.
+It then splits faithfulness into residuals that measure observational, perturbational, interventional and counterfactual agreement, and applies the language to the circuit tracing work of Anthropic.
+This chapter covers Sections 5, 6 and 7 of the paper and the appendix side quest on sameness of categories.
+Sections 1 to 4 of the paper are out of scope, except for the valid strings, the continuation probabilities and the hom-objects that Equation 6.1 needs.
+We close with the points where the framework asks for a more precise reading, and we give the reading we use for each.
+
+\section{Framing interpretability}\label{sec:w-framing}
+
+\subsection{Understandability}
+
+To interpret is to form an understandable explanation.
+Understandability is situated.
+It depends on who the subject is and in what context the explanation is used.
+We write $\Und_x(\Expl)$ for how well the subject-in-context $x$ understands the explanation $\Expl$, with values in a preorder.
+\lean{Understandability}
+
+A weather forecast in Fahrenheit is less understandable to the author than a forecast in Celsius, and the reverse holds for someone who grew up in the United States.
+\[
+  \Und_{\text{author}}(\Expl_{\mathrm{F}})\le\Und_{\text{author}}(\Expl_{\mathrm{C}}),
+  \qquad
+  \Und_{\text{reader}}(\Expl_{\mathrm{C}})\le\Und_{\text{reader}}(\Expl_{\mathrm{F}}).
+\]
+\lean{Understandability.fahrenheitCelsius}
+
+\begin{proposition}[No absolute ordering]
+Suppose one subject strictly prefers $\Expl_2$ to $\Expl_1$ and another strictly prefers $\Expl_1$ to $\Expl_2$.
+Then no relation on explanations records every subject's strict preference as a strict preference of its own.
+\lean{Understandability.not_absolute}
+\end{proposition}
+
+\begin{definition}[Interpretation as improvement, Equation 5.1]
+An interpretation $\Expl_t\to\Expl_p$ from a \textbf{target} to a \textbf{proxy} is an improvement for the subject $x$ when $\Und_x(\Expl_t)\le\Und_x(\Expl_p)$.
+\lean{Understandability.IsImprovementFor}
+\end{definition}
+
+Improvements for a fixed subject compose (\leanname{Understandability.IsImprovementFor.trans}).
+This is what lets interpretations be chained in Section 7 of the paper.
+
+\subsection{Explanations}
+
+\begin{definition}[Explanation, Figure 6]
+An \textbf{explanation} $\Expl=(\Mech,\Eval,\Obs)$ consists of
+\begin{itemize}
+  \item an \textbf{index category} $\cI$, an \textbf{input category} $\cX$, an \textbf{observation category} $\cY$ and a \textbf{prediction category} $\cZ$;
+  \item a \textbf{mechanism} $\Mech\colon\cX\to\cZ$, an \textbf{evaluation} $\Eval\colon\cI\to\cX$ and an \textbf{observation functor} $\Obs\colon\cI\to\cY$;
+  \item an \textbf{analysis} $\Delta\colon\cY\to\cZ$ and a \textbf{synthesis} $\Sigma\colon\cZ\to\cY$.
+\end{itemize}
+The \textbf{prediction functor} is $\Pred=\Mech\circ\Eval\colon\cI\to\cZ$.
+\lean{Explanation}
+\end{definition}
+
+\begin{center}
+\begin{tikzcd}[column sep=large]
+\cI \arrow[r,"\Eval"] \arrow[dr,"\Obs"'] & \cX \arrow[d,"\Mech"] \\
+& \cY
+\end{tikzcd}
+\end{center}
+
+The index $i\in\cI$ is a case.
+The evaluation $\Eval$ selects an input, $\Obs$ selects an observation, $\Mech$ predicts, and $\Delta$ and $\Sigma$ carry observations to predictions and back.
+The prediction functor is \leanname{Explanation.prediction}.
+The data categories are $\cX$, $\cY$ and $\cZ$.
+
+\paragraph{Precision and resolution.}
+Going from observation to prediction and back introduces error.
+The paper records it with natural transformations.
+A \textbf{precision pair} is a unit $\omega\colon\id_{\cY}\Rightarrow\Sigma\Delta$ and a counit $\sigma\colon\Delta\Sigma\Rightarrow\id_{\cZ}$.
+A \textbf{resolution pair} is a unit $\sigma^*\colon\id_{\cZ}\Rightarrow\Delta\Sigma$ and a counit $\omega^*\colon\Sigma\Delta\Rightarrow\id_{\cY}$.
+\lean{Explanation.PrecisionPair}
+If a precision pair satisfies the triangle identities, then $\Delta\dashv\Sigma$.
+If its unit and counit are isomorphisms, then $\cY\simeq\cZ$.
+A resolution pair gives $\Sigma\dashv\Delta$ in the same way, which the paper does not state.
+\lean{Explanation.PrecisionPair.toAdjunction}
+The equivalence is \leanname{Explanation.PrecisionPair.toEquivalence}, and the resolution case is \leanname{Explanation.ResolutionPair.toAdjunction}.
+
+\begin{definition}[Infinite Fidelity, Equation 5.2]
+An explanation has \textbf{infinite fidelity} when $\Sigma\Delta=\id_{\cY}$ and $\Delta\Sigma=\id_{\cZ}$.
+Then $\cY\cong\cZ$.
+\lean{Explanation.InfiniteFidelity}
+\end{definition}
+
+The Lean definition is the isomorphism itself, with $\Delta$ and $\Sigma$ inverse on the nose.
+Its consequences are \leanname{Explanation.InfiniteFidelity.equivalence} and \leanname{Explanation.InfiniteFidelity.analysis_bijective}.
+
+\begin{definition}[Ideal Prediction, Equation 5.3]
+An explanation satisfies \textbf{Ideal Prediction} when $\cZ=\cY$, $\Delta=\Sigma=\id$ and $\Obs=\Pred=\Mech\circ\Eval$.
+\lean{Explanation.IdealPrediction}
+\end{definition}
+
+Ideal Prediction is stricter than Infinite Fidelity (\leanname{Explanation.IdealPrediction.infiniteFidelity}).
+Such an explanation is determined by $\Mech$ and $\Eval$ (\leanname{Explanation.ofMechanism}, \leanname{Explanation.IdealPrediction.eq_ofMechanism}).
+It is the form that Sections 6 and 7 use.
+
+\paragraph{Scope.}
+The index category $\cI$ fixes the explanatory scope, and $\cX$ is the possible domain.
+Take $\cX=\cY=\mathbb{R}$ with the mechanism that squares.
+The explanation $\Expl_G$ with $\cI=\mathbb{R}$ covers every input.
+The explanation $\Expl_L$ with $\cI=\{1\}$ covers one number.
+Redefining $\cX=\{x_0\}$ in $\Expl_L$ changes nothing in the explanation, so a domain larger than the concrete one matters only in comparison with another explanation such as $\Expl_G$.
+\lean{ScopeExample.global}
+
+\paragraph{Shape.}
+A functor $\mathbb{F}\colon\cI\to\mathcal{C}$ selects a diagram of shape $\cI$.
+An explanation is a diagram of a larger shape.
+The \textbf{shape category} $\cS$ has an object for each of the categories $\cI,\cX,\cY,\cZ$ and an arrow for each functor above, with all explanations of one comparison sharing the apex $\cI$.
+\lean{Shape}
+The \textbf{diagram selection} is a map $\mathrm{diag}\colon\mathrm{Expl}\to[\cS,\Cat]$ into the functor category with values in the 2-category $\Cat$.
+We write $\mathbb{D}_k=\mathrm{diag}(\Expl_k)$ (Equations 5.4 and 5.5).
+\lean{Explanation.diagram}
+For Ideal Prediction the shape is a triangle.
+\begin{center}
+\begin{tikzcd}[column sep=large]
+\cI \arrow[r,"\Eval"] \arrow[dr,"\Obs"'] & \cX \arrow[d,"\Mech"] \\
+& \cY
+\end{tikzcd}
+\end{center}
+The prediction functor is part of the diagram (\leanname{Explanation.diagram_map_prediction}).
+
+\paragraph{Whiskering.}
+For functors $F,G\colon\mathcal{C}\to\mathcal{D}$, $R\colon\mathcal{V}\to\mathcal{C}$, $L\colon\mathcal{D}\to\mathcal{W}$ and a natural transformation $\alpha\colon F\Rightarrow G$, the \textbf{two-sided whiskering} is the natural transformation $(L\circ\_\circ R)[\alpha]\colon LFR\Rightarrow LGR$ with components $L(\alpha_{Rv})$ (Equation 5.6).
+\lean{sandwichWhisker}
+
+\subsection{Interpretations}
+
+\leanfile{Wanderings/Interpretation.lean}
+
+An interpretation relates a target explanation $\Expl_t$ to a proxy explanation $\Expl_p$ over the same index category, so that the two are compared case by case.
+
+\begin{definition}[Interpretation, Figure 7, Equation 5.7]
+An \textbf{interpretation} $\Intp\colon\Expl_t\to\Expl_p$ consists of \textbf{transport functors}
+\[
+  \tr{\Eval}\colon\cX_t\to\cX_p,\qquad
+  \tr{\Obs}\colon\cY_t\to\cY_p,\qquad
+  \tr{\Pred}\colon\cZ_t\to\cZ_p,
+\]
+and a \textbf{gap} for every functor of the explanation.
+A gap is a natural transformation that compares ``translate, then run in the proxy'' with ``run in the target, then translate''.
+\lean{Interpretation}
+\end{definition}
+
+The gaps and their types follow.
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Gap & Type & Lean field\\
+\midrule
+$\gap{\Eval}$ & $\tr{\Eval}\circ\Eval_t\Rightarrow\Eval_p$ & \texttt{evaluationGap}\\
+$\gap{\Obs}$ & $\tr{\Obs}\circ\Obs_t\Rightarrow\Obs_p$ & \texttt{observationGap}\\
+$\gap{\Mech}$ & $\tr{\Pred}\circ\Mech_t\Rightarrow\Mech_p\circ\tr{\Eval}$ & \texttt{mechanismGap}\\
+$\gap{\Delta}$ & $\tr{\Pred}\circ\Delta_t\Rightarrow\Delta_p\circ\tr{\Obs}$ & \texttt{analysisGap}\\
+$\gap{\Sigma}$ & $\tr{\Obs}\circ\Sigma_t\Rightarrow\Sigma_p\circ\tr{\Pred}$ & \texttt{synthesisGap}\\
+\bottomrule
+\end{tabular}
+\caption{The five gaps of an interpretation (Equation 5.7 and the display before it).}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzcd}[column sep=small,row sep=large,ampersand replacement=\&]
+\& \cX_t \arrow[dr,"\tr{\Eval}"] \& \\
+\cI \arrow[ur,"\Eval_t"] \arrow[rr,"\Eval_p"'] \& \mbox{} \& \cX_p
+\arrow[Rightarrow,from=1-2,to=2-2,"\gap{\Eval}",shorten <=1ex,shorten >=1ex]
+\end{tikzcd}
+\qquad
+\begin{tikzcd}[column sep=small,row sep=large,ampersand replacement=\&]
+\& \cY_t \arrow[dr,"\tr{\Obs}"] \& \\
+\cI \arrow[ur,"\Obs_t"] \arrow[rr,"\Obs_p"'] \& \mbox{} \& \cY_p
+\arrow[Rightarrow,from=1-2,to=2-2,"\gap{\Obs}",shorten <=1ex,shorten >=1ex]
+\end{tikzcd}
+\qquad
+\begin{tikzcd}[ampersand replacement=\&]
+\cX_t \arrow[r,"\Mech_t"] \arrow[d,"\tr{\Eval}"'] \& \cZ_t \arrow[d,"\tr{\Pred}"] \\
+\cX_p \arrow[r,"\Mech_p"'] \& \cZ_p
+\arrow[Rightarrow,from=1-2,to=2-1,"\gap{\Mech}"',shorten <=2ex,shorten >=2ex]
+\end{tikzcd}
+\caption{The evaluation, observation and mechanism gaps of an interpretation.}
+\end{figure}
+
+Compare the observation gap and the mechanism gap.
+The observation gap measures how well the transported target observation matches the proxy observation.
+The mechanism gap measures how well running the target mechanism and then translating matches translating the input and then running the proxy mechanism.
+
+\paragraph{The prediction transport.}
+Under Infinite Fidelity, the prediction transport is determined by the observation transport, $\tr{\Pred}:=\Delta_p\circ\tr{\Obs}\circ\Sigma_t\colon\cZ_t\to\cZ_p$ (Equation 5.8).
+\lean{Interpretation.inducedPredictionTransport}
+
+\paragraph{The mechanism interpretation.}
+The mechanism is a special component.
+It records the identifiable change in causal structure.
+The \textbf{mechanism interpretation} is the bundle $\Intp_{\Mech}:=(\tr{\Eval},\tr{\Pred},\gap{\Mech})$ (Equation 5.9).
+\lean{MechanismInterpretation}
+It is not determined by the other components.
+For example, in the one-object category on the monoid $(\mathbb{N},\cdot)$, multiplication by any $m$ is a natural transformation of the identity functor.
+Two interpretations that agree everywhere except for the factor $m$ in the mechanism gap are different.
+\lean{MechanismGapExample.mechanismGap_not_determined}
+
+\paragraph{Interpretation as a transformation of diagrams.}
+The two explanations have diagrams $\mathbb{D}_t=\mathrm{diag}(\Expl_t)$ and $\mathbb{D}_p=\mathrm{diag}(\Expl_p)$ of the same shape (Equations 5.10 and 5.11).
+Interpreting means matching diagrams by shape and then asking what differs besides the shape.
+An interpretation is a transformation $\Intp\colon\mathbb{D}_t\Rightarrow\mathbb{D}_p$ that is the identity at $\cI$.
+It has a functor $\tr{a}$ for each object $a$ of the shape, and a comparison 2-cell
+\[
+  \gap{f}\colon\ \tr{b}\circ\mathbb{D}_t(f)\ \Rightarrow\ \mathbb{D}_p(f)\circ\tr{a}
+\]
+for each arrow $f\colon a\to b$ of the shape (Equation 5.12).
+\begin{center}
+\begin{tikzcd}[column sep=large,row sep=large]
+\mathbb{D}_t(a) \arrow[r,"\mathbb{D}_t(f)"] \arrow[d,"\tr{a}"'] & \mathbb{D}_t(b) \arrow[d,"\tr{b}"] \\
+\mathbb{D}_p(a) \arrow[r,"\mathbb{D}_p(f)"'] & \mathbb{D}_p(b)
+\arrow[Rightarrow,from=1-2,to=2-1,"\gap{f}"',shorten <=2ex,shorten >=2ex]
+\end{tikzcd}
+\end{center}
+The five gaps of Table 1.1 are the 2-cells $\gap{f}$ at the generating arrows.
+\lean{GeneratorTransformation}
+The two descriptions agree.
+Interpretations are in bijection with these generator transformations, and both round trips are the identity.
+\lean{interpretationEquivGeneratorTransformation}
+
+\begin{theorem}[Footnote 32]
+Interpretations are the arrows of the oplax version of $[\cS,\Cat]$.
+Every interpretation extends to an oplax natural transformation $\mathbb{D}_t\Rightarrow\mathbb{D}_p$, whose components are the transports and whose 2-cell at a generating arrow is the gap.
+No hypothesis is added.
+\lean{interpretationExtendsToOplax}
+\end{theorem}
+
+The extension needs a 2-cell at every path of generating arrows, and it pastes the gaps.
+Write $p\cdot e$ for a path $p$ followed by a generating arrow $e$.
+The component of the 2-cell at $p\cdot e$ is the gap $\gap{e}$ at $\mathbb{D}_t(p)(x)$, followed by $\mathbb{D}_p(e)$ applied to the component along $p$.
+On the empty path it is the identity.
+All three of Mathlib's coherence axioms for an oplax transformation hold (\leanname{PathPasting.toOplaxTrans}).
+At a path of length one the 2-cell is the gap itself (\leanname{PathPasting.toOplaxTrans_naturality_toPath}).
+The resulting transformation is \leanname{Interpretation.toOplaxTrans}, and the 2-cell at ``evaluate, then apply the mechanism'' is the prediction gap $\gap{\Pred}$ (\leanname{Interpretation.toOplaxTrans_naturality_prediction}).
+
+\subsection{Coherence and simplifying assumptions}
+
+The paper has not defined a gap $\gap{\Pred}\colon\tr{\Pred}\circ\Pred_t\Rightarrow\Pred_p$.
+It is derived from the other gaps by pasting.
+\lean{Interpretation.predictionGap}
+Assume Equation 5.2 with $\tr{\Pred}$ as above, so that $\gap{\Delta}$ is an identity, and assume $\Pred=\Delta\circ\Obs$.
+Then two forms of $\gap{\Pred}$ arise, and they have to agree (Equation 5.13):
+\[
+  \gap{\Pred}=\Delta_p\circ\gap{\Obs}=(\id_{\Mech_p}\hcomp\gap{\Eval})\cdot(\gap{\Mech}\hcomp\id_{\Eval_t}).
+\]
+Here $*$ is horizontal composition and $\cdot$ is vertical composition of natural transformations.
+This agreement is the \textbf{coherence} of the interpretation.
+
+Two further assumptions simplify the calculation.
+The \textbf{Identical Evaluation} assumption says $\Eval_t\equiv\Eval_p$ (Equation 5.14).
+The \textbf{Ideal Evaluation} assumption says $\tr{\Eval}=\id_{\cX}$ and $\gap{\Eval}=\id_{\Eval}$ (Equation 5.15).
+Together with Ideal Prediction, they reduce coherence to the \textbf{Basic Approximation}
+\[
+  \gap{\Obs}=\gap{\Mech}\hcomp\id_{\Eval}\colon\ \tr{\Obs}\circ\Obs_t\Rightarrow\Obs_p\qquad(\text{Equation 5.16}).
+\]
+\begin{center}
+\begin{tikzcd}[column sep=huge,ampersand replacement=\&]
+\cI \arrow[r,"\Eval"] \& \cX
+  \arrow[r,bend left=50,"\tr{\Obs}\circ\Mech_t"{name=U}]
+  \arrow[r,bend right=50,"\Mech_p"'{name=D}] \& \cY_p
+\arrow[Rightarrow,from=U,to=D,"\gap{\Mech}",shorten <=1ex,shorten >=1ex]
+\end{tikzcd}
+\end{center}
+In Lean, a \textbf{basic interpretation} is exactly an observation transport $\tr{\Obs}$ and a mechanism gap $\gap{\Mech}\colon\tr{\Obs}\circ\Mech_t\Rightarrow\Mech_p$.
+The observation gap is the whiskering of $\gap{\Mech}$ by $\Eval$ (\leanname{BasicInterpretation.observationGap}).
+\lean{BasicInterpretation}
+Sections 6 and 7 of the paper use this form almost entirely.
+The coherence condition holds in this form, and conversely coherence of an ideal interpretation is the Basic Approximation (\leanname{IdealInterpretation.coherent_iff_basicApproximation}, \leanname{BasicInterpretation.toIdeal_coherent}).
+We state coherence in the ideal setting of Equation 5.3, where the rewriting with Equations 5.2 and $\Pred=\Delta\circ\Obs$ is definitional (\leanname{IdealInterpretation.Coherent}).
+
+\begin{definition}[Perfect observational transport, Equation 5.17]
+When every 2-cell of an interpretation is an identity, the interpretation is \textbf{strict}.
+Then $\tr{b}\circ\mathbb{D}_t(f)=\mathbb{D}_p(f)\circ\tr{a}$ for every arrow $f\colon a\to b$ of the shape.
+Equivalently, it is a natural transformation $\mathrm{diag}(\Expl_t)\Rightarrow\mathrm{diag}(\Expl_p)$.
+\lean{Interpretation.PerfectTransport}
+\end{definition}
+
+The statement that a strict interpretation is a natural transformation is \leanname{Interpretation.PerfectTransport.toNatTrans}, with \leanname{strictTransformation} for the diagram form.
+Every strict interpretation has perfect transport (\leanname{Interpretation.IsStrict.perfectTransport}).
+This holds by definition, and the content of Equation 5.17 is the natural transformation.
+
+\section{The size of a gap}\label{sec:w-metric}
+
+\leanfile{Wanderings/Metric.lean}
+
+A bare category gives a 2-cell no size.
+The paper therefore asks the proxy's observation category to carry a Lawvere metric.
+
+\begin{definition}[Lawvere metric space]
+A \textbf{Lawvere metric space} is a set with a distance $d(y,y')\in[0,\infty]$ such that $d(y,y)=0$ and $d(y,y'')\le d(y,y')+d(y',y'')$.
+Symmetry is not required.
+\lean{LawvereMetric}
+\end{definition}
+
+\begin{definition}[Size of a gap, Section 6]
+For functors $\mathbb{F},\mathbb{G}\colon\cI\to\cY$ into a Lawvere metric space, the \textbf{size} of a gap $\varphi\colon\mathbb{F}\Rightarrow\mathbb{G}$ is
+\[
+  \size{\varphi}=\sup_{i\in\cI}d(\mathbb{F}i,\mathbb{G}i).
+\]
+\lean{LawvereMetric.gapSize}
+\end{definition}
+
+We take distances in $[0,\infty]$, so that every supremum exists.
+Sizes obey the triangle inequality, restriction to a smaller index category cannot increase a size, and an $L$-Lipschitz functor stretches a size by at most $L$.
+\lean{LawvereMetric.gapSize_triangle}
+The other two statements are \leanname{LawvereMetric.gapSize_restrict_le} and \leanname{LawvereMetric.gapSize_comp_le}.
+With perfect observational transport every size is zero (\leanname{LawvereMetric.gapSize_eq_zero_of_eq}).
+This is the remark after Equation 5.17.
+
+\paragraph{Choices of distance.}
+The distance on observations is a choice, and different choices see different structure.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Distance & Properties & Lean\\
+\midrule
+Kullback-Leibler divergence & no triangle inequality & \texttt{klDiv\_not\_triangle}\\
+Total variation & Lawvere metric, symmetric, separated & \texttt{totalVariation}\\
+Jensen-Shannon distance & Lawvere metric, symmetric, separated & \texttt{jensenShannonDistance}\\
+Log-ratio of copresheaves & Lawvere metric, from $-\log$ of the hom of Equation 4.2 & \texttt{logRatioDistance}\\
+Spectral distance of quotient graphs & Lawvere metric & \texttt{graphSpectralDistance}\\
+Peak distance $D_{\max}$ & pulled back along $p\mapsto\max p$ & \texttt{LawvereMetric.comap}\\
+\bottomrule
+\end{tabular}
+\caption{Distances for the observational residual (Section 6, Observational Faithfulness).}
+\end{table}
+
+\begin{counterexample}[KL has no triangle inequality]
+For $p=(1,0)$, $q=(\tfrac12,\tfrac12)$ and $r=(\tfrac14,\tfrac34)$ we have $D(p\|q)+D(q\|r)<D(p\|r)=\ln4$.
+\lean{klDiv_not_triangle}
+\end{counterexample}
+
+The mean KL divergence over a distribution of prompts is the traditional report, and it can still be reported.
+It cannot serve as the distance $d$.
+Total variation and Jensen-Shannon distance can (\leanname{totalVariation}, \leanname{jensenShannonDistance}).
+For Jensen-Shannon the triangle inequality is the theorem of Endres and Schindelin, which we prove for nonnegative vectors on a finite set (\leanname{JensenShannon.sqrt_jsDivergence_triangle}).
+The route of the proof is conditional negative definiteness (\leanname{JensenShannon.sum_mul_mul_jsDivergence_nonpos}).
+Both distances are genuine extended metrics (\leanname{totalVariation_isSymmetric_isSeparated}, \leanname{jensenShannonEMetricSpace}).
+
+\paragraph{The log-ratio distance.}
+The hom of the $[0,1]$-category of Equation 4.2 is an infimum over continuations of the internal hom of $[0,1]$.
+Under $-\log$, the internal hom becomes a truncated difference, and the infimum becomes a supremum.
+For $[0,\infty]$-valued functions $u,v$ (the $-\log$ of $[0,1]$-valued functions) the distance is $d(u,v)=\sup_z(v(z)-u(z))$ with truncated subtraction.
+It is the largest log-ratio between the two functions.
+\lean{logRatioDistance}
+This is the formula of Equation 4.2 that Section 6 refers to (\leanname{negLog_internalHom}, \leanname{internalHom}).
+The distance on the semantic observations of Equation 6.1 is \leanname{semanticDistance}.
+
+\paragraph{The spectral distance.}
+An observation $h_x$ holds the whole tree of continuations below a prompt.
+The paper suggests comparing these trees through the graphs of their quotients, with the spectral distance of Gu, Hua and Liu (reference [78] of the paper): the Wasserstein distance between the normalized-Laplacian spectral measures of the two graphs.
+We build the part of Section 4 that this needs, Equations 4.5 to 4.8: a similarity relation on prompts, its chain closure, the classes, and the direct edges between classes (\leanname{ContinuationData}).
+The underlying graph has an edge between distinct classes when the direct edge is positive in either direction (\leanname{ContinuationData.quotientGraph}).
+We define the Wasserstein distance with $p=1$ by the distribution-function formula $\int|F_\mu-F_\nu|$, which equals the optimal-transport definition on the line (\leanname{wassersteinOne}, \leanname{graphSpectralDistance}).
+The distance $d(h^t_x,h^p_x)=D_{\mathrm{spectral}}(G(\mathbb{Q}_\varepsilon L^t_{\mathrm{syn}}),G(\mathbb{Q}_\varepsilon L^p_{\mathrm{syn}}))$ is \leanname{quotientSpectralDistance}.
+The spectrum has one eigenvalue per vertex and every eigenvalue lies in $[0,2]$ (\leanname{card_laplacianSpectrum}, \leanname{mem_Icc_of_mem_laplacianSpectrum}).
+The distance between nonempty graphs is at most $2$ (\leanname{graphSpectralDistance_le_two}).
+The equality of our $p=1$ formula with the optimal-transport definition is not proved here.
+
+\paragraph{A distance can act like a lossy transport.}
+Take $D_{\max}(p,q)=|\max p-\max q|$ (footnote 41).
+As long as the peak probabilities agree, any change to the distributions is invisible to it.
+For example $(0.6,0.4)$ and $(0.4,0.6)$ are at distance zero.
+\lean{LawvereMetric.comap_supDist}
+
+\section{Decomposing faithfulness}\label{sec:w-faithfulness}
+
+\leanfile{Wanderings/Production.lean}
+
+\textbf{Faithfulness} is the degree to which two explanations can be called the same.
+The paper separates the kinds of sameness we may care about.
+We first treat the model itself as an explanation, then locality and lossiness, then four causal-structural notions, and finally what mechanistic faithfulness could mean.
+
+\subsection{The production model as an explanation}
+
+A language model is itself an explanation, and it has perfect faithfulness to itself.
+Let $\mathrm{Seqs}$ be the set of valid strings of Equation 3.2.
+Let $\hat L_{\mathrm{sem}}$ hold every $[0,1]$-valued function on these strings, with the hom-object of Equation 4.2.
+The \textbf{production explanation} is
+\[
+  \Expl_{\mathrm{prod}}=(\mathrm{Arch}_{\theta},\ \mathrm{Seqs},\ \hat L_{\mathrm{sem}})\qquad(\text{Equation 6.1}).
+\]
+The mechanism sends each prompt $x$ to its copresheaf $h_x$, which holds the continuation probabilities of $x$ and of every continuation of $x$ (Equations 3.7 and 4.1).
+The architecture matters only through these numbers.
+\lean{productionExplanation}
+The valid strings are \leanname{Seqs}, the language model is \leanname{ContinuationModel}, and the copresheaf is \leanname{ContinuationModel.copresheaf}.
+The production explanation has Ideal Prediction, which is the sense in which it is perfectly faithful (\leanname{productionExplanation_idealPrediction}).
+The observations of two models over the same strings lie in one category, so any two models are related by an interpretation whose observational residual is the largest log-ratio gap (\leanname{compareModels}, \leanname{compareModels_residual}).
+
+\begin{definition}[Inherent interpretability, Equation 6.2]
+Let $R_U$ be a chosen understandability reference.
+The explanation $\Expl_{\mathrm{prod}}$ is \textbf{inherently interpretable} when $R_U\ll\Und_i(\Expl_{\mathrm{prod}})$ for every subject $i$.
+\lean{Understandability.InherentlyInterpretable}
+\end{definition}
+
+The relation $\ll$ is a parameter of the Lean definition.
+
+Our own mental model is an explanation with perfect understandability.
+The process of understanding is itself a map $\Expl_{\mathrm{verbatim}}\to\Expl_{\mathrm{gist}}$, from an analytical and precise explanation to a fuzzy internal one that we operate on directly.
+This is an interpretation in the general sense of Section 1.3.
+
+\paragraph{Working assumptions.}
+From now on we assume Equation 5.3, and write $\Obs\equiv\Pred$.
+We also assume Identical and Ideal Evaluation, so the Basic Approximation holds.
+Every interpretation is then a basic interpretation.
+
+\paragraph{Two kinds of structure.}
+If explanations differ only in mechanisms, two kinds of structure determine faithfulness.
+The \textbf{causal-structural} kind concerns how the mechanisms respond to edits, and the \textbf{mechanistic-structural} kind concerns the mechanisms themselves.
+We read a claim as causal-structural when it bounds the residuals below, which see the mechanism only through edited observations.
+We read it as mechanistic-structural when it is a property of the mechanism transport $\Intp_{\Mech}$ itself, such as being full, faithful or an equivalence.
+
+\subsection{Locality}
+
+\leanfile{Wanderings/Locality.lean}
+
+A \textbf{local explanation} evaluates only part of what the target evaluates.
+Restriction is an inclusion $\iota\colon\mathcal{K}\hookrightarrow\cI$ of a smaller index category (Equation 6.3).
+The restricted evaluation is $\Eval\circ\iota$, and Identical Evaluation still holds over $\mathcal{K}$.
+For a single prompt, $\iota\colon1\to\cI$.
+\lean{Explanation.restrict}
+The local explanation is
+\[
+  \Intp(\iota)\colon(\Mech,\Eval,\Obs)\longrightarrow\Expl_{\mathrm{local}}=\bigl((\Mech)_{\iota},\ \Eval\circ\iota,\ \Obs\circ\iota\bigr)\qquad(\text{Equation 6.4}),
+\]
+where $(\Mech)_\iota$ is the submechanism in action.
+It is a reindexing followed by an interpretation: we restrict every functor out of $\cI$ along $\iota$, and then interpret over $\mathcal{K}$ as before.
+Restricting twice is restricting once (\leanname{Interpretation.restrict}, \leanname{Interpretation.restrict_comp}).
+The submechanism is the restriction of $\Mech$ to the inputs that the local explanation reaches (\leanname{submechanism}, \leanname{Explanation.localize}).
+Nothing observable changes (\leanname{Explanation.localize_prediction}).
+
+The Basic Approximation is restricted along $\iota$ too (Equation 6.5):
+\[
+  \gap{\Obs}\hcomp\id_{\iota}=\gap{\Mech}\hcomp\id_{\Eval}\hcomp\id_{\iota}.
+\]
+\lean{BasicInterpretation.observationGap_restrict}
+Restriction cannot raise the residual of Section~\ref{sec:w-observational} (\leanname{BasicInterpretation.observationalResidual_restrict_le}).
+The paper then speculates, in sheaf-theoretic terms, about gluing local explanations into a global one.
+This needs more principled ways to compare local explanations by their overlap.
+We give a precise reading in \cref{sec:w-readings}.
+
+\subsection{Lossiness}
+
+\leanfile{Wanderings/Lossiness.lean}
+
+Sometimes we care about an attribute of the observations (toxicity, honesty, the top token) and not the whole observation.
+Then $\tr{\Obs}$ collapses distinctions.
+Even if the proxy observations were exact, no later comparison could recover what the transport merged.
+Let $\tr{\Obs}^{\mathrm{lossy}}\colon\cY_t\to\cY_p$ be the collapse, and let $\mathsf{q}\colon\cY_t\to\cY_t/\ker(\tr{\Obs}^{\mathrm{lossy}})$ be the quotient map that merges whatever the transport merges.
+The \textbf{lossy explanation} is
+\[
+  \Expl_{\mathrm{lossy}}=(\mathsf{q}\circ\Mech,\ \Eval,\ \mathsf{q}\circ\Obs)\qquad(\text{Equation 6.6}).
+\]
+\lean{lossyMechanism}
+We make this precise for observation sets, where functors are functions.
+The kernel and the quotient map are \leanname{collapse} and \leanname{quotientMap}.
+The transport factors through the quotient, and the factor is injective, so the quotient keeps exactly the distinctions that the transport keeps (\leanname{transport_eq_factor_comp_quotientMap}, \leanname{collapseFactor_injective}).
+Two mechanisms look the same through the transport exactly when they agree modulo the collapse (\leanname{transport_comp_eq_iff}).
+The proxy can therefore be faithful at best modulo $\tr{\Obs}^{\mathrm{lossy}}$.
+Even an exact proxy cannot recover what was merged (\leanname{exactProxy_cannot_distinguish}).
+
+\subsection{Observational faithfulness}\label{sec:w-observational}
+
+\leanfile{Wanderings/Observational.lean}
+
+\begin{definition}[Observational residual, Equations 6.7 and 6.8]
+Under the working assumptions, the \textbf{observational residual} of an interpretation is $r_o=\size{\gap{\Obs}}$.
+Concretely, for the evaluated input $x_i=\Eval(i)$ it is
+\[
+  r_o=\sup_i d\bigl(\tr{\Obs}\,\Mech_t(x_i),\ \Mech_p(x_i)\bigr).
+\]
+The interpretation is \textbf{$\varepsilon$-observationally faithful} when $r_o\le\varepsilon$.
+\lean{BasicInterpretation.observationalResidual}
+\end{definition}
+
+The two forms agree (\leanname{BasicInterpretation.observationalResidual_eq_size}).
+Also $r_o\le\varepsilon$ exactly when every case has distance at most $\varepsilon$ (\leanname{BasicInterpretation.observationalResidual_le_iff}).
+With perfect transport $r_o=0$ (\leanname{BasicInterpretation.observationalResidual_eq_zero_of_perfect}).
+The definition of faithfulness is \leanname{BasicInterpretation.IsObservationallyFaithful}.
+The residual depends on the choice of $\cY$ and $d$, as the table of \cref{sec:w-metric} shows.
+Some choices of $d$ have the effect of a lossy transport, so the metric has to capture the structures of interest.
+The paper advises considering higher-order statistics, and not only the expected value, of the residual over cases.
+
+\subsection{Perturbational robustness}
+
+Stable stories are easier to trust.
+We want interpretations whose comparisons do not blow up under small input noise.
+Write $r_o(x)=d(\tr{\Obs}\Mech_t(x),\Mech_p(x))$ for the size of $\gap{\Mech}$ at the single input $x$.
+For a perturbation kernel $\mathsf{N}$, the \textbf{perturbation residual} is
+\[
+  r_P(x)=\E_{\zeta\sim\mathsf{N}}\bigl[\,|r_o(x+\zeta)-r_o(x)|\,\bigr]\qquad(\text{Equation 6.9}),
+\]
+and the interpretation is \textbf{$\varepsilon$-robust around $x$} when $r_P(x)\le\varepsilon$.
+\lean{BasicInterpretation.perturbationResidual}
+The pointwise residual is \leanname{BasicInterpretation.pointwiseResidual} and robustness is \leanname{BasicInterpretation.IsRobustAround}.
+If the residual is stable near $x$ then $r_P(x)=0$, and a perfect transport is robust (\leanname{BasicInterpretation.perturbationResidual_eq_zero}, \leanname{BasicInterpretation.isRobustAround_of_perfect}).
+The expression $x+\zeta$ presupposes an addition on inputs, which we assume (see \cref{sec:w-gaps}).
+The paper's advice is to look for regions of the input domain that are more stable and to focus there first.
+
+\subsection{Interventional faithfulness}
+
+\leanfile{Wanderings/Interventional.lean}
+
+Observational faithfulness predicts the target's behavior from the proxy.
+To control the target by editing it, we check that the intervened target and the intervened proxy still match after both are edited.
+
+\paragraph{States and edits.}
+An edit acts inside the mechanism, so we factor $\Mech=\Readout\circ\StateF$ through a \textbf{state category} $\cW$.
+The \textbf{state functor} $\StateF\colon\cX\to\cW$ runs the mechanism up to the place of the edit, and the \textbf{readout} $\Readout\colon\cW\to\cY$ finishes.
+\lean{StatefulMechanism}
+An interpretation then carries a \textbf{state alignment} $\tr{\cW}\colon\cW_t\to\cW_p$, with gaps $\gap{\StateF}\colon\tr{\cW}\circ\StateF_t\Rightarrow\StateF_p$ and $\gap{\Readout}\colon\tr{\Obs}\circ\Readout_t\Rightarrow\Readout_p\circ\tr{\cW}$ that paste into $\gap{\Mech}$.
+We ask $\cW_p$ to be a Lawvere metric space, so that these gaps have a size.
+\lean{StatefulInterpretation}
+
+An \textbf{intervention} is an endofunctor $\mathsf{J}_{\cW}\colon\cW\to\cW$ on states, with $\mathsf{J}_{\cX}=\id$, so that the edit reaches observations only through the readout.
+These transformations are strict, since an intervention is an intentional and structurally informed edit.
+\begin{align*}
+  \mathrm{edit}(\StateF)&=\mathsf{J}_{\cW}\circ\StateF,\\
+  \mathrm{edit}(\Mech)&=\Readout\circ\mathrm{edit}(\StateF),\\
+  \mathrm{edit}(\Obs)&=\mathrm{edit}(\Mech)\circ\Eval
+\end{align*}
+These are Equation 6.10, and the \textbf{edited explanation} is $\mathrm{edit}(\Expl)=(\mathrm{edit}(\Mech),\Eval,\mathrm{edit}(\Obs))$ (Equation 6.11).
+The identities hold on the nose (\leanname{StatefulMechanism.edit}, \leanname{StatefulMechanism.edit_mechanism}, \leanname{StatefulMechanism.editedExplanation}).
+Editing by the identity changes nothing, and two edits compose (\leanname{StatefulMechanism.edit_id}, \leanname{StatefulMechanism.edit_edit}).
+
+\paragraph{The intervened interpretation.}
+Given an interpretation $\Intp\colon\Expl_t\to\Expl_p$, an \textbf{interventional pairing} $\boldsymbol{J}=(\Edit_t,\Edit_p)$ edits both explanations (Equations 6.12 to 6.14).
+\lean{InterventionalPairing}
+The \textbf{intervened interpretation} is an interpretation $\Intp^{\boldsymbol{J}}\colon\mathrm{edit}_t(\Expl_t)\to\mathrm{edit}_p(\Expl_p)$ with its own state alignment $\tr{\cW}^{\boldsymbol{J}}$ and observation transport $\tr{\Obs}^{\boldsymbol{J}}$ (Equation 6.15).
+\lean{IntervenedInterpretation}
+If we intervene and then interpret, do we land where we would by interpreting and then intervening?
+The \textbf{defect} compares the two routes (Equations 6.16 and 6.17):
+\[
+  \delta_\bullet\colon\ \Intp^{\boldsymbol{J}}\circ\Edit_t\Rightarrow\Edit_p\circ\Intp,
+  \qquad
+  \delta_{\cW}\colon\ \tr{\cW}^{\boldsymbol{J}}\circ\mathsf{J}^t_{\cW}\Rightarrow\mathsf{J}^p_{\cW}\circ\tr{\cW}.
+\]
+\lean{Defect}
+\begin{center}
+\begin{tikzcd}[column sep=large,row sep=large]
+\Expl_t \arrow[r,"\Intp"] \arrow[d,"\Edit_t"'] & \Expl_p \arrow[d,"\Edit_p"] \\
+\mathrm{edit}_t(\Expl_t) \arrow[r,"\Intp^{\boldsymbol{J}}"'] & \mathrm{edit}_p(\Expl_p)
+\arrow[Rightarrow,from=1-2,to=2-1,"\delta_\bullet"',shorten <=2ex,shorten >=2ex]
+\end{tikzcd}
+\end{center}
+The defect is the gap between the two orders of ``edit'' and ``interpret''.
+In a picture where explanations are points of a plane with different vector fields in each world, it compares moving one second along the target curve and then jumping to the proxy, with jumping first and then moving along the proxy curve.
+
+On the state part, the intervened state gap is a pasting of the original gap and the defect (Equation 6.18):
+\[
+  \varphi^{\boldsymbol{J}}_\bullet=(\Edit_p\circ\varphi_\bullet)\cdot(\delta_\bullet\circ\mathbb{D}_t).
+\]
+In 2-categorical terms, on the state part the interventions are strict transformations and $\delta_\bullet$ is a modification between the two routes, with this equation its axiom.
+\begin{center}
+\begin{tikzcd}[column sep=huge,row sep=large,ampersand replacement=\&]
+\cX \arrow[r,"\StateF_t"] \arrow[dr,"\StateF_p"'] \& \cW_t \arrow[r,"\mathsf{J}^t_{\cW}"] \arrow[d,"\tr{\cW}"'] \& \cW_t \arrow[d,"\tr{\cW}^{\boldsymbol{J}}"] \\
+ \& \cW_p \arrow[r,"\mathsf{J}^p_{\cW}"'] \& \cW_p
+\arrow[Rightarrow,from=1-3,to=2-2,"\delta_{\cW}"',shorten <=2ex,shorten >=2ex]
+\end{tikzcd}
+\end{center}
+The triangle on the left carries $\gap{\StateF}$, and the square on the right carries $\delta_{\cW}$.
+The intervened gap $\varphi^{\boldsymbol{J}}_{\StateF}\colon\tr{\cW}^{\boldsymbol{J}}\circ\mathsf{J}^t_{\cW}\circ\StateF_t\Rightarrow\mathsf{J}^p_{\cW}\circ\StateF_p$ factors through the route $\mathsf{J}^p_{\cW}\circ\tr{\cW}\circ\StateF_t$, first by the defect $\delta_{\cW}\circ\StateF_t$ and then by $\mathsf{J}^p_{\cW}\circ\gap{\StateF}$.
+The pasting axiom is \leanname{StatefulInterpretation.IsPastingOf}, and the intervened gap of a given defect is \leanname{StatefulInterpretation.intervenedOfDefect}.
+
+\begin{definition}[Defect residual, Equations 6.19 and 6.20]
+The \textbf{defect residual} is the size of the defect on the states that the target reaches,
+\[
+  r_\delta=\size{\delta_\bullet\circ\mathbb{D}_t}=\sup_i d\bigl(\tr{\cW}^{\boldsymbol{J}}\mathsf{J}^t_{\cW}(w^t),\ \mathsf{J}^p_{\cW}\tr{\cW}(w^t)\bigr),
+\]
+with $w^t=\StateF_t\Eval(i)$ the target state of case $i$, measured on the proxy's states.
+\lean{defectResidual}
+\end{definition}
+
+The characterization by cases is \leanname{defectResidual_le_iff}.
+The triangle inequality, applied through the middle route of the pasting, bounds the intervened state residual:
+\[
+  \size{\varphi^{\boldsymbol{J}}_{\StateF}\circ\Eval}\ \le\ \Lip(\mathsf{J}^p_{\cW})\cdot\size{\gap{\StateF}\circ\Eval}+r_\delta,
+\]
+with all three sizes taken over the cases and $\Lip(\mathsf{J}^p_{\cW})$ the Lipschitz constant of the proxy's edit.
+\lean{StatefulInterpretation.stateResidual}
+The bound is \leanname{stateResidual_intervened_le}.
+When the defect is the identity we have \textbf{perfect interventional transport}, $\Intp^{\boldsymbol{J}}\circ\Edit_t=\Edit_p\circ\Intp$, and $r_\delta=0$ (Equation 6.21; \leanname{defectResidual_eq_zero_of_perfect}).
+
+Footnote 43 says that if the proxy can run only on its own states, we use $\StateF_p$ in place of $\tr{\cW}\circ\StateF_t$, and that this requires a small residual for the state alignment.
+The proxy-only residual and $r_\delta$ differ by at most $\Lip(\mathsf{J}^p_{\cW})$ times a state residual, in each direction (\leanname{proxyOnlyDefectResidual}, \leanname{proxyOnlyDefectResidual_close}).
+
+\paragraph{Studies.}
+The whole interventional setup is an \textbf{interventional study arm} $\mathbb{A}=(\Intp,\boldsymbol{J},\dots)$ of $\Intp$ (Equation 6.22).
+\lean{StudyArm}
+An \textbf{interventional study} is a set of arms $\mathbb{S}=\{\mathbb{A}_\alpha,\mathbb{A}_\beta,\mathbb{A}_\gamma,\dots\}$ (Equation 6.23).
+A good study includes arms formed by composing the interventions of other arms.
+The composite arm $\beta\circ\alpha$ has the defect
+\[
+  \delta^{\beta\circ\alpha}_\bullet\colon\ \Intp^{\boldsymbol{J}^\beta\boldsymbol{J}^\alpha}\circ\Edit^\beta_t\circ\Edit^\alpha_t\Rightarrow\Edit^\beta_p\circ\Edit^\alpha_p\circ\Intp
+\]
+and the residual $r_\delta^{\beta\circ\alpha}=\size{\delta^{\beta\circ\alpha}_\bullet\circ\mathbb{D}_t}$ (Equation 6.24).
+\lean{StudyArm.compose}
+The residual of a composite arm is at most the defect residual of $\beta$, measured on the states reached after the edit $\alpha$, plus the Lipschitz constant of the proxy edit of $\beta$ times the defect residual of $\alpha$.
+So a study whose single arms have small defects also controls its composite arms.
+The paper does not state this bound (\leanname{StudyArm.residual_compose_le}).
+Let $\boldsymbol{R}_{\mathbb{S}}$ be the set of residuals of the study and $T$ a real-valued statistic such as the mean or the maximum.
+The interpretation is \textbf{$\varepsilon$-interventionally faithful} under $\mathbb{S}$ when $T(\boldsymbol{R}_{\mathbb{S}})\le\varepsilon$ (Equation 6.25).
+\lean{IsInterventionallyFaithful}
+For the maximum, this holds exactly when every arm has residual at most $\varepsilon$ (\leanname{isInterventionallyFaithful_max_iff}).
+The statistics are \leanname{maxStatistic} and \leanname{meanStatistic}.
+
+The strength of a causal faithfulness claim depends on how well the study is designed.
+The paper's advice includes large non-transportable interventions, in case the proxy is a single circuit that accounts for only part of the target mechanism, and a larger study for a more complex mechanism.
+Equation 6.25 has an analogue in causal abstraction as the approximate transformation.
+
+\subsection{Counterfactual faithfulness}
+
+\leanfile{Wanderings/Counterfactual.lean}
+
+Interventional faithfulness asks that edited explanations have matching observations.
+Counterfactual faithfulness compares the edits themselves: what changed in the proxy should mirror what changed in the target at the same input.
+The \textbf{cross-world transformation} is the defect, $\Diamond(\boldsymbol{J}):=\delta_\bullet$ (Equation 6.26).
+\lean{crossWorldTransformation}
+For a fixed case $i\in\cI$, the \textbf{measurement functor} reads the observation of an explanation at that case, $\mathcal{M}_i(\Expl_k):=\Obs_k(i)$ (Equation 6.27).
+\lean{measurement}
+
+\begin{definition}[Observations at a case, Equations 6.29 to 6.31]
+The \textbf{base observations} are $y_t=\Obs_t(i)$ and $y_p=\Obs_p(i)$.
+The \textbf{post-edit observations} are $y_t^{\boldsymbol{J}}=\mathrm{edit}_t(\Obs_t)(i)$ and $y_p^{\boldsymbol{J}}=\mathrm{edit}_p(\Obs_p)(i)$.
+The \textbf{cross observations} are $y_p^\times=\tr{\Obs}(y_t)$ and $y_p^{\boldsymbol{J}\times}=\tr{\Obs}^{\boldsymbol{J}}(y_t^{\boldsymbol{J}})$.
+\lean{StudyArm.crossBase}
+\end{definition}
+
+The other observations are \leanname{StudyArm.baseTarget}, \leanname{StudyArm.baseProxy}, \leanname{StudyArm.postTarget}, \leanname{StudyArm.postProxy} and \leanname{StudyArm.crossPost}.
+The base target observation is the measurement of the unedited target, and the post-edit proxy observation is the measurement of the edited proxy (\leanname{StudyArm.baseTarget_eq_measurement}, \leanname{StudyArm.postProxy_eq_measurement}).
+
+\begin{center}
+\begin{tikzcd}[column sep=large,row sep=large]
+y_t=\Obs_t(i) \arrow[r,"\tr{\Obs}"] \arrow[d,dashed,"\Edit_t"'] & y_p=\Obs_p(i) \arrow[d,dashed,"\Edit_p"] \\
+y_t^{\boldsymbol{J}}=\mathrm{edit}_t(\Obs_t)(i) \arrow[r,"\tr{\Obs}^{\boldsymbol{J}}"'] & y_p^{\boldsymbol{J}}=\mathrm{edit}_p(\Obs_p)(i)
+\end{tikzcd}
+\end{center}
+The dashed arrows are the edits, which act on states and are read at case $i$.
+The horizontal sides hold the two gaps visible at the case.
+The top side is the component $(\gap{\Obs})_i$, from $y_p^\times$ to $y_p$.
+The bottom side is the \textbf{effect gap} $\rho_e(\boldsymbol{J},i):=(\varphi^{\boldsymbol{J}}_{\Obs})_i$, from $y_p^{\boldsymbol{J}\times}$ to $y_p^{\boldsymbol{J}}$ (Equation 6.28).
+In Lean the effect gap is the observational residual of the intervened interpretation.
+
+\paragraph{The effect residual.}
+An \textbf{effect map} $\Xi\colon\cY_p\to\aleph$ sends observations to an \textbf{effect space} $\aleph$, a vector space with a seminorm (Equation 6.32).
+The \textbf{contrast} is the change in effect between two observations, $\triangle_\aleph(y,y')=\Xi(y')-\Xi(y)$ (Equation 6.33).
+\lean{contrast}
+The \textbf{effect residual} compares the contrast in the proxy with the contrast in the transported target:
+\[
+  r_{\mathrm{cf}}(\boldsymbol{J},i)=\bigl\lVert\triangle_\aleph(y_p,y_p^{\boldsymbol{J}})-\triangle_\aleph(y_p^\times,y_p^{\boldsymbol{J}\times})\bigr\rVert\qquad(\text{Equation 6.34}).
+\]
+\lean{StudyArm.effectResidual}
+When every edit has the same effect in both worlds, we have \textbf{perfect counterfactual transport}, $\triangle_\aleph(y_p,y_p^{\boldsymbol{J}})=\triangle_\aleph(y_p^\times,y_p^{\boldsymbol{J}\times})$ for all $\boldsymbol{J}$ and $i$ (Equation 6.35).
+Then $r_{\mathrm{cf}}=0$ (\leanname{StudyArm.PerfectCounterfactual}, \leanname{StudyArm.effectResidual_eq_zero_of_perfect}).
+This holds, for instance, when observations are transported exactly before and after the edit, $y_p^\times=y_p$ and $y_p^{\boldsymbol{J}\times}=y_p^{\boldsymbol{J}}$ (\leanname{StudyArm.effectResidual_eq_zero_of_exact}).
+The interpretation is \textbf{$\varepsilon$-counterfactually faithful} under $\mathbb{S}$ when a statistic $T$ of the residuals $r_{\mathrm{cf}}(\boldsymbol{J},i)$ over arms and cases is at most $\varepsilon$ (Equation 6.36).
+\lean{IsCounterfactuallyFaithful}
+
+\paragraph{Observational faithfulness before and after implies counterfactual faithfulness.}
+Because the contrast is a difference, the triangle inequality gives
+\[
+  r_{\mathrm{cf}}(\boldsymbol{J},i)\le\bigl\lVert\Xi(y_p)-\Xi(y_p^\times)\bigr\rVert+\bigl\lVert\Xi(y_p^{\boldsymbol{J}})-\Xi(y_p^{\boldsymbol{J}\times})\bigr\rVert.
+\]
+\lean{StudyArm.effectResidual_le}
+Suppose the effect map does not stretch distances: $\lVert\Xi(b)-\Xi(a)\rVert\le d(a,b)$.
+The first term is then at most $r_o$ and the second is at most the size of the effect gap $\rho_e(\boldsymbol{J},i)$.
+\lean{StudyArm.effectResidual_le_pointwise}
+Observational faithfulness before and after the edit therefore implies counterfactual faithfulness, with the two tolerances added, for a statistic $T$ like the mean or the maximum.
+The direction of ``does not stretch'' matters, since the Lawvere metric need not be symmetric and the gaps run from the transported target observation to the proxy observation.
+The non-stretching hypothesis is \leanname{StudyArm.Nonstretching}.
+The version with both terms bounded by their suprema is \leanname{StudyArm.effectResidual_le_residuals}.
+We prove the implication for any monotone subadditive statistic (\leanname{isCounterfactuallyFaithful_of_observational}, \leanname{IsMonotoneSubadditive}), and for the maximum and the mean in particular (\leanname{isCounterfactuallyFaithful_max_of_observational}, \leanname{isCounterfactuallyFaithful_mean_of_observational}).
+For the mean we read ``before and after'' as the means of the pointwise residuals.
+A concrete arm meets every hypothesis with every quantity positive (\leanname{CounterfactualExample.hypotheses_hold}).
+
+\begin{example}[The two gaps can cancel]
+With the identity effect map on $\mathbb{R}$, suppose both cross observations are off by the same amount $1$.
+Each gap has size $1$ while the difference of differences is $0$.
+So the counterfactual residual can be far smaller than the sum, and a tolerance below the sum is a further requirement.
+\lean{cancellation_example}
+\end{example}
+
+\subsection{Faithfulness at a glance}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\toprule
+Notion & Residual & Equation & Zero for\\
+\midrule
+Observational & $r_o=\size{\gap{\Obs}}$ & 6.7, 6.8 & strict transport (5.17)\\
+Perturbational & $r_P(x)=\E_\zeta|r_o(x+\zeta)-r_o(x)|$ & 6.9 & stable $r_o$ near $x$\\
+Interventional & $r_\delta=\size{\delta_\bullet\circ\mathbb{D}_t}$ & 6.19, 6.25 & $\Intp^{\boldsymbol{J}}\Edit_t=\Edit_p\Intp$ (6.21)\\
+Counterfactual & $r_{\mathrm{cf}}(\boldsymbol{J},i)$ & 6.34, 6.36 & equal effect in both worlds (6.35)\\
+\bottomrule
+\end{tabular}
+\caption{The four residuals of Section 6, each measured in a Lawvere metric on the proxy.}
+\end{table}
+
+\subsection{Mechanistic faithfulness}
+
+\leanfile{Wanderings/Causal.lean}
+
+\begin{definition}[Causal faithfulness]
+An interpretation is \textbf{$\varepsilon$-causally faithful} under a study $\mathbb{S}$ when it is $\varepsilon$-observationally faithful, $\varepsilon$-interventionally and $\varepsilon$-counterfactually faithful under $\mathbb{S}$, and $\varepsilon$-robust around every input it evaluates.
+\textbf{Perfect causal transport} is the case $\varepsilon=0$.
+\lean{IsCausallyFaithful}
+\end{definition}
+
+Transport on the nose before and after every edit gives perfect causal transport (\leanname{isCausallyFaithful_zero_of_perfect}).
+In that case the causal structure is invariant under $\Intp_{\Mech}$, so $\Expl_t$ and $\Expl_p$ share a distributional layer.
+Two mechanisms with the same causal structure cannot be told apart causally.
+We ask what we can say about mechanisms that have causal-structure invariance, and whether we have to look inside $\Mech$.
+The paper's answer is that we do, because in practice we are nowhere near perfect causal transport.
+
+Each level of causal-structural faithfulness adds constraints to the mechanism: $\gap{\Obs}=\gap{\Mech}\hcomp\id_{\Eval}$ and $\mathrm{edit}(\Mech)\circ\Eval=\mathrm{edit}(\Obs)$.
+These do not specify the mechanism uniquely, because a mechanism is observable only through its evaluations.
+
+\begin{proposition}[A mechanism is observable only through its evaluations]
+Two different mechanisms $\cX\to\cY$ can have exactly the same observations $\Obs=\Mech\circ\Eval$.
+\lean{mechanism_not_determined_by_observations}
+\end{proposition}
+
+The example has an input category with two points where the evaluation selects only one.
+We also confirm a version for states: two state functors can differ while agreeing under every edit, when the readout does not see the difference (\leanname{state_not_determined_by_edits}).
+This is one toy model with a blind readout and not the general claim ``the same causal structure implies no causal identifiability''.
+
+Mechanisms as categories could reduce mechanistic faithfulness to a notion of sameness in category theory, which offers many levels of nuance.
+We follow the paper into a side quest on these levels.
+
+\subsection{Side quest: sameness of categories}
+
+\leanfile{Wanderings/SideQuest.lean}
+
+The appendix of the paper works through the levels of sameness between categories and functors, starting from sets.
+
+\begin{proposition}[Bijections and isomorphisms]
+A functor between discrete categories that is bijective on objects is an isomorphism, and it gives an equivalence.
+Every isomorphism of discrete categories in $\Cat$ comes from a unique bijection.
+So two discrete categories on $n$ objects have exactly $n!$ isomorphisms, which are the ``two possible isomorphisms'' of the paper's example for $n=2$.
+\lean{SideQuest.discreteIsoEquiv}
+\end{proposition}
+
+The isomorphism and equivalence are \leanname{SideQuest.discreteBijection_strictInverses} and \leanname{SideQuest.discreteEquivalenceOfBijection}, and the count is \leanname{SideQuest.card_discrete_isomorphisms}.
+An isomorphism between objects of a category is a pair of arrows $r\circ s=\id$ and $s\circ r=\id$ (\leanname{SideQuest.isoOfInverseArrows}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+Example of the paper & Functor & Lean\\
+\midrule
+1) fully faithful & identity of the parallel pair $a\rightrightarrows b$ & \texttt{SideQuest} \texttt{example}\\
+2) full, not faithful & parallel pair onto the walking arrow & \texttt{parallelArrowsCollapse}\\
+i) faithful, not full & two separate arrows onto the parallel pair & \texttt{separatedArrowsOntoPair}\\
+ii) not full & two separate arrows onto one arrow & \texttt{separatedArrows}\\
+\bottomrule
+\end{tabular}
+\caption{The functors of the side quest. In example 2) both parallel arrows go to the single arrow.}
+\end{table}
+
+The statements are \leanname{SideQuest.parallelArrowsCollapse_full}, \leanname{SideQuest.parallelArrowsCollapse_not_faithful}, \leanname{SideQuest.separatedArrowsOntoPair_not_full}, \leanname{SideQuest.separatedArrowsOntoPair_faithful} and \leanname{SideQuest.separatedArrows_not_full}.
+For example i), every functor with the paper's object assignment fails to be full, so the result does not depend on how we read the paper's picture (\leanname{SideQuest.not_full_of_endpoints}).
+
+Functors preserve isomorphisms, and fully faithful functors reflect them (\leanname{SideQuest.preservesIso}, \leanname{SideQuest.reflectsIso}, footnote 53).
+Two functors are \textbf{objectwise isomorphic} when every component is an isomorphism, and naturally isomorphic when these components assemble into a natural isomorphism (\leanname{SideQuest.ObjectwiseIsomorphic}).
+The paper notes that we are lucky when objectwise isomorphisms turn out to be natural.
+The luck is needed, even when every arrow is invertible.
+In the group $\mathbb{Z}/2$ seen as a one-object category, the identity functor and the trivial functor are objectwise isomorphic and not naturally isomorphic.
+\lean{SideQuest.groupoid_objectwiseIsomorphic_not_naturallyIsomorphic}
+The same holds outside the all-invertible setting (\leanname{SideQuest.objectwiseIsomorphic_not_naturallyIsomorphic}).
+
+The side quest also covers three steps from isomorphism to equivalence.
+Triangle identities give an adjunction (\leanname{Explanation.PrecisionPair.toAdjunction}).
+An invertible unit and counit give an equivalence (\leanname{Explanation.PrecisionPair.toEquivalence}).
+An isomorphism of categories gives an equivalence (\leanname{SideQuest.equivalenceOfStrictInverses}).
+An equivalence is weaker than an isomorphism.
+The codiscrete category on two objects is equivalent to the one-object category, because its two objects are uniquely isomorphic, but it is not isomorphic to it.
+\lean{SideQuest.equivalent_not_isomorphic}
+The paper adds that there may be infinitely many levels of nuance in higher category theory, and we give a reading of this in \cref{sec:w-readings}.
+
+\section{Interpreting circuit tracing}\label{sec:w-circuit}
+
+\leanfile{Wanderings/CircuitTracing.lean}
+
+In Circuit Tracing, Anthropic builds global and local replacement models of a target model with cross-layer transcoders (CLTs), and from them a local attribution graph and a global-weights model.
+Each of these is an explanation, and there are interpretations between them.
+We assume Equations 5.3 and 5.14.
+
+\subsection{More explanations than models}
+
+\begin{definition}[Explanations of Section 7, Equations 7.1 to 7.3]
+The \textbf{target} is $\Expl_t=(\Mech_t,\cX,\cY)$, where $\Mech_t$ is the full mechanism of the language model, $\cX=\{x_0,x_1,\dots\}$ is the set of prompts, and $\cY$ is the set of next-token distributions $\{y\colon A_{\mathrm{text}}\to[0,1]\mid\sum_zy(z)=1\}$ (Equation 7.1).
+The target observes $y_i=p(-\mid x_i)$.
+\lean{CircuitTracing.mechanismExplanation}
+The \textbf{global replacement model} is $\Expl_{\mathrm{glob}}=(\Mech_{\mathrm{glob}},\cX,\cY)$.
+Its mechanism is $\Mech_t$ with the MLP layers replaced by CLTs.
+The \textbf{local replacement model} is $\Expl_{\mathrm{local}}=(m_{\mathrm{local}},x_{\mathrm{local}},y_{\mathrm{local}})$, where $\iota\colon1\to\cI$ picks a single prompt and
+\[
+  m_{\mathrm{local}}=(\Mech_{\mathrm{Local}})_\iota,\qquad x_{\mathrm{local}}=\Eval\circ\iota,\qquad y_{\mathrm{local}}=\Obs\circ\iota=p(-\mid x_{\mathrm{local}}).
+\]
+The \textbf{local attribution graph} is $\Expl_{\mathrm{att}}=(m_{\mathrm{att}},x_{\mathrm{local}},y_{\mathrm{local}})$.
+The \textbf{global-weights model} is $\Expl_{\mathrm w}=(\Mech_{\mathrm w},\cX,\cY)$.
+\lean{CircuitTracing.Setting}
+\end{definition}
+
+The explanations are \leanname{CircuitTracing.Setting.targetExplanation}, \leanname{CircuitTracing.Setting.globalExplanation}, \leanname{CircuitTracing.Setting.localExplanation} and \leanname{CircuitTracing.Setting.globalWeightsExplanation}.
+The local evaluation is $\Eval\circ\iota$ (\leanname{CircuitTracing.Setting.localExplanation_evaluation}).
+The mechanism $m_{\mathrm{att}}$ is built from $m_{\mathrm{local}}$ in \cref{sec:w-mechanistic-structure}.
+We read the graph as $m_{\mathrm{att}}$ sending the source activations to $\sum_s\mathrm{activation}(s)\cdot\mathrm{virtualWeight}(s)$ over the edges that remain after super-nodes and pruning (see \cref{sec:w-readings}).
+All the mechanisms are related by nontrivial transformations.
+To judge faithfulness we can analyze the mechanism transformations $\Intp_{\Mech}$ directly, and we can ask whether mechanisms respond similarly to changes.
+
+\subsection{Implicit interpretations and interventions}
+
+Each of the explanations relates to the others through interpretations.
+We usually care about interpretations from an opaque, faithful explanation to an understandable, unfaithful one.
+Some interpretations are implicit, and the metric we use is a lens as well as a transformation.
+
+\paragraph{Top-1 accuracy.}
+Comparing explanations by top-1 accuracy uses the map $\mathsf{g}\colon\cY\to A_{\mathrm{text}}$ with $\mathsf{g}(y)=\operatorname{argmax}_zy(z)$ (Equation 7.4).
+\lean{CircuitTracing.IsArgmax}
+The map is non-injective, and its partitions are very coarse (\leanname{CircuitTracing.argmax_not_injective}).
+Two distributions on two tokens, $(0.6,0.4)$ and $(0.7,0.3)$, share a top token and are merged.
+Viewing the target through top-1 is the interpretation
+\[
+  \Intp_{\text{top-1}}\colon\Expl_t=(\Mech_t,\cX,\cY)\longrightarrow\Expl_t^{\text{top-1}}=(\mathsf{q}\circ\Mech_t,\cX,\cY/\ker(\mathsf{g}))\qquad(\text{Equation 7.5}),
+\]
+with $\mathsf{q}$ the quotient map built as in Equation 6.6.
+\lean{CircuitTracing.top1View}
+If we use only top-1 accuracy to judge faithfulness, we can identify a mechanism only up to equivalence by $\ker(\mathsf{g})$ (\leanname{CircuitTracing.sameTop1_iff}).
+A coarser $\mathsf{g}$ identifies less (Figure 9; \leanname{CircuitTracing.coarser_view_identifies_less}, \leanname{CircuitTracing.coarser_indistinguishable}).
+\begin{center}
+\begin{tikzcd}[column sep=large,row sep=large]
+\Expl_t=(\Mech_t,\cX,\cY) \arrow[r,"\Intp_{\mathrm{study}}"] \arrow[d,"\Intp_{\text{top-1}}"'] & \Expl_{\mathrm{glob}}=(\Mech_{\mathrm{glob}},\cX,\cY) \arrow[d,"\Intp_{\text{top-1}}"] \\
+(\mathsf{q}\Mech_t,\cX,\cY/\ker\mathsf{g}) \arrow[r] & (\mathsf{q}\Mech_{\mathrm{glob}},\cX,\cY/\ker\mathsf{g})
+\end{tikzcd}
+\end{center}
+The paper's accuracy comparison of the global replacement model uses top-1 and so the coarse partition of Equation 7.5.
+Its figure also plots the KL divergence, which is more discriminative.
+Within each family of transcoders the two panels order the dictionaries the same way, and across families they do not.
+One cross-layer transcoder has a lower KL divergence than every per-layer transcoder, and a higher top-1 error than three of them.
+In practice top-1 accuracy keeps the coarse ordering and loses structure that the KL divergence sees.
+
+\paragraph{Feature view.}
+We could compare feature maps instead of tokens.
+This gives an interpretation $\Intp_{\mathcal{F}}\colon\Expl_t\to\Expl_t^{\mathcal{F}}=(\Mech_t^{f}\hookrightarrow\Mech_t,\cX,\mathcal{F})$ (Equation 7.6).
+Faithfulness claims are then limited to the restricted mechanism $\Mech_t^{f}$.
+It also raises the question whether the map $\mathcal{F}\to\cY$ is injective, which the paper leaves as a question.
+\lean{CircuitTracing.FeatureViewIsLossless}
+
+\paragraph{Freezing attention.}
+Freezing the target's attention based on run $i$ is an intervention $\Edit_\kappa\colon(\Mech_t,\cX,\cY)\to(\mathrm{edit}_\kappa(\Mech_t),\cX,\cY)$ (Equation 7.7).
+It is an edit of a stateful mechanism by a hard intervention.
+\lean{CircuitTracing.hardIntervention}
+Whether an implicit transformation is an interpretation or an intervention depends on context and perspective.
+As a rule of thumb, if the transformation preserves the relevant isomorphisms and everything commutes on the nose as in Equation 6.10, it can be an intervention.
+
+\subsection{What mechanistic structure could prevail?}\label{sec:w-mechanistic-structure}
+
+Mechanistic faithfulness almost always needs further specification.
+We can still see what each mechanism transformation does and which kinds of mechanistic faithfulness are plausible for it.
+The local attribution graph arises from the target by a chain of transformations.
+\begin{center}
+\begin{tikzcd}[column sep=small,row sep=large]
+\Mech_t \arrow[r,"\Intp_{\Mech}^{t\to\mathrm{glob}}"] & \Mech_{\mathrm{glob}} \arrow[r,"\Intp_{\Mech}^{\mathrm{glob}\to\text{edited-glob}}"] & \Mech_{\text{edited-glob}} \arrow[r,"\Intp_{\Mech}^{\text{edited-glob}\to\mathrm{Local}}"] & \Mech_{\mathrm{Local}} \arrow[r,"\Intp_{\Mech}^{(\iota)}"] & m_{\mathrm{local}} \arrow[r,"\Intp_{\Mech}^{\mathrm{local}\to\mathrm{att}}"] & m_{\mathrm{att}}
+\end{tikzcd}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Global replacement} $\Intp_{\Mech}^{t\to\mathrm{glob}}\colon\Mech_t\to\Mech_{\mathrm{glob}}$ (Equation 7.8). It cannot have high mechanistic-structural faithfulness if network connectivity is part of the mechanism. The computational graph of $\Mech_{\mathrm{glob}}$ is not graph-isomorphic to that of $\Mech_t$. Each CLT feature writes directly to the MLP outputs of its own layer and every later layer, while in the target an MLP output reaches later layers only through the residual stream. The paper itself notes that a CLT has a different causal structure and can be mechanistically unfaithful.
+  \item \textbf{Substituting values} $\Intp_{\Mech}^{\mathrm{glob}\times t(x)\to\text{edited-glob}}\colon\Mech_{\mathrm{glob}}\times\Mech_t\circ x_{\mathrm{local}}\to\Mech_{\text{edited-glob}}$ (Equation 7.9). The global model is modified with values of $\Mech_t$ at $x_{\mathrm{local}}$, namely attention patterns and normalization denominators. From the viewpoint of $\Mech_{\mathrm{glob}}$ this is a hard intervention that replaces a submechanism by a constant function, $\Intp_{\Mech}^{\mathrm{glob}\to\text{edited-glob}}\colon\Mech_{\mathrm{glob}}\xrightarrow{\times\Mech_t\circ x_{\mathrm{local}}}\Mech_{\text{edited-glob}}$ (Equation 7.10). From the viewpoint of $\Mech_t$ it raises the same issues as Equation 7.8.
+  \item \textbf{Error adjustment} $\Intp_{\Mech}^{\text{edited-glob}\to\mathrm{Local}}\colon\Mech_{\text{edited-glob}}\to\Mech_{\mathrm{Local}}$ (Equation 7.11). An error term added to each CLT output makes the model exact on the prompt $x_{\mathrm{local}}$. This is a kind of intervention that changes the mechanism based on the previous run.
+  \item \textbf{Restriction} $\Intp_{\Mech}^{(\iota)}\colon\Mech_{\mathrm{Local}}\to m_{\mathrm{local}}$ (Equation 7.12). This is the explicit restriction to the single output of interest.
+  \item \textbf{The attribution graph} $\Intp_{\Mech}^{\mathrm{local}\to\mathrm{att}}\colon m_{\mathrm{local}}\to m_{\mathrm{att}}$ (Equation 7.13). Its edges are the activation of the source feature times a virtual weight. Super-nodes are a form of value merge. Both present no obvious issues for mechanistic faithfulness. Pruning is not variable marginalization, and the paper expects its influence to be small.
+  \item \textbf{Global weights} $\Intp_{\Mech}^{\mathrm{glob}\to\mathrm w}\colon\Mech_{\mathrm{glob}}\to\Mech_{\mathrm w}$ (Equation 7.14). This transformation does not consider attention-mediated circuits, and it has interference, since it does not readily account for how features co-activate. This is a barrier for mechanistic faithfulness.
+\end{itemize}
+
+The error adjustment is exact on the local prompt.
+For outputs in an additive group, the adjusted model is $\mathrm{edited}(x)+(\mathrm{target}(x_{\mathrm{local}})-\mathrm{edited}(x_{\mathrm{local}}))$.
+\lean{CircuitTracing.errorAdjusted_exact}
+The adjustment shifts the edited model by the same amount everywhere.
+At another prompt $x$ it is exact only when the edited model's error at $x$ equals its error at $x_{\mathrm{local}}$ (\leanname{CircuitTracing.errorAdjusted}, \leanname{CircuitTracing.errorAdjusted_eq_target_iff}).
+A hard intervention replaces one component of a state by a constant.
+It is idempotent, and afterwards the component holds the constant (\leanname{CircuitTracing.hardIntervention_idempotent}, \leanname{CircuitTracing.hardIntervention_apply_self}).
+
+For the attribution graph, an edge is the source activation times its virtual weight (\leanname{CircuitTracing.attributionEdge}).
+This is a sanity check, true by definition once the input is modelled as linear (\leanname{CircuitTracing.sum_attributionEdge}).
+Super-nodes keep the total, and pruning loses exactly the pruned edges.
+\lean{CircuitTracing.pruning_error}
+The statement for super-nodes is \leanname{CircuitTracing.superNodes_preserve_total}.
+
+For the computational graphs of Equation 7.8 we prove a sanity check on a toy model of direct writes.
+Let the target MLP at layer $\ell$ write directly only to its own slot, and let the CLT feature at layer $\ell$ write to the slots of layers $\ell'\ge\ell$.
+With at least two layers, no relabelling of vertices turns the second graph into the first, because the first CLT feature writes to two slots and every target vertex writes to at most one.
+\lean{CircuitTracing.clt_not_isomorphic_to_target}
+The writes are \leanname{CircuitTracing.targetWrites} and \leanname{CircuitTracing.cltWrites}.
+This toy graph is built from the paper's sentence, and it is not the real computational graphs.
+
+\subsection{Composition}
+
+Interpretations compose (Equation 7.15):
+\[
+  \Intp_{\Mech}^{t\to\mathrm{att}}=\Intp_{\Mech}^{\mathrm{local}\to\mathrm{att}}\circ\Intp_{\Mech}^{(\iota)}\circ\Intp_{\Mech}^{\text{edited-glob}\to\mathrm{Local}}\circ\Intp_{\Mech}^{\mathrm{glob}\to\text{edited-glob}}\circ\Intp_{\Mech}^{t\to\mathrm{glob}}.
+\]
+The three rightmost factors form the interpretation $\Intp^{t\to\mathrm{Local}}$.
+In Lean, mechanism interpretations and basic interpretations compose, with identities, and composition is associative.
+\lean{MechanismInterpretation.comp}
+The laws are \leanname{MechanismInterpretation.id_comp}, \leanname{MechanismInterpretation.comp_id} and \leanname{MechanismInterpretation.comp_assoc}.
+They hold for basic interpretations as \leanname{BasicInterpretation.comp}, \leanname{BasicInterpretation.id_comp}, \leanname{BasicInterpretation.comp_id} and \leanname{BasicInterpretation.comp_assoc}.
+Errors accumulate along a chain.
+If the second observation transport is $L$-Lipschitz, then $r_o(B\circ A)\le L\cdot r_o(A)+r_o(B)$, which the paper does not state (\leanname{BasicInterpretation.observationalResidual_comp_le}).
+The restriction $\Intp(\iota)$ changes the index category, so we read Equation 7.15 as ``compose the mechanism interpretations, then restrict'', and restricting commutes with composing (\leanname{BasicInterpretation.comp_observationGap_restrict}).
+
+\subsection{How do we think of experiments?}
+
+Draw the study as a diagram first.
+If the routes we claim to compare are not the routes we measured, the numbers will not mean what we think.
+In each study, $\Intp_{\mathrm{study}}$ is the interpretation of interest.
+
+\paragraph{Global accuracy (Figure 9).}
+The accuracy evaluation of the global replacement model uses top-1 accuracy, which has the coarse partitions of Equation 7.5.
+The diagram above shows that the coarser a metric $\mathsf{g}$ is, the less identifiable our explanations are.
+
+\paragraph{Feature influence (Figures 10 and 11).}
+Anthropic ablates features to verify that steering interpretable features changes behavior meaningfully.
+In Figure 10, the target world is ablated and the proxy world is not.
+\begin{center}
+\begin{tikzcd}[column sep=large,row sep=large,cells={font=\footnotesize}]
+(m_t,x_{\mathrm{local}},y_{\mathrm{local}}) \arrow[r,"\Intp_{\mathrm{study}}"] \arrow[d,"\Edit_{\mathrm{ablate}}"'] & \Expl_{\mathrm{att}} \arrow[d,"\Edit_{\neg\mathrm{ablate}}=\id"] \\
+(\mathrm{edit}_{\mathrm{ablate}}(m_t),x_{\mathrm{local}},\mathrm{edit}(y_{\mathrm{local}})) \arrow[r,"\Intp^{\boldsymbol{J}}_{\Delta\mathrm{ablate}}"'] \arrow[d,"\Intp_{D_{\mathrm{KL}}:\text{lossy}}"'] & (m_{\mathrm{att}},x_{\mathrm{local}},y_{\mathrm{local}}) \arrow[d,"\Intp_{\mathrm{influence}}:\text{lossy}"] \\
+(\dots,y_{D_{\mathrm{KL}}}\in\mathbb{R}) \arrow[r,"\text{correlation}"'] & (\dots,y_{\mathrm{influence}}\in\mathbb{R})
+\end{tikzcd}
+\end{center}
+By this construction, $\Intp^{\boldsymbol{J}}_{\Delta\mathrm{ablate}}$ encodes the magnitude of effect of the ablated feature.
+The defect of this study is the effect size (footnote 49).
+\lean{CircuitTracing.ablation_defect_eq}
+This is a sanity check, true by definition once ablation is modelled as the edit.
+To approximate $\Intp^{\boldsymbol{J}}_{\Delta\mathrm{ablate}}$, the paper correlates the ablation KL divergence with the influence of the node on the logit.
+Its text reports a Pearson correlation in log-log space, and its figure a Spearman correlation.
+Baselines such as initial activation and direct edge weight are rival predictors of the same ablation effect.
+These correlations are implicit interpretations, technically lossy and valuable for computing an actual number.
+Figure 11 estimates feature-to-feature influence in an analogous way, with the feature view $\Intp_{\mathcal{F}}$ of Equation 7.6 added.
+The comparison across dictionaries by KL divergence and by top-1 ordering, with Pearson and Spearman correlations, is an empirical claim about the data of the circuit tracing paper.
+We give a reading in \cref{sec:w-readings}.
+
+\paragraph{Perturbations (Figure 12).}
+The perturbation study of the local replacement model is an interventional study.
+The paper compares intermediate feature activations after intervening at an earlier layer.
+The target has frozen attention as in Equation 7.7, and the domain is restricted to a single prompt.
+\begin{center}
+\begin{tikzcd}[column sep=large,row sep=large,cells={font=\footnotesize}]
+\Expl_t \arrow[r,"\Intp(\iota)\circ\Edit_\kappa\circ\Intp_{\mathcal{F}}"] & (m^\kappa_t,x_{\mathrm{local}},f=\Obs_{\mathcal{F}}\circ\iota) \arrow[r,"\Intp_{\mathrm{study}}"] \arrow[d,"\Edit_{\mathrm{perturb}}"'] & \Expl_{\mathrm{local}}=(m_{\mathrm{local}},x_{\mathrm{local}},f) \arrow[d,"\Edit_{\mathrm{perturb}}"] \\
+& (\mathrm{edit}_{\mathrm{perturb}}(m^\kappa_t),x_{\mathrm{local}},\mathrm{edit}(f)) \arrow[r,"\Intp^{\boldsymbol{J}}_{\mathrm{perturb}}"'] & (\mathrm{edit}_{\mathrm{perturb}}(m_{\mathrm{local}}),x_{\mathrm{local}},\mathrm{edit}(f))
+\end{tikzcd}
+\end{center}
+The paper notes that $\Edit_t=\Edit_p=\Edit_{\mathrm{perturb}}$, because the intervention is the same operation, and that agreement is exact under zero-size perturbations.
+\lean{CircuitTracing.zeroPerturbation_defect}
+This is a sanity check, a direct instance of \leanname{LawvereMetric.gapSize_self}.
+The interpretation $\Intp^{\boldsymbol{J}}_{\mathrm{perturb}}$ is estimated by cosine similarity in the paper.
+The target passes through several transformations, $\Intp(\iota)\circ\Edit_\kappa\circ\Intp_{\mathcal{F}}$, before it enters the core study.
+The diagrams show at a glance which interpretations and interventions are implicit.
+
+\section{Gaps in the framework and the readings we use}\label{sec:w-gaps}
+
+The paper describes itself as a wandering, with a map offered for feeling one's way.
+It invites readers to notice where the framework is incomplete.
+Making each statement precise raised the questions below.
+For each question, we give the reading that we use.
+They are suggestions for the author, and none changes a result of the paper.
+
+\subsection{Questions raised while making the statements precise}
+
+\begin{remark}[The size of a gap ignores the gap]
+Section 6 defines $\size{\varphi}=\sup_id(\mathbb{F}i,\mathbb{G}i)$ for $\varphi\colon\mathbb{F}\Rightarrow\mathbb{G}$.
+This depends only on $\mathbb{F}$ and $\mathbb{G}$, and not on the components of $\varphi$.
+The 2-cell must also exist for its size to be read.
+If $\cY$ is a bare set, a discrete category as Equation 7.1 suggests, then a gap $\tr{\Obs}\circ\Obs_t\Rightarrow\Obs_p$ exists only when the two observations are equal, and every size is zero.
+If $\cY$ is the underlying ordinary category of the Lawvere metric space, arrows exist only at distance zero, with the same result.
+\emph{Our reading.}
+The framework needs observation categories with arrows between observations at positive distance.
+We use codiscrete categories, with exactly one arrow between any two objects, in the production explanation and in circuit tracing.
+Then every comparison exists and its size is measured by the metric.
+The author may wish to say which category structure $\cY$ carries.
+In Lean the size is defined on the pair of functors (\leanname{LawvereMetric.size}).
+\end{remark}
+
+\begin{remark}[The bound after Equation 6.19 does not use Equation 6.18]
+The inequality $\size{\varphi^{\boldsymbol{J}}_{\StateF}\circ\Eval}\le\Lip(\mathsf{J}^p_{\cW})\size{\gap{\StateF}\circ\Eval}+r_\delta$ follows from the triangle inequality and the Lipschitz bound alone.
+The pasting axiom plays no role, for the reason of the previous remark.
+\emph{Our reading.}
+The bound holds for every intervened interpretation.
+\end{remark}
+
+\begin{remark}[Reindexing is not an interpretation in the sense of Equation 5.12]
+Equation 5.12 fixes the index category, while $\Intp(\iota)$ changes it.
+The paper says this: it is ``a reindexing followed by an interpretation''.
+Equation 7.15 then composes $\Intp(\iota)$ with interpretations as if they were the same kind of arrow.
+A mechanism bundle $\Intp_{\Mech}^{(\iota)}\colon\Mech_{\mathrm{Local}}\to m_{\mathrm{local}}$ would need an input transport from all prompts to the single local prompt, which exists, but its mechanism gap would need an arrow from every prediction to the local one.
+\emph{Our reading.}
+We read Equation 7.15 as ``compose the mechanism interpretations, then restrict'', and we prove that restricting commutes with composing.
+We read the submechanism $(\Mech)_\iota$ of Equation 6.4, which the paper leaves undefined, as the restriction of $\Mech$ to the inputs that the local explanation reaches.
+\end{remark}
+
+\begin{remark}[Perturbations need addition on inputs]
+Equation 6.9 writes $x+\zeta$ for a prompt $x$, but prompts are strings.
+\emph{Our reading.}
+We assume an addition on inputs, for instance on embeddings.
+\end{remark}
+
+\begin{remark}[The direction of ``does not stretch distances'']
+The Lawvere metric need not be symmetric, and the gaps run from the transported target observation to the proxy observation.
+\emph{Our reading.}
+The bound for the effect residual needs $\lVert\Xi(b)-\Xi(a)\rVert\le d(a,b)$ in that direction.
+\end{remark}
+
+\begin{remark}[KL with zero probabilities]
+The Kullback-Leibler divergence of the paper is the usual one.
+With Mathlib's convention $\log0=0$, the formula gives the right value when $p(a)=0$, but not when $q(a)=0<p(a)$.
+\emph{Our reading.}
+Our divergence is meant for a full-support second argument.
+In the counterexample, $p=(1,0)$ has a zero entry, which is the harmless case, and $q$ and $r$ have full support.
+\end{remark}
+
+\begin{remark}[$\hat L_{\mathrm{sem}}$ is an enriched category]
+Equation 6.1 puts a $[0,1]$-enriched category in the place of an ordinary observation category.
+\emph{Our reading.}
+We use the codiscrete category on its objects, with the $-\log$ distance of Equation 4.2 as the metric.
+\end{remark}
+
+\begin{remark}[The relation in Equation 6.2]
+The symbol $\ll$ in $R_U\ll\Und_i(\Expl_{\mathrm{prod}})$ has no fixed meaning.
+\emph{Our reading.}
+We take it as a parameter.
+Taking $<$ gives the weakest reading.
+\end{remark}
+
+\begin{remark}[Coherence is stated under Equation 5.3]
+Equation 5.13 holds under Equation 5.2 and $\Pred=\Delta\circ\Obs$.
+The first form $\Delta_p\circ\gap{\Obs}$ has the type of $\gap{\Pred}$ only after rewriting with those equations.
+\emph{Our reading.}
+We state coherence in the ideal setting of Equation 5.3, where the rewriting is definitional.
+Sections 6 and 7 use only that setting.
+\end{remark}
+
+\subsection{Statements without a precise claim, and proposed readings}\label{sec:w-readings}
+
+The paper makes no precise claim in the statements below.
+For each, we propose one precise reading that the author could adopt.
+None of them is formalized.
+
+\begin{remark}[Causal-structural and mechanistic-structural faithfulness]
+\emph{Proposed reading.}
+A claim is causal-structural when it bounds the residuals of Section 6, which see the mechanism only through edited observations.
+A claim is mechanistic-structural when it is a property of the mechanism transport $\Intp_{\Mech}$ itself, such as being full, faithful or an equivalence.
+\end{remark}
+
+\begin{remark}[Sheaf-theoretic gluing of local explanations]
+\emph{Proposed reading.}
+Cover the index category by restrictions $\iota_k\colon\mathcal{K}_k\hookrightarrow\cI$ that together reach every case.
+Local interpretations that agree on the overlaps glue to a unique global interpretation, whose observational residual is the supremum of the local ones.
+\end{remark}
+
+\begin{remark}[``Same distributional layer'']
+The paper cites Zennaro for this phrase.
+\emph{Proposed reading.}
+The explanations $\Expl_t$ and $\Expl_p$ share a distributional layer under a study when $\tr{\Obs}^{\boldsymbol{J}}\circ\mathrm{edit}_t(\Obs_t)=\mathrm{edit}_p(\Obs_p)$ for every pairing of the study and for the identity pairing.
+\end{remark}
+
+\begin{remark}[Structural causal models, factored space models and causal spaces]
+The paper points to other work.
+\emph{Proposed reading.}
+An acyclic structural causal model gives a stateful mechanism whose states are joint assignments of its variables and whose edits are hard interventions.
+Every residual of Section 6 then applies to it unchanged.
+\end{remark}
+
+\begin{remark}[Dropping objects is not a functor]
+\emph{Proposed reading.}
+An assignment defined on only some objects is a functor out of the full subcategory on those objects.
+It extends to $\mathcal{C}$ only after we choose images for the dropped objects.
+\end{remark}
+
+\begin{remark}[Higher categories and infinitely many levels]
+\emph{Proposed reading.}
+Sameness at level $n$ is equivalence of $n$-categories.
+Each level is strictly weaker than the one before: equality, isomorphism, equivalence, biequivalence, and so on.
+The chain never stabilises.
+\end{remark}
+
+\begin{remark}[The local attribution graph $\Expl_{\mathrm{att}}$]
+The paper gives no mechanism $m_{\mathrm{att}}$ beyond Equation 7.13.
+\emph{Proposed reading.}
+$\Expl_{\mathrm{att}}=(m_{\mathrm{att}},x_{\mathrm{local}},y_{\mathrm{local}})$ on the single prompt, where $m_{\mathrm{att}}$ sends the source activations to $\sum_s\mathrm{activation}(s)\cdot\mathrm{virtualWeight}(s)$ over the edges kept after super-nodes and pruning.
+\end{remark}
+
+\begin{remark}[Interference in the global-weights model, Equation 7.14]
+The paper makes a qualitative remark.
+\emph{Proposed reading.}
+Interference is the observational residual of $\Intp_{\Mech}^{\mathrm{glob}\to\mathrm{w}}$.
+The claim is that this residual is positive on every prompt where two features with nonzero virtual weight co-activate differently from how the weights assume.
+\end{remark}
+
+\begin{remark}[Empirical claims about the data of the circuit tracing paper]
+These are the orderings by KL divergence and by top-1 across dictionaries, and the Pearson, Spearman and cosine measures.
+\emph{Proposed reading.}
+Each correlation is a lossy interpretation from the ablation effect $y_{D_{\mathrm{KL}}}$ to the influence score.
+The empirical claim is a bound on its residual over the prompts studied, which only data can check.
+\end{remark}
+
+\subsection{What the formalization confirms}
+
+\begin{itemize}
+  \item The side quest's luck is needed (\cref{sec:w-faithfulness}): even where every arrow is invertible, objectwise isomorphism need not be natural.
+  \item Every statement of Sections 5 to 7 that carries a claim has a proof, and the proofs add no assumption beyond those listed above. Statements marked as sanity checks, such as the toy graph of Equation 7.8, check our reading on a concrete model and do not prove the paper's claim in full.
+  \item Footnote 32, the last claim that had stayed open, is proved: the 2-cell at a path of generating arrows is the pasting of the generator gaps along it.
+\end{itemize}
+
+\subsection{Results the formalization leaves out}
+
+The folder leaves out the prose classifications and the pointers to other work, as discussed above.
+It leaves out the sheaf-theoretic speculation, the empirical correlations of the circuit tracing paper, and the real computational graphs of the replacement models.
