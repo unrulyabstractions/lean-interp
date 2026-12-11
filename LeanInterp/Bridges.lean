@@ -32,6 +32,9 @@ import LeanInterp.Bridges.HomogenizationWanderings
 import LeanInterp.Bridges.HomogenizationTilt
 import LeanInterp.Bridges.HomogenizationRLHF
 import LeanInterp.Bridges.HomogenizationRLHFEntropy
+import LeanInterp.Bridges.EnrichedLanguageMagnitude
+import LeanInterp.Bridges.EnrichedLanguageWanderings
+import LeanInterp.Bridges.EnrichedLanguageTransformer
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -141,4 +144,11 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `BayesianLensesHomogenization`: the global behavior distribution of Rios-Sialer's Homogenization
   is the composite `llm ≫ B` at the community prior; the response posterior given a behavior is
   conditioning on the score's fibre, and the prompt posterior is a two-stage inference.
+* `EnrichedLanguageMagnitude`: the syntax category of Bradley, Terilla and Vlassopoulos is
+  Bradley and Vigneaux's category of texts; magnitude depends only on it and is preserved by the
+  Yoneda embedding.
+* `EnrichedLanguageWanderings`: Wanderings' semantic distance is `-ln` of the hom of the semantic
+  category, for every pair of functions, not only representables.
+* `EnrichedLanguageTransformer`: the syntax category of a transformer is fixed by its logits up to
+  a shift per prompt, and fixes them.
 -/

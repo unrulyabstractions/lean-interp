@@ -6,6 +6,7 @@ import LeanInterp.Wanderings
 import LeanInterp.Homogenization
 import LeanInterp.AbstractionNetworks
 import LeanInterp.TextMagnitude
+import LeanInterp.EnrichedLanguage
 import LeanInterp.Bridges
 import LeanInterp.RLForLLM
 import LeanInterp.RewardHacking
