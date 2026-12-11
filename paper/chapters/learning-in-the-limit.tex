@@ -1,0 +1,490 @@
+% Chapter: learning-in-the-limit. Covers LeanInterp/LearningInTheLimit/ and
+% Bridges/LearningInTheLimitHallucinationRates.lean.
+\chapter{Contrastive identification and generation in the limit}\label{ch:learning-in-the-limit}
+
+% Local notation for this chapter.
+\providecommand{\Hyp}{\mathcal{H}}                 % a class of hypotheses
+\providecommand{\Dom}{\mathcal{X}}                 % the example space
+\providecommand{\Cross}{\Delta}                    % crossing set of a hypothesis
+\providecommand{\Gam}{\Gamma}                      % common crossing graph
+\providecommand{\Vpts}{V}                          % points of a set of pairs
+\providecommand{\viol}{\operatorname{viol}}        % violation count
+\providecommand{\Def}{\operatorname{Def}}          % defect
+\providecommand{\defect}{\bar\kappa}               % joint defect size
+\providecommand{\CtrId}{\mathrm{CtrId}}
+\providecommand{\TxtId}{\mathrm{TxtId}}
+\providecommand{\CtrGen}{\mathrm{CtrGen}}
+\providecommand{\TxtGen}{\mathrm{TxtGen}}
+\providecommand{\Fin}{\mathrm{Fin}}
+\setlength{\emergencystretch}{3em}
+
+In identification in the limit, a learner reads an endless stream of examples of an unknown target and must eventually name it.
+In generation in the limit, the learner must instead produce new examples of the target.
+Gold, Angluin, and Kleinberg and Mullainathan studied these tasks when the stream shows positive examples.
+Li, Han, Jiang and Gao change the input.
+Each observation is an unordered pair of points that the target labels differently, and the learner never learns which point is positive.
+We call such a stream a \textbf{contrastive presentation}.
+The hard part is the hidden direction: a pair cannot tell the target from its complement, so some classes cannot be identified at all.
+
+This chapter covers the Lean folder \leanfile{LearningInTheLimit/}.
+We state the basic definitions, the one combinatorial fact on which the paper rests, and its three readings: identification at every corruption budget, generation, and the clean hierarchy of the four criteria.
+The final sections cover robustness under corruption and the two bridges.
+
+\section{Languages, presentations and criteria}\label{sec:lil-defs}
+
+\leanfile{LearningInTheLimit/Basic.lean}\par\noindent
+\leanfile{LearningInTheLimit/Contrastive.lean}\par\noindent
+\leanfile{LearningInTheLimit/Criteria.lean}
+
+A \textbf{hypothesis} (or language) is a subset $S$ of a countable example space $\Dom$.
+We identify a hypothesis with its support, so the hypothesis $h$ is the set $S=\{x : h(x)=1\}$.
+A \textbf{class} $\Hyp$ is a set of hypotheses.
+
+\begin{definition}[Text and generation in the limit]
+A stream $e:\N\to\Dom$ is a \textbf{text} of $S$ if its range is $S$.
+A \textbf{generator} maps each finite prefix of a stream to one point.
+It \textbf{generates $S$ in the limit} if, on every text of $S$, from some round on, every output lies in $S$ and has not appeared in the stream.
+A class is \textbf{generatable in the limit} if one generator generates every member (Kleinberg and Mullainathan).
+\lean{LearningInTheLimit.IsPresentation}
+\lean{LearningInTheLimit.Generator.Generates}
+\lean{LearningInTheLimit.GeneratableInTheLimit}
+\end{definition}
+
+\begin{definition}[Contrastive presentation; Definition 3.3]
+A pair $\{x,y\}$ is \textbf{valid} for $S$ if exactly one of $x,y$ lies in $S$.
+We write $\Cross(S)$ for the set of valid pairs, the \textbf{crossing set}.
+A stream of pairs is a \textbf{$k$-corrupted contrastive presentation} of $S$ if at most $k$ indices carry a pair outside $\Cross(S)$ and every point of $S$ lies in some pair.
+For $k=0$ the presentation is \textbf{clean}.
+The paper also uses $k$-corrupted texts, which have at most $k$ points outside $S$.
+\lean{LearningInTheLimit.Crosses}
+\lean{LearningInTheLimit.IsCtrPresentation}
+\lean{LearningInTheLimit.IsCorruptedText}
+\end{definition}
+
+\begin{definition}[Identification and generation criteria; Definition 3.4]
+An \textbf{identifier} maps each finite prefix to a hypothesis.
+It \textbf{identifies} $S$ if, on every presentation of $S$, it outputs $S$ from some round on.
+We write $k$-$\TxtId$ and $k$-$\CtrId$ for classes that one identifier identifies from all $k$-corrupted texts, respectively contrastive presentations, when the learner knows $k$.
+We write $\Fin$-$\CtrId$ for one identifier that works for every finite $k$ without knowing it.
+We write $\CtrGen$ for classes with one generator that generates every member from clean contrastive presentations, and $\TxtGen$ for the text analogue.
+\lean{LearningInTheLimit.TxtIdentifiable}
+\lean{LearningInTheLimit.CtrIdentifiable}
+\lean{LearningInTheLimit.FinCtrIdentifiable}
+\lean{LearningInTheLimit.CtrGeneratable}
+\lean{LearningInTheLimit.TxtGeneratable}
+\end{definition}
+
+A stream that presents two different members defeats every identifier, because the identifier must name both from some round on.
+\lean{LearningInTheLimit.not_identifiable_of_shared}
+
+\section{Antipodal cells}\label{sec:lil-cells}
+
+\leanfile{LearningInTheLimit/Contrastive.lean}\par\noindent
+\leanfile{LearningInTheLimit/Defects.lean}\par\noindent
+\leanfile{LearningInTheLimit/Charging.lean}
+
+For a family $\mathcal F$ of hypotheses, the \textbf{membership map} sends a point $x$ to its pattern $\Phi_{\mathcal F}(x)=(\ind{x\in h})_{h\in\mathcal F}$.
+Its fibres are the \textbf{cells}.
+The \textbf{common crossing graph} $\Gam(\mathcal F)=\bigcap_{h\in\mathcal F}\Cross(h)$ is the set of pairs valid for every member, and $\Vpts(E)$ is the set of points that lie in a pair of $E$.
+Two patterns are \textbf{antipodal} if they differ in every coordinate.
+
+\begin{lemma}[Antipodal coverage; Lemma 4.2]\label{lem:lil-antipodal}
+A pair $\{x,y\}$ lies in $\Gam(\mathcal F)$ if and only if $\Phi_{\mathcal F}(x)$ and $\Phi_{\mathcal F}(y)$ are antipodal.
+So a point lies in $\Vpts(\Gam(\mathcal F))$ if and only if its antipodal cell is not empty.
+A countable nonempty set is covered by some stream of pairs of $E$ if and only if it lies in $\Vpts(E)$.
+\lean{LearningInTheLimit.crosses_all_iff_antipodal}
+\lean{LearningInTheLimit.mem_pointsOf_commonCrossing_iff}
+\lean{LearningInTheLimit.exists_covering_stream_iff}
+\end{lemma}
+
+\begin{corollary}[Shared presentations; Corollary 4.3]
+A finite family of nonempty hypotheses has a stream that presents every member at once if and only if every occupied cell other than the zero pattern has an occupied antipodal cell.
+\lean{LearningInTheLimit.exists_sharedPresentation_iff}
+\end{corollary}
+
+We read this fact at the scale of two hypotheses $h\ne g$.
+There are four cells $R_{11},R_{10},R_{01},R_{00}$, and the antipodal pairs are $\{R_{11},R_{00}\}$ and $\{R_{10},R_{01}\}$.
+At most one of $R_{10},R_{01},R_{00}$ is empty (Lemma 4.4).
+The \textbf{defect} $\Def(h\to g)$ is the set of positives of $h$ that no common crossing covers, and the \textbf{joint defect} $\Def(h,g)$ is the same set for both supports.
+
+\begin{proposition}[Defect formula; Proposition 4.6]
+For distinct proper nontrivial $h,g$, the defects are given by four cases.
+If $h,g$ cover $\Dom$, both defects equal $h\cap g$.
+If $g\subsetneq h$, then $\Def(h\to g)=h\setminus g$ and $\Def(g\to h)=\emptyset$.
+The case $h\subsetneq g$ is symmetric.
+Otherwise both defects are empty.
+\lean{LearningInTheLimit.pair_trichotomy}
+\lean{LearningInTheLimit.defect_formula_cover}
+\lean{LearningInTheLimit.defect_formula_sub}
+\lean{LearningInTheLimit.defect_formula_sup}
+\lean{LearningInTheLimit.defect_formula_none}
+\end{proposition}
+
+\begin{corollary}[Eliminability; Corollary 4.7]
+The hypothesis $g$ is not eliminable from $h$ if and only if $\Def(h\to g)=\emptyset$.
+Two hypotheses have a shared clean presentation if and only if their joint defect is empty.
+\lean{LearningInTheLimit.not_eliminable_iff}
+\lean{LearningInTheLimit.sharedClean_iff}
+\end{corollary}
+
+A defect point costs a violation in every presentation of $h$.
+Violations are counted by $\viol_g(p_1,\dots,p_n)$, the number of pairs outside $\Cross(g)$.
+
+\begin{lemma}[Charging; Lemma 4.8]
+Let $P$ be a $k$-corrupted presentation of $h$ and $W\subseteq\Def(h\to g)$ a finite set of points seen by round $n$.
+Then $\viol_g(P_{\le n})\ge |W|-k$.
+We prove it in the form $|W|\le \viol_g(P_{\le n})+k$.
+\lean{LearningInTheLimit.charging}
+\lean{LearningInTheLimit.exists_forall_le_viol}
+\end{lemma}
+
+\begin{lemma}[Charging with disjoint holes; Lemma 4.9]
+If the holes $\Dom\setminus h$ and $\Dom\setminus g$ are disjoint, then $\viol_g$ is at least the number of positives of $h$ in honest pairs that lie in $g$.
+\lean{LearningInTheLimit.charging_disjoint_holes}
+\end{lemma}
+
+\section{Identification at every corruption budget}\label{sec:lil-ident}
+
+\leanfile{LearningInTheLimit/Angluin.lean}\par\noindent
+\leanfile{LearningInTheLimit/Identification.lean}\par\noindent
+\leanfile{LearningInTheLimit/TheoremFive2.lean}
+
+We first recall the clean positive-data theory.
+Gold showed that every countable class is identifiable from informants (streams with labels).
+Angluin characterized text identification by tell-tale sets.
+
+\begin{theorem}[Gold, Angluin; Theorems 3.5 and 3.6]
+Every countable class is identifiable from informants.
+A countable class lies in $\TxtId$ if and only if every member $g$ has a finite \textbf{tell-tale set} $T_g\subseteq g$ such that no $f$ in the class satisfies $T_g\subseteq f\subsetneq g$.
+The necessity proof uses a locking sequence and needs a countable domain.
+\lean{LearningInTheLimit.gold_informant}
+\lean{LearningInTheLimit.txtIdentifiable_zero_iff_tellTale}
+\end{theorem}
+
+For two hypotheses, the joint defect decides identifiability.
+
+\begin{theorem}[Two hypotheses; Theorem 5.1]
+For distinct proper nontrivial $h,g$ and $k\in\N$, the following are equivalent: $\{h,g\}\in k$-$\CtrId$; no stream is a $k$-corrupted presentation of both; $\defect(h,g)\ge 2k+1$.
+The least budget at which they share a presentation is $\lceil\defect/2\rceil$.
+For an unknown budget, $\{h,g\}\in\Fin$-$\CtrId$ if and only if both defects are infinite, that is, $h,g$ cover $\Dom$ and share infinitely many points.
+\lean{LearningInTheLimit.ctrIdentifiable_pair_iff}
+\lean{LearningInTheLimit.exists_shared_iff}
+\lean{LearningInTheLimit.finCtrIdentifiable_pair_iff}
+\end{theorem}
+
+The example after Theorem 5.1 shows that knowing the budget matters.
+Let $h$ be the even numbers and $g=\N\setminus\{1\}$.
+The pair lies in $k$-$\CtrId$ for every $k$, but not in $\Fin$-$\CtrId$.
+\lean{LearningInTheLimit.evens_notOne_pair}
+
+The condition for whole classes adds a robust form of Angluin's condition.
+Write $\theta_k=2k+1$ and $\theta_\Fin=\infty$.
+
+\begin{theorem}[Identification at every budget; Theorem 5.2]\label{thm:lil-52}
+Let $\Hyp$ be a countable class of proper nontrivial hypotheses.
+Then $\Hyp\in k$-$\CtrId$ if and only if two conditions hold.
+(I)~Any two members with incomparable supports cover $\Dom$ and share at least $\theta_k$ points.
+(II)~Every $g\in\Hyp$ has a finite set $T_g\subseteq g$ such that every $f\in\Hyp$ with $f\subsetneq g$ misses at least $\theta_k$ points of $T_g$.
+For $k=\Fin$, condition (II) says that no support contains another.
+\lean{LearningInTheLimit.ctrIdentifiable_iff_robust}
+\lean{LearningInTheLimit.finCtrIdentifiable_iff}
+\end{theorem}
+
+The sufficiency learner outputs the least-index hypothesis whose tell-tale has appeared and whose violation count is at most $k$.
+Necessity of (II) uses a compactness argument in $\{0,1\}^{\Dom}$ and a reduction to Angluin's theorem.
+For $k=0$ the theorem recovers Angluin's condition plus one overlap condition.
+
+\begin{corollary}[Clean identification and strictness; Corollaries 5.4 and 5.5]
+A countable class is in $\CtrId$ if and only if it is in $\TxtId$ and every two members with incomparable supports form an overlapping cover.
+So $\CtrId\subseteq\TxtId$.
+The inclusion is strict: the supports of two disjoint infinite sets lie in $\TxtId$, because the first example names the target, but not in $\CtrId$.
+\lean{LearningInTheLimit.ctrIdentifiable_zero_iff}
+\lean{LearningInTheLimit.ctrIdentifiable_subset_txtIdentifiable}
+\lean{LearningInTheLimit.evens_odds_separation}
+\end{corollary}
+
+\begin{corollary}[Budget hierarchy; Corollary 5.7]
+The budgets give a strict hierarchy $\CtrId\supsetneq 1\text{-}\CtrId\supsetneq 2\text{-}\CtrId\supsetneq\cdots\supsetneq\Fin\text{-}\CtrId$.
+For each $k$, two hypotheses that cover $\Dom$ and share exactly $2k+1$ points separate $k$-$\CtrId$ from $(k+1)$-$\CtrId$.
+\lean{LearningInTheLimit.hierarchy_example}
+\end{corollary}
+
+\begin{proposition}[No unbounded budget; Proposition 7.10]
+Let $\varphi:\N\to\N$ be nondecreasing and unbounded, and call a stream $\varphi$-corrupted if at most $\varphi(n)$ of its first $n$ pairs are corrupt and the honest pairs cover the support.
+Then any two distinct proper nontrivial hypotheses have a common $\varphi$-corrupted presentation, so no class with two members is identifiable at rate $\varphi$.
+\lean{LearningInTheLimit.IsRateCorrupted}
+\lean{LearningInTheLimit.exists_rateCorrupted_shared}
+\lean{LearningInTheLimit.not_identifiable_of_unbounded_rate}
+\end{proposition}
+
+\begin{openproblem}[Corollary 5.4(ii), Example 5.3]
+We do not state the shared-presentation form of Corollary 5.4(ii), and we do not state Example 5.3 separately.
+Theorem~\ref{thm:lil-52} already shows the mechanism of Example 5.3.
+\end{openproblem}
+
+\section{Generation}\label{sec:lil-gen}
+
+\leanfile{LearningInTheLimit/Closure.lean}\par\noindent
+\leanfile{LearningInTheLimit/NonUniform.lean}\par\noindent
+\leanfile{LearningInTheLimit/Generation.lean}\par\noindent
+\leanfile{LearningInTheLimit/Witnesses.lean}\par\noindent
+\leanfile{LearningInTheLimit/GenerationCountable.lean}\par\noindent
+\leanfile{LearningInTheLimit/Adversary619.lean}
+
+A generator does not name the target.
+Contrastive data confirm only that two points differ, so the version space of positive examples becomes a version space of edge constraints.
+
+\begin{definition}[Edge-induced closure and dimension; Definitions 6.1 and 6.3]
+For a finite set $E$ of pairs, $\Hyp_\Cross(E)=\{g\in\Hyp : E\subseteq\Cross(g)\}$, and the \textbf{contrastive closure} $\langle E\rangle$ is the union of the supports of its members (empty if there are none).
+A finite set $E$ is \textbf{hollow} if $\Hyp_\Cross(E)\ne\emptyset$ and $\langle E\rangle\subseteq\Vpts(E)$.
+The \textbf{contrastive closure dimension} $C_\Cross(\Hyp)$ is the supremum of $|E|$ over hollow sets.
+\lean{LearningInTheLimit.versionSpace}
+\lean{LearningInTheLimit.edgeClosure}
+\lean{LearningInTheLimit.Hollow}
+\lean{LearningInTheLimit.closureDim}
+\end{definition}
+
+\begin{theorem}[Uniform contrastive generation; Theorem 6.4]
+A class is uniformly contrastively generatable if and only if $C_\Cross(\Hyp)<\infty$.
+If $1\le C_\Cross=d<\infty$, the optimal sample complexity, counted in distinct pairs, is $d+1$.
+If $C_\Cross=0$, sample complexity $1$ suffices.
+\lean{LearningInTheLimit.closureDim_lt_top_iff}
+\lean{LearningInTheLimit.uniformWith_iff}
+\end{theorem}
+
+\begin{theorem}[Non-uniform generation; Theorem 6.7]
+A class is non-uniformly contrastively generatable if and only if it is a union of a chain $\Hyp_1\subseteq\Hyp_2\subseteq\cdots$ with $C_\Cross(\Hyp_m)<\infty$ for every $m$.
+\lean{LearningInTheLimit.nonUniformlyCtrGeneratable_iff}
+\end{theorem}
+
+\begin{example}[Disjoint pair; Remark 6.5]
+Let $A=\{a_i\}$ and $B=\{b_i\}$ be disjoint infinite sets.
+One positive example names the target, so the positive-data closure dimension is $0$.
+Each pair $\{a_i,b_i\}$ crosses both cuts, so the set of the first $n$ such pairs is hollow for every $n$, and $C_\Cross=\infty$.
+\lean{LearningInTheLimit.closureDim_disjointPair}
+\end{example}
+
+Ordinary generation has two sufficient conditions and one obstruction.
+A \textbf{safe core} makes the contrastive closure infinite after finitely many pairs.
+An \textbf{eventual core} is an injective sequence whose tail eventually enters every support.
+
+\begin{proposition}[Cores; Propositions 6.9 and 6.12]
+A class in which every presentation reaches an infinite safe set is in $\CtrGen$.
+A countable class of infinite supports with an eventual core is in $\CtrGen$, and in $\TxtGen$.
+\lean{LearningInTheLimit.ctrGeneratable_of_safeCore}
+\lean{LearningInTheLimit.ctrGeneratable_of_eventualCore}
+\lean{LearningInTheLimit.txtGeneratable_of_eventualCore}
+\end{proposition}
+
+A finite family is \textbf{confusable} if it has a shared presentation, which Corollary 4.3 reads off the cells.
+
+\begin{proposition}[Finite-family obstruction; Proposition 6.13]
+If a class has a confusable family of at least two members whose common support is finite, then the class is not in $\CtrGen$.
+\lean{LearningInTheLimit.not_ctrGeneratable_of_confusable}
+\end{proposition}
+
+\begin{theorem}[Generation on finite classes; Theorem 6.16]
+A finite class of proper nontrivial hypotheses is in $\CtrGen$ if and only if every confusable family has an infinite common support.
+The proof tracks the \textbf{coverable core} $D(K)=\{g\in K: g\subseteq\Vpts(\Gam(K))\}$, which is empty or confusable (Lemma 6.15).
+\lean{LearningInTheLimit.coverableCore_eq_empty_or_confusable}
+\lean{LearningInTheLimit.ctrGeneratable_iff_confusable_infinite}
+\end{theorem}
+
+\begin{example}[An obstruction of order three; Example 6.14]
+Split $\Dom$ into six infinite cells with patterns $100,010,001,110,101,011$ for three hypotheses.
+Every pairwise intersection is infinite and the triple intersection is empty.
+The occupied cells come in antipodal pairs, so the triple is confusable and the class is not in $\CtrGen$.
+\lean{LearningInTheLimit.not_ctrGeneratable_triple}
+\end{example}
+
+\begin{theorem}[Finite subclasses do not decide generation; Theorem 6.19]
+There is a countable class of proper nontrivial hypotheses with infinite supports such that every confusable family has an infinite common support, so every finite subclass is in $\CtrGen$, but the class is not in $\CtrGen$.
+The class has two hypotheses $a,b$ and a family $s_m$ with supports $C\cup A_1\cup A_2$, $C\cup B_1\cup B_2$ and $\{c_1,\dots,c_m\}\cup A_1\cup B_1$.
+The adversary works in phases.
+Phase $m$ shows pairs that cross $a$, $b$ and $s_m$ until the generator outputs a new point of $A_1\cup B_1$, then shows a pair that eliminates $s_m$.
+The limit is a clean presentation of both $a$ and $b$, and the generator's outputs in $A_1\cup B_1$ are wrong for one of them infinitely often.
+\lean{LearningInTheLimit.finite_confusable_infinite}
+\lean{LearningInTheLimit.finite_subclass_ctrGeneratable}
+\lean{LearningInTheLimit.not_ctrGeneratable_class619}
+\end{theorem}
+
+\begin{definition}[Contrastive witnesses; Definition 6.21]
+A witness assignment gives each $h$ a finite set $T(h)\subseteq h$.
+For a finite set $E$ of pairs, the \textbf{active family} contains the $h$ with $E\subseteq\Cross(h)$ and $T(h)\subseteq\Vpts(E)$.
+The assignment is \textbf{compatible} if the common support of every nonempty active family is not contained in $\Vpts(E)$.
+\lean{LearningInTheLimit.CompatibleWitness}
+\end{definition}
+
+\begin{theorem}[Finite witnesses; Theorem 6.22]
+A class with a compatible witness assignment is in $\CtrGen$.
+A finite class has a compatible assignment if and only if every confusable family has an infinite common support.
+\lean{LearningInTheLimit.ctrGeneratable_of_compatible}
+\lean{LearningInTheLimit.exists_compatible_iff}
+\end{theorem}
+
+\begin{openproblem}[Example 6.17 and Remark 6.20]
+We do not formalize the six-cell example 6.17 or Remark 6.20.
+Example 6.17 follows from Theorem 6.16 by checking seven subfamilies.
+\end{openproblem}
+
+\section{The clean diamond}\label{sec:lil-diamond}
+
+\leanfile{LearningInTheLimit/Examples.lean}\par\noindent
+\leanfile{LearningInTheLimit/Diamond.lean}
+
+On countable classes with infinite supports, the four clean criteria form a diamond.
+Contrastive identification is strictly contained in both contrastive generation and text identification, and both are strictly contained in text generation.
+Contrastive generation and text identification are incomparable.
+Three concrete classes over $\N$ separate every pair.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+Separation & Class & Reason \\
+\midrule
+$\CtrGen\not\subseteq\CtrId$ & augmented supports & safe core; supports do not cover \\
+$\TxtId\not\subseteq\CtrGen$ & disjoint pair & shared presentation, empty common support \\
+$\CtrGen\not\subseteq\TxtId$ & punctured supports & eventual core; no tell-tale for $h_\infty$ \\
+\bottomrule
+\end{tabular}
+\caption{The three separating classes (Table 1 of the paper).}
+\end{table}
+
+\begin{example}[Separating classes; Examples 6.8 and 6.10]
+\emph{Punctured supports:} $h_\infty=A$ and $h_m=A\setminus\{a_m\}$ for an infinite $A$.
+\emph{Augmented supports:} $h_\infty=A$ and $h_m=A\cup\{b_m\}$ with $\Dom\setminus A=\{b_m\}$ infinite.
+The classes lie in $\CtrGen$ by the core propositions above, and the disjoint pair lies in $\TxtGen$.
+\lean{LearningInTheLimit.ctrGeneratable_puncturedClass}
+\lean{LearningInTheLimit.txtGeneratable_puncturedClass}
+\lean{LearningInTheLimit.ctrGeneratable_augmentedClass}
+\lean{LearningInTheLimit.not_ctrGeneratable_disjointPair}
+\lean{LearningInTheLimit.txtGeneratable_disjointPair}
+\end{example}
+
+\begin{theorem}[Diamond; Theorem 6.23]\label{thm:lil-diamond}
+On countable classes over $\N$ with infinite supports and proper nontrivial members,
+\[
+\CtrId\subsetneq\CtrGen\subsetneq\TxtGen,\qquad \CtrId\subsetneq\TxtId\subsetneq\TxtGen,
+\]
+and $\CtrGen$ and $\TxtId$ are incomparable.
+The inclusion $\CtrId\subseteq\CtrGen$ outputs a new point of the support of the current guess.
+The inclusion $\TxtId\subseteq\TxtGen$ does the same from a text.
+The inclusion $\CtrGen\subseteq\TxtGen$ uses the Kleinberg--Mullainathan theorem that every countable class of infinite languages lies in $\TxtGen$.
+\lean{LearningInTheLimit.UUSClass}
+\lean{LearningInTheLimit.ctrIdClasses_subset_txtIdClasses}
+\lean{LearningInTheLimit.ctrIdClasses_subset_ctrGenClasses}
+\lean{LearningInTheLimit.txtIdClasses_subset_txtGenClasses}
+\lean{LearningInTheLimit.disjointPair_separation}
+\lean{LearningInTheLimit.puncturedClass_separation}
+\lean{LearningInTheLimit.augmentedClass_separation}
+\lean{LearningInTheLimit.diamond}
+\end{theorem}
+
+Every strictness claim and both halves of the incomparability are proved from the three explicit classes.
+The Kleinberg--Mullainathan theorem enters only as the hypothesis \lean{LearningInTheLimit.KleinbergMullainathanTheorem} of the inclusion $\CtrGen\subseteq\TxtGen$.
+The bridge of \cref{sec:lil-bridges} proves that hypothesis, so the diamond holds with no assumption.
+\lean{Bridges.LearningInTheLimitHallucinationRates.diamond_unconditional}
+
+\section{The robustness reversal}\label{sec:lil-robust}
+
+\leanfile{LearningInTheLimit/Robust.lean}\par\noindent
+\leanfile{LearningInTheLimit/BlockClass.lean}\par\noindent
+\leanfile{LearningInTheLimit/Progress.lean}
+
+On clean data the hidden direction costs, since $\CtrId\subsetneq\TxtId$.
+Under corruption the comparison changes.
+A corrupted text example looks like a real one, but a corrupted pair can break a structure that every honest pair shares.
+
+The \textbf{co-singleton class} has the hypotheses $h_s$ with support $\Dom\setminus\{s\}$.
+
+\begin{theorem}[Text fragility and contrastive robustness; Theorems 7.2 and 7.3]
+The enumeration of $\Dom$ is a $1$-corrupted text for every $h_s$, so the co-singleton class is not in $1$-$\TxtId$.
+Yet it lies in $\Fin$-$\CtrId$.
+Algorithm 1 returns the point with the smallest absence count, the number of observed pairs that miss it, and it identifies every $h_s$ from every $k$-corrupted presentation without knowing $k$.
+\lean{LearningInTheLimit.coSingleton_not_txtIdentifiable_one}
+\lean{LearningInTheLimit.coSingleton_finCtrIdentifiable}
+\lean{LearningInTheLimit.algorithm1_eventually}
+\end{theorem}
+
+\begin{example}[A trace; Example 7.4]
+Take $\Dom=\N$, target $h_3$, and the six pairs $\{3,0\},\{3,1\},\{0,4\},\{3,2\},\{3,4\},\{3,5\}$, where the third pair is corrupt.
+The absence counts are $4,5,5,1,4,5$ for the points $0,\dots,5$, so the algorithm returns $h_3$.
+We check this by computation.
+\lean{LearningInTheLimit.trace_absenceCounts}
+\lean{LearningInTheLimit.trace_algorithm1}
+\end{example}
+
+\begin{theorem}[Co-$r$ classes and incomparability; Example 7.6, Theorem 7.8]
+Split $\Dom$ into blocks of size $r$ and let $h_i$ be the complement of the $i$th block.
+The class lies in $\Fin$-$\CtrId$ and not in $r$-$\TxtId$.
+For every $k\ge1$ the classes $k$-$\CtrId$ and $k$-$\TxtId$ are incomparable.
+The class $\{A\cup B_i\}$ with blocks $B_i$ of size $k+1$ lies in $k$-$\TxtId$ and not in $\CtrId$.
+\lean{LearningInTheLimit.coBlockClass_example}
+\lean{LearningInTheLimit.not_txtIdentifiable_of_small_holes}
+\lean{LearningInTheLimit.corrupted_incomparable}
+\lean{LearningInTheLimit.blockClass_nat}
+\end{theorem}
+
+\begin{proposition}[Progress beats corruption; Proposition 7.11]
+Let the holes of the members be pairwise disjoint with at most $c$ points each.
+Let $m_n$ count the positives of the target in honest pairs among the first $n$, and $k_n$ the violations of the target.
+If $m_n-k_n>c$ for all large $n$, the least-violation rule outputs the target from some round on.
+The bound allows $k_n\to\infty$ as long as honest progress stays ahead.
+\lean{LearningInTheLimit.leastViolation_eventually}
+\end{proposition}
+
+\begin{openproblem}[Corollary 7.5(a)]
+The class with at least two members lies in $\Fin$-$\CtrId$ if and only if the holes are pairwise disjoint and the union of any two holes misses infinitely many points.
+We prove sufficiency for bounded holes and infinite supports.
+The full equivalence is a named claim.
+\lean{LearningInTheLimit.DisjointHolesCharacterization}
+\end{openproblem}
+
+\section{Bridges}\label{sec:lil-bridges}
+
+\leanfile{Bridges/LearningInTheLimitHallucinationRates.lean}\par\noindent
+\leanfile{Bridges/LearningInTheLimitKM.lean}
+
+\subsection*{Hallucination rates}
+
+Panigrahi, Wei and Zhang use the same task, generation in the limit, but with a weaker adversary and a stricter generator.
+Their enumerations never repeat a string, and their generators never output an example already shown.
+We prove one direction precisely.
+Both formalizations read ``the first $t$ examples'' the same way.
+A generator that generates $K$ in the limit, repaired to output a fresh string whenever it would repeat, has finite error on $K$ in their sense.
+The repair needs an infinite domain.
+
+\begin{theorem}[Generation in the limit gives finite error]
+On an infinite domain, a class generatable in the limit is generatable with finite error.
+\lean{Bridges.LearningInTheLimitHallucinationRates.prefixList_eq_streamPrefix}
+\lean{Bridges.LearningInTheLimitHallucinationRates.finiteError_of_generates}
+\lean{Bridges.LearningInTheLimitHallucinationRates.generatableFiniteError_of_generatableInTheLimit}
+\end{theorem}
+
+\begin{theorem}[Converse and the theorem of Kleinberg and Mullainathan]
+For a class of infinite languages over an infinite type, finite error on non-repeating enumerations gives generation in the limit on all texts.
+The new generator removes repeats from the prefix, keeping first occurrences.
+For an infinite language the first occurrences form a non-repeating enumeration, and the deduplicated prefix is a prefix of it whose length tends to infinity.
+Together with the theorem of Panigrahi, Wei and Zhang that every countable class of infinite languages has finite error, this proves Theorem 3.7 of the contrastive paper over $\N$ and makes \Cref{thm:lil-diamond} unconditional.
+\lean{Bridges.LearningInTheLimitHallucinationRates.HallucinationConverse}
+\lean{Bridges.LearningInTheLimitHallucinationRates.hallucinationConverse}
+\lean{Bridges.LearningInTheLimitHallucinationRates.generatableInTheLimit_of_generatableFiniteError}
+\end{theorem}
+
+\subsection*{Hallucination and interchange interventions}
+
+We record two analogies and prove nothing about them.
+The valid-versus-error outputs of Kalai et al.\ are the finite-sample counterpart of the unseen positives that a generator must produce here, but their model is statistical and ours is adversarial and asymptotic.
+A contrastive pair $\{x,y\}$ with $h(x)\ne h(y)$ resembles the paired inputs of an interchange intervention in the causal abstraction chapters: two runs that differ in the quantity under study.
+In an interchange intervention the roles of the two inputs are known, whereas a contrastive pair hides which point is positive.
+
+\section{Hypotheses added and errors found}\label{sec:lil-added}
+
+Pairs are elements of the type of unordered pairs, which also contains a point paired with itself.
+Such a pair is never valid, so it counts as corrupt.
+The adversaries that prove necessity use only two-point pairs.
+We assume \texttt{[Countable X]} where a stream must be built from a countable set, \texttt{[Nonempty X]} where a generator needs a default output, and an infinite domain in the hallucination bridge.
+We write the empty set for the paper's $\bot$.
+Algorithm 1 and the least-violation learners break ties by an arbitrary choice, so they are not computable in Lean.
+We found no error in the paper's results.

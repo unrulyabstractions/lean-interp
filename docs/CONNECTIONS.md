@@ -195,6 +195,13 @@ pass is deterministic. Only their deterministic part is bridged, and the rest is
 | Generation in the limit | The Kleinberg-Mullainathan game of `LearningInTheLimit` and the finite-error notion of `HallucinationRates` agree up to repeats and validity: generatable in the limit implies generatable with finite error. The converse holds for classes of infinite languages (deduplicate the prefix), and with `HallucinationRates.kmCountable` it proves the Kleinberg-Mullainathan theorem for texts and makes the diamond of `LearningInTheLimit` unconditional. | `LearningInTheLimitHallucinationRates.lean`, `LearningInTheLimitKM.lean` |
 | Error rate of Kalai et al. | The `err` of the uniform model over the first `t` steps of a run equals the error fraction `\|W_t\| / t`. No link between the two lower bounds is proved. | `HallucinationRatesKalai.lean` |
 
+### Learning in the limit, contrastive pairs and interventions
+
+| Link | What it says | File |
+|---|---|---|
+| Valid outputs of Kalai et al. | Not the same object. Kalai et al. fix, per prompt, finite valid and error sets and measure a probability of error. `LearningInTheLimit` fixes one language and asks for unseen members of it from some round on. Both split outputs into valid and wrong, but no map between the two models is proved. | analogy |
+| Contrastive pairs and interchange interventions | A pair `{x, y}` with `h x ≠ h y` and a pair of inputs of an interchange intervention both change one quantity between two runs. In an interchange intervention the roles of the two runs are known. In a contrastive pair the positive point is hidden. | analogy |
+
 ### Analogies we did not prove
 
 Some links are analogies, not theorems. `Bridges/STATUS.md` lists each one as such. Examples are

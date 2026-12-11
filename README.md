@@ -62,6 +62,7 @@ Lean name and says whether the result is proved, open or out of scope.
 | `LeanInterp/Bridges/` | Theorems that relate two papers. Where two notions differ, a counterexample shows it. [`Bridges/STATUS.md`](LeanInterp/Bridges/STATUS.md) lists every bridge. |
 | `LeanInterp/External/` | Pieces ported from other Lean libraries, with attribution. |
 | Panigrahi, Wei and Zhang, *Hallucination Rates in Language Generation* (arXiv:2607.23361): generation in the limit with a rate of errors, hierarchy by rate, breadth, no repetitions | `HallucinationRates` | `LeanInterp/HallucinationRates.lean` |
+| Li, Han, Jiang and Gao, *Contrastive Identification and Generation in the Limit* (arXiv:2605.06211): Gold and Angluin identification, Kleinberg-Mullainathan generation, contrastive pairs and antipodal cells, identification at every corruption budget, the closure dimension, the diamond of four criteria | `LearningInTheLimit` | `LeanInterp/LearningInTheLimit.lean` |
 | `external/` | Those libraries, pinned as git submodules for reference. They are not built. |
 
 ## Building
