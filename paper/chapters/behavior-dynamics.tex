@@ -824,7 +824,7 @@ The proof expands the square of the mixed vector.
 The refit then contributes the factor $1-1/m$ of \cref{thm:bd-retrain-one}.
 
 \begin{corollary}[The rate for a target diversity]\label{cor:bd-mixrate}
-Let $n\ge2$, $N=1-1/n$, $q=1-1/m$ and $g\le N$.
+Let $n\ge2$, $m\ge1$, $u\in\unit$, $N=1-1/n$, $q=1-1/m$ and $g\le N$.
 Then $\mathrm{GS}^\ast\ge g$ exactly when $u\ge 1-\sqrt{(N-g)/(N-gq)}$.
 \lean{LeanInterp.BehaviorDynamics.mixRateFor}
 \lean{LeanInterp.BehaviorDynamics.le_mixStationary_iff}
@@ -865,7 +865,7 @@ It collapses with probability $1$, and $\E[\mathrm{GS}_k]\le(1-n^{1-m})^k$.
 A sample of one repeated name refits to a point mass, and $F$ keeps it there.
 The power-mean inequality bounds the chance of such a sample from below, whatever the model.
 The bound does not depend on $F$, so it holds for every $F$ in this class.
-For plain retraining \cref{thm:bd-retrain-fix} gives a faster rate.
+For plain retraining with $m\ge2$, \cref{thm:bd-retrain-fix} gives the decay factor $1-1/m$, which is never larger than $1-n^{1-m}$.
 
 \paragraph{The xeno tilt.}
 The \textbf{stray reward} of name $i$ is its deviance from the default behavior of the refitted model itself.
@@ -885,7 +885,7 @@ For every reward that may depend on the model, and every strength $\beta$:
 \item one round collapses with probability exactly $\sum_i p_i^m$, as plain retraining does;
 \item the conclusions of \cref{thm:bd-absorb} hold, so the run collapses with probability $1$ and $\E[\mathrm{GS}_k]\to0$.
 \end{enumerate}
-Mixing at a positive rate never produces a collapsed model, so \cref{thm:bd-absorb} does not apply to it.
+On at least two names, mixing at a rate in $(0,1]$ never produces a collapsed model, so \cref{thm:bd-absorb} does not apply to it.
 \lean{LeanInterp.BehaviorDynamics.tilt_isPointMass_iff}
 \lean{LeanInterp.BehaviorDynamics.tiltRefit_collapse_one_round}
 \lean{LeanInterp.BehaviorDynamics.tiltRefit_notFixed_le}

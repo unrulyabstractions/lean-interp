@@ -197,7 +197,8 @@ theorem tendsto_tiltRefit_giniSimpson (hm : 0 < m) (R : (Fin n → ℝ) → Fin 
     (fun k => refit_giniSimpson_le hm hF hfix k hp) ?_
   exact tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1
 
-/-- **The expected time to collapse under the tilt refit is at most `n^{m-1}` rounds.** -/
+/-- **Every partial sum of the survival probabilities under the tilt refit is at most
+`n^{m-1}`.** Informally, the expected time to collapse is at most `n^{m-1}` rounds. -/
 theorem sum_tiltRefit_notFixed_le (hm : 0 < m) (R : (Fin n → ℝ) → Fin n → ℝ) (β : ℝ)
     (K : ℕ) {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
     ∑ k ∈ range K, refitExpect (tiltRefit R β) m k notFixed p ≤ (n : ℝ) ^ (m - 1) :=
