@@ -45,7 +45,6 @@ import LeanInterp.Bridges.LyapunovThesisCategorical
 import LeanInterp.Bridges.CategoricalLyapunovMDP
 import LeanInterp.Bridges.ApproximateGamesCausal
 import LeanInterp.Bridges.ApproximateGamesMDP
-import LeanInterp.Bridges.LyapunovThesisCategorical
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
