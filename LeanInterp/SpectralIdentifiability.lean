@@ -9,6 +9,7 @@ import LeanInterp.SpectralIdentifiability.Perturbation
 import LeanInterp.SpectralIdentifiability.Identifiability
 import LeanInterp.SpectralIdentifiability.IdentifiabilityRate
 import LeanInterp.SpectralIdentifiability.MatchingCounterexample
+import LeanInterp.SpectralIdentifiability.MatchingCounterexampleSimple
 import LeanInterp.SpectralIdentifiability.Minimax
 import LeanInterp.SpectralIdentifiability.MedianOfMeans
 import LeanInterp.SpectralIdentifiability.HeavyTailed
@@ -40,7 +41,8 @@ directions that differ from the principal directions of the activations.
 * `Estimator`: EDMDc and exact recovery (Section 4.3).
 * `Perturbation`: least-squares stability and Bauer–Fike (Section 6.4 and 6.5).
 * `Identifiability`, `IdentifiabilityRate`: Theorems 6.1 and 6.8, conditional on three named
-  classical results; `MatchingCounterexample`: the uniqueness claim of Lemma 6.5 is false.
+  classical results; `MatchingCounterexample`, `MatchingCounterexampleSimple`: the uniqueness
+  claim of Lemma 6.5 is false, also when the eigenvalues of `Â` are distinct.
 * `Minimax`, `MedianOfMeans`, `HeavyTailed`: Theorems 7.1 and 7.2 (Section 7).
 * `Dissociation`, `DissociationConverse`, `DissociationExamples`: Theorem 8.1, its converse
   under white noise, and counterexamples (Section 8).

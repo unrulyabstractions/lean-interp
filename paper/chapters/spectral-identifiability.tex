@@ -20,6 +20,8 @@ The difficulty is to show that this object does not depend on the dictionary, th
 This chapter covers the definitions, the invariance of the spectrum under change of coordinates, the identifiability theorems of Sections 6 and 7, and the dissociation theorem of Section 8.
 The concentration and perturbation lemmas that Mathlib lacks are named hypotheses, and every theorem that uses one says so.
 We found that Lemma 6.5 is false as printed, and that Theorem 8.1 holds with one of its six hypotheses.
+At the boundary $\|\Ahat-A\|=\Delta/(2\kappa_0)$ the matching of Lemma 6.5 need not be unique, even when the estimate has distinct eigenvalues.
+\lean{SpectralIdentifiability.not_matchingUnderGapUniqueSimple}
 
 \section{The forward pass as a controlled system}\label{sec:si-defs}
 
@@ -292,6 +294,7 @@ It does not encode the Gaussian model.
 
 \begin{theorem}[Theorem 7.1, conditional on \cref{op:si-gauss}]\label{thm:si-71}
 Every estimator has risk at least $\varepsilon/4\ge\sigma/(8\sqrt{g_1M})$ at one of the two hypotheses.
+We assume that the integrand $\sdist(\Ahat,A_0)\,p_{A_0}$ of the risk at the first hypothesis $A_0=\operatorname{diag}(a)$ is almost everywhere measurable.
 \lean{SpectralIdentifiability.minimax_lower_bound}
 \lean{SpectralIdentifiability.minimax_lower_bound_rate}
 \end{theorem}
@@ -322,10 +325,13 @@ Any geometric median of the blocks is within $C\sqrt v$ of the target with proba
 
 \leanfile{SpectralIdentifiability/HeavyTailed.lean}
 
-\begin{theorem}[Theorem 7.2, conditional on \cref{op:si-minsker} and Lemma 6.5 or 6.7]\label{thm:si-72}
+\begin{theorem}[Theorem 7.2, conditional on \cref{op:si-minsker} and \cref{op:si-matching} or \cref{op:si-eb}]\label{thm:si-72}
 Apply Minsker's bound at level $\delta/2$ to the state Gramian and to the cross-Gramian.
 The geometric medians then satisfy the Gramian event at radius $C\sqrt v$ and level $\delta$, because the Frobenius norm dominates the operator norm.
-The conclusions of \cref{thm:si-61,thm:si-68} follow with $\varepsilon=C\sqrt v$.
+The bounds on $\sdist$ of \cref{thm:si-61,thm:si-68} then hold with $C\sqrt v$ in place of $\varepsilon_M$.
+We assume the size conditions on $C\sqrt v$ directly: $C\sqrt v\le\eta/2$, and $\kappa_0\frac2\eta(1+\|A\|)\,C\sqrt v\le\Delta/2$ when the separation is used.
+The variance bound $v$ is general.
+The statement therefore gives no threshold on $M$ and no $M^{-1/2}$ rate.
 \lean{SpectralIdentifiability.medianOfMeans_gramianEvent}
 \lean{SpectralIdentifiability.heavyTailed_identifiability}
 \lean{SpectralIdentifiability.heavyTailed_identifiability_gapFree}
@@ -412,7 +418,8 @@ We do not transport invariant subsystems or Lyapunov functions along $\Psi$.
 Lemma 6.5 claims a unique permutation.
 Take $A=\operatorname{diag}(0,1)$ with $V=I$, $\kappa_0=1$ and $\Delta=1$, and take $\Ahat=\tfrac12I$.
 Then $\|\Ahat-A\|=\tfrac12=\Delta/(2\kappa_0)$, so the hypothesis holds with equality.
-Both eigenvalues of $\Ahat$ equal $\tfrac12$, at distance $\tfrac12$ from $0$ and from $1$.
+Both eigenvalues of $\Ahat$ equal $\tfrac12$, so $\Ahat$ has a repeated eigenvalue.
+Each is at distance $\tfrac12$ from $0$ and from $1$.
 The identity and the swap both satisfy the bound, so the permutation is not unique.
 \lean{SpectralIdentifiability.boundary_hypotheses}
 \lean{SpectralIdentifiability.matching_not_unique}
@@ -429,6 +436,25 @@ A strict inequality in the hypothesis restores uniqueness.
 The resolvent bound holds once $\|\Ahat-A\|\le\Delta/(4\kappa_0)$.
 We do not claim that the conclusion of Lemma 6.6 is false.
 Existence of a matching is \cref{op:si-matching}, which is all that Theorem 6.1 uses.
+
+\leanfile{SpectralIdentifiability/MatchingCounterexampleSimple.lean}
+
+\begin{counterexample}[Lemma 6.5 fails with distinct eigenvalues]\label{cex:si-65-simple}
+In \cref{cex:si-65} the eigenvalue of $\Ahat$ is repeated.
+A reader could therefore take Lemma 6.5 to claim uniqueness up to relabelling equal eigenvalues of $\Ahat$.
+We refute this reading with a second example.
+Let $\omega=e^{i\pi/3}=\tfrac12+\tfrac{\sqrt3}2i$, so $0$, $1$ and $\omega$ are the corners of an equilateral triangle with side $1$.
+Take $A=\operatorname{diag}(0,1,\omega)$ with $V=I$, $\kappa_0=1$ and $\Delta=1$.
+Take $\Ahat=\operatorname{diag}\bigl(\tfrac12,\tfrac{1+\omega}2,\tfrac\omega2\bigr)$, whose eigenvalues are the three edge midpoints.
+Then $\|\Ahat-A\|=\tfrac12=\Delta/(2\kappa_0)$, and the eigenvalues of $\Ahat$ are distinct.
+Each midpoint is at distance $\tfrac12$ from both ends of its edge and $\sqrt3/2$ from the opposite corner.
+Exactly two permutations satisfy the bound $|\hat a_k-a_{\pi(k)}|\le\kappa_0\|\Ahat-A\|$.
+The identity sends each midpoint to one end of its edge.
+A rotation of the triangle sends each midpoint to the other end.
+\lean{SpectralIdentifiability.triangle_hypotheses}
+\lean{SpectralIdentifiability.triangle_matching_iff}
+\lean{SpectralIdentifiability.not_matchingUnderGapUniqueSimple}
+\end{counterexample}
 
 The other findings are weaker.
 Theorem 8.1 uses one of its six hypotheses.

@@ -67,6 +67,7 @@ theorem can hold.
 | Theorem 6.8 (gap-free) with threshold (54) and rate (56) | `spectralDistance_le_of_close_gapFree`, `spectralDistance_bound_prob_gapFree`, `gapFreeThreshold_condition`, `spectral_identifiability_gapFree` | `Identifiability.lean`, `IdentifiabilityRate.lean` | conditional on `GapFreeMatching` and `GramianEvent` |
 | Deterministic hypotheses hold with a non-zero error | `close_hypotheses_nondegenerate` | `IdentifiabilityRate.lean` | sanity check |
 | Lemma 6.5 as printed (unique permutation) | `MatchingUnderGapUnique`, `not_matchingUnderGapUnique` | `MatchingCounterexample.lean` | counterexample |
+| Lemma 6.5 for an estimate with distinct eigenvalues | `MatchingUnderGapUniqueSimple`, `MatchingUnderGapUnique.toSimple`, `triangle_hypotheses`, `triangle_matching_iff`, `not_matchingUnderGapUniqueSimple` | `MatchingCounterexampleSimple.lean` | counterexample |
 
 ## Optimality and robustness (DC Section 7)
 
@@ -100,10 +101,13 @@ theorem can hold.
    "each `λ̂` lies within `Δ/2` of a unique `λ_k`" fails at distance exactly `Δ/2`. Existence of a
    permutation is not refuted; it is the open item `MatchingUnderGap`, which is all Theorem 6.1
    uses. A strict inequality in the hypothesis repairs uniqueness (a paper argument, not
-   formalized). The failure does not need a repeated eigenvalue: with `A = diag(0, 1, e^{iπ/3})`
-   and `Â` the diagonal of the three edge midpoints, `‖Â - A‖ = 1/2 = Δ/(2κ₀)` and two distinct
-   bijections satisfy (47). This variant was checked numerically by the verifier and is not
-   formalized.
+   formalized). In this example `Â` has a repeated eigenvalue. The failure does not need one:
+   with `A = diag(0, 1, ω)`, `ω = e^{iπ/3}`, `V = I`, `κ₀ = Δ = 1` and `Â` the diagonal of the
+   three edge midpoints `(1/2, (1 + ω)/2, ω/2)`, every hypothesis holds, `‖Â - A‖ = 1/2 = Δ/(2κ₀)`,
+   the eigenvalues of `Â` are distinct, and exactly two bijections satisfy (47): the identity and
+   the rotation `0 ↦ 1 ↦ 2 ↦ 0` (`triangle_hypotheses`, `triangle_matching_iff`). So Lemma 6.5 is
+   false even read as "unique up to repeated eigenvalues of `Â`"
+   (`not_matchingUnderGapUniqueSimple`).
 2. **A step in the proof of Lemma 6.6 fails at the same boundary.** The proof says `λ̂` lies
    strictly inside the circle of radius `Δ/2` and `‖(zI - Â)⁻¹‖ ≤ 4κ₀/Δ` on it. In the example,
    `z = 1/2` is on the circle and `zI - Â` is singular (`resolvent_singular_on_contour`). The bound

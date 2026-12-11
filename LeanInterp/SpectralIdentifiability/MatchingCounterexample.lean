@@ -31,6 +31,9 @@ the conclusion of Lemma 6.6 is false.
 The existence half of Lemma 6.5, which Theorem 6.1 uses, is stated as `MatchingUnderGap`; this
 example satisfies it (both permutations work).
 
+Here `Â` has a repeated eigenvalue. `MatchingCounterexampleSimple.lean` gives a `3 × 3` example
+in which the eigenvalues of `Â` are distinct and the permutation is still not unique.
+
 ## Main declarations
 
 * `MatchingUnderGapUnique`: the printed statement of Lemma 6.5, with uniqueness.
