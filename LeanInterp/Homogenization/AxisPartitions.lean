@@ -3,22 +3,30 @@ import LeanInterp.Homogenization.AxisProperties
 /-!
 # Affine independence up to declared partitions (Section 5)
 
-Section 5 of Rios-Sialer reads the profile entropy on axes that partition a category. The nurse
-axes "the nurse is male" and "the nurse is female" sum to `1` on every story that states the
-nurse's gender. On those stories the second axis is `1` minus the first, so the axes are not
-affinely independent (`AxisProperties.lean`). That relation is intended. The stakeholder declares
-it. A duplicated or negated axis that nobody declared is still an error.
+Section 5 of the paper (Rios-Sialer) measures diversity with the profile entropy
+(`Profile.lean`), read on axes that partition a category. The **stakeholder** is whoever chooses
+the axes. The nurse axes "the nurse is male" and "the nurse is female" sum to `1` on every story
+that states the nurse's gender. On those stories the second axis is `1` minus the first. So the
+axes are not affinely independent there: some axis is an affine function of the others
+(`AxisProperties.lean`). The stakeholder intends that relation and declares it. A duplicated or
+negated axis that nobody declared is still an error.
 
 We therefore weaken affine independence by the relations the stakeholder declares.
 
-* A **declared partition** is a family of disjoint, nonempty blocks of axes.
+* A **declared partition** is a family of disjoint, nonempty blocks of axes. It need not cover
+  every axis.
 * The **block relation** of a block `β` says that the axes of `β` sum to `1`. In coefficients it
-  is `−1 + ∑_{j ∈ β} bⱼ = 0`. It holds on a set `S` of responses exactly when every response in
-  `S` lies in the block's category (`blockRelation_mem_affineRelations_iff`). On a story that
-  leaves the gender unstated the nurse axes sum to `0`, and the relation fails there.
+  is `−1 + ∑_{j ∈ β} bⱼ = 0`. It holds on a set `S` of responses exactly when the block sums to
+  one at every response of `S` (`blockRelation_mem_affineRelations_iff`). We then call the block
+  **active** on `S`. On a story that leaves the gender unstated the nurse axes sum to `0`, and
+  the relation fails there.
 * The axes are **affinely independent modulo the partition** on `S` when every affine relation
-  among `1, b₁, …, bₙ` on `S` is a linear combination of the block relations. The definition only
-  permits the block relations. It does not require them to hold on `S`.
+  among the constant `1` and the axes on `S` is a linear combination of the block relations. We
+  call this **the requirement**. It permits the block relations. It does not require them to hold
+  on `S`.
+
+Indexing. Lean numbers the axes `0, …, n − 1`. A relation is a vector `g` with `n + 1` entries.
+Entry `0` is the constant coefficient, and entry `j.succ` is the coefficient of axis `j`.
 
 ## Main declarations
 
@@ -87,9 +95,10 @@ theorem affineRelations_antitone {S T : Set Y} (hST : S ⊆ T) (B : BehaviorChar
 
 /-! ### Declared partitions -/
 
-/-- **A declared partition** of `n` axes into `m` blocks. The stakeholder declares that the axes of
-each block split one category, as "the nurse is male" and "the nurse is female" split the stories
-that state the nurse's gender. Blocks are disjoint and nonempty. An axis may lie in no block. -/
+/-- **A declared partition**: `m` disjoint, nonempty blocks chosen among the `n` axes. The
+stakeholder declares that the axes of each block split one category, as "the nurse is male" and
+"the nurse is female" split the stories that state the nurse's gender. The blocks need not cover
+every axis: an axis may lie in no block. -/
 structure DeclaredPartition (n m : ℕ) where
   /-- The axes of block `β`. -/
   block : Fin m → Finset (Fin n)
@@ -113,7 +122,9 @@ def blockRelation (D : DeclaredPartition n m) (β : Fin m) : Fin (n + 1) → ℝ
 noncomputable def declaredRelations (D : DeclaredPartition n m) : Submodule ℝ (Fin (n + 1) → ℝ) :=
   Submodule.span ℝ (Set.range (blockRelation D))
 
-/-- **Block `β` sums to one on `S`**: every response in `S` lies in the category of the block. -/
+/-- **Block `β` sums to one on `S`**: at every response in `S`, the scores of the axes of `β` add
+up to `1`. We then call the block **active** on `S`. For the nurse block, this says that every
+story in `S` states the gender. -/
 def BlockSumsToOne (S : Set Y) (B : BehaviorCharacterization Y n) (D : DeclaredPartition n m)
     (β : Fin m) : Prop :=
   ∀ y ∈ S, ∑ j ∈ D.block β, B.score y j = 1
@@ -132,13 +143,15 @@ theorem blockRelation_mem_affineRelations_iff {S : Set Y} {B : BehaviorCharacter
 
 /-- **Affinely independent modulo a declared partition** on `S`. Every affine relation among
 `1, b₁, …, bₙ` on `S` is a linear combination of the declared block relations. A declared block
-may or may not sum to one on `S`. Every other relation, such as an undeclared duplicate, is
-excluded. -/
+may or may not sum to one on `S`. The definition excludes every other relation, such as an
+undeclared duplicate. -/
 def AffinelyIndependentModuloPartitions (S : Set Y) (B : BehaviorCharacterization Y n)
     (D : DeclaredPartition n m) : Prop :=
   affineRelations S B ≤ declaredRelations D
 
-/-! ### Combinations of block relations -/
+/-! ### Combinations of block relations
+
+Write `r_β` for the block relation `blockRelation D β`. -/
 
 /-- A vector is a declared relation when it is `∑_β c_β r_β` for some coefficients `c`. -/
 theorem mem_declaredRelations_iff {D : DeclaredPartition n m} {v : Fin (n + 1) → ℝ} :
@@ -221,7 +234,7 @@ theorem AffinelyIndependentModuloPartitions.mono {S T : Set Y}
     AffinelyIndependentModuloPartitions T B D :=
   (affineRelations_antitone hST B).trans h
 
-/-! ### A declared partition alone meets the requirement -/
+/-! ### Enough witness responses meet the requirement -/
 
 /-- Pairing `g` with a sum of unit vectors picks out the entries of `g` at their positions. -/
 theorem sum_mul_sum_single (g : Fin n → ℝ) (ρ : Fin m → Fin n) :
@@ -238,10 +251,12 @@ theorem sum_mul_add_single_sub_single (g a : Fin n → ℝ) (j r : Fin n) :
     Pi.single_apply, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ite_true]
 
 /-- **A characterization made of declared blocks meets the requirement** when `S` holds enough
-responses. Every axis lies in a block. Pick one axis `ρ β` in each block `β`. The set `S` holds a
-base response `y₀` that scores `1` on each picked axis and `0` elsewhere. For every axis `j` of a
-block `β`, the set `S` holds a response that differs from `y₀` only by scoring `j` in place of
-`ρ β`. Then every affine relation on `S` is a combination of the block relations. -/
+responses. Suppose every axis lies in some block (`hcover`). Fix an axis `ρ β` for each block `β`,
+usually one of its own axes. Suppose `S` holds a base response `y₀` that scores `1` on each `ρ β`
+and `0` elsewhere (`hbase`). Suppose also that for each axis `j` of each block `β`, `S` holds a
+response whose scores are those of `y₀` with the `1` moved from `ρ β` to `j` (`hswap`). Then
+every affine relation on `S` is a combination of the block relations. A declared partition alone
+is not enough (`nurse_male_only_not_affinelyIndependentModuloPartitions`). -/
 theorem affinelyIndependentModuloPartitions_of_witnesses {S : Set Y}
     {B : BehaviorCharacterization Y n} (D : DeclaredPartition n m)
     (hcover : ∀ j, ∃ β, j ∈ D.block β) (ρ : Fin m → Fin n) (y₀ : Y) (hy₀ : y₀ ∈ S)
@@ -306,9 +321,9 @@ theorem copyRelation_succ {i j : Fin n} (hij : i ≠ j) (α s : ℝ) (k : Fin n)
     · subst hj; simp [hi]
     · simp [hi, hj]
 
-/-- **When a negated copy is declared.** For `i ≠ j`, the relation `bᵢ = 1 − bⱼ` is a declared
-relation exactly when `{i, j}` is a declared block. This is the nurse case: "male" and "female"
-form one block. -/
+/-- **When a negated copy is declared.** For `i ≠ j`, the negation relation `bᵢ = 1 − bⱼ`, that
+is `copyRelation i j 1 (-1)`, is a declared relation exactly when `{i, j}` is a declared block.
+This is the nurse case: "male" and "female" form one block. -/
 theorem negationRelation_mem_declaredRelations_iff (D : DeclaredPartition n m) {i j : Fin n}
     (hij : i ≠ j) :
     copyRelation i j 1 (-1) ∈ declaredRelations D ↔ ∃ β, D.block β = {i, j} := by
@@ -332,6 +347,8 @@ theorem negationRelation_mem_declaredRelations_iff (D : DeclaredPartition n m) {
         obtain ⟨k, hk⟩ := D.nonempty γ
         exact hout γ k hk (fun hki => disjoint_left.1 (D.disjoint h1) hk (hki ▸ hi))
           fun hkj => disjoint_left.1 (D.disjoint h2) hk (hkj ▸ hj)
+      -- Otherwise the constant coefficient is `−(c_{βi} + c_{βj}) = −2`, while the negation
+      -- relation has constant coefficient `−1`.
       have h0 := congrFun hc 0
       rw [sum_smul_blockRelation_zero, Fintype.sum_eq_add βi βj hne hrest, hci, hcj] at h0
       norm_num [copyRelation] at h0
@@ -356,9 +373,10 @@ theorem negationRelation_mem_declaredRelations_iff (D : DeclaredPartition n m) {
       · simp [hi]
       · by_cases hj : k = j <;> simp [hi, hj]
 
-/-- **When a duplicated copy is declared.** For `i ≠ j`, the relation `bᵢ = bⱼ` is a declared
-relation exactly when `{i}` and `{j}` are both declared blocks. A one-axis block declares that its
-axis is always `1`, so a declared duplicate is a degenerate declaration. -/
+/-- **When a duplicated copy is declared.** For `i ≠ j`, the duplication relation `bᵢ = bⱼ`, that
+is `copyRelation i j 0 1`, is a declared relation exactly when `{i}` and `{j}` are both declared
+blocks. A one-axis block declares that its axis is always `1`, so a declared duplicate is a
+degenerate declaration. -/
 theorem duplicationRelation_mem_declaredRelations_iff (D : DeclaredPartition n m) {i j : Fin n}
     (hij : i ≠ j) :
     copyRelation i j 0 1 ∈ declaredRelations D ↔
@@ -427,7 +445,8 @@ theorem negateAxis_not_affinelyIndependentModuloPartitions {S : Set Y}
 
 /-! ### Dropping one axis per block -/
 
-/-- Extend a relation on the kept axes by zero on the dropped axes. -/
+/-- Extend a relation on the kept axes to all axes. When `keep` is injective, the new vector has
+the old coefficient on each kept axis and `0` on every other axis. -/
 noncomputable def extendRelation {n' : ℕ} (keep : Fin n' → Fin n) (g : Fin (n' + 1) → ℝ) :
     Fin (n + 1) → ℝ :=
   Fin.cons (g 0) fun k => ∑ i, if keep i = k then g i.succ else 0

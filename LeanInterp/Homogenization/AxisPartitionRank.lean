@@ -5,8 +5,9 @@ import LeanInterp.Homogenization.AxisCovariance
 # Covariance rank and declared partitions (Section 5)
 
 The covariance rank of `AxisCovariance.lean` counts the directions in which the behavior vector
-varies under a model `P`. Each affine relation among the axes on the support of `P` removes one
-direction. This file makes that count exact and applies it to declared partitions.
+varies under a model `P`. The **support** of `P` is the set of responses with positive
+probability. Each linearly independent affine relation among the axes on the support of `P`
+removes one direction. This file makes that count exact and applies it to declared partitions.
 
 * **Rank plus relations is the number of axes.** For any `P` and `B` with `n` axes, the covariance
   rank plus the dimension of the space of affine relations on the support of `P` is `n`
@@ -20,8 +21,8 @@ direction. This file makes that count exact and applies it to declared partition
   one on the support (`covarianceRank_add_numBlocks_of_active`).
 
 The rank is not `n` minus the number of blocks that sum to one on the support. A combination of
-block relations can hold while no single block relation does
-(`AxisPartitionExamples.activeBlockCount_counterexample`).
+block relations can hold while no single block relation does (`activeBlockCount_counterexample`
+in `AxisPartitionExamples.lean`).
 
 ## Main declarations
 
@@ -47,8 +48,9 @@ theorem expectation_eq_of_support [Finite Y] (P : PMF Y) {f : Y → ℝ} {c : �
   · simp [hy]
   · rw [h y hy]
 
-/-- **The centered pairing** of a coefficient vector `a` with the orientation of `y`:
-`∑ⱼ aⱼ (bⱼ(y) − dⱼ)`, where `d` is the default behavior. -/
+/-- **The centered pairing** of a coefficient vector `a` with the response `y`:
+`∑ⱼ aⱼ (bⱼ(y) − dⱼ)`, where `dⱼ` is the mean score of axis `j` under `P` (the default behavior,
+`defaultBehavior`). -/
 noncomputable def centeredPairing (P : PMF Y) (B : BehaviorCharacterization Y n)
     (a : Fin n → ℝ) (y : Y) : ℝ :=
   ∑ j, a j * (B.score y j - defaultBehavior P B j)
@@ -86,8 +88,9 @@ theorem dotProduct_covarianceMatrix_mulVec [Fintype Y] (P : PMF Y)
   rw [← centeredPairing]
   ring
 
-/-- **The kernel of the covariance matrix.** `Σ a = 0` exactly when the centered pairing with `a`
-vanishes on the support. In other words, `⟨a, B⟩` is constant on the support. -/
+/-- **The kernel of the covariance matrix.** Write `Σ` for the covariance matrix and
+`⟨a, B(y)⟩ = ∑ⱼ aⱼ bⱼ(y)`. Then `Σ a = 0` exactly when the centered pairing with `a` vanishes on
+the support. In other words, `⟨a, B⟩` is constant on the support. -/
 theorem covarianceMatrix_mulVec_eq_zero_iff [Finite Y] (P : PMF Y)
     (B : BehaviorCharacterization Y n) (a : Fin n → ℝ) :
     covarianceMatrix P B *ᵥ a = 0 ↔ ∀ y, P y ≠ 0 → centeredPairing P B a y = 0 := by
@@ -145,7 +148,8 @@ theorem cons_mem_affineRelations_of_mulVec_eq_zero [Finite Y] {P : PMF Y}
 
 /-- **Rank plus relations is the number of axes.** Under any model `P` on a finite set of
 responses, the covariance rank of `B` plus the dimension of the affine relations among its axes on
-the support of `P` is `n`. Each relation on the support removes one direction of variation. -/
+the support of `P` is `n`. Each linearly independent relation on the support removes one
+direction of variation. -/
 theorem covarianceRank_add_finrank_affineRelations [Finite Y] (P : PMF Y)
     (B : BehaviorCharacterization Y n) :
     covarianceRank P B + finrank ℝ (affineRelations P.support B) = n := by

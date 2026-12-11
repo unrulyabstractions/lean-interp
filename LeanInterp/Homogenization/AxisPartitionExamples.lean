@@ -84,7 +84,7 @@ male axis for the female axis. -/
 theorem nurse_stated_affinelyIndependentModuloPartitions :
     AffinelyIndependentModuloPartitions statedStories nurseGenderAxes nurseGenderPartition := by
   refine affinelyIndependentModuloPartitions_of_witnesses _ (fun j => ⟨0, mem_univ j⟩)
-    (fun _ => 0) 0 (by simp [statedStories]) ?_ fun _ j _ => ?_
+    (ρ := fun _ => 0) (y₀ := 0) (by simp [statedStories]) ?_ fun _ j _ => ?_
   · funext i
     fin_cases i <;> simp [nurseGenderAxes]
   · fin_cases j
@@ -120,11 +120,13 @@ hypotheses of `affinelyIndependentModuloPartitions_of_witnesses` cannot be dropp
 theorem nurse_male_only_not_affinelyIndependentModuloPartitions :
     ¬ AffinelyIndependentModuloPartitions {0} nurseGenderAxes nurseGenderPartition := by
   intro h
+  -- The relation `0 + 0 · b_male + 1 · b_female = 0`: the female axis is `0` on the male story.
   have hrel : (![0, 0, 1] : Fin 3 → ℝ) ∈ affineRelations {0} nurseGenderAxes := by
     refine mem_affineRelations_iff.2 fun y hy => ?_
     rw [Set.mem_singleton_iff.1 hy]
     simp [nurseGenderAxes, Fin.sum_univ_two]
   obtain ⟨c, hc⟩ := mem_declaredRelations_iff.1 (h hrel)
+  -- Compare the constant coefficient and the coefficient of axis `1` (female).
   have h0 := congrFun hc 0
   have h2 := congrFun hc (Fin.succ 1)
   rw [sum_smul_blockRelation_zero] at h0
@@ -252,11 +254,12 @@ def twoSingletonPartition : DeclaredPartition 2 2 where
   disjoint β γ h := by fin_cases β <;> fin_cases γ <;> simp at h ⊢
   nonempty β := by fin_cases β <;> simp
 
-/-- **Counterexample: the rank is not `n` minus the number of blocks that sum to one.** Duplicate
-the even-split axis and declare each copy as a one-axis block. Under the uniform model the axes
-are affinely independent modulo this partition, since their one relation `b₀ = b₁` is the
-difference of the two block relations. Neither block sums to one on the support. Yet the
-covariance rank is `1`, not `2 − 0`. -/
+/-- **Counterexample: the rank is not `n` minus the number of blocks that sum to one.** Take the
+even split (`evenSplit`: one axis on `Bool`, scoring `false` as `0` and `true` as `1`). Duplicate
+its axis and declare each copy as a one-axis block. Under the uniform model the axes are affinely
+independent modulo this partition, since their one relation `b₀ = b₁` is the difference of the
+two block relations. Neither block sums to one on the support. The covariance rank is `1`, while
+`n` minus the number of active blocks is `2`. -/
 theorem activeBlockCount_counterexample :
     AffinelyIndependentModuloPartitions (uniformResponses Bool).support
         (duplicateAxisAt evenSplit 0) twoSingletonPartition ∧
@@ -284,5 +287,56 @@ theorem activeBlockCount_counterexample :
         exact (by linarith : -g 1 = g 2)
   · have := hβ false trivial
     fin_cases β <;> simp [twoSingletonPartition, duplicateAxisAt_score, evenSplit] at this
+
+/-- **The active declared relations in the counterexample have dimension `1`**
+(`covarianceRank_add_finrank_active`). No block is active, yet the difference of the two block
+relations holds on the support. -/
+theorem activeBlockCount_activeDimension :
+    Module.finrank ℝ ↥(affineRelations (uniformResponses Bool).support
+      (duplicateAxisAt evenSplit 0) ⊓ declaredRelations twoSingletonPartition) = 1 := by
+  have h := covarianceRank_add_finrank_active activeBlockCount_counterexample.1
+  rw [activeBlockCount_counterexample.2.2] at h
+  omega
+
+/-! ### Sanity checks for the copy and rank theorems -/
+
+/-- **Sanity check: a declared negated copy passes.** The even split and its negation, declared as
+one block, meet the requirement on both responses. The `true` response is the base, and the
+`false` response swaps the first axis for the second. -/
+theorem negateAxis_evenSplit_affinelyIndependentModuloPartitions :
+    AffinelyIndependentModuloPartitions Set.univ (negateAxis evenSplit) nurseGenderPartition := by
+  refine affinelyIndependentModuloPartitions_of_witnesses _ (fun j => ⟨0, mem_univ j⟩)
+    (ρ := fun _ => 0) (y₀ := true) trivial ?_ fun _ j _ => ?_
+  · funext i
+    fin_cases i <;> simp [negateAxis, twoAxes, evenSplit]
+  · fin_cases j
+    · exact ⟨true, trivial, by
+        funext i
+        fin_cases i <;> simp [negateAxis, twoAxes, evenSplit, Matrix.vecHead, Matrix.vecTail]⟩
+    · exact ⟨false, trivial, by
+        funext i
+        fin_cases i <;> simp [negateAxis, twoAxes, evenSplit, Matrix.vecHead, Matrix.vecTail]⟩
+
+/-- **Sanity check for `negateAxis_not_affinelyIndependentModuloPartitions`.** With two one-axis
+blocks, the pair `{1, 0}` is not a block, so the negated even split fails the requirement. -/
+theorem negateAxis_evenSplit_not_affinelyIndependentModuloPartitions :
+    ¬ AffinelyIndependentModuloPartitions Set.univ (negateAxis evenSplit) twoSingletonPartition :=
+  negateAxis_not_affinelyIndependentModuloPartitions evenSplit twoSingletonPartition
+    fun ⟨β, hβ⟩ => by fin_cases β <;> revert hβ <;> decide
+
+/-- **Sanity check for `duplicateAxisAt_not_affinelyIndependentModuloPartitions`.** Declaring the
+even split and its duplicate as one two-axis block does not declare the duplicate. -/
+theorem duplicate_evenSplit_not_affinelyIndependentModuloPartitions :
+    ¬ AffinelyIndependentModuloPartitions Set.univ (duplicateAxisAt evenSplit 0)
+      nurseGenderPartition :=
+  duplicateAxisAt_not_affinelyIndependentModuloPartitions evenSplit 0 nurseGenderPartition
+    fun ⟨⟨β, hβ⟩, _⟩ => by fin_cases β; revert hβ; decide
+
+/-- **Sanity check for `le_covarianceRank_add_numBlocks`.** Under the stated model the nurse axes
+meet the requirement, so their covariance rank is at least `2 − 1`. -/
+theorem nurse_stated_covarianceRank_lower_bound :
+    2 ≤ covarianceRank statedModel nurseGenderAxes + 1 :=
+  le_covarianceRank_add_numBlocks
+    (statedModel_support ▸ nurse_stated_affinelyIndependentModuloPartitions)
 
 end LeanInterp.Homogenization
