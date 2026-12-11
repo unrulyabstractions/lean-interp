@@ -27,6 +27,7 @@ import LeanInterp.Homogenization.Measurement
 import LeanInterp.Homogenization.MeasurementBinary
 import LeanInterp.Homogenization.MeasurementNoise
 import LeanInterp.Homogenization.MeasurementNoiseMean
+import LeanInterp.Homogenization.Simpson
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -68,4 +69,6 @@ precise readings.
 * `MeasurementNoise`: a noisy judge adds the mean noise variance to `E[∂²]`; the two-judgment
   correction; clipping breaks both.
 * `MeasurementNoiseMean`: bounds on the unsquared `E[∂]` under noise.
+* `Simpson`: pooled prompts; the law of total variance (within plus between) and Simpson's
+  reversal for homogenization.
 -/

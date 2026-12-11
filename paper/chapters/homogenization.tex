@@ -1375,6 +1375,167 @@ This resembles the distinction in reward hacking between a proxy and a true obje
 We state it as an analogy and prove no link.
 
 
+\section{Does RLHF always homogenize, and what does pooling hide?}\label{sec:hom-rlhf-simpson}
+
+\leanfile{Bridges/HomogenizationRLHFDiversity.lean}
+
+Section~\ref{sec:hom-rlhf} shows that RLHF homogenizes in the limit of no regularization, when the reward fixes every axis.
+We sharpen this claim in two ways.
+First, we ask what RLHF does at a finite strength and in the limit for an arbitrary reward.
+Second, we ask what an evaluation measures when it pools the responses to many prompts.
+Both questions are hard because the deviance is measured from a default that moves with the model.
+In this section we write the RLHF optimum by its \textbf{strength} $\lambda=1/\beta\ge0$:
+\[
+  P_\lambda(y)\;\propto\;P_0(y)\,e^{\lambda R(y)},
+\]
+for a base model $P_0$ and a reward $R$.
+We write $\E_\lambda[\dev^2]$ for the mean square deviance of $P_\lambda$, measured from its own default.
+
+\subsection{How does the diversity respond to the reward?}
+
+\begin{theorem}[Response formula]\label{thm:hom-rlhf-response}
+For every reward $R$ and every strength $\lambda$,
+\[
+  \frac{d}{d\lambda}\,\E_\lambda[\dev^2]\;=\;\operatorname{Cov}_{P_\lambda}\bigl(\dev_\lambda^2,\,R\bigr).
+\]
+At $\lambda=0$ the slope is $\operatorname{Cov}_{P_0}\bigl(\RMS(\Beh-\dflt{P_0})^2,\,R\bigr)$.
+If this covariance is positive, $\E_\lambda[\dev^2]$ exceeds its base value for every small $\lambda>0$.
+If it is negative, $\E_\lambda[\dev^2]$ falls below its base value for every small $\lambda>0$.
+\lean{Bridges.hasDerivAt_expectation_tiltPMF}
+\lean{Bridges.hasDerivAt_meanSqDeviance_tilt}
+\lean{Bridges.hasDerivAt_meanSqDeviance_tilt_zero}
+\lean{Bridges.exists_meanSqDeviance_tilt_gt}
+\lean{Bridges.exists_meanSqDeviance_tilt_lt}
+\end{theorem}
+\begin{proof}
+The tilt moves every expectation by its covariance with $R$: $\tfrac{d}{d\lambda}\E_\lambda[f]=\operatorname{Cov}_\lambda(f,R)$.
+Write $\E_\lambda[\dev^2]$ as the mean of $\RMS(\Beh)^2$ minus $\RMS(\dflt{P_\lambda})^2$ and differentiate.
+The terms that come from the moving default combine into the covariance of $\dev_\lambda^2$.
+\end{proof}
+
+RLHF first diversifies when the reward favors responses far from the current default.
+It first homogenizes when the reward favors typical responses.
+
+\begin{counterexample}[RLHF can diversify]\label{cex:hom-rlhf-diversifies}
+Take three responses with scores $0$, $\tfrac12$ and $1$ on one axis.
+Take the base model $P_0=(\tfrac8{10},\tfrac1{10},\tfrac1{10})$ and the reward $R=(0,1,1)$.
+The optimum $P_\lambda$ puts mass $s=e^\lambda/(8+2e^\lambda)$ on each rewarded response.
+Then $\E_\lambda[\dev^2]=\tfrac54 s-\tfrac94 s^2$, and $\E_\lambda[\dev]=3s-6s^2$ while $s\le\tfrac13$.
+The expected deviance rises strictly on $[0,\ln 4]$.
+The mean square deviance rises strictly on $[0,\ln 5]$.
+Its initial slope is $\operatorname{Cov}_{P_0}(\dev_0^2,R)=\tfrac8{125}$.
+The reward $(1,0,0)$ gives the slope $-\tfrac8{125}$, and RLHF first homogenizes.
+\lean{Bridges.rlhf_diversifies}
+\lean{Bridges.lowTilt_meanSq}
+\lean{Bridges.lowTilt_expectedDeviance}
+\lean{Bridges.lowBase_initial_slopes}
+\end{counterexample}
+
+\subsection{Where does the RLHF optimum end?}
+
+Let $A$ be the set of responses that maximize $R$.
+Write $P_0(\cdot\given A)$ for the base model conditioned on $A$.
+
+\begin{theorem}[The limit for an arbitrary reward]\label{thm:hom-rlhf-limit}
+Let $P_0$ have full support and let $\Beh$ have at least one axis.
+As $\lambda\to\infty$, $P_\lambda\to P_0(\cdot\given A)$.
+The mean square deviance $\E_\lambda[\dev^2]$ tends to the mean square deviance of $P_0(\cdot\given A)$, the spread of the behavior vectors within $A$.
+It tends to $0$ exactly when all reward maximizers share one behavior vector.
+\lean{Bridges.tendsto_tiltPMF_atTop}
+\lean{Bridges.tendsto_meanSqDeviance_tilt_atTop}
+\lean{Bridges.rlhf_limit_meanSq_eq_zero_iff}
+\lean{Bridges.tendsto_meanSqDeviance_tilt_atTop_zero_iff}
+\end{theorem}
+\begin{proof}
+The limit of $P_\lambda$ is \cref{thm:hom-rlhf} at $\beta=1/\lambda$.
+The mean square deviance is continuous in the probabilities.
+A sum of nonnegative terms over $A$ vanishes exactly when every response in $A$ scores the conditioned default.
+\end{proof}
+
+In \cref{cex:hom-rlhf-diversifies} the maximizers score $\tfrac12$ and $1$.
+The mean square deviance tends to $\tfrac1{16}$, so RLHF leaves a spread even at infinite strength.
+\lean{Bridges.lowBase_limit_meanSq}
+\lean{Bridges.lowBase_not_homogenized_in_limit}
+
+The reward sets both the direction of the first step and the end point.
+We therefore posit that RLHF homogenizes only along axes on which the reward maximizers agree, and that it can first diversify along the way.
+
+\subsection{Can pooled prompts hide or reverse homogenization?}
+
+\leanfile{Homogenization/Simpson.lean}
+
+An evaluation often pools prompts.
+It draws a prompt $x$ with weight $w(x)$ and a response from the model's law $P_x$ at $x$.
+The \textbf{pooled law} is the mixture $P=\sum_x w(x)\,P_x$.
+The pooled measurement takes every deviance from the global default $\mu=\dflt{U}$ of Eq.~7.
+Write $\mu_x=\dflt{x}$ for the default at prompt $x$.
+The \textbf{within-prompt spread} is $\sum_x w(x)\,\E_{P_x}[\dev_x^2]$, with each deviance measured from $\mu_x$.
+The \textbf{between-prompt spread} is $\sum_x w(x)\,\RMS(\mu_x-\mu)^2$.
+\lean{Homogenization.withinPromptSpread}
+\lean{Homogenization.betweenPromptSpread}
+
+\begin{theorem}[Law of total variance for pooled prompts]\label{thm:hom-simpson-split}
+The pooled mean square deviance is the within-prompt spread plus the between-prompt spread:
+\[
+  \E_P[\dev^2]\;=\;\sum_x w(x)\,\E_{P_x}[\dev_x^2]\;+\;\sum_x w(x)\,\RMS(\mu_x-\mu)^2 .
+\]
+So pooling never lowers the mean square deviance.
+With $M$ equally weighted agents the pooled value is the total spread of Eq.~B.35.
+\lean{Homogenization.meanSqDeviance_bind_eq}
+\lean{Homogenization.withinPromptSpread_le_meanSqDeviance_bind}
+\lean{Homogenization.meanSqDeviance_bind_uniform}
+\end{theorem}
+\begin{proof}
+Draw the prompt first.
+At each prompt, the parallel-axis identity splits the squared distance from $\mu$ into the squared deviance from $\mu_x$ and the squared distance from $\mu_x$ to $\mu$.
+\end{proof}
+
+The between term can carry all of the pooled diversity.
+It can also reverse a comparison of two models.
+Both counterexamples use two equally weighted prompts and one binary axis.
+At each prompt the model shows the behavior with probability $p_x$.
+\lean{Homogenization.coinModel}
+
+\begin{counterexample}[Homogenized prompts, a diverse pool]
+Let $p=(0,1)$.
+Each prompt has one answer, so $\E_{P_x}[\dev_x]=0$ at both prompts.
+The pooled law is a fair coin, with $\E_P[\dev]=\tfrac12$ and $\E_P[\dev^2]=\tfrac14$.
+The within-prompt spread is $0$.
+\lean{Homogenization.simpson_homogenized_prompts}
+\end{counterexample}
+
+\begin{counterexample}[Simpson's reversal]
+Let model $A$ have $p=(\tfrac25,\tfrac25)$ and model $B$ have $p=(\tfrac1{10},\tfrac9{10})$.
+\Cref{tab:hom-simpson} gives the two statistics.
+Model $A$ is strictly more diverse than model $B$ at each prompt.
+Pooled, model $B$ is strictly more diverse.
+The between-prompt spread of $B$ is $\tfrac4{25}$, and that of $A$ is $0$.
+\lean{Homogenization.simpson_reversal}
+\lean{Homogenization.simpson_reversal_split}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{lcccc}
+\toprule
+ & $\E_{P_x}[\dev_x]$ & $\E_{P_x}[\dev_x^2]$ & $\E_P[\dev]$ & $\E_P[\dev^2]$ \\
+ & (each prompt) & (each prompt) & (pooled) & (pooled) \\
+\midrule
+Model $A$, $p=(\tfrac25,\tfrac25)$ & $\tfrac{12}{25}$ & $\tfrac6{25}$ & $\tfrac{12}{25}$ & $\tfrac6{25}$ \\
+Model $B$, $p=(\tfrac1{10},\tfrac9{10})$ & $\tfrac9{50}$ & $\tfrac9{100}$ & $\tfrac12$ & $\tfrac14$ \\
+\bottomrule
+\end{tabular}
+\caption{Simpson's reversal for homogenization. Two equally weighted prompts, one binary axis.}
+\label{tab:hom-simpson}
+\end{table}
+
+A pooled evaluation mixes two quantities.
+The within term measures how varied the answers to one prompt are.
+The between term measures how much the prompts disagree.
+A model can answer every prompt in one fixed way and still look diverse when pooled.
+We therefore contend that an evaluation of homogenization should report the per-prompt statistic, or the within and between terms separately, and never the pooled statistic alone.
+
 \section{Ideal properties of a behavior characterization}\label{sec:hom-ideal}
 
 \leanfile{Homogenization/AxisProperties.lean}

@@ -303,9 +303,24 @@ Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Ts
 | Toy tree of Fig. B.14 as a `PrefixFiltration`; Table B.7 | `FigB14.toyFiltration`, `toy_deviance_budget_total`, `toy_entropy_budget` | theorem (`Bridges/HomogenizationDynamics.lean`) |
 | Eqs. B.43 to B.45 on the tilt of `HomogenizationTilt` | `logOdds_tilt_twoNames`, `hasDerivAt_tiltMean` | theorem (`Bridges/HomogenizationPopulationsXeno.lean`) |
 | When the reweighting of Eq. A.8 overshoots: on a binary axis `E_β[∂]` peaks at `β*`, is back at its base value at `2β*` and tends to `0`; `E_β[∂²]` falls only when `ρ_s` rises; its large-`β` limit is `0` exactly when the maximizers of the stray reward share one behavior vector | `binary_overshoot`, `meanSqDeviance_tilt_monotoneOn`, `xeno_limit_meanSq_eq_zero_iff` | theorem (`Bridges/HomogenizationOvershoot*.lean`) |
+| RLHF at finite strength for any reward: `d/dβ E_β[∂²] = Cov_β(∂_β², R)`; the sign of `Cov_{P₀}(∂₀², R)` decides the first step; `E_β[∂²] → 0` as `β → ∞` iff all reward maximizers share one behavior vector (full-support base, `n > 0`); RLHF can first diversify | `hasDerivAt_meanSqDeviance_tilt`, `exists_meanSqDeviance_tilt_gt`, `exists_meanSqDeviance_tilt_lt`, `tendsto_meanSqDeviance_tilt_atTop_zero_iff`, `rlhf_diversifies` | theorem; counterexample (`Bridges/HomogenizationRLHFDiversity.lean`) |
 
 Import depth: the core folder is at most 9 local modules deep. The bridges reach 10 (the
 estimator, through `ExternalSLT`).
+
+## Pooled prompts: Simpson's paradox for homogenization (`Simpson.lean`)
+
+Not a claim of the paper. An evaluation that pools prompts measures every response from the
+global default of Eq. 7. We ask what that pooled number measures.
+
+| Question | Lean name | Status |
+|---|---|---|
+| Within-prompt and between-prompt spread of a pooled law `U.bind llm` | `withinPromptSpread`, `betweenPromptSpread` | defined |
+| Law of total variance: pooled `E[∂²]` = within + between | `meanSqDeviance_bind_eq` | proved, no hypotheses beyond finite types |
+| Pooling never lowers `E[∂²]` | `withinPromptSpread_le_meanSqDeviance_bind` | proved |
+| With `M` equally weighted agents the pooled `E[∂²]` is the `Total` of Eq. B.35 (so `totalSpread_eq` is the uniform case) | `meanSqDeviance_bind_uniform` | proved (`M > 0`) |
+| Every prompt homogenized (`E[∂_x] = 0`), pooled `E[∂] = 1/2`, `E[∂²] = 1/4` | `simpson_homogenized_prompts` | counterexample (two prompts, binary axis) |
+| Model A more diverse than model B at every prompt (`E[∂]`: `12/25` vs `9/50`; `E[∂²]`: `6/25` vs `9/100`), less diverse pooled (`12/25` vs `1/2`; `6/25` vs `1/4`) | `simpson_reversal`, `simpson_reversal_split` | counterexample (biases `(2/5, 2/5)` and `(1/10, 9/10)`, equal prompt weights) |
 
 ## Ideal properties of a behavior characterization
 

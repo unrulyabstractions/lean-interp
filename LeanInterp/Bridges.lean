@@ -48,6 +48,7 @@ import LeanInterp.Bridges.HomogenizationOvershootMoments
 import LeanInterp.Bridges.HomogenizationOvershootLimit
 import LeanInterp.Bridges.HomogenizationTakeover
 import LeanInterp.Bridges.HomogenizationTakeoverExamples
+import LeanInterp.Bridges.HomogenizationRLHFDiversity
 import LeanInterp.Bridges.EnrichedLanguageMagnitude
 import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer
@@ -213,6 +214,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   becomes dominant with probability at most `n p` among `n` axes that partition a category (`2p`
   for two). The bound is attained with ties, never attained for the strict top axis, and `0`
   inside a sink.
+* `HomogenizationRLHFDiversity`: for any reward, `d/dβ E_β[∂²] = Cov_β(∂_β², R)`; the large-`β`
+  limit is `0` exactly when the reward maximizers share one behavior vector; RLHF can first
+  diversify (counterexample).
 * `BayesianLensesLorenzTull`: a Lorenz and Tull consistent square `fL ≫ τ_Y = τ_X ≫ fH` survives
   Bayesian inversion: inferring a low-level cause from a high-level effect through the high-level
   channel and through the low-level channel agree almost surely (Smithe's Theorem 5.2).
