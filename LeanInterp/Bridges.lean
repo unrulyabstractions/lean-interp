@@ -2,6 +2,7 @@ import LeanInterp.Bridges.WanderingsGeiger
 import LeanInterp.Bridges.WanderingsGeigerInterchange
 import LeanInterp.Bridges.WanderingsGeigerApprox
 import LeanInterp.Bridges.WanderingsGeigerAblation
+import LeanInterp.Bridges.TextMagnitudeWanderings
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -24,4 +25,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   approximate abstraction is interventional faithfulness under the mean.
 * `WanderingsGeigerAblation`: Geiger's ablation collider bit is the Wanderings ablation defect
   (Figure 10); a full collider abstraction forces `r_δ = 1`, but not conversely.
+* `TextMagnitudeWanderings`: Bradley and Vigneaux's next-symbol distributions are the
+  observations of Wanderings Section 7; their text metric is an asymmetric Lawvere metric in
+  which gaps can be measured, and the semantic distance of Section 6 is that metric reversed;
+  top-1 is nearest-neighbour search in it; the slope of magnitude at `t = 1` is a sum of KL
+  deficits from uniform.
 -/

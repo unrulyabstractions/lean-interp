@@ -55,23 +55,35 @@ namespace LawvereMetric
 
 Each name below is the shared `LeanInterp.LawvereMetric` one. We restate the ones that are used
 with dot notation (`d.supDist`), because Lean's dot notation needs the argument `d` to have
-the type `Wanderings.LawvereMetric` literally. -/
+the type `Wanderings.LawvereMetric` literally. Each restated lemma is proved by the shared one. -/
 
 export LeanInterp.LawvereMetric (ofEMetric IsLipschitz)
 
 variable {α β : Type*}
 
-/-- **Pulling a distance back along a map** (footnote 41): `LeanInterp.LawvereMetric.comap`.
-Measure the distance between `a` and `b` by the distance between `g a` and `g b`. Anything
-`g` merges is at distance zero. -/
-abbrev comap (d : LawvereMetric β) (g : α → β) : LawvereMetric α :=
-  LeanInterp.LawvereMetric.comap d g
+/-- **Pulling a distance back along a map** (footnote 41). Measure the distance between `a`
+and `b` by the distance between `g a` and `g b`. Anything `g` merges is at distance zero.
+It is the shared `LeanInterp.LawvereMetric.comap` (`comap_eq_shared`); we spell out its body so
+that unfolding it gives the distance directly, as before the move. -/
+def comap (d : LawvereMetric β) (g : α → β) : LawvereMetric α where
+  dist a b := d.dist (g a) (g b)
+  dist_self a := d.dist_self (g a)
+  triangle a b c := d.triangle (g a) (g b) (g c)
+
+/-- `comap` is the shared `LeanInterp.LawvereMetric.comap`. -/
+theorem comap_eq_shared (d : LawvereMetric β) (g : α → β) :
+    d.comap g = LeanInterp.LawvereMetric.comap d g := rfl
 
 variable (d : LawvereMetric α) {ι : Type*}
 
-/-- The largest distance between two families of points indexed by the same cases,
-`sup_i d(f i, g i)`: `LeanInterp.LawvereMetric.supDist`. -/
-abbrev supDist (f g : ι → α) : ℝ≥0∞ := LeanInterp.LawvereMetric.supDist d f g
+/-- The largest distance between two families of points indexed by the same cases:
+`sup_i d(f i, g i)`. It is the shared `LeanInterp.LawvereMetric.supDist` (`supDist_eq_shared`);
+we spell out its body so that unfolding it gives the supremum directly, as before the move. -/
+def supDist (f g : ι → α) : ℝ≥0∞ := ⨆ i, d.dist (f i) (g i)
+
+/-- `supDist` is the shared `LeanInterp.LawvereMetric.supDist`. -/
+theorem supDist_eq_shared (f g : ι → α) :
+    d.supDist f g = LeanInterp.LawvereMetric.supDist d f g := rfl
 
 /-- Each pointwise distance is at most the supremum distance. -/
 lemma dist_le_supDist (f g : ι → α) (i : ι) : d.dist (f i) (g i) ≤ d.supDist f g :=

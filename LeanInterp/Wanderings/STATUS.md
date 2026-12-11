@@ -291,3 +291,20 @@ as `PathPasting.pathMap`, which agrees with it by definition.
 * The parallel pair, the walking arrow, an idempotent monoid, the group `ℤ/2` and the
   codiscrete category on two objects (`SideQuest`).
 * `(0.6, 0.4)` and `(0.7, 0.3)` under top-1 (`CircuitTracing`).
+
+## Shared code and bridges
+
+* `LawvereMetric` is now an abbreviation of the shared `LeanInterp.LawvereMetric`
+  (`LeanInterp/Common/LawvereMetric.lean`). `ofEMetric`, `comap`, `IsLipschitz`, `supDist` and
+  its lemmas, `internalHom`, `negLog_internalHom` and `logRatioDistance` keep their names as
+  aliases. `negLog` (Production) is the shared `LeanInterp.negLog` on `[0, 1]`.
+* `klDiv`, `IsProbabilityVector` and `klDiv_not_triangle` are aliases of
+  `LeanInterp/Common/Information.lean`. `totalVariation` is built on
+  `LeanInterp.totalVariationDist`. `JensenShannon.jsDivergence` and its basic lemmas are
+  aliases of `LeanInterp.jsDivergence`.
+* New: `totalVariation_isSymmetric_isSeparated` and `jensenShannonEMetricSpace`. Total variation
+  and the Jensen-Shannon distance are genuine extended metrics (Mathlib `EMetricSpace`).
+* Bridges to Bradley and Vigneaux (`LeanInterp/Bridges/TextMagnitudeWanderings.lean`, listed in
+  `LeanInterp/Bridges/STATUS.md`): a language model is a mechanism into Eq. 7.1's
+  observations; the semantic distance of Section 6 is the text metric `-ln π(y | x)`, reversed;
+  top-1 (Eq. 7.4) is nearest-neighbour search in that metric.

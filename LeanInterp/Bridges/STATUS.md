@@ -39,3 +39,27 @@ differ, with an instance that meets both sides' hypotheses), **sanity check** (a
 | Collider Eq. 3 on an ablated input iff defect `1` there and the expected output | `collider_correspond_ablated_iff_defect` | `WanderingsGeigerAblation.lean` | proved, assuming unique solutions and inputs read back |
 | A collider abstraction on every ablated input forces `r_δ = 1`; `r_δ = 0` breaks it on every input | `ablationDefect_eq_one_of_correspond`, `not_correspond_of_ablationDefect_eq_zero` | `WanderingsGeigerAblation.lean` | proved, same hypotheses |
 | The converse fails: an ablation that moves the component on one input only has `r_δ = 1` and breaks the collider abstraction on the other input | `Example.defect_one_but_not_abstraction` | `WanderingsGeigerAblation.lean` | counterexample (meets every hypothesis of `collider_correspond_ablated_iff_defect`) |
+
+## Bradley and Vigneaux (text magnitude) and Wanderings
+
+`TextMagnitude` is Bradley and Vigneaux, *The magnitude of categories of texts enriched by
+language models* (arXiv:2501.06662). `Wanderings` is Rios-Sialer, *Category-Theoretic Wanderings
+into Interpretability*. Both now share `LeanInterp/Common/LawvereMetric.lean` (one Lawvere metric)
+and `LeanInterp/Common/Information.lean` (Shannon, Tsallis, KL, Jensen-Shannon, total variation).
+All names below are in `Bridges.TextMagnitudeWanderings` unless qualified.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A language model (Section 2.2) is exactly a mechanism from prompts to Eq. 7.1's next-token distributions on `A ∪ {†}`; the target explanation of Eqs. 7.1 and 7.3 | `nextTokenDistribution`, `languageModelEquiv`, `targetExplanation`, `nextTokenDistribution_apply` | `TextMagnitudeWanderings.lean` | proved (an equivalence) |
+| Eq. 7.1's simplex is the shared `LeanInterp.IsProbabilityVector` | `mem_nextTokenDistribution_iff` | `TextMagnitudeWanderings.lean` | proved |
+| Difference: Wanderings' `A_ext` has a start symbol `t_sos` that a model never predicts; moving to `A_ext` is injective but misses the point mass on `t_sos` | `ExtendedAlphabet`, `addStartSymbol`, `addStartSymbol_injective`, `startPointMass_not_mem_range` | `TextMagnitudeWanderings.lean` | counterexample |
+| The `[0, ∞]`-category `M` of Section 2.17 is the shared Lawvere metric `d(x, y) = -ln π(y \| x)`; `LawvereBase`-categories are exactly Lawvere metrics | `TextMagnitude.lawvereMetricEquiv`, `TextMagnitude.LanguageModel.lawvereMetricEquiv_toLawvereMetric` | `TextMagnitude/Enrichment.lean` | proved |
+| Gap sizes (Wanderings Section 6) in the text metric: zero exactly when every proxy text surely continues its target text | `textObservationMetric`, `gapSize_textMetric_eq_zero_iff`, `gapSize_root_rootTrue` | `TextMagnitudeWanderings.lean` | proved, with a sanity check of size `ln 3` |
+| Difference: the text metric is not symmetric (unlike total variation and Jensen-Shannon), so no extended pseudometric has it as distance | `textMetric_not_isSymmetric`, `textMetric_not_ofEMetric` | `TextMagnitudeWanderings.lean` | counterexample (random model on `Bool`, cutoff `2`: `d(⊥, ⊥ true) = ln 3`, `d(⊥ true, ⊥) = ∞`) |
+| The text metric is skeletal, so its symmetrization is a Mathlib `EMetricSpace` | `TextMagnitude.LanguageModel.toLawvereMetric_isSkeletal`, `textEMetricSpace` | `TextMagnitudeWanderings.lean` | proved |
+| Wanderings' semantic log-ratio distance (Section 6, Eq. 4.2 through `-log`) between the copresheaves `π(- \| x)` and `π(- \| y)` is exactly `d(y, x)` (enriched Yoneda) | `toContinuationModel`, `semanticDistance_copresheaf`, `LeanInterp.LawvereMetric.logRatioDistance_yoneda` | `TextMagnitudeWanderings.lean` | proved |
+| The observational residual of `Wanderings.compareModels` between two language models is `sup_x sup_z (d_q(x, z) - d_p(x, z))` | `compareModels_residual_textMetric` | `TextMagnitudeWanderings.lean` | proved (by definition) |
+| Eq. 7.4 for a language model: the top-1 symbol gives the nearest one-step continuation in the text metric, and nearest is the same as most likely | `isArgmax_nearest`, `isNearest_iff`, `dist_extend` | `TextMagnitudeWanderings.lean` | proved, with a sanity check of the hypotheses |
+| Top-1 (Eq. 7.5) cannot separate two different language models that the text metric separates | `top1_cannot_separate` | `TextMagnitudeWanderings.lean` | counterexample (stop probabilities `0.6` and `0.7`) |
+| The slope of magnitude at `t = 1` (Eq. 12) is `∑_x (ln (#A + 1) - D(p_x ‖ u))`; it is at most `#(ob M \ T(⊥)) ln (#A + 1)`, with equality exactly for uniform next-symbol distributions | `hasDerivAt_magnitudeFunction_one_klDiv`, `deriv_magnitudeFunction_one_le`, `deriv_magnitudeFunction_one_eq_max_iff` | `TextMagnitudeWanderings.lean` | proved, with the random model as a sanity check |
+| Jensen-Shannon (Wanderings Section 6) is the `t → 1` limit of the Tsallis gap `H_t(m) - (H_t(p) + H_t(q)) / 2` | `tendsto_tsallisGap_jsDivergence` | `TextMagnitudeWanderings.lean` | proved, with a sanity check |

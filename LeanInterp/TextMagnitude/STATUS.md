@@ -248,3 +248,21 @@ Slips that do not change any result:
   "y ∈ L_y^(1)" means `z ∈ L_y^(1)`.
 * Section 4: the perplexity is written `PPL(x)` for a sequence named `y`, and the
   Kolmogorov–Sinai formula mixes `n` and `N`.
+
+## Shared code and bridges
+
+* `negLog`, `expNeg`, `negLogEquiv` and their lemmas are aliases of the shared ones in
+  `LeanInterp/Common/LawvereMetric.lean`. `LanguageModel.toLawvereMetric` is now a shared
+  `LeanInterp.LawvereMetric`, and `Enrichment` no longer imports the Wanderings formalization.
+* New in `Enrichment`: `lawvereMetricEquiv` (a `LawvereBase`-category is the same thing as a
+  Lawvere metric), `LanguageModel.lawvereMetricEquiv_toLawvereMetric` (it sends `d` to `M`),
+  `LanguageModel.dist_eq_zero_iff` (`d(x, y) = 0` exactly when `π(y | x) = 1`) and
+  `LanguageModel.toLawvereMetric_isSkeletal`.
+* `tsallisEntropy`, `shannonEntropy`, `sub_one_mul_tsallisEntropy` (`Entropy`) and
+  `nonempty_of_sum_eq_one` (`TsallisBounds`) are aliases of
+  `LeanInterp/Common/Information.lean`; `le_one_of_sum_eq_one` is proved from it.
+* Bridges to Rios-Sialer's *Wanderings* (`LeanInterp/Bridges/TextMagnitudeWanderings.lean`,
+  listed in `LeanInterp/Bridges/STATUS.md`): the text metric is an asymmetric Lawvere metric in
+  which gaps can be measured; the slope of the magnitude function at `t = 1` (Eq. 12) is
+  `∑_x (ln (#A + 1) - D(p_x ‖ u))`, so it is largest exactly for uniform next-symbol
+  distributions.

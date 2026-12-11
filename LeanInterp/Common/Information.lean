@@ -2,6 +2,7 @@ import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.InformationTheory.KullbackLeibler.KLFun
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Probability.ProbabilityMassFunction.Constructions
 
 /-!
 # Information measures on finite distributions
@@ -30,7 +31,8 @@ Remark 3.11) write the magnitude of a language model with Tsallis and Shannon en
 
 Main declarations:
 
-* `IsProbabilityVector`, `uniformVector`.
+* `IsProbabilityVector`, `uniformVector`, `IsProbabilityVector.toPMF`: probability vectors are
+  exactly Mathlib's probability mass functions `PMF` on a finite type.
 * `shannonEntropy`, `shannonEntropy_nonneg`, `shannonEntropy_two_eq_binEntropy`,
   `shannonEntropy_le_log_card`.
 * `tsallisEntropy`, `sub_one_mul_tsallisEntropy`.
@@ -70,6 +72,31 @@ theorem nonempty_of_sum_eq_one {p : A → ℝ} (total : ∑ a, p a = 1) : Nonemp
 /-- A probability vector lives on a nonempty set. -/
 theorem IsProbabilityVector.nonempty {p : A → ℝ} (hp : IsProbabilityVector p) : Nonempty A :=
   nonempty_of_sum_eq_one hp.2
+
+/-- **A probability vector as a Mathlib `PMF`.** The shared `LeanInterp.DStoch` and
+`LeanInterp.expectation` work with `PMF`; this moves a probability vector there. -/
+def IsProbabilityVector.toPMF {p : A → ℝ} (hp : IsProbabilityVector p) : PMF A :=
+  PMF.ofFintype (fun a => ENNReal.ofReal (p a)) (by
+    rw [← ENNReal.ofReal_sum_of_nonneg fun a _ => hp.1 a, hp.2, ENNReal.ofReal_one])
+
+/-- The `PMF` of a probability vector gives back its entries. -/
+theorem IsProbabilityVector.toPMF_toReal {p : A → ℝ} (hp : IsProbabilityVector p) (a : A) :
+    (hp.toPMF a).toReal = p a := by
+  rw [IsProbabilityVector.toPMF, PMF.ofFintype_apply, ENNReal.toReal_ofReal (hp.1 a)]
+
+/-- The entries of a Mathlib `PMF` on a finite type form a probability vector. -/
+theorem isProbabilityVector_pmf (P : PMF A) : IsProbabilityVector fun a => (P a).toReal := by
+  refine ⟨fun a => ENNReal.toReal_nonneg, ?_⟩
+  have total : ∑ a, P a = 1 := by simpa only [tsum_fintype] using P.tsum_coe
+  rw [← ENNReal.toReal_sum fun a _ => P.apply_ne_top a, total, ENNReal.toReal_one]
+
+/-- **Probability vectors are exactly the `PMF`s** on a finite type, read in `ℝ`. -/
+theorem isProbabilityVector_iff_exists_pmf (p : A → ℝ) :
+    IsProbabilityVector p ↔ ∃ P : PMF A, ∀ a, (P a).toReal = p a := by
+  refine ⟨fun hp => ⟨hp.toPMF, hp.toPMF_toReal⟩, ?_⟩
+  rintro ⟨P, hP⟩
+  have entries : (fun a => (P a).toReal) = p := funext hP
+  exact entries ▸ isProbabilityVector_pmf P
 
 /-- **The uniform distribution** `u(a) = 1 / n` on a set of `n` outcomes. -/
 def uniformVector (A : Type*) [Fintype A] : A → ℝ := fun _ => 1 / (Fintype.card A : ℝ)

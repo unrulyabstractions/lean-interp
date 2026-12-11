@@ -67,9 +67,9 @@ def languageModelEquiv :
     LanguageModel A ≃ (List A → NextTokenDistribution (Option A)) where
   toFun := nextTokenDistribution
   invFun m :=
-    { next := fun prompt => (m prompt).1
-      next_nonneg := fun prompt => (m prompt).2.1
-      sum_next := fun prompt => (m prompt).2.2 }
+    { next := fun prompt => (m prompt).val
+      next_nonneg := fun prompt => (m prompt).property.1
+      sum_next := fun prompt => (m prompt).property.2 }
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -82,7 +82,7 @@ def targetExplanation (p : LanguageModel A) :=
 the symbol `c` after an unfinished text `x` is `π(xc | x)`. -/
 theorem nextTokenDistribution_apply (p : LanguageModel A) {N : ℕ} (x : Text A N)
     (c : Option A) (hx : x.finished = false) (hlen : x.length < N) :
-    (nextTokenDistribution p x.body).1 c = p.prob (x.extend c hx hlen) x :=
+    (nextTokenDistribution p x.body).val c = p.prob (x.extend c hx hlen) x :=
   (p.prob_extend x c hx hlen).symm
 
 /-- Equation 7.1's simplex is the shared notion of a probability vector,
@@ -104,9 +104,9 @@ abbrev ExtendedAlphabet (A : Type*) := Option (Option A)
 /-- Put a next-symbol distribution on `A_ext` by giving the start symbol probability `0`. -/
 def addStartSymbol (y : NextTokenDistribution (Option A)) :
     NextTokenDistribution (ExtendedAlphabet A) :=
-  ⟨fun z => z.elim 0 y.1, fun z => by cases z <;> simp [y.2.1], by
+  ⟨fun z => z.elim 0 y.val, fun z => by cases z <;> simp [y.property.1], by
     rw [Fintype.sum_option]
-    simpa using y.2.2⟩
+    simpa using y.property.2⟩
 
 /-- Adding the start symbol loses nothing: different distributions stay different. -/
 theorem addStartSymbol_injective :
