@@ -14,6 +14,10 @@ import LeanInterp.External
 import LeanInterp.ValueIterationOptics
 import LeanInterp.BayesianLenses
 import LeanInterp.GradientLearning
+<<<<<<< HEAD
 import LeanInterp.CategoricalLyapunov
 import LeanInterp.LearningInTheLimit
 import LeanInterp.HallucinationRates
+=======
+import LeanInterp.LyapunovThesis
+>>>>>>> 3db4645 (LyapunovThesis: Chapter 9 path-complete Lyapunov functions, lifts; Chapter 2 finite sets)
