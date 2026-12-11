@@ -1,0 +1,24 @@
+import LeanInterp.Homogenization.Behavior
+import LeanInterp.Homogenization.Deviance
+import LeanInterp.Homogenization.Profile
+import LeanInterp.Homogenization.Axes
+import LeanInterp.Homogenization.Binary
+import LeanInterp.Homogenization.Examples
+import LeanInterp.Homogenization.AppendixB
+
+/-!
+# Formalization of Rios-Sialer, *The Homogenization Problem in LLMs*
+
+This folder formalizes the formal core of the position paper: behavior characterization, default
+behavior, deviance, the two symptoms of homogenization and the small checkable claims around
+them. See `LeanInterp/Homogenization/STATUS.md` for the paper map, the gaps and the proposed
+precise readings.
+
+* `Behavior`: Eqs. 1 to 7.
+* `Deviance`: Eqs. 8, 10, 11, 13 and the bounds on the deviance.
+* `Profile`: Eq. 12, the entropy of the profile and `exp H`.
+* `Axes`: duplicated and negated axes.
+* `Binary`: median, mode, Gini-Simpson, and the toxicity example.
+* `Examples`: four modes against a split, and the nurse case study.
+* `AppendixB`: consistency in the limit and the convex hull test.
+-/

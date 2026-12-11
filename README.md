@@ -34,6 +34,7 @@ plain explanation, and every result cites the paper's numbering.
 | D'Acunto, Di Lorenzo and Barbarossa, *Networks of Causal Abstractions: A Sheaf-theoretic Framework* (arXiv:2509.25236) | `AbstractionNetworks` | `LeanInterp/AbstractionNetworks.lean` |
 | Bradley and Vigneaux, *The Magnitude of Categories of Texts Enriched by Language Models* (arXiv:2501.06662) | `TextMagnitude` | `LeanInterp/TextMagnitude.lean` |
 | Rios-Sialer, *Category-Theoretic Wanderings into Interpretability* (2025), sections 5 to 7 | `Wanderings` | `LeanInterp/Wanderings.lean` |
+| Rios-Sialer, *The Homogenization Problem in LLMs: Towards Meaningful Diversity in AI Safety* (2026) | `Homogenization` | `LeanInterp/Homogenization.lean` |
 | Standard RL-for-LLM theory (no single paper): Gibbs variational principle, DPO, policy gradients, GRPO, bridged to Bradley and Vigneaux's language model | `RLForLLM` | `LeanInterp/RLForLLM.lean` |
 | Skalse et al., *Defining and Characterizing Reward Hacking* (arXiv:2209.13085), Karwowski et al., Zhuang and Hadfield-Menell, Laidlaw et al., Manheim and Garrabrant, Everitt et al., Gao et al. (seven papers on reward hacking and Goodhart's law) | `RewardHacking` | `LeanInterp/RewardHacking.lean` |
 

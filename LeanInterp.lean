@@ -3,6 +3,7 @@ import LeanInterp.CausalAbstraction
 import LeanInterp.CompositionalAbstraction
 import LeanInterp.ConstructiveAbstraction
 import LeanInterp.Wanderings
+import LeanInterp.Homogenization
 import LeanInterp.AbstractionNetworks
 import LeanInterp.TextMagnitude
 import LeanInterp.Bridges
