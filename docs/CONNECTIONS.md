@@ -127,7 +127,7 @@ average of scores, so it meets the language model, the Gibbs policy and the samp
 | RL for language models, xeno-reproduction | Reweighting by `exp(β ∂)` is a Gibbs tilt. The mean stray reward rises with `β`. The deviance from the reoriented default need not. | `HomogenizationTilt.lean` |
 | RL for language models, mode collapse | KL-regularized RLHF homogenizes only as `β → 0`, and only when the behavior is constant on the reward's argmax set. Policy entropy need not fall monotonically in `β`. | `HomogenizationRLHF*.lean` |
 | Wanderings | The mean and max statistics of faithfulness residuals are the default behaviors of types `(1,1)` and `(∞,1)`. They agree exactly when the deviance is zero. | `HomogenizationWanderings.lean` |
-| Sampling theory | Eq. 9 is unbiased and Hoeffding gives `2n exp(-2 N ε²)` over `n` axes. A plug-in deviance is biased. | `HomogenizationEstimator.lean` |
+| Sampling theory | Eq. 9 is unbiased and Hoeffding gives `2n exp(-2 N ε²)` over `n` axes. A plug-in deviance is biased (`Homogenization/PlugIn.lean`). | `HomogenizationEstimator.lean` |
 
 ### Bayesian lenses
 

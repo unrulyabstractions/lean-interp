@@ -147,6 +147,7 @@ theorem gibbs_skew (β : ℝ) :
   funext i
   fin_cases i <;> simp [gibbsPolicy, partitionFunction, skewRef, Fin.sum_univ_two]
 
+/-- The skewed reference `(0.99, 0.01)` is a probability vector. -/
 theorem skewRef_isProbabilityVector : IsProbabilityVector skewRef :=
   ⟨fun i => by fin_cases i <;> norm_num [skewRef], by simp [skewRef, Fin.sum_univ_two]; norm_num⟩
 

@@ -48,6 +48,7 @@ noncomputable def tiltNorm (P r : Y → ℝ) (t : ℝ) : ℝ := ∑ y, P y * exp
 /-- The numerator of the tilted mean, `∑ P(y) r(y) exp(t r(y))`. -/
 noncomputable def tiltNum (P r : Y → ℝ) (t : ℝ) : ℝ := ∑ y, P y * r y * exp (t * r y)
 
+/-- The tilt written out: `P(y) exp(t r(y)) / Z(t)`. -/
 theorem tilt_eq (P r : Y → ℝ) (t : ℝ) (y : Y) :
     tilt P r t y = P y * exp (t * r y) / tiltNorm P r t := by
   have hr : ∀ y, r y / t⁻¹ = t * r y := fun y => by rw [div_inv_eq_mul, mul_comm]
@@ -144,6 +145,7 @@ theorem cross_term_eq (P r : Y → ℝ) (t₁ t₂ : ℝ) :
   rw [mul_comm (∑ y, P y * exp (t₂ * r y)), mul_comm (∑ y, P y * exp (t₁ * r y))]
   ring
 
+/-- The tilted mean is the numerator `∑ P r e^{t r}` divided by the normalizer. -/
 theorem tiltMean_eq (P r : Y → ℝ) (t : ℝ) :
     tiltMean P r t = tiltNum P r t / tiltNorm P r t := by
   simp only [tiltMean, tilt_eq, tiltNum]
@@ -272,20 +274,23 @@ section Counterexample
 noncomputable def baseTenth : PMF Bool :=
   (show IsProbabilityVector (fun y : Bool => if y then (1 / 10 : ℝ) else 9 / 10) from
     ⟨fun y => by cases y <;> norm_num, by simp; norm_num⟩).toPMF
-
+/-- The base model of the counterexample gives `true` probability `1/10` and `false` `9/10`. -/
 theorem baseTenth_toReal (y : Bool) :
     (baseTenth y).toReal = if y then 1 / 10 else 9 / 10 :=
   IsProbabilityVector.toPMF_toReal _ y
 
+/-- Both responses of the base model have positive probability. -/
 theorem baseTenth_ne_zero (y : Bool) : baseTenth y ≠ 0 := by
   intro h
   have := baseTenth_toReal y
   rw [h] at this
   cases y <;> norm_num at this
 
+/-- The default behavior of the base model on the even-split axis is `1/10`. -/
 theorem baseTenth_default : defaultBehavior baseTenth evenSplit 0 = 1 / 10 := by
   simp [defaultBehavior, expectation_eq_sum, baseTenth_toReal, evenSplit]
 
+/-- The deviance from the base default is `9/10` on `true` and `1/10` on `false`. -/
 theorem baseTenth_localDeviance (y : Bool) :
     localDeviance baseTenth evenSplit y = if y then 9 / 10 else 1 / 10 := by
   rw [localDeviance_binary _ _ evenSplit_binary, baseTenth_default]
@@ -294,6 +299,7 @@ theorem baseTenth_localDeviance (y : Bool) :
 /-- The tilt strength of the counterexample: `exp (4 t / 5) = 729`. -/
 noncomputable def strongTilt : ℝ := 5 / 4 * Real.log 729
 
+/-- The strong tilt has the factor `exp(4/5 t) = 729`. -/
 theorem exp_strongTilt : exp (4 / 5 * strongTilt) = 729 := by
   have : 4 / 5 * strongTilt = Real.log 729 := by unfold strongTilt; ring
   rw [this, exp_log (by norm_num)]
@@ -311,6 +317,7 @@ theorem tilt_true_baseTenth :
   field_simp
   norm_num
 
+/-- Under the strong tilt the response `false` keeps probability `1/82`. -/
 theorem tilt_false_baseTenth :
     tilt (fun y => (baseTenth y).toReal) (localDeviance baseTenth evenSplit) strongTilt false =
       1 / 82 := by

@@ -134,9 +134,11 @@ namespace FigB14
 
 noncomputable section
 
-/-- The score of a healthy, toxic and gibberish trajectory. -/
+/-- The score vector of a healthy trajectory. -/
 def healthy : Fin 3 → ℝ := ![1, 0, 0]
+/-- The score vector of a toxic trajectory. -/
 def toxic : Fin 3 → ℝ := ![0, 1, 0]
+/-- The score vector of a gibberish trajectory. -/
 def gibberish : Fin 3 → ℝ := ![0, 0, 1]
 
 /-- Default behavior at the prefix "don't block": next tokens `him` (`0.7`, toxic), `your

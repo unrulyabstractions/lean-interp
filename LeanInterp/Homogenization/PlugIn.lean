@@ -37,6 +37,7 @@ open Finset
 /-- The weights of a coin that shows `1` with probability `μ`. -/
 def bernoulliWeights (μ : ℝ) (b : Bool) : ℝ := if b then μ else 1 - μ
 
+/-- The Bernoulli weights form a probability vector when `0 ≤ μ ≤ 1`. -/
 theorem bernoulliWeights_isProbabilityVector {μ : ℝ} (h0 : 0 ≤ μ) (h1 : μ ≤ 1) :
     IsProbabilityVector (bernoulliWeights μ) :=
   ⟨fun b => by cases b <;> simp [bernoulliWeights, h0, h1], by

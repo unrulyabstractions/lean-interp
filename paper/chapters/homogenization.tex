@@ -600,7 +600,7 @@ For every $\beta>0$ and every reward, $\E[\dev]=0$ under $\pi^*_\beta$ exactly w
 
 So KL-regularized RLHF homogenizes in the limit $\beta\to0$, and only along axes that the reward fixes.
 At a positive $\beta$ the policy keeps the full support of the reference.
-The paper's Section~8 reading of mode collapse as a loss of policy entropy needs care.
+Mode collapse is often read as a loss of policy entropy, and this reading needs care.
 \begin{counterexample}[Entropy need not fall as $\beta$ falls]
 Take the reference $(0.99,0.01)$ and the reward $(0,1)$.
 At $\beta_0=1/\ln 99$ the policy is $(\tfrac12,\tfrac12)$, with entropy $\ln2$.

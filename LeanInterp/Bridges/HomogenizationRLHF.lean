@@ -84,6 +84,7 @@ theorem tendsto_exp_shifted {r : Y → ℝ} {M : ℝ} (hM : ∀ y, r y ≤ M) (y
     have h2 := Real.tendsto_exp_atBot.comp h1
     simpa [h, div_eq_mul_inv, Function.comp_def] using h2
 
+/-- The argmax set has positive reference mass when the reference is positive and the set is nonempty. -/
 theorem argmaxMass_pos {ref : Y → ℝ} (hpos : ∀ y, 0 < ref y) {r : Y → ℝ} {M : ℝ}
     (hA : ∃ y, r y = M) : 0 < argmaxMass ref r M := by
   obtain ⟨y0, hy0⟩ := hA
@@ -123,6 +124,7 @@ theorem sum_argmaxCond {ref : Y → ℝ} (hpos : ∀ y, 0 < ref y) {r : Y → �
   rw [← sum_div]
   exact div_self (argmaxMass_pos hpos hA).ne'
 
+/-- The conditioned reference is nonnegative. -/
 theorem argmaxCond_nonneg {ref : Y → ℝ} (hpos : ∀ y, 0 < ref y) {r : Y → ℝ} {M : ℝ}
     (hA : ∃ y, r y = M) (y : Y) : 0 ≤ argmaxCond ref r M y := by
   unfold argmaxCond
@@ -130,10 +132,12 @@ theorem argmaxCond_nonneg {ref : Y → ℝ} (hpos : ∀ y, 0 < ref y) {r : Y →
   split_ifs
   exacts [(hpos y).le, le_rfl]
 
+/-- The conditioned reference gives no mass to a response outside the argmax set. -/
 theorem argmaxCond_eq_zero {ref r : Y → ℝ} {M : ℝ} {y : Y} (h : r y ≠ M) :
     argmaxCond ref r M y = 0 := by
   simp [argmaxCond, h]
 
+/-- The conditioned reference gives positive mass to each response of the argmax set. -/
 theorem argmaxCond_pos {ref : Y → ℝ} (hpos : ∀ y, 0 < ref y) {r : Y → ℝ} {M : ℝ}
     (hA : ∃ y, r y = M) {y : Y} (h : r y = M) : 0 < argmaxCond ref r M y := by
   simp only [argmaxCond, h, ite_true]
@@ -151,6 +155,7 @@ noncomputable def gibbsPMF {ref : Y → ℝ} (href : IsProbabilityVector ref)
     (hpos : ∀ y, 0 < ref y) (r : Y → ℝ) (β : ℝ) : PMF Y :=
   (gibbsPolicy_isProbabilityVector r β href hpos).toPMF
 
+/-- An expectation under the Gibbs `PMF` is the sum against the Gibbs policy. -/
 theorem expectation_gibbsPMF {ref : Y → ℝ} (href : IsProbabilityVector ref)
     (hpos : ∀ y, 0 < ref y) (r : Y → ℝ) (β : ℝ) (f : Y → ℝ) :
     expectation (gibbsPMF href hpos r β) f = ∑ y, gibbsPolicy ref r β y * f y := by

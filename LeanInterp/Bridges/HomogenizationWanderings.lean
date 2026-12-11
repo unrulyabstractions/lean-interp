@@ -120,6 +120,7 @@ end General
 
 variable {Arm : Type*} [Fintype Arm] [Nonempty Arm]
 
+/-- Every arm has positive probability under the uniform distribution. -/
 private theorem uniform_support (a : Arm) : uniformResponses Arm a ≠ 0 := by
   intro h
   have h1 := IsProbabilityVector.toPMF_toReal

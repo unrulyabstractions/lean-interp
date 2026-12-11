@@ -36,7 +36,7 @@ Every file builds with no `sorry` and no new axiom.
 | `E[∂] = 0` iff every response scores the default | `expectedDeviance_eq_zero_iff` | `Deviance.lean` | proved |
 | Behavior profile, `⟨B̄⟩ = norm(⟨B⟩)` | `profile`, `profile_isProbabilityVector` | `Profile.lean` | defined, proved |
 | Eq. 12, profile entropy; `exp H` as effective number of axes | `profileEntropy`, `effectiveAxes` | `Profile.lean` | defined |
-| "`exp H` lies between 1 and the number of axes" | `one_le_effectiveAxes`, `effectiveAxes_le` | `Profile.lean` | proved, for a nonnegative default with positive total |
+| `exp H` lies between 1 and the number of axes (Section 5) | `one_le_effectiveAxes`, `effectiveAxes_le` | `Profile.lean` | proved, for a nonnegative default with positive total |
 | "the uniform profile is the most balanced" | `effectiveAxes_uniform` | `Profile.lean` | proved (`exp H = n`) |
 | "one effective operating axis" | `profileEntropy_single_axis` | `Profile.lean` | proved (`H = 0`) |
 | Eq. 12 needs the normalized profile (remark) | `unnormalized_entropy_exceeds_axes` | `Profile.lean` | counterexample to the raw reading; not an error of the paper |
@@ -51,7 +51,7 @@ Every file builds with no `sorry` and no new axiom.
 | Nurse trunk satisfies the hypotheses of the entropy bounds | `nurseTrunk_effectiveAxes_bounds` | `Examples.lean` | sanity check |
 | Appendix B.3.3, consistency `⟨B_K⟩ = 1` when `E[∂_K] → 0` | `expectedDeviance_eq_zero_of_default_eq_one`, `zero_deviance_not_consistent` | `AppendixB.lean` | proved; converse is a counterexample (gap 7) |
 | Appendix B.7.5, default far from every sample splits the samples | `exists_samples_on_both_sides` | `AppendixB.lean` | proved on one axis |
-| Eqs. B.11 to B.13, escort power mean; `(1,1)` is the mean, `(1,0)` the average | `escortMean`, `escortMean_one_one`, `escortMean_one_zero` | `Escort.lean` | defined, proved |
+| Eqs. B.11 to B.13, escort power mean; `(1,1)` is the mean, `(1,0)` the average over all of `Y`, with `0^0 = 1` so zero-probability responses count | `escortMean`, `escortMean_one_one`, `escortMean_one_zero` | `Escort.lean` | defined, proved |
 | `r → ∞` gives the mode; `q → ∞` gives the maximum | `tendsto_escortMean_one_atTop`, `tendsto_powerMean_atTop` | `Escort.lean` | proved for a unique mode, resp. a maximizer on the support |
 | Non-unique mode; `q → -∞` with `r = ∞`; Rényi deviance (Eqs. B.14 to B.17) | none | none | stated, open |
 | Plug-in deviance is biased (gap 6) | `plugInDeviance_expectation`, `plugIn_biased`, `plugIn_fair_coin` | `PlugIn.lean` | proved for a binary axis and `N = 2`: half of the true value; general `N` open |
@@ -94,7 +94,7 @@ estimator, through `ExternalSLT`).
    Reading: Eq. 12 and `exp H` apply to `profile`, and only when `∑ᵢ ⟨Bᵢ⟩ > 0`. The raw default is
    not a distribution: `unnormalized_entropy_exceeds_axes` shows `exp` of its entropy can exceed `n`.
 2. **`exp H` and Table A.1.** We recomputed `H` and `e^H` from the printed default behaviors of
-   16 rows of Table A.1 (a script, not Lean). All agree to the printed precision. UNVERIFIED in Lean.
+   all 25 rows of Table A.1 (a script, not Lean; the verifier re-ran it). All agree to the printed precision. UNVERIFIED in Lean.
 3. **Eq. 16 is implied by Eq. 15.** The deviance lies in `[0,1]`, so `Var[∂] ≤ E[∂](1 - E[∂])`.
    If `E[∂] → 0` then `Var[∂] → 0`. The sentence "homogenization is the joint fall of `E[∂]` and
    `Var[∂]`" is then redundant in the limit. It stays informative for finite values: the pair is
@@ -109,16 +109,16 @@ estimator, through `ExternalSLT`).
    to the values `{0, 1}` and use closed inequalities.
 6. **Estimating the deviance (Section 4.2.2).** "The expected deviance and its variance are
    estimated analogously over the same `N` trajectories" is ambiguous. A plug-in estimate measures
-   deviance from the sample mean, not from `⟨B⟩`. See the estimator bridge for its bias.
+   deviance from the sample mean, not from `⟨B⟩`. The bias is proved in `PlugIn.lean`.
 7. **Consistency in the limit (B.3.3).** "`⟨B_K⟩ = 1` when `E[∂_K] → 0`" reads as an implication
    from the second to the first, which is false (`zero_deviance_not_consistent`). Reading:
    consistency is `⟨B_K⟩ = 1`, and it implies `E[∂_K] = 0`.
 8. **Which deviance rises under reweighting (A.7, A.8, Table A.1).** The stray reward `r_χ` is
    measured from the base default, and its mean rises with `β` (theorem). The column `E[∂]` of
    Table A.1 is measured from each row's reoriented default and can fall. The paper reports the
-   turn-over itself. Reading: Appendix A's "increases expected deviance" means the stray reward.
+   turn-over itself. Reading: Appendix A's intent that reweighting increases deviance holds for the stray reward.
 9. **Mode collapse and RLHF (Section 8).** Homogenization symptoms follow from KL-regularized
-   RLHF only as `β → 0` and only when `B` is constant on the reward's argmax set. Policy entropy
+   RLHF only as `β → 0` and only when `B` is constant on the reward's argmax set (for Eqs. 15 and 16). Eq. 14 needs the limiting default to have one nonzero axis, and with one axis it holds at every `β`. Policy entropy
    need not fall monotonically (counterexample).
 10. **Estimator rate.** "The `1/√N` rate" holds per axis. We prove the explicit width
    `√(ln(2n/δ)/(2N))` over `n` axes.

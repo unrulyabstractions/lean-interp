@@ -51,6 +51,7 @@ noncomputable def evenSplit : BehaviorCharacterization Bool 1 where
   score y _ := if y then 1 else 0
   score_mem y _ := by cases y <;> norm_num
 
+/-- The default behavior of the four-mode distribution is `1/2`. -/
 theorem fourMode_default : defaultBehavior (uniformResponses (Fin 4)) fourMode 0 = 1 / 2 := by
   simp only [defaultBehavior, expectation_uniformResponses, fourMode, Fin.sum_univ_four]
   norm_num
@@ -71,8 +72,10 @@ theorem fourMode_devianceVariance :
   simp only [fourMode, Fin.sum_univ_four]
   norm_num
 
+/-- The even split is a binary axis. -/
 theorem evenSplit_binary : IsBinaryAxis evenSplit := fun y => by cases y <;> simp [evenSplit]
 
+/-- The default behavior of the even split is `1/2`. -/
 theorem evenSplit_default : defaultBehavior (uniformResponses Bool) evenSplit 0 = 1 / 2 := by
   simp [defaultBehavior, expectation_uniformResponses, evenSplit]
 
