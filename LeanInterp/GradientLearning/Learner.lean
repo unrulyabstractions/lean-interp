@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Learners (Fong, Spivak and Tuyéras, Section II)
+# Learners (Fong, Spivak and Tuyéras, *Backprop as Functor*, Section II)
 
 A **learner** from `A` to `B` is a supervised learning algorithm that learns functions `A → B`.
 It consists of a space of parameters `P`, an *implementation* that turns a parameter into a
@@ -41,7 +41,8 @@ structure Learner (A B : Type u) where
   sent to the learner upstream. -/
   request : Param → A → B → A
 
-/-- A product of one-point sets is a one-point set. -/
+/-- A product of one-point sets is a one-point set. It is used in `LearnCategory.lean` to show
+that the unit learner has one parameter, up to equivalence. -/
 instance uniqueProd {α β : Type u} [Unique α] [Unique β] : Unique (α × β) where
   default := (default, default)
   uniq _ := Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
@@ -94,9 +95,11 @@ def Equiv (L M : Learner A B) : Prop :=
     (∀ p a b, M.update (f p) a b = f (L.update p a b)) ∧
     ∀ p a b, M.request (f p) a b = L.request p a b
 
+/-- Every learner is equivalent to itself, by the identity bijection. -/
 theorem Equiv.refl (L : Learner A B) : L.Equiv L :=
   ⟨_root_.Equiv.refl _, fun _ _ ↦ rfl, fun _ _ _ ↦ rfl, fun _ _ _ ↦ rfl⟩
 
+/-- Equivalence of learners is symmetric: invert the bijection of parameters. -/
 theorem Equiv.symm {L M : Learner A B} (h : L.Equiv M) : M.Equiv L := by
   obtain ⟨f, hI, hU, hr⟩ := h
   refine ⟨f.symm, fun p a ↦ ?_, fun p a b ↦ ?_, fun p a b ↦ ?_⟩
@@ -105,6 +108,7 @@ theorem Equiv.symm {L M : Learner A B} (h : L.Equiv M) : M.Equiv L := by
     simpa using (hU (f.symm p) a b).symm
   · simpa using (hr (f.symm p) a b).symm
 
+/-- Equivalence of learners is transitive: compose the bijections of parameters. -/
 theorem Equiv.trans {L M N : Learner A B} (h₁ : L.Equiv M) (h₂ : M.Equiv N) : L.Equiv N := by
   obtain ⟨f, hI, hU, hr⟩ := h₁
   obtain ⟨g, hI', hU', hr'⟩ := h₂

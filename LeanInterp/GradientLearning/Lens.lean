@@ -85,13 +85,18 @@ instance instCategory : Category (Lens C) where
 @[ext] theorem hom_ext {X Y : Lens C} {f g : X ⟶ Y} (h₁ : f.get = g.get) (h₂ : f.put = g.put) :
     f = g := Hom.ext h₁ h₂
 
+/-- The forward part of the identity lens is the identity. -/
 @[simp] theorem id_get (X : Lens C) : (𝟙 X : X ⟶ X).get = 𝟙 _ := rfl
 
+/-- The backward part of the identity lens forgets the forward input and returns the cotangent. -/
 @[simp] theorem id_put (X : Lens C) : (𝟙 X : X ⟶ X).put = snd _ _ := rfl
 
+/-- The forward part of a composite is the composite of the forward parts. -/
 @[simp] theorem comp_get {X Y Z : Lens C} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).get = f.get ≫ g.get := rfl
 
+/-- The backward part of a composite (Cruttwell et al., Definition 2.4): run the first lens
+forward, apply the second lens's backward part, then the first lens's. -/
 theorem comp_put {X Y Z : Lens C} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).put = lift (fst _ _) (lift (fst _ _ ≫ f.get) (snd _ _) ≫ g.put) ≫ f.put := rfl
 

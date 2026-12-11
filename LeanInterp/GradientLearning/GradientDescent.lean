@@ -22,7 +22,7 @@ total error at its output.
 
 * `ParaMap.learner`: the learner of a parametrised function.
 * `ParaMap.learner_comp`: composition is preserved (Theorem III.2, the heart of the paper).
-* `ParaMap.learner_id`: identities are preserved.
+* `ParaMap.update_comp`, `ParaMap.request_comp`: the two components of a composite learner.
 -/
 
 namespace LeanInterp.GradientLearning
@@ -41,11 +41,13 @@ noncomputable abbrev learner (e : ErrorFn) (ε : ℝ) (I : ParaMap A B) : Learne
   update := fun p a b ↦ p - ε • gradient (fun p' ↦ e.err B (I.eval p' a) b) p
   request := fun p a b ↦ e.target A a (gradient (fun a' ↦ e.err B (I.eval p a') b) a)
 
+/-- For a fixed input `a`, the output is differentiable in the parameter. -/
 theorem eval_differentiable_left (I : ParaMap A B) (a : A) :
     Differentiable ℝ (fun p ↦ I.eval p a) := fun p ↦
   (I.eval_smooth.differentiable (by simp)).differentiableAt.comp p
     ((differentiableAt_id.prodMk (differentiableAt_const a)))
 
+/-- For a fixed parameter `p`, the output is differentiable in the input. -/
 theorem eval_differentiable_right (I : ParaMap A B) (p : I.Param) :
     Differentiable ℝ (fun a ↦ I.eval p a) := fun a ↦
   (I.eval_smooth.differentiable (by simp)).differentiableAt.comp a
