@@ -14,7 +14,7 @@ categorical notions then say the following.
 * A Lyapunov morphism is a function `V : E → ℝ≥0` squeezed between `α(‖x‖)` and `ᾱ(‖x‖)`
   with `V (F x) ≤ V x`. This is the textbook condition `∇V ≤ 0`.
 
-`isStable_iff_exists_lyapunov` is Proposition 2 with the squeeze condition that Paper I's
+`discreteStable_iff_exists_lyapunov` is Proposition 2 with the squeeze condition that Paper I's
 Definition 8 uses. `eps_delta_of_stable` is Lemma 5. Plain positivity (`V ≥ 0`, `V = 0` only
 at `x*`) is not enough; see `Errata.lean`.
 
@@ -22,9 +22,9 @@ Main declarations:
 
 * `discreteFlow`: the flow of `F`.
 * `DiscreteStable`, `DiscreteLyapunov`: the pointwise form of stability and of Lyapunov morphisms.
-* `isStable_iff_discreteStable`, `lyapunovMorphism_iff`: categorical and pointwise agree.
+* `discrete_isStable_iff`, `discrete_lyapunov_iff`: categorical and pointwise agree.
 * `eps_delta_of_stable`: Lemma 5.
-* `isStable_iff_exists_lyapunov`: Proposition 2.
+* `discreteStable_iff_exists_lyapunov`: Proposition 2.
 -/
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory NNReal
