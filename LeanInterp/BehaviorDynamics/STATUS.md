@@ -160,7 +160,7 @@ Hypotheses as named in each theorem: full support `0 < P y` everywhere; for the 
 | **Result 3, Gini-Simpson.** `E[GS(M_{t+1}) \| F_t] = GS(M_t) - E[‖M_{t+1}-M_t‖² \| F_t]`; unconditional form | `condExp_giniSimpson_step`; unconditional form is `expected_giniSimpson_fall` (`ForkLocalization.lean`) | proved |
 | Result 3, binary deviance: fall is `2 E[(ΔM)² \| F_t]` | `condExp_binaryAxisDeviance_step` | proved |
 | **Result 3, Shannon.** `E[H(M_{t+1}) \| F_t] = H(M_t) - E[KL(M_{t+1} ‖ M_t) \| F_t]` for `M ≥ 0`; unconditional form | `condExp_shannonEntropy_step`, `expected_shannon_fall` | proved (mutual-information reading not formalized) |
-| Gini-Simpson falls sum to `n E[∂²]` (link to `deviance_budget`, Eq. B.32); one-hot: to `GS(⟨B⟩(x_0))` | `giniSimpson_fall_budget`; one-hot form is `pull_giniSimpson_budget_oneHot` (`ForkLocalization.lean`) | proved (`n > 0` for the first) |
+| Gini-Simpson falls sum to `n E[∂²]` (link to `deviance_budget`, Eq. B.32); one-hot: to `GS(⟨B⟩(x_0))` | `giniSimpson_fall_budget`; one-hot form from `pull_giniSimpson_budget_oneHot` with `expected_giniSimpson_fall` (`ForkLocalization.lean`) | proved (`n > 0` for the first) |
 | Shannon falls sum to `H(⟨B⟩(x_0))` (link to `entropy_budget`, Eq. B.33), one-hot | `shannon_fall_budget` | proved |
 | **Result 4.** Expected fall at step `t` is zero iff `M_{t+1} = M_t` on the whole cell (no fork), Gini-Simpson and Shannon | `giniSimpson_fall_eq_zero_iff`, `shannon_fall_eq_zero_iff`, `condExp_sum_sq_step_eq_zero_iff` | proved |
 | Example: two fair flips, `b` = both heads: expected Gini-Simpson `3/8`, `1/4`, `0`, strictly falling; one path rises from `3/8` to `1/2` | `twoFlips_expected_giniSimpson`, `twoFlips_giniSimpson_strict`, `twoFlips_giniSimpson_rises_on_heads` | proved |

@@ -338,7 +338,7 @@ theorem condExp_mul_log_div_step {X : ℕ → Ω → ℝ} (hX : IsMartingale F P
 a vector martingale with nonnegative coordinates and full support,
 `E[H(M_{t+1}) | F_t] = H(M_t) - E[KL(M_{t+1} ‖ M_t) | F_t]`. No normalization is needed. For
 vectors that do not sum to `1`, `klDiv` can be negative pointwise. Its conditional expectation
-here is nonnegative by `condExp_klDiv_eq_klTerm`. -/
+here is nonnegative by `condExp_klDiv_eq_klTerm` and `klTerm_nonneg_and_eq_zero_iff`. -/
 theorem condExp_shannonEntropy_step (hM : ∀ i, IsMartingale F P fun t y => M t y i)
     (hP : ∀ y, 0 < P y) (hM0 : ∀ t y i, 0 ≤ M t y i) (t : ℕ) (y : Ω) :
     F.condExp P (fun z => shannonEntropy (M (t + 1) z)) t y

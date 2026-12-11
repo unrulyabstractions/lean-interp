@@ -457,6 +457,7 @@ If also $M_t\ge 0$, then
 \[
   H(M_t)-\E_t\bigl[H(M_{t+1})\bigr]=\E_t\bigl[\KL{M_{t+1}}{M_t}\bigr].
 \]
+The binary deviance of axis $i$ falls by $2\,\E_t\bigl[(M^i_{t+1}-M^i_t)^2\bigr]$.
 Each fall is zero exactly when $M_{t+1}=M_t$ on every text that shares the prefix.
 \lean{LeanInterp.BehaviorDynamics.condExp_giniSimpson_step}
 \lean{LeanInterp.BehaviorDynamics.condExp_shannonEntropy_step}
@@ -470,7 +471,6 @@ The same step applies to $\ln M_t$ in the Shannon case.
 The KL divergence splits into terms $b\,\mathrm{kl}(a/b)$ and the differences $a-b$.
 The differences average to zero, and each term vanishes only at $a=b$.
 A step with zero expected fall is a step at which the text does not fork.
-The binary deviance falls by twice the expected squared step of its axis.
 Summed over texts, the Gini-Simpson identity is the one-step budget of \cref{sec:bd-fork-loss}.
 
 \begin{corollary}[The falls recover the budgets]\label{cor:bd-budgets}
@@ -478,6 +478,7 @@ Let $P$ be a probability vector, let every text share the prompt at time $0$, an
 The Gini-Simpson falls sum to $n\,\E\bigl[\partial(y\mid x_0)^2\bigr]$, the deviance budget of Homogenization (Appendix B.9.2).
 Under a one-hot characterization, the Gini-Simpson falls sum to $\mathrm{GS}(\langle B\rangle(x_0))$ and the Shannon falls sum to $H(\langle B\rangle(x_0))$, the entropy budget.
 \lean{LeanInterp.BehaviorDynamics.giniSimpson_fall_budget}
+\lean{LeanInterp.BehaviorDynamics.expected_giniSimpson_fall}
 \lean{LeanInterp.BehaviorDynamics.pull_giniSimpson_budget_oneHot}
 \lean{LeanInterp.BehaviorDynamics.shannon_fall_budget}
 \end{corollary}
@@ -508,7 +509,7 @@ $\mathrm{GS}(M_t)$ on the text $HH$ & $3/8$ & $1/2$ & $0$ \\
 
 \begin{example}[The profile entropy needs one-hot axes]\label{ex:bd-profile-counter}
 The \textbf{behavior profile} divides the pull by its sum over axes.
-This normalization breaks the martingale property.
+Normalizing the pull can raise the expected entropy.
 Take two fair flips and a characterization that scores a first head $(1,0)$ and a first tail $(\tfrac1{14},\tfrac1{14})$.
 At time $0$ the profile is $(\tfrac{15}{16},\tfrac1{16})$, with entropy below $\tfrac12\ln 2$.
 After the first flip the profile entropy is $0$ or $\ln 2$, with expectation $\tfrac12\ln 2$.

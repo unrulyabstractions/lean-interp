@@ -14,8 +14,7 @@ characterization "both heads" against "not both heads" (`bothHeadsAxes`).
 * `concave_hypotheses_nondegenerate`: every hypothesis of `concave_isSupermartingale` holds here
   for Shannon entropy, and the pull moves.
 * `profileEntropy_not_supermartingale`: **a counterexample.** Without a one-hot
-  characterization the entropy of the behavior profile can rise in expectation. Normalizing the
-  pull destroys the martingale property.
+  characterization the entropy of the behavior profile can rise in expectation.
 -/
 
 namespace LeanInterp.BehaviorDynamics
@@ -191,7 +190,7 @@ theorem firstFlip_profileEntropy_end (y : TwoFlips) :
 Take two fair flips and `firstFlipAxes`. All standing hypotheses hold: full support, one prompt,
 scores fixed at time `1`. The characterization is not one-hot. The profile entropy starts below
 `ln 2 / 2` and has expectation `ln 2 / 2` after the first flip, so it rises in expectation. The
-pull is a martingale, but its normalization is not. -/
+pull is a martingale, but normalizing it can raise the expected entropy. -/
 theorem profileEntropy_not_supermartingale :
     ¬ IsOneHot firstFlipAxes ∧
       ¬ IsSupermartingale twoFlipsFiltration (fun _ => 1 / 4) fun t y =>
