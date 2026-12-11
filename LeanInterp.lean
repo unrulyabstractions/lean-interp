@@ -10,6 +10,7 @@ import LeanInterp.EnrichedLanguage
 import LeanInterp.Bridges
 import LeanInterp.RLForLLM
 import LeanInterp.RewardHacking
+import LeanInterp.Hallucination
 import LeanInterp.External
 import LeanInterp.ValueIterationOptics
 import LeanInterp.BayesianLenses

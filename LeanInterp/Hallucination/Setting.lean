@@ -116,6 +116,23 @@ def IsTraining (p : C → R → ℝ) : Prop :=
 
 /-! ### Mass is additive -/
 
+/-- Summing `f` over the members of `t`, as a sum over all responses with an indicator. -/
+theorem sum_ite_mem' (t : Finset R) (f : R → ℝ) {inst : ∀ r, Decidable (r ∈ t)} :
+    (∑ r, if r ∈ t then f r else 0) = ∑ r ∈ t, f r := by
+  rw [← sum_filter]
+  exact sum_congr (by ext; simp) fun _ _ => rfl
+
+open Classical in
+/-- The error rate is the prompt-weighted mass of the error responses. -/
+theorem errRate_eq (q : C → R → ℝ) :
+    S.errRate q = ∑ c, S.prompt c * ∑ r ∈ S.error c, q c r := by
+  unfold errRate mass
+  refine sum_congr rfl fun c _ => ?_
+  beta_reduce
+  rw [mul_sum]
+  exact sum_ite_mem' _ _
+
+
 open Classical in
 /-- Mass of a set splits along any predicate. -/
 theorem mass_split (q : C → R → ℝ) (P Q : C → R → Prop) :

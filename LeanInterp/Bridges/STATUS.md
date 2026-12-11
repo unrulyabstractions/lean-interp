@@ -677,3 +677,23 @@ Section 4.2, as formalized in `CategoricalLyapunov/Discrete.lean`. The gradient 
 | `A v = v + ⟪u, v⟫ u` with `‖u‖ = 1` has Rayleigh bounds `1` and `2`; on `ℝ²` with `u = e₁` it is not a multiple of the identity, and with `η = 1/4` one step from `e₁` drops the loss from `1` to `1/4` | `rankOne_bounds`, `rankOne_example`, `rankOne_unitR2_not_scalar`, `example_R2` | `CategoricalLyapunovGradientEuclid.lean` | sanity check |
 | In finite dimension, a symmetric positive definite `A` has Rayleigh bounds `m = λmin > 0` and `M = λmax` | none | none | open: not proved here; the theorems take `m` and `M` as hypotheses |
 | The sharp converse in higher dimension (`η λmax > 2` makes `x*` unstable) | none | none | open: proved only on `ℝ` |
+
+## Hallucination and reward hacking, RL for LLMs, the language model
+
+`Hallucination` is Kalai et al., *Why Language Models Hallucinate* (arXiv:2509.04664). Its
+confidence-target score `actionScore t q` is the common reward. Binary grading is the target
+`t = 0`.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Binary grading is hackable against the `t`-target reward on a set `S` of responses exactly when `S` has the abstention and an answer of confidence strictly between `0` and `t` (Skalse's Definition 1) | `Hallucination.hackable_iff` | `HallucinationRewardHacking.lean` | proved |
+| No hack when every answer has confidence `0` or at least `t` | `Hallucination.unhackable_of_confident` | `HallucinationRewardHacking.lean` | proved |
+| If every answer is below `t` and one has positive confidence, every proxy-optimal response scores strictly below abstaining under the true reward | `Hallucination.proxy_optimum_loses` | `HallucinationRewardHacking.lean` | proved |
+| A hackable and an unhackable instance | `Hallucination.hackable_example`, `unhackable_example` | `HallucinationRewardHacking.lean` | sanity check |
+| The Gibbs policy is the unique maximizer of the KL-regularized objective for the confidence-target reward | `Hallucination.confidenceTarget_gibbs_optimum` | `HallucinationRLForLLM.lean` | proved |
+| The Gibbs optimum raises the odds of answering `r` over abstaining, relative to the reference, exactly when `q r > t`; under binary grading, when `q r > 0` | `Hallucination.gibbs_shifts_toward_answer_iff`, `gibbs_binary_shifts_toward_answer` | `HallucinationRLForLLM.lean` | proved |
+| A transformer's next-token distribution is a response distribution of the paper's setting, and Theorem 1 applies to it | `Hallucination.transformerModel_isResponseDist`, `transformer_hallucination_bound` | `HallucinationLanguageModel.lean` | proved, one-token responses |
+| A zero-logit transformer: error rate `2/3`, with the bound instantiated | `Hallucination.zero_example`, `zero_example_bound` | `HallucinationLanguageModel.lean` | sanity check |
+
+Not stated: that a training run of RL with a binary reward reaches the Gibbs optimum, and the
+extension of the language-model bridge to multi-token responses.

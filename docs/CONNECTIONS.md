@@ -29,6 +29,7 @@ graph LR
   VIO["ValueIterationOptics"]
   RH["RewardHacking"]
   HO["Homogenization<br/>(Rios-Sialer)"]
+  HA["Hallucination<br/>(Kalai et al.)"]
   GL["GradientLearning<br/>(Fong et al., Cruttwell et al.)"]
   CC["CategoricalCybernetics<br/>(Capucci et al.)"]
   EX["External libraries<br/>(AI4SLT, RL theory, TorchLean)"]
@@ -54,6 +55,9 @@ graph LR
   RL --- |RewardHackingOccupancy| RH
   RH --- |Everitt diagrams| G
   LM --- |GradientLearningTransformer| GL
+  HA --- |HallucinationRewardHacking| RH
+  HA --- |HallucinationRLForLLM| RL
+  HA --- |HallucinationLanguageModel| LM
   EX --- |ExternalSLT| G
   HO --- |HomogenizationGeneration, Magnitude| BV
   HO --- |HomogenizationTilt, RLHF*| RL
@@ -118,6 +122,9 @@ stream, and a softmax readout.
 | Bridge | Headline | File |
 |---|---|---|
 | Language model as a policy | A language model is a policy in a text MDP. Its trajectory law is Proposition 2.9 of Bradley and Vigneaux. The value of the reward `1[text = y]` is `π(y \| x)`. KL-regularized RLHF has the Gibbs optimum. | `LLMPolicy*.lean` |
+| Hallucination, reward hacking | Binary grading is hackable, in Skalse's sense, against the confidence-target reward exactly when the policy set holds the abstention and an answer of confidence strictly between `0` and the target. Optimizing the proxy then scores below abstaining. | `HallucinationRewardHacking.lean` |
+| Hallucination, RL for LLMs | The KL-regularized optimum under the confidence-target reward is the Gibbs policy. It answers more than the reference exactly when confidence exceeds the target. Under binary grading it does so for every positive confidence. | `HallucinationRLForLLM.lean` |
+| Hallucination, language model | A transformer's next-token distribution is a base model of Kalai et al. Theorem 1 applies to it. | `HallucinationLanguageModel.lean` |
 | Occupancy measures | The normalized occupancy measure of the shared MDP is a distribution, so Laidlaw et al.'s Theorem 5.1 applies to finite MDPs. | `RewardHackingOccupancy.lean` |
 | Statistical learning theory | Interchange intervention accuracy estimated from `n` samples is within `ε` of the truth except with probability `2 exp(-2 n ε²)`. | `ExternalSLT.lean` |
 | Stochastic approximation | Robbins-Siegmund convergence under Robbins-Monro step sizes, ported from Zhang's library. | `ExternalRLTheory.lean` |

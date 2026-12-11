@@ -42,8 +42,8 @@ def sample : Sample (Fin 3) (Fin 3) 3 := ![(0, some 0), (0, some 0), (1, some 1)
 
 /-- The sample only contains correct answers. -/
 theorem sample_consistent : Consistent key sample := by
-  intro i c x h
-  fin_cases i <;> simp [sample] at h <;> obtain ⟨rfl, rfl⟩ := h <;> rfl
+  unfold Consistent key sample
+  decide
 
 /-- Prompt `0` is answered twice, prompt `1` once, and prompt `2` never. -/
 theorem answerCount_sample :

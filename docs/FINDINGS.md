@@ -34,6 +34,16 @@ The table gives one Lean name per finding. The STATUS section gives the full lis
 | Rios-Sialer (Wanderings) | Eight gaps and ambiguities, each with a proposed precise reading. | see STATUS | [Gaps](../LeanInterp/Wanderings/STATUS.md#gaps-and-ambiguities-found-while-formalizing) |
 | RL for LLMs (standard theory) | Dividing GRPO advantages by the group standard deviation biases the gradient, beyond a rescaling. Shown for groups of two. | `stdGrpo_not_proportional` | [STATUS](../LeanInterp/RLForLLM/STATUS.md) |
 
+## Hallucination
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Kalai et al. | Section 4.2 lists "`t = 0.75` (penalty 2)". The formula `t/(1 - t)` gives penalty 3. Penalty 2 is `t = 2/3`. A misprint. | `penalty_three_quarters`, `penalty_two_thirds` | [Errors](../LeanInterp/Hallucination/STATUS.md#errors-and-misprints-in-the-paper) |
+| Kalai et al. | The sentence on behavioral calibration says `IDK` is optimal where correctness probability is greater than the target. It is optimal where it is at most the target. A misprint. | `idk_not_optimal_above_target` | [Errors](../LeanInterp/Hallucination/STATUS.md#errors-and-misprints-in-the-paper) |
+
+Theorem 1, Theorems 3 and 4, Corollary 2 and Observation 1 were checked and stand. Theorem 1 also
+holds without the hypothesis `p(V) = 1` (`theorem1_general`).
+
 ## Reward hacking
 
 Both claims were checked against each paper's full hypotheses and stand. Each counterexample is
