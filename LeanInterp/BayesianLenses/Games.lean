@@ -60,7 +60,8 @@ one. -/
 def posteriorLoss (c : X ⟶ Y) (π : PMF X) (b : Y ⟶ X) (y : Y) : ℝ :=
   klDiv (probVector (bayesInverse c π y)) (probVector (b y))
 
-/-- **The relative-entropy loss of an approximate inversion** (thesis, Section 5.3.3.1). It is the
+/-- **The relative-entropy loss of an approximate inversion** (variant of thesis
+Section 5.3.3.1, reverse KL). It is the
 average, over observations `y` drawn from `c ∘ π`, of the KL divergence from the exact posterior
 `c†_π(y)` to the approximate posterior `b(y)`. -/
 def inferenceLoss (c : X ⟶ Y) (π : PMF X) (b : Y ⟶ X) : ℝ :=
@@ -76,7 +77,7 @@ theorem posteriorLoss_nonneg (c : X ⟶ Y) (π : PMF X) {b : Y ⟶ X} (hb : ∀ 
   · exact (isProbabilityVector_pmf (bayesInverse c π y)).2.trans
       (isProbabilityVector_pmf (b y)).2.symm
 
-/-- **The loss is nonnegative** (Gibbs' inequality, thesis Section 5.3.3.1). -/
+/-- **The loss is nonnegative** (Gibbs' inequality; variant of thesis Section 5.3.3.1). -/
 theorem inferenceLoss_nonneg (c : X ⟶ Y) (π : PMF X) {b : Y ⟶ X} (hb : ∀ y x, b y x ≠ 0) :
     0 ≤ inferenceLoss c π b :=
   sum_nonneg fun y _ => mul_nonneg ENNReal.toReal_nonneg (posteriorLoss_nonneg c π hb y)
@@ -119,7 +120,8 @@ theorem almostEq_of_inferenceLoss_eq_zero (c : X ⟶ Y) (π : PMF X) {b : Y ⟶ 
   exact (ENNReal.toReal_eq_toReal_iff' (PMF.apply_ne_top _ _) (PMF.apply_ne_top _ _)).1
     (congrFun heq x)
 
-/-- **The loss vanishes exactly at the Bayesian inversion** (thesis, Section 5.3.3.1). For `b` of
+/-- **The loss vanishes exactly at the Bayesian inversion** (variant of
+thesis Section 5.3.3.1, reverse KL). For `b` of
 full support, the relative-entropy loss is zero if and only if `b` is almost-equal to the exact
 inversion. -/
 theorem inferenceLoss_eq_zero_iff (c : X ⟶ Y) (π : PMF X) {b : Y ⟶ X} (hb : ∀ y x, b y x ≠ 0) :
