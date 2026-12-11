@@ -374,7 +374,7 @@ A plug-in estimate measures each deviance from the sample mean $\widehat{\Beh}$,
 This choice biases the estimate.
 Take a binary axis with default $\mu$ and $N=2$ independent draws.
 
-\begin{proposition}[The plug-in deviance is biased]
+\begin{proposition}[The plug-in deviance is biased]\label{prop:hom-plugin-two}
 The expected plug-in deviance is $\mu(1-\mu)$.
 The true expected deviance is $2\mu(1-\mu)$, so the plug-in is exactly half of it.
 For a fair coin the two values are $\tfrac14$ and $\tfrac12$.
@@ -383,10 +383,195 @@ For a fair coin the two values are $\tfrac14$ and $\tfrac12$.
 \lean{Homogenization.plugIn_fair_coin}
 \end{proposition}
 
-We expect the factor $1-1/N$ for general $N$.
-\begin{openproblem}[Plug-in bias for general $N$]
-Prove that the expected plug-in deviance of a binary axis is $(1-1/N)\,2\mu(1-\mu)$.
-\end{openproblem}
+Theorem~\ref{thm:hom-plugin-binary} proves the factor $1-1/N$ for every $N$.
+
+\section{Measuring the deviance from samples}\label{sec:hom-measure}
+
+We estimate the mean squared deviance $\E[\dev^2]$ of Section~\ref{sec:hom-populations} from sampled responses.
+Two obstacles stand in the way.
+The deviance is measured from the default behavior, which the sampler does not know.
+A judge model scores the responses, and its scores carry noise.
+We remove the first obstacle with a pairwise identity and the second with a second judgment of each response.
+We therefore posit that $\E[\dev^2]$ should be estimated from pairs of responses, each judged twice.
+
+\subsection{The pairwise identity}
+
+\leanfile{Homogenization/Measurement.lean}
+
+Noisy scores leave $[0,1]$, so we state the results for any score function $s:\Omega\to\R^n$ on a finite set $\Omega$.
+Its \textbf{mean squared deviance} under a distribution $P$ is $\E_{\omega\sim P}\bigl[\RMS(s(\omega)-\E_P s)^2\bigr]$.
+For $s=\Beh$ it is $\E[\dev^2]$.
+\lean{Homogenization.meanSqDevianceOf}
+\lean{Homogenization.meanSqDeviance_eq_meanSqDevianceOf}
+
+\begin{theorem}[Pairwise identity]\label{thm:hom-pairwise}
+Let $y$ and $y'$ be independent draws from $P$.
+Then $\E[\dev^2]=\tfrac12\,\E\bigl[\RMS(\Beh(y)-\Beh(y'))^2\bigr]$.
+\lean{Homogenization.expectation_pair_rms_sq}
+\lean{Homogenization.meanSqDeviance_eq_half_pair}
+\end{theorem}
+\begin{proof}
+On one axis $\E[(f(y)-f(y'))^2]=2\Var[f]$.
+We average over the axes and apply Eq.~B.29.
+\end{proof}
+
+The right side does not mention the default behavior.
+This suggests averaging over pairs of sampled responses.
+
+\begin{definition}[Pairwise U-statistic and plug-in estimate]
+Draw $y_1,\dots,y_N$ independently from $P$.
+The \textbf{pairwise U-statistic} averages over the ordered pairs $i\neq j$:
+\[
+  U_N=\frac{1}{N(N-1)}\sum_{i\neq j}\tfrac12\,\RMS\bigl(\Beh(y_i)-\Beh(y_j)\bigr)^2 .
+\]
+The \textbf{plug-in estimate} measures each draw from the sample mean $\widehat{\Beh}$ of Eq.~9:
+$\widehat D_N=\frac1N\sum_{k}\RMS\bigl(\Beh(y_k)-\widehat{\Beh}\bigr)^2$.
+\lean{Homogenization.iidPMF}
+\lean{Homogenization.pairUStatistic}
+\lean{Homogenization.plugInMeanSqDeviance}
+\end{definition}
+
+\begin{theorem}[An unbiased estimate and Bessel's correction]\label{thm:hom-ustat}
+For $N\ge2$ we have $\E[U_N]=\E[\dev^2]$.
+On every sample $\widehat D_N=(1-1/N)\,U_N$.
+For $N\ge1$ the plug-in estimate has mean $(1-1/N)\,\E[\dev^2]$.
+\lean{Homogenization.expectation_iidPMF_pair}
+\lean{Homogenization.expectation_pairUStatistic}
+\lean{Homogenization.expectation_pairUStatistic_score}
+\lean{Homogenization.plugInMeanSqDeviance_eq}
+\lean{Homogenization.expectation_plugInMeanSqDeviance_score}
+\end{theorem}
+\begin{proof}
+Two different draws have the product law, so each pair term has mean $\E[\dev^2]$ by Theorem~\ref{thm:hom-pairwise}.
+The sample identity follows from $\sum_k(x_k-\bar x)^2=\frac{1}{2N}\sum_{i,j}(x_i-x_j)^2$ on each axis.
+\end{proof}
+
+\begin{example}[Two draws of a biased coin]
+Score a coin with $P(1)=\tfrac13$ by its face, $0$ or $1$, and take $N=2$.
+Then $U_2=\tfrac12(\Beh(y_1)-\Beh(y_2))^2$.
+Over the four samples its mean is $\tfrac29$, which is $\E[\dev^2]$.
+The plug-in mean is $\tfrac19$.
+\lean{Homogenization.pairUStatistic_evenSplit_two}
+\lean{Homogenization.twoDraw_example}
+\end{example}
+
+\subsection{The plug-in deviance for every sample size}
+
+\leanfile{Homogenization/MeasurementBinary.lean}
+
+On a binary axis the score $x$ is $0$ or $1$.
+For every $m\in[0,1]$ we have $|x-m|=2(x-m)^2+(2m-1)(x-m)$.
+The last term averages to $0$ when $m$ is the mean.
+The mean deviance is therefore twice the mean squared deviance, in the population and in each sample.
+
+\begin{theorem}[Plug-in bias on a binary axis]\label{thm:hom-plugin-binary}
+On a binary axis $\E[\dev]=2\,\E[\dev^2]$.
+For $N\ge1$ independent draws the plug-in estimate of $\E[\dev]$ has mean $(1-1/N)\,\E[\dev]$.
+For a coin with mean $\mu$ this is $(1-1/N)\,2\mu(1-\mu)$.
+At $N=2$ it is the estimate of Proposition~\ref{prop:hom-plugin-two}, with mean $\mu(1-\mu)$.
+\lean{Homogenization.expectedDeviance_eq_two_meanSqDeviance}
+\lean{Homogenization.plugInMeanDeviance_eq_two_mul}
+\lean{Homogenization.expectation_plugInMeanDeviance_binary}
+\lean{Homogenization.plugIn_bernoulli_general}
+\lean{Homogenization.plugInDeviance_eq_plugInMeanDeviance}
+\lean{Homogenization.plugIn_two_draws_agree}
+\end{theorem}
+
+\subsection{A noisy judge}
+
+\leanfile{Homogenization/MeasurementNoise.lean}
+
+A judge model scores each response with some noise.
+We model the noise by a finite distribution $Q$ on a set $E$ and a map $\varepsilon:E\to\R^n$.
+Each scored response receives its own draw $e\sim Q$, independent of the response.
+The noise has mean $0$ on every axis and variance $\sigma_i^2$ on axis $i$.
+The \textbf{observed score} is $\tilde\Beh(y,e)=\Beh(y)+\varepsilon(e)$.
+The \textbf{observed deviance} $\tilde\dev$ is measured from the observed default, the mean of the observed scores.
+\lean{Homogenization.JudgeNoise}
+\lean{Homogenization.noiseVariance}
+\lean{Homogenization.observedScore}
+\lean{Homogenization.observedMeanSqDeviance}
+
+\begin{theorem}[Noise inflates the mean squared deviance]
+The observed default equals $\dflt{x}$, and
+$\E[\tilde\dev^2]=\E[\dev^2]+\frac1n\sum_i\sigma_i^2$.
+\lean{Homogenization.observedDefault_eq}
+\lean{Homogenization.meanSqDevianceOf_prodPMF_add}
+\lean{Homogenization.observedMeanSqDeviance_eq}
+\end{theorem}
+\begin{proof}
+On each axis the variances of the two independent parts add.
+\end{proof}
+
+\begin{theorem}[Correction by a second judgment]
+Judge every response twice, with independent draws $e_1,e_2\sim Q$.
+Then $\tfrac12\,\E\bigl[\RMS(\tilde\Beh(y,e_1)-\tilde\Beh(y,e_2))^2\bigr]=\frac1n\sum_i\sigma_i^2$.
+Subtracting this judgment gap from $\E[\tilde\dev^2]$ gives $\E[\dev^2]$ exactly.
+\lean{Homogenization.judgmentGap}
+\lean{Homogenization.expectedJudgmentGap_eq}
+\lean{Homogenization.observedMeanSqDeviance_sub_gap}
+\end{theorem}
+\begin{proof}
+The response cancels from the gap.
+Theorem~\ref{thm:hom-pairwise} applied to the noise gives the mean noise variance.
+\end{proof}
+
+Theorem~\ref{thm:hom-ustat} holds for any score function, so the U-statistic of the observed scores estimates $\E[\tilde\dev^2]$ without bias.
+
+\begin{corollary}[A homogenized model looks diverse]
+If $\E[\dev^2]=0$, then $\E[\tilde\dev^2]=\frac1n\sum_i\sigma_i^2$.
+This is positive as soon as one axis has noise.
+Take one axis, a model whose every response scores $\tfrac12$, and noise $\pm\tfrac1{10}$.
+The true values are $\E[\dev^2]=\E[\dev]=0$.
+The observed values are $\E[\tilde\dev^2]=\tfrac1{100}$ and $\E[\tilde\dev]=\tfrac1{10}$.
+\lean{Homogenization.homogenized_looks_diverse}
+\lean{Homogenization.homogenized_example}
+\end{corollary}
+
+A judge that must output a valid score clips to $[0,1]$.
+The clipped noise depends on the response, and its mean is no longer zero.
+\begin{counterexample}[Clipping breaks both identities]
+Score the even split at $0$ and $1$, add noise $\pm\tfrac12$, and clip to $[0,1]$.
+The noise has mean $0$ and variance $\tfrac14$, and $\E[\dev^2]=\tfrac14$.
+The identity predicts $\E[\tilde\dev^2]=\tfrac12$.
+The clipped judge gives $\tfrac18$.
+Its judgment gap is $\tfrac1{16}$.
+The corrected estimate is then $\tfrac1{16}$, while $\E[\dev^2]=\tfrac14$.
+\lean{Homogenization.clip}
+\lean{Homogenization.clippedScore}
+\lean{Homogenization.clipped_identity_fails}
+\lean{Homogenization.clipped_correction_fails}
+\end{counterexample}
+
+\subsection{The unsquared mean deviance}
+
+\leanfile{Homogenization/MeasurementNoiseMean.lean}
+
+The noise enters $\E[\tilde\dev]$ inside a square root.
+Two bounds hold instead of an identity.
+Write $\bar\sigma=\bigl(\frac1n\sum_i\sigma_i^2\bigr)^{1/2}$.
+
+\begin{theorem}[Bounds on the observed mean deviance]
+We have $\E[\tilde\dev]\le\sqrt{\E[\dev^2]+\bar\sigma^2}$.
+We also have $|\E[\tilde\dev]-\E[\dev]|\le\E[\RMS(\varepsilon)]\le\bar\sigma$.
+\lean{Homogenization.expectedDevianceOf}
+\lean{Homogenization.observedExpectedDeviance}
+\lean{Homogenization.observedExpectedDeviance_le_sqrt}
+\lean{Homogenization.abs_observedExpectedDeviance_sub_le}
+\lean{Homogenization.meanNoiseSize_le}
+\lean{Homogenization.observedExpectedDeviance_mem}
+\end{theorem}
+\begin{proof}
+Jensen's inequality gives the first bound.
+For the second, the observed deviance of $(y,e)$ is $\RMS(\orient(y)+\varepsilon(e))$, which differs from $\RMS(\orient(y))$ by at most $\RMS(\varepsilon(e))$.
+\end{proof}
+
+\begin{counterexample}[No formula in the noise variance]
+Keep the homogenized model of the corollary.
+Noise $\pm\tfrac1{10}$ and noise $\pm\tfrac15$ on one draw in four both have variance $\tfrac1{100}$.
+They give $\E[\tilde\dev]=\tfrac1{10}$ and $\E[\tilde\dev]=\tfrac1{20}$.
+\lean{Homogenization.observedExpectedDeviance_not_determined}
+\end{counterexample}
 
 \section{The default behavior along generation}\label{sec:hom-generation}
 

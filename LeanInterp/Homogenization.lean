@@ -23,6 +23,10 @@ import LeanInterp.Homogenization.PopulationsNorms
 import LeanInterp.Homogenization.AxisPartitions
 import LeanInterp.Homogenization.AxisPartitionRank
 import LeanInterp.Homogenization.AxisPartitionExamples
+import LeanInterp.Homogenization.Measurement
+import LeanInterp.Homogenization.MeasurementBinary
+import LeanInterp.Homogenization.MeasurementNoise
+import LeanInterp.Homogenization.MeasurementNoiseMean
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -58,4 +62,10 @@ precise readings.
 * `AxisPartitionRank`: covariance rank plus the dimension of the affine relations on the support
   is the number of axes.
 * `AxisPartitionExamples`: the nurse partition, three blocks, and counterexamples.
+* `Measurement`: the pairwise identity, an unbiased U-statistic for `E[∂²]`, and the plug-in bias
+  `1 - 1/N`.
+* `MeasurementBinary`: the plug-in bias of `E[∂]` on a binary axis for every `N`.
+* `MeasurementNoise`: a noisy judge adds the mean noise variance to `E[∂²]`; the two-judgment
+  correction; clipping breaks both.
+* `MeasurementNoiseMean`: bounds on the unsquared `E[∂]` under noise.
 -/

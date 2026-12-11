@@ -64,10 +64,36 @@ Every file builds with no `sorry` and no new axiom.
 | `r → ∞` gives the mode; `q → ∞` gives the maximum | `tendsto_escortMean_one_atTop`, `tendsto_powerMean_atTop` | `Escort.lean` | proved for a unique mode, resp. a maximizer on the support |
 | Non-unique mode; `q → -∞` with `r = ∞` | none | none | stated, open |
 | Rényi deviance (Eqs. B.14 to B.17) | see Appendix B.6 below | `Renyi.lean` | proved where it holds; one misprint (E1) |
-| Plug-in deviance is biased (gap 6) | `plugInDeviance_expectation`, `plugIn_biased`, `plugIn_fair_coin` | `PlugIn.lean` | proved for a binary axis and `N = 2`: half of the true value; general `N` open |
+| Plug-in deviance is biased (gap 6) | `plugInDeviance_expectation`, `plugIn_biased`, `plugIn_fair_coin`; general `N`: `expectation_plugInMeanDeviance_binary`, `plugIn_bernoulli_general`, `plugIn_two_draws_agree` | `PlugIn.lean`, `MeasurementBinary.lean` | proved for a binary axis: mean `(1 - 1/N) E[∂]` for every `N ≥ 1`; at `N = 2` half of the true value |
 | Eq. A.9 and Eq. 9, estimator unbiased, rate | see Shared code and bridges | `Bridges/HomogenizationEstimator.lean` | proved |
 | Appendix A.6 to A.8, xeno-reproduction | see Shared code and bridges | `Bridges/HomogenizationTilt.lean` | proved, with a counterexample |
 | Not formalized | Eqs. A.1, A.3 to A.5 scores `ρ_b, ρ_d, γ_c, ρ_χ` as numbers (Eq. A.2 `ρ_s` is `disruptionScore`, see Shared code and bridges); Table B.1 and Table A.1 data (empirical); B.7 figures from the simplified per-prefix pipeline (sampled). The B.7 and B.8 definitions and claims are in the Appendix B.7 section below | none | out of scope |
+
+## Measuring the deviance from samples and through a noisy judge (our addition to Section 4.2.2)
+
+Files `Measurement.lean`, `MeasurementBinary.lean`, `MeasurementNoise.lean`,
+`MeasurementNoiseMean.lean`. `E[∂²]` is `meanSqDeviance` (Appendix B.9.1). Draws are independent
+(`iidPMF`, the product law on `Fin N → Y`); the noise is a finite distribution drawn
+independently per scored response, with mean zero on every axis (`JudgeNoise`).
+
+| Claim | Lean name | Status |
+|---|---|---|
+| Pairwise identity `E[∂²] = (1/2) E[RMS(B(y) - B(y'))²]`, `y, y'` independent from `P` | `meanSqDeviance_eq_half_pair`, `expectation_pair_rms_sq` | proved (any score function) |
+| Draws `i ≠ j` of `iidPMF` have the product law | `expectation_iidPMF_pair`, `expectation_iidPMF_mul` | proved |
+| U-statistic `(1/(N(N-1))) ∑_{i≠j} (1/2) RMS(B(y_i) - B(y_j))²` is unbiased for `E[∂²]` | `pairUStatistic`, `expectation_pairUStatistic`, `expectation_pairUStatistic_score` | proved, `N ≥ 2` |
+| Plug-in `E[∂²]` (deviance from the sample mean) is `(1 - 1/N)` times the U-statistic on every sample, so its mean is `(1 - 1/N) E[∂²]` | `plugInMeanSqDeviance_eq`, `expectation_plugInMeanSqDeviance`, `expectation_plugInMeanSqDeviance_score` | proved (identity for every `N`, mean for `N ≥ 1`) |
+| On a binary axis `E[∂] = 2 E[∂²]`, also for the plug-in estimates | `expectedDeviance_eq_two_meanSqDeviance`, `plugInMeanDeviance_eq_two_mul` | proved |
+| Coin `P(1) = 1/3`, `N = 2`: U-statistic mean `2/9 = E[∂²]` computed over the four samples; plug-in mean `1/9` | `twoDraw_example`, `pairUStatistic_evenSplit_two` | sanity check |
+| Independent score parts add their mean squared deviances | `meanSqDevianceOf_prodPMF_add`, `covariance_prodPMF_add` | proved |
+| Judge noise: `E[∂̃²] = E[∂²] + (1/n) ∑ σ_i²`; the observed default is the true default | `observedMeanSqDeviance_eq`, `observedDefault_eq` | proved |
+| Two independent judgments per response: `(1/2) E[RMS(B̃₁(y) - B̃₂(y))²] = (1/n) ∑ σ_i²`, so `E[∂̃²]` minus it is `E[∂²]` | `expectedJudgmentGap_eq`, `observedMeanSqDeviance_sub_gap` | proved |
+| A clipped judge `clip(B + ε)` breaks the identity: even split, noise `±1/2`: `1/8` observed against `1/2` predicted | `clipped_identity_fails` | counterexample |
+| The clipped judge breaks the correction: gap `1/16`, corrected `1/16` against `E[∂²] = 1/4` | `clipped_correction_fails` | counterexample |
+| A fully homogenized model (`E[∂²] = 0`) looks diverse: `E[∂̃²] = (1/n) ∑ σ_i²`, positive when one axis has noise | `homogenized_looks_diverse` | proved |
+| Noise `±1/10` on a homogenized model: `E[∂̃²] = 1/100`, `E[∂̃] = 1/10` | `homogenized_example` | sanity check |
+| `E[∂̃] ≤ √(E[∂²] + (1/n) ∑ σ_i²)` | `observedExpectedDeviance_le_sqrt` | proved (Jensen) |
+| `|E[∂̃] - E[∂]| ≤ E[RMS(ε)] ≤ √((1/n) ∑ σ_i²)` | `abs_observedExpectedDeviance_sub_le`, `meanNoiseSize_le`, `observedExpectedDeviance_mem` | proved (triangle inequality) |
+| No exact formula for `E[∂̃]`: two noises of variance `1/100` give `1/10` and `1/20` on the same model | `observedExpectedDeviance_not_determined` | counterexample |
 
 ## Appendix B.3.2: Is-It-Valid classification
 
@@ -366,7 +392,9 @@ Files `AxisPartitions.lean`, `AxisPartitionRank.lean`, `AxisPartitionExamples.le
    to the values `{0, 1}` and use closed inequalities.
 6. **Estimating the deviance (Section 4.2.2).** "The expected deviance and its variance are
    estimated analogously over the same `N` trajectories" is ambiguous. A plug-in estimate measures
-   deviance from the sample mean, not from `⟨B⟩`. The bias is proved in `PlugIn.lean`.
+   deviance from the sample mean, not from `⟨B⟩`. The bias is proved in `PlugIn.lean` and, for
+   every `N`, in `Measurement.lean` and `MeasurementBinary.lean`. Reading: estimate `E[∂²]` by the
+   pairwise U-statistic, which is unbiased (`expectation_pairUStatistic_score`).
 7. **Consistency in the limit (B.3.3).** "`⟨B_K⟩ = 1` when `E[∂_K] → 0`" reads as an implication
    from the second to the first, which is false (`zero_deviance_not_consistent`). Reading:
    consistency is `⟨B_K⟩ = 1`, and it implies `E[∂_K] = 0`.
