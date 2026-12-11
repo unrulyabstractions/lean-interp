@@ -1,0 +1,597 @@
+% Chapter: gradient-learning. Covers LeanInterp/GradientLearning/ and Bridges/GradientLearningTransformer.lean.
+\chapter{Gradient-based learning}\label{ch:gradient-learning}
+
+% Local notation for this chapter.
+\providecommand{\Learn}{\cat{Learn}}               % learners up to equivalence
+\providecommand{\Para}{\cat{Para}}                 % parametrised maps up to reparametrisation
+\providecommand{\Lens}{\cat{Lens}}                 % lenses over a cartesian category
+\providecommand{\Smooth}{\cat{Smooth}}             % Euclidean spaces and smooth maps
+\providecommand{\ParaC}[1]{\cat{Para}(#1)}         % the Para construction on a monoidal category
+\providecommand{\eprod}{\oplus_2}                  % product of Euclidean spaces with the L2 norm
+\providecommand{\RD}[1]{R[#1]}                     % reverse derivative of a map
+\providecommand{\grad}{\nabla}                     % gradient
+\providecommand{\then}{\ast}                       % series composite, first the left factor
+\setlength{\emergencystretch}{3em}
+
+A neural network learns by gradient descent, and backpropagation computes the gradient one layer at a time.
+This chapter covers two papers that turn this fact into a theorem about composition.
+Fong, Spivak and Tuyéras, in \emph{Backprop as functor}, define a learner as an algorithm that updates its parameters and passes a request to the learner before it.
+They prove that gradient descent is a functor from parametrised maps to learners.
+Cruttwell, Gavranović, Ghani, Wilson and Zanasi, in \emph{Categorical foundations of gradient-based learning}, rebuild the same picture from lenses and reverse derivatives.
+The hard part is the chain rule: the request of the second learner must give the first learner the gradient of the whole error.
+We formalize both constructions, prove the backpropagation theorem, and check the worked examples.
+We found one printed formula with swapped components in Cruttwell et al., and we prove that the equivalence relation of Fong et al.\ does not give a functor.
+We close with the link to the transformer of \cref{ch:common}.
+
+We write FST for Fong, Spivak and Tuyéras and cite their results by their roman numbering.
+We write Cruttwell et al.\ for the second paper.
+A \textbf{Euclidean space} is a finite-dimensional real inner product space.
+The product $V\eprod W$ of two Euclidean spaces is $V\times W$ with the norm $\|(v,w)\|^2=\|v\|^2+\|w\|^2$, and the zero space $\R^0$ is its unit.
+A map between Euclidean spaces is \textbf{smooth} if it is infinitely differentiable.
+\lean{GradientLearning.Euclid}
+\lean{GradientLearning.Euclid.prod}
+\lean{GradientLearning.Euclid.Smooth}
+
+\section{Learners and the category of learners}\label{sec:gl-learn}
+
+\leanfile{GradientLearning/Learner.lean}
+
+A learner trains a function $A\to B$ from examples $(a,b)$.
+It needs a way to change its parameters.
+It also needs a way to send a better input to the learner upstream.
+
+\begin{definition}[Learner; Definition II.1 of FST]\label{def:gl-learner}
+A \textbf{learner} from a set $A$ to a set $B$ is a tuple $(P,I,U,r)$.
+The set $P$ holds the \textbf{parameters}.
+The \textbf{implementation} $I:P\times A\to B$ turns each parameter into a function.
+The \textbf{update} $U:P\times A\times B\to P$ moves the parameter after one training example.
+The \textbf{request} $r:P\times A\times B\to A$ returns an improved input for the learner upstream.
+\lean{GradientLearning.Learner}
+\end{definition}
+
+Two learners in a row compose through the request.
+Let $L=(P,I,U,r)$ go from $A$ to $B$ and $M=(Q,J,V,s)$ from $B$ to $C$.
+On an example $(a,c)$, write $b=I(p,a)$ for the intermediate value and $b'=s(q,b,c)$ for the value that $M$ requests.
+\Cref{fig:gl-composite} draws the data flow.
+
+\begin{definition}[Composite, identity and parallel learner; Section II of FST]\label{def:gl-comp}
+The \textbf{composite} $L\then M$ has parameters $P\times Q$, implementation $(p,q,a)\mapsto J(q,I(p,a))$, and
+\[
+  U_{L\then M}\bigl((p,q),a,c\bigr)=\bigl(U(p,a,b'),\,V(q,b,c)\bigr),\qquad
+  r_{L\then M}\bigl((p,q),a,c\bigr)=r(p,a,b').
+\]
+The first learner trains on the target $b'$ that the second requests.
+The \textbf{identity learner} on $A$ has one parameter, the identity function, and the request $(a,a')\mapsto a'$.
+The \textbf{parallel learner} $L\otimes M$ runs $L$ and $M$ side by side on pairs, in every component.
+A bijection $\phi:A\to B$ gives the learner with one parameter, implementation $\phi$, and request $(a,b)\mapsto\phi^{-1}(b)$.
+\lean{GradientLearning.Learner.comp}
+\lean{GradientLearning.Learner.id}
+\lean{GradientLearning.Learner.tensor}
+\lean{GradientLearning.Learner.ofEquiv}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  bx/.style={draw, rounded corners=1pt, minimum width=20mm, minimum height=8mm, inner sep=2pt, font=\small},
+  lb/.style={font=\small, inner sep=2pt},
+  >=stealth]
+  \node[bx] (L) at (0,0) {$L=(P,I,U,r)$};
+  \node[bx] (M) at (6,0) {$M=(Q,J,V,s)$};
+  \draw[->] (-3,0.2) -- node[lb,above]{$a$} (L.west |- 0,0.2);
+  \draw[->] (L.east |- 0,0.2) -- node[lb,above]{$b=I(p,a)$} (M.west |- 0,0.2);
+  \draw[->] (M.east |- 0,0.2) -- node[lb,above]{$J(q,b)$} (9,0.2);
+  \draw[->] (9,-0.2) -- node[lb,below]{$c$} (M.east |- 0,-0.2);
+  \draw[->] (M.west |- 0,-0.2) -- node[lb,below]{$b'=s(q,b,c)$} (L.east |- 0,-0.2);
+  \draw[->] (L.west |- 0,-0.2) -- node[lb,below]{$r(p,a,b')$} (-3,-0.2);
+  \draw[->] (L.south) -- node[lb,right]{$U(p,a,b')$} (0,-1.5);
+  \draw[->] (M.south) -- node[lb,right]{$V(q,b,c)$} (6,-1.5);
+\end{tikzpicture}
+\caption{The composite learner $L\then M$. Values run left to right on the upper wires and requests run right to left on the lower wires. Each learner updates its own parameter.}
+\label{fig:gl-composite}
+\end{figure}
+
+Composition is associative only up to the bijection $(P\times Q)\times R\cong P\times(Q\times R)$ of parameter sets.
+So $\Learn$ identifies learners that differ by a renaming of parameters.
+
+\begin{definition}[Equivalence of learners; Section II of FST]\label{def:gl-learner-equiv}
+Two learners $(P,I,U,r)$ and $(P',I',U',r')$ from $A$ to $B$ are \textbf{equivalent} if a bijection $f:P\to P'$ satisfies
+\[
+  I'(f(p),a)=I(p,a),\qquad U'(f(p),a,b)=f\bigl(U(p,a,b)\bigr),\qquad r'(f(p),a,b)=r(p,a,b).
+\]
+This is an equivalence relation, and series and parallel composition respect it.
+\lean{GradientLearning.Learner.Equiv}
+\lean{GradientLearning.Learner.setoid}
+\lean{GradientLearning.Learner.comp_congr}
+\lean{GradientLearning.Learner.tensor_congr}
+\end{definition}
+
+\begin{theorem}[$\Learn$ is symmetric monoidal; Proposition II.4 of FST]\label{thm:gl-learn}
+The sets and the equivalence classes of learners form a category $\Learn$ with composition $\then$.
+The cartesian product of sets and the parallel learner make it a monoidal category with unit a one-point set.
+The learner of the swap $A\times B\cong B\times A$ is a symmetric braiding.
+A bijection of sets is an isomorphism of $\Learn$.
+\lean{GradientLearning.Learn}
+\lean{GradientLearning.Learn.instCategory}
+\lean{GradientLearning.Learn.instMonoidalCategory}
+\lean{GradientLearning.Learn.instSymmetricCategory}
+\lean{GradientLearning.Learn.isoOfEquiv}
+\end{theorem}
+\noindent Each law holds up to a bijection of parameter sets, and the proof exhibits that bijection.
+
+\section{Gradient descent as a functor}\label{sec:gl-functor}
+
+\leanfile{GradientLearning/GradientDescent.lean}
+
+Before any learning, a neural network is a function with parameters.
+FST collect such functions into a category $\Para$, and gradient descent turns each of them into a learner.
+
+\begin{definition}[Parametrised map; Definition III.1 of FST]\label{def:gl-paramap}
+A \textbf{parametrised map} $A\to B$ between Euclidean spaces is a Euclidean space $P$ and a smooth map $I:P\eprod A\to B$.
+The \textbf{composite} of $I:P\eprod A\to B$ and $J:Q\eprod B\to C$ is $I\then J$ with parameters $P\eprod Q$ and
+\[
+  (I\then J)\bigl((p,q),a\bigr)=J\bigl(q,I(p,a)\bigr).
+\]
+The identity has parameters $\R^0$.
+The parallel composite runs two maps side by side, and the swap $(a,b)\mapsto(b,a)$ has no parameters.
+\lean{GradientLearning.ParaMap}
+\lean{GradientLearning.ParaMap.comp}
+\lean{GradientLearning.ParaMap.id}
+\lean{GradientLearning.ParaMap.tensor}
+\lean{GradientLearning.ParaMap.swap}
+\end{definition}
+
+\begin{definition}[Reparametrisation]\label{def:gl-reparam}
+Two parametrised maps $I:P\eprod A\to B$ and $J:Q\eprod A\to B$ are \textbf{equivalent} if a linear isometry $\phi:P\to Q$ satisfies $J(\phi(p),a)=I(p,a)$.
+Series and parallel composition respect this relation.
+\lean{GradientLearning.ParaMap.Equiv}
+\lean{GradientLearning.ParaMap.comp_congr}
+\lean{GradientLearning.ParaMap.tensor_congr}
+\end{definition}
+
+\begin{proposition}[$\Para$ is a category; Definition III.1 of FST]\label{prop:gl-para}
+Euclidean spaces and parametrised maps up to equivalence form a category $\Para$.
+The unit and associativity laws hold up to the linear isometries $\R^0\eprod P\cong P$ and $(P\eprod Q)\eprod R\cong P\eprod(Q\eprod R)$.
+\lean{GradientLearning.ParaMap.id_comp_equiv}
+\lean{GradientLearning.ParaMap.comp_id_equiv}
+\lean{GradientLearning.ParaMap.comp_assoc_equiv}
+\lean{GradientLearning.EuclidPara.instCategory}
+\end{proposition}
+
+Gradient descent needs an error to minimise.
+The request needs more: the learner must turn a gradient back into a target.
+
+\begin{definition}[Error function; Theorem III.2 of FST]\label{def:gl-error}
+An \textbf{error function} gives, for every Euclidean space $V$, a map $e_V:V\times V\to\R$ that scores an output $y$ against a target $b$.
+It is differentiable in $y$, and for every $y$ the map $b\mapsto\grad_y e_V(y,b)$ is a bijection of $V$.
+We write $f_y$ for its inverse: $f_y(w)$ is the target whose error gradient at $y$ is $w$.
+The error is \textbf{additive} if $e_{V\eprod W}\bigl((y_1,y_2),(b_1,b_2)\bigr)=e_V(y_1,b_1)+e_W(y_2,b_2)$.
+\lean{GradientLearning.ErrorFn}
+\lean{GradientLearning.ErrorFn.target}
+\lean{GradientLearning.ErrorFn.Additive}
+\end{definition}
+
+\begin{example}[Quadratic and inner-product error]\label{ex:gl-errors}
+The \textbf{quadratic error} $e(y,b)=\tfrac12\|y-b\|^2$ of Example III.4 of FST has gradient $y-b$, so $f_y(w)=y-w$.
+The inner product $e(y,b)=\langle y,b\rangle$ has gradient $b$, so $f_y$ is the identity.
+Both are error functions, and both are additive.
+\lean{GradientLearning.ErrorFn.quadratic}
+\lean{GradientLearning.ErrorFn.quadratic_target}
+\lean{GradientLearning.ErrorFn.innerProduct}
+\lean{GradientLearning.ErrorFn.innerProduct_target}
+\lean{GradientLearning.ErrorFn.quadratic_additive}
+\lean{GradientLearning.ErrorFn.innerProduct_additive}
+\end{example}
+
+Fix a step size $\varepsilon\in\R$ and an error function $e$.
+
+\begin{definition}[Gradient-descent learner; Theorem III.2 of FST]\label{def:gl-gd}
+The \textbf{gradient-descent learner} of a parametrised map $I:P\eprod A\to B$ is $L_{\varepsilon,e}(I)=(P,I,U_I,r_I)$ with
+\[
+  U_I(p,a,b)=p-\varepsilon\,\grad_p\,e_B\bigl(I(p,a),b\bigr),\qquad
+  r_I(p,a,b)=f_a\Bigl(\grad_a\,e_B\bigl(I(p,a),b\bigr)\Bigr).
+\]
+The update is one step of gradient descent on the parameter.
+The request is the target $a'$ for which $x\mapsto e_A(x,a')$ has, at $a$, the gradient that the output error sends back to $a$.
+\lean{GradientLearning.ParaMap.learner}
+\end{definition}
+
+The next theorem is backpropagation.
+It says that gradient descent on a composite computes the same thing as two learners that pass a request.
+
+\begin{theorem}[Backpropagation; Theorem III.2 of FST]\label{thm:gl-backprop}
+Let $I:P\eprod A\to B$ and $J:Q\eprod B\to C$ be parametrised maps.
+Write $b=I(p,a)$ and $b'=r_J(q,b,c)$.
+Then
+\[
+  r_{I\then J}\bigl((p,q),a,c\bigr)=r_I(p,a,b'),\qquad
+  U_{I\then J}\bigl((p,q),a,c\bigr)=\bigl(U_I(p,a,b'),\,U_J(q,b,c)\bigr).
+\]
+So $L_{\varepsilon,e}(I\then J)$ is equivalent to $L_{\varepsilon,e}(I)\then L_{\varepsilon,e}(J)$, by the identity on pairs of parameters.
+\lean{GradientLearning.ParaMap.request_comp}
+\lean{GradientLearning.ParaMap.update_comp}
+\lean{GradientLearning.ParaMap.learner_comp}
+\end{theorem}
+\noindent The proof is the chain rule.
+The target $b'$ is chosen so that $y\mapsto e_B(y,b')$ and $y\mapsto e_C(J(q,y),c)$ have the same gradient at $y=b$.
+Composing both with $I(-,a)$ or with $I(p,-)$ keeps the gradients equal (\leanname{GradientLearning.ParaMap.gradient_backprop}).
+The $\eprod$ norm makes the gradient on $P\eprod Q$ the pair of partial gradients, which splits the update in two.
+
+\begin{proposition}[Identities and reparametrisation]\label{prop:gl-respects}
+The learner of the identity is equivalent to the identity learner.
+Equivalent parametrised maps have equivalent learners.
+\lean{GradientLearning.ParaMap.learner_id}
+\lean{GradientLearning.ParaMap.learner_equiv}
+\end{proposition}
+\noindent The identity uses the bijection condition on $e$: the request of the identity is $f_a(\grad_a e(a,b))=b$.
+For reparametrisation, a linear isometry $\phi$ carries gradients along: $\phi\bigl(\grad(g\comp\phi)(x)\bigr)=\grad g(\phi(x))$.
+
+\begin{theorem}[Gradient descent is a functor; Theorem III.2 of FST]\label{thm:gl-functor}
+For every step size $\varepsilon$ and error function $e$, the assignment $I\mapsto L_{\varepsilon,e}(I)$ is a functor $L_{\varepsilon,e}:\Para\to\Learn$.
+On objects it forgets the inner product.
+The square
+\[
+\begin{tikzcd}[column sep=large]
+\Para(A,B)\times\Para(B,C) \arrow[r,"\then"] \arrow[d,"L_{\varepsilon,e}\times L_{\varepsilon,e}"'] & \Para(A,C) \arrow[d,"L_{\varepsilon,e}"] \\
+\Learn(A,B)\times\Learn(B,C) \arrow[r,"\then"'] & \Learn(A,C)
+\end{tikzcd}
+\]
+commutes.
+\lean{GradientLearning.EuclidPara.gradientDescent}
+\lean{GradientLearning.EuclidPara.gradientDescent_map_comp}
+\end{theorem}
+
+FST also state that the functor is symmetric monoidal.
+The product of Euclidean spaces is $A\eprod C$, and the product in $\Learn$ is $A\times C$.
+These have the same points, and we compare them through the learner $\iota$ of the identity bijection.
+
+\begin{proposition}[Products and swap are preserved; Theorem III.2 of FST]\label{prop:gl-monoidal}
+Let $e$ be additive.
+For parametrised maps $I:A\to B$ and $J:C\to D$, the learners $\iota\then L_{\varepsilon,e}(I\otimes J)$ and $\bigl(L_{\varepsilon,e}(I)\otimes L_{\varepsilon,e}(J)\bigr)\then\iota$ are equivalent.
+The learner of the swap of $\Para$ is, through $\iota$, the swap of $\Learn$.
+\lean{GradientLearning.ParaMap.learner_tensor}
+\lean{GradientLearning.ParaMap.learner_swap}
+\end{proposition}
+\noindent Additivity makes the error of a pair the sum of two errors.
+The gradient in each parameter then involves only its own side.
+
+\begin{example}[One weight; Example V.3 of FST]\label{ex:gl-scalar}
+Let $\lambda(w,x)=wx$ on the real line, with quadratic error.
+Its learner has update $w-\varepsilon x(wx-y)$ and request $x-w(wx-y)$.
+For the composite $\lambda\then\lambda$, \cref{thm:gl-backprop} gives the update $w_1-\varepsilon\,x\,w_2(w_2w_1x-y)$ of the first weight.
+This is the derivative of $\tfrac12(w_2w_1x-y)^2$ in $w_1$.
+\lean{GradientLearning.ParaMap.scalarMul}
+\lean{GradientLearning.ParaMap.scalarMul_update}
+\lean{GradientLearning.ParaMap.scalarMul_request}
+\lean{GradientLearning.ParaMap.scalarMul_comp_update}
+\end{example}
+
+\section{Neural networks}\label{sec:gl-nnet}
+
+\leanfile{GradientLearning/NeuralNet.lean}
+
+A layer connects some input nodes to some output nodes.
+Fix a smooth activation function $\sigma:\R\to\R$.
+
+\begin{definition}[Layer; Section IV of FST]\label{def:gl-layer}
+A \textbf{layer} of type $(m,n)$ is a set $C$ of pairs $(i,j)$ with $i<m$ and $j<n$.
+Its parameters are a weight $w_{ij}$ for each connection and a bias $b_j$ for each output node, a point of $\R^{C\sqcup n}$.
+Its parametrised map $\R^{C\sqcup n}\eprod\R^m\to\R^n$ sends $a$ to the vector with coordinates
+\[
+  \sigma\Bigl(\sum_{(i,j)\in C}w_{ij}\,a_i+b_j\Bigr),\qquad j<n.
+\]
+\lean{GradientLearning.layerMap}
+\end{definition}
+
+\begin{definition}[Neural network; Definition IV.1 of FST]\label{def:gl-nnet}
+A \textbf{neural network} of type $(m,n)$ is a list of layers whose types match, from $m$ inputs to $n$ outputs.
+Concatenation $N\mathbin{+\!\!+}N'$ joins a network of type $(m,k)$ to one of type $(k,n)$.
+The parametrised map of a network is the composite of the maps of its layers, and the empty network gives the identity.
+\lean{GradientLearning.NNet}
+\lean{GradientLearning.NNet.append}
+\lean{GradientLearning.NNet.paraMap}
+\end{definition}
+
+\begin{theorem}[Networks train compositionally; Proposition IV.2 and Theorem III.2 of FST]\label{thm:gl-nnet}
+The parametrised map of $N\mathbin{+\!\!+}N'$ is equivalent to the composite of the two parametrised maps.
+So the gradient-descent learner of $N\mathbin{+\!\!+}N'$ is equivalent to the composite of the two learners:
+\[
+\begin{tikzcd}[column sep=large]
+\cat{NNet}(m,k)\times\cat{NNet}(k,n) \arrow[r,"\mathbin{+\!\!+}"] \arrow[d,"L_{\varepsilon,e}\comp\mathrm{map}\,\times\,L_{\varepsilon,e}\comp\mathrm{map}"'] & \cat{NNet}(m,n) \arrow[d,"L_{\varepsilon,e}\comp\mathrm{map}"] \\
+\Learn(\R^m,\R^k)\times\Learn(\R^k,\R^n) \arrow[r,"\then"'] & \Learn(\R^m,\R^n)
+\end{tikzcd}
+\]
+\lean{GradientLearning.NNet.paraMap_append}
+\lean{GradientLearning.NNet.learner_append}
+\end{theorem}
+\noindent The first claim is an induction on the first network, with the unit and associativity laws of $\Para$.
+The second combines it with \cref{prop:gl-respects,thm:gl-backprop}.
+
+\section{Lenses and reverse derivatives}\label{sec:gl-lens}
+
+\leanfile{GradientLearning/SmoothCRDC.lean}
+
+Cruttwell et al.\ separate the two halves of a learner.
+A lens carries the forward pass and the backward pass.
+A reverse derivative supplies the backward pass of each map.
+The parameters come from a separate construction, $\ParaC{-}$.
+
+\begin{definition}[$\Smooth$; Example 2.2 of Cruttwell et al.]\label{def:gl-smooth}
+The category $\Smooth$ has Euclidean spaces as objects and smooth maps as morphisms.
+It is cartesian, with product $V\eprod W$ and terminal object $\R^0$.
+Pointwise sums make it a cartesian left additive category: each hom-set is a commutative monoid, precomposition preserves sums, and the projections are additive (Definitions A.2 to A.4).
+\lean{GradientLearning.SmoothCat}
+\lean{GradientLearning.SmoothCat.instCartesianMonoidalCategory}
+\lean{GradientLearning.CartesianLeftAdditive}
+\lean{GradientLearning.SmoothCat.instCartesianLeftAdditive}
+\end{definition}
+
+\begin{definition}[Parametrised maps in a monoidal category; Definitions 2.1 and 2.3 of Cruttwell et al.]\label{def:gl-paracell}
+In a monoidal category $\cat{M}$, a \textbf{parametrised map} $A\to B$ is a pair $(P,f)$ of an object $P$ and a map $f:P\otimes A\to B$.
+The composite of $(P,f):A\to B$ and $(P',g):B\to C$ is $(P'\otimes P,\,(1\otimes f)\,;g)$, after the associator.
+The identity is $(I,\lambda_A)$.
+The \textbf{reparametrisation} of $(P,f)$ along $\alpha:Q\to P$ is $(Q,(\alpha\otimes1)\,;f)$.
+\lean{GradientLearning.ParaCell}
+\lean{GradientLearning.ParaCell.comp}
+\lean{GradientLearning.ParaCell.id}
+\lean{GradientLearning.ParaCell.reparam}
+\end{definition}
+
+\begin{proposition}[The laws of $\ParaC{\cat{M}}$; Definition 2.1 and Equation (3) of Cruttwell et al.]\label{prop:gl-paracell}
+Composition is associative and unital up to an isomorphism of parameter objects, and it respects that relation.
+Reparametrising two maps and then composing equals composing and then reparametrising by $\beta\otimes\alpha$.
+\lean{GradientLearning.ParaCell.Equiv}
+\lean{GradientLearning.ParaCell.comp_assoc}
+\lean{GradientLearning.ParaCell.id_comp}
+\lean{GradientLearning.ParaCell.comp_id}
+\lean{GradientLearning.ParaCell.comp_congr}
+\lean{GradientLearning.ParaCell.reparam_comp}
+\end{proposition}
+
+\begin{definition}[Lens; Definition 2.4 of Cruttwell et al.]\label{def:gl-lens}
+Let $\cat{C}$ be cartesian.
+An object of $\Lens(\cat{C})$ is a pair $(A,A')$.
+A \textbf{lens} $(A,A')\to(B,B')$ is a pair of a forward map $f:A\to B$ and a backward map $f^*:A\times B'\to A'$.
+The composite of $(f,f^*)$ and $(g,g^*)$ has forward map $f\,;g$ and backward map
+\[
+  (a,c')\longmapsto f^*\bigl(a,\,g^*(f(a),c')\bigr).
+\]
+The identity lens is $(1_A,\pi_1)$.
+\lean{GradientLearning.Lens}
+\lean{GradientLearning.Lens.Hom}
+\lean{GradientLearning.Lens.Hom.comp}
+\end{definition}
+
+\begin{proposition}[Lenses form a monoidal category; Section 2.2 of Cruttwell et al.]\label{prop:gl-lens}
+$\Lens(\cat{C})$ is a category.
+It is monoidal with $(A,A')\otimes(B,B')=(A\times B,A'\times B')$, and the product of two lenses runs them side by side in both directions.
+\lean{GradientLearning.Lens.instCategory}
+\lean{GradientLearning.Lens.instMonoidalCategory}
+\end{proposition}
+
+A reverse derivative assigns to each map $f:A\to B$ a map $\RD f:A\times B\to A$.
+It takes a point and a change of the output, and returns a change of the input.
+
+\begin{definition}[Cartesian reverse differential category; Definition A.5 of Cruttwell et al.]\label{def:gl-crdc}
+A \textbf{reverse derivative} on a cartesian left additive category satisfies the following axioms.
+\begin{enumerate}[label=RD.\arabic*,leftmargin=3.2em]
+\item $\RD{f+g}=\RD f+\RD g$ and $\RD 0=0$.
+\item $\RD f$ is additive in its second variable.
+\item $\RD 1=\pi_1$, $\RD{\pi_0}=\pi_1\,;\iota_0$ and $\RD{\pi_1}=\pi_1\,;\iota_1$.
+\item $\RD{\langle f,g\rangle}=(1\times\pi_0)\,;\RD f+(1\times\pi_1)\,;\RD g$ and $\RD{!_A}=0$.
+\item The reverse chain rule: $\RD{f\,;g}(a,c')=\RD f\bigl(a,\RD g(f(a),c')\bigr)$.
+\end{enumerate}
+We call the identity part of RD.3 and the chain rule RD.5 the \textbf{core} of a reverse derivative.
+\lean{GradientLearning.ReverseDerivativeCore}
+\lean{GradientLearning.ReverseDerivative}
+\end{definition}
+
+\begin{theorem}[Smooth maps; Example 2.8 of Cruttwell et al.]\label{thm:gl-smooth-crdc}
+In $\Smooth$, the map $\RD f(x,w)=Df(x)^{\mathsf T}w$ is smooth and satisfies RD.1 to RD.5.
+\lean{GradientLearning.SmoothCat.reverse}
+\lean{GradientLearning.SmoothCat.reverse_add}
+\lean{GradientLearning.SmoothCat.reverse_zero}
+\lean{GradientLearning.SmoothCat.reverse_add_vector}
+\lean{GradientLearning.SmoothCat.reverse_zero_vector}
+\lean{GradientLearning.SmoothCat.reverse_id}
+\lean{GradientLearning.SmoothCat.reverse_fst}
+\lean{GradientLearning.SmoothCat.reverse_snd}
+\lean{GradientLearning.SmoothCat.reverse_lift}
+\lean{GradientLearning.SmoothCat.reverse_toUnit}
+\lean{GradientLearning.SmoothCat.reverse_comp}
+\lean{GradientLearning.SmoothCat.reverseDerivative}
+\end{theorem}
+\noindent RD.5 is the chain rule for derivatives together with $(D g\,D f)^{\mathsf T}=Df^{\mathsf T}Dg^{\mathsf T}$.
+The other axioms follow from linearity of the adjoint and from the derivatives of projections.
+
+\begin{theorem}[The functor $R$; Proposition 2.7 of Cruttwell et al.]\label{thm:gl-R}
+A reverse derivative gives a functor $R:\cat{C}\to\Lens(\cat{C})$ with $R(A)=(A,A)$ and $R(f)=(f,\RD f)$.
+In particular there is a functor $R:\Smooth\to\Lens(\Smooth)$.
+\[
+\begin{tikzcd}[column sep=6em,row sep=2.5em]
+A \arrow[r,"f"] \arrow[rr,bend left=18,"f\,;g"] \arrow[d,mapsto,"R"'] & B \arrow[r,"g"] \arrow[d,mapsto] & C \arrow[d,mapsto] \\
+(A,A) \arrow[r,"{(f,\,\RD f)}"'] \arrow[rr,bend right=18,"{(f\,;g,\ \RD{f\,;g})}"'] & (B,B) \arrow[r,"{(g,\,\RD g)}"'] & (C,C)
+\end{tikzcd}
+\]
+\lean{GradientLearning.ReverseDerivativeCore.functor}
+\lean{GradientLearning.SmoothCat.rLens}
+\end{theorem}
+\noindent Identities are preserved by RD.3 and composites by RD.5, since RD.5 is the backward map of a lens composite.
+The functor uses only the core axioms.
+
+\section{Parametrised lenses and the gradient update}\label{sec:gl-paralens}
+
+\leanfile{GradientLearning/ParaLens.lean}
+
+Applying $R$ to the map part of a parametrised map gives a parametrised lens.
+The backward pass then sends a change to the parameters.
+The gradient update lens below turns that change into a new parameter.
+
+\begin{definition}[$\ParaC{R}$; Equation (8) of Cruttwell et al.]\label{def:gl-paraR}
+For a parametrised smooth map $(P,f)$ with $f:P\times A\to B$, the parametrised lens $\ParaC{R}(P,f)$ has parameter object $(P,P)$ and lens $R(f)$.
+\lean{GradientLearning.SmoothCat.paraR}
+\end{definition}
+
+\begin{definition}[Learning rate and gradient update; Definitions 3.8 to 3.11 of Cruttwell et al.]\label{def:gl-rate}
+For $\alpha\in\R$, the \textbf{learning rate lens} on $(B,B)$ has forward map $1_B$ and backward map $(b,b')\mapsto\alpha b'$.
+The \textbf{gradient update lens} on $(P,P)$ has forward map $1_P$ and backward map $(p,p')\mapsto p+p'$.
+\lean{GradientLearning.SmoothCat.rateLens}
+\lean{GradientLearning.SmoothCat.updateLens}
+\end{definition}
+
+\begin{proposition}[Reparametrising a model by the update; Example 4.1 of Cruttwell et al.]\label{prop:gl-reparam-put}
+Let $f:P\times A\to B$ be smooth, and let $G$ be the gradient update lens on $(P,P)$.
+The backward map of $(G\otimes1)\,;R(f)$ sends $((p,a),w)$ to $(p+p',a')$, where $(p',a')=\RD f((p,a),w)$.
+\lean{GradientLearning.SmoothCat.reparam_put}
+\end{proposition}
+
+\begin{definition}[Supervised update; Example 4.1 of Cruttwell et al.]\label{def:gl-supervised}
+For an input $a$, a parameter $p$, a target $b_t$ and a rate $\alpha$, the \textbf{supervised update} is $p+p'$, where $(p',a')=\RD f\bigl((p,a),\,\alpha(f(p,a)-b_t)\bigr)$.
+A negative $\alpha$ makes it a step of gradient descent on the quadratic error.
+\lean{GradientLearning.SmoothCat.supervisedPut}
+\end{definition}
+\noindent Cruttwell et al.\ obtain this map as one composite of the model, loss and rate lenses.
+We prove the step through the update lens, and we define the closed map directly.
+
+\section{What the formalization found}\label{sec:gl-findings}
+
+\subsection{A swapped reverse derivative}
+
+\leanfile{GradientLearning/QuadraticErrorCheck.lean}
+
+Cruttwell et al.\ give the quadratic error $e(b_t,b_p)=\tfrac12\sum(b_p-b_t)^2$ in Example 3.4, and the dot product $e(b_t,b_p)=b_t\cdot b_p$ in Example 3.7.
+The type $\RD e:B\times B\times\R\to B\times B$ puts the derivative in $b_t$ first.
+Example 3.7 follows this order, and we confirm it.
+
+\begin{proposition}[Example 3.7 of Cruttwell et al.]\label{prop:gl-dot}
+For the dot product on the line, $\RD e\bigl((b_t,b_p),\alpha\bigr)=(\alpha b_p,\alpha b_t)$.
+\lean{GradientLearning.SmoothCat.dotProduct}
+\lean{GradientLearning.SmoothCat.dotProduct_reverse}
+\end{proposition}
+
+\begin{proposition}[Example 3.4 of Cruttwell et al., corrected]\label{prop:gl-quad}
+For the quadratic error on the line,
+\[
+  \RD e\bigl((b_t,b_p),\alpha\bigr)=\bigl(\alpha(b_t-b_p),\,\alpha(b_p-b_t)\bigr).
+\]
+The paper prints $\alpha(b_p-b_t,\,b_t-b_p)$, which is the true value with its two components swapped.
+The two differ whenever $b_t\ne b_p$ and $\alpha\ne0$.
+The component for $b_p$ is $\alpha(b_p-b_t)$.
+\lean{GradientLearning.SmoothCat.quadraticError}
+\lean{GradientLearning.SmoothCat.quadraticError_reverse}
+\lean{GradientLearning.SmoothCat.printed_eq_swap}
+\lean{GradientLearning.SmoothCat.quadraticError_reverse_snd}
+\end{proposition}
+
+\begin{counterexample}[The printed formula]\label{cex:gl-quad}
+\Cref{tab:gl-quad} evaluates both formulas at one point.
+The derivative of $\tfrac12(b_p-b_t)^2$ in $b_t$ is $b_t-b_p$, which is negative there.
+\lean{GradientLearning.SmoothCat.printedQuadraticReverse}
+\lean{GradientLearning.SmoothCat.quadraticError_reverse_ne_printed}
+\end{counterexample}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{ccccc}
+\toprule
+$b_t$ & $b_p$ & $\alpha$ & true $\RD e$ & printed formula \\
+\midrule
+$0$ & $1$ & $1$ & $(-1,\,1)$ & $(1,\,-1)$ \\
+\bottomrule
+\end{tabular}
+\caption{The reverse derivative of the quadratic error of Example 3.4 against the printed formula.}
+\label{tab:gl-quad}
+\end{table}
+
+\noindent Example 4.1 passes $\alpha(f(p,a)-b_t)$ to the model.
+This is the component for $b_p$ of the true reverse derivative, so Example 4.1 is correct.
+
+\subsection{Reparametrisation by a bijection}
+
+\leanfile{GradientLearning/GradientDescentCounterexample.lean}
+
+FST call two parametrised maps equivalent when a differentiable bijection $g$ of parameter spaces satisfies $J(g(p),a)=I(p,a)$.
+Cruttwell et al.\ remark in their Section 6 that the functor of \cref{thm:gl-functor} does not respect this relation.
+We prove it.
+We therefore use linear isometries in \cref{def:gl-reparam}.
+
+\begin{counterexample}[Rescaling a parameter]\label{cex:gl-rescale}
+On the real line let $I(p,a)=p$ and $J(q,a)=q/2$.
+The bijection $g(p)=2p$ satisfies $J(g(p),a)=I(p,a)$.
+Take quadratic error and a step size $\varepsilon\ne0$.
+The learners $L_{\varepsilon,e}(I)$ and $L_{\varepsilon,e}(J)$ are not equivalent.
+\lean{GradientLearning.ParaMap.identityParam}
+\lean{GradientLearning.ParaMap.halvedParam}
+\lean{GradientLearning.ParaMap.halvedParam_eval_double}
+\lean{GradientLearning.ParaMap.not_learner_equiv_of_rescaling}
+\end{counterexample}
+\noindent An equivalence must match the implementations, which forces it to be $g$.
+It must then carry the update of $I$ to the update of $J$.
+\Cref{tab:gl-rescale} shows the two updates at one example, and $g$ sends the first to $2\varepsilon$.
+Equality would need $2\varepsilon=\varepsilon/2$, so $\varepsilon=0$.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+learner & parameter & input $a$ & target $b$ & update \\
+\midrule
+$L_{\varepsilon,e}(I)$ & $0$ & $0$ & $1$ & $\varepsilon$ \\
+$L_{\varepsilon,e}(J)$ & $g(0)=0$ & $0$ & $1$ & $\varepsilon/2$ \\
+\bottomrule
+\end{tabular}
+\caption{Updates of the two learners of \cref{cex:gl-rescale} under quadratic error.}
+\label{tab:gl-rescale}
+\end{table}
+
+\section{The transformer as a composite of parametrised layers}\label{sec:gl-transformer}
+
+\leanfile{Bridges/GradientLearningTransformer.lean}
+
+The composition rule of $\Para$ makes sense for functions between plain sets, with no smoothness.
+A \textbf{parametrised function} $A\to B$ on sets is a set $P$ and a function $P\times A\to B$, and it composes as in \cref{def:gl-paramap}.
+Every learner has one, its implementation, and the implementation of a composite learner is the composite of implementations.
+\lean{GradientLearning.ParaFn}
+\lean{GradientLearning.ParaFn.comp}
+\lean{GradientLearning.Learner.toParaFn}
+\lean{GradientLearning.Learner.toParaFn_comp}
+
+The residual-stream model of \cref{sec:common-lm} adds the write of each layer to the stream.
+We expose its weights.
+A \textbf{parametrised residual model} gives each layer $l$ a weight $\theta_l$, and $f_l(\theta_l,-)$ is the map from a stream prefix to the vector the layer writes.
+Layer $l$ is then the parametrised function on streams with parameter $\theta_l$ and
+\[
+  s\longmapsto\bigl(i\mapsto s_i+f_l(\theta_l;\,s_0,\dots,s_i)\bigr).
+\]
+\lean{ParametrisedLM}
+\lean{ParametrisedLM.withWeights}
+\lean{ParametrisedLM.blockFn}
+\lean{ParametrisedLM.chainFn}
+
+\begin{theorem}[The forward pass is a composite]\label{thm:gl-transformer}
+For all weights $\theta$, every input stream $s$ and every $k$, the residual stream after $k$ layers is the composite of the first $k$ parametrised layers, evaluated at $(\theta_0,\dots,\theta_{k-1})$.
+\lean{ParametrisedLM.stage_eq_chainFn}
+\end{theorem}
+
+This theorem is about the forward pass only.
+It does not prove that attention, MLPs or normalization are smooth maps between Euclidean spaces.
+So we do not obtain a gradient-descent learner of the transformer, and \cref{thm:gl-backprop} is not instantiated here.
+Once the layers are built as smooth parametrised maps, the theorem says that training the whole model by gradient descent is backpropagation through its layers.
+
+\section{Hypotheses and open problems}\label{sec:gl-limits}
+
+We add four hypotheses to FST.
+Parametrised maps are smooth maps between Euclidean spaces, where FST ask for differentiable maps.
+Products of parameter spaces carry the Euclidean norm.
+We identify parametrised maps that differ by a linear isometry of parameters, where FST allow any differentiable bijection.
+The error function satisfies the bijection condition of FST on every Euclidean space at once, and the monoidal statements also ask for additivity.
+
+Several items remain open.
+We prove that gradient descent preserves products and the swap on representatives, but we do not package it as a symmetric monoidal functor between the two categories.
+The parametrised maps of Cruttwell et al.\ compose associatively only up to isomorphism, and we do not assemble them into a bicategory.
+The symmetry of the category of lenses is not formalized.
+The axioms RD.6 and RD.7 are not formalized, and no statement in this chapter uses them.
+The closed supervised system of Cruttwell et al.\ is not proved as one composite of lenses, and their momentum and deep dreaming examples are not formalized.
+We have not checked the printed formulas of the final section of FST.
+Finally, we do not connect the two papers.
+We therefore conjecture that the functor of FST factors through the parametrised reverse derivative of Cruttwell et al., followed by a translation from parametrised lenses to learners.
