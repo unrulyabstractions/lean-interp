@@ -721,3 +721,13 @@ extension of the language-model bridge to multi-token responses.
 | MDP policy chain is a `B ℕ ⥤ DStoch` system; stationary distribution is an invariant subsystem | `FunctorialDynamicsMDP.lean` | proved |
 | `ResidualLM` is a non-autonomous system, causal masking is a natural transformation | `FunctorialDynamicsTransformer.lean` | proved |
 | Ames `DiscreteLyapunov` gives Wang `LyapunovData`, stability and convergence | `FunctorialDynamicsLyapunov.lean` | proved (forward direction only) |
+
+## Hallucination rates and learning in the limit
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Generation in the limit (Kleinberg-Mullainathan game of `LearningInTheLimit`) implies generation with finite error (Panigrahi, Wei, Zhang), after repairing repeated outputs | `LearningInTheLimitHallucinationRates.finiteError_of_generates`, `generatableFiniteError_of_generatableInTheLimit` | `LearningInTheLimitHallucinationRates.lean` | proved |
+| The converse for classes of infinite languages (the adversary may or may not repeat strings) | `LearningInTheLimitHallucinationRates.HallucinationConverse` | same | open |
+| The error rate `err` of Kalai et al. for the uniform model over the first `t` steps of a run equals the error fraction `\|W_t\| / t` | `stepSetting`, `errRate_stepSetting` | `HallucinationRatesKalai.lean` | proved |
+| Kalai et al.'s lower bound on `err` (IIV misclassification) versus the dependence of the achievable rate on the collection | none | none | analogy only: the two explanations of hallucination are not shown to imply one another |
+| `LearningInTheLimit` contrastive generation versus rate-`β` generation | none | none | analogy only: contrastive presentations change the input, the rate changes the success criterion; no precise link |

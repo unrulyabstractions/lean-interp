@@ -43,6 +43,7 @@ import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer
 import LeanInterp.Bridges.GradientLearningTransformer
 import LeanInterp.Bridges.LearningInTheLimitHallucinationRates
+import LeanInterp.Bridges.HallucinationRatesKalai
 import LeanInterp.Bridges.LyapunovThesisCategorical
 import LeanInterp.Bridges.CategoricalLyapunovMDP
 import LeanInterp.Bridges.ApproximateGamesCausal
