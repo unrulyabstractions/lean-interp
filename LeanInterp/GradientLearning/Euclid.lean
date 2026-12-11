@@ -36,10 +36,10 @@ def of (V : Type) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimens
     Euclid := ⟨V⟩
 
 /-- **Product of Euclidean spaces**, with the `L²` norm: `‖(v, w)‖² = ‖v‖² + ‖w‖²`. -/
-noncomputable def prod (V W : Euclid) : Euclid := ⟨WithLp 2 (V × W)⟩
+noncomputable abbrev prod (V W : Euclid) : Euclid := ⟨WithLp 2 (V × W)⟩
 
 /-- **The zero space** `ℝ⁰`, the unit of the product. -/
-noncomputable def unit : Euclid := of (EuclideanSpace ℝ (Fin 0))
+noncomputable abbrev unit : Euclid := of (EuclideanSpace ℝ (Fin 0))
 
 /-- A smooth map between Euclidean spaces: the morphisms of the category `Smooth` of
 Cruttwell et al. (Example 2.2). -/
