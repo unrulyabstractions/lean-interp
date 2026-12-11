@@ -64,6 +64,38 @@ theorem gradient_backprop (e : ErrorFn) {X : Type} [NormedAddCommGroup X] [Inner
   gradient_comp_congr (ψ₁ := fun b ↦ e.err B b s) (ψ₂ := fun b ↦ e.err C (K b) c)
     (e.differentiable B s _) ((e.differentiable C c).comp hK _) (hg x) hs
 
+/-- **Backpropagation, request formula** (Theorem III.2). The request of a composite is the
+request of the first factor applied to the request of the second. -/
+theorem request_comp (e : ErrorFn) (ε : ℝ) (I : ParaMap A B) (J : ParaMap B C) (p : I.Param)
+    (q : J.Param) (a : A) (c : C) :
+    ((I.comp J).learner e ε).request (toLp 2 (p, q)) a c =
+      (I.learner e ε).request p a ((J.learner e ε).request q (I.eval p a) c) := by
+  have hp := gradient_backprop e (I.eval_differentiable_right p) (J.eval_differentiable_right q)
+    c a _ (e.grad_target B (I.eval p a) _)
+  change e.target A a (gradient (fun a' ↦ e.err C (J.eval q (I.eval p a')) c) a) =
+    e.target A a (gradient (fun a' ↦ e.err B (I.eval p a') (e.target B (I.eval p a)
+      (gradient (fun b ↦ e.err C (J.eval q b) c) (I.eval p a)))) a)
+  rw [hp]
+
+/-- **Backpropagation, update formula** (Theorem III.2). Gradient descent on a composite updates
+the pair of parameters. The first factor updates on the target requested by the second. -/
+theorem update_comp (e : ErrorFn) (ε : ℝ) (I : ParaMap A B) (J : ParaMap B C) (p : I.Param)
+    (q : J.Param) (a : A) (c : C) :
+    ((I.comp J).learner e ε).update (toLp 2 (p, q)) a c =
+      toLp 2 ((I.learner e ε).update p a ((J.learner e ε).request q (I.eval p a) c),
+        (J.learner e ε).update q (I.eval p a) c) := by
+  have hφ : DifferentiableAt ℝ (fun v ↦ e.err C ((I.comp J).eval v a) c) (toLp 2 (p, q)) :=
+    ((e.differentiable C c).comp ((I.comp J).eval_differentiable_left a)) _
+  have key := gradient_prod hφ
+  have hp := gradient_backprop e (I.eval_differentiable_left a) (J.eval_differentiable_right q)
+    c p _ (e.grad_target B (I.eval p a) _)
+  change toLp 2 (p, q) - ε • gradient (fun v ↦ e.err C ((I.comp J).eval v a) c)
+    (toLp 2 (p, q)) = _
+  rw [key]
+  change toLp 2 (p - ε • gradient (fun p' ↦ e.err C (J.eval q (I.eval p' a)) c) p,
+    q - ε • gradient (fun q' ↦ e.err C (J.eval q' (I.eval p a)) c) q) = _
+  rw [← hp]
+
 /-- **Backpropagation is compositional** (Theorem III.2, update and request). The learner of a
 composite `I ∗ J` is equivalent to the composite of the learners of `I` and `J`.
 
@@ -75,28 +107,9 @@ theorem learner_comp (e : ErrorFn) (ε : ℝ) (I : ParaMap A B) (J : ParaMap B C
   · rintro ⟨⟨p, q⟩⟩ a
     rfl
   · rintro ⟨⟨p, q⟩⟩ a c
-    have hφ : DifferentiableAt ℝ (fun v ↦ e.err C ((I.comp J).eval v a) c) (toLp 2 (p, q)) :=
-      ((e.differentiable C c).comp ((I.comp J).eval_differentiable_left a)) _
-    have key := gradient_prod hφ
-    have hp := gradient_backprop e (I.eval_differentiable_left a) (J.eval_differentiable_right q)
-      c p _ (e.grad_target B (I.eval p a) _)
-    refine Prod.ext ?_ ?_
-    · change p - ε • gradient (fun p' ↦ e.err B (I.eval p' a) (e.target B (I.eval p a)
-          (gradient (fun b ↦ e.err C (J.eval q b) c) (I.eval p a)))) p =
-        (toLp 2 (p, q) - ε • gradient (fun v ↦ e.err C ((I.comp J).eval v a) c) (toLp 2 (p, q))).fst
-      rw [key, hp]
-      rfl
-    · change q - ε • gradient (fun q' ↦ e.err C (J.eval q' (I.eval p a)) c) q =
-        (toLp 2 (p, q) - ε • gradient (fun v ↦ e.err C ((I.comp J).eval v a) c) (toLp 2 (p, q))).snd
-      rw [key]
-      rfl
+    exact (congrArg (WithLp.equiv 2 _) (update_comp e ε I J p q a c)).symm
   · rintro ⟨⟨p, q⟩⟩ a c
-    have hp := gradient_backprop e (I.eval_differentiable_right p) (J.eval_differentiable_right q)
-      c a _ (e.grad_target B (I.eval p a) _)
-    change e.target A a (gradient (fun a' ↦ e.err B (I.eval p a') (e.target B (I.eval p a)
-        (gradient (fun b ↦ e.err C (J.eval q b) c) (I.eval p a)))) a) =
-      e.target A a (gradient (fun a' ↦ e.err C (J.eval q (I.eval p a')) c) a)
-    rw [hp]
+    exact (request_comp e ε I J p q a c).symm
 
 end ParaMap
 

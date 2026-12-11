@@ -47,15 +47,15 @@ noncomputable instance instCategory : Category.{1, 1} EuclidPara where
   comp f g := comp f g
   id_comp f := by
     induction f using Quotient.ind with | _ I =>
-    exact ofParaMap_eq ⟨LinearIsometryEquiv.withLpUniqueProd 2 ℝ _ _, fun _ _ ↦ rfl⟩
+    exact ofParaMap_eq (ParaMap.id_comp_equiv I)
   comp_id f := by
     induction f using Quotient.ind with | _ I =>
-    exact ofParaMap_eq ⟨LinearIsometryEquiv.withLpProdUnique 2 ℝ _ _, fun _ _ ↦ rfl⟩
+    exact ofParaMap_eq (ParaMap.comp_id_equiv I)
   assoc f g h := by
     induction f using Quotient.ind with | _ I =>
     induction g using Quotient.ind with | _ J =>
     induction h using Quotient.ind with | _ K =>
-    exact ofParaMap_eq ⟨LinearIsometryEquiv.withLpProdAssoc 2 ℝ _ _ _, fun _ _ ↦ rfl⟩
+    exact ofParaMap_eq (ParaMap.comp_assoc_equiv I J K)
 
 end EuclidPara
 

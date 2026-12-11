@@ -137,6 +137,19 @@ theorem tensor_congr {I I' : ParaMap A B} {J J' : ParaMap C D} (hI : I.Equiv I')
     toLp 2 (I.eval v.fst a.fst, J.eval v.snd a.snd)
   rw [hφ, hψ]
 
+/-- The identity is a left unit up to reparametrisation. -/
+theorem id_comp_equiv (I : ParaMap A B) : ((ParaMap.id A).comp I).Equiv I :=
+  ⟨LinearIsometryEquiv.withLpUniqueProd 2 ℝ _ _, fun _ _ ↦ rfl⟩
+
+/-- The identity is a right unit up to reparametrisation. -/
+theorem comp_id_equiv (I : ParaMap A B) : (I.comp (ParaMap.id B)).Equiv I :=
+  ⟨LinearIsometryEquiv.withLpProdUnique 2 ℝ _ _, fun _ _ ↦ rfl⟩
+
+/-- Composition is associative up to reparametrisation. -/
+theorem comp_assoc_equiv (I : ParaMap A B) (J : ParaMap B C) (K : ParaMap C D) :
+    ((I.comp J).comp K).Equiv (I.comp (J.comp K)) :=
+  ⟨LinearIsometryEquiv.withLpProdAssoc 2 ℝ _ _ _, fun _ _ ↦ rfl⟩
+
 end ParaMap
 
 end LeanInterp.GradientLearning
