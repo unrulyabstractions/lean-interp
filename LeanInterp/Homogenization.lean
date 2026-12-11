@@ -6,6 +6,9 @@ import LeanInterp.Homogenization.Binary
 import LeanInterp.Homogenization.Examples
 import LeanInterp.Homogenization.AppendixB
 
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
 /-!
 # Formalization of Rios-Sialer, *The Homogenization Problem in LLMs*
 
