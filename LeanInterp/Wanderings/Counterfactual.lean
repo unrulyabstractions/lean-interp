@@ -174,7 +174,10 @@ theorem effectResidual_le :
   exact norm_sub_le _ _
 
 /-- An effect map **does not stretch distances** for a Lawvere metric `d` on proxy
-observations when `‖Ξ(b) - Ξ(a)‖ ≤ d(a, b)` for all `a, b`. -/
+observations when `‖Ξ(b) - Ξ(a)‖ ≤ d(a, b)` for all `a, b`. The norm is symmetric, so this
+bounds `‖Ξ(b) - Ξ(a)‖` by both `d(a, b)` and `d(b, a)`. The bounds below use it only at pairs
+`(a, b)` with `a` a transported target observation and `b` the proxy observation it is compared
+with, so a hypothesis on those pairs alone would suffice. -/
 def Nonstretching (d : LawvereMetric Yp) (effect : Yp → Effect) : Prop :=
   ∀ a b, ENNReal.ofReal ‖effect b - effect a‖ ≤ d.dist a b
 

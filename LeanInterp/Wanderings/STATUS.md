@@ -255,8 +255,12 @@ as `PathPasting.pathMap`, which agrees with it by definition.
    inputs.
 5. **The direction of "does not stretch distances".** The Lawvere metric need not be
    symmetric, and the gaps run from the transported target observation to the proxy
-   observation. The effect residual bound needs `‖Ξ(b) - Ξ(a)‖ ≤ d(a, b)` in that direction
-   (`StudyArm.Nonstretching`).
+   observation. The effect residual bound needs `‖Ξ(b) - Ξ(a)‖ ≤ d(a, b)` only when `a` is a
+   transported target observation and `b` the proxy observation it is compared with. The order
+   of the pair matters because `d` need not be symmetric. `StudyArm.Nonstretching` asks for the
+   bound at every pair, which is stronger: the norm is symmetric, so it bounds by both `d(a, b)`
+   and `d(b, a)`. The theorems hold under this stronger hypothesis; the weaker one is not
+   formalized.
 6. **KL with zero probabilities.** The paper's KL is the usual one. Mathlib's `log 0 = 0`
    gives the right value when `p(a) = 0`, but not when `q(a) = 0 < p(a)`. Our `klDiv` is meant
    for full-support `q`. In the counterexample `p = (1, 0)` has a zero entry, which is the
