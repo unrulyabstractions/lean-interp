@@ -12,6 +12,23 @@ that is a `k`-corrupted presentation of both. If it has at least `2k + 1`, one d
 the whole defect. The learner counts how often the pairs disagree with `g`. The count stays at
 most `k` when `g` is the target. It exceeds `k` eventually when `h` is the target.
 
+A **learner** (identifier) maps a finite list of observed pairs to a hypothesis. A **budget** `k`
+is the number of corrupt pairs the adversary may insert. A class is **identifiable at budget
+`k`** if one learner names the target from some round on, on every `k`-corrupted presentation.
+
+Theorem 5.1(a) states, for distinct proper `h`, `g`, that the following are equivalent: (i) the
+pair is identifiable at budget `k`; (ii) no stream is a `k`-corrupted presentation of both;
+(iii) the joint defect has at least `2k + 1` points. The threshold `2k + 1` arises because the
+adversary can charge each defect point to either hypothesis, and `k` corrupt pairs per
+hypothesis absorb `2k` points. The hypothesis `h ≠ univ` is needed because the whole domain has
+no contrastive presentation. This file proves only the direction (iii) implies (i) and the
+obstruction (ii) implies not (i). The converse, building a shared presentation from a small
+defect, is in `SharedCorrupted.lean`, and the packaged equivalence is `ctrIdentifiable_pair_iff`
+in `TwoHypotheses.lean`.
+
+`violList g l` counts violations on a list of pairs, while `viol g P n` counts them on the first
+`n` pairs of a stream. `violList_streamPrefix` says they agree.
+
 ## Main declarations
 
 * `violList g l`: the violation count of `g` on a list of pairs, and `violList_streamPrefix`.
@@ -92,8 +109,9 @@ theorem ctrIdentifiable_pair_of_jointDefect {h g : Set X} (h1 : h ≠ Set.univ) 
   · rw [Set.pair_comm]
     exact ctrIdentifiable_pair_of_defect g1 hd
 
-/-- **Theorem 5.1(a), (i) implies (ii).** If one stream is a `k`-corrupted presentation of both
-`h` and `g`, with `h ≠ g`, then `{h, g}` is not identifiable at budget `k`. -/
+/-- **Theorem 5.1(a), (i) implies (ii), stated as its
+contrapositive.** If one stream is a `k`-corrupted presentation of both `h` and `g`, with `h ≠ g`,
+then `{h, g}` is not identifiable at budget `k`. -/
 theorem not_ctrIdentifiable_pair_of_shared {h g : Set X} (hne : h ≠ g) {k : ℕ} {P : ℕ → Sym2 X}
     (hh : IsCtrPresentation k h P) (hg : IsCtrPresentation k g P) :
     ¬ CtrIdentifiable k ({h, g} : Set (Set X)) :=

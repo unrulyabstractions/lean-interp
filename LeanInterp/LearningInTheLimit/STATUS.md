@@ -51,7 +51,7 @@ is built from a countable set.
 | Lemma 4.9 for honest positives | `viol_ge_card_of_disjoint_holes` | proved, from `charging_disjoint_holes` |
 | Prop 7.11 progress beats corruption | `leastViolation_eventually` | proved (least-violation rule over an enumeration; holes pairwise disjoint for distinct members, at most `c` points) |
 | Cor 7.5(a) disjoint holes, sufficiency | `finCtrIdentifiable_of_small_disjoint_holes` | proved with bounded holes and infinite supports |
-| Cor 7.5(a) full iff | `DisjointHolesCharacterization` | open (needs Thm 5.2 for `k = Fin`, and unbounded holes) |
+| Cor 7.5(a) full iff | `DisjointHolesCharacterization` | open (Thm 5.2 for `k = Fin` is now proved; what is missing is the case of unbounded holes) |
 | Example 7.6 co-`r` classes | `coBlockClass_example` | proved over `ℕ` for every `r ≥ 1` (Fin-CtrId and not `r`-TxtId) |
 | Thm 7.8, `k`-CtrId vs `k`-TxtId incomparable | `corrupted_incomparable`, `blockClass_nat`, `blockClass_txtIdentifiable`, `blockClass_not_ctrIdentifiable` | proved over `ℕ` for every `k ≥ 1`; the block class avoids Cor 5.4 by an explicit shared presentation |
 | Budgets are monotone | `TxtIdentifiable.anti`, `CtrIdentifiable.anti`, `FinCtrIdentifiable.ctrIdentifiable` | proved |
@@ -107,3 +107,12 @@ On UUS classes over `ℕ` (`UUSClass`: countable, proper nontrivial, all support
 | Table 1, augmented supports | `augmentedClass_separation`, `not_ctrIdentifiable_augmentedClass`, `uusClass_augmentedClass` | proved: in `CtrGen`; not in `CtrId` |
 | Thm 6.23 packaged | `diamond` | proved assuming `KleinbergMullainathanTheorem`, used only for `CtrGen ⊆ TxtGen`; all strictness and incomparability proved outright |
 | Non-degeneracy | `ctrIdClasses_nonempty` | sanity check |
+
+Model note. A pair is `Sym2 X`, which also contains one-point pairs `s(x, x)`. The paper's pairs
+have two distinct points. All adversary streams of the identification results use genuine two-point
+pairs (`coverPairs_not_isDiag`, `adversaryStream_not_isDiag` for Thm 5.2 necessity of (II);
+the other adversaries build pairs `s(x, y)` with `x` and `y` on opposite sides of a cut), so
+the necessity results hold in the paper's model as well. A one-point pair never crosses a set, so
+it counts as corrupt. Thm 5.2 necessity of (II) is proved for `Sym2` identifiers; the adversary
+uses only two-point pairs, so it also defeats identifiers that are only required to work on
+streams of two-point pairs.

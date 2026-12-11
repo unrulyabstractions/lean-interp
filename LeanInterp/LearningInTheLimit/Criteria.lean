@@ -20,8 +20,8 @@ This gives the four clean criteria `TxtId`, `TxtGen`, `CtrId`, `CtrGen` of the p
 
 * `IsCorruptedText k S e`: `e` is a `k`-corrupted text for `S` (Definition 3.3).
 * `Identifier.Identifies`, `TxtIdentifiable k C`, `CtrIdentifiable k C`, `FinCtrIdentifiable C`.
-* `CtrGenerator`, `CtrGenerator.Generates`, `CtrGeneratable C`, and `TxtGeneratable C` (the latter is
-  `GeneratableInTheLimit` from `Basic`).
+* `CtrGenerator`, `CtrGenerator.Generates`, `CtrGeneratable C`, and
+  `TxtGeneratable C` (the latter is `GeneratableInTheLimit` from `Basic`).
 * `not_identifiable_of_shared`: a stream that is a presentation of two members defeats every
   identifier.
 -/

@@ -8,11 +8,18 @@ Paper: Li, Han, Jiang, Gao, arXiv 2605.06211, Sections 3 and 4.
 **Plain intuition.** A hypothesis is a set `S` of "positive" points. A **pair** `{x, y}` is
 **valid** (we say it **crosses** `S`) when exactly one of `x`, `y` lies in `S`. A **contrastive
 presentation** of `S` is a stream of pairs that all cross `S` and together touch every point of
-`S`. The learner never learns which end of a pair is positive.
+`S`. The learner never learns which end of a pair is positive. In a **`k`-corrupted**
+presentation, at most `k` of the pairs may fail to cross `S`.
 
-For a family `F` of hypotheses, the **membership pattern** of a point `x` records which members
-contain `x`. A pair is valid for every member of `F` exactly when the two patterns are
-**antipodal**, that is, differ in every coordinate. This is the paper's central object
+We write a pair as `Sym2 X`, Mathlib's type of unordered pairs `s(x, y)`. `Crosses S` is the
+paper's crossing set `Δ(S)`.
+
+For a family `F` of hypotheses, the **membership pattern** of a point `x` has one coordinate per
+member: coordinate `i` says whether `x` lies in the `i`-th member. A **cell** is the set of
+points with one given pattern, and it is **occupied** if it is nonempty. The **zero pattern** is
+the all-false pattern, the cell of points in no member. A pair is valid for every member of `F`
+exactly when the two patterns are **antipodal**, that is, differ in every coordinate. This is
+the paper's central object
 (Lemma 4.2). Everything else in the paper reads this one fact at the scale of two hypotheses
 (defects), of whole classes (identification) and of families (generation).
 
@@ -22,7 +29,8 @@ contain `x`. A pair is valid for every member of `F` exactly when the two patter
 * `IsCtrPresentation k S P`: `P` is a `k`-corrupted contrastive presentation of `S`
   (Definition 3.3).
 * `memPattern F x`, `Antipodal`: the membership map and antipodal patterns (Definition 4.1).
-* `commonCrossing F`, `pointsOf E`: the common crossing graph `Γ(F)` and `V(E)`.
+* `commonCrossing F`, `pointsOf E`: the common crossing graph `Γ(F)` (the graph on points whose
+  edges are the pairs valid for every member) and `V(E)`, the points touched by the edges `E`.
 * `crosses_all_iff_antipodal`: Lemma 4.2(a).
 * `exists_sharedPresentation_iff`: Lemma 4.2(b) and Corollary 4.3.
 -/

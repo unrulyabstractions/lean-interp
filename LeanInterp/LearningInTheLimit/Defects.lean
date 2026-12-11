@@ -10,7 +10,10 @@ Paper: Li, Han, Jiang, Gao, arXiv 2605.06211, Sections 4.2 and 4.3.
 exactly when it joins `R11` to `R00` or `R10` to `R01`. A positive point with no such partner
 is a **defect**: every contrastive presentation must cover it with a pair that the other
 hypothesis rejects. Which points are defects depends on which cell is empty, and at most one of
-`R10`, `R01`, `R00` is empty.
+`R10`, `R01`, `R00` is empty. That last fact needs `h ≠ g` and both sets proper (not empty and
+not the whole domain). Below, "`h ∪ g` is the whole domain" is the paper's "`h` and `g` cover
+`X`". The lemmas `mem_V_*` say when a point of a given cell lies in `V(Γ(h, g))`, one lemma
+per cell, with the cell named in the suffix.
 
 ## Main declarations
 
@@ -160,7 +163,8 @@ theorem defect_formula_cover {h g : Set X} (hc : h ∪ g = Set.univ) (h1 : h ≠
     · rintro ⟨a, b⟩
       exact Or.inl ⟨b, a, by rwa [Set.union_comm]⟩
 
-/-- **Proposition 4.6, row 2.** If `g ⊊ h`, the defect of `h` against `g` is `h \ g` and the
+/-- **Proposition 4.6, row 2.** If `g ⊆ h` (the paper has `g ⊊ h`; equality is excluded there
+only because the hypotheses are distinct), the defect of `h` against `g` is `h \ g` and the
 defect of `g` against `h` is empty. -/
 theorem defect_formula_sub {h g : Set X} (hg : g ⊆ h) (h1 : h ≠ Set.univ) :
     defect h g = h \ g ∧ defect g h = ∅ := by
@@ -211,8 +215,9 @@ theorem jointDefect_eq_union (h g : Set X) : jointDefect h g = defect h g ∪ de
   simp only [jointDefect, defect, Set.mem_sdiff, Set.mem_union, this]
   tauto
 
-/-- The two defects are nested, so the joint defect lies inside one cell (Proposition 4.6,
-"in particular" part). -/
+/-- One of the two defects contains the other, so the joint defect (their union) equals the
+larger one and lies inside one cell (Proposition 4.6, "in particular" part). Here
+`κ(h → g)` is the size of `defect h g` and `κ̄(h, g)` the size of `jointDefect h g`. -/
 theorem defect_nested {h g : Set X} (h1 : h ≠ Set.univ) (g1 : g ≠ Set.univ) :
     defect g h ⊆ defect h g ∨ defect h g ⊆ defect g h := by
   by_cases hc : h ∪ g = Set.univ
@@ -323,7 +328,8 @@ theorem jointDefect_eq_empty_iff {h g : Set X} (hne : h ≠ g) :
       · exact n3 ⟨by rwa [Set.union_comm], x, b, a⟩
       · exact n1 c
 
-/-- **Corollary 4.7(b).** For distinct nonempty hypotheses over a countable domain, a stream
+/-- **Corollary 4.7(b).** For nonempty hypotheses `h`, `g` over a countable domain (distinctness is
+not needed), a stream
 that is a clean contrastive presentation of both exists exactly when the joint defect is
 empty. -/
 theorem sharedClean_iff [Countable X] {h g : Set X} (h0 : h.Nonempty) :
