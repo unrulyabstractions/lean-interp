@@ -1,0 +1,9 @@
+[submodule "external/rl-theory-in-lean"]
+	path = external/rl-theory-in-lean
+	url = https://github.com/ShangtongZhang/rl-theory-in-lean
+[submodule "external/lean-stat-learning-theory"]
+	path = external/lean-stat-learning-theory
+	url = https://github.com/YuanheZ/lean-stat-learning-theory
+[submodule "external/TorchLean"]
+	path = external/TorchLean
+	url = https://github.com/lean-dojo/TorchLean
