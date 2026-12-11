@@ -23,3 +23,11 @@ the time monoid a Mathlib `MonObj`. Paper I's 2-cell `g₁ ⇒ g₂` is the numb
 | A Lyapunov morphism forces `x*` to be an equilibrium (not in the paper) | `LyapunovMorphism.isEquilibrium` | `Stability.lean` | proved |
 | Local suprema (P1 Defs. 14 to 16) | `LocalSuprema` | `Converse.lean` | defined |
 | **Theorem 2**, converse: stable implies a Lyapunov morphism exists | `exists_lyapunov` | `Converse.lean` | proved |
+| `ℝ≥0` is posetal; order isomorphisms of `ℝ≥0` are the class K morphisms (P1 Sec. 4.1) | `TypeSetting.nnrealPosetal`, `classKOfOrderIso`, `classKToOrderIso` | `TypeSetting.lean` | proved |
+| Setting for stability of a metric space in `Type` (P1 Sec. 4.1, S0 to S4) | `TypeSetting.metricSetting` | `TypeSetting.lean` | defined |
+| `ℝ≥0` has local suprema commuting with whiskering (P1 Sec. 4.1) | `TypeSetting.nnrealLocalSuprema` | `TypeSetting.lean` | proved |
+| Discrete flow `Fᵏ`; categorical stability equals the pointwise statement | `TypeSetting.discreteFlow`, `discrete_isStable_iff` | `Discrete.lean` | proved |
+| Categorical Lyapunov morphism equals the pointwise Lyapunov function with `V (F x) ≤ V x` | `TypeSetting.discrete_lyapunov_iff` | `Discrete.lean` | proved |
+| Lemma 5: stable implies `ε`-`δ` stable | `TypeSetting.eps_delta_of_stable` | `Discrete.lean` | proved |
+| **Proposition 2**, discrete-time Lyapunov theorem, with the class K squeeze for positive definite | `TypeSetting.discreteStable_iff_exists_lyapunov` | `Discrete.lean` | proved |
+| Sanity: `F (x, y) = (0, 2x)` on `ℝ²` has `V = max |y| (2|x|)` as Lyapunov function, the origin is stable, the norm is not decrescent | `example_lyapunov`, `example_stable`, `example_norm_not_decrescent` | `DiscreteExample.lean` | sanity check |
