@@ -40,6 +40,7 @@ plain explanation, and every result cites the paper's numbering.
 | Standard RL-for-LLM theory (no single paper): Gibbs variational principle, DPO, policy gradients, GRPO, bridged to Bradley and Vigneaux's language model | `RLForLLM` | `LeanInterp/RLForLLM.lean` |
 | Skalse et al., *Defining and Characterizing Reward Hacking* (arXiv:2209.13085), Karwowski et al., Zhuang and Hadfield-Menell, Laidlaw et al., Manheim and Garrabrant, Everitt et al., Gao et al. (seven papers on reward hacking and Goodhart's law) | `RewardHacking` | `LeanInterp/RewardHacking.lean` |
 | Smithe, *Mathematical Foundations for a Compositional Account of the Bayesian Brain* (arXiv:2212.12538), core: Bayesian inversion and Bayesian lenses, with *Bayesian Updates Compose Optically* (arXiv:2006.01631) | `BayesianLenses` | `LeanInterp/BayesianLenses.lean` |
+| Hedges and Rodríguez Sakamoto, *Value Iteration is Optic Composition* (arXiv:2206.04547), with the Q-learning part of *Reinforcement Learning in Categorical Cybernetics* (arXiv:2404.02688) | `ValueIterationOptics` | `LeanInterp/ValueIterationOptics.lean` |
 
 Each paper's folder has a `STATUS.md`. It maps every definition and result of the paper to its
 Lean name and says whether the result is proved, open or out of scope.

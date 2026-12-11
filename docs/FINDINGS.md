@@ -50,3 +50,9 @@ built in a finite MDP that meets every printed hypothesis.
 |---|---|---|---|
 | Cruttwell et al. | Example 3.4 prints the reverse derivative of quadratic error with its two components swapped. The first component should be `α (b_t − b_p)`. Example 4.1 uses the correct sign. | `quadraticError_reverse`, `quadraticError_reverse_ne_printed` | [STATUS](../LeanInterp/GradientLearning/STATUS.md) |
 | Fong, Spivak and Tuyéras | Reparametrising by a differentiable bijection does not give equivalent learners, so the functor of Theorem III.2 is not well defined on their quotient. Cruttwell et al. remark on this; we prove it. | `ParaMap.not_learner_equiv_of_rescaling` | [STATUS](../LeanInterp/GradientLearning/STATUS.md) |
+
+## Dynamic programming and optics
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Hedges and Rodríguez Sakamoto | Example 5 and Figure 1 omit the reward the agent collects again when it bumps into the wall of the corner. One value-improvement step changes the corner from `1` to `1 + β`, not only the cell `(0,1)`. The claim holds if the corner is absorbing with no further reward, which the text does not state. | `gridworld_value_improvement`, `gridworld_corner_changes` | [Findings](../LeanInterp/ValueIterationOptics/STATUS.md#findings) |
