@@ -277,3 +277,25 @@ Barbarossa, *Abstraction networks* (`AbstractionNetworks`). The shared linear SC
 | Under `Vᵀ A = Ā Vᵀ`, a ZGJ implementation is a uniquely solvable intervention that hits the target; every aligned Geiger intervention on whole cells implements its `ω^π` image | `CLCA.isImplementation_iff`, `CLCA.isImplementation_overwrite` | `CausalModelsZhu.lean` | proved; sanity check `ZhuSanity.isImplementation_fixLast` |
 | Where the three linear notions coincide: Geiger constructive abstraction, ZGJ macro noise `Vᵀ n`, CLCA on Gaussian mixture laws | `linear_notions_coincide` | `CausalModelsZhu.lean` | proved; sanity check `ZhuSanity.linear_notions_coincide_sanity` |
 | Where they differ: on the reversed chain the CLCA holds on laws and ZGJ's Equation (4) holds with a state-dependent macro noise, but Geiger fails and `Vᵀ A ≠ Ā Vᵀ` | `reversedChain_notions_differ` | `CausalModelsZhu.lean` | counterexample |
+
+## Bradley-Vigneaux language models, Lorenz-Tull models and Zhu et al.
+
+`BV` is Bradley and Vigneaux, *The magnitude of categories of texts*. `LT` is Lorenz and Tull,
+*Causal and Compositional Abstraction*. `Zhu` is Zhu, Geiger and Jha. All names are in
+`Bridges.ProbabilisticModels`, file `ProbabilisticModels.lean`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| The chain of token positions is an LT signature; a stationary chain model in `DStoch` sends `n` steps to the channel iterated `n` times | `chainSignature`, `chainModel`, `chainModel_functor_map_chainPath` | `ProbabilisticModels.lean` | defined; proved |
+| A BV language model is an LT compositional model in `DStoch`, every step its step kernel | `lmCompositionalModel` | `ProbabilisticModels.lean` | defined |
+| Each step is the causal mechanism "copy the prefix, draw the next symbol, append" | `lmChainModel_sem_eq_mechanism` | `ProbabilisticModels.lean` | proved |
+| The diagram of `N` steps is BV Proposition 2.9's output distribution | `lmCompositionalModel_generate` | `ProbabilisticModels.lean` | proved |
+| A language model with real randomness is not a function, so it is no morphism of the deterministic semantics `Type` | `uniform_stepKernel_root_support`, `uniform_stepKernel_not_ofFun` | `ProbabilisticModels.lean` | counterexample (uniform model on `Bool`, cutoff `2`) |
+| "The probability of `y` given `x`" is the answer of the abstract query "continue for `n` steps"; continuing to the cutoff gives Proposition 2.9 | `lmQueryModel`, `lmQueryModel_sem_steps`, `lmQueryModel_answer`, `lmQueryModel_generate` | `ProbabilisticModels.lean` | proved |
+| A surjective coarsening of texts is a downward abstraction (LT Def. 15) exactly when the step kernel is lumpable along it | `coarseningAbstraction`, `exists_coarseningAbstraction_iff` | `ProbabilisticModels.lean` | proved |
+| Coarsening by length and end flag is lumpable for a model whose next-symbol law ignores the prompt; the coarsening merges distinct texts | `lengthClass_isLumpable`, `uniform_lengthClass_abstraction` | `ProbabilisticModels.lean` | proved; sanity check |
+| Coarsening the uniform model by the end flag alone is not lumpable, so no abstraction exists | `uniform_finished_not_isLumpable` | `ProbabilisticModels.lean` | counterexample |
+| Plugging a state into the chosen input of an LT query is their `Do(S = s)` for a sharp state, and averages the answer over the state in general | `plugState`, `plugState_sharp`, `plugState_apply` | `ProbabilisticModels.lean` | defined; proved |
+| Zhu's micro model with query `Do(X)` is an LT parametrized query model; plugging the state of `do(X ~ rho)` gives the outcome distribution `sigma >> Y`, and with the aggregation as readout the point mass at `x̄` | `zhuDoModel`, `solution_doIntervention`, `plugState_zhuDoModel`, `plugState_zhuDoModel_aggregate` | `ProbabilisticModels.lean` | proved |
+| Non-degenerate instance: Zhu's three-state example | `plugState_zhuDoModel_sixthThirdHalf` | `ProbabilisticModels.lean` | sanity check |
+| Zhu's stochastic intervention is not an LT concrete Do-query: its state is not sharp | `zhu_state_not_sharp` | `ProbabilisticModels.lean` | counterexample |

@@ -327,3 +327,10 @@ compares exactly that condition; it says nothing about the other clauses of Geig
    Theorem 51 replaces full by box-full (`Partition.theorem51_cd`).
 7. **Example 27 gives the wrong range for the group counts.** The paper writes "G1 is valued in
    [1, 33]". `G_1` counts the yes votes of 33 voters, so it can be `0`. We take values in `ℕ`.
+
+## Shared code and bridges
+
+`LeanInterp/Bridges/ProbabilisticModels.lean` (rows in `LeanInterp/Bridges/STATUS.md`) puts the
+language models of Bradley and Vigneaux into Lorenz and Tull's compositional models in `DStoch`,
+shows that coarsening texts is a downward abstraction exactly when the step kernel is lumpable, and
+relates Zhu et al.'s stochastic intervention to Lorenz and Tull's interventions by a state.

@@ -347,3 +347,10 @@ to be Geiger's total settings `∀ X, Val X`, which is a product space as Defini
   implementation of its `ω^π` image (`CLCA.isImplementation_overwrite`). The three linear notions
   of abstraction coincide there (`linear_notions_coincide`) and differ on the reversed chain
   (`reversedChain_notions_differ`).
+
+## Shared code and bridges
+
+`LeanInterp/Bridges/ProbabilisticModels.lean` (rows in `LeanInterp/Bridges/STATUS.md`) puts the
+language models of Bradley and Vigneaux into Lorenz and Tull's compositional models in `DStoch`,
+shows that coarsening texts is a downward abstraction exactly when the step kernel is lumpable, and
+relates Zhu et al.'s stochastic intervention to Lorenz and Tull's interventions by a state.

@@ -8,6 +8,7 @@ import LeanInterp.Bridges.WanderingsZhu
 import LeanInterp.Bridges.WanderingsZhuAuditEdit
 import LeanInterp.Bridges.WanderingsNetworks
 import LeanInterp.Bridges.CausalModels
+import LeanInterp.Bridges.ProbabilisticModels
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -53,4 +54,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   D'Acunto et al. with the abstracted noise is a Geiger constructive abstraction exactly when it
   commutes with the mechanisms, also for linear MCMs; ZGJ models are noise-indexed Geiger models;
   where the CLCA, ZGJ's and Geiger's linear abstractions coincide and where they differ.
+* `ProbabilisticModels`: a language model of Bradley and Vigneaux is a Lorenz and Tull compositional
+  model in `DStoch` (every step is the copy-prefix, draw, append mechanism), not a deterministic
+  causal model; "the probability of `y` given `x`" is an abstract query; a coarsening of texts is a
+  downward abstraction exactly when the step kernel is lumpable; Zhu et al.'s stochastic
+  intervention is Lorenz and Tull's `Do(X)` with a state plugged in, and that state is not sharp.
 -/
