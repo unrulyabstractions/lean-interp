@@ -146,10 +146,12 @@ noncomputable def pbLift {N : CMDP.{u}} (α : N ⟶ M₁) (β : N ⟶ M₂) (hc 
     exact (hi a).symm
   reward_comm a := α.reward_comm a
 
+/-- The lift followed by the first projection is the first morphism. -/
 theorem pbLift_fst {N : CMDP.{u}} (α : N ⟶ M₁) (β : N ⟶ M₂) (hc : α ≫ m₁ = β ≫ m₂)
     (hi : CondIndep α β hc) : pbLift α β hc hi ≫ pbFst m₁ m₂ = α :=
   hom_ext (fun _ => rfl) fun _ => rfl
 
+/-- The lift followed by the second projection is the second morphism. -/
 theorem pbLift_snd {N : CMDP.{u}} (α : N ⟶ M₁) (β : N ⟶ M₂) (hc : α ≫ m₁ = β ≫ m₂)
     (hi : CondIndep α β hc) : pbLift α β hc hi ≫ pbSnd m₁ m₂ = β :=
   hom_ext (fun _ => rfl) fun _ => rfl

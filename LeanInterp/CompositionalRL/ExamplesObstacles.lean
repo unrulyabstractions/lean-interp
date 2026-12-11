@@ -79,12 +79,15 @@ noncomputable def toSecond : exO ⟶ exO2 where
     fin_cases a <;> rfl
   reward_comm _ := rfl
 
+/-- The two morphisms differ, since they send `go` to different actions. -/
 theorem toFirst_ne_toSecond : toFirst ≠ toSecond := fun h => by
   have := congrArg (fun k => k.onAction 2) h
   simp [toFirst, toSecond] at this
 
+/-- The even split gives weight `1/2` to the first state. -/
 theorem halfHalf_zero : halfHalf 0 = 1 / 2 := by simp [halfHalf]
 
+/-- The even split gives weight `1/2` to the second state. -/
 theorem halfHalf_one : halfHalf 1 = 1 / 2 := by simp [halfHalf]
 
 /-- The action `go` does not survive puncturing at `x`. -/

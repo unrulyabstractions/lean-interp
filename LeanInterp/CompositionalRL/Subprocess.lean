@@ -167,8 +167,8 @@ noncomputable abbrev puncture (N : CMDP.{u}) (O : Set N.S) : CMDP.{u} := sub N O
 noncomputable abbrev punctureIncl (N : CMDP.{u}) (O : Set N.S) : puncture N O ⟶ N := subIncl N Oᶜ
 
 /-- **Definition 22.** The actions of the punctured MDP are `A \ (ψ⁻¹(O) ∪ B)`: the actions
-that neither start in `O` nor can reach `O`. (The printed formula for `A°` also shows the
-union `ψ⁻¹(O) ∪ B`. The text that follows says that `B` is removed, so we remove it.) -/
+that neither start in `O` nor can reach `O`. (The printed reward `R° = R|_{S°}` should restrict to
+`A°`, since the reward is defined on actions.) -/
 theorem puncture_actions_iff (O : Set N.S) (a : N.A) :
     (∃ a' : (puncture N O).A, a'.val = a) ↔ a ∉ N.state ⁻¹' O ∪ reachesBad N O := by
   constructor

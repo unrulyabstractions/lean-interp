@@ -63,7 +63,6 @@ Each counterexample is built in a small MDP of the paper's own kind, with the pr
 |---|---|---|---|
 | Bakirtzis, Savvas and Topcu | Proposition 24 is not a pushout. An action that can reach both obstacle sets belongs to neither punctured piece, so the glued MDP has no copy of it. Two morphisms out of the MDP agree on both pieces and differ on that action. The pullback half holds. | `not_pushout`, `punctureUnionIsLimit` | [STATUS](../LeanInterp/CompositionalRL/STATUS.md) |
 | Bakirtzis, Savvas and Topcu | Theorem 25 fails if each piece is optimised on its own. In a two-piece task at discount `1/2` the standalone optimum at the start is `stay` with value `2`, and the composite optimum is `go` with value `5`. The theorem holds when exit values come from the continuation. | `composite_not_standalone`, `Assembled.solved` | [STATUS](../LeanInterp/CompositionalRL/STATUS.md) |
-| Bakirtzis, Savvas and Topcu | Definition 22 prints `A \ ψ⁻¹(O) ∪ B`, which keeps the actions that reach `O`. The intended set is `A \ (ψ⁻¹(O) ∪ B)`. The reward restricts to `A°`, not `S°`. | `puncture_actions_iff` | [STATUS](../LeanInterp/CompositionalRL/STATUS.md) |
 
 ## Gradient-based learning
 

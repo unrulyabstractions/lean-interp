@@ -84,10 +84,7 @@ It removes every action that starts in $O$ and every action that can reach $O$ w
 \lean{CompositionalRL.CMDP.puncture}
 \lean{CompositionalRL.CMDP.puncture_actions_iff}
 
-The printed definition reads $A^{\circ}=A\setminus\act^{-1}(O)\cup B$, where $B$ is the set of actions that can reach $O$.
-Read literally, this keeps $B$.
-The text around it says that $B$ is removed, so the intended set is $A\setminus(\act^{-1}(O)\cup B)$.
-The printed reward $\rew^{\circ}=\rew|_{S^{\circ}}$ should restrict to $A^{\circ}$.
+The printed reward $\rew^{\circ}=\rew|_{S^{\circ}}$ should restrict to $A^{\circ}$, since the reward is defined on actions.
 We use the corrected form.
 
 \section{Pushouts and gluing}\label{sec:crl-pushout}
@@ -165,7 +162,7 @@ If $m_2$ has an injective map on states, every commuting pair is conditionally i
 BST assumes that the map out of $N$ is a subprocess inclusion.
 We need neither that nor injectivity of the map on actions.
 
-\begin{counterexample}[A pair that does not factor]
+\begin{example}[A pair that does not factor]
 Let $\mathrm{coin}$ have states $0,1$.
 At $0$ the one action goes to $0$ or to $1$ with probability $\tfrac12$ each.
 At $1$ the one action stays.
@@ -174,7 +171,7 @@ The pair $(\id,\id)$ of $\mathrm{coin}$ commutes over the point.
 Its law is concentrated on the diagonal, so it gives $(0,1)$ probability $0$.
 The conditional product over the point is the independent product, which gives $(0,1)$ probability $\tfrac14$.
 The pair is not conditionally independent and has no factorization.
-\end{counterexample}
+\end{example}
 \lean{CompositionalRL.Examples.coin_not_condIndep}
 \lean{CompositionalRL.Examples.coin_no_lift}
 
@@ -231,7 +228,7 @@ On finitely many states with discount $\gamma<1$, the optimal value is unique.
 
 A \textbf{zig-zag} is a chain $M_0\leftarrow N_0\to M_1\leftarrow N_1\to\cdots\to M_n$.
 Its \textbf{composite} is built by iterated pushouts.
-It is \textbf{forward-moving} when each $N_i$ is a full subprocess of $M_i$.
+It is \textbf{forward-moving} when each $N_i$ is a full subprocess of $M_i$ and a subprocess of $M_{i+1}$.
 \lean{CompositionalRL.ZigZag}
 \lean{CompositionalRL.ZigZag.IsForwardMoving}
 
@@ -280,7 +277,8 @@ The action $\mathit{stay}$ looks ahead to $1+\tfrac12\cdot 5=3.5$, so no optimal
 \lean{CompositionalRL.Examples.exM_standalone}
 \lean{CompositionalRL.Examples.composite_not_standalone}
 
-The same example shows that the hypotheses of the theorem are met non-vacuously.
+The same example shows that the hypotheses of the induction step are met non-vacuously.
+We give no instance of the whole zig-zag theorem.
 The assembled policy takes $\mathit{go}$ at $x$ and $\mathit{advance}$ at $g'$, and it is optimal with value $5$ at $x$ and $10$ at $g$.
 
 \section{Symmetry}\label{sec:crl-symmetry}
@@ -296,7 +294,7 @@ The projection $\mathrm{pr}_1$ forgets $g$ and the action $\rho$ sends $(s,g)$ t
 
 \begin{proposition}[Proposition 26 of BST]
 The \textbf{quotient} $M/G$ is the pushout of $\mathrm{pr}_1$ and $\rho$.
-A morphism out of $M$ factors through $M/G$, in exactly one way, if and only if it is $G$-invariant.
+A $G$-invariant morphism out of $M$ factors through $M/G$ in exactly one way.
 \end{proposition}
 \lean{CompositionalRL.CMDP.quotient}
 \lean{CompositionalRL.CMDP.quotient_universal}
@@ -361,16 +359,17 @@ We prove no link to functorial dynamical systems.
 
 \section{Hypotheses added and errors found}\label{sec:crl-errors}
 
-We add four hypotheses to the printed statements.
+We add five hypotheses to the printed statements.
+In a forward-moving zig-zag each $N_i$ is also a subprocess of $M_{i+1}$.
 All distributions have finite support, as the paper does informally.
 Uniqueness of optimal values needs finitely many states and a discount below one.
 Theorem 25 is read as optimality with exit values taken from the continuation.
 The reward-hacking bridge assumes related policies exist.
 
-We find three problems in the paper.
+We find two false claims and one typo in the paper.
 The pushout half of Proposition 24 is false.
 The reading of Theorem 25 in which each piece is optimised alone is false.
-Definition 22 prints its action set with the wrong grouping.
+Definition 22 restricts the reward to states instead of actions.
 
 \begin{openproblem}
 Theorem 17 of BST, pullbacks of measurable MDPs over Polish spaces with local fibrations, is not formalized.

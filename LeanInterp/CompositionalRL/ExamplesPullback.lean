@@ -51,6 +51,7 @@ noncomputable def fair : FinDist (Fin 2) :=
 /-- The map from `coin` to the point. -/
 noncomputable def coinToPt : coin ⟶ CMDP.pt.{0} 0 := CMDP.toPt coin 0 fun _ => rfl
 
+/-- The identity pair of `coin` commutes over the point, since the map to the point is unique. -/
 theorem coin_comm : 𝟙 coin ≫ coinToPt = 𝟙 coin ≫ coinToPt := rfl
 
 /-- **The pair `(id, id)` is not conditionally independent over the point.** -/

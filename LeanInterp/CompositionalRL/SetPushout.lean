@@ -46,6 +46,7 @@ theorem glue (l : L) : inl f g (f l) = inr f g (g l) := Quot.sound ⟨l, rfl, rf
 
 variable {f g}
 
+/-- A pushout of finite sets is finite. -/
 instance [Finite X] [Finite Y] : Finite (Po f g) := Quot.finite _
 
 /-- **The universal property.** Functions `u : X → Z` and `v : Y → Z` that agree on `L` give a
@@ -55,9 +56,11 @@ def desc {Z : Sort*} (u : X → Z) (v : Y → Z) (h : ∀ l, u (f l) = v (g l)) 
     rintro _ _ ⟨l, rfl, rfl⟩
     exact h l)
 
+/-- The induced map restricts to the first map on the left inclusion. -/
 @[simp] theorem desc_inl {Z : Sort*} (u : X → Z) (v : Y → Z) (h : ∀ l, u (f l) = v (g l))
     (x : X) : desc u v h (inl f g x) = u x := rfl
 
+/-- The induced map restricts to the second map on the right inclusion. -/
 @[simp] theorem desc_inr {Z : Sort*} (u : X → Z) (v : Y → Z) (h : ∀ l, u (f l) = v (g l))
     (y : Y) : desc u v h (inr f g y) = v y := rfl
 
@@ -77,6 +80,7 @@ noncomputable def normL (f : L → X) (g : L → Y) : X ⊕ Y → X ⊕ Y := by
   classical
   exact Sum.elim Sum.inl fun y => if h : ∃ l, g l = y then Sum.inl (f h.choose) else Sum.inr y
 
+/-- The left normal form respects the gluing relation. -/
 theorem normL_respects (hg : Function.Injective g) {a b : X ⊕ Y} (h : Rel f g a b) :
     normL f g a = normL f g b := by
   obtain ⟨l, rfl, rfl⟩ := h
@@ -114,6 +118,7 @@ noncomputable def normR (f : L → X) (g : L → Y) : X ⊕ Y → X ⊕ Y := by
   classical
   exact Sum.elim (fun x => if h : ∃ l, f l = x then Sum.inr (g h.choose) else Sum.inl x) Sum.inr
 
+/-- The right normal form respects the gluing relation. -/
 theorem normR_respects (hf : Function.Injective f) {a b : X ⊕ Y} (h : Rel f g a b) :
     normR f g a = normR f g b := by
   obtain ⟨l, rfl, rfl⟩ := h

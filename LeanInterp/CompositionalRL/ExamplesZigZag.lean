@@ -75,6 +75,7 @@ noncomputable def incl₂ : CMDP.pt.{0} 0 ⟶ exM' where
     rw [FinDist.map_point]
   reward_comm _ := rfl
 
+/-- The shared state is a full subprocess of the first subtask. -/
 theorem incl₁_isFull : CMDP.IsFull incl₁ := by
   refine ⟨⟨fun _ _ _ => Subsingleton.elim _ _, fun _ _ _ => Subsingleton.elim _ _⟩, ?_⟩
   ext a
@@ -85,6 +86,7 @@ theorem incl₁_isFull : CMDP.IsFull incl₁ := by
     refine ⟨PUnit.unit, ?_⟩
     fin_cases a <;> simp_all [exM, incl₁]
 
+/-- The shared state is a subprocess of the second subtask. -/
 theorem incl₂_isSubprocess : CMDP.IsSubprocess incl₂ :=
   ⟨fun _ _ _ => Subsingleton.elim _ _, fun _ _ _ => Subsingleton.elim _ _⟩
 
@@ -100,6 +102,7 @@ def w : Fin 2 → ℝ := ![5, 10]
 /-- The standalone optimal value of the first subtask. -/
 def v₀ : Fin 2 → ℝ := ![2, 0]
 
+/-- `v'` is the optimal value of the second subtask. -/
 theorem exM'_optimal : exM'.IsOptimalValue γ₀ v' := by
   intro s
   fin_cases s
@@ -111,6 +114,7 @@ theorem exM'_optimal : exM'.IsOptimalValue γ₀ v' := by
     · fin_cases a <;> simp_all [CMDP.qVal, exM', v', γ₀, FinDist.expect_point]
     · simp [CMDP.qVal, exM', v', γ₀, FinDist.expect_point]
 
+/-- `w` is optimal on the first subtask away from the exit state. -/
 theorem exM_offOptimal :
     exM.IsOptimalOff γ₀ (Set.range incl₁.onState) w := by
   rintro s hs
@@ -135,6 +139,7 @@ theorem exM_standalone : exM.IsOptimalValue γ₀ v₀ := by
     · fin_cases a <;> simp_all [CMDP.qVal, exM, v₀, γ₀, FinDist.expect_point]
     · simp [CMDP.qVal, exM, v₀, γ₀, FinDist.expect_point]
 
+/-- The two values agree on the shared state. -/
 theorem glue_agree : ∀ l, w (incl₁.onState l) = v' (incl₂.onState l) := fun _ => rfl
 
 /-- The greedy policy of the first subtask, built from `w`. -/
@@ -143,13 +148,17 @@ def σ : Fin 2 → Fin 3 := ![1, 2]
 /-- The greedy policy of the second subtask. -/
 def σ' : Fin 2 → Fin 3 := ![1, 2]
 
+/-- `σ` is a policy of the first subtask. -/
 theorem σ_policy : exM.IsPolicy σ := fun s => by fin_cases s <;> rfl
 
+/-- `σ'` is a policy of the second subtask. -/
 theorem σ'_policy : exM'.IsPolicy σ' := fun s => by fin_cases s <;> rfl
 
+/-- `σ'` is greedy for `v'`. -/
 theorem σ'_greedy : ∀ s', exM'.qVal γ₀ v' (σ' s') = v' s' := fun s' => by
   fin_cases s' <;> simp [CMDP.qVal, exM', σ', v', γ₀, FinDist.expect_point]
 
+/-- `σ` is greedy for `w` away from the exit state. -/
 theorem σ_greedy : ∀ s, s ∉ Set.range incl₁.onState → exM.qVal γ₀ w (σ s) = w s := by
   intro s hs
   fin_cases s

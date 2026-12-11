@@ -46,6 +46,7 @@ namespace FinDist
 
 variable {S T U : Type*}
 
+/-- A distribution is read as its weight function. -/
 instance : CoeFun (FinDist S) (fun _ => S → ℝ) := ⟨fun μ => μ.weight⟩
 
 /-- Two distributions are equal when all their weights are. -/
@@ -83,6 +84,7 @@ noncomputable def ofFintype [Fintype S] (p : S → ℝ) (h0 : ∀ s, 0 ≤ p s) 
     rw [Finsupp.sum_fintype _ _ (fun _ => rfl)]
     exact h1
 
+/-- The weights of `ofFintype` are the given function. -/
 @[simp] theorem ofFintype_apply [Fintype S] (p : S → ℝ) (h0 : ∀ s, 0 ≤ p s) (h1 : ∑ s, p s = 1)
     (s : S) : ofFintype p h0 h1 s = p s := rfl
 

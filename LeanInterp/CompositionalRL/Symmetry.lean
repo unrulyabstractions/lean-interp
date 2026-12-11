@@ -131,6 +131,7 @@ noncomputable def quotientDesc (hG : IsSymmetry G M) {N : CMDP.{u}} (m : M ⟶ N
     (h : IsInvariant hG m) : quotient hG ⟶ N :=
   glueDesc m m h
 
+/-- The quotient map followed by the induced morphism is the original morphism. -/
 theorem quotientMap_desc (hG : IsSymmetry G M) {N : CMDP.{u}} (m : M ⟶ N)
     (h : IsInvariant hG m) : quotientMap hG ≫ quotientDesc hG m h = m :=
   glueInl_glueDesc m m h

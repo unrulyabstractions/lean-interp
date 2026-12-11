@@ -160,6 +160,7 @@ instance instHasColimitSpan {X Y Z : CMDP.{u}} (f : X ⟶ Y) (g : X ⟶ Z) :
 /-- `CMDP` has all pushouts. -/
 instance instHasPushouts : HasPushouts CMDP.{u} := hasPushouts_of_hasColimit_span CMDP.{u}
 
+/-- The empty MDP gives an initial object. -/
 instance : HasInitial CMDP.{u} := emptyIsInitial.hasInitial
 
 /-- **Corollary 21.** `CMDP` has finite colimits: it has an initial object (Proposition 5) and

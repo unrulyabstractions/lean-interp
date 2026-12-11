@@ -33,12 +33,14 @@ open Classical in
 noncomputable def condWeight (p : S₁ × S₂) : ℝ :=
   if f₁ p.1 = f₂ p.2 then μ₁ p.1 * μ₂ p.2 / (μ₁.map f₁) (f₁ p.1) else 0
 
+/-- The weights of the conditional product are nonnegative. -/
 theorem condWeight_nonneg (p : S₁ × S₂) : 0 ≤ condWeight f₁ f₂ μ₁ μ₂ p := by
   unfold condWeight
   split_ifs
   · exact div_nonneg (mul_nonneg (μ₁.nonneg _) (μ₂.nonneg _)) ((μ₁.map f₁).nonneg _)
   · exact le_rfl
 
+/-- A nonzero conditional weight lies on the fiber product. -/
 theorem condWeight_ne_zero {p : S₁ × S₂} (h : condWeight f₁ f₂ μ₁ μ₂ p ≠ 0) :
     p ∈ μ₁.weight.support ×ˢ μ₂.weight.support := by
   unfold condWeight at h

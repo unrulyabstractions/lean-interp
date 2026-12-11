@@ -47,10 +47,12 @@ noncomputable def punctureUnionSnd : puncture N (O₁ ∪ O₂) ⟶ puncture N O
     rintro _ ⟨s, rfl⟩ h
     exact s.property (Or.inr h))
 
+/-- The first map into `M°₁` followed by its inclusion is the inclusion of `M°₁₂`. -/
 theorem punctureUnionFst_incl :
     punctureUnionFst N O₁ O₂ ≫ punctureIncl N O₁ = punctureIncl N (O₁ ∪ O₂) :=
   subLift_comp N _ _ _
 
+/-- The second map into `M°₂` followed by its inclusion is the inclusion of `M°₁₂`. -/
 theorem punctureUnionSnd_incl :
     punctureUnionSnd N O₁ O₂ ≫ punctureIncl N O₂ = punctureIncl N (O₁ ∪ O₂) :=
   subLift_comp N _ _ _
@@ -77,6 +79,7 @@ noncomputable def punctureUnionLift (s : PullbackCone (punctureIncl N O₁) (pun
     s.pt ⟶ puncture N (O₁ ∪ O₂) :=
   subLift N (O₁ ∪ O₂)ᶜ (s.fst ≫ punctureIncl N O₁) (range_subset_union s)
 
+/-- The lift followed by the inclusion of `M°₁₂` is the given morphism into `M`. -/
 theorem punctureUnionLift_incl (s : PullbackCone (punctureIncl N O₁) (punctureIncl N O₂)) :
     punctureUnionLift s ≫ punctureIncl N (O₁ ∪ O₂) = s.fst ≫ punctureIncl N O₁ :=
   subLift_comp N _ _ _

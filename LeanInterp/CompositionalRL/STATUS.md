@@ -46,8 +46,9 @@ is in `Embedding.lean`.
 | Proposition 11, universal among conditionally independent pairs | `existsUnique_lift` | proved |
 | The hypothesis of Proposition 11 is necessary | `exists_lift_iff` | proved |
 | Proposition 9, injective maps are conditionally independent | `condIndep_of_injective` | proved, sharper: only one of the two maps must be injective |
+| Proposition 23, puncturing a glued MDP | none | out of scope: not formalized |
 | Theorem 17, general measurable pullbacks over Polish spaces with local fibrations | none | out of scope: needs disintegration of kernels |
-| A pair that is not conditionally independent has no lift | `coin_no_lift` | counterexample |
+| A pair that is not conditionally independent has no lift (the paper does not claim otherwise) | `coin_no_lift` | sanity check |
 
 ## 4. Static obstacles (Section 3.1)
 
@@ -64,10 +65,10 @@ is in `Embedding.lean`.
 | The optimal value on finitely many states is unique | `isOptimalValue_unique` | proved |
 | A policy's value is unique and below the optimal value | `value_unique`, `value_le_optimal` | proved |
 | Zig-zag `M₀ ← N₀ → M₁ ← ⋯ → Mₙ` and its composite | `ZigZag`, `ZigZag.composite` | defined |
-| Forward-moving: each `Nᵢ` is a full subprocess of `Mᵢ` | `ZigZag.IsForwardMoving` | defined |
+| Forward-moving: each `Nᵢ` is a full subprocess of `Mᵢ` and also a subprocess of `Mᵢ₊₁` (the second is our addition) | `ZigZag.IsForwardMoving` | defined |
 | Induction step of Theorem 25 | `glue_isOptimalValue`, `glue_solved` | proved |
 | Theorem 25: the assembled policy is optimal in the composite | `Assembled.solved` | proved, with our reading of "monotonic" (below) |
-| Sanity instance of Theorem 25 | `exampleSolved` | sanity check |
+| Sanity instance of the induction step of Theorem 25, on a two-piece task | `exampleSolved` | sanity check (not an instance of `Assembled.solved` itself) |
 | Theorem 25 with each component optimised on its own | `composite_not_standalone` | counterexample |
 
 ### Our reading of Theorem 25
@@ -88,6 +89,7 @@ the composite from the right.
 | `M × G`, its projection and its action | `withGroup`, `withGroupFst`, `withGroupAct` | proved |
 | Proposition 26, `M/G` is the pushout of the projection and the action | `quotient`, `quotient_universal` | proved |
 | The two inclusions of the pushout agree | `quotientMap_inl_eq_inr` | proved |
+| A morphism factors through `M/G` only if it is `G`-invariant | none | not stated |
 | A concrete quotient | none | not stated |
 
 ## 7. Values along a morphism (not in the paper)
@@ -116,8 +118,6 @@ the composite from the right.
 * **Proposition 24 is false as a pushout**, even for the disjoint obstacles that Example 1
   assumes. `not_pushout`. The printed proof of the pushout half is the single sentence "the
   reasoning for the pushout is analogous".
-* **Definition 22.** The printed `A° = A \ ψ⁻¹(O) ∪ B` should read `A \ (ψ⁻¹(O) ∪ B)`, and `R°`
-  restricts to `A°`, not `S°`. We use the corrected form. Read from the printed text of Definition 22
-  (page 18 of the arXiv version). With the printed parse, the actions that can reach `O` would be
-  kept.
+* **Definition 22** prints the reward as `R° = R|_{S°}`. The reward is defined on actions, so it
+  should restrict to `A°`. The action set is printed correctly as `A \ (ψ⁻¹(O) ∪ B)`.
 * **Theorem 25** needs the reading above.
