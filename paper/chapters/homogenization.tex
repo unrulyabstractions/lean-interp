@@ -529,7 +529,7 @@ The observed values are $\E[\tilde\dev^2]=\tfrac1{100}$ and $\E[\tilde\dev]=\tfr
 \end{corollary}
 
 A judge that must output a valid score clips to $[0,1]$.
-The clipped noise depends on the response, and its mean is no longer zero.
+The clipped noise depends on the response, and its mean given the response is no longer zero.
 \begin{counterexample}[Clipping breaks both identities]
 Score the even split at $0$ and $1$, add noise $\pm\tfrac12$, and clip to $[0,1]$.
 The noise has mean $0$ and variance $\tfrac14$, and $\E[\dev^2]=\tfrac14$.
