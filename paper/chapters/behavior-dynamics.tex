@@ -20,6 +20,7 @@ That change is a dynamical system on a tree of prefixes.
 This chapter studies the system once, for every behavior at the same time.
 It uses only $0\le b\le 1$.
 We prove five results: the forking mass of a behavior is fixed by its base rate, a behavior is rarely close to happening if it is rare, a small KL budget moves a behavior little, iterated reweighting has a Lyapunov function, and an interpretable summary bounds how far interventions can alter a behavior.
+A further section asks whether xenoreproduction can stop a model that retrains on its own samples from collapsing onto one output.
 
 \section{The common object and its instances}\label{sec:bd-instances}
 
@@ -774,6 +775,175 @@ We state each result at a finite round.
 We do not build the measure on infinite paths.
 So ``fixes almost surely'' appears as a vanishing probability of not being fixed, together with the permanence of fixation.
 We therefore posit that retraining on its own samples homogenizes a model even with no reward, at a rate set by the sample size alone.
+
+\section{Can xenoreproduction stop model collapse?}\label{sec:bd-collapse}
+
+\leanfile{BehaviorDynamics/XenoCollapse.lean}
+
+A model that retrains on its own samples loses diversity, and in the end it says one name only.
+We ask whether xenoreproduction prevents this.
+The question is hard because the tilt pushes toward rare names, yet it acts only on the names a round has sampled.
+
+A model over $n$ names is a probability vector $p$.
+One \textbf{round} draws $m$ names from $p$, refits to their empirical frequencies $\hat p$, and applies a \textbf{refit map} $F$.
+The next model is $F(\hat p)$.
+We measure diversity by the \textbf{Gini-Simpson index} $\mathrm{GS}(p)=1-\sum_i p_i^2$, the chance that two draws differ.
+We encode the chain by its action on an observable $f$: one round sends $f$ to $p\mapsto\E[f(F(\hat p))]$, and $k$ rounds iterate this operator.
+\lean{LeanInterp.BehaviorDynamics.refitStep}
+\lean{LeanInterp.BehaviorDynamics.refitExpect}
+
+\begin{lemma}[One refit]\label{lem:bd-refit}
+For every distribution $p$, $\E[\mathrm{GS}(\hat p)]=(1-1/m)\,\mathrm{GS}(p)$.
+\lean{LeanInterp.BehaviorDynamics.sampled_giniSimpson}
+\end{lemma}
+
+\paragraph{Mixing with the uniform distribution.}
+The refit map $F(q)=(1-u)\,q+u/n$ mixes with the uniform distribution at rate $u\in\unit$.
+It is the mutation-drift balance of population genetics.
+Set the contraction $a=(1-u)^2(1-1/m)$ and the inflow $c=(1-1/n)\,u(2-u)$.
+\lean{LeanInterp.BehaviorDynamics.mixUniform}
+\lean{LeanInterp.BehaviorDynamics.mixContraction}
+\lean{LeanInterp.BehaviorDynamics.mixInflow}
+
+\begin{theorem}[Mixing keeps diversity]\label{thm:bd-mixing}
+Let $m\ge1$ and $u\in\unit$.
+\begin{enumerate}
+\item One mixing step gives $\mathrm{GS}(F(q))=(1-u)^2\,\mathrm{GS}(q)+c$, and one round gives $\E[\mathrm{GS}_{k+1}]=a\,\E[\mathrm{GS}_k]+c$.
+\item The recursion has the unique fixed point $\mathrm{GS}^\ast=c/(1-a)$, and $\E[\mathrm{GS}_k]=\mathrm{GS}^\ast+a^k(\mathrm{GS}(p_0)-\mathrm{GS}^\ast)$.
+The expected index converges to $\mathrm{GS}^\ast$ at the geometric rate $a<1$.
+\item For $n\ge2$, $\mathrm{GS}^\ast>0$ exactly when $u>0$, and $\mathrm{GS}^\ast\le 1-1/n$.
+\end{enumerate}
+\lean{LeanInterp.BehaviorDynamics.giniSimpson_mixUniform}
+\lean{LeanInterp.BehaviorDynamics.mixRound_giniSimpson}
+\lean{LeanInterp.BehaviorDynamics.mix_giniSimpson_succ}
+\lean{LeanInterp.BehaviorDynamics.mixStationary}
+\lean{LeanInterp.BehaviorDynamics.mixStationary_unique}
+\lean{LeanInterp.BehaviorDynamics.mix_giniSimpson_iterate}
+\lean{LeanInterp.BehaviorDynamics.tendsto_mix_giniSimpson}
+\lean{LeanInterp.BehaviorDynamics.mixStationary_pos_iff}
+\lean{LeanInterp.BehaviorDynamics.mixStationary_le}
+\end{theorem}
+
+The proof expands the square of the mixed vector.
+The refit then contributes the factor $1-1/m$ of \cref{lem:bd-refit}.
+
+\begin{corollary}[The rate for a target diversity]\label{cor:bd-mixrate}
+Let $n\ge2$, $N=1-1/n$, $q=1-1/m$ and $g\le N$.
+Then $\mathrm{GS}^\ast\ge g$ exactly when $u\ge 1-\sqrt{(N-g)/(N-gq)}$.
+\lean{LeanInterp.BehaviorDynamics.mixRateFor}
+\lean{LeanInterp.BehaviorDynamics.le_mixStationary_iff}
+\end{corollary}
+
+\begin{example}[Two names, two samples]\label{ex:bd-mix}
+Take $n=m=2$ and $u=1/2$.
+Then $a=1/8$ and $\mathrm{GS}^\ast=3/7$.
+From the collapsed model $(1,0)$ the expected index is $\tfrac37(1-8^{-k})$.
+The target $3/7$ needs the rate $1/2$.
+\lean{LeanInterp.BehaviorDynamics.mix_example}
+\lean{LeanInterp.BehaviorDynamics.mixRateFor_example}
+\end{example}
+
+\paragraph{Absorption.}
+A model is \textbf{collapsed} when one name has all the mass.
+Let $\mathrm{alive}(q)$ be $0$ on a collapsed model and $1$ otherwise.
+After $k$ rounds, $\E[\mathrm{alive}(p_k)]$ is the probability that the run has not collapsed.
+\lean{LeanInterp.BehaviorDynamics.IsCollapsed}
+\lean{LeanInterp.BehaviorDynamics.uncollapsed}
+
+\begin{theorem}[A refit map that keeps point masses cannot stop collapse]\label{thm:bd-absorb}
+Let $m\ge1$.
+Let $F$ send distributions to distributions and collapsed models to collapsed models.
+\begin{enumerate}
+\item One round from $p$ samples a single name with probability $\sum_i p_i^m\ge n^{1-m}$.
+\item The run survives $k$ rounds with probability at most $(1-n^{1-m})^k$.
+It collapses with probability $1$, and $\E[\mathrm{GS}_k]\le(1-n^{1-m})^k$.
+\item The expected time to collapse is at most $n^{m-1}$ rounds.
+\end{enumerate}
+\lean{LeanInterp.BehaviorDynamics.sampleWeight_collapsed}
+\lean{LeanInterp.BehaviorDynamics.inv_pow_le_sum_pow}
+\lean{LeanInterp.BehaviorDynamics.refit_uncollapsed_le}
+\lean{LeanInterp.BehaviorDynamics.tendsto_refit_uncollapsed}
+\lean{LeanInterp.BehaviorDynamics.refit_giniSimpson_le}
+\lean{LeanInterp.BehaviorDynamics.sum_refit_uncollapsed_le}
+\end{theorem}
+
+A sample of one repeated name refits to a point mass, and $F$ keeps it there.
+The power-mean inequality bounds the chance of such a sample from below, whatever the model.
+The bound does not depend on $F$, so no choice of $F$ in this class escapes it.
+
+\paragraph{The xeno tilt.}
+The \textbf{stray reward} of name $i$ is its deviance from the default behavior of the refitted model itself.
+The \textbf{xeno refit} tilts $\hat p$ by the stray reward at strength $\beta$: $F(\hat p)_i\propto\hat p_i\,e^{\beta\,\partial_{\hat p}(i)}$.
+On two names the stray reward of a name is the share of the other name.
+\lean{LeanInterp.BehaviorDynamics.strayReward}
+\lean{LeanInterp.BehaviorDynamics.strayReward_eq_localDeviance}
+\lean{LeanInterp.BehaviorDynamics.strayReward_twoNames}
+\lean{LeanInterp.BehaviorDynamics.tiltRefit}
+\lean{LeanInterp.BehaviorDynamics.xenoRefit}
+
+\begin{theorem}[The tilt cannot stop collapse]\label{thm:bd-xenocollapse}
+Let $m\ge1$.
+For every reward that may depend on the model, and every strength $\beta$:
+\begin{enumerate}
+\item the tilt keeps exactly the collapsed models collapsed;
+\item one round collapses with probability exactly $\sum_i p_i^m$, as plain retraining does;
+\item the conclusions of \cref{thm:bd-absorb} hold, so the run collapses with probability $1$ and $\E[\mathrm{GS}_k]\to0$.
+\end{enumerate}
+Mixing at a positive rate never produces a collapsed model, so \cref{thm:bd-absorb} does not apply to it.
+\lean{LeanInterp.BehaviorDynamics.tilt_isCollapsed_iff}
+\lean{LeanInterp.BehaviorDynamics.tiltRefit_collapse_one_round}
+\lean{LeanInterp.BehaviorDynamics.tiltRefit_uncollapsed_le}
+\lean{LeanInterp.BehaviorDynamics.tendsto_tiltRefit_giniSimpson}
+\lean{LeanInterp.BehaviorDynamics.sum_tiltRefit_uncollapsed_le}
+\lean{LeanInterp.BehaviorDynamics.xenoRefit_uncollapsed_le}
+\lean{LeanInterp.BehaviorDynamics.mixUniform_not_isCollapsed}
+\end{theorem}
+
+A tilt multiplies each share by a positive factor.
+It cannot give mass to a name with none, and it cannot take all the mass from a name with some.
+The tilt acts only through the next model.
+
+\begin{theorem}[The bounds are sharp]\label{thm:bd-xenosharp}
+Take two names, four samples, $\beta=2\ln 3$ and the uniform start.
+Every refitted model that is not collapsed has first share $1/4$, $1/2$ or $3/4$, and the xeno tilt sends each of them to $(1/2,1/2)$.
+The run survives $k$ rounds with probability exactly $(7/8)^k=(1-2^{1-4})^k$.
+The expected time to collapse is exactly $8=2^{4-1}$.
+\lean{LeanInterp.BehaviorDynamics.xenoRefit_recenter_example}
+\lean{LeanInterp.BehaviorDynamics.xenoRefit_sample_cases}
+\lean{LeanInterp.BehaviorDynamics.xenoSharp_survival}
+\lean{LeanInterp.BehaviorDynamics.tendsto_xenoSharp_expectedTime}
+\end{theorem}
+
+\paragraph{How long collapse takes.}
+We computed the chain exactly on the counts of the samples, from the uniform start.
+\Cref{tab:bd-collapse} reports the expected time to collapse.
+A moderate tilt delays collapse by orders of magnitude.
+On two names the best strength lies near $\beta=2$, where the tilt cancels a weak imbalance to first order, and the delay comes close to the bound of \cref{thm:bd-absorb}.
+A strong tilt overshoots onto the minority name and collapses faster than plain retraining.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$n$ & $m$ & $\beta=0$ & best $\beta$ & at best $\beta$ & $\beta=50$ & bound $n^{m-1}$ \\
+\midrule
+2 & 4 & 4.55 & 2.197 & 8 & 2.40 & 8 \\
+2 & 8 & 9.89 & 2.286 & 123.2 & 2.37 & 128 \\
+2 & 12 & 15.30 & 2.242 & 1912 & 2.29 & 2048 \\
+2 & 20 & 26.23 & 2.169 & 485113 & 2.27 & 524288 \\
+3 & 6 & 8.52 & 2.816 & 34.56 & 2.51 & 243 \\
+3 & 12 & 18.04 & 2.748 & 1931 & 2.59 & 177147 \\
+\bottomrule
+\end{tabular}
+\caption{Expected rounds to collapse under the xeno refit, from the uniform model, for plain retraining ($\beta=0$), the strength in $[1,4]$ that delays collapse most, and a strong tilt.}\label{tab:bd-collapse}
+\end{table}
+
+\begin{openproblem}[Growth of the longest delay]\label{op:bd-collapse}
+On two names, does the longest expected delay over $\beta$ stay within a constant factor of $2^{m-1}$?
+For three or more names, how fast does it grow with $m$?
+What diversity does the run hold, conditional on survival?
+We therefore conjecture that on two names the longest delay is a constant fraction of the bound.
+\end{openproblem}
 
 \section{Interpretability bounds on alteration}\label{sec:bd-abstraction}
 

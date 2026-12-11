@@ -100,6 +100,50 @@ step is `δ`-forking when `‖M_{t+1} - M_t‖ ≥ δ` (Euclidean norm).
 | Fig. B.14 toy tree: step losses `10773/2000000`, `20349/200000`, `483/10000`, sum `GS = 310863/2000000`; step 2 (token after `don't`) carries more than half | `FigB14.toy_stepSq_positions`, `toy_giniSimpson_budget`, `toy_forking_step` | proved, exact |
 | Toy tree local losses: prompt `10773/2000000`, `block` `0`, `don't` `2907/20000`, `don't block` `23/50`; children of `don't` and `π = 17/20, 3/20`; fork hypotheses; `L_fork > 0` at `δ = 1/10` | `toy_local_losses`, `toy_detector_dont`, `toy_children_defaults`, `toy_dont_fork`, `toy_forkingLoss_pos` | sanity check |
 
+## Can xeno-reproduction stop model collapse?
+
+Each round draws `m` names from the model `p` over `n` names, refits to the empirical frequencies
+`p̂`, and applies a refit map `F`. Diversity is the Gini-Simpson index `GS(p) = 1 - ∑ pᵢ²`. The
+chain is encoded as operators on observables (`refitStep`, `refitExpect`), as in Wright-Fisher.
+Files: `Refit.lean`, `RefitMixing.lean`, `RefitAbsorption.lean`, `XenoCollapse.lean`,
+`XenoCollapseSharp.lean`.
+
+| Result | Lean | Status |
+|---|---|---|
+| One refit: `E[GS(p̂)] = (1 - 1/m) GS(p)` | `sampled_giniSimpson` | proved |
+| Mixing step: `GS((1-u)q + u/n) = (1-u)² GS(q) + (1-1/n) u(2-u)` | `giniSimpson_mixUniform` | proved |
+| Mixing round: `E[GS'] = a GS + c`, `a = (1-u)²(1-1/m)`, `c = (1-1/n)u(2-u)` | `mixRound_giniSimpson`, `mix_giniSimpson_succ` | proved |
+| Stationary level `GS* = c/(1-a)`, the unique fixed point | `mixStationary`, `mixStationary_isFixed`, `mixStationary_unique` | proved |
+| `E[GS_k] = GS* + a^k (GS(p₀) - GS*)`; geometric convergence | `mix_giniSimpson_iterate`, `abs_mix_giniSimpson_sub`, `tendsto_mix_giniSimpson` | proved, for `0 ≤ u ≤ 1`, `m ≥ 1` |
+| `GS* > 0 ↔ u > 0` (`n ≥ 2`); `GS* ≤ 1 - 1/n` | `mixStationary_pos_iff`, `mixStationary_le` | proved |
+| Rate for a target: `g ≤ GS*(u) ↔ u ≥ 1 - √((N-g)/(N-gq))`, `N = 1-1/n`, `q = 1-1/m` | `le_mixStationary_iff`, `mixRateFor` | proved, for `g ≤ 1 - 1/n`, `n ≥ 2` |
+| Example `n = m = 2`, `u = 1/2`: `GS* = 3/7`, collapsed start gives `(3/7)(1 - 8^{-k})`; target `3/7` needs `u = 1/2` | `mix_example`, `mixRateFor_example` | proved |
+| One round samples a single name with probability `∑ pᵢ^m ≥ n^{1-m}` | `sampleWeight_collapsed`, `inv_pow_le_sum_pow` | proved |
+| Any refit map keeping probability vectors and point masses: survival after `k` rounds `≤ (1 - n^{1-m})^k`; collapse with probability `1`; `E[GS_k] ≤ (1 - n^{1-m})^k`; `E[T] ≤ n^{m-1}` | `refit_uncollapsed_le`, `tendsto_refit_uncollapsed`, `refit_giniSimpson_le`, `sum_refit_uncollapsed_le` | proved |
+| A tilt keeps exactly the collapsed models collapsed | `tilt_isCollapsed_iff` | proved |
+| **The tilt cannot stop collapse**, for every reward rule and strength: one-round collapse is exactly `∑ pᵢ^m`; survival `≤ (1 - n^{1-m})^k`; `E[GS_k] → 0`; `E[T] ≤ n^{m-1}` | `tiltRefit_collapse_one_round`, `tiltRefit_uncollapsed_le`, `tendsto_tiltRefit_giniSimpson`, `sum_tiltRefit_uncollapsed_le`, `xenoRefit_uncollapsed_le` | proved |
+| Stray reward of a vector model equals the paper's local deviance; on two names it is `1 - qᵢ` | `strayReward_eq_localDeviance`, `strayReward_twoNames` | proved |
+| Mixing at `u > 0` never produces a collapsed model, so the absorption theorem does not apply | `mixUniform_not_isCollapsed` | proved |
+| Examples: `β = 2 ln 3` sends `(1/4,3/4)` to `(1/2,1/2)`; one-round survival `3/8`; the bound `1/2` is attained at `n = m = 2` | `xenoRefit_recenter_example`, `xenoRefit_collapse_example`, `xenoRefit_survival_tight` | proved |
+| **Both bounds are sharp**: `n = 2`, `m = 4`, `β = 2 ln 3`, uniform start: survival exactly `(7/8)^k`, `E[T] = 8 = 2^{4-1}` | `xenoSharp_survival`, `tendsto_xenoSharp_expectedTime` | proved |
+
+Numerics (`scripts/xeno_collapse_numerics.py`, exact chain on sample counts, uniform start). Plain
+retraining collapses in `E[T] = 9.89` rounds at `n = 2, m = 8`. The best tilt strength
+`β* = 2.2864` raises it to `123.225`, within `4%` of the bound `128`. At `m = 20` the values are
+`26.23` and `485113` against `524288`. A strong tilt (`β = 50`) collapses in about `2.4` rounds,
+faster than plain retraining. For `n = 3, m = 12` the best tilt gives `1931.12` against the bound
+`177147`.
+
+Open:
+* Conjecture: on two names `sup_β E[T] / 2^{m-1}` stays above a positive constant (numerics:
+  between `0.925` and `1` for `m ≤ 40`).
+* For `n ≥ 3` the growth rate of the best `E[T]` in `m` (numerics: about `2^m`, against the
+  bound `3^{m-1}` at `n = 3`).
+* The quasi-stationary diversity conditional on survival.
+* The small-rate approximation `GS* ≈ θ/(1+θ)`, `θ = 2mu`, is stated in a docstring, not proved.
+* The plain-retraining operator `refitStep id` is the `retrainStep` of the parallel `Retraining`
+  work; the two are not yet linked.
+
 ## Instances and bridges
 
 | Item | Lean | Status |
