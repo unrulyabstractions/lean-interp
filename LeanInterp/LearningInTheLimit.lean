@@ -9,6 +9,7 @@ import LeanInterp.LearningInTheLimit.Examples
 import LeanInterp.LearningInTheLimit.Angluin
 import LeanInterp.LearningInTheLimit.Robust
 import LeanInterp.LearningInTheLimit.GenerationCountable
+import LeanInterp.LearningInTheLimit.Adversary619
 import LeanInterp.LearningInTheLimit.Defects
 import LeanInterp.LearningInTheLimit.Charging
 

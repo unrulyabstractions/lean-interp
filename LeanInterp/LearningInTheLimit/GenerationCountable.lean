@@ -20,8 +20,7 @@ The domain is `Fin 6 × ℕ`. The tag `0` marks the set `C = {c_1, c_2, …}`, t
   support (the first half of the theorem), and so `finite_subclass_ctrGeneratable`: every finite
   subclass is contrastively generatable (by Theorem 6.16).
 * `Theorem619NotGeneratable : Prop`: the second half, that the whole class is not generatable.
-  The paper's proof is an adversary that builds an infinite stream phase by phase from the
-  generator. We do **not** formalize it, so this half is listed as open.
+  It is proved in `Adversary619.lean` as `theorem619NotGeneratable`.
 -/
 
 namespace LeanInterp.LearningInTheLimit
@@ -41,10 +40,11 @@ def set619s (m : ℕ) : Set Dom619 := {x | (x.1 = 0 ∧ x.2 < m) ∨ x.1 = 1 ∨
 /-- The class of Theorem 6.19: `a`, `b`, and `s_m` for `m ≥ 1`. -/
 def class619 : Set (Set Dom619) := {set619a, set619b} ∪ {S | ∃ m, 1 ≤ m ∧ S = set619s m}
 
-/-- **Theorem 6.19, second half (open).** The class is not contrastively generatable. The paper's
-proof is an adversary that, in phase `m`, presents `{c_m, z}` and then pairs
-`{α, β'}`, `{β, α'}` with `α ∈ A₁`, `β' ∈ B₂`, `β ∈ B₁`, `α' ∈ A₂` until the generator outputs a
-new point of `A₁ ∪ B₁`; in the limit the stream presents both `a` and `b`. -/
+/-- **Theorem 6.19, second half** (proved as `theorem619NotGeneratable`). The class is not
+contrastively generatable. The paper's proof is an adversary that, in phase `m`, presents
+`{c_m, z}` and then pairs `{α, β'}`, `{β, α'}` with `α ∈ A₁`, `β' ∈ B₂`, `β ∈ B₁`, `α' ∈ A₂`
+until the generator outputs a new point of `A₁ ∪ B₁`; in the limit the stream presents both `a`
+and `b`. -/
 def Theorem619NotGeneratable : Prop := ¬ CtrGeneratable class619
 
 /-- Every `set619s m` is a member of the class when `1 ≤ m`. -/
