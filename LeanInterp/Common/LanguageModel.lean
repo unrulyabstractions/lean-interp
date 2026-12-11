@@ -162,7 +162,8 @@ attribution graph. -/
 theorem logits_eq_sum_writes (prompt : List A) :
     m.logits prompt =
       m.unembed (m.inputStream prompt (lastPosition prompt)) +
-        ∑ k ∈ range m.depth, m.unembed (m.write (m.inputStream prompt) k (lastPosition prompt)) := by
+        ∑ k ∈ range m.depth,
+          m.unembed (m.write (m.inputStream prompt) k (lastPosition prompt)) := by
   unfold logits
   rw [stage_eq_sum_writes, map_add, map_sum]
 

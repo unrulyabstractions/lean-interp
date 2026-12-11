@@ -14,6 +14,10 @@ import LeanInterp.Bridges.LLMGeiger
 import LeanInterp.Bridges.LLMPolicy
 import LeanInterp.Bridges.LLMPolicyTrajectory
 import LeanInterp.Bridges.LLMPolicyRLHF
+import LeanInterp.Bridges.LLMWanderings
+import LeanInterp.Bridges.LLMWanderingsAblation
+import LeanInterp.Bridges.LLMZhu
+import LeanInterp.Bridges.LLMLorenzTull
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -78,4 +82,14 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   Proposition 2.9. The value of a terminal reward `R` is the expected reward of the output, the
   value of `1[text = y]` is `π(y | x)`, and the Bellman equation is Equation 6. KL-regularized RLHF
   over the output distribution has the Gibbs optimum of `RLForLLM.Gibbs`.
+* `LLMWanderings`, `LLMWanderingsAblation`: the transformer is a Wanderings mechanism whose
+  observations are next-token distributions; top-1 is blind to a rescaling that the text metric
+  sees; the logit splits over layer writes (Eq. 7.13, under a stated factorization); direct
+  ablation (Fig. 10) is the causal ablation only for the last layer.
+* `LLMZhu`: a concept edit on the hidden state is ill-defined (two implementations, different
+  logits) until a complement is added; with it, every implementation shifts the logits by a fixed
+  vector and the Wanderings defect is zero.
+* `LLMLorenzTull`: the transformer's embedding, layers and readout form a Lorenz and Tull model in
+  `DStoch` whose forward-pass query equals the next-token channel of the Bradley and Vigneaux
+  model; it is a downward and an upward abstraction onto the token-level model.
 -/

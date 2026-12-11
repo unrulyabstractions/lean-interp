@@ -324,6 +324,22 @@ abstraction*. `BV` is Bradley and Vigneaux. Names are in `Bridges.LLMTextMagnitu
 | If the abstraction onto an algorithm is exact at a prompt, the logits are the algorithm's decoded output | `logits_eq_decode_of_exactAt` | `LLMGeigerAbstraction.lean` | proved |
 | Two transformers with exact abstractions onto the same algorithm and input have the same next-symbol law there; if exact at every prompt between `x` and `y`, the same text distance `d(x, y)` | `nextProb_eq_of_exactAt`, `dist_eq_of_exactAt` | `LLMGeigerAbstraction.lean` | proved; local to the prompts where the abstraction is exact |
 | Non-degenerate instance: a transformer is an exact abstraction of itself under the identity alignment | `exactAt_self` | `LLMGeigerAbstraction.lean` | sanity check |
+| The transformer is a Wanderings mechanism: its observations are next-token distributions, and the explanation target is the BV one | `LLMWanderings.mechanism`, `targetExplanation` | `LLMWanderings.lean` | proved (reuses `TextMagnitudeWanderings`) |
+| Top-1 (Eq. 7.4) is the argmax of the logits; it cannot see a rescaling of the logits that changes the BV text distance | `isArgmax_logit`, `top1_eq_of_unique_max`, `scaled_text_distance_ne`, `exampleModel_scaled_distance_ne` | `LLMWanderings.lean` | proved; counterexample |
+| The logit is the sum of the layer writes' contributions; with a feature factorization (assumed) it is a sum of attribution edges (Eq. 7.13), and pruning changes it by the pruned edges | `logit_eq_sum_contribution`, `logit_eq_sum_attributionEdge`, `logit_pruning_error` | `LLMWanderings.lean` | proved given `hfactor`; the factorization is a modelling choice, and `exists_factorization` shows it is satisfiable, not that features exist |
+| Direct ablation of a layer (Fig. 10): the defect residual is the largest total-variation shift of a next-token distribution | `directAblation_defect` | `LLMWanderingsAblation.lean` | proved |
+| Direct and causal ablation agree for the last layer and differ for an earlier one | `logits_ablatedModel_last`, `directAblation_ne_causalAblation` | `LLMWanderingsAblation.lean` | proved; counterexample |
+| A concept edit on the hidden state is ill-defined: two implementations of the same concept value give different logits; every macro model has a nonzero defect | `concept_edit_ill_defined`, `concept_edit_gap` | `LLMZhu.lean` | proved; the SCM treats the hidden vector as state and the prompt as noise (modelling choice) |
+| With a complement variable the edit is well-defined, every implementation shifts the logits by `delta` times a fixed vector, and the macro model has zero defect | `concept_edit_wellDefined`, `logits_of_implementation`, `concept_edit_closes` | `LLMZhu.lean` | proved |
+| Non-degenerate instance: a two-dimensional hidden state with a one-dimensional probe | `planeModel_ill_defined`, `planeModel_wellDefined` | `LLMZhu.lean` | sanity check |
+| The embedding, layers and readout are a LT model in `DStoch`; the forward pass equals the next-token channel of the BV model | `internalModel`, `forward_eq_nextKernel`, `sem_next_eq` | `LLMLorenzTull.lean` | proved |
+| That model is a downward (Def. 15) and an upward (Def. 16) abstraction onto the token-level model, with `tau` the identity | `downwardAbstraction`, `upwardAbstraction` | `LLMLorenzTull.lean` | proved; the only query is `next`, so it says nothing about the stream, and patching or steering are not queries of the token model |
+
+### Analogies, not theorems
+
+* Eq. 7.13 and circuit tracing: the feature factorization is assumed, not derived from the transformer.
+* The Lorenz-Tull abstraction is lossy by design: it forgets every internal intervention. No claim is made that interventions on the stream have token-level images.
+* The Geiger exactness result is local to prompts where an alignment is exact; no global abstraction is claimed.
 
 ## Bradley and Vigneaux (text magnitude) and reinforcement learning
 

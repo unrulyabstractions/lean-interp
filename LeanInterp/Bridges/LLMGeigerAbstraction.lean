@@ -146,7 +146,8 @@ abbrev selfAlgorithm : Algorithm A where
 
 /-- **The identity alignment** of the internals onto themselves. -/
 noncomputable def selfExplains : (selfAlgorithm m n).Explains m n where
-  align := Alignment.valueMerge (Val := Val m n) (Val' := Val m n) (fun _ x ↦ some x) fun _ y ↦ ⟨y, rfl⟩
+  align := Alignment.valueMerge (Val := Val m n) (Val' := Val m n) (fun _ x ↦ some x)
+    fun _ y ↦ ⟨y, rfl⟩
   decode_tau v w h := by
     have := (Alignment.tau_eq_some _).1 h .logits
     have hsome : some (v .logits) = some (w .logits) := this

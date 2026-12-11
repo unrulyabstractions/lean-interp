@@ -48,7 +48,8 @@ def patchedRun (a b : Fin n → A) (l : Fin (m.depth + 1)) : TotalSetting (Val m
   | .logits => m.logits (List.ofFn b)
 
 /-- The mixed stream satisfies the residual recursion away from the patched layer. -/
-theorem mixStage_succ (a b : Fin n → A) (l k : ℕ) (hk : k < m.depth) (hne : k + 1 ≠ l) (i : ℕ) :
+theorem mixStage_succ (a b : Fin n → A) (l k : ℕ) (hk : k < m.depth) (hne : k + 1 ≠ l)
+    (i : ℕ) :
     mixStage m n a b l (k + 1) i = mixStage m n a b l k i +
       m.layer ⟨k, hk⟩ (ResidualLM.streamPrefix (mixStage m n a b l k) i) := by
   unfold mixStage
@@ -71,7 +72,8 @@ theorem patchedRun_mem_solutions [Inhabited A] (a b : Fin n → A) (l : Fin (m.d
   constructor
   · intro X x hX
     rcases X with i | ⟨k, i⟩ | _
-    · simp [activationPatch, sourceValues, promptSetting, layerVars, PartialSetting.mul_apply] at hX
+    · simp [activationPatch, sourceValues, promptSetting, layerVars,
+        PartialSetting.mul_apply] at hX
       simp [patchedRun, ← hX]
     · by_cases hk : k = l
       · subst hk
@@ -109,7 +111,8 @@ theorem patchedRun_mem_solutions [Inhabited A] (a b : Fin n → A) (l : Fin (m.d
         simp only [patchedRun, causalModel, mech, hstream]
         exact this
     · have hle : ¬ m.depth < l.val := by omega
-      simp [patchedRun, causalModel, mech, mixStage, hle, ResidualLM.logits, ResidualLM.lastPosition]
+      simp [patchedRun, causalModel, mech, mixStage, hle, ResidualLM.logits,
+        ResidualLM.lastPosition]
 
 /-- **Patching a whole layer gives the logits of the source.** Run the base prompt `a`, but
 overwrite the residual stream at layer `l`, at every position, with the values it takes on the
@@ -176,7 +179,8 @@ theorem steer_last_logits [Inhabited A] (a : Fin n → A) (v : H) :
       simp [steeredRun, lastSteer, this]
     · simp [rank] at hY
   have hmem : steeredRun m n a v ∈
-      ((causalModel m n).intervene (hard (promptSetting m n a) * steer (lastSteer m n v))).solutions := by
+      ((causalModel m n).intervene
+        (hard (promptSetting m n a) * steer (lastSteer m n v))).solutions := by
     intro X
     show steeredRun m n a v X =
       (hard (promptSetting m n a)).apply (causalModel m n).mech X (steeredRun m n a v) +
