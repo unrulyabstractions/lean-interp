@@ -47,7 +47,7 @@ theorem contDiff_snd (V W : Euclid) :
 
 /-- Pairing `V → V ⊕₂ W` of two smooth maps is smooth. -/
 theorem contDiff_toLp {T : Type*} [NormedAddCommGroup T] [NormedSpace ℝ T] {V W : Euclid}
-    {f : T → V} {g : T → W} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ⊤ g) :
+    {f : T → V} {g : T → W} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) :
     ContDiff ℝ ∞ (fun t ↦ (WithLp.toLp 2 (f t, g t) : WithLp 2 (V × W))) :=
   (WithLp.prodContinuousLinearEquiv 2 ℝ V W).symm.contDiff.comp (hf.prodMk hg)
 
