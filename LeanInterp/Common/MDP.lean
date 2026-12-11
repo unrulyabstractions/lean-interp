@@ -7,7 +7,7 @@ import LeanInterp.Common.Information
 A **Markov decision process** (MDP) is a sequential decision problem. An agent sits in a state,
 picks an action, receives a reward, and moves to a new state drawn from a transition kernel.
 Future rewards are discounted by a factor `γ ∈ [0, 1)`. This file is the one shared home of
-MDPs for the repository. It imports only Mathlib (through `Common.MDPDiscounted`).
+MDPs for the repository. It imports only Mathlib, through `Common.MDPDiscounted` and `Common.Information`.
 
 Everything is finite and written with real-valued vectors, as in `Common.Information`.
 

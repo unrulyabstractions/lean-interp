@@ -357,7 +357,7 @@ undiscounted (`Common.MDPEpisodic`); the MDP's `discount` field is `0` and unuse
 | The trajectory distribution after `N` steps is BV's Proposition 2.9 distribution on `T(x)`, and sums to `1` | `stateKernel_pow_cutoff`, `sum_stateKernel_pow_cutoff` | `LLMPolicyTrajectory.lean` | proved |
 | Non-degenerate instance: the uniform model, `π(⊥ true † given ⊥) = 1/9` | `trajectory_sanity` | `LLMPolicyTrajectory.lean` | sanity check |
 | The text chain is absorbed after `N` steps (`K ^ N r = 0`), so the undiscounted value exists | `stateKernel_pow_absorbed` | `LLMPolicy.lean` | proved |
-| BV's Equation 6 is the Bellman equation of the expected output reward: `E_x[R] = ∑_c p(c given x) E_{xc}[R]` | `outputExpectation_eq_sum_next` | `LLMPolicy.lean` | proved |
+| BV's Equation 6 (`π(y given x) π(z given y) = π(z given x)`), with a split of `T(x)` by first symbol, gives the Bellman equation of the expected output reward: `E_x[R] = ∑_c p(c given x) E_{xc}[R]` | `outputExpectation_eq_sum_next` | `LLMPolicy.lean` | proved |
 | The MDP value of a non-terminal prompt is the expected reward of the output, `∑_{y in T(x)} π(y given x) R(y)` | `episodeValue_eq_outputExpectation` | `LLMPolicy.lean` | proved |
 | The action value of `c` in `x` is the expected reward of the child `xc` | `episodeQValue_eq_outputExpectation_child` | `LLMPolicy.lean` | proved |
 | The value of the reward `1[text = y]` (`y` terminal) is BV's `π(y given x)` | `episodeValue_indicator` | `LLMPolicy.lean` | proved for non-terminal `x`; a terminal `x` has value `0`, not `π(y given x)` |

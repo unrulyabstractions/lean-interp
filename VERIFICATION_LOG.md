@@ -132,3 +132,20 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
   `WanderingsGeigerInterchange`, `Methods.Patching`, `Interchange`, `Approximate`, `ExactTransformation`, three
   `InterventionAlgebra` modules, `Intervention`, `CausalModel`); 12 from `LeanInterp.Bridges`. The repository maximum
   (18) does not pass through these files.
+
+## 2026-12-10: RL for LLMs (`Common/MDP*`, `RLForLLM/**`, `Bridges/LLMPolicy*`)
+- WHAT: Gibbs variational principle, DPO, score function, GRPO (LOO unbiased, group mean scaled by (G-1)/G, std
+  normalization biased at G=2), performance-difference lemma, TRPO/PPO trust-region bound, and the bridge from
+  Bradley and Vigneaux's language model to a text MDP (Prop. 2.9 trajectories, value = expected reward, Eq. 6 to
+  Bellman, KL-regularized RLHF with Gibbs optimum). Nothing was ported from external libraries.
+- HOW (independent verifier at 038332b): full `lake build` green; grep for sorry/admit/native_decide/axiom empty;
+  `collectAxioms` on 221 declarations (standard three only); 60 STATUS names resolve; docstrings present; lint
+  clean on all 16 files; hand-checked sanity values and faithfulness. RESULT: VERIFIED, none BROKEN.
+- Findings fixed after: the STATUS row for Eq. 6 (now derives Bellman from Eq. 6), the `Common/MDP.lean` import
+  note, plus readability fixes (stale name in `TrustRegion` docstring, `GRPOStd` "exactly 0", `loo_example`
+  docstring, citation). Fixes were built but not re-reviewed: UNVERIFIED for re-review.
+- Readability review (fresh reviewer on `LLMPolicy.lean`, `TrustRegion.lean`, `GRPOStd.lean`): 30 findings; the
+  accuracy ones were fixed. Not done: proof refactors in `l1_visitCount_sub_le`, renames, moving matrix lemmas to
+  Common, notation notes in `LLMPolicy` docstring. UNVERIFIED for readability.
+- Known weak sanity checks: second half of `performance_difference_sanity` is circular; `trust_region_sanity` is loose.
+- Open: autoregressive realizability of the Gibbs distribution by a language model is not proved.
