@@ -23,6 +23,7 @@ graph LR
   Z["ConstructiveAbstraction<br/>(Zhu et al.)"]
   N["AbstractionNetworks<br/>(D'Acunto et al.)"]
   BV["TextMagnitude<br/>(Bradley and Vigneaux)"]
+  BTV["EnrichedLanguage<br/>(Bradley, Terilla, Vlassopoulos)"]
   LM["Transformer<br/>(Common.LanguageModel)"]
   RL["RLForLLM"]
   RH["RewardHacking"]
@@ -34,6 +35,9 @@ graph LR
   W --- |CompositionalWanderings| LT
   W --- |WanderingsNetworks| N
   W --- |TextMagnitudeWanderings| BV
+  W --- |EnrichedLanguageWanderings| BTV
+  BTV --- |EnrichedLanguageMagnitude| BV
+  LM --- |EnrichedLanguageTransformer| BTV
   LT --- |CompositionalAbstraction/Causal/Bridge| G
   Z --- |CausalModels*, ConstructiveAbstraction/Bridge| G
   N --- |CausalModels*, AbstractionNetworks/Bridge| G
@@ -70,6 +74,7 @@ graph LR
 | Lorenz and Tull | Downward, upward and component-level abstractions give Wanderings interpretations, strict exactly when the abstraction is exact. | `CompositionalWanderings.lean` |
 | D'Acunto | The spectral distance of Wanderings is computed from D'Acunto's normalized sheaf Laplacian, when no vertex is isolated. With isolated vertices the two differ. | `WanderingsNetworks.lean` |
 | Bradley and Vigneaux | Next-token distributions are the observations of Section 7. The text metric is a Lawvere metric, and top-1 is nearest-neighbour search in it. | `TextMagnitudeWanderings.lean` |
+| Bradley, Terilla and Vlassopoulos | The semantic distance of Section 6 is `-ln` of the hom of their semantic category `L̂`, for every pair of functions, so also for conjunctions, disjunctions and implications. | `EnrichedLanguageWanderings.lean` |
 
 ### Between the causal model papers
 
@@ -80,6 +85,12 @@ graph LR
 | Zhu and Geiger | A model of Zhu et al. is a family of Geiger models indexed by the noise. The three linear notions of abstraction agree under commuting, and the reversed chain separates them. | `CausalModelsZhu.lean` |
 | Language models in Lorenz and Tull | A language model is a compositional model in `DStoch`. Coarsening texts gives an abstraction exactly when the next-token kernel is lumpable. | `ProbabilisticModels.lean` |
 
+### Between the two language papers
+
+| Bridge | Headline | File |
+|---|---|---|
+| Bradley, Terilla and Vlassopoulos and Bradley and Vigneaux | The syntax category of the first is the category of texts of the second, hom for hom. Magnitude depends only on it, and is preserved by the Yoneda embedding. The two differ in the order on raw strings, the end symbol and cutoff, and Equation 8. | `EnrichedLanguageMagnitude.lean` |
+
 ### The transformer as the model being explained
 
 `Common/LanguageModel.lean` defines `ResidualLM`: an embedding, layers that write into a residual
@@ -88,6 +99,7 @@ stream, and a softmax readout.
 | Bridge | Headline | File |
 |---|---|---|
 | Bradley and Vigneaux | A transformer is a language model whose next-token law is the softmax of its logits. The text category and its magnitude apply. | `LLMTextMagnitude.lean` |
+| Bradley, Terilla and Vlassopoulos | The semantic category of a transformer depends on its logits only up to a shift per prompt, and determines them up to that shift on every prompt short enough for the cutoff. | `EnrichedLanguageTransformer.lean` |
 | Geiger | The internals form a Geiger causal model. Patching and steering apply. An exact abstraction at a prompt fixes the next-token law there. | `LLMGeiger*.lean` |
 | Wanderings | Top-1 cannot see a doubling of the logits that the text metric sees. Direct and causal ablation agree only for the last layer. | `LLMWanderings*.lean` |
 | Zhu | A concept edit on the hidden state is ill-defined until a complementary variable is added. | `LLMZhu.lean` |
@@ -132,7 +144,7 @@ each file directly.
 |---|---|---|
 | `DStoch` | Discrete stochastic maps (the Kleisli category of `PMF`) as a Markov category | CompositionalAbstraction, ConstructiveAbstraction, TextMagnitude |
 | `Expectation` | Expected values under discrete distributions | CausalAbstraction, ConstructiveAbstraction, RewardHacking, Bridges |
-| `LawvereMetric` | Distances in `[0, ∞]` with the triangle inequality, symmetry optional | TextMagnitude, Wanderings |
+| `LawvereMetric` | Distances in `[0, ∞]` with the triangle inequality, symmetry optional | TextMagnitude, EnrichedLanguage, Wanderings |
 | `Information` | Shannon, Tsallis, KL, Jensen-Shannon and total variation | TextMagnitude, Wanderings, RLForLLM, RewardHacking |
 | `Spectral` | Courant-Fischer counting, Cauchy interlacing, spectra as multisets | AbstractionNetworks, Wanderings |
 | `GraphLaplacian` | Combinatorial and normalized Laplacians of weighted graphs | AbstractionNetworks, Wanderings |

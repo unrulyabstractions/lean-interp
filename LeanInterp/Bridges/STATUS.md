@@ -490,3 +490,17 @@ All bridges are in `DStoch`.
 | Bayesian lenses (state-dependent backward channels, composite `d†_{c∘π} ≫ c†_π`) versus `ValueIterationOptics.StochOptic` (backward affine maps indexed by a residual, composite through the residual) | none | none | analogy only, not proved: both are mixed optics with a Markov-kernel forward pass, but the backward objects differ (channels depending on a prior, versus affine maps on the reals) and Bellman backward passes are not Bayesian inversions |
 | Bayesian lenses versus the parametrised lenses of gradient-based learning (Cruttwell et al.) | none | none | analogy only, not proved: the gradient-learning formalization has not landed on main at the time of writing |
 
+
+## Enriched category theory of language
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| The syntax category of Bradley, Terilla and Vlassopoulos is Bradley and Vigneaux's category of texts, and its metric `M` is their text metric | `syntaxCategory_eq`, `categoryMetric_syntaxCategory`, `lawvereCategory_eq_map` | `EnrichedLanguageMagnitude.lean` | proved |
+| Magnitude depends only on the syntax category | `magnitudeFunction_eq_of_syntaxCategory_eq` | `EnrichedLanguageMagnitude.lean` | proved |
+| The representables of the semantic category have the same magnitude as the texts | `magnitude_representables` | `EnrichedLanguageMagnitude.lean` | proved |
+| The substring order of the paper equals the prefix order on texts that start with `⊥`, and differs on raw strings | `isInfix_toSymbols_iff`, `infix_not_prefix_example` | `EnrichedLanguage/SubtextOrder.lean` | proved |
+| Wanderings' semantic distance between any two `[0, 1]`-valued functions is `-ln` of the hom of the semantic category | `semanticDistance_eq_nl_funHom`, `semanticDistance_representable` | `EnrichedLanguageWanderings.lean` | proved |
+| Distance zero is pointwise order: a conjunction is at distance zero from each conjunct | `semanticDistance_eq_zero_iff`, `semanticDistance_product_left`, `semanticDistance_coproduct_right` | `EnrichedLanguageWanderings.lean` | proved |
+| The syntax category of a transformer equals that of another exactly when the logits agree up to a shift on every prompt `a` with `\|a\| + 2 ≤ N` | `syntaxCategory_eq_iff_logit_shift` | `EnrichedLanguageTransformer.lean` | proved |
+| The semantic hom between representables determines the logits up to those shifts | `logit_shift_of_representable_hom_eq` | `EnrichedLanguageTransformer.lean` | proved |
+| A logit change of at most `ε` changes a next-symbol probability by at most `e^{2ε}` | `softmax_le_exp_two_mul` | `EnrichedLanguageTransformer.lean` | proved (one step only; chains not proved) |

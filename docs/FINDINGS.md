@@ -29,6 +29,8 @@ The table gives one Lean name per finding. The STATUS section gives the full lis
 |---|---|---|---|
 | Bradley and Vigneaux | The limit of magnitude as `t → 0` for the uniform model is 1, not negative. | `LanguageModel.limit_uniform_zero_eq_one` | [Errors](../LeanInterp/TextMagnitude/STATUS.md#errors-in-the-paper) |
 | Bradley and Vigneaux | Not every size function has the form `e^{-tx}`. The claim needs a regularity condition, such as continuity. | `exists_size_ne_exp` | [Errors](../LeanInterp/TextMagnitude/STATUS.md#errors-in-the-paper) |
+| Bradley, Terilla and Vlassopoulos | Section 4.4: the semantic category is not enriched Cartesian closed. `Ĉ(h × f, g) = Ĉ(h, [f, g])` holds for representable `h` and fails in general, in every language model, for constant `h = f = 1/2`, `g = 1/4`. | `not_adjunction`, `not_adjunction_syntax` | [Errors](../LeanInterp/EnrichedLanguage/STATUS.md#errors-in-the-paper) |
+| Bradley, Terilla and Vlassopoulos | Equation 8 and Section 5 say the composition inequalities are equalities for all texts. This holds only on chains `x ≤ y ≤ z`. | `eq_eight_fails`, `triangle_not_equality` | [Errors](../LeanInterp/EnrichedLanguage/STATUS.md#errors-in-the-paper) |
 | Rios-Sialer (Wanderings) | Eight gaps and ambiguities, each with a proposed precise reading. | see STATUS | [Gaps](../LeanInterp/Wanderings/STATUS.md#gaps-and-ambiguities-found-while-formalizing) |
 | RL for LLMs (standard theory) | Dividing GRPO advantages by the group standard deviation biases the gradient, beyond a rescaling. Shown for groups of two. | `stdGrpo_not_proportional` | [STATUS](../LeanInterp/RLForLLM/STATUS.md) |
 

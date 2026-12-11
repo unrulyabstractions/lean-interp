@@ -32,6 +32,7 @@ plain explanation, and every result cites the paper's numbering.
 | Lorenz and Tull, *Causal and Compositional Abstraction* (arXiv:2602.16612) | `CompositionalAbstraction` | `LeanInterp/CompositionalAbstraction.lean` |
 | Zhu, Garrido Mejia and Janzing, *Constructive Causal Abstraction and a Case Study in Mechanistic Interpretability* (arXiv:2611.31795) | `ConstructiveAbstraction` | `LeanInterp/ConstructiveAbstraction.lean` |
 | D'Acunto, Di Lorenzo and Barbarossa, *Networks of Causal Abstractions: A Sheaf-theoretic Framework* (arXiv:2509.25236) | `AbstractionNetworks` | `LeanInterp/AbstractionNetworks.lean` |
+| Bradley, Terilla and Vlassopoulos, *An Enriched Category Theory of Language: From Syntax to Semantics* (arXiv:2106.07890) | `EnrichedLanguage` | `LeanInterp/EnrichedLanguage.lean` |
 | Bradley and Vigneaux, *The Magnitude of Categories of Texts Enriched by Language Models* (arXiv:2501.06662) | `TextMagnitude` | `LeanInterp/TextMagnitude.lean` |
 | Rios-Sialer, *Category-Theoretic Wanderings into Interpretability* (2025), sections 5 to 7 | `Wanderings` | `LeanInterp/Wanderings.lean` |
 | Rios-Sialer, *The Homogenization Problem in LLMs: Towards Meaningful Diversity in AI Safety* | `Homogenization` | `LeanInterp/Homogenization.lean` |

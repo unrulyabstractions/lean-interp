@@ -125,4 +125,13 @@ theorem not_product_implication_le [Nonempty Obj] :
     le_min (half_le_implication_const c) le_rfl
   exact not_half_le_quarter (h2.trans h1)
 
+/-- **A wording point in the proof of Lemma 5.** The paper calls the step
+`C(c, d) a ≤ b` to `C(c, d) (a × e) ≤ (b × e)` an equivalence. Only the forward direction is
+true, and only the forward direction is used. With `C(c, d) = 1`, `e = 0`, `a = 1/2`, `b = 1/4`
+the right side holds and the left side fails. This is not an error of a stated result. -/
+theorem lemma5_step_not_equivalence :
+    ¬ ∀ a b e : I, a ≤ b ↔ min a e ≤ min b e := fun h => by
+  have := (h halfValue quarterValue 0).2 (by simp)
+  exact not_half_le_quarter this
+
 end EnrichedLanguage
