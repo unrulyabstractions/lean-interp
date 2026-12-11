@@ -102,13 +102,20 @@ theorem firstIndex_lt {P : ℕ → Sym2 X} {x : X} {n : ℕ} (hx : x ∈ seenPoi
   split_ifs
   exact lt_of_le_of_lt (Nat.find_min' hex hxt) ht
 
-/-- **Lemma 4.8 (charging).** Let `P` be a `k`-corrupted contrastive presentation of `h`, and let
-`W` be a finite set of defect points of `h` against `g` that appear among the first `n` pairs.
-Then `g` has at least `|W| - k` violations among those pairs. We state it as
-`|W| ≤ viol_g + k`. The hypothesis `h ≠ univ` is the paper's "proper". -/
-theorem charging {h g : Set X} (h1 : h ≠ Set.univ) {k : ℕ} {P : ℕ → Sym2 X}
-    (hP : IsCtrPresentation k h P) {n : ℕ} (W : Finset X) (hW : (W : Set X) ⊆ defect h g)
-    (hseen : (W : Set X) ⊆ seenPoints P n) : W.card ≤ viol g P n + k := by
+/-- **Charging, abstract form.** Let `P` be a `k`-corrupted contrastive presentation of `h` and
+`W` a finite set of points seen among the first `n` pairs. Suppose that
+* an honest pair contains at most one point of `W` (`hone`),
+* `g` rejects every honest pair that contains a point of `W` (`hrej`),
+* `g` rejects every pair made of two distinct points of `W` (`htwo`).
+Then `|W| ≤ viol_g + k`. Lemma 4.8 and the "rival above the target" step of Theorem 5.2 are
+instances. -/
+theorem charging_core {h g : Set X} {k : ℕ} {P : ℕ → Sym2 X}
+    (hP : IsCtrPresentation k h P) {n : ℕ} (W : Finset X)
+    (hseen : (W : Set X) ⊆ seenPoints P n)
+    (hone : ∀ p, Crosses h p → ∀ x ∈ W, ∀ y ∈ W, x ∈ p → y ∈ p → x = y)
+    (hrej : ∀ p, Crosses h p → ∀ x ∈ W, x ∈ p → ¬ Crosses g p)
+    (htwo : ∀ x ∈ W, ∀ y ∈ W, x ≠ y → ¬ Crosses g s(x, y)) :
+    W.card ≤ viol g P n + k := by
   classical
   set V := (Finset.range n).filter fun t => ¬ Crosses g (P t) with hV
   set C := (Finset.range n).filter fun t => ¬ Crosses h (P t) with hC
@@ -128,17 +135,16 @@ theorem charging {h g : Set X} (h1 : h ≠ Set.univ) {k : ℕ} {P : ℕ → Sym2
     set F := W.filter fun x => firstIndex P x = t with hF
     have hFp : ∀ x ∈ F, x ∈ P t := fun x hx =>
       (Finset.mem_filter.1 hx).2 ▸ hmem x (Finset.mem_filter.1 hx).1
-    have hFd : ∀ x ∈ F, x ∈ defect h g := fun x hx => hW (Finset.mem_filter.1 hx).1
     have h2 : F.card ≤ 2 := card_le_two_of_forall_mem (P t) F hFp
     by_cases hc : Crosses h (P t)
-    · have h1' : F.card ≤ 1 :=
-        card_le_one_of_crosses hc F fun x hx => ⟨hFp x hx, (hFd x hx).1⟩
+    · have h1' : F.card ≤ 1 := Finset.card_le_one.2 fun a ha b hb =>
+        hone _ hc a (Finset.mem_filter.1 ha).1 b (Finset.mem_filter.1 hb).1 (hFp a ha) (hFp b hb)
       have htC : t ∉ C := fun h => (Finset.mem_filter.1 h).2 hc
       simp only [htC, ite_false, add_zero]
       rcases Finset.eq_empty_or_nonempty F with h0 | ⟨x, hx⟩
       · simp [h0]
-      · have htV : t ∈ V := Finset.mem_filter.2 ⟨ht, not_crosses_of_mem_defect (hFd x hx)
-          (hFp x hx) hc⟩
+      · have htV : t ∈ V := Finset.mem_filter.2 ⟨ht, hrej _ hc x (Finset.mem_filter.1 hx).1
+          (hFp x hx)⟩
         simp only [htV, ite_true]
         exact h1'
     · have htC : t ∈ C := Finset.mem_filter.2 ⟨ht, hc⟩
@@ -151,9 +157,8 @@ theorem charging {h g : Set X} (h1 : h ≠ Set.univ) {k : ℕ} {P : ℕ → Sym2
           have hpt : P t = s(a, b) :=
             Sym2.eq_of_ne_mem hab (hFp a ha) (hFp b hb) (Sym2.mem_mk_left a b)
               (Sym2.mem_mk_right a b)
-          rw [hpt, crosses_mk]
-          have := defect_same_label (g := g) h1 (hFd a ha) (hFd b hb)
-          tauto
+          rw [hpt]
+          exact htwo a (Finset.mem_filter.1 ha).1 b (Finset.mem_filter.1 hb).1 hab
         simp only [htV, ite_true]
         omega
   have hsum := Finset.card_eq_sum_card_fiberwise hf
@@ -170,6 +175,29 @@ theorem charging {h g : Set X} (h1 : h ≠ Set.univ) {k : ℕ} {P : ℕ → Sym2
   rw [hVs, hCs] at hbound
   have : viol g P n = V.card := rfl
   omega
+
+/-- **Lemma 4.8 (charging).** Let `P` be a `k`-corrupted contrastive presentation of `h`, and let
+`W` be a finite set of defect points of `h` against `g` that appear among the first `n` pairs.
+Then `g` has at least `|W| - k` violations among those pairs. We state it as
+`|W| ≤ viol_g + k`. The hypothesis `h ≠ univ` is the paper's "proper". -/
+theorem charging {h g : Set X} (h1 : h ≠ Set.univ) {k : ℕ} {P : ℕ → Sym2 X}
+    (hP : IsCtrPresentation k h P) {n : ℕ} (W : Finset X) (hW : (W : Set X) ⊆ defect h g)
+    (hseen : (W : Set X) ⊆ seenPoints P n) : W.card ≤ viol g P n + k := by
+  classical
+  refine charging_core hP W hseen (fun p hp x hx y hy hxp hyp => ?_)
+    (fun p hp x hx hxp => not_crosses_of_mem_defect (hW hx) hxp hp)
+    (fun x hx y hy hxy => ?_)
+  · have := card_le_one_of_crosses hp {x, y} (fun z hz => by
+      rcases Finset.mem_insert.1 hz with rfl | hz
+      · exact ⟨hxp, (hW hx).1⟩
+      · rw [Finset.mem_singleton.1 hz]
+        exact ⟨hyp, (hW hy).1⟩)
+    by_contra hne
+    rw [Finset.card_pair hne] at this
+    omega
+  · have := defect_same_label (g := g) h1 (hW hx) (hW hy)
+    simp only [crosses_mk]
+    tauto
 
 /-- **Lemma 4.8, consequences.** On a `k`-corrupted presentation of `h`, if the defect of `h`
 against `g` has at least `m + k` points, then `g` eventually has at least `m` violations.
@@ -232,5 +260,40 @@ theorem charging_disjoint_holes {h g : Set X} (hd : Disjoint hᶜ gᶜ) (P : ℕ
     by_contra hne
     rw [Finset.card_pair hne] at hcard
     omega
+
+/-- **Charging against a rival above the target.** Let `h ⊆ g`, let `P` be a `k`-corrupted
+presentation of `h`, and let `W ⊆ g \ h` be seen among the first `n` pairs. Then
+`|W| ≤ viol_g + k`. This is the step of Theorem 5.2's sufficiency proof for a rival `g` whose
+tell-tale set has many points outside the target: the stream cannot show them all while `g` has
+at most `k` violations. -/
+theorem charging_above {h g : Set X} (hhg : h ⊆ g) {k : ℕ} {P : ℕ → Sym2 X}
+    (hP : IsCtrPresentation k h P) {n : ℕ} (W : Finset X) (hW : (W : Set X) ⊆ g \ h)
+    (hseen : (W : Set X) ⊆ seenPoints P n) : W.card ≤ viol g P n + k := by
+  refine charging_core hP W hseen (fun p hp x hx y hy hxp hyp => ?_)
+    (fun p hp x hx hxp => ?_) (fun x hx y hy hxy => ?_)
+  · induction p using Sym2.ind with
+    | _ u v =>
+      simp only [crosses_mk] at hp
+      have hxh := (hW hx).2
+      have hyh := (hW hy).2
+      rcases Sym2.mem_iff.1 hxp with rfl | rfl <;> rcases Sym2.mem_iff.1 hyp with rfl | rfl
+      · rfl
+      · exact absurd hyh (by tauto)
+      · exact absurd hyh (by tauto)
+      · rfl
+  · obtain ⟨q, rfl⟩ := Sym2.mem_iff_exists.1 hxp
+    have hxh := (hW hx).2
+    have hqh : q ∈ h := by
+      simp only [crosses_mk] at hp
+      by_contra hq
+      exact hxh (hp.2 hq)
+    simp only [crosses_mk]
+    have := (hW hx).1
+    have := hhg hqh
+    tauto
+  · have := (hW hx).1
+    have := (hW hy).1
+    simp only [crosses_mk]
+    tauto
 
 end LeanInterp.LearningInTheLimit

@@ -15,6 +15,14 @@ import LeanInterp.LearningInTheLimit.GenerationCountable
 import LeanInterp.LearningInTheLimit.Adversary619
 import LeanInterp.LearningInTheLimit.Defects
 import LeanInterp.LearningInTheLimit.Charging
+import LeanInterp.LearningInTheLimit.TheoremFive2
+import LeanInterp.LearningInTheLimit.NecessityTellTale
+import LeanInterp.LearningInTheLimit.FinIdentification
+import LeanInterp.LearningInTheLimit.RobustTellTales
+import LeanInterp.LearningInTheLimit.TwoHypotheses
+import LeanInterp.LearningInTheLimit.UnknownBudget
+import LeanInterp.LearningInTheLimit.SharedCorrupted
+import LeanInterp.LearningInTheLimit.Identification
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
