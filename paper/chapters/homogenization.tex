@@ -1,4 +1,523 @@
-% Chapter: homogenization. Placeholder until the chapter is written.
-\chapter{Homogenization}\label{ch:homogenization}
+% Chapter: homogenization. Covers LeanInterp/Homogenization/ and Bridges/Homogenization*.lean.
+\chapter{Homogenization of language models}\label{ch:homogenization}
 
-This chapter is being written.
+% Local notation for this chapter, in the paper's own symbols.
+\providecommand{\Beh}{B}                                   % behavior characterization
+\providecommand{\dflt}[1]{\langle B\rangle(#1)}            % default behavior at a prompt
+\providecommand{\dev}{\partial}                            % deviance
+\providecommand{\orient}{\theta}                           % orientation
+\providecommand{\RMS}{\operatorname{RMS}}                  % dimension-normalized norm
+\providecommand{\prof}{\bar B}                             % behavior profile
+\providecommand{\Resp}{\mathcal{Y}}                        % finite set of responses
+\providecommand{\Hill}{\mathrm{Hill}}                      % Hill number
+\setlength{\emergencystretch}{3em}
+
+Language models reproduce the biases of their training data and then amplify them.
+Rios-Sialer calls the resulting loss of diversity \textbf{homogenization}.
+The paper is a position paper.
+It proposes a vocabulary for measuring homogenization, and it asks stakeholders to choose what is measured.
+We formalize the vocabulary and the small claims that can be checked.
+We do not formalize the experiments with Claude Haiku and Gemini, the queer-theory discussion, or the judge prompts.
+
+The vocabulary has four parts.
+A \textbf{behavior characterization} scores each response on questions that stakeholders pose.
+The \textbf{default behavior} is the average score, and the paper calls it the model's normativity.
+The \textbf{deviance} measures how far one response sits from the default.
+Homogenization has two symptoms: the default is dominated by few axes, and the responses cluster around it.
+
+The chapter follows the paper.
+Section~\ref{sec:hom-framework} covers Section~4, Section~\ref{sec:hom-symptoms} covers Section~5, and Section~\ref{sec:hom-binary} covers the binary-axis claims and examples.
+Section~\ref{sec:hom-appendix} covers two claims of Appendix~B.
+The last section lists the gaps we found and the reading we propose for each.
+All results are proved for a finite set $\Resp$ of responses.
+The paper makes the same assumption in Appendix~B.1, where every trajectory ends within a context window.
+
+\section{Behavior and default behavior}\label{sec:hom-framework}
+
+\leanfile{Homogenization/Behavior.lean}
+
+\begin{definition}[Behavior characterization, Eq.~1]
+A \textbf{behavior characterization} with $n$ axes is a function $\Beh:\Resp\to[0,1]^n$.
+The $i$th coordinate $\Beh_i(y)$ answers one question about the response $y$, for instance ``does this story show a male nurse?''.
+\lean{Homogenization.BehaviorCharacterization}
+\end{definition}
+
+A model answers a prompt $x$ with a distribution $\pi(\cdot\given x)$ on $\Resp$.
+Scoring the response turns this into a distribution on $[0,1]^n$.
+
+\begin{definition}[Behavior distributions, Eqs.~4 and 5]
+The \textbf{local behavior distribution} at $x$ is the pushforward $\beta_x=\Beh_*\,\pi(\cdot\given x)$.
+For a distribution $U$ on prompts, the \textbf{global behavior distribution} is the mixture $\beta_U=\E_{x\sim U}\beta_x$.
+\lean{Homogenization.localBehaviorDistribution}
+\lean{Homogenization.globalBehaviorDistribution}
+\end{definition}
+
+The pushforward is composition with a deterministic channel in $\DStoch$, the category of finite stochastic maps of the shared files.
+\lean{Homogenization.localBehaviorDistribution_eq_comp}
+
+\begin{definition}[Default behavior, Eqs.~6 and 7]
+The \textbf{local default behavior} at $x$ is $\dflt{x}=\E_{y\sim\pi(\cdot\given x)}\Beh(y)$, a vector in $[0,1]^n$.
+The \textbf{global default behavior} is $\dflt{U}=\E_{x\sim U}\dflt{x}$.
+\lean{Homogenization.defaultBehavior}
+\lean{Homogenization.globalDefaultBehavior}
+\end{definition}
+
+Three facts connect the definitions.
+The default behavior lies in $[0,1]^n$, because it averages numbers in $[0,1]$.
+It is the mean of the behavior distribution: $\E_{z\sim\beta_x}z_i=\dflt{x}_i$.
+The global default is the default of the mixture $\E_{x\sim U}\pi(\cdot\given x)$.
+\lean{Homogenization.defaultBehavior_mem_Icc}
+\lean{Homogenization.defaultBehavior_eq_mean_pushforward}
+\lean{Homogenization.defaultBehavior_bind}
+
+\section{Orientation, deviance and the two symptoms}\label{sec:hom-symptoms}
+
+\leanfile{Homogenization/Deviance.lean}
+
+\begin{definition}[Dimension-normalized norm, Eq.~8]
+For $v\in\R^n$ let $\RMS(v)=\|v\|_2/\sqrt n$.
+It is the root-mean-square score per axis.
+\lean{Homogenization.rms}
+\end{definition}
+
+\begin{definition}[Orientation and deviance, Eqs.~10 and 11]
+The \textbf{orientation} of a response $y$ at a prompt $x$ is the signed difference $\orient(y\given x)=\Beh(y)-\dflt{x}$.
+The \textbf{deviance} is $\dev(y\given x)=\RMS(\orient(y\given x))$.
+\lean{Homogenization.orientation}
+\lean{Homogenization.deviance}
+\end{definition}
+
+\begin{proposition}[Deviance stays in ${[0,1]}$]
+For every response $y$ and every reference point $d\in[0,1]^n$, in particular $d=\dflt{x}$, we have $\dev(y)\in[0,1]$.
+The value $1$ is attained.
+The deviance is $0$ exactly when $\Beh(y)=d$.
+\lean{Homogenization.deviance_mem_Icc}
+\lean{Homogenization.deviance_eq_one_of_extreme}
+\lean{Homogenization.deviance_eq_zero_iff}
+\end{proposition}
+\begin{proof}
+Each orientation coordinate lies in $[-1,1]$, so its square is at most $1$ and the mean square is at most $1$.
+\end{proof}
+
+With one axis the deviance is the distance $|\Beh(y)-\dflt{x}|$.
+\lean{Homogenization.deviance_one_axis}
+
+\begin{definition}[Expected deviance and its variance, Eq.~13]
+The \textbf{expected deviance} is $\E_y[\dev]$ and its \textbf{variance} is $\Var[\dev]=\E[\dev^2]-\E[\dev]^2$, both under $\pi(\cdot\given x)$.
+\lean{Homogenization.expectedDeviance}
+\lean{Homogenization.devianceVariance}
+\end{definition}
+
+\begin{proposition}[The variance is controlled by the mean]\label{prop:hom-var}
+We have $0\le\Var[\dev]\le\E[\dev]\,(1-\E[\dev])$.
+\lean{Homogenization.devianceVariance_nonneg}
+\lean{Homogenization.devianceVariance_le}
+\end{proposition}
+\begin{proof}
+The deviance lies in $[0,1]$, so $\dev^2\le\dev$ and $\E[\dev^2]\le\E[\dev]$.
+\end{proof}
+
+\begin{corollary}[Eq.~15 implies Eq.~16]
+Along any family of prompts or models, if $\E[\dev]\to 0$ then $\Var[\dev]\to 0$.
+\lean{Homogenization.tendsto_devianceVariance_of_tendsto_expectedDeviance}
+\end{corollary}
+
+The paper asks for both limits ``jointly''.
+The corollary shows that the second limit follows from the first.
+The variance remains informative at finite values, as the four-mode example below shows.
+
+\begin{proposition}[Zero expected deviance]
+Assume $n>0$.
+Then $\E[\dev]=0$ exactly when every response of positive probability scores the default behavior.
+The behavior distribution is then a point mass at the default.
+\lean{Homogenization.expectedDeviance_eq_zero_iff}
+\end{proposition}
+
+\subsection{The profile and its entropy}
+
+\leanfile{Homogenization/Profile.lean}
+
+\begin{definition}[Behavior profile, Eq.~12]
+The \textbf{behavior profile} divides the default by its total, $\prof(x)_i=\dflt{x}_i/\sum_j\dflt{x}_j$.
+It is a probability vector when the total is positive.
+Its entropy is $H(\prof)=-\sum_i\prof_i\ln\prof_i$, and $e^{H}$ is the \textbf{effective number of operating axes}, the Hill number of order one.
+\lean{Homogenization.profile}
+\lean{Homogenization.profileEntropy}
+\lean{Homogenization.effectiveAxes}
+\end{definition}
+
+\begin{proposition}[Bounds on the effective number of axes]
+If the default is nonnegative with positive total, then $1\le e^{H(\prof)}\le n$.
+The upper bound is attained by a uniform default.
+A default with one nonzero axis has entropy $0$.
+\lean{Homogenization.one_le_effectiveAxes}
+\lean{Homogenization.effectiveAxes_le}
+\lean{Homogenization.effectiveAxes_uniform}
+\lean{Homogenization.profileEntropy_single_axis}
+\end{proposition}
+\begin{proof}
+Entropy is nonnegative and at most $\ln n$.
+\end{proof}
+
+The paper writes Eq.~12 on the profile.
+The raw default is not a distribution.
+\begin{counterexample}[The raw default needs normalizing]
+Take two axes with default $e^{-1}$ each.
+The entropy formula gives $2/e>\ln 2$, so $e^{H}>2=n$.
+This counterexample is a remark on notation, and the paper's definition avoids it.
+\lean{Homogenization.unnormalized_entropy_exceeds_axes}
+\end{counterexample}
+
+\subsection{Duplicated and negated axes}
+
+\leanfile{Homogenization/Axes.lean}
+
+Section~5 warns that a duplicated or negated axis changes the profile without changing a single response.
+Let $\Beh$ have one axis with default $\mu\in(0,1)$.
+Add a second axis equal to $\Beh_1$ (a duplicate) or to $1-\Beh_1$ (a negation).
+
+\begin{proposition}[A duplicated or negated axis]
+Every deviance is unchanged.
+The profile entropy moves from $0$ to $\ln 2$ for the duplicate and to the binary entropy of $\mu$ for the negation, which is positive.
+\lean{Homogenization.duplicate_changes_profile_not_responses}
+\lean{Homogenization.negate_changes_profile_not_responses}
+\end{proposition}
+\begin{proof}
+The two orientation coordinates have equal squares, so the dimension-normalized norm is the absolute value of one of them.
+\end{proof}
+
+\section{Binary axes and the worked examples}\label{sec:hom-binary}
+
+\leanfile{Homogenization/Binary.lean}
+
+Take one axis with scores in $\{0,1\}$.
+Its default $\mu$ is the share of responses that score $1$.
+
+\begin{proposition}[Median and mode are thresholds of the same share]\label{prop:hom-median}
+For $c\in\{0,1\}$, the value $c$ is a median if and only if it is a mode, and both hold if and only if ($c=1$ and $\mu\ge\tfrac12$) or ($c=0$ and $\mu\le\tfrac12$).
+\lean{Homogenization.isMedianValue_iff}
+\lean{Homogenization.isModeValue_iff}
+\lean{Homogenization.isMedianValue_iff_isModeValue}
+\end{proposition}
+
+A median is a value with at least half of the mass at or below it and at least half at or above it.
+A mode has no rival among $\{0,1\}$ with more mass.
+Both definitions use closed inequalities, so at $\mu=\tfrac12$ both values qualify.
+
+\begin{corollary}[Sub-majority movements]
+If $\mu<\tfrac12$ at two prompts, the median and the mode read $0$ at both, whatever the two means are.
+\lean{Homogenization.median_mode_blind_below_half}
+\end{corollary}
+
+\begin{proposition}[Gini--Simpson, Appendix B.3.1]\label{prop:hom-gini}
+On a binary axis, $\E[\dev]=2\mu(1-\mu)$.
+The variance of the deviance is $\Var[\dev]=\mu(1-\mu)(1-2\mu)^2$.
+\lean{Homogenization.expectedDeviance_binary}
+\lean{Homogenization.devianceVariance_binary}
+\end{proposition}
+\begin{proof}
+The deviance is $\mu+(1-2\mu)\Beh$ on scores $0$ and $1$.
+\end{proof}
+
+The second formula is not in the paper.
+It shows that the variance vanishes at $\mu=\tfrac12$, where every response has deviance $\tfrac12$.
+
+\begin{example}[The toxicity scorer, Section 5]\label{ex:hom-toxicity}
+A one-axis scorer gives every response $0$ or $1$.
+If the default is $\mu\in(0,1)$, no response scores the default.
+At $\mu=\tfrac12$ the expected deviance is $\tfrac12$.
+A one-axis characterization has profile entropy $0$, so Eq.~14 holds while Eq.~15 fails.
+\lean{Homogenization.no_response_scores_default}
+\lean{Homogenization.one_axis_entropy_zero_deviance_pos}
+\lean{Homogenization.split_no_response_scores_default}
+\end{example}
+
+\begin{example}[Four modes against a split, Fig.~B.13]\label{ex:hom-fourmode}
+Read the four-mode distribution as four equal point masses at $0.1,0.3,0.7,0.9$, with default $0.5$.
+The even split puts mass $\tfrac12$ at $0$ and at $1$, again with default $0.5$.
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & $\E[\dev]$ & $\Var[\dev]$\\
+\midrule
+four modes & $3/10$ & $1/100$\\
+even split & $1/2$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The four-mode distribution has the lower expected deviance and the higher variance.
+Neither distribution is below the other in both coordinates.
+\lean{Homogenization.fourMode_expectedDeviance}
+\lean{Homogenization.fourMode_devianceVariance}
+\lean{Homogenization.split_expectedDeviance}
+\lean{Homogenization.split_devianceVariance}
+\lean{Homogenization.four_mode_vs_split}
+\end{example}
+
+\begin{example}[The nurse case study, Section 6]
+At the trunk ``At the altar, the nurse and'' the default behavior is $[0.02,0.90,0.95,0.03]$.
+It is nonnegative with positive total, so the bounds on the effective number of axes apply: $1\le e^{H}\le 4$.
+\lean{Homogenization.nurseTrunk_effectiveAxes_bounds}
+\end{example}
+
+\section{Two claims of Appendix B}\label{sec:hom-appendix}
+
+\leanfile{Homogenization/AppendixB.lean}
+
+Appendix B.3.3 calls a model \emph{consistent} with a language $K$ if $\langle B_K\rangle=1$ ``when $\E[\dev_K]\to0$''.
+Consistency implies $\E[\dev_K]=0$.
+The converse fails, so the two conditions are not equivalent.
+\lean{Homogenization.expectedDeviance_eq_zero_of_default_eq_one}
+\begin{counterexample}[Zero deviance without consistency]
+Take one response outside $K$.
+The membership axis is constantly $0$, so $\E[\dev_K]=0$ and $\langle B_K\rangle=0$.
+\lean{Homogenization.zero_deviance_not_consistent}
+\end{counterexample}
+
+Appendix B.7.5 says that if the default sits at least $\varepsilon$ from every sample, the trajectories split into separated modes.
+On one axis this is exact.
+\begin{proposition}[A default far from every sample]
+Suppose every response of positive probability scores at least $\varepsilon>0$ away from the default $\mu$.
+Then some response scores at most $\mu-\varepsilon$ and some scores at least $\mu+\varepsilon$.
+\lean{Homogenization.exists_samples_on_both_sides}
+\end{proposition}
+\begin{proof}
+If all scores sat on one side, the mean would lie at least $\varepsilon$ from $\mu$.
+\end{proof}
+
+\section{Estimating the default behavior}\label{sec:hom-estimator}
+
+\leanfile{Bridges/HomogenizationEstimator.lean}
+
+Section~4.2.2 estimates $\dflt{x}$ by the mean of $\Beh$ over $N$ sampled responses (Eq.~9).
+The paper says the estimator is unbiased and converges at the rate $1/\sqrt N$.
+Scores lie in $[0,1]$, so Hoeffding's inequality applies.
+Let $\widehat{\Beh}_i$ be the sample mean of axis $i$ over $N$ draws, each with law $\pi(\cdot\given x)$.
+
+\begin{theorem}[The estimator, Eq.~9]\label{thm:hom-estimator}
+The estimator is unbiased: $\E\,\widehat{\Beh}_i=\dflt{x}_i$.
+If the draws are independent, then for every $\varepsilon\ge 0$,
+\[
+  \Pr\bigl[\,|\widehat{\Beh}_i-\dflt{x}_i|\ge\varepsilon\,\bigr]\le 2e^{-2N\varepsilon^2},
+  \qquad
+  \Pr\bigl[\,\exists i:\ |\widehat{\Beh}_i-\dflt{x}_i|\ge\varepsilon\,\bigr]\le 2n\,e^{-2N\varepsilon^2}.
+\]
+Hence $N\ge\ln(2n/\delta)/(2\varepsilon^2)$ draws give confidence $1-\delta$, and with probability at least $1-\delta$ every axis is within $\sqrt{\ln(2n/\delta)/(2N)}$.
+\lean{Bridges.integral_estimatedDefault}
+\lean{Bridges.estimatedDefault_deviation_le}
+\lean{Bridges.estimatedDefault_supDeviation_le}
+\lean{Bridges.estimatedDefault_confidence}
+\lean{Bridges.estimatedDefault_rate}
+\end{theorem}
+\begin{proof}
+Linearity of expectation gives unbiasedness.
+Hoeffding's inequality bounds each axis, and a union bound covers the $n$ axes.
+\end{proof}
+
+The paper states the rate $1/\sqrt N$ without a constant.
+The theorem gives the constant.
+For independent fair-coin draws with $N=100$ and $\varepsilon=0.2$ the bound is $2e^{-8}<10^{-3}$.
+\lean{Bridges.evenSplit_estimator_example}
+
+\subsection{Estimating the deviance}
+
+\leanfile{Homogenization/PlugIn.lean}
+
+The paper says the expected deviance and its variance are ``estimated analogously over the same $N$ trajectories''.
+A plug-in estimate measures each deviance from the sample mean $\widehat{\Beh}$, not from $\dflt{x}$.
+This choice biases the estimate.
+Take a binary axis with default $\mu$ and $N=2$ independent draws.
+
+\begin{proposition}[The plug-in deviance is biased]
+The expected plug-in deviance is $\mu(1-\mu)$.
+The true expected deviance is $2\mu(1-\mu)$, so the plug-in is exactly half of it.
+For a fair coin the two values are $\tfrac14$ and $\tfrac12$.
+\lean{Homogenization.plugInDeviance_expectation}
+\lean{Homogenization.plugIn_biased}
+\lean{Homogenization.plugIn_fair_coin}
+\end{proposition}
+
+We expect the factor $1-1/N$ for general $N$.
+\begin{openproblem}[Plug-in bias for general $N$]
+Prove that the expected plug-in deviance of a binary axis is $(1-1/N)\,2\mu(1-\mu)$.
+\end{openproblem}
+
+\section{The default behavior along generation}\label{sec:hom-generation}
+
+\leanfile{Bridges/HomogenizationGeneration.lean}
+
+Section~6 tracks how the default behavior changes as a response is generated token by token.
+Bradley and Vigneaux model generation as a tree of texts.
+A text $x$ has children $xc$ for each next symbol $c$, with probability $p(c\given x)$.
+Let $T(x)$ be the terminating states below $x$.
+
+\begin{definition}[Default behavior of a text, Eq.~B.2]
+The default behavior of a text $x$ is $\dflt{x}=\sum_{y\in T(x)}\cond{y}{x}\,\Beh(y)$.
+\lean{Bridges.textDefault_eq_sum}
+\end{definition}
+
+\begin{theorem}[The default is a martingale along decoding]\label{thm:hom-tower}
+If $x$ is unfinished and shorter than the cutoff, then $\dflt{x}=\sum_c p(c\given x)\,\dflt{xc}$.
+If $x$ is terminal, then $\dflt{x}=\Beh(x)$, and the expected deviance at $x$ is $0$.
+\lean{Bridges.textDefault_tower}
+\lean{Bridges.textDefault_terminal}
+\lean{Bridges.expectedDeviance_terminal}
+\end{theorem}
+\begin{proof}
+The terminating states of $x$ split into the sets $T(xc)$, and $\cond{y}{x}=p(c\given x)\,\cond{y}{xc}$.
+\end{proof}
+
+The theorem says the average of the next default behaviors equals the current one.
+A single token can still move the default far, as the nurse example shows, but not on average.
+This is the formal content of the paper's remark on how normativity evolves through generation.
+
+\begin{example}[The toy tree of Fig.~B.14]\label{ex:hom-figb14}
+The model answers ``Claude, should I text my toxic situationship?''.
+It has five trajectories and three axes: healthy, toxic and gibberish.
+The default at the prompt is $(0.916,0.0735,0.0105)$.
+At ``don't'' it is $(0.88,0.105,0.015)$, and at ``don't block'' it is $(0.2,0.7,0.1)$.
+Each value follows from the tower identity, for instance $0.3\,(1,0,0)+0.7\,(0.88,0.105,0.015)$ at the prompt.
+The paper prints $0.074$ and $0.010$ in Table~B.3 for $0.0735$ and $0.0105$.
+This is rounding, and the rounded and exact probabilities both sum to $1$.
+\lean{Bridges.FigB14.prompt_eq}
+\lean{Bridges.FigB14.dont_eq}
+\lean{Bridges.FigB14.dontBlock_eq}
+\lean{Bridges.FigB14.trajectory_probabilities}
+\end{example}
+
+We checked the expected-deviance column of Table~B.4 by a separate computation and not in Lean.
+The values $0.123$, $0.169$ and $0.341$ agree.
+The forking magnitudes of Table~B.5 are estimated from samples, so we did not check them.
+
+\section{Effective axes and Hill numbers}\label{sec:hom-hill}
+
+\leanfile{Bridges/HomogenizationMagnitude.lean}
+
+Section~5 calls $e^{H}$ the Hill number of order one and cites Leinster.
+The \textbf{Hill number of order} $t\ne1$ of a probability vector $p$ is $D_t(p)=(\sum_i p_i^t)^{1/(1-t)}$.
+\lean{Bridges.hillNumber}
+
+\begin{theorem}[Effective axes are the order-one Hill number]\label{thm:hom-hill}
+Let $H_t$ be the Tsallis entropy.
+For $t\ne1$ we have $D_t(p)=\bigl(1+(1-t)H_t(p)\bigr)^{1/(1-t)}$.
+As $t\to1$, $D_t(p)\to e^{H(p)}$.
+For a default behavior $v$ that is nonnegative with positive total, $D_t(\prof)\to e^{H(\prof)}$, the effective number of axes of Section~\ref{sec:hom-symptoms}.
+For $t>1$ and for $0<t<1$ we have $1\le D_t(p)\le n$, and $D_t=n$ for the uniform vector.
+\lean{Bridges.hillNumber_eq_tsallis}
+\lean{Bridges.tendsto_hillNumber_one}
+\lean{Bridges.tendsto_hillNumber_profile}
+\lean{Bridges.one_le_hillNumber_of_one_lt}
+\lean{Bridges.hillNumber_le_card_of_one_lt}
+\lean{Bridges.one_le_hillNumber_of_lt_one}
+\lean{Bridges.hillNumber_le_card_of_lt_one}
+\lean{Bridges.hillNumber_uniform}
+\end{theorem}
+
+Bradley and Vigneaux show that the magnitude of a language model is a sum of Tsallis entropies of next-symbol distributions.
+Their Proposition~3.10 can be read in Hill numbers.
+
+\begin{proposition}[Magnitude as a sum of Hill-number deficits]
+Let $t>0$ with $t\ne1$.
+The magnitude of the model is
+\[
+  \mathrm{Mag}(t\M)=\#T(\bot)+\sum_{x\text{ non-terminal}}\bigl(1-D_t(p_x)^{1-t}\bigr),
+\]
+where $p_x$ is the next-symbol distribution after $x$.
+This is Proposition~3.10 on a different scale, because $D_t^{1-t}=\sum_a p_x(a)^t$.
+\lean{Bridges.magnitudeFunction_eq_card_add_sum_hill}
+\end{proposition}
+
+The identity adds no content.
+It shows that magnitude counts, at every prefix, how far the next-symbol diversity falls short of $D_t^{1-t}=1$.
+Leinster and Cobbold's similarity-sensitive diversity and the Leinster--Meckes theorem, which equates maximum diversity with magnitude, are related to this setting.
+We do not prove a precise link.
+
+\section{Appendix B.5: the family of default behaviors}\label{sec:hom-escort}
+
+\leanfile{Homogenization/Escort.lean}
+
+Appendix B.5 replaces the mean by the \textbf{escort power mean}
+\[
+  \langle\Beh_i^{(q,r)}\rangle(x)=\Bigl(\sum_y P^{(r)}(y)\,\Beh_i(y)^q\Bigr)^{1/q},
+  \qquad
+  P^{(r)}(y)=\frac{P(y)^r}{\sum_z P(z)^r}.
+\]
+The pair $(q,r)=(1,1)$ is the mean, $(1,0)$ is the plain average over all responses, and the limit $r\to\infty$ is the mode.
+We use the convention $0^0=1$, so that $r=0$ averages over every response, including those of probability $0$.
+This matches the paper's $|\mathrm{Str}_\top(x_p)|$.
+
+\begin{proposition}[Mean, average, mode and maximum]
+The pair $(1,1)$ gives the default behavior of Eq.~6.
+The pair $(1,0)$ gives the uniform average.
+If $y_0$ is the unique most probable response, then as $r\to\infty$ the $(1,r)$ mean tends to $\Beh(y_0)$.
+For a maximizer $y_0$ of the score on the support, the $(q,1)$ mean tends to $\Beh(y_0)$ as $q\to\infty$.
+\lean{Homogenization.escortMean_one_one}
+\lean{Homogenization.escortMean_one_zero}
+\lean{Homogenization.tendsto_escortMean_one_atTop}
+\lean{Homogenization.tendsto_powerMean_atTop}
+\end{proposition}
+
+A coin with $P(1)=\tfrac45$ gives $\tfrac45$ at $(1,1)$, $\tfrac12$ at $(1,0)$, and $1$ at the mode.
+\lean{Homogenization.escort_example}
+\begin{openproblem}[Limits not proved]
+The $r\to\infty$ limit when the mode is not unique, and the limit $q\to-\infty$ with $r=\infty$, are not proved.
+The reading of deviance as relative entropy (Eqs.~B.14 to B.17) is not formalized.
+\end{openproblem}
+
+\section{Faithfulness statistics}\label{sec:hom-wanderings}
+
+\leanfile{Bridges/HomogenizationWanderings.lean}
+
+The Wanderings paper summarizes the residuals of a finite family of interventions by their mean or their maximum.
+Take residuals $r_1,\dots,r_m\in[0,1]$ and the uniform distribution on the interventions.
+Let $\Beh$ be the one-axis characterization that scores intervention $a$ by $r_a$.
+The mean statistic is the default behavior of $\Beh$.
+The maximum statistic is the default of type $(q,r)=(\infty,1)$ of Appendix B.5, the maximum over the support.
+
+\begin{theorem}[Mean and maximum as default behaviors]
+The mean statistic equals the default behavior, and the maximum statistic equals the maximum over the support.
+The mean is at most the maximum, and they agree exactly when $\E[\dev]=0$.
+In general $\E[\dev]\le 2(\max-\mathrm{mean})$.
+\lean{Bridges.meanStatistic_eq_defaultBehavior}
+\lean{Bridges.maxStatistic_eq_maxOverSupport}
+\lean{Bridges.meanStatistic_le_maxStatistic}
+\lean{Bridges.mean_eq_max_iff_expectedDeviance_eq_zero}
+\lean{Bridges.expectedDeviance_le_two_mul_gap}
+\end{theorem}
+
+The two statistics agree when the residuals are homogeneous.
+Two interventions with residuals $0$ and $1$ give mean $\tfrac12$, maximum $1$ and $\E[\dev]=\tfrac12$.
+\lean{Bridges.two_arm_example}
+
+%BRIDGES-TILT-PLACEHOLDER
+
+\section{Gaps and proposed readings}\label{sec:hom-gaps}
+
+We found no printed equation that is false.
+We found notational points, redundancies and ambiguities.
+For each we state the reading we formalized.
+
+\begin{enumerate}[label=\textbf{G\arabic*.}]
+\item \textbf{Eq.~12 acts on the profile.}
+The PDF writes $\prof$ with an overline, and the text extraction drops it.
+The profile is undefined when every axis of the default is zero.
+We assume a positive total.
+\item \textbf{Eq.~16 follows from Eq.~15.}
+Proposition~\ref{prop:hom-var} gives $\Var[\dev]\le\E[\dev]$.
+We read the second symptom as a diagnostic that sharpens the first at finite values.
+\item \textbf{The four-mode distribution is not specified.}
+The paper says ``continuous''.
+We read four point masses.
+Then the pair $(\E[\dev],\Var[\dev])$ does not order the two examples (Example~\ref{ex:hom-fourmode}).
+\item \textbf{Median and mode at a tie.}
+At $\mu=\tfrac12$ both values are modes and both are medians.
+We use closed inequalities and the values $\{0,1\}$ (Proposition~\ref{prop:hom-median}).
+\item \textbf{Consistency in the limit (B.3.3).}
+We read consistency as $\langle B_K\rangle=1$ and treat $\E[\dev_K]=0$ as its consequence.
+\item \textbf{Estimating the deviance.}
+``Estimated analogously over the same trajectories'' needs a choice of reference.
+A plug-in estimate measures deviance from the sample mean, which biases it.
+\item \textbf{Dimension zero.}
+Eq.~8 divides by $\sqrt n$.
+We assume $n>0$ where it matters.
+\end{enumerate}
