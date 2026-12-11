@@ -454,13 +454,33 @@ theorem lowBase_covariance (R : Fin 3 → ℝ) :
 /-- **Sanity check for `exists_meanSqDeviance_tilt_gt` and `exists_meanSqDeviance_tilt_lt`.** In
 the counterexample `Cov_{P₀}(∂₀², R) = 8/125 > 0`, so RLHF first diversifies. The opposite reward
 `(1, 0, 0)`, which pays for the typical response, has covariance `−8/125 < 0`, so RLHF first
-homogenizes. By hand, `8/125` is also the slope of `5s/4 − 9s²/4` at `β = 0` (`s(0) = 1/10`,
-`s'(0) = 2/25`); this agreement is not proved in Lean. -/
+homogenizes. The value `8/125` is also the slope of `5s/4 − 9s²/4` at `β = 0`, with
+`s(0) = 1/10` and `s'(0) = 2/25` (`lowBase_slope_at_zero`). -/
 theorem lowBase_initial_slopes :
     covariance lowBase (fun y => localDeviance lowBase symThree y ^ 2) showReward = 8 / 125 ∧
       covariance lowBase (fun y => localDeviance lowBase symThree y ^ 2) ![1, 0, 0] =
         -(8 / 125) := by
   refine ⟨?_, ?_⟩ <;> rw [lowBase_covariance] <;> norm_num [showReward]
+
+/-- **The initial slope of the counterexample is `8/125`.** By the response formula, the derivative
+of `E_β[∂²]` at `β = 0` is the covariance of `lowBase_initial_slopes`. -/
+theorem lowBase_slope_at_zero :
+    HasDerivAt (fun β => meanSqDeviance (tiltPMF lowBase showReward β) symThree) (8 / 125) 0 := by
+  rw [← lowBase_initial_slopes.1]
+  exact hasDerivAt_meanSqDeviance_tilt_zero lowBase showReward symThree
+
+/-- **The two first steps of the counterexample.** With the reward `(0, 1, 1)` the RLHF optimum
+is strictly more diverse than the base model for every small `β > 0`. With the reward `(1, 0, 0)`,
+which pays for the typical response, it is strictly less diverse for every small `β > 0`. -/
+theorem lowBase_first_steps :
+    (∃ ε > 0, ∀ β ∈ Set.Ioo 0 ε, meanSqDeviance lowBase symThree <
+        meanSqDeviance (tiltPMF lowBase showReward β) symThree) ∧
+      ∃ ε > 0, ∀ β ∈ Set.Ioo 0 ε,
+        meanSqDeviance (tiltPMF lowBase ![1, 0, 0] β) symThree <
+          meanSqDeviance lowBase symThree := by
+  refine ⟨exists_meanSqDeviance_tilt_gt _ _ _ ?_, exists_meanSqDeviance_tilt_lt _ _ _ ?_⟩
+  · rw [lowBase_initial_slopes.1]; norm_num
+  · rw [lowBase_initial_slopes.2]; norm_num
 
 end Diversify
 

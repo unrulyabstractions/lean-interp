@@ -318,7 +318,7 @@ global default of Eq. 7. We ask what that pooled number measures.
 |---|---|---|
 | Within-prompt and between-prompt spread of a pooled law `U.bind llm` | `withinPromptSpread`, `betweenPromptSpread` | defined |
 | Law of total variance: pooled `E[∂²]` = within + between | `meanSqDeviance_bind_eq` | proved, no hypotheses beyond finite types |
-| Pooling never lowers `E[∂²]` | `withinPromptSpread_le_meanSqDeviance_bind` | proved |
+| Pooled `E[∂²]` is at least the weighted average of the per-prompt values (a single prompt can exceed the pool) | `withinPromptSpread_le_meanSqDeviance_bind` | proved |
 | With `M` equally weighted agents the pooled `E[∂²]` is the `Total` of Eq. B.35 (so `totalSpread_eq` is the uniform case) | `meanSqDeviance_bind_uniform` | proved (`M > 0`) |
 | Every prompt homogenized (`E[∂_x] = 0`), pooled `E[∂] = 1/2`, `E[∂²] = 1/4` | `simpson_homogenized_prompts` | counterexample (two prompts, binary axis) |
 | Model A more diverse than model B at every prompt (`E[∂]`: `12/25` vs `9/50`; `E[∂²]`: `6/25` vs `9/100`), less diverse pooled (`12/25` vs `1/2`; `6/25` vs `1/4`) | `simpson_reversal`, `simpson_reversal_split` | counterexample (biases `(2/5, 2/5)` and `(1/10, 9/10)`, equal prompt weights) |
