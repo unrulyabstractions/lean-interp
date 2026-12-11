@@ -30,9 +30,10 @@ is built from a countable set.
 
 * Example 6.17 (consistency is not confusability): not formalized. It follows from
   `ctrGeneratable_iff_confusable_infinite` by checking seven subfamilies of a six-cell class.
-* Theorem 6.19 (countable class all of whose finite subclasses are generatable but which is not):
-  not formalized. It needs an adversary that builds an infinite stream by recursion on the
-  generator; see `LeanInterp/LearningInTheLimit/GenerationCountable.lean` if present.
+* Theorem 6.19 second half, `Theorem619NotGeneratable` (the class `class619` is not generatable):
+  open. It needs an adversary that builds an infinite stream phase by phase by recursion on the
+  generator. The first half is proved: `finite_confusable_infinite` and
+  `finite_subclass_ctrGeneratable` (every finite subclass is generatable).
 * Remark 6.20: not formalized.
 * The identification side of Table 1 (not in `TxtId`, not in `CtrId`) is in the diamond file.
 ## Angluin, Gold and robustness (`Angluin.lean`, `Robust.lean`)

@@ -8,6 +8,7 @@ import LeanInterp.LearningInTheLimit.Witnesses
 import LeanInterp.LearningInTheLimit.Examples
 import LeanInterp.LearningInTheLimit.Angluin
 import LeanInterp.LearningInTheLimit.Robust
+import LeanInterp.LearningInTheLimit.GenerationCountable
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
