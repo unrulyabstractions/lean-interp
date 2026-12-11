@@ -71,16 +71,16 @@ Closing a lens by a function $k:Y\to Y'$ gives the \textbf{costate}
 \[
   \costate(\ell)(k)(x)=\mathrm{put}_\ell\big(x,\,k(\mathrm{get}_\ell\,x)\big).
 \]
-\lean{LeanInterp.ValueIterationOptics.Lens}
-\lean{LeanInterp.ValueIterationOptics.Lens.comp}
-\lean{LeanInterp.ValueIterationOptics.Lens.costate}
+\lean{ValueIterationOptics.Lens}
+\lean{ValueIterationOptics.Lens.comp}
+\lean{ValueIterationOptics.Lens.costate}
 \end{definition}
 
 \begin{proposition}[$\costate$ is a functor]\label{prop:vio-lens-functor}
 Closing a composite equals closing the second lens and then the first: $\costate(\ell;m)(k)=\costate(\ell)(\costate(m)(k))$.
 It follows that closing the $n$-fold composite of an endolens $\ell$ by $k$ applies $v\mapsto\costate(\ell)(v)$ to $k$ exactly $n$ times.
-\lean{LeanInterp.ValueIterationOptics.Lens.costate_comp}
-\lean{LeanInterp.ValueIterationOptics.Lens.costate_pow}
+\lean{ValueIterationOptics.Lens.costate_comp}
+\lean{ValueIterationOptics.Lens.costate_pow}
 \end{proposition}
 
 A decision process with random transitions needs a random forward pass.
@@ -97,9 +97,9 @@ Closing by $k:Y\to\R$ gives the \textbf{costate}
 \[
   \costate(\ell)(k)(x)=\E_{(m,y)\sim f(x)}\big[\,b_m(k(y))\,\big].
 \]
-\lean{LeanInterp.ValueIterationOptics.StochOptic}
-\lean{LeanInterp.ValueIterationOptics.StochOptic.comp}
-\lean{LeanInterp.ValueIterationOptics.StochOptic.costate}
+\lean{ValueIterationOptics.StochOptic}
+\lean{ValueIterationOptics.StochOptic.comp}
+\lean{ValueIterationOptics.StochOptic.costate}
 \end{definition}
 
 We keep one representative of each optic and do not quotient by a change of residual.
@@ -112,14 +112,14 @@ For stochastic optics $\ell:X\kernel Y$ and $m:Y\kernel Z$ with $Y$ and $Z$ fini
 \]
 and $\costate$ of the identity optic is the identity.
 The $n$-fold composite of $\ell:X\kernel X$ closes to the $n$-fold iterate of $v\mapsto\costate(\ell)(v)$.
-\lean{LeanInterp.ValueIterationOptics.StochOptic.costate_comp}
-\lean{LeanInterp.ValueIterationOptics.StochOptic.costate_id}
-\lean{LeanInterp.ValueIterationOptics.StochOptic.costate_pow}
+\lean{ValueIterationOptics.StochOptic.costate_comp}
+\lean{ValueIterationOptics.StochOptic.costate_id}
+\lean{ValueIterationOptics.StochOptic.costate_pow}
 \end{theorem}
 
 The proof pushes the expectation through the two stages of the forward channel.
 It then uses that each backward map is affine, so it commutes with expectation.
-\lean{LeanInterp.ValueIterationOptics.RealAffine.expectation_apply}
+\lean{ValueIterationOptics.RealAffine.expectation_apply}
 
 \section{The Bellman backup is an optic}\label{sec:vio-backup}
 
@@ -157,9 +157,9 @@ Their composite $\polopt;\transopt$ is the \textbf{Bellman backup optic}.
 For a finite process $\M$, a stationary policy $\pi$ and a discount $\disc$, $\transopt$ and $\polopt$ are the optics above.
 The \textbf{backup optic} is $\polopt;\transopt$.
 We take the discount as an argument, so that undiscounted processes are covered with $\disc=1$.
-\lean{LeanInterp.ValueIterationOptics.transitionOptic}
-\lean{LeanInterp.ValueIterationOptics.policyOptic}
-\lean{LeanInterp.ValueIterationOptics.backupOptic}
+\lean{ValueIterationOptics.transitionOptic}
+\lean{ValueIterationOptics.policyOptic}
+\lean{ValueIterationOptics.backupOptic}
 \end{definition}
 
 \begin{definition}[Bellman operator; equation (6) of HS]
@@ -167,7 +167,7 @@ The \textbf{Bellman operator} of $\pi$ sends a value function $V$ to
 \[
   (\Bell_\pi V)(s)=\sum_a\pi(a\given s)\Big(\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)\,V(s')\Big).
 \]
-\lean{LeanInterp.ValueIterationOptics.bellmanOperator}
+\lean{ValueIterationOptics.bellmanOperator}
 \end{definition}
 
 \begin{theorem}[The Bellman backup is an optic]\label{thm:vio-backup}
@@ -177,9 +177,9 @@ Closing the backup optic by $V$ gives the Bellman operator,
   \costate(\polopt;\transopt)(V)=\Bell_\pi V.
 \]
 This is the statement $\Bell_\pi=\costate(\ell_\pi)$ of Section 5 of HS2.
-\lean{LeanInterp.ValueIterationOptics.costate_transitionOptic}
-\lean{LeanInterp.ValueIterationOptics.costate_policyOptic}
-\lean{LeanInterp.ValueIterationOptics.costate_backupOptic}
+\lean{ValueIterationOptics.costate_transitionOptic}
+\lean{ValueIterationOptics.costate_policyOptic}
+\lean{ValueIterationOptics.costate_backupOptic}
 \end{theorem}
 
 The proof applies \cref{thm:vio-functor} to $\polopt;\transopt$ and computes the two expectations.
@@ -189,8 +189,8 @@ The two forms agree, and the value function of $\M$ is the fixed point.
 \begin{proposition}[Agreement with the shared process]\label{prop:vio-kernel}
 For every $V$ and $s$, $(\Bell_\pi V)(s)=r_\pi(s)+\disc\,(K_\pi V)(s)$.
 The value function satisfies $\Bell_\pi\Val^\pi=\Val^\pi$ at the discount of $\M$.
-\lean{LeanInterp.ValueIterationOptics.bellmanOperator_eq_kernel_form}
-\lean{LeanInterp.ValueIterationOptics.bellmanOperator_value}
+\lean{ValueIterationOptics.bellmanOperator_eq_kernel_form}
+\lean{ValueIterationOptics.bellmanOperator_value}
 \end{proposition}
 
 \section{Value iteration is iterated composition}\label{sec:vio-iteration}
@@ -226,19 +226,19 @@ We prove that the composite equals $n$ backups, that it converges to the value o
 
 \begin{definition}[Value-iteration optic]
 The \textbf{$n$-step value-iteration optic} is the $n$-fold composite of the backup optic at the discount of $\M$.
-\lean{LeanInterp.ValueIterationOptics.valueIterationOptic}
+\lean{ValueIterationOptics.valueIterationOptic}
 \end{definition}
 
 \begin{theorem}[Value iteration is iterated optic composition]\label{thm:vio-iteration}
 For every $n$ and every $V_0:\States\to\R$, closing the $n$-step optic by $V_0$ gives $n$ Bellman backups, $\costate(\text{$n$-step optic})(V_0)=\Bell_\pi^{\,n}V_0$.
-\lean{LeanInterp.ValueIterationOptics.costate_valueIterationOptic}
+\lean{ValueIterationOptics.costate_valueIterationOptic}
 \end{theorem}
 
 \begin{theorem}[The composite converges to the value of the process]\label{thm:vio-converge}
 For every $V_0$ and every state $s$, $\Bell_\pi^{\,n}V_0(s)\to\Val^\pi(s)$ as $n\to\infty$.
 The error obeys $|\Bell_\pi^{\,n}V_0(s)-\Val^\pi(s)|\le\disc^{\,n}B$ whenever $|V_0-\Val^\pi|\le B$ everywhere.
-\lean{LeanInterp.ValueIterationOptics.tendsto_valueIteration}
-\lean{LeanInterp.ValueIterationOptics.abs_iterate_sub_value_le}
+\lean{ValueIterationOptics.tendsto_valueIteration}
+\lean{ValueIterationOptics.abs_iterate_sub_value_le}
 \end{theorem}
 
 The proof subtracts the fixed-point equation.
@@ -251,8 +251,8 @@ From the zero guess, $n$ backups give the expected reward of the first $n$ steps
   \Bell_\pi^{\,n}0\,(s)=\sum_{t<n}\disc^{\,t}\,(K_\pi^{\,t}r_\pi)(s).
 \]
 With $\disc=1$ and a chain that is absorbed after $T$ steps ($K_\pi^{\,T}r_\pi=0$), every $n\ge T$ gives the episodic value of the shared library.
-\lean{LeanInterp.ValueIterationOptics.bellman_iterate_zero}
-\lean{LeanInterp.ValueIterationOptics.episodeValue_eq_iterate}
+\lean{ValueIterationOptics.bellman_iterate_zero}
+\lean{ValueIterationOptics.episodeValue_eq_iterate}
 \end{proposition}
 
 \begin{table}[ht]
@@ -271,8 +271,8 @@ state $1$ & $0$ & $1$ & $1$ & $5/4$ & $4/3$ \\
 
 \Cref{tab:vio-chain} shows a non-constant instance of \cref{thm:vio-converge}.
 The first row of the table is the backup of the zero guess, and the limit is the value computed by hand in the shared library.
-\lean{LeanInterp.ValueIterationOptics.chain_backup_zero}
-\lean{LeanInterp.ValueIterationOptics.chain_valueIteration}
+\lean{ValueIterationOptics.chain_backup_zero}
+\lean{ValueIterationOptics.chain_valueIteration}
 
 \section{The deterministic case and the gridworld}\label{sec:vio-deterministic}
 
@@ -285,12 +285,12 @@ The policy lens of a function $p:\States\to\Actions$ has forward pass $s\mapsto(
 \begin{proposition}[Value improvement as a lens; equation (2) of HS]\label{prop:vio-lens}
 Closing $\polopt;\transopt$ by $V$ gives $V'(s)=\rew(s,p(s))+\disc\,V(f(s,p(s)))$.
 If the transitions of $\M$ are point masses at $f$, the stochastic backup of the policy that plays $p$ closes to the same function.
-\lean{LeanInterp.ValueIterationOptics.costate_backupLens}
-\lean{LeanInterp.ValueIterationOptics.costate_backupOptic_deterministic}
+\lean{ValueIterationOptics.costate_backupLens}
+\lean{ValueIterationOptics.costate_backupOptic_deterministic}
 \end{proposition}
 
 The two-state chain is deterministic, and the two sides agree on it.
-\lean{LeanInterp.ValueIterationOptics.chain_lens_agrees}
+\lean{ValueIterationOptics.chain_lens_agrees}
 
 \begin{example}[The gridworld of Example 5 of HS]\label{ex:vio-grid}
 The agent walks on a $4\times4$ grid and a move off the grid leaves it in place.
@@ -299,8 +299,8 @@ The value starts as the reward, so $V(\text{corner})=1$, and the policy moves up
 HS says one value-improvement step "differs with $V$ only at $(0,1)\mapsto\disc$".
 Equation (2) gives $V'(\text{corner})=\rew(\text{corner},\uparrow)+\disc\,V(\text{corner})=1+\disc$, because moving up from the corner returns to the corner.
 Lean computes the whole step: the corner becomes $1+\disc$, the cell below it becomes $\disc$, and every other cell stays $0$.
-\lean{LeanInterp.ValueIterationOptics.gridworld_value_improvement}
-\lean{LeanInterp.ValueIterationOptics.gridworld_corner_changes}
+\lean{ValueIterationOptics.gridworld_value_improvement}
+\lean{ValueIterationOptics.gridworld_corner_changes}
 \end{example}
 
 Figure 1 of HS keeps the corner at $1$.
@@ -319,9 +319,9 @@ The fused step is $V'(s)=\max_a\big(\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)V(s')
 The \textbf{action value} of a guess $V$ is $q_V(s,a)=\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)V(s')$.
 The \textbf{Bellman optimality operator} is $(\Bell^{*}V)(s)=\max_a q_V(s,a)$.
 The \textbf{greedy policy} of $V$ puts all its weight on a maximizing action in each state.
-\lean{LeanInterp.ValueIterationOptics.actionValue}
-\lean{LeanInterp.ValueIterationOptics.optimalityOperator}
-\lean{LeanInterp.ValueIterationOptics.greedyPolicy}
+\lean{ValueIterationOptics.actionValue}
+\lean{ValueIterationOptics.optimalityOperator}
+\lean{ValueIterationOptics.greedyPolicy}
 \end{definition}
 
 \begin{theorem}[Value iteration with policy improvement is optic composition]\label{thm:vio-greedy}
@@ -329,10 +329,10 @@ Backing up the greedy policy of $V$ gives $\Bell^{*}V$.
 Define the composite whose leftmost backup uses the greedy policy of the guess after the rounds to its right.
 Closing it by $V_0$ gives $n$ rounds of $\Bell^{*}$.
 Every policy's backup is at most $\Bell^{*}$.
-\lean{LeanInterp.ValueIterationOptics.bellmanOperator_greedyPolicy}
-\lean{LeanInterp.ValueIterationOptics.greedyChain}
-\lean{LeanInterp.ValueIterationOptics.costate_greedyChain}
-\lean{LeanInterp.ValueIterationOptics.bellmanOperator_le_optimalityOperator}
+\lean{ValueIterationOptics.bellmanOperator_greedyPolicy}
+\lean{ValueIterationOptics.greedyChain}
+\lean{ValueIterationOptics.costate_greedyChain}
+\lean{ValueIterationOptics.bellmanOperator_le_optimalityOperator}
 \end{theorem}
 
 HS asserts that this composite "converges to the optimal policy and value function" and cites textbooks.
@@ -344,11 +344,11 @@ It has a unique fixed point $\Val^{*}$, the \textbf{optimal value}.
 The greedy composite closed by any $V_0$ converges to $\Val^{*}$.
 The value of every stationary policy is at most $\Val^{*}$.
 The greedy policy of $\Val^{*}$ has value exactly $\Val^{*}$.
-\lean{LeanInterp.ValueIterationOptics.contractingWith_optimalityOperator}
-\lean{LeanInterp.ValueIterationOptics.optimalValue}
-\lean{LeanInterp.ValueIterationOptics.tendsto_greedyChain}
-\lean{LeanInterp.ValueIterationOptics.value_le_optimalValue}
-\lean{LeanInterp.ValueIterationOptics.value_greedyPolicy_optimalValue}
+\lean{ValueIterationOptics.contractingWith_optimalityOperator}
+\lean{ValueIterationOptics.optimalValue}
+\lean{ValueIterationOptics.tendsto_greedyChain}
+\lean{ValueIterationOptics.value_le_optimalValue}
+\lean{ValueIterationOptics.value_greedyPolicy_optimalValue}
 \end{theorem}
 
 The contraction follows from the fact that the maximum of numbers moves by at most the largest move of the numbers.
@@ -371,8 +371,8 @@ state $1$ & $4/3$ & $2$ \\
 \end{table}
 
 \Cref{tab:vio-optimal} gives a non-trivial instance: the inequality $\Val^\pi\le\Val^{*}$ is strict.
-\lean{LeanInterp.ValueIterationOptics.chain_optimalValue}
-\lean{LeanInterp.ValueIterationOptics.chain_value_lt_optimalValue}
+\lean{ValueIterationOptics.chain_optimalValue}
+\lean{ValueIterationOptics.chain_value_lt_optimalValue}
 
 HS2 remarks that policy improvement $\mathfrak B_{\mathrm{pol}}$ is not the image of an optic under $\costate$, because it involves two currying maps (Section 5).
 We do not formalize that argument.
@@ -383,9 +383,9 @@ A map $F$ on value functions is \textbf{affine} if $F((1-t)V+tW)=(1-t)F(V)+tF(W)
 For every stochastic optic $\ell$, the map $V\mapsto\costate(\ell)(V)$ is affine.
 On the two-state chain, $\Bell^{*}$ is not affine: at state $0$, $(\Bell^{*}V)(0)=\tfrac12\max(V(0),V(1))$, so the guesses $(1,0)$ and $(0,1)$ give $\tfrac12$ each and their midpoint $(\tfrac12,\tfrac12)$ gives $\tfrac14$.
 It follows that no stochastic optic $\ell$ has $\costate(\ell)=\Bell^{*}$ on the chain.
-\lean{LeanInterp.ValueIterationOptics.StochOptic.costate_isAffine}
-\lean{LeanInterp.ValueIterationOptics.chain_optimalityOperator_not_affine}
-\lean{LeanInterp.ValueIterationOptics.chain_not_costate}
+\lean{ValueIterationOptics.StochOptic.costate_isAffine}
+\lean{ValueIterationOptics.chain_optimalityOperator_not_affine}
+\lean{ValueIterationOptics.chain_not_costate}
 \end{proposition}
 
 The greedy composite does not contradict this.
@@ -407,10 +407,10 @@ Closing $\transopt;\polopt$ by $q$ gives
 \]
 The action value $\Qf^\pi$ of the shared library is a fixed point.
 The $n$-fold composite closed by any table $q_0$ converges to $\Qf^\pi$.
-\lean{LeanInterp.ValueIterationOptics.stateActionOptic}
-\lean{LeanInterp.ValueIterationOptics.costate_stateActionOptic}
-\lean{LeanInterp.ValueIterationOptics.qBackup_qValue}
-\lean{LeanInterp.ValueIterationOptics.tendsto_qValueIteration}
+\lean{ValueIterationOptics.stateActionOptic}
+\lean{ValueIterationOptics.costate_stateActionOptic}
+\lean{ValueIterationOptics.qBackup_qValue}
+\lean{ValueIterationOptics.tendsto_qValueIteration}
 \end{theorem}
 
 The proof reduces one Q-backup to the action value of one Bellman backup, and then uses \cref{thm:vio-converge}.
@@ -419,19 +419,19 @@ The proof reduces one Q-backup to the action value of one Bellman backup, and th
 Closing the composite whose policy is the greedy policy of $q$ gives $q'(s,a)=\rew(s,a)+\disc\sum_{s'}P(s'\given s,a)\max_{a'}q(s',a')$.
 The table $Q^{*}(s,a)=q_{\Val^{*}}(s,a)$ is a fixed point, its row maxima are $\Val^{*}$, and the greedy composite converges to it.
 This step uses the greedy policy of the current table, one update ahead of the fused step printed in HS.
-\lean{LeanInterp.ValueIterationOptics.costate_greedyQOptic}
-\lean{LeanInterp.ValueIterationOptics.qOptimalityOperator_optimalQValue}
-\lean{LeanInterp.ValueIterationOptics.qMax_optimalQValue}
-\lean{LeanInterp.ValueIterationOptics.tendsto_greedyQChain}
+\lean{ValueIterationOptics.costate_greedyQOptic}
+\lean{ValueIterationOptics.qOptimalityOperator_optimalQValue}
+\lean{ValueIterationOptics.qMax_optimalQValue}
+\lean{ValueIterationOptics.tendsto_greedyQChain}
 \end{theorem}
 
 \begin{definition}[Sample targets and the temporal-difference update; HS2 Examples 2.1 and 2.2]
 From a sample $(s,a,r,s',a')$ the \textbf{SARSA target} is $G=r+\disc\,q(s',a')$.
 The \textbf{Q-learning target} is $G=r+\disc\max_{a'}q(s',a')$.
 The \textbf{update} with step size $\alpha$ changes the entry $(s,a)$ to $(1-\alpha)q(s,a)+\alpha G$ and leaves the other entries alone.
-\lean{LeanInterp.ValueIterationOptics.sarsaTarget}
-\lean{LeanInterp.ValueIterationOptics.qLearningTarget}
-\lean{LeanInterp.ValueIterationOptics.tdUpdate}
+\lean{ValueIterationOptics.sarsaTarget}
+\lean{ValueIterationOptics.qLearningTarget}
+\lean{ValueIterationOptics.tdUpdate}
 \end{definition}
 
 \begin{theorem}[Sampled updates are sampled optics]\label{thm:vio-td}
@@ -440,11 +440,11 @@ Averaged over the next state and the next action, the SARSA target equals the op
 With $\alpha=1$ the update replaces the entry by the target.
 With $\alpha=0$ it changes nothing.
 If the target is the exact backup and the table is a fixed point of the backup, the update leaves the table unchanged for every $\alpha$.
-\lean{LeanInterp.ValueIterationOptics.expectation_qLearningTarget}
-\lean{LeanInterp.ValueIterationOptics.expectation_expectation_sarsaTarget}
-\lean{LeanInterp.ValueIterationOptics.tdUpdate_one}
-\lean{LeanInterp.ValueIterationOptics.tdUpdate_zero}
-\lean{LeanInterp.ValueIterationOptics.tdUpdate_fixedPoint}
+\lean{ValueIterationOptics.expectation_qLearningTarget}
+\lean{ValueIterationOptics.expectation_expectation_sarsaTarget}
+\lean{ValueIterationOptics.tdUpdate_one}
+\lean{ValueIterationOptics.tdUpdate_zero}
+\lean{ValueIterationOptics.tdUpdate_fixedPoint}
 \end{theorem}
 
 HS2 draws the SARSA target as a parametrised lens (Figure 5).
@@ -452,9 +452,9 @@ Its parameter is a sample $\upsilon=(s,a,r,s',a')$ and its backward pass is $r'\
 Closing it by a table $Q$ gives $(s,a,\,r+\disc\,Q(s',a'))$.
 We prove this, and the same for the Q-learning target in the curried form.
 The Q-learning lens is our own encoding, since the paper draws a lens only for SARSA.
-\lean{LeanInterp.ValueIterationOptics.sarsaLens}
-\lean{LeanInterp.ValueIterationOptics.costate_sarsaLens}
-\lean{LeanInterp.ValueIterationOptics.costate_qLearningLens}
+\lean{ValueIterationOptics.sarsaLens}
+\lean{ValueIterationOptics.costate_sarsaLens}
+\lean{ValueIterationOptics.costate_qLearningLens}
 
 \begin{table}[ht]
 \centering
@@ -472,16 +472,16 @@ $Q^{*}$ & $1/2$ & $1$ & $3/2$ & $2$ \\
 
 \Cref{tab:vio-q} gives the instances.
 The row maxima of $Q^{*}$ are $(1,2)=\Val^{*}$.
-\lean{LeanInterp.ValueIterationOptics.chain_qValue}
-\lean{LeanInterp.ValueIterationOptics.chain_optimalQValue}
-\lean{LeanInterp.ValueIterationOptics.chain_tdUpdate_fixed}
+\lean{ValueIterationOptics.chain_qValue}
+\lean{ValueIterationOptics.chain_optimalQValue}
+\lean{ValueIterationOptics.chain_tdUpdate_fixed}
 
 HS2 does not prove that SARSA or Q-learning converge, and neither do we.
 The ported Robbins--Siegmund theorem needs step sizes with $\sum\alpha_n=\infty$ and $\sum\alpha_n^2<\infty$.
 We prove that $\alpha_n=1/(n+1)$ meets them and that the theorem applies on a toy sequence.
 This is a check of hypotheses and not a convergence result for Q-learning.
-\lean{LeanInterp.ValueIterationOptics.harmonicStepSize_robbinsSiegmund}
-\lean{LeanInterp.ValueIterationOptics.harmonic_almostSupermartingale_example}
+\lean{ValueIterationOptics.harmonicStepSize_robbinsSiegmund}
+\lean{ValueIterationOptics.harmonic_almostSupermartingale_example}
 
 \section{Links to other parts of the library}\label{sec:vio-links}
 
@@ -496,12 +496,12 @@ Closing the transition optic by $V$ gives TorchLean's action value.
 For a deterministic policy, closing the backup optic gives TorchLean's \texttt{bellmanPolicy}.
 The optimality operator is TorchLean's \texttt{bellmanMax}.
 Consequently the $n$-fold backup composite closes to the $n$-th iterate of \texttt{bellmanPolicy}, the greedy composite closes to the $n$-th iterate of \texttt{bellmanMax}, and these iterates converge to $\Val^p$ and $\Val^{*}$.
-\lean{LeanInterp.Bridges.costate_transitionOptic_eq_torch}
-\lean{LeanInterp.Bridges.costate_backupOptic_eq_bellmanPolicy}
-\lean{LeanInterp.Bridges.optimalityOperator_eq_bellmanMax}
-\lean{LeanInterp.Bridges.costate_pow_backupOptic_eq_iterate}
-\lean{LeanInterp.Bridges.costate_greedyChain_eq_iterate}
-\lean{LeanInterp.Bridges.tendsto_iterate_bellmanMax}
+\lean{Bridges.costate_transitionOptic_eq_torch}
+\lean{Bridges.costate_backupOptic_eq_bellmanPolicy}
+\lean{Bridges.optimalityOperator_eq_bellmanMax}
+\lean{Bridges.costate_pow_backupOptic_eq_iterate}
+\lean{Bridges.costate_greedyChain_eq_iterate}
+\lean{Bridges.tendsto_iterate_bellmanMax}
 \end{theorem}
 
 TorchLean also allows \textbf{terminal pairs}, where a step ends the episode and ignores the next-state value.
@@ -510,9 +510,9 @@ An optic can: let the backward slope be $0$ at terminal pairs and $\disc$ elsewh
 If the rows of TorchLean's process are probability vectors at non-terminal pairs, closing this optic by $V$ gives TorchLean's action value at every pair.
 The composites then close to the iterates of \texttt{bellmanPolicy} and \texttt{bellmanMax} with terminal pairs included.
 Neither paper treats terminal states, so this construction is ours.
-\lean{LeanInterp.Bridges.costate_terminalTransitionOptic}
-\lean{LeanInterp.Bridges.costate_terminalGreedyChain}
-\lean{LeanInterp.Bridges.terminalChain_sanity}
+\lean{Bridges.costate_terminalTransitionOptic}
+\lean{Bridges.costate_terminalGreedyChain}
+\lean{Bridges.terminalChain_sanity}
 
 \paragraph{Language models as policies.}
 A language model of Bradley and Vigneaux is a policy in a text process whose states are texts (\cref{ch:rl-for-llm}).
@@ -542,8 +542,8 @@ The forward pass has its own meaning.
 Forgetting the residual turns an optic into a channel, and this is functorial.
 The forward channel of the $n$-fold text backup is the $n$-th power of the one-step text channel, and at $n=N$ it is the distribution on texts of Proposition 2.9 of Bradley and Vigneaux.
 So value iteration on the text process runs the generation channel forward and the reward back.
-\lean{LeanInterp.ValueIterationOptics.StochOptic.forwardKernel_comp}
-\lean{LeanInterp.ValueIterationOptics.StochOptic.forwardKernel_pow}
+\lean{ValueIterationOptics.StochOptic.forwardKernel_comp}
+\lean{ValueIterationOptics.StochOptic.forwardKernel_pow}
 \lean{TextMagnitude.forwardKernel_pow_textBackupOptic}
 \lean{TextMagnitude.forwardKernel_pow_textBackupOptic_cutoff}
 
@@ -551,8 +551,8 @@ So value iteration on the text process runs the generation channel forward and t
 A concrete lens of this chapter is a morphism of the category of lenses of a cartesian category in the chapter on gradient-based learning, with the category taken to be sets.
 Composition and identities agree.
 So the deterministic Bellman backup is a composite in the category that the backpropagation functor lands in.
-\lean{LeanInterp.Bridges.toGradientLens}
-\lean{LeanInterp.Bridges.toGradientLens_comp}
+\lean{Bridges.toGradientLens}
+\lean{Bridges.toGradientLens_comp}
 The stochastic optics of this chapter are not morphisms of that category, because their forward pass is random and their feedback is an affine real map.
 The lenses of Bayesian updating have a Bayesian inversion as backward pass.
 We list both as analogies that we did not prove.
@@ -572,7 +572,7 @@ The printed claim and Figure 1 leave the corner at $1$, and the rules give $1+\d
 The claim is true if the corner is terminal with its value frozen at $1$. An absorbing corner with reward $0$ still gives $\beta$.
 The example also tacitly needs ties in the policy-improvement step to resolve to the action $\uparrow$.
 With the first maximizer in the listed order $\{\leftarrow,\rightarrow,\uparrow,\downarrow\}$, the improved policy would change in many more cells than the one the paper names.
-\lean{LeanInterp.ValueIterationOptics.gridworld_corner_changes}
+\lean{ValueIterationOptics.gridworld_corner_changes}
 
 \paragraph{Not formalized.}
 We do not formalize the iteration functor and the contexts of Section 4 of HS2, the free autonomisation of Remark 5.1, the optic for actor-critic methods, or the continuous-space examples of HS (the inverted pendulum and the savings problem).

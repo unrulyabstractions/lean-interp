@@ -32,19 +32,20 @@
 \def\UrlBreaks{\do\.\do\/\do\_\do\-}
 \Urlmuskip=0mu plus 1mu
 % \lean{Name}: the Lean declaration that formalizes the statement above it. It ends the
-% paragraph and sits at the right margin; a name that does not fit on the last line moves to the
-% right margin of a new line (the TeXbook's \signed trick). Consecutive \lean tags share one
+% paragraph and prints the name in a short ragged-left paragraph of its own at the right
+% margin, so wrapped names are never stretched. Consecutive \lean tags share one
 % comma-separated list.
 % \leanname{Name}: a Lean name inside running text.
 % \leanfile{Path/File.lean}: a file of the library, printed with its LeanInterp/ prefix.
 % \leanfiles{A.lean, B.lean}: a list of files, printed as given.
-\newcommand{\leanitem}[1]{{\footnotesize\textcolor{teal!60!black}{\lnname{#1}}}}
+\newcommand{\leanitem}[1]{\textcolor{teal!60!black}{\lnname{#1}}}
 \makeatletter
-\newcommand{\lean}[1]{\begingroup\unskip\nobreak\hfil\penalty50\hskip2em\hbox{}\nobreak\hfill
-  \leanitem{#1}\lean@more}
+\newcommand{\lean}[1]{\ifhmode\unskip\par\fi\begingroup\nopagebreak[3]\vskip1pt\relax
+  \parindent=0pt\leftskip=0pt plus 1fil\rightskip=0pt\parfillskip=0pt\relax
+  \footnotesize\leavevmode\leanitem{#1}\lean@more}
 \newcommand{\lean@more}{\@ifnextchar\lean{\lean@next}{\lean@end}}
-\def\lean@next\lean#1{{,}\ \leanitem{#1}\lean@more}
-\newcommand{\lean@end}{\parfillskip=0pt\finalhyphendemerits=0\par\endgroup}
+\def\lean@next\lean#1{{,}\penalty0\ \leanitem{#1}\lean@more}
+\newcommand{\lean@end}{\par\endgroup\@doendpe}
 \makeatother
 \DeclareRobustCommand{\leanname}[1]{\textcolor{teal!60!black}{\lnname{#1}}}
 \newcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\lnname{LeanInterp/#1}}}}
