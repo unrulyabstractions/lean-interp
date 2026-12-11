@@ -40,4 +40,4 @@ built in a finite MDP that meets every printed hypothesis.
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
 | Skalse et al. | Theorem 2 and Corollary 3 fail for a set of two policies. They need the policies' occupancy vectors to be non-collinear. | `printed_theorem2_fails_in_mdp`, `printed_corollary3_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
-| Karwowski et al. | Theorem 1 fails for every angle in `(π/2, π]`, with the projection onto `span Ω` of the paper. The counterexample is in the one-state MDP. | `karwowski_theorem1_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |
+| Karwowski et al. | Theorem 1 fails for every angle in `(π/2, π]`, with the projection onto `span Ω` of the paper. The counterexample is in the one-state MDP. If the projection is read onto the direction space of the affine hull instead, it covers only `θ = π`. | `karwowski_theorem1_fails_in_mdp` | [STATUS](../LeanInterp/RewardHacking/STATUS.md) |

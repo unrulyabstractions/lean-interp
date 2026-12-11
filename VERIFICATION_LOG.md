@@ -217,3 +217,14 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
 - RESULT: VERIFIED for all seven checked items. Skalse Theorem 2 and Corollary 3 claim: stands (two policies satisfy every printed hypothesis). Karwowski Theorem 1 claim for θ > π/2: stands in an actual MDP (span Ω convention; under the direction-space convention only θ = π, not formalized). Proposition 3 hypothesis: needed only if steepest ascent may descend from an optimum, so we call it an unstated assumption, not a paper error (wording fixed after the verifier's note, build not repeated for the docstring change: UNVERIFIED by rebuild until the landing build).
 - Not verified: no fresh readability reviewer was run on these changes. `sanity_rewardHacking` uses a hand-picked two-element candidate set. `sanity_theorem1_mdp` uses R₂ = 2 R₁.
 
+
+## 2026-12-10: final state of main after the unification round (main session)
+
+- `lake build` on main at e983add: rc=0, "Build completed successfully (18967 jobs)". VERIFIED by
+  grepping the full log: 0 warnings or errors from `LeanInterp/` apart from the module-system
+  notice.
+- VERIFIED by grep: no `sorry`, `admit` or `native_decide` in code; the only matches are the word
+  "admit" in a docstring of `RewardHacking/Hackability.lean` and the word "axiom" in a docstring of
+  `Wanderings/Oplax.lean`. 305 Lean files, 70,373 lines. No worktrees remain.
+- `docs/FINDINGS.md`: added the Karwowski caveat (with the affine-hull reading of the projection
+  the counterexample covers only `θ = π`), taken from `RewardHacking/STATUS.md`.
