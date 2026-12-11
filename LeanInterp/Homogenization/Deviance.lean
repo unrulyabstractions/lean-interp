@@ -6,7 +6,10 @@ import LeanInterp.Homogenization.Behavior
 The **orientation** of a response is its signed difference from the default behavior, axis by
 axis (Eq. 10). The **deviance** is the dimension-normalized `ℓ2` norm of the orientation
 (Eqs. 8 and 11). Section 5 measures homogenization by the mean and the variance of the deviance
-(Eq. 13).
+(Eq. 13). Homogenization has two symptoms. The profile entropy tends to `0` (Eq. 14). The mean
+and the variance of the deviance both tend to `0` (Eqs. 15 and 16). The mean and the variance
+are taken over the responses of one prompt, and the reference default moves with the
+distribution. The symbol `∂` is the paper's deviance, not a derivative.
 
 ## Main declarations
 
@@ -15,8 +18,9 @@ axis (Eq. 10). The **deviance** is the dimension-normalized `ℓ2` norm of the o
 * `deviance_mem_Icc`: the deviance stays in `[0, 1]` (the claim below Eq. 11).
 * `deviance_eq_zero_iff`: the deviance is zero exactly at the default behavior.
 * `expectedDeviance`, `devianceVariance`: Eq. 13.
-* `devianceVariance_le_expectedDeviance`: the variance of the deviance is at most its mean.
-  Eq. 15 therefore forces Eq. 16 (`tendsto_devianceVariance_of_tendsto_expectedDeviance`).
+* `devianceVariance_le`: the variance of the deviance is at most `E[∂] (1 - E[∂])`, hence at
+  most its mean. Eq. 15 therefore forces Eq. 16
+  (`tendsto_devianceVariance_of_tendsto_expectedDeviance`).
 * `expectedDeviance_eq_zero_iff`: the mean deviance is zero exactly when the behavior
   distribution is a point mass at the default behavior.
 -/
@@ -29,11 +33,12 @@ variable {Y : Type*} {n : ℕ}
 
 /-! ### Eq. 8: the dimension-normalized norm -/
 
-/-- **Dimension-normalized `ℓ2` norm** (Eq. 8), `‖v‖₂ / √n`: the root-mean-square score per axis.
-It is the norm `‖·‖_B` on behavior vectors and `‖·‖_θ` on differences of behavior vectors. -/
+/-- **Dimension-normalized `ℓ2` norm** (Eq. 8), `‖v‖₂ / √n`: the root mean square of the entries.
+The paper applies it to behavior vectors and to differences of behavior vectors. -/
 noncomputable def rms (v : Fin n → ℝ) : ℝ := Real.sqrt (∑ i, v i ^ 2) / Real.sqrt n
 
-/-- The dimension-normalized norm is a square root of the mean square, when `n > 0`. -/
+/-- The dimension-normalized norm is the square root of the mean square. For `n = 0` both sides
+are `0`. -/
 theorem rms_eq (v : Fin n → ℝ) : rms v = Real.sqrt ((∑ i, v i ^ 2) / n) := by
   rw [rms, Real.sqrt_div (sum_nonneg fun i _ => sq_nonneg (v i))]
 
@@ -91,8 +96,9 @@ theorem deviance_mem_Icc (B : BehaviorCharacterization Y n) {d : Fin n → ℝ}
   rw [orientation, abs_le]
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
 
-/-- The bound `1` is attained: a response that scores `1` everywhere deviates fully from a
-default of `0` everywhere, when there is at least one axis. -/
+/-- The bound `1` is attained against an arbitrary reference: a response that scores `1`
+everywhere deviates fully from the reference `0`, when there is at least one axis. Against the
+model's own default the bound need not be attained. -/
 theorem deviance_eq_one_of_extreme (B : BehaviorCharacterization Y n) (hn : 0 < n) (y : Y)
     (h1 : ∀ i, B.score y i = 1) : deviance B (fun _ => 0) y = 1 := by
   rw [deviance, rms_eq]
@@ -114,12 +120,14 @@ theorem deviance_one_axis (B : BehaviorCharacterization Y 1) (d : Fin 1 → ℝ)
 
 variable [Finite Y]
 
-/-- **Deviance at a prompt**: the deviance of a response measured from the default behavior of
-the same prompt. `P` is the response distribution at the prompt `x_p`. -/
+/-- **Deviance at a prompt** ("local" means at one prompt, as in Eqs. 4 and 6): the deviance of
+a response measured from the default behavior of the same response distribution `P`.
+`P` is the response distribution at the prompt `x_p`. -/
 noncomputable def localDeviance (P : PMF Y) (B : BehaviorCharacterization Y n) (y : Y) : ℝ :=
   deviance B (defaultBehavior P B) y
 
-/-- **Expected deviance** (Eq. 13), `E_{y}[∂(y | x_p)]`. -/
+/-- **Expected deviance** (Eq. 13), `E_{y ∼ P}[∂(y | x_p)]`. The reference default is that of `P`
+itself. -/
 noncomputable def expectedDeviance (P : PMF Y) (B : BehaviorCharacterization Y n) : ℝ :=
   expectation P (localDeviance P B)
 
@@ -127,6 +135,7 @@ noncomputable def expectedDeviance (P : PMF Y) (B : BehaviorCharacterization Y n
 noncomputable def devianceVariance (P : PMF Y) (B : BehaviorCharacterization Y n) : ℝ :=
   expectation P (fun y => localDeviance P B y ^ 2) - expectedDeviance P B ^ 2
 
+/-- The deviance at a prompt lies in `[0, 1]`. -/
 theorem localDeviance_mem_Icc (P : PMF Y) (B : BehaviorCharacterization Y n) (y : Y) :
     localDeviance P B y ∈ Set.Icc (0 : ℝ) 1 :=
   deviance_mem_Icc B (defaultBehavior_mem_Icc P B) y
@@ -168,8 +177,9 @@ theorem devianceVariance_le (P : PMF Y) (B : BehaviorCharacterization Y n) :
   unfold devianceVariance
   nlinarith [h]
 
-/-- **Eq. 15 forces Eq. 16.** If the mean deviance tends to zero along any filter, so does its
-variance. The "joint" condition of Section 5 is not an extra requirement in the limit. -/
+/-- **Eq. 15 forces Eq. 16.** If the mean deviance tends to zero along any limit (a sequence of
+prompts or models, for instance), so does its variance. The paper asks for both limits together.
+The second follows from the first. -/
 theorem tendsto_devianceVariance_of_tendsto_expectedDeviance {ι : Type*} {l : Filter ι}
     (P : ι → PMF Y) (B : BehaviorCharacterization Y n)
     (h : Filter.Tendsto (fun a => expectedDeviance (P a) B) l (nhds 0)) :

@@ -82,7 +82,7 @@ Reused: `Common/Expectation`, `Common/DStoch`, `Common/Information` (Shannon, Ts
 | Wanderings mean and max are default behaviors `(1,1)`, `(∞,1)` | `meanStatistic_eq_defaultBehavior`, `maxStatistic_eq_maxOverSupport`, `mean_eq_max_iff_expectedDeviance_eq_zero`, `expectedDeviance_le_two_mul_gap` | theorem |
 | Desired against harmful homogenization and proxy against true reward (`RewardHacking`) | none | analogy |
 
-Import depth: the core folder is at most 8 local modules deep. The bridges reach 10 (the
+Import depth: the core folder is at most 9 local modules deep. The bridges reach 10 (the
 estimator, through `ExternalSLT`).
 
 ## Gaps and ambiguities

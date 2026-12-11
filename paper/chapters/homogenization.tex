@@ -14,7 +14,7 @@
 \setlength{\emergencystretch}{3em}
 
 Language models reproduce the biases of their training data and then amplify them.
-Rios-Sialer calls the resulting loss of diversity \textbf{homogenization}.
+Rios-Sialer, in \emph{The Homogenization Problem in LLMs: Towards Meaningful Diversity in AI Safety}, calls the resulting loss of diversity \textbf{homogenization}.
 The paper is a position paper.
 It proposes a vocabulary for measuring homogenization, and it asks stakeholders to choose what is measured.
 We formalize the vocabulary and the small claims that can be checked.
@@ -27,11 +27,11 @@ The \textbf{deviance} measures how far one response sits from the default.
 Homogenization has two symptoms: the default is dominated by few axes, and the responses cluster around it.
 
 The chapter follows the paper.
-Section~\ref{sec:hom-framework} covers Section~4, Section~\ref{sec:hom-symptoms} covers Section~5, and Section~\ref{sec:hom-binary} covers the binary-axis claims and examples.
-Section~\ref{sec:hom-appendix} covers two claims of Appendix~B.
+Our Section~\ref{sec:hom-framework} formalizes Section~4 of the paper, our Section~\ref{sec:hom-symptoms} formalizes Section~5, and our Section~\ref{sec:hom-binary} covers the binary-axis claims and examples.
+Our Section~\ref{sec:hom-appendix} covers two claims of Appendix~B.
 The last section lists the gaps we found and the reading we propose for each.
 All results are proved for a finite set $\Resp$ of responses.
-The paper makes the same assumption in Appendix~B.1, where every trajectory ends within a context window.
+The paper makes the same assumption in Appendix~B.1, where every response ends within a context window.
 
 \section{Behavior and default behavior}\label{sec:hom-framework}
 
@@ -53,7 +53,8 @@ For a distribution $U$ on prompts, the \textbf{global behavior distribution} is 
 \lean{Homogenization.globalBehaviorDistribution}
 \end{definition}
 
-The pushforward is composition with a deterministic channel in $\DStoch$, the category of finite stochastic maps of the shared files.
+The pushforward is the distribution of $\Beh(y)$ when $y\sim\pi(\cdot\given x)$.
+In the category $\DStoch$ of finite stochastic maps it is composition with a deterministic channel.
 \lean{Homogenization.localBehaviorDistribution_eq_comp}
 
 \begin{definition}[Default behavior, Eqs.~6 and 7]
@@ -90,7 +91,8 @@ The \textbf{deviance} is $\dev(y\given x)=\RMS(\orient(y\given x))$.
 
 \begin{proposition}[Deviance stays in ${[0,1]}$]
 For every response $y$ and every reference point $d\in[0,1]^n$, in particular $d=\dflt{x}$, we have $\dev(y)\in[0,1]$.
-The value $1$ is attained.
+The value $1$ is attained against an arbitrary reference, for instance by a response that scores $1$ on every axis against the reference $0$.
+Against the model's own default it need not be attained.
 The deviance is $0$ exactly when $\Beh(y)=d$.
 \lean{Homogenization.deviance_mem_Icc}
 \lean{Homogenization.deviance_eq_one_of_extreme}
@@ -104,10 +106,16 @@ With one axis the deviance is the distance $|\Beh(y)-\dflt{x}|$.
 \lean{Homogenization.deviance_one_axis}
 
 \begin{definition}[Expected deviance and its variance, Eq.~13]
-The \textbf{expected deviance} is $\E_y[\dev]$ and its \textbf{variance} is $\Var[\dev]=\E[\dev^2]-\E[\dev]^2$, both under $\pi(\cdot\given x)$.
+The \textbf{expected deviance} is $\E_y[\dev]$ and its \textbf{variance} is $\Var[\dev]=\E[\dev^2]-\E[\dev]^2$, both under $y\sim\pi(\cdot\given x)$.
+The reference default is $\dflt{x}$ itself, so it moves with the distribution.
 \lean{Homogenization.expectedDeviance}
 \lean{Homogenization.devianceVariance}
 \end{definition}
+
+Homogenization has two symptoms.
+The first is the entropy of the profile tending to $0$ (Eq.~14).
+The second is the mean and the variance of the deviance tending to $0$ (Eqs.~15 and 16).
+The profile entropy is defined below.
 
 \begin{proposition}[The variance is controlled by the mean]\label{prop:hom-var}
 We have $0\le\Var[\dev]\le\E[\dev]\,(1-\E[\dev])$.
@@ -141,14 +149,14 @@ The behavior distribution is then a point mass at the default.
 \begin{definition}[Behavior profile, Eq.~12]
 The \textbf{behavior profile} divides the default by its total, $\prof(x)_i=\dflt{x}_i/\sum_j\dflt{x}_j$.
 It is a probability vector when the total is positive.
-Its entropy is $H(\prof)=-\sum_i\prof_i\ln\prof_i$, and $e^{H}$ is the \textbf{effective number of operating axes}, the Hill number of order one.
+Its entropy is $H(\prof)=-\sum_i\prof_i\ln\prof_i$, and $e^{H}$ is the \textbf{effective number of operating axes}, the Hill number of order one: the number of equally used axes that would give the same entropy.
 \lean{Homogenization.profile}
 \lean{Homogenization.profileEntropy}
 \lean{Homogenization.effectiveAxes}
 \end{definition}
 
 \begin{proposition}[Bounds on the effective number of axes]
-If the default is nonnegative with positive total, then $1\le e^{H(\prof)}\le n$.
+If the default has positive total, then $1\le e^{H(\prof)}\le n$.
 The upper bound is attained by a uniform default.
 A default with one nonzero axis has entropy $0$.
 \lean{Homogenization.one_le_effectiveAxes}
@@ -160,12 +168,12 @@ A default with one nonzero axis has entropy $0$.
 Entropy is nonnegative and at most $\ln n$.
 \end{proof}
 
-The paper writes Eq.~12 on the profile.
+The formula of Eq.~12 must be applied to the normalized profile.
 The raw default is not a distribution.
 \begin{counterexample}[The raw default needs normalizing]
 Take two axes with default $e^{-1}$ each.
 The entropy formula gives $2/e>\ln 2$, so $e^{H}>2=n$.
-This counterexample is a remark on notation, and the paper's definition avoids it.
+Applied to the raw default, the formula can exceed $\ln n$.
 \lean{Homogenization.unnormalized_entropy_exceeds_axes}
 \end{counterexample}
 

@@ -6,7 +6,11 @@ import LeanInterp.RLForLLM.Gibbs
 
 Section 8 says "alignment is diversity management": some alignment is homogenization on purpose,
 and "the literature already documents mode collapse following post-training". We state exactly
-when KL-regularized RLHF homogenizes, in the paper's own symptoms (Eqs. 14 to 16).
+when KL-regularized RLHF homogenizes. Homogenization has two symptoms. The profile entropy
+tends to `0` (Eq. 14). The mean and the variance of the deviance tend to `0` (Eqs. 15 and 16).
+In this file `β` is the regularization strength, not the behavior distribution `β_x` of Eq. 4.
+`𝓝[>] 0` means `β → 0` from above. `hpos` asks that the reference give every response positive
+probability.
 
 The RLHF optimum is the Gibbs policy `π*_β(y) ∝ π_ref(y) exp(r(y) / β)` of `RLForLLM.Gibbs`. As
 the regularization strength `β` tends to `0` from above it concentrates on the responses of
@@ -15,9 +19,13 @@ maximal reward.
 * `tendsto_gibbsPolicy_argmax`: `π*_β` tends to the reference distribution conditioned on the
   argmax set `A = {y | r(y) = max r}`.
 * `tendsto_expectedDeviance_gibbs`: the expected deviance (measured from the moving default
-  behavior of `π*_β`) tends to `∑_y π_A(y) ∂(B(y) | m)`, where `m` is the mean of `B` on `A`.
+  behavior of `π*_β`) tends to the average, under the reference
+  restricted to `A`, of the deviance of each response from `m`, where `m` is the mean of `B`
+  on `A`.
 * `limit_expectedDeviance_eq_zero_iff`: that limit is zero **exactly when `B` is constant on
   the argmax set**. Then Eqs. 15 and 16 hold in the limit (`gibbs_homogenizes`).
+In `HomogenizationRLHFEntropy.lean`:
+
 * `tendsto_profileEntropy_gibbs`, `profileEntropy_eq_zero_iff`: Eq. 14 holds in the limit exactly
   when the limit default behavior has one nonzero axis.
 * `expectedDeviance_gibbs_eq_zero_iff`: for every fixed `β > 0`, `E[∂] = 0` exactly when `B` is
@@ -27,7 +35,8 @@ maximal reward.
   `β` when the reference is not uniform. "Entropy falls as `β` falls" is false in general; only
   its limit is controlled (`tendsto_shannonEntropy_gibbs`).
 
-This is a **theorem** about the Gibbs optimum, not a claim about trained models.
+The results hold for the exact optimum of the KL-regularized objective. Trained models only
+approximate it.
 -/
 
 namespace LeanInterp.Bridges

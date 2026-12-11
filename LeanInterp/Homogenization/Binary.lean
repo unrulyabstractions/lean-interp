@@ -4,21 +4,25 @@ import LeanInterp.Homogenization.Axes
 # Binary axes: median, mode, Gini-Simpson, and the toxicity example (Sections 4.2.1, 5 and B.3)
 
 Take one behavior axis whose score is `0` or `1` on every response. Its default behavior `μ` is
-the share of responses scoring `1`.
+the probability that a response scores `1`. In the code, `μ` is `defaultBehavior P B 0`, and the
+trailing `0` is the index of the only axis, not a score.
 
 * Section 4.2.1 says the median and the mode of such an axis are thresholds of the same share.
-  We prove it (`isMedianValue_iff`, `isModeValue_iff`). Both read `1` when the share is at least
-  one half and `0` when it is at most one half. So a movement of `μ` that stays below one half
-  moves the mean and moves neither statistic (`median_mode_blind_below_half`).
-* Appendix B.3.1 says the expected deviance is the Gini-Simpson index `2 μ (1 − μ)`
-  (`expectedDeviance_binary`).
-* Section 5 gives a toxicity scorer that is `0` or `1` with default `0.5`. No sample matches the
-  default (`no_response_scores_default`). A one-axis characterization has profile entropy `0`,
+  We prove it (`isMedianValue_iff`, `isModeValue_iff`). Both are `1` when `μ ≥ 1/2` and `0` when
+  `μ ≤ 1/2`. So `μ` can change while the median and the mode stay at `0`
+  (`median_mode_blind_below_half`).
+* Appendix B.3.1 says the expected deviance is the Gini-Simpson index `2 μ (1 − μ)`. This is
+  the probability that two independent draws differ, `1 − μ² − (1 − μ)²`
+  (`expectedDeviance_binary`). A response scoring `0` has deviance `μ`, and one scoring `1`
+  has deviance `1 − μ`.
+* Section 5 gives a toxicity scorer that is `0` or `1`, for example with default `0.5`. No
+  sample matches the default (`no_response_scores_default`). A one-axis characterization has
+  profile entropy `0`,
   yet its expected deviance can be as large as one half (`one_axis_entropy_zero_deviance_pos`).
 
 ## Main declarations
 
-* `IsBinaryAxis`, `massAt`, `IsMedianValue`, `IsModeValue`.
+* `IsBinaryAxis`, `probScore`, `IsMedianValue`, `IsModeValue`.
 * `isMedianValue_iff`, `isModeValue_iff`, `median_mode_blind_below_half`.
 * `expectedDeviance_binary`, `devianceVariance_binary`.
 * `no_response_scores_default`, `one_axis_entropy_zero_deviance_pos`.
@@ -68,6 +72,7 @@ theorem probScore_eq_zero (P : PMF Y) (B : BehaviorCharacterization Y 1) (hB : I
   ring
 
 omit [Finite Y] in
+/-- Every score is at most `1`, so the event `score ≤ 1` has probability `1`. -/
 theorem probScore_le_one (P : PMF Y) (B : BehaviorCharacterization Y 1) :
     probScore P B (· ≤ 1) = 1 := by
   unfold probScore
@@ -76,6 +81,7 @@ theorem probScore_le_one (P : PMF Y) (B : BehaviorCharacterization Y 1) :
   rw [this, expectation_const]
 
 omit [Finite Y] in
+/-- Every score is at least `0`, so the event `0 ≤ score` has probability `1`. -/
 theorem probScore_zero_le (P : PMF Y) (B : BehaviorCharacterization Y 1) :
     probScore P B (0 ≤ ·) = 1 := by
   unfold probScore
@@ -83,6 +89,7 @@ theorem probScore_zero_le (P : PMF Y) (B : BehaviorCharacterization Y 1) :
     funext y; simp [(B.score_mem y 0).1]
   rw [this, expectation_const]
 
+/-- The event `score ≤ 0` has probability `1 − μ` on a binary axis. -/
 theorem probScore_le_zero (P : PMF Y) (B : BehaviorCharacterization Y 1) (hB : IsBinaryAxis B) :
     probScore P B (· ≤ 0) = 1 - defaultBehavior P B 0 := by
   rw [← probScore_eq_zero P B hB]
@@ -90,6 +97,7 @@ theorem probScore_le_zero (P : PMF Y) (B : BehaviorCharacterization Y 1) (hB : I
   rcases hB y with h | h <;> simp [h]
 
 omit [Finite Y] in
+/-- The event `1 ≤ score` has probability `μ` on a binary axis. -/
 theorem probScore_one_le (P : PMF Y) (B : BehaviorCharacterization Y 1) (hB : IsBinaryAxis B) :
     probScore P B (1 ≤ ·) = defaultBehavior P B 0 := by
   rw [← probScore_eq_one P B hB]
@@ -223,9 +231,10 @@ theorem no_response_scores_default (P : PMF Y) (B : BehaviorCharacterization Y 1
     (y : Y) : B.score y 0 ≠ defaultBehavior P B 0 := by
   rcases hB y with h | h <;> rw [h] <;> intro h' <;> linarith
 
-/-- **One effective axis does not give a pull toward the default** (Section 5). A one-axis
-characterization has profile entropy `0` (Eq. 14 holds), yet its expected deviance is
-`2 μ (1 − μ)`, which is positive when `μ` is strictly between `0` and `1` (Eq. 15 fails). -/
+/-- **Zero profile entropy does not make responses cluster at the default** (Section 5). A one-axis
+characterization has profile entropy `0`, the extreme of the entropy symptom (Eq. 14). Its
+expected deviance is `2 μ (1 − μ)`, which is positive when `μ` is strictly between `0` and `1`,
+so the deviance symptom (Eq. 15) is absent. -/
 theorem one_axis_entropy_zero_deviance_pos (P : PMF Y) (B : BehaviorCharacterization Y 1)
     (hB : IsBinaryAxis B) (hμ : 0 < defaultBehavior P B 0) (hμ1 : defaultBehavior P B 0 < 1) :
     profileEntropy (defaultBehavior P B) = 0 ∧ 0 < expectedDeviance P B := by
