@@ -169,7 +169,7 @@ theorem xenoSharp_survival (k : ℕ) :
       IsPointMass (xenoRefit twoNames recenterStrength q) := fun q hq =>
     (tilt_isPointMass_iff hq _ _).2
   have hhalf : notFixed halfModel = 1 := by
-    refine notFixed_of_not ?_
+    refine notFixed_of_not_isPointMass ?_
     rintro ⟨i, hi⟩
     fin_cases i <;> norm_num [halfModel] at hi
   induction k with

@@ -4,22 +4,28 @@ import LeanInterp.BehaviorDynamics.RetrainingFixation
 /-!
 # A refit map that keeps point masses cannot stop collapse
 
+A model over `n` names is a probability vector; a name is one possible output. Each round draws
+`m` names from the model `p`, refits to their empirical frequencies `p̂`, and applies a refit map
+`F` (`Refit.lean`). We write `p_k` for the model after `k` rounds, and `E[·]` for expected values.
+
 A model is **collapsed** when one name has all the mass. Once a round samples one name only,
 the refitted model is the point mass on that name. If the refit map `F` sends point masses to
 point masses, the model stays collapsed forever: the point masses are absorbing.
 
 This file shows that such a chain collapses with probability `1`, whatever else `F` does. The
 proof needs one number. From any model `p`, one round samples a single name with probability
-`∑ᵢ pᵢ^m`, and this is at least `n^{1-m}` by the power-mean inequality. The bound does not
-depend on `p`, so it cannot be dodged by any choice of `F`.
+`∑ᵢ pᵢ^m`, and this is at least `n^{1-m}` by the power-mean inequality. Whether a round collapses
+depends only on its sample, so `F` cannot affect it. The bound does not depend on `p`, so it
+gives a geometric rate.
 
 ## Main declarations
 
 We reuse `IsPointMass` and `notFixed` of `RetrainingFixation.lean`: a collapsed model, and the
 indicator that the model is not collapsed. `E[notFixed(p_k)]` is the probability that the chain
-survives `k` rounds. For plain retraining `RetrainingFixation.lean` proves the sharper rate
-`(m/2)(1 - 1/m)^k GS(p₀)` (`retrain_notFixed_le`). The rate here is never faster for plain
-retraining, and it holds for every refit map that keeps point masses.
+survives `k` rounds. For plain retraining and `m ≥ 2`, `RetrainingFixation.lean` bounds the
+survival after `k + 1` rounds by `(m/2)(1 - 1/m)^k GS(p₀)` (`retrain_notFixed_le`). Its decay
+factor `1 - 1/m` is never larger than our `1 - n^{1-m}`. Our bound is weaker there, and it holds
+for every refit map that keeps point masses.
 
 * `sampledMessage_isPointMass_iff`: the refit is collapsed exactly when the sample repeats one
   name.
@@ -28,10 +34,10 @@ retraining, and it holds for every refit map that keeps point masses.
 * `inv_pow_le_sum_pow`: `∑ᵢ pᵢ^m ≥ n^{1-m}` on probability vectors.
 * `refit_notFixed_le`: **the survival probability after `k` rounds is at most
   `(1 - n^{1-m})^k`**, for every refit map that keeps probability vectors and point masses.
-* `tendsto_refit_notFixed`, `refit_giniSimpson_le`: the chain collapses with probability `1`,
-  and the expected Gini-Simpson index tends to `0`.
-* `sum_refit_notFixed_le`: the expected number of rounds before collapse is at most
-  `n^{m-1}`.
+* `tendsto_refit_notFixed`: the chain collapses with probability `1`.
+* `refit_giniSimpson_le`: the expected Gini-Simpson index is at most `(1 - n^{1-m})^k`.
+* `sum_refit_notFixed_le`: every partial sum of the survival probabilities is at most
+  `n^{m-1}`. Informally, the expected number of rounds before collapse is at most `n^{m-1}`.
 * `refitStep_notFixed_eq`: for a map that keeps the collapsed models exactly (a tilt does),
   the chance to collapse in one round is exactly `∑ᵢ pᵢ^m`, the same as for plain retraining.
 -/
@@ -49,7 +55,8 @@ theorem notFixed_of_isPointMass {q : Fin n → ℝ} (h : IsPointMass q) : notFix
   simp [notFixed, h]
 
 /-- The survival indicator is `1` on a model that is not collapsed. -/
-theorem notFixed_of_not {q : Fin n → ℝ} (h : ¬ IsPointMass q) : notFixed q = 1 := by
+theorem notFixed_of_not_isPointMass {q : Fin n → ℝ} (h : ¬ IsPointMass q) :
+    notFixed q = 1 := by
   simp [notFixed, h]
 
 /-- **A collapsed probability vector has `∑ᵢ qᵢ^m = 1`** for `m ≥ 1`. -/
@@ -70,7 +77,7 @@ theorem giniSimpson_le_notFixed {q : Fin n → ℝ} (hq : IsProbabilityVector q)
     giniSimpson q ≤ notFixed q := by
   by_cases h : IsPointMass q
   · rw [giniSimpson_of_isPointMass hq h, notFixed_of_isPointMass h]
-  · rw [notFixed_of_not h, giniSimpson]
+  · rw [notFixed_of_not_isPointMass h, giniSimpson]
     linarith [sum_nonneg fun i (_ : i ∈ univ) => sq_nonneg (q i)]
 
 /-! ### The chance to collapse in one round -/
@@ -94,28 +101,33 @@ theorem sampledMessage_isPointMass_iff (hm : 0 < m) (z : Fin m → Fin n) :
     refine ⟨i, ?_⟩
     simp [sampledMessage, hmR]
 
+/-- For a nonempty sample, the refit is collapsed exactly when `z` is one of the constant
+sequences, and at most one constant sequence equals `z`. So the collapse indicator is a sum of
+indicators over the names. -/
+theorem one_sub_notFixed_sampledMessage (hm : 0 < m) (z : Fin m → Fin n)
+    [DecidableEq (Fin m → Fin n)] :
+    1 - notFixed (sampledMessage z) = ∑ i, if z = (fun _ => i) then 1 else 0 := by
+  have hiff : IsPointMass (sampledMessage z) ↔ z = fun _ => z ⟨0, hm⟩ := by
+    rw [sampledMessage_isPointMass_iff hm]
+    exact ⟨fun ⟨i, hi⟩ => by rw [hi], fun h => ⟨_, h⟩⟩
+  rw [sum_eq_single (z ⟨0, hm⟩)]
+  · by_cases h : IsPointMass (sampledMessage z)
+    · rw [notFixed_of_isPointMass h, ite_eq_left_iff.2 fun h' => absurd (hiff.1 h) h']
+      norm_num
+    · rw [notFixed_of_not_isPointMass h, ite_eq_right_iff.2 fun h' => absurd (hiff.2 h') h,
+        sub_self]
+  · intro i _ hi
+    refine ite_eq_right_iff.2 fun hz => absurd ?_ hi
+    rw [hz]
+  · exact fun h => absurd (mem_univ _) h
+
 /-- **One round samples a single name with probability `∑ᵢ pᵢ^m`**: the refit is collapsed
 with that probability. -/
 theorem sampleWeight_pointMass (hm : 0 < m) (p : Fin n → ℝ) :
     ∑ z : Fin m → Fin n, sampleWeight p z * (1 - notFixed (sampledMessage z)) =
       ∑ i, p i ^ m := by
   classical
-  -- For a nonempty sample, at most one constant sequence equals `z`.
-  have hind : ∀ z : Fin m → Fin n, 1 - notFixed (sampledMessage z) =
-      ∑ i, if z = (fun _ => i) then 1 else 0 := fun z => by
-    have hiff : IsPointMass (sampledMessage z) ↔ z = fun _ => z ⟨0, hm⟩ := by
-      rw [sampledMessage_isPointMass_iff hm]
-      exact ⟨fun ⟨i, hi⟩ => by rw [hi], fun h => ⟨_, h⟩⟩
-    rw [sum_eq_single (z ⟨0, hm⟩)]
-    · by_cases h : IsPointMass (sampledMessage z)
-      · rw [notFixed_of_isPointMass h, ite_eq_left_iff.2 fun h' => absurd (hiff.1 h) h']
-        norm_num
-      · rw [notFixed_of_not h, ite_eq_right_iff.2 fun h' => absurd (hiff.2 h') h, sub_self]
-    · intro i _ hi
-      refine ite_eq_right_iff.2 fun hz => absurd ?_ hi
-      rw [hz]
-    · exact fun h => absurd (mem_univ _) h
-  simp only [hind, mul_sum, mul_ite, mul_one, mul_zero]
+  simp only [one_sub_notFixed_sampledMessage hm, mul_sum, mul_ite, mul_one, mul_zero]
   rw [sum_comm]
   refine sum_congr rfl fun i _ => ?_
   rw [sum_ite_eq']
@@ -130,16 +142,15 @@ theorem sampleWeight_notFixed (hm : 0 < m) {p : Fin n → ℝ} (hp : ∑ i, p i 
     sum_sampleWeight hp]
   exact sum_congr rfl fun z _ => by ring
 
-/-- **The power-mean bound**: `∑ᵢ pᵢ^m ≥ 1 / n^{m-1}` on probability vectors, for `m ≥ 1`. The
-uniform distribution attains it. -/
+/-- **The power-mean bound**: `∑ᵢ pᵢ^m ≥ 1 / n^{m-1}` on probability vectors, for `m ≥ 1`. -/
 theorem inv_pow_le_sum_pow {p : Fin n → ℝ} (hp : IsProbabilityVector p) (hm : 0 < m) :
     1 / (n : ℝ) ^ (m - 1) ≤ ∑ i, p i ^ m := by
   have h := pow_sum_div_card_le_sum_pow (s := univ) (fun i _ => hp.1 i) (m - 1)
   rw [Nat.sub_add_cancel hm, hp.2, one_pow, card_univ, Fintype.card_fin] at h
   exact h
 
-/-- The survival probability per round, `1 - 1/n^{m-1}`, lies in `[0, 1)` when some
-probability vector exists. -/
+/-- The per-round survival bound `1 - 1/n^{m-1}` lies in `[0, 1)`. The probability vector `p`
+only serves to force `n ≥ 1`. -/
 theorem survivalRate_mem {p : Fin n → ℝ} (hp : IsProbabilityVector p) (m : ℕ) :
     0 ≤ 1 - 1 / (n : ℝ) ^ (m - 1) ∧ 1 - 1 / (n : ℝ) ^ (m - 1) < 1 := by
   have hn : 0 < n := by
@@ -166,7 +177,7 @@ theorem refitStep_notFixed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < 
     by_cases h : IsPointMass (sampledMessage z)
     · rw [notFixed_of_isPointMass (hfix _ (sampledMessage_isProbabilityVector hm z) h),
         notFixed_of_isPointMass h]
-    · rw [notFixed_of_not h]; exact (notFixed_mem_Icc _).2
+    · rw [notFixed_of_not_isPointMass h]; exact (notFixed_mem_Icc _).2
   rw [← sampleWeight_notFixed hm hp.2]
   exact sum_le_sum fun z _ => mul_le_mul_of_nonneg_left (hpt z) (sampleWeight_nonneg hp.1 z)
 
@@ -181,7 +192,7 @@ theorem refitStep_notFixed_le_mul {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 
   · rw [sum_pow_of_isPointMass hp h hm, sub_self] at hstep
     rw [notFixed_of_isPointMass h, mul_zero]
     exact hstep
-  · rw [notFixed_of_not h, mul_one]
+  · rw [notFixed_of_not_isPointMass h, mul_one]
     linarith [inv_pow_le_sum_pow hp hm]
 
 /-- **The chain collapses at a geometric rate.** Let the refit map `F` keep the probability
@@ -237,9 +248,9 @@ theorem refit_giniSimpson_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m
     _ ≤ (1 - 1 / (n : ℝ) ^ (m - 1)) ^ k :=
         mul_le_of_le_one_right (pow_nonneg (survivalRate_mem hp m).1 k) (notFixed_mem_Icc p).2
 
-/-- **The expected time to collapse is at most `n^{m-1}` rounds.** The time `T` to collapse
-satisfies `E[T] = ∑_k P(T > k)`, and every partial sum of the survival probabilities is at most
-`n^{m-1}`. -/
+/-- **Every partial sum of the survival probabilities is at most `n^{m-1}`.** Informally, the
+time `T` to collapse has `E[T] = ∑_k P(T > k)`, so the expected time to collapse is at most
+`n^{m-1}` rounds. We prove the bound on the partial sums only. -/
 theorem sum_refit_notFixed_le {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < m)
     (hF : ∀ q, IsProbabilityVector q → IsProbabilityVector (F q))
     (hfix : ∀ q, IsProbabilityVector q → IsPointMass q → IsPointMass (F q)) (K : ℕ)
@@ -271,7 +282,8 @@ theorem refitStep_notFixed_eq {F : (Fin n → ℝ) → Fin n → ℝ} (hm : 0 < 
     have hiff := hcol _ (sampledMessage_isProbabilityVector hm z)
     by_cases h : IsPointMass (sampledMessage z)
     · rw [notFixed_of_isPointMass (hiff.2 h), notFixed_of_isPointMass h]
-    · rw [notFixed_of_not (fun h' => h (hiff.1 h')), notFixed_of_not h]
+    · rw [notFixed_of_not_isPointMass (fun h' => h (hiff.1 h')),
+        notFixed_of_not_isPointMass h]
   simp only [refitStep, hpt]
   exact sampleWeight_notFixed hm hp.2
 

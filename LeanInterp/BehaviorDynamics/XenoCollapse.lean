@@ -5,14 +5,19 @@ import LeanInterp.Bridges.HomogenizationPopulationsXeno
 /-!
 # Can xeno-reproduction stop model collapse?
 
-A model over `n` names retrains on `m` of its own samples each round. Plain retraining collapses
-onto one name. Xeno-reproduction (Homogenization, Eq. A.8) tilts the refitted model `p̂` toward
+A model over `n` names is a probability vector; a name is one possible output. The model
+retrains on `m` of its own samples each round, and `p̂` denotes the empirical frequencies of the
+sample. Plain retraining collapses onto one name (`RetrainingFixation.lean`). A behavior
+characterization `B` scores each name on `d` axes in `[0, 1]`. The default behavior of a model
+is its average score, and the deviance of a name is the root mean square distance of its scores
+from that average. Xeno-reproduction (Homogenization, Eq. A.8) tilts the refitted model toward
 the names that stray from its own default behavior:
 
   `p'(i) ∝ p̂(i) exp(β ∂_{p̂}(i))`,
 
 where `∂_{p̂}(i)` is the deviance of name `i` from the default behavior of `p̂` (`strayReward`).
-We ask whether this keeps the model diverse. It does not. The answer rests on one fact. A tilt
+We ask whether this keeps the model diverse. Xeno-reproduction cannot prevent eventual
+collapse, although it can delay collapse greatly (see Numerics). The answer rests on one fact. A tilt
 cannot create mass where there is none, so the point mass on a name is a fixed point. A round
 that samples one name only therefore ends the run, and from every model such a round has
 probability at least `n^{1-m}`. Mixing with the uniform distribution creates mass everywhere, and
@@ -20,16 +25,22 @@ it does keep the diversity at a positive level (`RefitMixing.lean`).
 
 ## Results
 
-Proved, for every reward rule `R`, every strength `β` and every start `p`:
-* The tilt keeps exactly the collapsed models collapsed (`tilt_isPointMass_iff`).
+The first four items hold for every reward rule `R`, every strength `β`, every `m ≥ 1` and every
+start `p` that is a probability vector.
+* The tilt of `q` is collapsed exactly when `q` is (`tilt_isPointMass_iff`).
 * One round collapses with probability exactly `∑ᵢ pᵢ^m`, as for plain retraining
-  (`tiltRefit_collapse_one_round`). The tilt only acts through the next model.
+  (`tiltRefit_collapse_one_round`). Whether a round collapses depends only on its sample. The
+  tilt changes only the model that later rounds sample from.
 * The run survives `k` rounds with probability at most `(1 - n^{1-m})^k`
-  (`tiltRefit_notFixed_le`). It collapses with probability `1`, and the expected
-  Gini-Simpson index tends to `0` (`tendsto_tiltRefit_giniSimpson`).
-* The expected time to collapse is at most `n^{m-1}` rounds (`sum_tiltRefit_notFixed_le`).
-* On two names the stray reward of a name is the share of the other name
-  (`strayReward_twoNames`). At `β = 2 ln 3` the tilt sends `(1/4, 3/4)` to `(1/2, 1/2)`
+  (`tiltRefit_notFixed_le`, and `xenoRefit_notFixed_le` for the stray reward). It collapses with
+  probability `1` (`tendsto_tiltRefit_notFixed`), and the expected Gini-Simpson index tends to
+  `0` (`tendsto_tiltRefit_giniSimpson`).
+* Every partial sum of the survival probabilities is at most `n^{m-1}`, so informally the
+  expected time to collapse is at most `n^{m-1}` rounds (`sum_tiltRefit_notFixed_le`).
+
+Examples and contrasts:
+* Under the one-hot characterization `twoNames`, the stray reward of a name is the share of the
+  other name (`strayReward_twoNames`). At `β = 2 ln 3` the tilt sends `(1/4, 3/4)` to `(1/2, 1/2)`
   (`xenoRefit_recenter_example`).
 * The bound `1 - n^{1-m}` on the one-round survival is attained: two names, two samples, the
   uniform start (`xenoRefit_survival_tight`).
@@ -66,10 +77,10 @@ retraining.
 
 * On two names, `sup_β E[T] / 2^{m-1}` stays above a positive constant for all `m`. The
   numerics give ratios between `0.925` and `1`, and they are not monotone in `m`.
-* For three names the best `E[T]` grows by a factor of about `3.8` per two extra samples, near
-  `2^m`, far below the bound `3^{m-1}`. The growth rate in `m` for `n ≥ 3` is open.
-* Conditional on survival, the diversity settles at a quasi-stationary level. We have not
-  characterized it.
+* For three names the best `E[T]` grows by a factor of about `3.8` per two extra samples. Growth
+  like `2^m` would give the factor `4`. This rests on five data points, and it is far below the
+  bound `3^{m-1}`. The growth rate in `m` for `n ≥ 3` is open.
+* We have not studied the diversity of the run conditional on survival.
 -/
 
 namespace LeanInterp.BehaviorDynamics
@@ -125,7 +136,7 @@ noncomputable def xenoRefit (B : BehaviorCharacterization (Fin n) d) (β : ℝ) 
     (Fin n → ℝ) → Fin n → ℝ :=
   tiltRefit (strayReward B) β
 
-/-- **A tilt keeps exactly the collapsed models collapsed.** A tilt preserves the support: a
+/-- **The tilt of `q` is collapsed exactly when `q` is.** A tilt preserves the support: a
 name with no mass gets no mass, and a name with mass keeps some. -/
 theorem tilt_isPointMass_iff {q : Fin n → ℝ} (hq : IsProbabilityVector q) (r : Fin n → ℝ)
     (t : ℝ) : IsPointMass (tilt q r t) ↔ IsPointMass q := by
@@ -182,7 +193,7 @@ theorem tendsto_tiltRefit_giniSimpson (hm : 0 < m) (R : (Fin n → ℝ) → Fin 
   have hfix := fun q (hq : IsProbabilityVector q) => (tilt_isPointMass_iff hq (R q) β).2
   obtain ⟨hr0, hr1⟩ := survivalRate_mem hp m
   refine squeeze_zero (fun k => refitExpect_nonneg hF hm k
-    (fun q hq => sub_nonneg.2 (sum_sq_le_one hq)) p hp)
+    (fun q hq => giniSimpson_nonneg hq) p hp)
     (fun k => refit_giniSimpson_le hm hF hfix k hp) ?_
   exact tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1
 
@@ -204,7 +215,7 @@ theorem xenoRefit_notFixed_le (hm : 0 < m) (B : BehaviorCharacterization (Fin n)
 /-! ### Mixing escapes the theorem -/
 
 /-- **Mixing at a positive rate never produces a collapsed model**, on at least two names.
-Every name keeps mass at least `u / n`. So the point masses are not absorbing, and
+Every share of the mixed model is below `1`. So the point masses are not absorbing, and
 `refit_notFixed_le` does not apply. -/
 theorem mixUniform_not_isPointMass (hn : 2 ≤ n) {u : ℝ} (hu0 : 0 < u) (hu1 : u ≤ 1)
     {q : Fin n → ℝ} (hq : IsProbabilityVector q) : ¬ IsPointMass (mixUniform u q) := by
@@ -230,7 +241,7 @@ theorem quarterModel_isProbabilityVector : IsProbabilityVector quarterModel :=
 
 /-- **The xeno tilt recenters an imbalance.** At strength `β = 2 ln 3` the xeno refit sends
 `(1/4, 3/4)` to `(1/2, 1/2)`. The stray rewards are `3/4` and `1/4`, and `e^{β/2} = 3` cancels the
-odds `1 : 3`. This shows the tilt is not the identity in disguise. -/
+odds `1 : 3`. The tilt changes the model. -/
 theorem xenoRefit_recenter_example :
     xenoRefit twoNames (2 * log 3) quarterModel = ![1 / 2, 1 / 2] := by
   have hq0 : quarterModel 0 = 1 / 4 := rfl
@@ -270,16 +281,15 @@ theorem xenoRefit_collapse_example (β : ℝ) :
 the xeno refit survives one round with probability exactly `1/2 = 1 - 2^{1-2}`, at every
 strength. So `tiltRefit_notFixed_le` cannot be improved at `k = 1`. -/
 theorem xenoRefit_survival_tight (β : ℝ) :
-    refitStep (xenoRefit twoNames β) 2 notFixed ![1 / 2, 1 / 2] = 1 / 2 ∧
-      (1 : ℝ) - 1 / (2 : ℕ) ^ (2 - 1) = 1 / 2 := by
+    refitStep (xenoRefit twoNames β) 2 notFixed ![1 / 2, 1 / 2] =
+      1 - 1 / ((2 : ℕ) : ℝ) ^ (2 - 1) := by
   have hp : IsProbabilityVector (![1 / 2, 1 / 2] : Fin 2 → ℝ) :=
     ⟨fun i => by fin_cases i <;> norm_num, by norm_num [Fin.sum_univ_two]⟩
-  refine ⟨?_, by norm_num⟩
   rw [xenoRefit, tiltRefit_collapse_one_round (by norm_num) _ _ hp]
   norm_num [Fin.sum_univ_two]
 
 /-- **Sanity check for `mixUniform_not_isPointMass`**: its hypotheses hold for two names, rate
-`1/2` and the collapsed model `(1, 0)`, which mixing sends to `(3/4, 1/4)`. -/
+`1/2` and the collapsed model `(1, 0)`. -/
 theorem mixUniform_not_isPointMass_example :
     ¬ IsPointMass (mixUniform (n := 2) (1 / 2) ![1, 0]) :=
   mixUniform_not_isPointMass le_rfl (by norm_num) (by norm_num)

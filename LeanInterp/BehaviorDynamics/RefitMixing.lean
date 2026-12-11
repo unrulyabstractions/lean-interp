@@ -3,34 +3,41 @@ import LeanInterp.BehaviorDynamics.Refit
 /-!
 # Mixing with the uniform distribution keeps diversity at a fixed level
 
-Retraining a model on its own samples loses diversity. This file adds a fixed inflow of
-diversity. Each round draws `m` names from the model `p`, refits to the empirical frequencies
-`p̂`, and mixes with the uniform distribution at rate `u`:
+A model over `n` names is a probability vector `p`; a name is one possible output. Retraining a
+model on its own samples loses diversity. This file adds a fixed inflow of diversity. Each round
+draws `m` names from the model `p`, refits to the empirical frequencies `p̂`, and mixes with the
+uniform distribution at rate `u`. It keeps the fraction `1 - u` of every share and adds `u / n`
+to every name:
 
   `p' = (1 - u) p̂ + u / n`.
 
-This is the mutation-drift balance of population genetics, with `u` as the mutation rate and
-`m` as the population size. We measure diversity by the Gini-Simpson index `GS(p) = 1 - ∑ pᵢ²`.
+In population genetics this is the balance between mutation and random drift, with `u` as the
+mutation rate and `m` as the population size. We measure diversity by the Gini-Simpson index
+`GS(p) = 1 - ∑ pᵢ²`, the chance that two independent draws differ. We write `p_k` for the model
+after `k` rounds from `p₀`, and `E[GS_k]` for the expected value of `GS(p_k)`.
 
 ## Results
 
 * The mixing step is affine in `GS`: `GS(p') = (1 - u)² GS(p̂) + (1 - 1/n) u (2 - u)`
   (`giniSimpson_mixUniform`).
-* One round is affine in the expected index: `E[GS'] = a GS + c` with contraction
+* One round is affine in the expected index: `E[GS'] = a GS + c` with slope
   `a = (1 - u)² (1 - 1/m)` and inflow `c = (1 - 1/n) u (2 - u)` (`mixRound_giniSimpson`).
 * The stationary level is `GS* = c / (1 - a)` (`mixStationary`). It is the unique fixed point of
   the recursion (`mixStationary_unique`).
 * After `k` rounds, `E[GS_k] = GS* + a^k (GS(p₀) - GS*)` (`mix_giniSimpson_iterate`). The
-  expected index converges to `GS*` geometrically at rate `a` (`tendsto_mix_giniSimpson`).
-* `GS* > 0` exactly when `u > 0` (`mixStationary_pos_iff`), and `GS* ≤ 1 - 1/n`.
+  distance to `GS*` shrinks by the factor `a` per round (`abs_mix_giniSimpson_sub`), and the
+  expected index converges to `GS*` (`tendsto_mix_giniSimpson`).
+* For `n ≥ 2`, `GS* > 0` exactly when `u > 0` (`mixStationary_pos_iff`). Always
+  `GS* ≤ 1 - 1/n` (`mixStationary_le`).
 * **The rate for a target diversity.** For `g ≤ 1 - 1/n`, `GS* ≥ g` exactly when
   `u ≥ 1 - √((N - g)/(N - g q))` with `N = 1 - 1/n` and `q = 1 - 1/m` (`le_mixStationary_iff`).
 * Example: two names, two samples, rate `1/2`. Then `GS* = 3/7`, and a collapsed start recovers
   as `E[GS_k] = (3/7)(1 - 8^{-k})` (`mix_example`). The rate for the target `3/7` is `1/2`
   (`mixRateFor_example`).
 
-For a small rate and many names, `GS* ≈ θ / (1 + θ)` with `θ = 2 m u`, the classical
-heterozygosity of the infinite-alleles model. We do not prove this approximation.
+For a small rate and many names, `GS* ≈ θ / (1 + θ)` with `θ = 2 m u`. This is the classical
+expected diversity of a population in which every mutation creates a new type. We do not prove
+this approximation.
 -/
 
 namespace LeanInterp.BehaviorDynamics
@@ -77,8 +84,8 @@ theorem giniSimpson_mixUniform (hn : 0 < n) (u : ℝ) {q : Fin n → ℝ} (hq : 
 
 /-! ### One round and the stationary level -/
 
-/-- **The contraction** `a = (1 - u)² (1 - 1/m)`: the factor by which one round of mixing and
-refitting multiplies the expected Gini-Simpson index. -/
+/-- **The contraction** `a = (1 - u)² (1 - 1/m)`: the slope of the affine map that one round of
+mixing and refitting applies to the expected Gini-Simpson index. -/
 noncomputable def mixContraction (m : ℕ) (u : ℝ) : ℝ := (1 - u) ^ 2 * (1 - 1 / m)
 
 /-- **The inflow** `c = (1 - 1/n) u (2 - u)`: the diversity that one round of mixing adds. -/
@@ -215,7 +222,7 @@ theorem mixStationary_pos_iff (hn : 2 ≤ n) (hm : 0 < m) {u : ℝ} (hu0 : 0 ≤
     have : 0 < u * (2 - u) := mul_pos hu (by linarith)
     positivity
 
-/-- **`GS*` stays below the diversity of the uniform distribution**, `1 - 1/n`. -/
+/-- **`GS*` is at most the diversity of the uniform distribution**, `1 - 1/n`. -/
 theorem mixStationary_le (hn : 0 < n) (hm : 0 < m) {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
     mixStationary n m u ≤ 1 - 1 / n := by
   have hden := one_sub_mixContraction_pos hm hu0 hu1
@@ -229,13 +236,13 @@ theorem mixStationary_le (hn : 0 < n) (hm : 0 < m) {u : ℝ} (hu0 : 0 ≤ u) (hu
   unfold mixStationary mixInflow
   rw [div_le_iff₀ hden]
   unfold mixContraction
-  have : u * (2 - u) ≤ 1 - (1 - u) ^ 2 * (1 - 1 / m) := by
+  have hinflow_le : u * (2 - u) ≤ 1 - (1 - u) ^ 2 * (1 - 1 / m) := by
     nlinarith [sq_nonneg (1 - u), mul_le_mul_of_nonneg_left hq1 (sq_nonneg (1 - u))]
-  nlinarith [mul_le_mul_of_nonneg_left this hN]
+  nlinarith [mul_le_mul_of_nonneg_left hinflow_le hN]
 
 /-! ### The mixing rate for a target diversity -/
 
-/-- **The least mixing rate for a target diversity `g`**:
+/-- **The threshold mixing rate for a target diversity `g`**:
 `u_g = 1 - √((N - g) / (N - g q))` with `N = 1 - 1/n` and `q = 1 - 1/m`. -/
 noncomputable def mixRateFor (n m : ℕ) (g : ℝ) : ℝ :=
   1 - Real.sqrt (((1 - 1 / n) - g) / ((1 - 1 / n) - g * (1 - 1 / m)))
