@@ -837,3 +837,27 @@ al., *Causal Abstraction* (arXiv:2301.04709).
 | Sutter's input-restricted interventions of depth `n` are Geiger's recursive interchange interventions (Def. 45) of depth `n`, with input settings as sources | `isRecursiveInterchange_of_mem_depth`, `isRecursiveInterchange_of_inputRestricted` | `NonLinearGeiger.lean` | proved, finitely many nodes |
 | The converse fails: a recursive interchange intervention may fix the input variable | `exists_recursiveInterchange_ne_ofAlg` | `NonLinearGeiger.lean` | counterexample |
 | Theorem 1 with Geiger's solutions: some `τ` realises every input-restricted intervention on the network | `theorem1_geiger` | `NonLinearGeiger.lean` | proved, under the hypotheses of `NonLinearRepresentation.theorem1` and nonempty `X`, `Y` and node value sets (all implied by them) |
+
+## Consistency, breadth and homogenization (hallucination rates and Homogenization B.3.3)
+
+Files `ConsistencyHomogenization.lean` and `ConsistencyHomogenizationExamples.lean`. The model of a
+run is its empirical output distribution: the uniform distribution on the first `t + 1` steps,
+each scored by the string named at that step. Coverage is our definition of breadth as a
+behavior: the uniform distribution on the first `n + 1` strings of `K`, scored by whether the
+generator ever names the string.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| A point mass has zero expected deviance on every axis, so a deterministic generator is homogeneous at every single step | `expectedDeviance_pure` | `ConsistencyHomogenization.lean` | proved |
+| On the membership axis `B_K`, the run's default is `1 - err` and its expected deviance is `2 err (1 - err) ≤ 2 err`, with `err` the error fraction | `runDefault_membership`, `runDeviance_membership`, `runDeviance_membership_le` | same | proved |
+| (a) Consistency in the limit (finite error on `K`) gives `⟨B_K⟩ → 1` and `E[∂_K] → 0` on every enumeration of `K` | `tendsto_runDeviance_membership_of_finiteError`, `tendsto_runDeviance_membership` | same | proved |
+| (a) A `β`-generator has `E[∂_K] ≤ 2β + ε` from some step on | `eventually_runDeviance_membership_le` | same | proved |
+| (a) The converse fails: an always-wrong generator has `⟨B_K⟩ = 0` and `E[∂_K] = 0` at every step | `alwaysWrong_run` | `ConsistencyHomogenizationExamples.lean` | counterexample |
+| Coverage is the density ratio of Definition 2.3; upper density is its `limsup`; coverage deviance is `2c(1 - c)` | `coverageCharacterization`, `coverage_eq_densityRatio`, `upperDensity_eq_limsup_coverage`, `coverageDeviance_eq` | `ConsistencyHomogenization.lean` | proved |
+| Upper density `0` drives coverage and coverage deviance to `0` | `tendsto_coverage_of_upperDensity` | same | proved |
+| (b) On Theorem 1.4's collection every generator, consistent or not, has a run in the collection with coverage and coverage deviance tending to `0` | `every_generator_collapses` | same | proved |
+| (b) A generator with finite error on that collection has, on the same run, `⟨B_K⟩ → 1`, `E[∂_K] → 0` and coverage `→ 0`; the hypothesis holds for the generator of Theorem 1.4 | `consistent_generator_collapses`, `finiteErrorGenerator_finiteError` | same | proved, sanity check |
+| (c) Breadth is the price of consistency: some collection admits finite error and admits upper (or lower) density `α > 0`, but no generator does both | `IsBreadthPriceWitness`, `ConsistencyCostsBreadth`, `IsLowerBreadthPriceWitness`, `ConsistencyCostsLowerBreadth` | same | stated, open |
+| (c) Theorem 1.4's collection is not a witness, for upper or lower density: there no generator has breadth | `not_isBreadthPriceWitness_supersetsOfPowers`, `not_isLowerBreadthPriceWitness_supersetsOfPowers` | same | proved |
+| Mode collapse without homogenization: on `ℕ` listed in order, a consistent generator with breadth `0` whose run keeps `E[∂] ≥ 4/9` from step two on, on the axis "remainder `1` mod `3`" | `collapse_without_homogenization` | `ConsistencyHomogenizationExamples.lean` | counterexample |
+| Homogenization without mode collapse: a consistent generator with breadth `1` whose run has `E[∂] → 0` on the axis "is a power of two" | `homogenization_without_collapse` | same | counterexample |

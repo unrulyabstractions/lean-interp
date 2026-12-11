@@ -41,6 +41,8 @@ import LeanInterp.Bridges.HomogenizationXenoExample
 import LeanInterp.Bridges.HomogenizationRLHF
 import LeanInterp.Bridges.HomogenizationRLHFEntropy
 import LeanInterp.Bridges.HomogenizationHallucination
+import LeanInterp.Bridges.ConsistencyHomogenization
+import LeanInterp.Bridges.ConsistencyHomogenizationExamples
 import LeanInterp.Bridges.HomogenizationDynamics
 import LeanInterp.Bridges.HomogenizationPopulationsXeno
 import LeanInterp.Bridges.HomogenizationOvershoot
@@ -200,6 +202,10 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   characterization is constant on that set. At every finite `β` they do not.
 * `HomogenizationHallucination`: Kalai et al.'s Is-It-Valid indicator is a one-axis behavior
   characterization whose default is `1 - err` (Homogenization Appendix B.3.2).
+* `ConsistencyHomogenization`, `ConsistencyHomogenizationExamples`: consistency in the limit drives
+  the membership-axis deviance of a run to `0` (Appendix B.3.3 in the limit); breadth as a coverage
+  axis; Theorem 1.4's collapse holds for every generator; breadth and content deviance are
+  independent.
 * `HomogenizationDynamics`: the toy tree of Homogenization Fig. B.14 as a prefix filtration; the
   deviance and entropy budgets of Table B.7 and its currents.
 * `HomogenizationPopulationsXeno`: xeno-reproduction on two names (Eq. B.43), fluctuation and

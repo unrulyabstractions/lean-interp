@@ -23,6 +23,7 @@ This chapter covers their results with one tool: an adversary that adapts to the
 We prove that rate zero is strictly stronger than finite error, that the hierarchy by rate is strict, and that some collections cannot be generated at any rate.
 We also prove the Kleinberg and Mullainathan theorem for countable collections, which is the baseline.
 Two results on breadth with hallucination and two results without repetition are stated and left open.
+We also ask whether a generator that stops hallucinating must homogenize.
 
 \section{The model}\label{sec:hr-model}
 
@@ -332,6 +333,100 @@ We prove no link between the explanations.
 Kalai et al.\ bound $\mathrm{err}$ below by the misclassification rate of a validity classifier.
 Panigrahi et al.\ show that the achievable rate depends on the collection of languages.
 
+
+\section{Consistency, breadth and homogenization}\label{sec:hr-homogenization}
+
+\leanfile{Bridges/ConsistencyHomogenization.lean}\par\noindent
+\leanfile{Bridges/ConsistencyHomogenizationExamples.lean}
+
+We ask whether a generator that stops hallucinating must homogenize.
+The question is hard to pose because the two notions live in different models.
+A generator names one string per step.
+Homogenization measures the spread of a distribution of responses.
+A generator is \textbf{consistent in the limit} on $K$ when it has finite error on every enumeration of $K$.
+We split the question into a claim about membership in $K$ and a claim about breadth.
+
+\paragraph{The behavior of a run.}
+At one step a generator names one string with probability one.
+This distribution has zero expected deviance on every axis.
+We therefore read the model of a run as its \textbf{empirical output distribution}.
+It draws a step $s\in\{1,\dots,t\}$ uniformly and returns the string $z_s$ named at that step.
+Fix a characterization $B$ of strings.
+The run's default behavior after $t$ steps is $\mu_t=\frac1t\sum_{s\le t}B(z_s)$.
+We write $\E[\partial]_t$ for the expected deviance of the empirical distribution, and $\E[\partial_K]_t$ when $B$ is the membership axis of $K$.
+The Lean code indexes the run after $t+1$ steps by $t$, since time starts at one.
+\lean{Bridges.ConsistencyHomogenization.expectedDeviance_pure}
+\lean{Bridges.ConsistencyHomogenization.runDefault}
+\lean{Bridges.ConsistencyHomogenization.runDeviance}
+
+\begin{theorem}[Consistency and the membership deviance]\label{thm:hr-consistency-membership}
+Let $B_K(x)=\mathbf 1[x\in K]$ be the membership axis of Appendix~B.3.3 of the homogenization paper.
+Write $\mathrm{err}_t=|\Err_t|/t$ for the fraction of wrong steps.
+On every run, $\mu_t=1-\mathrm{err}_t$ and $\E[\partial_K]_t=2\,\mathrm{err}_t(1-\mathrm{err}_t)\le 2\,\mathrm{err}_t$, by the binary-axis formula of Appendix~B.3.1.
+A generator with finite error on $K$ has $\mu_t\to1$ and $\E[\partial_K]_t\to0$ on every enumeration of $K$.
+Let a generator $\beta$-generate a collection that contains $K$.
+On every enumeration of $K$ and for every $\varepsilon>0$, it has $\E[\partial_K]_t\le 2\beta+\varepsilon$ from some step on.
+\lean{Bridges.ConsistencyHomogenization.runDefault_membership}
+\lean{Bridges.ConsistencyHomogenization.runDeviance_membership}
+\lean{Bridges.ConsistencyHomogenization.tendsto_runDeviance_membership_of_finiteError}
+\lean{Bridges.ConsistencyHomogenization.eventually_runDeviance_membership_le}
+\end{theorem}
+The converse fails.
+A generator that names only odd numbers, run on the even numbers listed in order, is wrong at every step, yet $\mu_t=0$ and $\E[\partial_K]_t=0$ for all $t$.
+\lean{Bridges.ConsistencyHomogenization.alwaysWrong_run}
+
+\paragraph{Breadth as a behavior.}
+We define the \textbf{coverage axis} of a run.
+Let $O$ be the set of strings the generator names at any step of the whole infinite run.
+The axis scores each of the first $n$ strings $\ell_1,\dots,\ell_n$ of $K$ by $\mathbf 1[\ell_i\in O]$.
+Its reference distribution is uniform on $\{\ell_1,\dots,\ell_n\}$, a distribution over the target.
+We call its default behavior the \textbf{coverage} and say a run \textbf{collapses} when the coverage tends to zero.
+The default behavior of this axis is the density ratio of Definition 2.3.
+The upper density $\upd(O,K)$ is its limit superior.
+\lean{Bridges.ConsistencyHomogenization.coverageCharacterization}
+\lean{Bridges.ConsistencyHomogenization.coverage_eq_densityRatio}
+\lean{Bridges.ConsistencyHomogenization.upperDensity_eq_limsup_coverage}
+
+\begin{theorem}[Forced collapse, with or without consistency]\label{thm:hr-forced-collapse}
+Let $\mathcal C$ be the collection of \cref{thm:hr-1-4}, all sets of naturals that contain every power of two.
+For every generator, the adversary of \cref{thm:hr-1-4} builds a target in $\mathcal C$ and an enumeration on which the coverage and its expected deviance tend to zero.
+If the generator has finite error on $\mathcal C$, then on the same run $\mu_t\to1$ and $\E[\partial_K]_t\to0$ as well.
+\lean{Bridges.ConsistencyHomogenization.every_generator_collapses}
+\lean{Bridges.ConsistencyHomogenization.consistent_generator_collapses}
+\end{theorem}
+The generator of \cref{thm:hr-1-4} has finite error on $\mathcal C$, so the last sentence applies to it.
+\lean{Bridges.ConsistencyHomogenization.finiteErrorGenerator_finiteError}
+On this collection a consistent generator has vanishing membership deviance and a collapsed run.
+A generator that hallucinates at every step also has a collapsed run.
+We therefore contend that \cref{thm:hr-1-4} exhibits no price of consistency.
+
+\begin{openproblem}[Breadth as the price of consistency]\label{op:hr-breadth-price}
+A collection is a \textbf{breadth-price witness} at level $\alpha>0$ if some generator has finite error on it, some generator generates it with upper density $\alpha$, and no generator does both.
+The second generator may hallucinate at any rate.
+Is there a witness?
+The same question stands for lower density.
+The collection of \cref{thm:hr-1-4} is not a witness, because no generator has positive breadth there.
+A natural candidate is $\mathbb N$ together with every set of powers of two plus finitely many other numbers.
+For upper density it may fail.
+After each new non-power it sees, a consistent generator can name a burst of unseen non-powers, as long as the bursts stay finite on each target with finitely many non-powers.
+On the target $\mathbb N$ new non-powers arrive forever, so the bursts recur, and they may keep the upper density positive.
+\lean{Bridges.ConsistencyHomogenization.IsBreadthPriceWitness}
+\lean{Bridges.ConsistencyHomogenization.ConsistencyCostsBreadth}
+\lean{Bridges.ConsistencyHomogenization.ConsistencyCostsLowerBreadth}
+\lean{Bridges.ConsistencyHomogenization.not_isBreadthPriceWitness_supersetsOfPowers}
+\end{openproblem}
+
+\paragraph{Mode collapse and homogenization.}
+We show that neither breadth nor the expected deviance on a content axis determines the other.
+Take the target $\mathbb N$, listed in order.
+A generator that names $2^t$ at step $t$ is correct at every step and has breadth zero.
+The powers of two alternate between remainders $1$ and $2$ mod $3$.
+So after at least two steps its run's expected deviance on the axis ``leaves remainder $1$ mod $3$'' stays at least $4/9$.
+A generator that names $t$ at step $t$ is correct at every step and has breadth one.
+It inherits the composition of $\mathbb N$.
+So its run's expected deviance on the axis ``is a power of two'' tends to zero.
+\lean{Bridges.ConsistencyHomogenization.collapse_without_homogenization}
+\lean{Bridges.ConsistencyHomogenization.homogenization_without_collapse}
 
 \section{Hypotheses and notes}\label{sec:hr-notes}
 
