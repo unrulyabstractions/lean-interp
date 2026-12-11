@@ -1,4 +1,563 @@
-% Chapter: rl-for-llm. Placeholder until the chapter is written.
-\chapter{Rl for llm}\label{ch:rl-for-llm}
+% Chapter: rl-for-llm. Covers LeanInterp/RLForLLM/ and Bridges/LLMPolicy*.lean.
+\chapter{Reinforcement learning for language models}\label{ch:rl-for-llm}
 
-This chapter is being written.
+% Local notation for this chapter.
+\providecommand{\Resp}{\mathcal{Y}}              % finite set of responses
+\providecommand{\piref}{\pi_{\mathrm{ref}}}      % reference model
+\providecommand{\pistar}{\pi^{*}}                % Gibbs policy
+\providecommand{\JKL}{J_\beta}                   % KL-regularized objective
+\providecommand{\sigmoid}{\sigma}                % logistic function
+\providecommand{\adv}{A}                         % advantage
+\providecommand{\Ret}{J}                         % expected return of an MDP policy
+\providecommand{\visit}{\rho}                    % discounted visit count of a state
+% Lean names of one result, one per line at the right margin.
+\providecommand{\leans}[1]{\foreach \n in {#1}{\par\nopagebreak\noindent\hfill{\footnotesize\textcolor{teal!60!black}{\texttt{\detokenize\expandafter{\n}}}}}}
+\setlength{\emergencystretch}{3em}
+
+Language models are tuned with reinforcement learning from a reward.
+The reward scores whole responses, so we cannot differentiate through it.
+The tuned model must also stay near its starting point, otherwise it exploits the reward.
+Four results of standard theory describe this setting.
+The optimum of a reward penalized by a KL divergence has a closed form.
+Preference training reaches that optimum without a reward model.
+Policy gradients can be estimated from samples, and the choice of baseline decides whether the estimate is unbiased.
+A new policy improves on an old one by an exact sum of advantages, and a trust region keeps that sum computable from old samples.
+
+This chapter covers no single paper.
+It states the standard results and cites their sources by name: Rafailov et al.\ for direct preference optimization, Williams for the score-function identity, Shao et al.\ for group relative policy optimization, Kakade and Langford for the performance-difference lemma, and Schulman et al.\ for the trust-region bound.
+Every result is proved for finite sets of responses, states and actions.
+We also show that a language model of Bradley and Vigneaux is a policy in a Markov decision process, so that these results apply to it.
+The last section lists the hypotheses we added and a claim that is false in general.
+
+KL divergence and Markov decision processes come from two shared files.
+\begin{center}\leanfile{Common/Information.lean}\quad\leanfile{Common/MDP.lean}\end{center}
+A \textbf{probability vector} on a finite set $\Resp$ is a function $\pi:\Resp\to\R$ with $\pi(y)\ge 0$ and $\sum_y\pi(y)=1$.
+The KL divergence of probability vectors is $\KL{\pi}{q}=\sum_y \pi(y)\ln\frac{\pi(y)}{q(y)}$.
+
+\section{The Gibbs variational principle}\label{sec:gibbs}
+
+\leanfile{RLForLLM/Gibbs.lean}
+
+RLHF fine-tunes a model $\pi$ to earn a high reward $r$ while staying close to a reference model $\piref$.
+The strength $\beta>0$ sets the trade-off.
+We ask which model is best, and whether it is unique.
+
+\begin{definition}[Partition function, Gibbs policy, regularized objective]
+Let $\Resp$ be a finite set of responses, $\piref$ a probability vector on $\Resp$ with $\piref(y)>0$ for all $y$, $r:\Resp\to\R$ a reward and $\beta>0$.
+The \textbf{partition function} is $Z=\sum_y \piref(y)\,e^{r(y)/\beta}$.
+The \textbf{Gibbs policy} reweights the reference by the exponentiated reward,
+\[
+  \pistar(y)=\frac{\piref(y)\,e^{r(y)/\beta}}{Z}.
+\]
+The \textbf{KL-regularized objective} of a probability vector $\pi$ is
+\[
+  \JKL(\pi)=\sum_y \pi(y)\,r(y)-\beta\,\KL{\pi}{\piref}.
+\]
+\leans{RLForLLM.partitionFunction,RLForLLM.gibbsPolicy,RLForLLM.klRegularizedObjective}
+\end{definition}
+
+The Gibbs policy is a probability vector with positive entries.
+\leans{RLForLLM.gibbsPolicy_isProbabilityVector}
+The following identity holds for every $\pi$.
+
+\begin{theorem}[Gibbs variational principle]\label{thm:gibbs}
+For every probability vector $\pi$ on $\Resp$,
+\[
+  \JKL(\pi)=\beta\ln Z-\beta\,\KL{\pi}{\pistar}.
+\]
+It follows that $\JKL(\pi)\le\beta\ln Z$ for all $\pi$, that $\pistar$ attains $\beta\ln Z$, and that $\pi$ attains it only if $\pi=\pistar$.
+\leans{RLForLLM.klRegularizedObjective_eq,RLForLLM.klRegularizedObjective_le,RLForLLM.klRegularizedObjective_gibbsPolicy,RLForLLM.klRegularizedObjective_eq_max_iff,RLForLLM.gibbs_variational_principle}
+\end{theorem}
+
+The proof idea is one line of algebra.
+We have $\ln\frac{\pistar(y)}{\piref(y)}=\frac{r(y)}{\beta}-\ln Z$.
+Splitting $\ln\frac{\pi}{\piref}$ through $\pistar$ gives the identity, and Gibbs' inequality $\KL{\pi}{\pistar}\ge 0$ with equality only at $\pi=\pistar$ gives the rest.
+We therefore read $\pistar$ as the target of every method in this chapter.
+
+\begin{table}[h]
+\centering
+\caption{Instance of \cref{thm:gibbs}. Two responses, uniform reference, rewards $(0,1)$, $\beta=1$.}
+\begin{tabular}{lcc}
+\toprule
+ & $\piref$ & $\pistar$ \\
+\midrule
+Response 0 (reward $0$) & $1/2$ & $1/(1+e)$ \\
+Response 1 (reward $1$) & $1/2$ & $e/(1+e)$ \\
+\bottomrule
+\end{tabular}
+\label{tab:gibbs-instance}
+\end{table}
+
+\Cref{tab:gibbs-instance} shows that $\pistar\ne\piref$ when the reward is not constant.
+\leans{RLForLLM.gibbs_sanity}
+
+\section{Direct preference optimization}\label{sec:dpo}
+
+\leanfile{RLForLLM/DPO.lean}
+
+Rafailov et al.\ train a model from pairwise preferences without fitting a reward model.
+The method rests on three facts.
+The reward is recoverable from the Gibbs policy.
+The partition function cancels from preference probabilities.
+The resulting loss is minimized by the Gibbs policy.
+
+\begin{definition}[Margin and Bradley-Terry probability]
+For a positive probability vector $\pi$, the \textbf{DPO margin} of a pair $(y_1,y_2)$ is
+\[
+  m_\pi(y_1,y_2)=\beta\Big(\ln\frac{\pi(y_1)}{\piref(y_1)}-\ln\frac{\pi(y_2)}{\piref(y_2)}\Big).
+\]
+The \textbf{Bradley-Terry probability} that a rater prefers $y_1$ to $y_2$ is $P(y_1\succ y_2)=\sigmoid(r(y_1)-r(y_2))$, where $\sigmoid(x)=1/(1+e^{-x})$.
+\leans{RLForLLM.dpoMargin,RLForLLM.bradleyTerry}
+\end{definition}
+
+\begin{proposition}[Reparameterization]\label{prop:reparam}
+For every response $y$, $r(y)=\beta\ln\frac{\pistar(y)}{\piref(y)}+\beta\ln Z$.
+\leans{RLForLLM.reward_eq_implicitReward}
+\end{proposition}
+
+\begin{proposition}[The partition function cancels]\label{prop:z-cancels}
+$P(y_1\succ y_2)=\sigmoid\big(m_{\pistar}(y_1,y_2)\big)$.
+In margin form, $m_{\pistar}(y_1,y_2)=r(y_1)-r(y_2)$.
+\leans{RLForLLM.bradleyTerry_gibbs,RLForLLM.dpoMargin_gibbsPolicy}
+\end{proposition}
+
+The constant $\beta\ln Z$ drops out of the difference of two rewards.
+The preference probability then depends on the policy alone.
+
+The loss compares a Bradley-Terry label with a logistic prediction.
+The \textbf{logistic cross-entropy} of a label probability $p$ against a logit $x$ is $\mathrm{CE}(p,x)=-\big(p\ln\sigmoid(x)+(1-p)\ln\sigmoid(-x)\big)$.
+
+\begin{lemma}[Cross-entropy is minimized at its own logit]\label{lem:ce}
+For all real $x_0$ and $x$, $\mathrm{CE}(\sigmoid(x_0),x_0)\le\mathrm{CE}(\sigmoid(x_0),x)$, with equality only if $x=x_0$.
+The gap is the KL divergence between the two Bernoulli distributions $(\sigmoid(x_0),1-\sigmoid(x_0))$ and $(\sigmoid(x),1-\sigmoid(x))$.
+\leans{RLForLLM.logisticCrossEntropy_sub,RLForLLM.logisticCrossEntropy_ge,RLForLLM.logisticCrossEntropy_eq_iff}
+\end{lemma}
+
+\begin{definition}[DPO loss]
+Let $\rho$ be a weight function on pairs of responses with $\rho\ge0$.
+The \textbf{DPO loss} of a positive policy $\pi$ is
+\[
+  L_{\mathrm{DPO}}(\pi)=\sum_{y_1,y_2}\rho(y_1,y_2)\,\mathrm{CE}\big(P(y_1\succ y_2),\,m_\pi(y_1,y_2)\big).
+\]
+\leans{RLForLLM.dpoLoss}
+\end{definition}
+
+\begin{theorem}[The Gibbs policy minimizes the DPO loss]\label{thm:dpo}
+For every pair weight $\rho\ge0$ and every positive policy $\pi$, $L_{\mathrm{DPO}}(\pistar)\le L_{\mathrm{DPO}}(\pi)$.
+If $\rho(y_1,y_2)>0$ for all $y_1\ne y_2$, then a positive probability vector $\pi$ attains the minimum only if $\pi=\pistar$.
+\leans{RLForLLM.pairLoss_gibbsPolicy_le,RLForLLM.dpoLoss_gibbsPolicy_le,RLForLLM.eq_gibbsPolicy_of_margins,RLForLLM.dpoLoss_eq_min_iff}
+\end{theorem}
+
+The first claim holds pair by pair, because Proposition~\ref{prop:z-cancels} and Lemma~\ref{lem:ce} make $\pistar$ match every label.
+For uniqueness, matching all margins gives $\ln\frac{\pi}{\piref}-\frac{r}{\beta}$ the same value at every response.
+Then $\pi$ is the reweighted reference up to a constant, and normalization fixes the constant.
+We therefore posit that DPO is a way to reach the optimum of \cref{sec:gibbs} from preference pairs alone.
+In the example of \cref{tab:gibbs-instance} with weight $1$ on every pair, the loss of $\pistar$ is strictly below that of $\piref$.
+\leans{RLForLLM.dpo_sanity}
+
+\section{The score-function identity and baselines}\label{sec:score}
+
+\leanfile{RLForLLM/ScoreFunction.lean}\\
+\leanfile{RLForLLM/Softmax.lean}
+
+A policy $\pi_t$ depends on a real parameter $t$.
+Moving along any direction of a multi-parameter policy reduces to this case.
+Write $J(t)=\sum_y\pi_t(y)r(y)$ for the expected reward.
+The reward is a black box, so we want a derivative we can estimate from samples.
+
+\begin{definition}[Score]
+The \textbf{score} of a response $y$ is the derivative of the log-probability, $s_t(y)=\frac{d}{dt}\ln\pi_t(y)=\pi_t'(y)/\pi_t(y)$.
+\leans{RLForLLM.scoreFn,RLForLLM.hasDerivAt_log_policy}
+\end{definition}
+
+\begin{theorem}[Score-function identity; Williams]\label{thm:score}
+Assume $\pi_t(y)>0$ is differentiable in $t$ and $\sum_y\pi_t(y)=1$ for all $t$.
+Then the scores have mean zero, $\sum_y\pi_t(y)s_t(y)=0$, and
+\[
+  J'(t)=\sum_y \pi_t(y)\,r(y)\,s_t(y).
+\]
+\leans{RLForLLM.sum_policy_deriv_eq_zero,RLForLLM.expectation_score_eq_zero,RLForLLM.hasDerivAt_expectedReward}
+\end{theorem}
+
+The proof idea is $\pi_t'=\pi_t s_t$ together with $\sum_y\pi_t'(y)=0$, which holds because the total mass is constant.
+
+\begin{corollary}[Constant baselines are unbiased]\label{cor:baseline}
+For every number $b$ that does not depend on the response, $\sum_y\pi_t(y)(r(y)-b)\,s_t(y)=J'(t)$.
+\leans{RLForLLM.expectation_baseline_score,RLForLLM.hasDerivAt_expectedReward_baseline}
+\end{corollary}
+
+A language model picks a response from a softmax over logits $\theta:\Resp\to\R$.
+Moving the logits along a direction $v$ changes $\ln\pi_\theta(y)$ at the rate $v(y)-\sum_k\pi_\theta(k)v(k)$.
+
+\begin{definition}[Softmax policy and score]
+The \textbf{softmax policy} is $\pi_\theta(y)=e^{\theta(y)}/\sum_k e^{\theta(k)}$.
+The \textbf{softmax score} of $y$ in direction $v$ is $s_v(y)=v(y)-\sum_k\pi_\theta(k)v(k)$.
+The expected reward is $J(\theta)=\sum_y\pi_\theta(y)r(y)$.
+\leans{RLForLLM.softmaxPolicy,RLForLLM.softmaxScore,RLForLLM.softmaxReturn,RLForLLM.softmaxPolicy_isProbabilityVector}
+\end{definition}
+
+\begin{theorem}[Softmax policy gradient]\label{thm:softmax}
+Along the line $\theta+sv$, the derivative of $J$ is $\sum_y\pi_\theta(y)\,r(y)\,s_v(y)$.
+The scores average to zero and constant baselines are unbiased.
+In the coordinate direction $e_k$ the derivative is $\pi_\theta(k)\big(r(k)-J(\theta)\big)$.
+\leans{RLForLLM.hasDerivAt_softmaxPolicy,RLForLLM.hasDerivAt_softmaxReturn,RLForLLM.softmaxScore_expectation,RLForLLM.softmax_baseline,RLForLLM.softmaxGradient_coord,RLForLLM.hasDerivAt_softmaxReturn_coord}
+\end{theorem}
+
+The coordinate formula says to raise the logit of every response whose reward beats the average, in proportion to its probability.
+
+\begin{table}[h]
+\centering
+\caption{Instances for \cref{sec:score}, in the order of the Lean names below.}
+\begin{tabular}{llll}
+\toprule
+Instance & Setting & Quantity & Value \\
+\midrule
+First & $\pi_t=(\tfrac12+\tfrac t4,\tfrac12-\tfrac t4)$, $r=(1,0)$ & $J'(0)$ & $1/4$ \\
+Second & equal logits, $r=(0,1,10)$ & $\pi_\theta(2)$ & $1/3$ \\
+ & & $J(\theta)$ & $11/3$ \\
+ & & derivative along $e_2$ & $19/9$ \\
+\bottomrule
+\end{tabular}
+\label{tab:score-instances}
+\end{table}
+\leans{RLForLLM.scoreFunction_sanity,RLForLLM.softmax_sanity}
+
+\section{Group relative policy optimization}\label{sec:grpo}
+
+\leanfile{RLForLLM/GroupSampling.lean}\\
+\leanfile{RLForLLM/GRPO.lean}\\
+\leanfile{RLForLLM/GRPOStd.lean}
+
+Shao et al.\ draw a group of $G$ responses, score each, and replace each reward by an advantage computed from the group.
+We ask which advantages give an unbiased gradient estimate.
+
+\begin{definition}[Group expectation]
+A \textbf{group} is a tuple $\mathbf y=(y_1,\dots,y_G)$ drawn independently from $\pi$.
+Its weight is $\prod_i\pi(y_i)$.
+The \textbf{group expectation} of a function $f$ of the group is $\E_{\mathbf y}[f]=\sum_{\mathbf y}\prod_i\pi(y_i)\,f(\mathbf y)$.
+\leans{RLForLLM.groupExpectation}
+\end{definition}
+
+\begin{lemma}[Independence rules]\label{lem:group}
+If $\sum_y\pi(y)=1$, then $\E[F(y_i)]=\sum_y\pi(y)F(y)$, and $\E[F(y_i)H(y_j)]=\E[F]\,\E[H]$ for $i\ne j$.
+The group expectation is linear.
+\leans{RLForLLM.groupExpectation_prod,RLForLLM.groupExpectation_coord,RLForLLM.groupExpectation_pair,RLForLLM.groupExpectation_add,RLForLLM.groupExpectation_const_mul,RLForLLM.groupExpectation_sum}
+\end{lemma}
+
+Fix a score $s$ on responses with $\sum_y\pi(y)s(y)=0$, for example a softmax score.
+The \textbf{policy gradient} is $g=\sum_y\pi(y)\,r(y)\,s(y)$.
+A rule $A$ turns the group rewards $R_i=r(y_i)$ into advantages $A_i$.
+The \textbf{group estimator} is $\frac1G\sum_i A_i\,s(y_i)$.
+
+\begin{definition}[Advantages]
+Let $R=(R_1,\dots,R_G)$ with $G\ge2$.
+The \textbf{leave-one-out advantage} is $A^{\mathrm{loo}}_i=R_i-\frac1{G-1}\sum_{j\ne i}R_j$.
+The \textbf{group-mean advantage}, used by GRPO, is $A^{\mathrm{mean}}_i=R_i-\frac1G\sum_jR_j$.
+The \textbf{standard deviation} of the group is $\operatorname{std}(R)=\sqrt{\frac1G\sum_i(R_i-\bar R)^2}$ with $\bar R=\frac1G\sum_jR_j$, and the \textbf{std-normalized advantage} is $A^{\mathrm{std}}_i=(R_i-\bar R)/\operatorname{std}(R)$.
+\leans{RLForLLM.policyGradient,RLForLLM.gradientEstimator,RLForLLM.looAdvantage,RLForLLM.meanAdvantage,RLForLLM.groupStd,RLForLLM.stdAdvantage}
+\end{definition}
+
+Division by zero returns zero in Lean.
+A group with equal rewards then has zero advantages, which matches the numerator.
+
+\begin{theorem}[Constant and leave-one-out baselines are unbiased]\label{thm:loo}
+Assume $\sum_y\pi(y)=1$ and $\sum_y\pi(y)s(y)=0$.
+For every constant $b$ and $G\ge1$, the estimator with $A_i=R_i-b$ has expectation $g$.
+For $G\ge2$, the estimator with $A^{\mathrm{loo}}_i$ has expectation $g$.
+\leans{RLForLLM.constantBaseline_unbiased,RLForLLM.loo_unbiased}
+\end{theorem}
+
+The leave-one-out baseline uses only the other samples, which are independent of $y_i$.
+Its term contributes $\E[s]\,\E[r]=0$.
+
+\begin{theorem}[The group mean biases the estimate by $(G-1)/G$]\label{thm:groupmean}
+For $G\ge2$, $A^{\mathrm{mean}}_i=\frac{G-1}{G}A^{\mathrm{loo}}_i$.
+The group-mean estimator has expectation exactly $\frac{G-1}{G}\,g$.
+It is unbiased only when $g=0$.
+\leans{RLForLLM.meanAdvantage_eq_scaled_loo,RLForLLM.groupMean_expectation,RLForLLM.groupMean_unbiased_iff}
+\end{theorem}
+
+The group mean contains $R_i$ itself.
+The estimate keeps its direction and is too short by $g/G$.
+
+\begin{counterexample}[Dividing by the standard deviation]\label{cex:std}
+Dividing by $\operatorname{std}(R)$ makes the advantage depend on every sample, including $y_i$.
+We show that this biases the gradient and that no rescaling repairs it.
+Take groups of size $G=2$, a softmax policy over three responses with equal logits, and rewards $(0,1,10)$.
+Let $s=s_{e_k}$ be the softmax score in the coordinate direction $e_k$.
+For $G=2$ the normalized advantage is $\pm1$, the sign of the reward difference, so the estimator follows reward ranks.
+\Cref{tab:std} lists the expectations.
+\leans{RLForLLM.stdAdvantage_two,RLForLLM.stdEstimator_two,RLForLLM.example_gradient,RLForLLM.stdGrpo_expectation,RLForLLM.stdGrpo_not_proportional,RLForLLM.loo_example}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{Expectations of group estimators in Counterexample~\ref{cex:std}, along the logit of response $k$.}
+\begin{tabular}{lrrr}
+\toprule
+ & $k=0$ & $k=1$ & $k=2$ \\
+\midrule
+True gradient $\pi(k)(r(k)-J)$ & $-11/9$ & $-8/9$ & $19/9$ \\
+Leave-one-out estimator & $-11/9$ & $-8/9$ & $19/9$ \\
+Std-normalized estimator & $-2/9$ & $0$ & $2/9$ \\
+\bottomrule
+\end{tabular}
+\label{tab:std}
+\end{table}
+
+No constant multiplies the first row into the third.
+The response with the middle reward gets no push at all.
+The leave-one-out estimator is exact in the same example, so the bias comes from the division.
+We proved the claim false for $G=2$ only.
+We therefore conjecture that it is false for every larger group as well.
+
+\begin{openproblem}\label{op:std}
+Does dividing by the group standard deviation bias the gradient for every $G\ge3$?
+We have no Lean statement for $G\ge 3$.
+\end{openproblem}
+
+\begin{table}[h]
+\centering
+\caption{Instance \leanname{RLForLLM.grpo_sanity}. Two equally likely responses, rewards $(1,0)$, scores $(\tfrac12,-\tfrac12)$, $G=2$.}
+\begin{tabular}{lc}
+\toprule
+Estimator & Expectation \\
+\midrule
+True gradient $g$ & $1/4$ \\
+Leave-one-out & $1/4$ \\
+Group mean & $1/8$ \\
+\bottomrule
+\end{tabular}
+\label{tab:grpo-sanity}
+\end{table}
+
+\section{The performance-difference lemma}\label{sec:pdl}
+
+\leanfile{RLForLLM/PerformanceDifference.lean}
+
+The remaining results concern policies of a finite Markov decision process.
+A \textbf{finite MDP} has finitely many states $\States$ and actions $\Actions$, transition probabilities $P(s'\given s,a)$, a reward $r(s,a)$ and a discount $\gamma\in[0,1)$.
+A \textbf{stationary policy} $\pi(a\given s)$ chooses an action in each state.
+The \textbf{value} $\Val^\pi(s)$ is the expected discounted return from $s$ under $\pi$.
+The \textbf{action value} is $\Qf^\pi(s,a)=r(s,a)+\gamma\sum_{s'}P(s'\given s,a)\Val^\pi(s')$.
+For a start distribution $\mu$, the \textbf{expected return} is $\Ret(\pi)=\sum_s\mu(s)\Val^\pi(s)$.
+The \textbf{occupancy measure} is $\occ^\pi(s,a)=\sum_{t\ge0}\gamma^t\Pr(s_t=s,a_t=a)$, the discounted number of visits.
+The shared definitions are in \leanfile{Common/MDP.lean}.
+
+\begin{definition}[Advantage]
+The \textbf{advantage} of an action is $\adv^\pi(s,a)=\Qf^\pi(s,a)-\Val^\pi(s)$.
+The \textbf{average advantage} of a policy $\pi'$ against $\pi$ in state $s$ is $\delta(s)=\sum_a\pi'(a\given s)\,\adv^\pi(s,a)$.
+\leans{FiniteMDP.advantage,FiniteMDP.policyAdvantage}
+\end{definition}
+
+A policy has zero average advantage against itself.
+This is the Bellman equation $\Val=\sum_a\pi\,\Qf$.
+\leans{FiniteMDP.sum_advantage_self}
+
+\begin{theorem}[Performance-difference lemma; Kakade and Langford]\label{thm:pdl}
+For every start distribution $\mu$ and every pair of stationary policies $\pi,\pi'$,
+\[
+  \Ret(\pi')-\Ret(\pi)=\sum_{s,a}\occ^{\pi'}(s,a)\,\adv^\pi(s,a).
+\]
+The state-wise form is $\Val^{\pi'}-\Val^{\pi}=\sum_{t\ge0}\gamma^tK_{\pi'}^t\,\delta$, where $K_{\pi'}$ is the state kernel of $\pi'$.
+\leans{FiniteMDP.policyAdvantage_eq,FiniteMDP.value_sub_value_eq_discountedSum,FiniteMDP.performance_difference}
+\end{theorem}
+
+A new policy improves exactly when, on the states it visits itself, it picks actions that $\pi$ rates above average.
+This is the starting point of TRPO and PPO.
+
+\begin{table}[h]
+\centering
+\caption{Instance \leanname{FiniteMDP.performance_difference_sanity}. Two-state chain $\mathrm{chainMDP}$ with $\gamma=1/2$, reward $1$ for standing in state $1$, start in state $0$.}
+\begin{tabular}{lc}
+\toprule
+Quantity & Value \\
+\midrule
+Return of the policy that always switches state & $2/3$ \\
+Return of the policy that always stays & $0$ \\
+Right-hand side of \cref{thm:pdl} & $2/3$ \\
+\bottomrule
+\end{tabular}
+\label{tab:pdl}
+\end{table}
+
+\section{The trust-region bound}\label{sec:trpo}
+
+\leanfile{RLForLLM/TrustRegion.lean}
+
+TRPO and PPO maximize a surrogate that needs samples of the old policy $\pi$ only.
+We ask how far the surrogate can be from the true return.
+
+\begin{definition}[Visit count and surrogate]
+The \textbf{discounted visit count} of a state is $\visit^\pi(s)=\sum_{t\ge0}\gamma^t\Pr(s_t=s)$ for an agent that starts in $\mu$ and follows $\pi$.
+The \textbf{surrogate} of $\pi'$ at $\pi$ is
+\[
+  L_\pi(\pi')=\Ret(\pi)+\sum_s\visit^\pi(s)\sum_a\pi'(a\given s)\,\adv^\pi(s,a).
+\]
+\leans{FiniteMDP.visitCount,FiniteMDP.surrogate,FiniteMDP.occupancy_eq_prob_mul_visitCount}
+\end{definition}
+
+\begin{proposition}[PPO form]\label{prop:ppo}
+If $\pi(a\given s)>0$ for all $s,a$, then
+\[
+  L_\pi(\pi')=\Ret(\pi)+\sum_{s,a}\occ^\pi(s,a)\,\frac{\pi'(a\given s)}{\pi(a\given s)}\,\adv^\pi(s,a).
+\]
+\leans{FiniteMDP.surrogate_eq_ratio_form}
+\end{proposition}
+
+The factor $\pi'/\pi$ is the importance ratio of PPO.
+
+\begin{proposition}[Exact gap]\label{prop:gap}
+$\Ret(\pi')-L_\pi(\pi')=\sum_s\big(\visit^{\pi'}(s)-\visit^\pi(s)\big)\,\delta(s)$.
+\leans{FiniteMDP.value_sub_surrogate}
+\end{proposition}
+
+This follows from \cref{thm:pdl}.
+The surrogate is accurate when the visit counts of $\pi$ and $\pi'$ are close.
+Two lemmas show that close policies have close visit counts.
+
+\begin{lemma}[Drift of state distributions]\label{lem:drift}
+Suppose $\sum_{a}|\pi'(a\given s)-\pi(a\given s)|\le\alpha$ for every state $s$.
+Then the rows of the state kernels differ by at most $\alpha$ in $\ell^1$.
+After $t$ steps from a probability vector, the state distributions differ by at most $t\alpha$ in $\ell^1$.
+\leans{FiniteMDP.stateKernel_row_sub_le,l1_vecMul_sub_le,l1_pow_sub_le}
+\end{lemma}
+
+\begin{lemma}[Visit counts of close policies]\label{lem:visit}
+Under the hypothesis of Lemma~\ref{lem:drift}, $\sum_s|\visit^{\pi'}(s)-\visit^\pi(s)|\le\alpha\gamma/(1-\gamma)^2$.
+\leans{FiniteMDP.l1_visitCount_sub_le}
+\end{lemma}
+
+The proof sums the linear drift against the discount, using $\sum_t t\gamma^t=\gamma/(1-\gamma)^2$.
+
+\begin{lemma}[Small average advantage]\label{lem:small-adv}
+If $|\adv^\pi|\le\epsilon$ and $\sum_a|\pi'(a\given s)-\pi(a\given s)|\le\alpha$, then $|\delta(s)|\le\epsilon\alpha$.
+\leans{FiniteMDP.abs_policyAdvantage_le}
+\end{lemma}
+
+\begin{theorem}[Trust-region bound; Schulman et al.]\label{thm:trpo}
+Assume $|\adv^\pi(s,a)|\le\epsilon$ for all $s,a$, with $\epsilon\ge0$, and $\sum_a|\pi'(a\given s)-\pi(a\given s)|\le\alpha$ for all $s$.
+Then
+\[
+  \big|\Ret(\pi')-L_\pi(\pi')\big|\le\frac{\gamma\,\epsilon\,\alpha^2}{(1-\gamma)^2}.
+\]
+\leans{FiniteMDP.trust_region_bound}
+\end{theorem}
+
+The bound is the theorem of Schulman et al., with $\alpha=2\alpha_{\mathrm{TV}}$ for the total-variation distance $\alpha_{\mathrm{TV}}$.
+It gives the constant $4\gamma\epsilon\alpha_{\mathrm{TV}}^2/(1-\gamma)^2$.
+A policy that improves the surrogate by more than this amount improves the true return.
+We therefore contend that a small step in $\ell^1$ makes sample-based surrogates trustworthy.
+
+\begin{table}[h]
+\centering
+\caption{Instance \leanname{FiniteMDP.trust_region_sanity} in $\mathrm{chainMDP}$. The old policy always stays and the new policy always switches.}
+\begin{tabular}{lc}
+\toprule
+Quantity & Value \\
+\midrule
+Advantage bound $\epsilon$ & $1$ \\
+$\ell^1$ distance $\alpha$ & $2$ \\
+Discount $\gamma$ & $1/2$ \\
+Bound $\gamma\epsilon\alpha^2/(1-\gamma)^2$ & $8$ \\
+Return gap $\Ret(\pi')-\Ret(\pi)$ from state $0$ & $2/3$ \\
+\bottomrule
+\end{tabular}
+\label{tab:trpo}
+\end{table}
+
+\section{A language model is a policy}\label{sec:llm-policy}
+
+\leanfile{Bridges/LLMPolicy.lean}\\
+\leanfile{Bridges/LLMPolicyTrajectory.lean}\\
+\leanfile{Bridges/LLMPolicyRLHF.lean}
+
+Bradley and Vigneaux model a language model $p$ over a token alphabet $\Tokens$ by its next-symbol distribution.
+Their texts $x\in\Texts$ have length at most a cutoff $N$.
+A text is \textbf{terminal} if it ends with the end-of-sentence symbol $\dagger$ or has length $N$.
+For a prompt $x$, the set $T(x)$ of \textbf{terminating states} holds the terminal texts that extend $x$.
+The model defines a distribution $\cond{y}{x}$ on $T(x)$ (their Proposition 2.9).
+Reinforcement learning reads the same object as a policy.
+We show that the two readings agree, so that the results above apply to language models.
+
+\begin{definition}[Text MDP and the policy of a model]
+The \textbf{text MDP} with terminal reward $R:\Texts\to\R$ has the texts as states and the symbols $\Tokens\cup\{\dagger\}$ as actions.
+Taking $c$ in a text $x$ that can still grow appends $c$.
+A terminal text does not move.
+The reward $R(y)$ is paid once, on the step that lands on a terminal text $y$.
+The discount is not used, and values are undiscounted sums.
+The \textbf{policy of a model} is $\pi(c\given x)=p(c\given x)$.
+\leans{TextMagnitude.textMDP,TextMagnitude.LanguageModel.policy}
+\end{definition}
+
+\begin{proposition}[The chain is the generation chain]\label{prop:chain}
+One step of the chain from $x$ moves to $xc$ with probability $p(c\given x)$.
+After $N$ steps from $x$, the chain is at $y$ with probability $\cond{y}{x}$ if $y\in T(x)$ and $0$ otherwise.
+These probabilities add up to $1$, which is Proposition 2.9 of Bradley and Vigneaux.
+After $N$ steps no reward is left to collect, so undiscounted values exist.
+\leans{TextMagnitude.stateKernel_apply,TextMagnitude.stateKernel_pow_apply,TextMagnitude.stateKernel_pow_cutoff,TextMagnitude.sum_stateKernel_pow_cutoff,TextMagnitude.stateKernel_pow_absorbed}
+\end{proposition}
+
+Write $\E_x[R]=\sum_{y\in T(x)}\cond{y}{x}R(y)$ for the expected reward of the output.
+
+\begin{theorem}[Values are expected rewards]\label{thm:text-values}
+For a prompt $x$ that is not terminal:
+\begin{enumerate}[label=(\alph*)]
+\item the value of $x$ in the text MDP is $\E_x[R]$;
+\item the action value of a symbol $c$ is $\E_{xc}[R]$;
+\item the expected reward obeys the Bellman equation $\E_x[R]=\sum_c p(c\given x)\,\E_{xc}[R]$;
+\item for a terminal $y$ and the reward $\ind{\text{text}=y}$, the value of $x$ is $\cond{y}{x}$.
+\end{enumerate}
+\leans{TextMagnitude.LanguageModel.outputExpectation,TextMagnitude.episodeValue_eq_outputExpectation,TextMagnitude.episodeQValue_eq_outputExpectation_child,TextMagnitude.outputExpectation_eq_sum_next,TextMagnitude.episodeValue_indicator}
+\end{theorem}
+
+Part (c) is Equation 6 of Bradley and Vigneaux, $\cond{y}{x}\,\cond{z}{y}=\cond{z}{x}$, read as a Bellman equation.
+A terminal prompt has value $0$ in the MDP, so part (d) needs a non-terminal $x$.
+
+\begin{definition}[RLHF objective of a model]
+Fix a prompt $x$, a reference model $p_{\mathrm{ref}}$ and $\beta>0$.
+The \textbf{RLHF objective} of a model $p$ is the value of $x$ under $p$ minus $\beta$ times the KL divergence of the output distributions on $T(x)$,
+\[
+  J(p)=\E_x^{p}[R]-\beta\,\KL{\cond{\cdot}{x}_{p}}{\cond{\cdot}{x}_{p_{\mathrm{ref}}}}.
+\]
+\leans{TextMagnitude.outputDist,TextMagnitude.rlhfObjective,TextMagnitude.outputPartition}
+\end{definition}
+
+\begin{theorem}[RLHF on a language model has the Gibbs optimum]\label{thm:llm-gibbs}
+For a non-terminal prompt and a reference model that gives every symbol positive probability, $J(p)$ is the objective $\JKL$ of \cref{sec:gibbs} for the output distributions on $T(x)$.
+So $J(p)\le\beta\ln Z$ with $Z=\sum_{y\in T(x)}\cond{y}{x}_{p_{\mathrm{ref}}}e^{R(y)/\beta}$, and a model attains $\beta\ln Z$ exactly when its output distribution is the Gibbs distribution $\cond{y}{x}_{p_{\mathrm{ref}}}e^{R(y)/\beta}/Z$.
+\leans{TextMagnitude.isProbabilityVector_outputDist,TextMagnitude.rlhfObjective_eq,TextMagnitude.rlhfObjective_le,TextMagnitude.rlhfObjective_eq_max_iff}
+\end{theorem}
+
+\begin{table}[h]
+\centering
+\caption{Instances for \cref{sec:llm-policy}. The model is the completely random model on two tokens with cutoff $3$, and the prompt is the root $\bot$. The Lean names below are in the order of the rows.}
+\begin{tabular}{lcc}
+\toprule
+Instance & Quantity & Value \\
+\midrule
+First & value of the reward $\ind{\text{text}=\bot\,\mathrm{true}\,\dagger}$ & $1/9$ \\
+Second & chain probability of $\bot\,\mathrm{true}\,\dagger$ after $3$ steps & $1/9$ \\
+Third & objective of the reference & strictly below $\beta\ln Z$ \\
+\bottomrule
+\end{tabular}
+\label{tab:llm-instances}
+\end{table}
+\leans{TextMagnitude.llmPolicy_sanity,TextMagnitude.trajectory_sanity,TextMagnitude.rlhf_sanity}
+
+\Cref{tab:llm-instances} shows that the numbers agree: $1/9=p(\mathrm{true}\given\bot)\,p(\dagger\given\bot\,\mathrm{true})=\tfrac13\cdot\tfrac13$.
+In the last row the reward is $1$ on $\bot\,\mathrm{true}\,\dagger$ and $0$ elsewhere, with $\beta=1$.
+Since the reward is not constant on $T(\bot)$, the Gibbs distribution differs from the reference.
+
+\section{Hypotheses we added and a claim left open}\label{sec:rl-hyp}
+
+The reference model has full support, $\piref(y)>0$, because KL divergence takes the logarithm of the reference.
+The DPO loss is defined only for policies with $\pi>0$, because it takes logarithms of $\pi$.
+Uniqueness in \cref{thm:dpo} also needs positive weight on every pair of distinct responses.
+Proposition~\ref{prop:ppo} needs $\pi>0$ in every state.
+\Cref{thm:llm-gibbs} needs a reference model with positive next-symbol probabilities.
+Part (d) of \cref{thm:text-values} needs a non-terminal prompt.
+
+The one claim that fails in general is the folklore claim that std normalization is unbiased up to scale.
+Counterexample~\ref{cex:std} refutes it for $G=2$.
+Open problem~\ref{op:std} records the larger groups.

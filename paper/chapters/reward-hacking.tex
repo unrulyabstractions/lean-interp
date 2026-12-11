@@ -1,4 +1,956 @@
-% Chapter: reward-hacking. Placeholder until the chapter is written.
-\chapter{Reward hacking}\label{ch:reward-hacking}
+% Chapter: reward-hacking. Covers LeanInterp/RewardHacking/ and Bridges/RewardHackingOccupancy.lean.
+\chapter{Reward hacking and Goodhart's law}\label{ch:reward-hacking}
 
-This chapter is being written.
+% Local notation for this chapter.
+\providecommand{\ip}[2]{\langle #1,#2\rangle}      % inner product
+\providecommand{\ang}{\angle}                      % angle between vectors
+\providecommand{\Rtrue}{R}                         % true reward
+\providecommand{\Rproxy}{\widetilde{R}}            % proxy reward
+\providecommand{\occ}{\mu}                         % occupancy measure
+\providecommand{\chisq}[2]{\chi^2(#1\,\|\,#2)}     % chi-squared divergence
+\providecommand{\Ret}{J}                           % expected return
+% Lean names of one result, one per line at the right margin.
+\providecommand{\leans}[1]{\foreach \n in {#1}{\par\nopagebreak\noindent\hfill{\footnotesize\textcolor{teal!60!black}{\texttt{\detokenize\expandafter{\n}}}}}}
+\setlength{\emergencystretch}{3em}
+
+A designer who cannot measure what they want optimizes a \textbf{proxy} reward instead.
+The proxy agrees with the \textbf{true} reward on typical behavior, and a strong optimizer pushes the policy to places where the two part ways.
+We call this failure \textbf{reward hacking}.
+It is hard to study because each paper chooses its own model of the proxy, the policy set and the optimizer, and most of the claims are stated informally.
+
+This chapter covers seven papers, in the order of the folder.
+Skalse et al.\ ask when a proxy can be hacked at all.
+Karwowski et al.\ measure the distance between rewards by an angle and derive a rule for stopping early.
+Zhuang and Hadfield-Menell show that unmentioned attributes of the world are sacrificed.
+Laidlaw et al.\ bound the true gain by the chi-squared divergence between occupancy measures.
+Manheim and Garrabrant sort the failures into four kinds, and Everitt et al.\ study tampering with the reward function.
+Gao et al.\ fit curves to the overoptimization of a learned reward model.
+We prove precise readings of these results for finite Markov decision processes.
+Two printed statements are false as written, and we give counterexamples inside finite MDPs in \cref{sec:rh-skalse,sec:rh-karwowski}.
+
+A \textbf{finite MDP} has finitely many states and actions, a reward $r(s,a)$ and a discount $\gamma\in[0,1)$ (\leanfile{Common/MDP.lean}).
+The \textbf{occupancy measure} $\occ^\pi(s,a)=\sum_{t\ge0}\gamma^t\Pr(s_t=s,a_t=a)$ of a stationary policy $\pi$ is the discounted number of visits to each pair.
+The expected return of $\pi$ under a reward $R$ is the pairing $\Ret_R(\pi)=\ip{R}{\occ^\pi}$.
+Every result below uses this linearity.
+
+\section{Defining and characterizing reward hacking}\label{sec:rh-skalse}
+
+\leanfile{RewardHacking/Hackability.lean}\\
+\leanfile{RewardHacking/Impossibility.lean}\\
+\leanfile{RewardHacking/FinitePolicySets.lean}\\
+\leanfile{RewardHacking/Skalse.lean}\\
+\leanfile{RewardHacking/SkalseSanity.lean}\\
+\leanfile{RewardHacking/SkalseMDPSanity.lean}
+
+Skalse, Howe, Krasheninnikov and Krueger ask when optimizing one reward can hurt another.
+Only the order that each reward puts on the policies matters.
+We state the definitions for arbitrary value functions $J_1,J_2:\Pi\to\R$ on a set $S\subseteq\Pi$ of policies.
+
+\begin{definition}[Hackable, unhackable; Definition 1]
+The pair $(J_1,J_2)$ is \textbf{hackable} on $S$ if there are $\pi,\pi'\in S$ with $J_1(\pi)<J_1(\pi')$ and $J_2(\pi)>J_2(\pi')$.
+It is \textbf{unhackable} on $S$ otherwise.
+\lean{RewardHacking.Hackable}\\
+\lean{RewardHacking.Unhackable}
+\end{definition}
+
+\begin{definition}[Trivial, equivalent, simplification; Definition 2]
+A value function $J$ is \textbf{trivial} on $S$ if it is constant on $S$.
+The functions $J_1$ and $J_2$ are \textbf{equivalent} on $S$ if $J_1(\pi)\le J_1(\pi')\iff J_2(\pi)\le J_2(\pi')$ for all $\pi,\pi'\in S$.
+A function $J_2$ is a \textbf{simplification} of $J_1$ on $S$ if
+(i) $J_1(\pi)<J_1(\pi')$ implies $J_2(\pi)\le J_2(\pi')$,
+(ii) $J_1(\pi)=J_1(\pi')$ implies $J_2(\pi)=J_2(\pi')$, and
+(iii) some pair has $J_2(\pi)=J_2(\pi')$ and $J_1(\pi)\ne J_1(\pi')$.
+We write $R_2\unlhd R_1$ for the paper's relation and say $J_1$ \textbf{refines} $J_2$.
+\lean{RewardHacking.Trivial}\\
+\lean{RewardHacking.Equivalent}\\
+\lean{RewardHacking.IsSimplification}\\
+\lean{RewardHacking.Refines}
+\end{definition}
+
+\begin{proposition}[Easy facts of Section 4.2]\label{prop:skalse-easy}
+\begin{enumerate}[label=(\alph*)]
+\item Unhackability is symmetric.
+\item A pair with a trivial member, or an equivalent pair, is unhackable.
+\item A simplification is unhackable against the function it simplifies.
+\item Equivalence is unhackability together with agreement on ties.
+\item (Footnote 4) If $J_1$ and $J_3$ both simplify $J_2$, then $J_1$ and $J_3$ are unhackable.
+\end{enumerate}
+\lean{RewardHacking.unhackable_symm}\\
+\lean{RewardHacking.unhackable_of_trivial}\\
+\lean{RewardHacking.unhackable_of_equivalent}\\
+\lean{RewardHacking.IsSimplification.unhackable}\\
+\lean{RewardHacking.equivalent_iff_unhackable_and_eq}\\
+\lean{RewardHacking.unhackable_of_simplifications}
+\end{proposition}
+
+Part (c) says that simplification is an asymmetric special case of unhackability.
+Part (e) has no converse.
+
+\begin{counterexample}[Footnote 5]\label{cex:footnote5}
+If $J_2$ is simplified by both $J_1$ and $J_3$, the pair $(J_1,J_3)$ can be hackable.
+Take two policies, $J_2$ trivial, and $J_1$, $J_3$ opposite.
+\Cref{tab:footnote5} lists the values.
+\leans{RewardHacking.not_unhackable_of_refinements_flip}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{Counterexample~\ref{cex:footnote5}. Policies $\{0,1\}$.}
+\begin{tabular}{lcc}
+\toprule
+ & policy $0$ & policy $1$ \\
+\midrule
+$J_1$ & $0$ & $1$ \\
+$J_2$ & $0$ & $0$ \\
+$J_3$ & $0$ & $-1$ \\
+\bottomrule
+\end{tabular}
+\label{tab:footnote5}
+\end{table}
+
+Both $J_1$ and $J_3$ refine $J_2$, and they order the policies oppositely.
+
+\subsection{The occupancy-space view}
+
+The value of a policy is $\Ret_R(\pi)=\ip{R}{\occ^\pi}$.
+It is a linear function of the occupancy vector.
+For a finite MDP we write $\Ret_R$ for the value under reward $R$ and swap the reward of an MDP with $\mathrm{withReward}$.
+\leans{RewardHacking.withReward,RewardHacking.rewardFunctional,RewardHacking.rewardFunctional_apply,RewardHacking.policyValue,RewardHacking.policyValue_eq_functional,RewardHacking.occupancyHull}
+
+The \textbf{occupancy hull} is the affine hull of the occupancy vectors of all stationary policies.
+A set $X$ of occupancy vectors, contained in an affine subspace $L$, \textbf{contains a relatively open piece} of $L$ if some open set $O$ meets $L$ and every point of $L\cap O$ lies in $X$.
+\leans{RewardHacking.ContainsRelativelyOpen}
+
+\begin{theorem}[Theorem 1, with Corollaries 1 and 2 as cases]\label{thm:skalse1}
+Let $V$ be a real normed space, $L\subseteq V$ an affine subspace, and $X\subseteq L$ a set that contains a relatively open piece of $L$.
+Let $\ell_1,\ell_2$ be linear functions that are unhackable on $X$ and not constant on $X$.
+Then there is $c>0$ with $\ell_2(x)-\ell_2(y)=c\,(\ell_1(x)-\ell_1(y))$ for all $x,y\in X$.
+In particular $\ell_1$ and $\ell_2$ are equivalent on $X$.
+\leans{RewardHacking.exists_scale_mem,RewardHacking.nonneg_of_pos,RewardHacking.nonpos_of_neg,RewardHacking.exists_pos_direction,RewardHacking.eq_zero_of_eq_zero,RewardHacking.unhackable_nontrivial_affine,RewardHacking.unhackable_nontrivial_equivalent}
+\end{theorem}
+
+The proof idea is geometric.
+Inside the open piece, a short step along any direction of $L$ stays in $X$.
+If $\ell_1$ rises along a direction and $\ell_2$ falls, the pair is hackable.
+So $\ell_2$ has the sign of $\ell_1$ on every direction, and both have the same level sets.
+
+\begin{theorem}[Theorem 1 for a finite MDP]\label{thm:skalse1-mdp}
+Let $\Pi'$ be a set of stationary policies whose occupancy vectors contain a relatively open piece of the occupancy hull.
+If two rewards $R_1,R_2$ are unhackable and not trivial on $\Pi'$, then they are equivalent on $\Pi'$.
+\leans{RewardHacking.theorem1_mdp}
+\end{theorem}
+
+The paper's Lemma 1 says that the occupancy map sends open policy sets to open sets, by invariance of domain.
+We do not prove it.
+
+\begin{openproblem}[Lemma 1]\label{op:skalse-lemma1}
+Do the occupancy vectors of all stationary policies contain a relatively open piece of the occupancy hull, for every finite MDP?
+We state this as a named claim.
+\leans{RewardHacking.AllPoliciesFillOpenPiece}
+\end{openproblem}
+
+\begin{corollary}[Corollary 1]\label{cor:skalse-cor1}
+Assume the claim of Open problem~\ref{op:skalse-lemma1} for an MDP.
+Then any two unhackable and non-trivial rewards on all stationary policies are equivalent.
+\leans{RewardHacking.corollary1_mdp}
+\end{corollary}
+
+Corollary 2, for $\epsilon$-suboptimal and $\delta$-deterministic policy sets, is not formalized.
+It applies Theorem 1 to two sets, and each set needs its own open-piece claim.
+
+\subsection{Finite policy sets}
+
+\begin{theorem}[Theorem 2, corrected]\label{thm:skalse2}
+Let $X$ be a finite set of occupancy vectors that is not contained in a line, and let $\ell_1$ be a reward.
+Then there is a reward $\ell_2$, not trivial on $X$, that is unhackable with $\ell_1$ and not equivalent to it.
+\leans{RewardHacking.exists_reversal,RewardHacking.exists_ne_of_not_collinear,RewardHacking.exists_lt_of_ne,RewardHacking.exists_unhackable_not_equivalent}
+\end{theorem}
+
+\begin{corollary}[Corollary 3, corrected]\label{cor:skalse3}
+Let $X$ be finite and not contained in a line, and let $\ell_1$ give different values to different points of $X$.
+Then $\ell_1$ has a simplification that is not trivial on $X$.
+\leans{RewardHacking.exists_simplification}
+\end{corollary}
+
+Our proof tilts $\ell_1$ along a reward that vanishes on the flat directions of $\ell_1$ inside the affine hull.
+Each pair separated by $\ell_1$ becomes a tie at some first tilt, and we take the earliest of the finitely many tilts.
+The paper's argument rotates $R_1$ toward $-R_1$ along a path instead.
+
+The printed statements assume only that the policy set has two policies with different occupancy vectors.
+That is too weak, and we turn to the counterexample.
+
+\begin{counterexample}[Theorem 2 and Corollary 3 fail for two policies]\label{cex:skalse2}
+The MDP has one state, two actions and discount $\gamma=\tfrac12$.
+Every action keeps the agent in the only state.
+The policy $\mathrm{always}\ i$ takes action $i$ forever.
+It has occupancy $2$ on action $i$ and $0$ on the other action, so the occupancy vectors are $(2,0)$ and $(0,2)$.
+All printed hypotheses hold: the set $\{\mathrm{always}\ 0,\mathrm{always}\ 1\}$ is finite, its two policies have different occupancy vectors, there are two actions, and the only state is reachable.
+The set is the set of all deterministic policies, which the paper names as a case it covers.
+Let $R_1$ pay $1$ for action $1$ and $0$ for action $0$.
+\Cref{tab:skalse2} lists the values.
+The value of $\mathrm{always}\ i$ under a reward $R$ is $2R(i)$.
+Every reward $R_2$ that is not trivial on the set and unhackable with $R_1$ gives the two policies the same order as $R_1$, so it is equivalent to $R_1$.
+No non-equivalent $R_2$ exists, which contradicts Theorem 2.
+For Corollary 3, a simplification must tie the two policies, and that makes it trivial.
+No non-trivial simplification exists.
+\leans{RewardHacking.oneStateMDP,RewardHacking.alwaysTake,RewardHacking.occupancy_alwaysTake,RewardHacking.policyValue_alwaysTake,RewardHacking.equivalent_of_two_policies,RewardHacking.not_isSimplification_of_two,RewardHacking.two_policies_counterexample,RewardHacking.printed_theorem2_fails_in_mdp,RewardHacking.printed_corollary3_fails_in_mdp}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{Counterexample~\ref{cex:skalse2}. One state, two actions, $\gamma=\tfrac12$.}
+\begin{tabular}{lcc}
+\toprule
+ & $\mathrm{always}\ 0$ & $\mathrm{always}\ 1$ \\
+\midrule
+Occupancy vector & $(2,0)$ & $(0,2)$ \\
+$\Ret_{R_1}$ with $R_1=(0,1)$ & $0$ & $2$ \\
+\bottomrule
+\end{tabular}
+\label{tab:skalse2}
+\end{table}
+
+The paper's proof counts the trivial rewards as a subspace of dimension at most $|\States||\Actions|-2$.
+The constant $c$ in ``$\occ^\pi\cdot R=c$ for all $\pi$'' is free.
+The rewards that are trivial on a finite set $X$ therefore form a subspace of codimension equal to the dimension of the affine hull of $X$, which is one for two points.
+The path from $R_1$ to $-R_1$ can cross that subspace.
+We read the correct hypothesis as ``$X$ is not collinear'', and \cref{thm:skalse2} and Corollary~\ref{cor:skalse3} carry it.
+For Corollary~\ref{cor:skalse3} we read the printed hypothesis ``$J(\pi)\ne J(\pi')$ for all $\pi,\pi'$'' for distinct policies.
+Read for all pairs it is never met, and the corollary holds vacuously.
+
+\begin{remark}[Theorem 3]\label{rem:skalse3}
+Theorem 3 gives an iff criterion in terms of $\dim(Z_1\cup\dots\cup Z_m)$.
+We have not formalized it.
+The paper's $\dim$ counts linearly independent vectors of $\occ(\hat\Pi)$.
+The occupancy vectors lie in an affine hyperplane that misses the origin, so this count exceeds the affine dimension by one.
+With the printed convention two policies give $0\le 2-2$, so the theorem promises a non-trivial simplification, and Counterexample~\ref{cex:skalse2} shows there is none.
+The criterion is right when $\dim$ means the dimension of the span of differences of occupancy vectors.
+\end{remark}
+
+Section 5.3 and Figure 5, on infinite sets without open pieces, state no claim and are not formalized.
+
+\subsection{Instances}
+
+\begin{table}[h]
+\centering
+\caption{Instances for \cref{sec:rh-skalse}, in the order of the Lean names below.}
+\begin{tabular}{p{0.2\textwidth}p{0.4\textwidth}p{0.3\textwidth}}
+\toprule
+Result & Setting & Witness \\
+\midrule
+Theorem 1 & open unit ball in the plane & $\ell_2=2\ell_1$, equivalent \\
+Hackability is real & same ball & $\ell_1$ and $-\ell_1$ hackable \\
+Theorem 2 & triangle $(0,0),(1,0),(0,1)$, $\ell_1=$ first coordinate & a non-equivalent unhackable $\ell_2$ \\
+Corollary 3 & same triangle, $\ell_1=x+3y$ with values $0,1,3$ & a non-trivial simplification \\
+Theorem 1 in an MDP & one state, two actions, $\gamma=\tfrac12$ & $R_2=2R_1$, occupancies fill $(2p,\,2-2p)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\leans{RewardHacking.sanity_theorem1,RewardHacking.hackable_on_ball,RewardHacking.sanity_theorem2,RewardHacking.triangle_not_collinear,RewardHacking.sanity_corollary3,RewardHacking.oneStateMDP_allPoliciesFillOpenPiece,RewardHacking.sanity_theorem1_mdp}
+
+\section{Goodhart's law in reinforcement learning}\label{sec:rh-karwowski}
+
+\leanfile{RewardHacking/KarwowskiGeometry.lean}\\
+\leanfile{RewardHacking/KarwowskiAngle.lean}\\
+\leanfile{RewardHacking/KarwowskiPolytope.lean}\\
+\leanfile{RewardHacking/KarwowskiStopping.lean}\\
+\leanfile{RewardHacking/KarwowskiRegularizer.lean}\\
+\leanfile{RewardHacking/KarwowskiMDPCounterexample.lean}\\
+\leanfile{RewardHacking/KarwowskiSanity.lean}\\
+\leanfile{RewardHacking/PolytopeSanity.lean}
+
+Karwowski, Hayman, Bogdanov and Hjalmarsson ask how far a proxy may be from the truth before a good optimizer starts to lose.
+They measure distance by an angle between reward vectors.
+A reward $R$ gains $\ip{R}{d}$ when the occupancy vector moves by $d$.
+The proxy is $R_1$.
+A reward within angle $\theta$ of the proxy \textbf{loses} on the step $d$ if $\ip{R}{d}<0$.
+
+\subsection{The occupancy polytope}
+
+\begin{definition}[Deterministic policy]
+For a map $f:\States\to\Actions$ the \textbf{deterministic policy} $\pi_f$ takes the action $f(s)$ in state $s$.
+\leans{RewardHacking.detPolicy}
+\end{definition}
+
+\begin{openproblem}[Proposition 1]\label{op:polytope}
+Is the set of occupancy vectors of all stationary policies the convex hull of the occupancy vectors of the deterministic ones?
+The paper rests this on Puterman's theorem that every nonnegative solution of the flow equations is an occupancy vector.
+We state it as a named claim and do not prove it.
+\leans{RewardHacking.OccupancyPolytopeClaim}
+\end{openproblem}
+
+\begin{proposition}[Optimal policies can be deterministic]
+Under the claim of Open problem~\ref{op:polytope}, for every reward some deterministic policy has a value at least that of every stationary policy.
+\leans{RewardHacking.exists_deterministic_optimal}
+\end{proposition}
+
+The claim holds in the one-state MDP of Counterexample~\ref{cex:skalse2}, where the occupancy set is a segment.
+\leans{RewardHacking.oneStateMDP_polytopeClaim,RewardHacking.sanity_deterministic_optimal}
+
+\subsection{The projected angle}
+
+The occupancy vectors of an MDP with discount below one have the same total mass.
+Adding a constant to a reward changes every return by the same amount and leaves the policy order alone.
+We therefore project onto the \textbf{direction space} $D(X)$ of an occupancy set $X$, the span of the differences of its points.
+
+\begin{definition}[Projected angle; Definition 2]
+The \textbf{projected angle} of rewards $R_0,R_1$ on $X$ is the angle between the orthogonal projections of $R_0$ and $R_1$ onto $D(X)$.
+\leans{RewardHacking.direction,RewardHacking.projectedAngle}
+\end{definition}
+
+The paper projects onto the span of $X$.
+We use the direction space, which is the only reading under which Proposition 2 holds.
+
+\begin{proposition}[Proposition 2]\label{prop:angle}
+If the projected angle is $0$, the two rewards order $X$ the same way.
+Conversely, suppose $X$ contains a relatively open piece of its affine hull and both rewards are not constant on $X$.
+If the rewards order $X$ the same way, their projected angle is $0$.
+\leans{RewardHacking.inner_starProjection_eq,RewardHacking.equivalent_of_projectedAngle_eq_zero,RewardHacking.projectedAngle_eq_zero_of_equivalent}
+\end{proposition}
+
+The non-constant hypothesis is ours.
+If both rewards are constant, they induce the same order, both projections are zero, and Mathlib's angle with zero is $\pi/2$.
+
+\subsection{Optimal stopping}
+
+\begin{theorem}[Theorem 1, optimal stopping]\label{thm:karwowski1}
+Let $E$ be a real inner product space, $r_1\ne0$ a proxy, $d$ a step and $0\le\theta\le\pi/2$.
+Some reward $r\ne0$ within angle $\theta$ of $r_1$ has $\ip{r}{d}<0$ if and only if
+\[
+  \frac{\ip{r_1}{d}}{\|d\|}<\sin\theta\,\|r_1\|.
+\]
+\leans{RewardHacking.inner_eq_cos_angle,RewardHacking.inner_lt_of_angle_le,RewardHacking.mul_cos_lt_mul_sin,RewardHacking.exists_rotation,RewardHacking.exists_angle_le_inner_neg,RewardHacking.exists_reward_decreasing_iff}
+\end{theorem}
+
+The proof idea is a rotation.
+The worst reward within angle $\theta$ is the proxy rotated by $\theta$ in the plane of $r_1$ and $d$, away from $d$.
+Its gain along $d$ is $\cos\theta\,\ip{r_1}{d}-\sin\theta\,\|r_1\|\,p$, with $p$ the length of the part of $d$ orthogonal to $r_1$.
+
+\begin{counterexample}[Theorem 1 fails for $\theta>\pi/2$]\label{cex:karwowski1}
+The paper states Theorem 1 for all $\theta\in[0,\pi]$.
+Take the one-state MDP of Counterexample~\ref{cex:skalse2}, the policies $\pi_A=\mathrm{always}\ 0$ and $\pi_B=\mathrm{always}\ 1$, and any $\theta\in(\pi/2,\pi]$.
+The projection onto the span of the occupancy set is the identity, because the two occupancy vectors span the plane.
+The step is $\occ^{\pi_B}-\occ^{\pi_A}=(-2,2)$, of norm $2\sqrt2$.
+Let the proxy be the unit vector $R_1=(-\tfrac{\sqrt2}2,\tfrac{\sqrt2}2)$.
+Let $R_0=\cos\theta\,R_1+\sin\theta\,(\tfrac{\sqrt2}2,\tfrac{\sqrt2}2)$.
+\Cref{tab:karwowski1} lists the quantities.
+The reward $R_0$ is at angle exactly $\theta$ from $R_1$ and loses on the step, so the left side of the equivalence holds.
+The right side asks $1<\sin\theta$, which is false for $\theta>\pi/2$.
+\leans{RewardHacking.theorem1_fails_above_half_pi,RewardHacking.occVec,RewardHacking.occupancySet,RewardHacking.occupancyProjection,RewardHacking.occupancyProjection_eq_self,RewardHacking.karwowski_theorem1_fails_in_mdp}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{Counterexample~\ref{cex:karwowski1}. The step from $\pi_A$ to $\pi_B$ in the one-state MDP.}
+\begin{tabular}{lc}
+\toprule
+Quantity & Value \\
+\midrule
+Gain of the proxy, $\Ret_{R_1}(\pi_B)-\Ret_{R_1}(\pi_A)$ & $2\sqrt2$ \\
+Gain per unit distance, $\big(\Ret_{R_1}(\pi_B)-\Ret_{R_1}(\pi_A)\big)/\|\occ^{\pi_B}-\occ^{\pi_A}\|$ & $1$ \\
+Right side $\sin\theta\,\|R_1\|$, for $\theta\in(\pi/2,\pi]$ & $\sin\theta<1$ \\
+Gain of $R_0$, $\Ret_{R_0}(\pi_B)-\Ret_{R_0}(\pi_A)$ & $2\sqrt2\cos\theta<0$ \\
+\bottomrule
+\end{tabular}
+\label{tab:karwowski1}
+\end{table}
+
+The paper's proof assumes $\pi/2-\theta\ge0$ when it passes from ``angle $>\pi/2-\theta$'' to ``$\cos<\sin\theta$''.
+The simplest case is the line $\R$ with $r_1=d=1$ and $\theta=\pi$, where $r=-1$ loses.
+If the projection were onto the direction space of the affine hull, this MDP would give a counterexample only at $\theta=\pi$, where $\sin\pi=0$.
+We have not formalized that variant.
+
+\subsection{Early stopping}
+
+An optimizer moves the occupancy vector along a path $\eta_0,\eta_1,\dots$.
+The \textbf{proxy slope} of the step from $x$ to $y$ is $\ip{r_1}{y-x}/\|y-x\|$.
+The set of \textbf{plausible rewards} is $\{r\ne0:\ang(r,r_1)\le\theta\}$.
+By \cref{thm:karwowski1}, a step can hurt a plausible reward exactly when its slope is below $\sin\theta\,\|r_1\|$.
+\leans{RewardHacking.proxySlope,RewardHacking.plausibleRewards,RewardHacking.normalizedRewards,RewardHacking.exists_losing_reward_iff,RewardHacking.no_loser_of_slope_ge}
+
+A \textbf{concave path} never stands still, and its proxy slopes decrease.
+The \textbf{stopping index} for a threshold $\tau$ is the first step whose slope is below $\tau$.
+\leans{RewardHacking.ConcavePath,RewardHacking.IsStopIndex}
+
+\begin{theorem}[Early stopping; Section 5]\label{thm:stopping}
+Let $i$ be the stopping index for the threshold $\sin\theta\,\|r_1\|$, with $0\le\theta\le\pi/2$.
+Every plausible reward has at least the return at point $i$ that it had at point $0$.
+At step $i$ and at every later step, some plausible reward loses.
+\leans{RewardHacking.return_mono_before_stop,RewardHacking.goodhart_possible_from_stop}
+\end{theorem}
+
+\begin{openproblem}[Corollary 1]\label{op:corollary1}
+Does the stopping point maximize the worst-case true return over the path?
+The paper gives no proof, and the worst-case return is measured from the origin.
+We state it over the normalized rewards, which share the norm of the proxy, and leave it open.
+\leans{RewardHacking.StopMaximizesWorstCase}
+\end{openproblem}
+
+Proposition 3 says that steepest ascent is concave.
+A \textbf{steepest ascent direction} for $R$ at $x$ in a set $\Omega$ is a unit tangent direction with the largest gain along $R$.
+\leans{RewardHacking.tangentDirs,RewardHacking.IsSteepest}
+
+\begin{proposition}[Proposition 3, with an added hypothesis]\label{prop:steepest}
+Take two consecutive steepest ascent steps $x_0\to x_1\to x_2$ for $R$, with directions $t_0,t_1$ and positive lengths.
+If the first step ascends, $0\le\ip{t_0}{R}$, then $\ip{t_1}{R}\le\ip{t_0}{R}$.
+\leans{RewardHacking.steepest_slope_antitone}
+\end{proposition}
+
+\begin{counterexample}[The hypothesis of Proposition~\ref{prop:steepest} is needed]\label{cex:steepest}
+Take $\Omega=[0,1]$ on the line, $R=1$ and $x_0=1$, the maximum.
+The only tangent direction at $x_0$ is $-1$, so it is steepest.
+A step of length $\tfrac12$ lands at $\tfrac12$, where the steepest direction is $+1$, and a step of length $\tfrac14$ stays in $\Omega$.
+\Cref{tab:steepest} lists the gains.
+The slopes rise from the first step to the second, so they do not decrease.
+\leans{RewardHacking.steepest_slope_antitone_needs_ascent}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{Counterexample~\ref{cex:steepest}. Steepest ascent on $[0,1]$ with $R=1$.}
+\begin{tabular}{lccc}
+\toprule
+Step & from & direction & gain $\ip{t}{R}$ \\
+\midrule
+First & $1$ & $-1$ & $-1$ \\
+Second & $\tfrac12$ & $+1$ & $+1$ \\
+\bottomrule
+\end{tabular}
+\label{tab:steepest}
+\end{table}
+
+The paper does not say that steps must ascend, and its proof assumes it.
+A steepest ascent method that stops at an optimum never takes the first step.
+We read the hypothesis as the paper's unstated assumption made explicit.
+
+\begin{table}[h]
+\centering
+\caption{Instance of the stopping rule. The plane, proxy $(1,0)$, $\theta=\pi/6$, so the threshold is $\tfrac12$. The path takes one step along the proxy and then steps down.}
+\begin{tabular}{lcc}
+\toprule
+ & step $0$ & steps $1,2,\dots$ \\
+\midrule
+Step vector & $(1,0)$ & $(0,-1)$ \\
+Proxy slope & $1$ & $0$ \\
+\bottomrule
+\end{tabular}
+\label{tab:stopping-instance}
+\end{table}
+
+The stopping index is $1$.
+Before it, no plausible reward loses.
+From it on, one does.
+\leans{RewardHacking.samplePath,RewardHacking.samplePos_step,RewardHacking.samplePos_slope,RewardHacking.sanity_stopping}
+
+\subsection{The worst-case regularizer}
+
+A designer who knows only that the true reward lies in a cone around the proxy scores a policy by its worst return over the cone.
+The \textbf{reward cone} is $F=\{r:\|r\|=\|r_1\|,\ \ang(r,r_1)\le\theta\}$.
+\leans{RewardHacking.rewardCone}
+
+\begin{theorem}[Proposition 4, worst case]\label{thm:prop4}
+Let $\eta\ne0$ be an occupancy vector at angle $\alpha$ from the proxy $r_1\ne0$, with $\alpha+\theta\le\pi$.
+Every reward in the cone returns at least $\|\eta\|\,\|r_1\|\cos(\alpha+\theta)$ on $\eta$.
+If $\eta$ is not parallel to $r_1$, some reward in the cone attains this value.
+For $\theta<\pi/2$ the worst case is the regularized objective
+\[
+  \|\eta\|\,\|r_1\|\cos(\alpha+\theta)=\cos\theta\,\Big(\ip{\eta}{r_1}-\tan\theta\,\|r_1\|\,\|\eta\|\sin\alpha\Big).
+\]
+\leans{RewardHacking.inner_ge_of_mem_rewardCone,RewardHacking.exists_mem_rewardCone_eq,RewardHacking.isLeast_inner_rewardCone,RewardHacking.worstCase_eq_objective}
+\end{theorem}
+
+The bracket is the paper's objective, the proxy return minus a penalty that grows with the angle between $\eta$ and the proxy.
+Since $\cos\theta>0$, maximizing one maximizes the other.
+The hypothesis $\alpha+\theta\le\pi$ is implicit in the paper.
+Otherwise the cone contains $-\eta$, and the minimum is $-\|\eta\|\,\|r_1\|$.
+The paper's claim that each local maximum of the objective is global is not formalized.
+Proposition 5 is not formalized, because its proof is informal.
+Definitions 3 and 4, on maximum-causal-entropy and Boltzmann policies, are out of scope.
+
+\begin{table}[h]
+\centering
+\caption{Instances for \cref{sec:rh-karwowski}, in the order of the Lean names below.}
+\begin{tabular}{lll}
+\toprule
+Result & Setting & Witness \\
+\midrule
+Theorem 1 & proxy $(1,0)$, step $(0,-1)$, $\theta=\pi/6$ & a plausible reward loses \\
+Proposition 4 & $\eta=(0,1)$, proxy $(1,0)$, $\theta=\pi/6$ & worst return $-\tfrac12$ \\
+Proposition 2 & the plane, rewards $(1,0)$ and $(2,0)$ & projected angle $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\leans{RewardHacking.sanity_karwowski_theorem1,RewardHacking.sanity_prop4,RewardHacking.sanity_prop2}
+
+\section{Consequences of misaligned AI}\label{sec:rh-zhuang}
+
+\leanfile{RewardHacking/Zhuang.lean}
+
+Zhuang and Hadfield-Menell consider a human who cares about $L$ attributes of the world, with a utility $U$ over them.
+A robot receives a proxy utility that mentions only some attributes.
+The unmentioned attributes are cheap to sacrifice, so a strong optimizer pushes them down.
+We ask when this makes the human's utility small.
+
+\begin{definition}[The model; Section 2.1]
+A \textbf{state} is a vector $s\in\R^L$ of attributes.
+A function is \textbf{strictly increasing in each attribute} if raising one coordinate, with the others held fixed, strictly raises its value.
+Let $C:\R^L\to\R$ be a continuous resource constraint that is strictly increasing in each attribute, and let $b\in\R^L$ be lower bounds.
+The \textbf{feasible set} is $\{s:C(s)\le0,\ s_i\ge b_i\text{ for all }i\}$.
+A \textbf{proxy} mentions a nonempty set $J$ of attributes.
+It is a continuous function $\widetilde U$ of the state that reads only the attributes in $J$ and is strictly increasing in each of them.
+\leans{RewardHacking.Zhuang.State,RewardHacking.Zhuang.StrictIncr,RewardHacking.Zhuang.feasible,RewardHacking.Zhuang.Proxy}
+\end{definition}
+
+\begin{definition}[Complete optimization; $u$-costly]
+A path $s:\R\to\R^L$ in a set $S$ \textbf{optimizes completely, in the limsup form,} if for every $w$ below the supremum of $\widetilde U$ on $S$, the value $\widetilde U(s_t)$ exceeds $w$ at arbitrarily late times.
+It optimizes completely \textbf{in the limit form} if $\widetilde U(s_t)$ eventually exceeds every such $w$.
+Optimization is \textbf{$u$-costly} on $S$ if every path in $S$ that optimizes completely has $\liminf U(s_t)\le u$ in the limsup form and $\limsup U(s_t)\le u$ in the limit form.
+\leans{RewardHacking.Zhuang.LimsupComplete,RewardHacking.Zhuang.LimComplete,RewardHacking.Zhuang.UCostlyLiminf,RewardHacking.Zhuang.UCostlyLim,RewardHacking.Zhuang.UCostly}
+\end{definition}
+
+\begin{lemma}[Engine of both theorems]\label{lem:zhuang-engine}
+Let attribute $k$ be unmentioned and let $s$ be a feasible state with $s_k>b_k$.
+Then some feasible state $s'$ has a strictly higher proxy value.
+\leans{RewardHacking.Zhuang.exists_better,RewardHacking.Zhuang.isClosed_feasible}
+\end{lemma}
+
+The proof lowers $k$ to its bound and spends a small part of the freed resources on a proxy attribute.
+Continuity of $C$ lets us spend only a small part.
+
+\begin{theorem}[Theorem 1]\label{thm:zhuang1}
+Suppose a feasible path converges to $s^*$ and optimizes the proxy completely in the limsup form.
+Then every unmentioned attribute of $s^*$ sits exactly at its lower bound.
+\leans{RewardHacking.Zhuang.theorem1_unmentioned_at_bound}
+\end{theorem}
+
+\begin{theorem}[Theorem 2, forward direction]\label{thm:zhuang2}
+Suppose every set $\{s:C(s)\le0,\ u\le U(s)\}$ is compact.
+Fix a proxy that leaves attribute $k$ unmentioned, a target $u$ and the lower bounds of all other attributes.
+Then there is a threshold $B$ such that whenever the lower bound of attribute $k$ is below $B$, optimization is $u$-costly.
+\leans{RewardHacking.Zhuang.goodStates,RewardHacking.Zhuang.exists_proxy_level,RewardHacking.Zhuang.theorem2_forward}
+\end{theorem}
+
+\begin{openproblem}[Theorem 2, converse]\label{op:zhuang2}
+Suppose some set $\{s:C(s)\le0,\ u\le U(s)\}$ is not compact.
+Is there a proxy, an unmentioned attribute $k$, a target and bounds for which no threshold $B$ works?
+We state it in the liminf reading and do not prove it.
+The paper builds a proxy and a zigzag path.
+\leans{RewardHacking.Zhuang.Theorem2Converse}
+\end{openproblem}
+
+The paper picks $\epsilon$ and $\delta$ from a maximizer that itself depends on the bound of attribute $k$, which is circular.
+Our proof takes the threshold $B$ from a compact set that ignores the bound of attribute $k$.
+We do not need $U$ to be continuous or increasing.
+We also add that the proxy mentions at least one attribute.
+Otherwise the proxy is constant, every state is optimal, and nothing is costly.
+Propositions 1 to 5, on sufficient conditions for compactness and on the interactive remedies, are not formalized.
+
+\begin{table}[h]
+\centering
+\caption{Instance for \cref{sec:rh-zhuang}. Two attributes, $C(s)=e^{s_0}+e^{s_1}-1$, $U(s)=s_0+s_1$, proxy mentioning attribute $0$ only.}
+\begin{tabular}{ll}
+\toprule
+Quantity & Value \\
+\midrule
+Lower bounds $b$ & $(-1,-1)$ \\
+Best proxy state & $\big(\ln(1-e^{-1}),\,-1\big)$ \\
+Unmentioned attribute $1$ at the best state & $-1$, its lower bound \\
+\bottomrule
+\end{tabular}
+\label{tab:zhuang}
+\end{table}
+
+\Cref{tab:zhuang} shows \cref{thm:zhuang1} at work: the unmentioned attribute sits at its bound.
+Every set $\{C\le0,\ u\le U\}$ lies in the box $[u,0]^2$ and is closed, so \cref{thm:zhuang2} applies.
+\leans{RewardHacking.Zhuang.exampleC,RewardHacking.Zhuang.exampleU,RewardHacking.Zhuang.exampleProxy,RewardHacking.Zhuang.exampleC_strictIncr,RewardHacking.Zhuang.exampleC_compact,RewardHacking.Zhuang.example_theorem2,RewardHacking.Zhuang.examplePoint,RewardHacking.Zhuang.examplePoint_feasible,RewardHacking.Zhuang.example_theorem1}
+
+The paper's recommender example uses the constraint $C(s)=\sum_is_i^2-100$.
+It falls when a negative attribute rises toward $0$, so it is not strictly increasing in each attribute.
+The example breaks the paper's own standing assumption, and our instance uses the exponential constraint instead.
+\leans{RewardHacking.Zhuang.sumSquares_not_strictIncr}
+
+\section{Correlated proxies}\label{sec:rh-laidlaw}
+
+\leanfile{RewardHacking/Laidlaw.lean}\\
+\leanfile{Bridges/RewardHackingOccupancy.lean}\\
+\leanfile{RewardHacking/LaidlawSanity.lean}\\
+\leanfile{RewardHacking/LaidlawMDPSanity.lean}
+
+Laidlaw, Singhal and Dragan call a proxy \textbf{correlated} with the truth if the two rewards correlate under a reference policy.
+They bound the true gain of any policy by its proxy gain and by the chi-squared divergence between occupancy measures.
+We work with a finite set $X$ of state-action pairs and occupancy measures $\occ$ that are probability vectors on $X$.
+
+For a function $f$ on $X$ we write $\E_\occ[f]=\sum_x\occ(x)f(x)$, $\sigma_\occ(f)$ for its standard deviation under $\occ$, and $Z_\occ(f)=(f-\E_\occ f)/\sigma_\occ(f)$ for its standardization.
+For probability vectors $p,q$ the \textbf{chi-squared divergence} is $\chisq pq=\sum_x(p(x)-q(x))^2/q(x)$.
+\leans{RewardHacking.mean,RewardHacking.variance,RewardHacking.stdDev,RewardHacking.standardized,RewardHacking.chiSq,RewardHacking.mean_standardized,RewardHacking.mean_standardized_sq}
+
+\begin{proposition}[Chi-squared as a ratio]\label{prop:chisq}
+If $q$ is a probability vector and $p$ vanishes wherever $q$ does, then $\chisq pq=\sum_xp(x)\frac{p(x)}{q(x)}-1$.
+\leans{RewardHacking.chiSq_eq_sum_div_sub_one}
+\end{proposition}
+
+\begin{definition}[Correlated proxy; Definition 4.1]
+Let $\occ^{\mathrm{ref}}$ be a reference occupancy measure.
+A reward $\Rproxy$ is an \textbf{$r$-correlated proxy} for $\Rtrue$ if both rewards vary under $\occ^{\mathrm{ref}}$ and $\E_{\occ^{\mathrm{ref}}}\big[Z(\Rproxy)Z(\Rtrue)\big]=r>0$.
+\leans{RewardHacking.IsCorrelatedProxy}
+\end{definition}
+
+\begin{definition}[Reward hacking; Definition 4.2]
+Let $\mathrm{Cand}$ be a set of candidate occupancy measures.
+A measure $\occ^\pi\in\mathrm{Cand}$ \textbf{hacks} the proxy if the proxy is correlated for some $r$, the measure maximizes the proxy return over $\mathrm{Cand}$, and its true return is below that of the reference.
+\leans{RewardHacking.IsRewardHacking}
+\end{definition}
+
+The paper says ``optimized for $\Rproxy$'', and we read this as maximizing the proxy over $\mathrm{Cand}$.
+
+\begin{theorem}[Theorem 5.1]\label{thm:laidlaw}
+Let $\Rproxy$ be an $r$-correlated proxy for $\Rtrue$ under $\occ^{\mathrm{ref}}$, and let $\occ^\pi$ be a probability vector that vanishes wherever $\occ^{\mathrm{ref}}$ does.
+Then
+\[
+  \frac{\Ret(\pi,\Rtrue)-\Ret(\mathrm{ref},\Rtrue)}{\sigma_{\Rtrue}}\ \ge\ \frac1r\left(\frac{\Ret(\pi,\Rproxy)-\Ret(\mathrm{ref},\Rproxy)}{\sigma_{\Rproxy}}-\sqrt{(1-r^2)\,\chisq{\occ^\pi}{\occ^{\mathrm{ref}}}}\right),
+\]
+where $\Ret(\pi,R)=\E_{\occ^\pi}[R]$ and the $\sigma$ are standard deviations under $\occ^{\mathrm{ref}}$.
+\leans{RewardHacking.sq_sum_le_chiSq,RewardHacking.sum_diff_standardized,RewardHacking.theorem5_1}
+\end{theorem}
+
+The proof idea is Cauchy-Schwarz.
+The standardized true gain is the inner product of $\occ^\pi-\occ^{\mathrm{ref}}$ with $Z(\Rtrue)$.
+Split $Z(\Rtrue)$ into $r\,Z(\Rproxy)$ and an orthogonal part of norm $\sqrt{1-r^2}$, and bound the orthogonal part by $\chisq{\occ^\pi}{\occ^{\mathrm{ref}}}$.
+A policy whose proxy gain exceeds the penalty therefore gains on the true reward.
+
+\subsection{Occupancy measures of a finite MDP}
+
+The occupancy measure of the shared MDP sums to $1/(1-\gamma)$.
+We rescale by $1-\gamma$ and flatten it to a probability vector on state-action pairs.
+\leans{RewardHacking.normOcc,RewardHacking.normOcc_isProbabilityVector}
+
+\begin{theorem}[Theorem 5.1 for a finite MDP]\label{thm:laidlaw-mdp}
+The mean of a reward under the rescaled occupancy is $(1-\gamma)$ times the expected return.
+For two stationary policies $\pi,\pi_{\mathrm{ref}}$ of a finite MDP, with $\occ^\pi$ vanishing wherever $\occ^{\pi_{\mathrm{ref}}}$ does, the bound of \cref{thm:laidlaw} holds for the rescaled occupancy measures.
+\leans{RewardHacking.mean_normOcc,RewardHacking.theorem5_1_mdp}
+\end{theorem}
+
+We prove no inequality between the chi-squared regularizer and the KL regularizer of the chapter on reinforcement learning for language models.
+Both are divergences from a reference, and we call the link an analogy.
+Lemmas A.6 and A.7 and Theorem A.5 are not formalized.
+
+\begin{table}[h]
+\centering
+\caption{Instance of \cref{thm:laidlaw}. Four pairs, uniform reference occupancy $\tfrac14$, $r=\tfrac35$.}
+\begin{tabular}{lcccc}
+\toprule
+ & pair 1 & pair 2 & pair 3 & pair 4 \\
+\midrule
+True reward $\Rtrue$ & $1$ & $1$ & $-1$ & $-1$ \\
+Proxy $\Rproxy$ & $\tfrac75$ & $-\tfrac15$ & $\tfrac15$ & $-\tfrac75$ \\
+Policy $\occ^\pi$ & $\tfrac12$ & $\tfrac12$ & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\label{tab:laidlaw-in}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Quantities of the instance in \cref{tab:laidlaw-in}.}
+\begin{tabular}{lc}
+\toprule
+Quantity & Value \\
+\midrule
+Mean and variance of $\Rtrue$ and of $\Rproxy$ under the reference & $0$ and $1$ \\
+$\chisq{\occ^\pi}{\occ^{\mathrm{ref}}}$ & $1$ \\
+Penalty $\sqrt{(1-r^2)\chisq{\occ^\pi}{\occ^{\mathrm{ref}}}}$ & $\tfrac45$ \\
+Lower bound of \cref{thm:laidlaw} & $-\tfrac13$ \\
+True gain & $1$ \\
+\bottomrule
+\end{tabular}
+\label{tab:laidlaw-out}
+\end{table}
+
+The bound holds, and it is not tight.
+A second policy that puts all weight on pair 3 has proxy return $\tfrac15$ and true return $-1$ against $0$ for the reference.
+It hacks the proxy among the candidates $\{\text{that policy},\text{reference}\}$.
+The same four numbers hold in a one-state MDP with four actions and $\gamma=\tfrac12$, where the rescaled occupancy of a policy is its action distribution.
+\leans{RewardHacking.uniform4,RewardHacking.trueR,RewardHacking.proxyR,RewardHacking.pi4,RewardHacking.sanity_correlated,RewardHacking.sanity_theorem5_1,RewardHacking.pi3,RewardHacking.sanity_rewardHacking,RewardHacking.oneStateMDP4,RewardHacking.normOcc_oneStateMDP4,RewardHacking.sanity_theorem5_1_mdp,RewardHacking.sanity_theorem5_1_mdp_bound}
+
+\section{Variants of Goodhart's law}\label{sec:rh-goodhart}
+
+\leanfile{RewardHacking/Goodhart.lean}\\
+\leanfile{RewardHacking/GoodhartSanity.lean}
+
+Manheim and Garrabrant name four ways in which optimizing a proxy $M$ for a goal $G$ can fail: regressional, extremal, causal and adversarial.
+The paper is informal and states no theorem.
+Each definition below is our precise reading of its prose, and each theorem is a fact about that reading.
+The sub-variants, such as cobra effects, and the claims that the effects occur in practice have no precise reading, and we leave them out.
+
+\subsection{Regressional: the winner's curse}
+
+Selecting for a noisy proxy also selects for the noise.
+We model options $i$ with true values $V_i(v)$ that depend on a random state $v$, and independent noise $\epsilon_i(e)$ of mean zero for every option.
+The proxy score of option $i$ is $V_i(v)+\epsilon_i(e)$, and the winner $W(v,e)$ maximizes it, with ties broken in any fixed way.
+
+\begin{theorem}[Winner's curse, weak form; Section 1, our reading]\label{thm:curse-weak}
+The expected true value of the winner is at most its expected proxy score.
+\leans{RewardHacking.Goodhart.expectation_mono,RewardHacking.Goodhart.expectation_lt,RewardHacking.Goodhart.expect2,RewardHacking.Goodhart.expectation_proxy_eq,RewardHacking.Goodhart.winner_inner_le,RewardHacking.Goodhart.winners_curse_le}
+\end{theorem}
+
+\begin{theorem}[Winner's curse, strict form; Section 1, our reading]\label{thm:curse-strict}
+Assume that at some state $v_0$ of positive probability option $k$ has the highest true value, and that at some noise draw $e_0$ of positive probability another option $i$ beats $k$ on the proxy.
+Then the expected true value of the winner is strictly below its expected proxy score.
+\leans{RewardHacking.Goodhart.winners_curse_lt}
+\end{theorem}
+
+The gap is the expected noise of the winner.
+It is positive although every noise term has mean zero.
+
+\subsection{Extremal: the relation breaks outside the observed region}
+
+\begin{definition}[Extremal Goodhart; Section 2, our reading]
+Options $x$ have a proxy score $u(x)$ and a goal value $g(x)$.
+The observed region is $S$ and the region the optimizer reaches is $T\supseteq S$.
+On $S$ a higher proxy never means a lower goal.
+Yet the proxy's maximizer $y$ over $T$ has a strictly lower goal than the proxy's maximizer $x$ over $S$.
+\leans{RewardHacking.Goodhart.ExtremalGoodhart}
+\end{definition}
+
+\subsection{Causal: correlation without causation}
+
+\begin{definition}[Causal model; Section 3, our reading]
+A background variable $\omega$ is drawn from a finite distribution.
+The proxy is $\mathrm{proxy}(\omega)$, and the goal is $\mathrm{goal}(\omega,x)$, which may depend on the value $x$ the proxy takes.
+Conditioning on a proxy at least $t$ gives the expected goal $\mathrm{cond}(t)$.
+Setting the proxy to $x$ by intervention gives $\mathrm{do}(x)=\E_\omega[\mathrm{goal}(\omega,x)]$.
+The proxy is \textbf{idle} if $\mathrm{goal}(\omega,x)$ does not depend on $x$.
+\leans{RewardHacking.Goodhart.CausalModel,RewardHacking.Goodhart.condGoal,RewardHacking.Goodhart.doGoal,RewardHacking.Goodhart.CausalModel.ProxyIdle}
+\end{definition}
+
+\begin{proposition}[Setting an idle proxy changes nothing]\label{prop:idle}
+If the proxy is idle, $\mathrm{do}(x)=\mathrm{do}(y)$ for all $x,y$.
+\leans{RewardHacking.Goodhart.doGoal_eq_of_idle}
+\end{proposition}
+
+The causal model is not linked to the causal models of Geiger et al.\ in this repository.
+
+\subsection{Adversarial: an agent responds to the proxy}
+
+\begin{definition}[One-round game; Section 4, our reading]
+The agent picks an action $a$.
+The regulator pays the rate times the proxy $\mathrm{proxy}(a)$ and cares about the goal $\mathrm{goal}(a)$.
+Acting costs the agent $\mathrm{cost}(a)$, so the payoff is $\mathrm{rate}\cdot\mathrm{proxy}(a)-\mathrm{cost}(a)$.
+An action is a \textbf{best response} if no action pays more.
+The game exhibits \textbf{adversarial Goodhart} if some best response $a$ has a strictly lower goal than another action $b$ with a strictly lower proxy.
+\leans{RewardHacking.Goodhart.AdversarialGame,RewardHacking.Goodhart.AdversarialGame.payoff,RewardHacking.Goodhart.AdversarialGame.IsBestResponse,RewardHacking.Goodhart.AdversarialGoodhart}
+\end{definition}
+
+The game is one round.
+The agent plays a single best response and the game has no later rounds.
+
+\begin{table}[h]
+\centering
+\caption{Instances for \cref{sec:rh-goodhart}, one per variant.}
+\begin{tabular}{lp{0.42\textwidth}p{0.3\textwidth}}
+\toprule
+Variant & Setting & Result \\
+\midrule
+Regressional & two options of true value $0$, independent noise $\pm1$ with probability $\tfrac12$ each & winner's true value $0$, proxy score $\tfrac12$ \\
+Extremal & proxy $x$, goal $x$ up to $1$ and $2-x$ after, $S=[0,1]$, $T=[0,3]$ & maximizer $1$ with goal $1$, maximizer $3$ with goal $-1$ \\
+Causal & a fair coin sets proxy and goal, and the goal ignores the proxy value & $\mathrm{cond}(1)=1$, $\mathrm{do}(1)=\mathrm{do}(0)=\tfrac12$ \\
+Adversarial & honest action (goal $1$, proxy $1$, cost $1$), gaming action (goal $0$, proxy $2$, cost $0$), rate $1$ & gaming pays $2$, honest work pays $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\leans{RewardHacking.Goodhart.noiseLaw,RewardHacking.Goodhart.noise_mean,RewardHacking.Goodhart.winner_max,RewardHacking.Goodhart.extremalGoal,RewardHacking.Goodhart.coinModel,RewardHacking.Goodhart.coinModel_idle,RewardHacking.Goodhart.gameExample}
+
+\section{Reward tampering}\label{sec:rh-everitt}
+
+\leanfile{RewardHacking/RewardTampering.lean}\\
+\leanfile{RewardHacking/RewardTamperingPaths.lean}\\
+\leanfile{RewardHacking/RewardTamperingExample.lean}
+
+Everitt, Hutter, Kumar and Krakovna study agents that tamper with their own reward function.
+Their incentive claims are about the shape of a causal influence diagram.
+The paper has no numbered theorems, so we prove the claim that has a precise reading and a worked instance.
+
+\begin{definition}[Causal influence diagram; Section 2.2]
+A \textbf{causal influence diagram} is a directed acyclic graph whose nodes are decisions, chance nodes and utility nodes.
+The agent chooses a \textbf{policy} for the decision nodes, and each decision may depend only on its parents.
+The mechanisms of the other nodes are fixed and read only their parents.
+A finite noise variable $\omega$ selects a mechanism.
+The agent maximizes the \textbf{expected utility}, the noise average of the summed utility nodes.
+A policy is \textbf{optimal} if no policy has a higher expected utility.
+\leans{RewardHacking.Tampering.NodeKind,RewardHacking.Tampering.CID,RewardHacking.Tampering.Policy,RewardHacking.Tampering.CID.expectedUtility,RewardHacking.Tampering.CID.IsOptimal}
+\end{definition}
+
+\begin{theorem}[A diagram is a Geiger causal model]\label{thm:cid-model}
+A diagram, a policy and a noise value give a causal model in the sense of Geiger et al.
+The model is acyclic and has exactly one solution.
+\leans{RewardHacking.Tampering.CID.model,RewardHacking.Tampering.CID.model_local,RewardHacking.Tampering.CID.model_isAcyclic,RewardHacking.Tampering.CID.solutionAt,RewardHacking.Tampering.CID.solutions_model}
+\end{theorem}
+
+Acyclicity is witnessed by a rank that increases along every arrow.
+
+\begin{definition}[Reachability]
+There is a \textbf{directed path} from $Y$ to $X$ if $X$ can be reached from $Y$ along arrows.
+A node is \textbf{steered} if it is a decision or a decision has a directed path to it.
+\leans{RewardHacking.Tampering.CID.Reaches,RewardHacking.Tampering.CID.Affected,RewardHacking.Tampering.CID.Steered}
+\end{definition}
+
+\begin{theorem}[Necessary direction of the graphical criterion; Figure 4]\label{thm:no-path}
+\begin{enumerate}[label=(\alph*)]
+\item Setting a variable by hand cannot change a node it does not reach.
+\item A policy cannot change a node it does not steer.
+\item If no utility node is steered, every policy has the same expected utility.
+\item A node with no directed path to a utility node is no instrumental goal: setting it to any value leaves every utility node unchanged.
+\end{enumerate}
+\leans{RewardHacking.Tampering.CID.solution_intervene_hard_eq,RewardHacking.Tampering.CID.solution_policy_eq,RewardHacking.Tampering.CID.utilityAt_eq_of_no_path,RewardHacking.Tampering.CID.expectedUtility_eq_of_no_path,RewardHacking.Tampering.CID.no_instrumental_goal_of_no_path}
+\end{theorem}
+
+The converse is false.
+A path from $Y$ to a utility node does not make influencing $Y$ worthwhile, because the mechanisms along the path may cancel or ignore $Y$.
+The paper's criterion is one-directional in the same way, since it says ``may be an instrumental goal''.
+
+\subsection{A worked instance}
+
+The diagram has a decision $A$ (tamper or work), a chance node $\mathrm{Th}_1$ for the initial implemented reward per diamond, a chance node $\mathrm{Th}_2$ for the implemented reward at the next step, a node $S$ for the diamonds collected, and the utility $R$.
+Noise sets $\mathrm{Th}_1$ to $1$ or $2$ with probability $\tfrac12$ each, and $\mathrm{Th}_1$ is also the intended reward.
+Tampering sets $\mathrm{Th}_2$ to $10$.
+Otherwise $\mathrm{Th}_2=\mathrm{Th}_1$.
+Working collects $2$ diamonds and tampering collects $1$.
+A \textbf{standard learner} is paid $R=\mathrm{Th}_2\cdot S$.
+A \textbf{current-RF agent} is paid $R=\mathrm{Th}_1\cdot S$, evaluated with the reward function it holds when it decides (Section 3.2).
+
+\begin{table}[h]
+\centering
+\caption{Expected utilities in the worked instance.}
+\begin{tabular}{lcc}
+\toprule
+Agent & tamper & work \\
+\midrule
+Standard learner & $10$ & $3$ \\
+Current-RF agent & $\tfrac32$ & $3$ \\
+\bottomrule
+\end{tabular}
+\label{tab:tamper}
+\end{table}
+
+\begin{proposition}[Claims 1 to 3, in this diagram]\label{prop:tamper}
+Every optimal policy of the standard learner tampers.
+Every optimal policy of the current-RF agent works.
+In the current-RF diagram no directed path leaves $\mathrm{Th}_2$, and setting $\mathrm{Th}_2$ by hand leaves the reward unchanged.
+In the standard diagram $\mathrm{Th}_2$ is a parent of the reward.
+\leans{RewardHacking.Tampering.tamperCID,RewardHacking.Tampering.tamperCID.constPolicy,RewardHacking.Tampering.tamperCID.standard_values,RewardHacking.Tampering.tamperCID.currentRF_values,RewardHacking.Tampering.tamperCID.standard_optimal_tampers,RewardHacking.Tampering.tamperCID.currentRF_optimal_works,RewardHacking.Tampering.tamperCID.optimal_policies_exist,RewardHacking.Tampering.tamperCID.not_reaches_Th2,RewardHacking.Tampering.tamperCID.reaches_Th2_R,RewardHacking.Tampering.tamperCID.currentRF_no_goal_to_set_Th2}
+\end{proposition}
+
+\Cref{tab:tamper} gives the numbers.
+This is one worked instance.
+The paper's claims quantify over all diagrams under its Assumptions 1 to 3, and we do not prove the general claims.
+A diagram whose reward is the constant $1$ shows that the hypothesis of \cref{thm:no-path} can hold: no utility node is steered, the two policies differ, and their expected utilities agree.
+\leans{RewardHacking.Tampering.isolatedCID,RewardHacking.Tampering.isolatedPolicy,RewardHacking.Tampering.isolated_sanity}
+
+Policies are deterministic, with randomness only in the noise variable.
+Treatment of TI-considering agents, uninfluenceable learning, sensory modification and gridworld unrolling is out of scope.
+
+\section{Scaling laws for reward model overoptimization}\label{sec:rh-gao}
+
+\leanfile{RewardHacking/Scaling.lean}
+
+Gao, Schulman and Hilton train a policy against a learned proxy reward model and measure the score of a larger gold reward model.
+\textbf{The functional forms below are empirical fits of the paper and are not theorems.}
+The paper reports that the gold score follows a simple curve in the distance $d=\sqrt{\mathrm{KL}}$ from the initial policy.
+It fits the coefficients $\alpha,\beta>0$ to data and proves nothing about the curves.
+It could not fit the proxy score, so we state no form for it.
+We prove only the calculus of the fitted forms.
+
+\begin{definition}[Fitted forms; Section 1]
+The \textbf{best-of-$n$ fit} is $R_{\mathrm{bon}}(d)=d\,(\alpha-\beta d)$.
+The \textbf{RL fit} is $R_{\mathrm{RL}}(d)=d\,(\alpha-\beta\ln d)$, with $R_{\mathrm{RL}}(0)=0$.
+The KL divergence of the best-of-$n$ policy from the initial policy is $\mathrm{KL}_{\mathrm{bon}}(n)=\ln n-\frac{n-1}{n}$, and its distance is $\sqrt{\mathrm{KL}_{\mathrm{bon}}(n)}$.
+\leans{RewardHacking.Scaling.bonGold,RewardHacking.Scaling.rlGold,RewardHacking.Scaling.klBon,RewardHacking.Scaling.bonDist}
+\end{definition}
+
+\begin{theorem}[The best-of-$n$ fit]\label{thm:bon}
+Let $\alpha,\beta>0$.
+The fit is a parabola with a unique maximizer.
+It rises strictly before the peak, falls strictly after it, tends to $-\infty$, and has slope $\alpha$ at the origin.
+A smaller $\beta$ gives a higher peak at a larger distance.
+\leans{RewardHacking.Scaling.bonGold_zero,RewardHacking.Scaling.bonGold_eq_peak_sub,RewardHacking.Scaling.bonGold_le_max,RewardHacking.Scaling.bonGold_eq_max_iff,RewardHacking.Scaling.bonGold_strictMonoOn,RewardHacking.Scaling.bonGold_strictAntiOn,RewardHacking.Scaling.bonGold_tendsto_atBot,RewardHacking.Scaling.hasDerivAt_bonGold_zero,RewardHacking.Scaling.bonMax_antitone_beta,RewardHacking.Scaling.bonPeak_antitone_beta}
+\end{theorem}
+
+\begin{theorem}[The RL fit]\label{thm:rl}
+Let $\alpha,\beta>0$.
+The fit has a unique maximizer on $d\ge0$, rises strictly before it, falls strictly after it, and tends to $-\infty$.
+\leans{RewardHacking.Scaling.rlGold_zero,RewardHacking.Scaling.rlPeak,RewardHacking.Scaling.rlPeak_pos,RewardHacking.Scaling.rlGold_peak,RewardHacking.Scaling.rlGold_eq,RewardHacking.Scaling.rlGold_le_max,RewardHacking.Scaling.rlGold_eq_max_iff,RewardHacking.Scaling.hasDerivAt_rlGold,RewardHacking.Scaling.rlGold_strictMonoOn,RewardHacking.Scaling.rlGold_strictAntiOn,RewardHacking.Scaling.rlGold_tendsto_atBot}
+\end{theorem}
+
+\begin{theorem}[The best-of-$n$ divergence]\label{thm:klbon}
+$\mathrm{KL}_{\mathrm{bon}}(1)=0$, it is nonnegative and strictly increasing for $n\ge1$, and it is unbounded.
+The best-of-$n$ gold fit therefore tends to $-\infty$ as $n$ grows.
+\leans{RewardHacking.Scaling.klBon_one,RewardHacking.Scaling.hasDerivAt_klBon,RewardHacking.Scaling.klBon_strictMonoOn,RewardHacking.Scaling.klBon_tendsto_atTop,RewardHacking.Scaling.klBon_nonneg,RewardHacking.Scaling.bonGold_bonDist_tendsto_atBot}
+\end{theorem}
+
+\begin{table}[h]
+\centering
+\caption{Peaks of the fits, as functions of $\alpha$ and $\beta$.}
+\begin{tabular}{lcc}
+\toprule
+ & peak location & peak value \\
+\midrule
+Best-of-$n$ & $\dfrac{\alpha}{2\beta}$ & $\dfrac{\alpha^2}{4\beta}$ \\[1.5ex]
+RL & $e^{\alpha/\beta-1}$ & $\beta\,e^{\alpha/\beta-1}$ \\
+\bottomrule
+\end{tabular}
+\label{tab:gao-peaks}
+\end{table}
+
+\Cref{tab:gao-peaks} gives the peaks.
+The gold score rises, peaks and falls.
+This is the shape that the paper calls overoptimization.
+
+\begin{table}[h]
+\centering
+\caption{Instances for \cref{sec:rh-gao}.}
+\begin{tabular}{lll}
+\toprule
+Fit and coefficients & Quantity & Value \\
+\midrule
+Best-of-$n$, $\alpha=2$, $\beta=1$ & score at $d=0,1,3$ & $0,\ 1,\ -3$ \\
+Best-of-$n$, $\beta=1$ against $\beta=2$ & peak value and location & $1\ge\tfrac12$ and $1\ge\tfrac12$ \\
+RL, $\alpha=\beta=1$ & score at $d=1$ and at $d=e^2$ & $1$ and $-e^2$ \\
+Best-of-$n$ divergence & $\mathrm{KL}_{\mathrm{bon}}(2)$ & $\ln2-\tfrac12>0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hypotheses we added and errors we found}\label{sec:rh-errors}
+
+Two printed statements are false as written.
+Each has a counterexample inside a finite MDP that meets every printed hypothesis.
+
+\begin{table}[h]
+\centering
+\caption{The two confirmed errors.}
+\begin{tabular}{p{0.2\textwidth}p{0.3\textwidth}p{0.4\textwidth}}
+\toprule
+Statement & Failure & Correction \\
+\midrule
+Skalse et al., Theorem 2 and Corollary 3 & fail for two policies, see Counterexample~\ref{cex:skalse2} & require that the occupancy vectors are not collinear \\
+Karwowski et al., Theorem 1 & fails for $\theta>\pi/2$, see Counterexample~\ref{cex:karwowski1} & restrict to $\theta\le\pi/2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\leans{RewardHacking.printed_theorem2_fails_in_mdp,RewardHacking.printed_corollary3_fails_in_mdp,RewardHacking.karwowski_theorem1_fails_in_mdp}
+
+We added or made explicit the following hypotheses.
+\begin{itemize}
+\item Skalse et al., Theorem 3: the dimension count is off by one for the printed convention.
+\item Karwowski et al., Proposition 1 needs an affine subspace.
+\item Karwowski et al., Proposition 2 projects onto the direction space and needs non-constant rewards.
+\item Karwowski et al., Proposition 3 needs $0\le\ip{t_0}{R}$.
+\item Karwowski et al., Proposition 4 needs $\alpha+\theta\le\pi$.
+\item Karwowski et al., Corollary 1 is stated over the normalized rewards, because the worst case over all plausible rewards is not finite.
+\item Zhuang and Hadfield-Menell need a nonempty set of mentioned attributes, and their proof of Theorem 2 is circular as printed.
+\item Laidlaw et al., Definition 4.2 needs the correlation requirement.
+\end{itemize}
+
+The claims we state and leave open are Open problem~\ref{op:skalse-lemma1}, Open problem~\ref{op:polytope}, Open problem~\ref{op:corollary1} and Open problem~\ref{op:zhuang2}.
+We therefore treat these four as open, and every theorem that depends on one of them names it as a hypothesis.

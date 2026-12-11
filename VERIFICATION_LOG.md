@@ -242,3 +242,10 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
 - Rendered pages 2, 30, 40, 50 viewed (diagram, tables, counterexample, closing). Pages not viewed:
   the others. Part writers viewed some of their own pages; not independently re-viewed.
 - Proof ideas were written from Lean docstrings; not checked against the Lean proofs. Writing-voice skill not run.
+
+## 2026-12-10: paper chapters rl-for-llm and reward-hacking
+
+- WHAT: `paper/chapters/rl-for-llm.tex` (10 pages) and `paper/chapters/reward-hacking.tex` (18 pages).
+- HOW: (1) `make chapter` for each: no errors, no undefined references, no Overfull boxes (log grepped). (2) Every cited Lean name (109 and 243) checked against the exact declaration with its enclosing namespace by a script that parses `namespace`/`end`: 0 inexact. (3) Every backticked name of `RLForLLM/STATUS.md` and `RewardHacking/STATUS.md` searched in the chapter. (4) Rendered pages viewed as images: rl pages 1, 3, 5, 7, 10; reward-hacking pages 4, 8, 13, 17. (5) grep for em dashes, `--`, and banned connectives: none.
+- RESULT: VERIFIED for the above. UNVERIFIED: the prose statements were checked against the Lean docstrings and statements, not re-derived; rendered pages not viewed beyond those listed; `make` of the whole document not yet re-run at this entry.
+- Not covered: Skalse Corollary 2 and Theorem 3, Karwowski Proposition 4 (local maximum) and Proposition 5 and Definitions 3 and 4, Laidlaw Lemma A.6, A.7 and Theorem A.5, Zhuang Propositions 1 to 5 (all marked not formalized or out of scope in STATUS; the chapters mention each).
