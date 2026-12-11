@@ -31,9 +31,9 @@ identity (Section 3). Definitions 2, 6 and 7 choose the map and the intervention
 **Interventions act on whole blocks.** A network intervention (`NetIntervention`) fixes some node
 blocks `ψ^ϕ_η` as a whole, and possibly the output. It never fixes the unused block `ψ^ϕ_⊥` or part
 of a block. Alternative Definition 1 of the paper (Appendix F.2) allows an intervention on any
-subset `ψ^ϕ ⊆ ψ^ϕ_int` of the latent variables, including `ψ^ϕ_⊥`. Our Definition 7 is therefore
-the block-only reading of Alternative Definition 1. Lemma 2 of the paper says its proof never
-intervenes on `ψ^ϕ_⊥`.
+subset `ψ^ϕ` of the latent variables `ψ^ϕ_int`, including `ψ^ϕ_⊥`. We call our Definition 7 the
+**block-only** reading of Alternative Definition 1. The paper's proof of Theorem 1 never
+intervenes on `ψ^ϕ_⊥` (its Lemma 2).
 
 ## Main declarations
 
@@ -155,19 +155,19 @@ def IsConstructiveAbstraction (A : Algorithm X Y Node Val) (N : Network X Y)
 
 /-- **Input-restricted `τ`-abstraction** (Section 3.2, Alternative Definition 1): Definition 1
 with both intervention sets restricted to the input-restricted interventions. Network interventions
-fix whole node blocks and the output only, never `ψ^ϕ_⊥` or part of a block. -/
+fix only whole node blocks and possibly the output, never `ψ^ϕ_⊥` or part of a block. -/
 def IsInputRestrictedTauAbstraction (A : Algorithm X Y Node Val) {N : Network X Y}
     (τ : DistributedMap N Val) (argmax : (Y → ℝ) → Y) : Prop :=
   τ.IsTauAbstractionOn argmax A (DistributedMap.algInputRestricted A) τ.netInputRestricted
 
-/-- **Definition 7 (input-restricted distributed abstraction)**, read through Alternative
-Definition 1 with interventions on whole blocks: some distributed abstraction map makes `A` an
-input-restricted `τ`-abstraction of `N`. This is the notion behind distributed alignment search.
+/-- **Definition 7 (input-restricted distributed abstraction)**, in the block-only form of
+Alternative Definition 1: some distributed abstraction map makes `A` an input-restricted
+`τ`-abstraction of `N`. This is the notion behind distributed alignment search.
 
-Network interventions fix whole node blocks `ψ^ϕ_η` and the output, and nothing else. Alternative
-Definition 1 as printed allows an intervention on any subset `ψ^ϕ ⊆ ψ^ϕ_int` of the latent
-variables, including the unused block `ψ^ϕ_⊥`. That literal reading is not formalized here, and
-Theorem 1 under it is open. -/
+Network interventions fix only whole node blocks `ψ^ϕ_η` and possibly the output. Alternative
+Definition 1 as printed allows an intervention on any subset `ψ^ϕ` of the latent variables
+`ψ^ϕ_int`, including the unused block `ψ^ϕ_⊥` and parts of node blocks. We do not formalize that
+reading. Theorem 1 under it is open. -/
 def IsInputRestrictedDistributedAbstraction (A : Algorithm X Y Node Val) (N : Network X Y)
     (argmax : (Y → ℝ) → Y) : Prop :=
   ∃ τ : DistributedMap N Val, IsInputRestrictedTauAbstraction A τ argmax

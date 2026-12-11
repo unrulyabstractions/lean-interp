@@ -7,15 +7,18 @@ import LeanInterp.NonLinearRepresentation.Lemma6
 
 **Theorem 1** of Sutter et al. says that, under Assumptions 1 to 5, any algorithm `A` is an
 input-restricted distributed abstraction of any network `N` (Definition 7). This file proves it as
-`theorem1`, using the construction of `Construction.lean`. Besides Assumptions 1 to 5 we use the
+`theorem1` for interventions on whole node blocks (see the scope paragraph below), using the
+construction of `Construction.lean`. Besides Assumptions 1 to 5 we use the
 four hypotheses listed in `Assumptions.lean`: `IsArgmax`, `ValueBound`, `LayersContinuous` and
 `Finite Y`.
 
-**Scope: interventions on whole blocks.** A network intervention here (`NetIntervention`) fixes
-whole node blocks `ψ^ϕ_η` and the output, and nothing else. Alternative Definition 1 of the paper
-allows an intervention on any subset `ψ^ϕ ⊆ ψ^ϕ_int` of the latent variables, including the unused
-block `ψ^ϕ_⊥` and parts of node blocks. So `theorem1` proves Theorem 1 for the block-only reading
-of Definition 7. The paper's literal Theorem 1, with interventions on any subset, is open (see
+**Scope: interventions on whole blocks.** The latent variables `ψ^ϕ_int` are the hidden neurons
+seen through the alignment map `ϕ`. They split into a block `ψ^ϕ_η` for each node `η` and an unused
+block `ψ^ϕ_⊥`. A network intervention here (`NetIntervention`) fixes some whole node blocks and
+possibly the output, and nothing else. We call this the **block-only** reading of Definition 7.
+Alternative Definition 1 of the paper allows an intervention on any subset `ψ^ϕ` of `ψ^ϕ_int`,
+including `ψ^ϕ_⊥` and parts of node blocks. So `theorem1` proves Theorem 1 for the block-only
+reading. The paper's literal Theorem 1, with interventions on any subset, is open (see
 `STATUS.md`).
 
 Continuity, finite `Y` and Assumption 3 enter only through `FreshRoom` (`freshRoom_of_continuous`).
@@ -279,12 +282,13 @@ neurons of `N` (Assumption 4), and let the network solve the task `T` that the a
 (Assumption 5). Let `argmax` return strict maximisers and let node values be bounded
 (`ValueBound`). Let there be at most one input, or room for fresh activations (`FreshRoom`). Then
 `A` is an input-restricted distributed abstraction of `N` (Definition 7), where network
-interventions fix only whole node blocks and the output. This form does not assume Assumption 3,
+interventions fix only whole node blocks and possibly the output. This form does not assume
+Assumption 3,
 continuity or finitely many classes.
 
 The paper's Alternative Definition 1 also allows interventions on any subset of the latent
-variables, including the unused block `ψ^ϕ_⊥`. This theorem does not cover them, and Theorem 1 in
-that literal form is open. -/
+variables, including the unused block `ψ^ϕ_⊥` and parts of node blocks. This theorem does not
+cover them. Theorem 1 in that literal form is open (see `STATUS.md`). -/
 theorem theorem1_of_freshRoom [Countable X] {argmax : (Y → ℝ) → Y} {T : X → Y}
     (hArg : IsArgmax argmax) (hInj : InputInjective N) (M : MatchableOrdering A N)
     (hT : SolvesTask N argmax T) (hA : A.Computes T) (hV : ValueBound Val)
@@ -306,11 +310,11 @@ nodes of `A` match neurons of `N` (Assumption 4), and let the network solve the 
 algorithm computes (Assumption 5). Let `argmax` return strict maximisers, let there be finitely
 many classes, let every layer be continuous (used in the paper's proof of Lemma 6), and let node
 values be bounded (`ValueBound`). Then `A` is an input-restricted distributed abstraction of `N`
-(Definition 7), where network interventions fix only whole node blocks and the output.
+(Definition 7), where network interventions fix only whole node blocks and possibly the output.
 
 The paper's Alternative Definition 1 also allows interventions on any subset of the latent
-variables, including the unused block `ψ^ϕ_⊥`. This theorem does not cover them, and Theorem 1 in
-that literal form is open. -/
+variables, including the unused block `ψ^ϕ_⊥` and parts of node blocks. This theorem does not
+cover them. Theorem 1 in that literal form is open (see `STATUS.md`). -/
 theorem theorem1 [Countable X] [Finite Y] {argmax : (Y → ℝ) → Y} {T : X → Y}
     (hArg : IsArgmax argmax) (hInj : InputInjective N) (hSurj : StrictOutputSurjective N)
     (M : MatchableOrdering A N) (hT : SolvesTask N argmax T) (hA : A.Computes T)

@@ -100,9 +100,9 @@ the proof). `Construction.lean`, `Invariants.lean` and `Lemma6.lean` hold the pr
   hidden states produced by interventions. Each step builds a partial inverse of a layer map on
   such states, citing that `f^{:ℓ}` is injective. Assumption 2 covers only the states of actual
   inputs. We close the gap by choosing fresh activations whose images in the last hidden layer
-  are new (`FreshSpec`). Then Assumption 2 is needed only at the last hidden layer. Theorem 1 holds with
-  Assumptions 1 to 5 as printed, plus continuity, finitely many classes, bounded node values and
-  `IsArgmax`, under the reading of Definition 7 below.
+  are new (`FreshSpec`). Then Assumption 2 is needed only at the last hidden layer. Theorem 1
+  holds with Assumptions 1 to 5 as printed, plus continuity, finitely many classes, bounded node
+  values and `IsArgmax`, under the reading of Definition 7 below.
 * **Figure 7 can loop forever** (`extractUnusedRep_diverges`). The extension it builds exists by a
   cardinality argument (`Cardinal.extend_function_of_lt`). The formal example is set in `ℝ`, a layer
   of width 1. Assumption 4 rules out width 1 at a layer that holds a node, since such a layer also

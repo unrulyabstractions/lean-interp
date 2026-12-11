@@ -18,11 +18,12 @@ a countable `D ⊆ ℝ`, an injective `ϕ`, and a start point in `ϕ(D) \ D` fro
 never leaves `ϕ(D)`: `D = {1, 2, 3, …}`, `ϕ(n) = n - 1`, start at `0`. The loop visits
 `0, 1, 2, 3, …`.
 
-The example lives in `ℝ`, a layer of width 1. Assumption 4 rules out width 1 at a layer that holds
-a node, since such a layer also keeps an unused neuron. The example lifts to `ℝ^d` along the
-diagonal: for `d = 2`, take `D = {(n, n) | n ≥ 1}`, `ϕ(n, n) = (n - 1, n - 1)` and start at
-`(0, 0)`. This map is injective on each coordinate, as Definition 8 asks. We argue the lift on paper
-and do not formalize it.
+The Lean theorem covers only `ℝ`, a layer of width 1. Assumption 4 (`MatchableOrdering`) puts each
+algorithm node in its own neuron and keeps a spare neuron in every hidden layer. So a layer that
+holds a node has width at least 2. We lift the example to `ℝ^d` along the diagonal. For `d = 2`,
+take `D = {(n, n) | n ≥ 1}`, `ϕ(n, n) = (n - 1, n - 1)` and start at `(0, 0)`. This map is
+injective on each coordinate, as the paper's Definition 8 asks of `ϕ`. We do not formalize this
+lift.
 
 The extension the proof needs still exists: a bijection that agrees with an injective map on a
 countable subset of an uncountable set always exists (`Cardinal.extend_function_of_lt`). Our proof

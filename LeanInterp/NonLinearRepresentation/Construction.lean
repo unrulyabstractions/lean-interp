@@ -51,8 +51,9 @@ input-restricted intervention. -/
 def Algorithm.reach (A : Algorithm X Y Node Val) : Set (Config X Val) :=
   {c | ∃ J ∈ DistributedMap.algInputRestricted A, c.2 = A.runNodes c.1 J}
 
-/-- **There are countably many reachable configurations** (Lemmas 3 and 4): countably many inputs
-and, with finitely many nodes, countably many input-restricted interventions. -/
+/-- **There are countably many reachable configurations** (Lemmas 4 and 5, through Lemma 3):
+countably many inputs and, with finitely many nodes, countably many input-restricted
+interventions. -/
 theorem Algorithm.reach_countable (A : Algorithm X Y Node Val) [Countable X] [Finite Node] :
     A.reach.Countable := by
   have hIR := (InputRestricted.countable A.state).to_subtype
