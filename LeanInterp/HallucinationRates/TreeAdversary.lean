@@ -16,8 +16,8 @@ the nodes on the path. A **ray** is such an infinite path. As in the paper, a no
 is complete, the generator names a string `z`. The adversary now chooses the child of `v_i` whose
 subtree does not contain `z`. From then on every shown string lies below that child, so `z` is
 not in the target language. If `z` lies in the block of a node on the path chosen so far, that
-block was already shown in full, so the generator named a string it had seen. The generator is wrong at the end of every
-stage, infinitely often.
+block was already shown in full, so the generator named a string it had seen. The generator is
+wrong at the end of every stage, infinitely often.
 
 ## Main declarations
 
