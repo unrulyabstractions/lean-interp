@@ -32,8 +32,8 @@ naturals, ordered as usual.
   (`mirror`). It has finite error and lower density `1/2` on every target, for every set `A`
   (`mirror_finiteError`, `mirror_lowerDensity`). So no collection of this shape is a witness, for
   upper or lower density, at any level (`finitePerturbations_not_witness`,
-  `candidate_not_witness`). The mirror names one string per example. It needs none of the
-  bursts of several strings that the docstring of `ConsistencyCostsBreadth` considered.
+  `candidate_not_witness`). The mirror names one string per example. It needs no bursts of
+  several unseen strings after each new example outside `A`.
 * **No collection identifiable in the limit is a witness** (`identifiable_not_witness`). Once
   the guess is right, the greedy generator answers inside the target
   (`identifier_finiteError`, `identifier_lowerDensity`).
@@ -330,7 +330,8 @@ theorem identifier_lowerDensity {guess : List ℕ → Set ℕ} {K : Set ℕ}
 
 /-- **No collection identifiable in the limit is a witness**, for upper or lower density, at any
 level. Remark, not formalized: Kalavasis, Mehrotra and Velegkas show that generation with exact
-breadth is possible exactly under Angluin's condition for identification. -/
+breadth is characterized by Angluin's condition for identification (abstract of arXiv
+2412.18530v1). -/
 theorem identifiable_not_witness {C : Set (Set ℕ)} (hC : IdentifiableInTheLimit C) (α : ℝ) :
     ¬ IsBreadthPriceWitness C id α ∧ ¬ IsLowerBreadthPriceWitness C id α := by
   obtain ⟨guess, hguess⟩ := hC

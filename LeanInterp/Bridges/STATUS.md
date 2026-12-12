@@ -926,7 +926,7 @@ Files `BreadthPriceGreedy.lean`, `BreadthPriceCap.lean`, `BreadthPrice.lean`. Or
 | Sanity: `{ℕ, evens}` is identifiable with two infinite nested members; the candidate contains `ℕ`, the powers of two and the powers of two with `3` | `sanity_identifiable_univ_evens`, `sanity_candidate` | same | sanity check |
 | Kleinberg and Wei, Theorem 2.5 (consistent upper density `c` for every `c < 1/2`, countable collections) and Theorem 2.6 (consistent lower density `1/8`) | `KleinbergWeiUpper`, `KleinbergWeiLower` | same | stated, cited (not proved here) |
 | Given those theorems, a countable upper witness has level exactly `1/2`, and a countable lower witness has level in `(1/8, 1/2]` | `countable_not_witness_of_kleinbergWei`, `countable_not_lowerWitness_of_kleinbergWei` | same | proved (conditional on the cited `Prop`s) |
-| The candidate is not identifiable in the limit when `A` is coinfinite (`ℕ` is the union of an increasing chain of members) | none | none | not formalized (remark only) |
+| The candidate is not identifiable in the limit when `A` is infinite and coinfinite (`ℕ` is the union of an increasing chain of members) | none | none | not formalized (remark only) |
 
 What remains open: a witness must have level at most `1/2` and must not be identifiable. For
 countable collections the question reduces to consistent generation: is upper density exactly
@@ -937,9 +937,11 @@ untouched. Other orders `rank` are not treated.
 Literature (read marks: [T] theorem statements read in the paper, [A] abstract only):
 Kleinberg and Wei, *Density Measures for Language Generation*, arXiv 2504.14370 [T: Defs. of
 density, Thms. 2.5, 2.6, Sec. 2.3]; Kalavasis, Mehrotra and Velegkas, *Characterizations of
-Language Generation With Breadth*, arXiv 2412.18530 [A]; Charikar and Pabbaraju, *Exploring
+Language Generation With Breadth*, arXiv 2412.18530 [A, v1: exact breadth is characterized by
+Angluin's condition]; Charikar and Pabbaraju, *Exploring
 Facets of Language Generation in the Limit*, arXiv 2411.15364 [A]; Kalavasis, Mehrotra and
 Velegkas, *On the Limits of Language Generation: Trade-Offs Between Hallucination and Mode
 Collapse*, arXiv 2411.09642 [A, search summary only]; Kleinberg and Mullainathan, *Language
-Generation in the Limit* (the model, already formalized in `HallucinationRates`). In what we read, none
-of them poses or answers the breadth-price question as stated here.
+Generation in the Limit* (the model, already formalized in `HallucinationRates`). In the parts we read, none
+of them poses or answers the breadth-price question as stated here; we did not read the full
+texts of the abstract-only items.

@@ -407,7 +407,8 @@ The order on strings is any rank function into $\mathbb N$, as in Definition 2.3
 Is there a witness?
 The same question stands for lower density.
 The collection of \cref{thm:hr-1-4} is not a witness, because no generator has positive breadth there.
-The natural candidate, $\mathbb N$ together with every set of powers of two plus finitely many other numbers, is not a witness either (\cref{sec:hr-breadth-price}).
+For the usual order of $\mathbb N$, the natural candidate is not a witness either (\cref{sec:hr-breadth-price}).
+This candidate consists of $\mathbb N$ and every set $A\cup F$, with $A$ the powers of two and $F$ finite.
 \lean{Bridges.ConsistencyHomogenization.IsBreadthPriceWitness}
 \lean{Bridges.ConsistencyHomogenization.ConsistencyCostsBreadth}
 \lean{Bridges.ConsistencyHomogenization.ConsistencyCostsLowerBreadth}
@@ -494,7 +495,7 @@ If one generator has finite error and lower density $\tfrac12$ on a collection, 
 \lean{Bridges.BreadthPrice.lowerWitness_le_half}
 \lean{Bridges.BreadthPrice.not_witness_of_half}
 \end{corollary}
-A collection without infinite members has no witness, since every generator then has every breadth.
+A collection without infinite members is not a witness, since every generator then has every breadth.
 
 \paragraph{The candidate.}
 For a set $A\subseteq\mathbb N$, let $\mathcal C_A$ consist of $\mathbb N$ and every set $A\cup F$ with $F$ finite.
@@ -517,8 +518,8 @@ On the target $A\cup F$ the mirror errs only right after an example of $F$ outsi
 Each class is an initial piece of itself, so \cref{lem:hr-half-count} applies to each class with $t_0=0$.
 On $\mathbb N$ this gives $n\le 2c+2$, and on $A\cup F$ it gives $n\le 2c+1+|F|$.
 \end{proof}
-The mirror needs none of the bursts of \cref{op:hr-breadth-price}.
-One answer per example suffices.
+The mirror names exactly one string per example.
+It needs no bursts of several unseen strings after each new example outside $A$.
 The candidate contains $\mathbb N$, the powers of two, and the powers of two with $3$ added, so the theorem concerns real targets.
 \lean{Bridges.BreadthPrice.sanity_candidate}
 
@@ -537,8 +538,8 @@ So no collection identifiable in the limit is a witness, at any level.
 Once the guess settles at step $N$, the target's first $n$ strings are an initial piece of the guess, and \cref{lem:hr-half-count} gives $n\le 2c+N+1$.
 The collection $\{\mathbb N,\text{evens}\}$ is identifiable, with two infinite members, one strictly inside the other.
 \lean{Bridges.BreadthPrice.sanity_identifiable_univ_evens}
-Kalavasis, Mehrotra and Velegkas show that generation with exact breadth is possible exactly for the collections that meet Angluin's condition for identification.
-The candidate $\mathcal C_A$ is not identifiable when $A$ is coinfinite, since $\mathbb N$ is the union of an increasing chain of its members, so \cref{thm:hr-candidate} reaches past \cref{thm:hr-identifiable}.
+Kalavasis, Mehrotra and Velegkas show that generation with exact breadth is characterized by Angluin's condition for identification.
+The candidate $\mathcal C_A$ is not identifiable when $A$ is infinite and coinfinite, since $\mathbb N$ is the union of an increasing chain of its members, so \cref{thm:hr-candidate} reaches past \cref{thm:hr-identifiable}.
 We do not formalize this non-identifiability.
 
 \paragraph{Countable collections.}

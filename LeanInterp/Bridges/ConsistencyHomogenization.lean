@@ -434,11 +434,11 @@ naturals witnesses a breadth price at a positive level.
 
 Status: **stated, open.** Theorem 1.4's collection is not a witness
 (`not_isBreadthPriceWitness_supersetsOfPowers`): there no generator has breadth at all. A witness
-needs a collection where hallucinations buy breadth. The natural candidate, `ℕ` together with
-every set `A ∪ F` for `A` the powers of two and `F` finite, is not a witness either
-(`BreadthPrice.candidate_not_witness` in `BreadthPrice.lean`). That file also shows that for the
-order `rank = id` every witness has level at most `1/2`, is not identifiable in the limit, and,
-given Kleinberg and Wei's Theorem 2.5, has level exactly `1/2` if it is countable. -/
+needs a collection where hallucinations buy breadth. For the order `rank = id`, the natural
+candidate, `ℕ` together with every set `A ∪ F` for `A` the powers of two and `F` finite, is not
+a witness either (`BreadthPrice.candidate_not_witness` in `BreadthPrice.lean`). That file also
+shows that for this order every witness has level at most `1/2`, is not identifiable in the
+limit, and, given Kleinberg and Wei's Theorem 2.5, has level exactly `1/2` if it is countable. -/
 def ConsistencyCostsBreadth : Prop :=
   ∃ (C : Set (Set ℕ)) (rank : ℕ → ℕ) (α : ℝ), 0 < α ∧ IsBreadthPriceWitness C rank α
 
