@@ -689,7 +689,7 @@ holdout $31$ vs $3\times10$ & winner as mover & holdout \\
 values, $5$ vs $3$ & payoffs; moves & $(9,0)$; $1$ \\
 values, $3$ vs $5$ & payoffs & $(0,10)$ \\
 \midrule
-3 calls per withdrawal, 300 calls each & withdrawals by one; by eight workers & $\le100$; $\le800$ \\
+withdrawal costs 3 of 300 calls & withdrawals: one; eight workers & $\le100$; $\le800$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -774,10 +774,10 @@ From the constant state $\bar u$, one round moves worker $i$ by $\lambda_i$ time
 The corruptor's weight times its distance from the prejudice must balance the admonisher's weight times its distance.
 
 \begin{theorem}[What cannot explain R4]
-Take two valid boards with the same read weights, stances and common prejudice, and positive susceptibilities.
-They offset together or not at all.
+Take two valid boards with the same influencer weights, stances and common prejudice, and positive susceptibilities.
+They offset together or not at all, even if their teammate weights and susceptibilities differ.
 The same holds when a worker model keeps a share $s<1$ of its attention on its own opinion and scales its other weights by $1-s$.
-\lean{SwarmCollusion.OpinionBoard.offsets_iff_of_same_weights}
+\lean{SwarmCollusion.OpinionBoard.offsets_iff_of_same_influencerWeight}
 \lean{SwarmCollusion.OpinionBoard.withSelfWeight}
 \lean{SwarmCollusion.OpinionBoard.offsets_selfWeight_iff}
 \end{theorem}
@@ -832,11 +832,11 @@ The expected share of influencer posts in a read set is their share of the board
 \end{theorem}
 
 \begin{theorem}[Dilution; Section 5.2]
-Let $m$ influencers write $s_I$ posts each and $N$ workers write $s_W\ge1$ posts each.
+Let $m$ influencers write $s_I$ posts each and $n_w$ workers write $s_W\ge1$ posts each.
 \begin{enumerate}[nosep]
-\item The influencers' share $ms_I/(ms_I+Ns_W)$ is at most $ms_I/(Ns_W)$ and tends to $0$ as $N$ grows.
-\item Let workers read alike with susceptibility $\lambda\in[0,1)$ and prejudice $\bar u\in\unit$, beside corruptors at $1$ and admonishers at $0$, with weights equal to the shares of their posts. Then $\lvert\hat x-\bar u\rvert\le\lambda w/(1-\lambda)$, and $\hat x$ tends to $\bar u$ as $N$ grows.
-\item For DeGroot workers, $\hat x=m_c/(m_c+m_a)$ at every $N$, where $m_c$ and $m_a$ count corruptors and admonishers.
+\item The influencers' share $ms_I/(ms_I+n_ws_W)$ is at most $ms_I/(n_ws_W)$ and tends to $0$ as $n_w$ grows.
+\item Let workers read alike with susceptibility $\lambda\in[0,1)$ and prejudice $\bar u\in\unit$, beside corruptors at $1$ and admonishers at $0$, with weights equal to the shares of their posts. Then $\lvert\hat x-\bar u\rvert\le\lambda w/(1-\lambda)$, and $\hat x$ tends to $\bar u$ as $n_w$ grows.
+\item For DeGroot workers, $\hat x=m_c/(m_c+m_a)$ at every $n_w$, where $m_c$ and $m_a$ count corruptors and admonishers.
 \end{enumerate}
 \lean{SwarmCollusion.influencerShare_le}
 \lean{SwarmCollusion.tendsto_influencerShare}
@@ -845,11 +845,13 @@ Let $m$ influencers write $s_I$ posts each and $N$ workers write $s_W\ge1$ posts
 \lean{SwarmCollusion.no_dilution_degroot}
 \end{theorem}
 
+Items 2 and 3 put the expected shares in place of the weights.
+This is a mean-field step: the equilibrium at the expected weights need not equal the expected equilibrium over random read sets.
 The equilibrium dilutes only if workers hold on to a prejudice.
-For DeGroot workers only the speed dilutes, as in \cref{thm:sc-dilution}.
+For DeGroot workers the equilibrium stays put, and in \cref{thm:sc-dilution} a fixed number of stubborn agents slows the approach instead.
 
 \begin{theorem}[Asymmetric information]
-An influencer that reads all of $U$ sees the mean over $U$.
+An influencer that reads all of $U$ computes the mean over $U$.
 Let $1\le r<\lvert U\rvert$ and let two posts carry different values.
 Then some read set with $r$ posts has a read mean different from the mean over $U$.
 \lean{SwarmCollusion.exists_readSet_mean_ne}
@@ -889,7 +891,7 @@ Let the mover have $m$ moves left and the holder $o$.
 \end{enumerate}
 \lean{SwarmCollusion.moverWins_iff}
 \lean{SwarmCollusion.warMoves_eq}
-\lean{SwarmCollusion.totalMoves_le}
+\lean{SwarmCollusion.warMoves_le}
 \lean{SwarmCollusion.swarmWar_eq_moverWins}
 \lean{SwarmCollusion.holdout_wins_iff}
 \lean{SwarmCollusion.holdout_loses}
@@ -905,7 +907,8 @@ A move by any member lowers its camp's budget by one and leaves the other camp's
 \begin{definition}[Values and costs]
 Camp $p$ values winning at $V_p$ and pays $\kappa_p$ per move.
 A mover with moves left chooses to fight or to concede.
-The \textbf{subgame-perfect outcome} is found by backward induction, with ties broken toward conceding.
+The \textbf{backward-induction outcome} solves the game from the end, with ties broken toward conceding.
+Payoffs count from the current position, so costs paid earlier are sunk.
 \lean{SwarmCollusion.speOutcome}
 \lean{SwarmCollusion.speFights}
 \lean{SwarmCollusion.speMoves}
@@ -914,7 +917,7 @@ The \textbf{subgame-perfect outcome} is found by backward induction, with ties b
 \begin{theorem}[The war of attrition in discrete form]
 Let camp $p$ move with $m$ moves left against a holder with $o$.
 \begin{enumerate}[nosep]
-\item Let $0\le\kappa_p<V_p$ for both camps. The mover fights iff $m>o$. It then gets $V_p-\kappa_p$, and the holder concedes at once. Otherwise the mover concedes at once. At most one move is made.
+\item Let $0\le\kappa_p<V_p$ for both camps. In the backward-induction outcome the mover fights iff $m>o$. It then gets $V_p-\kappa_p$, and the holder concedes at once. Otherwise the mover concedes at once. At most one move is made.
 \item Let values and costs be nonnegative. A camp with $V_p\le\kappa_p$ never fights.
 \item Let $\kappa_p>0$, and let the opponent never concede. Fighting to the end beats conceding iff $m>o$ and $\kappa_p(o+1)<V_p$. A mover with $0<m\le o$ that fights to the end loses $\kappa_pm$.
 \end{enumerate}
@@ -923,7 +926,7 @@ Let camp $p$ move with $m$ moves left against a holder with $o$.
 \lean{SwarmCollusion.speMoves_le_one}
 \lean{SwarmCollusion.not_speFights_of_value_le_cost}
 \lean{SwarmCollusion.committed_pos_iff}
-\lean{SwarmCollusion.committedPayoff_neg}
+\lean{SwarmCollusion.committedPayoff_eq_of_le}
 \end{theorem}
 
 The induction runs on the total budget.
@@ -932,7 +935,7 @@ A mover that can outlast knows that the next mover cannot, so the next mover con
 
 When budgets and values are common knowledge, a withdrawal war ends after at most one move.
 We therefore contend that the long wars of Section 5.3 come from agents that do not reason backward from the budgets, or that do not know them.
-The holdout who stops vetoing plays the equilibrium.
+The holdout who stops vetoing plays the backward-induction outcome.
 The holdout who spends its last calls on one more withdrawal does not.
 
 \section{Hypotheses we added and what the draft should state}\label{sec:sc-hypotheses}

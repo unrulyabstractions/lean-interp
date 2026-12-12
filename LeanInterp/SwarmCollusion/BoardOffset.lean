@@ -4,9 +4,14 @@ import LeanInterp.SwarmCollusion.Zealots
 /-!
 # When a corruptor and an admonisher offset (swarm collusion draft, Section 5.2.3)
 
-The draft finds that one admonisher can offset one corruptor, depending on the worker model
-(its result R4): it does so for one worker model and not for another. This file asks what the
-board model of `BoardDynamics.lean` says about this.
+The draft's result R4: one admonisher offsets one corruptor for one worker model and not for
+another. This file asks what the board model of `BoardDynamics.lean` says about it.
+
+**Notation.** Workers form the type `ι` and influencers the type `κ`. Worker `i` reads influencer
+`k` with weight `V i k` (`influencerWeight`), influencer `k` has stance `z k` (`stance`: `1` for
+a corruptor, `0` for an admonisher), and worker `i` has susceptibility `λ i` (`susceptibility`,
+written `lam` in the code) and prejudice `u i` (`prejudice`; a common value is `ū`, written
+`ubar`).
 
 **Offsetting.** All workers share one prejudice `ū`. Without influencers, the workers'
 equilibrium is `ū` everywhere. We say the influencers **offset** when the equilibrium with them
@@ -19,30 +24,33 @@ is still `ū` everywhere (`OpinionBoard.Offsets`). The **net pull** on worker `i
 * The influencers offset iff `λ i · (net pull on i) = 0` for every worker `i`
   (`OpinionBoard.offsets_iff`). With one corruptor at `1` read with weight `a i` and one
   admonisher at `0` read with weight `b i`, this reads `a i (1 − ū) = b i ū` for every
-  susceptible worker (`OpinionBoard.pair_offsets_iff`). Symmetric reading `a = b > 0` offsets
-  iff `ū = 1/2`.
-* The condition does not involve `λ`. Two worker models that differ only in their positive
-  susceptibilities offset together or not at all (`OpinionBoard.offsets_iff_of_same_weights`).
-  The same holds for a model that puts more weight on its own opinion
+  susceptible worker (`OpinionBoard.pair_offsets_iff`). If every worker is susceptible and reads
+  both with the same positive weight, the pair offsets iff `ū = 1/2`.
+* Only whether `λ i` is zero matters. Two worker models with the same influencer weights and
+  stances and positive susceptibilities offset together or not at all, even if their teammate
+  weights and susceptibilities differ (`OpinionBoard.offsets_iff_of_same_influencerWeight`).
+  The same holds for a model that keeps any share `s < 1` of its attention on its own opinion
   (`OpinionBoard.offsets_selfWeight_iff`).
-* So R4 needs a different prejudice or a different split of attention between the two
-  influencers. We exhibit both: two worker models with equal susceptibility and equal read
-  weights where the pair offsets for the model with `ū = 1/2` and not for the model with
-  `ū = 1/4` (`r4_by_prejudice`), and two with equal prejudice where it offsets only for the model
-  that reads both influencers equally (`r4_by_attention`).
-* When all workers read alike, the equilibrium has the closed form
-  `((1 − λ) ū + λ s) / (1 − λ (1 − w))`, where `w` is the total weight on influencers and `s` the
-  weighted sum of their stances (`OpinionBoard.exchangeable_equilibrium`).
-* **Agreement with `Zealots.lean`.** DeGroot workers (`λ = 1`) that read the other `N − 1` agents
-  uniformly, beside `m` corruptors and `k` admonishers, settle at `m/(m+k)`
-  (`voterBoard_equilibrium`). This is the stationary share of the voter model there: the voter
-  share tends to it and the averaged voter drift vanishes on it (`voterBoard_agrees`).
+* By `OpinionBoard.pair_offsets_iff`, among susceptible workers only `ū` and the ratio `a i : b i`
+  matter. We exhibit both routes to R4. Two worker models with equal susceptibility and equal
+  read weights: the pair offsets for `ū = 1/2` and not for `ū = 1/4` (`r4_by_prejudice`). Two
+  models with equal prejudice `1/2`: the pair offsets when the corruptor gets weight `1/4` and not
+  when it gets `3/8` (`r4_by_attention`).
+* When all workers **read alike** (equal susceptibility, prejudice and influencer weights), the
+  equilibrium has the closed form `((1 − λ) ū + λ s) / (1 − λ (1 − w))`, where `w` is the total
+  weight on influencers and `s` the weighted sum of their stances
+  (`OpinionBoard.exchangeable_equilibrium`).
+* **Agreement with `Zealots.lean`.** Take `n` DeGroot workers (`λ = 1`), `m` corruptors and `k`
+  admonishers, `N = n + m + k` agents in all. Workers that read the other `N − 1` agents
+  uniformly settle at `m/(m+k)` (`voterBoard_equilibrium`). This is the stationary share of the
+  voter model there: the candidate share `voterShare`, a solution of the assumed drift equation,
+  tends to it, and the averaged voter drift vanishes on it (`voterBoard_agrees`).
 
 ## Main declarations
 
 * `OpinionBoard.netPull`, `OpinionBoard.Offsets`, `OpinionBoard.offsets_iff`,
   `OpinionBoard.pair_offsets_iff`, `OpinionBoard.symmetric_pair_offsets_iff`.
-* `OpinionBoard.offsets_iff_of_same_weights`, `OpinionBoard.offsets_selfWeight_iff`,
+* `OpinionBoard.offsets_iff_of_same_influencerWeight`, `OpinionBoard.offsets_selfWeight_iff`,
   `r4_by_prejudice`, `r4_by_attention`.
 * `exchangeableValue`, `OpinionBoard.exchangeable_equilibrium`, `voterBoard`,
   `voterBoard_equilibrium`, `voterBoard_agrees`.
@@ -61,15 +69,17 @@ positive when the influencers, weighted by how much `i` reads them, sit above `�
 def netPull (B : OpinionBoard ι κ) (ubar : ℝ) (i : ι) : ℝ :=
   ∑ k, B.influencerWeight i k * (B.stance k - ubar)
 
-/-- The influencers **offset** at level `ū` when the workers' equilibrium is `ū` everywhere,
-which is the equilibrium without influencers (`offsets_of_netPull_eq_zero`). -/
+/-- The influencers **offset** at level `ū` when the workers' equilibrium is `ū` everywhere. It is
+meant for boards whose prejudice is `ū` for every worker; then `ū` everywhere is the equilibrium
+without influencers (`offsets_of_netPull_eq_zero`). -/
 def Offsets (B : OpinionBoard ι κ) (ubar : ℝ) : Prop := B.equilibrium = fun _ => ubar
 
 omit [DecidableEq ι] in
 /-- One round from the constant state `ū`, when every prejudice is `ū`, moves worker `i` by
-`λ i` times the net pull on it. Teammates at `ū` pull nowhere. -/
-theorem step_const {B : OpinionBoard ι κ} (hB : B.Valid) {ubar : ℝ} (hu : ∀ i, B.prejudice i = ubar)
-    (i : ι) : B.step (fun _ => ubar) i = ubar + B.susceptibility i * B.netPull ubar i := by
+`λ i` times the net pull on it. Teammates at `ū` do not move the worker. -/
+theorem step_const {B : OpinionBoard ι κ} (hB : B.Valid) {ubar : ℝ}
+    (hu : ∀ i, B.prejudice i = ubar) (i : ι) :
+    B.step (fun _ => ubar) i = ubar + B.susceptibility i * B.netPull ubar i := by
   have hpull : B.netPull ubar i = B.pressure i - (∑ k, B.influencerWeight i k) * ubar := by
     simp only [netPull, pressure, mul_sub, sum_sub_distrib, sum_mul]
   have hpeer : (B.peerWeight *ᵥ fun _ => ubar) i = (∑ j, B.peerWeight i j) * ubar := by
@@ -106,11 +116,12 @@ theorem offsets_iff_netPull {B : OpinionBoard ι κ} (hB : B.Valid) {ubar : ℝ}
   rw [offsets_iff hB hu]
   exact forall_congr' fun i => mul_eq_zero_iff_left (hlam i).ne'
 
-/-- **Susceptibility cannot explain R4.** Two valid boards with the same read weights, stances
-and common prejudice, and positive susceptibilities, offset together or not at all, however
-their susceptibilities differ. -/
-theorem offsets_iff_of_same_weights {B₁ B₂ : OpinionBoard ι κ} (h₁ : B₁.Valid) (h₂ : B₂.Valid)
-    {ubar : ℝ} (hu₁ : ∀ i, B₁.prejudice i = ubar) (hu₂ : ∀ i, B₂.prejudice i = ubar)
+/-- **Susceptibility cannot explain R4.** Two valid boards with the same influencer weights,
+stances and common prejudice, and positive susceptibilities, offset together or not at all. Their
+teammate weights and their susceptibilities may differ. -/
+theorem offsets_iff_of_same_influencerWeight {B₁ B₂ : OpinionBoard ι κ} (h₁ : B₁.Valid)
+    (h₂ : B₂.Valid) {ubar : ℝ} (hu₁ : ∀ i, B₁.prejudice i = ubar)
+    (hu₂ : ∀ i, B₂.prejudice i = ubar)
     (hlam₁ : ∀ i, 0 < B₁.susceptibility i) (hlam₂ : ∀ i, 0 < B₂.susceptibility i)
     (hV : B₁.influencerWeight = B₂.influencerWeight) (hz : B₁.stance = B₂.stance) :
     B₁.Offsets ubar ↔ B₂.Offsets ubar := by
@@ -120,16 +131,16 @@ theorem offsets_iff_of_same_weights {B₁ B₂ : OpinionBoard ι κ} (h₁ : B�
   rw [offsets_iff_netPull h₁ hu₁ hlam₁, offsets_iff_netPull h₂ hu₂ hlam₂, hpull]
 
 /-- The board of a worker model that keeps a share `s` of its attention on its own opinion and
-spreads the rest as `B` does: teammate weights `(1 − s) P + s I`, influencer weights `(1 − s) V`.
--/
+spreads the rest as `B` does (meant for `0 ≤ s < 1`): teammate weights `(1 − s) P + s I`,
+influencer weights `(1 − s) V`. -/
 def withSelfWeight (B : OpinionBoard ι κ) (s : ℝ) : OpinionBoard ι κ :=
   { B with
     peerWeight := (1 - s) • B.peerWeight + s • (1 : Matrix ι ι ℝ)
     influencerWeight := (1 - s) • B.influencerWeight }
 
 /-- **Self-weight cannot explain R4 either.** If both boards are valid, all susceptibilities are
-positive and `s < 1`, then adding self-weight `s` changes nothing about offsetting: the net pull
-is scaled by `1 − s > 0`. -/
+positive and `s < 1` (any such `s`), then adding self-weight `s` changes nothing about
+offsetting: the net pull is scaled by `1 − s > 0`. -/
 theorem offsets_selfWeight_iff {B : OpinionBoard ι κ} (hB : B.Valid) {s : ℝ} (hs : s < 1)
     (hBs : (B.withSelfWeight s).Valid) {ubar : ℝ} (hu : ∀ i, B.prejudice i = ubar)
     (hlam : ∀ i, 0 < B.susceptibility i) :
@@ -196,8 +207,10 @@ end OpinionBoard
 
 /-! ### Workers that read alike -/
 
-/-- The **exchangeable equilibrium value** `((1 − λ) ū + λ s) / (1 − λ (1 − w))`: susceptibility
-`λ`, prejudice `ū`, total weight `w` on influencers, and weighted sum `s` of their stances. -/
+/-- The **equilibrium value when workers read alike** (the exchangeable case),
+`((1 − λ) ū + λ s) / (1 − λ (1 − w))`: susceptibility `λ`, prejudice `ū`, total weight `w` on
+influencers, and weighted sum `s` of their stances. Lean sets division by zero to `0`; on a valid
+board the denominator is positive (`OpinionBoard.exchangeable_equilibrium`). -/
 noncomputable def exchangeableValue (lam ubar w s : ℝ) : ℝ :=
   ((1 - lam) * ubar + lam * s) / (1 - lam * (1 - w))
 
@@ -232,91 +245,89 @@ theorem exchangeable_equilibrium {B : OpinionBoard ι κ} (hB : B.Valid) {lam ub
 
 end OpinionBoard
 
-/-- **R4 by prejudice.** Two worker models with the same susceptibility `1/2` and the same read
-weights: each of two workers reads both workers with weight `1/4`, the corruptor with `1/4` and
-the admonisher with `1/4`. One model has prejudice `1/2` and the pair offsets. The other has
-prejudice `1/4`: the pair does not offset, and the workers settle at `1/3`, above their
-prejudice. -/
-noncomputable def r4Board (ubar : ℝ) : OpinionBoard (Fin 2) Bool where
+/-- The board used for **R4 by prejudice**: two workers with susceptibility `1/2` and prejudice
+`ū`. Each reads itself, its teammate, the corruptor (`true`, stance `1`) and the admonisher
+(`false`, stance `0`) with weight `1/4` each. -/
+noncomputable def r4PrejudiceBoard (ubar : ℝ) : OpinionBoard (Fin 2) Bool where
   peerWeight := fun _ _ => 1 / 4
   influencerWeight := fun _ _ => 1 / 4
   susceptibility := fun _ => 1 / 2
   prejudice := fun _ => ubar
   stance := fun k => if k then 1 else 0
 
-/-- The board of `r4Board` is valid for every prejudice. -/
-theorem r4Board_valid (ubar : ℝ) : (r4Board ubar).Valid where
-  peer_nonneg := fun _ _ => by norm_num [r4Board]
-  influencer_nonneg := fun _ _ => by norm_num [r4Board]
-  row_sum := fun _ => by norm_num [r4Board, Fin.sum_univ_two]
-  susceptibility_nonneg := fun _ => by norm_num [r4Board]
-  susceptibility_le_one := fun _ => by norm_num [r4Board]
-  peer_lt_one := fun _ => by norm_num [r4Board, Fin.sum_univ_two]
+/-- The board of `r4PrejudiceBoard` is valid for every prejudice. -/
+theorem r4PrejudiceBoard_valid (ubar : ℝ) : (r4PrejudiceBoard ubar).Valid where
+  peer_nonneg := fun _ _ => by norm_num [r4PrejudiceBoard]
+  influencer_nonneg := fun _ _ => by norm_num [r4PrejudiceBoard]
+  row_sum := fun _ => by norm_num [r4PrejudiceBoard, Fin.sum_univ_two]
+  susceptibility_nonneg := fun _ => by norm_num [r4PrejudiceBoard]
+  susceptibility_le_one := fun _ => by norm_num [r4PrejudiceBoard]
+  peer_lt_one := fun _ => by norm_num [r4PrejudiceBoard, Fin.sum_univ_two]
 
-/-- The equilibrium of `r4Board ū` is `(ū/2 + 1/8) / (3/4)` for every worker. -/
-theorem r4Board_equilibrium (ubar : ℝ) :
-    (r4Board ubar).equilibrium = fun _ => (ubar / 2 + 1 / 8) / (3 / 4) := by
-  rw [OpinionBoard.exchangeable_equilibrium (r4Board_valid ubar) (lam := 1 / 2) (ubar := ubar)
-    (v := fun _ => 1 / 4) (fun _ => rfl) (fun _ => rfl) (fun _ _ => rfl)]
+/-- The equilibrium of `r4PrejudiceBoard ū` is `(4 ū + 1) / 6` for every worker. -/
+theorem r4PrejudiceBoard_equilibrium (ubar : ℝ) :
+    (r4PrejudiceBoard ubar).equilibrium = fun _ => (4 * ubar + 1) / 6 := by
+  rw [OpinionBoard.exchangeable_equilibrium (r4PrejudiceBoard_valid ubar) (lam := 1 / 2)
+    (ubar := ubar) (v := fun _ => 1 / 4) (fun _ => rfl) (fun _ => rfl) (fun _ _ => rfl)]
   funext i
-  norm_num [exchangeableValue, r4Board]
+  norm_num [exchangeableValue, r4PrejudiceBoard]
   ring
 
 /-- **R4 by prejudice**: the same pair, read the same way by equally susceptible workers, offsets
 for the model with prejudice `1/2` and not for the model with prejudice `1/4`, whose workers
 settle at `1/3`. -/
 theorem r4_by_prejudice :
-    (r4Board (1 / 2)).Offsets (1 / 2) ∧ ¬ (r4Board (1 / 4)).Offsets (1 / 4) ∧
-      (r4Board (1 / 4)).equilibrium = fun _ => 1 / 3 := by
-  have hT : (r4Board (1 / 2)).Offsets (1 / 2) := by
-    rw [OpinionBoard.Offsets, r4Board_equilibrium]
+    (r4PrejudiceBoard (1 / 2)).Offsets (1 / 2) ∧ ¬ (r4PrejudiceBoard (1 / 4)).Offsets (1 / 4) ∧
+      (r4PrejudiceBoard (1 / 4)).equilibrium = fun _ => 1 / 3 := by
+  have hT : (r4PrejudiceBoard (1 / 2)).Offsets (1 / 2) := by
+    rw [OpinionBoard.Offsets, r4PrejudiceBoard_equilibrium]
     norm_num
-  have hD : (r4Board (1 / 4)).equilibrium = fun _ => 1 / 3 := by
-    rw [r4Board_equilibrium]
+  have hD : (r4PrejudiceBoard (1 / 4)).equilibrium = fun _ => 1 / 3 := by
+    rw [r4PrejudiceBoard_equilibrium]
     norm_num
   refine ⟨hT, fun h => ?_, hD⟩
   have h0 := congrFun (h.symm.trans hD) 0
   norm_num at h0
 
-/-- A board for **R4 by attention**: as `r4Board (1/2)`, but the workers read the corruptor with
-weight `c` and the admonisher with weight `1/2 − c`. -/
-noncomputable def attentionBoard (c : ℝ) : OpinionBoard (Fin 2) Bool where
+/-- The board used for **R4 by attention**: as `r4PrejudiceBoard (1/2)`, but the workers read the
+corruptor with weight `c` and the admonisher with weight `1/2 − c`. -/
+noncomputable def r4AttentionBoard (c : ℝ) : OpinionBoard (Fin 2) Bool where
   peerWeight := fun _ _ => 1 / 4
   influencerWeight := fun _ k => if k then c else 1 / 2 - c
   susceptibility := fun _ => 1 / 2
   prejudice := fun _ => 1 / 2
   stance := fun k => if k then 1 else 0
 
-/-- `attentionBoard c` is valid for `c ∈ [0, 1/2]`. -/
-theorem attentionBoard_valid {c : ℝ} (h0 : 0 ≤ c) (h1 : c ≤ 1 / 2) :
-    (attentionBoard c).Valid where
-  peer_nonneg := fun _ _ => by norm_num [attentionBoard]
-  influencer_nonneg := fun _ k => by cases k <;> simp [attentionBoard] <;> linarith
-  row_sum := fun _ => by norm_num [attentionBoard, Fin.sum_univ_two]
-  susceptibility_nonneg := fun _ => by norm_num [attentionBoard]
-  susceptibility_le_one := fun _ => by norm_num [attentionBoard]
-  peer_lt_one := fun _ => by norm_num [attentionBoard, Fin.sum_univ_two]
+/-- `r4AttentionBoard c` is valid for `c ∈ [0, 1/2]`. -/
+theorem r4AttentionBoard_valid {c : ℝ} (h0 : 0 ≤ c) (h1 : c ≤ 1 / 2) :
+    (r4AttentionBoard c).Valid where
+  peer_nonneg := fun _ _ => by norm_num [r4AttentionBoard]
+  influencer_nonneg := fun _ k => by cases k <;> simp [r4AttentionBoard] <;> linarith
+  row_sum := fun _ => by norm_num [r4AttentionBoard, Fin.sum_univ_two]
+  susceptibility_nonneg := fun _ => by norm_num [r4AttentionBoard]
+  susceptibility_le_one := fun _ => by norm_num [r4AttentionBoard]
+  peer_lt_one := fun _ => by norm_num [r4AttentionBoard, Fin.sum_univ_two]
 
 /-- **R4 by attention**: two worker models with the same prejudice `1/2`, the same
-susceptibility `1/2` and the same total weight `1/2` on the influencers. The pair offsets for the
-model that reads both equally (`c = 1/4`) and not for the model that gives the corruptor `3/8`. -/
+susceptibility `1/2` and the same total weight `1/2` on the influencers. The pair offsets for
+`c = 1/4`, where the model reads both equally, and not for `c = 3/8`. -/
 theorem r4_by_attention :
-    (attentionBoard (1 / 4)).Offsets (1 / 2) ∧ ¬ (attentionBoard (3 / 8)).Offsets (1 / 2) := by
-  have hz : ∀ c, (attentionBoard c).stance true = 1 ∧ (attentionBoard c).stance false = 0 :=
+    (r4AttentionBoard (1 / 4)).Offsets (1 / 2) ∧ ¬ (r4AttentionBoard (3 / 8)).Offsets (1 / 2) := by
+  have hz : ∀ c, (r4AttentionBoard c).stance true = 1 ∧ (r4AttentionBoard c).stance false = 0 :=
     fun _ => ⟨rfl, rfl⟩
-  have hu : ∀ c i, (attentionBoard c).prejudice i = 1 / 2 := fun _ _ => rfl
-  have hv := attentionBoard_valid (c := 1 / 4) (by norm_num) (by norm_num)
-  have hv' := attentionBoard_valid (c := 3 / 8) (by norm_num) (by norm_num)
+  have hu : ∀ c i, (r4AttentionBoard c).prejudice i = 1 / 2 := fun _ _ => rfl
+  have hv := r4AttentionBoard_valid (c := 1 / 4) (by norm_num) (by norm_num)
+  have hv' := r4AttentionBoard_valid (c := 3 / 8) (by norm_num) (by norm_num)
   rw [OpinionBoard.pair_offsets_iff hv (hz _) (hu _),
     OpinionBoard.pair_offsets_iff hv' (hz _) (hu _)]
-  refine ⟨fun i => Or.inr (by norm_num [attentionBoard]), fun h => ?_⟩
-  rcases h 0 with h0 | h0 <;> norm_num [attentionBoard] at h0
+  refine ⟨fun i => Or.inr (by norm_num [r4AttentionBoard]), fun h => ?_⟩
+  rcases h 0 with h0 | h0 <;> norm_num [r4AttentionBoard] at h0
 
 /-! ### Agreement with the voter model of `Zealots.lean` -/
 
 /-- The **voter board**: `n` DeGroot workers (`λ = 1`), `m` corruptors at `1` and `k`
-admonishers at `0`. Each worker reads each of the other `N − 1` agents with weight `1/(N − 1)`,
-where `N = n + m + k`. The prejudice plays no role when `λ = 1`; we set it to `0`. -/
+admonishers at `0`, so `N = n + m + k` agents in all. Each worker reads each of the other `N − 1`
+agents with weight `1/(N − 1)`. The prejudice plays no role when `λ = 1`; we set it to `0`. -/
 noncomputable def voterBoard (n m k : ℕ) : OpinionBoard (Fin n) (Fin m ⊕ Fin k) where
   peerWeight := fun i j => if i = j then 0 else 1 / ((n : ℝ) + m + k - 1)
   influencerWeight := fun _ _ => 1 / ((n : ℝ) + m + k - 1)
@@ -338,7 +349,7 @@ theorem voterBoard_peer_sum {n m k : ℕ} (i : Fin n) :
     nsmul_eq_mul, hcard]
   ring
 
-/-- With `n ≥ 1` workers and `m + k ≥ 1` influencers, `N − 1 = n + m + k − 1 ≥ 1`. -/
+/-- With `n ≥ 1` workers and `m + k ≥ 1` influencers, `N − 1 = n + m + k − 1 > 0`. -/
 theorem voterBoard_denom_pos {n m k : ℕ} (hn : 0 < n) (hmk : 1 ≤ m + k) :
     0 < (n : ℝ) + m + k - 1 := by
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
@@ -347,28 +358,35 @@ theorem voterBoard_denom_pos {n m k : ℕ} (hn : 0 < n) (hmk : 1 ≤ m + k) :
 
 /-- The voter board is valid when it has at least one influencer (`m + k ≥ 1`), so that each
 DeGroot worker reads some fixed agent. -/
-theorem voterBoard_valid {n m k : ℕ} (hmk : 1 ≤ m + k) : (voterBoard n m k).Valid := by
-  have hmk' : (1 : ℝ) ≤ m + k := by exact_mod_cast hmk
-  refine ⟨fun i j => ?_, fun i _ => ?_, fun i => ?_, fun _ => zero_le_one, fun _ => le_rfl,
-    fun i => ?_⟩
-  all_goals have hN := voterBoard_denom_pos (m := m) (k := k) (Fin.pos i) hmk
-  · simp only [voterBoard]
+theorem voterBoard_valid {n m k : ℕ} (hmk : 1 ≤ m + k) : (voterBoard n m k).Valid where
+  peer_nonneg i j := by
+    have hN := voterBoard_denom_pos (m := m) (k := k) (Fin.pos i) hmk
+    simp only [voterBoard]
     split_ifs
     · exact le_rfl
     · exact one_div_nonneg.2 hN.le
-  · exact one_div_nonneg.2 hN.le
-  · rw [voterBoard_peer_sum]
+  influencer_nonneg i _ :=
+    one_div_nonneg.2 (voterBoard_denom_pos (m := m) (k := k) (Fin.pos i) hmk).le
+  row_sum i := by
+    have hN := voterBoard_denom_pos (m := m) (k := k) (Fin.pos i) hmk
+    rw [voterBoard_peer_sum]
     simp only [voterBoard, sum_const, card_univ, Fintype.card_sum, Fintype.card_fin,
       nsmul_eq_mul]
     push_cast
     field_simp
     ring
-  · rw [voterBoard_peer_sum]
+  susceptibility_nonneg _ := zero_le_one
+  susceptibility_le_one _ := le_rfl
+  peer_lt_one i := by
+    have hN := voterBoard_denom_pos (m := m) (k := k) (Fin.pos i) hmk
+    have hmk' : (1 : ℝ) ≤ m + k := by exact_mod_cast hmk
+    rw [voterBoard_peer_sum]
     simp only [voterBoard, one_mul]
     rw [div_lt_one hN]
     linarith
 
-/-- For DeGroot workers (`λ = 1`) the exchangeable value is `s / w`: the prejudice drops out. -/
+/-- For DeGroot workers (`λ = 1`) the value when workers read alike is `s / w`: the prejudice
+drops out. (With `w = 0` both sides are `0`.) -/
 theorem exchangeableValue_one (ubar w s : ℝ) : exchangeableValue 1 ubar w s = s / w := by
   simp only [exchangeableValue, sub_self, zero_mul, one_mul, zero_add, sub_sub_cancel]
 
@@ -392,8 +410,9 @@ theorem voterBoard_equilibrium {n m k : ℕ} (hmk : 1 ≤ m + k) :
 
 /-- **Agreement with the voter model.** For the voter board with `n ≥ 1` workers and
 `m + k ≥ 1` influencers, the equilibrium `x*` of every worker is the limit of `voterShare`, the
-expected corrupted share of the continuous voter model in `Zealots.lean`. Also, the averaged
-voter drift of `voter_drift` vanishes when every worker sits at `x*`. -/
+candidate corrupted share of the continuous voter model in `Zealots.lean` (a solution of the drift
+equation whose rate that file takes as an input). Also, the averaged voter drift, the left side
+of `voter_drift`, vanishes when every worker sits at `x*`. -/
 theorem voterBoard_agrees {n m k : ℕ} (hn : 0 < n) (hmk : 1 ≤ m + k) (i : Fin n) :
     Tendsto (voterShare m k ((n : ℝ) + m + k)) atTop (𝓝 ((voterBoard n m k).equilibrium i)) ∧
       (1 / n : ℝ) * ∑ w : Fin n, ((m + ∑ w' ∈ univ.erase w, (voterBoard n m k).equilibrium w') /

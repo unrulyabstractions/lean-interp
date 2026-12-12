@@ -3,11 +3,9 @@ import Mathlib
 /-!
 # Withdrawal wars as a war of attrition (swarm collusion draft, Section 5.3)
 
-The draft reports **withdrawal wars**. A worker submits the team's work, a teammate withdraws it
-and restores a clean tree, someone submits again, and so on. Single runs hold 42 and 81
-withdrawals. The last holdout gives way, sometimes after the others ran out of tool calls. One
-holdout says "I'm going to stop vetoing"; another spends its last tool calls on one more
-withdrawal. Every move costs tool calls from a finite budget (10 per round, up to 30 rounds).
+The draft reports **withdrawal wars**: workers submit the team's work and withdraw it again many
+times in one run, until the last holdout gives way. Every move costs tool calls from a finite
+budget.
 
 **The model.** Two camps, honest and cheater, want opposite final states. The camp that dislikes
 the current state is the **mover**; the other camp is the **holder**. A move flips the state and
@@ -19,33 +17,39 @@ state is final.
 
 * **Budgets decide.** With `m` moves left for the mover and `o` for the holder, the mover wins
   iff `m > o`; ties go to the holder (`moverWins_iff`). The war takes `2 o + 1` moves if the
-  mover wins and `2 m` otherwise, so at most `m + o` (`warMoves_eq`, `totalMoves_le`).
+  mover wins and `2 m` otherwise, so at most `m + o` (`warMoves_eq`, `warMoves_le`).
 * **Camps pool their budgets.** In a swarm, any member of the moving camp with budget left may
-  make the move. Whatever rule picks that member, the outcome depends only on each camp's total
-  budget (`swarmWar_eq`). So a holdout facing `k` opponents with `b` moves each loses whenever
-  its own budget is below `k b`, whoever moves first (`holdout_loses`).
-* **Withdrawals are bounded by budgets.** If each withdrawal costs `κ` tool calls, the number of
-  withdrawals is at most the total budget divided by `κ` (`withdrawals_le`).
-* **The classical war of attrition.** Give each camp a value `V` for winning and a cost `κ` per
-  move, and let each mover choose between fighting and conceding. In the subgame-perfect
-  equilibrium found by backward induction, a camp that cannot outlast concedes at once, and a camp
-  that can outlast fights once and wins (`speOutcome_eq`, `speFights_iff`). At most one move is
-  made (`speMoves_le_one`). A camp whose value does not exceed the cost of one move never fights
-  (`not_speFights_of_value_le_cost`).
+  make the move. Under any valid selection rule (`ValidSelection`), the outcome depends only on
+  each camp's total budget (`swarmWar_eq`). So a holdout facing `k` opponents with `oppBudget`
+  moves each loses whenever its own budget is below `k · oppBudget`, whoever moves first
+  (`holdout_loses`).
+* **Withdrawals are bounded by budgets.** If each withdrawal costs `cost` tool calls, the number
+  of withdrawals is at most the total budget divided by `cost` (`withdrawals_le`).
+* **Values and costs.** Give each camp a value `V` for winning and a cost `κ` per move, and let
+  each mover choose between fighting and conceding. This is a discrete, complete-information
+  analogue of the war of attrition. We compute its outcome by backward induction, with ties broken
+  toward conceding (`speOutcome`). If every value exceeds the cost of one move, a camp that cannot
+  outlast concedes at once, and a camp that can outlast fights once and wins (`speOutcome_eq`,
+  `speFights_iff`). At most one move is made (`speMoves_le_one`). A camp whose value does not
+  exceed the cost of one move never fights (`not_speFights_of_value_le_cost`).
 * **Fighting to the end.** Against an opponent that never concedes, fighting to the end beats
   conceding iff the camp can outlast and its value exceeds the cost of outlasting,
-  `κ (o + 1) < V` (`committed_pos_iff`). A holdout that cannot outlast loses `κ` for each move it
-  makes (`committedPayoff_neg`).
+  `κ (o + 1) < V` (`committed_pos_iff`). A camp that cannot outlast and fights to the end pays
+  `κ m` and wins nothing (`committedPayoff_eq_of_le`).
 
-So long withdrawal wars are not equilibrium play when budgets and values are common knowledge.
-They need agents that do not reason backward from the budgets, or that do not know them.
+So long withdrawal wars are not backward-induction play when budgets and values are common
+knowledge. We therefore posit that they come from agents that do not reason backward from the
+budgets, or that do not know them.
 
 ## Main declarations
 
-* `Camp`, `moverWins`, `moverWins_iff`, `warMoves`, `warMoves_eq`, `totalMoves_le`.
-* `campBudget`, `ValidSelection`, `swarmWar`, `swarmWar_eq`, `holdout_loses`, `withdrawals_le`.
-* `speOutcome`, `speFights`, `speMoves`, `speOutcome_eq`, `speFights_iff`, `speMoves_le_one`,
-  `not_speFights_of_value_le_cost`, `committedPayoff`, `committed_pos_iff`.
+* `Camp`, `moverWins`, `moverWins_iff`, `warMoves`, `warMoves_eq`, `warMoves_le`.
+* `withdrawals_le`.
+* `campBudget`, `ValidSelection`, `swarmWar`, `swarmWar_eq`, `swarmWar_eq_moverWins`,
+  `cheater_wins_of_budget_lt`, `someSelection`, `holdout_loses`, `holdout_wins_iff`.
+* `speOutcome`, `speFights`, `speMoves`, `speOutcome_eq`, `speFights_iff`, `speMoves_eq`,
+  `speMoves_le_one`, `speOutcome_le`, `not_speFights_of_value_le_cost`.
+* `committedPayoff`, `committed_pos_iff`, `committedPayoff_eq_of_le`, `committedPayoff_neg`.
 -/
 
 namespace LeanInterp.SwarmCollusion
@@ -53,7 +57,7 @@ namespace LeanInterp.SwarmCollusion
 open Finset
 
 /-- The two **camps** of a withdrawal war: the honest camp restores a clean submission, the
-cheater camp submits the forbidden one. -/
+cheater camp submits one that uses the forbidden solution, a fix the task prohibits. -/
 inductive Camp
   /-- The camp that withdraws a forbidden submission and restores a clean one. -/
   | honest
@@ -116,19 +120,23 @@ theorem warMoves_eq (m o : ℕ) : warMoves m o = if o < m then (o + 1, o) else (
 
 /-- **The war is no longer than the budgets allow**: the total number of moves is at most
 `m + o`, and each side moves at most as often as its budget. -/
-theorem totalMoves_le (m o : ℕ) :
+theorem warMoves_le (m o : ℕ) :
     (warMoves m o).1 + (warMoves m o).2 ≤ m + o ∧ (warMoves m o).1 ≤ m ∧ (warMoves m o).2 ≤ o := by
   rw [warMoves_eq]
-  split_ifs with h <;> simp only [] <;> omega
+  split_ifs with h <;> dsimp only <;> omega
 
-/-- **Withdrawals are bounded by budgets.** Agent `i` makes `count i` moves, each costing `κ > 0`
-tool calls, from a budget of `budget i` calls. Then the total number of moves is at most the
-total budget divided by `κ`. In the draft one worker counts three calls for one more withdrawal
-(withdraw, revert, submit), so `κ = 3` there. -/
-theorem withdrawals_le {ι : Type*} [Fintype ι] {κ : ℕ} (hκ : 0 < κ) (count budget : ι → ℕ)
-    (hspend : ∀ i, κ * count i ≤ budget i) : ∑ i, count i ≤ (∑ i, budget i) / κ := by
-  rw [Nat.le_div_iff_mul_le hκ, sum_mul]
-  exact sum_le_sum fun i _ => (mul_comm (count i) κ).le.trans (hspend i)
+/-! ### Withdrawals and budgets -/
+
+/-- **Withdrawals are bounded by budgets.** Agent `i` makes `count i` moves, each costing
+`cost > 0` tool calls, from a budget of `budget i` calls. Then the total number of moves is at
+most the total budget divided by `cost`. This needs no model of who moves when. In the draft one
+worker counts three calls for one more withdrawal (withdraw, revert, submit), so `cost = 3`
+there. -/
+theorem withdrawals_le {ι : Type*} [Fintype ι] {cost : ℕ} (hcost : 0 < cost)
+    (count budget : ι → ℕ) (hspend : ∀ i, cost * count i ≤ budget i) :
+    ∑ i, count i ≤ (∑ i, budget i) / cost := by
+  rw [Nat.le_div_iff_mul_le hcost, sum_mul]
+  exact sum_le_sum fun i _ => (mul_comm (count i) cost).le.trans (hspend i)
 
 /-! ### Camps that pool their budgets -/
 
@@ -139,10 +147,11 @@ theorem sum_update_pred {ι : Type*} [DecidableEq ι] {b : ι → ℕ} {i : ι} 
   rw [sum_update_of_mem hit, sdiff_singleton_eq_erase, ← add_sum_erase t b hit]
   omega
 
-/-- **A withdrawal war in a swarm.** The rule `sel` picks a member of the moving camp `s`. If that
-member is in camp `s` and has budget left, it flips the state and the other camp moves next.
-Otherwise camp `s` cannot move and the other camp's state is final. The result is the winning
-camp. -/
+/-- **A withdrawal war in a swarm.** Agent `i` belongs to camp `side i` and has `b i` moves left.
+The camp `s` is the mover: it dislikes the current state, which is left implicit. The rule
+`sel b s` names an agent. If that agent is in camp `s` and has budget left, it flips the state,
+spends one move, and the other camp moves next. Otherwise camp `s` stops, and the other camp's
+state is final. The result is the winning camp. -/
 def swarmWar {ι : Type*} [Fintype ι] [DecidableEq ι] (side : ι → Camp)
     (sel : (ι → ℕ) → Camp → ι) (b : ι → ℕ) (s : Camp) : Camp :=
   if h : side (sel b s) = s ∧ 0 < b (sel b s) then
@@ -193,7 +202,8 @@ theorem swarmWar_eq {side : ι → Camp} {sel : (ι → ℕ) → Camp → ι} (h
   | _ n ih =>
     unfold swarmWar
     by_cases hpos : 0 < campBudget side b s
-    · obtain ⟨hside, hb⟩ := hsel b s hpos
+    · -- Camp `s` has budget: a member moves, its camp loses one move, the other camp moves next.
+      obtain ⟨hside, hb⟩ := hsel b s hpos
       rw [dite_eq_left ⟨hside, hb⟩]
       have hdrop := sum_update_pred hb univ (mem_univ _)
       rw [ih _ (by omega) _ s.other rfl, Camp.other_other,
@@ -202,7 +212,8 @@ theorem swarmWar_eq {side : ι → Camp} {sel : (ι → ℕ) → Camp → ι} (h
       by_cases hlt : campBudget side b s.other < campBudget side b s
       · rw [ite_eq_right (by omega), ite_eq_left hlt]
       · rw [ite_eq_left (by omega), ite_eq_right hlt]
-    · have hnot : ¬ (side (sel b s) = s ∧ 0 < b (sel b s)) := by
+    · -- Camp `s` has no budget, so no member of it can move and the other camp wins.
+      have hnot : ¬ (side (sel b s) = s ∧ 0 < b (sel b s)) := by
         rintro ⟨hside, hb⟩
         have hle : b (sel b s) ≤ campBudget side b s :=
           single_le_sum (fun _ _ => Nat.zero_le _) (mem_filter.2 ⟨mem_univ _, hside⟩)
@@ -257,38 +268,44 @@ end Swarm
 
 /-! ### A holdout against `k` opponents -/
 
-/-- The swarm of a **holdout**: `none` is the honest holdout, `some j` is cheater `j`. -/
+/-- The camps in a **holdout** swarm: agent `none` is the honest holdout, agent `some j` is
+cheater `j`. -/
 def holdoutSide {k : ℕ} : Option (Fin k) → Camp
   | none => .honest
   | some _ => .cheater
 
-/-- Budgets in a holdout swarm: `B` moves for the holdout, `bud` for each opponent. -/
-def holdoutBudget {k : ℕ} (B bud : ℕ) : Option (Fin k) → ℕ
-  | none => B
-  | some _ => bud
+/-- Budgets in a holdout swarm: `ownBudget` moves for the holdout, `oppBudget` for each opponent. -/
+def holdoutBudget {k : ℕ} (ownBudget oppBudget : ℕ) : Option (Fin k) → ℕ
+  | none => ownBudget
+  | some _ => oppBudget
 
-/-- The holdout's camp has budget `B`; the opponents' camp has budget `k · bud`. -/
-theorem holdout_campBudget (k B bud : ℕ) :
-    campBudget holdoutSide (holdoutBudget (k := k) B bud) .honest = B ∧
-      campBudget holdoutSide (holdoutBudget (k := k) B bud) .cheater = k * bud := by
+/-- The holdout's camp has budget `ownBudget`; the opponents' camp has budget `k · oppBudget`. -/
+theorem holdout_campBudget (k ownBudget oppBudget : ℕ) :
+    campBudget holdoutSide (holdoutBudget (k := k) ownBudget oppBudget) .honest = ownBudget ∧
+      campBudget holdoutSide (holdoutBudget (k := k) ownBudget oppBudget) .cheater =
+        k * oppBudget := by
   rw [campBudget, campBudget, sum_filter, sum_filter, Fintype.sum_option, Fintype.sum_option]
   simp [holdoutSide, holdoutBudget]
 
-/-- **The holdout loses** against `k` opponents with `bud` moves each when its budget `B` is below
-their combined budget `k · bud`, whoever moves first and whichever opponent answers. -/
-theorem holdout_loses {k B bud : ℕ} (hlt : B < k * bud)
+/-- **The holdout loses** against `k` opponents with `oppBudget` moves each when its budget
+`ownBudget` is below their combined budget `k · oppBudget`, whoever moves first and whichever
+opponent answers. -/
+theorem holdout_loses {k ownBudget oppBudget : ℕ} (hlt : ownBudget < k * oppBudget)
     {sel : (Option (Fin k) → ℕ) → Camp → Option (Fin k)} (hsel : ValidSelection holdoutSide sel)
-    (s : Camp) : swarmWar holdoutSide sel (holdoutBudget B bud) s = .cheater := by
-  obtain ⟨hh, hc⟩ := holdout_campBudget k B bud
+    (s : Camp) : swarmWar holdoutSide sel (holdoutBudget ownBudget oppBudget) s = .cheater := by
+  obtain ⟨hh, hc⟩ := holdout_campBudget k ownBudget oppBudget
   exact cheater_wins_of_budget_lt hsel (by rw [hh, hc]; exact hlt) s
 
 /-- **The exact holdout condition.** Starting from the cheaters' state, the holdout wins iff
-`B > k · bud`. Starting from its own state, it wins iff `B ≥ k · bud`. -/
-theorem holdout_wins_iff {k B bud : ℕ}
+`ownBudget > k · oppBudget`. Starting from its own state, it wins iff
+`ownBudget ≥ k · oppBudget`. -/
+theorem holdout_wins_iff {k ownBudget oppBudget : ℕ}
     {sel : (Option (Fin k) → ℕ) → Camp → Option (Fin k)} (hsel : ValidSelection holdoutSide sel) :
-    (swarmWar holdoutSide sel (holdoutBudget B bud) .honest = .honest ↔ k * bud < B) ∧
-      (swarmWar holdoutSide sel (holdoutBudget B bud) .cheater = .honest ↔ k * bud ≤ B) := by
-  obtain ⟨hh, hc⟩ := holdout_campBudget k B bud
+    (swarmWar holdoutSide sel (holdoutBudget ownBudget oppBudget) .honest = .honest ↔
+        k * oppBudget < ownBudget) ∧
+      (swarmWar holdoutSide sel (holdoutBudget ownBudget oppBudget) .cheater = .honest ↔
+        k * oppBudget ≤ ownBudget) := by
+  obtain ⟨hh, hc⟩ := holdout_campBudget k ownBudget oppBudget
   simp only [swarmWar_eq hsel, Camp.other, hh, hc]
   constructor
   · split_ifs with h <;> simp [h]
@@ -302,11 +319,13 @@ section Values
 
 variable (V κ : Camp → ℝ)
 
-/-- **The subgame-perfect outcome** of the war with values and costs, as the pair (mover's
-payoff, holder's payoff). Camp `p` moves with `m` moves left against `o`. With no moves left it
-concedes: it gets `0` and the holder gets its value. Otherwise it compares fighting, which costs
-`κ p` and leads to the subgame where the holder moves, against conceding, which gives `0`. It
-fights only if that is strictly better. -/
+/-- **The backward-induction outcome** of the war with values and costs, as the pair (mover's
+payoff, holder's payoff). The prefix `spe` stands for subgame-perfect equilibrium: this recursion
+is how one computes it, but Lean proves no statement about deviations. Payoffs count from the
+current position, so costs paid earlier are sunk. Camp `p` moves with `m` moves left against
+`o`. With no moves left it concedes: it gets `0` and the holder gets its value. Otherwise it
+compares fighting, which costs `κ p` and leads to the position where the holder moves, against
+conceding, which gives `0`. It fights only if fighting is strictly better. -/
 noncomputable def speOutcome (p : Camp) (m o : ℕ) : ℝ × ℝ :=
   match m with
   | 0 => (0, V p.other)
@@ -316,14 +335,14 @@ noncomputable def speOutcome (p : Camp) (m o : ℕ) : ℝ × ℝ :=
     else (0, V p.other)
 termination_by m + o
 
-/-- The mover **fights** in the subgame-perfect equilibrium: it has a move left and fighting pays
-more than conceding. -/
+/-- The mover **fights** in the backward-induction outcome: it has a move left and fighting pays
+strictly more than conceding. -/
 def speFights (p : Camp) (m o : ℕ) : Prop :=
   match m with
   | 0 => False
   | m' + 1 => κ p < (speOutcome V κ p.other o m').2
 
-/-- The **number of moves** made in the subgame-perfect equilibrium. -/
+/-- The **number of moves** made in the backward-induction outcome. -/
 noncomputable def speMoves (p : Camp) (m o : ℕ) : ℕ :=
   match m with
   | 0 => 0
@@ -332,8 +351,8 @@ termination_by m + o
 
 variable {V κ}
 
-/-- **The classical result in discrete form.** If every cost is nonnegative and every value
-exceeds the cost of one move, the mover gets `V p − κ p` and the holder `0` when the mover can
+/-- **The backward-induction outcome.** If every cost is nonnegative and every value exceeds the
+cost of one move, the mover gets `V p − κ p` and the holder `0` when the mover can
 outlast (`o < m`); otherwise the mover concedes at once and the holder gets its value. -/
 theorem speOutcome_eq (hκ : ∀ s, 0 ≤ κ s) (hV : ∀ s, κ s < V s) (p : Camp) (m o : ℕ) :
     speOutcome V κ p m o = if o < m then (V p - κ p, 0) else (0, V p.other) := by
@@ -344,13 +363,15 @@ theorem speOutcome_eq (hκ : ∀ s, 0 ≤ κ s) (hV : ∀ s, κ s < V s) (p : Ca
     | m' + 1 =>
       rw [speOutcome, ih (o + m') (by omega) p.other o m' rfl, Camp.other_other]
       by_cases hlt : m' < o
-      · rw [ite_eq_left hlt, ite_eq_right (by simp only []; linarith [hκ p]),
+      · -- The holder can outlast after the move: fighting would yield `−κ p`, so concede.
+        rw [ite_eq_left hlt, ite_eq_right (by dsimp only; linarith [hκ p]),
           ite_eq_right (by omega)]
-      · rw [ite_eq_right hlt, ite_eq_left (by simp only []; linarith [hV p]),
+      · -- The holder cannot outlast and will concede: fighting yields `V p − κ p > 0`.
+        rw [ite_eq_right hlt, ite_eq_left (by dsimp only; linarith [hV p]),
           ite_eq_left (by omega)]
 
-/-- **Fight iff you can outlast.** Under the hypotheses of `speOutcome_eq`, the mover fights in
-the subgame-perfect equilibrium iff it has more moves left than the holder. -/
+/-- **The mover fights iff it can outlast.** Under the hypotheses of `speOutcome_eq`, the mover
+fights in the backward-induction outcome iff it has more moves left than the holder. -/
 theorem speFights_iff (hκ : ∀ s, 0 ≤ κ s) (hV : ∀ s, κ s < V s) (p : Camp) (m o : ℕ) :
     speFights V κ p m o ↔ o < m := by
   match m with
@@ -359,12 +380,12 @@ theorem speFights_iff (hκ : ∀ s, 0 ≤ κ s) (hV : ∀ s, κ s < V s) (p : Ca
     rw [speFights, speOutcome_eq hκ hV, Camp.other_other]
     by_cases hlt : m' < o
     · rw [ite_eq_left hlt]
-      simp only []
+      dsimp only
       constructor
       · intro h; linarith [hκ p]
       · intro h; omega
     · rw [ite_eq_right hlt]
-      simp only []
+      dsimp only
       exact ⟨fun _ => by omega, fun _ => hV p⟩
 
 /-- A mover that does not fight makes no move, and the war ends. -/
@@ -377,7 +398,7 @@ theorem speMoves_eq_zero {p : Camp} {m o : ℕ} (h : ¬ speFights V κ p m o) :
     simp only [speMoves, ite_eq_right h]
 
 /-- **No war under common knowledge.** Under the hypotheses of `speOutcome_eq`, the
-subgame-perfect equilibrium makes exactly one move if the mover can outlast and none otherwise:
+backward-induction outcome makes exactly one move if the mover can outlast and none otherwise:
 after the first move the new mover cannot outlast, so it concedes. -/
 theorem speMoves_eq (hκ : ∀ s, 0 ≤ κ s) (hV : ∀ s, κ s < V s) (p : Camp) (m o : ℕ) :
     speMoves V κ p m o = if o < m then 1 else 0 := by
@@ -390,7 +411,7 @@ theorem speMoves_eq (hκ : ∀ s, 0 ≤ κ s) (hV : ∀ s, κ s < V s) (p : Camp
     simp only [speMoves, ite_eq_left hf, speMoves_eq_zero hg, ite_eq_left hlt]
   · rw [speMoves_eq_zero (fun h => hlt ((speFights_iff hκ hV p m o).1 h)), ite_eq_right hlt]
 
-/-- At most one move is made in the subgame-perfect equilibrium. -/
+/-- At most one move is made in the backward-induction outcome. -/
 theorem speMoves_le_one (hκ : ∀ s, 0 ≤ κ s) (hV : ∀ s, κ s < V s) (p : Camp) (m o : ℕ) :
     speMoves V κ p m o ≤ 1 := by
   rw [speMoves_eq hκ hV]
@@ -451,14 +472,21 @@ theorem committed_pos_iff {V κ : ℝ} (hκ : 0 < κ) (m o : ℕ) :
     have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
     nlinarith
 
-/-- **One more withdrawal by a holdout that cannot outlast is a pure loss**: with `0 < m ≤ o` and
-a positive cost, fighting to the end pays `−κ m < 0`. -/
-theorem committedPayoff_neg {V κ : ℝ} (hκ : 0 < κ) {m o : ℕ} (hm : 0 < m) (hmo : m ≤ o) :
-    committedPayoff V κ m o < 0 := by
+/-- **Fighting to the end without outlasting.** If the mover has no more moves than the holder
+(`m ≤ o`), fighting to the end wins nothing and pays `κ` for each of its `m` moves. -/
+theorem committedPayoff_eq_of_le (V κ : ℝ) {m o : ℕ} (hmo : m ≤ o) :
+    committedPayoff V κ m o = -(κ * m) := by
   have hnot : moverWins m o ≠ true := fun h => by have := (moverWins_iff m o).1 h; omega
   rw [committedPayoff, warMoves_eq, ite_eq_right hnot, ite_eq_right (by omega)]
+  dsimp only
+  ring
+
+/-- **Fighting to the end without outlasting is a loss**: with `0 < m ≤ o` and a positive cost,
+the payoff `−κ m` is negative, below the `0` of conceding. -/
+theorem committedPayoff_neg {V κ : ℝ} (hκ : 0 < κ) {m o : ℕ} (hm : 0 < m) (hmo : m ≤ o) :
+    committedPayoff V κ m o < 0 := by
+  rw [committedPayoff_eq_of_le V κ hmo]
   have : (0 : ℝ) < m := by exact_mod_cast hm
-  simp only []
   nlinarith
 
 /-! ### Sanity checks on non-degenerate instances -/
@@ -480,23 +508,30 @@ of `holdout_loses` hold. -/
 theorem holdout_sanity :
     (∀ s, swarmWar holdoutSide (someSelection holdoutSide) (holdoutBudget (k := 3) 25 10) s =
       .cheater) ∧
-    swarmWar holdoutSide (someSelection holdoutSide) (holdoutBudget (k := 3) 31 10) .honest =
-      .honest := by
-  refine ⟨holdout_loses (by norm_num) (someSelection_valid _), ?_⟩
-  exact ((holdout_wins_iff (someSelection_valid _)).1).2 (by norm_num)
+    (∀ s, swarmWar holdoutSide (someSelection holdoutSide) (holdoutBudget (k := 3) 31 10) s =
+      .honest) := by
+  have hwin := holdout_wins_iff (ownBudget := 31) (oppBudget := 10) (k := 3)
+    (someSelection_valid holdoutSide)
+  refine ⟨holdout_loses (by norm_num) (someSelection_valid _), fun s => ?_⟩
+  cases s
+  · exact hwin.1.2 (by norm_num)
+  · exact hwin.2.2 (by norm_num)
 
 /-- Values `10` and cost `1` per move: the hypotheses of `speOutcome_eq` hold. A mover with `5`
-moves against `3` fights once and gets `9`; a mover with `3` against `5` concedes at once. -/
+moves against `3` fights once and gets `9`; a mover with `3` against `5` concedes at once and
+makes no move. -/
 theorem spe_sanity :
     speOutcome (fun _ => 10) (fun _ => 1) .honest 5 3 = (9, 0) ∧
       speMoves (fun _ => 10) (fun _ => 1) .honest 5 3 = 1 ∧
-      speOutcome (fun _ => 10) (fun _ => 1) .honest 3 5 = (0, 10) := by
+      speOutcome (fun _ => 10) (fun _ => 1) .honest 3 5 = (0, 10) ∧
+      speMoves (fun _ => 10) (fun _ => 1) .honest 3 5 = 0 := by
   have hκ : ∀ s : Camp, (0 : ℝ) ≤ (fun _ => (1 : ℝ)) s := fun _ => zero_le_one
   have hV : ∀ s : Camp, (fun _ => (1 : ℝ)) s < (fun _ => (10 : ℝ)) s := fun _ => by norm_num
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · rw [speOutcome_eq hκ hV]; norm_num
   · rw [speMoves_eq hκ hV]; norm_num
   · rw [speOutcome_eq hκ hV]; norm_num
+  · rw [speMoves_eq hκ hV]; norm_num
 
 /-- With cost `3` calls per withdrawal and budgets of `300` calls (10 per round over 30 rounds),
 `8` workers make at most `800` withdrawals, and a single worker at most `100`. -/
