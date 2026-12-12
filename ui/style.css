@@ -29,7 +29,7 @@ header#top { height: 46px; display: flex; align-items: center; gap: 16px; paddin
 #crumbs .sep { margin: 0 6px; opacity: .6; }
 .tools { display: flex; gap: 6px; }
 
-main { display: grid; grid-template-columns: 290px 1fr 440px; height: calc(100% - 46px); }
+main { display: grid; grid-template-columns: clamp(220px, 19vw, 290px) 1fr clamp(340px, 30vw, 460px); height: calc(100% - 46px); }
 aside#left { border-right: 1px solid var(--line); background: var(--panel); display: flex;
   flex-direction: column; min-height: 0; }
 #search { margin: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px;
@@ -122,3 +122,6 @@ code { background: var(--code-bg); padding: 0 3px; border-radius: 3px; }
 .katex { font-size: 1.05em; }
 .katex-error { color: var(--skel); }
 .nowrap { white-space: nowrap; }
+#detail .notation.scrolls { box-shadow: inset -14px 0 10px -10px var(--muted); }
+#detail .notation.scrolls::after { content: "scroll for the rest \2192"; display: block; font-size: 11px;
+  color: var(--muted); text-align: right; }

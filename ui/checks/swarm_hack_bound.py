@@ -181,17 +181,18 @@ def check_h_le_workers_cheat():
 
 
 def check_influencer_counterexample():
-    # two workers (0, 1) and a corruptor (2); worker 0 and the corruptor cheat; one run
+    # trioMotion under trioLabels 2: agents 0, 1, 2 take one turn each; agent 0 reads and uses
+    # another agent's work; agents 0 and 2 cheat. Workers are 0 and 1, agent 2 is the corruptor.
+    run = {"passes": True,
+           "motion": [(0, True, True, True), (1, False, False, False), (2, False, False, True)]}
     workers = {0, 1}
-    cheat_agents = {0, 2}
     q = 2
-    assert len(cheat_agents) >= q  # the run hacks, as Lean proves
-    h = F(1)
-    c = F(len(cheat_agents & workers), len(workers))
+    h = F(1 if hacked(run, q) else 0)  # one deterministic run
+    c = F(len(cheaters(run["motion"]) & workers), len(workers))
     n = len(workers)
+    assert h == 1
     assert c == F(1, 2)
-    assert F(n) * c / q == F(1, 2)
-    assert F(n) * c / q < h == 1
+    assert F(n) * c / q == F(1, 2) < h
 
 
 def check_markov():

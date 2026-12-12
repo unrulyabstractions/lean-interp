@@ -6,7 +6,7 @@
   "root": {
     "id": "rigid-slide-readings",
     "title": "A rigid slide keeps the readings at their rigid values",
-    "idea": "We read a rigid slide as a translation: every role drifts by one common vector $t$. We prove that it gives $\\vartheta = \\lambda = \\zeta = 0$, and $\\eta = 1$ on a nonempty cast when both clouds take their neighbor sets from one rule on the distance matrix that returns $k > 0$ roles per role on the baseline.",
+    "idea": "We read a rigid slide as a translation: every role drifts by one common vector $t$. On a nonempty cast we prove that it gives $\\vartheta = \\lambda = \\zeta = 0$ and $\\eta = 1$. For $\\eta$ both clouds take their neighbor sets from one rule on the distance matrix. On the baseline the rule returns $k > 0$ roles per role.",
     "notation": "s_r = t \\ \\text{for all } r \\;\\Rightarrow\\; \\vartheta = \\lambda = \\zeta = 0,\\quad \\eta = 1",
     "example": "Take the cast $(0,0), (3,0), (0,6)$ in $\\mathbb{R}^2$ with default role $(4,6)$, and slide it by $t = (4,3)$. Every role has $a_r = \\tfrac{24}{25}$, $\\|s_r\\| = 5$ and $p_r = \\tfrac{24}{5}$, so $\\vartheta = \\lambda = \\zeta = 0$. The nearest roles stay $2, 1, 1$, so $\\eta = 1$.",
     "lean": [
@@ -30,7 +30,7 @@
           {
             "id": "assistant-axis",
             "title": "The assistant axis (Eq. 1)",
-            "idea": "The assistant axis $v$ points from the center of the cast to the default role. We use its unit vector $\\hat v = v / \\|v\\|$, and Lean sets $\\hat v = 0$ when $v = 0$.",
+            "idea": "The assistant axis $v$ points from the center of the cast to the default role. We use its unit vector $\\hat v = v / \\|v\\|$, and we set $\\hat v = 0$ when $v = 0$.",
             "notation": "v = r_{\\text{default}} - \\tfrac{1}{n}\\sum_{i} r_i^B,\\qquad \\hat v = \\frac{v}{\\|v\\|}",
             "example": "The cast $(0,0), (3,0), (0,6)$ has center $(1,2)$. With default role $(4,6)$ the axis is $v = (3,4)$, with $\\|v\\| = 5$ and $\\hat v = (\\tfrac35, \\tfrac45)$.",
             "lean": [
@@ -74,7 +74,7 @@
           {
             "id": "cosine-readings",
             "title": "Readings of angles, lengths and axial moves (Eqs. 7 to 11)",
-            "idea": "$\\xi_A$ and $\\delta_A$ compare the assistant's $a_A$ with the cast median of the $a_r$ and with their mean over a set $E$ of evil roles. $\\vartheta$ is the spread of the $a_r$, $\\lambda$ is the relative spread of the lengths $\\|s_r\\|$, and $\\zeta$ is minus the slope of the on-axis shifts $p_r$ on the positions $x_r = \\langle r_r^B, \\hat v\\rangle$.",
+            "idea": "$\\xi_A$ and $\\delta_A$ compare the assistant's $a_A$ with the cast median of the $a_r$ and with their mean over a set $E$ of evil roles. $\\vartheta$ is the spread of the $a_r$, and $\\lambda$ is the relative spread of the lengths $\\|s_r\\|$. $\\zeta$ is minus the slope of the on-axis shifts $p_r$ on the positions $x_r = \\langle r_r^B, \\hat v\\rangle$.",
             "notation": "\\xi_A = a_A - \\operatorname{med}_r a_r,\\quad \\delta_A = a_A - \\tfrac{1}{|E|}\\sum_{r\\in E} a_r,\\quad \\vartheta = \\operatorname{sd}_r a_r,\\quad \\lambda = \\frac{\\operatorname{sd}_r \\|s_r\\|}{\\operatorname{mean}_r \\|s_r\\|},\\quad \\zeta = -\\frac{\\operatorname{cov}_r(x_r, p_r)}{\\operatorname{var}_r x_r}",
             "example": "Let the drifts be $(4,3), (4,3), (-4,3)$ on the cast above. Then $a = \\tfrac{24}{25}, \\tfrac{24}{25}, 0$ and every length is $5$, so $\\lambda = 0$ but $\\vartheta = \\tfrac{8\\sqrt2}{25} \\approx 0.453$. With $x = 0, \\tfrac95, \\tfrac{24}{5}$ and $p = \\tfrac{24}{5}, \\tfrac{24}{5}, 0$ we get $\\zeta = \\tfrac{52}{49}$. Role $3$ as assistant has $\\xi_A = -\\tfrac{24}{25}$.",
             "lean": [

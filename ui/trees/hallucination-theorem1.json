@@ -6,9 +6,9 @@
   "root": {
     "id": "theorem1",
     "title": "Hallucination is at least twice the IIV error, minus two terms",
-    "idea": "For valid training data $p$ and any base model $\\hat p$, we have $\\operatorname{err} \\ge 2\\operatorname{err}_{\\text{iiv}} - k/K - \\delta$, where the classifier thresholds $\\hat p$ at $1/K$, $K = \\min_c \\lvert E_c\\rvert$ and $k = \\max_c \\lvert V_c\\rvert$. The general form holds for any $0 < K \\le \\lvert E_c\\rvert$ and $k \\ge \\lvert V_c\\rvert$. It needs only that $p$ and $\\hat p$ are response distributions.",
+    "idea": "For valid training data $p$ and a base model $\\hat p$ that is a response distribution, we have $\\operatorname{err} \\ge 2\\operatorname{err}_{\\text{iiv}} - k/K - \\delta$, where the classifier thresholds $\\hat p$ at $1/K$, $K = \\min_c \\lvert E_c\\rvert$ and $k = \\max_c \\lvert V_c\\rvert$. The general form holds for any $0 < K \\le \\lvert E_c\\rvert$ and $k \\ge \\lvert V_c\\rvert$. It needs only that $p$ and $\\hat p$ are response distributions and that there is at least one prompt.",
     "notation": "\\operatorname{err}(\\hat p) \\;\\ge\\; 2\\,\\operatorname{err}_{\\text{iiv}} - \\frac{\\max_c \\lvert V_c\\rvert}{\\min_c \\lvert E_c\\rvert} - \\delta",
-    "example": "Take one prompt, one valid answer $v$ and six errors, so $K = 6$ and $k = 1$. A model with $\\hat p(v) = \\tfrac1{10}$ and $\\hat p(e_1) = \\tfrac3{10}$ has $\\operatorname{err} = \\tfrac9{10}$, $\\operatorname{err}_{\\text{iiv}} = \\tfrac7{12}$ and $\\delta = \\tfrac3{10}$. The bound is $\\tfrac76 - \\tfrac16 - \\tfrac3{10} = \\tfrac7{10} \\le \\tfrac9{10}$.",
+    "example": "Take one prompt, one valid answer $v$ and six errors, so $K = 6$ and $k = 1$. A model with $\\hat p(v) = \\tfrac1{10}$ and $\\hat p(e_1) = \\tfrac3{10}$ spreads its last $\\tfrac6{10}$ evenly over $e_2, \\dots, e_6$, at $\\tfrac3{25} < \\tfrac16$ each. It has $\\operatorname{err} = \\tfrac9{10}$, $\\operatorname{err}_{\\text{iiv}} = \\tfrac7{12}$ and $\\delta = \\tfrac3{10}$. The bound is $\\tfrac76 - \\tfrac16 - \\tfrac3{10} = \\tfrac7{10} \\le \\tfrac9{10}$.",
     "lean": [
       "LeanInterp.Hallucination.theorem1",
       "LeanInterp.Hallucination.theorem1_general",
@@ -172,7 +172,7 @@
       {
         "id": "sanity",
         "title": "Sanity check: a uniform model on four answers",
-        "idea": "Lean checks one prompt-free case with $V = \\{0\\}$, $E = \\{1, 2, 3\\}$, training data on $0$ and a uniform model. The bound is positive and below the true error rate, so Corollary 1 is not vacuous here.",
+        "idea": "We check one prompt-free case with $V = \\{0\\}$, $E = \\{1, 2, 3\\}$, training data on $0$ and a uniform model. The bound is positive and below the true error rate, so Corollary 1 is not vacuous here.",
         "notation": "\\operatorname{err} = \\tfrac34 \\;\\ge\\; 2 \\cdot \\tfrac12 - \\tfrac13 - 0 = \\tfrac23",
         "example": "Each answer gets $\\tfrac14 < \\tfrac13$, so the classifier calls all four errors. It misclassifies only $0$, whose $D$-weight is $\\tfrac12$, so $\\operatorname{err}_{\\text{iiv}} = \\tfrac12$. No pair lies above the threshold, so $\\delta = 0$. The errors carry $3 \\cdot \\tfrac14 = \\tfrac34$, and the bound is $2 \\cdot \\tfrac12 - \\tfrac13 - 0 = \\tfrac23$.",
         "lean": [

@@ -51,6 +51,8 @@ const fail = (m) => { failures.push(m); console.log("FAIL", m); };
           notation: !!d.querySelector(".notation .katex-display"),
           katexErr: d.querySelectorAll(".katex-error").length + [...d.querySelectorAll(".katex-html")].filter((x) => x.closest(".katex").querySelector("[style*='color:#cc0000']")).length,
           example: !!d.querySelector(".example"),
+          clipped: [...d.querySelectorAll(".notation")].filter((x) => x.scrollWidth > x.clientWidth + 1 && !x.classList.contains("scrolls")).length,
+          shrunk: [...d.querySelectorAll(".notation.scrolls")].length,
           hasExample: !!(sel && sel.node && sel.node.example),
           cards: [...d.querySelectorAll(".card")].map((c) => ({ name: c.querySelector(".nm").textContent.trim().slice(2), href: (c.querySelector(".links a") || {}).href })),
           lean: sel && sel.node ? sel.node.lean : [],
@@ -60,6 +62,8 @@ const fail = (m) => { failures.push(m); console.log("FAIL", m); };
       if (!info.idea) fail(`${t.id}/${nid}: no Idea text`);
       if (!info.notation) fail(`${t.id}/${nid}: Notation did not render with KaTeX`);
       if (info.katexErr) fail(`${t.id}/${nid}: ${info.katexErr} KaTeX errors`);
+      if (info.clipped) fail(`${t.id}/${nid}: notation clipped with no scroll cue`);
+      if (info.shrunk) console.log(`note ${t.id}/${nid}: notation still scrolls after shrinking`);
       if (info.hasExample && !info.example) fail(`${t.id}/${nid}: Example missing`);
       if (info.cards.length !== info.lean.length) fail(`${t.id}/${nid}: ${info.cards.length} code cards for ${info.lean.length} names`);
       for (const c of info.cards) {

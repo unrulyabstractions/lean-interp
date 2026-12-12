@@ -6,7 +6,7 @@
   "root": {
     "id": "hack-bound",
     "title": "The hack rate is at most n times the collusion share over q",
-    "idea": "If influencers never cheat and $q > 0$, the hack rate satisfies $H \\le n S_{\\text{col}}/q$, with $n$ the number of workers and $S_{\\text{col}}$ the collusion share. The same hypotheses give $H \\le nC/q$ for the cheat share $C$. The draft does not state these bounds; we derive them.",
+    "idea": "If influencers never cheat and $q > 0$, the hack rate satisfies $H \\le n S_{\\text{col}}/q$, with $n$ the number of workers and $S_{\\text{col}}$ the collusion share. The same hypotheses give $H \\le nC/q$ for the cheat share $C$. The draft does not state these bounds. We derive them.",
     "notation": "H \\;\\le\\; \\Pr[\\ge q \\text{ workers cheat}] \\;\\le\\; \\frac{n\\,C}{q}, \\qquad H \\;\\le\\; \\frac{n\\,S_{\\text{col}}}{q}",
     "example": "Take $n = 4$ workers, $q = 2$ and four runs of probability $\\tfrac14$ each. One run hacks, so $H = \\tfrac14$. With $C = \\tfrac{5}{16}$ and $S_{\\text{col}} = \\tfrac{3}{16}$ we get $nC/q = \\tfrac58$ and $nS_{\\text{col}}/q = \\tfrac38$. Both lie above $\\tfrac14$.",
     "lean": [
@@ -160,7 +160,7 @@
           {
             "id": "influencer-counterexample",
             "title": "The bound fails when an influencer cheats",
-            "idea": "The collaboration constraint counts a cheating corruptor among the $q$ cheaters. Lean builds a run with two workers and one corruptor in which $H$ exceeds $nC/q$. So the influencer hypothesis cannot be dropped.",
+            "idea": "The collaboration constraint counts a cheating corruptor among the $q$ cheaters. We build a run with two workers and one corruptor in which $H$ exceeds $nC/q$. So the influencer hypothesis cannot be dropped.",
             "notation": "H = 1 \\;>\\; \\tfrac12 = \\frac{n\\,C}{q}",
             "example": "Two workers and one corruptor take turns, and worker 0 and the corruptor cheat. With $q = 2$ the single run hacks, so $H = 1$. One of the $2$ workers cheats, so $C = \\tfrac12$ and $nC/q = 2 \\cdot \\tfrac12 / 2 = \\tfrac12 < 1$.",
             "lean": [

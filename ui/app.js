@@ -219,9 +219,11 @@ const LI = (() => {
   function applyTransform() { $("canvas").style.transform = `translate(${S.tx}px,${S.ty}px) scale(${S.k})`; }
   function fit() {
     const vp = $("viewport").getBoundingClientRect(), b = S.bounds || { w: 1, h: 1 };
-    S.k = Math.min(1.1, (vp.width - 60) / b.w, (vp.height - 70) / b.h);
-    S.k = Math.max(S.k, 0.25);
-    S.tx = (vp.width - b.w * S.k) / 2; S.ty = Math.max(20, (vp.height - 40 - b.h * S.k) / 2);
+    // Keep text readable: below 0.65 the tree is clipped and the user pans instead.
+    S.k = Math.max(0.65, Math.min(1.1, (vp.width - 60) / b.w, (vp.height - 70) / b.h));
+    S.tx = Math.max(24, (vp.width - b.w * S.k) / 2);
+    const rootY = S.focus ? S.focus.y * S.k : 0;
+    S.ty = b.h * S.k <= vp.height - 70 ? (vp.height - 40 - b.h * S.k) / 2 : vp.height / 2 - 40 - rootY;
     applyTransform();
   }
   function keepInPlace(v, fn) {
@@ -347,6 +349,14 @@ const LI = (() => {
     }
     el.innerHTML = h;
     el.scrollTop = 0;
+    // Shrink a wide formula to fit its box; if it is still too wide, the box scrolls and says so.
+    for (const box of el.querySelectorAll(".notation")) {
+      const k = box.querySelector(".katex");
+      if (!k || box.scrollWidth <= box.clientWidth) continue;
+      const f = Math.max(0.62, (box.clientWidth - 26) / box.scrollWidth);
+      k.style.fontSize = (1.05 * f).toFixed(3) + "em";
+      if (box.scrollWidth > box.clientWidth + 1) box.classList.add("scrolls");
+    }
   }
 
   /* ---------- left list ---------- */

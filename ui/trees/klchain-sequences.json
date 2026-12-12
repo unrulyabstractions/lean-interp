@@ -6,7 +6,7 @@
   "root": {
     "id": "chain-rule-sequences",
     "title": "The chain rule on sequences",
-    "idea": "We build two laws of sequences one symbol at a time from kernels $P_t(\\cdot \\mid x_{<t})$ and $Q_t(\\cdot \\mid x_{<t})$. If every kernel of $P$ has mass 1 and is dominated by the kernel of $Q$ at the same prefix, the KL divergence of the laws of length $T$ is the sum over $t<T$ of the expected divergence of the kernels at a prefix drawn from $P$.",
+    "idea": "We build two laws of sequences one symbol at a time from kernels $P_t(\\cdot \\mid x_{<t})$ and $Q_t(\\cdot \\mid x_{<t})$. We assume every kernel of $P$ has mass 1 and is dominated by the kernel of $Q$ at the same prefix. Then the KL divergence of the laws of length $T$ is a sum over $t<T$. Each term is the expected divergence of the two kernels at a prefix drawn from $P$.",
     "notation": "D(P_T \\| Q_T) = \\sum_{t<T} \\mathbb{E}_{x \\sim P_T}\\, D\\big(P_t(\\cdot \\mid x_{<t}) \\,\\|\\, Q_t(\\cdot \\mid x_{<t})\\big)",
     "example": "Alphabet $\\{a,b\\}$ and $T=2$. Under $P$ the first symbol is $a$ with probability $1/4$ and the second copies the first. Under $Q$ both symbols are fair coins. Then $D(P_2 \\| Q_2) = \\tfrac34 \\ln 3 \\approx 0.824$. The steps give $0.131$ at $t=0$ and $\\ln 2 \\approx 0.693$ at $t=1$, and $0.131 + 0.693 = 0.824$.",
     "lean": [

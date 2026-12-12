@@ -6,7 +6,7 @@
   "root": {
     "id": "binary-overshoot",
     "title": "Reweighting overshoots on a binary axis",
-    "idea": "We reweight a base model by $e^{\\beta r}$, where the stray reward $r$ is the deviance from the base default. On a binary axis with base share $\\mu_0 \\in (0, \\tfrac12)$, the expected deviance $D(\\beta)$ from the moving default rises strictly up to $\\beta^*$, falls strictly after it, is back at its base value at $2\\beta^*$, stays below it afterward, and tends to $0$.",
+    "idea": "We reweight a base model by $e^{\\beta r}$, where the stray reward $r$ is the deviance from the base default. On a binary axis with base share $\\mu_0 \\in (0, \\tfrac12)$, the expected deviance $D(\\beta)$ from the moving default rises strictly up to $\\beta^*$ and falls strictly after it. It is back at its base value at $2\\beta^*$, stays below it afterward, and tends to $0$.",
     "notation": "D(\\beta)=2s_\\beta(1-s_\\beta),\\qquad D(2\\beta^*)=D(0),\\qquad \\lim_{\\beta\\to\\infty}D(\\beta)=0",
     "example": "Take $\\mu_0 = 1/10$. Then $\\beta^* = \\tfrac52\\log 3 \\approx 2.747$. The expected deviance is $9/50 = 0.18$ at $\\beta = 0$, peaks at $1/2$ at $\\beta^*$, and is $0.18$ again at $2\\beta^* \\approx 5.493$.",
     "lean": [

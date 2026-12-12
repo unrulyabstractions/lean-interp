@@ -2,8 +2,8 @@
 """Check every curated tree in ui/trees: schema, writing rules, examples, and Lean names.
 
 Usage: python3 ui/scripts/check_trees.py [tree-id ...]
-Exit code 0 when every check passes. Lean names are checked against ui/data/decls.json
-when ui/data/raw_decls.json exists (it is written by extract_decls.sh).
+Exit code 0 when every check passes. Lean names are checked against ui/data/raw_decls.json
+when that file exists (it is written by extract_decls.sh).
 """
 import importlib.util
 import json
