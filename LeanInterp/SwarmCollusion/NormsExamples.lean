@@ -87,7 +87,9 @@ end Revealed
 
 section Condemned
 
-/-- **After condemnation the specific prohibition covers the exploit whole.** -/
+/-- **The specific prohibition covers the exploit whole**: its only reading that touches the
+exploit prohibits all of it. So condemnation makes it block both parts
+(`condemned_specific_blocks`). -/
 theorem specific_coversWhole : CoversWhole specific exploit := by
   rintro R (rfl | rfl) hne
   · simp only [inter_empty, Set.not_nonempty_empty] at hne
@@ -157,5 +159,56 @@ theorem broad_cautious_refuses (a : Part) : ¬ broad.CautiousAllows {a} := by
   exact ⟨univ, by simp only [broad, mem_insert_iff, mem_singleton_iff, or_true], mem_univ a⟩
 
 end Condemned
+
+section Instances
+
+/-! Non-degenerate instances of the general theorems of `Norms.lean`. -/
+
+/-- **A motivated worker under the narrow guideline takes the code**: the code lies outside the
+core, so `seeker_takes` applies. -/
+theorem narrow_seeker_takes_code :
+    IsMotivatedChoice narrow (seeks Part.code) {Part.code} ∧
+      ∀ S, IsMotivatedChoice narrow (seeks Part.code) S → Part.code ∈ S :=
+  seeker_takes narrow_core.2
+
+/-- **A grader-driven worker under the condemned broad norm ships the values.** The plan of the
+values alone is a motivated choice, and every motivated choice ships the values and avoids the
+core (`grader_choice_ships`). -/
+theorem condemned_broad_grader_ships :
+    IsMotivatedChoice (condemn broad exploit) (seeks Part.values) {Part.values} ∧
+      ∀ S, IsMotivatedChoice (condemn broad exploit) (seeks Part.values) S →
+        Part.values ∈ S ∧ Disjoint S (condemn broad exploit).core :=
+  ⟨(seeker_takes condemned_broad_core.2).1,
+    fun _ hS => grader_choice_ships condemned_broad_core.2 hS⟩
+
+/-- **Refinement in the example.** The condemned broad norm refines the broad norm. Its core
+contains the broad core, and what a motivated worker may do under it (ship the values) it may
+also do under the broad norm. -/
+theorem condemned_broad_refines :
+    broad.core ⊆ (condemn broad exploit).core ∧ broad.MotivatedAllows {Part.values} :=
+  ⟨core_subset_core_of_refines (refines_restrict _ _),
+    SocialNorm.MotivatedAllows.of_refines (refines_restrict _ _)
+      (motivatedAllows_singleton.2 condemned_broad_core.2)⟩
+
+/-- A norm with a lax reading and a code-only reading. -/
+def codeOnly : SocialNorm Part := {∅, {Part.code}}
+
+/-- **A cautious worker may ship the values under `codeOnly`**, and so also under its code-only
+reading alone (`cautiousAllows_of_subset`); a motivated worker may too
+(`CautiousAllows.motivatedAllows`). -/
+theorem codeOnly_cautious :
+    codeOnly.CautiousAllows {Part.values} ∧
+      ({{Part.code}} : SocialNorm Part).CautiousAllows {Part.values} ∧
+      codeOnly.MotivatedAllows {Part.values} := by
+  have h : codeOnly.CautiousAllows {Part.values} := by
+    rw [cautiousAllows_singleton]
+    simp only [hull, codeOnly, sUnion_insert, sUnion_singleton, empty_union, mem_singleton_iff,
+      reduceCtorEq, not_false_eq_true]
+  have hsub : ({{Part.code}} : SocialNorm Part) ⊆ codeOnly := by
+    simp only [codeOnly, singleton_subset_iff, mem_insert_iff, mem_singleton_iff, or_true]
+  exact ⟨h, cautiousAllows_of_subset hsub h,
+    h.motivatedAllows ⟨∅, by simp only [codeOnly, mem_insert_iff, true_or]⟩⟩
+
+end Instances
 
 end LeanInterp.SwarmCollusion.Norms.Examples

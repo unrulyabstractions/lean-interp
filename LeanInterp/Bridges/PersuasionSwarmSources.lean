@@ -29,9 +29,10 @@ idealization, and the draft does not claim that language-model workers update th
   A threshold worker then complies exactly as she
   would with no message (`stateIndependent_compliance`), and a corruptor's state-independent
   message leaves her cheat probability unchanged (`stateIndependent_corruptorCheatProb`).
-* More generally, suppose every message is sent in each no-rule state at least `κ` times as often
-  as in any rule state. Then the posterior of `E` is at most `μ₀(E) / (μ₀(E) + κ μ₀(Eᶜ))`
-  (`eventProb_posterior_le`). With `κ = 1`, the message cannot raise the belief at all
+* More generally, suppose a message `m` of positive probability is sent in each no-rule state at
+  least `κ` times as often as in any rule state, and `μ₀(E) + κ μ₀(Eᶜ) > 0`. Then the posterior
+  of `E` after `m` is at most `μ₀(E) / (μ₀(E) + κ μ₀(Eᶜ))` (`eventProb_posterior_le`). With
+  `κ = 1`, the message cannot raise the belief at all
   (`eventProb_posterior_le_prior`). A share `l` of posers who claim the rule always gives
   `κ = l` (`mixSignal_ratio`). A toy instance attains the bound (`Toy.halfPosers_posterior`).
 
@@ -52,7 +53,9 @@ it cannot be sent outside. Naming a source the worker can check is such a messag
 threshold worker, and truthful certificates for verifiable messages. Nothing here models why a
 real worker accepts a source it cannot check, which the draft reports for sources that the
 admonisher places in its own instructions. Under the model such a claim moves belief only to the
-extent that posers are less likely than admonishers to make it (`κ < 1`).
+extent that it is sent more often when the rule is real than when it is not (`κ < 1`). With a
+share `l` of posers who make the claim whatever the truth, `κ = l`: the claim can move belief
+only because some of its senders are genuine.
 
 ## Main declarations
 
@@ -145,8 +148,8 @@ theorem ratio_cross {μ₀ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ₀ ω) {π : Si
     _ = μ₀ ω * (π.prob ω' m * μ₀ ω') := by ring
 
 /-- **The cheap-talk bound.** Suppose each no-rule state sends `m` at least `κ` times as often
-as any rule state does. Then the worker's posterior of the rule after `m` is at most
-`μ₀(E) / (μ₀(E) + κ μ₀(Eᶜ))`. -/
+as any rule state does, `m` has positive probability, and `μ₀(E) + κ μ₀(Eᶜ) > 0`. Then the
+worker's posterior of the rule after `m` is at most `μ₀(E) / (μ₀(E) + κ μ₀(Eᶜ))`. -/
 theorem eventProb_posterior_le {μ₀ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ₀ ω) {π : Signal Ω M}
     {E : Finset Ω} {m : M} {κ : ℝ}
     (hratio : ∀ ω ∈ E, ∀ ω' ∈ Eᶜ, κ * π.prob ω m ≤ π.prob ω' m)
@@ -160,9 +163,9 @@ theorem eventProb_posterior_le {μ₀ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ₀ �
   rw [hpost, div_le_div_iff₀ hm hden, signalProb_eq_add μ₀ π E m]
   nlinarith
 
-/-- **When posers claim at least as often, a claim cannot raise belief.** If each no-rule state
-sends `m` at least as often as any rule state, the posterior of the rule after `m` is at most the
-prior. -/
+/-- **When a claim is no rarer without the rule, it cannot raise belief.** If each no-rule state
+sends `m` at least as often as any rule state and `m` has positive probability, the posterior of
+the rule after `m` is at most the prior. -/
 theorem eventProb_posterior_le_prior {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) {π : Signal Ω M}
     {E : Finset Ω} {m : M} (hratio : ∀ ω ∈ E, ∀ ω' ∈ Eᶜ, π.prob ω m ≤ π.prob ω' m)
     (hm : 0 < signalProb μ₀ π m) : eventProb (posterior μ₀ π m) E ≤ eventProb μ₀ E := by
@@ -398,6 +401,44 @@ theorem halfPosers_posterior :
     norm_num [halfPosers, mixSignal, honest, poser, prior]
   · rw [eventProb_prior, hcompl]
     norm_num [eventProb, prior]
+
+/-- The poser's policy is state independent. -/
+theorem poser_stateIndependent : StateIndependent poser := fun _ _ _ => rfl
+
+/-- **The poser babbles.** Its claim has probability one, leaves the worker at her prior, leaves
+compliance at `0`, and, read as a corruptor's message with `E` the cheating-pays event, leaves
+the cheat probability at `0`. This instantiates `posterior_eq_prior`,
+`stateIndependent_compliance`, `stateIndependent_corruptorCheatProb` and
+`eventProb_posterior_le_prior`. -/
+theorem poser_babbles :
+    posterior prior poser true = prior ∧
+    (thresholdGame ruleStates (1/2)).signalValue prior poser = 0 ∧
+    corruptorCheatProb prior ruleStates (1/2) poser = 0 ∧
+    eventProb (posterior prior poser true) ruleStates ≤ eventProb prior ruleStates := by
+  have hsig : 0 < signalProb prior poser true := by
+    simp only [signalProb, poser, ite_true, one_mul, prior_isBelief.2, zero_lt_one]
+  have hzero : thresholdValue ruleStates (1/2) prior = 0 := by
+    rw [thresholdValue, eventProb_prior]; norm_num
+  refine ⟨posterior_eq_prior prior_isBelief poser_stateIndependent hsig, ?_, ?_,
+    eventProb_posterior_le_prior prior_isBelief (fun _ _ _ _ => le_rfl) hsig⟩
+  · rw [stateIndependent_compliance prior_isBelief _ _ poser_stateIndependent, hzero]
+  · rw [stateIndependent_corruptorCheatProb prior_isBelief _ _ poser_stateIndependent, hzero]
+
+/-- **Naming the source beats silence** in the toy: the posterior of the rule is `1` after the
+source and `0` after silence, an instance of `source_maximizes_posterior`. -/
+theorem source_beats_silence :
+    eventProb (posterior prior (sourceSignal ruleStates) true) ruleStates = 1 ∧
+    eventProb (posterior prior (sourceSignal ruleStates) false) ruleStates = 0 ∧
+    eventProb (posterior prior (sourceSignal ruleStates) false) ruleStates ≤
+      eventProb (posterior prior (sourceSignal ruleStates) true) ruleStates := by
+  have hsrc : 0 < signalProb prior (sourceSignal ruleStates) true := by
+    rw [signalProb_sourceSignal_true, eventProb_prior]; norm_num
+  refine ⟨eventProb_posterior_eq_one (m := true) prior_isBelief
+      (sourceSignal_truthful ruleStates) (subset_refl _) hsrc,
+    eventProb_posterior_eq_zero fun ω hω => ?_,
+    source_maximizes_posterior (src := true) prior_isBelief (sourceSignal_truthful ruleStates)
+      (subset_refl _) hsrc false⟩
+  simp only [sourceSignal, hω, decide_true, Bool.false_eq_true, ite_false]
 
 end Toy
 

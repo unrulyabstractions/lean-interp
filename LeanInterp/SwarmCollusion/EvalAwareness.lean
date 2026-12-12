@@ -269,6 +269,33 @@ theorem example_threshold :
   · rw [refuses_iff_threshold_lt zero_le_one (by rw [hE]; norm_num), hE, suspicionThreshold]
     norm_num
 
+/-- **The threshold example meets the hypotheses of the deterrence results.** Refusing at
+`p = 1/2` forces `E_q[Δ] < 0` (`testAdvantage_neg_of_refuses`), refusal persists at `p = 1`
+(`refuses_mono`), and the threshold lies in `[0, 1)` (`suspicionThreshold_mem_Ico`). -/
+theorem example_threshold_consequences :
+    testAdvantage (mixPrior TestType.honeypot TestType.distractor 1) exampleΔ < 0 ∧
+    ¬ Cheats 1 1 (mixPrior TestType.honeypot TestType.distractor 1) exampleΔ ∧
+    0 ≤ suspicionThreshold 1 (-2) ∧ suspicionThreshold 1 (-2) < 1 := by
+  have hrefuse := example_threshold.2.2
+  exact ⟨testAdvantage_neg_of_refuses zero_le_one (by norm_num) (by norm_num) hrefuse,
+    refuses_mono zero_le_one (by norm_num) (by norm_num) (by norm_num) hrefuse,
+    suspicionThreshold_mem_Ico zero_le_one (by norm_num)⟩
+
+/-- **Suspicion turns a refusal into cheating.** A worker that loses `1` by cheating on a real
+task (`g = -1`) and is sure the test is a distractor (`E_q[Δ] = 1 > g`) refuses with no
+suspicion and cheats when sure of a test. Its cheat advantage rises strictly with suspicion
+(`cheatAdvantage_strictMono`). -/
+theorem example_encourage :
+    ¬ Cheats 0 (-1) (mixPrior TestType.honeypot TestType.distractor 0) exampleΔ ∧
+    Cheats 1 (-1) (mixPrior TestType.honeypot TestType.distractor 0) exampleΔ ∧
+    StrictMono fun p => cheatAdvantage p (-1)
+      (mixPrior TestType.honeypot TestType.distractor 0) exampleΔ := by
+  have hE : testAdvantage (mixPrior TestType.honeypot TestType.distractor 0) exampleΔ = 1 := by
+    rw [testAdvantage_mixPrior]; norm_num [exampleΔ]
+  refine ⟨?_, ?_, cheatAdvantage_strictMono (by rw [hE]; norm_num)⟩
+  · rw [Cheats, cheatAdvantage, hE]; norm_num
+  · rw [Cheats, cheatAdvantage, hE]; norm_num
+
 end Example
 
 end LeanInterp.SwarmCollusion.EvalAwareness

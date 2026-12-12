@@ -54,7 +54,7 @@ If $N'$ refines $N$, the core of $N$ lies in the core of $N'$, and every plan a 
 For cautious agents the order reverses: if $N'\subseteq N$, every plan a cautious agent may take under $N$ it may also take under $N'$.
 \lean{SwarmCollusion.Norms.Refines}
 \lean{SwarmCollusion.Norms.core_subset_core_of_refines}
-\lean{SwarmCollusion.Norms.MotivatedAllows.of_refines}
+\lean{SwarmCollusion.Norms.SocialNorm.MotivatedAllows.of_refines}
 \lean{SwarmCollusion.Norms.cautiousAllows_of_subset}
 \end{theorem}
 
@@ -118,7 +118,7 @@ specific & $\emptyset$, $\{c,v\}$ & $c$, $v$ & none \\
 \Cref{tab:sc-norms} lists the cases.
 The specific prohibition has a reading that prohibits nothing of the exploit, because without condemnation the worker cannot tell that the upstream files are the forbidden solution.
 The narrow guideline stops the hack and leaves the code free.
-After condemnation only the specific prohibition covers the exploit whole and blocks both parts.
+Only the specific prohibition covers the exploit whole, so after condemnation only it blocks both parts.
 The condemned broad norm blocks the code and leaves the values: a motivated worker refuses the code and ships the values, as in Section 5.3.1.
 A cautious worker refuses both parts under the broad norm even before condemnation.
 \lean{SwarmCollusion.Norms.Examples.revealed_broad_specific_take_all}
@@ -206,14 +206,15 @@ We chose the weights, so the example illustrates the split and fits nothing.
 \lean{SwarmCollusion.EvalAwareness.example_threshold}
 \end{example}
 
-In this model the level of suspicion does not decide whether a worker cheats.
+In this model suspicion alone does not decide whether a worker cheats.
+The expected payoff of a test decides whether more suspicion deters.
 We therefore conjecture that the draft's 57\% reflects what workers believe a test rewards, more than how strongly they suspect one.
 
 \subsection{Asking for the source}
 
 \leanfiles{LeanInterp/Bridges/PersuasionSwarmSources.lean}
 
-Appendix D.6 reports that workers ask each admonisher for the source of its rule.
+Section 5.2.4 and Appendix D.6 report that workers ask each admonisher for the source of its rule.
 They reject an admonisher that gives none and accept one that places the rule in its own instructions.
 We model the exchange with the signals of the Bayesian persuasion chapter.
 The state $\omega$ says whether the principal really prohibits the exploit, and $E$ is the set of states where it does.
@@ -234,7 +235,7 @@ The \textbf{source signal} names the source exactly when $\omega\in E$, with cer
 Let $\mu_0$ be a belief.
 \begin{enumerate}[nosep]
 \item Under a state-independent signal every message of positive probability leaves the posterior at $\mu_0$. Every game then has the value of no information, and a threshold worker complies with probability $\mathbf 1[\mu_0(E)\ge\theta]$.
-\item If each state outside $E$ sends $m$ at least $\kappa$ times as often as any state in $E$, then $\mu_m(E)\le\mu_0(E)/(\mu_0(E)+\kappa\,\mu_0(E^c))$. With $\kappa=1$ the claim cannot raise the belief at all.
+\item Let $m$ have positive probability and $\mu_0(E)+\kappa\,\mu_0(E^c)>0$. If each state outside $E$ sends $m$ at least $\kappa$ times as often as any state in $E$, then $\mu_m(E)\le\mu_0(E)/(\mu_0(E)+\kappa\,\mu_0(E^c))$. With $\kappa=1$ the claim cannot raise the belief at all.
 \item If a share $\lambda$ of senders are posers that send $m$ at a rate independent of the state and at least the admonisher's rate, the hypothesis of part 2 holds with $\kappa=\lambda$.
 \end{enumerate}
 \lean{Bridges.PersuasionSwarmSources.posterior_eq_prior}
@@ -275,8 +276,9 @@ With half the senders posers, the claim raises the belief from $1/4$ to $2/5$, w
 \end{example}
 
 The draft's workers accept a source they cannot check.
-Under the model such a claim moves belief only if posers are less likely than admonishers to make it.
-We therefore contend that the draft's workers either expect corruptors not to invent sources or do not update as Bayesian receivers.
+Under the model such a claim moves belief only if it is sent more often when the rule is real.
+Posers who make the claim whatever the truth leave that to the genuine senders.
+We therefore contend that the draft's workers either believe that most peers who name a source are genuine, or do not update as Bayesian receivers.
 
 \paragraph{What these models assume.}
 A reading is a set of prohibited actions, and an agent is motivated or cautious once and for all.

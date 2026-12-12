@@ -24,7 +24,7 @@ reading allows it.
   (`iff`) it lies in the core (`blocked_iff_mem_core`). An
   agent that wants the action takes it as soon as it leaves the core (`seeker_takes`).
 * A more **specific** norm has fewer readings, or readings that prohibit more. It blocks weakly
-  more for motivated agents: never less, sometimes more (`core_subset_core_of_refines`). When the
+  more for motivated agents: its core can only grow (`core_subset_core_of_refines`). When the
   norm only drops readings, the order reverses for cautious agents: fewer readings allow more
   (`cautiousAllows_of_subset`).
 * **Partial compliance.** Split an exploit into parts. The parts some motivated agent takes are
@@ -175,11 +175,15 @@ theorem core_subset_core_of_refines {N' N : SocialNorm A} (h : Refines N' N) :
 
 /-- What a motivated agent may do under a more specific norm, it may also do under the broader
 norm. -/
-theorem MotivatedAllows.of_refines {N' N : SocialNorm A} (h : Refines N' N) {S : Set A}
-    (hS : N'.MotivatedAllows S) : N.MotivatedAllows S :=
+theorem SocialNorm.MotivatedAllows.of_refines {N' N : SocialNorm A} (h : Refines N' N)
+    {S : Set A} (hS : N'.MotivatedAllows S) : N.MotivatedAllows S :=
   let ⟨R', hR', hd⟩ := hS
   let ⟨R, hR, hRR'⟩ := h R' hR'
   ⟨R, hR, hd.mono_right hRR'⟩
+
+/-- The name under which `SocialNorm.MotivatedAllows.of_refines` first landed. -/
+@[deprecated SocialNorm.MotivatedAllows.of_refines (since := "2026-12-12")]
+alias MotivatedAllows.of_refines := SocialNorm.MotivatedAllows.of_refines
 
 /-- **The cautious order is reversed.** Dropping readings shrinks the hull, so a cautious agent
 may do more under the narrower set of readings. A broad norm with a strict reading binds a
