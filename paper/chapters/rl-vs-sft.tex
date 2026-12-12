@@ -1,0 +1,398 @@
+% Chapter: what RL can and cannot change relative to a pretrained base, compared with SFT.
+% Covers LeanInterp/RLvsSFT/.
+\chapter{Reinforcement learning versus supervised fine-tuning}\label{ch:rl-vs-sft}
+
+% Local notation for this chapter.
+\providecommand{\Resp}{\mathcal{Y}}              % finite set of outputs
+\providecommand{\pizero}{\pi_{0}}                % base model
+\providecommand{\pistar}{\pi^{*}}                % RL optimum
+\providecommand{\ac}{\ll}                        % absolute continuity
+\providecommand{\CE}{\mathrm{CE}}                % cross-entropy
+\providecommand{\pass}[1]{\mathrm{pass@}#1}      % pass@k
+\providecommand{\cov}{\mathrm{cov}}              % coverage
+\providecommand{\Cov}{\operatorname{Cov}}        % covariance
+
+A pretrained model can be tuned in two ways.
+Reinforcement learning (RL) raises the probability of outputs with a high reward and pays a price for leaving the base model.
+Supervised fine-tuning (SFT) imitates data drawn from a target law.
+Both change the model, and it is hard to say in general which changes each one can make.
+We work on a finite set $\Resp$ of outputs and compare the exact optima of the two objectives.
+RL can only reweight what the base model already produces, and only by a bounded amount.
+SFT reaches its data law wherever it lies.
+We then compare the information that one update carries and the effect of each method on a fixed internal representation.
+We therefore posit that the support of the base model and its representation set the limits of RL, while SFT is limited only by its data.
+
+The base model is a probability vector $\pizero$ on $\Resp$.
+The divergence of \cref{ch:common} is
+\[
+  \KL{p}{q}=\sum_y p(y)\ln\frac{p(y)}{q(y)}.
+\]
+It reads $\ln(p/0)$ as $0$.
+The true value is $\infty$.
+We write $p\ac q$, and say that $p$ is \textbf{absolutely continuous} with respect to $q$, when $q(y)=0$ implies $p(y)=0$.
+The \textbf{support} $\supp p$ is the set of outputs with $p(y)\neq 0$.
+
+\section{The RL optimum stays in the base support}\label{sec:rvs-support}
+
+\leanfile{RLvsSFT/Support.lean}
+
+RL with a reward $r:\Resp\to\R$ and a KL weight $\beta>0$ maximizes $J(q)=\E_q[r]-\beta\,\KL{q}{\pizero}$.
+\Cref{ch:rl-for-llm} proves that the Gibbs policy is the unique maximizer when $\pizero$ has full support.
+We drop that hypothesis.
+
+\begin{definition}[RL objective with the true divergence]
+For a probability vector $q$, set $J(q)=\E_q[r]-\beta\,\KL{q}{\pizero}$ if $q\ac\pizero$, and $J(q)=-\infty$ otherwise.
+The \textbf{Gibbs policy} is $\pistar(y)=\pizero(y)\,e^{r(y)/\beta}/Z$ with $Z=\sum_y\pizero(y)\,e^{r(y)/\beta}$.
+It is the exponential tilt of $\pizero$ at strength $1/\beta$.
+\lean{RLvsSFT.rlObjective}
+\lean{RLvsSFT.gibbsPolicy_eq_tilt}
+\end{definition}
+
+\begin{theorem}[The RL optimum never leaves the base support]\label{thm:rvs-unique}
+Let $\pizero$ be any probability vector and $\beta>0$.
+The Gibbs policy is a probability vector with $\pistar\ac\pizero$.
+It maximizes $J$ over all probability vectors, and no other probability vector attains the maximum.
+So every maximizer gives probability zero to each output that $\pizero$ never produces.
+\lean{RLvsSFT.rlObjective_isUniqueMaximizer}
+\lean{RLvsSFT.rl_optimum_eq_zero}
+\end{theorem}
+
+On the support of $\pizero$ the base is positive, so the full-support principle applies there.
+Off the support both $\pistar$ and every competitor with finite value vanish.
+We therefore posit that KL-regularized RL reweights the base model and never extends it.
+
+\begin{theorem}[RL reaches exactly the laws with the base support]\label{thm:rvs-reach}
+Let $\pizero$ and $q$ be probability vectors and $\beta>0$.
+Some reward makes $q$ the Gibbs policy if and only if $q$ and $\pizero$ vanish at the same outputs.
+The reward $r=\beta\ln(q/\pizero)$ works.
+\lean{RLvsSFT.rl_reachable_iff}
+\end{theorem}
+
+\section{The KL budget and the unregularized limit}\label{sec:rvs-budget}
+
+\leanfile{RLvsSFT/Budget.lean}\quad\leanfile{RLvsSFT/Limit.lean}
+
+\begin{theorem}[KL budget and inertia]\label{thm:rvs-budget}
+Let the reward lie in $[\mathit{lo},\mathit{hi}]$ on $\supp\pizero$.
+Then $\KL{\pistar}{\pizero}\le(\mathit{hi}-\mathit{lo})/\beta$.
+Every behavior $b:\Resp\to\unit$ satisfies $|\E_{\pistar}[b]-\E_{\pizero}[b]|\le\sqrt{(\mathit{hi}-\mathit{lo})/(2\beta)}$.
+In particular the probability of any set of outputs rises by at most that amount.
+\lean{RLvsSFT.rl_klDiv_le}
+\lean{RLvsSFT.rl_behaviorShift_le}
+\lean{RLvsSFT.rl_successMass_le}
+\end{theorem}
+
+The base model itself is feasible, so the optimum value is at least $\mathit{lo}$, while $\pistar$ earns at most $\mathit{hi}$.
+Pinsker's inequality for $\pistar\ac\pizero$ turns the budget into the bound on behaviors.
+\Cref{thm:rvs-budget} extends the inertia theorem of \cref{ch:behavior-dynamics} to bases without full support.
+
+As $\beta\to 0^{+}$ the KL penalty vanishes.
+Let $M$ be the largest reward on $\supp\pizero$ and $A=\{y\in\supp\pizero : r(y)=M\}$.
+
+\begin{theorem}[The unregularized limit]\label{thm:rvs-limit}
+As $\beta\to 0^{+}$, $\pistar(y)$ tends to $\pizero(y)/\pizero(A)$ for $y\in A$ and to $0$ otherwise.
+The limit is a probability vector whose support is exactly $A$.
+An output outside $\supp\pizero$ stays at zero even when its reward is the highest of all.
+Each output of $\supp\pizero$ with reward below $M$ loses all its mass.
+The entropy of the limit is at most $\ln|A|$.
+\lean{RLvsSFT.tendsto_gibbsPolicy_support_argmax}
+\lean{RLvsSFT.tendsto_tilt_support_argmax}
+\lean{RLvsSFT.argmaxCond_eq_zero_iff}
+\lean{RLvsSFT.tendsto_gibbsPolicy_eq_zero_of_lt}
+\lean{RLvsSFT.shannonEntropy_argmaxCond_le}
+\end{theorem}
+
+This is the homogenization picture of RL with a fixed reward.
+Diversity outside the maximizers of the support is lost, and no new output appears.
+
+\begin{example}[The best output is out of reach]
+Take $\pizero=(1/2,1/2,0)$ and $r=(0,1,100)$.
+The top reward sits on output $2$, which the base never produces.
+As $\beta\to 0^{+}$ the optimum tends to the point mass on output $1$.
+At $\beta=1$ the reward bounds $0\le r\le 1$ on the support give a KL budget of $1$.
+\lean{RLvsSFT.limit_sanity}
+\lean{RLvsSFT.rl_budget_sanity}
+\lean{RLvsSFT.rlObjective_sanity}
+\end{example}
+
+\section{Pass@k and coverage}\label{sec:rvs-pass}
+
+\leanfile{RLvsSFT/PassAtK.lean}\quad\leanfile{RLvsSFT/PassAtKExample.lean}
+
+A verifier marks a finite set $C\subseteq\Resp$ of outputs as correct.
+
+\begin{definition}[Pass@k and coverage]
+The \textbf{pass@k} of a law $\pi$ is the probability, under $k$ independent draws from $\pi$, that some draw lies in $C$.
+The \textbf{coverage} $\cov(\pi)$ is $1$ if $\pi(y)\neq 0$ for some $y\in C$, and $0$ otherwise.
+\lean{RLvsSFT.passAtK}
+\lean{RLvsSFT.coverage}
+\end{definition}
+
+\begin{proposition}
+For a probability vector $\pi$, $\pass{k}(\pi)=1-(1-\pi(C))^{k}$, and $\pass{k}(\pi)\to\cov(\pi)$ as $k\to\infty$.
+Pass@k is at most $k$ times pass@1.
+\lean{RLvsSFT.passAtK_eq}
+\lean{RLvsSFT.tendsto_passAtK}
+\lean{RLvsSFT.passAtK_le_mul}
+\end{proposition}
+
+\begin{theorem}[RL cannot raise coverage]\label{thm:rvs-cov}
+For every $k$, every law $q\ac\pizero$ has $\pass{k}(q)\le\cov(\pizero)$.
+Every RL optimum satisfies the same bound, and $\cov(\pistar)=\cov(\pizero)$ at every $\beta>0$.
+With the correctness indicator $\ind{y\in C}$ as the reward, every tilt of strength $t\ge 0$ raises pass@k for every $k$.
+\lean{RLvsSFT.passAtK_le_coverage_of_absCont}
+\lean{RLvsSFT.rl_passAtK_le_coverage}
+\lean{RLvsSFT.coverage_gibbsPolicy}
+\lean{RLvsSFT.rl_correctReward_passAtK_mono}
+\end{theorem}
+
+With \cref{thm:rvs-budget}, pass@1 of the RL optimum exceeds that of the base by at most $\sqrt{(\mathit{hi}-\mathit{lo})/(2\beta)}$.
+Empirical studies report RL models that beat their base at pass@1 and lose at pass@k for large $k$.
+For one prompt with the correctness reward this cannot happen at the exact optimum.
+It happens as soon as one policy serves several prompts.
+
+\begin{counterexample}[RL raises pass@1 and lowers pass@6]\label{cex:rvs-pass}
+Take three outputs and two prompts.
+Prompt $a$ has weight $9/10$ and correct answer $0$.
+Prompt $b$ has weight $1/10$ and correct answer $1$.
+One policy answers both prompts, and the base is uniform.
+The average success is $\E_\pi[r]$ with $r=(9/10,1/10,0)$, so the RL optimum is the Gibbs policy of $r$.
+The base has average pass@k equal to $1-(2/3)^{k}$, which is $1/3$ at $k=1$ and $665/729$ at $k=6$.
+As $\beta\to 0^{+}$ the average pass@k of the optimum tends to $9/10$ for every $k\ge 1$.
+So for all small $\beta>0$ the optimum beats the base at pass@1 and loses at pass@6.
+Both prompts keep coverage $1$.
+\lean{RLvsSFT.sharedObjective_eq}
+\lean{RLvsSFT.meanPassAtK_uniform}
+\lean{RLvsSFT.tendsto_meanPassAtK_shared}
+\lean{RLvsSFT.rl_raises_pass1_lowers_pass6}
+\lean{RLvsSFT.exists_rl_raises_pass1_lowers_pass6}
+\end{counterexample}
+
+We then contend that a fall of pass@k at large $k$ needs a coupling across prompts or a reward that differs from correctness.
+
+\section{SFT reaches the data law}\label{sec:rvs-sft}
+
+\leanfile{RLvsSFT/SFT.lean}\quad\leanfile{RLvsSFT/GeometricMixture.lean}
+
+SFT on data from a law $Q$ minimizes the \textbf{cross-entropy} $\CE(Q,\pi)=-\sum_y Q(y)\ln\pi(y)$.
+
+\begin{theorem}[SFT converges to the data law]\label{thm:rvs-sft}
+For $Q\ac\pi$, $\CE(Q,\pi)=\Shannon(Q)+\KL{Q}{\pi}$.
+Among probability vectors $\pi$ with $Q\ac\pi$, the cross-entropy is at least $\Shannon(Q)$, with equality only at $\pi=Q$.
+The base model does not enter the objective.
+\lean{RLvsSFT.crossEntropy_eq}
+\lean{RLvsSFT.sft_isUniqueMinimizer}
+\lean{RLvsSFT.klDiv_nonneg_of_absCont}
+\end{theorem}
+
+\begin{theorem}[SFT has no KL budget]\label{thm:rvs-nobudget}
+The true divergence $\KL{Q}{\pizero}$ is infinite exactly when $Q$ puts mass outside $\supp\pizero$, and such a $Q$ is no RL optimum.
+Inside the support the divergence is still unbounded: for every $C$ there is a full-support base with $\KL{(1/2,1/2)}{\pizero}>C$.
+So for every reward range $[\mathit{lo},\mathit{hi}]$ and every $\beta>0$ there is a full-support base and a full-support data law that SFT reaches and no RL optimum equals.
+\lean{RLvsSFT.klDivTop_eq_top_iff}
+\lean{RLvsSFT.rl_ne_of_not_absCont}
+\lean{RLvsSFT.exists_klDiv_gt}
+\lean{RLvsSFT.sft_beyond_rl_budget}
+\end{theorem}
+
+SFT can be kept near the base by a KL penalty.
+Two objectives do this, and they behave differently.
+
+\begin{definition}[Geometric mixture]
+For laws $Q$ and $\pizero$ and a weight $\alpha$, the \textbf{geometric mixture} is $Q^{\alpha}\pizero^{1-\alpha}/Z$.
+\lean{RLvsSFT.geometricMixture}
+\end{definition}
+
+\begin{theorem}[Reverse KL-regularized SFT]\label{thm:rvs-geo}
+Let $Q$ and $\pizero$ have full support and let $\kappa\in\R$.
+The objective $(1-\kappa)\,\KL{\pi}{Q}+\kappa\,\KL{\pi}{\pizero}$ equals $-J(\pi)$ for the RL objective with $\beta=1$ and the reward $r=(1-\kappa)\ln(Q/\pizero)$.
+Its unique minimizer is the geometric mixture $Q^{1-\kappa}\pizero^{\kappa}/Z$, which is the Gibbs policy of that reward.
+\lean{RLvsSFT.regSFTObjective_eq}
+\lean{RLvsSFT.geometricMixture_eq_gibbsPolicy}
+\lean{RLvsSFT.geometricMixture_isUniqueMinimizer}
+\end{theorem}
+
+The reverse form is RL with a reward read off the data.
+We then contend that the base model constrains SFT only through a penalty that we choose to add.
+The forward form adds the penalty to the cross-entropy, and its optimum is in general no geometric mixture.
+
+\begin{counterexample}[Forward KL-regularized SFT]\label{cex:rvs-forward}
+Take two outputs, data $Q=(1,0)$, base $\pizero=(1/2,1/2)$ and the objective $\CE(Q,\pi)+\KL{\pi}{\pizero}$.
+Every geometric mixture of $Q$ and $\pizero$ is $Q$ or $\pizero$, and both score $\ln 2$.
+The law $(3/4,1/4)$ scores $\ln 2-\tfrac14\ln 3$.
+So no geometric mixture is the minimizer.
+\lean{RLvsSFT.geometricMixture_pointData}
+\lean{RLvsSFT.forwardRegSFT_not_geometric}
+\end{counterexample}
+
+\section{Rejection sampling}\label{sec:rvs-rejection}
+
+\leanfile{RLvsSFT/RejectionSampling.lean}
+
+Rejection sampling draws from $\pizero$ and keeps a draw when it lands in a success set $S$.
+Its output law is $\pizero(\cdot\given S)$.
+
+\begin{theorem}[Rejection sampling is the KL projection]\label{thm:rvs-rejection}
+Let $\pizero(S)>0$.
+For every law $\mu$ carried by $S$ with $\mu\ac\pizero$, $\KL{\mu}{\pizero}=\KL{\mu}{\pizero(\cdot\given S)}-\ln\pizero(S)$.
+So $\pizero(\cdot\given S)$ is the unique minimizer of $\KL{\mu}{\pizero}$ among such laws, with minimum $-\ln\pizero(S)$.
+It is also the unregularized RL limit with the binary reward $\ind{y\in S}$.
+\lean{RLvsSFT.klDiv_eq_klDiv_conditionOn_sub}
+\lean{RLvsSFT.rejectionSampling_isUniqueMinimizer}
+\lean{RLvsSFT.argmaxCond_indicator}
+\end{theorem}
+
+This is Lemma A.1 of Shenfeld et al.\ on RL's Razor.
+The minimum is the binary price $\mathrm{kl}(1\,\|\,\pizero(S))$ of \cref{ch:kl-chain}.
+
+\section{Information per update}\label{sec:rvs-info}
+
+\leanfile{RLvsSFT/Information.lean}
+
+An RL episode returns a reward.
+A supervised example returns a whole text.
+
+\begin{proposition}[Entropy of the observed signal]
+A reward with at most $K$ values has a law of entropy at most $\ln K$.
+A text of length $T$ over a vocabulary $V$ has a law of entropy at most $T\ln|V|$, with equality for the uniform law.
+\lean{RLvsSFT.signalEntropy_le}
+\lean{RLvsSFT.rewardEntropy_le}
+\lean{RLvsSFT.demoEntropy_le}
+\lean{RLvsSFT.demoEntropy_uniform}
+\end{proposition}
+
+A learner must find a target among $N$ candidates.
+An adaptive protocol chooses each episode from the rewards seen so far, and the $n$ rewards form its \textbf{transcript}.
+
+\begin{theorem}[Episodes needed]\label{thm:rvs-episodes}
+If the transcript of $n$ episodes always determines the target, then $N\le K^{n}$, so $n\ge\ln N/\ln K$ when $K\ge 2$.
+One text of length $T$ can name any of $|V|^{T}$ targets.
+With pass/fail rewards and all texts of length $T$ as targets, $n\ln 2\ge T\ln|V|$.
+\lean{RLvsSFT.transcript}
+\lean{RLvsSFT.card_le_of_identifies}
+\lean{RLvsSFT.episodes_ge_of_identifies}
+\lean{RLvsSFT.exists_demo_code}
+\lean{RLvsSFT.binaryReward_episodes_ge}
+\end{theorem}
+
+The bound concerns exact identification from noise-free feedback.
+Binary search on two bits attains it (\leanname{RLvsSFT.information_sanity}).
+
+\section{Representations versus logits}\label{sec:rvs-repr}
+
+\leanfile{RLvsSFT/Representation.lean}
+
+At one context a model computes a representation $\varphi\in\R^{d}$ and scores output $y$ by $\langle w_y,\varphi\rangle$.
+The output law is the softmax $\pi(y)\propto e^{\langle w_y,\varphi\rangle}$.
+We call $W=(w_y)$ the \textbf{readout}.
+
+\begin{theorem}[One context]\label{thm:rvs-one}
+If $\varphi\neq 0$, every law of full support is reached by a new readout.
+With the readout fixed, every law of full support is reached by a new representation when the $w_y$ are affinely independent.
+\lean{RLvsSFT.readout_reaches}
+\lean{RLvsSFT.representation_reaches}
+\lean{RLvsSFT.affinelyIndependent'_iff}
+\end{theorem}
+
+For a change of readout no condition on $d$ is needed.
+Affine independence of the readout, which forces $d\ge|\Resp|-1$, is the condition for a change of representation alone.
+
+\begin{theorem}[Many contexts]
+Fix the representations $\varphi(x)$ of several contexts.
+If they are linearly independent, one readout reaches every family of full-support laws.
+\lean{RLvsSFT.readout_reaches_family}
+\end{theorem}
+
+\begin{counterexample}[A shared representation blocks a change]\label{cex:rvs-repr}
+Take $d=1$ and two contexts with $\varphi(0)=1$ and $\varphi(1)=-1$.
+No readout gives the law $(2/3,1/3)$ at both contexts.
+The logit gap would be $\ln 2$ at one context and $-\ln 2$ at the other.
+A new representation $\varphi(0)=\varphi(1)=1$ reaches both laws.
+So some behavior changes force a change of representation.
+\lean{RLvsSFT.readout_fails_two_contexts}
+\end{counterexample}
+
+We therefore posit that one context never forces a new representation, while a shared representation map across contexts can.
+
+\section{Gradients on the representation}\label{sec:rvs-grad}
+
+\leanfile{RLvsSFT/Gradient.lean}
+
+Keep the readout fixed and move $\varphi$ along a direction $v$.
+The logits move along $g_v(y)=\langle w_y,v\rangle$.
+REINFORCE estimates the gradient by $(A(y)-b)\,\nabla\ln\pi(y)$ for a sampled $y$, an advantage $A$ and a baseline $b$.
+
+\begin{theorem}[The RL gradient is a covariance]\label{thm:rvs-reinforce}
+The mean REINFORCE estimate in direction $v$ is $\E_\pi[(A-b)(g_v-\E_\pi g_v)]=\Cov_\pi(A,g_v)$ for every baseline $b$.
+It is the derivative of $\E_\pi[A]$ along $\varphi+sv$.
+It vanishes when $A$ is constant on $\supp\pi$.
+A reward that every output already earns moves no representation.
+\lean{RLvsSFT.reinforceGradient_eq_cov}
+\lean{RLvsSFT.hasDerivAt_reprReturn}
+\lean{RLvsSFT.reinforceGradient_eq_zero_of_const}
+\lean{RLvsSFT.reprReturn_deriv_eq_zero}
+\end{theorem}
+
+\begin{theorem}[The SFT gradient]\label{thm:rvs-sftgrad}
+The derivative of $\CE(Q,\pi)$ along $\varphi+sv$ is $\E_\pi[g_v]-\E_Q[g_v]$.
+It vanishes in every direction exactly when $\sum_y\pi(y)\,w_y=\sum_y Q(y)\,w_y$.
+With affinely independent readout vectors this happens only at $\pi=Q$.
+\lean{RLvsSFT.hasDerivAt_reprCrossEntropy}
+\lean{RLvsSFT.sftGradient_eq_zero_iff}
+\lean{RLvsSFT.sftGradient_eq_zero_iff_eq}
+\end{theorem}
+
+\begin{counterexample}[SFT can stall]
+Take the collinear readout $w=(0,1,2)$ in $\R^{1}$ and $\varphi=0$, so the model is uniform.
+The data law $(1/4,1/2,1/4)$ differs from it and has the same readout mean $1$.
+The SFT gradient is zero in every direction.
+\lean{RLvsSFT.sft_stalls}
+\end{counterexample}
+
+A deeper network computes $\varphi=\varphi_\theta(x)$.
+Its parameter gradient is the transposed Jacobian applied to the representation gradient, so it vanishes with it.
+We prove the statements for the representation itself.
+
+\section{Along the tilt path}\label{sec:rvs-path}
+
+\leanfile{RLvsSFT/TiltPath.lean}
+
+\begin{theorem}[Return to the base, and behavior axes]\label{thm:rvs-path}
+As $\beta\to\infty$ the RL optimum tends to $\pizero$.
+A tilt at any finite strength keeps the support of the base.
+So it keeps the covariance rank of every behavior characterization of \cref{ch:homogenization}, its effective number of axes.
+SFT can change the rank: under the uniform base on three outputs two one-hot axes have rank $2$, and the point mass that SFT reaches on constant data has rank $0$.
+\lean{RLvsSFT.tendsto_gibbsPolicy_atTop}
+\lean{RLvsSFT.support_tiltPMF}
+\lean{RLvsSFT.covarianceRank_tiltPMF}
+\lean{RLvsSFT.sft_changes_covarianceRank}
+\end{theorem}
+
+\begin{counterexample}[An RL tilt can raise entropy]\label{cex:rvs-entropy}
+Tilt the base $(9/10,1/10)$ by the binary reward $(0,1)$ at strength $\ln 9$.
+The weights become $9/10$ and $9/10$, so the tilt is $(1/2,1/2)$.
+Its entropy $\ln 2$ exceeds the entropy of the base.
+\lean{RLvsSFT.tilt_skewedTenth}
+\lean{RLvsSFT.tilt_raises_entropy}
+\end{counterexample}
+
+\section{Hypotheses and corrections}\label{sec:rvs-notes}
+
+All results concern exact optima on a finite output set.
+Trained models only approximate them.
+The support-free theorems need only absolute continuity where earlier versions asked for full support.
+
+A readout change reaches every law of full support under the sole hypothesis $\varphi\neq 0$.
+Affine independence of the readout vectors, which forces $d\ge|\Resp|-1$, is the hypothesis for a representation change alone.
+
+The statement that the SFT gradient vanishes only at $\pi=Q$ holds for the gradient on the representation when the readout vectors are affinely independent.
+Without that hypothesis SFT can stall.
+
+Version 1 of Wu et al.\ (arXiv 2507.14843, Theorem 2.8(a)) states that every RLVR update satisfies $\Shannon[\pi_\theta]\le\Shannon[q]$, and its proof assumes the tilt $q\,e^{\beta R}$ with a binary reward.
+\Cref{cex:rvs-entropy} meets that assumption and refutes the claim.
+The theorem does not appear in version 5 of the paper.
+
+\begin{openproblem}
+Prove that natural policy gradient in a bandit follows the tilt path exactly.
+Prove that plain softmax policy gradient leaves it.
+\end{openproblem}
