@@ -321,3 +321,11 @@ voter share, and the L7 variant "with speaking weights the rate is `η σ_I`".
 ## Verification
 
 See `VERIFICATION_LOG.md` in the repository root, the SwarmCollusion entries dated 2026-12-11.
+
+## Shared code and bridges: Bayesian persuasion
+
+`Bridges/PersuasionSwarmCollusion.lean` reads a corruptor as Kamenica and Gentzkow's Sender. A
+worker who updates by Bayes's rule on a committed message policy and cheats above a posterior
+threshold `θ` cheats with probability at most `min(1, μ₀(E)/θ)`. The tilt model of `Tilt.lean`
+exceeds this ceiling for a strong enough corruptor. LLM workers need not be Bayesian: the draft's
+appendix reports teams that do not hack a condemned exploit even when told to cheat.

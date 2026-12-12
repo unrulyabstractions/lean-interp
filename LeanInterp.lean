@@ -32,3 +32,4 @@ import LeanInterp.DifferentialTreatment
 import LeanInterp.DifferentialTreatmentTest
 import LeanInterp.BehaviorCategory
 import LeanInterp.ModelCollapse
+import LeanInterp.Persuasion

@@ -888,3 +888,21 @@ generator ever names the string.
 | (c) Theorem 1.4's collection is not a witness, for upper or lower density: there no generator has breadth | `not_isBreadthPriceWitness_supersetsOfPowers`, `not_isLowerBreadthPriceWitness_supersetsOfPowers` | same | proved |
 | Mode collapse without homogenization: on `ℕ` listed in order, a consistent generator with breadth `0` whose run keeps `E[∂] ≥ 4/9` from step two on, on the axis "remainder `1` mod `3`" | `collapse_without_homogenization` | `ConsistencyHomogenizationExamples.lean` | counterexample |
 | Homogenization without mode collapse: a consistent generator with breadth `1` whose run has `E[∂] → 0` on the axis "is a power of two" | `homogenization_without_collapse` | same | counterexample |
+
+## Bayesian persuasion (Kamenica and Gentzkow), behavior dynamics and swarm collusion
+
+`Persuasion` is Kamenica and Gentzkow, *Bayesian Persuasion*, AER 2011 (`LeanInterp/Persuasion/`).
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A signal as a two-time prefix filtration: joint law `μ₀(ω) π(s \| ω)`, nothing known at time `0`, the realization known from time `1` | `jointLaw`, `signalFiltration`, `eventIndicator`, `posteriorProcess` | `PersuasionBehaviorDynamics.lean` | defined |
+| Receiver's belief in `E` is `μ₀(E)` at time `0` and `μ_s(E)` from time `1` (also at realizations of probability zero) | `posteriorProcess_zero`, `posteriorProcess_eq_posterior`, `sum_jointLaw_mul_eventIndicator` | `PersuasionBehaviorDynamics.lean` | proved |
+| The belief process is a martingale; its first step is exactly Bayes plausibility for `E` | `isMartingale_posteriorProcess`, `martingale_step_iff_bayesPlausible`, `bayesPlausible_of_martingale` | `PersuasionBehaviorDynamics.lean` | proved |
+| The threshold ceiling `μ₀(E)/θ` from `maximal_inequality`, for every signal | `actProb_le_reaches`, `actProb_le_of_maximal_inequality` | `PersuasionBehaviorDynamics.lean` | proved for `θ > 0` |
+| The ceiling as the bound `E[b]/θ` of `ever_reaches_le` | `actProb_le_ever_reaches_bound` | `PersuasionBehaviorDynamics.lean` | proved when every outcome `(ω, s)` has positive probability (the hypothesis of `ever_reaches_le`) |
+| The persuasion optimum `min(1, μ₀(E)/θ)` equals `E[b]/θ` | `persuasionCeiling_eq_ever_reaches_bound` | `PersuasionBehaviorDynamics.lean` | proved for `0 < θ ≤ 1` and `μ₀(E) ≤ θ`; above `θ` the optimum is `1 < E[b]/θ` |
+| The maximal inequality is tight: the ceiling signal reaches `θ` with probability exactly `μ₀(E)/θ` | `ceilingSignal_reaches_eq` | `PersuasionBehaviorDynamics.lean` | proved for `0 < θ ≤ 1` and `μ₀(E) < θ` |
+| A Bayesian worker's cheat probability under any corruptor message policy is at most `min(1, μ₀(E)/θ)`, attained | `corruptorCheatProb`, `bayesianWorker_cheatProb_le`, `bayesianWorker_ceiling_attained` | `PersuasionSwarmCollusion.lean` | proved (Bayesian-receiver idealization; LLM workers need not be Bayesian) |
+| The tilt model has no ceiling below `1`, and a strong corruptor exceeds every Bayesian cheat probability when `μ₀(E) < θ` | `tilt_exceeds`, `tiltWorker_exceeds_bayesian_ceiling` | `PersuasionSwarmCollusion.lean` | proved for a base cheat probability in `(0, 1)` |
+| Sanity: a noisy test with full support meets the hypothesis of `ever_reaches_le`; the ceiling signal reaches `1/2` with probability `0.6` | `noisyTest`, `noisyTest_actProb_le`, `prosecutor_reaches_eq` | `PersuasionBehaviorDynamics.lean` | sanity check |
+| Sanity: `quarterCheater` against prior `0.3`, threshold `1/2` (ceiling `0.6`) | `quarterCheater_exceeds_ceiling`, `prosecutorPrior_ceiling` | `PersuasionSwarmCollusion.lean` | sanity check |

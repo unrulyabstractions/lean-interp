@@ -297,3 +297,10 @@ depends on `y` only through the prefix of length `τ y`.
   full equality of Wang's metric neighbourhood filter with the sublevel filter is not proved
   upstream. The prefix filtration as a functor from the prefix poset is not stated.
 * The categorical Lyapunov notion has landed. It is used for the unique-maximizer case above.
+
+## Shared code and bridges: Bayesian persuasion
+
+`Bridges/PersuasionBehaviorDynamics.lean` puts a signal of Kamenica and Gentzkow on a two-time
+prefix filtration. Receiver's posterior of an event is `condExp`, so `isMartingale_condExp` is
+Bayes plausibility, and `maximal_inequality` gives the persuasion ceiling `μ₀(E)/θ`. The ceiling
+signal attains it, so the maximal inequality is tight.

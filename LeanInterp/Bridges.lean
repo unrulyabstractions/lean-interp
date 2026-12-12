@@ -92,6 +92,8 @@ import LeanInterp.Bridges.BehaviorDynamicsTextDefaultToy
 import LeanInterp.Bridges.IdentifiabilityGeiger
 import LeanInterp.Bridges.FunctorialDynamicsSpectral
 import LeanInterp.Bridges.NonLinearGeiger
+import LeanInterp.Bridges.PersuasionBehaviorDynamics
+import LeanInterp.Bridges.PersuasionSwarmCollusion
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -293,4 +295,10 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `NonLinearGeiger`: Sutter et al.'s algorithms are recursive Geiger causal models with the same
   runs; their input-restricted interventions are recursive interchange interventions; Theorem 1
   restated with Geiger's solutions.
+* `PersuasionBehaviorDynamics`: Receiver's posterior of an event under a signal is a martingale
+  on a two-time prefix filtration; Bayes plausibility is its martingale step. The persuasion
+  ceiling `min(1, μ₀(E)/θ)` follows from the maximal inequality, equals the bound of
+  `ever_reaches_le` when the prior is below the threshold, and is attained.
+* `PersuasionSwarmCollusion`: a corruptor as a Bayesian persuader. A Bayesian worker's cheat
+  probability is at most `min(1, μ₀(E)/θ)`; the tilt model of the swarm draft exceeds it.
 -/

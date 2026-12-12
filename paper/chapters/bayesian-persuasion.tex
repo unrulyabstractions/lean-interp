@@ -1,0 +1,359 @@
+% Chapter: Bayesian persuasion. Covers LeanInterp/Persuasion/ and its two bridges.
+\chapter{Bayesian persuasion}\label{ch:bayesian-persuasion}
+
+% Local notation for this chapter.
+\providecommand{\bpv}{\hat v}                    % Sender's payoff at a common belief
+\providecommand{\bpV}{V}                         % its concave closure
+\providecommand{\bpco}{\operatorname{co}}        % convex hull
+\providecommand{\bpa}{\hat a}                    % Receiver's equilibrium action
+\setlength{\emergencystretch}{3em}
+
+Kamenica and Gentzkow ask when one person can persuade a rational Bayesian to change her action by choosing what she learns.
+Sender commits to an experiment, Receiver sees its outcome and acts, and both know how the experiment was designed.
+Receiver discounts every message by its design.
+So it is unclear whether Sender can gain at all.
+The paper shows that Bayes's rule restricts only the mean of Receiver's posteriors.
+Sender's problem becomes a choice of a distribution of posteriors with the prior as its mean, and its value is a concave closure.
+
+This chapter covers Sections I to III of Kamenica and Gentzkow (2011) for finite states and finite signals.
+\Cref{sec:bp-signals} states signals and Bayes plausibility.
+\Cref{sec:bp-prop1,sec:bp-closure} prove Proposition 1 and Corollaries 1 and 2.
+\Cref{sec:bp-threshold,sec:bp-prosecutor} treat a receiver who acts above a threshold, and the paper's prosecutor example.
+\Cref{sec:bp-competition} treats two senders with opposed payoffs.
+\Cref{sec:bp-bridges} connects the results to behavior dynamics and to swarm collusion.
+Proposition, corollary and equation numbers are the paper's.
+We therefore posit that Sections I to III hold as stated for finite states and signals, with one step left open: the existence of an optimal signal.
+
+\section{Signals and Bayes plausibility}\label{sec:bp-signals}
+
+\leanfiles{LeanInterp/Persuasion/Signal.lean, Splitting.lean}
+
+The state $\omega$ lies in a finite set $\Omega$.
+A \textbf{belief} is a probability vector $\mu\in\Dist(\Omega)$.
+Sender and Receiver share a prior $\mu_0$, which the paper takes in the interior of $\Dist(\Omega)$.
+
+\begin{definition}[Signals and posteriors; Section I.A]
+A \textbf{signal} $\pi$ is a finite set $S$ of realizations with a distribution $\pi(\cdot\given\omega)$ on $S$ for each state.
+Realization $s$ has probability $\Pr(s)=\sum_\omega\pi(s\given\omega)\mu_0(\omega)$.
+Its \textbf{posterior} is given by Bayes's rule,
+\[
+  \mu_s(\omega)=\frac{\pi(s\given\omega)\,\mu_0(\omega)}{\Pr(s)} .
+\]
+\lean{Persuasion.IsBelief}
+\lean{Persuasion.Signal}
+\lean{Persuasion.signalProb}
+\lean{Persuasion.posterior}
+\end{definition}
+
+A realization of probability zero gets the zero vector as its posterior.
+It carries no weight anywhere below.
+
+\begin{definition}[Distributions of posteriors; Section I.A]
+A \textbf{distribution of posteriors} $\tau$ puts nonnegative weights with total one on finitely many beliefs.
+Its mean is $\sum_\mu\tau(\mu)\,\mu$, and $\E_\tau f=\sum_\mu\tau(\mu)f(\mu)$.
+The signal $\pi$ \textbf{induces} the distribution $\tau(\mu)=\sum_{s:\mu_s=\mu}\Pr(s)$.
+A distribution $\tau$ is \textbf{Bayes plausible} for $\mu_0$ if its mean is $\mu_0$.
+\lean{Persuasion.PosteriorDist}
+\lean{Persuasion.IsDistOfPosteriors}
+\lean{Persuasion.induced_apply}
+\lean{Persuasion.BayesPlausible}
+\end{definition}
+
+\begin{theorem}[Bayes plausibility; Section I.A]\label{thm:bp-plausible}
+For every prior belief $\mu_0$ and every signal, the induced distribution of posteriors is Bayes plausible: $\sum_s\Pr(s)\,\mu_s=\mu_0$.
+\lean{Persuasion.bayesPlausible_induced}
+\end{theorem}
+
+The proof multiplies out Bayes's rule: $\Pr(s)\mu_s(\omega)=\pi(s\given\omega)\mu_0(\omega)$, and the right side sums to $\mu_0(\omega)$ over $s$.
+
+\begin{theorem}[The converse; Section I.B, footnote 4]\label{thm:bp-converse}
+Let $\mu_0$ be interior and let $\tau$ be Bayes plausible for $\mu_0$.
+The signal with realizations $\supp\tau$ and
+\[
+  \pi(\mu\given\omega)=\frac{\mu(\omega)\,\tau(\mu)}{\mu_0(\omega)}
+\]
+induces $\tau$.
+So a distribution of posteriors is induced by some signal if and only if it is Bayes plausible.
+\lean{Persuasion.splittingSignal}
+\lean{Persuasion.induced_splittingSignal}
+\lean{Persuasion.bayesPlausible_iff_exists_signal}
+\end{theorem}
+
+Bayes plausibility makes the probabilities $\pi(\cdot\given\omega)$ add up to one.
+Realization $\mu$ then has probability $\tau(\mu)$ and posterior $\mu$.
+
+\section{Proposition 1 and Corollary 1}\label{sec:bp-prop1}
+
+\leanfile{Persuasion/Game.lean}
+
+Receiver chooses an action $a$ from a finite set $A$.
+She gets $u(a,\omega)$ and Sender gets $v(a,\omega)$.
+
+\begin{definition}[Equilibrium actions and $\bpv$; Sections I.A and I.B]
+An action is an \textbf{equilibrium action} at $\mu$ if it maximizes $\E_\mu u(a,\omega)$ and, among the maximizers, maximizes $\E_\mu v(a,\omega)$.
+We write $\bpa(\mu)$ for a chosen one and set $\bpv(\mu)=\E_\mu v(\bpa(\mu),\omega)$.
+The \textbf{value} of a signal is $\sum_s\sum_\omega\pi(s\given\omega)\mu_0(\omega)\,v(\bpa(\mu_s),\omega)$.
+A signal is \textbf{straightforward} if $S=A$ and each realized recommendation is an equilibrium action at its posterior.
+Sender \textbf{benefits from persuasion} if some signal has value above $\bpv(\mu_0)$, the value of no information.
+\lean{Persuasion.Game.IsEquilibriumAction}
+\lean{Persuasion.Game.senderValue}
+\lean{Persuasion.Game.signalValue}
+\lean{Persuasion.Game.IsStraightforward}
+\lean{Persuasion.Game.BenefitsFromPersuasion}
+\end{definition}
+
+All equilibrium actions at $\mu$ give the same $\bpv(\mu)$, so the tie-break among them does not matter.
+The value of a signal is $\E_\tau\bpv$ for the distribution $\tau$ it induces.
+
+\begin{proposition}[Proposition 1]\label{prop:bp-one}
+Let $\mu_0$ be interior. For a number $v^*$ the following are equivalent:
+\begin{enumerate}[nosep,label=(\roman*)]
+\item some signal has value $v^*$;
+\item some straightforward signal has value $v^*$;
+\item some Bayes-plausible $\tau$ has $\E_\tau\bpv=v^*$.
+\end{enumerate}
+\lean{Persuasion.Game.proposition_one}
+\end{proposition}
+
+For (i) $\Rightarrow$ (ii) we merge the realizations that lead to the same action, $\pi'(a\given\omega)=\sum_{s:\bpa(\mu_s)=a}\pi(s\given\omega)$.
+The new posterior after $a$ mixes the old ones.
+Expected payoffs are linear in the belief, so an equilibrium action at each component is one at the mixture.
+The steps (i) $\Leftrightarrow$ (iii) are \cref{thm:bp-plausible,thm:bp-converse}.
+
+\begin{corollary}[Corollary 1]
+Let $\mu_0$ be interior.
+Sender benefits from persuasion if and only if some Bayes-plausible $\tau$ has $\E_\tau\bpv>\bpv(\mu_0)$.
+The values of signals are exactly the numbers $\E_\tau\bpv$ over Bayes-plausible $\tau$.
+\lean{Persuasion.Game.corollary_one}
+\lean{Persuasion.Game.signalValues_eq_bayesPlausible_expects}
+\end{corollary}
+
+\section{The concave closure and Corollary 2}\label{sec:bp-closure}
+
+\leanfiles{LeanInterp/Persuasion/ConcaveClosure.lean, Disclosure.lean}
+
+\begin{definition}[Concave closure; Section I.B]
+The \textbf{concave closure} of a function $f$ on beliefs is
+\[
+  \bpV(\mu)=\sup\{z\mid(\mu,z)\in\bpco(f)\},
+\]
+where $\bpco(f)$ is the convex hull of the graph of $f$ over $\Dist(\Omega)$.
+\lean{Persuasion.concaveClosure}
+\end{definition}
+
+A point $(\mu,z)$ lies in $\bpco(f)$ exactly when some $\tau$ that is Bayes plausible for $\mu$ has $\E_\tau f=z$.
+So $\bpV(\mu)$ is the supremum of $\E_\tau f$ over such $\tau$.
+\lean{Persuasion.mem_convexHull_graphOn_iff}
+\lean{Persuasion.concaveClosure_eq_sSup}
+
+\begin{proposition}[$\bpV$ is the smallest concave majorant; Section I.B]
+Let $f$ be bounded above on beliefs.
+Then $\bpV$ is concave on $\Dist(\Omega)$ and $f\le\bpV$ there.
+Every function $g$ that is concave on $\Dist(\Omega)$ with $f\le g$ there satisfies $\bpV\le g$.
+\lean{Persuasion.concaveOn_concaveClosure}
+\lean{Persuasion.le_concaveClosure}
+\lean{Persuasion.concaveClosure_le}
+\end{proposition}
+
+Concavity holds because mixing two Bayes-plausible distributions gives one for the mixed prior.
+The bound by $g$ is Jensen's inequality for $g$.
+
+\begin{corollary}[Corollary 2]\label{cor:bp-two}
+Let $\mu_0$ be interior.
+The number $\bpV(\mu_0)$ is the least upper bound of the values of all signals.
+Sender benefits from persuasion if and only if $\bpV(\mu_0)>\bpv(\mu_0)$.
+\lean{Persuasion.Game.isLUB_signalValues}
+\lean{Persuasion.Game.signalValue_le_concaveClosure}
+\lean{Persuasion.Game.benefits_iff_lt_concaveClosure}
+\end{corollary}
+
+The paper reads the first sentence as "the value of an optimal signal is $\bpV(\mu_0)$" and argues that an optimal signal exists because $\bpv$ is upper semicontinuous.
+
+\begin{openproblem}[An optimal signal exists]
+For every finite game and interior prior, some signal has value at least that of every other signal.
+\lean{Persuasion.Game.OptimalSignalExists}
+\end{openproblem}
+
+We prove it for threshold receivers in \cref{sec:bp-threshold}.
+
+\begin{proposition}[Concave and convex $\bpv$; Remark 1 and Section III]
+If $\bpv$ is concave on beliefs, no signal has value above $\bpv(\mu_0)$, so Sender does not benefit from persuasion at any prior and no disclosure is optimal.
+If $\bpv$ is convex on beliefs, full disclosure $\pi(s\given\omega)=\ind{s=\omega}$ is optimal.
+Its value is $\sum_\omega\mu_0(\omega)\,\bpv(\delta_\omega)$.
+\lean{Persuasion.Game.signalValue_le_of_concaveOn}
+\lean{Persuasion.Game.not_benefits_of_concaveOn}
+\lean{Persuasion.Game.signalValue_le_fullDisclosure}
+\lean{Persuasion.expect_induced_fullDisclosure}
+\end{proposition}
+
+For the convex case each posterior $\nu$ is the mixture $\sum_\omega\nu(\omega)\delta_\omega$ of point masses, and Bayes plausibility averages the resulting bounds back to the prior.
+The second part of Remark 1 and Propositions 2 to 5 are not formalized.
+
+\begin{example}[Zero-sum and aligned games]
+If $v=-u$, then $\bpv(\mu)=-\max_a\E_\mu u(a,\omega)$ is concave.
+If $v=u$, then $\bpv(\mu)=\max_a\E_\mu u(a,\omega)$ is convex.
+In the matching game, Receiver guesses a binary state and gets $1$ when right.
+Its zero-sum $\bpv$ is $-1$ at a certain belief and $-1/2$ at the uniform one.
+With aligned payoffs, full disclosure gives Sender $1$.
+\lean{Persuasion.Game.concaveOn_senderValue_of_zeroSum}
+\lean{Persuasion.Game.convexOn_senderValue_of_aligned}
+\lean{Persuasion.matchingZeroSum_senderValue}
+\lean{Persuasion.matchingAligned_fullDisclosure_value}
+\end{example}
+
+\section{Threshold receivers}\label{sec:bp-threshold}
+
+\leanfile{Persuasion/Threshold.lean}
+
+Fix an event $E\subseteq\Omega$ and a threshold $\theta\in(0,1]$.
+A \textbf{threshold receiver} acts exactly when her posterior probability $\mu(E)$ reaches $\theta$, and Sender wants her to act.
+Sender's payoff at a belief is the step $\bpv(\mu)=\ind{\mu(E)\ge\theta}$.
+
+\begin{theorem}[The persuasion ceiling]\label{thm:bp-ceiling}
+For every prior belief $\mu_0$ and every Bayes-plausible $\tau$,
+\[
+  \E_\tau\,\ind{\mu(E)\ge\theta}\le\min\bigl(1,\mu_0(E)/\theta\bigr).
+\]
+The binary signal that always recommends acting in $E$, and recommends acting outside $E$ with probability
+\[
+  c=\frac{\mu_0(E)\,(1-\theta)}{\theta\,(1-\mu_0(E))}
+\]
+when $\mu_0(E)<\theta$ (and always otherwise), attains the bound.
+So $\bpV(\mu)=\min(1,\mu(E)/\theta)$, and this signal is optimal.
+\lean{Persuasion.expect_thresholdValue_le_min}
+\lean{Persuasion.ceilingSignal}
+\lean{Persuasion.expect_induced_ceilingSignal}
+\lean{Persuasion.concaveClosure_thresholdValue}
+\lean{Persuasion.thresholdGame_optimalSignalExists}
+\end{theorem}
+
+The bound is Markov's inequality for the posterior probability of $E$, whose mean is $\mu_0(E)$.
+After the recommendation to act, the ceiling signal leaves Receiver exactly at $\theta$; after the other one she is certain that $E$ fails.
+The game whose payoff to acting is $\ind{\omega\in E}-\theta$ has exactly this $\bpv$, with ties broken toward acting.
+\lean{Persuasion.thresholdGame_senderValue}
+
+\section{The prosecutor example}\label{sec:bp-prosecutor}
+
+\leanfile{Persuasion/Prosecutor.lean}
+
+A defendant is guilty or innocent, with prior $\Pr(\text{guilty})=0.3$.
+The judge gets $1$ for the just action and $0$ otherwise, so she convicts exactly when $\mu(\text{guilty})\ge1/2$.
+The prosecutor gets $1$ for a conviction.
+This is the threshold receiver with $E=\{\text{guilty}\}$ and $\theta=1/2$.
+\lean{Persuasion.prosecutorGame}
+\lean{Persuasion.prosecutorGame_senderValue}
+
+\begin{example}[Equation (1) and Figure 2]
+The investigation
+\[
+  \pi(i\given\text{innocent})=\tfrac47,\quad\pi(g\given\text{innocent})=\tfrac37,\quad\pi(i\given\text{guilty})=0,\quad\pi(g\given\text{guilty})=1
+\]
+gives $\Pr(g)=0.6$.
+After $g$ the posterior of guilt is $1/2$, and after $i$ it is $0$.
+The judge convicts with probability $0.6$.
+The concave closure is $\bpV(\mu)=\min(1,2\mu)$, so $\bpV(0.3)=0.6$ and no signal does better.
+Without information the judge always acquits, and with full information she convicts with probability $0.3$.
+\lean{Persuasion.investigation_signalProb_g}
+\lean{Persuasion.investigation_posterior_g}
+\lean{Persuasion.investigation_posterior_i}
+\lean{Persuasion.investigation_value}
+\lean{Persuasion.prosecutor_concaveClosure}
+\lean{Persuasion.investigation_optimal}
+\lean{Persuasion.prosecutor_noInformation_value}
+\lean{Persuasion.prosecutor_fullDisclosure_value}
+\end{example}
+
+\begin{center}
+\begin{tikzpicture}[x=6cm,y=2.4cm]
+  \draw[->] (0,0) -- (1.05,0) node[right] {$\mu$};
+  \draw[->] (0,0) -- (0,1.2);
+  \foreach \x/\l in {0/0, 0.3/0.3, 0.5/0.5, 1/1} \draw (\x,0.02) -- (\x,-0.02) node[below] {$\l$};
+  \draw (0.01,1) -- (-0.01,1) node[left] {$1$};
+  \draw (0.01,0.6) -- (-0.01,0.6) node[left] {$0.6$};
+  \draw[very thick,gray] (0,0) -- (0.5,0);
+  \draw[very thick,gray] (0.5,1) -- (1,1) node[above left] {$\bpv$};
+  \draw[thick,blue!60!black,dashed] (0,0) -- (0.5,1) -- (1,1);
+  \node[blue!60!black] at (0.1,0.45) {$\bpV$};
+  \draw[dotted] (0.3,0) -- (0.3,0.6) -- (0,0.6);
+  \fill (0,0) circle (0.012) (0.5,1) circle (0.012);
+\end{tikzpicture}
+\end{center}
+
+\section{Two senders with opposed payoffs}\label{sec:bp-competition}
+
+\leanfile{Persuasion/Competition.lean}
+
+Gentzkow and Kamenica (2017) study several senders who can each add information.
+We do not formalize their game or their equilibrium characterization.
+We formalize the condition behind it for finitely many states.
+
+\begin{definition}[No gain from more information]
+A sender with payoff $f$ \textbf{gains nothing from more information} at $\mu$ if $\E_\tau f\le f(\mu)$ for every $\tau$ that is Bayes plausible for $\mu$.
+\lean{Persuasion.NoGainFromMoreInformation}
+\end{definition}
+
+\begin{proposition}
+For $f$ bounded above, no gain at a belief $\mu$ holds exactly when $\bpV(\mu)\le f(\mu)$.
+Two senders with payoffs $f$ and $-f$ both gain nothing at $\mu$ exactly when every Bayes-plausible split of $\mu$ has $\E_\tau f=f(\mu)$.
+A point mass $\delta_\omega$ cannot be split, so both conditions hold there.
+\lean{Persuasion.noGain_iff_concaveClosure_le}
+\lean{Persuasion.noGain_both_iff}
+\lean{Persuasion.noGain_pointBelief}
+\end{proposition}
+
+\begin{example}[Prosecutor against defense]
+Give the defense the payoff $1-\bpv$ in the prosecutor example.
+Neither side gains from more information at $\mu$ exactly when $\mu(\text{guilty})\in\{0,1\}$.
+Full disclosure gives the prosecutor $\mu(\text{guilty})$.
+Below $1/2$ this exceeds $\bpv(\mu)=0$, and from $1/2$ up to certainty it falls short of $\bpv(\mu)=1$.
+\lean{Persuasion.prosecutorDefense_noGain_iff}
+\end{example}
+
+\section{Connections}\label{sec:bp-bridges}
+
+\leanfiles{LeanInterp/Bridges/PersuasionBehaviorDynamics.lean, PersuasionSwarmCollusion.lean}
+
+\paragraph{Posteriors are a martingale.}
+Put the outcome $(\omega,s)$ on the prefix filtrations of \cref{ch:behavior-dynamics}, with law $\mu_0(\omega)\pi(s\given\omega)$.
+At time $0$ nothing is known, and from time $1$ on the realization is known.
+The conditional expectation of $\ind{\omega\in E}$ is $\mu_0(E)$ at time $0$ and $\mu_s(E)$ from time $1$ on.
+This process is a martingale, and its first step is exactly Bayes plausibility for $E$.
+\lean{Bridges.PersuasionBehaviorDynamics.posteriorProcess_zero}
+\lean{Bridges.PersuasionBehaviorDynamics.posteriorProcess_eq_posterior}
+\lean{Bridges.PersuasionBehaviorDynamics.isMartingale_posteriorProcess}
+\lean{Bridges.PersuasionBehaviorDynamics.martingale_step_iff_bayesPlausible}
+
+\begin{theorem}[The ceiling is the maximal inequality]
+The maximal inequality of behavior dynamics, applied to this martingale, gives the bound $\mu_0(E)/\theta$ of \cref{thm:bp-ceiling} for every signal.
+When every outcome has positive probability, the bound is the one of the spontaneous-misalignment theorem $\Pr(\text{ever reach }\theta)\le\E[b]/\theta$.
+When $\mu_0(E)\le\theta$, the best probability of action $\min(1,\mu_0(E)/\theta)$ equals $\E[b]/\theta$ for every signal.
+When $\mu_0(E)<\theta$, the ceiling signal reaches $\theta$ with probability exactly $\mu_0(E)/\theta$, so the maximal inequality is tight.
+\lean{Bridges.PersuasionBehaviorDynamics.actProb_le_of_maximal_inequality}
+\lean{Bridges.PersuasionBehaviorDynamics.actProb_le_ever_reaches_bound}
+\lean{Bridges.PersuasionBehaviorDynamics.persuasionCeiling_eq_ever_reaches_bound}
+\lean{Bridges.PersuasionBehaviorDynamics.ceilingSignal_reaches_eq}
+\end{theorem}
+
+\paragraph{A corruptor as a persuader.}
+In the swarm model of \cref{ch:swarm-collusion}, read a corruptor as Sender and a worker as a threshold receiver who cheats when her posterior that cheating pays reaches $\theta$.
+Under this Bayesian idealization, no message policy raises the worker's cheat probability above $\min(1,\mu_0(E)/\theta)$, and some policy attains it.
+The tilt model of the swarm chapter has no such ceiling.
+Its cheat probability $\sigma(\ell+\beta)$ tends to $1$ as the corruptor's strength $\beta$ grows.
+When $\mu_0(E)<\theta$, a strong enough corruptor exceeds every Bayesian cheat probability.
+\lean{Bridges.PersuasionSwarmCollusion.bayesianWorker_cheatProb_le}
+\lean{Bridges.PersuasionSwarmCollusion.bayesianWorker_ceiling_attained}
+\lean{Bridges.PersuasionSwarmCollusion.tiltWorker_exceeds_bayesian_ceiling}
+\lean{Bridges.PersuasionSwarmCollusion.quarterCheater_exceeds_ceiling}
+
+Language-model workers need not update by Bayes's rule on a committed message policy.
+The swarm draft reports that teams of two worker models do not hack a condemned exploit even when told to cheat.
+Neither the ceiling nor the tilt is a claim about real workers.
+We therefore read the ceiling as a property of the idealization, and the tilt model as one way a worker can escape it.
+
+\section{Hypotheses and deviations}\label{sec:bp-hypotheses}
+
+We take the action set finite and drop the paper's assumptions that it has two actions and that each is optimal at some belief.
+We call a signal straightforward when each realized recommendation is an equilibrium action at its posterior, which footnote 2 of the paper allows.
+The converse of Bayes plausibility, Proposition 1 and Corollaries 1 and 2 use the paper's interior prior.
+Corollary 2 is proved as a least upper bound, and the existence of an optimal signal is open outside threshold receivers.
+We found no error in Sections I to III.
