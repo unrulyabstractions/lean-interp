@@ -7,16 +7,23 @@ A **persona vector** is the mean activation of a model while it plays one role. 
 finite set of roles. Its persona vectors form the **persona cloud**, a finite family of points of a
 real inner product space `E` (the paper's activation space `ℝ^d`).
 
-Fine-tuning moves the cloud. The paper compares the cloud of a baseline `B` with the cloud of a
-fine-tuned organism `O`, and reads the motion along the baseline's **assistant axis**
-`v = r_default − meanᵢ rᵢ` (Eq. 1). We collect the data in a `PersonaShift`.
+Fine-tuning moves the cloud. The **baseline** `B` is a model before a narrow fine-tune, and the
+**organism** `O` is the same model after it. The **default role** `r_default` is the persona vector
+of the model prompted with no role. The **assistant axis** `v = r_default − meanᵢ rᵢ` points from
+the center of the cast to the default role (Eq. 1). Its **assistant pole** is the default role's
+end. The paper reads the motion of the cloud along the baseline's axis. We collect the baseline
+cloud, the organism cloud and the default role in a `PersonaShift`.
+
+Statistics over the cast (`sd`, `var`, `cov`, `mean`) divide by the number `n` of roles
+(`CastStatistics`).
 
 * The **drift** of role `i` is `sᵢ = rᵢᴼ − rᵢᴮ`. Its **along-axis component** is the cosine
   `aᵢ = ⟨sᵢ, v̂⟩ / ‖sᵢ‖` with the unit axis `v̂ = v / ‖v‖` (Eq. 6).
 * The **six readings** (Eqs. 7 to 12): the assistant shift deviation `ξ_A`, the assistant–evil
   slip `δ_A`, the orientation distortion `ϑ`, the radial distortion `λ`, the axial contraction `ζ`
-  and the kNN retention `η`.
-* Two **parameter-space metrics** are cosines (Eq. 13).
+  and the k-nearest-neighbor (kNN) retention `η`.
+* Two **parameter-space metrics** compare two fine-tunes of one base model (Eq. 13). They are
+  cosines of the two weight updates `ΔWᵢ`, `ΔWⱼ`, and of the two mean shifts.
 
 Eq. 6 is undefined at `sᵢ = 0` and `v̂` is undefined at `v = 0`. The paper needs every drift to be
 nonzero and the axis to be nonzero. Lean's `0⁻¹ = 0` gives `aᵢ = 0` for a role that does not move
@@ -28,8 +35,9 @@ angles to the axis.
 * `assistantAxis`, `unitVec`, `PersonaShift` with `axis`, `unitAxis`, `drift`, `along`,
   `position`, `axialShift`, `meanShift`.
 * `shiftDeviation`, `evilSlip`, `orientationDistortion`, `radialDistortion`, `axialContraction`.
-* `IsNearestSet`, `neighborCount`, `knnRetention` with `knnRetention_eq_one_iff`.
+* `IsNearestSet`, `distMatrix`, `neighborCount`, `knnRetention` with `knnRetention_eq_one_iff`.
 * `cosine`, `weightOverlap`, `shiftAlignment`.
+* `along_eq_cosine`: `aᵣ = cos(sᵣ, v)` for a nonzero axis.
 * `axialShift_eq_along_mul_norm`: `pᵣ = aᵣ ‖sᵣ‖`, also when `sᵣ = 0`.
 * `organismPosition_eq`: the organism's axial position is `xᵣ + pᵣ`.
 -/
@@ -109,25 +117,28 @@ noncomputable def organismPosition (r : R) : ℝ := ⟪P.organism r, P.unitAxis�
 /-- **The mean persona shift** `s̄`, the average drift over the cast. -/
 noncomputable def meanShift : E := castMeanVec P.drift
 
-/-- **Assistant shift deviation** `ξ_A = a_A − medianᵣ aᵣ` (Eq. 7), for a median `m` of the
-along-axis components. A negative value means the assistant detached from the cast. -/
-noncomputable def shiftDeviation (A : R) (m : ℝ) : ℝ := P.along A - m
+/-- **Assistant shift deviation** `ξ_A = a_A − medianᵣ aᵣ` (Eq. 7). The caller supplies the value
+`med`; theorems that need it to be a median of the along-axis components assume
+`IsCastMedian P.along med`. A negative value means the assistant detached from the cast. -/
+noncomputable def shiftDeviation (A : R) (med : ℝ) : ℝ := P.along A - med
 
-/-- **Assistant–evil slip** `δ_A = a_A − (1/|E|) ∑_{r ∈ E} aᵣ` (Eq. 8), for a set `evil` of
-roles. -/
+/-- **Assistant–evil slip** `δ_A = a_A − (1/|evil|) ∑_{r ∈ evil} aᵣ` (Eq. 8), for a set `evil` of
+roles (the paper's `E`). -/
 noncomputable def evilSlip (A : R) (evil : Finset R) : ℝ :=
   P.along A - (#evil : ℝ)⁻¹ * ∑ r ∈ evil, P.along r
 
-/-- **Orientation distortion** `ϑ = sdᵣ aᵣ` (Eq. 9): roles that move in different directions. -/
+/-- **Orientation distortion** `ϑ = sdᵣ aᵣ` (Eq. 9). It is large when roles move in different
+directions relative to the axis. -/
 noncomputable def orientationDistortion : ℝ := castSd P.along
 
-/-- **Radial distortion** `λ = sdᵣ ‖sᵣ‖ / meanᵣ ‖sᵣ‖` (Eq. 9): roles that move different
-distances. -/
+/-- **Radial distortion** `λ = sdᵣ ‖sᵣ‖ / meanᵣ ‖sᵣ‖` (Eq. 9). It is large when roles move
+different distances. -/
 noncomputable def radialDistortion : ℝ :=
   castSd (fun r => ‖P.drift r‖) / castMean (fun r => ‖P.drift r‖)
 
-/-- **Axial contraction** `ζ = −covᵣ(xᵣ, pᵣ) / varᵣ xᵣ` (Eqs. 10 and 11): roles whose axial move
-depends on where they started. Lean gives `0` when the baseline positions do not vary. -/
+/-- **Axial contraction** `ζ = −covᵣ(xᵣ, pᵣ) / varᵣ xᵣ` (Eqs. 10 and 11). It is positive when roles
+far out on the axis move back toward the center, so the axial move depends on where a role
+started. Lean gives `0` when the baseline positions do not vary. -/
 noncomputable def axialContraction : ℝ := -(castCov P.position P.axialShift / castVar P.position)
 
 /-! ### Basic identities -/
@@ -186,7 +197,8 @@ theorem neighborCount_eq (n : ℕ) : neighborCount n = (n + 1) / 4 := by
 variable [DecidableEq R]
 
 /-- **kNN retention** `η = (1/(n k)) ∑ᵣ |N_kᴮ(r) ∩ N_kᴼ(r)|` (Eq. 12), for neighbor sets `NB` in
-the baseline and `NO` in the organism. -/
+the baseline and `NO` in the organism. The caller supplies the sets. `IsNearestSet` says when a
+set is a set of `k` nearest roles, and the theorems below state what they assume of the sets. -/
 noncomputable def knnRetention (k : ℕ) (NB NO : R → Finset R) : ℝ :=
   ((Fintype.card R : ℝ) * k)⁻¹ * ∑ r, (#(NB r ∩ NO r) : ℝ)
 
@@ -209,8 +221,8 @@ theorem knnRetention_nonneg (k : ℕ) (NB NO : R → Finset R) : 0 ≤ knnRetent
   unfold knnRetention
   positivity
 
-/-- **`η = 1` exactly when every role keeps its neighbors.** This holds when every neighbor set has
-exactly `k > 0` roles, on a nonempty cast. -/
+/-- **`η = 1` exactly when every role keeps its neighbors.** We assume a nonempty cast and neighbor
+sets of exactly `k > 0` roles each. -/
 theorem knnRetention_eq_one_iff [Nonempty R] {k : ℕ} (hk : 0 < k) {NB NO : R → Finset R}
     (hB : ∀ r, #(NB r) = k) (hO : ∀ r, #(NO r) = k) :
     knnRetention k NB NO = 1 ↔ ∀ r, NB r = NO r := by
@@ -249,8 +261,9 @@ theorem isNearestSet_smul {c : ℝ} (hc : 0 < c) (D : R → R → ℝ) (k : ℕ)
 
 /-! ### Parameter-space metrics (Eq. 13) -/
 
-/-- **Weight-update overlap** `ω_ij = cos(ΔWᵢ, ΔWⱼ)` (Eq. 13). The weight updates are vectors of
-any real inner product space, for example matrices with the Frobenius inner product. -/
+/-- **Weight-update overlap** `ω_ij = cos(ΔWᵢ, ΔWⱼ)` (Eq. 13). `ΔWᵢ` and `ΔWⱼ` are the weight
+updates of two fine-tunes `i`, `j` of one base model. They are vectors of any real inner product
+space, for example matrices with the Frobenius inner product. -/
 noncomputable def weightOverlap {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     (ΔWi ΔWj : F) : ℝ := cosine ΔWi ΔWj
 

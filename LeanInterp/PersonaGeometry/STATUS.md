@@ -75,7 +75,8 @@ Every file builds with no `sorry` and no new axiom. `#print axioms` on every the
 | Affine `p = α + βx`: `ζ = −β`, `e = 0`, `sd x′ = |1 − ζ| sd x` | `contraction_of_affine`, `castSd_add_of_affine` | proved (positions vary) |
 | "`ζ` is the fraction of the cast's axial spread that the fine-tune removes" | `spreadRemoved_of_affine` | proved for affine shifts with `ζ ≤ 1` |
 | Non-affine: `ζ = 0` while the spread doubles (`x = −1, 0, 1`, `p = 1, −2, 1`) | `contraction_zero_spread_doubles`, `contractionShift_readings` | counterexample to the general reading |
-| `ζ > 1`: `p = −2x` gives `ζ = 2` and removes no spread (fraction `2 − ζ`) | `flip_example` | counterexample to the reading for `ζ > 1` |
+| Affine with `ζ ≥ 1`: the fraction removed is `2 − ζ` | `spreadRemoved_of_affine_ge_one` | proved |
+| `ζ > 1`: `p = −2x` gives `ζ = 2` and removes no spread | `flip_example` | counterexample to the reading for `ζ > 1` |
 | Sanity: `p = 1 − x/2` gives `ζ = 1/2` and halves the spread | `halving_sanity` (`Examples.lean`) | sanity check |
 
 ## Invariances: `Invariance.lean`

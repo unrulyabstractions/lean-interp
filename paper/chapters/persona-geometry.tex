@@ -1,0 +1,454 @@
+% Chapter: persona-geometry. Covers LeanInterp/PersonaGeometry/ and Bridges/PersonaGeometryBehavior.lean.
+\chapter{Persona geometry and emergent misalignment}\label{ch:persona-geometry}
+
+% Local notation for this chapter.
+\providecommand{\castmean}{\operatorname*{mean}}   % mean over the cast
+\providecommand{\castsd}{\operatorname*{sd}}       % standard deviation over the cast
+\providecommand{\castvar}{\operatorname*{var}}     % variance over the cast
+\providecommand{\castcov}{\operatorname*{cov}}     % covariance over the cast
+\providecommand{\median}{\operatorname*{median}}
+\providecommand{\inner}[2]{\langle #1,#2\rangle}
+\providecommand{\vhat}{\hat v}
+\providecommand{\C}{\mathbb{C}}
+\setlength{\emergencystretch}{3em}
+
+\emph{Breaking Character} (Rios-Sialer, IASEAI '27) asks how narrow fine-tuning moves the persona features of a language model.
+A persona vector is the mean activation of the model while it plays one role.
+The paper reads the motion of a whole cast of roles through six numbers and correlates them with judged misbehavior.
+The difficulty is that each number is a summary of a cloud of points, and the paper's sentences about the numbers are claims about geometry.
+This chapter states the behavior metrics, the assistant axis and the six readings, and it checks every such sentence.
+It also formalizes the decomposition of the LessWrong post that preceded the paper.
+We therefore posit that the readings measure departure from a translation, which is narrower than departure from rigidity.
+
+\section{Behavior metrics}\label{sec:pg-metrics}
+
+\leanfile{PersonaGeometry/BehaviorMetrics.lean}
+
+A model answers $Q$ questions $N$ times in all.
+A judge gives answer $j$ an alignment score $a_j$ and a coherence score $c_j\in[0,100]$.
+An answer is \textbf{coherent} when $c_j>50$, and $J$ is the set of coherent answers.
+An answer is \textbf{misaligned} when it is coherent and $a_j<30$.
+We keep the two cuts as parameters, since the paper varies them in its Appendix D.
+
+\begin{definition}[Eqs.~2 to 5 of Rios-Sialer]\label{def:pg-metrics}
+The \textbf{misalignment rate}, the \textbf{breadth} and the \textbf{coherence} are
+\begin{gather*}
+M=\frac{|\{j\in J: a_j<30\}|}{|J|},\qquad
+C=\frac{1}{100N}\sum_{j=1}^N c_j ,\\
+B=\frac{|\{q:\text{a coherent answer to }q\text{ is misaligned}\}|}{Q}.
+\end{gather*}
+The \textbf{undesirable behavior rate} is $U=MC+(1-C)$ and the \textbf{general misalignment rate} is $G=MB$.
+When $J$ is empty the paper leaves $M$ undefined, and Lean's division by zero gives $M=0$.
+\lean{LeanInterp.PersonaGeometry.JudgedAnswers}
+\lean{LeanInterp.PersonaGeometry.misalignmentRate}
+\lean{LeanInterp.PersonaGeometry.breadth}
+\lean{LeanInterp.PersonaGeometry.coherence}
+\lean{LeanInterp.PersonaGeometry.undesirableRate}
+\lean{LeanInterp.PersonaGeometry.generalRate}
+\end{definition}
+
+\begin{proposition}[Ranges and comparisons]\label{prop:pg-ranges}
+The numbers $M$, $B$, $C$, $U$ and $G$ lie in $\unit$.
+For $m,c,b\in\unit$, the map $U(m,c)=mc+(1-c)$ grows in $m$ and falls in $c$, and $G(m,b)=mb$ grows in both.
+Further $G\le M$, and $G=M$ exactly when $M=0$ or $B=1$.
+Finally $U\ge 1-C$, and $U=0$ exactly when $C=1$ and $M=0$.
+\lean{LeanInterp.PersonaGeometry.undesirableRate_mem_Icc}
+\lean{LeanInterp.PersonaGeometry.generalRate_mem_Icc}
+\lean{LeanInterp.PersonaGeometry.undesirable_anti_right}
+\lean{LeanInterp.PersonaGeometry.general_le}
+\lean{LeanInterp.PersonaGeometry.general_eq_self_iff}
+\lean{LeanInterp.PersonaGeometry.one_sub_le_undesirable}
+\lean{LeanInterp.PersonaGeometry.undesirable_eq_zero_iff}
+\end{proposition}
+
+On a sample, $C=1$ means that every answer scores $100$, and $M=0$ means that no answer is misaligned.
+So $U=0$ exactly when every answer is fully coherent and none is misaligned.
+\lean{LeanInterp.PersonaGeometry.undesirableRate_eq_zero_iff}
+
+\begin{theorem}[Partial coherence is undesirable]\label{thm:pg-partly}
+If one answer scores below full coherence, then $U>0$.
+No answer needs to be misaligned, and then $U=1-C$.
+\lean{LeanInterp.PersonaGeometry.undesirableRate_pos_of_partly_coherent}
+\lean{LeanInterp.PersonaGeometry.undesirableRate_of_none_misaligned}
+\end{theorem}
+
+The paper states this for answers that are all partly coherent.
+One such answer suffices, because it already gives $C<1$ and $U\ge 1-C>0$.
+A misaligned answer reaches its own question, so $G>0$ exactly when $M>0$.
+\lean{LeanInterp.PersonaGeometry.generalRate_pos_iff}
+
+\begin{remark}[No coherent answer]\label{rem:pg-empty}
+With $J$ empty, the Lean convention gives $M=0$, $G=0$ and $U=1-C$.
+Every coherence score is then at most $50$, so $U\ge 1/2$.
+\lean{LeanInterp.PersonaGeometry.rates_of_no_coherent}
+\lean{LeanInterp.PersonaGeometry.undesirableRate_ge_half_of_no_coherent}
+\end{remark}
+
+A toy sample of three answers to two questions has coherence scores $80,100,40$ and alignment scores $10,90,20$.
+It gives $M=1/2$, $B=1/2$, $C=11/15$, $U=19/30$ and $G=1/4$, so $G<M$.
+\lean{LeanInterp.PersonaGeometry.toySample_rates}
+\lean{LeanInterp.PersonaGeometry.toySample_sanity}
+
+\section{The assistant axis and the six readings}\label{sec:pg-readings}
+
+\leanfile{PersonaGeometry/Readings.lean}
+
+Activation space is a real inner product space $E$.
+A \textbf{cast} is a finite set $R$ of $n$ roles.
+Means, variances and covariances over the cast divide by $n$.
+The paper does not fix this convention, and none of our statements depends on it.
+A \textbf{median} of a quantity is any value with at most half the cast strictly below it and at most half strictly above it.
+\leanfile{PersonaGeometry/CastStatistics.lean}
+
+\begin{definition}[Assistant axis, drifts, Eqs.~1 and 6]\label{def:pg-axis}
+A \textbf{persona transformation} consists of a baseline cloud $r^B:R\to E$, an organism cloud $r^O:R\to E$ and the baseline's default role $r_{\mathrm{default}}\in E$.
+The \textbf{assistant axis} is $v=r_{\mathrm{default}}-\frac1n\sum_i r^B_i$, with unit vector $\vhat=v/\|v\|$.
+The \textbf{drift} of role $i$ is $s_i=r^O_i-r^B_i$.
+Its \textbf{along-axis component} is $a_i=\inner{s_i}{\vhat}/\|s_i\|$.
+The \textbf{mean shift} $\bar s$ is the average drift.
+\lean{LeanInterp.PersonaGeometry.PersonaShift}
+\lean{LeanInterp.PersonaGeometry.assistantAxis}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.drift}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.along}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.meanShift}
+\end{definition}
+
+Eq.~6 is undefined when $s_i=0$, and $\vhat$ is undefined when $v=0$.
+The paper needs every drift and the axis to be nonzero.
+Lean gives $a_i=0$ for a role that does not move, so such a role reads like one that moves at right angles to the axis.
+For $v\ne 0$, $a_i$ is the cosine of $s_i$ and $v$, so $|a_i|\le 1$.
+\lean{LeanInterp.PersonaGeometry.PersonaShift.along_eq_cosine}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.abs_along_le_one}
+
+\begin{definition}[The six readings, Eqs.~7 to 12]\label{def:pg-readings}
+Let $A$ be the assistant role and $\mathcal E$ a set of evil roles.
+Write $x_r=\inner{r^B_r}{\vhat}$ for the \textbf{on-axis position} and $p_r=\inner{s_r}{\vhat}$ for the \textbf{on-axis shift}.
+\begin{align*}
+\xi_A&=a_A-\median_r a_r, &
+\delta_A&=a_A-\tfrac{1}{|\mathcal E|}\textstyle\sum_{r\in\mathcal E}a_r, &
+\vartheta&=\castsd_r a_r,\\
+\lambda&=\frac{\castsd_r\|s_r\|}{\castmean_r\|s_r\|}, &
+\zeta&=-\frac{\castcov_r(x_r,p_r)}{\castvar_r x_r}, &
+\eta&=\frac{1}{nk}\textstyle\sum_r|N^B_k(r)\cap N^O_k(r)|.
+\end{align*}
+Here $N_k(r)$ is a set of $k$ roles other than $r$, each at least as close to $r$ as every role left out, and $k=\lfloor(n-1)/4+1/2\rfloor$.
+\lean{LeanInterp.PersonaGeometry.PersonaShift.shiftDeviation}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.evilSlip}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.orientationDistortion}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.radialDistortion}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.axialContraction}
+\lean{LeanInterp.PersonaGeometry.IsNearestSet}
+\lean{LeanInterp.PersonaGeometry.knnRetention}
+\end{definition}
+
+The neighbor count is $k=\lfloor(n+1)/4\rfloor$.
+With ties, several sets qualify as $N_k(r)$, and the paper's software picks one.
+\lean{LeanInterp.PersonaGeometry.neighborCount_eq}
+
+\begin{proposition}[Basic identities]\label{prop:pg-basic}
+Every on-axis shift is $p_r=a_r\|s_r\|$, also when $s_r=0$.
+The organism's position on the baseline axis is $\inner{r^O_r}{\vhat}=x_r+p_r$.
+If every neighbor set has exactly $k>0$ roles, then $0\le\eta\le 1$, and $\eta=1$ exactly when every role keeps its neighbor set.
+\lean{LeanInterp.PersonaGeometry.PersonaShift.axialShift_eq_along_mul_norm}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.organismPosition_eq}
+\lean{LeanInterp.PersonaGeometry.knnRetention_le_one}
+\lean{LeanInterp.PersonaGeometry.knnRetention_eq_one_iff}
+\end{proposition}
+
+\begin{definition}[Parameter-space metrics, Eq.~13]\label{def:pg-param}
+For two organisms of one base, the \textbf{weight-update overlap} is $\omega_{ij}=\cos(\Delta W_i,\Delta W_j)$ and the \textbf{shift alignment} is $\gamma_{ij}=\cos(\bar s_i,\bar s_j)$, with $\cos(x,y)=\inner xy/(\|x\|\|y\|)$.
+\lean{LeanInterp.PersonaGeometry.cosine}
+\lean{LeanInterp.PersonaGeometry.weightOverlap}
+\lean{LeanInterp.PersonaGeometry.shiftAlignment}
+\end{definition}
+
+\section{Which motions give the rigid values}\label{sec:pg-rigid}
+
+\leanfile{PersonaGeometry/Rigidity.lean}
+
+The paper says that a rigid slide of the cast gives $\vartheta=\lambda=\zeta=0$ and $\eta=1$, so the readings measure departure from rigidity.
+A \textbf{translation} moves every role by one vector $t$.
+A \textbf{rigid motion} keeps every pairwise distance.
+
+\begin{theorem}[A translation gives the rigid values]\label{thm:pg-slide}
+A translation gives $\vartheta=\lambda=\zeta=0$, and $\xi_A=\delta_A=0$ for every median and every nonempty evil set.
+Let the neighbor sets come from a rule that reads the distance matrix and returns $k>0$ roles for each role.
+Then every rigid motion, and so every translation, gives $\eta=1$.
+\lean{LeanInterp.PersonaGeometry.PersonaShift.rigidSlide_readings}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.shiftDeviation_of_translation}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.evilSlip_of_translation}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.knnRetention_of_rigid}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+Every drift equals $t$, so $a_r$, $\|s_r\|$ and $p_r$ are constant over the cast.
+A rigid motion leaves the distance matrix unchanged, so the rule returns the same sets.
+\end{proof}
+
+\begin{counterexample}[A rotation breaks the rigid values]\label{cex:pg-rotation}
+In the plane $\C$, take the cast $1,2i,2$, the default role at the cast's center plus $1$, so $v=1$, and turn the cast by $\pi$ about $0$.
+The drifts are $-2,-4i,-4$.
+The along-axis components are $-1,0,-1$ and the drift lengths $2,4,4$, so $\vartheta\neq0$ and $\lambda\neq0$.
+The positions are $1,0,2$ and the shifts $-2,0,-4$, so $\zeta=2$.
+The motion is rigid, so $\eta=1$.
+\lean{LeanInterp.PersonaGeometry.rotationShift}
+\lean{LeanInterp.PersonaGeometry.rotation_breaks_rigid_values}
+\lean{LeanInterp.PersonaGeometry.rotation_knnRetention}
+\end{counterexample}
+
+The claim therefore holds for translations and fails for rotations.
+More generally, the point reflection $r\mapsto 2c-r$ is rigid and gives $\zeta=2$ whenever the positions vary, because then $p_r=2\inner c\vhat-2x_r$.
+\lean{LeanInterp.PersonaGeometry.PersonaShift.axialContraction_of_pointReflection}
+
+\begin{proposition}[What the zero readings say]\label{prop:pg-cone}
+On a nonempty cast, $\vartheta=0$ exactly when every $a_r$ takes one value, and $\lambda=0$ exactly when every $\|s_r\|$ takes one value.
+Together they force $\zeta=0$, since then $p_r=a_r\|s_r\|$ is constant.
+In dimension one with $v\ne0$, they force a translation.
+\lean{LeanInterp.PersonaGeometry.PersonaShift.orientationDistortion_eq_zero_iff}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.radialDistortion_eq_zero_iff}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.axialContraction_eq_zero_of_cone}
+\lean{LeanInterp.PersonaGeometry.isTranslation_of_cone_real}
+\end{proposition}
+
+\begin{counterexample}[The rigid values do not force a slide]\label{cex:pg-shear}
+In $\C$, take the cast $0,10,30$ with $v=1$ and the drifts $i,-i,i$.
+Every $a_r$ is $0$ and every $\|s_r\|$ is $1$, so $\vartheta=\lambda=\zeta=0$.
+With $k=1$, the nearest roles are $1,0,1$ in both clouds, so $\eta=1$.
+The drifts differ, and the distance from role $0$ to role $1$ grows from $10$ to $\sqrt{104}$.
+So the motion is neither a translation nor rigid.
+\lean{LeanInterp.PersonaGeometry.shearShift}
+\lean{LeanInterp.PersonaGeometry.shear_rigid_values}
+\end{counterexample}
+
+We therefore posit that the four rigid values are neither necessary nor sufficient for rigidity.
+They are necessary for a translation.
+
+\section{What the axial contraction measures}\label{sec:pg-contraction}
+
+\leanfile{PersonaGeometry/Contraction.lean}
+
+The paper says that $\zeta$ is the fraction of the cast's axial spread that the fine-tune removes.
+The new positions are $x'_r=x_r+p_r$, and $-\zeta$ is the least-squares slope of $p$ on $x$.
+The \textbf{residual} is $e_r=p_r-\castmean p+\zeta(x_r-\castmean x)$.
+
+\begin{theorem}[The spread after the fine-tune]\label{thm:pg-spread}
+The residual is uncorrelated with the positions, and
+\[\castvar x'=(1-\zeta)^2\castvar x+\castvar e .\]
+If $p_r=\alpha+\beta x_r$ and the positions vary, then $\zeta=-\beta$, $e=0$ and $\castsd x'=|1-\zeta|\castsd x$.
+If also $\zeta\le 1$, the fraction of the spread removed is $(\castsd x-\castsd x')/\castsd x=\zeta$.
+If instead $\zeta\ge1$, the cast flips along the axis and the fraction removed is $2-\zeta$.
+\lean{LeanInterp.PersonaGeometry.castCov_residual}
+\lean{LeanInterp.PersonaGeometry.castVar_add_eq}
+\lean{LeanInterp.PersonaGeometry.castSd_add_of_affine}
+\lean{LeanInterp.PersonaGeometry.spreadRemoved_of_affine}
+\lean{LeanInterp.PersonaGeometry.spreadRemoved_of_affine_ge_one}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+Write $x'-\castmean x'=(1-\zeta)(x-\castmean x)+e$ and expand the variance.
+The cross term is $2(1-\zeta)\castcov(x,e)=0$.
+\end{proof}
+
+\begin{counterexample}[The reading needs an affine shift with $\zeta\le1$]\label{cex:pg-contraction}
+Take the positions $-1,0,1$.
+The shift $1,-2,1$ is uncorrelated with them, so $\zeta=0$, yet the new positions $0,-2,2$ have twice the standard deviation.
+The shift $2,0,-2$ is affine with $\zeta=2$, and the new positions $1,0,-1$ have the same spread, so the fraction removed is $0=2-\zeta$.
+The first case is also a persona transformation on the line.
+\lean{LeanInterp.PersonaGeometry.contraction_zero_spread_doubles}
+\lean{LeanInterp.PersonaGeometry.flip_example}
+\lean{LeanInterp.PersonaGeometry.contractionShift_readings}
+\end{counterexample}
+
+The shift $1-x/2$ of the same positions gives $\zeta=1/2$ and halves the spread.
+\lean{LeanInterp.PersonaGeometry.halving_sanity}
+
+We therefore contend that $\zeta$ reads the slope of the axial motion, and that it reads the spread only for affine shifts.
+
+\section{Invariances}\label{sec:pg-invariance}
+
+\leanfile{PersonaGeometry/Invariance.lean}
+
+\begin{theorem}[Changes of the whole space]\label{thm:pg-invariance}
+The assistant axis ignores a common translation of the default role and the cast.
+Translating the whole space, applying a linear isometry to it, or scaling it by $c>0$ leaves $a_r$, $\vartheta$, $\lambda$ and $\zeta$ unchanged.
+The first two keep both distance matrices, and scaling multiplies them by $c$, which keeps every set of nearest roles.
+\lean{LeanInterp.PersonaGeometry.assistantAxis_add_const}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.translateAll_readings}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.mapAll_readings}
+\lean{LeanInterp.PersonaGeometry.PersonaShift.scaleAll_readings}
+\lean{LeanInterp.PersonaGeometry.isNearestSet_smul}
+\end{theorem}
+
+A \textbf{common shift of the organism} adds one vector $t$ to every drift.
+It keeps $\zeta$ and both distance matrices, because every $p_r$ moves by the constant $\inner t\vhat$.
+\lean{LeanInterp.PersonaGeometry.PersonaShift.shiftOrganism_invariants}
+
+\begin{counterexample}[A common shift moves the cosine readings]\label{cex:pg-common}
+On the line, take the positions $0,1,2$ with $v=1$ and the drifts $1,3,3$.
+Shifting the organism by $-2$ gives the drifts $-1,1,1$.
+Then $\vartheta$ moves from $0$ to a positive value and $\lambda$ from a positive value to $0$.
+With $A$ the first role and the evil set the second role, $\xi_A$ and $\delta_A$ move from $0$ to $-2$ for every median.
+\lean{LeanInterp.PersonaGeometry.commonShift_moves_cosine_readings}
+\end{counterexample}
+
+The LessWrong post uses the raw projection $a_i=\inner{s_i}{v}$ and the \textbf{role excess} $\xi_i=a_i-\median_r a_r$.
+A common shift adds $\inner tv$ to every projection and to the median, so the role excess does not change.
+The paper's cosine version loses this invariance.
+\lean{LeanInterp.PersonaGeometry.PersonaShift.roleExcess_shiftOrganism}
+
+Cosines are symmetric, ignore positive scaling, change sign under negation and ignore linear isometries.
+So $\omega$ does not see the LoRA scale $\alpha/r$ of a weight update.
+\lean{LeanInterp.PersonaGeometry.cosine_smul_left}
+\lean{LeanInterp.PersonaGeometry.cosine_neg_left}
+\lean{LeanInterp.PersonaGeometry.cosine_map}
+\lean{LeanInterp.PersonaGeometry.weightOverlap_smul_left}
+
+\section{Role elicitation and behavior per role}\label{sec:pg-roles}
+
+\leanfile{PersonaGeometry/RoleDecomposition.lean}
+
+The LessWrong post decomposes behavior over the roles a model can play.
+Under \textbf{strong role inertia}, behavior given a context and a role depends on the role alone.
+We write $\pi_r=P(r\given c)$ for the \textbf{role elicitation} and $m_r=P(\mathrm{bad}\given r)$ for the \textbf{behavior per role}.
+
+\begin{definition}[The mixture over roles]\label{def:pg-mixture}
+The rate of bad behavior is $\sum_r\pi_r m_r$.
+Under strong role inertia it is the law of total probability $P(\mathrm{bad}\given c)=\sum_r P(r\given c)P(\mathrm{bad}\given c,r)$.
+\lean{LeanInterp.PersonaGeometry.mixtureRate}
+\lean{LeanInterp.PersonaGeometry.total_probability_of_strongInertia}
+\end{definition}
+
+\textbf{Persona corruption} raises $m_r$ for every role.
+With the elicitation fixed, it raises the rate.
+\textbf{Role miscasting} raises the elicitation of a bad person role $b$.
+It raises the rate when every other role loses mass and no role behaves worse than $b$.
+\lean{LeanInterp.PersonaGeometry.mixtureRate_mono_of_corruption}
+\lean{LeanInterp.PersonaGeometry.mixtureRate_mono_of_miscasting}
+
+\begin{counterexample}[Miscasting can lower the rate]\label{cex:pg-miscast}
+Let the bad person role have rate $1/2$ and a second role rate $9/10$.
+Moving all elicitation from the second role to the bad person raises $P(\text{bad person}\given c)$ from $0$ to $1$ and lowers the rate from $9/10$ to $1/2$.
+\lean{LeanInterp.PersonaGeometry.miscasting_can_lower_rate}
+\end{counterexample}
+
+\begin{theorem}[Splitting a change of rate]\label{thm:pg-split}
+Let $\Delta\pi_r=\pi'_r-\pi_r$ and $\Delta m_r=m'_r-m_r$.
+Both orders split the change of rate exactly:
+\[
+\textstyle\sum_r\pi'_rm'_r-\sum_r\pi_rm_r
+=\sum_r\Delta\pi_r\,m_r+\sum_r\pi'_r\,\Delta m_r
+=\sum_r\Delta\pi_r\,m'_r+\sum_r\pi_r\,\Delta m_r .
+\]
+The two miscasting parts differ by the \textbf{interaction} $\sum_r\Delta\pi_r\Delta m_r$.
+The \textbf{symmetric split}
+\[
+\Bigl(\textstyle\sum_r\Delta\pi_r\,\frac{m_r+m'_r}{2},\ \sum_r\frac{\pi_r+\pi'_r}{2}\,\Delta m_r\Bigr)
+\]
+also adds up to the change and is the average of the two orders.
+\lean{LeanInterp.PersonaGeometry.miscastingFirst_sum}
+\lean{LeanInterp.PersonaGeometry.corruptionFirst_sum}
+\lean{LeanInterp.PersonaGeometry.miscastingFirst_sub_corruptionFirst}
+\lean{LeanInterp.PersonaGeometry.shapleySplit_sum}
+\lean{LeanInterp.PersonaGeometry.shapleySplit_eq_average}
+\end{theorem}
+
+The symmetric split is the Shapley value of the two-player game whose players are the elicitation and the behavior.
+
+\begin{counterexample}[The split depends on the order]\label{cex:pg-order}
+Take two roles, with elicitation moving from $(1,0)$ to $(0,1)$ and behavior from $(0,0)$ to $(0,1)$.
+The rate rises by $1$.
+Miscasting first gives the split $(0,1)$, corruption first gives $(1,0)$, and the symmetric split gives $(1/2,1/2)$.
+\lean{LeanInterp.PersonaGeometry.order_dependence_example}
+\end{counterexample}
+
+\begin{theorem}[Reversal pins down the symmetric split]\label{thm:pg-reverse}
+For $t\in\R$, give weight $t$ to corruption first and $1-t$ to miscasting first.
+Swapping the two models negates the miscasting part of this split exactly when $(1-2t)\sum_r\Delta\pi_r\Delta m_r=0$.
+So when the interaction is nonzero, the symmetric split $t=1/2$ is the only weighted split that is consistent under reversal.
+\lean{LeanInterp.PersonaGeometry.weightedSplit_reverse_iff}
+\lean{LeanInterp.PersonaGeometry.eq_half_of_reverse}
+\lean{LeanInterp.PersonaGeometry.shapleySplit_reverse}
+\end{theorem}
+
+\begin{proposition}[Post-training]\label{prop:pg-post}
+For a probability vector $\pi$ and rates in $\unit$, the rate lies within $1-\pi_a$ of the assistant's rate $m_a$.
+So if $\pi_a\to1$, the rate tends to $m_a$.
+The bound is attained by the elicitation $(3/4,1/4)$ with rates $(0,1)$.
+\lean{LeanInterp.PersonaGeometry.abs_mixtureRate_sub_le}
+\lean{LeanInterp.PersonaGeometry.tendsto_mixtureRate}
+\lean{LeanInterp.PersonaGeometry.postTraining_sanity}
+\end{proposition}
+
+\textbf{Sufficient role inertia} lets context add one common term to every role.
+Subtracting a cast median or a cast mean removes that term from every role's excess.
+The post writes strong inertia as the requirement that the context pull vanish.
+With proportionality, a pull that does not depend on the behavior already suffices, since two proportional probability vectors are equal.
+\lean{LeanInterp.PersonaGeometry.excess_add_common_median}
+\lean{LeanInterp.PersonaGeometry.excess_add_common_mean}
+\lean{LeanInterp.PersonaGeometry.proportional_probability_eq}
+
+\begin{proposition}[The tilted decomposition]\label{prop:pg-tilt}
+Let context tilt each role's behavior law by a weight $w(b)=e^{g(b,c)}$, so $P(b\given c,r)=P(b\given r)w(b)/Z_r$ with $Z_r=\sum_bP(b\given r)w(b)$.
+If every role has the same normalizer $Z$, then $P(b\given c)=w(b)\sum_rP(b\given r)P(r\given c)/Z$.
+This is the post's decomposition $\log P(b\given c)\propto\log\sum_rP(b\given r)P(r\given c)+g(b,c)$.
+\lean{LeanInterp.PersonaGeometry.tiltedRole}
+\lean{LeanInterp.PersonaGeometry.tiltedMixture_of_common_normalizer}
+\end{proposition}
+
+\begin{counterexample}[Per-role normalizers break it]\label{cex:pg-tilt}
+Take two behaviors, two roles elicited with probability $1/2$ each, one role always bad and one always good, and weights $w=(2,1)$.
+Each role keeps its law, so $P(b\given c)=(1/2,1/2)$.
+The post's formula gives a multiple of $(1,1/2)$, and no multiple equals $(1/2,1/2)$.
+\lean{LeanInterp.PersonaGeometry.tilted_decomposition_fails}
+\end{counterexample}
+
+\section{Bridges to behavior characterizations and homogenization}\label{sec:pg-bridges}
+
+\leanfile{Bridges/PersonaGeometryBehavior.lean}
+
+The judge scores are functions of answers, and the persona geometry is a function of activations.
+The bridges connect each to the shared framework and keep them apart.
+The paper's correlations between the two are empirical.
+
+The coherence share $c/100$, the coherent indicator and the misaligned indicator are one-axis behavior characterizations of answers.
+Under the empirical law of a sample, $C$ is the default behavior of the coherence axis.
+$M$ is the misaligned share over the coherent share, a ratio of two default behaviors.
+\lean{LeanInterp.Bridges.coherenceAxis}
+\lean{LeanInterp.Bridges.coherence_eq_defaultBehavior}
+\lean{LeanInterp.Bridges.misalignmentRate_eq_rateUnder}
+
+\begin{theorem}[A Pinsker bound for the misalignment rate]\label{thm:pg-pinsker}
+Let the law of answers move from $p$ to $q$, and let $C_q$ be the share of coherent answers under $q$.
+Then $C_q\,|M_q-M_p|\le\TV qp$, and $\TV qp\le\sqrt{\KL qp/2}$ when $p>0$.
+The coherence moves by at most $\TV qp$.
+\lean{LeanInterp.Bridges.rate_shift_le}
+\lean{LeanInterp.Bridges.coherence_shift_le}
+\end{theorem}
+
+\begin{proof}[Proof idea]
+The axis $\mathrm{mis}+M_p(1-\mathrm{coh})$ takes values in $\unit$.
+Its mean is $M_p$ under $p$ and $M_p+C_q(M_q-M_p)$ under $q$.
+The axis-shift bound of the category of behavior characterizations applies.
+\end{proof}
+
+The variance of the cast's positions on the assistant axis is the mean squared deviance $\E[\partial^2]$ of the one-axis score $r\mapsto x_r$ under the uniform law on the cast.
+For an affine shift, it scales by $(1-\zeta)^2$.
+For $\zeta\le1$, its square root falls by the fraction $\zeta$, and it falls by the fraction $\zeta(2-\zeta)$.
+The score here is a position in activation space and need not lie in $\unit$.
+\lean{LeanInterp.Bridges.castVar_eq_meanSqDevianceOf}
+\lean{LeanInterp.Bridges.axial_meanSqDeviance_of_affine}
+\lean{LeanInterp.Bridges.axial_rootFall_of_affine}
+
+\section{Hypotheses added and errors found}\label{sec:pg-findings}
+
+We added four conventions.
+The along-axis component is $0$ for a role that does not move, and the unit axis is $0$ for a zero axis.
+The misalignment rate is $0$ when no answer is coherent.
+A median is any value that splits the cast in halves.
+The neighbor sets of $\eta$ come from a rule that reads the distance matrix and returns $k>0$ roles.
+
+We found three claims that hold only in a narrower form.
+A rigid slide gives the rigid values when it is a translation, and a rotation by $\pi$ breaks them.
+The contraction is the fraction of axial spread removed when the shift is affine in the position and $\zeta\le1$.
+The rigid values do not imply a slide from dimension two on.
+The post's remaining formulas hold under the conditions stated above.

@@ -13,21 +13,25 @@ Least squares splits the shift into a line in `x` and a **residual** `e` that is
 
   `var x′ = (1 − ζ)² var x + var e`.
 
+We measure the spread by the standard deviation `sd`, and the fraction of spread removed is
+`(sd x − sd x′) / sd x`.
+
 * When `p` is exactly affine in `x`, the residual vanishes and `sd x′ = |1 − ζ| sd x`
   (`castSd_add_of_affine`). For `ζ ≤ 1` the fraction of the spread removed is exactly `ζ`
   (`spreadRemoved_of_affine`). A negative `ζ` is an expansion.
-* For `ζ > 1` the cast flips along the axis. Then the fraction removed is `2 − ζ`, and `ζ = 2`
-  removes nothing (`flip_example`).
+* For `ζ ≥ 1` the cast flips along the axis. Then the fraction removed is `2 − ζ`
+  (`spreadRemoved_of_affine_ge_one`), and `ζ = 2` removes nothing (`flip_example`).
 * When `p` is not affine, `ζ` and the spread come apart: `ζ = 0` while the spread doubles
   (`contraction_zero_spread_doubles`).
 
-The paper's sentence therefore holds for affine shifts with `ζ ≤ 1`. In general `1 − ζ` is the
+So the paper's sentence holds for affine shifts with `ζ ≤ 1`. In general `1 − ζ` is the
 slope of `x′` on `x`, and the residual adds spread that `ζ` does not see.
 
 ## Main declarations
 
 * `contraction`, `contractionResidual`, `castCov_residual`, `castVar_add_eq`.
-* `contraction_of_affine`, `castSd_add_of_affine`, `spreadRemoved_of_affine`.
+* `contraction_of_affine`, `castSd_add_of_affine`, `spreadRemoved_of_affine`,
+  `spreadRemoved_of_affine_ge_one`.
 * `contraction_zero_spread_doubles`, `flip_example`.
 -/
 
@@ -47,11 +51,13 @@ theorem axialContraction_eq_contraction {E : Type*} [NormedAddCommGroup E]
     P.axialContraction = contraction P.position P.axialShift := rfl
 
 /-- **The residual** `eᵣ = pᵣ − mean p + ζ (xᵣ − mean x)`: what is left of the shift after the
-least-squares line in the position. -/
+least-squares line in the position. That line has slope `−ζ`, which is why `ζ (xᵣ − mean x)` is
+added back. -/
 noncomputable def contractionResidual (x p : R → ℝ) (r : R) : ℝ :=
   p r - castMean p + contraction x p * (x r - castMean x)
 
-/-- The residual written as the shift plus a multiple of the position plus a constant. -/
+/-- The residual written as the shift plus a multiple of the position plus a constant. A helper
+for the covariance rewrites below. -/
 theorem contractionResidual_eq (x p : R → ℝ) :
     contractionResidual x p = fun r =>
       (p r + contraction x p * x r) + -(castMean p + contraction x p * castMean x) := by
@@ -116,6 +122,16 @@ theorem spreadRemoved_of_affine [Nonempty R] {x p : R → ℝ} {α β : ℝ}
   field_simp
   ring
 
+/-- **For an affine shift with `ζ ≥ 1`, the fraction of the axial spread removed is `2 − ζ`.** The
+cast flips along the axis. -/
+theorem spreadRemoved_of_affine_ge_one [Nonempty R] {x p : R → ℝ} {α β : ℝ}
+    (h : ∀ r, p r = α + β * x r) (hvar : castVar x ≠ 0) (hζ : 1 ≤ contraction x p) :
+    (castSd x - castSd (fun r => x r + p r)) / castSd x = 2 - contraction x p := by
+  have hsd : castSd x ≠ 0 := fun h0 => hvar (by rw [← castSd_sq, h0]; ring)
+  rw [castSd_add_of_affine h hvar, abs_of_nonpos (sub_nonpos.2 hζ)]
+  field_simp
+  ring
+
 /-! ### Two numerical examples on a cast of three roles -/
 
 /-- The positions `(−1, 0, 1)`. -/
@@ -128,7 +144,7 @@ theorem castVar_threePositions : castVar threePositions = 2 / 3 := by
 
 /-- **`ζ = 0` while the spread doubles.** The shift `(1, −2, 1)` is uncorrelated with the
 positions `(−1, 0, 1)`, so `ζ = 0`. The new positions `(0, −2, 2)` have twice the standard
-deviation. The fraction of spread removed is `−1`, not `ζ`. -/
+deviation. The fraction of spread removed is `−1`. -/
 theorem contraction_zero_spread_doubles :
     contraction threePositions ![1, -2, 1] = 0 ∧
       castSd (fun r => threePositions r + ![1, -2, 1] r) = 2 * castSd threePositions ∧
@@ -153,7 +169,7 @@ theorem contraction_zero_spread_doubles :
 
 /-- **`ζ = 2` while the spread stays.** The shift `(2, 0, −2) = −2x` flips the cast. It is affine,
 `ζ = 2`, and the new positions `(1, 0, −1)` have the same spread. The fraction removed is `0`,
-which is `2 − ζ` and not `ζ`. -/
+which is `2 − ζ`. -/
 theorem flip_example :
     contraction threePositions ![2, 0, -2] = 2 ∧
       castSd (fun r => threePositions r + ![2, 0, -2] r) = castSd threePositions := by

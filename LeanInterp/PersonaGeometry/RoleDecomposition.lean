@@ -5,8 +5,18 @@ import LeanInterp.PersonaGeometry.CastStatistics
 # Persona corruption and role miscasting (Rios-Sialer, LessWrong, 4 August 2026)
 
 The LessWrong post "Persona Corruption and Role Miscasting in Emergent Misalignment" decomposes a
-model's behavior over the roles it can play. Under **strong role inertia** behavior depends on the
-role alone, and the law of total probability gives
+model's behavior over the roles it can play.
+
+Glossary. A **context** `c` is a prompt with its conversation so far. A **role** is a character the
+model can play, such as the assistant or a villain. A behavior is **bad** when a judge marks it as
+harmful. A **bad person** role is a role whose behavior is often bad. **Strong role inertia** means
+that behavior given a context and a role depends on the role alone. **Sufficient role inertia**
+means that context may change behavior, but by the same amount for every role. The **two models**
+of a comparison are a model before and after a fine-tune. A **score** of a role is any number
+attached to it, such as a log-probability. `∝` on logarithms means equality up to an additive
+constant.
+
+Under strong role inertia the law of total probability gives
 
   `P(bad | c) = ∑ᵣ P(r | c) P(bad | r)`.
 
@@ -15,19 +25,22 @@ role**. The rate of bad behavior is the mixture `∑ᵣ πᵣ mᵣ` (`mixtureRat
 
 * **Persona corruption** raises `mᵣ` for every role. With the elicitation fixed it raises the rate
   (`mixtureRate_mono_of_corruption`).
-* **Role miscasting** raises the elicitation of a "bad person" role `b`. It raises the rate when
-  the added mass comes from roles that behave no worse than `b` (`mixtureRate_mono_of_miscasting`).
+* **Role miscasting** raises the elicitation of a bad person role `bp`. It raises the rate when
+  every other role loses mass and no role behaves worse than `bp`
+  (`mixtureRate_mono_of_miscasting`).
   It can lower the rate when the mass comes from a worse role (`miscasting_can_lower_rate`).
 * **A change of rate splits** into a miscasting part and a corruption part. The split depends on
   the order: changing the elicitation first, at the old behavior, or the behavior first
   (`miscastingFirst_sum`, `corruptionFirst_sum`). The two orders differ by the interaction
   `∑ᵣ Δπᵣ Δmᵣ` (`miscastingFirst_sub_corruptionFirst`), and the gap can be the whole change
-  (`order_dependence_example`). The **symmetric split** averages the two orders, as the Shapley
-  value of a two-player game does (`shapleySplit_eq_average`). Among the splits that weigh the two
-  orders, it is the only one that changes sign when the two models swap, whenever the interaction
-  is nonzero (`weightedSplit_reverse_iff`).
+  (`order_dependence_example`). The **symmetric split** averages the two orders
+  (`shapleySplit_eq_average`). Its formula is the Shapley value of the two-player game whose players
+  are the elicitation and the behavior; we do not define that game in Lean. Among the splits that
+  weigh the two orders, it is the only one that changes sign when the two models swap, whenever the
+  interaction is nonzero (`weightedSplit_reverse_iff`).
 * **Post-training** makes the assistant the default. The rate is within `1 − P(assistant)` of the
-  assistant's own rate (`abs_mixtureRate_sub_le`), so it tends to it.
+  assistant's own rate (`abs_mixtureRate_sub_le`). So the model's rate tends to the assistant's
+  rate (`tendsto_mixtureRate`).
 * **Sufficient role inertia** lets context add one common term to every role. A cast median or mean
   subtracted from a per-role score removes that term (`excess_add_common_median`,
   `excess_add_common_mean`).
@@ -35,16 +48,19 @@ role**. The rate of bad behavior is the mixture `∑ᵣ πᵣ mᵣ` (`mixtureRat
   context tilt has one normalizer for every role (`tiltedMixture_of_common_normalizer`). With
   per-role normalizers it fails (`tilted_decomposition_fails`).
 
-This aggregate rate counts bad answers among all answers. The paper's misalignment rate `M` counts
-them among the coherent answers only.
+This aggregate rate counts bad answers among all answers. The misalignment rate `M` of *Breaking
+Character* counts them among the coherent answers only. We write `Δ` for a change of the aggregate
+rate and keep `M` for the paper's rate.
 
 ## Main declarations
 
 * `mixtureRate`, `mixtureRate_mono_of_corruption`, `mixtureRate_mono_of_miscasting`,
   `miscasting_can_lower_rate`, `abs_mixtureRate_sub_le`, `tendsto_mixtureRate`.
-* `miscastingFirst`, `corruptionFirst`, `shapleySplit`, `weightedSplit` and their identities.
+* `miscastingFirst`, `corruptionFirst`, `shapleySplit`, `weightedSplit`, `interaction` and their
+  identities, `weightedSplit_reverse_iff`, `eq_half_of_reverse`, `shapleySplit_reverse`.
 * `excess_add_common_median`, `excess_add_common_mean`, `proportional_probability_eq`.
-* `tiltedRole`, `tiltedMixture_of_common_normalizer`, `tilted_decomposition_fails`.
+* `tiltNormalizer`, `tiltedRole`, `contextLaw`, `tiltedMixture_of_common_normalizer`,
+  `tilted_decomposition_fails`.
 -/
 
 namespace LeanInterp.PersonaGeometry
@@ -59,11 +75,13 @@ variable {R : Type*} [Fintype R]
 elicitation and `mᵣ = P(bad | r)` the behavior per role. -/
 def mixtureRate (π m : R → ℝ) : ℝ := ∑ r, π r * m r
 
-/-- **Strong role inertia gives the decomposition.** If behavior given a context and a role depends
-on the role alone, `P(bad | c, r) = P(bad | r)`, then the law of total probability
-`∑ᵣ P(r | c) P(bad | c, r)` is the mixture `∑ᵣ P(r | c) P(bad | r)`. -/
-theorem total_probability_of_strongInertia (π mc m : R → ℝ) (h : ∀ r, mc r = m r) :
-    ∑ r, π r * mc r = mixtureRate π m :=
+/-- **Strong role inertia gives the decomposition.** Here `mGivenContext r = P(bad | c, r)`. If
+behavior given a context and a role depends on the role alone, `P(bad | c, r) = P(bad | r)`, then
+the law of total probability `∑ᵣ P(r | c) P(bad | c, r)` becomes the mixture
+`∑ᵣ P(r | c) P(bad | r)`. This is the substitution step; the law of total probability itself is
+the definition of the mixture. -/
+theorem total_probability_of_strongInertia (π mGivenContext m : R → ℝ)
+    (h : ∀ r, mGivenContext r = m r) : ∑ r, π r * mGivenContext r = mixtureRate π m :=
   sum_congr rfl fun r _ => by rw [h r]
 
 /-- The rate lies in `[0, 1]` for a probability vector of roles and rates in `[0, 1]`. -/
@@ -81,17 +99,17 @@ theorem mixtureRate_mono_of_corruption {π m m' : R → ℝ} (hπ : ∀ r, 0 ≤
   sum_le_sum fun r _ => mul_le_mul_of_nonneg_left (h r) (hπ r)
 
 /-- **Role miscasting raises the rate when the bad role is the worst.** Mass moves into the role
-`b`: every other role loses elicitation, and the total stays `1`. If no role behaves worse than
-`b`, the rate does not fall. -/
-theorem mixtureRate_mono_of_miscasting {π π' m : R → ℝ} {b : R} (htot : ∑ r, π r = ∑ r, π' r)
-    (hloss : ∀ r, r ≠ b → π' r ≤ π r) (hworst : ∀ r, m r ≤ m b) :
+`bp`: every other role loses elicitation, and the total stays the same. If no role behaves worse
+than `bp`, the rate does not fall. -/
+theorem mixtureRate_mono_of_miscasting {π π' m : R → ℝ} {bp : R} (htot : ∑ r, π r = ∑ r, π' r)
+    (hloss : ∀ r, r ≠ bp → π' r ≤ π r) (hworst : ∀ r, m r ≤ m bp) :
     mixtureRate π m ≤ mixtureRate π' m := by
   have hsplit : mixtureRate π' m - mixtureRate π m =
-      ∑ r, (π' r - π r) * (m r - m b) + m b * (∑ r, π' r - ∑ r, π r) := by
+      ∑ r, (π' r - π r) * (m r - m bp) + m bp * (∑ r, π' r - ∑ r, π r) := by
     simp only [mixtureRate, mul_sub, sub_mul, sum_sub_distrib, ← sum_mul]
     ring
-  have hterm : ∀ r ∈ univ, 0 ≤ (π' r - π r) * (m r - m b) := fun r _ => by
-    by_cases hr : r = b
+  have hterm : ∀ r ∈ univ, 0 ≤ (π' r - π r) * (m r - m bp) := fun r _ => by
+    by_cases hr : r = bp
     · rw [hr, sub_self, mul_zero]
     · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hloss r hr)) (sub_nonpos.2 (hworst r))
   have := sum_nonneg hterm
@@ -150,13 +168,14 @@ def miscastingFirst (π m π' m' : R → ℝ) : ℝ × ℝ :=
   (∑ r, (π' r - π r) * m r, ∑ r, π' r * (m' r - m r))
 
 /-- **Corruption first.** Change the behavior at the old elicitation, then the elicitation at the
-new behavior: `(∑ᵣ (π′ᵣ − πᵣ) m′ᵣ, ∑ᵣ πᵣ (m′ᵣ − mᵣ))`. -/
+new behavior. The pair is (miscasting part, corruption part):
+`(∑ᵣ (π′ᵣ − πᵣ) m′ᵣ, ∑ᵣ πᵣ (m′ᵣ − mᵣ))`. -/
 def corruptionFirst (π m π' m' : R → ℝ) : ℝ × ℝ :=
   (∑ r, (π' r - π r) * m' r, ∑ r, π r * (m' r - m r))
 
 /-- **The symmetric split**, the average of the two orders:
-`(∑ᵣ (π′ᵣ − πᵣ)(mᵣ + m′ᵣ)/2, ∑ᵣ (πᵣ + π′ᵣ)/2 (m′ᵣ − mᵣ))`. It is the Shapley value of the
-two-player game whose players are the elicitation and the behavior. -/
+`(∑ᵣ (π′ᵣ − πᵣ)(mᵣ + m′ᵣ)/2, ∑ᵣ (πᵣ + π′ᵣ)/2 (m′ᵣ − mᵣ))`. Its formula is the Shapley value of
+the two-player game whose players are the elicitation and the behavior. -/
 noncomputable def shapleySplit (π m π' m' : R → ℝ) : ℝ × ℝ :=
   (∑ r, (π' r - π r) * ((m r + m' r) / 2), ∑ r, ((π r + π' r) / 2) * (m' r - m r))
 
@@ -176,14 +195,14 @@ theorem weightedSplit_sum (t : ℝ) (π m π' m' : R → ℝ) :
   simp only [weightedSplit, mixtureRate, ← sum_add_distrib, ← sum_sub_distrib]
   exact sum_congr rfl fun r _ => by ring
 
-/-- **Miscasting first adds up to the change of rate**: `ΔM = ∑ Δπᵣ mᵣ + ∑ π′ᵣ Δmᵣ`. -/
+/-- **Miscasting first adds up to the change of rate**: `Δ = ∑ Δπᵣ mᵣ + ∑ π′ᵣ Δmᵣ`. -/
 theorem miscastingFirst_sum (π m π' m' : R → ℝ) :
     (miscastingFirst π m π' m').1 + (miscastingFirst π m π' m').2 =
       mixtureRate π' m' - mixtureRate π m := by
   rw [← weightedSplit_sum 0]
   simp [miscastingFirst, weightedSplit]
 
-/-- **Corruption first adds up to the change of rate**: `ΔM = ∑ Δπᵣ m′ᵣ + ∑ πᵣ Δmᵣ`. -/
+/-- **Corruption first adds up to the change of rate**: `Δ = ∑ Δπᵣ m′ᵣ + ∑ πᵣ Δmᵣ`. -/
 theorem corruptionFirst_sum (π m π' m' : R → ℝ) :
     (corruptionFirst π m π' m').1 + (corruptionFirst π m π' m').2 =
       mixtureRate π' m' - mixtureRate π m := by
@@ -257,22 +276,24 @@ theorem eq_half_of_reverse {t : ℝ} {π m π' m' : R → ℝ} (hI : interaction
 /-! ### Sufficient role inertia -/
 
 /-- **A cast median removes a common term.** If context adds one term `g` to every role's score,
-then `m + g` is a median of the new scores exactly when `m` is a median of the old ones, and every
-excess `fᵣ − median` stays the same. -/
-theorem excess_add_common_median (f : R → ℝ) (g m : ℝ) (r : R) :
-    (IsCastMedian (fun s => f s + g) (m + g) ↔ IsCastMedian f m) ∧
-      (f r + g) - (m + g) = f r - m :=
-  ⟨isCastMedian_add_const f m g, by ring⟩
+then `med + g` is a median of the new scores exactly when `med` is a median of the old ones, and
+every excess `fᵣ − median` stays the same. -/
+theorem excess_add_common_median (f : R → ℝ) (g med : ℝ) (r : R) :
+    (IsCastMedian (fun s => f s + g) (med + g) ↔ IsCastMedian f med) ∧
+      (f r + g) - (med + g) = f r - med :=
+  ⟨isCastMedian_add_const f med g, by ring⟩
 
-/-- **A cast mean removes a common term**, the variant of the post's ablation. -/
+/-- **A cast mean removes a common term.** The post also reports its excess with the cast mean in
+place of the median. -/
 theorem excess_add_common_mean [Nonempty R] (f : R → ℝ) (g : ℝ) (r : R) :
     (f r + g) - castMean (fun s => f s + g) = f r - castMean f := by
   rw [castMean_add_const]
   ring
 
 /-- **Proportional probability vectors are equal.** If `q = K p` for two probability vectors, then
-`K = 1`. So a context pull that does not depend on the behavior cannot change a behavior law:
-strong inertia needs the pull to be constant in the behavior, not zero. -/
+`K = 1`. The post's **context pull** `ε(b, c, r)` is the part of `log P(b | c, r)` that context
+adds. A pull that does not depend on the behavior `b` cannot change a behavior law. So strong
+inertia holds as soon as the pull is constant in the behavior. The pull need not vanish. -/
 theorem proportional_probability_eq {B : Type*} [Fintype B] {p q : B → ℝ}
     (hp : IsProbabilityVector p) (hq : IsProbabilityVector q) {K : ℝ} (h : ∀ b, q b = K * p b) :
     K = 1 ∧ q = p := by
@@ -290,7 +311,9 @@ variable {B : Type*} [Fintype B]
 `r`. -/
 def tiltNormalizer (ρ : R → B → ℝ) (w : B → ℝ) (r : R) : ℝ := ∑ b, ρ r b * w b
 
-/-- **Sufficient role inertia with `δ = 0`.** Context tilts every role's behavior law by the same
+/-- **Sufficient role inertia.** The post splits the context pull into a part `g(b, c)` common to
+all roles and a role-specific part `δ(b, c, r)`, and sufficient inertia sets `δ = 0`. Here `ρ r` is
+the behavior law `P(· | r)` of role `r`. Context tilts every role's behavior law by the same
 weight `w(b) = e^{g(b, c)}`: `P(b | c, r) = P(b | r) w(b) / Z(c, r)`. This is
 `log P(b | c, r) = log P(b | r) + g(b, c) − log Z(c, r)`. -/
 noncomputable def tiltedRole (ρ : R → B → ℝ) (w : B → ℝ) (r : R) (b : B) : ℝ :=
