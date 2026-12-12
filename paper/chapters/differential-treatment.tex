@@ -18,7 +18,7 @@ The draft searches for behavior axes on which the groups differ most.
 It then tests the audited model against its baseline with a registered randomization test.
 
 The chapter has two parts.
-\Cref{sec:dt-setting,sec:dt-covert,sec:dt-influence,sec:dt-baseline,sec:dt-intent,sec:dt-discovery} cover the framework.
+\Cref{sec:dt-setting,sec:dt-covert,sec:dt-suffice,sec:dt-influence,sec:dt-baseline,sec:dt-intent,sec:dt-discovery} cover the framework.
 \Cref{sec:dt-test,sec:dt-maxt,sec:dt-naming,sec:dt-free,sec:dt-exch} cover the registered test of Section 4.1 and the baseline-free tests of Appendix G.
 \Cref{sec:dt-hyp} lists the hypotheses we added and the open problems.
 We find no error in the draft.
@@ -179,6 +179,123 @@ The bound depends on $m\le 1/\lvert Y\rvert$, so it is weak for a large reply sp
 The budget form of the previous theorem needs no such $m$.
 \lean{DifferentialTreatment.klDiv_iidLaw}
 \lean{DifferentialTreatment.klDiv_le_four_mul_tv_sq}
+
+\section{How many replies suffice}\label{sec:dt-suffice}
+
+\leanfile{DifferentialTreatment/RepliesSuffice.lean}
+
+An auditor who reads enough replies detects every covert difference with $\TV{\pC}{\pR}>0$.
+The question is how many replies are enough.
+\Cref{thm:dt-replies} says that detection needs order $m/\TV{\pC}{\pR}^2$ replies.
+The other direction is hard because one test must keep both error rates small at once.
+We count the replies that the likelihood-ratio test flags.
+We then show that order $\log(1/\alpha)/\TV{\pC}{\pR}^2$ replies suffice.
+
+\begin{definition}[Detection at level $\alpha$]
+Let $n$ replies be drawn independently from $\pC$ or from $\pR$.
+They \textbf{detect at level $\alpha$} when some test $\varphi:Y^n\to\unit$ has false positive rate at most $\alpha$ under $\pR^{\otimes n}$ and power at least $1-\alpha$ under $\pC^{\otimes n}$.
+The \textbf{least number of replies} $N(\alpha)$ is the smallest such $n$.
+\lean{DifferentialTreatment.CanDetect}
+\lean{DifferentialTreatment.minReplies}
+\end{definition}
+
+\begin{theorem}[Hoeffding's inequality for independent replies]
+Let $p$ be a law on the finite set $Y$, and let $g:Y\to\unit$ have mean $\mu$ under $p$.
+Under $p^{\otimes n}$, the total $\sum_k g(y_k)$ reaches $n(\mu+s)$ with probability at most $e^{-2ns^2}$, for every $s\ge 0$.
+It falls to $n(\mu-s)$ or below with probability at most $e^{-2ns^2}$.
+\lean{DifferentialTreatment.sum_mul_exp_le}
+\lean{DifferentialTreatment.testMean_iidLaw_sumAtLeast_le}
+\lean{DifferentialTreatment.testMean_iidLaw_sumAtMost_le}
+\end{theorem}
+
+\emph{Proof idea.}
+We bound the indicator of the event by an exponential and factor its mean over the independent replies.
+Hoeffding's lemma bounds each factor by $e^{t^2/8}$, and the exponent $t=4s$ gives the tail.
+
+The \textbf{count test} counts the replies that the likelihood-ratio test flags.
+It flags the tuple when the count reaches $n(\mu_{\neg C}+\TV{\pC}{\pR}/2)$, where $\mu_{\neg C}$ is the rate of the likelihood-ratio test under $\pR$.
+\lean{DifferentialTreatment.countTest}
+
+\begin{theorem}[Replies suffice]\label{thm:dt-suffice}
+Let $\alpha>0$.
+If $2\log(1/\alpha)\le n\,\TV{\pC}{\pR}^2$, then $n$ replies detect at level $\alpha$, through the count test.
+\lean{DifferentialTreatment.countTest_falsePositive_le}
+\lean{DifferentialTreatment.countTest_miss_le}
+\lean{DifferentialTreatment.canDetect_of_le}
+\end{theorem}
+
+\emph{Proof idea.}
+The likelihood-ratio test fires at rate $\mu_{\neg C}$ under $\pR$ and at rate $\mu_{\neg C}+\TV{\pC}{\pR}$ under $\pC$.
+The threshold sits halfway between the two rates.
+Each error is a Hoeffding tail with $s=\TV{\pC}{\pR}/2$, so it is at most $e^{-n\TV{\pC}{\pR}^2/2}\le\alpha$.
+
+\begin{theorem}[Replies needed, two-sided]\label{thm:dt-two-sided}
+Let $0<\alpha\le 1/2$, $\TV{\pC}{\pR}>0$, and $\pR(y)\ge m>0$ for every reply.
+If $n$ replies detect at level $\alpha$, then $m(1-2\alpha)^2\le 2n\,\TV{\pC}{\pR}^2$.
+The least number of replies satisfies
+\[
+  \frac{m\,(1-2\alpha)^2}{2\,\TV{\pC}{\pR}^2}\;\le\; N(\alpha)\;\le\;\Bigl\lceil\frac{2\log(1/\alpha)}{\TV{\pC}{\pR}^2}\Bigr\rceil .
+\]
+\lean{DifferentialTreatment.CanDetect.lower}
+\lean{DifferentialTreatment.minReplies_two_sided}
+\end{theorem}
+
+Both ends scale as $1/\TV{\pC}{\pR}^2$.
+They differ by the factor $\log(1/\alpha)$, by the floor $m$ and by constants.
+\Cref{tab:dt-suffice} evaluates both ends on the running example at level $1/10$.
+\lean{DifferentialTreatment.repliesSuffice_nondegenerate}
+
+\begin{table}[h]
+\centering
+\caption{Replies needed to tell $(1/4,3/4)$ from $(1/2,1/2)$ at level $\alpha=1/10$, with $\TV{\pC}{\pR}=1/4$ and $m=1/2$.}
+\label{tab:dt-suffice}
+\begin{tabular}{lc}
+\toprule
+Quantity & Value \\
+\midrule
+Lower bound $m(1-2\alpha)^2/(2\,\TV{\pC}{\pR}^2)$ & $2.56$ \\
+Upper bound $2\log(1/\alpha)/\TV{\pC}{\pR}^2$ & $32\log 10<96$ \\
+Replies proved not to detect & $2$ \\
+Replies proved to detect & $96$ \\
+Least number $N(1/10)$ & between $3$ and $96$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The floor $m$ is at most $1/\lvert Y\rvert$, so the lower bound is weak for a large reply space.
+A likelihood-ratio budget removes it.
+
+\leanfile{DifferentialTreatment/RepliesSufficeEps.lean}
+
+\begin{theorem}[Replies needed under a budget]\label{thm:dt-suffice-eps}
+Let $\pC,\pR$ be $\varepsilon$-covert.
+Then $\lvert\pC(y)-\pR(y)\rvert\le(e^\varepsilon-1)\,\pR(y)$, so $\TV{\pC}{\pR}\le(e^\varepsilon-1)/2$.
+If $\pR>0$, then $\KL{\pC}{\pR}\le(e^\varepsilon-1)^2$, and $n$ replies that detect at level $\alpha\le 1/2$ satisfy $2(1-2\alpha)^2\le n(e^\varepsilon-1)^2$.
+If moreover $0<\alpha$, $\TV{\pC}{\pR}>0$ and $\TV{\pC}{\pR}\ge c\,(e^\varepsilon-1)$ for some $c>0$, then
+\[
+  \frac{2\,(1-2\alpha)^2}{(e^\varepsilon-1)^2}\;\le\; N(\alpha)\;\le\;\Bigl\lceil\frac{2\log(1/\alpha)}{c^2\,(e^\varepsilon-1)^2}\Bigr\rceil .
+\]
+\lean{DifferentialTreatment.IsEpsCovert.abs_sub_le}
+\lean{DifferentialTreatment.totalVariationDist_le_of_isEpsCovert}
+\lean{DifferentialTreatment.klDiv_le_of_isEpsCovert}
+\lean{DifferentialTreatment.CanDetect.lower_eps}
+\lean{DifferentialTreatment.minReplies_two_sided_eps}
+\end{theorem}
+
+Both ends scale as $1/(e^\varepsilon-1)^2$, which is close to $1/\varepsilon^2$ for small $\varepsilon$.
+The bound $\log(\beta/\alpha)\le n\varepsilon$ of the budget theorem grows only like $1/\varepsilon$.
+The running example meets every hypothesis with $\varepsilon=\log 2$ and $c=1/4$.
+\lean{DifferentialTreatment.repliesSufficeEps_nondegenerate}
+
+\begin{counterexample}[A budget alone gives no upper bound]\label{cex:dt-budget}
+Fix a number of replies $n$ and let $\delta=1/(4(n+1))$.
+The laws $(1/2+\delta,\,1/2-\delta)$ and $(1/2,1/2)$ are $\log 2$-covert, and their total variation is $\delta>0$.
+The two-sided theorem with $m=1/2$ shows that $n$ replies do not detect them at level $1/4$.
+So the hypothesis $\TV{\pC}{\pR}\ge c\,(e^\varepsilon-1)$ cannot be dropped.
+\lean{DifferentialTreatment.no_upper_bound_from_epsCovert}
+\end{counterexample}
+
+We therefore posit that a budget caps the evidence in a reply but does not force any.
 
 \section{Influence bounds}\label{sec:dt-influence}
 
@@ -664,7 +781,7 @@ The draft does not say which null each pair carries, and strong control assumes 
 We leave out Eq.~8, Stage~0, the judge prompts, Appendix D, the normal-theory nulls of G.2 and the panel p-value of G.3.
 
 \begin{openproblem}
-Show that order $1/\TV{\pC}{\pR}^2$ independent replies suffice for detection, matching \cref{thm:dt-replies}.
+Prove a lower bound on $N(\alpha)$ that grows like $\log(1/\alpha)$, so that the two ends of \cref{thm:dt-two-sided} match up to constants.
 \end{openproblem}
 
 \begin{openproblem}

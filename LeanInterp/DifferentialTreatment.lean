@@ -5,6 +5,9 @@ import LeanInterp.DifferentialTreatment.Covert
 import LeanInterp.DifferentialTreatment.CovertBudget
 import LeanInterp.DifferentialTreatment.Product
 import LeanInterp.DifferentialTreatment.SampleComplexity
+import LeanInterp.DifferentialTreatment.Hoeffding
+import LeanInterp.DifferentialTreatment.RepliesSuffice
+import LeanInterp.DifferentialTreatment.RepliesSufficeEps
 import LeanInterp.DifferentialTreatment.Influence
 import LeanInterp.DifferentialTreatment.Intent
 import LeanInterp.DifferentialTreatment.Discovery
@@ -28,6 +31,8 @@ for a prose summary and the map from the paper to the Lean names.
 * `Covert`: CDT, single-reply tests, the total variation bound on a single reply.
 * `CovertBudget`: quantitative covertness (a likelihood-ratio budget `ε`) and its reply bound.
 * `Product`, `SampleComplexity`: KL tensorization and the `1 / TV²` lower bound on replies.
+* `Hoeffding`, `RepliesSuffice`, `RepliesSufficeEps`: Hoeffding's inequality for independent
+  replies, the matching `1 / TV²` upper bound, and the two-sided bounds, also under a budget.
 * `Influence`: covertness bounds the shift of every behavior.
 * `Intent`: IDT, and why no behavioral test observes intent.
 * `Discovery`: Eq. 1, monotonicity in the family, and the total variation optimum.

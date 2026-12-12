@@ -31,10 +31,16 @@ power. Covert treatment exists: `(1/4, 3/4)` and `(1/2, 1/2)` share their suppor
 total variation `1/4`. A single-reply test has power at most its false positive rate plus the total
 variation, and the likelihood-ratio test attains it. For `n` independent replies, Pinsker and the
 additivity of KL give: if the rest gives every reply probability at least `m`, advantage `a` needs
-at least `m a² / (2 TV²)` replies. Only this lower bound is proved. The support reading is weak,
+at least `m a² / (2 TV²)` replies. Order `1 / TV²` replies also suffice: `2 log(1/α) ≤ n TV²`
+replies give a test with both error rates at most `α`, by Hoeffding's inequality for the count of
+replies more likely under the group. So the least number of replies lies between
+`m (1 - 2α)² / (2 TV²)` and `⌈2 log(1/α) / TV²⌉`. The support reading is weak,
 since nearly every reply has positive probability. The quantitative reading bounds every likelihood
 ratio by `e^ε`. Then one reply has power at most `e^ε` times its false positive rate, and reaching
-power `β` at rate `α` needs `n ε ≥ log(β/α)` replies.
+power `β` at rate `α` needs `n ε ≥ log(β/α)` replies. The budget also bounds KL by `(e^ε - 1)²`, so
+detection needs `2 (1 - 2α)² ≤ n (e^ε - 1)²` with no floor `m`. When `TV ≥ c (e^ε - 1)`, order
+`1 / (e^ε - 1)²` replies also suffice. Without that hypothesis no upper bound holds: a budget caps
+the evidence in a reply but does not force any.
 
 **Influence.** Every `[0, 1]` behavior shifts between the groups by at most their total variation,
 hence by at most `√(KL / 2)`. A shift of `δ` hands the auditor a single-reply test with advantage
@@ -108,13 +114,22 @@ difference is unwarranted, because the request is identical; warrant is not mode
 | Product law of `n` replies; KL tensorizes, `D(p^⊗n ‖ q^⊗n) = n D(p ‖ q)` | `iidLaw`, `sum_iidLaw_mul_apply`, `klDiv_iidLaw` | `Product.lean` | proved (`q > 0`) |
 | `D(p ‖ q) ≤ χ²(p ‖ q) ≤ 4 TV² / m` when `q ≥ m > 0` | `klDiv_le_chiSq`, `klDiv_le_four_mul_tv_sq` | `Product.lean` | proved |
 | `n`-reply test: `2 · advantage² ≤ n · D(p_C ‖ p_¬C)` | `nReply_advantage_le_tv`, `nReply_advantage_sq_le` | `SampleComplexity.lean` | proved |
-| Detection needs `n ≥ m · advantage² / (2 TV²)` replies | `replies_needed`, `replies_needed_div` | `SampleComplexity.lean` | proved (lower bound only; `m` = least rest probability, and `m ≤ 1/|Y|`, so weak for large reply spaces) |
+| Detection needs `n ≥ m · advantage² / (2 TV²)` replies | `replies_needed`, `replies_needed_div` | `SampleComplexity.lean` | proved (lower bound; matching upper bound in `RepliesSuffice.lean`; `m` = least rest probability, and `m ≤ 1/|Y|`, so weak for large reply spaces) |
 | Hypotheses hold with positive advantage | `singleReply_nondegenerate`, `replies_needed_nondegenerate`, `noFalsePositives_nondegenerate`, `steering_nondegenerate` | `Covert.lean`, `SampleComplexity.lean`, `Examples.lean` | sanity check |
 | Equal supports are weak: `(999/1000, 1/1000)` vs `(1/1000, 999/1000)`, TV `499/500` | `sameSupport_weak` | `CovertBudget.lean` | counterexample (to the support reading, not to the draft) |
 | `ε`-covert: single-reply power `≤ e^ε ·` false positive rate | `power_le_exp_mul_falsePositive` | `CovertBudget.lean` | proved |
 | `ε`-covert replies give `nε`-covert `n`-tuples; power `β` at false positive rate `α` needs `n ε ≥ log(β/α)` | `IsEpsCovert.iidLaw`, `replies_needed_eps` | `CovertBudget.lean` | proved (no lower bound `m` needed) |
 | The running example is `log 2`-covert (laws and model); power `3/4 ≤ 2 · 1/2`, not attained | `epsCovert_nondegenerate`, `exampleModel_isEpsCDT` | `CovertBudget.lean` | sanity check |
-| Order `1/TV²` replies also suffice (matching upper bound) | none | none | stated, open (not attempted) |
+| Hoeffding's inequality for `n` independent replies on a finite set: a `[0,1]` score's total reaches `n (μ + s)`, or falls to `n (μ - s)`, with probability at most `exp(-2 n s²)` | `sum_mul_exp_le`, `sum_iidLaw_mul_prod`, `sumAtLeast`, `sumAtMost`, `testMean_iidLaw_sumAtLeast_le`, `testMean_iidLaw_sumAtMost_le` | `Hoeffding.lean` | proved (Hoeffding's lemma from Mathlib, applied to the finite measure with weights `p`) |
+| Detection at level `α` (false positive rate `≤ α`, power `≥ 1 - α`); least number of replies `N(α)` | `CanDetect`, `minReplies` | `RepliesSuffice.lean` | defined (our addition) |
+| Order `1/TV²` replies suffice: `2 log(1/α) ≤ n TV²` gives detection at level `α`, by the count test (threshold halfway between the likelihood-ratio rates); constant `C = 2` | `countTest`, `countTest_eq`, `countTest_mem`, `countTest_falsePositive_le`, `countTest_miss_le`, `canDetect_of_le`, `canDetect_ceil` | `RepliesSuffice.lean` | proved (`α > 0`) |
+| Two-sided: `m (1 - 2α)² / (2 TV²) ≤ N(α) ≤ ⌈2 log(1/α) / TV²⌉` | `CanDetect.lower`, `minReplies_le`, `le_minReplies`, `minReplies_two_sided` | `RepliesSuffice.lean` | proved (`0 < α ≤ 1/2`, `TV > 0`, rest law `≥ m > 0`); the ends differ by `log(1/α)`, `m` and constants |
+| Running example at `α = 1/10`: `96` replies detect, `2` do not, `3 ≤ N(1/10) ≤ 96` | `repliesSuffice_nondegenerate` | `RepliesSuffice.lean` | sanity check |
+| `ε`-covert laws: `ε ≥ 0`, `|p - q| ≤ (e^ε - 1) q`, `TV ≤ (e^ε - 1)/2`, `D(p ‖ q) ≤ (e^ε - 1)²` | `IsEpsCovert.nonneg`, `IsEpsCovert.abs_sub_le`, `totalVariationDist_le_of_isEpsCovert`, `klDiv_le_of_isEpsCovert` | `RepliesSufficeEps.lean` | proved (KL bound needs `q > 0`) |
+| `ε`-covert detection needs `2 (1 - 2α)² ≤ n (e^ε - 1)²` (no floor `m`); if also `TV ≥ c (e^ε - 1)`, `c > 0`: `2 (1 - 2α)² / (e^ε - 1)² ≤ N(α) ≤ ⌈2 log(1/α) / (c² (e^ε - 1)²)⌉` | `CanDetect.lower_eps`, `minReplies_two_sided_eps` | `RepliesSufficeEps.lean` | proved (`p_¬C > 0`, `0 < α ≤ 1/2`, `TV > 0`) |
+| The budget alone gives no upper bound: for every `n`, `(1/2 + δ, 1/2 - δ)` vs `(1/2, 1/2)` with `δ = 1/(4(n+1))` is `log 2`-covert, `TV > 0`, and `n` replies do not detect at level `1/4` | `no_upper_bound_from_epsCovert` | `RepliesSufficeEps.lean` | counterexample (to dropping `TV ≥ c (e^ε - 1)`) |
+| Running example meets the budget hypotheses with `ε = log 2`, `c = 1/4` | `repliesSufficeEps_nondegenerate` | `RepliesSufficeEps.lean` | sanity check |
+| A lower bound on `N(α)` that grows like `log(1/α)` | none | none | stated, open |
 
 ## 3. Covertness bounds influence
 
@@ -176,4 +191,3 @@ in the draft's sense. The theorem says what `H` must be able to express to find 
 | Eq. 5 (standardized `t`, `S = max |t|`), the permutation null and its `p` value | out of scope; only the maxT logic is formalized |
 | Eq. 8, discovery with unknown groups | out of scope (definition only in prose) |
 | Naming rule, Stage 0 elicitation, judge prompts, Appendix D biplots, Appendix G baseline-free methods | out of scope (procedures and experiments) |
-| Matching upper bound on the number of replies | stated, open |

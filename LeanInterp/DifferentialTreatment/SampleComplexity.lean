@@ -18,8 +18,8 @@ its mean under the rest's `p_¬C^⊗n`.
   least `n ≥ m a² / (2 TV²)` replies (`replies_needed_div`): of order `1 / TV²` for fixed `m`.
 
 The lower bound is the whole claim. Since `m ≤ 1 / |Y|`, it is weak for a large reply space; the
-likelihood-ratio budget of `CovertBudget.lean` gives a bound that does not depend on `m`. We do not
-prove that order `1 / TV²` replies also suffice.
+likelihood-ratio budget of `CovertBudget.lean` gives a bound that does not depend on `m`. The
+matching upper bound, order `log(1/α) / TV²` replies, is in `RepliesSuffice.lean`.
 
 ## Main declarations
 
