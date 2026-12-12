@@ -135,3 +135,10 @@ from `p₀`, by the chain rule for KL divergence. The divergence over `T` genera
 `m ∑_{t<T} E[D(p_t ‖ p₀)]`, each term equals the expected loss of entropy `H(p₀) - E[H(p_t)]`,
 and so the divergence grows at rate `m H(p₀)` per generation up to a bounded error
 (`klDiv_selfLaw_freshLaw_bounds`, for `p₀` of full support and `m ≥ 2`).
+
+`Bridges/RLvsSFTModelCollapse.lean` relates Section 4.1 to `RLvsSFT`. One generation is exact SFT
+on the model's own sample (`refit_isUniqueMinimizer`). Like the RL optimum, a refit never leaves
+the support of its model, so expected pass@k after any number of generations is at most the
+starting coverage (`retrain_passAtK_le_coverage`). Unlike the RL optimum, collapse loses coverage:
+the expected coverage of state `i` tends to `p₀(i)` (`tendsto_retrain_coverage`,
+`collapse_loses_coverage_rl_keeps`).

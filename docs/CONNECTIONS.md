@@ -74,7 +74,6 @@ graph LR
   VIO --- EX
   KL["KLChain<br/>(chain rule for KL)"]
   DT["DifferentialTreatment<br/>(covert differential treatment)"]
-  MC["ModelCollapse<br/>(Shumailov et al.)"]
   KL --- |KLChainDifferentialTreatment| DT
   KL --- |KLChainModelCollapse| MC
   KL --- |KLChainRLForLLM| RL
@@ -86,6 +85,13 @@ graph LR
   WC --- |WhichCircuitCausalIdentifiability| ID
   BC --- |WhichCircuitCausalIdentifiability| ID
   ID --- |IdentifiabilityGeiger| G
+  RS["RLvsSFT"]
+  MC["ModelCollapse<br/>(Shumailov et al.)"]
+  BD["BehaviorDynamics"]
+  RS --- |RLvsSFTTilt*| RL
+  RS --- |RLvsSFTTilt*| HO
+  RS --- |RLvsSFTTilt*| BD
+  RS --- |RLvsSFTModelCollapse| MC
 ```
 
 ## What each bridge says
@@ -184,6 +190,17 @@ average of scores, so it meets the language model, the Gibbs policy and the samp
 | RL for language models, mode collapse | KL-regularized RLHF homogenizes only as `β → 0`, and only when the behavior is constant on the reward's argmax set. Policy entropy need not fall monotonically in `β`. | `HomogenizationRLHF*.lean` |
 | Wanderings | The mean and max statistics of faithfulness residuals are the default behaviors of types `(1,1)` and `(∞,1)`. They agree exactly when the deviance is zero. | `HomogenizationWanderings.lean` |
 | Sampling theory | Eq. 9 is unbiased and Hoeffding gives `2n exp(-2 N ε²)` over `n` axes. A plug-in deviance is biased (`Homogenization/PlugIn.lean`). | `HomogenizationEstimator.lean` |
+
+### RL versus SFT
+
+`RLvsSFT` compares KL-regularized RL with SFT on a finite set of outputs. Its tilt is the
+Homogenization tilt, which is the RLHF Gibbs policy at KL weight `1/t`.
+
+| Bridge | Headline | File |
+|---|---|---|
+| One tilt | The RLHF Gibbs policy, the xeno-reproduction tilt, the simplex map of behavior dynamics and the natural policy gradient iterates are the same law. Lean's Gibbs policy at KL weight `0` is the base, not the unregularized limit. No softmax policy is a tilt of a base with a zero. The real-valued RLHF objective is maximized off the base support. | `RLvsSFTTilt.lean` |
+| Transport | Natural policy gradient iterates are RLHF optima at KL weight `1/(t η)`, and each step is KL-proximal to the previous policy. NPG and xenoreproduction drift at most linearly in KL. Xenoreproduction keeps the starting coverage. NPG on the stray reward can lower the homogenization deviance. | `RLvsSFTTiltTransport.lean` |
+| Model collapse | A collapse generation is exact SFT on its own sample. In expectation, collapse obeys RL's bound of pass@k by the starting coverage, and so does sampled xenoreproduction. Collapse loses coverage that RL keeps. | `RLvsSFTModelCollapse.lean` |
 
 ### Bayesian lenses
 

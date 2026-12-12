@@ -497,9 +497,135 @@ Support preservation holds trivially.
 With three actions, plain policy gradient can leave the tilt path.
 We therefore posit that natural policy gradient with a positive step size in a bandit is RL with a KL penalty that weakens over time.
 
+\section{Connections}\label{sec:rvs-bridges}
+
+\leanfile{Bridges/RLvsSFTTilt.lean}
+
+\subsection{One tilt across the library}
+
+Several chapters reweight a law by the exponential of a reward.
+\Cref{ch:rl-for-llm} calls the result the Gibbs policy.
+\Cref{ch:homogenization} calls it the xeno-reproduction tilt, and \cref{ch:behavior-dynamics} iterates it as a map of the simplex.
+It is not obvious that these objects agree at every strength and on every base.
+The tilt at strength $t$ is defined as the Gibbs policy at KL weight $1/t$.
+
+\begin{theorem}[One tilt]\label{thm:rvs-one-tilt}
+Let $P$ be a probability vector.
+For every real $t$, the tilt of $P$ at strength $t$ is the Gibbs policy of $P$ at KL weight $1/t$.
+Then $n$ rounds of the simplex map at strength $t$ give the Gibbs policy at KL weight $1/(nt)$.
+After $t$ natural policy gradient steps of size $\eta$, the policy is the Gibbs policy of $\pizero$ at KL weight $1/(t\eta)$.
+A law is a softmax policy exactly when it has full support.
+So every tilt of a law of full support is a natural policy gradient iterate.
+\lean{Bridges.RLvsSFTTilt.tilt_eq_gibbsPolicy}
+\lean{Bridges.RLvsSFTTilt.iterate_tiltMap_eq_gibbsPolicy}
+\lean{Bridges.RLvsSFTTilt.softmax_npgIterate_eq_gibbsPolicy}
+\lean{Bridges.RLvsSFTTilt.exists_softmax_iff}
+\lean{Bridges.RLvsSFTTilt.tilt_eq_softmax_npgIterate}
+\end{theorem}
+
+\begin{counterexample}[Where the objects differ]\label{cex:rvs-differ}
+We read $x/0$ as $0$.
+So the Gibbs policy at KL weight $0$ is the base.
+For the fair law $(1/2,1/2)$ and the reward $(0,1)$ it gives output $1$ probability $1/2$ at $\beta=0$, while the limit as $\beta\to0^{+}$ is $1$.
+A softmax policy is positive everywhere, and a tilt keeps every zero of its base.
+So no natural policy gradient run plays a tilt of $(1/2,1/2,0)$.
+The objective of \cref{ch:rl-for-llm} reads $\ln(q/0)$ as $0$.
+With the base $(1/2,1/2,0)$, the reward $(0,1,100)$ and $\beta=1$, it gives the point mass on output $2$ the value $100$, more than the Gibbs policy scores.
+The objective of \cref{sec:rvs-support} gives that point mass the value $-\infty$.
+\lean{Bridges.RLvsSFTTilt.gibbsPolicy_zero_ne_limit}
+\lean{Bridges.RLvsSFTTilt.npg_misses_halfHalfZero}
+\lean{Bridges.RLvsSFTTilt.klRegularizedObjective_off_support}
+\end{counterexample}
+
+We therefore posit that the support-free results of this chapter apply to xenoreproduction from any start, and to natural policy gradient only from a base of full support.
+
+\subsection{What training inherits from the optimum}
+
+\leanfile{Bridges/RLvsSFTTiltTransport.lean}
+
+Training dynamics are hard to compare with exact optima.
+\Cref{thm:rvs-one-tilt} turns each theorem about the optimum into a theorem about training.
+Let $\pi_t$ be the policy after $t$ natural policy gradient steps of size $\eta$ from $\pizero$.
+
+\begin{theorem}[Natural policy gradient is RLHF]\label{thm:rvs-npg-rlhf}
+Let $\eta>0$ and $t\ge1$.
+Then $\pi_t$ is the unique maximizer of $\E_q[r]-\frac{1}{t\eta}\KL{q}{\pizero}$.
+The next policy $\pi_{t+1}$ is the unique maximizer of $\E_q[r]-\frac{1}{\eta}\KL{q}{\pi_t}$.
+Let the reward lie in $[\mathit{lo},\mathit{hi}]$.
+Then $\KL{\pi_t}{\pizero}\le t\eta(\mathit{hi}-\mathit{lo})$.
+The mean of every behavior with values in $\unit$ moves by at most $\sqrt{t\eta(\mathit{hi}-\mathit{lo})/2}$.
+With the reward $\ind{y\in C}$, pass@k never falls along training.
+For $\eta<0$, $\pi_t$ is the Gibbs policy of $-r$ at KL weight $1/(t|\eta|)$.
+\lean{Bridges.RLvsSFTTilt.npg_isUniqueMaximizer}
+\lean{Bridges.RLvsSFTTilt.npg_step_isUniqueMaximizer}
+\lean{Bridges.RLvsSFTTilt.npg_klDiv_le}
+\lean{Bridges.RLvsSFTTilt.npg_behaviorShift_le}
+\lean{Bridges.RLvsSFTTilt.npg_correctReward_passAtK_mono}
+\lean{Bridges.RLvsSFTTilt.npg_descent_eq_gibbsPolicy}
+\end{theorem}
+
+\begin{theorem}[Xenoreproduction obeys the limits of RL]\label{thm:rvs-xeno}
+Let $q_0$ be any probability vector, $t>0$ and $n\ge1$.
+After $n$ rounds at strength $t$, the law $q_n$ is the unique maximizer of $J$ at KL weight $1/(nt)$.
+Let the reward lie in $[\mathit{lo},\mathit{hi}]$ on $\supp q_0$.
+Then $\KL{q_n}{q_0}\le nt(\mathit{hi}-\mathit{lo})$.
+At every strength, $\pass{k}(q_n)\le\cov(q_0)$ and $\cov(q_n)=\cov(q_0)$.
+\lean{Bridges.RLvsSFTTilt.xeno_isUniqueMaximizer}
+\lean{Bridges.RLvsSFTTilt.xeno_klDiv_le}
+\lean{Bridges.RLvsSFTTilt.xeno_behaviorShift_le}
+\lean{Bridges.RLvsSFTTilt.xeno_passAtK_le_coverage}
+\lean{Bridges.RLvsSFTTilt.coverage_xeno}
+\end{theorem}
+
+\begin{counterexample}[Natural policy gradient can lower the deviance]\label{cex:rvs-npg-deviance}
+Take two responses with base probabilities $1/10$ and $9/10$.
+Train on the stray reward of \cref{ch:homogenization}, the deviance of each response from the base default.
+One natural step of size $\frac54\ln 729$ raises the expected stray reward from $9/50$ to $73/82$.
+The expected deviance from the new default falls from $9/50$ to $81/3362$.
+\lean{Bridges.RLvsSFTTilt.npg_lowers_reoriented_deviance}
+\end{counterexample}
+
+We therefore contend that natural policy gradient trades KL weight for training time, and that the homogenization metric of the trained model need not be monotone in that time.
+
+\subsection{Model collapse}
+
+\leanfile{Bridges/RLvsSFTModelCollapse.lean}
+
+\Cref{ch:model-collapse} retrains a model on $M$ samples of itself, generation after generation.
+The chain is random, while the RL optimum is a function of the base.
+We compare expected values over the chain with the optimum.
+
+\begin{proposition}[One generation is SFT]
+Let $\hat p$ be the empirical law of a sample.
+Among the laws $\pi$ with $\hat p\ac\pi$, $\hat p$ is the unique minimizer of $\CE(\hat p,\pi)$.
+\lean{Bridges.RLvsSFTModelCollapse.refit_isUniqueMinimizer}
+\end{proposition}
+
+\begin{theorem}[Collapse keeps the coverage ceiling]\label{thm:rvs-collapse-ceiling}
+Let a refit map $F$ send every law $q$ to a law $F(q)\ac q$, and let $M\ge1$.
+After $g$ generations from $p_0$, the expected pass@k is at most $\cov(p_0)$.
+This holds for plain retraining and for retraining followed by a tilt.
+\lean{Bridges.RLvsSFTModelCollapse.sampledMessage_absCont}
+\lean{Bridges.RLvsSFTModelCollapse.refitExpect_le_coverage}
+\lean{Bridges.RLvsSFTModelCollapse.retrain_passAtK_le_coverage}
+\lean{Bridges.RLvsSFTModelCollapse.tiltRefit_passAtK_le_coverage}
+\end{theorem}
+
+\begin{theorem}[Collapse loses coverage that RL keeps]\label{thm:rvs-collapse-loss}
+Let $M\ge2$.
+The expected coverage of a state $i$ tends to $p_0(i)$.
+On the fair model $(1/2,1/2)$, every RL optimum covers state $0$.
+One generation keeps the mean share of state $0$ at $1/2$ and covers it with probability $1-2^{-M}$.
+The expected coverage tends to $1/2$.
+\lean{Bridges.RLvsSFTModelCollapse.tendsto_retrain_coverage}
+\lean{Bridges.RLvsSFTModelCollapse.collapse_loses_coverage_rl_keeps}
+\end{theorem}
+
+We therefore posit that RL and SFT on self-generated samples share the ceiling set by the base support, and that only the sampling noise of collapse lowers the coverage below it.
+
 \section{Hypotheses and corrections}\label{sec:rvs-notes}
 
-All results outside \cref{sec:rvs-npg} concern exact optima on a finite output set.
+All results outside \cref{sec:rvs-npg,sec:rvs-bridges} concern exact optima on a finite output set.
 Trained models only approximate them.
 The support-free theorems need only absolute continuity where earlier versions asked for full support.
 

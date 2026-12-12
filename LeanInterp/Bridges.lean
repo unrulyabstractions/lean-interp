@@ -112,6 +112,9 @@ import LeanInterp.Bridges.KLChainRLForLLM
 import LeanInterp.Bridges.WhichCircuitCausal
 import LeanInterp.Bridges.WhichCircuitCausalIIA
 import LeanInterp.Bridges.WhichCircuitCausalIdentifiability
+import LeanInterp.Bridges.RLvsSFTTilt
+import LeanInterp.Bridges.RLvsSFTTiltTransport
+import LeanInterp.Bridges.RLvsSFTModelCollapse
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -341,4 +344,13 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   the middle variable of "output = g(input)"; it is `1` exactly when the pairs are nonempty and
   every aligned interchange agrees at the output. The sequence's non-identifiability results are
   non-identifiability in Méloux et al.'s sense.
+* `RLvsSFTTilt`, `RLvsSFTTiltTransport`: the tilt of RL versus SFT, the RLHF Gibbs policy, the
+  xeno-reproduction tilt, the simplex map `tiltMap` and natural policy gradient iterates are one
+  object. NPG iterates are RLHF optima at KL weight `1/(t η)`. NPG and xenoreproduction inherit
+  the KL budget; xenoreproduction inherits the support and coverage limits; NPG inherits the
+  counterexample on the reoriented deviance. The KL weight `0`, zero mass and the real-valued KL
+  separate the objects.
+* `RLvsSFTModelCollapse`: a collapse generation is exact SFT on its own sample. In expectation,
+  collapse and sampled xenoreproduction keep RL's bound of pass@k by the starting coverage, but
+  collapse loses coverage that RL keeps.
 -/

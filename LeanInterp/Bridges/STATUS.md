@@ -1085,3 +1085,36 @@ Interpretability Identifiable?* (arXiv:2502.20914). Files `WhichCircuitCausal.le
 | Post 2 ("there's always a larger one") in Méloux's terms: for every finite nonempty domain, a ReLU network has two valid subcircuits with zero circuit error on it that differ in bit outside it, so the criterion is not identifiable | `exists_incompatible_zeroError`, `zeroErrorOn_not_identifiable`, `zeroErrorOn_not_identifiable_canonical` | `WhichCircuitCausalIdentifiability.lean` | proved; hypotheses hold on the canonical inputs |
 | Post 4 edge variants: a criterion on the counterfactual matrix is not identifiable once a node mask has two valid edge masks; on the XOR network "matrix `(1, 1, 1, 1)`" is not identifiable while zero circuit error on the canonical inputs holds for the all-edges variant only | `not_identifiable_cfScores_of_edgeVariants`, `allEdges_ne_cutEdges`, `xorNet_cfCriterion_not_identifiable` | `WhichCircuitCausalIdentifiability.lean` | proved; XOR instance |
 | Boolean node identifiability = some perfect node mask and Méloux-identifiability of "perfect"; `dupNet` is not identifiable, also read as zero circuit error of the translated sequence network | `nodeIdentifiable_iff_identifiable`, `dupNet_not_identifiable`, `dupNet_zeroError_not_identifiable` | `WhichCircuitCausalIdentifiability.lean` | proved |
+
+## RL versus SFT, RLHF, homogenization, behavior dynamics and model collapse
+
+`RLvsSFT` compares KL-regularized RL with SFT. Its tilt is `Bridges.tilt` itself, defined as
+`RLForLLM.gibbsPolicy` at `β = 1/t`, so that identification is definitional. Files
+`RLvsSFTTilt.lean`, `RLvsSFTTiltTransport.lean` (namespace `Bridges.RLvsSFTTilt`) and
+`RLvsSFTModelCollapse.lean` (namespace `Bridges.RLvsSFTModelCollapse`).
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| The tilt at strength `t` is the Gibbs policy at KL weight `t⁻¹`, for every real `t` | `tilt_eq_gibbsPolicy` (converse `RLvsSFT.gibbsPolicy_eq_tilt`) | `RLvsSFTTilt.lean` | proved (definitional) |
+| One round of `tiltMap r t` is the Gibbs policy at `t⁻¹`; `n` rounds are the Gibbs policy at `(n t)⁻¹` | `tiltMap_eq_gibbsPolicy`, `iterate_tiltMap_eq_gibbsPolicy` | `RLvsSFTTilt.lean` | proved |
+| `t` NPG steps of size `η` play the Gibbs policy of `softmax θ₀` at KL weight `(t η)⁻¹`, any real `η` | `softmax_npgIterate_eq_gibbsPolicy` | `RLvsSFTTilt.lean` | proved |
+| A law is a softmax policy iff it has full support; every tilt of a full-support law is an NPG iterate from the logits `ln P` | `exists_softmax_iff`, `tilt_eq_softmax_npgIterate` | `RLvsSFTTilt.lean` | proved |
+| Difference: at KL weight `0` Lean's Gibbs policy is the base, not the `β → 0⁺` limit (fair base, reward `(0, 1)`: value `1/2`, limit `1`) | `gibbsPolicy_zero`, `gibbsPolicy_zero_ne_limit` | `RLvsSFTTilt.lean` | counterexample |
+| Difference: no NPG run from any logits plays any tilt of a base with a zero, e.g. `(1/2, 1/2, 0)` | `softmax_ne_tilt_of_eq_zero`, `npg_misses_halfHalfZero` | `RLvsSFTTilt.lean` | counterexample |
+| Difference: `RLForLLM.klRegularizedObjective` (real `klDiv`, `ln (q/0)` read as `0`) is maximized off the base support (base `(1/2, 1/2, 0)`, reward `(0, 1, 100)`, `β = 1`: the point mass on output `2` scores `100`, above the Gibbs policy); `RLvsSFT.rlObjective` scores it `⊥` | `klRegularizedObjective_off_support` | `RLvsSFTTilt.lean` | counterexample (RLForLLM's optimality theorems assume full support) |
+| NPG iterates are RLHF optima: for `η > 0`, `t ≥ 1`, the unique maximizer of `E_q[r] − (1/(t η)) KL(q ‖ π₀)` | `npg_isUniqueMaximizer` | `RLvsSFTTiltTransport.lean` | proved |
+| Each NPG step is KL-proximal: step `t + 1` uniquely maximizes `E_q[r] − (1/η) KL(q ‖ π_t)` | `softmax_npgIterate_succ`, `npg_step_isUniqueMaximizer` | `RLvsSFTTiltTransport.lean` | proved, `η > 0` |
+| NPG descent (`η < 0`) plays the Gibbs policy of `−r` at KL weight `1/(t (−η))` | `tilt_neg`, `npg_descent_eq_gibbsPolicy` | `RLvsSFTTiltTransport.lean` | proved (identity for every real `η`) |
+| NPG KL budget: `KL(π_t ‖ π₀) ≤ t η (hi − lo)`; behavior means in `[0, 1]` move by at most `√(t η (hi − lo)/2)` | `npg_klDiv_le`, `npg_behaviorShift_le` | `RLvsSFTTiltTransport.lean` | proved, `η > 0`, `lo ≤ r ≤ hi` |
+| With the correctness reward, pass@k is monotone in the number of NPG steps | `npg_correctReward_passAtK_mono` | `RLvsSFTTiltTransport.lean` | proved, `η ≥ 0` |
+| One NPG step on the stray reward (Eq. A.7) from `(1/10, 9/10)` raises the return `9/50 → 73/82` and lowers the reoriented expected deviance `9/50 → 81/3362` | `policyPMF`, `npg_lowers_reoriented_deviance` | `RLvsSFTTiltTransport.lean` | proved (transport of `reoriented_deviance_not_mono`) |
+| `n ≥ 1` rounds of xenoreproduction at `t > 0` give the unique maximizer of `rlObjective q₀ r (n t)⁻¹`, no full support | `xeno_eq_gibbsPolicy`, `xeno_isUniqueMaximizer` | `RLvsSFTTiltTransport.lean` | proved |
+| Xeno KL budget `KL(q_n ‖ q₀) ≤ n t (hi − lo)` and behavior shift `≤ √(n t (hi − lo)/2)`, reward bounded on the support of `q₀` | `xeno_klDiv_le`, `xeno_behaviorShift_le` | `RLvsSFTTiltTransport.lean` | proved, `t > 0` |
+| Xeno pass@k is at most the starting coverage, and the coverage never changes | `xeno_passAtK_le_coverage`, `coverage_xeno` | `RLvsSFTTiltTransport.lean` | proved, any `t` |
+| A collapse generation (ModelCollapse §4.1) is exact SFT on its sample: the refit uniquely minimizes `CE(p̂, π)` over laws `π` with `p̂ ≪ π`; a refit stays in the support of its model | `refit_isUniqueMinimizer`, `sampledMessage_absCont` | `RLvsSFTModelCollapse.lean` | proved |
+| For every refit map keeping laws in their support, `E[f(p_g)] ≤ coverage(p₀)` for `f ≤ coverage`; so `E[pass@k(p_g)] ≤ coverage(p₀)` under collapse and under sampled xenoreproduction (`tiltRefit`) | `coverage_le_of_absCont`, `refitExpect_le_coverage`, `retrain_passAtK_le_coverage`, `tiltRefit_passAtK_le_coverage` | `RLvsSFTModelCollapse.lean` | proved, `M ≥ 1` |
+| Collapse loses coverage that RL keeps: expected coverage of a state tends to `p₀(i)`; on `(1/2, 1/2)` every RL optimum covers state `0`, one generation covers it with probability `1 − 2^{−M}`, the mean share stays `1/2` | `coverage_singleton`, `retrain_coverage_eq`, `tendsto_retrain_coverage`, `collapse_loses_coverage_rl_keeps` | `RLvsSFTModelCollapse.lean` | proved, `M ≥ 2` |
+| How the two models of training differ: the RL optimum is a deterministic function of the base and keeps its support exactly; a collapse generation is random, keeps the mean law (`retrain_mean`) and can only shrink the support. We compare expectations over the chain with the optimum; no pathwise statement is claimed | none | `RLvsSFTModelCollapse.lean` (docstring) | remark |
+
+Sanity cases: `rlvssftTilt_sanity`, `npgTransport_budget_sanity`, `xenoTransport_sanity`,
+`modelCollapse_sanity`.

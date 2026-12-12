@@ -107,3 +107,15 @@ the older full-support versions do not. The cases of section 6 use the softmax b
 
 See `VERIFICATION_LOG.md` in the repository root, the RL versus SFT entry dated 2026-12-11 and
 the natural policy gradient entry dated 2026-12-12.
+
+## Shared code and bridges
+
+The tilt of this folder is `Bridges.tilt`, defined as `RLForLLM.gibbsPolicy` at `β = 1/t`.
+`Bridges/RLvsSFTTilt.lean` identifies it with the simplex map `tiltMap`, xenoreproduction and the
+NPG iterates, and proves three differences (KL weight `0`, zero mass, real-valued KL).
+`Bridges/RLvsSFTTiltTransport.lean` transports results: NPG iterates are RLHF optima at KL weight
+`1/(t η)`, NPG and xenoreproduction obey the KL budget, xenoreproduction keeps the coverage, and NPG
+on the stray reward can lower the reoriented deviance. `Bridges/RLvsSFTModelCollapse.lean` shows
+that the pass@k bound by the base coverage holds in expectation for model collapse. See the
+section "RL versus SFT, RLHF, homogenization, behavior dynamics and model collapse" of
+`Bridges/STATUS.md`.
