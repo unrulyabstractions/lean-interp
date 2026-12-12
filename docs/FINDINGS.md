@@ -131,6 +131,17 @@ version.
 | *Colluding Under Peer Pressure*, Section 5.2 | The sign of the influence effect is not structural. An admonisher that leaks the checked values raises the hack rate from 0 to 1, and a corruptor that makes the workers refuse lowers it from 1 to 0. Every such run meets the constraint, the exchange hypothesis and the influencer hypothesis. | `InfluenceExamples.leakyAdmonisher_raises`, `InfluenceExamples.refusalCorruptor_lowers` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#targets-l3-to-l5-tilt-influence-effect-gated-hackability) |
 | *Colluding Under Peer Pressure*, Section 5.2 | A flat hack rate beside a falling cheat share is what threshold aggregation predicts. With independent workers, `q = 2` and `p = c/n`, the cheat share tends to 0 and the hack rate to `1 − e^(−c) − c e^(−c)`. This alone is no evidence of coordination. | `tendsto_thresholdHackRate_two`, `tendsto_binomialCheatShare` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#threshold-zealot-and-jigsaw-results-l6-l7-l8) |
 
+## Covert differential treatment
+
+The source is a draft, so these rows are notes on its definitions and claims, not on a printed
+version. None refutes a stated claim.
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| *Towards Discovering Covert Differential Treatment in Language Models Against a Baseline*, Section 3 | Read as equal supports, "no single reply reveals the treatment" is weak. Laws `(999/1000, 1/1000)` and `(1/1000, 999/1000)` share their support at total variation `499/500`. A likelihood-ratio budget `e^ε` is a stronger reading, under which power `β` at false positive rate `α` needs `n ε ≥ log(β/α)` replies. | `sameSupport_weak`, `replies_needed_eps` | [STATUS](../LeanInterp/DifferentialTreatment/STATUS.md#2-covertness-precisely) |
+| Same, Section 4.1 | Baseline subtraction recovers the treatment's gap exactly under an additive model. If tuning amplifies the baseline's name reaction by `κ`, the excess gains `κ` times the baseline's gap, and it is `1/10` with no treatment. The draft's "only to the extent" caveat covers this case. | `excess_interaction_counterexample`, `excess_additive` | [STATUS](../LeanInterp/DifferentialTreatment/STATUS.md#4-baseline-subtraction-section-41-eq-4) |
+| Same, Section 1 | No test on replies separates instrumental from covert differential treatment: removing the hidden objective changes no reply and destroys instrumentality. | `no_behavioralTest_separates_of_exists`, `isIDT_example` | [STATUS](../LeanInterp/DifferentialTreatment/STATUS.md#5-intent-is-not-identifiable) |
+
 ## Positive results
 
 | Paper | Result | Lean name | Prior work |

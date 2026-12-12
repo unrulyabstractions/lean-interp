@@ -1,0 +1,36 @@
+import LeanInterp.DifferentialTreatment.Setting
+import LeanInterp.DifferentialTreatment.Behavior
+import LeanInterp.DifferentialTreatment.Gap
+import LeanInterp.DifferentialTreatment.Covert
+import LeanInterp.DifferentialTreatment.CovertBudget
+import LeanInterp.DifferentialTreatment.Product
+import LeanInterp.DifferentialTreatment.SampleComplexity
+import LeanInterp.DifferentialTreatment.Influence
+import LeanInterp.DifferentialTreatment.Intent
+import LeanInterp.DifferentialTreatment.Discovery
+import LeanInterp.DifferentialTreatment.Selection
+import LeanInterp.DifferentialTreatment.Examples
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
+/-!
+# Covert and instrumental differential treatment
+
+A formalization of the conceptual framework of the draft paper *Towards Discovering Covert
+Differential Treatment in Language Models Against a Baseline*. See `DifferentialTreatment/STATUS.md`
+for a prose summary and the map from the paper to the Lean names.
+
+* `Setting`: groups, matched prompts, instruction comparability (Eq. 6), reply laws.
+* `Behavior`: the characterization `Λ` (Homogenization's, by definition), behavior laws (Eq. 7),
+  total variation on behavior space, and the bridge to Homogenization's `PMF`s.
+* `Gap`: cell rates, the gap (Eq. 3), the excess (Eq. 4), and baseline subtraction.
+* `Covert`: CDT, single-reply tests, the total variation bound on a single reply.
+* `CovertBudget`: quantitative covertness (a likelihood-ratio budget `ε`) and its reply bound.
+* `Product`, `SampleComplexity`: KL tensorization and the `1 / TV²` lower bound on replies.
+* `Influence`: covertness bounds the shift of every behavior.
+* `Intent`: IDT, and why no behavioral test observes intent.
+* `Discovery`: Eq. 1, monotonicity in the family, and the total variation optimum.
+* `Selection`: selection over axes under the null, and the maxT adjustment.
+* `Examples`: sanity checks for the audit-level hypotheses.
+-/

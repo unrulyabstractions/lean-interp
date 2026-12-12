@@ -28,3 +28,4 @@ import LeanInterp.NonLinearRepresentation
 import LeanInterp.Identifiability
 import LeanInterp.SpectralIdentifiability
 import LeanInterp.SwarmCollusion
+import LeanInterp.DifferentialTreatment
