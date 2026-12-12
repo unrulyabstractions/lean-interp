@@ -5,28 +5,36 @@ import LeanInterp.DifferentialTreatment.Behavior
 /-!
 # Interpretability as bounds on alteration, once for every characterization
 
-Take any behavior characterization `B : Y → [0, 1]^n` and two laws `p` and `q` on responses: a
-base model and an altered one, two groups of users, or a model and the pushforward of its
-abstraction. The mean of every axis moves by at most the total variation between the laws, and
-the total variation is at most `√(KL(q ‖ p) / 2)` by Pinsker's inequality
-(`axisShift_le_tv_le_sqrt_kl`). Every alteration bound of the library is this one theorem,
-for a suitable characterization and pair of laws (`Instances.lean`).
+Suppose the distribution of responses changes from `p` to `q`. Here `p` and `q` are probability
+vectors, real vectors with nonnegative entries that sum to `1`. They can be a base model and an
+altered one, two groups of users, or a model and the image of its abstraction. The **total
+variation** `TV(q, p)` is the largest gap between the probabilities that `p` and `q` give to one
+set of responses.
 
-Re-encoding the axes moves the bound along. If a morphism `f : B ⟶ B'` has Lipschitz constant
-`L` in the sup distance, every axis of `B'` moves by at most `L` times the total variation
-(`axisShift_map_le`). The target of a morphism is itself a characterization, so the bound of
-the first paragraph also applies to it. The Lipschitz form is sharper when `L < 1`: halving
-every axis halves the bound (`halve_shift_nondegenerate`).
+* **The axis-shift bound.** For every behavior characterization `B : Y → [0, 1]^n`, the average
+  score on any axis moves by at most `TV(q, p)` (`axisShift_le_tv_le_sqrt_kl`).
+* **Pinsker's inequality.** `TV(q, p) ≤ √(KL(q ‖ p) / 2)`. It needs `p > 0`, since otherwise the
+  KL divergence can be infinite.
+* **Instances.** Four alteration bounds of the library are this bound for a suitable
+  characterization and pair of distributions (`Instances.lean`).
 
-The axis mean `∑ p(y) B(y)ᵢ` is `DifferentialTreatment.axisMean`, which equals Homogenization's
-default behavior for a `PMF` (`DifferentialTreatment.defaultBehavior_eq_axisMean`).
+Re-encoding the axes moves the bound along. A morphism `f : B ⟶ B'` is `L`-**Lipschitz** in the
+sup distance when it stretches the largest coordinate gap by at most a factor `L`. Then every axis
+of `B'` moves by at most `L · TV(q, p)` (`axisShift_map_le`). The target of a morphism is itself
+a characterization, so the axis-shift bound also applies to it. The Lipschitz form is sharper
+when `L < 1`: halving every axis halves the bound (`halve_shift_nondegenerate`).
+
+The axis mean `∑ p(y) B(y)ᵢ` is `DifferentialTreatment.axisMean`. Lean's type of distributions is
+`PMF`, and for a `PMF` the axis mean is Homogenization's default behavior
+(`DifferentialTreatment.defaultBehavior_eq_axisMean`). This file uses probability vectors because
+the total variation and KL lemmas of the library use them.
 
 ## Main declarations
 
-* `axisShift_le_tv_le_sqrt_kl`: shift `≤ TV ≤ √(KL/2)`, the one theorem.
+* `axisShift_le_tv_le_sqrt_kl`: shift `≤ TV ≤ √(KL/2)`, the axis-shift bound.
 * `axisMean_map`: axis means move along morphisms, the naturality of the default behavior.
 * `axisShift_map_le`, `axisShift_map_le_sqrt_kl`: the bound pushed forward, scaled by `L`.
-* `alteration_nondegenerate'`, `halve_shift_nondegenerate`: the bounds are attained.
+* `axisShift_attained`, `halve_shift_nondegenerate`: the bounds are attained.
 -/
 
 namespace LeanInterp.BehaviorCategory
@@ -38,7 +46,7 @@ universe u
 
 variable {Y : Type u} [Fintype Y] {n : ℕ}
 
-/-! ### The one theorem -/
+/-! ### The axis-shift bound -/
 
 /-- **Pinsker's inequality, solved for `TV`**: `TV(q, p) ≤ √(KL(q ‖ p) / 2)` for probability
 vectors with `p` positive (`pinsker_finite`). -/
@@ -57,7 +65,7 @@ theorem axisShift_le_tv_le_sqrt_kl (B : BehaviorCharacterization Y n) {p q : Y �
   refine ⟨abs_expect_sub_le_tv hp hq (fun y => (B.score_mem y i).1)
     (fun y => (B.score_mem y i).2), tv_le_sqrt_kl hp hq⟩
 
-/-- The one theorem, chained: every axis moves by at most `√(KL(q ‖ p) / 2)`. -/
+/-- The axis-shift bound, chained: every axis moves by at most `√(KL(q ‖ p) / 2)`. -/
 theorem axisShift_le_sqrt_kl (B : BehaviorCharacterization Y n) {p q : Y → ℝ}
     (hp : IsProbabilityVector p) (hq : IsProbabilityVector q) (hpos : ∀ y, 0 < p y)
     (i : Fin n) : |axisMean B q i - axisMean B p i| ≤ √(klDiv q p / 2) :=
@@ -124,13 +132,13 @@ noncomputable def coinAxis : BehaviorCharacterization (Fin 2) 1 where
   score y _ := ![0, 1] y
   score_mem y _ := by fin_cases y <;> norm_num
 
-/-- The uniform law `(1/2, 1/2)` on two responses, positive and a probability vector. -/
+/-- The uniform distribution `(1/2, 1/2)` on two responses, positive and a probability vector. -/
 theorem uniform_two : IsProbabilityVector (![1 / 2, 1 / 2] : Fin 2 → ℝ) ∧
     ∀ y, 0 < (![1 / 2, 1 / 2] : Fin 2 → ℝ) y :=
   ⟨⟨fun y => by fin_cases y <;> norm_num, by simp [Fin.sum_univ_two]; norm_num⟩,
     fun y => by fin_cases y <;> norm_num⟩
 
-/-- The law `(1/4, 3/4)` on two responses is a probability vector. -/
+/-- The distribution `(1/4, 3/4)` on two responses is a probability vector. -/
 theorem tilted_two : IsProbabilityVector (![1 / 4, 3 / 4] : Fin 2 → ℝ) :=
   ⟨fun y => by fin_cases y <;> norm_num, by simp [Fin.sum_univ_two]; norm_num⟩
 
@@ -140,10 +148,10 @@ theorem tv_tilted_uniform :
   simp only [totalVariationDist, Fin.sum_univ_two]
   norm_num [abs_of_neg, abs_of_pos]
 
-/-- **The one theorem is attained** in a non-degenerate case. Base law `(1/2, 1/2)`, altered law
-`(1/4, 3/4)`, the axis `coinAxis`. The hypotheses hold, the total variation is positive, and the
-axis mean moves by exactly `TV = 1/4`. -/
-theorem alteration_nondegenerate' :
+/-- **The axis-shift bound is attained** in a non-degenerate case. Base distribution
+`(1/2, 1/2)`, altered distribution `(1/4, 3/4)`, the axis `coinAxis`. The hypotheses hold, the
+total variation is positive, and the axis mean moves by exactly `TV = 1/4`. -/
+theorem axisShift_attained :
     IsProbabilityVector (![1 / 2, 1 / 2] : Fin 2 → ℝ) ∧
       IsProbabilityVector (![1 / 4, 3 / 4] : Fin 2 → ℝ) ∧
       (∀ y, 0 < (![1 / 2, 1 / 2] : Fin 2 → ℝ) y) ∧

@@ -1,0 +1,368 @@
+% Chapter: behavior-category. Covers LeanInterp/BehaviorCategory/.
+\chapter{The category of behavior characterizations}\label{ch:behavior-category}
+
+% Local notation for this chapter.
+\providecommand{\CharCat}{\cat{Char}}                 % the category of characterizations
+\providecommand{\dflt}[2]{\langle #2\rangle_{#1}}     % default behavior of B under P
+\providecommand{\Lip}{\operatorname{Lip}}
+\setlength{\emergencystretch}{3em}
+
+Several papers in this library score a response on a list of questions.
+Homogenization calls the list a behavior characterization.
+Covert differential treatment calls it $\Lambda$.
+The swarm measures are averages of one.
+We want one theory that serves all of them.
+The difficulty is that each paper fixes an encoding of its questions.
+A question can be asked in the opposite sense, asked twice, or asked in another order.
+Each statistic of the papers changes in its own way under each of these re-encodings.
+This chapter makes the characterizations the objects of a category whose morphisms re-encode the questions.
+We then show that a statistic ignores a class of re-encodings exactly when it is a function on the classes they generate.
+We also prove one alteration bound for every characterization and recover four bounds of the library from it.
+We therefore posit that the category is the common ground on which these papers can be compared.
+
+\section{The category}\label{sec:bc-category}
+
+\leanfile{BehaviorCategory/Basic.lean}
+
+Fix a finite set $Y$ of responses.
+A \textbf{behavior characterization} with $n$ axes is a map $B:Y\to\unit^n$.
+Its value $B(y)$ is the \textbf{score vector} of $y$.
+For a law $P$ on $Y$, the \textbf{default behavior} $\dflt{P}{B}=\E_{y\sim P}B(y)$ is the mean score vector.
+These are Eq.~1 and Eq.~6 of Homogenization.
+
+\begin{definition}[The category of characterizations]\label{def:bc-category}
+An object of $\CharCat(Y)$ is a characterization $B:Y\to\unit^n$, for any $n$.
+A morphism $f:B\to B'$ from a characterization with $n$ axes to one with $m$ axes is an affine map $f:\R^n\to\R^m$ with $f(B(y))=B'(y)$ for every response $y$.
+Composition composes the affine maps, and the identity is the identity map.
+\lean{LeanInterp.BehaviorCategory.CharCat}
+\lean{LeanInterp.BehaviorCategory.ReEncoding}
+\lean{LeanInterp.BehaviorCategory.instCategoryCharCat}
+\end{definition}
+
+A morphism acts on score vectors only.
+Two affine maps can agree on every score vector of $B$ and differ elsewhere.
+They then give two different morphisms.
+Every affine map has the form $f(v)=Av+c$, so the target scores are $B'(y)=AB(y)+c$.
+\lean{LeanInterp.BehaviorCategory.affine_eq_matrix}
+\lean{LeanInterp.BehaviorCategory.score_eq_matrix}
+
+\begin{example}[Re-encodings]\label{ex:bc-reencodings}
+The following are morphisms.
+\begin{itemize}[nosep]
+\item \textbf{Permutation} by $\sigma$: $v\mapsto v\comp\sigma$, asking the same questions in another order.
+\item \textbf{Duplication} of axis $k$: append a copy of $v_k$ as a new last axis.
+\item \textbf{Negation} of axis $k$: replace $v_k$ by $1-v_k$.
+\item \textbf{Halving}: $v\mapsto v/2$.
+\item Any affine map that keeps every score vector of $B$ in $\unit^m$.
+\end{itemize}
+\lean{LeanInterp.BehaviorCategory.permute}
+\lean{LeanInterp.BehaviorCategory.duplicate}
+\lean{LeanInterp.BehaviorCategory.negate}
+\lean{LeanInterp.BehaviorCategory.halve}
+\lean{LeanInterp.BehaviorCategory.reencode}
+\end{example}
+
+\begin{theorem}[Isomorphisms]\label{thm:bc-iso}
+A morphism is an isomorphism if and only if its affine map is a bijection.
+Isomorphic characterizations have the same number of axes, and the linear part of an isomorphism has a nonzero determinant.
+Permutation, negation and halving are isomorphisms.
+Duplication has a retraction, which forgets the copy, and it is not an isomorphism.
+\lean{LeanInterp.BehaviorCategory.isIso_iff_bijective}
+\lean{LeanInterp.BehaviorCategory.axes_eq_of_isIso}
+\lean{LeanInterp.BehaviorCategory.isUnit_det_of_isIso}
+\lean{LeanInterp.BehaviorCategory.isIso_negate}
+\lean{LeanInterp.BehaviorCategory.isIso_permute}
+\lean{LeanInterp.BehaviorCategory.isIso_halve}
+\lean{LeanInterp.BehaviorCategory.duplicate_isSplitMono}
+\lean{LeanInterp.BehaviorCategory.not_isIso_duplicate}
+\end{theorem}
+
+The inverse of a bijective affine map is affine, and it sends the target scores back to the source scores.
+
+\begin{theorem}[The default behavior is natural]\label{thm:bc-natural}
+Let $f:B\to B'$ be a morphism and $P$ a law on $Y$.
+Then $\dflt{P}{B'}=f(\dflt{P}{B})$.
+The orientation $B'(y)-\dflt{P}{B'}$ of a response is the linear part of $f$ applied to its orientation $B(y)-\dflt{P}{B}$.
+\lean{LeanInterp.BehaviorCategory.defaultBehavior_map}
+\lean{LeanInterp.BehaviorCategory.orientation_map}
+\end{theorem}
+
+An affine map commutes with expectations, and the shift cancels in a difference.
+The pushforward bound of \cref{sec:bc-alteration} and the examples of \cref{sec:bc-bridge} use this fact.
+
+\begin{definition}[Pullback along a map of responses]\label{def:bc-pullback}
+A map $\tau:L\to H$ of response sets sends a characterization $B$ of $H$ to the characterization $B\comp\tau$ of $L$.
+It sends every morphism to the same affine map.
+This is a functor $\CharCat(H)\to\CharCat(L)$.
+\lean{LeanInterp.BehaviorCategory.pullbackChar}
+\lean{LeanInterp.BehaviorCategory.pullbackFunctor}
+\end{definition}
+
+\section{Statistics as invariants}\label{sec:bc-invariants}
+
+\leanfile{BehaviorCategory/Invariants.lean}
+
+A \textbf{statistic} is a function on the objects of $\CharCat(Y)$, computed for a fixed law $P$.
+We study five: the deviance of a response (Eq.~11 of Homogenization), the expected deviance (Eq.~13), the profile entropy of the default behavior (Eq.~12), the covariance rank, and the whitened deviance.
+The last two come from the study of axis properties in the Homogenization chapter.
+\lean{LeanInterp.BehaviorCategory.localDevianceStat}
+\lean{LeanInterp.BehaviorCategory.expectedDevianceStat}
+\lean{LeanInterp.BehaviorCategory.profileEntropyStat}
+\lean{LeanInterp.BehaviorCategory.covarianceRankStat}
+\lean{LeanInterp.BehaviorCategory.whitenedDevianceStat}
+
+\begin{definition}[Invariance under a class]\label{def:bc-invariant}
+Let $W$ be a class of morphisms.
+A statistic $s$ is \textbf{invariant under $W$} if $s(B)=s(B')$ for every morphism $f:B\to B'$ in $W$.
+Two characterizations are \textbf{related by $W$} if a morphism of $W$ goes from one to the other.
+\lean{LeanInterp.BehaviorCategory.InvariantUnder}
+\lean{LeanInterp.BehaviorCategory.Related}
+\end{definition}
+
+\begin{theorem}[Invariance is factoring]\label{thm:bc-factor}
+A statistic is invariant under $W$ if and only if it factors through the quotient of the objects by the equivalence relation that $W$ generates.
+It fails to be invariant exactly when one morphism of $W$ changes its value.
+Invariance under $W$ implies invariance under every subclass of $W$.
+\lean{LeanInterp.BehaviorCategory.invariantUnder_iff_factors}
+\lean{LeanInterp.BehaviorCategory.not_invariantUnder_iff}
+\lean{LeanInterp.BehaviorCategory.InvariantUnder.mono}
+\end{theorem}
+
+For $W$ the isomorphisms, the classes are the isomorphism classes.
+An invariant statistic is then a function on the groupoid of characterizations up to isomorphism.
+
+We use five classes: permutations, negations, duplications, the isomorphisms, and the morphisms whose linear part is injective.
+Negations and permutations are isomorphisms.
+Isomorphisms and duplications have an injective linear part.
+\lean{LeanInterp.BehaviorCategory.permutations}
+\lean{LeanInterp.BehaviorCategory.negations}
+\lean{LeanInterp.BehaviorCategory.duplications}
+\lean{LeanInterp.BehaviorCategory.injectiveLinear}
+\lean{LeanInterp.BehaviorCategory.negations_le_isomorphisms}
+\lean{LeanInterp.BehaviorCategory.permutations_le_isomorphisms}
+\lean{LeanInterp.BehaviorCategory.isomorphisms_le_injectiveLinear}
+\lean{LeanInterp.BehaviorCategory.duplications_le_injectiveLinear}
+
+\Cref{tab:bc-invariance} collects the answers.
+Most entries restate a theorem of the Homogenization chapter in this language.
+Restated entries reuse the original proofs.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Statistic & Permutation & Negation & Duplication & Isomorphism \\
+\midrule
+Deviance & invariant & invariant & fails & fails (new) \\
+Expected deviance & invariant & invariant & not stated & not stated \\
+Profile entropy & invariant & fails & fails & fails \\
+Covariance rank & invariant & invariant & invariant & invariant (new) \\
+Whitened deviance & invariant & invariant & open & invariant (new) \\
+\bottomrule
+\end{tabular}
+\caption{Which statistics each class of re-encodings preserves.}\label{tab:bc-invariance}
+\end{table}
+
+\begin{proposition}[Restated invariances]\label{prop:bc-restated}
+The deviance and the expected deviance are invariant under permutations and negations.
+The profile entropy is invariant under permutations.
+The covariance rank is invariant under permutations, negations and duplications.
+\lean{LeanInterp.BehaviorCategory.localDevianceStat_invariant_permutations}
+\lean{LeanInterp.BehaviorCategory.localDevianceStat_invariant_negations}
+\lean{LeanInterp.BehaviorCategory.expectedDevianceStat_invariant_permutations}
+\lean{LeanInterp.BehaviorCategory.expectedDevianceStat_invariant_negations}
+\lean{LeanInterp.BehaviorCategory.profileEntropyStat_invariant_permutations}
+\lean{LeanInterp.BehaviorCategory.covarianceRankStat_invariant_permutations}
+\lean{LeanInterp.BehaviorCategory.covarianceRankStat_invariant_negations}
+\lean{LeanInterp.BehaviorCategory.covarianceRankStat_invariant_duplications}
+\end{proposition}
+
+\begin{theorem}[Covariance rank]\label{thm:bc-rank}
+The covariance rank is invariant under every morphism whose linear part is injective.
+In particular it is an isomorphism invariant.
+\lean{LeanInterp.BehaviorCategory.covarianceRankStat_invariant_injectiveLinear}
+\lean{LeanInterp.BehaviorCategory.covarianceRankStat_invariant_isomorphisms}
+\end{theorem}
+
+The target covariance is $A\Sigma A^\top$.
+An injective $A$ has a left inverse $L$, and $\Sigma=L(A\Sigma A^\top)L^\top$ has the same rank.
+
+\begin{theorem}[Whitened deviance]\label{thm:bc-whitened}
+The whitened deviance of every response is invariant under every isomorphism.
+Its invariance under negations and permutations follows.
+\lean{LeanInterp.BehaviorCategory.whitenedDevianceStat_invariant_isomorphisms}
+\lean{LeanInterp.BehaviorCategory.whitenedDevianceStat_invariant_negations}
+\lean{LeanInterp.BehaviorCategory.whitenedDevianceStat_invariant_permutations}
+\end{theorem}
+
+An isomorphism keeps the number of axes, and its matrix $A$ is invertible.
+The whitened deviance is unchanged under $v\mapsto Av+c$ for invertible $A$, which is a theorem of the Homogenization chapter.
+
+\begin{counterexample}[Failures of invariance]\label{ce:bc-failures}
+Take four equally likely responses and the characterization with two rare axes, whose default is $(1/4,1/4)$.
+Negating axis $0$ lowers the profile entropy below $\log 2$, so the profile entropy is not invariant under negations or isomorphisms.
+Duplicating axis $0$ changes the deviance of response $0$, so the deviance is not invariant under duplications or under morphisms with injective linear part.
+Under the point mass at the response that the even split scores $1$, the duplicate has profile entropy $\log 2$ and the original has $0$.
+\lean{LeanInterp.BehaviorCategory.profileEntropyStat_not_invariant_negations}
+\lean{LeanInterp.BehaviorCategory.profileEntropyStat_not_invariant_isomorphisms}
+\lean{LeanInterp.BehaviorCategory.localDevianceStat_not_invariant_duplications}
+\lean{LeanInterp.BehaviorCategory.localDevianceStat_not_invariant_injectiveLinear}
+\lean{LeanInterp.BehaviorCategory.profileEntropyStat_not_invariant_duplications}
+\end{counterexample}
+
+\begin{counterexample}[Halving moves the deviance]\label{ce:bc-halve}
+The even split scores two responses by $0$ and $1$.
+Under the point mass at the response scored $1$, the other response has deviance $1$.
+After halving it has deviance $1/2$.
+Halving is an isomorphism, so the deviance is not an isomorphism invariant.
+We therefore conclude that the covariance rank and the whitened deviance are functions of a characterization up to isomorphism, while the deviance and the profile entropy are not.
+\lean{LeanInterp.BehaviorCategory.localDeviance_pure_one_axis}
+\lean{LeanInterp.BehaviorCategory.localDevianceStat_halve}
+\lean{LeanInterp.BehaviorCategory.localDevianceStat_not_invariant_isomorphisms}
+\end{counterexample}
+
+\begin{openproblem}[Whitened deviance under duplication]\label{op:bc-whitened-dup}
+A duplicated characterization has a singular covariance.
+Does a whitened deviance built on a pseudo-inverse keep its value under duplication?
+\end{openproblem}
+
+\section{Interpretability as bounds on alteration}\label{sec:bc-alteration}
+
+\leanfile{BehaviorCategory/Alteration.lean}
+
+Two laws $p$ and $q$ on $Y$ can be a base model and an altered one, two groups of users, or a model and the image of its abstraction.
+The \textbf{axis mean} of axis $i$ under $p$ is $\sum_y p(y)B_i(y)$.
+For a law given by a distribution it is the default behavior.
+\lean{LeanInterp.DifferentialTreatment.axisMean}
+\lean{LeanInterp.BehaviorCategory.axisMean_eq_defaultBehavior}
+
+\begin{theorem}[Interpretability bounds alteration]\label{thm:bc-one}
+Let $B:Y\to\unit^n$ be a characterization and $p,q$ probability vectors on $Y$.
+For every axis $i$,
+\[
+  \Bigl|\sum_y q(y)B_i(y)-\sum_y p(y)B_i(y)\Bigr|\le\TV{q}{p}\le\sqrt{\KL{q}{p}/2},
+\]
+where the second inequality needs $p>0$.
+The whole vector of axis means moves by at most $\TV{q}{p}$ in the sup distance.
+\lean{LeanInterp.BehaviorCategory.axisShift_le_tv_le_sqrt_kl}
+\lean{LeanInterp.BehaviorCategory.tv_le_sqrt_kl}
+\lean{LeanInterp.BehaviorCategory.axisShift_le_sqrt_kl}
+\lean{LeanInterp.BehaviorCategory.dist_axisMean_le_tv}
+\end{theorem}
+
+The first inequality uses only $0\le B_i\le 1$.
+The second is Pinsker's inequality, proved in the behavior dynamics chapter.
+
+\begin{theorem}[Pushforward along a morphism]\label{thm:bc-push}
+Axis means move along morphisms: the axis means of $B'$ are $f$ applied to those of $B$.
+If the affine map of $f:B\to B'$ is $L$-Lipschitz for the sup distance, every axis of $B'$ moves by at most $L\cdot\TV{q}{p}$, and by at most $L\sqrt{\KL{q}{p}/2}$ when $p>0$.
+\lean{LeanInterp.BehaviorCategory.axisMean_map}
+\lean{LeanInterp.BehaviorCategory.axisShift_map_le}
+\lean{LeanInterp.BehaviorCategory.axisShift_map_le_sqrt_kl}
+\end{theorem}
+
+The target of a morphism is itself a characterization, so \cref{thm:bc-one} already bounds it by $\TV{q}{p}$.
+The pushforward bound is sharper when $L<1$.
+We therefore contend that a re-encoding which contracts the axes also contracts the total variation bound and its KL form.
+
+\begin{example}[Both bounds are attained]\label{ex:bc-attained}
+Take two responses, the axis that scores them $0$ and $1$, the base law $(1/2,1/2)$ and the altered law $(1/4,3/4)$.
+The total variation is $1/4$, and the axis mean moves by exactly $1/4$.
+Halving is $1/2$-Lipschitz.
+After halving the axis mean moves by $1/8$, which the pushforward bound gives exactly and the direct bound overestimates by a factor $2$.
+\lean{LeanInterp.BehaviorCategory.coinAxis}
+\lean{LeanInterp.BehaviorCategory.tv_tilted_uniform}
+\lean{LeanInterp.BehaviorCategory.axisShift_attained}
+\lean{LeanInterp.BehaviorCategory.lipschitz_halve}
+\lean{LeanInterp.BehaviorCategory.halve_shift_nondegenerate}
+\end{example}
+
+\subsection*{Four bounds of the library as instances}
+
+\leanfile{BehaviorCategory/Instances.lean}
+
+A \textbf{behavior} $b:Y\to\unit$ is a characterization with one axis.
+\lean{LeanInterp.BehaviorCategory.ofBehavior}
+\lean{LeanInterp.BehaviorCategory.axisMean_ofBehavior}
+
+\Cref{tab:bc-instances} lists four theorems of the library that bound how far a behavior moves.
+The interpretability bound and the inertia of the RLHF optimum are Theorems 5 and 3 of the behavior dynamics chapter.
+The covert budget comes from covert differential treatment. The default behavior shift is the Homogenization instance of the behavior dynamics chapter.
+The first three concern one behavior $b$, and the last concerns any characterization $B$.
+For each we prove the original statement again from \cref{thm:bc-one}.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Original theorem & Laws $(p,q)$ & Part \\
+\midrule
+Interpretability bound & high-level law, image of the low-level law & TV \\
+Covert budget & the rest, the targeted group & TV \\
+Inertia of the RLHF optimum & reference model, RLHF optimum & KL \\
+Default behavior shift & base model, retrained model & KL \\
+\bottomrule
+\end{tabular}
+\caption{Alteration bounds as instances of one theorem.}\label{tab:bc-instances}
+\end{table}
+
+\begin{corollary}[The four instances]\label{cor:bc-instances}
+The interpretability bound, the covert budget, the inertia of the RLHF optimum and the default behavior shift follow from \cref{thm:bc-one}, each with its original statement.
+A check by reflexivity confirms that each restatement has the type of the original.
+In the interpretability bound, the low-level mean of $b\comp\tau$ is the axis mean of the pullback of $b$ along $\tau$, and it equals the axis mean of $b$ under the image law.
+For the RLHF optimum the KL divergence is at most the reward range over $\beta$.
+\lean{LeanInterp.BehaviorCategory.alteration_bound_of_one_theorem}
+\lean{LeanInterp.BehaviorCategory.axisMean_pullbackChar}
+\lean{LeanInterp.BehaviorCategory.covert_budget_of_one_theorem}
+\lean{LeanInterp.BehaviorCategory.rlhf_behaviorShift_le_of_one_theorem}
+\lean{LeanInterp.BehaviorCategory.defaultBehavior_shift_le_of_one_theorem}
+\lean{LeanInterp.BehaviorCategory.sameStatement_alteration_bound}
+\lean{LeanInterp.BehaviorCategory.sameStatement_covert_budget}
+\lean{LeanInterp.BehaviorCategory.sameStatement_rlhf_behaviorShift_le}
+\lean{LeanInterp.BehaviorCategory.sameStatement_defaultBehavior_shift_le}
+\end{corollary}
+
+\section{Three papers in one category}\label{sec:bc-bridge}
+
+\leanfile{BehaviorCategory/Bridge.lean}
+
+The characterizations of three formalizations are objects of $\CharCat$, and the re-encodings they use are morphisms.
+
+\begin{proposition}[Homogenization]\label{prop:bc-homogenization}
+Under four equally likely responses, negating axis $0$ of the two rare axes sends the default $(1/4,1/4)$ to $(3/4,1/4)$, by \cref{thm:bc-natural}.
+\lean{LeanInterp.BehaviorCategory.twoRareAxes_negate_default}
+\end{proposition}
+
+\begin{proposition}[Covert differential treatment]\label{prop:bc-cdt}
+The characterization $\Lambda$ of covert differential treatment is by definition a characterization of Homogenization.
+The likelihood-ratio characterization with two axes is the duplicate of the one with one axis.
+For every morphism $f:\Lambda\to B'$ with Lipschitz constant $L$, every axis of $B'$ differs between the targeted group and the rest by at most $L\cdot\TV{p_C}{p_{\neg C}}$.
+Halving the coin axis meets these hypotheses with a positive gap.
+\lean{LeanInterp.BehaviorCategory.cdt_characterization_eq}
+\lean{LeanInterp.BehaviorCategory.likelihoodRatioAxes_two_eq}
+\lean{LeanInterp.BehaviorCategory.cdt_axisGap_map_le}
+\lean{LeanInterp.BehaviorCategory.cdt_axisGap_map_nondegenerate}
+\end{proposition}
+
+\begin{proposition}[Swarm collusion]\label{prop:bc-swarm}
+The four-axis characterization of pairs of a run and a worker is an object.
+Projecting it on the axis ``the worker cheated'' is a morphism, and the default behavior of the target is the cheat share $C$.
+Negating that axis is an isomorphism, and the default on it becomes $1-C$.
+\lean{LeanInterp.BehaviorCategory.swarm_cheat_projection_default}
+\lean{LeanInterp.BehaviorCategory.swarm_not_cheated_default}
+\end{proposition}
+
+\section{Scope}\label{sec:bc-scope}
+
+The response set is fixed inside the category.
+A map of response sets acts only through the pullback functor.
+The morphisms are affine, so a monotone rescaling of one axis is not a morphism.
+
+\begin{openproblem}[Changing the response set]\label{op:bc-responses}
+Build the category whose objects are pairs $(Y,B)$ and whose morphisms combine a map of response sets with a re-encoding of the axes.
+Does \cref{thm:bc-push} extend to it, with the total variation measured after pushforward?
+\end{openproblem}
+
+\begin{openproblem}[Non-affine re-encodings]\label{op:bc-nonaffine}
+Which statistics stay invariant when the morphisms include monotone maps of each axis?
+\end{openproblem}

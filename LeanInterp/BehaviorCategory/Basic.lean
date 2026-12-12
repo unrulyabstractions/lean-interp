@@ -3,38 +3,48 @@ import LeanInterp.Homogenization.AxisWhitening
 /-!
 # The category of behavior characterizations
 
-A **behavior characterization** `B : Y → [0, 1]^n` scores a response `y` on `n` questions
-(Rios-Sialer, *The Homogenization Problem in LLMs*, Eq. 1). Several papers in this library use
-the same object. Covert differential treatment calls it `Λ`, and the swarm measures are default
-behaviors of one. This file puts all of them in one category.
+A response `y` is one output of a model, and `Y` is the finite set of responses. A **behavior
+characterization** `B : Y → [0, 1]^n` scores a response on `n` questions, called **axes**
+(Rios-Sialer, *The Homogenization Problem in LLMs*, Eq. 1). The **default behavior** of `B` under
+a distribution `P` on responses is the average score vector `E_{y ∼ P} B(y)` (Eq. 6). The
+**orientation** of a response is `B(y)` minus the default behavior (Eq. 10). Several papers in
+this library use the same object. The covert differential treatment draft calls it `Λ`, and the
+measures of the swarm collusion draft are default behaviors of one.
+
+A **category** is a collection of objects with arrows between them that compose. Here the objects
+are characterizations, and the arrows rewrite one score vector into another without looking at
+the response.
 
 * **Objects.** A characterization on a fixed response space `Y`, with any number of axes.
 * **Morphisms.** A **re-encoding** of the axes: an affine map `f : ℝ^n → ℝ^m` that sends every
   score vector of `B` to the score vector of `B'`, that is `f (B y) = B' y` for every response
   `y`. Re-encoding never looks at the response itself. It only rewrites the answers.
-* **Examples.** Permuting the axes, duplicating an axis and negating an axis (`b ↦ 1 - b`) are
-  morphisms (`permute`, `duplicate`, `negate`). So is any affine map that keeps scores in
-  `[0, 1]` (`reencode`).
+* **Examples.** Permuting the axes, duplicating an axis, negating an axis (`b ↦ 1 - b`) and
+  halving every axis are morphisms (`permute`, `duplicate`, `negate`, `halve`). So is any affine
+  map that keeps scores in `[0, 1]` (`reencode`). Halving is invertible but shrinks distances.
+  `Invariants.lean` uses it to show that the deviance is not an isomorphism invariant.
 * **Isomorphisms.** A morphism is invertible exactly when its affine map is a bijection
   (`isIso_iff_bijective`). Then both characterizations have the same number of axes
   (`axes_eq_of_isIso`). A duplication is never invertible, but it has a retraction
-  (`duplicate_isSplitMono`, `not_isIso_duplicate`).
-* **The default behavior is natural.** The default behavior of `B'` is `f` applied to the default
-  behavior of `B` (`defaultBehavior_map`), and orientations move by the linear part of `f`
-  (`orientation_map`). This one fact carries every result of the later files.
-* **Changing the response space.** A map `τ : L → H` of response spaces turns a characterization
-  of `H` into one of `L` by precomposition (`pullbackFunctor`). This is the map behind the
-  interpretability bound of `BehaviorDynamics.alteration_bound`.
+  (`duplicate_isSplitMono`, `not_isIso_duplicate`): dropping the copy undoes it.
+* **The default behavior commutes with re-encoding.** The default behavior of `B'` is `f`
+  applied to the default behavior of `B` (`defaultBehavior_map`), and orientations move by the
+  linear part of `f` (`orientation_map`). In category terms the default behavior is natural. The
+  pushforward bound of `Alteration.lean` and the examples of `Bridge.lean` use this fact.
+* **Changing the response space.** A map `τ : L → H` sends a low-level outcome `l` (for example
+  a network state) to the high-level outcome `τ l` it abstracts to. A characterization of `H` then
+  scores `l` by scoring `τ l` (`pullbackChar`). This is a functor (`pullbackFunctor`). It is the
+  map behind the interpretability bound `BehaviorDynamics.alteration_bound`.
 
-Morphisms between two objects need not be unique: two affine maps that agree on the affine span
-of the score vectors give two morphisms.
+Morphisms between two objects need not be unique. Two affine maps can agree on every score vector
+that `B` produces and differ elsewhere. Both are then morphisms with the same source and target.
 -/
 
 namespace LeanInterp.BehaviorCategory
 
 open CategoryTheory LeanInterp.Homogenization
 
-universe u
+universe u v
 
 /-! ### Objects and morphisms -/
 
@@ -166,8 +176,7 @@ def reencodeChar {n m : ℕ} (B : BehaviorCharacterization Y n)
   score y := f (B.score y)
   score_mem := hf
 
-/-- The morphism of `reencodeChar`. Every morphism out of `obj B` is of this form, up to the
-equality of targets given by `char_ext`. -/
+/-- The morphism of `reencodeChar`: the affine map `f` itself. -/
 def reencode {n m : ℕ} (B : BehaviorCharacterization Y n)
     (f : (Fin n → ℝ) →ᵃ[ℝ] (Fin m → ℝ)) (hf : ∀ y i, f (B.score y) i ∈ Set.Icc (0 : ℝ) 1) :
     obj B ⟶ obj (reencodeChar B f hf) :=
@@ -226,8 +235,9 @@ theorem axes_eq_of_isIso {X X' : CharCat Y} (f : X ⟶ X') [IsIso f] : X.n = X'.
   have h := (AffineEquiv.ofBijective hf).linear.finrank_eq
   simpa only [Module.finrank_fin_fun] using h
 
-/-- **The linear part of an isomorphism is invertible**, for an isomorphism between two
-characterizations with the same number of axes: its matrix has a unit determinant. -/
+/-- **The linear part of an isomorphism is invertible**: its matrix has a nonzero determinant.
+The statement uses one `n` for both sides so that the matrix is square; `axes_eq_of_isIso` shows
+that the numbers of axes always agree. -/
 theorem isUnit_det_of_isIso {n : ℕ} {B B' : BehaviorCharacterization Y n}
     (f : obj B ⟶ obj B') [IsIso f] : IsUnit (linearMatrix f.map).det := by
   have hf := (isIso_iff_bijective f).1 inferInstance
@@ -321,14 +331,14 @@ theorem orientation_map (P : PMF Y) {X X' : CharCat Y} (f : X ⟶ X') (y : Y) :
 
 /-- **Pulling a characterization back** along a map of response spaces `τ : L → H`: score a
 low-level outcome `l` by the score of its image `τ l`. -/
-def pullbackChar {L H : Type u} (τ : L → H) {n : ℕ} (B : BehaviorCharacterization H n) :
+def pullbackChar {L : Type u} {H : Type v} (τ : L → H) {n : ℕ} (B : BehaviorCharacterization H n) :
     BehaviorCharacterization L n where
   score l := B.score (τ l)
   score_mem l := B.score_mem (τ l)
 
 /-- **Pullback is a functor.** A map of response spaces `τ : L → H` sends every characterization
 of `H` to one of `L`, and every re-encoding to the same affine map. -/
-def pullbackFunctor {L H : Type u} (τ : L → H) : CharCat H ⥤ CharCat L where
+def pullbackFunctor {L : Type u} {H : Type v} (τ : L → H) : CharCat H ⥤ CharCat L where
   obj X := ⟨pullbackChar τ X.char⟩
   map f := ⟨f.map, fun l => f.map_score (τ l)⟩
 

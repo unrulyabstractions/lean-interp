@@ -4,20 +4,26 @@ import LeanInterp.Homogenization.AxisExamples
 /-!
 # Statistics as invariants of the category of characterizations
 
-A **statistic** of a behavior characterization is a number we compute from it, for a fixed law
-`P` on responses: the deviance of a response (Rios-Sialer, Eq. 11), the expected deviance
-(Eq. 13), the profile entropy (Eq. 12), the covariance rank and the whitened deviance (the axis
-properties section of `Homogenization/STATUS.md`). A statistic is a function on the objects of
-the category `CharCat Y`.
+A **statistic** of a behavior characterization is a number we compute from it, for a fixed
+distribution `P` on responses. A statistic is a function on the objects of the category
+`CharCat Y`. We study five, from Rios-Sialer, *The Homogenization Problem in LLMs*.
+
+* The **deviance** of a response (Eq. 11): the root mean square of its orientation.
+* The **expected deviance** (Eq. 13): its mean under `P`.
+* The **profile entropy** (Eq. 12): the Shannon entropy of the default behavior divided by its sum.
+* The **covariance rank**: the number of independent directions in which the scores vary.
+* The **whitened deviance**: the orientation measured in the covariance metric of a reference
+  distribution `P₀` (a Mahalanobis distance).
 
 Fix a class `W` of morphisms, such as the permutations or the isomorphisms. A statistic is
-**invariant** under `W` when every morphism of `W` keeps its value. This happens exactly when it
-factors through the quotient of the objects by `W`: the statistic sees only the class of a
-characterization, never its encoding (`invariantUnder_iff_factors`). A failure of invariance is a
-single morphism of `W` that moves the value (`not_invariantUnder_iff`).
+**invariant** under `W` when every morphism of `W` keeps its value. Equivalently, two
+characterizations joined by a chain of `W`-morphisms always get the same value, so the statistic
+is a function on the classes of the equivalence relation that `W` generates
+(`invariantUnder_iff_factors`). A failure of invariance is a single morphism of `W` that moves the
+value (`not_invariantUnder_iff`).
 
-The existing invariance theorems of `Homogenization` become invariance statements here, with no
-new proof. Two are new and general.
+The invariance theorems of `Homogenization` become invariance statements here, each proved by the
+original theorem. Two general theorems go further.
 
 * `covarianceRankStat_invariant_injectiveLinear`: the covariance rank is unchanged by every
   morphism whose linear part is injective. Duplication, permutation, negation and every
@@ -27,11 +33,13 @@ new proof. Two are new and general.
 
 The counterexamples become failures of invariance. Negation (an isomorphism) moves the profile
 entropy, duplication moves the deviance and the profile entropy, and halving (an isomorphism)
-moves the deviance.
+moves the deviance. "Fails" means that one distribution and one morphism of the class move the
+value.
 
 | statistic | permutation | negation | duplication | isomorphism |
 |---|---|---|---|---|
-| deviance (Eq. 11, 13) | invariant | invariant | fails | fails |
+| deviance of one response (Eq. 11) | invariant | invariant | fails | fails |
+| expected deviance (Eq. 13) | invariant | invariant | not stated | not stated |
 | profile entropy (Eq. 12) | invariant | fails | fails | fails |
 | covariance rank | invariant | invariant | invariant | invariant |
 | whitened deviance | invariant | invariant | open | invariant |
@@ -92,15 +100,18 @@ end General
 
 /-- **The permutation morphisms** `permute B σ`. -/
 inductive permutations : MorphismProperty (CharCat Y)
+  /-- Permuting the axes of `B` by `σ` is a permutation morphism. -/
   | mk {n : ℕ} (B : BehaviorCharacterization Y n) (σ : Equiv.Perm (Fin n)) :
       permutations (permute B σ)
 
 /-- **The negation morphisms** `negate B k`. -/
 inductive negations : MorphismProperty (CharCat Y)
+  /-- Negating axis `k` of `B` is a negation morphism. -/
   | mk {n : ℕ} (B : BehaviorCharacterization Y n) (k : Fin n) : negations (negate B k)
 
 /-- **The duplication morphisms** `duplicate B k`. -/
 inductive duplications : MorphismProperty (CharCat Y)
+  /-- Duplicating axis `k` of `B` as a new last axis is a duplication morphism. -/
   | mk {n : ℕ} (B : BehaviorCharacterization Y n) (k : Fin n) : duplications (duplicate B k)
 
 /-- **The morphisms with an injective linear part**: re-encodings that lose no information
@@ -156,7 +167,8 @@ noncomputable def profileEntropyStat (P : PMF Y) (X : CharCat Y) : ℝ :=
 noncomputable def covarianceRankStat (P : PMF Y) (X : CharCat Y) : ℕ :=
   covarianceRank P X.char
 
-/-- The **whitened deviance** of a response `y`, with reference law `P₀` and default from `P`. -/
+/-- The **whitened deviance** of a response `y`, with reference distribution `P₀` and default
+from `P`. -/
 noncomputable def whitenedDevianceStat (P₀ P : PMF Y) (y : Y) (X : CharCat Y) : ℝ :=
   behaviorWhitenedDeviance P₀ P X.char y
 
@@ -262,8 +274,9 @@ end Statistics
 
 /-! ### Failures of invariance, restated from `Homogenization` -/
 
-/-- **Negation moves the profile entropy** (`negate_changes_profileEntropy`): under the uniform
-law on four responses, negating axis `0` of `twoRareAxes` lowers the entropy below `log 2`. -/
+/-- **Negation moves the profile entropy** (`negate_changes_profileEntropy`). The axes of
+`twoRareAxes` ask "is it response `0`?" and "is it response `1`?". Under the uniform distribution
+on four responses their profile entropy is `log 2`. Negating axis `0` makes it strictly smaller. -/
 theorem profileEntropyStat_not_invariant_negations :
     ¬ InvariantUnder negations (profileEntropyStat (uniformResponses (Fin 4))) := by
   intro h
@@ -271,6 +284,7 @@ theorem profileEntropyStat_not_invariant_negations :
   have heq := h (negate twoRareAxes 0) (negations.mk twoRareAxes 0)
   simp only [profileEntropyStat] at heq
   rw [← heq] at hne
+  -- The entropy would be both `= log 2` and `< log 2`.
   exact lt_irrefl _ (hne.1 ▸ hne.2)
 
 /-- **The profile entropy is not an isomorphism invariant**: negation is an isomorphism. -/
@@ -297,16 +311,16 @@ theorem localDeviance_pure_one_axis {Y : Type*} [Finite Y] (B : BehaviorCharacte
   simp only [localDeviance, deviance, rms_one_axis, orientation, defaultBehavior,
     expectation_pure]
 
-/-- **Halving moves the deviance (new).** Under the point mass at `true`, the response `false`
-has deviance `1` for the even split and `1/2` after halving. Halving is an isomorphism, so the
-deviance is not an isomorphism invariant. -/
+/-- **Halving moves the deviance.** The even split scores `true` by `1` and `false` by `0`.
+Under the point mass at `true`, the response `false` has deviance `1`, and `1/2` after halving.
+Halving is an isomorphism, so the deviance is not an isomorphism invariant. -/
 theorem localDevianceStat_halve :
     localDevianceStat (PMF.pure true) false (obj evenSplit) = 1 ∧
       localDevianceStat (PMF.pure true) false (obj (halveChar evenSplit)) = 1 / 2 := by
   simp only [localDevianceStat, localDeviance_pure_one_axis, halveChar, evenSplit]
   norm_num
 
-/-- **The deviance is not an isomorphism invariant** (new), by `localDevianceStat_halve`. -/
+/-- **The deviance is not an isomorphism invariant**, by `localDevianceStat_halve`. -/
 theorem localDevianceStat_not_invariant_isomorphisms :
     ¬ InvariantUnder (MorphismProperty.isomorphisms _)
       (localDevianceStat (PMF.pure true) false) := by

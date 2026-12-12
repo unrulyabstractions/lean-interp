@@ -14,10 +14,9 @@ Each of three formalizations has its own behavior characterization. All three ar
   (`twoRareAxes_negate_default`).
 * **Covert differential treatment**: `Λ : Characterization Y K` is by definition a
   `BehaviorCharacterization` (`cdt_characterization_eq`). The likelihood-ratio characterization
-  with two axes is the duplicate of the one with one axis (`likelihoodRatioAxes_two_eq`), so the
-  discovery objective's optimum on many axes comes from one axis by a split monomorphism. The
-  covertness budget moves along every morphism, scaled by its Lipschitz constant
-  (`cdt_axisGap_map_le`).
+  with two axes is the duplicate of the one with one axis (`likelihoodRatioAxes_two_eq`), so a
+  duplication morphism joins them. The covertness budget moves along every morphism, scaled by
+  its Lipschitz constant (`cdt_axisGap_map_le`).
 * **Swarm collusion**: the four-axis characterization of `(run, worker)` pairs is an object. The
   projection to the `Cheated` axis is a morphism whose target has default behavior the cheat share
   (`swarm_cheat_projection_default`). Negating the axis gives the share of workers that did not
@@ -31,7 +30,7 @@ open LeanInterp.DifferentialTreatment (axisMean)
 
 /-! ### Homogenization -/
 
-/-- **Naturality on `twoRareAxes`.** Under the uniform law on four responses the default
+/-- **Naturality on `twoRareAxes`.** Under the uniform distribution on four responses the default
 `(1/4, 1/4)` becomes `(3/4, 1/4)` after negating axis `0`, by the affine map of the morphism. -/
 theorem twoRareAxes_negate_default :
     defaultBehavior (uniformResponses (Fin 4)) (negateAxisAt twoRareAxes 0) = ![3 / 4, 1 / 4] := by
@@ -65,7 +64,7 @@ theorem cdt_axisGap_map_le {Y : Type*} [Fintype Y] {K : ℕ}
   axisShift_map_le f hL hR hC j
 
 /-- The hypotheses of `cdt_axisGap_map_le` hold with a positive gap: halving `coinAxis` under
-the laws `(1/4, 3/4)` and `(1/2, 1/2)` moves the axis by `1/8 > 0`, at Lipschitz constant
+the distributions `(1/4, 3/4)` and `(1/2, 1/2)` moves the axis by `1/8 > 0`, at Lipschitz constant
 `1/2`. -/
 theorem cdt_axisGap_map_nondegenerate :
     LipschitzWith (1 / 2) (halve coinAxis).map ∧

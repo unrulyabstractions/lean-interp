@@ -1,7 +1,7 @@
 # Status: the category of behavior characterizations
 
-This folder is not a paper. It formalizes one organizing idea of the user's research program:
-the common object of several papers is a **behavior characterization** `b : Y → [0, 1]^K`
+This folder is not a paper. It formalizes one organizing idea of the research program behind
+the library: the common object of several papers is a **behavior characterization** `b : Y → [0, 1]^K`
 (Rios-Sialer, *The Homogenization Problem in LLMs*, Eq. 1). Covert differential treatment calls
 it `Λ` (an `abbrev` of the same structure), and the swarm measures are default behaviors of one.
 Generation is dynamics on it, and interpretability gives bounds on how far it can be altered.
@@ -28,8 +28,8 @@ the hypotheses of a theorem can hold), **definitional** (the two sides are equal
 | Orientations move by the linear part of `f` | `orientation_map` | proved |
 | A map of response spaces `τ : L → H` gives a pullback functor `CharCat H ⥤ CharCat L` | `pullbackChar`, `pullbackFunctor` | defined (functor laws by `rfl`) |
 
-Morphisms between two objects need not be unique: affine maps that agree on the affine span of
-the score vectors give distinct morphisms. Objects with maps of response spaces as morphisms
+Morphisms between two objects need not be unique: two affine maps can agree on every score vector
+of the source and differ elsewhere, and both are morphisms. Objects with maps of response spaces as morphisms
 (pairs `(Y, b)`) are not built; only the pullback functor for a fixed `τ` is.
 
 ## 2. Statistics as invariants (`Invariants.lean`)
@@ -68,16 +68,16 @@ duplicated covariance is singular, and Lean's inverse of a singular matrix is `0
 
 | Item | Lean name | Status |
 |---|---|---|
-| **The one theorem**: for every `B` into `[0, 1]`, laws `p`, `q`, axis `i`: shift `≤ TV(q, p)`, and `TV(q, p) ≤ √(KL(q ‖ p)/2)` when `p > 0` | `axisShift_le_tv_le_sqrt_kl`, `tv_le_sqrt_kl`, `axisShift_le_sqrt_kl` | proved |
+| **The axis-shift bound**: for every `B` into `[0, 1]`, distributions `p`, `q`, axis `i`: shift `≤ TV(q, p)`, and `TV(q, p) ≤ √(KL(q ‖ p)/2)` when `p > 0` | `axisShift_le_tv_le_sqrt_kl`, `tv_le_sqrt_kl`, `axisShift_le_sqrt_kl` | proved |
 | The vector of axis means moves by at most `TV` in the sup distance | `dist_axisMean_le_tv` | proved |
 | Axis means move along morphisms (naturality for probability vectors) | `axisMean_eq_defaultBehavior`, `axisMean_map` | proved |
 | **Pushforward**: an `L`-Lipschitz morphism moves every target axis by at most `L · TV`, and `L · √(KL/2)` | `axisShift_map_le`, `axisShift_map_le_sqrt_kl` | proved |
-| The one theorem is attained: shift `= TV = 1/4` on two responses | `alteration_nondegenerate'`, `coinAxis`, `tv_tilted_uniform` | sanity check |
+| The axis-shift bound is attained: shift `= TV = 1/4` on two responses | `axisShift_attained`, `coinAxis`, `tv_tilted_uniform` | sanity check |
 | Halving is `1/2`-Lipschitz; after halving the shift is `1/8 = (1/2) TV`, sharper than the direct bound | `lipschitz_halve`, `halve_shift_nondegenerate` | sanity check |
-| `BehaviorDynamics.alteration_bound` from the one theorem (pullback along `τ`, pushforward law) | `alteration_bound_of_one_theorem`, `axisMean_pullbackChar` | proved (same statement) |
-| `DifferentialTreatment.covert_budget` from the one theorem | `covert_budget_of_one_theorem` | proved (same statement) |
-| `BehaviorDynamics.rlhf_behaviorShift_le` from the one theorem (KL part, with `rlhf_klDiv_le`) | `rlhf_behaviorShift_le_of_one_theorem` | proved (same statement) |
-| `Bridges.defaultBehavior_shift_le` from the one theorem | `defaultBehavior_shift_le_of_one_theorem` | proved (same statement) |
+| `BehaviorDynamics.alteration_bound` from the axis-shift bound (pullback along `τ`, pushforward distribution) | `alteration_bound_of_one_theorem`, `sameStatement_alteration_bound`, `axisMean_pullbackChar` | proved; same type, checked by `rfl` |
+| `DifferentialTreatment.covert_budget` from the axis-shift bound | `covert_budget_of_one_theorem`, `sameStatement_covert_budget` | proved; same type, checked by `rfl` |
+| `BehaviorDynamics.rlhf_behaviorShift_le` from the axis-shift bound (KL part, with `rlhf_klDiv_le`) | `rlhf_behaviorShift_le_of_one_theorem`, `sameStatement_rlhf_behaviorShift_le` | proved; same type, checked by `rfl` |
+| `Bridges.defaultBehavior_shift_le` from the axis-shift bound | `defaultBehavior_shift_le_of_one_theorem`, `sameStatement_defaultBehavior_shift_le` | proved; same type, checked by `rfl` |
 | A behavior `b : Y → [0, 1]` is a one-axis characterization | `ofBehavior`, `axisMean_ofBehavior` | defined, definitional |
 
 The target of a morphism is itself a characterization into `[0, 1]`, so the direct bound `TV`
