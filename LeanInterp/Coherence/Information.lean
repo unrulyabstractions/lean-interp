@@ -9,13 +9,19 @@ import LeanInterp.Coherence.Basic
 vectors of weights. Mathlib defines both on measures: `InformationTheory.klDiv` and
 `MeasureTheory.tvDist`. This file proves where they agree and where they differ.
 
+Throughout, **`P ≪ Q`** (`P` is absolutely continuous with respect to `Q`) means that every
+outcome ruled out by `Q` is ruled out by `P`: `Q(a) = 0` implies `P(a) = 0`. The statements
+below write it as `∀ a, Q a = 0 → P a = 0`. `absolutelyContinuous_iff` shows that this is
+Mathlib's `P ≪ Q` for the measures.
+
 **KL divergence.** Mathlib's value lies in `[0, ∞]`. It is `∞` unless `P ≪ Q`. Ours is a real
 number and uses Lean's `ln (p / 0) = ln 0 = 0`.
 
 * `klDiv_toMeasure`: when `P ≪ Q`, Mathlib's KL is our KL, read in `[0, ∞]`.
 * `klDiv_toMeasure_toReal`: the same in `ℝ`.
 * `klDiv_weights_nonneg`: Gibbs' inequality for our KL under `P ≪ Q` alone. The repository's
-  `klDiv_nonneg` asks for `q > 0`. Mathlib's Gibbs inequality removes that hypothesis.
+  `klDiv_nonneg` asks for `q(a) > 0` at every outcome. Mathlib's Gibbs inequality removes that
+  hypothesis.
 * `klDiv_toMeasure_of_not_absCont`: without `P ≪ Q`, Mathlib's KL is `∞`.
 * `klDiv_disagree`: an example where Mathlib's KL is `∞` and ours is `-(ln 2) / 2`, a negative
   number. Our formula is meaningful only under `P ≪ Q`.
@@ -37,35 +43,37 @@ variable {A : Type*} [Fintype A] [MeasurableSpace A] [MeasurableSingletonClass A
 
 /-- The ratio `P(a) / Q(a)` of two distributions, in `[0, ∞]`. It is the density of `P` with
 respect to `Q` when `P ≪ Q`. -/
-noncomputable def ratio (P Q : PMF A) (a : A) : ENNReal := P a / Q a
+noncomputable def densityRatio (P Q : PMF A) (a : A) : ENNReal := P a / Q a
 
 omit [Fintype A] in
 /-- **`P` has density `P / Q` with respect to `Q`** when `P ≪ Q`. -/
 theorem toMeasure_eq_withDensity [Finite A] {P Q : PMF A} (hPQ : ∀ a, Q a = 0 → P a = 0) :
-    P.toMeasure = Q.toMeasure.withDensity (ratio P Q) := by
+    P.toMeasure = Q.toMeasure.withDensity (densityRatio P Q) := by
   refine Measure.ext_iff_singleton.2 fun a => ?_
   rw [withDensity_apply _ (measurableSet_singleton a), Measure.restrict_singleton,
     lintegral_smul_measure, lintegral_dirac,
     PMF.toMeasure_apply_singleton Q a (measurableSet_singleton a),
-    PMF.toMeasure_apply_singleton P a (measurableSet_singleton a), ratio, smul_eq_mul]
+    PMF.toMeasure_apply_singleton P a (measurableSet_singleton a), densityRatio, smul_eq_mul]
   by_cases hQ : Q a = 0
   · rw [hQ, hPQ a hQ, zero_mul]
   · rw [ENNReal.mul_div_cancel hQ (Q.apply_ne_top a)]
 
 omit [Fintype A] in
-/-- The log-likelihood ratio of `P` against `Q`, at an outcome of positive `P`-mass, is
-`ln (P(a) / Q(a))`. -/
+/-- When `P ≪ Q`, the log-likelihood ratio of `P` against `Q` at an outcome of positive
+`P`-mass is `ln (P(a) / Q(a))`. Mathlib defines it from the density `dP/dQ`. That density is
+`densityRatio P Q` up to `Q`-null sets, so the two agree at every point of positive mass. -/
 theorem llr_apply_of_ne_zero [Finite A] {P Q : PMF A} (hPQ : ∀ a, Q a = 0 → P a = 0) {a : A}
     (ha : P a ≠ 0) :
     llr P.toMeasure Q.toMeasure a = Real.log (weights P a / weights Q a) := by
   have hQa : Q a ≠ 0 := fun h => ha (hPQ a h)
-  have hdens := Measure.rnDeriv_withDensity Q.toMeasure (Measurable.of_discrete (f := ratio P Q))
+  have hdens :=
+    Measure.rnDeriv_withDensity Q.toMeasure (Measurable.of_discrete (f := densityRatio P Q))
   rw [← toMeasure_eq_withDensity hPQ] at hdens
   have hmass : Q.toMeasure {a} ≠ 0 := by
     rwa [PMF.toMeasure_apply_singleton Q a (measurableSet_singleton a)]
-  have hpoint : (P.toMeasure.rnDeriv Q.toMeasure a).toReal = (ratio P Q a).toReal :=
+  have hpoint : (P.toMeasure.rnDeriv Q.toMeasure a).toReal = (densityRatio P Q a).toReal :=
     eq_of_ae_eq_of_ne_zero (hdens.fun_comp ENNReal.toReal) hmass
-  rw [llr, hpoint, ratio, ENNReal.toReal_div]
+  rw [llr, hpoint, densityRatio, ENNReal.toReal_div]
   rfl
 
 /-- **The expected log-likelihood ratio is our KL divergence** when `P ≪ Q`. -/
@@ -78,7 +86,8 @@ theorem integral_llr_eq_klDiv {P Q : PMF A} (hPQ : ∀ a, Q a = 0 → P a = 0) :
   · rw [llr_apply_of_ne_zero hPQ ha]
 
 omit [Fintype A] in
-/-- The two masses in Mathlib's formula for KL cancel for probability measures. -/
+/-- Mathlib's formula is `KL = ∫ llr dP + Q(univ) - P(univ)`. For probability measures the two
+masses are `1` and cancel, leaving the expected log-likelihood ratio. -/
 private theorem klDiv_toMeasure_eq_ofReal_integral [Finite A] (P Q : PMF A)
     (hac : P.toMeasure ≪ Q.toMeasure) :
     InformationTheory.klDiv P.toMeasure Q.toMeasure =
@@ -87,7 +96,8 @@ private theorem klDiv_toMeasure_eq_ofReal_integral [Finite A] (P Q : PMF A)
     probReal_univ, probReal_univ, add_sub_cancel_right]
 
 /-- **Mathlib's KL divergence is ours** when `P ≪ Q`, that is, when every outcome ruled out by
-`Q` is ruled out by `P`. Mathlib's value lies in `[0, ∞]`; ours, read there, is the same. -/
+`Q` is ruled out by `P`. Mathlib's value lies in `[0, ∞]`. Ours, embedded in `[0, ∞]` by
+`ENNReal.ofReal`, is the same number. -/
 theorem klDiv_toMeasure {P Q : PMF A} (hPQ : ∀ a, Q a = 0 → P a = 0) :
     InformationTheory.klDiv P.toMeasure Q.toMeasure =
       ENNReal.ofReal (klDiv (weights P) (weights Q)) := by
@@ -95,8 +105,9 @@ theorem klDiv_toMeasure {P Q : PMF A} (hPQ : ∀ a, Q a = 0 → P a = 0) :
     integral_llr_eq_klDiv hPQ]
 
 /-- **Gibbs' inequality under absolute continuity alone.** Our KL divergence of two
-distributions is nonnegative when `P ≪ Q`. The repository's `klDiv_nonneg` needs `Q > 0`; this
-version follows from Mathlib's Gibbs inequality `integral_llr_add_sub_measure_univ_nonneg`. -/
+distributions is nonnegative when `P ≪ Q`. The repository's `klDiv_nonneg` needs `q(a) > 0` at
+every outcome. This version follows from Mathlib's Gibbs inequality
+`integral_llr_add_sub_measure_univ_nonneg`. -/
 theorem klDiv_weights_nonneg {P Q : PMF A} (hPQ : ∀ a, Q a = 0 → P a = 0) :
     0 ≤ klDiv (weights P) (weights Q) := by
   have gibbs := InformationTheory.integral_llr_add_sub_measure_univ_nonneg
@@ -108,8 +119,8 @@ theorem klDiv_toMeasure_toReal {P Q : PMF A} (hPQ : ∀ a, Q a = 0 → P a = 0) 
     (InformationTheory.klDiv P.toMeasure Q.toMeasure).toReal = klDiv (weights P) (weights Q) := by
   rw [klDiv_toMeasure hPQ, ENNReal.toReal_ofReal (klDiv_weights_nonneg hPQ)]
 
-/-- **Probability vectors.** For probability vectors `p` and `q` with `q(a) = 0 → p(a) = 0`,
-Mathlib's KL divergence of the induced measures is our `klDiv p q`. -/
+/-- **KL of two probability vectors.** For probability vectors `p` and `q` with
+`q(a) = 0 → p(a) = 0`, Mathlib's KL divergence of the induced measures is our `klDiv p q`. -/
 theorem klDiv_toMeasure_of_isProbabilityVector {p q : A → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) (hpq : ∀ a, q a = 0 → p a = 0) :
     InformationTheory.klDiv hp.toPMF.toMeasure hq.toPMF.toMeasure = ENNReal.ofReal (klDiv p q) := by
@@ -120,25 +131,25 @@ theorem klDiv_toMeasure_of_isProbabilityVector {p q : A → ℝ} (hp : IsProbabi
 
 omit [Fintype A] in
 /-- **Without absolute continuity, Mathlib's KL divergence is `∞`.** Our formula then gives a
-finite number, which can even be negative (`klDiv_disagree`). -/
+finite number. `klDiv_disagree` shows that this number can be negative. -/
 theorem klDiv_toMeasure_of_not_absCont {P Q : PMF A} (h : ¬ ∀ a, Q a = 0 → P a = 0) :
     InformationTheory.klDiv P.toMeasure Q.toMeasure = ⊤ :=
   InformationTheory.klDiv_of_not_ac fun hac => h ((absolutelyContinuous_iff P Q).1 hac)
 
-/-- The fair coin `(1/2, 1/2)`. -/
-private theorem fairCoin : IsProbabilityVector (![1/2, 1/2] : Fin 2 → ℝ) :=
+/-- The fair coin `(1/2, 1/2)` is a probability vector. -/
+private theorem fairCoin_isProbabilityVector : IsProbabilityVector (![1/2, 1/2] : Fin 2 → ℝ) :=
   ⟨fun a => by fin_cases a <;> norm_num, by simp [Fin.sum_univ_two]; norm_num⟩
 
-/-- The certain outcome `(1, 0)`. -/
-private theorem certainCoin : IsProbabilityVector (![1, 0] : Fin 2 → ℝ) :=
+/-- The certain outcome `(1, 0)` is a probability vector. -/
+private theorem certainCoin_isProbabilityVector : IsProbabilityVector (![1, 0] : Fin 2 → ℝ) :=
   ⟨fun a => by fin_cases a <;> norm_num, by simp [Fin.sum_univ_two]⟩
 
 /-- **Where the two KL divergences disagree.** Let `p = (1/2, 1/2)` and `q = (1, 0)`. Then `q`
 rules out an outcome that `p` allows, so Mathlib's KL is `∞`. Our formula drops the term with
 `q = 0` and returns `-(ln 2) / 2 < 0`. -/
 theorem klDiv_disagree :
-    InformationTheory.klDiv fairCoin.toPMF.toMeasure
-        certainCoin.toPMF.toMeasure = ⊤ ∧
+    InformationTheory.klDiv fairCoin_isProbabilityVector.toPMF.toMeasure
+        certainCoin_isProbabilityVector.toPMF.toMeasure = ⊤ ∧
       klDiv (![1/2, 1/2] : Fin 2 → ℝ) ![1, 0] = -(Real.log 2) / 2 ∧
       klDiv (![1/2, 1/2] : Fin 2 → ℝ) ![1, 0] < 0 := by
   have value : klDiv (![1/2, 1/2] : Fin 2 → ℝ) ![1, 0] = -(Real.log 2) / 2 := by
@@ -147,7 +158,7 @@ theorem klDiv_disagree :
       one_div, Real.log_inv]
     ring
   refine ⟨klDiv_toMeasure_of_not_absCont fun h => ?_, value, ?_⟩
-  · have hq : certainCoin.toPMF 1 = 0 := by
+  · have hq : certainCoin_isProbabilityVector.toPMF 1 = 0 := by
       simp [IsProbabilityVector.toPMF, PMF.ofFintype_apply]
     have hp := h 1 hq
     simp [IsProbabilityVector.toPMF, PMF.ofFintype_apply] at hp
@@ -157,11 +168,12 @@ theorem klDiv_disagree :
 
 /-! ### Total variation -/
 
-/-- The outcomes where `P` puts at most as much mass as `Q`. They form a Hahn decomposition of
-`Q - P`. -/
+/-- The outcomes where `P` puts at most as much mass as `Q`. Inside this set `P ≤ Q`, and outside
+it `Q ≤ P`. Mathlib calls such a set a Hahn decomposition for `P` and `Q`. -/
 noncomputable def belowSet (P Q : PMF A) : Finset A := univ.filter fun a => P a ≤ Q a
 
-/-- **`belowSet` is a Hahn decomposition.** `P ≤ Q` on it and `Q ≤ P` off it. -/
+/-- **`belowSet` is a Hahn decomposition.** On every event inside `belowSet`, `P` has at most
+the mass of `Q`. On every event outside it, `Q` has at most the mass of `P`. -/
 theorem isHahnDecomposition_belowSet (P Q : PMF A) :
     IsHahnDecomposition P.toMeasure Q.toMeasure (belowSet P Q : Set A) where
   measurableSet := Set.Finite.measurableSet (Set.toFinite _)
@@ -214,8 +226,8 @@ theorem tvDist_toMeasure (P Q : PMF A) :
   rw [below, above, sum_sub_distrib, sum_sub_distrib]
   ring
 
-/-- **Probability vectors.** Mathlib's total variation of the induced measures is
-`2 · TV(p, q)`. -/
+/-- **Total variation of two probability vectors.** Mathlib's total variation of the induced
+measures is `2 · TV(p, q)`. -/
 theorem tvDist_toMeasure_of_isProbabilityVector {p q : A → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) :
     tvDist hp.toPMF.toMeasure hq.toPMF.toMeasure = 2 * totalVariationDist p q := by
@@ -233,8 +245,8 @@ theorem tvDist_disagree :
 
 /-! ### Sanity check: the bridge hypotheses hold in a non-degenerate case -/
 
-/-- The KL bridge applies to `p = (1/4, 3/4)` against the fair coin, where both KL divergences
-equal the same positive number. -/
+/-- The KL bridge applies in a non-degenerate case. The witness is `p = (1/4, 3/4)` against the
+fair coin: both KL divergences equal the same positive number. -/
 theorem klDiv_toMeasure_nondegenerate :
     ∃ (p q : Fin 2 → ℝ) (hp : IsProbabilityVector p) (hq : IsProbabilityVector q),
       (∀ a, q a = 0 → p a = 0) ∧ 0 < klDiv p q ∧
@@ -248,9 +260,10 @@ theorem klDiv_toMeasure_nondegenerate :
   have hne : (![1/4, 3/4] : Fin 2 → ℝ) ≠ ![1/2, 1/2] := fun h => by
     have := congrFun h 0
     norm_num at this
-  have mass := hp.2.trans fairCoin.2.symm
+  have mass := hp.2.trans fairCoin_isProbabilityVector.2.symm
   have pos := (klDiv_nonneg hp.1 hq mass).lt_of_ne fun h =>
     hne ((klDiv_eq_zero_iff hp.1 hq mass).1 h.symm)
-  exact ⟨_, _, hp, fairCoin, hpq, pos, klDiv_toMeasure_of_isProbabilityVector hp fairCoin hpq⟩
+  exact ⟨_, _, hp, fairCoin_isProbabilityVector, hpq, pos,
+    klDiv_toMeasure_of_isProbabilityVector hp fairCoin_isProbabilityVector hpq⟩
 
 end LeanInterp.Coherence

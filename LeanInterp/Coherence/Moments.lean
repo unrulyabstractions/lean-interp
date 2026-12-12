@@ -8,11 +8,13 @@ import LeanInterp.DifferentialTreatment.Product
 import LeanInterp.ModelCollapse.AbsorbingChain
 
 /-!
-# Our expectation, variance, covariance, entropy and product laws against Mathlib's
+# Our moments, entropy, product laws and stochastic matrices against Mathlib's
 
 Several formalizations define moments and product laws of finite distributions directly as
-finite sums. Mathlib defines them with integrals and product measures. This file proves that each
-home-made definition is the Mathlib one.
+finite sums. Mathlib defines them with integrals and product measures. This file proves that the
+home-made expectation, variance, covariance, product laws and stochastic matrices are Mathlib's.
+Mathlib has no entropy of a measure, so for entropy we prove the formula used by another
+library.
 
 * `expectation_eq_integral`: the shared `LeanInterp.expectation` is Mathlib's integral.
 * `variance_eq`: the reward-hacking `RewardHacking.variance` (with the weights of a distribution)
@@ -20,8 +22,9 @@ home-made definition is the Mathlib one.
 * `covariance_eq`: the homogenization `Homogenization.covariance` is Mathlib's
   `ProbabilityTheory.covariance`.
 * `shannonEntropy_eq_tsum_negMulLog`: the shared Shannon entropy is the sum of `negMulLog` of the
-  masses of points, normalized by the total mass. This is the defining formula of the PFR
-  project's `measureEntropy`, so a future PFR dependency would agree with ours.
+  masses of points, normalized by the total mass. This is the defining formula of
+  `measureEntropy` in the PFR project (the Lean proof of the Polynomial Freiman-Ruzsa
+  conjecture), which this repository does not import.
 * `productPMF_toMeasure`, `iidPMF_toMeasure`: the product laws `SwarmCollusion.productPMF` and
   `Homogenization.iidPMF` are Mathlib's product measure `Measure.pi`.
 * `iidPMF_eq_productPMF`, `weights_iidPMF`: the three home-made product laws (`productPMF`,
@@ -57,7 +60,8 @@ theorem variance_eq (P : PMF A) (f : A → ℝ) :
     RewardHacking.variance, ← mean_eq_integral]
 
 omit [Fintype A] in
-/-- **Covariance is Mathlib's covariance.** The homogenization `covariance` of two axes is
+/-- **Covariance is Mathlib's covariance.** The homogenization `covariance` of two real functions
+is
 `ProbabilityTheory.covariance f g P`. -/
 theorem covariance_eq [Finite A] (P : PMF A) (f g : A → ℝ) :
     Homogenization.covariance P f g = ProbabilityTheory.covariance f g P.toMeasure := by
@@ -94,8 +98,9 @@ theorem productPMF_toMeasure (p : ι → PMF β) :
     (PMF.toMeasure_apply_singleton (p i) (x i) (measurableSet_singleton (x i))).symm
 
 omit [MeasurableSpace β] [MeasurableSingletonClass β] in
-/-- **The two i.i.d. laws agree.** `N` independent draws from `P` (`Homogenization.iidPMF`) is
-the product PMF with every coordinate equal to `P` (`SwarmCollusion.productPMF`). -/
+/-- **The two i.i.d. laws agree.** The law of `N` independent draws from `P`
+(`Homogenization.iidPMF`) is the product PMF with every coordinate equal to `P`
+(`SwarmCollusion.productPMF`). -/
 theorem iidPMF_eq_productPMF (P : PMF β) (N : ℕ) :
     Homogenization.iidPMF P N = SwarmCollusion.productPMF fun _ : Fin N => P := by
   ext ys
@@ -120,8 +125,8 @@ end Product
 /-! ### Stochastic matrices -/
 
 /-- **Column-stochastic matrices are Mathlib's.** The model-collapse `IsColumnStochastic` is
-membership in Mathlib's submonoid `Matrix.colStochastic ℝ σ`. Mathlib then gives closure under
-products for free. -/
+membership in Mathlib's submonoid `Matrix.colStochastic ℝ σ`. Mathlib proves that this submonoid
+is closed under products. -/
 theorem isColumnStochastic_iff {σ : Type*} [Fintype σ] [DecidableEq σ] (T : Matrix σ σ ℝ) :
     ModelCollapse.IsColumnStochastic T ↔ T ∈ Matrix.colStochastic ℝ σ :=
   Matrix.mem_colStochastic_iff_sum.symm
@@ -133,8 +138,8 @@ theorem swapChain_mem_colStochastic :
 
 /-! ### Sanity check on a non-degenerate case -/
 
-/-- A fair coin on `{0, 1}` with the identity score has Mathlib variance `1/4`, and the bridge
-gives the same value for the reward-hacking variance. -/
+/-- The variance bridge in a non-degenerate case. The witness is a fair coin on `{0, 1}` with the
+identity score: its Mathlib variance and its reward-hacking variance are both `1/4`. -/
 theorem variance_eq_nondegenerate :
     ∃ P : PMF (Fin 2), RewardHacking.variance (weights P) (fun y : Fin 2 => ((y : ℕ) : ℝ)) = 1 / 4 ∧
       ProbabilityTheory.variance (fun y : Fin 2 => ((y : ℕ) : ℝ)) P.toMeasure = 1 / 4 := by

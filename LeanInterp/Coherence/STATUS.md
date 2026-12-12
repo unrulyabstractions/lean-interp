@@ -50,7 +50,7 @@ definition at our revision, so there is nothing to bridge).
 | KL bridge under `P ≪ Q` | `p = (1/4, 3/4)` against the fair coin: both KL values equal and positive | `Coherence.klDiv_toMeasure_nondegenerate` |
 | Pointwise `condExp` bridge under full support | uniform distribution on two texts | `Coherence.condExp_eq_of_pos_nondegenerate` |
 | Martingale bridge | the default-behavior process `t ↦ condExp Q b t` is a Mathlib martingale | `Coherence.condExp_martingale` |
-| Doob from Mathlib | the default-behavior process of any `b ≥ 0` meets both hypotheses | `Coherence.maximal_ineq_mathlib_nondegenerate` |
+| Doob from Mathlib | the default-behavior process of any `b ≥ 0` meets both hypotheses | `Coherence.maximal_ineq_mathlib_hypotheses` |
 | Variance bridge | fair coin with the identity score: both variances `1/4` | `Coherence.variance_eq_nondegenerate` |
 
 ## External Lean libraries (surveyed 2026-12-11)

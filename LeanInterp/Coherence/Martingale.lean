@@ -6,19 +6,21 @@ import LeanInterp.Coherence.Basic
 # Our conditional expectation and martingales against Mathlib's
 
 The behavior-dynamics program (`LeanInterp/BehaviorDynamics/`) builds conditional expectation
-and martingales on a finite set of texts without measure theory. Time `t` knows the prefix of
-length `t`. Mathlib builds the same objects on measure spaces: a filtration is an increasing
+and martingales on a finite set of texts without measure theory. At time `t` we know the prefix
+of length `t`. Mathlib builds the same objects on measure spaces: a filtration is an increasing
 family of σ-algebras, `μ[f | m]` is the conditional expectation, and `Martingale`,
-`Supermartingale` are defined almost everywhere. This file proves that the two agree.
+`Supermartingale` are defined almost everywhere. This file proves where the two agree, and gives
+a counterexample where they do not.
 
 * `PrefixFiltration.sigma`: the σ-algebra of time `t`, the events decided by the prefix of length
   `t`. A function is measurable for it exactly when it is `Known` at time `t`
   (`known_iff_measurable`).
 * `PrefixFiltration.toFiltration`: these σ-algebras form a Mathlib `Filtration`.
-* `condExp_ae_eq`: our `condExp` is a version of Mathlib's `μ[f | sigma t]`. With full support
-  the two are equal as functions (`condExp_eq_of_pos`).
+* `condExp_ae_eq`: our `condExp` is a **version** of Mathlib's `μ[f | sigma t]`, that is, it is
+  equal to it almost everywhere. With full support the two are equal as functions
+  (`condExp_eq_of_pos`).
 * `isMartingale_iff_martingale`: our `IsMartingale` is exactly Mathlib's `Martingale`. No
-  support hypothesis is needed, because both sides only see outcomes of positive mass.
+  support hypothesis is needed, because both definitions ignore outcomes of mass zero.
 * `IsSupermartingale.supermartingale`: ours implies Mathlib's. The converse holds with full
   support (`isSupermartingale_of_supermartingale`). Without full support it fails
   (`supermartingale_not_isSupermartingale`): ours is a pointwise condition, and it also
@@ -31,8 +33,8 @@ open MeasureTheory
 
 variable {Ω S : Type*}
 
-/-- **The σ-algebra of time `t`**: the events decided by the prefix of length `t`. It is the
-pullback of the discrete σ-algebra on prefixes along `pre t`. -/
+/-- **The σ-algebra of time `t`**: the events decided by the prefix of length `t`. Its events are
+the sets `{y | pre t y ∈ B}` for any set `B` of prefixes. -/
 abbrev sigma (F : PrefixFiltration Ω S) (t : ℕ) : MeasurableSpace Ω :=
   MeasurableSpace.comap (F.pre t) ⊤
 
@@ -225,8 +227,9 @@ def revealAll : BehaviorDynamics.PrefixFiltration (Fin 2) (Fin 2) where
   pre _ y := y
   coarser _ _ _ h := h
 
-/-- **A Mathlib supermartingale that is not ours.** Put all mass on text `0` and take the
-constant process `X = -1 · [text = 1]`. It is a Mathlib martingale, so a Mathlib supermartingale.
+/-- **A Mathlib supermartingale that is not ours.** Put all mass on text `0`. Take the process
+that, at every time, is `-1` on text `1` and `0` on text `0`. It is a Mathlib martingale, so a
+Mathlib supermartingale.
 Our condition fails at the text of mass zero: there our conditional expectation is `0` by the
 convention `x / 0 = 0`, which exceeds `X = -1`. -/
 theorem supermartingale_not_isSupermartingale :
@@ -247,24 +250,26 @@ theorem supermartingale_not_isSupermartingale :
 
 /-! ### Sanity check: the bridges apply to the behavior-dynamics martingale -/
 
-/-- **The default-behavior process is a Mathlib martingale.** For any distribution `Q` and any
-behavior `b`, `t ↦ condExp (weights Q) b t` is a Mathlib martingale. This is the repository's
-`isMartingale_condExp` sent through the bridge, and it matches Mathlib's `martingale_condExp`. -/
+/-- **The default-behavior process is a Mathlib martingale.** The default-behavior process of a
+behavior `b` is `t ↦ E[b | prefix of length t]`, our `condExp (weights Q) b t`. For any
+distribution `Q` it is a Mathlib martingale. This is the repository's `isMartingale_condExp` sent
+through the bridge. -/
 theorem condExp_martingale (Q : PMF Ω) (b : Ω → ℝ) :
     Martingale (F.condExp (weights Q) b) F.toFiltration Q.toMeasure :=
   Coherence.IsMartingale.martingale (F.isMartingale_condExp (weights_nonneg Q) b)
 
 omit [MeasurableSpace Ω] [MeasurableSingletonClass Ω] in
 /-- The hypotheses of `IsMartingale.maximal_ineq_mathlib` hold for the default-behavior process
-of any nonnegative behavior `b` under any distribution `Q`. -/
-theorem maximal_ineq_mathlib_nondegenerate (Q : PMF Ω) {b : Ω → ℝ} (hb : ∀ y, 0 ≤ b y) :
+of any nonnegative behavior `b` under any distribution `Q`. The inequality therefore applies to
+every such process, including non-constant ones. -/
+theorem maximal_ineq_mathlib_hypotheses (Q : PMF Ω) {b : Ω → ℝ} (hb : ∀ y, 0 ≤ b y) :
     IsMartingale F (weights Q) (F.condExp (weights Q) b) ∧ 0 ≤ F.condExp (weights Q) b :=
   ⟨F.isMartingale_condExp (weights_nonneg Q) b, fun _ _ => div_nonneg
     (sum_nonneg fun z _ => mul_nonneg (weights_nonneg Q z) (hb z))
     (sum_nonneg fun z _ => weights_nonneg Q z)⟩
 
-/-- The full-support hypothesis of `condExp_eq_of_pos` holds for the uniform distribution on two
-texts, so the pointwise bridge applies in a non-degenerate case. -/
+/-- The full-support hypothesis of `condExp_eq_of_pos` holds in a non-degenerate case. The
+witness is the uniform distribution on two texts. -/
 theorem condExp_eq_of_pos_nondegenerate :
     ∃ Q : PMF (Fin 2), (∀ y, Q y ≠ 0) ∧ ∀ (f : Fin 2 → ℝ) (t : ℕ),
       Q.toMeasure[f | revealAll.sigma t] = revealAll.condExp (weights Q) f t := by
