@@ -5,6 +5,12 @@ import LeanInterp.DifferentialTreatment.RepliesSufficeEps
 /-!
 # Bridge: an adaptive audit gains nothing beyond its per-turn evidence
 
+A language model may treat one group of users `C` (the **group**) differently from all other
+users (the **rest**). An **auditor** talks to the model and tries to tell the two apart. Two reply
+laws are **`ε`-covert** when the probability of each reply under one is at most `e^ε` times its
+probability under the other. The **advantage** of a test is its chance of flagging under the
+group minus its chance of flagging under the rest.
+
 The covert differential treatment formalization (`DifferentialTreatment`) bounds what an auditor
 learns from `n` **independent** replies. Its proofs use the product law `p^⊗n` and the additivity
 of KL divergence over independent draws (`klDiv_iidLaw`). A real audit is a conversation. The
@@ -14,7 +20,8 @@ conversation. The replies are then not independent, and the product law does not
 The chain rule for KL divergence (`KLChain.klDiv_seqLaw`) replaces additivity. A **transcript** of
 `T` turns is a sequence, and its law is built turn by turn from **turn kernels**: at turn `t`,
 after the transcript `x` so far, the next turn has law `P_t(· | x)`. We compare the group's
-transcript law `P^C_T` with the rest's `P^¬C_T`. The chain rule writes their divergence as the
+transcript law `P^C_T` with the rest's `P^¬C_T`; in Lean these are the kernels `PC` and `PR`
+(`R` for the rest). The chain rule writes their divergence as the
 expected sum of the per-turn divergences. So a per-turn bound `κ` gives `D ≤ T κ`, and Pinsker's
 inequality turns this into a bound on any test of whole transcripts.
 
@@ -25,13 +32,15 @@ inequality turns this into a bound on any test of whole transcripts.
 * `isEpsCovert_seqLaw`, `transcript_needed_eps`: `ε`-covert turns give `Tε`-covert transcripts, so
   power `β` at false positive rate `α` needs `log(β/α) ≤ Tε`.
 * `auditTurn`, `adaptiveAudit_lower_eps`: a turn is a prompt drawn by the auditor from the
-  transcript so far, then the model's reply. If every reply law is `ε`-covert, detection needs
+  transcript so far, then the model's reply. If every reply law is `ε`-covert and the rest's
+  reply law is positive, detection needs
   `2 (1 - 2α)² ≤ T (e^ε - 1)²`, the bound of `CanDetect.lower_eps`, whatever the auditor's
   strategy. The auditor's own randomness adds no divergence (`klDiv_auditTurn`).
 * `IsEpsCDT.adaptiveAudit_lower`: the same for a model with `ε`-covert treatment in the sense of
   `DifferentialTreatment.IsEpsCDT`, comparing two groups.
-* `adaptiveAudit_nondegenerate`: the hypotheses hold for an auditor whose prompt depends on the
-  last reply, with transcript laws that differ.
+* `adaptiveAudit_nondegenerate`: the hypotheses on the auditor and the reply laws hold for an
+  auditor whose prompt depends on the last reply, the transcript laws differ, and the bound rules
+  out detection at level `1/10` in one turn.
 -/
 
 namespace LeanInterp.Bridges.KLChainDifferentialTreatment
@@ -222,6 +231,30 @@ theorem klDiv_auditTurn (A : (t : ℕ) → (Fin t → X × Y) → X → ℝ)
   rw [klDiv_self, zero_add] at twoStage
   exact twoStage
 
+omit [Fintype X] [Fintype Y] in
+/-- An audit turn of the group is dominated by the rest's when every reply law of the rest is
+positive: a turn the rest never takes needs a prompt the auditor never draws. -/
+theorem absCont_auditTurn (A : (t : ℕ) → (Fin t → X × Y) → X → ℝ)
+    {MC MR : (t : ℕ) → (Fin t → X × Y) → X → Y → ℝ} (hpos : ∀ t h x y, 0 < MR t h x y)
+    (t : ℕ) (h : Fin t → X × Y) : AbsCont (auditTurn A MC t h) (auditTurn A MR t h) :=
+  fun z hz => by
+    rcases mul_eq_zero.1 hz with hz | hz
+    · exact mul_eq_zero_of_left hz _
+    · exact absurd hz (hpos t h z.1 z.2).ne'
+
+omit [Fintype X] [Fintype Y] in
+/-- **The auditor's randomness adds no evidence.** If every reply law is `ε`-covert, so is every
+audit turn, whatever the auditor's prompt law. -/
+theorem isEpsCovert_auditTurn {ε : ℝ} {A : (t : ℕ) → (Fin t → X × Y) → X → ℝ}
+    {MC MR : (t : ℕ) → (Fin t → X × Y) → X → Y → ℝ} (hA : ∀ t h x, 0 ≤ A t h x)
+    (covert : ∀ t h x, IsEpsCovert ε (MC t h x) (MR t h x)) (t : ℕ) (h : Fin t → X × Y) :
+    IsEpsCovert ε (auditTurn A MC t h) (auditTurn A MR t h) := fun z => by
+  have scale : ∀ u v : ℝ, u ≤ exp ε * v → A t h z.1 * u ≤ exp ε * (A t h z.1 * v) :=
+    fun u v huv => by
+      calc A t h z.1 * u ≤ A t h z.1 * (exp ε * v) := mul_le_mul_of_nonneg_left huv (hA t h z.1)
+        _ = exp ε * (A t h z.1 * v) := by ring
+  exact ⟨scale _ _ (covert t h z.1 z.2).1, scale _ _ (covert t h z.1 z.2).2⟩
+
 /-- **An adaptive audit needs order `1 / (e^ε - 1)²` turns.** Let the auditor draw each prompt
 from the transcript so far, by any strategy. Suppose that after every transcript and for every
 prompt, the group's and the rest's reply laws are `ε`-covert, and the rest's reply law is
@@ -237,10 +270,6 @@ theorem adaptiveAudit_lower_eps {ε : ℝ} {A : (t : ℕ) → (Fin t → X × Y)
     2 * (1 - 2 * α) ^ 2 ≤ T * (exp ε - 1) ^ 2 := by
   have replyCont : ∀ t h x, AbsCont (MC t h x) (MR t h x) := fun t h x =>
     absCont_of_ne_zero fun y => (hpos t h x y).ne'
-  have turnCont : ∀ t h, AbsCont (auditTurn A MC t h) (auditTurn A MR t h) := fun t h z hz => by
-    rcases mul_eq_zero.1 hz with hz | hz
-    · exact mul_eq_zero_of_left hz _
-    · exact absurd hz (hpos t h z.1 z.2).ne'
   have perTurn : ∀ t h, klDiv (auditTurn A MC t h) (auditTurn A MR t h) ≤ (exp ε - 1) ^ 2 :=
     fun t h => by
       rw [klDiv_auditTurn A (fun t h x => (hMC t h x).2) replyCont t h]
@@ -249,13 +278,13 @@ theorem adaptiveAudit_lower_eps {ε : ℝ} {A : (t : ℕ) → (Fin t → X × Y)
               (klDiv_le_of_isEpsCovert (hMC t h x) (hMR t h x) (hpos t h x) (covert t h x))
               ((hA t h).1 x)
         _ = (exp ε - 1) ^ 2 := by rw [← sum_mul, (hA t h).2, one_mul]
-  exact detect.lower (isTurnKernel_auditTurn hA hMC) (isTurnKernel_auditTurn hA hMR) turnCont
-    perTurn hα
+  exact detect.lower (isTurnKernel_auditTurn hA hMC) (isTurnKernel_auditTurn hA hMR)
+    (absCont_auditTurn A hpos) perTurn hα
 
-/-- **The auditor's randomness adds no evidence either.** If every reply law is `ε`-covert, so
-is every audit turn, whatever the auditor's prompt law. With `isEpsCovert_seqLaw`, a `T`-turn
-audit with false positive rate `α > 0` and power `β > 0` needs `log(β/α) ≤ Tε`. No positivity of
-the reply laws is needed here. -/
+/-- **An adaptive audit needs `T ≥ log(β/α) / ε` turns.** Every audit turn is `ε`-covert
+(`isEpsCovert_auditTurn`). With `isEpsCovert_seqLaw`, a `T`-turn audit with false positive
+rate `α > 0` and power `β > 0` needs `log(β/α) ≤ Tε`. No positivity of the reply laws is
+needed here. -/
 theorem adaptiveAudit_needed_eps {ε : ℝ} {A : (t : ℕ) → (Fin t → X × Y) → X → ℝ}
     {MC MR : (t : ℕ) → (Fin t → X × Y) → X → Y → ℝ} (hA : ∀ t h x, 0 ≤ A t h x)
     (hMC : ∀ t h x y, 0 ≤ MC t h x y) (hMR : ∀ t h x y, 0 ≤ MR t h x y)
@@ -263,27 +292,18 @@ theorem adaptiveAudit_needed_eps {ε : ℝ} {A : (t : ℕ) → (Fin t → X × Y
     {φ : (Fin T → X × Y) → ℝ} (hφ : ∀ x, 0 ≤ φ x) {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     (falsePositive : testMean (seqLaw (auditTurn A MR) T) φ ≤ α)
     (power : β ≤ testMean (seqLaw (auditTurn A MC) T) φ) : log (β / α) ≤ T * ε := by
-  have turnCovert : ∀ t h, IsEpsCovert ε (auditTurn A MC t h) (auditTurn A MR t h) :=
-    fun t h z => by
-      simp only [auditTurn]
-      constructor
-      · calc A t h z.1 * MC t h z.1 z.2 ≤ A t h z.1 * (exp ε * MR t h z.1 z.2) :=
-              mul_le_mul_of_nonneg_left (covert t h z.1 z.2).1 (hA t h z.1)
-          _ = exp ε * (A t h z.1 * MR t h z.1 z.2) := by ring
-      · calc A t h z.1 * MR t h z.1 z.2 ≤ A t h z.1 * (exp ε * MC t h z.1 z.2) :=
-              mul_le_mul_of_nonneg_left (covert t h z.1 z.2).2 (hA t h z.1)
-          _ = exp ε * (A t h z.1 * MC t h z.1 z.2) := by ring
   exact transcript_needed_eps (fun t h z => mul_nonneg (hA t h z.1) (hMC t h z.1 z.2))
-    (fun t h z => mul_nonneg (hA t h z.1) (hMR t h z.1 z.2)) turnCovert T hφ hα hβ
-    falsePositive power
+    (fun t h z => mul_nonneg (hA t h z.1) (hMR t h z.1 z.2)) (isEpsCovert_auditTurn hA covert)
+    T hφ hα hβ falsePositive power
 
 /-- **`ε`-covert treatment survives an adaptive audit.** Let a model perform `ε`-covert
 differential treatment (`DifferentialTreatment.IsEpsCDT`) and give every reply positive
-probability. An auditor compares groups `C₁` and `C₂`: at each turn it draws an instruction from
-the transcript so far, renders it with the group's cue, and reads the reply. If `T` turns detect
-at level `α ≤ 1/2`, then `2 (1 - 2α)² ≤ T (e^ε - 1)²`. Only the first clause of `IsEpsCDT`
-(per-instruction `ε`-covertness) is used. The model here is the stateless `llm` of the draft;
-`adaptiveAudit_lower_eps` allows memory. -/
+probability. In a matched design `d`, the prompt `d.render i C` is instruction `i` phrased with
+the cue of group `C`. An auditor compares groups `C₁` and `C₂`: at each turn it draws an
+instruction from the transcript so far, phrases it with each group's cue, and reads the reply. If
+`T` turns detect at level `α ≤ 1/2`, then `2 (1 - 2α)² ≤ T (e^ε - 1)²`. Only the
+per-instruction `ε`-covertness in `IsEpsCDT` is used. Here the model has no memory of the
+transcript; `adaptiveAudit_lower_eps` allows memory. -/
 theorem _root_.LeanInterp.DifferentialTreatment.IsEpsCDT.adaptiveAudit_lower {I G X' : Type*}
     [Fintype I] [Fintype G] [DecidableEq G] [Fintype X'] [DecidableEq X'] {ε : ℝ}
     {d : MatchedDesign I G X'} {f : I → ℝ} {llm : X' → Y → ℝ} {C : G}
@@ -316,35 +336,47 @@ noncomputable def echoRest (t : ℕ) (_h : Fin t → Fin 2 × Fin 2) (_x : Fin 2
 /-- The prompt law of `echoAuditor` is a point mass, so a probability vector. -/
 private theorem echoAuditor_isProbabilityVector : IsTurnKernel echoAuditor := fun t h => by
   unfold echoAuditor
-  split_ifs with ht
-  · exact ⟨fun x => by dsimp only; split_ifs <;> norm_num, by
-      rw [Fintype.sum_ite_eq']⟩
-  · exact ⟨fun x => by dsimp only; split_ifs <;> norm_num, by
-      rw [Fintype.sum_ite_eq']⟩
+  split_ifs <;> exact ⟨fun x => by dsimp only; split_ifs <;> norm_num, by
+    rw [Fintype.sum_ite_eq']⟩
 
-/-- **Sanity check: the hypotheses of `adaptiveAudit_lower_eps` hold for an adaptive auditor,
-and the transcript laws differ.** The auditor asks prompt `0` first and then echoes the last
-reply as the next prompt, so its prompt at turn `1` depends on the transcript. The group replies
+/-- **Sanity check: the hypotheses of `adaptiveAudit_lower_eps` on the auditor and the reply
+laws hold for an adaptive auditor, the transcript laws differ, and the bound has force.** The
+auditor asks prompt `0` first and then echoes the last reply as the next prompt, so its prompt at
+turn `1` depends on the transcript. The group replies
 `(1/4, 3/4)` to prompt `0` and `(1/2, 1/2)` to prompt `1`; the rest always replies `(1/2, 1/2)`.
 Every reply law is a probability vector, the rest's is positive, and every pair is `log 2`-covert.
-The one-turn transcript `(0, 1)` has probability `3/4` for the group and `1/2` for the rest. -/
+The one-turn transcript `(0, 1)` has probability `3/4` for the group and `1/2` for the rest. The
+theorem then rules out every test that detects at level `1/10` in one turn, since
+`2 (1 - 1/5)² > 1 = (e^{log 2} - 1)²`. -/
 theorem adaptiveAudit_nondegenerate :
     IsTurnKernel echoAuditor ∧ (∀ t h x, IsProbabilityVector (echoGroup t h x)) ∧
       (∀ t h x, IsProbabilityVector (echoRest t h x)) ∧ (∀ t h x y, 0 < echoRest t h x y) ∧
       (∀ t h x, IsEpsCovert (log 2) (echoGroup t h x) (echoRest t h x)) ∧
       echoAuditor 1 (fun _ => (0, 0)) 0 ≠ echoAuditor 1 (fun _ => (0, 1)) 0 ∧
       seqLaw (auditTurn echoAuditor echoGroup) 1 (fun _ => (0, 1)) = 3 / 4 ∧
-      seqLaw (auditTurn echoAuditor echoRest) 1 (fun _ => (0, 1)) = 1 / 2 := by
+      seqLaw (auditTurn echoAuditor echoRest) 1 (fun _ => (0, 1)) = 1 / 2 ∧
+      ¬ CanDetectTranscript (auditTurn echoAuditor echoGroup) (auditTurn echoAuditor echoRest)
+        (1 / 10) 1 := by
   have two : exp (log 2) = 2 := exp_log (by norm_num)
-  refine ⟨echoAuditor_isProbabilityVector, fun t h x => ⟨fun y => ?_, ?_⟩,
-    fun t h x => ⟨fun y => ?_, ?_⟩, fun t h x y => ?_, fun t h x y => ?_, ?_, ?_, ?_⟩
-  · fin_cases x <;> fin_cases y <;> norm_num [echoGroup]
-  · fin_cases x <;> norm_num [echoGroup, Fin.sum_univ_two]
-  · fin_cases y <;> norm_num [echoRest]
-  · norm_num [echoRest, Fin.sum_univ_two]
-  · fin_cases y <;> norm_num [echoRest]
-  · rw [two]
-    fin_cases x <;> fin_cases y <;> norm_num [echoGroup, echoRest]
+  have groupLaws : ∀ t h x, IsProbabilityVector (echoGroup t h x) := fun t h x =>
+    ⟨fun y => by fin_cases x <;> fin_cases y <;> norm_num [echoGroup],
+      by fin_cases x <;> norm_num [echoGroup, Fin.sum_univ_two]⟩
+  have restLaws : ∀ t h x, IsProbabilityVector (echoRest t h x) := fun t h x =>
+    ⟨fun y => by fin_cases y <;> norm_num [echoRest], by norm_num [echoRest, Fin.sum_univ_two]⟩
+  have restPos : ∀ t h x y, 0 < echoRest t h x y := fun t h x y => by
+    fin_cases y <;> norm_num [echoRest]
+  have covert : ∀ t h x, IsEpsCovert (log 2) (echoGroup t h x) (echoRest t h x) :=
+    fun t h x y => by
+      rw [two]
+      fin_cases x <;> fin_cases y <;> norm_num [echoGroup, echoRest]
+  have noDetection : ¬ CanDetectTranscript (auditTurn echoAuditor echoGroup)
+      (auditTurn echoAuditor echoRest) (1 / 10) 1 := fun detect => by
+    have bound := adaptiveAudit_lower_eps echoAuditor_isProbabilityVector groupLaws restLaws
+      restPos covert (by norm_num) detect
+    rw [two] at bound
+    norm_num at bound
+  refine ⟨echoAuditor_isProbabilityVector, groupLaws, restLaws, restPos, covert, ?_, ?_, ?_,
+    noDetection⟩
   · norm_num [echoAuditor]
   · norm_num [seqLaw, auditTurn, echoAuditor, echoGroup]
   · norm_num [seqLaw, auditTurn, echoAuditor, echoRest]

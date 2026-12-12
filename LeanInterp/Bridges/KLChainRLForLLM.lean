@@ -4,11 +4,13 @@ import LeanInterp.RLForLLM.Gibbs
 /-!
 # Bridge: the RLHF optimum over whole texts is a token-level policy
 
-KL-regularized RLHF scores a law `π` of whole responses by
-`J(π) = E_π[r] - β D(π ‖ π_ref)`. The Gibbs variational principle (`RLForLLM.Gibbs`) says the
-unique maximizer is the **Gibbs law** `π*(y) ∝ π_ref(y) exp(r(y) / β)`, with best value
-`β log Z`. That statement treats a response as one outcome. A language model writes a response
-one token at a time. Two questions follow. Does the sequence-level KL penalty split over tokens?
+RLHF fine-tunes a language model to earn a reward `r` on its responses while it stays close to a
+reference model `π_ref`. KL-regularized RLHF scores a law `π` of whole responses by
+`J(π) = E_π[r] - β D(π ‖ π_ref)`, where `D` is KL divergence and `β > 0` sets the strength of the
+penalty. Write `Z = ∑_y π_ref(y) exp(r(y) / β)` for the partition function. The Gibbs
+variational principle (`RLForLLM.Gibbs`) says the unique maximizer is the **Gibbs law**
+`π*(y) ∝ π_ref(y) exp(r(y) / β)`, with best value `β log Z`. That statement treats a response as
+one outcome. A language model writes a response one token at a time. Two questions follow. Does the sequence-level KL penalty split over tokens?
 Can a model that writes token by token reach the Gibbs law at all?
 
 Both answers come from the chain rule (`KLChain`). Responses of `T` tokens over a finite alphabet
@@ -19,15 +21,16 @@ are laws built from **next-token kernels** `π_t(· | x)`.
 * `seqLaw_gibbsKernel`: the Gibbs law is built from next-token kernels, the **Gibbs kernels**
   `π*_t(a | x) = U_{t+1}(x a) / U_t(x)`. Here `U_t(x)` is the reference weight of all responses
   that begin with `x`, each weighted by `exp(r / β)` (`prefixWeight`).
-* `softValue`, `softValue_full`, `exp_softValue_bellman`, `gibbsKernel_eq_softValue`: in terms of
-  the **soft value** `V_t(x) = β log(U_t(x) / π_ref(x))`, the kernel is
-  `π_ref,t(a | x) exp((V_{t+1}(x a) - V_t(x)) / β)`, the value of a full response is its reward,
-  and `exp(V_t / β)` satisfies the soft Bellman equation
+* `softValue`: the **soft value** of a prefix, `V_t(x) = β log(U_t(x) / π_ref(x))`.
+* `gibbsKernel_eq_softValue`: the Gibbs kernel is
+  `π_ref,t(a | x) exp((V_{t+1}(x a) - V_t(x)) / β)`.
+* `softValue_full`: the soft value of a full response is its reward.
+* `exp_softValue_bellman`: the soft Bellman equation
   `exp(V_t(x)/β) = ∑ₐ π_ref,t(a | x) exp(V_{t+1}(x a)/β)`.
 * `gibbsKernel_optimal`: no next-token policy scores above the Gibbs kernels, which reach
   `β log Z`.
-* `gibbsKernel_ne_ref`, `gibbsKernel_nondegenerate`: for a reward that is not constant, the
-  Gibbs kernels differ from the reference somewhere; an instance with two tokens.
+* `gibbsKernel_ne_ref`: for a reward that is not constant, the Gibbs kernels differ from the
+  reference at some prefix. `gibbsKernel_nondegenerate` gives an instance with two tokens.
 
 The reference kernels must be positive, as in `RLForLLM.Gibbs` and `Bridges/LLMPolicyRLHF.lean`.
 -/
@@ -41,16 +44,16 @@ variable {α : Type*} [Fintype α] [DecidableEq α] {T : ℕ}
 /-! ### The penalty splits over tokens -/
 
 omit [DecidableEq α] in
-/-- **The sequence-level KL penalty is a sum of per-token penalties.** For next-token kernels `π`
+/-- **The sequence-level KL penalty is a sum of per-token penalties.** For next-token kernels `pol`
 of mass `1`, each dominated by the reference kernel at the same prefix,
 `J(π_T) = E_{π_T}[r] - β ∑_{t<T} E_{x ∼ π_t}[D(π_t(· | x) ‖ π_ref,t(· | x))]`. -/
 theorem klRegularizedObjective_seqLaw {pol ref : (t : ℕ) → (Fin t → α) → α → ℝ}
-    (hπ : ∀ t x, ∑ a, pol t x a = 1) (hπref : ∀ t x, AbsCont (pol t x) (ref t x))
+    (hpol : ∀ t x, ∑ a, pol t x a = 1) (hpolref : ∀ t x, AbsCont (pol t x) (ref t x))
     (r : (Fin T → α) → ℝ) (β : ℝ) :
     klRegularizedObjective (seqLaw ref T) r β (seqLaw pol T) =
       ∑ y, seqLaw pol T y * r y -
         β * ∑ t ∈ range T, ∑ x : Fin t → α, seqLaw pol t x * klDiv (pol t x) (ref t x) := by
-  rw [klRegularizedObjective, klDiv_seqLaw hπ hπref T]
+  rw [klRegularizedObjective, klDiv_seqLaw hpol hpolref T]
 
 /-! ### Prefix weights and the Gibbs kernels -/
 
@@ -62,7 +65,8 @@ theorem seqLaw_pos {K : (t : ℕ) → (Fin t → α) → α → ℝ} (hK : ∀ t
   | t + 1, _ => mul_pos (seqLaw_pos hK t _) (hK _ _ _)
 
 omit [Fintype α] [DecidableEq α] in
-/-- The prefix of length `t + 1` is the prefix of length `t` followed by symbol `t`. -/
+/-- The prefix of length `t + 1` is the prefix of length `t` followed by the symbol at position
+`t`, counting from `0`. Here `prefixOf t h y` is the first `t` symbols of `y`. -/
 theorem prefixOf_succ {t : ℕ} (h : t + 1 ≤ T) (y : Fin T → α) :
     prefixOf (t + 1) h y = Fin.snoc (prefixOf t (Nat.le_of_succ_le h) y) (y ⟨t, h⟩) := by
   funext i
@@ -140,7 +144,7 @@ theorem gibbsKernel_isProbabilityVector {ref : (t : ℕ) → (Fin t → α) → 
     (href : ∀ t x, IsProbabilityVector (ref t x)) (hpos : ∀ t x a, 0 < ref t x a)
     (r : (Fin T → α) → ℝ) (β : ℝ) (t : ℕ) (x : Fin t → α) :
     IsProbabilityVector (gibbsKernel ref r β t x) := by
-  have := (href t x).nonempty
+  have inhabited : Nonempty α := (href t x).nonempty
   unfold gibbsKernel
   by_cases h : t + 1 ≤ T
   · have below := prefixWeight_pos hpos r β (Nat.le_of_succ_le h) x
@@ -179,8 +183,9 @@ theorem seqLaw_gibbsKernel {ref : (t : ℕ) → (Fin t → α) → α → ℝ} [
 /-! ### Soft values -/
 
 /-- **The soft value** of a prefix: `V_t(x) = β log(U_t(x) / π_ref(x))`, where `π_ref(x)` is the
-reference probability of the prefix. It is `β` times the log of the expected `exp(r / β)` over
-reference continuations of `x`. -/
+reference probability of the prefix. When the reference kernels are probability vectors,
+`U_t(x) / π_ref(x)` is the expected `exp(r / β)` over reference continuations of `x`, so `V_t(x)`
+is `β` times its log. -/
 noncomputable def softValue (ref : (t : ℕ) → (Fin t → α) → α → ℝ) (r : (Fin T → α) → ℝ)
     (β : ℝ) {t : ℕ} (h : t ≤ T) (x : Fin t → α) : ℝ :=
   β * log (prefixWeight ref r β h x / seqLaw ref t x)
@@ -233,16 +238,16 @@ probability vectors and `β > 0`. Every next-token policy `π` scores at most th
 the sequence-level objective, and the Gibbs kernels score `β log Z`. -/
 theorem gibbsKernel_optimal {ref pol : (t : ℕ) → (Fin t → α) → α → ℝ}
     (href : ∀ t x, IsProbabilityVector (ref t x)) (hpos : ∀ t x a, 0 < ref t x a)
-    (hπ : ∀ t x, IsProbabilityVector (pol t x)) (r : (Fin T → α) → ℝ) {β : ℝ} (hβ : 0 < β) :
+    (hpol : ∀ t x, IsProbabilityVector (pol t x)) (r : (Fin T → α) → ℝ) {β : ℝ} (hβ : 0 < β) :
     klRegularizedObjective (seqLaw ref T) r β (seqLaw pol T) ≤
         klRegularizedObjective (seqLaw ref T) r β (seqLaw (gibbsKernel ref r β) T) ∧
       klRegularizedObjective (seqLaw ref T) r β (seqLaw (gibbsKernel ref r β) T) =
         β * log (partitionFunction (seqLaw ref T) r β) := by
-  have := (href 0 Fin.elim0).nonempty
+  have inhabited : Nonempty α := (href 0 Fin.elim0).nonempty
   have refLaw : IsProbabilityVector (seqLaw ref T) :=
     ⟨fun y => (seqLaw_pos hpos T y).le, sum_seqLaw (fun t x => (href t x).2) T⟩
   have policyLaw : IsProbabilityVector (seqLaw pol T) :=
-    ⟨seqLaw_nonneg (fun t x a => (hπ t x).1 a) T, sum_seqLaw (fun t x => (hπ t x).2) T⟩
+    ⟨seqLaw_nonneg (fun t x a => (hpol t x).1 a) T, sum_seqLaw (fun t x => (hpol t x).2) T⟩
   have best := klRegularizedObjective_gibbsPolicy (r := r) refLaw (seqLaw_pos hpos T) hβ
   rw [seqLaw_gibbsKernel hpos r β, best]
   exact ⟨klRegularizedObjective_le refLaw (seqLaw_pos hpos T) hβ policyLaw, rfl⟩
@@ -253,7 +258,7 @@ theorem gibbsKernel_ne_ref {ref : (t : ℕ) → (Fin t → α) → α → ℝ}
     (href : ∀ t x, IsProbabilityVector (ref t x)) (hpos : ∀ t x a, 0 < ref t x a)
     {r : (Fin T → α) → ℝ} {β : ℝ} (hβ : β ≠ 0) {y₁ y₂ : Fin T → α} (hr : r y₁ ≠ r y₂) :
     ∃ t x a, gibbsKernel ref r β t x a ≠ ref t x a := by
-  have := (href 0 Fin.elim0).nonempty
+  have inhabited : Nonempty α := (href 0 Fin.elim0).nonempty
   by_contra! same
   have laws : gibbsPolicy (seqLaw ref T) r β = seqLaw ref T := by
     rw [← seqLaw_gibbsKernel hpos r β]
@@ -264,8 +269,8 @@ theorem gibbsKernel_ne_ref {ref : (t : ℕ) → (Fin t → α) → α → ℝ}
       (sum_pos (fun y _ => mul_pos (seqLaw_pos hpos T y) (exp_pos _)) univ_nonempty).ne'
     rw [gibbsPolicy, div_eq_iff hZ] at at_y
     exact mul_left_cancel₀ (seqLaw_pos hpos T y).ne' at_y
-  have := exp_injective ((weight y₁).trans (weight y₂).symm)
-  exact hr (by field_simp at this; exact this)
+  have sameScore := exp_injective ((weight y₁).trans (weight y₂).symm)
+  exact hr (by field_simp at sameScore; exact sameScore)
 
 /-! ### Sanity check -/
 

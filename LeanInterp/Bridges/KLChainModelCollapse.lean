@@ -5,30 +5,33 @@ import LeanInterp.ModelCollapse.Discrete
 # Bridge: training on its own samples drifts from fresh data by the entropy per generation
 
 Shumailov et al. (Section 4.1, formalized in `ModelCollapse`) train each generation of a model on
-`m` samples of the previous generation and fit the empirical frequencies exactly. This is the
-retraining chain of `BehaviorDynamics/Retraining.lean`: `p₀` is the original model, and the model
-of generation `t + 1` is the frequency vector `p̂` of the `t`-th dataset. The chain collapses to a
-point mass (`ModelCollapse.discrete_model_collapse`).
+`m` samples of the previous generation and fit the empirical frequencies exactly. A model is a
+probability vector on `n` symbols. This is the retraining chain of
+`BehaviorDynamics/Retraining.lean`: `p₀` is the original model, and the model of generation
+`t + 1` is the frequency vector `p̂` of the `t`-th dataset. The chain collapses: with probability
+tending to `1` it reaches a **point mass**, a model that puts probability `1` on one symbol
+(`ModelCollapse.discrete_model_collapse`).
 
 We ask how fast the stream of datasets departs from fresh data. Under **recursive training** the
 `t`-th dataset is `m` draws from the current model. Under **fresh data** every dataset is `m`
-draws from `p₀`, the choice `γ = 1` in the mixing step of Section 4. Both streams are laws of
-sequences of datasets, built one dataset at a time, so the chain rule for KL divergence
-(`KLChain.klDiv_seqLaw`) applies. With tensorization over the `m` draws
+draws from `p₀`. In the mixing step of Section 4 this is the weight `γ = 1` on the original
+data. Both streams are laws of sequences of datasets, built one dataset at a time, so the chain
+rule for KL divergence (`KLChain.klDiv_seqLaw`) applies. With tensorization over the `m` draws
 (`DifferentialTreatment.klDiv_iidLaw_of_absCont`), it gives
 
   `D(recursive ‖ fresh, T generations) = m ∑_{t < T} E[D(p_t ‖ p₀)]`.
 
-Each share of the chain is a martingale (`BehaviorDynamics.retrain_share_iterate`), so the cross
-term of `D(p_t ‖ p₀)` averages to `-∑ p₀ log p₀`. This gives an exact form for each term:
+The expected probability of each symbol stays at its value under `p₀`
+(`BehaviorDynamics.retrain_share_iterate`). So the term `-∑ p_t log p₀` of `D(p_t ‖ p₀)` averages
+to `-∑ p₀ log p₀ = H(p₀)`. This gives an exact form for each term:
 
   `E[D(p_t ‖ p₀)] = H(p₀) - E[H(p_t)]`,
 
 where `H` is Shannon entropy in nats. Each generation's divergence from the original equals the
-entropy it has lost on average. The chain fixes at a geometric rate
-(`BehaviorDynamics.retrain_notFixed_le`), and a fixed model has entropy `0`. So `E[H(p_t)]`
-vanishes geometrically, and the divergence grows by exactly `m H(p₀)` per generation, up to a
-bounded error:
+entropy it has lost on average. The chain reaches a point mass at a geometric rate
+(`BehaviorDynamics.retrain_notFixed_le`), and a point mass has entropy `0`. So `E[H(p_t)]`
+vanishes geometrically, and the divergence grows by exactly `m H(p₀)` per generation, up to an
+error that does not grow with `T`. With the Gini-Simpson index `GS(p) = 1 - ∑ pᵢ²`:
 
   `m (T H(p₀) - (m² / 2) log n · GS(p₀)) ≤ D(T + 1 generations) ≤ m T H(p₀)`.
 
@@ -36,7 +39,9 @@ The more diverse the original model, the faster recursive training leaves it.
 
 ## Main declarations
 
-* `currentModel`, `selfKernel`, `freshKernel`: the two streams of datasets as kernels.
+* `currentModel`, `selfKernel`, `freshKernel`: the two streams of datasets as kernels. In names,
+  `selfLaw` is the law `seqLaw (selfKernel p₀)` of the recursive stream and `freshLaw` the law
+  of the fresh one.
 * `sum_selfLaw_mul`: an average over the recursive stream is an average over the retraining chain.
 * `klDiv_selfLaw_freshLaw`: the divergence is `m` times the summed expected per-generation
   divergence.
@@ -59,13 +64,13 @@ variable {n m : ℕ}
 
 /-- **The model that generates dataset `t`**, given the datasets `x` of the earlier generations:
 the original model `p₀` for the first dataset, and afterwards the empirical frequencies of the
-last dataset. A dataset is a sequence of `m` names. -/
+last dataset (`sampledMessage`). A dataset is a sequence of `m` symbols. -/
 noncomputable def currentModel (p₀ : Fin n → ℝ) : (t : ℕ) → (Fin t → Fin m → Fin n) → Fin n → ℝ
   | 0, _ => p₀
   | t + 1, x => sampledMessage (x (Fin.last t))
 
 /-- **Recursive training as kernels**: dataset `t` is `m` independent draws from the current
-model. -/
+model. `sampleWeight q z` is the probability of the `m` draws `z` from `q`. -/
 noncomputable def selfKernel (p₀ : Fin n → ℝ) (t : ℕ) (x : Fin t → Fin m → Fin n)
     (z : Fin m → Fin n) : ℝ :=
   sampleWeight (currentModel p₀ t x) z
@@ -139,7 +144,7 @@ theorem klDiv_eq_neg_entropy_sub {p₀ : Fin n → ℝ} (hpos : ∀ i, 0 < p₀ 
   · rw [log_div hq (hpos i).ne', negMulLog]
     ring
 
-/-- The expected value after `k` rounds passes through a finite sum of observables. -/
+/-- The expected value after `k` rounds is linear over finite sums of observables. -/
 theorem retrainExpect_sum {ι : Type*} (s : Finset ι) (k : ℕ) (g : ι → (Fin n → ℝ) → ℝ)
     (p : Fin n → ℝ) :
     retrainExpect m k (fun q => ∑ i ∈ s, g i q) p = ∑ i ∈ s, retrainExpect m k (g i) p := by
@@ -170,7 +175,8 @@ theorem retrainExpect_klDiv_eq (hm : 0 < m) (t : ℕ) {p₀ : Fin n → ℝ}
 /-! ### Linear growth at rate `m H(p₀)` -/
 
 /-- A probability vector that is not a point mass has entropy at most `log n`, and a point mass
-has entropy `0`: `H(q) ≤ log n · notFixed(q)`. -/
+has entropy `0`: `H(q) ≤ log n · notFixed(q)`, where `notFixed q` is `0` on a point mass and `1`
+elsewhere. -/
 theorem shannonEntropy_le_log_mul_notFixed {q : Fin n → ℝ} (hq : IsProbabilityVector q) :
     shannonEntropy q ≤ log n * notFixed q := by
   unfold notFixed
@@ -236,9 +242,9 @@ theorem klDiv_selfLaw_freshLaw_bounds (hm : 2 ≤ m) {p₀ : Fin n → ℝ}
     sub_self, add_zero]
   simp only [terms]
   rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul]
-  have upper : 0 ≤ ∑ k ∈ range T, retrainExpect m (k + 1) shannonEntropy p₀ :=
+  have entropySum_nonneg : 0 ≤ ∑ k ∈ range T, retrainExpect m (k + 1) shannonEntropy p₀ :=
     sum_nonneg fun k _ => retrainExpect_entropy_nonneg hm0 _ hp₀
-  have lower : ∑ k ∈ range T, retrainExpect m (k + 1) shannonEntropy p₀ ≤
+  have entropySum_le : ∑ k ∈ range T, retrainExpect m (k + 1) shannonEntropy p₀ ≤
       (m ^ 2 / 2) * log n * giniSimpson p₀ := by
     have scale : 0 ≤ log n * (m / 2) * giniSimpson p₀ :=
       mul_nonneg (mul_nonneg (log_natCast_nonneg n) (by positivity)) (giniSimpson_nonneg hp₀)
