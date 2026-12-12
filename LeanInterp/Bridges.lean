@@ -95,6 +95,7 @@ import LeanInterp.Bridges.FunctorialDynamicsSpectral
 import LeanInterp.Bridges.NonLinearGeiger
 import LeanInterp.Bridges.PersuasionBehaviorDynamics
 import LeanInterp.Bridges.PersuasionSwarmCollusion
+import LeanInterp.Bridges.PersonaGeometryBehavior
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

@@ -945,3 +945,15 @@ Collapse*, arXiv 2411.09642 [A, search summary only]; Kleinberg and Mullainathan
 Generation in the Limit* (the model, already formalized in `HallucinationRates`). In the parts we read, none
 of them poses or answers the breadth-price question as stated here; we did not read the full
 texts of the abstract-only items.
+
+## Breaking Character and behavior characterizations, homogenization
+
+`PersonaGeometry` is Rios-Sialer, *Breaking Character: Tracking Emergent Misalignment through
+Persona Space* (IASEAI '27). The judge scores are behaviors of answers; the persona geometry is of
+activations. File `PersonaGeometryBehavior.lean`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| Coherence share, coherent and misaligned indicators as one-axis characterizations; `C` is a default behavior; `M` is a ratio of two default behaviors | `coherenceAxis`, `coherentAxis`, `misalignedAxis`, `coherence_eq_defaultBehavior`, `misalignmentRate_eq_rateUnder` | `PersonaGeometryBehavior.lean` | proved |
+| `C_q |M_q − M_p| ≤ TV(q, p) ≤ √(KL(q ‖ p)/2)` from `BehaviorCategory.axisShift_le_tv_le_sqrt_kl`; `|C_q − C_p| ≤ TV(q, p)` | `rate_shift_le`, `coherence_shift_le` | `PersonaGeometryBehavior.lean` | proved |
+| Cast variance of axial positions is Homogenization's `E[∂²]` under the uniform law on the cast; for an affine shift it scales by `(1 − ζ)²` | `castVar_eq_meanSqDevianceOf`, `axial_meanSqDeviance_of_affine`, `axial_rootFall_of_affine` | `PersonaGeometryBehavior.lean` | proved |
