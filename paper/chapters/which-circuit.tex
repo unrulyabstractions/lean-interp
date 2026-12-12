@@ -419,7 +419,7 @@ For every node mask $S$, the mean sufficiency of $S$ on $P$ equals the interchan
 It is $1$ exactly when $P$ is nonempty and $H_g$ agrees with the network at the output on every aligned interchange of $P$.
 \lean{Bridges.WhichCircuitCausal.meanSufficiency_eq_iiaOn}
 \lean{Bridges.WhichCircuitCausal.sufficiency_eq_iiaOn}
-\lean{Bridges.WhichCircuitCausal.sufficiency_eq_one_iff_abstractsOn}
+\lean{Bridges.WhichCircuitCausal.sufficiency_eq_one_iff_agreesOnInterchanges}
 \end{theorem}
 
 On a pair the sufficiency is $1$ when the patched bit is the clean bit $b(c)=g(c)$.
@@ -427,7 +427,7 @@ The interchange test asks for the same bit.
 The empty node mask fits the convention of the code: the code reports $0$, and every interchange fails.
 The set $P$ must be nonempty: on the empty set the agreement holds vacuously, while the code reports $0$.
 On the XOR network the node mask $\{h_0,h_1\}$ has accuracy $1$ and its complement $\{h_2\}$ has accuracy $0$.
-\lean{Bridges.WhichCircuitCausal.abstractsOn_empty_not_perfect}
+\lean{Bridges.WhichCircuitCausal.agreesOnInterchanges_empty_not_perfect}
 \lean{Bridges.WhichCircuitCausal.xorNet_iia_xorMask}
 \lean{Bridges.WhichCircuitCausal.xorNet_iia_compl}
 
@@ -439,8 +439,8 @@ We therefore contend that perfect sufficiency certifies the alignment at the out
 \begin{remark}[Bridge to \cref{ch:identifiability}]
 \leanfile{Bridges/WhichCircuitCausalIdentifiability.lean}
 The observational score of a subcircuit on a finite set is $1$ minus its circuit error in the sense of \cref{ch:identifiability}.
-The theorem on larger domains then says that zero circuit error on a finite nonempty domain is not identifiable.
-Two valid subcircuits meet it and disagree outside the domain.
+The theorem on larger domains then says that every finite nonempty domain has a ReLU network on which zero circuit error is not identifiable.
+Two valid subcircuits of that network meet the criterion and disagree outside the domain.
 The criterion ``valid edge mask and counterfactual matrix $(1,1,1,1)$'' is not identifiable on the XOR network, since both edge variants meet it.
 Only the all-edges variant has zero circuit error on the canonical inputs.
 Node identifiability in \cref{ch:boolean-circuits} is the existence of a perfect node mask together with the identifiability of the criterion ``perfect''.

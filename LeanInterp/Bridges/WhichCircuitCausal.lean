@@ -10,6 +10,13 @@ network on one input while some hidden neurons take the values they have on anot
 (Definition 44): a hard intervention that fixes some variables of a causal model to their values
 in the solution on a source input. This file makes the two the same experiment.
 
+**Geiger's vocabulary.** A causal model gives each variable a **mechanism**: a function that
+computes the variable's value from the values of all variables. A **solution** is an assignment
+in which every variable equals what its mechanism computes. A **hard intervention** replaces the
+mechanisms of some variables by constants. We compose interventions with `*`: in `i * j`, `i` acts
+first and `j` wins where both fix a variable. A model is **recursive** when its variables can be
+ordered so that each mechanism reads only earlier variables; then it has exactly one solution.
+
 **The low-level causal model.** A one-hidden-layer network becomes a causal model with one input
 variable, one variable per hidden neuron and one output variable (`toCausalModel`). The input
 variable carries the whole input. Its mechanism is a constant, and a hard intervention
@@ -17,12 +24,16 @@ variable carries the whole input. Its mechanism is a constant, and a hard interv
 input. The output reads the hidden layer. The model is recursive (`toCausalModel_isRecursive`), so
 every hard intervention has exactly one solution.
 
-**Patching is interchange intervention.** The interchange intervention with source `src` on the
-hidden neurons of a node mask `S`, on top of the input `base`, ends with the hidden vector that is
-`src`'s on `S` and `base`'s elsewhere (`solve_interchange`). Its output is the sequence's patched
-logit. So the sequence's patchable model is exactly the causal model's interchange semantics
-(`toPatchModel_eq_causal`). Every counterfactual score of the sequence is a score of interchange
-interventions in Geiger's sense.
+**Patching is interchange intervention.** A **node mask** is a set `S` of hidden neurons. The
+sequence's patchable model (`WhichCircuit.PatchModel`) has two functions: the logit on an input,
+and the patched logit on `base` with the neurons of `S` copied from the run on `src`. Every
+counterfactual score of the sequence (sufficiency, necessity, completeness, independence, defined
+in `WhichCircuit/Scores.lean`) reads only these two functions. The interchange intervention with
+source `src` on the hidden neurons of `S`, on top of the input `base`, ends with the hidden vector
+that is `src`'s on `S` and `base`'s elsewhere (`solve_interchange`). Its output is the sequence's
+patched logit. So the sequence's patchable model is exactly the causal model's interchange
+semantics (`toPatchModel_eq_causal`). Every counterfactual score of the sequence is a score of
+interchange interventions in Geiger's sense.
 
 `WhichCircuitCausalIIA.lean` reads sufficiency as interchange intervention accuracy, and
 `WhichCircuitCausalIdentifiability.lean` connects the sequence's non-identifiability results to
@@ -55,7 +66,8 @@ inductive NetVar (N : Type*) where
   | output : NetVar N
 
 /-- The values of each variable: an input in `X`, and a real number for every neuron and for the
-output logit. The definition is reducible, so `simp` sees `NetVal X N .input` as `X`. -/
+output logit. -/
+-- Reducible, so that `simp` sees `NetVal X N .input` as `X`.
 @[reducible] def NetVal (X : Type) (N : Type*) : NetVar N → Type
   | .input => X
   | .hidden _ => ℝ
@@ -83,7 +95,7 @@ noncomputable def toCausalModel [Inhabited X] (M : OneHiddenModel X N) :
 
 /-- The total setting with input `x`, hidden activations `h`, and the logit the readout computes
 from `h`. -/
-def setting (M : OneHiddenModel X N) (x : X) (h : N → ℝ) : TotalSetting (NetVal X N)
+def runSetting (M : OneHiddenModel X N) (x : X) (h : N → ℝ) : TotalSetting (NetVal X N)
   | .input => x
   | .hidden n => h n
   | .output => M.readout h
@@ -103,7 +115,8 @@ def patchSetting (S : Finset N) (a : N → ℝ) : PartialSetting (NetVal X N)
   | .output => none
 
 /-- The target sets of an interchange intervention (Geiger, Definition 44) with one source: the
-hidden neurons of `S`. -/
+hidden neurons of `S`. The value `some 0` means "copy this variable from the single source run",
+and `none` means "leave it alone". -/
 def circuitTargets (S : Finset N) : NetVar N → Option (Fin 1)
   | .hidden n => if n ∈ S then some 0 else none
   | _ => none
@@ -138,18 +151,21 @@ theorem toCausalModel_isRecursive [Inhabited X] (M : OneHiddenModel X N) :
     exact hvw (.hidden n) (by simp [InvImage, rank])
 
 /-- The setting with input `x` and hidden vector `merge S a (hidden x)` solves the model under
-"input `x`, then neurons of `S` set to `a`". -/
-theorem setting_mem_solutions [Inhabited X] (M : OneHiddenModel X N) (x : X) (S : Finset N)
-    (a : N → ℝ) : setting M x (merge S a (M.hidden x)) ∈
+"input `x`, then neurons of `S` set to `a`" (the intervention `inputSetting x * patchSetting S a`).
+Here `merge S a h` is `a` on `S` and `h` elsewhere. -/
+theorem runSetting_mem_solutions [Inhabited X] (M : OneHiddenModel X N) (x : X) (S : Finset N)
+    (a : N → ℝ) : runSetting M x (merge S a (M.hidden x)) ∈
       ((toCausalModel M).intervene (hard (inputSetting x * patchSetting S a))).solutions := by
   rw [mem_solutions_hard]
   refine ⟨fun Y y hY ↦ ?_, fun Y hY ↦ ?_⟩
+  -- Fixed variables take their fixed values.
   · cases Y with
-    | input => simpa [PartialSetting.mul_apply, patchSetting, inputSetting, setting] using hY
+    | input => simpa [PartialSetting.mul_apply, patchSetting, inputSetting, runSetting] using hY
     | hidden n =>
       by_cases hn : n ∈ S <;>
-        simp_all [PartialSetting.mul_apply, patchSetting, inputSetting, setting, merge]
+        simp_all [PartialSetting.mul_apply, patchSetting, inputSetting, runSetting, merge]
     | output => simp [PartialSetting.mul_apply, patchSetting, inputSetting] at hY
+  -- Free variables satisfy their mechanisms.
   · cases Y with
     | input => simp [PartialSetting.mul_apply, patchSetting, inputSetting] at hY
     | hidden n =>
@@ -165,15 +181,15 @@ theorem setting_mem_solutions [Inhabited X] (M : OneHiddenModel X N) (x : X) (S 
 that vector as output. -/
 theorem solve_patch [Inhabited X] (M : OneHiddenModel X N) (x : X) (S : Finset N) (a : N → ℝ) :
     ((toCausalModel M).intervene (hard (inputSetting x * patchSetting S a))).solve =
-      setting M x (merge S a (M.hidden x)) :=
+      runSetting M x (merge S a (M.hidden x)) :=
   CausalModel.solve_eq _ ((toCausalModel_isRecursive M).hard _).existsUnique_solution
-    (setting_mem_solutions M x S a)
+    (runSetting_mem_solutions M x S a)
 
 omit [DecidableEq N] in
 /-- **The run on an input.** Under the input intervention `x` alone, the unique solution has the
 network's hidden activations and logit on `x`. -/
 theorem solve_input [Inhabited X] (M : OneHiddenModel X N) (x : X) :
-    ((toCausalModel M).intervene (hard (inputSetting x))).solve = setting M x (M.hidden x) := by
+    ((toCausalModel M).intervene (hard (inputSetting x))).solve = runSetting M x (M.hidden x) := by
   classical
   have h := solve_patch M x ∅ 0
   rw [patchSetting_empty, mul_one] at h
@@ -193,7 +209,7 @@ theorem interchange_eq_patchSetting [Inhabited X] (M : OneHiddenModel X N) (S : 
   | input => rfl
   | hidden n =>
     by_cases hn : n ∈ S
-    · simp [interchangeIntervention, circuitTargets, patchSetting, hn, solve_input, setting]
+    · simp [interchangeIntervention, circuitTargets, patchSetting, hn, solve_input, runSetting]
     · simp [interchangeIntervention, circuitTargets, patchSetting, hn]
   | output => rfl
 
@@ -205,12 +221,12 @@ theorem solve_interchange [Inhabited X] (M : OneHiddenModel X N) (S : Finset N) 
     ((toCausalModel M).intervene (hard (inputSetting base *
       interchangeIntervention (toCausalModel M) (fun _ ↦ inputSetting src)
         (circuitTargets S)))).solve =
-      setting M base (merge S (M.hidden src) (M.hidden base)) := by
+      runSetting M base (merge S (M.hidden src) (M.hidden base)) := by
   rw [interchange_eq_patchSetting, solve_patch]
 
-/-- The patchable model that a causal model of this shape defines. The logit on `x` is the output
-under the input intervention `x`. The patched logit is the output under the interchange
-intervention from `src` on the hidden neurons of `S`, on top of the input `base`. -/
+/-- The patchable model that any causal model on the variables `NetVar N` defines. The logit on
+`x` is the output under the input intervention `x`. The patched logit is the output under the
+interchange intervention from `src` on the hidden neurons of `S`, on top of the input `base`. -/
 noncomputable def causalPatchModel [Nonempty X] (L : CausalModel (NetVal X N)) :
     PatchModel X N where
   logit x := (L.intervene (hard (inputSetting x))).solve .output

@@ -120,7 +120,7 @@ All names below are in the namespace `WhichCircuit`.
   Geiger's interchange interventions (`toPatchModel_eq_causal`). Mean sufficiency equals the IIA of
   aligning the node mask with the middle variable of "output = g(input)"
   (`meanSufficiency_eq_iiaOn`), and it is `1` exactly when the pairs are nonempty and every aligned
-  interchange agrees at the output (`sufficiency_eq_one_iff_abstractsOn`). The observational score
+  interchange agrees at the output (`sufficiency_eq_one_iff_agreesOnInterchanges`). The observational score
   is `1` minus Méloux's circuit error; finding E and the edge variants of finding C give criteria
   that are not identifiable in Méloux's sense (`zeroErrorOn_not_identifiable`,
   `xorNet_cfCriterion_not_identifiable`).

@@ -4,42 +4,53 @@ import LeanInterp.Bridges.IdentifiabilityGeiger
 /-!
 # Bridge: sufficiency is interchange intervention accuracy
 
-The sequence "Which Circuit is it?" scores the **sufficiency** of a node mask `S` on a pair
-`(clean, corrupted)` of inputs with different output bits: run the corrupted input, patch the
-neurons of `S` with their clean activations, and score `1` when the output bit becomes the clean
-bit (`WhichCircuit.sufficiency`). Interchange intervention accuracy (IIA) runs the same experiment
-against a high-level model. This file proves that the two numbers agree for one high-level model
-and one alignment, which we state.
+The sequence "Which Circuit is it?" scores the **sufficiency** of a node mask `S` (a set of hidden
+neurons) on a pair `(clean, corrupted)` of inputs with different output bits. It runs the
+corrupted input, patches the neurons of `S` with their clean activations, and scores `1` when the
+output bit becomes the clean bit (`WhichCircuit.sufficiency`). The output bit of a logit is `true`
+when the logit is positive (`outBit`).
+
+**Interchange intervention accuracy (IIA)** compares a network with a simpler high-level model. An
+**alignment** says which neurons stand for which high-level variable. IIA performs the same swap in
+both models: it copies a variable (and its neurons) from a source run into a base run. It then
+counts how often the two outputs agree. This file proves that sufficiency is such an accuracy for
+one high-level model and one alignment.
 
 **The high-level model.** `specModel g` has an input, a middle variable that copies the input, and
 an output `g(mid)`. It says "the output is `g` of the input".
 
 **The alignment.** The hidden neurons of `S` stand for the middle variable (`hiddenGroup S`). The
 input stands for the input, and the output logit stands for the output bit through its sign. The
-hidden neurons outside `S` are forgotten. An interchange on the middle variable from a source then
-predicts the output `g(source)`.
+hidden neurons outside `S` stand for no high-level variable. An interchange on the middle variable
+from a source then predicts the output `g(source)`.
 
-**The results.** Take pairs `(clean, corrupted)` with different full-model bits, and a `g` that
-gives each clean input its full-model bit. For every node mask, the mean sufficiency equals the
-IIA of this alignment on the pairs (`meanSufficiency_eq_iiaOn`, and `sufficiency_eq_iiaOn` on the
-canonical pairs). The mean sufficiency is `1` exactly when the pair set is nonempty and the
-high-level model agrees with the network at the output on every aligned interchange of the pairs
-(`sufficiency_eq_one_iff_abstractsOn`). For the empty pair set the agreement holds and the score is
-`0` (`abstractsOn_empty_not_perfect`). On the XOR network of the sequence, the node mask `{h₀, h₁}`
-has IIA `1` and its complement has IIA `0` (`xorNet_iia_xorMask`, `xorNet_iia_compl`).
+**Orientation of pairs.** In a pair `p`, `p.1` is the clean input and the source of the
+interchange, and `p.2` is the corrupted input and its base. Méloux's `iia` sums over
+(base, source); on all pairs the two orders give the same sum.
 
-**Which IIA.** We use Méloux et al.'s IIA (`Identifiability.iia`, Definition 6), restricted to a
-finite set of pairs (`iiaOn`; on all pairs it is `iia`, `iia_eq_iiaOn_univ`). Both models enter it
-as Geiger causal models, through `Bridges.IdentifiabilityGeiger.toSystem`, so every run is a
-solution of a Geiger model under a hard intervention. Geiger's Definition 48 would also read the
-middle variable through a cell map from activations of `S` to inputs, which a network need not
-have. IIA never reads such a map (`Identifiability.iiaOf_eq_of_group_eq`). So `AbstractsOn` is
+**The results.** Take pairs with different full-model bits, and a `g` that gives each clean input
+its full-model bit.
+* For every node mask, the mean sufficiency equals the IIA of this alignment on the pairs
+  (`meanSufficiency_eq_iiaOn`; `sufficiency_eq_iiaOn` on the **canonical pairs**, the ordered
+  pairs of corners of the unit square whose full-network bits differ).
+* The mean sufficiency is `1` exactly when the pair set is nonempty and the high-level model
+  agrees with the network at the output on every aligned interchange of the pairs
+  (`sufficiency_eq_one_iff_agreesOnInterchanges`).
+* For the empty pair set the agreement holds and the score is `0`
+  (`agreesOnInterchanges_empty_not_perfect`).
+* On the sequence's XOR network (`WhichCircuit.xorNet`, hidden neurons `h₀, h₁, h₂`), the node mask
+  `{h₀, h₁}` has IIA `1` and its complement has IIA `0` (`xorNet_iia_xorMask`, `xorNet_iia_compl`).
+
+**Relation to Méloux and Geiger.** We use Méloux et al.'s IIA (`Identifiability.iia`,
+Definition 6), restricted to a finite set of pairs (`iiaOn`; on all pairs it is `iia`,
+`iia_eq_iiaOn_univ`). It runs on **systems** (`Identifiability.System`): maps from an input and
+some forced values to a full run. Both models become systems through Geiger causal models
+(`Bridges.IdentifiabilityGeiger.toSystem`), so every run is the solution of a Geiger model under a
+hard intervention. Geiger's Definition 48 would also need a **cell map** for the middle variable: a
+function that reads an input back from the activations of `S`. A network need not have one. IIA
+never reads such a map (`Identifiability.iiaOf_eq_of_group_eq`). So `AgreesOnInterchanges` is
 agreement at the output on the aligned interchanges of the pairs, the condition that IIA tests. It
 is not Geiger's constructive abstraction (Definition 33).
-
-**Orientation of pairs.** A pair is `(clean, corrupted)` as in the sequence: the clean input is the
-source of the interchange and the corrupted input its base. Méloux's `iia` sums over (base, source);
-on all pairs the two orders give the same sum.
 
 ## Main declarations
 
@@ -48,8 +59,9 @@ on all pairs the two orders give the same sum.
 * `lowSystem`, `specSystem`, `hiddenGroup`, `lowSystem_interchange`, `specSystem_interchange`.
 * `iiaOn`, `iia_eq_iiaOn_univ`, `iiaOn_eq_one_iff`.
 * `meanSufficiency_eq_iiaOn`, `sufficiency_eq_iiaOn`: sufficiency is IIA.
-* `AbstractsOn`, `abstractsOn_iff`, `sufficiency_eq_one_iff_abstractsOn`,
-  `abstractsOn_empty_not_perfect`: perfect sufficiency is agreement on every aligned interchange.
+* `AgreesOnInterchanges`, `agreesOnInterchanges_iff`,
+  `sufficiency_eq_one_iff_agreesOnInterchanges`, `agreesOnInterchanges_empty_not_perfect`:
+  perfect sufficiency is agreement on every aligned interchange.
 * `xorNet_iia_xorMask`, `xorNet_iia_compl`: the XOR instances.
 -/
 
@@ -72,7 +84,8 @@ inductive SpecVar where
   | output
 
 /-- The values of the high-level variables: inputs for the input and the middle variable, a bit
-for the output. The definition is reducible, like `NetVal`. -/
+for the output. -/
+-- Reducible, like `NetVal`.
 @[reducible] def SpecVal (X : Type) : SpecVar → Type
   | .input => X
   | .mid => X
@@ -134,6 +147,7 @@ theorem solve_spec_mid [Inhabited X] (g : X → Bool) (x m : X) :
     ((specModel g).intervene (hard (specInput x * midSetting m))).solve = specSetting g x m := by
   refine CausalModel.solve_eq _ ((specModel_isRecursive g).hard _).existsUnique_solution ?_
   rw [mem_solutions_hard]
+  -- Fixed variables take their fixed values; free variables satisfy their mechanisms.
   refine ⟨fun Y y hY ↦ ?_, fun Y hY ↦ ?_⟩
   · cases Y <;> simp_all [PartialSetting.mul_apply, specInput, midSetting, specSetting]
   · cases Y <;> simp_all [PartialSetting.mul_apply, specInput, midSetting]
@@ -144,6 +158,7 @@ theorem solve_spec_input [Inhabited X] (g : X → Bool) (x : X) :
     ((specModel g).intervene (hard (specInput x))).solve = specSetting g x x := by
   refine CausalModel.solve_eq _ ((specModel_isRecursive g).hard _).existsUnique_solution ?_
   rw [mem_solutions_hard]
+  -- Fixed variables take their fixed values; free variables satisfy their mechanisms.
   refine ⟨fun Y y hY ↦ ?_, fun Y hY ↦ ?_⟩
   · cases Y <;> simp_all [specInput, specSetting]
   · cases Y <;> simp_all [specInput] <;> rfl
@@ -160,7 +175,6 @@ theorem solve_spec_interchange [Inhabited X] (g : X → Bool) (src base : X) :
     ext v
     cases v <;> simp [interchangeIntervention, midTarget, midSetting, solve_spec_input, specSetting]
   rw [h, solve_spec_mid]
-
 
 /-! ## Both models as Méloux systems -/
 
@@ -190,7 +204,7 @@ theorem lowSystem_patch [Inhabited X] (M : OneHiddenModel X N) (S : Finset N) (s
   | hidden n =>
     by_cases hn : n ∈ S <;>
       simp [asPartial, System.patch, hiddenGroup, patchSetting, hn, lowSystem, toSystem_read,
-        solve_input, setting]
+        solve_input, runSetting]
   | output => simp [asPartial, System.patch, hiddenGroup, patchSetting]
 
 /-- **The low-level interchange of Méloux's Definition 5**: on the base input with the group of
@@ -198,7 +212,7 @@ theorem lowSystem_patch [Inhabited X] (M : OneHiddenModel X N) (S : Finset N) (s
 elsewhere. -/
 theorem lowSystem_interchange [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
     (src base : X) : (lowSystem M).interchange base src (hiddenGroup S) =
-      setting M base (merge S (M.hidden src) (M.hidden base)) := by
+      runSetting M base (merge S (M.hidden src) (M.hidden base)) := by
   have h := lowSystem_patch M S src
   unfold lowSystem at h ⊢
   rw [System.interchange, toSystem_run, h, solve_patch]
@@ -222,10 +236,12 @@ section IIAOn
 variable {In InL VL ι O : Type*} {ValL : VL → Type*} {Val : ι → Type*} [DecidableEq O]
 
 /-- **IIA on a finite set of pairs.** Méloux's Definition 6 averages over all (base, source) pairs
-of inputs. Here we average over a finite set `P` of pairs `(src, base)`. On each pair, intervene on
-the variable `k` of the algorithm `A` and on the group `group` of the network `Nw`, both from the
-source `src` on top of the base `base`, and score `1` when the two outputs agree. On the empty set
-the value is `0`. -/
+of inputs. Here we average over a finite set `P` of pairs `(src, base)`. The arguments follow
+`Identifiability.iia`: `Nw` is the network and `A` the high-level algorithm, both as systems;
+`embed` turns a high-level input into a network input; `k` is the high-level variable and `group`
+its neurons; `highOut` and `lowOut` read the two outputs as values of one type `O`. On each pair,
+intervene on `k` in `A` and on `group` in `Nw`, both from the source `src` on top of the base
+`base`, and score `1` when the two outputs agree. On the empty set the value is `0`. -/
 noncomputable def iiaOn (Nw : System InL VL ValL) (A : System In ι Val) (embed : In → InL)
     (group : Set VL) (k : ι) (highOut : (∀ j, Val j) → O) (lowOut : (∀ v, ValL v) → O)
     (P : Finset (In × In)) : ℝ :=
@@ -238,6 +254,7 @@ theorem iia_eq_iiaOn_univ [Fintype In] (Nw : System InL VL ValL) (A : System In 
     (lowOut : (∀ v, ValL v) → O) :
     iia Nw A embed group k highOut lowOut =
       iiaOn Nw A embed group k highOut lowOut Finset.univ := by
+  -- Swap the order of the double sum, and write `1 / n²` as a division by `n · n`.
   rw [iia, iiaOn, ← Finset.univ_product_univ, Finset.sum_product, Finset.sum_comm,
     Finset.card_product, Finset.card_univ, Nat.cast_mul, ← sq, one_div, inv_mul_eq_div]
   congr! 4
@@ -293,7 +310,7 @@ theorem patched_empty (M : OneHiddenModel X N) (src base : X) :
 `P` have different full-model bits, and let `g` give each clean input its full-model bit. Then for
 every node mask `S`, the sequence's mean sufficiency of `S` on `P` equals the IIA on `P` of the
 alignment of `S` with the middle variable of "output = `g`(input)". The empty node mask is no
-exception: the code reports `0`, and every interchange fails. -/
+exception: `meanScore` is `0` when `S` is empty, and every interchange fails. -/
 theorem meanSufficiency_eq_iiaOn [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
     (P : Finset (X × X)) (g : X → Bool)
     (hbits : ∀ p ∈ P, outBit (M.toPatchModel.logit p.1) ≠ outBit (M.toPatchModel.logit p.2))
@@ -309,6 +326,7 @@ theorem meanSufficiency_eq_iiaOn [Inhabited X] (M : OneHiddenModel X N) (S : Fin
     exact if_congr eq_comm rfl rfl
   have hsum := Finset.sum_congr rfl hterm
   rw [circuitIIA, iiaOn, hsum, meanScore]
+  -- Split on the guard `S.Nonempty ∧ P.Nonempty` of `meanScore`.
   split_ifs with h
   · rfl
   -- Either the pair set or the node mask is empty; both sides are `0`.
@@ -324,6 +342,12 @@ theorem meanSufficiency_eq_iiaOn [Inhabited X] (M : OneHiddenModel X N) (S : Fin
     exact ite_eq_right (hbits p hp).symm
   rw [Finset.sum_eq_zero hzero, zero_div]
 
+omit [DecidableEq N] in
+/-- The clean input of a canonical pair is a canonical input. -/
+theorem fst_mem_of_mem_canonicalPairs [DecidableEq X] {M : PatchModel X N} {C : Finset X}
+    {p : X × X} (hp : p ∈ canonicalPairs M C) : p.1 ∈ C :=
+  (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1
+
 /-- **Sufficiency is IIA on the canonical pairs.** For every node mask `S` and every `g` that
 matches the full network's bits on the canonical inputs `C`, the sufficiency entry of the
 sequence's counterfactual matrix equals the IIA of the alignment of `S` with the middle variable,
@@ -334,7 +358,7 @@ theorem sufficiency_eq_iiaOn [Fintype N] [Inhabited X] [DecidableEq X] (M : OneH
     (cfMatrix M.toPatchModel S (canonicalPairs M.toPatchModel C)).suff =
       circuitIIA M S g (canonicalPairs M.toPatchModel C) :=
   meanSufficiency_eq_iiaOn M S _ g (fun _ hp ↦ outBit_ne_of_mem_canonicalPairs hp)
-    fun p hp ↦ hg p.1 (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1
+    fun p hp ↦ hg p.1 (fst_mem_of_mem_canonicalPairs hp)
 
 /-! ## Perfect sufficiency is agreement on every aligned interchange -/
 
@@ -344,7 +368,7 @@ of `S` on top of `base` (Definition 44) in the network's causal model, and the i
 `src` on the middle variable on top of `base` in "output = `g`(input)". The bit of the network's
 output equals the high-level output. This is the condition that IIA tests. It is not Geiger's
 constructive abstraction (Definition 33), which also needs a cell map for the middle variable. -/
-def AbstractsOn [Inhabited X] (M : OneHiddenModel X N) (S : Finset N) (g : X → Bool)
+def AgreesOnInterchanges [Inhabited X] (M : OneHiddenModel X N) (S : Finset N) (g : X → Bool)
     (P : Finset (X × X)) : Prop :=
   ∀ p ∈ P, outBit (((toCausalModel M).intervene (hard (inputSetting p.2 *
       interchangeIntervention (toCausalModel M) (fun _ ↦ inputSetting p.1)
@@ -354,32 +378,37 @@ def AbstractsOn [Inhabited X] (M : OneHiddenModel X N) (S : Finset N) (g : X →
 
 /-- The agreement in plain terms: on every pair `(src, base)`, the patched logit has the bit
 `g src`. -/
-theorem abstractsOn_iff [Inhabited X] (M : OneHiddenModel X N) (S : Finset N) (g : X → Bool)
+theorem agreesOnInterchanges_iff [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
+    (g : X → Bool)
     (P : Finset (X × X)) :
-    AbstractsOn M S g P ↔ ∀ p ∈ P, outBit (M.toPatchModel.patched S p.1 p.2) = g p.1 := by
-  simp only [AbstractsOn, solve_interchange, solve_spec_interchange]
+    AgreesOnInterchanges M S g P ↔ ∀ p ∈ P, outBit (M.toPatchModel.patched S p.1 p.2) = g p.1 := by
+  simp only [AgreesOnInterchanges, solve_interchange, solve_spec_interchange]
   rfl
 
 /-- **Perfect sufficiency is agreement on every aligned interchange.** Under the hypotheses of
 `meanSufficiency_eq_iiaOn`, the mean sufficiency of `S` on `P` is `1` exactly when `P` is nonempty
 and the high-level model "output = `g`(input)" agrees with the network at the output on every
 aligned interchange of `P`. -/
-theorem sufficiency_eq_one_iff_abstractsOn [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
+theorem sufficiency_eq_one_iff_agreesOnInterchanges [Inhabited X] (M : OneHiddenModel X N)
+    (S : Finset N)
     (P : Finset (X × X)) (g : X → Bool)
     (hbits : ∀ p ∈ P, outBit (M.toPatchModel.logit p.1) ≠ outBit (M.toPatchModel.logit p.2))
     (hg : ∀ p ∈ P, g p.1 = outBit (M.toPatchModel.logit p.1)) :
-    meanScore S P (sufficiency M.toPatchModel S) = 1 ↔ P.Nonempty ∧ AbstractsOn M S g P := by
-  rw [meanSufficiency_eq_iiaOn M S P g hbits hg, circuitIIA, iiaOn_eq_one_iff, abstractsOn_iff]
+    meanScore S P (sufficiency M.toPatchModel S) = 1 ↔
+      P.Nonempty ∧ AgreesOnInterchanges M S g P := by
+  rw [meanSufficiency_eq_iiaOn M S P g hbits hg, circuitIIA, iiaOn_eq_one_iff,
+    agreesOnInterchanges_iff]
   refine and_congr_right fun _ ↦ forall₂_congr fun p _ ↦ ?_
   obtain ⟨hhigh, hlow⟩ := interchange_outputs M S g p.1 p.2
   rw [id, id, hhigh, hlow, eq_comm]
 
 /-- **The only gap: no pairs.** On the empty set of pairs the agreement holds vacuously, while the
 code reports mean sufficiency `0`. So "agreement implies perfect sufficiency" needs a nonempty
-pair set, as `sufficiency_eq_one_iff_abstractsOn` states. -/
-theorem abstractsOn_empty_not_perfect [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
+pair set, as `sufficiency_eq_one_iff_agreesOnInterchanges` states. -/
+theorem agreesOnInterchanges_empty_not_perfect [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
     (g : X → Bool) :
-    AbstractsOn M S g ∅ ∧ meanScore S (∅ : Finset (X × X)) (sufficiency M.toPatchModel S) = 0 :=
+    AgreesOnInterchanges M S g ∅ ∧
+      meanScore S (∅ : Finset (X × X)) (sufficiency M.toPatchModel S) = 0 :=
   ⟨fun _ hp ↦ absurd hp (Finset.notMem_empty _), by simp [meanScore]⟩
 
 /-! ## The XOR network -/
@@ -394,10 +423,11 @@ noncomputable abbrev xorPairs : Finset ((Fin 2 → ℝ) × (Fin 2 → ℝ)) :=
 /-- **Sanity check: the node mask `{h₀, h₁}` has IIA `1`.** On the XOR network, the alignment of
 `{h₀, h₁}` with the middle variable has IIA `1` over the eight canonical pairs, and the high-level
 model agrees with the network on every aligned interchange. The pair set is nonempty, so this is
-the non-vacuous side of `sufficiency_eq_one_iff_abstractsOn`. -/
+the non-vacuous side of `sufficiency_eq_one_iff_agreesOnInterchanges`. -/
 theorem xorNet_iia_xorMask :
     circuitIIA xorNet.toOneHidden xorMask xorBit xorPairs = 1 ∧
-      AbstractsOn xorNet.toOneHidden xorMask xorBit xorPairs := by
+      AgreesOnInterchanges xorNet.toOneHidden xorMask xorBit xorPairs := by
+  -- The sequence's `edgeVariants_cfScores` gives sufficiency `1` for this node mask.
   have hsuff : (cfMatrix xorNet.toOneHidden.toPatchModel xorMask xorPairs).suff = 1 := by
     have h := edgeVariants_cfScores.1
     simp only [Subcircuit.cfScores, allVariant] at h
@@ -405,7 +435,7 @@ theorem xorNet_iia_xorMask :
   have hiia := sufficiency_eq_iiaOn xorNet.toOneHidden xorMask canonicalInputs xorBit
     fun _ _ ↦ rfl
   refine ⟨hiia ▸ hsuff, ?_⟩
-  exact ((sufficiency_eq_one_iff_abstractsOn _ _ _ _
+  exact ((sufficiency_eq_one_iff_agreesOnInterchanges _ _ _ _
     (fun _ hp ↦ outBit_ne_of_mem_canonicalPairs hp) fun _ _ ↦ rfl).1 hsuff).2
 
 /-- **Sanity check: the complement `{h₂}` has IIA `0`.** Neuron `h₂` has output weight `0`, so
@@ -413,20 +443,21 @@ patching it leaves the corrupted output. Every aligned interchange fails, the II
 high-level model does not agree with the network on the canonical pairs. -/
 theorem xorNet_iia_compl :
     circuitIIA xorNet.toOneHidden xorMaskᶜ xorBit xorPairs = 0 ∧
-      ¬ AbstractsOn xorNet.toOneHidden xorMaskᶜ xorBit xorPairs := by
+      ¬ AgreesOnInterchanges xorNet.toOneHidden xorMaskᶜ xorBit xorPairs := by
   have hw : ∀ n ∉ xorMask, xorNet.outWeight n = 0 := by
     intro n hn
     fin_cases n <;> simp_all [xorMask, xorNet]
   have hbits : ∀ p ∈ xorPairs, outBit (xorNet.logit p.1) ≠ outBit (xorNet.logit p.2) :=
     fun _ hp ↦ outBit_ne_of_mem_canonicalPairs hp
   have hsuff : (cfMatrix xorNet.toOneHidden.toPatchModel xorMaskᶜ xorPairs).suff = 0 := by
+    -- Neuron `h₂` shows that the complement is nonempty.
     refine meanScore_const ⟨2, by simp [xorMask]⟩ xorNet_pairs_nonempty fun p hp ↦ ?_
     rw [sufficiency_eq_ite _ _ (hbits p hp), xorNet.patched_compl_of_outWeight hw]
     exact ite_eq_right (hbits p hp).symm
   have hiia := sufficiency_eq_iiaOn xorNet.toOneHidden xorMaskᶜ canonicalInputs xorBit
     fun _ _ ↦ rfl
   refine ⟨hiia ▸ hsuff, fun habs ↦ ?_⟩
-  have hone := (sufficiency_eq_one_iff_abstractsOn _ _ _ _ hbits fun _ _ ↦ rfl).2
+  have hone := (sufficiency_eq_one_iff_agreesOnInterchanges _ _ _ _ hbits fun _ _ ↦ rfl).2
     ⟨xorNet_pairs_nonempty, habs⟩
   have : (0 : ℝ) = 1 := hsuff.symm.trans hone
   norm_num at this

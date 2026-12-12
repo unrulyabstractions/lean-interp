@@ -5,30 +5,37 @@ import LeanInterp.Identifiability
 # Bridge: the sequence's non-identifiability results as Méloux et al.'s non-identifiability
 
 Méloux, Maniu, Portet and Peyrard call an interpretability criterion **identifiable** when at most
-one explanation meets it (`Identifiability.Identifiable`, Section 2.4). Two explanations that both
-meet it but differ make it non-identifiable. Their first criterion asks for a circuit with zero
-**circuit error** on the data (Definition 4): the circuit's output agrees with the full network's
-on every observed input. The sequence "Which Circuit is it?" and the Boolean folder prove
-non-identifiability results of the same shape with their own definitions. This file states them
-with Méloux's.
+one explanation meets it (`Identifiability.Identifiable`, Section 2.4). Here an explanation is a
+subcircuit. Two explanations that both meet a criterion but differ make it non-identifiable; the
+paper calls them **incompatible**. Their first criterion asks for a circuit with zero **circuit
+error** on the data (Definition 4): the circuit's output agrees with the full network's on every
+observed input. The sequence "Which Circuit is it?" (`LeanInterp/WhichCircuit/`) and the Boolean
+circuits study (`LeanInterp/BooleanCircuits/`) prove non-identifiability results of the same shape
+with their own definitions. This file states them with Méloux's.
 
-**The dictionary.** The sequence's observational score of a subcircuit on a finite set of inputs
-is `1` minus Méloux's circuit error of its output bits against the full network's
-(`observationalScore_eq_one_sub_circuitError`). A valid subcircuit with zero circuit error on `D`
-(`ZeroErrorOn`) is one with observational score `1` on `D`. The Boolean folder's node
-identifiability is "some node mask is perfect, and the criterion 'perfect' is identifiable"
+**The dictionary.** The sequence's **observational score** of a subcircuit on a finite set of
+inputs is the fraction of inputs on which its output bit matches the full network's. It is `1`
+minus Méloux's circuit error of the subcircuit's output bits against the full network's
+(`observationalScore_eq_one_sub_circuitError`). A subcircuit is **valid** when its edge mask is one
+the study enumerates (`WhichCircuit.EdgeMask.IsValidFor`). A valid subcircuit with zero circuit
+error on `D` (`ZeroErrorOn`) is one with observational score `1` on `D`. In the Boolean study a
+node mask is **perfect** for a gate `g` when its output bit equals `g` on all four bit pairs, and a
+network is **node identifiable** when exactly one node mask is perfect. Node identifiability is
+"some node mask is perfect, and the criterion 'perfect' is identifiable"
 (`nodeIdentifiable_iff_identifiable`).
 
 **The instances.**
 * Post 2, "there's always a larger one": for every finite nonempty set `D` of inputs, some ReLU
   network has two valid subcircuits with zero circuit error on `D` that disagree at a point outside
   `D` (`exists_incompatible_zeroError`). So zero circuit error on `D` is not identifiable
-  (`zeroErrorOn_not_identifiable`). No finite set of observations pins the subcircuit down.
+  (`zeroErrorOn_not_identifiable`). For every finite set of observations, some network has a
+  subcircuit that those observations do not pin down.
 * Post 4, edge variants: a criterion on the counterfactual scores cannot separate two valid edge
   masks of one node mask (`not_identifiable_cfScores_of_edgeVariants`). On the XOR network the
   criterion "matrix `(1, 1, 1, 1)`" is not identifiable, although only one of the two variants has
   zero circuit error on the canonical inputs (`xorNet_cfCriterion_not_identifiable`).
-* The Boolean folder's `dupNet` with the ReLU: the criterion "perfect for XOR" on node masks is not
+* The Boolean study's `dupNet`, an XOR network of width `3` with a duplicated neuron, with the
+  ReLU: the criterion "perfect for XOR" on node masks is not
   identifiable (`dupNet_not_identifiable`). Read in the sequence's terms, two node masks of the
   translated network have zero circuit error on the canonical inputs
   (`dupNet_zeroError_not_identifiable`).
@@ -40,7 +47,7 @@ identifiability is "some node mask is perfect, and the criterion 'perfect' is id
 * `exists_incompatible_zeroError`, `zeroErrorOn_not_identifiable`,
   `zeroErrorOn_not_identifiable_canonical`.
 * `not_identifiable_cfScores_of_edgeVariants`, `xorNet_cfCriterion_not_identifiable`.
-* `nodeIdentifiable_iff_identifiable`, `dupNet_not_identifiable`,
+* `nodeIdentifiable_iff_identifiable`, `dupNet_not_identifiable`, `DupNetZeroError`,
   `dupNet_zeroError_not_identifiable`.
 -/
 
@@ -57,8 +64,8 @@ variable {I N : Type*} [Fintype I] [Fintype N]
 
 /-- **The observational score is `1` minus Méloux's circuit error.** On every finite set of inputs,
 the sequence's observational score of a subcircuit is `1` minus the circuit error (Definition 4 of
-Méloux et al.) of the subcircuit's output bits against the full network's. On the empty set both
-conventions agree too: the score is `0` and the error is `1`. -/
+Méloux et al.) of the subcircuit's output bits against the full network's. The identity also holds
+on the empty set: the score is `0` and the error is `1`. -/
 theorem observationalScore_eq_one_sub_circuitError (net : OneHiddenNet I N) (sc : Subcircuit I N)
     (D : Finset (I → ℝ)) :
     observationalScore net sc D = 1 - circuitError (fun x ↦ outBit ((net.mask sc.edges).logit x))
@@ -101,7 +108,8 @@ section Domain
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **Finding E with Méloux's criterion.** For every finite nonempty set `D` of inputs in `ℝ^ι`,
+/-- **Finding E with Méloux's criterion** (the sequence's post 2: "there's always a larger
+domain"). For every finite nonempty set `D` of inputs in `ℝ^ι`,
 with `ι` nonempty, there is a ReLU network with two valid subcircuits that both have zero circuit
 error on `D`, and a point `p` outside `D` where their output bits differ. The two explanations are
 incompatible in Méloux's sense. -/
@@ -117,7 +125,8 @@ theorem exists_incompatible_zeroError (i₀ : ι) {D : Finset (ι → ℝ)} (hD 
 
 /-- **Zero circuit error on a finite domain is not identifiable.** For every finite nonempty set
 `D` of inputs, some ReLU network has two different valid subcircuits with zero circuit error on
-`D`. This is Méloux's question (i) answered on every finite domain at once. -/
+`D`. This answers Méloux's question (i), "is the circuit unique?", on every finite domain at
+once. -/
 theorem zeroErrorOn_not_identifiable (i₀ : ι) {D : Finset (ι → ℝ)} (hD : D.Nonempty) :
     ∃ net : OneHiddenNet ι (Fin 2), net.act = relu ∧ ¬ Identifiable (ZeroErrorOn net D) := by
   obtain ⟨net, sc₁, sc₂, p, hact, h₁, h₂, -, hdiff⟩ := exists_incompatible_zeroError i₀ hD
@@ -132,6 +141,7 @@ with zero circuit error on them. -/
 theorem zeroErrorOn_not_identifiable_canonical :
     ∃ net : OneHiddenNet (Fin 2) (Fin 2), net.act = relu ∧
       ¬ Identifiable (ZeroErrorOn net canonicalInputs) :=
+  -- The corner `(0, 0)` is a canonical input.
   zeroErrorOn_not_identifiable 0 ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ (false, false))⟩
 
 /-! ## Post 4: counterfactual scores cannot separate edge variants -/
@@ -177,6 +187,7 @@ theorem xorNet_cfCriterion_not_identifiable :
   refine ⟨?_, (zeroErrorOn_iff_observationalScore _ _ _).2 ⟨allEdges_valid, hobsAll⟩, fun h ↦ ?_⟩
   · have h := not_identifiable_cfScores_of_edgeVariants xorNet allEdges_valid cutEdges_valid
       allEdges_ne_cutEdges (canonicalPairs xorNet.toOneHidden.toPatchModel canonicalInputs)
+    -- Unfold `allVariant` so that `edgeVariants_cfScores` can rewrite its matrix.
     change ¬ Identifiable fun sc : Subcircuit (Fin 2) (Fin 3) ↦ sc.edges.IsValidFor sc.nodes ∧
       sc.cfScores xorNet _ = allVariant.cfScores xorNet _ at h
     rwa [hall] at h
@@ -206,20 +217,22 @@ theorem dupNet_not_identifiable :
   not_identifiable_iff.2 ⟨{0, 1}, {0, 2}, dupNet_perfect_01, dupNet_perfect_02, by decide⟩
 
 open BooleanCircuits WhichCircuitBoolean in
+/-- Zero circuit error on the canonical inputs for the node mask `M` of `dupNet`, translated to a
+sequence network with the ReLU and run with all the edges of `M`. -/
+def DupNetZeroError (M : Finset (Fin 3)) : Prop :=
+  circuitError (fun x ↦ outBit (((toNet Identifiability.relu dupNet).mask
+      (toEdgeMask (EdgeMask.ofNodes M))).logit x))
+    (fun x ↦ outBit ((toNet Identifiability.relu dupNet).logit x)) canonicalInputs = 0
+
+open BooleanCircuits WhichCircuitBoolean in
 /-- **The same network in the sequence's terms.** Translate `dupNet` to a sequence network with
 the ReLU, and run each node mask with all its edges. The criterion "zero circuit error on the
 canonical inputs" on node masks is not identifiable. -/
-theorem dupNet_zeroError_not_identifiable :
-    ¬ Identifiable fun M : Finset (Fin 3) ↦
-      circuitError (fun x ↦ outBit (((toNet Identifiability.relu dupNet).mask
-          (toEdgeMask (EdgeMask.ofNodes M))).logit x))
-        (fun x ↦ outBit ((toNet Identifiability.relu dupNet).logit x)) canonicalInputs = 0 := by
-  have hcrit : ∀ M : Finset (Fin 3), dupNet.Perfect Identifiability.relu M xorGate ↔
-      circuitError (fun x ↦ outBit (((toNet Identifiability.relu dupNet).mask
-          (toEdgeMask (EdgeMask.ofNodes M))).logit x))
-        (fun x ↦ outBit ((toNet Identifiability.relu dupNet).logit x)) canonicalInputs = 0 := by
+theorem dupNet_zeroError_not_identifiable : ¬ Identifiable DupNetZeroError := by
+  have hcrit : ∀ M : Finset (Fin 3),
+      dupNet.Perfect Identifiability.relu M xorGate ↔ DupNetZeroError M := by
     intro M
-    rw [perfect_iff_observationalScore_eq_one dupNet_perfect,
+    rw [DupNetZeroError, perfect_iff_observationalScore_eq_one dupNet_perfect,
       observationalScore_eq_one_sub_circuitError, sub_eq_self]
   simpa only [hcrit] using dupNet_not_identifiable
 
