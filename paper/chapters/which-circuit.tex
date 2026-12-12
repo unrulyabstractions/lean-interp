@@ -141,6 +141,28 @@ Both vanish on $D$.
 At the point with $x_{i_0}=M+1$ and other coordinates $0$, the first is $1$ and the second is $0$.
 We therefore contend that no finite observational test identifies a subcircuit.
 
+\begin{remark}[Bridge to \cref{ch:boolean-circuits}]
+\Cref{ch:boolean-circuits} studies the same networks on two inputs, read only on the four canonical inputs.
+A network of that chapter with activation $\sigma$ is a network of this chapter with activation $\sigma$.
+An edge mask of one chapter is an edge mask of the other.
+Masking commutes with this translation.
+The output bits agree on every canonical input.
+Let the full network compute a gate $g$ on the canonical inputs.
+Then an edge mask is perfect for $g$ exactly when its observational score on the canonical inputs is $1$.
+Let the activation also be monotone, and let $w^*(g)$ be the least width of \cref{tab:bc-widths}.
+A subcircuit with score $1$ keeps at least $w^*(g)$ output edges.
+In a two-neuron XOR network only the full edge mask scores $1$.
+The two chapters differ in two places.
+A domain with a point off the corners can give a perfect mask the score $0$.
+The edge mask \leanname{biasMask} of \cref{ch:boolean-circuits} is minimal perfect, and it is valid for no node set.
+\lean{Bridges.WhichCircuitBoolean.outBit_mask_toNet}
+\lean{Bridges.WhichCircuitBoolean.edgePerfect_iff_observationalScore_eq_one}
+\lean{Bridges.WhichCircuitBoolean.card_le_of_score_eq_one}
+\lean{Bridges.WhichCircuitBoolean.edges_eq_full_of_score_eq_one}
+\lean{Bridges.WhichCircuitBoolean.offCorner_counterexample}
+\lean{Bridges.WhichCircuitBoolean.biasMask_not_valid}
+\end{remark}
+
 \section{Intervention}\label{sec:wc-intervention}
 \leanfile{WhichCircuit/Interventional.lean}
 

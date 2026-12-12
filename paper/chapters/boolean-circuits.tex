@@ -160,6 +160,123 @@ For a monotone activation, every perfect XOR or XNOR network of width two is nod
 \lean{BooleanCircuits.OneLayerNet.nodeIdentifiable_of_xorLike_width_two}
 \end{corollary}
 
+\section{All sixteen gates}\label{sec:bc-gates}
+\leanfile{BooleanCircuits/Gates.lean}
+
+We now give every gate its least width and its identifiability at that width.
+This is hard because the strict threshold treats a gate and its negation differently.
+We write a gate by its \textbf{truth table} $t_{00}t_{01}t_{10}t_{11}$, where $t_{pq}$ is its value on the input $(p,q)$.
+\lean{BooleanCircuits.gateOf}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Truth table & Gate & Least width, ReLU & Least width, Heaviside & Identifiable at least width \\
+\midrule
+$0000$ & constant $0$ & 0 & 0 & yes (one mask) \\
+$0001$ & $x_0\wedge x_1$ & 1 & 1 & yes \\
+$0010$ & $x_0\wedge\neg x_1$ & 1 & 1 & yes \\
+$0011$ & $x_0$ & 1 & 1 & yes \\
+$0100$ & $\neg x_0\wedge x_1$ & 1 & 1 & yes \\
+$0101$ & $x_1$ & 1 & 1 & yes \\
+$0110$ & $\XOR$ & 2 & 2 & yes \\
+$0111$ & $x_0\vee x_1$ & 1 & 1 & yes \\
+$1000$ & $\neg(x_0\vee x_1)$ & 1 & 1 & yes \\
+$1001$ & $\XNOR$ & 2 & 2 & yes \\
+$1010$ & $\neg x_1$ & 1 & 1 & yes \\
+$1011$ & $x_0\vee\neg x_1$ & 1 & 1 & yes \\
+$1100$ & $\neg x_0$ & 1 & 1 & yes \\
+$1101$ & $\neg x_0\vee x_1$ & 1 & 1 & yes \\
+$1110$ & $\neg(x_0\wedge x_1)$ & 1 & 1 & yes \\
+$1111$ & constant $1$ & 0 & 0 & yes (one mask) \\
+\bottomrule
+\end{tabular}
+\caption{The sixteen gates. The last column holds for every monotone activation: every perfect network of the least width is node identifiable.}
+\label{tab:bc-gates}
+\end{table}
+
+\begin{theorem}[The sixteen gates]
+For each truth table, the least width of a ReLU network that computes the gate is the entry of \cref{tab:bc-gates}.
+The same holds for the Heaviside step.
+For every monotone activation, a perfect network of that width is node identifiable, and exactly one of its masks is minimal perfect.
+\lean{BooleanCircuits.gateWidth}
+\lean{BooleanCircuits.gate_table}
+\end{theorem}
+
+Each entry follows from the two theorems of \cref{sec:bc-width} once we compute $w^*$ on the truth table.
+Every gate has a perfect ReLU network of its least width, so no entry of the last column is vacuous.
+\lean{BooleanCircuits.gate_table_hypotheses}
+
+Three operations act on gates.
+We can swap the two inputs, negate one input, or negate the output.
+Let $\tau$ be a map on inputs that swaps the two bits or negates one of them.
+
+\begin{proposition}[Input symmetries]
+For every network $N$ there is a network $N'$ of the same width with $L'_M(x)=L_M(\tau(x))$ for every mask $M$ and input $x$.
+So a mask is perfect for $g\circ\tau$ in $N'$ exactly when it is perfect for $g$ in $N$.
+And $N'$ is node identifiable for $g\circ\tau$ exactly when $N$ is node identifiable for $g$.
+This holds for every activation.
+\lean{BooleanCircuits.perfect_swapInputs_iff}
+\lean{BooleanCircuits.perfect_flipInput_iff}
+\lean{BooleanCircuits.nodeIdentifiable_swapInputs_iff}
+\lean{BooleanCircuits.nodeIdentifiable_flipInput_iff}
+\end{proposition}
+
+To swap the inputs we trade the two input weights of each neuron.
+To negate bit $j$ we use $a_{ij}(1-x_j)=a_{ij}-a_{ij}x_j$: the weight changes sign and its old value moves into the bias.
+
+Negating every output weight and the output bias negates every logit.
+A logit equal to $0$ gives the bit $0$ before and after.
+So plain negation of the output is not a symmetry.
+
+\begin{proposition}[Plain output negation]
+A mask is perfect for $g$ in $N$ and perfect for $\neg g$ in the negated network exactly when its logit vector lies in the open orthant of $g$.
+\lean{BooleanCircuits.perfect_and_perfect_negOut_iff}
+\end{proposition}
+
+\begin{counterexample}
+The network \leanname{zeroLogitNet} computes XOR with logit $0$ on $(0,0)$.
+Its negation does not compute XNOR.
+\lean{BooleanCircuits.zeroLogitNet_negOut}
+\end{counterexample}
+
+A shift of the output bias repairs plain negation.
+A perfect mask leaves a gap $\delta>0$ below its positive logits, since there are only four inputs.
+We lower the output bias by $\delta$ and then negate.
+
+\begin{proposition}[Output negation after a shift]
+Let a mask $M$ of a network of width $w$ be perfect for $g$.
+Then the mask $M$ of some network of width $w$ is perfect for $\neg g$.
+So $g$ and $\neg g$ are computable at the same widths, for every activation.
+\lean{BooleanCircuits.OneLayerNet.exists_perfect_compl}
+\lean{BooleanCircuits.perfectWidths_compl}
+\end{proposition}
+
+The three symmetries keep $w^*$.
+We derive this from the symmetries and the uniqueness of a least element.
+\lean{BooleanCircuits.widthBound_comp_swapBits}
+\lean{BooleanCircuits.widthBound_comp_flipBit}
+\lean{BooleanCircuits.widthBound_compl}
+
+The symmetries act on truth tables by permuting and negating entries.
+\lean{BooleanCircuits.gateOf_symmetries}
+We check by hand that they split the sixteen gates into four classes.
+The classes are the two constants, the four literals $x_0,x_1,\neg x_0,\neg x_1$, the eight gates $\ell\wedge\ell'$ and $\ell\vee\ell'$ for literals $\ell,\ell'$ of different inputs, and XOR with XNOR.
+
+\begin{proposition}[Width zero]
+A network of width $0$ has the constant logit $c$.
+It computes the constant $0$ exactly when $c\le 0$, and the constant $1$ exactly when $c>0$.
+It has one mask, so it is node identifiable for $g$ exactly when it is perfect for $g$.
+\lean{BooleanCircuits.perfect_falseGate_width_zero_iff}
+\lean{BooleanCircuits.perfect_trueGate_width_zero_iff}
+\lean{BooleanCircuits.nodeIdentifiable_width_zero_iff}
+\end{proposition}
+
+The network with $c=0$ computes the constant $0$, and its negation does not compute the constant $1$.
+\lean{BooleanCircuits.width_zero_negOut_asymmetry}
+We therefore contend that a zero logit is the only obstruction to negating the output, and that a bias shift removes it for the least width.
+
 \section{The flip lemma}\label{sec:bc-flip}
 \leanfiles{LeanInterp/BooleanCircuits/Flip.lean, EdgeConstant.lean}
 
