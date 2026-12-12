@@ -119,6 +119,7 @@ full).
 | Eq. 6.15, intervened interpretation `𝕀^𝑱` | `IntervenedInterpretation` | defined |
 | Eqs. 6.16, 6.17, defect `δ𝒲` | `Defect` | defined |
 | Eq. 6.18, pasting axiom | `StatefulInterpretation.pastedStateGap`, `.IsPastingOf`, `.intervenedOfDefect`, `.intervenedOfDefect_isPastingOf` | proved (`intervenedOfDefect_isPastingOf` holds by definition) |
+| With a codiscrete `𝒲_p`, Eq. 6.18 always holds (see gap 9) | `codiscrete_natTrans_eq`, `StatefulInterpretation.isPastingOf_of_codiscrete`, `StudyArm.isPastingOf_of_codiscrete`, `CounterfactualExample.arm_isPastingOf_and_residual` (an arm with defect residual `1`) | proved |
 | Eqs. 6.19, 6.20, defect residual | `defectResidual`, `defectResidual_le_iff` | proved |
 | Bound `‖φ𝕎^𝑱 ∘ 𝕏‖ ≤ Lip(𝘑_p) · ‖φ𝕎 ∘ 𝕏‖ + r_δ` | `StatefulInterpretation.stateResidual`, `stateResidual_intervened_le` | proved (see gap 2) |
 | Eq. 6.21, perfect interventional transport gives `r_δ = 0` | `defectResidual_eq_zero_of_perfect` | proved |
@@ -269,6 +270,19 @@ as `PathPasting.pathMap`, which agrees with it by definition.
    the place of an ordinary observation category. We use the codiscrete category on its
    objects, with the `-log` distance of Equation 4.2 as the metric (`semanticDistance`).
 8. **`≪` in Equation 6.2 is undefined.** We take it as a parameter.
+9. **The proxy state category `𝒲_p` must be codiscrete.** This is gap 1 one level down. The
+   state gap `φ𝕎 : 𝘐𝒲 ∘ 𝕎_t ⇒ 𝕎_p` and the defect `δ𝒲 : 𝘐𝒲^𝑱 ∘ 𝘑_t ⇒ 𝘑_p ∘ 𝘐𝒲` are 2-cells
+   into `𝒲_p`. They are fields of `StatefulInterpretation` and `StudyArm`, so an arm cannot be
+   built without them. If `𝒲_p` is discrete, or the underlying ordinary category of its
+   Lawvere metric, they exist only where the two routes are at distance zero, and every state
+   residual and defect residual is zero. The paper only asks `𝒲_p` to be a Lawvere metric
+   space. Every concrete arm here (`CounterfactualExample.arm` and the bridge arms) uses a
+   codiscrete state category, with gaps and defect given by `Codiscrete.natTrans`; any function
+   on states is then a functor (`Codiscrete.functorOfFun`), so arbitrary edits stay available.
+   With a codiscrete `𝒲_p` the pasting axiom 6.18 always holds
+   (`StatefulInterpretation.isPastingOf_of_codiscrete`), so it adds no condition. The readout
+   gap `φ𝕆` lands in `𝒴_p`, which gap 1 already makes codiscrete. The target's state category
+   needs nothing.
 
 ## Confirmations and scope choices
 

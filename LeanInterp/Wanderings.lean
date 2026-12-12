@@ -12,6 +12,7 @@ import LeanInterp.Wanderings.Lossiness
 import LeanInterp.Wanderings.Observational
 import LeanInterp.Wanderings.Interventional
 import LeanInterp.Wanderings.Counterfactual
+import LeanInterp.Wanderings.CodiscreteStates
 import LeanInterp.Wanderings.Causal
 import LeanInterp.Wanderings.Production
 import LeanInterp.Wanderings.SideQuest
@@ -47,6 +48,7 @@ Section 6, decomposing faithfulness:
 * `Observational`: Equations 6.7 to 6.9.
 * `Interventional`: Equations 6.10 to 6.25.
 * `Counterfactual`: Equations 6.26 to 6.36.
+* `CodiscreteStates`: with codiscrete proxy states, the pasting axiom 6.18 always holds.
 * `Causal`: causal and mechanistic faithfulness.
 * `Production`: the production model as an explanation, Equation 6.1.
 * `SideQuest`: the appendix on mechanistic sameness.
