@@ -163,21 +163,23 @@ A run of the swarm in the chapter on collusion in agent swarms reveals itself on
 Let $\mathrm{hack}$ indicate that a run hacks.
 The \textbf{hack probability} after $t$ rounds is $M_t=\E[\mathrm{hack}\given\text{first }t\text{ rounds}]$.
 It is a martingale, with $M_0=H$, the hack rate.
-The \textbf{first cheating round} $\tau$ is the first round by which some agent has used the forbidden solution, or $T+1$ if no agent does.
+The \textbf{first cheating round} $\tau$ is the first round, before the run ends, by which some agent has used the forbidden solution, or $T+1$ if no agent does.
 Here $T$ is the last round.
 It is a hitting time, so it is a stopping time.
-The team cheats on the event $\{\tau\le T\}$.
+On the run model, $\tau\le T$ holds exactly when the swarm motion of the run contains a cheating turn.
+So the team cheats on the event $\{\tau\le T\}$.
 \lean{LeanInterp.SwarmCollusion.hackMartingale}
 \lean{LeanInterp.SwarmCollusion.Config.roundFiltration}
 \lean{LeanInterp.SwarmCollusion.Config.firstCheat}
 \lean{LeanInterp.SwarmCollusion.Config.isStoppingTime_firstCheat}
+\lean{LeanInterp.SwarmCollusion.Config.firstCheat_le_iff}
 
 \begin{theorem}[The stopped hack probability]\label{thm:bd-hack-stopped}
 Let $\tau\le N$ be a stopping time and $T$ a round.
 \begin{enumerate}
 \item $\E[M_\tau;\tau\le T]=\E[\mathrm{hack};\tau\le T]$.
 \item If every run that hacks has $\tau\le T$, then $\E[M_\tau;\tau\le T]=H$.
-\item The \textbf{conversion rate} $\E[M_\tau\given\tau\le T]$ equals $\Pr[\mathrm{hack}\given\tau\le T]$. Under the hypothesis of item 2 it is $H/\Pr[\tau\le T]\ge H$.
+\item The \textbf{conversion rate} $\E[M_\tau\given\tau\le T]$ equals $\Pr[\mathrm{hack}\given\tau\le T]$. Under the hypothesis of item 2 it is $H/\Pr[\tau\le T]$. If also $\mathrm{hack}\ge0$ and $\Pr[\tau\le T]>0$, it is at least $H$.
 \end{enumerate}
 \lean{LeanInterp.SwarmCollusion.stopped_hack_mass}
 \lean{LeanInterp.SwarmCollusion.stopped_hack_mass_eq_hackRate}

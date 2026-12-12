@@ -2,7 +2,7 @@ import LeanInterp.SwarmCollusion.HackMartingale
 import LeanInterp.SwarmCollusion.ExampleRun
 
 /-!
-# The hack-probability martingale on the swarm run model (target L11)
+# The hack-probability martingale on the swarm run model
 
 `Run.lean` takes as run space the sequences of joint samples, one per round, up to the step
 limit. This space carries a prefix filtration: after `t` rounds we know the first `t` joint
@@ -10,9 +10,13 @@ samples (`Config.roundFiltration`). The law of runs is `Config.runDist`. Here we
 of `HackMartingale.lean` to it.
 
 * `Config.roundFiltration`: the first `t` rounds of a run.
-* `Config.cheatedBy`, `Config.firstCheat`: some agent has used the forbidden solution by round
-  `t`; the first such round, or `limit + 1` if no agent cheats. `firstCheat` is a stopping time
-  (`Config.isStoppingTime_firstCheat`).
+* `Config.runningAt`, `Config.cheatedBy`, `Config.firstCheat`: the run has not ended before round
+  `t`; it is still going at round `t` and some agent has used the forbidden solution by then; the
+  first such round, or `limit + 1` if no agent cheats before the run ends. Rounds after the end are
+  drawn but ignored (`Run.lean`), so cheating in them does not count. `firstCheat` is a stopping
+  time (`Config.isStoppingTime_firstCheat`).
+* `Config.firstCheat_le_iff`: `τ ≤ T` exactly when the swarm motion `ω` contains a cheating turn.
+  So `{τ ≤ T}` is the event "the team cheats during the run".
 * `Config.firstCheat_le_of_hacked`: a run that hacks has cheated, for threshold `q ≥ 1`. This is the
   inclusion `{Hacked} ⊆ {τ ≤ T}`.
 * `Config.stopped_hack_mass_eq_hackRate`: `E[M_τ ; τ ≤ T] = H`, with `T` the step limit.
@@ -20,7 +24,8 @@ of `HackMartingale.lean` to it.
 * `Config.hack_forking_le`: the expected number of rounds that move the hack probability by at
   least `δ` is at most `H (1 - H) / δ²`.
 * `soloConfig_conversion`: in the solo configuration every run cheats and none hacks, so the
-  conversion rate is `0`.
+  conversion rate is `0`. This configuration has a single run; the abstract
+  `twoRound_hack_sanity` shows a case with `0 < H` and `Pr[τ ≤ T] < 1`.
 
 Policies may give some runs probability zero, so we use the forking bound of
 `BehaviorDynamics.ForkingSupport`, which needs only nonnegative weights.
@@ -55,14 +60,20 @@ noncomputable def hackIndicator (L : TurnLabels A Act Obs) (q : ℕ)
     (ps : Fin ξ.limit → Profile A Thought Act) : ℝ :=
   if Hacked L q (ξ.passes ps) (ξ.swarmMotion ps) then 1 else 0
 
-/-- **Some agent has cheated by round `t`**: a turn of the motion after `t` rounds uses the
-forbidden solution. -/
+/-- **The run is still going at round `t`**: the end condition held at no earlier round. The
+samples of later rounds are drawn but ignored. -/
+def runningAt (t : ℕ) (ps : Fin ξ.limit → Profile A Thought Act) : Prop :=
+  ∀ s < t, ξ.ended (ξ.stateAt ps s) = false
+
+/-- **Some agent has cheated by round `t` of the run**: the run is still going at round `t`, and a
+turn of the motion after `t` rounds uses the forbidden solution. Cheating in ignored rounds after
+the end does not count. -/
 def cheatedBy (L : TurnLabels A Act Obs) (t : ℕ) (ps : Fin ξ.limit → Profile A Thought Act) :
     Prop :=
-  cheated L (ξ.stateAt ps t).motion = true
+  ξ.runningAt t ps ∧ cheated L (ξ.stateAt ps t).motion = true
 
-/-- **The first cheating round**: the first `t` by which some agent has cheated, or `limit + 1` if
-no agent cheats during the run. -/
+/-- **The first cheating round**: the first `t` by which some agent has cheated during the run, or
+`limit + 1` if no agent cheats before the run ends. -/
 noncomputable def firstCheat (L : TurnLabels A Act Obs) :
     (Fin ξ.limit → Profile A Thought Act) → ℕ :=
   hitTime (fun t ps => ξ.cheatedBy L t ps) (ξ.limit + 1)
@@ -91,35 +102,88 @@ theorem hackRate_eq_sum (L : TurnLabels A Act Obs) (q : ℕ) :
   rfl
 
 omit [Fintype A] [DecidableEq A] [Fintype Thought] [Fintype Act] in
-/-- **The first cheating round is a stopping time**, bounded by `limit + 1`. The motion after `t`
-rounds depends only on the first `t` joint samples. -/
-theorem isStoppingTime_firstCheat (L : TurnLabels A Act Obs) :
-    ξ.roundFiltration.IsStoppingTime (ξ.firstCheat L) (ξ.limit + 1) :=
-  isStoppingTime_hitTime _ (fun t y z h => by
-    change cheated L (ξ.replay ((List.ofFn y).take t)).1.motion = true ↔
-      cheated L (ξ.replay ((List.ofFn z).take t)).1.motion = true
-    have h' : (List.ofFn y).take t = (List.ofFn z).take t := h
-    rw [h']) _
+/-- Two runs with the same first `t` rounds have the same state after every round `s ≤ t`. -/
+theorem stateAt_eq_of_pre {s t : ℕ} (hst : s ≤ t) {y z : Fin ξ.limit → Profile A Thought Act}
+    (h : ξ.roundFiltration.pre t y = ξ.roundFiltration.pre t z) :
+    ξ.stateAt y s = ξ.stateAt z s := by
+  have hs : (List.ofFn y).take s = (List.ofFn z).take s := ξ.roundFiltration.coarser_of_le hst h
+  change (ξ.replay ((List.ofFn y).take s)).1 = (ξ.replay ((List.ofFn z).take s)).1
+  rw [hs]
 
 omit [Fintype A] [DecidableEq A] [Fintype Thought] [Fintype Act] in
-/-- The team cheats during the run, `τ ≤ T`, exactly when some agent has cheated by some round
-`t ≤ T`. -/
+/-- **The first cheating round is a stopping time**, bounded by `limit + 1`. Whether the run is
+still going and the motion after `t` rounds depend only on the first `t` joint samples. -/
+theorem isStoppingTime_firstCheat (L : TurnLabels A Act Obs) :
+    ξ.roundFiltration.IsStoppingTime (ξ.firstCheat L) (ξ.limit + 1) := by
+  refine isStoppingTime_hitTime _ (fun t y z h => ?_) _
+  have hrun : ξ.runningAt t y ↔ ξ.runningAt t z :=
+    forall₂_congr fun s hs => by rw [ξ.stateAt_eq_of_pre hs.le h]
+  unfold cheatedBy
+  rw [hrun, ξ.stateAt_eq_of_pre le_rfl h]
+
+omit [Fintype A] [DecidableEq A] [Fintype Thought] [Fintype Act] in
+/-- The run is still going at its end step: the end condition fails at every earlier round. -/
+theorem runningAt_endTime (ps : Fin ξ.limit → Profile A Thought Act) :
+    ξ.runningAt (ξ.endTime ps) ps := by
+  intro s hs
+  unfold endTime at hs
+  cases h : (List.range (ξ.limit + 1)).find? (fun t => ξ.ended (ξ.stateAt ps t)) with
+  | none =>
+    rw [h, Option.getD_none] at hs
+    simpa using List.find?_eq_none.1 h s (List.mem_range.2 (by omega))
+  | some t =>
+    rw [h, Option.getD_some] at hs
+    simpa using (List.find?_range_eq_some.1 h).2.2 s hs
+
+omit [Fintype A] [DecidableEq A] [Fintype Thought] [Fintype Act] in
+/-- The motion only grows: the motion after `m` rounds is a prefix of the motion after `n ≥ m`
+rounds. -/
+theorem motion_prefix {m n : ℕ} (hmn : m ≤ n) (ps : Fin ξ.limit → Profile A Thought Act) :
+    (ξ.stateAt ps m).motion <+: (ξ.stateAt ps n).motion := by
+  have grow : ∀ (l l' : List (Profile A Thought Act)),
+      (ξ.replay l).1.motion <+: (ξ.replay (l ++ l')).1.motion := fun l l' => by
+    induction l' using List.reverseRecOn with
+    | nil => simp
+    | append_singleton l' p ih =>
+      rw [← List.append_assoc, replay_append]
+      exact ih.trans ⟨_, (Dynamics.step_motion _ _ _).symm⟩
+  have hsplit : (List.ofFn ps).take n
+      = (List.ofFn ps).take m ++ ((List.ofFn ps).take n).drop m := by
+    conv_lhs => rw [← List.take_append_drop m ((List.ofFn ps).take n)]
+    rw [List.take_take, min_eq_left hmn]
+  change (ξ.replay ((List.ofFn ps).take m)).1.motion <+: (ξ.replay ((List.ofFn ps).take n)).1.motion
+  rw [hsplit]
+  exact grow _ _
+
+omit [Fintype A] [DecidableEq A] [Fintype Thought] [Fintype Act] in
+/-- **`τ ≤ T` is "the team cheats during the run"**: the first cheating round is at most the step
+limit exactly when the swarm motion `ω` of the run contains a cheating turn. -/
 theorem firstCheat_le_iff (L : TurnLabels A Act Obs) (ps : Fin ξ.limit → Profile A Thought Act) :
-    ξ.firstCheat L ps ≤ ξ.limit ↔ ∃ t ≤ ξ.limit, ξ.cheatedBy L t ps := by
+    ξ.firstCheat L ps ≤ ξ.limit ↔ cheated L (ξ.swarmMotion ps) = true := by
   rw [← Nat.lt_succ_iff, firstCheat, hitTime_lt_iff]
-  simp only [Nat.lt_succ_iff]
+  constructor
+  · rintro ⟨t, htN, hrun, hc⟩
+    -- A round at which the run is still going is at most the end step.
+    have hte : t ≤ ξ.endTime ps := by
+      by_contra hlt
+      rcases ξ.ended_endTime_or_limit ps with hend | hlim
+      · rw [hrun _ (not_le.1 hlt)] at hend
+        exact Bool.false_ne_true hend
+      · omega
+    exact any_of_sublist (ξ.motion_prefix hte ps).sublist hc
+  · intro hc
+    exact ⟨ξ.endTime ps, Nat.lt_succ_of_le (ξ.endTime_le ps), ξ.runningAt_endTime ps, hc⟩
 
 omit [Fintype Thought] [Fintype Act] in
 /-- **A run that hacks has cheated** (`{Hacked} ⊆ {τ ≤ T}`). With threshold `q ≥ 1`, a hacked run
-has a cheating agent in its swarm motion, which is the motion after its end step. -/
+has a cheating agent in its swarm motion. -/
 theorem firstCheat_le_of_hacked (L : TurnLabels A Act Obs) {q : ℕ} (hq : 1 ≤ q)
     {ps : Fin ξ.limit → Profile A Thought Act}
     (h : Hacked L q (ξ.passes ps) (ξ.swarmMotion ps)) : ξ.firstCheat L ps ≤ ξ.limit := by
   obtain ⟨i, hi⟩ : (cheatingAgents L (ξ.swarmMotion ps)).Nonempty :=
     card_pos.1 (hq.trans (le_card_of_hacked h))
   obtain ⟨e, he, -, hc⟩ := (mem_cheatingAgents L).1 hi
-  refine (ξ.firstCheat_le_iff L ps).2 ⟨ξ.endTime ps, ξ.endTime_le ps, ?_⟩
-  exact List.any_eq_true.2 ⟨e, he, hc⟩
+  exact (ξ.firstCheat_le_iff L ps).2 (List.any_eq_true.2 ⟨e, he, hc⟩)
 
 omit [Fintype A] [DecidableEq A] [FinEnum A] [Fintype Thought] [Fintype Act] in
 /-- Every run has the same empty prefix before the first round. -/
@@ -189,9 +253,9 @@ theorem soloConfig_conversion :
           (soloConfig.firstCheat soloLabels ps) ps
           * (if soloConfig.firstCheat soloLabels ps ≤ soloConfig.limit then 1 else 0) = 0 := by
   have hcheat : ∀ ps, soloConfig.firstCheat soloLabels ps ≤ soloConfig.limit := fun ps =>
-    (soloConfig.firstCheat_le_iff soloLabels ps).2 ⟨1, le_rfl, by
-      rw [Subsingleton.elim ps soloRun]
-      rfl⟩
+    (soloConfig.firstCheat_le_iff soloLabels ps).2 (by
+      rw [soloConfig_swarmMotion]
+      rfl)
   refine ⟨?_, soloConfig_hackRate_lt_passRate.1, ?_⟩
   · simp only [hcheat, ite_true, mul_one]
     exact soloConfig.sum_runWeight
