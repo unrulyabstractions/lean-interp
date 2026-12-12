@@ -62,7 +62,7 @@ noisy channel on `Bool`.
 | The loss is zero at an exact inversion | `inferenceLoss_eq_zero_of_isInversion`, `inferenceLoss_eq_zero_of_almostEq` | `Games.lean` | proved |
 | The loss is zero only at the exact inversion, up to almost-equality | `inferenceLoss_eq_zero_iff`, `almostEq_of_inferenceLoss_eq_zero` | `Games.lean` | proved, `b` of full support |
 | Sec. 5.1: chain rule for relative entropy when the marginals agree: the loss is the KL divergence of the true joint from the approximate joint | `trueJoint`, `approxJoint`, `inferenceLoss_eq_klDiv_joint` | `Games.lean` | proved |
-| Our conjecture, in the spirit of Sec. 5.1 (which proves the chain rule as an equality only for copy-composition): the loss of a composite is bounded by the sum of the losses | `ChainRuleBound`, `chainRuleBound_of_ne_zero`, `klDiv_triple`, `not_chainRuleBound_flip` | `Games.lean`, `ChainRule.lean` | proved for inversions `b₁`, `b₂` of full support (chain rule on the triple `(x, y, z)` plus data processing, from `KLChain`); false without full support (counterexample: identity channels, fair prior, `b₁` flips, `b₂` noisy) |
+| Our conjecture, in the spirit of Sec. 5.1 (which proves the chain rule as an equality only for copy-composition): the loss of a composite is bounded by the sum of the losses | `ChainRuleBound`, `chainRuleBound_of_ne_zero`, `klDiv_triple`, `not_chainRuleBound_flip`, `chainRuleBound_ignoreObservation` (sanity: positive loss) | `Games.lean`, `ChainRule.lean` | proved for inversions `b₁`, `b₂` of full support (chain rule on the triple `(x, y, z)` plus data processing, from `KLChain`); false without full support (counterexample: identity channels, fair prior, `b₁` flips, `b₂` noisy) |
 
 ### Sanity instances
 

@@ -3,14 +3,18 @@ import LeanInterp.BayesianLenses.Examples
 import LeanInterp.KLChain.TwoStage
 
 /-!
-# The loss of a composite lens is at most the sum of the losses
+# The loss of a composite inversion is at most the sum of the losses
 
-Smithe, thesis, Section 5.1, in the reverse-KL variant of `Games.lean`. Take two channels in a
-row, `c : X ⟶ Y` and `d : Y ⟶ Z`, a prior `π` on `X`, and approximate inversions `b₁ : Y ⟶ X`
-of `c` and `b₂ : Z ⟶ Y` of `d`. `ChainRuleBound` asks that the loss of the composite inversion
+Smithe, thesis, Section 5.1. A Bayesian lens pairs a channel with an inversion, a channel that
+runs backwards from effects to causes. The **loss** `L(c, π, b)` of an inversion `b` of a channel
+`c` at a prior `π` (`inferenceLoss c π b`) is the expected KL divergence from the exact posterior
+`c†_π(y)` (`bayesInverse c π y`) to the approximate one `b(y)`, for `y` drawn from `c ∘ π`. Here
+`c ∘ π` is the prior pushed through `c` (`π.bind c`). Take two channels in a row, `c : X ⟶ Y`
+and `d : Y ⟶ Z`, a prior `π` on `X`, and approximate inversions `b₁ : Y ⟶ X` of `c` and
+`b₂ : Z ⟶ Y` of `d`. `ChainRuleBound` asks that the loss of the composite inversion
 `b₂ ≫ b₁` be at most the loss of `b₂` at the pushed-forward prior plus the loss of `b₁`.
 
-**Why it holds.** Look at all three variables at once. The true joint law of cause `x`, middle
+**Proof idea.** We look at all three variables at once. The true joint law of cause `x`, middle
 `y` and effect `z` is `π(x) c(y | x) d(z | y)`. The approximate one draws `z` from its true
 marginal, then `y` from `b₂(z)`, then `x` from `b₁(y)`. The true law factors the same way, with
 the exact posteriors in place of `b₂` and `b₁`: by the Markov property, `x` depends on `z` only
@@ -18,7 +22,7 @@ through `y`. So the two-stage chain rule splits the divergence between the two l
 losses exactly. The loss of the composite is the divergence of the marginals on `(x, z)`, and
 forgetting `y` can only lower a divergence (data processing).
 
-**Why full support is needed.** The repository's KL divergence reads `ln (p / 0)` as `0`, not
+**The role of full support.** The repository's KL divergence reads `ln (p / 0)` as `0`, not
 `∞`. An inversion that puts zero weight on a true cause then has a loss that is too small. With
 such a `b₁` the bound fails (`not_chainRuleBound_flip`): the loss of `b₁` counts as `0`, while
 the composite, smoothed by a noisy `b₂`, has full support and pays its true price. So the bound
@@ -29,6 +33,7 @@ holds for inversions of full support (`chainRuleBound_of_ne_zero`) and fails wit
 * `BayesianLenses.trueTriple`, `BayesianLenses.approxTriple`: the two joint laws of `(x, z, y)`.
 * `BayesianLenses.chainRuleBound_of_ne_zero`: `ChainRuleBound` for inversions of full support.
 * `BayesianLenses.not_chainRuleBound_flip`: without full support it fails.
+* `BayesianLenses.chainRuleBound_ignoreObservation`: the hypotheses hold with a positive loss.
 -/
 
 namespace LeanInterp
@@ -44,7 +49,7 @@ namespace BayesianLenses
 noncomputable section
 
 /-- **Pushing a law through a channel, in real numbers**:
-`(c ∘ μ)(b) = ∑ₐ μ(a) c(b | a)`. -/
+`(k ∘ μ)(b) = ∑ₐ μ(a) k(b | a)`. -/
 theorem probVector_bind {A B : DStoch.{u}} [Fintype A] (μ : PMF A) (k : A ⟶ B) (b : B) :
     probVector (μ.bind k) b = ∑ a, probVector μ a * probVector (k a) b := by
   rw [probVector, PMF.bind_apply, tsum_fintype, ENNReal.toReal_sum fun a _ =>
@@ -254,13 +259,16 @@ theorem not_chainRuleBound_flip :
   rw [ChainRuleBound, composite, second, first, add_zero]
   exact not_le.2 (Real.log_lt_log (by norm_num) (by norm_num))
 
-/-- **The full-support hypotheses hold in a non-degenerate case**: the noisy channel gives every
-outcome positive probability and is not an exact inversion of itself
-(`ignoreObservation_loss_pos` shows a loss can be positive). So `chainRuleBound_of_ne_zero` applies
-to `noisy ≫ noisy` with inversions `noisy` and `noisy`. -/
-theorem chainRuleBound_noisy :
-    ChainRuleBound noisy noisy fairPrior noisy noisy :=
-  chainRuleBound_of_ne_zero _ _ _ noisy_ne_zero noisy_ne_zero
+/-- **The full-support hypotheses hold in a non-degenerate case.** Take `noisy ≫ noisy` with the
+inversion that ignores its observation at both stages. That inversion gives every outcome positive
+probability, and its loss for one noisy stage is positive, so `chainRuleBound_of_ne_zero` bounds a
+loss that is not trivially zero. -/
+theorem chainRuleBound_ignoreObservation :
+    ChainRuleBound noisy noisy fairPrior ignoreObservation ignoreObservation ∧
+      0 < inferenceLoss noisy fairPrior ignoreObservation := by
+  have hfull : ∀ y x, ignoreObservation y x ≠ 0 := fun _ _ => by
+    simp [ignoreObservation, fairPrior_apply]
+  exact ⟨chainRuleBound_of_ne_zero _ _ _ hfull hfull, ignoreObservation_loss_pos⟩
 
 end
 

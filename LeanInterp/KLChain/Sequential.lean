@@ -7,17 +7,20 @@ import Mathlib.Probability.ProbabilityMassFunction.Monad
 A text, a run of a swarm, or any process that emits one symbol at a time from a finite alphabet
 `α` is a law on sequences `Fin T → α`. It is built step by step from **kernels**: at time `t`,
 given the prefix `x : Fin t → α` of the symbols so far, the next symbol has law `K t x`. The
-kernel at time `0` sees the empty prefix, so it is the law of the first symbol. The law of the
+kernel at time `0` takes the empty prefix, so it is the law of the first symbol. The law of the
 first `T` symbols multiplies the kernels along the sequence:
 
 `P(x₀, …, x_{T-1}) = K₀(x₀) K₁(x₁ | x₀) ⋯ K_{T-1}(x_{T-1} | x₀ … x_{T-2})`.
 
-This is the finite prefix tree of the repository: the nodes at depth `t` are the prefixes of
-length `t`. Two such laws `P` and `Q` differ only through their kernels. The **chain rule** says
-that their KL divergence is the expected sum of the divergences of the kernels, each taken at
-the prefix the first law produced:
+The prefixes of length `t` are the nodes at depth `t` of a finite tree, the prefix tree.
 
-`D(P ‖ Q) = ∑_{t < T} E_{x ∼ P} [ D(P_t(· | x₀ … x_{t-1}) ‖ Q_t(· | x₀ … x_{t-1})) ]`.
+**Notation.** In Lean, `P` and `Q` are kernel families: `P t x` is the kernel at time `t` and
+prefix `x`, written `P_t(· | x)` below. The law of the first `T` symbols that `P` builds is
+`seqLaw P T`, written `P_T`. The **chain rule** says that the KL divergence between two such laws
+is the expected sum of the divergences of the kernels, each taken at the prefix drawn from the
+first law:
+
+`D(P_T ‖ Q_T) = ∑_{t < T} E_{x ∼ P_T} [ D(P_t(· | x₀ … x_{t-1}) ‖ Q_t(· | x₀ … x_{t-1})) ]`.
 
 We need `Q` to put weight wherever `P` does at every step (absolute continuity), because
 `klDiv` uses the convention `ln (p / 0) = 0`. Full support of `Q`'s kernels is enough.
@@ -123,8 +126,9 @@ omit [Fintype α] in
 theorem prefixOf_self {T : ℕ} (x : Fin T → α) : prefixOf T le_rfl x = x :=
   rfl
 
-/-- **The prefix of a `P`-sequence has law `seqLaw P t`.** If every kernel has mass `1`, then for
-`t ≤ T` and any `f`, `∑_x P_T(x) f(x₀ … x_{t-1}) = ∑_y P_t(y) f(y)`. -/
+/-- **The prefix of a sequence drawn from `seqLaw K T` has law `seqLaw K t`.** If every kernel has
+mass `1`, then for `t ≤ T` and any `f`, `∑_x K_T(x) f(x₀ … x_{t-1}) = ∑_y K_t(y) f(y)`, where
+`K_T` is the law `seqLaw K T`. -/
 theorem sum_seqLaw_mul_prefix {K : (t : ℕ) → (Fin t → α) → α → ℝ}
     (hK : ∀ t x, ∑ a, K t x a = 1) (t : ℕ) (f : (Fin t → α) → ℝ) :
     ∀ T (h : t ≤ T), ∑ x, seqLaw K T x * f (prefixOf t h x) = ∑ y, seqLaw K t y * f y
@@ -164,13 +168,14 @@ theorem klDiv_seqLaw {P Q : (t : ℕ) → (Fin t → α) → α → ℝ} (hP : �
 
 /-- **The chain rule with expectations over whole sequences**:
 `D(P_T ‖ Q_T) = ∑_{t < T} E_{x ∼ P_T} [ D(P_t(· | x₀ … x_{t-1}) ‖ Q_t(· | x₀ … x_{t-1})) ]`.
-It combines `klDiv_seqLaw` with the law of prefixes, `sum_seqLaw_mul_prefix`. -/
+It combines `klDiv_seqLaw` with the law of prefixes, `sum_seqLaw_mul_prefix`. The sum runs over
+`(range T).attach` only to carry the proof of `t < T` that cutting the prefix needs. -/
 theorem klDiv_seqLaw_eq_sum_expect {P Q : (t : ℕ) → (Fin t → α) → α → ℝ}
     (hP : ∀ t x, ∑ a, P t x a = 1) (hPQ : ∀ t x, AbsCont (P t x) (Q t x)) (T : ℕ) :
     klDiv (seqLaw P T) (seqLaw Q T) =
       ∑ t ∈ (range T).attach, ∑ x : Fin T → α, seqLaw P T x *
-        klDiv (P t (prefixOf t (mem_range.1 t.2).le x)) (Q t (prefixOf t (mem_range.1 t.2).le x))
-    := by
+        klDiv (P t (prefixOf t (mem_range.1 t.property).le x))
+          (Q t (prefixOf t (mem_range.1 t.property).le x)) := by
   rw [klDiv_seqLaw hP hPQ T, ← sum_attach]
   refine sum_congr rfl fun t _ => ?_
   exact (sum_seqLaw_mul_prefix hP t (fun y => klDiv (P t y) (Q t y)) T _).symm
@@ -215,8 +220,9 @@ theorem seqPMF_toReal (K : (t : ℕ) → (Fin t → α) → PMF α) :
 omit [Fintype α] in
 /-- **Seeing a law of sequences through a symbolwise map.** Map every symbol by `φ`. If each
 kernel, seen through `φ`, depends only on the image of the prefix (`(K t x).map φ = K' t (φ ∘ x)`),
-then the image of the law is the law built from the kernels `K'`. This is how a part of a process
-that the rest cannot influence keeps its law. -/
+then the image of the law is the law built from the kernels `K'`.
+`SwarmCollusion.Config.map_runDist_withPolicy_others` uses it to show that a shielded agent
+cannot change the law of the other agents' samples. -/
 theorem seqPMF_map {β : Type*} (φ : α → β) {K : (t : ℕ) → (Fin t → α) → PMF α}
     {K' : (t : ℕ) → (Fin t → β) → PMF β} (h : ∀ t x, (K t x).map φ = K' t (φ ∘ x)) :
     ∀ T, (seqPMF K T).map (fun x => φ ∘ x) = seqPMF K' T
@@ -246,13 +252,15 @@ private theorem pointMass_facts (c : Fin 2) :
 /-- **The hypotheses of the chain rule hold in a case where the divergence is positive.** Two
 symbols on `Fin 2`. Under `P` the first symbol is `(1/4, 3/4)` and the second copies it; under
 `Q` every symbol is a fair coin. Every kernel of `P` has mass `1`, every kernel of `Q` has full
-support, and the second step contributes `ln 2`. -/
+support, the second step contributes `ln 2`, and so, by the chain rule, the divergence between the
+two laws of pairs is at least `ln 2`. -/
 theorem seqLaw_chainRule_nondegenerate :
     let P : (t : ℕ) → (Fin t → Fin 2) → Fin 2 → ℝ := fun t x a =>
       if h : t = 0 then ![1/4, 3/4] a else if x ⟨0, by omega⟩ = a then 1 else 0
     let Q : (t : ℕ) → (Fin t → Fin 2) → Fin 2 → ℝ := fun _ _ _ => 1/2
     (∀ t x, ∑ a, P t x a = 1) ∧ (∀ t x, AbsCont (P t x) (Q t x)) ∧
-      ∑ x : Fin 1 → Fin 2, seqLaw P 1 x * klDiv (P 1 x) (Q 1 x) = Real.log 2 := by
+      ∑ x : Fin 1 → Fin 2, seqLaw P 1 x * klDiv (P 1 x) (Q 1 x) = Real.log 2 ∧
+      Real.log 2 ≤ klDiv (seqLaw P 2) (seqLaw Q 2) := by
   intro P Q
   have mass : ∀ t x, ∑ a, P t x a = 1 := fun t x => by
     by_cases h : t = 0
@@ -260,10 +268,23 @@ theorem seqLaw_chainRule_nondegenerate :
       norm_num
     · simp only [P, h, dite_false]
       exact (pointMass_facts _).1
+  have dominated : ∀ t x, AbsCont (P t x) (Q t x) :=
+    fun t x => absCont_of_ne_zero fun a => by norm_num [Q]
   have each : ∀ x : Fin 1 → Fin 2, klDiv (P 1 x) (Q 1 x) = Real.log 2 := fun x =>
     (pointMass_facts _).2
-  refine ⟨mass, fun t x => absCont_of_ne_zero fun a => by norm_num [Q], ?_⟩
-  simp only [each, ← sum_mul]
-  rw [sum_seqLaw mass 1, one_mul]
+  have second : ∑ x : Fin 1 → Fin 2, seqLaw P 1 x * klDiv (P 1 x) (Q 1 x) = Real.log 2 := by
+    simp only [each, ← sum_mul]
+    rw [sum_seqLaw mass 1, one_mul]
+  have first : 0 ≤ ∑ x : Fin 0 → Fin 2, seqLaw P 0 x * klDiv (P 0 x) (Q 0 x) := by
+    refine sum_nonneg fun x _ => mul_nonneg zero_le_one (klDiv_nonneg (fun a => ?_)
+      (fun a => by norm_num [Q]) ((mass 0 x).trans ?_))
+    · have start : P 0 x a = ![1/4, 3/4] a := dite_eq_left rfl
+      rw [start]
+      fin_cases a <;> norm_num
+    · simp only [Q, Fin.sum_univ_two]
+      norm_num
+  refine ⟨mass, dominated, second, ?_⟩
+  rw [klDiv_seqLaw mass dominated 2, sum_range_succ, sum_range_one, second]
+  linarith
 
 end LeanInterp.KLChain

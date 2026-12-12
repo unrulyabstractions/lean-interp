@@ -35,6 +35,7 @@ true value is `∞`. Every result here therefore assumes **absolute continuity**
 |---|---|---|---|
 | `ChainRuleBound`: `L(c ≫ d, π, b₂ ≫ b₁) ≤ L(d, c∘π, b₂) + L(c, π, b₁)` | `BayesianLenses.trueTriple`, `BayesianLenses.approxTriple`, `BayesianLenses.klDiv_triple`, `BayesianLenses.chainRuleBound_of_ne_zero` | `BayesianLenses/ChainRule.lean` | proved for `b₁`, `b₂` of full support |
 | `ChainRuleBound` fails without full support (identity channels, fair prior, `b₁` = flip, `b₂` = noisy: `ln 4 > ln (4/3) + 0`) | `BayesianLenses.not_chainRuleBound_flip` | `BayesianLenses/ChainRule.lean` | counterexample |
+| Sanity: the full-support hypotheses hold with a positive loss (`noisy ≫ noisy`, inversions that ignore the observation) | `BayesianLenses.chainRuleBound_ignoreObservation` | `BayesianLenses/ChainRule.lean` | sanity check |
 | L12: `D(P_c ‖ P_0) = K_I`, so `|H(c) − H(placebo)| ≤ √(K_I/2)`, and `≤ √(Tκ/2)` with a per-turn cost `κ`; a shielded influencer has effect `0` | see `SwarmCollusion/STATUS.md`, target L12 | `SwarmCollusion/InfluenceBudget.lean` | proved |
 
 ## Verification

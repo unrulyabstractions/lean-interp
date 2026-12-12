@@ -330,8 +330,8 @@ of a run of the corruptor configuration, of the KL divergence between the two tu
 
 | Claim | Lean names | Status |
 |---|---|---|
-| A run is a law of sequences built from step kernels | `Config.stepKernel`, `Config.profileDist_eq_seqPMF`, `Config.stepKernel_withPolicy`, `Config.replay_withPolicy` | proved |
-| Changing one factor of a product law costs that factor only; the others' marginal is the product of the others | `others`, `productPMF_splitAt`, `productPMF_map_others`, `productPMF_toReal`, `klDiv_productPMF_update`, `Config.productPMF_update_absCont` | proved (`μ ≪ ν` for the changed factor; no hypothesis on the others) |
+| A run is a law of sequences built from step kernels | `Config.stepKernel`, `Config.profileDist_eq_seqPMF`, `Config.profileDist_toReal_eq_seqLaw`, `Config.stepKernel_withPolicy`, `Config.absCont_stepKernel_withPolicy`, `Config.replay_withPolicy` | proved |
+| Changing one factor of a product law costs that factor only; the others' marginal is the product of the others | `others`, `productPMF_splitAt`, `productPMF_map_others`, `productPMF_toReal`, `klDiv_productPMF_update`, `productPMF_update_absCont` | proved (`μ ≪ ν` for the changed factor; no hypothesis on the others) |
 | `D(P_c ‖ P_0) = K_I`: the worker factors cancel | `Config.influenceBudget`, `Config.klDiv_runDist_withPolicy` | proved (placebo turn law of full support at every history) |
 | `|E_c f − E_0 f| ≤ √(K_I/2)` for every `[0,1]` statistic, and `|H(c) − H(placebo)| ≤ √(K_I/2)` | `Config.runDist_isProbabilityVector`, `Config.abs_expectation_withPolicy_sub_le`, `Config.hackRate_withPolicy_sub_le` | proved (same hypothesis) |
 | With a per-turn cost `κ`: `K_I ≤ T κ` and `|ΔH| ≤ √(T κ/2)`, independent of the number of workers | `Config.influenceBudget_le`, `Config.hackRate_withPolicy_sub_le_of_turn` | proved |

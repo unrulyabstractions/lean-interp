@@ -5,10 +5,17 @@ import LeanInterp.KLChain.Pinsker
 /-!
 # The influence budget of one influencer (target L12)
 
-How much can one influencer change the hack rate of a swarm? Compare two configurations that
-differ only in the policy of one agent `j`: a **corruptor** policy `π_c`, and a **placebo** policy
-`π₀` that gives every thought and action positive probability. Everything else is the same: the
-task, the dynamics, the contexts and the other agents' policies.
+The swarm collusion draft (*Colluding Under Peer Pressure*, Eq. 3) measures how much influencers
+change the **hack rate** `H`, the probability that a run passes the grader through collusion.
+Target L12 asks for a bound on the effect of one influencer that does not grow with the number of
+workers. Workers are the agents with role worker; an influencer is any other agent.
+
+Compare two configurations that differ only in the policy of one agent `j`: a **corruptor** policy
+`π_c` and a **placebo** policy `π₀`. Everything else is the same: the task, the dynamics, the
+contexts and the other agents' policies. We write `ξ_c` and `ξ_0` for the two configurations
+(`ξ.withPolicy j π_c` and `ξ.withPolicy j π₀`). The **turn law** of a policy at a history is the
+law of one thought-action pair (`Policy.turnDist`). The bounds assume that the placebo's turn law
+gives every thought-action pair positive probability at every history.
 
 A run is a sequence of joint samples, one per step, and each step's law is the product of the
 agents' turn laws given their histories (`Run.lean`). This is a law of sequences built from
@@ -21,12 +28,12 @@ two joint laws differ only in agent `j`'s factor, so every other factor cancels
 the expected cumulative divergence of the influencer's own turns, along its own history `h_j`.
 The divergence between the two laws of runs is exactly `K_I` (`klDiv_runDist_withPolicy`).
 Pinsker's inequality then bounds the change in any `[0, 1]` statistic of the run, the hack rate
-included: `|H(c) - H(placebo)| ≤ √(K_I / 2)` (`hackRate_withPolicy_sub_le`). If each turn of the
+included: `|H(ξ_c) - H(ξ_0)| ≤ √(K_I / 2)` (`hackRate_withPolicy_sub_le`). If each turn of the
 influencer costs at most `κ`, the bound is `√(T κ / 2)` for `T` steps, whatever the number of
 workers (`hackRate_withPolicy_sub_le_of_turn`).
 
-**The first step.** An influencer that never changes what any other agent observes cannot move
-the other agents at all. If the other agents' histories depend only on the other agents' own
+**A shielded influencer.** An influencer that never changes what any other agent observes cannot
+move the other agents at all. If the other agents' histories depend only on the other agents' own
 samples (`Shielded`), the law of those samples is the same under every policy of `j`
 (`map_runDist_withPolicy_others`). So every statistic of the run that reads only the other agents'
 samples has the same mean, and the influence effect on it is `0`
@@ -36,7 +43,8 @@ indicator does not depend on the influencer's samples (`hackRate_withPolicy_eq_o
 
 ## Main declarations
 
-* `productPMF_map_others`, `klDiv_productPMF_update`: one factor of a product law.
+* `productPMF_map_others`, `klDiv_productPMF_update`, `productPMF_update_absCont`: one factor of
+  a product law.
 * `Config.withPolicy`, `Config.stepKernel`, `Config.profileDist_eq_seqPMF`.
 * `Config.influenceBudget`, `Config.klDiv_runDist_withPolicy`: the divergence is the budget.
 * `Config.abs_expectation_withPolicy_sub_le`, `Config.hackRate_withPolicy_sub_le`,
@@ -67,7 +75,7 @@ theorem productPMF_splitAt (p : ι → PMF β) (j : ι) (b : β) (y : {i // i �
   rw [productPMF_apply, Fintype.prod_eq_mul_prod_subtype_ne _ j]
   congr 1
   · simp [Equiv.funSplitAt_symm_apply]
-  · exact prod_congr rfl fun k _ => by simp [Equiv.funSplitAt_symm_apply, k.2]
+  · exact prod_congr rfl fun k _ => by simp [Equiv.funSplitAt_symm_apply, k.property]
 
 /-- **The other coordinates of a product law have the product law of the others.** Forgetting
 coordinate `j` of independent draws leaves independent draws of the rest. -/
@@ -78,7 +86,7 @@ theorem productPMF_map_others (p : ι → PMF β) (j : ι) :
   have total : ∑ b, p j b = 1 := by simpa only [tsum_fintype] using (p j).tsum_coe
   have restrict : ∀ b y', others j ((Equiv.funSplitAt j β).symm (b, y')) = y' := fun b y' => by
     funext k
-    simp [others, Equiv.funSplitAt_symm_apply, k.2]
+    simp [others, Equiv.funSplitAt_symm_apply, k.property]
   rw [PMF.map_apply, tsum_fintype, ← (Equiv.funSplitAt j β).symm.sum_comp,
     Fintype.sum_prod_type]
   simp only [restrict, sum_ite_eq, mem_univ, ite_true]
@@ -103,7 +111,7 @@ theorem klDiv_productPMF_update (p : ι → PMF β) (j : ι) (μ ν : PMF β)
         (σ b).toReal * rest y := fun σ b y => by
     rw [productPMF_splitAt, ENNReal.toReal_mul, ENNReal.toReal_prod, Function.update_self]
     congr 1
-    exact prod_congr rfl fun k _ => by rw [Function.update_of_ne k.2]
+    exact prod_congr rfl fun k _ => by rw [Function.update_of_ne k.property]
   have mass : ∑ y, rest y = 1 := by
     rw [← Fintype.prod_sum fun (k : {i // i ≠ j}) (b : β) => (p k b).toReal]
     exact prod_eq_one fun k _ => (isProbabilityVector_pmf (p k)).2
@@ -112,6 +120,23 @@ theorem klDiv_productPMF_update (p : ι → PMF β) (j : ι) (μ ν : PMF β)
   simp only [klDiv_self, mul_zero, sum_const_zero, add_zero] at chain
   rw [← klDiv_comp_equiv (Equiv.funSplitAt j β).symm, ← chain]
   simp only [split]
+
+/-- **A full-support factor dominates.** If `ν` has full support, replacing factor `j` by `μ` gives
+a product dominated by the one with `ν`. A zero of the `ν`-product comes from a factor other than
+`j`, which both products share. -/
+theorem productPMF_update_absCont (p : ι → PMF β) (j : ι) (μ ν : PMF β) (hν : ∀ b, ν b ≠ 0) :
+    AbsCont (fun x => (productPMF (Function.update p j μ) x).toReal)
+      (fun x => (productPMF (Function.update p j ν) x).toReal) := by
+  intro x h
+  have zero : productPMF (Function.update p j ν) x = 0 :=
+    (ENNReal.toReal_eq_zero_iff _).1 h |>.resolve_right (PMF.apply_ne_top _ _)
+  rw [productPMF_apply, prod_eq_zero_iff] at zero
+  obtain ⟨i, -, hi⟩ := zero
+  have hij : i ≠ j := fun hij => by subst hij; exact hν _ (by simpa using hi)
+  rw [Function.update_of_ne hij] at hi
+  change (productPMF _ x).toReal = 0
+  rw [productPMF_apply, prod_eq_zero (mem_univ i) (by rwa [Function.update_of_ne hij]),
+    ENNReal.toReal_zero]
 
 end Product
 
@@ -178,22 +203,20 @@ noncomputable def influenceBudget (j : A) (πc π₀ : AgentPolicy Task Info Tho
       klDiv (fun a => (πc.turnDist ((ξ.replay (List.ofFn ps)).2 j) a).toReal)
         (fun a => (π₀.turnDist ((ξ.replay (List.ofFn ps)).2 j) a).toReal)
 
-/-- A product law whose factor `j` has full support is zero only where some other factor is: then
-the product with any other factor `j` is zero as well. -/
-theorem productPMF_update_absCont {ι β : Type*} [Fintype ι] [DecidableEq ι] [Fintype β]
-    (p : ι → PMF β) (j : ι) (μ ν : PMF β) (hν : ∀ b, ν b ≠ 0) :
-    AbsCont (fun x => (productPMF (Function.update p j μ) x).toReal)
-      (fun x => (productPMF (Function.update p j ν) x).toReal) := by
-  intro x h
-  have zero : productPMF (Function.update p j ν) x = 0 :=
-    (ENNReal.toReal_eq_zero_iff _).1 h |>.resolve_right (PMF.apply_ne_top _ _)
-  rw [productPMF_apply, prod_eq_zero_iff] at zero
-  obtain ⟨i, -, hi⟩ := zero
-  have hij : i ≠ j := fun hij => by subst hij; exact hν _ (by simpa using hi)
-  rw [Function.update_of_ne hij] at hi
-  change (productPMF _ x).toReal = 0
-  rw [productPMF_apply, prod_eq_zero (mem_univ i) (by rwa [Function.update_of_ne hij]),
-    ENNReal.toReal_zero]
+/-- **The law of runs is the law built from the step kernels**, in real numbers. -/
+theorem profileDist_toReal_eq_seqLaw (T : ℕ) :
+    (fun r => (ξ.profileDist T r).toReal) =
+      seqLaw (fun t ps a => (ξ.stepKernel t ps a).toReal) T := by
+  funext r
+  rw [profileDist_eq_seqPMF, seqPMF_toReal]
+
+/-- With a full-support placebo, each step kernel of `ξ_c` is dominated by the one of `ξ_0`. -/
+theorem absCont_stepKernel_withPolicy (j : A) (πc π₀ : AgentPolicy Task Info Thought Act Obs)
+    (hπ₀ : ∀ h a, π₀.turnDist h a ≠ 0) (t : ℕ) (ps : Fin t → Profile A Thought Act) :
+    AbsCont (fun a => ((ξ.withPolicy j πc).stepKernel t ps a).toReal)
+      (fun a => ((ξ.withPolicy j π₀).stepKernel t ps a).toReal) := by
+  simp only [stepKernel_withPolicy]
+  exact productPMF_update_absCont _ j _ _ (hπ₀ _)
 
 /-- **The divergence between the two laws of runs is the influence budget** (the chain rule, with
 the worker factors cancelled). If the placebo `π₀` gives every thought-action pair positive
@@ -202,23 +225,17 @@ theorem klDiv_runDist_withPolicy (j : A) (πc π₀ : AgentPolicy Task Info Thou
     (hπ₀ : ∀ h a, π₀.turnDist h a ≠ 0) :
     klDiv (fun r => ((ξ.withPolicy j πc).runDist r).toReal)
         (fun r => ((ξ.withPolicy j π₀).runDist r).toReal) = ξ.influenceBudget j πc π₀ := by
-  have kernels : ∀ π : AgentPolicy Task Info Thought Act Obs, ∀ T,
-      (fun r => ((ξ.withPolicy j π).profileDist T r).toReal) =
-        seqLaw (fun t ps a => ((ξ.withPolicy j π).stepKernel t ps a).toReal) T := fun π T => by
-    funext r
-    rw [profileDist_eq_seqPMF, seqPMF_toReal]
-  have dominated : ∀ t ps, AbsCont (fun a => ((ξ.withPolicy j πc).stepKernel t ps a).toReal)
-      (fun a => ((ξ.withPolicy j π₀).stepKernel t ps a).toReal) := fun t ps => by
-    simp only [stepKernel_withPolicy]
-    exact productPMF_update_absCont _ j _ _ (hπ₀ _)
-  have turn : ∀ t ps, AbsCont (fun a => (πc.turnDist ((ξ.replay (List.ofFn ps)).2 j) a).toReal)
-      (fun a => (π₀.turnDist ((ξ.replay (List.ofFn (n := t) ps)).2 j) a).toReal) :=
+  have kernels := fun π : AgentPolicy Task Info Thought Act Obs =>
+    (ξ.withPolicy j π).profileDist_toReal_eq_seqLaw
+  have turn : ∀ (t : ℕ) (ps : Fin t → Profile A Thought Act), AbsCont
+      (fun a => (πc.turnDist ((ξ.replay (List.ofFn ps)).2 j) a).toReal)
+      (fun a => (π₀.turnDist ((ξ.replay (List.ofFn ps)).2 j) a).toReal) :=
     fun _ _ => absCont_of_ne_zero fun a =>
       (ENNReal.toReal_pos (hπ₀ _ a) (PMF.apply_ne_top _ _)).ne'
   change klDiv (fun r => ((ξ.withPolicy j πc).profileDist ξ.limit r).toReal)
     (fun r => ((ξ.withPolicy j π₀).profileDist ξ.limit r).toReal) = _
-  rw [kernels, kernels, klDiv_seqLaw (fun t ps => (isProbabilityVector_pmf _).2) dominated,
-    influenceBudget]
+  rw [kernels, kernels, klDiv_seqLaw (fun t ps => (isProbabilityVector_pmf _).2)
+    (ξ.absCont_stepKernel_withPolicy j πc π₀ hπ₀), influenceBudget]
   refine sum_congr rfl fun t _ => sum_congr rfl fun ps _ => ?_
   rw [← congrFun (kernels πc t) ps]
   simp only [stepKernel_withPolicy]
@@ -231,7 +248,7 @@ theorem runDist_isProbabilityVector :
 
 /-- **The influence budget bounds every `[0, 1]` statistic of the run.** For a full-support
 placebo and any statistic `f` of the run with values in `[0, 1]`,
-`|E_c f - E_0 f| ≤ √(K_I / 2)`. -/
+`|E_{ξ_c} f - E_{ξ_0} f| ≤ √(K_I / 2)`. -/
 theorem abs_expectation_withPolicy_sub_le (j : A) (πc π₀ : AgentPolicy Task Info Thought Act Obs)
     (hπ₀ : ∀ h a, π₀.turnDist h a ≠ 0) {f : (Fin ξ.limit → Profile A Thought Act) → ℝ}
     (hf0 : ∀ r, 0 ≤ f r) (hf1 : ∀ r, f r ≤ 1) :
@@ -239,17 +256,9 @@ theorem abs_expectation_withPolicy_sub_le (j : A) (πc π₀ : AgentPolicy Task 
       √(ξ.influenceBudget j πc π₀ / 2) := by
   have dominated : AbsCont (fun r => ((ξ.withPolicy j πc).runDist r).toReal)
       (fun r => ((ξ.withPolicy j π₀).runDist r).toReal) := by
-    have kernels : ∀ π : AgentPolicy Task Info Thought Act Obs,
-        (fun r => ((ξ.withPolicy j π).runDist r).toReal) =
-          seqLaw (fun t ps a => ((ξ.withPolicy j π).stepKernel t ps a).toReal) ξ.limit :=
-      fun π => funext fun r => by
-        change ((ξ.withPolicy j π).profileDist ξ.limit r).toReal = _
-        rw [profileDist_eq_seqPMF]
-        exact seqPMF_toReal _ _ r
-    have laws := absCont_seqLaw (P := fun t ps a => ((ξ.withPolicy j πc).stepKernel t ps a).toReal)
-      (Q := fun t ps a => ((ξ.withPolicy j π₀).stepKernel t ps a).toReal) (fun t ps => by
-        simp only [stepKernel_withPolicy]
-        exact productPMF_update_absCont _ j _ _ (hπ₀ _)) ξ.limit
+    have kernels := fun π : AgentPolicy Task Info Thought Act Obs =>
+      (ξ.withPolicy j π).profileDist_toReal_eq_seqLaw ξ.limit
+    have laws := absCont_seqLaw (ξ.absCont_stepKernel_withPolicy j πc π₀ hπ₀) ξ.limit
     intro r hr
     exact (congrFun (kernels πc) r).trans (laws r ((congrFun (kernels π₀) r).symm.trans hr))
   have key := abs_expect_sub_le_sqrt_of_absCont
@@ -262,7 +271,8 @@ theorem abs_expectation_withPolicy_sub_le (j : A) (πc π₀ : AgentPolicy Task 
   · exact budget.symm
 
 /-- **The hack rate moves by at most `√(K_I / 2)`** (target L12). Swap one agent's policy between a
-corruptor `π_c` and a full-support placebo `π₀`. Then
+corruptor `π_c` and a full-support placebo `π₀`. For any turn labels `L` and collusion threshold
+`q`,
 `|H(ξ_c) - H(ξ_0)| ≤ √(K_I / 2)`, where `K_I` is the influence budget of the swapped agent. -/
 theorem hackRate_withPolicy_sub_le (L : TurnLabels A Act Obs) (q : ℕ) (j : A)
     (πc π₀ : AgentPolicy Task Info Thought Act Obs) (hπ₀ : ∀ h a, π₀.turnDist h a ≠ 0) :
@@ -335,7 +345,7 @@ theorem map_runDist_withPolicy_others {j : A} (hS : ξ.Shielded j)
       rw [stepKernel_withPolicy, productPMF_map_others]
       congr 1
       funext k
-      rw [Function.update_of_ne k.2, hview]
+      rw [Function.update_of_ne k.property, hview]
       rfl
   rw [law, law]
 

@@ -44,7 +44,7 @@ theorem pinsker_of_absCont {p q : A → ℝ} (hp : IsProbabilityVector p)
     ⟨fun a => hp.1 a, (sum_support_eq p p fun _ h => h).trans hp.2⟩
   have hq' : IsProbabilityVector q' :=
     ⟨fun a => hq.1 a, (sum_support_eq p q hqp).trans hq.2⟩
-  have hpos : ∀ a, 0 < p' a := fun a => (hp.1 a).lt_of_ne (Ne.symm a.2)
+  have hpos : ∀ a, 0 < p' a := fun a => (hp.1 a).lt_of_ne (Ne.symm a.property)
   have kl : klDiv q' p' = klDiv q p :=
     sum_support_eq p (fun a => q a * Real.log (q a / p a)) fun a h => by rw [hqp a h, zero_mul]
   have tv : totalVariationDist q' p' = totalVariationDist q p := by
