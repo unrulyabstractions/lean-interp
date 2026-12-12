@@ -310,6 +310,81 @@ The reference $q=(1/2,1/2,0)$ lacks full support, and $p=(1/4,3/4,0)$ vanishes w
 The corollary applies to this pair and the earlier statement does not.
 \lean{DifferentialTreatment.klDiv_iidLaw_of_absCont_nondegenerate}
 
+\section{Connections}\label{sec:klc-bridges}
+
+\leanfiles{Bridges/KLChainDifferentialTreatment.lean, KLChainModelCollapse.lean, KLChainRLForLLM.lean}
+
+\providecommand{\piref}{\pi_{\mathrm{ref}}}          % reference model
+
+Audit transcripts, generations of recursive training and responses written token by token are all laws of sequences.
+We apply the chain rule to each of them.
+
+\paragraph{Adaptive audits.}
+\Cref{ch:differential-treatment} bounds what an auditor learns from independent replies.
+A real audit is a conversation.
+The auditor picks each prompt from the replies so far, and the model may remember them.
+We take one turn to be a prompt drawn by the auditor and a reply drawn by the model, both given the transcript.
+The chain rule replaces the additivity of KL divergence over independent replies.
+The auditor's own draws add nothing, because both groups face the same auditor.
+
+\begin{theorem}[Adaptive audits]
+Suppose that after every transcript the group's and the rest's turn laws are at KL divergence at most $\kappa$.
+If a test of $T$-turn transcripts has false positive rate at most $\alpha\le 1/2$ and power at least $1-\alpha$, then $2(1-2\alpha)^2\le T\kappa$.
+If every reply law is $\varepsilon$-covert and the rest's is positive, then $2(1-2\alpha)^2\le T(e^{\varepsilon}-1)^2$ for every strategy of the auditor.
+\lean{Bridges.KLChainDifferentialTreatment.CanDetectTranscript.lower}
+\lean{Bridges.KLChainDifferentialTreatment.adaptiveAudit_lower_eps}
+\lean{DifferentialTreatment.IsEpsCDT.adaptiveAudit_lower}
+\end{theorem}
+
+Kernels that ignore the transcript give back detection from independent replies.
+\lean{Bridges.KLChainDifferentialTreatment.canDetectTranscript_const_iff}
+We therefore posit that adaptivity and memory add no evidence beyond the per-turn bound.
+
+\paragraph{Recursive training.}
+\Cref{ch:model-collapse} fits each generation to $m$ samples of the last one.
+We compare this stream of datasets with fresh data, where every dataset is drawn from the original model $p_0$.
+Both streams are laws of sequences of datasets.
+Write $p_t$ for the model of generation $t$, $H$ for Shannon entropy and $\mathrm{GS}$ for the Gini-Simpson index.
+
+\begin{theorem}[Drift from fresh data]
+Let $p_0$ be a law on $n$ states with full support, and $m\ge 1$.
+Over $T$ generations, the divergence of recursive training from fresh data is $m\sum_{t<T}\E[\KL{p_t}{p_0}]$, and $\E[\KL{p_t}{p_0}]=H(p_0)-\E[H(p_t)]$.
+For $m\ge 2$, the divergence over $T+1$ generations lies between $m\bigl(T\,H(p_0)-\tfrac{m^2}{2}\ln n\,\mathrm{GS}(p_0)\bigr)$ and $m\,T\,H(p_0)$.
+\lean{Bridges.KLChainModelCollapse.klDiv_selfLaw_freshLaw}
+\lean{Bridges.KLChainModelCollapse.retrainExpect_klDiv_eq}
+\lean{Bridges.KLChainModelCollapse.klDiv_selfLaw_freshLaw_bounds}
+\end{theorem}
+
+Each share is a martingale, so the term $-\sum_i p_t(i)\ln p_0(i)$ of $\KL{p_t}{p_0}$ averages to $H(p_0)$.
+The chain fixes at a geometric rate, and a fixed model has entropy $0$.
+For the fair coin with $m=2$ the lower bound is positive from the third generation on.
+\lean{Bridges.KLChainModelCollapse.selfLaw_freshLaw_nondegenerate}
+We therefore conclude that recursive training leaves fresh data at $m\,H(p_0)$ nats per generation.
+
+\paragraph{Token-level RLHF.}
+\Cref{ch:rl-for-llm} maximizes $\E_\pi[r]-\beta\,\KL{\pi}{\piref}$ over laws of whole responses.
+A language model writes a response one token at a time.
+Write $U_t(x)$ for the reference probability of the responses that begin with $x$, each weighted by $e^{r/\beta}$.
+The \textbf{soft value} of the prefix $x$ is $V_t(x)=\beta\ln\bigl(U_t(x)/\piref(x)\bigr)$.
+
+\begin{theorem}[The Gibbs law token by token]
+Let the reference kernels be positive probability vectors and $\beta>0$.
+The penalty splits over tokens as $\sum_{t<T}\E_{\pi}\bigl[\KL{\pi_t(\cdot\given x)}{\pi_{\mathrm{ref},t}(\cdot\given x)}\bigr]$.
+The kernels $\pi^*_t(a\given x)=\pi_{\mathrm{ref},t}(a\given x)\,e^{(V_{t+1}(xa)-V_t(x))/\beta}$ build the Gibbs law.
+The soft value of a whole response is its reward, and $e^{V_t(x)/\beta}=\sum_a\pi_{\mathrm{ref},t}(a\given x)\,e^{V_{t+1}(xa)/\beta}$.
+No next-token policy scores above these kernels.
+\lean{Bridges.KLChainRLForLLM.klRegularizedObjective_seqLaw}
+\lean{Bridges.KLChainRLForLLM.seqLaw_gibbsKernel}
+\lean{Bridges.KLChainRLForLLM.gibbsKernel_eq_softValue}
+\lean{Bridges.KLChainRLForLLM.exp_softValue_bellman}
+\lean{Bridges.KLChainRLForLLM.gibbsKernel_optimal}
+\end{theorem}
+
+The kernels are ratios $U_{t+1}(xa)/U_t(x)$ of prefix weights, and their product telescopes.
+A reward that is not constant moves some next-token law.
+\lean{Bridges.KLChainRLForLLM.gibbsKernel_ne_ref}
+We therefore posit that a token-level policy can reach the optimum over whole responses.
+
 \section{Hypotheses we added}\label{sec:klc-hyp}
 
 Every divergence here assumes absolute continuity, because the shared formula gives an impossible outcome a finite cost.
@@ -321,3 +396,6 @@ The budget depends on the swarm through the corruptor's law of runs.
 It is free of the number of workers once each turn of the influencer has a cost bound.
 The hack indicator reads every turn, the influencer's included.
 A shielded influencer therefore leaves the hack rate unchanged only when hacking does not depend on its own samples.
+For the adaptive audit bound in $\varepsilon$, we assume that the rest's reply laws are positive.
+For the drift from fresh data, we assume that the original model has full support.
+For the token-level Gibbs kernels, we assume positive reference kernels, as for the Gibbs principle.
