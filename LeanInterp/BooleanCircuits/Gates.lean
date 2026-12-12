@@ -26,25 +26,28 @@ We write a gate by its values `t₀₀ t₀₁ t₁₀ t₁₁` on the inputs `0
 | `1110` | `¬(x₀ ∧ x₁)` | 1 | yes |
 | `1111` | constant `1` | 0 | yes (one mask) |
 
-Every entry follows from the general results of `MinimalWidth.lean` once `widthBound` is computed
-on each truth table (`widthBound_gateOf`, `gate_table`). The identifiability column holds for every
-monotone activation.
+Every entry follows from the general results of `MinimalWidth.lean` once `widthBound g`, the least
+width `w*(g)`, is computed on each truth table (`widthBound_gateOf`, `gate_table`). We write
+`perfectWidths σ g` for the set of widths at which some network with activation `σ` computes `g`.
+The identifiability column holds for every monotone activation.
 
-**Symmetries.** Three operations on gates keep the least width. Swapping the two inputs and
+**Symmetries.** Three operations on gates keep the least width. `swapBits` and `flipBit` act on
+inputs; `OneLayerNet.swapInputs` and `OneLayerNet.flipInput` are the matching changes of a
+network. Swapping the two inputs and
 negating one input are exact symmetries of networks: a matching change of weights turns every
 perfect mask for `g` into a perfect mask for the transformed gate, mask by mask
 (`perfect_swapInputs_iff`, `perfect_flipInput_iff`). So they also keep node identifiability.
 Negating the output is not exact, because the threshold is strict: negating a logit equal to `0`
 leaves the bit `0`. A network and its negation are both perfect, for `g` and for `¬g`, exactly when
-the logit vector lies in the open orthant of `g` (`perfect_and_perfect_negOut_iff`).
+the logit vector lies in the open orthant of `g`: every logit is nonzero, with the sign `g` asks for
+(`perfect_and_perfect_negOut_iff`).
 `zeroLogitNet` computes XOR, but its negation does not compute XNOR (`zeroLogitNet_negOut`).
-Shifting the output bias down first repairs this, so negating the output still keeps the set of
-widths at which a gate is computable (`perfectWidths_compl`). `gateOf_symmetries` says how the
+Shifting the output bias down first repairs this. So negating the output keeps the set of widths
+at which a gate is computable (`perfectWidths_compl`). `gateOf_symmetries` says how the
 three symmetries act on truth tables. From it one checks by hand (not in Lean) that they split the
 sixteen gates into four classes: the constants, the four literals `x₀, x₁, ¬x₀, ¬x₁`, the eight
 gates that are one literal `∧` or `∨` another, and XOR with XNOR. `widthBound` is invariant under
-each symmetry, which we derive from the symmetries and `isLeast_perfectWidths_relu`
-(`widthBound_comp_swapBits`, `widthBound_comp_flipBit`, `widthBound_compl`).
+each symmetry (`widthBound_comp_swapBits`, `widthBound_comp_flipBit`, `widthBound_compl`).
 
 **Width zero.** A network of width `0` has one mask, the empty one, so node identifiability at
 width `0` only asks that the network be perfect (`nodeIdentifiable_width_zero_iff`). Its logit is
@@ -87,8 +90,8 @@ theorem widthBound_gateOf (t₀₀ t₀₁ t₁₀ t₁₁ : Bool) :
 /-- **The table of the sixteen gates.** For the gate with truth table `t₀₀ t₀₁ t₁₀ t₁₁`:
 * the least width of a ReLU network computing it is `gateWidth t₀₀ t₀₁ t₁₀ t₁₁`;
 * the same holds for the Heaviside step;
-* for every monotone activation, every perfect network of that width is node identifiable, and
-  its full mask is the unique minimal perfect mask.
+* for every monotone activation, every perfect network of that width is node identifiable (its
+  only perfect mask is the full one), and exactly one of its masks is minimal perfect.
 
 Every gate is some `gateOf t₀₀ t₀₁ t₁₀ t₁₁` (`gate_eq_gateOf`), so the table covers all sixteen. -/
 theorem gate_table (t₀₀ t₀₁ t₁₀ t₁₁ : Bool) :
@@ -262,7 +265,7 @@ theorem logit_shiftOut (σ : ℝ → ℝ) (N : OneLayerNet w) (d : ℝ) (M : Fin
   ring
 
 /-- **A perfect mask has room below its positive logits.** There is a `δ > 0` below the masked
-logit on every input where `g` is `1`. There are only four inputs. -/
+logit on every input where `g` is `1`. It exists because there are finitely many inputs. -/
 theorem exists_gap {σ : ℝ → ℝ} {N : OneLayerNet w} {M : Finset (Fin w)} {g : Gate}
     (hp : N.Perfect σ M g) : ∃ δ > 0, ∀ x, g x = true → δ < N.logit σ M x := by
   set f : Input → ℝ := fun x ↦ if g x then N.logit σ M x else 1 with hf
@@ -400,9 +403,9 @@ theorem nodeIdentifiable_width_zero_iff (σ : ℝ → ℝ) (N : OneLayerNet 0) (
   ⟨fun ⟨M, hM, _⟩ ↦ Subsingleton.elim M Finset.univ ▸ hM,
     fun h ↦ ⟨Finset.univ, h, fun M _ ↦ Subsingleton.elim M Finset.univ⟩⟩
 
-/-- **The two constants are not symmetric at width `0`.** The network with output bias `0`
-computes the constant `0`, and its negation, which also has bias `0`, does not compute the
-constant `1`. -/
+/-- **The two constants are not symmetric at width `0`.** Take the width-zero network with output
+bias `0`: `constNet false` has bias `-1`, and we shift it up by `1`. It computes the constant `0`.
+Its negation also has bias `0`, so it does not compute the constant `1`. -/
 theorem width_zero_negOut_asymmetry (σ : ℝ → ℝ) :
     ((constNet false).shiftOut 1).Perfect σ Finset.univ falseGate ∧
       ¬ ((constNet false).shiftOut 1).negOut.Perfect σ Finset.univ trueGate := by

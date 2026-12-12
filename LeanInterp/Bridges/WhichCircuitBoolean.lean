@@ -4,11 +4,18 @@ import LeanInterp.BooleanCircuits
 /-!
 # Bridge: the "Which Circuit is it?" scores and the Boolean identifiability results
 
-Two folders formalize the same toy study. `LeanInterp/WhichCircuit/` defines its faithfulness
-scores on networks `OneHiddenNet` with real inputs. `LeanInterp/BooleanCircuits/` proves exact
-identifiability results on networks `OneLayerNet` read on the four bit pairs. Both follow the
-study's semantics: a masked weight is set to `0`, biases stay, and the output bit is `1` exactly
-when the logit is positive. This file proves that the two folders say the same thing.
+Two folders formalize the same toy study, the one behind the LessWrong sequence "Which Circuit is
+it?". Below, "the sequence" means that series of posts and the folder `LeanInterp/WhichCircuit/`.
+That folder defines the faithfulness scores on networks `OneHiddenNet` with real inputs.
+`LeanInterp/BooleanCircuits/` proves exact identifiability results on networks `OneLayerNet` read on
+the four bit pairs. Both follow the study's semantics: a masked weight is set to `0`, biases stay,
+and the output bit is `1` exactly when the logit is positive. This file translates between the two
+folders and proves where they agree and where they differ.
+
+A **subcircuit** of the sequence is a node set with an edge mask. Its **observational score** on a
+finite set of inputs is the fraction of inputs on which its output bit matches the full network's.
+The **canonical inputs** are the four corners `(0, 0), (0, 1), (1, 0), (1, 1)` of the unit square.
+We write `w*(g)` (`widthBound g`) for the least width of a network that computes the gate `g`.
 
 **The dictionary.** A `OneLayerNet w` with activation `σ` is a `OneHiddenNet (Fin 2) (Fin w)`
 whose `act` field is `σ` (`toNet`, `ofNet`, inverse to each other). An input of bits `x` is the
@@ -21,15 +28,16 @@ same input edges and an output edge exactly at the neurons of `keepOut` (`toEdge
 * Removing a neuron. The sequence sets its output weight to `0`. The Boolean folder drops it from
   the sum. The logits agree (`logit_zeroOutside`), so masking commutes with the translation
   (`mask_toNet`) and the output bits agree on every input (`outBit_mask_toNet`).
-* The input domain. A sequence network runs on every real point. The Boolean folder only reads the
-  four corners. So a Boolean perfect mask is one whose observational score on the canonical
-  inputs is `1` (`edgePerfect_iff_observationalScore_eq_one`). On a domain with a point off the
-  corners the score can be `0` (`offCorner_counterexample`).
 * The reference function. The observational score compares a subcircuit with the full network. A
   Boolean perfect mask matches a gate `g`. The two coincide when the full network computes `g`, a
   hypothesis we state.
-* Validity. The sequence scores only valid edge masks (`EdgeMask.IsValidFor`). The Boolean folder
-  allows every edge mask. Its minimal perfect `biasMask` translates to a mask that is valid for no
+* The input domain. A sequence network runs on every real point. The Boolean folder only reads the
+  four corners. So, when the full network computes `g`, a Boolean perfect mask for `g` is one whose
+  observational score on the canonical inputs is `1` (`edgePerfect_iff_observationalScore_eq_one`).
+  On a domain with a point off the corners the score can be `0` (`offCorner_counterexample`).
+* Validity. The sequence scores only valid edge masks (`EdgeMask.IsValidFor`): every kept neuron
+  keeps an input and an output edge, and every input keeps an edge. The Boolean folder allows every
+  edge mask. Its minimal perfect `biasMask` translates to a mask that is valid for no
   node set (`biasMask_not_valid`).
 * The activation, the read-out and the bit values are the same functions under different names
   (`relu_eq`, `outBit_eq`, `bitVal_eq`).
@@ -41,7 +49,8 @@ same input edges and an output edge exactly at the neurons of `keepOut` (`toEdge
 * `observationalScore_eq_one_iff`, `edgePerfect_iff_observationalScore_eq_one`,
   `perfect_iff_observationalScore_eq_one`, `nodeIdentifiable_iff_existsUnique_score_one`.
 * Transported corollaries: `card_le_of_score_eq_one` (a subcircuit with score `1` keeps at least
-  `w*(g)` output edges), `edges_eq_full_of_score_eq_one` (in a two-neuron XOR network only the full
+  `w*(g)` output edges), `outEdge_of_score_eq_one` (all of them at width `w*(g)`),
+  `edges_eq_full_of_score_eq_one` (in a two-neuron XOR network only the full
   edge mask scores `1`), `xorNet_edgeVariants` (the sequence's edge variants, read as Boolean
   edge masks).
 * `offCorner_counterexample`, `biasMask_not_valid`: where the two folders differ.
@@ -207,9 +216,9 @@ theorem observationalScore_eq_one_iff (net : WhichCircuit.OneHiddenNet (Fin 2) (
   exact eq_comm
 
 /-- **A Boolean perfect edge mask is one whose observational score is `1`.** Let the full network
-compute `g`. An edge mask `m` is perfect for `g` exactly when every subcircuit with the translated
-edge mask has observational score `1` on the canonical inputs. The node set of the subcircuit
-plays no role: the observational score reads only edges. -/
+compute `g`, and let `S` be any node set. An edge mask `m` is perfect for `g` exactly when the
+subcircuit `(S, toEdgeMask m)` has observational score `1` on the canonical inputs. The node set
+plays no role, because the observational score reads only edges. -/
 theorem edgePerfect_iff_observationalScore_eq_one {σ : ℝ → ℝ} {N : OneLayerNet w} {g : Gate}
     (hN : N.Perfect σ Finset.univ g) (m : EdgeMask w) (S : Finset (Fin w)) :
     N.EdgePerfect σ m g ↔
@@ -263,10 +272,11 @@ theorem edgePerfect_of_score_eq_one {net : WhichCircuit.OneHiddenNet (Fin 2) (Fi
   rw [← hfull]
   exact (observationalScore_eq_one_iff net sc).1 hsc
 
-/-- **A subcircuit with score `1` keeps at least `w*(g)` output edges.** Transported from
-`OneLayerNet.widthBound_le_card`. Let a sequence network with a monotone activation compute `g` on
-the canonical inputs. A subcircuit whose observational score on them is `1` keeps the output edges
-of at least `w*(g)` neurons: one for a non-constant threshold gate, two for XOR and XNOR. -/
+/-- **A subcircuit with score `1` keeps at least `w*(g)` output edges.** This is
+`OneLayerNet.widthBound_le_card` read through the bridge. Let a sequence network with a monotone
+activation compute `g` on the canonical inputs. A subcircuit whose observational score on them is
+`1` keeps the output edges of at least `w*(g)` neurons: zero for a constant, one for another
+threshold gate, two for XOR and XNOR. -/
 theorem card_le_of_score_eq_one {net : WhichCircuit.OneHiddenNet (Fin 2) (Fin w)} {g : Gate}
     (hσ : Monotone net.act) (hnet : ComputesOnCorners net g)
     {sc : WhichCircuit.Subcircuit (Fin 2) (Fin w)}
@@ -294,10 +304,10 @@ theorem outEdge_of_score_eq_one {g : Gate} (hw : w = widthBound g)
 /-- The sequence edge mask that keeps every edge. -/
 def fullEdges : WhichCircuit.EdgeMask (Fin 2) (Fin w) := ⟨fun _ _ ↦ true, fun _ ↦ true⟩
 
-/-- **In a two-neuron XOR network only the full edge mask scores `1`.** Transported from
-`OneLayerNet.edgePerfect_eq_full_of_width_two`. Let a sequence network with two hidden neurons and
-a monotone activation compute XOR or XNOR on the canonical inputs. Every subcircuit whose
-observational score on them is `1` keeps every edge. -/
+/-- **In a two-neuron XOR network only the full edge mask scores `1`.** This is
+`OneLayerNet.edgePerfect_eq_full_of_width_two` read through the bridge. Let a sequence network with
+two hidden neurons and a monotone activation compute XOR or XNOR on the canonical inputs. Every
+subcircuit whose observational score on them is `1` keeps every edge. -/
 theorem edges_eq_full_of_score_eq_one {net : WhichCircuit.OneHiddenNet (Fin 2) (Fin 2)}
     {g : Gate} (hσ : Monotone net.act) (hg : IsXorLike g) (hnet : ComputesOnCorners net g)
     {sc : WhichCircuit.Subcircuit (Fin 2) (Fin 2)}
@@ -351,8 +361,8 @@ theorem xorNet_edgeVariants :
 
 /-! ## Where the two folders differ -/
 
-/-- A width-one ReLU network whose neuron `relu(x₀ - 1)` is `0` on every corner. Its output weight
-is `1` and its output bias `0`. -/
+/-- A width-one network. With the ReLU its neuron is `relu(x₀ - 1)`, which is `0` on every corner.
+Its output weight is `1` and its output bias `0`. -/
 noncomputable def offCornerNet : OneLayerNet 1 :=
   ⟨fun _ ↦ ![1, 0], fun _ ↦ -1, fun _ ↦ 1, 0⟩
 
@@ -386,10 +396,12 @@ theorem offCorner_counterexample :
     EdgeMask.ofNodes, offCornerNet, offCornerPoint, WhichCircuit.outBit, Identifiability.relu]
 
 /-- **A Boolean minimal perfect edge mask that the sequence never scores.** The Boolean folder's
-`biasMask` keeps neuron `2` with both input edges cut (`biasMask_minimalEdgePerfect`). Its
-translation is a valid edge mask for no node set: validity asks every in-circuit neuron to keep an
-input edge, and neuron `2` keeps its output edge. -/
+`biasMask` keeps neuron `2` (the third neuron, counting from `0`) with both input edges cut
+(`biasMask_minimalEdgePerfect`). Its translation is a valid edge mask for no node set `S`. Validity
+puts every neuron with an output edge in `S`, and it asks every neuron of `S` to keep an input edge.
+Neuron `2` keeps its output edge but no input edge. -/
 theorem biasMask_not_valid (S : Finset (Fin 3)) : ¬ (toEdgeMask biasMask).IsValidFor S := by
+  -- `hout`: the output edges are exactly at `S`. `hin`: every neuron of `S` keeps an input edge.
   rintro ⟨-, -, hout, hin, -⟩
   have h2 : (2 : Fin 3) ∈ S := (hout 2).1 (by simp [toEdgeMask, biasMask])
   obtain ⟨j, hj⟩ := hin 2 h2
