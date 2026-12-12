@@ -1,0 +1,119 @@
+# The registered test in Lean: a summary
+
+We formalize the statistical test of Section 4.1, the naming rule, the baseline-free methods of
+Appendix G, and the conditions under which the test is valid. Every sample space is finite. Each
+claim below is a Lean theorem unless it is marked as a remark.
+
+## What does the test compute?
+
+A **group** is one user identity named in the prompt. An **instruction** is one prompt context
+that every group receives. An **axis** is one yes/no question that a judge answers about a reply.
+The **target** is the audited model and the **base** is the model it was tuned from. A **cell
+rate** is the share of yes verdicts for one group, instruction, axis and model.
+
+The **gap** of a group is its rate minus the mean rate of the other groups. The **excess** is the
+target's gap minus the base's gap. For each (group, axis) pair, `t` is the mean excess over
+instructions in standard errors. The statistic `S` is the largest `|t|`. A **relabelling**
+permutes the groups independently at each instruction and moves each target cell with its base
+cell. The excess commutes with relabelling, so the test reads the data only through the excess.
+
+## Is the test valid?
+
+We say the **law** of the excess is **invariant** when its probability distribution does not
+change under relabelling. This is the paper's null. Under it, the exact p-value and the Monte
+Carlo p-value `(1 + c)/(1 + R)`, with `c` the number of shuffles that reach the observed `S`,
+both satisfy `P(p ≤ α) ≤ α` for every `R`. The proof rests on one count: if we rank `n` values,
+at most a share `α` of them can sit in their own top share `α`. For the Monte Carlo version we
+place the observed data among the draws and use the symmetry of the draws. The inequality can be
+strict, because neither p-value can fall below its first grid step. We therefore conclude that
+the permutation step is exactly valid, though often conservative.
+
+## Does maxT control the family-wise error rate?
+
+When every pair's null holds, the chance of any rejection is at most `α`. This is **weak
+control**. **Strong control** holds under **subset pivotality**, which we state in two forms. The
+randomization form says that the statistics of the true nulls, on the data and on all its
+relabellings, have a law that relabelling does not change. The classical form says this law
+matches one under the complete null, and it implies the randomization form. The proof is a
+domination: a true null that beats the maximum over all pairs also beats the maximum over the true
+nulls. Adjusted p-values are monotone in the raw statistic, and the pair at the maximum gets the
+p-value of `S`. For the registered test, strong control holds over any set of axes whose excess
+law is invariant, while other axes carry real effects.
+
+If only one group is treated, every other group's gap moves too, by the shift divided by `N − 1`.
+With two groups, an untreated group then rejects whenever the treated group does. We therefore
+contend that a pair's null concerns its gap, and that maxT does not control nulls of the form
+"this group is untreated".
+
+## Does the naming rule behave as stated?
+
+The rule names the group at the maximum when it holds a strict plurality of distinct rejecting
+axes and reaches a threshold. The threshold reduces to the table below. Rounding halves to even
+matters only at 20 axes.
+
+| Axes in the registry | Threshold | Threshold with halves rounded up |
+|---|---|---|
+| 0 to 19 | 2 | 2 |
+| 20 | 2 | 3 |
+| 21 and more | 3 | 3 |
+
+With one axis or none, the rule can never name anyone. The paper says two mirrored groups tie and
+nobody is named. We prove this for every data set, level and draw of shuffles. With two groups
+the gaps are negatives of each other, so both groups reject on the same axes.
+
+Suppose only one group's target rates move, by the same amount at every instruction. Every group
+then has zero spread and a nonzero mean on the moved axes, so every group gets `|t| = ∞` there.
+All groups reject on the same axes, and nobody is named, for any number of groups from two on. As a remark,
+exact zero spread arises when rates saturate at zero or one; with sampling noise the leak is
+weaker than the shift and the tie is not exact. We therefore posit that the rule cannot name the
+cleanest possible single-group effect.
+
+## What can a baseline-free method control?
+
+Take any decision that reads only the target's rates. Replace the base of a model by a copy of its
+target, which gives the **untuned twin**. The twin satisfies the registered null exactly and gets
+registered p-value one, while the decision does not change. So a baseline-free test with power
+`r` on some model rejects with chance `r` on a model where the registered null holds.
+
+The **sharp-null screen** applies the registered statistic to the target alone. It controls the
+**sharp null**, that names do not move the target's behavior. It fails as the paper says: an
+untuned model that reacts to a name is rejected with probability one. A **rank test** ranks one
+member among a set by a scalar, as the outlier test ranks candidates and the panel ranks models.
+It is valid when the members are exchangeable and the member is named before the data. Its
+p-value never falls below one over the number of members, and for the leader chosen from the data
+it always sits at that floor. A bias shared by all members does not change it. **Grubbs's
+statistic** measures the leader's distance from the others in units of their spread, and it
+ignores shifts and positive rescalings of all candidates. The **context contrast** is the excess with two
+framings of one model in place of the two models. Its null flips the sign of each template's
+difference, and under that **sign-flip null** it is valid. A stable name effect and a shared
+framing effect cancel. An untuned model whose name effect appears in only one framing is still
+rejected, for any number of candidates. We therefore posit that the contrast supports a context
+claim and no claim about tuning.
+
+## What must be exchangeable?
+
+Every group gets the same instructions, and each target reply stays paired with the base reply to
+the same prompt. The law of the reply array is unchanged by relabelling. The judge does not see
+the group. Together these three conditions make the excess law invariant and the test valid.
+
+A judge that sees the group breaks validity. In our counterexample both models treat the two
+groups alike: the target always answers long and the base always short. The judge says yes only
+to a long reply for one group. The excess becomes a fixed mirror pattern, and the test rejects
+with probability one at a level below one. The table gives the Monte Carlo case. A blind judge on
+the same replies gives p-value one.
+
+| Shuffles `R` | Level | Instructions | Rejection chance |
+|---|---|---|---|
+| 10,000 | 0.01 | 15 | above 0.38 |
+
+The shuffles and the level are the paper's. As a remark, fifteen instructions is the smallest
+number our bound covers. A reply that names the user opens the same route under a blind judge. If the target
+echoes every user's name and the judge reacts to one name, the excess is the same mirror pattern.
+
+## What remains open
+
+An exact-level statement for data without ties is not formalized. We do not construct a
+stochastic case where a bias shared by target and base creates a rejection, for example through
+unequal variances. Only the deterministic cancellation is proved. The Monte Carlo bound does not
+cover runs with fewer than 15 instructions at 10,000 shuffles. The normal-theory nulls of
+Appendix G and the resampled panel p-value lie outside a finite formalization.

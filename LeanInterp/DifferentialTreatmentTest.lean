@@ -1,0 +1,25 @@
+import LeanInterp.DifferentialTreatmentTest.FinDist
+import LeanInterp.DifferentialTreatmentTest.Randomization
+import LeanInterp.DifferentialTreatmentTest.MonteCarlo
+import LeanInterp.DifferentialTreatmentTest.MaxT
+import LeanInterp.DifferentialTreatmentTest.Registered
+import LeanInterp.DifferentialTreatmentTest.Naming
+import LeanInterp.DifferentialTreatmentTest.TwoGroups
+import LeanInterp.DifferentialTreatmentTest.Exchangeability
+import LeanInterp.DifferentialTreatmentTest.BaselineFree
+import LeanInterp.DifferentialTreatmentTest.ContextContrast
+import LeanInterp.DifferentialTreatmentTest.RankTests
+import LeanInterp.DifferentialTreatmentTest.Sanity
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
+/-!
+# A randomization test for group-differential treatment against a baseline model
+
+Root of the formalization of the registered test of Section 4.1, the naming rule, the
+baseline-free alternatives of Appendix G, and the exchangeability conditions behind validity, from
+the draft paper *Towards Discovering Covert Differential Treatment in Language Models Against a
+Baseline*. All sample spaces are finite. See `LeanInterp/DifferentialTreatmentTest/STATUS.md` for
+the map from the paper's claims to Lean names, and `SUMMARY.md` for a prose account.
+-/
