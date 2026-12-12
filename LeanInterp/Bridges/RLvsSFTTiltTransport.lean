@@ -4,8 +4,11 @@ import LeanInterp.RLvsSFT.PassAtK
 /-!
 # Bridge: what natural policy gradient and xenoreproduction inherit from RLHF and homogenization
 
-`Bridges.RLvsSFTTilt` shows that the tilts of the library are one object. This file transports
-theorems across that identification. Natural policy gradient (NPG) on a tabular softmax bandit
+`Bridges.RLvsSFTTilt` shows that the tilts of the library agree. This file transports theorems
+across that identification. A **law** is a probability distribution on a finite set of outputs.
+The **coverage** of a law on a set `C` of correct outputs is `1` if the law gives some output of
+`C` positive probability and `0` otherwise; **pass@k** is the chance that one of `k` independent
+draws lands in `C`. Natural policy gradient (NPG) on a tabular softmax bandit
 plays, after `t` steps of size `η`, the tilt of its initial policy `π₀` at strength `t η`
 (`RLvsSFT.softmax_npgIterate`). Xenoreproduction (`BehaviorDynamics.xeno`) plays, after `n`
 rounds at strength `t`, the tilt of its start at strength `n t` (`BehaviorDynamics.xeno_eq_tilt`).
@@ -13,20 +16,22 @@ rounds at strength `t`, the tilt of its start at strength `n t` (`BehaviorDynami
 ## Natural policy gradient
 
 * `npg_isUniqueMaximizer`: **NPG iterates are RLHF optima.** For `η > 0` and `t ≥ 1` steps, the
-  NPG policy is the unique maximizer of `E_q[r] − (1/(t η)) KL(q ‖ π₀)`. Training longer is
-  lowering the KL weight.
+  NPG policy is the unique maximizer of `E_q[r] − (1/(t η)) KL(q ‖ π₀)`. The KL weight `1/(t η)`
+  falls as `t` grows.
 * `npg_step_isUniqueMaximizer`: **each NPG step is a KL-proximal step.** Step `t + 1` maximizes
   `E_q[r] − (1/η) KL(q ‖ π_t)`, the KL penalty measured from the previous policy.
-* `npg_descent_eq_gibbsPolicy`: with `η < 0` (descent on the return), the NPG policy is the RLHF
-  optimum for the reward `−r` at KL weight `1/(t |η|)`.
+* `npg_descent_eq_gibbsPolicy`: for every `η`, the NPG policy is the Gibbs policy of `−r` at KL
+  weight `1/(t (−η))`. For `η < 0` (descent on the return) that weight is positive.
 * `npg_klDiv_le`, `npg_behaviorShift_le`: **NPG drifts at most linearly.** With rewards in
   `[lo, hi]`, `KL(π_t ‖ π₀) ≤ t η (hi − lo)`, and the mean of every behavior with values in
   `[0, 1]` moves by at most `√(t η (hi − lo) / 2)`. These are the KL budget of `RLvsSFT.Budget`.
-* `npg_correctReward_passAtK_mono`: with the correctness reward, pass@k never falls along NPG.
+* `npg_correctReward_passAtK_mono`: with the correctness reward and `η ≥ 0`, pass@k never falls
+  along NPG.
 * `npg_lowers_reoriented_deviance`: **NPG on the stray reward can lower the homogenization
-  deviance.** One NPG step on the stray reward of Homogenization (Eq. A.7) from the base
-  `(9/10, 1/10)` raises the return from `9/50` to `73/82` but lowers the expected deviance from
-  the new default, from `9/50` to `81/3362` (`Bridges.reoriented_deviance_not_mono`).
+  deviance.** The **stray reward** of a response (Homogenization, Eq. A.7) is its deviance from
+  the base model's default behavior. One NPG step on it from the base `true ↦ 1/10, false ↦ 9/10`
+  raises the return from `9/50` to `73/82`. It lowers the expected deviance from the new default,
+  the **reoriented deviance**, from `9/50` to `81/3362` (`Bridges.reoriented_deviance_not_mono`).
 
 ## Xenoreproduction
 
@@ -35,7 +40,8 @@ These need no full support, because they come from the support-free results of `
 * `xeno_isUniqueMaximizer`: `n ≥ 1` rounds at strength `t > 0` give the unique RLHF optimum at
   KL weight `1/(n t)`.
 * `xeno_klDiv_le`, `xeno_behaviorShift_le`: the KL divergence from the start grows at most
-  linearly in the number of rounds; behavior means move at most like its square root.
+  linearly in the number of rounds. Behavior means move at most like the square root of the
+  number of rounds.
 * `xeno_passAtK_le_coverage`, `coverage_xeno`: pass@k after any number of rounds is at most the
   coverage of the start, and the coverage never changes.
 -/
@@ -65,6 +71,10 @@ theorem gibbs_isUniqueMaximizer {P : Y → ℝ} (hP : IsProbabilityVector P) (hp
   exact ⟨fun q hq => klRegularizedObjective_le hP hpos hβ hq,
     fun q hq => klRegularizedObjective_eq_max_iff hP hpos hβ hq⟩
 
+/-- The KL weight `1/(k s)` of `k ≥ 1` steps or rounds at strength `s > 0` is positive. -/
+theorem klWeight_pos {s : ℝ} (hs : 0 < s) {k : ℕ} (hk : 0 < k) : 0 < ((k : ℝ) * s)⁻¹ :=
+  inv_pos.2 (mul_pos (Nat.cast_pos.2 hk) hs)
+
 /-- Tilting by `r` at strength `−s` is tilting by `−r` at strength `s`. -/
 theorem tilt_neg (P r : Y → ℝ) (s : ℝ) : tilt P r (-s) = tilt P (fun y => -r y) s := by
   have hexp : ∀ y, exp (-s * r y) = exp (s * -r y) := fun y => by ring_nf
@@ -93,7 +103,7 @@ theorem npg_isUniqueMaximizer {η : ℝ} (hη : 0 < η) (r θ₀ : Y → ℝ) {t
           klRegularizedObjective (softmaxPolicy θ₀) r (t * η)⁻¹
             (softmaxPolicy (npgIterate η r θ₀ t)) ↔
         q = softmaxPolicy (npgIterate η r θ₀ t)) := by
-  have hβ : 0 < ((t : ℝ) * η)⁻¹ := inv_pos.2 (mul_pos (Nat.cast_pos.2 ht) hη)
+  have hβ := klWeight_pos hη ht
   rw [softmax_npgIterate_eq_gibbsPolicy]
   exact gibbs_isUniqueMaximizer (softmaxPolicy_isProbabilityVector θ₀) (softmaxPolicy_pos θ₀) r hβ
 
@@ -124,9 +134,9 @@ theorem npg_step_isUniqueMaximizer {η : ℝ} (hη : 0 < η) (r θ₀ : Y → �
   exact gibbs_isUniqueMaximizer (softmaxPolicy_isProbabilityVector _) (softmaxPolicy_pos _) r
     (inv_pos.2 hη)
 
-/-- **NPG descent is RLHF on the negated reward.** For a negative step size `η < 0`, the NPG
-policy after `t` steps is the Gibbs policy of `π₀` for the reward `−r` at KL weight `1/(t (−η))`.
-For `t ≥ 1` that weight is positive, so `npg_isUniqueMaximizer` applies to `−r` and `−η`. -/
+/-- **NPG descent is RLHF on the negated reward.** For every step size `η`, the NPG policy after
+`t` steps is the Gibbs policy of `π₀` for the reward `−r` at KL weight `1/(t (−η))`. When `η < 0`
+and `t ≥ 1` that weight is positive, so `npg_isUniqueMaximizer` applies to `−r` and `−η`. -/
 theorem npg_descent_eq_gibbsPolicy (η : ℝ) (r θ₀ : Y → ℝ) (t : ℕ) :
     softmaxPolicy (npgIterate η r θ₀ t) =
       gibbsPolicy (softmaxPolicy θ₀) (fun y => -r y) (t * -η)⁻¹ := by
@@ -136,7 +146,7 @@ theorem npg_descent_eq_gibbsPolicy (η : ℝ) (r θ₀ : Y → ℝ) (t : ℕ) :
 
 /-- `(hi − lo) / (t η)⁻¹ = t η (hi − lo)`: the KL weight `(t η)⁻¹` turns the budget of
 `RLvsSFT.Budget` into a bound linear in `t`. -/
-theorem div_inv_budget (t η d : ℝ) : d / (t * η)⁻¹ = t * η * d := by
+theorem div_inv_mul_eq (t η d : ℝ) : d / (t * η)⁻¹ = t * η * d := by
   rw [div_inv_eq_mul, mul_comm]
 
 /-- **NPG drifts at most linearly in KL.** Let `η > 0` and every reward lie in `[lo, hi]`. After
@@ -147,8 +157,8 @@ theorem npg_klDiv_le {η : ℝ} (hη : 0 < η) {r : Y → ℝ} {lo hi : ℝ} (hl
     klDiv (softmaxPolicy (npgIterate η r θ₀ t)) (softmaxPolicy θ₀) ≤ t * η * (hi - lo) := by
   rcases Nat.eq_zero_or_pos t with rfl | ht
   · simp [npgIterate]
-  have hβ : 0 < ((t : ℝ) * η)⁻¹ := inv_pos.2 (mul_pos (Nat.cast_pos.2 ht) hη)
-  rw [softmax_npgIterate_eq_gibbsPolicy, ← div_inv_budget]
+  have hβ := klWeight_pos hη ht
+  rw [softmax_npgIterate_eq_gibbsPolicy, ← div_inv_mul_eq]
   exact rl_klDiv_le (softmaxPolicy_isProbabilityVector θ₀) hβ (fun a _ => hlo a) (fun a _ => hhi a)
 
 /-- **Behavior means move at most like the square root of the training time.** Under the
@@ -161,8 +171,8 @@ theorem npg_behaviorShift_le {η : ℝ} (hη : 0 < η) {r : Y → ℝ} {lo hi : 
       √(t * η * (hi - lo) / 2) := by
   rcases Nat.eq_zero_or_pos t with rfl | ht
   · simp [npgIterate]
-  have hβ : 0 < ((t : ℝ) * η)⁻¹ := inv_pos.2 (mul_pos (Nat.cast_pos.2 ht) hη)
-  rw [softmax_npgIterate_eq_gibbsPolicy, ← div_inv_budget]
+  have hβ := klWeight_pos hη ht
+  rw [softmax_npgIterate_eq_gibbsPolicy, ← div_inv_mul_eq]
   exact rl_behaviorShift_le (softmaxPolicy_isProbabilityVector θ₀) hβ (fun a _ => hlo a)
     (fun a _ => hhi a) hb0 hb1
 
@@ -197,11 +207,13 @@ theorem toPMF_eq_of_toReal {Y : Type*} [Fintype Y] {p : Y → ℝ} (hp : IsProba
     rw [← ENNReal.toReal_eq_toReal_iff' (PMF.apply_ne_top _ y) (P.apply_ne_top y),
       hp.toPMF_toReal, h]
 
-/-- The logits `ln (1/10)` for `true` and `ln (9/10)` for `false`, whose softmax is the base
-`baseTenth` of `Bridges.HomogenizationTilt`. -/
+/-- The logits `ln (1/10)` for `true` and `ln (9/10)` for `false`. Their softmax is the base
+`baseTenth` of `Bridges.HomogenizationTilt`, `true ↦ 1/10, false ↦ 9/10`. -/
 noncomputable def tenthLogits : Bool → ℝ := fun y => log (baseTenth y).toReal
 
-/-- The stray reward of Eq. A.7 on the base `baseTenth` and the even-split axis. -/
+/-- The stray reward of Eq. A.7 on the base `baseTenth`: the deviance of each response from the
+base default on the **even-split axis**, the one-axis characterization that scores `true` as `1`
+and `false` as `0`. -/
 noncomputable def strayTenth : Bool → ℝ := localDeviance baseTenth evenSplit
 
 /-- The softmax of `tenthLogits` is the base `baseTenth`, read in `ℝ`. -/
@@ -214,7 +226,8 @@ theorem policyPMF_tenthLogits : policyPMF tenthLogits = baseTenth := by
   unfold policyPMF
   exact toPMF_eq_of_toReal _ fun y => by rw [softmax_tenthLogits]
 
-/-- One NPG step of size `strongTilt` on the stray reward plays the strong tilt of the base. -/
+/-- One NPG step of size `strongTilt = (5/4) ln 729` on the stray reward plays the tilt of the
+base at that strength. -/
 theorem policyPMF_npg_tenth :
     policyPMF (npgIterate strongTilt strayTenth tenthLogits 1) =
       tiltPMF baseTenth strayTenth strongTilt := by
@@ -223,11 +236,12 @@ theorem policyPMF_npg_tenth :
   rw [tiltPMF_toReal, softmax_npgIterate, softmax_tenthLogits, Nat.cast_one, one_mul]
 
 /-- **NPG on the stray reward can lower the homogenization deviance.** Start NPG from the base
-`(1/10, 9/10)` on `Bool` and train on the stray reward of Eq. A.7, the deviance of each response
-from the base default on the even-split axis. One step of size `strongTilt` raises the return
-(the mean stray reward) from `9/50` to `73/82`, as `RLvsSFT.npg_return_monotone` says it must not
-fall. The expected deviance from the new default, the quantity of Homogenization Eq. 15, falls
-from `9/50` to `81/3362`. This is `Bridges.reoriented_deviance_not_mono` read along NPG. -/
+`true ↦ 1/10, false ↦ 9/10` on `Bool`. Train on the stray reward of Eq. A.7, the deviance of each
+response from the base default on the even-split axis. One step of size `strongTilt` raises the
+return, the mean stray reward, from `9/50` to `73/82`. The return rises, as
+`RLvsSFT.npg_return_monotone` requires. The expected deviance from the new default, the quantity of
+Homogenization Eq. 15, falls from `9/50` to `81/3362`. This is
+`Bridges.reoriented_deviance_not_mono` read along NPG. -/
 theorem npg_lowers_reoriented_deviance :
     softmaxReturn strayTenth tenthLogits = 9 / 50 ∧
     softmaxReturn strayTenth (npgIterate strongTilt strayTenth tenthLogits 1) = 73 / 82 ∧
@@ -270,7 +284,7 @@ theorem xeno_isUniqueMaximizer (hq₀ : IsProbabilityVector q₀) (ht : 0 < t) {
     ∀ q, IsProbabilityVector q →
       (rlObjective q₀ r (n * t)⁻¹ q = rlObjective q₀ r (n * t)⁻¹ (xeno r t q₀ n) ↔
         q = xeno r t q₀ n) := by
-  have hβ : 0 < ((n : ℝ) * t)⁻¹ := inv_pos.2 (mul_pos (Nat.cast_pos.2 hn) ht)
+  have hβ := klWeight_pos ht hn
   rw [xeno_eq_gibbsPolicy hq₀]
   exact (rlObjective_isUniqueMaximizer (r := r) hq₀ hβ).2
 
@@ -281,8 +295,8 @@ theorem xeno_klDiv_le (hq₀ : IsProbabilityVector q₀) (ht : 0 < t) {lo hi : �
     klDiv (xeno r t q₀ n) q₀ ≤ n * t * (hi - lo) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [xeno]
-  have hβ : 0 < ((n : ℝ) * t)⁻¹ := inv_pos.2 (mul_pos (Nat.cast_pos.2 hn) ht)
-  rw [xeno_eq_gibbsPolicy hq₀, ← div_inv_budget]
+  have hβ := klWeight_pos ht hn
+  rw [xeno_eq_gibbsPolicy hq₀, ← div_inv_mul_eq]
   exact rl_klDiv_le hq₀ hβ hlo hhi
 
 /-- **Behavior means under xenoreproduction move at most like the square root of the rounds.**
@@ -294,8 +308,8 @@ theorem xeno_behaviorShift_le (hq₀ : IsProbabilityVector q₀) (ht : 0 < t) {l
     |∑ y, xeno r t q₀ n y * b y - ∑ y, q₀ y * b y| ≤ √(n * t * (hi - lo) / 2) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [xeno]
-  have hβ : 0 < ((n : ℝ) * t)⁻¹ := inv_pos.2 (mul_pos (Nat.cast_pos.2 hn) ht)
-  rw [xeno_eq_gibbsPolicy hq₀, ← div_inv_budget]
+  have hβ := klWeight_pos ht hn
+  rw [xeno_eq_gibbsPolicy hq₀, ← div_inv_mul_eq]
   exact rl_behaviorShift_le hq₀ hβ hlo hhi hb0 hb1
 
 /-- **Xenoreproduction cannot raise pass@k above the starting coverage**, after any number of
@@ -316,8 +330,8 @@ end Xeno
 /-! ### Sanity checks -/
 
 /-- **Sanity check for the NPG budget.** On the base `(1/4, 1/4, 1/2)` with reward `(0, 1, 2)`,
-step size `1` and bounds `0 ≤ r ≤ 2`, the hypotheses of `npg_klDiv_le` hold, and two steps move
-the policy away from the base, so the bound `KL ≤ 4` is about a real move. -/
+step size `1` and bounds `0 ≤ r ≤ 2`, the hypotheses of `npg_klDiv_le` hold. Two steps move the
+policy away from the base, and the bound gives `KL ≤ 4`. -/
 theorem npgTransport_budget_sanity :
     (∀ a, (0 : ℝ) ≤ spreadReward a) ∧ (∀ a, spreadReward a ≤ 2) ∧
     softmaxPolicy (npgIterate 1 spreadReward skewedLogits 2) ≠ softmaxPolicy skewedLogits ∧
@@ -334,7 +348,7 @@ theorem npgTransport_budget_sanity :
 
 /-- **Sanity check for the xeno transport.** Start from `(1/2, 1/2, 0)`, which lacks full support,
 with reward `(0, 1, 100)` and strength `1`. The reward lies in `[0, 1]` on the support, so the
-hypotheses of `xeno_klDiv_le` hold; one round moves the law; and the coverage of the missing output
+hypotheses of `xeno_klDiv_le` hold. One round moves the law. The coverage of the missing output
 `2` stays `0`. -/
 theorem xenoTransport_sanity :
     (∀ y, halfHalfZero y ≠ 0 → (0 : ℝ) ≤ (![0, 1, 100] : Fin 3 → ℝ) y) ∧

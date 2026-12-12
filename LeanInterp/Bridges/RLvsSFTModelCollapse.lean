@@ -8,27 +8,35 @@ import LeanInterp.RLvsSFT.SFT
 
 `RLvsSFT` shows that KL-regularized RL never leaves the support of its base model, so it never
 raises pass@k above the base coverage, and it keeps that coverage exactly
-(`RLvsSFT.rl_passAtK_le_coverage`, `RLvsSFT.coverage_gibbsPolicy`). `ModelCollapse` formalizes
-Shumailov et al., Section 4.1: a model on `n` states draws `M` samples from itself and refits to
-their empirical frequencies, generation after generation.
+(`RLvsSFT.rl_passAtK_le_coverage`, `RLvsSFT.coverage_gibbsPolicy`). A **law** is a probability
+distribution on a finite set. The **coverage** of a law on a set `C` of correct outputs is `1` if
+the law gives some output of `C` positive probability, and `0` otherwise. **pass@k** is the chance
+that one of `k` independent draws lands in `C`. We write `q ≪ p` (`AbsCont q p`) when `q` puts
+no mass where `p` puts none.
+
+`ModelCollapse` formalizes Shumailov et al., *The Curse of Recursion* (arXiv 2305.17493),
+Section 4.1. A model on `n` states draws `M` samples from itself and refits to their empirical
+frequencies, generation after generation. Lean writes `m` for `M`. **SFT**, supervised
+fine-tuning, minimizes the cross-entropy to a data law.
 
 The two models of training differ in kind. The RL optimum is a deterministic function of the base.
 A collapse generation is random: it is exact SFT on a random sample of the model's own outputs
-(`refit_isUniqueMinimizer`). Its mean law never moves (`BehaviorDynamics.retrain_mean`). We
-therefore compare expected values over the random chain with the RL optimum.
+(`refit_isUniqueMinimizer`). The chain's mean law never moves (`BehaviorDynamics.retrain_mean`).
+We therefore compare expected values over the random chain with the RL optimum.
 
 * `sampledMessage_absCont`: a refit puts no mass outside the support of the model that produced
   the sample. Like RL, collapse cannot discover a new output.
-* `refitExpect_le_coverage`: for every refit map that keeps laws inside their own support, the
-  expected value after any number of generations of any observable bounded by the coverage is at
-  most the starting coverage. Instances: `retrain_passAtK_le_coverage` for plain collapse, and
-  `tiltRefit_passAtK_le_coverage` for collapse followed by an RL tilt (sampled xenoreproduction).
-  RL's bound on pass@k holds in expectation for SFT on self-generated samples.
-* `tendsto_retrain_coverage`: the expected coverage of an output tends to its starting
-  probability. Collapse loses coverage that RL keeps.
-* `collapse_loses_coverage_rl_keeps`: on the fair model `(1/2, 1/2)`, every RL optimum covers
-  output `0`. After one generation of `M` draws the expected coverage is `1 − 2^{−M}`, and in the
-  limit it is `1/2`, while the mean share of output `0` stays `1/2`.
+* `refitExpect_le_coverage`: take a refit map that sends laws to laws inside their own support,
+  and an observable bounded by the coverage. After any number of generations its expected value
+  is at most the starting coverage. `retrain_passAtK_le_coverage` applies this to plain collapse.
+  `tiltRefit_passAtK_le_coverage` applies it to collapse followed by an RL tilt, sampled
+  xenoreproduction. So RL's bound on pass@k holds in expectation for SFT on self-generated
+  samples.
+* `tendsto_retrain_coverage`: for `M ≥ 2`, the expected coverage of an output tends to its
+  starting probability. Collapse loses coverage that RL keeps.
+* `collapse_loses_coverage_rl_keeps`: let `M ≥ 2`. On the fair model `(1/2, 1/2)`, every RL
+  optimum covers output `0`. After one generation of `M` draws the expected coverage is
+  `1 − 2^{−M}`, and in the limit it is `1/2`. The mean share of output `0` stays `1/2`.
 -/
 
 namespace LeanInterp.Bridges.RLvsSFTModelCollapse
@@ -66,8 +74,8 @@ section Coverage
 variable {Y : Type*} [Fintype Y]
 
 omit [Fintype Y] in
-/-- **A law inside the support of another covers less.** If `q ≪ p`, the coverage of `q` on any
-set `C` is at most that of `p`. -/
+/-- **A law inside the support of another covers at most as much.** If `q ≪ p`, the coverage of
+`q` on any set `C` is at most that of `p`. -/
 theorem coverage_le_of_absCont {p q : Y → ℝ} (h : AbsCont q p) (C : Finset Y) :
     coverage q C ≤ coverage p C := by
   unfold coverage
@@ -86,9 +94,10 @@ theorem passAtK_le_coverage {q : Y → ℝ} (hq : IsProbabilityVector q) (C : Fi
 
 end Coverage
 
-/-- **Refitting cannot raise the expected coverage.** Let the refit map `F` send laws to laws
-inside their own support (`F q ≪ q`), and let `f` be bounded by the coverage of `C`. After `g`
-generations from `p`, the expected value of `f` is at most the coverage of `C` under `p`. Each
+/-- **Refitting keeps every coverage-bounded observable below the starting coverage.** Let
+`M ≥ 1`, and let the refit map `F` send each law `q` to a law `F q ≪ q`. Let the observable `f`
+be at most the coverage of `C` on every law. After `g` generations from a law `p`, the expected
+value of `f` is at most the coverage of `C` under `p`. Each
 generation samples only states that the current model produces, and `F` adds none. -/
 theorem refitExpect_le_coverage {F : (Fin n → ℝ) → Fin n → ℝ}
     (hF : ∀ q, IsProbabilityVector q → IsProbabilityVector (F q))
@@ -168,8 +177,8 @@ theorem tendsto_retrain_coverage (hm : 2 ≤ m) {p : Fin n → ℝ} (hp : IsProb
 /-- **Collapse loses coverage that RL keeps.** Take the fair model `(1/2, 1/2)` and `M ≥ 2` draws
 per generation. Every RL optimum, for every reward and KL weight, covers state `0`. One
 generation of collapse keeps the mean share of state `0` at `1/2`, yet covers state `0` only with
-probability `1 − 2^{−M}`, and the expected coverage tends to `1/2`. Both chains keep the support
-from growing; RL keeps it exactly, collapse shrinks it at random. -/
+probability `1 − 2^{−M}`. The expected coverage tends to `1/2`. Neither RL nor collapse lets the
+support grow. RL keeps it exactly, and collapse shrinks it at random. -/
 theorem collapse_loses_coverage_rl_keeps (hm : 2 ≤ m) :
     (∀ r β, coverage (gibbsPolicy fairPair r β) {0} = 1) ∧
     retrainStep m (fun q => q 0) fairPair = 1 / 2 ∧
@@ -192,7 +201,7 @@ theorem collapse_loses_coverage_rl_keeps (hm : 2 ≤ m) :
 
 /-- **Sanity check.** With `M = 2` draws from the fair model, one generation covers state `0`
 with probability `3/4 < 1`, while every RL optimum covers it with probability `1`. The hypotheses
-of `collapse_loses_coverage_rl_keeps` hold, and the loss is real. -/
+of `collapse_loses_coverage_rl_keeps` hold, and the expected coverage drops. -/
 theorem modelCollapse_sanity :
     retrainExpect 2 1 (fun q => coverage q {0}) fairPair = 3 / 4 ∧
     coverage (gibbsPolicy fairPair ![0, 1] 1) {0} = 1 := by
