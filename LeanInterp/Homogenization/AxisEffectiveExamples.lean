@@ -19,8 +19,8 @@ Two examples for `AxisEffective.lean` and `AxisWhiteningPinv.lean`. In both the 
   `P_β = (1 − 2ε, ε, ε)` with `ε = 1/(e^β + 2)`. The covariance rank is `2` for every `β`
   (`tiltExample_covarianceRank`). The whitened variance is `6ε(2 − 3ε)`: it moves continuously
   with `β` and goes to `0` as the model concentrates. The effective number of axes is
-  `2(2 − 3ε)² / ((2 − 3ε)² + (1 − 3ε)²)`: it moves continuously from `2` at `β = 0` down to `8/5`
-  as `β → ∞`, but it is `0` at the limit point mass (`effectiveAxisCount_jumps`).
+  `2(2 − 3ε)² / ((2 − 3ε)² + (1 − 3ε)²)`: it is `2` at `β = 0`, moves continuously, and tends
+  to `8/5` as `β → ∞`, but it is `0` at the limit point mass (`effectiveAxisCount_jumps`).
 
 The last fact is a counterexample to one of the hoped-for properties. The participation ratio
 is invariant under scaling the model's covariance (`participationRatio_smul`), so along the tilt

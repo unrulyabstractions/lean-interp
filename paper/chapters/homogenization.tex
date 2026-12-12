@@ -2018,7 +2018,7 @@ The whitened deviance of the duplicated even split is then $0$ at a response tha
 \leanfile{Homogenization/AxisWhiteningPinv.lean}
 
 We replace the inverse by the pseudo-inverse.
-Two hypotheses recur in this subsection and the next.
+One hypothesis recurs in this subsection and the next.
 We write $P\ll P_0$ when every response with positive probability under $P$ has positive probability under $P_0$.
 A reference with full support, such as the uniform distribution, meets it for every $P$.
 \lean{Homogenization.absCont_uniformResponses}
@@ -2094,6 +2094,7 @@ The \textbf{graded number of axes} is $N_{\mathrm{gr}}=\min(V_w,N_{\mathrm{eff}}
 \lean{Homogenization.gradedAxisCount}
 \end{definition}
 If $M$ has $k$ equal nonzero eigenvalues and the others zero, then $N_{\mathrm{eff}}=k$.
+The formalization proves this case at $P=P_0$.
 
 \begin{theorem}[Encoding-free counts of axes]
 \begin{enumerate}
@@ -2124,12 +2125,12 @@ If $M$ has $k$ equal nonzero eigenvalues and the others zero, then $N_{\mathrm{e
 Under $P\ll P_0$ the kernel of $\Sigma_0$ lies in the kernel of $\Sigma_P$, so $\Sigma_P=\Sigma_0C\Sigma_0$ for some $C$.
 For every $G$ with $\Sigma_0G\Sigma_0=\Sigma_0$ we get $\operatorname{tr}(G\Sigma_P)=\operatorname{tr}(\Sigma_0C)$ and $\operatorname{tr}((G\Sigma_P)^2)=\operatorname{tr}((\Sigma_0C)^2)$.
 A re-encoding with $LA=1$ maps $C$ to $L^{\top}CL$ and keeps both traces.
-At $P=P_0$ the matrix $M$ is the projection on the range of $\Sigma_0$.
+At $P=P_0$ the matrix $M$ is diagonal in the eigenbasis of $\Sigma_0$, with a $1$ at each nonzero eigenvalue and a $0$ elsewhere.
 The bounds come from the eigenvalues $\mu_i\ge0$ of $M$: $\sum\mu_i^2\le(\sum\mu_i)^2$, and Cauchy--Schwarz over the nonzero $\mu_i$.
 \end{proof}
 
 \begin{example}[The even split and its duplicate]
-For the even split with the uniform reference, $N_{\mathrm{eff}}=1$.
+For the even split with the uniform reference and the uniform model, $N_{\mathrm{eff}}=1$.
 It stays $1$ after duplication, and so does $V_w$, while $e^{H}$ moves from $1$ to $2$.
 \lean{Homogenization.evenSplit_effectiveAxisCount}
 \lean{Homogenization.evenSplit_duplicate_effectiveAxisCount}
