@@ -37,9 +37,11 @@ state is final.
   `κ (o + 1) < V` (`committed_pos_iff`). A camp that cannot outlast and fights to the end pays
   `κ m` and wins nothing (`committedPayoff_eq_of_le`).
 
-So long withdrawal wars are not backward-induction play when budgets and values are common
-knowledge. We therefore posit that they come from agents that do not reason backward from the
-budgets, or that do not know them.
+These theorems describe what happens if budgets bind. Long withdrawal wars are not
+backward-induction play when budgets and values are common knowledge, and wars that end by
+concession before any budget runs out are not fights to the end either. We therefore posit that
+workers do not know each other's resolve; that model (the war of attrition with private values) is
+not formalized here. See `STATUS.md` for what the draft's runs show about budgets.
 
 ## Main declarations
 

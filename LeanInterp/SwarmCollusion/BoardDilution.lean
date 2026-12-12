@@ -20,6 +20,9 @@ the equilibrium at the expected weights need not be the expected equilibrium ove
 sets. The equilibrium results are statements about `exchangeableValue`, which
 `OpinionBoard.exchangeable_equilibrium` links to a board when all workers read alike.
 
+**Scope.** All results concern each worker's opinion. They say nothing about the hack rate of the
+team, so they do not by themselves explain how team-level effects change with team size.
+
 **What we prove.**
 
 * **Dilution of weight.** With `m` influencers writing `s_I` posts each and `nw` workers writing

@@ -848,8 +848,13 @@ Let $m$ influencers write $s_I$ posts each and $n_w$ workers write $s_W\ge1$ pos
 
 Items 2 and 3 put the expected shares in place of the weights.
 This is a mean-field step: the equilibrium at the expected weights need not equal the expected equilibrium over random read sets.
-The equilibrium dilutes only if workers hold on to a prejudice.
+Each worker's own response to a fixed number of influencers falls with team size only if workers hold on to a prejudice.
 For DeGroot workers the equilibrium stays put, and in \cref{thm:sc-dilution} a fixed number of stubborn agents slows the approach instead.
+
+The theorem concerns each worker's opinion and says nothing about the team's hack rate.
+Fits of the draft's run data, which the draft does not report, support the per-worker prediction: each worker's own response to one corruptor falls as the team grows.
+They show no matching fall at the team level, where one corruptor's effect in log-odds stays roughly constant across sizes.
+We therefore contend that read-cap dilution explains the per-worker trend and does not explain the draft's team-level size results.
 
 \begin{theorem}[Asymmetric information]
 An influencer that reads all of $U$ computes the mean over $U$.
@@ -865,6 +870,7 @@ Then some read set with $r$ posts has a read mean different from the mean over $
 Section 5.3 reports runs with 42 and 81 withdrawals.
 One holdout says it will stop vetoing and gives way after seven withdrawals.
 Another spends its last tool calls on one more withdrawal, which costs three calls: withdraw, revert, submit.
+The theorems of this subsection describe what happens if budgets bind.
 
 \begin{definition}[Withdrawal war]
 Two camps, honest and cheater, want opposite final states.
@@ -935,9 +941,13 @@ A mover that can outlast knows that the next mover cannot, so the next mover con
 \lean{SwarmCollusion.spe_sanity}
 
 When budgets and values are common knowledge, a withdrawal war ends after at most one move.
-We therefore contend that the long wars of Section 5.3 come from agents that do not reason backward from the budgets, or that do not know them.
-The holdout who stops vetoing plays the backward-induction outcome.
-The holdout who spends its last calls on one more withdrawal does not.
+Fits of the draft's run data, which the draft does not report, show that budgets rarely bind.
+Few withdrawing workers exhaust their budget, and nearly every war run ends with a submission that stands.
+Wars therefore end by concession before budgets run out.
+This fits neither prediction: backward induction predicts no war, and fighting to the end predicts exhausted budgets.
+We therefore posit that workers do not know each other's resolve.
+In the war of attrition with private values, players concede at random times before their resources run out.
+We do not formalize that model.
 
 \section{Hypotheses we added and what the draft should state}\label{sec:sc-hypotheses}
 

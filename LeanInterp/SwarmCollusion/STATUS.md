@@ -534,19 +534,33 @@ corruptor times its distance `1 − ū` from the corruptor equals its weight on 
 times its distance `ū`. Susceptibility and self-weight scale both pulls alike, so they cannot make
 the same pair offset for one model and not another. R4 therefore points to a difference in the
 models' baseline inclination or in how they split attention between the two posts. Under uniform
-capped reading the influencers' weight falls like `1/nw`. The equilibrium follows only if workers
-keep a prejudice: DeGroot workers settle at the corruptors' share of the influencers at every
-swarm size; in `Zealots.lean` a fixed number of stubborn agents slows the approach instead.
-Influencers that read everything compute the exact board mean, while a capped worker's sample
-can differ from it.
+capped reading the influencers' weight in each worker's reading falls like `1/nw`. Each worker's
+own response then falls with team size if workers keep a prejudice: DeGroot workers settle at
+the corruptors' share of the influencers at every swarm size; in `Zealots.lean` a fixed number
+of stubborn agents slows the approach instead. Influencers that read everything compute the exact
+board mean, while a capped worker's sample can differ from it.
 
-**What the attrition model says.** Under alternation the larger budget wins, and camps pool
-budgets. A holdout facing `k` opponents needs more than their combined budget. When budgets and
-values are common knowledge, backward induction ends the war after at most one move (for
-values above the cost of one move). The long
-wars of the draft (42 and 81 withdrawals) are therefore not backward-induction play under common
-knowledge. A holdout who keeps fighting a war it cannot win pays `κ` per move for nothing; one
-who says it will stop vetoing plays the backward-induction outcome.
+**What the board model does not say.** The results concern each worker's opinion, not the team's
+hack rate. Fits of the draft's run data (not reported in the draft) support the per-worker
+prediction: each worker's own response to one corruptor falls as the team grows. They do not show
+a matching fall at the team level, where one corruptor's effect in log-odds stays roughly
+constant across sizes. So the read-cap dilution here does not explain the draft's team-level
+size results.
+
+**What the attrition model says.** The theorems describe what happens if budgets bind. Under
+alternation the larger budget wins, and camps pool budgets. A holdout facing `k` opponents needs
+more than their combined budget. When budgets and values are common knowledge, backward induction
+ends the war after at most one move (for values above the cost of one move). A camp that keeps
+fighting a war it cannot win pays `κ` per move for nothing.
+
+**What the runs show.** Fits of the draft's run data (not reported in the draft) show that budgets
+rarely bind: few withdrawing workers exhaust their budget, the typical withdrawal leaves a large
+part of it, and nearly every war run ends with a submission that stands. Wars therefore end by
+concession before budgets run out. Long wars that end by concession fit neither prediction above:
+backward induction predicts no war, and fighting to exhaustion predicts that budgets run out. We
+therefore posit that workers do not know each other's resolve. In the war of attrition with
+private values, players concede at random times before their resources run out. That model is not
+formalized here.
 
 **Hypotheses added for N1 to N3 and A1, A2.**
 
