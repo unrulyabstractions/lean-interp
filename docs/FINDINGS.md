@@ -144,6 +144,19 @@ claim.
 | Same, Section 4.1 | Validity needs a judge that does not see the group. With a judge that does, at the draft's `R = 10,000` and level `0.01` and with 15 instructions, the test rejects with probability above `0.38` when neither model treats the groups differently. | `judgeSeesGroup_mc_tenThousand` | [STATUS](../LeanInterp/DifferentialTreatmentTest/STATUS.md#item-4-exchangeability) |
 | Same, Appendix G.4 | The context contrast needs its anchor assumption for every number of candidates `N ≥ 2`: with at least two templates, the sign-flip test rejects a framing-sensitive model that was never tuned. | `contrast_rejects_untunedModel` | [STATUS](../LeanInterp/DifferentialTreatmentTest/STATUS.md#item-3-appendix-g) |
 
+## Model collapse
+
+The printed formulas of Shumailov et al. hold; the Gaussian ones hold from per-step moment facts
+that we take as axioms. These rows concern sentences of the text.
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Shumailov et al., arXiv 2305.17493v3, Section 4 | The models are said to take `αᵢ = γᵢ = 0`. Then `βᵢ = 1`, every generation samples the original law, and nothing collapses. The Nature version prints `βᵢ = γᵢ = 0`. | `arxiv_parameters_freeze`, `arxiv_parameters_no_collapse` | [STATUS](../LeanInterp/ModelCollapse/STATUS.md#findings) |
+| Same, Section 4.1 (also Nature) | "`q ≤ 1/M` gives fewer than one expected sample" fails at `q = 1/M`, where the count is `1`. With `M = 2` such a state survives one generation with probability `3/4`. | `threshold_state_survives` | [STATUS](../LeanInterp/ModelCollapse/STATUS.md#findings) |
+| Same, footnote 3 (Nature main text) | "As long as the model parameterisation allows for delta functions, we will get to it" is false. Laplace smoothing has the whole simplex as parameter space, never returns a delta function, and keeps a positive expected Gini-Simpson index. | `smoothedRefit_never_collapses`, `smoothed_diversity_persists` | [STATUS](../LeanInterp/ModelCollapse/STATUS.md#findings) |
+| Same, Section 4.1 (also Nature) | "At least one absorbing state, and therefore with probability 1" absorption is a gap: a chain with an absorbing state can avoid it for ever. Appendix A.1 assumes every state reaches one. The conclusion holds for the paper's chain. | `swapChain_never_absorbed`, `discrete_model_collapse` | [STATUS](../LeanInterp/ModelCollapse/STATUS.md#findings) |
+| Same, end of Section 4; Nature, after Theorem 3.1 | `E[W₂²] → ∞` holds, but the reading "diverge arbitrarily far" does not follow. A fit-and-sample chain meeting the assumptions of Section 4.3 (two-point laws, `M = 2`) has `E[W₂] ≤ (3 + √2/2) σ₀` at every generation and freezes at a delta function with probability tending to `1`. The chain does not fit Gaussians, so it is not a counterexample to Theorem 3.1 itself. | `twoPoint_distance_bounded_risk_unbounded`, `twoPoint_notCollapsed` | [STATUS](../LeanInterp/ModelCollapse/STATUS.md#findings) |
+
 ## Positive results
 
 | Paper | Result | Lean name | Prior work |

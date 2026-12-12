@@ -31,3 +31,4 @@ import LeanInterp.SwarmCollusion
 import LeanInterp.DifferentialTreatment
 import LeanInterp.DifferentialTreatmentTest
 import LeanInterp.BehaviorCategory
+import LeanInterp.ModelCollapse
