@@ -15,8 +15,12 @@ import LeanInterp.BehaviorDynamics.ForkToyTree
 import LeanInterp.BehaviorDynamics.Refit
 import LeanInterp.BehaviorDynamics.RefitMixing
 import LeanInterp.BehaviorDynamics.RefitAbsorption
+import LeanInterp.BehaviorDynamics.RefitDrift
 import LeanInterp.BehaviorDynamics.XenoCollapse
 import LeanInterp.BehaviorDynamics.XenoCollapseSharp
+import LeanInterp.BehaviorDynamics.RefitSupport
+import LeanInterp.BehaviorDynamics.XenoTwoNames
+import LeanInterp.BehaviorDynamics.XenoTwoNamesStrict
 import LeanInterp.BehaviorDynamics.Supermartingale
 import LeanInterp.BehaviorDynamics.SupermartingaleDiversity
 import LeanInterp.BehaviorDynamics.SupermartingaleExample
@@ -51,6 +55,10 @@ folder for the list of results and their status.
 * `Refit`, `RefitMixing`, `RefitAbsorption`, `XenoCollapse`, `XenoCollapseSharp`: retraining
   followed by a refit map. Mixing with the uniform distribution keeps the Gini-Simpson index at a
   positive level. A tilt, xeno-reproduction included, cannot stop collapse.
+* `RefitDrift`, `RefitSupport`, `XenoTwoNames`, `XenoTwoNamesStrict`: how long a tilt can delay
+  collapse. Every support-preserving refit map collapses within `2^{m-1} + (n-2)(3/2)^m` rounds
+  on average. On two names the bound `2^{m-1}` is attained by a tilt that recenters every refit,
+  and by the xeno tilt exactly when `m ≤ 4`.
 * `Supermartingale`, `SupermartingaleDiversity`, `SupermartingaleExample`: a concave diversity of
   the default behavior (Shannon entropy, Gini-Simpson, binary deviance) is a supermartingale
   along the text. Its expected fall is a squared step or a KL divergence.

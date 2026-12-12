@@ -63,7 +63,7 @@ collapse, in rounds, and searches `β ∈ [1, 4]` for the strength `β*` that ma
 | 2 | 8 | 9.89 | 2.2864 | 123.225 | 2.37 | 128 | 0.9627 |
 | 2 | 12 | 15.30 | 2.2415 | 1912.07 | 2.29 | 2048 | 0.9336 |
 | 2 | 20 | 26.23 | 2.1686 | 485113 | 2.27 | 524288 | 0.9253 |
-| 2 | 40 | 53.73 | 2.0914 | 5.13452e11 | 2.48 | 5.49756e11 | 0.9340 |
+| 2 | 40 | 53.73 | 2.0900 | 5.13489e11 | 2.48 | 5.49756e11 | 0.9340 |
 | 3 | 6 | 8.52 | 2.8159 | 34.561 | 2.51 | 243 | 0.1422 |
 | 3 | 12 | 18.04 | 2.7475 | 1931.12 | 2.59 | 177147 | 0.0109 |
 
@@ -75,11 +75,14 @@ retraining.
 
 ## Conjectures and open questions
 
-* On two names, `sup_β E[T] / 2^{m-1}` stays above a positive constant for all `m`. The
-  numerics give ratios between `0.925` and `1`, and they are not monotone in `m`.
-* For three names the best `E[T]` grows by a factor of about `3.8` per two extra samples. Growth
-  like `2^m` would give the factor `4`. This rests on five data points, and it is far below the
-  bound `3^{m-1}`. The growth rate in `m` for `n ≥ 3` is open.
+* The `m = 40` row comes from `scripts/xeno_collapse_delay.py`. That script's solver adds only
+  nonnegative numbers. The earlier float64 solve gave `5.13452e11`, wrong in the fifth digit.
+* On two names, `sup_β E[T] / 2^{m-1}` does not stay above a positive constant, numerically: it
+  falls to `0.54` at `m = 1000` (`XenoTwoNamesStrict.lean`). No strength attains `2^{m-1}` once
+  `m ≥ 5` (`xenoTwo_expectedTime_lt`).
+* For `n ≥ 3` names every tilt has `E[T] ≤ 2^{m-1} + (n-2)(3/2)^m`
+  (`sum_tiltRefit_notFixed_le_supportBudget` in `RefitSupport.lean`), so the best delay grows
+  like `2^m`, far below `n^{m-1}`.
 * We have not studied the diversity of the run conditional on survival.
 -/
 

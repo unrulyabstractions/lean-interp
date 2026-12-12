@@ -1054,11 +1054,146 @@ $n$ & $m$ & $\beta=0$ & best $\beta$ & at best $\beta$ & $\beta=50$ & bound $n^{
 \caption{Expected rounds to collapse under the xeno refit, from the uniform model, for plain retraining ($\beta=0$), the strength in $[1,4]$ that delays collapse most, and a strong tilt.}\label{tab:bd-collapse}
 \end{table}
 
-\begin{openproblem}[Growth of the longest delay]\label{op:bd-collapse}
-On two names, does the longest expected delay over $\beta$ stay within a constant factor of $2^{m-1}$?
-For three or more names, how fast does it grow with $m$?
+\begin{openproblem}[Diversity before collapse]\label{op:bd-collapse}
 What diversity does the run hold, conditional on survival?
-We therefore conjecture that on two names the longest delay is a constant fraction of the bound.
+\Cref{sec:bd-delay} studies how long the run survives.
+\end{openproblem}
+
+\section{How long can xenoreproduction delay collapse?}\label{sec:bd-delay}
+
+\leanfile{BehaviorDynamics/RefitSupport.lean}
+
+\Cref{thm:bd-absorb} bounds the expected time to collapse by $n^{m-1}$ rounds.
+We ask how close a tilt can come to this bound.
+The question is hard because the bound restarts every round from the uniform model on all $n$ names.
+A real run loses names along the way.
+
+The \textbf{support size} of a model is the number of names with positive mass.
+A refit map \textbf{preserves the support} when $F(q)$ gives mass to exactly the names that $q$ gives mass to.
+Every tilt preserves the support, whatever its reward.
+Under such a map the support size never grows, because a round samples only names the model already has.
+The \textbf{support budget} is $a(m,1)=0$ and $a(m,k)=2^{m-1}+\sum_{j=3}^{k}\bigl(j/(j-1)\bigr)^m$ for $k\ge2$.
+\lean{LeanInterp.BehaviorDynamics.supportSize}
+\lean{LeanInterp.BehaviorDynamics.PreservesSupport}
+\lean{LeanInterp.BehaviorDynamics.tiltRefit_preservesSupport}
+\lean{LeanInterp.BehaviorDynamics.supportBudget}
+
+\begin{theorem}[Collapse passes through two names]\label{thm:bd-support}
+Let $m\ge1$, and let $F$ send distributions to distributions and preserve supports.
+From a model with support size $k$, every partial sum $\sum_{j<K}P(\text{the run survives }j\text{ rounds})$ is at most $a(m,k)$.
+So the expected time to collapse is at most $a(m,n)\le 2^{m-1}+(n-2)(3/2)^m$ rounds.
+This holds for every tilt, and for xenoreproduction at every strength.
+\lean{LeanInterp.BehaviorDynamics.sum_refit_notFixed_le_supportBudget}
+\lean{LeanInterp.BehaviorDynamics.sum_refit_notFixed_le_supportBudget_card}
+\lean{LeanInterp.BehaviorDynamics.supportBudget_le_add}
+\lean{LeanInterp.BehaviorDynamics.sum_tiltRefit_notFixed_le_supportBudget}
+\lean{LeanInterp.BehaviorDynamics.sum_xenoRefit_notFixed_le_supportBudget}
+\end{theorem}
+
+The proof is a drift argument.
+The potential $a(m,\cdot)$ of the support size drops in expectation by at least the survival indicator each round.
+Such a potential bounds the sum of the survival probabilities.
+Let the support have $k\ge3$ names.
+Its smallest share is at most $1/k$, and a round misses that name with probability at least $(1-1/k)^m$.
+With two names left, a round collapses with probability at least $2^{1-m}$.
+For a fixed number of names the budget is $2^{m-1}(1+o(1))$, far below $n^{m-1}$.
+We therefore posit that the long delays happen on two names.
+\lean{LeanInterp.BehaviorDynamics.sum_refitExpect_le_of_drift}
+\lean{LeanInterp.BehaviorDynamics.sum_sampleWeight_avoid}
+\lean{LeanInterp.BehaviorDynamics.supportBudget_three_twelve}
+
+\paragraph{Two names.}
+On two names the budget is the bound $2^{m-1}$ of \cref{thm:bd-absorb}.
+From the uniform start, a refit map attains it if it sends every refit back to $(1/2,1/2)$.
+The \textbf{flattening tilt} rewards each name by $-\log q_i$ at strength $1$.
+It sends every model to the uniform model on its support.
+\leanfile{BehaviorDynamics/XenoTwoNames.lean}
+\lean{LeanInterp.BehaviorDynamics.flattenReward}
+\lean{LeanInterp.BehaviorDynamics.flattenRefit}
+\lean{LeanInterp.BehaviorDynamics.flattenRefit_apply}
+
+\begin{theorem}[Recentering attains the bound]\label{thm:bd-recenter}
+Take two names, $m\ge1$ and the uniform start.
+Let $F$ send distributions to distributions, give a collapsed model exactly when its input is collapsed, and send every refit of $m$ samples that is not collapsed to $(1/2,1/2)$.
+Then the run survives $k$ rounds with probability exactly $(1-2^{1-m})^k$, and the expected time to collapse is exactly $2^{m-1}$.
+The flattening tilt satisfies these hypotheses for every $m$.
+\lean{LeanInterp.BehaviorDynamics.survival_of_recenters}
+\lean{LeanInterp.BehaviorDynamics.tendsto_expectedTime_of_recenters}
+\lean{LeanInterp.BehaviorDynamics.flattenRefit_survival}
+\lean{LeanInterp.BehaviorDynamics.tendsto_flattenRefit_expectedTime}
+\end{theorem}
+
+The xeno tilt has a single strength $\beta$.
+On two names it sends $q$ to $(1/2,1/2)$ exactly when $q_0e^{\beta q_1}=q_1e^{\beta q_0}$.
+For the refit $q=(c/m,1-c/m)$ write $x=2c/m-1$.
+If $x\neq0$, the condition reads $\beta=2\operatorname{artanh}(x)/x$, a strictly increasing function of $|x|$.
+So one strength recenters at most one pair of counts besides the even split.
+\lean{LeanInterp.BehaviorDynamics.xenoRefit_eq_half_iff}
+
+\begin{theorem}[The xeno tilt attains the bound only for $m\le4$]\label{thm:bd-xenodelay}
+Take two names and the uniform start.
+\begin{enumerate}
+\item With $m=2$ every strength attains $2^{m-1}$.
+With $m=3$ the strength $3\ln2$ attains it, and with $m=4$ the strength $2\ln3$ does.
+\item Let $m\ge5$.
+For every $\beta$, some refit $(c/m,1-c/m)$ with $1\le c<m$ is not sent to $(1/2,1/2)$.
+The run survives two rounds with probability strictly below $(1-2^{1-m})^2$.
+The partial sums of the survival probabilities stay below a constant $C<2^{m-1}$.
+\end{enumerate}
+\lean{LeanInterp.BehaviorDynamics.xenoTwoSamples_survival}
+\lean{LeanInterp.BehaviorDynamics.xenoThree_survival}
+\lean{LeanInterp.BehaviorDynamics.tendsto_xenoThree_expectedTime}
+\lean{LeanInterp.BehaviorDynamics.exists_count_not_recentered}
+\lean{LeanInterp.BehaviorDynamics.xenoTwo_survival_two_lt}
+\lean{LeanInterp.BehaviorDynamics.xenoTwo_expectedTime_lt}
+\end{theorem}
+
+\leanfile{BehaviorDynamics/XenoTwoNamesStrict.lean}
+
+The proof of the second part avoids calculus.
+Two neighboring counts give two polynomial equations in $e^{\beta/m}$, and they contradict each other.
+A refit that is not recentered leaves the next model away from $(1/2,1/2)$.
+From such a model a round collapses with probability strictly above $2^{1-m}$, by strict convexity of $t\mapsto t^m$.
+\lean{LeanInterp.BehaviorDynamics.inv_two_pow_lt_sum_pow}
+
+\paragraph{The longest delay.}
+We computed the chain exactly on sample counts.
+\Cref{tab:bd-delay} reports the longest expected delay over $\beta$.
+On two names the ratio to $2^{m-1}$ falls steadily once $m$ is large.
+The cause is the refits with one stray sample.
+The tilt sends $(1-1/m,1/m)$ to about $(1-e^\beta/m,e^\beta/m)$.
+That model collapses in the next round with probability about $e^{-e^\beta}$.
+Such refits are $m$ times likelier than a collapse, so they raise the collapse rate by a factor of about $1+m\,e^{-e^\beta}$.
+A larger $\beta$ makes these refits collapse less often, but it overshoots the central counts.
+On three or four names the longest delay tracks the two-name delay.
+The run spends little time with all names and most of it on two names.
+A direct computation, not formalized, shows that on two names out of $n$ the stray reward is $\sqrt{2/n}$ times the two-name stray reward.
+We therefore posit that for every fixed $n$ the longest delay behaves like the two-name delay.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & $m$ & best $\beta$ & longest delay & ratio to $2^{m-1}$ & budget $a(m,n)$ \\
+\midrule
+2 & 5 & 2.259 & 15.93 & 0.9959 & 16 \\
+2 & 20 & 2.169 & $4.851\cdot10^{5}$ & 0.9253 & $5.243\cdot10^{5}$ \\
+2 & 80 & 2.050 & $5.588\cdot10^{23}$ & 0.9245 & $6.045\cdot10^{23}$ \\
+2 & 320 & 2.025 & $8.614\cdot10^{95}$ & 0.8065 & $1.068\cdot10^{96}$ \\
+2 & 1000 & 2.020 & $2.880\cdot10^{300}$ & 0.5376 & $5.358\cdot10^{300}$ \\
+\midrule
+3 & 12 & 2.748 & 1931 & 0.9429 & 2178 \\
+3 & 28 & 2.603 & $1.248\cdot10^{8}$ & 0.9297 & $1.343\cdot10^{8}$ \\
+4 & 12 & 3.173 & 1935 & 0.9448 & 2209 \\
+\bottomrule
+\end{tabular}
+\caption{The longest expected delay of collapse under the xeno refit over $\beta\in[1,4]$ ($[1,5]$ for $n\ge3$), from the uniform model, against the support budget of \cref{thm:bd-support}.}\label{tab:bd-delay}
+\end{table}
+
+\begin{openproblem}[The rate of decay]\label{op:bd-delay}
+On two names, is $\sup_\beta\E[T]=2^{m-1}e^{-\kappa m+o(m)}$ for a constant $\kappa>0$?
+A one-step large-deviation estimate gives $\kappa\approx4.1\cdot10^{-4}$, at $\beta\approx2.06$.
+We therefore conjecture that the longest delay is an exponentially small fraction of $2^{m-1}$.
 \end{openproblem}
 
 \section{Interpretability bounds on alteration}\label{sec:bd-abstraction}

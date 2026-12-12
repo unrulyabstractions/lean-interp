@@ -136,12 +136,83 @@ faster than plain retraining. For `n = 3, m = 12` the best tilt gives `1931.12` 
 `177147`.
 
 Open:
-* Conjecture: on two names `sup_β E[T] / 2^{m-1}` stays above a positive constant (numerics:
-  between `0.925` and `1` for `m ≤ 40`).
-* For `n ≥ 3` the growth rate of the best `E[T]` in `m` (numerics: about `2^m`, against the
-  bound `3^{m-1}` at `n = 3`).
+* ~~Conjecture: on two names `sup_β E[T] / 2^{m-1}` stays above a positive constant~~. Numerically
+  false; see the next section (the ratio is `0.54` at `m = 1000` and falls exponentially).
+* ~~For `n ≥ 3` the growth rate of the best `E[T]` in `m`~~: at most `2^{m-1} + (n-2)(3/2)^m` for
+  every tilt (proved, next section).
 * The quasi-stationary diversity conditional on survival.
 * The small-rate approximation `GS* ≈ θ/(1+θ)`, `θ = 2mu`, is stated in a docstring, not proved.
+
+## How long can xeno-reproduction delay collapse?
+
+Files: `RefitSupport.lean`, `XenoTwoNames.lean`, `XenoTwoNamesStrict.lean`; numerics
+`scripts/xeno_collapse_delay.py`. `T` is the number of rounds until the model is collapsed;
+"`E[T] ≤ C`" means every partial sum `∑_{k<K} P(T > k)` is at most `C`, as in the rows above.
+The **support size** of a model is its number of names with nonzero mass, and the **support
+budget** is `a(m, k) = 2^{m-1} + ∑_{j=3}^{k} (j/(j-1))^m` for `k ≥ 2`, `a(m, 1) = 0`.
+
+| Result | Lean | Status |
+|---|---|---|
+| Drift bound: a potential `V ≥ 0` with `f + E[V(next)] ≤ V` bounds `∑_{k<K} E[f(p_k)]` by `V(p)`; one round is linear | `sum_refitExpect_le_of_drift`, `refitStep_sum`, `refitStep_const_mul`, `refitExpect_const_mul` | proved |
+| Support size; a support-preserving refit map; every tilt preserves the support | `supportSize`, `PreservesSupport`, `tiltRefit_preservesSupport` | proved |
+| A round misses name `i` with probability `(1 - pᵢ)^m`; it collapses with probability `≥ k^{1-m}` at support size `k` | `sum_sampleWeight_avoid`, `inv_supportSize_pow_le_sum_pow` | proved |
+| **Collapse passes through two names**: every refit map that keeps probability vectors and preserves supports has `E[T] ≤ a(m, supportSize p) ≤ a(m, n) ≤ 2^{m-1} + (n-2)(3/2)^m` from every start `p`; so for every tilt and every xeno strength, on every characterization | `sum_refit_notFixed_le_supportBudget`, `sum_refit_notFixed_le_supportBudget_card`, `supportBudget_le_add`, `sum_tiltRefit_notFixed_le_supportBudget`, `sum_xenoRefit_notFixed_le_supportBudget` | proved, `m ≥ 1` (and `n ≥ 2` for the last form) |
+| Sanity: three names, uniform start, any characterization and strength, `m = 12`: `E[T] ≤ 2048 + (3/2)^{12} ≈ 2178 < 3^{11} = 177147` | `supportBudget_three_twelve`, `sum_xenoRefit_notFixed_le_example` | proved |
+| **Recentering attains the bound on two names**: a refit map that keeps probability vectors, is collapsed exactly when its input is, and sends every non-collapsed refit of `m` samples to `(1/2,1/2)` has survival exactly `(1 - 2^{1-m})^k` and `E[T] = 2^{m-1}` from the uniform start | `survival_of_recenters`, `tendsto_expectedTime_of_recenters` | proved, `m ≥ 1` |
+| **The flattening tilt** (reward `-log qᵢ`, strength `1`) sends every model to the uniform model on its support, so on two names it attains `E[T] = 2^{m-1}` for every `m`: the bound of `sum_tiltRefit_notFixed_le` is sharp on two names for every `m` | `flattenReward`, `flattenRefit`, `flattenRefit_apply`, `flattenRefit_twoNames`, `flattenRefit_survival`, `tendsto_flattenRefit_expectedTime` | proved, `m ≥ 1` |
+| The xeno tilt sends `q` to `(1/2,1/2)` iff `q₀ e^{β q₁} = q₁ e^{β q₀}` | `xenoRefit_eq_half_iff` | proved |
+| **The xeno tilt attains `2^{m-1}` for `m ≤ 4`**: `m = 2` every `β` (survival `(1/2)^k`); `m = 3`, `β = 3 ln 2` (survival `(3/4)^k`, `E[T] = 4`); `m = 4`, `β = 2 ln 3` (row above) | `xenoTwoSamples_survival`, `xenoThree_recenters`, `xenoThree_survival`, `tendsto_xenoThree_expectedTime` | proved |
+| **No xeno strength attains `2^{m-1}` for `m ≥ 5`**: some count `1 ≤ c < m` is not recentered; two-round survival `< (1 - 2^{1-m})^2`; `E[T] ≤ C` with `C = 1 + r + 2^{m-1} P₂ < 2^{m-1}` (`r = 1 - 2^{1-m}`, `P₂` the two-round survival) | `exists_count_not_recentered`, `xenoRefit_countModel_balance`, `inv_two_pow_lt_sum_pow`, `xenoTwo_survival_two_lt`, `xenoTwo_expectedTime_lt` | proved, uniform start |
+| Sanity at `m = 5`: the strength `2 ln 3` misses some count | `exists_count_not_recentered_five` | proved |
+
+Numerics (`scripts/xeno_collapse_delay.py`). The solver eliminates the count chain adding only
+nonnegative numbers; it matches 80-digit Decimal elimination to relative error `≤ 2.5e-15` at
+`m = 8, 20, 40`. The earlier script's `m = 40` value `5.13452e11` (float64 solve) is off in the
+fifth digit: the correct value at `β = 2.0914` is `5.13483e11`, and the best is `5.13489e11` at
+`β* = 2.08996`.
+
+Recorded output: `scripts/xeno_collapse_delay.out.txt`. Floating point, not proved in Lean.
+
+Two names, best `β*` in `[1, 4]`, uniform start:
+
+| `m` | 4 | 5 | 8 | 12 | 20 | 40 | 80 | 160 | 320 | 640 | 1000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `β*` | 2.1972 | 2.2591 | 2.2864 | 2.2415 | 2.1686 | 2.0900 | 2.0504 | 2.0333 | 2.0253 | 2.0213 | 2.0199 |
+| `E[T]* / 2^{m-1}` | 1 | 0.9959 | 0.9627 | 0.9336 | 0.9253 | 0.9340 | 0.9245 | 0.8857 | 0.8065 | 0.6667 | 0.5376 |
+
+The slope of `-log(ratio)` is `5.85e-4`, `5.95e-4`, `5.97e-4` per sample on `[160, 320]`,
+`[320, 640]`, `[640, 1000]`. Recentering needs `β = 2 artanh(x)/x` for `x = 2c/m - 1`: one value
+for `m = 3` (`3 ln 2`) and `m = 4` (`2 ln 3`), two or more from `m = 5` on (`2.027` and `2.310` at
+`m = 5`). Heuristic (Part D): from the uniform model a round reaches `x` with probability
+`≈ e^{-m I(x)}`, and the tilted model then collapses with probability `≈ 2^{-m} e^{m log(2σ(|g(x) -
+βx|))}`, `g = 2 artanh`; the exponent `κ = min_β sup_x (…) = 4.08e-4` at `β = 2.0575`. At
+`β = 2` the maximizer is the edge `x ≈ ±0.9987`, and the edge term alone gives
+`log(1 + e^{-e²}) = 6.18e-4`.
+
+Three and four names, stray tilt, best `β*` in `[1, 5]`; `V_n` is the exact `E[T]` of the
+flattening tilt (uniform model on the support after every round); `a(m, n)` is the support budget:
+
+| `n` | `m` | `β*` | `E[T]*` | rounds at full support | `V_n` | `a(m, n)` | `n^{m-1}` | `E[T]*/2^{m-1}` |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 12 | 2.7475 | 1931.12 | 19.99 | 2090.76 | 2177.75 | 177147 | 0.9429 |
+| 3 | 20 | 2.6560 | 485244 | 132.1 | 525396 | 527613 | 1.16e9 | 0.9255 |
+| 3 | 28 | 2.6033 | 1.24786e8 | 826.5 | 1.34246e8 | 1.34303e8 | 7.63e12 | 0.9297 |
+| 4 | 12 | 3.1728 | 1934.9 | 5.0 | 2098.24 | 2209.32 | 4.19e6 | 0.9448 |
+
+For `n ≥ 3` the run spends few rounds with all names and most of them on two names, so the best
+delay tracks the two-name delay (at `m = 20`: ratio `0.9255` on three names, `0.9253` on two). On
+a two-name face of `n` names the stray reward is `√(2/n)` times the two-name stray reward (direct
+computation from `d_q(i)² = (1 - 2qᵢ + ‖q‖²)/n`; not formalized). Indeed `√(2/3)` times the
+three-name `β*` equals the two-name `β*` to four digits: `2.1686` at `m = 20` and `2.1256` at
+`m = 28` (two-name ratio `0.9297` at `m = 28`, as on three names).
+
+Conjectures and open problems:
+* Conjecture (numerics and a one-step large-deviation heuristic, not proved): on two names
+  `sup_β E[T] = 2^{m-1} e^{-κ m + o(m)}` with `κ ≈ 4.1e-4` (optimal `β → 2.06`). A rigorous proof
+  that `sup_β E[T] / 2^{m-1} → 0` needs a two-round collapse bound uniform in `β` and the model.
+* For `n ≥ 3`, a lower bound of order `2^{m-1}` on the best stray-tilt `E[T]` is not proved
+  (numerics: the ratio to `2^{m-1}` tracks the two-name ratio).
+* Whether the flattening tilt is optimal among all support-preserving maps on `n ≥ 3` names.
 
 ## Concave diversities along one generation
 
