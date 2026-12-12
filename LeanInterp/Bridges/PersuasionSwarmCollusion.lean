@@ -18,9 +18,11 @@ cannot move the worker's average belief.
 
 **The tilt model** of `SwarmCollusion/Tilt.lean`. A corruptor of strength `β` reweights the
 worker's cheating responses by `e^β`. The cheat probability becomes `σ(ℓ + β)` and tends to `1`
-as `β` grows. So the tilt worker has no ceiling below `1` (`tilt_exceeds`), and for a large
-enough corruptor it cheats more than any Bayesian worker with the same prior and threshold could
-be made to (`tiltWorker_exceeds_bayesian_ceiling`).
+as `β` grows. So the tilt worker has no ceiling below `1` (`tilt_exceeds`). Fix any prior `μ₀`
+and threshold `θ` with `μ₀(E) < θ`. A large enough corruptor makes the tilt worker cheat more
+often than any message policy makes a Bayesian worker with that prior and threshold cheat
+(`tiltWorker_exceeds_bayesian_ceiling`). The tilt worker itself has no prior or threshold; the
+comparison is between the two cheat probabilities.
 
 **LLM workers need not be Bayesian.** Nothing in the draft says that language-model workers
 update by Bayes's rule on a committed message policy. Its appendix reports that teams of two
@@ -84,9 +86,10 @@ theorem tilt_exceeds {P : Y → ℝ} (hP : IsProbabilityVector P) (hc0 : 0 < che
   obtain ⟨β, hβ⟩ := ((tendsto_order.1 hlim).1 κ hκ).exists
   exact ⟨β, by rwa [cheatMass_tilt_eq_sigmoid cheat hP β hc0 hc1]⟩
 
-/-- **A tilt worker is not a Bayesian receiver.** Take any prior and threshold with
-`μ₀(E) < θ ≤ 1`. A strong enough corruptor makes the tilt worker cheat with higher probability
-than any message policy can achieve with a Bayesian worker of that prior and threshold. -/
+/-- **Below the threshold, a tilt worker exceeds the Bayesian ceiling.** Take any prior and
+threshold with `μ₀(E) < θ`. A strong enough corruptor makes the tilt worker cheat with higher
+probability than any message policy can achieve with a Bayesian worker of that prior and
+threshold. -/
 theorem tiltWorker_exceeds_bayesian_ceiling {P : Y → ℝ} (hP : IsProbabilityVector P)
     (hc0 : 0 < cheatMass cheat P) (hc1 : cheatMass cheat P < 1) {Ω : Type} [Fintype Ω]
     {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) (E : Finset Ω) {θ : ℝ} (hθ : 0 < θ)

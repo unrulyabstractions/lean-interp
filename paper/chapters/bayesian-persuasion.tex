@@ -22,7 +22,8 @@ This chapter covers Sections I to III of Kamenica and Gentzkow (2011) for finite
 \Cref{sec:bp-competition} treats two senders with opposed payoffs.
 \Cref{sec:bp-bridges} connects the results to behavior dynamics and to swarm collusion.
 Proposition, corollary and equation numbers are the paper's.
-We therefore posit that Sections I to III hold as stated for finite states and signals, with one step left open: the existence of an optimal signal.
+We therefore posit that the results we formalize hold as the paper states them, for finite states and signals.
+The existence of an optimal signal, the second part of Remark 1 and Propositions 2 to 5 remain open here.
 
 \section{Signals and Bayes plausibility}\label{sec:bp-signals}
 
@@ -302,10 +303,11 @@ A point mass $\delta_\omega$ cannot be split, so both conditions hold there.
 \end{proposition}
 
 \begin{example}[Prosecutor against defense]
-Give the defense the payoff $1-\bpv$ in the prosecutor example.
+Give the defense the payoff $-\bpv$ in the prosecutor example, which is $1-\bpv$ up to a constant.
 Neither side gains from more information at $\mu$ exactly when $\mu(\text{guilty})\in\{0,1\}$.
 Full disclosure gives the prosecutor $\mu(\text{guilty})$.
-Below $1/2$ this exceeds $\bpv(\mu)=0$, and from $1/2$ up to certainty it falls short of $\bpv(\mu)=1$.
+For $0<\mu(\text{guilty})<1/2$ this exceeds $\bpv(\mu)=0$.
+For $1/2\le\mu(\text{guilty})<1$ it falls short of $\bpv(\mu)=1$.
 \lean{Persuasion.prosecutorDefense_noGain_iff}
 \end{example}
 
@@ -356,4 +358,4 @@ We take the action set finite and drop the paper's assumptions that it has two a
 We call a signal straightforward when each realized recommendation is an equilibrium action at its posterior, which footnote 2 of the paper allows.
 The converse of Bayes plausibility, Proposition 1 and Corollaries 1 and 2 use the paper's interior prior.
 Corollary 2 is proved as a least upper bound, and the existence of an optimal signal is open outside threshold receivers.
-We found no error in Sections I to III.
+We found no error in the results we formalized.

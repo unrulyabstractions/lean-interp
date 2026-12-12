@@ -8,7 +8,8 @@ non-degenerate instance: the hypotheses hold and the conclusion says something.
 
 * **Interior prior, threshold `0 < θ ≤ 1`, prior below the threshold.** The prosecutor example
   meets all of them (`prosecutor_hypotheses`). It is used by Proposition 1, Corollaries 1 and 2,
-  the ceiling and `ceilingSignal_reaches_eq`.
+  the ceiling, and the tightness result `ceilingSignal_reaches_eq` of the bridge to behavior
+  dynamics.
 * **Concave `v̂`** (Remark 1, first part). In a zero-sum game, `v = -u`, Sender's payoff
   `v̂(μ) = -max_a E_μ u(a, ω)` is concave (`concaveOn_senderValue_of_zeroSum`). The matching game,
   where Receiver wants to guess the state, is an instance whose `v̂` is not constant
