@@ -4,7 +4,7 @@ import LeanInterp.BooleanCircuits.Flip
 # Edge masks keep biases: a cut neuron still adds a constant
 
 An edge mask removes edges and keeps every bias. A hidden neuron whose input edges are all cut,
-but whose output edge is kept, still outputs `σ(bᵢ)` and adds the constant `wᵢ σ(bᵢ)` to the
+but whose output edge is kept, still outputs `σ(bᵢ)` and adds the constant `uᵢ σ(bᵢ)` to the
 logit (`OneLayerNet.contribution_restrict_of_cut`). Such a neuron is never a reader in the flip
 lemma, since its effective input weights are `0`. It can still be needed, because it shifts the
 logit.
@@ -19,7 +19,7 @@ the logit on `(0, 0)` is `1/2` (`biasMask_minimalEdgePerfect`).
 
 ## Main declarations
 
-* `OneLayerNet.contribution_restrict_of_cut`: a cut neuron adds `wᵢ σ(bᵢ)`.
+* `OneLayerNet.contribution_restrict_of_cut`: a cut neuron adds `uᵢ σ(bᵢ)`.
 * `EdgeMask.Le`, `OneLayerNet.MinimalEdgePerfect`.
 * `biasNet`, `biasMask`, `biasMask_minimalEdgePerfect`.
 -/
@@ -42,7 +42,7 @@ def MinimalEdgePerfect (σ : ℝ → ℝ) (N : OneLayerNet w) (m : EdgeMask w) (
   N.EdgePerfect σ m g ∧ ∀ m', m'.Le m → m' ≠ m → ¬ N.EdgePerfect σ m' g
 
 /-- **A cut neuron adds a constant.** If every input edge of neuron `i` is cut, its contribution
-in the restricted network is `wᵢ σ(bᵢ)` on every input, because the bias is kept. -/
+in the restricted network is `uᵢ σ(bᵢ)` on every input, because the bias is kept. -/
 theorem contribution_restrict_of_cut (σ : ℝ → ℝ) (N : OneLayerNet w)
     {keepIn : Fin w → Fin 2 → Bool} {i : Fin w} (hcut : ∀ j, keepIn i j = false) (x : Input) :
     (N.restrict keepIn).contribution σ i x = N.outWeight i * σ (N.inBias i) := by

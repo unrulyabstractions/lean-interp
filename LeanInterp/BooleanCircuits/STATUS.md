@@ -8,7 +8,7 @@ placeholder proofs, no added axioms and no warnings.
 ## Setting
 
 * Inputs are pairs of bits. A gate maps inputs to a bit (sixteen gates).
-* One hidden layer: `L_M(x) = c + ∑_{i ∈ M} wᵢ σ(aᵢ · x + bᵢ)`. Two hidden layers:
+* One hidden layer: `L_M(x) = c + ∑_{i ∈ M} uᵢ σ(aᵢ · x + bᵢ)`. Two hidden layers:
   `L(x) = c + ∑_{k ∈ M₂} uₖ σ(dₖ + ∑_{i ∈ M₁} Vₖᵢ σ(aᵢ · x + bᵢ))`.
 * The output bit is `1` exactly when the logit is positive. This is the toy study's
   `logits_to_binary` (`src/math/similarity.py`: `(y > 0)`). A logit equal to `0` gives `0`.
@@ -48,7 +48,9 @@ All names below are in the namespace `BooleanCircuits`.
 | 6. Counterexample without coherence | `cancelNet_single_deletions`, `cancelNet_perfect_01`, `cancelNet_not_nodeIdentifiable`, `cancelNet_not_coherent` | `Coherence.lean` | proved, at width 4 (width 3 is impossible for XOR, see above) |
 | 6(a). No proper perfect mask iff no removable neuron | `noProperPerfect_iff` | `UpwardClosed.lean` | proved for any finite set and any upward-closed predicate |
 | 6(b). Exactly one proper perfect mask iff exactly one removable neuron | `existsUnique_properPerfect_iff` | `UpwardClosed.lean` | proved |
-| 6(c). Unique minimal perfect mask iff the essential set is perfect, and then it is that set | `existsUnique_minimalPerfect_iff`, `minimalPerfect_eq_essential` | `UpwardClosed.lean` | proved; does not need the full mask to be perfect |
+| 6(c). Unique minimal perfect mask iff the essential set is perfect, and then it is that set | `existsUnique_minimalPerfect_iff`, `minimalPerfect_eq_essential` | `UpwardClosed.lean` | proved |
+| 6(a), 6(c) for networks | `OneLayerNet.nodeIdentifiable_iff_no_removable`, `OneLayerNet.uniqueMinimalPerfect_iff_essential` | `UpwardClosed.lean` | proved, for upward-closed perfect masks |
+| Node identifiability implies the unique minimal perfect mask | `OneLayerNet.NodeIdentifiable.uniqueMinimalPerfect` | `Basic.lean` | proved |
 | 6. Coherence gives upward closure; criteria fail without it | `OneLayerNet.upwardClosed_of_coherent`, `cohDupNet_upwardClosed`, `cancelNet_criteria_fail` | `UpwardClosed.lean` | proved |
 | 7. Two layers, XOR: `n₁ ≥ 1`, `n₂ ≥ 1`, `(n₁, n₂) ≠ (1, 1)` | `TwoLayerNet.shape_of_perfect`, `TwoLayerNet.not_perfect_of_card_le_one` | `TwoLayer.lean` | proved |
 | 7. With `n₁ = 1` the first-layer neuron reads both inputs | `TwoLayerNet.reads_both_of_first_singleton`, `TwoLayerNet.exists_reader_of_perfect` | `TwoLayer.lean` | proved, for any `σ` |
@@ -73,13 +75,13 @@ All names below are in the namespace `BooleanCircuits`.
 3. **At width 3 the single-deletion test is exact for XOR, with no coherence.** A double deletion
    leaves one neuron, which never computes XOR. So the coherence counterexample of target 6 needs
    width 4 (`cancelNet`).
-4. **Criterion (c) does not need the full mask to be perfect**, and (a) and (b) do not use it in
-   their proofs. Without upward closure all three fail (`cancelNet_criteria_fail`).
+4. **None of criteria (a) to (c) assumes that the full mask is perfect.** Under upward closure any
+   perfect mask makes the full mask perfect anyway. Without upward closure all three fail (`cancelNet_criteria_fail`).
 5. **The toy study's enumeration leaves out the full mask** and every pattern with an empty layer.
    Our identifiability counts the full mask. When the full network is perfect, "exactly one
    perfect mask" means "no perfect pattern in the toy study's list".
 6. **The flip lemma holds for every gate.** A gate that rises in bit `j` somewhere needs a kept
-   neuron with `wᵢ aᵢⱼ > 0`, and one that falls needs `wᵢ aᵢⱼ < 0`. XOR and XNOR rise and fall in
+   neuron with `uᵢ aᵢⱼ > 0`, and one that falls needs `uᵢ aᵢⱼ < 0`. XOR and XNOR rise and fall in
    both bits.
 
 ## Out of scope

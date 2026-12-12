@@ -149,12 +149,12 @@ theorem thresholdNet_perfect {σ : ℝ → ℝ} (hσ : ∀ z, 0 < σ z ↔ 0 < z
   exact hσ _
 
 /-- Two neurons on the diagonal `x₀ + x₁`: `σ(x₀ + x₁ + b₁)` with output weight `s` and
-`σ(x₀ + x₁ + b₂)` with output weight `s w₂`, and output bias `-s/2`. With `s = 1` it computes XOR
+`σ(x₀ + x₁ + b₂)` with output weight `s r`, and output bias `-s/2`. With `s = 1` it computes XOR
 and with `s = -1` XNOR, for the parameters of `xorReluNet` and `xorStepNet`. -/
-noncomputable def diagNet (b₁ b₂ w₂ s : ℝ) : OneLayerNet 2 where
+noncomputable def diagNet (b₁ b₂ r s : ℝ) : OneLayerNet 2 where
   inWeight _ _ := 1
   inBias := ![b₁, b₂]
-  outWeight := ![s, s * w₂]
+  outWeight := ![s, s * r]
   outBias := -s / 2
 
 /-- The ReLU network `relu(x₀ + x₁) - 2 relu(x₀ + x₁ - 1) - 1/2`, which computes XOR. -/

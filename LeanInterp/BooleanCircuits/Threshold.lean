@@ -13,8 +13,8 @@ gates are threshold gates. XOR and XNOR are not. We prove both halves.
   other gates (`isThresholdGate_of_not_xorLike`).
 
 The read-out lemma is the engine of every lower bound in this folder. A network with one hidden
-neuron has output bit `[c + w σ(z) > 0]` with `z` affine in the bits. For a monotone `σ` this is a
-monotone read-out of `z` when `w ≥ 0`, and an antitone one when `w ≤ 0`
+neuron has output bit `[c + u σ(z) > 0]` with `z` affine in the bits. For a monotone `σ` this is a
+monotone read-out of `z` when `u ≥ 0`, and an antitone one when `u ≤ 0`
 (`monotone_or_antitone_affine_comp`).
 
 ## Main declarations
