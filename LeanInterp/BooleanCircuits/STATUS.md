@@ -90,6 +90,15 @@ All names below are in the namespace `BooleanCircuits`.
   al.), while the toy study and this folder read it as `1` above `0`. We reuse its `relu` and
   `not_xor_of_monotone` and keep our own two specialised network structures.
 
+## Shared code and bridges
+
+* Reused from `LeanInterp/Identifiability/`: `relu` and `not_xor_of_monotone` (the lower half of
+  `isThresholdGate_iff` and every width lower bound).
+* The sibling folder `LeanInterp/WhichCircuit/` formalizes the sequence's faithfulness scores. Its
+  `OneHiddenNet`, `EdgeMask` and `OneHiddenNet.mask` follow the same toy-study semantics as our
+  `OneLayerNet`, `EdgeMask` and `OneLayerNet.restrict` (zeroed weights, kept biases, threshold
+  `0`). No bridge theorem connects them yet.
+
 ## Open
 
 Nothing stated in this folder is open.
