@@ -18,7 +18,7 @@ We then find the smallest network for each of the sixteen gates, and we show tha
 For XOR we find which neurons every perfect subcircuit must keep.
 We give exact identifiability tests at width three, under sign coherence and under any upward-closed notion of perfection.
 For two hidden layers we find which subcircuit shapes can compute XOR, and we map this onto the enumeration of the sequence's toy study.
-For the toy study's architecture $2\to3\to3\to1$ we give an exact identifiability test, and we decide which of its subcircuits can be the only perfect one.
+For the toy study's architecture $2\to3\to3\to1$ we give an exact identifiability test, and we decide which of its subcircuits can be the only perfect one, for the ReLU, the Heaviside step and $\tanh$.
 Finally we generalize from XOR to parity of $n$ bits, and we find that the width a parity network needs depends on the activation.
 The Lean names live in the namespace \leanname{BooleanCircuits}.
 
@@ -535,7 +535,8 @@ In every $2\to3\to3\to1$ network with a monotone activation, the nine ruled-out 
 
 \section{Exact results for the toy architecture}\label{sec:bc-toy}
 \leanfiles{LeanInterp/BooleanCircuits/DeepCriterion.lean, IntNet.lean, ToyWitnesses.lean,}\\
-\leanfiles{ToyIdentifiable.lean, ToyRealizable.lean}
+\leanfiles{ToyIdentifiable.lean, ToyRealizable.lean, ToyRelabel.lean,}\\
+\leanfiles{ToyTanhEnclosure.lean, ToyTanhCert.lean, ToyTanh.lean}
 
 We now treat the toy study's architecture $2\to3\to3\to1$ exactly.
 This is hard because the second layer reads values that depend on the first-layer mask.
@@ -659,32 +660,35 @@ Let $g$ be XOR or XNOR, and let $(n_1,n_2)$ be the shape of pattern $k$.
 \begin{enumerate}[label=(\alph*)]
 \item With the ReLU, pattern $k$ is realizable exactly when $(n_1,n_2)\ne(1,1)$.
 \item With the Heaviside step, pattern $k$ is realizable exactly when $n_1\ge2$.
+\item With $\tanh$, pattern $k$ is realizable exactly when $(n_1,n_2)\ne(1,1)$, as with the ReLU.
 \end{enumerate}
 \Cref{tab:bc-toy-shapes} lists the answer by shape.
 \lean{BooleanCircuits.patternRealizable_relu_iff}
 \lean{BooleanCircuits.patternRealizable_heaviside_iff}
 \lean{BooleanCircuits.toy_two_first_card}
+\lean{BooleanCircuits.patternRealizable_tanh_iff}
+\lean{BooleanCircuits.patternRealizable_tanh_iff_relu}
 \end{theorem}
 
 \begin{table}[ht]
 \centering\small
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-Shape $(n_1,n_2)$ & Patterns & ReLU & Heaviside & False positive \\
+Shape $(n_1,n_2)$ & Patterns & ReLU & $\tanh$ & Heaviside & False positive \\
 \midrule
-$(1,1)$ & $9$ & no & no & \\
-$(1,2)$ & $9$ & yes & no & yes \\
-$(1,3)$ & $3$ & yes & no & yes \\
-$(2,1)$ & $9$ & yes & yes & yes \\
-$(2,2)$ & $9$ & yes & yes & yes \\
-$(2,3)$ & $3$ & yes & yes & no \\
-$(3,1)$ & $3$ & yes & yes & yes \\
-$(3,2)$ & $3$ & yes & yes & no \\
+$(1,1)$ & $9$ & no & no & no & \\
+$(1,2)$ & $9$ & yes & yes & no & yes \\
+$(1,3)$ & $3$ & yes & yes & no & yes \\
+$(2,1)$ & $9$ & yes & yes & yes & yes \\
+$(2,2)$ & $9$ & yes & yes & yes & yes \\
+$(2,3)$ & $3$ & yes & yes & yes & no \\
+$(3,1)$ & $3$ & yes & yes & yes & yes \\
+$(3,2)$ & $3$ & yes & yes & yes & no \\
 \midrule
-All & $48$ & $39$ & $27$ & $33$ \\
+All & $48$ & $39$ & $39$ & $27$ & $33$ \\
 \bottomrule
 \end{tabular}
-\caption{Which patterns can be the unique perfect pattern of a perfect $2\to3\to3\to1$ network for XOR or XNOR. The last column marks the shapes whose ReLU witnesses pass the single-deletion test without being node identifiable.}
+\caption{Which patterns can be the unique perfect pattern of a perfect $2\to3\to3\to1$ network for XOR or XNOR. The last column marks the shapes whose ReLU and $\tanh$ witnesses pass the single-deletion test without being node identifiable.}
 \label{tab:bc-toy-shapes}
 \end{table}
 
@@ -738,11 +742,86 @@ Network & First layer $p_0,p_1,p_2$ & Second layer $q_0,q_1,q_2$ & Logit \\
 A network with a unique perfect pattern is never node identifiable.
 If the pattern is not itself a single deletion, the network passes the single-deletion test.
 So for each of the $33$ patterns of shape other than $(1,1)$, $(2,3)$ and $(3,2)$, some perfect ReLU network passes the test without being node identifiable.
+The same holds with $\tanh$.
 \lean{BooleanCircuits.TwoLayerNet.UniquePerfectPattern.not_nodeIdentifiable}
 \lean{BooleanCircuits.TwoLayerNet.UniquePerfectPattern.singleDeletion_unsound}
 \lean{BooleanCircuits.singleDeletion_unsound_relu}
 \lean{BooleanCircuits.toy_not_single_deletion_card}
+\lean{BooleanCircuits.singleDeletion_unsound_tanh}
 \end{corollary}
+
+\subsection{Witnesses with \texorpdfstring{$\tanh$}{tanh}}
+
+The toy study trains its networks with $\tanh$.
+A $\tanh$ witness is harder to check than an integer one, because $\tanh$ of a rational number is irrational.
+We give one witness per allowed shape, with weights in multiples of $\tfrac14$.
+Its unique perfect pattern again keeps the first neurons of each layer.
+We check each witness by interval arithmetic over the rationals, with certified bounds on $\tanh$.
+
+\begin{lemma}[Rational bounds on $\tanh$]
+On the reals, $\tanh x = 1-2/(e^{2x}+1)$, so $\tanh$ is strictly increasing.
+For every rational $q$ there are computable rationals $\ell(q)\le\tanh q\le h(q)$.
+For $0\le y\le1$ the Taylor partial sum $T_n(y)=\sum_{i<n}y^i/i!$ satisfies $T_n(y)\le e^y\le T_n(y)+y^n(n+1)/(n!\,n)$.
+For $0\le y\le 2^K$ we apply these bounds to $y/2^K$ and raise them to the power $2^K$.
+We round the bounds on $\tanh$ outward to multiples of $2^{-16}$.
+For $q<0$ we use $\tanh(-q)=-\tanh q$.
+\lean{Real.tanh_eq_one_sub}
+\lean{Real.tanh_strictMono}
+\lean{BooleanCircuits.tanhBounds}
+\lean{BooleanCircuits.tanhBounds_spec}
+\end{lemma}
+
+An \textbf{enclosure} of a monotone activation $\sigma$ assigns to each rational $q$ an interval that contains $\sigma(q)$.
+Every value in a rational network then lies in a computable interval.
+A first-layer value lies in the interval of its rational pre-activation.
+A second-layer pre-activation lies in a sum of scaled intervals.
+Since $\sigma$ is monotone, its values at the two ends of that interval bound it on the whole interval.
+If the interval of a logit lies above $0$, the output bit is $1$.
+If it lies below $0$, the output bit is $0$.
+In both cases the logit is nonzero.
+
+\begin{proposition}[Interval certificates]
+Let $E$ be an enclosure of $\sigma$, and let $N$ be a $2\to3\to3\to1$ network with rational weights.
+Suppose that the logit intervals of the full mask and of pattern $k$ lie on the side of $0$ that $g$ prescribes on all four inputs.
+Suppose that every other pattern has an input where its logit interval lies on the wrong side of $0$.
+Then pattern $k$ is the unique perfect pattern of $N$ for $g$, and every logit used in this check is nonzero.
+Negating the output weights and the output bias negates every logit.
+The network with negated output then has $k$ as its unique perfect pattern for the complement of $g$.
+\lean{BooleanCircuits.IsEnclosure}
+\lean{BooleanCircuits.RatTwoLayerNet.certB}
+\lean{BooleanCircuits.RatTwoLayerNet.strictUniquePattern_of_certB}
+\lean{BooleanCircuits.TwoLayerNet.StrictUniquePattern.negOut}
+\end{proposition}
+
+The nonzero logits matter for XNOR.
+A logit equal to $0$ gives the bit $0$ before and after negation.
+
+\begin{proposition}[Relabeling, for any activation]
+Let $\rho_1,\rho_2$ be permutations of the neurons of the two layers.
+Let $N^\rho$ be $N$ with its neurons relabeled: neuron $i$ of the first layer of $N^\rho$ is neuron $\rho_1(i)$ of $N$, and likewise with $\rho_2$ in the second layer.
+The mask $(M_1,M_2)$ of $N^\rho$ has the logit of the mask $(\rho_1M_1,\rho_2M_2)$ of $N$.
+So if $\rho$ sends pattern $k$ to pattern $k_0$, and $k_0$ is the unique perfect pattern of $N$, then $k$ is the unique perfect pattern of $N^\rho$.
+\lean{BooleanCircuits.TwoLayerNet.logit_relabel}
+\lean{BooleanCircuits.TwoLayerNet.UniquePerfectPattern.relabel}
+\lean{BooleanCircuits.patternRealizable_of_strictUniquePattern}
+\end{proposition}
+
+The seven witnesses pass the certificate for XOR, by computation in the Lean kernel.
+Relabeling and negation then cover all $39$ allowed patterns for XOR and XNOR.
+The shapes $(1,2)$ and $(1,3)$ separate $\tanh$ from the Heaviside step.
+A single $\tanh$ neuron takes up to four values on the four inputs.
+The $(1,2)$ witness \leanname{tanhNet12} keeps the first-layer neuron
+\[
+p_0=\tanh\bigl(\tfrac32-\tfrac32x_0-\tfrac32x_1\bigr),
+\]
+which takes the value $0$ on both $01$ and $10$ and the values $\pm\tanh\tfrac32$ on $00$ and $11$.
+The pattern keeps the second-layer neurons $q_0=\tanh(p_0)$ and $q_1=\tanh(\tfrac32-5p_0)$, with logit $\tfrac32q_0+q_1-\tfrac12$.
+This logit is positive at $p_0=0$ and negative at $p_0=\pm\tanh\tfrac32$.
+\lean{BooleanCircuits.tanhNet12}
+\lean{BooleanCircuits.tanhBase}
+\lean{BooleanCircuits.tanhNet12_certB}
+
+We then contend that the Heaviside step is the outlier among the three activations.
 
 \section{Heaviside networks of width two}\label{sec:bc-heaviside}
 \leanfile{BooleanCircuits/HeavisideXor.lean}
@@ -964,5 +1043,5 @@ For parity of $n$ bits a lower bound of $n$ neurons fails for monotone activatio
 The chain bound for the Heaviside step adds the hypothesis that every neuron is sign consistent.
 The three-bit bound needs no such hypothesis.
 
-The classification of unique perfect patterns covers the ReLU and the Heaviside step.
-The toy study trains with tanh and with the leaky ReLU, which this classification does not cover.
+The classification of unique perfect patterns covers the ReLU, the Heaviside step and $\tanh$.
+The toy study also trains with the leaky ReLU, which this classification does not cover.

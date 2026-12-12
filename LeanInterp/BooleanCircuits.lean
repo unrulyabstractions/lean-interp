@@ -20,6 +20,10 @@ import LeanInterp.BooleanCircuits.ParityWidth
 import LeanInterp.BooleanCircuits.ParityChain
 import LeanInterp.BooleanCircuits.ParityThree
 import LeanInterp.BooleanCircuits.ParityEdge
+import LeanInterp.BooleanCircuits.ToyTanhEnclosure
+import LeanInterp.BooleanCircuits.ToyTanhCert
+import LeanInterp.BooleanCircuits.ToyRelabel
+import LeanInterp.BooleanCircuits.ToyTanh
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -54,4 +58,8 @@ follows the toy study behind the LessWrong sequence "Which Circuit is it?". See
 * `ParityChain`: `n` sign-consistent Heaviside neurons are necessary.
 * `ParityThree`: three Heaviside neurons are necessary for three bits, for all weights.
 * `ParityEdge`: edge identifiability fails at least width; node identifiability one neuron above.
+* `ToyTanhEnclosure`: certified rational bounds on `tanh`, and `tanh` is strictly increasing.
+* `ToyTanhCert`: interval certificates for rational networks with a smooth activation.
+* `ToyRelabel`: relabeling neurons moves the unique perfect pattern, for any activation.
+* `ToyTanh`: `tanh` realizes the same 39 unique perfect patterns as the ReLU.
 -/

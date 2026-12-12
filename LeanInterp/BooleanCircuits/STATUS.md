@@ -19,7 +19,7 @@ placeholder proofs, no added axioms and no warnings.
   perfect mask (`OneLayerNet.UniqueMinimalPerfect`).
 * Lower bounds assume only `Monotone σ` (nondecreasing). The toy study trains with tanh and leaky
   ReLU, both monotone. Existence results use the ReLU (`Identifiability.relu`) or the Heaviside
-  step (`heaviside`).
+  step (`heaviside`), and for the toy architecture also `Real.tanh`.
 
 All names below are in the namespace `BooleanCircuits`.
 
@@ -122,9 +122,13 @@ end of this file.
 ## Exact results for the toy architecture `2 → 3 → 3 → 1`
 
 Files `IntNet.lean`, `DeepCriterion.lean`, `ToyWitnesses.lean`, `ToyIdentifiable.lean`,
-`ToyRealizable.lean`. Witness networks have integer weights in `{-1, 0, 1}`. Every claim about a
-witness is checked in Lean by computation over the integers (`decide +kernel`, no
-`native_decide`) and transferred to the reals by `IntTwoLayerNet.perfect_toReal_iff`.
+`ToyRealizable.lean`, and for `tanh` `ToyTanhEnclosure.lean`, `ToyTanhCert.lean`,
+`ToyRelabel.lean`, `ToyTanh.lean`. ReLU and Heaviside witness networks have integer weights in
+`{-1, 0, 1}`. Every claim about such a witness is checked in Lean by computation over the integers
+(`decide +kernel`, no `native_decide`) and transferred to the reals by
+`IntTwoLayerNet.perfect_toReal_iff`. The `tanh` witnesses have weights in multiples of `1/4`. Lean
+checks them by interval arithmetic over the rationals, with certified bounds on `tanh`, again by
+`decide +kernel`.
 
 | Target | Lean name | File | Status |
 |---|---|---|---|
@@ -139,11 +143,16 @@ witness is checked in Lean by computation over the integers (`decide +kernel`, n
 | 2. Upward closure in both layers makes the single-deletion test exact | `TwoLayerNet.nodeIdentifiable_iff_passesSingleDeletionTest` | `ToyIdentifiable.lean` | proved, any widths; hypotheses hold in `upwardClosed_example` |
 | 2. Without upward closure the test gives a false positive at `2 → 3 → 3 → 1` | `singleDeletion_counterexample` | `ToyIdentifiable.lean` | proved: ReLU network `toyRelu22`, perfect, no perfect single deletion, but pattern `({0, 1}, {0, 1})` perfect |
 | 2. False positives of the test for 33 of the 48 patterns | `TwoLayerNet.UniquePerfectPattern.singleDeletion_unsound`, `singleDeletion_unsound_relu`, `toy_not_single_deletion_card` | `ToyRealizable.lean` | proved (ReLU): every pattern of shape other than `(1, 1)`, `(2, 3)`, `(3, 2)` |
+| 2. tanh: false positives of the single-deletion test for 33 patterns | `singleDeletion_unsound_tanh` | `ToyTanh.lean` | proved |
 | 3. ReLU: pattern `k` is the unique perfect pattern of some perfect net iff `toyShape k ≠ (1, 1)` (39 patterns) | `patternRealizable_relu_iff` | `ToyRealizable.lean` | proved, for XOR and XNOR |
 | 3. Heaviside: iff the pattern keeps at least two first-layer neurons (27 patterns) | `patternRealizable_heaviside_iff`, `toy_two_first_card` | `ToyRealizable.lean` | proved, for XOR and XNOR |
 | 3. Heaviside: one first-layer neuron never computes XOR or XNOR | `TwoLayerNet.not_perfect_heaviside_of_first_singleton` | `ToyRealizable.lean` | proved, any widths |
 | 3. Any monotone `σ`: shape `(1, 1)` is never realizable | `PatternRealizable.shape_ne` | `ToyRealizable.lean` | proved |
 | 3. Witnesses, one per shape, relabeled to every pattern | `toyRelu12` … `toyRelu32`, `toyStep21` … `toyStep32`, `toyWitness`, `reluWitness_uniqueB`, `stepWitness_uniqueB` | `ToyWitnesses.lean`, `ToyRealizable.lean` | proved by computation; sanity `patternRealizable_examples` |
+| 3. tanh: pattern `k` is the unique perfect pattern of some perfect net iff `toyShape k ≠ (1, 1)` (39 patterns, the same as the ReLU) | `patternRealizable_tanh_iff`, `patternRealizable_tanh_iff_relu` | `ToyTanh.lean` | proved, for XOR and XNOR; sanity `patternRealizable_tanh_examples` (pattern `2` is realizable with tanh, not with the step) |
+| 3. tanh witnesses: one rational net per shape, certified by interval arithmetic | `tanhNet12` … `tanhNet32`, `tanhBase`, `tanhNet12_certB` … `tanhNet32_certB`, `RatTwoLayerNet.certB`, `RatTwoLayerNet.strictUniquePattern_of_certB` | `ToyTanh.lean`, `ToyTanhCert.lean` | proved by computation in the kernel; negating the output turns a strict XOR certificate into an XNOR one (`TwoLayerNet.StrictUniquePattern.negOut`) |
+| 3. Certified rational bounds on tanh; tanh strictly increasing | `tanhBounds`, `tanhBounds_spec`, `Real.tanh_strictMono`, `Real.tanh_eq_one_sub` | `ToyTanhEnclosure.lean` | proved for every rational, from Mathlib's Taylor bounds on `exp`; sanity `tanhBounds_half` |
+| 3. Relabeling neurons moves the unique perfect pattern, any activation | `TwoLayerNet.relabel`, `TwoLayerNet.logit_relabel`, `TwoLayerNet.UniquePerfectPattern.relabel`, `image_layerRelabel_toyNodeMask`, `patternRealizable_of_strictUniquePattern` | `ToyRelabel.lean`, `ToyTanh.lean` | proved; sanity `firstPattern_example` |
 
 ### Findings for `2 → 3 → 3 → 1`
 
@@ -154,8 +163,12 @@ witness is checked in Lean by computation over the integers (`decide +kernel`, n
    false positive of the test.
 8. **The activation changes the answer.** With the Heaviside step a single first-layer neuron
    outputs one bit, so patterns with `n₁ = 1` are never perfect: 12 patterns that the ReLU can
-   realize are impossible for the step. The toy study trains with tanh and leaky ReLU, which this
-   section does not cover. The impossibility of shape `(1, 1)` holds for every monotone `σ`.
+   realize are impossible for the step. The impossibility of shape `(1, 1)` holds for every
+   monotone `σ`. The toy study trains with tanh and leaky ReLU. For tanh the answer is the ReLU's:
+   the same 39 patterns (`patternRealizable_tanh_iff`). A single tanh neuron takes up to four
+   values on the four inputs. In the `(1, 2)` witness the kept neuron gives `01` and `10` the same
+   middle value, and the logit, as a function of that neuron's value, is positive in the middle and
+   negative at both ends. Leaky ReLU is not covered.
 9. **"Unique perfect pattern" is the toy study's notion.** It counts the 48 patterns and leaves
    out the full mask. A network with a unique perfect pattern is never node identifiable in the
    sense of `TwoLayerNet.NodeIdentifiable` (`TwoLayerNet.UniquePerfectPattern.not_nodeIdentifiable`).
