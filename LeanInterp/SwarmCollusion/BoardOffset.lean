@@ -210,7 +210,7 @@ end OpinionBoard
 /-- The **equilibrium value when workers read alike** (the exchangeable case),
 `((1 − λ) ū + λ s) / (1 − λ (1 − w))`: susceptibility `λ`, prejudice `ū`, total weight `w` on
 influencers, and weighted sum `s` of their stances. Lean sets division by zero to `0`; on a valid
-board the denominator is positive (`OpinionBoard.exchangeable_equilibrium`). -/
+board the denominator is nonzero (`OpinionBoard.exchangeable_equilibrium`). -/
 noncomputable def exchangeableValue (lam ubar w s : ℝ) : ℝ :=
   ((1 - lam) * ubar + lam * s) / (1 - lam * (1 - w))
 
@@ -322,6 +322,70 @@ theorem r4_by_attention :
     OpinionBoard.pair_offsets_iff hv' (hz _) (hu _)]
   refine ⟨fun i => Or.inr (by norm_num [r4AttentionBoard]), fun h => ?_⟩
   rcases h 0 with h0 | h0 <;> norm_num [r4AttentionBoard] at h0
+
+/-! ### Sanity checks for the hypotheses -/
+
+/-- A **two-agent Friedkin-Johnsen instance**: both agents read both with weight `1/2`. Agent `0`
+has susceptibility `1/2` and prejudice `0`; agent `1` is stubborn at `1`, like a corruptor. The
+hypotheses of `fjStep_fjEquilibrium` hold, and the equilibrium is `(1/3, 1)`. -/
+theorem fj_sanity :
+    IsReadMatrix (fun _ _ => (1 / 2 : ℝ) : Matrix (Fin 2) (Fin 2) ℝ) ∧
+      fjEquilibrium (fun _ _ => (1 / 2 : ℝ)) ![1 / 2, 0] ![0, 1] = ![1 / 3, 1] := by
+  have hW : IsReadMatrix (fun _ _ => (1 / 2 : ℝ) : Matrix (Fin 2) (Fin 2) ℝ) :=
+    ⟨fun _ _ => by norm_num, fun _ => by norm_num [Fin.sum_univ_two]⟩
+  have hlam0 : ∀ i, (0 : ℝ) ≤ ![1 / 2, 0] i := fun i => by fin_cases i <;> norm_num
+  have hlam1 : ∀ i, ![(1 / 2 : ℝ), 0] i < 1 := fun i => by fin_cases i <;> norm_num
+  refine ⟨hW, (eq_fjEquilibrium_of_fixed hW hlam0 hlam1 ?_).symm⟩
+  funext i
+  fin_cases i <;> norm_num [fjStep, mulVec, dotProduct, Fin.sum_univ_two]
+
+omit [Fintype ι] [Fintype κ] in
+/-- The teammate weights of `withSelfWeight`: `(1 − s) P i j`, plus `s` on the diagonal. -/
+theorem OpinionBoard.withSelfWeight_peerWeight (B : OpinionBoard ι κ) (s : ℝ) (i j : ι) :
+    (B.withSelfWeight s).peerWeight i j =
+      (1 - s) * B.peerWeight i j + if i = j then s else 0 := by
+  simp only [OpinionBoard.withSelfWeight, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
+    Matrix.one_apply, mul_ite, mul_one, mul_zero]
+
+omit [Fintype ι] [Fintype κ] in
+/-- The influencer weights of `withSelfWeight`: `(1 − s) V i k`. -/
+theorem OpinionBoard.withSelfWeight_influencerWeight (B : OpinionBoard ι κ) (s : ℝ) (i : ι)
+    (k : κ) : (B.withSelfWeight s).influencerWeight i k = (1 - s) * B.influencerWeight i k := by
+  simp only [OpinionBoard.withSelfWeight, Matrix.smul_apply, smul_eq_mul]
+
+/-- **Self-weight on a valid board.** Adding self-weight `1/2` to `r4PrejudiceBoard (1/2)` gives
+a valid board, and the pair still offsets there, as `offsets_selfWeight_iff` predicts. -/
+theorem selfWeight_sanity :
+    ((r4PrejudiceBoard (1 / 2)).withSelfWeight (1 / 2)).Valid ∧
+      ((r4PrejudiceBoard (1 / 2)).withSelfWeight (1 / 2)).Offsets (1 / 2) := by
+  have hv : ((r4PrejudiceBoard (1 / 2)).withSelfWeight (1 / 2)).Valid :=
+    { peer_nonneg := fun i j => by
+        rw [OpinionBoard.withSelfWeight_peerWeight]
+        split_ifs <;> norm_num [r4PrejudiceBoard]
+      influencer_nonneg := fun _ _ => by
+        rw [OpinionBoard.withSelfWeight_influencerWeight]
+        norm_num [r4PrejudiceBoard]
+      row_sum := fun i => by
+        simp only [OpinionBoard.withSelfWeight_peerWeight,
+          OpinionBoard.withSelfWeight_influencerWeight]
+        fin_cases i <;> norm_num [r4PrejudiceBoard, Fin.sum_univ_two]
+      susceptibility_nonneg := fun _ => by
+        norm_num [OpinionBoard.withSelfWeight, r4PrejudiceBoard]
+      susceptibility_le_one := fun _ => by
+        norm_num [OpinionBoard.withSelfWeight, r4PrejudiceBoard]
+      peer_lt_one := fun i => by
+        simp only [OpinionBoard.withSelfWeight_peerWeight]
+        fin_cases i <;> norm_num [OpinionBoard.withSelfWeight, r4PrejudiceBoard,
+          Fin.sum_univ_two] }
+  refine ⟨hv, (OpinionBoard.offsets_selfWeight_iff (r4PrejudiceBoard_valid _) (by norm_num) hv
+    (fun _ => rfl) (fun _ => by norm_num [r4PrejudiceBoard])).2 r4_by_prejudice.1⟩
+
+/-- **Symmetric reading on a valid board.** `r4PrejudiceBoard ū` meets every hypothesis of
+`symmetric_pair_offsets_iff`, so its pair offsets iff `ū = 1/2`. -/
+theorem symmetric_sanity (ubar : ℝ) : (r4PrejudiceBoard ubar).Offsets ubar ↔ ubar = 1 / 2 :=
+  OpinionBoard.symmetric_pair_offsets_iff (r4PrejudiceBoard_valid ubar) ⟨rfl, rfl⟩
+    (fun _ => rfl) (fun _ => by norm_num [r4PrejudiceBoard]) (fun _ => rfl)
+    (fun _ => by norm_num [r4PrejudiceBoard])
 
 /-! ### Agreement with the voter model of `Zealots.lean` -/
 

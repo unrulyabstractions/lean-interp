@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Opinion dynamics on the shared board (swarm collusion draft, Section 3)
+# Opinion dynamics on the shared board (swarm collusion draft, Section 4)
 
 In the draft, agents talk through one shared message board. Each round a worker reads at most 10
 posts and writes at most 2. Influencers read without limit. This file gives the board a linear

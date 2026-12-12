@@ -1,11 +1,12 @@
 import LeanInterp.SwarmCollusion.BoardOffset
 
 /-!
-# Read caps and the dilution of influencers (swarm collusion draft, Sections 3 and 5.2)
+# Read caps and the dilution of influencers (swarm collusion draft, Section 4, Appendix D.2)
 
 In the draft a worker reads at most 10 posts per round, while influencers read without limit.
-The draft posits that larger swarms dilute a fixed number of influencers: their weight in what a
-worker reads shrinks as the swarm grows. This file asks what read caps imply for that dilution,
+The draft posits (Appendix D.2) that larger swarms dilute a fixed number of influencers in the
+settings where influence is hardest: their weight in what a worker reads shrinks as the swarm
+grows. This file asks what read caps imply for that dilution,
 in the board model of `BoardDynamics.lean`.
 
 **Uniform capped reading.** The board holds a finite set `U` of posts. A worker with cap `r`
