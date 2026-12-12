@@ -30,3 +30,4 @@ import LeanInterp.SpectralIdentifiability
 import LeanInterp.SwarmCollusion
 import LeanInterp.DifferentialTreatment
 import LeanInterp.DifferentialTreatmentTest
+import LeanInterp.BehaviorCategory
