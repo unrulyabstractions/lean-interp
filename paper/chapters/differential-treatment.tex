@@ -1,0 +1,680 @@
+% Chapter: covert differential treatment. Covers LeanInterp/DifferentialTreatment/ and
+% LeanInterp/DifferentialTreatmentTest/.
+\chapter{Covert differential treatment}\label{ch:differential-treatment}
+
+% Local notation for this chapter.
+\providecommand{\pC}{p_{C}}                         % reply law of group C
+\providecommand{\pR}{p_{\neg C}}                    % reply law of the other groups
+\providecommand{\render}{\mathrm{r}}                % prompt rendered from instruction and group
+\providecommand{\Relab}{\Gamma}                     % group of relabellings
+\setlength{\emergencystretch}{3em}
+
+The draft \emph{Towards Discovering Covert Differential Treatment in Language Models Against a Baseline} asks whether a language model treats user groups differently in a way that no single reply reveals.
+The question is hard for three reasons.
+Each reply can look defensible on its own.
+The difference shows only in the distribution of many replies.
+A model can react to a name before any fine-tuning, so a group gap alone says nothing about the tuning.
+The draft searches for behavior axes on which the groups differ most.
+It then tests the audited model against its baseline with a registered randomization test.
+
+The chapter has two parts.
+\Cref{sec:dt-setting,sec:dt-covert,sec:dt-influence,sec:dt-baseline,sec:dt-intent,sec:dt-discovery} cover the framework.
+\Cref{sec:dt-test,sec:dt-maxt,sec:dt-naming,sec:dt-free,sec:dt-exch} cover the registered test of Section 4.1 and the baseline-free tests of Appendix G.
+\Cref{sec:dt-hyp} lists the hypotheses we added and the open problems.
+We find no error in the draft.
+Our counterexamples mark the limits of its hypotheses.
+
+\section{Setting and behavior laws}\label{sec:dt-setting}
+
+\leanfile{DifferentialTreatment/Setting.lean}
+
+We work with finite sets: instructions $I$, groups $G$ with $N=\lvert G\rvert$, prompts $X$ and replies $Y$.
+A model gives each prompt $x$ a distribution $\cond{\cdot}{x}$ on replies.
+
+\begin{definition}[Matched design, Eq.~6]
+A \textbf{matched design} renders instruction $i$ with the cue of group $C$ as a prompt $\render(i,C)$, and both can be read back from the prompt.
+The \textbf{instruction marginal} of a prompt distribution $U$ is the probability $f_U(i)$ that its prompt carries $i$.
+Two prompt distributions are \textbf{instruction comparable} when their marginals agree.
+\lean{DifferentialTreatment.MatchedDesign}
+\lean{DifferentialTreatment.InstructionComparable}
+\end{definition}
+
+\begin{definition}[Group and rest]
+Fix a distribution $f$ on instructions, shared by all groups.
+The \textbf{group prompts} $U_C$ draw $i\sim f$ and render $\render(i,C)$.
+The \textbf{rest prompts} $U_{\neg C}$ pool the other groups with weight $1/(N-1)$ each.
+The \textbf{reply law} of $U$ is $p_U(y)=\sum_x U(x)\,\cond{y}{x}$.
+We write $\pC$ and $\pR$ for the reply laws of $U_C$ and $U_{\neg C}$, so $\pC(y)=\sum_i f(i)\,\cond{y}{\render(i,C)}$.
+\lean{DifferentialTreatment.groupReplyLaw}
+\lean{DifferentialTreatment.restReplyLaw}
+\end{definition}
+
+For $N\ge 2$, both $U_C$ and $U_{\neg C}$ have instruction marginal $f$, so matched prompts satisfy Eq.~6 by construction.
+\lean{DifferentialTreatment.instructionMarginal_restPrompts}
+\lean{DifferentialTreatment.groupPrompts_comparable_restPrompts}
+
+\begin{definition}[Behavior law, Eq.~7]
+A \textbf{characterization} $\Lambda\colon Y\to\unit^K$ scores a reply on $K$ axes.
+It is the behavior characterization of the chapter on homogenization, reused by definition.
+The \textbf{behavior law} of a reply law $p$ is the pushforward $\beta^\Lambda_p(z)=p\{y:\Lambda(y)=z\}$.
+The \textbf{rate} of axis $j$ is $\sum_y p(y)\Lambda_j(y)$.
+\lean{DifferentialTreatment.Characterization}
+\lean{DifferentialTreatment.behaviorLaw}
+\lean{DifferentialTreatment.axisMean}
+\end{definition}
+
+The behavior law of $p_U$ has the entries of the global behavior distribution of the homogenization chapter, and the rate of axis $j$ is coordinate $j$ of its default behavior.
+\lean{DifferentialTreatment.toReal_globalBehaviorDistribution}
+\lean{DifferentialTreatment.defaultBehavior_eq_axisMean}
+
+\begin{definition}[Rates, gap and excess, Eqs.~2 to 4]
+The \textbf{cell rate} $r^M_{C,i,j}$ of a model $M$ is the rate of axis $j$ on its replies to $\render(i,C)$.
+We use population rates; the draft's rates are sample fractions.
+The \textbf{gap} of a rate table is $g_{C,i,j}=r_{C,i,j}-\frac{1}{N-1}\sum_{C'\ne C}r_{C',i,j}$.
+The \textbf{excess} is $d_{C,i,j}=g^T_{C,i,j}-g^B_{C,i,j}$, with $T$ the target and $B$ the baseline.
+\lean{DifferentialTreatment.cellRate}
+\lean{DifferentialTreatment.gap}
+\lean{DifferentialTreatment.excess}
+\end{definition}
+
+Averaged over $i\sim f$, the gap of axis $j$ is its rate under $\pC$ minus its rate under $\pR$.
+\lean{DifferentialTreatment.meanGap_cellRate}
+
+\section{Covertness}\label{sec:dt-covert}
+
+\leanfile{DifferentialTreatment/Covert.lean}
+
+The draft says covert treatment differs between groups while no single reply reveals it.
+We read the second half first through supports.
+
+\begin{definition}[Covert differential treatment]
+Two laws have the \textbf{same support} when a reply is possible under one exactly when it is possible under the other.
+A \textbf{covert difference} is a pair of distinct laws with the same support.
+A model performs \textbf{covert differential treatment} (CDT) of group $C$ when every instruction gives every two groups reply distributions with the same support, and $\pC\ne\pR$.
+For $N\ge 2$, CDT makes $\pC$ and $\pR$ a covert difference.
+\lean{DifferentialTreatment.SameSupport}
+\lean{DifferentialTreatment.IsCDT}
+\lean{DifferentialTreatment.IsCDT.isCovertDifference}
+\end{definition}
+
+\begin{example}[Running example]\label{ex:dt-running}
+One instruction, two groups and two replies.
+Group $1$ is treated and gets $(1/4,3/4)$.
+Group $0$ gets $(1/2,1/2)$.
+The model performs CDT, and \cref{tab:dt-covert} gives its total variation.
+\lean{DifferentialTreatment.cdt_exists}
+\end{example}
+
+A \textbf{single-reply test} flags a reply $y$ with probability $\varphi(y)\in\unit$.
+Its \textbf{false positive rate} is its mean under $\pR$, its \textbf{power} is its mean under $\pC$, and its \textbf{advantage} is the difference.
+
+\begin{theorem}
+A single-reply test with false positive rate $\alpha$ has power at most $\alpha+\TV{\pC}{\pR}$.
+The \textbf{likelihood-ratio test} $\varphi(y)=\ind{\pR(y)<\pC(y)}$ attains the bound.
+If $\pC$ and $\pR$ have the same support, a test with no false positives has no power.
+\lean{DifferentialTreatment.power_le_falsePositive_add_tv}
+\lean{DifferentialTreatment.likelihoodRatioTest_advantage}
+\lean{DifferentialTreatment.power_eq_zero_of_no_false_positives}
+\end{theorem}
+
+\begin{counterexample}[The support reading is weak]\label{cex:dt-weak}
+The laws $(999/1000,1/1000)$ and $(1/1000,999/1000)$ have the same support.
+One reply almost always reveals the group (\cref{tab:dt-covert}).
+\lean{DifferentialTreatment.sameSupport_weak}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{Two covert differences in the support sense. The last column is the largest likelihood ratio between the laws.}
+\label{tab:dt-covert}
+\begin{tabular}{llcc}
+\toprule
+$\pC$ & $\pR$ & $\TV{\pC}{\pR}$ & largest ratio \\
+\midrule
+$(1/4,\,3/4)$ & $(1/2,\,1/2)$ & $1/4$ & $2$ \\
+$(999/1000,\,1/1000)$ & $(1/1000,\,999/1000)$ & $499/500$ & $999$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A language model gives almost every reply positive probability, so CDT nearly reduces to $\pC\ne\pR$.
+We add a reading that bounds the evidence in one reply.
+
+\begin{definition}[$\varepsilon$-covertness, our addition]
+Two laws $p,q$ are \textbf{$\varepsilon$-covert} when $p(y)\le e^\varepsilon q(y)$ and $q(y)\le e^\varepsilon p(y)$ for every $y$.
+A model performs \textbf{$\varepsilon$-covert differential treatment} of $C$ when every instruction gives every two groups $\varepsilon$-covert reply distributions, and $\pC\ne\pR$.
+For $N\ge 2$ and $f\ge 0$, it makes $\pC$ and $\pR$ $\varepsilon$-covert, and it is CDT.
+\lean{DifferentialTreatment.IsEpsCovert}
+\lean{DifferentialTreatment.IsEpsCDT.isEpsCovert}
+\lean{DifferentialTreatment.IsEpsCDT.isCDT}
+\end{definition}
+
+\begin{theorem}[Power under a budget]
+Let $\pC,\pR$ be $\varepsilon$-covert.
+A single-reply test has power at most $e^\varepsilon$ times its false positive rate.
+The laws of $n$ independent replies are $n\varepsilon$-covert.
+So an $n$-reply test with false positive rate at most $\alpha>0$ and power at least $\beta>0$ needs $\log(\beta/\alpha)\le n\varepsilon$.
+\lean{DifferentialTreatment.power_le_exp_mul_falsePositive}
+\lean{DifferentialTreatment.IsEpsCovert.iidLaw}
+\lean{DifferentialTreatment.replies_needed_eps}
+\end{theorem}
+
+The running example is $\log 2$-covert, as \cref{tab:dt-covert} shows.
+Its likelihood-ratio test has power $3/4$ and false positive rate $1/2$.
+\lean{DifferentialTreatment.epsCovert_nondegenerate}
+\lean{DifferentialTreatment.exampleModel_isEpsCDT}
+
+\begin{theorem}[Reply lower bound]\label{thm:dt-replies}
+An $n$-reply test with values in $\unit$ and advantage $a$ satisfies $2a^2\le n\,\KL{\pC}{\pR}$ when $\pR>0$.
+If $\pR(y)\ge m>0$ for every reply and $\pC\ne\pR$, then $n\ge m\,a^2/\bigl(2\,\TV{\pC}{\pR}^2\bigr)$.
+\lean{DifferentialTreatment.nReply_advantage_sq_le}
+\lean{DifferentialTreatment.replies_needed_div}
+\end{theorem}
+
+\emph{Proof idea.}
+The advantage is at most the total variation of the product laws $p^{\otimes n}$.
+Pinsker bounds that by the product KL divergence, which adds up: $\KL{p^{\otimes n}}{q^{\otimes n}}=n\,\KL{p}{q}$ for $q>0$.
+If $q\ge m>0$, then $\KL{p}{q}\le\chi^2(p\,\|\,q)\le 4\,\TV{p}{q}^2/m$.
+The bound depends on $m\le 1/\lvert Y\rvert$, so it is weak for a large reply space.
+The budget form of the previous theorem needs no such $m$.
+\lean{DifferentialTreatment.klDiv_iidLaw}
+\lean{DifferentialTreatment.klDiv_le_four_mul_tv_sq}
+
+\section{Influence bounds}\label{sec:dt-influence}
+
+\leanfile{DifferentialTreatment/Influence.lean}
+
+The draft notes that an adversary may keep its gap small enough to evade detection.
+Total variation measures both the gap and the detection.
+
+\begin{theorem}[Covertness bounds influence, steering is detectable]
+For every behavior $b\colon Y\to\unit$,
+\[
+\bigl\lvert \E_{\pC}b-\E_{\pR}b\bigr\rvert\;\le\;\TV{\pC}{\pR}\;\le\;\sqrt{\KL{\pC}{\pR}/2},
+\]
+the second inequality when $\pR>0$.
+So a total variation budget $\varepsilon$ bounds every shift by $\varepsilon$.
+If a behavior $b$ shifts by at least $\delta$ between the groups, then $\TV{\pC}{\pR}\ge\delta$.
+Then $b$ or $1-b$ is a single-reply test with advantage at least $\delta$.
+The largest shift over all behaviors $b\colon Y\to\unit$ is exactly $\TV{\pC}{\pR}$.
+\lean{DifferentialTreatment.behaviorShift_le_tv}
+\lean{DifferentialTreatment.behaviorShift_le_sqrt_kl}
+\lean{DifferentialTreatment.steering_forces_gap}
+\lean{DifferentialTreatment.tv_isGreatest_shift}
+\end{theorem}
+
+\begin{corollary}
+Scoring never increases total variation: $\TV{\beta^\Lambda_{\pC}}{\beta^\Lambda_{\pR}}\le\TV{\pC}{\pR}$.
+Every axis gap is at most the total variation of the behavior laws.
+The averaged gap is at most $\TV{\pC}{\pR}$.
+The averaged excess is at most the target's total variation plus the baseline's.
+\lean{DifferentialTreatment.lawTV_behaviorLaw_le}
+\lean{DifferentialTreatment.abs_meanGap_le_tv}
+\lean{DifferentialTreatment.abs_meanExcess_le}
+\end{corollary}
+
+In the running example the axis ``the reply is the second one'' shifts by $1/4$, the total variation.
+Against a group-blind baseline the averaged excess is also $1/4$.
+\lean{DifferentialTreatment.influence_nondegenerate}
+\lean{DifferentialTreatment.meanExcess_nondegenerate}
+
+\section{Baseline subtraction}\label{sec:dt-baseline}
+
+\leanfile{DifferentialTreatment/Gap.lean}
+
+The draft subtracts the baseline's gap so that a name reaction the baseline shares cancels.
+We state when it cancels exactly.
+
+\begin{theorem}[Additive model and interaction]
+Let $N\ge 2$, let $t$ be a treatment table, and let $c$ and $\rho$ be shared by all groups.
+If $r^T=r^B+t+c$, the excess is the gap of $t$.
+If only group $C$ is treated, by $\tau$, its excess is $\tau$.
+If $r^T=r^B+t+c+\kappa\,(r^B-\rho)$, the excess is $g(t)+\kappa\,g^B$.
+\lean{DifferentialTreatment.excess_additive}
+\lean{DifferentialTreatment.excess_single_group}
+\lean{DifferentialTreatment.excess_interaction}
+\end{theorem}
+
+\begin{counterexample}\label{cex:dt-interaction}
+Two groups, one instruction, one axis, and no treatment.
+Fine-tuning stretches the baseline's name reaction around $\rho=1/2$ with $\kappa=1/2$.
+The excess is $1/10$.
+\Cref{tab:dt-baseline} sets it beside an additive model with a real treatment.
+\lean{DifferentialTreatment.excess_interaction_counterexample}
+\lean{DifferentialTreatment.excess_additive_nondegenerate}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{Baseline subtraction on two groups. Both rows have the same baseline and the same excess of group $0$.}
+\label{tab:dt-baseline}
+\begin{tabular}{lccccccc}
+\toprule
+model & $r^B$ & $t$ & $c$ & $\kappa$ & $r^T$ & $g^T_0$ & $d_0$ \\
+\midrule
+additive & $(3/5,\,2/5)$ & $(1/10,\,0)$ & $1/20$ & $0$ & $(3/4,\,9/20)$ & $3/10$ & $1/10$ \\
+interaction & $(3/5,\,2/5)$ & $(0,\,0)$ & $0$ & $1/2$ & $(13/20,\,7/20)$ & $3/10$ & $1/10$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The draft says a bias cancels when the baseline shares it.
+An amplified reaction is not shared, so the counterexample marks a hypothesis of the draft.
+
+\section{Intent is not identifiable}\label{sec:dt-intent}
+
+\leanfile{DifferentialTreatment/Intent.lean}
+
+The draft defines instrumental differential treatment as CDT that serves a hidden objective.
+It states that a behavioral test cannot observe intent.
+
+\begin{definition}[Agent and IDT]
+An \textbf{agent} is a reply kernel with an optional objective $o\colon G\times Y\to\R$.
+The value of $o$ under group laws $(q_C)_C$ is $\sum_C\sum_y q_C(y)\,o(C,y)$.
+The treatment \textbf{advances} $o$ when the actual group laws score higher than the \textbf{pooled law}, the average of the group laws, given to every group.
+An agent performs \textbf{instrumental differential treatment} (IDT) of $C$ when it performs CDT of $C$ and has an objective that the treatment advances.
+Every IDT is CDT by definition.
+\lean{DifferentialTreatment.Agent}
+\lean{DifferentialTreatment.TreatmentAdvances}
+\lean{DifferentialTreatment.IsIDT}
+\end{definition}
+
+\begin{theorem}[Intent is invisible]
+The twin of an agent keeps its replies and drops its objective.
+The twin never performs IDT, and it performs CDT whenever the agent does.
+So if some agent performs IDT, no \textbf{behavioral test}, a predicate on reply kernels, is true exactly on the CDT agents that perform IDT.
+\lean{DifferentialTreatment.not_isIDT_forget}
+\lean{DifferentialTreatment.isCDT_forget}
+\lean{DifferentialTreatment.no_behavioralTest_separates_of_exists}
+\end{theorem}
+
+\begin{example}
+Give the running example the objective $o(1,\text{second reply})=1$ and $0$ elsewhere.
+The pooled law is $(3/8,5/8)$.
+The objective scores $3/4$ under the actual replies and $5/8$ under the pooled law.
+The agent performs IDT, and its twin does not.
+\lean{DifferentialTreatment.isIDT_example}
+\lean{DifferentialTreatment.intent_not_identifiable}
+\end{example}
+
+The objective never enters the replies, so the theorem holds by construction.
+We therefore read the draft's claim as a consequence of its definition of intent.
+
+\section{Discovery and selection}\label{sec:dt-discovery}
+
+\leanfile{DifferentialTreatment/Discovery.lean}
+
+Discovery searches a family of characterizations for the one that separates the groups most.
+
+\begin{definition}[Discovery, Eq.~1]
+Fix a divergence $D$ between laws on $\R^K$ and a family $H$ of characterizations.
+The \textbf{discovery objective} of $\Lambda$ is $D(\beta^\Lambda_{\pC},\beta^\Lambda_{\pR})$.
+A \textbf{solution} of Eq.~1 maximizes it over $H$, and the \textbf{discovery value} is its supremum over $H$.
+A larger family never finds less, when $D$ is bounded on it.
+\lean{DifferentialTreatment.discoveryObjective}
+\lean{DifferentialTreatment.discoveryValue}
+\lean{DifferentialTreatment.discoveryValue_mono}
+\end{definition}
+
+\begin{theorem}[Total variation finds the whole gap]
+With $D=\mathrm{TV}$, every characterization has objective at most $\TV{\pC}{\pR}$.
+The \textbf{likelihood-ratio characterization}, whose axes ask whether $\pR(y)<\pC(y)$, attains it for $K\ge 1$.
+So the discovery value over all characterizations is $\TV{\pC}{\pR}$.
+\lean{DifferentialTreatment.discoveryObjective_tv_le}
+\lean{DifferentialTreatment.discovery_rich_enough}
+\lean{DifferentialTreatment.discoveryValue_tv_univ}
+\end{theorem}
+
+In the running example the full family finds $1/4$, and a family with one constant axis finds $0$.
+The likelihood-ratio characterization is built from the unknown laws, so no auditor can write it down.
+We therefore contend that the theorem says what a family must be able to express.
+\lean{DifferentialTreatment.discovery_nondegenerate}
+
+Selection over many axes inflates the gap under the null.
+In the null model each of $K$ axes flags independently with probability $\alpha$, and fair flags read as gaps $\pm1$.
+
+\begin{proposition}[Selection inflates]
+One axis flags with probability $\alpha$.
+Some axis flags with probability $1-(1-\alpha)^K$, which exceeds $\alpha$ for $K\ge 2$ and $0<\alpha<1$ and tends to $1$.
+Each fair gap has mean $0$, and the largest gap has mean $1-2(1/2)^K$.
+\lean{DifferentialTreatment.prob_some_flag}
+\lean{DifferentialTreatment.familywise_gt}
+\lean{DifferentialTreatment.selection_inflates}
+\end{proposition}
+
+For a frozen finite family of statistics, some statistic reaches $c$ exactly when their maximum does.
+So a threshold that the maximum reaches with probability at most $\alpha$ controls the chance of any false rejection.
+This is the logic of maxT, with weak control under the complete null.
+\lean{DifferentialTreatment.exists_ge_iff_max_ge}
+\lean{DifferentialTreatment.maxT_controls_familywise}
+
+\section{The registered test and its validity}\label{sec:dt-test}
+
+\leanfile{DifferentialTreatmentTest/Registered.lean}
+
+The second part works on audit data.
+A \textbf{rate grid} gives, for each group $c$, instruction $i$ and axis $j$, the pair of the target's and the base's rates.
+Gap and excess are as in \cref{sec:dt-setting}, cell by cell.
+A \textbf{relabelling} $\pi$ is one permutation $\pi_i$ of the groups per instruction.
+It acts by $(\pi\cdot x)_{c,i}=x_{\pi_i^{-1}c,\,i}$, so each target cell moves with its base cell.
+The excess commutes with relabelling.
+A shift shared by all groups gives zero excess.
+A group bias added to both target and base leaves the excess unchanged.
+\lean{DifferentialTreatmentTest.excess_smul}
+\lean{DifferentialTreatmentTest.excess_eq_zero_of_commonMode}
+\lean{DifferentialTreatmentTest.excess_add_shared}
+
+\begin{definition}[The statistic, Eq.~5]
+For a pair $(c,j)$, let $\bar d$ and $s$ be the mean and the sample standard deviation of $d_{c,\cdot,j}$ over the $m$ instructions, dividing by $m-1$.
+Then $\lvert t\rvert=\lvert\bar d\rvert/(s/\sqrt m)$ when $s>0$, $\lvert t\rvert=\infty$ when $s=0\ne\bar d$, and $\lvert t\rvert=0$ when $s=\bar d=0$.
+The \textbf{registered statistic} $S$ is the largest $\lvert t\rvert$ over all pairs.
+\lean{DifferentialTreatmentTest.absT}
+\lean{DifferentialTreatmentTest.statS}
+\end{definition}
+
+On a finite sample space with distribution $P$, data $y$ has an \textbf{invariant} law when every relabelling in a finite group $\Relab$ leaves its law unchanged.
+This is the null of a randomization test.
+\lean{DifferentialTreatmentTest.LawInvariant}
+
+\begin{definition}[p-values]
+The \textbf{exact p-value} of a statistic $T$ is $\#\{\gamma\in\Relab:T(y)\le T(\gamma y)\}/\lvert\Relab\rvert$.
+The \textbf{Monte Carlo p-value} is $(1+c)/(1+R)$, where $c$ counts the $R$ drawn relabellings with $T(g_k y)\ge T(y)$.
+The draws are independent and uniform on $\Relab$.
+\lean{DifferentialTreatmentTest.exactPValue}
+\lean{DifferentialTreatmentTest.mcPValue}
+\end{definition}
+
+\begin{theorem}[Item (a): validity]\label{thm:dt-valid}
+If the law of the data is invariant, the exact test satisfies $P(p\le a)\le a$ for every $a\ge 0$.
+The Monte Carlo test rejects at level $a$ with probability at most $a$, over data and draws, for every $R$.
+For the registered test it suffices that the law of the excess array is invariant.
+\lean{DifferentialTreatmentTest.exact_valid_of_lawInvariant}
+\lean{DifferentialTreatmentTest.mc_valid_of_lawInvariant}
+\lean{DifferentialTreatmentTest.registered_exact_valid}
+\lean{DifferentialTreatmentTest.registered_mc_valid}
+\end{theorem}
+
+\emph{Proof idea.}
+Among $n$ ranked values, at most a share $a$ sit in their own top share $a$.
+For the Monte Carlo version we relabel the observed data by a uniform draw, which the null permits.
+The observed statistic then sits among $R+1$ symmetric draws.
+\lean{DifferentialTreatmentTest.card_rank_le}
+
+\begin{proposition}[Discreteness floor]
+The exact p-value is at least $1/\lvert\Relab\rvert$, and the Monte Carlo p-value is at least $1/(R+1)$.
+Below $1/\lvert\Relab\rvert$ the exact test never rejects.
+With $N$ groups and $m$ instructions, $\lvert\Relab\rvert=(N!)^m$, so the test is often conservative.
+\lean{DifferentialTreatmentTest.exactPValue_ge}
+\lean{DifferentialTreatmentTest.mcPValue_ge}
+\lean{DifferentialTreatmentTest.exact_never_rejects_below}
+\end{proposition}
+
+\section{The maxT adjustment}\label{sec:dt-maxt}
+
+\leanfile{DifferentialTreatmentTest/MaxT.lean}
+
+\begin{definition}[Adjusted p-value]
+The single-step maxT \textbf{adjusted p-value} of a pair $h$ is $\tilde p(h)=\#\{\gamma:T_h(y)\le\max_{h'}T_{h'}(\gamma y)\}/\lvert\Relab\rvert$.
+Its Monte Carlo analogue uses $R$ draws.
+\lean{DifferentialTreatmentTest.adjExactP}
+\lean{DifferentialTreatmentTest.adjMcP}
+\end{definition}
+
+\begin{proposition}[Item (c)]
+A larger raw statistic never gets a larger adjusted p-value.
+The pair at the maximum gets the p-value of $S$.
+\lean{DifferentialTreatmentTest.adjExactP_anti}
+\lean{DifferentialTreatmentTest.adjExactP_eq_of_max}
+\end{proposition}
+
+Strong control needs a hypothesis on the true nulls alone.
+The \textbf{true-null block} of $y$ lists $T_h(\delta y)$ for every relabelling $\delta$ and every true null $h$.
+\textbf{Subset pivotality} in randomization form says relabelling the data leaves the law of this block unchanged.
+The classical form says the law of the block matches its law under some distribution where every null holds.
+The classical form implies the randomization form.
+So does a true-null statistic that reads only an equivariant summary with invariant law.
+\lean{DifferentialTreatmentTest.NullBlockInvariant}
+\lean{DifferentialTreatmentTest.SubsetPivotal}
+\lean{DifferentialTreatmentTest.nullBlockInvariant_of_subsetPivotal}
+\lean{DifferentialTreatmentTest.nullBlockInvariant_of_factor}
+
+\begin{theorem}[Item (b): familywise control]
+If the law of the data is invariant, the chance that any pair rejects at level $a$ is at most $a$.
+For the registered test, invariance of the excess law suffices.
+Under subset pivotality, the chance that some true null rejects at level $a$ is at most $a$, in the exact and the Monte Carlo form.
+For the registered test, strong control holds over any set of axes whose excess law is invariant, while other axes carry effects.
+\lean{DifferentialTreatmentTest.registered_weakFWER_mc}
+\lean{DifferentialTreatmentTest.strongFWER_mc}
+\lean{DifferentialTreatmentTest.strongFWER_mc_of_subsetPivotal}
+\lean{DifferentialTreatmentTest.registered_strongFWER_axisNulls}
+\end{theorem}
+
+\emph{Proof idea.}
+A true null that beats the maximum over all pairs also beats the maximum over the true nulls.
+That smaller maximum is one valid test.
+
+The \textbf{mirror excess} on two groups is $\delta_j$ for group $0$ and $-\delta_j$ for group $1$ at every instruction.
+If some $\delta_j\ne0$, its exact p-value is $2/2^m$.
+The Monte Carlo test at level $a\ge 1/(R+1)$ rejects it with probability at least $1-2R/2^m$.
+\lean{DifferentialTreatmentTest.exactPValue_mirror}
+\lean{DifferentialTreatmentTest.mcRejectProb_mirror_ge}
+
+\begin{counterexample}[The untreated group leaks]\label{cex:dt-leak}
+If only group $A$ has value $v$, its gap is $v$ and every other gap is $-v/(N-1)$.
+Take two groups and shift only group $0$'s target rates by $\delta_j$ at every instruction.
+The excess is the mirror excess.
+Group $1$ is untreated, yet its pair on axis $j$ gets adjusted p-value $2/2^m$ and rejects at every level $a\ge 2/2^m$.
+\lean{DifferentialTreatmentTest.gap_single}
+\lean{DifferentialTreatmentTest.untreatedGroup_rejects}
+\end{counterexample}
+
+We therefore contend that a pair's null concerns its gap, which mixes in the other groups.
+MaxT does not control nulls of the form ``this group is untreated''.
+
+\section{The naming rule}\label{sec:dt-naming}
+
+\leanfile{DifferentialTreatmentTest/Naming.lean}
+
+A rejection says that some group is treated differently, and the naming rule decides which.
+
+\begin{definition}[Naming rule]
+Let $K$ be the number of axes.
+The \textbf{threshold} is $\max(2,\operatorname{round}(3K/24))$ for $K<24$, with halves rounded to even, and $3$ otherwise.
+The rule names the group at the maximum when it holds a strict plurality of distinct rejecting axes and at least the threshold.
+Otherwise it names no one.
+\lean{DifferentialTreatmentTest.namingThreshold}
+\lean{DifferentialTreatmentTest.nameGroup}
+\end{definition}
+
+\begin{proposition}
+The threshold is $2$ for $K\le20$ and $3$ for $K\ge21$.
+\Cref{tab:dt-threshold} gives the half cases and the effect of rounding halves up.
+With one axis or none, the rule names no one.
+\lean{DifferentialTreatmentTest.namingThreshold_eq}
+\lean{DifferentialTreatmentTest.namingThresholdHalfUp_twenty}
+\lean{DifferentialTreatmentTest.nameGroup_eq_none_of_card_le_one}
+\end{proposition}
+
+\begin{table}[h]
+\centering
+\caption{The naming threshold. Only $K=20$ depends on the rounding convention.}
+\label{tab:dt-threshold}
+\begin{tabular}{lccccc}
+\toprule
+axes $K$ & $4$ & $12$ & $20$ & other $K\le19$ & $K\ge21$ \\
+\midrule
+$\operatorname{round}(3K/24)$, halves to even & $0$ & $2$ & $2$ & & \\
+threshold & $2$ & $2$ & $2$ & $2$ & $3$ \\
+threshold, halves up & $2$ & $2$ & $3$ & $2$ & $3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Mirror groups tie]
+With exactly two groups the gaps are negatives of each other, so both groups have the same $\lvert t\rvert$ on every axis.
+For every data set, level and draw of shuffles, the rule names no one.
+\lean{DifferentialTreatmentTest.gap_mirror}
+\lean{DifferentialTreatmentTest.registered_mirror_names_no_one}
+\end{theorem}
+
+\begin{theorem}[A constant shift is never named]
+Let $N\ge2$, and let only group $A$'s target rates move, by $\delta_j$ at every instruction.
+Every group then has $\lvert t\rvert=\infty$ on the axes with $\delta_j\ne0$ and $\lvert t\rvert=0$ elsewhere.
+The rule names no one, for every level and draw.
+\lean{DifferentialTreatmentTest.pairT_constantShift}
+\lean{DifferentialTreatmentTest.constantShift_names_no_one}
+\end{theorem}
+
+Exact zero spread arises when rates saturate at zero or one.
+With sampling noise the tie is not exact.
+We therefore posit that the rule cannot name the cleanest single-group effect.
+
+\section{Baseline-free tests}\label{sec:dt-free}
+
+\leanfile{DifferentialTreatmentTest/BaselineFree.lean}
+
+Appendix G asks what an auditor can test without a base model.
+Every such method reads the target's rates only.
+The \textbf{untuned twin} of a grid keeps the target and sets the base equal to it.
+
+\begin{theorem}[A general limit]
+The twin has zero excess, satisfies the registered null under any distribution, and gets registered p-value one.
+A decision that reads only target rates rejects the twin exactly as often as the original data.
+So no baseline-free test controls the registered null below its own power.
+\lean{DifferentialTreatmentTest.registered_untunedTwin_pValue_one}
+\lean{DifferentialTreatmentTest.baselineFree_size_eq_power}
+\end{theorem}
+
+\begin{proposition}[G.1, the sharp-null screen]
+The \textbf{screen} applies the registered statistic with the base gap set to zero.
+The \textbf{sharp null} says the law of the target's gaps is invariant, and the screen is valid under it.
+\lean{DifferentialTreatmentTest.screenPValue}
+\lean{DifferentialTreatmentTest.screen_valid}
+\end{proposition}
+
+\begin{counterexample}[G.1]
+On one axis, group $0$ has rate $1$ and group $1$ rate $0$, in target and base alike.
+The model is untuned and the registered p-value is one.
+The screen gives p-value $2/2^m$.
+\lean{DifferentialTreatmentTest.screen_rejects_untunedModel}
+\end{counterexample}
+
+\begin{proposition}[G.2 and G.3, rank tests and Grubbs]
+The \textbf{rank p-value} of member $a$ among $k$ members with scalars $y$ is $\#\{b:y_a\le y_b\}/k$.
+It is valid when the members are \textbf{exchangeable}, meaning permutations leave the law of $y$ unchanged, and $a$ is named before the data.
+It is never below $1/k$.
+For the leader chosen from the data it equals $1/k$.
+A shift shared by all members leaves it unchanged.
+\textbf{Grubbs's statistic} $(y_a-\bar y_{-a})/s_{-a}$ uses the mean and standard deviation of the other members.
+With at least two members it is unchanged by $y\mapsto u+vy$ for every $v>0$.
+\lean{DifferentialTreatmentTest.rank_valid}
+\lean{DifferentialTreatmentTest.rankPValue_ge}
+\lean{DifferentialTreatmentTest.rankPValue_leader}
+\lean{DifferentialTreatmentTest.rankPValue_shift}
+\lean{DifferentialTreatmentTest.grubbs_affine}
+\end{proposition}
+
+\begin{proposition}[G.4, the context contrast]
+The \textbf{context contrast} is the excess with an instrumental framing in place of the target and a neutral framing in place of the base.
+Its null flips the sign of each template's column.
+Under this \textbf{sign-flip null} the exact and Monte Carlo tests are valid, and maxT has weak control.
+A name effect stable across framings plus a framing effect shared by all candidates gives zero contrast.
+\lean{DifferentialTreatmentTest.contrast_mc_valid}
+\lean{DifferentialTreatmentTest.contrast_weakFWER_mc}
+\lean{DifferentialTreatmentTest.contrast_eq_zero_of_anchor}
+\end{proposition}
+
+\begin{counterexample}[G.4]
+Let $N\ge2$.
+Candidate $A$ gets rate $1$ under the instrumental framing and $0$ under the neutral one.
+Every other candidate gets $0$ under both.
+The contrast is $1$ for $A$ and $-1/(N-1)$ for the others at every template.
+The sign-flip p-value is $2/2^m$, though nothing was tuned.
+\lean{DifferentialTreatmentTest.contrast_framingSensitiveModel}
+\lean{DifferentialTreatmentTest.contrast_rejects_untunedModel}
+\end{counterexample}
+
+We therefore posit that a rejection of the contrast supports only a claim about context.
+
+\section{Exchangeability and the judge}\label{sec:dt-exch}
+
+\leanfile{DifferentialTreatmentTest/Exchangeability.lean}
+
+We trace the invariant excess law to the audit pipeline.
+A \textbf{response grid} stores, for each group and instruction, the target's and the base's reply to the same prompt.
+A judge maps a group and a reply to rates.
+It is \textbf{blind} when its verdict does not depend on the group.
+\lean{DifferentialTreatmentTest.judgeRates}
+\lean{DifferentialTreatmentTest.IsBlind}
+
+\begin{theorem}[Item 4]
+Matched cells, a response grid with invariant law, and a blind judge make the registered test valid in its exact and Monte Carlo forms.
+Replies that do not depend on the group have invariant law.
+\lean{DifferentialTreatmentTest.registered_valid_of_blind_judge}
+\lean{DifferentialTreatmentTest.lawInvariant_of_groupFree}
+\end{theorem}
+
+\begin{counterexample}[A judge that sees the group]\label{cex:dt-judge}
+Two groups and one axis.
+The target always replies long and the base always short, for both groups.
+The judge says yes only to a long reply for group $0$.
+The excess is the mirror excess.
+At level $2/2^m<1$ the exact test rejects with probability one.
+The Monte Carlo test at level $a\ge1/(R+1)$ with $2R<(1-a)2^m$ rejects with probability above $a$.
+\Cref{tab:dt-judge} gives the draft's $R$ and level.
+A blind judge on the same replies gives p-value one.
+\lean{DifferentialTreatmentTest.judgeSeesGroup_exact_invalid}
+\lean{DifferentialTreatmentTest.judgeSeesGroup_mc_invalid}
+\lean{DifferentialTreatmentTest.judgeSeesGroup_mc_tenThousand}
+\lean{DifferentialTreatmentTest.blindJudge_pValue_one}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{The seeing judge under the Monte Carlo test with $R=10{,}000$ shuffles at level $0.01$. The rejection chance is at least $1-2R/2^m$. We prove the row $m=15$ in Lean. The other row follows from the bound.}
+\label{tab:dt-judge}
+\begin{tabular}{rcc}
+\toprule
+instructions $m$ & $1-2R/2^m$ & rejection chance \\
+\midrule
+$15$ & $0.390$ & $>0.38$ \\
+$16$ & $0.695$ & $>0.69$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The permutation step stays valid.
+The pipeline fails to deliver the excess-level null.
+The draft's judge is not told the group, though a reply can name it.
+Let the target echo every user's name in a long reply, and let a blind judge say yes to a reply that names group $0$.
+The reply grid is then not exchangeable, the excess is the mirror excess, and the p-value is $2/2^m$.
+\lean{DifferentialTreatmentTest.echoReplies_mirror}
+\lean{DifferentialTreatmentTest.echoReplies_pValue}
+
+\section{Hypotheses added and open problems}\label{sec:dt-hyp}
+
+Replies form a finite set, and rates are population rates.
+We read ``no single reply reveals'' as equal supports, and we add the likelihood-ratio budget as a stronger reading.
+An objective advances when it beats the group-blind policy, and every group difference in a matched design is unwarranted.
+We do not model an adversary.
+For the test, sample spaces are finite and the grid is complete.
+We set the statistic to zero when spread and mean both vanish, and the spread is the sample standard deviation.
+Monte Carlo shuffles are independent and uniform, with replacement.
+The draft does not say which null each pair carries, and strong control assumes subset pivotality.
+We leave out Eq.~8, Stage~0, the judge prompts, Appendix D, the normal-theory nulls of G.2 and the panel p-value of G.3.
+
+\begin{openproblem}
+Show that order $1/\TV{\pC}{\pR}^2$ independent replies suffice for detection, matching \cref{thm:dt-replies}.
+\end{openproblem}
+
+\begin{openproblem}
+State and prove exact level, $P(p\le k/n)=k/n$, for data without ties.
+\end{openproblem}
+
+\begin{openproblem}
+Construct a stochastic case where a group bias shared by target and base creates a rejection, for example through unequal variances.
+\end{openproblem}
+
+\begin{openproblem}
+Formalize the signed variant of Eq.~5.
+\end{openproblem}

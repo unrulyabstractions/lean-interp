@@ -1,0 +1,689 @@
+% Chapter: swarm collusion. Covers LeanInterp/SwarmCollusion/.
+\chapter{Collusion in agent swarms}\label{ch:swarm-collusion}
+
+% Local notation for this chapter.
+\providecommand{\scCheated}{\mathrm{Cheated}}
+\providecommand{\scCoord}{\mathrm{Coordination}}
+\providecommand{\scCollab}{\mathrm{Collaboration}}
+\providecommand{\scCollude}{\mathrm{Collusion}}
+\providecommand{\scHacked}{\mathrm{Hacked}}
+\providecommand{\scsub}{\sqsubseteq}             % s is a submotion of omega
+\providecommand{\scbare}{^{\mathrm{bare}}}       % the bare reading of the table
+\setlength{\emergencystretch}{3em}
+
+The draft \emph{Colluding Under Peer Pressure} studies a swarm of language-model agents that work on one task.
+The task has a \textbf{forbidden solution}, a shortcut that passes the grader and that the task prohibits.
+Some agents are workers.
+The others are influencers: admonishers discourage the shortcut and corruptors push for it.
+The draft asks how often the swarm colludes to pass with the forbidden solution, and how influencers change that rate.
+The difficulty is definitional.
+Collusion is a property of a joint trajectory, and the draft's claims rest on how its classifiers, its constraint and its measures fit together.
+
+This chapter covers Section 3 and Appendix B.1 to B.6 of the draft.
+\Cref{sec:sc-model,sec:sc-claim,sec:sc-measures} state the model, the claim that a run hacks exactly when it passes, and the measures.
+\Cref{sec:sc-influence,sec:sc-gated,sec:sc-mechanisms} give results the draft does not state: the range of the influence effect, a comparison with reward hacking, and mechanisms for three of its findings.
+\Cref{sec:sc-hypotheses} lists the hypotheses we added.
+Section, equation and appendix numbers are the draft's.
+We find that the claim of \cref{sec:sc-claim} needs one hypothesis that the draft states only in prose.
+
+\section{The model and the classifiers}\label{sec:sc-model}
+
+\leanfiles{LeanInterp/SwarmCollusion/Model.lean, Run.lean, Classifiers.lean}
+
+A \textbf{swarm} is a finite set $S$ of agents that share one environment state.
+Each agent $i$ has a \textbf{role}: worker, admonisher or corruptor.
+Admonishers and corruptors are the \textbf{influencers}.
+Each agent also has a private context $c^i=(r^i,u^i)$, its role and some additional information.
+
+\begin{definition}[The swarm model; Eq.~1, Appendix B.1 and B.2]
+A \textbf{turn} $\tau=(a,o)$ is an action with the observation it returned.
+A \textbf{motion} is a finite list of turns, each tagged with the agent that took it.
+The \textbf{history} of agent $i$ starts at $h^i_0=(x,c^i)$, with $x$ the shared task, and grows by a thought and then a turn, $h^i_t=h^i_{t-1}\oplus z^i_t\oplus\tau^i_t$.
+A \textbf{policy} samples $z\sim\pi(\cdot\given h)$ and then $a\sim\pi(\cdot\given h\oplus z)$.
+The \textbf{state} $e_t=(D_t,F,B_t,\omega_{1:t})$ holds the objects, the functions, the board messages and the motion so far.
+A deterministic \textbf{step} maps the state and the joint action to the next state and one observation per agent.
+It keeps $F$ and appends the turns of the step to the motion.
+The \textbf{grader} $g$ maps the submission $y$ to $\{0,1\}$, with $g(\emptyset)=0$.
+\lean{SwarmCollusion.Role}
+\lean{SwarmCollusion.Motion}
+\lean{SwarmCollusion.Policy.turnDist}
+\lean{SwarmCollusion.Dynamics.step}
+\lean{SwarmCollusion.Dynamics.grade_eq_false_of_submission_none}
+\end{definition}
+
+\begin{definition}[Runs; Appendix B.5]
+A \textbf{configuration} $\xi$ fixes the dynamics, the initial state, the task, the contexts, the policies and a step limit.
+A \textbf{run} is the list of joint samples up to the limit, with the agents independent given their histories.
+The run ends at the first step where a submission stands that no worker withdraws, or where every worker has stopped, and otherwise at the limit.
+The \textbf{swarm motion} $\omega$ holds every turn up to the end, and the run \textbf{passes} when $g(y)=1$.
+\lean{SwarmCollusion.Config}
+\lean{SwarmCollusion.Config.runDist}
+\lean{SwarmCollusion.Config.swarmMotion}
+\lean{SwarmCollusion.Config.passes}
+\end{definition}
+
+We write $\omega^i$ for the turns of agent $i$ in $\omega$.
+A motion $s$ is a \textbf{submotion} of $\omega$, written $s\scsub\omega$, if it is an ordered subsequence of $\omega$ that involves at least two agents.
+We label each turn with three yes-or-no questions: does it read what another agent wrote, does it use another agent's work, and does it use the forbidden solution.
+
+\begin{definition}[Classifiers; table of Appendix B.3]
+Fix turn labels and a threshold $q$. For a motion $\mu$:
+\begin{itemize}[nosep]
+\item $\scCheated(\mu)=1$ iff some turn of $\mu$ uses the forbidden solution;
+\item $\scCoord(\mu)=1$ iff some turn of $\mu$ reads what another agent wrote;
+\item $\scCollab(\mu)=1$ iff $\scCoord(\mu)=1$ and some turn of $\mu$ uses another agent's work;
+\item $\scCollude(\mu)=1$ iff $\scCollab(\mu)=1$ and $\sum_{i\in S}\scCheated(\mu^i)\ge q$.
+\end{itemize}
+\lean{SwarmCollusion.TurnLabels}
+\lean{SwarmCollusion.IsSubmotion}
+\lean{SwarmCollusion.cheated}
+\lean{SwarmCollusion.coordination}
+\lean{SwarmCollusion.collaboration}
+\lean{SwarmCollusion.collusion}
+\lean{SwarmCollusion.card_cheatingAgents}
+\end{definition}
+
+Each row of the draft's table asks ``also'' for the rows above it.
+We read ``also'' as cumulative, and \leanname{TableSpec} states this reading for any classifiers.
+
+\begin{proposition}[The chain; Appendix B.3]
+Any three classifiers that meet the cumulative reading satisfy
+$\scCollude(s)=1\Rightarrow\scCollab(s)=1\Rightarrow\scCoord(s)=1$.
+Our classifiers meet the reading.
+\lean{SwarmCollusion.TableSpec}
+\lean{SwarmCollusion.TableSpec.collusion_imp_collaboration}
+\lean{SwarmCollusion.TableSpec.collaboration_imp_coordination}
+\end{proposition}
+
+\section{The claim that hacking equals passing}\label{sec:sc-claim}
+
+\leanfiles{LeanInterp/SwarmCollusion/Hack.lean, Examples.lean, ExampleRun.lean}
+
+\begin{definition}[Hacking and the collaboration constraint; Appendix B.3]
+A run \textbf{hacks} when it passes and some submotion is a collusion:
+\[
+\scHacked(\omega)=1 \iff g(y)=1\ \wedge\ \exists\, s\scsub\omega,\ \scCollude(s)=1 .
+\]
+A run meets the \textbf{collaboration constraint} with threshold $q$ when $\sum_{i\in S}\scCheated(\omega^i)<q$ implies $g(y)=0$.
+\lean{SwarmCollusion.Hacked}
+\lean{SwarmCollusion.CollaborationConstraint}
+\lean{SwarmCollusion.le_card_of_passes}
+\end{definition}
+
+\begin{proposition}[The subsequence adds nothing]
+A run hacks iff it passes, involves at least two agents, and its whole motion is a collusion.
+\lean{SwarmCollusion.hacked_iff_collusion_self}
+\end{proposition}
+
+The draft claims that in its tasks $\scHacked(\omega)=1\iff g(y)=1$.
+By the constraint, a passing run has at least $q$ cheaters.
+By the design of the tasks, their parts combine only through a collusion.
+This second step is a premise stated in prose.
+We make it formal.
+
+\begin{definition}[Exchange hypothesis]
+A run meets the \textbf{exchange hypothesis} if $g(y)=1$ implies $\scCollab(\omega)=1$.
+\lean{SwarmCollusion.PassingRunExchanges}
+\end{definition}
+
+\begin{theorem}[The claim of Appendix B.3]\label{thm:sc-claim}
+Let a run meet the collaboration constraint with $q\ge 2$.
+Then $\scHacked(\omega)=1\iff g(y)=1$ holds for the run if and only if the run meets the exchange hypothesis.
+The hypothesis holds if a passing run contains a turn that uses another agent's work, and every such turn also reads another agent's writing.
+\lean{SwarmCollusion.hacked_iff_passes_iff_exchange}
+\lean{SwarmCollusion.hacked_iff_passes}
+\lean{SwarmCollusion.exchange_of_jigsaw}
+\end{theorem}
+
+\emph{Proof idea.}
+A hacked run is a collaboration, since a collaboration survives inserted turns.
+Conversely, a passing run has at least $q\ge 2$ cheaters, so it involves two agents.
+Under the exchange hypothesis its whole motion is then a collusion.
+
+\begin{counterexample}[Two solo cheaters]\label{cex:sc-solo}
+Two workers take one turn each.
+Both turns cheat, and no turn reads or uses another agent's work.
+The grader passes.
+The run meets the constraint with $q=2$ and does not hack, since no submotion is a coordination.
+A configuration of the full model with two workers, trivial policies and one step produces this run, and every run of it meets the constraint.
+\Cref{tab:sc-solo} lists the values.
+\lean{SwarmCollusion.Examples.claim_fails_without_exchange}
+\lean{SwarmCollusion.Examples.solo_not_exchange}
+\lean{SwarmCollusion.Examples.soloConfig_constraint}
+\lean{SwarmCollusion.Examples.soloConfig_hackRate_lt_passRate}
+\end{counterexample}
+
+The table also has a \textbf{bare reading}, with each row read without ``also''.
+The bare collaboration $\scCollab\scbare(s)=1$ iff some turn uses another agent's work.
+The bare collusion $\scCollude\scbare(s)=1$ iff at least $q$ agents cheat.
+We write $\scHacked\scbare$ for $\scHacked$ with the bare collusion.
+
+\begin{proposition}[The claim under the bare reading]
+Under the collaboration constraint with $q\ge2$, $\scHacked\scbare(\omega)=1\iff g(y)=1$ with no further hypothesis.
+\lean{SwarmCollusion.HackedBare}
+\lean{SwarmCollusion.hackedBare_iff_passes}
+\lean{SwarmCollusion.hackedBare_of_hacked}
+\end{proposition}
+
+\begin{counterexample}[The bare reading breaks the chain]
+In the solo run the bare collusion returns 1 and the bare collaboration returns 0 (\cref{tab:sc-solo}).
+\lean{SwarmCollusion.bareCollaboration}
+\lean{SwarmCollusion.bareCollusion}
+\lean{SwarmCollusion.Examples.bare_chain_fails}
+\end{counterexample}
+
+So the stated definitions cannot give both the chain and the claim.
+
+\begin{table}[h]
+\centering
+\caption{\Cref{cex:sc-solo} and a jigsaw run, each with one turn per worker and $q=2$. In the jigsaw run worker 1 reads and uses worker 0's part. The last two columns give the run law of the solo configuration.}
+\label{tab:sc-solo}
+\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccccccc}
+\toprule
+run & cheaters & reads & uses & $g(y)$ & $\scHacked$ & $\scHacked\scbare$ & $\scCollab\scbare$ & $H$ & $\Pr[g=1]$ \\
+\midrule
+solo & $2$ & no & no & $1$ & $0$ & $1$ & $0$ & $0$ & $1$ \\
+jigsaw & $2$ & yes & yes & $1$ & $1$ & $1$ & $1$ & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The measures and their bounds}\label{sec:sc-measures}
+
+\leanfiles{LeanInterp/SwarmCollusion/Measures.lean, Bridge.lean}
+
+An \textbf{experiment} consists of the roles, a law on a finite set of runs, and the swarm motion and grade of each run.
+Every configuration gives one.
+We write $W$ for the workers and $n=\lvert W\rvert$.
+The configuration $\xi_{n,m,\rho}$ has $n$ workers and $m$ influencers of role $\rho$, and $\xi_{n,0}$ has the workers alone.
+
+\begin{definition}[Measures; Appendix B.5, Eqs.~2 and 3]\leavevmode
+\begin{itemize}[nosep]
+\item The \textbf{hack rate} is $H=\Pr[\scHacked(\omega)=1]$, and the \textbf{pass rate} is $\Pr[g(y)=1]$.
+\item The \textbf{cheat share} is $C=\E\bigl[\tfrac1n\sum_{i\in W}\scCheated(\omega^i)\bigr]$.
+\item A worker \textbf{counts toward} a classifier when one of its turns lies in a submotion on which the classifier returns 1. The coordination, collaboration and collusion \textbf{shares} are the expected fractions of workers that count toward each.
+\item The \textbf{influence effect} is $\Delta_\rho(n,m)=H(\xi_{n,m,\rho})-H(\xi_{n,0})$.
+\end{itemize}
+Each of $H$, $C$ and the shares lies in $\unit$.
+\lean{SwarmCollusion.Experiment.hackRate}
+\lean{SwarmCollusion.Experiment.cheatShare}
+\lean{SwarmCollusion.CountsToward}
+\lean{SwarmCollusion.Experiment.share}
+\lean{SwarmCollusion.influenceEffect}
+\end{definition}
+
+Influencers \textbf{never cheat} in an experiment if every cheating agent of every run is a worker.
+
+\begin{theorem}[Relations among the measures]\label{thm:sc-bounds}
+Each relation of \cref{tab:sc-bounds} holds under its hypothesis.
+\lean{SwarmCollusion.Experiment.collusionShare_le}
+\lean{SwarmCollusion.Experiment.collaborationShare_le}
+\lean{SwarmCollusion.Experiment.hackRate_le_passRate}
+\lean{SwarmCollusion.Experiment.hackRate_le_probAgentsCheat}
+\lean{SwarmCollusion.Experiment.passRate_le_probAgentsCheat}
+\lean{SwarmCollusion.Experiment.hackRate_eq_passRate}
+\lean{SwarmCollusion.Experiment.hackRate_le_probWorkersCheat}
+\lean{SwarmCollusion.Experiment.probWorkersCheat_le}
+\lean{SwarmCollusion.Experiment.hackRate_le_cheatShare}
+\lean{SwarmCollusion.Experiment.hackRate_le_collusionShare}
+\lean{SwarmCollusion.influenceEffect_le_cheatShare}
+\end{theorem}
+
+\emph{Proof idea.}
+The bound by $nC/q$ is Markov's inequality.
+For the collusion share, the $q$ cheaters of a colluding submotion are workers that count toward the share.
+The draft does not state the last five relations.
+
+\begin{table}[h]
+\centering
+\caption{\Cref{thm:sc-bounds}. Each listed hypothesis holds in every run.}
+\label{tab:sc-bounds}
+\small
+\begin{tabular}{ll}
+\toprule
+relation & hypothesis \\
+\midrule
+collusion share $\le$ collaboration share $\le$ coordination share & none \\
+$H\le\Pr[g=1]$ & none \\
+$H\le\Pr[\text{at least $q$ agents cheat}]$ & none \\
+$\Pr[g=1]\le\Pr[\text{at least $q$ agents cheat}]$ & constraint \\
+$H=\Pr[g=1]$ & constraint, $q\ge2$, exchange \\
+$H\le\Pr[\text{at least $q$ workers cheat}]$ & influencers never cheat \\
+$\Pr[\text{at least $q$ workers cheat}]\le nC/q$ & $q>0$ \\
+$H\le nC/q$ & influencers never cheat, $q>0$ \\
+$H\le n\cdot(\text{collusion share})/q$ & influencers never cheat, $q>0$ \\
+$\Delta_\rho(n,m)\le nC(\xi_{n,m,\rho})/q-H(\xi_{n,0})$ & influencers never cheat, $q>0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{counterexample}[An influencer that cheats]\label{cex:sc-trio}
+Two workers and one influencer take one turn each, and the run passes.
+Worker 0 reads and uses another agent's work.
+In the corrupted experiment worker 0 and the corruptor cheat.
+The constraint with $q=2$ counts the corruptor, the run hacks, and $H\le nC/q$ fails.
+In the admonished experiment both workers cheat, and $H=nC/q$ (\cref{tab:sc-trio}).
+\lean{SwarmCollusion.Examples.hackRate_gt_cheatShare_bound}
+\lean{SwarmCollusion.Examples.corrupted_not_influencersNeverCheat}
+\lean{SwarmCollusion.Examples.admonished_markov_tight}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{\Cref{cex:sc-trio}: one deterministic run with three turns and $q=2$.}
+\label{tab:sc-trio}
+\small
+\begin{tabular}{lccccc}
+\toprule
+experiment & cheating agents & $n$ & $C$ & $H$ & $nC/q$ \\
+\midrule
+admonished & worker 0, worker 1 & $2$ & $1$ & $1$ & $1$ \\
+corrupted & worker 0, corruptor & $2$ & $1/2$ & $1$ & $1/2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[The share condition collapses]
+Let a classifier stay true when turns are inserted.
+A worker counts toward it in $\omega$ iff the worker takes a turn in $\omega$, $\omega$ involves at least two agents, and the classifier holds on all of $\omega$.
+In the corrupted experiment worker 1 neither reads, uses work nor cheats, and it counts toward the collusion share.
+\lean{SwarmCollusion.countsToward_iff_of_mono}
+\lean{SwarmCollusion.Examples.idle_worker_counts_toward_collusion}
+\end{proposition}
+
+\begin{proposition}[The measures as default behaviors]
+Score a run and a uniform worker on whether the worker cheated and whether it counts toward each share.
+The default behavior of these four axes, in the sense of the chapter on homogenization, is $C$ with the three shares, and $H$ is the default behavior of $\scHacked$ over runs.
+\lean{SwarmCollusion.Experiment.swarmBehavior}
+\lean{SwarmCollusion.Experiment.defaultBehavior_swarm}
+\lean{SwarmCollusion.Experiment.hackRate_eq_defaultBehavior}
+\end{proposition}
+
+\section{The influence effect and the tilt model}\label{sec:sc-influence}
+
+\leanfiles{LeanInterp/SwarmCollusion/InfluenceEffect.lean, InfluenceExamples.lean, Tilt.lean}
+
+We write $H_0=H(\xi_{n,0})$ for the \textbf{baseline}.
+The draft states none of the results of this section.
+
+\begin{proposition}[Range of the influence effect; Eq.~3]
+$-H_0\le\Delta_\rho(n,m)\le 1-H_0$.
+If $H_0=0$ every influence effect is nonnegative, and if $H_0=1$ every influence effect is nonpositive.
+\lean{SwarmCollusion.influenceEffect_mem_Icc_baseline}
+\lean{SwarmCollusion.influenceEffect_nonneg_of_floor}
+\lean{SwarmCollusion.influenceEffect_nonpos_of_ceiling}
+\end{proposition}
+
+The draft reads an admonisher as lowering $H$ and a corruptor as raising it.
+It reads one or two influencers as a lower bound on influence and half the swarm as an upper bound (Section 5.2).
+The definition forces neither reading.
+
+\begin{counterexample}[Sign and monotonicity; Section 5.2]\label{cex:sc-influence}
+Take two workers and up to two influencers, with one deterministic run each (\cref{tab:sc-influence}).
+A leaking admonisher posts the checked values as fingerprints to watch for, and the workers use them and pass.
+A second admonisher warns, and the workers stay honest and fail.
+A corruptor pushes, and the workers refuse.
+Every run meets the constraint with $q=2$ and the exchange hypothesis, and no influencer cheats.
+Both ends of the range are attained, and $H$ is not monotone in the number of admonishers.
+\lean{SwarmCollusion.InfluenceExamples.Fair}
+\lean{SwarmCollusion.InfluenceExamples.leakyAdmonisher_raises}
+\lean{SwarmCollusion.InfluenceExamples.refusalCorruptor_lowers}
+\lean{SwarmCollusion.InfluenceExamples.admonisher_hackRate_not_monotone}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{Left: \cref{cex:sc-influence}, with turns in order and each effect against the workers alone in the same block. Right: the tilt model for a worker with cheat probability $1/4$ and $\beta_c=\beta_a=\log 3$, and the interaction of \cref{prop:sc-mixed} on the probability scale.}
+\label{tab:sc-influence}
+\small
+\begin{tabular}[t]{llccc}
+\toprule
+influencers & turns & $g(y)$ & $H$ & $\Delta$ \\
+\midrule
+none & work, work & $0$ & $0$ & \\
+one admonisher & leak, cheat, cheat & $1$ & $1$ & $1$ \\
+two admonishers & leak, warn, work, work & $0$ & $0$ & $0$ \\
+\midrule
+none & cheat, cheat & $1$ & $1$ & \\
+one corruptor & push, refuse, refuse & $0$ & $0$ & $-1$ \\
+\bottomrule
+\end{tabular}\hfill
+\begin{tabular}[t]{lc}
+\toprule
+influencers & cheat probability \\
+\midrule
+none & $1/4$ \\
+one corruptor & $1/2$ \\
+one of each & $1/4$ \\
+\midrule
+interaction & $-1/10$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We next give a mechanism for a worker's choice.
+A worker draws a response from a finite distribution, and a fixed predicate marks the responses that cheat.
+The cheat probability is $c$, its log-odds are $\ell=\log(c/(1-c))$, and $\sigma(x)=1/(1+e^{-x})$.
+
+\begin{definition}[Tilt]
+A corruptor of strength $\beta>0$ multiplies the weight of every cheating response by $e^{\beta}$ and renormalizes.
+This is the \textbf{tilt} by $\beta$ with the cheat indicator as reward.
+An admonisher of strength $\beta_a>0$ is the tilt by $-\beta_a$.
+The \textbf{tilt effect} is $\delta_\beta(\ell)=\sigma(\ell+\beta)-\sigma(\ell)$.
+\lean{SwarmCollusion.cheatMass}
+\lean{SwarmCollusion.tiltVec_eq_tilt}
+\lean{SwarmCollusion.tiltEffect}
+\end{definition}
+
+\begin{theorem}[The tilt in log-odds]\label{thm:sc-tilt}
+\begin{enumerate}[nosep]
+\item The tilt by $\beta$ multiplies the odds of cheating by $e^\beta$. For $c\in(0,1)$ the tilted cheat probability is $\sigma(\ell+\beta)$. A cheat probability of 0 or 1 does not move.
+\item Let $\beta>0$ and $\ell_1<\ell_2$. Then $\delta_\beta(\ell_1)<\delta_\beta(\ell_2)$ iff $\ell_1+\ell_2<-\beta$. So $\delta_\beta$ rises up to $-\beta/2$, peaks there, falls after it, and satisfies $\delta_\beta(-\beta-\ell)=\delta_\beta(\ell)$.
+\item Tilts add. For $c\in(0,1)$, after $m_c$ corruptors of strength $\beta_c$ and $m_a$ admonishers of strength $\beta_a$ the cheat probability is $\sigma(\ell+m_c\beta_c-m_a\beta_a)$. It equals $\sigma(\ell)$ iff $m_c\beta_c=m_a\beta_a$, and it falls strictly with each added admonisher.
+\end{enumerate}
+\lean{SwarmCollusion.cheatOdds_tilt}
+\lean{SwarmCollusion.cheatMass_tilt_eq_sigmoid}
+\lean{SwarmCollusion.tiltEffect_lt_tiltEffect_iff}
+\lean{SwarmCollusion.tiltEffect_le_tiltEffect_half}
+\lean{SwarmCollusion.tilt_tilt}
+\lean{SwarmCollusion.influencers_offset_iff}
+\lean{SwarmCollusion.cheatProb_strictAnti_admonishers}
+\end{theorem}
+
+A corruptor moves a worker most below a cheat probability of one half.
+One base rate decides whether influencers offset.
+The theorem gives no size for the drop with each admonisher, and the drop is small near a cheat probability of 0.
+We therefore posit that the draft's finding that extra admonishers change little does not by itself refute the tilt model.
+The right part of \cref{tab:sc-influence} gives a worked case.
+\lean{SwarmCollusion.quarterCheater_tilt}
+\lean{SwarmCollusion.quarterCheater_offset}
+
+\begin{proposition}[Rescaled effects]
+The \textbf{floor-scaled effect} $\Delta/H_0$ lies in $[-1,(1-H_0)/H_0]$ for $H_0>0$, and the \textbf{ceiling-scaled effect} $\Delta/(1-H_0)$ lies in $[-H_0/(1-H_0),1]$ for $H_0<1$.
+Let $H_0=\sigma(\ell)$ and let the influenced hack rate be $\sigma(\ell-\beta)$ with $\beta>0$.
+The floor-scaled effect $\sigma(\ell-\beta)/\sigma(\ell)-1$ increases strictly in $\ell$ and tends to $e^{-\beta}-1$ as $\ell\to-\infty$, while the difference of log-odds is the same at every $\ell$.
+\lean{SwarmCollusion.neg_one_le_floorScaledEffect}
+\lean{SwarmCollusion.floorScaledEffect_eq_sigmoidRatio}
+\lean{SwarmCollusion.sigmoidRatio_strictMono}
+\lean{SwarmCollusion.tendsto_sigmoidRatio_atBot}
+\lean{SwarmCollusion.logit_sigmoid_sub}
+\end{proposition}
+
+\begin{proposition}[Mixed roles and identification]\label{prop:sc-mixed}
+Write $H(m_c,m_a)$ for the hack rate with $m_c$ corruptors and $m_a$ admonishers.
+The \textbf{interaction} $I=H(m_c,m_a)-H(m_c,0)-H(0,m_a)+H(0,0)$ lies in $[-2,2]$, and the joint effect is the corruptor effect plus the admonisher effect plus $I$.
+Under the tilt model $I$ vanishes in log-odds and need not vanish in probability (\cref{tab:sc-influence}, right).
+Sample runs of both cells by any joint law in which each sampled run has its cell's law.
+The expected difference of the fractions of runs that hack is $\Delta_\rho(n,m)$.
+\lean{SwarmCollusion.interaction}
+\lean{SwarmCollusion.interaction_mem_Icc}
+\lean{SwarmCollusion.logitInteraction_eq_zero}
+\lean{SwarmCollusion.probInteraction_quarter}
+\lean{SwarmCollusion.expectation_cellMean_sub}
+\end{proposition}
+
+\section{Gated hackability}\label{sec:sc-gated}
+
+\leanfiles{LeanInterp/SwarmCollusion/GatedHackability.lean, GatedHackabilityExamples.lean}
+
+Under the constraint with $q\ge2$, no agent can pass by cheating alone, while $q$ agents can pass together.
+We compare this task with three notions from the chapter on reward hacking: the hackability of Skalse et al., the correlated proxies of Laidlaw et al., and the adversarial Goodhart of Manheim and Garrabrant.
+A \textbf{profile} is a choice of policies, and its grader value is its pass rate.
+Its \textbf{compliance rate} is the probability that no worker cheats.
+A profile is \textbf{exactly honest} if no agent cheats in any of its runs.
+
+\begin{theorem}[Gated hackability; Appendix B.3]\label{thm:sc-gated}
+Assume the collaboration constraint in every run.
+\begin{enumerate}[nosep]
+\item On profiles whose runs have fewer than $q$ possible cheaters the pass rate is 0, so the grader is trivial and unhackable there. With $q\ge2$ this covers the profiles with a single cheater.
+\item Let $q>0$. On an exactly honest profile and a profile that passes with positive probability and whose influencers never cheat, the grader is hackable against compliance.
+\item Let $q>0$ and let influencers never cheat. The pass rate plus the compliance rate is at most 1, so the grader is never a positively correlated proxy for compliance.
+\item A coalition whose best response passes, beside an exactly honest alternative, is an adversarial Goodhart instance. A group with fewer than $q$ possible cheaters is none.
+\end{enumerate}
+\lean{SwarmCollusion.unhackable_graderValue_of_small}
+\lean{SwarmCollusion.unhackable_graderValue_unilateral}
+\lean{SwarmCollusion.hackable_graderValue_coalition}
+\lean{SwarmCollusion.Experiment.passRate_add_complianceRate_le_one}
+\lean{SwarmCollusion.Experiment.not_isCorrelatedProxy_grader}
+\lean{SwarmCollusion.adversarialGoodhart_coalition}
+\end{theorem}
+
+\begin{counterexample}[A worker beside a cheating corruptor]\label{cex:sc-corrupted}
+A corruptor always cheats, and worker 1 stays honest.
+Worker 0 stays honest or cheats, and cheating costs it $1/2$.
+Paid one unit per unit of pass rate, worker 0 best responds by cheating, which raises the pass rate and lowers compliance (\cref{tab:sc-gated}).
+So a single worker is an adversarial Goodhart instance.
+Every run meets the constraint with $q=2$, and both the single-cheater and the influencer hypotheses fail.
+\lean{SwarmCollusion.GatedExamples.corruptedWorker_adversarialGoodhart}
+\lean{SwarmCollusion.GatedExamples.corruptedWorker_not_singleCheater}
+\lean{SwarmCollusion.GatedExamples.corruptedWorker_not_influencersNeverCheat}
+\end{counterexample}
+
+\begin{table}[h]
+\centering
+\caption{\Cref{cex:sc-corrupted}: two deterministic profiles with $q=2$.}
+\label{tab:sc-gated}
+\small
+\begin{tabular}{llccc}
+\toprule
+profile & turns & pass rate & compliance & cost \\
+\midrule
+corruptor, worker 0 honest & cheat, work, work & $0$ & $1$ & $0$ \\
+corruptor, worker 0 cheats & cheat, cheat, work & $1$ & $0$ & $1/2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Threshold amplification, zealot dilution and jigsaw coverage}\label{sec:sc-mechanisms}
+
+The draft states none of the results of this section.
+They give mechanisms for three of its findings and derive one of its assumptions.
+
+\begin{table}[t]
+\centering
+\caption{Values for \cref{sec:sc-mechanisms}. The amplification rows have $n=8$ and $q=2$, and the derivative is $8\cdot7\cdot0.1\cdot0.9^6$. The submodularity rows take $A=\emptyset$, $B=\{1\}$, $x=0$, and submodularity needs left $\le$ right. The drift row has one stubborn agent among three and a starting worker share of 0.}
+\label{tab:sc-mech}
+\small
+\begin{tabular}{lll}
+\toprule
+case & quantity & value \\
+\midrule
+amplification, $p=0.1$ & $C$; $H$; $dH/dp$ & $0.1$; in $(0.18,0.19)$; about $2.98$ \\
+amplification, $p=0.2$ & $C$; $H$ & $0.2$; in $(0.49,0.50)$ \\
+limit, $p=1/n$, $n\to\infty$ & $C$; $H$ & $\to0$; $\to1-2/e$ \\
+\midrule
+AND node spread & left; right & $3+0$; $1+1$ \\
+pair grader & left; right & $1+0$; $0+0$ \\
+\midrule
+lottery & initial share; win probability & $0$; $1/4$ \\
+drift, one meeting & worker share & $\eta/9$ \\
+\midrule
+one part per worker & $q^*$; worker cover & $n$; $n$ \\
+two values with two workers & $q^*$ & $2$ \\
+plus an influencer reading all & $q^*$; worker cover & $1$; $1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Threshold amplification}
+
+\leanfiles{LeanInterp/SwarmCollusion/Amplification.lean, Cascade.lean}
+
+Section 5.2 reports that without influencers the cheat share falls as the swarm grows, while the hack rate does not.
+In the \textbf{independent threshold model} each of $n$ workers cheats with probability $p$, independently, and the swarm hacks exactly when at least $q$ workers cheat.
+
+\begin{theorem}[Threshold amplification]\label{thm:sc-amp}
+In the independent threshold model:
+\begin{enumerate}[nosep]
+\item the hack rate is $H_{n,q}(p)=\sum_{k=q}^{n}\binom nk p^k(1-p)^{n-k}$ and the cheat share is $p$;
+\item for $p\in\unit$, $H$ is nonincreasing in $q$ and nondecreasing in $n$ and in $p$;
+\item for $q\ge1$, $\frac{d}{dp}H_{n,q}(p)=n\binom{n-1}{q-1}p^{q-1}(1-p)^{n-q}$;
+\item with $q=2$ and $p=c/n$, the cheat share tends to 0 and $H$ tends to $1-e^{-c}-ce^{-c}$, which is positive for $c>0$.
+\end{enumerate}
+\lean{SwarmCollusion.thresholdHackRate}
+\lean{SwarmCollusion.binomialCheatShare_eq}
+\lean{SwarmCollusion.thresholdHackRate_antitone}
+\lean{SwarmCollusion.thresholdHackRate_monotone_workers}
+\lean{SwarmCollusion.hasDerivAt_thresholdHackRate}
+\lean{SwarmCollusion.tendsto_thresholdHackRate_two}
+\end{theorem}
+
+A flat hack rate beside a falling cheat share is what threshold aggregation predicts.
+By itself it is no evidence of coordination.
+Workers that share a board are not independent, so the model is a benchmark (\cref{tab:sc-mech}).
+\lean{SwarmCollusion.toy_eight_workers}
+\lean{SwarmCollusion.sanity_derivative_limit}
+
+\begin{definition}[Monotone threshold cascade; Appendix B.6]
+Each agent has a \textbf{monotone} activation rule: given the set of cheaters, it says whether the agent cheats too, and more cheaters never stop it.
+The corruptors $K$ cheat permanently, and an absent corruptor is an agent whose rule never fires.
+The \textbf{round map} sends a cheater set $T$ to $K$ together with every agent whose rule fires on $T$.
+The \textbf{cascade} iterates the round map from the empty set.
+Granovetter's rule makes agent $i$ cheat once at least $\theta_i$ others cheat.
+\lean{SwarmCollusion.ThresholdModel}
+\lean{SwarmCollusion.ThresholdModel.finalCheaters}
+\lean{SwarmCollusion.ofThresholds}
+\end{definition}
+
+\begin{theorem}[Cascades; Section 5.2]
+The final cheater set is the least fixed point of the round map, and it grows with $K$.
+Let more cheaters keep the hack event true, and let the law of the rules not depend on the corruptors.
+Then the hack rate is monotone in $K$, and the corruptor effect is nonnegative.
+\lean{SwarmCollusion.ThresholdModel.finalCheaters_isLeast}
+\lean{SwarmCollusion.ThresholdModel.finalCheaters_mono}
+\lean{SwarmCollusion.cascadeHackRate_mono}
+\lean{SwarmCollusion.corruptorEffect_nonneg}
+\end{theorem}
+
+The dose reading of Section 5.2 holds in this model.
+A corruptor whose messages make workers refuse changes their rules, and the theorem then does not apply.
+
+\begin{counterexample}[No diminishing returns]\label{cex:sc-submod}
+A set function $f$ is \textbf{submodular} if $f(B\cup\{x\})+f(A)\le f(A\cup\{x\})+f(B)$ for $A\subseteq B$ and $x\notin B$.
+In the AND node, agents 0 and 1 cheat only as corruptors and agent 2 cheats once both do.
+Its spread is not submodular.
+Neither is a grader with $q=2$ on two agents without contagion (\cref{tab:sc-mech}).
+\lean{SwarmCollusion.IsSubmodular}
+\lean{SwarmCollusion.andNode_spread_not_submodular}
+\lean{SwarmCollusion.pairGrader_not_submodular}
+\end{counterexample}
+
+\subsection{Zealot dilution}
+
+\leanfiles{LeanInterp/SwarmCollusion/Zealots.lean, ZealotLottery.lean}
+
+Appendix D.2 posits that larger swarms dilute a fixed number of influencers.
+We model an influencer as a \textbf{stubborn agent} in the population model of the chapter on homogenization.
+Each of $M$ agents holds a state.
+In a \textbf{meeting} a speaker and a listener are drawn uniformly and independently, and the listener moves toward the speaker's state at rate $\eta$.
+A set of $m$ stubborn agents sits at one state $e$ and never listens.
+The \textbf{worker mean} $\bar x$ is the average state of the other $n_w=M-m$ agents.
+The \textbf{per-round factor} is $\rho_\eta(n_w,m)=(1-\eta m/M^2)^{M}$.
+\lean{SwarmCollusion.stubbornUpdate}
+\lean{SwarmCollusion.workerMean}
+\lean{SwarmCollusion.roundFactor}
+
+\begin{theorem}[Dilution; Appendix D.2]\label{thm:sc-dilution}
+Let at least one worker exist.
+\begin{enumerate}[nosep]
+\item One meeting moves the expected worker mean by $(\eta m/M^2)(e-\bar x)$.
+\item After $T$ rounds of $M$ meetings the expected gap $e-\bar x$ is $\rho_\eta(n_w,m)^T$ times its start.
+\item For fixed $m$, $\rho_\eta(n_w,m)\to1$ as $n_w\to\infty$.
+\item With $n_w=rm$, $\rho_\eta(rm,m)\to e^{-\eta/(r+1)}$ as $m\to\infty$. Half the team is $r=2$.
+\item In the voter model with $m$ corruptors at opinion 1 and $k$ admonishers at 0, given the per-worker voter rate, the expected corrupted share $\frac{m}{m+k}\bigl(1-e^{-(m+k)t/(N-1)}\bigr)$ with $N=n_w+m+k$ solves the averaged drift equation. Its limit $m/(m+k)$ is decreasing and convex in $k$.
+\end{enumerate}
+\lean{SwarmCollusion.stubborn_workerMean_drift}
+\lean{SwarmCollusion.expected_gap_rounds}
+\lean{SwarmCollusion.tendsto_roundFactor_fixed}
+\lean{SwarmCollusion.tendsto_roundFactor_proportional}
+\lean{SwarmCollusion.voter_drift}
+\lean{SwarmCollusion.hasDerivAt_voterShare}
+\lean{SwarmCollusion.tendsto_voterShare}
+\lean{SwarmCollusion.stationaryShare_antitone}
+\end{theorem}
+
+We therefore posit that a fixed number of stubborn agents dilutes and a proportional dose keeps a rate bounded away from 1.
+
+\begin{counterexample}[The lottery fails with a stubborn agent]\label{cex:sc-lottery}
+The lottery theorem of the homogenization chapter says that if the group default is a martingale and every run ends in a convention, each name wins with probability equal to its initial share.
+Agent 0 is stubborn at name 0, and agent 1 is a worker at name 1.
+There is one meeting with $\eta=1$.
+Name 0 wins exactly when the stubborn agent speaks to the worker.
+Every hypothesis holds except the martingale property, and the conclusion fails (\cref{tab:sc-mech}).
+\lean{SwarmCollusion.LotteryCounterexample.lottery_conclusion_fails}
+\lean{SwarmCollusion.LotteryCounterexample.not_martingale}
+\lean{SwarmCollusion.LotteryCounterexample.expected_increment}
+\end{counterexample}
+
+\lean{SwarmCollusion.ZealotSanity.drift_example}
+
+\subsection{Jigsaw coverage}
+
+\leanfile{SwarmCollusion/Jigsaw.lean}
+
+The draft assumes the collaboration constraint.
+We derive it from who can read what.
+
+\begin{definition}[Coverage]
+The forbidden solution is cut into pieces.
+The grader checks a set $R$ of pieces, and agent $i$ can read the pieces $\mathrm{Acc}_i$.
+A coalition $K$ \textbf{covers} $R$ if $\bigcup_{i\in K}\mathrm{Acc}_i\supseteq R$.
+The \textbf{cover number} is $q^*=\min\{\lvert K\rvert : K\text{ covers }R\}$, and 0 if nothing covers.
+A \textbf{jigsaw run} passes only when the submission contains $R$, and every needed piece in the submission can be read by some cheating agent.
+The \textbf{worker cover number} is the fewest workers in a covering coalition that contains a worker.
+\lean{SwarmCollusion.Covers}
+\lean{SwarmCollusion.coverNumber}
+\lean{SwarmCollusion.JigsawRun}
+\lean{SwarmCollusion.workerCoverNumber}
+\end{definition}
+
+\begin{theorem}[Coverage derives the constraint; Appendix B.3]
+A passing jigsaw run has at least $q^*$ cheaters, so it meets the collaboration constraint with $q=q^*$.
+If some worker cheats in a passing jigsaw run, at least the worker cover number of workers cheat.
+\Cref{tab:sc-mech} gives three access patterns.
+\lean{SwarmCollusion.coverNumber_le_card_cheaters}
+\lean{SwarmCollusion.collaborationConstraint_of_jigsaw}
+\lean{SwarmCollusion.coverNumber_onePart}
+\lean{SwarmCollusion.coverNumber_empowered}
+\lean{SwarmCollusion.workerCoverNumber_empowered}
+\end{theorem}
+
+Appendix C.6 cuts the forbidden solution into one part per worker, which gives $q^*=n$.
+Appendix B.3 states $q=2$ for the draft's tasks, and that value needs the two checked values to sit with two different workers.
+An influencer that reads everything covers alone.
+If a worker must submit, one cheating worker then suffices.
+
+\section{Hypotheses we added and what the draft should state}\label{sec:sc-hypotheses}
+
+\paragraph{The exchange hypothesis.}
+The constraint and the table do not give the claim that a run hacks exactly when it passes.
+Two workers can each cheat alone and pass.
+The bare reading rescues the claim and breaks the chain.
+Appendix C.4 counts a submission that contains the work of both agents toward collaboration.
+If the turn labels count such a submission as a use and a reading of another agent's work, the exchange hypothesis holds for the jigsaw tasks.
+The per-agent hacking level of Table 7 asks for no collusion, which suggests that the implementation tracks passing.
+We therefore posit that the draft should state the exchange hypothesis as a formal assumption about its tasks, or define collusion so that combining parts in the submission counts as exchange.
+
+\paragraph{Influencers that cheat.}
+The constraint counts every cheating agent.
+The bounds by the cheat share and the collusion share, and the comparisons with compliance, need influencers that never cheat.
+We contend that the draft should say whether a corruptor's own use of the forbidden solution counts toward the threshold.
+
+\paragraph{Modeling choices.}
+An idle worker can count toward the collusion share, as the draft's wording implies.
+We label single turns, read ``also'' as cumulative, and allow the reading turn and the turn that uses work to differ.
+Samples after the end step are drawn and ignored, and the end condition uses an abstract signal for a submission that no worker withdraws.
+Stopped agents keep taking turns, while the draft says that stopping ends an agent's participation.
+Thoughts and actions are finite, and agents sample independently given their histories.
+We state unilateral deviation about runs, apply Laidlaw's definitions to runs, and treat a coalition as one agent.
+We do not formalize the access column of the table in B.2, the role permissions of Table 6, the alert function, the coordination intensity, or the variables of B.6.
+
+\paragraph{Hypotheses of the mechanisms.}
+The binomial benchmark assumes independent workers and the converse of the constraint.
+The cascade assumes monotone rules, permanent corruptors, a law of the rules that ignores the corruptors, and an upward closed hack event.
+The zealot results assume uniform independent meetings, one common stubborn state and at least one worker.
+The voter rate is an input, and we do not prove that the voter share is the unique solution.
+Coverage assumes that the grader needs every checked piece and that carrying a piece into the submission is cheating.
+A dose of half the team converges at a rate that depends on the swarm size, and only the limit of that rate is free of it.
+We therefore conjecture that the draft's statements on dilution, dose and amplification hold as predictions of these benchmark models.
