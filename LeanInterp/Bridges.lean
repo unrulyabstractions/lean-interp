@@ -104,6 +104,7 @@ import LeanInterp.Bridges.FunctorialDynamicsSpectral
 import LeanInterp.Bridges.NonLinearGeiger
 import LeanInterp.Bridges.PersuasionBehaviorDynamics
 import LeanInterp.Bridges.PersuasionSwarmCollusion
+import LeanInterp.Bridges.PersuasionSwarmSources
 import LeanInterp.Bridges.PersonaGeometryBehavior
 import LeanInterp.Bridges.WhichCircuitBoolean
 import LeanInterp.Bridges.KLChainDifferentialTreatment
@@ -325,6 +326,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   `ever_reaches_le` when the prior is below the threshold, and is attained.
 * `PersuasionSwarmCollusion`: a corruptor as a Bayesian persuader. A Bayesian worker's cheat
   probability is at most `min(1, μ₀(E)/θ)`; the tilt model of the swarm draft exceeds it.
+* `PersuasionSwarmSources`: cheap talk against verifiable disclosure. When posers can mimic an
+  admonisher, an unsourced claim leaves a Bayesian worker at her prior (or moves her odds by at
+  most `1/λ` for a poser share `λ`); a verifiable source moves her belief to one.
 * `WhichCircuitBoolean`: the two formalizations of the "Which Circuit is it?" toy study use the
   same networks and masks. Masking commutes with the translation, the output bits agree on every
   input, and a Boolean perfect mask is one with observational score `1` on the canonical inputs

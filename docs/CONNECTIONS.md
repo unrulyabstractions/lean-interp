@@ -34,6 +34,8 @@ graph LR
   GL["GradientLearning<br/>(Fong et al., Cruttwell et al.)"]
   CC["CategoricalCybernetics<br/>(Capucci et al.)"]
   EX["External libraries<br/>(AI4SLT, RL theory, TorchLean)"]
+  KG["Persuasion<br/>(Kamenica and Gentzkow)"]
+  SC["SwarmCollusion<br/>(swarm collusion draft)"]
 
   W --- |WanderingsGeiger*| G
   W --- |WanderingsZhu*| Z
@@ -92,6 +94,7 @@ graph LR
   RS --- |RLvsSFTTilt*| HO
   RS --- |RLvsSFTTilt*| BD
   RS --- |RLvsSFTModelCollapse| MC
+  KG --- |PersuasionSwarmCollusion, PersuasionSwarmSources| SC
 ```
 
 ## What each bridge says
@@ -253,6 +256,16 @@ generations of recursive training, and responses written token by token.
 | Patching as intervention | A one-hidden-layer network is a recursive Geiger causal model. The sequence's "set" patches are Geiger's interchange interventions, so its patchable model is the causal model's interchange semantics. | `WhichCircuitCausal.lean` |
 | Sufficiency as IIA | Align the node mask with the middle variable of "output = g(input)". Mean sufficiency equals the IIA of this alignment on the pairs, and it is 1 exactly when the pairs are nonempty and every aligned interchange agrees at the output. | `WhichCircuitCausalIIA.lean` |
 | Non-identifiability | The observational score is 1 minus Méloux's circuit error. Zero error on any finite domain, the counterfactual criterion over edge variants, and Boolean perfection in the duplicated-neuron network are criteria that are not identifiable. | `WhichCircuitCausalIdentifiability.lean` |
+
+### Bayesian persuasion and swarm collusion
+
+`Persuasion` is Kamenica and Gentzkow, *Bayesian Persuasion*. A peer in a swarm that sends a
+message to a worker is a Sender, and the worker who updates by Bayes's rule is a Receiver.
+
+| Bridge | Headline | File |
+|---|---|---|
+| Corruptors as persuaders | A Bayesian worker's cheat probability is at most `min(1, μ₀(E)/θ)` under any committed message policy. The tilt model of the swarm draft exceeds it. | `PersuasionSwarmCollusion.lean` |
+| Asking for the source | When posers can send whatever an admonisher sends, an unsourced claim leaves the worker at her prior, or moves her odds by at most `1/λ` for a poser share `λ`. A verifiable source moves her belief to one, and failing to name one is evidence that the rule is not real. | `PersuasionSwarmSources.lean` |
 
 ### Analogies we did not prove
 

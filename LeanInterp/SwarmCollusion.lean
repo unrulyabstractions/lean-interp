@@ -24,6 +24,9 @@ import LeanInterp.SwarmCollusion.MeanField
 import LeanInterp.SwarmCollusion.MeanFieldTipping
 import LeanInterp.SwarmCollusion.MeanFieldExplanations
 import LeanInterp.SwarmCollusion.MeanFieldExamples
+import LeanInterp.SwarmCollusion.Norms
+import LeanInterp.SwarmCollusion.NormsExamples
+import LeanInterp.SwarmCollusion.EvalAwareness
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -57,4 +60,10 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
 * `MeanField`, `MeanFieldTipping`, `MeanFieldExplanations`, `MeanFieldExamples`: a mean-field
   (logit) model of peer pressure. The exact uniqueness window, one-way tipping, hysteresis,
   dilution of a fixed dose, and which of the draft's findings each model reproduces.
+* `Norms`, `NormsExamples`: a norm as a set of admissible readings. Only what every reading
+  prohibits is blocked for a motivated agent; condemnation removes readings; a partial reading
+  leaves part of an exploit free (Sections 5.1.2, 5.3.1).
+* `EvalAwareness`: suspicion of a test deters cheating only through an expected penalty;
+  symmetric ambiguity about the test removes deterrence; priors split a population at equal
+  suspicion (Section 5.3.2).
 -/

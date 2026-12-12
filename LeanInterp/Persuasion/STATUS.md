@@ -101,3 +101,6 @@ In the prosecutor-defense example it holds exactly at the two certain beliefs.
   `μ₀(E) ≤ θ`, and the ceiling signal attains it.
 * `Bridges/PersuasionSwarmCollusion.lean`: a corruptor as a Bayesian persuader of a worker; the
   Bayesian ceiling, and the tilt model of `SwarmCollusion/Tilt.lean` exceeding it.
+* `Bridges/PersuasionSwarmSources.lean`: cheap talk against verifiable disclosure for a worker
+  who asks an admonisher for the source of its rule. A state-independent message leaves the
+  posterior at the prior; a verifiable source moves it to one.

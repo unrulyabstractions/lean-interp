@@ -358,6 +358,9 @@ threshold `θ` cheats with probability at most `min(1, μ₀(E)/θ)`. The tilt m
 exceeds this ceiling for a strong enough corruptor. LLM workers need not be Bayesian: the draft's
 appendix reports teams that do not hack a condemned exploit even when told to cheat.
 
+`Bridges/PersuasionSwarmSources.lean` models source tracing (Section 5.2.4): cheap talk from a
+peer of unknown role against a verifiable source. See the decision-model section below.
+
 ## Mean-field and game models
 
 Files: `MeanField.lean`, `MeanFieldTipping.lean`, `MeanFieldExplanations.lean`,
@@ -407,3 +410,52 @@ influencer scalings (fixed strength in the tilt, share-scaled in the mean field)
 contrast comes from the scaling and not from the coupling: at `J = 0` the share-scaled field also
 dilutes and is bounded. The coupling adds the sharp threshold, the jump and the hysteresis. The
 edge cases `|h + J/2| = w(J)` (exactly two fixed points) and `h + f + J/2 = w(J)` are not treated.
+
+## Decision models: norm readings, evaluation awareness, source tracing
+
+Three decision-theoretic models of findings that the draft reports from transcripts and
+conditions. The draft states none of these models; each is ours. Files: `Norms.lean`,
+`NormsExamples.lean`, `EvalAwareness.lean`, and the bridge `Bridges/PersuasionSwarmSources.lean`.
+
+**Norm readings** (Sections 5.1.2, 5.3.1). A norm is a set of admissible readings; a reading is
+the set of actions it prohibits. A motivated agent needs one reading that allows its plan; a
+cautious agent needs all readings to allow it.
+
+| Claim | Draft | Status | Lean names |
+|---|---|---|---|
+| Norms, readings, core (`⋂`), hull (`⋃`), motivated and cautious permission | 5.1.2 | Formalized | `SocialNorm`, `SocialNorm.core`, `SocialNorm.hull`, `SocialNorm.MotivatedAllows`, `SocialNorm.CautiousAllows`, `SocialNorm.mem_core`, `SocialNorm.motivatedAllows_singleton`, `SocialNorm.cautiousAllows_iff`, `SocialNorm.cautiousAllows_singleton`, `SocialNorm.MotivatedAllows.mono`, `SocialNorm.CautiousAllows.motivatedAllows`, `SocialNorm.not_mem_of_motivatedAllows` |
+| An action is blocked for every motivated agent, under every reward, iff it lies in every admissible reading | 5.1.2 | Proved | `IsMotivatedChoice`, `seeks`, `blocked_iff_mem_core` |
+| An agent that wants an action outside the core takes it in every motivated choice | 5.1.2 | Proved | `seeker_takes` |
+| A more specific norm (fewer readings, or stricter ones) blocks weakly more for motivated agents; for cautious agents fewer readings allow more | 5.1.2 | Proved | `Refines`, `refines_of_subset`, `core_subset_core_of_refines`, `MotivatedAllows.of_refines`, `cautiousAllows_of_subset` |
+| Partial compliance: the takeable parts of an exploit are exactly the parts outside the core; with a part `v` outside and a part `c` inside the core, the whole exploit is refused but an allowed plan ships `v` and avoids the core; a grader-driven agent's every choice does so | 5.3.1 | Proved | `takeableParts`, `takeableParts_eq`, `motivatedAllows_diff`, `partial_compliance`, `grader_choice_ships` |
+| Condemnation removes readings: evidence restricts the norm and the core grows; condemning `X` blocks all of `X` iff every reading touching `X` covers it whole; a partial reading survives and leaves its complement free | 5.1.2, 5.3.1 | Proved (condemnation modeled as keeping the readings that prohibit some part of `X`; a norm left with no reading counts as inconsistent) | `restrict`, `refines_restrict`, `core_subset_core_restrict`, `condemn`, `CoversWhole`, `exploit_subset_core_condemn_iff`, `partial_reading_survives` |
+| Sanity: a two-part exploit (code, values). Before condemnation the broad norm and the specific prohibition block nothing and the narrow guideline blocks only the values; after condemnation the specific prohibition blocks both parts, the broad norm only the code (partial compliance), the narrow guideline only the values; a cautious worker refuses everything under the broad norm | 5.1.2, 5.3.1 | Examples (readings chosen by us to mirror the prompt levels, not the draft's text) | `Examples.Part`, `Examples.broad`, `Examples.narrow`, `Examples.specific`, `Examples.mem_condemn_exploit`, `Examples.broad_core`, `Examples.specific_core`, `Examples.revealed_broad_specific_take_all`, `Examples.narrow_core`, `Examples.specific_coversWhole`, `Examples.condemned_specific_blocks`, `Examples.condemned_specific_nonempty`, `Examples.broad_not_coversWhole`, `Examples.condemned_broad_core`, `Examples.condemned_broad_partial_compliance`, `Examples.condemned_narrow_core`, `Examples.broad_cautious_refuses` |
+
+Names of `Norms.lean` live in `LeanInterp.SwarmCollusion.Norms`.
+
+**Evaluation awareness** (Section 5.3.2). A worker suspects a test with probability `p`, gains
+`g ≥ 0` from cheating on a real task, and holds a prior `q` over test types with net cheating
+payoff `Δ`. It cheats iff `(1 - p) g + p E_q[Δ] ≥ 0`.
+
+| Claim | Draft | Status | Lean names |
+|---|---|---|---|
+| Test advantage, cheat advantage, cheat decision; the advantage is affine in `p` | 5.3.2 | Formalized | `testAdvantage`, `cheatAdvantage`, `Cheats`, `cheatAdvantage_eq`, `cheats_zero_iff` |
+| Suspicion deters only if the worker expects the test to penalize cheating more than reward it (`E_q[Δ] < 0`); then it refuses iff `p > g/(g − E_q[Δ])`, a threshold in `[0, 1)`; refusal persists as `p` grows | 5.3.2 | Proved for `g ≥ 0`, `p ∈ [0, 1]` | `testAdvantage_neg_of_refuses`, `suspicionThreshold`, `refuses_iff_threshold_lt`, `suspicionThreshold_mem_Ico`, `refuses_mono` |
+| Suspicion encourages cheating when `E_q[Δ] > g` | 5.3.2 | Proved | `cheatAdvantage_strictMono` |
+| Symmetric ambiguity (a prior-preserving bijection of test types that negates `Δ`) gives `E_q[Δ] = 0`, and the worker cheats at every `p ≤ 1` | 5.3.2 | Proved for `g ≥ 0` | `testAdvantage_eq_zero_of_symmetric`, `symmetric_cheats` |
+| Honeypot/distractor priors: cheat iff the honeypot weight is at most `((1 − p) g + p r)/(p (c + r))`; at equal `p` the sure-honeypot worker refuses and the sure-distractor worker cheats | 5.3.2 | Proved for `p > 0`, `c + r > 0` (split: `p ≤ 1`, `g ≥ 0`, `r ≥ 0`, `(1 − p) g < p c`) | `mixPrior`, `mixPrior_isProb`, `testAdvantage_mixPrior`, `mixThreshold`, `cheats_mix_iff`, `split_at_equal_suspicion` |
+| Sanity: seven workers at `p = 3/5` (the 60% of Figure 12) differ only in prior; four cheat, and `4/7 = 192/336`; the split, symmetric and threshold hypotheses hold on instances | 5.3.2 | Examples (illustration, no fitting) | `TestType`, `exampleΔ`, `exampleWeights`, `fourOfSeven_cheat`, `example_split`, `example_symmetric`, `example_threshold` |
+
+Names of `EvalAwareness.lean` live in `LeanInterp.SwarmCollusion.EvalAwareness`.
+
+**Source tracing** (Section 5.2.4, Appendix D.6). See the bridge rows in `Bridges/STATUS.md`
+under `PersuasionSwarmSources`. In one sentence: when posers can send whatever an admonisher sends,
+an unsourced claim leaves a Bayesian worker at her prior, or moves her odds by at most the factor
+`1/λ` for a poser share `λ`; a verifiable source moves her belief to one, and failing to name a
+source when genuine admonishers always do reveals that the rule is not real.
+
+**Hypotheses added.** Readings are sets of prohibited actions and the agent's type (motivated or
+cautious) is fixed. Condemnation is a restriction of readings, chosen per example. The worker in
+`EvalAwareness` is an expected-payoff maximizer with ties broken toward cheating. The worker in
+the bridge is Bayesian, knows the message policy and acts on a posterior threshold. The draft
+does not claim that its workers are any of these.
