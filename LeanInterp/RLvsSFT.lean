@@ -10,6 +10,8 @@ import LeanInterp.RLvsSFT.Representation
 import LeanInterp.RLvsSFT.Gradient
 import LeanInterp.RLvsSFT.TiltPath
 import LeanInterp.RLvsSFT.RejectionSampling
+import LeanInterp.RLvsSFT.NaturalGradient
+import LeanInterp.RLvsSFT.NaturalGradientTransport
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -35,4 +37,7 @@ from a law `Q`. See `RLvsSFT/STATUS.md` for the list of results.
 * `TiltPath`: the RL optimum returns to the base as the KL weight grows, keeps the number of
   behavior axes at every finite strength, and can raise entropy.
 * `RejectionSampling`: rejection sampling is the KL projection of the base onto the success set.
+* `NaturalGradient`, `NaturalGradientTransport`: in a softmax bandit, natural policy gradient
+  moves exactly along the tilt path, so it inherits the tilt results; plain policy gradient
+  leaves the path with three actions and stays on it with two.
 -/

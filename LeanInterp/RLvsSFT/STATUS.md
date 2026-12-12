@@ -67,21 +67,42 @@ value `+∞` matters we use `rlObjective` (valued in `WithBot ℝ`) and `klDivTo
 | The RL optimum returns to the base as `β → ∞` | `tendsto_gibbsPolicy_atTop` | `TiltPath.lean` | proved |
 | **Counterexample** to Theorem 2.8(a) of arXiv 2507.14843v1 ("any RLVR update satisfies `H[π_θ] ≤ H[q]`", proved there for the tilt `q exp(βR)` with binary `R`): tilting `(9/10, 1/10)` by `R = (0, 1)` at strength `ln 9` gives `(1/2, 1/2)`, entropy `ln 2 > H(9/10, 1/10)` | `skewedTenth`, `tilt_skewedTenth`, `tilt_raises_entropy` | `TiltPath.lean` | counterexample (the theorem is absent from version 5 of the paper) |
 
+## 6. Natural policy gradient and the tilt path
+
+Setting: a bandit with finite action set `Y`, reward `r`, tabular softmax policy `π_θ ∝ exp θ`,
+advantage `A = r − E_{π_θ} r`, gradient `∇J = π_θ ⊙ A`.
+
+| Statement | Lean names | File | Status |
+|---|---|---|---|
+| Adding `t r` to the logits tilts the policy at strength `t`; two logit vectors give the same policy iff they differ by a constant | `softmaxPolicy_add_smul`, `softmaxPolicy_add_const_smul`, `softmaxPolicy_eq_iff` | `NaturalGradient.lean` | proved |
+| The Fisher matrix `E[s sᵀ]` of the softmax family, with score `s_a(y) = 1[y = a] − π(a)`, is `diag π − π πᵀ`; the solutions of `F w = ∇J` are exactly `w = A + c` | `fisherMatrix`, `fisherMatrix_apply`, `fisherMatrix_mulVec`, `IsNaturalGradient`, `isNaturalGradient_iff`, `isNaturalGradient_banditAdvantage`, `hasDerivAt_banditGradient` | `NaturalGradient.lean` | proved (`F` is singular, so a natural direction is any solution of `F w = ∇J`) |
+| Discrete NPG: if `θ_{t+1} = θ_t + η w_t` with every `w_t` a solution of the Fisher system, then `π_{θ_t}` is the tilt of `π_{θ_0}` at strength `t η`, for every `t` | `softmax_eq_tilt_of_natural_steps`, `npgStep`, `npgIterate`, `softmax_npgIterate` | `NaturalGradient.lean` | proved (exact identity of policies, any real `η`) |
+| NPG flow: if `θ'(s) = w(s)` with `w(s)` a natural direction at `θ(s)` for all real `s`, then `π_{θ(s)}` is the tilt of `π_{θ(0)}` at strength `s` | `softmax_eq_tilt_of_natural_flow` | `NaturalGradient.lean` | proved (differentiability for all real `s` assumed) |
+| A plain step `θ + η π ⊙ A` lands on the tilt path iff `η π ⊙ A = β r + c` for some `β`, `c` | `pgStep`, `pgIterate`, `pgStep_mem_tiltPath_iff` | `NaturalGradient.lean` | proved |
+| **Counterexample**: base `(1/4, 1/4, 1/2)`, reward `(0, 1, 2)`: for every `η ≠ 0`, one plain policy-gradient step reaches a law that is the base tilted at no `β` | `skewedLogits`, `spreadReward`, `softmax_skewedLogits`, `banditGradient_skewed`, `pgStep_leaves_tiltPath` | `NaturalGradient.lean` | counterexample (one step; later steps not studied) |
+| From a uniform base the first plain step is the tilt at strength `η / n` (`n` actions), so a one-step counterexample needs a nonuniform base | `pgStep_const` | `NaturalGradient.lean` | proved (first step only) |
+| Two actions: with distinct rewards every softmax law is a tilt of the base; every plain policy-gradient iterate is on the tilt path | `two_arms_mem_tiltPath`, `pgIterate_two_arms`, `pgStep_eq_self_of_const` | `NaturalGradient.lean` | proved |
+| Transport: the NPG return is the tilted mean; it is nondecreasing in `t` (`η ≥ 0`) and strictly increasing for `η > 0` and a nonconstant reward | `softmaxReturn_npgIterate`, `npg_return_monotone`, `npg_return_strictMono` | `NaturalGradientTransport.lean` | proved |
+| Transport: for `η > 0`, NPG converges to the initial policy conditioned on the reward maximizers; the limit has entropy `≤ ln` (number of maximizers) | `npg_tendsto_argmax`, `npg_limit_entropy_le` | `NaturalGradientTransport.lean` | proved |
+| Transport: one NPG step from `(9/10, 1/10)` with reward `(0, 1)` and `η = ln 9` raises the entropy to `ln 2` | `skewedTenthLogits`, `softmax_skewedTenthLogits`, `npg_raises_entropy` | `NaturalGradientTransport.lean` | proved (entropy along NPG is not monotone) |
+
+Support preservation transports trivially: a softmax policy has full support at every finite `θ`.
+
 ## Sanity cases
 
 `rlObjective_sanity`, `rl_budget_sanity`, `limit_sanity`, `passAtK_sanity`, `passAtKExample_sanity`,
 `sft_sanity`, `geometricMixture_sanity`, `information_sanity`, `representation_sanity`,
-`readout_family_sanity`, `reinforce_sanity`, `rejectionSampling_sanity`. Most use the base
+`readout_family_sanity`, `reinforce_sanity`, `rejectionSampling_sanity`, `naturalGradient_sanity`,
+`naturalFlow_sanity`, `npgTransport_sanity`, `twoArms_sanity`. Most use the base
 `(1/2, 1/2, 0)`, which lacks full support, so the support-free theorems apply where the older
 full-support versions do not.
 
 ## Open
 
-* Natural policy gradient in a bandit follows the tilt path exactly while plain softmax policy
-  gradient does not: not formalized.
 * The results concern exact optima of the objectives on a finite output set. Trained models only
   approximate them.
 
 ## Verification
 
-See `VERIFICATION_LOG.md` in the repository root, the RL versus SFT entry dated 2026-12-11.
+See `VERIFICATION_LOG.md` in the repository root, the RL versus SFT entry dated 2026-12-11 and
+the natural policy gradient entry dated 2026-12-12.
