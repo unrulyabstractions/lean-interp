@@ -573,6 +573,303 @@ They give $\E[\tilde\dev]=\tfrac1{10}$ and $\E[\tilde\dev]=\tfrac1{20}$.
 \lean{Homogenization.observedExpectedDeviance_not_determined}
 \end{counterexample}
 
+\section{How much judge error do the measurements tolerate?}\label{sec:hom-judge}
+
+\leanfile{Homogenization/JudgeError.lean}
+
+The paper scores responses with LLM judges (Appendix~E).
+Each judge answers each axis question with a verdict $0$ or $1$, and the score of a response is the share of judges that said yes.
+A judge errs, and its errors can depend on the response.
+We characterize what such errors do to the default, to the deviance and to the comparison of models.
+We therefore posit that a judge should be modelled as a channel from responses to scores, with a bias and a variance at each response.
+
+\begin{definition}[Judge, judged law, bias and variance]
+A \textbf{judge} on $n$ axes is a channel $K$ from responses to a finite set of outputs, with a score vector $v(s)\in\R^n$ for each output $s$.
+The \textbf{judged law} $\tilde P=P K$ is the law of the output when the response is drawn from $P$.
+At a response $y$ the \textbf{judge mean} is $m(y)=\E_{s\sim K(y)}[v(s)]$, the \textbf{judge bias} is $b(y)=m(y)-\Beh(y)$, and the \textbf{judge variance} $v_i(y)$ is the variance of $v_i(s)$ under $K(y)$.
+The \textbf{judged default} $\tilde\mu$ and the \textbf{judged mean squared deviance} $\E[\tilde\dev^2]$ are the default and the mean squared deviance of the scores under $\tilde P$.
+\lean{Homogenization.Judge}
+\lean{Homogenization.judgedLaw}
+\lean{Homogenization.judgeMean}
+\lean{Homogenization.judgeBias}
+\lean{Homogenization.judgeVariance}
+\lean{Homogenization.judgedDefault}
+\lean{Homogenization.judgedMeanSqDeviance}
+\end{definition}
+
+\subsection{What does a judge do to the default and the deviance?}
+
+\begin{theorem}[The exact effect of a judge]\label{thm:hom-judge-identity}
+The judged default is $\tilde\mu=\mu+\E[b]$.
+The judged mean squared deviance is
+\[
+  \E[\tilde\dev^2]=\E[\dev^2]+\frac1n\sum_i\bigl(\Var[b_i]+2\operatorname{Cov}[\Beh_i,b_i]+\E[v_i]\bigr).
+\]
+A bias that is the same for every response shifts the default and cancels in the deviance.
+An unbiased judge adds only $\frac1n\sum_i\E[v_i]$.
+\lean{Homogenization.covariance_bind_self}
+\lean{Homogenization.judgedDefault_eq}
+\lean{Homogenization.judgedMeanSqDeviance_eq_total}
+\lean{Homogenization.meanSqDevianceOf_judgeMean_eq}
+\lean{Homogenization.judgedMeanSqDeviance_eq}
+\lean{Homogenization.judgedMeanSqDeviance_of_constBias}
+\lean{Homogenization.judgedMeanSqDeviance_of_unbiased}
+\end{theorem}
+\begin{proof}
+The law of total variance for a channel splits each axis into the variance of the judge means and the mean judge variance.
+The judge mean is $\Beh+b$, and the variance of a sum gives the bias terms.
+\end{proof}
+
+Three kinds of judge fit the definition.
+An \textbf{additive judge} reports $\Beh(y)+b(y)+\varepsilon_y$ with zero-mean noise $\varepsilon_y$ of variance $\sigma_i^2(y)$.
+Its bias is $b$ and its variance is $\sigma^2$.
+With $b=0$ and one noise law it is the noisy judge of Section~\ref{sec:hom-measure}.
+A \textbf{deterministic judge} gives each response one fixed score and has no variance.
+A \textbf{thresholding judge} says $1$ exactly when the true score is at least a threshold $t$.
+\lean{Homogenization.additiveJudge}
+\lean{Homogenization.judgedMeanSqDeviance_additiveJudge}
+\lean{Homogenization.additiveJudge_recovers_observed}
+\lean{Homogenization.deterministicJudge}
+\lean{Homogenization.judgedMeanSqDeviance_deterministic}
+\lean{Homogenization.thresholdJudge}
+
+\subsection{Can a judge hide or invent homogenization?}
+
+\leanfile{Homogenization/JudgeErrorExamples.lean}
+
+The bias term $\Var[b]+2\operatorname{Cov}[\Beh,b]$ has no fixed sign.
+In each example below the model gives two responses with probability $\tfrac12$ each, scored on one axis.
+
+\begin{counterexample}[Hidden and invented homogenization]
+The even split has $\E[\dev^2]=\tfrac14$, the largest value on one axis.
+A judge that always says $\tfrac12$ reports $\E[\tilde\dev^2]=0$.
+A model whose two responses both score $\tfrac12$ has $\E[\dev^2]=0$.
+A judge that says $0$ to one and $1$ to the other reports $\E[\tilde\dev^2]=\tfrac14$.
+\lean{Homogenization.judge_hides_diversity}
+\lean{Homogenization.judge_invents_diversity}
+\end{counterexample}
+
+\begin{counterexample}[A thresholding judge reverses the ranking]
+Model A scores its responses $\tfrac25$ and $\tfrac35$, and model B scores them $\tfrac35$ and $\tfrac9{10}$.
+The true values are $\E[\dev^2_A]=\tfrac1{100}<\tfrac9{400}=\E[\dev^2_B]$.
+The judge with threshold $\tfrac12$ and no noise reports $\tfrac14$ for A and $0$ for B.
+\lean{Homogenization.threshold_judge_reverses}
+\end{counterexample}
+
+The clipped judge of Section~\ref{sec:hom-measure} is a judge with bias $\tfrac14-\Beh/2$ and variance $\tfrac1{16}$.
+Under the even split, $\Var[b]=\tfrac1{16}$, $\operatorname{Cov}[\Beh,b]=-\tfrac18$ and $\E[v]=\tfrac1{16}$.
+Theorem~\ref{thm:hom-judge-identity} then gives $\tfrac14+\tfrac1{16}-\tfrac14+\tfrac1{16}=\tfrac18$, the observed value of the clipping counterexample.
+\lean{Homogenization.clippedJudge}
+\lean{Homogenization.clippedJudge_bias}
+\lean{Homogenization.clippedJudge_variance}
+\lean{Homogenization.clippedJudge_decomposition}
+
+\subsection{What does a binary judge report, and can it be corrected?}
+
+\leanfile{Homogenization/JudgeErrorBinary.lean}
+
+On a binary axis a judge errs in two ways.
+It says $1$ when the truth is $0$ with the \textbf{false-positive rate} $e_0$, and $0$ when the truth is $1$ with the \textbf{false-negative rate} $e_1$.
+At a response with true score $x\in[0,1]$ it says $1$ with probability $e_0+(1-e_0-e_1)x$.
+We write $p$ for the true prevalence, $\tilde p$ for the observed one, and $d=1-e_0-e_1$ for the \textbf{signal} of the judge.
+\lean{Homogenization.ErrorRates}
+\lean{Homogenization.verdictProb}
+\lean{Homogenization.binaryJudge}
+\lean{Homogenization.binaryJudge_errors}
+
+\begin{theorem}[Observed prevalence and deviance]\label{thm:hom-judge-binary}
+The observed prevalence is $\tilde p=e_0+d\,p$, and the observed expected deviance is $\E[\tilde\dev]=2\tilde p(1-\tilde p)$.
+On a binary axis $\E[\tilde\dev]-\E[\dev]=2(\tilde p-p)(1-\tilde p-p)$.
+A symmetric judge with $e_0=e_1=e$ gives $\E[\tilde\dev]=d^2\,\E[\dev]+(1-d^2)/2$.
+\lean{Homogenization.judgedDefault_binaryJudge}
+\lean{Homogenization.judgedExpectedDeviance_binaryJudge}
+\lean{Homogenization.judgedExpectedDeviance_sub_binary}
+\lean{Homogenization.judgedExpectedDeviance_symmetric}
+\end{theorem}
+
+Under a symmetric judge, every model's $\E[\tilde\dev]$ lies no farther from the maximum $\tfrac12$ than its $\E[\dev]$.
+
+\begin{theorem}[Correction and its limit]
+If $e_0+e_1\neq1$, the \textbf{correction of Rogan and Gladen} $\hat p=(\tilde p-e_0)/d$ equals $p$, and $2\hat p(1-\hat p)=\E[\dev]$ on a binary axis.
+If $e_0+e_1=1$, the verdicts have the same law for every model.
+\lean{Homogenization.roganGladen}
+\lean{Homogenization.roganGladen_judgedDefault}
+\lean{Homogenization.corrected_expectedDeviance}
+\lean{Homogenization.judgedLaw_uninformative}
+\end{theorem}
+
+\begin{counterexample}[An uninformative judge]
+Take $e_0=e_1=\tfrac12$.
+A coin with $p=0$ has $\E[\dev]=0$ and a coin with $p=\tfrac12$ has $\E[\dev]=\tfrac12$.
+Their verdict laws are equal, so no statistic of the verdicts separates them.
+\lean{Homogenization.uninformative_not_identifiable}
+\end{counterexample}
+
+\begin{theorem}[A bound in the error rates]
+We have $|\tilde p-p|\le\max(e_0,e_1)$.
+On a binary axis $|\E[\tilde\dev]-\E[\dev]|\le2\max(e_0,e_1)\le2(e_0+e_1)$.
+A model with $p=0$ shows $\E[\tilde\dev]=2e_0(1-e_0)$, so the bound is tight to first order.
+\lean{Homogenization.abs_judgedDefault_sub_le}
+\lean{Homogenization.abs_judgedExpectedDeviance_sub_le}
+\lean{Homogenization.judgedExpectedDeviance_homogenized}
+\lean{Homogenization.exampleRates_sanity}
+\end{theorem}
+
+\subsection{Does judge error preserve the ranking of models?}
+
+\leanfile{Homogenization/JudgeErrorRanking.lean}
+
+An evaluation asks which of two models is more homogenized.
+On a binary axis the answer is the order of $\E[\dev]$.
+For a symmetric judge with error $e$ we write $D=(1-2e)^2$ for its squared signal.
+
+\begin{theorem}[A symmetric judge keeps the order]\label{thm:hom-judge-order}
+Judge two binary models with the same symmetric judge, $e\neq\tfrac12$.
+Then $\E[\tilde\dev_1]<\E[\tilde\dev_2]$ exactly when $\E[\dev_1]<\E[\dev_2]$, and ties stay ties.
+\lean{Homogenization.symmetric_preserves_order}
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:hom-judge-binary} the judged value is an increasing affine function of the true value with slope $D>0$.
+\end{proof}
+
+\begin{counterexample}[Asymmetric and model-dependent judges reverse the order]
+Take $e_0=\tfrac15$ and $e_1=0$ for both models.
+Coins with $p=\tfrac15$ and $p=\tfrac34$ have $\E[\dev]=\tfrac8{25}<\tfrac38$.
+Their judged values are $\tfrac{288}{625}>\tfrac8{25}$.
+Now let the error depend on the model, and let $0<p<e\le\tfrac12$.
+A homogenized model judged with error $e$ shows $2e(1-e)$.
+A model with prevalence $p$, judged perfectly, shows $2p(1-p)$, which is smaller.
+With $e=\tfrac15$ and $p=\tfrac1{10}$ the values are $\tfrac8{25}$ and $\tfrac9{50}$.
+\lean{Homogenization.asymmetric_judge_reverses}
+\lean{Homogenization.modelDependent_reverses}
+\lean{Homogenization.modelDependent_example}
+\end{counterexample}
+
+\begin{theorem}[How much error difference flips a gap]
+Let symmetric judges have squared signals $D_1$ and $D_2$, and let $g=\E[\dev_2]-\E[\dev_1]$.
+Then
+\[
+  \E[\tilde\dev_2]-\E[\tilde\dev_1]=D_2\,g-(D_2-D_1)\bigl(\tfrac12-\E[\dev_1]\bigr).
+\]
+If $g\ge0$ and $D_2-D_1\le2D_2\,g$, the order is kept.
+If the first model is homogenized, the order reverses exactly when $D_2-D_1>2D_2\,\E[\dev_2]$.
+\lean{Homogenization.judgedExpectedDeviance_sub_sub}
+\lean{Homogenization.order_kept_of_small_difference}
+\lean{Homogenization.reversal_iff_of_homogenized}
+\lean{Homogenization.ranking_sanity}
+\end{theorem}
+
+\subsection{What do more samples and more judgments buy?}
+
+\leanfile{Homogenization/JudgeErrorConvergence.lean}
+
+An evaluation draws $N$ responses independently and asks the judge $k$ times about each.
+The \textbf{judged estimate} of axis $i$ averages the $k$ judgments of each response and then the $N$ responses.
+\lean{Homogenization.sampleAverage}
+\lean{Homogenization.covariance_sampleAverage}
+\lean{Homogenization.judgmentLaw}
+\lean{Homogenization.covariance_averagedJudgment}
+\lean{Homogenization.judgedDefaultEstimate}
+
+\begin{theorem}[Error decomposition]\label{thm:hom-judge-mse}
+For $N,k\ge1$ the judged estimate has mean $\mu_i+\E[b_i]$ and variance $(\Var[m_i]+\E[v_i]/k)/N$.
+Its mean squared error is
+\[
+  \E[b_i]^2+\frac{\Var[m_i]}{N}+\frac{\E[v_i]}{Nk}.
+\]
+It is at least $\E[b_i]^2$ for every $N$ and $k$, and it tends to $\E[b_i]^2$ as $N\to\infty$.
+\lean{Homogenization.expectation_judgedDefaultEstimate}
+\lean{Homogenization.covariance_judgedDefaultEstimate}
+\lean{Homogenization.meanSqError_judgedDefaultEstimate}
+\lean{Homogenization.bias_sq_le_meanSqError}
+\lean{Homogenization.tendsto_meanSqError_judgedDefaultEstimate}
+\end{theorem}
+
+The error is judge bias squared, plus sampling error, plus judge variance over $k$.
+More responses shrink the last two terms, and more judgments shrink the last.
+Neither shrinks the first.
+
+\begin{theorem}[A corrected estimate of the mean squared deviance]
+Let $U$ be the pairwise U-statistic of the averaged judgments over the $N$ responses.
+Let $W$ be the average over responses of the U-statistic of each response's own $k$ judgments.
+For $N,k\ge2$ the estimate $U-W/k$ has mean
+\[
+  \E[\dev^2]+\frac1n\sum_i\bigl(\Var[b_i]+2\operatorname{Cov}[\Beh_i,b_i]\bigr).
+\]
+For an unbiased judge its mean is $\E[\dev^2]$.
+\lean{Homogenization.correctedMeanSqDeviance}
+\lean{Homogenization.expectation_correctedMeanSqDeviance}
+\lean{Homogenization.expectation_correctedMeanSqDeviance_of_unbiased}
+\end{theorem}
+\begin{proof}
+The averaged judgments have spread $\Var[m]+\E[v]/k$ on each axis.
+Each response's own U-statistic estimates its judge variance without bias, so $W/k$ removes $\E[v]/k$.
+\end{proof}
+
+With noise $\pm\tfrac12$ on the even split and $N=k=2$, the uncorrected U-statistic has mean $\tfrac38$ and the corrected estimate has mean $\tfrac14=\E[\dev^2]$.
+\lean{Homogenization.correction_example}
+
+\begin{openproblem}[Variance of the corrected estimate]
+We do not bound the variance of $U-W/k$.
+It depends on fourth moments of the judge scores over overlapping pairs of responses.
+\end{openproblem}
+
+\leanfile{Homogenization/JudgeErrorHoeffding.lean}
+
+\begin{theorem}[Hoeffding's inequality through a judge]
+Let the judge scores lie in $[0,1]$ and let $k\ge1$.
+The judged estimate from $N$ independent responses misses $\mu_i+\E[b_i]$ by at least $\varepsilon$ with probability at most $2e^{-2N\varepsilon^2}$.
+Outside an event of that probability, the estimate lies within $|\E[b_i]|+\varepsilon$ of $\mu_i$ and farther than $|\E[b_i]|-\varepsilon$ from it.
+\lean{Homogenization.averagedJudgment_mem}
+\lean{Homogenization.judgedEstimate_deviation_le}
+\lean{Homogenization.judgedEstimate_floor}
+\end{theorem}
+
+The binary judge with $e_0=\tfrac1{10}$ and $e_1=\tfrac15$ on a fair coin has $\E[b]=-\tfrac1{20}$.
+However large $N$ is, its estimate rarely comes within $\tfrac1{20}-\varepsilon$ of the true default $\tfrac12$.
+\lean{Homogenization.judgedEstimate_floor_example}
+
+\subsection{Can a judge separate models more than their responses do?}
+
+\leanfile{Homogenization/JudgeErrorTV.lean}
+
+The judge's output depends only on the response, so every model passes through the same channel.
+
+\begin{theorem}[Data processing through a judge]
+For any two response laws $P$ and $Q$,
+$\TV{\tilde P}{\tilde Q}\le\TV{P}{Q}$, and $\KL{\tilde P}{\tilde Q}\le\KL{P}{Q}$ when $P$ is absolutely continuous with respect to $Q$.
+If the judge scores lie in $[0,1]$, the judged defaults differ by at most $\TV{P}{Q}$ on each axis, and the judged mean squared deviances differ by at most $3\,\TV{P}{Q}$.
+\lean{Homogenization.totalVariationDist_judgedLaw_le}
+\lean{Homogenization.klDiv_judgedLaw_le}
+\lean{Homogenization.abs_expectation_sub_le_tv}
+\lean{Homogenization.abs_judgedDefault_sub_le_tv}
+\lean{Homogenization.abs_judgedMeanSqDeviance_sub_le_tv}
+\lean{Homogenization.binaryJudge_value_mem}
+\end{theorem}
+\begin{proof}
+The judged law is the matrix product of the response law with the channel, and each row of the channel sums to $1$.
+The KL bound is the data processing inequality for a channel (Chapter~\ref{ch:kl-chain}).
+\end{proof}
+
+The gap in the deviance statistic can still grow.
+\begin{counterexample}[The judge widens a deviance gap]
+Two responses both score $\tfrac12$.
+The model that always gives the first and the model that always gives the second both have $\E[\dev^2]=0$.
+A judge that says $\tfrac12$ to the first and $0$ or $1$ with equal probability to the second reports $0$ and $\tfrac14$.
+\lean{Homogenization.widenJudge}
+\lean{Homogenization.judge_widens_deviance_gap}
+\end{counterexample}
+
+\subsection{What should an evaluation do?}
+
+A constant bias leaves the deviance unchanged.
+Two or more judgments per response remove the judge variance in expectation.
+A response-dependent bias survives every number of samples and judgments.
+It can hide homogenization, invent it, or reverse a ranking.
+On binary axes with known error rates the correction of Rogan and Gladen recovers the prevalence and the expected deviance exactly, unless $e_0+e_1=1$.
+A ranking is safe without correction when the judge is symmetric and the same for both models.
+We then contend that an evaluation should estimate each judge's error rates on labelled responses for every model it compares, and correct before ranking.
+
 \section{The default behavior along generation}\label{sec:hom-generation}
 
 \leanfile{Bridges/HomogenizationGeneration.lean}

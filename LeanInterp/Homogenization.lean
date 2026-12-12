@@ -33,6 +33,13 @@ import LeanInterp.Homogenization.MeasurementBinary
 import LeanInterp.Homogenization.MeasurementNoise
 import LeanInterp.Homogenization.MeasurementNoiseMean
 import LeanInterp.Homogenization.Simpson
+import LeanInterp.Homogenization.JudgeError
+import LeanInterp.Homogenization.JudgeErrorBinary
+import LeanInterp.Homogenization.JudgeErrorRanking
+import LeanInterp.Homogenization.JudgeErrorExamples
+import LeanInterp.Homogenization.JudgeErrorConvergence
+import LeanInterp.Homogenization.JudgeErrorTV
+import LeanInterp.Homogenization.JudgeErrorHoeffding
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -83,4 +90,11 @@ precise readings.
 * `MeasurementNoiseMean`: bounds on the unsquared `E[∂]` under noise.
 * `Simpson`: pooled prompts; the law of total variance (within plus between) and Simpson's
   reversal for homogenization.
+* `JudgeError`: a judge as a channel; the exact effect of judge bias and variance on `E[∂²]`.
+* `JudgeErrorBinary`: misclassification rates, the observed prevalence, Rogan-Gladen, a bound.
+* `JudgeErrorRanking`: when judge error keeps or reverses the order of two models.
+* `JudgeErrorExamples`: a judge can hide or invent homogenization; thresholding; clipping.
+* `JudgeErrorConvergence`: `N` responses and `k` judgments; the bias floor; a corrected estimate.
+* `JudgeErrorTV`: data processing through the judge, in total variation and KL divergence.
+* `JudgeErrorHoeffding`: Hoeffding's inequality through a judge concentrates on `μ + E[b]`.
 -/

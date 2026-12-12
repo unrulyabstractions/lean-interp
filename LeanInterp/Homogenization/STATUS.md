@@ -95,6 +95,50 @@ independently per scored response, with mean zero on every axis (`JudgeNoise`).
 | `|E[∂̃] - E[∂]| ≤ E[RMS(ε)] ≤ √((1/n) ∑ σ_i²)` | `abs_observedExpectedDeviance_sub_le`, `meanNoiseSize_le`, `observedExpectedDeviance_mem` | proved (triangle inequality) |
 | No exact formula for `E[∂̃]`: two noises of variance `1/100` give `1/10` and `1/20` on the same model | `observedExpectedDeviance_not_determined` | counterexample |
 
+## Judge error: how much bias and variance the measurements tolerate (our addition to Section 4.2.2 and Appendix E)
+
+Files `JudgeError.lean`, `JudgeErrorBinary.lean`, `JudgeErrorRanking.lean`,
+`JudgeErrorExamples.lean`, `JudgeErrorConvergence.lean`, `JudgeErrorTV.lean`,
+`JudgeErrorHoeffding.lean`. Not a claim of the paper. Appendix E's judges answer each axis with a
+`0`/`1` verdict, and a response's score is the share of judges that said yes. A judge is a channel
+(`Judge`: a finite law of outputs per response and a score vector per output). Its bias
+`b(y) = m(y) - B(y)` and variance `v(y)` may depend on the response. Binary rates
+`e₀ = P(say 1 | true 0)`, `e₁ = P(say 0 | true 1)` depend only on the true score.
+
+| Claim | Lean name | Status |
+|---|---|---|
+| Law of total variance for a channel; variance of a sum | `covariance_bind_self`, `covariance_add_self` | proved |
+| Judged default `μ̃ = μ + E[b]` | `judgedDefault_eq` | proved |
+| `E[∂̃²] = E[∂²] + (1/n) ∑ᵢ (Var[bᵢ] + 2 Cov[Bᵢ, bᵢ] + E[vᵢ])` (exact) | `judgedMeanSqDeviance_eq`, `judgedMeanSqDeviance_eq_total`, `meanSqDevianceOf_judgeMean_eq` | proved |
+| Constant bias cancels in `E[∂̃²]` and shifts the default; an unbiased judge adds only `E[v]` | `judgedMeanSqDeviance_of_constBias`, `judgedMeanSqDeviance_of_unbiased` | proved |
+| Additive noise with bias `b(y)` and variance `σ²(y)` is a judge with that bias and variance; with `b = 0` and one noise law it is `MeasurementNoise.lean`'s model | `additiveJudge`, `judgeBias_additiveJudge`, `judgeVariance_additiveJudge`, `judgedMeanSqDeviance_additiveJudge`, `additiveJudge_recovers_observed` | proved |
+| A deterministic judge has no variance; its `E[∂̃²]` is that of its scores | `deterministicJudge_mean_variance`, `judgedMeanSqDeviance_deterministic` | proved |
+| The judge hides diversity: the even split (`E[∂²] = 1/4`) judged as constant `1/2` shows `0` | `judge_hides_diversity` | counterexample |
+| The judge invents diversity: a homogenized pair (`E[∂²] = 0`) judged `0`/`1` shows `1/4` | `judge_invents_diversity` | counterexample |
+| A noise-free threshold judge reverses the ranking: true `1/100 < 9/400`, judged `1/4 > 0` | `thresholdJudge`, `threshold_judge_reverses` | counterexample |
+| Clipping is a response-dependent bias `1/4 - B/2` with variance `1/16`; the identity gives the observed `1/8` of `clipped_identity_fails` | `clippedJudge`, `judgedLaw_clippedJudge`, `clippedJudge_bias`, `clippedJudge_variance`, `clippedJudge_decomposition` | proved (explains the earlier counterexample) |
+| Binary judge misclassifies at `e₀`, `e₁`; observed prevalence `p̃ = e₀ + (1 - e₀ - e₁) p` (any axis in `[0,1]`) | `ErrorRates`, `binaryJudge`, `binaryJudge_errors`, `judgedDefault_binaryJudge` | proved |
+| `E[∂̃] = 2 p̃ (1 - p̃)`; on a binary axis `E[∂̃] - E[∂] = 2 (p̃ - p)(1 - p̃ - p)`; symmetric judge `E[∂̃] = d² E[∂] + (1 - d²)/2`, `d = 1 - 2e` | `judgedExpectedDeviance_binaryJudge`, `judgedExpectedDeviance_sub_binary`, `judgedExpectedDeviance_symmetric` | proved |
+| Rogan-Gladen `p̂ = (p̃ - e₀)/(1 - e₀ - e₁)` recovers `p`, and `2 p̂ (1 - p̂) = E[∂]`, when `e₀ + e₁ ≠ 1` | `roganGladen`, `roganGladen_judgedDefault`, `corrected_expectedDeviance` | proved |
+| `e₀ + e₁ = 1`: the verdict law is the same coin for every model; `p = 0` and `p = 1/2` look identical | `judgedLaw_uninformative`, `uninformative_not_identifiable` | proved; counterexample |
+| `|p̃ - p| ≤ max(e₀, e₁)`; `|E[∂̃] - E[∂]| ≤ 2 max(e₀, e₁) ≤ 2 (e₀ + e₁)`; tight to first order (`p = 0` gives `2 e₀ (1 - e₀)`) | `abs_judgedDefault_sub_le`, `abs_judgedExpectedDeviance_sub_le`, `judgedExpectedDeviance_homogenized` | proved |
+| Non-degenerate rates `e₀ = 1/10`, `e₁ = 1/5` | `exampleRates_sanity` | sanity check |
+| A symmetric judge with `e ≠ 1/2` (also `e > 1/2`) preserves the strict order and ties of `E[∂]` between any two binary models | `symmetric_preserves_order` | proved |
+| An asymmetric judge (`e₀ = 1/5`, `e₁ = 0`), the same for both models, reverses the order: true `8/25 < 3/8`, judged `288/625 > 8/25` | `asymmetric_judge_reverses` | counterexample |
+| A model-dependent judge reverses the order whenever `0 < p < e ≤ 1/2`: homogenized model with error `e` against prevalence `p` judged perfectly | `modelDependent_reverses`, `modelDependent_example` | counterexample family |
+| Gap identity `E[∂̃₂] - E[∂̃₁] = D₂ g - (D₂ - D₁)(1/2 - E[∂₁])`, `D = (1 - 2e)²`; order kept if `D₂ - D₁ ≤ 2 D₂ g`; for a homogenized model 1 a reversal happens iff `D₂ - D₁ > 2 D₂ E[∂₂]` | `judgedExpectedDeviance_sub_sub`, `order_kept_of_small_difference`, `reversal_iff_of_homogenized`, `ranking_sanity` | proved; sanity check |
+| Sample average of `N` independent draws: unbiased, variance `Var/N` | `expectation_iidPMF_single`, `expectation_sampleAverage`, `covariance_sampleAverage` | proved |
+| `N` responses, `k` judgments each: estimate of the default has mean `μ + E[b]`, variance `(Var[m] + E[v]/k)/N`, mean squared error `E[b]² + Var[m]/N + E[v]/(N k)` | `judgmentLaw`, `judgedDefaultEstimate`, `expectation_judgedDefaultEstimate`, `covariance_judgedDefaultEstimate`, `meanSqError_judgedDefaultEstimate` | proved (`N, k ≥ 1`) |
+| The bias is an error floor: MSE `≥ E[b]²` for every `N, k`, and MSE `→ E[b]²` as `N → ∞` | `bias_sq_le_meanSqError`, `tendsto_meanSqError_judgedDefaultEstimate` | proved |
+| Corrected `E[∂²]` estimate (U-statistic of averaged judgments minus `1/k` times mean within-response U-statistic) is unbiased for `E[∂²] + (1/n) ∑ (Var[b] + 2 Cov[B, b])`, so for `E[∂²]` when the judge is unbiased | `correctedMeanSqDeviance`, `expectation_correctedMeanSqDeviance`, `expectation_correctedMeanSqDeviance_of_unbiased` | proved (`N, k ≥ 2`) |
+| Noise `±1/2` on the even split, `N = k = 2`: naive mean `3/8`, corrected mean `1/4 = E[∂²]` | `correction_example` | sanity check |
+| Variance of the corrected `E[∂²]` estimate | none | stated, open (needs fourth moments over overlapping pairs) |
+| Hoeffding through a judge with scores in `[0, 1]`: `P(|est - (μ + E[b])| ≥ ε) ≤ 2 exp(-2 N ε²)`; the estimate is within `|E[b]| + ε` of `μ`, and farther than `|E[b]| - ε`, except with that probability | `averagedJudgment_mem`, `judgedEstimate_deviation_le`, `judgedEstimate_floor` | proved (reuses `Bridges.abs_sampleMean_deviation_le`) |
+| Binary judge `e₀ = 1/10`, `e₁ = 1/5` on a fair coin: `E[b] = -1/20`, independent samples exist | `judgedEstimate_floor_example` | sanity check |
+| Data processing: TV and KL between judged laws are at most those between response laws | `totalVariationDist_judgedLaw_le`, `klDiv_judgedLaw_le` | proved (KL reuses `KLChain.klDiv_pushforward_le`) |
+| Scores in `[0, 1]`: judged defaults differ by at most `TV(P, Q)`, judged `E[∂̃²]` by at most `3 TV(P, Q)`; binary judges satisfy the hypothesis | `abs_expectation_sub_le_tv`, `abs_judgedDefault_sub_le_tv`, `abs_judgedMeanSqDeviance_sub_le_tv`, `binaryJudge_value_mem` | proved |
+| The deviance gap is not attenuated: two models with `E[∂²] = 0` judged `0` and `1/4` | `widenJudge`, `judge_widens_deviance_gap` | counterexample |
+
 ## Appendix B.3.2: Is-It-Valid classification
 
 File `Bridges/HomogenizationHallucination.lean`. Kalai et al.'s setting is `Hallucination.Setting`.
