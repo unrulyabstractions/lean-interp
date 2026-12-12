@@ -19,7 +19,7 @@ its mean under the rest's `p_¬C^⊗n`.
 
 The lower bound is the whole claim. Since `m ≤ 1 / |Y|`, it is weak for a large reply space; the
 likelihood-ratio budget of `CovertBudget.lean` gives a bound that does not depend on `m`. The
-matching upper bound, order `log(1/α) / TV²` replies, is in `RepliesSuffice.lean`.
+upper bound of the same order in `TV`, `log(1/α) / TV²` replies, is in `RepliesSuffice.lean`.
 
 ## Main declarations
 

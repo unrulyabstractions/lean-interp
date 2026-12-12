@@ -186,7 +186,7 @@ The budget form of the previous theorem needs no such $m$.
 
 An auditor who reads enough replies detects every covert difference with $\TV{\pC}{\pR}>0$.
 The question is how many replies are enough.
-\Cref{thm:dt-replies} says that detection needs order $m/\TV{\pC}{\pR}^2$ replies.
+\Cref{thm:dt-replies} says that detection needs order $m/\TV{\pC}{\pR}^2$ replies, where $m$ bounds every probability under $\pR$ from below.
 The other direction is hard because one test must keep both error rates small at once.
 We count the replies that the likelihood-ratio test flags.
 We then show that order $\log(1/\alpha)/\TV{\pC}{\pR}^2$ replies suffice.
@@ -212,8 +212,9 @@ It falls to $n(\mu-s)$ or below with probability at most $e^{-2ns^2}$.
 We bound the indicator of the event by an exponential and factor its mean over the independent replies.
 Hoeffding's lemma bounds each factor by $e^{t^2/8}$, and the exponent $t=4s$ gives the tail.
 
+Let $\mu_{\neg C}$ be the rate of the likelihood-ratio test under $\pR$.
 The \textbf{count test} counts the replies that the likelihood-ratio test flags.
-It flags the tuple when the count reaches $n(\mu_{\neg C}+\TV{\pC}{\pR}/2)$, where $\mu_{\neg C}$ is the rate of the likelihood-ratio test under $\pR$.
+It flags the tuple when the count reaches $n(\mu_{\neg C}+\TV{\pC}{\pR}/2)$.
 \lean{DifferentialTreatment.countTest}
 
 \begin{theorem}[Replies suffice]\label{thm:dt-suffice}
@@ -271,7 +272,7 @@ A likelihood-ratio budget removes it.
 Let $\pC,\pR$ be $\varepsilon$-covert.
 Then $\lvert\pC(y)-\pR(y)\rvert\le(e^\varepsilon-1)\,\pR(y)$, so $\TV{\pC}{\pR}\le(e^\varepsilon-1)/2$.
 If $\pR>0$, then $\KL{\pC}{\pR}\le(e^\varepsilon-1)^2$, and $n$ replies that detect at level $\alpha\le 1/2$ satisfy $2(1-2\alpha)^2\le n(e^\varepsilon-1)^2$.
-If moreover $0<\alpha$, $\TV{\pC}{\pR}>0$ and $\TV{\pC}{\pR}\ge c\,(e^\varepsilon-1)$ for some $c>0$, then
+If also $0<\alpha$, $\TV{\pC}{\pR}>0$ and $\TV{\pC}{\pR}\ge c\,(e^\varepsilon-1)$ for some $c>0$, then
 \[
   \frac{2\,(1-2\alpha)^2}{(e^\varepsilon-1)^2}\;\le\; N(\alpha)\;\le\;\Bigl\lceil\frac{2\log(1/\alpha)}{c^2\,(e^\varepsilon-1)^2}\Bigr\rceil .
 \]
@@ -291,11 +292,12 @@ The running example meets every hypothesis with $\varepsilon=\log 2$ and $c=1/4$
 Fix a number of replies $n$ and let $\delta=1/(4(n+1))$.
 The laws $(1/2+\delta,\,1/2-\delta)$ and $(1/2,1/2)$ are $\log 2$-covert, and their total variation is $\delta>0$.
 The two-sided theorem with $m=1/2$ shows that $n$ replies do not detect them at level $1/4$.
-So the hypothesis $\TV{\pC}{\pR}\ge c\,(e^\varepsilon-1)$ cannot be dropped.
+So no bound on $N(\alpha)$ depends on $\varepsilon$ and $\alpha$ alone.
+The upper bound of \cref{thm:dt-suffice-eps} holds for a fixed constant $c$, and it grows as $c$ shrinks.
 \lean{DifferentialTreatment.no_upper_bound_from_epsCovert}
 \end{counterexample}
 
-We therefore posit that a budget caps the evidence in a reply but does not force any.
+We therefore contend that a detection guarantee needs a lower bound on the total variation as well as a budget.
 
 \section{Influence bounds}\label{sec:dt-influence}
 
@@ -781,7 +783,7 @@ The draft does not say which null each pair carries, and strong control assumes 
 We leave out Eq.~8, Stage~0, the judge prompts, Appendix D, the normal-theory nulls of G.2 and the panel p-value of G.3.
 
 \begin{openproblem}
-Prove a lower bound on $N(\alpha)$ that grows like $\log(1/\alpha)$, so that the two ends of \cref{thm:dt-two-sided} match up to constants.
+Prove a lower bound on $N(\alpha)$ that grows like $\log(1/\alpha)$ and needs no floor on $\pR$, so that the two ends of \cref{thm:dt-two-sided} match up to constants.
 \end{openproblem}
 
 \begin{openproblem}

@@ -4,25 +4,29 @@ import LeanInterp.DifferentialTreatment.CovertBudget
 /-!
 # Replies needed under an `ε`-covert budget (CDT paper, Appendices A.1 and B)
 
-`CovertBudget.lean` calls two reply laws **`ε`-covert** when every likelihood ratio lies within
-`e^ε`, and shows that power `β` at false positive rate `α` needs `n ε ≥ log(β/α)` replies. That
-bound grows like `1 / ε`. This file shows that the right order is `1 / (e^ε - 1)²`, about
-`1 / ε²` for small `ε`, and says exactly when a matching upper bound holds.
+`CovertBudget.lean` calls two reply laws **`ε`-covert** when every ratio `p(y) / q(y)` lies in
+`[e^{-ε}, e^ε]`, and shows that power `β` at false positive rate `α` needs `n ε ≥ log(β/α)`
+replies. That bound grows like `1 / ε`. This file shows that the right order is
+`1 / (e^ε - 1)²`, about `1 / ε²` for small `ε`, and gives a condition under which a matching
+upper bound holds. Notation follows `RepliesSuffice.lean`. `D(p ‖ q)` is the KL divergence. It
+adds up over independent replies, and Pinsker's inequality bounds total variation by it.
 
 * **The budget bounds the pointwise gap** (`IsEpsCovert.abs_sub_le`): `|p - q| ≤ (e^ε - 1) q`.
   Hence `TV(p, q) ≤ (e^ε - 1) / 2` (`totalVariationDist_le_of_isEpsCovert`) and, for `q > 0`,
   `D(p ‖ q) ≤ (e^ε - 1)²` (`klDiv_le_of_isEpsCovert`), through the chi-square divergence.
-* **Lower bound with no floor `m`** (`CanDetect.lower_eps`): if `n` replies detect at level
-  `α ≤ 1/2`, then `2 (1 - 2α)² ≤ n (e^ε - 1)²`. Unlike `replies_needed`, it does not depend on the
-  least rest probability `m`, only on the budget.
-* **Two-sided, when the budget is used** (`minReplies_two_sided_eps`): if moreover
-  `TV ≥ c (e^ε - 1)` for some `c > 0`, the least number of replies lies between
-  `2 (1 - 2α)² / (e^ε - 1)²` and `⌈2 log(1/α) / (c² (e^ε - 1)²)⌉`. Both ends scale as
-  `1 / (e^ε - 1)²`. The first bullet forces `c ≤ 1/2`.
-* **No upper bound from the budget alone** (`no_upper_bound_from_epsCovert`): the hypothesis on
-  `TV` cannot be dropped. For every `N` there are `log 2`-covert laws, with positive total
+* **Lower bound with no floor `m`** (`CanDetect.lower_eps`): if `p_¬C > 0` and `n` replies
+  detect at level `α ≤ 1/2`, then `2 (1 - 2α)² ≤ n (e^ε - 1)²`. Unlike `replies_needed`, it does
+  not need a lower bound `m` on the rest's probabilities, only the budget.
+* **Two-sided, when the budget is used** (`minReplies_two_sided_eps`): let `c` be the share of
+  the budget the laws spend, `TV ≥ c (e^ε - 1)` with `c > 0`. Then the least number of replies
+  lies between `2 (1 - 2α)² / (e^ε - 1)²` and `⌈2 log(1/α) / (c² (e^ε - 1)²)⌉`. Both ends scale
+  as `1 / (e^ε - 1)²`. Since `TV ≤ (e^ε - 1) / 2`, always `c ≤ 1/2`.
+* **No upper bound from the budget alone** (`no_upper_bound_from_epsCovert`): no bound on the
+  number of replies depends on `ε` and `α` alone. The share `c` must stay fixed: for `TV > 0` the
+  choice `c = TV / (e^ε - 1)` always works, and the upper bound then grows as `TV` shrinks. For
+  every `N` there are `log 2`-covert laws, with positive total
   variation and a rest law bounded away from `0`, that `N` replies do not detect at level `1/4`.
-  A budget caps how much a reply reveals; it does not force it to reveal anything.
+  The budget caps what one reply reveals. It sets no minimum.
 
 ## Main declarations
 
@@ -94,8 +98,8 @@ theorem klDiv_le_of_isEpsCovert {ε : ℝ} {p q : Y → ℝ} (hp : IsProbability
 
 /-- **Detection under a budget needs order `1 / (e^ε - 1)²` replies.** If the laws are
 `ε`-covert, the rest's law is positive, and `n` replies detect at level `α ≤ 1/2`, then
-`2 (1 - 2α)² ≤ n (e^ε - 1)²`. Pinsker and the tensorization of KL give `2 a² ≤ n D`, and the
-budget bounds `D`. -/
+`2 (1 - 2α)² ≤ n (e^ε - 1)²`. A detecting test has advantage `a ≥ 1 - 2α`. Pinsker's inequality
+and the additivity of KL over replies give `2 a² ≤ n D(p_C ‖ p_¬C)`, and the budget bounds `D`. -/
 theorem CanDetect.lower_eps {ε : ℝ} {pC pR : Y → ℝ} (hC : IsProbabilityVector pC)
     (hR : IsProbabilityVector pR) (hpos : ∀ y, 0 < pR y) (covert : IsEpsCovert ε pC pR)
     {α : ℝ} (hα : α ≤ 1 / 2) {n : ℕ} (detect : CanDetect pC pR α n) :
@@ -146,8 +150,9 @@ private theorem tv_tilted {δ : ℝ} (hδ : 0 < δ) :
 /-- **Counterexample: the budget alone gives no upper bound.** For every number of replies `N`
 there are reply laws that are `log 2`-covert, differ (`TV > 0`), have a rest law at least `1/2`
 everywhere, and yet `N` replies do not detect them at level `1/4`. The group law is
-`(1/2 + δ, 1/2 - δ)` with `δ = 1 / (4 (N + 1))`, the rest law `(1/2, 1/2)`; `CanDetect.lower` with
-`m = 1/2` would force `(N + 1)² ≤ N`. -/
+`(1/2 + δ, 1/2 - δ)` with `δ = 1 / (4 (N + 1))`, the rest law `(1/2, 1/2)`. Since `δ ≤ 1/4`, the
+laws are `log 2`-covert. If `N` replies detected them, `CanDetect.lower` with `m = 1/2` would give
+`(N + 1)² ≤ N`, which is false. -/
 theorem no_upper_bound_from_epsCovert (N : ℕ) :
     ∃ pC pR : Fin 2 → ℝ, IsProbabilityVector pC ∧ IsProbabilityVector pR ∧
       (∀ y, (1 / 2 : ℝ) ≤ pR y) ∧ IsEpsCovert (Real.log 2) pC pR ∧
@@ -189,6 +194,13 @@ theorem repliesSufficeEps_nondegenerate :
   have tv := cdt_exists.2
   refine ⟨fun y => by fin_cases y <;> norm_num [evenLaw], epsCovert_nondegenerate.1, ?_, ?_, ?_,
     ?_⟩
-  all_goals (try rw [two]); (try rw [tv]); norm_num
+  · rw [two]
+    norm_num
+  · rw [two, tv]
+    norm_num
+  · rw [tv]
+    norm_num
+  · rw [two, tv]
+    norm_num
 
 end LeanInterp.DifferentialTreatment

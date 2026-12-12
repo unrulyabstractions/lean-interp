@@ -6,8 +6,11 @@ import Mathlib.Probability.ProbabilityMassFunction.Integrals
 /-!
 # Hoeffding's inequality for independent replies, on a finite reply set
 
-An auditor reads `n` independent replies and counts how often a score `g` with values in
-`[0, 1]` fires. The total `∑ₖ g(yₖ)` concentrates around `n` times the mean of `g`. This file
+An auditor reads `n` independent replies and sums a score `g` with values in `[0, 1]` over
+them. The total `∑ₖ g(yₖ)` concentrates around `n μ`, where `μ = E_p g = testMean p g` is the
+mean of `g` under the reply law `p`. A **probability vector** is a nonnegative `p : Y → ℝ` of
+total mass `1`; `p^⊗n` is the law of `n` independent replies. For an indicator `f`,
+`testMean (p^⊗n) f` is the probability of the event. This file
 proves the two tail bounds of Hoeffding's inequality for the product law `p^⊗n` of `Product.lean`,
 stated with finite sums only.
 
@@ -23,7 +26,8 @@ stated with finite sums only.
 
 The proof of each tail is the Chernoff argument: bound the indicator of the event by an
 exponential, factor the exponential moment over the independent replies, apply Hoeffding's lemma
-to each factor, and choose the exponent `4 s`.
+to each factor, and choose the exponent `λ = 4 s`, which minimizes `n (λ² / 8 - λ s)` and gives
+`-2 n s²`.
 
 ## Main declarations
 
@@ -44,6 +48,7 @@ variable {Y : Type*} [Fintype Y]
 theorem sum_mul_exp_le {p : Y → ℝ} (hp : IsProbabilityVector p) {g : Y → ℝ}
     (hg : ∀ y, g y ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
     ∑ y, p y * Real.exp (t * (g y - testMean p g)) ≤ Real.exp (t ^ 2 / 8) := by
+  -- Mathlib states Hoeffding's lemma for measures, so give `Y` the discrete σ-algebra.
   let _ : MeasurableSpace Y := ⊤
   have mass : ∑ y, ENNReal.ofReal (p y) = 1 := by
     rw [← ENNReal.ofReal_sum_of_nonneg fun y _ => hp.1 y, hp.2, ENNReal.ofReal_one]
@@ -53,14 +58,15 @@ theorem sum_mul_exp_le {p : Y → ℝ} (hp : IsProbabilityVector p) {g : Y → �
     rw [PMF.integral_eq_sum]
     refine sum_congr rfl fun y _ => ?_
     simp only [P, PMF.ofFintype_apply, ENNReal.toReal_ofReal (hp.1 y), smul_eq_mul]
-  have lemma_ := (hasSubgaussianMGF_of_mem_Icc (μ := P.toMeasure) (X := g) (a := 0) (b := 1)
+  have hoeffding := (hasSubgaussianMGF_of_mem_Icc (μ := P.toMeasure) (X := g) (a := 0) (b := 1)
     (Measurable.of_discrete).aemeasurable (ae_of_all _ hg)).mgf_le t
-  rw [mgf, integral, integral g] at lemma_
-  have proxy : ((‖(1 : ℝ) - 0‖₊ / 2) ^ 2 : NNReal) * t ^ 2 / 2 = t ^ 2 / 8 := by
+  rw [mgf, integral, integral g] at hoeffding
+  -- Mathlib's variance proxy `((b - a) / 2)²` with `[a, b] = [0, 1]` gives `t² / 8`.
+  have quarter_sq : ((‖(1 : ℝ) - 0‖₊ / 2) ^ 2 : NNReal) * t ^ 2 / 2 = t ^ 2 / 8 := by
     norm_num
     ring
-  rw [proxy] at lemma_
-  simpa only [mul_comm t, testMean] using lemma_
+  rw [quarter_sq] at hoeffding
+  simpa only [mul_comm t, testMean] using hoeffding
 
 /-- **The exponential moment of independent replies factorizes.** Under the product law `p^⊗n`,
 the mean of `∏ₖ h(yₖ)` is the `n`-th power of the mean of `h` under `p`. -/
@@ -118,15 +124,19 @@ theorem testMean_iidLaw_sumAtLeast_le {p : Y → ℝ} (hp : IsProbabilityVector 
   calc testMean (iidLaw p n) (sumAtLeast g (n * (μ + s)))
       ≤ ∑ ys, iidLaw p n ys * (Real.exp (-(4 * s * n * s)) *
           ∏ k, Real.exp (4 * s * (g (ys k) - μ))) := by
+        -- Chernoff step: the indicator is at most an exponential.
         refine sum_le_sum fun ys _ => mul_le_mul_of_nonneg_left ?_ (weight ys)
         rw [← exp_centered_sum]
         exact sumAtLeast_le_exp g _ lam ys
     _ = Real.exp (-(4 * s * n * s)) * (∑ y, p y * Real.exp (4 * s * (g y - μ))) ^ n := by
+        -- Factor the mean over the independent replies.
         rw [← sum_iidLaw_mul_prod, mul_sum]
         refine sum_congr rfl fun ys _ => ?_
         ring
+    -- Hoeffding's lemma on each factor.
     _ ≤ Real.exp (-(4 * s * n * s)) * Real.exp (2 * s ^ 2) ^ n :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ factor_nonneg factor n) (Real.exp_pos _).le
+    -- `-4 n s² + 2 n s² = -2 n s²`.
     _ = Real.exp (-2 * n * s ^ 2) := by
         rw [← Real.exp_natCast_mul, ← Real.exp_add]
         congr 1
