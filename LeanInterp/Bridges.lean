@@ -116,6 +116,10 @@ import LeanInterp.Bridges.WhichCircuitCausalIdentifiability
 import LeanInterp.Bridges.RLvsSFTTilt
 import LeanInterp.Bridges.RLvsSFTTiltTransport
 import LeanInterp.Bridges.RLvsSFTModelCollapse
+import LeanInterp.Bridges.TiltUnified
+import LeanInterp.Bridges.TiltUnifiedGames
+import LeanInterp.Bridges.TiltUnifiedCorruptor
+import LeanInterp.Bridges.TiltUnifiedEquilibria
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -357,4 +361,11 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `RLvsSFTModelCollapse`: a collapse generation is exact SFT on its own sample. In expectation,
   collapse and sampled xenoreproduction keep RL's bound of pass@k by the starting coverage, but
   collapse loses coverage that RL keeps.
+* `TiltUnified`, `TiltUnifiedGames`, `TiltUnifiedCorruptor`, `TiltUnifiedEquilibria`: one tilt
+  across the library. The corruptor of the swarm collusion draft, the logit response and
+  symmetric logit equilibria of the threshold game, the mean-field map, the Gibbs law of the
+  potential game and the next-token laws of the RLHF optimum are Gibbs policies, the last three
+  through a self-consistent or a soft-value reward. Each inherits the Gibbs variational principle;
+  the corruptor also inherits the KL budget, and a coarse-graining argument sharpens it to `β / 4`.
+  Negative and zero KL weights are where the conventions part.
 -/

@@ -1123,3 +1123,40 @@ Interpretability Identifiable?* (arXiv:2502.20914). Files `WhichCircuitCausal.le
 
 Sanity cases: `rlvssftTilt_sanity`, `npgTransport_budget_sanity`, `xenoTransport_sanity`,
 `modelCollapse_sanity`.
+
+## One tilt across the library: swarm collusion, games, mean fields and tokens
+
+The Gibbs policy `RLForLLM.gibbsPolicy P r β ∝ P exp(r / β)` is the tilt `Bridges.tilt P r t` at
+`t = 1/β`. Files `TiltUnified.lean`, `TiltUnifiedGames.lean`, `TiltUnifiedCorruptor.lean`,
+`TiltUnifiedEquilibria.lean`, namespace `Bridges.TiltUnified`. Overview in
+`docs/UNIFYING_TILT.md`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A Gibbs policy commutes with coarse-graining when the reward depends only on the label: `f_* (gibbsPolicy P (r ∘ f) β) = gibbsPolicy (f_* P) r β`, no hypotheses | `pushforward`, `gibbsPolicy_pushforward`, `tilt_pushforward` | `TiltUnified.lean` | proved |
+| On two points with base mass `c ∈ (0, 1)`, the Gibbs policy puts `σ(logit c + (u₁ − u₀)/β)` on `true`, any real `β` | `binaryLaw`, `boolReward`, `gibbsPolicy_binaryLaw_true`, `gibbsPolicy_uniform_true` | `TiltUnified.lean` | proved |
+| The corrupted worker (SwarmCollusion `Tilt.lean`) plays the Gibbs policy for `1[cheat]` at KL weight `β⁻¹`; its cheat label has the two-point Gibbs law of `(1 − c, c)`, any real `β` | `corruptor_response_eq_gibbsPolicy`, `corruptor_eq_gibbsPolicy`, `cheatMass_corruptor_eq_gibbsPolicy`, `cheatMass_corruptor_eq_sigmoid` | `TiltUnified.lean` | proved |
+| An admonisher (strength `−β_a`) is the Gibbs policy of `1[¬cheat]` at KL weight `β_a⁻¹` | `honestReward`, `tilt_const_add`, `admonisher_eq_gibbsPolicy` | `TiltUnified.lean` | proved |
+| Difference: at KL weight `−1` (uniform base, reward `1[true]`) the Gibbs policy scores below the point mass on `true` | `gibbsPolicy_negWeight_not_max` | `TiltUnified.lean` | counterexample |
+| Difference: the corrupted cheat probability of `quarterCheater` tends to `1` as `β → ∞`; the Gibbs policy at KL weight `0` keeps `1/4` | `corruptor_limit_ne_weight_zero` | `TiltUnified.lean` | counterexample |
+| The logit response `σ(η E[g])` of the threshold game is the Gibbs policy of the uniform law with the payoff as reward at KL weight `η⁻¹`, any real `η` | `logitChoice_eq_gibbsPolicy`, `logitResponse_eq_gibbsPolicy` | `TiltUnifiedGames.lean` | proved |
+| The mean-field equation `p = σ(h + J p)` holds iff `(1 − p, p)` is a self-consistent tilt of `(1 − σ(h), σ(h))` with reward `J p` on cheating at KL weight `1` | `IsSelfConsistentTilt`, `isSelfConsistentTilt_binaryLaw_iff`, `peerReward`, `mem_meanFieldFixedPoints_iff_selfConsistent` | `TiltUnifiedGames.lean` | proved |
+| A symmetric logit equilibrium is a self-consistent tilt of the uniform law with its own expected gain as reward at KL weight `η⁻¹` | `gainReward`, `logitEquilibrium_iff_selfConsistent` | `TiltUnifiedGames.lean` | proved |
+| The normalized Gibbs weight `exp(η Φ)` of the potential game is homogenization's pool policy and the tilt of the uniform law on profiles by `Φ` at strength `η`; its conditional at one worker is the logit response `σ(η g(k))` | `potentialGibbsLaw`, `potentialGibbsLaw_eq_poolPolicy`, `potentialGibbsLaw_eq_tilt`, `potentialGibbsLaw_conditional` | `TiltUnifiedGames.lean` | proved |
+| `t` NPG steps of size `η` on the two-action gain bandit from zero logits play the logit response of precision `t η` | `softmaxPolicy_zero`, `npg_eq_logitResponse` | `TiltUnifiedGames.lean` | proved |
+| The Gibbs kernel of `KLChainRLForLLM` is the Gibbs policy of the reference kernel with the next soft value as reward | `gibbsKernel_eq_gibbsPolicy` | `TiltUnifiedGames.lean` | proved, positive kernels, `β ≠ 0` |
+| Transport: the corrupted law uniquely maximizes `E_q[1[cheat]] − β⁻¹ KL(q ‖ P)` (true KL, no full support); on two points `c_β` uniquely maximizes `κ − β⁻¹ kl(κ ‖ c)`; the admonished law does the same for honesty | `corruptor_isUniqueMaximizer`, `corruptor_cheatProb_isUniqueMaximizer`, `admonisher_isUniqueMaximizer` | `TiltUnifiedCorruptor.lean` | proved, `β > 0` |
+| Transport: `KL(P_β ‖ P) ≤ β`, and every behavior in `[0, 1]` moves by at most `√(β/2)` | `corruptor_klDiv_le`, `corruptor_behaviorShift_le` | `TiltUnifiedCorruptor.lean` | proved, `β ≥ 0` |
+| Every behavior in `[0, 1]` moves by at most `\|c_β − c\|` (any real `β`), and `0 ≤ c_β − c ≤ β/4`; this beats Pinsker for `β ≤ 8` | `corruptor_behaviorShift_le_cheatShift`, `corruptor_cheatShift_le`, `corruptor_behaviorShift_le_quarter`, `quarter_le_sqrt_half` | `TiltUnifiedCorruptor.lean` | proved, `β ≥ 0` for the `β/4` bounds |
+| A corruptor that beats every message policy against a Bayesian worker (prior `μ₀`, threshold `θ ∈ (0, 1]`) has `β > 4 (min(1, μ₀(E)/θ) − c)` | `corruptor_strength_needed`, `strength_to_beat_bayesian_ceiling` | `TiltUnifiedCorruptor.lean` | proved, `β ≥ 0` |
+| Transport: over the uniform base the objective is `E_q[r] + β H(q) − β log \|Y\|`; the Gibbs policy uniquely maximizes the free energy `E_q[r] + β H(q)` | `klRegularizedObjective_uniform`, `gibbsPolicy_uniform_isUniqueMaximizer` | `TiltUnifiedEquilibria.lean` | proved, `β > 0` |
+| Transport: the logit response is the unique entropy-regularized best response; a symmetric logit equilibrium is one to itself | `binaryLaw_logitResponse`, `logitResponse_isUniqueMaximizer`, `logitEquilibrium_isUniqueMaximizer` | `TiltUnifiedEquilibria.lean` | proved, `η > 0` |
+| Transport: a self-consistent tilt uniquely maximizes the KL-regularized objective its own state sets; a mean-field state is a KL-regularized best response to its own peer reward | `IsSelfConsistentTilt.isUniqueMaximizer`, `meanField_isUniqueMaximizer` | `TiltUnifiedEquilibria.lean` | proved (full-support base, `β > 0`) |
+| Transport: the Gibbs law of the potential game uniquely maximizes `E_q[Φ] + η⁻¹ H(q)` | `potentialGibbsLaw_isUniqueMaximizer` | `TiltUnifiedEquilibria.lean` | proved, `η > 0` |
+| Every mean-field state lies within `\|J\|/4` of the solitary rate `σ(h)` (vacuous for `\|J\| ≥ 4`) | `abs_sigmoid_sub_le`, `meanField_near_solitary` | `TiltUnifiedEquilibria.lean` | proved |
+| Transport: each Gibbs kernel uniquely maximizes `E_a[V_{t+1}(x a)] − β KL(· ‖ π_ref,t(· \| x))` | `gibbsKernel_isUniqueMaximizer` | `TiltUnifiedEquilibria.lean` | proved, positive probability kernels, `β > 0` |
+
+Sanity cases: `corruptor_gibbs_sanity`, `meanField_selfConsistent_sanity`, `potentialGibbs_sanity`,
+`corruptor_drift_sanity`, `strength_sanity`, `strength_to_beat_sanity`, `logitResponse_sanity`,
+`logitEquilibrium_sanity`, `meanField_near_solitary_sanity`. The token-level hypotheses hold in
+`KLChainRLForLLM.gibbsKernel_nondegenerate`.
