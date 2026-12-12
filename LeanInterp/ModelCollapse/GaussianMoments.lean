@@ -396,7 +396,8 @@ theorem exampleMoments_risk (n : ℕ) :
 
 /-- **The mean part of Eq. 15** (Section 4.3). Let `aᵢ = E‖μᵢ - μ‖²` and `eᵢ = E‖εᵢ‖²`. Under
 Assumptions 1 to 3 of Section 4.3 (the noise `ε` has conditional mean `0`, is a function of the
-data, and is uncorrelated with the sample mean) the cross terms vanish and `a_{i+1} = aᵢ + e_{i+1} + Tr Σ / Mᵢ`. Then
+data, and is uncorrelated with the sample mean) the cross terms vanish and
+`a_{i+1} = aᵢ + e_{i+1} + Tr Σ / Mᵢ`. Then
 `aₙ = Tr Σ ∑_{i<n} 1/Mᵢ + ∑_{i<n} e_{i+1}`. The paper bounds the risk below by `aₙ`. -/
 theorem noisy_meanSqErr_eq (a e : ℕ → ℝ) (size : ℕ → ℕ) (trace : ℝ) (h0 : a 0 = 0)
     (hstep : ∀ i, a (i + 1) = a i + e (i + 1) + trace / size i) (n : ℕ) :

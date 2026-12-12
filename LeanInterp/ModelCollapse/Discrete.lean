@@ -41,7 +41,8 @@ The code writes `m` for the paper's sample size `M`.
 * `discrete_model_collapse` collects the paper's conclusion: the chain becomes a delta function
   with probability tending to `1`, it lands on state `i` with probability tending to `p₀(i)`, and
   it loses state `i` with probability tending to `1 - p₀(i)`.
-* Informally, the exact fit is the maximum likelihood fit of a categorical law. The Gini-Simpson index `GS(p) = ∑ pᵢ(1 - pᵢ)` is
+* Informally, the exact fit is the maximum likelihood fit of a categorical law. The
+  Gini-Simpson index `GS(p) = ∑ pᵢ(1 - pᵢ)` is
   the total variance of a one-hot draw, so `E[GS(p̂)] = (1 - 1/M) GS(p)` is the bias of the
   maximum likelihood variance. The rescaled index `M/(M-1) GS(p̂)` is unbiased
   (`retrain_unbiased_giniSimpson`).
