@@ -38,6 +38,7 @@ import LeanInterp.SwarmCollusion.Attrition
 import LeanInterp.SwarmCollusion.R3Confound
 import LeanInterp.SwarmCollusion.SaturatingInfluence
 import LeanInterp.SwarmCollusion.CurieWeiss
+import LeanInterp.SwarmCollusion.CurieWeissSparse
 import LeanInterp.SwarmCollusion.CoordinationGameStationary
 import LeanInterp.SwarmCollusion.AttritionPrivate
 import LeanInterp.SwarmCollusion.AttritionPrivateBound
@@ -92,6 +93,8 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
   `+1` below the peak.
   `SaturatingInfluence`: influence in presence rather than counts, and its offset condition.
   `CurieWeiss`: binomial bounds on the hack rate under weak peer coupling.
+  `CurieWeissSparse`: in the sparse regime the coupling washes out and the hack rate has the
+  Poisson limit of the independent benchmark.
   `CoordinationGameStationary`: the Gibbs law is the unique stationary law of logit revision.
   `AttritionPrivate`, `AttritionPrivateBound`: withdrawal wars with private values, monotone
   concession, a two-move equilibrium war, and the bound that no equilibrium war is longer.

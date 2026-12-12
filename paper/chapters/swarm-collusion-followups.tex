@@ -5,7 +5,8 @@
 \section{Follow-ups from the data}\label{sec:sc-followups}
 
 \leanfiles{LeanInterp/SwarmCollusion/R3Confound.lean, SaturatingInfluence.lean, CurieWeiss.lean,}\\
-\leanfiles{CoordinationGameStationary.lean, AttritionPrivate.lean, AttritionPrivateBound.lean}
+\leanfiles{CurieWeissSparse.lean, CoordinationGameStationary.lean, AttritionPrivate.lean,}\\
+\leanfiles{AttritionPrivateBound.lean}
 
 Fits of the previous models to the draft's runs suggest four results that ask for a theorem.
 A common tilt with free cell baselines reproduces R3.
@@ -151,13 +152,30 @@ With $t=q$ they bound the hack rate at every coupling, inside the bistable range
 
 The upper bound gives each worker the log-odds it would have if every other worker cheated.
 
-\begin{openproblem}[The coupling washes out in sparse swarms]
-Fix $J\ge0$ and $c>0$, and let $\theta_n=\log(c/n)$.
-Show that the Curie-Weiss hack rate with $q=2$ tends to $1-e^{-c}-ce^{-c}$, the limit of the independent benchmark.
-\lean{SwarmCollusion.CurieWeissSparseLimit}
-\end{openproblem}
+So the bounds do not show what happens when the swarm grows while few workers cheat.
 
-We therefore conjecture that weak coupling changes the hack rate of sparse swarms little, while the bounds above already confine it between two binomial tails.
+\begin{theorem}[The coupling washes out in sparse swarms]\label{thm:sc-curie-weiss-sparse}
+Fix any coupling $J$ and $c>0$, and let $\theta_n=\log(c/n)$, so that about $c$ workers cheat.
+Then the Curie-Weiss hack rate with $q=2$ tends to $1-e^{-c}-ce^{-c}$ as $n\to\infty$.
+This is the limit of the independent benchmark.
+\lean{SwarmCollusion.CurieWeissSparseLimit}
+\lean{SwarmCollusion.curieWeissSparseLimit}
+\lean{SwarmCollusion.tendsto_curieWeissTail_sparse}
+\end{theorem}
+
+At $\theta_n=\log(c/n)$ the weight of $k$ cheaters is $\binom nk(c/n)^k\exp(J\,k(k-1)/(2(n-1)))$.
+For fixed $k$ it tends to the Poisson weight $c^k/k!$.
+For $n\ge2$ it never exceeds $(ce^{|J|/2})^k/k!$, whose sum is finite.
+Tannery's theorem, dominated convergence for series, then sends the total weight to $e^c$.
+The weights of $0$ and $1$ cheaters are exactly $1$ and $c$, so the hack rate is $1-(1+c)/(\text{total weight})$.
+At $c=1$ and $J=1$ the limit is $1-2/e$.
+\lean{SwarmCollusion.sparseWeight_le}
+\lean{SwarmCollusion.tendsto_sparseWeight}
+\lean{SwarmCollusion.tendsto_sparseTotal}
+\lean{SwarmCollusion.curieWeissTail_sparse_eq}
+\lean{SwarmCollusion.curieWeissSparse_sanity}
+
+We therefore posit that weak coupling leaves the hack rate of a large sparse swarm at its independent value.
 
 \subsection{The Gibbs law of logit revision}
 

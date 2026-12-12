@@ -40,8 +40,8 @@ the mean-field model has two stable cheat probabilities.
 `0, …, n`. Reweighting by a nondecreasing function moves mass up and raises every upper tail. This
 is Chebyshev's sum inequality (`tailShare_le_of_monotone`).
 
-We leave open the limit in the **sparse regime**, where about `c` workers cheat as `n` grows
-(`CurieWeissSparseLimit`).
+We also state the limit in the **sparse regime**, where about `c` workers cheat as `n` grows
+(`CurieWeissSparseLimit`). `CurieWeissSparse.lean` proves it.
 
 ## Main declarations
 
@@ -51,7 +51,7 @@ We leave open the limit in the **sparse regime**, where about `c` workers cheat 
   `binomial_tail_eq`.
 * `pairShare_mono`, `pairShare_sub_le`, `binomial_le_curieWeissTail`, `curieWeissTail_le_binomial`,
   `curieWeiss_sanity`.
-* `CurieWeissSparseLimit` (open).
+* `CurieWeissSparseLimit` (proved in `CurieWeissSparse.lean` as `curieWeissSparseLimit`).
 -/
 
 namespace LeanInterp.SwarmCollusion
@@ -301,16 +301,14 @@ theorem curieWeiss_sanity :
       (by positivity)]
     nlinarith [exp_pos 1]
 
-/-! ### What is left open -/
+/-! ### The sparse regime -/
 
-/-- **Open: the coupling washes out in the sparse regime.** Fix a coupling `J ≥ 0` and `c > 0`,
-and let the own log-odds fall with size as `θₙ = log(c / n)`, so that about `c` workers cheat.
-Then the Curie–Weiss hack rate with `q = 2` tends to the Poisson limit
-`1 − e^{−c} − c e^{−c}` of the independent benchmark (`tendsto_thresholdHackRate_two`). This
-should hold because the coupling factor tends to `1` for a bounded number `k` of cheaters, and
-the binomial masses of large `k` decay fast enough to outweigh the growth of the coupling factor.
-The bounds above do not give this limit, because the upper bound raises the log-odds by the full
-`J`. This is a statement we do not prove; it is recorded as a target. -/
+/-- **The coupling washes out in the sparse regime.** Fix a coupling `J ≥ 0` and `c > 0`, and
+let the own log-odds fall with size as `θₙ = log(c / n)`, so that about `c` workers cheat. Then
+the Curie–Weiss hack rate with `q = 2` tends to the Poisson limit `1 − e^{−c} − c e^{−c}` of the
+independent benchmark (`tendsto_thresholdHackRate_two`). The bounds above do not give this limit,
+because the upper bound raises the log-odds by the full `J`. `CurieWeissSparse.lean` proves the
+statement (`curieWeissSparseLimit`), at every real `J`. -/
 def CurieWeissSparseLimit : Prop :=
   ∀ J c : ℝ, 0 ≤ J → 0 < c →
     Tendsto (fun n : ℕ => curieWeissTail n (log (c / n)) J 2) atTop

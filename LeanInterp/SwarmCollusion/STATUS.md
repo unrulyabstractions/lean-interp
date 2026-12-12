@@ -7,8 +7,8 @@ empirical findings. Section, equation and appendix numbers below are the draft's
 `LeanInterp/SwarmCollusion.lean` is imported from `LeanInterp.lean`, so the default `lake build`
 covers it.
 
-Every file builds with no `sorry`, no new axiom and no `native_decide`. One claim is left open as a
-named proposition (`CurieWeissSparseLimit`), listed in the section "Follow-ups from the data".
+Every file builds with no `sorry`, no new axiom and no `native_decide`. No claim is left open. The
+sparse limit `CurieWeissSparseLimit` of the section "Follow-ups from the data" is proved.
 
 ## Summary
 
@@ -592,7 +592,7 @@ workers that revise their plans as the war goes on, or that do not play an equil
 
 ## Follow-ups from the data
 
-Files: `R3Confound.lean`, `SaturatingInfluence.lean`, `CurieWeiss.lean`,
+Files: `R3Confound.lean`, `SaturatingInfluence.lean`, `CurieWeiss.lean`, `CurieWeissSparse.lean`,
 `CoordinationGameStationary.lean`, `AttritionPrivate.lean`, `AttritionPrivateBound.lean`. These results are ours; the draft
 states none of them. Fits of the models above to the draft's run data (a private working note, not
 in this repository) suggested them. In plain words, the fits found: a common tilt with free cell
@@ -614,7 +614,9 @@ statements about models, not about the data.
 | F3. Chebyshev's sum inequality for upper tails: reweighting by a rising (falling) function raises (lowers) every tail share | Proved | `tailIndicator`, `chebyshev_double_sum`, `tailShare_le_of_monotone`, `tailShare_ge_of_antitone` |
 | F3. For `n ≥ 2`, `J ≥ 0` and every threshold `t`: `Pr[Bin(n, σ(θ)) ≥ t] ≤ Pr_CW[K ≥ t] ≤ Pr[Bin(n, σ(θ + J)) ≥ t]`, at every coupling (not only `J < 4`) | Proved | `pairShare_mono`, `pairShare_sub_le`, `binomial_le_curieWeissTail`, `curieWeissTail_le_binomial` |
 | F3. Sanity: `n = 2`, `θ = 0`, `J = 1`: `Pr_CW[K = 2] = e/(3 + e)`, strictly between `1/4` and `σ(1)²` | Example | `curieWeiss_sanity` |
-| F3. In the sparse regime `θₙ = log(c/n)` the Curie–Weiss hack rate with `q = 2` tends to the Poisson limit `1 − e^{−c} − c e^{−c}` | **Open** | `CurieWeissSparseLimit` |
+| F3. In the sparse regime `θₙ = log(c/n)` the Curie–Weiss hack rate with `q = 2` tends to the Poisson limit `1 − e^{−c} − c e^{−c}`, at every real coupling `J` (the statement asks only `J ≥ 0`) | Proved (`c > 0`) | `CurieWeissSparseLimit`, `curieWeissSparseLimit`, `tendsto_curieWeissTail_sparse` |
+| F3. Steps: at `θₙ = log(c/n)` the weight of `k` cheaters is `C(n, k) (c/n)^k e^{J k (k − 1)/(2 (n − 1))}`; for `n ≥ 2` it is at most `(c e^{|J|/2})^k / k!` and tends to `c^k / k!`; the total weight tends to `e^c` (Tannery's theorem); the hack rate is `1 − (1 + c)/(total weight)` | Proved (`c > 0`, `n ≥ 2`) | `sparseWeight`, `curieWeissWeight_sparse`, `sparseTotal`, `sparseTotal_eq_tsum`, `pow_mul_div_pow`, `pairShare_nonneg`, `pairShare_le_half`, `sparseWeight_le`, `tendsto_sparseWeight`, `tendsto_sparseTotal`, `sum_range_ite_two_le`, `curieWeissTail_sparse_eq` |
+| F3. Sanity: `c = 1`, `J = 1`: the hack rate tends to `1 − 2/e`, strictly between `0` and `1` | Example | `curieWeissSparse_sanity` |
 | F4. Detailed balance and row sums one give stationarity on a finite chain | Proved | `stationary_of_detailedBalance` |
 | F4. Logit revision chain (uniform worker, logit switch); rows sum to one for `n > 0`; detailed balance with the Gibbs weight | Formalized, proved | `reviseKernel`, `logitRevisionKernel`, `insert_ne_erase`, `reviseKernel_row_sum`, `logitRevisionKernel_row_sum`, `reviseKernel_eq_zero`, `reviseKernel_eq_target`, `reviseKernel_nonneg`, `reviseKernel_detailedBalance`, `logitRevision_detailedBalance` |
 | F4. The Gibbs weight and the Gibbs law are stationary; every real vector of total mass one that the chain fixes is the Gibbs law (closes the open item of the game section) | Proved (`n > 0`) | `gibbsLaw`, `gibbsWeight_stationary`, `gibbsLaw_stationary`, `gibbsLaw_sum`, `logitRevisionKernel_pos`, `harmonic_max`, `gibbsLaw_unique` |
@@ -645,7 +647,10 @@ the half-team dose relative to presence.
 **F3. Weak coupling.** The coupled hack rate lies between the binomial hack rate at the own
 log-odds and the one at the log-odds raised by the full coupling `J`. Both bounds hold at every
 `J ≥ 0`. The upper bound is loose when `J` is large: it charges each worker the pull of a swarm in
-which every other worker cheats. A bound in terms of an intra-run correlation alone is not
+which every other worker cheats. In the sparse regime the coupling washes out: with about `c`
+cheaters the hack rate has the Poisson limit of independent workers, at every coupling. The
+reason is that the coupling factor of `k` cheaters is at most `e^{|J| k/2}`, which the factorial
+of the Poisson weight absorbs. A bound in terms of an intra-run correlation alone is not
 formalized.
 
 **F4. Gibbs stationarity.** The maximum principle for the harmonic quotient `μ / w`, and the fact
@@ -672,7 +677,8 @@ withdrawal wars of the runs.
 * F2: the influence curve is the same for both roles, calibrated so that one influencer shifts by
   its full strength. Concavity on `[0, ∞)` is the hypothesis of the comparison.
 * F3: exchangeable workers, a pair interaction scaled by `1/(n − 1)`, `n ≥ 2`, `J ≥ 0`. The bounds
-  compare the Curie–Weiss law with binomial laws, not with the draft's runs.
+  compare the Curie–Weiss law with binomial laws, not with the draft's runs. The sparse limit
+  needs `c > 0` and holds at every real `J`.
 * F4: one worker revises per step, picked uniformly; at least one worker.
 * F5: alternating moves as in A1, plans fixed at the start (normal form), values independent and
   private, drawn from one finite law for both players; the winner gets its value and each move
