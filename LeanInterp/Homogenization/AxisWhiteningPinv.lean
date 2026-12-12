@@ -3,9 +3,11 @@ import LeanInterp.Homogenization.AxisWhitening
 
 /-!
 # Ideal properties of a behavior characterization: whitened deviance with a pseudo-inverse
+(Section 5)
 
-`AxisWhitening.lean` measures the orientation `B(y) − d` in the metric `Σ₀⁻¹` of a fixed
-reference model `P₀`. Duplicating an axis makes `Σ₀` singular, Lean sets `Σ₀⁻¹ = 0`, and that
+`AxisWhitening.lean` measures the **orientation** `B(y) − d` of a response `y` in the metric
+`Σ₀⁻¹` of a fixed reference model `P₀`. Here `d = E_P B` is the **default**, the mean score under
+the model `P`. Duplicating an axis makes `Σ₀` singular, Lean sets `Σ₀⁻¹ = 0`, and that
 whitened deviance becomes `0` for every response. Here we replace `Σ₀⁻¹` by the pseudo-inverse
 `Σ₀⁺` (`AxisPseudoInverse.lean`):
 

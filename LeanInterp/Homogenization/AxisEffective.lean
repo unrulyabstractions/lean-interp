@@ -4,28 +4,32 @@ import LeanInterp.Homogenization.AxisPartitionRank
 /-!
 # Ideal properties of a behavior characterization: a graded effective number of axes (Section 5)
 
-Section 5 reads `exp H` of the profile as an effective number of axes. Duplicating or negating an
-axis moves it (`duplicate_changes_profile_not_responses`). The covariance rank does not move, but
-it only counts directions in the support of the model, so it cannot tell a model that almost
-always gives one response from a balanced one (`AxisCovariance.lean`).
+Section 5 reads `exp H` as an effective number of axes, where `H` is the entropy of the
+normalized default behavior (the profile). Duplicating or negating an axis moves it
+(`duplicate_changes_profile_not_responses`, `negate_changes_profile_not_responses`). The
+covariance rank does not move. It counts every direction in which the scores vary, however
+little. So it cannot tell a model that almost always gives one response from a balanced one
+(`AxisCovariance.lean`).
 
 We fix a **reference model** `P₀` once and for all, with covariance `Σ₀` of the scores. A model
 `P` has covariance `Σ_P`. We whiten `Σ_P` by the pseudo-inverse of `Σ₀`
 (`AxisPseudoInverse.lean`) and read two numbers from the whitened spread `M`.
 
 * The **whitened variance** `tr(Σ₀⁺ Σ_P)` (`axisWhitenedVariance`): the total variance of the
-  model in units of the reference. It is graded: it shrinks to `0` as the model concentrates.
+  model in units of the reference. It is graded. Along a tilt toward one response it tends to
+  `0` (`tiltExample_limits` in `AxisEffectiveExamples.lean`).
 * The **effective number of axes** `(tr M)² / tr(M²)` (`effectiveAxisCount`), the participation
   ratio of `M`. It counts how many directions carry the variance, whatever its amount.
 
 Both are invariant under every affine re-encoding `B ↦ A B + c` where `A` has a left inverse:
 invertible maps, permutations, negations, and also duplications (`axisWhitenedVariance_affine`,
 `effectiveAxisCount_affine`). Both equal the rank of `Σ₀` when `P = P₀`, so they equal the number
-of axes when `Σ₀` has full rank. Both are `0` exactly when the model is homogenized.
+of axes when `Σ₀` has full rank. A model is **homogenized** when every response it can give has
+the same score vector. Both numbers are `0` exactly when the model is homogenized.
 
-Every invariance needs one hypothesis: every response that `P` can give, `P₀` can give too
-(`P ≪ P₀`). It holds for every `P` when the reference has full support, for instance the uniform
-distribution.
+Every result except the `P = P₀` case needs one hypothesis: every response that `P` can give,
+`P₀` can give too (`P ≪ P₀`). It holds for every `P` when the reference has full support, for
+instance the uniform distribution.
 
 ## Main declarations
 
@@ -142,7 +146,7 @@ theorem kernelLE_covMat [Finite Y] {P₀ P : PMF Y} (hsupp : ∀ y, P y ≠ 0 �
   · rw [sub_dotProduct, dotProduct_eq_of_covMat_mulVec_eq_zero hx (hsupp y hy),
       meanVec_dotProduct_eq_of_kernel hsupp hx, sub_self, mul_zero, zero_smul]
 
-/-- **Sanity check: a reference with full support meets the hypothesis `P ≪ P₀` for every `P`.**
+/-- **A reference with full support meets the hypothesis `P ≪ P₀` for every `P`.**
 The uniform distribution is such a reference. -/
 theorem absCont_uniformResponses [Fintype Y] [Nonempty Y] (P : PMF Y) :
     ∀ y, P y ≠ 0 → uniformResponses Y y ≠ 0 := fun y _ => by
@@ -154,8 +158,8 @@ theorem absCont_uniformResponses [Fintype Y] [Nonempty Y] (P : PMF Y) :
 /-! ### The two numbers -/
 
 /-- **The whitened variance** of the score `f` under the model `P`, in the units of the reference
-`P₀`: `tr(Σ₀⁺ Σ_P)`. It is graded: it goes to `0` as the model concentrates, and it is the rank
-of `Σ₀` at `P = P₀`. -/
+`P₀`: `tr(Σ₀⁺ Σ_P)`. It is the rank of `Σ₀` at `P = P₀` and `0` exactly at homogenization.
+Along a tilt toward one response it tends to `0` (`tiltExample_limits`). -/
 noncomputable def axisWhitenedVariance (P₀ P : PMF Y) (f : Y → Fin n → ℝ) : ℝ :=
   whitenedVariance (covMat P₀ f) (covMat P f)
 
@@ -189,18 +193,13 @@ theorem effectiveAxisCount_affine [Finite Y] {P₀ P : PMF Y} (hsupp : ∀ y, P 
   exact participationRatio_conj (covMat_posSemidef P₀ f) (covMat_posSemidef P f).1
     (kernelLE_covMat hsupp f) hLA
 
-/-- An invertible square matrix has a left inverse. -/
-theorem nonsing_inv_mul_of_isUnit {A : Matrix (Fin n) (Fin n) ℝ} (hA : IsUnit A.det) :
-    A⁻¹ * A = 1 :=
-  nonsing_inv_mul A hA
-
 /-- The score of a reindexed characterization is a selection matrix applied to the old score. -/
 theorem reindexAxes_score_eq (B : BehaviorCharacterization Y n) (s : Fin m → Fin n) :
     (reindexAxes B s).score = fun y => selector s *ᵥ B.score y + 0 := by
   funext y; rw [add_zero, selector_mulVec]; rfl
 
 /-- **Duplicating axis `k` keeps the whitened variance**, when `P ≪ P₀`. The reference covariance
-becomes singular; the pseudo-inverse handles it. -/
+becomes singular, so we use the pseudo-inverse. -/
 theorem axisWhitenedVariance_duplicateAxisAt [Finite Y] {P₀ P : PMF Y}
     (hsupp : ∀ y, P y ≠ 0 → P₀ y ≠ 0) (B : BehaviorCharacterization Y n) (k : Fin n) :
     axisWhitenedVariance P₀ P (duplicateAxisAt B k).score = axisWhitenedVariance P₀ P B.score := by
@@ -209,7 +208,8 @@ theorem axisWhitenedVariance_duplicateAxisAt [Finite Y] {P₀ P : PMF Y}
     (selector_mul_selector (t := Fin.castSucc) (duplicateIndex_castSucc k)) _
 
 /-- **Duplicating axis `k` keeps the effective number of axes**, when `P ≪ P₀`. In contrast
-`exp H` moves from `1` to `2` on the even split (`duplicate_changes_profile_not_responses`). -/
+`exp H` moves from `1` to `2` on the one-axis, two-response example `evenSplit`
+(`duplicate_changes_profile_not_responses`). -/
 theorem effectiveAxisCount_duplicateAxisAt [Finite Y] {P₀ P : PMF Y}
     (hsupp : ∀ y, P y ≠ 0 → P₀ y ≠ 0) (B : BehaviorCharacterization Y n) (k : Fin n) :
     effectiveAxisCount P₀ P (duplicateAxisAt B k).score = effectiveAxisCount P₀ P B.score := by
@@ -288,8 +288,8 @@ theorem effectiveAxisCount_eq_zero_iff [Finite Y] {P₀ P : PMF Y}
   rw [effectiveAxisCount, participationRatio_eq_zero_iff (covMat_posSemidef P₀ f)
     (covMat_posSemidef P f) (kernelLE_covMat hsupp f), covMat_eq_zero_iff]
 
-/-- **For a characterization, an effective number of axes of zero is zero expected deviance**
-(Eq. 15 at its limit), assuming `P ≪ P₀` and at least one axis. -/
+/-- **The effective number of axes is zero exactly when the expected deviance (Eq. 13) is
+zero**, assuming `P ≪ P₀` and at least one axis. -/
 theorem effectiveAxisCount_eq_zero_iff_expectedDeviance [Finite Y] {P₀ P : PMF Y}
     (hsupp : ∀ y, P y ≠ 0 → P₀ y ≠ 0) (B : BehaviorCharacterization Y n) (hn : 0 < n) :
     effectiveAxisCount P₀ P B.score = 0 ↔ expectedDeviance P B = 0 := by

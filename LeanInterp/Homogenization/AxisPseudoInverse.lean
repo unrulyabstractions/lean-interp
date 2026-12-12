@@ -5,8 +5,9 @@ import Mathlib.Algebra.Order.Star.Real
 /-!
 # The pseudo-inverse of a covariance matrix and the whitened spread (Section 5)
 
-This file holds the matrix algebra behind a graded, encoding-free effective number of axes. It
-knows nothing about responses or models. `AxisEffective.lean` applies it to covariance matrices.
+This file holds the matrix algebra behind an effective number of axes that does not change when
+the axes are re-encoded. It mentions no responses or models. `AxisEffective.lean` applies it to
+covariance matrices.
 
 A **reference covariance** `S` (the covariance `Σ₀` of the axes under a fixed reference model) may
 be singular: a duplicated axis makes it so. We therefore whiten with the **pseudo-inverse**. We
@@ -23,8 +24,8 @@ the same trace and the same spectrum. From it we read two numbers.
 * The **participation ratio** `(tr M)² / tr(M²)`: how many directions carry that variance.
 
 The main algebraic fact is that both numbers depend on `S` only through any generalized inverse
-`G` with `S G S = S`, as long as the range of `T` lies in the range of `S` (`KernelLE S T`). This
-is what makes them invariant under every re-encoding with a left inverse, including duplication.
+`G` with `S G S = S`, as long as the range of `T` lies in the range of `S` (`KernelLE S T`). So
+both are invariant under every re-encoding with a left inverse, including duplication.
 
 ## Main declarations
 
@@ -35,7 +36,7 @@ is what makes them invariant under every re-encoding with a left inverse, includ
   left inverse.
 * `whitenedVariance_self`, `participationRatio_self`: both are `rank S` when `T = S`.
 * `whitenedVariance_eq_zero_iff`, `participationRatio_eq_zero_iff`: zero exactly when `T = 0`.
-* `participationRatio_smul`: the participation ratio is invariant under scaling `T`.
+* `participationRatio_smul`: the participation ratio is invariant under scaling `T` by `c ≠ 0`.
 -/
 
 namespace LeanInterp.Homogenization
@@ -84,14 +85,18 @@ theorem eigenMatrix_conj_cancel {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermi
 
 /-- **The whitening matrix** `W = Λ^{+1/2} Uᵀ` of a symmetric real matrix `S = U Λ Uᵀ`. Each
 eigen-direction with eigenvalue `λ > 0` is rescaled by `1/√λ`. A direction with eigenvalue `0`
-is sent to `0`, because Lean sets `0⁻¹ = 0`. For a matrix that is not symmetric we return `0`. -/
+is sent to `0`, because Lean sets `0⁻¹ = 0`. A negative eigenvalue is also sent to `0`, since
+Lean sets `√λ = 0` for `λ < 0`; we only use `W` on positive semidefinite matrices. For a matrix
+that is not symmetric we return `0`. -/
 noncomputable def whitening (S : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   if hS : S.IsHermitian then
     diagonal (fun i => (Real.sqrt (hS.eigenvalues i))⁻¹) * (eigenMatrix hS)ᵀ
   else 0
 
-/-- **The pseudo-inverse** `S⁺ = Wᵀ W` of a symmetric real matrix. For a positive semidefinite
-matrix it is the Moore–Penrose pseudo-inverse `U Λ⁺ Uᵀ` (`pseudoInverse_eq`). -/
+/-- **The pseudo-inverse** `S⁺ = Wᵀ W`. For a positive semidefinite matrix it equals `U Λ⁺ Uᵀ`
+(`pseudoInverse_eq`), the usual Moore–Penrose formula, and `S S⁺ S = S`
+(`mul_pseudoInverse_mul_self`). On a matrix with a negative eigenvalue it is not a
+pseudo-inverse. -/
 noncomputable def pseudoInverse (S : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   (whitening S)ᵀ * whitening S
 
@@ -149,13 +154,14 @@ theorem pseudoInverse_eq_inv {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosSemidef
     _ = S⁻¹ * (S * pseudoInverse S * S) * S⁻¹ := by simp only [Matrix.mul_assoc]
     _ = S⁻¹ := by rw [h, nonsing_inv_mul S hdet, Matrix.one_mul]
 
-/-- The diagonal projection that keeps the eigen-directions with nonzero eigenvalue. -/
+/-- The `0/1` diagonal matrix with a `1` at each nonzero eigenvalue. In the eigenbasis of `S` it
+is the projection on the range of `S`. -/
 noncomputable def rangeProjection {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) :
     Matrix (Fin n) (Fin n) ℝ :=
   diagonal fun i => if hS.eigenvalues i = 0 then 0 else 1
 
-/-- **Whitening the reference itself gives the projection on its range**: `W S Wᵀ` is diagonal
-with entry `1` on each nonzero eigenvalue and `0` on each zero eigenvalue. -/
+/-- **Whitening the reference itself gives the `0/1` diagonal matrix `rangeProjection`**: `W S Wᵀ`
+has entry `1` at each nonzero eigenvalue and `0` at each zero eigenvalue. -/
 theorem whitening_mul_mul_transpose {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosSemidef) :
     whitening S * S * (whitening S)ᵀ = rangeProjection hS.1 := by
   set U := eigenMatrix hS.1
@@ -201,8 +207,9 @@ theorem trace_rangeProjection {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermiti
 
 /-! ### Generalized inverses: what the traces depend on -/
 
-/-- **The kernel condition**: every vector that `S` kills, `T` kills too. For symmetric
-matrices this says the range of `T` lies in the range of `S`. -/
+/-- **The kernel condition** (`LE` for the inclusion of kernels): every vector that `S` maps to
+`0`, `T` maps to `0` too. For symmetric matrices this says the range of `T` lies in the range of
+`S`. -/
 def KernelLE (S T : Matrix (Fin n) (Fin n) ℝ) : Prop :=
   ∀ x, S *ᵥ x = 0 → T *ᵥ x = 0
 
@@ -283,8 +290,7 @@ theorem trace_sq_conj_factor {S C : Matrix (Fin n) (Fin n) ℝ} {A : Matrix (Fin
 
 /-! ### Whitened spread, whitened variance and the participation ratio -/
 
-/-- **The whitened spread** `M = W T Wᵀ` of `T` in the metric of `S`. For covariance matrices it
-is the covariance of the whitened scores `W B(y)` under the model. -/
+/-- **The whitened spread** `M = W T Wᵀ` of `T` in the metric of `S`. -/
 noncomputable def whitenedSpread (S T : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   whitening S * T * (whitening S)ᵀ
 
@@ -293,8 +299,9 @@ of `S`, on the range of `S`. -/
 noncomputable def whitenedVariance (S T : Matrix (Fin n) (Fin n) ℝ) : ℝ :=
   trace (whitenedSpread S T)
 
-/-- **The participation ratio** `(tr M)² / tr(M²)` of the whitened spread. If `M` has `k` equal
-nonzero eigenvalues and the rest zero, it is `k`. It counts the directions that carry the
+/-- **The participation ratio** `(tr M)² / tr(M²)` of the whitened spread. Intuitively, if `M` has
+`k` equal nonzero eigenvalues and the rest zero, it is `k`; `participationRatio_self` proves the
+case `T = S`. It counts the directions that carry the
 variance, weighted by how much each carries. Lean sets `0 / 0 = 0`, so it is `0` when `M = 0`. -/
 noncomputable def participationRatio (S T : Matrix (Fin n) (Fin n) ℝ) : ℝ :=
   whitenedVariance S T ^ 2 / trace (whitenedSpread S T * whitenedSpread S T)
@@ -332,7 +339,7 @@ theorem posSemidef_transpose_eq {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosSemi
   have h := hS.1.eq
   rwa [conjTranspose_eq_transpose_of_trivial] at h
 
-/-- A symmetric real matrix equals its transpose. -/
+/-- A Hermitian real matrix is symmetric. -/
 theorem isHermitian_transpose_eq {T : Matrix (Fin n) (Fin n) ℝ} (hT : T.IsHermitian) : Tᵀ = T := by
   have h := hT.eq
   rwa [conjTranspose_eq_transpose_of_trivial] at h

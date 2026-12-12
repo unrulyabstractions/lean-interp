@@ -389,7 +389,7 @@ Files `AxisPartitions.lean`, `AxisPartitionRank.lean`, `AxisPartitionExamples.le
 Not a claim of the paper. The covariance rank ignores the encoding but only sees the support of the
 model. We fix a reference model `P₀` with covariance `Σ₀` and whiten the model's covariance `Σ_P`
 with the pseudo-inverse `Σ₀⁺`. The whitened spread is `M = W Σ_P Wᵀ` with `W = Λ^{+1/2} Uᵀ`, which is
-`Σ₀^{+1/2} Σ_P Σ₀^{+1/2}` up to the orthogonal change of basis `U`. `P ≪ P₀` means every response
+`Σ₀^{+1/2} Σ_P Σ₀^{+1/2}` up to the orthogonal change of basis `U` (a remark; Lean defines only `M`). `P ≪ P₀` means every response
 with positive probability under `P` has positive probability under `P₀`; it holds for every `P`
 when `P₀` is uniform (`absCont_uniformResponses`). Files `AxisPseudoInverse.lean`,
 `AxisEffective.lean`, `AxisEffectiveBounds.lean`, `AxisWhiteningPinv.lean`,

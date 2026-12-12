@@ -186,7 +186,7 @@ theorem effectiveAxisCount_nonneg [Finite Y] (P₀ P : PMF Y) (f : Y → Fin n �
 
 /-- **The graded number of axes** `min(tr(Σ₀⁺ Σ_P), (tr M)² / tr(M²))`: the smaller of the
 whitened variance and the effective number of axes. It counts axes like the effective number,
-and it shrinks to `0` with the whitened variance as the model concentrates. -/
+and it is at most the whitened variance (`gradedAxisCount_le_axisWhitenedVariance`). -/
 noncomputable def gradedAxisCount (P₀ P : PMF Y) (f : Y → Fin n → ℝ) : ℝ :=
   min (axisWhitenedVariance P₀ P f) (effectiveAxisCount P₀ P f)
 
