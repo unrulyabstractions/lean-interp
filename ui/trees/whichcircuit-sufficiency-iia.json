@@ -1,0 +1,191 @@
+{
+  "id": "whichcircuit-sufficiency-iia",
+  "topic": "Bridges",
+  "title": "Sufficiency is interchange intervention accuracy",
+  "paper": "Which Circuit is it? (LessWrong sequence), the sufficiency score; Méloux et al., Is Mechanistic Interpretability Identifiable? (arXiv:2502.20914), Definition 6; Geiger et al., Causal Abstraction (arXiv:2301.04709), Definition 44",
+  "root": {
+    "id": "sufficiency-is-iia",
+    "title": "Mean sufficiency equals IIA",
+    "idea": "Take pairs (clean, corrupted) whose full-network bits differ, and a map $g$ that gives each clean input its full-network bit. For every node mask $S$, empty included, we prove that the mean sufficiency of $S$ equals the interchange intervention accuracy (IIA) of aligning $S$ with the middle variable of the model \"output $= g(\\text{input})$\".",
+    "notation": "\\overline{\\operatorname{suff}}_P(S) = \\operatorname{iia}_P\\big(S \\mapsto \\text{mid}\\big)",
+    "example": "On the XOR network take the mask $\\{h_0\\}$ and the eight canonical pairs. The patched bit equals the clean bit on $4$ pairs, so mean sufficiency and IIA are both $4/8 = 1/2$.",
+    "lean": [
+      "Bridges.WhichCircuitCausal.meanSufficiency_eq_iiaOn",
+      "Bridges.WhichCircuitCausal.sufficiency_eq_iiaOn",
+      "Bridges.WhichCircuitCausal.circuitIIA",
+      "WhichCircuit.sufficiency",
+      "WhichCircuit.meanScore"
+    ],
+    "children": [
+      {
+        "id": "causal-model",
+        "title": "The network as a causal model",
+        "idea": "We turn a one-hidden-layer network into a Geiger causal model with one input variable, one variable per hidden neuron and one output. The input variable holds the whole input and is set by a hard intervention. The model is recursive, so every hard intervention has exactly one solution.",
+        "notation": "\\text{input} \\to h_n = \\operatorname{hidden}(x)_n \\to \\text{out} = \\operatorname{readout}(h)",
+        "example": "On the XOR network the input $(1,1)$ gives the hidden vector $(2,1,1)$ and the output $2 - 2 \\cdot 1 - \\tfrac12 = -\\tfrac12$. The ranks $0, 1, 2$ of input, hidden and output order the evaluation.",
+        "lean": [
+          "Bridges.WhichCircuitCausal.toCausalModel",
+          "Bridges.WhichCircuitCausal.toCausalModel_isRecursive",
+          "Bridges.WhichCircuitCausal.NetVar"
+        ],
+        "children": [
+          {
+            "id": "solve-patch",
+            "title": "A patch has one run",
+            "idea": "Set the input to $x$ and the neurons of $S$ to values $a$. The unique solution has hidden vector $a$ on $S$ and $\\operatorname{hidden}(x)$ elsewhere, and the output reads that vector.",
+            "notation": "h = \\operatorname{merge}_S\\big(a, \\operatorname{hidden}(x)\\big)",
+            "example": "On the XOR network with input $(1,1)$, set $h_1 = 0$. The hidden vector becomes $(2,0,1)$ and the logit $2 - 0 - \\tfrac12 = \\tfrac32$, so the bit flips from $0$ to $1$.",
+            "lean": [
+              "Bridges.WhichCircuitCausal.solve_patch",
+              "Bridges.WhichCircuitCausal.solve_input",
+              "Bridges.WhichCircuitCausal.patchSetting",
+              "Bridges.WhichCircuitCausal.inputSetting",
+              "WhichCircuit.merge"
+            ],
+            "children": []
+          },
+          {
+            "id": "interchange-is-patch",
+            "title": "An interchange intervention is a patch",
+            "idea": "Geiger's interchange intervention (Definition 44) from the source $src$ on the neurons of $S$ fixes each of them to its activation on $src$. Run on $base$, it gives $src$'s activations on $S$ and $base$'s elsewhere. So the sequence's patching semantics equals the causal model's interchange semantics.",
+            "notation": "h = \\operatorname{merge}_S\\big(\\operatorname{hidden}(src), \\operatorname{hidden}(base)\\big)",
+            "example": "Take $src = (0,1)$ with hidden $(1,0,0)$, $base = (1,1)$ with hidden $(2,1,1)$, and $S = \\{h_0, h_1\\}$. The merged vector is $(1,0,1)$ and the logit is $1 - 0 - \\tfrac12 = \\tfrac12$.",
+            "lean": [
+              "Bridges.WhichCircuitCausal.interchange_eq_patchSetting",
+              "Bridges.WhichCircuitCausal.solve_interchange",
+              "Bridges.WhichCircuitCausal.toPatchModel_eq_causal",
+              "Bridges.WhichCircuitCausal.circuitTargets"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "alignment",
+        "title": "Align $S$ with a middle variable",
+        "idea": "The high-level model has an input, a middle variable that copies it, and the output $g(\\text{mid})$. We align the neurons of $S$ with the middle variable, input with input, and the logit's sign with the output bit. Neurons outside $S$ stand for nothing.",
+        "notation": "\\text{input} \\to \\text{mid} = \\text{input} \\to \\text{out} = g(\\text{mid})",
+        "example": "With $g$ the XOR network's bit, the input $(1,0)$ gives $\\text{mid} = (1,0)$ and output $g(1,0) = 1$, the sign of the logit $\\tfrac12$.",
+        "lean": [
+          "Bridges.WhichCircuitCausal.specModel",
+          "Bridges.WhichCircuitCausal.hiddenGroup",
+          "Bridges.WhichCircuitCausal.lowSystem",
+          "Bridges.WhichCircuitCausal.specSystem"
+        ],
+        "children": [
+          {
+            "id": "high-level-interchange",
+            "title": "The high-level interchange predicts $g(src)$",
+            "idea": "Interchanging the middle variable from $src$ into a run on $base$ gives the solution $(base, src, g(src))$. The high-level model predicts $g(src)$ whatever the base. The network side of the same interchange is the patched run.",
+            "notation": "(base,\\ src,\\ g(src))",
+            "example": "With $src = (0,1)$ and $base = (1,1)$ the high-level output is $g(0,1) = 1$. The network's patched logit on $\\{h_0, h_1\\}$ is $\\tfrac12$, bit $1$, so the two agree.",
+            "lean": [
+              "Bridges.WhichCircuitCausal.solve_spec_interchange",
+              "Bridges.WhichCircuitCausal.specSystem_interchange",
+              "Bridges.WhichCircuitCausal.lowSystem_interchange"
+            ],
+            "children": []
+          },
+          {
+            "id": "per-pair",
+            "title": "Each pair scores the same",
+            "idea": "On a pair with different bits, sufficiency is $1$ when the patched bit equals the clean bit and $0$ otherwise. The IIA term is $1$ when the patched bit equals $g(\\text{clean})$. Since $g$ gives each clean input its bit, the two terms agree.",
+            "notation": "\\operatorname{suff}(c,k) = [\\,\\operatorname{bit}(\\text{patch}) = g(c)\\,]",
+            "example": "Mask $\\{h_0\\}$, clean $(0,1)$, corrupted $(1,1)$: the patched logit is $1 - 2 - \\tfrac12 = -\\tfrac32$, bit $0$. The clean bit is $1$, so the recovery $(0-0)/(1-0) = 0$ and the IIA term is $0$.",
+            "lean": [
+              "Bridges.WhichCircuitCausal.interchange_outputs",
+              "WhichCircuit.sufficiency_eq_ite"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "iia-on-pairs",
+        "title": "IIA on a finite set of pairs",
+        "idea": "Méloux's Definition 6 averages agreement over all (base, source) pairs. We average over a finite set $P$ of pairs and read the empty set as $0$. On all pairs this is Méloux's IIA, and it equals $1$ exactly when $P$ is nonempty and every pair agrees.",
+        "notation": "\\operatorname{iia}_P = \\tfrac{1}{|P|} \\textstyle\\sum_{(s,b) \\in P} [\\,\\text{high} = \\text{low}\\,]",
+        "example": "If the outputs agree on $3$ of $4$ pairs, the IIA is $3/4$, below $1$. On all $16$ ordered pairs of the four corners, $\\tfrac{1}{4^2}$ times the double sum is the same average.",
+        "lean": [
+          "Bridges.WhichCircuitCausal.iiaOn",
+          "Bridges.WhichCircuitCausal.iia_eq_iiaOn_univ",
+          "Bridges.WhichCircuitCausal.iiaOn_eq_one_iff"
+        ],
+        "children": []
+      },
+      {
+        "id": "perfect-iff-agree",
+        "title": "Perfect sufficiency is agreement",
+        "idea": "Mean sufficiency is $1$ exactly when $P$ is nonempty and the high-level model agrees with the network at the output on every aligned interchange of $P$. We state agreement with Geiger's interchange interventions on both causal models. It is the condition IIA tests. Geiger's constructive abstraction (Definition 33) would also need a cell map, and we do not claim it.",
+        "notation": "\\overline{\\operatorname{suff}}_P(S) = 1 \\iff P \\neq \\varnothing \\wedge \\operatorname{Agree}_P",
+        "example": "The mask $\\{h_0\\}$ fails to agree on $4$ of the $8$ canonical pairs, and its mean sufficiency is $1/2 \\neq 1$.",
+        "lean": [
+          "Bridges.WhichCircuitCausal.sufficiency_eq_one_iff_agreesOnInterchanges",
+          "Bridges.WhichCircuitCausal.AgreesOnInterchanges"
+        ],
+        "children": [
+          {
+            "id": "agree-plain",
+            "title": "Agreement in plain terms",
+            "idea": "Agreement says that on every pair $(src, base)$ of $P$ the patched logit has the bit $g(src)$.",
+            "notation": "\\forall (s,b) \\in P:\\ \\operatorname{bit}\\big(\\operatorname{patched}_S(s,b)\\big) = g(s)",
+            "example": "Mask $\\{h_0, h_1\\}$, $src = (1,1)$, $base = (1,0)$: the merged vector is $(2,1,1)$ and the logit is $2 - 2 - \\tfrac12 = -\\tfrac12$, bit $0 = g(1,1)$.",
+            "lean": [
+              "Bridges.WhichCircuitCausal.agreesOnInterchanges_iff"
+            ],
+            "children": []
+          },
+          {
+            "id": "empty-pairs",
+            "title": "Counterexample: no pairs",
+            "idea": "Without a nonempty pair set, agreement does not give perfect sufficiency. On the empty set agreement holds vacuously, while the code reports mean sufficiency $0$.",
+            "notation": "\\operatorname{Agree}_\\varnothing \\ \\wedge\\ \\overline{\\operatorname{suff}}_\\varnothing(S) = 0",
+            "example": "With $P$ empty there are $0$ pairs to check, so agreement holds. The mean score is reported as $0$, not $1$.",
+            "lean": [
+              "Bridges.WhichCircuitCausal.agreesOnInterchanges_empty_not_perfect"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "xor-network",
+        "title": "Sanity check: the XOR network",
+        "idea": "The sequence's XOR network has $h_0 = \\operatorname{relu}(x_0 + x_1)$, $h_1 = \\operatorname{relu}(x_0 + x_1 - 1)$, $h_2 = \\operatorname{relu}(x_0)$ and logit $h_0 - 2h_1 - \\tfrac12$. Its canonical pairs are the ordered pairs of corners whose bits differ.",
+        "notation": "\\text{logit} = h_0 - 2h_1 + 0 \\cdot h_2 - \\tfrac12",
+        "example": "On $(0,0),(0,1),(1,0),(1,1)$ the hidden vectors are $(0,0,0),(1,0,0),(1,0,1),(2,1,1)$. The logits are $-\\tfrac12, \\tfrac12, \\tfrac12, -\\tfrac12$, the bits $0,1,1,0$, and $2 \\cdot 2 \\cdot 2 = 8$ canonical pairs.",
+        "lean": [
+          "Bridges.WhichCircuitCausal.xorPairs",
+          "Bridges.WhichCircuitCausal.xorBit",
+          "WhichCircuit.xorNet",
+          "WhichCircuit.xorMask",
+          "WhichCircuit.canonicalPairs"
+        ],
+        "children": [
+          {
+            "id": "xor-mask-one",
+            "title": "Mask $\\{h_0, h_1\\}$ has IIA $1$",
+            "idea": "Patching $h_0$ and $h_1$ from the clean run gives the clean logit, because $h_2$ has output weight $0$. Every aligned interchange agrees, the IIA over the eight pairs is $1$, and agreement holds on a nonempty set.",
+            "notation": "\\operatorname{iia}_{P}(\\{h_0, h_1\\}) = 1",
+            "example": "Clean $(1,0)$, corrupted $(0,0)$: the merged vector is $(1,0,0)$ with logit $\\tfrac12$, the clean logit. All $8$ pairs pass, so the IIA is $8/8 = 1$.",
+            "lean": [
+              "Bridges.WhichCircuitCausal.xorNet_iia_xorMask"
+            ],
+            "children": []
+          },
+          {
+            "id": "xor-compl-zero",
+            "title": "Its complement $\\{h_2\\}$ has IIA $0$",
+            "idea": "Patching only $h_2$ leaves the corrupted logit, since $h_2$ has output weight $0$. Every aligned interchange fails, so the IIA is $0$ and agreement fails.",
+            "notation": "\\operatorname{iia}_{P}(\\{h_2\\}) = 0",
+            "example": "Clean $(1,0)$, corrupted $(0,0)$: the merged vector is $(0,0,1)$ with logit $-\\tfrac12$, bit $0 \\neq 1$. All $8$ pairs fail, so the IIA is $0/8 = 0$.",
+            "lean": [
+              "Bridges.WhichCircuitCausal.xorNet_iia_compl"
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

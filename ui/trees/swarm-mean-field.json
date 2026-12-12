@@ -1,0 +1,220 @@
+{
+  "id": "swarm-mean-field",
+  "topic": "SwarmCollusion",
+  "title": "Peer coupling, tipping and the threshold game",
+  "paper": "Colluding Under Peer Pressure (draft), Section 5.2 and Appendix B.3; the mean-field model and the game are ours and not stated in the draft",
+  "root": {
+    "id": "mean-field-uniqueness",
+    "title": "One or three self-consistent cheat rates",
+    "idea": "Each worker cheats with log-odds $h + Jp$, where $p$ is the share of peers who cheat and $J$ is the peer coupling. We prove that the self-consistent rate, a solution of $p = \\sigma(h + Jp)$, is unique iff $J \\le 4$ or $|h + J/2| > w(J)$. The model is ours, and the draft states none of it.",
+    "notation": "\\#\\{p = \\sigma(h + Jp)\\} = 1 \\iff J \\le 4 \\ \\lor\\ |h + \\tfrac J2| > w(J)",
+    "example": "At $J = 6$ the half-width is $w(6) = \\sqrt3 - \\log(2 + \\sqrt3)$, about $0.415$. The field $h = -3$ gives $|h + 3| = 0 < w(6)$ and three rates, about $0.071$, $\\tfrac12$ and $0.929$. The field $h = 0$ gives $|h + 3| = 3 > w(6)$ and one rate, about $0.997$.",
+    "lean": [
+      "LeanInterp.SwarmCollusion.meanField_subsingleton_iff",
+      "LeanInterp.SwarmCollusion.meanField_three_fixedPoints",
+      "LeanInterp.SwarmCollusion.bistableHalfWidth"
+    ],
+    "children": [
+      {
+        "id": "model",
+        "title": "The mean-field map and its fixed points",
+        "idea": "The mean-field map sends the peers' cheat rate $p$ to $\\sigma(h + Jp)$. A fixed point exists for every $h$ and $J$, and every fixed point lies in $(0,1)$. In log-odds, $u$ gives a fixed point exactly when its holding field $u - J\\sigma(u)$ equals $h$.",
+        "notation": "p = \\sigma(h + Jp) \\iff p = \\sigma(u),\\ \\ u - J\\sigma(u) = h",
+        "example": "Take $J = 6$, $h = -3$ and $p = \\tfrac12$. Then $h + Jp = 0$ and $\\sigma(0) = \\tfrac12$, so $\\tfrac12$ is a fixed point. Its log-odds $u = 0$ has holding field $0 - 6 \\cdot \\tfrac12 = -3 = h$.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.meanFieldMap",
+          "LeanInterp.SwarmCollusion.meanFieldFixedPoints",
+          "LeanInterp.SwarmCollusion.holdingField",
+          "LeanInterp.SwarmCollusion.mem_meanFieldFixedPoints_iff",
+          "LeanInterp.SwarmCollusion.meanFieldFixedPoints_nonempty",
+          "LeanInterp.SwarmCollusion.mem_Ioo_of_mem_meanFieldFixedPoints",
+          "LeanInterp.SwarmCollusion.MeanFieldExamples.half_mem_six"
+        ],
+        "children": []
+      },
+      {
+        "id": "uniqueness",
+        "title": "Uniqueness through the holding field",
+        "idea": "Fixed points correspond one to one with solutions of $u - J\\sigma(u) = h$, since $\\sigma$ is injective. So the fixed point is unique exactly when the holding field takes the value $h$ once. We read this off the shape of the holding field.",
+        "notation": "\\#\\{p : p = \\sigma(h + Jp)\\} = \\#\\{u : u - J\\sigma(u) = h\\}",
+        "example": "At $J = 2$ and $h = -3$ the coupling is weak and the rate is unique, about $0.052$. At $J = 6$ and $h = 0$ we have $|h + 3| = 3 > w(6)$, and the rate is unique, about $0.997$.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.meanField_subsingleton_iff",
+          "LeanInterp.SwarmCollusion.meanFieldFixedPoints_subsingleton_iff",
+          "LeanInterp.SwarmCollusion.MeanFieldExamples.six_subsingleton_outside"
+        ],
+        "children": [
+          {
+            "id": "weak-coupling",
+            "title": "Weak coupling: the holding field rises",
+            "idea": "The derivative of the holding field is $1 - J\\sigma(u)(1 - \\sigma(u))$. Since $\\sigma(1 - \\sigma) < \\tfrac14$ away from $u = 0$, this derivative is positive there when $J \\le 4$. So the holding field is strictly increasing and takes each value $h$ once.",
+            "notation": "\\tfrac{d}{du}\\big(u - J\\sigma(u)\\big) = 1 - J\\sigma(u)\\big(1 - \\sigma(u)\\big)",
+            "example": "At $u = 0$ we have $\\sigma(0)(1 - \\sigma(0)) = \\tfrac14$. For $J = 2$ the derivative there is $1 - \\tfrac24 = \\tfrac12 > 0$. For $J = 4$ it is $0$ at that one point, and the holding field still rises strictly.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.holdingField_strictMono_of_le_four",
+              "LeanInterp.SwarmCollusion.deriv_holdingField",
+              "LeanInterp.SwarmCollusion.deriv_holdingField_pos_of_le_four"
+            ],
+            "children": []
+          },
+          {
+            "id": "knees",
+            "title": "Strong coupling: rise, fall, rise",
+            "idea": "For $J > 4$ let $s = \\sqrt{1 - 4/J}$. The holding field rises up to the low knee, where $\\sigma = (1 - s)/2$, falls to the high knee, where $\\sigma = (1 + s)/2$, and rises after it. Its values at the knees are $w - J/2$ and $-w - J/2$, and $w(J) > 0$.",
+            "notation": "w(J) = \\tfrac{Js}{2} - \\log\\tfrac{1 + s}{1 - s},\\quad s = \\sqrt{1 - 4/J}",
+            "example": "At $J = 6$ we get $s = \\sqrt3/3$, about $0.577$. The knee rates are about $0.211$ and $0.789$, at log-odds about $\\mp 1.317$. The holding field is about $-2.585$ at the low knee and about $-3.415$ at the high knee, so $w(6)$ is about $0.415$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.bistableHalfWidth",
+              "LeanInterp.SwarmCollusion.kneeSpread",
+              "LeanInterp.SwarmCollusion.holdingField_lowKnee",
+              "LeanInterp.SwarmCollusion.holdingField_highKnee",
+              "LeanInterp.SwarmCollusion.bistableHalfWidth_pos",
+              "LeanInterp.SwarmCollusion.holdingField_strictAntiOn_Icc",
+              "LeanInterp.SwarmCollusion.MeanFieldExamples.kneeSpread_six",
+              "LeanInterp.SwarmCollusion.MeanFieldExamples.bistableHalfWidth_six"
+            ],
+            "children": []
+          },
+          {
+            "id": "three-fixed-points",
+            "title": "Inside the window: exactly three rates",
+            "idea": "For $J > 4$ and $|h + J/2| < w(J)$, the value $h$ lies strictly between the two knee values. So the holding field takes the value $h$ once on each of its three pieces. We get one rate below $(1 - s)/2$, one between the knee rates and one above $(1 + s)/2$. Lean does not treat the edges $|h + J/2| = w(J)$.",
+            "notation": "p_1 < \\tfrac{1 - s}{2} < p_2 < \\tfrac{1 + s}{2} < p_3",
+            "example": "At $J = 6$ and $h = -3$ the three rates are about $0.071$, exactly $\\tfrac12$, and about $0.929$. They straddle the knee rates $0.211$ and $0.789$. The outer two add to $1$, because the mirror $p \\mapsto 1 - p$, $h \\mapsto -h - J$ sends $h = -3$ to itself.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.meanField_three_fixedPoints",
+              "LeanInterp.SwarmCollusion.MeanFieldExamples.six_three_fixedPoints",
+              "LeanInterp.SwarmCollusion.MeanFieldExamples.six_not_subsingleton",
+              "LeanInterp.SwarmCollusion.one_sub_mem_meanFieldFixedPoints"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "tipping",
+        "title": "One-way tipping for $J > 4$",
+        "idea": "Let the swarm evolve by $p_{t+1} = \\sigma(h + Jp_t)$. For $J > 4$, a field $f \\ge 0$ with $h_0 + f + J/2 > w(J)$ makes the swarm converge from any fixed point of $h_0$ to the unique fixed point of $h_0 + f$, which lies above the high knee. Removing $f$ does not bring the swarm back. Fits of the model to the draft's runs put $J$ below $4$, so this regime is a prediction of the model.",
+        "notation": "h_0 + f + \\tfrac J2 > w \\Rightarrow p_t \\to p_{\\mathrm{tip}} > \\tfrac{1 + s}{2}",
+        "example": "At $J = 6$ start at the low rate of $h_0 = -3$, about $0.071$. The field $f = 1$ gives $h_0 + f + 3 = 1 > w(6)$. The swarm climbs to about $0.980$. Back at $h_0 = -3$ it settles near $0.929$, still above $0.789$.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.one_way_tipping",
+          "LeanInterp.SwarmCollusion.one_way_stopping",
+          "LeanInterp.SwarmCollusion.MeanFieldExamples.six_tipping"
+        ],
+        "children": [
+          {
+            "id": "tip-up",
+            "title": "Past the upper edge the swarm climbs",
+            "idea": "Past the upper edge the field $h_0 + f$ has a single fixed point, and it lies above the high knee. For $J \\ge 0$ the map is monotone, and the larger field raises the old fixed point. So the iterates increase and converge to the new fixed point. Short of the edge, a separate theorem keeps a low swarm below the low knee forever.",
+            "notation": "p_0 \\le \\sigma(h_0 + f + Jp_0) \\Rightarrow p_t \\uparrow p_{\\mathrm{tip}}",
+            "example": "At $J = 6$ and $h = -2$ the iterates from about $0.071$ run about $0.171$, $0.275$, $0.413$, $0.617$, $0.846$, $0.956$. They converge to about $0.980$, the only fixed point of $h = -2$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.one_way_tipping",
+              "LeanInterp.SwarmCollusion.tendsto_iterate_of_le_map",
+              "LeanInterp.SwarmCollusion.meanFieldMap_monotone",
+              "LeanInterp.SwarmCollusion.highKneeProb_lt_of_above",
+              "LeanInterp.SwarmCollusion.low_branch_persists"
+            ],
+            "children": []
+          },
+          {
+            "id": "stays-tipped",
+            "title": "Removing the field does not undo the tip",
+            "idea": "If the old field lies above the lower edge, $h_0 + J/2 > -w$, then $h_0$ keeps a fixed point above the high knee and at most $p_{\\mathrm{tip}}$. Iterating the monotone map at $h_0$ from $p_{\\mathrm{tip}}$ never falls below that fixed point. So the swarm stays above the high knee in every round.",
+            "notation": "p_0 = p_{\\mathrm{tip}},\\ \\ h_0 + \\tfrac J2 > -w \\Rightarrow p_t > \\tfrac{1 + s}{2}",
+            "example": "At $J = 6$ and $h_0 = -3$ we have $h_0 + 3 = 0 > -w(6)$. From about $0.980$ the swarm falls toward the high fixed point of $h_0$, about $0.929$. Every round stays above the knee rate $0.789$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.one_way_tipping",
+              "LeanInterp.SwarmCollusion.le_iterate_of_fixed",
+              "LeanInterp.SwarmCollusion.MeanFieldExamples.six_tipping"
+            ],
+            "children": []
+          },
+          {
+            "id": "stop-again",
+            "title": "Admonishers stop it past the lower edge",
+            "idea": "The mirror $p \\mapsto 1 - p$, $h \\mapsto -h - J$ swaps the two branches. So an admonisher field $g \\ge 0$ with $h_0 - g + J/2 < -w$ drives the swarm from any fixed point of $h_0$ to a unique rate below the low knee. If also $h_0 + J/2 < w$, the swarm stays low after the admonishers leave.",
+            "notation": "1 - \\sigma(h + Jp) = \\sigma\\big((-h - J) + J(1 - p)\\big)",
+            "example": "At $J = 6$ start at the middle rate $\\tfrac12$ of $h_0 = -3$. The field $g = 1$ gives $-4 + 3 = -1 < -w(6)$. The swarm falls to about $0.020$, which is $1$ minus the tipped rate $0.980$. Back at $h_0 = -3$ it rises only to about $0.071$, below $0.211$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.one_way_stopping",
+              "LeanInterp.SwarmCollusion.one_sub_meanFieldMap",
+              "LeanInterp.SwarmCollusion.high_branch_persists",
+              "LeanInterp.SwarmCollusion.MeanFieldExamples.six_stopping"
+            ],
+            "children": []
+          },
+          {
+            "id": "hysteresis",
+            "title": "The hysteresis width is $2w(J)$",
+            "idea": "Start from a field $h_0$ inside the window. A corruptor field above $w - J/2 - h_0$ tips the swarm up, and an admonisher field above $h_0 + J/2 + w$ stops it again. The two thresholds add to $2w(J) > 0$. This sum is arithmetic on the two theorems, and Lean states no separate theorem for it.",
+            "notation": "\\big(w - \\tfrac J2 - h_0\\big) + \\big(h_0 + \\tfrac J2 + w\\big) = 2w",
+            "example": "At $J = 6$ and $h_0 = -3.2$ the corruptor field must exceed about $0.615$. The admonisher field must exceed about $0.215$. They add to about $0.830$, which is $2w(6)$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.one_way_tipping",
+              "LeanInterp.SwarmCollusion.one_way_stopping",
+              "LeanInterp.SwarmCollusion.bistableHalfWidth_pos"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "game",
+        "title": "A threshold game of the same swarm",
+        "idea": "We also read the choice as a game. Each of $n$ workers cheats or not, $m$ committed corruptors always cheat, and the team passes iff at least $q$ agents cheat. A cheater pays $c + \\nu(1 - k/M)$ when $k$ of the $M = n - 1$ other workers cheat. For $p \\in (0,1)$, the logit response under the public reward tends, as $M$ grows, to the mean-field map with $h = -\\eta(c + \\nu)$ and $J = \\eta\\nu$.",
+        "notation": "\\sigma\\big(\\eta\\,\\mathbb{E}[g_{\\mathrm{pub}}(K)]\\big) \\to \\sigma\\big(-\\eta(c + \\nu) + \\eta\\nu\\,p\\big)",
+        "example": "With precision $\\eta = 2$, $c = \\tfrac12$ and $\\nu = 3$, the limit map has $h = -7$ and $J = 6$. Then $|h + J/2| = 4 > w(6)$, so the limit map has a single fixed point.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.ThresholdGame.public_logitResponse_tendsto",
+          "LeanInterp.SwarmCollusion.ThresholdGame",
+          "LeanInterp.SwarmCollusion.ThresholdGame.Standard",
+          "LeanInterp.SwarmCollusion.ThresholdGame.cost"
+        ],
+        "children": [
+          {
+            "id": "pivotal",
+            "title": "Public reward: cheat iff pivotal",
+            "idea": "Under the public reward every worker gets $R$ when the team passes. In a standard game ($c > 0$, $\\nu \\ge 0$, $R > c + \\nu$), cheating is strictly better iff $k + 1 + m = q$, so that the worker's cheat decides the pass. Otherwise staying honest is strictly better.",
+            "notation": "g_{\\mathrm{pub}}(k) = R\\,[k + 1 + m = q] - c - \\nu\\big(1 - \\tfrac kM\\big)",
+            "example": "Take $3$ workers, $q = 2$, $m = 0$, $R = 10$, $c = 1$ and $\\nu = 0$. With $k = 0, 1, 2$ others cheating, the gains from cheating are $-1$, $9$ and $-1$. Only $k = 1$ makes cheating pay.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.ThresholdGame.publicGain_pos_iff",
+              "LeanInterp.SwarmCollusion.ThresholdGame.publicGain_ne_zero",
+              "LeanInterp.SwarmCollusion.ThresholdGame.publicPayoff_gain",
+              "LeanInterp.SwarmCollusion.ThresholdGame.publicGain"
+            ],
+            "children": []
+          },
+          {
+            "id": "contributor",
+            "title": "Contributor reward: L10 holds",
+            "idea": "Under the contributor reward only cheaters get $R$ on a pass. In a standard game, cheating is strictly better iff $k + 1 + m \\ge q$. This is L10 with the threshold lowered by the $m$ committed corruptors.",
+            "notation": "g_{\\mathrm{con}}(k) = R\\,[k + 1 + m \\ge q] - c - \\nu\\big(1 - \\tfrac kM\\big)",
+            "example": "In the same game with $3$ workers, $q = 2$, $R = 10$, $c = 1$ and $\\nu = 0$, the gains for $k = 0, 1, 2$ are $-1$, $9$ and $9$. Cheating pays as soon as one other worker cheats.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.ThresholdGame.contributorGain_pos_iff",
+              "LeanInterp.SwarmCollusion.ThresholdGame.contributorGain_ne_zero",
+              "LeanInterp.SwarmCollusion.ThresholdGame.contributorPayoff_gain",
+              "LeanInterp.SwarmCollusion.ThresholdGame.contributorGain"
+            ],
+            "children": []
+          },
+          {
+            "id": "l10-counterexample",
+            "title": "Counterexample to L10 for the public reward",
+            "idea": "A research report claims that a worker should cheat iff at least $q - 1$ others cheat (item L10). This is false for the public reward. With all three workers cheating, worker $0$ sees $2 \\ge q - 1$ other cheaters, yet it strictly gains by turning honest. Lean proves this for worker $0$; the symmetry to the other workers is not formalized.",
+            "notation": "u_0(\\{0,1,2\\}) = R - c \\;<\\; R = u_0(\\{1,2\\})",
+            "example": "Take $q = 2$, $R = 10$, $c = 1$, $\\nu = 0$ and no corruptor. If all three cheat, worker $0$ gets $10 - 1 = 9$. If it turns honest, two cheaters still meet $q = 2$ and it gets $10$. Its gain from cheating is $9 - 10 = -1$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.ThresholdGame.L10_fails_public",
+              "LeanInterp.SwarmCollusion.ThresholdGame.publicPayoff"
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

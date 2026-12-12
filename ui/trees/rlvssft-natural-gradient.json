@@ -1,0 +1,205 @@
+{
+  "id": "rlvssft-natural-gradient",
+  "topic": "RLvsSFT",
+  "title": "Natural policy gradient follows the tilt path",
+  "paper": "Reinforcement learning versus supervised fine-tuning (chapter), section Natural policy gradient and the tilt path; the bandit case of the softmax NPG of Agarwal, Kakade, Lee and Mahajan (JMLR 2021)",
+  "root": {
+    "id": "npg-tilt-path",
+    "title": "NPG plays the tilt of its start",
+    "idea": "On a bandit with a tabular softmax policy, we prove that $t$ natural policy gradient (NPG) steps of size $\\eta$ play the tilt of the initial policy at strength $t\\eta$. This holds for every real $\\eta$ and every choice of natural direction. Plain policy gradient can leave this path.",
+    "notation": "\\pi_{\\theta_t} = \\frac{\\pi_0\\, e^{t\\eta r}}{Z}",
+    "example": "Take the base $(\\tfrac14, \\tfrac14, \\tfrac12)$, reward $(0,1,2)$ and two NPG steps of size $\\tfrac12 \\ln 2$. They play the tilt at strength $\\ln 2$, with weights $\\tfrac14, \\tfrac14 \\cdot 2, \\tfrac12 \\cdot 4$, so the policy is $(\\tfrac1{11}, \\tfrac2{11}, \\tfrac8{11})$.",
+    "lean": [
+      "LeanInterp.RLvsSFT.softmax_eq_tilt_of_natural_steps",
+      "LeanInterp.RLvsSFT.softmax_npgIterate",
+      "LeanInterp.Bridges.tilt"
+    ],
+    "children": [
+      {
+        "id": "logit-tilt",
+        "title": "Adding $t r$ to the logits tilts the policy",
+        "idea": "The softmax of $\\theta + t r$ is the tilt of $\\operatorname{softmax}\\theta$ by $r$ at strength $t$. A constant added to every logit changes nothing, and two logit vectors give the same policy exactly when they differ by a constant.",
+        "notation": "\\operatorname{softmax}(\\theta + t r) = \\frac{\\pi_\\theta\\, e^{t r}}{Z}",
+        "example": "The logits $(0, 0, \\ln 2)$ give $(\\tfrac14, \\tfrac14, \\tfrac12)$. Adding $\\ln 3 \\cdot (0,1,2)$ gives exponentials $(1, 3, 18)$ and the policy $(\\tfrac1{22}, \\tfrac3{22}, \\tfrac9{11})$, the base reweighted by $3^{r}$. Adding $5$ to every logit leaves it unchanged.",
+        "lean": [
+          "LeanInterp.RLvsSFT.softmaxPolicy_add_smul",
+          "LeanInterp.RLvsSFT.softmaxPolicy_add_const_smul",
+          "LeanInterp.RLvsSFT.softmaxPolicy_eq_iff",
+          "LeanInterp.RLForLLM.softmaxPolicy"
+        ],
+        "children": []
+      },
+      {
+        "id": "fisher-system",
+        "title": "Natural directions are $A + c$",
+        "idea": "A natural direction is a solution $w$ of the Fisher system $F w = \\nabla J$. The matrix $F$ is singular, so we take every solution. We prove the solutions are exactly the advantage $A = r - E_\\pi r$ plus a constant.",
+        "notation": "F w = \\pi \\odot A \\iff w = A + c",
+        "example": "At $\\pi = (\\tfrac14, \\tfrac14, \\tfrac12)$ the vector $(1,1,1)$ gives $F(1,1,1) = 0$, so $F$ is singular. The reward $(0,1,2)$ is the advantage plus $\\tfrac54$, so it solves the system too.",
+        "lean": [
+          "LeanInterp.RLvsSFT.isNaturalGradient_iff",
+          "LeanInterp.RLvsSFT.IsNaturalGradient",
+          "LeanInterp.RLvsSFT.fisherMatrix"
+        ],
+        "children": [
+          {
+            "id": "fisher-matrix",
+            "title": "The Fisher matrix is $\\operatorname{diag}\\pi - \\pi\\pi^\\top$",
+            "idea": "The Fisher matrix $E[s s^\\top]$ of the softmax family has the score $s_a(y) = [y = a] - \\pi(a)$. It equals $\\operatorname{diag}\\pi - \\pi\\pi^\\top$, and it sends $w$ to $\\pi \\odot (w - E_\\pi w)$.",
+            "notation": "(F w)_a = \\pi(a)\\big(w_a - E_\\pi w\\big)",
+            "example": "At $\\pi = (\\tfrac14, \\tfrac14, \\tfrac12)$ the first row of $F$ is $(\\tfrac3{16}, -\\tfrac1{16}, -\\tfrac18)$ and the last is $(-\\tfrac18, -\\tfrac18, \\tfrac14)$. For $w = (1,0,0)$ we get $E_\\pi w = \\tfrac14$ and $\\pi \\odot (w - \\tfrac14) = (\\tfrac3{16}, -\\tfrac1{16}, -\\tfrac18)$.",
+            "lean": [
+              "LeanInterp.RLvsSFT.fisherMatrix_apply",
+              "LeanInterp.RLvsSFT.fisherMatrix_mulVec",
+              "LeanInterp.RLvsSFT.fisherMatrix"
+            ],
+            "children": []
+          },
+          {
+            "id": "advantage-solves",
+            "title": "The advantage solves the system",
+            "idea": "The gradient of $J(\\theta) = E_{\\pi_\\theta} r$ is $\\pi \\odot A$. The advantage has mean zero under $\\pi$, so $F A = \\pi \\odot A$. Entry $a$ of the system cancels $\\pi(a) > 0$, which leaves $w_a = A_a + c$.",
+            "notation": "E_\\pi A = 0 \\Rightarrow F A = \\pi \\odot A = \\nabla J",
+            "example": "At $(\\tfrac14, \\tfrac14, \\tfrac12)$ with reward $(0,1,2)$, $J = \\tfrac54$, $A = (-\\tfrac54, -\\tfrac14, \\tfrac34)$ and $\\nabla J = (-\\tfrac5{16}, -\\tfrac1{16}, \\tfrac38)$. Both $F A$ and $F(A + 1)$ equal $\\nabla J$.",
+            "lean": [
+              "LeanInterp.RLvsSFT.isNaturalGradient_banditAdvantage",
+              "LeanInterp.RLvsSFT.banditAdvantage",
+              "LeanInterp.RLvsSFT.banditGradient",
+              "LeanInterp.RLvsSFT.hasDerivAt_banditGradient",
+              "LeanInterp.RLvsSFT.naturalGradient_sanity"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "npg-steps",
+        "title": "Each step adds $\\eta r$ up to a constant",
+        "idea": "A step $\\theta \\leftarrow \\theta + \\eta w$ with $w = A + c$ adds $\\eta r$ to the logits plus a constant. By induction $\\theta_t = \\theta_0 + t\\eta r + c_t$, and the logit tilt gives the policy.",
+        "notation": "\\theta_t = \\theta_0 + t\\eta\\, r + c_t",
+        "example": "From $\\theta_0 = (0, 0, \\ln 2)$ with $\\eta = 1$ the advantage is $(-\\tfrac54, -\\tfrac14, \\tfrac34)$, so $\\theta_1 = \\theta_0 + r - \\tfrac54$. The policy is the tilt at strength $1$, about $(0.054, 0.147, 0.799)$.",
+        "lean": [
+          "LeanInterp.RLvsSFT.softmax_npgIterate",
+          "LeanInterp.RLvsSFT.npgStep",
+          "LeanInterp.RLvsSFT.npgIterate"
+        ],
+        "children": [
+          {
+            "id": "npg-flow",
+            "title": "The NPG flow is the tilt path",
+            "idea": "If $\\theta'(s)$ is a natural direction at $\\theta(s)$ for every real $s$, then $\\pi_{\\theta(s)}$ is the tilt of $\\pi_{\\theta(0)}$ at strength $s$. We assume differentiability for all real $s$. The path $\\theta_0 + s r$ meets the hypotheses, since $r$ is the advantage plus a constant at every point.",
+            "notation": "\\theta' = A + c \\ \\Rightarrow\\ \\pi_{\\theta(s)} \\propto \\pi_0\\, e^{s r}",
+            "example": "At $s = \\ln 2$ the path plays $(\\tfrac1{11}, \\tfrac2{11}, \\tfrac8{11})$. There $J = \\tfrac{18}{11}$ and $A = (-\\tfrac{18}{11}, -\\tfrac7{11}, \\tfrac4{11})$, so the velocity $r = A + \\tfrac{18}{11}$ is a natural direction.",
+            "lean": [
+              "LeanInterp.RLvsSFT.softmax_eq_tilt_of_natural_flow",
+              "LeanInterp.RLvsSFT.naturalFlow_sanity"
+            ],
+            "children": []
+          },
+          {
+            "id": "entropy-step",
+            "title": "One NPG step can raise the entropy",
+            "idea": "NPG inherits the tilt counterexample. From $(\\tfrac9{10}, \\tfrac1{10})$ with reward $(0,1)$ and step size $\\ln 9$, one NPG step reaches $(\\tfrac12, \\tfrac12)$. Entropy along NPG is not monotone.",
+            "notation": "H(\\pi_1) = \\ln 2 > H(\\pi_0)",
+            "example": "The weights are $\\tfrac9{10} \\cdot 1$ and $\\tfrac1{10} \\cdot 9$, both $\\tfrac9{10}$. The entropy rises from about $0.325$ to $\\ln 2$, about $0.693$.",
+            "lean": [
+              "LeanInterp.RLvsSFT.npg_raises_entropy",
+              "LeanInterp.RLvsSFT.skewedTenthLogits",
+              "LeanInterp.RLvsSFT.tilt_raises_entropy"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "plain-pg",
+        "title": "Plain policy gradient leaves the path",
+        "idea": "A plain step $\\theta \\leftarrow \\theta + \\eta\\, \\pi \\odot A$ skips the Fisher preconditioner. From the base $(\\tfrac14, \\tfrac14, \\tfrac12)$ with reward $(0,1,2)$, one step with any $\\eta \\neq 0$ reaches a law that is no tilt of the base. Later steps are not studied.",
+        "notation": "\\ln \\tfrac{\\pi_1}{\\pi_0} = \\eta\\, \\pi_0 \\odot A - \\text{const} \\neq \\beta r + c",
+        "example": "With $\\eta = 1$ the log-ratio $\\ln(\\pi_1 / \\pi_0)$ rises by $\\tfrac14$ from action $0$ to action $1$ and by $\\tfrac7{16}$ from action $1$ to action $2$. The reward rises by $1$ both times, so the log-ratio is not affine in $r$.",
+        "lean": [
+          "LeanInterp.RLvsSFT.pgStep_leaves_tiltPath",
+          "LeanInterp.RLvsSFT.pgStep"
+        ],
+        "children": [
+          {
+            "id": "affine-criterion",
+            "title": "On the path iff the update is affine in $r$",
+            "idea": "A plain step reaches a tilt of $\\pi_\\theta$ exactly when the update $\\eta\\, \\pi \\odot A$ equals $\\beta r + c$ for some $\\beta$ and $c$. From a uniform base the first step passes this test, so a counterexample needs a nonuniform base.",
+            "notation": "\\eta\\, \\pi \\odot A = \\beta r + c",
+            "example": "From $(\\tfrac13, \\tfrac13, \\tfrac13)$ with reward $(0,1,2)$, $J = 1$ and $\\pi \\odot A = (-\\tfrac13, 0, \\tfrac13) = \\tfrac13 r - \\tfrac13$. The first step is the tilt at strength $\\eta / 3$.",
+            "lean": [
+              "LeanInterp.RLvsSFT.pgStep_mem_tiltPath_iff",
+              "LeanInterp.RLvsSFT.pgStep_uniform"
+            ],
+            "children": []
+          },
+          {
+            "id": "pg-counterexample",
+            "title": "Counterexample with three actions",
+            "idea": "At the base $(\\tfrac14, \\tfrac14, \\tfrac12)$ with reward $(0,1,2)$, the update $\\eta(-\\tfrac5{16}, -\\tfrac1{16}, \\tfrac38)$ would have to equal $\\beta(0,1,2) + c$. The two slopes disagree unless $\\eta = 0$.",
+            "notation": "\\beta = \\tfrac{\\eta}{4} \\ \\text{and}\\ \\beta = \\tfrac{7\\eta}{16} \\Rightarrow \\eta = 0",
+            "example": "The first two entries differ by $-\\tfrac1{16} + \\tfrac5{16} = \\tfrac14$ per unit of reward, so $\\beta = \\eta / 4$. The last two differ by $\\tfrac38 + \\tfrac1{16} = \\tfrac7{16}$, so $\\beta = 7\\eta / 16$.",
+            "lean": [
+              "LeanInterp.RLvsSFT.pgStep_leaves_tiltPath",
+              "LeanInterp.RLvsSFT.banditGradient_skewed",
+              "LeanInterp.RLvsSFT.softmax_skewedLogits",
+              "LeanInterp.RLvsSFT.skewedLogits",
+              "LeanInterp.RLvsSFT.spreadReward"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "rlhf-optimum",
+        "title": "NPG iterates are KL-regularized optima",
+        "idea": "For $\\eta > 0$ and $t \\ge 1$, we prove that the NPG policy after $t$ steps is the unique maximizer of $E_q[r] - \\tfrac{1}{t\\eta} \\operatorname{KL}(q \\,\\|\\, \\pi_0)$ over laws $q$. The KL weight $\\tfrac{1}{t\\eta}$ falls as $t$ grows.",
+        "notation": "\\pi_{\\theta_t} = \\arg\\max_q\\ E_q[r] - \\tfrac{1}{t\\eta} \\operatorname{KL}(q \\,\\|\\, \\pi_0)",
+        "example": "One step of size $\\ln 2$ from $(\\tfrac14, \\tfrac14, \\tfrac12)$ gives $(\\tfrac1{11}, \\tfrac2{11}, \\tfrac8{11})$. It is the optimum at KL weight $1 / \\ln 2$, about $1.44$.",
+        "lean": [
+          "LeanInterp.Bridges.RLvsSFTTilt.npg_isUniqueMaximizer",
+          "LeanInterp.Bridges.RLvsSFTTilt.softmax_npgIterate_eq_gibbsPolicy"
+        ],
+        "children": [
+          {
+            "id": "gibbs-identity",
+            "title": "The NPG policy is a Gibbs policy",
+            "idea": "The tilt at strength $t\\eta$ is by definition the Gibbs policy $\\pi_0 e^{r/\\beta} / Z$ at $\\beta = (t\\eta)^{-1}$. So $t$ NPG steps play this Gibbs policy, as an identity for every real $\\eta$.",
+            "notation": "\\pi_{\\theta_t} = \\frac{\\pi_0\\, e^{r/\\beta}}{Z},\\quad \\beta = \\tfrac{1}{t\\eta}",
+            "example": "With $t = 2$ and $\\eta = \\ln 2$ we get $\\beta = 1/(2\\ln 2)$ and $e^{r/\\beta} = 4^{r}$. The weights $\\tfrac14, 1, 8$ sum to $\\tfrac{37}4$, so the policy is $(\\tfrac1{37}, \\tfrac4{37}, \\tfrac{32}{37})$.",
+            "lean": [
+              "LeanInterp.Bridges.RLvsSFTTilt.softmax_npgIterate_eq_gibbsPolicy",
+              "LeanInterp.Bridges.RLvsSFTTilt.tilt_eq_gibbsPolicy",
+              "LeanInterp.RLForLLM.gibbsPolicy"
+            ],
+            "children": []
+          },
+          {
+            "id": "unique-maximizer",
+            "title": "No other law scores as high",
+            "idea": "For $\\eta > 0$ and $t \\ge 1$ the KL weight is positive and the base has full support. The Gibbs policy then scores strictly above every other probability vector in the objective $J_\\beta(q) = E_q[r] - \\beta \\operatorname{KL}(q \\,\\|\\, \\pi_0)$.",
+            "notation": "J_\\beta(q) < J_\\beta(\\pi_{\\theta_t}) \\quad (q \\neq \\pi_{\\theta_t})",
+            "example": "At KL weight $1/\\ln 2$ the NPG policy $(\\tfrac1{11}, \\tfrac2{11}, \\tfrac8{11})$ scores $\\ln(\\tfrac{11}4)/\\ln 2$, about $1.46$. The base scores $\\tfrac54$, and the point mass on action $2$ scores $2 - 1 = 1$.",
+            "lean": [
+              "LeanInterp.Bridges.RLvsSFTTilt.npg_isUniqueMaximizer",
+              "LeanInterp.RLForLLM.klRegularizedObjective"
+            ],
+            "children": []
+          },
+          {
+            "id": "proximal-step",
+            "title": "Each step is KL-proximal",
+            "idea": "One more NPG step tilts the current policy at strength $\\eta$. For $\\eta > 0$, step $t + 1$ is the unique maximizer of $E_q[r] - \\tfrac1\\eta \\operatorname{KL}(q \\,\\|\\, \\pi_t)$, with the penalty measured from the previous policy.",
+            "notation": "\\pi_{t+1} = \\arg\\max_q\\ E_q[r] - \\tfrac1\\eta \\operatorname{KL}(q \\,\\|\\, \\pi_t)",
+            "example": "From $\\pi_1 = (\\tfrac1{11}, \\tfrac2{11}, \\tfrac8{11})$ a step of size $\\ln 2$ gives weights $\\tfrac1{11}, \\tfrac4{11}, \\tfrac{32}{11}$ and the policy $(\\tfrac1{37}, \\tfrac4{37}, \\tfrac{32}{37})$. This is the two-step policy from the base.",
+            "lean": [
+              "LeanInterp.Bridges.RLvsSFTTilt.npg_step_isUniqueMaximizer",
+              "LeanInterp.Bridges.RLvsSFTTilt.softmax_npgIterate_succ"
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

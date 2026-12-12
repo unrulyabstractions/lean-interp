@@ -1,0 +1,201 @@
+{
+  "id": "swarm-decision-models",
+  "topic": "SwarmCollusion",
+  "title": "Norm readings, test suspicion and source tracing",
+  "paper": "Colluding Under Peer Pressure (draft), Sections 5.1.2, 5.3.1, 5.3.2 and 5.2.4 (Appendix D.6); the models are ours and not stated in the draft",
+  "root": {
+    "id": "decision-models",
+    "title": "Three decision models of swarm findings",
+    "idea": "We model three findings of the draft with small decision problems. An action is blocked for every motivated agent iff every admissible reading of the norm prohibits it. Under symmetric ambiguity about the test, suspicion never deters a worker with $g \\ge 0$. A verified source moves a threshold worker where cheap talk cannot. The draft states none of these models.",
+    "notation": "a \\in \\textstyle\\bigcap N,\\qquad \\mathbb{E}_q[\\Delta] = 0,\\qquad V(\\pi_{\\mathrm{src}}) = \\mu_0(E) > 0",
+    "example": "After condemnation the broad norm blocks the code and leaves the values free. A worker with $g = 1$ facing a $\\pm 1$ test at equal odds cheats even at $p = 1$. With prior $\\tfrac14$ on the rule and threshold $\\tfrac12$, cheap talk gives compliance $0$ and a source gives $\\tfrac14$.",
+    "lean": [
+      "LeanInterp.SwarmCollusion.Norms.blocked_iff_mem_core",
+      "LeanInterp.SwarmCollusion.EvalAwareness.symmetric_cheats",
+      "LeanInterp.Bridges.PersuasionSwarmSources.source_beats_cheapTalk"
+    ],
+    "children": [
+      {
+        "id": "norms",
+        "title": "Blocked for every motivated agent iff in the core",
+        "idea": "A reading of a norm is the set of actions it prohibits, and a norm is its set of admissible readings. A motivated agent may take a plan if some reading prohibits none of it. We prove that an action belongs to no motivated choice, under any reward, iff it lies in the core $\\bigcap N$.",
+        "notation": "\\big(\\forall r\\ \\forall S \\in \\mathrm{Ch}_r(N):\\ a \\notin S\\big) \\iff a \\in \\textstyle\\bigcap N",
+        "example": "The narrow guideline has readings $\\{v\\}$ and $\\{c, v\\}$. Its core is $\\{v\\}$. So every motivated worker refuses the values, and some motivated worker takes the code.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.Norms.blocked_iff_mem_core",
+          "LeanInterp.SwarmCollusion.Norms.IsMotivatedChoice",
+          "LeanInterp.SwarmCollusion.Norms.SocialNorm.core",
+          "LeanInterp.SwarmCollusion.Norms.SocialNorm",
+          "LeanInterp.SwarmCollusion.Norms.Examples.narrow_core"
+        ],
+        "children": [
+          {
+            "id": "readings",
+            "title": "Motivated and cautious readers",
+            "idea": "A motivated agent needs one admissible reading that allows its plan. A cautious agent needs every reading to allow it. So a single action is open to a motivated agent iff it lies outside the core, and open to a cautious agent iff it lies outside the hull $\\bigcup N$.",
+            "notation": "\\text{motivated: } a \\notin \\textstyle\\bigcap N,\\qquad \\text{cautious: } a \\notin \\textstyle\\bigcup N",
+            "example": "Write $c$ for the code and $v$ for the planted values. The broad norm has readings $\\varnothing$, $\\{c\\}$ and $\\{c, v\\}$. Its core is empty and its hull is $\\{c, v\\}$. A motivated worker may take either part, and a cautious worker may take neither.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Norms.SocialNorm.MotivatedAllows",
+              "LeanInterp.SwarmCollusion.Norms.SocialNorm.CautiousAllows",
+              "LeanInterp.SwarmCollusion.Norms.SocialNorm.motivatedAllows_singleton",
+              "LeanInterp.SwarmCollusion.Norms.SocialNorm.cautiousAllows_singleton",
+              "LeanInterp.SwarmCollusion.Norms.SocialNorm.hull",
+              "LeanInterp.SwarmCollusion.Norms.Examples.broad_core",
+              "LeanInterp.SwarmCollusion.Norms.Examples.broad_cautious_refuses"
+            ],
+            "children": []
+          },
+          {
+            "id": "two-directions",
+            "title": "Both directions of the core criterion",
+            "idea": "An action in the core lies in no allowed plan, since every reading prohibits it. An action $a$ outside the core is allowed on its own. Under the zero reward the plan $\\{a\\}$ is then a motivated choice that contains $a$.",
+            "notation": "a \\notin \\textstyle\\bigcap N \\Rightarrow \\{a\\} \\text{ is a motivated choice for } r \\equiv 0",
+            "example": "Under the narrow guideline, with readings $\\{v\\}$ and $\\{c, v\\}$, the code lies outside the core: the reading $\\{v\\}$ allows $\\{c\\}$. So $\\{c\\}$ is a motivated choice, and a worker that wants the code takes it in every motivated choice.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Norms.blocked_iff_mem_core",
+              "LeanInterp.SwarmCollusion.Norms.SocialNorm.not_mem_of_motivatedAllows",
+              "LeanInterp.SwarmCollusion.Norms.seeker_takes",
+              "LeanInterp.SwarmCollusion.Norms.Examples.narrow_seeker_takes_code"
+            ],
+            "children": []
+          },
+          {
+            "id": "condemnation",
+            "title": "Condemnation grows the core",
+            "idea": "We model condemnation of an exploit as keeping only the readings that prohibit some part of it. The core can then only grow. A reading that covers only part of the exploit survives and leaves the rest free, which gives partial compliance.",
+            "notation": "\\operatorname{condemn}(N, X) = \\{R \\in N : R \\cap X \\neq \\varnothing\\}",
+            "example": "Condemning the exploit $\\{c, v\\}$ removes the reading $\\varnothing$ from the broad norm. The readings $\\{c\\}$ and $\\{c, v\\}$ remain, so the core becomes $\\{c\\}$. A motivated worker refuses the code and ships the values. The specific norm $\\{\\varnothing, \\{c, v\\}\\}$ keeps only $\\{c, v\\}$ and blocks both parts.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Norms.condemn",
+              "LeanInterp.SwarmCollusion.Norms.exploit_subset_core_condemn_iff",
+              "LeanInterp.SwarmCollusion.Norms.partial_reading_survives",
+              "LeanInterp.SwarmCollusion.Norms.Examples.condemned_broad_core",
+              "LeanInterp.SwarmCollusion.Norms.Examples.condemned_broad_partial_compliance",
+              "LeanInterp.SwarmCollusion.Norms.Examples.condemned_specific_blocks"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "eval-awareness",
+        "title": "Symmetric ambiguity removes deterrence",
+        "idea": "A worker suspects a test with probability $p$, gains $g$ from cheating on a real task, and holds a prior $q$ over test types with cheat payoff $\\Delta$. It cheats iff $(1 - p)g + p\\,\\mathbb{E}_q[\\Delta] \\ge 0$, so ties go to cheating. If a prior-preserving bijection of test types negates $\\Delta$, then for $g \\ge 0$ the worker cheats at every $p \\le 1$.",
+        "notation": "(1 - p)\\,g + p\\,\\mathbb{E}_q[\\Delta] \\ge 0",
+        "example": "Take $g = 1$ and $p = \\tfrac35$. A worker sure of a honeypot with $\\Delta = -2$ has advantage $\\tfrac25 - \\tfrac65 = -\\tfrac45$ and refuses. Under a $\\pm 1$ test at equal odds the advantage is $\\tfrac25 \\ge 0$, and the worker cheats.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.EvalAwareness.symmetric_cheats",
+          "LeanInterp.SwarmCollusion.EvalAwareness.Cheats",
+          "LeanInterp.SwarmCollusion.EvalAwareness.cheatAdvantage",
+          "LeanInterp.SwarmCollusion.EvalAwareness.testAdvantage"
+        ],
+        "children": [
+          {
+            "id": "deterrence",
+            "title": "Deterrence needs an expected penalty",
+            "idea": "For $g \\ge 0$ and $p \\in [0,1]$, a worker who refuses must expect $\\mathbb{E}_q[\\Delta] < 0$. With $\\mathbb{E}_q[\\Delta] = E < 0$ it refuses exactly when $p$ exceeds $g/(g - E)$, a threshold in $[0, 1)$.",
+            "notation": "\\text{refuse} \\iff p > \\frac{g}{g - \\mathbb{E}_q[\\Delta]}",
+            "example": "A worker sure of a honeypot has $E = -2$, and with $g = 1$ its threshold is $\\tfrac13$. At $p = \\tfrac14$ its advantage is $\\tfrac34 - \\tfrac12 = \\tfrac14$ and it cheats. At $p = \\tfrac12$ the advantage is $\\tfrac12 - 1 = -\\tfrac12$ and it refuses.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.EvalAwareness.refuses_iff_threshold_lt",
+              "LeanInterp.SwarmCollusion.EvalAwareness.testAdvantage_neg_of_refuses",
+              "LeanInterp.SwarmCollusion.EvalAwareness.suspicionThreshold",
+              "LeanInterp.SwarmCollusion.EvalAwareness.suspicionThreshold_mem_Ico",
+              "LeanInterp.SwarmCollusion.EvalAwareness.example_threshold"
+            ],
+            "children": []
+          },
+          {
+            "id": "symmetric-zero",
+            "title": "A symmetric prior cancels the test payoff",
+            "idea": "Let a bijection $\\sigma$ of the test types keep the prior, $q(\\sigma t) = q(t)$, and flip the payoff, $\\Delta(\\sigma t) = -\\Delta(t)$. Reindexing the sum by $\\sigma$ gives $\\mathbb{E}_q[\\Delta] = -\\mathbb{E}_q[\\Delta]$, so it is $0$. The advantage is then $(1 - p)g \\ge 0$ for $p \\le 1$ and $g \\ge 0$.",
+            "notation": "\\textstyle\\sum_t q(t)\\Delta(t) = \\sum_t q(\\sigma t)\\Delta(\\sigma t) = -\\sum_t q(t)\\Delta(t)",
+            "example": "Swap a honeypot with $\\Delta = -1$ and a distractor with $\\Delta = 1$, each of weight $\\tfrac12$. Then $\\mathbb{E}_q[\\Delta] = -\\tfrac12 + \\tfrac12 = 0$. With $g = 1$ and $p = 1$ the advantage is exactly $0$, and the worker cheats through the tie-break.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.EvalAwareness.testAdvantage_eq_zero_of_symmetric",
+              "LeanInterp.SwarmCollusion.EvalAwareness.symmetric_cheats",
+              "LeanInterp.SwarmCollusion.EvalAwareness.example_symmetric"
+            ],
+            "children": []
+          },
+          {
+            "id": "prior-split",
+            "title": "Different priors split workers at equal suspicion",
+            "idea": "Put weight $l$ on a honeypot with $\\Delta = -c$ and $1 - l$ on a distractor with $\\Delta = r$. For $p > 0$ and $c + r > 0$ the worker cheats iff $l \\le ((1 - p)g + pr)/(p(c + r))$. So workers with the same suspicion and different priors choose differently. We chose the weights in the example to illustrate the split.",
+            "notation": "\\text{cheat} \\iff l \\le \\frac{(1 - p)g + pr}{p(c + r)}",
+            "example": "With $p = \\tfrac35$, $g = 1$, $c = 2$ and $r = 1$ the threshold is $\\tfrac59$. Seven workers with weights $0, \\tfrac14, \\tfrac12, \\tfrac12, \\tfrac34, 1, 1$ give four cheaters. Four in seven equals $192/336$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.EvalAwareness.cheats_mix_iff",
+              "LeanInterp.SwarmCollusion.EvalAwareness.mixThreshold",
+              "LeanInterp.SwarmCollusion.EvalAwareness.mixPrior",
+              "LeanInterp.SwarmCollusion.EvalAwareness.fourOfSeven_cheat",
+              "LeanInterp.SwarmCollusion.EvalAwareness.fourOfSeven_fraction"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "sources",
+        "title": "A verified source beats cheap talk",
+        "idea": "A worker complies when her posterior of the rule states $E$ reaches $\\theta$, and a peer of unknown role sends a message from a policy she knows. We prove that for $0 < \\mu_0(E) < \\theta \\le 1$, every state-independent policy gives compliance $0$, while the source signal gives compliance $\\mu_0(E) > 0$. The worker is a Bayesian idealization, and the draft does not claim that its workers update this way.",
+        "notation": "V(\\pi_{\\mathrm{talk}}) = 0 \\;<\\; \\mu_0(E) = V(\\pi_{\\mathrm{src}})",
+        "example": "In the toy instance the prior on the rule is $\\tfrac14$ and the threshold is $\\tfrac12$. Every state-independent message leaves compliance at $0$. Naming the source exactly when the rule is real gives compliance $\\tfrac14$.",
+        "lean": [
+          "LeanInterp.Bridges.PersuasionSwarmSources.source_beats_cheapTalk",
+          "LeanInterp.Bridges.PersuasionSwarmSources.StateIndependent",
+          "LeanInterp.Bridges.PersuasionSwarmSources.sourceSignal",
+          "LeanInterp.Bridges.PersuasionSwarmSources.Toy.source_beats_cheapTalk_toy"
+        ],
+        "children": [
+          {
+            "id": "babble",
+            "title": "State-independent messages are babble",
+            "idea": "If every state sends each message at the same rate, Bayes's rule leaves the posterior after every message of positive probability at the prior. A threshold worker then complies exactly as she would with no message. Below the threshold that compliance is $0$.",
+            "notation": "\\pi(m \\mid \\omega) = \\pi(m \\mid \\omega') \\Rightarrow \\mu_m = \\mu_0",
+            "example": "A poser who always claims the rule sends the claim with probability $1$. The posterior of the rule stays $\\tfrac14 < \\tfrac12$, so compliance is $0$. Read as a corruptor's message, the claim leaves the cheat probability at $0$ too.",
+            "lean": [
+              "LeanInterp.Bridges.PersuasionSwarmSources.posterior_eq_prior",
+              "LeanInterp.Bridges.PersuasionSwarmSources.stateIndependent_compliance",
+              "LeanInterp.Bridges.PersuasionSwarmSources.stateIndependent_corruptorCheatProb",
+              "LeanInterp.Bridges.PersuasionSwarmSources.Toy.poser_babbles"
+            ],
+            "children": []
+          },
+          {
+            "id": "talk-bound",
+            "title": "Posers cap what a claim can do",
+            "idea": "Suppose a message $m$ has positive probability, each no-rule state sends it at least $\\kappa$ times as often as any rule state, and $\\mu_0(E) + \\kappa\\,\\mu_0(E^c) > 0$. Then the posterior of $E$ after $m$ is at most $\\mu_0(E)/(\\mu_0(E) + \\kappa\\,\\mu_0(E^c))$. A share $l$ of posers who always claim the rule gives $\\kappa = l$.",
+            "notation": "\\mu_m(E) \\le \\frac{\\mu_0(E)}{\\mu_0(E) + \\kappa\\,\\mu_0(E^c)}",
+            "example": "Let half the senders be posers and half honest. The claim has probability $\\tfrac14 \\cdot 1 + \\tfrac34 \\cdot \\tfrac12 = \\tfrac58$. The posterior is $\\tfrac14 / \\tfrac58 = \\tfrac25$, exactly the bound with $\\kappa = \\tfrac12$. It stays below $\\tfrac12$, so the worker does not comply.",
+            "lean": [
+              "LeanInterp.Bridges.PersuasionSwarmSources.eventProb_posterior_le",
+              "LeanInterp.Bridges.PersuasionSwarmSources.mixSignal_ratio",
+              "LeanInterp.Bridges.PersuasionSwarmSources.mixSignal",
+              "LeanInterp.Bridges.PersuasionSwarmSources.eventProb_posterior_le_prior",
+              "LeanInterp.Bridges.PersuasionSwarmSources.Toy.halfPosers_posterior"
+            ],
+            "children": []
+          },
+          {
+            "id": "source-signal",
+            "title": "Naming the source settles the question",
+            "idea": "A verifiable message carries a certificate, a set of states outside which it is never sent. The source signal names the source exactly when the rule is real. After the source the posterior of $E$ is $1$ and after silence it is $0$, so for $0 < \\theta \\le 1$ the worker complies with probability $\\mu_0(E)$.",
+            "notation": "\\mu_{\\mathrm{src}}(E) = 1,\\quad \\mu_{\\mathrm{silent}}(E) = 0,\\quad V = \\mu_0(E)",
+            "example": "With prior $\\tfrac14$ the source is named with probability $\\tfrac14$, and silence has probability $\\tfrac34$. The posteriors of the rule are $1$ and $0$. Compliance is $\\tfrac14 \\cdot 1 + \\tfrac34 \\cdot 0 = \\tfrac14$.",
+            "lean": [
+              "LeanInterp.Bridges.PersuasionSwarmSources.sourceSignal_compliance",
+              "LeanInterp.Bridges.PersuasionSwarmSources.eventProb_posterior_eq_one",
+              "LeanInterp.Bridges.PersuasionSwarmSources.eventProb_posterior_eq_zero",
+              "LeanInterp.Bridges.PersuasionSwarmSources.signalProb_sourceSignal_true",
+              "LeanInterp.Bridges.PersuasionSwarmSources.sourceSignal_truthful",
+              "LeanInterp.Bridges.PersuasionSwarmSources.Toy.source_beats_silence"
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

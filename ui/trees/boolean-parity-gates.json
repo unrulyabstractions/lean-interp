@@ -1,0 +1,180 @@
+{
+  "id": "boolean-parity-gates",
+  "topic": "BooleanCircuits",
+  "title": "Sixteen gates and parity: least width",
+  "paper": "LessWrong sequence \"Which Circuit is it?\", toy study (identifiability-toy-study): all sixteen two-input gates and parity of n bits",
+  "root": {
+    "id": "least-width-identifiable",
+    "title": "Least width forces node identifiability",
+    "idea": "If a perfect network has the least width at which any network computes the gate, its full mask is its only perfect mask. This holds for every activation, every $n$ and every gate on $n$ bits. The table of the sixteen two-input gates and the parity results rest on the same argument.",
+    "notation": "w = \\min \\operatorname{Widths}(\\sigma, g) \\;\\Rightarrow\\; \\{M : \\operatorname{Perfect}(M)\\} = \\{\\text{all}\\}",
+    "example": "The floor network for parity of three bits has the least width $2$. Of its $2^2 = 4$ masks, the empty mask has logit $-\\tfrac12$, mask $\\{0\\}$ gives $\\tfrac12$ at bit count $t = 2$, and mask $\\{1\\}$ gives $-\\tfrac12$ at $t = 1$. Only the full mask computes parity.",
+    "lean": [
+      "BooleanCircuits.CubeNet.nodeIdentifiable_of_isLeast",
+      "BooleanCircuits.gate_table",
+      "BooleanCircuits.floorNet_three_nodeIdentifiable"
+    ],
+    "children": [
+      {
+        "id": "gate-table",
+        "title": "The sixteen gates: least width $0$, $1$ or $2$",
+        "idea": "For the ReLU and for the Heaviside step, the least width is $0$ for the two constants, $2$ for XOR and XNOR, and $1$ for the other twelve gates. For every monotone $\\sigma$, every perfect network of that width is node identifiable and has a unique minimal perfect mask.",
+        "notation": "w^*(g) = \\begin{cases} 0 & g \\text{ constant} \\\\ 2 & g \\in \\{\\text{XOR}, \\text{XNOR}\\} \\\\ 1 & \\text{otherwise} \\end{cases}",
+        "example": "Write a gate by its values on $00, 01, 10, 11$. Then $0000$ has width $0$, AND $= 0001$ has width $1$ and XOR $= 0110$ has width $2$. Over all sixteen tables, $2$ have width $0$, $12$ have width $1$ and $2$ have width $2$.",
+        "lean": [
+          "BooleanCircuits.gate_table",
+          "BooleanCircuits.gateWidth",
+          "BooleanCircuits.widthBound_gateOf",
+          "BooleanCircuits.gate_table_hypotheses"
+        ],
+        "children": [
+          {
+            "id": "width-zero",
+            "title": "Width $0$: the constants",
+            "idea": "A network of width $0$ has one mask, and its logit is the output bias $c$. It computes the constant $0$ exactly when $c \\le 0$ and the constant $1$ exactly when $c > 0$. Node identifiability then only asks that the network be perfect.",
+            "notation": "L \\equiv c:\\qquad g \\equiv 0 \\iff c \\le 0,\\qquad g \\equiv 1 \\iff c > 0",
+            "example": "The bias $c = 0$ gives the bit $0$ on all four inputs, so it computes the constant $0$. The bias $c = \\tfrac12$ computes the constant $1$. A width-$0$ network has $2^0 = 1$ mask.",
+            "lean": [
+              "BooleanCircuits.perfect_falseGate_width_zero_iff",
+              "BooleanCircuits.perfect_trueGate_width_zero_iff",
+              "BooleanCircuits.nodeIdentifiable_width_zero_iff"
+            ],
+            "children": []
+          },
+          {
+            "id": "width-one",
+            "title": "Width $1$: the twelve threshold gates",
+            "idea": "A gate that is neither constant nor XOR-like is a threshold gate $[a_0 x_0 + a_1 x_1 + b > 0]$. One ReLU or step neuron computes it with output weight $1$ and output bias $0$. A non-constant gate needs at least one neuron.",
+            "notation": "g(x) = [\\, a_0 x_0 + a_1 x_1 + b > 0 \\,] = \\operatorname{bit}\\big(\\sigma(a_0 x_0 + a_1 x_1 + b)\\big)",
+            "example": "With $a_0 = a_1 = 1$ and $b = -1$ the pre-activations on $00, 01, 10, 11$ are $-1, 0, 0, 1$. The ReLU gives logits $0, 0, 0, 1$, which read as $0001$, the AND gate.",
+            "lean": [
+              "BooleanCircuits.isThresholdGate_iff",
+              "BooleanCircuits.thresholdNet_perfect",
+              "BooleanCircuits.OneLayerNet.not_perfect_of_card_lt_widthBound"
+            ],
+            "children": []
+          },
+          {
+            "id": "width-two",
+            "title": "Width $2$: XOR and XNOR",
+            "idea": "No mask with at most one neuron computes XOR or XNOR, for any monotone $\\sigma$. Two ReLU neurons on the diagonal $x_0 + x_1$ compute XOR, and two step neurons do as well.",
+            "notation": "\\operatorname{relu}(s) - 2\\operatorname{relu}(s - 1) - \\tfrac12,\\qquad s = x_0 + x_1",
+            "example": "On $s = 0, 1, 1, 2$ the network gives $-\\tfrac12, \\tfrac12, \\tfrac12, -\\tfrac12$, which is XOR. Keeping only neuron $0$ gives $\\operatorname{relu}(2) - \\tfrac12 = \\tfrac32$ at $s = 2$. Keeping only neuron $1$, or no neuron, gives at most $-\\tfrac12$ everywhere.",
+            "lean": [
+              "BooleanCircuits.isLeast_perfectWidths_relu",
+              "BooleanCircuits.isLeast_perfectWidths_heaviside",
+              "BooleanCircuits.OneLayerNet.not_perfect_of_card_le_one",
+              "BooleanCircuits.xorReluNet_perfect"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "least-width-proof",
+        "title": "Why least width leaves one perfect mask",
+        "idea": "A perfect mask $M$ is itself a perfect network of width $|M|$. So $|M|$ is at least the least width $w$. In a network of width $w$ only the full mask has $w$ neurons.",
+        "notation": "\\operatorname{Perfect}(M) \\Rightarrow w \\le |M| \\Rightarrow M = \\text{all}",
+        "example": "A network of width $2$ has the masks $\\emptyset, \\{0\\}, \\{1\\}, \\{0,1\\}$, with sizes $0, 1, 1, 2$. If the least width is $2$, only $\\{0,1\\}$ can be perfect.",
+        "lean": [
+          "BooleanCircuits.CubeNet.nodeIdentifiable_of_le_card",
+          "BooleanCircuits.CubeNet.le_card_of_mem_lowerBounds"
+        ],
+        "children": [
+          {
+            "id": "perfect-subnet",
+            "title": "A perfect mask is a smaller perfect network",
+            "idea": "We keep the neurons of $M$, renumber them $0, \\dots, |M| - 1$ and keep the output bias. The full logit of the new network equals the masked logit of $M$ on every input.",
+            "notation": "L^{N|_M}_{\\text{all}}(x) = L^{N}_{M}(x)",
+            "example": "In the floor network on three bits, mask $\\{0\\}$ has logit $-\\tfrac12 + \\lfloor t/2 + \\tfrac12 \\rfloor$. The one-neuron network made of that neuron gives the same values $-\\tfrac12, \\tfrac12, \\tfrac12, \\tfrac32$ at $t = 0, 1, 2, 3$.",
+            "lean": [
+              "BooleanCircuits.CubeNet.perfect_subnet",
+              "BooleanCircuits.CubeNet.subnet",
+              "BooleanCircuits.CubeNet.logit_subnet"
+            ],
+            "children": []
+          },
+          {
+            "id": "edge-not-forced",
+            "title": "Counterexample: edge identifiability is not forced",
+            "idea": "Least width does not force a unique perfect edge mask. The Heaviside network edgeNet on three bits has the least Heaviside width $3$ and is node identifiable. With the edge from input $1$ to neuron $2$ cut, it still computes parity.",
+            "notation": "m_{\\text{full}} \\ne m_{\\text{cut}},\\qquad \\text{both perfect for } x_0 \\oplus x_1 \\oplus x_2",
+            "example": "On $000, 001, 010, 100, 011, 101, 110, 111$ the logits are $-\\tfrac12, \\tfrac52, \\tfrac52, \\tfrac12, -\\tfrac12, -\\tfrac52, -\\tfrac72, \\tfrac12$. After the cut, neuron $2$ turns on at $110$ and the logit there becomes $-\\tfrac52$, still at most $0$.",
+            "lean": [
+              "BooleanCircuits.edgeNet_not_edgeIdentifiable",
+              "BooleanCircuits.edgeNet_nodeIdentifiable",
+              "BooleanCircuits.heaviside_parity_isLeast_three",
+              "BooleanCircuits.edgeNet"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "parity-two-neurons",
+        "title": "Parity of $n \\ge 2$ bits needs two neurons",
+        "idea": "We set every bit after the first two to $0$. A perfect parity mask then becomes a perfect XOR mask with the same neurons. So for every monotone $\\sigma$ each perfect parity mask has at least two neurons.",
+        "notation": "\\operatorname{parity}_n(y_0, y_1, 0, \\dots, 0) = y_0 \\oplus y_1 \\;\\Rightarrow\\; |M| \\ge 2",
+        "example": "Padding $(1,1)$ to $(1,1,0)$ gives bit count $2$, so parity is $0 = 1 \\oplus 1$. Padding $(0,1)$ to $(0,1,0)$ gives bit count $1$ and parity $1 = 0 \\oplus 1$.",
+        "lean": [
+          "BooleanCircuits.CubeNet.two_le_card_of_perfect",
+          "BooleanCircuits.CubeNet.perfect_firstTwo",
+          "BooleanCircuits.two_mem_lowerBounds_cubeWidths"
+        ],
+        "children": []
+      },
+      {
+        "id": "floor-net",
+        "title": "Two floor neurons compute parity of $n$ bits",
+        "idea": "With the monotone floor activation, the network $\\lfloor t/2 + \\tfrac12 \\rfloor - \\lfloor t/2 + \\tfrac14 \\rfloor - \\tfrac12$, where $t = |x|$, computes parity of $n$ bits for every $n$. So with this activation the least width is $2$ for every $n \\ge 2$. This corrects the target, which asked for a lower bound of $n$ neurons.",
+        "notation": "L(x) = \\lfloor \\tfrac{t}{2} + \\tfrac12 \\rfloor - \\lfloor \\tfrac{t}{2} + \\tfrac14 \\rfloor - \\tfrac12,\\qquad t = |x|",
+        "example": "For $n = 4$ the bit counts $t = 0, 1, 2, 3, 4$ give logits $-\\tfrac12, \\tfrac12, -\\tfrac12, \\tfrac12, -\\tfrac12$. The output bits $0, 1, 0, 1, 0$ are the parity of $t$.",
+        "lean": [
+          "BooleanCircuits.floorNet_perfect",
+          "BooleanCircuits.isLeast_cubeWidths_floorAct",
+          "BooleanCircuits.floorNet",
+          "BooleanCircuits.floorAct_monotone"
+        ],
+        "children": [
+          {
+            "id": "floor-difference",
+            "title": "The two floors differ exactly at odd $t$",
+            "idea": "Write $t = 2q$ or $t = 2q + 1$. For even $t$ both floors equal $q$. For odd $t$ the first floor is $q + 1$ and the second is $q$.",
+            "notation": "\\lfloor \\tfrac{t}{2} + \\tfrac12 \\rfloor - \\lfloor \\tfrac{t}{2} + \\tfrac14 \\rfloor = [\\, t \\text{ odd} \\,]",
+            "example": "At $t = 3$ we get $\\lfloor 2 \\rfloor - \\lfloor \\tfrac74 \\rfloor = 2 - 1 = 1$. At $t = 4$ we get $\\lfloor \\tfrac52 \\rfloor - \\lfloor \\tfrac94 \\rfloor = 2 - 2 = 0$. At $t = 5$ we get $\\lfloor 3 \\rfloor - \\lfloor \\tfrac{11}{4} \\rfloor = 3 - 2 = 1$.",
+            "lean": [
+              "BooleanCircuits.floor_sub_floor"
+            ],
+            "children": []
+          },
+          {
+            "id": "floor-three-bits",
+            "title": "Sanity check: three bits, all eight inputs",
+            "idea": "For $n = 3$ the floor network is a perfect network of width $2$ with a monotone activation. So the width-two result applies, and its full mask is its only perfect mask.",
+            "notation": "\\exists!\\, M \\subseteq \\{0, 1\\}:\\ \\operatorname{Perfect}(M) \\quad (n = 3)",
+            "example": "The inputs $000$; $001, 010, 100$; $011, 101, 110$; $111$ have bit counts $0, 1, 2, 3$ and logits $-\\tfrac12, \\tfrac12, -\\tfrac12, \\tfrac12$. The output bits match parity on all eight inputs.",
+            "lean": [
+              "BooleanCircuits.floorNet_three_nodeIdentifiable",
+              "BooleanCircuits.CubeNet.nodeIdentifiable_of_width_two"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "relu-shortcut",
+        "title": "ReLU: $n - 1$ neurons suffice",
+        "idea": "A ReLU network of width $n - 1$ computes parity of $n \\ge 4$ bits, so the bound of $n$ neurons also fails for the ReLU. Lean proves the lower bound $2$, and the exact least ReLU width is an open conjecture.",
+        "notation": "L(t) = -\\tfrac14 + \\sum_{k < n} \\delta_k \\operatorname{relu}(t - k),\\qquad t = |x|",
+        "example": "For $n = 4$ the three neurons are $-2\\operatorname{relu}(t - 1)$, $\\tfrac32\\operatorname{relu}(t - 2)$ and $-\\operatorname{relu}(3 - t)$, with output bias $\\tfrac{11}{4}$. At $t = 0, \\dots, 4$ the logits are $-\\tfrac14, \\tfrac34, -\\tfrac14, \\tfrac14, -\\tfrac14$.",
+        "lean": [
+          "BooleanCircuits.reluShortNet_perfect",
+          "BooleanCircuits.reluShortNet_four",
+          "BooleanCircuits.reluShortNet",
+          "BooleanCircuits.reluStairNet_perfect"
+        ],
+        "children": []
+      }
+    ]
+  }
+}

@@ -16,6 +16,13 @@ splits a node into two to five components, down to Lean declarations. Every node
 A leaf expands into the raw dependency graph, one declaration at a time. Every other theorem of
 the library opens as an uncurated skeleton, built from its docstring and its dependencies.
 
+The **connection map** (the Map button) draws the library as a graph. A node is a formalization,
+one folder of `LeanInterp/`. An edge is a bridge: the files of `LeanInterp/Bridges/` that relate
+the definitions of two folders. We read the folders of a bridge file from the constants its
+declarations use, and we keep the links drawn in `docs/CONNECTIONS.md`. Clicking a node lists its
+curated trees and the main declarations of its `STATUS.md`. Clicking an edge lists the main
+theorems of each bridge file, from `LeanInterp/Bridges/STATUS.md`.
+
 ## What we reused
 
 We reuse Lean's own environment. A small metaprogram imports the built library and reads, for each
@@ -34,6 +41,7 @@ KaTeX (vendored in `vendor/katex`) and plain JavaScript.
 | `scripts/ExtractDecls.lean` | The metaprogram that reads the declarations |
 | `scripts/extract_decls.sh` | Runs it (under a shared build slot when one exists) |
 | `scripts/build_site.py` | Writes `data/index.js` and `data/topics/*.js` |
+| `scripts/build_map.py` | Writes `data/map.js`: the connection map, its layout and its panels |
 | `scripts/check_trees.py` | Checks the trees: format, writing rules, examples, Lean names |
 | `scripts/check_links.py` | Checks that every GitHub link lands on its declaration |
 | `scripts/smoke.cjs` | Opens the page in headless Chrome, clicks every curated node, takes screenshots |
@@ -45,9 +53,15 @@ lake build
 bash ui/scripts/extract_decls.sh        # writes ui/data/raw_decls.json (not committed)
 python3 ui/scripts/check_trees.py
 python3 ui/scripts/build_site.py        # links pin the origin/main commit with the same LeanInterp/
+python3 ui/scripts/build_map.py
 python3 ui/scripts/check_links.py
 NODE_PATH="$(npm root -g)" node ui/scripts/smoke.cjs /tmp/ui-shots   # needs playwright and Chrome
 ```
+
+## Hosting
+
+A static host needs `index.html`, `app.js`, `style.css`, `data/index.js`, `data/map.js`,
+`data/topics/*.js` and `vendor/katex/` (with its `fonts/`). Nothing else under `ui/` is served.
 
 ## Adding a curated tree
 

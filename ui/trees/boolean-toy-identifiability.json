@@ -1,0 +1,227 @@
+{
+  "id": "boolean-toy-identifiability",
+  "topic": "BooleanCircuits",
+  "title": "Exact identifiability for the toy 2-3-3-1 network",
+  "paper": "LessWrong sequence \"Which Circuit is it?\", toy study (identifiability-toy-study), architecture 2 → 3 → 3 → 1",
+  "root": {
+    "id": "toy-identifiability",
+    "title": "Exact identifiability for the toy $2 \\to 3 \\to 3 \\to 1$ net",
+    "idea": "For a non-constant gate and every activation, a $2 \\to 3 \\to 3 \\to 1$ network is node identifiable exactly when one of 49 candidate masks, and no other, is perfect. The candidates are the full mask and the toy study's 48 patterns. A mask is perfect when its logit vector lies in the half-open orthant of the gate.",
+    "notation": "\\operatorname{NodeId}(N) \\iff \\exists!\\, P \\in \\{\\text{full}, 0, \\dots, 47\\}:\\ L_P \\in O_g",
+    "example": "The ReLU network toyRelu22 has logits $0, 1, 1, 0$ on $(0,0), (0,1), (1,0), (1,1)$ with every neuron kept. Pattern $16$ keeps neurons $\\{0,1\\}$ in both layers and gives the same logits. Two of the 49 candidates are perfect for XOR, so the network is not node identifiable.",
+    "lean": [
+      "BooleanCircuits.TwoLayerNet.toy_nodeIdentifiable_iff_existsUnique",
+      "BooleanCircuits.TwoLayerNet.nodeIdentifiable_iff_existsUnique_inOrthant",
+      "BooleanCircuits.toyCandidate"
+    ],
+    "children": [
+      {
+        "id": "orthant-two-layers",
+        "title": "Half-open orthant criterion for two layers",
+        "idea": "A node mask $(M_1, M_2)$ is perfect for $g$ exactly when its masked logit is positive where $g = 1$ and at most $0$ where $g = 0$. This holds for every activation, every pair of widths and every gate.",
+        "notation": "\\operatorname{Perfect}(M_1, M_2) \\iff L_{M_1, M_2} \\in O_g",
+        "example": "For XOR the orthant asks $L(0,0) \\le 0$, $L(0,1) > 0$, $L(1,0) > 0$ and $L(1,1) \\le 0$. The full mask of toyRelu22 has logits $0, 1, 1, 0$ and meets all four conditions.",
+        "lean": [
+          "BooleanCircuits.TwoLayerNet.perfect_iff_inOrthant",
+          "BooleanCircuits.InOrthant",
+          "BooleanCircuits.TwoLayerNet.logit"
+        ],
+        "children": [
+          {
+            "id": "strict-threshold",
+            "title": "A zero logit reads as bit $0$",
+            "idea": "The output bit is $1$ exactly when the logit is positive, as in the toy study. So a logit of $0$ gives the bit $0$, and the orthant is closed on the side where $g = 0$.",
+            "notation": "\\operatorname{bit}(z) = [\\, z > 0 \\,],\\qquad \\operatorname{bit}(0) = 0",
+            "example": "On $(1,1)$ the first layer of toyRelu22 gives $p = (2, 0, 1)$ and the second layer gives $q = (1, 2, 1)$. The logit is $-1 + 2 - 1 = 0$, which reads as $0 = 1 \\oplus 1$.",
+            "lean": [
+              "BooleanCircuits.outputBit_eq_iff_inOrthant",
+              "BooleanCircuits.outputBit",
+              "BooleanCircuits.InOrthant"
+            ],
+            "children": []
+          },
+          {
+            "id": "second-layer-readout",
+            "title": "For fixed $M_1$ the second layer is a readout",
+            "idea": "Fix the first-layer mask $M_1$. The kept first-layer neurons give a vector $p(x)$, with $0$ for each removed neuron. The second layer reads $p(x)$ as a one-layer network reads the bits, so the one-layer criterion applies to $M_2$.",
+            "notation": "L_{M_1, M_2}(x) = c + \\sum_{k \\in M_2} u_k\\, \\sigma\\big(d_k + V_k \\cdot p_{M_1}(x)\\big)",
+            "example": "In toyRelu22 with $M_1 = \\{0,1\\}$, the input $(0,1)$ gives $p = (1, 0, 0)$ and second-layer values $q = (0, 1, 1)$. The mask $M_2 = \\{0,1\\}$ gives the logit $-0 + 1 = 1$, and $M_2 = \\{0,1,2\\}$ gives $1 - 1 = 0$.",
+            "lean": [
+              "BooleanCircuits.TwoLayerNet.perfect_iff_secondLayer",
+              "BooleanCircuits.Readout.perfect_iff_inOrthant",
+              "BooleanCircuits.TwoLayerNet.firstLayerOutput",
+              "BooleanCircuits.TwoLayerNet.secondLayer"
+            ],
+            "children": []
+          },
+          {
+            "id": "bitpass-sanity",
+            "title": "Sanity check: a first layer that passes the bits",
+            "idea": "When the first layer outputs the bits themselves, the two-layer criterion becomes the one-layer criterion for the second layer. The ReLU network bitPassNet meets this hypothesis and computes XOR.",
+            "notation": "p_{M_1}(x) = x \\;\\Rightarrow\\; \\big(\\operatorname{Perfect}(M_1, M_2) \\iff \\operatorname{Perfect}_1(M_2)\\big)",
+            "example": "bitPassNet has logit $\\operatorname{relu}(s) - 2\\operatorname{relu}(s - 1) - \\tfrac12$ with $s = x_0 + x_1$. On $s = 0, 1, 1, 2$ this is $-\\tfrac12, \\tfrac12, \\tfrac12, -\\tfrac12$. Dropping second-layer neuron $1$ gives $2 - \\tfrac12 = \\tfrac32$ on $(1,1)$, outside the XOR orthant.",
+            "lean": [
+              "BooleanCircuits.TwoLayerNet.perfect_iff_oneLayer_of_output_eq_bits",
+              "BooleanCircuits.bitPassNet_output_eq_bits",
+              "BooleanCircuits.bitPassNet_criterion",
+              "BooleanCircuits.bitPassNet"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "forty-nine-candidates",
+        "title": "Only 49 of the 64 masks can be perfect",
+        "idea": "A $2 \\to 3 \\to 3 \\to 1$ network has 64 node masks, and a mask with an empty layer never computes a non-constant gate. The other 49 are the full mask and the toy study's 48 patterns. With a perfect full mask, the network is node identifiable exactly when no pattern is perfect.",
+        "notation": "64 = \\underbrace{15}_{\\text{empty layer}} + \\underbrace{1}_{\\text{full}} + \\underbrace{48}_{\\text{patterns}}",
+        "example": "Each layer has $2^3 = 8$ masks, so there are $8 \\cdot 8 = 64$ in all. The masks with an empty first or second layer number $8 + 8 - 1 = 15$. That leaves $64 - 15 = 49$ candidates: the full mask and $48$ patterns.",
+        "lean": [
+          "BooleanCircuits.TwoLayerNet.toy_nodeIdentifiable_iff_existsUnique",
+          "BooleanCircuits.TwoLayerNet.toy_nodeIdentifiable_iff_no_pattern",
+          "BooleanCircuits.exists_toyNodeMask",
+          "BooleanCircuits.toyNodeMask_injective"
+        ],
+        "children": [
+          {
+            "id": "empty-layer",
+            "title": "An empty layer gives a constant logit",
+            "idea": "With $M_2 = \\emptyset$ the logit is the output bias $c$. With $M_1 = \\emptyset$ each second-layer neuron outputs $\\sigma(d_k)$ on every input. Either way the output bit is constant, so the mask is not perfect for a non-constant gate.",
+            "notation": "M_1 = \\emptyset \\;\\Rightarrow\\; L(x) = c + \\sum_{k \\in M_2} u_k\\, \\sigma(d_k)",
+            "example": "In toyRelu22 with $M_1 = \\emptyset$ the second layer outputs $(\\operatorname{relu}(-1), \\operatorname{relu}(1), \\operatorname{relu}(1)) = (0, 1, 1)$ on every input. With $M_2 = \\{0,1,2\\}$ the logit is $-0 + 1 - 1 = 0$ on all four inputs.",
+            "lean": [
+              "BooleanCircuits.TwoLayerNet.not_perfect_of_empty",
+              "BooleanCircuits.TwoLayerNet.layers_ne_empty_of_perfect"
+            ],
+            "children": []
+          },
+          {
+            "id": "pattern-numbering",
+            "title": "The toy study's pattern numbering",
+            "idea": "Pattern $k$, for $k = 0, \\dots, 47$, gives each layer a 3-bit mask, and bit $i$ says whether neuron $i$ is kept. The masks are $m_1 = \\lfloor k/7 \\rfloor + 1$ and $m_2 = (k \\bmod 7) + 1$, and the full pair $(7, 7)$ is left out.",
+            "notation": "k \\mapsto (m_1, m_2) = \\big(\\lfloor k/7 \\rfloor + 1,\\ (k \\bmod 7) + 1\\big)",
+            "example": "Pattern $34$ has $m_1 = 5 = 101_2$ and $m_2 = 7 = 111_2$. It keeps neurons $\\{0, 2\\}$ and $\\{0, 1, 2\\}$, so its shape is $(2, 3)$. Pattern $47$ has $m_1 = 7$ and $m_2 = 6 = 110_2$, so it keeps $\\{0, 1, 2\\}$ and $\\{1, 2\\}$.",
+            "lean": [
+              "BooleanCircuits.toyNodeMask",
+              "BooleanCircuits.toyLayerMasks",
+              "BooleanCircuits.toy_reported_masks",
+              "BooleanCircuits.toyNodeMask_ne_univ"
+            ],
+            "children": []
+          },
+          {
+            "id": "nine-ruled-out",
+            "title": "Nine patterns are ruled out, 39 remain",
+            "idea": "For XOR or XNOR and a monotone $\\sigma$, no mask of shape $(1,1)$ is perfect. Its logit $c + u\\,\\sigma(d + V\\sigma(z))$ is a monotone or antitone function of one affine $z$. Nine patterns have this shape, so only the other 39 need the orthant check.",
+            "notation": "\\{k : \\operatorname{shape}(k) = (1,1)\\} = \\{0, 1, 3, 7, 8, 10, 21, 22, 24\\}",
+            "example": "Pattern $24$ has $m_1 = 4 = 100_2$ and $m_2 = 4$, so it keeps neuron $2$ in each layer. Of the 48 patterns, $3 \\cdot 3 = 9$ keep one neuron in each layer, and $48 - 9 = 39$ remain.",
+            "lean": [
+              "BooleanCircuits.toy_not_perfect_of_shape_one_one",
+              "BooleanCircuits.toy_shape_one_one",
+              "BooleanCircuits.toy_allowed_card",
+              "BooleanCircuits.TwoLayerNet.toy_nodeIdentifiable_iff_no_allowed_inOrthant"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "realizable",
+        "title": "Which pattern can be the unique perfect one",
+        "idea": "Call pattern $k$ realizable when some perfect network has $k$ as its only perfect pattern. For XOR and XNOR we classify the realizable patterns exactly, for the ReLU and for the Heaviside step. Such a network has two perfect masks, so it is never node identifiable.",
+        "notation": "\\#\\{k \\text{ realizable}\\} = 39 \\ (\\operatorname{relu}),\\qquad 27 \\ (H)",
+        "example": "Pattern $2$ has $m_1 = 1$ and $m_2 = 3$, so its shape is $(1, 2)$. It is realizable with the ReLU but not with the Heaviside step. In all, $39 - 27 = 12$ patterns separate the two activations.",
+        "lean": [
+          "BooleanCircuits.PatternRealizable",
+          "BooleanCircuits.TwoLayerNet.UniquePerfectPattern",
+          "BooleanCircuits.patternRealizable_examples",
+          "BooleanCircuits.TwoLayerNet.UniquePerfectPattern.not_nodeIdentifiable"
+        ],
+        "children": [
+          {
+            "id": "relu-39",
+            "title": "ReLU: every shape except $(1,1)$, 39 patterns",
+            "idea": "With the ReLU, pattern $k$ is realizable exactly when its shape is not $(1,1)$. One integer witness per shape, with its neurons relabeled, reaches every allowed pattern. Lean checks all 49 candidates of each witness by computation.",
+            "notation": "\\operatorname{Realizable}_{\\operatorname{relu}}(k) \\iff \\operatorname{shape}(k) \\ne (1, 1)",
+            "example": "The witness toyRelu32 has exactly two perfect masks: the full mask and pattern $44 = (\\{0,1,2\\}, \\{0,1\\})$. Both have logits $0, 1, 1, 0$. The toy study reports pattern $44$ as perfect.",
+            "lean": [
+              "BooleanCircuits.patternRealizable_relu_iff",
+              "BooleanCircuits.reluWitness_uniqueB",
+              "BooleanCircuits.toyWitness",
+              "BooleanCircuits.toyRelu32_perfect_iff",
+              "BooleanCircuits.toyRelu32"
+            ],
+            "children": []
+          },
+          {
+            "id": "heaviside-27",
+            "title": "Heaviside: two first-layer neurons, 27 patterns",
+            "idea": "With the Heaviside step, pattern $k$ is realizable exactly when it keeps at least two first-layer neurons. One step neuron outputs a single bit $H(z)$. Any function of that bit is monotone or antitone in $z$, so it never gives XOR or XNOR.",
+            "notation": "\\operatorname{Realizable}_H(k) \\iff |M_1(k)| \\ge 2",
+            "example": "The witness toyStep22 has logits $-1, 1, 1, 0$ with every neuron kept, and pattern $16 = (\\{0,1\\}, \\{0,1\\})$ gives the same logits. The patterns with $|M_1| \\ge 2$ use $m_1 \\in \\{3, 5, 6, 7\\}$, which gives $4 \\cdot 7 - 1 = 27$.",
+            "lean": [
+              "BooleanCircuits.patternRealizable_heaviside_iff",
+              "BooleanCircuits.TwoLayerNet.not_perfect_heaviside_of_first_singleton",
+              "BooleanCircuits.toy_two_first_card",
+              "BooleanCircuits.stepWitness_uniqueB",
+              "BooleanCircuits.toyStep22"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "single-deletion",
+        "title": "The single-deletion test needs upward closure",
+        "idea": "The single-deletion test removes one neuron at a time and passes when none of the six masks is perfect. With a perfect full mask, node identifiability implies passing. Passing implies node identifiability when the perfect masks are upward closed in both layers, and without that the test can give a false positive.",
+        "notation": "\\operatorname{Up} \\;\\Rightarrow\\; \\big(\\operatorname{NodeId} \\iff \\operatorname{Pass}\\big)",
+        "example": "A $2 \\to 3 \\to 3 \\to 1$ network has $3 + 3 = 6$ single deletions. Each first-layer deletion has shape $(2, 3)$, and each second-layer deletion has shape $(3, 2)$.",
+        "lean": [
+          "BooleanCircuits.TwoLayerNet.nodeIdentifiable_iff_passesSingleDeletionTest",
+          "BooleanCircuits.TwoLayerNet.passesSingleDeletionTest_of_nodeIdentifiable",
+          "BooleanCircuits.TwoLayerNet.PassesSingleDeletionTest"
+        ],
+        "children": [
+          {
+            "id": "toyrelu22-false-positive",
+            "title": "Counterexample: toyRelu22 passes the test",
+            "idea": "The ReLU network toyRelu22 computes XOR, and none of its six single deletions does. Yet the pattern $(\\{0,1\\}, \\{0,1\\})$ is perfect, so the network is not node identifiable. Its perfect masks are not upward closed.",
+            "notation": "L_{\\{0,1\\}, \\{0,1\\}} \\in O_\\oplus,\\qquad L_{\\{0,1\\}, \\{0,1,2\\}} \\notin O_\\oplus",
+            "example": "The single deletions give logits $(0,1,1,1)$, $(1,1,1,0)$, $(-1,0,0,-1)$ in the first layer and $(0,1,1,1)$, $(-1,-1,-1,-2)$, $(1,2,2,1)$ in the second. Each misses XOR on some input. The pattern $(\\{0,1\\}, \\{0,1\\})$ gives $(0,1,1,0)$, while adding second-layer neuron $2$ gives $(-1,0,0,-1)$.",
+            "lean": [
+              "BooleanCircuits.singleDeletion_counterexample",
+              "BooleanCircuits.toyRelu22"
+            ],
+            "children": []
+          },
+          {
+            "id": "upward-closed-sanity",
+            "title": "Sanity check: upward closure makes the test exact",
+            "idea": "The perfect masks of the ReLU network toyRelu32 are upward closed and include a proper mask. The test then answers correctly: deleting second-layer neuron $2$ keeps the network perfect.",
+            "notation": "\\operatorname{Perfect}(M) \\iff M \\in \\{(\\text{all}, \\{0,1\\}),\\ (\\text{all}, \\text{all})\\}",
+            "example": "Deleting second-layer neuron $2$ of toyRelu32 keeps the logits $0, 1, 1, 0$. The other five single deletions give $(0,1,0,0)$, $(0,0,1,0)$, $(-1,0,0,-1)$, $(-1,0,-1,-1)$ and $(1,1,2,1)$, and none of them is XOR.",
+            "lean": [
+              "BooleanCircuits.upwardClosed_example",
+              "BooleanCircuits.toyRelu32_perfect_iff",
+              "BooleanCircuits.TwoLayerNet.PerfectUpwardClosed"
+            ],
+            "children": []
+          },
+          {
+            "id": "thirty-three-false-positives",
+            "title": "False positives for 33 of the 48 patterns",
+            "idea": "A unique perfect pattern that is not itself a single deletion gives a false positive. With the ReLU this covers every pattern whose shape is not $(1,1)$, $(2,3)$ or $(3,2)$.",
+            "notation": "\\operatorname{shape}(k) \\notin \\{(1,1), (2,3), (3,2)\\} \\Rightarrow \\exists N:\\ \\operatorname{Pass} \\wedge \\neg\\operatorname{NodeId}",
+            "example": "Shape $(1,1)$ has $9$ patterns, and shapes $(2,3)$ and $(3,2)$ have $3$ each. That leaves $48 - 9 - 3 - 3 = 33$ patterns.",
+            "lean": [
+              "BooleanCircuits.singleDeletion_unsound_relu",
+              "BooleanCircuits.TwoLayerNet.UniquePerfectPattern.singleDeletion_unsound",
+              "BooleanCircuits.toy_not_single_deletion_card"
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

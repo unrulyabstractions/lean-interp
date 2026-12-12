@@ -121,6 +121,92 @@ const fail = (m) => { failures.push(m); console.log("FAIL", m); };
   await page.screenshot({ path: path.join(OUT, "view-search.png") });
   await page.fill("#search", "");
 
+  // Connection map: every node and edge is drawn, every panel renders, links open declarations.
+  if (!(await page.evaluate(() => !!LI._state.map))) fail("data/map.js did not load");
+  else {
+    await page.click("#map-btn");
+    await page.waitForTimeout(400);
+    const mm = await page.evaluate(() => ({
+      drawnN: document.querySelectorAll("#mapsvg .mn").length, drawnE: document.querySelectorAll("#mapsvg .me").length,
+      n: LI._state.map.nodes.length, e: LI._state.map.edges.length,
+      left: getComputedStyle(document.getElementById("left")).display, hash: location.hash }));
+    if (mm.drawnN !== mm.n || mm.drawnE !== mm.e) fail(`map: drew ${mm.drawnN}/${mm.n} nodes, ${mm.drawnE}/${mm.e} edges`);
+    if (mm.hash !== "#map") fail(`map: hash is ${mm.hash}`);
+    await page.screenshot({ path: path.join(OUT, "map-overview.png") });
+    const bad = await page.evaluate(() => {
+      const S = LI._state, out = [], d = document.getElementById("detail");
+      const known = (n) => S.nameTopic.has(n);
+      for (const n of S.map.nodes) {
+        LI.showMap({ type: "node", id: n.id });
+        if (d.querySelector("h1").textContent !== n.id) out.push("node " + n.id + ": wrong title");
+        for (const a of d.querySelectorAll("[data-open]")) if (!known(a.dataset.open)) out.push("node " + n.id + ": unknown " + a.dataset.open);
+        for (const a of d.querySelectorAll("[data-tree]")) if (!S.trees[a.dataset.tree]) out.push("node " + n.id + ": unknown tree " + a.dataset.tree);
+        if (d.querySelectorAll(".katex-error").length) out.push("node " + n.id + ": KaTeX error");
+      }
+      let chips = 0;
+      for (const e of S.map.edges) {
+        const id = e.a + "~" + e.b;
+        LI.showMap({ type: "edge", id });
+        if (d.querySelectorAll(".card").length !== e.files.length) out.push("edge " + id + ": card count");
+        for (const a of d.querySelectorAll("[data-open]")) { chips++; if (!known(a.dataset.open)) out.push("edge " + id + ": unknown " + a.dataset.open); }
+        if (d.querySelectorAll(".katex-error").length) out.push("edge " + id + ": KaTeX error");
+        if ([...d.querySelectorAll("h1,.rows")].some((x) => /\$[^$]+\$/.test(x.textContent))) out.push("edge " + id + ": raw $ math");
+      }
+      LI.showMap(null);
+      return { out, chips };
+    });
+    bad.out.slice(0, 30).forEach((m) => fail("map " + m));
+    console.log(`map: ${mm.n} nodes, ${mm.e} edges, ${bad.chips} declaration links checked`);
+    // Real clicks: a node, then an edge at its midpoint, then a declaration link of the edge.
+    const clickNode = async (id) => {
+      const el = await page.$(`#mapsvg [data-node="${id}"] circle`);
+      if (!el) { fail("map: no node " + id); return; }
+      await el.click(); await page.waitForTimeout(250);
+    };
+    await clickNode("BooleanCircuits");
+    if (!(await page.evaluate(() => LI._state.mapSel && LI._state.mapSel.id === "BooleanCircuits"))) fail("map: clicking BooleanCircuits did not select it");
+    await page.screenshot({ path: path.join(OUT, "map-node-BooleanCircuits.png") });
+    await clickNode("SwarmCollusion");
+    await page.screenshot({ path: path.join(OUT, "map-node-SwarmCollusion.png") });
+    const edgeId = "CausalAbstraction~WhichCircuit";
+    const pt = await page.evaluate((id) => {
+      const g = document.querySelector(`#mapsvg [data-edge="${id}"] line.vis`);
+      if (!g) return null;
+      const r = g.getBoundingClientRect(), x1 = +g.getAttribute("x1"), x2 = +g.getAttribute("x2"), y1 = +g.getAttribute("y1"), y2 = +g.getAttribute("y2");
+      const S = LI._state, vp = document.getElementById("viewport").getBoundingClientRect();
+      for (const t of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+        const x = vp.left + S.tx + S.k * (x1 + t * (x2 - x1)), y = vp.top + S.ty + S.k * (y1 + t * (y2 - y1));
+        const hit = document.elementFromPoint(x, y);
+        if (hit && hit.closest("[data-edge]") && hit.closest("[data-edge]").dataset.edge === id) return { x, y };
+      }
+      return { x: -1, y: -1, r: r.width };
+    }, edgeId);
+    if (!pt) fail("map: edge " + edgeId + " not drawn");
+    else if (pt.x < 0) fail("map: edge " + edgeId + " has no clickable point");
+    else {
+      await page.mouse.click(pt.x, pt.y); await page.waitForTimeout(250);
+      if (!(await page.evaluate((id) => LI._state.mapSel && LI._state.mapSel.id === id, edgeId))) fail("map: clicking the edge did not select it");
+      await page.screenshot({ path: path.join(OUT, "map-edge-WhichCircuit.png") });
+      const chip = await page.$("#detail a.chip");
+      if (!chip) fail("map: edge panel has no declaration link");
+      else {
+        await chip.click(); await page.waitForTimeout(500);
+        const st = await page.evaluate(() => ({ mode: LI._state.mode, root: LI._state.root && (LI._state.root.name || LI._state.root.tree.id) }));
+        if (st.mode !== "tree" || !st.root) fail("map: declaration link did not open the tree view");
+        await page.screenshot({ path: path.join(OUT, "map-to-decl.png") });
+      }
+    }
+    for (const id of ["RLForLLM~RLvsSFT", "Persuasion~SwarmCollusion"]) {
+      await page.evaluate((i) => LI.showMap({ type: "edge", id: i }), id);
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: path.join(OUT, `map-edge-${id.replace("~", "-")}.png`) });
+    }
+    await page.click("#theme"); await page.waitForTimeout(200);
+    await page.evaluate(() => LI.showMap({ type: "node", id: "RLvsSFT" }));
+    await page.screenshot({ path: path.join(OUT, "map-dark.png") });
+    await page.click("#theme");
+  }
+
   // Dark mode.
   await page.evaluate(() => LI.openTree("klchain-sequences"));
   await page.click("#theme");

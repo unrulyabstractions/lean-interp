@@ -10,7 +10,7 @@ const LI = (() => {
   const DEFLIKE = new Set(["d", "s", "c", "i", "a", "f", "k", "n", "o", "x"]);
   const S = { index: null, topics: {}, waiting: {}, nameTopic: new Map(), kindOf: new Map(),
     treeOf: new Map(), trees: {}, root: null, focus: null, sel: null, tx: 40, ty: 40, k: 1,
-    openTopics: new Set(), shown: {} };
+    openTopics: new Set(), shown: {}, mode: "tree", map: null, mapNode: {}, mapSel: null, moved: false };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -148,6 +148,7 @@ const LI = (() => {
     setRoot(root, root, push);
   }
   function setRoot(root, sel, push) {
+    leaveMap();
     S.root = root; S.focus = root; S.sel = sel;
     render(); fit(); renderList();
     if (push) writeHash();
@@ -155,7 +156,8 @@ const LI = (() => {
   function writeHash() {
     const r = S.root;
     let h = "";
-    if (r.type === "cur") h = "#t=" + encodeURIComponent(r.tree.id) + (S.sel && S.sel.type === "cur" && S.sel !== r ? "&n=" + S.sel.node.id : "");
+    if (S.mode === "map") h = "#map" + (S.mapSel ? "=" + encodeURIComponent(S.mapSel.id) : "");
+    else if (r.type === "cur") h = "#t=" + encodeURIComponent(r.tree.id) + (S.sel && S.sel.type === "cur" && S.sel !== r ? "&n=" + S.sel.node.id : "");
     else if (r.type === "decl") h = "#d=" + encodeURIComponent(r.name);
     if (location.hash !== h) history.replaceState(null, "", h || location.pathname);
   }
@@ -163,6 +165,10 @@ const LI = (() => {
     const q = new URLSearchParams(location.hash.slice(1));
     if (q.get("t") && S.trees[q.get("t")]) return openTree(q.get("t"), q.get("n"), false);
     if (q.get("d")) return openDecl(q.get("d"), false);
+    if (q.has("map") && S.map) {
+      const id = q.get("map");
+      return showMap(!id ? null : id.includes("~") ? { type: "edge", id } : { type: "node", id }, false);
+    }
     const first = S.index.trees[0];
     if (first) return openTree(first.id, null, false);
   }
@@ -218,6 +224,7 @@ const LI = (() => {
   }
   function applyTransform() { $("canvas").style.transform = `translate(${S.tx}px,${S.ty}px) scale(${S.k})`; }
   function fit() {
+    if (S.mode === "map") return fitMap();
     const vp = $("viewport").getBoundingClientRect(), b = S.bounds || { w: 1, h: 1 };
     // Keep text readable: below 0.65 the tree is clipped and the user pans instead.
     S.k = Math.max(0.65, Math.min(1.1, (vp.width - 60) / b.w, (vp.height - 70) / b.h));
@@ -359,6 +366,138 @@ const LI = (() => {
     }
   }
 
+
+  /* ---------- connection map ---------- */
+  /* Nodes are the folders of the library, edges the bridge files that relate two folders.
+   * The data and the layout come from data/map.js, written by scripts/build_map.py. */
+  function setMap(m) {
+    S.map = m;
+    for (const n of m.nodes) S.mapNode[n.id] = n;
+    let w = 0, h = 0;
+    for (const n of m.nodes) { w = Math.max(w, n.x + 3.8 * n.id.length + 10); h = Math.max(h, n.y + 30); }
+    S.mapBounds = { w: w + 10, h: h + 10 };
+  }
+  const edgeKey = (e) => e.a + "~" + e.b;
+  const edgeOf = (id) => S.map.edges.find((e) => edgeKey(e) === id);
+  const nodeR = (n) => 6 + Math.min(16, 2.4 * Math.sqrt(n.nt / 30));
+  const fileUrl = (path) => `${S.index.repo}/blob/${S.index.commit}/${path}`;
+  function showMap(sel, push = true) {
+    if (!S.map) return;
+    if (sel && sel.type === "node" && !S.mapNode[sel.id]) sel = null;
+    if (sel && sel.type === "edge" && !edgeOf(sel.id)) sel = null;
+    const entering = S.mode !== "map";
+    S.mode = "map"; S.mapSel = sel;
+    document.body.classList.add("map-mode");
+    renderMap(); renderMapDetail(); renderMapCrumbs();
+    if (entering) fitMap();
+    if (push) writeHash();
+  }
+  function leaveMap() {
+    if (S.mode !== "map") return;
+    S.mode = "tree";
+    document.body.classList.remove("map-mode");
+    renderList();
+  }
+  function readHashTree() {
+    // Back from the map to the tree that was open before, or to the first tree.
+    if (S.root) { const r = S.root; leaveMap(); setRoot(r, S.sel && pathTo(S.sel)[0] === r ? S.sel : r, true); }
+    else { leaveMap(); openTree(S.index.trees[0].id); }
+  }
+  function fitMap() {
+    const vp = $("viewport").getBoundingClientRect(), b = S.mapBounds;
+    S.k = Math.max(0.45, Math.min(1.15, (vp.width - 30) / b.w, (vp.height - 60) / b.h));
+    S.tx = (vp.width - b.w * S.k) / 2;
+    S.ty = Math.max(8, (vp.height - 40 - b.h * S.k) / 2);
+    applyTransform();
+  }
+  function renderMap() {
+    const m = S.map, sel = S.mapSel, hotN = new Set(), hotE = new Set();
+    if (sel && sel.type === "node") {
+      hotN.add(sel.id);
+      for (const e of m.edges) if (e.a === sel.id || e.b === sel.id) { hotE.add(edgeKey(e)); hotN.add(e.a); hotN.add(e.b); }
+    } else if (sel) { hotE.add(sel.id); sel.id.split("~").forEach((x) => hotN.add(x)); }
+    const svg = $("mapsvg");
+    svg.setAttribute("width", S.mapBounds.w); svg.setAttribute("height", S.mapBounds.h);
+    const E = m.edges.map((e) => {
+      const A = S.mapNode[e.a], B = S.mapNode[e.b], k = edgeKey(e), nf = e.files.length;
+      const w = nf ? Math.min(7, 1.3 + 1.2 * Math.log2(1 + nf)) : 1.3;
+      const c = "me " + (nf ? "bridge" : e.kind === "analogy" ? "analogy" : "doc") + (hotE.has(k) ? " hot" : sel ? " dim" : "") + (sel && sel.id === k ? " sel" : "");
+      const tip = `${e.a} and ${e.b}: ` + (nf ? `${nf} bridge file${nf > 1 ? "s" : ""}` : "documented link, no bridge file");
+      const xy = `x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"`;
+      return `<g class="${c}" data-edge="${esc(k)}"><title>${esc(tip)}</title><line class="hit" ${xy}/><line class="vis" ${xy} style="stroke-width:${w.toFixed(2)}px"/></g>`;
+    });
+    const N = m.nodes.map((n) => {
+      const r = nodeR(n);
+      const c = "mn" + (n.trees.length ? " cur" : "") + (n.id === "Common" ? " common" : "") + (hotN.has(n.id) ? " hot" : sel ? " dim" : "") + (sel && sel.type === "node" && sel.id === n.id ? " sel" : "");
+      const tip = `${n.id}${n.title ? ": " + n.title : ""} (${n.nt} theorems)`;
+      return `<g class="${c}" data-node="${esc(n.id)}" transform="translate(${n.x},${n.y})"><title>${esc(tip)}</title><circle r="${r.toFixed(1)}"/><text y="${(r + 14).toFixed(1)}">${esc(n.id)}</text></g>`;
+    });
+    // Selected edges and nodes are drawn last so they sit on top.
+    const hot = (s) => / hot/.test(s);
+    svg.innerHTML = E.filter((s) => !hot(s)).join("") + E.filter(hot).join("") + N.filter((s) => !hot(s)).join("") + N.filter(hot).join("");
+  }
+  function renderMapCrumbs() {
+    const c = $("crumbs");
+    c.innerHTML = "";
+    const a = document.createElement("a");
+    a.textContent = "Connection map"; a.className = S.mapSel ? "" : "cur";
+    a.onclick = () => showMap(null);
+    c.appendChild(a);
+    if (S.mapSel) {
+      c.insertAdjacentHTML("beforeend", '<span class="sep">›</span>');
+      const b = document.createElement("a");
+      b.className = "cur"; b.textContent = S.mapSel.id.replace("~", " and ");
+      c.appendChild(b);
+    }
+  }
+  function nameChip(short, full) {
+    if (!full) return `<code title="not resolved to a declaration">${esc(short)}</code>`;
+    return `<a class="chip" data-open="${esc(full)}" title="${esc(full)}">${esc(short)}</a>`;
+  }
+  function declLinks(names) {
+    return `<div class="deplist one">` + names.map((n) => `<a data-open="${esc(n)}" title="${esc(n)}"><span class="k ${kindOf(n)}">${kindOf(n).toUpperCase()}</span> ${esc(shortName(n))}</a>`).join("") + "</div>";
+  }
+  function fileCard(fid) {
+    const f = S.map.files[fid];
+    let h = `<div class="card"><div class="nm">${esc(fid)}.lean</div><div class="links"><a href="${esc(fileUrl(f.path))}" target="_blank" rel="noopener">${esc(f.path)} on GitHub</a>` +
+      `<span class="meta">${f.nthm} theorems; connects ${f.folders.map(esc).join(", ")}</span></div>`;
+    if (f.rows.length) {
+      h += `<ul class="rows">` + f.rows.map((r) => `<li><div>${inline(r.s)}</div><div class="rn">${r.n.map(([s, full]) => nameChip(s, full)).join(" ")}${r.st ? ` <span class="st">${inline(r.st)}</span>` : ""}</div></li>`).join("") + "</ul>";
+    } else if (f.thms.length) {
+      h += `<div class="meta">No row in Bridges/STATUS.md. Theorems of the file${f.nthm > f.thms.length ? `, first ${f.thms.length} of ${f.nthm}` : ""}:</div>` + declLinks(f.thms);
+    }
+    return h + "</div>";
+  }
+  function renderMapDetail() {
+    const el = $("detail"), m = S.map, sel = S.mapSel;
+    let h = "";
+    const deg = (id) => m.edges.filter((e) => e.files.length && (e.a === id || e.b === id)).length;
+    if (!sel) {
+      const nf = Object.keys(m.files).length, nb = m.edges.filter((e) => e.files.length).length;
+      h += `<h1>Connection map</h1><div class="meta">${m.nodes.length} formalizations, ${nb} bridged pairs, ${nf} bridge files</div>`;
+      h += `<div class="idea">Each node is a formalization, one folder of the library. Each edge is a bridge: Lean files that relate the definitions of two folders.</div>`;
+      h += `<p>We read the folders of a bridge file from the constants its theorems use. A dashed edge is a link drawn in <code>docs/CONNECTIONS.md</code> with no bridge file behind it. Click a node for its trees and main declarations. Click an edge for the main theorems of its bridge files.</p>`;
+      const top = m.nodes.slice().sort((a, b) => deg(b.id) - deg(a.id) || a.id.localeCompare(b.id));
+      h += `<h2>Formalizations by number of bridges</h2><div class="deplist">` + top.map((n) => `<a data-map-node="${esc(n.id)}">${esc(n.id)} <span class="meta">${deg(n.id)}</span></a>`).join("") + "</div>";
+    } else if (sel.type === "node") {
+      const n = S.mapNode[sel.id];
+      h += `<h1>${esc(n.id)}</h1><div class="meta">${n.title ? esc(n.title) + " · " : ""}${n.n} declarations, ${n.nt} theorems</div>`;
+      if (n.status) h += `<div class="links"><a href="${esc(fileUrl(n.status))}" target="_blank" rel="noopener">${esc(n.status)} on GitHub</a></div>`;
+      if (n.trees.length) h += `<h2>Curated trees (${n.trees.length})</h2>` + n.trees.map((t) => S.trees[t] ? `<div class="item" data-tree="${esc(t)}"><span class="star">★</span><span class="nm">${inline(S.trees[t].title)}</span></div>` : "").join("");
+      const nb = m.edges.filter((e) => e.a === n.id || e.b === n.id).sort((a, b) => b.files.length - a.files.length);
+      if (nb.length) h += `<h2>Bridges (${nb.length})</h2><div class="deplist">` + nb.map((e) => `<a data-map-edge="${esc(edgeKey(e))}">${esc(e.a === n.id ? e.b : e.a)} <span class="meta">${e.files.length ? e.files.length + (e.files.length > 1 ? " files" : " file") : "documented"}</span></a>`).join("") + "</div>";
+      if ((n.solo || []).length) h += `<h2>Bridge files inside this folder (${n.solo.length})</h2><div class="deplist">` + n.solo.map((f) => `<a href="${esc(fileUrl(m.files[f].path))}" target="_blank" rel="noopener">${esc(f)}</a>`).join("") + "</div>";
+      if (n.top.length) h += `<h2>Main declarations, from STATUS.md (${n.top.length}${n.ntop > n.top.length ? " of " + n.ntop : ""})</h2>` + declLinks(n.top);
+    } else {
+      const e = edgeOf(sel.id);
+      h += `<h1>${esc(e.a)} and ${esc(e.b)}</h1><div class="meta">${e.files.length ? e.files.length + " bridge file" + (e.files.length > 1 ? "s" : "") : "documented link, no bridge file"} · <a data-map-node="${esc(e.a)}">${esc(e.a)}</a> · <a data-map-node="${esc(e.b)}">${esc(e.b)}</a></div>`;
+      if (e.doc.length) h += `<div class="meta">In docs/CONNECTIONS.md: ${e.doc.map(esc).join("; ")}</div>`;
+      h += e.files.map(fileCard).join("");
+    }
+    el.innerHTML = h;
+    el.scrollTop = 0;
+  }
+
   /* ---------- left list ---------- */
   function item(html, cls2, onclick, active) {
     const d = document.createElement("div");
@@ -384,6 +523,10 @@ const LI = (() => {
       list.insertAdjacentHTML("beforeend", `<div class="sec">${hits.length} declarations${hits.length > 300 ? ", first 300" : ""}</div>`);
       hits.slice(0, 300).forEach(([n, k, t]) => list.appendChild(declItem(n, k, S.index.topics[t].id)));
       return;
+    }
+    if (S.map) {
+      list.insertAdjacentHTML("beforeend", '<div class="sec">Overview</div>');
+      list.appendChild(item(`<span class="star">&#9672;</span><span class="nm">Connection map</span><span class="tag">${S.map.nodes.length} folders</span>`, "", () => showMap(null)));
     }
     list.insertAdjacentHTML("beforeend", '<div class="sec">Curated trees</div>');
     S.index.trees.forEach((t) => list.appendChild(treeItem(t)));
@@ -414,8 +557,8 @@ const LI = (() => {
     if (!S.index) { document.body.innerHTML = "<p style='padding:20px'>data/index.js did not load. Run ui/scripts/build_site.py.</p>"; return; }
     const vp = $("viewport");
     let drag = null;
-    vp.addEventListener("mousedown", (e) => { drag = { x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty }; vp.classList.add("drag"); });
-    window.addEventListener("mousemove", (e) => { if (!drag) return; S.tx = drag.tx + e.clientX - drag.x; S.ty = drag.ty + e.clientY - drag.y; applyTransform(); });
+    vp.addEventListener("mousedown", (e) => { S.moved = false; drag = { x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty }; vp.classList.add("drag"); });
+    window.addEventListener("mousemove", (e) => { if (!drag) return; if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) S.moved = true; S.tx = drag.tx + e.clientX - drag.x; S.ty = drag.ty + e.clientY - drag.y; applyTransform(); });
     window.addEventListener("mouseup", () => { drag = null; vp.classList.remove("drag"); });
     vp.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -431,7 +574,16 @@ const LI = (() => {
     $("zoom-in").onclick = () => zoom(1.25);
     $("zoom-out").onclick = () => zoom(0.8);
     $("fit").onclick = fit;
+    $("map-btn").onclick = () => (S.mode === "map" ? readHashTree() : showMap(null));
+    if (!S.map) $("map-btn").style.display = "none";
+    $("mapsvg").addEventListener("click", (e) => {
+      if (S.moved) return;
+      const n = e.target.closest("[data-node]"), ed = e.target.closest("[data-edge]");
+      if (n) showMap({ type: "node", id: n.dataset.node });
+      else if (ed) showMap({ type: "edge", id: ed.dataset.edge });
+    });
     $("expand-all").onclick = async () => {
+      if (S.mode === "map") return;
       const stack = [S.focus];
       while (stack.length) { const v = stack.pop(); if (v.type === "cur" && v.node.children && v.node.children.length) { await ensureKids(v); v.expanded = true; stack.push(...v.kids); } }
       render(); fit();
@@ -444,7 +596,11 @@ const LI = (() => {
     $("search").addEventListener("input", renderList);
     document.addEventListener("click", (e) => {
       const a = e.target.closest("[data-open]");
-      if (a) { e.preventDefault(); openDecl(a.dataset.open); }
+      if (a) { e.preventDefault(); openDecl(a.dataset.open); return; }
+      const mn = e.target.closest("[data-map-node]"), me = e.target.closest("[data-map-edge]"), tr = e.target.closest("[data-tree]");
+      if (mn) showMap({ type: "node", id: mn.dataset.mapNode });
+      else if (me) showMap({ type: "edge", id: me.dataset.mapEdge });
+      else if (tr) openTree(tr.dataset.tree);
     });
     window.addEventListener("resize", applyTransform);
     window.addEventListener("hashchange", readHash);
@@ -452,5 +608,5 @@ const LI = (() => {
     readHash();
   }
 
-  return { setIndex, addTopic, start, _state: S, openTree, openDecl };
+  return { setIndex, addTopic, setMap, start, _state: S, openTree, openDecl, showMap };
 })();
