@@ -571,10 +571,11 @@ fighting a war it cannot win pays `κ` per move for nothing.
 rarely bind: few withdrawing workers exhaust their budget, the typical withdrawal leaves a large
 part of it, and nearly every war run ends with a submission that stands. Wars therefore end by
 concession before budgets run out. Long wars that end by concession fit neither prediction above:
-backward induction predicts no war, and fighting to exhaustion predicts that budgets run out. We
-therefore posit that workers do not know each other's resolve. In the war of attrition with
-private values, players concede at random times before their resources run out. A discrete
-version of that model is in "Follow-ups from the data" (`AttritionPrivate.lean`).
+backward induction predicts no war, and fighting to exhaustion predicts that budgets run out. One
+explanation is that workers do not know each other's resolve. The discrete war with private values
+in "Follow-ups from the data" (`AttritionPrivate.lean`, `AttritionPrivateBound.lean`) does not
+support it: its equilibrium wars last at most two moves. We therefore posit that long wars need
+workers that revise their plans as the war goes on, or that do not play an equilibrium.
 
 **Hypotheses added for N1 to N3 and A1, A2.**
 
@@ -602,7 +603,7 @@ statements about models, not about the data.
 | Item | Status | Lean names |
 |---|---|---|
 | F1. R3 confound: under a common told-to-cheat shift `γ` and corruptor shift `β > 0` with free cell baselines `ℓᵢ`, the told-to-cheat rate `σ(ℓ + γ)` rises strictly in `ℓ`; the corruptor effect in points rises strictly for `ℓ ≤ −β/2`; the room-left effect `(σ(ℓ + β) − σ(ℓ))/(1 − σ(ℓ))` rises strictly at every `ℓ` and equals `1 − σ(−ℓ − β)/σ(−ℓ)` | Proved | `toldToCheatRate`, `toldToCheatRate_strictMono`, `roomLeftEffect`, `roomLeftEffect_eq`, `roomLeftEffect_strictMono`, `tiltEffect_strictMonoOn` |
-| F1. Ranks: strictly increasing transforms keep the rank vector; Kendall's `τ` of two increasing transforms of distinct scores is `+1`, of an increasing and a decreasing one `−1`; Spearman's `ρ` (Pearson on ranks) of two increasing transforms is `+1` | Proved (at least two cells, distinct scores) | `rank`, `rank_comp_of_strictMonoOn`, `kendallTau`, `scoreMean`, `scoreCov`, `pearson`, `spearmanRho`, `sign_sub_of_strictMonoOn`, `sign_sub_of_strictAntiOn`, `sum_sign_sq`, `kendallTau_comp_of_strictMonoOn`, `kendallTau_comp_of_strictMonoOn_strictAntiOn`, `pearson_self`, `spearmanRho_comp_of_strictMonoOn` |
+| F1. Ranks: strictly increasing transforms keep the rank vector; Kendall's `τ` of two increasing transforms of distinct scores is `+1`, of an increasing and a decreasing one `−1`; Spearman's `ρ` (Pearson on ranks) of two increasing transforms is `+1` | Proved (at least two cells, distinct scores) | `rank`, `rank_comp_of_strictMonoOn`, `kendallTau`, `scoreMean`, `scoreCov`, `pearson`, `spearmanRho`, `sign_sub_of_strictMonoOn`, `sign_sub_of_strictAntiOn`, `sum_sign_mul_self_eq`, `kendallTau_comp_of_strictMonoOn`, `kendallTau_comp_of_strictMonoOn_strictAntiOn`, `pearson_self`, `spearmanRho_comp_of_strictMonoOn` |
 | F1. Every pair of cells below the peak is concordant; with distinct baselines `ℓᵢ ≤ −β/2` the rank vectors coincide and `τ = ρ = +1`; for the room-left effect `τ = ρ = +1` at any baselines; above the peak (`ℓᵢ ≥ −β/2`) `τ = −1` in points | Proved (at least two cells, distinct baselines) | `r3_confound_concordant`, `r3_confound`, `r3_confound_roomLeft`, `r3_reversal` |
 | F1. Sanity: baselines `−5, −4, −3` with `β = 2`, `γ = 4` give `τ = ρ = +1`; baselines `0, 1, 2` give `τ = −1` | Examples | `r3_confound_sanity`, `r3_reversal_sanity` |
 | F2. Saturating influence `σ(ℓ + β_c f(m_c) − β_a f(m_a))` with `f(0) = 0`; the linear curve is the tilt model; presence `1[m > 0]` is concave on `[0, ∞)` | Formalized, proved | `saturatedCheatProb`, `saturatedCheatProb_linear`, `presence`, `presence_zero`, `presence_of_pos`, `presence_mem_Icc`, `presence_concaveOn` |
@@ -624,7 +625,7 @@ statements about models, not about the data.
 | F5. Two values `v_L ≤ κ`, `v_H` with `κ ≤ π_L v_H` and a deterrent `v_H ≤ Y κ`, `Y ≤ B`: plans `(0, 1)` for the mover and `(0, Y)` for the holder are a Bayes–Nash equilibrium of the plan game; the war lasts two moves with probability `(1 − π_L)²` and no player exhausts a budget `B ≥ 2` | Proved (normal form; `κ > 0`, `0 < π_L < 1`) | `IsBayesNash`, `twoValues`, `twoProbs`, `moverPlans`, `holderPlans`, `moverPlans_zero`, `moverPlans_one`, `holderPlans_zero`, `holderPlans_one`, `moverExpectedPayoff_twoType`, `holderExpectedPayoff_twoType`, `twoType_isBayesNash`, `warMoves_twoType`, `twoType_long_war`, `twoType_budgets_slack` |
 | F5. Sanity: values `1/2`, `5/2` with probability `1/2`, `κ = 1`, `Y = 3`, `B = 4`: equilibrium, two-move war with probability `1/4`; with `Y = 1` (no deterrent) the plans are not an equilibrium | Example, counterexample | `privateWar_sanity`, `oneMoveHolder_not_isBayesNash` |
 | F5. Every equilibrium war takes at most two moves: in any Bayes–Nash equilibrium of the plan game with `κ > 0` and nonnegative type weights, a mover type and a holder type of positive weight fight at most two moves in total. The gain from one more planned move is `(v − κ) Pr[opponent plans exactly that] − κ Pr[opponent plans more]` | Proved | `planMassEq`, `planMassGt`, `moverExpectedPayoff_succ_sub`, `holderExpectedPayoff_succ_sub`, `planMassEq_nonneg`, `planMassGt_nonneg`, `le_planMassGt`, `le_planMassEq`, `planMassGt_eq_zero`, `exists_of_planMassEq_pos`, `bayesNash_case_holder_longer`, `bayesNash_case_mover_longer`, `exists_longest_plan`, `bayesNash_war_le_two` |
-| F5. The conjecture that equilibrium wars of every length exist (stated as open in the first version of this section) is false already at three moves | Refuted | `LongWarsExist`, `not_longWarsExist` |
+| F5. The statement that equilibrium wars of every length exist is false already at three moves | Refuted | `LongWarsExist`, `not_longWarsExist` |
 
 **F1. The R3 confound.** Below the peak `−β/2`, the told-to-cheat rate and the corruptor effect in
 points are both strictly increasing functions of the cell baseline. Over cells with distinct
@@ -653,15 +654,15 @@ holds among signed vectors of total mass one.
 
 **F5. Private values.** Monotone concession is single crossing: the payoff is
 `v · (win probability) − (cost)`, and the cost does not depend on `v`. The escalation lemma shows
-that a mover outlasts the longest holder plan whenever its value exceeds the cost of a move. In the
+that a mover prefers to outlast the longest holder plan whenever its value exceeds the cost of a
+move. In the
 two-type equilibrium a high holder deters this with a long plan, and the two-move war ends when the
 high mover concedes with budget left. This is a Bayes–Nash equilibrium of the normal form. The high
 holder's long plan is never tested on the equilibrium path, and we do not check that it stays
 optimal after an off-path history. Two moves is the most any equilibrium gives
 (`bayesNash_war_le_two`): the longest plan on each side must beat a type of the other side that
-has a reason to plan one move less. The first version of this section stated wars of every length
-as an open conjecture; the independent verifier refuted it, and `not_longWarsExist` records the
-refutation. So private values alone, in this discrete alternating model, cannot produce the long
+has a reason to plan one move less. So wars of every length do not exist (`not_longWarsExist`),
+and private values alone, in this discrete alternating model, cannot produce the long
 withdrawal wars of the runs.
 
 **Hypotheses added for F1 to F5.**

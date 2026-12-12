@@ -198,9 +198,8 @@ theorem moverWinProb_mono {p : ι → ℝ} (hp : ∀ j, 0 ≤ p j) (plan : ι �
     split_ifs <;> norm_num
 
 /-- **A higher value concedes earlier only without changing its win probability.** Under the
-hypotheses
-of `mover_monotone_concession`, if the higher value's plan `x'` is shorter than `x`, both
-plans win with the same probability. -/
+hypotheses of `mover_monotone_concession`, if the higher value's plan `x'` is shorter than `x`,
+both plans win with the same probability. -/
 theorem mover_shorter_plan_same_winProb (κ : ℝ) {p : ι → ℝ} (hp : ∀ j, 0 ≤ p j)
     (plan : ι → ℕ) {v v' : ℝ} (hv : v < v') {x x' : ℕ}
     (hx : moverExpectedPayoff κ v p plan x' ≤ moverExpectedPayoff κ v p plan x)

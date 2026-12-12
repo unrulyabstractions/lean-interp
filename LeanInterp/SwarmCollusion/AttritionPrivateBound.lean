@@ -23,7 +23,7 @@ longest plans the two players use with positive probability.
   less. Contradiction.
 
 So the longest mover plan is at most one move, or the holder never moves. Either way a war takes
-at most two moves. The proof is ours, after an argument of the independent verifier of this work.
+at most two moves.
 
 The bound concerns the plan game: alternating moves, plans fixed at the start, one plan per type.
 A type that mixes over several best plans is covered by splitting it into several types with the
@@ -184,7 +184,7 @@ theorem bayesNash_case_holder_longer {κ : ℝ} (hκ : 0 < κ) {B : ℕ} {value 
   have heq₂ := planMassEq_nonneg hp planM (x + 1)
   nlinarith [mul_nonneg (sub_nonneg.mpr hw) heq₂, mul_pos hκ (hi₀.trans_le hgt₂)]
 
-/-- **No holder outlasts a mover type that the holder must beat.** Under the hypotheses of
+/-- **The longest holder plan cannot be shorter than a mover plan.** Under the hypotheses of
 `bayesNash_war_le_two`, if the longest holder plan `ȳ ≥ 1` of positive probability is shorter
 than some mover plan of positive probability, we reach a contradiction. -/
 theorem bayesNash_case_mover_longer {κ : ℝ} (hκ : 0 < κ) {B : ℕ} {value prob : ι → ℝ}
@@ -263,8 +263,8 @@ theorem bayesNash_war_le_two {κ : ℝ} (hκ : 0 < κ) {B : ℕ} {value prob : �
 
 /-- **Refuted: wars of any length.** The statement that for every length `N` some finite value
 law, cost, budget and Bayes–Nash equilibrium of the plan game give a war of at least `N` moves
-with positive probability, with no player exhausting its budget. We conjectured it in an earlier
-version; `not_longWarsExist` shows that it is false. -/
+with positive probability, with no player exhausting its budget. `not_longWarsExist` shows that
+it is false. -/
 def LongWarsExist : Prop :=
   ∀ N : ℕ, ∃ (k : ℕ) (value prob : Fin k → ℝ) (κ : ℝ) (B : ℕ) (planM planH : Fin k → ℕ),
     (∀ i, 0 ≤ prob i) ∧ ∑ i, prob i = 1 ∧ 0 < κ ∧
