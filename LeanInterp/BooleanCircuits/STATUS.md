@@ -116,7 +116,8 @@ All names below are in the namespace `BooleanCircuits`.
 
 ## Open
 
-Nothing stated in this folder is open.
+Nothing stated in the two-bit part of this folder is open. For parity, see the open items at the
+end of this file.
 
 ## Exact results for the toy architecture `2 → 3 → 3 → 1`
 
@@ -157,3 +158,46 @@ witness is checked in Lean by computation over the integers (`decide +kernel`, n
 9. **"Unique perfect pattern" is the toy study's notion.** It counts the 48 patterns and leaves
    out the full mask. A network with a unique perfect pattern is never node identifiable in the
    sense of `TwoLayerNet.NodeIdentifiable` (`TwoLayerNet.UniquePerfectPattern.not_nodeIdentifiable`).
+
+## Parity of n bits (generalizing XOR)
+
+Networks on `n` bits are `CubeNet n w` (`ParityBasic.lean`), with the same toy-study semantics as
+`OneLayerNet`. A `OneLayerNet w` is literally a `CubeNet 2 w` (`OneLayerNet.toCubeNet`,
+`OneLayerNet.perfect_toCubeNet_iff`, `OneLayerNet.nodeIdentifiable_toCubeNet_iff`,
+`OneLayerNet.edgePerfect_toCubeNet_iff`), and `parityGate_two : parityGate 2 = xorGate`.
+
+| Target | Lean name | File | Status |
+|---|---|---|---|
+| P1. Two neurons are necessary for parity of `n ≥ 2` bits, every monotone `σ`, every mask | `CubeNet.two_le_card_of_perfect`, `two_mem_lowerBounds_cubeWidths` | `ParityBasic.lean`, `ParityWidth.lean` | proved, by restriction to XOR (`CubeNet.perfect_firstTwo`) |
+| P1. The bound "`n` neurons" is false for monotone `σ`: two floor neurons suffice for every `n` | `floorNet`, `floorNet_perfect`, `isLeast_cubeWidths_floorAct` | `ParityWidth.lean` | proved (correction to the target): least width `2` for every `n ≥ 2` |
+| P1. Heaviside, upper bound `n` | `stairNet`, `stairNet_perfect` | `ParityWidth.lean` | proved |
+| P1. Heaviside, lower bound `n` for sign-consistent neurons (chain argument) | `CubeNet.le_card_of_perfect_heaviside` | `ParityChain.lean` | proved, with the added hypothesis that every kept neuron's input weights share one sign |
+| P1. Heaviside, lower bound `3` for three bits, all weights | `CubeNet.three_le_card_of_perfect_heaviside`, `heaviside_parity_isLeast_three` | `ParityThree.lean` | proved |
+| P1. Heaviside, lower bound `n` for all weights | `HeavisideParityWidth` | `ParityChain.lean` | open (known for `n ≤ 4`: Fung and Li, Neural Computation 2001; Lean has `n = 2` and `n = 3`) |
+| P1. ReLU, upper bound `n` | `reluStairNet`, `reluStairNet_perfect` | `ParityWidth.lean` | proved |
+| P1. ReLU, upper bound `n - 1` for `n ≥ 4`: the bound "`n`" is false for the ReLU | `reluShortNet`, `reluShortNet_perfect`, `reluShortNet_four` | `ParityWidth.lean` | proved (correction to the target) |
+| P1. ReLU, exact least width | `ReluParityWidth` | `ParityChain.lean` | open conjecture (`n` for `n ≤ 3`, `n - 1` for `n ≥ 4`); Lean has `2 ≤` least width, and `n = 2` |
+| P2. Least width forces node identifiability, any `σ`, any gate on `n` bits | `CubeNet.nodeIdentifiable_of_isLeast`, `CubeNet.nodeIdentifiable_of_le_card`, `CubeNet.perfect_subnet` | `ParityBasic.lean` | proved; generalizes `OneLayerNet.nodeIdentifiable_of_width_eq` |
+| P2. Instances: width 2 with monotone `σ`; width `n` sign-consistent Heaviside | `CubeNet.nodeIdentifiable_of_width_two`, `floorNet_three_nodeIdentifiable`, `CubeNet.nodeIdentifiable_of_signConsistent`, `stairNet_nodeIdentifiable` | `ParityWidth.lean`, `ParityChain.lean` | proved |
+| P2. Is every minimal-width perfect parity net edge identifiable? | `edgeNet`, `edgeNet_nodeIdentifiable`, `edgeNet_not_edgeIdentifiable` | `ParityEdge.lean` | no: a Heaviside net on three bits of least width `3`, all weights nonzero, with two perfect edge masks (the cut changes neuron `2` at input `110`) |
+| P3. Width `n + 1`, not node identifiable, non-degenerate | `stairPlusNet`, `stairPlusNet_not_nodeIdentifiable`, `stairPlusNet_nondegenerate` | `ParityEdge.lean` | proved: staircase plus `(1/4) H(2x₀ + x₁ + ⋯ + xₙ₋₁ - 3/2)`; every neuron sign consistent, new neuron reads every input |
+| Sanity, `n = 2` | `parityGate_two_isLeast`, `cubeWidths_two`, `OneLayerNet.nodeIdentifiable_xor_of_width_two` | `ParityWidth.lean` | proved: recovers `isLeast_perfectWidths_relu/heaviside` for XOR and `nodeIdentifiable_of_xorLike_width_two` |
+| Sanity, `n = 3` | `stairNet_nodeIdentifiable`, `floorNet_three_nodeIdentifiable`, `heaviside_parity_isLeast_three`, `edgeNet_perfect`, `stairPlusNet_three` | several | proved |
+
+### Findings (parity)
+
+10. **The lower bound "`n` neurons" depends on the activation.** For a general monotone activation
+   the least width is `2` for every `n ≥ 2`: the floor network `⌊t/2 + 1/2⌋ - ⌊t/2 + 1/4⌋ - 1/2`
+   with `t = |x|` computes parity. For the ReLU, `n - 1` neurons suffice from `n = 4` on. For the
+   Heaviside step the chain argument gives `n` only when every neuron reads with one sign. Without
+   that hypothesis the bound is open beyond `n = 4` (beyond `n = 3` in Lean).
+11. **Least width forces node identifiability but not edge identifiability.** The first holds for
+   every activation and gate (`CubeNet.nodeIdentifiable_of_isLeast`). The second fails already for
+   parity of three bits with Heaviside neurons (`edgeNet_not_edgeIdentifiable`). A finite search
+   over sign-consistent Heaviside networks on three bits of width `3` found no such example; that
+   search is not in Lean.
+
+### Open (parity)
+
+* `HeavisideParityWidth`: `n` Heaviside neurons are necessary for parity of `n` bits.
+* `ReluParityWidth`: the least ReLU width is `n` for `n ≤ 3` and `n - 1` for `n ≥ 4`.
