@@ -158,6 +158,19 @@ are not formalized. These rows concern sentences of the text.
 | Same, Section 4.1 (also Nature) | "At least one absorbing state, and therefore with probability 1" absorption is a gap: a chain with an absorbing state can avoid it for ever. Appendix A.1 assumes every state reaches one. The conclusion holds for the paper's chain. | `swapChain_never_absorbed`, `discrete_model_collapse` | [STATUS](../LeanInterp/ModelCollapse/STATUS.md#findings) |
 | Same, end of Section 4; Nature, after Theorem 3.1 | `E[W₂²] → ∞` holds, but the reading "diverge arbitrarily far" does not follow. A fit-and-sample chain meeting the assumptions of Section 4.3 (two-point laws, `M = 2`) has `E[√R] ≤ (3 + √2/2) σ₀` at every generation, and `W₂ ≤ √R` by an explicit coupling (`twoPointCouplingCost_eq`; the infimum over couplings is not formalized), and freezes at a delta function with probability tending to `1`. The chain does not fit Gaussians, so it is not a counterexample to Theorem 3.1 itself. | `twoPoint_distance_bounded_risk_unbounded`, `twoPoint_notCollapsed` | [STATUS](../LeanInterp/ModelCollapse/STATUS.md#findings) |
 
+## Boolean circuits
+
+These rows concern hand derivations for the question of the LessWrong sequence "Which Circuit is
+it?": exact identifiability conditions for subcircuits of the smallest Boolean MLPs. The setting
+follows the sequence's toy study.
+
+| Source | Finding | Lean name | Details |
+|---|---|---|---|
+| Hand derivation, orthant criterion | The masked logit vector of a perfect mask lies in a half-open orthant. The open orthant is too small. The toy study thresholds at `y > 0`, so a logit `0` reads as `0`. `relu(x₀ - x₁) + relu(x₁ - x₀)` computes XOR with logit `0` on `(0, 0)`. | `OneLayerNet.perfect_iff_inOrthant`, `zeroLogitNet_not_inOpenOrthant` | [STATUS](../LeanInterp/BooleanCircuits/STATUS.md#findings) |
+| Hand derivation, identifiable width-three XOR net | The example mixes a step neuron with two ReLU neurons. On bits `relu(xⱼ) = H(xⱼ - 1/2)`, so an all-Heaviside net has the same logits and is node identifiable. An all-ReLU example also exists. | `stepNet_nodeIdentifiable`, `signNet_nodeIdentifiable` | [STATUS](../LeanInterp/BooleanCircuits/STATUS.md#findings) |
+| Hand derivation, single-deletion test | Without sign coherence the test fails only from width four. At width three it is exact for XOR, since a double deletion leaves one neuron. | `OneLayerNet.nodeIdentifiable_iff_single_deletion_of_width_three`, `cancelNet_not_nodeIdentifiable` | [STATUS](../LeanInterp/BooleanCircuits/STATUS.md#findings) |
+| Upward-closed criteria (a) to (c) | All three hold for any upward-closed perfectness predicate. Criterion (c) does not need the full mask to be perfect. Without upward closure all three fail. | `noProperPerfect_iff`, `existsUnique_properPerfect_iff`, `existsUnique_minimalPerfect_iff`, `cancelNet_criteria_fail` | [STATUS](../LeanInterp/BooleanCircuits/STATUS.md#findings) |
+
 ## Positive results
 
 | Paper | Result | Lean name | Prior work |

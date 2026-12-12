@@ -1,0 +1,465 @@
+% Chapter: boolean-circuits. Exact identifiability conditions for subcircuits of the smallest
+% Boolean MLPs, after the LessWrong sequence "Which Circuit is it?" (LeanInterp/BooleanCircuits/).
+\chapter{Identifiability of subcircuits in Boolean MLPs}\label{ch:boolean-circuits}
+
+\providecommand{\relu}{\operatorname{relu}}          % max(z, 0)
+\newcommand{\outbit}{\operatorname{bit}}             % output bit of a logit: 1 above 0
+\newcommand{\XOR}{\mathrm{XOR}}
+\newcommand{\XNOR}{\mathrm{XNOR}}
+\newcommand{\Hv}{H}                                  % the Heaviside step
+
+The LessWrong sequence ``Which Circuit is it?'' asks when a small network has a unique subcircuit that explains its behavior.
+We answer this question exactly for the smallest Boolean networks.
+The networks read two bits and output one bit.
+A subcircuit keeps some hidden neurons and drops the rest.
+The question is hard because a subcircuit is judged only by its four outputs, and many subsets of neurons can give the same four outputs.
+We first reduce perfection to a sign condition on four numbers.
+We then find the smallest network for each of the sixteen gates, and we show that a perfect network of this size always has a unique perfect subcircuit.
+For XOR we find which neurons every perfect subcircuit must keep.
+We give exact identifiability tests at width three, under sign coherence and under any upward-closed notion of perfection.
+For two hidden layers we find which subcircuit shapes can compute XOR, and we map this onto the enumeration of the sequence's toy study.
+The Lean names live in the namespace \leanname{BooleanCircuits}.
+
+\section{Networks, masks and the orthant criterion}\label{sec:bc-setting}
+\leanfile{BooleanCircuits/Basic.lean}
+
+An \textbf{input} is a pair of bits $x=(x_0,x_1)$.
+A \textbf{gate} is a map from inputs to bits.
+There are sixteen gates.
+A gate is \textbf{XOR-like} when it is $\XOR$ or $\XNOR$.
+
+\begin{definition}[Network with one hidden layer]
+A \textbf{network} of width $w$ has weights $a_{ij}$ and biases $b_i$ for its hidden neurons $i<w$, output weights $w_i$ and an output bias $c$.
+For an activation $\sigma:\R\to\R$, the \textbf{contribution} of neuron $i$ is $v_i(x)=w_i\,\sigma(a_{i0}x_0+a_{i1}x_1+b_i)$.
+For a set $M$ of hidden neurons, the \textbf{masked logit} is
+\[
+L_M(x)=c+\sum_{i\in M}v_i(x).
+\]
+\lean{BooleanCircuits.OneLayerNet}
+\lean{BooleanCircuits.OneLayerNet.logit}
+\end{definition}
+
+A \textbf{node mask} $M$ keeps the neurons in $M$.
+Removing a neuron removes its edges and keeps every other bias, as the toy study's subcircuit code does.
+The \textbf{output bit} of a logit $z$ is $\outbit(z)=\ind{z>0}$.
+This is the toy study's threshold, and a logit equal to $0$ gives the bit $0$.
+
+\begin{definition}[Perfect mask, identifiability]
+A mask $M$ is \textbf{perfect} for a gate $g$ when $\outbit(L_M(x))=g(x)$ on all four inputs.
+The network is \textbf{node identifiable} for $g$ when exactly one node mask is perfect.
+A mask is \textbf{minimal perfect} when it is perfect and no strictly smaller mask is.
+The weaker notion asks for exactly one minimal perfect mask.
+\lean{BooleanCircuits.OneLayerNet.Perfect}
+\lean{BooleanCircuits.OneLayerNet.NodeIdentifiable}
+\lean{BooleanCircuits.OneLayerNet.MinimalPerfect}
+\lean{BooleanCircuits.OneLayerNet.UniqueMinimalPerfect}
+\end{definition}
+
+The \textbf{orthant} of $g$ is the set of vectors $u\in\R^4$, indexed by the four inputs, with $u(x)>0$ where $g(x)=1$ and $u(x)\le 0$ where $g(x)=0$.
+It is half open.
+
+\begin{theorem}[Orthant criterion]
+A node mask $M$ is perfect for $g$ exactly when the vector $c\mathbf{1}+\sum_{i\in M}v_i$ lies in the orthant of $g$.
+\lean{BooleanCircuits.OneLayerNet.perfect_iff_inOrthant}
+\end{theorem}
+
+So the perfect masks are the subsets of contribution vectors whose sum, shifted by the bias, lands in one fixed orthant of $\R^4$.
+The open orthant is too small.
+
+\begin{counterexample}
+The ReLU network $\relu(x_0-x_1)+\relu(x_1-x_0)$ with output bias $0$ computes XOR.
+Its logit on $(0,0)$ is $0$, so its logit vector is not in the open orthant of XOR.
+\lean{BooleanCircuits.zeroLogitNet_perfect}
+\lean{BooleanCircuits.zeroLogitNet_not_inOpenOrthant}
+\end{counterexample}
+
+\Cref{tab:bc-nets} lists every example network of this chapter.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Network & Hidden neurons & Output weights & Output bias \\
+\midrule
+\leanname{zeroLogitNet} & $\relu(x_0-x_1)$, $\relu(x_1-x_0)$ & $1,1$ & $0$ \\
+\leanname{xorReluNet} & $\relu(x_0+x_1)$, $\relu(x_0+x_1-1)$ & $1,-2$ & $-1/2$ \\
+\leanname{xorStepNet} & $\Hv(x_0+x_1-\tfrac12)$, $\Hv(x_0+x_1-\tfrac32)$ & $1,-1$ & $-1/2$ \\
+\leanname{dupNet} & $\relu(x_0+x_1)$, $\relu(x_0+x_1-1)$, $\relu(x_0+x_1-1)$ & $1,-3,-3$ & $-1/2$ \\
+\leanname{signNet} & $\relu(x_0+x_1-1)$, $\relu(x_0)$, $\relu(x_1)$ & $-2,1,1$ & $-1/2$ \\
+\leanname{stepNet} & $\Hv(x_0+x_1-\tfrac12)$, $\Hv(x_0-\tfrac12)$, $\Hv(x_1-\tfrac12)$ & $1,-\tfrac3{10},-\tfrac3{10}$ & $-1/2$ \\
+\leanname{cohDupNet} & $\relu(x_0-x_1)$, $\relu(x_1-x_0)$, $\relu(x_1-x_0)$ & $1,1,1$ & $0$ \\
+\leanname{cancelNet} & $\relu(x_0+x_1)$, $\relu(x_0+x_1-1)$, $\relu(x_0)$, $\relu(x_0)$ & $1,-2,10,-10$ & $-1/2$ \\
+\leanname{biasNet} & $\relu(x_0+x_1)$, $\relu(x_0+x_1-1)$, $\relu(x_0+1)$ & $1,-2,-1$ & $1/2$ \\
+\bottomrule
+\end{tabular}
+\caption{The example networks. Each computes XOR with all its neurons, except \leanname{biasNet}, which computes XOR under one edge mask. $\Hv$ is the Heaviside step.}
+\label{tab:bc-nets}
+\end{table}
+
+\section{Minimal widths}\label{sec:bc-width}
+\leanfiles{LeanInterp/BooleanCircuits/Threshold.lean, MinimalWidth.lean}
+
+A \textbf{threshold gate} is a gate $x\mapsto\ind{a_0x_0+a_1x_1+b>0}$.
+
+\begin{lemma}[Monotone read-outs]
+Let $r:\R\to\{0,1\}$ be monotone or antitone.
+Then $x\mapsto r(a_0x_0+a_1x_1+b)$ is neither XOR nor XNOR.
+\lean{BooleanCircuits.not_xorLike_of_readout}
+\end{lemma}
+
+The monotone case for XOR is the perceptron result of the Méloux et al.\ formalization, which we reuse.
+The other three cases reduce to it by negating the input or the output.
+
+\begin{proposition}[Threshold gates]
+A gate is a threshold gate exactly when it is not XOR-like.
+\lean{BooleanCircuits.isThresholdGate_iff}
+\end{proposition}
+
+The lemma gives one direction.
+For the other we list weights and a bias for each of the fourteen remaining truth tables.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Gates & Number & Minimal width $w^*(g)$ \\
+\midrule
+The two constants & 2 & 0 \\
+Threshold gates that are not constant & 12 & 1 \\
+XOR and XNOR & 2 & 2 \\
+\bottomrule
+\end{tabular}
+\caption{Minimal widths of the sixteen gates. The lower bounds hold for every monotone activation. The upper bounds hold for the ReLU and for the Heaviside step.}
+\label{tab:bc-widths}
+\end{table}
+
+\begin{theorem}[Minimal widths]
+Let $\sigma$ be monotone and let $w^*(g)$ be the value of \cref{tab:bc-widths}.
+In every network, a node mask with fewer than $w^*(g)$ neurons is not perfect for $g$.
+For the ReLU and for the Heaviside step, $w^*(g)$ is the least width of a network that computes $g$.
+\lean{BooleanCircuits.widthBound}
+\lean{BooleanCircuits.OneLayerNet.not_perfect_of_card_lt_widthBound}
+\lean{BooleanCircuits.isLeast_perfectWidths_relu}
+\lean{BooleanCircuits.isLeast_perfectWidths_heaviside}
+\end{theorem}
+
+The empty mask gives a constant logit.
+A one-neuron mask gives the bit $\outbit(c+w\sigma(z))$ of one affine function $z$, a monotone read-out when $w\ge0$ and an antitone one when $w\le0$.
+
+\begin{theorem}[Minimal width forces identifiability]
+Let $\sigma$ be monotone.
+A perfect network of width $w^*(g)$ has exactly one perfect node mask, the full one.
+It is also the unique minimal perfect mask.
+\lean{BooleanCircuits.OneLayerNet.nodeIdentifiable_of_width_eq}
+\end{theorem}
+
+A perfect mask is itself a network of width $|M|$, so $|M|\ge w^*(g)$.
+
+\begin{corollary}
+For a monotone activation, every perfect XOR or XNOR network of width two is node identifiable.
+\lean{BooleanCircuits.OneLayerNet.nodeIdentifiable_of_xorLike_width_two}
+\end{corollary}
+
+\section{The flip lemma}\label{sec:bc-flip}
+\leanfiles{LeanInterp/BooleanCircuits/Flip.lean, EdgeConstant.lean}
+
+The \textbf{effective sign} of neuron $i$ on input $j$ is the sign of $w_ia_{ij}$.
+Turning bit $j$ on changes the logit by $\sum_i w_i\bigl(\sigma(p_i+a_{ij})-\sigma(p_i)\bigr)$, where $p_i$ is the old pre-activation.
+For a monotone $\sigma$ each term has the weak sign of $w_ia_{ij}$.
+
+\begin{lemma}
+Let $\sigma$ be monotone and let $M$ be perfect for a gate $g$.
+If $g$ goes from $0$ to $1$ when bit $j$ turns on at some input, then some neuron of $M$ has $w_ia_{ij}>0$.
+If $g$ goes from $1$ to $0$, then some neuron of $M$ has $w_ia_{ij}<0$.
+\lean{BooleanCircuits.OneLayerNet.exists_pos_of_rise}
+\lean{BooleanCircuits.OneLayerNet.exists_neg_of_fall}
+\end{lemma}
+
+XOR and XNOR rise and fall in each bit.
+
+\begin{theorem}[Flip lemma]
+Let $\sigma$ be monotone and let $M$ be perfect for XOR or XNOR.
+For each input $j$, some neuron of $M$ has $w_ia_{ij}>0$ and another has $w_ia_{ij}<0$.
+\lean{BooleanCircuits.OneLayerNet.flip_lemma}
+\end{theorem}
+
+An \textbf{edge mask} keeps a set of input edges and a set of output edges.
+Removing the edge from input $j$ to neuron $i$ sets $a_{ij}$ to $0$ and keeps the bias $b_i$.
+\lean{BooleanCircuits.EdgeMask}
+\lean{BooleanCircuits.OneLayerNet.EdgePerfect}
+
+\begin{theorem}[Flip lemma for edges]
+Let $\sigma$ be monotone and let an edge mask be perfect for XOR or XNOR.
+For each input $j$ it keeps a neuron that reaches the output, reads $j$ through a kept edge and has $w_ia_{ij}>0$, and another such neuron with $w_ia_{ij}<0$.
+\lean{BooleanCircuits.OneLayerNet.edge_flip_lemma}
+\end{theorem}
+
+\begin{corollary}
+Let $\sigma$ be monotone and let a network of width two compute XOR or XNOR.
+Its only perfect edge mask keeps every edge.
+For each input $j$, its two neurons have opposite effective signs: $(w_0a_{0j})(w_1a_{1j})<0$.
+\lean{BooleanCircuits.OneLayerNet.edgePerfect_eq_full_of_width_two}
+\lean{BooleanCircuits.OneLayerNet.opposite_signs_of_width_two}
+\end{corollary}
+
+The same neuron need not have one sign on both inputs.
+In \leanname{zeroLogitNet} the neuron $\relu(x_0-x_1)$ is positive on $x_0$ and negative on $x_1$.
+\lean{BooleanCircuits.zeroLogitNet_mixed_signs}
+
+A kept neuron whose input edges are all cut still outputs $\sigma(b_i)$.
+It adds the constant $w_i\sigma(b_i)$ to the logit.
+\lean{BooleanCircuits.OneLayerNet.contribution_restrict_of_cut}
+
+\begin{example}
+The edge mask of \leanname{biasNet} that cuts both input edges of its third neuron computes XOR.
+The third neuron then adds $-\relu(1)=-1$.
+This mask is minimal perfect.
+The flip lemma forces every edge of the first two neurons, and without the third neuron's output edge the logit on $(0,0)$ is $1/2$.
+\lean{BooleanCircuits.biasMask_minimalEdgePerfect}
+\end{example}
+
+\section{Width three}\label{sec:bc-three}
+\leanfile{BooleanCircuits/WidthThree.lean}
+
+At width three both outcomes occur.
+
+\begin{counterexample}
+\leanname{dupNet} copies a neuron.
+The masks $\{0,1\}$ and $\{0,2\}$ are both minimal perfect.
+So \leanname{dupNet} is not node identifiable, and its minimal perfect mask is not unique.
+\lean{BooleanCircuits.dupNet_minimalPerfect_01}
+\lean{BooleanCircuits.dupNet_minimalPerfect_02}
+\lean{BooleanCircuits.dupNet_not_nodeIdentifiable}
+\lean{BooleanCircuits.dupNet_not_uniqueMinimalPerfect}
+\end{counterexample}
+
+\begin{example}
+\leanname{signNet} and \leanname{stepNet} are node identifiable.
+In \leanname{signNet}, neuron $1$ is the only positive reader of $x_0$, neuron $2$ the only positive reader of $x_1$, and neuron $0$ the only negative reader of $x_0$.
+The flip lemma puts each of them in every perfect mask.
+\leanname{stepNet} works the same way with the Heaviside step.
+\lean{BooleanCircuits.signNet_nodeIdentifiable}
+\lean{BooleanCircuits.stepNet_nodeIdentifiable}
+\end{example}
+
+Masks of size $0$ and $1$ never compute XOR, so only the masks in between need checking.
+
+\begin{theorem}[Exact condition]
+Let $\sigma$ be monotone and let a network of width $w$ compute XOR or XNOR.
+It is node identifiable exactly when no mask with at least $2$ and fewer than $w$ neurons is perfect.
+At width three, it is node identifiable exactly when no pair of neurons satisfies the orthant criterion.
+\lean{BooleanCircuits.OneLayerNet.nodeIdentifiable_iff_no_proper_perfect}
+\lean{BooleanCircuits.OneLayerNet.nodeIdentifiable_iff_no_pair_inOrthant}
+\end{theorem}
+
+\section{Sign coherence and the single-deletion test}\label{sec:bc-coherence}
+\leanfiles{LeanInterp/BooleanCircuits/Coherence.lean, UpwardClosed.lean}
+
+The \textbf{single-deletion test} deletes one neuron at a time and checks whether the network stays perfect.
+We ask when it decides identifiability.
+A neuron is \textbf{sign coherent} for $g$ when its contribution vector lies in the \textbf{closed orthant} of $g$: at least $0$ where $g$ is $1$, and at most $0$ where $g$ is $0$.
+\lean{BooleanCircuits.InClosedOrthant}
+
+\begin{proposition}
+If $M$ is perfect, $M\subseteq M'$, and every neuron of $M'\setminus M$ is sign coherent, then $M'$ is perfect.
+\lean{BooleanCircuits.OneLayerNet.perfect_mono}
+\end{proposition}
+
+\begin{theorem}[Single deletion under coherence]
+If every neuron is sign coherent for $g$ and the full mask is perfect, then the network is node identifiable exactly when every single deletion breaks perfection.
+\lean{BooleanCircuits.OneLayerNet.nodeIdentifiable_iff_single_deletion}
+\end{theorem}
+
+\begin{theorem}[Single deletion at width three]
+Let $\sigma$ be monotone and let a network of width three compute XOR or XNOR.
+With no coherence assumption, it is node identifiable exactly when every single deletion breaks perfection.
+\lean{BooleanCircuits.OneLayerNet.nodeIdentifiable_iff_single_deletion_of_width_three}
+\end{theorem}
+
+A double deletion at width three leaves one neuron, which never computes XOR.
+
+\begin{counterexample}
+\leanname{cancelNet} has four neurons, and its last two cancel.
+Every single deletion breaks perfection, yet the mask $\{0,1\}$ is perfect.
+So the test fails without coherence, and some neuron of \leanname{cancelNet} is not sign coherent.
+\lean{BooleanCircuits.cancelNet_single_deletions}
+\lean{BooleanCircuits.cancelNet_not_nodeIdentifiable}
+\lean{BooleanCircuits.cancelNet_not_coherent}
+\end{counterexample}
+
+We now abstract from networks.
+Let $P$ be any predicate on subsets of a finite set of neurons.
+It is \textbf{upward closed} when every superset of a set in $P$ is in $P$.
+A neuron $i$ is \textbf{removable} when the full set without $i$ is in $P$.
+It is \textbf{essential} when it is not removable.
+\lean{BooleanCircuits.UpwardClosed}
+\lean{BooleanCircuits.Removable}
+\lean{BooleanCircuits.essential}
+
+\begin{theorem}[Identifiability from removable neurons]
+Let $P$ be upward closed.
+\begin{enumerate}[label=(\alph*)]
+\item No proper set is in $P$ exactly when no neuron is removable.
+\item Exactly one proper set is in $P$ exactly when exactly one neuron is removable.
+\item Exactly one minimal set is in $P$ exactly when the set of essential neurons is in $P$. That set is then the minimal one.
+\end{enumerate}
+\lean{BooleanCircuits.noProperPerfect_iff}
+\lean{BooleanCircuits.existsUnique_properPerfect_iff}
+\lean{BooleanCircuits.existsUnique_minimalPerfect_iff}
+\lean{BooleanCircuits.minimalPerfect_eq_essential}
+\end{theorem}
+
+One step drives all three.
+A set in $P$ that misses a neuron $k$ lies inside the full set without $k$, so $k$ is removable.
+So every set in $P$ contains every essential neuron.
+For (b), the single removable neuron $i$ is then the only neuron that a proper set in $P$ can miss.
+For (c), a removable neuron $i$ gives a set in $P$ without $i$, which contains a minimal set without $i$.
+If the minimal set is unique, it therefore holds only essential neurons, and upward closure puts the essential set in $P$.
+None of the three uses that the full set is in $P$.
+
+\begin{corollary}
+Sign coherence of every neuron makes the perfect masks upward closed, so the three criteria apply.
+\lean{BooleanCircuits.OneLayerNet.upwardClosed_of_coherent}
+\end{corollary}
+
+Without upward closure the criteria fail.
+In \leanname{cancelNet} no neuron is removable, yet $\{0,1\}$ is perfect.
+Its essential set is the full mask, which is not minimal perfect.
+\lean{BooleanCircuits.cancelNet_criteria_fail}
+
+\section{Two hidden layers}\label{sec:bc-two}
+\leanfiles{LeanInterp/BooleanCircuits/TwoLayer.lean, ToyStudy.lean}
+
+The toy study's networks have two hidden layers.
+A node mask keeps a set $M_1$ of first-layer neurons and a set $M_2$ of second-layer neurons, and its \textbf{shape} is $(n_1,n_2)=(|M_1|,|M_2|)$.
+The masked logit is
+\[
+L(x)=c+\sum_{k\in M_2}u_k\,\sigma\Bigl(d_k+\sum_{i\in M_1}V_{ki}\,\sigma(a_i\cdot x+b_i)\Bigr).
+\]
+\lean{BooleanCircuits.TwoLayerNet}
+\lean{BooleanCircuits.TwoLayerNet.logit}
+
+\begin{theorem}[Shapes of perfect XOR masks]
+Let $\sigma$ be monotone.
+A perfect mask for XOR or XNOR has $n_1\ge1$, $n_2\ge1$ and $(n_1,n_2)\ne(1,1)$.
+\lean{BooleanCircuits.TwoLayerNet.shape_of_perfect}
+\lean{BooleanCircuits.TwoLayerNet.not_perfect_of_card_le_one}
+\end{theorem}
+
+An empty layer makes the logit constant.
+With one neuron per layer the logit is $c+u\,\sigma(d+V\sigma(z))$ for one affine $z$, a monotone or antitone function of $z$.
+
+\begin{proposition}
+A perfect mask for XOR or XNOR keeps, for each input, a first-layer neuron with a nonzero weight from it.
+With $n_1=1$ the single first-layer neuron reads both inputs.
+No assumption on $\sigma$ is needed.
+\lean{BooleanCircuits.TwoLayerNet.exists_reader_of_perfect}
+\lean{BooleanCircuits.TwoLayerNet.reads_both_of_first_singleton}
+\end{proposition}
+
+\begin{example}
+Both remaining shapes with three neurons occur.
+With shape $(1,2)$, the first layer computes $s=\relu(x_0+x_1)$ and the logit is $\relu(s)-2\relu(s-1)-\tfrac12$.
+With shape $(2,1)$, the first layer computes $\relu(x_0-x_1)$ and $\relu(x_1-x_0)$, and the logit is $\relu$ of their sum minus $\tfrac12$.
+\lean{BooleanCircuits.net12_perfect}
+\lean{BooleanCircuits.net21_perfect}
+\end{example}
+
+\begin{corollary}
+Let $\sigma$ be monotone.
+A perfect XOR or XNOR network with $h_1+h_2=3$ hidden neurons, such as $2\to1\to2\to1$ or $2\to2\to1\to1$, is node identifiable.
+\lean{BooleanCircuits.TwoLayerNet.nodeIdentifiable_of_three_neurons}
+\end{corollary}
+
+The toy study enumerates the node masks of $2\to3\to3\to1$ networks.
+Each hidden layer gets a 3-bit mask $m$ with at least one bit set, and bit $i$ keeps neuron $i$.
+The patterns come in the order of a Cartesian product with the full pattern left out.
+So pattern $k$, counted from $0$, has $m_1=\lfloor k/7\rfloor+1$ and $m_2=(k\bmod 7)+1$, and there are $48$ patterns.
+\lean{BooleanCircuits.toyNodeMask}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Patterns & Kept neurons $(M_1, M_2)$ & Shape \\
+\midrule
+$0,1,3,7,8,10,21,22,24$ & one neuron in each layer & $(1,1)$, ruled out \\
+$34$ & $(\{0,2\},\{0,1,2\})$ & $(2,3)$ \\
+$43$ & $(\{0,1,2\},\{1\})$ & $(3,1)$ \\
+$44$ & $(\{0,1,2\},\{0,1\})$ & $(3,2)$ \\
+$47$ & $(\{0,1,2\},\{1,2\})$ & $(3,2)$ \\
+\bottomrule
+\end{tabular}
+\caption{The toy study's patterns. The first row lists every pattern of shape $(1,1)$. The other rows are the patterns that the toy study reports as perfect for XOR.}
+\label{tab:bc-toy}
+\end{table}
+
+\begin{proposition}
+Exactly the nine patterns in the first row of \cref{tab:bc-toy} have shape $(1,1)$, and the other $39$ have allowed shapes.
+Every pattern keeps a neuron in each layer.
+The reported perfect patterns have the shapes of \cref{tab:bc-toy}.
+In every $2\to3\to3\to1$ network with a monotone activation, the nine ruled-out patterns are never perfect for XOR or XNOR.
+\lean{BooleanCircuits.toy_shape_one_one}
+\lean{BooleanCircuits.toy_allowed_card}
+\lean{BooleanCircuits.toy_layers_nonempty}
+\lean{BooleanCircuits.toy_reported_masks}
+\lean{BooleanCircuits.toy_reported_allowed}
+\lean{BooleanCircuits.toy_not_perfect_of_shape_one_one}
+\end{proposition}
+
+\section{Heaviside networks of width two}\label{sec:bc-heaviside}
+\leanfile{BooleanCircuits/HeavisideXor.lean}
+
+With the Heaviside step each hidden neuron outputs a bit.
+Neuron $i$ computes the threshold gate $h_i(x)=\ind{a_i\cdot x+b_i>0}$, and the output computes the threshold gate $f(p,q)=\ind{c+w_0p+w_1q>0}$ of the hidden bits.
+So the network computes $f(h_0(x),h_1(x))$.
+\lean{BooleanCircuits.OneLayerNet.outputBit_logit_heaviside}
+
+A gate \textbf{isolates the corner} $x^\star$ when it takes one value at $x^\star$ and the other value at the three other inputs.
+AND, OR, NAND, NOR and the four gates $x_0\wedge\neg x_1$, $\neg x_0\wedge x_1$, $x_0\vee\neg x_1$, $\neg x_0\vee x_1$ each isolate one corner.
+The two \textbf{diagonals} are the inputs where XOR is $0$ and the inputs where XOR is $1$ (\cref{fig:bc-corners}).
+\lean{BooleanCircuits.IsolatesCorner}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=3cm,y=3cm]
+  \draw[thick,blue!60!black] (0,0) to node[pos=0.8,sloped,above] {\small XOR $=0$} (1,1);
+  \draw[thick,red!60!black,dashed] (1,0) to node[pos=0.8,sloped,above] {\small XOR $=1$} (0,1);
+  \foreach \p/\l/\a in {(0,0)/{(0,0)}/below left,(1,1)/{(1,1)}/above right,(1,0)/{(1,0)}/below right,(0,1)/{(0,1)}/above left}
+    {\fill \p circle (2pt); \node[\a] at \p {$\l$};}
+\end{tikzpicture}
+\caption{The four inputs and the two diagonals. The solid diagonal holds the inputs where XOR is $0$, the dashed one the inputs where XOR is $1$.}
+\label{fig:bc-corners}
+\end{figure}
+
+\begin{theorem}[Heaviside XOR networks of width two]
+A hidden layer of two Heaviside neurons can be completed by some output weights and bias to a perfect XOR network exactly when its two hidden gates isolate two distinct corners on the same diagonal.
+\lean{BooleanCircuits.OneLayerNet.heaviside_xor_completable_iff}
+\lean{BooleanCircuits.xor_decomposition_iff}
+\end{theorem}
+
+The proof reduces to a statement about truth tables, which we check case by case.
+\leanname{xorStepNet} has hidden gates OR and AND, which isolate $(0,0)$ and $(1,1)$.
+\lean{BooleanCircuits.xorStepNet_isolates_corners}
+
+\section{Corrections and added hypotheses}\label{sec:bc-findings}
+
+The orthant of the criterion is half open.
+The toy study thresholds the logit at $0$ strictly, so the inputs where $g$ is $0$ need only $L_M(x)\le0$.
+
+An identifiable network of width three can mix a step neuron with two ReLU neurons.
+Our networks use one activation.
+On bits $\relu(x_j)=\Hv(x_j-\tfrac12)=x_j$, so \leanname{stepNet} has the same logits with the Heaviside step alone.
+\leanname{signNet} gives an example with the ReLU alone.
+
+At width three the single-deletion test is exact for XOR with no coherence assumption.
+A counterexample to the test without coherence needs width four.
+
+Criterion (c) does not need the full mask to be perfect.
+
+The toy study's enumeration leaves out the full mask and every mask with an empty hidden layer.
+Our identifiability counts the full mask.
+When the full network is perfect, a unique perfect mask means that no pattern in the toy study's list is perfect.
+
+Every lower bound assumes only a monotone activation.
+The toy study trains with tanh and with the leaky ReLU, which are both monotone.
