@@ -61,8 +61,7 @@ theorem variance_eq (P : PMF A) (f : A → ℝ) :
 
 omit [Fintype A] in
 /-- **Covariance is Mathlib's covariance.** The homogenization `covariance` of two real functions
-is
-`ProbabilityTheory.covariance f g P`. -/
+is `ProbabilityTheory.covariance f g P`. -/
 theorem covariance_eq [Finite A] (P : PMF A) (f g : A → ℝ) :
     Homogenization.covariance P f g = ProbabilityTheory.covariance f g P.toMeasure := by
   rw [Homogenization.covariance, ProbabilityTheory.covariance, expectation_eq_integral,

@@ -268,16 +268,32 @@ theorem maximal_ineq_mathlib_hypotheses (Q : PMF Ω) {b : Ω → ℝ} (hb : ∀ 
     (sum_nonneg fun z _ => mul_nonneg (weights_nonneg Q z) (hb z))
     (sum_nonneg fun z _ => weights_nonneg Q z)⟩
 
+/-- A filtration on four texts that reveals nothing at time `0` and, from time `1` on, reveals
+only which pair the text lies in: `{0, 1}` or `{2, 3}`. Its cells at time `1` have two texts, so
+conditional expectation there genuinely averages. -/
+def revealPair : BehaviorDynamics.PrefixFiltration (Fin 4) ℕ where
+  pre t y := if t = 0 then 0 else y.val / 2
+  coarser t y z h := by
+    by_cases ht : t = 0
+    · simp only [ht, ↓reduceIte]
+    · simpa only [ht, ↓reduceIte, Nat.add_eq_zero_iff, one_ne_zero, and_false] using h
+
 /-- The full-support hypothesis of `condExp_eq_of_pos` holds in a non-degenerate case. The
-witness is the uniform distribution on two texts. -/
+witness is the uniform distribution on four texts with the filtration `revealPair`, whose cells at
+time `1` have two texts each. -/
 theorem condExp_eq_of_pos_nondegenerate :
-    ∃ Q : PMF (Fin 2), (∀ y, Q y ≠ 0) ∧ ∀ (f : Fin 2 → ℝ) (t : ℕ),
-      Q.toMeasure[f | revealAll.sigma t] = revealAll.condExp (weights Q) f t := by
-  set U := (uniformVector_isProbabilityVector (A := Fin 2)).toPMF
-  have hpos : ∀ y : Fin 2, U y ≠ 0 := fun y h => by
-    have hy := (uniformVector_isProbabilityVector (A := Fin 2)).toPMF_toReal y
+    ∃ Q : PMF (Fin 4), (∀ y, Q y ≠ 0) ∧ revealPair.cell 1 0 = {0, 1} ∧
+      ∀ (f : Fin 4 → ℝ) (t : ℕ),
+        Q.toMeasure[f | revealPair.sigma t] = revealPair.condExp (weights Q) f t := by
+  set U := (uniformVector_isProbabilityVector (A := Fin 4)).toPMF
+  have hpos : ∀ y : Fin 4, U y ≠ 0 := fun y h => by
+    have hy := (uniformVector_isProbabilityVector (A := Fin 4)).toPMF_toReal y
     rw [h, ENNReal.toReal_zero] at hy
     exact (uniformVector_pos y).ne hy
-  exact ⟨U, hpos, condExp_eq_of_pos U hpos⟩
+  have hcell : revealPair.cell 1 0 = {0, 1} := by
+    ext z
+    rw [BehaviorDynamics.PrefixFiltration.mem_cell]
+    fin_cases z <;> simp [revealPair]
+  exact ⟨U, hpos, hcell, condExp_eq_of_pos U hpos⟩
 
 end LeanInterp.Coherence

@@ -35,7 +35,7 @@ definition at our revision, so there is nothing to bridge).
 | `Homogenization.covariance` | `ProbabilityTheory.covariance` | | `Coherence.covariance_eq` | proved |
 | `SwarmCollusion.productPMF`, `Homogenization.iidPMF`, `DifferentialTreatment.iidLaw` | `MeasureTheory.Measure.pi` | Three home-made product laws | `Coherence.productPMF_toMeasure`, `iidPMF_toMeasure`, `iidPMF_eq_productPMF`, `weights_iidPMF` | proved |
 | `ModelCollapse.IsColumnStochastic` | `Matrix.colStochastic` | | `Coherence.isColumnStochastic_iff`, `swapChain_mem_colStochastic` | proved |
-| `DStoch` (Kleisli category of `PMF`) | `CategoryTheory.KleisliCat PMF` | | `Coherence.dstochEquivKleisli` (identity on objects and morphisms) | proved |
+| `DStoch` (Kleisli category of `PMF`) | `CategoryTheory.KleisliCat PMF` | | `Coherence.dstochEquivKleisli`; `toKleisli_comp_ofKleisli`, `ofKleisli_comp_toKleisli` (both composites are the identity functor) | proved |
 | `DStoch` copy-discard and Markov structure | `CopyDiscardCategory`, `MarkovCategory` | | the instances already use Mathlib's classes | already coherent |
 | `Persuasion.concaveClosure` | none (Mathlib has `ConcaveOn`, no concave envelope) | | none | no counterpart |
 | `ApproximateGames` Nash selection functions | none | | none | no counterpart |
@@ -48,7 +48,7 @@ definition at our revision, so there is nothing to bridge).
 | Bridge | Non-degenerate instance | Lean name |
 |---|---|---|
 | KL bridge under `P ≪ Q` | `p = (1/4, 3/4)` against the fair coin: both KL values equal and positive | `Coherence.klDiv_toMeasure_nondegenerate` |
-| Pointwise `condExp` bridge under full support | uniform distribution on two texts | `Coherence.condExp_eq_of_pos_nondegenerate` |
+| Pointwise `condExp` bridge under full support | uniform distribution on four texts, filtration with two-text cells at time `1` (`revealPair`) | `Coherence.condExp_eq_of_pos_nondegenerate` |
 | Martingale bridge | the default-behavior process `t ↦ condExp Q b t` is a Mathlib martingale | `Coherence.condExp_martingale` |
 | Doob from Mathlib | the default-behavior process of any `b ≥ 0` meets both hypotheses | `Coherence.maximal_ineq_mathlib_hypotheses` |
 | Variance bridge | fair coin with the identity score: both variances `1/4` | `Coherence.variance_eq_nondegenerate` |

@@ -56,7 +56,7 @@ Our total variation is $\TV{p}{q}=\tfrac12\sum_a|p(a)-q(a)|$. Mathlib's $\TVm(P,
 factor $\tfrac12$.
 
 \begin{theorem}[Total variation up to a factor two]
-  $\TVm(P,Q)=2\,\TV{p}{q}$. Point masses at two different points have $\TVm=2$ and $\TV{}{}=1$.
+  $\TVm(P,Q)=2\,\TV{p}{q}$. Point masses at two different points have $\TVm=2$ and $\mathrm{TV}=1$.
   \lean{Coherence.tvDist_toMeasure}
   \lean{Coherence.tvDist_disagree}
 \end{theorem}
@@ -172,6 +172,8 @@ averaging. Mathlib has the Kleisli category of any lawful monad.
   $\DStoch$ is isomorphic to Mathlib's Kleisli category of the monad of distributions, by
   functors that are the identity on objects and on morphisms.
   \lean{Coherence.dstochEquivKleisli}
+  \lean{Coherence.toKleisli_comp_ofKleisli}
+  \lean{Coherence.ofKleisli_comp_toKleisli}
 \end{theorem}
 The copy-discard and Markov structure of $\DStoch$ already uses Mathlib's own classes.
 

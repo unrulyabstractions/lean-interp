@@ -50,6 +50,13 @@ noncomputable def dstochEquivKleisli : DStoch.{u} ≌ KleisliCat PMF.{u} where
     (Category.comp_id _).trans (Category.id_comp f).symm
   functor_unitIso_comp X := Category.id_comp (𝟙 (toKleisli.obj X))
 
+/-- **An isomorphism on the nose.** Going to Kleisli arrows and back is the identity functor of
+`DStoch`. -/
+theorem toKleisli_comp_ofKleisli : toKleisli.{u} ⋙ ofKleisli.{u} = 𝟭 DStoch.{u} := rfl
+
+/-- Going from Kleisli arrows to channels and back is the identity functor of `KleisliCat PMF`. -/
+theorem ofKleisli_comp_toKleisli : ofKleisli.{u} ⋙ toKleisli.{u} = 𝟭 (KleisliCat PMF.{u}) := rfl
+
 /-- Composition agrees: the `DStoch` composite of two channels is their Kleisli composite. -/
 theorem toKleisli_map_comp {X Y Z : DStoch.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     toKleisli.map (f ≫ g) = toKleisli.map f ≫ toKleisli.map g := rfl
