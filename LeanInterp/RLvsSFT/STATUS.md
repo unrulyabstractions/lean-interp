@@ -1,0 +1,87 @@
+# Status: what RL can and cannot change relative to a pretrained base, compared with SFT
+
+This folder compares reinforcement learning (RL) with a KL penalty and supervised fine-tuning (SFT)
+on a finite set `Y` of outputs. The base model is a probability vector `π₀`. RL with reward `r` and
+KL weight `β > 0` maximizes `E_q[r] − β KL(q ‖ π₀)`; its optimum is the Gibbs policy
+`π₀ exp(r / β) / Z`, the tilt of `π₀` at strength `1/β`. SFT on data from a law `Q` minimizes the
+cross-entropy `CE(Q, π)`. The root module `LeanInterp/RLvsSFT.lean` is imported from
+`LeanInterp.lean`. The chapter is `paper/chapters/rl-vs-sft.tex`.
+
+Every file builds with no `sorry`, no new axiom and no `native_decide`.
+
+**Convention.** The repository's real-valued `klDiv p q` reads `ln (p / 0)` as `0`. Where the true
+value `+∞` matters we use `rlObjective` (valued in `WithBot ℝ`) and `klDivTop` (valued in
+`WithTop ℝ`), or we assume absolute continuity `AbsCont p q` (`q y = 0 → p y = 0`).
+
+## 1. Output-level limits of KL-regularized RL
+
+| Statement | Lean names | File | Status |
+|---|---|---|---|
+| The RL optimum is the Gibbs tilt, it is the unique maximizer over all laws, and it puts no mass outside the base support; no full-support hypothesis | `rlObjective`, `rlObjective_isUniqueMaximizer`, `rl_optimum_eq_zero`, `gibbsPolicy_eq_zero_iff`, `gibbsPolicy_absCont`, `gibbsPolicy_eq_tilt`, `klRegularizedObjective_le_of_absCont` | `Support.lean` | proved (`π₀` a probability vector, `β > 0`) |
+| RL reaches exactly the laws with the base support: `q` is the Gibbs policy for some reward iff `q` and `π₀` vanish at the same outputs (reward `β ln (q/π₀)`) | `rl_reachable_iff` | `Support.lean` | proved |
+| (a) Unregularized limit `β → 0⁺` (tilt strength `→ ∞`): the base conditioned on the reward maximizers within its support | `tendsto_gibbsPolicy_support_argmax`, `tendsto_tilt_support_argmax`, `argmaxCond_isProbabilityVector_of_support`, `argmaxCond_eq_zero_iff`, `argmaxCond_absCont` | `Limit.lean` | proved (`M` the largest reward on the support, attained there) |
+| (b) KL budget `KL(π* ‖ π₀) ≤ (hi − lo)/β` and behavior shift `≤ √((hi − lo)/(2β))`, reward bounded on the support only | `rl_klDiv_le`, `rl_behaviorShift_le`, `rl_successMass_le` | `Budget.lean` | proved (generalizes `BehaviorDynamics.rlhf_klDiv_le`, `rlhf_behaviorShift_le`, which assume full support) |
+| (c) pass@k as a product-law probability, closed form `1 − (1 − π(C))^k`, limit = coverage | `passAtK`, `passAtK_eq`, `coverage`, `tendsto_passAtK` | `PassAtK.lean` | proved |
+| (c) For every `k`, a law `q ≪ π₀` and every RL optimum have pass@k at most the base coverage; RL keeps the base coverage exactly | `passAtK_le_coverage_of_absCont`, `rl_passAtK_le_coverage`, `coverage_gibbsPolicy` | `PassAtK.lean` | proved |
+| (c) Finite-k bounds: pass@1 rises by at most `√((hi − lo)/(2β))`; pass@k ≤ k · pass@1 | `rl_successMass_le`, `passAtK_one`, `passAtK_le_mul` | `Budget.lean`, `PassAtK.lean` | proved |
+| (c) With the correctness reward on one prompt, the tilt raises pass@k for every `k` | `rl_correctReward_passAtK_mono` | `PassAtK.lean` | proved (`t ≥ 0`) |
+| (c) **Counterexample**: one policy shared by two prompts (weights 9/10, 1/10), uniform base on 3 outputs; for all small `β > 0`, RL raises pass@1 (from 1/3 toward 9/10) and lowers pass@6 (from 665/729 toward 9/10) | `sharedObjective_eq`, `meanPassAtK_uniform`, `tendsto_meanPassAtK_shared`, `rl_raises_pass1_lowers_pass6`, `exists_rl_raises_pass1_lowers_pass6` | `PassAtKExample.lean` | counterexample (needs coupling across prompts; per prompt with the correctness reward it is impossible) |
+
+## 2. SFT contrast
+
+| Statement | Lean names | File | Status |
+|---|---|---|---|
+| `CE(Q, π) = H(Q) + KL(Q ‖ π)`; the data law is the unique cross-entropy minimizer; Gibbs' inequality without full support | `crossEntropy`, `crossEntropy_eq`, `sft_isUniqueMinimizer`, `klDiv_nonneg_of_absCont`, `klDiv_eq_zero_iff_of_absCont` | `SFT.lean` | proved (`Q ≪ π`; other `π` have infinite cross-entropy) |
+| The true `KL(Q ‖ π₀)` is `+∞` exactly when `Q` has mass off the base support; such `Q` is no RL optimum | `klDivTop`, `klDivTop_eq_top_iff`, `klDivTop_gibbsPolicy`, `rl_ne_of_not_absCont` | `SFT.lean` | proved |
+| `KL(Q ‖ π₀)` is unbounded even for full-support laws; for every reward range and `β`, a full-support `Q` reached by SFT and by no RL optimum | `exists_klDiv_gt`, `sft_beyond_rl_budget` | `SFT.lean` | proved |
+| Reverse KL-regularized SFT `(1 − κ) KL(π ‖ Q) + κ KL(π ‖ π₀)`: unique minimizer is the geometric mixture `Q^{1−κ} π₀^κ / Z`, the Gibbs policy of `(1 − κ) ln (Q/π₀)` | `geometricMixture`, `regSFTObjective`, `regSFTObjective_eq`, `geometricMixture_eq_gibbsPolicy`, `geometricMixture_isUniqueMinimizer` | `GeometricMixture.lean` | proved (`Q`, `π₀` of full support, any real `κ`) |
+| **Counterexample**: forward form `CE(Q, π) + κ KL(π ‖ π₀)` has no geometric-mixture optimum (`Q = (1, 0)`, `π₀ = (1/2, 1/2)`, `κ = 1`: every geometric mixture scores `ln 2`, `(3/4, 1/4)` scores `ln 2 − (1/4) ln 3`) | `forwardRegSFT`, `geometricMixture_pointData`, `forwardRegSFT_not_geometric` | `GeometricMixture.lean` | counterexample (corrected statement: the reverse form above) |
+| Rejection sampling (base conditioned on `S`) is the unique KL projection onto laws carried by `S`, with minimum `−ln π₀(S)`; it equals the RL limit with reward `1_S` | `conditionOn`, `klDiv_eq_klDiv_conditionOn_sub`, `rejectionSampling_isUniqueMinimizer`, `argmaxCond_indicator` | `RejectionSampling.lean` | proved (`π₀(S) > 0`; Lemma A.1 of Shenfeld et al., arXiv 2509.04259) |
+
+## 3. Information per update
+
+| Statement | Lean names | File | Status |
+|---|---|---|---|
+| A signal with `|S|` values has entropy `≤ ln |S|`; a reward with `≤ K` values `≤ ln K` | `signalLaw`, `signalEntropy_le`, `rewardEntropy_le` | `Information.lean` | proved |
+| A demonstration of length `T` over `V` has entropy `≤ T ln |V|`, attained by the uniform law | `demoEntropy_le`, `demoEntropy_uniform` | `Information.lean` | proved |
+| An adaptive protocol whose `n` rewards determine the target among `N`: `N ≤ K^n`, `n ≥ ln N / ln K`; one demonstration names any of `|V|^T` targets; pass/fail rewards need `n ln 2 ≥ T ln |V|` | `transcript`, `card_le_of_identifies`, `episodes_ge_of_identifies`, `exists_demo_code`, `binaryReward_episodes_ge` | `Information.lean` | proved (deterministic, noise-free feedback; exact identification) |
+
+## 4. Representations versus logits
+
+| Statement | Lean names | File | Status |
+|---|---|---|---|
+| (a) One context, readout only: if `φ ≠ 0`, every full-support law is `softmax ⟨w_y, φ⟩` for some readout | `logitsOf`, `readout_reaches` | `Representation.lean` | proved. The requested hypothesis "`d ≥ |Y| − 1` and affinely spanning `w_y`" is not needed for readout changes; it is the hypothesis for representation-only changes (next row) |
+| (a') One context, representation only: affinely independent readout vectors reach every full-support law | `AffinelyIndependent'`, `affinelyIndependent'_iff`, `representation_reaches`, `mulVec_surjective_of_linearIndependent_rows` | `Representation.lean` | proved |
+| (b) Many contexts: linearly independent representations let one readout reach every family of laws | `readout_reaches_family` | `Representation.lean` | proved |
+| (b) **Counterexample**: `φ(0) = 1`, `φ(1) = −1` in `ℝ¹`; no readout gives `(2/3, 1/3)` at both contexts; a new representation does | `readout_fails_two_contexts` | `Representation.lean` | counterexample |
+| (c) The mean REINFORCE estimate along a representation direction is `Cov_π(A, g_v)` for every baseline and is the true derivative; it vanishes when `A` is constant on the support; a constant reward moves no representation | `reinforceGradient`, `reinforceGradient_eq_cov`, `reinforceGradient_eq_zero_of_const`, `hasDerivAt_reprReturn`, `reprReturn_deriv_eq_zero` | `Gradient.lean` | proved |
+| (c) The SFT derivative is `E_π[g_v] − E_Q[g_v]`; it vanishes in every direction iff the readout means agree; with affinely independent readouts iff `π = Q` | `hasDerivAt_reprCrossEntropy`, `sftGradient_eq_zero_iff`, `sftGradient_eq_zero_iff_eq` | `Gradient.lean` | proved. Correction: "vanishes only at `π = Q`" needs affinely independent readouts |
+| (c) **Counterexample**: collinear readout `(0, 1, 2)`, uniform model, data `(1/4, 1/2, 1/4)`: SFT gradient zero, `π ≠ Q` | `sft_stalls` | `Gradient.lean` | counterexample |
+
+## 5. Homogenization and the tilt path
+
+| Statement | Lean names | File | Status |
+|---|---|---|---|
+| RL with a fixed reward: mass leaves every base output below the support maximum; no new support appears at any `β`; the limit has entropy `≤ ln` (number of maximizers in the support) | `tendsto_gibbsPolicy_eq_zero_of_lt`, `gibbsPolicy_eq_zero_iff`, `argmaxCond_absCont`, `shannonEntropy_argmaxCond_le` | `Limit.lean`, `Support.lean` | proved |
+| A finite tilt keeps the support, hence the covariance rank of every behavior characterization; SFT to a point mass drops the rank from 2 to 0 | `tilt_eq_zero_iff`, `support_tiltPMF`, `covarianceRank_tiltPMF`, `sft_changes_covarianceRank` | `TiltPath.lean` | proved |
+| The RL optimum returns to the base as `β → ∞` | `tendsto_gibbsPolicy_atTop` | `TiltPath.lean` | proved |
+| **Counterexample** to Theorem 2.8(a) of arXiv 2507.14843v1 ("any RLVR update satisfies `H[π_θ] ≤ H[q]`", proved there for the tilt `q exp(βR)` with binary `R`): tilting `(9/10, 1/10)` by `R = (0, 1)` at strength `ln 9` gives `(1/2, 1/2)`, entropy `ln 2 > H(9/10, 1/10)` | `skewedTenth`, `tilt_skewedTenth`, `tilt_raises_entropy` | `TiltPath.lean` | counterexample (the theorem is absent from version 5 of the paper) |
+
+## Sanity cases
+
+`rlObjective_sanity`, `rl_budget_sanity`, `limit_sanity`, `passAtK_sanity`, `passAtKExample_sanity`,
+`sft_sanity`, `geometricMixture_sanity`, `information_sanity`, `representation_sanity`,
+`readout_family_sanity`, `reinforce_sanity`, `rejectionSampling_sanity`. Most use the base
+`(1/2, 1/2, 0)`, which lacks full support, so the support-free theorems apply where the older
+full-support versions do not.
+
+## Open
+
+* Natural policy gradient in a bandit follows the tilt path exactly while plain softmax policy
+  gradient does not: not formalized.
+* The results concern exact optima of the objectives on a finite output set. Trained models only
+  approximate them.
+
+## Verification
+
+See `VERIFICATION_LOG.md` in the repository root, the RL versus SFT entry dated 2026-12-11.

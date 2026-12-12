@@ -36,3 +36,4 @@ import LeanInterp.ModelCollapse
 import LeanInterp.Persuasion
 import LeanInterp.PersonaGeometry
 import LeanInterp.Coherence
+import LeanInterp.RLvsSFT
