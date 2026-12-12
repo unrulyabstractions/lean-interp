@@ -35,8 +35,9 @@ only on the label (`gibbsPolicy_pushforward`).
 * **Negative strength.** An admonisher is a tilt of strength `-β_a`. It is the Gibbs policy of the
   honesty reward `1[¬cheat]` at the positive KL weight `β_a⁻¹` (`admonisher_eq_gibbsPolicy`). The
   Gibbs policy at a negative KL weight need not be an RLHF optimum: the objective then rewards
-  distance from the base (`gibbsPolicy_negWeight_not_max`). So `RLForLLM.gibbs_variational_principle` needs
-  a positive KL weight, and a negative strength is read through `admonisher_eq_gibbsPolicy`.
+  distance from the base (`gibbsPolicy_negWeight_not_max`). So
+  `RLForLLM.gibbs_variational_principle` needs a positive KL weight, and a negative strength is read
+  through `admonisher_eq_gibbsPolicy`.
 * **Zero weight.** At KL weight `0` the Gibbs policy is the base. An infinitely strong corruptor is
   the limit `β → ∞`, which drives the cheat probability to `1`
   (`corruptor_limit_ne_weight_zero`).
