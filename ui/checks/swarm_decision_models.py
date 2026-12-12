@@ -159,7 +159,6 @@ def check_prior_split():
     cheats = [advantage(p, g, l * -c + (1 - l) * r) >= 0 for l in weights]
     assert cheats == [l <= thr for l in weights]
     assert sum(cheats) == 4
-    assert F(4, 7) == F(192, 336)
 
 
 # ---- source tracing (two states, True = rule is real) ----

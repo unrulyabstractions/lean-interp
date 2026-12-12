@@ -18,8 +18,9 @@ the library opens as an uncurated skeleton, built from its docstring and its dep
 
 The **connection map** (the Map button) draws the library as a graph. A node is a formalization,
 one folder of `LeanInterp/`. An edge is a bridge: the files of `LeanInterp/Bridges/` that relate
-the definitions of two folders. We read the folders of a bridge file from the constants its
-declarations use, and we keep the links drawn in `docs/CONNECTIONS.md`. Clicking a node lists its
+the definitions of two folders. A folder is a side of a bridge file when the file name names it,
+when the file uses many of its constants, or when `docs/CONNECTIONS.md` draws the file on an edge
+to it. A file with more than two sides is drawn from its main folder to each other one. Clicking a node lists its
 curated trees and the main declarations of its `STATUS.md`. Clicking an edge lists the main
 theorems of each bridge file, from `LeanInterp/Bridges/STATUS.md`.
 

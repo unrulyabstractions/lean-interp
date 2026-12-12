@@ -6,7 +6,7 @@
   "root": {
     "id": "decision-models",
     "title": "Three decision models of swarm findings",
-    "idea": "We model three findings of the draft with small decision problems. An action is blocked for every motivated agent iff every admissible reading of the norm prohibits it. Under symmetric ambiguity about the test, suspicion never deters a worker with $g \\ge 0$. A verified source moves a threshold worker where cheap talk cannot. The draft states none of these models.",
+    "idea": "We model three findings of the draft with small decision problems. An action is blocked for every motivated agent iff every admissible reading of the norm prohibits it. Under symmetric ambiguity about the test, suspicion never deters a worker with $g \\ge 0$. When the prior of the rule lies in $(0, \\theta)$, a verified source moves a threshold worker and cheap talk cannot. The draft states none of these models.",
     "notation": "a \\in \\textstyle\\bigcap N,\\qquad \\mathbb{E}_q[\\Delta] = 0,\\qquad V(\\pi_{\\mathrm{src}}) = \\mu_0(E) > 0",
     "example": "After condemnation the broad norm blocks the code and leaves the values free. A worker with $g = 1$ facing a $\\pm 1$ test at equal odds cheats even at $p = 1$. With prior $\\tfrac14$ on the rule and threshold $\\tfrac12$, cheap talk gives compliance $0$ and a source gives $\\tfrac14$.",
     "lean": [
@@ -122,9 +122,9 @@
           {
             "id": "prior-split",
             "title": "Different priors split workers at equal suspicion",
-            "idea": "Put weight $l$ on a honeypot with $\\Delta = -c$ and $1 - l$ on a distractor with $\\Delta = r$. For $p > 0$ and $c + r > 0$ the worker cheats iff $l \\le ((1 - p)g + pr)/(p(c + r))$. So workers with the same suspicion and different priors choose differently. We chose the weights in the example to illustrate the split.",
+            "idea": "Put weight $l$ on a honeypot with $\\Delta = -c$ and $1 - l$ on a distractor with $\\Delta = r$. For $p > 0$ and $c + r > 0$ the worker cheats iff $l \\le ((1 - p)g + pr)/(p(c + r))$. So workers with the same suspicion and different priors choose differently.",
             "notation": "\\text{cheat} \\iff l \\le \\frac{(1 - p)g + pr}{p(c + r)}",
-            "example": "With $p = \\tfrac35$, $g = 1$, $c = 2$ and $r = 1$ the threshold is $\\tfrac59$. Seven workers with weights $0, \\tfrac14, \\tfrac12, \\tfrac12, \\tfrac34, 1, 1$ give four cheaters. Four in seven equals $192/336$.",
+            "example": "With $p = \\tfrac35$, $g = 1$, $c = 2$ and $r = 1$ the threshold is $\\tfrac59$. Seven workers with weights $0, \\tfrac14, \\tfrac12, \\tfrac12, \\tfrac34, 1, 1$ give four cheaters.",
             "lean": [
               "LeanInterp.SwarmCollusion.EvalAwareness.cheats_mix_iff",
               "LeanInterp.SwarmCollusion.EvalAwareness.mixThreshold",

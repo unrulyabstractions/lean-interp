@@ -140,7 +140,7 @@
             "title": "Counterexample: no pairs",
             "idea": "Without a nonempty pair set, agreement does not give perfect sufficiency. On the empty set agreement holds vacuously, while the code reports mean sufficiency $0$.",
             "notation": "\\operatorname{Agree}_\\varnothing \\ \\wedge\\ \\overline{\\operatorname{suff}}_\\varnothing(S) = 0",
-            "example": "With $P$ empty there are $0$ pairs to check, so agreement holds. The mean score is reported as $0$, not $1$.",
+            "example": "With $P$ empty there are $0$ pairs to check, so agreement holds. The code reports a mean score of $0$ on no pairs, so sufficiency is not perfect.",
             "lean": [
               "Bridges.WhichCircuitCausal.agreesOnInterchanges_empty_not_perfect"
             ],

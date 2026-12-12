@@ -49,6 +49,7 @@ const fail = (m) => { failures.push(m); console.log("FAIL", m); };
           sel: sel && sel.node && sel.node.id,
           idea: !!d.querySelector(".idea") && d.querySelector(".idea").textContent.trim().length,
           notation: !!d.querySelector(".notation .katex-display"),
+          rawBold: d.textContent.includes("**"),
           katexErr: d.querySelectorAll(".katex-error").length + [...d.querySelectorAll(".katex-html")].filter((x) => x.closest(".katex").querySelector("[style*='color:#cc0000']")).length,
           example: !!d.querySelector(".example"),
           clipped: [...d.querySelectorAll(".notation")].filter((x) => x.scrollWidth > x.clientWidth + 1 && !x.classList.contains("scrolls")).length,
@@ -62,6 +63,7 @@ const fail = (m) => { failures.push(m); console.log("FAIL", m); };
       if (!info.idea) fail(`${t.id}/${nid}: no Idea text`);
       if (!info.notation) fail(`${t.id}/${nid}: Notation did not render with KaTeX`);
       if (info.katexErr) fail(`${t.id}/${nid}: ${info.katexErr} KaTeX errors`);
+      if (info.rawBold) fail(`${t.id}/${nid}: literal ** in the detail panel`);
       if (info.clipped) fail(`${t.id}/${nid}: notation clipped with no scroll cue`);
       if (info.shrunk) console.log(`note ${t.id}/${nid}: notation still scrolls after shrinking`);
       if (info.hasExample && !info.example) fail(`${t.id}/${nid}: Example missing`);

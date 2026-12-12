@@ -94,7 +94,7 @@
       {
         "id": "tipping",
         "title": "One-way tipping for $J > 4$",
-        "idea": "Let the swarm evolve by $p_{t+1} = \\sigma(h + Jp_t)$. For $J > 4$, a field $f \\ge 0$ with $h_0 + f + J/2 > w(J)$ makes the swarm converge from any fixed point of $h_0$ to the unique fixed point of $h_0 + f$, which lies above the high knee. Removing $f$ does not bring the swarm back. Fits of the model to the draft's runs put $J$ below $4$, so this regime is a prediction of the model.",
+        "idea": "Let the swarm evolve by $p_{t+1} = \\sigma(h + Jp_t)$. For $J > 4$, a field $f \\ge 0$ with $h_0 + f + J/2 > w(J)$ makes the swarm converge from any fixed point of $h_0$ to the unique fixed point of $h_0 + f$, which lies above the high knee. If also $h_0 + J/2 > -w(J)$, removing $f$ does not bring the swarm back. We state this regime as a prediction of the model.",
         "notation": "h_0 + f + \\tfrac J2 > w \\Rightarrow p_t \\to p_{\\mathrm{tip}} > \\tfrac{1 + s}{2}",
         "example": "At $J = 6$ start at the low rate of $h_0 = -3$, about $0.071$. The field $f = 1$ gives $h_0 + f + 3 = 1 > w(6)$. The swarm climbs to about $0.980$. Back at $h_0 = -3$ it settles near $0.929$, still above $0.789$.",
         "lean": [

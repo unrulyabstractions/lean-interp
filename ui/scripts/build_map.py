@@ -100,14 +100,16 @@ class Resolver:
             for k in range(1, min(4, len(parts)) + 1):
                 self.by_last.setdefault(".".join(parts[-k:]), []).append(d)
 
-    def __call__(self, tok, ok):
+    def __call__(self, tok, ok, rank=lambda d: 0):
+        """The declaration named `tok` among those passing `ok`: lowest `rank` first, then
+        theorems, then the shortest name."""
         tok = tok.strip()
         if not re.fullmatch(r"[\w.'₀-₉]+", tok):
             return None
         cands = [d for d in self.by_last.get(tok, []) if ok(d)]
         if not cands:
             return None
-        cands.sort(key=lambda d: (d["kind"] != "theorem", len(d["name"])))
+        cands.sort(key=lambda d: (rank(d), d["kind"] != "theorem", len(d["name"])))
         return cands[0]["name"]
 
 
@@ -264,6 +266,12 @@ def main():
                         doc_files.setdefault(m, set()).update((a, b))
     weights, chosen = {}, {}
 
+    def name_pos(fid, f):
+        """Where the file name names folder f, by full name or abbreviation (10**6 if it does not)."""
+        keys = [f] + [k for k, v in NAME_HINTS.items() if v == f]
+        hits = [fid.find(k) for k in keys if fid.find(k) >= 0]
+        return min(hits) if hits else 10 ** 6
+
     def named(name):
         """Folders whose full name occurs in a file name, skipping one inside a longer match."""
         spans = [(mm.start(), mm.end(), f) for f in folders for mm in re.finditer(re.escape(f), name)]
@@ -305,10 +313,12 @@ def main():
             for fname in ticks(cells[fi]):
                 fid = fname.removesuffix(".lean").removeprefix("Bridges/")
                 mod = "LeanInterp.Bridges." + fid.replace("/", ".")
-                ok = lambda d, mod=mod: d["module"] == mod or d["module"].startswith("LeanInterp.Bridges.")
+                # The file's own declarations first, then other bridges, then the rest.
+                rank = lambda d, mod=mod: (0 if d["module"] == mod else
+                                           1 if d["module"].startswith("LeanInterp.Bridges.") else 2)
                 names = []
                 for tok in ticks(cells[li]) if li is not None and li < len(cells) else []:
-                    full = resolve(tok, ok)
+                    full = resolve(tok, lambda d: True, rank)
                     names.append([tok, full])
                 rows.setdefault(fid, []).append({
                     "s": cells[0], "st": cells[si] if si is not None and si < len(cells) else "",
@@ -324,11 +334,17 @@ def main():
                       "folders": fs, "rows": rows.get(fid, []),
                       "thms": [d["name"] for d in thms][:TOP_THMS], "nthm": len(thms),
                       "n": len(mod_decls[m])}
-        for i in range(len(fs)):
-            for j in range(i + 1, len(fs)):
-                e = edges.setdefault((fs[i], fs[j]), {"a": fs[i], "b": fs[j], "files": [], "doc": [],
-                                                       "kind": "bridge"})
-                e["files"].append(fid)
+        # A file with more than two sides is drawn as a star from its main folder: the first
+        # folder its name names, or else the folder it uses most.
+        if len(fs) > 2:
+            first = [f for _, f in sorted((name_pos(fid, f), f) for f in fs) if name_pos(fid, f) < 10 ** 6]
+            hub = first[0] if first else max(fs, key=lambda f: weights[m].get(f, 0))
+            pairs = [tuple(sorted((hub, f))) for f in fs if f != hub]
+        else:
+            pairs = [tuple(fs)] if len(fs) == 2 else []
+        for a, b in pairs:
+            e = edges.setdefault((a, b), {"a": a, "b": b, "files": [], "doc": [], "kind": "bridge"})
+            e["files"].append(fid)
     for a, b, label, kind in documented:
         key = tuple(sorted((a, b)))
         e = edges.get(key)
@@ -365,11 +381,14 @@ def main():
         if st.exists():
             ok = lambda d, f=f: folder_of(d["module"]) == f
             for header, cells in tables(st):
-                li = col(header, "lean")
+                li, fi = col(header, "lean"), col(header, "file")
                 if li is None or li >= len(cells):
                     continue
+                files_here = {x.removesuffix(".lean").replace("/", ".")
+                              for x in (ticks(cells[fi]) if fi is not None and fi < len(cells) else [])}
+                rank = lambda d, fh=files_here, f=f: 0 if d["module"].removeprefix(f"LeanInterp.{f}.") in fh else 1
                 for tok in ticks(cells[li]):
-                    full = resolve(tok, ok)
+                    full = resolve(tok, ok, rank)
                     if full and full not in top:
                         top.append(full)
         nodes[f] = {"id": f, "title": titles.get(f, ""), "n": count[f], "nt": nthm[f],

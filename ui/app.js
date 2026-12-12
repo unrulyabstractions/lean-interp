@@ -277,25 +277,35 @@ const LI = (() => {
   }
   const plain = (s) => String(s).replace(/\$([^$]+)\$/g, "$1").replace(/\\(le|ge)\b/g, (m, x) => (x === "le" ? "≤" : "≥"));
   function inline(s) {
+    // Bold may wrap code or math, so we mark it first and turn the marks into tags last.
+    let open = false;
+    let t = String(s).replace(/\*\*/g, () => ((open = !open) ? "\u0001" : "\u0002"));
+    if (open) t = t.replace(/\u0001([^\u0001]*)$/, "**$1");
     // A formula keeps the punctuation that follows it on the same line.
-    return String(s).split(/(\$[^$]+\$[.,;:)]?|`[^`]+`)/g).map((part) => {
+    return t.split(/(\$[^$]+\$[.,;:)]?|`[^`]+`)/g).map((part) => {
       const m = part.match(/^\$([^$]+)\$([.,;:)]?)$/);
-      if (m) return `<span class="nowrap">${tex(m[1], false)}${m[2]}</span>`;
+      if (m) return `<span class="nowrap">${tex(m[1].replace(/[\u0001\u0002]/g, ""), false)}${m[2]}</span>`;
       if (/^`[^`]+`$/.test(part)) return `<code>${esc(part.slice(1, -1))}</code>`;
-      return esc(part).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-    }).join("");
+      return esc(part);
+    }).join("").replace(/\u0001/g, "<b>").replace(/\u0002/g, "</b>");
   }
   function md(s) {
     if (!s) return "";
     return s.split(/\n\s*\n/).map((para) => {
       const lines = para.split("\n");
-      if (lines.every((l) => /^\s*[*-] /.test(l) || /^\s{2,}\S/.test(l))) {
-        const items = []; for (const l of lines) { if (/^\s*[*-] /.test(l)) items.push(l.replace(/^\s*[*-] /, "")); else items[items.length - 1] += " " + l.trim(); }
-        return "<ul>" + items.map((i) => `<li>${inline(i)}</li>`).join("") + "</ul>";
-      }
       const h = para.match(/^#+\s+(.*)/);
       if (h && lines.length === 1) return `<p><b>${inline(h[1])}</b></p>`;
-      return `<p>${inline(para.replace(/\n/g, " "))}</p>`;
+      // Plain lines make a paragraph; lines starting with "* " or "- " make a list.
+      let out = "", text = [], items = null;
+      const flushText = () => { if (text.length) out += `<p>${inline(text.join(" "))}</p>`; text = []; };
+      const flushList = () => { if (items) out += "<ul>" + items.map((i) => `<li>${inline(i)}</li>`).join("") + "</ul>"; items = null; };
+      for (const l of lines) {
+        if (/^\s*[*-] /.test(l)) { flushText(); (items = items || []).push(l.replace(/^\s*[*-] /, "")); }
+        else if (items && /^\s{2,}\S/.test(l)) items[items.length - 1] += " " + l.trim();
+        else { flushList(); text.push(l); }
+      }
+      flushText(); flushList();
+      return out;
     }).join("");
   }
   const KW = /\b(theorem|lemma|def|abbrev|structure|class|inductive|instance|where|fun|by|let|have|show|from|if|then|else|match|with|noncomputable|private|protected|variable|open|namespace|end|extends|deriving|Type|Prop|Sort)\b/g;
@@ -476,7 +486,7 @@ const LI = (() => {
       const nf = Object.keys(m.files).length, nb = m.edges.filter((e) => e.files.length).length;
       h += `<h1>Connection map</h1><div class="meta">${m.nodes.length} formalizations, ${nb} bridged pairs, ${nf} bridge files</div>`;
       h += `<div class="idea">Each node is a formalization, one folder of the library. Each edge is a bridge: Lean files that relate the definitions of two folders.</div>`;
-      h += `<p>We read the folders of a bridge file from the constants its theorems use. A dashed edge is a link drawn in <code>docs/CONNECTIONS.md</code> with no bridge file behind it. Click a node for its trees and main declarations. Click an edge for the main theorems of its bridge files.</p>`;
+      h += `<p>We read the folders of a bridge file from its name, from the constants its declarations use and from <code>docs/CONNECTIONS.md</code>. A file with more than two folders is drawn from its main folder to each other one. A dashed edge is a link drawn there with no bridge file behind it. Click a node for its trees and main declarations. Click an edge for the main theorems of its bridge files.</p>`;
       const top = m.nodes.slice().sort((a, b) => deg(b.id) - deg(a.id) || a.id.localeCompare(b.id));
       h += `<h2>Formalizations by number of bridges</h2><div class="deplist">` + top.map((n) => `<a data-map-node="${esc(n.id)}">${esc(n.id)} <span class="meta">${deg(n.id)}</span></a>`).join("") + "</div>";
     } else if (sel.type === "node") {

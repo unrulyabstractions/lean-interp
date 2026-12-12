@@ -126,7 +126,7 @@
       {
         "id": "floor-net",
         "title": "Two floor neurons compute parity of $n$ bits",
-        "idea": "With the monotone floor activation, the network $\\lfloor t/2 + \\tfrac12 \\rfloor - \\lfloor t/2 + \\tfrac14 \\rfloor - \\tfrac12$, where $t = |x|$, computes parity of $n$ bits for every $n$. So with this activation the least width is $2$ for every $n \\ge 2$. This corrects the target, which asked for a lower bound of $n$ neurons.",
+        "idea": "With the monotone floor activation, the network $\\lfloor t/2 + \\tfrac12 \\rfloor - \\lfloor t/2 + \\tfrac14 \\rfloor - \\tfrac12$, where $t = |x|$, computes parity of $n$ bits for every $n$. So with this activation the least width is $2$ for every $n \\ge 2$. So a lower bound of $n$ neurons fails for this activation.",
         "notation": "L(x) = \\lfloor \\tfrac{t}{2} + \\tfrac12 \\rfloor - \\lfloor \\tfrac{t}{2} + \\tfrac14 \\rfloor - \\tfrac12,\\qquad t = |x|",
         "example": "For $n = 4$ the bit counts $t = 0, 1, 2, 3, 4$ give logits $-\\tfrac12, \\tfrac12, -\\tfrac12, \\tfrac12, -\\tfrac12$. The output bits $0, 1, 0, 1, 0$ are the parity of $t$.",
         "lean": [
