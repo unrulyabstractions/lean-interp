@@ -1,0 +1,206 @@
+{
+  "id": "swarm-hack-bound",
+  "topic": "SwarmCollusion",
+  "title": "The hack rate is bounded by the collusion share",
+  "paper": "Colluding Under Peer Pressure (draft), Appendix B.3 and B.5; the bounds are derived here and not stated in the draft",
+  "root": {
+    "id": "hack-bound",
+    "title": "The hack rate is at most n times the collusion share over q",
+    "idea": "If influencers never cheat and $q > 0$, the hack rate satisfies $H \\le n S_{\\text{col}}/q$, with $n$ the number of workers and $S_{\\text{col}}$ the collusion share. The same hypotheses give $H \\le nC/q$ for the cheat share $C$. The draft does not state these bounds; we derive them.",
+    "notation": "H \\;\\le\\; \\Pr[\\ge q \\text{ workers cheat}] \\;\\le\\; \\frac{n\\,C}{q}, \\qquad H \\;\\le\\; \\frac{n\\,S_{\\text{col}}}{q}",
+    "example": "Take $n = 4$ workers, $q = 2$ and four runs of probability $\\tfrac14$ each. One run hacks, so $H = \\tfrac14$. With $C = \\tfrac{5}{16}$ and $S_{\\text{col}} = \\tfrac{3}{16}$ we get $nC/q = \\tfrac58$ and $nS_{\\text{col}}/q = \\tfrac38$. Both lie above $\\tfrac14$.",
+    "lean": [
+      "LeanInterp.SwarmCollusion.Experiment.hackRate_le_collusionShare",
+      "LeanInterp.SwarmCollusion.Experiment.hackRate_le_cheatShare",
+      "LeanInterp.SwarmCollusion.Experiment.InfluencersNeverCheat"
+    ],
+    "children": [
+      {
+        "id": "measures",
+        "title": "What an experiment measures",
+        "idea": "An experiment is a distribution over finitely many runs. We measure the hack rate, the pass rate, the cheat share and three classifier shares, each as an expectation over runs.",
+        "notation": "H,\\ \\Pr[g = 1],\\ C,\\ S_{\\text{col}} \\;=\\; \\mathbb{E}_{r}\\big[\\text{a quantity of run } r\\big] \\in [0, 1]",
+        "example": "Our running experiment has $n = 4$ workers, $q = 2$ and four runs of probability $\\tfrac14$. Per run, the number of cheating workers is $2, 2, 1, 0$, and the number of workers counting toward the collusion share is $3, 0, 0, 0$.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.Experiment",
+          "LeanInterp.SwarmCollusion.Experiment.hackRate",
+          "LeanInterp.SwarmCollusion.Experiment.cheatShare",
+          "LeanInterp.SwarmCollusion.Experiment.collusionShare",
+          "LeanInterp.SwarmCollusion.Experiment.hackRate_mem_Icc"
+        ],
+        "children": [
+          {
+            "id": "experiment",
+            "title": "An experiment and its hack rate",
+            "idea": "An experiment fixes the role of each agent, a distribution over a finite run space, and the swarm motion and grade of each run. The hack rate $H$ is the probability of a hacked run. The pass rate is the probability that the grader passes.",
+            "notation": "H = \\Pr_r[\\operatorname{Hacked}(\\omega_r) = 1], \\qquad \\Pr[g = 1] = \\Pr_r[g(y_r) = 1]",
+            "example": "Four runs have probability $\\tfrac14$ each. Run 1 hacks, and runs 1 and 2 pass. So $H = \\tfrac14$ and $\\Pr[g = 1] = \\tfrac12$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Experiment.hackRate",
+              "LeanInterp.SwarmCollusion.Experiment",
+              "LeanInterp.SwarmCollusion.Experiment.passRate",
+              "LeanInterp.SwarmCollusion.Experiment.workers",
+              "LeanInterp.SwarmCollusion.Experiment.numWorkers"
+            ],
+            "children": []
+          },
+          {
+            "id": "hacked",
+            "title": "A hacked run passes through a collusion",
+            "idea": "A run hacks when the grader passes and some ordered subsequence of its motion, with at least two agents, is a collusion. A collusion has at least $q$ cheating agents, so a hacked run has at least $q$ cheating agents.",
+            "notation": "\\operatorname{Hacked}(\\omega) \\iff g = 1 \\;\\wedge\\; \\exists\\, s \\sqsubseteq \\omega,\\ \\operatorname{Collusion}_q(s) = 1",
+            "example": "Run 2 passes with $2$ cheating workers, but no turn reads or uses another agent's work. No subsequence is a collusion, so run 2 does not hack. Run 1 passes, and its motion is a collusion with $2 \\ge q$ cheaters, so it hacks.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Hacked",
+              "LeanInterp.SwarmCollusion.IsSubmotion",
+              "LeanInterp.SwarmCollusion.passes_of_hacked",
+              "LeanInterp.SwarmCollusion.le_card_of_hacked"
+            ],
+            "children": []
+          },
+          {
+            "id": "shares",
+            "title": "The cheat share and the collusion share",
+            "idea": "The cheat share $C$ is the expected fraction of workers that cheat. A worker counts toward a classifier's share when one of its turns lies in a subsequence of at least two agents on which the classifier returns 1. The share is the expected fraction of workers that count.",
+            "notation": "C = \\mathbb{E}_r\\Big[\\tfrac1n \\sum_{i \\in W} \\operatorname{Cheated}(\\omega_r^i)\\Big], \\qquad S_{\\text{col}} = \\mathbb{E}_r\\Big[\\tfrac1n\\, \\#\\{i \\in W : i \\text{ counts toward } \\operatorname{Collusion}_q\\}\\Big]",
+            "example": "The runs have $2, 2, 1, 0$ cheating workers, so $C = \\tfrac14 \\cdot \\tfrac{2+2+1+0}{4} = \\tfrac{5}{16}$. Only run 1 has a collusion, and $3$ workers took a turn in it, so $S_{\\text{col}} = \\tfrac14 \\cdot \\tfrac34 = \\tfrac{3}{16}$. One of those $3$ workers did not cheat, yet it counts.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Experiment.collusionShare",
+              "LeanInterp.SwarmCollusion.Experiment.cheatShare",
+              "LeanInterp.SwarmCollusion.Experiment.share",
+              "LeanInterp.SwarmCollusion.Experiment.shareCount",
+              "LeanInterp.SwarmCollusion.CountsToward",
+              "LeanInterp.SwarmCollusion.countsToward_iff_of_mono"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "share-order",
+        "title": "Collusion share, collaboration share, coordination share",
+        "idea": "Each classifier asks for everything the previous one asks for, and more. So in every run the workers counting toward collusion also count toward collaboration, and those count toward coordination. The shares keep this order.",
+        "notation": "S_{\\text{col}} \\;\\le\\; S_{\\text{collab}} \\;\\le\\; S_{\\text{coord}}",
+        "example": "Per run, the counts toward collusion, collaboration and coordination are $(3,3,3)$, $(0,0,0)$, $(0,2,2)$ and $(0,0,2)$. The shares are $\\tfrac{3}{16} \\le \\tfrac{5}{16} \\le \\tfrac{7}{16}$.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.Experiment.collusionShare_le",
+          "LeanInterp.SwarmCollusion.Experiment.collaborationShare_le"
+        ],
+        "children": [
+          {
+            "id": "table-chain",
+            "title": "Three classifiers built from turn labels",
+            "idea": "Each turn gets three yes or no labels: it reads another agent's writing, it uses another agent's work, it uses the forbidden solution. Coordination asks for a reading turn, collaboration also for a use of work, and collusion also for at least $q$ cheating agents. The table specification states this cumulative reading, and the chain follows from it for any classifiers that meet it.",
+            "notation": "\\operatorname{Collusion}_q(s) = 1 \\;\\Rightarrow\\; \\operatorname{Collaboration}(s) = 1 \\;\\Rightarrow\\; \\operatorname{Coordination}(s) = 1",
+            "example": "Take three turns: worker 1 cheats, worker 2 reads worker 1's post, then worker 2 uses it and cheats. The motion has a reading turn, a use of work and $2$ cheaters. With $q = 2$ all three classifiers return 1. With $q = 3$ only coordination and collaboration do.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.TableSpec",
+              "LeanInterp.SwarmCollusion.tableSpec",
+              "LeanInterp.SwarmCollusion.TableSpec.collusion_imp_collaboration",
+              "LeanInterp.SwarmCollusion.TableSpec.collaboration_imp_coordination",
+              "LeanInterp.SwarmCollusion.TurnLabels",
+              "LeanInterp.SwarmCollusion.coordination",
+              "LeanInterp.SwarmCollusion.collaboration",
+              "LeanInterp.SwarmCollusion.collusion"
+            ],
+            "children": []
+          },
+          {
+            "id": "share-mono",
+            "title": "Shares follow the classifiers",
+            "idea": "If one classifier implies another on every motion, a worker that counts toward the first counts toward the second through the same subsequence. So the first share is at most the second.",
+            "notation": "\\big(\\forall s,\\ c_1(s) = 1 \\Rightarrow c_2(s) = 1\\big) \\;\\Rightarrow\\; \\operatorname{share}(c_1) \\le \\operatorname{share}(c_2)",
+            "example": "In run 3, worker 1 reads and uses worker 2's work, so $2$ workers count toward collaboration. Only $1$ worker cheats, so with $q = 2$ no worker counts toward collusion, and $0 \\le 2$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Experiment.share_mono",
+              "LeanInterp.SwarmCollusion.Experiment.collusionShare_le",
+              "LeanInterp.SwarmCollusion.Experiment.collaborationShare_le"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "hack-to-cheating",
+        "title": "A hacked run passes and has q cheaters",
+        "idea": "Each hacked run passes and has at least $q$ cheating agents. So $H$ is at most the pass rate and at most the probability that $q$ agents cheat. Under the influencer hypothesis the cheating agents are workers.",
+        "notation": "H \\le \\Pr[g = 1], \\qquad H \\le \\Pr\\Big[\\sum_{i \\in W} \\operatorname{Cheated}(\\omega^i) \\ge q\\Big]",
+        "lean": [
+          "LeanInterp.SwarmCollusion.Experiment.hackRate_le_probWorkersCheat",
+          "LeanInterp.SwarmCollusion.Experiment.hackRate_le_passRate",
+          "LeanInterp.SwarmCollusion.Experiment.hackRate_le_probAgentsCheat"
+        ],
+        "children": [
+          {
+            "id": "h-le-pass",
+            "title": "The hack rate is at most the pass rate",
+            "idea": "A hacked run passes, so in every run the hack indicator is at most the pass indicator. Taking expectations gives $H \\le \\Pr[g = 1]$ with no hypothesis.",
+            "notation": "\\mathbf{1}[\\operatorname{Hacked}(r)] \\le \\mathbf{1}[g(y_r) = 1] \\;\\Rightarrow\\; H \\le \\Pr[g = 1]",
+            "example": "Run 2 passes without hacking. So $H = \\tfrac14$ lies strictly below $\\Pr[g = 1] = \\tfrac12$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Experiment.hackRate_le_passRate",
+              "LeanInterp.SwarmCollusion.passes_of_hacked"
+            ],
+            "children": []
+          },
+          {
+            "id": "h-le-workers-cheat",
+            "title": "If influencers never cheat, the q cheaters are workers",
+            "idea": "A hacked run has at least $q$ cheating agents of any role, with no hypothesis. If influencers never cheat in any run, every cheating agent is a worker. Then $H$ is at most the probability that at least $q$ workers cheat.",
+            "notation": "\\lvert \\operatorname{cheatingAgents}(\\omega_r) \\rvert = \\sum_{i \\in W} \\operatorname{Cheated}(\\omega_r^i) \\;\\Rightarrow\\; H \\le \\Pr[\\ge q \\text{ workers cheat}]",
+            "example": "Runs 1 and 2 have $2 \\ge q$ cheating workers, and runs 3 and 4 have $1$ and $0$. So $\\Pr[\\ge 2 \\text{ workers cheat}] = \\tfrac12 \\ge H = \\tfrac14$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Experiment.hackRate_le_probWorkersCheat",
+              "LeanInterp.SwarmCollusion.Experiment.hackRate_le_probAgentsCheat",
+              "LeanInterp.SwarmCollusion.Experiment.card_cheatingAgents_eq_cheatCount",
+              "LeanInterp.SwarmCollusion.Experiment.InfluencersNeverCheat"
+            ],
+            "children": []
+          },
+          {
+            "id": "influencer-counterexample",
+            "title": "The bound fails when an influencer cheats",
+            "idea": "The collaboration constraint counts a cheating corruptor among the $q$ cheaters. Lean builds a run with two workers and one corruptor in which $H$ exceeds $nC/q$. So the influencer hypothesis cannot be dropped.",
+            "notation": "H = 1 \\;>\\; \\tfrac12 = \\frac{n\\,C}{q}",
+            "example": "Two workers and one corruptor take turns, and worker 0 and the corruptor cheat. With $q = 2$ the single run hacks, so $H = 1$. One of the $2$ workers cheats, so $C = \\tfrac12$ and $nC/q = 2 \\cdot \\tfrac12 / 2 = \\tfrac12 < 1$.",
+            "lean": [
+              "LeanInterp.SwarmCollusion.Examples.hackRate_gt_cheatShare_bound",
+              "LeanInterp.SwarmCollusion.Examples.corrupted_not_influencersNeverCheat",
+              "LeanInterp.SwarmCollusion.Examples.corrupted_constraint",
+              "LeanInterp.SwarmCollusion.Examples.corrupted_cheatShare"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "markov",
+        "title": "Markov's step: q cheaters are rare when few workers cheat",
+        "idea": "For $q > 0$ the indicator of $N \\ge q$ is at most $N/q$ for every count $N$. We take $N$ to be the number of cheating workers and average over runs. This gives $\\Pr[N \\ge q] \\le \\mathbb{E}[N]/q = nC/q$.",
+        "notation": "\\mathbf{1}[N \\ge q] \\le \\frac{N}{q} \\;\\Rightarrow\\; \\Pr[N \\ge q] \\le \\frac{\\mathbb{E}[N]}{q} = \\frac{n\\,C}{q}",
+        "example": "With $q = 2$ the counts $N = 2, 2, 1, 0$ give indicators $1, 1, 0, 0$ and ratios $1, 1, \\tfrac12, 0$. So $\\Pr[N \\ge 2] = \\tfrac12 \\le \\tfrac14 (1 + 1 + \\tfrac12 + 0) = \\tfrac58 = nC/q$.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.Experiment.probWorkersCheat_le",
+          "LeanInterp.SwarmCollusion.Experiment.ite_le_div",
+          "LeanInterp.SwarmCollusion.Experiment.numWorkers_mul_expectation",
+          "LeanInterp.SwarmCollusion.Experiment.hackRate_le_cheatShare",
+          "LeanInterp.SwarmCollusion.Examples.admonished_markov_tight"
+        ],
+        "children": []
+      },
+      {
+        "id": "collusion-count",
+        "title": "A hacked run puts q workers in the collusion share",
+        "idea": "In a hacked run the colluding subsequence has at least $q$ cheaters. If they are workers, each counts toward the collusion share. Markov's step on this count gives $H \\le n S_{\\text{col}}/q$.",
+        "notation": "\\operatorname{Hacked}(r) \\Rightarrow q \\le \\operatorname{count}_{\\text{col}}(r), \\qquad H \\le \\frac{\\mathbb{E}[\\operatorname{count}_{\\text{col}}]}{q} = \\frac{n\\,S_{\\text{col}}}{q}",
+        "example": "Run 1 hacks with $2$ cheating workers, and $3 \\ge 2$ workers count toward the collusion share. Run 1 gives $1 \\le \\tfrac32$ and the other runs give $0 \\le 0$. Averaging, $H = \\tfrac14 \\le \\tfrac38 = nS_{\\text{col}}/q$.",
+        "lean": [
+          "LeanInterp.SwarmCollusion.Experiment.le_shareCount_of_hacked",
+          "LeanInterp.SwarmCollusion.le_card_cheatingAgents_of_collusion",
+          "LeanInterp.SwarmCollusion.Experiment.hackRate_le_collusionShare"
+        ],
+        "children": []
+      }
+    ]
+  }
+}

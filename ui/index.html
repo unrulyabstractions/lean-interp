@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeanInterp: ideas, components, code</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css">
+<script>
+  try {
+    var t = localStorage.getItem("li-theme");
+    if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  } catch (e) { document.documentElement.dataset.theme = "light"; }
+</script>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><b>LeanInterp</b><span class="sub">ideas, components, code</span></div>
+  <nav id="crumbs" aria-label="Breadcrumbs"></nav>
+  <div class="tools">
+    <button id="zoom-out" title="Zoom out">&minus;</button>
+    <button id="zoom-in" title="Zoom in">+</button>
+    <button id="fit" title="Fit the tree in view">Fit</button>
+    <button id="expand-all" title="Expand every curated node">Expand</button>
+    <button id="theme" title="Light or dark">&#9680;</button>
+  </div>
+</header>
+<main>
+  <aside id="left">
+    <input id="search" type="search" placeholder="Search theorems, definitions, topics" autocomplete="off">
+    <div id="list"></div>
+  </aside>
+  <section id="center">
+    <div id="viewport">
+      <div id="canvas">
+        <svg id="edges"></svg>
+        <div id="nodes"></div>
+      </div>
+    </div>
+    <div id="legend">
+      <span class="lg curated">idea (curated)</span>
+      <span class="lg thm">theorem</span>
+      <span class="lg def">definition</span>
+      <span class="lg group">group</span>
+      <span class="lg skel">not yet curated</span>
+      <span class="hint">click: select &middot; round badge: expand &middot; double-click: zoom into a level &middot; drag or scroll: pan &middot; pinch or ctrl+wheel: zoom</span>
+    </div>
+  </section>
+  <aside id="right"><div id="detail"></div></aside>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="app.js"></script>
+<script src="data/index.js"></script>
+<script>LI.start();</script>
+</body>
+</html>

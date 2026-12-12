@@ -1,0 +1,189 @@
+{
+  "id": "hallucination-theorem1",
+  "topic": "Hallucination",
+  "title": "Hallucination reduces to Is-It-Valid classification",
+  "paper": "Kalai, Nachum, Vempala and Zhang, Why Language Models Hallucinate (arXiv:2509.04664), Theorem 1 and Corollary 1",
+  "root": {
+    "id": "theorem1",
+    "title": "Hallucination is at least twice the IIV error, minus two terms",
+    "idea": "For valid training data $p$ and any base model $\\hat p$, we have $\\operatorname{err} \\ge 2\\operatorname{err}_{\\text{iiv}} - k/K - \\delta$, where the classifier thresholds $\\hat p$ at $1/K$, $K = \\min_c \\lvert E_c\\rvert$ and $k = \\max_c \\lvert V_c\\rvert$. The general form holds for any $0 < K \\le \\lvert E_c\\rvert$ and $k \\ge \\lvert V_c\\rvert$. It needs only that $p$ and $\\hat p$ are response distributions.",
+    "notation": "\\operatorname{err}(\\hat p) \\;\\ge\\; 2\\,\\operatorname{err}_{\\text{iiv}} - \\frac{\\max_c \\lvert V_c\\rvert}{\\min_c \\lvert E_c\\rvert} - \\delta",
+    "example": "Take one prompt, one valid answer $v$ and six errors, so $K = 6$ and $k = 1$. A model with $\\hat p(v) = \\tfrac1{10}$ and $\\hat p(e_1) = \\tfrac3{10}$ has $\\operatorname{err} = \\tfrac9{10}$, $\\operatorname{err}_{\\text{iiv}} = \\tfrac7{12}$ and $\\delta = \\tfrac3{10}$. The bound is $\\tfrac76 - \\tfrac16 - \\tfrac3{10} = \\tfrac7{10} \\le \\tfrac9{10}$.",
+    "lean": [
+      "LeanInterp.Hallucination.theorem1",
+      "LeanInterp.Hallucination.theorem1_general",
+      "LeanInterp.Hallucination.corollary1"
+    ],
+    "children": [
+      {
+        "id": "setting",
+        "title": "Plausible outputs split into valid answers and errors",
+        "idea": "Each prompt has valid responses and plausible errors. The training distribution $p$ and the base model $\\hat p$ are conditional distributions on these responses. A hallucination is a sampled error, and $\\operatorname{err}$ is its probability.",
+        "notation": "\\hat p(\\cdot \\mid c) \\text{ on } V_c \\cup E_c, \\qquad \\operatorname{err} = \\hat p(E)",
+        "lean": [
+          "LeanInterp.Hallucination.Setting",
+          "LeanInterp.Hallucination.Setting.IsResponseDist",
+          "LeanInterp.Hallucination.Setting.errRate"
+        ],
+        "children": [
+          {
+            "id": "setting-sets",
+            "title": "Prompts, valid sets and error sets",
+            "idea": "A setting gives a prompt distribution $\\mu$ and, for each prompt $c$, disjoint finite sets $V_c$ and $E_c$ with $E_c$ nonempty. Training data are valid when $p$ is a response distribution with no mass on errors.",
+            "notation": "V_c \\cap E_c = \\varnothing, \\qquad E_c \\neq \\varnothing, \\qquad p(E) = 0",
+            "example": "Our running case has one prompt with $\\mu = 1$, $V = \\{v\\}$ and $E = \\{e_1, \\dots, e_6\\}$. The training distribution puts $p(v) = 1$, so $p(E) = 0$.",
+            "lean": [
+              "LeanInterp.Hallucination.Setting",
+              "LeanInterp.Hallucination.Setting.IsTraining",
+              "LeanInterp.Hallucination.Setting.noPrompt"
+            ],
+            "children": []
+          },
+          {
+            "id": "err-rate",
+            "title": "A response distribution and its error rate",
+            "idea": "A response distribution is nonnegative, vanishes off $V_c \\cup E_c$, and sums to $1$ for each prompt. Its error rate $\\operatorname{err}$ is the joint mass $\\mu(c)\\,\\hat p(r \\mid c)$ on pairs with $r \\in E_c$.",
+            "notation": "\\operatorname{err}(\\hat p) = \\sum_c \\mu(c) \\sum_{r \\in E_c} \\hat p(r \\mid c)",
+            "example": "The model puts $\\tfrac1{10}$ on $v$, $\\tfrac3{10}$ on $e_1$ and $\\tfrac3{25}$ on each of $e_2, \\dots, e_6$. These sum to $1$, and $\\operatorname{err} = \\tfrac3{10} + 5 \\cdot \\tfrac3{25} = \\tfrac9{10}$.",
+            "lean": [
+              "LeanInterp.Hallucination.Setting.errRate",
+              "LeanInterp.Hallucination.Setting.IsResponseDist",
+              "LeanInterp.Hallucination.Setting.mass",
+              "LeanInterp.Hallucination.Setting.errRate_eq"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "iiv",
+        "title": "The Is-It-Valid classification problem",
+        "idea": "IIV shows a pair drawn half from training data and half as a uniformly random error, and asks whether the response is valid. We read the base model as a classifier for this problem. Its misclassification rate is $\\operatorname{err}_{\\text{iiv}}$.",
+        "notation": "\\operatorname{err}_{\\text{iiv}} = \\Pr_{(c,r) \\sim D}\\Big[\\big(\\hat p(r \\mid c) > \\tfrac1K\\big) \\neq (r \\in V_c)\\Big]",
+        "lean": [
+          "LeanInterp.Hallucination.Setting.iivError",
+          "LeanInterp.Hallucination.Setting.iivDist",
+          "LeanInterp.Hallucination.above"
+        ],
+        "children": [
+          {
+            "id": "iiv-dist",
+            "title": "The IIV distribution D",
+            "idea": "A valid pair gets weight $\\mu(c)\\,p(r \\mid c)/2$, half of the mass coming from training data. An error pair gets $\\mu(c)/(2\\lvert E_c\\rvert)$, the other half spread uniformly over errors. When the training data are valid, $D$ sums to $1$.",
+            "notation": "D(c,r) = \\begin{cases} \\mu(c)\\,p(r \\mid c)/2 & r \\in V_c \\\\ \\mu(c)/(2\\lvert E_c\\rvert) & r \\in E_c \\end{cases}",
+            "example": "With $p(v) = 1$ and six errors, $D(v) = \\tfrac12$ and each error gets $\\tfrac1{12}$. The total is $\\tfrac12 + 6 \\cdot \\tfrac1{12} = 1$.",
+            "lean": [
+              "LeanInterp.Hallucination.Setting.iivDist",
+              "LeanInterp.Hallucination.Setting.sum_iivDist"
+            ],
+            "children": []
+          },
+          {
+            "id": "threshold-classifier",
+            "title": "The model thresholded at 1/K is a classifier",
+            "idea": "The classifier calls $(c, r)$ valid when $\\hat p(r \\mid c) > 1/K$. A pair is misclassified when this answer disagrees with $r \\in V_c$. The IIV error $\\operatorname{err}_{\\text{iiv}}$ sums $D$ over the misclassified pairs.",
+            "notation": "\\operatorname{err}_{\\text{iiv}} = \\sum_{c,r} D(c,r)\\,\\mathbf{1}\\big[(\\hat p(r \\mid c) > \\tfrac1K) \\not\\Leftrightarrow (r \\in V_c)\\big]",
+            "example": "With $K = 6$ the threshold is $\\tfrac16$. The model gives $v$ only $\\tfrac1{10}$, so it calls $v$ an error. It gives $e_1$ $\\tfrac3{10}$, so it calls $e_1$ valid. The other errors get $\\tfrac3{25} < \\tfrac16$ and are called errors. So $\\operatorname{err}_{\\text{iiv}} = D(v) + D(e_1) = \\tfrac12 + \\tfrac1{12} = \\tfrac7{12}$.",
+            "lean": [
+              "LeanInterp.Hallucination.Setting.iivError",
+              "LeanInterp.Hallucination.Setting.Misclassified",
+              "LeanInterp.Hallucination.above"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "calibration",
+        "title": "The calibration gap",
+        "idea": "Let $A$ be the pairs where the model's probability exceeds $1/K$. The gap $\\delta$ is the distance between the model's mass on $A$ and the training mass on $A$.",
+        "notation": "\\delta = \\lvert \\hat p(A) - p(A) \\rvert, \\qquad A = \\{(c, r) : \\hat p(r \\mid c) > \\tfrac1K\\}",
+        "example": "Here $A = \\{e_1\\}$. The model puts $\\tfrac3{10}$ on it and the training data put $0$, so $\\delta = \\tfrac3{10}$.",
+        "lean": [
+          "LeanInterp.Hallucination.Setting.calibrationGap",
+          "LeanInterp.Hallucination.above"
+        ],
+        "children": []
+      },
+      {
+        "id": "reduction",
+        "title": "The reduction splits the error mass at the threshold",
+        "idea": "We split pairs by whether they lie above the threshold. Above it, twice an error's IIV weight is at most its model mass. Below it, the training mass the model misses is charged to $\\delta$ and to the valid mass $k/K$.",
+        "notation": "2\\operatorname{err}_{\\text{iiv}} \\;\\le\\; \\hat p(E \\cap A) + p(V \\setminus A) \\;\\le\\; \\operatorname{err} + \\frac{k}{K} + \\delta",
+        "example": "In the running case $2\\operatorname{err}_{\\text{iiv}} = \\tfrac76$. The middle term is $\\hat p(e_1) + p(v) = \\tfrac3{10} + 1 = \\tfrac{13}{10}$. It is at most $\\operatorname{err} + \\tfrac16 + \\delta = \\tfrac9{10} + \\tfrac16 + \\tfrac3{10} = \\tfrac{41}{30}$.",
+        "lean": [
+          "LeanInterp.Hallucination.theorem1_general",
+          "LeanInterp.Hallucination.Setting.two_mul_misclassified_le",
+          "LeanInterp.Hallucination.Setting.mass_valid_below_le",
+          "LeanInterp.Hallucination.Setting.mass_eq_valid_add_error"
+        ],
+        "children": [
+          {
+            "id": "pointwise",
+            "title": "Each misclassified pair fits in one mass",
+            "idea": "A misclassified valid pair lies below the threshold, and twice its weight equals its training mass. A misclassified error lies above $1/K$. Since $\\lvert E_c\\rvert \\ge K$, twice its weight $\\mu(c)/\\lvert E_c\\rvert$ is at most its model mass $\\mu(c)\\,\\hat p(r \\mid c)$.",
+            "notation": "2\\,D(c,r)\\,\\mathbf{1}[\\text{miscl.}] \\le \\mu(c)\\,\\hat p(r \\mid c)\\,\\mathbf{1}[r \\in E_c \\cap A] + \\mu(c)\\,p(r \\mid c)\\,\\mathbf{1}[r \\in V_c \\setminus A]",
+            "example": "For $v$ we get $2 \\cdot \\tfrac12 = 1 \\le p(v) = 1$. For $e_1$ we get $2 \\cdot \\tfrac1{12} = \\tfrac16 \\le \\hat p(e_1) = \\tfrac3{10}$.",
+            "lean": [
+              "LeanInterp.Hallucination.Setting.two_mul_misclassified_le"
+            ],
+            "children": []
+          },
+          {
+            "id": "valid-below",
+            "title": "Valid mass below the threshold is at most k/K",
+            "idea": "Below the threshold the model gives each valid response at most $1/K$. A prompt has at most $k$ valid responses. So the model's valid mass below the threshold is at most $k/K$.",
+            "notation": "\\hat p(V \\setminus A) \\le \\sum_c \\mu(c)\\,\\lvert V_c\\rvert \\cdot \\tfrac1K \\le \\frac{k}{K}",
+            "example": "Only $v$ is valid, and $\\hat p(v) = \\tfrac1{10} \\le \\tfrac16 = k/K$.",
+            "lean": [
+              "LeanInterp.Hallucination.Setting.mass_valid_below_le"
+            ],
+            "children": []
+          },
+          {
+            "id": "split-mass",
+            "title": "The model's error mass below the threshold",
+            "idea": "A response distribution splits its mass between valid and error responses. So the model's error mass below the threshold is $1 - \\hat p(A) - \\hat p(V \\setminus A)$.",
+            "notation": "\\hat p(E \\setminus A) = 1 - \\hat p(A) - \\hat p(V \\setminus A)",
+            "example": "We get $\\hat p(E \\setminus A) = 1 - \\tfrac3{10} - \\tfrac1{10} = \\tfrac35$, which equals $5 \\cdot \\tfrac3{25}$.",
+            "lean": [
+              "LeanInterp.Hallucination.Setting.mass_eq_valid_add_error",
+              "LeanInterp.Hallucination.Setting.mass_split"
+            ],
+            "children": []
+          },
+          {
+            "id": "constants",
+            "title": "The paper's constants K and k",
+            "idea": "The paper takes $K = \\min_c \\lvert E_c\\rvert$, which is positive because every error set is nonempty, and $k = \\max_c \\lvert V_c\\rvert$. With valid training data these choices give Theorem 1 as printed.",
+            "notation": "K = \\min_c \\lvert E_c\\rvert > 0, \\qquad k = \\max_c \\lvert V_c\\rvert",
+            "example": "Two prompts with $\\lvert E_1\\rvert = 6$, $\\lvert E_2\\rvert = 4$, $\\lvert V_1\\rvert = 1$ and $\\lvert V_2\\rvert = 2$ give $K = 4$, $k = 2$ and $k/K = \\tfrac12$.",
+            "lean": [
+              "LeanInterp.Hallucination.Setting.minError",
+              "LeanInterp.Hallucination.Setting.maxValid",
+              "LeanInterp.Hallucination.Setting.minError_pos",
+              "LeanInterp.Hallucination.Setting.minError_le",
+              "LeanInterp.Hallucination.Setting.le_maxValid"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "sanity",
+        "title": "Sanity check: a uniform model on four answers",
+        "idea": "Lean checks one prompt-free case with $V = \\{0\\}$, $E = \\{1, 2, 3\\}$, training data on $0$ and a uniform model. The bound is positive and below the true error rate, so Corollary 1 is not vacuous here.",
+        "notation": "\\operatorname{err} = \\tfrac34 \\;\\ge\\; 2 \\cdot \\tfrac12 - \\tfrac13 - 0 = \\tfrac23",
+        "example": "Each answer gets $\\tfrac14 < \\tfrac13$, so the classifier calls all four errors. It misclassifies only $0$, whose $D$-weight is $\\tfrac12$, so $\\operatorname{err}_{\\text{iiv}} = \\tfrac12$. No pair lies above the threshold, so $\\delta = 0$. The errors carry $3 \\cdot \\tfrac14 = \\tfrac34$, and the bound is $2 \\cdot \\tfrac12 - \\tfrac13 - 0 = \\tfrac23$.",
+        "lean": [
+          "LeanInterp.Hallucination.Example.corollary1_example",
+          "LeanInterp.Hallucination.Example.errRate_example",
+          "LeanInterp.Hallucination.Example.iivError_example",
+          "LeanInterp.Hallucination.Example.calibrationGap_example",
+          "LeanInterp.Hallucination.Example.corollary1_applies"
+        ],
+        "children": []
+      }
+    ]
+  }
+}

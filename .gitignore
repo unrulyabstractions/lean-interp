@@ -1,3 +1,5 @@
 /.lake
 /papers
 .DS_Store
+/ui/data/raw_decls.json
+__pycache__/

@@ -1,0 +1,142 @@
+{
+  "id": "klchain-sequences",
+  "topic": "KLChain",
+  "title": "The chain rule for KL divergence on sequences",
+  "paper": "Chain rule for relative entropy (Cover and Thomas, Elements of Information Theory, Section 2.5), on laws of finite sequences built from kernels",
+  "root": {
+    "id": "chain-rule-sequences",
+    "title": "The chain rule on sequences",
+    "idea": "We build two laws of sequences one symbol at a time from kernels $P_t(\\cdot \\mid x_{<t})$ and $Q_t(\\cdot \\mid x_{<t})$. If every kernel of $P$ has mass 1 and is dominated by the kernel of $Q$ at the same prefix, the KL divergence of the laws of length $T$ is the sum over $t<T$ of the expected divergence of the kernels at a prefix drawn from $P$.",
+    "notation": "D(P_T \\| Q_T) = \\sum_{t<T} \\mathbb{E}_{x \\sim P_T}\\, D\\big(P_t(\\cdot \\mid x_{<t}) \\,\\|\\, Q_t(\\cdot \\mid x_{<t})\\big)",
+    "example": "Alphabet $\\{a,b\\}$ and $T=2$. Under $P$ the first symbol is $a$ with probability $1/4$ and the second copies the first. Under $Q$ both symbols are fair coins. Then $D(P_2 \\| Q_2) = \\tfrac34 \\ln 3 \\approx 0.824$. The steps give $0.131$ at $t=0$ and $\\ln 2 \\approx 0.693$ at $t=1$, and $0.131 + 0.693 = 0.824$.",
+    "lean": [
+      "LeanInterp.KLChain.klDiv_seqLaw_eq_sum_expect",
+      "LeanInterp.KLChain.klDiv_seqLaw"
+    ],
+    "children": [
+      {
+        "id": "two-stage",
+        "title": "The two-stage chain rule",
+        "idea": "Draw $a$ from $u$, then $b$ from a kernel $v(a,\\cdot)$, and compare with $u'$ and $v'$. If each $v(a,\\cdot)$ has mass 1, $u \\ll u'$ and $v(a,\\cdot) \\ll v'(a,\\cdot)$, the divergence of the joint laws is the first-stage divergence plus the $u$-average of the second-stage divergences.",
+        "notation": "D(u \\otimes v \\,\\|\\, u' \\otimes v') = D(u \\| u') + \\sum_a u(a)\\, D\\big(v(a,\\cdot) \\,\\|\\, v'(a,\\cdot)\\big)",
+        "example": "Take $u=(1/4,3/4)$ and $u'=(1/2,1/2)$. Let $v(a,\\cdot)$ be a fair coin, let $v(b,\\cdot)$ always pick $a$, and let $v'$ be fair. The first stage gives $0.131$ and the second gives $\\tfrac34 \\ln 2 \\approx 0.520$. The joint laws $(1/8,1/8,3/4,0)$ and $(1/4,1/4,1/4,1/4)$ have divergence $0.651 = 0.131 + 0.520$.",
+        "lean": [
+          "LeanInterp.KLChain.klDiv_twoStage"
+        ],
+        "children": [
+          {
+            "id": "log-split",
+            "title": "The log of a product ratio splits",
+            "idea": "In one cell of the joint table, $p_1 p_2 \\ln \\frac{p_1 p_2}{q_1 q_2}$ splits into a first-stage term weighted by $p_2$ and a second-stage term weighted by $p_1$. Summing over $b$ with $\\sum_b v(a,b) = 1$ removes the weight on the first term.",
+            "notation": "p_1 p_2 \\log\\frac{p_1 p_2}{q_1 q_2} = p_2 \\Big(p_1 \\log\\frac{p_1}{q_1}\\Big) + p_1 \\Big(p_2 \\log\\frac{p_2}{q_2}\\Big)",
+            "example": "With $p_1=p_2=1/2$ and $q_1=q_2=1/4$ the left side is $\\tfrac14 \\ln 4 \\approx 0.347$. The two terms on the right are $\\tfrac14 \\ln 2$ each, and they sum to $\\tfrac12 \\ln 2 = \\tfrac14 \\ln 4$.",
+            "lean": [
+              "LeanInterp.KLChain.mul_mul_log_div_mul"
+            ],
+            "children": []
+          },
+          {
+            "id": "abs-cont",
+            "title": "Domination keeps the formula honest",
+            "idea": "The repository's KL formula reads $\\ln(p/0)$ as $0$, while the true divergence is infinite there. We therefore assume $p \\ll q$: wherever $q$ vanishes, $p$ vanishes too. Full support of $q$ is a special case.",
+            "notation": "p \\ll q \\iff \\big(q(a) = 0 \\Rightarrow p(a) = 0\\big)",
+            "example": "Take $q=(1/2,1/2,0)$. For $p=(1/4,3/4,0)$ domination holds and the formula gives the true value $0.131$. For $p=(1/4,1/4,1/2)$ it fails: the true divergence is infinite, but the formula returns $\\tfrac12 \\ln \\tfrac12 \\approx -0.347$.",
+            "lean": [
+              "LeanInterp.KLChain.AbsCont",
+              "LeanInterp.KLChain.absCont_of_ne_zero"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "seq-law",
+        "title": "The law of a sequence from kernels",
+        "idea": "The law of the first $T$ symbols multiplies the kernels along the sequence, starting from mass 1 on the empty sequence. Its prefixes of length $t$ are the nodes at depth $t$ of a finite tree.",
+        "notation": "P_T(x_0, \\dots, x_{T-1}) = \\prod_{t<T} P_t(x_t \\mid x_{<t})",
+        "example": "Under $Q$ every kernel is a fair coin, so each of the four sequences of length 2 has $Q_2(x) = \\tfrac12 \\cdot \\tfrac12 = \\tfrac14$.",
+        "lean": [
+          "LeanInterp.KLChain.seqLaw",
+          "LeanInterp.KLChain.seqPMF",
+          "LeanInterp.KLChain.seqPMF_toReal"
+        ],
+        "children": [
+          {
+            "id": "snoc-step",
+            "title": "One more symbol multiplies by its kernel",
+            "idea": "Appending a symbol $a$ to a prefix $x$ of length $T$ multiplies the probability of $x$ by the kernel at $x$. This is the recursion that defines the law.",
+            "notation": "P_{T+1}(x, a) = P_T(x)\\, P_T(a \\mid x)",
+            "example": "With the copy kernels, $P_2(b,b) = P_1(b) \\cdot P_1(b \\mid b) = \\tfrac34 \\cdot 1 = \\tfrac34$ and $P_2(b,a) = \\tfrac34 \\cdot 0 = 0$.",
+            "lean": [
+              "LeanInterp.KLChain.seqLaw_snoc"
+            ],
+            "children": []
+          },
+          {
+            "id": "mass-domination",
+            "title": "Mass and domination pass to the laws",
+            "idea": "If every kernel has mass 1, so does every law $P_T$. If each kernel of $P$ is dominated by the kernel of $Q$ at the same prefix, then $P_T \\ll Q_T$, so the two-stage rule applies at every length.",
+            "notation": "\\sum_x P_T(x) = 1, \\qquad P_t(\\cdot \\mid x) \\ll Q_t(\\cdot \\mid x) \\;\\Rightarrow\\; P_T \\ll Q_T",
+            "example": "$P_2$ sums to $\\tfrac14 + 0 + 0 + \\tfrac34 = 1$. Every $Q_2(x) = \\tfrac14 > 0$, so $P_2 \\ll Q_2$.",
+            "lean": [
+              "LeanInterp.KLChain.sum_seqLaw",
+              "LeanInterp.KLChain.absCont_seqLaw",
+              "LeanInterp.KLChain.seqLaw_nonneg"
+            ],
+            "children": []
+          },
+          {
+            "id": "prefix-law",
+            "title": "A prefix has the shorter law",
+            "idea": "If every kernel has mass 1, the prefix of length $t$ of a sequence drawn from $P_T$ has law $P_t$. This turns the sum over prefixes into an expectation over whole sequences.",
+            "notation": "\\sum_x P_T(x)\\, f(x_{<t}) = \\sum_y P_t(y)\\, f(y)",
+            "example": "Under $P_2$ the first symbol is $a$ with probability $P_2(a,a) + P_2(a,b) = \\tfrac14 + 0 = \\tfrac14$ and $b$ with probability $0 + \\tfrac34 = \\tfrac34$. This is $P_1$.",
+            "lean": [
+              "LeanInterp.KLChain.sum_seqLaw_mul_prefix",
+              "LeanInterp.KLChain.prefixOf"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "induction",
+        "title": "Induction on the length",
+        "idea": "A sequence of length $T+1$ is a prefix of length $T$ and a last symbol. Relabeling by this pair does not change the divergence, so the two-stage rule with $u = P_T$ and $v = P_T(\\cdot \\mid x)$ adds one term to the sum for length $T$. At $T=0$ both laws give mass 1 to the empty sequence, and the divergence is 0.",
+        "notation": "D(P_{T+1} \\| Q_{T+1}) = D(P_T \\| Q_T) + \\sum_x P_T(x)\\, D\\big(P_T(\\cdot \\mid x) \\,\\|\\, Q_T(\\cdot \\mid x)\\big)",
+        "example": "At $T=1$: $D(P_2 \\| Q_2) = D(P_1 \\| Q_1) + \\tfrac14 \\ln 2 + \\tfrac34 \\ln 2 = 0.131 + 0.693 = 0.824$.",
+        "lean": [
+          "LeanInterp.KLChain.klDiv_seqLaw",
+          "LeanInterp.KLChain.klDiv_comp_equiv",
+          "LeanInterp.KLChain.snocPairEquiv",
+          "LeanInterp.KLChain.sum_snoc"
+        ],
+        "children": []
+      },
+      {
+        "id": "hypotheses",
+        "title": "What the chain rule assumes",
+        "idea": "We assume two things. Every kernel of $P$ has mass 1, and every kernel of $P$ is dominated by the kernel of $Q$ at the same prefix. $Q$ need not be normalized, and no kernel needs full support.",
+        "notation": "\\sum_a P_t(a \\mid x) = 1, \\qquad P_t(\\cdot \\mid x) \\ll Q_t(\\cdot \\mid x)",
+        "example": "Let $Q$ give weight 1 to each symbol at every step, so its kernels have mass 2 and $Q_2(x) = 1$ for every $x$. Then $D(P_2 \\| Q_2) = \\tfrac14 \\ln \\tfrac14 + \\tfrac34 \\ln \\tfrac34 \\approx -0.562$. The steps give $-0.562$ at $t=0$ and $0$ at $t=1$, so the rule still holds.",
+        "lean": [
+          "LeanInterp.KLChain.seqLaw_chainRule_nondegenerate",
+          "LeanInterp.KLChain.klDiv_seqLaw"
+        ],
+        "children": []
+      },
+      {
+        "id": "tensorization",
+        "title": "Corollary: tensorization",
+        "idea": "Independent draws form a law of sequences whose kernels ignore the prefix. Every step then contributes $D(p \\| q)$, so $D(p^{\\otimes n} \\| q^{\\otimes n}) = n\\, D(p \\| q)$ whenever $p$ has mass 1 and $p \\ll q$.",
+        "notation": "D(p^{\\otimes n} \\,\\|\\, q^{\\otimes n}) = n\\, D(p \\| q)",
+        "example": "With $p=(1/4,3/4)$, $q=(1/2,1/2)$ and $n=3$, summing over all 8 sequences gives $0.392$. This matches $3\\, D(p \\| q) = 3 \\times 0.1308$.",
+        "lean": [
+          "LeanInterp.DifferentialTreatment.klDiv_iidLaw_of_absCont",
+          "LeanInterp.DifferentialTreatment.seqLaw_const_eq_iidLaw"
+        ],
+        "children": []
+      }
+    ]
+  }
+}

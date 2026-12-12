@@ -66,6 +66,15 @@ Lean name and says whether the result is proved, open or out of scope.
 | Li, Han, Jiang and Gao, *Contrastive Identification and Generation in the Limit* (arXiv:2605.06211): Gold and Angluin identification, Kleinberg-Mullainathan generation, contrastive pairs and antipodal cells, identification at every corruption budget, the closure dimension, the diamond of four criteria | `LearningInTheLimit` | `LeanInterp/LearningInTheLimit.lean` |
 | `external/` | Those libraries, pinned as git submodules for reference. They are not built. |
 
+## Explorer
+
+[`ui/index.html`](ui/index.html) is a static page that walks from a paper's claim to its Lean
+code. Each flagship theorem splits into a few components, each component into a few more, down
+to the declarations. Every node gives the idea, a sketch in notation, a small checked numeric
+example, and the code with a link to its lines. Every other theorem opens as a skeleton built
+from its docstring and dependencies. Open the file in a browser; [`ui/README.md`](ui/README.md)
+says how to rebuild its data.
+
 ## Building
 
 ```

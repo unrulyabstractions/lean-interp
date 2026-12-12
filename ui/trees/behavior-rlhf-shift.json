@@ -1,0 +1,137 @@
+{
+  "id": "behavior-rlhf-shift",
+  "topic": "BehaviorDynamics",
+  "title": "RLHF moves every behavior by a bounded amount",
+  "paper": "Behavior-dynamics program, Theorem 3 (inertia under a KL budget), applied to the KL-regularized RLHF optimum",
+  "root": {
+    "id": "rlhf-shift",
+    "title": "The RLHF optimum has inertia",
+    "idea": "Let $\\pi^*$ be the KL-regularized RLHF optimum with temperature $\\beta > 0$, a full-support reference $\\pi_{\\text{ref}}$ and rewards in $[\\text{lo}, \\text{hi}]$. Then the mean of every behavior $b$ with values in $[0,1]$ moves by at most $\\sqrt{(\\text{hi}-\\text{lo})/(2\\beta)}$. The bound limits the size of a shift. It does not say which behaviors move.",
+    "notation": "\\big|\\mathbb{E}_{\\pi^*}[b] - \\mathbb{E}_{\\pi_{\\text{ref}}}[b]\\big| \\le \\sqrt{\\frac{\\text{hi} - \\text{lo}}{2\\beta}}",
+    "example": "Two responses, a uniform reference, reward $r = (0,1)$, $\\beta = 2$ and $b = r$. The optimum is $\\pi^* \\approx (0.378, 0.622)$, so the mean of $b$ moves from $0.5$ to $0.622$, a shift of $0.122$. The bound is $\\sqrt{1/4} = 0.5$.",
+    "lean": [
+      "LeanInterp.BehaviorDynamics.rlhf_behaviorShift_le"
+    ],
+    "children": [
+      {
+        "id": "kl-budget",
+        "title": "The optimum has a KL budget",
+        "idea": "With rewards in $[\\text{lo}, \\text{hi}]$, the RLHF optimum stays within KL divergence $(\\text{hi}-\\text{lo})/\\beta$ of the reference.",
+        "notation": "D(\\pi^* \\| \\pi_{\\text{ref}}) \\le \\frac{\\text{hi} - \\text{lo}}{\\beta}",
+        "example": "In the example with $\\beta = 2$, $D(\\pi^* \\| \\pi_{\\text{ref}}) \\approx 0.0303$. The budget is $(1-0)/2 = 0.5$.",
+        "lean": [
+          "LeanInterp.BehaviorDynamics.rlhf_klDiv_le"
+        ],
+        "children": [
+          {
+            "id": "gibbs-optimum",
+            "title": "The optimum is the Gibbs policy",
+            "idea": "The objective $J(\\pi) = \\mathbb{E}_\\pi[r] - \\beta\\, D(\\pi \\| \\pi_{\\text{ref}})$ is maximized by the Gibbs policy, which reweights the reference by $e^{r/\\beta}$ and renormalizes by $Z$. Its value is $\\beta \\ln Z$, and every distribution scores at most that.",
+            "notation": "\\pi^*(y) = \\frac{\\pi_{\\text{ref}}(y)\\, e^{r(y)/\\beta}}{Z}, \\qquad J(\\pi) \\le J(\\pi^*) = \\beta \\log Z",
+            "example": "With $\\beta = 2$: $Z = (1 + e^{1/2})/2 \\approx 1.324$ and $\\pi^* \\approx (0.378, 0.622)$. Then $J(\\pi^*) = \\beta \\ln Z \\approx 0.562$, while the reference scores $J(\\pi_{\\text{ref}}) = 0.5$.",
+            "lean": [
+              "LeanInterp.RLForLLM.gibbsPolicy",
+              "LeanInterp.RLForLLM.klRegularizedObjective_eq",
+              "LeanInterp.RLForLLM.klRegularizedObjective_gibbsPolicy",
+              "LeanInterp.RLForLLM.partitionFunction"
+            ],
+            "children": []
+          },
+          {
+            "id": "value-sandwich",
+            "title": "Squeezing the KL cost",
+            "idea": "The reference is a feasible policy, so $\\beta \\ln Z \\ge \\mathbb{E}_{\\text{ref}}[r] \\ge \\text{lo}$. The optimum earns $\\mathbb{E}_{\\pi^*}[r] \\le \\text{hi}$. Since $\\beta \\ln Z = \\mathbb{E}_{\\pi^*}[r] - \\beta\\, D(\\pi^* \\| \\pi_{\\text{ref}})$, the KL cost is at most $(\\text{hi}-\\text{lo})/\\beta$.",
+            "notation": "\\beta\\, D(\\pi^* \\| \\pi_{\\text{ref}}) = \\mathbb{E}_{\\pi^*}[r] - \\beta \\log Z \\le \\text{hi} - \\text{lo}",
+            "example": "With $\\beta = 2$: $\\mathbb{E}_{\\pi^*}[r] \\approx 0.6225$ and $\\beta \\ln Z \\approx 0.5619$, so $\\beta D \\approx 0.0606 \\le 1$ and $D \\approx 0.0303$.",
+            "lean": [
+              "LeanInterp.RLForLLM.klRegularizedObjective_le",
+              "LeanInterp.RLForLLM.gibbsPolicy_isProbabilityVector"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "shift-from-kl",
+        "title": "A KL budget bounds the mean shift",
+        "idea": "For probability vectors $q$ and $p > 0$ and a behavior $b$ with values in $[0,1]$, the means differ by at most $\\sqrt{D(q \\| p)/2}$. We get this by chaining a total variation bound with Pinsker's inequality.",
+        "notation": "\\big|\\mathbb{E}_q[b] - \\mathbb{E}_p[b]\\big| \\le \\operatorname{TV}(q,p) \\le \\sqrt{D(q \\| p)/2}",
+        "example": "Take $q = (1/4, 3/4)$, $p = (1/2, 1/2)$ and $b = (0,1)$. The means differ by $0.25$, $\\operatorname{TV}(q,p) = 0.25$, and $\\sqrt{D(q \\| p)/2} = \\sqrt{0.1308/2} \\approx 0.256$.",
+        "lean": [
+          "LeanInterp.abs_expect_sub_le_sqrt"
+        ],
+        "children": [
+          {
+            "id": "tv-bound",
+            "title": "Total variation bounds the mean gap",
+            "idea": "Both distributions have mass 1, so the gap in means equals $\\sum_y (q_y - p_y)(b_y - \\tfrac12)$. Since $|b_y - \\tfrac12| \\le \\tfrac12$, the gap is at most half of $\\sum_y |q_y - p_y|$, which is $\\operatorname{TV}(q,p)$.",
+            "notation": "\\Big|\\sum_y (q_y - p_y)\\big(b_y - \\tfrac12\\big)\\Big| \\le \\tfrac12 \\sum_y |q_y - p_y| = \\operatorname{TV}(q,p)",
+            "example": "With $q = (1/4, 3/4)$ and $p = (1/2, 1/2)$ we have $\\operatorname{TV}(q,p) = 0.25$. For $b = (0.2, 0.6)$ the means are $0.5$ and $0.4$, a gap of $0.1$. For $b = (0,1)$ the gap is $0.25$, so the bound is tight.",
+            "lean": [
+              "LeanInterp.abs_expect_sub_le_tv"
+            ],
+            "children": []
+          },
+          {
+            "id": "pinsker",
+            "title": "Pinsker's inequality",
+            "idea": "On a finite set, for probability vectors $q$ and $p > 0$, twice the squared total variation is at most the KL divergence. We prove it from a one-variable inequality and a weighted Cauchy-Schwarz step.",
+            "notation": "2\\, \\operatorname{TV}(q,p)^2 \\le D(q \\| p)",
+            "example": "For $q = (1/4, 3/4)$ and $p = (1/2, 1/2)$: $2 \\cdot 0.25^2 = 0.125 \\le 0.1308 = D(q \\| p)$.",
+            "lean": [
+              "LeanInterp.pinsker_finite"
+            ],
+            "children": [
+              {
+                "id": "pinsker-pointwise",
+                "title": "A one-variable inequality",
+                "idea": "Let $f(x) = x \\ln x + 1 - x$. For $x \\ge 0$ we have $3(x-1)^2 \\le (2x+4)\\, f(x)$. The gap between the sides vanishes at $x = 1$, and its derivative has the sign of $x - 1$.",
+                "notation": "3(x-1)^2 \\le (2x+4)\\,(x \\log x + 1 - x)",
+                "example": "At $x = 3$: $3 \\cdot 2^2 = 12 \\le 10\\,(3 \\ln 3 - 2) \\approx 12.96$. At $x = 0$: $3 \\le 4$.",
+                "lean": [
+                  "LeanInterp.three_mul_sub_one_sq_le_mul_klFun"
+                ],
+                "children": []
+              },
+              {
+                "id": "pinsker-sum",
+                "title": "Summing with Cauchy-Schwarz weights",
+                "idea": "We apply the pointwise inequality at $x = q_y/p_y$ for each outcome. The weights $w = (2q + 4p)/3$ sum to 2, so Cauchy-Schwarz gives $S^2/2 \\le \\sum_y (q_y - p_y)^2 / w_y$ with $S = \\sum_y |q_y - p_y|$. Each term is at most $p_y f(q_y/p_y)$, and these terms sum to $D(q \\| p)$.",
+                "notation": "\\frac{S^2}{2} \\le \\sum_y \\frac{(q_y - p_y)^2}{w_y} \\le \\sum_y p_y\\, f(q_y/p_y) = D(q \\| p)",
+                "example": "For $q = (1/4, 3/4)$ and $p = (1/2, 1/2)$: $w \\approx (0.833, 1.167)$ sums to 2, $S = 0.5$, and $0.125 \\le 0.1286 \\le 0.1308$.",
+                "lean": [
+                  "LeanInterp.klDiv_eq_sum_klFun",
+                  "LeanInterp.pinsker_finite"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "budget-form",
+            "title": "From a budget to a bound",
+            "idea": "The square root is monotone, so any budget $D(q \\| p) \\le \\varepsilon$ gives a shift of at most $\\sqrt{\\varepsilon/2}$. The root plugs in $q = \\pi^*$, $p = \\pi_{\\text{ref}}$ and $\\varepsilon = (\\text{hi}-\\text{lo})/\\beta$.",
+            "notation": "D(q \\| p) \\le \\varepsilon \\;\\Rightarrow\\; \\big|\\mathbb{E}_q[b] - \\mathbb{E}_p[b]\\big| \\le \\sqrt{\\varepsilon/2}",
+            "example": "With $\\beta = 2$ and rewards in $[0,1]$ the budget is $\\varepsilon = 0.5$, so the bound is $\\sqrt{0.25} = 0.5$. The actual divergence $0.0303$ would give $\\sqrt{0.0303/2} \\approx 0.123$, just above the true shift $0.122$.",
+            "lean": [
+              "LeanInterp.BehaviorDynamics.behaviorShift_le_sqrt_budget"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "nondegenerate",
+        "title": "The bound is not vacuous",
+        "idea": "We check that the hypotheses can hold with a real shift. Two responses, a uniform reference, reward $(0,1)$, $\\beta = 1$ and $b$ equal to the reward give a nonzero shift that obeys the bound.",
+        "notation": "0 < \\big|\\mathbb{E}_{\\pi^*}[b] - \\mathbb{E}_{\\pi_{\\text{ref}}}[b]\\big| \\le \\sqrt{1/2}",
+        "example": "Here $\\pi^* = (1, e)/(1 + e) \\approx (0.269, 0.731)$, so the mean moves from $0.5$ to $0.731$. The shift $0.231$ is positive and below $\\sqrt{1/2} \\approx 0.707$.",
+        "lean": [
+          "LeanInterp.BehaviorDynamics.rlhf_shift_nondegenerate",
+          "LeanInterp.pinsker_hypotheses_nondegenerate"
+        ],
+        "children": []
+      }
+    ]
+  }
+}

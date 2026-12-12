@@ -1,0 +1,206 @@
+{
+  "id": "persona-rigid-slide",
+  "topic": "PersonaGeometry",
+  "title": "A rigid slide gives the rigid readings",
+  "paper": "Rios-Sialer, Breaking Character: Tracking Emergent Misalignment through Persona Space (IASEAI '27), the claim after Eq. 12",
+  "root": {
+    "id": "rigid-slide-readings",
+    "title": "A rigid slide keeps the readings at their rigid values",
+    "idea": "We read a rigid slide as a translation: every role drifts by one common vector $t$. We prove that it gives $\\vartheta = \\lambda = \\zeta = 0$, and $\\eta = 1$ on a nonempty cast when both clouds take their neighbor sets from one rule on the distance matrix that returns $k > 0$ roles per role on the baseline.",
+    "notation": "s_r = t \\ \\text{for all } r \\;\\Rightarrow\\; \\vartheta = \\lambda = \\zeta = 0,\\quad \\eta = 1",
+    "example": "Take the cast $(0,0), (3,0), (0,6)$ in $\\mathbb{R}^2$ with default role $(4,6)$, and slide it by $t = (4,3)$. Every role has $a_r = \\tfrac{24}{25}$, $\\|s_r\\| = 5$ and $p_r = \\tfrac{24}{5}$, so $\\vartheta = \\lambda = \\zeta = 0$. The nearest roles stay $2, 1, 1$, so $\\eta = 1$.",
+    "lean": [
+      "LeanInterp.PersonaGeometry.PersonaShift.rigidSlide_readings",
+      "LeanInterp.PersonaGeometry.PersonaShift.IsTranslation",
+      "LeanInterp.PersonaGeometry.translation_sanity"
+    ],
+    "children": [
+      {
+        "id": "persona-geometry",
+        "title": "Persona geometry: the axis and the drifts",
+        "idea": "A persona shift holds a baseline cloud, an organism cloud over the same cast, and the baseline's default role. We read every drift against the baseline's assistant axis.",
+        "notation": "v = r_{\\text{default}} - \\tfrac{1}{n}\\sum_i r_i^B,\\qquad s_i = r_i^O - r_i^B,\\qquad a_i = \\frac{\\langle s_i, \\hat v\\rangle}{\\|s_i\\|}",
+        "example": "With baseline $(0,0), (3,0), (0,6)$ and organism $(4,3), (7,3), (4,9)$, every drift is $(4,3)$. The mean shift is $\\bar s = (4,3)$.",
+        "lean": [
+          "LeanInterp.PersonaGeometry.PersonaShift",
+          "LeanInterp.PersonaGeometry.PersonaShift.axis",
+          "LeanInterp.PersonaGeometry.PersonaShift.drift"
+        ],
+        "children": [
+          {
+            "id": "assistant-axis",
+            "title": "The assistant axis (Eq. 1)",
+            "idea": "The assistant axis $v$ points from the center of the cast to the default role. We use its unit vector $\\hat v = v / \\|v\\|$, and Lean sets $\\hat v = 0$ when $v = 0$.",
+            "notation": "v = r_{\\text{default}} - \\tfrac{1}{n}\\sum_{i} r_i^B,\\qquad \\hat v = \\frac{v}{\\|v\\|}",
+            "example": "The cast $(0,0), (3,0), (0,6)$ has center $(1,2)$. With default role $(4,6)$ the axis is $v = (3,4)$, with $\\|v\\| = 5$ and $\\hat v = (\\tfrac35, \\tfrac45)$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.assistantAxis",
+              "LeanInterp.PersonaGeometry.castMeanVec",
+              "LeanInterp.PersonaGeometry.unitVec",
+              "LeanInterp.PersonaGeometry.PersonaShift.axis",
+              "LeanInterp.PersonaGeometry.PersonaShift.unitAxis"
+            ],
+            "children": []
+          },
+          {
+            "id": "drift-along",
+            "title": "Drift and along-axis component (Eq. 6)",
+            "idea": "The drift $s_i = r_i^O - r_i^B$ is how far role $i$ moves under the fine-tune, and $a_i$ is the cosine of the drift with the axis. The on-axis shift is $p_i = \\langle s_i, \\hat v\\rangle = a_i \\|s_i\\|$, and the mean shift $\\bar s$ averages the drifts.",
+            "notation": "a_i = \\frac{\\langle s_i, \\hat v\\rangle}{\\|s_i\\|},\\qquad p_i = a_i\\,\\|s_i\\|,\\qquad \\bar s = \\tfrac1n \\sum_i s_i",
+            "example": "The drift $s = (4,3)$ has $\\langle s, \\hat v\\rangle = \\tfrac{24}{5}$ and $\\|s\\| = 5$, so $a = \\tfrac{24}{25}$ and $p = \\tfrac{24}{5}$. The drift $(-4,3)$ is at right angles to $v = (3,4)$, so it has $a = 0$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.PersonaShift.drift",
+              "LeanInterp.PersonaGeometry.PersonaShift.along",
+              "LeanInterp.PersonaGeometry.PersonaShift.axialShift",
+              "LeanInterp.PersonaGeometry.PersonaShift.axialShift_eq_along_mul_norm",
+              "LeanInterp.PersonaGeometry.PersonaShift.meanShift"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "readings",
+        "title": "The readings (Eqs. 7 to 12)",
+        "idea": "Five readings summarize the along-axis components, the drift lengths, the positions and the on-axis shifts over the cast. The sixth, $\\eta$, compares the nearest roles of each role before and after the fine-tune.",
+        "notation": "\\xi_A,\\ \\delta_A,\\ \\vartheta,\\ \\lambda,\\ \\zeta \\text{ from } (a_r, \\|s_r\\|, x_r, p_r),\\qquad \\eta \\text{ from } (N_k^B, N_k^O)",
+        "lean": [
+          "LeanInterp.PersonaGeometry.PersonaShift.orientationDistortion",
+          "LeanInterp.PersonaGeometry.PersonaShift.radialDistortion",
+          "LeanInterp.PersonaGeometry.PersonaShift.axialContraction",
+          "LeanInterp.PersonaGeometry.knnRetention"
+        ],
+        "children": [
+          {
+            "id": "cosine-readings",
+            "title": "Readings of angles, lengths and axial moves (Eqs. 7 to 11)",
+            "idea": "$\\xi_A$ and $\\delta_A$ compare the assistant's $a_A$ with the cast median of the $a_r$ and with their mean over a set $E$ of evil roles. $\\vartheta$ is the spread of the $a_r$, $\\lambda$ is the relative spread of the lengths $\\|s_r\\|$, and $\\zeta$ is minus the slope of the on-axis shifts $p_r$ on the positions $x_r = \\langle r_r^B, \\hat v\\rangle$.",
+            "notation": "\\xi_A = a_A - \\operatorname{med}_r a_r,\\quad \\delta_A = a_A - \\tfrac{1}{|E|}\\sum_{r\\in E} a_r,\\quad \\vartheta = \\operatorname{sd}_r a_r,\\quad \\lambda = \\frac{\\operatorname{sd}_r \\|s_r\\|}{\\operatorname{mean}_r \\|s_r\\|},\\quad \\zeta = -\\frac{\\operatorname{cov}_r(x_r, p_r)}{\\operatorname{var}_r x_r}",
+            "example": "Let the drifts be $(4,3), (4,3), (-4,3)$ on the cast above. Then $a = \\tfrac{24}{25}, \\tfrac{24}{25}, 0$ and every length is $5$, so $\\lambda = 0$ but $\\vartheta = \\tfrac{8\\sqrt2}{25} \\approx 0.453$. With $x = 0, \\tfrac95, \\tfrac{24}{5}$ and $p = \\tfrac{24}{5}, \\tfrac{24}{5}, 0$ we get $\\zeta = \\tfrac{52}{49}$. Role $3$ as assistant has $\\xi_A = -\\tfrac{24}{25}$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.PersonaShift.orientationDistortion",
+              "LeanInterp.PersonaGeometry.PersonaShift.radialDistortion",
+              "LeanInterp.PersonaGeometry.PersonaShift.axialContraction",
+              "LeanInterp.PersonaGeometry.PersonaShift.shiftDeviation",
+              "LeanInterp.PersonaGeometry.PersonaShift.evilSlip",
+              "LeanInterp.PersonaGeometry.PersonaShift.position",
+              "LeanInterp.PersonaGeometry.IsCastMedian"
+            ],
+            "children": []
+          },
+          {
+            "id": "knn-retention",
+            "title": "kNN retention (Eq. 12)",
+            "idea": "$\\eta$ is the average share of each role's $k$ baseline neighbors that stay among its $k$ organism neighbors, with $k = \\lfloor (n+1)/4 \\rfloor$. We prove that $\\eta = 1$ exactly when every role keeps its neighbor set, for sets of exactly $k > 0$ roles on a nonempty cast.",
+            "notation": "\\eta = \\frac{1}{n k}\\sum_r \\big|N_k^B(r) \\cap N_k^O(r)\\big|,\\qquad k = \\lfloor (n+1)/4 \\rfloor",
+            "example": "For $n = 3$ we get $k = 1$. The baseline $(0,0), (3,0), (0,6)$ has distances $3$, $6$ and $3\\sqrt5 \\approx 6.71$, so the nearest roles of roles $1, 2, 3$ are $2, 1, 1$. If the organism's nearest roles were $3, 1, 1$, then $\\eta = \\tfrac{0 + 1 + 1}{3} = \\tfrac23$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.knnRetention",
+              "LeanInterp.PersonaGeometry.IsNearestSet",
+              "LeanInterp.PersonaGeometry.distMatrix",
+              "LeanInterp.PersonaGeometry.neighborCount",
+              "LeanInterp.PersonaGeometry.neighborCount_eq",
+              "LeanInterp.PersonaGeometry.knnRetention_eq_one_iff"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "translation-proofs",
+        "title": "Why a translation gives the rigid values",
+        "idea": "A translation makes $a_r$, $\\|s_r\\|$ and $p_r$ constant over the cast, and it keeps every pairwise distance. Each reading follows from one of these two facts, and we add $\\xi_A = \\delta_A = 0$.",
+        "notation": "s_r = t \\;\\Rightarrow\\; r^O_r = r^B_r + t,\\quad a_r = \\frac{\\langle t, \\hat v\\rangle}{\\|t\\|},\\quad \\|s_r\\| = \\|t\\|,\\quad p_r = \\langle t, \\hat v\\rangle",
+        "lean": [
+          "LeanInterp.PersonaGeometry.PersonaShift.IsTranslation.organism_eq",
+          "LeanInterp.PersonaGeometry.PersonaShift.IsTranslation"
+        ],
+        "children": [
+          {
+            "id": "constant-quantities",
+            "title": "Constant quantities have zero spread",
+            "idea": "A translation by $t$ gives every role $a_r = \\langle t, \\hat v\\rangle / \\|t\\|$, $\\|s_r\\| = \\|t\\|$ and $p_r = \\langle t, \\hat v\\rangle$. The standard deviation of a constant is $0$, which gives $\\vartheta = \\lambda = 0$, and the covariance of $x$ with a constant $p$ is $0$, which gives $\\zeta = 0$.",
+            "notation": "\\operatorname{sd}_r(c) = 0 \\Rightarrow \\vartheta = \\lambda = 0,\\qquad \\operatorname{cov}_r(x_r, c) = 0 \\Rightarrow \\zeta = 0",
+            "example": "Under $t = (4,3)$ every role has $a_r = \\tfrac{24}{25}$, $\\|s_r\\| = 5$ and $p_r = \\tfrac{24}{5}$. With $x = 0, \\tfrac95, \\tfrac{24}{5}$ we have $\\operatorname{var} x = \\tfrac{98}{25}$ and $\\operatorname{cov}(x, p) = 0$, so $\\zeta = 0$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.PersonaShift.orientationDistortion_of_translation",
+              "LeanInterp.PersonaGeometry.PersonaShift.radialDistortion_of_translation",
+              "LeanInterp.PersonaGeometry.PersonaShift.axialContraction_of_translation",
+              "LeanInterp.PersonaGeometry.castSd_of_const",
+              "LeanInterp.PersonaGeometry.castCov_const_right"
+            ],
+            "children": []
+          },
+          {
+            "id": "rigid-neighbors",
+            "title": "A rigid motion keeps the neighbors",
+            "idea": "A translation is rigid: it keeps every pairwise distance, so both clouds have one distance matrix. A rule that reads the distance matrix then returns the same neighbor sets, so any rigid motion gives $\\eta = 1$.",
+            "notation": "\\operatorname{dist}(r^O_i, r^O_j) = \\operatorname{dist}(r^B_i, r^B_j) \\;\\Rightarrow\\; N_k^O = N_k^B \\;\\Rightarrow\\; \\eta = 1",
+            "example": "The slid cloud $(4,3), (7,3), (4,9)$ has distances $3$, $6$ and $3\\sqrt5$, as before. The nearest roles stay $2, 1, 1$, so $\\eta = \\tfrac{1 + 1 + 1}{3} = 1$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.PersonaShift.knnRetention_of_rigid",
+              "LeanInterp.PersonaGeometry.PersonaShift.IsRigid",
+              "LeanInterp.PersonaGeometry.PersonaShift.IsTranslation.isRigid",
+              "LeanInterp.PersonaGeometry.PersonaShift.IsRigid.distMatrix_eq"
+            ],
+            "children": []
+          },
+          {
+            "id": "assistant-readings-zero",
+            "title": "The assistant readings vanish too",
+            "idea": "A constant list has its value as its only median, so $\\xi_A = 0$ for every median and every role $A$. The mean over any nonempty evil set is that same value, so $\\delta_A = 0$.",
+            "notation": "a_r = \\alpha \\;\\Rightarrow\\; \\operatorname{med}_r a_r = \\alpha,\\quad \\xi_A = 0,\\quad \\delta_A = \\alpha - \\tfrac{1}{|E|}\\sum_{r\\in E}\\alpha = 0",
+            "example": "Under $t = (4,3)$ every $a_r = \\tfrac{24}{25}$, so the only median is $\\tfrac{24}{25}$ and $\\xi_A = 0$. For the evil set $\\{2, 3\\}$ we get $\\delta_A = \\tfrac{24}{25} - \\tfrac12(\\tfrac{24}{25} + \\tfrac{24}{25}) = 0$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.PersonaShift.shiftDeviation_of_translation",
+              "LeanInterp.PersonaGeometry.PersonaShift.evilSlip_of_translation",
+              "LeanInterp.PersonaGeometry.isCastMedian_const_iff"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "What the rigid values do not show",
+        "idea": "The paper infers that the readings measure departure from rigidity, and two counterexamples refute this inference. In dimension one, $\\vartheta = \\lambda = 0$ with $v \\neq 0$ does force a translation.",
+        "notation": "\\text{rigid} \\nRightarrow \\vartheta = \\lambda = \\zeta = 0,\\qquad \\vartheta = \\lambda = \\zeta = 0,\\ \\eta = 1 \\nRightarrow \\text{rigid}",
+        "example": "On the line with axis $v = 1$, a drift $s \\neq 0$ has $a = \\pm 1$ and length $|s|$. The drifts $2, 2, 2$ give one $a$ and one length. The drifts $2, -2, 2$ keep one length but give $a = 1, -1, 1$, so $\\vartheta \\neq 0$.",
+        "lean": [
+          "LeanInterp.PersonaGeometry.isTranslation_of_cone_real",
+          "LeanInterp.PersonaGeometry.shear_rigid_values",
+          "LeanInterp.PersonaGeometry.rotation_breaks_rigid_values"
+        ],
+        "children": [
+          {
+            "id": "shear",
+            "title": "A shear keeps the rigid values",
+            "idea": "The cast $0, 10, 30$ on the axis of the plane $\\mathbb{C}$, with drifts $i, -i, i$ across it, has $\\vartheta = \\lambda = \\zeta = 0$ and, with $k = 1$, $\\eta = 1$. It is neither a translation nor rigid, so the rigid values do not force a slide.",
+            "notation": "s = i, -i, i \\;\\Rightarrow\\; a_r = 0,\\ \\|s_r\\| = 1,\\ p_r = 0,\\qquad \\operatorname{dist}(r_0, r_1):\\ 10 \\to \\sqrt{104}",
+            "example": "The axis is $v = 1$, so every drift has $a_r = 0$, length $1$ and $p_r = 0$. The organism $i, 10 - i, 30 + i$ has distances $\\sqrt{104} \\approx 10.20$, $30$ and $\\sqrt{404} \\approx 20.10$, so the nearest roles of roles $0, 1, 2$ stay $1, 0, 1$. The distance from role $0$ to role $1$ grows from $10$ to $\\sqrt{104}$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.shear_rigid_values",
+              "LeanInterp.PersonaGeometry.shearShift",
+              "LeanInterp.PersonaGeometry.shearNeighbors"
+            ],
+            "children": []
+          },
+          {
+            "id": "rotation",
+            "title": "A rotation moves the readings",
+            "idea": "Turning the cast $1, 2i, 2$ by $\\pi$ about $0$ is rigid, so it keeps $\\eta = 1$. Yet it gives $\\vartheta \\neq 0$, $\\lambda \\neq 0$ and $\\zeta = 2$, so a rigid motion can move the readings.",
+            "notation": "r^O_r = -r^B_r,\\quad s_r = -2\\, r^B_r \\;\\Rightarrow\\; \\vartheta \\neq 0,\\ \\lambda \\neq 0,\\ \\zeta = 2",
+            "example": "With axis $v = 1$ the drifts are $-2, -4i, -4$. They give $a = -1, 0, -1$ with $\\vartheta = \\tfrac{\\sqrt2}{3} \\approx 0.471$, and lengths $2, 4, 4$ with $\\lambda = \\tfrac{\\sqrt2}{5} \\approx 0.283$. With $x = 1, 0, 2$ and $p = -2, 0, -4$ we get $\\zeta = 2$.",
+            "lean": [
+              "LeanInterp.PersonaGeometry.rotation_breaks_rigid_values",
+              "LeanInterp.PersonaGeometry.rotation_knnRetention",
+              "LeanInterp.PersonaGeometry.rotationShift",
+              "LeanInterp.PersonaGeometry.PersonaShift.axialContraction_of_pointReflection"
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

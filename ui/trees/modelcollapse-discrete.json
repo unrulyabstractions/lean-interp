@@ -1,0 +1,152 @@
+{
+  "id": "modelcollapse-discrete",
+  "topic": "ModelCollapse",
+  "title": "Discrete model collapse",
+  "paper": "Shumailov et al., The Curse of Recursion: Training on Generated Data Makes Models Forget (arXiv:2305.17493v3), Section 4.1",
+  "root": {
+    "id": "discrete-model-collapse",
+    "title": "Discrete model collapse",
+    "idea": "Each generation draws $M \\ge 2$ states from the current model and refits their empirical frequencies. The probability that the model is a delta function tends to $1$. It is the delta at state $i$ with probability tending to $p_0(i)$, and it has lost state $i$ with probability tending to $1 - p_0(i)$.",
+    "notation": "P(p_k\\ne\\text{delta})\\to 0,\\qquad P(p_k=\\delta_i)\\to p_0(i),\\qquad P(p_k(i)=0)\\to 1-p_0(i)",
+    "example": "Take $p_0 = (0.5, 0.3, 0.2)$ and $M = 2$. In the limit the model is the delta at state 1 with probability $0.5$, and state 3 is lost with probability $0.8$. At generation $10$ the model is still not a delta with probability $0.62/2^9 \\approx 0.0012$.",
+    "lean": [
+      "LeanInterp.ModelCollapse.discrete_model_collapse"
+    ],
+    "children": [
+      {
+        "id": "refit",
+        "title": "One generation: sample M states and refit",
+        "idea": "One generation draws $M$ states independently from the model $p$ and returns their empirical frequencies $\\hat p$. We work with expectations of functions of the model, so a probability is the expectation of an indicator.",
+        "notation": "\\mathbb{E}[f(\\hat p)]=\\sum_{z\\in[n]^M}\\prod_{j} p(z_j)\\; f(\\hat p_z),\\qquad \\hat p_z(i)=\\frac{\\#\\{j: z_j=i\\}}{M}",
+        "example": "Take $p = (0.5, 0.3, 0.2)$ and $M = 2$. The draw (state 1, state 2) has probability $0.5 \\cdot 0.3 = 0.15$ and refits to $(1/2, 1/2, 0)$. Two draws of state 1 have probability $0.25$ and refit to the delta $(1, 0, 0)$.",
+        "lean": [
+          "LeanInterp.BehaviorDynamics.retrainStep",
+          "LeanInterp.BehaviorDynamics.retrainExpect",
+          "LeanInterp.Homogenization.sampledMessage",
+          "LeanInterp.Homogenization.sampleWeight"
+        ],
+        "children": [
+          {
+            "id": "expected-count",
+            "title": "Expected counts, and a boundary error",
+            "idea": "State $i$ appears $M p(i)$ times on average among $M$ draws. The paper says a state with $p(i) \\le 1/M$ is expected to appear fewer than once. At $p(i) = 1/M$ the expected count is exactly $1$, so the strict claim fails on the boundary.",
+            "notation": "\\mathbb{E}[M\\hat p(i)]=M\\,p(i),\\qquad p(i)=\\tfrac1M\\ \\Rightarrow\\ \\mathbb{E}[M\\hat p(i)]=1",
+            "example": "With $M = 2$ and the fair model $(1/2, 1/2)$, state 1 has expected count $2 \\cdot \\tfrac12 = 1$. It is lost in one generation only with probability $1/4$, so it survives with probability $3/4$.",
+            "lean": [
+              "LeanInterp.ModelCollapse.expected_count_at_threshold",
+              "LeanInterp.ModelCollapse.retrain_expected_count",
+              "LeanInterp.ModelCollapse.threshold_state_survives"
+            ],
+            "children": []
+          },
+          {
+            "id": "lost-stays-lost",
+            "title": "Losing a state, and staying lost",
+            "idea": "Each draw misses state $i$ with probability $1 - p(i)$, so one generation loses it with probability $(1-p(i))^M$. A state with $p(i) = 0$ is never drawn, so it stays lost.",
+            "notation": "P(\\hat p(i)=0)=(1-p(i))^M,\\qquad p(i)=0\\ \\Rightarrow\\ P(\\hat p(i)=0)=1",
+            "example": "With $p = (0.5, 0.3, 0.2)$ and $M = 2$, state 3 is lost after one generation with probability $0.8^2 = 0.64$. From $(0.5, 0.5, 0)$ state 3 is lost with probability $1$.",
+            "lean": [
+              "LeanInterp.ModelCollapse.retrainStep_lostAt",
+              "LeanInterp.ModelCollapse.retrainStep_lostAt_of_lost",
+              "LeanInterp.ModelCollapse.lostAt"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "absorbing",
+        "title": "Delta functions are the only absorbing states",
+        "idea": "A model is absorbing when one generation returns it with probability $1$. Among probability vectors, the absorbing ones are exactly the delta functions.",
+        "notation": "P(\\hat p=q\\mid p=q)=1\\iff q=\\delta_i\\ \\text{for some } i",
+        "example": "With $M = 2$, the delta $(0, 1, 0)$ returns with probability $1$. The model $(0.5, 0.3, 0.2)$ returns with probability $0$, since two draws only make shares in $\\{0, 1/2, 1\\}$.",
+        "lean": [
+          "LeanInterp.ModelCollapse.isAbsorbing_iff",
+          "LeanInterp.ModelCollapse.IsAbsorbing"
+        ],
+        "children": [
+          {
+            "id": "delta-absorbing",
+            "title": "A delta function never moves",
+            "idea": "A delta function at state $i$ samples only state $i$, and the exact fit returns the same delta. So every function of the model keeps its value for every number of generations.",
+            "notation": "\\mathbb{E}[f(\\hat p)\\mid p=\\delta_i]=f(\\delta_i)",
+            "example": "With $q = (0, 1, 0)$ and $M = 2$, the draw (state 2, state 2) has probability $1$ and refits to $(0, 1, 0)$. The other $8$ draws have probability $0$.",
+            "lean": [
+              "LeanInterp.ModelCollapse.isAbsorbing_pointMass",
+              "LeanInterp.BehaviorDynamics.retrainStep_pointMass",
+              "LeanInterp.BehaviorDynamics.retrainExpect_pointMass"
+            ],
+            "children": []
+          },
+          {
+            "id": "only-deltas",
+            "title": "Every other model can move",
+            "idea": "Let $q$ not be a delta and pick a state with $q(i) > 0$. The constant draw on $i$ has probability $q(i)^M > 0$ and refits to $\\delta_i \\ne q$. So one generation leaves $q$ with positive probability.",
+            "notation": "P(\\hat p\\ne q\\mid p=q)\\ \\ge\\ q(i)^M>0",
+            "example": "With $q = (1/2, 1/2, 0)$ and $M = 2$, the draws (1, 1) and (2, 2) each have probability $1/4$ and refit to deltas. The model returns to $q$ only with probability $1/2$.",
+            "lean": [
+              "LeanInterp.ModelCollapse.not_isAbsorbing",
+              "LeanInterp.BehaviorDynamics.IsPointMass"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "rate",
+        "title": "The geometric rate",
+        "idea": "For $M \\ge 2$, the probability that the model is not a delta at generation $k+1$ is at most $\\tfrac M2(1-\\tfrac1M)^k$ times the starting Gini-Simpson index. The bound combines the decay of diversity in mean with a gap for empirical vectors that are not deltas.",
+        "notation": "P(p_{k+1}\\ne\\text{delta})\\le\\frac M2\\left(1-\\frac1M\\right)^k\\operatorname{GS}(p_0)",
+        "example": "Take $p_0 = (0.5, 0.3, 0.2)$ and $M = 2$, so $\\operatorname{GS}(p_0) = 0.62$. The bound at generation $4$ is $0.62/8 = 0.0775$. The exact chain gives the same value, so with $M = 2$ the bound is attained here.",
+        "lean": [
+          "LeanInterp.BehaviorDynamics.retrain_notFixed_le",
+          "LeanInterp.BehaviorDynamics.notFixed",
+          "LeanInterp.Homogenization.giniSimpson"
+        ],
+        "children": [
+          {
+            "id": "gini-decay",
+            "title": "Diversity decays in mean",
+            "idea": "One generation multiplies the expected Gini-Simpson index by $1 - 1/M$. After $k$ generations the factor is $(1-1/M)^k$.",
+            "notation": "\\mathbb{E}[\\operatorname{GS}(p_k)]=\\left(1-\\frac1M\\right)^k\\operatorname{GS}(p_0),\\qquad \\operatorname{GS}(p)=1-\\sum_i p(i)^2",
+            "example": "With $p = (0.5, 0.3, 0.2)$ and $M = 2$, $\\operatorname{GS}(p) = 1 - 0.25 - 0.09 - 0.04 = 0.62$. Two draws differ with probability $0.62$, and then $\\operatorname{GS}(\\hat p) = 1/2$. So $\\mathbb{E}[\\operatorname{GS}(\\hat p)] = 0.31 = \\tfrac12 \\cdot 0.62$.",
+            "lean": [
+              "LeanInterp.BehaviorDynamics.retrain_giniSimpson",
+              "LeanInterp.BehaviorDynamics.retrain_giniSimpson_iterate",
+              "LeanInterp.Homogenization.giniSimpson"
+            ],
+            "children": []
+          },
+          {
+            "id": "gini-gap",
+            "title": "A gap for empirical vectors that are not deltas",
+            "idea": "An empirical vector of $M$ draws that is not a delta has Gini-Simpson index at least $2(M-1)/M^2$. So for $M \\ge 2$ one generation leaves the model not a delta with probability at most $\\tfrac M2 \\operatorname{GS}(p)$.",
+            "notation": "\\hat p\\ne\\text{delta}\\ \\Rightarrow\\ \\operatorname{GS}(\\hat p)\\ge\\frac{2(M-1)}{M^2}",
+            "example": "With $M = 3$ the gap is $4/9$. The vector $(2/3, 1/3, 0)$ attains it: $1 - 4/9 - 1/9 = 4/9$. The vector $(1/3, 1/3, 1/3)$ has index $2/3$. The factor is $\\tfrac94 \\cdot \\tfrac23 = \\tfrac32 = M/2$.",
+            "lean": [
+              "LeanInterp.BehaviorDynamics.gap_notFixed_le",
+              "LeanInterp.BehaviorDynamics.retrainStep_notFixed_le"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "conclusion",
+        "title": "The limits",
+        "idea": "The rate tends to $0$, so the probability of not being a delta tends to $0$. The expected share of each state never changes, so state $i$ wins with probability tending to $p_0(i)$ and is lost with probability tending to $1 - p_0(i)$.",
+        "notation": "|P(p_k=\\delta_i)-p_0(i)|\\le P(p_k\\ne\\text{delta}),\\qquad |P(p_k(i)=0)-(1-p_0(i))|\\le 2\\,P(p_k\\ne\\text{delta})",
+        "example": "Take $p_0 = (0.5, 0.3, 0.2)$ and $M = 2$. At generation $10$ the exact chain gives $P(p_{10} = \\delta_1) \\approx 0.4995$ and $P(p_{10}(3) = 0) \\approx 0.7997$. Both lie inside the bounds $0.0012$ and $0.0024$ around $0.5$ and $0.8$.",
+        "lean": [
+          "LeanInterp.BehaviorDynamics.tendsto_retrain_notFixed",
+          "LeanInterp.BehaviorDynamics.tendsto_retrain_fixedAt",
+          "LeanInterp.ModelCollapse.tendsto_retrain_lostAt",
+          "LeanInterp.BehaviorDynamics.abs_retrain_fixedAt_sub_le_notFixed",
+          "LeanInterp.ModelCollapse.abs_retrain_lostAt_sub_le",
+          "LeanInterp.BehaviorDynamics.retrain_share_iterate"
+        ],
+        "children": []
+      }
+    ]
+  }
+}

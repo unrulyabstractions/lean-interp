@@ -1,0 +1,151 @@
+{
+  "id": "identifiability-circuit",
+  "topic": "Identifiability",
+  "title": "The circuit is not unique",
+  "paper": "Méloux et al., Is Mechanistic Interpretability Identifiable? (arXiv:2502.20914), question (i)",
+  "root": {
+    "id": "circuit-not-identifiable",
+    "title": "The circuit is not unique",
+    "idea": "Zero circuit error does not pick out one circuit of our hand-built XOR network. We exhibit two different circuits that both reproduce the network's prediction on all four inputs.",
+    "notation": "\\neg\\,\\operatorname{Identifiable}(\\operatorname{IsPerfect}) \\iff \\exists\\, C_1 \\neq C_2,\\ \\operatorname{err}(C_1) = \\operatorname{err}(C_2) = 0",
+    "example": "The full circuit has $10$ edges and the cut circuit has $9$. On the inputs $(0,0),(0,1),(1,0),(1,1)$ both predict $0,1,1,0$, which is XOR.",
+    "lean": [
+      "Identifiability.circuit_not_identifiable",
+      "Identifiability.fullCircuit_isPerfect",
+      "Identifiability.cutCircuit_isPerfect"
+    ],
+    "children": [
+      {
+        "id": "identifiability",
+        "title": "Identifiable means at most one valid explanation",
+        "idea": "A criterion on explanations is identifiable when at most one explanation meets it. So it fails exactly when two different explanations both meet it.",
+        "notation": "\\operatorname{Identifiable}(V) \\iff \\forall e_1, e_2,\\ V(e_1) \\wedge V(e_2) \\Rightarrow e_1 = e_2",
+        "example": "Take the explanations $1,2,3,4$. The criterion \"is a multiple of $3$\" is identifiable: only $3$ meets it. The criterion \"is odd\" is not: both $1$ and $3$ meet it.",
+        "lean": [
+          "Identifiability.Identifiable",
+          "Identifiability.not_identifiable_iff"
+        ],
+        "children": []
+      },
+      {
+        "id": "perfect-circuit",
+        "title": "A perfect circuit",
+        "idea": "A perfect circuit is a subgraph that, run on its own, predicts the same bit as the full network on every input. Its circuit error is zero.",
+        "notation": "\\operatorname{IsPerfect}(C) \\iff \\operatorname{err}\\big(\\operatorname{predict} \\circ C,\\ \\operatorname{predict} \\circ N\\big) = 0",
+        "example": "The prediction reads a logit $z$ as the bit $1$ exactly when $z > \\tfrac12$. So the logits $-1$ and $0$ both give the bit $0$, and the logit $1$ gives the bit $1$.",
+        "lean": [
+          "Identifiability.MLP.IsPerfectCircuit",
+          "Identifiability.predict",
+          "Identifiability.isPerfectCircuit_of_predict"
+        ],
+        "children": [
+          {
+            "id": "circuit-subgraph",
+            "title": "A circuit is a subgraph with an input-output path",
+            "idea": "The graph of an MLP joins every neuron of one layer to every neuron of the next. A circuit keeps some nodes and edges of this graph and contains a path from an input node to an output node.",
+            "notation": "C = (V_C, E_C),\\quad E_C \\subseteq E,\\quad i \\to \\cdots \\to o \\text{ in } E_C",
+            "example": "With widths $2,2,2,1$ the graph has $2 \\cdot 2 + 2 \\cdot 2 + 2 \\cdot 1 = 10$ edges. Both of our circuits contain the path $(0,0) \\to (1,0) \\to (2,0) \\to (3,0)$ of $3$ edges.",
+            "lean": [
+              "Identifiability.Circuit",
+              "Identifiability.CompGraph",
+              "Identifiability.MLP.graph",
+              "Identifiability.xorNet_path"
+            ],
+            "children": []
+          },
+          {
+            "id": "run-circuit",
+            "title": "Running a circuit on its own",
+            "idea": "We run a circuit as a standalone network. An edge outside the circuit contributes nothing to the weighted sum, and biases stay.",
+            "notation": "h_v = \\sigma\\Big(b_v + \\sum_{(u,v) \\in E_C} w_{uv}\\, h_u\\Big)",
+            "example": "Neuron $g'$ computes $\\operatorname{relu}(g - k)$. On the input $(1,1)$ we have $g = 2$ and $k = 1$, so $g' = 1$. Drop the edge $k \\to g'$ and we get $g' = \\operatorname{relu}(2) = 2$.",
+            "lean": [
+              "Identifiability.MLP.circuitState",
+              "Identifiability.MLP.stateWith",
+              "Identifiability.MLP.layer"
+            ],
+            "children": []
+          },
+          {
+            "id": "circuit-error",
+            "title": "Circuit error",
+            "idea": "Circuit error is the fraction of inputs on which the circuit and the model disagree. On a nonempty input set it is zero exactly when they agree on every input.",
+            "notation": "\\operatorname{err}(S, g) = 1 - \\frac{1}{|X|} \\sum_{x \\in X} \\mathbf{1}[S(x) = g(x)]",
+            "example": "On the $4$ XOR inputs, a circuit that agrees with the model on $3$ of them has error $1 - \\tfrac34 = \\tfrac14$. Error $0$ needs agreement on all $4$.",
+            "lean": [
+              "Identifiability.circuitError",
+              "Identifiability.circuitError_eq_zero_iff"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "xor-net",
+        "title": "A hand-built XOR network",
+        "idea": "We build an MLP with widths $(2,2,2,1)$, ReLU hidden units and a linear output logit $y = g' - 2k'$. It stands in for the paper's trained network, and it predicts XOR on all four inputs.",
+        "notation": "g = \\operatorname{relu}(a+b),\\ k = \\operatorname{relu}(a+b-1),\\ g' = \\operatorname{relu}(g-k),\\ k' = \\operatorname{relu}(k),\\ y = g' - 2k'",
+        "example": "On $(0,0),(0,1),(1,0),(1,1)$ we get $g = 0,1,1,2$, $k = 0,0,0,1$, $g' = 0,1,1,1$, $k' = 0,0,0,1$ and $y = 0,1,1,-1$. Reading $y > \\tfrac12$ gives $0,1,1,0$.",
+        "lean": [
+          "Identifiability.xorNet",
+          "Identifiability.xorNet_predict",
+          "Identifiability.xorData",
+          "Identifiability.xorOut"
+        ],
+        "children": []
+      },
+      {
+        "id": "two-circuits",
+        "title": "Two different perfect circuits",
+        "idea": "The full circuit keeps every edge, and the cut circuit drops the edge $k \\to g'$. Both are perfect, and they are different subgraphs.",
+        "notation": "C_{\\text{cut}} = C_{\\text{full}} \\setminus \\{k \\to g'\\},\\quad \\operatorname{err}(C_{\\text{full}}) = \\operatorname{err}(C_{\\text{cut}}) = 0",
+        "example": "The two circuits differ in $1$ of $10$ edges. Their predictions agree with XOR on all $4$ inputs.",
+        "lean": [
+          "Identifiability.fullCircuit_isPerfect",
+          "Identifiability.cutCircuit_isPerfect",
+          "Identifiability.fullCircuit_ne_cutCircuit",
+          "Identifiability.isPerfectCircuit_of_predict"
+        ],
+        "children": [
+          {
+            "id": "full-circuit",
+            "title": "The full circuit is the network itself",
+            "idea": "The full circuit keeps every node and every edge, so running it is running the network. Its logits are the network's logits, so it predicts XOR.",
+            "notation": "y_{\\text{full}}(a,b) = \\operatorname{relu}(g - k) - 2\\operatorname{relu}(k)",
+            "example": "Its logits on $(0,0),(0,1),(1,0),(1,1)$ are $0,1,1,-1$. Against the threshold $\\tfrac12$ they give $0,1,1,0$.",
+            "lean": [
+              "Identifiability.fullCircuit",
+              "Identifiability.fullCircuit_output",
+              "Identifiability.fullCircuit_isPerfect"
+            ],
+            "children": []
+          },
+          {
+            "id": "cut-circuit",
+            "title": "The cut circuit is perfect too",
+            "idea": "Without the edge $k \\to g'$, the neuron $g'$ becomes $\\operatorname{relu}(g)$. Only the input $(1,1)$ changes, and its logit rises from $-1$ to $0$, still below $\\tfrac12$.",
+            "notation": "y_{\\text{cut}}(a,b) = \\operatorname{relu}(g) - 2\\operatorname{relu}(k)",
+            "example": "Its logits on $(0,0),(0,1),(1,0),(1,1)$ are $0,1,1,0$. On $(1,1)$ the logit is $2 - 2 \\cdot 1 = 0 < \\tfrac12$, so the predictions are $0,1,1,0$ again.",
+            "lean": [
+              "Identifiability.cutCircuit",
+              "Identifiability.cutCircuit_output",
+              "Identifiability.cutCircuit_isPerfect"
+            ],
+            "children": []
+          },
+          {
+            "id": "circuits-differ",
+            "title": "The two circuits are different",
+            "idea": "The edge from $k = (1,1)$ to $g' = (2,0)$ is in the full circuit and not in the cut circuit. So the two circuits are different subgraphs.",
+            "notation": "((1,1),(2,0)) \\in E_{\\text{full}},\\quad ((1,1),(2,0)) \\notin E_{\\text{cut}}",
+            "example": "The full circuit has $10$ edges and the cut circuit has $10 - 1 = 9$. Both keep all $2 + 2 + 2 + 1 = 7$ neurons.",
+            "lean": [
+              "Identifiability.fullCircuit_ne_cutCircuit"
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

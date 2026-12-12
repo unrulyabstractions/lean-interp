@@ -1,0 +1,125 @@
+{
+  "id": "identifiability-xor",
+  "topic": "Identifiability",
+  "title": "XOR needs a hidden layer",
+  "paper": "Méloux et al., Is Mechanistic Interpretability Identifiable? (arXiv:2502.20914), Section 3",
+  "root": {
+    "id": "xor-needs-hidden-layer",
+    "title": "One monotone threshold unit cannot compute XOR",
+    "idea": "We prove that no monotone read-out $r$ of an affine function $w_1 a + w_2 b + c$ of the bits equals XOR. So no MLP with two inputs, no hidden layer and a monotone activation predicts XOR.",
+    "notation": "\\neg\\, \\forall a, b:\\ r(w_1 a + w_2 b + c) = a \\oplus b \\quad (r \\text{ monotone})",
+    "example": "With $w_1 = w_2 = 1$ and $c = 0$ the pre-activations on $(0,0),(0,1),(1,0),(1,1)$ are $0,1,1,2$. XOR asks $r$ to give $0,1,1,0$, so $r$ would drop from $1$ at $1$ to $0$ at $2$.",
+    "lean": [
+      "Identifiability.not_xor_of_monotone",
+      "Identifiability.MLP.not_xor_of_depth_one"
+    ],
+    "children": [
+      {
+        "id": "xor-constraints",
+        "title": "What XOR asks of the unit",
+        "idea": "Write $z(a,b) = w_1 a + w_2 b + c$. XOR asks that $r$ reads $c$ and $w_1 + w_2 + c$ as $0$, and reads $w_1 + c$ and $w_2 + c$ as $1$.",
+        "notation": "r(c) = 0,\\quad r(w_2 + c) = 1,\\quad r(w_1 + c) = 1,\\quad r(w_1 + w_2 + c) = 0",
+        "example": "Take $w_1 = 2$, $w_2 = 3$ and $c = -1$. Then $z(0,0) = -1$, $z(0,1) = 2$, $z(1,0) = 1$ and $z(1,1) = 4$. So $r$ must read $1$ as $1$ but $4$ as $0$.",
+        "lean": [
+          "Identifiability.not_xor_of_monotone"
+        ],
+        "children": []
+      },
+      {
+        "id": "smaller-weight",
+        "title": "The smaller weight forces a contradiction",
+        "idea": "Let $w \\le w'$ be the two weights in order. XOR reads $w + c$ as $1$, and we show that $w + c$ lies below a pre-activation that XOR reads as $0$.",
+        "notation": "w + c \\le \\begin{cases} c & w \\le 0 \\\\ w + w' + c & w > 0 \\end{cases}",
+        "example": "With $w_1 = 2$, $w_2 = 3$ and $c = -1$ we take $w = 2$ and $w' = 3$. Since $w > 0$, we compare $w + c = 1$ with $w + w' + c = 4$.",
+        "lean": [
+          "Identifiability.not_xor_of_monotone"
+        ],
+        "children": [
+          {
+            "id": "order-weights",
+            "title": "Order the weights",
+            "idea": "XOR treats the two inputs alike, so we name the smaller weight $w$ and the larger $w'$. If $w_1 \\le w_2$ we use the input $(1,0)$, and otherwise the input $(0,1)$.",
+            "notation": "(w, w') = \\begin{cases} (w_1, w_2) & w_1 \\le w_2 \\\\ (w_2, w_1) & \\text{otherwise} \\end{cases}",
+            "example": "For $w_1 = 3$ and $w_2 = -2$ we get $w = -2$ and $w' = 3$. We use the input $(0,1)$, whose pre-activation is $w + c$.",
+            "lean": [
+              "Identifiability.not_xor_of_monotone"
+            ],
+            "children": []
+          },
+          {
+            "id": "case-nonpositive",
+            "title": "Case $w \\le 0$",
+            "idea": "If $w \\le 0$ then $w + c \\le c$. Monotonicity gives $r(w + c) \\le r(c) = 0$, which contradicts $r(w + c) = 1$.",
+            "notation": "w \\le 0 \\Rightarrow w + c \\le c \\Rightarrow r(w + c) \\le r(c)",
+            "example": "Take $w_1 = -1$, $w_2 = 1$ and $c = 1$. Then $w = -1$ and $z(1,0) = 0 \\le 1 = z(0,0)$. XOR needs $r(0) = 1$ and $r(1) = 0$, so $r$ would decrease.",
+            "lean": [
+              "Identifiability.not_xor_of_monotone"
+            ],
+            "children": []
+          },
+          {
+            "id": "case-positive",
+            "title": "Case $w > 0$",
+            "idea": "If $w > 0$ then $w' \\ge w > 0$, so $w + c \\le w + w' + c$. Monotonicity gives $r(w + c) \\le r(w + w' + c) = 0$, again a contradiction.",
+            "notation": "0 < w \\le w' \\Rightarrow w + c \\le w + w' + c",
+            "example": "Take $w_1 = 1$, $w_2 = 2$ and $c = -1$. Then $w = 1$ and $z(1,0) = 0 \\le 2 = z(1,1)$. XOR needs $r(0) = 1$ and $r(2) = 0$, so $r$ would decrease.",
+            "lean": [
+              "Identifiability.not_xor_of_monotone"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "depth-one-mlp",
+        "title": "A depth-one MLP is such a unit",
+        "idea": "In an MLP with two inputs and no hidden layer, the output neuron $(1,0)$ computes $\\sigma(w_1 a + w_2 b + c)$. When $\\sigma$ is monotone its predicted bit is a monotone read-out of $w_1 a + w_2 b + c$, so the first result applies.",
+        "notation": "\\operatorname{predict}(\\sigma(z)) = [\\sigma(z) > \\tfrac12],\\quad z = w_1 a + w_2 b + c",
+        "example": "With $w_1 = w_2 = 1$, $c = -\\tfrac12$ and $\\sigma = \\operatorname{relu}$, the outputs on $(0,0),(0,1),(1,0),(1,1)$ are $0, \\tfrac12, \\tfrac12, \\tfrac32$. The predictions are $0,0,0,1$, so this unit computes AND.",
+        "lean": [
+          "Identifiability.MLP.not_xor_of_depth_one",
+          "Identifiability.monotone_predict_comp"
+        ],
+        "children": [
+          {
+            "id": "output-affine",
+            "title": "The output neuron reads an affine function",
+            "idea": "With width $2$ at layer $0$, the output neuron adds a bias to two weighted inputs and then applies $\\sigma$. On bits each input is $0$ or $1$.",
+            "notation": "h_{(1,0)} = \\sigma\\big(c + w_{00}\\, a + w_{01}\\, b\\big)",
+            "example": "With $w_{00} = 2$, $w_{01} = -1$ and $c = \\tfrac12$, the pre-activation on $(1,1)$ is $\\tfrac12 + 2 - 1 = \\tfrac32$.",
+            "lean": [
+              "Identifiability.MLP.not_xor_of_depth_one",
+              "Identifiability.MLP.layer",
+              "Identifiability.bitInput"
+            ],
+            "children": []
+          },
+          {
+            "id": "monotone-predict",
+            "title": "A monotone activation gives a monotone read-out",
+            "idea": "If $\\sigma$ is monotone, then the bit $\\operatorname{predict}(\\sigma(z))$ is monotone in $z$. The result needs this hypothesis.",
+            "notation": "z \\le z' \\Rightarrow \\operatorname{predict}(\\sigma(z)) \\le \\operatorname{predict}(\\sigma(z'))",
+            "example": "The non-monotone $\\sigma(z) = 1 - z^2$ with $z = a + b - 1$ gives pre-activations $-1,0,0,1$ and outputs $0,1,1,0$. Against $\\tfrac12$ they predict $0,1,1,0$, which is XOR.",
+            "lean": [
+              "Identifiability.monotone_predict_comp",
+              "Identifiability.predict"
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "or-net",
+        "title": "Sanity check: one unit computes OR",
+        "idea": "The hypotheses can be met. The unit $\\operatorname{relu}(a + b)$ has two inputs and a monotone activation, and it predicts $a \\vee b$, so a depth-one network computes OR but not XOR.",
+        "notation": "\\operatorname{predict}(\\operatorname{relu}(a + b)) = a \\vee b",
+        "example": "On $(0,0),(0,1),(1,0),(1,1)$ the outputs are $0,1,1,2$. Against $\\tfrac12$ they predict $0,1,1,1$, which is OR.",
+        "lean": [
+          "Identifiability.orNet_hypotheses",
+          "Identifiability.orNet"
+        ],
+        "children": []
+      }
+    ]
+  }
+}
