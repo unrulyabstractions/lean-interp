@@ -8,19 +8,21 @@ plays, after `t` steps of size `η`, the tilt of its initial policy at strength 
 (`softmax_npgIterate`). Every theorem about tilts therefore becomes a theorem about NPG. We
 transport four of them.
 
-* **The expected reward never falls**, and it strictly rises at every step when the reward is not
-  constant (`npg_return_monotone`, `npg_return_strictMono`). This is the monotone rise of the
-  tilted mean (`Bridges.tiltMean_mono`).
-* **NPG converges to the initial policy conditioned on the best actions**
-  (`npg_tendsto_argmax`), the limit of the tilt (`tendsto_tilt_support_argmax`). From a uniform
-  start the limit is uniform on the best actions.
-* **The limit has entropy at most `ln k`**, where `k` is the number of best actions
-  (`npg_limit_entropy_le`). One best action gives a point mass.
+* **The expected reward never falls** for a step size `η ≥ 0`, and it strictly rises at every
+  step when `η > 0` and the reward is not constant (`npg_return_monotone`,
+  `npg_return_strictMono`). This is the monotone rise of the tilted mean (`Bridges.tiltMean_mono`).
+* **For `η > 0`, NPG converges to the initial policy conditioned on the best actions**
+  (`npg_tendsto_argmax`). This is the limit of the tilt (`tendsto_tilt_support_argmax`). The
+  conditioned law `argmaxCond π₀ r M` puts mass `π₀(a) / π₀({r = M})` on each action with reward
+  `M` and `0` elsewhere.
+* **The limit has entropy at most `ln k`**, where `k` is the number of actions with reward `M`
+  (`npg_limit_entropy_le`).
 * **A single NPG step can raise the entropy** (`npg_raises_entropy`), by the tilt counterexample
-  `tilt_raises_entropy`. Entropy along NPG need not fall monotonically, although its limit is low.
+  `tilt_raises_entropy`. Entropy along NPG need not fall monotonically.
 
-The softmax policy gives every action positive probability, so the support results for tilts
-hold trivially here. The tilt can never remove an action at finite time.
+A softmax policy gives every action positive probability (`RLForLLM.softmaxPolicy_pos`). The
+support results for tilts, which say that a tilt vanishes exactly where the base does, therefore
+say nothing new here.
 
 ## Main declarations
 
@@ -77,7 +79,9 @@ theorem npg_tendsto_argmax {η : ℝ} (hη : 0 < η) (θ₀ : Y → ℝ) {r : Y 
   simp only [softmax_npgIterate]
   exact hlim.comp htime
 
-/-- **The NPG limit has entropy at most `ln k`**, where `k` is the number of best actions. -/
+/-- **The NPG limit has entropy at most `ln k`**, where `k` is the number of actions with reward
+`M`. The law `argmaxCond π₀ r M` is the limit in `npg_tendsto_argmax` when `M` is the largest
+reward; the bound holds for every attained value `M`. -/
 theorem npg_limit_entropy_le (θ₀ : Y → ℝ) {r : Y → ℝ} {M : ℝ} (hA : ∃ a, r a = M) :
     shannonEntropy (argmaxCond (softmaxPolicy θ₀) r M) ≤ log (Fintype.card {a // r a = M}) := by
   obtain ⟨b, hb⟩ := hA
@@ -89,7 +93,8 @@ theorem npg_limit_entropy_le (θ₀ : Y → ℝ) {r : Y → ℝ} {M : ℝ} (hA :
       ⟨fun h => h.2, fun h => ⟨(softmaxPolicy_pos θ₀ a).ne', h⟩⟩)
   rwa [hcard] at hbound
 
-/-- The logits `(ln (9/10), ln (1/10))`, whose softmax is the base `(9/10, 1/10)`. -/
+/-- The logits `(ln (9/10), ln (1/10))`, whose softmax is the base `skewedTenth = (9/10, 1/10)`
+of `RLvsSFT.TiltPath`. -/
 noncomputable def skewedTenthLogits : Fin 2 → ℝ := fun a => log (skewedTenth a)
 
 /-- The softmax of `skewedTenthLogits` is `(9/10, 1/10)`. -/
@@ -97,7 +102,8 @@ theorem softmax_skewedTenthLogits : softmaxPolicy skewedTenthLogits = skewedTent
   softmaxPolicy_log skewedTenth_isProbabilityVector fun a => by
     fin_cases a <;> norm_num [skewedTenth]
 
-/-- **One NPG step can raise the entropy.** From `(9/10, 1/10)` with the binary reward `(0, 1)`
+/-- **One NPG step can raise the entropy.** From `(9/10, 1/10)` with the binary reward
+`secondCorrect = (0, 1)`
 and step size `ln 9`, one NPG step reaches `(1/2, 1/2)`, whose entropy `ln 2` exceeds that of
 the start. -/
 theorem npg_raises_entropy :
@@ -152,7 +158,6 @@ theorem npgTransport_sanity :
   refine ⟨⟨0, 1, by norm_num [spreadReward]⟩, hM, hA, ?_⟩
   have hlim := npg_tendsto_argmax one_pos skewedLogits hM hA 2
   rwa [hval] at hlim
-
 
 /-- **Sanity check for the two-action case.** The binary reward `(0, 1)` has distinct values, and
 every plain policy-gradient iterate from `(9/10, 1/10)` with step size `1` is a tilt of the

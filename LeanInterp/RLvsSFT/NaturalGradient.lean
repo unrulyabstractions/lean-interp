@@ -5,29 +5,38 @@ import LeanInterp.RLvsSFT.TiltPath
 /-!
 # Natural policy gradient follows the tilt path; plain policy gradient does not
 
-A **bandit** has a finite set `Y` of actions and a reward `r : Y → ℝ`. A **tabular softmax
-policy** has one parameter `θ_a` per action and plays `π_θ(a) = exp θ_a / ∑_b exp θ_b`. Its
-expected reward is `J(θ) = E_{π_θ}[r]`. The **advantage** of `a` is `A(a) = r(a) − J(θ)`, and the
-gradient of `J` is `π_θ ⊙ A`, the vector with entries `π_θ(a) A(a)`.
+A **bandit** has a finite set `Y` of actions and a reward `r : Y → ℝ`. A **law** is a probability
+distribution on `Y`; the laws form the **simplex**. A **tabular softmax policy** has one real
+parameter `θ_a` per action, its **logit**, and plays the law `π_θ(a) = exp θ_a / ∑_b exp θ_b`
+(`softmaxPolicy`). Its expected reward is `J(θ) = E_{π_θ}[r] = ∑_a π_θ(a) r(a)`
+(`softmaxReturn`). The **advantage** of `a` is `A(a) = r(a) − J(θ)`, and the gradient of `J` is
+`π_θ ⊙ A`, the vector with entries `π_θ(a) A(a)`. Training starts from logits `θ₀`; the
+**base law** is `π₀ = π_{θ₀}`.
 
-The **exponential tilt** of a base law `π₀` at strength `β` is `π₀ exp(β r) / Z`
-(`Bridges.tilt`). The RL optimum with KL weight `1/β` is this tilt (`gibbsPolicy_eq_tilt`), so the
-tilts of `π₀` form a curve in the simplex, the **tilt path**. This file asks which training
-dynamics stay on it.
+The **exponential tilt** of `π₀` at strength `β` is `π₀ exp(β r) / Z`, where `Z` makes the
+weights sum to one (`Bridges.tilt`). For `β > 0` it is the maximizer of `E_q[r] − (1/β) KL(q ‖ π₀)`
+over laws `q`: the optimum of RL with a KL penalty of weight `1/β` (`gibbsPolicy_eq_tilt`). As
+`β` runs over the reals, the tilts of `π₀` form a curve in the simplex, the **tilt path**. This
+file asks which training dynamics stay on it.
 
 * **Natural policy gradient stays on the path.** The Fisher matrix of the softmax family is
-  `F = diag π − π πᵀ` (`fisherMatrix_apply`). A natural-gradient direction is a solution `w` of
+  `F = diag π − π πᵀ` (`fisherMatrix_apply`). It measures how much the law changes when the
+  logits move. A natural-gradient direction is a solution `w` of
   `F w = ∇J`; the solutions are exactly the advantage plus a constant (`isNaturalGradient_iff`).
   Every iterate of `θ ← θ + η w` therefore plays the tilt of `π₀` at strength `t η` after `t`
   steps (`softmax_eq_tilt_of_natural_steps`, `softmax_npgIterate`). The natural-gradient flow
   plays the tilt at strength `s` at time `s` (`softmax_eq_tilt_of_natural_flow`). This is the
-  bandit case of the softmax NPG update of Agarwal, Kakade, Lee and Mahajan (JMLR 2021), where
-  natural gradient becomes a multiplicative-weights step.
+  bandit case of the softmax NPG update of Agarwal, Kakade, Lee and Mahajan (JMLR 2021): each
+  step multiplies every probability by `exp(η r(a))` and renormalizes.
 * **Plain policy gradient leaves the path.** One step `θ ← θ + η π ⊙ A` from the base
   `(1/4, 1/4, 1/2)` with reward `(0, 1, 2)` reaches a law that is no tilt of the base, for every
-  nonzero step size (`pgStep_leaves_tiltPath`). The base must be nonuniform: from a uniform base
-  the first step is a tilt (`pgStep_const`). With two actions every law of full support lies on
-  the path, so every plain policy-gradient iterate does too (`pgIterate_two_arms`).
+  nonzero step size `η` (`pgStep_leaves_tiltPath`). The base must be nonuniform: from a uniform
+  base the first step is a tilt (`pgStep_uniform`). With two actions and distinct rewards, every
+  law of full support lies on the path, so every plain policy-gradient iterate does too
+  (`pgIterate_two_arms`).
+
+Step sizes and times may be any real numbers. A negative step size is a descent step; the results
+hold for it too, with a negative tilt strength.
 * **Transport.** NPG iterates inherit the theorems about tilts (`RLvsSFT.NaturalGradientTransport`).
 
 ## Main declarations
@@ -36,7 +45,7 @@ dynamics stay on it.
 * `banditAdvantage`, `banditGradient`, `fisherMatrix`, `IsNaturalGradient`, `isNaturalGradient_iff`.
 * `npgStep`, `npgIterate`, `softmax_npgIterate`, `softmax_eq_tilt_of_natural_steps`,
   `softmax_eq_tilt_of_natural_flow`.
-* `pgStep`, `pgIterate`, `pgStep_mem_tiltPath_iff`, `pgStep_leaves_tiltPath`, `pgStep_const`,
+* `pgStep`, `pgIterate`, `pgStep_mem_tiltPath_iff`, `pgStep_leaves_tiltPath`, `pgStep_uniform`,
   `pgIterate_two_arms`.
 -/
 
@@ -118,6 +127,7 @@ theorem fisherMatrix_apply [Nonempty Y] (θ : Y → ℝ) (a b : Y) :
       - softmaxPolicy θ c := fun c y => by
     simp [softmaxScore, Pi.single_apply, eq_comm]
   have total := (softmaxPolicy_isProbabilityVector θ).2
+  -- Expand the product of the two scores into four sums that `sum_ite_eq'` evaluates.
   have term : ∀ y, softmaxPolicy θ y * (((if y = a then 1 else 0) - softmaxPolicy θ a) *
       ((if y = b then 1 else 0) - softmaxPolicy θ b)) =
       (if y = a then (if a = b then softmaxPolicy θ a else 0) else 0)
@@ -144,8 +154,8 @@ pseudo-inverse direction `F⁺ ∇J` is one of them. -/
 def IsNaturalGradient (r θ w : Y → ℝ) : Prop := fisherMatrix θ *ᵥ w = banditGradient r θ
 
 /-- **The natural-gradient directions are the advantage plus a constant.** `F w = ∇J` holds
-exactly when `w = A + c` for some real `c`. The softmax policy gives every action positive
-probability, so `F w = π ⊙ (w − E_π w)` determines `w` up to a constant. -/
+exactly when `w = A + c` for some real `c`. Entry `a` of the system reads
+`π(a) (w(a) − E_π w) = π(a) A(a)`. Every action has positive probability, so `π(a)` cancels. -/
 theorem isNaturalGradient_iff (r θ w : Y → ℝ) :
     IsNaturalGradient r θ w ↔ ∃ c : ℝ, ∀ a, w a = banditAdvantage r θ a + c := by
   have hpos := softmaxPolicy_pos θ
@@ -158,6 +168,7 @@ theorem isNaturalGradient_iff (r θ w : Y → ℝ) :
     linarith
   · rintro ⟨c, hc⟩
     funext a
+    -- The advantage has mean zero, so the mean of `w = A + c` is `c`.
     have hmean : ∑ b, softmaxPolicy θ b * w b = c := by
       simp only [hc, mul_add, sum_add_distrib, sum_mul_banditAdvantage, ← sum_mul,
         (softmaxPolicy_isProbabilityVector θ).2, zero_add, one_mul]
@@ -264,7 +275,7 @@ theorem pgStep_mem_tiltPath_iff [Nonempty Y] (η : ℝ) (r θ : Y → ℝ) :
 /-- **From a uniform base, the first plain step is a tilt**, at strength `η / |Y|`. Every action
 has probability `1 / |Y|`, so the gradient is the advantage divided by `|Y|`. A counterexample
 must start from a nonuniform base. -/
-theorem pgStep_const (η k : ℝ) (r : Y → ℝ) :
+theorem pgStep_uniform (η k : ℝ) (r : Y → ℝ) :
     softmaxPolicy (pgStep η r fun _ => k) =
       tilt (softmaxPolicy fun _ => k) r (η / Fintype.card Y) := by
   have hunif : ∀ a, softmaxPolicy (fun _ : Y => k) a = 1 / Fintype.card Y := fun a => by
@@ -281,15 +292,17 @@ theorem pgStep_const (η k : ℝ) (r : Y → ℝ) :
   rw [hstep, softmaxPolicy_add_const_smul]
 
 /-- A constant reward gives zero gradient, so plain policy gradient does not move. -/
-theorem pgStep_eq_self_of_const [Nonempty Y] {r : Y → ℝ} {m : ℝ} (hr : ∀ a, r a = m) (η : ℝ)
+theorem pgStep_eq_self_of_constReward [Nonempty Y] {r : Y → ℝ} {m : ℝ} (hr : ∀ a, r a = m) (η : ℝ)
     (θ : Y → ℝ) : pgStep η r θ = θ := by
   have hJ : softmaxReturn r θ = m := by
     simp only [softmaxReturn, hr, ← sum_mul, (softmaxPolicy_isProbabilityVector θ).2, one_mul]
   funext a
   simp [pgStep, banditGradient, banditAdvantage, hJ, hr]
 
-/-- **With two actions and distinct rewards, every softmax policy lies on the tilt path.** The
-tilts of a two-point law form a one-parameter family that covers the open segment. -/
+/-- **With two actions and distinct rewards, every softmax policy lies on the tilt path.** A law
+of full support on two actions is fixed by one number, the logit gap `θ 1 − θ 0`. Tilting at
+strength `β` adds `β (r 1 − r 0)` to the gap of `θ₀`, so the strength
+`β = (gap of θ − gap of θ₀) / (r 1 − r 0)` reaches `θ`. -/
 theorem two_arms_mem_tiltPath (θ₀ θ r : Fin 2 → ℝ) (hr : r 0 ≠ r 1) :
     ∃ β, softmaxPolicy θ = tilt (softmaxPolicy θ₀) r β := by
   have hd : r 1 - r 0 ≠ 0 := sub_ne_zero.2 hr.symm
@@ -313,7 +326,7 @@ theorem pgIterate_two_arms (η : ℝ) (θ₀ r : Fin 2 → ℝ) (t : ℕ) :
   · have hc : ∀ a, r a = r 0 := fun a => by fin_cases a <;> simp [hr]
     refine ⟨0, ?_⟩
     rw [tilt_zero _ _ (softmaxPolicy_isProbabilityVector θ₀), pgIterate,
-      Function.iterate_fixed (pgStep_eq_self_of_const hc η θ₀)]
+      Function.iterate_fixed (pgStep_eq_self_of_constReward hc η θ₀)]
   · exact two_arms_mem_tiltPath θ₀ _ r hr
 
 /-- The logits `(0, 0, ln 2)`, whose softmax is the base `(1/4, 1/4, 1/2)`. -/

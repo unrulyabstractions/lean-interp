@@ -69,8 +69,8 @@ value `+∞` matters we use `rlObjective` (valued in `WithBot ℝ`) and `klDivTo
 
 ## 6. Natural policy gradient and the tilt path
 
-Setting: a bandit with finite action set `Y`, reward `r`, tabular softmax policy `π_θ ∝ exp θ`,
-advantage `A = r − E_{π_θ} r`, gradient `∇J = π_θ ⊙ A`.
+We study a bandit with finite action set `Y`, reward `r` and tabular softmax policy
+`π_θ ∝ exp θ`. The advantage is `A = r − E_{π_θ} r` and the gradient is `∇J = π_θ ⊙ A`.
 
 | Statement | Lean names | File | Status |
 |---|---|---|---|
@@ -80,13 +80,13 @@ advantage `A = r − E_{π_θ} r`, gradient `∇J = π_θ ⊙ A`.
 | NPG flow: if `θ'(s) = w(s)` with `w(s)` a natural direction at `θ(s)` for all real `s`, then `π_{θ(s)}` is the tilt of `π_{θ(0)}` at strength `s` | `softmax_eq_tilt_of_natural_flow` | `NaturalGradient.lean` | proved (differentiability for all real `s` assumed) |
 | A plain step `θ + η π ⊙ A` lands on the tilt path iff `η π ⊙ A = β r + c` for some `β`, `c` | `pgStep`, `pgIterate`, `pgStep_mem_tiltPath_iff` | `NaturalGradient.lean` | proved |
 | **Counterexample**: base `(1/4, 1/4, 1/2)`, reward `(0, 1, 2)`: for every `η ≠ 0`, one plain policy-gradient step reaches a law that is the base tilted at no `β` | `skewedLogits`, `spreadReward`, `softmax_skewedLogits`, `banditGradient_skewed`, `pgStep_leaves_tiltPath` | `NaturalGradient.lean` | counterexample (one step; later steps not studied) |
-| From a uniform base the first plain step is the tilt at strength `η / n` (`n` actions), so a one-step counterexample needs a nonuniform base | `pgStep_const` | `NaturalGradient.lean` | proved (first step only) |
-| Two actions: with distinct rewards every softmax law is a tilt of the base; every plain policy-gradient iterate is on the tilt path | `two_arms_mem_tiltPath`, `pgIterate_two_arms`, `pgStep_eq_self_of_const` | `NaturalGradient.lean` | proved |
+| From a uniform base the first plain step is the tilt at strength `η / n` (`n` actions), so a one-step counterexample needs a nonuniform base | `pgStep_uniform` | `NaturalGradient.lean` | proved (first step only) |
+| Two actions: with distinct rewards every softmax law is a tilt of the base; every plain policy-gradient iterate is on the tilt path | `two_arms_mem_tiltPath`, `pgIterate_two_arms`, `pgStep_eq_self_of_constReward` | `NaturalGradient.lean` | proved |
 | Transport: the NPG return is the tilted mean; it is nondecreasing in `t` (`η ≥ 0`) and strictly increasing for `η > 0` and a nonconstant reward | `softmaxReturn_npgIterate`, `npg_return_monotone`, `npg_return_strictMono` | `NaturalGradientTransport.lean` | proved |
-| Transport: for `η > 0`, NPG converges to the initial policy conditioned on the reward maximizers; the limit has entropy `≤ ln` (number of maximizers) | `npg_tendsto_argmax`, `npg_limit_entropy_le` | `NaturalGradientTransport.lean` | proved |
+| Transport: for `η > 0`, NPG converges to the initial policy conditioned on the reward maximizers; the limit has entropy at most `ln k` for `k` maximizers | `npg_tendsto_argmax`, `npg_limit_entropy_le` | `NaturalGradientTransport.lean` | proved |
 | Transport: one NPG step from `(9/10, 1/10)` with reward `(0, 1)` and `η = ln 9` raises the entropy to `ln 2` | `skewedTenthLogits`, `softmax_skewedTenthLogits`, `npg_raises_entropy` | `NaturalGradientTransport.lean` | proved (entropy along NPG is not monotone) |
 
-Support preservation transports trivially: a softmax policy has full support at every finite `θ`.
+Support preservation says nothing new here: a softmax policy has full support at every `θ`.
 
 ## Sanity cases
 
