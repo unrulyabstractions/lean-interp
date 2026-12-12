@@ -1,0 +1,193 @@
+import LeanInterp.BooleanCircuits.Coherence
+
+/-!
+# Upward-closed perfectness: identifiability from removable neurons
+
+We abstract away from networks. Take a finite set of neurons and any predicate `P` on masks that
+says which masks are perfect. Assume `P` is **upward closed**: a superset of a perfect mask is
+perfect. Call neuron `i` **removable** when the full mask without `i` is perfect. Three exact
+criteria follow. Criteria (a) and (b) concern proper masks, so they matter when the full mask is
+perfect. None of the three proofs uses that the full mask is perfect.
+
+* (a) No proper mask is perfect iff no neuron is removable (`noProperPerfect_iff`).
+* (b) Exactly one proper mask is perfect iff exactly one neuron is removable
+  (`existsUnique_properPerfect_iff`).
+* (c) The minimal perfect mask is unique iff the set of non-removable neurons is perfect, and
+  then the minimal perfect mask is that set (`existsUnique_minimalPerfect_iff`,
+  `minimalPerfect_eq_essential`).
+
+The key step is the same in all three. If a perfect mask `M` misses a neuron `k`, then `M` lies
+inside the full mask without `k`, so upward closure makes `k` removable. So every perfect mask
+contains every non-removable neuron (`essential_subset_of_perfect`).
+
+For one-hidden-layer networks, sign coherence gives upward closure (`OneLayerNet.perfect_mono`),
+so the three criteria apply (`OneLayerNet.upwardClosed_of_coherent`). Without upward closure they
+fail. `cancelNet` has no removable neuron, yet the proper mask `{0, 1}` is perfect, and the set of
+non-removable neurons, the full mask, is not minimal perfect (`cancelNet_criteria_fail`).
+
+## Main declarations
+
+* `UpwardClosed`, `Removable`, `essential`, `essential_subset_of_perfect`.
+* `noProperPerfect_iff`, `existsUnique_properPerfect_iff`, `existsUnique_minimalPerfect_iff`,
+  `minimalPerfect_eq_essential`.
+* `OneLayerNet.upwardClosed_of_coherent`, `cancelNet_criteria_fail`.
+-/
+
+namespace BooleanCircuits
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A predicate on masks is **upward closed** when every superset of a mask that satisfies it
+also satisfies it. -/
+def UpwardClosed (P : Finset ι → Prop) : Prop := ∀ ⦃M M'⦄, M ⊆ M' → P M → P M'
+
+/-- Neuron `i` is **removable** when the full mask without `i` is perfect. -/
+def Removable (P : Finset ι → Prop) (i : ι) : Prop := P (Finset.univ.erase i)
+
+/-- The **essential** neurons: those that are not removable. -/
+noncomputable def essential (P : Finset ι → Prop) : Finset ι :=
+  @Finset.filter _ (fun i ↦ ¬ Removable P i) (Classical.decPred _) Finset.univ
+
+/-- A neuron is essential exactly when it is not removable. -/
+theorem mem_essential {P : Finset ι → Prop} {i : ι} : i ∈ essential P ↔ ¬ Removable P i := by
+  simp [essential]
+
+/-- A mask is **minimal** for `P` when it satisfies `P` and no strictly smaller mask does. -/
+def IsMinimalFor (P : Finset ι → Prop) (M : Finset ι) : Prop := P M ∧ ∀ M' ⊂ M, ¬ P M'
+
+/-- A mask that misses `k` lies inside the full mask without `k`. -/
+theorem subset_erase_of_notMem {M : Finset ι} {k : ι} (hk : k ∉ M) : M ⊆ Finset.univ.erase k :=
+  fun i hi ↦ Finset.mem_erase.2 ⟨fun hik ↦ hk (hik ▸ hi), Finset.mem_univ i⟩
+
+omit [DecidableEq ι] in
+/-- A proper mask misses some neuron. -/
+theorem exists_notMem_of_ne_univ {M : Finset ι} (hM : M ≠ Finset.univ) : ∃ k, k ∉ M := by
+  by_contra h
+  simp only [not_exists, not_not] at h
+  exact hM (Finset.eq_univ_of_forall h)
+
+/-- The full mask without `i` is proper. -/
+theorem erase_ne_univ (i : ι) : Finset.univ.erase i ≠ Finset.univ := by
+  intro h
+  have hmem : i ∈ Finset.univ.erase i := by
+    rw [h]
+    exact Finset.mem_univ i
+  exact Finset.notMem_erase i Finset.univ hmem
+
+/-- **A perfect mask that misses a neuron makes it removable**, by upward closure. -/
+theorem removable_of_notMem {P : Finset ι → Prop} (hP : UpwardClosed P) {M : Finset ι}
+    (hM : P M) {k : ι} (hk : k ∉ M) : Removable P k :=
+  hP (subset_erase_of_notMem hk) hM
+
+/-- **Every perfect mask contains every essential neuron.** -/
+theorem essential_subset_of_perfect {P : Finset ι → Prop} (hP : UpwardClosed P) {M : Finset ι}
+    (hM : P M) : essential P ⊆ M := by
+  intro i hi
+  by_contra hiM
+  exact mem_essential.1 hi (removable_of_notMem hP hM hiM)
+
+/-- **Criterion (a).** For an upward-closed `P`, no proper mask is perfect iff no neuron is
+removable. -/
+theorem noProperPerfect_iff {P : Finset ι → Prop} (hP : UpwardClosed P) :
+    (∀ M, M ≠ Finset.univ → ¬ P M) ↔ ∀ i, ¬ Removable P i := by
+  refine ⟨fun h i ↦ h _ (erase_ne_univ i), fun h M hM hPM ↦ ?_⟩
+  obtain ⟨k, hk⟩ := exists_notMem_of_ne_univ hM
+  exact h k (removable_of_notMem hP hPM hk)
+
+/-- Removing two different neurons gives two different masks. -/
+theorem erase_injective {i j : ι} (h : Finset.univ.erase i = Finset.univ.erase j) : i = j := by
+  by_contra hij
+  have : i ∈ Finset.univ.erase j := Finset.mem_erase.2 ⟨hij, Finset.mem_univ i⟩
+  rw [← h] at this
+  exact Finset.notMem_erase i Finset.univ this
+
+/-- **Criterion (b).** For an upward-closed `P`, exactly one proper mask is perfect iff exactly one
+neuron is removable. The perfect proper mask is then the full mask without that neuron. -/
+theorem existsUnique_properPerfect_iff {P : Finset ι → Prop} (hP : UpwardClosed P) :
+    (∃! M, M ≠ Finset.univ ∧ P M) ↔ ∃! i, Removable P i := by
+  constructor
+  · rintro ⟨M₀, ⟨hM₀, hPM₀⟩, huniq⟩
+    obtain ⟨k, hk⟩ := exists_notMem_of_ne_univ hM₀
+    refine ⟨k, removable_of_notMem hP hPM₀ hk, fun j hj ↦ erase_injective ?_⟩
+    rw [huniq _ ⟨erase_ne_univ j, hj⟩,
+      huniq _ ⟨erase_ne_univ k, removable_of_notMem hP hPM₀ hk⟩]
+  · rintro ⟨i, hi, huniq⟩
+    refine ⟨Finset.univ.erase i, ⟨erase_ne_univ i, hi⟩, fun M ⟨hM, hPM⟩ ↦ ?_⟩
+    obtain ⟨k, hk⟩ := exists_notMem_of_ne_univ hM
+    have hki : k = i := huniq k (removable_of_notMem hP hPM hk)
+    subst hki
+    refine Finset.Subset.antisymm (subset_erase_of_notMem hk) fun j hj ↦ ?_
+    by_contra hjM
+    exact (Finset.mem_erase.1 hj).1 (huniq j (removable_of_notMem hP hPM hjM))
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Below every perfect mask lies a minimal perfect mask, since masks are finite. -/
+theorem exists_minimal_subset {P : Finset ι → Prop} {S : Finset ι} (hS : P S) :
+    ∃ M ⊆ S, IsMinimalFor P M := by
+  induction S using Finset.strongInduction with
+  | H S ih =>
+    by_cases hmin : ∀ M' ⊂ S, ¬ P M'
+    · exact ⟨S, subset_rfl, hS, hmin⟩
+    · simp only [not_forall, not_not] at hmin
+      obtain ⟨M', hM'S, hPM'⟩ := hmin
+      obtain ⟨M, hMM', hM⟩ := ih M' hM'S hPM'
+      exact ⟨M, hMM'.trans hM'S.subset, hM⟩
+
+/-- **Criterion (c).** For an upward-closed `P`, the minimal perfect mask is unique iff the set of
+essential neurons is perfect. This criterion does not need the full mask to be perfect. -/
+theorem existsUnique_minimalPerfect_iff {P : Finset ι → Prop} (hP : UpwardClosed P) :
+    (∃! M, IsMinimalFor P M) ↔ P (essential P) := by
+  constructor
+  · rintro ⟨M₀, hM₀, huniq⟩
+    refine hP (fun i hi ↦ ?_) hM₀.1
+    refine mem_essential.2 fun hrem ↦ ?_
+    obtain ⟨M, hMsub, hM⟩ := exists_minimal_subset hrem
+    rw [huniq M hM] at hMsub
+    exact Finset.notMem_erase i Finset.univ (hMsub hi)
+  · intro hE
+    refine ⟨essential P, ⟨hE, fun M' hM' hPM' ↦ ?_⟩, fun M hM ↦ ?_⟩
+    · exact not_subset_of_ssubset hM' (essential_subset_of_perfect hP hPM')
+    · by_contra hne
+      exact hM.2 _ ((essential_subset_of_perfect hP hM.1).ssubset_of_ne (Ne.symm hne)) hE
+
+/-- When the minimal perfect mask is unique, it is the set of essential neurons. -/
+theorem minimalPerfect_eq_essential {P : Finset ι → Prop} (hP : UpwardClosed P)
+    {M : Finset ι} (hM : IsMinimalFor P M) (huniq : ∀ M', IsMinimalFor P M' → M' = M) :
+    M = essential P := by
+  have hE := (existsUnique_minimalPerfect_iff hP).1 ⟨M, hM, huniq⟩
+  by_contra hne
+  exact hM.2 _ ((essential_subset_of_perfect hP hM.1).ssubset_of_ne (Ne.symm hne)) hE
+
+/-! ## Networks with one hidden layer -/
+
+open Identifiability (relu)
+
+/-- **Sign coherence gives upward closure.** If every neuron is sign coherent for `g`, the perfect
+node masks of a one-hidden-layer network are upward closed, so criteria (a) to (c) apply. -/
+theorem OneLayerNet.upwardClosed_of_coherent {w : ℕ} {σ : ℝ → ℝ} (N : OneLayerNet w) {g : Gate}
+    (hcoh : ∀ i, InClosedOrthant g (N.contribution σ i)) :
+    UpwardClosed fun M ↦ N.Perfect σ M g :=
+  fun _ _ hsub hM ↦ N.perfect_mono hM hsub fun i _ _ ↦ hcoh i
+
+/-- **Sanity check: the hypotheses hold.** The perfect masks of `cohDupNet` are upward closed and
+include the full mask. Neuron `2` is removable, so criterion (a) reports a perfect proper mask. -/
+theorem cohDupNet_upwardClosed :
+    UpwardClosed (fun M ↦ cohDupNet.Perfect relu M xorGate) ∧
+      cohDupNet.Perfect relu Finset.univ xorGate ∧
+      Removable (fun M ↦ cohDupNet.Perfect relu M xorGate) 2 :=
+  ⟨cohDupNet.upwardClosed_of_coherent cohDupNet_hypotheses.1, cohDupNet_hypotheses.2.1,
+    cohDupNet_hypotheses.2.2.1⟩
+
+/-- **Without upward closure the criteria fail.** In `cancelNet` no neuron is removable, yet the
+proper mask `{0, 1}` is perfect, against criterion (a). The essential set is the full mask, which
+is not minimal perfect, against criterion (c). -/
+theorem cancelNet_criteria_fail :
+    (∀ i, ¬ Removable (fun M ↦ cancelNet.Perfect relu M xorGate) i) ∧
+      cancelNet.Perfect relu {0, 1} xorGate ∧
+      essential (fun M ↦ cancelNet.Perfect relu M xorGate) = Finset.univ ∧
+      ¬ IsMinimalFor (fun M ↦ cancelNet.Perfect relu M xorGate) Finset.univ := by
+  refine ⟨cancelNet_single_deletions, cancelNet_perfect_01, ?_, ?_⟩
+  · exact Finset.eq_univ_of_forall fun i ↦ mem_essential.2 (cancelNet_single_deletions i)
+  · exact fun h ↦ h.2 {0, 1} (by decide) cancelNet_perfect_01
+
+end BooleanCircuits

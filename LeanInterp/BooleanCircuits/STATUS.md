@@ -1,0 +1,95 @@
+# Status: identifiability of subcircuits in the smallest Boolean MLPs
+
+This folder answers a question from the LessWrong sequence "Which Circuit is it?": can we find
+exact conditions for when a subcircuit of a tiny Boolean MLP is identifiable? The setting follows
+the sequence's toy study (`identifiability-toy-study`, read only). Every file builds with no
+placeholder proofs, no added axioms and no warnings.
+
+## Setting
+
+* Inputs are pairs of bits. A gate maps inputs to a bit (sixteen gates).
+* One hidden layer: `L_M(x) = c + ∑_{i ∈ M} wᵢ σ(aᵢ · x + bᵢ)`. Two hidden layers:
+  `L(x) = c + ∑_{k ∈ M₂} uₖ σ(dₖ + ∑_{i ∈ M₁} Vₖᵢ σ(aᵢ · x + bᵢ))`.
+* The output bit is `1` exactly when the logit is positive. This is the toy study's
+  `logits_to_binary` (`src/math/similarity.py`: `(y > 0)`). A logit equal to `0` gives `0`.
+* A node mask removes a neuron with all its edges and keeps every bias, as in
+  `separate_subcircuit` (`src/model/mlp.py`). An edge mask zeroes single weights and keeps biases.
+* A mask is perfect for `g` when its output bit equals `g` on all four inputs. Node identifiable:
+  exactly one perfect node mask (`NodeIdentifiable`). Weaker: exactly one minimal perfect mask
+  (`UniqueMinimalPerfect`).
+* Lower bounds assume only `Monotone σ` (nondecreasing). The toy study trains with tanh and leaky
+  ReLU, both monotone. Existence results use the ReLU (`Identifiability.relu`) or the Heaviside
+  step (`heaviside`).
+
+All names below are in the namespace `BooleanCircuits`.
+
+## Map from the targets
+
+| Target | Lean name | File | Status |
+|---|---|---|---|
+| 1. Orthant criterion | `OneLayerNet.perfect_iff_inOrthant` | `Basic.lean` | proved, with a correction: the orthant is half open (`L > 0` where `g = 1`, `L ≤ 0` where `g = 0`), because the threshold is strict |
+| 1. The open orthant is too small | `zeroLogitNet_perfect`, `zeroLogitNet_not_inOpenOrthant` | `Basic.lean` | proved: a perfect XOR net with logit `0` on `(0, 0)` |
+| 2. Threshold gates are exactly the non-XOR-like gates | `isThresholdGate_iff`, `not_xorLike_of_readout` | `Threshold.lean` | proved; the lower half reuses `Identifiability.not_xor_of_monotone` |
+| 2. Lower bounds for every monotone `σ` and every mask | `OneLayerNet.not_perfect_of_card_le_one`, `OneLayerNet.not_perfect_of_card_lt_widthBound`, `widthBound_mem_lowerBounds` | `MinimalWidth.lean` | proved |
+| 2. Minimal widths `0, 1, 2` (ReLU and Heaviside) | `widthBound`, `isLeast_perfectWidths_relu`, `isLeast_perfectWidths_heaviside` | `MinimalWidth.lean` | proved |
+| 3. Minimal width implies node identifiability | `OneLayerNet.nodeIdentifiable_of_width_eq` | `MinimalWidth.lean` | proved (also the unique minimal perfect mask); hypotheses hold in `xorReluNet_hypotheses` |
+| 3. Corollary: every perfect `2 → 2 → 1` XOR net | `OneLayerNet.nodeIdentifiable_of_xorLike_width_two` | `MinimalWidth.lean` | proved |
+| 4. Flip lemma (node masks) | `OneLayerNet.flip_lemma` | `Flip.lean` | proved; general form for any gate: `OneLayerNet.exists_pos_of_rise`, `OneLayerNet.exists_neg_of_fall` |
+| 4. Flip lemma (edge masks) | `OneLayerNet.edge_flip_lemma` | `Flip.lean` | proved |
+| 4. Unique perfect edge mask at width 2 | `OneLayerNet.edgePerfect_eq_full_of_width_two` | `Flip.lean` | proved; hypotheses hold in `xorReluNet_edgePerfect_full` |
+| 4. Opposite effective signs at width 2 | `OneLayerNet.opposite_signs_of_width_two` | `Flip.lean` | proved; the same neuron need not have one sign on both inputs (`zeroLogitNet_mixed_signs`) |
+| 4. Cut neurons add a constant | `OneLayerNet.contribution_restrict_of_cut`, `biasMask_minimalEdgePerfect` | `EdgeConstant.lean` | proved: a neuron with every input edge cut can be needed in a minimal perfect edge mask |
+| 5a. Duplicated neuron: two incomparable minimal perfect masks | `dupNet_minimalPerfect_01`, `dupNet_minimalPerfect_02`, `dupNet_not_nodeIdentifiable`, `dupNet_not_uniqueMinimalPerfect` | `WidthThree.lean` | proved, with the brief's weights |
+| 5b. Width 3, identifiable | `signNet_nodeIdentifiable` (ReLU), `stepNet_nodeIdentifiable` (Heaviside) | `WidthThree.lean` | proved; see Finding 2 |
+| 5. Exact condition at width 3 (and any width) | `OneLayerNet.nodeIdentifiable_iff_no_pair_inOrthant`, `OneLayerNet.nodeIdentifiable_iff_no_proper_perfect` | `WidthThree.lean` | proved; `widthThree_condition_separates` |
+| 6. Upward closure under sign coherence | `InClosedOrthant`, `OneLayerNet.perfect_mono` | `Coherence.lean` | proved |
+| 6. Single-deletion test under coherence | `OneLayerNet.nodeIdentifiable_iff_single_deletion` | `Coherence.lean` | proved; hypotheses hold in `cohDupNet_hypotheses` |
+| 6. Single-deletion test at width 3, no coherence | `OneLayerNet.nodeIdentifiable_iff_single_deletion_of_width_three` | `Coherence.lean` | proved (new); `widthThree_single_deletion_examples` |
+| 6. Counterexample without coherence | `cancelNet_single_deletions`, `cancelNet_perfect_01`, `cancelNet_not_nodeIdentifiable`, `cancelNet_not_coherent` | `Coherence.lean` | proved, at width 4 (width 3 is impossible for XOR, see above) |
+| 6(a). No proper perfect mask iff no removable neuron | `noProperPerfect_iff` | `UpwardClosed.lean` | proved for any finite set and any upward-closed predicate |
+| 6(b). Exactly one proper perfect mask iff exactly one removable neuron | `existsUnique_properPerfect_iff` | `UpwardClosed.lean` | proved |
+| 6(c). Unique minimal perfect mask iff the essential set is perfect, and then it is that set | `existsUnique_minimalPerfect_iff`, `minimalPerfect_eq_essential` | `UpwardClosed.lean` | proved; does not need the full mask to be perfect |
+| 6. Coherence gives upward closure; criteria fail without it | `OneLayerNet.upwardClosed_of_coherent`, `cohDupNet_upwardClosed`, `cancelNet_criteria_fail` | `UpwardClosed.lean` | proved |
+| 7. Two layers, XOR: `n₁ ≥ 1`, `n₂ ≥ 1`, `(n₁, n₂) ≠ (1, 1)` | `TwoLayerNet.shape_of_perfect`, `TwoLayerNet.not_perfect_of_card_le_one` | `TwoLayer.lean` | proved |
+| 7. With `n₁ = 1` the first-layer neuron reads both inputs | `TwoLayerNet.reads_both_of_first_singleton`, `TwoLayerNet.exists_reader_of_perfect` | `TwoLayer.lean` | proved, for any `σ` |
+| 7. ReLU witnesses for shapes `(1, 2)` and `(2, 1)` | `net12_perfect`, `net21_perfect` | `TwoLayer.lean` | proved |
+| 7. Shapes `(1, 2)` and `(2, 1)` force node identifiability | `TwoLayerNet.nodeIdentifiable_of_three_neurons`, `net12_net21_nodeIdentifiable` | `TwoLayer.lean` | proved for any `2 → h₁ → h₂ → 1` net with `h₁ + h₂ = 3` |
+| 7. Toy study's 48 patterns: index map | `toyLayerMasks`, `toyNodeMask`, `toyShape` | `ToyStudy.lean` | defined from `enumerate_node_patterns` |
+| 7. The 9 ruled-out patterns `0, 1, 3, 7, 8, 10, 21, 22, 24`; 39 allowed | `toy_shape_one_one`, `toy_allowed_card`, `toy_layers_nonempty` | `ToyStudy.lean` | proved by `decide` |
+| 7. Reported perfect `#34, #43, #44, #47` have allowed shapes `(2,3), (3,1), (3,2), (3,2)` | `toy_reported_masks`, `toy_reported_allowed` | `ToyStudy.lean` | proved by `decide` |
+| 7. Ruled-out patterns never perfect | `toy_not_perfect_of_shape_one_one` | `ToyStudy.lean` | proved for every `2 → 3 → 3 → 1` net and monotone `σ` |
+| 8. Heaviside `2 → 2 → 1` XOR nets, exactly | `OneLayerNet.heaviside_xor_completable_iff`, `xor_decomposition_iff` | `HeavisideXor.lean` | proved: a hidden layer completes to XOR iff its two hidden gates isolate two distinct corners on one diagonal; `xorStepNet_isolates_corners` |
+
+## Findings
+
+1. **The orthant is half open.** The toy study thresholds at `y > 0`. So a perfect mask needs
+   `L > 0` where `g = 1` and only `L ≤ 0` where `g = 0`. The open-orthant version is false:
+   `zeroLogitNet` (`relu(x₀ - x₁) + relu(x₁ - x₀)`) is perfect for XOR with logit `0` on `(0, 0)`.
+2. **Target 5b mixes two activations.** The brief's identifiable example uses a step neuron and
+   two ReLU neurons. Our networks use one activation. On bits `relu(xⱼ) = H(xⱼ - 1/2)`, so the
+   all-Heaviside `stepNet` has the same logits as the brief's network, and we prove it node
+   identifiable. We also give an all-ReLU example, `signNet`
+   (`-2 relu(x₀ + x₁ - 1) + relu(x₀) + relu(x₁) - 1/2`).
+3. **At width 3 the single-deletion test is exact for XOR, with no coherence.** A double deletion
+   leaves one neuron, which never computes XOR. So the coherence counterexample of target 6 needs
+   width 4 (`cancelNet`).
+4. **Criterion (c) does not need the full mask to be perfect**, and (a) and (b) do not use it in
+   their proofs. Without upward closure all three fail (`cancelNet_criteria_fail`).
+5. **The toy study's enumeration leaves out the full mask** and every pattern with an empty layer.
+   Our identifiability counts the full mask. When the full network is perfect, "exactly one
+   perfect mask" means "no perfect pattern in the toy study's list".
+6. **The flip lemma holds for every gate.** A gate that rises in bit `j` somewhere needs a kept
+   neuron with `wᵢ aᵢⱼ > 0`, and one that falls needs `wᵢ aᵢⱼ < 0`. XOR and XNOR rise and fall in
+   both bits.
+
+## Out of scope
+
+* The toy study's trained weights, its metrics and its 20,056-net numerical exploration. Our
+  results hold for every weight, so they do not depend on training.
+* A bridge to `Identifiability.MLP`. That structure reads a logit as `1` above `1/2` (Méloux et
+  al.), while the toy study and this folder read it as `1` above `0`. We reuse its `relu` and
+  `not_xor_of_monotone` and keep our own two specialised network structures.
+
+## Open
+
+Nothing stated in this folder is open.

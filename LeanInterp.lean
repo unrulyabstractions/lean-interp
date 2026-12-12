@@ -27,6 +27,7 @@ import LeanInterp.CompositionalRL
 import LeanInterp.BehaviorDynamics
 import LeanInterp.NonLinearRepresentation
 import LeanInterp.Identifiability
+import LeanInterp.BooleanCircuits
 import LeanInterp.SpectralIdentifiability
 import LeanInterp.SwarmCollusion
 import LeanInterp.DifferentialTreatment
