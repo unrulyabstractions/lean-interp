@@ -127,3 +127,11 @@ Remarks that are not errors:
 * Eq. 5 (the variance of the risk) is not formalized.
 * The multivariate statements (Section 4.3 in `N` dimensions, Nature Theorem 3.1) are formalized
   only through their one-dimensional mean part (`noisy_meanSqErr_eq`).
+
+## Shared code and bridges
+
+`Bridges/KLChainModelCollapse.lean` compares the datasets of recursive training with fresh data
+from `p₀`, by the chain rule for KL divergence. The divergence over `T` generations is
+`m ∑_{t<T} E[D(p_t ‖ p₀)]`, each term equals the expected loss of entropy `H(p₀) - E[H(p_t)]`,
+and so the divergence grows at rate `m H(p₀)` per generation up to a bounded error
+(`klDiv_selfLaw_freshLaw_bounds`, for `p₀` of full support and `m ≥ 2`).

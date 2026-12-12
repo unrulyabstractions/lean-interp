@@ -248,3 +248,11 @@ changes the verdict variance by group, which these results do not address.
 `klDiv_iidLaw` is also a corollary of the chain rule for KL divergence on sequences
 (`KLChain/IidLaw.lean`): `klDiv_iidLaw_of_absCont` proves `D(p^⊗n ‖ q^⊗n) = n D(p ‖ q)` assuming only
 `∑ p = 1` and `p ≪ q`, and `klDiv_iidLaw_via_chainRule` reproves the original statement.
+
+`Bridges/KLChainDifferentialTreatment.lean` extends the detection lower bounds to adaptive audits.
+The auditor may choose each prompt from the transcript so far and the model may remember it. A
+per-turn KL budget `κ` gives `2 (1 - 2α)² ≤ T κ` (`CanDetectTranscript.lower`), `ε`-covert reply
+laws give `2 (1 - 2α)² ≤ T (e^ε - 1)²` and `log(β/α) ≤ Tε` (`adaptiveAudit_lower_eps`,
+`adaptiveAudit_needed_eps`), and `IsEpsCDT.adaptiveAudit_lower` states it for the draft's model.
+With kernels that ignore the transcript, detection reduces to `CanDetect`
+(`canDetectTranscript_const_iff`). See `Bridges/STATUS.md`.

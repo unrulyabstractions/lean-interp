@@ -1010,3 +1010,53 @@ study. `BooleanCircuits` is the identifiability study of the same toy networks o
 | Transported the other way: the sequence's all-edges variant is a Boolean perfect edge mask, the cut variant is not | `xorNet_edgeVariants` | `WhichCircuitBoolean.lean` | proved from the scores `1` and `3/4` |
 | Difference: Boolean perfection only sees the corners; score `0` on a one-point domain off them | `offCornerNet`, `offCorner_counterexample` | `WhichCircuitBoolean.lean` | counterexample |
 | Difference: the Boolean minimal perfect `biasMask` is a valid sequence edge mask for no node set | `biasMask_not_valid` | `WhichCircuitBoolean.lean` | counterexample |
+
+## KL chain rule and covert differential treatment
+
+`KLChain` is the chain rule for KL divergence on laws of sequences. `DifferentialTreatment` is
+the formalization of the covert differential treatment (CDT/IDT) draft. Its detection bounds
+assume `n` independent replies. Here a transcript is a law of sequences built turn by turn, so the
+auditor may adapt each prompt to the replies so far and the model may remember the conversation.
+File `KLChainDifferentialTreatment.lean`, namespace `Bridges.KLChainDifferentialTreatment`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| Turn kernels; detection on transcripts at level `α`; with kernels that ignore the transcript it is `CanDetect` | `IsTurnKernel`, `isProbabilityVector_seqLaw`, `CanDetectTranscript`, `canDetectTranscript_const_iff` | `KLChainDifferentialTreatment.lean` | defined; the reduction proved |
+| A test of transcripts has `2 · advantage² ≤ D(P^C_T ‖ P^¬C_T)`; a per-turn KL budget `κ` gives `D ≤ T κ` (chain rule), so `2 · advantage² ≤ T κ` | `transcript_advantage_sq_le_klDiv`, `klDiv_seqLaw_le_of_turn`, `transcript_advantage_sq_le` | `KLChainDifferentialTreatment.lean` | proved (turn kernels are probability vectors; group kernel `≪` rest kernel at every transcript) |
+| Detection in `T` turns at level `α ≤ 1/2` needs `2 (1 - 2α)² ≤ T κ` | `CanDetectTranscript.lower` | `KLChainDifferentialTreatment.lean` | proved |
+| `ε`-covert turns give `Tε`-covert transcripts; power `β` at false positive rate `α` needs `log(β/α) ≤ Tε` (extends `IsEpsCovert.iidLaw`, `replies_needed_eps`) | `seqLaw_le_exp_mul`, `isEpsCovert_seqLaw`, `transcript_needed_eps` | `KLChainDifferentialTreatment.lean` | proved (nonnegative kernels) |
+| An audit turn is a prompt drawn by the auditor from the transcript, then the model's reply; the auditor's randomness adds no divergence (two-stage chain rule) | `auditTurn`, `isTurnKernel_auditTurn`, `klDiv_auditTurn` | `KLChainDifferentialTreatment.lean` | defined, proved |
+| Adaptive audit with `ε`-covert reply laws (positive rest law): detection needs `2 (1 - 2α)² ≤ T (e^ε - 1)²`, the bound of `CanDetect.lower_eps` without independence; and `log(β/α) ≤ Tε` with no positivity | `adaptiveAudit_lower_eps`, `adaptiveAudit_needed_eps` | `KLChainDifferentialTreatment.lean` | proved |
+| A model with `ε`-covert treatment (`IsEpsCDT`, first clause) and positive reply laws, audited adaptively on two groups' cues: `2 (1 - 2α)² ≤ T (e^ε - 1)²` | `DifferentialTreatment.IsEpsCDT.adaptiveAudit_lower` | `KLChainDifferentialTreatment.lean` | proved (stateless model, as in the draft; positivity of the model is our hypothesis) |
+| Auditor that asks prompt `0` and then echoes the last reply; group `(1/4, 3/4)` on prompt `0`, `(1/2, 1/2)` on prompt `1`; rest `(1/2, 1/2)`: all hypotheses hold with `ε = log 2`, the auditor depends on the transcript, and the one-turn transcript `(0, 1)` has probability `3/4` versus `1/2` | `echoAuditor`, `echoGroup`, `echoRest`, `adaptiveAudit_nondegenerate` | `KLChainDifferentialTreatment.lean` | sanity check |
+
+## KL chain rule and model collapse
+
+`ModelCollapse` is Shumailov et al., Section 4.1: each generation is fitted exactly to `m`
+samples of the previous one, the retraining chain of `BehaviorDynamics/Retraining.lean`. We compare
+the stream of datasets under recursive training with the stream under fresh data (every dataset
+drawn from `p₀`). File `KLChainModelCollapse.lean`, namespace `Bridges.KLChainModelCollapse`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| The two streams as kernels on datasets; averages over the recursive stream are `retrainExpect` | `currentModel`, `selfKernel`, `freshKernel`, `currentModel_snoc`, `currentModel_isProbabilityVector`, `sum_selfLaw_mul` | `KLChainModelCollapse.lean` | defined, proved (no hypothesis) |
+| `D(recursive ‖ fresh, T generations) = m ∑_{t<T} E[D(p_t ‖ p₀)]` (chain rule and tensorization) | `klDiv_selfLaw_freshLaw` | `KLChainModelCollapse.lean` | proved (`p₀` a probability vector of full support, `m ≥ 1`) |
+| `E[D(p_t ‖ p₀)] = H(p₀) - E[H(p_t)]`: each generation's divergence from the original is its expected loss of entropy (shares are martingales) | `klDiv_eq_neg_entropy_sub`, `retrainExpect_sum`, `retrainExpect_klDiv_eq` | `KLChainModelCollapse.lean` | proved (`p₀ > 0`, `m ≥ 1`) |
+| `H(q) ≤ log n · notFixed(q)`, so `E[H(p_{k+1})] ≤ log n (m/2)(1 - 1/m)^k GS(p₀)` | `shannonEntropy_le_log_mul_notFixed`, `retrainExpect_entropy_le`, `retrainExpect_entropy_nonneg`, `sum_geom_le` | `KLChainModelCollapse.lean` | proved (`m ≥ 2`) |
+| Linear growth at rate `m H(p₀)`: `m (T H(p₀) - (m²/2) log n · GS(p₀)) ≤ D(T + 1 generations) ≤ m T H(p₀)` | `klDiv_selfLaw_freshLaw_bounds` | `KLChainModelCollapse.lean` | proved (`p₀ > 0`, `m ≥ 2`) |
+| Fair coin, `m = 2`: `H = log 2`, `GS = 1/2`, and the divergence after three generations is at least `2 log 2` | `selfLaw_freshLaw_nondegenerate` | `KLChainModelCollapse.lean` | sanity check |
+
+## KL chain rule and RL for language models
+
+`RLForLLM.Gibbs` proves the Gibbs variational principle on a finite set of responses. Here
+responses are sequences of `T` tokens written by next-token kernels. File `KLChainRLForLLM.lean`,
+namespace `Bridges.KLChainRLForLLM`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| The sequence-level KL penalty is the sum over tokens of the expected per-token KL | `klRegularizedObjective_seqLaw` | `KLChainRLForLLM.lean` | proved (policy kernels of mass `1`, dominated by the reference) |
+| Prefix weights `U_t(x)`: they add up over the next token, are positive, equal `π_ref(y) exp(r(y)/β)` at full length and `Z` at the empty prefix | `prefixOf_succ`, `prefixWeight`, `sum_prefixWeight_snoc`, `prefixWeight_pos`, `prefixWeight_full`, `prefixWeight_zero`, `seqLaw_pos` | `KLChainRLForLLM.lean` | defined, proved (positive reference kernels) |
+| The Gibbs kernels `U_{t+1}(x a) / U_t(x)` are probability vectors and build the Gibbs law over whole responses | `gibbsKernel`, `gibbsKernel_isProbabilityVector`, `seqLaw_gibbsKernel_prefix`, `seqLaw_gibbsKernel` | `KLChainRLForLLM.lean` | proved (positive reference kernels) |
+| Soft values `V_t = β log(U_t / π_ref)`: `V_T = r`, the soft Bellman equation, and `π*_t(a \| x) = π_ref,t(a \| x) exp((V_{t+1}(x a) - V_t(x))/β)` | `softValue`, `exp_softValue`, `softValue_full`, `exp_softValue_bellman`, `gibbsKernel_eq_softValue` | `KLChainRLForLLM.lean` | proved (`β ≠ 0`) |
+| No next-token policy scores above the Gibbs kernels, which reach `β log Z` | `gibbsKernel_optimal` | `KLChainRLForLLM.lean` | proved (`β > 0`) |
+| A reward that is not constant moves some next-token law; two tokens, uniform reference, reward `1` when the tokens agree | `gibbsKernel_ne_ref`, `gibbsKernel_nondegenerate` | `KLChainRLForLLM.lean` | proved; sanity check |

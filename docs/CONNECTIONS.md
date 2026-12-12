@@ -72,6 +72,12 @@ graph LR
   CC --- |CategoricalCybernetics bridges| GL
   CC --- |CategoricalCybernetics bridges| VIO
   VIO --- EX
+  KL["KLChain<br/>(chain rule for KL)"]
+  DT["DifferentialTreatment<br/>(covert differential treatment)"]
+  MC["ModelCollapse<br/>(Shumailov et al.)"]
+  KL --- |KLChainDifferentialTreatment| DT
+  KL --- |KLChainModelCollapse| MC
+  KL --- |KLChainRLForLLM| RL
 ```
 
 ## What each bridge says
@@ -202,6 +208,18 @@ pass is deterministic. Only their deterministic part is bridged, and the rest is
 |---|---|---|
 | Valid outputs of Kalai et al. | Not the same object. Kalai et al. fix, per prompt, finite valid and error sets and measure a probability of error. `LearningInTheLimit` fixes one language and asks for unseen members of it from some round on. Both split outputs into valid and wrong, but no map between the two models is proved. | analogy |
 | Contrastive pairs and interchange interventions | A pair `{x, y}` with `h x ≠ h y` and a pair of inputs of an interchange intervention both change one quantity between two runs. In an interchange intervention the roles of the two runs are known. In a contrastive pair the positive point is hidden. | analogy |
+
+### The chain rule for KL divergence
+
+`KLChain` writes the KL divergence between two laws of sequences as the expected sum of the
+divergences of their kernels. Three formalizations meet laws of sequences: audit transcripts,
+generations of recursive training, and responses written token by token.
+
+| Bridge | Headline | File |
+|---|---|---|
+| Covert differential treatment | An adaptive audit, with a model that may remember, gains nothing beyond its per-turn evidence. A per-turn KL budget `κ` means `T` turns detect at level `α` only if `2 (1 - 2α)² ≤ T κ`. With `ε`-covert reply laws the bounds of the independent case hold whatever the auditor's strategy. | `KLChainDifferentialTreatment.lean` |
+| Model collapse | The datasets of recursive training diverge from fresh data by `m` times the summed expected divergence of each generation from the original. That divergence is the expected loss of entropy, so the total grows at rate `m H(p₀)` per generation up to a bounded error. | `KLChainModelCollapse.lean` |
+| RL for language models | The RLHF penalty splits over tokens. The Gibbs optimum over whole responses is written token by token by kernels given by soft values, which satisfy the soft Bellman equation, and no next-token policy beats it. | `KLChainRLForLLM.lean` |
 
 ### Analogies we did not prove
 

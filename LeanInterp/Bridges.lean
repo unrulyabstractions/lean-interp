@@ -106,6 +106,9 @@ import LeanInterp.Bridges.PersuasionBehaviorDynamics
 import LeanInterp.Bridges.PersuasionSwarmCollusion
 import LeanInterp.Bridges.PersonaGeometryBehavior
 import LeanInterp.Bridges.WhichCircuitBoolean
+import LeanInterp.Bridges.KLChainDifferentialTreatment
+import LeanInterp.Bridges.KLChainModelCollapse
+import LeanInterp.Bridges.KLChainRLForLLM
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -320,4 +323,13 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   same networks and masks. Masking commutes with the translation, the output bits agree on every
   input, and a Boolean perfect mask is one with observational score `1` on the canonical inputs
   when the full network computes the gate. Off the corners the two differ.
+* `KLChainDifferentialTreatment`: an adaptive audit of covert differential treatment, with a model
+  that may remember, gains nothing beyond its per-turn evidence. A per-turn KL budget `κ` gives
+  `2 (1 - 2α)² ≤ T κ` for detection in `T` turns, and `ε`-covert turns give the bounds of the
+  independent case.
+* `KLChainModelCollapse`: recursive training on a model's own samples drifts from fresh data by
+  `m E[D(p_t ‖ p₀)] = m (H(p₀) - E[H(p_t)])` per generation, so at rate `m H(p₀)` up to a bounded
+  error.
+* `KLChainRLForLLM`: the KL penalty of RLHF splits over tokens, and the Gibbs optimum over whole
+  responses is written token by token by kernels given by soft values.
 -/

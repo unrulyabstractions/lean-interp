@@ -50,3 +50,11 @@ scale" is false in general.
 Hypotheses added beyond the textbook statements: the reference model has full support
 (`ref y > 0`) because `klDiv` takes logarithms of it; the DPO loss is defined only for policies
 with `π > 0`.
+
+## Shared code and bridges
+
+`Bridges/KLChainRLForLLM.lean` applies the Gibbs principle to responses written token by token.
+The KL penalty splits over tokens (`klRegularizedObjective_seqLaw`), the Gibbs law over whole
+responses is built by next-token kernels given by soft values (`seqLaw_gibbsKernel`,
+`gibbsKernel_eq_softValue`, `exp_softValue_bellman`), and no next-token policy beats them
+(`gibbsKernel_optimal`). See `Bridges/STATUS.md`.

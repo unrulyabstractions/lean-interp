@@ -41,3 +41,11 @@ true value is `∞`. Every result here therefore assumes **absolute continuity**
 ## Verification
 
 See `VERIFICATION_LOG.md` in the repository root, the KL chain rule entry dated 2026-12-11.
+
+## Shared code and bridges
+
+Three bridges in `LeanInterp/Bridges/` use the chain rule. `KLChainDifferentialTreatment.lean`
+extends the detection bounds of `DifferentialTreatment` from independent replies to adaptive
+audits. `KLChainModelCollapse.lean` computes the divergence between recursive training and fresh
+data in the retraining chain of `ModelCollapse`. `KLChainRLForLLM.lean` splits the RLHF penalty
+over tokens and writes the Gibbs optimum token by token. See `Bridges/STATUS.md`.
