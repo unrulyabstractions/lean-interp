@@ -60,6 +60,12 @@ import LeanInterp.Bridges.HomogenizationAnchoredCross
 import LeanInterp.Bridges.HomogenizationAnchoredExists
 import LeanInterp.Bridges.HomogenizationAnchoredOneAxis
 import LeanInterp.Bridges.HomogenizationAnchoredExistsExamples
+import LeanInterp.Bridges.HomogenizationSpillover
+import LeanInterp.Bridges.HomogenizationModular
+import LeanInterp.Bridges.HomogenizationEmergent
+import LeanInterp.Bridges.HomogenizationModularExamples
+import LeanInterp.Bridges.HomogenizationModularRoles
+import LeanInterp.Bridges.HomogenizationModularAnchored
 import LeanInterp.Bridges.EnrichedLanguageMagnitude
 import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer

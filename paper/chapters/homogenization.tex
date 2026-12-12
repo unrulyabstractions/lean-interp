@@ -1791,6 +1791,246 @@ The between term measures how much the prompts disagree.
 A model can answer every prompt in one fixed way and still look diverse when pooled.
 We therefore contend that an evaluation of homogenization should report the per-prompt statistic, or the within and between terms separately, and never the pooled statistic alone.
 
+\section{Can a reward homogenize some behaviors and spare others?}\label{sec:hom-modular}
+
+\leanfile{Bridges/HomogenizationModular.lean}
+
+Section~8 worries that alignment homogenizes behaviors we wanted to keep diverse.
+We ask two questions.
+Can a reward homogenize some behaviors and keep the diversity of others?
+When does homogenization appear in behaviors the reward never mentions?
+Both questions are hard because a reward on one behavior reweights whole responses, and every other behavior of those responses moves with them.
+We split the axes of a characterization $\Beh$ into \textbf{targeted} axes $\Beh_T$ and \textbf{protected} axes $\Beh_U$, with $n_T$ and $n_U$ axes.
+The reward reads the targeted behavior only: $R(y)=g(\Beh_T(y))$.
+As in Section~\ref{sec:hom-rlhf-simpson}, the optimum at strength $\lambda$ is $P_\lambda\propto P_0\,e^{\lambda R}$.
+\lean{Bridges.selectAxes}
+
+\subsection{How fast does a protected behavior move?}
+
+\leanfile{Bridges/HomogenizationSpillover.lean}
+
+We measure how far a targeted reward moves a protected behavior.
+The difficulty is that the reward never reads that behavior.
+The \textbf{spillover} onto a protected observable $f$ is the change $\E_\lambda[f]-\E_0[f]$.
+
+\begin{theorem}[Spillover is a covariance]\label{thm:hom-spillover}
+Each protected default moves at rate $\operatorname{Cov}_\lambda(\Beh_{U,i},R)$.
+The protected mean square deviance moves at rate $\operatorname{Cov}_\lambda\bigl(\lVert \Beh_U-\dflt{P_\lambda}_U\rVert^2,R\bigr)/n_U$.
+For every observable $f$ and $\lambda\ge0$,
+\[
+  \E_\lambda[f]-\E_0[f]=\int_0^\lambda \operatorname{Cov}_s(f,R)\,ds,
+  \qquad
+  \bigl|\E_\lambda[f]-\E_0[f]\bigr|\le\int_0^\lambda \bigl|\operatorname{Cov}_s(f,R)\bigr|\,ds .
+\]
+\lean{Bridges.hasDerivAt_defaultBehavior_tilt}
+\lean{Bridges.hasDerivAt_meanSqDeviance_tilt_sumSq}
+\lean{Bridges.expectation_tiltPMF_sub_eq_integral}
+\lean{Bridges.abs_expectation_tiltPMF_sub_le_integral}
+\end{theorem}
+\begin{proof}
+The tilt moves every mean by its covariance with $R$, and the covariance is continuous in the strength.
+The fundamental theorem of calculus gives the integral.
+\end{proof}
+
+\begin{proposition}[The spillover bound]
+We have $|\operatorname{Cov}(f,g)|\le\operatorname{sd}(f)\operatorname{sd}(g)$.
+A variable with values in $[a,b]$ has variance at most $((b-a)/2)^2$.
+So if $R$ takes values in $[c,d]$, a protected axis moves by at most $\lambda(d-c)/4$ at strength $\lambda\ge0$.
+\lean{Bridges.covariance_sq_le}
+\lean{Bridges.abs_covariance_le_sqrt}
+\lean{Bridges.covariance_self_le_of_mem_Icc}
+\lean{Bridges.abs_expectation_tiltPMF_sub_le}
+\lean{Bridges.abs_defaultBehavior_tilt_sub_le}
+\end{proposition}
+
+We therefore posit that the covariance of a protected behavior with the reward is the measure of its spillover.
+
+\subsection{When is homogenization modular?}
+
+We ask when a targeted reward leaves the whole protected law in place.
+The answer must hold for every reward of the targeted behavior and every strength.
+Two behaviors $U$ and $T$ are \textbf{independent} under $P_0$ when their joint law is the product of their marginals.
+An observable $f$ is \textbf{mean independent} of $T$ when $\operatorname{Cov}_{P_0}(f,h\circ T)=0$ for every function $h$.
+For real axes, independence is the notion of Section~\ref{sec:hom-ideal}.
+\lean{Bridges.BehaviorIndependent}
+\lean{Bridges.MeanIndependent}
+\lean{Bridges.behaviorIndependent_iff_axesIndependent}
+
+\begin{theorem}[Modularity holds exactly under independence]\label{thm:hom-modular}
+The law of $\Beh_U$ under $P_\lambda$ equals its law under $P_0$ for every reward $g\circ \Beh_T$ and every $\lambda$ exactly when $\Beh_U$ and $\Beh_T$ are independent under $P_0$.
+The mean of one observable $f$ stays fixed for every such reward and strength exactly when $f$ is mean independent of $\Beh_T$.
+A zero slope at $\lambda=0$ for every reward already forces mean independence.
+\lean{Bridges.behaviorIndependent_iff_map_tiltPMF}
+\lean{Bridges.modularity_iff_independent}
+\lean{Bridges.expectation_tiltPMF_eq_iff_meanIndependent}
+\lean{Bridges.meanIndependent_of_hasDerivAt_zero}
+\end{theorem}
+\begin{proof}
+Under independence the numerator $\E_0[f\,e^{\lambda R}]$ factors as $\E_0[f]\,\E_0[e^{\lambda R}]$, and the normalizer cancels.
+Conversely, the slope at $\lambda=0$ is $\operatorname{Cov}_{P_0}(f,g\circ\Beh_T)$, so a fixed mean forces every such covariance to vanish.
+\end{proof}
+
+No support hypothesis is needed.
+Under independence the protected default, the protected mean square deviance and the protected expected deviance stay at their base values.
+\lean{Bridges.defaultBehavior_tilt_of_independent}
+\lean{Bridges.meanSqDeviance_tilt_of_independent}
+\lean{Bridges.expectedDeviance_tilt_of_independent}
+
+\begin{corollary}[Modular homogenization]
+Let $P_0$ have full support, let $\Beh_U$ and $\Beh_T$ be independent under $P_0$, and let $R=g\circ\Beh_T$ attain its maximum.
+For every $\lambda$ the protected behavior distribution, default and mean square deviance equal their base values.
+As $\lambda\to\infty$ the targeted mean square deviance tends to $0$ exactly when all reward maximizers share one targeted vector.
+\lean{Bridges.modular_homogenization}
+\end{corollary}
+
+\begin{example}[Two independent bits]
+A response is a pair $(a,b)$ of bits under the uniform base.
+The reward is $a$.
+The protected mean square deviance is $\tfrac14$ at every strength.
+The targeted one is $\tfrac14$ at the base and tends to $0$.
+\lean{Bridges.pairBits_independent}
+\lean{Bridges.pairBits_modular}
+\end{example}
+
+A fixed protected default needs only mean independence.
+This is strictly weaker, and it does not protect the diversity (\cref{cex:hom-anchor-mean}).
+\lean{Bridges.defaultBehavior_tilt_fixed_iff}
+
+\subsection{When does homogenization emerge in untargeted behaviors?}
+
+\leanfile{Bridges/HomogenizationEmergent.lean}
+
+When $\Beh_U$ and $\Beh_T$ are dependent, the protected axes are dragged along.
+We call a loss of protected diversity under a targeted reward \textbf{emergent homogenization}, by analogy with emergent misalignment.
+Let $A=\{R=M\}$ be the set of targeted maximizers.
+
+\begin{theorem}[Emergent homogenization]\label{thm:hom-emergent}
+Let $P_0$ have full support, let $R=g\circ\Beh_T$ attain its maximum $M$, and let $n_U>0$.
+As $\lambda\to\infty$ every mean and the law of every behavior tend to their values under $P_0(\cdot\given A)$.
+The protected mean square deviance tends to the \textbf{within-maximizer spread} $\E[\dev_U^2\given A]$, the mean square deviance of $\Beh_U$ under $P_0(\cdot\given A)$.
+It tends to $0$ exactly when $\Beh_U$ takes one value on $A$.
+\lean{Bridges.tendsto_expectation_tiltPMF_atTop}
+\lean{Bridges.tendsto_map_tiltPMF_atTop}
+\lean{Bridges.emergent_homogenization}
+\end{theorem}
+\begin{proof}
+This is \cref{thm:hom-rlhf-limit} applied to the protected characterization.
+\end{proof}
+
+Under independence the conditioned protected law is the base protected law, so the limit keeps the base spread.
+A full collapse of a protected axis that was diverse under $P_0$ therefore forces dependence.
+\lean{Bridges.map_argmaxPMF_of_behaviorIndependent}
+\lean{Bridges.meanSqDeviance_argmaxPMF_of_independent}
+\lean{Bridges.not_behaviorIndependent_of_emergent_collapse}
+
+\begin{counterexample}[A reward on one axis collapses another]\label{cex:hom-emergent}
+Take three responses with scores $(0,0)$, $(0,1)$ and $(1,1)$ under the uniform base.
+Axis $0$ is targeted, axis $1$ is protected, and the reward is the targeted score.
+The protected mean square deviance is $\tfrac29$ at the base and $(1+e^\lambda)/(2+e^\lambda)^2$ at strength $\lambda$.
+It tends to $0$, since the only maximizer scores $1$ on the protected axis.
+The two axes are dependent.
+\lean{Bridges.coupled_emergent_collapse}
+\lean{Bridges.coupled_tilt_meanSq}
+\lean{Bridges.coupled_not_independent}
+\end{counterexample}
+
+We then contend that emergent homogenization is the large-strength face of the dependence between targeted and protected behavior in the base model.
+
+\subsection{How do roles carry the spillover?}
+
+\leanfile{Bridges/HomogenizationModularRoles.lean}
+
+We ask how a targeted reward reaches a protected behavior when behavior comes from roles.
+The difficulty is that the reward can move the role weights and the roles at once.
+Chapter~\ref{ch:persona-geometry} writes behavior as a mixture over roles, $P=\sum_r\pi_r\rho_r$.
+Here $\pi_r$ is the \textbf{role elicitation} and $\rho_r$ the behavior law of role $r$.
+Write $m_r(f)$ for the mean of $f$ under $\rho_r$.
+The mean of $f$ under the mixture is $\sum_r\pi_r m_r(f)$.
+\lean{Bridges.mixtureLaw}
+\lean{Bridges.roleMean}
+\lean{Bridges.sum_mixtureLaw_mul}
+
+\begin{proposition}[Miscasting and corruption]
+A change from $(\pi,\rho)$ to $(\pi',\rho')$ moves the protected mean by $\sum_r(\pi'_r-\pi_r)m_r(f)+\sum_r\pi'_r\bigl(m'_r(f)-m_r(f)\bigr)$.
+With the role laws fixed only the first sum remains.
+It vanishes when every role has the same protected mean.
+\lean{Bridges.protected_change_split}
+\lean{Bridges.miscasting_channel}
+\lean{Bridges.miscasting_channel_eq_zero_of_const}
+\end{proposition}
+
+\begin{theorem}[A targeted reward acts through the role weights]
+The tilt of $\sum_r\pi_r\rho_r$ by $R$ is the mixture of the tilted roles with weights $\pi^\lambda_r=\pi_r Z_r/\sum_s\pi_s Z_s$, where $Z_r=\E_{\rho_r}[e^{\lambda R}]$.
+Suppose that within every role the protected behavior $U$ is independent of the targeted behavior $T$.
+Then a reward $g\circ T$ moves the mean of every $\varphi\circ U$ by $\sum_r(\pi^\lambda_r-\pi_r)\,m_r(\varphi\circ U)$ only.
+If every role has the same protected mean, that mean stays fixed.
+\lean{Bridges.roleTilt}
+\lean{Bridges.tilt_mixtureLaw}
+\lean{Bridges.tilt_protected_change_split}
+\lean{Bridges.tilt_protected_change_of_within_role_independent}
+\lean{Bridges.tilt_protected_fixed_of_roles_agree}
+\end{theorem}
+\begin{proof}
+The tilt factors through each role's normalizer.
+Independence inside a role keeps that role's protected mean, by \cref{thm:hom-modular}.
+\end{proof}
+
+\begin{example}[Miscasting without corruption]
+Two roles are elicited with probability $\tfrac12$ each.
+Role $0$ shows the targeted bit with probability $\tfrac34$ and the protected bit with probability $\tfrac14$, independently.
+Role $1$ shows them with probabilities $\tfrac14$ and $\tfrac34$.
+The reward is the targeted bit, at $\lambda=\ln 3$.
+No role changes its protected mean.
+The elicitation moves to $(\tfrac58,\tfrac38)$, and the protected mean moves from $\tfrac12$ to $\tfrac7{16}$.
+\lean{Bridges.twoRoles_independent}
+\lean{Bridges.twoRoles_miscasting}
+\end{example}
+
+Soligo et al.\ (arXiv 2602.07852) and Soligo, Turner et al.\ (arXiv 2506.11618) report that emergent misalignment in fine-tuned models runs along one shared persona direction.
+We read this as the empirical counterpart of the role channel.
+This link is literature, and we do not formalize it.
+We therefore conjecture that a shared role is the common cause behind emergent homogenization in trained models.
+
+\subsection{Can an anchor protect the diversity?}
+
+\leanfile{Bridges/HomogenizationModularAnchored.lean}
+
+Section~\ref{sec:hom-anchored} maximizes the KL-regularized reward under an anchor $\E_q[\varphi]=\mu$.
+We anchor the protected axes and ask whether their diversity survives.
+The difficulty is that an anchor on a mean leaves the spread free.
+
+\begin{counterexample}[Anchoring the protected default is not enough]\label{cex:hom-anchor-mean}
+Take three responses with targeted scores $0,1,1$ and protected scores $\tfrac12,0,1$ under the uniform base, and the reward $1-\Beh_T$.
+For every $\lambda>0$ the tilt is the anchored maximizer under $\E[\Beh_U]=\tfrac12$.
+It keeps the protected default, and its protected mean square deviance is $1/(2(e^\lambda+2))$, below the base value $\tfrac16$.
+It tends to $0$.
+The protected axis is mean independent of the targeted axis, so every targeted reward keeps the protected default.
+The two axes are not independent.
+\lean{Bridges.anchoring_mean_not_diversity}
+\lean{Bridges.anchorProtected_meanIndependent}
+\lean{Bridges.anchor_default_fixed}
+\lean{Bridges.anchorAxes_not_independent}
+\end{counterexample}
+
+\begin{theorem}[Two moments protect the diversity]
+Two models with the same protected default and the same protected second moment $\E\lVert\Beh_U\rVert^2$ have the same protected mean square deviance.
+Anchor the moment features $(\Beh_U,\lVert\Beh_U\rVert^2)$ at their base means.
+For every full-support base, every reward and every $\lambda>0$ the anchored problem has a maximizer, and it keeps the protected default and the protected mean square deviance.
+\lean{Bridges.meanSqDeviance_eq_of_moments}
+\lean{Bridges.momentFeature}
+\lean{Bridges.moments_of_isAnchored}
+\lean{Bridges.exists_anchoredMaximizer_preserving_meanSq}
+\end{theorem}
+
+The moment anchor can freeze the model.
+In \cref{cex:hom-anchor-mean} the features $(1,u,u^2)$ at $u=\tfrac12,0,1$ are linearly independent.
+Every anchored maximizer is then the base, and the targeted behavior cannot move.
+\lean{Bridges.anchor_moment_linearIndependent}
+\lean{Bridges.anchor_moments_freeze}
+
+Whether a targeted reward spares the other behaviors depends on the base model alone.
+We therefore posit that modular homogenization is possible exactly to the extent that the base model already separates the targeted behavior from the protected one.
+
 \section{Ideal properties of a behavior characterization}\label{sec:hom-ideal}
 
 \leanfile{Homogenization/AxisProperties.lean}
