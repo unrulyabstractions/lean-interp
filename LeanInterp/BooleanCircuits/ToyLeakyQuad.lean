@@ -5,8 +5,8 @@ import LeanInterp.BooleanCircuits.ToyLeaky
 
 `ToyLeaky.lean` checks the leaky ReLU witnesses with intervals. Intervals lose precision as the
 slope `α` grows. Near `α = 1` the network is almost linear. For fixed weights the logits of a
-perfect mask then tend to `0`, and intervals cannot certify their signs. Here we compute exactly, with `α` as a variable. `ToyLeakyAll.lean`
-uses these certificates for every slope in `[0, 1)`.
+perfect mask then tend to `0`, and intervals cannot certify their signs. Here we compute exactly,
+with `α` as a variable. `ToyLeakyAll.lean` uses these certificates for every slope in `[0, 1)`.
 
 Take a network with rational weights that do not depend on `α`. We let the biases of the second
 layer and of the output move with the slope: each is `b + b' α` for rationals `b, b'`
