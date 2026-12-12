@@ -312,8 +312,8 @@ theorem perfectWidths_compl (σ : ℝ → ℝ) (g : Gate) :
     exact OneLayerNet.exists_perfect_compl hN
 
 /-- **Plain negation needs the open orthant.** A mask is perfect for `g` in `N` and for `¬g` in
-the negated network exactly when its logit vector lies in the open orthant of `g`: no logit is
-`0`. -/
+the negated network exactly when its logit vector lies in the open orthant of `g`: every masked
+logit is nonzero, with the sign `g` asks for. -/
 theorem perfect_and_perfect_negOut_iff (σ : ℝ → ℝ) (N : OneLayerNet w) (M : Finset (Fin w))
     (g : Gate) : N.Perfect σ M g ∧ N.negOut.Perfect σ M (fun x ↦ !g x) ↔
       InOpenOrthant g (fun x ↦ N.logit σ M x) := by
