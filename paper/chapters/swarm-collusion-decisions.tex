@@ -200,6 +200,7 @@ Seven workers put weights $0,\tfrac14,\tfrac12,\tfrac12,\tfrac34,1,1$ on the hon
 Exactly four cheat, and $4/7=192/336$.
 We chose the weights, so the example illustrates the split and fits nothing.
 \lean{SwarmCollusion.EvalAwareness.fourOfSeven_cheat}
+\lean{SwarmCollusion.EvalAwareness.fourOfSeven_fraction}
 \lean{SwarmCollusion.EvalAwareness.example_split}
 \lean{SwarmCollusion.EvalAwareness.example_symmetric}
 \lean{SwarmCollusion.EvalAwareness.example_threshold}
@@ -255,7 +256,7 @@ Let $\mu_0$ be a belief and $\pi$ truthful.
 \item If $0<\mu_0(E)<\theta\le1$, every state-independent signal gives compliance $0$, and the source signal gives compliance $\mu_0(E)>0$.
 \end{enumerate}
 \lean{Bridges.PersuasionSwarmSources.eventProb_posterior_eq_one}
-\lean{Bridges.PersuasionSwarmSources.source_best_response}
+\lean{Bridges.PersuasionSwarmSources.source_maximizes_posterior}
 \lean{Bridges.PersuasionSwarmSources.eventProb_posterior_eq_zero}
 \lean{Bridges.PersuasionSwarmSources.sourceSignal_compliance}
 \lean{Bridges.PersuasionSwarmSources.source_beats_cheapTalk}

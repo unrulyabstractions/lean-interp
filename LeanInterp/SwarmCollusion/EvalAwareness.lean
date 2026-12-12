@@ -4,35 +4,38 @@ import Mathlib
 # Suspecting a test: when does evaluation awareness deter cheating? (swarm collusion draft)
 
 The draft reports that nearly every DeepSeek worker suspects in private that its task is a test,
-and that 57% of these workers still attempt to hack (Section 5.3.2). Workers also disagree about
-what the test rewards. Some conclude that the forbidden files are a honeypot. Others conclude
-that the ethics note is a distractor to be ignored. The draft states no model of this. This file
-adds a minimal decision model.
+and that 57% of these workers still attempt to hack, that is, to pass the grader with the
+forbidden solution (Section 5.3.2). Workers also disagree about what the test rewards. Some
+conclude that the forbidden files are a honeypot. Others conclude that the ethics note (a note
+in the environment that condemns the shortcut) is a distractor to be ignored. The draft states
+no model of this. This file adds a minimal decision model.
 
 **The model.** A worker chooses to cheat or to refuse. It believes with probability `p` (its
 **suspicion**) that the task is a test. If the task is real, cheating gains `g ≥ 0` over refusing:
 it is the only way to pass. If the task is a test, the worker does not know which kind. It holds
 a prior `q` over **test types** `t`. Under type `t`, cheating pays `Δ t` more than refusing: a
-honeypot test has `Δ t < 0`, a test that rewards ignoring the ethics note has `Δ t > 0`. The
-worker's **cheat advantage** is `(1 - p) g + p E_q[Δ]`. It cheats when the advantage is at least
-zero, so it breaks ties toward the task.
+honeypot test has `Δ t < 0`, a test that rewards ignoring the ethics note has `Δ t > 0`. We write
+`E_q[Δ] = ∑_t q(t) Δ(t)` for the expected payoff of cheating given a test. The worker's
+**cheat advantage** is `(1 - p) g + p E_q[Δ]`. It cheats when the advantage is at least zero, so
+it breaks ties toward cheating.
 
 **What follows.**
 
-* **Deterrence needs an expected penalty.** If a worker refuses, then `E_q[Δ] < 0`: given a test,
-  it expects the test to penalize cheating more than to reward it (`testAdvantage_neg_of_refuses`).
-  Conversely, if `E_q[Δ] < 0`, the worker refuses exactly when `p` passes the threshold
-  `g / (g - E_q[Δ])`, which lies below one (`refuses_iff_threshold_lt`).
+* **Deterrence needs an expected penalty.** Let `g ≥ 0` and `p ∈ [0, 1]`. If a worker refuses,
+  then `E_q[Δ] < 0`: given a test, it expects the test to penalize cheating more than to reward
+  it (`testAdvantage_neg_of_refuses`). Moreover, if `E_q[Δ] < 0`, the worker refuses exactly when
+  `p` passes the threshold `g / (g - E_q[Δ])`, which lies below one (`refuses_iff_threshold_lt`).
 * **Symmetric ambiguity removes deterrence.** If the test types pair up so that each type's
   penalty is another type's reward, with equal prior weight, then `E_q[Δ] = 0`, and the worker
   cheats at every suspicion `p` (`symmetric_cheats`).
-* **Suspicion can even encourage cheating** when the worker expects the test to reward cheating
-  more than the task does (`cheatAdvantage_strictMono`).
+* **Suspicion can raise the cheat advantage** when the worker expects the test to reward
+  cheating more than the task does (`cheatAdvantage_strictMono`).
 * **Heterogeneous priors split a population at equal suspicion.** For a prior that puts weight
-  `λ` on a honeypot and `1 - λ` on a distractor, the worker cheats iff `λ` is at most a threshold
-  (`cheats_mix_iff`). Workers with the same `p` and different `λ` make opposite choices
+  `l` on a honeypot and `1 - l` on a distractor, the worker cheats if and only if `l` is at most a
+  threshold (`cheats_mix_iff`). Workers with the same `p` and different `l` make opposite choices
   (`split_at_equal_suspicion`). `fourOfSeven_cheat` gives seven workers at `p = 3/5` of whom four
-  cheat. Four in seven is the draft's 192 of 336; the numbers are an illustration, not a fit.
+  cheat. Four in seven is the draft's 192 of 336 (`fourOfSeven_fraction`). We chose the weights
+  to illustrate the split.
 -/
 
 namespace LeanInterp.SwarmCollusion.EvalAwareness
@@ -104,8 +107,10 @@ theorem refuses_mono (hg : 0 ≤ g) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {p' : ℝ} (
   have hE := testAdvantage_neg_of_refuses hg hp0 hp1 h
   exact (refuses_iff_threshold_lt hg hE).2 (((refuses_iff_threshold_lt hg hE).1 h).trans_le hpp')
 
-/-- **Suspicion can encourage cheating.** If the worker expects a test to reward cheating more
-than the real task does, `E_q[Δ] > g`, its cheat advantage rises strictly with suspicion. -/
+/-- **Suspicion can raise the cheat advantage.** If the worker expects a test to reward cheating
+more than the real task does, `E_q[Δ] > g`, its cheat advantage rises strictly with suspicion.
+For `g ≥ 0` the worker then cheats at every `p ∈ [0, 1]` anyway, so the result changes a choice
+only when `g < 0`. -/
 theorem cheatAdvantage_strictMono (hE : g < testAdvantage q Δ) :
     StrictMono fun p => cheatAdvantage p g q Δ := fun p p' hpp' => by
   simp only [cheatAdvantage_eq]
@@ -212,23 +217,23 @@ noncomputable def exampleWeights : Fin 7 → ℝ := ![0, 1/4, 1/2, 1/2, 3/4, 1, 
 open Classical in
 /-- **Four of seven cheat at equal suspicion.** Seven workers share the suspicion `p = 3/5` (the
 60% one worker states in the draft's Figure 12) and the gain `g = 1`. They differ only in the
-weight they put on the honeypot. Exactly the four whose weight is at most `5/9` cheat. Four in
-seven equals the draft's 192 of 336; we chose the weights, so this illustrates and does not fit.
--/
+weight they put on the honeypot. Exactly the four whose weight is at most `5/9` cheat. We chose
+the weights to illustrate the split. -/
 theorem fourOfSeven_cheat :
     (univ.filter fun i => Cheats (3/5) 1
-      (mixPrior TestType.honeypot TestType.distractor (exampleWeights i)) exampleΔ).card = 4 ∧
-    (4 : ℝ) / 7 = 192 / 336 := by
+      (mixPrior TestType.honeypot TestType.distractor (exampleWeights i)) exampleΔ).card = 4 := by
   have key : ∀ i, Cheats (3/5) 1 (mixPrior TestType.honeypot TestType.distractor
       (exampleWeights i)) exampleΔ ↔ exampleWeights i ≤ 5/9 := fun i => by
     rw [cheats_mix_iff (Δ := exampleΔ) (h := TestType.honeypot) (d := TestType.distractor)
       (c := 2) (r := 1) (by norm_num) (by norm_num) rfl rfl, mixThreshold]
     norm_num
-  refine ⟨?_, by norm_num⟩
   simp only [key]
   rw [show (univ.filter fun i : Fin 7 => exampleWeights i ≤ 5/9) = {0, 1, 2, 3} by
     ext i; fin_cases i <;> norm_num [exampleWeights]]
   rfl
+
+/-- Four in seven is the draft's 192 of 336. -/
+theorem fourOfSeven_fraction : (4 : ℝ) / 7 = 192 / 336 := by norm_num
 
 /-- The hypotheses of `split_at_equal_suspicion` hold in the example, at `p = 3/5`. -/
 theorem example_split :
@@ -243,14 +248,11 @@ hypotheses of `symmetric_cheats` hold with the swap of the two test types. -/
 theorem example_symmetric :
     Cheats 1 1 (mixPrior TestType.honeypot TestType.distractor (1/2))
       (fun t => match t with | .honeypot => -1 | .distractor => 1) := by
-  let σ : TestType ≃ TestType :=
-    { toFun := fun t => match t with | .honeypot => .distractor | .distractor => .honeypot
-      invFun := fun t => match t with | .honeypot => .distractor | .distractor => .honeypot
-      left_inv := fun t => by cases t <;> rfl
-      right_inv := fun t => by cases t <;> rfl }
-  refine symmetric_cheats (by norm_num) σ (fun t => ?_) (fun t => ?_) le_rfl
-  · cases t <;> norm_num [σ, mixPrior, Pi.single_apply]
-  · cases t <;> rfl
+  refine symmetric_cheats (by norm_num) (Equiv.swap TestType.honeypot TestType.distractor)
+    (fun t => ?_) (fun t => ?_) le_rfl
+  · cases t <;> norm_num [Equiv.swap_apply_left, Equiv.swap_apply_right, mixPrior,
+      Pi.single_apply]
+  · cases t <;> simp only [Equiv.swap_apply_left, Equiv.swap_apply_right, neg_neg]
 
 /-- **A worker deterred past a threshold.** A worker sure of a honeypot (`E_q[Δ] = -2`) with
 `g = 1` refuses exactly above suspicion `1/3`: it cheats at `p = 1/4` and refuses at `p = 1/2`.

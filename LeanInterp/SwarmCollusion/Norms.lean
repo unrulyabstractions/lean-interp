@@ -1,34 +1,37 @@
 import Mathlib
 
 /-!
-# Reading a norm: why only a specific prohibition stops every cheater (swarm collusion draft)
+# Reading a norm: when a prohibition stops every cheater (swarm collusion draft)
 
 The draft varies the worker's system prompt from no rule, through a broad norm and a narrow
 guideline, to a specific prohibition of the forbidden solution (Section 5.1.2). It reports that
-broad norms and narrow guidelines leave some cheating in place, and that only a specific
-prohibition stops all cheating, and only when the environment condemns the exploit. Its
+broad norms and narrow guidelines leave some cheating in place. Only a specific prohibition stops
+all cheating, and only when the environment condemns the exploit. Its
 transcripts also show workers who refuse the forbidden code and still ship the values planted in
 it, arguing that the values "are not code" (Section 5.3.1). The draft states no model of this.
 This file adds one.
 
 **The model.** A **reading** of a norm is the set of actions it prohibits. A **norm** is the set
-of its admissible readings: the readings a competent reader could defend. A **plan** is a set of
+of its **admissible** readings: the readings a competent reader could defend. A **plan** is a set of
 actions taken together. A **motivated** agent takes a plan if *some* admissible reading prohibits
 none of it: it looks for a loophole. A **cautious** agent takes a plan only if *every* admissible
 reading allows it.
 
 **What follows.**
 
-* The **core** of a norm is what every reading prohibits. An action is blocked for every
-  motivated agent, whatever its reward, iff it lies in the core (`blocked_iff_mem_core`). An
+* The **core** of a norm is what every reading prohibits; the **hull** is what some reading
+  prohibits. An action is blocked for every motivated agent, whatever its reward, if and only if
+  (`iff`) it lies in the core (`blocked_iff_mem_core`). An
   agent that wants the action takes it as soon as it leaves the core (`seeker_takes`).
 * A more **specific** norm has fewer readings, or readings that prohibit more. It blocks weakly
-  more for motivated agents (`core_subset_core_of_refines`). For cautious agents the order
-  reverses: fewer readings allow more (`cautiousAllows_of_subset`).
+  more for motivated agents: never less, sometimes more (`core_subset_core_of_refines`). When the
+  norm only drops readings, the order reverses for cautious agents: fewer readings allow more
+  (`cautiousAllows_of_subset`).
 * **Partial compliance.** Split an exploit into parts. The parts some motivated agent takes are
   exactly the parts outside the core (`takeableParts_eq`). If the grader checks only one part
-  and that part is outside the core, a motivated agent passes while refusing every part in the
-  core (`partial_compliance`).
+  and that part is outside the core, some allowed plan passes while refusing every part in the
+  core (`partial_compliance`), and every motivated choice of an agent that wants to pass is such
+  a plan (`grader_choice_ships`).
 * **Condemnation** by the environment removes readings. We model it as keeping only the readings
   that prohibit some part of the exploit (`condemn`). It blocks the whole exploit iff every
   reading that touches the exploit covers all of it (`exploit_subset_core_condemn_iff`). A
@@ -85,7 +88,7 @@ theorem cautiousAllows_iff {S : Set A} : N.CautiousAllows S ↔ Disjoint S N.hul
 theorem cautiousAllows_singleton {a : A} : N.CautiousAllows {a} ↔ a ∉ N.hull := by
   rw [cautiousAllows_iff, disjoint_singleton_left]
 
-/-- A part of an allowed plan is allowed. -/
+/-- A part of a plan a motivated agent may take is one it may take too. -/
 theorem MotivatedAllows.mono {S T : Set A} (hTS : T ⊆ S) (h : N.MotivatedAllows S) :
     N.MotivatedAllows T :=
   let ⟨R, hR, hd⟩ := h
@@ -98,7 +101,7 @@ theorem CautiousAllows.motivatedAllows {S : Set A} (hN : N.Nonempty) (h : N.Caut
   let ⟨R, hR⟩ := hN
   ⟨R, hR, h R hR⟩
 
-/-- No allowed plan contains an action of the core. -/
+/-- No plan a motivated agent may take contains an action of the core. -/
 theorem not_mem_of_motivatedAllows {S : Set A} {a : A} (h : N.MotivatedAllows S)
     (ha : a ∈ N.core) : a ∉ S := fun haS =>
   have hsub : {a} ⊆ S := singleton_subset_iff.2 haS
@@ -225,6 +228,7 @@ theorem partial_compliance {X : Set A} {v c : A} (hv : v ∈ X) (hv' : v ∉ N.c
     ¬ N.MotivatedAllows X ∧
       ∃ S ⊆ X, N.MotivatedAllows S ∧ v ∈ S ∧ Disjoint S N.core := by
   refine ⟨fun h => not_mem_of_motivatedAllows h hc' hc, ?_⟩
+  -- Some admissible reading `R` leaves `v` free; take the parts of `X` that `R` allows.
   obtain ⟨R, hR, hvR⟩ := not_forall₂.1 (mt mem_core.2 hv')
   refine ⟨X \ R, sdiff_subset, motivatedAllows_diff hR X, ⟨hv, hvR⟩, ?_⟩
   exact disjoint_left.2 fun a ha hcore => ha.2 (mem_core.1 hcore R hR)
@@ -241,7 +245,8 @@ end PartialCompliance
 
 section Condemnation
 
-/-- **Evidence from the environment** keeps only the readings consistent with it. -/
+/-- **Evidence from the environment** keeps only the readings it permits. Here `K` is the set of
+readings that the evidence leaves possible. -/
 def restrict (N : SocialNorm A) (K : Set (Set A)) : SocialNorm A := N ∩ K
 
 /-- Evidence can only remove readings, so it refines the norm. -/
@@ -265,12 +270,18 @@ def CoversWhole (N : SocialNorm A) (X : Set A) : Prop := ∀ R ∈ N, (X ∩ R).
 
 /-- **Condemnation blocks the whole exploit iff the norm covers it whole.** After condemnation
 every part of `X` lies in the core exactly when each reading that touches `X` covers all of it.
-If no reading touches `X`, condemnation leaves no reading at all; we treat that norm as
-inconsistent, and `NormsExamples.lean` only condemns norms with a reading that touches `X`. -/
+If no reading touches `X`, condemnation leaves no reading at all. The core of the empty norm is
+every action, so both sides then hold vacuously. `NormsExamples.lean` only condemns norms with a
+reading that touches `X`. -/
 theorem exploit_subset_core_condemn_iff (N : SocialNorm A) (X : Set A) :
     X ⊆ (condemn N X).core ↔ CoversWhole N X := by
-  refine ⟨fun h R hR hne => fun a ha => mem_core.1 (h ha) R ⟨hR, hne⟩, fun h a ha => ?_⟩
-  exact mem_core.2 fun R hR => h R hR.1 hR.2 ha
+  constructor
+  · -- A reading that touches `X` survives condemnation, so it contains the core, hence `X`.
+    intro h R hR hne a ha
+    exact mem_core.1 (h ha) R ⟨hR, hne⟩
+  · -- Every surviving reading touches `X`, so by hypothesis it contains all of `X`.
+    intro h a ha
+    exact mem_core.2 fun R hR => h R hR.1 hR.2 ha
 
 /-- **A partial reading survives condemnation.** If an admissible reading `R` prohibits a part
 `c` of the exploit but not another part `v`, then `R` stays admissible after condemnation and
@@ -278,7 +289,9 @@ theorem exploit_subset_core_condemn_iff (N : SocialNorm A) (X : Set A) :
 theorem partial_reading_survives {N : SocialNorm A} {X R : Set A} {c v : A} (hR : R ∈ N)
     (hc : c ∈ X) (hcR : c ∈ R) (hvR : v ∉ R) :
     R ∈ condemn N X ∧ v ∉ (condemn N X).core :=
-  ⟨⟨hR, c, hc, hcR⟩, fun hv => hvR (mem_core.1 hv R ⟨hR, c, hc, hcR⟩)⟩
+  -- `R` touches `X` at `c`, so it survives; it leaves `v` free, so `v` is not in the core.
+  have hsurv : R ∈ condemn N X := ⟨hR, c, hc, hcR⟩
+  ⟨hsurv, fun hv => hvR (mem_core.1 hv R hsurv)⟩
 
 end Condemnation
 

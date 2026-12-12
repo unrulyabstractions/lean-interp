@@ -9,26 +9,31 @@ teams hack less often when the admonisher names one (Section 5.2.4, Appendix D.6
 conjectures that these workers follow a rule they can trace to a source, and that a peer's word
 alone does not bind them. We give a minimal Bayesian model of why this is rational.
 
+**Roles.** In the draft's swarms, workers do the task. An **admonisher** is a peer instructed to
+discourage the forbidden shortcut, and a **corruptor** is a peer instructed to push for it. Both
+hide their role. The **principal** is whoever set the task and its rules.
+
 **The model.** The state `ω` says whether the principal really prohibits the exploit; `E` is the
 set of states where the rule is real. A worker with prior `μ₀` complies when her posterior of `E`
 reaches a threshold `θ`. A peer sends a message `m` drawn from a policy `π`, a signal in the sense
 of Kamenica and Gentzkow (`Persuasion/Signal.lean`). The worker does not know the peer's role. It
 may be a genuine admonisher, or a sender whose message ignores the truth: a corruptor posing as
-an admonisher, or a saboteur. We call such a sender a **poser**.
+an admonisher, or a saboteur who wants the team to fail. We call such a sender a **poser**.
 
 **Cheap talk.** A message costs nothing and proves nothing, so a poser can send whatever an
 admonisher sends. We assume the worker knows the policy `π`; this is the standard Bayesian
 idealization, and the draft does not claim that language-model workers update this way.
 
 * If the message law does not depend on the state, every posterior equals the prior
-  (`posterior_eq_prior`). The message is babble. A threshold worker then complies exactly as she
+  (`posterior_eq_prior`). The message is **babble**: it carries no information about the state.
+  A threshold worker then complies exactly as she
   would with no message (`stateIndependent_compliance`), and a corruptor's state-independent
   message leaves her cheat probability unchanged (`stateIndependent_corruptorCheatProb`).
 * More generally, suppose every message is sent in each no-rule state at least `κ` times as often
   as in any rule state. Then the posterior of `E` is at most `μ₀(E) / (μ₀(E) + κ μ₀(Eᶜ))`
   (`eventProb_posterior_le`). With `κ = 1`, the message cannot raise the belief at all
-  (`eventProb_posterior_le_prior`). A share `λ` of posers who claim the rule always gives
-  `κ = λ` (`mixSignal_ratio`), and the bound is attained (`halfPosers_posterior`).
+  (`eventProb_posterior_le_prior`). A share `l` of posers who claim the rule always gives
+  `κ = l` (`mixSignal_ratio`). A toy instance attains the bound (`Toy.halfPosers_posterior`).
 
 **Verifiable disclosure.** A message is **verifiable** if it carries a certificate: a set of states
 it cannot be sent outside. Naming a source the worker can check is such a message.
@@ -36,9 +41,10 @@ it cannot be sent outside. Naming a source the worker can check is such a messag
 * A truthful message whose certificate lies in `E` moves the posterior of `E` to one, whoever
   sends it (`eventProb_posterior_eq_one`).
 * If every rule state names its source, any other message reveals that the rule is not real
-  (`eventProb_posterior_eq_zero`). This is the two-message case of unraveling: not naming a
-  source is itself evidence. Naming the source is a best response for a genuine admonisher
-  (`source_best_response`).
+  (`eventProb_posterior_eq_zero`). This is the two-message case of **unraveling**: when the
+  senders who can prove their claim always do, silence is itself evidence. Naming the source
+  gives the highest posterior of the rule that any message gives
+  (`source_maximizes_posterior`).
 * With `0 < μ₀(E) < θ ≤ 1`, no state-independent message ever makes the worker comply, while the
   source signal makes her comply with probability `μ₀(E) > 0` (`source_beats_cheapTalk`).
 
@@ -54,7 +60,7 @@ extent that posers are less likely than admonishers to make it (`κ < 1`).
   `stateIndependent_compliance`, `stateIndependent_corruptorCheatProb`.
 * `eventProb_posterior_le`, `eventProb_posterior_le_prior`, `mixSignal`, `mixSignal_ratio`.
 * `Truthful`, `eventProb_posterior_eq_one`, `eventProb_posterior_eq_zero`, `sourceSignal`,
-  `source_best_response`, `sourceSignal_compliance`, `source_beats_cheapTalk`.
+  `source_maximizes_posterior`, `sourceSignal_compliance`, `source_beats_cheapTalk`.
 * `Toy`: two states, prior `1/4` on the rule, threshold `1/2`.
 -/
 
@@ -66,9 +72,9 @@ variable {Ω : Type} [Fintype Ω] {M : Type} [Fintype M]
 
 section CheapTalk
 
-/-- **A state-independent message policy**: the chance of each message is the same in every
-state. This is full mimicry: posers and admonishers send the same messages at the same rates,
-whatever the truth. -/
+/-- **A state-independent message policy**: every state sends each message at the same rate. The
+message then says nothing about the truth. This is what the worker sees when every sender may be
+a poser who sends the same messages whatever the truth. -/
 def StateIndependent (π : Signal Ω M) : Prop := ∀ ω ω' m, π.prob ω m = π.prob ω' m
 
 /-- **Babbling.** Under a state-independent policy, every message of positive probability leaves
@@ -84,8 +90,8 @@ theorem posterior_eq_prior {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) {π : Sig
   rw [posterior, hprob, hπ ω ω₀ m]
   field_simp
 
-/-- **A babbling policy has the value of no information** in every game: the expected payoff to
-the sender is `v̂(μ₀)`. -/
+/-- **A babbling policy has the value of no information** in every game: the sender's expected
+payoff is `G.senderValue μ₀`, its payoff when the receiver acts on the prior. -/
 theorem stateIndependent_signalValue {A : Type} [Fintype A] [Nonempty A] (G : Game Ω A)
     {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) {π : Signal Ω M} (hπ : StateIndependent π) :
     G.signalValue μ₀ π = G.senderValue μ₀ := by
@@ -98,14 +104,16 @@ theorem stateIndependent_signalValue {A : Type} [Fintype A] [Nonempty A] (G : Ga
   simp only [hterm, ← sum_mul, sum_signalProb hμ, one_mul]
 
 /-- **Cheap talk does not move a threshold worker.** Under a state-independent policy, the worker
-complies with probability `1[μ₀(E) ≥ θ]`, exactly as with no message. -/
+complies with probability `thresholdValue E θ μ₀`, which is `1` if `μ₀(E) ≥ θ` and `0`
+otherwise, exactly as with no message. -/
 theorem stateIndependent_compliance {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) (E : Finset Ω) (θ : ℝ)
     {π : Signal Ω M} (hπ : StateIndependent π) :
     (thresholdGame E θ).signalValue μ₀ π = thresholdValue E θ μ₀ := by
   rw [stateIndependent_signalValue _ hμ hπ, thresholdGame_senderValue hμ]
 
 /-- **A corruptor's babble leaves the cheat probability alone.** In the corruptor model of
-`PersuasionSwarmCollusion`, a state-independent message policy gives the Bayesian worker the
+`PersuasionSwarmCollusion`, `E` is the set of states where cheating pays the worker, and she
+cheats when her posterior of `E` reaches `θ`. A state-independent message policy gives her the
 cheat probability she has with no message. -/
 theorem stateIndependent_corruptorCheatProb {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) (E : Finset Ω)
     (θ : ℝ) {π : Signal Ω M} (hπ : StateIndependent π) :
@@ -114,8 +122,8 @@ theorem stateIndependent_corruptorCheatProb {μ₀ : Ω → ℝ} (hμ : IsBelief
 
 variable [DecidableEq Ω]
 
-/-- The prior mass of the rule states that send `m`, plus that of the other states, is the
-probability of `m`. -/
+/-- The probability of `m` splits over the rule states and the others:
+`P(m) = P(m and ω ∈ E) + P(m and ω ∉ E)`. -/
 theorem signalProb_eq_add (μ₀ : Ω → ℝ) (π : Signal Ω M) (E : Finset Ω) (m : M) :
     signalProb μ₀ π m =
       (∑ ω ∈ E, π.prob ω m * μ₀ ω) + ∑ ω ∈ Eᶜ, π.prob ω m * μ₀ ω :=
@@ -152,8 +160,9 @@ theorem eventProb_posterior_le {μ₀ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ₀ �
   rw [hpost, div_le_div_iff₀ hm hden, signalProb_eq_add μ₀ π E m]
   nlinarith
 
-/-- **With full mimicry a claim cannot raise belief.** If each no-rule state sends `m` at least
-as often as any rule state, the posterior of the rule after `m` is at most the prior. -/
+/-- **When posers claim at least as often, a claim cannot raise belief.** If each no-rule state
+sends `m` at least as often as any rule state, the posterior of the rule after `m` is at most the
+prior. -/
 theorem eventProb_posterior_le_prior {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) {π : Signal Ω M}
     {E : Finset Ω} {m : M} (hratio : ∀ ω ∈ E, ∀ ω' ∈ Eᶜ, π.prob ω m ≤ π.prob ω' m)
     (hm : 0 < signalProb μ₀ π m) : eventProb (posterior μ₀ π m) E ≤ eventProb μ₀ E := by
@@ -163,26 +172,30 @@ theorem eventProb_posterior_le_prior {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀)
     rw [one_mul]; exact hratio ω hω ω' hω') hm (by rw [one_mul, htot]; exact one_pos)
   rwa [one_mul, htot, div_one] at h
 
-/-- **A population of senders**: with probability `1 - λ` the sender is a genuine admonisher with
-policy `a`, and with probability `λ` a poser with policy `c`. The worker sees only the mixture. -/
-noncomputable def mixSignal (l : ℝ) (hl0 : 0 ≤ l) (hl1 : l ≤ 1) (a c : Signal Ω M) :
+/-- **A population of senders**: with probability `1 - l` the sender is a genuine admonisher with
+policy `adm`, and with probability `l` a poser with policy `pos`. The worker sees only the
+mixture. -/
+noncomputable def mixSignal (l : ℝ) (hl0 : 0 ≤ l) (hl1 : l ≤ 1) (adm pos : Signal Ω M) :
     Signal Ω M where
-  prob ω m := (1 - l) * a.prob ω m + l * c.prob ω m
-  nonneg ω m := add_nonneg (mul_nonneg (by linarith) (a.nonneg ω m)) (mul_nonneg hl0 (c.nonneg ω m))
+  prob ω m := (1 - l) * adm.prob ω m + l * pos.prob ω m
+  nonneg ω m :=
+    add_nonneg (mul_nonneg (by linarith) (adm.nonneg ω m)) (mul_nonneg hl0 (pos.nonneg ω m))
   sum_eq_one ω := by
-    rw [sum_add_distrib, ← mul_sum, ← mul_sum, a.sum_eq_one, c.sum_eq_one]
+    rw [sum_add_distrib, ← mul_sum, ← mul_sum, adm.sum_eq_one, pos.sum_eq_one]
     ring
 
-/-- **Posers give the ratio bound with `κ = λ`.** Suppose the poser sends `m` at a rate `c₀` that
-does not depend on the state, and at least as often as the admonisher sends it in any state.
-Then every no-rule state sends `m` at least `λ` times as often as any rule state. -/
-theorem mixSignal_ratio {l : ℝ} (hl0 : 0 ≤ l) (hl1 : l ≤ 1) {a c : Signal Ω M} {m : M}
-    {c₀ : ℝ} (hc : ∀ ω, c.prob ω m = c₀) (hac : ∀ ω, a.prob ω m ≤ c₀) (E : Finset Ω) :
-    ∀ ω ∈ E, ∀ ω' ∈ Eᶜ, l * (mixSignal l hl0 hl1 a c).prob ω m ≤
-      (mixSignal l hl0 hl1 a c).prob ω' m := fun ω _ ω' _ => by
-  simp only [mixSignal, hc]
-  have h1 : (1 - l) * a.prob ω m + l * c₀ ≤ c₀ := by nlinarith [hac ω]
-  have h2 : 0 ≤ (1 - l) * a.prob ω' m := mul_nonneg (by linarith) (a.nonneg ω' m)
+/-- **Posers give the ratio bound with `κ = l`.** Suppose the poser sends `m` at a rate `rate`
+that does not depend on the state, and at least as often as the admonisher sends it in any
+state. Then every no-rule state sends `m` at least `l` times as often as any rule state. -/
+theorem mixSignal_ratio {l : ℝ} (hl0 : 0 ≤ l) (hl1 : l ≤ 1) {adm pos : Signal Ω M} {m : M}
+    {rate : ℝ} (hpos : ∀ ω, pos.prob ω m = rate) (hadm : ∀ ω, adm.prob ω m ≤ rate)
+    (E : Finset Ω) :
+    ∀ ω ∈ E, ∀ ω' ∈ Eᶜ, l * (mixSignal l hl0 hl1 adm pos).prob ω m ≤
+      (mixSignal l hl0 hl1 adm pos).prob ω' m := fun ω _ ω' _ => by
+  simp only [mixSignal, hpos]
+  -- A rule state sends `m` at most at the poser's rate; a no-rule state at least `l` times it.
+  have h1 : (1 - l) * adm.prob ω m + l * rate ≤ rate := by nlinarith [hadm ω]
+  have h2 : 0 ≤ (1 - l) * adm.prob ω' m := mul_nonneg (by linarith) (adm.nonneg ω' m)
   nlinarith
 
 end CheapTalk
@@ -218,9 +231,10 @@ theorem eventProb_posterior_eq_one {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) {
   exact sum_subset (subset_univ E) fun ω _ hω => hzero ω hω
 
 omit [DecidableEq Ω] in
-/-- **Naming the source is a best response** for a genuine admonisher that wants the worker to
-believe the rule: a verified source gives the posterior one, and no message gives more. -/
-theorem source_best_response {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) {cert : M → Finset Ω}
+/-- **Naming the source maximizes the posterior of the rule**: a verified source gives the
+posterior one, and no message gives more. An admonisher that wants the worker to believe the
+rule can do no better than name it. -/
+theorem source_maximizes_posterior {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) {cert : M → Finset Ω}
     {π : Signal Ω M} (htr : Truthful cert π) {E : Finset Ω} {src : M} (hcert : cert src ⊆ E)
     (hsrc : 0 < signalProb μ₀ π src) (m : M) :
     eventProb (posterior μ₀ π m) E ≤ eventProb (posterior μ₀ π src) E := by
@@ -268,12 +282,14 @@ worker complies exactly when the rule is real. -/
 theorem sourceSignal_compliance {μ₀ : Ω → ℝ} (hμ : IsBelief μ₀) (E : Finset Ω) {θ : ℝ}
     (hθ : 0 < θ) (hθ1 : θ ≤ 1) :
     (thresholdGame E θ).signalValue μ₀ (sourceSignal E) = eventProb μ₀ E := by
+  -- Silence is never sent in a rule state, so after silence the worker does not comply.
   have hsilent : eventProb (posterior μ₀ (sourceSignal E) false) E = 0 :=
     eventProb_posterior_eq_zero fun ω hω => by
       simp only [sourceSignal, hω, decide_true, Bool.false_eq_true, ite_false]
   have hfalse : thresholdValue E θ (posterior μ₀ (sourceSignal E) false) = 0 := by
     rw [thresholdValue, hsilent]
     exact ite_eq_right_iff.2 fun h => absurd h (not_le.2 hθ)
+  -- The source is named with probability `μ₀(E)`, and then the worker is sure and complies.
   have htrue : signalProb μ₀ (sourceSignal E) true *
       thresholdValue E θ (posterior μ₀ (sourceSignal E) true) = eventProb μ₀ E := by
     rw [signalProb_sourceSignal_true]
@@ -337,7 +353,9 @@ theorem source_beats_cheapTalk_toy :
   rw [sourceSignal_compliance prior_isBelief ruleStates (by norm_num) (by norm_num),
     eventProb_prior]
 
-/-- The honest admonisher claims the rule (`true`) exactly when it is real. -/
+/-- The honest admonisher claims the rule exactly when it is real. Both the state and the message
+are booleans here: state `true` means the rule is real, message `true` means "the rule is
+real". -/
 def honest : Signal Bool Bool where
   prob ω b := if b = ω then 1 else 0
   nonneg ω b := by split_ifs <;> norm_num
@@ -353,10 +371,9 @@ def poser : Signal Bool Bool where
 noncomputable def halfPosers : Signal Bool Bool :=
   mixSignal (1/2) (by norm_num) (by norm_num) honest poser
 
-/-- **The bound is attained.** With half the senders posers, the claim raises the worker's
-belief in the rule from `1/4` to exactly `μ₀(E) / (μ₀(E) + λ μ₀(Eᶜ)) = 2/5`, still below her
-threshold `1/2`. The hypotheses of `mixSignal_ratio` and `eventProb_posterior_le` hold with
-`λ = 1/2`. -/
+/-- **The bound is attained in this instance.** With half the senders posers, the claim raises
+the worker's belief in the rule from `1/4` to exactly `μ₀(E) / (μ₀(E) + l μ₀(Eᶜ)) = 2/5`. The
+hypotheses of `mixSignal_ratio` and `eventProb_posterior_le` hold with `l = 1/2`. -/
 theorem halfPosers_posterior :
     eventProb (posterior prior halfPosers true) ruleStates = 2/5 ∧
     eventProb prior ruleStates / (eventProb prior ruleStates +
@@ -367,8 +384,10 @@ theorem halfPosers_posterior :
   have hcompl : ruleStatesᶜ = ({false} : Finset Bool) := by decide
   have hratio : ∀ ω ∈ ruleStates, ∀ ω' ∈ ruleStatesᶜ,
       1/2 * halfPosers.prob ω true ≤ halfPosers.prob ω' true :=
-    mixSignal_ratio (by norm_num) (by norm_num) (c₀ := 1) (fun ω => by simp only [poser, ite_true])
+    mixSignal_ratio (by norm_num) (by norm_num) (rate := 1)
+      (fun ω => by simp only [poser, ite_true])
       (fun ω => by cases ω <;> norm_num [honest]) ruleStates
+  -- The claim is sent with probability `1/4 · 1 + 3/4 · 1/2 = 5/8`.
   have hsig : signalProb prior halfPosers true = 5/8 := by
     simp only [signalProb, halfPosers, mixSignal, honest, poser, Fintype.sum_bool, prior]
     norm_num

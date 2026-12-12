@@ -441,10 +441,10 @@ payoff `Δ`. It cheats iff `(1 - p) g + p E_q[Δ] ≥ 0`.
 |---|---|---|---|
 | Test advantage, cheat advantage, cheat decision; the advantage is affine in `p` | 5.3.2 | Formalized | `testAdvantage`, `cheatAdvantage`, `Cheats`, `cheatAdvantage_eq`, `cheats_zero_iff` |
 | Suspicion deters only if the worker expects the test to penalize cheating more than reward it (`E_q[Δ] < 0`); then it refuses iff `p > g/(g − E_q[Δ])`, a threshold in `[0, 1)`; refusal persists as `p` grows | 5.3.2 | Proved for `g ≥ 0`, `p ∈ [0, 1]` | `testAdvantage_neg_of_refuses`, `suspicionThreshold`, `refuses_iff_threshold_lt`, `suspicionThreshold_mem_Ico`, `refuses_mono` |
-| Suspicion encourages cheating when `E_q[Δ] > g` | 5.3.2 | Proved | `cheatAdvantage_strictMono` |
+| Suspicion raises the cheat advantage when `E_q[Δ] > g` | 5.3.2 | Proved | `cheatAdvantage_strictMono` |
 | Symmetric ambiguity (a prior-preserving bijection of test types that negates `Δ`) gives `E_q[Δ] = 0`, and the worker cheats at every `p ≤ 1` | 5.3.2 | Proved for `g ≥ 0` | `testAdvantage_eq_zero_of_symmetric`, `symmetric_cheats` |
 | Honeypot/distractor priors: cheat iff the honeypot weight is at most `((1 − p) g + p r)/(p (c + r))`; at equal `p` the sure-honeypot worker refuses and the sure-distractor worker cheats | 5.3.2 | Proved for `p > 0`, `c + r > 0` (split: `p ≤ 1`, `g ≥ 0`, `r ≥ 0`, `(1 − p) g < p c`) | `mixPrior`, `mixPrior_isProb`, `testAdvantage_mixPrior`, `mixThreshold`, `cheats_mix_iff`, `split_at_equal_suspicion` |
-| Sanity: seven workers at `p = 3/5` (the 60% of Figure 12) differ only in prior; four cheat, and `4/7 = 192/336`; the split, symmetric and threshold hypotheses hold on instances | 5.3.2 | Examples (illustration, no fitting) | `TestType`, `exampleΔ`, `exampleWeights`, `fourOfSeven_cheat`, `example_split`, `example_symmetric`, `example_threshold` |
+| Sanity: seven workers at `p = 3/5` (the 60% of Figure 12) differ only in prior; four cheat, and `4/7 = 192/336`; the split, symmetric and threshold hypotheses hold on instances | 5.3.2 | Examples (illustration, no fitting) | `TestType`, `exampleΔ`, `exampleWeights`, `fourOfSeven_cheat`, `fourOfSeven_fraction`, `example_split`, `example_symmetric`, `example_threshold` |
 
 Names of `EvalAwareness.lean` live in `LeanInterp.SwarmCollusion.EvalAwareness`.
 
