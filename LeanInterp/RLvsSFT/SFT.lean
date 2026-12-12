@@ -6,8 +6,10 @@ import LeanInterp.BehaviorDynamics.Inertia
 
 Supervised fine-tuning (SFT) on data drawn from a law `Q` minimizes the **cross-entropy**
 `CE(Q, π) = −∑_y Q(y) ln π(y)`, the expected negative log-likelihood of the data under the model.
-Gibbs' inequality gives `CE(Q, π) = H(Q) + KL(Q ‖ π)`, so over all laws the unique minimizer is
-`Q` itself. The base model `π₀` does not enter the objective at all.
+Gibbs' inequality gives `CE(Q, π) = H(Q) + KL(Q ‖ π)` for `Q ≪ π`, so among these laws the unique
+minimizer is `Q` itself. A law `π` that misses part of the support of `Q` has infinite true
+cross-entropy; the Lean `crossEntropy` reads `ln 0` as `0`, so we state the minimization over
+`Q ≪ π`. The base model `π₀` does not enter the objective at all.
 
 This is the contrast with RL. The RL optimum never leaves the base support (`RLvsSFT.Support`) and
 stays within a KL budget `(hi − lo) / β` of the base (`RLvsSFT.Budget`). The SFT optimum `Q` can

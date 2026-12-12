@@ -8,17 +8,24 @@ Reinforcement learning from a reward `r` with a KL penalty of weight `β > 0` ma
 
   `J(q) = E_q[r] − β · KL(q ‖ π₀)`
 
-over output laws `q`, where `π₀` is the pretrained base model. `RLForLLM.Gibbs` proves that the
-optimum is the **Gibbs policy** `π*(y) ∝ π₀(y) exp(r(y) / β)` when `π₀` gives every output
-positive probability. A pretrained model usually gives some outputs probability zero, or we want
+over **laws** `q`, the probability distributions on the finite set `Y` of outputs, where `π₀` is
+the pretrained base model. In the code `π₀` is the argument `ref`, and a law is a function
+`Y → ℝ` with `IsProbabilityVector`. `RLForLLM.Gibbs` proves that the optimum is the **Gibbs
+policy** `π*(y) = π₀(y) exp(r(y) / β) / Z` when `π₀` gives every output positive probability.
+Here `Z = ∑_y π₀(y) exp(r(y) / β)` is the normalizing constant, the **partition function**.
+The **exponential tilt** of `π₀` by `r` at strength `t` is `π₀(y) exp(t r(y)) / Z`; the Gibbs
+policy at KL weight `β` is the tilt at strength `t = 1 / β`, so a small KL penalty means a
+strong tilt. A pretrained model usually gives some outputs probability zero, or we want
 to reason about such outputs. This file drops the full-support hypothesis.
 
-The true KL divergence `KL(q ‖ π₀)` is infinite when `q` puts mass where `π₀` puts none. The
-repository's real-valued `klDiv` reads that case as a finite number, so we encode the objective
-with values in `WithBot ℝ`: a law that is not absolutely continuous with respect to `π₀` scores
-`⊥`, the value `−∞`. Then the Gibbs policy is the unique maximizer over all laws, and it puts no
-mass outside the support of `π₀`. RL with a KL penalty cannot discover an output that the base
-model never produces.
+We write `q ≪ π₀`, in code `AbsCont q π₀`, when `q` is **absolutely continuous** with respect to
+`π₀`: `q(y) = 0` wherever `π₀(y) = 0`. The true KL divergence `KL(q ‖ π₀)` is infinite when this
+fails. Lean sets `x / 0 = 0` and `log 0 = 0`, so the real-valued `klDiv` gives such outputs a
+contribution `0` instead. We therefore encode the objective with values in `WithBot ℝ`, the real
+line with one extra element `⊥` below every real number, which stands for `−∞`. A law `q` that is
+not absolutely continuous with respect to `π₀` scores `⊥`. Then the Gibbs policy is the unique
+maximizer over all laws, and it puts no mass outside the support of `π₀`. RL with a KL penalty
+cannot discover an output that the base model never produces.
 
 Conversely, every law with exactly the support of `π₀` is the RL optimum for some reward. So the
 laws that KL-regularized RL can reach are exactly the laws with the base model's support.
@@ -48,7 +55,8 @@ theorem gibbsPolicy_eq_tilt (ref r : Y → ℝ) (β : ℝ) : gibbsPolicy ref r �
   simp only [tilt, inv_inv]
 
 /-- **The Gibbs policy is a probability vector**, for any base law, with or without full
-support. -/
+support. The suffix `_of_prob` marks the version of an `RLForLLM` lemma without the full-support
+hypothesis. -/
 theorem gibbsPolicy_isProbabilityVector_of_prob {ref : Y → ℝ} (href : IsProbabilityVector ref)
     (r : Y → ℝ) (β : ℝ) : IsProbabilityVector (gibbsPolicy ref r β) := by
   rw [gibbsPolicy_eq_tilt]
@@ -225,7 +233,7 @@ theorem halfHalfZero_isProbabilityVector : IsProbabilityVector halfHalfZero :=
   ⟨fun y => by fin_cases y <;> norm_num [halfHalfZero], by
     simp only [halfHalfZero, Fin.sum_univ_three]; norm_num⟩
 
-/-- **Sanity check: the hypotheses hold and the optimum moves, yet not into the gap.** The base
+/-- **Sanity check: the optimum changes but still gives output 2 probability zero.** The base
 law `(1/2, 1/2, 0)` lacks full support. The reward `(0, 1, 100)` favors the missing output most.
 At `β = 1` the optimum differs from the base, and it still gives output `2` probability zero.
 The law `(1/4, 3/4, 0)` is reachable; the law `(1/4, 1/4, 1/2)` is not. -/

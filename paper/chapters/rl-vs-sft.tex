@@ -20,7 +20,7 @@ We work on a finite set $\Resp$ of outputs and compare the exact optima of the t
 RL can only reweight what the base model already produces, and only by a bounded amount.
 SFT reaches its data law wherever it lies.
 We then compare the information that one update carries and the effect of each method on a fixed internal representation.
-We therefore posit that the support of the base model and its representation set the limits of RL, while SFT is limited only by its data.
+We therefore posit that the support of the base model and its representation set the limits of RL, while the objective of SFT ties it only to its data.
 
 The base model is a probability vector $\pizero$ on $\Resp$.
 The divergence of \cref{ch:common} is
@@ -139,7 +139,7 @@ Pass@k is at most $k$ times pass@1.
 \begin{theorem}[RL cannot raise coverage]\label{thm:rvs-cov}
 For every $k$, every law $q\ac\pizero$ has $\pass{k}(q)\le\cov(\pizero)$.
 Every RL optimum satisfies the same bound, and $\cov(\pistar)=\cov(\pizero)$ at every $\beta>0$.
-With the correctness indicator $\ind{y\in C}$ as the reward, every tilt of strength $t\ge 0$ raises pass@k for every $k$.
+With the correctness indicator $\ind{y\in C}$ as the reward, no tilt of strength $t\ge 0$ lowers pass@k at any $k$.
 \lean{RLvsSFT.passAtK_le_coverage_of_absCont}
 \lean{RLvsSFT.rl_passAtK_le_coverage}
 \lean{RLvsSFT.coverage_gibbsPolicy}
@@ -178,6 +178,7 @@ SFT on data from a law $Q$ minimizes the \textbf{cross-entropy} $\CE(Q,\pi)=-\su
 
 \begin{theorem}[SFT converges to the data law]\label{thm:rvs-sft}
 For $Q\ac\pi$, $\CE(Q,\pi)=\Shannon(Q)+\KL{Q}{\pi}$.
+A law $\pi$ without $Q\ac\pi$ has infinite cross-entropy.
 Among probability vectors $\pi$ with $Q\ac\pi$, the cross-entropy is at least $\Shannon(Q)$, with equality only at $\pi=Q$.
 The base model does not enter the objective.
 \lean{RLvsSFT.crossEntropy_eq}
@@ -305,6 +306,7 @@ If they are linearly independent, one readout reaches every family of full-suppo
 
 \begin{counterexample}[A shared representation blocks a change]\label{cex:rvs-repr}
 Take $d=1$ and two contexts with $\varphi(0)=1$ and $\varphi(1)=-1$.
+The logits $\langle w_y,\varphi\rangle$ have no bias term.
 No readout gives the law $(2/3,1/3)$ at both contexts.
 The logit gap would be $\ln 2$ at one context and $-\ln 2$ at the other.
 A new representation $\varphi(0)=\varphi(1)=1$ reaches both laws.
@@ -312,7 +314,7 @@ So some behavior changes force a change of representation.
 \lean{RLvsSFT.readout_fails_two_contexts}
 \end{counterexample}
 
-We therefore posit that one context never forces a new representation, while a shared representation map across contexts can.
+We therefore posit that one context never forces a new representation, while a shared representation map without a readout bias can.
 
 \section{Gradients on the representation}\label{sec:rvs-grad}
 
@@ -326,7 +328,7 @@ REINFORCE estimates the gradient by $(A(y)-b)\,\nabla\ln\pi(y)$ for a sampled $y
 The mean REINFORCE estimate in direction $v$ is $\E_\pi[(A-b)(g_v-\E_\pi g_v)]=\Cov_\pi(A,g_v)$ for every baseline $b$.
 It is the derivative of $\E_\pi[A]$ along $\varphi+sv$.
 It vanishes when $A$ is constant on $\supp\pi$.
-A reward that every output already earns moves no representation.
+A constant reward moves no representation.
 \lean{RLvsSFT.reinforceGradient_eq_cov}
 \lean{RLvsSFT.hasDerivAt_reprReturn}
 \lean{RLvsSFT.reinforceGradient_eq_zero_of_const}

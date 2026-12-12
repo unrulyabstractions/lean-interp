@@ -180,7 +180,8 @@ def oppositeReps : Fin 2 → Fin 1 → ℝ := ![![1], ![-1]]
 /-- **Counterexample: a shared representation map can block a behavior change.** The two contexts
 have distinct nonzero representations `φ(0) = 1` and `φ(1) = −1`. No readout makes both output
 laws equal to `(2/3, 1/3)`: the logit gap would be `ln 2` at one context and `−ln 2` at the other.
-A new representation, `φ(0) = φ(1) = 1`, reaches both laws with a suitable readout. -/
+A new representation, `φ(0) = φ(1) = 1`, reaches both laws with a suitable readout. The logits
+`⟨w_y, φ⟩` have no bias term; a readout bias or a constant feature would reach both laws. -/
 theorem readout_fails_two_contexts :
     oppositeReps 0 ≠ oppositeReps 1 ∧ (∀ x, oppositeReps x ≠ 0) ∧
     (¬ ∃ W : Fin 2 → Fin 1 → ℝ, ∀ x, softmaxPolicy (logitsOf W (oppositeReps x)) = twoThirds) ∧

@@ -4,25 +4,33 @@ import LeanInterp.RLvsSFT.SFT
 /-!
 # Gradients on the representation: when RL and SFT stop moving it
 
-Keep the readout `W` of `RLvsSFT.Representation` fixed and move the representation `φ` along a
-direction `v`. The logits move along `g_v(y) = ⟨w_y, v⟩`. We compute the two training signals.
+The model maps an input to a vector `φ ∈ ℝ^d`, called the **representation** ("repr" in names).
+Each output `y` has a fixed vector `w_y = W y`, its **readout** (`RLvsSFT.Representation`). The
+**logit** of `y` is `⟨w_y, φ⟩`, and the model's law `π` is the softmax of the logits. In code `π`
+is the argument `p`. If `φ` moves along a direction `v`, the logit of `y` changes at rate
+`g_v(y) = ⟨w_y, v⟩`. We compute the two training signals along `v`. We write
+`Cov_π(f, g) = E_π[f g] − E_π[f] E_π[g]`.
 
-**RL.** REINFORCE estimates the gradient of the expected reward by `(A(y) − b) ∇ ln π(y)` for a
-sampled output `y`, an advantage `A` and a baseline `b`. Its mean in direction `v` is
+**RL.** REINFORCE estimates the gradient of the expected reward from one sampled output `y` as
+`(A(y) − b) ∇ ln π(y)`. Here `A` is the reward of the output, and the constant `b` is the
+**baseline**; `A − b` is the advantage. The mean estimate in direction `v` is
 `E_π[(A − b)(g_v − E_π g_v)] = Cov_π(A, g_v)`, whatever `b` (`reinforceGradient_eq_cov`). It is
-the true derivative (`hasDerivAt_reprReturn`). It vanishes when the advantage is constant on the
-support of `π` (`reinforceGradient_eq_zero_of_const`). So a reward that every output of the
-current model already earns drives no representation change (`reprReturn_deriv_eq_zero`).
+the true derivative (`hasDerivAt_reprReturn`). It vanishes when `A` is constant on the support of
+`π` (`reinforceGradient_eq_zero_of_const`). So a constant reward drives no representation change
+(`reprReturn_deriv_eq_zero`).
 
-**SFT.** The derivative of the cross-entropy `CE(Q, π)` in direction `v` is
+**SFT.** Supervised fine-tuning minimizes the **cross-entropy** `CE(Q, π) = −∑_y Q(y) ln π(y)`
+against a data law `Q`. Its derivative in direction `v` is
 `E_π[g_v] − E_Q[g_v]` (`hasDerivAt_reprCrossEntropy`). It vanishes in every direction exactly when
-the readout means agree, `∑ π(y) w_y = ∑ Q(y) w_y` (`sftGradient_eq_zero_iff`). With affinely
-independent readout vectors this means `π = Q` (`sftGradient_eq_zero_iff_eq`). Without that
+the readout means agree, `∑ π(y) w_y = ∑ Q(y) w_y` (`sftGradient_eq_zero_iff`). The readouts are
+**affinely independent** when no nonzero weights `c_y` summing to `0` give `∑ c_y w_y = 0`; three
+readouts on one line fail this. With affinely independent readouts the gradient vanishes only at
+`π = Q` (`sftGradient_eq_zero_iff_eq`). Without that
 hypothesis SFT can stall at `π ≠ Q` (`sft_stalls`).
 
-A deeper network computes `φ = φ_θ(x)`. By the chain rule its parameter gradient is the Jacobian
-transpose applied to the representation gradient, so it vanishes with it. We prove the statements
-for the representation itself.
+A deeper network computes `φ = φ_ψ(x)` from parameters `ψ`. By the chain rule its parameter
+gradient is the Jacobian transpose applied to the representation gradient, so it vanishes with it.
+We prove the statements for the representation itself.
 
 ## Main declarations
 
@@ -95,9 +103,8 @@ theorem hasDerivAt_reprReturn (A : Y → ℝ) (W : Y → Fin d → ℝ) (φ v : 
   simp only [logitsOf_line]
   exact h
 
-/-- **A reward the model already earns everywhere moves no representation.** If the advantage is
-the same constant at every output, the expected reward has derivative `0` along every direction
-of the representation. -/
+/-- **A constant reward moves no representation.** If the reward takes the same value at every
+output, the expected reward has derivative `0` along every direction of the representation. -/
 theorem reprReturn_deriv_eq_zero {A : Y → ℝ} {c : ℝ} (hA : ∀ y, A y = c) (W : Y → Fin d → ℝ)
     (φ v : Fin d → ℝ) :
     HasDerivAt (fun s : ℝ => softmaxReturn A (logitsOf W (φ + s • v))) 0 0 := by

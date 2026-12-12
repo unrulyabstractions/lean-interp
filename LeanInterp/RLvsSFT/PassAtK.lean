@@ -6,15 +6,19 @@ import LeanInterp.RLvsSFT.Limit
 
 A verifier marks a finite set `C` of outputs as correct. **Pass@k** of a law `π` is the probability
 that `k` independent samples from `π` contain at least one correct output. We define it as that
-probability under the product law, and prove the closed form `1 − (1 − π(C))^k`.
+probability under the product law, and prove the closed form `1 − (1 − π(C))^k`. Here
+`π(C) = ∑_{y ∈ C} π(y)` is the probability of a correct output, `successMass π C` in code. We write
+`q ≪ π₀` (`AbsCont q π₀`) when `q(y) = 0` wherever `π₀(y) = 0`.
 
 As `k → ∞`, pass@k tends to the **coverage** of `π`: `1` if `π` gives some correct output positive
 probability, and `0` otherwise. Coverage depends only on the support. So:
 
 * every law `q ≪ π₀` has pass@k at most the coverage of `π₀`, for every `k`;
-* the KL-regularized RL optimum at any `β > 0` has exactly the coverage of `π₀`, so RL leaves
-  "pass@∞" unchanged; its limit as `β → 0⁺` can only lower it;
-* with the correctness indicator as the reward, the RL optimum raises pass@k for every `k`.
+* the KL-regularized RL optimum at any `β > 0` has exactly the coverage of `π₀`
+  (`coverage_gibbsPolicy`); its limit as the KL penalty vanishes is absolutely continuous with
+  respect to `π₀` (`argmaxCond_absCont`), so the first item bounds its pass@k by the coverage
+  of `π₀`;
+* with the correctness indicator as the reward, the RL optimum does not lower pass@k at any `k`.
 
 The last item has a sharp limit. `RLvsSFT.PassAtKExample` shows that with one policy shared by two
 prompts, RL raises pass@1 and lowers pass@6.
@@ -23,12 +27,12 @@ prompts, RL raises pass@1 and lowers pass@6.
 
 * `passAtK`, `passAtK_eq`: the definition as a product-law probability and its closed form.
 * `coverage`, `tendsto_passAtK`: pass@k tends to coverage.
-* `passAtK_le_coverage_of_absCont`, `rl_passAtK_le_coverage`: no law below the base, and no RL
+* `passAtK_le_coverage_of_absCont`, `rl_passAtK_le_coverage`: no law `q ≪ π₀`, and no RL
   optimum, beats the base coverage at any `k`.
 * `coverage_gibbsPolicy`: RL keeps the base coverage at every `β > 0`.
-* `passAtK_le_mul`: pass@k is at most `k` times pass@1. With `rl_successMass_le` this bounds RL's
-  pass@k at every finite `k`.
-* `rl_correctReward_passAtK_mono`: the tilt by the correctness indicator raises pass@k.
+* `passAtK_le_mul`: pass@k is at most `k` times pass@1. Combined with `rl_successMass_le`, which
+  bounds how much RL can raise pass@1, this bounds RL's pass@k at every finite `k`.
+* `rl_correctReward_passAtK_mono`: the tilt by the correctness indicator does not lower pass@k.
 -/
 
 namespace LeanInterp.RLvsSFT
@@ -108,7 +112,8 @@ theorem passAtK_le_passAtK {p q : Y → ℝ} (hp : IsProbabilityVector p) (hq : 
   linarith [pow_le_pow_left₀ (by linarith : 0 ≤ 1 - successMass q C)
     (by linarith : 1 - successMass q C ≤ 1 - successMass p C) k]
 
-/-- **Pass@k is at most `k` times pass@1** (the union bound, here Bernoulli's inequality). -/
+/-- **Pass@k is at most `k` times pass@1.** The proof uses Bernoulli's inequality
+`(1 − x)^k ≥ 1 − k x`. -/
 theorem passAtK_le_mul {p : Y → ℝ} (hp : IsProbabilityVector p) (C : Finset Y) (k : ℕ) :
     passAtK p C k ≤ k * successMass p C := by
   rw [passAtK_eq hp]
@@ -149,9 +154,9 @@ theorem tendsto_passAtK {p : Y → ℝ} (hp : IsProbabilityVector p) (C : Finset
       linarith [(successMass_mem hp C).1]
     simp [hzero]
 
-/-- **Below the base, pass@k never beats the base coverage.** If `q ≪ π₀`, then for every `k`,
-pass@k of `q` is at most the coverage of `π₀`. A law that puts no mass where the base puts none
-cannot solve a prompt whose correct answers the base never produces. -/
+/-- **A law that only uses the base's outputs cannot beat the base's coverage.** If `q ≪ π₀`,
+then for every `k`, pass@k of `q` is at most the coverage of `π₀`. A law that puts no mass where
+the base puts none cannot solve a prompt whose correct answers the base never produces. -/
 theorem passAtK_le_coverage_of_absCont {ref q : Y → ℝ} (hq : IsProbabilityVector q)
     (hqr : AbsCont q ref) (C : Finset Y) (k : ℕ) : passAtK q C k ≤ coverage ref C := by
   unfold coverage
@@ -175,9 +180,9 @@ theorem coverage_gibbsPolicy {ref : Y → ℝ} (href : IsProbabilityVector ref) 
   simp only [coverage, ne_eq, gibbsPolicy_eq_zero_iff href r β]
 
 open scoped Classical in
-/-- **With the correctness reward, RL raises pass@k for every `k`.** Tilting the base by the
-indicator of `C` at any strength `t ≥ 0` does not lower the probability of `C`, so it does not
-lower pass@k. -/
+/-- **With the correctness reward, RL does not lower pass@k at any `k`.** The tilt at strength `t`
+is the Gibbs policy at KL weight `β = 1 / t`. Tilting the base by the indicator of `C` at any
+strength `t ≥ 0` does not lower the probability of `C`, so it does not lower pass@k. -/
 theorem rl_correctReward_passAtK_mono {ref : Y → ℝ} (href : IsProbabilityVector ref)
     (C : Finset Y) {t : ℝ} (ht : 0 ≤ t) (k : ℕ) :
     passAtK ref C k ≤ passAtK (tilt ref (fun y => if y ∈ C then 1 else 0) t) C k := by
@@ -189,7 +194,8 @@ theorem rl_correctReward_passAtK_mono {ref : Y → ℝ} (href : IsProbabilityVec
 
 /-- **Sanity check: a base law with coverage `1` and pass@k strictly below `1`.** The base law
 `(1/2, 1/2, 0)` with correct set `{1}` has coverage `1`, pass@1 `1/2` and pass@2 `3/4`. With
-correct set `{2}`, its coverage is `0`, so no RL optimum ever solves it. -/
+correct set `{2}`, its coverage is `0`, so no RL optimum ever solves it: pass@k is never negative,
+so the bound `≤ 0` means pass@k is `0`. -/
 theorem passAtK_sanity :
     coverage halfHalfZero {1} = 1 ∧ passAtK halfHalfZero {1} 1 = 1 / 2 ∧
     passAtK halfHalfZero {1} 2 = 3 / 4 ∧
