@@ -27,10 +27,12 @@ contains every non-removable neuron (`essential_subset_of_perfect`).
 A neuron is **sign coherent** for `g` when its contribution vector lies in the closed orthant of
 `g` (`InClosedOrthant`, in `Coherence.lean`). For one-hidden-layer networks, sign coherence of every
 neuron gives upward closure (`OneLayerNet.perfect_mono`), so the three criteria apply
-(`OneLayerNet.upwardClosed_of_coherent`). Without upward closure they fail. `cancelNet` has four
-neurons, and two of them (`±10 relu(x₀)`) cancel. It has no removable neuron, yet the proper mask
-`{0, 1}` is perfect. Its essential set is the full mask. The full mask is not minimal perfect
-(`cancelNet_criteria_fail`).
+(`OneLayerNet.upwardClosed_of_coherent`). Without upward closure criteria (a) and (c) fail.
+`cancelNet` has four neurons, and two of them (`±10 relu(x₀)`) cancel. It has no removable
+neuron, yet the proper mask `{0, 1}` is perfect. Its essential set is the full mask. The full
+mask is not minimal perfect (`cancelNet_criteria_fail`). Criterion (b) fails there too, since
+`{0, 1}` is the only perfect proper mask; we checked this by listing all sixteen masks, not in
+Lean.
 
 ## Main declarations
 
@@ -218,7 +220,7 @@ theorem cohDupNet_upwardClosed :
   ⟨cohDupNet.upwardClosed_of_coherent cohDupNet_hypotheses.1, cohDupNet_hypotheses.2.1,
     cohDupNet_hypotheses.2.2.1⟩
 
-/-- **Without upward closure the criteria fail.** `cancelNet` has four neurons, two of which
+/-- **Without upward closure criteria (a) and (c) fail.** `cancelNet` has four neurons, two of which
 (`±10 relu(x₀)`) cancel. No neuron is removable, yet the
 proper mask `{0, 1}` is perfect, against criterion (a). The essential set is the full mask, which
 is not minimal perfect, against criterion (c). -/

@@ -327,10 +327,12 @@ Its minimal perfect mask is unique exactly when its essential neurons form a per
 \lean{BooleanCircuits.OneLayerNet.uniqueMinimalPerfect_iff_essential}
 \end{corollary}
 
-Without upward closure the criteria fail.
+Without upward closure, criteria (a) and (c) fail.
 In \leanname{cancelNet} no neuron is removable, yet $\{0,1\}$ is perfect.
 Its essential set is the full mask, which is not minimal perfect.
 \lean{BooleanCircuits.cancelNet_criteria_fail}
+Criterion (b) fails there too, since $\{0,1\}$ is the only perfect proper mask.
+We checked this by listing all sixteen masks, not in Lean.
 
 \section{Two hidden layers}\label{sec:bc-two}
 \leanfiles{LeanInterp/BooleanCircuits/TwoLayer.lean, ToyStudy.lean}
