@@ -105,6 +105,7 @@ import LeanInterp.Bridges.NonLinearGeiger
 import LeanInterp.Bridges.PersuasionBehaviorDynamics
 import LeanInterp.Bridges.PersuasionSwarmCollusion
 import LeanInterp.Bridges.PersonaGeometryBehavior
+import LeanInterp.Bridges.WhichCircuitBoolean
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -315,4 +316,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   `ever_reaches_le` when the prior is below the threshold, and is attained.
 * `PersuasionSwarmCollusion`: a corruptor as a Bayesian persuader. A Bayesian worker's cheat
   probability is at most `min(1, μ₀(E)/θ)`; the tilt model of the swarm draft exceeds it.
+* `WhichCircuitBoolean`: the two formalizations of the "Which Circuit is it?" toy study use the
+  same networks and masks. Masking commutes with the translation, the output bits agree on every
+  input, and a Boolean perfect mask is one with observational score `1` on the canonical inputs
+  when the full network computes the gate. Off the corners the two differ.
 -/

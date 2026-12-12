@@ -9,6 +9,7 @@ import LeanInterp.BooleanCircuits.TwoLayer
 import LeanInterp.BooleanCircuits.ToyStudy
 import LeanInterp.BooleanCircuits.HeavisideXor
 import LeanInterp.BooleanCircuits.UpwardClosed
+import LeanInterp.BooleanCircuits.Gates
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -31,4 +32,6 @@ follows the toy study behind the LessWrong sequence "Which Circuit is it?". See
 * `ToyStudy`: the toy study's 48 node patterns.
 * `HeavisideXor`: every Heaviside XOR network of width two.
 * `UpwardClosed`: identifiability from removable neurons when perfectness is upward closed.
+* `Gates`: the sixteen gates, their least widths, identifiability, and the input and output
+  symmetries.
 -/

@@ -61,6 +61,11 @@ All names below are in the namespace `BooleanCircuits`.
 | 7. Reported perfect `#34, #43, #44, #47` have allowed shapes `(2,3), (3,1), (3,2), (3,2)` | `toy_reported_masks`, `toy_reported_allowed` | `ToyStudy.lean` | proved by `decide` |
 | 7. Ruled-out patterns never perfect | `toy_not_perfect_of_shape_one_one` | `ToyStudy.lean` | proved for every `2 → 3 → 3 → 1` net and monotone `σ` |
 | 8. Heaviside `2 → 2 → 1` XOR nets, exactly | `OneLayerNet.heaviside_xor_completable_iff`, `xor_decomposition_iff` | `HeavisideXor.lean` | proved: a hidden layer completes to XOR iff its two hidden gates isolate two distinct corners on one diagonal; `xorStepNet_isolates_corners` |
+| 9. All sixteen gates: least width (ReLU, Heaviside) and identifiability at that width | `gateWidth`, `widthBound_gateOf`, `gate_table`, `gate_table_hypotheses` | `Gates.lean` | proved: width `0` for the constants, `2` for XOR and XNOR, `1` otherwise; every perfect network of that width is node identifiable, for every monotone `σ` |
+| 9. Swapping or negating inputs is an exact symmetry (mask by mask) | `perfect_swapInputs_iff`, `perfect_flipInput_iff`, `nodeIdentifiable_swapInputs_iff`, `nodeIdentifiable_flipInput_iff`, `perfectWidths_comp_swapBits`, `perfectWidths_comp_flipBit`, `gateOf_symmetries` | `Gates.lean` | proved for every activation |
+| 9. Negating the output keeps the computable widths, after a bias shift | `OneLayerNet.exists_perfect_compl`, `perfectWidths_compl`, `widthBound_compl`, `zeroLogitNet_compl` | `Gates.lean` | proved for every activation |
+| 9. Plain output negation needs the open orthant | `perfect_and_perfect_negOut_iff`, `zeroLogitNet_negOut` | `Gates.lean` | proved: a mask and its negation are perfect for `g` and `¬g` iff no masked logit is `0`; fails for `zeroLogitNet` |
+| 9. Width zero | `perfect_falseGate_width_zero_iff`, `perfect_trueGate_width_zero_iff`, `nodeIdentifiable_width_zero_iff`, `width_zero_negOut_asymmetry` | `Gates.lean` | proved: constant `0` iff `c ≤ 0`, constant `1` iff `c > 0`; node identifiability at width `0` is just perfection (one mask) |
 
 ## Findings
 
@@ -104,7 +109,10 @@ All names below are in the namespace `BooleanCircuits`.
 * The sibling folder `LeanInterp/WhichCircuit/` formalizes the sequence's faithfulness scores. Its
   `OneHiddenNet`, `EdgeMask` and `OneHiddenNet.mask` follow the same toy-study semantics as our
   `OneLayerNet`, `EdgeMask` and `OneLayerNet.restrict` (zeroed weights, kept biases, threshold
-  `0`). No bridge theorem connects them yet.
+  `0`). `Bridges/WhichCircuitBoolean.lean` connects them: masking commutes with the translation,
+  the output bits agree on every input, and a perfect edge mask for the gate of the full network is
+  one with observational score `1` on the canonical inputs. Off the corners, and for edge masks
+  that the sequence calls invalid, the two differ (see `Bridges/STATUS.md`).
 
 ## Open
 

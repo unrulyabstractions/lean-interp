@@ -105,3 +105,12 @@ All names below are in the namespace `WhichCircuit`.
   for one finite input set and one intervention value; the code averages them.
 * Logit-similarity and "best" similarity variants of the scores; only bit scores are formalized.
 * Parameter-space decomposition (the replication's VPD follow-up).
+
+## Shared code and bridges
+
+* The sibling folder `LeanInterp/BooleanCircuits/` proves exact identifiability results on the
+  same networks read on the four corners. `Bridges/WhichCircuitBoolean.lean` connects them:
+  `OneHiddenNet.mask` commutes with the translation to `OneLayerNet.restrict`, the output bits agree
+  on every input, and observational score `1` on the canonical inputs is Boolean perfection for
+  the gate of the full network. Transported corollaries: a subcircuit with score `1` keeps at least
+  `w*(g)` output edges, and in a two-neuron XOR network only the full edge mask scores `1`.

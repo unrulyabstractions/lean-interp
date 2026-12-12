@@ -992,3 +992,21 @@ activations. File `PersonaGeometryBehavior.lean`.
 | Coherence share, coherent and misaligned indicators as one-axis characterizations; `C` is a default behavior; `M` is a ratio of two default behaviors | `coherenceAxis`, `coherentAxis`, `misalignedAxis`, `coherence_eq_defaultBehavior`, `misalignmentRate_eq_rateUnder` | `PersonaGeometryBehavior.lean` | proved |
 | `J_q |M_q − M_p| ≤ TV(q, p) ≤ √(KL(q ‖ p)/2)`, with `J_q` the share of coherent answers under `q`, from `BehaviorCategory.axisShift_le_tv_le_sqrt_kl`; `|C_q − C_p| ≤ TV(q, p)` | `rate_shift_le`, `coherence_shift_le` | `PersonaGeometryBehavior.lean` | proved |
 | Cast variance of axial positions is Homogenization's `E[∂²]` under the uniform law on the cast; for an affine shift it scales by `(1 − ζ)²` | `castVar_eq_meanSqDevianceOf`, `axial_meanSqDeviance_of_affine`, `axial_rootFall_of_affine` | `PersonaGeometryBehavior.lean` | proved |
+
+## Which Circuit is it? and Boolean circuits
+
+`WhichCircuit` is the formalization of the LessWrong sequence *Which Circuit is it?* and its toy
+study. `BooleanCircuits` is the identifiability study of the same toy networks on two bits. File
+`WhichCircuitBoolean.lean`, namespace `Bridges.WhichCircuitBoolean`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| The ReLUs, read-outs and bit values are the same functions | `relu_eq`, `outBit_eq`, `bitVal_eq` | `WhichCircuitBoolean.lean` | proved (definitional) |
+| Networks, inputs and edge masks translate both ways | `toNet`, `ofNet`, `toPoint`, `toEdgeMask`, `ofEdgeMask`, `ofNet_toNet`, `toNet_ofNet`, `ofEdgeMask_toEdgeMask`, `toEdgeMask_ofEdgeMask`, `canonicalInput_eq_toPoint` | `WhichCircuitBoolean.lean` | defined; mutually inverse proved |
+| Masking commutes with the translation; logits and output bits agree on every input | `logit_zeroOutside`, `mask_toNet`, `logit_mask_toNet`, `outBit_mask_toNet`, `logit_mask_ofNodes` | `WhichCircuitBoolean.lean` | proved |
+| Observational score `1` on the canonical inputs iff Boolean perfect for the full network's gate | `observationalScore_eq_one_iff`, `edgePerfect_iff_observationalScore_eq_one`, `perfect_iff_observationalScore_eq_one`, `computesOnCorners_iff` | `WhichCircuitBoolean.lean` | proved; the gate version assumes the full network computes `g` |
+| Node identifiability iff exactly one node mask scores `1` | `nodeIdentifiable_iff_existsUnique_score_one` | `WhichCircuitBoolean.lean` | proved, same assumption |
+| Transported: a subcircuit with score `1` keeps at least `w*(g)` output edges; all of them at width `w*(g)`; only the full edge mask in a two-neuron XOR net | `card_le_of_score_eq_one`, `outEdge_of_score_eq_one`, `edges_eq_full_of_score_eq_one`, `xorReluNet_hypotheses` | `WhichCircuitBoolean.lean` | proved for a monotone activation; hypotheses hold in `xorReluNet_hypotheses` |
+| Transported the other way: the sequence's all-edges variant is a Boolean perfect edge mask, the cut variant is not | `xorNet_edgeVariants` | `WhichCircuitBoolean.lean` | proved from the scores `1` and `3/4` |
+| Difference: Boolean perfection only sees the corners; score `0` on a one-point domain off them | `offCornerNet`, `offCorner_counterexample` | `WhichCircuitBoolean.lean` | counterexample |
+| Difference: the Boolean minimal perfect `biasMask` is a valid sequence edge mask for no node set | `biasMask_not_valid` | `WhichCircuitBoolean.lean` | counterexample |
