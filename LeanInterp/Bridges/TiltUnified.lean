@@ -4,21 +4,29 @@ import LeanInterp.Bridges.RLvsSFTTiltTransport
 /-!
 # One tilt across the library: the corruptor is a Gibbs policy
 
-Many folders of the library reweight a law `P` by the exponential of a reward `r`:
+**Glossary.**
 
-  `P_t(y) = P(y) exp(t r(y)) / Z`.
+* A **law** is a probability vector on a finite set of responses.
+* KL-regularized RLHF scores a law `q` by `E_q[r] - λ KL(q ‖ P)`. Here `r` is a reward, `P` is a
+  base law and the **KL weight** `λ` is the price paid per unit of KL divergence from `P`.
+* The **Gibbs policy** `RLForLLM.gibbsPolicy P r λ` is the law `P(y) exp(r(y) / λ) / Z`. For
+  `λ > 0` it is the unique maximizer of that score.
+* The **tilt** of `P` by `r` at **strength** `t` is `P(y) exp(t r(y)) / Z`. It is the Gibbs policy
+  at KL weight `λ = 1 / t`. Lean defines it that way (`Bridges.tilt P r t = gibbsPolicy P r t⁻¹`).
+  Lean reads `1 / 0` as `0`, so both give the base law `P` at strength `0`.
+* In the swarm collusion draft a **worker** answers a task. A **corruptor** pushes it toward
+  cheating, and an **admonisher** pushes it away. The **cheat mass** of a law is its probability of
+  a cheating response. In this file `β` is always the strength of a corruptor, a tilt strength.
+* `σ(x) = 1 / (1 + e^{-x})` is the logistic function and `logit c = log(c / (1 - c))` is its
+  inverse on `(0, 1)`.
 
-We call this the **tilt** of `P` by `r` at **strength** `t`. The same law is the optimum of
-KL-regularized RLHF, `RLForLLM.gibbsPolicy P r β`, at the **KL weight** `β = 1 / t`. In Lean the
-tilt is defined that way (`Bridges.tilt P r t = gibbsPolicy P r t⁻¹`), so the two names agree by
-definition. Lean reads `1 / 0` as `0`, and both conventions give the base law `P` at strength `0`.
-
-This file identifies the corruptor of the swarm collusion draft (`SwarmCollusion/Tilt.lean`) with
-the Gibbs policy, in two ways. On whole responses, the corrupted worker plays the RLHF optimum for
-the reward `1[cheat]` at KL weight `1/β`. On the two-point space `{honest, cheat}`, the cheat
-probability is the Gibbs policy of the two-point base law. The second identification is a case of
-a general fact: a tilt commutes with coarse-graining when the reward depends only on the coarse
-label (`gibbsPolicy_pushforward`).
+This file identifies the corruptor of `SwarmCollusion/Tilt.lean` with the Gibbs policy, in two
+ways. On whole responses, the corrupted worker plays the RLHF optimum for the reward `1[cheat]` at
+KL weight `1/β`. The corruptor buys cheating with KL divergence at the price `1/β`. On the two
+labels `{honest, cheat}`, the cheat probability is the Gibbs policy of the two-point base law. The
+second identification is a case of a general fact. **Coarse-graining** keeps only a label of each
+response, such as cheat or honest. A tilt commutes with coarse-graining when the reward depends
+only on the label (`gibbsPolicy_pushforward`).
 
 ## Conventions and where they diverge
 
@@ -26,8 +34,9 @@ label (`gibbsPolicy_pushforward`).
   (`corruptor_eq_gibbsPolicy`). This holds for every real `β`.
 * **Negative strength.** An admonisher is a tilt of strength `-β_a`. It is the Gibbs policy of the
   honesty reward `1[¬cheat]` at the positive KL weight `β_a⁻¹` (`admonisher_eq_gibbsPolicy`). The
-  Gibbs policy at a negative KL weight is not an RLHF optimum: the objective then rewards distance
-  from the base (`gibbsPolicy_negWeight_not_max`).
+  Gibbs policy at a negative KL weight need not be an RLHF optimum: the objective then rewards
+  distance from the base (`gibbsPolicy_negWeight_not_max`). So `RLForLLM.gibbs_variational_principle` needs
+  a positive KL weight, and a negative strength is read through `admonisher_eq_gibbsPolicy`.
 * **Zero weight.** At KL weight `0` the Gibbs policy is the base. An infinitely strong corruptor is
   the limit `β → ∞`, which drives the cheat probability to `1`
   (`corruptor_limit_ne_weight_zero`).
@@ -137,13 +146,6 @@ theorem gibbsPolicy_uniform_true (u : Bool → ℝ) (β : ℝ) :
   rw [uniformVector_bool, gibbsPolicy_binaryLaw_true (by norm_num) (by norm_num), logit]
   norm_num
 
-/-- A Gibbs policy on two points puts on `false` one minus its mass on `true`, for a base law. -/
-theorem gibbsPolicy_bool_false {P : Bool → ℝ} (hP : IsProbabilityVector P) (u : Bool → ℝ)
-    (β : ℝ) : gibbsPolicy P u β false = 1 - gibbsPolicy P u β true := by
-  have h := (RLvsSFT.gibbsPolicy_isProbabilityVector_of_prob hP u β).2
-  rw [Fintype.sum_bool] at h
-  linarith
-
 /-- **A law on two points is the two-point law of its mass on `true`.** -/
 theorem eq_binaryLaw {q : Bool → ℝ} (hq : IsProbabilityVector q) : q = binaryLaw (q true) := by
   have h := hq.2
@@ -166,7 +168,7 @@ def cheatLabel (y : Y) : Bool :=
 
 omit [Fintype Y] in
 /-- The cheat reward of `SwarmCollusion/Tilt.lean` is the two-point reward `boolReward 1` of the
-cheat label. -/
+cheat label. `cheatReward`, `honestReward` and `boolReward 1` are all rewards `1[event]`. -/
 theorem cheatReward_eq_boolReward :
     cheatReward cheat = fun y => boolReward 1 (cheatLabel cheat y) :=
   funext fun y => by by_cases h : cheat y <;> simp [cheatReward, boolReward, cheatLabel, h]
@@ -244,11 +246,7 @@ theorem admonisher_eq_gibbsPolicy {P : Y → ℝ} (hP : IsProbabilityVector P) (
 
 end Corruptor
 
-/-! ### A negative KL weight is not an RLHF optimum -/
-
-/-- The point mass on `true`. -/
-theorem binaryLaw_one_isProbabilityVector : IsProbabilityVector (binaryLaw 1) :=
-  binaryLaw_isProbabilityVector zero_le_one le_rfl
+/-! ### At a negative KL weight the Gibbs policy need not be optimal -/
 
 /-- On two points the KL divergence from the uniform law is at most `log 2`. -/
 theorem klDiv_binary_uniform_le {q : Bool → ℝ} (hq : IsProbabilityVector q) :
@@ -267,8 +265,7 @@ theorem klDiv_binary_uniform_le {q : Bool → ℝ} (hq : IsProbabilityVector q) 
 uniform law on two points, the reward `1[true]` and KL weight `-1`. The objective
 `E_q[r] + KL(q ‖ uniform)` then rewards distance from the base. The point mass on `true` scores
 `1 + log 2`. The Gibbs policy scores less: its mass on `true` is below `1` and its KL term is at
-most `log 2`. So `RLForLLM.gibbs_variational_principle` needs `β > 0`, and the tilt by a negative
-strength must be read through `admonisher_eq_gibbsPolicy`. -/
+most `log 2`. -/
 theorem gibbsPolicy_negWeight_not_max :
     klRegularizedObjective (binaryLaw (1 / 2)) (boolReward 1) (-1)
         (gibbsPolicy (binaryLaw (1 / 2)) (boolReward 1) (-1)) <
@@ -293,10 +290,10 @@ theorem gibbsPolicy_negWeight_not_max :
 
 /-! ### Zero weight: the strong-corruptor limit -/
 
-/-- **Counterexample: an infinitely strong corruptor is not the KL weight `0`.** For the worker
-that cheats with probability `1/4`, the corrupted cheat probability tends to `1` as the strength
-`β → ∞`, that is, as the KL weight `β⁻¹ → 0⁺`. At KL weight `0` itself Lean's convention gives the
-base, which cheats with probability `1/4`. -/
+/-- **Counterexample: the strong-corruptor limit differs from the value at KL weight `0`.** For the
+worker that cheats with probability `1/4`, the corrupted cheat probability tends to `1` as the
+strength `β → ∞`, that is, as the KL weight `β⁻¹ → 0⁺`. At KL weight `0` itself Lean's convention
+gives the base, which cheats with probability `1/4`. -/
 theorem corruptor_limit_ne_weight_zero :
     Tendsto (fun β => cheatMass (fun i : Fin 2 => i = 1)
         (tilt quarterCheater (cheatReward fun i : Fin 2 => i = 1) β)) atTop (𝓝 1) ∧

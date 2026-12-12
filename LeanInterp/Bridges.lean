@@ -364,8 +364,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `TiltUnified`, `TiltUnifiedGames`, `TiltUnifiedCorruptor`, `TiltUnifiedEquilibria`: one tilt
   across the library. The corruptor of the swarm collusion draft, the logit response and
   symmetric logit equilibria of the threshold game, the mean-field map, the Gibbs law of the
-  potential game and the next-token laws of the RLHF optimum are Gibbs policies, the last three
-  through a self-consistent or a soft-value reward. Each inherits the Gibbs variational principle;
+  potential game and the next-token laws of the RLHF optimum are Gibbs policies. The equilibria
+  and the mean field use a self-consistent reward, and the next-token laws a soft-value reward. Each inherits the Gibbs variational principle;
   the corruptor also inherits the KL budget, and a coarse-graining argument sharpens it to `β / 4`.
   Negative and zero KL weights are where the conventions part.
 -/

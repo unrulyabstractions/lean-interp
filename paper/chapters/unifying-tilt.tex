@@ -34,7 +34,8 @@ Lean reads $x/0$ as $0$, so the Gibbs policy at KL weight $0$ is the base $P$.
 The tilt at strength $0$ is $P$ as well.
 The limit of infinite strength is a different law: it conditions $P$ on the outputs of highest reward.
 A negative strength $-s$ by $r$ is the strength $s$ by $-r$.
-A negative KL weight makes the objective reward distance from $P$, and the Gibbs policy is then no optimum.
+A negative KL weight makes the objective reward distance from $P$.
+The Gibbs policy then need not be the optimum.
 
 \begin{counterexample}[Infinite strength is not the KL weight zero]
 A worker that cheats with probability $1/4$ cheats with probability tending to $1$ as the strength of a corruptor grows.
@@ -42,7 +43,7 @@ The Gibbs policy at KL weight $0$ keeps the probability $1/4$.
 \lean{Bridges.TiltUnified.corruptor_limit_ne_weight_zero}
 \end{counterexample}
 
-\begin{counterexample}[A negative KL weight gives no optimum]
+\begin{counterexample}[At a negative KL weight the Gibbs policy is not the optimum]
 Take the uniform law on two points, the reward $\ind{\mathrm{true}}$ and KL weight $-1$.
 The point mass on $\mathrm{true}$ scores $1+\ln 2$.
 The Gibbs policy scores less, because its mass on $\mathrm{true}$ is below $1$ and its divergence from uniform is at most $\ln 2$.
@@ -215,7 +216,7 @@ For $\eta>0$ and $\beta>0$:
 \item The logit response is the unique maximizer of expected gain plus $\eta^{-1}\Shannon(q)$. A symmetric logit equilibrium is this best response to itself.
 \item A self-consistent tilt of a full-support base is the unique maximizer of the KL-regularized objective that its own state sets. A mean-field state is the KL-regularized best response to the swarm it creates.
 \item The Gibbs law of the potential game is the unique maximizer of $\E_q[\Phi]+\eta^{-1}\Shannon(q)$.
-\item Each next-token law of the RLHF optimum is the unique maximizer of $\E_{a\sim q}[V_{t+1}(xa)]-\beta\,\KL{q}{\pi_{\mathrm{ref},t}(\cdot\given x)}$.
+\item Let the reference kernels be positive probability vectors. Each next-token law of the RLHF optimum is the unique maximizer of $\E_{a\sim q}[V_{t+1}(xa)]-\beta\,\KL{q}{\pi_{\mathrm{ref},t}(\cdot\given x)}$.
 \end{enumerate}
 \lean{Bridges.TiltUnified.gibbsPolicy_uniform_isUniqueMaximizer}
 \lean{Bridges.TiltUnified.logitResponse_isUniqueMaximizer}

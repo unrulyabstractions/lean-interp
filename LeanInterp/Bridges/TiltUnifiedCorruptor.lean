@@ -8,13 +8,17 @@ import LeanInterp.SwarmCollusion.MeanFieldExplanations
 `Bridges/TiltUnified.lean` identifies a corruptor of strength `β` with the Gibbs policy of the
 worker's law `P` for the reward `1[cheat]` at KL weight `β⁻¹`. This file carries results of RLHF
 and of the KL chain across that identification. None of them needs `P` to have full support.
+We write `c` for the base cheat mass, the probability that `P` cheats, and `c_β` for the cheat mass
+after the corruptor. `RLvsSFT.rlObjective` is the RLHF score `E_q[r] - λ KL(q ‖ P)` with the true
+KL divergence: it is `-∞` (Lean's `⊥`) when `q` puts mass where `P` has none.
 
 * **A variational characterization** (`corruptor_isUniqueMaximizer`). The corrupted worker's law is
   the unique law `q` that maximizes `E_q[1[cheat]] - β⁻¹ KL(q ‖ P)`. Equivalently it maximizes
   `β Pr_q[cheat] - KL(q ‖ P)`: the corruptor buys cheating with KL divergence at the price `1/β`.
   On two points, the corrupted cheat probability is the unique `κ ∈ [0, 1]` that maximizes
-  `κ - β⁻¹ kl(κ ‖ c)` (`corruptor_cheatProb_isUniqueMaximizer`). An admonisher is the same with the
-  honesty reward (`admonisher_isUniqueMaximizer`).
+  `κ - β⁻¹ kl(κ ‖ c)` (`corruptor_cheatProb_isUniqueMaximizer`). Here `kl(κ ‖ c)` is the KL
+  divergence of `(1 - κ, κ)` from `(1 - c, c)`. An admonisher is the same with the honesty reward
+  (`admonisher_isUniqueMaximizer`).
 * **A KL budget** (`corruptor_klDiv_le`, `corruptor_behaviorShift_le`). A corruptor of strength
   `β ≥ 0` moves the worker by at most `β` in KL divergence. By Pinsker's inequality it moves the
   mean of every behavior with values in `[0, 1]` by at most `√(β / 2)`. The behavior need not be
@@ -23,9 +27,11 @@ and of the KL chain across that identification. None of them needs `P` to have f
   the law of a response given its cheat label. So every behavior in `[0, 1]` moves by at most the
   change in the cheat probability, which is at most `β / 4` (`corruptor_cheatShift_le`). For
   `β ≤ 8` this beats the Pinsker bound (`quarter_le_sqrt_half`).
-* **The strength needed to beat a Bayesian worker** (`strength_to_beat_bayesian_ceiling`). The
-  corrupted worker beats every message policy against a Bayesian worker with prior `μ₀` and
-  threshold `θ` (`Bridges/PersuasionSwarmCollusion.lean`) only if `β > 4 (min(1, μ₀(E)/θ) - c)`.
+* **The strength needed to beat a Bayesian worker** (`strength_to_beat_bayesian_ceiling`). In
+  `Bridges/PersuasionSwarmCollusion.lean` a persuader sends messages to a Bayesian worker with
+  prior `μ₀`. That worker cheats when its posterior belief in an event `E` reaches a threshold `θ`.
+  No message policy makes it cheat with probability above the **ceiling** `min(1, μ₀(E)/θ)`. The
+  corrupted worker cheats more often than that ceiling only if `β > 4 (min(1, μ₀(E)/θ) - c)`.
 
 ## Main declarations
 
@@ -132,8 +138,8 @@ theorem corruptor_behaviorShift_le {P : Y → ℝ} (hP : IsProbabilityVector P) 
 
 /-! ### The sharper bound from coarse-graining -/
 
-/-- The mean of `b` under the corrupted law: `(e^β A + B) / Z`, where `A` and `B` are the means of
-`b` over cheating and honest responses under `P`. -/
+/-- The mean of `b` under the corrupted law: `(e^β A + B) / Z`. Here `A` and `B` are the partial
+sums `∑ P(y) b(y)` over cheating and over honest responses, and `Z = c e^β + (1 - c)`. -/
 theorem sum_tilt_mul_eq {P : Y → ℝ} (hP : IsProbabilityVector P) (β : ℝ) (b : Y → ℝ) :
     ∑ y, tilt P (cheatReward cheat) β y * b y =
       (exp β * ∑ y ∈ univ.filter cheat, P y * b y +
@@ -152,8 +158,8 @@ theorem sum_tilt_mul_eq {P : Y → ℝ} (hP : IsProbabilityVector P) (β : ℝ) 
     simp only [cheatReward, (mem_filter.mp hy).2, ite_false, mul_zero, exp_zero, mul_one]
     field_simp
 
-/-- The two shifts as functions of the masses: with `Z = c k + (1 - c)`, the mean moves by
-`(k - 1) / Z · (A (1 - c) - B c)`. -/
+/-- The mean shift, written with the masses: with `k = e^β` and `Z = c k + (1 - c)`, the mean
+moves from `A + B` to `(k A + B) / Z`, a shift of `(k - 1) / Z · (A (1 - c) - B c)`. -/
 theorem meanShift_eq {c k A B : ℝ} (hZ : 0 < c * k + (1 - c)) :
     (k * A + B) / (c * k + (1 - c)) - (A + B) =
       (k - 1) / (c * k + (1 - c)) * (A * (1 - c) - B * c) := by
@@ -166,12 +172,20 @@ theorem cheatShift_eq {c k : ℝ} (hZ : 0 < c * k + (1 - c)) :
   rw [div_mul_eq_mul_div, eq_div_iff hZ.ne', sub_mul, div_mul_cancel₀ _ hZ.ne']
   ring
 
-/-- A mean of a `[0, 1]` score over part of a law is between `0` and the mass of that part. -/
+/-- A partial sum `∑_{y ∈ s} P(y) b(y)` of a `[0, 1]` score lies between `0` and the mass of
+`s`. -/
 theorem sum_filter_mul_mem {P : Y → ℝ} (hP : IsProbabilityVector P) (s : Finset Y) {b : Y → ℝ}
     (hb0 : ∀ y, 0 ≤ b y) (hb1 : ∀ y, b y ≤ 1) :
     0 ≤ ∑ y ∈ s, P y * b y ∧ ∑ y ∈ s, P y * b y ≤ ∑ y ∈ s, P y :=
   ⟨sum_nonneg fun y _ => mul_nonneg (hP.1 y) (hb0 y),
     sum_le_sum fun y _ => mul_le_of_le_one_right (hP.1 y) (hb1 y)⟩
+
+/-- The factor of the mean shift is at most the factor of the cheat shift:
+`|A (1 - c) - B c| ≤ c (1 - c)` when `A ∈ [0, c]` and `B ∈ [0, 1 - c]`. -/
+theorem abs_factor_le {A B c : ℝ} (hA : 0 ≤ A ∧ A ≤ c) (hB : 0 ≤ B ∧ B ≤ 1 - c) :
+    |A * (1 - c) - B * c| ≤ c * (1 - c) := by
+  rw [abs_le]
+  constructor <;> nlinarith [hA.1, hA.2, hB.1, hB.2]
 
 /-- **A corruptor moves every behavior by at most the change in cheating.** The tilt multiplies
 every cheating response by the same factor. So the law of a response given that it cheats does not
@@ -191,15 +205,12 @@ theorem corruptor_behaviorShift_le_cheatShift {P : Y → ℝ} (hP : IsProbabilit
   rw [sum_tilt_mul_eq cheat hP, ← sum_filter_add_sum_filter_not univ cheat (fun y => P y * b y),
     cheatMass_tilt cheat hP, meanShift_eq hZ, cheatShift_eq hZ, abs_mul, abs_mul,
     abs_of_nonneg (mul_nonneg hc.1 (sub_nonneg.2 hc.2))]
-  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-  -- The factor `A (1 - c) - B c` lies in `[-c (1 - c), c (1 - c)]`, as `A ∈ [0, c]` and
-  -- `B ∈ [0, 1 - c]`.
-  rw [abs_le]
-  constructor <;> nlinarith [hA.1, hAc, hB.1, hB.2, hc.1, hc.2]
+  exact mul_le_mul_of_nonneg_left (abs_factor_le ⟨hA.1, hAc⟩ hB) (abs_nonneg _)
 
 /-- **A corruptor of strength `β ≥ 0` raises the cheat probability by at most `β / 4`.** For a
-base rate strictly between `0` and `1` the rise is `σ(ℓ + β) - σ(ℓ)`, and `σ` is
-`1/4`-Lipschitz. At base rate `0` or `1` nothing moves. -/
+base rate strictly between `0` and `1` the rise is `σ(ℓ + β) - σ(ℓ)`, with `ℓ = logit c`. The
+logistic function `σ` never rises faster than slope `1/4`. At base rate `0` or `1` nothing
+moves. -/
 theorem corruptor_cheatShift_le {P : Y → ℝ} (hP : IsProbabilityVector P) {β : ℝ} (hβ : 0 ≤ β) :
     0 ≤ cheatMass cheat (tilt P (cheatReward cheat) β) - cheatMass cheat P ∧
       cheatMass cheat (tilt P (cheatReward cheat) β) - cheatMass cheat P ≤ β / 4 := by
@@ -274,6 +285,41 @@ theorem corruptor_drift_sanity :
     exact exp_one_lt_d9.trans (by norm_num)
   refine ⟨by rw [quarterCheater_tilt, quarterCheater_cheatMass]; norm_num, by linarith, ?_⟩
   exact le_sqrt_of_sq_le (by nlinarith)
+
+/-- **Sanity check that applies the transported results.** For the worker that cheats with
+probability `1/4` and a corruptor of strength `log 3 > 0`: the base law scores strictly below the
+corrupted law on the RLHF objective, so the unique optimum really moves; the KL budget, the
+Pinsker shift for the cheat score and the `β / 4` bound on the cheat shift all apply; and the
+admonisher of the same strength is the Gibbs policy for honesty, the unique optimum of its own
+objective. -/
+theorem corruptor_transport_sanity :
+    rlObjective quarterCheater (cheatReward fun i : Fin 2 => i = 1) (log 3)⁻¹ quarterCheater <
+        rlObjective quarterCheater (cheatReward fun i : Fin 2 => i = 1) (log 3)⁻¹
+          (tilt quarterCheater (cheatReward fun i : Fin 2 => i = 1) (log 3)) ∧
+      klDiv (tilt quarterCheater (cheatReward fun i : Fin 2 => i = 1) (log 3)) quarterCheater ≤
+        log 3 ∧
+      |∑ y, tilt quarterCheater (cheatReward fun i : Fin 2 => i = 1) (log 3) y *
+            cheatReward (fun i : Fin 2 => i = 1) y -
+          ∑ y, quarterCheater y * cheatReward (fun i : Fin 2 => i = 1) y| ≤ √(log 3 / 2) ∧
+      cheatMass (fun i : Fin 2 => i = 1)
+          (tilt quarterCheater (cheatReward fun i : Fin 2 => i = 1) (log 3)) -
+        cheatMass (fun i : Fin 2 => i = 1) quarterCheater ≤ log 3 / 4 ∧
+      (∀ q, IsProbabilityVector q →
+        rlObjective quarterCheater (honestReward fun i : Fin 2 => i = 1) (log 3)⁻¹ q ≤
+          rlObjective quarterCheater (honestReward fun i : Fin 2 => i = 1) (log 3)⁻¹
+            (tilt quarterCheater (cheatReward fun i : Fin 2 => i = 1) (-log 3))) := by
+  have hlog : 0 < log 3 := log_pos (by norm_num)
+  have hP := quarterCheater_isProb
+  obtain ⟨hle, hiff⟩ := corruptor_isUniqueMaximizer (fun i : Fin 2 => i = 1) hP hlog
+  refine ⟨lt_of_le_of_ne (hle _ hP) fun h => ?_, corruptor_klDiv_le _ hP hlog.le,
+    corruptor_behaviorShift_le _ hP hlog.le (fun y => (cheatReward_mem_Icc _ y).1)
+      (fun y => (cheatReward_mem_Icc _ y).2),
+    (corruptor_cheatShift_le _ hP hlog.le).2, (admonisher_isUniqueMaximizer _ hP hlog).1⟩
+  -- Equal scores would force the base to be the corrupted law, whose cheat mass is `1/2`.
+  have heq := (hiff _ hP).1 h
+  have hmass := quarterCheater_tilt
+  rw [← heq, quarterCheater_cheatMass] at hmass
+  norm_num at hmass
 
 /-- **Sanity check for the strength bound.** A Bayesian worker with prior `0.3` on the event and
 threshold `1/2` has ceiling `0.6`. A corruptor of strength `log 3` brings the worker that cheats

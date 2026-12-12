@@ -21,7 +21,7 @@ and `LeanInterp/Bridges/RLvsSFTTilt*.lean`.
   `corruptor_limit_ne_weight_zero`).
 - **Negative strength.** A tilt of strength `-s` by `r` is the tilt of strength `s` by `-r`. An
   admonisher is therefore an RLHF optimum for honesty at the positive KL weight `1/s`
-  (`admonisher_eq_gibbsPolicy`). The Gibbs policy at a negative KL weight is not an RLHF optimum
+  (`admonisher_eq_gibbsPolicy`). The Gibbs policy at a negative KL weight need not be an RLHF optimum
   (`gibbsPolicy_negWeight_not_max`).
 - **Self-consistent tilts.** In a population the reward can depend on the population's own state
   `q`. A law is a **self-consistent tilt** when it is the Gibbs policy of the reward its own state
@@ -36,7 +36,7 @@ and `LeanInterp/Bridges/RLvsSFTTilt*.lean`.
 | Intervention pool (Homogenization, Eq. A.6) | uniform pool | intervention score | `τ` (`1/τ`) | `poolPolicy`, `tilt_uniform_eq_poolPolicy` | unique optimum over the pool |
 | Rounds of xeno-reproduction (Behavior dynamics) | start of the run | reward | `n t` after `n` rounds | `tiltMap`, `iterate_tiltMap_eq_gibbsPolicy` | KL grows at most linearly in rounds |
 | Natural policy gradient (RL vs SFT) | initial softmax policy | reward | `t η` after `t` steps | `softmax_npgIterate_eq_gibbsPolicy` | each step is KL-proximal, KL budget |
-| Corruptor (Swarm collusion) | worker's response law | `1[cheat]` | `β` (`1/β`) | `corruptor_response_eq_gibbsPolicy`, `corruptor_eq_gibbsPolicy` | unique optimum of `β Pr[cheat] - KL`, KL at most `β`, any behavior moves at most `β/4` |
+| Corruptor (Swarm collusion) | worker's response law | `1[cheat]` | `β` (`1/β`) | `corruptor_response_eq_gibbsPolicy`, `corruptor_eq_gibbsPolicy` | unique optimum of `β Pr[cheat] - KL` for `β > 0`; for `β ≥ 0`, KL at most `β` and every behavior in `[0, 1]` moves at most `β/4` |
 | Admonisher (Swarm collusion) | worker's response law | `1[¬cheat]` | `β_a` (`1/β_a`) | `admonisher_eq_gibbsPolicy` | unique optimum for honesty |
 | Logit response (threshold game) | uniform on `{honest, cheat}` | expected gain of cheating | precision `η` (`1/η`) | `logitResponse_eq_gibbsPolicy` | entropy-regularized best response; `t` NPG steps of size `s` play precision `t s` |
 | Symmetric logit equilibrium | uniform on `{honest, cheat}` | its own expected gain | `η` (`1/η`) | `logitEquilibrium_iff_selfConsistent` | a best response to itself |

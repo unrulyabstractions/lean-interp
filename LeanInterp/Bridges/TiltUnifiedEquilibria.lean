@@ -7,7 +7,27 @@ import LeanInterp.SwarmCollusion.MeanFieldExplanations
 `Bridges/TiltUnifiedGames.lean` identifies logit responses, symmetric logit equilibria, mean-field
 states, the Gibbs law of the potential game and the next-token laws of the RLHF optimum with Gibbs
 policies. This file carries the Gibbs variational principle (`RLForLLM.gibbs_variational_principle`)
-across those identifications.
+across those identifications. A **Gibbs policy** of a base law `P` for a reward `r` at KL weight
+`β > 0` is the unique law that maximizes `E_q[r] - β KL(q ‖ P)`.
+
+**The objects.**
+
+* A worker in the threshold game picks honest or cheat. Its peers cheat with probability `p`, so
+  the number `K` of cheating peers is binomial, `K ~ Bin(M, p)`. Cheating gains it `g(K)`. Its
+  **logit response** at **precision** `η` cheats with probability `σ(η E[g(K)])`, with
+  `σ(x) = 1 / (1 + e^{-x})`. A larger precision means less noise.
+* A **symmetric logit equilibrium** is a `p` that equals its own logit response.
+* A **mean-field state** solves `p = σ(h + J p)`. Here `h` is the worker's own bias toward
+  cheating and `J` is the **peer coupling**, the pull of the share of peers who cheat. The
+  **solitary rate** `σ(h)` is the cheat probability with no peers.
+* The **Gibbs law** of the potential game weights each profile of cheaters by `exp(η Φ)`, with `Φ`
+  the exact potential of the game.
+* The **soft value** `V_t(x)` of a prefix `x` of an RLHF response measures the reward still to come
+  after `x`, as in `Bridges/KLChainRLForLLM.lean`.
+* A **self-consistent tilt** is a law `q` that is the Gibbs policy of a reward `R q` that depends
+  on `q` itself.
+
+**The results.**
 
 * **Free energy.** Over the uniform base, the KL-regularized objective is `E_q[r] + β H(q)` up to
   the constant `β log |Y|`, where `H` is Shannon entropy (`klRegularizedObjective_uniform`). So a
@@ -24,7 +44,8 @@ across those identifications.
 * **The Gibbs law of the potential game maximizes free energy**
   (`potentialGibbsLaw_isUniqueMaximizer`): `E_q[Φ] + η⁻¹ H(q)` over laws `q` of profiles.
 * **Peer pressure has a bounded pull** (`meanField_near_solitary`). Every mean-field state lies
-  within `|J| / 4` of the solitary rate `σ(h)`.
+  within `|J| / 4` of the solitary rate `σ(h)`. The bound says nothing in the **bistable** regime
+  `J > 4`, where three mean-field states can coexist.
 * **Tokens.** Each next-token law of the RLHF optimum is the unique maximizer of
   `E_a[V_{t+1}(x a)] - β KL(· ‖ π_ref,t(· | x))` (`gibbsKernel_isUniqueMaximizer`).
 
@@ -112,8 +133,8 @@ theorem logitResponse_isUniqueMaximizer {η : ℝ} (hη : 0 < η) (g : ℕ → �
 /-! ### Equilibria are best responses to themselves -/
 
 /-- **A self-consistent tilt is the optimum of the problem its own state sets.** Let the base `P`
-have full support and `β > 0`. If `q` is the Gibbs policy of the reward `R q`, then `q` is the
-unique maximizer of `E_{q'}[R q] - β KL(q' ‖ P)` over laws `q'`. -/
+have full support and `β > 0`. Let `q` be the Gibbs policy of the reward `R q`. Freeze that reward.
+Then `q` is the unique maximizer of `E_{q'}[R q] - β KL(q' ‖ P)` over laws `q'`. -/
 theorem IsSelfConsistentTilt.isUniqueMaximizer {Y : Type*} [Fintype Y] {P : Y → ℝ}
     (hP : IsProbabilityVector P) (hpos : ∀ y, 0 < P y) {R : (Y → ℝ) → Y → ℝ} {β : ℝ}
     (hβ : 0 < β) {q : Y → ℝ} (hq : IsSelfConsistentTilt P R β q) :
@@ -225,7 +246,7 @@ theorem gibbsKernel_isUniqueMaximizer {α : Type*} [Fintype α] [DecidableEq α]
 
 /-- **Sanity check for the logit best response.** At precision `1` and expected gain `1`, the
 logit response `σ(1)` differs from uniform play, so the entropy-regularized optimum is not the
-maximum-entropy law. Every peer state `p` gives this case for the constant gain `1`. -/
+maximum-entropy law. This holds for every peer state `p`. -/
 theorem logitResponse_sanity (p : ℝ) :
     binaryLaw (logitResponse 1 (fun _ => 1) 1 p) ≠ binaryLaw (1 / 2) := by
   intro h
@@ -247,6 +268,30 @@ theorem logitEquilibrium_sanity :
     rw [expectedGain_eq_sum]
     simp [sum_range_succ]
   rw [logitResponse, hgain, mul_one]
+
+/-- **Sanity check for the free-energy results.** With two workers, gain `g ≡ 1` and precision
+`1`, uniform play has strictly lower free energy than the Gibbs law of the potential game. The two
+laws differ: under uniform play a worker's conditional cheat probability is `1/2`, under the
+Gibbs law it is `σ(1)` (`potentialGibbs_sanity`). -/
+theorem potentialGibbs_freeEnergy_sanity :
+    ∑ S, uniformVector (Finset (Fin 2)) S * gainPotential (fun _ => 1) S.card +
+        1⁻¹ * shannonEntropy (uniformVector (Finset (Fin 2))) <
+      ∑ S, potentialGibbsLaw (n := 2) 1 (fun _ => 1) S * gainPotential (fun _ => 1) S.card +
+        1⁻¹ * shannonEntropy (potentialGibbsLaw (n := 2) 1 (fun _ => 1)) := by
+  obtain ⟨hle, hiff⟩ := potentialGibbsLaw_isUniqueMaximizer (n := 2) one_pos (fun _ => (1 : ℝ))
+  have hu := uniformVector_isProbabilityVector (A := Finset (Fin 2))
+  refine lt_of_le_of_ne (hle _ hu) fun h => ?_
+  have heq := (hiff _ hu).1 h
+  obtain ⟨hcond, hhalf⟩ := potentialGibbs_sanity
+  rw [← heq] at hcond
+  have hpos := uniformVector_pos (A := Finset (Fin 2)) ∅
+  have hhalf' : uniformVector (Finset (Fin 2)) (insert 0 ∅) /
+      (uniformVector (Finset (Fin 2)) (insert 0 ∅) +
+        uniformVector (Finset (Fin 2)) ((∅ : Finset (Fin 2)).erase 0)) = 1 / 2 := by
+    simp only [uniformVector] at hpos ⊢
+    field_simp
+    ring
+  linarith
 
 /-- **Sanity check for the mean-field pull.** With field `0` and coupling `1`, a mean-field state
 exists, and the bound places it within `1/4` of `σ(0) = 1/2`. -/

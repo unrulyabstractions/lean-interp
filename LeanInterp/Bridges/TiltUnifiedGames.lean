@@ -151,7 +151,7 @@ noncomputable def potentialGibbsLaw (η : ℝ) (g : ℕ → ℝ) (S : Finset (Fi
   gibbsWeight η g S / ∑ T : Finset (Fin n), gibbsWeight η g T
 
 /-- The Gibbs law of the potential game is the pool policy of homogenization's Eq. A.6, with the
-potential as score and the precision as temperature. -/
+potential as score and the precision as the coefficient `τ` that multiplies it. -/
 theorem potentialGibbsLaw_eq_poolPolicy (η : ℝ) (g : ℕ → ℝ) :
     potentialGibbsLaw (n := n) η g = poolPolicy (fun S => gainPotential g S.card) η :=
   rfl
