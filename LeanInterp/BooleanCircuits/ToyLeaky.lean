@@ -26,8 +26,9 @@ Large slopes reduce to small ones. For `α > 0` we have `max(x, α x) = α max(x
 positive factor on the activation can be absorbed into the weights of the next layer
 (`patternRealizable_mul_iff`). So slope `α` realizes the same patterns as slope `1 / α`.
 
-We leave the slopes strictly between `3/20` and `20/3`, other than `1`, open
-(`LeakyMiddleSlopes`).
+The slopes strictly between `3/20` and `20/3`, other than `1`, are the statement
+`LeakyMiddleSlopes`. `ToyLeakyAll.lean` proves it with exact certificates in the slope
+(`leakyMiddleSlopes`).
 
 ## Main declarations
 
@@ -39,7 +40,7 @@ We leave the slopes strictly between `3/20` and `20/3`, other than `1`, open
 * `patternRealizable_leaky_iff`, `patternRealizable_leaky_pytorch`,
   `patternRealizable_leaky_iff_relu`, `not_patternRealizable_leaky_one`,
   `singleDeletion_unsound_leaky`.
-* `LeakyMiddleSlopes`: the open question for the other slopes.
+* `LeakyMiddleSlopes`: the statement for the other slopes, proved in `ToyLeakyAll.lean`.
 -/
 
 namespace BooleanCircuits
@@ -332,7 +333,7 @@ theorem not_patternRealizable_leaky_one {g : Gate} (hg : IsXorLike g) (k : Fin 4
   obtain ⟨a₀, a₁, b, hL⟩ := N.isAffineFun_logit_id Finset.univ Finset.univ
   exact IsThresholdGate.not_xorLike ⟨a₀, a₁, b, fun x ↦ by rw [← hfull x, hL]⟩ hg
 
-/-! ## Sanity checks and the open slopes -/
+/-! ## Sanity checks and the middle slopes -/
 
 /-- **Sanity check: the hypotheses are met by real slopes, and the answer is not trivial.** With
 PyTorch's slope `1/100`, pattern `2` (shape `(1, 2)`) is realizable for XOR and XNOR, though not
@@ -351,13 +352,12 @@ theorem patternRealizable_leaky_examples :
   exact ⟨by decide, by decide, by decide, by decide, by decide,
     not_patternRealizable_leaky_one (Or.inl rfl) 47⟩
 
-/-- **Open: the slopes between `3/20` and `20/3`.** For every slope `α` with `3/20 < α < 20/3`
-and `α ≠ 1`, and for XOR or XNOR, pattern `k` is realizable exactly when its shape is not
-`(1, 1)`. The direction "realizable implies shape not `(1, 1)`" is proved for every `α ≥ 0`
-(`PatternRealizable.shape_ne`). The other direction needs witnesses. By slope inversion
-(`patternRealizable_leaky_inv_iff`) it suffices to treat `3/20 < α < 1`. Near slope `1` the
-network is almost linear, and slope `1` itself computes no XOR (`not_patternRealizable_leaky_one`).
-So a witness for slopes close to `1` cannot be a small change of the ReLU witnesses. -/
+/-- **The slopes between `3/20` and `20/3`.** For every slope `α` with `3/20 < α < 20/3` and
+`α ≠ 1`, and for XOR or XNOR, pattern `k` is realizable exactly when its shape is not `(1, 1)`.
+The interval certificates of this file do not reach these slopes. Near slope `1` the network is
+almost linear, and slope `1` itself computes no XOR (`not_patternRealizable_leaky_one`). So a
+witness for slopes close to `1` cannot be a small change of the ReLU witnesses. `ToyLeakyAll.lean`
+proves this statement (`leakyMiddleSlopes`) with witnesses whose biases move with the slope. -/
 def LeakyMiddleSlopes : Prop :=
   ∀ α : ℝ, 3 / 20 < α → α < 20 / 3 → α ≠ 1 → ∀ g : Gate, IsXorLike g → ∀ k : Fin 48,
     PatternRealizable (leakyRelu α) g k ↔ toyShape k ≠ (1, 1)

@@ -116,19 +116,21 @@ All names below are in the namespace `BooleanCircuits`.
 
 ## Open
 
-Nothing stated in the two-bit part of this folder is open. For the toy architecture and for
-parity, see the open items further down.
+Nothing stated in the two-bit part of this folder is open. For parity, see the open items at the
+end of this file.
 
 ## Exact results for the toy architecture `2 → 3 → 3 → 1`
 
 Files `IntNet.lean`, `DeepCriterion.lean`, `ToyWitnesses.lean`, `ToyIdentifiable.lean`,
-`ToyRealizable.lean`, for `tanh` `ToyTanhEnclosure.lean`, `ToyTanhCert.lean`,
-`ToyRelabel.lean`, `ToyTanh.lean`, and for the leaky ReLU `ToyLeaky.lean`. ReLU and Heaviside
-witness networks have integer weights in `{-1, 0, 1}`. Every claim about such a witness is
-checked in Lean by computation over the integers (`decide +kernel`, no `native_decide`) and
-transferred to the reals by `IntTwoLayerNet.perfect_toReal_iff`. The `tanh` witnesses have weights in multiples of `1/4`. Lean
-checks them by interval arithmetic over the rationals, with certified bounds on `tanh`, again by
-`decide +kernel`.
+`ToyRealizable.lean`, for `tanh` `ToyTanhEnclosure.lean`, `ToyTanhCert.lean`, `ToyRelabel.lean`,
+`ToyTanh.lean`, and for the leaky ReLU `ToyLeaky.lean`, `ToyLeakyQuad.lean`, `ToyLeakyAll.lean`.
+ReLU and Heaviside witness networks have integer weights in `{-1, 0, 1}`. Every claim about such a
+witness is checked in Lean by computation over the integers (`decide +kernel`, no `native_decide`)
+and transferred to the reals by `IntTwoLayerNet.perfect_toReal_iff`. The `tanh` witnesses have
+weights in multiples of `1/4`. Lean checks them by interval arithmetic over the rationals, with
+certified bounds on `tanh`, again by `decide +kernel`. The leaky ReLU witnesses for all slopes in
+`[0, 1)` have weights in multiples of `1/2`. Lean checks them exactly, with the slope as a
+variable, again by `decide +kernel`.
 
 | Target | Lean name | File | Status |
 |---|---|---|---|
@@ -158,7 +160,11 @@ checks them by interval arithmetic over the rationals, with certified bounds on 
 | 3. A nonzero factor on the activation changes no realizable pattern; slopes `α` and `1/α` realize the same patterns | `TwoLayerNet.logit_divOuter`, `patternRealizable_mul_iff`, `patternRealizable_leaky_inv_iff` | `ToyLeaky.lean` | proved, for every activation and every `α > 0` |
 | 3. Slope `1` (the identity) realizes no pattern | `not_patternRealizable_leaky_one`, `TwoLayerNet.isAffineFun_logit_id` | `ToyLeaky.lean` | proved, for XOR and XNOR |
 | 3. Leaky ReLU: false positives of the single-deletion test for 33 patterns | `singleDeletion_unsound_leaky` | `ToyLeaky.lean` | proved, for XOR, for the slopes above |
-| 3. Leaky ReLU, slopes `3/20 < α < 20/3` with `α ≠ 1` | `LeakyMiddleSlopes` | `ToyLeaky.lean` | open: the direction that rules out shape `(1, 1)` is proved; witnesses are missing |
+| 3. Leaky ReLU, slopes `3/20 < α < 20/3` with `α ≠ 1` | `LeakyMiddleSlopes`, `leakyMiddleSlopes` | `ToyLeaky.lean`, `ToyLeakyAll.lean` | proved |
+| 3. Leaky ReLU, every slope `α ≥ 0` with `α ≠ 1`: pattern `k` is the unique perfect pattern of some perfect net iff `toyShape k ≠ (1, 1)` (39 patterns) | `patternRealizable_leaky_iff_of_ne_one`, `patternRealizable_leaky_of_lt_one`, `patternRealizable_leaky_iff_relu_of_ne_one` | `ToyLeakyAll.lean` | proved, for XOR and XNOR; with `not_patternRealizable_leaky_one` this settles every slope `α ≥ 0`; sanity `patternRealizable_leaky_middle_examples` (slopes `1/2` and `99/100`) |
+| 3. Leaky ReLU witnesses for every slope in `[0, 1)` at once: fixed rational weights, biases `b + b' α` that move with the slope | `SlopeNet`, `SlopeNet.atSlope`, `leakyNet12` … `leakyNet32`, `leakyNetBase`, `leakyBreaks`, `leakyNet12_piecesCertB` … `leakyNet32_piecesCertB` | `ToyLeakyAll.lean`, `ToyLeakyQuad.lean` | proved by exact computation in the kernel, piece by piece over at most four pieces of `[0, 1)` |
+| 3. Exact certificates in the slope: each masked logit is a quadratic in `α` on a piece; Bernstein coefficients certify its sign | `SlopeQuad`, `SlopeQuad.quadSign`, `SlopeQuad.ne_zero_and_outputBit_of_quadSign`, `SlopeNet.logit_eq_eval`, `SlopeNet.piecesCertB`, `SlopeNet.strictUniquePattern_of_piecesCertB` | `ToyLeakyQuad.lean` | proved |
+| 3. Leaky ReLU, every slope `α ≥ 0` with `α ≠ 1`: false positives of the single-deletion test for 33 patterns | `singleDeletion_unsound_leaky_of_ne_one` | `ToyLeakyAll.lean` | proved, for XOR |
 
 ### Findings for `2 → 3 → 3 → 1`
 
@@ -174,17 +180,16 @@ checks them by interval arithmetic over the rationals, with certified bounds on 
    the same 39 patterns (`patternRealizable_tanh_iff`). A single tanh neuron takes up to four
    values on the four inputs. In the `(1, 2)` witness the kept neuron gives `01` and `10` the same
    middle value, and the logit, as a function of that neuron's value, is positive in the middle and
-   negative at both ends. The leaky ReLU `max(x, α x)` also gives the same 39 patterns, for every
-   slope `0 ≤ α ≤ 3/20` and every slope `α ≥ 20/3` (`patternRealizable_leaky_iff`). This covers
-   PyTorch's default slope `1/100`. Slope `1` is the identity and realizes nothing. The other
-   slopes are open (`LeakyMiddleSlopes`).
+   negative at both ends. The leaky ReLU `max(x, α x)` gives the same 39 patterns for every slope
+   `α ≥ 0` with `α ≠ 1` (`patternRealizable_leaky_iff_of_ne_one`), including PyTorch's default
+   `1/100`. Slope `1` is the identity and realizes nothing. For small slopes the ReLU witnesses,
+   with logit `2L - 1`, suffice. A witness with fixed weights that works up to slope `1` has
+   logits that tend to `0` on a perfect mask, since an affine logit with the signs of XOR vanishes
+   on all four inputs (a hand argument, not in Lean). Our witnesses for `[0, 1)` let some biases
+   move with the slope, such as the output bias `1/2 + α/2` of `leakyNet12`.
 9. **"Unique perfect pattern" is the toy study's notion.** It counts the 48 patterns and leaves
    out the full mask. A network with a unique perfect pattern is never node identifiable in the
    sense of `TwoLayerNet.NodeIdentifiable` (`TwoLayerNet.UniquePerfectPattern.not_nodeIdentifiable`).
-
-### Open for `2 → 3 → 3 → 1`
-
-* `LeakyMiddleSlopes`: the leaky ReLU classification for the slopes `3/20 < α < 20/3`, `α ≠ 1`.
 
 ## Parity of n bits (generalizing XOR)
 

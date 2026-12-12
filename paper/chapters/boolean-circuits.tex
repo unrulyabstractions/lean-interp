@@ -661,7 +661,7 @@ Let $g$ be XOR or XNOR, and let $(n_1,n_2)$ be the shape of pattern $k$.
 \item With the ReLU, pattern $k$ is realizable exactly when $(n_1,n_2)\ne(1,1)$.
 \item With the Heaviside step, pattern $k$ is realizable exactly when $n_1\ge2$.
 \item With $\tanh$, pattern $k$ is realizable exactly when $(n_1,n_2)\ne(1,1)$, as with the ReLU.
-\item With the leaky ReLU of slope $\alpha$, for $0\le\alpha\le\tfrac3{20}$ or $\alpha\ge\tfrac{20}3$, pattern $k$ is realizable exactly when $(n_1,n_2)\ne(1,1)$, as with the ReLU.
+\item With the leaky ReLU of slope $\alpha\ge0$, $\alpha\ne1$, pattern $k$ is realizable exactly when $(n_1,n_2)\ne(1,1)$, as with the ReLU. With slope $1$ no pattern is realizable.
 \end{enumerate}
 \Cref{tab:bc-toy-shapes} lists the answer by shape.
 \lean{BooleanCircuits.patternRealizable_relu_iff}
@@ -669,8 +669,8 @@ Let $g$ be XOR or XNOR, and let $(n_1,n_2)$ be the shape of pattern $k$.
 \lean{BooleanCircuits.toy_two_first_card}
 \lean{BooleanCircuits.patternRealizable_tanh_iff}
 \lean{BooleanCircuits.patternRealizable_tanh_iff_relu}
-\lean{BooleanCircuits.patternRealizable_leaky_iff}
-\lean{BooleanCircuits.patternRealizable_leaky_pytorch}
+\lean{BooleanCircuits.patternRealizable_leaky_iff_of_ne_one}
+\lean{BooleanCircuits.not_patternRealizable_leaky_one}
 \end{theorem}
 
 \begin{table}[ht]
@@ -691,7 +691,7 @@ $(3,2)$ & $3$ & yes & yes & yes & yes & no \\
 All & $48$ & $39$ & $39$ & $39$ & $27$ & $33$ \\
 \bottomrule
 \end{tabular}
-\caption{Which patterns can be the unique perfect pattern of a perfect $2\to3\to3\to1$ network for XOR or XNOR. The leaky ReLU column holds for the slopes $0\le\alpha\le\tfrac3{20}$ and $\alpha\ge\tfrac{20}3$. The last column marks the shapes whose ReLU, $\tanh$ and leaky ReLU witnesses pass the single-deletion test without being node identifiable.}
+\caption{Which patterns can be the unique perfect pattern of a perfect $2\to3\to3\to1$ network for XOR or XNOR. The leaky ReLU column holds for every slope $\alpha\ge0$ other than $1$. The last column marks the shapes whose ReLU, $\tanh$ and leaky ReLU witnesses pass the single-deletion test without being node identifiable.}
 \label{tab:bc-toy-shapes}
 \end{table}
 
@@ -745,13 +745,13 @@ Network & First layer $p_0,p_1,p_2$ & Second layer $q_0,q_1,q_2$ & Logit \\
 A network with a unique perfect pattern is never node identifiable.
 If the pattern is not itself a single deletion, the network passes the single-deletion test.
 So for each of the $33$ patterns of shape other than $(1,1)$, $(2,3)$ and $(3,2)$, some perfect ReLU network passes the test without being node identifiable.
-The same holds with $\tanh$ and with the leaky ReLU of the slopes above.
+The same holds with $\tanh$ and with the leaky ReLU of every slope $\alpha\ge0$ other than $1$.
 \lean{BooleanCircuits.TwoLayerNet.UniquePerfectPattern.not_nodeIdentifiable}
 \lean{BooleanCircuits.TwoLayerNet.UniquePerfectPattern.singleDeletion_unsound}
 \lean{BooleanCircuits.singleDeletion_unsound_relu}
 \lean{BooleanCircuits.toy_not_single_deletion_card}
 \lean{BooleanCircuits.singleDeletion_unsound_tanh}
-\lean{BooleanCircuits.singleDeletion_unsound_leaky}
+\lean{BooleanCircuits.singleDeletion_unsound_leaky_of_ne_one}
 \end{corollary}
 
 \subsection{Witnesses with \texorpdfstring{$\tanh$}{tanh}}
@@ -868,14 +868,44 @@ For the activation $c\sigma$ we divide the weights into the second layer and int
 Every masked logit stays the same.
 With the identity every masked logit is affine in the bits, so the output bit is a threshold gate.
 
-\begin{openproblem}[Middle slopes]\label{op:bc-leaky-middle}
-Let $\tfrac3{20}<\alpha<\tfrac{20}3$ and $\alpha\ne1$.
-Is pattern $k$ realizable with the leaky ReLU of slope $\alpha$ exactly when $(n_1,n_2)\ne(1,1)$?
-We prove the direction that rules out shape $(1,1)$.
-By rescaling it suffices to treat $\tfrac3{20}<\alpha<1$.
-Near slope $1$ the network is almost linear, so a witness cannot be a small change of a ReLU witness.
-\lean{BooleanCircuits.LeakyMiddleSlopes}
-\end{openproblem}
+So the interval certificates settle the slopes $0\le\alpha\le\tfrac3{20}$ and $\alpha\ge\tfrac{20}3$, which include PyTorch's default.
+\lean{BooleanCircuits.patternRealizable_leaky_iff}
+\lean{BooleanCircuits.patternRealizable_leaky_pytorch}
+
+The intervals do not reach slopes near $1$.
+There the network is almost linear.
+For fixed weights the logits of a perfect mask must then tend to $0$, because an affine logit with the signs of XOR vanishes on all four inputs.
+So we let the biases of the second layer and of the output move with the slope, as $b+b'\alpha$ for rationals $b,b'$.
+The weights stay fixed.
+A first-layer value is then $z$ or $\alpha z$ for a rational pre-activation $z$.
+A second-layer pre-activation is affine in $\alpha$.
+On a range of slopes where it keeps one sign, its leaky ReLU is a polynomial in $\alpha$ of degree at most $2$.
+So every masked logit is a quadratic $P$ in $\alpha$ on such a range.
+\lean{BooleanCircuits.SlopeNet}
+\lean{BooleanCircuits.SlopeNet.logit_eq_eval}
+
+\begin{lemma}[Bernstein certificates]
+Let $P$ be a quadratic and let $\ell<h$.
+Put $B_0=P(\ell)$, $B_1=P(\ell)+\tfrac12(h-\ell)P'(\ell)$ and $B_2=P(h)$.
+Then $(h-\ell)^2P(\alpha)=B_0(h-\alpha)^2+2B_1(\alpha-\ell)(h-\alpha)+B_2(\alpha-\ell)^2$.
+So if $B_0>0$ and $B_1,B_2\ge0$, then $P>0$ on $[\ell,h)$.
+\lean{BooleanCircuits.SlopeQuad.bernstein_identity}
+\lean{BooleanCircuits.SlopeQuad.ne_zero_and_outputBit_of_quadSign}
+\end{lemma}
+
+We give one such witness per allowed shape.
+Its weights are multiples of $\tfrac12$.
+We cut $[0,1)$ into at most four pieces, and on each piece every second-layer pre-activation keeps one sign.
+On each piece the Bernstein coefficients certify the signs of the full mask and of all $48$ patterns, by exact computation in the Lean kernel.
+So each witness works for every slope in $[0,1)$ at once.
+For instance the $(1,2)$ witness \leanname{leakyNet12} has output bias $\tfrac12+\tfrac12\alpha$.
+Rescaling covers the slopes above $1$.
+\lean{BooleanCircuits.SlopeNet.piecesCertB}
+\lean{BooleanCircuits.SlopeNet.strictUniquePattern_of_piecesCertB}
+\lean{BooleanCircuits.leakyNet12}
+\lean{BooleanCircuits.leakyNet12_piecesCertB}
+\lean{BooleanCircuits.patternRealizable_leaky_of_lt_one}
+\lean{BooleanCircuits.leakyMiddleSlopes}
 
 We then contend that the Heaviside step is the outlier among the four activations.
 
@@ -1100,5 +1130,4 @@ The chain bound for the Heaviside step adds the hypothesis that every neuron is 
 The three-bit bound needs no such hypothesis.
 
 The classification of unique perfect patterns covers the ReLU, the Heaviside step and $\tanh$.
-For the leaky ReLU it covers the slopes $0\le\alpha\le\tfrac3{20}$ and $\alpha\ge\tfrac{20}3$, which include PyTorch's default.
-The other slopes, apart from slope $1$, are open.
+For the leaky ReLU it covers every slope $\alpha\ge0$.
