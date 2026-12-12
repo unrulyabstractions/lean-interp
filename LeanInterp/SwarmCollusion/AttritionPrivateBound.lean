@@ -27,7 +27,9 @@ at most two moves.
 
 The bound concerns the plan game: alternating moves, plans fixed at the start, one plan per type.
 A type that mixes over several best plans is covered by splitting it into several types with the
-same value. Long withdrawal wars therefore need something this model leaves out.
+same value. Every perfect Bayesian equilibrium gives a Bayes–Nash equilibrium of the plan game,
+so the bound holds for it too (`perfectBayes_war_le_two` in `AttritionPerfectBayes.lean`). Long
+withdrawal wars therefore need something this model leaves out.
 
 ## Main declarations
 

@@ -1,12 +1,18 @@
 % Part of the swarm collusion chapter: follow-up results suggested by fitting the models to data.
 % Covers LeanInterp/SwarmCollusion/R3Confound.lean, SaturatingInfluence.lean, CurieWeiss.lean,
-% CoordinationGameStationary.lean and AttritionPrivate.lean.
+% CoordinationGameStationary.lean, AttritionPrivate.lean, AttritionPrivateBound.lean and the
+% AttritionPerfectBayes files.
 
 \section{Follow-ups from the data}\label{sec:sc-followups}
 
 \leanfiles{LeanInterp/SwarmCollusion/R3Confound.lean, SaturatingInfluence.lean, CurieWeiss.lean,}\\
+<<<<<<< HEAD
 \leanfiles{CurieWeissSparse.lean, CoordinationGameStationary.lean, AttritionPrivate.lean,}\\
 \leanfiles{AttritionPrivateBound.lean}
+=======
+\leanfiles{CoordinationGameStationary.lean, AttritionPrivate.lean, AttritionPrivateBound.lean,}\\
+\leanfiles{AttritionPerfectBayes.lean, AttritionPerfectBayesRules.lean, AttritionPerfectBayesTwoType.lean}
+>>>>>>> fdc804c (SwarmCollusion: perfect Bayesian equilibrium of the withdrawal war)
 
 Fits of the previous models to the draft's runs suggest four results that ask for a theorem.
 A common tilt with free cell baselines reproduces R3.
@@ -259,7 +265,7 @@ By part 2, a mover gains by outlasting the opponent's longest plan.
 This suggests that a war that stops short of the budgets needs a deterrent.
 The high holder's plan $Y$ is that deterrent, and the high mover concedes after one move with budget left.
 
-\begin{counterexample}[Without a deterrent the war unravels]
+\begin{counterexample}[Without a deterrent the war unravels]\label{ce:sc-no-deterrent}
 Take $v_L=1/2$, $v_H=5/2$, $\pi_L=1/2$, $\kappa=1$ and $B=4$.
 With $Y=3$ the plans are an equilibrium, and the war lasts two moves with probability $1/4$.
 With $Y=1$ the high mover gains by planning two moves, so the plans are no equilibrium.
@@ -267,8 +273,65 @@ With $Y=1$ the high mover gains by planning two moves, so the plans are no equil
 \lean{SwarmCollusion.oneMoveHolder_not_isBayesNash}
 \end{counterexample}
 
-We prove the equilibrium in the normal form.
-The high holder's long plan is never tested on the equilibrium path, and we do not check that it stays optimal after an off-path history.
+The high holder's long plan is never tested on the equilibrium path.
+We now let players decide at every turn, and we ask whether the plans stay optimal after every history.
+
+\begin{definition}[Perfect Bayesian equilibrium]
+A player's \textbf{node} $k$ is its turn after it has made $k$ moves.
+A \textbf{stopping rule} $s$ gives, for each node $k$, the node $s(k)\ge k$ at which a type concedes if it reaches node $k$.
+A type that moves at node $k$ goes on with its rule from node $k+1$.
+A type that has made $B$ moves concedes.
+At each of its nodes a player holds a \textbf{belief}, a law on the other player's types.
+The mover starts at the prior.
+After each move of the other player, the belief follows Bayes' rule if the move has positive weight under it.
+After a move of weight zero the belief is free.
+A \textbf{perfect Bayesian equilibrium} gives each type a stopping rule and each player a belief at each node.
+At every node, after any history, each type's rule must give the best continuation payoff, given its belief and the other player's rules.
+Plans \textbf{extend} to a perfect Bayesian equilibrium if some such equilibrium stops each type at its plan from the start.
+\lean{SwarmCollusion.IsStopRule}
+\lean{SwarmCollusion.BayesUpdate}
+\lean{SwarmCollusion.IsPerfectBayes}
+\lean{SwarmCollusion.ExtendsToPerfectBayes}
+\end{definition}
+
+Types are independent, so a player's own moves say nothing about the other player's type.
+The beliefs therefore depend only on the history.
+
+\begin{theorem}[Perfect Bayesian wars]\label{thm:sc-pbe}
+\begin{enumerate}[nosep]
+\item Every perfect Bayesian equilibrium is a Bayes-Nash equilibrium of the plan game. Each type's plan is its stopping node from the start.
+\item Let $\kappa\ge0$. In a perfect Bayesian equilibrium, a holder type of value $w$ that concedes at its node $k<B$ has $w\le\kappa(B-k)$.
+\item Under the hypotheses of part 3 of \cref{thm:sc-private-war}, the two-type plans extend to a perfect Bayesian equilibrium iff $Y=B$ or $v_H\le\kappa(B-Y)$.
+\end{enumerate}
+\lean{SwarmCollusion.IsPerfectBayes.isBayesNash}
+\lean{SwarmCollusion.IsPerfectBayes.holder_value_le_of_concede}
+\lean{SwarmCollusion.twoType_isPerfectBayes}
+\lean{SwarmCollusion.twoType_extendsToPerfectBayes_iff}
+\end{theorem}
+
+For part 1, the mover's condition at the start is the Bayes-Nash condition.
+The holder's ex-ante payoff is a constant plus a positive multiple of its payoff at its first node.
+For part 2, every mover concedes by its node $B$.
+So fighting to the budget wins at a cost of at most $\kappa(B-k)$.
+In part 3, the high holder's plan tells it to concede at its node $Y$, so part 2 gives the condition.
+For the converse we choose the rules and beliefs off the path.
+The low types concede at every node.
+The high mover fights to the budget where it can still win and the moves it needs cost less than $v_H$.
+After the high holder's planned concession, the mover believes the holder is low.
+The holder believes the mover is low at its nodes $1,\dots,Y-1$ and high from node $Y$ on.
+Each belief we choose comes after a move of weight zero.
+We therefore contend that a deterrent works only when the holder would carry it out at every node.
+
+\begin{counterexample}[A deterrent short of the budget]
+Take the instance of \cref{ce:sc-no-deterrent} with $Y=3$ and $B=4$.
+A high holder that has made three moves gains by fighting its last move.
+So that Bayes-Nash equilibrium is not perfect.
+With $Y=B=3$ the plans extend to a perfect Bayesian equilibrium, and the war still lasts two moves with probability $1/4$.
+With $Y=3$ and $B=6$ they extend as well, since $v_H\le\kappa(B-Y)$.
+\lean{SwarmCollusion.privateWar_sanity_not_perfectBayes}
+\lean{SwarmCollusion.privateWar_perfectBayes_sanity}
+\lean{SwarmCollusion.privateWar_perfectBayes_slack_sanity}
+\end{counterexample}
 
 Two moves is the most that any equilibrium gives.
 
@@ -288,6 +351,14 @@ It then gains by planning one move less still.
 The case of a longer mover plan is symmetric.
 A type that mixes over several best plans splits into several types with the same value, so the bound covers mixing.
 
+\begin{corollary}[Perfect Bayesian wars are short]
+Let $\kappa>0$.
+In every perfect Bayesian equilibrium, a mover type and a holder type of positive weight fight at most two moves in total.
+\lean{SwarmCollusion.perfectBayes_war_le_two}
+\end{corollary}
+
+This follows from part 1 of \cref{thm:sc-pbe} and \cref{thm:sc-war-bound}.
+
 \begin{counterexample}[Wars of any length]
 One might expect more value levels to give longer equilibrium wars.
 \Cref{thm:sc-war-bound} refutes this at three moves.
@@ -295,8 +366,8 @@ One might expect more value levels to give longer equilibrium wars.
 \lean{SwarmCollusion.not_longWarsExist}
 \end{counterexample}
 
-In this model private values alone give wars of at most two moves.
-We therefore posit that the draft's long withdrawal wars need workers that revise their plans as the war goes on, or that do not play an equilibrium.
+In this model private values alone give wars of at most two moves, even when players decide at every turn.
+We therefore posit that the draft's long withdrawal wars need workers that do not play an equilibrium, or values and costs that change as the war goes on.
 
 \begin{table}[h]
 \centering
@@ -312,6 +383,8 @@ Presence & $\beta_c=\beta_a=2$: offset at $(m_c,m_a)=(1,1)$ and $(3,5)$ \\
 Curie-Weiss & $n=2$, $\theta=0$, $J=1$: $1/4<\Pr[K=2]=e/(3+e)<\sigma(1)^2$ \\
 Gibbs law & $n=2$, $g(k)=k-1/4$, $\eta=1$: stationary, all-cheat above all-honest \\
 Private values & $v_L=1/2$, $v_H=5/2$, $\pi_L=1/2$, $\kappa=1$, $Y=3$, $B=4$: two moves w.p.\ $1/4$ \\
+Perfect Bayesian & same values, $Y=3$, $B=4$: not perfect; $Y=B=3$: perfect, two moves w.p.\ $1/4$ \\
+Credible deterrent & same values, $Y=3$, $B=6$: perfect, since $v_H=5/2\le\kappa(B-Y)=3$ \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -42,6 +42,9 @@ import LeanInterp.SwarmCollusion.CurieWeissSparse
 import LeanInterp.SwarmCollusion.CoordinationGameStationary
 import LeanInterp.SwarmCollusion.AttritionPrivate
 import LeanInterp.SwarmCollusion.AttritionPrivateBound
+import LeanInterp.SwarmCollusion.AttritionPerfectBayes
+import LeanInterp.SwarmCollusion.AttritionPerfectBayesRules
+import LeanInterp.SwarmCollusion.AttritionPerfectBayesTwoType
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -98,4 +101,7 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
   `CoordinationGameStationary`: the Gibbs law is the unique stationary law of logit revision.
   `AttritionPrivate`, `AttritionPrivateBound`: withdrawal wars with private values, monotone
   concession, a two-move equilibrium war, and the bound that no equilibrium war is longer.
+  `AttritionPerfectBayes`, `AttritionPerfectBayesRules`, `AttritionPerfectBayesTwoType`: the
+  war with decisions at every turn; the two-move bound for perfect Bayesian equilibria, and the
+  credibility condition under which the two-type war is one.
 -/

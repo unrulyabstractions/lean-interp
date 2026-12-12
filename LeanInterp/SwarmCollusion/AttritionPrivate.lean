@@ -18,8 +18,8 @@ between plans `x` and `y` is the budgeted war of `Attrition.lean`: the mover win
 `y < x`, and the move counts are `warMoves x y` (`moverPlanPayoff_eq`, `holderPlanPayoff_eq`).
 The winner gets its **value** `v`, the payoff of winning. A player's **type** fixes its value;
 the type is drawn from a finite law, and only the player knows it. Each type picks a plan of at
-most `B` moves, the budget (`IsBayesNash`). Plans are fixed at the start and never revised. We do
-not check that a plan stays optimal after every history of the war.
+most `B` moves, the budget (`IsBayesNash`). Plans are fixed at the start and never revised.
+`AttritionPerfectBayes.lean` lets players decide at every turn and checks every history.
 
 **What we prove.**
 
@@ -39,7 +39,9 @@ not check that a plan stays optimal after every history of the war.
   concedes at once and the high holder plans `Y` moves. This is a Bayes–Nash equilibrium
   (`twoType_isBayesNash`). With probability `(1 − π_L)²` the war lasts two moves. Each player
   makes at most one move, so neither exhausts a budget `B ≥ 2` (`twoType_long_war`,
-  `twoType_budgets_slack`).
+  `twoType_budgets_slack`). After every history the plans stay optimal iff the deterrent is
+  credible: `Y = B`, or `v_H ≤ κ (B − Y)` (`twoType_extendsToPerfectBayes_iff` in
+  `AttritionPerfectBayesTwoType.lean`).
 * In one numeric instance, a high holder that plans only one move breaks the equilibrium
   (`oneMoveHolder_not_isBayesNash`).
 
@@ -392,7 +394,8 @@ theorem twoType_budgets_slack {Y B : ℕ} (hY1 : 1 ≤ Y) (hB : 2 ≤ B) (i j : 
 /-- **Sanity for the private-value war.** Values `1/2` and `5/2` with probability `1/2` each, a
 move costs `1`, the high holder plans `3` moves and the budget is `4`. Every hypothesis of
 `twoType_isBayesNash` holds, so the plans are an equilibrium. The war lasts two moves with
-probability `1/4`, and no player exhausts its budget. -/
+probability `1/4`, and no player exhausts its budget. The plans are no perfect Bayesian
+equilibrium, since `v_H > κ (B − Y)` (`privateWar_sanity_not_perfectBayes`). -/
 theorem privateWar_sanity :
     IsBayesNash 1 4 (twoValues (1 / 2) (5 / 2)) (twoProbs (1 / 2)) moverPlans (holderPlans 3) ∧
       ∑ i, ∑ j, twoProbs (1 / 2) i * twoProbs (1 / 2) j *
