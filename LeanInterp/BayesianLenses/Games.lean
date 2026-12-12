@@ -34,7 +34,8 @@ second distribution has full support, so the main theorems assume `b` has full s
 * `BayesianLenses.inferenceLoss_eq_zero_iff`: the loss is zero exactly when `b` is almost-equal
   to the canonical inversion.
 * `BayesianLenses.inferenceLoss_eq_klDiv_joint`: the loss is the KL divergence of joints.
-* `BayesianLenses.ChainRuleBound`: the compositional bound, stated and left open.
+* `BayesianLenses.ChainRuleBound`: the compositional bound, stated here. `ChainRule.lean` proves
+  it for inversions of full support and refutes it without.
 * `BayesianLenses.inferenceLoss_eq_zero_of_isInversion`: exact inversions have loss zero.
 -/
 
@@ -170,8 +171,8 @@ theorem inferenceLoss_eq_klDiv_joint (c : X ⟶ Y) (π : PMF X) (b : Y ⟶ X) :
 Section 5.1, which proves the chain rule as an equality only for copy-composition). The loss of
 the approximate lens composite `b₂ ≫ b₁` for `c ≫ d` is at most the loss of `d` at the
 pushed-forward prior plus the loss of `c`. We state it for given channels and approximate
-inversions. We do not prove it: the proof needs the data-processing inequality for the KL
-divergence, which `Common/Information.lean` does not have. It is open. -/
+inversions. `chainRuleBound_of_ne_zero` in `ChainRule.lean` proves it when `b₁` and `b₂` have
+full support, and `not_chainRuleBound_flip` shows that it fails without that hypothesis. -/
 def ChainRuleBound (c : X ⟶ Y) (d : Y ⟶ Z) [Fintype Z] (π : PMF X) (b₁ : Y ⟶ X)
     (b₂ : Z ⟶ Y) : Prop :=
   inferenceLoss (c ≫ d) π (b₂ ≫ b₁) ≤

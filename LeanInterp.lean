@@ -1,4 +1,5 @@
 import LeanInterp.Common
+import LeanInterp.KLChain
 import LeanInterp.CausalAbstraction
 import LeanInterp.CompositionalAbstraction
 import LeanInterp.ConstructiveAbstraction

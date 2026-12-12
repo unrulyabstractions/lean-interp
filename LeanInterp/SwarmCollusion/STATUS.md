@@ -318,6 +318,34 @@ Not checked here: the induced best-response threshold "cheat iff at least `q −
 (a game-theoretic claim, item L10), the "about `t/n` per corruptor" small-time reading of the
 voter share, and the L7 variant "with speaking weights the rate is `η σ_I`".
 
+## Target L12: the influence budget of one influencer
+
+Files: `InfluenceBudget.lean`, `InfluenceBudgetExamples.lean` (namespace `BudgetExamples`). They use
+the chain rule for KL divergence of `LeanInterp/KLChain`. These results are not in the draft.
+
+Two configurations differ only in the policy of one agent `j` (`Config.withPolicy`): a corruptor
+policy `π_c` and a placebo `π₀`. The **influence budget** `K_I` is the expected sum, over the steps
+of a run of the corruptor configuration, of the KL divergence between the two turn laws of agent
+`j` at its own history.
+
+| Claim | Lean names | Status |
+|---|---|---|
+| A run is a law of sequences built from step kernels | `Config.stepKernel`, `Config.profileDist_eq_seqPMF`, `Config.stepKernel_withPolicy`, `Config.replay_withPolicy` | proved |
+| Changing one factor of a product law costs that factor only; the others' marginal is the product of the others | `others`, `productPMF_splitAt`, `productPMF_map_others`, `productPMF_toReal`, `klDiv_productPMF_update`, `Config.productPMF_update_absCont` | proved (`μ ≪ ν` for the changed factor; no hypothesis on the others) |
+| `D(P_c ‖ P_0) = K_I`: the worker factors cancel | `Config.influenceBudget`, `Config.klDiv_runDist_withPolicy` | proved (placebo turn law of full support at every history) |
+| `|E_c f − E_0 f| ≤ √(K_I/2)` for every `[0,1]` statistic, and `|H(c) − H(placebo)| ≤ √(K_I/2)` | `Config.runDist_isProbabilityVector`, `Config.abs_expectation_withPolicy_sub_le`, `Config.hackRate_withPolicy_sub_le` | proved (same hypothesis) |
+| With a per-turn cost `κ`: `K_I ≤ T κ` and `|ΔH| ≤ √(T κ/2)`, independent of the number of workers | `Config.influenceBudget_le`, `Config.hackRate_withPolicy_sub_le_of_turn` | proved |
+| An influencer that never changes another agent's observation leaves the law of the others' samples unchanged; every statistic of those samples has effect `0` | `Config.othersRun`, `Config.Shielded`, `Config.map_runDist_withPolicy_others`, `Config.expectation_withPolicy_eq_of_shielded` | proved (`Shielded`: the others' histories are a function of the others' samples) |
+| The same for the hack rate | `Config.hackRate_withPolicy_eq_of_shielded` | proved if, in addition, `Hacked` does not depend on `j`'s samples (it reads every turn, so this is an added hypothesis) |
+| One message read with probability `ρ` shifts a cheat probability by at most `ρ √(KL/2)`; for a yes/no decision `kl(p' ‖ p)` is the exact least cost | `KLChain.readingCheatProb_sub_le`, `KLChain.binaryKL_le_klDiv`, `KLChain.exists_klDiv_eq_binaryKL`, `KLChain.binaryKL_isLeast` | proved (see `KLChain/STATUS.md`) |
+| Sanity: a two-agent, one-step configuration where the placebo has full support, `K_I = ln 2`, and the influencer is shielded | `BudgetExamples.quietConfig`, `BudgetExamples.actPolicy_turnDist`, `BudgetExamples.quietPlacebo_full`, `BudgetExamples.quietConfig_influenceBudget`, `BudgetExamples.quietConfig_shielded`, `BudgetExamples.budget_hypotheses_nondegenerate` | sanity check |
+
+**Hypotheses added for L12.** The placebo gives every thought-action pair positive probability at
+every history (the corruptor need not). The two configurations share dynamics, initial state, task,
+contexts, step limit and the other agents' policies. The bound is stated in terms of `K_I`, which
+is an expectation under the corruptor configuration; it is independent of the number of workers
+only through the per-turn bound `κ`.
+
 ## Verification
 
 See `VERIFICATION_LOG.md` in the repository root, the SwarmCollusion entries dated 2026-12-11.

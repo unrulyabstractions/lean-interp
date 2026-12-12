@@ -4,6 +4,7 @@ import LeanInterp.BayesianLenses.Deterministic
 import LeanInterp.BayesianLenses.Lens
 import LeanInterp.BayesianLenses.Games
 import LeanInterp.BayesianLenses.Examples
+import LeanInterp.BayesianLenses.ChainRule
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -23,4 +24,6 @@ Account of the Bayesian Brain* (thesis, arXiv:2212.12538), Chapter 4, and of the
   sure section from channels.
 * `Games`: the relative-entropy loss of an approximate inversion, zero exactly at the exact one.
 * `Examples`: a noisy channel on `Bool` as a non-degenerate instance.
+* `ChainRule`: the loss of a composite lens is at most the sum of the losses, for inversions of
+  full support, and not without.
 -/

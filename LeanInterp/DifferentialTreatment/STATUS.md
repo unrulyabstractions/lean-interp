@@ -191,3 +191,9 @@ in the draft's sense. The theorem says what `H` must be able to express to find 
 | Eq. 5 (standardized `t`, `S = max |t|`), the permutation null and its `p` value | out of scope; only the maxT logic is formalized |
 | Eq. 8, discovery with unknown groups | out of scope (definition only in prose) |
 | Naming rule, Stage 0 elicitation, judge prompts, Appendix D biplots, Appendix G baseline-free methods | out of scope (procedures and experiments) |
+
+## Shared code and bridges
+
+`klDiv_iidLaw` is also a corollary of the chain rule for KL divergence on sequences
+(`KLChain/IidLaw.lean`): `klDiv_iidLaw_of_absCont` proves `D(p^⊗n ‖ q^⊗n) = n D(p ‖ q)` assuming only
+`∑ p = 1` and `p ≪ q`, and `klDiv_iidLaw_via_chainRule` reproves the original statement.

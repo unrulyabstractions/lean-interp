@@ -18,6 +18,8 @@ import LeanInterp.SwarmCollusion.ZealotLottery
 import LeanInterp.SwarmCollusion.Jigsaw
 import LeanInterp.SwarmCollusion.HackMartingale
 import LeanInterp.SwarmCollusion.HackMartingaleRun
+import LeanInterp.SwarmCollusion.InfluenceBudget
+import LeanInterp.SwarmCollusion.InfluenceBudgetExamples
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -46,4 +48,6 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
 * `HackMartingale`, `HackMartingaleRun`: the hack probability along a run is a martingale.
   Stopped at the first cheating round, its mean on the cheating event is the hack rate, and its
   mean given cheating is the conversion rate. Few rounds move it far.
+* `InfluenceBudget`, `InfluenceBudgetExamples`: one influencer moves the hack rate by at most
+  `√(K_I / 2)`, where `K_I` is the expected KL divergence of its own turns (target L12).
 -/
