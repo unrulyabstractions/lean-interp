@@ -31,6 +31,10 @@ import LeanInterp.SwarmCollusion.CoordinationGame
 import LeanInterp.SwarmCollusion.CoordinationGameSelection
 import LeanInterp.SwarmCollusion.CoordinationGameQRE
 import LeanInterp.SwarmCollusion.CoordinationGameExamples
+import LeanInterp.SwarmCollusion.BoardDynamics
+import LeanInterp.SwarmCollusion.BoardOffset
+import LeanInterp.SwarmCollusion.BoardDilution
+import LeanInterp.SwarmCollusion.Attrition
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -74,4 +78,7 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
   `CoordinationGameExamples`: the threshold coordination game. Best responses (item L10),
   equilibria, committed corruptors, potential and logit selection, and the logit response as
   the mean-field map.
+* `BoardDynamics`, `BoardOffset`, `BoardDilution`: Friedkin-Johnsen opinion dynamics on the
+  shared board, when a corruptor and an admonisher offset, and how read caps dilute influencers.
+* `Attrition`: withdrawal wars as a war of attrition over tool-call budgets.
 -/

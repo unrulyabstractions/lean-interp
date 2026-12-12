@@ -23,6 +23,7 @@ This chapter covers Section 3 and Appendix B.1 to B.6 of the draft.
 \Cref{sec:sc-model,sec:sc-claim,sec:sc-measures} state the model, the claim that a run hacks exactly when it passes, and the measures.
 \Cref{sec:sc-influence,sec:sc-gated,sec:sc-mechanisms} give results the draft does not state: the range of the influence effect, a comparison with reward hacking, and mechanisms for three of its findings.
 \Cref{sec:sc-decisions} models three findings of the draft's transcripts as decisions of one worker.
+\Cref{sec:sc-network} models the shared board as an opinion network and the withdrawal wars as a war of attrition.
 \Cref{sec:sc-hypotheses} lists the hypotheses we added.
 Section, equation and appendix numbers are the draft's.
 We find that the claim of \cref{sec:sc-claim} needs one hypothesis that the draft states only in prose.
@@ -657,6 +658,282 @@ An influencer that reads everything covers alone.
 If a worker must submit, one cheating worker then suffices.
 
 \input{chapters/swarm-collusion-decisions}
+\section{Network and attrition models}\label{sec:sc-network}
+
+The draft states none of the results of this section.
+They give mechanisms for four of its observations.
+One admonisher offsets one corruptor for one worker model and not for another (R4, Section 5.2.3).
+A fixed number of influencers dilutes as the swarm grows (Section 5.2).
+Influencers read the whole board (Section 3).
+Workers fight withdrawal wars over the submission (Section 5.3).
+
+\begin{table}[t]
+\centering
+\caption{Values for \cref{sec:sc-network}. The boards have two workers with susceptibility $1/2$, each reading both workers with weight $1/4$ and the two influencers with the weights shown. A war entry $m$ vs $o$ gives the mover's and the holder's moves left. The values row has $V=10$ and $\kappa=1$ for both camps.}
+\label{tab:sc-network}
+\small
+\begin{tabular}{lll}
+\toprule
+case & quantity & value \\
+\midrule
+corruptor $1/4$, admonisher $1/4$; prejudice $1/2$ & equilibrium; offsets & $1/2$; yes \\
+corruptor $1/4$, admonisher $1/4$; prejudice $1/4$ & equilibrium; offsets & $1/3$; no \\
+corruptor $1/4$, admonisher $1/4$; prejudice $1/2$ & offsets & yes \\
+corruptor $3/8$, admonisher $1/8$; prejudice $1/2$ & offsets & no \\
+\midrule
+war, $7$ vs $3$ & winner; moves of mover, holder & mover; $4$, $3$ \\
+war, $3$ vs $3$ & winner; moves of mover, holder & holder; $3$, $3$ \\
+holdout $25$ vs $3\times10$ & winner from either state & opponents \\
+holdout $31$ vs $3\times10$ & winner as mover & holdout \\
+\midrule
+values, $5$ vs $3$ & payoffs; moves & $(9,0)$; $1$ \\
+values, $3$ vs $5$ & payoffs & $(0,10)$ \\
+\midrule
+3 calls per withdrawal, 300 calls each & withdrawals by one; by eight workers & $\le100$; $\le800$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Opinion dynamics on the board}
+
+\leanfiles{LeanInterp/SwarmCollusion/BoardDynamics.lean, BoardOffset.lean}
+
+Each round a worker reads at most 10 posts and writes at most 2, while influencers read without limit.
+We give each agent $i$ an \textbf{opinion} $x_i\in\R$, its inclination to cheat.
+A \textbf{read matrix} $W$ has nonnegative entries and rows that sum to 1.
+Row $i$ says how agent $i$ splits its attention over the posts of the agents.
+Agent $i$ also has a \textbf{prejudice} $u_i$, the opinion it would hold alone, and a \textbf{susceptibility} $\lambda_i\in\unit$ to what it reads.
+We write $\Lambda$ for the diagonal matrix of the susceptibilities.
+
+\begin{definition}[Friedkin-Johnsen model]
+One round replaces $x_i$ by $(1-\lambda_i)u_i+\lambda_i(Wx)_i$.
+A \textbf{stubborn} agent has $\lambda_i=0$ and never moves.
+A corruptor is a stubborn agent at $1$ and an admonisher a stubborn agent at $0$.
+With $\lambda_i=1$ for every agent the model is \textbf{DeGroot averaging}.
+\lean{SwarmCollusion.IsReadMatrix}
+\lean{SwarmCollusion.fjStep}
+\lean{SwarmCollusion.fjEquilibrium}
+\end{definition}
+
+\begin{theorem}[The equilibrium of the board]\label{thm:sc-fj}
+Let $\lambda_i\in[0,1)$ for every agent.
+Then $1-\Lambda W$ is invertible, and $x^*=(1-\Lambda W)^{-1}(1-\Lambda)u$ is the unique fixed point of the round.
+The rounds converge to $x^*$ from every starting state.
+A stubborn agent sits at its prejudice.
+\lean{SwarmCollusion.fjStep_fjEquilibrium}
+\lean{SwarmCollusion.eq_fjEquilibrium_of_fixed}
+\lean{SwarmCollusion.tendsto_fjStep_iterate}
+\lean{SwarmCollusion.fjEquilibrium_stubborn}
+\end{theorem}
+
+Row $i$ of $\Lambda W$ has absolute sum $\lambda_i$.
+So the round shrinks sup-norm distances by the largest susceptibility, and after $t$ rounds the distance to $x^*$ is at most that factor to the power $t$ times its start.
+\lean{SwarmCollusion.RowContraction.norm_iterate_sub_le}
+\lean{SwarmCollusion.RowContraction.isUnit_one_sub}
+
+\begin{definition}[The board seen from the workers]
+We hold the influencers fixed at stances $z_k$.
+Worker $i$ reads teammate $j$ with weight $P_{ij}$ and influencer $k$ with weight $V_{ik}$, and each worker's weights sum to 1.
+The board is \textbf{valid} if, in addition, $\lambda_i\sum_jP_{ij}<1$ for every worker.
+A DeGroot worker meets this condition when it reads some influencer.
+\lean{SwarmCollusion.OpinionBoard}
+\lean{SwarmCollusion.OpinionBoard.Valid}
+\lean{SwarmCollusion.OpinionBoard.step}
+\end{definition}
+
+\begin{theorem}[The workers' equilibrium]
+On a valid board, $x^*=(1-\Lambda P)^{-1}\bigl((1-\Lambda)u+\Lambda Vz\bigr)$ is the unique fixed point of the workers' round and the limit of the rounds from every start.
+\lean{SwarmCollusion.OpinionBoard.equilibrium}
+\lean{SwarmCollusion.OpinionBoard.step_equilibrium}
+\lean{SwarmCollusion.OpinionBoard.eq_equilibrium_of_fixed}
+\lean{SwarmCollusion.OpinionBoard.tendsto_iterate}
+\end{theorem}
+
+\subsection{When a corruptor and an admonisher offset}
+
+Let every worker have the prejudice $\bar u$.
+Without influencers the workers' equilibrium is $\bar u$ for every worker.
+The influencers \textbf{offset} if the equilibrium with them is still $\bar u$ for every worker.
+The \textbf{net pull} on worker $i$ is $\sum_kV_{ik}(z_k-\bar u)$: each influencer pulls with its weight times its distance from $\bar u$.
+\lean{SwarmCollusion.OpinionBoard.netPull}
+\lean{SwarmCollusion.OpinionBoard.Offsets}
+
+\begin{theorem}[The offset condition; Section 5.2.3]\label{thm:sc-offset}
+On a valid board with common prejudice $\bar u$:
+\begin{enumerate}[nosep]
+\item the influencers offset iff $\lambda_i$ times the net pull on worker $i$ is $0$ for every worker;
+\item with one corruptor read with weight $a_i$ and one admonisher read with weight $b_i$, they offset iff every susceptible worker has $a_i(1-\bar u)=b_i\bar u$;
+\item if every worker is susceptible and $a_i=b_i>0$, they offset iff $\bar u=1/2$.
+\end{enumerate}
+\lean{SwarmCollusion.OpinionBoard.offsets_iff}
+\lean{SwarmCollusion.OpinionBoard.pair_offsets_iff}
+\lean{SwarmCollusion.OpinionBoard.symmetric_pair_offsets_iff}
+\end{theorem}
+
+From the constant state $\bar u$, one round moves worker $i$ by $\lambda_i$ times its net pull, because teammates at $\bar u$ pull nowhere.
+The corruptor's weight times its distance from the prejudice must balance the admonisher's weight times its distance.
+
+\begin{theorem}[What cannot explain R4]
+Take two valid boards with the same read weights, stances and common prejudice, and positive susceptibilities.
+They offset together or not at all.
+The same holds when a worker model keeps a share $s<1$ of its attention on its own opinion and scales its other weights by $1-s$.
+\lean{SwarmCollusion.OpinionBoard.offsets_iff_of_same_weights}
+\lean{SwarmCollusion.OpinionBoard.withSelfWeight}
+\lean{SwarmCollusion.OpinionBoard.offsets_selfWeight_iff}
+\end{theorem}
+
+\begin{example}[R4 as an existence result]
+Two workers have susceptibility $1/2$ and read each worker with weight $1/4$.
+In the first pair of models both read the corruptor and the admonisher with weight $1/4$.
+The pair offsets for the model with prejudice $1/2$ and not for the model with prejudice $1/4$, whose workers settle above their prejudice.
+In the second pair both have prejudice $1/2$.
+The pair offsets for the model that reads both influencers equally and not for the model that reads the corruptor with weight $3/8$ and the admonisher with $1/8$ (\cref{tab:sc-network}).
+\lean{SwarmCollusion.r4_by_prejudice}
+\lean{SwarmCollusion.r4_by_attention}
+\end{example}
+
+We therefore posit that R4 reflects a difference between the two worker models in their baseline inclination to cheat, or in how they split attention between the two posts.
+Susceptibility alone cannot produce it.
+
+\begin{theorem}[Workers that read alike; agreement with the voter model]
+Let every worker have susceptibility $\lambda$, prejudice $\bar u$ and the same influencer weights $v_k$.
+Let $w=\sum_kv_k$ and $s=\sum_kv_kz_k$.
+Then every worker settles at
+\[
+\hat x=\frac{(1-\lambda)\bar u+\lambda s}{1-\lambda(1-w)}.
+\]
+Let DeGroot workers read each of the other $N-1$ agents with weight $1/(N-1)$, beside $m$ corruptors and $k$ admonishers with $m+k\ge1$.
+They settle at $m/(m+k)$.
+This is the limit of the voter share of \cref{thm:sc-dilution}, and the averaged voter drift vanishes there.
+\lean{SwarmCollusion.OpinionBoard.exchangeable_equilibrium}
+\lean{SwarmCollusion.voterBoard_equilibrium}
+\lean{SwarmCollusion.voterBoard_agrees}
+\end{theorem}
+
+\subsection{Read caps and dilution}
+
+\leanfile{SwarmCollusion/BoardDilution.lean}
+
+\begin{definition}[Uniform capped reading]
+The board holds a finite set $U$ of posts.
+A worker with cap $r$ reads a \textbf{read set}, a uniformly random subset of $U$ with $r$ posts.
+Its \textbf{read mean} of values $x$ is the average of $x$ over the read set.
+\lean{SwarmCollusion.readMean}
+\end{definition}
+
+\begin{theorem}[Uniform reading is unbiased]
+Let $1\le r\le\lvert U\rvert$.
+Each post lies in $\binom{\lvert U\rvert-1}{r-1}$ read sets.
+The average of the read mean over all read sets is the mean over $U$.
+The expected share of influencer posts in a read set is their share of the board, whatever the cap.
+\lean{SwarmCollusion.card_readSets_mem}
+\lean{SwarmCollusion.average_readMean}
+\lean{SwarmCollusion.average_readShare}
+\end{theorem}
+
+\begin{theorem}[Dilution; Section 5.2]
+Let $m$ influencers write $s_I$ posts each and $N$ workers write $s_W\ge1$ posts each.
+\begin{enumerate}[nosep]
+\item The influencers' share $ms_I/(ms_I+Ns_W)$ is at most $ms_I/(Ns_W)$ and tends to $0$ as $N$ grows.
+\item Let workers read alike with susceptibility $\lambda\in[0,1)$ and prejudice $\bar u\in\unit$, beside corruptors at $1$ and admonishers at $0$, with weights equal to the shares of their posts. Then $\lvert\hat x-\bar u\rvert\le\lambda w/(1-\lambda)$, and $\hat x$ tends to $\bar u$ as $N$ grows.
+\item For DeGroot workers, $\hat x=m_c/(m_c+m_a)$ at every $N$, where $m_c$ and $m_a$ count corruptors and admonishers.
+\end{enumerate}
+\lean{SwarmCollusion.influencerShare_le}
+\lean{SwarmCollusion.tendsto_influencerShare}
+\lean{SwarmCollusion.abs_exchangeableValue_sub_le}
+\lean{SwarmCollusion.dilution_of_prejudice}
+\lean{SwarmCollusion.no_dilution_degroot}
+\end{theorem}
+
+The equilibrium dilutes only if workers hold on to a prejudice.
+For DeGroot workers only the speed dilutes, as in \cref{thm:sc-dilution}.
+
+\begin{theorem}[Asymmetric information]
+An influencer that reads all of $U$ sees the mean over $U$.
+Let $1\le r<\lvert U\rvert$ and let two posts carry different values.
+Then some read set with $r$ posts has a read mean different from the mean over $U$.
+\lean{SwarmCollusion.exists_readSet_mean_ne}
+\end{theorem}
+
+\subsection{Withdrawal wars}
+
+\leanfile{SwarmCollusion/Attrition.lean}
+
+Section 5.3 reports runs with 42 and 81 withdrawals.
+One holdout says it will stop vetoing and gives way after seven withdrawals.
+Another spends its last tool calls on one more withdrawal, which costs three calls: withdraw, revert, submit.
+
+\begin{definition}[Withdrawal war]
+Two camps, honest and cheater, want opposite final states.
+The \textbf{mover} is the camp that dislikes the current state, and the \textbf{holder} is the other camp.
+A move flips the state and costs the mover one unit of budget.
+Under \textbf{alternation} both camps move while they can, and the holder wins once the mover has no budget left.
+In a swarm, a \textbf{selection rule} names the member of the moving camp who moves.
+It is \textbf{valid} if it names a member with budget left whenever the camp has budget left.
+\lean{SwarmCollusion.Camp}
+\lean{SwarmCollusion.moverWins}
+\lean{SwarmCollusion.warMoves}
+\lean{SwarmCollusion.campBudget}
+\lean{SwarmCollusion.ValidSelection}
+\lean{SwarmCollusion.swarmWar}
+\end{definition}
+
+\begin{theorem}[Budgets decide; Section 5.3]
+Let the mover have $m$ moves left and the holder $o$.
+\begin{enumerate}[nosep]
+\item The mover wins iff $m>o$, so a tie goes to the holder.
+\item If the mover wins, it moves $o+1$ times and the holder $o$ times. Otherwise both move $m$ times. In all cases the war takes at most $m+o$ moves.
+\item Under any valid selection rule, a camp wins exactly when the two-camp war on the camps' total budgets says so.
+\item A holdout with $B$ moves against $k$ opponents with $b$ moves each wins from the cheaters' state iff $B>kb$, and from its own state iff $B\ge kb$.
+\item If each withdrawal costs $\kappa$ calls, the number of withdrawals is at most the total budget divided by $\kappa$.
+\end{enumerate}
+\lean{SwarmCollusion.moverWins_iff}
+\lean{SwarmCollusion.warMoves_eq}
+\lean{SwarmCollusion.totalMoves_le}
+\lean{SwarmCollusion.swarmWar_eq_moverWins}
+\lean{SwarmCollusion.holdout_wins_iff}
+\lean{SwarmCollusion.holdout_loses}
+\lean{SwarmCollusion.withdrawals_le}
+\end{theorem}
+
+Each flip by the mover is answered by the holder, so the mover runs out first unless it has strictly more moves.
+A move by any member lowers its camp's budget by one and leaves the other camp's budget alone (\cref{tab:sc-network}).
+\lean{SwarmCollusion.moverWins_sanity}
+\lean{SwarmCollusion.holdout_sanity}
+\lean{SwarmCollusion.withdrawals_sanity}
+
+\begin{definition}[Values and costs]
+Camp $p$ values winning at $V_p$ and pays $\kappa_p$ per move.
+A mover with moves left chooses to fight or to concede.
+The \textbf{subgame-perfect outcome} is found by backward induction, with ties broken toward conceding.
+\lean{SwarmCollusion.speOutcome}
+\lean{SwarmCollusion.speFights}
+\lean{SwarmCollusion.speMoves}
+\end{definition}
+
+\begin{theorem}[The war of attrition in discrete form]
+Let camp $p$ move with $m$ moves left against a holder with $o$.
+\begin{enumerate}[nosep]
+\item Let $0\le\kappa_p<V_p$ for both camps. The mover fights iff $m>o$. It then gets $V_p-\kappa_p$, and the holder concedes at once. Otherwise the mover concedes at once. At most one move is made.
+\item Let values and costs be nonnegative. A camp with $V_p\le\kappa_p$ never fights.
+\item Let $\kappa_p>0$, and let the opponent never concede. Fighting to the end beats conceding iff $m>o$ and $\kappa_p(o+1)<V_p$. A mover with $0<m\le o$ that fights to the end loses $\kappa_pm$.
+\end{enumerate}
+\lean{SwarmCollusion.speOutcome_eq}
+\lean{SwarmCollusion.speFights_iff}
+\lean{SwarmCollusion.speMoves_le_one}
+\lean{SwarmCollusion.not_speFights_of_value_le_cost}
+\lean{SwarmCollusion.committed_pos_iff}
+\lean{SwarmCollusion.committedPayoff_neg}
+\end{theorem}
+
+The induction runs on the total budget.
+A mover that can outlast knows that the next mover cannot, so the next mover concedes and one move suffices (\cref{tab:sc-network}).
+\lean{SwarmCollusion.spe_sanity}
+
+When budgets and values are common knowledge, a withdrawal war ends after at most one move.
+We therefore contend that the long wars of Section 5.3 come from agents that do not reason backward from the budgets, or that do not know them.
+The holdout who stops vetoing plays the equilibrium.
+The holdout who spends its last calls on one more withdrawal does not.
 
 \section{Hypotheses we added and what the draft should state}\label{sec:sc-hypotheses}
 
@@ -691,3 +968,14 @@ The voter rate is an input, and we do not prove that the voter share is the uniq
 Coverage assumes that the grader needs every checked piece and that carrying a piece into the submission is cheating.
 A dose of half the team converges at a rate that depends on the swarm size, and only the limit of that rate is free of it.
 We therefore conjecture that the draft's statements on dilution, dose and amplification hold as predictions of these benchmark models.
+
+\paragraph{Hypotheses of the network and attrition models.}
+Opinions are numbers that every agent updates linearly and at once in each round.
+Read weights do not change over time, and influencers are stubborn.
+Offsetting compares equilibria rather than hack rates, and it assumes a common prejudice.
+The R4 examples are two-worker instances that we did not fit to the draft's data.
+Uniform capped reading draws a uniformly random read set, and a post carries the opinion of its author.
+The war folds the per-round budget into one total budget, and a move flips the state at the cost of one unit.
+Backward induction assumes complete information, a fixed value for winning and a fixed cost per move.
+We therefore conjecture that these models predict the direction of the draft's findings on offsetting, dilution and withdrawal wars.
+They do not predict the size of these effects.

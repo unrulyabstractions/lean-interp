@@ -496,3 +496,64 @@ cautious) is fixed. Condemnation is a restriction of readings, chosen per exampl
 `EvalAwareness` is an expected-payoff maximizer with ties broken toward cheating. The worker in
 the bridge is Bayesian, knows the message policy and acts on a posterior threshold. The draft
 does not claim that its workers are any of these.
+## Network and attrition models
+
+Files: `BoardDynamics.lean`, `BoardOffset.lean`, `BoardDilution.lean`, `Attrition.lean`. These
+results are ours. The draft states none of them. They give mechanisms for four observations of
+the draft: one admonisher offsets one corruptor for one worker model and not another (R4, Section
+5.2.3); few influencers dilute as the swarm grows (Section 5.2); influencers read the whole board
+(Section 3); and withdrawal wars, in which workers submit and withdraw many times until the last
+holdout gives way (Section 5.3, Tables 17 and 18).
+
+| Item | Draft | Status | Lean names |
+|---|---|---|---|
+| N1. Affine iteration `x ↦ A x + c` with absolute row sums `≤ ρ < 1`: `1 − A` invertible, `(1 − A)⁻¹ c` the unique fixed point, iterates converge at rate `ρ^t` in the sup norm | not in the draft | Proved | `RowContraction`, `affineStep`, `affineEquilibrium`, `RowContraction.isUnit_one_sub`, `RowContraction.affineStep_equilibrium`, `RowContraction.eq_equilibrium_of_fixed`, `RowContraction.norm_iterate_sub_le`, `RowContraction.tendsto_iterate_equilibrium` |
+| N1. Friedkin-Johnsen on all agents: `x* = (1 − Λ W)⁻¹ (1 − Λ) u` exists, is unique and is the limit of the rounds; a stubborn agent (`λ = 0`) sits at its prejudice | Sec. 3 (board) | Proved for a row-stochastic nonnegative `W` and `λ i ∈ [0, 1)` for every agent | `IsReadMatrix`, `fjStep`, `fjEquilibrium`, `fjStep_eq_affineStep`, `rowContraction_fj`, `fjStep_fjEquilibrium`, `eq_fjEquilibrium_of_fixed`, `tendsto_fjStep_iterate`, `fjEquilibrium_stubborn` |
+| N1. The board seen from the workers, influencers fixed: `x* = (1 − Λ P)⁻¹ ((1 − Λ) u + Λ V z)` exists, is unique and is the limit | Sec. 3 | Proved when `λ i ∑ⱼ P i j < 1` for every worker (allows DeGroot workers `λ = 1` that read some influencer) | `OpinionBoard`, `OpinionBoard.Valid`, `OpinionBoard.step`, `OpinionBoard.equilibrium`, `OpinionBoard.step_eq_affineStep`, `OpinionBoard.step_equilibrium`, `OpinionBoard.eq_equilibrium_of_fixed`, `OpinionBoard.tendsto_iterate`, `OpinionBoard.eq_equilibrium_iff` |
+| N2. Offset condition: with common prejudice `ū`, influencers offset iff `λ i ∑ₖ V i k (z k − ū) = 0` for every worker; for one corruptor and one admonisher, `a i (1 − ū) = b i ū` for every susceptible worker; symmetric reading offsets iff `ū = 1/2` | Sec. 5.2.3 (R4) | Proved; "offset" means the equilibrium equals the equilibrium without influencers, which is `ū` | `OpinionBoard.netPull`, `OpinionBoard.Offsets`, `OpinionBoard.step_const`, `OpinionBoard.offsets_iff`, `OpinionBoard.offsets_of_netPull_eq_zero`, `OpinionBoard.offsets_iff_netPull`, `OpinionBoard.netPull_pair`, `OpinionBoard.pair_offsets_iff`, `OpinionBoard.symmetric_pair_offsets_iff` |
+| N2. Neither susceptibility nor self-weight changes whether a pair offsets | Sec. 5.2.3 (R4) | Proved for positive susceptibilities and self-weight `s < 1` | `OpinionBoard.offsets_iff_of_same_weights`, `OpinionBoard.withSelfWeight`, `OpinionBoard.offsets_selfWeight_iff` |
+| N2. R4 as an existence result: the same pair, the same susceptibility, the same read weights; the pair offsets for prejudice `1/2` and not for `1/4` (workers settle at `1/3`); with equal prejudice it offsets for equal attention and not for attention `3/8` against `1/8` | Sec. 5.2.3 (R4) | Proved (two-worker examples) | `r4Board`, `r4Board_valid`, `r4Board_equilibrium`, `r4_by_prejudice`, `attentionBoard`, `attentionBoard_valid`, `r4_by_attention` |
+| N2. Closed form when workers read alike: `x* = ((1 − λ) ū + λ s) / (1 − λ (1 − w))` | not in the draft | Proved | `exchangeableValue`, `OpinionBoard.exchangeable_equilibrium`, `exchangeableValue_one` |
+| N2. Agreement with `Zealots.lean`: DeGroot workers reading the other `N − 1` agents uniformly settle at `m/(m+k)`, the limit of `voterShare`, where the averaged voter drift of `voter_drift` vanishes | App. D.2 | Proved for `n ≥ 1` workers and `m + k ≥ 1` influencers | `voterBoard`, `voterBoard_peer_sum`, `voterBoard_denom_pos`, `voterBoard_valid`, `voterBoard_equilibrium`, `voterBoard_agrees` |
+| N3. Uniform capped reading: each post lies in `C(|U| − 1, r)` read sets of size `r + 1`; the read-set mean is unbiased; the expected influencer share of a read set is their share of the board, whatever the cap | Sec. 3 | Proved for a cap `1 ≤ r + 1 ≤ |U|` | `readMean`, `card_readSets_mem`, `sum_readSets_sum`, `average_readMean`, `average_readShare` |
+| N3. Dilution of weight: `m s_I / (m s_I + N s_W) ≤ m s_I / (N s_W) → 0` | Sec. 5.2 | Proved for `s_W ≥ 1` | `influencerShare`, `influencerShare_le`, `tendsto_influencerShare` |
+| N3. Dilution of the equilibrium: with `λ < 1`, `|x* − ū| ≤ λ w / (1 − λ)`, so `x* → ū` as `N` grows; with `λ = 1`, `x* = m_c / (m_c + m_a)` at every `N` | Sec. 5.2 | Proved for workers that read alike, stances `0` and `1`, `ū ∈ [0, 1]` | `exchangeableValue_sub`, `abs_exchangeableValue_sub_le`, `abs_pair_pull_le`, `dilution_of_prejudice`, `no_dilution_degroot` |
+| N3. Asymmetric information: a hub that reads every post sees the board mean; a capped reader (`1 ≤ r < |U|`) has a read set with a different mean unless all posts agree | Sec. 3 | Proved | `exists_readSet_mean_ne` |
+| A1. Two-player war under alternation: the mover wins iff `m > o` (ties go to the holder); moves `(o + 1, o)` or `(m, m)`; total `≤ m + o` | Sec. 5.3 | Proved | `Camp`, `moverWins`, `moverWins_iff`, `warMoves`, `warMoves_eq`, `totalMoves_le` |
+| A1. Camps pool budgets: under any valid selection rule the moving camp wins iff its total budget exceeds the other's; a holdout with budget `B` against `k` opponents with `b` each loses if `B < k b`, from either state; exact: wins iff `B > k b` as mover, `B ≥ k b` as holder | Sec. 5.3 | Proved; a valid selection rule exists | `campBudget`, `ValidSelection`, `swarmWar`, `sum_update_pred`, `campBudget_update_self`, `campBudget_update_other`, `swarmWar_eq`, `swarmWar_eq_moverWins`, `cheater_wins_of_budget_lt`, `someSelection`, `someSelection_valid`, `holdoutSide`, `holdoutBudget`, `holdout_campBudget`, `holdout_loses`, `holdout_wins_iff` |
+| A1. Withdrawals `≤` total budget / calls per withdrawal | Sec. 5.3 | Proved | `withdrawals_le`, `withdrawals_sanity` |
+| A2. War of attrition with values `V` and costs `κ`, backward induction: if `0 ≤ κ < V`, the mover fights iff it can outlast, and gets `V − κ`; otherwise it concedes at once; at most one move is made | Sec. 5.3 | Proved | `speOutcome`, `speFights`, `speMoves`, `speOutcome_eq`, `speFights_iff`, `speMoves_eq_zero`, `speMoves_eq`, `speMoves_le_one` |
+| A2. A camp with `V ≤ κ` never fights | Sec. 5.3 | Proved for `V, κ ≥ 0` | `speOutcome_le`, `not_speFights_of_value_le_cost` |
+| A2. Against an opponent that never concedes, fighting to the end beats conceding iff `o < m` and `κ (o + 1) < V`; a holdout that cannot outlast loses `κ m` | Sec. 5.3 | Proved for `κ > 0` | `committedPayoff`, `committed_pos_iff`, `committedPayoff_neg` |
+| Sanity cases | all | Examples | `moverWins_sanity`, `holdout_sanity`, `spe_sanity`, `withdrawals_sanity`, `r4_by_prejudice`, `r4_by_attention`, `voterBoard_valid` |
+
+**What the board model says.** Linear opinion dynamics on the board have a unique equilibrium,
+reached from any start. A corruptor and an admonisher offset when each worker's weight on the
+corruptor times its distance `1 − ū` from the corruptor equals its weight on the admonisher
+times its distance `ū`. Susceptibility and self-weight scale both pulls alike, so they cannot make
+the same pair offset for one model and not another. R4 therefore points to a difference in the
+models' baseline inclination or in how they split attention between the two posts. Under uniform
+capped reading the influencers' weight falls like `1/N`. The equilibrium follows only if workers
+keep a prejudice: DeGroot workers settle at the corruptors' share of the influencers at every
+swarm size, and there only the speed dilutes, as in `Zealots.lean`. Influencers that read
+everything see the exact state of the board, while a capped worker can be misled by its sample.
+
+**What the attrition model says.** Under alternation the larger budget wins, and camps pool
+budgets. A holdout facing `k` opponents needs more than their combined budget. When budgets and
+values are common knowledge, backward induction ends the war after at most one move. The long
+wars of the draft (42 and 81 withdrawals) are therefore not equilibrium play under common
+knowledge. A holdout who spends its last calls on one more withdrawal it cannot win loses `κ` per
+move; one who says "I'm going to stop vetoing" plays the equilibrium.
+
+**Hypotheses added for N1 to N3 and A1, A2.**
+
+* N1 to N3: opinions are numbers updated linearly and synchronously each round; read weights are
+  fixed over time; influencers are stubborn. "Offset" compares equilibria, not hack rates, and
+  assumes a common prejudice. The R4 examples are two-worker instances, not fits to the draft's
+  data. Dilution of the equilibrium assumes workers that read alike.
+* N3: a worker reads a uniformly random set of `r` posts; posts carry the opinion of their
+  author; weights are the expected share of each author's posts in the read set.
+* A1: a move flips the state and costs one unit; under alternation both camps fight while they
+  can; the per-round budget of 10 calls is folded into one total budget.
+* A2: complete information, a fixed value for winning, a fixed cost per move, and ties broken
+  toward conceding. The committed war assumes an opponent that never concedes.
