@@ -10,6 +10,11 @@ import LeanInterp.BooleanCircuits.ToyStudy
 import LeanInterp.BooleanCircuits.HeavisideXor
 import LeanInterp.BooleanCircuits.UpwardClosed
 import LeanInterp.BooleanCircuits.Gates
+import LeanInterp.BooleanCircuits.IntNet
+import LeanInterp.BooleanCircuits.DeepCriterion
+import LeanInterp.BooleanCircuits.ToyWitnesses
+import LeanInterp.BooleanCircuits.ToyIdentifiable
+import LeanInterp.BooleanCircuits.ToyExact
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -34,4 +39,9 @@ follows the toy study behind the LessWrong sequence "Which Circuit is it?". See
 * `UpwardClosed`: identifiability from removable neurons when perfectness is upward closed.
 * `Gates`: the sixteen gates, their least widths, identifiability, and the input and output
   symmetries.
+* `IntNet`: integer-weight networks, evaluated by computation and transferred to the reals.
+* `DeepCriterion`: the orthant criterion for two hidden layers, through readouts.
+* `ToyWitnesses`: witness networks for the toy architecture `2 → 3 → 3 → 1`.
+* `ToyIdentifiable`: exact node identifiability for `2 → 3 → 3 → 1`, and the single-deletion test.
+* `ToyExact`: which of the 48 patterns can be the unique perfect pattern.
 -/
