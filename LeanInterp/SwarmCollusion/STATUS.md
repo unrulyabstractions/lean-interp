@@ -411,6 +411,43 @@ contrast comes from the scaling and not from the coupling: at `J = 0` the share-
 dilutes and is bounded. The coupling adds the sharp threshold, the jump and the hysteresis. The
 edge cases `|h + J/2| = w(J)` (exactly two fixed points) and `h + f + J/2 = w(J)` are not treated.
 
+### The threshold coordination game
+
+Files: `CoordinationGame.lean`, `CoordinationGameSelection.lean`, `CoordinationGameQRE.lean`,
+`CoordinationGameExamples.lean` (namespace `GameExamples`). Each of `n` workers cheats or not;
+`m` committed corruptors always cheat; the team passes iff `|S| + m ≥ q`. A cheater pays the
+cheat cost `c` and the norm cost `ν (1 − k/M)`, with `k` of the `M = n − 1` other workers
+cheating. Under the **public reward** every worker gets `R` on a pass; under the **contributor
+reward** only cheaters do. **Standard**: `c > 0`, `ν ≥ 0`, `R > c + ν`.
+
+| Claim | Status | Lean names |
+|---|---|---|
+| The gain from cheating depends only on `k`; equilibrium and strict equilibrium through the gain | Proved | `ThresholdGame.publicPayoff_gain`, `ThresholdGame.contributorPayoff_gain`, `deviate`, `IsEquilibrium`, `IsStrictEquilibrium`, `isEquilibrium_iff_gain`, `isStrictEquilibrium_iff_gain` |
+| L10, public reward: cheat is a strict best response iff exactly `q − 1 − m` others cheat (pivotal); never indifferent | Proved (standard game) | `ThresholdGame.publicGain_pos_iff`, `ThresholdGame.publicGain_ne_zero` |
+| L10 as stated ("cheat iff at least `q − 1` others cheat") fails for the public reward: 3 workers, `q = 2`, `R = 10`, `c = 1`, all cheat, each gains by turning honest | Counterexample | `ThresholdGame.L10_fails_public` |
+| L10, contributor reward: cheat iff at least `q − 1 − m` others cheat | Proved (standard game) | `ThresholdGame.contributorGain_pos_iff`, `ThresholdGame.contributorGain_ne_zero` |
+| Public equilibria: all-honest iff `q ≥ m + 2`, and exactly the profiles with `q − m` cheaters; all strict | Proved (standard, `m < q`, `n > 0`) | `ThresholdGame.public_isEquilibrium_iff`, `ThresholdGame.public_isStrictEquilibrium_iff` |
+| Contributor equilibria: all-honest iff `q ≥ m + 2`, all-cheat iff `q ≤ n + m`, nothing else; all strict | Proved (standard, `n > 0`) | `ThresholdGame.contributor_isEquilibrium_iff`, `ThresholdGame.contributor_isStrictEquilibrium_iff` |
+| `m` committed corruptors act as threshold `q − m`; with `q = 2` and one corruptor the public equilibria are the one-cheater profiles; contributor reward with `m = q − 1`: cheating strictly dominant | Proved | `ThresholdGame.withoutCommitted`, `ThresholdGame.publicGain_committed`, `ThresholdGame.contributorGain_committed`, `ThresholdGame.public_one_corruptor`, `ThresholdGame.contributor_dominant_of_committed` |
+| Exact potential `Φ(t) = g 0 + ⋯ + g (t − 1)`; Gibbs weight `exp(η Φ)` satisfies detailed balance for logit revision; odds all-cheat : all-honest `= exp(η Φ(n))`, tending to `∞` or `0` with the sign of `Φ(n)` | Proved (detailed balance only; stationarity of the Gibbs law not formalized) | `gainPotential`, `exact_potential`, `gibbsWeight`, `gibbs_detailed_balance`, `gibbs_odds`, `gibbs_odds_tendsto_atTop`, `gibbs_odds_tendsto_zero` |
+| Contributor reward: `Φ(n) = R (n + m + 1 − q) − n c − n ν / 2`; each corruptor adds `R`; example `n = q = 4`, `R = 3`, `c = 1`: `Φ = −1` without, `2` with one corruptor | Proved (`n ≥ 2`, `m < q ≤ n + m + 1`) | `ThresholdGame.contributor_potential_all`, `ThresholdGame.sum_passReward`, `ThresholdGame.sum_honestShare`, `ThresholdGame.selection_flip_example` |
+| Logit response `σ(η E[g(K)])`, `K ~ Bin(M, p)`: for `g(k) = a + b k / M` it is the mean-field map with `h = η a`, `J = η b` | Proved | `expectedGain`, `expectedGain_eq_sum`, `expectedGain_affine`, `logitResponse`, `logitResponse_affine` |
+| Public reward: logit response = mean-field map with `J = η ν` and field `η (R π − c − ν)`, `π = Pr[K = q − 1 − m]`; `π → 0` as `M → ∞` for `p ∈ (0, 1)`, so the response tends to the mean-field map with `h = −η (c + ν)`, `J = η ν` | Proved | `ThresholdGame.pivotProb`, `ThresholdGame.pivotProb_eq`, `ThresholdGame.publicGain_eq`, `ThresholdGame.public_logitResponse_eq`, `ThresholdGame.tendsto_binomial_point`, `ThresholdGame.tendsto_pivotProb`, `ThresholdGame.public_logitResponse_tendsto` |
+| A small threshold game is not a mean-field map: `M = 2`, `q = 3`, contributor `R = 1`: response `σ(p²)`, matched by no `σ(h + J p)` on `[0, 1]` | Counterexample | `threshold_logitResponse_not_meanField` |
+| Sanity: 4 workers, `q = 2`, `R = 10`, `c = 1`, `ν = 1/2`: public and contributor equilibria, one corruptor, the logit limit at `p = 1/2` | Examples | `GameExamples.game_standard`, `GameExamples.corruptedGame_standard`, `GameExamples.game_public_equilibria`, `GameExamples.game_contributor_equilibria`, `GameExamples.game_one_corruptor`, `GameExamples.game_logit_limit` |
+
+**Item L10 checked.** The research report's claim "best response: cheat iff at least `q − 1`
+others cheat" is correct for the contributor reward and false for the public reward, where the
+best response is to cheat iff exactly `q − 1` others cheat (no corruptor). Which reward models the
+draft's tasks is not stated there: every worker shares a pass, which suggests the public reward.
+
+**Hypotheses added.** Committed corruptors count toward `q`, as the collaboration constraint
+counts every cheating agent; the draft's corruptors cannot submit, so whether their cheating
+counts is a modeling choice. Binary choices, payoffs linear in the reward and
+costs, the norm cost linear in the honest share of peers. The logit response uses independent
+binomial beliefs about peers (the mean-field belief). Equilibrium selection rests on detailed
+balance; we do not prove that the Gibbs law is the unique stationary law.
+
 ## Decision models: norm readings, evaluation awareness, source tracing
 
 Three decision-theoretic models of findings that the draft reports from transcripts and

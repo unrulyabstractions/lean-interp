@@ -27,6 +27,10 @@ import LeanInterp.SwarmCollusion.MeanFieldExamples
 import LeanInterp.SwarmCollusion.Norms
 import LeanInterp.SwarmCollusion.NormsExamples
 import LeanInterp.SwarmCollusion.EvalAwareness
+import LeanInterp.SwarmCollusion.CoordinationGame
+import LeanInterp.SwarmCollusion.CoordinationGameSelection
+import LeanInterp.SwarmCollusion.CoordinationGameQRE
+import LeanInterp.SwarmCollusion.CoordinationGameExamples
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -66,4 +70,8 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
 * `EvalAwareness`: suspicion of a test deters cheating only through an expected penalty;
   symmetric ambiguity about the test removes deterrence; priors split a population at equal
   suspicion (Section 5.3.2).
+* `CoordinationGame`, `CoordinationGameSelection`, `CoordinationGameQRE`,
+  `CoordinationGameExamples`: the threshold coordination game. Best responses (item L10),
+  equilibria, committed corruptors, potential and logit selection, and the logit response as
+  the mean-field map.
 -/
