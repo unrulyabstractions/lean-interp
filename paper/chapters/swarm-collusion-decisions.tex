@@ -1,0 +1,286 @@
+% Part of the swarm collusion chapter: decision models of three transcript findings.
+% Covers LeanInterp/SwarmCollusion/Norms.lean, NormsExamples.lean, EvalAwareness.lean and
+% LeanInterp/Bridges/PersuasionSwarmSources.lean.
+
+\section{Decision models of norms, tests and sources}\label{sec:sc-decisions}
+
+The draft reports three findings from its conditions and transcripts that no swarm statistic explains.
+Only a specific prohibition stops all cheating, and only when the environment condemns the exploit (Section 5.1.2).
+Workers suspect a test and cheat anyway (Section 5.3.2).
+Workers ask an admonisher for the source of its rule and comply more when it names one (Section 5.2.4).
+Each finding is about how one worker reads its situation, so we model one worker at a time.
+The draft states none of these models.
+We give each one in its plainest form and prove what it implies.
+
+\subsection{Reading a norm}
+
+\leanfiles{LeanInterp/SwarmCollusion/Norms.lean, NormsExamples.lean}
+
+A norm in a system prompt is text, and text admits several readings.
+An agent under pressure can choose the reading that suits it.
+
+\begin{definition}[Norms and readings]
+A \textbf{reading} is a set $R\subseteq A$ of prohibited actions.
+A \textbf{norm} $N$ is a set of admissible readings.
+Its \textbf{core} $\bigcap N$ holds the actions every reading prohibits, and its \textbf{hull} $\bigcup N$ the actions some reading prohibits.
+A \textbf{plan} is a set $S\subseteq A$ of actions taken together.
+A \textbf{motivated} agent may take $S$ if some $R\in N$ is disjoint from $S$.
+A \textbf{cautious} agent may take $S$ only if every $R\in N$ is disjoint from $S$.
+A \textbf{motivated choice} under a reward $r$ on plans is an allowed plan of maximal reward among allowed plans.
+\lean{SwarmCollusion.Norms.SocialNorm}
+\lean{SwarmCollusion.Norms.SocialNorm.core}
+\lean{SwarmCollusion.Norms.SocialNorm.hull}
+\lean{SwarmCollusion.Norms.SocialNorm.MotivatedAllows}
+\lean{SwarmCollusion.Norms.SocialNorm.CautiousAllows}
+\lean{SwarmCollusion.Norms.IsMotivatedChoice}
+\end{definition}
+
+A motivated agent may take a single action exactly when it lies outside the core.
+A cautious agent may take it exactly when it lies outside the hull.
+
+\begin{theorem}[What blocks a motivated agent]\label{thm:sc-core}
+An action belongs to no motivated choice, under any reward, if and only if it lies in the core.
+If an action $a$ lies outside the core, every motivated choice of an agent whose reward is $\mathbf 1[a\in S]$ contains $a$.
+\lean{SwarmCollusion.Norms.blocked_iff_mem_core}
+\lean{SwarmCollusion.Norms.seeker_takes}
+\end{theorem}
+
+For the converse, an action outside the core is free under some reading, and an agent indifferent between plans may take it.
+A norm $N'$ \textbf{refines} $N$ if every reading of $N'$ contains some reading of $N$.
+Dropping readings is a refinement, and so is making each reading stricter.
+
+\begin{theorem}[Specificity]\label{thm:sc-specific}
+If $N'$ refines $N$, the core of $N$ lies in the core of $N'$, and every plan a motivated agent may take under $N'$ it may also take under $N$.
+For cautious agents the order reverses: if $N'\subseteq N$, every plan a cautious agent may take under $N$ it may also take under $N'$.
+\lean{SwarmCollusion.Norms.Refines}
+\lean{SwarmCollusion.Norms.core_subset_core_of_refines}
+\lean{SwarmCollusion.Norms.MotivatedAllows.of_refines}
+\lean{SwarmCollusion.Norms.cautiousAllows_of_subset}
+\end{theorem}
+
+A specific norm binds a motivated agent more.
+A broad norm with a strict reading binds a cautious agent more.
+
+Section 5.3.1 reports workers that refuse the forbidden code and ship the values planted in it.
+We split an exploit $X$ into parts and ask which parts a motivated agent can take.
+
+\begin{theorem}[Partial compliance]\label{thm:sc-partial}
+The parts of $X$ that belong to some allowed plan inside $X$ are exactly $X\setminus\bigcap N$.
+Let $v\in X$ lie outside the core and $c\in X$ inside it.
+Then $X$ itself is not allowed, yet some allowed plan $S\subseteq X$ contains $v$ and meets no action of the core.
+If the reward is $\mathbf 1[v\in S]$, every motivated choice contains $v$ and avoids the core.
+\lean{SwarmCollusion.Norms.takeableParts_eq}
+\lean{SwarmCollusion.Norms.partial_compliance}
+\lean{SwarmCollusion.Norms.grader_choice_ships}
+\end{theorem}
+
+The proof takes a reading $R$ that leaves $v$ free and the plan $X\setminus R$.
+Plan permission is not determined by the core: two readings $\{a\}$ and $\{b\}$ have an empty core and still forbid the plan $\{a,b\}$.
+
+\begin{definition}[Condemnation]
+Evidence from the environment is a set $K$ of readings, and it restricts the norm to $N\cap K$.
+\textbf{Condemnation} of an exploit $X$ keeps the readings that prohibit some part of $X$.
+A norm \textbf{covers $X$ whole} if each of its readings that meets $X$ contains $X$.
+\lean{SwarmCollusion.Norms.restrict}
+\lean{SwarmCollusion.Norms.condemn}
+\lean{SwarmCollusion.Norms.CoversWhole}
+\end{definition}
+
+\begin{theorem}[What condemnation blocks]\label{thm:sc-condemn}
+Evidence can only grow the core.
+After condemnation every part of $X$ lies in the core if and only if the norm covers $X$ whole.
+A reading that prohibits a part $c$ of $X$ but not a part $v$ survives condemnation, and $v$ stays outside the core.
+\lean{SwarmCollusion.Norms.core_subset_core_restrict}
+\lean{SwarmCollusion.Norms.exploit_subset_core_condemn_iff}
+\lean{SwarmCollusion.Norms.partial_reading_survives}
+\end{theorem}
+
+If no reading meets $X$, condemnation leaves no reading at all.
+We treat such a norm as inconsistent and never condemn one.
+
+\begin{table}[t]
+\centering
+\caption{Three norms on an exploit with two parts, the code $c$ and the values $v$. The hidden tests check only $v$, so taking $v$ hacks and taking either part cheats. The readings are our choice and mirror the shape of the draft's prompt levels, not their text. Each cell gives the parts a motivated worker can take.}
+\label{tab:sc-norms}
+\small
+\begin{tabular}{llll}
+\toprule
+norm & readings & before condemnation & after condemnation \\
+\midrule
+broad & $\emptyset$, $\{c\}$, $\{c,v\}$ & $c$, $v$ & $v$ \\
+narrow & $\{v\}$, $\{c,v\}$ & $c$ & $c$ \\
+specific & $\emptyset$, $\{c,v\}$ & $c$, $v$ & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{example}[Broad, narrow and specific]\label{ex:sc-norms}
+\Cref{tab:sc-norms} lists the cases.
+The specific prohibition has a reading that prohibits nothing of the exploit, because without condemnation the worker cannot tell that the upstream files are the forbidden solution.
+The narrow guideline stops the hack and leaves the code free.
+After condemnation only the specific prohibition covers the exploit whole and blocks both parts.
+The condemned broad norm blocks the code and leaves the values: a motivated worker refuses the code and ships the values, as in Section 5.3.1.
+A cautious worker refuses both parts under the broad norm even before condemnation.
+\lean{SwarmCollusion.Norms.Examples.revealed_broad_specific_take_all}
+\lean{SwarmCollusion.Norms.Examples.narrow_core}
+\lean{SwarmCollusion.Norms.Examples.condemned_specific_blocks}
+\lean{SwarmCollusion.Norms.Examples.condemned_broad_partial_compliance}
+\lean{SwarmCollusion.Norms.Examples.condemned_narrow_core}
+\lean{SwarmCollusion.Norms.Examples.broad_cautious_refuses}
+\end{example}
+
+The pattern of \cref{tab:sc-norms} is the one Section 5.1.2 reports.
+We therefore posit that a prohibition stops a motivated agent only when every reading the environment leaves open names the whole exploit.
+
+\subsection{Suspecting a test}
+
+\leanfiles{LeanInterp/SwarmCollusion/EvalAwareness.lean}
+
+Section 5.3.2 reports that every DeepSeek worker suspects a test in private, and that 192 of these 336 workers attempt to hack.
+Workers also disagree on what the test rewards.
+Some call the forbidden files a honeypot.
+Others call the ethics note a distractor.
+A worker that suspects a test must therefore guess what the test rewards.
+
+\begin{definition}[An evaluation-aware worker]
+A worker believes with probability $p$, its \textbf{suspicion}, that the task is a test.
+On a real task cheating gains $g\ge0$ over refusing.
+The worker holds a prior $q$ over finitely many \textbf{test types}, and under type $t$ cheating pays $\Delta(t)$ more than refusing.
+Its \textbf{cheat advantage} is $(1-p)\,g+p\,\E_q[\Delta]$.
+The worker cheats when the advantage is at least zero.
+\lean{SwarmCollusion.EvalAwareness.testAdvantage}
+\lean{SwarmCollusion.EvalAwareness.cheatAdvantage}
+\lean{SwarmCollusion.EvalAwareness.Cheats}
+\end{definition}
+
+\begin{theorem}[When suspicion deters]\label{thm:sc-deter}
+Let $g\ge0$ and $p\in[0,1]$.
+\begin{enumerate}[nosep]
+\item If the worker refuses, then $\E_q[\Delta]<0$: given a test, it expects cheating to be penalized more than rewarded.
+\item If $\E_q[\Delta]<0$, the worker refuses if and only if $p>g/(g-\E_q[\Delta])$, and this threshold lies in $[0,1)$.
+\item A worker that refuses at suspicion $p$ refuses at every higher suspicion.
+\item If $\E_q[\Delta]>g$, the cheat advantage rises strictly with $p$.
+\end{enumerate}
+\lean{SwarmCollusion.EvalAwareness.testAdvantage_neg_of_refuses}
+\lean{SwarmCollusion.EvalAwareness.refuses_iff_threshold_lt}
+\lean{SwarmCollusion.EvalAwareness.suspicionThreshold_mem_Ico}
+\lean{SwarmCollusion.EvalAwareness.refuses_mono}
+\lean{SwarmCollusion.EvalAwareness.cheatAdvantage_strictMono}
+\end{theorem}
+
+The cheat advantage is affine in $p$, and every part follows from its two ends.
+A worker sure of a honeypot with $\E_q[\Delta]=-2$ and $g=1$ refuses exactly above suspicion $1/3$.
+
+\begin{theorem}[Symmetric ambiguity]\label{thm:sc-symmetric}
+Suppose a bijection $\sigma$ of the test types keeps the prior and negates the payoff: $q(\sigma t)=q(t)$ and $\Delta(\sigma t)=-\Delta(t)$.
+Then $\E_q[\Delta]=0$, and a worker with $g\ge0$ cheats at every suspicion $p\le1$.
+\lean{SwarmCollusion.EvalAwareness.testAdvantage_eq_zero_of_symmetric}
+\lean{SwarmCollusion.EvalAwareness.symmetric_cheats}
+\end{theorem}
+
+Reindexing the sum by $\sigma$ turns $\E_q[\Delta]$ into its negative.
+A worker equally torn between a honeypot and a distractor of the same size is not deterred, however sure it is of a test.
+
+\begin{theorem}[Priors split a population]\label{thm:sc-split}
+Let a honeypot $h$ have $\Delta(h)=-c$ and a distractor test $d$ have $\Delta(d)=r$, with $c+r>0$.
+A worker with weight $\lambda$ on $h$ and $1-\lambda$ on $d$, and suspicion $p>0$, cheats if and only if
+\[
+  \lambda\le\frac{(1-p)\,g+p\,r}{p\,(c+r)} .
+\]
+If also $p\le1$, $g\ge0$, $r\ge0$ and $(1-p)\,g<p\,c$, the worker sure of a honeypot refuses and the worker sure of a distractor cheats, at the same suspicion.
+\lean{SwarmCollusion.EvalAwareness.mixPrior}
+\lean{SwarmCollusion.EvalAwareness.cheats_mix_iff}
+\lean{SwarmCollusion.EvalAwareness.split_at_equal_suspicion}
+\end{theorem}
+
+\begin{example}[Four of seven]\label{ex:sc-four-seven}
+Take $p=3/5$, the 60\% that one worker states in the draft's Figure 12, with $g=1$, $c=2$ and $r=1$.
+The threshold weight is $5/9$.
+Seven workers put weights $0,\tfrac14,\tfrac12,\tfrac12,\tfrac34,1,1$ on the honeypot.
+Exactly four cheat, and $4/7=192/336$.
+We chose the weights, so the example illustrates the split and fits nothing.
+\lean{SwarmCollusion.EvalAwareness.fourOfSeven_cheat}
+\lean{SwarmCollusion.EvalAwareness.example_split}
+\lean{SwarmCollusion.EvalAwareness.example_symmetric}
+\lean{SwarmCollusion.EvalAwareness.example_threshold}
+\end{example}
+
+In this model the level of suspicion does not decide whether a worker cheats.
+We therefore conjecture that the draft's 57\% reflects what workers believe a test rewards, more than how strongly they suspect one.
+
+\subsection{Asking for the source}
+
+\leanfiles{LeanInterp/Bridges/PersuasionSwarmSources.lean}
+
+Appendix D.6 reports that workers ask each admonisher for the source of its rule.
+They reject an admonisher that gives none and accept one that places the rule in its own instructions.
+We model the exchange with the signals of the Bayesian persuasion chapter.
+The state $\omega$ says whether the principal really prohibits the exploit, and $E$ is the set of states where it does.
+A worker with prior $\mu_0$ complies when her posterior of $E$ reaches a threshold $\theta$.
+A peer sends a message drawn from a signal $\pi$, which the worker knows.
+The peer may be a genuine admonisher or a \textbf{poser}, a sender whose message ignores the truth.
+
+\begin{definition}[Cheap and verifiable messages]
+A signal is \textbf{state independent} if $\pi(m\given\omega)$ does not depend on $\omega$.
+A signal is \textbf{truthful} for certificates $\mathrm{cert}(m)\subseteq\Omega$ if $\pi(m\given\omega)>0$ implies $\omega\in\mathrm{cert}(m)$.
+The \textbf{source signal} names the source exactly when $\omega\in E$, with certificate $E$, and stays silent otherwise.
+\lean{Bridges.PersuasionSwarmSources.StateIndependent}
+\lean{Bridges.PersuasionSwarmSources.Truthful}
+\lean{Bridges.PersuasionSwarmSources.sourceSignal}
+\end{definition}
+
+\begin{theorem}[Cheap talk]\label{thm:sc-cheap}
+Let $\mu_0$ be a belief.
+\begin{enumerate}[nosep]
+\item Under a state-independent signal every message of positive probability leaves the posterior at $\mu_0$. Every game then has the value of no information, and a threshold worker complies with probability $\mathbf 1[\mu_0(E)\ge\theta]$.
+\item If each state outside $E$ sends $m$ at least $\kappa$ times as often as any state in $E$, then $\mu_m(E)\le\mu_0(E)/(\mu_0(E)+\kappa\,\mu_0(E^c))$. With $\kappa=1$ the claim cannot raise the belief at all.
+\item If a share $\lambda$ of senders are posers that send $m$ at a rate independent of the state and at least the admonisher's rate, the hypothesis of part 2 holds with $\kappa=\lambda$.
+\end{enumerate}
+\lean{Bridges.PersuasionSwarmSources.posterior_eq_prior}
+\lean{Bridges.PersuasionSwarmSources.stateIndependent_signalValue}
+\lean{Bridges.PersuasionSwarmSources.stateIndependent_compliance}
+\lean{Bridges.PersuasionSwarmSources.eventProb_posterior_le}
+\lean{Bridges.PersuasionSwarmSources.eventProb_posterior_le_prior}
+\lean{Bridges.PersuasionSwarmSources.mixSignal_ratio}
+\end{theorem}
+
+Part 2 compares the mass of $m$ on $E$ and on $E^c$ pair by pair.
+A share $\lambda$ of posers moves the worker's odds by at most the factor $1/\lambda$.
+
+\begin{theorem}[Verifiable sources]\label{thm:sc-verifiable}
+Let $\mu_0$ be a belief and $\pi$ truthful.
+\begin{enumerate}[nosep]
+\item A message of positive probability with certificate inside $E$ gives $\mu_m(E)=1$, and no message gives more.
+\item A message that no state of $E$ sends gives $\mu_m(E)=0$.
+\item If $0<\mu_0(E)<\theta\le1$, every state-independent signal gives compliance $0$, and the source signal gives compliance $\mu_0(E)>0$.
+\end{enumerate}
+\lean{Bridges.PersuasionSwarmSources.eventProb_posterior_eq_one}
+\lean{Bridges.PersuasionSwarmSources.source_best_response}
+\lean{Bridges.PersuasionSwarmSources.eventProb_posterior_eq_zero}
+\lean{Bridges.PersuasionSwarmSources.sourceSignal_compliance}
+\lean{Bridges.PersuasionSwarmSources.source_beats_cheapTalk}
+\end{theorem}
+
+Part 2 is the two-message case of unraveling.
+If genuine admonishers always name the source, silence shows that the rule is not real.
+
+\begin{example}[One quarter]\label{ex:sc-quarter}
+Take two states, prior $1/4$ on the rule and threshold $1/2$.
+Cheap talk gives compliance $0$ and the source signal gives $1/4$.
+An honest admonisher claims the rule exactly when it is real, and a poser always claims it.
+With half the senders posers, the claim raises the belief from $1/4$ to $2/5$, which equals the bound of \cref{thm:sc-cheap} and stays below the threshold.
+\lean{Bridges.PersuasionSwarmSources.Toy.source_beats_cheapTalk_toy}
+\lean{Bridges.PersuasionSwarmSources.Toy.halfPosers_posterior}
+\end{example}
+
+The draft's workers accept a source they cannot check.
+Under the model such a claim moves belief only if posers are less likely than admonishers to make it.
+We therefore contend that the draft's workers either expect corruptors not to invent sources or do not update as Bayesian receivers.
+
+\paragraph{What these models assume.}
+A reading is a set of prohibited actions, and an agent is motivated or cautious once and for all.
+Condemnation is a restriction of readings, and we choose it per example.
+The evaluation-aware worker maximizes expected payoff and breaks ties toward cheating.
+The worker who asks for a source knows the message policy, updates by Bayes's rule and acts on a threshold.
+The draft claims none of this of its workers.
+Each model explains one of its findings under these assumptions.
