@@ -55,7 +55,7 @@ The weaker notion asks for exactly one minimal perfect mask.
 \lean{BooleanCircuits.OneLayerNet.UniqueMinimalPerfect}
 \end{definition}
 
-The \textbf{orthant} of $g$ is the set of vectors $u\in\R^4$, indexed by the four inputs, with $u(x)>0$ where $g(x)=1$ and $u(x)\le 0$ where $g(x)=0$.
+The \textbf{orthant} of $g$ is the set of vectors $y\in\R^4$, indexed by the four inputs, with $y(x)>0$ where $g(x)=1$ and $y(x)\le 0$ where $g(x)=0$.
 It is half open.
 
 \begin{theorem}[Orthant criterion]
@@ -214,6 +214,7 @@ It adds the constant $u_i\sigma(b_i)$ to the logit.
 The edge mask of \leanname{biasNet} that cuts both input edges of its third neuron computes XOR.
 The third neuron then adds $-\relu(1)=-1$.
 This mask is minimal perfect.
+The toy study's edge enumeration never produces it, since that enumeration keeps an input edge of every kept neuron.
 The flip lemma forces every edge of the first two neurons, and without the third neuron's output edge the logit on $(0,0)$ is $1/2$.
 \lean{BooleanCircuits.biasMask_minimalEdgePerfect}
 \end{example}
@@ -457,13 +458,14 @@ On bits $\relu(x_j)=\Hv(x_j-\tfrac12)=x_j$, so \leanname{stepNet} has the same l
 \leanname{signNet} gives an example with the ReLU alone.
 
 At width three the single-deletion test is exact for XOR with no coherence assumption.
-A counterexample to the test without coherence needs width four.
+For XOR a counterexample to the test without coherence needs width four.
 
 None of the three criteria assumes that the full mask is perfect.
 
 The toy study's enumeration leaves out the full mask and every mask with an empty hidden layer.
 Our identifiability counts the full mask.
-When the full network is perfect, a unique perfect mask means that no pattern in the toy study's list is perfect.
+For a non-constant gate a mask with an empty layer is never perfect.
+So when the full network is perfect for such a gate, a unique perfect mask means that no pattern in the toy study's list is perfect.
 
 Every lower bound assumes only a monotone activation.
 The toy study trains with tanh and with the leaky ReLU, which are both monotone.

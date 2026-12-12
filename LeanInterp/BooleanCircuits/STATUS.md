@@ -15,8 +15,8 @@ placeholder proofs, no added axioms and no warnings.
 * A node mask removes a neuron with all its edges and keeps every bias, as in
   `separate_subcircuit` (`src/model/mlp.py`). An edge mask zeroes single weights and keeps biases.
 * A mask is perfect for `g` when its output bit equals `g` on all four inputs. Node identifiable:
-  exactly one perfect node mask (`NodeIdentifiable`). Weaker: exactly one minimal perfect mask
-  (`UniqueMinimalPerfect`).
+  exactly one perfect node mask (`OneLayerNet.NodeIdentifiable`). Weaker: exactly one minimal
+  perfect mask (`OneLayerNet.UniqueMinimalPerfect`).
 * Lower bounds assume only `Monotone σ` (nondecreasing). The toy study trains with tanh and leaky
   ReLU, both monotone. Existence results use the ReLU (`Identifiability.relu`) or the Heaviside
   step (`heaviside`).
@@ -38,8 +38,8 @@ All names below are in the namespace `BooleanCircuits`.
 | 4. Flip lemma (edge masks) | `OneLayerNet.edge_flip_lemma` | `Flip.lean` | proved |
 | 4. Unique perfect edge mask at width 2 | `OneLayerNet.edgePerfect_eq_full_of_width_two` | `Flip.lean` | proved; hypotheses hold in `xorReluNet_edgePerfect_full` |
 | 4. Opposite effective signs at width 2 | `OneLayerNet.opposite_signs_of_width_two` | `Flip.lean` | proved; the same neuron need not have one sign on both inputs (`zeroLogitNet_mixed_signs`) |
-| 4. Cut neurons add a constant | `OneLayerNet.contribution_restrict_of_cut`, `biasMask_minimalEdgePerfect` | `EdgeConstant.lean` | proved: a neuron with every input edge cut can be needed in a minimal perfect edge mask |
-| 5a. Duplicated neuron: two incomparable minimal perfect masks | `dupNet_minimalPerfect_01`, `dupNet_minimalPerfect_02`, `dupNet_not_nodeIdentifiable`, `dupNet_not_uniqueMinimalPerfect` | `WidthThree.lean` | proved, with the brief's weights |
+| 4. Cut neurons add a constant | `OneLayerNet.contribution_restrict_of_cut`, `biasMask_minimalEdgePerfect` | `EdgeConstant.lean` | proved: a neuron with every input edge cut can be needed in a minimal perfect edge mask. The toy study's `enumerate_edge_configs` never generates such a mask: it requires every kept neuron to keep an input edge |
+| 5a. Duplicated neuron: two incomparable minimal perfect masks | `dupNet_minimalPerfect_01`, `dupNet_minimalPerfect_02`, `dupNet_not_nodeIdentifiable`, `dupNet_not_uniqueMinimalPerfect` | `WidthThree.lean` | proved, with the weights `1, -3, -3` and output bias `-1/2` |
 | 5b. Width 3, identifiable | `signNet_nodeIdentifiable` (ReLU), `stepNet_nodeIdentifiable` (Heaviside) | `WidthThree.lean` | proved; see Finding 2 |
 | 5. Exact condition at width 3 (and any width) | `OneLayerNet.nodeIdentifiable_iff_no_pair_inOrthant`, `OneLayerNet.nodeIdentifiable_iff_no_proper_perfect` | `WidthThree.lean` | proved; `widthThree_condition_separates` |
 | 6. Upward closure under sign coherence | `InClosedOrthant`, `OneLayerNet.perfect_mono` | `Coherence.lean` | proved |
@@ -51,11 +51,11 @@ All names below are in the namespace `BooleanCircuits`.
 | 6(c). Unique minimal perfect mask iff the essential set is perfect, and then it is that set | `existsUnique_minimalPerfect_iff`, `minimalPerfect_eq_essential` | `UpwardClosed.lean` | proved |
 | 6(a), 6(c) for networks | `OneLayerNet.nodeIdentifiable_iff_no_removable`, `OneLayerNet.uniqueMinimalPerfect_iff_essential` | `UpwardClosed.lean` | proved, for upward-closed perfect masks |
 | Node identifiability implies the unique minimal perfect mask | `OneLayerNet.NodeIdentifiable.uniqueMinimalPerfect` | `Basic.lean` | proved |
-| 6. Coherence gives upward closure; criteria fail without it | `OneLayerNet.upwardClosed_of_coherent`, `cohDupNet_upwardClosed`, `cancelNet_criteria_fail` | `UpwardClosed.lean` | proved |
+| 6. Coherence gives upward closure; criteria (a) and (c) fail without it | `OneLayerNet.upwardClosed_of_coherent`, `cohDupNet_upwardClosed`, `cancelNet_criteria_fail` | `UpwardClosed.lean` | proved |
 | 7. Two layers, XOR: `n₁ ≥ 1`, `n₂ ≥ 1`, `(n₁, n₂) ≠ (1, 1)` | `TwoLayerNet.shape_of_perfect`, `TwoLayerNet.not_perfect_of_card_le_one` | `TwoLayer.lean` | proved |
 | 7. With `n₁ = 1` the first-layer neuron reads both inputs | `TwoLayerNet.reads_both_of_first_singleton`, `TwoLayerNet.exists_reader_of_perfect` | `TwoLayer.lean` | proved, for any `σ` |
 | 7. ReLU witnesses for shapes `(1, 2)` and `(2, 1)` | `net12_perfect`, `net21_perfect` | `TwoLayer.lean` | proved |
-| 7. Shapes `(1, 2)` and `(2, 1)` force node identifiability | `TwoLayerNet.nodeIdentifiable_of_three_neurons`, `net12_net21_nodeIdentifiable` | `TwoLayer.lean` | proved for any `2 → h₁ → h₂ → 1` net with `h₁ + h₂ = 3` |
+| 7. Shapes `(1, 2)` and `(2, 1)` force node identifiability | `TwoLayerNet.nodeIdentifiable_of_three_neurons`, `net12_net21_nodeIdentifiable` | `TwoLayer.lean` | proved for any `2 → h₁ → h₂ → 1` net with `h₁ + h₂ = 3`, a monotone `σ`, an XOR-like gate and a perfect full mask |
 | 7. Toy study's 48 patterns: index map | `toyLayerMasks`, `toyNodeMask`, `toyShape` | `ToyStudy.lean` | defined from `enumerate_node_patterns` |
 | 7. The 9 ruled-out patterns `0, 1, 3, 7, 8, 10, 21, 22, 24`; 39 allowed | `toy_shape_one_one`, `toy_allowed_card`, `toy_layers_nonempty` | `ToyStudy.lean` | proved by `decide` |
 | 7. Reported perfect `#34, #43, #44, #47` have allowed shapes `(2,3), (3,1), (3,2), (3,2)` | `toy_reported_masks`, `toy_reported_allowed` | `ToyStudy.lean` | proved by `decide` |
@@ -67,19 +67,24 @@ All names below are in the namespace `BooleanCircuits`.
 1. **The orthant is half open.** The toy study thresholds at `y > 0`. So a perfect mask needs
    `L > 0` where `g = 1` and only `L ≤ 0` where `g = 0`. The open-orthant version is false:
    `zeroLogitNet` (`relu(x₀ - x₁) + relu(x₁ - x₀)`) is perfect for XOR with logit `0` on `(0, 0)`.
-2. **Target 5b mixes two activations.** The brief's identifiable example uses a step neuron and
-   two ReLU neurons. Our networks use one activation. On bits `relu(xⱼ) = H(xⱼ - 1/2)`, so the
-   all-Heaviside `stepNet` has the same logits as the brief's network, and we prove it node
+2. **Target 5b mixes two activations.** The hand-derived identifiable example is
+   `H(x₀ + x₁ - 1/2) - (3/10) relu(x₀) - (3/10) relu(x₁) - 1/2`, with a step neuron and two ReLU
+   neurons. Our networks use one activation. On bits `relu(xⱼ) = H(xⱼ - 1/2) = xⱼ`, so the
+   all-Heaviside `stepNet` has the same logits on all four inputs, and we prove it node
    identifiable. We also give an all-ReLU example, `signNet`
    (`-2 relu(x₀ + x₁ - 1) + relu(x₀) + relu(x₁) - 1/2`).
-3. **At width 3 the single-deletion test is exact for XOR, with no coherence.** A double deletion
+3. **At width 3 the single-deletion test is exact for XOR and XNOR, with no coherence.** A double deletion
    leaves one neuron, which never computes XOR. So the coherence counterexample of target 6 needs
-   width 4 (`cancelNet`).
+   width 4 (`cancelNet`). For other gates a smaller counterexample may exist.
 4. **None of criteria (a) to (c) assumes that the full mask is perfect.** Under upward closure any
-   perfect mask makes the full mask perfect anyway. Without upward closure all three fail (`cancelNet_criteria_fail`).
+   perfect mask makes the full mask perfect anyway. Without upward closure, (a) and (c) fail on
+   `cancelNet` (`cancelNet_criteria_fail`). By hand (b) fails there too, since `{0, 1}` is its only
+   proper perfect mask and no neuron is removable; this is not in Lean.
 5. **The toy study's enumeration leaves out the full mask** and every pattern with an empty layer.
-   Our identifiability counts the full mask. When the full network is perfect, "exactly one
-   perfect mask" means "no perfect pattern in the toy study's list".
+   Our identifiability counts the full mask. For a non-constant gate a mask with an empty layer is
+   never perfect (`TwoLayerNet.not_perfect_of_empty`). So when the full network is perfect for a
+   non-constant gate, "exactly one perfect mask" means "no perfect pattern in the toy study's
+   list". This last step is a one-line consequence and has no Lean statement of its own.
 6. **The flip lemma holds for every gate.** A gate that rises in bit `j` somewhere needs a kept
    neuron with `uᵢ aᵢⱼ > 0`, and one that falls needs `uᵢ aᵢⱼ < 0`. XOR and XNOR rise and fall in
    both bits.

@@ -139,7 +139,7 @@ theorem dupNet_not_uniqueMinimalPerfect : ¬ dupNet.UniqueMinimalPerfect relu xo
 /-! ## Width three and identifiable -/
 
 /-- If neuron `k` is the only neuron with a positive (or only one with a negative) effective sign
-`wₖ aₖⱼ` on some input, then the flip lemma puts `k` in every perfect XOR mask. -/
+`uₖ aₖⱼ` on some input, then the flip lemma puts `k` in every perfect XOR mask. -/
 theorem OneLayerNet.mem_of_unique_sign {w : ℕ} {σ : ℝ → ℝ} (hσ : Monotone σ)
     (N : OneLayerNet w) {M : Finset (Fin w)} {g : Gate} (hg : IsXorLike g)
     (hp : N.Perfect σ M g) (j : Fin 2) (k : Fin w)

@@ -15,7 +15,9 @@ output bias is `1/2`. The edge mask `biasMask` keeps every edge except the input
 third neuron. That neuron then adds the constant `-relu(1) = -1`, and the masked logit is
 `relu(x₀ + x₁) - 2 relu(x₀ + x₁ - 1) - 1/2`, which computes XOR. This mask is minimal perfect: the
 flip lemma forces every edge of the first two neurons, and without the third neuron's output edge
-the logit on `(0, 0)` is `1/2` (`biasMask_minimalEdgePerfect`).
+the logit on `(0, 0)` is `1/2` (`biasMask_minimalEdgePerfect`). The toy study's
+`enumerate_edge_configs` never generates `biasMask`: it keeps an input edge of every kept neuron.
+Our edge masks allow any set of edges.
 
 ## Main declarations
 

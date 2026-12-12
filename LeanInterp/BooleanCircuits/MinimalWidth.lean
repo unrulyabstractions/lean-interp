@@ -36,8 +36,11 @@ namespace BooleanCircuits
 
 open Identifiability (relu)
 
+/-- Whether a gate is constant is decidable: there are four inputs to compare. -/
 instance : DecidablePred IsConstantGate := fun g ↦ by unfold IsConstantGate; infer_instance
 
+/-- Whether a gate is XOR-like is decidable: gates on finitely many inputs have decidable
+equality. -/
 instance : DecidablePred IsXorLike := fun g ↦ by unfold IsXorLike; infer_instance
 
 /-- The **minimal width** `w*(g)` of a gate: `0` for the two constants, `2` for XOR and XNOR, and

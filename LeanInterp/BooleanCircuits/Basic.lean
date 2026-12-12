@@ -51,7 +51,10 @@ abbrev Gate := Input → Bool
 /-- The real value of a bit: `1` for `true` and `0` for `false`. -/
 def bitValue (b : Bool) : ℝ := if b then 1 else 0
 
+/-- The bit `true` has value `1`. -/
 @[simp] theorem bitValue_true : bitValue true = 1 := rfl
+
+/-- The bit `false` has value `0`. -/
 @[simp] theorem bitValue_false : bitValue false = 0 := rfl
 
 /-- The **XOR** gate: `1` when the two bits differ. -/
@@ -82,9 +85,11 @@ theorem Input.forall_iff {P : Input → Prop} :
 study's `logits_to_binary` (`y > 0`). -/
 noncomputable def outputBit (z : ℝ) : Bool := decide (0 < z)
 
+/-- The output bit is `1` exactly when the logit is positive. -/
 @[simp] theorem outputBit_eq_true_iff {z : ℝ} : outputBit z = true ↔ 0 < z := by
   simp [outputBit]
 
+/-- The output bit is `0` exactly when the logit is at most `0`. -/
 @[simp] theorem outputBit_eq_false_iff {z : ℝ} : outputBit z = false ↔ z ≤ 0 := by
   simp [outputBit]
 
