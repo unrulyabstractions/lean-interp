@@ -1,0 +1,214 @@
+% Chapter: coherence.
+% Macros used in this chapter only.
+\providecommand{\KLm}{\mathrm{KL}_{\mathrm{M}}}
+\providecommand{\TVm}{\mathrm{TV}_{\mathrm{M}}}
+\providecommand{\Fil}{\mathcal{F}}
+
+\chapter{Coherence with Mathlib}\label{ch:coherence}
+
+Several chapters define a standard object of probability on their own. They work on a finite set
+and write each object as a finite sum. Mathlib defines the same objects on measure spaces, with
+integrals and $\sigma$-algebras. Two definitions of one object can drift apart in their
+conventions, and a reader cannot tell from the names whether a theorem about one transfers to the
+other. This chapter proves, for each such object, that our definition agrees with Mathlib's. Where
+the conventions differ, we prove the exact relation and a counterexample. We therefore contend
+that every result of this library about these objects is a result about Mathlib's objects, under
+the hypotheses stated below.
+
+Throughout, $A$ is a finite set in which every point is measurable. A distribution $P$ on $A$ has
+\textbf{weights} $p(a)=P(\{a\})$, the vector that our chapters work with. Mathlib sees $P$ as a
+measure. Its integral of $f$ is the weighted sum $\sum_a p(a)f(a)$, and $P\ll Q$ holds exactly
+when $q(a)=0$ implies $p(a)=0$.
+\lean{Coherence.weights}
+\lean{Coherence.integral_eq_sum_weights}
+\lean{Coherence.absolutelyContinuous_iff}
+
+\section{Divergences}\label{sec:coherence-divergences}
+
+\leanfile{Coherence/Information.lean}.
+
+We first compare two divergences between distributions. The difficulty lies at outcomes that one
+distribution rules out, where each library uses its own convention.
+
+Our KL divergence is $\KL{p}{q}=\sum_a p(a)\ln\bigl(p(a)/q(a)\bigr)$, a real number. Lean sets
+$x/0=0$ and $\ln 0=0$, so a term with $q(a)=0$ vanishes. Mathlib's divergence $\KLm(P\,\|\,Q)$
+takes values in $[0,\infty]$. It is $\infty$ unless $P\ll Q$.
+
+\begin{theorem}[KL agrees under absolute continuity]
+  If $P\ll Q$, then $\KLm(P\,\|\,Q)=\KL{p}{q}$. In particular $\KL{p}{q}\ge 0$ under $P\ll Q$
+  alone, without the hypothesis $q>0$ of Gibbs' inequality in \cref{ch:common}.
+  \lean{Coherence.klDiv_toMeasure}
+  \lean{Coherence.klDiv_toMeasure_toReal}
+  \lean{Coherence.klDiv_weights_nonneg}
+\end{theorem}
+The proof writes $P$ as $Q$ with density $p/q$. Mathlib's log-likelihood ratio is then
+$\ln(p/q)$ at every point of positive mass, and its integral is our sum.
+
+\begin{counterexample}[KL without absolute continuity]
+  If $P\not\ll Q$, Mathlib's divergence is $\infty$. Take $p=(1/2,1/2)$ and $q=(1,0)$. Then
+  $\KLm(P\,\|\,Q)=\infty$ and $\KL{p}{q}=-(\ln 2)/2<0$. Our formula is meaningful only under
+  $P\ll Q$.
+  \lean{Coherence.klDiv_toMeasure_of_not_absCont}
+  \lean{Coherence.klDiv_disagree}
+\end{counterexample}
+
+Our total variation is $\TV{p}{q}=\tfrac12\sum_a|p(a)-q(a)|$. Mathlib's $\TVm(P,Q)$ omits the
+factor $\tfrac12$.
+
+\begin{theorem}[Total variation up to a factor two]
+  $\TVm(P,Q)=2\,\TV{p}{q}$. Point masses at two different points have $\TVm=2$ and $\TV{}{}=1$.
+  \lean{Coherence.tvDist_toMeasure}
+  \lean{Coherence.tvDist_disagree}
+\end{theorem}
+The set $\{a : p(a)\le q(a)\}$ is a Hahn decomposition of $Q-P$. Mathlib's formula on a Hahn
+decomposition is our sum split into its positive and negative parts.
+
+Mathlib at our revision has no Shannon entropy of a measure. Our entropy
+$H(p)=\sum_a -p(a)\ln p(a)$ equals $\sum_a -\mu(\{a\})\ln\mu(\{a\})$ for the normalized measure
+$\mu=P(A)^{-1}P$. This is the defining formula of the entropy of the PFR project.
+\lean{Coherence.shannonEntropy_eq_tsum_negMulLog}
+
+\section{Conditional expectation and martingales}\label{sec:coherence-martingales}
+
+\leanfile{Coherence/Martingale.lean}.
+
+\Cref{ch:behavior-dynamics} models generation on a finite set of texts. Time $t$ knows the prefix
+$\mathrm{pre}_t(y)$ of length $t$. A function is \textbf{known} at time $t$ when it depends on $y$
+only through $\mathrm{pre}_t(y)$. The conditional expectation of $f$ at $y$ averages $f$ over the
+\textbf{cell} of $y$, the texts that share its prefix. It is $0$ on a cell of mass zero.
+
+\begin{definition}[The filtration of prefixes]
+  $\Fil_t$ is the $\sigma$-algebra of events decided by the prefix of length $t$, the pullback of
+  the discrete $\sigma$-algebra along $\mathrm{pre}_t$. A real function is known at time $t$
+  exactly when it is $\Fil_t$-measurable. The $\sigma$-algebras grow with $t$ and form a Mathlib
+  filtration.
+  \lean{BehaviorDynamics.PrefixFiltration.sigma}
+  \lean{BehaviorDynamics.PrefixFiltration.known_iff_measurable}
+  \lean{BehaviorDynamics.PrefixFiltration.toFiltration}
+\end{definition}
+
+\begin{theorem}[Conditional expectation agrees]
+  For every distribution $Q$, our conditional expectation of $f$ at time $t$ equals Mathlib's
+  $\E_Q[f\mid\Fil_t]$ almost everywhere. If every text has positive probability, they are equal
+  at every text.
+  \lean{Coherence.condExp_ae_eq}
+  \lean{Coherence.condExp_eq_of_pos}
+\end{theorem}
+Mathlib characterizes $\E_Q[f\mid\Fil_t]$ by its integrals over the events of $\Fil_t$. The
+indicator of such an event is known at time $t$, and our conditional expectation has the same
+integral against every known function.
+
+Our \textbf{martingale} is a process $M$ known at each time whose steps $M_{t+1}-M_t$ are
+orthogonal, under the weights of $Q$, to every function known at time $t$. Mathlib's martingale
+asks $\E_Q[M_j\mid\Fil_i]=M_i$ almost everywhere for $i\le j$.
+
+\begin{theorem}[Martingales agree]
+  $M$ is a martingale in our sense exactly when it is a Mathlib martingale for the filtration of
+  prefixes and the measure of $Q$. No support hypothesis is needed.
+  \lean{Coherence.isMartingale_iff_martingale}
+\end{theorem}
+For the converse direction, let $g$ be known at time $t$. Then
+$\E[gM_{t+1}]=\E\bigl[g\,\E[M_{t+1}\mid\Fil_t]\bigr]=\E[gM_t]$. In particular the default-behavior
+process of \cref{ch:behavior-dynamics} is a Mathlib martingale, and Mathlib's form of Doob's
+maximal inequality holds for every nonnegative martingale in our sense.
+\lean{Coherence.condExp_martingale}
+\lean{Coherence.IsMartingale.maximal_ineq_mathlib}
+
+Our \textbf{supermartingale} asks that the conditional expectation of $X_{t+1}$ is at most $X_t$
+at every text. Mathlib asks it almost everywhere.
+
+\begin{theorem}[Supermartingales]
+  A supermartingale in our sense is a Mathlib supermartingale. The converse holds when every text
+  has positive probability.
+  \lean{Coherence.IsSupermartingale.supermartingale}
+  \lean{Coherence.isSupermartingale_of_supermartingale}
+\end{theorem}
+
+\begin{counterexample}[The converse needs full support]
+  Take two texts, reveal each at once, and put all mass on the first. The process that is $-1$ on
+  the second text and $0$ on the first, at every time, is a Mathlib martingale. It is not our
+  supermartingale. On the second text our conditional expectation is $0$, which exceeds $-1$.
+  \lean{Coherence.supermartingale_not_isSupermartingale}
+\end{counterexample}
+
+\section{Moments, product laws and channels}\label{sec:coherence-moments}
+
+\leanfile{Coherence/Moments.lean}, \leanfile{Coherence/Kleisli.lean}.
+
+\begin{proposition}[Moments agree]
+  Our expectation, mean, variance and covariance under a distribution $P$ are Mathlib's integral,
+  \leanname{variance} and \leanname{covariance} under the measure of $P$.
+  \lean{Coherence.expectation_eq_integral}
+  \lean{Coherence.mean_eq_integral}
+  \lean{Coherence.variance_eq}
+  \lean{Coherence.covariance_eq}
+\end{proposition}
+
+Three chapters define the law of independent draws. One draws coordinate $i$ from $P_i$. One
+draws $N$ times from $P$. One works with real weight vectors.
+
+\begin{proposition}[Product laws agree]
+  The law that draws coordinate $i$ from $P_i$ is Mathlib's product measure $\bigotimes_i P_i$.
+  The law of $N$ independent draws from $P$ is this law with every $P_i=P$, and its weights are
+  the products $\prod_k p(y_k)$ of the real-valued version.
+  \lean{Coherence.productPMF_toMeasure}
+  \lean{Coherence.iidPMF_eq_productPMF}
+  \lean{Coherence.iidPMF_toMeasure}
+  \lean{Coherence.weights_iidPMF}
+\end{proposition}
+Both sides give a box $\prod_i\{x_i\}$ the mass $\prod_i P_i(\{x_i\})$. On a finite set a measure
+is fixed by its values on points.
+
+\begin{proposition}[Stochastic matrices]
+  A matrix is column stochastic in the sense of \cref{ch:model-collapse} exactly when it lies in
+  Mathlib's submonoid of column-stochastic matrices.
+  \lean{Coherence.isColumnStochastic_iff}
+\end{proposition}
+
+The category $\DStoch$ of \cref{ch:common} has channels $X\to\Dist(Y)$ as morphisms, composed by
+averaging. Mathlib has the Kleisli category of any lawful monad.
+
+\begin{theorem}[Channels form the Kleisli category]
+  $\DStoch$ is isomorphic to Mathlib's Kleisli category of the monad of distributions, by
+  functors that are the identity on objects and on morphisms.
+  \lean{Coherence.dstochEquivKleisli}
+\end{theorem}
+The copy-discard and Markov structure of $\DStoch$ already uses Mathlib's own classes.
+
+\section{What Mathlib lacks, and other libraries}\label{sec:coherence-external}
+
+Mathlib at our revision has no Pinsker inequality, Rényi or Jensen-Shannon divergence, Tsallis
+or Hill diversity, concave closure, Nash equilibrium, Lyapunov function in our sense, Markov
+decision process or lens. For these our definitions stand alone. \Cref{tab:coherence-external}
+lists the Lean libraries outside Mathlib that overlap with us. Each pins a Mathlib other than
+ours, so we depend on none of them. Statlib, the successor of the testing-lower-bounds project,
+and the PFR project are closest. When either moves to
+our Mathlib, the theorems of this chapter already state our definitions in Mathlib's terms.
+
+\begin{table}[!htb]
+\centering
+\small\raggedright
+\begin{tabular}{@{}p{3.4cm}p{2.4cm}p{8.4cm}@{}}
+\toprule
+Library & Toolchain & Overlap with this library\\
+\midrule
+statlib & v4.37.0-rc1 & $f$-divergences, Rényi and
+Jensen-Shannon divergences, testing lower bounds; KL and total variation are Mathlib's\\
+PFR & v4.37.0-rc1 & Shannon entropy as a sum of $-x\ln x$ over normalized point masses\\
+TauCeti & v4.37.0-rc1 & Pinsker for Mathlib's KL and total variation; pure Nash equilibria;
+Lyapunov stability\\
+LML & v4.37.0-rc1 & bandits and regret\\
+math-convex-analysis & v4.37.0-rc2 & Nash equilibria\\
+atlas-lean & v4.36.0 & finite Pinsker, mixed Nash equilibria, MDPs, absorbing chains\\
+formal-papers & v4.36.0 & Rényi divergence, optics, MDPs\\
+\bottomrule
+\end{tabular}
+\caption{Lean libraries outside Mathlib whose definitions overlap with ours. Our toolchain is
+v4.37.0-rc2.}
+\label{tab:coherence-external}
+\end{table}
+
+\begin{openproblem}[Stopping times]
+  Prove that our stopping times on a prefix filtration are Mathlib stopping times for the
+  filtration of prefixes, and derive our optional stopping theorem from Mathlib's.
+\end{openproblem}

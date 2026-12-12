@@ -304,3 +304,10 @@ depends on `y` only through the prefix of length `τ y`.
 prefix filtration. Receiver's posterior of an event is `condExp`, so `isMartingale_condExp` is
 Bayes plausibility, and `maximal_inequality` gives the persuasion ceiling `μ₀(E)/θ`. The ceiling
 signal attains it, so the maximal inequality is tight.
+
+## Shared code and bridges: Mathlib coherence
+
+`Coherence/Martingale.lean` turns a prefix filtration into a Mathlib `Filtration`
+(`PrefixFiltration.toFiltration`). `condExp` is a version of Mathlib's `condExp`, `IsMartingale` is
+exactly Mathlib's `Martingale`, and `IsSupermartingale` implies Mathlib's `Supermartingale` (the
+converse needs full support). See `LeanInterp/Coherence/STATUS.md`.
