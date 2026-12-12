@@ -58,7 +58,9 @@ is not Geiger's constructive abstraction (Definition 33).
   `solve_spec_interchange`: the high-level model and its interchange.
 * `lowSystem`, `specSystem`, `hiddenGroup`, `lowSystem_interchange`, `specSystem_interchange`.
 * `iiaOn`, `iia_eq_iiaOn_univ`, `iiaOn_eq_one_iff`.
-* `meanSufficiency_eq_iiaOn`, `sufficiency_eq_iiaOn`: sufficiency is IIA.
+* `meanSufficiency_eq_iiaOn_of_interchange`, `iiaOn_spec_eq_one_iff`: the core argument, for any
+  network whose interchanges are patches. The two-layer file reuses it.
+* `netOut_interchange`, `meanSufficiency_eq_iiaOn`, `sufficiency_eq_iiaOn`: sufficiency is IIA.
 * `AgreesOnInterchanges`, `agreesOnInterchanges_iff`,
   `sufficiency_eq_one_iff_agreesOnInterchanges`, `agreesOnInterchanges_empty_not_perfect`:
   perfect sufficiency is agreement on every aligned interchange.
@@ -306,26 +308,41 @@ theorem patched_empty (M : OneHiddenModel X N) (src base : X) :
     simp [merge]
   simp only [OneHiddenModel.toPatchModel, hmerge]
 
-/-- **Sufficiency is interchange intervention accuracy.** Let every pair `(clean, corrupted)` in
-`P` have different full-model bits, and let `g` give each clean input its full-model bit. Then for
-every node mask `S`, the sequence's mean sufficiency of `S` on `P` equals the IIA on `P` of the
-alignment of `S` with the middle variable of "output = `g`(input)". The empty node mask is no
-exception: `meanScore` is `0` when `S` is empty, and every interchange fails. -/
-theorem meanSufficiency_eq_iiaOn [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
+section AnyNetwork
+
+/-! ### The core argument, for any network whose interchanges are patches
+
+The two results below need only two facts about the network. Its interchange on the group `G`
+from `src` over `base` has the output bit of the patched logit on the node mask `S`. Patching no
+neuron leaves the base logit. The one-layer theorems below and the two-layer theorems of
+`WhichCircuitCausalTwoHiddenIIA.lean` are instances. -/
+
+omit [DecidableEq N]
+variable {VL : Type*} {ValL : VL → Type*}
+
+/-- **Sufficiency is IIA, for any network whose interchanges are patches.** Let `PM` be the
+network's patchable model and `Nw` the same network as a Méloux system. Suppose the interchange
+of `Nw` on the group `G` has the output bit of the patched logit on `S` (`hlow`), and patching no
+neuron leaves the base logit (`hempty`). Let the pairs of `P` have different full-model bits, and
+let `g` give each clean input its full-model bit. Then the mean sufficiency of `S` on `P` equals
+the IIA on `P` of the alignment of `G` with the middle variable of "output = `g`(input)". -/
+theorem meanSufficiency_eq_iiaOn_of_interchange [Inhabited X] (PM : PatchModel X N)
+    (Nw : System X VL ValL) (G : Set VL) (lowOut : (∀ v, ValL v) → Bool) (S : Finset N)
     (P : Finset (X × X)) (g : X → Bool)
-    (hbits : ∀ p ∈ P, outBit (M.toPatchModel.logit p.1) ≠ outBit (M.toPatchModel.logit p.2))
-    (hg : ∀ p ∈ P, g p.1 = outBit (M.toPatchModel.logit p.1)) :
-    meanScore S P (sufficiency M.toPatchModel S) = circuitIIA M S g P := by
+    (hlow : ∀ src base, lowOut (Nw.interchange base src G) = outBit (PM.patched S src base))
+    (hempty : ∀ src base, PM.patched ∅ src base = PM.logit base)
+    (hbits : ∀ p ∈ P, outBit (PM.logit p.1) ≠ outBit (PM.logit p.2))
+    (hg : ∀ p ∈ P, g p.1 = outBit (PM.logit p.1)) :
+    meanScore S P (sufficiency PM S) =
+      iiaOn Nw (specSystem g) id G SpecVar.mid specOut lowOut P := by
   -- On each pair, the IIA term is the sufficiency.
   have hterm : ∀ p ∈ P, (if specOut ((specSystem g).interchange p.2 p.1 {SpecVar.mid}) =
-      netOut ((lowSystem M).interchange (id p.2) (id p.1) (hiddenGroup S)) then (1 : ℝ) else 0) =
-      sufficiency M.toPatchModel S p := by
+      lowOut (Nw.interchange (id p.2) (id p.1) G) then (1 : ℝ) else 0) = sufficiency PM S p := by
     intro p hp
-    obtain ⟨hhigh, hlow⟩ := interchange_outputs M S g p.1 p.2
-    rw [id, id, hhigh, hlow, hg p hp, sufficiency_eq_ite _ _ (hbits p hp)]
-    exact if_congr eq_comm rfl rfl
+    rw [id, id, specSystem_interchange, hlow, sufficiency_eq_ite _ _ (hbits p hp)]
+    exact if_congr (by rw [specOut, specSetting, hg p hp, eq_comm]) rfl rfl
   have hsum := Finset.sum_congr rfl hterm
-  rw [circuitIIA, iiaOn, hsum, meanScore]
+  rw [iiaOn, hsum, meanScore]
   -- Split on the guard `S.Nonempty ∧ P.Nonempty` of `meanScore`.
   split_ifs with h
   · rfl
@@ -336,11 +353,50 @@ theorem meanSufficiency_eq_iiaOn [Inhabited X] (M : OneHiddenModel X N) (S : Fin
     by_contra hS
     exact h ⟨Finset.nonempty_of_ne_empty hS, hP⟩
   subst hS
-  have hzero : ∀ p ∈ P, sufficiency M.toPatchModel ∅ p = 0 := by
+  have hzero : ∀ p ∈ P, sufficiency PM ∅ p = 0 := by
     intro p hp
-    rw [sufficiency_eq_ite _ _ (hbits p hp), patched_empty]
+    rw [sufficiency_eq_ite _ _ (hbits p hp), hempty]
     exact ite_eq_right (hbits p hp).symm
   rw [Finset.sum_eq_zero hzero, zero_div]
+
+/-- **Perfect IIA, for any network whose interchanges are patches.** Under the hypothesis `hlow`
+of `meanSufficiency_eq_iiaOn_of_interchange`, the IIA is `1` exactly when `P` is nonempty and the
+patched logit on every pair `(src, base)` of `P` has the bit `g src`. -/
+theorem iiaOn_spec_eq_one_iff [Inhabited X] (PM : PatchModel X N) (Nw : System X VL ValL)
+    (G : Set VL) (lowOut : (∀ v, ValL v) → Bool) (S : Finset N) (P : Finset (X × X))
+    (g : X → Bool)
+    (hlow : ∀ src base, lowOut (Nw.interchange base src G) = outBit (PM.patched S src base)) :
+    iiaOn Nw (specSystem g) id G SpecVar.mid specOut lowOut P = 1 ↔
+      P.Nonempty ∧ ∀ p ∈ P, outBit (PM.patched S p.1 p.2) = g p.1 := by
+  rw [iiaOn_eq_one_iff]
+  refine and_congr_right fun _ ↦ forall₂_congr fun p _ ↦ ?_
+  rw [id, id, specSystem_interchange, hlow, eq_comm]
+  rfl
+
+end AnyNetwork
+
+/-! ### One hidden layer -/
+
+/-- The network's interchange on the group of `S` has the output bit of the sequence's patched
+logit. -/
+theorem netOut_interchange [Inhabited X] (M : OneHiddenModel X N) (S : Finset N) (src base : X) :
+    netOut ((lowSystem M).interchange base src (hiddenGroup S)) =
+      outBit (M.toPatchModel.patched S src base) := by
+  rw [lowSystem_interchange]
+  rfl
+
+/-- **Sufficiency is interchange intervention accuracy.** Let every pair `(clean, corrupted)` in
+`P` have different full-model bits, and let `g` give each clean input its full-model bit. Then for
+every node mask `S`, the sequence's mean sufficiency of `S` on `P` equals the IIA on `P` of the
+alignment of `S` with the middle variable of "output = `g`(input)". The empty node mask is no
+exception: `meanScore` is `0` when `S` is empty, and every interchange fails. -/
+theorem meanSufficiency_eq_iiaOn [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
+    (P : Finset (X × X)) (g : X → Bool)
+    (hbits : ∀ p ∈ P, outBit (M.toPatchModel.logit p.1) ≠ outBit (M.toPatchModel.logit p.2))
+    (hg : ∀ p ∈ P, g p.1 = outBit (M.toPatchModel.logit p.1)) :
+    meanScore S P (sufficiency M.toPatchModel S) = circuitIIA M S g P :=
+  meanSufficiency_eq_iiaOn_of_interchange M.toPatchModel (lowSystem M) (hiddenGroup S) netOut S P
+    g (netOut_interchange M S) (patched_empty M) hbits hg
 
 omit [DecidableEq N] in
 /-- The clean input of a canonical pair is a canonical input. -/
@@ -396,11 +452,8 @@ theorem sufficiency_eq_one_iff_agreesOnInterchanges [Inhabited X] (M : OneHidden
     (hg : ∀ p ∈ P, g p.1 = outBit (M.toPatchModel.logit p.1)) :
     meanScore S P (sufficiency M.toPatchModel S) = 1 ↔
       P.Nonempty ∧ AgreesOnInterchanges M S g P := by
-  rw [meanSufficiency_eq_iiaOn M S P g hbits hg, circuitIIA, iiaOn_eq_one_iff,
-    agreesOnInterchanges_iff]
-  refine and_congr_right fun _ ↦ forall₂_congr fun p _ ↦ ?_
-  obtain ⟨hhigh, hlow⟩ := interchange_outputs M S g p.1 p.2
-  rw [id, id, hhigh, hlow, eq_comm]
+  rw [meanSufficiency_eq_iiaOn M S P g hbits hg, circuitIIA,
+    iiaOn_spec_eq_one_iff _ _ _ _ S P g (netOut_interchange M S), agreesOnInterchanges_iff]
 
 /-- **The only gap: no pairs.** On the empty set of pairs the agreement holds vacuously, while the
 code reports mean sufficiency `0`. So "agreement implies perfect sufficiency" needs a nonempty

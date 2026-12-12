@@ -379,6 +379,7 @@ The sequence patches activations of a network.
 Causal abstraction patches variables of a causal model with interchange interventions (\cref{ch:causal-abstraction}).
 Relating the two needs a causal model of the network and an alignment of its neurons with a high-level model.
 We build both for one hidden layer, and we read sufficiency as an interchange intervention accuracy.
+The next subsection extends both to two hidden layers.
 
 \begin{definition}[The network as a causal model]
 The causal model of a one-hidden-layer network has an input variable, one variable per hidden neuron and an output variable.
@@ -451,6 +452,66 @@ The network with a duplicated neuron of that chapter fails it.
 \lean{Bridges.WhichCircuitCausal.nodeIdentifiable_iff_identifiable}
 \lean{Bridges.WhichCircuitCausal.dupNet_not_identifiable}
 \end{remark}
+
+\subsection{Does the reading extend to two hidden layers?}\label{sec:wc-causal-two}
+\leanfile{Bridges/WhichCircuitCausalTwoHidden.lean}\\
+\leanfile{Bridges/WhichCircuitCausalTwoHiddenIIA.lean}
+
+The study's networks have two hidden layers, and a node mask may keep neurons of both.
+The code patches such a mask in layer order.
+A second-layer neuron outside the mask reads the patched first layer.
+So the one-layer argument does not apply as it stands.
+
+\begin{definition}[The two-layer network as a causal model]
+The causal model of a two-hidden-layer network has an input variable, one variable per neuron of each hidden layer and an output variable.
+A first-layer neuron reads the input.
+A second-layer neuron reads the whole first layer.
+The output reads the second layer.
+\lean{Bridges.WhichCircuitCausal.TwoHidden.toCausalModel}
+\end{definition}
+
+\begin{theorem}
+The causal model of a two-hidden-layer network is recursive.
+Take the interchange intervention that copies the neurons of $S$ in both layers from the run on $x'$ into the run on $x$.
+Its solution is the patched run of the code.
+The first-layer neurons of $S$ take their values on $x'$.
+The second-layer neurons of $S$ take their values in the unpatched run on $x'$.
+Every other second-layer neuron is recomputed from the patched first layer.
+The patchable model is therefore the interchange semantics of the causal model.
+\lean{Bridges.WhichCircuitCausal.TwoHidden.toCausalModel_isRecursive}
+\lean{Bridges.WhichCircuitCausal.TwoHidden.solve_interchange}
+\lean{Bridges.WhichCircuitCausal.TwoHidden.toPatchModel_eq_causal}
+\end{theorem}
+
+\begin{theorem}
+Align every neuron of $S$, in both layers, with the middle variable $m$ of $H_g$.
+Let every pair $(c,k)$ of $P$ have $b(c)\neq b(k)$, and let $g(c)=b(c)$ for every clean input $c$.
+For every node mask $S$, the mean sufficiency of $S$ on $P$ equals the interchange intervention accuracy of this alignment on $P$.
+It is $1$ exactly when $P$ is nonempty and $H_g$ agrees with the network at the output on every aligned interchange of $P$.
+\lean{Bridges.WhichCircuitCausal.TwoHidden.meanSufficiency_eq_iiaOn}
+\lean{Bridges.WhichCircuitCausal.TwoHidden.sufficiency_eq_iiaOn}
+\lean{Bridges.WhichCircuitCausal.TwoHidden.sufficiency_eq_one_iff_agreesOnInterchanges}
+\end{theorem}
+
+The one-layer proof reads only two facts.
+Each aligned interchange outputs the bit of the patched logit.
+The empty patch leaves the base logit.
+Both facts hold with two layers, so the same argument applies.
+\lean{Bridges.WhichCircuitCausal.meanSufficiency_eq_iiaOn_of_interchange}
+
+We check the hypotheses on a network of the study's shape $2\to3\to3\to1$.
+Its first layer has $a_0=\relu(x_0+x_1)$, $a_1=\relu(x_0+x_1-1)$ and $a_2=\relu(x_0)$.
+Its second layer has $b_0=\relu(a_0-2a_1)$ and $b_1=b_2=\relu(a_2)$.
+Its logit is $b_0-1/2$, so it computes XOR on the corners.
+The node mask $\{a_0,a_1,b_0\}$ spans both layers and has accuracy $1$.
+Its complement $\{a_2,b_1,b_2\}$ has accuracy $0$.
+\lean{Bridges.WhichCircuitCausal.TwoHidden.xorTwoNet_iia_mask}
+\lean{Bridges.WhichCircuitCausal.TwoHidden.xorTwoNet_iia_compl}
+
+On the two-layer counterexample of \cref{sec:wc-counterfactual}, the node mask has accuracy $1$ and independence $0$.
+The accuracy equals sufficiency, so it misses the leak through the out-of-circuit first-layer neuron.
+We therefore contend that this accuracy cannot replace the out-of-circuit scores.
+\lean{Bridges.WhichCircuitCausal.TwoHidden.leakNet_iia}
 
 \section{Hypotheses we added and what we found}\label{sec:wc-findings}
 

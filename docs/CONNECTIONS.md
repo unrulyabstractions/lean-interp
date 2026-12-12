@@ -261,6 +261,7 @@ generations of recursive training, and responses written token by token.
 | Patching as intervention | A one-hidden-layer network is a recursive Geiger causal model. The sequence's "set" patches are Geiger's interchange interventions, so its patchable model is the causal model's interchange semantics. | `WhichCircuitCausal.lean` |
 | Sufficiency as IIA | Align the node mask with the middle variable of "output = g(input)". Mean sufficiency equals the IIA of this alignment on the pairs, and it is 1 exactly when the pairs are nonempty and every aligned interchange agrees at the output. | `WhichCircuitCausalIIA.lean` |
 | Non-identifiability | The observational score is 1 minus Méloux's circuit error. Zero error on any finite domain, the counterfactual criterion over edge variants, and Boolean perfection in the duplicated-neuron network are criteria that are not identifiable. | `WhichCircuitCausalIdentifiability.lean` |
+| Two hidden layers | The same holds for two hidden layers. The causal model has one variable per neuron of each layer. Patching a node mask that spans both layers is an interchange intervention, and mean sufficiency is the IIA of aligning the mask's neurons in both layers with the middle variable. | `WhichCircuitCausalTwoHidden.lean`, `WhichCircuitCausalTwoHiddenIIA.lean` |
 
 ### Bayesian persuasion and swarm collusion
 

@@ -37,7 +37,9 @@ interchange interventions in Geiger's sense.
 
 `WhichCircuitCausalIIA.lean` reads sufficiency as interchange intervention accuracy, and
 `WhichCircuitCausalIdentifiability.lean` connects the sequence's non-identifiability results to
-Méloux et al.'s notion of identifiability.
+Méloux et al.'s notion of identifiability. `WhichCircuitCausalTwoHidden.lean` and
+`WhichCircuitCausalTwoHiddenIIA.lean` extend the causal model and the IIA reading to networks with
+two hidden layers.
 
 ## Main declarations
 

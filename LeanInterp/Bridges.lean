@@ -113,6 +113,8 @@ import LeanInterp.Bridges.KLChainRLForLLM
 import LeanInterp.Bridges.WhichCircuitCausal
 import LeanInterp.Bridges.WhichCircuitCausalIIA
 import LeanInterp.Bridges.WhichCircuitCausalIdentifiability
+import LeanInterp.Bridges.WhichCircuitCausalTwoHidden
+import LeanInterp.Bridges.WhichCircuitCausalTwoHiddenIIA
 import LeanInterp.Bridges.RLvsSFTTilt
 import LeanInterp.Bridges.RLvsSFTTiltTransport
 import LeanInterp.Bridges.RLvsSFTModelCollapse
@@ -352,6 +354,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   the middle variable of "output = g(input)"; it is `1` exactly when the pairs are nonempty and
   every aligned interchange agrees at the output. The sequence's non-identifiability results are
   non-identifiability in Méloux et al.'s sense.
+* `WhichCircuitCausalTwoHidden`, `WhichCircuitCausalTwoHiddenIIA`: the same for two hidden layers.
+  The causal model has one variable per neuron of each layer. Patching a node mask that spans both
+  layers is an interchange intervention, and mean sufficiency is IIA under the same hypotheses.
 * `RLvsSFTTilt`, `RLvsSFTTiltTransport`: the tilt of RL versus SFT, the RLHF Gibbs policy, the
   xeno-reproduction tilt, the simplex map `tiltMap` and natural policy gradient iterates are one
   object. NPG iterates are RLHF optima at KL weight `1/(t η)`. NPG and xenoreproduction inherit

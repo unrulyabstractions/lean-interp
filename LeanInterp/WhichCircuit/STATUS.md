@@ -124,3 +124,9 @@ All names below are in the namespace `WhichCircuit`.
   is `1` minus Méloux's circuit error; finding E and the edge variants of finding C give criteria
   that are not identifiable in Méloux's sense (`zeroErrorOn_not_identifiable`,
   `xorNet_cfCriterion_not_identifiable`).
+* `Bridges/WhichCircuitCausalTwoHidden.lean` and `WhichCircuitCausalTwoHiddenIIA.lean` do the same
+  for `TwoHiddenModel`. The causal model has one variable per neuron of each layer. Patching a node
+  mask that spans both layers is Geiger's interchange intervention
+  (`TwoHidden.toPatchModel_eq_causal`), and mean sufficiency is the IIA of aligning the mask's
+  neurons in both layers with the middle variable (`TwoHidden.meanSufficiency_eq_iiaOn`). On
+  `leakNet` that IIA is `1` while independence is `0` (`TwoHidden.leakNet_iia`).
