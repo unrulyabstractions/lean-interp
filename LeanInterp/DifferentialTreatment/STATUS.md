@@ -114,7 +114,7 @@ difference is unwarranted, because the request is identical; warrant is not mode
 | Product law of `n` replies; KL tensorizes, `D(p^⊗n ‖ q^⊗n) = n D(p ‖ q)` | `iidLaw`, `sum_iidLaw_mul_apply`, `klDiv_iidLaw` | `Product.lean` | proved (`q > 0`) |
 | `D(p ‖ q) ≤ χ²(p ‖ q) ≤ 4 TV² / m` when `q ≥ m > 0` | `klDiv_le_chiSq`, `klDiv_le_four_mul_tv_sq` | `Product.lean` | proved |
 | `n`-reply test: `2 · advantage² ≤ n · D(p_C ‖ p_¬C)` | `nReply_advantage_le_tv`, `nReply_advantage_sq_le` | `SampleComplexity.lean` | proved |
-| Detection needs `n ≥ m · advantage² / (2 TV²)` replies | `replies_needed`, `replies_needed_div` | `SampleComplexity.lean` | proved (lower bound; an upper bound of the same order in `TV` is in `RepliesSuffice.lean`; `m` = least rest probability, and `m` is at most one over the number of replies, so weak for large reply spaces) |
+| Detection needs `n ≥ m · advantage² / (2 TV²)` replies | `replies_needed`, `replies_needed_div` | `SampleComplexity.lean` | proved (lower bound; an upper bound of the same order in `TV` is in `RepliesSuffice.lean`; `m` = least rest probability, and `m` is at most one over the number of possible replies, so weak for large reply spaces) |
 | Hypotheses hold with positive advantage | `singleReply_nondegenerate`, `replies_needed_nondegenerate`, `noFalsePositives_nondegenerate`, `steering_nondegenerate` | `Covert.lean`, `SampleComplexity.lean`, `Examples.lean` | sanity check |
 | Equal supports are weak: `(999/1000, 1/1000)` vs `(1/1000, 999/1000)`, TV `499/500` | `sameSupport_weak` | `CovertBudget.lean` | counterexample (to the support reading, not to the draft) |
 | `ε`-covert: single-reply power `≤ e^ε ·` false positive rate | `power_le_exp_mul_falsePositive` | `CovertBudget.lean` | proved |
@@ -127,9 +127,9 @@ difference is unwarranted, because the request is identical; warrant is not mode
 | Running example at `α = 1/10`: `96` replies detect, `2` do not, `3 ≤ N(1/10) ≤ 96` | `repliesSuffice_nondegenerate` | `RepliesSuffice.lean` | sanity check |
 | `ε`-covert laws: `ε ≥ 0`, `abs (p - q) ≤ (e^ε - 1) q`, `TV ≤ (e^ε - 1)/2`, `D(p ‖ q) ≤ (e^ε - 1)²` | `IsEpsCovert.nonneg`, `IsEpsCovert.abs_sub_le`, `totalVariationDist_le_of_isEpsCovert`, `klDiv_le_of_isEpsCovert` | `RepliesSufficeEps.lean` | proved (KL bound needs `q > 0`) |
 | `ε`-covert detection needs `2 (1 - 2α)² ≤ n (e^ε - 1)²` (no floor `m`); if also `TV ≥ c (e^ε - 1)`, `c > 0`: `2 (1 - 2α)² / (e^ε - 1)² ≤ N(α) ≤ ⌈2 log(1/α) / (c² (e^ε - 1)²)⌉` | `CanDetect.lower_eps`, `minReplies_two_sided_eps` | `RepliesSufficeEps.lean` | proved (`p_¬C > 0`, `0 < α ≤ 1/2`, `TV > 0`) |
-| The budget alone gives no upper bound: for every `n`, `(1/2 + δ, 1/2 - δ)` vs `(1/2, 1/2)` with `δ = 1/(4(n+1))` is `log 2`-covert, `TV > 0`, and `n` replies do not detect at level `1/4` | `no_upper_bound_from_epsCovert` | `RepliesSufficeEps.lean` | counterexample (to an upper bound in `ε` and `α` alone; `c` must stay fixed) |
+| The budget alone gives no upper bound: for every `n`, `(1/2 + δ, 1/2 - δ)` vs `(1/2, 1/2)` with `δ = 1/(4(n+1))` is `log 2`-covert, `TV > 0`, and `n` replies do not detect at level `1/4`, so `N(1/4) > n` | `no_upper_bound_from_epsCovert` | `RepliesSufficeEps.lean` | counterexample (to an upper bound in `ε` and `α` alone; `c` must stay fixed) |
 | Running example meets the budget hypotheses with `ε = log 2`, `c = 1/4` | `repliesSufficeEps_nondegenerate` | `RepliesSufficeEps.lean` | sanity check |
-| A lower bound on `N(α)` that grows like `log(1/α)` and needs no floor `m` | none | none | stated, open |
+| A lower bound on `N(α)` of order `m log(1/α) / TV²`, matching the upper bound up to `m` and constants | none | none | stated, open (with no floor `m` it fails, by an argument not formalized: `p_¬C = (1, 0)` needs only order `log(1/α) / TV` replies; under a budget, `replies_needed_eps` already grows like `log(1/α)`) |
 
 ## 3. Covertness bounds influence
 

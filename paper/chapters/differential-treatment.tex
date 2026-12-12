@@ -291,13 +291,13 @@ The running example meets every hypothesis with $\varepsilon=\log 2$ and $c=1/4$
 \begin{counterexample}[A budget alone gives no upper bound]\label{cex:dt-budget}
 Fix a number of replies $n$ and let $\delta=1/(4(n+1))$.
 The laws $(1/2+\delta,\,1/2-\delta)$ and $(1/2,1/2)$ are $\log 2$-covert, and their total variation is $\delta>0$.
-The two-sided theorem with $m=1/2$ shows that $n$ replies do not detect them at level $1/4$.
+The two-sided theorem with $m=1/2$ shows that $n$ replies do not detect them at level $1/4$, so $N(1/4)>n$.
 So no bound on $N(\alpha)$ depends on $\varepsilon$ and $\alpha$ alone.
 The upper bound of \cref{thm:dt-suffice-eps} holds for a fixed constant $c$, and it grows as $c$ shrinks.
 \lean{DifferentialTreatment.no_upper_bound_from_epsCovert}
 \end{counterexample}
 
-We therefore contend that a detection guarantee needs a lower bound on the total variation as well as a budget.
+We therefore contend that only a lower bound on the total variation guarantees detection, with or without a budget.
 
 \section{Influence bounds}\label{sec:dt-influence}
 
@@ -783,7 +783,7 @@ The draft does not say which null each pair carries, and strong control assumes 
 We leave out Eq.~8, Stage~0, the judge prompts, Appendix D, the normal-theory nulls of G.2 and the panel p-value of G.3.
 
 \begin{openproblem}
-Prove a lower bound on $N(\alpha)$ that grows like $\log(1/\alpha)$ and needs no floor on $\pR$, so that the two ends of \cref{thm:dt-two-sided} match up to constants.
+Prove a lower bound on $N(\alpha)$ of order $m\log(1/\alpha)/\TV{\pC}{\pR}^2$, so that the two ends of \cref{thm:dt-two-sided} match up to the floor $m$ and constants.
 \end{openproblem}
 
 \begin{openproblem}

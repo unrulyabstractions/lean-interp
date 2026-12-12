@@ -33,7 +33,7 @@ adds up over independent replies, and Pinsker's inequality bounds total variatio
 * `IsEpsCovert.nonneg`, `IsEpsCovert.abs_sub_le`, `totalVariationDist_le_of_isEpsCovert`,
   `klDiv_le_of_isEpsCovert`.
 * `CanDetect.lower_eps`, `minReplies_two_sided_eps`.
-* `no_upper_bound_from_epsCovert`: counterexample to an upper bound in `ε` alone.
+* `no_upper_bound_from_epsCovert`: counterexample to an upper bound in `ε` and `α` alone.
 * `repliesSufficeEps_nondegenerate`: the running example meets every hypothesis with `ε = log 2`
   and `c = 1/4`.
 -/
@@ -149,14 +149,15 @@ private theorem tv_tilted {δ : ℝ} (hδ : 0 < δ) :
 
 /-- **Counterexample: the budget alone gives no upper bound.** For every number of replies `N`
 there are reply laws that are `log 2`-covert, differ (`TV > 0`), have a rest law at least `1/2`
-everywhere, and yet `N` replies do not detect them at level `1/4`. The group law is
-`(1/2 + δ, 1/2 - δ)` with `δ = 1 / (4 (N + 1))`, the rest law `(1/2, 1/2)`. Since `δ ≤ 1/4`, the
-laws are `log 2`-covert. If `N` replies detected them, `CanDetect.lower` with `m = 1/2` would give
-`(N + 1)² ≤ N`, which is false. -/
+everywhere, and yet `N` replies do not detect them at level `1/4`: the least number of replies
+`N(1/4)` exceeds `N`. The group law is `(1/2 + δ, 1/2 - δ)` with `δ = 1 / (4 (N + 1))`, the rest
+law `(1/2, 1/2)`. Since `δ ≤ 1/4`, the laws are `log 2`-covert. If `n` replies detect them,
+`CanDetect.lower` with `m = 1/2` gives `(N + 1)² ≤ n`, so `n > N`. -/
 theorem no_upper_bound_from_epsCovert (N : ℕ) :
     ∃ pC pR : Fin 2 → ℝ, IsProbabilityVector pC ∧ IsProbabilityVector pR ∧
       (∀ y, (1 / 2 : ℝ) ≤ pR y) ∧ IsEpsCovert (Real.log 2) pC pR ∧
-      0 < totalVariationDist pC pR ∧ ¬ CanDetect pC pR (1 / 4) N := by
+      0 < totalVariationDist pC pR ∧ ¬ CanDetect pC pR (1 / 4) N ∧
+      N < minReplies pC pR (1 / 4) := by
   set δ : ℝ := 1 / (4 * (N + 1))
   have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
   have hδ : 0 < δ := by positivity
@@ -167,18 +168,27 @@ theorem no_upper_bound_from_epsCovert (N : ℕ) :
   obtain ⟨-, probE, floor, -, -⟩ := replies_needed_nondegenerate
   have probT : IsProbabilityVector (![1 / 2 + δ, 1 / 2 - δ] : Fin 2 → ℝ) :=
     ⟨fun y => by fin_cases y <;> simp <;> linarith, by simp [Fin.sum_univ_two]; ring⟩
-  refine ⟨_, evenLaw, probT, probE, floor, fun y => ?_, by rw [tv_tilted hδ]; exact hδ, ?_⟩
-  · rw [two]
-    fin_cases y <;> simp [evenLaw] <;> constructor <;> linarith
-  · intro detect
+  have tvPos : 0 < totalVariationDist (![1 / 2 + δ, 1 / 2 - δ] : Fin 2 → ℝ) evenLaw := by
+    rw [tv_tilted hδ]
+    exact hδ
+  -- Every number of replies that detects exceeds `N`.
+  have exceeds : ∀ n, CanDetect ![1 / 2 + δ, 1 / 2 - δ] evenLaw (1 / 4) n → N < n := by
+    intro n detect
     have bound := detect.lower probT probE (by norm_num) floor (by norm_num)
     rw [tv_tilted hδ] at bound
-    -- `1/8 ≤ 2 N δ²` with `δ = 1 / (4 (N + 1))` means `(N + 1)² ≤ N`.
-    have expand : 2 * (N : ℝ) * δ ^ 2 * (16 * (N + 1) ^ 2) = 2 * N := by
+    -- `1/8 ≤ 2 n δ²` with `δ = 1 / (4 (N + 1))` means `(N + 1)² ≤ n`.
+    have expand : 2 * (n : ℝ) * δ ^ 2 * (16 * (N + 1) ^ 2) = 2 * n := by
       simp only [δ]
       field_simp
       ring
-    nlinarith [sq_nonneg ((N : ℝ) + 1)]
+    have : (N : ℝ) < n := by nlinarith [sq_nonneg ((N : ℝ) + 1)]
+    exact_mod_cast this
+  have attained := Nat.sInf_mem (s := {n | CanDetect ![1 / 2 + δ, 1 / 2 - δ] evenLaw (1 / 4) n})
+    ⟨_, canDetect_ceil probT probE (by norm_num : (0 : ℝ) < 1 / 4) tvPos⟩
+  refine ⟨_, evenLaw, probT, probE, floor, fun y => ?_, tvPos,
+    fun detect => (exceeds N detect).false, exceeds _ attained⟩
+  rw [two]
+  fin_cases y <;> simp [evenLaw] <;> constructor <;> linarith
 
 /-- **Sanity check.** The running example meets every hypothesis of `minReplies_two_sided_eps`
 with `ε = log 2` and `c = 1/4`: the rest law `(1/2, 1/2)` is positive, the laws are
