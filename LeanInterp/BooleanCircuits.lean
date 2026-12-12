@@ -23,6 +23,7 @@ import LeanInterp.BooleanCircuits.ParityEdge
 import LeanInterp.BooleanCircuits.ParityReluThree
 import LeanInterp.BooleanCircuits.ParityReluSquares
 import LeanInterp.BooleanCircuits.ParityLower
+import LeanInterp.BooleanCircuits.ParityReluSymmetric
 import LeanInterp.BooleanCircuits.ToyTanhEnclosure
 import LeanInterp.BooleanCircuits.ToyTanhCert
 import LeanInterp.BooleanCircuits.ToyRelabel
@@ -66,6 +67,7 @@ follows the toy study behind the LessWrong sequence "Which Circuit is it?". See
 * `ParityEdge`: edge identifiability fails at least width; node identifiability one neuron above.
 * `ParityReluThree`, `ParityReluSquares`: three ReLU neurons are necessary for three bits.
 * `ParityLower`: lower bounds pass to more bits; least widths for small `n`.
+* `ParityReluSymmetric`: symmetric ReLU networks need `n - 1` neurons for parity.
 * `ToyTanhEnclosure`: certified rational bounds on `tanh`, and `tanh` is strictly increasing.
 * `ToyTanhCert`: interval certificates for rational networks with a smooth activation.
 * `ToyRelabel`: relabeling neurons moves the unique perfect pattern, for any activation.
