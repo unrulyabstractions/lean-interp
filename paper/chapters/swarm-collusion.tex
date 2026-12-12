@@ -1093,7 +1093,8 @@ states at $h=-3$ & three; the middle one is $1/2$ \\
 field $1$ from the low state at $h_0=-3$ & tips; stays high after removal \\
 one corruptor of strength $4$ & field $4/N$; tips at $N=4$; never tips for large $N$ \\
 corruptors of strength $4$ as half the team & field $2$; tips at every even size \\
-admonishers of strength $2$ at $h_0=-1$ & lower the high state; never below $0.789$ \\
+admonisher field $1$ at $h_0=-1$ & lowers the high state, which stays above $0.789$ \\
+admonishers of strength $2$ at $h_0=-1$ & any number up to the whole swarm: never below $0.789$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1214,7 +1215,7 @@ It fails for the public reward.
 \begin{counterexample}[The best-response claim under the public reward]
 Take $n=3$, $q=2$, $R=10$, $c=1$, $\nu=0$ and no corruptor.
 When all three cheat, each worker sees two others cheat, at least $q-1$.
-Each still gains $1$ by turning honest, because the team passes without it.
+Worker $0$ still gains $1$ by turning honest, because the team passes without it, and by symmetry so does every worker.
 \lean{SwarmCollusion.ThresholdGame.L10_fails_public}
 \end{counterexample}
 

@@ -3,8 +3,9 @@ import LeanInterp.SwarmCollusion.MeanFieldExplanations
 /-!
 # Sanity cases for the mean-field swarm: coupling `J = 6`
 
-Every theorem of `MeanField.lean`, `MeanFieldTipping.lean` and `MeanFieldExplanations.lean` with
-hypotheses gets a case here where the hypotheses hold and nothing degenerates. We use the peer
+The main theorems of `MeanField.lean`, `MeanFieldTipping.lean` and `MeanFieldExplanations.lean`
+with hypotheses get a case here where the hypotheses hold and nothing degenerates. Helper lemmas
+whose hypotheses these cases already exercise get none. We use the peer
 coupling `J = 6`. Then the knee spread is `s = √3/3`, the high knee is `log(2 + √3)`, and the
 bistable half-width is `w = √3 − log(2 + √3) ≈ 0.42`. The window of fields with three
 self-consistent states is `|h + 3| < w`.
@@ -13,7 +14,8 @@ self-consistent states is `|h + 3| < w`.
 
 * `kneeSpread_six`, `highKnee_six`, `bistableHalfWidth_six`, `bistableHalfWidth_six_lt_one`.
 * `six_three_fixedPoints`, `half_mem_six`, `six_not_subsingleton`, `six_subsingleton_outside`.
-* `six_tipping`, `six_fixedDose`, `six_halfTeam`, `six_admonishers`, `six_r3`.
+* `six_tipping`, `six_fixedDose`, `six_halfTeam`, `six_admonishers`, `six_r3`, `six_stopping`,
+  `six_hackRate_persists`, `tilt_cases`.
 -/
 
 namespace LeanInterp.SwarmCollusion.MeanFieldExamples
@@ -82,7 +84,7 @@ theorem six_not_subsingleton : ¬ (meanFieldFixedPoints (-3) 6).Subsingleton := 
     linarith [bistableHalfWidth_pos (show (4 : ℝ) < 6 by norm_num)]
 
 /-- **The uniqueness criterion holds outside the window**: at `J = 6`, `h = 0`, since
-`|0 + 3| = 3 > w`; and at `J = 2` for every field. -/
+`|0 + 3| = 3 > w`; and at `J = 2`, `h = −3`, since the coupling is weak. -/
 theorem six_subsingleton_outside :
     (meanFieldFixedPoints 0 6).Subsingleton ∧ (meanFieldFixedPoints (-3) 2).Subsingleton := by
   refine ⟨(meanField_subsingleton_iff _ _).mpr (Or.inr ?_),
@@ -133,8 +135,9 @@ theorem six_halfTeam {m : ℕ} (hm : 0 < m) :
     (by omega) (by push_cast; ring) (by linarith [bistableHalfWidth_six_lt_one]) hmem⟩
 
 /-- **Admonishers at `J = 6`.** A swarm with own field `h₀ = −1` lies past the window, so it has
-one self-consistent state, above the high knee: it hacks without influencers. Admonishers of
-strength 2 cut it to a lower state that is still above the high knee. Up to a whole swarm of
+one self-consistent state, above the high knee: it hacks without influencers. An admonisher
+field of 1 (admonishers of strength 2 as half the team) cuts it to a lower state that is still
+above the high knee. Up to a whole swarm of
 them never brings it below the high knee, because `−1 − 2 + 3 = 0 > −w(6)`. -/
 theorem six_admonishers :
     ∃ p₀ ∈ meanFieldFixedPoints (-1) 6, highKneeProb 6 < p₀ ∧
@@ -170,5 +173,45 @@ theorem six_r3 :
   refine ⟨h1, ?_, tipsFromLow_mono (by norm_num) h1⟩
   unfold TipsFromLow
   linarith
+
+/-- **One-way stopping at `J = 6`.** From the middle state `1/2` of `h₀ = −3`, an admonisher
+field `1` carries the total to `−4 + 3 = −1 < −w(6)`, so the swarm converges to a unique state
+below the low knee; with the field removed it stays below. -/
+theorem six_stopping :
+    ∃ pStop, meanFieldFixedPoints (-3 - 1) 6 = {pStop} ∧ pStop < lowKneeProb 6 ∧
+      Tendsto (fun t => (meanFieldMap (-3 - 1) 6)^[t] (1 / 2)) atTop (𝓝 pStop) ∧
+      ∀ t, (meanFieldMap (-3) 6)^[t] pStop < lowKneeProb 6 := by
+  have hw := bistableHalfWidth_pos (show (4 : ℝ) < 6 by norm_num)
+  have hw1 := bistableHalfWidth_six_lt_one
+  obtain ⟨pStop, hset, hlow, hlim, hback⟩ := one_way_stopping (show (4 : ℝ) < 6 by norm_num)
+    (show (0 : ℝ) ≤ 1 by norm_num) (by linarith) half_mem_six
+  exact ⟨pStop, hset, hlow, hlim, hback (by linarith)⟩
+
+/-- **The hack rate on a persisting low branch at `J = 6`.** Five workers with `q = 2` at the low
+state of `h₀ = −3`: every round's binomial hack rate is at most its value at the low knee
+probability. -/
+theorem six_hackRate_persists :
+    ∃ p₀ ∈ meanFieldFixedPoints (-3) 6, ∀ t,
+      thresholdHackRate 5 2 ((meanFieldMap (-3) 6)^[t] p₀) ≤
+        thresholdHackRate 5 2 (lowKneeProb 6) := by
+  obtain ⟨p₁, _, _, hp₁, -, -, -, hset⟩ := six_three_fixedPoints
+  have hmem : p₁ ∈ meanFieldFixedPoints (-3) 6 := by rw [hset]; exact mem_insert _ _
+  refine ⟨p₁, hmem, fun t => hackRate_le_lowKnee_of_persists 5 2 (by norm_num) le_rfl ?_ hmem
+    hp₁ t⟩
+  rw [show (-3 : ℝ) + 6 / 2 = 0 by norm_num]
+  exact bistableHalfWidth_pos (by norm_num)
+
+/-- **The tilt cases.** One corruptor of strength 1 raises a worker at log-odds `−3`; admonishers
+of strength 1 drive any worker to 0; for `β = 2` the models at `−3` and `−2` lie below the peak,
+so told-to-cheat and susceptibility rank them alike; one more worker at the state `1/2` does not
+lower the hack rate with `q = 2`. -/
+theorem tilt_cases :
+    0 < influencedCheatProb (-3) 1 0 1 0 - sigmoid (-3) ∧
+      Tendsto (fun ma : ℕ => influencedCheatProb (-3) 1 1 1 ma) atTop (𝓝 0) ∧
+      (sigmoid (-3 + 1) < sigmoid (-2 + 1) ∧ tiltEffect 2 (-3) < tiltEffect 2 (-2)) ∧
+      thresholdHackRate 4 2 (1 / 2) ≤ thresholdHackRate 5 2 (1 / 2) := by
+  have hr3 := r3_tilt_iff (β := 2) (ℓ₁ := -3) (ℓ₂ := -2) (by norm_num) 1 (by norm_num)
+  exact ⟨tilt_effect_pos (-3) one_pos one_pos, tilt_admonishers_to_zero (-3) 1 one_pos 1,
+    ⟨hr3.1, hr3.2.mpr (by norm_num)⟩, meanField_hackRate_monotone_size 2 4 half_mem_six⟩
 
 end LeanInterp.SwarmCollusion.MeanFieldExamples

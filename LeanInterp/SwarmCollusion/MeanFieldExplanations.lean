@@ -47,12 +47,12 @@ reach, not explanations of the draft's findings.
   tips at every size (`share_tips_every_size`).
 * (c) Under the tilt, enough admonishers drive cheating to zero (`tilt_admonishers_to_zero`).
   Under the mean field with `J > 4`, admonishers on the high branch would lower the cheat
-  probability strictly but keep it above the high knee (`admonishers_cut_high_branch`), and no
-  number of admonishers up to the whole swarm would stop it below a margin
-  (`admonishers_cannot_stop`).
+  probability strictly but keep it above the high knee (`admonishers_cut_high_branch`). If the
+  admonisher strength `β_a` satisfies `h₀ − β_a + J/2 > −w(J)`, no number of admonishers up to
+  the whole swarm would bring it below the high knee (`admonishers_cannot_stop`).
 * (d) Without influencers the mean-field map does not depend on the swarm size
   (`noInfluencers_size_free`), so the model's cheat share cannot fall with size. With independent
-  draws at that share, the hack rate is nondecreasing in the size
+  draws at that share and a fixed threshold, the hack rate is nondecreasing in the size
   (`meanField_hackRate_monotone_size`). The threshold model of `Amplification.lean` with a cheat
   probability that falls with size reproduces (d).
 * (e) Under the tilt, told-to-cheat and susceptibility rank two models alike iff their log-odds

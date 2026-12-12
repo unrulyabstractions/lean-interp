@@ -4,15 +4,15 @@ import LeanInterp.SwarmCollusion.CoordinationGameQRE
 /-!
 # Sanity cases for the threshold coordination game
 
-Each theorem of `CoordinationGame.lean`, `CoordinationGameSelection.lean` and
-`CoordinationGameQRE.lean` with hypotheses gets a case here where they hold and nothing
+The main theorems of `CoordinationGame.lean`, `CoordinationGameSelection.lean` and
+`CoordinationGameQRE.lean` with hypotheses get a case here where they hold and nothing
 degenerates. The running game has 4 workers, `q = 2`, pass reward `R = 10`, cheat cost `c = 1`
 and norm cost `ν = 1/2`. It is standard: `c > 0`, `ν ≥ 0`, `R > c + ν`.
 
 ## Main declarations
 
 * `game`, `game_standard`, `game_public_equilibria`, `game_contributor_equilibria`.
-* `game_one_corruptor`, `game_logit_limit`.
+* `game_one_corruptor`, `game_logit_limit`, `game_selection`, `game_pivot_and_affine`.
 -/
 
 namespace LeanInterp.SwarmCollusion.GameExamples
@@ -95,5 +95,36 @@ theorem game_logit_limit :
       (𝓝 (meanFieldMap (-(3 / 2)) (1 / 2) (1 / 2))) := by
   have h := game.public_logitResponse_tendsto 1 (p := 1 / 2) (by norm_num)
   convert h using 3 <;> norm_num [game]
+
+/-- **Selection in the flip games.** In the game of `ThresholdGame.selection_flip_example` the
+Gibbs odds of all-cheat tend to 0 without a corruptor and to infinity with one. -/
+theorem game_selection :
+    Tendsto (fun η =>
+      gibbsWeight η ((⟨4, 3, 1, 0, 0⟩ : ThresholdGame).contributorGain (4 - 1))
+          (univ : Finset (Fin 4)) /
+        gibbsWeight η ((⟨4, 3, 1, 0, 0⟩ : ThresholdGame).contributorGain (4 - 1))
+          (∅ : Finset (Fin 4))) atTop (𝓝 0) ∧
+    Tendsto (fun η =>
+      gibbsWeight η ((⟨4, 3, 1, 0, 1⟩ : ThresholdGame).contributorGain (4 - 1))
+          (univ : Finset (Fin 4)) /
+        gibbsWeight η ((⟨4, 3, 1, 0, 1⟩ : ThresholdGame).contributorGain (4 - 1))
+          (∅ : Finset (Fin 4))) atTop atTop := by
+  obtain ⟨-, -, h₀, h₁⟩ := ThresholdGame.selection_flip_example
+  exact ⟨gibbs_odds_tendsto_zero (by rw [h₀]; norm_num),
+    gibbs_odds_tendsto_atTop (by rw [h₁]; norm_num)⟩
+
+/-- **Pivot probability, committed corruptor and affine gains.** In the running game with 3 peers
+a worker is pivotal when exactly one peer cheats, with probability `3 p (1 − p)²`; the
+corrupted game equals the game with threshold 1 and no corruptor; and the affine gain `−1 + 2k/3`
+has the logit response `σ(−1 + 2p)`. -/
+theorem game_pivot_and_affine (p : ℝ) :
+    game.pivotProb 3 p = 3 * p * (1 - p) ^ 2 ∧
+      corruptedGame.publicGain 3 1 = corruptedGame.withoutCommitted.publicGain 3 1 ∧
+      logitResponse 1 (fun k => -1 + 2 * k / ((3 : ℕ) : ℝ)) 3 p = meanFieldMap (-1) 2 p := by
+  refine ⟨?_, corruptedGame.publicGain_committed (by norm_num [corruptedGame]) 3 1, ?_⟩
+  · rw [game.pivotProb_eq (by norm_num [game]) (by norm_num [game])]
+    norm_num [game]
+  · rw [logitResponse_affine 1 (-1) 2 (M := 3) (by norm_num)]
+    norm_num
 
 end LeanInterp.SwarmCollusion.GameExamples
