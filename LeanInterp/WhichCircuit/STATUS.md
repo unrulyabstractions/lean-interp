@@ -114,3 +114,13 @@ All names below are in the namespace `WhichCircuit`.
   on every input, and observational score `1` on the canonical inputs is Boolean perfection for
   the gate of the full network. Transported corollaries: a subcircuit with score `1` keeps at least
   `w*(g)` output edges, and in a two-neuron XOR network only the full edge mask scores `1`.
+* `Bridges/WhichCircuitCausal.lean`, `WhichCircuitCausalIIA.lean` and
+  `WhichCircuitCausalIdentifiability.lean` connect the scores to Geiger et al. and Méloux et al.
+  A one-hidden-layer model is a recursive Geiger causal model, and `PatchModel`'s "set" patches are
+  Geiger's interchange interventions (`toPatchModel_eq_causal`). Mean sufficiency equals the IIA of
+  aligning the node mask with the middle variable of "output = g(input)"
+  (`meanSufficiency_eq_iiaOn`), and it is `1` exactly when the pairs are nonempty and every aligned
+  interchange agrees at the output (`sufficiency_eq_one_iff_abstractsOn`). The observational score
+  is `1` minus Méloux's circuit error; finding E and the edge variants of finding C give criteria
+  that are not identifiable in Méloux's sense (`zeroErrorOn_not_identifiable`,
+  `xorNet_cfCriterion_not_identifiable`).

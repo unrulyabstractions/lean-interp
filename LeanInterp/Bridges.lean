@@ -109,6 +109,9 @@ import LeanInterp.Bridges.WhichCircuitBoolean
 import LeanInterp.Bridges.KLChainDifferentialTreatment
 import LeanInterp.Bridges.KLChainModelCollapse
 import LeanInterp.Bridges.KLChainRLForLLM
+import LeanInterp.Bridges.WhichCircuitCausal
+import LeanInterp.Bridges.WhichCircuitCausalIIA
+import LeanInterp.Bridges.WhichCircuitCausalIdentifiability
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -332,4 +335,10 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   error.
 * `KLChainRLForLLM`: the KL penalty of RLHF splits over tokens, and the Gibbs optimum over whole
   responses is written token by token by kernels given by soft values.
+* `WhichCircuitCausal`, `WhichCircuitCausalIIA`, `WhichCircuitCausalIdentifiability`: a
+  one-hidden-layer network is a recursive Geiger causal model, and the sequence's patches are
+  interchange interventions on it. Mean sufficiency equals the IIA of aligning the node mask with
+  the middle variable of "output = g(input)"; it is `1` exactly when the pairs are nonempty and
+  every aligned interchange agrees at the output. The sequence's non-identifiability results are
+  non-identifiability in Méloux et al.'s sense.
 -/

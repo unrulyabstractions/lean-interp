@@ -78,6 +78,14 @@ graph LR
   KL --- |KLChainDifferentialTreatment| DT
   KL --- |KLChainModelCollapse| MC
   KL --- |KLChainRLForLLM| RL
+  WC["WhichCircuit<br/>(LessWrong sequence)"]
+  BC["BooleanCircuits"]
+  ID["Identifiability<br/>(Méloux et al.)"]
+  WC --- |WhichCircuitBoolean| BC
+  WC --- |WhichCircuitCausal, WhichCircuitCausalIIA| G
+  WC --- |WhichCircuitCausalIdentifiability| ID
+  BC --- |WhichCircuitCausalIdentifiability| ID
+  ID --- |IdentifiabilityGeiger| G
 ```
 
 ## What each bridge says
@@ -220,6 +228,14 @@ generations of recursive training, and responses written token by token.
 | Covert differential treatment | An adaptive audit, with a model that may remember, gains nothing beyond its per-turn evidence. A per-turn KL budget `κ` means `T` turns detect at level `α` only if `2 (1 - 2α)² ≤ T κ`. With `ε`-covert reply laws the bounds of the independent case hold whatever the auditor's strategy. | `KLChainDifferentialTreatment.lean` |
 | Model collapse | The datasets of recursive training diverge from fresh data by `m` times the summed expected divergence of each generation from the original. That divergence is the expected loss of entropy, so the total grows at rate `m H(p₀)` per generation up to a bounded error. | `KLChainModelCollapse.lean` |
 | RL for language models | The RLHF penalty splits over tokens. The Gibbs optimum over whole responses is written token by token by kernels given by soft values, which satisfy the soft Bellman equation, and no next-token policy beats it. | `KLChainRLForLLM.lean` |
+
+### Which circuit is it?
+
+| Bridge | Headline | File |
+|---|---|---|
+| Patching as intervention | A one-hidden-layer network is a recursive Geiger causal model. The sequence's "set" patches are Geiger's interchange interventions, so its patchable model is the causal model's interchange semantics. | `WhichCircuitCausal.lean` |
+| Sufficiency as IIA | Align the node mask with the middle variable of "output = g(input)". Mean sufficiency equals the IIA of this alignment on the pairs, and it is 1 exactly when the pairs are nonempty and every aligned interchange agrees at the output. | `WhichCircuitCausalIIA.lean` |
+| Non-identifiability | The observational score is 1 minus Méloux's circuit error. Zero error on any finite domain, the counterfactual criterion over edge variants, and Boolean perfection in the duplicated-neuron network are criteria that are not identifiable. | `WhichCircuitCausalIdentifiability.lean` |
 
 ### Analogies we did not prove
 
