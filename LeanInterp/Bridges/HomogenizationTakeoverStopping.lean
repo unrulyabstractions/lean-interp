@@ -4,22 +4,32 @@ import LeanInterp.BehaviorDynamics.OptionalStoppingExample
 /-!
 # Takeover from a stopping time (Rios-Sialer, Appendix B.7)
 
-`HomogenizationTakeover.lean` bounds how likely a minority axis of the pull is to become dominant
-after a fixed time `t₀`. Here the start is a **stopping time** `τ`: a moment chosen by a rule that
-looks only at the text so far, such as "the first token after which the minority's share falls
-below `a`". The pull and its shares are those of `HomogenizationTakeover.lean`. "Ever dominant
-after `τ`" means dominant at some time `t` with `τ y ≤ t ≤ N`.
+A behavior characterization `B` scores each finished text on `n` axes, each in `[0, 1]`. The
+**pull** at time `t` is the `P`-weighted mean score over the texts that share the prefix of length
+`t` (`Homogenization.pullProcess`). Its coordinate `j` is the **share** of axis `j`. Axis `j` is
+**dominant** when its share is the largest (ties count). The `n` axes **partition a category**
+when the scores of every text add up to `1`.
+
+`HomogenizationTakeover.lean` bounds how likely a minority axis is to become dominant in a window
+`[t₀, N]` with a fixed start `t₀`. Here the start is a **stopping time** `τ`: a moment chosen by a
+rule that looks only at the text so far, such as "the first token after which the minority's share
+falls below `a`". "Dominant in `[τ, N]`" means dominant at some time `t` with `τ y ≤ t ≤ N`; the
+window includes `τ` itself.
+
+We write `E[f]` for `∑ y, P y * f y` and `P(A)` for `E[1_A]`, the mass of the event `A`. They are
+an expectation and a probability when `P` is a probability vector.
 
 * `dominant_takeover_le_stopping`: let `n` axes partition a category. For every weight `g ≥ 0`
-  known at `τ`, `E[g · 1{j ever dominant after τ}] ≤ n E[g · share of j at τ]`.
+  known at `τ`, `E[g · 1{j dominant in [τ, N]}] ≤ n E[g · share of j at τ]`.
 * `two_axes_takeover_le_stopping`: the case of two axes, with `2` in place of `n`.
 * `dominant_takeover_le_stopping_avg`, `two_axes_takeover_le_stopping_avg`: the averaged bounds,
-  `P(j ever dominant after τ) ≤ n E[share at τ]` and `≤ 2 E[share at τ]`.
-* `dominant_takeover_le_stopping_prompt`: by optional stopping, `E[share at τ]` is the share at
-  the prompt, so the averaged bound is `n p` for every stopping time.
+  `P(j dominant in [τ, N]) ≤ n E[share at τ]` and `≤ 2 E[share at τ]`.
+* `dominant_takeover_le_stopping_prompt`: if `P` is a probability vector and all texts share the
+  prompt, optional stopping makes `E[share at τ]` the share at the prompt. So the averaged bound
+  is `n p` for every stopping time.
 * `takeover_given_low_share_le`: **the informative form.** For a level `a`,
-  `P(share at τ ≤ a and j ever dominant after τ) ≤ n a P(share at τ ≤ a)`. A minority whose share
-  is low at the moment we stop rarely takes over afterwards.
+  `P(share at τ ≤ a and j dominant in [τ, N]) ≤ n a P(share at τ ≤ a)`. For `a < 1/n`, a minority
+  whose share is low at the moment we stop rarely takes over afterwards.
 * `twoFlips_takeover_stopping`: two fair coin flips, one-hot axes "both heads" and "not both
   heads", `τ = firstHeads`. Every hypothesis holds, and the two-axis bound `1/2` is attained.
 
@@ -38,7 +48,7 @@ variable {τ : Ω → ℕ} {N : ℕ}
 /-- **The takeover bound from a stopping time, weighted.** Let the `n` axes partition a category
 (the scores of every text add up to `1`), let every text have positive weight, and let `τ ≤ N`
 be a stopping time. For every weight `g ≥ 0` known at `τ`,
-`E[g · 1{j ever dominant in [τ, N]}] ≤ n E[g · share of j at τ]`. -/
+`E[g · 1{j dominant in [τ, N]}] ≤ n E[g · share of j at τ]`. -/
 theorem dominant_takeover_le_stopping (hP : ∀ y, 0 < P y) (hsum : ∀ y, ∑ i, B.score y i = 1)
     (j : Fin n) (hτ : F.IsStoppingTime τ N) {g : Ω → ℝ} (hg : F.KnownAt τ g)
     (hg0 : ∀ y, 0 ≤ g y) :
@@ -68,7 +78,7 @@ theorem dominant_takeover_le_stopping (hP : ∀ y, 0 < P y) (hsum : ∀ y, ∑ i
 
 /-- **The two-axis takeover bound from a stopping time, weighted.** Two axes partition a category.
 For every weight `g ≥ 0` known at the stopping time `τ`,
-`E[g · 1{j ever dominant in [τ, N]}] ≤ 2 E[g · share of j at τ]`. -/
+`E[g · 1{j dominant in [τ, N]}] ≤ 2 E[g · share of j at τ]`. -/
 theorem two_axes_takeover_le_stopping (hP : ∀ y, 0 < P y) {B : BehaviorCharacterization Ω 2}
     (hsum : ∀ y, B.score y 0 + B.score y 1 = 1) (j : Fin 2) (hτ : F.IsStoppingTime τ N)
     {g : Ω → ℝ} (hg : F.KnownAt τ g) (hg0 : ∀ y, 0 ≤ g y) :
@@ -78,16 +88,16 @@ theorem two_axes_takeover_le_stopping (hP : ∀ y, 0 < P y) {B : BehaviorCharact
     hτ hg hg0
   simpa using h
 
-/-- **The averaged takeover bound from a stopping time.** The probability that axis `j` is
-dominant at some time in `[τ, N]` is at most `n` times its expected share at `τ`. -/
+/-- **The averaged takeover bound from a stopping time.** The `P`-mass of the texts on which axis
+`j` is dominant at some time in `[τ, N]` is at most `n` times its expected share at `τ`. -/
 theorem dominant_takeover_le_stopping_avg (hP : ∀ y, 0 < P y)
     (hsum : ∀ y, ∑ i, B.score y i = 1) (j : Fin n) (hτ : F.IsStoppingTime τ N) :
     ∑ y, P y * everDominant F P B j (τ y) N y ≤ n * ∑ y, P y * pullProcess F P B (τ y) y j := by
   have h := dominant_takeover_le_stopping hP hsum j hτ (knownAt_const 1) fun _ => zero_le_one
   simpa only [mul_one] using h
 
-/-- **The averaged two-axis bound from a stopping time.** The probability that axis `j` is
-dominant at some time in `[τ, N]` is at most twice its expected share at `τ`. -/
+/-- **The averaged two-axis bound from a stopping time.** The `P`-mass of the texts on which axis
+`j` is dominant at some time in `[τ, N]` is at most twice its expected share at `τ`. -/
 theorem two_axes_takeover_le_stopping_avg (hP : ∀ y, 0 < P y)
     {B : BehaviorCharacterization Ω 2} (hsum : ∀ y, B.score y 0 + B.score y 1 = 1) (j : Fin 2)
     (hτ : F.IsStoppingTime τ N) :
@@ -95,10 +105,11 @@ theorem two_axes_takeover_le_stopping_avg (hP : ∀ y, 0 < P y)
   have h := two_axes_takeover_le_stopping hP hsum j hτ (knownAt_const 1) fun _ => zero_le_one
   simpa only [mul_one] using h
 
-/-- **The averaged bound is the prompt bound.** By optional stopping the expected share at `τ` is
-the share `p` in the prompt's default. So the probability that `j` is dominant at some time in
-`[τ, N]` is at most `n p`, whatever the stopping time. Starting later only shrinks the event;
-the weighted form `takeover_given_low_share_le` is where a stopping time adds information. -/
+/-- **The averaged bound is the prompt bound.** Let `P` be a probability vector and every text
+share the prompt. By optional stopping the expected share at `τ` is `p = E[score of j]`, the share
+of `j` at the prompt (`promptDefault`). So the probability that `j` is dominant at some time in
+`[τ, N]` is at most `n p`, whatever the stopping time. Starting later only shrinks the event. The
+stopping time adds information through the weighted form `takeover_given_low_share_le`. -/
 theorem dominant_takeover_le_stopping_prompt (hP : ∀ y, 0 < P y) (hP1 : ∑ y, P y = 1)
     (hroot : ∀ y z, F.pre 0 y = F.pre 0 z) (hsum : ∀ y, ∑ i, B.score y i = 1) (j : Fin n)
     (hτ : F.IsStoppingTime τ N) :
@@ -111,8 +122,9 @@ theorem dominant_takeover_le_stopping_prompt (hP : ∀ y, 0 < P y) (hP1 : ∑ y,
 
 /-- **A low share at the stopping time rarely turns into a takeover.** Let the `n` axes partition
 a category and every text have positive weight. For a level `a`,
-`P(share of j at τ ≤ a and j ever dominant in [τ, N]) ≤ n a P(share of j at τ ≤ a)`. The
-event "share at `τ` is at most `a`" is known at `τ`, so it serves as the weight `g`. -/
+`P(share of j at τ ≤ a and j dominant in [τ, N]) ≤ n a P(share of j at τ ≤ a)`. The bound is
+informative when `a < 1/n`. The event "share at `τ` is at most `a`" is known at `τ`, so it serves
+as the weight `g`. -/
 theorem takeover_given_low_share_le (hP : ∀ y, 0 < P y) (hsum : ∀ y, ∑ i, B.score y i = 1)
     (j : Fin n) (hτ : F.IsStoppingTime τ N) (a : ℝ) :
     ∑ y, P y * (if pullProcess F P B (τ y) y j ≤ a then 1 else 0) * everDominant F P B j (τ y) N y
@@ -150,7 +162,40 @@ theorem twoFlips_share_firstHeads (y : TwoFlips) :
       = twoFlipsFiltration.condExp (fun _ => 1 / 4) bothHeads (firstHeads y) y := by
     simp only [pullProcess, bothHeadsAxes_score_zero]
   rw [hpull]
-  exact (twoFlips_optional_stopping.2.2.2.2.2.1 y)
+  exact twoFlips_condExp_firstHeads y
+
+/-- With one-hot axes the scores of "both heads" and "not both heads" add up to `1`. -/
+theorem bothHeadsAxes_sum (y : TwoFlips) :
+    bothHeadsAxes.score y 0 + bothHeadsAxes.score y 1 = 1 := by
+  simp only [bothHeadsAxes]
+  generalize flipsWinner y = w
+  fin_cases w <;> simp
+
+/-- **Dominance in `[τ, 2]` at the first head.** "Both heads" is dominant at some time in
+`[firstHeads y, 2]` exactly when the first flip is heads. After a first head its share is `1/2`
+at once. After a first tail the window is the last time only, where its share is `0`. -/
+theorem twoFlips_everDominant_firstHeads (y : TwoFlips) :
+    everDominant twoFlipsFiltration (fun _ => 1 / 4) bothHeadsAxes 0 (firstHeads y) 2 y
+      = if y.1 = true then 1 else 0 := by
+  rw [everDominant_two_eq_reaches (fun _ => by norm_num) bothHeadsAxes_sum]
+  obtain ⟨a, c⟩ := y
+  cases a
+  · have hnot : ¬ ∃ t, firstHeads (false, c) ≤ t ∧ t ≤ 2 ∧ (1 / 2 : ℝ) ≤
+        pullProcess twoFlipsFiltration (fun _ => 1 / 4) bothHeadsAxes t (false, c) 0 := by
+      rintro ⟨t, ht1, ht2, hle⟩
+      have ht : t = 2 := by simp only [firstHeads, Bool.false_eq_true, ite_false] at ht1; omega
+      subst ht
+      have h2 := twoFlips_share_firstHeads (false, c)
+      simp only [firstHeads, Bool.false_eq_true, ite_false] at h2
+      rw [h2] at hle
+      norm_num at hle
+    simp only [reaches, eq_false hnot, ite_false]
+    simp
+  · have hyes : ∃ t, firstHeads (true, c) ≤ t ∧ t ≤ 2 ∧ (1 / 2 : ℝ) ≤
+        pullProcess twoFlipsFiltration (fun _ => 1 / 4) bothHeadsAxes t (true, c) 0 :=
+      ⟨firstHeads (true, c), le_rfl, by simp [firstHeads], by
+        rw [twoFlips_share_firstHeads]; simp⟩
+    simp only [reaches, eq_true hyes, ite_true]
 
 /-- **Sanity for the takeover bounds from a stopping time.** Two fair coin flips with the one-hot
 axes "both heads" and "not both heads", stopped at the first head (`firstHeads`, not constant).
@@ -167,41 +212,11 @@ theorem twoFlips_takeover_stopping :
       ∑ y, (1 / 4 : ℝ) *
         everDominant twoFlipsFiltration (fun _ => 1 / 4) bothHeadsAxes 0 (firstHeads y) 2 y
           = 1 / 2 := by
-  obtain ⟨hP, -, -, -, -, -⟩ := budgets_hypotheses
-  have hsum : ∀ y, bothHeadsAxes.score y 0 + bothHeadsAxes.score y 1 = 1 := fun y => by
-    simp only [bothHeadsAxes]
-    generalize flipsWinner y = w
-    fin_cases w <;> simp
-  -- After a first head the share is `1/2`, so the axis is dominant at once. After a first tail
-  -- the window is the last time only, where the share is `0`.
-  have hdom : ∀ y : TwoFlips,
-      everDominant twoFlipsFiltration (fun _ => 1 / 4) bothHeadsAxes 0 (firstHeads y) 2 y
-        = if y.1 = true then 1 else 0 := by
-    intro y
-    rw [everDominant_two_eq_reaches hP hsum]
-    obtain ⟨a, c⟩ := y
-    cases a
-    · have hnot : ¬ ∃ t, firstHeads (false, c) ≤ t ∧ t ≤ 2 ∧ (1 / 2 : ℝ) ≤
-          pullProcess twoFlipsFiltration (fun _ => 1 / 4) bothHeadsAxes t (false, c) 0 := by
-        rintro ⟨t, ht1, ht2, hle⟩
-        have ht : t = 2 := by simp only [firstHeads, Bool.false_eq_true, ite_false] at ht1; omega
-        subst ht
-        have h2 := twoFlips_share_firstHeads (false, c)
-        simp only [firstHeads, Bool.false_eq_true, ite_false] at h2
-        rw [h2] at hle
-        norm_num at hle
-      simp only [reaches, eq_false hnot, ite_false]
-      simp
-    · have hyes : ∃ t, firstHeads (true, c) ≤ t ∧ t ≤ 2 ∧ (1 / 2 : ℝ) ≤
-          pullProcess twoFlipsFiltration (fun _ => 1 / 4) bothHeadsAxes t (true, c) 0 :=
-        ⟨firstHeads (true, c), le_rfl, by simp [firstHeads], by
-          rw [twoFlips_share_firstHeads]; simp⟩
-      simp only [reaches, eq_true hyes, ite_true]
-  refine ⟨hP, hsum, firstHeads_isStoppingTime, ?_, ?_⟩
+  refine ⟨fun _ => by norm_num, bothHeadsAxes_sum, firstHeads_isStoppingTime, ?_, ?_⟩
   · simp only [twoFlips_share_firstHeads]
     simp [Fintype.sum_prod_type]
     norm_num
-  · simp only [hdom]
+  · simp only [twoFlips_everDominant_firstHeads]
     simp [Fintype.sum_prod_type]
     norm_num
 

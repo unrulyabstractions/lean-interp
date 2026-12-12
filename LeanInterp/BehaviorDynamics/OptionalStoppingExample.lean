@@ -71,8 +71,9 @@ private theorem headsMart_zero (y : TwoFlips) : headsMart 0 y = 1 / 4 := by
   rw [twoFlipsFiltration.condExp_zero (fun _ _ => rfl) (by simp [Fintype.card_prod])]
   simp [bothHeads, Fintype.sum_prod_type]
 
-/-- The value at the first head: `1/2` after heads, `0` after tails. -/
-private theorem headsMart_firstHeads (y : TwoFlips) :
+/-- **The stopped conditional probability.** At the first head, the conditional probability of
+"both heads" is `1/2` after a first head and `0` after a first tail. -/
+theorem twoFlips_condExp_firstHeads (y : TwoFlips) :
     headsMart (firstHeads y) y = if y.1 = true then 1 / 2 else 0 := by
   obtain ⟨a, b⟩ := y
   cases a
@@ -112,7 +113,7 @@ theorem twoFlips_optional_stopping :
   have hM : IsMartingale twoFlipsFiltration quarter headsMart :=
     twoFlipsFiltration.isMartingale_condExp (fun y => (hP y).le) bothHeads
   refine ⟨hP, by simp [Fintype.card_prod], hM, firstHeads_isStoppingTime, by decide,
-    headsMart_firstHeads, hM.condExpAt_final hP firstHeads_isStoppingTime, ?_⟩
+    twoFlips_condExp_firstHeads, hM.condExpAt_final_eq_stopped hP firstHeads_isStoppingTime, ?_⟩
   rw [hM.optional_stopping firstHeads_isStoppingTime]
   simp only [headsMart_zero]
   simp
@@ -154,7 +155,7 @@ theorem twoFlips_supermartingale_stopping :
     rw [condExp_sub, hM.condExp_succ hP, hconst]
     push_cast
     linarith
-  · simp only [headsMart_firstHeads]
+  · simp only [twoFlips_condExp_firstHeads]
     simp [Fintype.sum_prod_type, firstHeads]
     norm_num
   · simp only [headsMart_zero, Nat.cast_zero, sub_zero]

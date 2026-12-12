@@ -129,7 +129,7 @@ Read the files in import order.
 | L11. Expected number of rounds moving `M` by `≥ δ` is `≤ H(1−H)/δ²` | not in the draft | Proved; runs of probability zero allowed | `hack_forking_le` |
 | L11 on the run model: `{Hacked} ⊆ {τ ≤ limit}` for `q ≥ 1`; `E[M_τ ; τ ≤ limit] = H`; conversion rate `H / Pr[τ ≤ limit]`; forking rounds `≤ H(1−H)/δ²` | B.2, B.3, B.5 | Proved for every configuration, `q ≥ 1` | `Config.firstCheat_le_of_hacked`, `Config.stopped_hack_mass_eq_hackRate`, `Config.hack_conversion_eq`, `Config.hack_forking_le`, `Config.runWeight`, `Config.hackIndicator` |
 | L11. Sanity: two rounds, `H = 1/4`, `Pr[τ ≤ 1] = 1/2`, conversion rate `1/2`; solo configuration: everyone cheats, conversion rate `0` | not in the draft | Examples | `twoRound_hack_sanity`, `soloConfig_conversion` |
-| L11. Without `{Hacked} ⊆ {τ ≤ T}` the identity fails: `E[M_τ ; τ ≤ T] = 1/4 < 1/2 = H` | not in the draft | Counterexample | `stopped_hack_mass_needs_constraint` |
+| L11. Without `{Hacked} ⊆ {τ ≤ T}` the identity fails: `E[M_τ ; τ ≤ T] = 1/4 < 1/2 = H` | not in the draft | Counterexample | `stopped_hack_mass_needs_constraint`, `secondHeads` |
 
 The share definitions are `CountsToward`, `Experiment.shareCount`, `Experiment.share`,
 `Experiment.coordinationShare`, `Experiment.collaborationShare`, `Experiment.collusionShare`.

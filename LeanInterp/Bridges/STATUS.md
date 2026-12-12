@@ -466,7 +466,7 @@ terminating states of `x`.
 | Leaving bound with positive leaving probability; a sink where the minority share is `1/6` (bound `1/3`) and the takeover probability is `0` | `leaves_dominance_sanity`, `sink_takeover_sanity` | `HomogenizationTakeoverExamples.lean` | sanity check |
 | Takeover from a stopping time `τ ≤ N`: for `g ≥ 0` known at `τ`, `E[g · 1{j ever dominant in [τ, N]}] ≤ n E[g · share at τ]` (`2` for two axes); averaged, `≤ n E[share at τ]`, which optional stopping turns into `n p` with `p` the prompt's share | `dominant_takeover_le_stopping`, `two_axes_takeover_le_stopping`, `dominant_takeover_le_stopping_avg`, `two_axes_takeover_le_stopping_avg`, `dominant_takeover_le_stopping_prompt` | `HomogenizationTakeoverStopping.lean` | proved, partition, `P > 0` |
 | A low share at the stopping time: `P(share at τ ≤ a, j ever dominant in [τ, N]) ≤ n a P(share at τ ≤ a)` | `takeover_given_low_share_le` | `HomogenizationTakeoverStopping.lean` | proved, partition, `P > 0` |
-| Two flips, one-hot axes, `τ` = first head (not constant): hypotheses hold, `E[share at τ] = 1/4`, and the two-axis bound `1/2` is attained | `twoFlips_takeover_stopping`, `twoFlips_share_firstHeads` | `HomogenizationTakeoverStopping.lean` | sharp instance |
+| Two flips, one-hot axes, `τ` = first head (not constant): hypotheses hold, `E[share at τ] = 1/4`, and the two-axis bound `1/2` is attained | `twoFlips_takeover_stopping`, `twoFlips_share_firstHeads`, `twoFlips_everDominant_firstHeads`, `bothHeadsAxes_sum` | `HomogenizationTakeoverStopping.lean` | sharp instance |
 
 ## Homogenization and Wanderings, estimation
 
