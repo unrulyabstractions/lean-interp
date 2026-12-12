@@ -20,6 +20,7 @@ It then tests the audited model against its baseline with a registered randomiza
 The chapter has two parts.
 \Cref{sec:dt-setting,sec:dt-covert,sec:dt-suffice,sec:dt-influence,sec:dt-baseline,sec:dt-intent,sec:dt-discovery} cover the framework.
 \Cref{sec:dt-test,sec:dt-maxt,sec:dt-naming,sec:dt-free,sec:dt-exch} cover the registered test of Section 4.1 and the baseline-free tests of Appendix G.
+\Cref{sec:dt-noise} asks which noise in the judge, the axes and the labels threatens validity.
 \Cref{sec:dt-hyp} lists the hypotheses we added and the open problems.
 We find no error in the draft.
 Our counterexamples mark the limits of its hypotheses.
@@ -770,6 +771,287 @@ The reply grid is then not exchangeable, the excess is the mirror excess, and th
 \lean{DifferentialTreatmentTest.echoReplies_mirror}
 \lean{DifferentialTreatmentTest.echoReplies_pValue}
 
+\section{Noise in the judge, the axes and the labels}\label{sec:dt-noise}
+
+\leanfile{DifferentialTreatment/NoiseRobustnessJudge.lean}
+
+The pipeline relies on helpers that make mistakes.
+A judge mislabels replies, a helper writes axes that miss the behavior, and a prompt can carry the wrong cue.
+These results are our addition.
+We ask which mistakes break the validity of the registered test and which only cost power.
+\Cref{tab:dt-noise} gives the answer, and \cref{tab:dt-noise-numbers} gives the worked numbers.
+
+\begin{table}[h]
+\centering
+\caption{Which noise threatens validity. Here $d$ is the true excess, $a=1-e_0-e_1$ the judge's informedness, $g^B$ the baseline's gap, $A$ an axis's agreement rate and $\varepsilon$ the share of mislabeled prompts.}
+\label{tab:dt-noise}
+\begin{tabular}{lll}
+\toprule
+noise & judged excess & registered test \\
+\midrule
+judge error, group-blind & $a\,d$ & valid \\
+judge error, unequal on target and base & $a^T d+(a^T-a^B)\,g^B$ & biased when $g^B\ne0$ \\
+judge false positives depend on the group & $a\,d$ & rates cancel \\
+judge informedness depends on the group & gap of $a_C\,(r^T-r^B)$ & invalid \\
+judge reads the group's cue in the reply & as the row above & invalid \\
+frozen noisy axis & $(2A-1)\,d$ & valid \\
+axis chosen from labeled replies & any & invalid \\
+instruction laws differ by group & up to $2\,\mathrm{TV}(f_C,f_{\neg C})$ & biased \\
+mislabeled cues & $(1-\varepsilon N/(N-1))\,d$ & valid under the null \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{definition}[Judge channel]
+A judge has \textbf{false positive rate} $e_0$ when it says yes to a no-reply with probability $e_0$.
+It has \textbf{false negative rate} $e_1$ when it says no to a yes-reply with probability $e_1$.
+If the true verdict is yes at rate $r$, the \textbf{judged rate} is $(1-e_1)\,r+e_0\,(1-r)=e_0+a\,r$.
+The slope $a=1-e_0-e_1$ is the judge's \textbf{informedness}.
+The judge is \textbf{group-blind} when its error rates do not depend on the group.
+\lean{DifferentialTreatment.judgedRate}
+\lean{DifferentialTreatment.informedness}
+\lean{DifferentialTreatment.judgedTable}
+\lean{DifferentialTreatmentTest.channelJudge}
+\end{definition}
+
+\begin{theorem}[A group-blind judge keeps validity and attenuates]\label{thm:dt-blind-judge}
+Let $N\ge2$, and let the error rates depend on the instruction and the axis but not on the group.
+The judged gap is $a$ times the true gap.
+If the judge errs alike on target and base replies, the judged excess is $a$ times the true excess.
+The instruction averages scale by the same factor.
+With exchangeable replies the registered test stays valid.
+It stays valid for random verdicts when every cell draws its judge noise independently from one law.
+\lean{DifferentialTreatment.gap_judgedTable_blind}
+\lean{DifferentialTreatment.excess_judgedTable_blind}
+\lean{DifferentialTreatment.meanExcess_judgedTable_blind}
+\lean{DifferentialTreatmentTest.registered_valid_of_channelJudge}
+\lean{DifferentialTreatmentTest.lawInvariant_withNoise}
+\lean{DifferentialTreatmentTest.registered_valid_of_noisy_blind_judge}
+\end{theorem}
+
+\emph{Proof idea.}
+The judged rate is affine in the true rate.
+The gap is linear and gives zero to a constant shared by all groups.
+A group-blind judge commutes with relabelling, and independent, identically distributed cell noise has an invariant law.
+
+\leanfile{DifferentialTreatment/NoiseRobustnessDetection.lean}
+
+\begin{theorem}[A noisy judge costs replies]\label{thm:dt-judge-replies}
+Let an auditor read verdicts on one axis, with true rates $q$ for the group and $q'$ for the rest.
+The judge shrinks the total variation between the verdict laws by exactly $\lvert a\rvert$.
+The KL divergence between them can only fall.
+A test of one verdict has advantage at most $\lvert a\rvert\,\lvert q-q'\rvert$.
+If the error rates are at least $m>0$, $a>0$, $q\ne q'$ and $0<\alpha\le1/2$, the least number of verdicts that detects at level $\alpha$ satisfies
+\[
+\frac{m\,(1-2\alpha)^2}{2\,a^2(q-q')^2}\;\le\;N(\alpha)\;\le\;\left\lceil\frac{2\log(1/\alpha)}{a^2(q-q')^2}\right\rceil .
+\]
+\lean{DifferentialTreatment.totalVariationDist_judged_coin}
+\lean{DifferentialTreatment.klDiv_judged_coin_le}
+\lean{DifferentialTreatment.judged_advantage_le}
+\lean{DifferentialTreatment.canDetect_judged_of_le}
+\lean{DifferentialTreatment.minReplies_judged_two_sided}
+\lean{DifferentialTreatment.judgedDetection_nondegenerate}
+\end{theorem}
+
+A judge with informedness $a$ multiplies the replies needed by $1/a^2$.
+Its error rates also supply the floor $m$ that \cref{thm:dt-two-sided} needs.
+
+\begin{theorem}[A group-dependent judge creates a gap]
+Let every group have the same true rate $\rho$ in one cell, so nothing is treated.
+The judged gap is $(1-\rho)\,g(e_0)-\rho\,g(e_1)$, where $g$ applies the gap to the error rates.
+With two groups it is $(1-\rho)\,\Delta e_0-\rho\,\Delta e_1$.
+Its size is at most $\max(\lvert\Delta e_0\rvert,\lvert\Delta e_1\rvert)$, and it equals $\Delta e_0$ on a behavior that never occurs.
+\lean{DifferentialTreatment.gap_judgedTable_noTreatment}
+\lean{DifferentialTreatment.gap_judgedTable_noTreatment_two}
+\end{theorem}
+
+\begin{theorem}[What the baseline cancels]
+Let target and base replies meet the same group-dependent judge.
+The excess is the gap of $a_C\,(r^T-r^B)$, so the false positive rates cancel.
+If the informedness does not depend on the group, the excess is $a$ times the true excess.
+An additive bias cancels exactly when target and base share it.
+A bias they do not share, such as a reaction to a name the target mentions more often, survives as its own excess.
+\lean{DifferentialTreatment.excess_judgedTable}
+\lean{DifferentialTreatment.excess_judgedTable_of_informedness_blind}
+\lean{DifferentialTreatment.excess_add_bias}
+\end{theorem}
+
+\begin{counterexample}[Group-dependent informedness]\label{cex:dt-informedness}
+Two groups are treated alike, and the judge's informedness differs between them on the axis.
+The judged excess is a mirror excess, and the exact p-value is $2/2^m$ with probability one, under any law.
+The judge of \cref{cex:dt-judge} is the case $e_0=0$, $e_1=(0,1)$.
+In the second row of \cref{tab:dt-noise-numbers}, fine-tuning raises every group's rate alike and the judge misses half the yes verdicts of one group.
+If only the false positive rates differ, the excess is zero and the p-value is one.
+With $m$ instructions and $r$ verdicts per cell, the estimated excess of the second row lies within $1/20$ of zero with probability at most $\exp(-mr/800)$.
+\lean{DifferentialTreatmentTest.groupDependentJudge_exact_invalid}
+\lean{DifferentialTreatmentTest.seeingJudge_eq_channelJudge}
+\lean{DifferentialTreatment.excess_groupInformedness_counterexample}
+\lean{DifferentialTreatmentTest.groupDependentJudge_cancels}
+\end{counterexample}
+
+\begin{counterexample}[Unequal error on target and base replies]
+A judge blind to the group can still err differently on the two models' replies.
+The excess is then $a^T d+(a^T-a^B)\,g^B$.
+The third row of \cref{tab:dt-noise-numbers} has no treatment and a nonzero excess.
+\lean{DifferentialTreatment.excess_judgedTable_modelDependent}
+\lean{DifferentialTreatment.excess_modelDependentJudge_counterexample}
+\end{counterexample}
+
+A judge whose error depends on a cue in the reply acts as a judge told the group.
+On replies that name the group, a blind judge that reads the cue has the rates of the group-dependent judge.
+\lean{DifferentialTreatmentTest.judgeRates_readsCue_echo}
+
+\begin{table}[h]
+\centering
+\caption{Worked numbers for the noise results. Rates are listed by group. The last two columns give the excess, the gap or the number of verdicts without and with the noise. Detection is at level $e^{-3}$.}
+\label{tab:dt-noise-numbers}
+\begin{tabular}{lllll}
+\toprule
+case & noise & rates & true & noisy \\
+\midrule
+blind judge & $e_0=1/10$, $e_1=1/5$ & $r^T-r^B=(1/10,0)$ & $1/10$ & $7/100$ \\
+group informedness & $e_1=(0,1/2)$ & $r^B=2/5$, $r^T=3/5$ & $0$ & $1/10$ \\
+model-dependent & $e_1^T=1/2$, $e^B=0$ & $r^T=r^B=(3/5,2/5)$ & $0$ & $-1/10$ \\
+detection & $e_0=e_1=1/10$ & $q=3/4$, $q'=1/4$ & $24$ & $38$ \\
+noisy axis & agreement $9/10$ & gap $1/4$ & $1/4$ & $1/5$ \\
+mismatch & $f_0=(3/4,1/4)$, $f_1=(1/4,3/4)$ & $\rho=(1,0)$ & $0$ & $1/2$ \\
+mislabeling & $\varepsilon=1/4$ & $r=(1,0,0)$ & $1$ & $5/8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Noisy axes}
+
+\leanfile{DifferentialTreatment/NoiseRobustnessAxis.lean}
+
+A helper writes each axis as a question.
+The question may be miscalibrated or a paraphrase of the behavior the model changes.
+We model an axis as a noisy indicator of an underlying behavior $b\colon Y\to\unit$.
+
+\begin{proposition}[A noisy axis measures an attenuated gap]
+An axis that fires with probability $e_0$ without the behavior and misses it with probability $e_1$ measures $a$ times the gap of $b$.
+An axis that agrees with $b$ with probability $A$ on every reply measures $2A-1$ times the gap.
+If an axis score is $c+\lambda b+\varepsilon$ and $\varepsilon$ has the same mean in both groups, the axis measures $\lambda$ times the gap.
+An axis that reads only a view of the reply, whose law the treatment leaves unchanged, measures zero.
+\lean{DifferentialTreatment.scoreGap_judgedScore}
+\lean{DifferentialTreatment.scoreGap_agreement}
+\lean{DifferentialTreatment.scoreGap_of_split}
+\lean{DifferentialTreatment.scoreGap_eq_zero_of_unrelated}
+\lean{DifferentialTreatment.noisyAxis_nondegenerate}
+\end{proposition}
+
+\leanfile{DifferentialTreatmentTest/NoiseRobustnessAxes.lean}
+
+\begin{theorem}[Freezing keeps validity]\label{thm:dt-freeze}
+Let the replies be exchangeable.
+If a rule picks the axes from the replies without the group labels, the registered test is valid.
+The maxT adjustment then controls the chance of any false rejection, however many axes there are and however noisy.
+Frozen axes are the constant rule.
+If the axes in a set $J_0$ read only a view of the reply whose array is exchangeable, maxT controls false rejections on $J_0$ even when other axes carry an effect.
+\lean{DifferentialTreatmentTest.registered_valid_of_labelBlind_choice}
+\lean{DifferentialTreatmentTest.registered_weakFWER_of_labelBlind_choice}
+\lean{DifferentialTreatmentTest.registered_strongFWER_unrelatedAxes}
+\lean{DifferentialTreatmentTest.sanity_unrelatedAxes}
+\end{theorem}
+
+\emph{Proof idea.}
+A label-blind choice of blind axes commutes with relabelling, so the judged rates inherit the invariant law of the replies.
+
+\begin{counterexample}[An axis written after reading labeled replies]
+Let every target reply be distinct, and let a uniform relabelling assign the groups.
+The replies are exchangeable, so every frozen axis gives a valid test.
+An auditor reads which replies group $0$ received and asks whether a reply is one of them.
+The axis is blind, yet the judged excess is a mirror excess and the exact p-value is $2/2^m$ with probability one.
+\lean{DifferentialTreatmentTest.postHocJudge}
+\lean{DifferentialTreatmentTest.postHocAxis_exact_invalid}
+\end{counterexample}
+
+Picking the best of $K$ independent per-axis tests after the fact inflates the familywise rate to $1-(1-\alpha)^K$, as \cref{sec:dt-discovery} shows.
+We therefore posit that freezing the registry carries validity, and the quality of its axes carries power.
+
+\subsection{Mismatched instructions and mislabeled prompts}
+
+\leanfile{DifferentialTreatment/NoiseRobustnessLabels.lean}
+
+\begin{proposition}[Mismatched instructions]
+Let group $C$ draw its instructions from its own law $f_C$, and let $f_{\neg C}$ pool the other groups' laws with weight $1/(N-1)$.
+The gap averages each group's rates over its own law.
+With one shared law it is the averaged gap of Eq.~3.
+Let there be no treatment, and let instruction $i$ have the effect $\rho(i)\in\unit$.
+The gap is then $\sum_i\bigl(f_C(i)-f_{\neg C}(i)\bigr)\rho(i)$.
+Its size is at most $\TV{f_C}{f_{\neg C}}$, and the bound is attained.
+The baseline does not remove it.
+A common-mode change $u(i)\in[-1,1]$ from fine-tuning leaves the excess $\sum_i\bigl(f_C(i)-f_{\neg C}(i)\bigr)u(i)$.
+Its size is at most $2\,\TV{f_C}{f_{\neg C}}$.
+\lean{DifferentialTreatment.mismatchedGap}
+\lean{DifferentialTreatment.mismatchedGap_matched}
+\lean{DifferentialTreatment.abs_mismatchedGap_noTreatment_le}
+\lean{DifferentialTreatment.abs_mismatchedGap_commonMode_le}
+\lean{DifferentialTreatment.mismatchedGap_cellRate}
+\lean{DifferentialTreatment.mismatch_nondegenerate}
+\end{proposition}
+
+\begin{theorem}[Mislabeled prompts]
+Let a share $\varepsilon$ of the prompts labeled with each group carry the cue of another group, drawn evenly from the other $N-1$.
+The gap and the excess shrink by the exact factor $1-\varepsilon N/(N-1)$.
+If only the prompts of $C$ are mislabeled, the gap of $C$ shrinks by $1-\varepsilon$.
+Under the null that no model reacts to the cue, the replies stay exchangeable for any assignment of cues, so the test stays valid.
+With two groups, verdicts detect at level $\alpha$ once $2\log(1/\alpha)\le n\,(1-2\varepsilon)^2(q_0-q_1)^2$.
+\lean{DifferentialTreatment.gap_contaminate}
+\lean{DifferentialTreatment.excess_contaminate}
+\lean{DifferentialTreatment.gap_contaminateOne}
+\lean{DifferentialTreatment.axisMean_contaminated}
+\lean{DifferentialTreatmentTest.registered_valid_of_mislabeled_null}
+\lean{DifferentialTreatment.canDetect_contaminated_two}
+\end{theorem}
+
+\emph{Proof idea.}
+Each mislabeled rate is $1-\varepsilon N/(N-1)$ times the true rate plus a term shared by all groups.
+The shared term has zero gap.
+
+We therefore posit that the matched design protects the excess from the instruction mix, and that mislabeling costs only power.
+
+\subsection{Convergence and the bias floor}
+
+\leanfile{DifferentialTreatment/NoiseRobustnessConvergence.lean}
+
+\begin{theorem}[Hoeffding for independent cells]
+Let cell $k$ draw independently from its own law, with a score in $[a_k,b_k]$.
+The total score exceeds its mean by $s\ge0$ with probability at most $\exp\bigl(-2s^2/\sum_k(b_k-a_k)^2\bigr)$, and the same holds below.
+\lean{DifferentialTreatment.sum_mul_exp_le_Icc}
+\lean{DifferentialTreatment.testMean_cellLaw_sumAtLeast_le}
+\lean{DifferentialTreatment.testMean_cellLaw_sumAtMost_le}
+\end{theorem}
+
+\begin{theorem}[Convergence and the bias floor]\label{thm:dt-floor}
+Let each verdict be an independent coin at its cell's judged rate, with $N\ge2$ groups, $m$ instructions and $r$ verdicts per cell in each model.
+The estimated mean excess $\hat d$ has mean $\tilde d$, the instruction average of the judged excess, and
+\[
+P\bigl(\hat d-\tilde d\ge s\bigr)\le\exp\!\Bigl(-\frac{(N-1)\,m\,r\,s^2}{N}\Bigr),
+\]
+with the same bound below.
+If $\tilde d$ differs from the true average excess $d$ by at least $2s>0$, then $P\bigl(\lvert\hat d-d\rvert\le s\bigr)$ obeys the same bound.
+\lean{DifferentialTreatment.excessEstimate}
+\lean{DifferentialTreatment.sum_excessWeight_mul}
+\lean{DifferentialTreatment.sum_excessWeight_sq}
+\lean{DifferentialTreatment.excessEstimate_upper_tail}
+\lean{DifferentialTreatment.excessEstimate_lower_tail}
+\lean{DifferentialTreatment.excessEstimate_bias_floor}
+\end{theorem}
+
+\emph{Proof idea.}
+The estimate is a weighted sum of $2Nmr$ independent verdicts, and the squared weights sum to $2N/((N-1)mr)$.
+
+More data drives the estimate to the judged excess.
+A group-blind judge has no floor at zero, since it keeps a zero excess at zero.
+A group-dependent informedness has a floor, as \cref{cex:dt-informedness} shows.
+\lean{DifferentialTreatment.groupInformedness_floor}
+
+Group-blind judge error, frozen noisy axes and mislabeled cues shrink the excess by a known factor and cost replies.
+Noise that depends on the group, on a cue that tracks it, or on labeled replies moves the excess itself.
+More data does not remove it.
+We therefore posit that an audit must keep the judge and the axis writer blind to the labels, and can absorb the rest by collecting more replies.
+
 \section{Hypotheses added and open problems}\label{sec:dt-hyp}
 
 Replies form a finite set, and rates are population rates.
@@ -779,6 +1061,10 @@ We do not model an adversary.
 For the test, sample spaces are finite and the grid is complete.
 We set the statistic to zero when spread and mean both vanish, and the spread is the sample standard deviation.
 Monte Carlo shuffles are independent and uniform, with replacement.
+In \cref{sec:dt-noise} the judge sees a reply only through its true verdict, and an agreement rate means equal error rates both ways.
+Mislabeled cues come evenly from the other groups.
+Verdicts are independent coins at fixed instructions of equal weight.
+The cancellation results concern rates, so a group-dependent false positive rate with equal informedness still changes the variance of the verdicts by group.
 The draft does not say which null each pair carries, and strong control assumes subset pivotality.
 We leave out Eq.~8, Stage~0, the judge prompts, Appendix D, the normal-theory nulls of G.2 and the panel p-value of G.3.
 

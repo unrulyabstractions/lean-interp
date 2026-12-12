@@ -10,6 +10,8 @@ import LeanInterp.DifferentialTreatmentTest.BaselineFree
 import LeanInterp.DifferentialTreatmentTest.ContextContrast
 import LeanInterp.DifferentialTreatmentTest.RankTests
 import LeanInterp.DifferentialTreatmentTest.Sanity
+import LeanInterp.DifferentialTreatmentTest.NoiseRobustnessValidity
+import LeanInterp.DifferentialTreatmentTest.NoiseRobustnessAxes
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

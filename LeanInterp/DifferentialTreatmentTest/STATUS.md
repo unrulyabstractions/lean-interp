@@ -82,6 +82,28 @@ randomization test is `LawInvariant`: relabelling the data leaves its law unchan
 | A blind judge on the same replies gives p = 1 | `blindJudge_pValue_one` | proved |
 | A blind judge with replies that name the user: the reply array is not exchangeable, and the test rejects | `echoReplies_mirror`, `echoReplies_pValue` | example, proved |
 
+## Item 5: noise robustness (our addition)
+
+Which noise threatens validity and which costs only power. A **channel judge** has false positive
+rate `e₀` and false negative rate `e₁`; its informedness is `1 - e₀ - e₁`. The population-level
+attenuation formulas are in `DifferentialTreatment/STATUS.md`, section 7.
+
+| Claim | Lean | Status |
+|---|---|---|
+| Channel judge; group-blind error rates make it blind; validity follows | `channelJudge`, `channelJudge_isBlind`, `registered_valid_of_channelJudge` | proved (reuses `registered_valid_of_blind_judge`) |
+| Random verdicts: independent, identically distributed judge noise per cell keeps the replies exchangeable; a judge reading only reply and noise keeps the test valid | `Arr.instFintype`, `zipArr`, `zipArr_smul`, `noiseWeight`, `noiseWeight_smul`, `sum_noiseWeight`, `FinDist.withNoise`, `lawInvariant_withNoise`, `registered_valid_of_noisy_blind_judge` | proved |
+| Group-dependent informedness, identical treatment of two groups: judged excess is the mirror excess of the informedness difference; exact p-value `2/2^m` with probability one | `longIsYes`, `gap_fin_two`, `excess_channelJudge_sameReplies`, `groupDependentJudge_exact_invalid` | counterexample, proved (any law) |
+| Group-dependent false positive rate with equal informedness: zero excess, p-value one | `groupDependentJudge_cancels` | proved |
+| The judge that sees the group is the channel with `e₀ = 0`, `e₁ = (0, 1)` | `seeingJudge_eq_channelJudge` | proved |
+| A blind judge that reads the group's cue off the reply has the rates of a judge told the group | `echoCue`, `readsCue`, `readsCue_isBlind`, `judgeRates_readsCue_echo` | proved (definitional) |
+| Labeling noise under the null (replies ignore the cue): replies exchangeable for any cue assignment, even data-chosen; test valid | `Arr.mapCell`, `Arr.mapCell_smul`, `mislabeledReplies`, `lawInvariant_mislabeled_null`, `registered_valid_of_mislabeled_null` | proved |
+| Axes chosen by a label-blind rule (frozen, or from pooled unlabeled replies) keep validity and weak FWER control over every pair | `judgeRates_choose_smul`, `lawInvariant_choose`, `registered_valid_of_labelBlind_choice`, `registered_weakFWER_of_labelBlind_choice` | proved |
+| Axes reading only a view whose array is exchangeable keep strong FWER control while other axes carry an effect | `axisSlice_excess_view`, `registered_strongFWER_unrelatedAxes` | proved (reuses `registered_strongFWER_axisNulls`) |
+| An axis chosen after reading labeled replies ("a reply group `0` received"): replies exchangeable, every frozen axis valid, yet p-value `2/2^m` with probability one | `taggedReplies`, `postHocJudge`, `excess_postHoc`, `postHocAxis_exact_invalid` | counterexample, proved |
+
+The naive inflation of `K` independent per-axis tests, `1 - (1 - α)^K`, is
+`DifferentialTreatment.familywise_gt`.
+
 ## Two-group engine
 
 `mirrorExcess`, `signedMirror`, `absT_signs`, `card_constProfiles`, `statS_signedMirror_eq_top_iff`,
@@ -100,6 +122,9 @@ randomization test is `LawInvariant`: relabelling the data leaves its law unchan
 | `Exchangeable` | `sanity_exchangeable` |
 | Power of a baseline-free test | `sanity_baselineFree_power` |
 | Judge counterexample at `R = 10,000` | `judgeSeesGroup_mc_tenThousand` |
+| Noisy blind judge: exchangeable replies, flip rate `1/4`, noise changes the rates | `sanity_noisyJudge` |
+| Labeling noise: every group-`1` prompt mislabeled, random cell values, cue-free replies | `sanity_mislabeled` |
+| Unrelated axes: exchangeable views while another axis has excess `1` | `sanity_unrelatedAxes` |
 
 ## Hypotheses added beyond the paper
 
@@ -110,6 +135,8 @@ randomization test is `LawInvariant`: relabelling the data leaves its law unchan
 * Monte Carlo shuffles are drawn independently and uniformly, with replacement.
 * Strong control needs `NullBlockInvariant` or `SubsetPivotal`; the paper does not state which
   null each pair carries.
+* Item 5: judge noise is independent across cells and identically distributed; labeling noise is
+  analysed under the null that no model reacts to the cue; axes are blind for each choice.
 
 ## Open
 

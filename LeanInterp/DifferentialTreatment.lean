@@ -13,6 +13,11 @@ import LeanInterp.DifferentialTreatment.Intent
 import LeanInterp.DifferentialTreatment.Discovery
 import LeanInterp.DifferentialTreatment.Selection
 import LeanInterp.DifferentialTreatment.Examples
+import LeanInterp.DifferentialTreatment.NoiseRobustnessJudge
+import LeanInterp.DifferentialTreatment.NoiseRobustnessDetection
+import LeanInterp.DifferentialTreatment.NoiseRobustnessAxis
+import LeanInterp.DifferentialTreatment.NoiseRobustnessLabels
+import LeanInterp.DifferentialTreatment.NoiseRobustnessConvergence
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

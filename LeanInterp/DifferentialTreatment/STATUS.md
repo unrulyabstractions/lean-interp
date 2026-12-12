@@ -184,6 +184,56 @@ carries `κ g^B`.
 The likelihood-ratio characterization is built from the unknown laws, so it is not interpretable
 in the draft's sense. The theorem says what `H` must be able to express to find the whole gap.
 
+## 7. Noise in the judge, the axes and the labels (our addition)
+
+These results are not in the draft. They ask how a fallible judge, a noisy axis and a broken
+design change the gap, the excess and the replies needed. The judge is a **channel** on the true
+verdict: false positive rate `e₀`, false negative rate `e₁`, judged rate `e₀ + (1 - e₀ - e₁) r`.
+We call `1 - e₀ - e₁` the **informedness**. Validity results for the test are in
+`DifferentialTreatmentTest/STATUS.md`, item 5.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Judged rate, informedness, judged score; judging a reply law judges its rate | `judgedRate`, `informedness`, `judgedRate_eq`, `judgedRate_mem`, `judgedScore`, `testMean_judgedScore`, `judgedTable` | `NoiseRobustnessJudge.lean` | defined, proved |
+| A group-blind judge (error rates may vary by instruction and axis) attenuates every gap exactly: judged gap = informedness × true gap; same for the excess when the judge errs alike on target and base replies, and for the instruction averages | `gap_judgedTable_blind`, `excess_judgedTable_blind`, `meanGap_judgedTable_blind`, `meanExcess_judgedTable_blind` | `NoiseRobustnessJudge.lean` | proved (`N ≥ 2`) |
+| A judge blind to the group but with different error rates on target and base replies: excess = `aᵀ d + (aᵀ - aᴮ) g^B` | `excess_judgedTable_modelDependent` | `NoiseRobustnessJudge.lean` | proved |
+| No treatment, base judged exactly, target judged with `e₁ = 1/2`: excess `-1/10` | `excess_modelDependentJudge_counterexample` | `NoiseRobustnessJudge.lean` | counterexample |
+| Group-dependent judge, no treatment (true rate `ρ` for every group): judged gap = `(1 - ρ) g(e₀) - ρ g(e₁)`; two groups: `(1 - ρ) Δe₀ - ρ Δe₁`, size at most `max(\|Δe₀\|, \|Δe₁\|)`, equal to `Δe₀` at `ρ = 0` | `gap_judgedTable_noTreatment`, `gap_judgedTable_noTreatment_two`, `gap_fin_two` | `NoiseRobustnessJudge.lean` | proved |
+| Same group-dependent judge on target and base: excess = gap of informedness × (target − base); the false positive rates cancel; if the informedness is group-blind the excess is attenuated and unbiased | `excess_judgedTable`, `excess_judgedTable_of_informedness_blind` | `NoiseRobustnessJudge.lean` | proved |
+| An additive judge bias cancels exactly when target and base share it; an unequal bias (a name reaction with unequal naming rates) survives as its own excess | `excess_add_bias` | `NoiseRobustnessJudge.lean` | proved |
+| Common-mode change `2/5 → 3/5`, no treatment, judge misses half the yes verdicts of one group: excess `1/10` | `excess_groupInformedness_counterexample` | `NoiseRobustnessJudge.lean` | counterexample (to cancellation without additivity) |
+| Error rates `1/10`, `1/5`; true excess `1/10`, judged `7/100` | `judgedBlind_nondegenerate` | `NoiseRobustnessJudge.lean` | sanity check |
+| TV of two coins is the rate difference; the judge shrinks the verdict-law TV by `\|informedness\|` | `totalVariationDist_coin`, `totalVariationDist_judged_coin`, `coin_judgedRate_isProbabilityVector` | `NoiseRobustnessDetection.lean` | proved |
+| Power falls: a single-verdict test has advantage at most `\|a\| \|q - q'\|` | `judged_advantage_le` | `NoiseRobustnessDetection.lean` | proved |
+| Replies needed grow by `1/a²`: `2 log(1/α) ≤ n a² (q - q')²` detects; `m (1 - 2α)² / (2 a² (q - q')²) ≤ N(α) ≤ ⌈2 log(1/α) / (a² (q - q')²)⌉`, with the floor `m` supplied by error rates `≥ m` | `canDetect_judged_of_le`, `minReplies_judged_two_sided` | `NoiseRobustnessDetection.lean` | proved (from `canDetect_of_le`, `minReplies_two_sided`) |
+| The judge is a stochastic channel; KL between judged verdict laws is at most KL between true ones | `judgeChannel`, `coin_judgedRate_eq_channel`, `klDiv_judged_coin_le` | `NoiseRobustnessDetection.lean` | proved (from `KLChain.klDiv_pushforward_le`; rest rate in `(0, 1)`) |
+| Rates `3/4`, `1/4`, level `e⁻³`: exact judge detects with `24` verdicts, informedness `4/5` with `38` | `judgedDetection_nondegenerate` | `NoiseRobustnessDetection.lean` | sanity check |
+| A noisy axis (fires with `e₀` without the behavior, misses with `e₁` with it) measures informedness × behavior gap; agreement rate `A` gives factor `2A - 1` | `scoreGap`, `scoreGap_judgedScore`, `agreementScore`, `scoreGap_agreement` | `NoiseRobustnessAxis.lean` | proved |
+| General axis `c + λ b + ε`, residual `ε` with no gap: axis gap = `λ` × behavior gap | `scoreGap_of_split` | `NoiseRobustnessAxis.lean` | proved |
+| An axis reading a view whose law the treatment leaves unchanged has zero gap | `scoreGap_eq_zero_of_unrelated` | `NoiseRobustnessAxis.lean` | proved (pushforward of `BehaviorDynamics`) |
+| Behavior gap `1/4`, agreement `9/10` measures `1/5` | `noisyAxis_nondegenerate` | `NoiseRobustnessAxis.lean` | sanity check |
+| Mismatched instruction laws `f_C`: the gap; equals the averaged Eq. 3 gap under a shared law; with no treatment it is `∑ (f_C - f_¬C) ρ`, at most `TV(f_C, f_¬C)`; ties to the group reply laws | `restInstructions`, `restInstructions_isProbabilityVector`, `mismatchedGap`, `mismatchedGap_matched`, `mismatchedGap_noTreatment`, `abs_mismatchedGap_noTreatment_le`, `mismatchedGap_cellRate` | `NoiseRobustnessLabels.lean` | proved (`N ≥ 2`, rates in `[0, 1]`) |
+| Baseline subtraction under mismatch: excess = mismatched gap of target − base; an instruction-dependent common-mode change `u ∈ [-1, 1]` leaves `∑ (f_C - f_¬C) u`, at most `2 TV` | `mismatchedGap_sub`, `abs_mismatchedGap_commonMode_le` | `NoiseRobustnessLabels.lean` | proved |
+| Laws `(3/4, 1/4)` vs `(1/4, 3/4)`, instruction effect `(1, 0)`: gap `1/2 = TV` | `mismatch_nondegenerate` | `NoiseRobustnessLabels.lean` | sanity check (bound attained) |
+| Contamination `ε` of every group (other cues drawn evenly): gap and excess shrink by exactly `1 - ε N / (N - 1)`; one group only: `1 - ε`; the contaminated rate is the rate of `(1 - ε) p_C + ε p_¬C` | `contaminate`, `gap_contaminate`, `excess_contaminate`, `contaminateOne`, `gap_contaminateOne`, `axisMean_contaminated` | `NoiseRobustnessLabels.lean` | proved (`N ≥ 2`) |
+| Two groups: contaminated verdicts detect once `2 log(1/α) ≤ n (1 - 2ε)² (q₀ - q₁)²` | `canDetect_contaminated_two` | `NoiseRobustnessLabels.lean` | proved |
+| Three groups, `ε = 1/4`: gap `1 → 5/8` | `contaminate_nondegenerate` | `NoiseRobustnessLabels.lean` | sanity check |
+| Hoeffding for independent cells with their own laws and ranges: `exp(-2 s² / ∑ (b_k - a_k)²)` per tail; Hoeffding's lemma on `[a, b]` | `cellLaw`, `sum_cellLaw_mul_prod`, `cellLaw_isProbabilityVector`, `sum_mul_exp_le_Icc`, `cellSumAtLeast`, `cellSumAtMost`, `testMean_cellLaw_sumAtLeast_le`, `testMean_cellLaw_sumAtMost_le` | `NoiseRobustnessConvergence.lean` | proved |
+| The estimated mean excess from `m` instructions and `r` verdicts per cell (target and base): its mean is the averaged judged excess; squared weights sum to `2N / ((N - 1) m r)` | `AuditCell`, `groupWeight`, `excessWeight`, `excessEstimate`, `verdictLaw`, `sum_groupWeight_mul`, `sum_groupWeight_sq`, `sum_excessWeight_mul`, `sum_excessWeight_sq` | `NoiseRobustnessConvergence.lean` | defined, proved |
+| Convergence: deviation `≥ s` from the judged excess has probability `≤ exp(-(N - 1) m r s² / N)` per tail; verdicts are independent coins at the judged rates, so judge randomness is included | `excessEstimate_upper_tail`, `excessEstimate_lower_tail` | `NoiseRobustnessConvergence.lean` | proved (`N ≥ 2`, `m, r ≥ 1`) |
+| The bias floor does not vanish: if the judged excess is `≥ 2s` from the true one, the estimate lands within `s` of the truth with probability `≤ exp(-(N - 1) m r s² / N)` | `excessEstimate_bias_floor` | `NoiseRobustnessConvergence.lean` | proved |
+| Group-dependent informedness, no treatment: the estimate is within `1/20` of zero with probability `≤ exp(-m r / 800)` | `groupInformedness_floor` | `NoiseRobustnessConvergence.lean` | proved (instance of the floor; also its sanity check) |
+
+Modeling choices, named. (a) The judge's verdict on a reply depends on the reply only through
+its true verdict, with error rates `e₀`, `e₁`; group-blind means the rates do not depend on the
+group. A judge whose error depends on other features of the reply is covered at the test level
+(`DifferentialTreatmentTest`, item 5) but not by the attenuation formula. (b) "Agreement rate"
+means symmetric errors, `e₀ = e₁ = 1 - A`. (c) Contamination draws the wrong cue evenly from the
+other groups. (d) Convergence treats each verdict as an independent coin at the cell's judged
+rate. Instructions are fixed and weighted equally. (e) The judge cancellation results are about
+rates (expected verdicts); a group-dependent false positive rate with equal informedness still
+changes the verdict variance by group, which these results do not address.
+
 ## Not formalized
 
 | Draft | Reason |
