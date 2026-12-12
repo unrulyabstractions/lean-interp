@@ -534,7 +534,8 @@ In every $2\to3\to3\to1$ network with a monotone activation, the nine ruled-out 
 \end{proposition}
 
 \section{Exact results for the toy architecture}\label{sec:bc-toy}
-\leanfiles{LeanInterp/BooleanCircuits/DeepCriterion.lean, ToyIdentifiable.lean, ToyExact.lean}
+\leanfiles{LeanInterp/BooleanCircuits/DeepCriterion.lean, IntNet.lean, ToyWitnesses.lean,}\\
+\leanfiles{ToyIdentifiable.lean, ToyRealizable.lean}
 
 We now treat the toy study's architecture $2\to3\to3\to1$ exactly.
 This is hard because the second layer reads values that depend on the first-layer mask.
@@ -555,14 +556,14 @@ A mask $M$ is perfect for $g$ when the output bit of this logit equals $g$ on al
 
 A network with one hidden layer is the readout with features $\varphi_i(x)=\sigma(a_i\cdot x+b_i)$.
 Now fix a first-layer mask $M_1$ of a two-layer network.
-The \textbf{first-layer pattern} $p(x)\in\R^{h_1}$ has entry $p_i(x)=\sigma(a_i\cdot x+b_i)$ for $i\in M_1$ and $p_i(x)=0$ otherwise.
+The \textbf{first-layer output} $p(x)\in\R^{h_1}$ has entry $p_i(x)=\sigma(a_i\cdot x+b_i)$ for $i\in M_1$ and $p_i(x)=0$ otherwise.
 The second layer is then the readout with features $\varphi_k(x)=\sigma\bigl(d_k+\sum_iV_{ki}\,p_i(x)\bigr)$.
-\lean{BooleanCircuits.TwoLayerNet.firstLayerPattern}
+\lean{BooleanCircuits.TwoLayerNet.firstLayerOutput}
 \lean{BooleanCircuits.TwoLayerNet.secondLayer}
 
 \begin{theorem}[Orthant criterion for two layers]
 A mask of a readout is perfect for $g$ exactly when its logit vector lies in the orthant of $g$.
-A node mask $(M_1,M_2)$ of a two-layer network is perfect exactly when $M_2$ is perfect for the second layer over the pattern of $M_1$.
+A node mask $(M_1,M_2)$ of a two-layer network is perfect exactly when $M_2$ is perfect for the second layer over the first-layer output of $M_1$.
 So $(M_1,M_2)$ is perfect exactly when its logit vector lies in the orthant of $g$.
 This holds for every activation, every pair of widths and every gate.
 \lean{BooleanCircuits.Readout.perfect_iff_inOrthant}
@@ -573,8 +574,8 @@ This holds for every activation, every pair of widths and every gate.
 
 \begin{proposition}[Reduction to one layer]
 Let $h_1=2$.
-If the first-layer pattern of $M_1$ is the input itself, $p(x)=x$, then $(M_1,M_2)$ is perfect exactly when $M_2$ is perfect in the one-layer network with input weights $V_{ki}$, biases $d_k$, output weights $u_k$ and output bias $c$.
-\lean{BooleanCircuits.TwoLayerNet.perfect_iff_oneLayer_of_pattern_eq_bits}
+If the first-layer output of $M_1$ is the input itself, $p(x)=x$, then $(M_1,M_2)$ is perfect exactly when $M_2$ is perfect in the one-layer network with input weights $V_{ki}$, biases $d_k$, output weights $u_k$ and output bias $c$.
+\lean{BooleanCircuits.TwoLayerNet.perfect_iff_oneLayer_of_output_eq_bits}
 \end{proposition}
 
 \begin{example}
@@ -582,7 +583,7 @@ The ReLU network \leanname{bitPassNet} has first layer $\relu(x_0)$ and $\relu(x
 Its second layer is $\relu(x_0+x_1)$ and $\relu(x_0+x_1-1)$, with output weights $1,-2$ and output bias $-\tfrac12$.
 Through the reduction, its full mask is perfect for XOR.
 Dropping the second-layer neuron $1$ leaves the logit $\tfrac32$ on $(1,1)$, outside the orthant.
-\lean{BooleanCircuits.bitPassNet_pattern_eq_bits}
+\lean{BooleanCircuits.bitPassNet_output_eq_bits}
 \lean{BooleanCircuits.bitPassNet_criterion}
 \end{example}
 
@@ -614,15 +615,15 @@ Part (c) drops the nine patterns of shape $(1,1)$, which are never perfect.
 
 The \textbf{single-deletion test} now removes one neuron from either layer, which gives six masks.
 The perfect masks are \textbf{upward closed} when $(M_1,M_2)$ perfect, $M_1\subseteq M_1'$ and $M_2\subseteq M_2'$ imply that $(M_1',M_2')$ is perfect.
-\lean{BooleanCircuits.TwoLayerNet.NoSingleDeletion}
+\lean{BooleanCircuits.TwoLayerNet.PassesSingleDeletionTest}
 \lean{BooleanCircuits.TwoLayerNet.PerfectUpwardClosed}
 
 \begin{theorem}[Single deletion under upward closure]
 Let the full mask of a two-layer network be perfect.
 If the network is node identifiable, it passes the single-deletion test.
 If the perfect masks are upward closed, the converse holds.
-\lean{BooleanCircuits.TwoLayerNet.noSingleDeletion_of_nodeIdentifiable}
-\lean{BooleanCircuits.TwoLayerNet.nodeIdentifiable_iff_noSingleDeletion}
+\lean{BooleanCircuits.TwoLayerNet.passesSingleDeletionTest_of_nodeIdentifiable}
+\lean{BooleanCircuits.TwoLayerNet.nodeIdentifiable_iff_passesSingleDeletionTest}
 \end{theorem}
 
 A proper mask misses some neuron, so it lies inside the single deletion of that neuron.
@@ -669,7 +670,7 @@ Let $g$ be XOR or XNOR, and let $(n_1,n_2)$ be the shape of pattern $k$.
 \centering\small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Shape $(n_1,n_2)$ & Patterns & ReLU & Heaviside & Fools single deletion \\
+Shape $(n_1,n_2)$ & Patterns & ReLU & Heaviside & False positive \\
 \midrule
 $(1,1)$ & $9$ & no & no & \\
 $(1,2)$ & $9$ & yes & no & yes \\
@@ -691,7 +692,7 @@ Two arguments rule patterns out.
 Shape $(1,1)$ is never perfect for a monotone activation.
 With the Heaviside step a single first-layer neuron outputs one bit $\Hv(z)$, and the logit is a function of that bit.
 So the output bit is a monotone or antitone read-out of the affine $z$, which is never XOR.
-This argument fails for the ReLU, because a first-layer ReLU neuron can take three values on the four inputs.
+This argument does not apply to the ReLU, because a first-layer ReLU neuron can take three values on the four inputs.
 \lean{BooleanCircuits.PatternRealizable.shape_ne}
 \lean{BooleanCircuits.TwoLayerNet.not_perfect_heaviside_of_first_singleton}
 
@@ -733,13 +734,13 @@ Network & First layer $p_0,p_1,p_2$ & Second layer $q_0,q_1,q_2$ & Logit \\
 \label{tab:bc-toy-witnesses}
 \end{table}
 
-\begin{corollary}[The single-deletion test fails for 33 patterns]
+\begin{corollary}[False positives of the single-deletion test]
 A network with a unique perfect pattern is never node identifiable.
 If the pattern is not itself a single deletion, the network passes the single-deletion test.
 So for each of the $33$ patterns of shape other than $(1,1)$, $(2,3)$ and $(3,2)$, some perfect ReLU network passes the test without being node identifiable.
 \lean{BooleanCircuits.TwoLayerNet.UniquePerfectPattern.not_nodeIdentifiable}
-\lean{BooleanCircuits.TwoLayerNet.UniquePerfectPattern.singleDeletion_fails}
-\lean{BooleanCircuits.singleDeletion_fails_relu}
+\lean{BooleanCircuits.TwoLayerNet.UniquePerfectPattern.singleDeletion_unsound}
+\lean{BooleanCircuits.singleDeletion_unsound_relu}
 \lean{BooleanCircuits.toy_not_single_deletion_card}
 \end{corollary}
 

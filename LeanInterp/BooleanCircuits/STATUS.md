@@ -89,7 +89,7 @@ All names below are in the namespace `BooleanCircuits`.
    Our identifiability counts the full mask. For a non-constant gate a mask with an empty layer is
    never perfect (`TwoLayerNet.not_perfect_of_empty`). So when the full network is perfect for a
    non-constant gate, "exactly one perfect mask" means "no perfect pattern in the toy study's
-   list". This last step is a one-line consequence and has no Lean statement of its own.
+   list". This last step is `TwoLayerNet.toy_nodeIdentifiable_iff_no_pattern` (`ToyIdentifiable.lean`).
 6. **The flip lemma holds for every gate.** A gate that rises in bit `j` somewhere needs a kept
    neuron with `uᵢ aᵢⱼ > 0`, and one that falls needs `uᵢ aᵢⱼ < 0`. XOR and XNOR rise and fall in
    both bits.
@@ -122,35 +122,36 @@ end of this file.
 ## Exact results for the toy architecture `2 → 3 → 3 → 1`
 
 Files `IntNet.lean`, `DeepCriterion.lean`, `ToyWitnesses.lean`, `ToyIdentifiable.lean`,
-`ToyExact.lean`. Witness networks have integer weights in `{-1, 0, 1}`. Every claim about a
+`ToyRealizable.lean`. Witness networks have integer weights in `{-1, 0, 1}`. Every claim about a
 witness is checked in Lean by computation over the integers (`decide +kernel`, no
 `native_decide`) and transferred to the reals by `IntTwoLayerNet.perfect_toReal_iff`.
 
 | Target | Lean name | File | Status |
 |---|---|---|---|
-| 1. Orthant criterion for two hidden layers (half open) | `TwoLayerNet.perfect_iff_inOrthant`, `perfect_iff_inOrthant_of_logit` | `DeepCriterion.lean` | proved, for any `σ`, any widths and any gate |
+| 1. Orthant criterion for two hidden layers (half open) | `TwoLayerNet.perfect_iff_inOrthant`, `outputBit_eq_iff_inOrthant` | `DeepCriterion.lean` | proved, for any `σ`, any widths and any gate |
 | 1. Reduction to one layer: for fixed `M₁` the second layer is a readout of the first-layer pattern | `Readout`, `Readout.perfect_iff_inOrthant`, `OneLayerNet.perfect_iff_toReadout`, `TwoLayerNet.perfect_iff_secondLayer` | `DeepCriterion.lean` | proved |
-| 1. When the first-layer pattern is the bits, the two criteria coincide | `TwoLayerNet.perfect_iff_oneLayer_of_pattern_eq_bits` | `DeepCriterion.lean` | proved; hypothesis holds in `bitPassNet_pattern_eq_bits`; sanity `bitPassNet_criterion` |
+| 1. When the first-layer pattern is the bits, the two criteria coincide | `TwoLayerNet.perfect_iff_oneLayer_of_output_eq_bits` | `DeepCriterion.lean` | proved; hypothesis holds in `bitPassNet_output_eq_bits`; sanity `bitPassNet_criterion` |
 | 2. Identifiability through the criterion, any widths | `TwoLayerNet.nodeIdentifiable_iff_existsUnique_inOrthant` | `DeepCriterion.lean` | proved |
 | 2. `2 → 3 → 3 → 1`: identifiable iff exactly one of the 49 candidates (full mask, 48 patterns) is perfect | `TwoLayerNet.toy_nodeIdentifiable_iff_existsUnique` | `ToyIdentifiable.lean` | proved for any non-constant gate and any `σ`; the full mask need not be perfect |
-| 2. With a perfect full mask: identifiable iff no pattern is perfect | `TwoLayerNet.toy_nodeIdentifiable_iff_no_pattern` | `ToyIdentifiable.lean` | proved; this is the Lean statement that Finding 5 lacked |
+| 2. With a perfect full mask: identifiable iff no pattern is perfect | `TwoLayerNet.toy_nodeIdentifiable_iff_no_pattern` | `ToyIdentifiable.lean` | proved; this is the last step of Finding 5 |
 | 2. XOR, XNOR, monotone `σ`: identifiable iff none of the 39 allowed patterns is in the orthant | `TwoLayerNet.toy_nodeIdentifiable_iff_no_allowed_inOrthant` | `ToyIdentifiable.lean` | proved |
-| 2. Node identifiability passes the single-deletion test | `TwoLayerNet.noSingleDeletion_of_nodeIdentifiable` | `ToyIdentifiable.lean` | proved, any widths |
-| 2. Upward closure in both layers makes the single-deletion test exact | `TwoLayerNet.nodeIdentifiable_iff_noSingleDeletion` | `ToyIdentifiable.lean` | proved, any widths; hypotheses hold in `upwardClosed_example` |
-| 2. Without upward closure the test fails at `2 → 3 → 3 → 1` | `singleDeletion_counterexample` | `ToyIdentifiable.lean` | proved: ReLU network `toyRelu22`, perfect, no perfect single deletion, but pattern `({0, 1}, {0, 1})` perfect |
-| 2. The test fails for 33 of the 48 patterns | `TwoLayerNet.UniquePerfectPattern.singleDeletion_fails`, `singleDeletion_fails_relu`, `toy_not_single_deletion_card` | `ToyExact.lean` | proved (ReLU): every pattern of shape other than `(1, 1)`, `(2, 3)`, `(3, 2)` |
-| 3. ReLU: pattern `k` is the unique perfect pattern of some perfect net iff `toyShape k ≠ (1, 1)` (39 patterns) | `patternRealizable_relu_iff` | `ToyExact.lean` | proved, for XOR and XNOR |
-| 3. Heaviside: iff the pattern keeps at least two first-layer neurons (27 patterns) | `patternRealizable_heaviside_iff`, `toy_two_first_card` | `ToyExact.lean` | proved, for XOR and XNOR |
-| 3. Heaviside: one first-layer neuron never computes XOR or XNOR | `TwoLayerNet.not_perfect_heaviside_of_first_singleton` | `ToyExact.lean` | proved, any widths |
-| 3. Any monotone `σ`: shape `(1, 1)` is never realizable | `PatternRealizable.shape_ne` | `ToyExact.lean` | proved |
-| 3. Witnesses, one per shape, relabeled to every pattern | `toyRelu12` … `toyRelu32`, `toyStep21` … `toyStep32`, `toyWitness`, `reluWitness_uniqueB`, `stepWitness_uniqueB` | `ToyWitnesses.lean`, `ToyExact.lean` | proved by computation; sanity `patternRealizable_examples` |
+| 2. Node identifiability passes the single-deletion test | `TwoLayerNet.passesSingleDeletionTest_of_nodeIdentifiable` | `ToyIdentifiable.lean` | proved, any widths |
+| 2. Upward closure in both layers makes the single-deletion test exact | `TwoLayerNet.nodeIdentifiable_iff_passesSingleDeletionTest` | `ToyIdentifiable.lean` | proved, any widths; hypotheses hold in `upwardClosed_example` |
+| 2. Without upward closure the test gives a false positive at `2 → 3 → 3 → 1` | `singleDeletion_counterexample` | `ToyIdentifiable.lean` | proved: ReLU network `toyRelu22`, perfect, no perfect single deletion, but pattern `({0, 1}, {0, 1})` perfect |
+| 2. False positives of the test for 33 of the 48 patterns | `TwoLayerNet.UniquePerfectPattern.singleDeletion_unsound`, `singleDeletion_unsound_relu`, `toy_not_single_deletion_card` | `ToyRealizable.lean` | proved (ReLU): every pattern of shape other than `(1, 1)`, `(2, 3)`, `(3, 2)` |
+| 3. ReLU: pattern `k` is the unique perfect pattern of some perfect net iff `toyShape k ≠ (1, 1)` (39 patterns) | `patternRealizable_relu_iff` | `ToyRealizable.lean` | proved, for XOR and XNOR |
+| 3. Heaviside: iff the pattern keeps at least two first-layer neurons (27 patterns) | `patternRealizable_heaviside_iff`, `toy_two_first_card` | `ToyRealizable.lean` | proved, for XOR and XNOR |
+| 3. Heaviside: one first-layer neuron never computes XOR or XNOR | `TwoLayerNet.not_perfect_heaviside_of_first_singleton` | `ToyRealizable.lean` | proved, any widths |
+| 3. Any monotone `σ`: shape `(1, 1)` is never realizable | `PatternRealizable.shape_ne` | `ToyRealizable.lean` | proved |
+| 3. Witnesses, one per shape, relabeled to every pattern | `toyRelu12` … `toyRelu32`, `toyStep21` … `toyStep32`, `toyWitness`, `reluWitness_uniqueB`, `stepWitness_uniqueB` | `ToyWitnesses.lean`, `ToyRealizable.lean` | proved by computation; sanity `patternRealizable_examples` |
 
 ### Findings for `2 → 3 → 3 → 1`
 
 7. **Single deletion does not decide identifiability in two layers.** In one hidden layer of
    width three it does, because a double deletion leaves one neuron. In two layers a double
-   deletion can leave the shape `(2, 2)`, and every allowed shape can be the unique perfect
-   pattern. So any unique perfect pattern that is not itself a single deletion fools the test.
+   deletion can leave the shape `(2, 2)`, and with the ReLU every allowed shape can be the unique
+   perfect pattern. So any unique perfect pattern that is not itself a single deletion gives a
+   false positive of the test.
 8. **The activation changes the answer.** With the Heaviside step a single first-layer neuron
    outputs one bit, so patterns with `n₁ = 1` are never perfect: 12 patterns that the ReLU can
    realize are impossible for the step. The toy study trains with tanh and leaky ReLU, which this

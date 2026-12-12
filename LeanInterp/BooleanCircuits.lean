@@ -14,7 +14,7 @@ import LeanInterp.BooleanCircuits.IntNet
 import LeanInterp.BooleanCircuits.DeepCriterion
 import LeanInterp.BooleanCircuits.ToyWitnesses
 import LeanInterp.BooleanCircuits.ToyIdentifiable
-import LeanInterp.BooleanCircuits.ToyExact
+import LeanInterp.BooleanCircuits.ToyRealizable
 import LeanInterp.BooleanCircuits.ParityBasic
 import LeanInterp.BooleanCircuits.ParityWidth
 import LeanInterp.BooleanCircuits.ParityChain
@@ -48,7 +48,7 @@ follows the toy study behind the LessWrong sequence "Which Circuit is it?". See
 * `DeepCriterion`: the orthant criterion for two hidden layers, through readouts.
 * `ToyWitnesses`: witness networks for the toy architecture `2 → 3 → 3 → 1`.
 * `ToyIdentifiable`: exact node identifiability for `2 → 3 → 3 → 1`, and the single-deletion test.
-* `ToyExact`: which of the 48 patterns can be the unique perfect pattern.
+* `ToyRealizable`: which of the 48 patterns can be the unique perfect pattern.
 * `ParityBasic`: networks on `n` bits, the parity gate, and least width forcing identifiability.
 * `ParityWidth`: parity networks of width `2` (floor), `n` (Heaviside, ReLU) and `n - 1` (ReLU).
 * `ParityChain`: `n` sign-consistent Heaviside neurons are necessary.

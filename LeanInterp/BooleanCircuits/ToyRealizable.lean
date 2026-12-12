@@ -17,20 +17,21 @@ the ReLU and for the Heaviside step, for XOR and for XNOR.
 
 The impossible patterns need proofs. The shape `(1, 1)` is never perfect, for any monotone
 activation (`toy_not_perfect_of_shape_one_one`). With the Heaviside step, a single first-layer
-neuron outputs one bit `H(z)`, and the logit is a function of that bit. So the output is a
-monotone or antitone read-out of the affine `z`, and it is never XOR or XNOR
-(`TwoLayerNet.not_perfect_heaviside_of_first_singleton`). The ReLU escapes this: its first-layer
-value takes three different values on the four inputs.
+neuron outputs one bit `H(z)` of its pre-activation `z = a · x + b`, and the logit is a function
+of that bit. So the output bit is a monotone or antitone function of `z`, and it is never XOR or
+XNOR (`TwoLayerNet.not_perfect_heaviside_of_first_singleton`). This argument does not apply to the
+ReLU, because a ReLU neuron can take three values on the four inputs.
 
 The possible patterns need witnesses. `ToyWitnesses.lean` gives one network per shape, whose
 unique perfect pattern keeps the first neurons of each layer. Relabeling the neurons of each layer
 moves that pattern to any other pattern of the same shape (`toyWitness`). One computation checks
 all 49 candidate masks of every relabeled witness (`reluWitness_uniqueB`, `stepWitness_uniqueB`).
-For XNOR we flip the sign of the logit (`IntTwoLayerNet.flip`).
+For XNOR we flip the sign of the logit (`IntTwoLayerNet.flip`). The suffix `B` in `uniqueB` and
+`perfectB` marks a Boolean test that Lean evaluates by computation.
 
-A unique perfect pattern that is not a single deletion makes the single-deletion test pass on a
-network that is not node identifiable. With the ReLU this happens for 33 of the 48 patterns
-(`singleDeletion_fails_relu`).
+A unique perfect pattern that is not a single deletion gives a false positive of the
+single-deletion test: the network passes the test but is not node identifiable. With the ReLU
+this happens for 33 of the 48 patterns (`singleDeletion_unsound_relu`).
 
 ## Main declarations
 
@@ -39,8 +40,8 @@ network that is not node identifiable. With the ReLU this happens for 33 of the 
 * `IntTwoLayerNet.relabel`, `layerRelabel`, `toyWitness`, `IntTwoLayerNet.uniqueB`.
 * `reluWitness_uniqueB`, `stepWitness_uniqueB`.
 * `patternRealizable_relu_iff`, `patternRealizable_heaviside_iff`, `toy_two_first_card`.
-* `TwoLayerNet.UniquePerfectPattern.singleDeletion_fails`, `singleDeletion_fails_relu`,
-  `toy_not_single_deletion_card`: the single-deletion test fails for 33 of the 48 patterns.
+* `TwoLayerNet.UniquePerfectPattern.singleDeletion_unsound`, `singleDeletion_unsound_relu`,
+  `toy_not_single_deletion_card`: false positives of the single-deletion test.
 -/
 
 namespace BooleanCircuits
@@ -75,7 +76,7 @@ theorem heaviside_cases {z z' : ℝ} (h : z ≤ z') :
   · exact Or.inl rfl
 
 /-- **Any function of the step is monotone or antitone.** The step takes only the values `0` and
-`1`, so a Boolean function of it either rises or falls once. -/
+`1`, so a Boolean function of it changes value at most once. -/
 theorem monotone_or_antitone_comp_heaviside (φ : ℝ → Bool) :
     Monotone (fun z ↦ φ (heaviside z)) ∨ Antitone (fun z ↦ φ (heaviside z)) := by
   rcases le_total (φ 0) (φ 1) with h | h
@@ -95,6 +96,7 @@ theorem TwoLayerNet.not_perfect_heaviside_of_first_singleton {h₁ h₂ : ℕ} (
     {i : Fin h₁} {M₂ : Finset (Fin h₂)} {g : Gate} (hg : IsXorLike g) :
     ¬ N.Perfect heaviside {i} M₂ g := by
   intro hp
+  -- `φ t` is the output bit when the kept first-layer neuron outputs `t`.
   let φ : ℝ → Bool := fun t ↦
     outputBit (N.outBias + ∑ k ∈ M₂, N.outWeight k * heaviside (N.midBias k + N.midWeight k i * t))
   refine not_xorLike_of_readout (N.inWeight i 0) (N.inWeight i 1) (N.inBias i)
@@ -128,19 +130,21 @@ theorem PatternRealizable.shape_ne {σ : ℝ → ℝ} (hσ : Monotone σ) {g : G
 /-! ## Relabeled witnesses, checked by computation -/
 
 /-- **Relabeling** the neurons of an integer network: new first-layer neuron `i` is old neuron
-`ρ₁ i`, and new second-layer neuron `k` is old neuron `ρ₂ k`. -/
+`ρ₁ i`, and new second-layer neuron `j` is old neuron `ρ₂ j`. -/
 def IntTwoLayerNet.relabel {h₁ h₂ : ℕ} (N : IntTwoLayerNet h₁ h₂) (ρ₁ : Fin h₁ → Fin h₁)
     (ρ₂ : Fin h₂ → Fin h₂) : IntTwoLayerNet h₁ h₂ where
   inWeight i := N.inWeight (ρ₁ i)
   inBias i := N.inBias (ρ₁ i)
-  midWeight k i := N.midWeight (ρ₂ k) (ρ₁ i)
-  midBias k := N.midBias (ρ₂ k)
-  outWeight k := N.outWeight (ρ₂ k)
+  midWeight j i := N.midWeight (ρ₂ j) (ρ₁ i)
+  midBias j := N.midBias (ρ₂ j)
+  outWeight j := N.outWeight (ρ₂ j)
   outBias := N.outBias
 
-/-- For each 3-bit layer mask `m`, a permutation of the three neurons that sends the neurons kept
-by `m` to the first positions. For example `m = 6` keeps neurons `1, 2`, and the permutation sends
-them to positions `0, 1`. -/
+/-- The relabeling for a 3-bit layer mask `m` between `1` and `7`. New neuron `i` is old neuron
+`layerRelabel m i`. It sends the neurons kept by `m` to the old positions `0, 1, …`, where the base
+witness keeps its neurons. For example `m = 6` keeps neurons `1, 2`, and `layerRelabel 6` sends
+new neurons `1, 2` to old neurons `0, 1`. The masks `1`, `3` and `7` already keep the first
+neurons, so they need no relabeling. -/
 def layerRelabel : ℕ → Fin 3 → Fin 3
   | 2 => ![1, 0, 2]
   | 4 => ![2, 1, 0]
@@ -154,8 +158,8 @@ def toyWitness (base : ℕ × ℕ → IntTwoLayerNet 3 3) (k : Fin 48) : IntTwoL
   (base (toyShape k)).relabel (layerRelabel (toyLayerMasks k).1)
     (layerRelabel (toyLayerMasks k).2)
 
-/-- The ReLU base witness for each shape. Shape `(1, 1)` and the full shape `(3, 3)` have none;
-for them we return `toyRelu32`, which is never used. -/
+/-- The ReLU base witness for each shape. Shape `(1, 1)` and the full shape `(3, 3)` have no
+witness; the last case returns `toyRelu32` for them, and the classification never uses it. -/
 def reluBase : ℕ × ℕ → IntTwoLayerNet 3 3
   | (1, 2) => toyRelu12
   | (1, 3) => toyRelu13
@@ -163,15 +167,18 @@ def reluBase : ℕ × ℕ → IntTwoLayerNet 3 3
   | (2, 2) => toyRelu22
   | (2, 3) => toyRelu23
   | (3, 1) => toyRelu31
+  | (3, 2) => toyRelu32
   | _ => toyRelu32
 
-/-- The Heaviside base witness for each shape with at least two first-layer neurons. For the
-other shapes we return `toyStep32`, which is never used. -/
+/-- The Heaviside base witness for each shape with at least two first-layer neurons. The other
+shapes have no witness; the last case returns `toyStep32` for them, and the classification never
+uses it. -/
 def stepBase : ℕ × ℕ → IntTwoLayerNet 3 3
   | (2, 1) => toyStep21
   | (2, 2) => toyStep22
   | (2, 3) => toyStep23
   | (3, 1) => toyStep31
+  | (3, 2) => toyStep32
   | _ => toyStep32
 
 /-- A Boolean test that pattern `k` is the unique perfect pattern of an integer network: the full
@@ -237,6 +244,7 @@ theorem patternRealizable_heaviside_iff {g : Gate} (hg : IsXorLike g) (k : Fin 4
   refine ⟨fun h ↦ ?_,
     fun hk ↦ patternRealizable_of_uniqueB heaviside_intCast (stepWitness_uniqueB k hk) hg⟩
   obtain ⟨N, hN⟩ := h.exists_perfect
+  -- Every pattern keeps at least one first-layer neuron, so `n₁ < 2` means `n₁ = 1`.
   have hpos := (toy_layers_nonempty k).1
   by_contra hlt
   exact toy_not_perfect_heaviside hg (by omega) hN
@@ -246,9 +254,9 @@ theorem toy_two_first_card :
     (Finset.univ.filter (fun k : Fin 48 ↦ 2 ≤ (toyShape k).1)).card = 27 := by
   decide
 
-/-- **Sanity check: the classification is not vacuous.** Pattern `#47`, reported perfect by the
-toy study, is realizable for both activations, while pattern `#0` is realizable for neither and
-pattern `#2` (shape `(1, 2)`) is realizable only for the ReLU. -/
+/-- **Sanity check: the classification is not vacuous.** Pattern `47`, reported perfect by the
+toy study, is realizable for both activations. Pattern `0` is realizable for neither. Pattern `2`
+(shape `(1, 2)`) is realizable only for the ReLU. -/
 theorem patternRealizable_examples :
     PatternRealizable relu xorGate 47 ∧ PatternRealizable heaviside xorGate 47 ∧
       ¬ PatternRealizable relu xorGate 0 ∧ ¬ PatternRealizable heaviside xorGate 0 ∧
@@ -256,7 +264,7 @@ theorem patternRealizable_examples :
   simp only [patternRealizable_relu_iff (Or.inl rfl), patternRealizable_heaviside_iff (Or.inl rfl)]
   decide
 
-/-! ## The single-deletion test fails for most patterns -/
+/-! ## False positives of the single-deletion test -/
 
 /-- Each single deletion in the first layer is a pattern of shape `(2, 3)`. -/
 theorem exists_toyNodeMask_erase_first (i : Fin 3) :
@@ -277,30 +285,34 @@ theorem TwoLayerNet.UniquePerfectPattern.not_nodeIdentifiable {σ : ℝ → ℝ}
   rw [N.nodeIdentifiable_iff_of_perfect_univ h.1]
   exact fun hid ↦ toyNodeMask_ne_univ k (hid _ ((h.2 k).2 rfl))
 
-/-- **A unique perfect pattern that is not a single deletion fools the single-deletion test.** If
+/-- **A unique perfect pattern that is not a single deletion gives a false positive.** If
 pattern `k` is the unique perfect pattern and its shape is neither `(2, 3)` nor `(3, 2)`, then no
 single deletion is perfect, yet the network is not node identifiable. -/
-theorem TwoLayerNet.UniquePerfectPattern.singleDeletion_fails {σ : ℝ → ℝ} {N : TwoLayerNet 3 3}
+theorem TwoLayerNet.UniquePerfectPattern.singleDeletion_unsound {σ : ℝ → ℝ} {N : TwoLayerNet 3 3}
     {g : Gate} {k : Fin 48} (h : N.UniquePerfectPattern σ g k) (h23 : toyShape k ≠ (2, 3))
-    (h32 : toyShape k ≠ (3, 2)) : N.NoSingleDeletion σ g ∧ ¬ N.NodeIdentifiable σ g := by
-  obtain ⟨hfull, hall⟩ := h
-  refine ⟨⟨fun i hi ↦ ?_, fun j hj ↦ ?_⟩, UniquePerfectPattern.not_nodeIdentifiable ⟨hfull, hall⟩⟩
-  · obtain ⟨k', hk', hshape⟩ := exists_toyNodeMask_erase_first i
+    (h32 : toyShape k ≠ (3, 2)) : N.PassesSingleDeletionTest σ g ∧ ¬ N.NodeIdentifiable σ g := by
+  refine ⟨⟨fun i hi ↦ ?_, fun j hj ↦ ?_⟩, h.not_nodeIdentifiable⟩
+  · -- The deletion of `i` is a pattern `k'` of shape `(2, 3)`. If it were perfect, `k' = k`.
+    obtain ⟨k', hk', hshape⟩ := exists_toyNodeMask_erase_first i
     have hp : N.Perfect σ (toyNodeMask k').1 (toyNodeMask k').2 g := by rwa [hk']
-    exact h23 (((hall k').1 hp) ▸ hshape)
+    have hkk : k' = k := (h.2 k').1 hp
+    subst hkk
+    exact h23 hshape
   · obtain ⟨k', hk', hshape⟩ := exists_toyNodeMask_erase_second j
     have hp : N.Perfect σ (toyNodeMask k').1 (toyNodeMask k').2 g := by rwa [hk']
-    exact h32 (((hall k').1 hp) ▸ hshape)
+    have hkk : k' = k := (h.2 k').1 hp
+    subst hkk
+    exact h32 hshape
 
-/-- **The single-deletion test fails for 33 patterns.** For every pattern `k` whose shape is not
+/-- **False positives for 33 patterns.** For every pattern `k` whose shape is not
 `(1, 1)`, `(2, 3)` or `(3, 2)`, some perfect ReLU network passes the single-deletion test for XOR
 without being node identifiable, because pattern `k` is perfect. -/
-theorem singleDeletion_fails_relu (k : Fin 48) (h11 : toyShape k ≠ (1, 1))
+theorem singleDeletion_unsound_relu (k : Fin 48) (h11 : toyShape k ≠ (1, 1))
     (h23 : toyShape k ≠ (2, 3)) (h32 : toyShape k ≠ (3, 2)) :
     ∃ N : TwoLayerNet 3 3, N.Perfect relu Finset.univ Finset.univ xorGate ∧
-      N.NoSingleDeletion relu xorGate ∧ ¬ N.NodeIdentifiable relu xorGate := by
+      N.PassesSingleDeletionTest relu xorGate ∧ ¬ N.NodeIdentifiable relu xorGate := by
   obtain ⟨N, hN⟩ := (patternRealizable_relu_iff (Or.inl rfl) k).2 h11
-  exact ⟨N, hN.1, hN.singleDeletion_fails h23 h32⟩
+  exact ⟨N, hN.1, hN.singleDeletion_unsound h23 h32⟩
 
 /-- Exactly 33 patterns have a shape other than `(1, 1)`, `(2, 3)` and `(3, 2)`. -/
 theorem toy_not_single_deletion_card :

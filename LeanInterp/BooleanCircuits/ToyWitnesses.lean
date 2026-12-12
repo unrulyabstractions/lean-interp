@@ -7,8 +7,8 @@ Each network below computes XOR with all six hidden neurons and has exactly one 
 mask, which is one of the toy study's 48 patterns. The witnesses cover every shape `(n₁, n₂)` of a
 pattern that can be the unique perfect one: seven shapes for the ReLU and five for the Heaviside
 step. In each witness the unique perfect pattern keeps the first `n₁` first-layer neurons and the
-first `n₂` second-layer neurons. `ToyExact.lean` relabels the neurons to reach every pattern of the
-same shape.
+first `n₂` second-layer neurons. `ToyRealizable.lean` relabels the neurons to reach every
+pattern of the same shape.
 
 All weights lie in `{-1, 0, 1}`. We found the networks by a random search over such weights and
 then check every claim about them in Lean by computation over the integers (`IntNet.lean`). The
