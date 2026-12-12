@@ -372,6 +372,86 @@ The equality of counterfactual scores across edge variants is a property of the 
 The observational and interventional scores run the subcircuit, and they separate the variants.
 We therefore contend that the edge-variant observation is no evidence about the limits of activation-space methods.
 
+\subsection{Is sufficiency an interchange intervention accuracy?}\label{sec:wc-causal}
+\leanfile{Bridges/WhichCircuitCausal.lean}, \leanfile{Bridges/WhichCircuitCausalIIA.lean}
+
+The sequence patches activations of a network.
+Causal abstraction patches variables of a causal model with interchange interventions (\cref{ch:causal-abstraction}).
+Relating the two needs a causal model of the network and an alignment of its neurons with a high-level model.
+We build both for one hidden layer, and we read sufficiency as an interchange intervention accuracy.
+
+\begin{definition}[The network as a causal model]
+The causal model of a one-hidden-layer network has an input variable, one variable per hidden neuron and an output variable.
+The input variable carries the whole input and has a constant mechanism.
+Hidden neuron $n$ computes $h_n$ from the input.
+The output computes the logit from the hidden layer.
+We run the network on $x$ by the hard intervention that sets the input to $x$.
+\lean{Bridges.WhichCircuitCausal.toCausalModel}
+\lean{Bridges.WhichCircuitCausal.inputSetting}
+\end{definition}
+
+\begin{proposition}
+The causal model is recursive, so every hard intervention leaves exactly one solution.
+Take the interchange intervention that copies the neurons of $S$ from the run on $x'$ into the run on $x$.
+Its solution has the hidden vector $h(x')$ on $S$ and $h(x)$ off $S$, and its output is $\patch{f}{S}{x'}(x)$.
+The patchable model of the network is therefore the interchange semantics of its causal model.
+\lean{Bridges.WhichCircuitCausal.toCausalModel_isRecursive}
+\lean{Bridges.WhichCircuitCausal.solve_interchange}
+\lean{Bridges.WhichCircuitCausal.toPatchModel_eq_causal}
+\end{proposition}
+
+Every counterfactual score of \cref{tab:wc-matrix} is thus a score of interchange interventions.
+To read one as an accuracy we need a high-level model and an alignment.
+The high-level model $H_g$ has an input, a middle variable $m$ and an output bit.
+The middle variable copies the input, and the output is $g(m)$.
+We align the neurons of $S$ with $m$, the input with the input, and the output bit with the bit of the logit.
+The other neurons are forgotten.
+An interchange on $m$ from the source $c$ then predicts the output $g(c)$.
+The \textbf{interchange intervention accuracy} on a finite set $P$ of pairs is the fraction of pairs $(c,k)\in P$ on which the bit of $\patch{f}{S}{c}(k)$ equals the output of $H_g$ under the interchange from $c$ on top of $k$.
+On all pairs of inputs it is the accuracy of \cref{ch:identifiability}.
+\lean{Bridges.WhichCircuitCausal.specModel}
+\lean{Bridges.WhichCircuitCausal.iiaOn}
+\lean{Bridges.WhichCircuitCausal.iia_eq_iiaOn_univ}
+
+\begin{theorem}
+Let every pair $(c,k)$ of $P$ have $b(c)\neq b(k)$, and let $g(c)=b(c)$ for every clean input $c$.
+For every node mask $S$, the mean sufficiency of $S$ on $P$ equals the interchange intervention accuracy of the alignment on $P$.
+It is $1$ exactly when $P$ is nonempty and $H_g$ agrees with the network at the output on every aligned interchange of $P$.
+\lean{Bridges.WhichCircuitCausal.meanSufficiency_eq_iiaOn}
+\lean{Bridges.WhichCircuitCausal.sufficiency_eq_iiaOn}
+\lean{Bridges.WhichCircuitCausal.sufficiency_eq_one_iff_abstractsOn}
+\end{theorem}
+
+On a pair the sufficiency is $1$ when the patched bit is the clean bit $b(c)=g(c)$.
+The interchange test asks for the same bit.
+The empty node mask fits the convention of the code: the code reports $0$, and every interchange fails.
+The set $P$ must be nonempty: on the empty set the agreement holds vacuously, while the code reports $0$.
+On the XOR network the node mask $\{h_0,h_1\}$ has accuracy $1$ and its complement $\{h_2\}$ has accuracy $0$.
+\lean{Bridges.WhichCircuitCausal.abstractsOn_empty_not_perfect}
+\lean{Bridges.WhichCircuitCausal.xorNet_iia_xorMask}
+\lean{Bridges.WhichCircuitCausal.xorNet_iia_compl}
+
+The agreement on every aligned interchange is the condition that an interchange intervention accuracy tests.
+A constructive abstraction would also read $m$ from the activations of $S$.
+That needs a map from activations to inputs, which a network need not have.
+We therefore contend that perfect sufficiency certifies the alignment at the output only.
+
+\begin{remark}[Bridge to \cref{ch:identifiability}]
+\leanfile{Bridges/WhichCircuitCausalIdentifiability.lean}
+The observational score of a subcircuit on a finite set is $1$ minus its circuit error in the sense of \cref{ch:identifiability}.
+The theorem on larger domains then says that zero circuit error on a finite nonempty domain is not identifiable.
+Two valid subcircuits meet it and disagree outside the domain.
+The criterion ``valid edge mask and counterfactual matrix $(1,1,1,1)$'' is not identifiable on the XOR network, since both edge variants meet it.
+Only the all-edges variant has zero circuit error on the canonical inputs.
+Node identifiability in \cref{ch:boolean-circuits} is the existence of a perfect node mask together with the identifiability of the criterion ``perfect''.
+The network with a duplicated neuron of that chapter fails it.
+\lean{Bridges.WhichCircuitCausal.observationalScore_eq_one_sub_circuitError}
+\lean{Bridges.WhichCircuitCausal.zeroErrorOn_not_identifiable}
+\lean{Bridges.WhichCircuitCausal.xorNet_cfCriterion_not_identifiable}
+\lean{Bridges.WhichCircuitCausal.nodeIdentifiable_iff_identifiable}
+\lean{Bridges.WhichCircuitCausal.dupNet_not_identifiable}
+\end{remark}
+
 \section{Hypotheses we added and what we found}\label{sec:wc-findings}
 
 We added three hypotheses.
