@@ -18,7 +18,7 @@ specializes, step by step, to the form Sections 6 and 7 use: `BasicInterpretatio
 observation transport `𝘐𝕐` with a mechanism gap `φ𝕄 : 𝘐𝕐 ∘ 𝕄_t ⇒ 𝕄_p`.
 
 Then read Section 6 in order: `Metric` (how big a gap is), `Locality`, `Lossiness`,
-`Observational`, `Interventional`, `Counterfactual`, `Causal`. Section 7 is in
+`Observational`, `Interventional`, `CodiscreteStates`, `Counterfactual`, `Causal`. Section 7 is in
 `Composition` and `CircuitTracing`. `SideQuest` is the appendix.
 
 Three conventions help.
@@ -275,10 +275,12 @@ as `PathPasting.pathMap`, which agrees with it by definition.
    into `𝒲_p`. They are fields of `StatefulInterpretation` and `StudyArm`, so an arm cannot be
    built without them. If `𝒲_p` is discrete, or the underlying ordinary category of its
    Lawvere metric, they exist only where the two routes are at distance zero, and every state
-   residual and defect residual is zero. The paper only asks `𝒲_p` to be a Lawvere metric
-   space. Every concrete arm here (`CounterfactualExample.arm` and the bridge arms) uses a
-   codiscrete state category, with gaps and defect given by `Codiscrete.natTrans`; any function
-   on states is then a functor (`Codiscrete.functorOfFun`), so arbitrary edits stay available.
+   residual and defect residual is zero (an argument, not formalized here). The paper first
+   asked only that `𝒲_p` be a Lawvere metric space. It now asks `𝒲_p` to be codiscrete with a
+   Lawvere metric, like `𝒴_p`. Every concrete arm here (`CounterfactualExample.arm` and the
+   bridge arms) uses a codiscrete state category, with gaps and defect given by
+   `Codiscrete.natTrans`; any function on states is then a functor (`Codiscrete.functorOfFun`),
+   so arbitrary edits stay available.
    With a codiscrete `𝒲_p` the pasting axiom 6.18 always holds
    (`StatefulInterpretation.isPastingOf_of_codiscrete`), so it adds no condition. The readout
    gap `φ𝕆` lands in `𝒴_p`, which gap 1 already makes codiscrete. The target's state category
