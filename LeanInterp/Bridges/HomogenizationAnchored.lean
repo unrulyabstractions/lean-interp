@@ -36,8 +36,10 @@ exponential tilt `P₀ exp(β r + ν · φ) / Z` for some `ν ∈ ℝⁿ`.
   general: `HomogenizationAnchoredCross.lean` gives two axes and four responses where it falls
   at every `β`.
 
-Two statements stay open: the existence of the multiplier `ν` in general (`AnchoredTiltExists`),
-and the monotonicity of `E_β[∂_β²]` with one axis (`OneAxisAnchoredMeanSqMonotone`).
+Two statements are stated here and proved in later files. The multiplier `ν` always exists
+(`AnchoredTiltExists`, proved as `anchoredTiltExists` in `HomogenizationAnchoredExists.lean`).
+With one axis `E_β[∂_β²]` never falls (`OneAxisAnchoredMeanSqMonotone`, proved as
+`oneAxisAnchoredMeanSqMonotone` in `HomogenizationAnchoredOneAxis.lean`).
 -/
 
 namespace LeanInterp.Bridges
@@ -171,13 +173,14 @@ theorem IsAnchoredMaximizer.eq_anchoredTilt {P r : Y → ℝ} {φ : Y → Fin n 
   refine (hiff Q hQ.1 hQ.2.1).1 (le_antisymm (hle Q hQ.1 hQ.2.1) ?_)
   exact hQ.2.2 _ hprob hfeas
 
-/-- **Open: the multiplier exists**. For every base `P₀` with full
-support, every reward `r`, every feature map `φ` and every `β > 0`, some multiplier `ν` makes
-the anchored tilt meet the constraint `E[φ] = E_{P₀}[φ]`. This is the standard exponential-family
-fact: `ν` minimizes the convex function `log Z(ν) − ν · μ`, which is coercive on the directions
-that `φ` separates because the target is the mean of a full-support distribution. We do not
-formalize the convex analysis. The binary case, the rigid case and a symmetric case are proved
-in `HomogenizationAnchoredRigid.lean`. -/
+/-- **The multiplier exists** (the statement; proved as `anchoredTiltExists`). For every base
+`P₀` with full support, every reward `r`, every feature map `φ` and every `β > 0`, some
+multiplier `ν` makes the anchored tilt meet the constraint `E[φ] = E_{P₀}[φ]`. This is the
+standard exponential-family fact: `ν` minimizes the convex function `log Z(ν) − ν · μ`, which
+grows without bound on the directions that `φ` separates because the target is the mean of a
+full-support distribution. The proof is in `HomogenizationAnchoredExists.lean`. The binary
+case, the rigid case and a symmetric case have explicit multipliers in
+`HomogenizationAnchoredRigid.lean`. -/
 def AnchoredTiltExists : Prop :=
   ∀ (Y : Type) [Fintype Y] (n : ℕ) (P r : Y → ℝ) (φ : Y → Fin n → ℝ) (β : ℝ),
     IsProbabilityVector P → (∀ y, 0 < P y) → 0 < β →
@@ -326,7 +329,8 @@ theorem anchored_meanSqDeviance_eq {P Q : PMF Y} {B : BehaviorCharacterization Y
 support and let `Q β` be anchored xeno-reproduction at every `β > 0`. Then the disruption is `0`
 at every `β`, the expected deviance `E_β[∂_β]` from the (unmoved) default is at least its base
 value, and it is nondecreasing in `β`. Proof: under an anchored model `∂_β` is the stray reward,
-and the mean reward rises along anchored maximizers (`anchoredMean_monotoneOn`). -/
+and the mean reward rises along anchored maximizers (`anchoredMean_monotoneOn`). The maximizers
+always exist: `anchoredXeno_no_overshoot` states the result without that hypothesis. -/
 theorem anchored_no_overshoot (P : PMF Y) (hP : ∀ y, P y ≠ 0)
     (B : BehaviorCharacterization Y n) {Q : ℝ → PMF Y}
     (hQ : ∀ β, 0 < β → IsAnchoredXeno P B β (Q β)) :
@@ -348,13 +352,10 @@ theorem anchored_no_overshoot (P : PMF Y) (hP : ∀ y, P y ≠ 0)
   · simp only [hdev a ha, hdev b hb]
     exact anchoredMean_monotoneOn (Q := fun β y => (Q β y).toReal) hQ ha hb hab
 
-/-- **Open: one axis, no fall of the mean square deviance.** With a single behavior axis, the
-mean square deviance `E_β[∂_β²]` along anchored xeno-reproduction is nondecreasing in `β`. With
-two axes this fails (`crossFour_meanSq_strictAnti`). Unformalized evidence for one axis: let
-`x = B − ⟨B⟩_{P₀}` be the centered score. If the multiplier is differentiable in `β`, the
-derivative of `E_β[x²]` is the covariance of `x²` with the part of `|x|` orthogonal to `1` and
-`x`. When three responses carry the mass this is a product of second divided differences of the
-convex functions `x²` and `|x|`, so it is nonnegative. -/
+/-- **One axis, no fall of the mean square deviance** (the statement; proved as
+`oneAxisAnchoredMeanSqMonotone` in `HomogenizationAnchoredOneAxis.lean`). With a single behavior
+axis, the mean square deviance `E_β[∂_β²]` along anchored xeno-reproduction is nondecreasing in
+`β`. With two axes this fails (`crossFour_meanSq_strictAnti`). -/
 def OneAxisAnchoredMeanSqMonotone : Prop :=
   ∀ (Y : Type) [Fintype Y] (P : PMF Y) (B : BehaviorCharacterization Y 1) (Q : ℝ → PMF Y),
     (∀ y, P y ≠ 0) → (∀ β, 0 < β → IsAnchoredXeno P B β (Q β)) →

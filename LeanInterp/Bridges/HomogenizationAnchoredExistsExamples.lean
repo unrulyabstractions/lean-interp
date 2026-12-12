@@ -1,0 +1,139 @@
+import LeanInterp.Bridges.HomogenizationAnchoredOneAxis
+import LeanInterp.Bridges.HomogenizationAnchoredExamples
+
+/-!
+# Bridge: sanity instances for the anchored multiplier (Rios-Sialer, Appendix A)
+
+The theorems of `HomogenizationAnchoredExists.lean` and `HomogenizationAnchoredOneAxis.lean`
+assume a base of full support, and the general existence theorem also takes a second
+distribution of full support whose mean is the target. This file checks that these hypotheses
+hold in cases that are not degenerate.
+
+* `uniformThree_anchoredTilt_exists`: a target that is not the base mean. Under the uniform
+  distribution on the three responses of `anchorThree` the mean score is `11/30`; the base mean
+  is `1/10`. Some multiplier still anchors the tilt there.
+* `anchorThree_anchoredXeno_eq`: on the three-response example the canonical anchored model is
+  the explicit model `anchorThreePMF` with multiplier `ν = −4β/5 ≠ 0`.
+* `anchorThree_centered_constraint`: the centering hypothesis of `centered_meanSq_le` holds in
+  that example with `ν = −4β/5`.
+* `fourScores`, `fourScores_meanSq_monotoneOn`, `fourScores_no_overshoot`: one axis with four
+  responses scoring `0, 1/5, 1/2, 1` under the uniform base. The default `17/40` has responses on
+  both sides, and no closed form for the multiplier is known. The existence theorem still gives
+  the anchored model, and it neither overshoots nor lowers `E_β[∂_β²]`.
+-/
+
+namespace LeanInterp.Bridges
+
+open Finset Real LeanInterp LeanInterp.Homogenization
+
+/-! ### A target away from the base mean -/
+
+/-- The uniform distribution on three responses, as a real vector. -/
+noncomputable def uniformThreeVec : Fin 3 → ℝ := fun _ => 1 / 3
+
+/-- The uniform vector is a distribution. -/
+theorem uniformThreeVec_isProbabilityVector : IsProbabilityVector uniformThreeVec :=
+  ⟨fun _ => by norm_num [uniformThreeVec], by
+    simp only [uniformThreeVec, Fin.sum_univ_three]; norm_num⟩
+
+/-- The uniform mean score of `anchorThree` is `11/30`, away from the base mean `1/10`. -/
+theorem uniformThree_mean :
+    ∑ y, uniformThreeVec y * anchorThree.score y 0 = 11 / 30 ∧
+      ∑ y, baseThreeVec y * anchorThree.score y 0 = 1 / 10 := by
+  simp only [Fin.sum_univ_three, uniformThreeVec, baseThreeVec, anchorThree]
+  norm_num
+
+/-- **Sanity: a target that is not the base mean.** Every hypothesis of
+`exists_isAnchored_anchoredTilt` holds with the base `(9/20, 1/2, 1/20)`, the uniform `w`, the
+stray rewards of `anchorThree` and `β = 1`. So some multiplier anchors the tilt at the uniform
+mean `11/30`. -/
+theorem uniformThree_anchoredTilt_exists :
+    ∃ ν : Fin 1 → ℝ, IsAnchored anchorThree.score
+      (fun i => ∑ y, uniformThreeVec y * anchorThree.score y i)
+      (anchoredTilt baseThreeVec ![1 / 10, 0, 9 / 10] anchorThree.score 1 ν) :=
+  exists_isAnchored_anchoredTilt baseThreeVec_isProbabilityVector
+    (fun y => by fin_cases y <;> norm_num [baseThreeVec]) _ _ one_ne_zero
+    uniformThreeVec_isProbabilityVector (fun _ => by norm_num [uniformThreeVec])
+
+/-! ### The explicit three-response example -/
+
+/-- **Sanity: the canonical anchored model in the explicit example.** For `β > 0` the canonical
+model `anchoredXeno` on the three-response example is `anchorThreePMF β`, the anchored tilt with
+multiplier `ν = −4β/5`. -/
+theorem anchorThree_anchoredXeno_eq {β : ℝ} (hβ : 0 < β) :
+    anchoredXeno baseThree anchorThree β = anchorThreePMF β :=
+  ((anchorThree_isAnchoredXeno hβ).eq_anchoredXeno baseThree_ne_zero hβ).symm
+
+/-- The centered scores of the three-response example, `0 − 1/10`, `1/10 − 1/10`, `1 − 1/10`. -/
+noncomputable def centeredThree : Fin 3 → ℝ := ![-1 / 10, 0, 9 / 10]
+
+/-- **Sanity: the centering hypothesis of `centered_meanSq_le`.** With the base
+`(9/20, 1/2, 1/20)`, the centered scores `(−1/10, 0, 9/10)` and `ν = −4β/5`, the tilt centers the
+score at every `β`: both nonzero responses get the exponent `9β/50`, and
+`(9/20)(1/10) = (1/20)(9/10)`. -/
+theorem anchorThree_centered_constraint (β : ℝ) :
+    ∑ y, baseThreeVec y * centeredThree y *
+      exp (β * |centeredThree y| + (-4 * β / 5) * centeredThree y) = 0 := by
+  have e₀ : β * |(-1 / 10 : ℝ)| + (-4 * β / 5) * (-1 / 10) = 9 * β / 50 := by
+    rw [abs_of_neg (by norm_num)]; ring
+  have e₂ : β * |(9 / 10 : ℝ)| + (-4 * β / 5) * (9 / 10) = 9 * β / 50 := by
+    rw [abs_of_pos (by norm_num)]; ring
+  simp only [Fin.sum_univ_three, baseThreeVec, centeredThree, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, e₀, e₂]
+  ring
+
+/-! ### Four responses on one axis, no closed form -/
+
+/-- **Four responses on one axis**, scoring `0`, `1/5`, `1/2` and `1`. -/
+noncomputable def fourScores : BehaviorCharacterization (Fin 4) 1 where
+  score y _ := ![0, 1 / 5, 1 / 2, 1] y
+  score_mem y _ := by fin_cases y <;> norm_num
+
+/-- The uniform probabilities on four responses. -/
+noncomputable def uniformFourVec : Fin 4 → ℝ := fun _ => 1 / 4
+
+/-- The uniform vector on four responses is a distribution. -/
+theorem uniformFourVec_isProbabilityVector : IsProbabilityVector uniformFourVec :=
+  ⟨fun _ => by norm_num [uniformFourVec], by
+    simp only [uniformFourVec, Fin.sum_univ_four]; norm_num⟩
+
+/-- **The uniform base** on four responses. -/
+noncomputable def uniformFour : PMF (Fin 4) := uniformFourVec_isProbabilityVector.toPMF
+
+/-- The uniform base gives each response probability `1/4`. -/
+theorem uniformFour_toReal (y : Fin 4) : (uniformFour y).toReal = 1 / 4 :=
+  IsProbabilityVector.toPMF_toReal _ y
+
+/-- The uniform base on four responses has full support. -/
+theorem uniformFour_ne_zero (y : Fin 4) : uniformFour y ≠ 0 := by
+  intro h
+  have := uniformFour_toReal y
+  rw [h, ENNReal.toReal_zero] at this
+  norm_num at this
+
+/-- Under the uniform base the default of `fourScores` is `17/40`: responses lie on both sides. -/
+theorem uniformFour_default : defaultBehavior uniformFour fourScores 0 = 17 / 40 := by
+  rw [defaultBehavior_eq_sum]
+  simp only [Fin.sum_univ_four, uniformFour_toReal, fourScores]
+  norm_num
+
+/-- **Sanity: one axis, four responses.** The anchored model on `fourScores` with the uniform
+base exists at every `β > 0`. Its mean square deviance is nondecreasing in `β`. -/
+theorem fourScores_meanSq_monotoneOn :
+    MonotoneOn (fun β => meanSqDeviance (anchoredXeno (uniformFour) fourScores
+      β) fourScores) (Set.Ioi 0) :=
+  anchoredXeno_meanSq_monotoneOn _ uniformFour_ne_zero fourScores
+
+/-- **Sanity: no overshoot on four responses.** The anchored model on `fourScores` with the
+uniform base keeps the default, and its expected deviance is nondecreasing and never below the
+base value. -/
+theorem fourScores_no_overshoot :
+    (∀ β, 0 < β → disruptionScore (uniformFour)
+      (anchoredXeno (uniformFour) fourScores β) fourScores = 0) ∧
+    (∀ β, 0 < β → expectedDeviance (uniformFour) fourScores ≤
+      expectedDeviance (anchoredXeno (uniformFour) fourScores β) fourScores) ∧
+    MonotoneOn (fun β => expectedDeviance (anchoredXeno (uniformFour)
+      fourScores β) fourScores) (Set.Ioi 0) :=
+  anchoredXeno_no_overshoot _ uniformFour_ne_zero fourScores
+
+end LeanInterp.Bridges

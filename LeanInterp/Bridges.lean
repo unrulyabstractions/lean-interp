@@ -56,6 +56,9 @@ import LeanInterp.Bridges.HomogenizationAnchored
 import LeanInterp.Bridges.HomogenizationAnchoredRigid
 import LeanInterp.Bridges.HomogenizationAnchoredExamples
 import LeanInterp.Bridges.HomogenizationAnchoredCross
+import LeanInterp.Bridges.HomogenizationAnchoredExists
+import LeanInterp.Bridges.HomogenizationAnchoredOneAxis
+import LeanInterp.Bridges.HomogenizationAnchoredExistsExamples
 import LeanInterp.Bridges.EnrichedLanguageMagnitude
 import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer
@@ -235,6 +238,10 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   maximizer is an exponential family, its expected deviance never falls, and its large-`β` limit
   is a linear program. Its mean square deviance can fall with two axes. A binary anchor freezes
   the model.
+* `HomogenizationAnchoredExists`, `HomogenizationAnchoredOneAxis`,
+  `HomogenizationAnchoredExistsExamples`: the anchored multiplier always exists, so anchored
+  xeno-reproduction exists, is unique and never overshoots for every full-support base. With one
+  axis its mean square deviance never falls.
 * `BayesianLensesLorenzTull`: a Lorenz and Tull consistent square `fL ≫ τ_Y = τ_X ≫ fH` survives
   Bayesian inversion: inferring a low-level cause from a high-level effect through the high-level
   channel and through the low-level channel agree almost surely (Smithe's Theorem 5.2).

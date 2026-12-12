@@ -1313,7 +1313,7 @@ We therefore posit that strong xeno-reproduction homogenizes exactly when these 
 
 \section{Does anchoring stop the overshoot?}\label{sec:hom-anchored}
 
-\leanfile{Bridges/HomogenizationAnchored.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredRigid.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredExamples.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredCross.lean}
+\leanfile{Bridges/HomogenizationAnchored.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredRigid.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredExamples.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredCross.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredExists.lean}\par\noindent\leanfile{Bridges/HomogenizationAnchoredOneAxis.lean}
 
 The overshoot of \cref{sec:hom-overshoot} comes from a moving default.
 We remove this cause with a constraint on the default.
@@ -1357,12 +1357,36 @@ On anchored distributions this shifts the objective by the constant $\beta^{-1}\
 The tilt by the new reward is $Q_{\beta,\nu}$, and \cref{thm:hom-xeno-variational} applies.
 \end{proof}
 
-\begin{openproblem}[The multiplier exists]
-For every base with full support, every reward, every feature map and every $\beta>0$, some $\nu$ makes $Q_{\beta,\nu}$ anchored at the base mean of $\varphi$.
-This is the standard duality of exponential families.
-We do not formalize it.
+\begin{theorem}[The multiplier exists]\label{thm:hom-anchored-exists}
+Let $P_0$ have full support, let $r$ be any reward, $\varphi$ any feature map and $\beta\neq0$.
+Let $w$ be any distribution with full support.
+Then some $\nu\in\R^n$ makes $Q_{\beta,\nu}$ anchored at $\mu=\E_w[\varphi]$.
+Take $w=P_0$ and $\beta>0$.
+Then the anchored problem with the base mean as target has a maximizer, and this maximizer is an anchored tilt.
 \lean{Bridges.AnchoredTiltExists}
-\end{openproblem}
+\lean{Bridges.anchoredTiltExists}
+\lean{Bridges.exists_isAnchored_anchoredTilt}
+\lean{Bridges.exists_isAnchoredMaximizer}
+\end{theorem}
+\begin{proof}
+Center the features, $x(y)=\varphi(y)-\mu$, and set $a(y)=P_0(y)\,e^{\beta r(y)}$.
+Minimize $F(t)=\sum_y a(y)\,e^{t(y)}$ over the vectors $t(y)=\nu\cdot x(y)$.
+Each such $t$ has mean $0$ under $w$.
+An entry of $t$ is then very negative only if another entry is very positive.
+So $F(t)\le F(0)$ bounds $t$, and a minimizer exists by compactness.
+At the minimizer the derivative of $F$ along each coordinate of $\nu$ vanishes, and this equation is the constraint.
+A direction of $\nu$ orthogonal to every $x(y)$ leaves $t$ unchanged.
+\end{proof}
+
+\begin{corollary}[Anchored xeno-reproduction exists and is unique]\label{cor:hom-anchored-unique}
+Let the base $P_0$ have full support and let $\beta>0$.
+Some model is anchored xeno-reproduction at strength $\beta$, and any two such models are equal.
+We write $Q^{\mathrm{anc}}_\beta$ for it.
+\lean{Bridges.exists_isAnchoredXeno}
+\lean{Bridges.IsAnchoredXeno.unique}
+\lean{Bridges.anchoredXeno}
+\lean{Bridges.IsAnchoredXeno.eq_anchoredXeno}
+\end{corollary}
 
 \begin{proposition}[The multiplier in two cases]\label{prop:hom-anchored-exists}
 \begin{enumerate}
@@ -1404,6 +1428,10 @@ The second inequality then makes the mean reward rise.
 \end{proof}
 
 The proof needs no formula for $Q_\beta$.
+By \cref{cor:hom-anchored-unique} the family $Q_\beta=Q^{\mathrm{anc}}_\beta$ exists for every base with full support.
+So anchored xeno-reproduction never overshoots, with no hypothesis beyond full support.
+\lean{Bridges.anchoredXeno_no_overshoot}
+
 The mean square deviance is the mean square stray reward $\E_{Q_\beta}[r_\chi^2]$.
 The anchored model is not a plain tilt by $r_\chi$, so \cref{thm:hom-overshoot-comonotone} does not apply.
 The mean square deviance can fall.
@@ -1420,14 +1448,28 @@ So $\E_\beta[\dev_\beta]$ rises strictly and $\E_\beta[\dev_\beta^2]$ falls stri
 \lean{Bridges.crossFour_meanSq_strictAnti}
 \end{counterexample}
 
-\begin{openproblem}[One axis]
-With one axis, $\E_\beta[\dev_\beta^2]$ is nondecreasing along anchored xeno-reproduction.
-We have an unformalized argument for three responses.
-There the derivative in $\beta$ is a covariance of two convex functions of the score, and it is nonnegative.
-\lean{Bridges.OneAxisAnchoredMeanSqMonotone}
-\end{openproblem}
+With one axis the second moment cannot fall.
 
-We therefore posit that anchoring stops the overshoot of the expected deviance and leaves its second moment free to fall.
+\begin{theorem}[One axis keeps the mean square deviance rising]\label{thm:hom-anchored-one-axis}
+Let the base have full support and let $B$ have a single axis.
+Then $\E_\beta[\dev_\beta^2]$ is nondecreasing in $\beta>0$ along anchored xeno-reproduction.
+\lean{Bridges.OneAxisAnchoredMeanSqMonotone}
+\lean{Bridges.oneAxisAnchoredMeanSqMonotone}
+\lean{Bridges.anchoredXeno_meanSq_monotoneOn}
+\lean{Bridges.centered_meanSq_le}
+\end{theorem}
+\begin{proof}
+Let $x=B-\langle B\rangle_{P_0}$ be the centered score, so the stray reward is $|x|$.
+The anchored model is $P_0\,e^{s|x|}$ on $x\ge0$ and $P_0\,e^{t|x|}$ on $x<0$, normalized, with $s=\beta+\nu$ and $t=\beta-\nu$.
+The constraint $\E[x]=0$ equates the unnormalized first moments $\lambda$ of $|x|$ on the two sides.
+Each side's first moment rises strictly in its own parameter.
+Since $s+t=2\beta$, both $s$ and $t$ rise with $\beta$.
+On each side Chebyshev's sum inequality makes the second moment over $\lambda$ rise and the zeroth moment over $\lambda$ fall.
+The mean of $x^2$ is the ratio of the summed second moments to the summed zeroth moments.
+This ratio rises.
+\end{proof}
+
+We therefore posit that anchoring stops the overshoot of the expected deviance, and that its second moment can fall only with two or more axes.
 
 \subsection{When does the anchor leave room to move?}
 
