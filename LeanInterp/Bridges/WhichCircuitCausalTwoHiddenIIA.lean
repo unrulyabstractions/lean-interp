@@ -29,7 +29,9 @@ its full-model bit.
   (`sufficiency_eq_one_iff_agreesOnInterchanges`).
 * On a two-hidden-layer XOR network of the toy study's shape `2 → 3 → 3 → 1` (`xorTwoNet`), a node
   mask with neurons in both layers has IIA `1`, and its complement has IIA `0`
-  (`xorTwoNet_iia_mask`, `xorTwoNet_iia_compl`). On the sequence's `leakNet`, whose node mask has
+  (`xorTwoNet_iia_mask`, `xorTwoNet_iia_compl`). The mask of first-layer neurons `a₀` and `a₁`
+  alone also has IIA `1`, because the recomputed `b₀` carries their values to the output
+  (`xorTwoNet_iia_firstMask`). On the sequence's `leakNet`, whose node mask has
   sufficiency `1` and independence `0`, the IIA is `1` (`leakNet_iia`).
 
 As in the one-layer file, `AgreesOnInterchanges` is agreement at the output on the aligned
@@ -43,8 +45,8 @@ also need a cell map from the activations of `S` back to inputs.
 * `circuitIIA`, `meanSufficiency_eq_iiaOn`, `sufficiency_eq_iiaOn`: sufficiency is IIA.
 * `AgreesOnInterchanges`, `agreesOnInterchanges_iff`,
   `sufficiency_eq_one_iff_agreesOnInterchanges`, `agreesOnInterchanges_empty_not_perfect`.
-* `xorTwoNet`, `xorTwoMask`, `xorTwoNet_iia_mask`, `xorTwoNet_iia_compl`, `leakNet_iia`: the
-  instances.
+* `xorTwoNet`, `xorTwoMask`, `xorTwoNet_iia_mask`, `xorTwoNet_iia_compl`, `xorFirstMask`,
+  `xorTwoNet_iia_firstMask`, `leakNet_iia`: the instances.
 -/
 
 namespace Bridges.WhichCircuitCausal.TwoHidden
@@ -274,22 +276,54 @@ theorem xorTwoNet_patched_of_notMem {S : Finset (Fin 3 ⊕ Fin 3)} (h₀ : Sum.i
   simp [TwoHiddenModel.toPatchModel, TwoHiddenModel.patchedSecond, TwoHiddenModel.patchedFirst,
     h₀, h₁, h₂, xorTwoNet]
 
+/-- A node mask whose patch always copies the source's logit has IIA `1` on `xorTwoNet`. Its
+sufficiency is `1`, and the high-level model agrees with the network on every aligned interchange.
+The pair set is nonempty, so the hypotheses of `sufficiency_eq_one_iff_agreesOnInterchanges` hold
+non-vacuously. -/
+theorem xorTwoNet_iia_of_patched_eq_logit {S : Finset (Fin 3 ⊕ Fin 3)}
+    (hS : ∀ src base,
+      xorTwoNet.toPatchModel.patched S src base = xorTwoNet.toPatchModel.logit src) :
+    circuitIIA xorTwoNet S xorTwoBit xorTwoPairs = 1 ∧
+      (cfMatrix xorTwoNet.toPatchModel S xorTwoPairs).suff = 1 ∧
+      AgreesOnInterchanges xorTwoNet S xorTwoBit xorTwoPairs := by
+  have hagree : AgreesOnInterchanges xorTwoNet S xorTwoBit xorTwoPairs :=
+    (agreesOnInterchanges_iff _ _ _ _).2 fun p _ ↦ by rw [hS]; rfl
+  have hsuff := (sufficiency_eq_one_iff_agreesOnInterchanges xorTwoNet S xorTwoPairs
+    xorTwoBit (fun _ hp ↦ outBit_ne_of_mem_canonicalPairs hp) fun _ _ ↦ rfl).2
+    ⟨xorTwoPairs_nonempty, hagree⟩
+  have hiia := sufficiency_eq_iiaOn xorTwoNet S canonicalInputs xorTwoBit fun _ _ ↦ rfl
+  exact ⟨hiia ▸ hsuff, hsuff, hagree⟩
+
 /-- **Sanity check: a node mask over both layers with IIA `1`.** On `xorTwoNet`, the alignment of
 `{a₀, a₁, b₀}` with the middle variable has IIA `1` over the canonical pairs, its sufficiency is
-`1`, and the high-level model agrees with the network on every aligned interchange. The pair set is
-nonempty, so the hypotheses of `sufficiency_eq_one_iff_agreesOnInterchanges` hold non-vacuously. -/
+`1`, and the high-level model agrees with the network on every aligned interchange. The patch sets
+`b₀` directly, so `a₀` and `a₁` play no part here. -/
 theorem xorTwoNet_iia_mask :
     circuitIIA xorTwoNet xorTwoMask xorTwoBit xorTwoPairs = 1 ∧
       (cfMatrix xorTwoNet.toPatchModel xorTwoMask xorTwoPairs).suff = 1 ∧
-      AgreesOnInterchanges xorTwoNet xorTwoMask xorTwoBit xorTwoPairs := by
-  have hin : Sum.inr 0 ∈ xorTwoMask := by simp [xorTwoMask]
-  have hagree : AgreesOnInterchanges xorTwoNet xorTwoMask xorTwoBit xorTwoPairs :=
-    (agreesOnInterchanges_iff _ _ _ _).2 fun p _ ↦ by rw [xorTwoNet_patched_of_mem hin]; rfl
-  have hsuff := (sufficiency_eq_one_iff_agreesOnInterchanges xorTwoNet xorTwoMask xorTwoPairs
-    xorTwoBit (fun _ hp ↦ outBit_ne_of_mem_canonicalPairs hp) fun _ _ ↦ rfl).2
-    ⟨xorTwoPairs_nonempty, hagree⟩
-  have hiia := sufficiency_eq_iiaOn xorTwoNet xorTwoMask canonicalInputs xorTwoBit fun _ _ ↦ rfl
-  exact ⟨hiia ▸ hsuff, hsuff, hagree⟩
+      AgreesOnInterchanges xorTwoNet xorTwoMask xorTwoBit xorTwoPairs :=
+  xorTwoNet_iia_of_patched_eq_logit (xorTwoNet_patched_of_mem (by simp [xorTwoMask]))
+
+/-- The node mask `{a₀, a₁}`: two first-layer neurons and no second-layer neuron. -/
+def xorFirstMask : Finset (Fin 3 ⊕ Fin 3) := {Sum.inl 0, Sum.inl 1}
+
+/-- Patching `a₀` and `a₁` alone copies the source's logit. Neuron `b₀` lies outside the mask, so
+the patched run recomputes it. It reads only `a₀` and `a₁`, which now hold the source's values. -/
+theorem xorTwoNet_patched_firstMask (src base : Fin 2 → ℝ) :
+    xorTwoNet.toPatchModel.patched xorFirstMask src base = xorTwoNet.toPatchModel.logit src := by
+  simp [TwoHiddenModel.toPatchModel, TwoHiddenModel.patchedSecond, TwoHiddenModel.patchedFirst,
+    xorFirstMask, xorTwoNet]
+
+/-- **Sanity check: a first-layer patch reaches the output through a recomputed neuron.** On
+`xorTwoNet`, the alignment of `{a₀, a₁}` with the middle variable has IIA `1` over the canonical
+pairs, its sufficiency is `1`, and the high-level model agrees with the network on every aligned
+interchange. No second-layer neuron is patched. The effect passes through `b₀`, which the patched
+run recomputes from the patched first layer. -/
+theorem xorTwoNet_iia_firstMask :
+    circuitIIA xorTwoNet xorFirstMask xorTwoBit xorTwoPairs = 1 ∧
+      (cfMatrix xorTwoNet.toPatchModel xorFirstMask xorTwoPairs).suff = 1 ∧
+      AgreesOnInterchanges xorTwoNet xorFirstMask xorTwoBit xorTwoPairs :=
+  xorTwoNet_iia_of_patched_eq_logit xorTwoNet_patched_firstMask
 
 /-- **Sanity check: the complement `{a₂, b₁, b₂}` has IIA `0`.** Patching it leaves `b₀` at the
 base's value, so every aligned interchange fails. The IIA and the sufficiency are `0`, and the
