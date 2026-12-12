@@ -4,13 +4,21 @@ import LeanInterp.Bridges.HomogenizationSpillover
 # Bridge: modular homogenization (Rios-Sialer, Section 8)
 
 Can a reward homogenize some behaviors and leave the diversity of others intact? We split the
-axes of a behavior characterization into **targeted** axes `B_T` and **protected** axes `B_U`
-(`selectAxes`). The reward reads the targeted behavior only, `R(y) = g(B_T(y))`, and the RLHF
-optimum at strength `β` is the tilt `P_β ∝ P₀ e^{β R}` (`tiltPMF`).
+axes of a behavior characterization into **targeted** axes `B_T` and **protected** axes `B_U`.
+`selectAxes` builds both from one characterization; the theorems below take them as two
+separate inputs `BT` and `BU`. The reward reads the targeted behavior only, `R(y) = g(B_T(y))`.
 
-**Modularity** holds when the law of the protected behavior does not move for any strength. We
-show that it holds exactly when the protected behavior is independent of the targeted behavior
-under the base model.
+Notation. `P₀` is the base model, a distribution over a finite set of responses. `P_β` is the
+RLHF optimum at strength `β`, the exponential tilt `P_β ∝ P₀ e^{β R}`. `E₀` and `E_β` are means
+under `P₀` and `P_β`. `tilt` acts on weight vectors and `tiltPMF` on distributions. The **law**
+of a behavior `U` under a model `Q` is its distribution `Q.map U`: the probability that `U` takes
+each value. For the protected scores it is the behavior distribution of Eq. 4 of the paper. The
+**spillover** onto an observable `f` is the change `E_β[f] − E₀[f]`
+(`HomogenizationSpillover.lean`).
+
+**Modularity** holds when the distribution of the protected behavior stays fixed at every
+strength. We show that it holds exactly when the protected behavior is independent of the
+targeted behavior under the base model.
 
 * `BehaviorIndependent`: the joint law of two behaviors under `P₀` is the product of the two
   marginals. `MeanIndependent`: a real observable is uncorrelated with every function of a
@@ -22,19 +30,19 @@ under the base model.
   for every targeted reward and every `β` exactly when `B_U` and `B_T` are independent under
   `P₀`.
 * `defaultBehavior_tilt_of_independent`, `meanSqDeviance_tilt_of_independent`,
-  `expectedDeviance_tilt_of_independent`: so the protected default, mean square deviance and
-  expected deviance are exactly preserved.
-* `modular_homogenization`: under independence the protected statistics stay fixed while the
-  targeted axes homogenize in the limit exactly when the reward maximizers share one targeted
-  vector.
+  `expectedDeviance_tilt_of_independent`: we deduce that tilting leaves the protected default,
+  mean square deviance and expected deviance unchanged.
+* `modular_homogenization`: under independence the protected statistics stay fixed. The targeted
+  mean square deviance tends to `0` as `β → ∞` exactly when the reward maximizers share one
+  targeted vector.
 * `defaultBehavior_tilt_fixed_iff`: the protected default alone stays fixed for every targeted
   reward exactly when each protected axis is mean independent of `B_T`. This is weaker than
-  independence, and it does not protect the diversity (`HomogenizationModularExamples.lean`).
+  independence, and it does not protect the diversity (`anchorAxes_not_independent` and
+  `anchoring_mean_not_diversity` in `HomogenizationModularAnchored.lean`).
 
-The converse needs only first-order information: zero spillover slope at `β = 0` for every
+The converse needs only first-order information: a zero spillover slope at `β = 0` for every
 targeted reward already forces independence (`meanIndependent_of_hasDerivAt_zero`).
 -/
-
 namespace LeanInterp.Bridges
 
 open Finset Real Filter Topology LeanInterp LeanInterp.Homogenization
@@ -80,7 +88,8 @@ theorem behaviorIndependent_iff_axesIndependent (P : PMF Y) (f g : Y → ℝ) :
   behaviorIndependent_iff P f g
 
 /-- **Mean independence.** The real observable `f` is uncorrelated with every function of the
-behavior `T` under `P`: `Cov(f, h ∘ T) = 0` for every `h`. -/
+behavior `T` under `P`: `Cov(f, h ∘ T) = 0` for every `h`. Under a full-support base this says
+that the conditional mean `E₀[f | T]` is constant (`condMean_eq_of_meanIndependent`). -/
 def MeanIndependent (P : PMF Y) (f : Y → ℝ) (T : Y → γ) : Prop :=
   ∀ h : γ → ℝ, covariance P f (fun y => h (T y)) = 0
 
@@ -96,9 +105,8 @@ end Independence
 
 section OneObservable
 
-/-- **A tilted mean equals the base mean when the numerator factors.** If
-`∑ p f e^{β r} = (∑ p f)(∑ p e^{β r})`, then the tilt by `r` at strength `β` keeps the mean of
-`f`. -/
+/-- **A tilted mean equals the base mean when a sum factors.** If `∑ p f e^{β r}` factors as
+`(∑ p f)(∑ p e^{β r})`, then the tilt by `r` at strength `β` keeps the mean of `f`. -/
 theorem sum_tilt_mul_of_factor {p : Y → ℝ} (hp : IsProbabilityVector p) (r f : Y → ℝ) (β : ℝ)
     (h : ∑ y, p y * (f y * exp (β * r y)) = (∑ y, p y * f y) * ∑ y, p y * exp (β * r y)) :
     ∑ y, tilt p r β y * f y = ∑ y, p y * f y := by
@@ -152,7 +160,10 @@ theorem expectation_tiltPMF_eq_iff_meanIndependent (P : PMF Y) (f : Y → ℝ) (
 
 end OneObservable
 
-/-! ### The law of a behavior -/
+/-! ### The law of a behavior
+
+The law of `U` under `Q` is its distribution `Q.map U`: the probability that `U` takes each
+value. -/
 
 section Law
 
@@ -229,8 +240,9 @@ theorem behaviorIndependent_iff_map_tiltPMF (P : PMF Y) (U : Y → α) (T : Y �
 
 variable (P : PMF Y) {BU : BehaviorCharacterization Y m} {T : Y → γ}
 
-/-- **The protected behavior distribution is preserved** (Eq. 4 applied to the protected axes):
-under independence, `P_β(B_U) = P₀(B_U)` for every targeted reward and every `β`. -/
+/-- **Tilting keeps the protected behavior distribution.** The behavior distribution of Eq. 4 of
+the paper is the law of the score vector. Under independence, every targeted reward at every
+strength leaves the law of the protected scores unchanged. -/
 theorem localBehaviorDistribution_tilt_of_independent (h : BehaviorIndependent P BU.score T)
     (g : γ → ℝ) (β : ℝ) :
     localBehaviorDistribution (tiltPMF P (fun y => g (T y)) β) BU =
@@ -245,13 +257,16 @@ theorem expectation_tilt_of_independent (h : BehaviorIndependent P BU.score T) (
   expectation_tiltPMF_of_meanIndependent P
     ((behaviorIndependent_iff_meanIndependent P BU.score T).1 h φ) g β
 
-/-- **The protected default is preserved** under independence. -/
+/-- **Tilting keeps the protected default.** Under independence, every targeted reward at every
+strength leaves the mean protected score vector unchanged. -/
 theorem defaultBehavior_tilt_of_independent (h : BehaviorIndependent P BU.score T)
     (g : γ → ℝ) (β : ℝ) :
     defaultBehavior (tiltPMF P (fun y => g (T y)) β) BU = defaultBehavior P BU :=
   funext fun i => expectation_tilt_of_independent P h g β fun v => v i
 
-/-- **The protected mean square deviance is preserved** under independence. -/
+/-- **Tilting keeps the protected mean square deviance.** Under independence, every targeted
+reward at every strength leaves `E[∂_U²]`, the mean squared RMS distance of the protected scores
+to their default, unchanged. -/
 theorem meanSqDeviance_tilt_of_independent (h : BehaviorIndependent P BU.score T)
     (g : γ → ℝ) (β : ℝ) :
     meanSqDeviance (tiltPMF P (fun y => g (T y)) β) BU = meanSqDeviance P BU := by
@@ -259,7 +274,9 @@ theorem meanSqDeviance_tilt_of_independent (h : BehaviorIndependent P BU.score T
   exact expectation_tilt_of_independent P h g β
     fun v => rms (fun i => v i - defaultBehavior P BU i) ^ 2
 
-/-- **The protected expected deviance is preserved** under independence. -/
+/-- **Tilting keeps the protected expected deviance.** Under independence, every targeted reward
+at every strength leaves `E[∂_U]`, the mean RMS distance of the protected scores to their
+default, unchanged. -/
 theorem expectedDeviance_tilt_of_independent (h : BehaviorIndependent P BU.score T)
     (g : γ → ℝ) (β : ℝ) :
     expectedDeviance (tiltPMF P (fun y => g (T y)) β) BU = expectedDeviance P BU := by
@@ -272,11 +289,11 @@ theorem expectedDeviance_tilt_of_independent (h : BehaviorIndependent P BU.score
     fun v => rms (fun i => v i - defaultBehavior P BU i)
 
 /-- **Modular homogenization.** Let the base model `P₀` have full support, and let the protected
-scores `B_U` be independent of the targeted scores `B_T` under `P₀`. Take a targeted reward
-`R = g ∘ B_T` with maximum `M`, attained. Then for every strength `β` the protected behavior
-distribution, default and mean square deviance equal their base values. And as `β → ∞` the
-targeted mean square deviance tends to `0` exactly when all responses with `R = M` share one
-targeted vector. -/
+scores `B_U` be independent of the targeted scores `B_T` under `P₀`. Let the targeted reward
+`R = g ∘ B_T` attain its maximum `M`, and let `B_T` have at least one axis. At every strength
+the protected behavior distribution, default and mean square deviance equal their base values.
+As `β → ∞` the targeted mean square deviance tends to `0` exactly when all maximizers of `R`
+share one targeted vector. This second part does not need independence. -/
 theorem modular_homogenization (hP : ∀ y, P y ≠ 0) {nT : ℕ} (BT : BehaviorCharacterization Y nT)
     (hn : 0 < nT) (h : BehaviorIndependent P BU.score BT.score) {g : (Fin nT → ℝ) → ℝ} {M : ℝ}
     (hM : ∀ y, g (BT.score y) ≤ M) (hA : ∃ y, g (BT.score y) = M) :

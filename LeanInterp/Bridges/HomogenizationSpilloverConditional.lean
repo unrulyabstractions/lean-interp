@@ -1,4 +1,4 @@
-import LeanInterp.Bridges.HomogenizationModular
+import LeanInterp.Bridges.HomogenizationModularExamples
 import LeanInterp.BehaviorDynamics.Pinsker
 
 /-!
@@ -10,14 +10,20 @@ relative weights of the base model. Every mean under the tilt then depends on an
 only through its **conditional mean** `m_f(y) = E₀[f | T = T(y)]` under the base model
 (`condMean`).
 
+Notation. `P₀` is the base model and `P_β` its tilt at strength `β`; `E₀` and `E_β` are means
+under them. A base has **full support** when every response has positive probability. The
+**spillover** onto `f` is `E_β[f] − E₀[f]`. TV is the total variation distance and KL the
+Kullback-Leibler divergence; Pinsker's inequality is `TV ≤ √(KL/2)`. We call `d` below the
+**oscillation** of the conditional mean: the width of its range.
+
 * `sum_mul_comp_mul_condMean`: inside the fibers, `f` and `m_f` have the same weighted sums.
 * `sum_tilt_mul_eq_condMean`: `E_β[f] = E_β[m_f]` for every strength.
 * `abs_sum_sub_le_of_mem_Icc`: a function with values in `[a, a + d]` has means under two
-  probability vectors within `d TV` of each other.
+  probability vectors that differ by at most `d · TV`.
 * `abs_expectation_tilt_sub_le_condMean`: **the spillover bound.** If `m_f` takes values in
   `[a, a + d]`, then `|E_β[f] − E₀[f]| ≤ d · TV(P_β, P₀) ≤ d √(KL(P_β ‖ P₀)/2)`. The spillover
-  factors into how much the protected behavior depends on the targeted one (`d`, the oscillation
-  of the conditional mean) times how far the reward moves the model.
+  is at most the oscillation `d`, which measures how much the protected behavior depends on the
+  targeted one, times the distance the reward moves the model.
 * `condMean_eq_of_meanIndependent`, `meanIndependent_of_condMean_eq`,
   `behaviorIndependent_iff_condMean_const`: the oscillation is `0` for every function of `U`
   exactly when `U` and `T` are independent under a full-support base.
@@ -33,13 +39,14 @@ variable {Y : Type*} [Fintype Y] {α γ : Type*} [DecidableEq γ]
 
 section Fibers
 
-/-- **The fiber mass** `P₀(T = T(y))`: the total weight of the responses that share the targeted
-value of `y`. -/
+/-- **The fiber mass** `p(T = T(y))`: the total weight that `p` gives to the responses that share
+the targeted value of `y`. -/
 noncomputable def fiberMass (p : Y → ℝ) (T : Y → γ) (y : Y) : ℝ :=
   ∑ z ∈ univ.filter (fun z => T z = T y), p z
 
-/-- **The conditional mean** `m_f(y) = E₀[f | T = T(y)]`: the weighted mean of `f` over the
-responses that share the targeted value of `y`. -/
+/-- **The conditional mean** `m_f(y) = E_p[f | T = T(y)]`: the `p`-weighted mean of `f` over the
+responses that share the targeted value of `y`. When that fiber has zero mass the value is `0`,
+because division by zero gives `0` in Lean. -/
 noncomputable def condMean (p : Y → ℝ) (T : Y → γ) (f : Y → ℝ) (y : Y) : ℝ :=
   (∑ z ∈ univ.filter (fun z => T z = T y), p z * f z) / fiberMass p T y
 
@@ -50,6 +57,8 @@ theorem sum_mul_comp_mul_condMean {p : Y → ℝ} (hp : ∀ y, 0 ≤ p y) (T : Y
     ∑ y, p y * (w (T y) * condMean p T f y) = ∑ y, p y * (w (T y) * f y) := by
   have hmaps : ∀ y ∈ (univ : Finset Y), T y ∈ univ.image T := fun y _ => mem_image_of_mem T
     (mem_univ y)
+  -- Split both sums by fiber. On the fiber `{T = c}`, `w (T y)` is the constant `w c` and the
+  -- conditional mean is the constant `N / D`. A zero-mass fiber contributes zero to both sides.
   rw [← sum_fiberwise_of_maps_to hmaps, ← sum_fiberwise_of_maps_to hmaps]
   refine sum_congr rfl fun c _ => ?_
   have hL : ∑ y ∈ univ.filter (fun y => T y = c), p y * (w (T y) * condMean p T f y) =
@@ -89,14 +98,25 @@ theorem sum_mul_condMean {p : Y → ℝ} (hp : ∀ y, 0 ≤ p y) (T : Y → γ) 
     ∑ y, p y * condMean p T f y = ∑ y, p y * f y := by
   simpa only [one_mul] using sum_mul_comp_mul_condMean hp T f fun _ => 1
 
+/-- **A conditional mean stays in the range of `f`.** Under positive weights, if `f` takes values
+in `[lo, hi]`, so does its conditional mean. -/
+theorem condMean_mem_Icc {p : Y → ℝ} (hpos : ∀ y, 0 < p y) (T : Y → γ) {f : Y → ℝ}
+    {lo hi : ℝ} (hf : ∀ y, f y ∈ Set.Icc lo hi) (y : Y) :
+    condMean p T f y ∈ Set.Icc lo hi := by
+  have hD : 0 < fiberMass p T y :=
+    sum_pos (fun z _ => hpos z) ⟨y, mem_filter.2 ⟨mem_univ y, rfl⟩⟩
+  rw [condMean, Set.mem_Icc, le_div_iff₀ hD, div_le_iff₀ hD, fiberMass, mul_sum, mul_sum]
+  exact ⟨sum_le_sum fun z _ => by nlinarith [(hf z).1, hpos z],
+    sum_le_sum fun z _ => by nlinarith [(hf z).2, hpos z]⟩
+
 end Fibers
 
 /-! ### The spillover bound -/
 
 section Bound
 
-/-- **Bounded functions move by at most their range times the total variation.** If `h` takes
-values in `[a, a + d]`, its means under two probability vectors differ by at most `d TV(q, p)`. -/
+/-- **A bounded function has close means under close distributions.** If `h` takes values in
+`[a, a + d]`, its means under `p` and `q` differ by at most `d · TV(q, p)`. -/
 theorem abs_sum_sub_le_of_mem_Icc {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) {h : Y → ℝ} {a d : ℝ} (hd : 0 ≤ d)
     (hh : ∀ y, h y ∈ Set.Icc a (a + d)) :
@@ -105,6 +125,8 @@ theorem abs_sum_sub_le_of_mem_Icc {p q : Y → ℝ} (hp : IsProbabilityVector p)
       ∑ y, s y * h y = a + ∑ y, s y * (h y - a) := fun s hs => by
     simp only [mul_sub, sum_sub_distrib, ← sum_mul, hs, one_mul]
     ring
+  -- Shift `h` to start at `0`, rescale to `[0, 1]`, and apply the `[0, 1]` bound. The case
+  -- `d = 0` means `h` is constant.
   rw [hshift q hq.2, hshift p hp.2, add_sub_add_left_eq_sub]
   rcases hd.lt_or_eq with hpos | hzero
   · have hb := abs_expect_sub_le_tv hp hq (b := fun y => (h y - a) / d)
@@ -201,6 +223,35 @@ theorem behaviorIndependent_iff_condMean_const (P : PMF Y) (hP : ∀ y, P y ≠ 
   rw [behaviorIndependent_iff_meanIndependent]
   exact ⟨fun h φ => ⟨_, condMean_eq_of_meanIndependent P hP (h φ)⟩,
     fun h φ => (h φ).elim fun _ hk => meanIndependent_of_condMean_eq P hk⟩
+
+/-- **Sanity check for `condMean_eq_of_meanIndependent`.** For the two independent bits under the
+uniform base, the conditional mean of the protected bit given the targeted bit is `1/2` at every
+pair. -/
+theorem pairBits_condMean (y : Fin 2 × Fin 2) :
+    condMean (fun y => (uniformResponses (Fin 2 × Fin 2) y).toReal) targetedBit.score
+      (fun y => protectedBit.score y 0) y = 1 / 2 := by
+  rw [condMean_eq_of_meanIndependent _ uniformPairs_ne_zero
+    ((behaviorIndependent_iff_meanIndependent _ _ _).1 pairBits_independent fun v => v 0) y,
+    expectation_eq_sum, Fintype.sum_prod_type]
+  simp only [Fin.sum_univ_two, uniformPairs_toReal, protectedBit_score, bitScore]
+  norm_num
+
+/-- **Sanity check for `abs_expectation_tilt_sub_le_condMean`.** In the coupled example of
+`HomogenizationModularExamples.lean` (scores `(0,0)`, `(0,1)`, `(1,1)`, uniform base) every
+hypothesis holds with `a = 0` and `d = 1`: the base has full support and the conditional mean of
+the protected score lies in `[0, 1]`. So the protected mean moves by at most the total variation
+between the tilted and the base model. -/
+theorem coupled_spillover_le_tv (β : ℝ) :
+    |expectation (tiltPMF (uniformResponses (Fin 3)) (fun y => coupledTargeted.score y 0) β)
+        (fun y => coupledProtected.score y 0) -
+        expectation (uniformResponses (Fin 3)) (fun y => coupledProtected.score y 0)| ≤
+      1 * totalVariationDist (tilt (fun y => (uniformResponses (Fin 3) y).toReal)
+        (fun y => coupledTargeted.score y 0) β) (fun y => (uniformResponses (Fin 3) y).toReal) :=
+  (abs_expectation_tilt_sub_le_condMean (uniformResponses (Fin 3)) uniformThree_ne_zero
+    coupledTargeted.score (fun v => v 0) β _ zero_le_one fun y => by
+      rw [zero_add]
+      exact condMean_mem_Icc (pmf_toReal_pos uniformThree_ne_zero) _
+        (fun z => coupledProtected.score_mem z 0) y).1
 
 end Zero
 

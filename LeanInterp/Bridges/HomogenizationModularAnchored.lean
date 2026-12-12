@@ -324,6 +324,17 @@ theorem anchor_moments_freeze {β : ℝ} {Q : Fin 3 → ℝ}
     Q = uniformThreeReal :=
   anchoredMaximizer_eq_base anchor_moment_linearIndependent uniformThreeReal_isProbabilityVector hQ
 
+/-- **Sanity check for `exists_anchoredMaximizer_preserving_meanSq`.** Its hypotheses hold for
+the three-response model at `β = 1`: the uniform base has full support. The moment-anchored
+maximizer keeps the protected mean square deviance at `1/6`. -/
+theorem anchor_moments_sanity :
+    ∃ (ν : Fin 2 → ℝ) (hq : IsProbabilityVector (anchoredTilt uniformThreeReal anchorReward
+        (momentFeature anchorProtected) 1 ν)),
+      meanSqDeviance hq.toPMF anchorProtected = 1 / 6 := by
+  obtain ⟨ν, hq, -, -, hsq⟩ := exists_anchoredMaximizer_preserving_meanSq
+    (uniformResponses (Fin 3)) uniformThree_ne_zero anchorReward anchorProtected one_pos
+  exact ⟨ν, hq, hsq.trans anchor_base_meanSq⟩
+
 end MeanOnly
 
 end LeanInterp.Bridges

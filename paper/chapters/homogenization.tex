@@ -2140,6 +2140,8 @@ So if $R$ takes values in $[c,d]$, a protected axis moves by at most $\lambda(d-
 \lean{Bridges.abs_defaultBehavior_tilt_sub_le}
 \end{proposition}
 
+\leanfile{Bridges/HomogenizationSpilloverConditional.lean}
+
 The covariance bound ignores how much the protected behavior depends on the targeted one.
 A reward of $\Beh_T$ multiplies all responses with the same targeted value by the same factor.
 So the tilt sees a protected observable $f$ only through its \textbf{conditional mean} $m_f(y)=\E_0[f\given \Beh_T=\Beh_T(y)]$.
@@ -2209,11 +2211,13 @@ Under independence the protected default, the protected mean square deviance and
 \lean{Bridges.expectedDeviance_tilt_of_independent}
 
 \begin{corollary}[Modular homogenization]
-Let $P_0$ have full support, let $\Beh_U$ and $\Beh_T$ be independent under $P_0$, and let $R=g\circ\Beh_T$ attain its maximum.
+Let $P_0$ have full support, let $\Beh_U$ and $\Beh_T$ be independent under $P_0$, let $\Beh_T$ have an axis, and let $R=g\circ\Beh_T$ attain its maximum.
 For every $\lambda$ the protected behavior distribution, default and mean square deviance equal their base values.
 As $\lambda\to\infty$ the targeted mean square deviance tends to $0$ exactly when all reward maximizers share one targeted vector.
 \lean{Bridges.modular_homogenization}
 \end{corollary}
+
+\leanfile{Bridges/HomogenizationModularExamples.lean}
 
 \begin{example}[Two independent bits]
 A response is a pair $(a,b)$ of bits under the uniform base.
@@ -2315,7 +2319,7 @@ The mean of $f$ under the mixture is $\sum_r\pi_r m_r(f)$.
 \begin{proposition}[Miscasting and corruption]
 A change from $(\pi,\rho)$ to $(\pi',\rho')$ moves the protected mean by $\sum_r(\pi'_r-\pi_r)m_r(f)+\sum_r\pi'_r\bigl(m'_r(f)-m_r(f)\bigr)$.
 With the role laws fixed only the first sum remains.
-It vanishes when every role has the same protected mean.
+It vanishes when every role has the same protected mean and the two elicitations have the same total.
 \lean{Bridges.protected_change_split}
 \lean{Bridges.miscasting_channel}
 \lean{Bridges.miscasting_channel_eq_zero_of_const}
@@ -2366,7 +2370,7 @@ The difficulty is that a pooled evaluation mixes gated and ungated prompts (Sect
 \begin{theorem}[Gated homogenization]
 An ungated prompt keeps its law at every strength.
 The within-prompt spread splits into a gated part and a fixed ungated part.
-Suppose every law has full support, every reward attains its maximum, and at every gated prompt the reward maximizers share one behavior vector.
+Suppose $\Beh$ has an axis, every law has full support, every reward attains its maximum, and at every gated prompt the reward maximizers share one behavior vector.
 Then as $\lambda\to\infty$ the within-prompt spread tends to the ungated part alone.
 \lean{Bridges.gatedModel_of_not_mem}
 \lean{Bridges.withinPromptSpread_gated}
@@ -2422,7 +2426,7 @@ Every anchored maximizer is then the base, and the targeted behavior cannot move
 \lean{Bridges.anchor_moment_linearIndependent}
 \lean{Bridges.anchor_moments_freeze}
 
-Whether a targeted reward spares the other behaviors depends on the base model alone.
+Whether some targeted reward, or every targeted reward, spares the other behaviors depends on the base model alone.
 We therefore posit that modular homogenization needs a base model in which the protected behavior is not a function of the targeted behavior, and that it holds at every strength only under independence.
 
 \section{Ideal properties of a behavior characterization}\label{sec:hom-ideal}

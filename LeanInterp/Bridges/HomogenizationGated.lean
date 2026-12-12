@@ -15,8 +15,9 @@ We measure a pool of prompts with the within and between terms of `Homogenizatio
 * `gatedModel_of_not_mem`: an ungated prompt keeps its law at every strength.
 * `withinPromptSpread_gated`: the within-prompt spread splits into a gated part and a fixed
   ungated part.
-* `tendsto_withinPromptSpread_gated`: if at every gated prompt the reward maximizers share one
-  behavior vector, the within-prompt spread tends to the ungated part alone.
+* `tendsto_withinPromptSpread_gated`: let every law have full support, every reward attain its
+  maximum, and the characterization have an axis. If at every gated prompt the reward maximizers
+  share one behavior vector, the within-prompt spread tends to the ungated part alone.
 * `gated_between_rises`, `gated_between_falls`: **the between-prompt spread can go either way.**
   Two prompts, one binary axis, the reward "show the behavior" at strength `log 3` on prompt
   `false` only. With base shares `(1/2, 1/2)` the between term rises from `0` to `1/64`. With base

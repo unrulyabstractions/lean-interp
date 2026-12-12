@@ -120,6 +120,23 @@ theorem pairBits_modular :
   simp only [targetedBit_score] at hy hz ⊢
   rw [hy, hz]
 
+/-- **Sanity check for `map_argmaxPMF_of_behaviorIndependent` and
+`meanSqDeviance_argmaxPMF_of_independent`.** For the two independent bits and the reward "first
+bit", conditioning on the maximizers keeps the law of the protected bit and its mean square
+deviance `1/4`. -/
+theorem pairBits_argmax_protected :
+    (argmaxPMF (uniformResponses (Fin 2 × Fin 2)) uniformPairs_ne_zero
+        (fun y => targetedBit.score y 0) 1 ⟨(1, 0), by simp [targetedBit_score, bitScore]⟩).map
+        protectedBit.score = (uniformResponses (Fin 2 × Fin 2)).map protectedBit.score ∧
+      meanSqDeviance (argmaxPMF (uniformResponses (Fin 2 × Fin 2)) uniformPairs_ne_zero
+        (fun y => targetedBit.score y 0) 1 ⟨(1, 0), by simp [targetedBit_score, bitScore]⟩)
+        protectedBit = 1 / 4 := by
+  have hM : ∀ y, targetedBit.score y 0 ≤ 1 := fun y => (targetedBit.score_mem y 0).2
+  refine ⟨map_argmaxPMF_of_behaviorIndependent _ uniformPairs_ne_zero targetedBit protectedBit
+    (g := fun v => v 0) hM _ pairBits_independent, ?_⟩
+  rw [meanSqDeviance_argmaxPMF_of_independent _ uniformPairs_ne_zero targetedBit protectedBit
+    (g := fun v => v 0) hM _ pairBits_independent, protectedBit_base_meanSq]
+
 end Independent
 
 /-! ### Coupled axes: emergent homogenization -/

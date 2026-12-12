@@ -4,15 +4,20 @@ import LeanInterp.PersonaGeometry.RoleDecomposition
 /-!
 # Bridge: role mediation of spillover (Homogenization Section 8 and the persona decomposition)
 
-The persona post decomposes behavior over the roles a model can play:
-`P(y | c) = ∑ᵣ P(r | c) P(y | r)` (`PersonaGeometry.RoleDecomposition`). Here `πᵣ = P(r | c)` is
-the **role elicitation** and `ρᵣ = P(· | r)` the **behavior law** of role `r`. The law of
-responses is the mixture `∑ᵣ πᵣ ρᵣ` (`mixtureLaw`). The mean of a protected observable `f` under
-role `r` is `mᵣ(f)` (`roleMean`), and the mean under the mixture is `∑ᵣ πᵣ mᵣ(f)`
-(`sum_mixtureLaw_mul`).
+The post "Persona Corruption and Role Miscasting in Emergent Misalignment"
+(`PersonaGeometry.RoleDecomposition`) models a response to a prompt `c` as a choice of role
+followed by a response in that role: `P(y | c) = ∑ᵣ P(r | c) P(y | r)`. A role is a character
+the model can play, such as the assistant. Here `πᵣ = P(r | c)` is the **role elicitation** and
+`ρᵣ = P(· | r)` the **behavior law** of role `r`. The law of responses is the mixture
+`∑ᵣ πᵣ ρᵣ` (`mixtureLaw`). The mean of a protected observable `f` under role `r` is `mᵣ(f)`
+(`roleMean`). The mean under the mixture is the weighted average `∑ᵣ πᵣ mᵣ(f)`
+(`sum_mixtureLaw_mul`, the post's `mixtureRate`).
 
-A targeted reward can change protected behavior through the role weights alone, even when no
-role changes its own behavior. This is the **miscasting channel**.
+**Miscasting** is a change in how often each role is played. **Corruption** is a change in how a
+role behaves. We write `π′` and `ρ′` for the elicitation and role laws after training,
+`Δπᵣ = π′ᵣ − πᵣ` and `Δmᵣ = m′ᵣ − mᵣ`. Under a reward at strength `β` we write `π^β` for the
+tilted elicitation (`roleTilt`). A targeted reward can change protected behavior through the role
+weights alone, even when no role changes its own behavior. This is the **miscasting channel**.
 
 * `protected_change_split`: a change of protected mean splits into a miscasting part
   `∑ᵣ Δπᵣ mᵣ(f)` and a corruption part `∑ᵣ π′ᵣ Δmᵣ(f)` (`miscastingFirst_sum`).
@@ -27,8 +32,9 @@ role changes its own behavior. This is the **miscasting channel**.
 * `tilt_protected_fixed_of_roles_agree`: if moreover every role has the same protected mean,
   modularity holds for that observable.
 * `twoRoles_miscasting`: two roles, each with independent targeted and protected bits. The
-  reward "targeted bit" at `β = log 3` moves the elicitation of role `0` from `1/2` to `5/8` and
-  the protected mean from `1/2` to `7/16`, though no role's protected behavior changes.
+  reward `R(y)` = targeted bit of `y`, at `β = log 3`, moves the elicitation of role `0` from
+  `1/2` to `5/8` and the protected mean from `1/2` to `7/16`. No role's protected behavior
+  changes.
 -/
 
 namespace LeanInterp.Bridges
@@ -181,7 +187,8 @@ end Tilt
 
 section TwoRoles
 
-/-- The targeted bit of four responses: `0, 0, 1, 1`. -/
+/-- The targeted bit of four responses: `0, 0, 1, 1`. Response `i` encodes the pair (targeted
+bit, protected bit): `0 ↦ (0, 0)`, `1 ↦ (0, 1)`, `2 ↦ (1, 0)`, `3 ↦ (1, 1)`. -/
 noncomputable def fourTargeted : Fin 4 → ℝ := ![0, 0, 1, 1]
 
 /-- The protected bit of four responses: `0, 1, 0, 1`. -/
@@ -189,7 +196,8 @@ noncomputable def fourProtected : Fin 4 → ℝ := ![0, 1, 0, 1]
 
 /-- **Two roles.** Role `0` shows the targeted bit with probability `3/4` and the protected bit
 with probability `1/4`, independently. Role `1` shows them with probabilities `1/4` and `3/4`,
-independently. -/
+independently. So role `0` gives `(t, u)` probability `P(t) P(u)`: `(0,0) ↦ 1/4 · 3/4 = 3/16`,
+`(0,1) ↦ 1/16`, `(1,0) ↦ 9/16`, `(1,1) ↦ 3/16`. -/
 noncomputable def twoRoleLaws : Fin 2 → Fin 4 → ℝ :=
   ![![3 / 16, 1 / 16, 9 / 16, 3 / 16], ![3 / 16, 9 / 16, 1 / 16, 3 / 16]]
 
@@ -217,7 +225,8 @@ theorem twoRoles_independent (r : Fin 2) :
       Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one]
     ring
 
-/-- The role normalizers at `β = log 3`: `Z₀ = 5/2` and `Z₁ = 3/2`. -/
+/-- The role normalizers at `β = log 3`: `Z₀ = 5/2` and `Z₁ = 3/2`. We pick `β = log 3` so that
+`e^β = 3`. -/
 theorem twoRoles_tiltNorm :
     tiltNorm (twoRoleLaws 0) fourTargeted (Real.log 3) = 5 / 2 ∧
       tiltNorm (twoRoleLaws 1) fourTargeted (Real.log 3) = 3 / 2 := by
@@ -257,7 +266,8 @@ independent bits, and the reward "targeted bit" at `β = log 3`:
 3. the protected mean moves from `1/2` to `7/16`, by the miscasting part
    `(5/8 − 1/2) · 1/4 + (3/8 − 1/2) · 3/4 = −1/16`.
 
-This is the sanity instance of `tilt_protected_change_of_within_role_independent`. -/
+This is a worked numeric example of `tilt_protected_change_of_within_role_independent`, whose
+hypotheses all hold here. -/
 theorem twoRoles_miscasting :
     (∀ r, roleMean (fun r => tilt (twoRoleLaws r) fourTargeted (Real.log 3)) fourProtected r =
       roleMean twoRoleLaws fourProtected r) ∧
@@ -284,6 +294,71 @@ theorem twoRoles_miscasting :
     (twoRoles_independent r) (fun t => t) (Real.log 3) (fun u => u), twoRoles_roleTilt, hbase,
     ?_⟩
   linarith
+
+/-- **Two roles that agree on the protected bit.** Role `0` shows the targeted bit with
+probability `3/4`, role `1` with probability `1/4`. Both show the protected bit with probability
+`1/4`, independently of the targeted bit. -/
+noncomputable def agreeRoleLaws : Fin 2 → Fin 4 → ℝ :=
+  ![![3 / 16, 1 / 16, 9 / 16, 3 / 16], ![9 / 16, 3 / 16, 3 / 16, 1 / 16]]
+
+/-- Each role law of `agreeRoleLaws` is a probability vector. -/
+theorem agreeRoleLaws_isProbabilityVector (r : Fin 2) :
+    IsProbabilityVector (agreeRoleLaws r) := by
+  refine ⟨fun y => ?_, ?_⟩ <;> fin_cases r
+  all_goals first
+    | (fin_cases y <;> norm_num [agreeRoleLaws])
+    | norm_num [agreeRoleLaws, Fin.sum_univ_four]
+
+/-- Within each role of `agreeRoleLaws` the two bits are independent. -/
+theorem agreeRoles_independent (r : Fin 2) :
+    IndependentUnder (agreeRoleLaws r) fourProtected fourTargeted := by
+  intro φ ψ
+  fin_cases r <;>
+  · simp only [Fin.sum_univ_four, agreeRoleLaws, fourProtected, fourTargeted, Fin.isValue,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+      Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one]
+    ring
+
+/-- Both roles of `agreeRoleLaws` have protected mean `1/4`. -/
+theorem agreeRoles_roleMean (r : Fin 2) : roleMean agreeRoleLaws fourProtected r = 1 / 4 := by
+  fin_cases r <;>
+  · simp only [roleMean, Fin.sum_univ_four, agreeRoleLaws, fourProtected, Fin.isValue,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+      Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one]
+    norm_num
+
+/-- **Sanity check for `tilt_protected_fixed_of_roles_agree` and
+`miscasting_channel_eq_zero_of_const`.** With two roles that agree on the protected mean, the
+reward "targeted bit" leaves the protected mean at `1/4` at every strength. At `β = log 3` the
+elicitation still moves from `(1/2, 1/2)` to `(5/8, 3/8)`, so the hypotheses hold in a case where
+the roles are reweighted. -/
+theorem agreeRoles_modular :
+    (∀ β, ∑ y, tilt (mixtureLaw halfHalf agreeRoleLaws) fourTargeted β y * fourProtected y =
+      ∑ y, mixtureLaw halfHalf agreeRoleLaws y * fourProtected y) ∧
+      roleTilt halfHalf agreeRoleLaws fourTargeted (Real.log 3) = ![5 / 8, 3 / 8] ∧
+      ∑ y, mixtureLaw (![5 / 8, 3 / 8]) agreeRoleLaws y * fourProtected y -
+        ∑ y, mixtureLaw halfHalf agreeRoleLaws y * fourProtected y = 0 := by
+  refine ⟨fun β => tilt_protected_fixed_of_roles_agree halfHalf_isProbabilityVector
+    agreeRoleLaws_isProbabilityVector agreeRoles_independent (fun t => t) β (φ := fun u => u)
+    agreeRoles_roleMean, ?_, ?_⟩
+  · have h3 : Real.exp (Real.log 3) = 3 := Real.exp_log (by norm_num)
+    have h0 : tiltNorm (agreeRoleLaws 0) fourTargeted (Real.log 3) = 5 / 2 := by
+      simp only [tiltNorm, Fin.sum_univ_four, agreeRoleLaws, fourTargeted, Fin.isValue,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+        Matrix.head_cons, Matrix.tail_cons, mul_zero, mul_one, Real.exp_zero, h3]
+      norm_num
+    have h1 : tiltNorm (agreeRoleLaws 1) fourTargeted (Real.log 3) = 3 / 2 := by
+      simp only [tiltNorm, Fin.sum_univ_four, agreeRoleLaws, fourTargeted, Fin.isValue,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+        Matrix.head_cons, Matrix.tail_cons, mul_zero, mul_one, Real.exp_zero, h3]
+      norm_num
+    funext r
+    fin_cases r <;>
+    · simp only [roleTilt, Fin.sum_univ_two, h0, h1, halfHalf, Fin.isValue, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Fin.zero_eta, Fin.mk_one]
+      norm_num
+  · exact miscasting_channel_eq_zero_of_const (by norm_num [halfHalf, Fin.sum_univ_two])
+      agreeRoleLaws agreeRoles_roleMean
 
 end TwoRoles
 

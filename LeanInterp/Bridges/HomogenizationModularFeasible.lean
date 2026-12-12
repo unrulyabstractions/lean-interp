@@ -98,6 +98,22 @@ theorem exists_targeted_modular_reward (hT : 0 < nT) (hU : 0 < nU) {y z : Y}
 
 end Feasible
 
+/-- **Sanity check for `exists_targeted_modular_reward`.** For the two independent bits, the
+pairs `(1, 0)` and `(1, 1)` share the targeted bit and differ on the protected one, so a reward
+of the targeted bit homogenizes the targeted axis and keeps the protected axis diverse. -/
+theorem pairBits_targeted_modular_reward :
+    ∃ g : (Fin 1 → ℝ) → ℝ,
+      Tendsto (fun β => meanSqDeviance (tiltPMF (uniformResponses (Fin 2 × Fin 2))
+        (fun w => g (targetedBit.score w)) β) targetedBit) atTop (𝓝 0) ∧
+      ¬ Tendsto (fun β => meanSqDeviance (tiltPMF (uniformResponses (Fin 2 × Fin 2))
+        (fun w => g (targetedBit.score w)) β) protectedBit) atTop (𝓝 0) := by
+  refine exists_targeted_modular_reward _ uniformPairs_ne_zero targetedBit protectedBit one_pos
+    one_pos (y := (1, 0)) (z := (1, 1)) (by rw [targetedBit_score, targetedBit_score]) ?_
+  rw [protectedBit_score, protectedBit_score]
+  intro h
+  have := congrFun h 0
+  norm_num [bitScore] at this
+
 /-! ### Affine independence does not make modular homogenization possible -/
 
 section Square
