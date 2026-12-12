@@ -24,6 +24,7 @@ import LeanInterp.BooleanCircuits.ToyTanhEnclosure
 import LeanInterp.BooleanCircuits.ToyTanhCert
 import LeanInterp.BooleanCircuits.ToyRelabel
 import LeanInterp.BooleanCircuits.ToyTanh
+import LeanInterp.BooleanCircuits.ToyLeaky
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -62,4 +63,5 @@ follows the toy study behind the LessWrong sequence "Which Circuit is it?". See
 * `ToyTanhCert`: interval certificates for rational networks with a smooth activation.
 * `ToyRelabel`: relabeling neurons moves the unique perfect pattern, for any activation.
 * `ToyTanh`: `tanh` realizes the same 39 unique perfect patterns as the ReLU.
+* `ToyLeaky`: the leaky ReLU realizes the same 39 patterns for slopes `0 ≤ α ≤ 3/20`, `α ≥ 20/3`.
 -/
