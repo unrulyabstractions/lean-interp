@@ -58,7 +58,7 @@ folder for the list of results and their status.
 * `RefitDrift`, `RefitSupport`, `XenoTwoNames`, `XenoTwoNamesStrict`: how long a tilt can delay
   collapse. Every support-preserving refit map collapses within `2^{m-1} + (n-2)(3/2)^m` rounds
   on average. On two names the bound `2^{m-1}` is attained by a tilt that recenters every refit,
-  and by the xeno tilt exactly when `m ≤ 4`.
+  and by the xeno tilt (one-hot scores) exactly when `2 ≤ m ≤ 4`.
 * `Supermartingale`, `SupermartingaleDiversity`, `SupermartingaleExample`: a concave diversity of
   the default behavior (Shannon entropy, Gini-Simpson, binary deviance) is a supermartingale
   along the text. Its expected fall is a squared step or a KL divergence.

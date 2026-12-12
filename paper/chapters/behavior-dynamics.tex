@@ -1081,7 +1081,7 @@ The \textbf{support budget} is $a(m,1)=0$ and $a(m,k)=2^{m-1}+\sum_{j=3}^{k}\big
 \begin{theorem}[Collapse passes through two names]\label{thm:bd-support}
 Let $m\ge1$, and let $F$ send distributions to distributions and preserve supports.
 From a model with support size $k$, every partial sum $\sum_{j<K}P(\text{the run survives }j\text{ rounds})$ is at most $a(m,k)$.
-So the expected time to collapse is at most $a(m,n)\le 2^{m-1}+(n-2)(3/2)^m$ rounds.
+So the expected time to collapse is at most $a(m,n)$ rounds, and $a(m,n)\le 2^{m-1}+(n-2)(3/2)^m$ for $n\ge2$.
 This holds for every tilt, and for xenoreproduction at every strength.
 \lean{LeanInterp.BehaviorDynamics.sum_refit_notFixed_le_supportBudget}
 \lean{LeanInterp.BehaviorDynamics.sum_refit_notFixed_le_supportBudget_card}
@@ -1128,10 +1128,11 @@ On two names it sends $q$ to $(1/2,1/2)$ exactly when $q_0e^{\beta q_1}=q_1e^{\b
 For the refit $q=(c/m,1-c/m)$ write $x=2c/m-1$.
 If $x\neq0$, the condition reads $\beta=2\operatorname{artanh}(x)/x$, a strictly increasing function of $|x|$.
 So one strength recenters at most one pair of counts besides the even split.
+The Lean proof uses a polynomial argument instead of this monotonicity.
 \lean{LeanInterp.BehaviorDynamics.xenoRefit_eq_half_iff}
 
 \begin{theorem}[The xeno tilt attains the bound only for $m\le4$]\label{thm:bd-xenodelay}
-Take two names and the uniform start.
+Take two names scored one-hot and the uniform start.
 \begin{enumerate}
 \item With $m=2$ every strength attains $2^{m-1}$.
 With $m=3$ the strength $3\ln2$ attains it, and with $m=4$ the strength $2\ln3$ does.
@@ -1143,6 +1144,7 @@ The partial sums of the survival probabilities stay below a constant $C<2^{m-1}$
 \lean{LeanInterp.BehaviorDynamics.xenoTwoSamples_survival}
 \lean{LeanInterp.BehaviorDynamics.xenoThree_survival}
 \lean{LeanInterp.BehaviorDynamics.tendsto_xenoThree_expectedTime}
+\lean{LeanInterp.BehaviorDynamics.tendsto_xenoSharp_expectedTime}
 \lean{LeanInterp.BehaviorDynamics.exists_count_not_recentered}
 \lean{LeanInterp.BehaviorDynamics.xenoTwo_survival_two_lt}
 \lean{LeanInterp.BehaviorDynamics.xenoTwo_expectedTime_lt}

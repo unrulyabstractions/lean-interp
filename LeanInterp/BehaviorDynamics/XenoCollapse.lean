@@ -81,8 +81,8 @@ retraining.
   falls to `0.54` at `m = 1000` (`XenoTwoNamesStrict.lean`). No strength attains `2^{m-1}` once
   `m ≥ 5` (`xenoTwo_expectedTime_lt`).
 * For `n ≥ 3` names every tilt has `E[T] ≤ 2^{m-1} + (n-2)(3/2)^m`
-  (`sum_tiltRefit_notFixed_le_supportBudget` in `RefitSupport.lean`), so the best delay grows
-  like `2^m`, far below `n^{m-1}`.
+  (`sum_tiltRefit_notFixed_le_supportBudget` in `RefitSupport.lean`), so the best delay grows at
+  most like `2^m`, far below `n^{m-1}`. A matching lower bound for `n ≥ 3` is open.
 * We have not studied the diversity of the run conditional on survival.
 -/
 
