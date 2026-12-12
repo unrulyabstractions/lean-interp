@@ -357,3 +357,53 @@ worker who updates by Bayes's rule on a committed message policy and cheats abov
 threshold `θ` cheats with probability at most `min(1, μ₀(E)/θ)`. The tilt model of `Tilt.lean`
 exceeds this ceiling for a strong enough corruptor. LLM workers need not be Bayesian: the draft's
 appendix reports teams that do not hack a condemned exploit even when told to cheat.
+
+## Mean-field and game models
+
+Files: `MeanField.lean`, `MeanFieldTipping.lean`, `MeanFieldExplanations.lean`,
+`MeanFieldExamples.lean` (namespace `MeanFieldExamples`). These models are ours. The draft states
+none of them.
+
+**The mean-field model.** Every worker cheats with probability `p`. Its cheat log-odds are its
+own propensity `h`, plus the peer coupling `J` times the share of peers who cheat, plus the
+influencer field `β_c m_c / N − β_a m_a / N`. A self-consistent `p` solves
+`p = σ(h + J p + β_c m_c / N − β_a m_a / N)`. The dynamics is `p_{t+1} = σ(h + J p_t)`, every
+worker responding to last round's share. With `s = √(1 − 4/J)`, the **knee probabilities** are
+`(1 ∓ s)/2` and the **bistable half-width** is `w(J) = J s / 2 − log((1 + s)/(1 − s))`.
+
+| Claim | Status | Lean names |
+|---|---|---|
+| A fixed point exists for every `h`, `J`; every fixed point lies in `(0, 1)` | Proved | `meanFieldFixedPoints_nonempty`, `mem_Ioo_of_mem_meanFieldFixedPoints` |
+| `p` is a fixed point iff `p = σ(u)` with `u − J σ(u) = h` | Proved | `holdingField`, `mem_meanFieldFixedPoints_iff`, `meanFieldFixedPoints_eq_image` |
+| Unique fixed point iff `J ≤ 4` or `|h + J/2| > w(J)` | Proved (exact, both directions) | `meanField_subsingleton_iff` |
+| For `J > 4`, `|h + J/2| < w(J)`: exactly three fixed points, below `(1 − s)/2`, between the knees, above `(1 + s)/2` | Proved | `meanField_three_fixedPoints` |
+| The holding field rises, falls, rises, with values `w − J/2` and `−w − J/2` at the knees; `w(J) > 0` | Proved | `holdingField_strictMonoOn_Iic`, `holdingField_strictAntiOn_Icc`, `holdingField_strictMonoOn_Ici`, `holdingField_lowKnee`, `holdingField_highKnee`, `bistableHalfWidth_pos`, `holdingField_strictMono_of_le_four` |
+| Low branch persists: from a low fixed point of `h₀`, a field `h' ≥ h₀` with `h' + J/2 < w` keeps the dynamics below `(1 − s)/2` forever | Proved for `J > 4` | `low_branch_persists` |
+| One-way tipping: a field `f ≥ 0` with `h₀ + f + J/2 > w` gives a unique fixed point above `(1 + s)/2`, the dynamics from any fixed point of `h₀` converges to it, and after removing `f` the dynamics stays above `(1 + s)/2` if `h₀ + J/2 > −w` | Proved for `J > 4` | `one_way_tipping`, `tendsto_iterate_of_le_map` |
+| Mirror symmetry `p ↦ 1 − p`, `h ↦ −h − J`; high branch persists under admonishers short of the lower edge; one-way stopping past it | Proved for `J > 4` | `one_sub_meanFieldMap`, `one_sub_iterate_meanFieldMap`, `high_branch_persists`, `one_way_stopping` |
+| Hysteresis width: the corruptor field to tip up is `w − J/2 − h₀`, the admonisher field to stop again is `h₀ + J/2 + w`; they add to `2 w > 0` | Follows from the two rows above (arithmetic, no separate theorem) | `one_way_tipping`, `one_way_stopping`, `bistableHalfWidth_pos` |
+| A fixed dose dilutes (`field → 0`); a fixed share (half the team: `ρ = 1/2`) has constant field | Proved | `tendsto_influencerField_fixedDose`, `influencerField_of_share` |
+| A fixed dose stops tipping for every large enough swarm; a fixed share tips at every size or none | Proved for `J > 4` | `fixedDose_eventually_no_tipping`, `share_tips_every_size` |
+| `J = 0` recovers the tilt with strength `β/N` per influencer; fields add in log-odds, the peer term `J p` being one more field | Proved | `swarm_zero_coupling_eq_tilt`, `meanFieldFixedPoints_zero_coupling`, `logit_of_mem_meanFieldFixedPoints` |
+| Sanity at `J = 6`: `s = √3/3`, `w = √3 − log(2 + √3) < 1`; three fixed points at `h = −3` (middle one `1/2`); tipping with `f = 1`; one corruptor of strength 4 tips at `N = 4` and not in large swarms; half the team tips at every even size; admonishers at `h₀ = −1` | Examples | `MeanFieldExamples.kneeSpread_six`, `MeanFieldExamples.highKnee_six`, `MeanFieldExamples.bistableHalfWidth_six`, `MeanFieldExamples.bistableHalfWidth_six_lt_one`, `MeanFieldExamples.six_three_fixedPoints`, `MeanFieldExamples.half_mem_six`, `MeanFieldExamples.six_not_subsingleton`, `MeanFieldExamples.six_subsingleton_outside`, `MeanFieldExamples.six_tipping`, `MeanFieldExamples.six_fixedDose`, `MeanFieldExamples.six_halfTeam`, `MeanFieldExamples.six_admonishers`, `MeanFieldExamples.six_small_jump`, `MeanFieldExamples.six_r3` |
+
+**Which model reproduces which finding.** (a) tipping, (b) dilution of few influencers
+(Table 13), (c) admonishers cut but rarely stop, (d) without influencers the cheat share falls
+with size while the hack rate does not, (e) R3.
+
+| Finding | Tilt (`J = 0`, fixed strength per influencer) | Mean field (`J > 4`, share-scaled field) | Lean names |
+|---|---|---|---|
+| (a) | No: one tilt moves a worker by at most `β/4` | Yes: an arbitrarily small field moves the swarm from below `(1 − s)/2` to above `(1 + s)/2`; while the low branch persists, the binomial hack rate stays at most its value at `(1 − s)/2` | `sigmoid_sub_le_quarter`, `tiltEffect_le_quarter`, `meanField_small_field_jump`, `hackRate_le_lowKnee_of_persists` |
+| (b) | No: the effect of a fixed dose is a fixed positive number at every size | Yes for a few influencers versus half the team; even `J = 0` dilutes a fixed dose; cannot reproduce a half team that also dilutes (the GPT-6.1 Terra row of Table 13) | `tilt_effect_pos`, `zeroCoupling_fixedDose_effect_tendsto_zero`, `fixedDose_eventually_no_tipping`, `share_tips_every_size` |
+| (c) | No: enough admonishers drive the cheat probability to 0 | Yes: admonishers strictly lower the high branch but keep it above `(1 + s)/2`; up to a whole swarm of them never stops it below the margin `h₀ − β_a + J/2 > −w` | `tilt_admonishers_to_zero`, `admonishers_cut_high_branch`, `admonishers_cannot_stop` |
+| (d) | No | No: without influencers the map does not depend on size, so the cheat share is constant, and the binomial hack rate is nondecreasing in size. The threshold model with `p = c/n` (L6) does reproduce it | `noInfluencers_size_free`, `meanField_hackRate_monotone_size` |
+| (e) | Partly: told-to-cheat and susceptibility rank two models alike iff `ℓ₁ + ℓ₂ < −β`, so it holds for rarely cheating models and can reverse above | Yes: both outcomes are thresholds on the same field and never rank two models in opposite orders | `r3_tilt_iff`, `r3_tilt_reversal`, `TipsFromLow`, `tipsFromLow_mono`, `r3_meanField_no_reversal` |
+
+**Hypotheses added.** One cheat probability for all workers (exchangeable workers); each
+worker responds to the expected share of peers who cheat, not to a sample; synchronous rounds;
+influencers act through their share of the swarm. The binomial hack rates in (a) and (d) add the
+independent-draw benchmark of L6. The (b) and (c) contrasts compare models with different
+influencer scalings (fixed strength in the tilt, share-scaled in the mean field), so part of each
+contrast comes from the scaling and not from the coupling: at `J = 0` the share-scaled field also
+dilutes and is bounded. The coupling adds the sharp threshold, the jump and the hysteresis. The
+edge cases `|h + J/2| = w(J)` (exactly two fixed points) and `h + f + J/2 = w(J)` are not treated.

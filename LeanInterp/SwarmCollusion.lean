@@ -20,6 +20,10 @@ import LeanInterp.SwarmCollusion.HackMartingale
 import LeanInterp.SwarmCollusion.HackMartingaleRun
 import LeanInterp.SwarmCollusion.InfluenceBudget
 import LeanInterp.SwarmCollusion.InfluenceBudgetExamples
+import LeanInterp.SwarmCollusion.MeanField
+import LeanInterp.SwarmCollusion.MeanFieldTipping
+import LeanInterp.SwarmCollusion.MeanFieldExplanations
+import LeanInterp.SwarmCollusion.MeanFieldExamples
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -50,4 +54,7 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
   mean given cheating is the conversion rate. Few rounds move it far.
 * `InfluenceBudget`, `InfluenceBudgetExamples`: one influencer moves the hack rate by at most
   `√(K_I / 2)`, where `K_I` is the expected KL divergence of its own turns (target L12).
+* `MeanField`, `MeanFieldTipping`, `MeanFieldExplanations`, `MeanFieldExamples`: a mean-field
+  (logit) model of peer pressure. The exact uniqueness window, one-way tipping, hysteresis,
+  dilution of a fixed dose, and which of the draft's findings each model reproduces.
 -/
