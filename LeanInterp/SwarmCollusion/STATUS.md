@@ -496,6 +496,7 @@ cautious) is fixed. Condemnation is a restriction of readings, chosen per exampl
 `EvalAwareness` is an expected-payoff maximizer with ties broken toward cheating. The worker in
 the bridge is Bayesian, knows the message policy and acts on a posterior threshold. The draft
 does not claim that its workers are any of these.
+
 ## Network and attrition models
 
 Files: `BoardDynamics.lean`, `BoardOffset.lean`, `BoardDilution.lean`, `Attrition.lean`. These
