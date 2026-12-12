@@ -17,7 +17,7 @@ these hypotheses hold and the conclusions are not trivial.
   the explicit model `anchorThreePMF` with multiplier `ν = −4β/5 ≠ 0`.
 * `anchorThree_centered_constraint`: the centering hypothesis of `centered_meanSq_le` holds in
   that example with `ν = −4β/5`.
-* `fourScores`, `fourScores_meanSq_monotoneOn`, `fourScores_no_overshoot`: one axis with four
+* `anchorFour`, `anchorFour_meanSq_monotoneOn`, `anchorFour_no_overshoot`: one axis with four
   responses scoring `0, 1/5, 1/2, 1` under the uniform base. Responses score both above and
   below the default `17/40`, and we have no closed form for the multiplier. The existence theorem
   still gives the anchored model, and it neither overshoots nor lowers `E_β[∂_β²]`.
@@ -86,7 +86,7 @@ theorem anchorThree_centered_constraint (β : ℝ) :
 /-! ### Four responses on one axis, no closed form -/
 
 /-- **Four responses on one axis**, scoring `0`, `1/5`, `1/2` and `1`. -/
-noncomputable def fourScores : BehaviorCharacterization (Fin 4) 1 where
+noncomputable def anchorFour : BehaviorCharacterization (Fin 4) 1 where
   score y _ := ![0, 1 / 5, 1 / 2, 1] y
   score_mem y _ := by fin_cases y <;> norm_num
 
@@ -112,32 +112,32 @@ theorem uniformFour_ne_zero (y : Fin 4) : uniformFour y ≠ 0 := by
   rw [h, ENNReal.toReal_zero] at this
   norm_num at this
 
-/-- Under the uniform base the default of `fourScores` is `17/40`: responses lie on both sides. -/
-theorem uniformFour_default : defaultBehavior uniformFour fourScores 0 = 17 / 40 := by
+/-- Under the uniform base the default of `anchorFour` is `17/40`: responses lie on both sides. -/
+theorem uniformFour_default : defaultBehavior uniformFour anchorFour 0 = 17 / 40 := by
   rw [defaultBehavior_eq_sum]
-  simp only [Fin.sum_univ_four, uniformFour_toReal, fourScores]
+  simp only [Fin.sum_univ_four, uniformFour_toReal, anchorFour]
   norm_num
 
-/-- **Sanity: one axis, four responses.** The model `anchoredXeno` on `fourScores` with the
+/-- **Sanity: one axis, four responses.** The model `anchoredXeno` on `anchorFour` with the
 uniform base is anchored xeno-reproduction at every `β > 0`. Its mean square deviance is
 nondecreasing in `β`. -/
-theorem fourScores_meanSq_monotoneOn :
-    (∀ β, 0 < β → IsAnchoredXeno uniformFour fourScores β (anchoredXeno uniformFour fourScores β)) ∧
-    MonotoneOn (fun β => meanSqDeviance (anchoredXeno uniformFour fourScores β) fourScores)
+theorem anchorFour_meanSq_monotoneOn :
+    (∀ β, 0 < β → IsAnchoredXeno uniformFour anchorFour β (anchoredXeno uniformFour anchorFour β)) ∧
+    MonotoneOn (fun β => meanSqDeviance (anchoredXeno uniformFour anchorFour β) anchorFour)
       (Set.Ioi 0) :=
-  ⟨fun _ hβ => anchoredXeno_isAnchoredXeno _ uniformFour_ne_zero fourScores hβ,
-    anchoredXeno_meanSq_monotoneOn _ uniformFour_ne_zero fourScores⟩
+  ⟨fun _ hβ => anchoredXeno_isAnchoredXeno _ uniformFour_ne_zero anchorFour hβ,
+    anchoredXeno_meanSq_monotoneOn _ uniformFour_ne_zero anchorFour⟩
 
-/-- **Sanity: no overshoot on four responses.** The anchored model on `fourScores` with the
+/-- **Sanity: no overshoot on four responses.** The anchored model on `anchorFour` with the
 uniform base keeps the default, and its expected deviance is nondecreasing and never below the
 base value. -/
-theorem fourScores_no_overshoot :
+theorem anchorFour_no_overshoot :
     (∀ β, 0 < β →
-      disruptionScore uniformFour (anchoredXeno uniformFour fourScores β) fourScores = 0) ∧
-    (∀ β, 0 < β → expectedDeviance uniformFour fourScores ≤
-      expectedDeviance (anchoredXeno uniformFour fourScores β) fourScores) ∧
-    MonotoneOn (fun β => expectedDeviance (anchoredXeno uniformFour fourScores β) fourScores)
+      disruptionScore uniformFour (anchoredXeno uniformFour anchorFour β) anchorFour = 0) ∧
+    (∀ β, 0 < β → expectedDeviance uniformFour anchorFour ≤
+      expectedDeviance (anchoredXeno uniformFour anchorFour β) anchorFour) ∧
+    MonotoneOn (fun β => expectedDeviance (anchoredXeno uniformFour anchorFour β) anchorFour)
       (Set.Ioi 0) :=
-  anchoredXeno_no_overshoot _ uniformFour_ne_zero fourScores
+  anchoredXeno_no_overshoot _ uniformFour_ne_zero anchorFour
 
 end LeanInterp.Bridges
