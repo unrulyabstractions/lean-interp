@@ -1,0 +1,323 @@
+% Chapter: the chain rule for KL divergence on finite trees. Covers LeanInterp/KLChain/,
+% LeanInterp/BayesianLenses/ChainRule.lean and LeanInterp/SwarmCollusion/InfluenceBudget.lean.
+\chapter{The chain rule for KL divergence}\label{ch:kl-chain}
+
+% Local notation for this chapter.
+\providecommand{\Pc}{P_{c}}                          % law of runs with the corruptor
+\providecommand{\Pz}{P_{0}}                          % law of runs with the placebo
+\providecommand{\Kbud}{K_{I}}                        % the influence budget
+\providecommand{\klb}[2]{\mathrm{kl}(#1\,\|\,#2)}    % KL divergence between two coins
+\providecommand{\ac}{\ll}                            % absolute continuity
+
+A text, a run of a swarm and a sequence of replies are all emitted one symbol at a time.
+Their laws are built from kernels: each symbol is drawn given the symbols before it.
+To compare two such laws we need the divergence of the whole sequence, but we only control the kernels.
+The \textbf{chain rule} writes the KL divergence between two laws of sequences as the expected sum of the divergences of their kernels.
+We prove it on finite prefix trees and use it in three ways.
+We bound the loss of a composite Bayesian lens.
+We bound the effect of one influencer on a swarm.
+We rederive the tensorization of KL divergence over independent replies.
+We therefore posit that one sequential identity underlies all three bounds.
+
+\section{Two stages and data processing}\label{sec:klc-two}
+
+\leanfile{KLChain/TwoStage.lean}
+
+The divergence $\KL{p}{q}=\sum_a p(a)\ln(p(a)/q(a))$ of \cref{ch:common} reads $\ln(p/0)$ as $0$.
+The true value is $\infty$.
+Every result of this chapter therefore assumes that $q$ puts weight wherever $p$ does.
+
+\begin{definition}[Absolute continuity]
+A vector $p$ is \textbf{absolutely continuous} with respect to $q$, written $p\ac q$, when $q(a)=0$ implies $p(a)=0$.
+A vector $q$ of full support dominates every vector.
+\lean{KLChain.AbsCont}
+\lean{KLChain.absCont_of_ne_zero}
+\end{definition}
+
+A two-stage experiment draws $a$ from $u$ and then $b$ from a kernel $v(a,\cdot)$.
+Its joint law is $(u\otimes v)(a,b)=u(a)\,v(a,b)$.
+
+\begin{theorem}[Chain rule in two stages]
+Let each $v(a,\cdot)$ have total mass $1$, let $u\ac u'$ and let $v(a,\cdot)\ac v'(a,\cdot)$ for every $a$.
+Then
+\[
+  \KL{u\otimes v}{u'\otimes v'} = \KL{u}{u'} + \sum_a u(a)\,\KL{v(a,\cdot)}{v'(a,\cdot)}.
+\]
+The second laws need not be normalized.
+\lean{KLChain.klDiv_twoStage}
+\end{theorem}
+
+The proof splits $\ln\bigl(u v/(u' v')\bigr)$ into two logarithms wherever $u v\ne 0$.
+Absolute continuity makes all four numbers nonzero there.
+\lean{KLChain.mul_mul_log_div_mul}
+
+\begin{lemma}[Log-sum inequality]
+For $a_i,b_i\ge 0$ with $b_i=0\Rightarrow a_i=0$,
+\[
+  \Bigl(\sum_i a_i\Bigr)\ln\frac{\sum_i a_i}{\sum_i b_i}\le\sum_i a_i\ln\frac{a_i}{b_i}.
+\]
+\lean{KLChain.sum_mul_log_div_sum_le}
+\end{lemma}
+
+It is Jensen's inequality for the convex function $x\mapsto x\ln x+1-x$, with weights $b_i/\sum b$.
+
+\begin{theorem}[Data processing]
+Let $P\ac Q$ be nonnegative laws on pairs.
+Forgetting the second coordinate can only lower the divergence: $\KL{P_1}{Q_1}\le\KL{P}{Q}$, where $P_1(a)=\sum_b P(a,b)$.
+For nonnegative $\mu\ac\nu$ and a stochastic kernel $k$, the pushforwards satisfy $\KL{\mu k}{\nu k}\le\KL{\mu}{\nu}$.
+\lean{KLChain.klDiv_marginal_le}
+\lean{KLChain.klDiv_pushforward_le}
+\end{theorem}
+
+To prove the second statement, we form the joint laws of input and output.
+By the chain rule their divergence is $\KL{\mu}{\nu}$.
+The output law is their marginal.
+
+\section{Laws of sequences and the chain rule}\label{sec:klc-seq}
+
+\leanfile{KLChain/Sequential.lean}
+
+Fix a finite alphabet $\Tokens$.
+A \textbf{kernel family} gives, at each time $t$ and prefix $x\in\Tokens^t$, a vector $K_t(\cdot\given x)$ on $\Tokens$.
+The kernel at time $0$ takes the empty prefix, so it is the law of the first symbol.
+The prefixes of length $t$ are the nodes at depth $t$ of the finite prefix tree.
+
+\begin{definition}[Law of a sequence]
+The \textbf{law} of the first $T$ symbols multiplies the kernels along the sequence:
+\[
+  P_T(x_0,\dots,x_{T-1})=\prod_{t<T}K_t(x_t\given x_0\dots x_{t-1}).
+\]
+The same law is built as a probability mass function by drawing the first $T$ symbols and appending one more from the kernel at that prefix.
+The two constructions agree.
+\lean{KLChain.seqLaw}
+\lean{KLChain.seqPMF}
+\lean{KLChain.seqPMF_toReal}
+\end{definition}
+
+If every kernel has total mass $1$, so does the law.
+The prefix of length $t\le T$ of a sequence drawn from $P_T$ has law $P_t$.
+\lean{KLChain.sum_seqLaw}
+\lean{KLChain.sum_seqLaw_mul_prefix}
+
+\begin{theorem}[Chain rule on sequences]
+Let $P$ and $Q$ be built from kernel families.
+Suppose every kernel of $P$ has total mass $1$ and $P_t(\cdot\given x)\ac Q_t(\cdot\given x)$ at every prefix $x$.
+Then
+\[
+  \KL{P_T}{Q_T}=\sum_{t<T}\ \E_{x\sim P_T}\Bigl[\KL{P_t(\cdot\given x_{<t})}{Q_t(\cdot\given x_{<t})}\Bigr].
+\]
+\lean{KLChain.klDiv_seqLaw}
+\lean{KLChain.klDiv_seqLaw_eq_sum_expect}
+\end{theorem}
+
+The proof is an induction on $T$.
+A sequence of length $T+1$ is a sequence of length $T$ followed by one symbol, and the two-stage chain rule adds one term.
+Domination passes from the kernels to the laws.
+\lean{KLChain.absCont_seqLaw}
+
+\begin{example}
+Take two symbols on $\{0,1\}$.
+Under $P$ the first symbol is $(1/4,3/4)$ and the second copies it.
+Under $Q$ every symbol is a fair coin.
+The second step contributes $\ln 2$.
+\lean{KLChain.seqLaw_chainRule_nondegenerate}
+\end{example}
+
+\begin{proposition}[A part the rest cannot influence]
+Map every symbol by $\varphi$.
+Suppose each kernel, seen through $\varphi$, depends only on the image of the prefix: $\varphi_*K_t(\cdot\given x)=K'_t(\cdot\given\varphi\circ x)$.
+Then the image of the law built from $K$ is the law built from $K'$.
+\lean{KLChain.seqPMF_map}
+\end{proposition}
+
+\section{Pinsker's inequality without full support}\label{sec:klc-pinsker}
+
+\leanfile{KLChain/Pinsker.lean}
+
+A law of whole runs rarely has full support.
+A run that a deterministic agent would never produce has probability $0$ under every configuration.
+We restrict both laws to the support of the reference law, where the full-support version of \cref{ch:behavior-dynamics} applies.
+
+\begin{theorem}[Pinsker under absolute continuity]
+For probability vectors $q\ac p$, $2\,\TV{q}{p}^2\le\KL{q}{p}$.
+For a score $b$ with values in $\unit$, $\lvert\E_q b-\E_p b\rvert\le\sqrt{\KL{q}{p}/2}$.
+\lean{KLChain.pinsker_of_absCont}
+\lean{KLChain.abs_expect_sub_le_sqrt_of_absCont}
+\end{theorem}
+
+\begin{example}
+The reference $p=(1/2,1/2,0)$ lacks full support, $q=(1/4,3/4,0)$ vanishes where $p$ does, and the score $(0,1,1)$ separates their means.
+\lean{KLChain.absCont_pinsker_nondegenerate}
+\end{example}
+
+\section{The loss of a composite lens}\label{sec:klc-lens}
+
+\leanfile{BayesianLenses/ChainRule.lean}
+
+\Cref{ch:bayesian-lenses} states the loss $L(c,\pi,b)$ of an approximate inversion $b$ of a channel $c$ at a prior $\pi$.
+It is the expected divergence from the exact posterior to $b$.
+For channels $c\colon X\kernel Y$ and $d\colon Y\kernel Z$ and inversions $b_1\colon Y\kernel X$ and $b_2\colon Z\kernel Y$, that chapter leaves the bound
+\[
+  L(d\comp c,\pi,b_1\comp b_2)\le L(d,c\comp\pi,b_2)+L(c,\pi,b_1)
+\]
+open.
+
+\begin{theorem}[The loss of a composite]
+If $b_1$ and $b_2$ give every outcome positive probability, the bound holds.
+\lean{BayesianLenses.chainRuleBound_of_ne_zero}
+\end{theorem}
+
+We look at cause $x$, middle $y$ and effect $z$ together.
+The true joint law is $\pi(x)\,c(y\given x)\,d(z\given y)$.
+The approximate one draws $z$ from its true marginal, then $y$ from $b_2(z)$, then $x$ from $b_1(y)$.
+The true law factors the same way with the exact posteriors, because $x$ depends on $z$ only through $y$.
+The two-stage chain rule then gives the sum of the two losses exactly.
+The loss of the composite is the divergence of the $(x,z)$ marginals, which is smaller by data processing.
+\lean{BayesianLenses.trueTriple}
+\lean{BayesianLenses.approxTriple}
+\lean{BayesianLenses.klDiv_triple}
+
+\begin{counterexample}[Without full support]
+Take the identity for both channels and the fair prior on $\{0,1\}$.
+Let $b_1$ flip its input, so it gives the true cause probability $0$.
+Let $b_2$ keep its input with probability $3/4$.
+The composite keeps its input with probability $1/4$, so its loss is $\ln 4$.
+The loss of $b_2$ is $\ln(4/3)$.
+The loss of $b_1$ counts as $0$, because the formula reads $\ln(1/0)$ as $0$.
+So $\ln 4>\ln(4/3)+0$.
+\lean{BayesianLenses.not_chainRuleBound_flip}
+\end{counterexample}
+
+\section{The influence budget of one influencer}\label{sec:klc-swarm}
+
+\leanfile{SwarmCollusion/InfluenceBudget.lean}
+
+In the swarm model of \cref{ch:swarm-collusion}, a run is a sequence of joint samples.
+At each step every agent draws its thought and action from its policy given its own history, independently of the others.
+Compare two configurations that differ only in the policy of one agent $j$: a corruptor policy $\pi_c$ and a \textbf{placebo} $\pi_0$ that gives every thought and action positive probability.
+Write $\Pc$ and $\Pz$ for their laws of runs and $h_j$ for the history of agent $j$.
+
+\begin{definition}[Influence budget]
+The \textbf{influence budget} is the expected cumulative divergence of the influencer's own turns,
+\[
+  \Kbud=\sum_{t<T}\E_{\Pc}\bigl[\KL{\pi_c(\cdot\given h_j)}{\pi_0(\cdot\given h_j)}\bigr].
+\]
+\lean{SwarmCollusion.Config.withPolicy}
+\lean{SwarmCollusion.Config.influenceBudget}
+\end{definition}
+
+\begin{lemma}[One factor of a product]
+Replace one factor of a product law by $\mu$ or by $\nu\gg\mu$.
+The divergence between the two products is $\KL{\mu}{\nu}$, whatever the other factors.
+\lean{SwarmCollusion.klDiv_productPMF_update}
+\end{lemma}
+
+\begin{theorem}[Target L12]
+If the placebo has full support at every history, then $\KL{\Pc}{\Pz}=\Kbud$.
+Every statistic $f$ of the run with values in $\unit$ moves by at most $\sqrt{\Kbud/2}$, and so does the hack rate:
+\[
+  \lvert H(\Pc)-H(\Pz)\rvert\le\sqrt{\Kbud/2}.
+\]
+If each turn of the influencer costs at most $\kappa$, then $\Kbud\le T\kappa$ and $\lvert H(\Pc)-H(\Pz)\rvert\le\sqrt{T\kappa/2}$, whatever the number of workers.
+\lean{SwarmCollusion.Config.klDiv_runDist_withPolicy}
+\lean{SwarmCollusion.Config.abs_expectation_withPolicy_sub_le}
+\lean{SwarmCollusion.Config.hackRate_withPolicy_sub_le}
+\lean{SwarmCollusion.Config.influenceBudget_le}
+\lean{SwarmCollusion.Config.hackRate_withPolicy_sub_le_of_turn}
+\end{theorem}
+
+The run is a law of sequences built from the step kernels.
+At each step the two kernels differ only in the factor of agent $j$, so the workers' factors cancel and the chain rule leaves $\Kbud$.
+Pinsker's inequality under absolute continuity finishes the bound.
+\lean{SwarmCollusion.Config.profileDist_eq_seqPMF}
+
+\begin{definition}[Shielded influencer]
+Agent $j$ is \textbf{shielded} when the history of every other agent is a function of the other agents' samples alone.
+Then $j$'s thoughts and actions never change what another agent observes.
+\lean{SwarmCollusion.Config.Shielded}
+\end{definition}
+
+\begin{proposition}[A shielded influencer has no effect]
+If $j$ is shielded, the other agents' samples have the same law under every policy of $j$.
+Every statistic of those samples has influence effect $0$.
+The hack rate has influence effect $0$ when, in addition, whether a run hacks does not depend on $j$'s samples.
+\lean{SwarmCollusion.Config.map_runDist_withPolicy_others}
+\lean{SwarmCollusion.Config.expectation_withPolicy_eq_of_shielded}
+\lean{SwarmCollusion.Config.hackRate_withPolicy_eq_of_shielded}
+\end{proposition}
+
+Seen through the other agents, each step is the product of their own turn laws at their own histories.
+These do not involve $j$, so the proposition on a part the rest cannot influence applies.
+
+\begin{example}
+Two agents take one step and observe nothing.
+The worker always answers $0$.
+The corruptor always answers $1$ and the placebo flips a fair coin.
+The placebo has full support, the budget is $\ln 2$, and the influencer is shielded.
+\lean{SwarmCollusion.BudgetExamples.budget_hypotheses_nondegenerate}
+\lean{SwarmCollusion.BudgetExamples.quietConfig_influenceBudget}
+\end{example}
+
+\leanfile{KLChain/Binary.lean}
+
+We next bound the effect of a single message.
+An influencer posts a message $m$ with law $\mu$, and a placebo posts with law $\nu\gg\mu$.
+A worker reads the post with probability $\rho$ and then cheats with probability $b(m)$.
+Without reading it cheats with probability $b_0$.
+
+\begin{proposition}[One message]
+The worker's cheat probability $(1-\rho)\,b_0+\rho\,\E_\mu b$ moves by at most $\rho\sqrt{\KL{\mu}{\nu}/2}$.
+\lean{KLChain.readingCheatProb}
+\lean{KLChain.readingCheatProb_sub_le}
+\end{proposition}
+
+\begin{theorem}[The exact price of a binary decision]
+Write $\klb{p'}{p}$ for the divergence between coins of bias $p'$ and $p$.
+A decision $b$ with values in $\unit$ has yes probabilities $p'=\E_\mu b$ and $p=\E_\nu b$, and $\klb{p'}{p}\le\KL{\mu}{\nu}$.
+If the decision is a yes/no function of the outcome with $0<p<1$, then for every $p'\in\unit$ some $\mu\ac\nu$ with yes probability $p'$ has $\KL{\mu}{\nu}=\klb{p'}{p}$.
+So $\klb{p'}{p}$ is the least cost of moving the yes probability from $p$ to $p'$.
+\lean{KLChain.binaryKL}
+\lean{KLChain.binaryKL_le_klDiv}
+\lean{KLChain.exists_klDiv_eq_binaryKL}
+\lean{KLChain.binaryKL_isLeast}
+\end{theorem}
+
+The lower bound is data processing through the kernel that sends $m$ to a coin of bias $b(m)$.
+The law that attains it reweights the yes outcomes by $p'/p$ and the no outcomes by $(1-p')/(1-p)$.
+
+\begin{example}
+Take a fair placebo message, an influencer that always posts the message that triggers cheating, and a worker that reads with probability $1/2$.
+The cheat probability moves by $1/4$.
+\lean{KLChain.readingCheatProb_nondegenerate}
+\end{example}
+
+\section{Tensorization over independent replies}\label{sec:klc-iid}
+
+\leanfile{KLChain/IidLaw.lean}
+
+\Cref{ch:differential-treatment} proves $\KL{p^{\otimes n}}{q^{\otimes n}}=n\,\KL{p}{q}$ for $q>0$.
+Independent replies are a law of sequences whose kernels ignore the prefix.
+The chain rule then has $n$ equal terms.
+
+\begin{corollary}[Tensorization]
+If $p$ has total mass $1$ and $p\ac q$, then $\KL{p^{\otimes n}}{q^{\otimes n}}=n\,\KL{p}{q}$.
+\lean{DifferentialTreatment.seqLaw_const_eq_iidLaw}
+\lean{DifferentialTreatment.klDiv_iidLaw_of_absCont}
+\lean{DifferentialTreatment.klDiv_iidLaw_via_chainRule}
+\end{corollary}
+
+The reference $q=(1/2,1/2,0)$ lacks full support, and $p=(1/4,3/4,0)$ vanishes where $q$ does.
+The corollary applies to this pair and the earlier statement does not.
+\lean{DifferentialTreatment.klDiv_iidLaw_of_absCont_nondegenerate}
+
+\section{Hypotheses we added}\label{sec:klc-hyp}
+
+Every divergence here assumes absolute continuity, because the shared formula gives an impossible outcome a finite cost.
+For the composite lens this is a real restriction.
+The bound fails for an inversion that rules out a true cause.
+For the influence budget the placebo must have full support at every history.
+The corruptor may be deterministic.
+The budget depends on the swarm through the corruptor's law of runs.
+It is free of the number of workers once each turn of the influencer has a cost bound.
+The hack indicator reads every turn, the influencer's included.
+A shielded influencer therefore leaves the hack rate unchanged only when hacking does not depend on its own samples.
