@@ -21,17 +21,19 @@ either `Y = B`, or `v_H ≤ κ (B − Y)` (`twoType_extendsToPerfectBayes_iff`).
   `AttritionPerfectBayesRules.lean` form a perfect Bayesian equilibrium. On the path the beliefs
   follow Bayes' rule. Every belief we choose freely comes after a move of weight zero.
 
-The corrected equilibrium for the instance above takes `Y = B = 3`. It keeps the two-move war with
-probability `1/4` (`privateWar_perfectBayes_sanity`). A deterrent short of the budget also works
-when `v_H ≤ κ (B − Y)` (`privateWar_perfectBayes_slack_sanity`, with `Y = 3` and `B = 6`).
+The same game, with `B = 4`, is repaired by raising the deterrent to `Y = B = 4`. The repaired
+plans keep the two-move war with probability `1/4` (`privateWar_perfectBayes_repair`). Keeping
+`Y = 3` and lowering the budget to `B = 3` also gives a perfect Bayesian equilibrium, in a
+different game (`privateWar_perfectBayes_sanity`). A deterrent short of the budget works when
+`v_H ≤ κ (B − Y)` (`privateWar_perfectBayes_slack_sanity`, with `Y = 3` and `B = 6`).
 
 ## Main declarations
 
 * `pbeMoverBelief_update`, `pbeHolderBelief_update`, `pbe_mover_rational`, `pbe_holder_rational`.
 * `twoType_isPerfectBayes`, `twoType_extendsToPerfectBayes`, `twoType_not_extendsToPerfectBayes`,
   `twoType_extendsToPerfectBayes_iff`.
-* `privateWar_sanity_not_perfectBayes`, `privateWar_perfectBayes_sanity`,
-  `privateWar_perfectBayes_slack_sanity`.
+* `privateWar_sanity_not_perfectBayes`, `privateWar_perfectBayes_repair`,
+  `privateWar_perfectBayes_sanity`, `privateWar_perfectBayes_slack_sanity`.
 -/
 
 namespace LeanInterp.SwarmCollusion
@@ -267,9 +269,26 @@ theorem privateWar_sanity_not_perfectBayes :
       (holderPlans 3) :=
   twoType_not_extendsToPerfectBayes (by norm_num) (by norm_num) (by norm_num)
 
-/-- **The corrected instance.** With the deterrent at the budget, `Y = B = 3`, the same values
-give a perfect Bayesian equilibrium. The war still lasts two moves with probability `1/4`, and
-no player exhausts its budget. -/
+/-- **The repaired instance.** The game of `privateWar_sanity` keeps its budget `B = 4`. Raising
+the deterrent to the budget, `Y = B = 4`, gives a perfect Bayesian equilibrium. The war still
+lasts two moves with probability `1/4`, and no player exhausts its budget. -/
+theorem privateWar_perfectBayes_repair :
+    ExtendsToPerfectBayes 1 4 (twoValues (1 / 2) (5 / 2)) (twoProbs (1 / 2)) moverPlans
+        (holderPlans 4) ∧
+      ∑ i, ∑ j, twoProbs (1 / 2) i * twoProbs (1 / 2) j *
+        (if 1 < (warMoves (moverPlans i) (holderPlans 4 j)).1 +
+          (warMoves (moverPlans i) (holderPlans 4 j)).2 then 1 else 0) = 1 / 4 ∧
+      ∀ i j, (warMoves (moverPlans i) (holderPlans 4 j)).1 < 4 ∧
+        (warMoves (moverPlans i) (holderPlans 4 j)).2 < 4 := by
+  refine ⟨twoType_extendsToPerfectBayes (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) le_rfl (fun h => absurd h (lt_irrefl 4)), ?_,
+    twoType_budgets_slack (by norm_num) (by norm_num)⟩
+  rw [twoType_long_war _ (by norm_num)]
+  norm_num
+
+/-- **A smaller budget.** This game lowers the budget of `privateWar_sanity` to `B = 3` and keeps
+`Y = 3`. With the deterrent at the budget, the same values give a perfect Bayesian equilibrium.
+The war still lasts two moves with probability `1/4`, and no player exhausts its budget. -/
 theorem privateWar_perfectBayes_sanity :
     ExtendsToPerfectBayes 1 3 (twoValues (1 / 2) (5 / 2)) (twoProbs (1 / 2)) moverPlans
         (holderPlans 3) ∧

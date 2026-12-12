@@ -574,9 +574,10 @@ concession before budgets run out. Long wars that end by concession fit neither 
 backward induction predicts no war, and fighting to exhaustion predicts that budgets run out. One
 explanation is that workers do not know each other's resolve. The discrete war with private values
 in "Follow-ups from the data" (`AttritionPrivate.lean`, `AttritionPrivateBound.lean`) does not
-support it: its equilibrium wars last at most two moves. Deciding at every turn does not change
-this (`perfectBayes_war_le_two`). We therefore posit that long wars need workers that do not play
-an equilibrium, or values and costs that change as the war goes on.
+support it: its equilibrium wars last at most two moves. Perfect Bayesian equilibria in pure
+stopping rules, with a decision at every turn, obey the same bound (`perfectBayes_war_le_two`).
+Mixed rules chosen at every turn are not formalized. We therefore posit that long wars need
+workers that do not play an equilibrium, or values and costs that change as the war goes on.
 
 **Hypotheses added for N1 to N3 and A1, A2.**
 
@@ -634,7 +635,7 @@ statements about models, not about the data.
 | F5. Every perfect Bayesian equilibrium is a Bayes–Nash equilibrium of the plan game, with each type's plan its stopping node from the start; so every perfect Bayesian war between types of positive weight takes at most two moves | Proved (`κ > 0` for the bound) | `IsPerfectBayes.prob_nonneg`, `IsPerfectBayes.holderExpectedPayoff_split`, `IsPerfectBayes.holder_plan_optimal`, `IsPerfectBayes.isBayesNash`, `ExtendsToPerfectBayes.isBayesNash`, `perfectBayes_war_le_two` |
 | F5. A deterrent must be credible: in a perfect Bayesian equilibrium, a holder type of value `w` that concedes at its node `k < B` has `w ≤ κ (B − k)`. A type of value at most `κ` loses nothing by conceding, whatever it believes | Proved (`κ ≥ 0`) | `IsPerfectBayes.holder_value_le_of_concede`, `moverExpectedPayoff_zero`, `holderExpectedPayoff_zero`, `moverExpectedPayoff_nonpos`, `holderExpectedPayoff_nonpos`, `mover_concede_optimal`, `holder_concede_optimal` |
 | F5. Under the hypotheses of `twoType_isBayesNash`, the two-type plans extend to a perfect Bayesian equilibrium iff `Y = B` or `v_H ≤ κ (B − Y)`. Off the path: the high mover fights to the budget where it can win and the remaining moves cost less than `v_H`; the high holder concedes at `Y` and later fights where that pays; free beliefs switch only after moves of weight zero | Proved | `lowBelief`, `highBelief`, `isBelief_lowBelief`, `isBelief_highBelief`, `isBelief_twoProbs`, `moverExpectedPayoff_lowBelief`, `moverExpectedPayoff_highBelief`, `holderExpectedPayoff_lowBelief`, `holderExpectedPayoff_highBelief`, `bayesUpdate_lowBelief`, `bayesUpdate_highBelief`, `moveMass_lowBelief`, `moveMass_highBelief`, `bayesUpdate_twoProbs_high`, `concedeStop`, `isStopRule_concedeStop`, `HighMoverFights`, `highMoverStop`, `HighHolderFights`, `highHolderStop`, `highMoverStop_zero`, `highMoverStop_fight`, `highMoverStop_concede`, `highMoverStop_of_lt`, `highMoverStop_one`, `HighMoverFights.succ`, `highHolderStop_of_le`, `highHolderStop_fight`, `highHolderStop_concede`, `HighHolderFights.succ`, `isStopRule_highMoverStop`, `isStopRule_highHolderStop`, `pbeMoverStops`, `pbeHolderStops`, `pbeMoverBelief`, `pbeHolderBelief`, `moverPlanPayoff_right_zero`, `holderPlanPayoff_left_one`, `holderPlanPayoff_budget`, `highMover_mid_optimal`, `highMover_late_optimal`, `highHolder_late_optimal`, `pbeMoverBelief_update`, `pbeHolderBelief_update`, `pbe_mover_rational`, `pbe_holder_rational`, `twoType_isPerfectBayes`, `twoType_extendsToPerfectBayes`, `twoType_not_extendsToPerfectBayes`, `twoType_extendsToPerfectBayes_iff` |
-| F5. Sanity: the instance of `privateWar_sanity` (`Y = 3`, `B = 4`) is a Bayes–Nash equilibrium but not perfect; with `Y = B = 3` it is perfect and keeps the two-move war with probability `1/4`; `Y = 3`, `B = 6` is perfect too | Counterexample, examples | `privateWar_sanity_not_perfectBayes`, `privateWar_perfectBayes_sanity`, `privateWar_perfectBayes_slack_sanity` |
+| F5. Sanity: the instance of `privateWar_sanity` (`Y = 3`, `B = 4`) is a Bayes–Nash equilibrium but not perfect; in the same game `Y = B = 4` is perfect and keeps the two-move war with probability `1/4`; in other games, `Y = B = 3` (smaller budget) and `Y = 3`, `B = 6` (larger budget) are perfect too | Counterexample, examples | `privateWar_sanity_not_perfectBayes`, `privateWar_perfectBayes_repair`, `privateWar_perfectBayes_sanity`, `privateWar_perfectBayes_slack_sanity` |
 
 **F1. The R3 confound.** Below the peak `−β/2`, the told-to-cheat rate and the corruptor effect in
 points are both strictly increasing functions of the cell baseline. Over cells with distinct
@@ -673,12 +674,13 @@ high mover concedes with budget left. This is a Bayes–Nash equilibrium of the 
 decision at every turn it is a perfect Bayesian equilibrium iff the deterrent is credible: `Y = B`,
 or `v_H ≤ κ (B − Y)`. By its plan, a high holder that has made `Y < B` moves concedes. Fighting
 to the budget instead beats every mover and pays at least `v_H − κ (B − Y)`. So the instance of
-`privateWar_sanity` is no perfect Bayesian equilibrium, and `Y = B` repairs it. Two moves is the most any equilibrium gives
+`privateWar_sanity` is no perfect Bayesian equilibrium, and `Y = B = 4` repairs it
+(`privateWar_perfectBayes_repair`). Two moves is the most any equilibrium gives
 (`bayesNash_war_le_two`): the longest plan on each side must beat a type of the other side that
 has a reason to plan one move less. So wars of every length do not exist (`not_longWarsExist`).
 Every perfect Bayesian equilibrium is a Bayes–Nash equilibrium of the plan game, so the bound
-holds for it too (`perfectBayes_war_le_two`). Private values alone, in this discrete alternating model, cannot produce the long
-withdrawal wars of the runs.
+holds for it too (`perfectBayes_war_le_two`). Private values alone, in this discrete alternating
+model with pure stopping rules, cannot produce the long withdrawal wars of the runs.
 
 **Hypotheses added for F1 to F5.**
 

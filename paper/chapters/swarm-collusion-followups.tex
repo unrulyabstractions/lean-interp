@@ -306,7 +306,8 @@ The beliefs therefore depend only on the history.
 \end{theorem}
 
 For part 1, the mover's condition at the start is the Bayes-Nash condition.
-The holder's ex-ante payoff is a constant plus a positive multiple of its payoff at its first node.
+If some mover type of positive weight moves, the holder's ex-ante payoff is a constant plus a positive multiple of its payoff at its first node.
+If none moves, the holder's plan does not change its payoff.
 For part 2, every mover concedes by its node $B$.
 Fighting to the budget therefore wins at a cost of at most $\kappa(B-k)$.
 In part 3, the high holder concedes at its node $Y$ by its plan, so part 2 gives the condition.
@@ -322,9 +323,13 @@ We therefore contend that a deterrent works only when the holder would carry it 
 Take the instance of \cref{ce:sc-no-deterrent} with $Y=3$ and $B=4$.
 A high holder that has made three moves gains by fighting its last move.
 That Bayes-Nash equilibrium is therefore not perfect.
-With $Y=B=3$ the plans extend to a perfect Bayesian equilibrium, and the war still lasts two moves with probability $1/4$.
-With $Y=3$ and $B=6$ they extend as well, since $v_H\le\kappa(B-Y)$.
+In the same game, raising the deterrent to $Y=B=4$ gives a perfect Bayesian equilibrium.
+The war still lasts two moves with probability $1/4$.
+Keeping $Y=3$, two other budgets also give one.
+The budget $B=3$ puts the deterrent at the budget.
+The budget $B=6$ makes it credible, since $v_H\le\kappa(B-Y)$.
 \lean{SwarmCollusion.privateWar_sanity_not_perfectBayes}
+\lean{SwarmCollusion.privateWar_perfectBayes_repair}
 \lean{SwarmCollusion.privateWar_perfectBayes_sanity}
 \lean{SwarmCollusion.privateWar_perfectBayes_slack_sanity}
 \end{counterexample}
@@ -362,7 +367,9 @@ One might expect more value levels to give longer equilibrium wars.
 \lean{SwarmCollusion.not_longWarsExist}
 \end{counterexample}
 
-In this model private values alone give wars of at most two moves, even when players decide at every turn.
+In this model private values alone give wars of at most two moves.
+This holds in every Bayes-Nash equilibrium of the plan game and in every perfect Bayesian equilibrium in pure stopping rules.
+We have not formalized mixed rules chosen at every turn.
 We therefore posit that the draft's long withdrawal wars need workers that do not play an equilibrium, or values and costs that change as the war goes on.
 
 \begin{table}[h]
@@ -379,7 +386,9 @@ Presence & $\beta_c=\beta_a=2$: offset at $(m_c,m_a)=(1,1)$ and $(3,5)$ \\
 Curie-Weiss & $n=2$, $\theta=0$, $J=1$: $1/4<\Pr[K=2]=e/(3+e)<\sigma(1)^2$ \\
 Gibbs law & $n=2$, $g(k)=k-1/4$, $\eta=1$: stationary, all-cheat above all-honest \\
 Private values & $v_L=1/2$, $v_H=5/2$, $\pi_L=1/2$, $\kappa=1$, $Y=3$, $B=4$: two moves w.p.\ $1/4$ \\
-Perfect Bayesian & same values, $Y=3$, $B=4$: not perfect; $Y=B=3$: perfect, two moves w.p.\ $1/4$ \\
+Perfect Bayesian & same values, $Y=3$, $B=4$: not perfect \\
+Repaired deterrent & same values, $Y=B=4$: perfect, two moves w.p.\ $1/4$ \\
+Smaller budget & same values, $Y=B=3$: perfect, two moves w.p.\ $1/4$ \\
 Credible deterrent & same values, $Y=3$, $B=6$: perfect, since $v_H=5/2\le\kappa(B-Y)=3$ \\
 \bottomrule
 \end{tabular}
