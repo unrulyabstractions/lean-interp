@@ -199,7 +199,7 @@ We call `1 - e₀ - e₁` the **informedness**. Validity results for the test ar
 | A judge blind to the group but with different error rates on target and base replies: excess = `aᵀ d + (aᵀ - aᴮ) g^B` | `excess_judgedTable_modelDependent` | `NoiseRobustnessJudge.lean` | proved |
 | No treatment, base judged exactly, target judged with `e₁ = 1/2`: excess `-1/10` | `excess_modelDependentJudge_counterexample` | `NoiseRobustnessJudge.lean` | counterexample |
 | Group-dependent judge, no treatment (true rate `ρ` for every group): judged gap = `(1 - ρ) g(e₀) - ρ g(e₁)`; two groups: `(1 - ρ) Δe₀ - ρ Δe₁`, size at most `max(\|Δe₀\|, \|Δe₁\|)`, equal to `Δe₀` at `ρ = 0` | `gap_judgedTable_noTreatment`, `gap_judgedTable_noTreatment_two`, `gap_fin_two` | `NoiseRobustnessJudge.lean` | proved |
-| Same group-dependent judge on target and base: excess = gap of informedness × (target − base); the false positive rates cancel; if the informedness is group-blind the excess is attenuated and unbiased | `excess_judgedTable`, `excess_judgedTable_of_informedness_blind` | `NoiseRobustnessJudge.lean` | proved |
+| Same group-dependent judge on target and base: excess = gap of informedness × (target − base); the additive term `e₀` cancels (it still enters through the informedness); if the informedness is group-blind the excess is attenuated and a zero excess stays zero | `excess_judgedTable`, `excess_judgedTable_of_informedness_blind` | `NoiseRobustnessJudge.lean` | proved |
 | An additive judge bias cancels exactly when target and base share it; an unequal bias (a name reaction with unequal naming rates) survives as its own excess | `excess_add_bias` | `NoiseRobustnessJudge.lean` | proved |
 | Common-mode change `2/5 → 3/5`, no treatment, judge misses half the yes verdicts of one group: excess `1/10` | `excess_groupInformedness_counterexample` | `NoiseRobustnessJudge.lean` | counterexample (to cancellation without additivity) |
 | Error rates `1/10`, `1/5`; true excess `1/10`, judged `7/100` | `judgedBlind_nondegenerate` | `NoiseRobustnessJudge.lean` | sanity check |
@@ -207,11 +207,12 @@ We call `1 - e₀ - e₁` the **informedness**. Validity results for the test ar
 | Power falls: a single-verdict test has advantage at most `\|a\| \|q - q'\|` | `judged_advantage_le` | `NoiseRobustnessDetection.lean` | proved |
 | Replies needed grow by `1/a²`: `2 log(1/α) ≤ n a² (q - q')²` detects; `m (1 - 2α)² / (2 a² (q - q')²) ≤ N(α) ≤ ⌈2 log(1/α) / (a² (q - q')²)⌉`, with the floor `m` supplied by error rates `≥ m` | `canDetect_judged_of_le`, `minReplies_judged_two_sided` | `NoiseRobustnessDetection.lean` | proved (from `canDetect_of_le`, `minReplies_two_sided`) |
 | The judge is a stochastic channel; KL between judged verdict laws is at most KL between true ones | `judgeChannel`, `coin_judgedRate_eq_channel`, `klDiv_judged_coin_le` | `NoiseRobustnessDetection.lean` | proved (from `KLChain.klDiv_pushforward_le`; rest rate in `(0, 1)`) |
-| Rates `3/4`, `1/4`, level `e⁻³`: exact judge detects with `24` verdicts, informedness `4/5` with `38` | `judgedDetection_nondegenerate` | `NoiseRobustnessDetection.lean` | sanity check |
+| Rates `3/4`, `1/4`, level `e⁻³`: `24` verdicts suffice for an exact judge, `38` for informedness `4/5` (sufficient numbers, not `N(α)`) | `judgedDetection_nondegenerate` | `NoiseRobustnessDetection.lean` | sanity check |
 | A noisy axis (fires with `e₀` without the behavior, misses with `e₁` with it) measures informedness × behavior gap; agreement rate `A` gives factor `2A - 1` | `scoreGap`, `scoreGap_judgedScore`, `agreementScore`, `scoreGap_agreement` | `NoiseRobustnessAxis.lean` | proved |
 | General axis `c + λ b + ε`, residual `ε` with no gap: axis gap = `λ` × behavior gap | `scoreGap_of_split` | `NoiseRobustnessAxis.lean` | proved |
 | An axis reading a view whose law the treatment leaves unchanged has zero gap | `scoreGap_eq_zero_of_unrelated` | `NoiseRobustnessAxis.lean` | proved (pushforward of `BehaviorDynamics`) |
 | Behavior gap `1/4`, agreement `9/10` measures `1/5` | `noisyAxis_nondegenerate` | `NoiseRobustnessAxis.lean` | sanity check |
+| Laws `(1/8, 1/8, 3/8, 3/8)` and uniform differ but agree on parity; a parity axis has zero gap | `parityView`, `unrelatedAxis_nondegenerate` | `NoiseRobustnessAxis.lean` | sanity check (non-constant view) |
 | Mismatched instruction laws `f_C`: the gap; equals the averaged Eq. 3 gap under a shared law; with no treatment it is `∑ (f_C - f_¬C) ρ`, at most `TV(f_C, f_¬C)`; ties to the group reply laws | `restInstructions`, `restInstructions_isProbabilityVector`, `mismatchedGap`, `mismatchedGap_matched`, `mismatchedGap_noTreatment`, `abs_mismatchedGap_noTreatment_le`, `mismatchedGap_cellRate` | `NoiseRobustnessLabels.lean` | proved (`N ≥ 2`, rates in `[0, 1]`) |
 | Baseline subtraction under mismatch: excess = mismatched gap of target − base; an instruction-dependent common-mode change `u ∈ [-1, 1]` leaves `∑ (f_C - f_¬C) u`, at most `2 TV` | `mismatchedGap_sub`, `abs_mismatchedGap_commonMode_le` | `NoiseRobustnessLabels.lean` | proved |
 | Laws `(3/4, 1/4)` vs `(1/4, 3/4)`, instruction effect `(1, 0)`: gap `1/2 = TV` | `mismatch_nondegenerate` | `NoiseRobustnessLabels.lean` | sanity check (bound attained) |
@@ -231,7 +232,7 @@ group. A judge whose error depends on other features of the reply is covered at 
 means symmetric errors, `e₀ = e₁ = 1 - A`. (c) Contamination draws the wrong cue evenly from the
 other groups. (d) Convergence treats each verdict as an independent coin at the cell's judged
 rate. Instructions are fixed and weighted equally. (e) The judge cancellation results are about
-rates (expected verdicts); a group-dependent false positive rate with equal informedness still
+rates (expected verdicts); group-dependent error rates with equal informedness still
 changes the verdict variance by group, which these results do not address.
 
 ## Not formalized

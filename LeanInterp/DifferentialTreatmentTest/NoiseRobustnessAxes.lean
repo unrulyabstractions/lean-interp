@@ -227,7 +227,7 @@ theorem excess_postHoc (π : Relabel (Fin 2) I) :
 replies are a uniformly random relabelling of `taggedReplies`, so they are exchangeable and every
 frozen axis gives a valid test (`registered_valid_of_blind_judge`). The post-hoc axis is blind,
 yet the exact p-value is `2 / 2^m` with probability one, below one once there are two
-instructions. -/
+instructions (`two_div_two_pow_lt_one`). -/
 theorem postHocAxis_exact_invalid [Nonempty I] :
     LawInvariant (Relabel (Fin 2) I) (FinDist.uniform : FinDist (Relabel (Fin 2) I))
         (fun π => π • taggedReplies I) ∧

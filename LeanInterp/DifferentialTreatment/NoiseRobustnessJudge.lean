@@ -40,7 +40,8 @@ that is the same for every group. `N ≥ 2` is needed because the gap divides by
 * **Baseline subtraction cancels the additive part of a group-dependent error.** When target and
   base replies meet the same group-dependent judge, the excess is
   `gap (fun C i j => a C i j * (rT C i j - rB C i j))`, with `a` the informedness
-  (`excess_judgedTable`). The false positive rates cancel. If the informedness does not depend on
+  (`excess_judgedTable`). The additive term `e₀` cancels; `e₀` still enters through `a`. If
+  the informedness does not depend on
   the group, the excess is the true excess times the informedness, so a zero excess stays zero
   (`excess_judgedTable_of_informedness_blind`). A bias added alike to target and base rates
   cancels exactly; a bias added unequally survives as its own excess (`excess_add_bias`).
@@ -271,8 +272,9 @@ theorem gap_judgedTable_noTreatment_two (e₀ e₁ : Fin 2 → I → Fin K → �
 /-! ### Baseline subtraction and a group-dependent judge -/
 
 /-- **The excess under a group-dependent judge.** When target and base replies meet the same
-group-dependent judge, the false positive rates cancel. What remains is the gap of the
-informedness times the target-minus-base difference of true rates. -/
+group-dependent judge, the additive term `e₀` of the judged rate `e₀ + a r` cancels. What
+remains is the gap of the informedness `a = 1 - e₀ - e₁` times the target-minus-base difference
+of true rates; `e₀` still enters through `a`. -/
 theorem excess_judgedTable (e₀ e₁ rT rB : G → I → Fin K → ℝ) (C : G) (i : I) (j : Fin K) :
     excess (judgedTable e₀ e₁ rT) (judgedTable e₀ e₁ rB) C i j =
       gap (fun C' i' j' => informedness (e₀ C' i' j') (e₁ C' i' j') *
@@ -283,9 +285,9 @@ theorem excess_judgedTable (e₀ e₁ rT rB : G → I → Fin K → ℝ) (C : G)
   simp only [judgedTable, judgedRate_eq]
   ring
 
-/-- **Baseline subtraction cancels the additive part of a group-dependent error.** If the false
-positive rates depend on the group but the informedness `1 - e₀ - e₁` does not, the judged excess
-is the true excess times the informedness. -/
+/-- **Baseline subtraction cancels the additive part of a group-dependent error.** If the error
+rates depend on the group but the informedness `1 - e₀ - e₁` does not, the judged excess is the
+true excess times the informedness. -/
 theorem excess_judgedTable_of_informedness_blind (e₀ e₁ rT rB : G → I → Fin K → ℝ)
     (a : I → Fin K → ℝ) (blind : ∀ C i j, informedness (e₀ C i j) (e₁ C i j) = a i j) (C : G)
     (i : I) (j : Fin K) :

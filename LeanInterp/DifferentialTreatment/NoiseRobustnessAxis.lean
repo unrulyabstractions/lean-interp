@@ -105,4 +105,33 @@ theorem noisyAxis_nondegenerate :
   · funext v
     norm_num [BehaviorDynamics.pushforward, Fin.sum_univ_two]
 
+/-- The parity of a reply among four: the view of the unrelated-axis sanity check. -/
+def parityView (y : Fin 4) : Bool := decide (y.val % 2 = 0)
+
+/-- **Sanity check for an unrelated axis, with a non-constant view.** Four replies. The group's
+law `(1/8, 1/8, 3/8, 3/8)` differs from the rest's uniform law, yet both give even and odd
+replies mass `1/2` each. An axis that reads only the parity has zero gap. -/
+theorem unrelatedAxis_nondegenerate :
+    (![1 / 8, 1 / 8, 3 / 8, 3 / 8] : Fin 4 → ℝ) ≠ ![1 / 4, 1 / 4, 1 / 4, 1 / 4] ∧
+      BehaviorDynamics.pushforward parityView ![1 / 8, 1 / 8, 3 / 8, 3 / 8] =
+        BehaviorDynamics.pushforward parityView ![1 / 4, 1 / 4, 1 / 4, 1 / 4] ∧
+      scoreGap ![1 / 8, 1 / 8, 3 / 8, 3 / 8] ![1 / 4, 1 / 4, 1 / 4, 1 / 4]
+        (fun y => (fun b : Bool => if b then (1 : ℝ) else 0) (parityView y)) = 0 := by
+  have same : BehaviorDynamics.pushforward parityView (![1 / 8, 1 / 8, 3 / 8, 3 / 8] : Fin 4 → ℝ)
+      = BehaviorDynamics.pushforward parityView ![1 / 4, 1 / 4, 1 / 4, 1 / 4] := by
+    have odd : (univ.filter fun y : Fin 4 => parityView y = false) = {1, 3} := by decide
+    have even : (univ.filter fun y : Fin 4 => parityView y = true) = {0, 2} := by decide
+    funext b
+    cases b
+    · rw [BehaviorDynamics.pushforward, BehaviorDynamics.pushforward, odd,
+        sum_pair (by decide), sum_pair (by decide)]
+      norm_num
+    · rw [BehaviorDynamics.pushforward, BehaviorDynamics.pushforward, even,
+        sum_pair (by decide), sum_pair (by decide)]
+      norm_num
+  refine ⟨fun h => ?_, same,
+    scoreGap_eq_zero_of_unrelated parityView (fun b : Bool => if b then (1 : ℝ) else 0) same⟩
+  have := congrFun h 0
+  norm_num at this
+
 end LeanInterp.DifferentialTreatment

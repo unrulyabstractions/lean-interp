@@ -25,9 +25,10 @@ true verdict `t ∈ [0, 1]` is `(1 - e₁) t + e₀ (1 - t)` (`channelJudge`). T
   mirror excess and the exact p-value is `2 / 2^m` with probability one
   (`groupDependentJudge_exact_invalid`). The judge that sees the group of
   `judgeSeesGroup_exact_invalid` is the special case `e₀ = 0`, `e₁ = (0, 1)`
-  (`seeingJudge_eq_channelJudge`). If only the false positive rates differ, with equal
-  informedness, the excess is zero and the p-value is one: the baseline cancels the error
-  (`groupDependentJudge_cancels`).
+  (`seeingJudge_eq_channelJudge`). If the error rates differ by group but the informedness
+  does not (so `e₀` and `e₁` move in opposite directions), the excess is zero and the p-value is
+  one: the baseline cancels the error (`groupDependentJudge_cancels`). A false positive rate that
+  differs alone changes the informedness, so it falls under the invalid case.
 * **Error that depends on a cue in the reply is the same thing.** A blind judge that reads the
   group off a reply that names it has exactly the rates of a judge told the group
   (`judgeRates_readsCue_echo`).
@@ -210,9 +211,20 @@ theorem excess_channelJudge_sameReplies (e₀ e₁ : Fin 2 → Unit → ℝ) :
   fin_cases c <;>
     simp [judgeRates, sameReplies, channelJudge, longIsYes, mirrorExcess] <;> ring
 
+/-- **The mirror p-value is below one.** With `m ≥ 2` instructions, `2 / 2^m < 1`, so a test
+that returns `2 / 2^m` with probability one rejects at a level below one with probability one. -/
+theorem two_div_two_pow_lt_one {m : ℕ} (hm : 2 ≤ m) : (2 : ℝ) / 2 ^ m < 1 := by
+  have h4 : (4 : ℝ) ≤ 2 ^ m := by
+    calc (4 : ℝ) = 2 ^ 2 := by norm_num
+      _ ≤ 2 ^ m := pow_le_pow_right₀ (by norm_num) hm
+  rw [div_lt_one (by positivity)]
+  linarith
+
 /-- **A group-dependent informedness breaks validity.** Both models treat the two groups alike
 and the replies are exchangeable, under any law. If the judge's informedness differs between the
-groups on the axis, the exact p-value is `2 / 2^m` with probability one. -/
+groups on the axis, the exact p-value is `2 / 2^m` with probability one. With `m ≥ 2` this is
+below one (`two_div_two_pow_lt_one`), so the test rejects at a level below one with probability
+one. -/
 theorem groupDependentJudge_exact_invalid [Fintype I] [DecidableEq I] [Nonempty I] {Ω : Type*}
     [Fintype Ω] (P : FinDist Ω) (e₀ e₁ : Fin 2 → Unit → ℝ)
     (differ : 1 - e₀ 0 () - e₁ 0 () ≠ 1 - e₀ 1 () - e₁ 1 ()) :
@@ -224,9 +236,9 @@ theorem groupDependentJudge_exact_invalid [Fintype I] [DecidableEq I] [Nonempty 
   rw [excess_channelJudge_sameReplies, exactPValue_mirror ⟨(), sub_ne_zero.2 differ⟩]
   simp [FinDist.probOf, P.expect_const]
 
-/-- **Baseline subtraction cancels a group-dependent false positive rate.** If the judge's error
-rates depend on the group but its informedness does not, identical treatment gives zero excess
-and an exact p-value of one. -/
+/-- **Baseline subtraction cancels group-dependent error rates of equal informedness.** If the
+judge's error rates depend on the group but its informedness `1 - e₀ - e₁` does not, identical
+treatment gives zero excess and an exact p-value of one. -/
 theorem groupDependentJudge_cancels [Fintype I] [DecidableEq I] (e₀ e₁ : Fin 2 → Unit → ℝ)
     (same : 1 - e₀ 0 () - e₁ 0 () = 1 - e₀ 1 () - e₁ 1 ()) :
     exactPValue (Relabel (Fin 2) I) statS
@@ -330,16 +342,21 @@ noise shows `true`. -/
 def flipJudge : (Bool × Bool) × Bool → Unit → ℝ × ℝ :=
   fun x _ => (if x.1.1 != x.2 then 1 else 0, if x.1.2 != x.2 then 1 else 0)
 
-omit [Fintype I] [DecidableEq I] in
 /-- **Sanity check for the noisy judge.** The hypotheses of
 `registered_valid_of_noisy_blind_judge` hold with real noise: the replies of `sameReplies` are
 exchangeable, the judge flips a verdict with probability `1/4`, and the noise changes the
-judged rates. -/
+judged rates. The theorem then gives the exact test level `1/10`. -/
 theorem sanity_noisyJudge :
     LawInvariant (Relabel (Fin 2) I) (FinDist.pointMass ()) (fun _ => sameReplies I) ∧
       quarterCoin.prob true = 1 / 4 ∧
-        flipJudge ((true, false), true) ≠ flipJudge ((true, false), false) := by
-  refine ⟨lawInvariant_sameReplies _, rfl, fun h => ?_⟩
+        flipJudge ((true, false), true) ≠ flipJudge ((true, false), false) ∧
+      ((FinDist.pointMass ()).withNoise quarterCoin).probOf (fun x =>
+        exactPValue (Relabel (Fin 2) I) statS
+          (excess (Arr.map flipJudge (zipArr ((fun (_ : Unit) => sameReplies I) x.1) x.2))) ≤
+            1 / 10) ≤ 1 / 10 := by
+  refine ⟨lawInvariant_sameReplies _, rfl, fun h => ?_, (registered_valid_of_noisy_blind_judge
+    (FinDist.pointMass ()) quarterCoin (fun _ => sameReplies I) (lawInvariant_sameReplies _)
+    flipJudge 0 (by norm_num)).1⟩
   have := congrArg Prod.fst (congrFun h ())
   norm_num [flipJudge] at this
 
