@@ -140,5 +140,5 @@ and so the divergence grows at rate `m H(p₀)` per generation up to a bounded e
 on the model's own sample (`refit_isUniqueMinimizer`). Like the RL optimum, a refit never leaves
 the support of its model, so expected pass@k after any number of generations is at most the
 starting coverage (`retrain_passAtK_le_coverage`). Unlike the RL optimum, collapse loses coverage:
-the expected coverage of state `i` tends to `p₀(i)` (`tendsto_retrain_coverage`,
+for `m ≥ 2` the expected coverage of state `i` tends to `p₀(i)` (`tendsto_retrain_coverage`,
 `collapse_loses_coverage_rl_keeps`).

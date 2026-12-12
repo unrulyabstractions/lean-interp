@@ -201,9 +201,9 @@ Homogenization tilt, which is the RLHF Gibbs policy at KL weight `1/t`.
 
 | Bridge | Headline | File |
 |---|---|---|
-| One tilt | The RLHF Gibbs policy, the xeno-reproduction tilt, the simplex map of behavior dynamics and the natural policy gradient iterates are the same law. Lean's Gibbs policy at KL weight `0` is the base, not the unregularized limit. No softmax policy is a tilt of a base with a zero. The real-valued RLHF objective is maximized off the base support. | `RLvsSFTTilt.lean` |
+| One tilt | The RLHF Gibbs policy, the xeno-reproduction tilt, the simplex map of behavior dynamics and the natural policy gradient iterates are the same law at matching KL weights (natural policy gradient only from a base of full support). Lean's Gibbs policy at KL weight `0` is the base, not the unregularized limit. No softmax policy is a tilt of a base with a zero. The real-valued RLHF objective is maximized off the base support. | `RLvsSFTTilt.lean` |
 | Transport | Natural policy gradient iterates are RLHF optima at KL weight `1/(t η)`, and each step is KL-proximal to the previous policy. NPG and xenoreproduction drift at most linearly in KL. Xenoreproduction keeps the starting coverage. NPG on the stray reward can lower the homogenization deviance. | `RLvsSFTTiltTransport.lean` |
-| Model collapse | A collapse generation is exact SFT on its own sample. In expectation, collapse obeys RL's bound of pass@k by the starting coverage, and so does sampled xenoreproduction. Collapse loses coverage that RL keeps. | `RLvsSFTModelCollapse.lean` |
+| Model collapse | A collapse generation is exact SFT on its own sample. In expectation, collapse obeys RL's bound of pass@k by the starting coverage, and so does sampled xenoreproduction. For at least two draws per generation, collapse loses coverage that RL keeps. | `RLvsSFTModelCollapse.lean` |
 
 ### Bayesian lenses
 

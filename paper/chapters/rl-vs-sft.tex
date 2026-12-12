@@ -511,6 +511,7 @@ The tilt at strength $t$ is defined as the Gibbs policy at KL weight $1/t$.
 
 \begin{theorem}[One tilt]\label{thm:rvs-one-tilt}
 Let $P$ be a probability vector.
+We read $1/0$ as $0$.
 For every real $t$, the tilt of $P$ at strength $t$ is the Gibbs policy of $P$ at KL weight $1/t$.
 Then $n$ rounds of the simplex map at strength $t$ give the Gibbs policy at KL weight $1/(nt)$.
 After $t$ natural policy gradient steps of size $\eta$, the policy is the Gibbs policy of $\pizero$ at KL weight $1/(t\eta)$.
@@ -555,14 +556,19 @@ Let the reward lie in $[\mathit{lo},\mathit{hi}]$.
 Then $\KL{\pi_t}{\pizero}\le t\eta(\mathit{hi}-\mathit{lo})$.
 The mean of every behavior with values in $\unit$ moves by at most $\sqrt{t\eta(\mathit{hi}-\mathit{lo})/2}$.
 With the reward $\ind{y\in C}$, pass@k never falls along training.
-For $\eta<0$, $\pi_t$ is the Gibbs policy of $-r$ at KL weight $1/(t|\eta|)$.
 \lean{Bridges.RLvsSFTTilt.npg_isUniqueMaximizer}
 \lean{Bridges.RLvsSFTTilt.npg_step_isUniqueMaximizer}
 \lean{Bridges.RLvsSFTTilt.npg_klDiv_le}
 \lean{Bridges.RLvsSFTTilt.npg_behaviorShift_le}
 \lean{Bridges.RLvsSFTTilt.npg_correctReward_passAtK_mono}
-\lean{Bridges.RLvsSFTTilt.npg_descent_eq_gibbsPolicy}
 \end{theorem}
+
+A negative step size descends on the return.
+
+\begin{proposition}[Descent is RLHF on the negated reward]
+For $\eta<0$, $\pi_t$ is the Gibbs policy of $-r$ at KL weight $1/(t|\eta|)$.
+\lean{Bridges.RLvsSFTTilt.npg_descent_eq_gibbsPolicy}
+\end{proposition}
 
 \begin{theorem}[Xenoreproduction obeys the limits of RL]\label{thm:rvs-xeno}
 Let $q_0$ be any probability vector, $t>0$ and $n\ge1$.
