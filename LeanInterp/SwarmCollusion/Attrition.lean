@@ -40,8 +40,8 @@ state is final.
 These theorems describe what happens if budgets bind. Long withdrawal wars are not
 backward-induction play when budgets and values are common knowledge, and wars that end by
 concession before any budget runs out are not fights to the end either. We therefore posit that
-workers do not know each other's resolve; that model (the war of attrition with private values) is
-not formalized here. See `STATUS.md` for what the draft's runs show about budgets.
+workers do not know each other's resolve. `AttritionPrivate.lean` treats the war of attrition with
+private values. See `STATUS.md` for what the draft's runs show about budgets.
 
 ## Main declarations
 

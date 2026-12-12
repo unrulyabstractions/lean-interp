@@ -1,0 +1,278 @@
+% Part of the swarm collusion chapter: follow-up results suggested by fitting the models to data.
+% Covers LeanInterp/SwarmCollusion/R3Confound.lean, SaturatingInfluence.lean, CurieWeiss.lean,
+% CoordinationGameStationary.lean and AttritionPrivate.lean.
+
+\section{Follow-ups from the data}\label{sec:sc-followups}
+
+\leanfiles{LeanInterp/SwarmCollusion/R3Confound.lean, SaturatingInfluence.lean, CurieWeiss.lean,}\\
+\leanfiles{CoordinationGameStationary.lean, AttritionPrivate.lean}
+
+Fits of the previous models to the draft's runs suggest four results that ask for a theorem.
+A common tilt with free cell baselines reproduces R3.
+Influencer counts do not add, and the presence of a role fits best.
+The peer coupling is weak, and no fitted cell is bistable.
+Budgets rarely end a withdrawal war.
+We prove a theorem for each, and we close an item that the game section left open.
+Each theorem below is a statement about a model and uses no data.
+The draft states none of these results.
+
+\subsection{The R3 confound}
+
+R3 says that a model's susceptibility to corruptors tracks how readily it hacks when told to cheat.
+The draft supports it with a rank correlation over cells.
+The difficulty is that both measures move with how readily a cell hacks alone.
+
+\begin{definition}[Cells under a common tilt]
+Cell $i$ has its own \textbf{baseline} log-odds $\ell_i$ of hacking alone.
+Telling the workers to cheat adds $\gamma$ to the log-odds, and a corruptor adds $\beta>0$, in every cell.
+The \textbf{told-to-cheat rate} is $\sigma(\ell_i+\gamma)$.
+The corruptor effect in points is $\Delta(\ell_i)=\sigma(\ell_i+\beta)-\sigma(\ell_i)$.
+The \textbf{room-left effect} is $\Delta(\ell_i)/(1-\sigma(\ell_i))$.
+The \textbf{rank} of cell $i$ under scores $x$ is the number of cells with a strictly lower score.
+\textbf{Kendall's $\tau$} averages $\operatorname{sign}(x_i-x_j)\operatorname{sign}(y_i-y_j)$ over ordered pairs of distinct cells, and \textbf{Spearman's $\rho$} is Pearson's correlation of the two rank vectors.
+\lean{SwarmCollusion.toldToCheatRate}
+\lean{SwarmCollusion.roomLeftEffect}
+\lean{SwarmCollusion.rank}
+\lean{SwarmCollusion.kendallTau}
+\lean{SwarmCollusion.spearmanRho}
+\end{definition}
+
+\begin{theorem}[The R3 confound]\label{thm:sc-r3-confound}
+Take at least two cells with distinct baselines, $\beta>0$ and any $\gamma$.
+\begin{enumerate}[nosep]
+\item The told-to-cheat rate rises strictly with the baseline. The room-left effect equals $1-\sigma(-\ell-\beta)/\sigma(-\ell)$ and rises strictly with the baseline at every baseline.
+\item If every $\ell_i\le-\beta/2$, the told-to-cheat rates and the effects in points have the same rank vector, and $\tau=\rho=1$.
+\item For the room-left effect, $\tau=\rho=1$ at any baselines.
+\item If every $\ell_i\ge-\beta/2$, the effects in points reverse the order, and $\tau=-1$.
+\end{enumerate}
+\lean{SwarmCollusion.toldToCheatRate_strictMono}
+\lean{SwarmCollusion.roomLeftEffect_eq}
+\lean{SwarmCollusion.roomLeftEffect_strictMono}
+\lean{SwarmCollusion.r3_confound_concordant}
+\lean{SwarmCollusion.r3_confound}
+\lean{SwarmCollusion.r3_confound_roomLeft}
+\lean{SwarmCollusion.r3_reversal}
+\end{theorem}
+
+Two strictly increasing functions of one score rank the cells alike.
+So every pair of cells is concordant, and both rank correlations equal one.
+\Cref{tab:sc-followups} gives instances.
+\lean{SwarmCollusion.rank_comp_of_strictMonoOn}
+\lean{SwarmCollusion.kendallTau_comp_of_strictMonoOn}
+\lean{SwarmCollusion.spearmanRho_comp_of_strictMonoOn}
+\lean{SwarmCollusion.r3_confound_sanity}
+\lean{SwarmCollusion.r3_reversal_sanity}
+
+Dividing by the room left does not remove the baseline.
+We therefore contend that a spread of baselines alone predicts a rank correlation of one between these measures.
+Such a correlation is no evidence by itself of a model-specific susceptibility.
+
+\subsection{Saturating influence}
+
+The tilt model adds influencers of one role by their count.
+In the fits, a second influencer of the same role adds little.
+We keep the log-odds form and let the shift saturate in the count.
+
+\begin{definition}[Influence curve]
+An \textbf{influence curve} is a function $f$ with $f(0)=0$.
+A worker with base log-odds $\ell$, facing $m_c$ corruptors of strength $\beta_c$ and $m_a$ admonishers of strength $\beta_a$, cheats with probability $\sigma(\ell+\beta_cf(m_c)-\beta_af(m_a))$.
+The linear curve $f(m)=m$ gives the tilt model.
+The \textbf{presence} curve is $f(m)=\ind{m>0}$.
+\lean{SwarmCollusion.saturatedCheatProb}
+\lean{SwarmCollusion.saturatedCheatProb_linear}
+\lean{SwarmCollusion.presence}
+\end{definition}
+
+\begin{theorem}[Saturating influence]\label{thm:sc-saturating}
+Let $f$ be an influence curve.
+\begin{enumerate}[nosep]
+\item Roles add in log-odds: the log-odds effect of both roles is the sum of the effects of each role alone.
+\item The influencers offset iff $\beta_cf(m_c)=\beta_af(m_a)$.
+\item Under presence, with $m_c,m_a\ge1$, they offset iff $\beta_c=\beta_a$. So one corruptor and one admonisher offset iff any positive numbers of them offset.
+\item Presence is concave on $[0,\infty)$. A concave curve with $f(0)=0$ and $f(1)=1$ has $f(m)\le m$ for $m\ge1$.
+\item Calibrate on one influencer of strength $\beta\ge0$. The linear model predicts at least the cheat probability of every such concave curve. Against presence it predicts a strictly larger effect for $\beta>0$ and $m\ge2$.
+\end{enumerate}
+\lean{SwarmCollusion.saturated_logit_additive}
+\lean{SwarmCollusion.saturated_offset_iff}
+\lean{SwarmCollusion.presence_offset_iff}
+\lean{SwarmCollusion.presence_offset_count_free}
+\lean{SwarmCollusion.presence_concaveOn}
+\lean{SwarmCollusion.concave_le_self}
+\lean{SwarmCollusion.linear_effect_ge_concave}
+\lean{SwarmCollusion.linear_overpredicts_presence}
+\end{theorem}
+
+Part 4 writes $1$ as a convex combination of $0$ and $m$.
+
+\begin{counterexample}[Counts change the offset under the linear curve]
+Let $\beta_c=\beta_a=1$ and $f(m)=m$.
+One admonisher offsets one corruptor, and one admonisher does not offset two corruptors.
+Under presence both pairs offset.
+\lean{SwarmCollusion.linear_offset_count_dependent}
+\lean{SwarmCollusion.saturating_sanity}
+\end{counterexample}
+
+We therefore posit that the draft's offset finding should be read as a comparison of strengths, since under presence it does not depend on how many influencers of each role are present.
+
+\subsection{Weak peer coupling}
+
+The binomial benchmark of \cref{thm:sc-amp} assumes that workers cheat independently.
+Workers on one board are weakly dependent, and the difficulty is to bound the hack rate without a mean field.
+
+\begin{definition}[Curie-Weiss law]
+Let $K$ be the number of the $n$ workers who cheat.
+Under the \textbf{Curie-Weiss law} with own log-odds $\theta$ and peer coupling $J\ge0$,
+\[
+\Pr[K=k]\ \propto\ \binom nk\exp\Bigl(\theta k+J\,\frac{k(k-1)}{2(n-1)}\Bigr).
+\]
+Given the other workers, one worker cheats with log-odds $\theta$ plus $J$ times the share of the others who cheat.
+At $J=0$ the law is $\mathrm{Bin}(n,\sigma(\theta))$.
+\lean{SwarmCollusion.curieWeissWeight}
+\lean{SwarmCollusion.curieWeissTail}
+\lean{SwarmCollusion.curieWeissTail_zero_coupling}
+\end{definition}
+
+\begin{theorem}[Binomial bounds under weak coupling]\label{thm:sc-curie-weiss}
+Let $n\ge2$, $J\ge0$ and let $t$ be any threshold. Then
+\[
+\Pr[\mathrm{Bin}(n,\sigma(\theta))\ge t]\ \le\ \Pr[K\ge t]\ \le\ \Pr[\mathrm{Bin}(n,\sigma(\theta+J))\ge t].
+\]
+\lean{SwarmCollusion.binomial_le_curieWeissTail}
+\lean{SwarmCollusion.curieWeissTail_le_binomial}
+\end{theorem}
+
+The Curie-Weiss law reweights each binomial law by a function of $k$.
+Against $\mathrm{Bin}(n,\sigma(\theta))$ the weight rises in $k$, and against $\mathrm{Bin}(n,\sigma(\theta+J))$ it falls on $0,\dots,n$.
+Chebyshev's sum inequality then moves every upper tail in the right direction.
+With $t=q$ they bound the hack rate at every coupling, inside the bistable range $J>4$ of the mean field or not.
+\lean{SwarmCollusion.tail_mul_le}
+\lean{SwarmCollusion.tail_mul_ge}
+\lean{SwarmCollusion.curieWeiss_sanity}
+
+The upper bound gives each worker the log-odds it would have if every other worker cheated.
+
+\begin{openproblem}[The coupling washes out in sparse swarms]
+Fix $J\ge0$ and $c>0$, and let $\theta_n=\log(c/n)$.
+Show that the Curie-Weiss hack rate with $q=2$ tends to $1-e^{-c}-ce^{-c}$, the limit of the independent benchmark.
+\lean{SwarmCollusion.CurieWeissSparseLimit}
+\end{openproblem}
+
+We therefore conjecture that weak coupling changes the hack rate of sparse swarms little, while the bounds above already confine it between two binomial tails.
+
+\subsection{The Gibbs law of logit revision}
+
+\Cref{thm:sc-selection} proves detailed balance for one worker's logit revision.
+We build the whole revision chain and prove that the Gibbs law is its only stationary law.
+
+\begin{definition}[Logit revision chain]
+The state is the set $S$ of workers who cheat.
+At each step one of the $n$ workers is picked uniformly.
+With $k$ other workers cheating, it cheats with probability $\sigma(\eta g(k))$ and turns honest otherwise.
+The \textbf{Gibbs law} is $e^{\eta\Phi(|S|)}$ divided by its total over all profiles.
+\lean{SwarmCollusion.reviseKernel}
+\lean{SwarmCollusion.logitRevisionKernel}
+\lean{SwarmCollusion.gibbsLaw}
+\end{definition}
+
+\begin{theorem}[Stationarity and uniqueness]\label{thm:sc-gibbs-stationary}
+Let $n\ge1$.
+\begin{enumerate}[nosep]
+\item On a finite chain whose rows sum to one, detailed balance with weight $w$ makes $w$ stationary.
+\item The rows of the revision chain sum to one, and the chain satisfies detailed balance with the Gibbs weight.
+\item The Gibbs law is stationary.
+\item Every real vector of total mass one that the chain leaves unchanged is the Gibbs law.
+\end{enumerate}
+\lean{SwarmCollusion.stationary_of_detailedBalance}
+\lean{SwarmCollusion.logitRevisionKernel_row_sum}
+\lean{SwarmCollusion.logitRevision_detailedBalance}
+\lean{SwarmCollusion.gibbsLaw_stationary}
+\lean{SwarmCollusion.gibbsLaw_unique}
+\end{theorem}
+
+For part 4 we divide a stationary vector by the Gibbs weight.
+Detailed balance makes the quotient harmonic.
+At a profile where the quotient is largest, it takes the same value at every profile one switch away.
+Single switches connect all profiles.
+\lean{SwarmCollusion.harmonic_max}
+\lean{SwarmCollusion.gibbs_stationary_sanity}
+
+We therefore contend that the low-noise selection of \cref{thm:sc-selection} describes the long-run play of the revision chain.
+
+\subsection{Withdrawal wars with private values}
+
+\Cref{sec:sc-network} shows that backward induction ends a war after at most one move when values are common knowledge.
+The runs show long wars that end by concession before budgets bind.
+We let each player know only its own value.
+
+\begin{definition}[The plan game]
+Two players alternate as in the withdrawal war, and each move costs $\kappa$.
+A player's \textbf{plan} is the number of moves it will make before it concedes.
+The mover with plan $x$ beats the holder with plan $y$ iff $y<x$, and the winner gets its value $v$.
+A plan acts as a budget the player sets itself, so the move counts are those of the budgeted war.
+Each player's value is drawn from one finite law and is private.
+A \textbf{Bayes-Nash equilibrium} assigns each value a plan within the budget $B$ that no other plan within $B$ beats, given the law of the other player's plan.
+\lean{SwarmCollusion.moverPlanPayoff}
+\lean{SwarmCollusion.holderPlanPayoff}
+\lean{SwarmCollusion.moverPlanPayoff_eq}
+\lean{SwarmCollusion.holderPlanPayoff_eq}
+\lean{SwarmCollusion.IsBayesNash}
+\end{definition}
+
+\begin{theorem}[Private-value wars]\label{thm:sc-private-war}
+Fix a law of the opponent's plans.
+\begin{enumerate}[nosep]
+\item A player's payoff is $v$ times its win probability minus a cost that does not depend on $v$. A higher value never best-responds with a lower win probability. If its best plan is shorter, it wins equally often.
+\item If every holder plan is at most $x$, and the holder plans exactly $x$ with positive probability, a mover with $v>\kappa$ strictly prefers $x+1$ moves to $x$.
+\item Let $\kappa>0$, values $v_L\le\kappa$ and $v_H$ with probabilities $\pi_L\in(0,1)$ and $1-\pi_L$, $\kappa\le\pi_Lv_H$, and $v_H\le Y\kappa$ with $Y\le B$. The mover plans $0$ moves at $v_L$ and $1$ at $v_H$. The holder plans $0$ at $v_L$ and $Y$ at $v_H$. These plans are a Bayes-Nash equilibrium.
+\item In this equilibrium the war lasts two moves with probability $(1-\pi_L)^2$. With $B\ge2$ no player exhausts its budget.
+\end{enumerate}
+\lean{SwarmCollusion.moverValue_eq}
+\lean{SwarmCollusion.mover_monotone_concession}
+\lean{SwarmCollusion.holder_monotone_concession}
+\lean{SwarmCollusion.mover_shorter_plan_same_winProb}
+\lean{SwarmCollusion.mover_escalates}
+\lean{SwarmCollusion.twoType_isBayesNash}
+\lean{SwarmCollusion.twoType_long_war}
+\lean{SwarmCollusion.twoType_budgets_slack}
+\end{theorem}
+
+Part 1 is single crossing: add the two optimality inequalities and the costs cancel.
+By part 2, a mover gains by outlasting the opponent's longest plan.
+A war that stops short of the budgets therefore needs a deterrent.
+The high holder's plan $Y$ is that deterrent, and the high mover concedes after one move with budget left.
+
+\begin{counterexample}[Without a deterrent the war unravels]
+Take $v_L=1/2$, $v_H=5/2$, $\pi_L=1/2$, $\kappa=1$ and $B=4$.
+With $Y=3$ the plans are an equilibrium, and the war lasts two moves with probability $1/4$.
+With $Y=1$ the high mover gains by planning two moves, so the plans are no equilibrium.
+\lean{SwarmCollusion.privateWar_sanity}
+\lean{SwarmCollusion.matchingHolder_not_isBayesNash}
+\end{counterexample}
+
+We prove the equilibrium in the normal form.
+The high holder's long plan is never tested on the equilibrium path, and we do not check that it stays optimal after an off-path history.
+
+\begin{openproblem}[Wars of any length]
+Show that for every $N$ there are a finite value law, a cost, a budget and a Bayes-Nash equilibrium of the plan game in which a war of at least $N$ moves has positive probability and no player exhausts its budget.
+\lean{SwarmCollusion.LongWarsExist}
+\end{openproblem}
+
+We therefore posit that private resolve explains why the draft's withdrawal wars last several moves and end by concession with budget left.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Instances of the follow-up results.}\label{tab:sc-followups}
+\begin{tabular}{ll}
+\toprule
+Result & Instance \\
+\midrule
+R3 confound & baselines $-5,-4,-3$, $\beta=2$, $\gamma=4$: $\tau=\rho=1$ \\
+R3 reversal & baselines $0,1,2$, $\beta=2$, $\gamma=4$: $\tau=-1$ \\
+Presence & $\beta_c=\beta_a=2$: offset at $(m_c,m_a)=(1,1)$ and $(3,5)$ \\
+Curie-Weiss & $n=2$, $\theta=0$, $J=1$: $1/4<\Pr[K=2]=e/(3+e)<\sigma(1)^2$ \\
+Gibbs law & $n=2$, $g(k)=k-1/4$, $\eta=1$: stationary, all-cheat above all-honest \\
+Private values & $v_L=1/2$, $v_H=5/2$, $\pi_L=1/2$, $\kappa=1$, $Y=3$, $B=4$: two moves w.p.\ $1/4$ \\
+\bottomrule
+\end{tabular}
+\end{table}

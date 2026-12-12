@@ -35,6 +35,11 @@ import LeanInterp.SwarmCollusion.BoardDynamics
 import LeanInterp.SwarmCollusion.BoardOffset
 import LeanInterp.SwarmCollusion.BoardDilution
 import LeanInterp.SwarmCollusion.Attrition
+import LeanInterp.SwarmCollusion.R3Confound
+import LeanInterp.SwarmCollusion.SaturatingInfluence
+import LeanInterp.SwarmCollusion.CurieWeiss
+import LeanInterp.SwarmCollusion.CoordinationGameStationary
+import LeanInterp.SwarmCollusion.AttritionPrivate
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -81,4 +86,11 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
 * `BoardDynamics`, `BoardOffset`, `BoardDilution`: Friedkin-Johnsen opinion dynamics on the
   shared board, when a corruptor and an admonisher offset, and how read caps dilute influencers.
 * `Attrition`: withdrawal wars as a war of attrition over tool-call budgets.
+* Follow-ups from fitting the models to the draft's runs. `R3Confound`: under a common tilt,
+  Kendall's `τ` and Spearman's `ρ` between the told-to-cheat rate and the corruptor effect are
+  `+1` below the peak.
+  `SaturatingInfluence`: influence in presence rather than counts, and its offset condition.
+  `CurieWeiss`: binomial bounds on the hack rate under weak peer coupling.
+  `CoordinationGameStationary`: the Gibbs law is the unique stationary law of logit revision.
+  `AttritionPrivate`: withdrawal wars with private values, monotone concession and a long war.
 -/

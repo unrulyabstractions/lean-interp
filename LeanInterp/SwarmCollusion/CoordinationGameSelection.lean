@@ -14,9 +14,9 @@ payoff from a unilateral switch equals the change in `Φ` (`exact_potential`).
 **Logit revision.** A worker picked to revise cheats with probability `σ(η g k)`, where `η > 0`
 is the **precision** (less noise for larger `η`). The **Gibbs weight** of a profile is
 `exp(η Φ(S))`. It satisfies detailed balance for this revision (`gibbs_detailed_balance`). So the
-Gibbs law is stationary for the dynamics that picks a worker uniformly and lets it revise. We
-prove only the detailed balance identity; stationarity follows from it by the usual argument,
-which we do not formalize.
+Gibbs law is stationary for the dynamics that picks a worker uniformly and lets it revise. This
+file proves the detailed balance identity. `CoordinationGameStationary.lean` builds the chain
+and proves that the Gibbs law is its unique stationary law.
 
 **Selection.** The Gibbs odds of all-cheat against all-honest are `exp(η Φ(all))`
 (`gibbs_odds`). As the noise vanishes, they tend to infinity if `Φ(all) > 0` and to 0 if
