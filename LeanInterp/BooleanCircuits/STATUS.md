@@ -180,7 +180,7 @@ Networks on `n` bits are `CubeNet n w` (`ParityBasic.lean`), with the same toy-s
 | P1. ReLU, exact least width | `ReluParityWidth` | `ParityChain.lean` | open conjecture (`n` for `n ≤ 3`, `n - 1` for `n ≥ 4`); Lean has `2 ≤` least width, and `n = 2` |
 | P2. Least width forces node identifiability, any `σ`, any gate on `n` bits | `CubeNet.nodeIdentifiable_of_isLeast`, `CubeNet.nodeIdentifiable_of_le_card`, `CubeNet.perfect_subnet` | `ParityBasic.lean` | proved; generalizes `OneLayerNet.nodeIdentifiable_of_width_eq` |
 | P2. Instances: width 2 with monotone `σ`; width `n` sign-consistent Heaviside | `CubeNet.nodeIdentifiable_of_width_two`, `floorNet_three_nodeIdentifiable`, `CubeNet.nodeIdentifiable_of_signConsistent`, `stairNet_nodeIdentifiable` | `ParityWidth.lean`, `ParityChain.lean` | proved |
-| P2. Is every minimal-width perfect parity net edge identifiable? | `edgeNet`, `edgeNet_nodeIdentifiable`, `edgeNet_not_edgeIdentifiable` | `ParityEdge.lean` | no: a Heaviside net on three bits of least width `3`, all weights nonzero, with two perfect edge masks (the cut changes neuron `2` at input `110`) |
+| P2. Is every minimal-width perfect parity net edge identifiable? | `edgeNet`, `edgeNet_nodeIdentifiable`, `edgeNet_not_edgeIdentifiable` | `ParityEdge.lean` | no: a Heaviside net on three bits of least width `3`, all weights nonzero, with at least two perfect edge masks (the full mask and `edgeNetCut`; the cut changes neuron `2` at input `110`). By hand there are three: cutting also input `2` to neuron `2` stays perfect |
 | P3. Width `n + 1`, not node identifiable, non-degenerate | `stairPlusNet`, `stairPlusNet_not_nodeIdentifiable`, `stairPlusNet_nondegenerate` | `ParityEdge.lean` | proved: staircase plus `(1/4) H(2x₀ + x₁ + ⋯ + xₙ₋₁ - 3/2)`; every neuron sign consistent, new neuron reads every input |
 | Sanity, `n = 2` | `parityGate_two_isLeast`, `cubeWidths_two`, `OneLayerNet.nodeIdentifiable_xor_of_width_two` | `ParityWidth.lean` | proved: recovers `isLeast_perfectWidths_relu/heaviside` for XOR and `nodeIdentifiable_of_xorLike_width_two` |
 | Sanity, `n = 3` | `stairNet_nodeIdentifiable`, `floorNet_three_nodeIdentifiable`, `heaviside_parity_isLeast_three`, `edgeNet_perfect`, `stairPlusNet_three` | several | proved |
@@ -194,9 +194,8 @@ Networks on `n` bits are `CubeNet n w` (`ParityBasic.lean`), with the same toy-s
    that hypothesis the bound is open beyond `n = 4` (beyond `n = 3` in Lean).
 11. **Least width forces node identifiability but not edge identifiability.** The first holds for
    every activation and gate (`CubeNet.nodeIdentifiable_of_isLeast`). The second fails already for
-   parity of three bits with Heaviside neurons (`edgeNet_not_edgeIdentifiable`). A finite search
-   over sign-consistent Heaviside networks on three bits of width `3` found no such example; that
-   search is not in Lean.
+   parity of three bits with Heaviside neurons (`edgeNet_not_edgeIdentifiable`). Whether a sign-consistent example exists is
+   not settled here.
 
 ### Open (parity)
 

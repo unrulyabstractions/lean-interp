@@ -910,7 +910,8 @@ The Heaviside network on three bits
 L(x)=-3\Hv(x_0+x_1+x_2-\tfrac32)+3\Hv(-2x_0+x_1+2x_2-\tfrac14)+\Hv(2x_0-x_1+x_2-\tfrac54)-\tfrac12
 \]
 has the least width $3$ and is node identifiable.
-Two edge masks compute $\mathrm{par}_3$: the full mask, and the mask that cuts the edge from $x_1$ to the third neuron.
+Several edge masks compute $\mathrm{par}_3$.
+Among them are the full mask and the mask that cuts the edge from $x_1$ to the third neuron.
 \lean{BooleanCircuits.edgeNet_nodeIdentifiable}
 \lean{BooleanCircuits.edgeNet_not_edgeIdentifiable}
 \end{theorem}

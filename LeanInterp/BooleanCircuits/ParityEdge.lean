@@ -10,15 +10,16 @@ follow-up questions.
 to `0` and removes some output edges, keeping every bias, as in `Flip.lean`. Here `H(z)` is the
 Heaviside step, `1` for `z > 0` and `0` otherwise. The Heaviside network `edgeNet` on three bits
 has width `3`, which is the least width for parity of three bits
-(`heaviside_parity_isLeast_three`). It is node identifiable. Yet two edge masks compute parity: the
-full one, and the one that cuts the edge from input `1` to neuron `2`
+(`heaviside_parity_isLeast_three`). It is node identifiable. Yet several edge masks compute parity,
+among them the full one and the one that cuts the edge from input `1` to neuron `2`
 (`edgeNet_not_edgeIdentifiable`). All its weights are nonzero, and the cut changes what neuron `2`
 computes (at the input `x₀ = 1, x₁ = 1, x₂ = 0`). The network is
 
 `-3 H(x₀ + x₁ + x₂ - 3/2) + 3 H(-2x₀ + x₁ + 2x₂ - 1/4) + H(2x₀ - x₁ + x₂ - 5/4) - 1/2`.
 
-For two bits the answer is yes: every perfect XOR network of width two has the full edge mask as its
-only perfect edge mask (`OneLayerNet.edgePerfect_eq_full_of_width_two`).
+For two bits and a monotone activation the answer is yes: every perfect XOR network of width two
+has the full edge mask as its only perfect edge mask
+(`OneLayerNet.edgePerfect_eq_full_of_width_two`).
 
 **Is a perfect network one neuron above the least width still node identifiable?** Not always.
 `stairPlusNet` adds to the staircase the neuron `H(x₀ + |x| - 3/2)` with output weight `1/4`. Both
@@ -150,7 +151,8 @@ theorem edgeNet_nodeIdentifiable : edgeNet.NodeIdentifiable heaviside (parityGat
   (edgeNet.nodeIdentifiable_of_isLeast heaviside heaviside_parity_isLeast_three edgeNet_perfect).1
 
 /-- **Least width does not force edge identifiability.** `edgeNet` has the least width for parity
-of three bits and is node identifiable, but two different edge masks compute parity. -/
+of three bits and is node identifiable, but at least two different edge masks compute parity: the
+full mask and `edgeNetCut`. -/
 theorem edgeNet_not_edgeIdentifiable : ¬ edgeNet.EdgeIdentifiable heaviside (parityGate 3) := by
   rintro ⟨m, -, huniq⟩
   have hfull := huniq _ ((edgeNet.edgePerfect_full_iff heaviside _).2 edgeNet_perfect)

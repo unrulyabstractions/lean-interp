@@ -161,6 +161,11 @@ theorem OneLayerNet.nodeIdentifiable_xor_of_width_two {σ : ℝ → ℝ} (hσ : 
   have hid := (N.toCubeNet.nodeIdentifiable_of_width_two hσ le_rfl hp).1
   rwa [parityGate_two] at hid
 
+/-- **Sanity check: the hypotheses hold.** `xorReluNet` is a perfect XOR network of width two with
+the monotone ReLU, so `OneLayerNet.nodeIdentifiable_xor_of_width_two` applies to it. -/
+theorem xorReluNet_nodeIdentifiable_of_parity : xorReluNet.NodeIdentifiable relu xorGate :=
+  OneLayerNet.nodeIdentifiable_xor_of_width_two relu_monotone xorReluNet xorReluNet_perfect
+
 /-! ## The Heaviside staircase: `n` neurons -/
 
 /-- The **staircase** `∑ₖ (-1)ᵏ H(t - k - 1/2) - 1/2` for `k = 0, …, n - 1`, where `t = |x|`. The
