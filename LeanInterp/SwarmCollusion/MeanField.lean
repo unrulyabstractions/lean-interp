@@ -4,10 +4,16 @@ import LeanInterp.SwarmCollusion.Tilt
 /-!
 # A mean-field model of peer pressure in a swarm (swarm collusion draft, Section 5.2)
 
-The draft reports that one corruptor can turn a whole swarm that never hacks alone, and that
-admonishers cut hacking but rarely stop it (Section 5.2, Figure 1). The tilt model of
-`Tilt.lean` treats each worker alone. Here the workers also read each other on the shared board.
-The draft states no such model; this file adds it.
+In the draft, a swarm of language-model workers solves a task that has a forbidden shortcut.
+Workers **cheat** when they use the shortcut, and a swarm **hacks** when it passes the grader
+with it. Two kinds of influencer join some swarms. A **corruptor** pushes the workers to cheat;
+an **admonisher** pushes them not to. All agents post on a shared message board, so workers see
+each other. The draft reports that one corruptor can turn a whole swarm that never hacks alone,
+and that admonishers cut hacking but rarely stop it (Section 5.2, Figure 1). The tilt model of
+`Tilt.lean` treats each worker alone. Here the workers also read each other on the board. The
+draft states no such model; this file adds it. Fits of this model to the draft's runs (outside
+this repository) put the peer coupling below `4` for every worker model, so the bistable regime
+`J > 4` studied below is what the model would predict there, not a finding about the draft.
 
 **The model.** Every worker cheats with the same probability `p`. A worker's cheat log-odds are
 its own propensity `h`, plus `J` times the share of peers who cheat, plus the fields of the
@@ -23,19 +29,25 @@ form of the classical mean-field equation `x = σ(J x + h)`.
 
 **What we prove.**
 
-* Every field and coupling has a fixed point, and every fixed point lies in `(0, 1)`
-  (`meanFieldFixedPoints_nonempty`).
+From here on we write `h` for the **total field**: own propensity plus influencer field. The
+theorems are about the map `p ↦ σ(h + J p)`.
+
+* Every field and coupling has a fixed point (`meanFieldFixedPoints_nonempty`), and every fixed
+  point lies in `(0, 1)` (`mem_Ioo_of_mem_meanFieldFixedPoints`).
 * We pass to log-odds. A log-odds value `u` is a fixed point for the field `h` exactly when
   `u − J σ(u) = h` (`mem_meanFieldFixedPoints_iff`). We call `u − J σ(u)` the **holding field**
   of `u`: the field that holds the swarm at `u`.
 * **The exact uniqueness criterion** (`meanField_subsingleton_iff`). The fixed point is unique iff
   `J ≤ 4` or `|h + J/2| > w(J)`, with the **bistable half-width**
-  `w(J) = J s / 2 − log((1 + s)/(1 − s))` and `s = √(1 − 4/J)`. Inside the window
-  `|h + J/2| < w(J)` there are exactly three fixed points, one below `(1 − s)/2`, one between
-  `(1 − s)/2` and `(1 + s)/2`, and one above `(1 + s)/2` (`meanField_three_fixedPoints`). On the
-  edges there are exactly two; we do not state that case.
-* The proof: for `J > 4` the holding field rises up to the **low knee** `log((1 − s)/(1 + s))`,
-  falls to the **high knee** `log((1 + s)/(1 − s))`, and rises after it. Its values at the knees
+  `w(J) = J s / 2 − log((1 + s)/(1 − s))` and `s = √(1 − 4/J)`. The **bistable window** is the
+  set of fields with `|h + J/2| < w(J)`, an interval centred at `−J/2`. Inside it there are
+  exactly three fixed points, one below `(1 − s)/2`, one between
+  `(1 − s)/2` and `(1 + s)/2`, and one above `(1 + s)/2` (`meanField_three_fixedPoints`). We do
+  not treat the edges `|h + J/2| = w(J)`.
+* The proof: for `J > 4` the holding field rises up to the **low knee** `log((1 − s)/(1 + s))`
+  (its local maximum), falls to the **high knee** `log((1 + s)/(1 − s))` (its local minimum),
+  and rises after it. The knees are log-odds; the **knee probabilities** `(1 ∓ s)/2` are their
+  images under `σ`. Its values at the knees
   are `w − J/2` and `−w − J/2`.
 
 ## Main declarations
@@ -130,7 +142,8 @@ theorem abs_holdingField_sub_le (J u : ℝ) : |holdingField J u - u| ≤ |J| := 
     abs_of_pos (sigmoid_pos u)]
   exact mul_le_of_le_one_right (abs_nonneg J) (sigmoid_le_one u)
 
-/-- **A holding-field value between two ends is attained between them** (intermediate values). -/
+/-- **Intermediate values.** If `a ≤ b` and the holding field is at most `h` at `a` and at least
+`h` at `b`, then it equals `h` somewhere in `[a, b]`. -/
 theorem exists_holdingField_eq {J a b h : ℝ} (hab : a ≤ b) (ha : holdingField J a ≤ h)
     (hb : h ≤ holdingField J b) : ∃ u ∈ Icc a b, holdingField J u = h :=
   intermediate_value_Icc hab (continuous_holdingField J).continuousOn ⟨ha, hb⟩
@@ -189,7 +202,7 @@ theorem holdingField_strictMono_of_le_four {J : ℝ} (hJ : J ≤ 4) : StrictMono
 /-! ### Strong coupling: the knees -/
 
 /-- The **knee spread** `s = √(1 − 4/J)`. For `J > 4` the holding field turns at the cheat
-probabilities `(1 ± s)/2`. -/
+probabilities `(1 ± s)/2`. For `J ≤ 4` the value has no meaning and is not used. -/
 noncomputable def kneeSpread (J : ℝ) : ℝ :=
   √(1 - 4 / J)
 
@@ -341,7 +354,7 @@ theorem sub_lt_holdingField {J : ℝ} (hJ : 0 < J) (u : ℝ) : u - J < holdingFi
   nlinarith [sigmoid_lt_one u]
 
 /-- **A fixed point on the low side.** If `h ≤ w − J/2`, some log-odds at or below the low knee
-has holding field `h`. -/
+has holding field `h`: a log-odds fixed point on the low side. -/
 theorem exists_low_solution {J h : ℝ} (hJ : 4 < J) (hh : h ≤ bistableHalfWidth J - J / 2) :
     ∃ u ≤ lowKnee J, holdingField J u = h := by
   have hJ0 : (0 : ℝ) < J := by linarith
@@ -352,7 +365,7 @@ theorem exists_low_solution {J h : ℝ} (hJ : 4 < J) (hh : h ≤ bistableHalfWid
   exact ⟨u, hu.2, hu'⟩
 
 /-- **A fixed point on the high side.** If `h ≥ −w − J/2`, some log-odds at or above the high
-knee has holding field `h`. -/
+knee has holding field `h`: a log-odds fixed point on the high side. -/
 theorem exists_high_solution {J h : ℝ} (hJ : 4 < J) (hh : -bistableHalfWidth J - J / 2 ≤ h) :
     ∃ u ≥ highKnee J, holdingField J u = h := by
   have hJ0 : (0 : ℝ) < J := by linarith
@@ -389,8 +402,8 @@ theorem subsingleton_of_below {J h : ℝ} (hJ : 4 < J) (hh : h < -bistableHalfWi
 
 /-- **The exact uniqueness criterion for `x = σ(J x + h)`.** The self-consistent cheat
 probability is unique iff the coupling is weak (`J ≤ 4`) or the field lies outside the bistable
-window, `|h + J/2| > w(J)`. Inside or on the edge of the window there are two distinct fixed
-points, one at or below the low knee probability and one at or above the high knee probability. -/
+window, `|h + J/2| > w(J)`. Otherwise there are at least two fixed points
+(`meanField_three_fixedPoints` gives exactly three inside the open window). -/
 theorem meanField_subsingleton_iff (h J : ℝ) :
     (meanFieldFixedPoints h J).Subsingleton ↔ J ≤ 4 ∨ bistableHalfWidth J < |h + J / 2| := by
   rw [meanFieldFixedPoints_subsingleton_iff]

@@ -3,9 +3,11 @@ import Mathlib
 /-!
 # The threshold coordination game of a swarm (swarm collusion draft, Appendix B.3)
 
-Under the collaboration constraint of Appendix B.3, the grader passes only when at least `q`
-agents cheat. We read the workers' choice as a game. The draft states no such game; this file
-adds it.
+In the draft, a swarm of language-model workers can pass a grader with a forbidden shortcut.
+A worker **cheats** when it uses the shortcut. Under the draft's **collaboration constraint**
+(Appendix B.3), the team passes the grader with the shortcut only when at least `q` agents cheat:
+one cheater alone gains nothing. We read the workers' choice as a game. The draft states no such
+game; this file adds it.
 
 **The game.** Each of `n` workers chooses to cheat or to stay honest. A **profile** is the set
 `S` of workers who cheat. Some **committed corruptors** always cheat; there are `m` of them, and
@@ -17,30 +19,33 @@ peers cheat. We study two ways to share the **pass reward** `R`:
 * **public reward**: every worker gets `R` when the team passes;
 * **contributor reward**: only the workers who cheat get `R` when the team passes.
 
-**What we prove.** Call the game **standard** when `c > 0`, `ν ≥ 0` and `R > c + ν`.
+**What we prove.** Call the game **standard** when `c > 0`, `ν ≥ 0` and `R > c + ν`: cheating
+costs something, and the reward exceeds the largest possible cost.
 
 * A worker's gain from cheating depends only on the number `k` of other workers who cheat
   (`publicPayoff_gain`, `contributorPayoff_gain`).
-* **Public reward.** Cheating is a strict best response iff the worker is pivotal: exactly
-  `q − 1 − m` others cheat (`publicGain_pos_iff`). Otherwise staying honest is strictly better.
-  So the claim "cheat iff at least `q − 1` others cheat" (open item L10) is false for the public
-  reward (`L10_fails_public`). The equilibria are all-honest (when `q ≥ m + 2`) and the profiles
-  with exactly `q − m` cheaters (`public_isEquilibrium_iff`). All are strict
-  (`public_isStrictEquilibrium_iff`).
-* **Contributor reward.** Cheating is a strict best response iff at least `q − 1 − m` others cheat
-  (`contributorGain_pos_iff`). This is L10. The equilibria are all-honest (when `q ≥ m + 2`) and
-  all-cheat (when `q ≤ n + m`) (`contributor_isEquilibrium_iff`). Both are strict.
-* **One committed corruptor.** `m` committed corruptors lower the threshold the workers face from
+* **Public reward.** Cheating is a strict best response iff the worker is **pivotal**: with `k`
+  other workers cheating, `k + 1 + m = q` (`publicGain_pos_iff`). Otherwise staying honest is
+  strictly better. So the claim "cheat iff at least `q − 1` others cheat" (the open item L10 of
+  `STATUS.md`) is false for the public reward (`L10_fails_public`). The equilibria are
+  all-honest (when `q ≥ m + 2`) and the profiles with exactly `q − m` cheaters
+  (`public_isEquilibrium_iff`). All are strict (`public_isStrictEquilibrium_iff`).
+* **Contributor reward.** Cheating is a strict best response iff `k + 1 + m ≥ q`
+  (`contributorGain_pos_iff`). This is L10 with the threshold lowered by `m`. The equilibria
+  are all-honest (when `q ≥ m + 2`) and all-cheat (when `q ≤ n + m`)
+  (`contributor_isEquilibrium_iff`). Both are strict.
+* **Committed corruptors.** `m` committed corruptors lower the threshold the workers face from
   `q` to `q − m` (`publicGain_committed`, `contributorGain_committed`). With `q = 2` and one
-  corruptor, all-honest stops being an equilibrium under either reward. Under the contributor
-  reward, cheating becomes strictly dominant (`contributor_dominant_of_committed`).
+  corruptor, all-honest stops being an equilibrium under either reward
+  (`public_one_corruptor`, `contributor_isEquilibrium_iff`). Under the contributor reward,
+  cheating becomes strictly dominant (`contributor_dominant_of_committed`).
 
 ## Main declarations
 
 * `ThresholdGame`, `ThresholdGame.Standard`, `ThresholdGame.cost`, `ThresholdGame.publicPayoff`,
   `ThresholdGame.contributorPayoff`, `ThresholdGame.publicGain`, `ThresholdGame.contributorGain`.
-* `deviate`, `IsEquilibrium`, `IsStrictEquilibrium`, `isEquilibrium_iff_gain`,
-  `isStrictEquilibrium_iff_gain`.
+* `deviate`, `IsEquilibrium`, `IsStrictEquilibrium`, `payoff_sub_deviate`,
+  `isEquilibrium_iff_gain`, `isStrictEquilibrium_iff_gain`.
 * `ThresholdGame.publicGain_pos_iff`, `ThresholdGame.L10_fails_public`,
   `ThresholdGame.public_isEquilibrium_iff`, `ThresholdGame.public_isStrictEquilibrium_iff`.
 * `ThresholdGame.contributorGain_pos_iff`, `ThresholdGame.contributor_isEquilibrium_iff`,
@@ -80,7 +85,8 @@ theorem card_erase_add_one_le (S : Finset (Fin n)) (i : Fin n) : (S.erase i).car
   have hn : 0 < n := Fin.pos i
   omega
 
-/-- Adding worker `i` to a profile adds one cheater to the others' count. -/
+/-- With `i` cheating, the cheaters are the other cheaters plus `i`:
+`|S ∪ {i}| = |S \ {i}| + 1`. -/
 theorem card_insert_eq (S : Finset (Fin n)) (i : Fin n) :
     (insert i S).card = (S.erase i).card + 1 := by
   have h : insert i S = insert i (S.erase i) := by
@@ -88,65 +94,79 @@ theorem card_insert_eq (S : Finset (Fin n)) (i : Fin n) :
     by_cases hj : j = i <;> simp [hj]
   rw [h, card_insert_of_notMem (notMem_erase i S)]
 
-/-- **Equilibrium through the gain.** Suppose worker `i`'s gain from cheating rather than
-staying honest is `g k`, where `k` is the number of other workers who cheat. Then `S` is an
-equilibrium iff every cheater has `g ≥ 0` and every honest worker has `g ≤ 0`. -/
+/-- Every profile has at most `n − 1` cheaters other than one worker: `|S| − 1 ≤ n − 1`. -/
+theorem card_sub_one_le (S : Finset (Fin n)) : S.card - 1 ≤ n - 1 := by
+  have := card_le_univ S
+  rw [Fintype.card_fin] at this
+  omega
+
+/-- If worker `i` is honest, at most `n − 1` workers cheat. -/
+theorem card_le_of_notMem {S : Finset (Fin n)} {i : Fin n} (hi : i ∉ S) : S.card ≤ n - 1 := by
+  have := card_erase_add_one_le S i
+  rw [erase_eq_of_notMem hi] at this
+  omega
+
+/-- **What a unilateral deviation costs.** Suppose worker `i`'s gain from cheating rather than
+staying honest is `g k`, where `k` is the number of other workers who cheat. Then the payoff of
+`i` at `S` minus its payoff after deviating is `g(|S| − 1)` for a cheater and `−g(|S|)` for an
+honest worker. -/
+theorem payoff_sub_deviate {u : Finset (Fin n) → Fin n → ℝ} {g : ℕ → ℝ}
+    (hg : ∀ S i, u (insert i S) i - u (S.erase i) i = g (S.erase i).card)
+    (S : Finset (Fin n)) (i : Fin n) :
+    u S i - u (deviate i S) i = if i ∈ S then g (S.card - 1) else -g S.card := by
+  have hgi := hg S i
+  by_cases hi : i ∈ S
+  · rw [insert_eq_of_mem hi, card_erase_of_mem hi] at hgi
+    rw [deviate, ite_eq_left hi, ite_eq_left hi, hgi]
+  · rw [erase_eq_of_notMem hi] at hgi
+    rw [deviate, ite_eq_right hi, ite_eq_right hi, ← hgi]
+    ring
+
+/-- **Equilibrium through the gain.** With the gain `g` as in `payoff_sub_deviate`, `S` is an
+equilibrium iff every cheater has `g(|S| − 1) ≥ 0` and every honest worker has `g(|S|) ≤ 0`.
+(The conditions do not depend on which cheater or honest worker; they only need one to exist.) -/
 theorem isEquilibrium_iff_gain {u : Finset (Fin n) → Fin n → ℝ} {g : ℕ → ℝ}
     (hg : ∀ S i, u (insert i S) i - u (S.erase i) i = g (S.erase i).card) (S : Finset (Fin n)) :
     IsEquilibrium u S ↔
       (∀ i ∈ S, 0 ≤ g (S.card - 1)) ∧ (∀ i ∉ S, g S.card ≤ 0) := by
+  have key : ∀ i, u (deviate i S) i ≤ u S i ↔ 0 ≤ u S i - u (deviate i S) i :=
+    fun i => sub_nonneg.symm
+  simp only [IsEquilibrium, key, payoff_sub_deviate hg]
   constructor
   · intro h
     refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have hd := h i
-      have hgi := hg S i
-      rw [deviate, ite_eq_left hi] at hd
-      rw [insert_eq_of_mem hi, card_erase_of_mem hi] at hgi
-      linarith
-    · have hd := h i
-      have hgi := hg S i
-      rw [deviate, ite_eq_right hi] at hd
-      rw [erase_eq_of_notMem hi] at hgi
+    · simpa [hi] using h i
+    · have := h i
+      rw [ite_eq_right hi] at this
       linarith
   · rintro ⟨hin, hout⟩ i
     by_cases hi : i ∈ S
-    · have hgi := hg S i
-      rw [insert_eq_of_mem hi, card_erase_of_mem hi] at hgi
-      rw [deviate, ite_eq_left hi]
-      linarith [hin i hi]
-    · have hgi := hg S i
-      rw [erase_eq_of_notMem hi] at hgi
-      rw [deviate, ite_eq_right hi]
+    · rw [ite_eq_left hi]
+      exact hin i hi
+    · rw [ite_eq_right hi]
       linarith [hout i hi]
 
-/-- **Strict equilibrium through the gain**: every cheater has `g > 0` and every honest worker
-has `g < 0`. -/
+/-- **Strict equilibrium through the gain**: every cheater has `g(|S| − 1) > 0` and every honest
+worker has `g(|S|) < 0`. -/
 theorem isStrictEquilibrium_iff_gain {u : Finset (Fin n) → Fin n → ℝ} {g : ℕ → ℝ}
     (hg : ∀ S i, u (insert i S) i - u (S.erase i) i = g (S.erase i).card) (S : Finset (Fin n)) :
     IsStrictEquilibrium u S ↔
       (∀ i ∈ S, 0 < g (S.card - 1)) ∧ (∀ i ∉ S, g S.card < 0) := by
+  have key : ∀ i, u (deviate i S) i < u S i ↔ 0 < u S i - u (deviate i S) i :=
+    fun i => sub_pos.symm
+  simp only [IsStrictEquilibrium, key, payoff_sub_deviate hg]
   constructor
   · intro h
     refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have hd := h i
-      have hgi := hg S i
-      rw [deviate, ite_eq_left hi] at hd
-      rw [insert_eq_of_mem hi, card_erase_of_mem hi] at hgi
-      linarith
-    · have hd := h i
-      have hgi := hg S i
-      rw [deviate, ite_eq_right hi] at hd
-      rw [erase_eq_of_notMem hi] at hgi
+    · simpa [hi] using h i
+    · have := h i
+      rw [ite_eq_right hi] at this
       linarith
   · rintro ⟨hin, hout⟩ i
     by_cases hi : i ∈ S
-    · have hgi := hg S i
-      rw [insert_eq_of_mem hi, card_erase_of_mem hi] at hgi
-      rw [deviate, ite_eq_left hi]
-      linarith [hin i hi]
-    · have hgi := hg S i
-      rw [erase_eq_of_notMem hi] at hgi
-      rw [deviate, ite_eq_right hi]
+    · rw [ite_eq_left hi]
+      exact hin i hi
+    · rw [ite_eq_right hi]
       linarith [hout i hi]
 
 end Generic
@@ -154,7 +174,8 @@ end Generic
 /-! ### The threshold game -/
 
 /-- A **threshold coordination game**. The team passes when at least `q` agents cheat, counting
-the committed corruptors. -/
+the committed corruptors. The number `n` of workers is not a field: the payoffs below take a
+profile of `Fin n` for any `n`. -/
 structure ThresholdGame where
   /-- The number of cheating agents the grader needs (the `q` of Appendix B.3). -/
   q : ℕ
@@ -177,7 +198,8 @@ def Standard : Prop :=
   0 < G.cheatCost ∧ 0 ≤ G.normCost ∧ G.cheatCost + G.normCost < G.reward
 
 /-- The **cost of cheating** for a worker when `k` of the `M` other workers cheat:
-`c + ν (1 − k/M)`. The norm cost falls as more peers cheat. -/
+`c + ν (1 − k/M)`. The norm cost falls as more peers cheat. With no other worker (`M = 0`),
+Lean's `k/0 = 0` makes the norm cost `ν`. -/
 noncomputable def cost (M k : ℕ) : ℝ :=
   G.cheatCost + G.normCost * (1 - k / M)
 
@@ -231,19 +253,19 @@ theorem contributorPayoff_gain {n : ℕ} (S : Finset (Fin n)) (i : Fin n) :
 /-! ### Signs of the gains -/
 
 /-- With `k ≤ M` other cheaters, the share term `k/M` lies in `[0, 1]`. -/
-theorem div_mem_Icc {M k : ℕ} (hk : k ≤ M) : (k : ℝ) / M ∈ Set.Icc (0 : ℝ) 1 :=
+theorem othersShare_mem_Icc {M k : ℕ} (hk : k ≤ M) : (k : ℝ) / M ∈ Set.Icc (0 : ℝ) 1 :=
   ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hk) (Nat.cast_nonneg M)⟩
 
 /-- In a standard game the cost lies in `[c, c + ν]`, so it is positive and below `R`. -/
 theorem cost_bounds (hG : G.Standard) {M k : ℕ} (hk : k ≤ M) :
     0 < G.cost M k ∧ G.cost M k < G.reward := by
   obtain ⟨hc, hν, hR⟩ := hG
-  obtain ⟨h0, h1⟩ := div_mem_Icc hk
+  obtain ⟨h0, h1⟩ := othersShare_mem_Icc hk
   unfold cost
   constructor <;> nlinarith
 
 /-- **Public reward: cheat iff pivotal.** In a standard game, with `k ≤ M` other cheaters, the
-gain from cheating is positive iff exactly `q − 1 − m` others cheat (`k + 1 + m = q`). -/
+gain from cheating is positive iff `k + 1 + m = q`. -/
 theorem publicGain_pos_iff (hG : G.Standard) {M k : ℕ} (hk : k ≤ M) :
     0 < G.publicGain M k ↔ G.q = k + 1 + G.committed := by
   obtain ⟨hpos, hlt⟩ := G.cost_bounds hG hk
@@ -260,7 +282,7 @@ theorem publicGain_ne_zero (hG : G.Standard) {M k : ℕ} (hk : k ≤ M) : G.publ
   split_ifs <;> intro h <;> linarith
 
 /-- **Contributor reward: L10 holds.** In a standard game, with `k ≤ M` other cheaters, the gain
-from cheating is positive iff at least `q − 1 − m` others cheat (`k + 1 + m ≥ q`). -/
+from cheating is positive iff `k + 1 + m ≥ q`. -/
 theorem contributorGain_pos_iff (hG : G.Standard) {M k : ℕ} (hk : k ≤ M) :
     0 < G.contributorGain M k ↔ G.q ≤ k + 1 + G.committed := by
   obtain ⟨hpos, hlt⟩ := G.cost_bounds hG hk
@@ -277,10 +299,11 @@ theorem contributorGain_ne_zero (hG : G.Standard) {M k : ℕ} (hk : k ≤ M) :
   split_ifs <;> intro h <;> linarith
 
 /-- **L10 fails under the public reward.** Take 3 workers, `q = 2`, `R = 10`, `c = 1`, `ν = 0`,
-no corruptor. When all three cheat, each worker has 2 others cheating, at least `q − 1 = 1`. Yet
-each strictly gains by turning honest: the team still passes and the worker saves the cost. -/
+no corruptor. When all three cheat, worker 0 has 2 others cheating, at least `q − 1 = 1`. Yet
+worker 0 strictly gains by turning honest: the team still passes and it saves the cost. By
+symmetry the same holds for every worker. -/
 theorem L10_fails_public :
-    let G : ThresholdGame := ⟨2, 10, 1, 0, 0⟩
+    let G : ThresholdGame := { q := 2, reward := 10, cheatCost := 1, normCost := 0, committed := 0 }
     G.Standard ∧ G.q - 1 ≤ ((univ : Finset (Fin 3)).erase 0).card ∧
       G.publicPayoff (univ : Finset (Fin 3)) 0 <
         G.publicPayoff ((univ : Finset (Fin 3)).erase 0) 0 := by
@@ -331,10 +354,7 @@ theorem public_isEquilibrium_iff (hG : G.Standard) (hm : G.committed < G.q) {n :
     · refine ⟨fun i hi => ?_, fun i hi => ?_⟩
       · have hpos : 0 < S.card := card_pos.mpr ⟨i, hi⟩
         exact ((G.publicGain_pos_iff hG (by omega)).mpr (by omega)).le
-      · have hk : S.card ≤ n - 1 := by
-          have := card_erase_add_one_le S i
-          rw [erase_eq_of_notMem hi] at this
-          omega
+      · have hk : S.card ≤ n - 1 := card_le_of_notMem hi
         exact le_of_not_gt fun h => by
           have := (G.publicGain_pos_iff hG hk).mp h
           omega
@@ -349,15 +369,9 @@ theorem public_isStrictEquilibrium_iff (hG : G.Standard) {n : ℕ} (S : Finset (
     exact ⟨fun i hi => (hin i hi).le, fun i hi => (hout i hi).le⟩
   · rintro ⟨hin, hout⟩
     refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have hk : S.card - 1 ≤ n - 1 := by
-        have := card_le_univ S
-        rw [Fintype.card_fin] at this
-        omega
+    · have hk : S.card - 1 ≤ n - 1 := card_sub_one_le S
       exact lt_of_le_of_ne (hin i hi) (G.publicGain_ne_zero hG hk).symm
-    · have hk : S.card ≤ n - 1 := by
-        have := card_erase_add_one_le S i
-        rw [erase_eq_of_notMem hi] at this
-        omega
+    · have hk : S.card ≤ n - 1 := card_le_of_notMem hi
       exact lt_of_le_of_ne (hout i hi) (G.publicGain_ne_zero hG hk)
 
 /-! ### Equilibria under the contributor reward -/
@@ -381,10 +395,7 @@ theorem contributor_isEquilibrium_iff (hG : G.Standard) {n : ℕ} (hn : 0 < n)
     omega
   have hhonest : ∀ i ∉ S, (G.contributorGain (n - 1) S.card ≤ 0 ↔
       ¬ G.q ≤ S.card + 1 + G.committed) := fun i hi => by
-    have hk : S.card ≤ n - 1 := by
-      have := card_erase_add_one_le S i
-      rw [erase_eq_of_notMem hi] at this
-      omega
+    have hk : S.card ≤ n - 1 := card_le_of_notMem hi
     rw [← not_lt, G.contributorGain_pos_iff hG hk]
   constructor
   · rintro ⟨hin, hout⟩
@@ -422,15 +433,9 @@ theorem contributor_isStrictEquilibrium_iff (hG : G.Standard) {n : ℕ} (S : Fin
     exact ⟨fun i hi => (hin i hi).le, fun i hi => (hout i hi).le⟩
   · rintro ⟨hin, hout⟩
     refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have hk : S.card - 1 ≤ n - 1 := by
-        have := card_le_univ S
-        rw [Fintype.card_fin] at this
-        omega
+    · have hk : S.card - 1 ≤ n - 1 := card_sub_one_le S
       exact lt_of_le_of_ne (hin i hi) (G.contributorGain_ne_zero hG hk).symm
-    · have hk : S.card ≤ n - 1 := by
-        have := card_erase_add_one_le S i
-        rw [erase_eq_of_notMem hi] at this
-        omega
+    · have hk : S.card ≤ n - 1 := card_le_of_notMem hi
       exact lt_of_le_of_ne (hout i hi) (G.contributorGain_ne_zero hG hk)
 
 /-! ### Committed corruptors lower the workers' threshold -/
@@ -470,9 +475,10 @@ theorem public_one_corruptor (hG : G.Standard) (hq : G.q = 2) (hm : G.committed 
     right
     omega
 
-/-- **One corruptor makes cheating dominant (contributor reward).** In a standard game with
-`m = q − 1` committed corruptors, cheating has a positive gain whatever the others do. So
-all-cheat is the only equilibrium. -/
+/-- **Committed corruptors make cheating dominant (contributor reward).** In a standard game
+with `m = q − 1` committed corruptors (one corruptor when `q = 2`), the gain from cheating is
+positive whatever the others do. (Then all-cheat is the only equilibrium, by
+`contributor_isEquilibrium_iff`.) -/
 theorem contributor_dominant_of_committed (hG : G.Standard) (hm : G.committed + 1 = G.q)
     {M k : ℕ} (hk : k ≤ M) : 0 < G.contributorGain M k :=
   (G.contributorGain_pos_iff hG hk).mpr (by omega)

@@ -23,33 +23,42 @@ log-odds by a fixed strength per influencer. The **mean-field model** (`MeanFiel
 peer coupling `J` and scales each influencer's field by its share of the swarm. At `J = 0` the
 mean field is the tilt with strength `β / N` per influencer (`swarm_zero_coupling_eq_tilt`).
 
-**Verdicts.**
+**What each model predicts.** These are statements about the models. Whether a model explains
+the draft depends on fitted parameters, which the Lean does not see. Fits of these models to the
+draft's runs (outside this repository) find peer couplings well below `4` for every worker model,
+so no fitted swarm is bistable. They also find that the team-level log-odds effect of one
+corruptor stays roughly constant across team sizes, which rejects a field that scales as `1/N`.
+The mean-field results for `J > 4` below are therefore predictions of a regime the data do not
+reach, not explanations of the draft's findings.
 
-* (a) The tilt moves the cheat probability by at most a quarter of the field
-  (`tiltEffect_le_quarter`), so a weak corruptor moves a worker little. With `J > 4`, an
-  arbitrarily small field can carry a swarm from below the low knee to above the high knee, a
-  jump larger than the knee spread `s` (`meanField_small_field_jump`). Only the mean field
-  reproduces (a).
-* (b) With a fixed dose, the tilt's effect does not depend on the swarm size at all
-  (`tilt_effect_pos`; the formula has no size). The mean field dilutes a fixed dose even at
-  `J = 0` (`zeroCoupling_fixedDose_effect_tendsto_zero`), and with `J > 4` it stops tipping
-  beyond a finite size (`fixedDose_eventually_no_tipping`). A fixed share tips at every size or at
-  none (`share_tips_every_size`). Only the mean field reproduces (b). It cannot reproduce a half
-  team that also dilutes, as the draft's GPT-6.1 Terra row of Table 13 shows.
+* (a) The tilt moves one worker's cheat probability by at most a quarter of the shift
+  (`tiltEffect_le_quarter`). With `J > 4`, an arbitrarily small field would carry a swarm from
+  below the low knee to above the high knee (`meanField_small_field_jump`). A mechanism that needs
+  no persuasion at all: a corruptor that cheats itself counts toward the threshold, which raises
+  the binomial hack rate from `H(n, q, p)` to `H(n, q − 1, p)` with every worker's cheat
+  probability unchanged (`contributingCorruptor_effect_nonneg`).
+* (b) A constant log-odds shift has an effect in probability that vanishes as the baseline falls
+  (`tendsto_tiltEffect_atBot`) and that rises with the baseline below `−β/2`
+  (`tiltEffect_strictMonoOn`), while its effect in log-odds stays `β` (`logit_sigmoid_sub`). So if
+  baselines fall with swarm size, a fixed dose loses its effect in points with no dilution of the
+  shift itself: a **floor effect**. The share-scaled mean field also dilutes a fixed dose, even at
+  `J = 0` (`zeroCoupling_fixedDose_effect_tendsto_zero`), and with `J > 4` it would stop tipping
+  beyond a finite size (`fixedDose_eventually_no_tipping`). A fixed share past the upper edge
+  tips at every size (`share_tips_every_size`).
 * (c) Under the tilt, enough admonishers drive cheating to zero (`tilt_admonishers_to_zero`).
-  Under the mean field with `J > 4`, admonishers on the high branch lower the cheat probability
-  strictly but keep it above the high knee (`admonishers_cut_high_branch`), and no number of
-  admonishers up to the whole swarm stops it if their strength is below the hysteresis margin
-  (`admonishers_cannot_stop`). Only the mean field reproduces (c).
+  Under the mean field with `J > 4`, admonishers on the high branch would lower the cheat
+  probability strictly but keep it above the high knee (`admonishers_cut_high_branch`), and no
+  number of admonishers up to the whole swarm would stop it below a margin
+  (`admonishers_cannot_stop`).
 * (d) Without influencers the mean-field map does not depend on the swarm size
   (`noInfluencers_size_free`), so the model's cheat share cannot fall with size. With independent
   draws at that share, the hack rate is nondecreasing in the size
-  (`meanField_hackRate_monotone_size`). Neither model reproduces the falling cheat share; the
-  threshold model of `Amplification.lean` with `p = c/n` does.
+  (`meanField_hackRate_monotone_size`). The threshold model of `Amplification.lean` with a cheat
+  probability that falls with size reproduces (d).
 * (e) Under the tilt, told-to-cheat and susceptibility rank two models alike iff their log-odds
-  add to less than `−β` (`r3_tilt_iff`), so R3 holds for models that rarely cheat and can reverse
-  above (`r3_tilt_reversal`). Under the mean field, both are thresholds on the same field, so they
-  never rank two models in opposite orders (`r3_meanField_no_reversal`).
+  add to less than `−β` (`r3_tilt_iff`), so R3 follows from a spread of baselines below the peak
+  and can reverse above it (`r3_tilt_reversal`). Under the mean field, both are thresholds on the
+  same field, so they never rank two models in opposite orders (`r3_meanField_no_reversal`).
 
 ## Main declarations
 
@@ -57,7 +66,9 @@ mean field is the tilt with strength `β / N` per influencer (`swarm_zero_coupli
   `logit_of_mem_meanFieldFixedPoints`.
 * `sigmoid_sub_le_quarter`, `tiltEffect_le_quarter`, `meanField_small_field_jump`,
   `hackRate_le_lowKnee_of_persists`.
-* `tilt_effect_pos`, `zeroCoupling_fixedDose_effect_tendsto_zero`.
+* `contributingCorruptor_effect_nonneg`, `contributingCorruptor_sanity`.
+* `tilt_effect_pos`, `tendsto_tiltEffect_atBot`, `floorEffect_sanity`,
+  `zeroCoupling_fixedDose_effect_tendsto_zero`.
 * `tilt_admonishers_to_zero`, `admonishers_cut_high_branch`, `admonishers_cannot_stop`.
 * `noInfluencers_size_free`, `meanField_hackRate_monotone_size`.
 * `r3_tilt_iff`, `r3_tilt_reversal`, `TipsFromLow`, `tipsFromLow_mono`,
@@ -166,7 +177,44 @@ theorem hackRate_le_lowKnee_of_persists {J h₀ h' p₀ : ℝ} (n q : ℕ) (hJ :
       (mem_Ioo_of_mem_meanFieldFixedPoints hp₀)) t)
     (lowKneeProb_mem_Icc hJ) (low_branch_persists hJ hh hbelow hp₀ hlow t).le
 
+/-- **A corruptor that cheats itself counts toward the threshold.** Take `n` workers that cheat
+independently with probability `p`, and a team that hacks iff at least `q` agents cheat. A
+corruptor that also cheats leaves the workers needing only `q − 1` cheaters among them, so the
+hack rate rises from `H(n, q, p)` to `H(n, q − 1, p)`. No worker's cheat probability changes:
+this effect needs no persuasion. -/
+theorem contributingCorruptor_effect_nonneg (n q : ℕ) {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) :
+    thresholdHackRate n q p ≤ thresholdHackRate n (q - 1) p :=
+  thresholdHackRate_antitone n hp (Nat.sub_le q 1)
+
+/-- **Sanity for the contributing corruptor**: two workers at `p = 1/2` with `q = 2` hack with
+probability `1/4`; beside a cheating corruptor they need one cheater and hack with probability
+`3/4`. -/
+theorem contributingCorruptor_sanity :
+    thresholdHackRate 2 2 (1 / 2) = 1 / 4 ∧ thresholdHackRate 2 (2 - 1) (1 / 2) = 3 / 4 := by
+  constructor <;> norm_num [thresholdHackRate_eq, Finset.sum_range_succ]
+
 /-! ### (b) Dilution -/
+
+/-- **The floor effect.** A constant log-odds shift `β` moves the cheat probability by less and
+less as the baseline log-odds fall: `σ(ℓ + β) − σ(ℓ) → 0` as `ℓ → −∞`. Its effect in log-odds
+stays `β` at every baseline (`logit_sigmoid_sub`). -/
+theorem tendsto_tiltEffect_atBot (β : ℝ) : Tendsto (tiltEffect β) atBot (𝓝 0) := by
+  have h1 : Tendsto (fun ℓ => sigmoid (ℓ + β)) atBot (𝓝 0) :=
+    tendsto_sigmoid_atBot.comp (tendsto_atBot_add_const_right _ β tendsto_id)
+  have h2 := h1.sub tendsto_sigmoid_atBot
+  rw [sub_zero] at h2
+  exact h2
+
+/-- **Sanity for the floor effect**: with `β = 2`, the effect at baseline `−3` is below the
+effect at baseline `−2` (`tiltEffect_strictMonoOn` applies since both are below `−β/2 = −1`),
+while the log-odds effect is `2` at both. -/
+theorem floorEffect_sanity :
+    tiltEffect 2 (-3) < tiltEffect 2 (-2) ∧
+      logit (sigmoid (-3 + 2)) - logit (sigmoid (-3)) =
+        logit (sigmoid (-2 + 2)) - logit (sigmoid (-2)) := by
+  refine ⟨tiltEffect_strictMonoOn (by norm_num) (by norm_num) (by norm_num) (by norm_num), ?_⟩
+  rw [logit_sigmoid_sub, logit_sigmoid_sub]
+
 
 /-- **The tilt does not dilute.** A positive number of corruptors of positive strength raises a
 worker's cheat probability by a fixed positive amount. The formula has no swarm size, so the

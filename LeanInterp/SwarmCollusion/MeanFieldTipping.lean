@@ -7,9 +7,15 @@ import LeanInterp.SwarmCollusion.MeanField
 other. Here the swarm moves. Each round, every worker responds to the share of peers who cheated
 in the last round: `p_{t+1} = σ(h + J p_t)`. We call this the **mean-field dynamics**.
 
-For a strong peer coupling (`J > 4`) and a field inside the bistable window, a swarm can sit on a
-**low branch** (cheat probability below the low knee `(1 − s)/2`) or on a **high branch** (above
-the high knee `(1 + s)/2`). Which branch it sits on depends on its history.
+For a strong peer coupling (`J > 4`) and a field inside the bistable window `|h + J/2| < w(J)` (see
+`MeanField.lean`), a swarm can sit on a **low branch** (cheat probability below the low knee
+probability `(1 − s)/2`) or on a **high branch** (cheat probability above the high knee probability
+`(1 + s)/2`). A branch here is a range of cheat probabilities; we do not prove stability of states
+in it. Which branch the swarm sits on depends on its history. Most results here assume `J > 4`, a
+regime that fits to the draft's runs do not reach, so they are model predictions. We say that a
+swarm is **below the low knee** when its cheat probability is below `(1 − s)/2`, and **above the
+high knee** when it is above `(1 + s)/2`. The window's **upper edge** is the field `h = w − J/2` and
+its **lower edge** is `h = −w − J/2`.
 
 **What we prove.**
 
@@ -21,16 +27,18 @@ the high knee `(1 + s)/2`). Which branch it sits on depends on its history.
   tipped state, the dynamics at the old field stays above the high knee forever, as long as the
   old field is above the window's lower edge (`one_way_tipping`).
 * **The mirror image.** Flipping `p ↦ 1 − p` and `h ↦ −h − J` swaps the branches
-  (`one_sub_iterate_meanFieldMap`). So an admonisher field stops a swarm on the high branch only
-  past the window's lower edge (`one_way_stopping`). Short of it, the swarm stays above the high
-  knee (`high_branch_persists`). The corruptor field needed to tip a swarm at `h₀` up is
-  `w − J/2 − h₀`. The admonisher field needed to stop it again is `h₀ + J/2 + w`. They add to the
-  **hysteresis width** `2 w(J) > 0`.
+  (`one_sub_iterate_meanFieldMap`). An admonisher field that carries the total field past the
+  window's lower edge stops a high swarm for good (`one_way_stopping`). Short of that edge, the
+  swarm stays above the high knee (`high_branch_persists`). The corruptor field needed to tip a
+  swarm at `h₀` up is `w − J/2 − h₀`. The admonisher field needed to stop it again is
+  `h₀ + J/2 + w`. They add to the **hysteresis width** `2 w(J) > 0` (combine `one_way_tipping`,
+  `one_way_stopping` and `bistableHalfWidth_pos`; the sum itself is arithmetic).
 * **Dilution.** A fixed number of influencers has a field that vanishes as the swarm grows
-  (`tendsto_influencerField_fixedDose`), so beyond some size it no longer tips a low swarm
+  (`tendsto_influencerField_fixedDose`). So if the swarm's own field is below the upper edge and
+  it starts below the low knee, a fixed number of corruptors no longer tips it beyond some size
   (`fixedDose_eventually_no_tipping`). Influencers that are a fixed share of the swarm, such as
-  half the team, have a constant field (`influencerField_of_share`), so they tip at every size or
-  at none (`share_tips_every_size`).
+  half the team, have a constant field (`influencerField_of_share`). If that field carries the
+  total past the upper edge, they tip the swarm at every size (`share_tips_every_size`).
 
 ## Main declarations
 
@@ -47,8 +55,8 @@ open Real Set Filter Topology
 
 /-! ### Monotone dynamics -/
 
-/-- For a nonnegative coupling the mean-field map is monotone: more cheating peers, more
-cheating. -/
+/-- For a nonnegative coupling the mean-field map is monotone: when more peers cheat, each worker
+cheats more. -/
 theorem meanFieldMap_monotone {h J : ℝ} (hJ : 0 ≤ J) : Monotone (meanFieldMap h J) :=
   fun _ _ hpq => sigmoid_le (by nlinarith)
 
@@ -248,7 +256,9 @@ theorem high_branch_persists {J h₀ h' p₀ : ℝ} (hJ : 4 < J) (hh : h' ≤ h�
   have h := low_branch_persists hJ (h₀ := -h₀ - J) (h' := -h' - J) (by linarith) (by linarith)
     (one_sub_mem_meanFieldFixedPoints hp₀)
     (by rw [highKneeProb_eq_one_sub] at hhigh; linarith) t
-  rw [← one_sub_iterate_meanFieldMap, highKneeProb_eq_one_sub] at *
+  -- `h` says `1 − (meanFieldMap h' J)^[t] p₀ < lowKneeProb J`; mirror it back.
+  rw [← one_sub_iterate_meanFieldMap] at h
+  rw [highKneeProb_eq_one_sub]
   linarith
 
 /-- **One-way stopping.** Let `J > 4` and start the swarm at any self-consistent state `p₀` of
@@ -313,28 +323,29 @@ theorem influencerField_of_share {βc βa ρc ρa : ℝ} {mc ma N : ℕ} (hN : 0
 below the window's upper edge, `h₀ + J/2 < w(J)`. Start it at a self-consistent state of `h₀`
 below the low knee. A fixed number `m_c` of corruptors of strength `β_c ≥ 0` then leaves the
 swarm below the low knee in every round, for every large enough swarm. -/
-theorem fixedDose_eventually_no_tipping {J h₀ βc βa p₀ : ℝ} (mc : ℕ) (hJ : 4 < J)
+theorem fixedDose_eventually_no_tipping {J h₀ βc p₀ : ℝ} (mc : ℕ) (hJ : 4 < J)
     (hβ : 0 ≤ βc) (hbelow : h₀ + J / 2 < bistableHalfWidth J)
     (hp₀ : p₀ ∈ meanFieldFixedPoints h₀ J) (hlow : p₀ < lowKneeProb J) :
-    ∀ᶠ N : ℕ in atTop, ∀ t, (swarmMap h₀ J βc βa mc 0 N)^[t] p₀ < lowKneeProb J := by
-  have hsmall := (tendsto_influencerField_fixedDose βc βa mc 0).eventually
+    ∀ᶠ N : ℕ in atTop, ∀ t, (swarmMap h₀ J βc 0 mc 0 N)^[t] p₀ < lowKneeProb J := by
+  have hsmall := (tendsto_influencerField_fixedDose βc 0 mc 0).eventually
     (gt_mem_nhds (show 0 < bistableHalfWidth J - J / 2 - h₀ by linarith))
   filter_upwards [hsmall] with N hN t
-  have hnonneg : 0 ≤ influencerField βc βa mc 0 N := by
+  have hnonneg : 0 ≤ influencerField βc 0 mc 0 N := by
     rw [influencerField, Nat.cast_zero, mul_zero, zero_div, sub_zero]
     positivity
   exact low_branch_persists hJ (by linarith) (by linarith) hp₀ hlow t
 
-/-- **A fixed share tips at every size or at none.** Let `J > 4`, and let corruptors of strength
-`β_c ≥ 0` be the share `ρ ≥ 0` of a swarm of `N > 0` agents, with no admonishers. If
+/-- **A fixed share tips at every size.** Let `J > 4`, and let corruptors of strength `β_c ≥ 0`
+be the share `ρ ≥ 0` of a swarm of `N > 0` agents, with no admonishers. If
 `h₀ + β_c ρ + J/2 > w(J)`, the swarm tips from any self-consistent state of `h₀` to a state above
-the high knee, whatever its size. -/
-theorem share_tips_every_size {J h₀ βc βa ρ p₀ : ℝ} {mc N : ℕ} (hJ : 4 < J) (hβ : 0 ≤ βc)
+the high knee, whatever its size. (If instead `h₀ + β_c ρ + J/2 < w(J)`, `low_branch_persists`
+keeps a low swarm low at every size.) -/
+theorem share_tips_every_size {J h₀ βc ρ p₀ : ℝ} {mc N : ℕ} (hJ : 4 < J) (hβ : 0 ≤ βc)
     (hρ : 0 ≤ ρ) (hN : 0 < N) (hc : (mc : ℝ) = ρ * N)
     (htip : bistableHalfWidth J < h₀ + βc * ρ + J / 2) (hp₀ : p₀ ∈ meanFieldFixedPoints h₀ J) :
     ∃ pTip, highKneeProb J < pTip ∧
-      Tendsto (fun t => (swarmMap h₀ J βc βa mc 0 N)^[t] p₀) atTop (𝓝 pTip) := by
-  have hfield : influencerField βc βa mc 0 N = βc * ρ := by
+      Tendsto (fun t => (swarmMap h₀ J βc 0 mc 0 N)^[t] p₀) atTop (𝓝 pTip) := by
+  have hfield : influencerField βc 0 mc 0 N = βc * ρ := by
     rw [influencerField_of_share (ρa := 0) hN hc (by simp)]
     ring
   obtain ⟨pTip, -, hhigh, hlim, -⟩ := one_way_tipping hJ (f := βc * ρ) (by positivity)
