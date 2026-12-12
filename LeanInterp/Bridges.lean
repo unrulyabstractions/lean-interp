@@ -50,6 +50,7 @@ import LeanInterp.Bridges.HomogenizationOvershootMoments
 import LeanInterp.Bridges.HomogenizationOvershootLimit
 import LeanInterp.Bridges.HomogenizationTakeover
 import LeanInterp.Bridges.HomogenizationTakeoverExamples
+import LeanInterp.Bridges.HomogenizationTakeoverStopping
 import LeanInterp.Bridges.HomogenizationRLHFDiversity
 import LeanInterp.Bridges.HomogenizationAnchored
 import LeanInterp.Bridges.HomogenizationAnchoredRigid
@@ -224,6 +225,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   becomes dominant with probability at most `n p` among `n` axes that partition a category (`2p`
   for two). The bound is attained with ties, never attained for the strict top axis, and `0`
   inside a sink.
+* `HomogenizationTakeoverStopping`: the same bounds from a stopping time. A minority whose share
+  is at most `a` at the stopping time later becomes dominant with probability at most `n a`.
 * `HomogenizationRLHFDiversity`: for any reward, `d/dβ E_β[∂²] = Cov_β(∂_β², R)`; the large-`β`
   limit is `0` exactly when the reward maximizers share one behavior vector; RLHF can first
   diversify (counterexample).

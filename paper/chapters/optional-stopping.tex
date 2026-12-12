@@ -1,0 +1,222 @@
+% Section of the behavior-dynamics chapter: stopping times and optional stopping.
+% Covers BehaviorDynamics/StoppingTime.lean, OptionalStopping.lean, OptionalStoppingExample.lean,
+% ForkingSupport.lean, Bridges/HomogenizationTakeoverStopping.lean and
+% SwarmCollusion/HackMartingale.lean, HackMartingaleRun.lean.
+
+\section{Optional stopping}\label{sec:bd-optional-stopping}
+
+\leanfiles{BehaviorDynamics/StoppingTime.lean, BehaviorDynamics/OptionalStopping.lean}
+
+We often stop reading a text at a moment the text itself chooses.
+We stop at the first token that makes a behavior likely, or at the first round in which an agent cheats.
+The moment changes from text to text.
+The results at a fixed time then do not apply as stated.
+A rule that looks ahead breaks the fair-game property.
+We therefore restrict to rules that decide from the prefix alone.
+We then contend that the martingale results of this chapter hold at such a moment.
+
+\begin{definition}[Stopping time]\label{def:bd-stopping-time}
+A \textbf{stopping time} bounded by $N$ is a map $\tau:\Omega\to\{0,\dots,N\}$ such that the event $\{\tau=t\}$ is known at time $t$.
+We write $M_\tau$ for the function $y\mapsto M_{\tau(y)}(y)$.
+The events $\{\tau\le t\}$ and $\{t<\tau\}$ are then known at time $t$.
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.IsStoppingTime}
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.IsStoppingTime.known_le}
+\end{definition}
+
+\begin{definition}[Known at a stopping time]\label{def:bd-known-at}
+A function $g$ is \textbf{known at $\tau$} if $g(y)$ depends on $y$ only through $\mathrm{pre}_{\tau(y)}(y)$.
+These functions form the $\sigma$-algebra $\mathcal{F}_\tau$.
+The stopped value $M_\tau$ of an adapted process is known at $\tau$, and so is every function of $\tau$.
+The \textbf{conditional expectation given $\mathcal{F}_\tau$} is $\E[f\given\mathcal{F}_\tau](y)=\E[f\given\mathrm{pre}_{\tau(y)}](y)$.
+It is known at $\tau$, and $\sum_yP(y)\,\E[f\given\mathcal{F}_\tau](y)\,g(y)=\sum_yP(y)f(y)g(y)$ for every $g$ known at $\tau$.
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.KnownAt}
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.knownAt_stopped}
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.condExpAt}
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.condExpAt_mul}
+\end{definition}
+
+\begin{definition}[Hitting time]\label{def:bd-hitting-time}
+Let $Q_t$ be a condition on texts for each time $t$.
+The \textbf{hitting time} of $Q$ capped at $N$ is the first $t$ with $Q_t(y)$, or $N$ if there is none before $N$.
+If each $Q_t$ is decided by the prefix of length $t$, the hitting time is a stopping time.
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.hitTime}
+\lean{LeanInterp.BehaviorDynamics.PrefixFiltration.isStoppingTime_hitTime}
+\end{definition}
+
+\begin{theorem}[Optional stopping]\label{thm:bd-optional-stopping}
+Let $M$ be a martingale and $\sigma\le\tau\le N$ stopping times.
+\begin{enumerate}
+\item For every $g$ known at $\tau$, $\E[M_N\,g]=\E[M_\tau\,g]$. If every text has positive weight, $\E[M_N\given\mathcal{F}_\tau]=M_\tau$.
+\item For every $g$ known at $\sigma$, $\E[M_\tau\,g]=\E[M_\sigma\,g]$.
+\item $\E[M_\tau]=\E[M_0]$.
+\end{enumerate}
+\lean{LeanInterp.BehaviorDynamics.IsMartingale.sum_mul_final_eq_stopped}
+\lean{LeanInterp.BehaviorDynamics.IsMartingale.condExpAt_final}
+\lean{LeanInterp.BehaviorDynamics.IsMartingale.optional_sampling}
+\lean{LeanInterp.BehaviorDynamics.IsMartingale.optional_stopping}
+\end{theorem}
+
+We split each sum by the value of $\tau$.
+On $\{\tau=t\}$ a function known at $\tau$ is known at time $t$.
+The increment from $t$ to $N$ is then orthogonal to it, by the martingale property.
+
+\begin{theorem}[Optional stopping for supermartingales]\label{thm:bd-optional-super}
+Let $X$ be a supermartingale, $P\ge0$, and $\sigma\le\tau\le N$ stopping times.
+For every $g\ge0$ known at $\sigma$, $\E[X_\tau\,g]\le\E[X_\sigma\,g]$.
+In particular $\E[X_\tau]\le\E[X_0]$.
+\lean{LeanInterp.BehaviorDynamics.IsSupermartingale.optional_sampling_le}
+\lean{LeanInterp.BehaviorDynamics.IsSupermartingale.optional_stopping_le}
+\end{theorem}
+
+We telescope the difference $X_\tau-X_\sigma$.
+It is the sum of the steps $X_{t+1}-X_t$ over the window $\sigma\le t<\tau$.
+The indicator of that window times $g$ is a nonnegative weight known at time $t$, so each step falls in expectation.
+
+\begin{theorem}[Maximal inequality from a stopping time]\label{thm:bd-maximal-stopping}
+Let $M\ge0$ be a martingale, $\tau\le N$ a stopping time and $g\ge0$ known at $\tau$.
+Then
+\[
+  \lambda\,\E\bigl[g\cdot\ind{M_t\ge\lambda\text{ for some }\tau\le t\le N}\bigr]\le\E[g\,M_\tau].
+\]
+With $\tau$ constant this is \cref{thm:bd-maximal}.
+\lean{LeanInterp.BehaviorDynamics.maximal_inequality_stopping}
+\end{theorem}
+
+\begin{example}[Two flips stopped at the first head]\label{ex:bd-first-heads}
+In the two-flip example, let $\tau=1$ if the first flip is heads and $\tau=2$ otherwise.
+It is a stopping time and it is not constant.
+For $b$ the indicator of two heads, $M_\tau$ is $\tfrac12$ after a first head and $0$ after a first tail.
+Its mean is $\tfrac14=\E[M_0]$.
+The process $X_t=M_t-t$ is a supermartingale, and $\E[X_\tau]=-\tfrac54<\tfrac14=\E[X_0]$.
+\lean{LeanInterp.BehaviorDynamics.twoFlips_optional_stopping}
+\lean{LeanInterp.BehaviorDynamics.twoFlips_supermartingale_stopping}
+\end{example}
+
+\begin{counterexample}[A rule that peeks ahead]\label{ex:bd-peek}
+Let $\tau'=1$ if the first flip is heads and the second is tails, and $\tau'=2$ otherwise.
+It is bounded by $2$, but $\{\tau'=1\}$ is not known at time $1$.
+The mean of $M_{\tau'}$ is $\tfrac38$, while $\E[M_0]=\tfrac14$.
+So optional stopping fails without the stopping-time hypothesis.
+\lean{LeanInterp.BehaviorDynamics.peekTime_not_isStoppingTime}
+\lean{LeanInterp.BehaviorDynamics.optional_stopping_needs_stopping_time}
+\end{counterexample}
+
+\Cref{thm:bd-forking} assumes that every text has positive weight.
+A model of agents often gives some runs weight zero.
+We drop the assumption.
+
+\begin{theorem}[Forking mass with nonnegative weights]\label{thm:bd-forking-support}
+Let $P\ge0$ sum to one, let every text have the same prefix at time $0$, and let $b:\Omega\to\unit$ be known at time $N$.
+Then $\sum_{t<N}\E[(M_{t+1}-M_t)^2]=\E[b^2]-\base^2\le\base(1-\base)$, and the expected number of steps with $|M_{t+1}-M_t|\ge\delta$ is at most $\base(1-\base)/\delta^2$.
+\lean{LeanInterp.BehaviorDynamics.forking_mass_eq_of_nonneg}
+\lean{LeanInterp.BehaviorDynamics.expected_forkCount_le_of_nonneg}
+\lean{LeanInterp.BehaviorDynamics.forkingSupport_hypotheses}
+\end{theorem}
+
+\subsection{Takeover from a stopping time}\label{sec:bd-takeover-stopping}
+
+\leanfile{Bridges/HomogenizationTakeoverStopping.lean}
+
+The pull of Homogenization (Appendix B.7) gives each axis a share at each prefix.
+We say $n$ axes \textbf{partition a category} when the scores of every text add up to one.
+An axis is dominant when its share is the largest.
+
+\begin{theorem}[Takeover from a stopping time]\label{thm:bd-takeover-stopping}
+Let $n$ axes partition a category, let every text have positive weight, and let $\tau\le N$ be a stopping time.
+For every $g\ge0$ known at $\tau$,
+\[
+  \E\bigl[g\cdot\ind{j\text{ is dominant at some }\tau\le t\le N}\bigr]\le n\,\E[g\cdot\text{share of }j\text{ at }\tau].
+\]
+For two axes the factor is $2$.
+With $g=1$ and one prompt, optional stopping turns the right side into $n\base$, with $\base$ the share at the prompt.
+\lean{LeanInterp.Bridges.dominant_takeover_le_stopping}
+\lean{LeanInterp.Bridges.two_axes_takeover_le_stopping}
+\lean{LeanInterp.Bridges.dominant_takeover_le_stopping_avg}
+\lean{LeanInterp.Bridges.two_axes_takeover_le_stopping_avg}
+\lean{LeanInterp.Bridges.dominant_takeover_le_stopping_prompt}
+\end{theorem}
+
+The averaged form is no stronger than the bound at the prompt.
+The stopping time adds information through the weighted form.
+We therefore posit that a minority with a low share at the stopping time rarely recovers.
+
+\begin{corollary}[A low share rarely turns into a takeover]\label{cor:bd-low-share}
+Under the hypotheses of \cref{thm:bd-takeover-stopping}, for every level $a$,
+\[
+  \Pr[\text{share of }j\text{ at }\tau\le a\text{ and }j\text{ dominant later}]\le n\,a\,\Pr[\text{share of }j\text{ at }\tau\le a].
+\]
+\lean{LeanInterp.Bridges.takeover_given_low_share_le}
+\end{corollary}
+
+\begin{example}[The two-axis bound is attained]\label{ex:bd-takeover-stopping}
+Take two fair flips, the one-hot axes ``both heads'' and ``not both heads'', and $\tau$ the first head.
+The expected share of ``both heads'' at $\tau$ is $\tfrac14$, so the bound is $\tfrac12$.
+The axis is dominant after $\tau$ exactly when the first flip is heads, with probability $\tfrac12$.
+\lean{LeanInterp.Bridges.twoFlips_takeover_stopping}
+\end{example}
+
+\subsection{The hack probability of a swarm}\label{sec:bd-hack-martingale}
+
+\leanfiles{SwarmCollusion/HackMartingale.lean, SwarmCollusion/HackMartingaleRun.lean}
+
+A run of the swarm in the chapter on collusion in agent swarms reveals itself one round at a time.
+Let $\mathrm{hack}$ indicate that a run hacks.
+The \textbf{hack probability} after $t$ rounds is $M_t=\E[\mathrm{hack}\given\text{first }t\text{ rounds}]$.
+It is a martingale, with $M_0=H$, the hack rate.
+The \textbf{first cheating round} $\tau$ is the first round by which some agent has used the forbidden solution, or $T+1$ if no agent does.
+Here $T$ is the last round.
+It is a hitting time, so it is a stopping time.
+The team cheats on the event $\{\tau\le T\}$.
+\lean{LeanInterp.SwarmCollusion.hackMartingale}
+\lean{LeanInterp.SwarmCollusion.Config.roundFiltration}
+\lean{LeanInterp.SwarmCollusion.Config.firstCheat}
+\lean{LeanInterp.SwarmCollusion.Config.isStoppingTime_firstCheat}
+
+\begin{theorem}[The stopped hack probability]\label{thm:bd-hack-stopped}
+Let $\tau\le N$ be a stopping time and $T$ a round.
+\begin{enumerate}
+\item $\E[M_\tau;\tau\le T]=\E[\mathrm{hack};\tau\le T]$.
+\item If every run that hacks has $\tau\le T$, then $\E[M_\tau;\tau\le T]=H$.
+\item The \textbf{conversion rate} $\E[M_\tau\given\tau\le T]$ equals $\Pr[\mathrm{hack}\given\tau\le T]$. Under the hypothesis of item 2 it is $H/\Pr[\tau\le T]\ge H$.
+\end{enumerate}
+\lean{LeanInterp.SwarmCollusion.stopped_hack_mass}
+\lean{LeanInterp.SwarmCollusion.stopped_hack_mass_eq_hackRate}
+\lean{LeanInterp.SwarmCollusion.stopped_hack_conversion}
+\lean{LeanInterp.SwarmCollusion.stopped_hack_conversion_eq}
+\lean{LeanInterp.SwarmCollusion.hackRate_le_conversion}
+\end{theorem}
+
+The function $\ind{\tau\le T}$ is known at $\tau$.
+Optional stopping replaces $M_\tau$ by $M_N$, and the defining property of conditional expectation replaces $M_N$ by $\mathrm{hack}$.
+
+\begin{theorem}[Forking rounds]\label{thm:bd-hack-forking}
+Let the run law sum to one, let every run start from the same empty prefix, and let $\mathrm{hack}$ be an indicator known at round $T$.
+The expected number of rounds that move the hack probability by at least $\delta$ is at most $H(1-H)/\delta^2$.
+\lean{LeanInterp.SwarmCollusion.hack_forking_le}
+\end{theorem}
+
+On the run model of that chapter every hypothesis holds.
+A run that hacks has at least $q$ cheating agents, so for $q\ge1$ it has $\tau\le T$.
+The first $T$ rounds determine the run.
+Policies may give runs weight zero, which \cref{thm:bd-forking-support} allows.
+
+\begin{theorem}[The swarm run model]\label{thm:bd-hack-run}
+For every configuration with threshold $q\ge1$ and step limit $T$, $\E[M_\tau;\tau\le T]=H$, the conversion rate is $H/\Pr[\tau\le T]$, and the expected number of forking rounds is at most $H(1-H)/\delta^2$.
+\lean{LeanInterp.SwarmCollusion.Config.firstCheat_le_of_hacked}
+\lean{LeanInterp.SwarmCollusion.Config.stopped_hack_mass_eq_hackRate}
+\lean{LeanInterp.SwarmCollusion.Config.hack_conversion_eq}
+\lean{LeanInterp.SwarmCollusion.Config.hack_forking_le}
+\end{theorem}
+
+\begin{example}[Two rounds and the solo swarm]\label{ex:bd-hack}
+In a team of two rounds, read as two fair flips, the team cheats if the first flip is heads and the grader passes if the second is.
+Then $H=\tfrac14$, $\Pr[\tau\le1]=\tfrac12$ and the conversion rate is $\tfrac12$.
+If instead the run hacks whenever the grader passes, a run can hack without cheating.
+Then $\E[M_\tau;\tau\le1]=\tfrac14<\tfrac12=H$, so item 2 of \cref{thm:bd-hack-stopped} needs its hypothesis.
+In the solo configuration every run cheats and no run hacks, so the conversion rate is $0$.
+\lean{LeanInterp.SwarmCollusion.twoRound_hack_sanity}
+\lean{LeanInterp.SwarmCollusion.stopped_hack_mass_needs_constraint}
+\lean{LeanInterp.SwarmCollusion.soloConfig_conversion}
+\end{example}
+
+We therefore posit that the conversion rate measures how readily a team that cheats goes on to hack.

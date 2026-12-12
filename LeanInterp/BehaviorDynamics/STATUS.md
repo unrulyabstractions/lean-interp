@@ -166,6 +166,26 @@ Hypotheses as named in each theorem: full support `0 < P y` everywhere; for the 
 | Example: two fair flips, `b` = both heads: expected Gini-Simpson `3/8`, `1/4`, `0`, strictly falling; one path rises from `3/8` to `1/2` | `twoFlips_expected_giniSimpson`, `twoFlips_giniSimpson_strict`, `twoFlips_giniSimpson_rises_on_heads` | proved |
 | Sanity: the hypotheses of Result 1 hold on two flips with a moving pull | `concave_hypotheses_nondegenerate` | proved |
 
+## Stopping times and optional stopping
+
+Files `StoppingTime.lean`, `OptionalStopping.lean`, `OptionalStoppingExample.lean`,
+`ForkingSupport.lean`. A stopping time `τ ≤ N` decides at time `t` whether to stop from the prefix
+of length `t`. `M_τ` is the text-by-text value `y ↦ M (τ y) y`. A function is known at `τ` when it
+depends on `y` only through the prefix of length `τ y`.
+
+| Result | Lean | Status |
+|---|---|---|
+| Bounded stopping time; what is known at `τ`; `{τ = t}`, `{τ ≤ t}`, `{t < τ}` known at `t`; `M_τ` and functions of `τ` known at `τ`; constants are stopping times | `PrefixFiltration.IsStoppingTime`, `PrefixFiltration.KnownAt`, `IsStoppingTime.known_eq`, `IsStoppingTime.known_le`, `IsStoppingTime.known_lt`, `knownAt_stopped`, `knownAt_comp_stop`, `IsStoppingTime.const`, `KnownAt.mono` | proved |
+| The first time a prefix-decided condition holds, capped at `N`, is a stopping time | `PrefixFiltration.hitTime`, `isStoppingTime_hitTime`, `hitTime_lt_iff` | proved |
+| `E[f \| F_τ]` and its defining property against every `g` known at `τ` | `PrefixFiltration.condExpAt`, `condExpAt_mul`, `condExpAt_knownAt` | proved, `P ≥ 0` |
+| **Optional stopping, conditional form.** `E[M_N g] = E[M_τ g]` for `g` known at `τ`; text by text `E[M_N \| F_τ] = M_τ` | `IsMartingale.sum_mul_final_eq_stopped`, `IsMartingale.condExpAt_final` | proved (text-by-text form needs `P > 0`) |
+| **Optional sampling and stopping.** `E[M_τ g] = E[M_σ g]` for `σ ≤ τ`, `g` known at `σ`; `E[M_τ] = E[M_0]` | `IsMartingale.optional_sampling`, `IsMartingale.optional_stopping` | proved |
+| Supermartingale: `E[X_τ g] ≤ E[X_σ g]` for `σ ≤ τ`, `g ≥ 0` known at `σ`; `E[X_τ] ≤ E[X_0]` | `IsSupermartingale.optional_sampling_le`, `IsSupermartingale.optional_stopping_le`, `sum_range_window` | proved, `P ≥ 0` |
+| Maximal inequality from a stopping time: `λ E[g · 1{M reaches λ in [τ, N]}] ≤ E[g M_τ]` | `maximal_inequality_stopping` | proved, `M ≥ 0`, `P ≥ 0`, `g ≥ 0` known at `τ` |
+| Sanity: two flips, `τ` = first head (not constant), `M_τ` is `1/2` or `0`, `E[M_τ] = 1/4`; `M_t - t` is a supermartingale with `E[X_τ] = -5/4 < 1/4` | `firstHeads_isStoppingTime`, `twoFlips_optional_stopping`, `twoFlips_supermartingale_stopping` | sanity check |
+| Optional stopping fails for a bounded time that peeks one flip ahead: mean `3/8 ≠ 1/4` | `peekTime_not_isStoppingTime`, `optional_stopping_needs_stopping_time` | counterexample |
+| Theorem 1 with nonnegative weights (texts of probability zero allowed): forking mass `E[b²] - p² ≤ p(1-p)`; forking steps `≤ p(1-p)/δ²` | `PrefixFiltration.condExp_of_known_of_pos`, `forking_mass_eq_of_nonneg`, `forking_mass_le_of_nonneg`, `expected_forkCount_le_of_nonneg`, `forkingSupport_hypotheses` | proved |
+
 ## Instances and bridges
 
 | Item | Lean | Status |
@@ -185,6 +205,8 @@ Hypotheses as named in each theorem: full support `0 < P y` everywhere; for the 
 | Theorems 1 and 2 for `textDefault` itself: martingale, forking mass, ever-reaches bound | `isMartingale_textDefault`, `textDefault_forking_mass_le`, `textDefault_ever_reaches_le` | proved, every output (finished or cut off) of positive probability |
 | Homogenization's pull (Appendix B.7) is `condExp` per axis; deviance, entropy and convention budgets (B.9.2, B.9.7) | `pullProcess_isMartingale`, `deviance_budget`, `entropy_budget`, `convention_budget`, `lottery_eq_initial_share` | proved (`Homogenization/PopulationsBudgets.lean`) |
 | Theorem 2 given a prefix, applied to the pull: a minority axis with share `p` ever becomes dominant with probability `≤ n p` (`2p` for two axes), when the scores add up to `1` and `P > 0` | `Bridges.condExp_reaches_le`, `Bridges.dominant_takeover_le` | proved (`Bridges/HomogenizationTakeover.lean`) |
+| The takeover bounds from a stopping time; a share at most `a` at `τ` gives takeover probability `≤ n a` | `Bridges.dominant_takeover_le_stopping`, `Bridges.takeover_given_low_share_le` | proved (`Bridges/HomogenizationTakeoverStopping.lean`) |
+| The hack probability of a swarm run, stopped at the first cheating round (SwarmCollusion target L11) | `SwarmCollusion.stopped_hack_mass_eq_hackRate`, `SwarmCollusion.Config.stopped_hack_mass_eq_hackRate` | proved (`SwarmCollusion/HackMartingale.lean`, `HackMartingaleRun.lean`) |
 
 ## Open
 

@@ -20,6 +20,10 @@ import LeanInterp.BehaviorDynamics.XenoCollapseSharp
 import LeanInterp.BehaviorDynamics.Supermartingale
 import LeanInterp.BehaviorDynamics.SupermartingaleDiversity
 import LeanInterp.BehaviorDynamics.SupermartingaleExample
+import LeanInterp.BehaviorDynamics.StoppingTime
+import LeanInterp.BehaviorDynamics.OptionalStopping
+import LeanInterp.BehaviorDynamics.OptionalStoppingExample
+import LeanInterp.BehaviorDynamics.ForkingSupport
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -50,6 +54,10 @@ folder for the list of results and their status.
 * `Supermartingale`, `SupermartingaleDiversity`, `SupermartingaleExample`: a concave diversity of
   the default behavior (Shannon entropy, Gini-Simpson, binary deviance) is a supermartingale
   along the text. Its expected fall is a squared step or a KL divergence.
+* `StoppingTime`, `OptionalStopping`, `OptionalStoppingExample`: bounded stopping times, what is
+  known at them, and the optional stopping theorem `E[M_τ] = E[M_0]`, with its conditional,
+  supermartingale and maximal-inequality forms.
+* `ForkingSupport`: Theorem 1 when some texts have probability zero.
 
 Instances of the common object, and the bridge to the categorical Lyapunov library, are in
 `Bridges/BehaviorDynamics.lean` and `Bridges/BehaviorDynamicsLyapunov.lean`.
