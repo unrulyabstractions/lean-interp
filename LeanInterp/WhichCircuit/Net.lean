@@ -24,6 +24,7 @@ On such networks we define the three families of scores of the study.
 * `OneHiddenNet.intervene`: the network with a value added to one hidden neuron.
 * `observationalScore`, `inCircuitScore`, `outCircuitScore`, `Subcircuit.cfScores`.
 * `OneHiddenNet.mask_intervene_of_not_mem`: a subcircuit ignores out-of-circuit neurons.
+* `OneHiddenNet.toPatchModel_logit`: the patchable model of a network has its logit.
 -/
 
 namespace WhichCircuit
@@ -67,6 +68,10 @@ noncomputable def intervene [DecidableEq N] (n : N) (a : ℝ) (x : I → ℝ) : 
 
 /-- The network as a one-hidden-layer model, for counterfactual patching. -/
 noncomputable def toOneHidden : OneHiddenModel (I → ℝ) N := ⟨net.hidden, net.readout⟩
+
+/-- The patchable model of a network has the network's logit. -/
+theorem toPatchModel_logit [DecidableEq N] :
+    net.toOneHidden.toPatchModel.logit = net.logit := rfl
 
 end OneHiddenNet
 

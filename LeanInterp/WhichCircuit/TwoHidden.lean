@@ -4,15 +4,19 @@ import LeanInterp.WhichCircuit.Granularity
 /-!
 # Two hidden layers: sufficiency and independence can differ (post 4, finding B)
 
-With two hidden layers the identity of `OneHidden.lean` breaks. An out-of-circuit patch in the
-first layer changes the input of the second layer, and the code recomputes the in-circuit
-neurons of the second layer from it. An in-circuit patch, in contrast, sets those neurons
-directly. The two experiments no longer end in the same state.
+With one hidden layer, sufficiency equals independence on every pair
+(`sufficiency_eq_independence_compl` in `OneHidden.lean`). With two hidden layers this breaks.
+An out-of-circuit patch in the first layer changes the input of the second layer, and the code
+recomputes the in-circuit neurons of the second layer from it. An in-circuit patch sets those
+neurons directly. The two experiments no longer end in the same state.
 
 We give a concrete witness: a ReLU network with two hidden layers whose node mask keeps one
-neuron in each layer and leaves one neuron out. Its counterfactual matrix is
-`(sufficiency, necessity, completeness, independence) = (1, 1, 0, 0)`. By finding A, at most two
-distinct values can occur on the canonical pairs, so this is the most the matrix can separate.
+neuron in each layer and leaves one neuron out. We call it `leakNet` because the in-circuit
+neuron of the second layer reads only the out-of-circuit neuron of the first layer, so the
+circuit leaks. Its counterfactual matrix is
+`(sufficiency, necessity, completeness, independence) = (1, 1, 0, 0)`. `Symmetry.lean` shows that
+necessity equals sufficiency and completeness equals independence on the canonical pairs. So the
+matrix holds at most two numbers, and this witness separates them fully.
 
 ## Main declarations
 
@@ -61,25 +65,25 @@ def toPatchModel : PatchModel X (N₁ ⊕ N₂) where
 
 end TwoHiddenModel
 
-/-- The witness network, with one input bit, two first-layer neurons and one second-layer neuron.
-Both first-layer neurons copy the input: `relu x`. The second-layer neuron reads only first-layer
-neuron `1`: `relu h₁`. The logit is `h₂ - 1/2`. Every layer is a ReLU layer with weights `0` or
-`1`, and the network outputs its input bit. -/
+/-- The witness network, with one input bit, first-layer neurons `a₀, a₁` and one second-layer
+neuron `b`. Both first-layer neurons copy the input: `relu x`. The second-layer neuron reads only
+`a₁`: `b = relu a₁`. The logit is `b − 1/2`. Both hidden layers are ReLU layers with weights `0`
+or `1`, and the network outputs its input bit. -/
 noncomputable def leakNet : TwoHiddenModel Bool (Fin 2) (Fin 1) where
   first x _ := relu (bitVal x)
   second h _ := relu (h 1)
   readout h := h 0 - 1 / 2
 
-/-- The witness node mask: first-layer neuron `0` and the second-layer neuron are in the circuit.
-First-layer neuron `1` is out of it. Each hidden layer has an in-circuit neuron, as every node
-pattern of the study does, and the out-of-circuit side is nonempty. -/
+/-- The witness node mask: `a₀` and `b` are in the circuit, and `a₁` is out of it. Each hidden
+layer has an in-circuit neuron, as every node mask enumerated by the study does, and the
+out-of-circuit side is nonempty. -/
 def leakMask : Finset (Fin 2 ⊕ Fin 1) := {Sum.inl 0, Sum.inr 0}
 
 /-- The witness network outputs its input bit. -/
 theorem leakNet_outBit (x : Bool) : outBit (leakNet.toPatchModel.logit x) = x := by
   cases x <;> norm_num [outBit, leakNet, TwoHiddenModel.toPatchModel, relu, bitVal]
 
-/-- The canonical pairs of the witness: the two ordered pairs of different bits. -/
+/-- The witness has a canonical pair, `(true, false)`. -/
 theorem leakNet_pairs_nonempty :
     (canonicalPairs leakNet.toPatchModel Finset.univ).Nonempty :=
   ⟨(true, false), by simp [canonicalPairs, leakNet_outBit]⟩
@@ -110,7 +114,7 @@ theorem leakNet_cfMatrix :
   have hS : leakMask.Nonempty := ⟨Sum.inr 0, by simp [leakMask]⟩
   have hSc : leakMaskᶜ.Nonempty := ⟨Sum.inl 1, by simp [leakMask]⟩
   have hin : Sum.inr 0 ∈ leakMask := by simp [leakMask]
-  have hout : Sum.inr 0 ∉ leakMaskᶜ ∧ Sum.inl 1 ∈ leakMaskᶜ := by simp [leakMask]
+  have hout : Sum.inl 1 ∈ leakMaskᶜ := by simp [leakMask]
   have hbit : ∀ b : Bool, outBit (bitVal b - 1 / 2) = b := by
     intro b; cases b <;> norm_num [outBit, bitVal]
   have hP := leakNet_pairs_nonempty
@@ -119,13 +123,17 @@ theorem leakNet_cfMatrix :
   simp only [cfMatrix, CfMatrix.mk.injEq]
   refine ⟨meanScore_const hS hP fun p hp => ?_, meanScore_const hS hP fun p hp => ?_,
     meanScore_const hSc hP fun p hp => ?_, meanScore_const hSc hP fun p hp => ?_⟩
+  -- Sufficiency: the patch sets `b` from the clean input, so the output is the clean bit.
   · rw [sufficiency_eq_ite _ _ (hne hp), leakNet_patched, ite_eq_left (Or.inl hin), hbit,
       leakNet_outBit, ite_eq_left rfl]
+  -- Necessity: the patch sets `b` from the corrupted input, so the output is the corrupted bit.
   · rw [necessity_eq_ite _ _ (hne hp), leakNet_patched, ite_eq_left (Or.inl hin), hbit,
       leakNet_outBit, ite_eq_left rfl]
-  · rw [completeness_eq_ite _ _ (hne hp), leakNet_patched, ite_eq_left (Or.inr hout.2), hbit,
+  -- Completeness: patching `a₁` from the clean input makes `b` clean, so the corrupted bit is lost.
+  · rw [completeness_eq_ite _ _ (hne hp), leakNet_patched, ite_eq_left (Or.inr hout), hbit,
       leakNet_outBit, ite_eq_right (leakNet_pair_ne hp)]
-  · rw [independence_eq_ite _ _ (hne hp), leakNet_patched, ite_eq_left (Or.inr hout.2), hbit,
+  -- Independence: patching `a₁` from the corrupted input makes `b` corrupted.
+  · rw [independence_eq_ite _ _ (hne hp), leakNet_patched, ite_eq_left (Or.inr hout), hbit,
       leakNet_outBit, ite_eq_right (leakNet_pair_ne hp).symm]
 
 /-- **With two hidden layers, sufficiency and independence can differ.** In contrast with

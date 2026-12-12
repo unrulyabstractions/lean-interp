@@ -1,0 +1,367 @@
+% Chapter: which-circuit. The LessWrong sequence "Which Circuit is it?" and the code of its toy
+% study (LeanInterp/WhichCircuit/).
+\chapter{Which circuit is it? Faithfulness scores for subcircuits}\label{ch:which-circuit}
+
+\providecommand{\relu}{\operatorname{relu}}          % max(z, 0)
+\providecommand{\bit}{\operatorname{bit}}            % the bit of a logit: 1 above 0
+\providecommand{\rec}{\operatorname{rec}}            % recovery
+\providecommand{\dis}{\operatorname{dis}}            % disruption
+\providecommand{\patch}[3]{#1[#2 \leftarrow #3]}     % run #1 with neurons #2 set from #3
+\providecommand{\agree}{\operatorname{agree}}        % weighted match rate
+\providecommand{\disagree}{\operatorname{disagree}}  % weighted mismatch rate
+\providecommand{\suff}{\mathrm{Suff}}
+\providecommand{\nec}{\mathrm{Nec}}
+\providecommand{\compl}{\mathrm{Comp}}
+\providecommand{\indep}{\mathrm{Ind}}
+
+The sequence ``Which Circuit is it?'' asks how we can tell which subcircuit of a network carries a behavior.
+This is hard because several subcircuits can pass the same test.
+The sequence scores candidate subcircuits of small networks trained on Boolean gates in three ways.
+Observational scores compare outputs on inputs.
+Interventional scores compare outputs after editing a hidden neuron.
+Counterfactual scores patch activations between a clean and a corrupted input.
+We formalize the scores as the study's code computes them, and we prove what they can and cannot distinguish.
+Two results concern the counterfactual matrix itself.
+Its four entries reduce to two numbers on every model, and to one on networks with a single hidden layer.
+A third result shows that the counterfactual scores ignore the edges of a subcircuit by construction.
+The Lean names live in the namespace \leanname{WhichCircuit}.
+
+\section{Networks, subcircuits and scores}\label{sec:wc-setting}
+\leanfile{WhichCircuit/Scores.lean}, \leanfile{WhichCircuit/Net.lean}
+
+A network outputs a real \textbf{logit}.
+The \textbf{bit} of a logit $z$ is $\bit(z)=\ind{z>0}$.
+\lean{WhichCircuit.outBit}
+
+\begin{definition}[One-hidden-layer network]
+A \textbf{one-hidden-layer network} has inputs indexed by a finite set $I$ and hidden neurons indexed by a finite set $N$.
+Hidden neuron $n$ computes $h_n(x)=\sigma\bigl(b_n+\sum_i w_{n,i}x_i\bigr)$ for an activation $\sigma$.
+The logit is $c+\sum_n v_n h_n(x)$.
+We write $\relu(t)=\max(t,0)$.
+\lean{WhichCircuit.OneHiddenNet}
+\lean{WhichCircuit.relu}
+\end{definition}
+
+\begin{definition}[Subcircuit]
+A \textbf{subcircuit} is a node mask $S\subseteq N$, the in-circuit hidden neurons, together with an edge mask.
+The edge mask says which input-to-hidden and hidden-to-output edges are kept.
+An edge mask is \textbf{valid} for $S$ when its edges only join active nodes, every neuron of $S$ has an incoming and an outgoing edge, every input has an outgoing edge, and $S$ is nonempty.
+We run a subcircuit as the full network with every masked weight set to $0$.
+Two subcircuits with the same node mask are \textbf{edge variants} of each other.
+\lean{WhichCircuit.Subcircuit}
+\lean{WhichCircuit.EdgeMask.IsValidFor}
+\lean{WhichCircuit.OneHiddenNet.mask}
+\end{definition}
+
+A \textbf{patchable model} is a function that gives a logit $f(x)$ on each input $x$ and a logit $\patch{f}{S}{x'}(x)$ for each set $S$ of hidden neurons.
+The second runs the full model on $x$ while each neuron of $S$ takes the value it has on $x'$.
+\lean{WhichCircuit.PatchModel}
+
+\section{Observation}\label{sec:wc-observation}
+\leanfile{WhichCircuit/Agreement.lean}, \leanfile{WhichCircuit/Domain.lean}
+
+Observational tests compare a subcircuit with the full model on a finite set of inputs.
+The study samples these inputs around the canonical ones, and we allow any finite weighted set.
+
+\begin{definition}[Agreement]
+Let $D$ be a finite set of inputs with weights $w\ge 0$.
+The \textbf{agreement} of two functions is $\agree(f,g)=\sum_{x\in D}w(x)\ind{f(x)=g(x)}\big/\sum_{x\in D}w(x)$.
+The \textbf{disagreement} $\disagree(f,g)$ is the same fraction for $f(x)\neq g(x)$.
+The \textbf{observational score} of a subcircuit is its agreement with the full model's bits, with weights $1$.
+\lean{WhichCircuit.agreement}
+\lean{WhichCircuit.disagreement}
+\lean{WhichCircuit.observationalScore}
+\end{definition}
+
+\subsection{Does fidelity to the generator constrain the ranking of subcircuits?}
+
+The sequence asks under what conditions full-model fidelity to the ground truth constrains the distinguishability of its subcircuits.
+Let $f$ be the full model and $g$ the generator of the labels.
+Observational tests rank subcircuits by agreement with $f$.
+We would rather rank them by agreement with $g$.
+
+\begin{theorem}
+For every subcircuit $S$, every finite domain and every nonnegative weighting,
+\[ |\agree(S,f)-\agree(S,g)|\le\disagree(f,g). \]
+\lean{WhichCircuit.abs_agreement_sub_le}
+\end{theorem}
+
+The proof compares the indicators input by input.
+They can differ only where $f$ and $g$ differ.
+
+\begin{corollary}
+If $\agree(S_1,g)>\agree(S_2,g)+2\disagree(f,g)$, then $\agree(S_1,f)>\agree(S_2,f)$.
+On a family of candidates whose agreements with $g$ are pairwise more than $2\disagree(f,g)$ apart, the rankings by $f$ and by $g$ coincide.
+\lean{WhichCircuit.agreement_lt_of_gap}
+\lean{WhichCircuit.ranking_iff_of_gap}
+\end{corollary}
+
+The hypothesis holds in a non-degenerate case: with $f$ the OR gate and $g$ XOR, a subcircuit computing XOR beats one computing its negation by a gap of $1$.
+\lean{WhichCircuit.agreement_gap_sanity}
+
+\begin{counterexample}
+When the model is far from the generator, the ranking can flip.
+Take the four canonical inputs with weights $1$, the XOR generator, and a model that computes OR.
+\Cref{tab:wc-flip} gives the agreements of a subcircuit computing XOR and one computing OR.
+The disagreement of the model and the generator is $1/4$.
+The gap is below twice that.
+\lean{WhichCircuit.ranking_flip}
+\end{counterexample}
+
+We therefore posit that an observational ranking is reliable only up to twice the model's disagreement with the generator.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Subcircuit & Agreement with XOR & Agreement with OR \\
+\midrule
+computes XOR & $1$ & $3/4$ \\
+computes OR & $3/4$ & $1$ \\
+\bottomrule
+\end{tabular}
+\caption{The model and the generator rank the two subcircuits in opposite orders.}
+\label{tab:wc-flip}
+\end{table}
+
+\subsection{Is there always a larger domain?}
+
+The sequence observes that no matter how far we expand the domain, there is always a larger one.
+We prove a sharp form for ReLU networks.
+
+\begin{theorem}
+Let $D\subset\R^I$ be finite, with $I$ nonempty.
+There is a one-hidden-layer ReLU network with two subcircuits, each with a valid edge mask, such that both compute the full network's logit at every point of $D$, and they output different bits at a point outside $D$.
+\lean{WhichCircuit.exists_subcircuits_agree_on_differ_off}
+\end{theorem}
+
+Fix a coordinate $i_0$ and let $M=\sum_{x\in D}|x_{i_0}|$.
+The two hidden neurons are $\relu(x_{i_0}-M)$ and $\relu(-x_{i_0}-M)$, each with output weight $1$.
+Both vanish on $D$.
+At the point with $x_{i_0}=M+1$ and other coordinates $0$, the first is $1$ and the second is $0$.
+We therefore contend that no finite observational test identifies a subcircuit.
+
+\section{Intervention}\label{sec:wc-intervention}
+\leanfile{WhichCircuit/Interventional.lean}
+
+An intervention adds a value $a$ to one hidden neuron $n$.
+The \textbf{in-circuit score} compares the bits of the intervened full network and the intervened subcircuit.
+The \textbf{out-of-circuit score} compares the intervened full network with the unintervened subcircuit, as the code does.
+Both are match rates on the canonical inputs.
+\lean{WhichCircuit.OneHiddenNet.intervene}
+\lean{WhichCircuit.inCircuitScore}
+\lean{WhichCircuit.outCircuitScore}
+
+The sequence asks that interpreting and intervening commute.
+A map $\tau$ translates interventions on the full model into interventions on the subcircuit.
+The canonical map intervenes on the same node in both.
+
+\begin{definition}[Commuting square]
+Let $f_i$ be the full model under intervention $i$ and $s_j$ the subcircuit under intervention $j$.
+The square \textbf{commutes} on $D$ for a set of interventions when $f_i(x)=s_{\tau(i)}(x)$ for each such $i$ and each $x\in D$.
+\lean{WhichCircuit.CommutesOn}
+\end{definition}
+\[
+\begin{tikzcd}
+\text{full model} \arrow[r, "i"] \arrow[d, "\text{interpret}"'] & \text{full model under } i \arrow[d, "\text{interpret}"] \\
+\text{subcircuit} \arrow[r, "\tau(i)"'] & \text{subcircuit under } \tau(i)
+\end{tikzcd}
+\]
+
+\begin{proposition}
+On a nonempty set of inputs, the in-circuit score of an intervention is $1$ exactly when the square commutes for it under the canonical map.
+\lean{WhichCircuit.inCircuitScore_eq_one_iff}
+\end{proposition}
+
+\begin{theorem}
+A subcircuit with a valid edge mask ignores its out-of-circuit neurons.
+For such a neuron, the code's out-of-circuit score equals the commuting-square score.
+If the subcircuit also matches the full network's bits on a nonempty set $D$, the out-of-circuit score is $1$ exactly when the full network's bits on $D$ are invariant under the intervention.
+\lean{WhichCircuit.OneHiddenNet.mask_intervene_of_not_mem}
+\lean{WhichCircuit.outCircuitScore_eq_inCircuitScore}
+\lean{WhichCircuit.outCircuitScore_eq_one_iff_invariant}
+\end{theorem}
+
+A valid mask keeps no edge out of an out-of-circuit neuron, so the subcircuit never reads it.
+The hypotheses hold on the XOR network of \cref{sec:wc-edges}.
+We therefore posit that the code's out-of-circuit test measures the invariance of the full model.
+\lean{WhichCircuit.outCircuit_sanity}
+
+\section{Counterfactuals}\label{sec:wc-counterfactual}
+\leanfile{WhichCircuit/Scores.lean}, \leanfile{WhichCircuit/Symmetry.lean}
+
+A counterfactual pair $(c,k)$ has a clean input $c$ and a corrupted input $k$ on which the full model outputs different bits.
+The \textbf{canonical pairs} are all ordered pairs of canonical inputs with different bits.
+\lean{WhichCircuit.canonicalPairs}
+
+\begin{definition}[Recovery and disruption]
+For an intervened output $y$, a clean output $y_c$ and a corrupted output $y_k$, the \textbf{recovery} is $\rec(y,y_c,y_k)=(y-y_k)/(y_c-y_k)$ and the \textbf{disruption} is $\dis(y,y_c,y_k)=(y_c-y)/(y_c-y_k)$.
+Both are $0$ when $|y_c-y_k|<10^{-10}$.
+The code applies them to bits.
+\lean{WhichCircuit.recovery}
+\lean{WhichCircuit.disruption}
+\end{definition}
+
+\begin{definition}[The counterfactual matrix]
+Let $S$ be the node mask and $T$ its complement.
+Write $b(x)$ for the bit of $f(x)$ and $b_S^{x'}(x)$ for the bit of $\patch{f}{S}{x'}(x)$.
+On a pair $(c,k)$ the four scores are those of \cref{tab:wc-matrix}.
+A reported score is the mean over the pairs.
+The code reports $0$ when the patched set is empty.
+\lean{WhichCircuit.sufficiency}
+\lean{WhichCircuit.necessity}
+\lean{WhichCircuit.completeness}
+\lean{WhichCircuit.independence}
+\lean{WhichCircuit.meanScore}
+\lean{WhichCircuit.cfMatrix}
+\end{definition}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+ & In-circuit patch & Out-of-circuit patch \\
+\midrule
+Denoising (run $k$, patch $c$) & $\suff=\rec\bigl(b_S^{c}(k),b(c),b(k)\bigr)$ & $\compl=\dis\bigl(b_T^{c}(k),b(c),b(k)\bigr)$ \\
+Noising (run $c$, patch $k$) & $\nec=\dis\bigl(b_S^{k}(c),b(c),b(k)\bigr)$ & $\indep=\rec\bigl(b_T^{k}(c),b(c),b(k)\bigr)$ \\
+\bottomrule
+\end{tabular}
+\caption{The four per-pair scores of the counterfactual matrix.}
+\label{tab:wc-matrix}
+\end{table}
+
+\subsection{Does the matrix carry four numbers?}
+
+\begin{theorem}
+For every patchable model, every set $S$ and every pair, $\nec(c,k)=\suff(k,c)$ and $\compl(c,k)=\indep(k,c)$.
+On every swap-closed set of pairs, mean necessity equals mean sufficiency and mean independence equals mean completeness.
+The canonical pairs are swap-closed.
+\lean{WhichCircuit.necessity_eq_sufficiency_swap}
+\lean{WhichCircuit.completeness_eq_independence_swap}
+\lean{WhichCircuit.cfMatrix_nec_eq_suff}
+\lean{WhichCircuit.cfMatrix_indep_eq_compl}
+\lean{WhichCircuit.canonicalPairs_swapClosed}
+\end{theorem}
+
+Necessity on $(c,k)$ runs $c$ with $S$ set from $k$, and so does sufficiency on $(k,c)$.
+The identity $\rec(y,a,b)=\dis(y,b,a)$ holds for all reals, so the scores agree.
+This explains the replication of the study, where the two columns of each side agree on every pattern.
+We therefore contend that the matrix carries two numbers.
+
+\subsection{When do all four entries coincide?}
+\leanfile{WhichCircuit/OneHidden.lean}, \leanfile{WhichCircuit/TwoHidden.lean}
+
+\begin{theorem}
+In a network with one hidden layer, $\suff(c,k)=\indep(c,k)$ and $\nec(c,k)=\compl(c,k)$ on every pair.
+On a swap-closed set of pairs, all four means are equal when the node mask and its complement are both nonempty.
+\lean{WhichCircuit.sufficiency_eq_independence_compl}
+\lean{WhichCircuit.necessity_eq_completeness_compl}
+\lean{WhichCircuit.cfMatrix_oneHidden_all_eq}
+\end{theorem}
+
+Both runs end with the hidden vector that is clean on the circuit and corrupted off it.
+The hidden layer determines the output.
+
+\begin{proposition}
+For the full node mask of a one-hidden-layer network, the out-of-circuit side is empty.
+The code then reports completeness and independence $0$, while sufficiency is $1$ on any nonempty set of pairs.
+\lean{WhichCircuit.cfMatrix_oneHidden_univ}
+\end{proposition}
+
+\begin{counterexample}
+With two hidden layers the columns can differ.
+The network has one input bit $x$, two first-layer neurons $\relu(x)$, one second-layer neuron $\relu(h_1)$ that reads only first-layer neuron $1$, and logit $h_2-1/2$.
+The node mask keeps first-layer neuron $0$ and the second-layer neuron.
+Patching first-layer neuron $1$ changes the second layer, which the code recomputes.
+On the canonical pairs, sufficiency and necessity are $1$ and completeness and independence are $0$.
+\lean{WhichCircuit.leakNet_cfMatrix}
+\lean{WhichCircuit.twoHidden_suff_ne_indep}
+\end{counterexample}
+
+\subsection{What values can a mean take?}
+\leanfile{WhichCircuit/Granularity.lean}, \leanfile{WhichCircuit/XorGranularity.lean}
+
+\begin{theorem}
+On the canonical pairs each per-pair score is $0$ or $1$, so every mean is $k/n$ with $n$ the number of pairs.
+A gate that outputs $1$ on $a$ canonical inputs and $0$ on $b$ has $2ab$ canonical pairs.
+If $a=b=2$, every entry of the matrix is a multiple of $1/8$.
+\lean{WhichCircuit.cf_scores_zero_one}
+\lean{WhichCircuit.meanScore_eq_nat_div}
+\lean{WhichCircuit.card_canonicalPairs}
+\lean{WhichCircuit.cfMatrix_eighths}
+\end{theorem}
+
+XOR meets the hypothesis.
+On the XOR network below there are eight canonical pairs, and every mean of every node mask is a multiple of $1/8$.
+\lean{WhichCircuit.xorNet_card_canonicalPairs}
+\lean{WhichCircuit.xorNet_cfMatrix_eighths}
+
+\subsection{Can counterfactual scores separate edge variants?}\label{sec:wc-edges}
+\leanfile{WhichCircuit/EdgeVariants.lean}, \leanfile{WhichCircuit/XorNet.lean}
+
+The sequence reports that all edge variants of one node mask score the same, and reads this as a possible ceiling of activation-space methods.
+In the code, the counterfactual scores patch the full model on the node mask.
+
+\begin{proposition}
+Two subcircuits with the same node mask have the same counterfactual matrix on every set of pairs.
+\lean{WhichCircuit.Subcircuit.cfScores_eq_of_nodes_eq}
+\end{proposition}
+
+\begin{counterexample}
+The XOR network has inputs $x_0,x_1$ and three hidden ReLU neurons: $h_0=\relu(x_0+x_1)$, $h_1=\relu(x_0+x_1-1)$ and $h_2=\relu(x_0)$.
+Its logit is $h_0-2h_1-1/2$, and $h_2$ has output weight $0$.
+The node mask is $\{h_0,h_1\}$.
+The all-edges variant keeps every edge between active nodes.
+The cut variant drops the edge from $x_1$ to $h_0$.
+Both edge masks are valid.
+The all-edges variant computes XOR.
+The cut variant outputs $0$ on $(0,1)$.
+\Cref{tab:wc-edges} gives the scores of both on the canonical inputs.
+\lean{WhichCircuit.xorNet}
+\lean{WhichCircuit.allEdges_valid}
+\lean{WhichCircuit.cutEdges_valid}
+\lean{WhichCircuit.allVariant_perfect}
+\lean{WhichCircuit.cutVariant_not_perfect}
+\lean{WhichCircuit.edgeVariants_cfScores}
+\lean{WhichCircuit.edgeVariants_observational}
+\lean{WhichCircuit.edgeVariants_inCircuit}
+\lean{WhichCircuit.edgeVariants_outCircuit}
+\end{counterexample}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Variant & Counterfactual matrix & Observational & In-circuit at $h_0$ & Out-of-circuit at $h_2$ \\
+\midrule
+all edges & $(1,1,1,1)$ & $1$ & $1$ & $1$ \\
+cut & $(1,1,1,1)$ & $3/4$ & $3/4$ & $3/4$ \\
+\bottomrule
+\end{tabular}
+\caption{Scores of two edge variants of the node mask $\{h_0,h_1\}$. The in-circuit column holds for every added value $a$ with $-1/2<a\le 1/2$. The out-of-circuit column holds for every $a$.}
+\label{tab:wc-edges}
+\end{table}
+
+A node mask whose out-of-circuit neurons have output weight $0$ carries the whole readout, so every patch reproduces an unpatched output.
+\lean{WhichCircuit.cfMatrix_eq_ones_of_outWeight}
+
+The equality of counterfactual scores across edge variants is a property of the definition.
+The observational and interventional scores run the subcircuit, and they separate the variants.
+We therefore contend that the edge-variant observation is no evidence about the limits of activation-space methods.
+
+\section{Hypotheses we added and what we found}\label{sec:wc-findings}
+
+We added three hypotheses.
+The equality of all four means with one hidden layer needs a nonempty node mask and a nonempty complement, because the code reports $0$ for an empty side.
+The out-of-circuit invariance theorem needs a subcircuit that matches the full model on the domain.
+The eighths theorem needs two canonical inputs of each bit, which XOR meets.
+
+The code scores bits, so a counterfactual mean on XOR moves in coarse steps.
+The counterfactual matrix carries two numbers on every model and one on networks with a single hidden layer and nonempty sides.
+Its scores never read the edges of a subcircuit.
+
+The code's forward pass applies a neuron patch twice in a row, once after computing a layer and once before reading it.
+Setting a value twice is harmless.
+Adding a value twice doubles it, so the interventional ``add'' patches double each sampled value.
+Our in-circuit separation covers both readings.
+We read this from the code and did not run it.

@@ -3,20 +3,21 @@ import Mathlib
 /-!
 # Counterfactual faithfulness scores ("Which Circuit is it?", post 4)
 
-Post 4 of the sequence scores a candidate subcircuit by **activation patching**. A pair of inputs
-is fixed: a **clean** input and a **corrupted** input on which the full model outputs different
-bits. One input is run through the full model while some hidden neurons are overwritten with the
-values they take on the other input. The four scores form a `2 × 2` matrix.
+A subcircuit keeps some hidden neurons of a network: its **node mask**. The other hidden neurons
+are **out of the circuit**. Post 4 of the sequence scores a subcircuit by **activation patching**.
+We fix a **clean** input and a **corrupted** input on which the full model outputs different bits.
+We run one of them through the full model and overwrite some hidden neurons with the values they
+take on the other. The four scores form a `2 × 2` matrix.
 
 |           | in-circuit patch | out-of-circuit patch |
 |-----------|------------------|----------------------|
 | denoising (run corrupted, patch clean) | sufficiency | completeness |
 | noising (run clean, patch corrupted)   | necessity   | independence |
 
-We follow the code of the study (`src/analysis/faithfulness.py`, `scoring.py`,
-`counterfactual.py`). Every patch is applied to the **full model**, with the full model's own
-activations on the other input. The subcircuit enters only through its node mask, which says
-which hidden neurons are in the circuit.
+"The code" means the Python repository of the study (`src/analysis/faithfulness.py`,
+`scoring.py`, `counterfactual.py`); we follow it exactly. Every patch is applied to the
+**full model**, with the full model's own activations on the other input. The subcircuit enters
+only through its node mask.
 
 ## Main declarations
 
@@ -27,7 +28,9 @@ which hidden neurons are in the circuit.
 * `sufficiency`, `necessity`, `completeness`, `independence`: the four per-pair scores.
 * `meanScore`, `CfMatrix`, `cfMatrix`: the reported means, with the code's convention for an empty
   patch.
-* `canonicalPairs`: all ordered pairs of canonical inputs with different full-model bits.
+* `canonicalPairs`, `SwapClosed`, `canonicalPairs_swapClosed`: all ordered pairs of canonical
+  inputs with different full-model bits; this set contains every pair together with its swap.
+* `recovery_eq_disruption_swap`: the identity behind `Symmetry.lean`.
 -/
 
 namespace WhichCircuit
@@ -38,10 +41,10 @@ namespace WhichCircuit
 boundary at `0`). -/
 noncomputable def outBit (y : ℝ) : Bool := decide (0 < y)
 
-/-- A bit as the real number `1` or `0`. The code scores bits stored as floats. -/
+/-- A bit as the real number `1` or `0`. The code computes its scores on these numbers. -/
 def bitVal (b : Bool) : ℝ := if b then 1 else 0
 
-/-- The rectified linear unit `max t 0`, the activation of the networks in our witnesses. -/
+/-- The rectified linear unit `max t 0`, the activation of the example networks below. -/
 noncomputable def relu (t : ℝ) : ℝ := max t 0
 
 /-- The **recovery** of `scoring.py`: how far an intervened output `yi` moved from the corrupted
@@ -56,9 +59,10 @@ the gap is below `1e-10`. -/
 noncomputable def disruption (yi yc yk : ℝ) : ℝ :=
   if |yc - yk| < 1e-10 then 0 else (yc - yi) / (yc - yk)
 
-/-- Recovery toward `a` away from `b` is disruption toward `b` away from `a`. This identity holds
-for every real number, not only for bits. It is the reason two cells of the `2 × 2` matrix
-coincide (`necessity_eq_sufficiency_swap`). -/
+/-- Recovery with clean output `a` and corrupted output `b` equals disruption with the two swapped.
+Both measure how far `y` moved from `b` toward `a`. The identity holds for all real numbers. It is
+the reason two cells of the `2 × 2` matrix coincide (`necessity_eq_sufficiency_swap` in
+`Symmetry.lean`). -/
 theorem recovery_eq_disruption_swap (y a b : ℝ) : recovery y a b = disruption y b a := by
   unfold recovery disruption
   rw [abs_sub_comm]
@@ -83,7 +87,9 @@ theorem disruption_bitVal {i c k : Bool} (h : c ≠ k) :
 /-- A model with hidden neurons of type `N` that can be **patched**. `logit x` is the full
 model's output logit on input `x`. `patched S src base` runs the full model on `base` while every
 hidden neuron in `S` is set to the value it takes when the full model runs on `src`. This is
-`model(base, intervention = create_batched_patch_intervention(S, activations(src)))`. -/
+`model(base, intervention = create_batched_patch_intervention(S, activations(src)))`. Note the
+argument order: the source of the values comes before the input that is run. No laws are assumed;
+`OneHidden.lean` and `TwoHidden.lean` build the concrete instances. -/
 structure PatchModel (X N : Type*) where
   /-- The full model's logit on an input. -/
   logit : X → ℝ
@@ -117,21 +123,21 @@ noncomputable def necessity (M : PatchModel X N) (S : Finset N) (p : X × X) : �
 
 /-- **Completeness** for the out-of-circuit neurons `T` on a pair `(clean, corrupted)`: run the
 corrupted input, patch `T` with clean activations, and score the disruption. A high score says the
-environment does not carry the behavior. -/
+out-of-circuit neurons alone cannot restore the clean bit. -/
 noncomputable def completeness (M : PatchModel X N) (T : Finset N) (p : X × X) : ℝ :=
   disruption (M.patchedBit T p.1 p.2) (M.bit p.1) (M.bit p.2)
 
 /-- **Independence** for the out-of-circuit neurons `T` on a pair `(clean, corrupted)`: run the
 clean input, patch `T` with corrupted activations, and score the recovery. A high score says that
-corrupting the environment does not break the behavior. -/
+corrupting the out-of-circuit neurons does not break the clean bit. -/
 noncomputable def independence (M : PatchModel X N) (T : Finset N) (p : X × X) : ℝ :=
   recovery (M.patchedBit T p.2 p.1) (M.bit p.1) (M.bit p.2)
 
 /-! ### Means and the `2 × 2` matrix -/
 
 /-- The reported mean of a per-pair score over the pairs `P`, for a patch on the neurons `S`.
-The code returns no effects, and so the mean `0`, when the patch list is empty or there are no
-pairs. The patch list is empty exactly when `S` is empty. -/
+The set `S` matters only through whether it is empty. The code reports `0` when there is nothing
+to patch or there are no pairs. -/
 noncomputable def meanScore (S : Finset N) (P : Finset (X × X)) (score : X × X → ℝ) : ℝ :=
   if S.Nonempty ∧ P.Nonempty then (∑ p ∈ P, score p) / P.card else 0
 
@@ -154,7 +160,9 @@ theorem meanScore_empty (P : Finset (X × X)) (score : X × X → ℝ) :
     meanScore (∅ : Finset N) P score = 0 := by
   simp [meanScore]
 
-/-- The four means of the counterfactual `2 × 2` matrix. -/
+/-- The four means of the counterfactual `2 × 2` matrix, in the field order
+`⟨sufficiency, necessity, completeness, independence⟩`: first the in-circuit column, then the
+out-of-circuit column. -/
 structure CfMatrix where
   /-- Mean sufficiency (denoising, in-circuit patch). -/
   suff : ℝ
