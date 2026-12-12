@@ -19,9 +19,8 @@ width `n` is node identifiable (`CubeNet.nodeIdentifiable_of_signConsistent`).
 Without sign consistency, a neuron may change its bit several times along a chain, and the argument
 breaks down. Whether `n` Heaviside neurons are still necessary is the open statement
 `HeavisideParityWidth`. For `n ≤ 4` it is known (Fung and Li, "Minimal feedforward parity networks
-using threshold gates", Neural Computation, 2001). We prove it in Lean for `n = 3`
-(`ParityThree.lean`) and `n = 2` (`parityGate_two_isLeast`). For the ReLU the question is
-`ReluParityWidth`.
+using threshold gates", Neural Computation, 2001). We prove it in Lean for `n ≤ 3`
+(`ParityThree.lean`, `ParityLower.lean`). For the ReLU the question is `ReluParityWidth`.
 
 ## Main declarations
 
@@ -188,17 +187,22 @@ theorem stairNet_nodeIdentifiable (n : ℕ) :
 /-- **Open.** The statement that, with the Heaviside step and no restriction on the weights, the
 least width of a network computing parity of `n` bits is `n`. The staircase gives the upper bound
 (`stairNet_perfect`). The lower bound holds for sign-consistent networks
-(`CubeNet.le_card_of_perfect_heaviside`), in general for `n = 3` in Lean
+(`CubeNet.le_card_of_perfect_heaviside`), in general for `n ≤ 3` in Lean
 (`heaviside_parity_isLeast_three`), and in general for `n ≤ 4` in the literature (Fung and Li,
-"Minimal feedforward parity networks using threshold gates", Neural Computation, 2001). -/
+"Minimal feedforward parity networks using threshold gates", Neural Computation, 2001). For `n = 5`
+it follows from a computer proof that four hyperplanes never slice all edges of the 5-cube (Sohler
+and Ziegler, "Computing cut numbers", CCCG 2000). `heavisideParityWidth_iff` reduces the
+statement to `n ≥ 4`. -/
 def HeavisideParityWidth : Prop :=
   ∀ n, IsLeast (cubeWidths heaviside (parityGate n)) n
 
 /-- **Open conjecture.** The statement that the least width of a ReLU network computing parity of
 `n` bits is `n` for `n ≤ 3` and `n - 1` for `n ≥ 4`. We prove in Lean the upper bounds
-(`reluStairNet_perfect`, `reluShortNet_perfect`), the lower bound `2` for `n ≥ 2`
-(`two_mem_lowerBounds_cubeWidths`), and the case `n = 2` (`parityGate_two_isLeast`). For general
-weights we know no lower bound that grows with `n`. -/
+(`reluStairNet_perfect`, `reluShortNet_perfect`), the cases `n ≤ 4` (`relu_parity_isLeast_three`,
+`relu_parity_isLeast_four`), the lower bound `3` for `n ≥ 3` (`three_mem_lowerBounds_relu`), and
+the bound `n - 1` for symmetric networks (`CubeNet.le_card_of_perfect_relu_symmetric`).
+`reluParityWidth_iff` reduces the statement to `n ≥ 5`. For general weights we know no lower bound
+that grows with `n`. -/
 def ReluParityWidth : Prop :=
   ∀ n, IsLeast (cubeWidths relu (parityGate n)) (if n ≤ 3 then n else n - 1)
 

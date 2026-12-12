@@ -952,7 +952,8 @@ The proof reduces to a statement about truth tables, which we check case by case
 
 \section{Parity of $n$ bits}\label{sec:bc-parity}
 \leanfiles{LeanInterp/BooleanCircuits/ParityBasic.lean, ParityWidth.lean, ParityChain.lean,}\\
-\leanfiles{ParityThree.lean, ParityEdge.lean}
+\leanfiles{ParityThree.lean, ParityEdge.lean, ParityReluThree.lean, ParityReluSquares.lean,}\\
+\leanfiles{ParityReluSymmetric.lean, ParityLower.lean}
 
 We now let the networks read $n$ bits and ask the questions of the previous sections for the parity gate.
 Parity is hard for one hidden layer because its output flips across every edge of the cube $\{0,1\}^n$.
@@ -982,6 +983,16 @@ Every perfect mask for $\mathrm{par}_n$ has at least two neurons.
 \end{proposition}
 
 Setting every bit after the first two to $0$ turns a parity mask into an XOR mask with the same neurons.
+The same restriction works for any number of bits.
+
+\begin{proposition}[More bits need at least as many neurons]
+Let $\sigma$ be any activation and $k\le n$.
+If a network of width $w$ computes $\mathrm{par}_n$, then a network of width $w$ computes $\mathrm{par}_k$.
+\lean{BooleanCircuits.cubeWidths_parity_subset}
+\end{proposition}
+
+Setting the last $n-k$ bits to $0$ keeps both the parity and the neurons.
+So every lower bound for $k$ bits holds for all $n\ge k$.
 
 \begin{table}[ht]
 \centering\small
@@ -1027,6 +1038,18 @@ Among sign-consistent Heaviside networks the least width is $n$.
 Parity flips at each of the $n$ steps of the chain, so at each step some kept neuron changes its bit.
 Along the chain the pre-activation of a sign-consistent neuron is monotone, so a Heaviside neuron changes at most once.
 
+\begin{theorem}[Symmetric ReLU networks]
+A perfect mask for $\mathrm{par}_n$ whose ReLU neurons are all symmetric has at least $n-1$ neurons.
+Among symmetric ReLU networks the least width is $n-1$ for every $n\ge4$.
+\lean{BooleanCircuits.CubeNet.le_card_of_perfect_relu_symmetric}
+\lean{BooleanCircuits.relu_symmetric_isLeast}
+\end{theorem}
+
+Along the chain a symmetric network has logit $f(t)=c+\sum_iu_i\relu(a_it+b_i)$.
+Parity makes the second difference $f(t+1)-2f(t)+f(t-1)$ negative at odd $t$ and positive at even $t$.
+The second difference of one neuron has the sign of $u_i$, and it is nonzero at two neighbouring points at most.
+So each neuron serves one of the $n-1$ inner points of the chain.
+
 \begin{theorem}[Three bits]
 With the Heaviside step and any weights, no mask of two neurons computes $\mathrm{par}_3$.
 The least Heaviside width for $\mathrm{par}_3$ is $3$.
@@ -1037,17 +1060,38 @@ The least Heaviside width for $\mathrm{par}_3$ is $3$.
 Each face of the cube is a square whose two diagonals have the same sum, so a threshold gate is never $1$ on one diagonal and $0$ on the other.
 The output gate of two hidden bits obeys the same rule, and we check all truth tables.
 
+\begin{theorem}[Three ReLU neurons]
+With the ReLU and any weights, no mask of two neurons computes $\mathrm{par}_3$.
+The least ReLU width is $3$ for $\mathrm{par}_3$ and for $\mathrm{par}_4$.
+For every $n\ge3$, both the ReLU and the Heaviside step need at least three neurons.
+\lean{BooleanCircuits.CubeNet.three_le_card_of_perfect_relu}
+\lean{BooleanCircuits.relu_parity_isLeast_three}
+\lean{BooleanCircuits.relu_parity_isLeast_four}
+\lean{BooleanCircuits.three_mem_lowerBounds_relu}
+\lean{BooleanCircuits.three_mem_lowerBounds_heaviside}
+\end{theorem}
+
+Write the logit of two neurons as $c+u\relu(p)+v\relu(q)$ with $p$, $q$ affine.
+On two parallel faces of the cube, parity makes the second difference of the logit negative on one face and positive on the other.
+The ReLU is convex, so each neuron gives its second difference one sign on both faces.
+This forces $uv<0$, and it forces the input weights of $p$ and $q$ to agree in sign on every bit or to disagree on every bit.
+In both cases a few edges of the cube go the wrong way.
+
 \begin{openproblem}[Heaviside width]\label{op:bc-heaviside-parity}
 With the Heaviside step and any weights, does every network computing $\mathrm{par}_n$ have at least $n$ neurons?
 Fung and Li (2001) prove this for $n\le4$.
-We prove it for $n=2$, for $n=3$ and for sign-consistent networks.
+For $n=5$ it follows from a computer proof of Sohler and Ziegler (2000) that four hyperplanes never cut all edges of the cube $\{0,1\}^5$.
+We prove it for $n\le3$ and for sign-consistent networks, and we reduce it to $n\ge4$.
 \lean{BooleanCircuits.HeavisideParityWidth}
+\lean{BooleanCircuits.heavisideParityWidth_iff}
 \end{openproblem}
 
 \begin{openproblem}[ReLU width]\label{op:bc-relu-parity}
 Is the least width of a ReLU network computing $\mathrm{par}_n$ equal to $n$ for $n\le3$ and to $n-1$ for $n\ge4$?
-We prove the upper bounds, the lower bound $2$, and the case $n=2$.
+We prove the upper bounds, the cases $n\le4$, the lower bound $3$ for $n\ge3$, and the bound $n-1$ for symmetric networks.
+We reduce the question to $n\ge5$.
 \lean{BooleanCircuits.ReluParityWidth}
+\lean{BooleanCircuits.reluParityWidth_iff}
 \end{openproblem}
 
 We therefore conjecture that the ReLU saves exactly one neuron over the Heaviside step from four bits on.
