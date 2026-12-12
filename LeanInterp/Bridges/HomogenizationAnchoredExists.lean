@@ -1,24 +1,32 @@
 import LeanInterp.Bridges.HomogenizationAnchored
 
 /-!
-# Bridge: the anchored multiplier exists (Rios-Sialer, Appendix A, a variant not in the paper)
+# Bridge: the anchored multiplier exists (a variant of Rios-Sialer, Appendix A)
 
-`HomogenizationAnchored.lean` shows that an anchored tilt `P₀ exp(β r + ν · φ) / Z` meeting the
-constraint `E[φ] = μ` is the unique anchored maximizer. This file proves that such a multiplier
-`ν` always exists when the target `μ` is the mean of `φ` under some distribution of full
-support, in particular under the base `P₀` itself. This settles `AnchoredTiltExists`.
+Fix a base distribution `P₀`, a reward `r`, a feature map `φ : Y → ℝⁿ` and a target `μ ∈ ℝⁿ`.
+The **anchored problem** maximizes `E_Q[r] − (1/β) KL(Q ‖ P₀)` over the distributions `Q` with
+`E_Q[φ] = μ`. **Anchored xeno-reproduction** is the case where `r` is the stray reward
+`localDeviance` (the deviance from the base default, Eq. A.7), `φ` is the behavior score `B` and
+`μ` is the base default `E_{P₀}[B]`.
 
-The proof is the standard exponential-family argument, done by hand.
+`HomogenizationAnchored.lean` shows that a tilt `P₀ exp(β r + ν · φ) / Z` meeting the
+constraint is the unique maximizer. Here `ν ∈ ℝⁿ` is a multiplier and `Z` normalizes. This file
+proves that such a multiplier always exists when `μ` is the mean of `φ` under some distribution
+of full support, in particular under `P₀` itself. This settles `AnchoredTiltExists`.
+
+The proof is the standard exponential-family argument.
 
 * Center the features: `x(y) = φ(y) − μ`, so the target mean becomes `0`.
 * The potential `F(t) = ∑ a(y) exp(t(y))` with weights `a(y) = P₀(y) exp(β r(y)) > 0` is
-  minimized over the subspace of vectors `t(y) = ν · x(y)`. Each such `t` has mean `0` under the
-  full-support distribution `w` whose mean is the target. So `t` cannot be large without some
-  entry being large and positive, and `F` grows without bound on the subspace
-  (`abs_le_of_sum_mul_eq_zero`). A minimizer exists by compactness. The minimization runs over
-  the exponents `t`. A direction of `ν` orthogonal to every `x(y)` leaves `t` unchanged.
+  minimized over the subspace of vectors `t(y) = ν · x(y)`. We minimize over `t` instead of `ν`
+  because `F` is flat along the directions of `ν` orthogonal to every `x(y)`.
+* Each such `t` has mean `0` under the full-support distribution `w` whose mean is the target.
+  So `t` cannot be large without some entry being large and positive, and `F` grows without
+  bound on the subspace (`abs_le_of_sum_mul_eq_zero`). A minimizer exists by compactness.
 * At the minimizer `t = ν · x`, moving `ν` along a coordinate axis cannot lower `F`. The
-  derivative vanishes, and that equation is the constraint (`exists_expSum_stationary`).
+  derivative `∂F/∂νᵢ = ∑ a(y) exp(t(y)) x(y)ᵢ` vanishes. It is a positive multiple of
+  `E_Q[φᵢ] − μᵢ` for the tilt `Q`, so it vanishes exactly when the constraint holds
+  (`exists_expSum_stationary`).
 
 Main declarations:
 
@@ -41,10 +49,10 @@ section Coercive
 
 variable {Y : Type*} [Fintype Y]
 
-/-- **A mean-zero vector is bounded by its largest entry.** Let `w` be a distribution of full
-support and let `t` have mean `0` under `w`. If every entry of `t` is at most `M`, then every
-entry satisfies `|t(y)| ≤ M / w(y)`. Proof: the nonnegative numbers `w(z) (M − t(z))` add up to
-`M`, so each is at most `M`. -/
+/-- **An upper bound on a mean-zero vector bounds its absolute values.** Let `w` be a
+distribution of full support and let `t` have mean `0` under `w`. If every entry of `t` is at
+most `M`, then every entry satisfies `|t(y)| ≤ M / w(y)`. Proof: the nonnegative numbers
+`w(z) (M − t(z))` add up to `M`, so each is at most `M`. -/
 theorem abs_le_of_sum_mul_eq_zero {w t : Y → ℝ} (hw : ∀ y, 0 < w y) (hw1 : ∑ y, w y = 1)
     (h0 : ∑ y, w y * t y = 0) {M : ℝ} (hM : ∀ y, t y ≤ M) (y : Y) : |t y| ≤ M / w y := by
   have hterm : ∀ z, 0 ≤ w z * (M - t z) := fun z => mul_nonneg (hw z).le (sub_nonneg.2 (hM z))
@@ -115,6 +123,7 @@ theorem exists_expSum_isMin {a : Y → ℝ} (ha : ∀ y, 0 < a y) (x : Y → Fin
   set R : ℝ := ∑ y, M / w y
   have hM0 : 0 ≤ M := sum_nonneg fun y _ => abs_nonneg _
   have hR0 : 0 ≤ R := sum_nonneg fun y _ => div_nonneg hM0 (hw y).le
+  -- `M` bounds every entry of a reachable `t` with `F t ≤ F 0`; `R` then bounds its sup norm.
   -- A reachable exponent with `F t ≤ F 0` lies in the ball of radius `R`.
   have hbound : ∀ t ∈ L, F t ≤ F 0 → t ∈ Metric.closedBall (0 : Y → ℝ) R := by
     rintro t ⟨ν, rfl⟩ hFt
@@ -170,7 +179,8 @@ section Anchored
 
 variable {Y : Type*} [Fintype Y] {n : ℕ}
 
-/-- **The anchored multiplier exists** for every target in the relative interior. Let the base
+/-- **The anchored multiplier exists** for every target that is the mean of `φ` under some
+full-support distribution. Let the base
 `P₀` be a distribution of full support, let `r` be any reward, `φ` any feature map and `β ≠ 0`.
 Let `w` be any distribution of full support. Then some `ν ∈ ℝⁿ` makes the anchored tilt
 `P₀ exp(β r + ν · φ) / Z` meet `E[φ] = E_w[φ]`. Proof: `exists_expSum_stationary` with weights
@@ -217,7 +227,7 @@ theorem anchoredTiltExists : AnchoredTiltExists :=
 
 /-- **The anchored problem has a maximizer, and it is an anchored tilt.** For a base of full
 support, the target `E_{P₀}[φ]` and `β > 0`, some multiplier `ν` makes the anchored tilt the
-anchored maximizer. By `IsAnchoredMaximizer.eq_anchoredTilt` it is the only one. -/
+anchored maximizer. Uniqueness is the separate theorem `IsAnchoredMaximizer.eq_anchoredTilt`. -/
 theorem exists_isAnchoredMaximizer {P : Y → ℝ} (hP : IsProbabilityVector P)
     (hpos : ∀ y, 0 < P y) (r : Y → ℝ) (φ : Y → Fin n → ℝ) {β : ℝ} (hβ : 0 < β) :
     ∃ ν : Fin n → ℝ, IsAnchored φ (fun i => ∑ y, P y * φ y i) (anchoredTilt P r φ β ν) ∧
@@ -310,11 +320,12 @@ theorem IsAnchoredXeno.eq_anchoredXeno {P Q : PMF Y} (hP : ∀ y, P y ≠ 0)
     Q = anchoredXeno P B β :=
   hQ.unique hP hβ (anchoredXeno_isAnchoredXeno P hP B hβ)
 
-/-- **Anchored xeno-reproduction never overshoots, unconditionally.** For every base of full
-support and every behavior characterization, the anchored model `anchoredXeno` exists at every
-`β > 0`. Its disruption is `0`, its expected deviance `E_β[∂_β]` is at least the base value, and
-it is nondecreasing in `β`. This is `anchored_no_overshoot` without the hypothesis that the
-maximizers exist. -/
+/-- **No overshoot without assuming that a maximizer exists.** Let the base have full support
+and let `B` be any behavior characterization. At every `β > 0` the model `anchoredXeno` keeps
+the base default, so its disruption `ρ_s` (Eq. A.2) is `0`. Its expected deviance `E_β[∂_β]`,
+the mean deviance of a response from the model's own default, is at least the base value and
+nondecreasing in `β`. This is `anchored_no_overshoot` without the hypothesis that the maximizers
+exist; `anchoredXeno_isAnchoredXeno` supplies them. -/
 theorem anchoredXeno_no_overshoot (P : PMF Y) (hP : ∀ y, P y ≠ 0)
     (B : BehaviorCharacterization Y n) :
     (∀ β, 0 < β → disruptionScore P (anchoredXeno P B β) B = 0) ∧

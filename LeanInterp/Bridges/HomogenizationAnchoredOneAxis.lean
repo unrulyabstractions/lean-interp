@@ -3,22 +3,26 @@ import LeanInterp.Bridges.HomogenizationAnchoredExists
 /-!
 # Bridge: with one axis the anchored mean square deviance never falls (Rios-Sialer, Appendix A)
 
-With two axes the mean square deviance `E_β[∂_β²]` of anchored xeno-reproduction can fall
-(`crossFour_meanSq_strictAnti`). This file proves that with one axis it cannot. This settles
+Anchored xeno-reproduction (`HomogenizationAnchoredExists.lean`) scores responses on `n`
+behavior axes, the coordinates of `B : Y → [0,1]ⁿ`. Write `E_β[∂_β²]` for the mean square
+deviance of the anchored model at strength `β`: the mean of the squared distance of a response
+from the model's default. With two axes it can fall (`crossFour_meanSq_strictAnti` in
+`HomogenizationAnchoredCross.lean`). This file proves that with one axis it cannot. This settles
 `OneAxisAnchoredMeanSqMonotone`.
 
-Let `x = B − ⟨B⟩_{P₀}` be the centered score. With one axis the stray reward is `|x|`, and the
+Let `x = B − E_{P₀}[B]` be the centered score. With one axis the stray reward is `|x|`, and the
 anchored model is `Q ∝ P₀ exp(β |x| + ν x)` with `E_Q[x] = 0`. Split the responses by the sign of
 `x`. On `x ≥ 0` the exponent is `s |x|` with `s = β + ν`. On `x < 0` it is `t |x|` with
 `t = β − ν`. So each side is a one-parameter exponential family in `|x|`.
 
-* The constraint says the two sides carry the same unnormalized mass `λ` of `|x|`. That mass
-  rises strictly with `s` on one side and with `t` on the other. Since `s + t = 2β`, both `s` and
-  `t` rise with `β` (`centered_meanSq_le`).
-* On each side, the second moment of `|x|` divided by `λ` rises with the parameter, and the
-  zeroth moment divided by `λ` falls (`tiltMoment_succ_mul_le`, Chebyshev's sum inequality).
+* The constraint says the two sides carry the same unnormalized mass of `|x|`,
+  `m = ∑_{x ≥ 0} P₀ |x| e^{s|x|} = ∑_{x < 0} P₀ |x| e^{t|x|}`. The first sum rises strictly
+  with `s` and the second with `t`. Since `s + t = 2β`, both `s` and `t` rise with `β`
+  (`centered_meanSq_le`).
+* On each side, the second moment of `|x|` divided by `m` rises with the parameter, and the
+  zeroth moment divided by `m` falls (`tiltMoment_succ_mul_le`, Chebyshev's sum inequality).
 * `E[x²]` is the ratio of the summed second moments to the summed zeroth moments. Divide both by
-  `λ`: the numerator rises and the denominator falls, so the ratio rises.
+  `m`: the numerator rises and the denominator falls, so the ratio rises.
 
 Main declarations:
 
@@ -57,7 +61,7 @@ theorem chebyshev_sum_le {w f g : Y → ℝ} (hw : ∀ y, 0 ≤ w y)
     sum_nonneg fun y _ => sum_nonneg fun z _ => mul_nonneg (mul_nonneg (hw y) (hw z)) (hfg y z)
   linarith
 
-/-- A number and its exponential at a nonnegative rate rise and fall together. -/
+/-- For `δ ≥ 0`, the differences `a − b` and `exp(δ a) − exp(δ b)` have the same sign. -/
 theorem sub_mul_exp_sub_nonneg {δ : ℝ} (hδ : 0 ≤ δ) (a b : ℝ) :
     0 ≤ (a - b) * (exp (δ * a) - exp (δ * b)) := by
   rcases le_total a b with h | h
@@ -150,7 +154,8 @@ theorem mul_abs_pow_exp_split (p x : Y → ℝ) (β ν : ℝ) (k : ℕ) (y : Y) 
     ring_nf
 
 omit [Fintype Y] in
-/-- **Splitting the constraint term by the sign of `x`.** -/
+/-- **Splitting the constraint term by the sign of `x`.** The term `p x exp(β |x| + ν x)` is
+`p |x| exp((β + ν) |x|)` where `x ≥ 0` and `−p |x| exp((β − ν) |x|)` where `x < 0`. -/
 theorem mul_exp_split (p x : Y → ℝ) (β ν : ℝ) (y : Y) :
     p y * x y * exp (β * |x y| + ν * x y) =
       upperWeight p x y * |x y| ^ 1 * exp ((β + ν) * |x y|) -
@@ -195,11 +200,24 @@ theorem exists_pos_of_sum_eq_zero {p x : Y → ℝ} (hp : ∀ y, 0 < p y) {e : Y
   simp only [mul_eq_zero, (hp y₀).ne', (exp_pos _).ne', false_or, or_false] at hzero
   exact hy₀ hzero
 
+/-- **Two strictly increasing functions that agree at two points.** If `f a₁ = g b₁`,
+`f a₂ = g b₂` and `a₁ + b₁ ≤ a₂ + b₂`, then `a₁ ≤ a₂`: otherwise `b₁ < b₂`, and
+`f a₂ < f a₁ = g b₁ < g b₂ = f a₂`. -/
+theorem le_of_strictMono_eq {f g : ℝ → ℝ} (hf : StrictMono f) (hg : StrictMono g)
+    {a₁ a₂ b₁ b₂ : ℝ} (h₁ : f a₁ = g b₁) (h₂ : f a₂ = g b₂) (hsum : a₁ + b₁ ≤ a₂ + b₂) :
+    a₁ ≤ a₂ := by
+  by_contra hlt
+  have ha : a₂ < a₁ := not_le.1 hlt
+  have hfa := hf ha
+  have hgb := hg (show b₁ < b₂ by linarith)
+  linarith
+
 /-- **Two anchored tilts of a centered score.** Let `p > 0` be weights and `x` a score. For
-`β₁ ≤ β₂`, let `ν₁` and `ν₂` make the tilts `p exp(βᵢ |x| + νᵢ x)` center `x`. Then the mean of
-`x²` under the second tilt is at least the mean under the first. Proof: both `β + ν` and
-`β − ν` rise, because each side's mass `λ` of `|x|` rises strictly in its own parameter and the
-two masses agree. Then Chebyshev's sum inequality on each side. -/
+`β₁ ≤ β₂`, let `ν₁` and `ν₂` give `x` mean `0` under the normalized tilts
+`p exp(βᵢ |x| + νᵢ x)`. Then the mean of `x²` under the second tilt is at least the mean under
+the first. Proof: both `β + ν` and `β − ν` rise, because each side's mass of `|x|` rises
+strictly in its own parameter and the two masses agree. Then Chebyshev's sum inequality
+applies on each side. -/
 theorem centered_meanSq_le {p x : Y → ℝ} (hp : ∀ y, 0 < p y) {β₁ β₂ ν₁ ν₂ : ℝ}
     (hβ : β₁ ≤ β₂) (h₁ : ∑ y, p y * x y * exp (β₁ * |x y| + ν₁ * x y) = 0)
     (h₂ : ∑ y, p y * x y * exp (β₂ * |x y| + ν₂ * x y) = 0) :
@@ -236,21 +254,14 @@ theorem centered_meanSq_le {p x : Y → ℝ} (hp : ∀ y, 0 < p y) {β₁ β₂ 
   have hc₂ : tiltMoment U v 1 (β₂ + ν₂) = tiltMoment L v 1 (β₂ - ν₂) := by
     have := sum_mul_exp_eq p x β₂ ν₂; rw [h₂] at this; linarith
   -- Both parameters rise with `β`.
-  have hs : β₁ + ν₁ ≤ β₂ + ν₂ := by
-    by_contra hlt
-    have hlt' : β₂ + ν₂ < β₁ + ν₁ := not_le.1 hlt
-    have := tiltMoment_one_lt hU hv hUu hvu hlt'
-    have := tiltMoment_one_lt hL hv hLl hvl (show β₁ - ν₁ < β₂ - ν₂ by linarith)
-    linarith
-  have ht : β₁ - ν₁ ≤ β₂ - ν₂ := by
-    by_contra hlt
-    have hlt' : β₂ - ν₂ < β₁ - ν₁ := not_le.1 hlt
-    have := tiltMoment_one_lt hL hv hLl hvl hlt'
-    have := tiltMoment_one_lt hU hv hUu hvu (show β₁ + ν₁ < β₂ + ν₂ by linarith)
-    linarith
+  have hUm : StrictMono (tiltMoment U v 1) := fun _ _ h => tiltMoment_one_lt hU hv hUu hvu h
+  have hLm : StrictMono (tiltMoment L v 1) := fun _ _ h => tiltMoment_one_lt hL hv hLl hvl h
+  have hs : β₁ + ν₁ ≤ β₂ + ν₂ := le_of_strictMono_eq hUm hLm hc₁ hc₂ (by linarith)
+  have ht : β₁ - ν₁ ≤ β₂ - ν₂ := le_of_strictMono_eq hLm hUm hc₁.symm hc₂.symm (by linarith)
   -- Rewrite numerators and denominators as sums of tilted moments.
   have hN : ∀ β ν : ℝ, ∑ y, p y * |x y| ^ 2 * exp (β * |x y| + ν * x y) =
-      tiltMoment U v 2 (β + ν) + tiltMoment L v 2 (β - ν) := fun β ν => sum_abs_pow_exp_eq p x β ν 2
+      tiltMoment U v 2 (β + ν) + tiltMoment L v 2 (β - ν) := fun β ν =>
+    sum_abs_pow_exp_eq p x β ν 2
   have hZ : ∀ β ν : ℝ, ∑ y, p y * exp (β * |x y| + ν * x y) =
       tiltMoment U v 0 (β + ν) + tiltMoment L v 0 (β - ν) := fun β ν => by
     rw [← sum_abs_pow_exp_eq p x β ν 0]
@@ -272,7 +283,8 @@ theorem centered_meanSq_le {p x : Y → ℝ} (hp : ∀ y, 0 < p y) {β₁ β₂ 
   set N₂ := tiltMoment U v 2 (β₂ + ν₂) + tiltMoment L v 2 (β₂ - ν₂)
   set Z₁ := tiltMoment U v 0 (β₁ + ν₁) + tiltMoment L v 0 (β₁ - ν₁)
   set Z₂ := tiltMoment U v 0 (β₂ + ν₂) + tiltMoment L v 0 (β₂ - ν₂)
-  -- Divided by the mass, the numerator rises and the denominator falls.
+  -- Divided by the mass, the numerator rises and the denominator falls. Each line adds the two
+  -- sides' Chebyshev inequalities, after replacing the lower side's mass by the upper side's.
   have hNm : N₁ * m₂ ≤ N₂ * m₁ := by rw [← hc₁, ← hc₂] at hL2; nlinarith
   have hZm : m₁ * Z₂ ≤ m₂ * Z₁ := by rw [← hc₁, ← hc₂] at hL0; nlinarith
   have hN₁ : 0 ≤ N₁ := add_nonneg (tiltMoment_nonneg hU hv 2 _) (tiltMoment_nonneg hL hv 2 _)
@@ -289,7 +301,7 @@ section Xeno
 
 variable {Y : Type*} [Fintype Y]
 
-/-- **The centered score** `x(y) = B(y) − ⟨B⟩_{P₀}` on a single axis. With one axis the stray
+/-- **The centered score** `x(y) = B(y) − E_{P₀}[B]` on a single axis. With one axis the stray
 reward is `|x(y)|` (`localDeviance_eq_abs_centeredScore`). -/
 noncomputable def centeredScore (P : PMF Y) (B : BehaviorCharacterization Y 1) (y : Y) : ℝ :=
   B.score y 0 - defaultBehavior P B 0
@@ -307,7 +319,7 @@ theorem mul_exp_div_sum_shift (p e f : Y → ℝ) (c : ℝ) (he : ∀ y, e y = f
   exact mul_div_mul_right _ _ (exp_pos c).ne'
 
 /-- **The one-axis anchored tilt in centered form**:
-`P₀(y) exp(β |x(y)| + ν x(y)) / Z` with `x` the centered score. The constant `ν ⟨B⟩_{P₀}`
+`P₀(y) exp(β |x(y)| + ν x(y)) / Z` with `x` the centered score. The constant `ν E_{P₀}[B]`
 cancels in the normalization. -/
 theorem oneAxis_anchoredTilt_eq (P : PMF Y) (B : BehaviorCharacterization Y 1) {β : ℝ}
     (hβ : β ≠ 0) (ν : Fin 1 → ℝ) (y : Y) :
@@ -330,8 +342,9 @@ theorem sum_div_mul_eq [Fintype Y] (p e g : Y → ℝ) (Z : ℝ) :
   exact sum_congr rfl fun y _ => by ring
 
 /-- **Anchored xeno-reproduction with one axis, in centered form.** For a full-support base and
-`β > 0`, some `ν` makes the tilt `P₀ exp(β |x| + ν x)` center `x`, and the mean square deviance
-of `anchoredXeno` is the mean of `x²` under that tilt. -/
+`β > 0`, some `ν` gives the centered score `x` mean `0` under the normalized tilt
+`P₀ exp(β |x| + ν x)`. The mean square deviance of `anchoredXeno` is the mean of `x²` under that
+tilt. -/
 theorem anchoredXeno_meanSq_eq (P : PMF Y) (hP : ∀ y, P y ≠ 0)
     (B : BehaviorCharacterization Y 1) {β : ℝ} (hβ : 0 < β) :
     ∃ ν : ℝ, ∑ y, (P y).toReal * centeredScore P B y *
@@ -352,7 +365,7 @@ theorem anchoredXeno_meanSq_eq (P : PMF Y) (hP : ∀ y, P y ≠ 0)
   have htilt : ∀ y, (anchoredXeno P B β y).toReal = (P y).toReal * e y / Z := fun y =>
     (congrFun hQeq y).trans (oneAxis_anchoredTilt_eq P B hβ.ne' ν y)
   refine ⟨ν 0, ?_, ?_⟩
-  · -- The anchor `E_Q[B] = ⟨B⟩_{P₀}` says that `x` has mean `0` under `Q`.
+  · -- The anchor `E_Q[B] = E_{P₀}[B]` says that `x` has mean `0` under `Q`.
     have hmean : ∑ y, (anchoredXeno P B β y).toReal * x y = 0 := by
       have hanch := hQ.2.1 0
       have hsum := (isProbabilityVector_pmf (anchoredXeno P B β)).2
