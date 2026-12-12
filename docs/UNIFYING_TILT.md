@@ -1,0 +1,77 @@
+# One tilt across the library
+
+Many folders of this library reweight a law by the exponential of a score. We call this the
+**tilt** of a base law `P` by a reward `r` at strength `t`:
+
+  `P_t(y) = P(y) exp(t r(y)) / Z`.
+
+The same law is the optimum of KL-regularized RLHF, `RLForLLM.gibbsPolicy P r β`, at the KL
+weight `β = 1/t`. So every folder that tilts inherits the theorems of RLHF, and every theorem
+about tilts applies to RLHF. This note lists the instances, says what `r` and the strength are in
+each, and says which results move across. The Lean files are `LeanInterp/Bridges/TiltUnified*.lean`
+and `LeanInterp/Bridges/RLvsSFTTilt*.lean`.
+
+## Conventions
+
+- **Strength and KL weight.** We write `t` for the strength and `β = 1/t` for the KL weight. In
+  Lean the tilt is defined as `gibbsPolicy P r t⁻¹`, so the two agree for every real `t`.
+- **Zero.** Lean reads `1/0` as `0`. Both conventions give the base law at strength `0`. The limit
+  of infinite strength is a different object. It conditions the base on the best outputs, while
+  the Gibbs policy at KL weight `0` stays at the base (`gibbsPolicy_zero_ne_limit`,
+  `corruptor_limit_ne_weight_zero`).
+- **Negative strength.** A tilt of strength `-s` by `r` is the tilt of strength `s` by `-r`. An
+  admonisher is therefore an RLHF optimum for honesty at the positive KL weight `1/s`
+  (`admonisher_eq_gibbsPolicy`). The Gibbs policy at a negative KL weight is not an RLHF optimum
+  (`gibbsPolicy_negWeight_not_max`).
+- **Self-consistent tilts.** In a population the reward can depend on the population's own state
+  `q`. A law is a **self-consistent tilt** when it is the Gibbs policy of the reward its own state
+  sets (`IsSelfConsistentTilt`).
+
+## The instances
+
+| Instance | Base `P` | Reward `r` | Strength (KL weight) | Lean names | What transfers |
+|---|---|---|---|---|---|
+| RLHF optimum | reference model | reward | `1/β` (`β`) | `RLForLLM.gibbsPolicy` | the source: variational principle, KL budget, Pinsker shift |
+| Xeno-reproduction (Homogenization, Eq. A.8) | base model | stray reward `∂` | `β_r` (`1/β_r`) | `Bridges.tilt`, `tilt_eq_gibbsPolicy` | unique optimum, KL budget, coverage never changes |
+| Intervention pool (Homogenization, Eq. A.6) | uniform pool | intervention score | `τ` (`1/τ`) | `poolPolicy`, `tilt_uniform_eq_poolPolicy` | unique optimum over the pool |
+| Rounds of xeno-reproduction (Behavior dynamics) | start of the run | reward | `n t` after `n` rounds | `tiltMap`, `iterate_tiltMap_eq_gibbsPolicy` | KL grows at most linearly in rounds |
+| Natural policy gradient (RL vs SFT) | initial softmax policy | reward | `t η` after `t` steps | `softmax_npgIterate_eq_gibbsPolicy` | each step is KL-proximal, KL budget |
+| Corruptor (Swarm collusion) | worker's response law | `1[cheat]` | `β` (`1/β`) | `corruptor_response_eq_gibbsPolicy`, `corruptor_eq_gibbsPolicy` | unique optimum of `β Pr[cheat] - KL`, KL at most `β`, any behavior moves at most `β/4` |
+| Admonisher (Swarm collusion) | worker's response law | `1[¬cheat]` | `β_a` (`1/β_a`) | `admonisher_eq_gibbsPolicy` | unique optimum for honesty |
+| Logit response (threshold game) | uniform on `{honest, cheat}` | expected gain of cheating | precision `η` (`1/η`) | `logitResponse_eq_gibbsPolicy` | entropy-regularized best response; `t` NPG steps of size `s` play precision `t s` |
+| Symmetric logit equilibrium | uniform on `{honest, cheat}` | its own expected gain | `η` (`1/η`) | `logitEquilibrium_iff_selfConsistent` | a best response to itself |
+| Mean field of peer pressure | solitary law `σ(h)` | `J p` on cheating | `1` (`1`) | `mem_meanFieldFixedPoints_iff_selfConsistent` | a best response to its own swarm, within `\|J\|/4` of `σ(h)` |
+| Gibbs law of the potential game | uniform on profiles | potential `Φ` | `η` (`1/η`) | `potentialGibbsLaw_eq_tilt` | maximizes `E[Φ] + H/η`, its conditional is the logit response |
+| Next-token law of the RLHF optimum (KL chain) | reference kernel | next soft value `V_{t+1}` | `1/β` (`β`) | `gibbsKernel_eq_gibbsPolicy` | each token solves a one-step RLHF problem |
+
+## What we learn
+
+A corrupted worker plays the unique law that maximizes
+`β Pr[cheat] - KL(q ‖ P)`. It trades cheating against distance from its own behavior at the
+rate `1/β`. We therefore read the strength of a corruptor as an exchange rate.
+
+A corruptor has a bounded effect on every behavior. Its KL cost is at most `β`, so by Pinsker every behavior
+of the worker moves by at most `√(β/2)`. The tilt keeps the law of a response given its cheat
+label. So every behavior moves by at most the change in cheating, and that change is at most
+`β/4`. A Bayesian worker has a ceiling on how often any message makes it cheat. A tilted worker
+beats that ceiling only once `β > 4 (ceiling - base rate)`. We therefore posit that the tilt
+model and the Bayesian model of a worker can be told apart by how the effect of a message grows
+with its strength.
+
+The mean-field state and the symmetric logit
+equilibrium are Gibbs policies of a reward that the population's own state sets. Each is the
+unique KL-regularized or entropy-regularized best response to itself. The Gibbs law of the
+potential game maximizes the free energy `E[Φ] + H/η`. We then contend that the quantal response
+equilibrium, the mean-field equation and RLHF are one variational problem with different bases
+and rewards.
+
+Training time sets the precision of a logit player. On the two-action bandit of the threshold game, `t` steps of natural
+policy gradient of size `η` play the logit response of precision `t η`. A worker trained longer
+plays with less noise.
+
+## What does not transfer
+
+The KL budget needs a reward bounded on the base support. The free-energy form needs the uniform
+base. The variational principle needs a positive KL weight. The mean-field bound says nothing
+when the coupling is at least `4`, which includes the bistable regime. The token-level results
+need positive reference kernels.

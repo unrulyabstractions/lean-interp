@@ -1,0 +1,242 @@
+% Chapter: the Gibbs tilt as the object shared by RLHF, homogenization, swarm collusion, games,
+% mean fields and token-level RLHF. Covers LeanInterp/Bridges/TiltUnified*.lean.
+\chapter{One tilt across the library}\label{ch:unifying-tilt}
+
+% Local notation for this chapter.
+\providecommand{\Resp}{\mathcal{Y}}              % finite set of outputs
+\providecommand{\gibbs}[3]{G_{#3}(#1,#2)}        % Gibbs policy of base #1, reward #2, KL weight #3
+\providecommand{\push}[1]{#1_{*}}                % pushforward along a map
+
+Many chapters reweight a law by the exponential of a score.
+RLHF does it to a reference model, xeno-reproduction to a base model, a corruptor to a worker, and a noisy player to a uniform choice.
+Each chapter states its own reweighting with its own temperature.
+So the results of one chapter are hard to use in another.
+This chapter proves that all of these laws are one object, the Gibbs policy of KL-regularized RLHF, at matching temperatures.
+It then carries the theorems about that object to each instance.
+We therefore posit that the corruptor, the quantal response, the mean field and the next-token law of RLHF are one variational problem with different bases and rewards.
+
+\section{The tilt and its conventions}\label{sec:ut-conventions}
+
+\leanfile{Bridges/TiltUnified.lean}
+
+Let $\Resp$ be a finite set and $P$ a probability vector on it.
+The \textbf{Gibbs policy} of $P$ for a reward $r:\Resp\to\R$ at the \textbf{KL weight} $\beta$ is
+\[
+  \gibbs{P}{r}{\beta}(y)=\frac{P(y)\,e^{r(y)/\beta}}{\sum_{z}P(z)\,e^{r(z)/\beta}}.
+\]
+For $\beta>0$ and a base of full support it is the unique maximizer of $\E_q[r]-\beta\,\KL{q}{P}$ (\cref{ch:rl-for-llm}).
+\Cref{ch:rl-vs-sft} drops the full support by scoring a law off the support of $P$ as $-\infty$.
+The \textbf{tilt} of $P$ by $r$ at \textbf{strength} $t$ is $\gibbs{P}{r}{1/t}$.
+The library defines it this way, so the two names agree for every real $t$.
+
+Three conventions need care.
+Lean reads $x/0$ as $0$, so the Gibbs policy at KL weight $0$ is the base $P$.
+The tilt at strength $0$ is $P$ as well.
+The limit of infinite strength is a different law: it conditions $P$ on the outputs of highest reward.
+A negative strength $-s$ by $r$ is the strength $s$ by $-r$.
+A negative KL weight makes the objective reward distance from $P$, and the Gibbs policy is then no optimum.
+
+\begin{counterexample}[Infinite strength is not the KL weight zero]
+A worker that cheats with probability $1/4$ cheats with probability tending to $1$ as the strength of a corruptor grows.
+The Gibbs policy at KL weight $0$ keeps the probability $1/4$.
+\lean{Bridges.TiltUnified.corruptor_limit_ne_weight_zero}
+\end{counterexample}
+
+\begin{counterexample}[A negative KL weight gives no optimum]
+Take the uniform law on two points, the reward $\ind{\mathrm{true}}$ and KL weight $-1$.
+The point mass on $\mathrm{true}$ scores $1+\ln 2$.
+The Gibbs policy scores less, because its mass on $\mathrm{true}$ is below $1$ and its divergence from uniform is at most $\ln 2$.
+\lean{Bridges.TiltUnified.gibbsPolicy_negWeight_not_max}
+\end{counterexample}
+
+\section{The corruptor is a Gibbs policy}\label{sec:ut-corruptor}
+
+\leanfile{Bridges/TiltUnified.lean}
+
+In the swarm collusion model of \cref{ch:swarm-collusion}, a corruptor of strength $\beta$ multiplies the weight of every cheating response of a worker by $e^\beta$.
+A response $y$ cheats when a predicate $\mathrm{cheat}(y)$ holds.
+The \textbf{cheat mass} $c$ of $P$ is the probability that a response cheats.
+The \textbf{pushforward} $\push{f}P$ of $P$ along a map $f:\Resp\to Z$ is the law of $f(y)$ when $y\sim P$.
+
+\begin{theorem}[A tilt commutes with coarse-graining]
+Let the reward factor as $r\comp f$ through a label $f:\Resp\to Z$.
+Then $\push{f}\gibbs{P}{r\comp f}{\beta}=\gibbs{\push{f}P}{r}{\beta}$ for every vector $P$ and every real $\beta$.
+\lean{Bridges.TiltUnified.gibbsPolicy_pushforward}
+\lean{Bridges.TiltUnified.tilt_pushforward}
+\end{theorem}
+
+The normalizer of the pushforward is the normalizer of $P$, since the reward is constant on each fibre.
+
+\begin{theorem}[The corruptor]
+A corruptor of strength $\beta$ turns $P$ into $\gibbs{P}{\ind{\mathrm{cheat}}}{1/\beta}$.
+The cheat label of the corrupted worker has the law $\gibbs{(1-c,c)}{\ind{\mathrm{cheat}}}{1/\beta}$ on $\{\mathrm{honest},\mathrm{cheat}\}$.
+For $c\in(0,1)$ its cheat probability is $\sigma(\ell+\beta)$, with $\ell=\ln(c/(1-c))$ and $\sigma$ the logistic function.
+An admonisher of strength $\beta_a$ turns $P$ into $\gibbs{P}{\ind{\neg\mathrm{cheat}}}{1/\beta_a}$.
+\lean{Bridges.TiltUnified.corruptor_response_eq_gibbsPolicy}
+\lean{Bridges.TiltUnified.corruptor_eq_gibbsPolicy}
+\lean{Bridges.TiltUnified.cheatMass_corruptor_eq_sigmoid}
+\lean{Bridges.TiltUnified.admonisher_eq_gibbsPolicy}
+\end{theorem}
+
+On two points with base mass $c\in(0,1)$, the Gibbs policy puts $\sigma(\ell+(u_1-u_0)/\beta)$ on the second point for any reward $u$ and any real $\beta$.
+\lean{Bridges.TiltUnified.gibbsPolicy_binaryLaw_true}
+
+\section{Games, mean fields and tokens}\label{sec:ut-games}
+
+\leanfile{Bridges/TiltUnifiedGames.lean}
+
+A law $q$ is a \textbf{self-consistent tilt} of $P$ when $q=\gibbs{P}{R(q)}{\beta}$ for a reward $R(q)$ that depends on $q$ itself.
+In a population, $q$ is the state and $R(q)$ is the reward that the state creates.
+\lean{Bridges.TiltUnified.IsSelfConsistentTilt}
+
+\begin{theorem}[Logit response and logit equilibrium]
+In the threshold game of \cref{ch:swarm-collusion}, a worker of precision $\eta$ whose peers cheat with probability $p$ cheats with probability $\sigma(\eta\,\E[g(K)])$, where $g(K)$ is its gain from cheating.
+This is the Gibbs policy of the uniform law on $\{\mathrm{honest},\mathrm{cheat}\}$, with reward $\E[g(K)]$ on cheating, at KL weight $1/\eta$, for every real $\eta$.
+A symmetric logit equilibrium is a self-consistent tilt of the uniform law with its own expected gain as reward.
+\lean{Bridges.TiltUnified.logitResponse_eq_gibbsPolicy}
+\lean{Bridges.TiltUnified.logitEquilibrium_iff_selfConsistent}
+\end{theorem}
+
+\begin{theorem}[The mean field is a self-consistent tilt]
+A cheat probability $p$ solves $p=\sigma(h+Jp)$ exactly when $(1-p,p)$ is the Gibbs policy, at KL weight $1$, of the solitary law $(1-\sigma(h),\sigma(h))$ with reward $Jp$ on cheating.
+\lean{Bridges.TiltUnified.mem_meanFieldFixedPoints_iff_selfConsistent}
+\end{theorem}
+
+\begin{theorem}[The Gibbs law of the potential game]
+The law of profiles proportional to $e^{\eta\Phi}$, with $\Phi$ the exact potential of the threshold game, is the tilt of the uniform law on profiles by $\Phi$ at strength $\eta$.
+It is the intervention pool of \cref{ch:homogenization} with $\Phi$ as score.
+Its conditional law at one worker, when $k$ others cheat, is the logit response $\sigma(\eta g(k))$.
+\lean{Bridges.TiltUnified.potentialGibbsLaw_eq_tilt}
+\lean{Bridges.TiltUnified.potentialGibbsLaw_eq_poolPolicy}
+\lean{Bridges.TiltUnified.potentialGibbsLaw_conditional}
+\end{theorem}
+
+\begin{theorem}[Natural policy gradient plays the logit response]
+On the two-action bandit whose reward is the expected gain, $t$ steps of natural policy gradient of size $\eta$ from zero logits play the logit response of precision $t\eta$.
+\lean{Bridges.TiltUnified.npg_eq_logitResponse}
+\end{theorem}
+
+\begin{theorem}[Each next token is a Gibbs policy]
+Let the reference kernels be positive and $\beta\neq0$.
+The next-token law of the RLHF optimum at a prefix $x$ (\cref{ch:kl-chain}) is the Gibbs policy of the reference kernel with reward $a\mapsto V_{t+1}(xa)$, the soft value of the next prefix, at KL weight $\beta$.
+\lean{Bridges.TiltUnified.gibbsKernel_eq_gibbsPolicy}
+\end{theorem}
+
+The soft Bellman equation says that the normalizer of this Gibbs policy is $e^{V_t(x)/\beta}$.
+
+\Cref{tab:ut-instances} collects the instances.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+Instance & Base & Reward & KL weight \\
+\midrule
+RLHF optimum & reference model & reward & $\beta$ \\
+Xeno-reproduction & base model & stray reward & $1/\beta_r$ \\
+Natural policy gradient & initial policy & reward & $1/(t\eta)$ \\
+Corruptor & worker's law & $\ind{\mathrm{cheat}}$ & $1/\beta$ \\
+Admonisher & worker's law & $\ind{\neg\mathrm{cheat}}$ & $1/\beta_a$ \\
+Logit response & uniform & expected gain & $1/\eta$ \\
+Mean field & solitary law & $Jp$ on cheating & $1$ \\
+Potential game & uniform on profiles & potential & $1/\eta$ \\
+Next token & reference kernel & next soft value & $\beta$ \\
+\bottomrule
+\end{tabular}
+\caption{Instances of the Gibbs policy.}\label{tab:ut-instances}
+\end{table}
+
+\section{What the corruptor inherits}\label{sec:ut-corruptor-transport}
+
+\leanfile{Bridges/TiltUnifiedCorruptor.lean}
+
+\begin{theorem}[The corruptor solves an RLHF problem]
+Let $\beta>0$ and let $P$ be any law.
+The corrupted law is the unique maximizer of $\E_q[\ind{\mathrm{cheat}}]-\beta^{-1}\KL{q}{P}$, with the true divergence.
+On two points, the corrupted cheat probability is the unique $\kappa\in\unit$ that maximizes $\kappa-\beta^{-1}\KL{(1-\kappa,\kappa)}{(1-c,c)}$.
+The admonished law is the unique maximizer for the honesty reward at weight $\beta_a^{-1}$.
+\lean{Bridges.TiltUnified.corruptor_isUniqueMaximizer}
+\lean{Bridges.TiltUnified.corruptor_cheatProb_isUniqueMaximizer}
+\lean{Bridges.TiltUnified.admonisher_isUniqueMaximizer}
+\end{theorem}
+
+The corrupted worker trades cheating against distance from its own behavior at the rate $1/\beta$.
+
+\begin{theorem}[KL budget of a corruptor]
+Let $\beta\ge0$.
+The corrupted law $P_\beta$ satisfies $\KL{P_\beta}{P}\le\beta$.
+Every behavior $b:\Resp\to\unit$ satisfies $|\E_{P_\beta}[b]-\E_P[b]|\le\sqrt{\beta/2}$.
+\lean{Bridges.TiltUnified.corruptor_klDiv_le}
+\lean{Bridges.TiltUnified.corruptor_behaviorShift_le}
+\end{theorem}
+
+The bound follows from the RLHF budget of \cref{ch:rl-vs-sft} with a reward in $\unit$, and from Pinsker's inequality.
+
+\begin{theorem}[A sharper bound from coarse-graining]
+For every real $\beta$ and every behavior $b:\Resp\to\unit$, the mean of $b$ moves by at most $|c_\beta-c|$, the change in the cheat probability.
+For $\beta\ge0$ that change lies in $[0,\beta/4]$.
+For $\beta\le8$ the bound $\beta/4$ is below $\sqrt{\beta/2}$.
+\lean{Bridges.TiltUnified.corruptor_behaviorShift_le_cheatShift}
+\lean{Bridges.TiltUnified.corruptor_cheatShift_le}
+\lean{Bridges.TiltUnified.corruptor_behaviorShift_le_quarter}
+\lean{Bridges.TiltUnified.quarter_le_sqrt_half}
+\end{theorem}
+
+The tilt multiplies every cheating response by one factor.
+So the law of a response given its label stays fixed.
+Only the law of the label moves.
+We therefore posit that a corruptor changes a worker only through its cheat probability.
+
+\begin{theorem}[The strength needed to beat a Bayesian worker]
+A Bayesian worker with prior $\mu_0$ and threshold $\theta\in(0,1]$ cheats with probability at most $\min(1,\mu_0(E)/\theta)$ under any message policy (\cref{ch:bayesian-persuasion}).
+If a corrupted worker of strength $\beta\ge0$ cheats more often than every such policy makes the Bayesian worker cheat, then $\beta>4(\min(1,\mu_0(E)/\theta)-c)$.
+\lean{Bridges.TiltUnified.strength_to_beat_bayesian_ceiling}
+\end{theorem}
+
+\begin{example}
+A worker with $c=1/4$ faces a Bayesian ceiling of $3/5$.
+Some corruptor beats the ceiling, and every such corruptor has strength above $7/5$.
+\lean{Bridges.TiltUnified.strength_to_beat_sanity}
+\end{example}
+
+\section{What equilibria and tokens inherit}\label{sec:ut-equilibria}
+
+\leanfile{Bridges/TiltUnifiedEquilibria.lean}
+
+Over the uniform base, $\E_q[r]-\beta\,\KL{q}{\mathrm{unif}}=\E_q[r]+\beta\Shannon(q)-\beta\ln|\Resp|$.
+We call $\E_q[r]+\beta\Shannon(q)$ the \textbf{free energy} of $q$.
+\lean{Bridges.TiltUnified.klRegularizedObjective_uniform}
+
+\begin{theorem}[Equilibria are regularized best responses]
+For $\eta>0$ and $\beta>0$:
+\begin{enumerate}
+\item The Gibbs policy of the uniform law is the unique maximizer of free energy.
+\item The logit response is the unique maximizer of expected gain plus $\eta^{-1}\Shannon(q)$. A symmetric logit equilibrium is this best response to itself.
+\item A self-consistent tilt of a full-support base is the unique maximizer of the KL-regularized objective that its own state sets. A mean-field state is the KL-regularized best response to the swarm it creates.
+\item The Gibbs law of the potential game is the unique maximizer of $\E_q[\Phi]+\eta^{-1}\Shannon(q)$.
+\item Each next-token law of the RLHF optimum is the unique maximizer of $\E_{a\sim q}[V_{t+1}(xa)]-\beta\,\KL{q}{\pi_{\mathrm{ref},t}(\cdot\given x)}$.
+\end{enumerate}
+\lean{Bridges.TiltUnified.gibbsPolicy_uniform_isUniqueMaximizer}
+\lean{Bridges.TiltUnified.logitResponse_isUniqueMaximizer}
+\lean{Bridges.TiltUnified.logitEquilibrium_isUniqueMaximizer}
+\lean{Bridges.TiltUnified.IsSelfConsistentTilt.isUniqueMaximizer}
+\lean{Bridges.TiltUnified.meanField_isUniqueMaximizer}
+\lean{Bridges.TiltUnified.potentialGibbsLaw_isUniqueMaximizer}
+\lean{Bridges.TiltUnified.gibbsKernel_isUniqueMaximizer}
+\end{theorem}
+
+\begin{theorem}[The pull of peer pressure]
+Every mean-field state $p=\sigma(h+Jp)$ satisfies $|p-\sigma(h)|\le|J|/4$.
+\lean{Bridges.TiltUnified.meanField_near_solitary}
+\end{theorem}
+
+The bound says nothing for $|J|\ge4$, which includes the bistable regime of \cref{ch:swarm-collusion}.
+
+\section{Hypotheses and limits}\label{sec:ut-limits}
+
+The variational principle needs a positive KL weight.
+The free-energy form needs the uniform base.
+The KL budget needs a reward bounded on the support of the base.
+The token-level results need positive reference kernels.
+We prove no dynamic statement about logit revision beyond the identity of its conditional law.

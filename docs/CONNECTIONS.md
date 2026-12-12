@@ -95,6 +95,11 @@ graph LR
   RS --- |RLvsSFTTilt*| BD
   RS --- |RLvsSFTModelCollapse| MC
   KG --- |PersuasionSwarmCollusion, PersuasionSwarmSources| SC
+  SC --- |TiltUnified*| RL
+  SC --- |TiltUnifiedGames| RS
+  SC --- |TiltUnifiedGames| HO
+  SC --- |TiltUnifiedCorruptor| KG
+  SC --- |TiltUnifiedCorruptor| KL
 ```
 
 ## What each bridge says
@@ -266,6 +271,19 @@ message to a worker is a Sender, and the worker who updates by Bayes's rule is a
 |---|---|---|
 | Corruptors as persuaders | A Bayesian worker's cheat probability is at most `min(1, μ₀(E)/θ)` under any committed message policy. The tilt model of the swarm draft exceeds it. | `PersuasionSwarmCollusion.lean` |
 | Asking for the source | When posers can send whatever an admonisher sends, an unsourced claim leaves the worker at her prior, or moves her odds by at most `1/λ` for a poser share `λ`. A verifiable source moves her belief to one, and failing to name one is evidence that the rule is not real. | `PersuasionSwarmSources.lean` |
+
+### One tilt across the library
+
+The tilt `P(y) exp(t r(y)) / Z` recurs in many folders. It is the RLHF Gibbs policy at KL weight
+`1/t`. [`docs/UNIFYING_TILT.md`](UNIFYING_TILT.md) lists every instance with its reward and
+temperature.
+
+| Bridge | Headline | File |
+|---|---|---|
+| The corruptor | A corruptor of strength `β` makes the worker play the RLHF optimum for `1[cheat]` at KL weight `1/β`. On `{honest, cheat}` this is the two-point Gibbs policy, because a tilt commutes with coarse-graining. An admonisher is the RLHF optimum for honesty. A negative KL weight gives no optimum, and infinite strength is not the KL weight `0`. | `TiltUnified.lean` |
+| Games, mean fields and tokens | The logit response of the threshold game is the Gibbs policy of the uniform law with the payoff as reward. The mean-field state and the symmetric logit equilibrium are self-consistent tilts. The Gibbs law of the potential game is the tilt of uniform play by the potential, and its conditional is the logit response. NPG on the gain bandit plays the logit response of precision `t η`. The next-token law of the RLHF optimum is the Gibbs policy of the reference kernel with the soft value as reward. | `TiltUnifiedGames.lean` |
+| What the corruptor inherits | The corrupted law is the unique optimum of `β Pr[cheat] - KL`. It moves the worker by at most `β` in KL and every behavior by at most `√(β/2)`. Coarse-graining sharpens this to `β/4`. Beating a Bayesian worker's ceiling needs `β > 4 (ceiling - base rate)`. | `TiltUnifiedCorruptor.lean` |
+| What equilibria inherit | The logit response is the unique entropy-regularized best response, and an equilibrium is one to itself. A mean-field state is a KL-regularized best response to its own swarm and lies within `\|J\|/4` of the solitary rate. The potential game's Gibbs law maximizes free energy. Each next-token law solves a one-step RLHF problem. | `TiltUnifiedEquilibria.lean` |
 
 ### Analogies we did not prove
 
