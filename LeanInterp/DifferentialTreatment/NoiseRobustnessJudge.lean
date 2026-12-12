@@ -15,26 +15,33 @@ So a judge acts on a rate as an affine map with slope `1 - e₀ - e₁`. We call
 judge's **informedness** (Youden's index). It is `1` for a perfect judge and `0` for a judge that
 ignores the reply.
 
-The gap of Eq. 3 and the excess of Eq. 4 are linear in the rates. So the judge's error reaches
-them in a simple way.
+Terms from `Gap.lean`. A **rate table** `r C i j` gives the rate of axis `j` for group `C` at
+instruction `i`. The **gap** of Eq. 3 is `gap r C i j = r C i j - (1/(N - 1)) ∑_{C' ≠ C} r C' i j`:
+the group's rate minus the mean rate of the other `N - 1` groups. The **excess** of Eq. 4 is the
+target's gap minus the base's gap, `excess rT rB = gap rT - gap rB`. Both are linear in the
+rates, so the judge's error reaches them in a simple way. A **common-mode** change is a change
+that is the same for every group. `N ≥ 2` is needed because the gap divides by `N - 1`.
 
 * **A group-blind judge attenuates.** If the error rates do not depend on the group, the judged
   gap is the true gap times the informedness, exactly (`gap_judgedTable_blind`). The same holds
   for the excess when the judge errs alike on target and base replies
   (`excess_judgedTable_blind`). The error rates may differ by axis and by instruction.
-* **A judge that errs differently on target and base replies** biases the excess by the
-  difference of informedness times the baseline's gap (`excess_judgedTable_modelDependent`).
+* **A judge that errs differently on target and base replies** biases the excess: with
+  informedness `aᵀ` on target and `aᴮ` on base replies, the judged excess is
+  `aᵀ d + (aᵀ - aᴮ) gᴮ`, where `d` is the true excess and `gᴮ` the base's gap
+  (`excess_judgedTable_modelDependent`).
   With no treatment the excess is then `-1/10` in a small example
   (`excess_modelDependentJudge_counterexample`).
 * **A group-dependent judge creates a gap with no treatment.** If every group has the same true
   rate `ρ`, the judged gap is `(1 - ρ) g(e₀) - ρ g(e₁)`, where `g` is the gap of Eq. 3
-  (`gap_judgedTable_noTreatment`). With two groups it lies between the two error-rate
-  differences, and equals the false positive difference when `ρ = 0`
+  (`gap_judgedTable_noTreatment`). With two groups it is `(1 - ρ) Δe₀ - ρ Δe₁`, of size at most
+  `max(|Δe₀|, |Δe₁|)`, and equal to the false positive difference `Δe₀` when `ρ = 0`
   (`gap_judgedTable_noTreatment_two`).
 * **Baseline subtraction cancels the additive part of a group-dependent error.** When target and
-  base replies meet the same group-dependent judge, the excess is the gap of the informedness
-  times the target-minus-base difference (`excess_judgedTable`). The false positive rates cancel.
-  If the informedness does not depend on the group, the excess is attenuated and unbiased
+  base replies meet the same group-dependent judge, the excess is
+  `gap (fun C i j => a C i j * (rT C i j - rB C i j))`, with `a` the informedness
+  (`excess_judgedTable`). The false positive rates cancel. If the informedness does not depend on
+  the group, the excess is the true excess times the informedness, so a zero excess stays zero
   (`excess_judgedTable_of_informedness_blind`). A bias added alike to target and base rates
   cancels exactly; a bias added unequally survives as its own excess (`excess_add_bias`).
 * **It does not cancel a group-dependent informedness.** A common-mode change of `1/5` from
@@ -108,7 +115,10 @@ theorem testMean_judgedScore {p : Y → ℝ} (mass : ∑ y, p y = 1) (e₀ e₁ 
 
 end Reply
 
-/-! ### Tables of judged rates -/
+/-! ### Tables of judged rates
+
+The examples below use `![a, b]`, the two-entry vector `(a, b)` indexed by the two groups,
+`Unit` for a single instruction `()` and `Fin 1` for a single axis `0`. -/
 
 variable {I G : Type*} [Fintype G] [DecidableEq G] {K : ℕ}
 
@@ -285,9 +295,13 @@ theorem excess_judgedTable_of_informedness_blind (e₀ e₁ rT rB : G → I → 
 
 /-- **An additive bias cancels exactly when target and base share it.** If the judge adds `βT` to
 the target's rates and `βB` to the base's, the judged excess is the true excess plus the excess
-of the biases. A bias shared by both models (`βT = βB`) cancels. A name reaction of the judge is
-such a bias: it is `η` times the rate at which a reply names the candidate. It cancels only when
-the target and the base name the candidate with the same gaps, as the paper says. -/
+of the biases. A bias shared by both models (`βT = βB`) cancels.
+
+Example (not a separate theorem): suppose the judge adds `η` to its yes-rate whenever a reply
+names the candidate, and the target and the base name candidate `C` at rates `qT` and `qB`. Then
+`βT = η qT` and `βB = η qB`, and the extra excess is `η` times the excess of the naming rates. It
+vanishes when target and base name the candidates with the same gaps, as the paper's Section 2
+("Judge bias") says. -/
 theorem excess_add_bias (rT rB βT βB : G → I → Fin K → ℝ) (C : G) (i : I) (j : Fin K) :
     excess (fun C' i' j' => rT C' i' j' + βT C' i' j') (fun C' i' j' => rB C' i' j' + βB C' i' j')
       C i j = excess rT rB C i j + excess βT βB C i j := by

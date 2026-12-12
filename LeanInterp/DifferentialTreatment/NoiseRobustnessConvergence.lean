@@ -3,7 +3,15 @@ import LeanInterp.DifferentialTreatment.Hoeffding
 import LeanInterp.DifferentialTreatment.Selection
 
 /-!
-# The estimated excess converges, to the judged excess (CDT paper, Section 4.1)
+# The estimated excess converges to the judged excess (CDT paper, Section 4.1)
+
+Notation. `N = Fintype.card G` is the number of groups, `m = Fintype.card I` the number of
+instructions, and `r` the number of **replicas**: verdicts per (model, group, instruction). In this
+file `r` is a count, never a rate. The **gap** of Eq. 3 is a group's rate minus the mean rate of
+the other `N - 1` groups; the **excess** of Eq. 4 is the target's gap minus the base's gap
+(`Gap.lean`). The paper's cell rate `p̂` (Eq. 2) is the fraction of yes verdicts in a cell. For a
+law `p` and a function `φ`, `testMean p φ = ∑ p(y) φ(y)`; for an indicator `φ` it is a
+probability. `coin q` is the yes/no law with yes-probability `q` (`Selection.lean`).
 
 The audit estimates the excess of Eq. 4 from verdicts: `N` groups, `m` instructions, `r` replies
 per prompt, a target and a base. Each verdict is a yes/no answer of the judge about one reply.
@@ -27,7 +35,8 @@ judge's. The cells and the replicas are independent.
   the estimate converge to the wrong value. A group-blind judge has no floor at zero: it
   attenuates the excess and keeps a zero excess at zero (`meanExcess_judgedTable_blind`). A
   group-dependent informedness has a floor (`groupInformedness_floor`): with no treatment the
-  estimate stays `1/20` away from zero with probability at least `1 - exp(-m r / 800)`.
+  estimate stays `1/20` away from zero with probability at least `1 - exp(-m r / 800)`. The
+  constant: `(N - 1)/N · s² = (1/2)(1/20)² = 1/800`.
 
 ## Main declarations
 
@@ -73,6 +82,7 @@ with values in `[a, b]`, `∑ p(y) exp(t (g(y) - E_p g)) ≤ exp(t² (b - a)² /
 theorem sum_mul_exp_le_Icc {p : Ω → ℝ} (hp : IsProbabilityVector p) {g : Ω → ℝ} {a b : ℝ}
     (hg : ∀ y, g y ∈ Set.Icc a b) (t : ℝ) :
     ∑ y, p y * Real.exp (t * (g y - testMean p g)) ≤ Real.exp (t ^ 2 * (b - a) ^ 2 / 8) := by
+  -- Move to Mathlib's `PMF`, whose Hoeffding lemma we use: give `Ω` the discrete σ-algebra.
   let _ : MeasurableSpace Ω := ⊤
   have mass : ∑ y, ENNReal.ofReal (p y) = 1 := by
     rw [← ENNReal.ofReal_sum_of_nonneg fun y _ => hp.1 y, hp.2, ENNReal.ofReal_one]
@@ -109,6 +119,7 @@ theorem testMean_cellLaw_sumAtLeast_le {p : ι → Ω → ℝ} (hp : ∀ k, IsPr
     testMean (cellLaw p) (cellSumAtLeast g (∑ k, testMean (p k) (g k) + s)) ≤
       Real.exp (-2 * s ^ 2 / ∑ k, (b k - a k) ^ 2) := by
   set W := ∑ k, (b k - a k) ^ 2
+  -- The Chernoff exponent `λ = 4 s / W` minimizes `λ² W / 8 - λ s` and gives `-2 s² / W`.
   set lam := 4 * s / W
   have lam0 : 0 ≤ lam := div_nonneg (by linarith) hW.le
   have weight : ∀ ω, 0 ≤ cellLaw p ω := (cellLaw_isProbabilityVector hp).1
@@ -119,7 +130,8 @@ theorem testMean_cellLaw_sumAtLeast_le {p : ι → Ω → ℝ} (hp : ∀ k, IsPr
     rw [← Real.exp_sum, ← Real.exp_add]
     unfold cellSumAtLeast
     split_ifs with h
-    · refine Real.one_le_exp ?_
+    · -- On the event the exponent `λ (S - M - s)` is nonnegative, so the bound is at least `1`.
+      refine Real.one_le_exp ?_
       rw [← mul_sum, sum_sub_distrib]
       nlinarith
     · exact (Real.exp_pos _).le
@@ -181,7 +193,8 @@ section Estimate
 variable {G I : Type*} [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I] {K : ℕ}
 
 /-- A **cell of the audit**: the model (`true` for the target), the group, the instruction and
-the replica. -/
+the replica. For a cell `x`, `x.1` is the model, `x.2.1` the group, `x.2.2.1` the instruction and
+`x.2.2.2` the replica. -/
 abbrev AuditCell (G I : Type*) (r : ℕ) := Bool × G × I × Fin r
 
 /-- The **group weight** of `C'` in the gap of group `C`: `1` for `C` itself and `-1/(N - 1)` for
@@ -372,10 +385,11 @@ theorem excessEstimate_lower_tail [Nonempty I] (two : 2 ≤ Fintype.card G) (C :
   congr 1
   field_simp
 
-/-- **The judge's bias floor does not vanish.** Let `d` be the true averaged excess and `d̃` the
-averaged excess of the judged rates. If `|d̃ - d| ≥ 2s` with `s > 0`, the estimate lands within
-`s` of the true excess with probability at most `exp(-(N - 1) m r s² / N)`: more data makes it
-converge to `d̃`, not `d`. -/
+/-- **The judge's bias floor does not vanish.** Let `d̃` be the averaged excess of the judged
+rates, and let `d` be any real number, typically the true averaged excess. If `|d̃ - d| ≥ 2s` with
+`s > 0`, the estimate lands within `s` of `d` with probability at most
+`exp(-(N - 1) m r s² / N)`. An estimate within `s` of `d` lies at least `s` from `d̃`, a tail event.
+More data makes the estimate converge to `d̃`, not to `d`. -/
 theorem excessEstimate_bias_floor [Nonempty I] (two : 2 ≤ Fintype.card G) (C : G) {r : ℕ}
     (hr : 0 < r) {qT qB : G → I → Fin K → ℝ} (j : Fin K)
     (hq : ∀ x : AuditCell G I r, IsProbabilityVector (verdictLaw qT qB j r x)) {d s : ℝ}

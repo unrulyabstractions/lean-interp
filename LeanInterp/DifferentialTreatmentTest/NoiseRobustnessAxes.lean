@@ -7,8 +7,26 @@ A helper model writes the behavior axes. An axis can be miscalibrated, paraphras
 to the hidden behavior. The registered test freezes the axes "before any response is collected".
 This file shows what freezing buys and what breaks without it.
 
+Terms, from `Registered.lean` and `Exchangeability.lean`. A **response grid** (`ResponseGrid`)
+stores, for each group and instruction, the target's and the base's reply. A **relabelling**
+(`Relabel`) permutes the groups within each instruction. Replies are **exchangeable**
+(`LawInvariant`) when relabelling does not change their law. A judge is **blind** (`IsBlind`)
+when its verdict ignores the group argument; `judgeRates` applies it to every cell. The
+registered test is **valid** at level `a` when it rejects with probability at most `a` under
+exchangeable data; `R` is the number of Monte Carlo shuffles. **maxT** refers every (group, axis)
+statistic `pairT` to the null law of their maximum `statS`; it controls the **familywise error**,
+the chance of any false rejection. **Weak** control holds when nothing is treated; **strong**
+control holds over the null pairs while others carry an effect. The **mirror excess** gives
+group `0` the excess `δ` and group `1` the excess `-δ` at every instruction; its exact p-value is
+`2 / 2^m`, because only the identity and the full swap reach its statistic. `N` and `m` are the
+numbers of groups and instructions.
+
+Two conditions appear below and must not be confused. `hblind`: each chosen judge ignores the
+group argument. `hinv`: the choice of axes does not change when the replies are relabelled. The
+name `labelBlind_choice` refers to `hinv`.
+
 * **Axes chosen without the labels keep validity.** The test stays valid when the axes are a
-  function of the replies that ignores which group got which reply
+  function of the replies that does not change when the group labels are shuffled
   (`registered_valid_of_labelBlind_choice`). Frozen axes are the constant case. Axes chosen from
   the pooled replies, with the group labels hidden, are another.
 * **The maxT family controls the familywise error over every axis**, however noisy, by the same
@@ -60,9 +78,9 @@ theorem lawInvariant_choose {Ω : Type*} [Fintype Ω] (P : FinDist Ω)
   simpa only [judgeRates_choose_smul hblind hinv] using this
 
 /-- **Axes chosen without the labels keep the test valid.** Let `choose` turn the replies into a
-blind judge, one axis per question. If relabelling the replies does not change the chosen axes,
-the exact and Monte Carlo tests are valid. Frozen axes are the case where `choose` is constant;
-axes written from the pooled replies, without group labels, also qualify. -/
+blind judge `choose r` that scores every axis in `J`. If relabelling the replies does not change
+the chosen axes, the exact and Monte Carlo tests are valid. Frozen axes are the case where
+`choose` is constant; axes written from the pooled replies, without group labels, also qualify. -/
 theorem registered_valid_of_labelBlind_choice {Ω : Type*} [Fintype Ω] (P : FinDist Ω)
     (resp : Ω → ResponseGrid G I Resp) (hresp : LawInvariant (Relabel G I) P resp)
     {choose : ResponseGrid G I Resp → G → Resp → J → ℝ} (hblind : ∀ r, IsBlind (choose r))
@@ -113,7 +131,7 @@ theorem registered_strongFWER_unrelatedAxes [DecidableEq J] {Ω : Type*} [Fintyp
       Arr.map (fun yy => (view yy.1, view yy.2)) (resp ω))
     (R : ℕ) {a : ℝ} (ha : 0 ≤ a) :
     P.expect (fun ω => mcFamilyRejectProb (Relabel G I) pairT
-      (univ.filter fun h : G × J => h.2 ∈ J0) (excess (judgeRates judge (resp ω))) R a) ≤ a := by
+      (univ.filter fun hj : G × J => hj.2 ∈ J0) (excess (judgeRates judge (resp ω))) R a) ≤ a := by
   refine registered_strongFWER_axisNulls P _ J0 ?_ R ha
   intro φ γ
   simp only [axisSlice_excess_view J0 view h factor]
@@ -127,7 +145,8 @@ random relabelling `π`, the same in target and base. -/
 def splitReplies (π : Relabel (Fin 2) I) : ResponseGrid (Fin 2) I (Bool × Fin 2) :=
   fun c i => ((decide (c = 0), (π i)⁻¹ c), (false, (π i)⁻¹ c))
 
-/-- Every cell labelled by its own group, in both parts. -/
+/-- Every cell labelled by its own group, in both parts. The array of views in the sanity check
+below is a uniformly random relabelling of this array, so it is exchangeable. -/
 def diagLabels (I : Type*) : Arr (Fin 2) I (Fin 2 × Fin 2) := fun c _ => (c, c)
 
 /-- The judge of the sanity check. Axis `0` asks whether the second part is `0`; axis `1` asks
