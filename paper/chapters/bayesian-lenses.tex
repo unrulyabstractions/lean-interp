@@ -331,13 +331,15 @@ The channel that ignores its observation and returns the fair prior has full sup
 \lean{BayesianLenses.ignoreObservation_loss_pos}
 \end{example}
 
-\begin{openproblem}[Loss of a composite]\label{op:bl-chain-bound}
+\begin{theorem}[Loss of a composite]\label{op:bl-chain-bound}
 Let $b_1$ approximate the inversion of $c$ at $\pi$, and let $b_2$ approximate the inversion of $d$ at $\push{c}{\pi}$.
-The loss of the composite approximation $b_1\comp b_2$ for $d\comp c$ should be at most the sum of the two losses.
-This is our conjecture, in the spirit of the thesis, whose chain rule is an equality for copy-composition.
-Its proof needs the data-processing inequality for divergence, which the shared library does not contain.
+If $b_1$ and $b_2$ give every outcome positive probability, the loss of the composite approximation $b_1\comp b_2$ for $d\comp c$ is at most the sum of the two losses.
+Without full support the bound fails.
+\Cref{ch:kl-chain} proves both statements from the chain rule for divergence and data processing.
 \lean{BayesianLenses.ChainRuleBound}
-\end{openproblem}
+\lean{BayesianLenses.chainRuleBound_of_ne_zero}
+\lean{BayesianLenses.not_chainRuleBound_flip}
+\end{theorem}
 
 \section{Bridges to other papers}\label{sec:bl-bridges}
 
