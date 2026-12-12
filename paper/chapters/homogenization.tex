@@ -1966,14 +1966,169 @@ The shear $\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}$ keeps this value.
 \lean{Homogenization.stairAxes_shear_whitenedDeviance}
 \end{example}
 
-\begin{openproblem}[Duplication and whitening]
-Duplicating an axis makes the covariance matrix singular.
-Its inverse does not exist, and the formalization then returns zero for every response.
-A version with a pseudo-inverse should be invariant under duplication.
-We have not proved it.
+Duplicating an axis makes $\Sigma_0$ singular.
+The formalization sets the inverse of a singular matrix to zero.
+The whitened deviance of the duplicated even split is then $0$ at a response that does not score the default.
+\lean{Homogenization.evenSplit_duplicate_whitenedDeviance_eq_zero}
+
+\subsection{Whitening with the pseudo-inverse}
+
+\leanfile{Homogenization/AxisWhiteningPinv.lean}
+
+We replace the inverse by the pseudo-inverse.
+Two hypotheses recur in this subsection and the next.
+We write $P\ll P_0$ when every response with positive probability under $P$ has positive probability under $P_0$.
+A reference with full support, such as the uniform distribution, meets it for every $P$.
+\lean{Homogenization.absCont_uniformResponses}
+
+\begin{definition}[Pseudo-inverse]
+Write a positive semidefinite matrix as $\Sigma_0=U\Lambda U^{\top}$, with $U$ orthogonal and $\Lambda$ the diagonal matrix of eigenvalues.
+Its \textbf{pseudo-inverse} is $\Sigma_0^{+}=U\Lambda^{+}U^{\top}$, where $\Lambda^{+}$ inverts the nonzero eigenvalues and keeps the zero ones.
+It satisfies $\Sigma_0\Sigma_0^{+}\Sigma_0=\Sigma_0$, and it equals $\Sigma_0^{-1}$ when $\Sigma_0$ is invertible.
+\lean{Homogenization.pseudoInverse}
+\lean{Homogenization.pseudoInverse_eq}
+\lean{Homogenization.mul_pseudoInverse_mul_self}
+\lean{Homogenization.pseudoInverse_eq_inv}
+\end{definition}
+
+\begin{definition}[Whitened deviance with a pseudo-inverse]
+The \textbf{pseudo-inverse whitened deviance} of a response is
+\[
+  \dev_w^{+}(y)=\sqrt{(\Beh(y)-d)^{\top}\,\Sigma_0^{+}\,(\Beh(y)-d)}.
+\]
+It equals $\dev_w(y)$ when $\Sigma_0$ is invertible.
+\lean{Homogenization.pinvWhitenedDeviance}
+\lean{Homogenization.behaviorPinvWhitenedDeviance}
+\lean{Homogenization.pinvWhitenedDeviance_eq_whitenedDeviance}
+\end{definition}
+
+\begin{theorem}[Invariance of the pseudo-inverse whitened deviance]
+Let $P\ll P_0$ and $P_0(y)>0$.
+Let $A$ be an $m\times n$ matrix with a left inverse $L$, so $LA=1$, and replace $\Beh$ by $A\Beh+c$.
+Then $\dev_w^{+}(y)$ is unchanged.
+Duplicating, negating and permuting axes are instances.
+Under the same hypotheses, $\dev_w^{+}(y)=0$ exactly when $\Beh(y)=d$.
+\lean{Homogenization.pinvWhitenedDeviance_affine}
+\lean{Homogenization.behaviorPinvWhitenedDeviance_duplicateAxisAt}
+\lean{Homogenization.behaviorPinvWhitenedDeviance_negateAxisAt}
+\lean{Homogenization.behaviorPinvWhitenedDeviance_permuteAxes}
+\lean{Homogenization.pinvWhitenedDeviance_eq_zero_iff}
+\end{theorem}
+\begin{proof}
+Under the hypotheses the orientation $u=\Beh(y)-d$ lies in the range of $\Sigma_0$, so $u=\Sigma_0w$.
+For every $G$ with $\Sigma_0G\Sigma_0=\Sigma_0$ the quadratic form is $u^{\top}Gu=w^{\top}\Sigma_0w$.
+After the re-encoding the orientation is $(A\Sigma_0A^{\top})(L^{\top}w)$, and the same identity gives $w^{\top}\Sigma_0w$ again.
+\end{proof}
+\lean{Homogenization.mulVec_pseudoInverse_centered}
+
+\begin{example}[The duplicated even split]
+The response scoring $1$ in the even split has $\dev_w^{+}=1$.
+It keeps $\dev_w^{+}=1$ after the axis is duplicated, while $\dev_w$ drops to $0$.
+\lean{Homogenization.evenSplit_pinvWhitenedDeviance}
+\lean{Homogenization.evenSplit_duplicate_pinvWhitenedDeviance}
+\end{example}
+
+\subsection{A graded effective number of axes}
+
+\leanfile{Homogenization/AxisEffective.lean}
+
+We want a count of axes that is invariant under re-encoding and also graded.
+The covariance rank is invariant, but it depends on the model only through its support.
+It takes the same value for a model that almost always gives one response and for a balanced one.
+We therefore compare the covariance $\Sigma_P$ of the model with the covariance $\Sigma_0$ of the reference.
+
+\begin{definition}[Whitened spread, whitened variance, effective number of axes]
+Let $W=(\Lambda^{+})^{1/2}U^{\top}$.
+The \textbf{whitened spread} is $M=W\Sigma_PW^{\top}$.
+Up to the orthogonal change of basis $U$ it is $\Sigma_0^{+1/2}\Sigma_P\Sigma_0^{+1/2}$, so it has the same trace and spectrum.
+The \textbf{whitened variance} is $V_w=\operatorname{tr}M=\operatorname{tr}(\Sigma_0^{+}\Sigma_P)$.
+The \textbf{effective number of axes} is the participation ratio $N_{\mathrm{eff}}=(\operatorname{tr}M)^2/\operatorname{tr}(M^2)$, set to $0$ when $M=0$.
+The \textbf{graded number of axes} is $N_{\mathrm{gr}}=\min(V_w,N_{\mathrm{eff}})$.
+\lean{Homogenization.whitenedSpread}
+\lean{Homogenization.whitenedVariance}
+\lean{Homogenization.participationRatio}
+\lean{Homogenization.axisWhitenedVariance}
+\lean{Homogenization.effectiveAxisCount}
+\lean{Homogenization.gradedAxisCount}
+\end{definition}
+If $M$ has $k$ equal nonzero eigenvalues and the others zero, then $N_{\mathrm{eff}}=k$.
+
+\begin{theorem}[Encoding-free counts of axes]
+\begin{enumerate}
+\item If $P\ll P_0$, an affine re-encoding $A\Beh+c$ with $LA=1$ leaves $V_w$, $N_{\mathrm{eff}}$ and $N_{\mathrm{gr}}$ unchanged. Duplicating, negating and permuting axes are instances.
+\item At $P=P_0$ all three equal the rank of $\Sigma_0$, the covariance rank under $P_0$. This is $n$ when the axes are affinely independent on the support of $P_0$.
+\item If $P\ll P_0$, each of the three is $0$ exactly when every response in the support of $P$ scores the default. With $n\ge1$ this is zero expected deviance.
+\item $N_{\mathrm{eff}}$ is at most the rank of $\Sigma_0$ and at most the covariance rank of $P$. If $P\ll P_0$ and $P$ is not homogenized, it is at least $1$.
+\item $N_{\mathrm{gr}}$ lies between $0$ and the rank of $\Sigma_0$, below the covariance rank of $P$ and below $V_w$.
+\end{enumerate}
+\lean{Homogenization.axisWhitenedVariance_affine}
+\lean{Homogenization.effectiveAxisCount_affine}
+\lean{Homogenization.gradedAxisCount_affine}
+\lean{Homogenization.effectiveAxisCount_duplicateAxisAt}
+\lean{Homogenization.gradedAxisCount_duplicateAxisAt}
+\lean{Homogenization.axisWhitenedVariance_self}
+\lean{Homogenization.effectiveAxisCount_self_eq_covarianceRank}
+\lean{Homogenization.gradedAxisCount_self}
+\lean{Homogenization.axisWhitenedVariance_eq_zero_iff}
+\lean{Homogenization.effectiveAxisCount_eq_zero_iff_expectedDeviance}
+\lean{Homogenization.gradedAxisCount_eq_zero_iff}
+\lean{Homogenization.effectiveAxisCount_le_rank_reference}
+\lean{Homogenization.effectiveAxisCount_le_covarianceRank}
+\lean{Homogenization.one_le_effectiveAxisCount}
+\lean{Homogenization.gradedAxisCount_mem_Icc}
+\lean{Homogenization.gradedAxisCount_le_covarianceRank}
+\end{theorem}
+\begin{proof}
+Under $P\ll P_0$ the kernel of $\Sigma_0$ lies in the kernel of $\Sigma_P$, so $\Sigma_P=\Sigma_0C\Sigma_0$ for some $C$.
+For every $G$ with $\Sigma_0G\Sigma_0=\Sigma_0$ we get $\operatorname{tr}(G\Sigma_P)=\operatorname{tr}(\Sigma_0C)$ and $\operatorname{tr}((G\Sigma_P)^2)=\operatorname{tr}((\Sigma_0C)^2)$.
+A re-encoding with $LA=1$ maps $C$ to $L^{\top}CL$ and keeps both traces.
+At $P=P_0$ the matrix $M$ is the projection on the range of $\Sigma_0$.
+The bounds come from the eigenvalues $\mu_i\ge0$ of $M$: $\sum\mu_i^2\le(\sum\mu_i)^2$, and Cauchy--Schwarz over the nonzero $\mu_i$.
+\end{proof}
+
+\begin{example}[The even split and its duplicate]
+For the even split with the uniform reference, $N_{\mathrm{eff}}=1$.
+It stays $1$ after duplication, and so does $V_w$, while $e^{H}$ moves from $1$ to $2$.
+\lean{Homogenization.evenSplit_effectiveAxisCount}
+\lean{Homogenization.evenSplit_duplicate_effectiveAxisCount}
+\lean{Homogenization.evenSplit_duplicate_axisWhitenedVariance}
+\end{example}
+
+\begin{example}[A tilt on three responses]
+Responses $0$, $1$, $2$ score $(0,0)$, $(1,0)$ and $(0,1)$.
+The reference is uniform, with $\Sigma_0=\begin{psmallmatrix}2/9&-1/9\\-1/9&2/9\end{psmallmatrix}$.
+Tilting toward response $0$ with strength $\beta$ gives $P_\beta=(1-2\varepsilon,\varepsilon,\varepsilon)$ with $\varepsilon=1/(e^{\beta}+2)$.
+The covariance rank of $P_\beta$ is $2$ for every $\beta$.
+The whitened variance is $V_w=6\varepsilon(2-3\varepsilon)$ and the effective number is $N_{\mathrm{eff}}=2(2-3\varepsilon)^2/((2-3\varepsilon)^2+(1-3\varepsilon)^2)$.
+Both are $2$ at $\beta=0$ and both are continuous in $\beta$.
+As $\beta\to\infty$ the model concentrates on response $0$, $V_w\to0$ and $N_{\mathrm{eff}}\to8/5$.
+So $N_{\mathrm{gr}}$ moves continuously from $2$ to $0$.
+\lean{Homogenization.tiltModel}
+\lean{Homogenization.tiltExample_covarianceRank}
+\lean{Homogenization.tiltExample_axisWhitenedVariance}
+\lean{Homogenization.tiltExample_effectiveAxisCount}
+\lean{Homogenization.tiltExample_at_zero}
+\lean{Homogenization.tiltExample_continuous}
+\lean{Homogenization.tiltExample_limits}
+\lean{Homogenization.tiltExample_gradedAxisCount}
+\end{example}
+
+\begin{counterexample}[The effective number jumps and the whitened variance overshoots]
+The effective number is invariant under scaling: $N_{\mathrm{eff}}(c\Sigma_P)=N_{\mathrm{eff}}(\Sigma_P)$ for $c\neq0$.
+Along the tilt it tends to $8/5$, but it is $0$ at the point mass on response $0$.
+The whitened variance can exceed the number of axes.
+With one axis, the reference $(9/10,1/10)$ and the uniform model on the even split, $V_w=(1/4)/(9/100)=25/9$.
+\lean{Homogenization.participationRatio_smul}
+\lean{Homogenization.effectiveAxisCount_jumps}
+\lean{Homogenization.evenSplit_axisWhitenedVariance_exceeds}
+\end{counterexample}
+
+\begin{openproblem}[Continuity of the graded count]
+We prove that $N_{\mathrm{gr}}$ is continuous along the tilt.
+We have not proved that it is continuous in $P$ for every reference and every characterization.
 \end{openproblem}
 
-We therefore posit that the ideal axes are affinely independent on the support, and that encoding-free statistics such as the covariance rank and the whitened deviance should accompany the profile entropy and the deviance.
+We therefore posit that the ideal axes are affinely independent on the support, and that encoding-free statistics such as the covariance rank, the graded number of axes and the pseudo-inverse whitened deviance should accompany the profile entropy and the deviance.
 
 
 \section{From one model to a population of agents (Appendix B.9)}\label{sec:hom-populations}

@@ -23,6 +23,11 @@ import LeanInterp.Homogenization.PopulationsNorms
 import LeanInterp.Homogenization.AxisPartitions
 import LeanInterp.Homogenization.AxisPartitionRank
 import LeanInterp.Homogenization.AxisPartitionExamples
+import LeanInterp.Homogenization.AxisPseudoInverse
+import LeanInterp.Homogenization.AxisEffective
+import LeanInterp.Homogenization.AxisWhiteningPinv
+import LeanInterp.Homogenization.AxisEffectiveBounds
+import LeanInterp.Homogenization.AxisEffectiveExamples
 import LeanInterp.Homogenization.Measurement
 import LeanInterp.Homogenization.MeasurementBinary
 import LeanInterp.Homogenization.MeasurementNoise
@@ -63,6 +68,13 @@ precise readings.
 * `AxisPartitionRank`: covariance rank plus the dimension of the affine relations on the support
   is the number of axes.
 * `AxisPartitionExamples`: the nurse partition, three blocks, and counterexamples.
+* `AxisPseudoInverse`: the pseudo-inverse of a covariance matrix, the whitened spread, its trace
+  and its participation ratio.
+* `AxisEffective`: a graded, encoding-free effective number of axes against a reference model.
+* `AxisWhiteningPinv`: the whitened deviance with a pseudo-inverse, invariant under duplication.
+* `AxisEffectiveBounds`: the effective number of axes lies between `1` and the covariance rank;
+  the graded count, the minimum of the whitened variance and the effective number.
+* `AxisEffectiveExamples`: the even split and its duplicate; a tilt on three responses.
 * `Measurement`: the pairwise identity, an unbiased U-statistic for `E[∂²]`, and the plug-in bias
   `1 - 1/N`.
 * `MeasurementBinary`: the plug-in bias of `E[∂]` on a binary axis for every `N`.

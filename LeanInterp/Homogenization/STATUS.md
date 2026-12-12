@@ -357,7 +357,7 @@ linearly independent? Files `AxisProperties.lean`, `AxisCovariance.lean`, `AxisW
 | 5. Instances: negating and permuting axes | `whitenedDeviance_negateAxisAt`, `whitenedDeviance_permuteAxes` | `AxisWhitening.lean` | proved |
 | 5. Zero exactly at the default when `Σ₀` is positive definite | `whitenedNorm_eq_zero_iff`, `behaviorWhitenedDeviance_eq_zero_iff`, `stairAxes_reference_posDef` | `AxisWhitening.lean` | proved |
 | 5. `n = 2`, `Σ₀ = [[2/9, 1/9], [1/9, 2/9]]` (positive definite, not diagonal), `∂_w = √2`, kept by a shear | `stairAxes_covarianceMatrix`, `stairAxes_posDef`, `stairAxes_whitenedDeviance`, `shear_isUnit_det`, `stairAxes_shear_whitenedDeviance` | `AxisWhitening.lean` | sanity check |
-| Duplication under whitening (`n` to `n + 1` axes makes `Σ₀` singular; a pseudo-inverse version) | none | none | stated, open |
+| Duplication under whitening (`n` to `n + 1` axes makes `Σ₀` singular; a pseudo-inverse version) | `pinvWhitenedDeviance`, `behaviorPinvWhitenedDeviance_duplicateAxisAt` | `AxisWhiteningPinv.lean` | proved (see the section below), for `P₀ y ≠ 0` and `P ≪ P₀` |
 | Whether the covariance rank or affine independence should replace `exp H` as the paper's effective number of axes | none | none | open (a modelling choice, not a theorem) |
 
 ### Declared partitions
@@ -383,6 +383,39 @@ Files `AxisPartitions.lean`, `AxisPartitionRank.lean`, `AxisPartitionExamples.le
 | (d) Nurse rank `1` under a model that states the gender, `2` under the uniform model; three blocks rank `6 − 3 = 3` | `nurse_stated_covarianceRank`, `nurse_all_covarianceRank`, `threeBlocks_covarianceRank` | `AxisPartitionExamples.lean` | sanity check |
 | (d) Rank = `n` − number of blocks that sum to one fails: a combination of block relations can hold while no block relation does | `activeBlockCount_counterexample` (duplicated even split, blocks `{0}`, `{1}`, rank `1`) | `AxisPartitionExamples.lean` | counterexample |
 | (e) Dropping one axis from each declared block leaves affinely independent axes | `affinelyIndependentAxes_of_dropping`, `nurse_drop_female_affinelyIndependent`, `threeBlocks_drop_affinelyIndependent` | `AxisPartitions.lean`, `AxisPartitionExamples.lean` | proved, sanity check |
+
+### A graded, encoding-free effective number of axes
+
+Not a claim of the paper. The covariance rank ignores the encoding but only sees the support of the
+model. We fix a reference model `P₀` with covariance `Σ₀` and whiten the model's covariance `Σ_P`
+with the pseudo-inverse `Σ₀⁺`. The whitened spread is `M = W Σ_P Wᵀ` with `W = Λ^{+1/2} Uᵀ`, which is
+`Σ₀^{+1/2} Σ_P Σ₀^{+1/2}` up to the orthogonal change of basis `U`. `P ≪ P₀` means every response
+with positive probability under `P` has positive probability under `P₀`; it holds for every `P`
+when `P₀` is uniform (`absCont_uniformResponses`). Files `AxisPseudoInverse.lean`,
+`AxisEffective.lean`, `AxisEffectiveBounds.lean`, `AxisWhiteningPinv.lean`,
+`AxisEffectiveExamples.lean`.
+
+| Question | Lean name | File | Status |
+|---|---|---|---|
+| Pseudo-inverse `Σ₀⁺ = U Λ⁺ Uᵀ` of a positive semidefinite matrix; `Σ₀ Σ₀⁺ Σ₀ = Σ₀`; `Σ₀⁺ = Σ₀⁻¹` when invertible | `whitening`, `pseudoInverse`, `pseudoInverse_eq`, `mul_pseudoInverse_mul_self`, `pseudoInverse_eq_inv` | `AxisPseudoInverse.lean` | defined, proved |
+| Whitened spread `M`, whitened variance `tr M = tr(Σ₀⁺ Σ_P)`, effective number of axes `(tr M)² / tr(M²)` (participation ratio; `0` when `M = 0`) | `whitenedSpread`, `whitenedVariance`, `participationRatio`, `axisWhitenedVariance`, `effectiveAxisCount`, `whitenedVariance_eq_trace`, `trace_whitenedSpread_sq` | `AxisPseudoInverse.lean`, `AxisEffective.lean` | defined |
+| Both traces depend on `Σ₀` only through any generalized inverse, when `ker Σ₀ ⊆ ker Σ_P` | `KernelLE`, `eq_mul_mul_of_kernelLE`, `trace_mul_of_genInverse`, `trace_sq_of_genInverse` | `AxisPseudoInverse.lean` | proved |
+| `P ≪ P₀` gives `ker Σ₀ ⊆ ker Σ_P`; a covariance matrix is positive semidefinite | `kernelLE_covMat`, `covMat_posSemidef`, `covMat_eq_zero_iff` | `AxisEffective.lean` | proved |
+| Invariant under every affine re-encoding `B ↦ A B + c` with a left inverse `L A = 1` (invertible maps, permutations, negations, duplications) | `whitenedVariance_conj`, `participationRatio_conj`, `axisWhitenedVariance_affine`, `effectiveAxisCount_affine`, `effectiveAxisCount_duplicateAxisAt`, `effectiveAxisCount_negateAxisAt`, `effectiveAxisCount_permuteAxes`, `axisWhitenedVariance_duplicateAxisAt`, `axisWhitenedVariance_negateAxisAt`, `axisWhitenedVariance_permuteAxes` | `AxisPseudoInverse.lean`, `AxisEffective.lean` | proved, for `P ≪ P₀` |
+| At `P = P₀` both equal `rank Σ₀` (the covariance rank under `P₀`; `n` when `Σ₀` has full rank) | `whitenedVariance_self`, `participationRatio_self`, `axisWhitenedVariance_self`, `effectiveAxisCount_self`, `effectiveAxisCount_self_eq_covarianceRank` | `AxisPseudoInverse.lean`, `AxisEffective.lean` | proved |
+| Both are `0` iff every response in the support of `P` scores the default (iff `E[∂] = 0` for `n > 0`) | `whitenedVariance_eq_zero_iff`, `participationRatio_eq_zero_iff`, `axisWhitenedVariance_eq_zero_iff`, `effectiveAxisCount_eq_zero_iff`, `effectiveAxisCount_eq_zero_iff_expectedDeviance` | `AxisPseudoInverse.lean`, `AxisEffective.lean` | proved, for `P ≪ P₀` |
+| The effective number lies in `[1, covarianceRank P B]` off homogenization, and below `rank Σ₀` and `n` | `one_le_effectiveAxisCount`, `effectiveAxisCount_le_covarianceRank`, `effectiveAxisCount_le_rank_reference`, `effectiveAxisCount_le_numAxes`, `one_le_participationRatio`, `participationRatio_le_rank_spread`, `rank_whitenedSpread_le_left`, `rank_whitenedSpread_le_right` | `AxisEffectiveBounds.lean` | proved (`P ≪ P₀` for the lower bound) |
+| The effective number does not see the scale of `Σ_P`, so it jumps at homogenization: along a tilt to a point mass it tends to `8/5`, and it is `0` at the point mass | `participationRatio_smul`, `effectiveAxisCount_jumps` | `AxisPseudoInverse.lean`, `AxisEffectiveExamples.lean` | proved; counterexample to "the participation ratio is graded" |
+| The whitened variance can exceed the number of axes: one axis, `P₀ = (9/10, 1/10)`, uniform `P`, value `25/9` | `evenSplit_axisWhitenedVariance_exceeds` | `AxisEffectiveExamples.lean` | counterexample to "the whitened variance is bounded by the number of axes" |
+| Graded count `min(tr(Σ₀⁺ Σ_P), (tr M)²/tr(M²))`: invariant (incl. duplication), `rank Σ₀` at `P = P₀`, in `[0, rank Σ₀]`, at most the covariance rank of `P` and the whitened variance, `0` iff homogenized | `gradedAxisCount`, `gradedAxisCount_affine`, `gradedAxisCount_duplicateAxisAt`, `gradedAxisCount_negateAxisAt`, `gradedAxisCount_permuteAxes`, `gradedAxisCount_self`, `gradedAxisCount_mem_Icc`, `gradedAxisCount_le_covarianceRank`, `gradedAxisCount_le_axisWhitenedVariance`, `gradedAxisCount_eq_zero_iff` | `AxisEffectiveBounds.lean` | defined, proved (`P ≪ P₀` for invariance and the zero case) |
+| Even split: effective number `1`, kept by duplication (`exp H` goes `1 → 2`); whitened variance `1` on the duplicate | `evenSplit_effectiveAxisCount`, `evenSplit_duplicate_effectiveAxisCount`, `evenSplit_duplicate_axisWhitenedVariance` | `AxisEffectiveExamples.lean` | sanity check |
+| Tilt on three responses, two one-hot axes, `P_β = (1 − 2ε, ε, ε)`, `ε = 1/(e^β + 2)`: covariance rank `2` for every `β`; whitened variance `6ε(2 − 3ε)`; effective number `2(2 − 3ε)²/((2 − 3ε)² + (1 − 3ε)²)`; both `2` at `β = 0`, continuous in `β`; as `β → ∞`, `P_β(0) → 1`, whitened variance `→ 0`, effective number `→ 8/5`; graded count continuous, `2` at `β = 0`, `→ 0` | `oneHotPair`, `tiltModel`, `tiltShare`, `tiltExample_covarianceRank`, `tiltExample_axisWhitenedVariance`, `tiltExample_effectiveAxisCount`, `tiltExample_at_zero`, `tiltExample_continuous`, `tiltExample_limits`, `tiltExample_gradedAxisCount` | `AxisEffectiveExamples.lean` | sanity check |
+| Continuity of the graded count in `P` for every reference and characterization (proved only along the tilt) | none | none | stated, open |
+| Whitened deviance with `Σ₀⁺`; equals the `Σ₀⁻¹` version when `Σ₀` is invertible | `pinvWhitenedNorm`, `pinvWhitenedDeviance`, `behaviorPinvWhitenedDeviance`, `pinvWhitenedDeviance_eq_whitenedDeviance` | `AxisWhiteningPinv.lean` | defined, proved |
+| The orientation lies in the range of `Σ₀` | `mulVec_pseudoInverse_centered` | `AxisWhiteningPinv.lean` | proved, for `P₀ y ≠ 0` and `P ≪ P₀` |
+| Invariant under affine re-encoding with a left inverse; duplicating, negating, permuting axes | `pinvWhitenedDeviance_affine`, `behaviorPinvWhitenedDeviance_duplicateAxisAt`, `behaviorPinvWhitenedDeviance_negateAxisAt`, `behaviorPinvWhitenedDeviance_permuteAxes` | `AxisWhiteningPinv.lean` | proved, for `P₀ y ≠ 0` and `P ≪ P₀` |
+| Zero exactly at the default, with no positive definiteness | `pinvWhitenedDeviance_eq_zero_iff` | `AxisWhiteningPinv.lean` | proved, for `P₀ y ≠ 0` and `P ≪ P₀` |
+| Even split, response `true`: `∂⁺ = 1`, and `1` on the duplicate, where the `Σ₀⁻¹` version is `0` | `evenSplit_pinvWhitenedDeviance`, `evenSplit_duplicate_pinvWhitenedDeviance`, `evenSplit_duplicate_whitenedDeviance_eq_zero` | `AxisEffectiveExamples.lean` | sanity check; counterexample for the `Σ₀⁻¹` version |
 
 ## Gaps and ambiguities
 
