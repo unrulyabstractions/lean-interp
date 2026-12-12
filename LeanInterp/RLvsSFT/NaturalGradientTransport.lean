@@ -103,9 +103,8 @@ theorem softmax_skewedTenthLogits : softmaxPolicy skewedTenthLogits = skewedTent
     fin_cases a <;> norm_num [skewedTenth]
 
 /-- **One NPG step can raise the entropy.** From `(9/10, 1/10)` with the binary reward
-`secondCorrect = (0, 1)`
-and step size `ln 9`, one NPG step reaches `(1/2, 1/2)`, whose entropy `ln 2` exceeds that of
-the start. -/
+`secondCorrect = (0, 1)` and step size `ln 9`, one NPG step reaches `(1/2, 1/2)`, whose entropy
+`ln 2` exceeds that of the start. -/
 theorem npg_raises_entropy :
     shannonEntropy (softmaxPolicy skewedTenthLogits) <
       shannonEntropy (softmaxPolicy (npgIterate (log 9) secondCorrect skewedTenthLogits 1)) := by

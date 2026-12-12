@@ -34,10 +34,10 @@ file asks which training dynamics stay on it.
   base the first step is a tilt (`pgStep_uniform`). With two actions and distinct rewards, every
   law of full support lies on the path, so every plain policy-gradient iterate does too
   (`pgIterate_two_arms`).
+* **Transport.** NPG iterates inherit the theorems about tilts (`RLvsSFT.NaturalGradientTransport`).
 
 Step sizes and times may be any real numbers. A negative step size is a descent step; the results
 hold for it too, with a negative tilt strength.
-* **Transport.** NPG iterates inherit the theorems about tilts (`RLvsSFT.NaturalGradientTransport`).
 
 ## Main declarations
 
@@ -150,7 +150,7 @@ theorem fisherMatrix_mulVec (θ w : Y → ℝ) (a : Y) :
 /-- **`w` is a natural-gradient direction at `θ`**: it solves the Fisher system `F w = ∇J`.
 Natural gradient preconditions the gradient by the inverse Fisher matrix. Here `F` is singular,
 since constant vectors lie in its kernel, so we take every solution of the system. The
-pseudo-inverse direction `F⁺ ∇J` is one of them. -/
+pseudo-inverse direction `F⁺ ∇J` is one of them; we do not use or prove this. -/
 def IsNaturalGradient (r θ w : Y → ℝ) : Prop := fisherMatrix θ *ᵥ w = banditGradient r θ
 
 /-- **The natural-gradient directions are the advantage plus a constant.** `F w = ∇J` holds

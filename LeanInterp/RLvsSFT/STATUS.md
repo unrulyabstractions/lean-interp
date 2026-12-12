@@ -93,9 +93,10 @@ Support preservation says nothing new here: a softmax policy has full support at
 `rlObjective_sanity`, `rl_budget_sanity`, `limit_sanity`, `passAtK_sanity`, `passAtKExample_sanity`,
 `sft_sanity`, `geometricMixture_sanity`, `information_sanity`, `representation_sanity`,
 `readout_family_sanity`, `reinforce_sanity`, `rejectionSampling_sanity`, `naturalGradient_sanity`,
-`naturalFlow_sanity`, `npgTransport_sanity`, `twoArms_sanity`. Most use the base
-`(1/2, 1/2, 0)`, which lacks full support, so the support-free theorems apply where the older
-full-support versions do not.
+`naturalFlow_sanity`, `npgTransport_sanity`, `twoArms_sanity`. Most cases of sections 1 to 5
+use the base `(1/2, 1/2, 0)`, which lacks full support, so the support-free theorems apply where
+the older full-support versions do not. The cases of section 6 use the softmax bases
+`(1/4, 1/4, 1/2)` and `(9/10, 1/10)`.
 
 ## Open
 

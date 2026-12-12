@@ -404,7 +404,6 @@ A \textbf{natural-gradient direction} at $\theta$ is any $w$ with $F(\theta)\,w=
 Natural gradient preconditions the gradient by the inverse Fisher matrix.
 Constant vectors lie in the kernel of $F$.
 We therefore take every solution of the system as a natural direction.
-The pseudo-inverse direction is one of them.
 
 \begin{theorem}[The natural directions]\label{thm:rvs-fisher}
 The Fisher matrix is $F=\operatorname{diag}\pi_\theta-\pi_\theta\pi_\theta^{\top}$.
@@ -429,7 +428,7 @@ Then $\pi_{\theta(s)}$ is the tilt of $\pi_{\theta(0)}$ at strength $s$.
 
 Adding $\beta r$ to the logits tilts the policy at strength $\beta$, and adding a constant changes nothing.
 By \cref{thm:rvs-fisher}, $\theta_t-\theta_0-t\eta\,r$ is constant across actions.
-After $t$ steps, natural policy gradient plays the RL optimum with KL weight $1/(t\eta)$.
+For $\eta>0$ and $t\ge 1$, natural policy gradient after $t$ steps plays the RL optimum with KL weight $1/(t\eta)$.
 This is the bandit case of the softmax update of Agarwal, Kakade, Lee and Mahajan (2021).
 
 \begin{theorem}[When a plain step stays on the path]\label{thm:rvs-pg}
@@ -471,6 +470,7 @@ So for every $\eta\neq 0$ the plain step reaches a law that is the base tilted a
 \leanfile{RLvsSFT/NaturalGradientTransport.lean}
 
 \Cref{thm:rvs-npg} turns every theorem about tilts into a theorem about natural policy gradient.
+Let $\theta_t$ now be the iterates of $\theta_{t+1}=\theta_t+\eta A_{\theta_t}$.
 Let $M$ be the largest reward and $B=\{a : r(a)=M\}$.
 
 \begin{theorem}[What natural policy gradient inherits]\label{thm:rvs-npg-transport}
@@ -494,8 +494,8 @@ One natural step reaches the tilt of \cref{cex:rvs-entropy}, with entropy $\ln 2
 
 A softmax policy gives every action positive probability at every finite $\theta$.
 Support preservation holds trivially.
-Plain policy gradient can leave the tilt path as soon as there are three actions.
-We therefore posit that natural policy gradient in a bandit is RL with a KL penalty that weakens over time.
+With three actions, plain policy gradient can leave the tilt path.
+We therefore posit that natural policy gradient with a positive step size in a bandit is RL with a KL penalty that weakens over time.
 
 \section{Hypotheses and corrections}\label{sec:rvs-notes}
 
