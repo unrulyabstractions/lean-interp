@@ -378,9 +378,128 @@ Its entropy $\ln 2$ exceeds the entropy of the base.
 \lean{RLvsSFT.tilt_raises_entropy}
 \end{counterexample}
 
+\section{Natural policy gradient and the tilt path}\label{sec:rvs-npg}
+
+\leanfile{RLvsSFT/NaturalGradient.lean}
+
+The tilts of $\pizero$ form a curve in the simplex, the \textbf{tilt path}.
+The RL optimum moves along it as the KL weight falls.
+It is hard to say which training dynamics move along the same curve.
+A gradient step changes parameters, and the path lives in the simplex.
+We study a bandit: a finite set $\Resp$ of actions and a reward $r$.
+A \textbf{tabular softmax policy} has one logit $\theta_a$ per action and plays $\pi_\theta(a)=e^{\theta_a}/\sum_b e^{\theta_b}$.
+Its expected reward is $J(\theta)=\E_{\pi_\theta}[r]$.
+The \textbf{advantage} is $A_\theta(a)=r(a)-J(\theta)$.
+The gradient of $J$ is $\nabla J(\theta)=\pi_\theta\odot A_\theta$, the vector with entries $\pi_\theta(a)\,A_\theta(a)$.
+We then contend that the Fisher preconditioner keeps policy gradient on the tilt path.
+
+\begin{definition}[Fisher matrix and natural direction]
+The \textbf{score} of action $y$ in logit $a$ is $s_a(y)=\ind{y=a}-\pi_\theta(a)$, the derivative of $\ln\pi_\theta(y)$ in $\theta_a$.
+The \textbf{Fisher matrix} is $F(\theta)=\E_{y\sim\pi_\theta}[s(y)\,s(y)^{\top}]$.
+A \textbf{natural-gradient direction} at $\theta$ is any $w$ with $F(\theta)\,w=\nabla J(\theta)$.
+\lean{RLvsSFT.fisherMatrix}
+\lean{RLvsSFT.IsNaturalGradient}
+\end{definition}
+
+Natural gradient preconditions the gradient by the inverse Fisher matrix.
+Constant vectors lie in the kernel of $F$.
+We therefore take every solution of the system as a natural direction.
+The pseudo-inverse direction is one of them.
+
+\begin{theorem}[The natural directions]\label{thm:rvs-fisher}
+The Fisher matrix is $F=\operatorname{diag}\pi_\theta-\pi_\theta\pi_\theta^{\top}$.
+A vector $w$ solves $Fw=\nabla J$ exactly when $w=A_\theta+c$ for a constant $c$.
+\lean{RLvsSFT.fisherMatrix_apply}
+\lean{RLvsSFT.isNaturalGradient_iff}
+\lean{RLvsSFT.hasDerivAt_banditGradient}
+\end{theorem}
+
+The product $Fw$ is $\pi_\theta\odot(w-\E_{\pi_\theta}w)$.
+Every action has positive probability, so $Fw=\nabla J$ fixes $w$ up to a constant.
+
+\begin{theorem}[Natural policy gradient follows the tilt path]\label{thm:rvs-npg}
+Let $\theta_{t+1}=\theta_t+\eta\,w_t$, where each $w_t$ is a natural direction at $\theta_t$.
+Then $\pi_{\theta_t}$ is the tilt of $\pi_{\theta_0}$ at strength $t\eta$, for every $t$.
+Let $\theta(s)$ be differentiable for all real $s$, with $\theta'(s)$ a natural direction at $\theta(s)$.
+Then $\pi_{\theta(s)}$ is the tilt of $\pi_{\theta(0)}$ at strength $s$.
+\lean{RLvsSFT.softmax_eq_tilt_of_natural_steps}
+\lean{RLvsSFT.softmax_npgIterate}
+\lean{RLvsSFT.softmax_eq_tilt_of_natural_flow}
+\end{theorem}
+
+Adding $\beta r$ to the logits tilts the policy at strength $\beta$, and adding a constant changes nothing.
+By \cref{thm:rvs-fisher}, $\theta_t-\theta_0-t\eta\,r$ is constant across actions.
+After $t$ steps, natural policy gradient plays the RL optimum with KL weight $1/(t\eta)$.
+This is the bandit case of the softmax update of Agarwal, Kakade, Lee and Mahajan (2021).
+
+\begin{theorem}[When a plain step stays on the path]\label{thm:rvs-pg}
+The plain step $\theta+\eta\,\pi_\theta\odot A_\theta$ reaches a tilt of $\pi_\theta$ exactly when $\eta\,\pi_\theta\odot A_\theta=\beta r+c$ for some reals $\beta$ and $c$.
+From a uniform base the first plain step is the tilt at strength $\eta/|\Resp|$.
+With two actions and distinct rewards every law of full support is a tilt of the base, so every plain iterate stays on the path.
+\lean{RLvsSFT.pgStep_mem_tiltPath_iff}
+\lean{RLvsSFT.pgStep_uniform}
+\lean{RLvsSFT.two_arms_mem_tiltPath}
+\lean{RLvsSFT.pgIterate_two_arms}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Action & $\pizero$ & $r$ & Natural direction $A$ & Plain update $\pizero\odot A$ \\
+\midrule
+$0$ & $1/4$ & $0$ & $-5/4$ & $-5/16$ \\
+$1$ & $1/4$ & $1$ & $-1/4$ & $-1/16$ \\
+$2$ & $1/2$ & $2$ & $3/4$ & $3/8$ \\
+\bottomrule
+\end{tabular}
+\caption{One step from the base $(1/4,1/4,1/2)$ with reward $(0,1,2)$, where $J=5/4$. The natural direction $r-5/4$ is affine in $r$, and the plain update is not affine in $r$.}
+\label{tab:rvs-npg}
+\end{table}
+
+\begin{counterexample}[Plain policy gradient leaves the tilt path]\label{cex:rvs-pg}
+Take the logits $(0,0,\ln 2)$, so $\pizero=(1/4,1/4,1/2)$, and the reward $(0,1,2)$.
+\Cref{tab:rvs-npg} lists the plain update.
+A tilt would need $\eta\,\pizero\odot A=\beta r+c$.
+The first two entries force $\beta=\eta/4$ and the last two force $\beta=7\eta/16$.
+So for every $\eta\neq 0$ the plain step reaches a law that is the base tilted at no strength.
+\lean{RLvsSFT.banditGradient_skewed}
+\lean{RLvsSFT.pgStep_leaves_tiltPath}
+\end{counterexample}
+
+\leanfile{RLvsSFT/NaturalGradientTransport.lean}
+
+\Cref{thm:rvs-npg} turns every theorem about tilts into a theorem about natural policy gradient.
+Let $M$ be the largest reward and $B=\{a : r(a)=M\}$.
+
+\begin{theorem}[What natural policy gradient inherits]\label{thm:rvs-npg-transport}
+Let $\eta\ge 0$.
+The expected reward $J(\theta_t)$ never falls.
+It rises strictly at every step when $\eta>0$ and $r$ is not constant.
+For $\eta>0$, $\pi_{\theta_t}(a)$ tends to $\pizero(a)/\pizero(B)$ for $a\in B$ and to $0$ otherwise.
+The limit has entropy at most $\ln|B|$.
+\lean{RLvsSFT.softmaxReturn_npgIterate}
+\lean{RLvsSFT.npg_return_monotone}
+\lean{RLvsSFT.npg_return_strictMono}
+\lean{RLvsSFT.npg_tendsto_argmax}
+\lean{RLvsSFT.npg_limit_entropy_le}
+\end{theorem}
+
+\begin{counterexample}[One natural step can raise entropy]
+Start from the logits $(\ln(9/10),\ln(1/10))$ with the binary reward $(0,1)$ and step size $\ln 9$.
+One natural step reaches the tilt of \cref{cex:rvs-entropy}, with entropy $\ln 2$.
+\lean{RLvsSFT.npg_raises_entropy}
+\end{counterexample}
+
+A softmax policy gives every action positive probability at every finite $\theta$.
+Support preservation holds trivially.
+Plain policy gradient can leave the tilt path as soon as there are three actions.
+We therefore posit that natural policy gradient in a bandit is RL with a KL penalty that weakens over time.
+
 \section{Hypotheses and corrections}\label{sec:rvs-notes}
 
-All results concern exact optima on a finite output set.
+All results outside \cref{sec:rvs-npg} concern exact optima on a finite output set.
 Trained models only approximate them.
 The support-free theorems need only absolute continuity where earlier versions asked for full support.
 
@@ -394,7 +513,6 @@ Version 1 of Wu et al.\ (arXiv 2507.14843, Theorem 2.8(a)) states that every RLV
 \Cref{cex:rvs-entropy} meets that assumption and refutes the claim.
 The theorem does not appear in version 5 of the paper.
 
-\begin{openproblem}
-Prove that natural policy gradient in a bandit follows the tilt path exactly.
-Prove that plain softmax policy gradient leaves it.
-\end{openproblem}
+The results on natural policy gradient concern the tabular softmax policy in a bandit.
+The flow theorem assumes that the logits are differentiable at every real time.
+The counterexample for plain policy gradient concerns one step from a nonuniform base.
