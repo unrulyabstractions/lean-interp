@@ -7,11 +7,17 @@ import LeanInterp.ModelCollapse.GaussianMoments
 Shumailov et al., *The Curse of Recursion* (arXiv 2305.17493v3), end of Section 4, and the
 words after Theorem 3.1 of the Nature 2024 version.
 
+A model `s : TwoPointModel` is a pair `(μ, σ)`, written `(s.1, s.2)` in the code: the law with
+mass `1/2` at `μ - σ` and at `μ + σ`. The code allows `σ < 0` and uses `|σ|`, since `(μ, σ)` and
+`(μ, -σ)` are the same law. `twoPointExpect k f s₀` is the expected value of `f` after `k`
+generations of `TwoPoint.lean` from the start `s₀ = (μ₀, σ₀)`.
+
 The paper measures the error of generation `n` by the risk
 `R = ‖μₙ - μ‖² + ‖σₙ - σ‖²` (`twoPointRisk`). For two Gaussians `R` is the squared
 Wasserstein-2 distance. For two two-point laws `R` is the cost of the coupling that matches the
-lower atoms and the upper atoms (`twoPointCouplingCost_eq`), so `√R` bounds the Wasserstein-2
-distance from above (`twoPointDistance`).
+lower atoms and the upper atoms (`twoPointCouplingCost_eq`). The Wasserstein-2 distance is the
+least such cost over all couplings, so informally `√R` bounds it from above
+(`twoPointDistance`). We do not define the Wasserstein distance in Lean.
 
 The arXiv text concludes that "the average distance of n'th generation from the original grows
 and can become infinite in the limit". The Nature text reads Theorem 3.1 as "the nth generation
@@ -23,12 +29,14 @@ meets the assumptions of Section 4.3 with `M = 2` and no extra noise:
 * the mean distance stays bounded, `E[√R_k] ≤ (3 + √2/2) σ₀` at every generation
   (`twoPoint_distance_le`);
 * the model is a delta function from some generation on, with probability tending to `1`
-  (`twoPoint_notCollapsed`), and a delta function never moves. So the distance stops changing.
+  (`twoPoint_notCollapsed`), and a delta function never moves (`twoPointStep_delta`). Informally,
+  the distance then stops changing.
 
-The divergence is a divergence of the mean square, carried by rare runs whose variance doubles
-again and again. `twoPoint_distance_bounded_risk_unbounded` states both halves. The same holds
-for every chain with the moments of `FitMoments` (`FitMoments.absErr_bounded_meanSqErr_unbounded`),
-and the two-point chain has them (`twoPointMoments`).
+Informally, the divergence is a divergence of the mean square, carried by rare runs whose
+variance doubles again and again. `twoPoint_distance_bounded_risk_unbounded` states both halves.
+For every chain with the moments of `FitMoments`, the mean absolute error of the fitted mean is
+bounded while its mean square diverges (`FitMoments.absErr_bounded_meanSqErr_unbounded`). The
+two-point chain has these moments (`twoPointMoments`).
 -/
 
 namespace LeanInterp.ModelCollapse
@@ -45,15 +53,25 @@ Wasserstein-2 distance is the least cost over all couplings, so it is at most th
 noncomputable def twoPointCouplingCost (s₀ s : TwoPointModel) : ℝ :=
   1 / 2 * ((s.1 - |s.2|) - (s₀.1 - |s₀.2|)) ^ 2 + 1 / 2 * ((s.1 + |s.2|) - (s₀.1 + |s₀.2|)) ^ 2
 
-/-- **The coupling cost is the risk.** Hence `W₂² ≤ R` for two-point laws. -/
+/-- **The coupling cost is the risk.** Informally, `W₂² ≤ R` for two-point laws follows. -/
 theorem twoPointCouplingCost_eq (s₀ s : TwoPointModel) :
     twoPointCouplingCost s₀ s = twoPointRisk s₀ s := by
   simp only [twoPointCouplingCost, twoPointRisk]
   ring
 
-/-- **The distance** `√R`, an upper bound on the Wasserstein-2 distance between the two
-two-point laws. -/
+/-- **The distance** `√R`. Informally, it bounds the Wasserstein-2 distance between the two
+two-point laws from above (`twoPointCouplingCost_eq`). -/
 noncomputable def twoPointDistance (s₀ s : TwoPointModel) : ℝ := Real.sqrt (twoPointRisk s₀ s)
+
+/-- The factor `√2/2` lies in `(0, 1)`. -/
+theorem sqrt_two_div_two_mem : 0 < Real.sqrt 2 / 2 ∧ Real.sqrt 2 / 2 < 1 := by
+  refine ⟨by positivity, ?_⟩
+  rw [div_lt_one (by norm_num), Real.sqrt_lt' (by norm_num)]
+  norm_num
+
+/-- The powers of `√2/2` are at most `1`. -/
+theorem sqrt_two_div_two_pow_le_one (k : ℕ) : (Real.sqrt 2 / 2) ^ k ≤ 1 :=
+  pow_le_one₀ sqrt_two_div_two_mem.1.le sqrt_two_div_two_mem.2.le
 
 /-- **The mean risk in closed form**: from `s₀ = (μ₀, σ₀)`,
 `E[R_k] = σ₀² (k/2 + 2 - 2 (√2/2)^k)`. -/
@@ -80,10 +98,7 @@ theorem tendsto_twoPoint_risk {s₀ : TwoPointModel} (hs : s₀.2 ≠ 0) :
   have hpos : 0 < s₀.2 ^ 2 := by positivity
   have hle : ∀ k : ℕ, s₀.2 ^ 2 / 2 * k ≤ twoPointExpect k (twoPointRisk s₀) s₀ := fun k => by
     rw [twoPoint_risk_eq]
-    have hc : (Real.sqrt 2 / 2) ^ k ≤ 1 := by
-      refine pow_le_one₀ (by positivity) ?_
-      rw [div_le_one (by norm_num), Real.sqrt_le_left (by norm_num)]
-      norm_num
+    have hc : (Real.sqrt 2 / 2) ^ k ≤ 1 := sqrt_two_div_two_pow_le_one k
     nlinarith
   exact tendsto_atTop_mono hle
     (Tendsto.const_mul_atTop (by positivity) tendsto_natCast_atTop_atTop)
@@ -101,20 +116,20 @@ theorem twoPointDistance_le (s₀ s : TwoPointModel) :
   rw [h1, h2]
   nlinarith [abs_nonneg (s.1 - s₀.1), abs_nonneg (|s.2| - |s₀.2|)]
 
-/-- **The mean distance stays bounded**: `E[√R_k] ≤ (3 + √2/2) |σ₀|` at every generation `k`. -/
+/-- **The mean distance stays bounded**: `E[√R_k] ≤ (3 + √2/2) |σ₀|` at every generation `k`.
+The constant adds three bounds: `E|μ_k - μ₀| ≤ (1 + √2/2)|σ₀|` (`twoPoint_absErr_le`),
+`E|σ_k| ≤ |σ₀|` (`twoPoint_sd`), and the term `|σ₀|` of `twoPointDistance_le`. -/
 theorem twoPoint_distance_le (k : ℕ) (s₀ : TwoPointModel) :
     twoPointExpect k (twoPointDistance s₀) s₀ ≤ (3 + Real.sqrt 2 / 2) * |s₀.2| := by
   have hmono := twoPointExpect_mono k (twoPointDistance_le s₀) s₀
   rw [twoPointExpect_add, twoPointExpect_add, twoPointExpect_const] at hmono
   have hmean := twoPoint_absErr_le s₀.1 k s₀
   have hsd := twoPoint_sd k s₀
-  have hc : (Real.sqrt 2 / 2) ^ k ≤ 1 := by
-    refine pow_le_one₀ (by positivity) ?_
-    rw [div_le_one (by norm_num), Real.sqrt_le_left (by norm_num)]
-    norm_num
+  have hc : (Real.sqrt 2 / 2) ^ k ≤ 1 := sqrt_two_div_two_pow_le_one k
   have hsdle : (Real.sqrt 2 / 2) ^ k * |s₀.2| ≤ |s₀.2| :=
     mul_le_of_le_one_left (abs_nonneg _) hc
   simp only [sub_self, abs_zero, zero_add, absErrConst] at hmean
+  -- `hmono`: `E[√R_k] ≤ E|μ_k - μ₀| + E|σ_k| + |σ₀|`, after beta reduction.
   simp only at hmono
   linarith
 
@@ -129,12 +144,6 @@ theorem twoPoint_distance_bounded_risk_unbounded {s₀ : TwoPointModel} (hs : s�
   ⟨fun k => twoPoint_distance_le k s₀, tendsto_twoPoint_risk hs⟩
 
 /-! ### The two-point chain has the moments of `FitMoments` -/
-
-/-- The factor `√2/2` lies in `(0, 1)`. -/
-theorem sqrt_two_div_two_mem : 0 < Real.sqrt 2 / 2 ∧ Real.sqrt 2 / 2 < 1 := by
-  refine ⟨by positivity, ?_⟩
-  rw [div_lt_one (by norm_num), Real.sqrt_lt' (by norm_num)]
-  norm_num
 
 /-- One step raises `|μ - a|` by at most `|σ|/√2` on average. -/
 theorem twoPointStep_abs_le (a : ℝ) (s : TwoPointModel) :

@@ -8,9 +8,24 @@ Shumailov et al., *The Curse of Recursion* (arXiv 2305.17493v3), Section 4.1, an
 
 A model is a probability vector `p` on `n` states. One generation draws `M` states
 independently from `p` and fits the model exactly: the new model is the vector `p̂` of empirical
-frequencies. This is the retraining chain of `BehaviorDynamics/Retraining.lean`, which already
-proves most of what the paper states. This file adds the statements the repository lacks and
-checks each sentence of Section 4.1.
+frequencies. This is the retraining chain of `BehaviorDynamics/Retraining.lean` and
+`BehaviorDynamics/RetrainingFixation.lean`, which already prove most of what the paper states.
+This file adds the statements the repository lacks and checks each sentence of Section 4.1.
+
+## Glossary of the imported names
+
+The code writes `m` for the paper's sample size `M`.
+
+* `sampleWeight p z`: the probability `∏ⱼ p(zⱼ)` of the sequence `z` of `m` independent draws.
+* `sampledMessage z`: the empirical frequency vector `p̂` of the draws `z`, the refitted model.
+* `retrainStep m f p`: the expected value of the observable `f` after one generation from `p`,
+  `E[f(p̂)] = ∑_z P(z) f(p̂_z)`. `retrainExpect m k f p` is the same after `k` generations.
+* `IsPointMass q`: some state has probability `1`. We call such a model a **delta function**,
+  as the paper does, or **fixed**.
+* `notFixed q` and `fixedAt i q`: the indicators of not being a delta function and of being the
+  delta function at `i`. Their expected values are probabilities.
+* `giniSimpson q = 1 - ∑ qᵢ²`: the Gini-Simpson index, the chance that two draws differ.
+* `fairPair = (1/2, 1/2)`.
 
 * The paper says a state of probability `q ≤ 1/M` is expected to appear fewer than once. The
   expected count is `M q` (`retrain_expected_count`). At `q = 1/M` it is exactly `1`
@@ -26,7 +41,7 @@ checks each sentence of Section 4.1.
 * `discrete_model_collapse` collects the paper's conclusion: the chain becomes a delta function
   with probability tending to `1`, it lands on state `i` with probability tending to `p₀(i)`, and
   it loses state `i` with probability tending to `1 - p₀(i)`.
-* The exact fit is a maximum likelihood fit. The Gini-Simpson index `GS(p) = ∑ pᵢ(1 - pᵢ)` is
+* Informally, the exact fit is the maximum likelihood fit of a categorical law. The Gini-Simpson index `GS(p) = ∑ pᵢ(1 - pᵢ)` is
   the total variance of a one-hot draw, so `E[GS(p̂)] = (1 - 1/M) GS(p)` is the bias of the
   maximum likelihood variance. The rescaled index `M/(M-1) GS(p̂)` is unbiased
   (`retrain_unbiased_giniSimpson`).
@@ -88,8 +103,8 @@ theorem lostAt_sampledMessage (hm : 0 < m) (z : Fin m → Fin n) (i : Fin n) :
     exact prod_eq_zero (mem_univ j) (ite_eq_left hj)
 
 /-- **One generation loses state `i` with probability `(1 - pᵢ)^M`** (Section 4.1). Each of the
-`M` independent draws misses `i` with probability `1 - pᵢ`. Rare states are lost first: the
-probability falls as `pᵢ` grows. -/
+`M` independent draws misses `i` with probability `1 - pᵢ`. The formula is larger for smaller
+`pᵢ`, so a rare state is more likely to be lost in one generation. -/
 theorem retrainStep_lostAt {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (hm : 0 < m) (i : Fin n) :
     retrainStep m (lostAt i) p = (1 - p i) ^ m := by
   classical
@@ -136,9 +151,9 @@ theorem retrainExpect_const (k : ℕ) (c : ℝ) {p : Fin n → ℝ} (hp : ∑ i,
     rw [retrainExpect_succ]
     simp only [fun z => ih (sum_sampledMessage hm z), ← sum_mul, sum_sampleWeight hp, one_mul]
 
-/-- On a probability vector the indicators "lost at `i`" and "fixed at `i`" add up to `1`,
-except on models that are not point masses. The defect `1 - lost - fixed` lies between `0` and
-the indicator of not being fixed. -/
+/-- On a delta function, exactly one of "state `i` is lost" and "fixed at `i`" holds. On any
+probability vector the defect `1 - lost - fixed` therefore lies between `0` and the indicator of
+not being a delta function. -/
 theorem lostAt_fixedAt_defect {q : Fin n → ℝ} (hq : IsProbabilityVector q) (i : Fin n) :
     0 ≤ 1 - lostAt i q - fixedAt i q ∧ 1 - lostAt i q - fixedAt i q ≤ notFixed q := by
   by_cases hfix : IsPointMass q
@@ -259,7 +274,8 @@ generation and every start `p₀`:
 
 We state limits of probabilities at finite generations. We build no measure on infinite paths,
 so "with probability `1`" appears as "with probability tending to `1`". A delta function never
-moves (`isAbsorbing_pointMass`), so these events are increasing in `k`. -/
+moves (`isAbsorbing_pointMass`), and a lost state stays lost (`retrainStep_lostAt_of_lost`), so
+informally each event is permanent once it occurs; we do not state monotonicity in `k` here. -/
 theorem discrete_model_collapse (hm : 2 ≤ m) {p : Fin n → ℝ} (hp : IsProbabilityVector p) :
     Tendsto (fun k => retrainExpect m k notFixed p) atTop (𝓝 0) ∧
       (∀ i, Tendsto (fun k => retrainExpect m k (fixedAt i) p) atTop (𝓝 (p i))) ∧
@@ -290,12 +306,12 @@ theorem retrain_unbiased_giniSimpson {p : Fin n → ℝ} (hp : ∑ i, p i = 1) (
 `not_isAbsorbing` hold in a non-degenerate case: two draws and the fair model on two states,
 which is not a point mass. -/
 theorem discrete_hypotheses :
-    2 ≤ 2 ∧ IsProbabilityVector fairPair ∧ ¬ IsPointMass fairPair ∧
+    IsProbabilityVector fairPair ∧ ¬ IsPointMass fairPair ∧
       ¬ IsAbsorbing 2 fairPair := by
   have hnp : ¬ IsPointMass fairPair := by
     rintro ⟨i, hi⟩
     fin_cases i <;> simp [fairPair] at hi
-  exact ⟨le_rfl, fairPair_isProbabilityVector, hnp,
+  exact ⟨fairPair_isProbabilityVector, hnp,
     not_isAbsorbing (by norm_num) fairPair_isProbabilityVector hnp⟩
 
 end LeanInterp.ModelCollapse

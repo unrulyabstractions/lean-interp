@@ -15,13 +15,17 @@ parameters and the per-step facts they obey (`FitMoments`):
   variance is `σᵢ²/Mᵢ`;
 * `E[σᵢ₊₁²] = E[σᵢ²]`: the sample variance is unbiased;
 * `E[σᵢ₊₁] = cᵢ E[σᵢ]` with `0 < cᵢ < 1`: the sample standard deviation is biased downwards. For
-  Gaussian data `cᵢ = E[χ_{Mᵢ-1}]/√(Mᵢ - 1)`, and `cᵢ < 1` is the strict Jensen inequality;
+  Gaussian data `cᵢ = E[χ_{Mᵢ-1}]/√(Mᵢ - 1)`, where `χ_{M-1}` is the square root of a
+  chi-squared variable with `M - 1` degrees of freedom. `cᵢ < 1` is the strict Jensen inequality;
 * `E|μᵢ₊₁ - μ| ≤ E|μᵢ - μ| + E[σᵢ]/√Mᵢ`: the triangle inequality and the Cauchy-Schwarz bound
-  `E[|μᵢ₊₁ - μᵢ| | σᵢ] ≤ σᵢ/√Mᵢ`.
+  on `|μᵢ₊₁ - μᵢ|` given `σᵢ`, which is at most `σᵢ/√Mᵢ` on average.
 
-These facts hold for every data law with a finite variance, so the results below need no
-Gaussian assumption. The two-point chain of `TwoPoint.lean` satisfies all of them
-(`twoPointMoments`).
+These facts hold whenever the `Mᵢ` samples are independent draws from a fitted law with finite
+variance that is not a point mass, so the results below need no Gaussian assumption. We take
+them as axioms and do not derive them from Gaussian laws in Lean. The two-point chain of
+`TwoPoint.lean` (two-point laws, two samples) satisfies all of them (`twoPointMoments`).
+
+`O(2)` is the paper's notation for terms of second order in the `1/Mᵢ`.
 
 ## Results
 
@@ -36,12 +40,15 @@ Gaussian assumption. The two-point chain of `TwoPoint.lean` satisfies all of the
   risk divided by that term tends to `2/3` (`tendsto_risk_div_paperLeading`). The `O(2)`
   remainder grows with `n`, so Eq. 4 describes `n ≪ M` and overstates the slope for large `n`.
 * **Collapse in mean, not in variance** (Theorem 3.1): `E[σₙ] → 0` (`tendsto_sdMean`) while
-  `E[σₙ²] = σ²` for every `n` (`varMean_eq`). By Markov's inequality `σₙ → 0` in probability.
-* **Bounded mean distance** (Section 4.2): `E|μₙ - μ| ≤ σ/(√2 (1 - c))` for every `n`
-  (`absErr_le`), while `E[(μₙ - μ)²] → ∞` (`tendsto_meanSqErr`).
+  `E[σₙ²] = σ²` for every `n` (`varMean_eq`), when every `cᵢ ≤ c < 1`. Informally, Markov's
+  inequality then gives `σₙ → 0` in probability; we do not state that in Lean.
+* **Bounded mean distance** (Section 4.2): `E|μₙ - μ| ≤ σ/(√2 (1 - c))` for every `n` when every
+  `cᵢ ≤ c < 1` (`absErr_le`), while `E[(μₙ - μ)²] → ∞` for a constant sample size
+  (`tendsto_meanSqErr`).
 * **Noisy model** (Eq. 15): the exact recursion of the mean part (`noisy_meanSqErr_eq`).
 * **Appendix A.2**: the per-step lower bound of Eq. 24 is positive exactly when
-  `M Tr Σ > 4 K² N` (`altBound_pos_iff`).
+  `M Tr Σ > 4 K² N` (`altBound_pos_iff`). There `N` is the dimension, `Tr Σ` the trace of the
+  true covariance, and `K` the constant of the noise bound `‖εᵢ₊₁‖ ≤ K/Mᵢ`.
 -/
 
 namespace LeanInterp.ModelCollapse
@@ -49,8 +56,10 @@ namespace LeanInterp.ModelCollapse
 open Finset Filter Topology
 
 /-- **The moments of recursive mean-and-variance fitting** (Section 4.2). Each field is the
-expectation of one quantity at generation `i`. Each axiom field is a per-step fact of the
-sample mean and the unbiased sample variance, listed in the module docstring. -/
+expectation of one quantity at generation `i`. The fields after `absErr` are hypotheses: the
+per-step facts of the sample mean and the unbiased sample variance listed in the module
+docstring. Note that `varMean i` is the mean of the fitted variance `E[σᵢ²]`, not the variance
+of the fitted mean. -/
 structure FitMoments where
   /-- The true standard deviation `σ` of generation `0`. -/
   sigma : ℝ
@@ -263,22 +272,29 @@ theorem tendsto_risk_div_paperLeading {M : ℕ} (hM : ∀ i, F.size i = M) :
   filter_upwards [eventually_gt_atTop 0] with n hn
   exact (hform n hn).symm
 
+/-- If `cᵢ ≤ c` for every `i`, then `E[σₙ] ≤ σ cⁿ`. -/
+theorem sdMean_le_pow {c : ℝ} (hc : ∀ i, F.sdFactor i ≤ c) (n : ℕ) :
+    F.sdMean n ≤ F.sigma * c ^ n := by
+  rw [F.sdMean_eq]
+  refine mul_le_mul_of_nonneg_left ?_ F.sigma_pos.le
+  calc ∏ i ∈ range n, F.sdFactor i ≤ ∏ _i ∈ range n, c :=
+        prod_le_prod₀ (fun i _ => (F.sdFactor_pos i).le) fun i _ => hc i
+    _ = c ^ n := by rw [prod_const, card_range]
+
+/-- The mean of the fitted standard deviation is nonnegative. -/
+theorem sdMean_nonneg (n : ℕ) : 0 ≤ F.sdMean n := by
+  rw [F.sdMean_eq]
+  exact mul_nonneg F.sigma_pos.le (F.prod_sdFactor_mem n).1.le
+
 /-- **The fitted standard deviation collapses in mean** (Theorem 3.1). If `cᵢ ≤ c < 1` for every
-`i`, then `E[σₙ] ≤ σ cⁿ → 0`. By Markov's inequality `σₙ → 0` in probability. Yet
-`E[σₙ²] = σ²` at every generation (`varMean_eq`). -/
+`i`, then `E[σₙ] ≤ σ cⁿ → 0`. Informally, Markov's inequality then gives `σₙ → 0` in
+probability. Yet `E[σₙ²] = σ²` at every generation (`varMean_eq`). -/
 theorem tendsto_sdMean {c : ℝ} (hc : ∀ i, F.sdFactor i ≤ c) (hc1 : c < 1) :
     Tendsto F.sdMean atTop (𝓝 0) := by
   have hc0 : 0 ≤ c := (F.sdFactor_pos 0).le.trans (hc 0)
   have hupper : Tendsto (fun n => F.sigma * c ^ n) atTop (𝓝 0) := by
     simpa only [mul_zero] using (tendsto_pow_atTop_nhds_zero_of_lt_one hc0 hc1).const_mul F.sigma
-  refine squeeze_zero (fun n => ?_) (fun n => ?_) hupper
-  · rw [F.sdMean_eq]
-    exact mul_nonneg F.sigma_pos.le (F.prod_sdFactor_mem n).1.le
-  · rw [F.sdMean_eq]
-    refine mul_le_mul_of_nonneg_left ?_ F.sigma_pos.le
-    calc ∏ i ∈ range n, F.sdFactor i ≤ ∏ _i ∈ range n, c :=
-          prod_le_prod₀ (fun i _ => (F.sdFactor_pos i).le) fun i _ => hc i
-      _ = c ^ n := by rw [prod_const, card_range]
+  exact squeeze_zero F.sdMean_nonneg (F.sdMean_le_pow hc) hupper
 
 /-- **The mean squared error of the fitted mean diverges** for a constant sample size. -/
 theorem tendsto_meanSqErr {M : ℕ} (hM : ∀ i, F.size i = M) :
@@ -302,14 +318,8 @@ theorem absErr_le {c : ℝ} (hc : ∀ i, F.sdFactor i ≤ c) (hc1 : c < 1) (n : 
   have hsqrt2 : 0 < Real.sqrt 2 := by positivity
   have hstep : ∀ i, F.sdMean i / Real.sqrt (F.size i) ≤ F.sigma * c ^ i / Real.sqrt 2 := by
     intro i
-    have hsd : F.sdMean i ≤ F.sigma * c ^ i := by
-      rw [F.sdMean_eq]
-      refine mul_le_mul_of_nonneg_left ?_ F.sigma_pos.le
-      calc ∏ j ∈ range i, F.sdFactor j ≤ ∏ _j ∈ range i, c :=
-            prod_le_prod₀ (fun j _ => (F.sdFactor_pos j).le) fun j _ => hc j
-        _ = c ^ i := by rw [prod_const, card_range]
-    have hsd0 : 0 ≤ F.sdMean i := by
-      rw [F.sdMean_eq]; exact mul_nonneg F.sigma_pos.le (F.prod_sdFactor_mem i).1.le
+    have hsd : F.sdMean i ≤ F.sigma * c ^ i := F.sdMean_le_pow hc i
+    have hsd0 : 0 ≤ F.sdMean i := F.sdMean_nonneg i
     have hroot : Real.sqrt 2 ≤ Real.sqrt (F.size i) :=
       Real.sqrt_le_sqrt (by exact_mod_cast F.two_le_size i)
     calc F.sdMean i / Real.sqrt (F.size i) ≤ F.sdMean i / Real.sqrt 2 :=
@@ -348,8 +358,10 @@ theorem absErr_bounded_meanSqErr_unbounded {M : ℕ} (hM : ∀ i, F.size i = M) 
 
 end FitMoments
 
-/-- **A non-degenerate moment chain**: `σ = 1`, two samples per generation, `cᵢ = 1/2`, and
-the mean absolute error at its least value `0`. -/
+/-- **A moment sequence that satisfies every hypothesis of `FitMoments`**: `σ = 1`, two samples
+per generation, `cᵢ = 1/2`. It checks that the hypotheses are consistent with `σ > 0` and
+`cᵢ < 1`. It is not the moment sequence of a random chain: `absErr = 0` while `meanSqErr > 0`.
+The two-point chain gives a realized example (`twoPointMoments`). -/
 noncomputable def exampleMoments : FitMoments where
   sigma := 1
   size := fun _ => 2
@@ -373,8 +385,7 @@ noncomputable def exampleMoments : FitMoments where
     simp only [zero_add]
     positivity
 
-/-- **Sanity check for `FitMoments`**: its hypotheses hold in a non-degenerate chain, with risk
-`n/2 + 2(1 - 2⁻ⁿ)`. -/
+/-- **Sanity check for `FitMoments`**: in `exampleMoments` the risk is `n/2 + 2(1 - 2⁻ⁿ)`. -/
 theorem exampleMoments_risk (n : ℕ) :
     exampleMoments.risk n = n / 2 + 2 * (1 - (1 / 2) ^ n) := by
   rw [FitMoments.risk_eq]
@@ -384,7 +395,8 @@ theorem exampleMoments_risk (n : ℕ) :
 /-! ### The noisy model and the alternative assumption -/
 
 /-- **The mean part of Eq. 15** (Section 4.3). Let `aᵢ = E‖μᵢ - μ‖²` and `eᵢ = E‖εᵢ‖²`. Under
-Assumptions 1 to 3 the cross terms vanish and `a_{i+1} = aᵢ + e_{i+1} + Tr Σ / Mᵢ`. Then
+Assumptions 1 to 3 of Section 4.3 (the noise `ε` has conditional mean `0`, is a function of the
+data, and is uncorrelated with the sample mean) the cross terms vanish and `a_{i+1} = aᵢ + e_{i+1} + Tr Σ / Mᵢ`. Then
 `aₙ = Tr Σ ∑_{i<n} 1/Mᵢ + ∑_{i<n} e_{i+1}`. The paper bounds the risk below by `aₙ`. -/
 theorem noisy_meanSqErr_eq (a e : ℕ → ℝ) (size : ℕ → ℕ) (trace : ℝ) (h0 : a 0 = 0)
     (hstep : ∀ i, a (i + 1) = a i + e (i + 1) + trace / size i) (n : ℕ) :
@@ -398,14 +410,15 @@ theorem noisy_meanSqErr_eq (a e : ℕ → ℝ) (size : ℕ → ℕ) (trace : ℝ
 /-- **Sanity check for `noisy_meanSqErr_eq`**: its hypotheses hold with nonzero noise,
 `eᵢ = 1`, two samples per step and `Tr Σ = 2`, where `aₙ = 2n`. -/
 theorem noisy_example (n : ℕ) :
-    (fun k : ℕ => (2 * k : ℝ)) n =
-      2 * ∑ i ∈ range n, 1 / ((fun _ => 2) i : ℝ) + ∑ i ∈ range n, (fun _ => (1 : ℝ)) (i + 1) :=
-  noisy_meanSqErr_eq (fun k => 2 * k) (fun _ => 1) (fun _ => 2) 2 (by simp)
+    (2 * n : ℝ) = 2 * ∑ _i ∈ range n, (1 / 2 : ℝ) + ∑ _i ∈ range n, (1 : ℝ) := by
+  have h := noisy_meanSqErr_eq (fun k => (2 * k : ℝ)) (fun _ => 1) (fun _ => 2) 2 (by simp)
     (fun i => by push_cast; ring) n
+  simpa using h
 
 /-- **When the bound of Appendix A.2 says something.** Eq. 24 lowers the risk by
 `Tr Σ / M - 2K √N √(Tr Σ) / (M √M)` per step. For positive `M`, `Tr Σ`, `K` and `N` this is
-positive exactly when `M Tr Σ > 4 K² N`. For smaller samples the bound is negative and gives no
+positive exactly when `M Tr Σ > 4 K² N`. Here `T` stands for `Tr Σ`, `N` is the dimension and
+`K` bounds the noise, `‖εᵢ₊₁‖ ≤ K/Mᵢ`. For smaller samples the bound is negative and gives no
 information. The paper writes the second term as `O(3/2)`. -/
 theorem altBound_pos_iff {M T K N : ℝ} (hM : 0 < M) (hT : 0 < T) (hK : 0 < K) (hN : 0 < N) :
     0 < T / M - 2 * K * Real.sqrt N * Real.sqrt T / (M * Real.sqrt M) ↔ 4 * K ^ 2 * N < M * T := by

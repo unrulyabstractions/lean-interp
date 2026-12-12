@@ -55,7 +55,7 @@ permanence of the event.
 | §4.3 Eq. 15, mean part | `noisy_meanSqErr_eq` | proved, from the recursion with vanishing cross terms (Assumptions 1 to 3) |
 | A.2 Eq. 24 with Assumption 3* | `altBound_pos_iff` | proved: the per-step bound is positive exactly when `M Tr Σ > 4K²N` |
 | Nature Theorem 3.1, `E[W₂²(N(μₙ, Σₙ), D₀)] → ∞` | `FitMoments.tendsto_risk_atTop`, `FitMoments.tendsto_meanSqErr` | proved in one dimension from the moment axioms |
-| Nature Theorem 3.1, `Σₙ → 0` almost surely | `FitMoments.tendsto_sdMean`, `twoPoint_notCollapsed` | partly: `E[σₙ] → 0` (so `σₙ → 0` in probability) while `E[σₙ²] = σ²` (`FitMoments.varMean_eq`). In the two-point chain `P(σₖ ≠ 0) = 2⁻ᵏ` and a delta function never moves (`twoPointStep_delta`). The almost sure form for Gaussians needs the strong law of large numbers and is open here |
+| Nature Theorem 3.1, `Σₙ → 0` almost surely | `FitMoments.tendsto_sdMean`, `twoPoint_notCollapsed` | partly: `E[σₙ] → 0` (informally, by Markov, `σₙ → 0` in probability; not stated in Lean) while `E[σₙ²] = σ²` (`FitMoments.varMean_eq`). In the two-point chain `P(σₖ ≠ 0) = 2⁻ᵏ` and a delta function never moves (`twoPointStep_delta`). The almost sure form for Gaussians needs the strong law of large numbers and is open here |
 
 Sanity theorems (hypotheses hold in a non-degenerate case): `discrete_hypotheses`,
 `smoothing_hypotheses`, `parameter_choices_example`, `half_block_tendsto`,
@@ -94,7 +94,9 @@ Sanity theorems (hypotheses hold in a non-degenerate case): `discrete_hypotheses
    on a constant sample, the hypothesis of `refit_notFixed_le`.
 5. **Mean distance (end of §4; Nature after Theorem 3.1).** The printed formulas concern the mean
    squared distance `E[W₂²]`, and that does diverge. The mean distance does not: in the two-point
-   chain `E[√R_k] ≤ (3 + √2/2) σ₀` at every `k`, and the model freezes at a delta function with
+   chain `E[√R_k] ≤ (3 + √2/2) σ₀` at every `k`, and `W₂ ≤ √R` because `R` is the cost of an
+   explicit coupling (`twoPointCouplingCost_eq`; Lean has no Wasserstein distance here, so this
+   last step is informal), and the model freezes at a delta function with
    probability tending to `1` (`twoPoint_distance_bounded_risk_unbounded`,
    `twoPoint_notCollapsed`). The chain meets the assumptions of §4.3 with `M = 2`. It does not
    meet Theorem 3.1, which fits Gaussians; for Gaussians the same bound follows from the moment
