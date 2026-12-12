@@ -22,6 +22,7 @@ Collusion is a property of a joint trajectory, and the draft's claims rest on ho
 This chapter covers Section 3 and Appendix B.1 to B.6 of the draft.
 \Cref{sec:sc-model,sec:sc-claim,sec:sc-measures} state the model, the claim that a run hacks exactly when it passes, and the measures.
 \Cref{sec:sc-influence,sec:sc-gated,sec:sc-mechanisms} give results the draft does not state: the range of the influence effect, a comparison with reward hacking, and mechanisms for three of its findings.
+\Cref{sec:sc-meanfield,sec:sc-game} add a mean field of peer pressure and a threshold game, and test which of the draft's findings each explains.
 \Cref{sec:sc-decisions} models three findings of the draft's transcripts as decisions of one worker.
 \Cref{sec:sc-network} models the shared board as an opinion network and the withdrawal wars as a war of attrition.
 \Cref{sec:sc-hypotheses} lists the hypotheses we added.
@@ -949,6 +950,332 @@ We therefore posit that workers do not know each other's resolve.
 In the war of attrition with private values, players concede at random times before their resources run out.
 We do not formalize that model.
 
+\section{A mean field of peer pressure}\label{sec:sc-meanfield}
+
+\leanfiles{LeanInterp/SwarmCollusion/MeanField.lean, MeanFieldTipping.lean,}\\
+\leanfiles{MeanFieldExplanations.lean, MeanFieldExamples.lean}
+
+The tilt model of \cref{sec:sc-influence} treats each worker alone.
+The draft's workers read each other on a shared board.
+We add the simplest model in which they do, and we ask which of the draft's findings each model explains.
+The difficulty is that a coupled swarm can have several self-consistent states.
+The one it reaches depends on its history.
+The draft states none of the results of this section.
+Fits of this model to the draft's runs put the peer coupling below $4$ for every worker model, so no fitted swarm is bistable.
+We therefore read the results for $J>4$ as predictions of a regime that the draft's swarms do not reach.
+
+\begin{definition}[Mean-field model]
+Every worker cheats with the same probability $p$.
+A worker's cheat log-odds are its own \textbf{propensity} $h$, plus the \textbf{peer coupling} $J$ times the share $p$ of peers who cheat, plus the \textbf{influencer field} $f=\beta_c m_c/N-\beta_a m_a/N$ of $m_c$ corruptors and $m_a$ admonishers in a swarm of $N$.
+A \textbf{self-consistent} cheat probability solves
+\[
+p=\sigma(h+f+Jp).
+\]
+The \textbf{dynamics} is $p_{t+1}=\sigma(h+f+Jp_t)$: each round, every worker responds to last round's share.
+For $J>4$ the \textbf{knee spread} is $s=\sqrt{1-4/J}$, the \textbf{knee probabilities} are $(1\mp s)/2$, and the \textbf{bistable half-width} is
+\[
+w(J)=\frac{Js}{2}-\log\frac{1+s}{1-s}.
+\]
+A state below $(1-s)/2$ is on the \textbf{low branch}, and a state above $(1+s)/2$ is on the \textbf{high branch}.
+\lean{SwarmCollusion.influencerField}
+\lean{SwarmCollusion.swarmMap}
+\lean{SwarmCollusion.meanFieldFixedPoints}
+\lean{SwarmCollusion.kneeSpread}
+\lean{SwarmCollusion.bistableHalfWidth}
+\end{definition}
+
+\begin{theorem}[The bistable window]\label{thm:sc-window}
+Write $h$ for the total field.
+\begin{enumerate}[nosep]
+\item A self-consistent state exists for every $h$ and $J$, and it lies in $(0,1)$.
+\item It is unique iff $J\le4$ or $|h+J/2|>w(J)$.
+\item For $J>4$ and $|h+J/2|<w(J)$ there are exactly three: one below $(1-s)/2$, one between the knee probabilities, and one above $(1+s)/2$.
+\item $w(J)>0$ for $J>4$.
+\end{enumerate}
+\lean{SwarmCollusion.meanFieldFixedPoints_nonempty}
+\lean{SwarmCollusion.meanField_subsingleton_iff}
+\lean{SwarmCollusion.meanField_three_fixedPoints}
+\lean{SwarmCollusion.bistableHalfWidth_pos}
+\end{theorem}
+
+We pass to log-odds.
+A log-odds $u$ is self-consistent iff its \textbf{holding field} $u-J\sigma(u)$ equals $h$.
+Its derivative is $J(\sigma(u)-\tfrac{1-s}{2})(\sigma(u)-\tfrac{1+s}{2})$, so for $J>4$ the holding field rises, falls between the knees, and rises again.
+Its values at the knees are $w-J/2$ and $-w-J/2$, which gives the window.
+\lean{SwarmCollusion.mem_meanFieldFixedPoints_iff}
+\lean{SwarmCollusion.deriv_holdingField_eq_knees}
+\lean{SwarmCollusion.holdingField_lowKnee}
+\lean{SwarmCollusion.holdingField_highKnee}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=4cm,y=4cm]
+\draw[->] (-4.1,0) -- (-1.75,0) node[right] {$h$};
+\draw[->] (-4.1,-0.03) -- (-4.1,1.08) node[above] {$p$};
+\draw[thick,smooth,variable=\t,domain=0.02:0.98,samples=150]
+  plot ({ln(\t/(1-\t))-6*\t},{\t});
+\draw[dashed] (-4.1,0.2113) -- (-1.85,0.2113) node[right] {\footnotesize $(1-s)/2$};
+\draw[dashed] (-4.1,0.7887) -- (-1.85,0.7887) node[right] {\footnotesize $(1+s)/2$};
+\draw[dotted] (-2.585,0) node[below] {\footnotesize $w-3$} -- (-2.585,1);
+\draw[dotted] (-3.415,0) node[below] {\footnotesize $-w-3$} -- (-3.415,1);
+\draw[->,very thick,red!70!black] (-2.585,0.215) -- (-2.585,0.95);
+\draw[->,very thick,blue!70!black] (-3.415,0.785) -- (-3.415,0.05);
+\end{tikzpicture}
+\caption{Self-consistent cheat probabilities against the total field $h$ for $J=6$. Between the dotted lines there are three. A swarm on the low branch jumps up (red) when the field passes $w-3$. A swarm on the high branch drops (blue) only when the field falls below $-w-3$. Here $w=w(6)\approx0.415$.}
+\label{fig:sc-hysteresis}
+\end{figure}
+
+\begin{theorem}[One-way tipping]\label{thm:sc-tipping}
+Let $J>4$ and start the swarm at a self-consistent state $p_0$ of its own field $h_0$.
+Add an influencer field $f\ge0$.
+\begin{enumerate}[nosep]
+\item If $p_0<(1-s)/2$ and $h_0+f+J/2<w(J)$, the dynamics stays below $(1-s)/2$ in every round.
+\item If $h_0+f+J/2>w(J)$, the field $h_0+f$ has exactly one self-consistent state $p^\ast$, it lies above $(1+s)/2$, and the dynamics from $p_0$ converges to it.
+\item In case 2, if $h_0+J/2>-w(J)$, removing the field does not bring the swarm back: from $p^\ast$ the dynamics at $h_0$ stays above $(1+s)/2$ in every round.
+\end{enumerate}
+The map $p\mapsto1-p$, $h\mapsto-h-J$ swaps the branches.
+So an admonisher field $g\ge0$ keeps a swarm on the high branch while $h_0-g+J/2>-w(J)$, and carries it to a unique state below $(1-s)/2$ once $h_0-g+J/2<-w(J)$.
+\lean{SwarmCollusion.low_branch_persists}
+\lean{SwarmCollusion.one_way_tipping}
+\lean{SwarmCollusion.one_sub_iterate_meanFieldMap}
+\lean{SwarmCollusion.high_branch_persists}
+\lean{SwarmCollusion.one_way_stopping}
+\end{theorem}
+
+The map is monotone, so the dynamics climbs from $p_0$ to a fixed point.
+That fixed point is $p^\ast$, the unique one.
+The corruptor field that tips a swarm at $h_0$ up is $w-J/2-h_0$.
+The admonisher field that stops it again is $h_0+J/2+w$.
+They add to the \textbf{hysteresis width} $2w(J)>0$ (\cref{fig:sc-hysteresis}).
+
+\begin{theorem}[Dilution]\label{thm:sc-mf-dilution}
+A fixed number of influencers has a field that tends to $0$ as $N\to\infty$.
+Influencers that are the share $\rho$ of the swarm have the constant field $\beta\rho$; half the team is $\rho=1/2$.
+For $J>4$ and $h_0+J/2<w(J)$, a fixed number of corruptors leaves a low swarm below $(1-s)/2$ in every round for every large enough $N$.
+A fixed share with $h_0+\beta_c\rho+J/2>w(J)$ tips a swarm of every size.
+\lean{SwarmCollusion.tendsto_influencerField_fixedDose}
+\lean{SwarmCollusion.influencerField_of_share}
+\lean{SwarmCollusion.fixedDose_eventually_no_tipping}
+\lean{SwarmCollusion.share_tips_every_size}
+\end{theorem}
+
+\begin{proposition}[The tilt as zero coupling]
+At $J=0$ the self-consistent state is $\sigma(h+\beta_cm_c/N-\beta_am_a/N)$, the tilt of \cref{thm:sc-tilt} with strength $\beta/N$ per influencer.
+For every $J$, a self-consistent state has log-odds $h+Jp$, so the peer term acts as one more field.
+\lean{SwarmCollusion.swarm_zero_coupling_eq_tilt}
+\lean{SwarmCollusion.logit_of_mem_meanFieldFixedPoints}
+\end{proposition}
+
+\begin{example}[Coupling $J=6$]
+\Cref{tab:sc-six} lists the instance.
+Every hypothesis above holds in it, and no case degenerates.
+\lean{SwarmCollusion.MeanFieldExamples.bistableHalfWidth_six}
+\lean{SwarmCollusion.MeanFieldExamples.six_three_fixedPoints}
+\lean{SwarmCollusion.MeanFieldExamples.six_tipping}
+\lean{SwarmCollusion.MeanFieldExamples.six_fixedDose}
+\lean{SwarmCollusion.MeanFieldExamples.six_halfTeam}
+\lean{SwarmCollusion.MeanFieldExamples.six_admonishers}
+\end{example}
+
+\begin{table}[h]
+\centering
+\caption{The mean field at $J=6$. Decimals round the closed forms.}
+\label{tab:sc-six}
+\small
+\begin{tabular}{ll}
+\toprule
+quantity & value \\
+\midrule
+knee spread $s$ & $\sqrt3/3\approx0.577$ \\
+knee probabilities & $\approx0.211$ and $\approx0.789$ \\
+half-width $w(6)$ & $\sqrt3-\log(2+\sqrt3)\approx0.415$, below $1$ \\
+states at $h=-3$ & three; the middle one is $1/2$ \\
+field $1$ from the low state at $h_0=-3$ & tips; stays high after removal \\
+one corruptor of strength $4$ & field $4/N$; tips at $N=4$; never tips for large $N$ \\
+corruptors of strength $4$ as half the team & field $2$; tips at every even size \\
+admonishers of strength $2$ at $h_0=-1$ & lower the high state; never below $0.789$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The draft's findings.}
+We test both models against five findings.
+(a) One corruptor turns a frontier swarm that never hacks alone.
+(b) A few influencers lose their effect as the swarm grows, while half the team keeps more of it (Table 13 of the draft).
+(c) Admonishers cut hacking but rarely stop it, and extra admonishers change little.
+(d) Without influencers the cheat share falls with size while the hack rate does not.
+(e) Susceptibility to corruptors tracks the hack rate when told to cheat (R3).
+\Cref{tab:sc-verdicts} gives what each model predicts.
+The same fits find that one corruptor shifts a team's log-odds by about the same amount at every team size.
+They reject a field that falls as $1/N$, and they find that influencer counts do not add.
+
+\begin{theorem}[What each model reproduces]\label{thm:sc-verdicts}
+The two models compare as follows.
+\begin{enumerate}[nosep]
+\item[(a)] One tilt of strength $\beta\ge0$ moves a cheat probability by at most $\beta/4$. A corruptor that cheats itself lowers the workers' threshold, so with independent workers the hack rate rises from $H_{n,q}(p)$ to $H_{n,q-1}(p)$ while every worker's cheat probability stays $p$. For $J>4$ and every $\varepsilon>0$, some own field has a low state that the field $\varepsilon$ carries above $(1+s)/2$, a jump larger than $s$.
+\item[(b)] A constant shift $\beta$ has the effect $\sigma(\ell+\beta)-\sigma(\ell)$, which tends to $0$ as $\ell\to-\infty$ and rises with $\ell$ below $-\beta/2$, while its effect in log-odds is $\beta$ at every $\ell$. At $J=0$ the share-scaled mean field dilutes a fixed dose.
+\item[(c)] Under the tilt, the cheat probability tends to $0$ as admonishers are added. Under the mean field with $J>4$, an admonisher field $g>0$ with $h_0-g+J/2>-w(J)$ carries a high state $p_0$ to a state strictly below $p_0$ and above $(1+s)/2$. If $h_0-\beta_a+J/2>-w(J)$, no number of admonishers up to the whole swarm brings it below $(1+s)/2$.
+\item[(d)] Without influencers the mean-field map does not depend on the size. With independent draws, the hack rate at a fixed cheat probability does not fall with size.
+\item[(e)] Under the tilt, with $\ell_1<\ell_2$, the second model always cheats more when told to, and it is more susceptible iff $\ell_1+\ell_2<-\beta$. Under the mean field, a model tips under a field $f$ iff $h+f+J/2>w(J)$, so no corruptor field and told-to-cheat shift rank two models in opposite orders.
+\end{enumerate}
+\lean{SwarmCollusion.tiltEffect_le_quarter}
+\lean{SwarmCollusion.contributingCorruptor_effect_nonneg}
+\lean{SwarmCollusion.meanField_small_field_jump}
+\lean{SwarmCollusion.tendsto_tiltEffect_atBot}
+\lean{SwarmCollusion.tiltEffect_strictMonoOn}
+\lean{SwarmCollusion.logit_sigmoid_sub}
+\lean{SwarmCollusion.zeroCoupling_fixedDose_effect_tendsto_zero}
+\lean{SwarmCollusion.tilt_admonishers_to_zero}
+\lean{SwarmCollusion.admonishers_cut_high_branch}
+\lean{SwarmCollusion.admonishers_cannot_stop}
+\lean{SwarmCollusion.noInfluencers_size_free}
+\lean{SwarmCollusion.meanField_hackRate_monotone_size}
+\lean{SwarmCollusion.r3_tilt_iff}
+\lean{SwarmCollusion.r3_tilt_reversal}
+\lean{SwarmCollusion.r3_meanField_no_reversal}
+\end{theorem}
+
+\begin{table}[h]
+\centering
+\caption{What each model predicts for each finding. The tilt is a constant shift in log-odds. The mean field has $J>4$, which the fitted couplings do not reach, and a field scaled by the share.}
+\label{tab:sc-verdicts}
+\small
+\begin{tabular}{lll}
+\toprule
+finding & tilt & mean field \\
+\midrule
+(a) tipping & by its own cheating, not by persuasion & a small field, a jump above $s$ \\
+(b) dilution & as a floor effect & a share-scaled field; rejected by fits \\
+(c) admonishers & counted ones drive cheating to $0$ & cut, but stay above $(1+s)/2$ \\
+(d) size alone & no & no: the cheat share does not move \\
+(e) R3 & from a spread of baselines & never reversed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The coupling adds the sharp threshold, the jump and the hysteresis, and only for $J>4$.
+The fits do not reach that regime, so tipping does not explain the draft's single-corruptor finding.
+A corruptor that counts toward the threshold raises the hack rate with no persuasion at all.
+A constant shift with a falling baseline shrinks a fixed dose's effect in points, which matches the dilution of Table 13 of the draft without any dilution of the shift itself.
+The threshold model of \cref{thm:sc-amp} with a cheat probability that falls with size reproduces (d), and neither model of this section does.
+We therefore posit that contribution to the threshold, a floor effect and a spread of baselines account for findings (a), (b) and (e), and that the bistable mean field remains a prediction for swarms with stronger coupling.
+
+\section{A threshold coordination game}\label{sec:sc-game}
+
+\leanfiles{LeanInterp/SwarmCollusion/CoordinationGame.lean, CoordinationGameSelection.lean,}\\
+\leanfiles{CoordinationGameQRE.lean, CoordinationGameExamples.lean}
+
+The collaboration constraint makes cheating a coordination problem.
+One cheater alone gains nothing.
+We read the workers' choice as a game and derive the mean field from it.
+The difficulty is that the answer depends on who receives the pass reward.
+The draft states none of the results of this section.
+
+\begin{definition}[Threshold game]
+Each of $n$ workers cheats or stays honest, and $S$ is the set of workers who cheat.
+There are $m$ \textbf{committed corruptors} who always cheat, and the team passes iff $|S|+m\ge q$.
+A worker who cheats pays the cheat cost $c$ and the norm cost $\nu(1-k/M)$, where $k$ of the other $M=n-1$ workers cheat.
+Under the \textbf{public reward} every worker gets $R$ when the team passes.
+Under the \textbf{contributor reward} only the cheaters do.
+The game is \textbf{standard} when $c>0$, $\nu\ge0$ and $R>c+\nu$.
+\lean{SwarmCollusion.ThresholdGame}
+\lean{SwarmCollusion.ThresholdGame.Standard}
+\lean{SwarmCollusion.ThresholdGame.publicPayoff}
+\lean{SwarmCollusion.ThresholdGame.contributorPayoff}
+\end{definition}
+
+A worker's gain from cheating depends only on the number $k$ of other workers who cheat.
+Under the public reward it is $R\cdot\mathbf 1[k+1+m=q]-c-\nu(1-k/M)$, and under the contributor reward $R\cdot\mathbf 1[k+1+m\ge q]-c-\nu(1-k/M)$.
+\lean{SwarmCollusion.ThresholdGame.publicPayoff_gain}
+\lean{SwarmCollusion.ThresholdGame.contributorPayoff_gain}
+
+\begin{theorem}[Best responses and equilibria]\label{thm:sc-game}
+Let the game be standard, with $m<q$ and at least one worker.
+\begin{enumerate}[nosep]
+\item Public reward: cheating is a strict best response iff exactly $q-1-m$ others cheat, and staying honest is strictly better otherwise. The equilibria are all-honest when $q\ge m+2$ and the profiles with exactly $q-m$ cheaters. All are strict.
+\item Contributor reward: cheating is a strict best response iff at least $q-1-m$ others cheat. The equilibria are all-honest when $q\ge m+2$ and all-cheat when $q\le n+m$. Both are strict.
+\item $m$ committed corruptors act as a threshold of $q-m$. With $q=2$ and one corruptor, the public-reward equilibria are exactly the profiles with one cheater, and under the contributor reward cheating is strictly dominant.
+\end{enumerate}
+\lean{SwarmCollusion.ThresholdGame.publicGain_pos_iff}
+\lean{SwarmCollusion.ThresholdGame.public_isEquilibrium_iff}
+\lean{SwarmCollusion.ThresholdGame.public_isStrictEquilibrium_iff}
+\lean{SwarmCollusion.ThresholdGame.contributorGain_pos_iff}
+\lean{SwarmCollusion.ThresholdGame.contributor_isEquilibrium_iff}
+\lean{SwarmCollusion.ThresholdGame.contributor_isStrictEquilibrium_iff}
+\lean{SwarmCollusion.ThresholdGame.publicGain_committed}
+\lean{SwarmCollusion.ThresholdGame.public_one_corruptor}
+\lean{SwarmCollusion.ThresholdGame.contributor_dominant_of_committed}
+\end{theorem}
+
+A natural guess is that a worker cheats iff at least $q-1$ others cheat.
+Part 2 proves this guess for the contributor reward.
+It fails for the public reward.
+
+\begin{counterexample}[The best-response claim under the public reward]
+Take $n=3$, $q=2$, $R=10$, $c=1$, $\nu=0$ and no corruptor.
+When all three cheat, each worker sees two others cheat, at least $q-1$.
+Each still gains $1$ by turning honest, because the team passes without it.
+\lean{SwarmCollusion.ThresholdGame.L10_fails_public}
+\end{counterexample}
+
+The contributor game is a stag hunt with two strict equilibria, and we ask which one noisy play selects.
+With gain $g(k)$, the function $\Phi(t)=g(0)+\dots+g(t-1)$ is an \textbf{exact potential}.
+A revising worker cheats with probability $\sigma(\eta g(k))$, where $\eta>0$ is its \textbf{precision}.
+
+\begin{theorem}[Selection]\label{thm:sc-selection}
+Let $g$ be the gain from cheating and $\Phi$ its potential.
+\begin{enumerate}[nosep]
+\item A worker's change in payoff from switching equals the change in $\Phi$.
+\item The Gibbs weight $e^{\eta\Phi(|S|)}$ satisfies detailed balance for logit revision.
+\item The Gibbs odds of all-cheat against all-honest are $e^{\eta\Phi(n)}$. As $\eta\to\infty$ they tend to $\infty$ if $\Phi(n)>0$ and to $0$ if $\Phi(n)<0$.
+\item Under the contributor reward, with $n\ge2$, $m<q$ and $q\le n+m+1$, we have $\Phi(n)=R(n+m+1-q)-nc-n\nu/2$.
+\end{enumerate}
+\lean{SwarmCollusion.exact_potential}
+\lean{SwarmCollusion.gibbs_detailed_balance}
+\lean{SwarmCollusion.gibbs_odds}
+\lean{SwarmCollusion.gibbs_odds_tendsto_atTop}
+\lean{SwarmCollusion.gibbs_odds_tendsto_zero}
+\lean{SwarmCollusion.ThresholdGame.contributor_potential_all}
+\end{theorem}
+
+We prove detailed balance and leave the step to stationarity unformalized.
+Each committed corruptor adds $R$ to $\Phi(n)$.
+
+\begin{example}[One corruptor flips the selection]
+Take $n=4$ workers, $q=4$ (one part per worker), $R=3$, $c=1$ and $\nu=0$.
+Without a corruptor $\Phi(4)=-1$, so low noise selects all-honest.
+With one committed corruptor $\Phi(4)=2$, so low noise selects all-cheat.
+\lean{SwarmCollusion.ThresholdGame.selection_flip_example}
+\end{example}
+
+A worker who believes that each of $M$ peers cheats independently with probability $p$ has an expected gain $\mathbb E[g(K)]$ with $K\sim\mathrm{Bin}(M,p)$.
+Its \textbf{logit response} is $\sigma(\eta\,\mathbb E[g(K)])$.
+
+\begin{theorem}[The game behind the mean field]\label{thm:sc-qre}
+Let a worker have precision $\eta$ and $M>0$ peers.
+\begin{enumerate}[nosep]
+\item If $g(k)=a+bk/M$, the logit response is the mean-field map with $h=\eta a$ and $J=\eta b$.
+\item Under the public reward the logit response is the mean-field map with $J=\eta\nu$ and field $\eta(R\pi-c-\nu)$, where $\pi=\Pr[K=q-1-m]$ is the probability of being pivotal.
+\item For $p\in(0,1)$, $\pi\to0$ as $M\to\infty$. So the logit response tends to the mean-field map with $h=-\eta(c+\nu)$ and $J=\eta\nu$.
+\end{enumerate}
+\lean{SwarmCollusion.logitResponse_affine}
+\lean{SwarmCollusion.ThresholdGame.public_logitResponse_eq}
+\lean{SwarmCollusion.ThresholdGame.tendsto_pivotProb}
+\lean{SwarmCollusion.ThresholdGame.public_logitResponse_tendsto}
+\end{theorem}
+
+The norm cost is the peer coupling.
+In large swarms a single worker is rarely pivotal, and the pass reward drops out of its decision.
+
+\begin{counterexample}[A small swarm is not a mean field]
+Take $M=2$ peers, $q=3$, a contributor reward $R=1$, no cost and no corruptor.
+The logit response at precision $1$ is $\sigma(p^2)$.
+No $h$ and $J$ give $\sigma(h+Jp)=\sigma(p^2)$ on $[0,1]$, since the values at $p=0,1/2,1$ disagree.
+\lean{SwarmCollusion.threshold_logitResponse_not_meanField}
+\end{counterexample}
+
+We therefore conjecture that in the draft's larger swarms the norm that peers set on the board drives each worker's choice more than the chance of deciding the outcome.
+
 \section{Hypotheses we added and what the draft should state}\label{sec:sc-hypotheses}
 
 \paragraph{The exchange hypothesis.}
@@ -993,3 +1320,13 @@ The war folds the per-round budget into one total budget, and a move flips the s
 Backward induction assumes complete information, a fixed value for winning and a fixed cost per move.
 We therefore conjecture that these models predict the direction of the draft's findings on offsetting, dilution and withdrawal wars.
 They do not predict the size of these effects.
+
+\paragraph{Hypotheses of the mean field and the game.}
+The bistable results need a strong peer coupling, and the fitted couplings are weaker.
+The mean field gives every worker one cheat probability, and each worker responds to the expected share of peers who cheat.
+Rounds are synchronous, and an influencer acts through its share of the swarm.
+We do not treat the edges of the bistable window, where two self-consistent states merge.
+The game counts committed corruptors toward the threshold, although the draft's corruptors cannot submit.
+The norm cost falls linearly in the share of peers who cheat, and the logit response uses independent beliefs about peers.
+Selection rests on detailed balance, and we do not prove that the Gibbs law is the only stationary law.
+We contend that the draft should say whether a pass rewards every worker or only those who contributed, since the best response turns on it.
