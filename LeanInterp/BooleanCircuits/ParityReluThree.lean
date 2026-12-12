@@ -18,20 +18,24 @@ an even input and goes down along an edge that starts at an odd input (`Alternat
    difference of `relu(p)` on a face has the sign of the product of the two weights of `p` on that
    face, on both faces (`mul_reluSquare_nonneg`). So the two neurons must contribute with opposite
    signs on every pair of directions (`neg_of_squares`).
-2. *Signs.* Multiplying over the three pairs of directions forces `u v < 0`, and then forces the
-   input weights of the two neurons to have the same sign pattern, with no weight `0`.
-3. *Opposite patterns are impossible.* If the two patterns were opposite, both neurons would push
-   `F` the same way along direction `0`. But `F` must go up along one edge in that direction and
-   down along another.
+2. *Signs.* Multiplying over the three pairs of directions forces `u v < 0`. It then forces the
+   input weights of the two neurons to agree in sign on every bit or to disagree on every bit, with
+   no weight `0`.
+3. *Opposite patterns are impossible.* If the signs disagree on every bit, both neurons push `F`
+   the same way along direction `0`. But `F` must go up along one edge in that direction and down
+   along another.
 4. *Equal patterns are impossible.* Flipping input bits (`Alternates.flip₀`) we may take all weights
-   positive. Then `F` is a convex ReLU minus a concave one, and four edges near the corner `100`
-   give a contradiction (`alternates_core`).
+   positive. Then `F = c + U relu(p) - V relu(q)` with `U, V > 0`, and four edges near the corner
+   `100` give a contradiction (`alternates_core`).
+
+This file holds the setting and step 4. `ParityReluSquares.lean` holds steps 1 to 3 and the
+network statements.
 
 ## Main declarations
 
 * `Neuron3`, `pairLogit`, `Alternates`: two ReLU neurons on three bits, and the edge rule.
-* `pairLogit_not_alternates`: the real-arithmetic heart of the proof.
-* `CubeNet.three_le_card_of_perfect_relu`, `relu_parity_isLeast_three`.
+* `reluSquare`, `mul_reluSquare_nonneg`, `mul_reluStep_nonneg`: signs of ReLU differences.
+* `alternates_core`, `pairLogit_not_alternates_same`: equal sign patterns are impossible.
 -/
 
 namespace BooleanCircuits
@@ -309,7 +313,8 @@ theorem pairLogit_not_alternates_pos {c u v : ℝ} {μ ν : Neuron3} (huv : u * 
     rw [e] at h
     exact alternates_core hu (neg_pos.2 hv) hμ₀.le hμ₁.le hμ₂.le hν₀.le hν₁.le h
 
-/-- The weights of `μ` and `ν` on each input have the same sign: `μ.aⱼ νⱼ > 0`. -/
+/-- The weights of `μ` and `ν` on each input have the same sign: `μ.aⱼ ν.aⱼ > 0`. So no weight is
+`0`. -/
 def SameSigns (μ ν : Neuron3) : Prop := 0 < μ.a₀ * ν.a₀ ∧ 0 < μ.a₁ * ν.a₁ ∧ 0 < μ.a₂ * ν.a₂
 
 /-- **Equal sign patterns.** If the two neurons have the same sign pattern on the inputs, with no

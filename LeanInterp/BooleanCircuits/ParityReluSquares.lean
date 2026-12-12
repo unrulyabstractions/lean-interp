@@ -132,7 +132,7 @@ theorem pairLogit_not_alternates (c u v : ℝ) (μ ν : Neuron3) :
     have hneg := mul_neg_of_pos_of_neg (mul_pos_of_neg_of_neg P₀₁ P₀₂) P₁₂
     rw [e] at hneg
     exact absurd hneg (not_lt.2 (mul_nonneg (pow_nonneg (not_lt.1 hc) 3) (sq_nonneg _)))
-  -- So on every pair of directions the products `μ.aⱼ νⱼ` have the same sign.
+  -- So on every pair of directions the products `μ.aⱼ ν.aⱼ` have the same sign.
   have pair : ∀ {a b a' b' : ℝ}, u * (a * b) * (v * (a' * b')) < 0 → 0 < (a * a') * (b * b') := by
     intro a b a' b' hP
     have e : u * (a * b) * (v * (a' * b')) = (u * v) * ((a * a') * (b * b')) := by ring
