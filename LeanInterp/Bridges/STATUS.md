@@ -955,5 +955,5 @@ activations. File `PersonaGeometryBehavior.lean`.
 | Bridge | Lean name | File | Status |
 |---|---|---|---|
 | Coherence share, coherent and misaligned indicators as one-axis characterizations; `C` is a default behavior; `M` is a ratio of two default behaviors | `coherenceAxis`, `coherentAxis`, `misalignedAxis`, `coherence_eq_defaultBehavior`, `misalignmentRate_eq_rateUnder` | `PersonaGeometryBehavior.lean` | proved |
-| `C_q |M_q − M_p| ≤ TV(q, p) ≤ √(KL(q ‖ p)/2)` from `BehaviorCategory.axisShift_le_tv_le_sqrt_kl`; `|C_q − C_p| ≤ TV(q, p)` | `rate_shift_le`, `coherence_shift_le` | `PersonaGeometryBehavior.lean` | proved |
+| `J_q |M_q − M_p| ≤ TV(q, p) ≤ √(KL(q ‖ p)/2)`, with `J_q` the share of coherent answers under `q`, from `BehaviorCategory.axisShift_le_tv_le_sqrt_kl`; `|C_q − C_p| ≤ TV(q, p)` | `rate_shift_le`, `coherence_shift_le` | `PersonaGeometryBehavior.lean` | proved |
 | Cast variance of axial positions is Homogenization's `E[∂²]` under the uniform law on the cast; for an affine shift it scales by `(1 − ζ)²` | `castVar_eq_meanSqDevianceOf`, `axial_meanSqDeviance_of_affine`, `axial_rootFall_of_affine` | `PersonaGeometryBehavior.lean` | proved |

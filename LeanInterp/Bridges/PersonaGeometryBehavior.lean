@@ -19,7 +19,7 @@ between the two kinds are empirical and are not formalized.
   default behaviors, the misaligned share over the coherent share (`misalignmentRate_eq_rateUnder`).
   `U` and `G` are polynomials in these numbers, not default behaviors of fixed axes.
 * **A Pinsker bound for `M`.** If the law of answers moves from `p` to `q`, then
-  `C_q |M_q − M_p| ≤ TV(q, p) ≤ √(KL(q ‖ p)/2)`, where `C_q` is the share of coherent answers
+  `J_q |M_q − M_p| ≤ TV(q, p) ≤ √(KL(q ‖ p)/2)`, where `J_q` is the share of coherent answers
   under `q` (`rate_shift_le`). The proof applies the axis-shift bound of `BehaviorCategory` to the
   axis `mis + M_p (1 − coh)`. The coherence moves by at most `TV(q, p)` (`coherence_shift_le`).
 * **Contraction as homogenization of activations.** The variance of the cast's positions on the
@@ -149,7 +149,8 @@ theorem rateUnder_mem_Icc (τ : JudgeCuts) (S : JudgedAnswers Y Q) {p : Y → �
 
 /-- **The rate-shift bound.** If the law of answers moves from `p` to `q`, the misalignment rate
 moves by at most `TV(q, p)` divided by the coherent share under `q`:
-`C_q |M_q − M_p| ≤ TV(q, p)`, and `TV(q, p) ≤ √(KL(q ‖ p)/2)` when `p > 0`. -/
+`J_q |M_q − M_p| ≤ TV(q, p)`, with `J_q` the coherent share under `q`, and
+`TV(q, p) ≤ √(KL(q ‖ p)/2)` when `p > 0`. -/
 theorem rate_shift_le (τ : JudgeCuts) (S : JudgedAnswers Y Q) {p q : Y → ℝ}
     (hp : IsProbabilityVector p) (hq : IsProbabilityVector q) :
     axisMean (coherentAxis τ S) q 0 * |rateUnder τ S q - rateUnder τ S p| ≤

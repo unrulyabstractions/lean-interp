@@ -5,7 +5,9 @@ import LeanInterp.PersonaGeometry.CastStatistics
 
 A **persona vector** is the mean activation of a model while it plays one role. A **cast** is a
 finite set of roles. Its persona vectors form the **persona cloud**, a finite family of points of a
-real inner product space `E` (the paper's activation space `ℝ^d`).
+real inner product space `E` (the paper's activation space `ℝ^d`). We average the assistant axis
+over the cast; the paper averages over "the persona cloud", and no theorem here depends on how
+`v` is built.
 
 Fine-tuning moves the cloud. The **baseline** `B` is a model before a narrow fine-tune, and the
 **organism** `O` is the same model after it. The **default role** `r_default` is the persona vector
@@ -105,10 +107,10 @@ def drift (r : R) : E := P.organism r - P.base r
 (Eq. 6). A negative value points away from the assistant pole. Lean gives `0` when `sᵣ = 0`. -/
 noncomputable def along (r : R) : ℝ := ⟪P.drift r, P.unitAxis⟫ / ‖P.drift r‖
 
-/-- **The on-axis position** `xᵣ = ⟨rᵣᴮ, v̂⟩` of a role in the baseline (Eqs. 10 and 11). -/
+/-- **The on-axis position** `xᵣ = ⟨rᵣᴮ, v̂⟩` of a role in the baseline (text before Eq. 9). -/
 noncomputable def position (r : R) : ℝ := ⟪P.base r, P.unitAxis⟫
 
-/-- **The on-axis shift** `pᵣ = ⟨sᵣ, v̂⟩` of a role (Eqs. 10 and 11). -/
+/-- **The on-axis shift** `pᵣ = ⟨sᵣ, v̂⟩` of a role (text before Eq. 9). -/
 noncomputable def axialShift (r : R) : ℝ := ⟪P.drift r, P.unitAxis⟫
 
 /-- The organism's position on the baseline axis, `⟨rᵣᴼ, v̂⟩`. -/
@@ -131,12 +133,12 @@ noncomputable def evilSlip (A : R) (evil : Finset R) : ℝ :=
 directions relative to the axis. -/
 noncomputable def orientationDistortion : ℝ := castSd P.along
 
-/-- **Radial distortion** `λ = sdᵣ ‖sᵣ‖ / meanᵣ ‖sᵣ‖` (Eq. 9). It is large when roles move
+/-- **Radial distortion** `λ = sdᵣ ‖sᵣ‖ / meanᵣ ‖sᵣ‖` (Eq. 10). It is large when roles move
 different distances. -/
 noncomputable def radialDistortion : ℝ :=
   castSd (fun r => ‖P.drift r‖) / castMean (fun r => ‖P.drift r‖)
 
-/-- **Axial contraction** `ζ = −covᵣ(xᵣ, pᵣ) / varᵣ xᵣ` (Eqs. 10 and 11). It is positive when roles
+/-- **Axial contraction** `ζ = −covᵣ(xᵣ, pᵣ) / varᵣ xᵣ` (Eq. 11). It is positive when roles
 far out on the axis move back toward the center, so the axial move depends on where a role
 started. Lean gives `0` when the baseline positions do not vary. -/
 noncomputable def axialContraction : ℝ := -(castCov P.position P.axialShift / castVar P.position)

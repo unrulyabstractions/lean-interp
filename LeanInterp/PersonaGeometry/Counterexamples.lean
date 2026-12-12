@@ -12,9 +12,11 @@ reading follows the paper's definitions. The plane is `ℂ`, with the real inner
 
 * **A rotation breaks the rigid values** (`rotation_breaks_rigid_values`). Turning the cast
   `1, 2i, 2` by `π` about `0` is rigid. It gives `ϑ ≠ 0`, `λ ≠ 0` and `ζ = 2`, and it keeps
-  `η = 1`. So "a rigid slide" in the paper's claim must mean a translation.
+  `η = 1`. The paper's first clause, read for a translation, holds. Its inference that the
+  readings measure departure from rigidity fails: this motion is rigid and moves the readings.
 * **The rigid values do not force a slide** (`shear_rigid_values`). The cast `0, 10, 30` with drifts
-  `i, −i, i` has `ϑ = λ = ζ = 0` and `η = 1`. It is neither a translation nor rigid.
+  `i, −i, i` has `ϑ = λ = ζ = 0` and `η = 1`. It is neither a translation nor rigid, so the rigid
+  values do not detect this departure from rigidity.
 * **A common shift moves the cosine readings** (`commonShift_moves_cosine_readings`). On the line,
   adding `−2` to the drifts `1, 3, 3` gives drifts `−1, 1, 1`. Then `ϑ` and `λ` change, and
   `ξ_A` and `δ_A` move from `0` to `−2`.

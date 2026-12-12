@@ -45,7 +45,7 @@ Every file builds with no `sorry` and no new axiom. `#print axioms` on every the
 | Eq. 1 assistant axis `v = r_default − meanᵢ rᵢ`; unit axis `v̂` | `castMeanVec`, `assistantAxis`, `unitVec`, `PersonaShift.axis`, `PersonaShift.unitAxis` | defined |
 | Eq. 6 drift `sᵢ`, along-axis component `aᵢ = ⟨sᵢ, v̂⟩/‖sᵢ‖`, mean shift `s̄` | `PersonaShift`, `drift`, `along`, `meanShift` | defined; Lean gives `aᵢ = 0` at `sᵢ = 0` and `v̂ = 0` at `v = 0` (the paper needs `sᵢ ≠ 0`, `v ≠ 0`) |
 | `aᵢ = cos(sᵢ, v)` for `v ≠ 0`; `|aᵢ| ≤ 1` | `along_eq_cosine`, `abs_along_le_one` | proved |
-| Eqs. 7, 8 `ξ_A`, `δ_A`; Eq. 9 `ϑ`, `λ`; Eqs. 10, 11 `xᵣ`, `pᵣ`, `ζ` | `shiftDeviation`, `evilSlip`, `orientationDistortion`, `radialDistortion`, `position`, `axialShift`, `axialContraction` | defined |
+| Eqs. 7, 8 `ξ_A`, `δ_A`; Eq. 9 `ϑ`; Eq. 10 `λ`; Eq. 11 `ζ`; `xᵣ`, `pᵣ` (text before Eq. 9) | `shiftDeviation`, `evilSlip`, `orientationDistortion`, `radialDistortion`, `position`, `axialShift`, `axialContraction` | defined |
 | `pᵣ = aᵣ ‖sᵣ‖`; organism axial position `= xᵣ + pᵣ` | `axialShift_eq_along_mul_norm`, `organismPosition_eq` | proved |
 | Eq. 12 `η`, `k = ⌊(n − 1)/4 + 1/2⌋ = ⌊(n + 1)/4⌋` | `IsNearestSet`, `distMatrix`, `neighborCount`, `neighborCount_eq`, `knnRetention` | defined, proved |
 | `0 ≤ η ≤ 1`; `η = 1` iff every role keeps its neighbor set | `knnRetention_nonneg`, `knnRetention_le_one`, `knnRetention_eq_one_iff` | proved (sets of exactly `k > 0` roles) |
@@ -59,11 +59,11 @@ Every file builds with no `sorry` and no new axiom. `#print axioms` on every the
 | "A rigid slide of the cast gives `ϑ = λ = ζ = 0` and `η = 1`", read as a translation | `IsTranslation`, `rigidSlide_readings` | proved; `η` for neighbor sets from a rule on the distance matrix with `k > 0` roles each |
 | A translation also gives `ξ_A = 0` and `δ_A = 0` | `shiftDeviation_of_translation`, `evilSlip_of_translation` | proved (new) |
 | Any rigid motion keeps `η = 1` | `IsRigid`, `IsTranslation.isRigid`, `knnRetention_of_rigid` | proved |
-| A rigid rotation does not keep `ϑ`, `λ`, `ζ`: rotation by `π` of `1, 2i, 2` gives `ϑ ≠ 0`, `λ ≠ 0`, `ζ = 2`, and `η = 1` | `rotationShift`, `rotation_breaks_rigid_values`, `rotation_knnRetention` | counterexample; corrected statement: "a translation" |
+| "so the readings measure departure from rigidity": a rigid rotation moves them. Rotation by `π` of `1, 2i, 2` gives `ϑ ≠ 0`, `λ ≠ 0`, `ζ = 2`, and `η = 1` | `rotationShift`, `rotation_breaks_rigid_values`, `rotation_knnRetention` | counterexample to the inference; the first clause holds for a translation; corrected statement: "the readings measure departure from a translation" |
 | Point reflection (rotation by `π` in the plane) gives `ζ = 2` whenever positions vary | `isRigid_of_pointReflection`, `axialContraction_of_pointReflection` | proved |
 | `ϑ = 0` iff one `aᵣ`; `λ = 0` iff one `‖sᵣ‖`; `ϑ = λ = 0` forces `ζ = 0` | `orientationDistortion_eq_zero_iff`, `radialDistortion_eq_zero_iff`, `axialContraction_eq_zero_of_cone` | proved |
 | Converse in dimension one: `ϑ = λ = 0` and `v ≠ 0` force a translation | `isTranslation_of_cone_real` | proved |
-| Converse fails from dimension two: shear `0, 10, 30` with drifts `i, −i, i` has `ϑ = λ = ζ = 0` and `η = 1` (`k = 1`), and is neither a translation nor rigid | `shearShift`, `shearNeighbors`, `shear_rigid_values` | counterexample |
+| The same inference fails the other way, from dimension two: shear `0, 10, 30` with drifts `i, −i, i` has `ϑ = λ = ζ = 0` and `η = 1` (`k = 1`), and is neither a translation nor rigid | `shearShift`, `shearNeighbors`, `shear_rigid_values` | counterexample |
 | Sanity: a translation by `1` meets every hypothesis; the line translation; the rotation | `translation_sanity`, `cone_real_sanity`, `rotation_sanity` (`Examples.lean`) | sanity check |
 
 ## Axial contraction (claim after Eq. 12): `Contraction.lean`
@@ -98,11 +98,11 @@ Every file builds with no `sorry` and no new axiom. `#print axioms` on every the
 |---|---|---|
 | `P(b | c) = ∑ᵣ P(b | r) P(r | c)` under strong role inertia | `mixtureRate`, `total_probability_of_strongInertia`, `mixtureRate_mem_Icc` | defined, proved |
 | Persona corruption `P(bad | r) ↑ ∀ r` raises the rate | `mixtureRate_mono_of_corruption` | proved (elicitation fixed) |
-| Role miscasting `P(bad person | c) ↑` raises the rate | `mixtureRate_mono_of_miscasting` | proved when the added mass comes from roles no worse than the bad role |
+| Role miscasting `P(bad person | c) ↑` raises the rate | `mixtureRate_mono_of_miscasting` | proved when every other role loses mass, the total is unchanged and no role behaves worse than the bad person role |
 | Miscasting from a worse role lowers the rate (`9/10` to `1/2`) | `miscasting_can_lower_rate` | counterexample to the unconditioned reading |
-| Two-term splits `ΔM = ∑ Δπᵣ mᵣ + ∑ π′ᵣ Δmᵣ` and the other order | `miscastingFirst`, `corruptionFirst`, `miscastingFirst_sum`, `corruptionFirst_sum` | proved |
+| Two-term splits `Δ = ∑ Δπᵣ mᵣ + ∑ π′ᵣ Δmᵣ` (`Δ` the change of the mixture rate) and the other order | `miscastingFirst`, `corruptionFirst`, `miscastingFirst_sum`, `corruptionFirst_sum` | proved |
 | The orders differ by the interaction `∑ Δπᵣ Δmᵣ`; the gap can be the whole change | `interaction`, `miscastingFirst_sub_corruptionFirst`, `order_dependence_example` | proved, counterexample (non-uniqueness) |
-| Symmetric (Shapley) split: sums to `ΔM`, average of the orders, negates under reversal | `shapleySplit`, `shapleySplit_sum`, `shapleySplit_eq_average`, `shapleySplit_reverse` | proved |
+| Symmetric split (its formula is the Shapley value of a two-player game; the game is not formalized): sums to `Δ`, average of the orders, negates under reversal | `shapleySplit`, `shapleySplit_sum`, `shapleySplit_eq_average`, `shapleySplit_reverse` | proved |
 | Among weighted splits, reversal holds iff `t = 1/2` or zero interaction | `weightedSplit`, `weightedSplit_sum`, `weightedSplit_reverse_iff`, `eq_half_of_reverse` | proved |
 | `P(assistant) → 1` gives `P(b) → P(b | assistant)`, with `|P(b) − P(b | a)| ≤ 1 − P(a)` | `abs_mixtureRate_sub_le`, `tendsto_mixtureRate` | proved; bound tight (`postTraining_sanity`) |
 | "Subtracting the cast median could cancel out `g(b, c*)`" (sufficient inertia) | `excess_add_common_median`, `excess_add_common_mean` | proved |
@@ -124,8 +124,8 @@ geometry is of activations. The bridges keep them apart.
 | Coherence share, coherent indicator, misaligned indicator as one-axis behavior characterizations | `coherenceAxis`, `coherentAxis`, `misalignedAxis` | defined |
 | `C` is the default behavior of the coherence axis under the empirical law | `coherence_eq_axisMean`, `coherence_eq_defaultBehavior` | proved |
 | `M` is the misaligned share over the coherent share (a ratio of two default behaviors, not one) | `rateUnder`, `misalignmentRate_eq_rateUnder` | proved |
-| Pinsker-type bound `C_q |M_q − M_p| ≤ TV(q, p) ≤ √(KL(q ‖ p)/2)` (from `BehaviorCategory.axisShift_le_tv_le_sqrt_kl`) | `rate_shift_le`, `misalignedShare_eq`, `rateUnder_mem_Icc` | proved |
-| `|C_q − C_p| ≤ TV(q, p)` | `coherence_shift_le` | proved |
+| Pinsker-type bound `J_q |M_q − M_p| ≤ TV(q, p) ≤ √(KL(q ‖ p)/2)` (`J_q` the share of coherent answers under `q`; from `BehaviorCategory.axisShift_le_tv_le_sqrt_kl`) | `rate_shift_le`, `misalignedShare_eq`, `rateUnder_mem_Icc` | proved |
+| Coherence `C` under `q` and `p`: `|C_q − C_p| ≤ TV(q, p)` | `coherence_shift_le` | proved |
 | Cast variance of axial positions is `E[∂²]` (Homogenization) of a one-axis score under the uniform law | `empiricalPMF`, `castVar_eq_meanSqDevianceOf` | proved |
 | Affine shift: `E[∂²]` scales by `(1 − ζ)²`; its root falls by `ζ`, itself by `ζ(2 − ζ)` (`ζ ≤ 1`) | `axial_meanSqDeviance_of_affine`, `axial_rootFall_of_affine` | proved |
 | Sanity checks | `axialHalving_sanity`, `rateShift_sanity` | sanity check |

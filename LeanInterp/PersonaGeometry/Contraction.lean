@@ -1,7 +1,7 @@
 import LeanInterp.PersonaGeometry.Readings
 
 /-!
-# What the axial contraction measures (Rios-Sialer, *Breaking Character*, Eqs. 10 and 11)
+# What the axial contraction measures (Rios-Sialer, *Breaking Character*, Eq. 11)
 
 The paper says: "The contraction `ζ` is the fraction of the cast's axial spread that the fine-tune
 removes." Write `xᵣ` for a role's position on the axis before the fine-tune and `pᵣ` for its
@@ -42,7 +42,7 @@ open Finset
 variable {R : Type*} [Fintype R]
 
 /-- **The contraction of a shift `p` against positions `x`**, `−cov(x, p) / var x`. The axial
-contraction of Eqs. 10 and 11 is this number for the on-axis positions and shifts. -/
+contraction of Eq. 11 is this number for the on-axis positions and shifts. -/
 noncomputable def contraction (x p : R → ℝ) : ℝ := -(castCov x p / castVar x)
 
 /-- The axial contraction is the contraction of the on-axis shifts against the on-axis positions. -/

@@ -18,7 +18,7 @@ The paper reads the motion of a whole cast of roles through six numbers and corr
 The difficulty is that each number is a summary of a cloud of points, and the paper's sentences about the numbers are claims about geometry.
 This chapter states the behavior metrics, the assistant axis and the six readings, and it checks every such sentence.
 It also formalizes the decomposition of the LessWrong post that preceded the paper.
-We therefore posit that the readings measure departure from a translation, which is narrower than departure from rigidity.
+We therefore posit that the readings measure departure from a translation, and that they do not measure departure from rigidity.
 
 \section{Behavior metrics}\label{sec:pg-metrics}
 
@@ -96,7 +96,8 @@ It gives $M=1/2$, $B=1/2$, $C=11/15$, $U=19/30$ and $G=1/4$, so $G<M$.
 Activation space is a real inner product space $E$.
 A \textbf{cast} is a finite set $R$ of $n$ roles.
 Means, variances and covariances over the cast divide by $n$.
-The paper does not fix this convention, and none of our statements depends on it.
+The paper does not fix this convention.
+The sample convention multiplies $\vartheta$ and $\lambda$ by $\sqrt{n/(n-1)}$ and leaves every zero and every ratio of a covariance to a variance unchanged.
 A \textbf{median} of a quantity is any value with at most half the cast strictly below it and at most half strictly above it.
 \leanfile{PersonaGeometry/CastStatistics.lean}
 
@@ -196,7 +197,8 @@ The motion is rigid, so $\eta=1$.
 \lean{LeanInterp.PersonaGeometry.rotation_knnRetention}
 \end{counterexample}
 
-The claim therefore holds for translations and fails for rotations.
+The first clause of the claim holds for translations.
+The inference that the readings measure departure from rigidity fails, since this motion is rigid and moves the readings.
 More generally, the point reflection $r\mapsto 2c-r$ is rigid and gives $\zeta=2$ whenever the positions vary, because then $p_r=2\inner c\vhat-2x_r$.
 \lean{LeanInterp.PersonaGeometry.PersonaShift.axialContraction_of_pointReflection}
 
@@ -321,7 +323,7 @@ Under strong role inertia it is the law of total probability $P(\mathrm{bad}\giv
 \textbf{Persona corruption} raises $m_r$ for every role.
 With the elicitation fixed, it raises the rate.
 \textbf{Role miscasting} raises the elicitation of a bad person role $b$.
-It raises the rate when every other role loses mass and no role behaves worse than $b$.
+It raises the rate when every other role loses mass, the total mass stays the same and no role behaves worse than $b$.
 \lean{LeanInterp.PersonaGeometry.mixtureRate_mono_of_corruption}
 \lean{LeanInterp.PersonaGeometry.mixtureRate_mono_of_miscasting}
 
@@ -352,7 +354,8 @@ also adds up to the change and is the average of the two orders.
 \lean{LeanInterp.PersonaGeometry.shapleySplit_eq_average}
 \end{theorem}
 
-The symmetric split is the Shapley value of the two-player game whose players are the elicitation and the behavior.
+The formula of the symmetric split is the Shapley value of the two-player game whose players are the elicitation and the behavior.
+We do not formalize this game.
 
 \begin{counterexample}[The split depends on the order]\label{cex:pg-order}
 Take two roles, with elicitation moving from $(1,0)$ to $(0,1)$ and behavior from $(0,0)$ to $(0,1)$.
@@ -418,8 +421,8 @@ $M$ is the misaligned share over the coherent share, a ratio of two default beha
 \lean{LeanInterp.Bridges.misalignmentRate_eq_rateUnder}
 
 \begin{theorem}[A Pinsker bound for the misalignment rate]\label{thm:pg-pinsker}
-Let the law of answers move from $p$ to $q$, and let $C_q$ be the share of coherent answers under $q$.
-Then $C_q\,|M_q-M_p|\le\TV qp$, and $\TV qp\le\sqrt{\KL qp/2}$ when $p>0$.
+Let the law of answers move from $p$ to $q$, and let $J_q$ be the share of coherent answers under $q$.
+Then $J_q\,|M_q-M_p|\le\TV qp$, and $\TV qp\le\sqrt{\KL qp/2}$ when $p>0$.
 The coherence moves by at most $\TV qp$.
 \lean{LeanInterp.Bridges.rate_shift_le}
 \lean{LeanInterp.Bridges.coherence_shift_le}
@@ -427,7 +430,7 @@ The coherence moves by at most $\TV qp$.
 
 \begin{proof}[Proof idea]
 The axis $\mathrm{mis}+M_p(1-\mathrm{coh})$ takes values in $\unit$.
-Its mean is $M_p$ under $p$ and $M_p+C_q(M_q-M_p)$ under $q$.
+Its mean is $M_p$ under $p$ and $M_p+J_q(M_q-M_p)$ under $q$.
 The axis-shift bound of the category of behavior characterizations applies.
 \end{proof}
 
@@ -447,8 +450,8 @@ The misalignment rate is $0$ when no answer is coherent.
 A median is any value that splits the cast in halves.
 The neighbor sets of $\eta$ come from a rule that reads the distance matrix and returns $k>0$ roles.
 
-We found three claims that hold only in a narrower form.
-A rigid slide gives the rigid values when it is a translation, and a rotation by $\pi$ breaks them.
+We found two claims that hold only in a narrower form.
+A rigid slide gives the rigid values when it is a translation.
+The inference that the readings measure departure from rigidity fails both ways: a rotation by $\pi$ is rigid and moves them, and a shear that is not rigid keeps them.
 The contraction is the fraction of axial spread removed when the shift is affine in the position and $\zeta\le1$.
-The rigid values do not imply a slide from dimension two on.
 The post's remaining formulas hold under the conditions stated above.

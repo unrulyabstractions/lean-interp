@@ -5,8 +5,9 @@ import LeanInterp.PersonaGeometry.Readings
 
 The paper says: "A rigid slide of the cast gives `ϑ = λ = ζ = 0` and `η = 1`, so the readings
 measure departure from rigidity." We read a **rigid slide** as a **translation**: every role
-drifts by the same vector `t`. This file proves the claim for translations and adds
-`ξ_A = δ_A = 0`. It then asks how far the claim reaches.
+drifts by the same vector `t`. This file proves the first clause and adds `ξ_A = δ_A = 0`. It then
+tests the inference "so the readings measure departure from rigidity", which fails both ways: a
+rigid rotation moves the readings, and a non-rigid shear keeps them at their rigid values.
 
 * A **rigid motion** keeps every pairwise distance. It keeps `η = 1` (`knnRetention_of_rigid`).
 * A rigid motion need not keep `ϑ`, `λ` and `ζ` at `0`. The point reflection `r ↦ 2c − r`, which in
