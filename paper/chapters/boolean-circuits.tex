@@ -19,6 +19,7 @@ For XOR we find which neurons every perfect subcircuit must keep.
 We give exact identifiability tests at width three, under sign coherence and under any upward-closed notion of perfection.
 For two hidden layers we find which subcircuit shapes can compute XOR, and we map this onto the enumeration of the sequence's toy study.
 For the toy study's architecture $2\to3\to3\to1$ we give an exact identifiability test, and we decide which of its subcircuits can be the only perfect one.
+Finally we generalize from XOR to parity of $n$ bits, and we find that the width a parity network needs depends on the activation.
 The Lean names live in the namespace \leanname{BooleanCircuits}.
 
 \section{Networks, masks and the orthant criterion}\label{sec:bc-setting}
@@ -777,6 +778,162 @@ The proof reduces to a statement about truth tables, which we check case by case
 \leanname{xorStepNet} has hidden gates OR and AND, which isolate $(0,0)$ and $(1,1)$.
 \lean{BooleanCircuits.xorStepNet_isolates_corners}
 
+\section{Parity of $n$ bits}\label{sec:bc-parity}
+\leanfiles{LeanInterp/BooleanCircuits/ParityBasic.lean, ParityWidth.lean, ParityChain.lean,}\\
+\leanfiles{ParityThree.lean, ParityEdge.lean}
+
+We now let the networks read $n$ bits and ask the questions of the previous sections for the parity gate.
+Parity is hard for one hidden layer because its output flips across every edge of the cube $\{0,1\}^n$.
+We find that the width a network needs depends on the activation.
+We also find that least width forces node identifiability and does not force edge identifiability.
+
+An input is now a vector $x\in\{0,1\}^n$.
+Its \textbf{bit count} $|x|$ is the number of bits equal to $1$.
+The \textbf{parity gate} $\mathrm{par}_n$ outputs $1$ exactly when $|x|$ is odd.
+A network on $n$ bits computes $L_M(x)=c+\sum_{i\in M}u_i\,\sigma(a_i\cdot x+b_i)$ with $a_i\in\R^n$, and masks, output bits and node identifiability are as in \cref{sec:bc-setting}.
+A network on two bits is a network of \cref{sec:bc-setting}, with the same perfect masks, and $\mathrm{par}_2=\XOR$.
+\lean{BooleanCircuits.CubeNet}
+\lean{BooleanCircuits.parityGate}
+\lean{BooleanCircuits.parityGate_two}
+\lean{BooleanCircuits.OneLayerNet.perfect_toCubeNet_iff}
+
+A network is \textbf{symmetric} when each hidden neuron gives the same weight to all inputs.
+Its logit is then a function of the bit count $t=|x|$.
+All our parity networks are symmetric.
+
+\subsection{How narrow can a parity network be?}
+
+\begin{proposition}[Two neurons are necessary]
+Let $\sigma$ be monotone and $n\ge2$.
+Every perfect mask for $\mathrm{par}_n$ has at least two neurons.
+\lean{BooleanCircuits.CubeNet.two_le_card_of_perfect}
+\end{proposition}
+
+Setting every bit after the first two to $0$ turns a parity mask into an XOR mask with the same neurons.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Activation & Logit, with $t=|x|$ & Width \\
+\midrule
+floor $z\mapsto\lfloor z\rfloor$ & $\lfloor t/2+1/2\rfloor-\lfloor t/2+1/4\rfloor-1/2$ & $2$ \\
+Heaviside & $\sum_{k=0}^{n-1}(-1)^k\Hv(t-k-1/2)-1/2$ & $n$ \\
+ReLU & $\relu(t)+\sum_{k=1}^{n-1}2(-1)^k\relu(t-k)-1/2$ & $n$ \\
+ReLU, $n\ge4$ & $\tfrac{11}{4}-\relu(3-t)-2\relu(t-1)+\tfrac32\relu(t-2)+\sum_{k=4}^{n-1}(-1)^k\relu(t-k)$ & $n-1$ \\
+\bottomrule
+\end{tabular}
+\caption{Symmetric networks that compute parity of $n$ bits.}
+\label{tab:bc-parity-nets}
+\end{table}
+
+\begin{theorem}[Parity networks]
+Each network of \cref{tab:bc-parity-nets} computes $\mathrm{par}_n$ with all its neurons.
+With the floor activation, the least width of a network computing $\mathrm{par}_n$ is $2$ for every $n\ge2$.
+\lean{BooleanCircuits.floorNet_perfect}
+\lean{BooleanCircuits.stairNet_perfect}
+\lean{BooleanCircuits.reluStairNet_perfect}
+\lean{BooleanCircuits.reluShortNet_perfect}
+\lean{BooleanCircuits.isLeast_cubeWidths_floorAct}
+\end{theorem}
+
+On bit counts a ReLU sum $\sum_k u_k\relu(t-k)$ is a sum of slopes $\sum_{m<t}\sum_{k\le m}u_k$.
+We choose the weights so that the slopes alternate in sign.
+In the last network, the neuron $-\relu(3-t)$ gives both the first slope and the kink at $3$, which saves one neuron.
+So a lower bound of $n$ neurons fails for monotone activations in general.
+It also fails for the ReLU from four bits on.
+
+A hidden neuron is \textbf{sign consistent} when its input weights are all $\ge0$ or all $\le0$.
+The \textbf{chain} $c_0<c_1<\dots<c_n$ consists of the inputs whose first $t$ bits are $1$ and whose other bits are $0$.
+
+\begin{theorem}[Chain bound]
+With the Heaviside step, a perfect mask for $\mathrm{par}_n$ whose neurons are all sign consistent has at least $n$ neurons.
+Among sign-consistent Heaviside networks the least width is $n$.
+\lean{BooleanCircuits.CubeNet.le_card_of_perfect_heaviside}
+\end{theorem}
+
+Parity flips at each of the $n$ steps of the chain, so at each step some kept neuron changes its bit.
+Along the chain the pre-activation of a sign-consistent neuron is monotone, so a Heaviside neuron changes at most once.
+
+\begin{theorem}[Three bits]
+With the Heaviside step and any weights, no mask of two neurons computes $\mathrm{par}_3$.
+The least Heaviside width for $\mathrm{par}_3$ is $3$.
+\lean{BooleanCircuits.CubeNet.three_le_card_of_perfect_heaviside}
+\lean{BooleanCircuits.heaviside_parity_isLeast_three}
+\end{theorem}
+
+Each face of the cube is a square whose two diagonals have the same sum, so a threshold gate is never $1$ on one diagonal and $0$ on the other.
+The output gate of two hidden bits obeys the same rule, and we check all truth tables.
+
+\begin{openproblem}[Heaviside width]\label{op:bc-heaviside-parity}
+With the Heaviside step and any weights, does every network computing $\mathrm{par}_n$ have at least $n$ neurons?
+Fung and Li (2001) prove this for $n\le4$.
+We prove it for $n=2$, for $n=3$ and for sign-consistent networks.
+\lean{BooleanCircuits.HeavisideParityWidth}
+\end{openproblem}
+
+\begin{openproblem}[ReLU width]\label{op:bc-relu-parity}
+Is the least width of a ReLU network computing $\mathrm{par}_n$ equal to $n$ for $n\le3$ and to $n-1$ for $n\ge4$?
+We prove the upper bounds, the lower bound $2$, and the case $n=2$.
+\lean{BooleanCircuits.ReluParityWidth}
+\end{openproblem}
+
+We therefore conjecture that the ReLU saves exactly one neuron over the Heaviside step from four bits on.
+
+\subsection{Does least width force identifiability?}
+
+\begin{theorem}[Least width forces node identifiability]
+Let $\sigma$ be any activation and $g$ any gate on $n$ bits.
+A perfect network whose width is the least width of a network computing $g$ has exactly one perfect node mask, the full one.
+It is also the unique minimal perfect mask.
+\lean{BooleanCircuits.CubeNet.nodeIdentifiable_of_isLeast}
+\end{theorem}
+
+A perfect mask $M$ is itself a network of width $|M|$.
+This generalizes the theorem of \cref{sec:bc-width} from two bits to $n$ bits.
+
+\begin{corollary}
+For a monotone activation, every perfect parity network of width two is node identifiable.
+With the Heaviside step, every perfect parity network of width $n$ whose neurons are sign consistent is node identifiable.
+\lean{BooleanCircuits.CubeNet.nodeIdentifiable_of_width_two}
+\lean{BooleanCircuits.CubeNet.nodeIdentifiable_of_signConsistent}
+\end{corollary}
+
+An edge mask removes some edges and keeps every bias, as in \cref{sec:bc-flip}.
+A network is \textbf{edge identifiable} when exactly one edge mask is perfect.
+\lean{BooleanCircuits.CubeNet.EdgeIdentifiable}
+
+\begin{theorem}[Least width does not force edge identifiability]
+The Heaviside network on three bits
+\[
+L(x)=-3\Hv(x_0+x_1+x_2-\tfrac32)+3\Hv(-2x_0+x_1+2x_2-\tfrac14)+\Hv(2x_0-x_1+x_2-\tfrac54)-\tfrac12
+\]
+has the least width $3$ and is node identifiable.
+Two edge masks compute $\mathrm{par}_3$: the full mask, and the mask that cuts the edge from $x_1$ to the third neuron.
+\lean{BooleanCircuits.edgeNet_nodeIdentifiable}
+\lean{BooleanCircuits.edgeNet_not_edgeIdentifiable}
+\end{theorem}
+
+Every weight is nonzero.
+The cut changes the third neuron to $\Hv(2x_0+x_2-\tfrac54)$, which differs from the original at the input $(1,1,0)$.
+The logit there stays negative.
+For two bits, every perfect XOR network of width two has only the full edge mask (\cref{sec:bc-flip}).
+We therefore posit that edge identifiability needs more than least width once the input has three bits.
+
+\subsection{Is a network one neuron wider still identifiable?}
+
+\begin{proposition}[One neuron wider]
+Add to the Heaviside staircase of \cref{tab:bc-parity-nets} the neuron $\Hv(x_0+|x|-\tfrac32)$ with output weight $\tfrac14$.
+The resulting network of width $n+1$ is not node identifiable for $\mathrm{par}_n$.
+Its neurons are sign consistent, and the new neuron gives every input a nonzero weight.
+\lean{BooleanCircuits.stairPlusNet_not_nodeIdentifiable}
+\lean{BooleanCircuits.stairPlusNet_nondegenerate}
+\end{proposition}
+
+The staircase logit is $\pm\tfrac12$ on every input, and the new neuron adds at most $\tfrac14$.
+So both the full mask and the staircase mask are perfect.
+We then contend that only least width guarantees node identifiability.
+
 \section{Corrections and added hypotheses}\label{sec:bc-findings}
 
 The orthant of the criterion is half open.
@@ -798,8 +955,12 @@ For a non-constant gate a mask with an empty layer is never perfect.
 So when the full network is perfect for such a gate, a unique perfect mask means that no pattern in the toy study's list is perfect.
 \lean{BooleanCircuits.TwoLayerNet.toy_nodeIdentifiable_iff_no_pattern}
 
-Every lower bound assumes only a monotone activation.
+Every lower bound for two bits assumes only a monotone activation.
 The toy study trains with tanh and with the leaky ReLU, which are both monotone.
+
+For parity of $n$ bits a lower bound of $n$ neurons fails for monotone activations in general and for the ReLU.
+The chain bound for the Heaviside step adds the hypothesis that every neuron is sign consistent.
+The three-bit bound needs no such hypothesis.
 
 The classification of unique perfect patterns covers the ReLU and the Heaviside step.
 The toy study trains with tanh and with the leaky ReLU, which this classification does not cover.
