@@ -11,8 +11,8 @@ experiment on every pair, and so are necessity and completeness. With finding A,
 agree on the canonical pairs.
 
 The code reports the mean `0` for an empty patch. For the full node mask the out-of-circuit
-patch is empty, so completeness and independence are `0` while sufficiency is `1`. The four means
-coincide only when the node mask leaves at least one hidden neuron on each side.
+patch is empty, so completeness and independence are `0` while sufficiency is `1`. The study's
+enumeration skips the full node mask, so every mask it scores has both sides nonempty.
 
 ## Main declarations
 

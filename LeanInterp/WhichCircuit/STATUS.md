@@ -47,7 +47,7 @@ All names below are in the namespace `WhichCircuit`.
 | Finding B, two hidden layers: the means can differ | `TwoHiddenModel`, `leakNet`, `leakMask`, `leakNet_cfMatrix`, `twoHidden_suff_ne_indep` | `TwoHidden.lean` | proved: matrix `(1, 1, 0, 0)` |
 | Finding C: counterfactual scores depend on a subcircuit only through its node mask | `Subcircuit.cfScores`, `Subcircuit.cfScores_eq_of_nodes_eq` | `Net.lean`, `EdgeVariants.lean` | proved (definitional) |
 | Finding C witness: a perfect and an imperfect edge variant, both with matrix `(1, 1, 1, 1)` | `allVariant_perfect`, `cutVariant_not_perfect`, `edgeVariants_cfScores`, `cfMatrix_eq_ones_of_outWeight` | `EdgeVariants.lean` | proved |
-| Finding C: observational and interventional scores separate the variants (`1` versus `3/4`) | `edgeVariants_observational`, `edgeVariants_inCircuit`, `edgeVariants_outCircuit` | `EdgeVariants.lean` | proved; in-circuit for every added value in `(−1/2, 1/2]` |
+| Finding C: observational and interventional scores separate the variants (`1` versus `3/4`) | `edgeVariants_observational`, `edgeVariants_inCircuit`, `edgeVariants_outCircuit` | `EdgeVariants.lean` | proved; in-circuit for adding any value in `(−1/2, 1/2]` to neuron `h₀` |
 | Valid edge masks of `enumerate_edge_configs`; zero-ablation (`separate_subcircuit`) | `EdgeMask.IsValidFor`, `OneHiddenNet.mask`, `allEdges_valid`, `cutEdges_valid` | `Net.lean`, `XorNet.lean` | defined; both witness masks valid |
 | Observational score (bit match rate) and interventional scores ("add" patches) | `observationalScore`, `inCircuitScore`, `outCircuitScore`, `OneHiddenNet.intervene` | `Net.lean` | defined |
 | Finding D, post 2 open question: `\|agree(S,f) − agree(S,g)\| ≤ disagree(f,g)` | `agreement`, `disagreement`, `abs_agreement_sub_le` | `Agreement.lean` | proved for any nonnegative finite weighting |
@@ -67,9 +67,11 @@ All names below are in the namespace `WhichCircuit`.
    the two columns of each side agree for every model and every node mask. This explains the
    replication table, where sufficiency equals necessity and completeness equals independence on
    every pattern.
-2. **With one hidden layer all four means coincide**, except under the empty-patch convention:
-   the code reports `0` for a side with no neurons. The full node mask then scores sufficiency
-   `1` and independence `0` (`cfMatrix_oneHidden_univ`). With two hidden layers the left and right
+2. **With one hidden layer all four means coincide** for every node mask the study scores.
+   `enumerate_node_patterns` keeps at least one neuron per hidden layer and skips the full node
+   mask, so both sides are nonempty. Outside that range the empty-patch convention matters: the
+   code reports `0` for a side with no neurons, and the full node mask would score sufficiency `1`
+   and independence `0` (`cfMatrix_oneHidden_univ`). With two hidden layers the left and right
    columns can differ (`leakNet_cfMatrix`).
 3. **"All edge variants score the same" holds by construction.** The counterfactual scores patch
    the full model on the node mask. In `gate_analysis.py` the edge variants even share the node
@@ -88,8 +90,10 @@ All names below are in the namespace `WhichCircuit`.
 
 ## Hypotheses added
 
-* `cfMatrix_oneHidden_all_eq` asks that the node mask and its complement are nonempty; this is
-  necessary under the code's convention (finding 2).
+* `cfMatrix_oneHidden_all_eq` asks that the node mask and its complement are nonempty. The
+  complement condition is necessary under the code's convention (finding 2). The node-mask
+  condition is not (an empty mask makes all four means `0`), but every mask the study scores
+  meets both.
 * `outCircuitScore_eq_one_iff_invariant` asks that the subcircuit matches the full model on `D`.
   Without it the test compares the intervened full model with a different function.
 * `cfMatrix_eighths` asks for two canonical inputs of each bit; XOR meets it

@@ -264,7 +264,8 @@ The hidden layer determines the output.
 
 \begin{proposition}
 For the full node mask of a one-hidden-layer network, the out-of-circuit side is empty.
-The code then reports completeness and independence $0$, while sufficiency is $1$ on any nonempty set of pairs.
+The code then reports completeness and independence $0$, while sufficiency is $1$ on any nonempty set of pairs with different bits.
+The study never scores this mask, because its enumeration skips the full node mask.
 \lean{WhichCircuit.cfMatrix_oneHidden_univ}
 \end{proposition}
 
@@ -352,7 +353,8 @@ We therefore contend that the edge-variant observation is no evidence about the 
 \section{Hypotheses we added and what we found}\label{sec:wc-findings}
 
 We added three hypotheses.
-The equality of all four means with one hidden layer needs a nonempty node mask and a nonempty complement, because the code reports $0$ for an empty side.
+The equality of all four means with one hidden layer needs a nonempty complement of the node mask, because the code reports $0$ for an empty side.
+Every node mask the study scores meets it.
 The out-of-circuit invariance theorem needs a subcircuit that matches the full model on the domain.
 The eighths theorem needs two canonical inputs of each bit, which XOR meets.
 
@@ -363,5 +365,5 @@ Its scores never read the edges of a subcircuit.
 The code's forward pass applies a neuron patch twice in a row, once after computing a layer and once before reading it.
 Setting a value twice is harmless.
 Adding a value twice doubles it, so the interventional ``add'' patches double each sampled value.
-Our in-circuit separation covers both readings.
+Our in-circuit separation covers both readings, except one endpoint of the sampled range.
 We read this from the code and did not run it.
