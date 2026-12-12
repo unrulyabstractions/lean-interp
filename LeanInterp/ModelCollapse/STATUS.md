@@ -16,8 +16,9 @@ next model is the vector of empirical frequencies. This is the retraining chain 
 `BehaviorDynamics/Retraining.lean`, which already proves the decay `E[GS_k] = (1 - 1/m)^k GS₀`,
 the martingale property of each share, and fixation. Sections 4.2 and 4.3 fit a mean and a
 variance. We do not build Gaussian laws. We formalize the exact moment recursions
-(`FitMoments`), whose axioms are per-step facts true for every data law with finite variance,
-and a finite chain that fits the same estimators to a two-point law (`TwoPoint.lean`). The
+(`FitMoments`). Its axioms are per-step facts of recursive refitting within a location-scale
+family, such as Gaussian refits from any original law with finite positive variance. They are
+stated, not derived in Lean. We also build a finite chain that fits the same estimators to a two-point law (`TwoPoint.lean`). The
 finite chain realizes every axiom of `FitMoments` (`twoPointMoments`).
 
 We state limits of probabilities at finite rounds. We build no measure on infinite paths, so an
@@ -39,7 +40,7 @@ permanence of the event.
 | §4.1 the chain converges to a delta function with probability 1 | `tendsto_retrain_notFixed` (BehaviorDynamics), `discrete_model_collapse` | proved, as `P(not fixed) → 0`, `M ≥ 2`, with rate `(m/2)(1 - 1/m)^k GS₀` (`retrain_notFixed_le`) |
 | §4.1 delta functions are absorbing, and the only absorbing states | `isAbsorbing_pointMass`, `not_isAbsorbing`, `isAbsorbing_iff` | proved |
 | §4.1 "at least one absorbing state, and therefore with probability 1 it will converge to one of the absorbing states" | `swapChain_never_absorbed`, `swapChain_isColumnStochastic`, `swapChain_absorbing` | **gap**: the inference needs every transient state to reach an absorbing state (Appendix A.1 assumes it). The conclusion holds for the paper's chain |
-| §4.1 footnote 3 (Nature main text): "as long as the model parameterisation allows for delta functions, we will get to it" | `smoothedRefit_never_collapses`, `smoothed_diversity_persists`, `laplaceSmooth_eq_mixUniform` | **error**: Laplace smoothing has the whole simplex as parameter space and never reaches a delta function |
+| §4.1 footnote 3 (Nature main text): "as long as the model parameterisation allows for delta functions, we will get to it" | `smoothedRefit_never_collapses`, `smoothed_diversity_persists`, `laplaceSmooth_eq_mixUniform` | **missing condition**: as stated it fails, since Laplace smoothing has the whole simplex as parameter space and never reaches a delta function. Appendix A.1 states the needed condition; the footnote and the Nature main text omit it |
 | A.1 Eq. 16: `T^k = [[Q^k, 0], [R ∑_{i<k} Qⁱ, I]]` | `absorbingMatrix_pow`, `one_sub_mul_geomSum` | proved |
 | A.1 Eq. 17: `T^k → [[0, 0], [R(I - Q)⁻¹, I]]` | `tendsto_absorbingMatrix_pow`, `tendsto_geomSum`, `det_one_sub_ne_zero` | proved, under `Q^k → 0` |
 | A.1 "without knowing our fitting procedure it is impossible to calculate … the average length of time before collapse" | `retrain_notFixed_le`, `sum_refit_notFixed_le` (BehaviorDynamics) | for the exact fit the repository gives the geometric rate, and `E[T] ≤ n^{M-1}` for every fit that keeps delta functions |
@@ -53,8 +54,8 @@ permanence of the event.
 | §4.2 "the expected distance after n steps remains non-zero" | `FitMoments.risk_pos` | proved |
 | §4 summary: "the average distance of n'th generation from the original grows and can become infinite"; Nature: "diverge arbitrarily far" | `twoPoint_distance_bounded_risk_unbounded`, `FitMoments.absErr_bounded_meanSqErr_unbounded` | **holds for the mean squared distance only**: in a chain meeting §4.3's assumptions the mean distance stays bounded |
 | §4.3 Eq. 15, mean part | `noisy_meanSqErr_eq` | proved, from the recursion with vanishing cross terms (Assumptions 1 to 3) |
-| A.2 Eq. 24 with Assumption 3* | `altBound_pos_iff` | proved: the per-step bound is positive exactly when `M Tr Σ > 4K²N` |
-| Nature Theorem 3.1, `E[W₂²(N(μₙ, Σₙ), D₀)] → ∞` | `FitMoments.tendsto_risk_atTop`, `FitMoments.tendsto_meanSqErr` | proved in one dimension from the moment axioms |
+| A.2 Eq. 24 with Assumption 3* | `altBound_pos_iff` | proved: the per-step bound without its term `E‖ε‖² ≥ 0` (the case `ε = 0`) is positive exactly when `M Tr Σ > 4K²N` |
+| Nature Theorem 3.1, `E[W₂²(N(μₙ, Σₙ), D₀)] → ∞` | `FitMoments.tendsto_risk_atTop`, `FitMoments.tendsto_meanSqErr` | proved in one dimension from the moment axioms, for Gaussian `D₀`. For other `D₀` the step `W₂² ≥ (μₙ - μ)²` (Gelbrich) is informal; `FitMoments.tendsto_meanSqErr` gives the divergence of `E[(μₙ - μ)²]` |
 | Nature Theorem 3.1, `Σₙ → 0` almost surely | `FitMoments.tendsto_sdMean`, `twoPoint_notCollapsed` | partly: `E[σₙ] → 0` (informally, by Markov, `σₙ → 0` in probability; not stated in Lean) while `E[σₙ²] = σ²` (`FitMoments.varMean_eq`). In the two-point chain `P(σₖ ≠ 0) = 2⁻ᵏ` and a delta function never moves (`twoPointStep_delta`). The almost sure form for Gaussians needs the strong law of large numbers and is open here |
 
 Sanity theorems (hypotheses hold in a non-degenerate case): `discrete_hypotheses`,
@@ -91,7 +92,9 @@ Sanity theorems (hypotheses hold in a non-degenerate case): `discrete_hypotheses
    enough. Laplace smoothing on `n ≥ 2` states never returns a delta function
    (`smoothedRefit_never_collapses`), and its expected Gini-Simpson index tends to a positive
    level (`smoothed_diversity_persists`). The argument needs a fit that returns a delta function
-   on a constant sample, the hypothesis of `refit_notFixed_le`.
+   on a constant sample, the hypothesis of `refit_notFixed_le`. Appendix A.1 of arXiv says the
+   argument "assumes that the approximation scheme is good and can converge to delta functions";
+   the footnote and the Nature main text omit this condition.
 5. **Mean distance (end of §4; Nature after Theorem 3.1).** The printed formulas concern the mean
    squared distance `E[W₂²]`, and that does diverge. The mean distance does not: in the two-point
    chain `E[√R_k] ≤ (3 + √2/2) σ₀` at every `k`, and `W₂ ≤ √R` because `R` is the cost of an
@@ -99,17 +102,19 @@ Sanity theorems (hypotheses hold in a non-degenerate case): `discrete_hypotheses
    last step is informal), and the model freezes at a delta function with
    probability tending to `1` (`twoPoint_distance_bounded_risk_unbounded`,
    `twoPoint_notCollapsed`). The chain meets the assumptions of §4.3 with `M = 2`. It does not
-   meet Theorem 3.1, which fits Gaussians; for Gaussians the same bound follows from the moment
-   axioms (`FitMoments.absErr_le`). The paper calls `R = W₂²` "the distance", so the arXiv
+   meet Theorem 3.1, which fits Gaussians. For Gaussians the moment axioms bound `E|μₙ - μ|`
+   (`FitMoments.absErr_le`); informally `W₂ ≤ |μₙ - μ| + |σₙ - σ|` and `E|σₙ - σ| ≤ 2σ` then bound
+   `E[W₂]`, but those two steps are not in Lean. The paper calls `R = W₂²` "the distance", so the arXiv
    sentence holds under that reading. The Nature gloss "diverge arbitrarily far" does not follow.
 
 Remarks that are not errors:
 
-* The variance formula of §4.2 is exact; the `O(2)` term is `0` (`sampleVariance_eq`).
+* The variance formula of §4.2 is exact; the `O(2)` term is `0` (`FitMoments.sampleVariance_eq`).
 * Eq. 4 is an expansion at fixed `n`. Its remainder grows with `n`. For a constant sample size the
   exact risk is `σ² n/M + O(1)`, so the leading term `(3/2) σ² n/M` overstates it by the factor
-  `3/2` once `n ≫ M` (`tendsto_risk_div_paperLeading`).
-* The bound of Appendix A.2 is informative only when `M Tr Σ > 4K²N` (`altBound_pos_iff`).
+  `3/2` once `n ≫ M` (`FitMoments.tendsto_risk_div_paperLeading`).
+* Without its term `E‖ε‖² ≥ 0`, the per-step bound of Appendix A.2 is positive only when
+  `M Tr Σ > 4K²N` (`altBound_pos_iff`).
 * The discrete chain loses diversity in mean (`E[GS_k] → 0`), while the Gaussian chain keeps
   `E[σₙ²] = σ²`. The difference is the estimator: the exact discrete fit is the maximum likelihood
   fit, biased by `1 - 1/M` (`retrain_unbiased_giniSimpson`). Both chains collapse in probability.

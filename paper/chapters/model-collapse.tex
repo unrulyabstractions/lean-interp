@@ -15,7 +15,7 @@ Section and equation numbers are the arXiv ones.
 \Cref{sec:mc-framework,sec:mc-discrete,sec:mc-absorbing} treat the mixing step, the discrete chain and absorbing chains.
 \Cref{sec:mc-gaussian,sec:mc-twopoint} treat the Gaussian moments and a finite chain with the same estimators.
 \Cref{sec:mc-findings} lists the hypotheses we added and the errors we found.
-We find that the printed formulas hold.
+We find that the printed formulas we formalized hold.
 Four sentences need a correction, and the reading of the divergence needs a qualification.
 
 \section{Learning with generational data}\label{sec:mc-framework}
@@ -144,6 +144,7 @@ From a transient state the chain is absorbed with probability $0$ at every step.
 The conclusion of Section~4.1 still holds for the paper's chain, by \cref{thm:mc-discrete}.
 Footnote~3, which the Nature version moves into the main text, extends the argument to every model whose parameter space contains the delta functions.
 That condition is not enough either.
+Appendix~A.1 states the missing condition, that the fit can converge to delta functions, and the footnote omits it.
 
 \begin{counterexample}[Laplace smoothing; footnote~3]\label{cex:mc-smoothing}
 Laplace smoothing with strength $\lambda>0$ fits $(c_i+\lambda)/(M+n\lambda)$ to the counts $c_i$.
@@ -174,7 +175,9 @@ A \textbf{moment chain} records $\E[(\mu_i-\mu)^2]$, $\E[\sigma_i^2]$, $\E[\sigm
 \E[\sigma_{i+1}]&=c_i\,\E[\sigma_i]\quad(0<c_i<1), &
 \E|\mu_{i+1}-\mu|&\le\E|\mu_i-\mu|+\E[\sigma_i]/\sqrt{M_i}.
 \end{align*}
-They hold for every data law with finite variance.
+The first, second and fourth facts hold for independent draws from any fitted law with finite variance.
+The third needs refits within a location-scale family, as Gaussian refits are.
+We state these facts as hypotheses and do not derive them from Gaussian laws.
 For Gaussian data $c_i=\E[\chi_{M_i-1}]/\sqrt{M_i-1}$.
 The \textbf{risk} is $\mcR=(\mu_n-\mu)^2+(\sigma_n-\sigma)^2$, the squared Wasserstein-2 distance between the two Gaussians.
 \lean{LeanInterp.ModelCollapse.FitMoments}
@@ -242,16 +245,18 @@ If $a_{i+1}=a_i+e_{i+1}+\operatorname{Tr}\Sigma/M_i$ with $a_0=0$, then $a_n=\op
 \lean{LeanInterp.ModelCollapse.noisy_example}
 \end{proposition}
 
-Appendix~A.2 replaces Assumption~3 by a bound $\|\varepsilon_{i+1}\|\le K/M_i$ and lowers each step by a term of order $M_i^{-3/2}$.
+Appendix~A.2 replaces Assumption~3 by a bound $\|\varepsilon_{i+1}\|\le K/M_i$.
+Its Eq.~24 bounds the per-step increase from below by $\E\|\varepsilon_{i+1}\|^2$ plus a second term.
+The second term subtracts a correction of order $M_i^{-3/2}$ from $\operatorname{Tr}\Sigma/M_i$.
 
 \begin{proposition}[The alternative bound; Eq.~24]\label{prop:mc-alt}
-For positive $M$, $\operatorname{Tr}\Sigma$, $K$ and $N$, the per-step bound $\operatorname{Tr}\Sigma/M-2K\sqrt N\sqrt{\operatorname{Tr}\Sigma}/M^{3/2}$ is positive exactly when $M\operatorname{Tr}\Sigma>4K^2N$.
+For positive $M$, $\operatorname{Tr}\Sigma$, $K$ and $N$, the part $\operatorname{Tr}\Sigma/M-2K\sqrt N\sqrt{\operatorname{Tr}\Sigma}/M^{3/2}$ is positive exactly when $M\operatorname{Tr}\Sigma>4K^2N$.
 \lean{LeanInterp.ModelCollapse.altBound_pos_iff}
 \end{proposition}
 
 \section{A finite chain with the same estimators}\label{sec:mc-twopoint}
 
-\leanfiles{LeanInterp/ModelCollapse/TwoPoint.lean, TwoPointDistance.lean}
+\leanfiles{ModelCollapse/TwoPoint.lean, ModelCollapse/TwoPointDistance.lean}
 
 The \textbf{two-point law} with parameters $(\mu,\sigma)$ puts mass $\tfrac12$ at $\mu-\sigma$ and at $\mu+\sigma$.
 Each generation draws two atoms and fits the sample mean and the unbiased sample variance.
@@ -314,11 +319,11 @@ We treat one dimension, while the Nature version states Theorem~3.1 for multivar
 We state almost sure claims as limits of probabilities at finite generations.
 
 \Cref{tab:mc-findings} lists what we found.
-The printed formulas hold.
-The variance formula of Section~4.2 is exact, and the bound of Appendix~A.2 is informative only for large samples.
+The printed formulas we formalized hold.
+The variance formula of Section~4.2 is exact, and without its noise term the bound of Appendix~A.2 is positive only for large samples.
 We therefore posit that the divergence of Section~4 is a divergence of second moments, driven by rare runs, and that the typical run freezes at a finite distance from the original law.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering
 \small
 \begin{tabular}{@{}p{0.27\textwidth}p{0.42\textwidth}p{0.23\textwidth}@{}}
@@ -328,7 +333,7 @@ Claim & Finding & Reference \\
 Section~4, $\alpha_i=\gamma_i=0$ (arXiv) & The data law never changes; Nature prints $\beta_i=\gamma_i=0$ & \cref{prop:mc-arxiv} \\
 Section~4.1, $q\le1/M$ gives fewer than one expected sample & Fails at $q=1/M$ & \cref{cex:mc-threshold} \\
 Section~4.1, one absorbing state gives absorption & Needs every state to reach one & \cref{cex:mc-swap} \\
-Footnote~3, delta functions in the parameter space suffice & Fails for Laplace smoothing & \cref{cex:mc-smoothing} \\
+Footnote~3, delta functions in the parameter space suffice & Omits the condition of Appendix~A.1; fails for Laplace smoothing & \cref{cex:mc-smoothing} \\
 Eq.~4 leading term & Overstates the risk by $3/2$ for $n\gg M$ & \cref{prop:mc-rate} \\
 End of Section~4, the average distance can become infinite & Holds for $\E[W_2^2]$, fails for $\E[W_2]$ & \cref{thm:mc-bounded} \\
 \bottomrule

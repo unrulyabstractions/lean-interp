@@ -20,9 +20,11 @@ parameters and the per-step facts they obey (`FitMoments`):
 * `E|μᵢ₊₁ - μ| ≤ E|μᵢ - μ| + E[σᵢ]/√Mᵢ`: the triangle inequality and the Cauchy-Schwarz bound
   on `|μᵢ₊₁ - μᵢ|` given `σᵢ`, which is at most `σᵢ/√Mᵢ` on average.
 
-These facts hold whenever the `Mᵢ` samples are independent draws from a fitted law with finite
-variance that is not a point mass, so the results below need no Gaussian assumption. We take
-them as axioms and do not derive them from Gaussian laws in Lean. The two-point chain of
+The first, second and fourth facts hold whenever the `Mᵢ` samples are independent draws from a
+fitted law with finite variance. The third needs a constant `cᵢ`, which holds when the refits
+stay in a location-scale family, as Gaussian refits do from any original law with finite positive
+variance. We take all four as hypotheses and do not derive them from Gaussian laws in Lean.
+The two-point chain of
 `TwoPoint.lean` (two-point laws, two samples) satisfies all of them (`twoPointMoments`).
 
 `O(2)` is the paper's notation for terms of second order in the `1/Mᵢ`.
@@ -46,7 +48,8 @@ them as axioms and do not derive them from Gaussian laws in Lean. The two-point 
   `cᵢ ≤ c < 1` (`absErr_le`), while `E[(μₙ - μ)²] → ∞` for a constant sample size
   (`tendsto_meanSqErr`).
 * **Noisy model** (Eq. 15): the exact recursion of the mean part (`noisy_meanSqErr_eq`).
-* **Appendix A.2**: the per-step lower bound of Eq. 24 is positive exactly when
+* **Appendix A.2**: the per-step lower bound of Eq. 24, without its term `E‖εᵢ₊₁‖² ≥ 0`, is
+  positive exactly when
   `M Tr Σ > 4 K² N` (`altBound_pos_iff`). There `N` is the dimension, `Tr Σ` the trace of the
   true covariance, and `K` the constant of the noise bound `‖εᵢ₊₁‖ ≤ K/Mᵢ`.
 -/
@@ -416,9 +419,11 @@ theorem noisy_example (n : ℕ) :
     (fun i => by push_cast; ring) n
   simpa using h
 
-/-- **When the bound of Appendix A.2 says something.** Eq. 24 lowers the risk by
-`Tr Σ / M - 2K √N √(Tr Σ) / (M √M)` per step. For positive `M`, `Tr Σ`, `K` and `N` this is
-positive exactly when `M Tr Σ > 4 K² N`. Here `T` stands for `Tr Σ`, `N` is the dimension and
+/-- **When the bound of Appendix A.2 says something.** Eq. 24 bounds the per-step increase of
+`E‖μᵢ - μ‖²` from below by `E‖εᵢ₊₁‖² + Tr Σ / M - 2K √N √(Tr Σ) / (M √M)`. We study the part
+without the term `E‖εᵢ₊₁‖² ≥ 0`, which is the whole bound in the worst case `ε = 0`. For
+positive `M`, `Tr Σ`, `K` and `N` this part is positive exactly when `M Tr Σ > 4 K² N`.
+Here `T` stands for `Tr Σ`, `N` is the dimension and
 `K` bounds the noise, `‖εᵢ₊₁‖ ≤ K/Mᵢ`. For smaller samples the bound is negative and gives no
 information. The paper writes the second term as `O(3/2)`. -/
 theorem altBound_pos_iff {M T K N : ℝ} (hM : 0 < M) (hT : 0 < T) (hK : 0 < K) (hN : 0 < N) :

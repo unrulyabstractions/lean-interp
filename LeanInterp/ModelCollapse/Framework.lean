@@ -25,7 +25,9 @@ smoothed fit is the mixture of the empirical vector with the uniform law
 collapsed after the first generation (`smoothedRefit_never_collapses`). Its expected
 Gini-Simpson index tends to a positive level (`smoothed_diversity_persists`, from
 `BehaviorDynamics/RefitMixing.lean`). The footnote needs a fit that returns a delta function on
-a constant sample, which is the hypothesis of `refit_notFixed_le`.
+a constant sample, which is the hypothesis of `refit_notFixed_le`. Appendix A.1 of the arXiv
+version states this condition ("the approximation scheme ... can converge to delta functions");
+the footnote and the Nature main text omit it.
 -/
 
 namespace LeanInterp.ModelCollapse
