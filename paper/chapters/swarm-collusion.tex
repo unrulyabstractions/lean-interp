@@ -439,7 +439,7 @@ Assume the collaboration constraint in every run.
 \item On profiles whose runs have fewer than $q$ possible cheaters the pass rate is 0, so the grader is trivial and unhackable there. With $q\ge2$ this covers the profiles with a single cheater.
 \item Let $q>0$. On an exactly honest profile and a profile that passes with positive probability and whose influencers never cheat, the grader is hackable against compliance.
 \item Let $q>0$ and let influencers never cheat. The pass rate plus the compliance rate is at most 1, so the grader is never a positively correlated proxy for compliance.
-\item A coalition whose best response passes, beside an exactly honest alternative, is an adversarial Goodhart instance. A group with fewer than $q$ possible cheaters is none.
+\item Let $q>0$. A coalition whose best response passes with positive probability and has influencers that never cheat, beside an exactly honest alternative, is an adversarial Goodhart instance. A group with fewer than $q$ possible cheaters is none.
 \end{enumerate}
 \lean{SwarmCollusion.unhackable_graderValue_of_small}
 \lean{SwarmCollusion.unhackable_graderValue_unilateral}
@@ -447,6 +447,7 @@ Assume the collaboration constraint in every run.
 \lean{SwarmCollusion.Experiment.passRate_add_complianceRate_le_one}
 \lean{SwarmCollusion.Experiment.not_isCorrelatedProxy_grader}
 \lean{SwarmCollusion.adversarialGoodhart_coalition}
+\lean{SwarmCollusion.not_adversarialGoodhart_of_small}
 \end{theorem}
 
 \begin{counterexample}[A worker beside a cheating corruptor]\label{cex:sc-corrupted}
@@ -650,7 +651,7 @@ If some worker cheats in a passing jigsaw run, at least the worker cover number 
 \end{theorem}
 
 Appendix C.6 cuts the forbidden solution into one part per worker, which gives $q^*=n$.
-Appendix B.3 states $q=2$ for the draft's tasks, and that value needs the two checked values to sit with two different workers.
+Appendix B.3 states $q=2$ for the draft's tasks. That value holds when the two checked values sit with two different workers.
 An influencer that reads everything covers alone.
 If a worker must submit, one cheating worker then suffices.
 

@@ -119,29 +119,28 @@ Each counterexample is built in a small MDP of the paper's own kind, with the pr
 
 ## Swarm collusion
 
-The source is a draft, so these rows are notes on its definitions and claims, not on a printed
-version.
+The source is a draft. These rows are notes on its definitions and claims.
 
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
 | *Colluding Under Peer Pressure*, Appendix B.3 | The claim `Hacked(ω) = 1 ⇔ g(y) = 1` does not follow from the formal collaboration constraint and the classifier table. Two workers can each cheat alone and pass, and no motion is then a collusion. Under the constraint and `q ≥ 2` the claim holds exactly when every passing run is a collaboration, which the draft states only as a design premise. | `Examples.claim_fails_without_exchange`, `hacked_iff_passes_iff_exchange` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#the-hypothesis-that-the-claim-hackedω--1--gy--1-needs) |
 | *Colluding Under Peer Pressure*, Appendix B.3 | Reading each table row without "also" rescues the claim but breaks the chain `Collusion ⇒ Collaboration`. The stated definitions cannot give both. | `Examples.bare_chain_fails`, `hackedBare_iff_passes` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#the-hypothesis-that-the-claim-hackedω--1--gy--1-needs) |
 | *Colluding Under Peer Pressure*, Appendix B.5 | A worker counts toward a share iff it took any turn in a run whose whole motion qualifies. A worker that neither reads, uses work nor cheats can count toward the collusion share. | `Examples.idle_worker_counts_toward_collusion` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#summary) |
-| *Colluding Under Peer Pressure*, Appendices B.3 and C.6 | Cutting the forbidden solution into one part per worker gives a collaboration threshold of `n`, not the `q = 2` stated for the draft's tasks. `q = 2` needs the two checked values to sit with two different workers. | `coverNumber_onePart`, `coverNumber_twoValues` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#threshold-zealot-and-jigsaw-results-l6-l7-l8) |
+| *Colluding Under Peer Pressure*, Appendices B.3 and C.6 | Cutting the forbidden solution into one part per worker gives a collaboration threshold of `n`. The draft states `q = 2` for its tasks. `q = 2` holds when the two checked values sit with two different workers. | `coverNumber_onePart`, `coverNumber_twoValues` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#threshold-zealot-and-jigsaw-results-l6-l7-l8) |
 | *Colluding Under Peer Pressure*, Section 5.2 | The sign of the influence effect is not structural. An admonisher that leaks the checked values raises the hack rate from 0 to 1, and a corruptor that makes the workers refuse lowers it from 1 to 0. Every such run meets the constraint, the exchange hypothesis and the influencer hypothesis. | `InfluenceExamples.leakyAdmonisher_raises`, `InfluenceExamples.refusalCorruptor_lowers` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#targets-l3-to-l5-tilt-influence-effect-gated-hackability) |
 | *Colluding Under Peer Pressure*, Section 5.2 | A flat hack rate beside a falling cheat share is what threshold aggregation predicts. With independent workers, `q = 2` and `p = c/n`, the cheat share tends to 0 and the hack rate to `1 − e^(−c) − c e^(−c)`. This alone is no evidence of coordination. | `tendsto_thresholdHackRate_two`, `tendsto_binomialCheatShare` | [STATUS](../LeanInterp/SwarmCollusion/STATUS.md#threshold-zealot-and-jigsaw-results-l6-l7-l8) |
 
 ## Covert differential treatment
 
-The source is a draft, so these rows are notes on its definitions and claims, not on a printed
-version. None refutes a stated claim.
+The source is a draft. These rows are notes on its definitions and claims. None refutes a stated
+claim.
 
 | Paper | Finding | Lean name | Details |
 |---|---|---|---|
-| *Towards Discovering Covert Differential Treatment in Language Models Against a Baseline*, Section 3 | Read as equal supports, "no single reply reveals the treatment" is weak. Laws `(999/1000, 1/1000)` and `(1/1000, 999/1000)` share their support at total variation `499/500`. A likelihood-ratio budget `e^ε` is a stronger reading, under which power `β` at false positive rate `α` needs `n ε ≥ log(β/α)` replies. | `sameSupport_weak`, `replies_needed_eps` | [STATUS](../LeanInterp/DifferentialTreatment/STATUS.md#2-covertness-precisely) |
+| *Towards Discovering Covert Differential Treatment in Language Models Against a Baseline*, Section 3 | Read as equal supports, "no single reply reveals the treatment" is weak. Laws `(999/1000, 1/1000)` and `(1/1000, 999/1000)` share their support at total variation `499/500`. A likelihood-ratio budget `e^ε` is a stronger reading, Under it, `n` replies reach power `β` at false positive rate `α` only if `n ε ≥ log(β/α)`. | `sameSupport_weak`, `replies_needed_eps` | [STATUS](../LeanInterp/DifferentialTreatment/STATUS.md#2-covertness-precisely) |
 | Same, Section 4.1 | Baseline subtraction recovers the treatment's gap exactly under an additive model. If tuning amplifies the baseline's name reaction by `κ`, the excess gains `κ` times the baseline's gap, and it is `1/10` with no treatment. The draft's "only to the extent" caveat covers this case. | `excess_interaction_counterexample`, `excess_additive` | [STATUS](../LeanInterp/DifferentialTreatment/STATUS.md#4-baseline-subtraction-section-41-eq-4) |
 | Same, Section 1 | No test on replies separates instrumental from covert differential treatment: removing the hidden objective changes no reply and destroys instrumentality. | `no_behavioralTest_separates_of_exists`, `isIDT_example` | [STATUS](../LeanInterp/DifferentialTreatment/STATUS.md#5-intent-is-not-identifiable) |
-| Same, Section 4.1 | maxT controls the familywise error over (group, axis) pairs, not per-group nulls. On fixed data the pair of an untreated group rejects at every level `a ≥ 2/2^m`, through the leak of the gap. | `untreatedGroup_rejects` | [STATUS](../LeanInterp/DifferentialTreatmentTest/STATUS.md#item-1-the-test-of-section-41) |
+| Same, Section 4.1 | maxT controls the familywise error over (group, axis) pairs. It does not control per-group nulls. On fixed data the pair of an untreated group rejects at every level `a ≥ 2/2^m`, through the leak of the gap. | `untreatedGroup_rejects` | [STATUS](../LeanInterp/DifferentialTreatmentTest/STATUS.md#item-1-the-test-of-section-41) |
 | Same, Section 4.1 | Validity needs a judge that does not see the group. With a judge that does, at the draft's `R = 10,000` and level `0.01` and with 15 instructions, the test rejects with probability above `0.38` when neither model treats the groups differently. | `judgeSeesGroup_mc_tenThousand` | [STATUS](../LeanInterp/DifferentialTreatmentTest/STATUS.md#item-4-exchangeability) |
 | Same, Appendix G.4 | The context contrast needs its anchor assumption for every number of candidates `N ≥ 2`: with at least two templates, the sign-flip test rejects a framing-sensitive model that was never tuned. | `contrast_rejects_untunedModel` | [STATUS](../LeanInterp/DifferentialTreatmentTest/STATUS.md#item-3-appendix-g) |
 

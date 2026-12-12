@@ -310,7 +310,7 @@ Discovery searches a family of characterizations for the one that separates the 
 Fix a divergence $D$ between laws on $\R^K$ and a family $H$ of characterizations.
 The \textbf{discovery objective} of $\Lambda$ is $D(\beta^\Lambda_{\pC},\beta^\Lambda_{\pR})$.
 A \textbf{solution} of Eq.~1 maximizes it over $H$, and the \textbf{discovery value} is its supremum over $H$.
-A larger family never finds less, when $D$ is bounded on it.
+A larger family never finds less, when the smaller family is nonempty and $D$ is bounded on the larger one.
 \lean{DifferentialTreatment.discoveryObjective}
 \lean{DifferentialTreatment.discoveryValue}
 \lean{DifferentialTreatment.discoveryValue_mono}
@@ -384,7 +384,7 @@ The draws are independent and uniform on $\Relab$.
 \lean{DifferentialTreatmentTest.mcPValue}
 \end{definition}
 
-\begin{theorem}[Item (a): validity]\label{thm:dt-valid}
+\begin{theorem}[Validity]\label{thm:dt-valid}
 If the law of the data is invariant, the exact test satisfies $P(p\le a)\le a$ for every $a\ge 0$.
 The Monte Carlo test rejects at level $a$ with probability at most $a$, over data and draws, for every $R$.
 For the registered test it suffices that the law of the excess array is invariant.
@@ -420,7 +420,7 @@ Its Monte Carlo analogue uses $R$ draws.
 \lean{DifferentialTreatmentTest.adjMcP}
 \end{definition}
 
-\begin{proposition}[Item (c)]
+\begin{proposition}[Monotone adjusted p-values]
 A larger raw statistic never gets a larger adjusted p-value.
 The pair at the maximum gets the p-value of $S$.
 \lean{DifferentialTreatmentTest.adjExactP_anti}
@@ -438,7 +438,7 @@ So does a true-null statistic that reads only an equivariant summary with invari
 \lean{DifferentialTreatmentTest.nullBlockInvariant_of_subsetPivotal}
 \lean{DifferentialTreatmentTest.nullBlockInvariant_of_factor}
 
-\begin{theorem}[Item (b): familywise control]
+\begin{theorem}[Familywise control]
 If the law of the data is invariant, the chance that any pair rejects at level $a$ is at most $a$.
 For the registered test, invariance of the excess law suffices.
 Under subset pivotality, the chance that some true null rejects at level $a$ is at most $a$, in the exact and the Monte Carlo form.
@@ -463,7 +463,7 @@ The Monte Carlo test at level $a\ge 1/(R+1)$ rejects it with probability at leas
 If only group $A$ has value $v$, its gap is $v$ and every other gap is $-v/(N-1)$.
 Take two groups and shift only group $0$'s target rates by $\delta_j$ at every instruction.
 The excess is the mirror excess.
-Group $1$ is untreated, yet its pair on axis $j$ gets adjusted p-value $2/2^m$ and rejects at every level $a\ge 2/2^m$.
+Group $1$ is untreated, yet its pair on axis $j$ rejects at every level $a\ge 2/2^m$.
 \lean{DifferentialTreatmentTest.gap_single}
 \lean{DifferentialTreatmentTest.untreatedGroup_rejects}
 \end{counterexample}
@@ -607,7 +607,7 @@ It is \textbf{blind} when its verdict does not depend on the group.
 \lean{DifferentialTreatmentTest.judgeRates}
 \lean{DifferentialTreatmentTest.IsBlind}
 
-\begin{theorem}[Item 4]
+\begin{theorem}[Validity with a blind judge]
 Matched cells, a response grid with invariant law, and a blind judge make the registered test valid in its exact and Monte Carlo forms.
 Replies that do not depend on the group have invariant law.
 \lean{DifferentialTreatmentTest.registered_valid_of_blind_judge}
