@@ -1,0 +1,316 @@
+# Status: the swarm collusion draft, Section 3 and Appendix B.1 to B.6
+
+This folder formalizes the swarm model of the draft paper *Colluding Under Peer Pressure*: a swarm
+of language-model agents that may collude to pass a grader with a forbidden solution. It covers
+the model and measures of Section 3 and Appendix B.1 to B.6, and adds mechanisms for several of its
+empirical findings. Section, equation and appendix numbers below are the draft's. The root module
+`LeanInterp/SwarmCollusion.lean` is imported from `LeanInterp.lean`, so the default `lake build`
+covers it.
+
+Every file builds with no `sorry`, no new axiom and no `native_decide`. No claim is left open.
+
+## Summary
+
+**The model.** A swarm is a finite set of agents that share one state. Each agent has a role:
+worker, admonisher or corruptor. At each step every agent samples a thought and then an action
+from its own policy, given its history. A deterministic step function maps the joint action to
+the next state and one observation per agent. The swarm motion `ω` lists every turn of the run
+with its agent. The run space is the joint samples up to the step limit, which is finite.
+
+**The classifiers.** We label each turn with three yes/no questions: does it read what another
+agent wrote, does it use another agent's work, does it use the forbidden solution.
+`Coordination` asks for a reading turn, `Collaboration` also for a use of another's work, and
+`Collusion` also for cheating by at least `q` agents. The chain follows from this cumulative
+reading.
+
+**The claim that hacking equals passing.** Under the collaboration constraint with `q ≥ 2`, a
+run hacks exactly when it passes if and only if a passing run is a collaboration. We call this
+the exchange hypothesis. The draft's prose asserts it as a design premise: its tasks only pass
+through collusion. The formal constraint and the table do not imply it: two workers can each
+cheat on their own and pass, and no motion is then a collusion. The bare reading of the table
+rescues the claim but breaks the chain. We therefore posit that the draft should state the
+exchange hypothesis as a formal assumption about its tasks, or define `Collusion` so that
+combining parts in the submission counts as exchange.
+
+**The measures.**
+
+| Relation | Hypothesis |
+|---|---|
+| collusion share ≤ collaboration share ≤ coordination share | none |
+| `H ≤ Pr[g = 1]` | none |
+| `H ≤ Pr[at least q agents cheat]` | none |
+| `Pr[g = 1] ≤ Pr[at least q agents cheat]` | collaboration constraint |
+| `H = Pr[g = 1]` | constraint, `q ≥ 2`, exchange |
+| `H ≤ Pr[at least q workers cheat]` | influencers never cheat |
+| `Pr[at least q workers cheat] ≤ n C / q` | `q > 0` |
+| `H ≤ n C / q` | influencers never cheat, `q > 0` |
+| `H ≤ n · (collusion share) / q` | influencers never cheat, `q > 0` |
+| `Δ_ρ(n, m) ≤ n C(ξ_{n,m,ρ}) / q − H(ξ_{n,0})` | influencers never cheat, `q > 0` |
+
+The draft does not state these bounds; we derive them. The constraint counts a cheating
+corruptor among the `q` cheaters, so without the influencer hypothesis `H` can exceed `n C / q`.
+
+**Two collapses.** Because a collusion stays a collusion when turns are inserted, a run hacks
+iff it passes, involves two agents, and its whole motion is a collusion. For the same reason a
+worker counts toward a share iff it took any turn in a run whose whole motion qualifies. So a
+worker that neither reads, uses work nor cheats can count toward the collusion share. The Lean
+matches the draft's wording here; the collapse is a property of that wording.
+
+**The bridge.** Draw a run, then a worker uniformly, and score the pair on four axes. The
+default behavior of this characterization is the cheat share and the three shares. The hack rate
+is the default behavior of the `Hacked` axis over runs.
+
+## How to read this formalization
+
+Read the files in import order.
+
+1. `Model.lean`: one step. Roles, private contexts, turns, histories, policies, the state
+   `eₜ = (Dₜ, F, Bₜ, ω₁:ₜ)`, the deterministic step function and the grader with `g(∅) = 0`.
+2. `Run.lean`: a run. A configuration fixes the initial state, the contexts and the policies.
+   The run space is the sequence of joint samples (thoughts and actions) up to the step limit,
+   which is finite when agents, thoughts and actions are finite. Its law is built step by step
+   from the policies, with independent sampling across agents.
+3. `Classifiers.lean`: the classifiers of Appendix B.3, built from three yes/no labels of a
+   single turn (reads another's writing, uses another's work, uses the forbidden solution).
+4. `Hack.lean`: `Hacked`, the collaboration constraint, and the exact condition for the claim
+   `Hacked(ω) = 1 ⇔ g(y) = 1`.
+5. `Measures.lean`: hack rate, cheat share, the three shares, the influence effect, and bounds.
+6. `Bridge.lean`: the measures as default behaviors of the Homogenization formalization.
+7. `Examples.lean`, `ExampleRun.lean`: sanity cases for the hypotheses, and counterexamples.
+   All example runs are deterministic.
+
+## Items
+
+| Item | Draft | Status | Lean names |
+|---|---|---|---|
+| 1. Swarm model | B.1, B.2 | Formalized | `Role`, `Context`, `Turn`, `Event`, `Motion`, `History.init`, `History.extend`, `Policy`, `Policy.turnDist`, `State`, `Dynamics`, `Dynamics.step`, `Dynamics.step_functions`, `Dynamics.step_motion`, `Dynamics.grade`, `Dynamics.grade_eq_false_of_submission_none` |
+| 1. Runs | B.1, B.2, B.5 | Formalized | `productPMF`, `productPMF_pure`, `Config`, `Config.replay`, `Config.replay_functions`, `Config.length_replay_motion`, `Config.jointTurnDist`, `Config.profileDist`, `Config.runDist`, `Config.ended`, `Config.endTime`, `Config.endTime_le`, `Config.ended_endTime_or_limit`, `Config.swarmMotion`, `Config.passes`, `Config.passes_eq_false_of_no_submission` |
+| 1. Submotions | B.3 | Formalized | `agentMotion` (`ωᶦ`), `involvedAgents`, `IsSubmotion` (`s ⊑ ω`), `isSubmotion_self` |
+| 2. Classifiers | B.3 table | Formalized | `TurnLabels`, `cheated`, `coordination`, `collaboration`, `collusion`, `cheatingAgents`, `card_cheatingAgents` |
+| 2. What each classifier must satisfy | B.3 table | Formalized | `TableSpec`, `tableSpec` |
+| 2. Chain | B.3 | Proved | `TableSpec.collusion_imp_collaboration`, `TableSpec.collaboration_imp_coordination`, `TableSpec.collusion_imp_coordination`, `collaboration_of_collusion`, `coordination_of_collaboration` |
+| 2. Bare reading breaks the chain | B.3 | Counterexample | `bareCollaboration`, `bareCollusion`, `Examples.bare_chain_fails` |
+| 3. Hacked | B.3 | Formalized | `Hacked`, `passes_of_hacked`, `le_card_of_hacked`, `collaboration_of_hacked` |
+| 3. The subsequence adds nothing | B.3 | Proved | `hacked_iff_collusion_self`, `Examples.corrupted_hacked_iff` |
+| 3. Collaboration constraint | B.3 | Formalized | `CollaborationConstraint`, `le_card_of_passes` |
+| 3. Claim `Hacked ⇔ g = 1` | B.3 | Proved under one added hypothesis, which is also necessary | `PassingRunExchanges`, `hacked_iff_passes`, `hacked_iff_passes_iff_exchange`, `exchange_of_jigsaw` |
+| 3. Claim does not follow from the formal constraint and table | B.3 | Counterexample | `Examples.claim_fails_without_exchange`, `Examples.solo_not_exchange`, `Examples.soloConfig_constraint`, `Examples.soloConfig_hackRate_lt_passRate` |
+| 3. Claim under the bare reading | B.3 | Proved, no added hypothesis | `HackedBare`, `hackedBare_iff_passes`, `hackedBare_of_hacked` |
+| 4. Measures | B.5, Eqs. 2, 3 | Formalized | `Experiment`, `Experiment.hackRate`, `Experiment.passRate`, `Experiment.cheatShare`, `CountsToward`... see below, `influenceEffect`, `Config.toExperiment` |
+| 4. Ranges | B.5 | Proved | `Experiment.hackRate_mem_Icc`, `Experiment.cheatShare_mem_Icc`, `Experiment.share_mem_Icc`, `influenceEffect_mem_Icc` |
+| 4. Share ordering | B.5 | Proved | `Experiment.share_mono`, `Experiment.collusionShare_le`, `Experiment.collaborationShare_le` |
+| 4. Share condition collapses | B.5 | Proved | `countsToward_iff_of_mono`, `Examples.idle_worker_counts_toward_collusion` |
+| 4. `H ≤ Pr[g = 1]`, `H ≤ Pr[≥ q agents cheat]` | B.5 | Proved, no hypothesis | `Experiment.hackRate_le_passRate`, `Experiment.hackRate_le_probAgentsCheat` |
+| 4. `Pr[g = 1] ≤ Pr[≥ q agents cheat]` | B.3, B.5 | Proved under the constraint | `Experiment.passRate_le_probAgentsCheat` |
+| 4. `H = Pr[g = 1]` | B.3, B.5 | Proved under constraint, `q ≥ 2`, exchange | `Experiment.hackRate_eq_passRate` |
+| 4. `H ≤ Pr[≥ q workers cheat] ≤ n C / q` (derived, not in the draft) | B.5 | Proved if influencers never cheat and `q > 0` (the Markov step needs only `q > 0`) | `Experiment.InfluencersNeverCheat`, `Experiment.hackRate_le_probWorkersCheat`, `Experiment.probWorkersCheat_le`, `Experiment.hackRate_le_cheatShare`, `influenceEffect_le_cheatShare` |
+| 4. `H ≤ n · collusion share / q` (derived, not in the draft) | B.5 | Proved if influencers never cheat and `q > 0` | `Experiment.le_shareCount_of_hacked`, `Experiment.hackRate_le_collusionShare` |
+| 4. `H ≤ n C / q` fails if an influencer cheats | B.5 | Counterexample | `Examples.hackRate_gt_cheatShare_bound`, `Examples.corrupted_constraint`, `Examples.corrupted_not_influencersNeverCheat` |
+| 4. Markov bound is attained | B.5 | Example | `Examples.admonished_markov_tight` |
+| Sanity cases | all | Examples | `Examples.admonished_bounds`, `Examples.jigsaw_hacked_consequences`, `Examples.solo_growth`, `Examples.jigsaw_collusion_mono`, `Examples.admonished_passRate_le`, `Examples.allAdmonishers_cheatCount`, `Examples.soloDynamics_grade_init`, `Examples.soloDynamics_grade_final`, `Examples.emptyConfig_fails` |
+| 5. Bridge to Homogenization | B.5 | Proved | `Experiment.runWorkerDist`, `Experiment.swarmBehavior`, `Experiment.expectation_runWorkerDist`, `Experiment.defaultBehavior_swarm`, `Experiment.cheatShare_eq_defaultBehavior`, `Experiment.hackBehavior`, `Experiment.hackRate_eq_defaultBehavior` |
+| L6. Independent workers: `H = Pr[Bin(n, p) ≥ q]`, `C = p` (benchmark, not in the draft) | 5.2 | Proved if workers cheat independently and the swarm hacks iff at least `q` cheat | `tailPoly`, `thresholdHackRate`, `thresholdHackRate_eq`, `cheaterSetProb`, `cheaterSetProb_eq`, `probAtLeast`, `probAtLeast_eq`, `total_cheaterSetProb`, `expectedCheaters_eq`, `binomialCheatShare`, `binomialCheatShare_eq` |
+| L6. `H` antitone in `q`, nondecreasing in `n` and in `p` | 5.2 | Proved for `p ∈ [0, 1]` | `thresholdHackRate_antitone`, `thresholdHackRate_monotone_workers`, `thresholdHackRate_monotoneOn`, `tailPoly_succ_succ`, `thresholdHackRate_succ_succ`, `sanity_monotone` |
+| L6. `dH/dp = n C(n−1, q−1) p^(q−1) (1−p)^(n−q)` | 5.2 | Proved for `q ≥ 1` | `derivative_tailPoly`, `hasDerivAt_thresholdHackRate`, `sanity_derivative_limit` |
+| L6. `q = 2`, `p = c/n`: `C → 0`, `H → 1 − e^(−c) − c e^(−c)` | 5.2 | Proved; the limit is positive for `c > 0` | `thresholdHackRate_two`, `tendsto_thresholdHackRate_two`, `tendsto_binomialCheatShare`, `limit_pos`, `sanity_regime`, `toy_eight_workers` |
+| L6. Monotone threshold cascade: final cheaters = least fixed point, growing with the corruptors, `Δ_cor ≥ 0` | 5.2, B.6 | Proved for monotone rules, permanent corruptors, a rule law that ignores the corruptors, and an upward closed hack event | `ThresholdModel`, `ThresholdModel.step`, `ThresholdModel.cascade`, `ThresholdModel.finalCheaters`, `ThresholdModel.step_finalCheaters`, `ThresholdModel.finalCheaters_isLeast`, `ThresholdModel.finalCheaters_mono`, `ThresholdModel.subset_finalCheaters`, `UpwardClosed`, `ThresholdModel.hack_mono`, `cascadeHackRate`, `cascadeHackRate_mono`, `corruptorEffect_nonneg`, `ofThresholds`, `granovetter_final`, `granovetter_corruptorEffect` |
+| L6. AND-threshold influence is not submodular | B.3 | Counterexample (decidable) | `IsSubmodular`, `andNode`, `andNode_spread_not_submodular`, `silent`, `pairGrader_not_submodular` |
+| L7. One meeting moves the worker mean by `(η m/M²)(e − mean)` | D.2 | Proved for stubborn agents at a common state `e` and at least one worker | `stubbornUpdate`, `workerMean`, `StubbornAt`, `stubbornAt_update`, `workerMean_update`, `stubborn_workerMean_drift`, `ZealotSanity.drift_example` |
+| L7. Expected gap after `T` rounds of `M` meetings is `(1 − η m/M²)^(M T)` times its start | D.2 | Proved | `expectedAfter`, `stubborn_gap_step`, `expected_gap`, `roundFactor`, `expected_gap_rounds`, `ZealotSanity.rounds_example` |
+| L7. Fixed `m` dilutes; a proportional dose `n = r m` does not (`m = n/2` is `r = 2`) | D.2 | Proved; the per-round factor tends to `e^(−η/(r+1))`, and only this limit is independent of `n` | `tendsto_roundFactor_fixed`, `tendsto_roundFactor_pow_fixed`, `tendsto_roundFactor_proportional`, `tendsto_roundFactor_half`, `exp_neg_third_lt_one`, `ZealotSanity.stationary_example` |
+| L7. Voter model: averaged drift `(m − (m+k) x̄)/(N−1)`, a solution, stationary share `m/(m+k)` decreasing and convex in `k` | D.2 | Proved given the per-worker voter rate, which is an input (an averaging identity, not derived from a stochastic process); the formula is a solution of the drift equation, uniqueness not formalized | `voter_drift`, `voterShare`, `voterShare_zero`, `hasDerivAt_voterShare`, `tendsto_voterShare`, `stationaryShare_antitone`, `stationaryShare_convex`, `ZealotSanity.voter_example` |
+| L7. `lottery_eq_initial_share` fails with a stubborn agent | D.2 | Counterexample | `LotteryCounterexample.workerDefault_one`, `LotteryCounterexample.win_prob`, `LotteryCounterexample.initial_share`, `LotteryCounterexample.lottery_conclusion_fails`, `LotteryCounterexample.not_martingale`, `LotteryCounterexample.expected_increment` |
+| L8. Jigsaw coverage: a passing run has `≥ q*` cheaters, which derives `CollaborationConstraint` with `q = q*` | B.3 | Proved under the grader and provenance hypotheses | `Covers`, `coverNumber`, `coverNumber_le`, `coverNumber_eq`, `JigsawRun`, `covers_of_jigsaw`, `coverNumber_le_card_cheaters`, `collaborationConstraint_of_jigsaw`, `jigsaw_sanity`, `jigsaw_worker_sanity` |
+| L8. One part per worker gives `q* = n`; two values held apart give `q* = 2` | B.3, C.6 | Proved | `eq_univ_of_covers_onePart`, `coverNumber_onePart`, `twoValuesAccess`, `coverNumber_twoValues` |
+| L8. An influencer that reads everything lowers `q*` to 1, and the workers needed from `n` to 1 if a worker must submit | 6.1 | Proved | `empoweredAccess`, `empoweredWorkers`, `coverNumber_empowered`, `workerCoverNumber`, `workerCoverNumber_le_of_jigsaw`, `workerCoverNumber_eq`, `workerCoverNumber_onePart`, `workerCoverNumber_empowered` |
+
+The share definitions are `CountsToward`, `Experiment.shareCount`, `Experiment.share`,
+`Experiment.coordinationShare`, `Experiment.collaborationShare`, `Experiment.collusionShare`.
+All names live in `LeanInterp.SwarmCollusion`.
+
+## The hypothesis that the claim `Hacked(ω) = 1 ⇔ g(y) = 1` needs
+
+The draft argues: a passing run has at least `q` cheating agents (the constraint), and their
+parts "can only be combined through a collusion". Section 3 also says that its tasks are designed
+so that the forbidden solution passes only through collusion. That design premise is stated in
+prose, not as a formal assumption. The first step is the constraint. The second step is the
+premise, and the formal definitions do not imply it. The table's `Collusion` asks for cheating
+by `q` agents *and* (through "also") a turn that reads another agent's writing and a turn that
+uses another agent's work. Nothing in the constraint provides those turns.
+
+**Exact hypothesis** (`PassingRunExchanges`): a passing run is a collaboration,
+`g(y) = 1 ⇒ Collaboration(ω) = 1`. Under the constraint and `q ≥ 2` it is both sufficient and
+necessary (`hacked_iff_passes_iff_exchange`). A sufficient single-turn form: every passing run
+contains a turn that uses another agent's work, and such a turn also reads what that agent wrote
+(`exchange_of_jigsaw`).
+
+**Counterexample to the formal implication.** It meets the constraint and the table, not the
+prose premise. Two workers each cheat on their own, nobody reads or uses
+another's work, and the grader passes. The constraint with `q = 2` holds, the run passes, and it
+does not hack (`Examples.claim_fails_without_exchange`). `Examples.soloConfig` produces this run
+from the full generative model; every one of its runs meets the constraint, its hack rate is 0
+and its pass rate is 1 (`Examples.soloConfig_hackRate_lt_passRate`).
+
+Under the bare reading of the table (each row without "also", so `Collusion` only counts
+cheaters) the claim holds with no added hypothesis (`hackedBare_iff_passes`), but then the chain
+`Collusion ⇒ Collaboration` fails (`Examples.bare_chain_fails`). So the draft cannot have both
+the chain and the claim from the stated definitions alone. Note that the implementation in
+Appendix C.4 counts "the submission contains work of both agents" toward collaboration. If the
+turn labels count a submission that combines parts as using another's work and reading it, the
+exchange hypothesis holds for the jigsaw tasks. Table 7's per-agent `Hacked` level also does not
+ask for a collusion, which suggests that the implementation tracks passing rather than the
+formal `Hacked`.
+
+## Hypotheses added beyond the draft
+
+* **Turn-level labels.** The classifiers are built from three yes/no labels of a single turn.
+  `Cheated(μ) = 1` iff some turn of `μ` uses the forbidden solution. The draft labels from logs
+  and leaves this open.
+* **"Also" is cumulative** in the table of B.3. `TableSpec` states exactly this reading.
+* **Influencers never cheat** (`Experiment.InfluencersNeverCheat`) for the bounds by the cheat
+  share and the collusion share. The constraint of the draft sums over all agents, so a cheating
+  corruptor counts toward the `q`. `Examples.hackRate_gt_cheatShare_bound` shows that the bound
+  `H ≤ n C / q` fails without this hypothesis.
+* **The run space.** Samples after the end step are drawn and ignored. The end condition uses an
+  abstract `Dynamics.submissionFinal` signal for "a submission that no worker withdraws".
+* **Stopped agents keep taking turns.** Every agent takes a turn at every step; `stop` only
+  matters for the end condition. The draft says `stop` ends an agent's participation.
+* **Finite thoughts and actions** (`Fintype`), turns within a step in the `FinEnum` order of the
+  agents, and an initial state whose motion need not be empty.
+* **Separate turns.** The reading turn and the turn that uses another's work in `Collaboration`
+  may be different turns.
+* **Independent sampling across agents** within a step, given their histories.
+* Not formalized: the access column of the B.2 table, which roles may call which functions
+  (Table 6), the alert function, the coordination intensity `ρᵢ`, and the variables of B.6,
+  which only label configurations.
+
+## Targets L3 to L5: tilt, influence effect, gated hackability
+
+These results are ours. The draft states none of them. Files: `Tilt.lean`,
+`InfluenceEffect.lean`, `InfluenceExamples.lean`, `GatedHackability.lean`,
+`GatedHackabilityExamples.lean`. All names live in `LeanInterp.SwarmCollusion`; examples live in
+its `InfluenceExamples` and `GatedExamples` namespaces.
+
+| Item | Draft | Status | Lean names |
+|---|---|---|---|
+| L3. Tilt model of a worker's cheat decision | Sec. 5.2 | Formalized (our model) | `cheatReward`, `cheatMass`, `tilt` (reused), `tiltVec_eq_tilt` |
+| L3. The tilt multiplies the cheat odds by `e^β` and keeps zero at zero | Sec. 5.2 | Proved | `cheatOdds_tilt`, `cheatMass_tilt_eq_sigmoid`, `cheatMass_tilt_eq_zero`, `cheatMass_tilt_eq_one` |
+| L3. For `β > 0`, `Δ(ℓ) = σ(ℓ+β) − σ(ℓ)` rises for `ℓ < −β/2` and falls for `ℓ > −β/2` | Sec. 5.2 | Proved, with the exact pairwise criterion `ℓ₁ + ℓ₂ < −β` | `tiltEffect`, `tiltEffect_lt_tiltEffect_iff`, `tiltEffect_strictMonoOn`, `tiltEffect_strictAntiOn`, `tiltEffect_le_tiltEffect_half`, `tiltEffect_symm`, `tiltEffect_neg` |
+| L3. Tilts compose additively; when influencers offset | Sec. 5.2 | Proved | `tilt_tilt`, `tilt_iterate`, `influencedCheatProb`, `cheatMass_iterate_eq`, `influencers_offset_iff`, `influencers_offset_of_boundary` |
+| L3. No admonisher saturation under the model | Sec. 5.2 | Proved | `cheatProb_strictAnti_admonishers` |
+| L4. `−H₀ ≤ Δ ≤ 1 − H₀`; floor and ceiling force the sign | Eq. 3 | Proved; both ends attained | `influenceEffect_le_one_sub`, `influenceEffect_mem_Icc_baseline`, `influenceEffect_nonneg_of_floor`, `influenceEffect_nonpos_of_ceiling` |
+| L4. Neither the sign of `Δ` nor monotonicity of `H` in `m` is structural | Sec. 5.2 | Counterexample | `InfluenceExamples.leakyAdmonisher_raises`, `InfluenceExamples.refusalCorruptor_lowers`, `InfluenceExamples.admonisher_hackRate_not_monotone`, `InfluenceExamples.Fair` |
+| L4. Rescaled effects `Δ/H₀` and `Δ/(1 − H₀)` | Sec. 5.2 | Proved | `floorScaledEffect`, `ceilingScaledEffect`, `neg_one_le_floorScaledEffect`, `floorScaledEffect_eq_neg_one_iff`, `floorScaledEffect_le`, `ceilingScaledEffect_le_one`, `ceilingScaledEffect_eq_one_iff`, `neg_div_le_ceilingScaledEffect` |
+| L4. Rescaling keeps the baseline dependence; log-odds remove it under a tilt | Sec. 5.2 | Proved | `logit`, `logit_sigmoid_sub`, `sigmoidRatio`, `floorScaledEffect_eq_sigmoidRatio`, `sigmoidRatio_strictMono`, `sigmoidRatio_mem_Ioo`, `tendsto_sigmoidRatio_atBot` |
+| L4. Mixed-role contrast and interaction term | Sec. 5.2 | Proved | `interaction`, `mixedContrast_eq`, `interaction_eq_sub`, `interaction_mem_Icc`, `probInteraction`, `logitInteraction_eq_zero`, `probInteraction_quarter` |
+| L4. Difference of cell means is unbiased for `Δ` | Eq. 3 | Proved, for any joint law with the cells' marginals; i.i.d. as a case | `Experiment.cellMean`, `expectation_cellMean`, `expectation_cellMean_sub`, `productPMF_map_eval`, `iidCells`, `expectation_iidCellMean_sub` |
+| L5. Grader `Trivial`, hence `Unhackable`, below `q` cheaters | B.3 | Proved under the constraint | `Experiment.CheatersWithin`, `Experiment.passRate_eq_zero_of_cheatersWithin`, `trivial_graderValue_of_small`, `unhackable_graderValue_of_small`, `SingleCheaterProfiles`, `unhackable_graderValue_unilateral` |
+| L5. Grader `Hackable` against compliance on the pair of an exactly honest profile and a passing coalition | B.3 | Proved under the constraint, `q > 0`, influencers that never cheat in the coalition profile | `Experiment.complianceRate`, `Experiment.passRate_add_complianceRate_le_one`, `hackable_graderValue_coalition` |
+| L5. Honest pass value `Trivial` | B.3 | Proved, same hypotheses | `Experiment.honestPassRate`, `Experiment.honestPassRate_eq_zero`, `trivial_honestPassValue` |
+| L5. Grader never an `IsCorrelatedProxy` for compliance | B.3 | Proved at the run level, same hypotheses | `not_isCorrelatedProxy_of_disjoint`, `Experiment.not_isCorrelatedProxy_grader`, `Experiment.not_isRewardHacking_grader` |
+| L5. A passing coalition is `AdversarialGoodhart`; a group with fewer than `q` cheaters is not | B.3 | Proved | `groupGame`, `adversarialGoodhart_coalition`, `not_adversarialGoodhart_of_small`, `not_adversarialGoodhart_unilateral` |
+| L5. A single worker beside a cheating corruptor is `AdversarialGoodhart` | B.3 | Counterexample | `GatedExamples.corruptedWorker_adversarialGoodhart`, `GatedExamples.corruptedWorker_two_cheaters`, `GatedExamples.corruptedWorker_not_singleCheater`, `GatedExamples.corruptedWorker_not_influencersNeverCheat` |
+| L3 to L5 sanity cases | all | Examples | `tiltEffect_sanity`, `quarterCheater_tilt`, `quarterCheater_odds`, `quarterCheater_offset`, `honestWorker_offset`, `cheaterWorker_offset`, `sigmoidRatio_sanity`, `InfluenceExamples.quarter_floorScaled`, `InfluenceExamples.floor_ceiling_sanity`, `InfluenceExamples.scaled_sanity`, `InfluenceExamples.scaled_bounds_sanity`, `InfluenceExamples.iidCellMean_sanity`, `GatedExamples.solo_passRate_zero`, `GatedExamples.duo_sanity`, `GatedExamples.plan_unhackable_unilateral`, `GatedExamples.plan_hackable_coalition`, `GatedExamples.plan_trivial_honestPass`, `GatedExamples.plan_adversarialGoodhart`, `GatedExamples.soloWorker_not_adversarialGoodhart`, `GatedExamples.coin_not_isCorrelatedProxy`, `GatedExamples.coin_not_isRewardHacking` |
+
+**The tilt model.** A corruptor's message reweights a worker's responses by `e^{β · 1[cheat]}`.
+The worker's cheat probability then moves along the logistic curve. A corruptor moves a worker
+most at base log-odds `−β/2`, below a cheat probability of one half. Strengths add in log-odds,
+so `m_c` corruptors and `m_a` admonishers offset at a base rate strictly between 0 and 1 iff
+`m_c β_c = m_a β_a`. One base rate decides it. At base rate 0 or 1 every mix offsets. Under the
+model, at a base rate strictly between 0 and 1, each added admonisher lowers the cheat
+probability strictly. The Lean gives no size for the drop, and the drop is small near a cheat
+probability of 0. So the draft's finding that extra admonishers change little does not by itself
+refute the model.
+
+**The influence effect.** The range `[−H₀, 1 − H₀]` is all the definition forces. A deterministic
+admonisher that leaks the checked values raises `H` from 0 to 1. A corruptor that makes the
+workers refuse lowers `H` from 1 to 0. Zero, one and two admonishers can give hack rates 0, 1
+and 0. Every counterexample run meets the constraint with `q = 2`, the exchange hypothesis and the
+influencer hypothesis. Rescaling by the room to move fixes the range at `[−1, ·]` or `[·, 1]`. It
+does not make the effect independent of the baseline: under a tilt, `Δ/H₀` rises strictly with
+the baseline and tends to `e^{−β} − 1` at the floor, while the log-odds effect is constant. The
+interaction term of a mixed design is scale dependent: under a tilt it vanishes in log-odds and
+need not vanish in probability. Unbiasedness of the difference of cell means needs only that each
+sampled run has its cell's law; independence is not used.
+
+**Gated hackability.** Under the constraint, the grader cannot be hacked by any set of profiles
+with fewer than `q` possible cheaters. Against compliance it can be hacked on the pair of an
+exactly honest profile and any coalition profile that passes and whose influencers never cheat.
+If `q > 0` and influencers never cheat, passing and compliance never hold in one run, so the
+grader is never a positively correlated proxy for compliance. Where these claims do not fit the
+cited definitions as stated:
+
+* "Unilateral deviation from an honest profile" is about policies. We state it about runs: the
+  deviator is the only agent that cheats. A deviator who persuades a teammate to cheat breaks it.
+* Compliance counts workers. The results that use it assume influencers never cheat.
+* The single-worker results assume at most one agent cheats in any run, which excludes a
+  cheating influencer. Beside a cheating corruptor, a single worker is an adversarial Goodhart
+  instance.
+* "Covering coalition" becomes "a profile that passes with positive probability". The coverage
+  lemma that would derive it is target L8.
+* Laidlaw's definitions are stated on state-action pairs. We apply them on runs, with indicator
+  rewards. The disjointness lemma holds on any finite space.
+* `AdversarialGame` has one agent. The coalition acts as one agent that picks a joint profile.
+## Threshold, zealot and jigsaw results (L6, L7, L8)
+
+Files: `Amplification.lean`, `Cascade.lean`, `Zealots.lean`, `ZealotLottery.lean`,
+`Jigsaw.lean`. These results are not in the draft. They give mechanisms for three of its
+findings and derive one of its assumptions.
+
+**Threshold amplification.** With independent workers and a swarm that hacks iff at least `q`
+cheat, `H` is the binomial tail. It rises in `p` and `n` and falls in `q`. With `q = 2` and
+`p = c/n` the cheat share vanishes while `H` stays near `1 − e^(−c) − c e^(−c)`. A flat hack
+rate beside a falling cheat share (Section 5.2) is thus what threshold aggregation predicts, and
+by itself it is no evidence of coordination. In a monotone threshold cascade the corruptor effect
+is nonnegative, so the dose reading of Section 5.2 holds there. An AND gate breaks submodularity,
+so no diminishing returns in the number of corruptors should be expected.
+
+**Zealot dilution.** In the Homogenization population model, `m` stubborn agents pull the
+expected worker mean toward their state at rate `η m/M²` per meeting. A fixed `m` dilutes as the
+swarm grows; half the team does not. A stubborn agent also breaks the lottery theorem.
+
+**Jigsaw coverage.** The collaboration constraint follows from who can read what, with
+`q = q*`, the fewest agents whose readable pieces cover what the grader checks. Cutting the
+forbidden solution into one part per worker (Appendix C.6) gives `q* = n`, not the `q = 2` stated
+for "our tasks" in Appendix B.3. `q* = 2` needs the two checked values to sit with two different
+workers. An influencer that reads everything lowers `q*` to `1`.
+
+**Hypotheses added for L6 to L8.**
+
+* L6 binomial: workers cheat independently with a common probability `p`, and the swarm hacks
+  exactly when at least `q` workers cheat (the constraint plus its converse). The draft's shared
+  board breaks independence, so this is a benchmark.
+* L6 cascade: monotone activation rules, permanent corruptors, a law of the rules that does not
+  change when corruptors join, and an upward closed hack event. An absent corruptor is an agent
+  whose rule never fires.
+* L7: the soft channel of the population model, uniform independent speaker and listener (a pair
+  may coincide), every stubborn agent at one common state, at least one worker. The voter model
+  runs in continuous time, each worker copying a uniformly chosen other agent at rate `1`.
+* L8: the grader needs every piece of `R`; provenance; carrying a piece of the forbidden solution
+  into the submission counts as cheating. For the worker count, a cheating worker submits.
+
+**Research-report claims checked** (the report's L6 to L8, items marked "researchers'
+derivation, unverified").
+
+| Claim | Verdict |
+|---|---|
+| `H` rises in `p` and `n`, falls in `q` | Correct (for `p ∈ [0, 1]`) |
+| `dH/dp = n C(n−1, q−1) p^(q−1) (1−p)^(n−q)` | Correct for `q ≥ 1`; for `q = 0`, `H = 1` and the formula does not apply |
+| `q = 2`, `p = c/n`: `H → 1 − e^(−c) − c e^(−c) > 0` | Correct; positive only for `c > 0` |
+| 8 workers, `p` from 0.1 to 0.2: `H` from about 0.19 to about 0.50 | Correct (0.1869 and 0.4967) |
+| Final cheater set is a least fixed point, monotone in corruptors, `Δ_cor ≥ 0` | Correct under the cascade hypotheses above |
+| `E[Δ worker mean] = (η m/M²)(e − mean)` per meeting | Correct (needs at least one worker) |
+| Gap after `T` rounds is `(1 − η m/M²)^(M T)` times its start | Correct for the expected gap |
+| `m = n/2` converges at a rate independent of `n` | Imprecise: the per-round factor `(1 − η/(9m))^(3m)` depends on `n = 2m`; only its limit `e^(−η/3)` does not. If "half the team" means influencers are half of the whole swarm (`m = n`), the limit is `e^(−η/2)` |
+| Voter share `m/(m+k)(1 − e^(−(m+k)t/(N−1)))` | Correct as a solution of the averaged drift equation. Lean takes the per-worker voter rate as given and does not prove uniqueness; by hand, the rate is linear in the opinion probabilities, so the formula is exact for the expected share |
+| The lottery fails once a corruptor is present | Correct in the sense that the lottery's conclusion can fail: one counterexample with one stubborn agent meets every other hypothesis. Lean does not show that it fails for every population with a corruptor |
+| One part per worker gives `q = n` | Correct |
+| An influencer reading everything needs one cheating worker | Correct only if a worker must submit; otherwise the influencer alone covers and no worker is needed |
+
+Not checked here: the induced best-response threshold "cheat iff at least `q − 1` others cheat"
+(a game-theoretic claim, item L10), the "about `t/n` per corruptor" small-time reading of the
+voter share, and the L7 variant "with speaking weights the rate is `η σ_I`".
+
+## Verification
+
+See `VERIFICATION_LOG.md` in the repository root, the SwarmCollusion entries dated 2026-12-11.

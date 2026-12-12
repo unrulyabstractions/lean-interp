@@ -27,3 +27,4 @@ import LeanInterp.BehaviorDynamics
 import LeanInterp.NonLinearRepresentation
 import LeanInterp.Identifiability
 import LeanInterp.SpectralIdentifiability
+import LeanInterp.SwarmCollusion

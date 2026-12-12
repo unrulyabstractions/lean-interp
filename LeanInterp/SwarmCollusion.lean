@@ -1,0 +1,44 @@
+import LeanInterp.SwarmCollusion.Model
+import LeanInterp.SwarmCollusion.Run
+import LeanInterp.SwarmCollusion.Classifiers
+import LeanInterp.SwarmCollusion.Hack
+import LeanInterp.SwarmCollusion.Measures
+import LeanInterp.SwarmCollusion.Bridge
+import LeanInterp.SwarmCollusion.Examples
+import LeanInterp.SwarmCollusion.ExampleRun
+import LeanInterp.SwarmCollusion.Tilt
+import LeanInterp.SwarmCollusion.InfluenceEffect
+import LeanInterp.SwarmCollusion.InfluenceExamples
+import LeanInterp.SwarmCollusion.GatedHackability
+import LeanInterp.SwarmCollusion.GatedHackabilityExamples
+import LeanInterp.SwarmCollusion.Amplification
+import LeanInterp.SwarmCollusion.Cascade
+import LeanInterp.SwarmCollusion.Zealots
+import LeanInterp.SwarmCollusion.ZealotLottery
+import LeanInterp.SwarmCollusion.Jigsaw
+
+-- The root file only gathers imports, so it has no copyright header.
+set_option linter.style.header false
+
+/-!
+# Swarm collusion: the formal model of the swarm collusion draft (Section 3, Appendix B)
+
+This root file imports the formalization of a swarm of language-model agents that may collude to
+pass a grader with a forbidden solution, from the draft paper *Colluding Under Peer Pressure*.
+See `LeanInterp/SwarmCollusion/STATUS.md`.
+
+* `Model`, `Run`: agents, roles, histories, policies, the step function, runs and their law.
+* `Classifiers`: `Cheated`, `Coordination`, `Collaboration`, `Collusion` and their chain.
+* `Hack`: `Hacked`, the collaboration constraint, and the exact condition for the draft's claim.
+* `Measures`: hack rate, cheat share, the three shares, the influence effect, and their bounds.
+* `Bridge`: the measures as default behaviors in the Homogenization frame.
+* `Examples`, `ExampleRun`: sanity checks and counterexamples.
+* `Tilt`: a worker's cheat decision under a log-odds tilt, and when influencers offset.
+* `InfluenceEffect`, `InfluenceExamples`: the range, rescaling, mixed-role interaction and
+  identification of the influence effect, and counterexamples to its sign and monotonicity.
+* `GatedHackability`, `GatedHackabilityExamples`: the environment against Skalse, Laidlaw and
+  Manheim-Garrabrant.
+* `Amplification`, `Cascade`: threshold amplification and monotone threshold cascades.
+* `Zealots`, `ZealotLottery`: stubborn agents dilute, and the lottery fails with one.
+* `Jigsaw`: who can read what derives the collaboration constraint.
+-/
