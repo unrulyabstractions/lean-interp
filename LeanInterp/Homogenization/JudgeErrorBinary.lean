@@ -28,7 +28,8 @@ following.
 * **An uninformative judge** (`e₀ + e₁ = 1`) gives the same verdict law for every model
   (`judgedLaw_uninformative`). A homogenized and a maximally diverse model then look the same
   (`uninformative_not_identifiable`).
-* **A bound.** `|p̃ − p| ≤ max(e₀, e₁)` and `|E[∂̃] − E[∂]| ≤ 2 max(e₀, e₁) ≤ 2 (e₀ + e₁)`
+* **A bound.** `|p̃ − p| ≤ max(e₀, e₁)`, and on a binary axis
+  `|E[∂̃] − E[∂]| ≤ 2 max(e₀, e₁) ≤ 2 (e₀ + e₁)`
   (`abs_judgedExpectedDeviance_sub_le`). A homogenized model (`p = 0`) shows
   `E[∂̃] = 2 e₀ (1 − e₀)` (`judgedExpectedDeviance_homogenized`). When `e₀ ≥ e₁` and `e₀` is
   small this is close to the bound `2 e₀`.

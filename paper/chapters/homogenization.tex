@@ -578,15 +578,15 @@ They give $\E[\tilde\dev]=\tfrac1{10}$ and $\E[\tilde\dev]=\tfrac1{20}$.
 \leanfile{Homogenization/JudgeError.lean}
 
 The paper scores responses with LLM judges (Appendix~E).
-Each judge answers each axis question with a verdict $0$ or $1$, and the score of a response is the share of judges that said yes.
+On most axes each judge answers with a verdict $0$ or $1$, and the score of a response is the share of judges that said yes.
 A judge errs, and its errors can depend on the response.
 We characterize what such errors do to the default, to the deviance and to the comparison of models.
 We therefore posit that a judge should be modelled as a channel from responses to scores, with a bias and a variance at each response.
 
 \begin{definition}[Judge, judged law, bias and variance]
-A \textbf{judge} on $n$ axes is a channel $K$ from responses to a finite set of outputs, with a score vector $v(s)\in\R^n$ for each output $s$.
+A \textbf{judge} on $n$ axes is a channel $K$ from responses to a finite set of outputs, with a score vector $w(s)\in\R^n$ for each output $s$.
 The \textbf{judged law} $\tilde P=P K$ is the law of the output when the response is drawn from $P$.
-At a response $y$ the \textbf{judge mean} is $m(y)=\E_{s\sim K(y)}[v(s)]$, the \textbf{judge bias} is $b(y)=m(y)-\Beh(y)$, and the \textbf{judge variance} $v_i(y)$ is the variance of $v_i(s)$ under $K(y)$.
+At a response $y$ the \textbf{judge mean} is $m(y)=\E_{s\sim K(y)}[w(s)]$, the \textbf{judge bias} is $b(y)=m(y)-\Beh(y)$, and the \textbf{judge variance} $v_i(y)$ is the variance of $w_i(s)$ under $K(y)$.
 The \textbf{judged default} $\tilde\mu$ and the \textbf{judged mean squared deviance} $\E[\tilde\dev^2]$ are the default and the mean squared deviance of the scores under $\tilde P$.
 \lean{Homogenization.Judge}
 \lean{Homogenization.judgedLaw}
@@ -708,7 +708,8 @@ Their verdict laws are equal, so no statistic of the verdicts separates them.
 \begin{theorem}[A bound in the error rates]
 We have $|\tilde p-p|\le\max(e_0,e_1)$.
 On a binary axis $|\E[\tilde\dev]-\E[\dev]|\le2\max(e_0,e_1)\le2(e_0+e_1)$.
-A model with $p=0$ shows $\E[\tilde\dev]=2e_0(1-e_0)$, so the bound is tight to first order.
+A model with $p=0$ shows $\E[\tilde\dev]=2e_0(1-e_0)$.
+When $e_0\ge e_1$ this is close to the bound for small $e_0$.
 \lean{Homogenization.abs_judgedDefault_sub_le}
 \lean{Homogenization.abs_judgedExpectedDeviance_sub_le}
 \lean{Homogenization.judgedExpectedDeviance_homogenized}
@@ -819,7 +820,8 @@ It depends on fourth moments of the judge scores over overlapping pairs of respo
 \begin{theorem}[Hoeffding's inequality through a judge]
 Let the judge scores lie in $[0,1]$ and let $k\ge1$.
 The judged estimate from $N$ independent responses misses $\mu_i+\E[b_i]$ by at least $\varepsilon$ with probability at most $2e^{-2N\varepsilon^2}$.
-Outside an event of that probability, the estimate lies within $|\E[b_i]|+\varepsilon$ of $\mu_i$ and farther than $|\E[b_i]|-\varepsilon$ from it.
+The estimate misses $\mu_i$ by at least $|\E[b_i]|+\varepsilon$ with probability at most $2e^{-2N\varepsilon^2}$.
+It comes within $|\E[b_i]|-\varepsilon$ of $\mu_i$ with probability at most $2e^{-2N\varepsilon^2}$.
 \lean{Homogenization.averagedJudgment_mem}
 \lean{Homogenization.judgedEstimate_deviation_le}
 \lean{Homogenization.judgedEstimate_floor}
@@ -862,7 +864,7 @@ A judge that says $\tfrac12$ to the first and $0$ or $1$ with equal probability 
 
 \subsection{What should an evaluation do?}
 
-A constant bias leaves the deviance unchanged.
+A constant bias cancels in the deviance.
 Two or more judgments per response remove the judge variance in expectation.
 A response-dependent bias survives every number of samples and judgments.
 It can hide homogenization, invent it, or reverse a ranking.

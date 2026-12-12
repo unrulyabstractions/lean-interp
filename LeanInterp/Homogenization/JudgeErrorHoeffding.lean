@@ -13,10 +13,10 @@ the averaged judgment of a response lies in `[0, 1]`, so Hoeffding's inequality 
 `Bridges/ExternalSLT.lean` applies unchanged.
 
 So the judge bias is an error floor in probability (`judgedEstimate_floor`). For every
-`ε ≥ 0`, except on an event of probability at most `2 exp(−2 N ε²)`:
+`ε ≥ 0`, each of these two events has probability at most `2 exp(−2 N ε²)`:
 
-* the estimate lies within `|E[b]| + ε` of the true default, and
-* it lies more than `|E[b]| − ε` away from it.
+* the estimate misses the true default by at least `|E[b]| + ε`;
+* the estimate comes within `|E[b]| − ε` of the true default.
 
 More responses shrink `ε`. They do not shrink `|E[b]|`.
 

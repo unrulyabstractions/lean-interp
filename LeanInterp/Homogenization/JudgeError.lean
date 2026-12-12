@@ -3,8 +3,8 @@ import LeanInterp.Homogenization.MeasurementNoiseMean
 /-!
 # A judge as a channel: bias, noise and the measured deviance (Section 4.2.2, Appendix E)
 
-The paper scores every response with LLM judges (Appendix E). Each judge answers each axis
-question with a verdict, and the score of a response is the share of judges that said yes. So a
+The paper scores every response with LLM judges (Appendix E). On most axes each judge answers
+with a verdict `0` or `1`, and the score of a response is the share of judges that said yes. So a
 judge is a random map from responses to scores. We model it as a **channel** (a Markov kernel):
 each response `y` gives a finite distribution `kernel y` over judge outputs `s`, and each output
 carries a score vector `value s`.
