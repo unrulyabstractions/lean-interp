@@ -10,8 +10,9 @@ reference model `π_ref`. KL-regularized RLHF scores a law `π` of whole respons
 penalty. Write `Z = ∑_y π_ref(y) exp(r(y) / β)` for the partition function. The Gibbs
 variational principle (`RLForLLM.Gibbs`) says the unique maximizer is the **Gibbs law**
 `π*(y) ∝ π_ref(y) exp(r(y) / β)`, with best value `β log Z`. That statement treats a response as
-one outcome. A language model writes a response one token at a time. Two questions follow. Does the sequence-level KL penalty split over tokens?
-Can a model that writes token by token reach the Gibbs law at all?
+one outcome. A language model writes a response one token at a time. Two questions follow. Does
+the sequence-level KL penalty split over tokens? Can a model that writes token by token reach the
+Gibbs law at all?
 
 Both answers come from the chain rule (`KLChain`). Responses of `T` tokens over a finite alphabet
 are laws built from **next-token kernels** `π_t(· | x)`.
