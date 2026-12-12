@@ -43,6 +43,7 @@ import LeanInterp.Bridges.HomogenizationRLHFEntropy
 import LeanInterp.Bridges.HomogenizationHallucination
 import LeanInterp.Bridges.ConsistencyHomogenization
 import LeanInterp.Bridges.ConsistencyHomogenizationExamples
+import LeanInterp.Bridges.BreadthPrice
 import LeanInterp.Bridges.HomogenizationDynamics
 import LeanInterp.Bridges.HomogenizationPopulationsXeno
 import LeanInterp.Bridges.HomogenizationOvershoot
@@ -216,6 +217,9 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   the membership-axis deviance of a run to `0` (Appendix B.3.3 in the limit); breadth as a coverage
   axis; Theorem 1.4's collapse holds for every generator; breadth and content deviance are
   independent.
+* `BreadthPriceGreedy`, `BreadthPriceCap`, `BreadthPrice`: no generator has breadth above `1/2`;
+  the candidate collection and every collection identifiable in the limit are no breadth-price
+  witness; the countable cases left open given Kleinberg and Wei.
 * `HomogenizationDynamics`: the toy tree of Homogenization Fig. B.14 as a prefix filtration; the
   deviance and entropy budgets of Table B.7 and its currents.
 * `HomogenizationPopulationsXeno`: xeno-reproduction on two names (Eq. B.43), fluctuation and

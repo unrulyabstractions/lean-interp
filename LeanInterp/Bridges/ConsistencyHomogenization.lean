@@ -47,7 +47,7 @@ run stands for `t + 1` steps.
   collection where some generator has positive breadth (at any hallucination rate) and some
   generator has finite error, but no generator has both. The order `rank` may be any map into
   `ℕ`, as in Definition 2.3. Theorem 1.4's collection is not a witness
-  (`not_isBreadthPriceWitness_supersetsOfPowers`).
+  (`not_isBreadthPriceWitness_supersetsOfPowers`). `BreadthPrice.lean` narrows the question.
 
 `ConsistencyHomogenizationExamples.lean` shows that breadth and the expected deviance on a
 chosen content axis do not determine each other.
@@ -434,10 +434,11 @@ naturals witnesses a breadth price at a positive level.
 
 Status: **stated, open.** Theorem 1.4's collection is not a witness
 (`not_isBreadthPriceWitness_supersetsOfPowers`): there no generator has breadth at all. A witness
-needs a collection where hallucinations buy breadth. A natural candidate is `ℕ` together with
-every set of powers of two plus finitely many other numbers. We do not know that it works for
-upper density: a consistent generator may name a burst of non-powers after each new non-power it
-sees, and on the target `ℕ` such bursts recur forever. -/
+needs a collection where hallucinations buy breadth. The natural candidate, `ℕ` together with
+every set `A ∪ F` for `A` the powers of two and `F` finite, is not a witness either
+(`BreadthPrice.candidate_not_witness` in `BreadthPrice.lean`). That file also shows that for the
+order `rank = id` every witness has level at most `1/2`, is not identifiable in the limit, and,
+given Kleinberg and Wei's Theorem 2.5, has level exactly `1/2` if it is countable. -/
 def ConsistencyCostsBreadth : Prop :=
   ∃ (C : Set (Set ℕ)) (rank : ℕ → ℕ) (α : ℝ), 0 < α ∧ IsBreadthPriceWitness C rank α
 
@@ -445,8 +446,10 @@ def ConsistencyCostsBreadth : Prop :=
 `ConsistencyCostsBreadth` for lower density, the notion closest to the breadth of Kalavasis,
 Mehrotra and Velegkas, who ask the generator's support to cover the target eventually.
 
-Status: **stated, open.** The adversary must wait for a consistent generator to settle after each
-new string, and the counting must also control strings the generator names later. -/
+Status: **stated, open.** For the order `rank = id`, `BreadthPrice.lean` shows that every witness
+has level at most `1/2` and is not identifiable in the limit, and that the candidate of
+`ConsistencyCostsBreadth` fails. Given Kleinberg and Wei's Theorem 2.6, a countable witness needs
+a level above `1/8`. -/
 def ConsistencyCostsLowerBreadth : Prop :=
   ∃ (C : Set (Set ℕ)) (rank : ℕ → ℕ) (α : ℝ), 0 < α ∧ IsLowerBreadthPriceWitness C rank α
 

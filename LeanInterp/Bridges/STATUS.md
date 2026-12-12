@@ -906,3 +906,40 @@ generator ever names the string.
 | The tilt model has no ceiling below `1`, and a strong corruptor exceeds every Bayesian cheat probability when `μ₀(E) < θ` | `tilt_exceeds`, `tiltWorker_exceeds_bayesian_ceiling` | `PersuasionSwarmCollusion.lean` | proved for a base cheat probability in `(0, 1)` |
 | Sanity: a noisy test with full support meets the hypothesis of `ever_reaches_le`; the ceiling signal reaches `1/2` with probability `0.6` | `noisyTest`, `noisyTest_actProb_le`, `prosecutor_reaches_eq` | `PersuasionBehaviorDynamics.lean` | sanity check |
 | Sanity: `quarterCheater` against prior `0.3`, threshold `1/2` (ceiling `0.6`) | `quarterCheater_exceeds_ceiling`, `prosecutorPrior_ceiling` | `PersuasionSwarmCollusion.lean` | sanity check |
+
+## Does avoiding hallucination ever cost breadth? (breadth price)
+
+Files `BreadthPriceGreedy.lean`, `BreadthPriceCap.lean`, `BreadthPrice.lean`. Order `rank = id` on
+`ℕ` throughout. The open propositions `ConsistencyCostsBreadth` and `ConsistencyCostsLowerBreadth`
+(`ConsistencyHomogenization.lean`) stay open; the rows below narrow them.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Half-coverage count: if from index `t₀` on each example of a finite `Q ⊆ K` is answered by an uncovered string of `Q` while `Q` is not covered, then `\|Q\| ≤ 2 \|Q ∩ O\| + t₀ + 1` | `card_le_of_responds` | `BreadthPriceGreedy.lean` | proved |
+| Greedy generators (least uncovered string of a rule's set) answer inside every initial piece of that set | `greedy`, `greedy_outputAt`, `IsInitialPiece`, `greedy_responds` | same | proved |
+| A count `n ≤ 2 c + const` gives lower density at least `1/2` | `half_le_lowerDensity`, `densityCount_eq_card_filter` | same | proved |
+| No breadth above `1/2`: against any generator, every infinite `K ⊆ ℕ` has an enumeration (frontier steps plus catch-up steps at `m ∣ t + 1`) with upper density at most `m / (2m - 1)`, for every `m ≥ 2` | `capEnum`, `capEnum_isEnumeration`, `densityCount_capEnum_le`, `exists_enum_upperDensity_le`, `le_half_of_upperDensityAtLeast`, `le_half_of_lowerDensityAtLeast` | `BreadthPriceCap.lean` | proved (Kleinberg and Wei Sec. 2.3 sketch this bound without catch-up steps) |
+| Every breadth-price witness (upper or lower) has level at most `1/2` | `witness_le_half`, `lowerWitness_le_half` | `BreadthPrice.lean` | proved |
+| A collection with a consistent generator of lower density `1/2` is no witness at any level | `not_witness_of_half` | same | proved |
+| The candidate (`ℕ` and every `A ∪ F`, `F` finite, `A` the powers of two; in fact every `A ⊆ ℕ`) is no witness, upper or lower, at any level: the mirror generator has finite error and lower density `1/2` | `finitePerturbations`, `mirror`, `mirror_finiteError`, `mirror_lowerDensity`, `finitePerturbations_not_witness`, `candidate_not_witness` | same | proved |
+| A collection identifiable in the limit (from text, no computability) is no witness at any level | `IdentifiableInTheLimit`, `identifier_finiteError`, `identifier_lowerDensity`, `identifiable_not_witness` | same | proved |
+| Sanity: `{ℕ, evens}` is identifiable with two infinite nested members; the candidate contains `ℕ`, the powers of two and the powers of two with `3` | `sanity_identifiable_univ_evens`, `sanity_candidate` | same | sanity check |
+| Kleinberg and Wei, Theorem 2.5 (consistent upper density `c` for every `c < 1/2`, countable collections) and Theorem 2.6 (consistent lower density `1/8`) | `KleinbergWeiUpper`, `KleinbergWeiLower` | same | stated, cited (not proved here) |
+| Given those theorems, a countable upper witness has level exactly `1/2`, and a countable lower witness has level in `(1/8, 1/2]` | `countable_not_witness_of_kleinbergWei`, `countable_not_lowerWitness_of_kleinbergWei` | same | proved (conditional on the cited `Prop`s) |
+| The candidate is not identifiable in the limit when `A` is coinfinite (`ℕ` is the union of an increasing chain of members) | none | none | not formalized (remark only) |
+
+What remains open: a witness must have level at most `1/2` and must not be identifiable. For
+countable collections the question reduces to consistent generation: is upper density exactly
+`1/2` reachable by a consistent generator whenever some generator reaches it, and what is the best
+consistent lower-density constant in `[1/8, 1/2]`? Uncountable collections with finite error are
+untouched. Other orders `rank` are not treated.
+
+Literature (read marks: [T] theorem statements read in the paper, [A] abstract only):
+Kleinberg and Wei, *Density Measures for Language Generation*, arXiv 2504.14370 [T: Defs. of
+density, Thms. 2.5, 2.6, Sec. 2.3]; Kalavasis, Mehrotra and Velegkas, *Characterizations of
+Language Generation With Breadth*, arXiv 2412.18530 [A]; Charikar and Pabbaraju, *Exploring
+Facets of Language Generation in the Limit*, arXiv 2411.15364 [A]; Kalavasis, Mehrotra and
+Velegkas, *On the Limits of Language Generation: Trade-Offs Between Hallucination and Mode
+Collapse*, arXiv 2411.09642 [A, search summary only]; Kleinberg and Mullainathan, *Language
+Generation in the Limit* (the model, already formalized in `HallucinationRates`). In what we read, none
+of them poses or answers the breadth-price question as stated here.

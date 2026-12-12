@@ -407,10 +407,7 @@ The order on strings is any rank function into $\mathbb N$, as in Definition 2.3
 Is there a witness?
 The same question stands for lower density.
 The collection of \cref{thm:hr-1-4} is not a witness, because no generator has positive breadth there.
-A natural candidate is $\mathbb N$ together with every set of powers of two plus finitely many other numbers.
-For upper density it may fail.
-After each new non-power it sees, a consistent generator can name a burst of unseen non-powers, as long as the bursts stay finite on each target with finitely many non-powers.
-On the target $\mathbb N$ new non-powers arrive forever, so the bursts recur, and they may keep the upper density positive.
+The natural candidate, $\mathbb N$ together with every set of powers of two plus finitely many other numbers, is not a witness either (\cref{sec:hr-breadth-price}).
 \lean{Bridges.ConsistencyHomogenization.IsBreadthPriceWitness}
 \lean{Bridges.ConsistencyHomogenization.ConsistencyCostsBreadth}
 \lean{Bridges.ConsistencyHomogenization.ConsistencyCostsLowerBreadth}
@@ -428,6 +425,148 @@ It inherits the composition of $\mathbb N$.
 So its run's expected deviance on the axis ``is a power of two'' tends to zero.
 \lean{Bridges.ConsistencyHomogenization.collapse_without_homogenization}
 \lean{Bridges.ConsistencyHomogenization.homogenization_without_collapse}
+
+\section{When does consistency cost breadth?}\label{sec:hr-breadth-price}
+
+\leanfile{Bridges/BreadthPriceGreedy.lean}\par\noindent
+\leanfile{Bridges/BreadthPriceCap.lean}\par\noindent
+\leanfile{Bridges/BreadthPrice.lean}
+
+We test \cref{op:hr-breadth-price} against the natural candidate and against two classes of collections.
+The question is hard because a witness needs two generators.
+One buys breadth with wrong strings, and every consistent one must stay narrow.
+We use the order of the naturals throughout.
+We find a ceiling of $\tfrac12$ on all breadth and a consistent generator that reaches it on the candidate.
+
+\paragraph{Covered strings and greedy generators.}
+At step $t$ the \textbf{covered} strings are the examples shown before step $t$ and the outputs at steps $1,\dots,t-1$.
+A \textbf{rule} maps each history of examples to a set of strings.
+The \textbf{greedy generator} of a rule names the least string of the rule's set that is not covered.
+It recomputes its earlier outputs from the prefixes of the history, so it is a generator in the sense of Definition 2.1.
+\lean{Bridges.BreadthPrice.covered}
+\lean{Bridges.BreadthPrice.greedy}
+\lean{Bridges.BreadthPrice.greedy_outputAt}
+
+\begin{lemma}[Half-coverage count]\label{lem:hr-half-count}
+Let $Q$ be a finite set of strings of the target and let $O$ be the output set.
+Suppose that from index $t_0$ on, whenever the example $x_{t+1}$ lies in $Q$ and some string of $Q$ is uncovered, the output at step $t+1$ is an uncovered string of $Q$.
+Then $|Q|\le 2\,|Q\cap O|+t_0+1$.
+A greedy generator meets the hypothesis whenever $Q$ is an \textbf{initial piece} of its current set $S$: $Q\subseteq S$, and every string of $S$ below a string of $Q$ lies in $Q$.
+\lean{Bridges.BreadthPrice.card_le_of_responds}
+\lean{Bridges.BreadthPrice.IsInitialPiece}
+\lean{Bridges.BreadthPrice.greedy_responds}
+\end{lemma}
+\begin{proof}[Proof idea]
+Let $T$ be the first step at which $Q$ is covered.
+Each example of $Q$ shown before $T$, past index $t_0$, is answered by a new string of $Q\cap O$.
+The rest of $Q$ is covered by outputs, which also lie in $Q\cap O$.
+\end{proof}
+A count $n\le 2\,|O\cap\{\ell_1,\dots,\ell_n\}|+c$ with a constant $c$ gives lower density at least $\tfrac12$.
+\lean{Bridges.BreadthPrice.half_le_lowerDensity}
+
+\begin{theorem}[No breadth above one half]\label{thm:hr-half-cap}
+Let $\Gen$ be any generator and $K\subseteq\mathbb N$ any infinite target.
+For every $m\ge2$ some enumeration of $K$ gives $\updens(O,K)\le m/(2m-1)$.
+So if $\Gen$ generates a collection with an infinite member with upper or lower density $\alpha$, then $\alpha\le\tfrac12$.
+\lean{Bridges.BreadthPrice.capEnum_isEnumeration}
+\lean{Bridges.BreadthPrice.densityCount_capEnum_le}
+\lean{Bridges.BreadthPrice.exists_enum_upperDensity_le}
+\lean{Bridges.BreadthPrice.le_half_of_upperDensityAtLeast}
+\lean{Bridges.BreadthPrice.le_half_of_lowerDensityAtLeast}
+\end{theorem}
+\begin{proof}[Proof idea]
+At most steps the adversary shows the least string of $K$ that is neither shown nor named.
+Such a string is never named later.
+At the steps $t$ with $m\mid t+1$ it shows the least string of $K$ that the generator has named and the adversary has not shown.
+Every string of $K$ is then shown exactly once.
+Let $c$ count the generator's strings among $\ell_1,\dots,\ell_n$ and let $T$ be the step at which all $n$ are covered.
+Then $c\le T$.
+The frontier steps before $T$ take at least $T-T/m$ of the $n$ strings away from the generator.
+This gives $(2m-1)\,c\le mn$.
+\end{proof}
+Kleinberg and Wei call $\tfrac12$ a natural absolute upper bound and sketch this adversary without the catch-up steps.
+The catch-up steps make the enumeration list every string of $K$.
+
+\begin{corollary}[A witness has level at most one half]\label{cor:hr-witness-half}
+Every breadth-price witness has $\alpha\le\tfrac12$, for upper and for lower density.
+If one generator has finite error and lower density $\tfrac12$ on a collection, the collection is not a witness at any level.
+\lean{Bridges.BreadthPrice.witness_le_half}
+\lean{Bridges.BreadthPrice.lowerWitness_le_half}
+\lean{Bridges.BreadthPrice.not_witness_of_half}
+\end{corollary}
+A collection without infinite members has no witness, since every generator then has every breadth.
+
+\paragraph{The candidate.}
+For a set $A\subseteq\mathbb N$, let $\mathcal C_A$ consist of $\mathbb N$ and every set $A\cup F$ with $F$ finite.
+The candidate of \cref{op:hr-breadth-price} is $\mathcal C_A$ for the powers of two.
+The \textbf{mirror generator} answers each example with the least uncovered string of the example's own class, $A$ or its complement.
+\lean{Bridges.BreadthPrice.finitePerturbations}
+\lean{Bridges.BreadthPrice.mirrorRule}
+\lean{Bridges.BreadthPrice.mirror}
+
+\begin{theorem}[The candidate is not a witness]\label{thm:hr-candidate}
+For every $A\subseteq\mathbb N$, the mirror generator has finite error and lower density $\tfrac12$ on $\mathcal C_A$.
+So $\mathcal C_A$ is not a witness, for upper or lower density, at any level.
+\lean{Bridges.BreadthPrice.mirror_finiteError}
+\lean{Bridges.BreadthPrice.mirror_lowerDensity}
+\lean{Bridges.BreadthPrice.finitePerturbations_not_witness}
+\lean{Bridges.BreadthPrice.candidate_not_witness}
+\end{theorem}
+\begin{proof}[Proof idea]
+On the target $A\cup F$ the mirror errs only right after an example of $F$ outside $A$, which happens finitely often.
+Each class is an initial piece of itself, so \cref{lem:hr-half-count} applies to each class with $t_0=0$.
+On $\mathbb N$ this gives $n\le 2c+2$, and on $A\cup F$ it gives $n\le 2c+1+|F|$.
+\end{proof}
+The mirror needs none of the bursts of \cref{op:hr-breadth-price}.
+One answer per example suffices.
+The candidate contains $\mathbb N$, the powers of two, and the powers of two with $3$ added, so the theorem concerns real targets.
+\lean{Bridges.BreadthPrice.sanity_candidate}
+
+\paragraph{Identifiable collections.}
+A collection is \textbf{identifiable in the limit} if some guessing rule, on every enumeration of every target, guesses the target itself from some step on.
+\lean{Bridges.BreadthPrice.IdentifiableInTheLimit}
+
+\begin{theorem}[Identifiable collections are not witnesses]\label{thm:hr-identifiable}
+The greedy generator of an identifying rule has finite error and lower density $\tfrac12$.
+So no collection identifiable in the limit is a witness, at any level.
+\lean{Bridges.BreadthPrice.identifier}
+\lean{Bridges.BreadthPrice.identifier_finiteError}
+\lean{Bridges.BreadthPrice.identifier_lowerDensity}
+\lean{Bridges.BreadthPrice.identifiable_not_witness}
+\end{theorem}
+Once the guess settles at step $N$, the target's first $n$ strings are an initial piece of the guess, and \cref{lem:hr-half-count} gives $n\le 2c+N+1$.
+The collection $\{\mathbb N,\text{evens}\}$ is identifiable, with two infinite members, one strictly inside the other.
+\lean{Bridges.BreadthPrice.sanity_identifiable_univ_evens}
+Kalavasis, Mehrotra and Velegkas show that generation with exact breadth is possible exactly for the collections that meet Angluin's condition for identification.
+The candidate $\mathcal C_A$ is not identifiable when $A$ is coinfinite, since $\mathbb N$ is the union of an increasing chain of its members, so \cref{thm:hr-candidate} reaches past \cref{thm:hr-identifiable}.
+We do not formalize this non-identifiability.
+
+\paragraph{Countable collections.}
+Kleinberg and Wei give, for every countable collection of infinite languages, a generator with finite error and upper density at least $c$, for each $c<\tfrac12$ (their Theorem 2.5).
+They also give one with finite error and lower density at least $\tfrac18$ (their Theorem 2.6).
+We state both as named claims and do not prove them.
+\lean{Bridges.BreadthPrice.KleinbergWeiUpper}
+\lean{Bridges.BreadthPrice.KleinbergWeiLower}
+
+\begin{theorem}[Countable witnesses, given Kleinberg and Wei]\label{thm:hr-countable-witness}
+Assume the two claims.
+A countable upper-density witness has level exactly $\tfrac12$.
+A countable lower-density witness has a level in $(\tfrac18,\tfrac12]$.
+\lean{Bridges.BreadthPrice.countable_not_witness_of_kleinbergWei}
+\lean{Bridges.BreadthPrice.countable_not_lowerWitness_of_kleinbergWei}
+\end{theorem}
+
+We therefore contend that a witness, if one exists, is not identifiable and has level at most $\tfrac12$.
+
+\begin{openproblem}[What remains of the breadth price]\label{op:hr-breadth-price-rest}
+A witness must have level at most $\tfrac12$ and must not be identifiable in the limit.
+For countable collections the question reduces to consistent generation alone.
+For upper density, is level $\tfrac12$ itself reachable by a consistent generator on every countable collection, whenever some generator reaches it?
+For lower density, what is the best level a consistent generator reaches on every countable collection, between $\tfrac18$ and $\tfrac12$?
+For uncountable collections with finite error, only the level bound and \cref{thm:hr-identifiable} apply.
+\lean{Bridges.ConsistencyHomogenization.ConsistencyCostsBreadth}
+\lean{Bridges.ConsistencyHomogenization.ConsistencyCostsLowerBreadth}
+\end{openproblem}
 
 \section{Hypotheses and notes}\label{sec:hr-notes}
 
