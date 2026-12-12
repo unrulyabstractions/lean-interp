@@ -4,12 +4,13 @@ import LeanInterp.BooleanCircuits.ToyLeaky
 # Exact certificates for the leaky ReLU, for a whole range of slopes
 
 `ToyLeaky.lean` checks the leaky ReLU witnesses with intervals. Intervals lose precision as the
-slope `α` grows. Near `α = 1` the network is almost linear. For fixed weights the logits of a
-perfect mask then tend to `0`, and intervals cannot certify their signs. Here we compute exactly,
-with `α` as a variable. `ToyLeakyAll.lean` uses these certificates for every slope in `[0, 1)`.
+slope `α` grows. Near `α = 1` the network is almost linear. For any witness whose parameters
+converge, the logits of a perfect mask then tend to `0`, and intervals cannot certify their signs.
+Here we compute exactly, with `α` as a variable. `ToyLeakyAll.lean` uses these certificates for
+every slope in `[0, 1)`.
 
-Take a network with rational weights that do not depend on `α`. We let the biases of the second
-layer and of the output move with the slope: each is `b + b' α` for rationals `b, b'`
+Take a network with rational weights that do not depend on `α`. We allow the biases of the second
+layer and of the output to move with the slope: each is `b + b' α` for rationals `b, b'`
 (`SlopeNet`). A first-layer neuron has a rational pre-activation `z`. Its value is `z` if `z ≥ 0`
 and `α z` otherwise. Both are polynomials in `α`. A second-layer pre-activation is then affine in
 `α`. On a range `[lo, hi]` of slopes where it keeps one sign, its leaky ReLU is again a polynomial

@@ -355,9 +355,10 @@ theorem patternRealizable_leaky_examples :
 /-- **The slopes between `3/20` and `20/3`.** For every slope `α` with `3/20 < α < 20/3` and
 `α ≠ 1`, and for XOR or XNOR, pattern `k` is realizable exactly when its shape is not `(1, 1)`.
 The interval certificates of this file do not reach these slopes. Near slope `1` the network is
-almost linear, and slope `1` itself computes no XOR (`not_patternRealizable_leaky_one`). So a
-witness for slopes close to `1` cannot be a small change of the ReLU witnesses. `ToyLeakyAll.lean`
-proves this statement (`leakyMiddleSlopes`) with witnesses whose biases move with the slope. -/
+almost linear, and slope `1` itself computes no XOR (`not_patternRealizable_leaky_one`). If the
+parameters of a witness converge as the slope tends to `1`, its logits on a perfect mask tend to
+`0`, so interval margins run out. `ToyLeakyAll.lean` proves this statement (`leakyMiddleSlopes`)
+with exact certificates that keep the slope as a variable. -/
 def LeakyMiddleSlopes : Prop :=
   ∀ α : ℝ, 3 / 20 < α → α < 20 / 3 → α ≠ 1 → ∀ g : Gate, IsXorLike g → ∀ k : Fin 48,
     PatternRealizable (leakyRelu α) g k ↔ toyShape k ≠ (1, 1)

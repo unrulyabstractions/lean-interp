@@ -11,13 +11,18 @@ the classification of the leaky ReLU is complete for every nonnegative slope.
 
 The direction that rules out shape `(1, 1)` holds for every monotone activation. For the other
 direction we give one witness per shape that works for every slope in `[0, 1)` at once. Near
-slope `1` the network is almost linear. With fixed weights the logits of a perfect mask would
-have to tend to `0`, because an affine logit with the signs of XOR vanishes on all four inputs.
-We do not formalize this remark.
-So in some witnesses the biases move with the slope (`SlopeNet`). For instance the output bias of
-`leakyNet12` is `1/2 + α/2`. The weights stay fixed. Lean checks each witness exactly, with the
-slope as a variable, piece by piece over a few breakpoints (`SlopeNet.piecesCertB`,
-`ToyLeakyQuad.lean`). Slope inversion (`patternRealizable_leaky_inv_iff`) then covers `α > 1`.
+slope `1` the network is almost linear. Take any witness whose parameters converge as the slope
+tends to `1`. Its logits on a perfect mask then tend to `0`, because an affine logit with the
+signs of XOR vanishes on all four inputs. We do not formalize this remark. Our witnesses are no
+exception. Intervals cannot certify signs that shrink to `0`. So Lean checks each witness
+exactly, with the slope as a variable, piece by piece over a few breakpoints
+(`SlopeNet.piecesCertB`, `ToyLeakyQuad.lean`). The last piece stops short of slope `1`, so a
+logit may vanish there. Slope inversion (`patternRealizable_leaky_inv_iff`) then covers `α > 1`.
+
+In some witnesses the biases move with the slope (`SlopeNet`). For instance the output bias of
+`leakyNet12` is `1/2 + α/2`. The weights stay fixed. A moving bias `b + b' α` still converges, so
+it does not escape the remark above. It only gave the numerical search more room. Fixed biases
+can suffice: `leakyNet32` keeps every bias fixed.
 
 A numerical search found the weights. The search is not part of any proof.
 

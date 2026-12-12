@@ -874,9 +874,12 @@ So the interval certificates settle the slopes $0\le\alpha\le\tfrac3{20}$ and $\
 
 The intervals do not reach slopes near $1$.
 There the network is almost linear.
-For fixed weights the logits of a perfect mask must then tend to $0$, because an affine logit with the signs of XOR vanishes on all four inputs.
-So we let the biases of the second layer and of the output move with the slope, as $b+b'\alpha$ for rationals $b,b'$.
-The weights stay fixed.
+Take a witness whose parameters converge as the slope tends to $1$.
+Its logits on a perfect mask then tend to $0$, because an affine logit with the signs of XOR vanishes on all four inputs.
+Intervals cannot certify signs that shrink to $0$.
+So we compute exactly, with the slope as a variable.
+The weights are fixed rationals.
+We allow the biases of the second layer and of the output to move with the slope, as $b+b'\alpha$ for rationals $b,b'$.
 A first-layer value is then $z$ or $\alpha z$ for a rational pre-activation $z$.
 A second-layer pre-activation is affine in $\alpha$.
 On a range of slopes where it keeps one sign, its leaky ReLU is a polynomial in $\alpha$ of degree at most $2$.
@@ -895,10 +898,13 @@ So if $B_0>0$ and $B_1,B_2\ge0$, then $P>0$ on $[\ell,h)$.
 
 We give one such witness per allowed shape.
 Its weights are multiples of $\tfrac12$.
-We cut $[0,1)$ into at most four pieces, and on each piece every second-layer pre-activation keeps one sign.
+We cut $[0,1)$ into at most three pieces, and on each piece every second-layer pre-activation keeps one sign.
 On each piece the Bernstein coefficients certify the signs of the full mask and of all $48$ patterns, by exact computation in the Lean kernel.
+On the last piece $h=1$, and $B_2=P(1)$ may be $0$.
 So each witness works for every slope in $[0,1)$ at once.
 For instance the $(1,2)$ witness \leanname{leakyNet12} has output bias $\tfrac12+\tfrac12\alpha$.
+A moving bias still converges, so it does not avoid the limit above.
+The $(3,2)$ witness \leanname{leakyNet32} keeps every bias fixed.
 Rescaling covers the slopes above $1$.
 \lean{BooleanCircuits.SlopeNet.piecesCertB}
 \lean{BooleanCircuits.SlopeNet.strictUniquePattern_of_piecesCertB}
