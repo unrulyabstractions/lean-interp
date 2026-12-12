@@ -1843,7 +1843,42 @@ So if $R$ takes values in $[c,d]$, a protected axis moves by at most $\lambda(d-
 \lean{Bridges.abs_defaultBehavior_tilt_sub_le}
 \end{proposition}
 
-We therefore posit that the covariance of a protected behavior with the reward is the measure of its spillover.
+The covariance bound ignores how much the protected behavior depends on the targeted one.
+A reward of $\Beh_T$ multiplies all responses with the same targeted value by the same factor.
+So the tilt sees a protected observable $f$ only through its \textbf{conditional mean} $m_f(y)=\E_0[f\given \Beh_T=\Beh_T(y)]$.
+\lean{Bridges.fiberMass}
+\lean{Bridges.condMean}
+\lean{Bridges.sum_tilt_mul_eq_condMean}
+
+\begin{theorem}[Spillover through the conditional mean]\label{thm:hom-spill-cond}
+Let $P_0$ have full support, and let $m_f$ take values in an interval of length $d$.
+For every targeted reward and every strength,
+\[
+  \bigl|\E_\lambda[f]-\E_0[f]\bigr|\;\le\; d\cdot\mathrm{TV}(P_\lambda,P_0)\;\le\; d\sqrt{\KL{P_\lambda}{P_0}/2}.
+\]
+The length $d$ is $0$ for every function of $\Beh_U$ exactly when $\Beh_U$ and $\Beh_T$ are independent under $P_0$.
+\lean{Bridges.abs_sum_sub_le_of_mem_Icc}
+\lean{Bridges.abs_expectation_tilt_sub_le_condMean}
+\lean{Bridges.behaviorIndependent_iff_condMean_const}
+\end{theorem}
+\begin{proof}
+Inside each fiber $\{\Beh_T=c\}$ the tilt keeps the base weights, so $\E_\lambda[f]=\E_\lambda[m_f]$.
+A function with range $d$ moves by at most $d$ times the total variation, and Pinsker's inequality bounds the total variation.
+\end{proof}
+
+The spillover thus factors into two parts.
+The oscillation $d$ measures how much the protected behavior depends on the targeted one under the base model.
+The total variation measures how far the reward moves the model.
+
+\begin{proposition}[A budget for each axis variance]
+The variance of axis $i$ moves at rate $\operatorname{Cov}_\lambda\bigl((\Beh_i-\dflt{P_\lambda}_i)^2,R\bigr)$.
+For any two models, the variances of one axis differ by at most $3\,\mathrm{TV}(Q,P)$, and so by at most $3\sqrt{\KL{Q}{P}/2}$ when $P$ has full support.
+\lean{Bridges.hasDerivAt_axisVariance_tilt}
+\lean{Bridges.abs_axisVariance_sub_le_tv}
+\lean{Bridges.abs_axisVariance_sub_le_sqrt_kl}
+\end{proposition}
+
+We therefore posit that the dependence of a protected behavior on the targeted one, through its conditional mean, is the measure of its spillover.
 
 \subsection{When is homogenization modular?}
 
@@ -1895,6 +1930,36 @@ The targeted one is $\tfrac14$ at the base and tends to $0$.
 A fixed protected default needs only mean independence.
 This is strictly weaker, and it does not protect the diversity (\cref{cex:hom-anchor-mean}).
 \lean{Bridges.defaultBehavior_tilt_fixed_iff}
+
+\subsection{When can a reward homogenize one block and spare the other?}
+
+\leanfile{Bridges/HomogenizationModularFeasible.lean}
+
+Independence keeps the whole protected law fixed at every strength.
+We now ask a weaker question about the limit $\lambda\to\infty$.
+The difficulty is that the reward may read any part of the response.
+
+\begin{theorem}[Feasibility of modular homogenization]
+Let $P_0$ have full support and let both blocks have an axis.
+For a reward with attained maximum $M$, the targeted mean square deviance tends to $0$ and the protected one does not exactly when $\Beh_T$ is constant on $\{R=M\}$ and $\Beh_U$ is not.
+Some reward achieves this exactly when two responses share a targeted vector and differ on the protected one.
+A reward of the targeted behavior alone then suffices.
+\lean{Bridges.modular_limit_iff}
+\lean{Bridges.exists_modular_reward_iff}
+\lean{Bridges.exists_targeted_modular_reward}
+\end{theorem}
+
+So modular homogenization is possible exactly when the protected behavior is not a function of the targeted behavior on the support.
+The affine independence of Section~\ref{sec:hom-ideal} does not ensure this.
+
+\begin{counterexample}[Affinely independent axes that cannot be separated]
+Take three responses with scores $(0,0)$, $(\tfrac12,\tfrac14)$ and $(1,1)$ under the uniform base.
+The two axes are affinely independent.
+The protected score is the square of the targeted score.
+No reward homogenizes the targeted axis and keeps the protected axis diverse.
+\lean{Bridges.squareAxes_affinelyIndependent}
+\lean{Bridges.squareAxes_no_modular_reward}
+\end{counterexample}
 
 \subsection{When does homogenization emerge in untargeted behaviors?}
 
@@ -1991,6 +2056,38 @@ We read this as the empirical counterpart of the role channel.
 This link is literature, and we do not formalize it.
 We therefore conjecture that a shared role is the common cause behind emergent homogenization in trained models.
 
+\subsection{Can a gate confine homogenization to some prompts?}
+
+\leanfile{Bridges/HomogenizationGated.lean}
+
+A deployment can apply a reward only in some contexts.
+We tilt the law at prompt $x$ by its reward at strength $\lambda$ when $x$ lies in a \textbf{gate} $S$, and we leave the other prompts alone.
+The difficulty is that a pooled evaluation mixes gated and ungated prompts (Section~\ref{sec:hom-rlhf-simpson}).
+\lean{Bridges.gatedModel}
+\lean{Bridges.gateStrength}
+
+\begin{theorem}[Gated homogenization]
+An ungated prompt keeps its law at every strength.
+The within-prompt spread splits into a gated part and a fixed ungated part.
+Suppose every law has full support, every reward attains its maximum, and at every gated prompt the reward maximizers share one behavior vector.
+Then as $\lambda\to\infty$ the within-prompt spread tends to the ungated part alone.
+\lean{Bridges.gatedModel_of_not_mem}
+\lean{Bridges.withinPromptSpread_gated}
+\lean{Bridges.tendsto_withinPromptSpread_gated}
+\lean{Bridges.gated_within_limit}
+\end{theorem}
+
+\begin{counterexample}[The between-prompt spread can rise or fall]
+Take two equally weighted prompts, one binary axis, and the reward ``show the behavior'' at strength $\ln3$ on the first prompt only.
+With base shares $(\tfrac12,\tfrac12)$ the between-prompt spread rises from $0$ to $\tfrac1{64}$.
+With base shares $(\tfrac14,\tfrac12)$ it falls from $\tfrac1{64}$ to $0$.
+\lean{Bridges.betweenPromptSpread_two}
+\lean{Bridges.gated_between_rises}
+\lean{Bridges.gated_between_falls}
+\end{counterexample}
+
+We therefore contend that an evaluation of gated homogenization should report the within-prompt spread on the gated and the ungated prompts separately.
+
 \subsection{Can an anchor protect the diversity?}
 
 \leanfile{Bridges/HomogenizationModularAnchored.lean}
@@ -2029,7 +2126,7 @@ Every anchored maximizer is then the base, and the targeted behavior cannot move
 \lean{Bridges.anchor_moments_freeze}
 
 Whether a targeted reward spares the other behaviors depends on the base model alone.
-We therefore posit that modular homogenization is possible exactly to the extent that the base model already separates the targeted behavior from the protected one.
+We therefore posit that modular homogenization needs a base model in which the protected behavior is not a function of the targeted behavior, and that it holds at every strength only under independence.
 
 \section{Ideal properties of a behavior characterization}\label{sec:hom-ideal}
 

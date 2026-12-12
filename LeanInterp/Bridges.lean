@@ -66,6 +66,9 @@ import LeanInterp.Bridges.HomogenizationEmergent
 import LeanInterp.Bridges.HomogenizationModularExamples
 import LeanInterp.Bridges.HomogenizationModularRoles
 import LeanInterp.Bridges.HomogenizationModularAnchored
+import LeanInterp.Bridges.HomogenizationSpilloverConditional
+import LeanInterp.Bridges.HomogenizationModularFeasible
+import LeanInterp.Bridges.HomogenizationGated
 import LeanInterp.Bridges.EnrichedLanguageMagnitude
 import LeanInterp.Bridges.EnrichedLanguageWanderings
 import LeanInterp.Bridges.EnrichedLanguageTransformer

@@ -576,9 +576,10 @@ Maximize `E_Q[r_χ] − (1/β) KL(Q ‖ P₀)` over the models `Q` that keep the
 
 The axes of a characterization split into targeted axes `B_T` and protected axes `B_U`
 (`selectAxes`). The reward reads the targeted behavior only, `R = g ∘ B_T`, and `P_β ∝ P₀ e^{β R}`.
-Files `HomogenizationSpillover.lean`, `HomogenizationModular.lean`, `HomogenizationEmergent.lean`,
+Files `HomogenizationSpillover.lean`, `HomogenizationSpilloverConditional.lean`,
+`HomogenizationModular.lean`, `HomogenizationModularFeasible.lean`, `HomogenizationEmergent.lean`,
 `HomogenizationModularExamples.lean`, `HomogenizationModularRoles.lean`,
-`HomogenizationModularAnchored.lean`.
+`HomogenizationModularAnchored.lean`, `HomogenizationGated.lean`.
 
 | Bridge | Lean name | File | Status |
 |---|---|---|---|
@@ -598,6 +599,13 @@ Files `HomogenizationSpillover.lean`, `HomogenizationModular.lean`, `Homogenizat
 | **Anchoring the protected default does not protect diversity.** Targeted `0,1,1`, protected `1/2,0,1`, uniform base, reward `1 − B_T`: for `β > 0` the tilt is the anchored maximizer under `E[B_U] = 1/2`, keeps the protected default, has protected `E[∂²] = 1/(2(e^β + 2)) < 1/6`, and tends to `0`. The protected axis is mean independent of the targeted one but not independent | `anchoring_mean_not_diversity`, `anchorProtected_meanIndependent`, `anchor_default_fixed`, `anchorAxes_not_independent` | `HomogenizationModularAnchored.lean` | counterexample |
 | **Two moments suffice.** Equal default and equal `E[‖B_U‖²]` give equal `E[∂_U²]`; anchoring the moment features `(B_U, ‖B_U‖²)` gives, for every full-support base, reward and `β > 0`, an anchored maximizer that keeps the protected default and `E[∂_U²]` | `meanSqDeviance_eq_of_moments`, `momentFeature`, `moments_of_isAnchored`, `exists_anchoredMaximizer_preserving_meanSq` | `HomogenizationModularAnchored.lean` | proved |
 | The price: in the three-response model the moment anchor freezes every anchored maximizer at the base, so the targeted behavior cannot move | `anchor_moment_linearIndependent`, `anchor_moments_freeze` | `HomogenizationModularAnchored.lean` | proved |
+| **Spillover through the base conditional mean.** A reward `g ∘ T` keeps relative weights inside each fiber `{T = c}`, so `E_β[f] = E_β[m_f]` with `m_f = E₀[f \| T]`. If `m_f ∈ [a, a + d]` (full-support base), `\|E_β[f] − E₀[f]\| ≤ d · TV(P_β, P₀) ≤ d √(KL(P_β ‖ P₀)/2)` | `fiberMass`, `condMean`, `sum_mul_comp_mul_condMean`, `sum_tilt_mul_eq_condMean`, `abs_sum_sub_le_of_mem_Icc`, `abs_expectation_tilt_sub_le_condMean` | `HomogenizationSpilloverConditional.lean` | proved |
+| Zero oscillation is independence: under a full-support base, `U ⊥ T` iff the conditional mean of every `φ ∘ U` given `T` is constant | `condMean_eq_of_meanIndependent`, `meanIndependent_of_condMean_eq`, `behaviorIndependent_iff_condMean_const` | `HomogenizationSpilloverConditional.lean` | proved |
+| **Feasibility of modular homogenization in the limit.** Full support, `n_T, n_U > 0`: for a reward with attained maximum `M`, targeted `E_β[∂_T²] → 0` and protected `E_β[∂_U²] ↛ 0` iff `B_T` is constant and `B_U` is not on `{r = M}`; some reward achieves this iff two responses share a targeted vector and differ on the protected one (`B_U` is not a function of `B_T`), and then a reward of `B_T` alone suffices | `modular_limit_iff`, `exists_modular_reward_iff`, `exists_targeted_modular_reward` | `HomogenizationModularFeasible.lean` | proved |
+| **Affine independence is not enough.** Scores `(0,0)`, `(1/2,1/4)`, `(1,1)`: the axes are affinely independent (`AffinelyIndependentAxes`), the protected axis is the square of the targeted one, and under the uniform base no reward homogenizes the targeted axis while keeping the protected one diverse | `squareAxes_affinelyIndependent`, `squareAxes_no_modular_reward` | `HomogenizationModularFeasible.lean` | counterexample |
+| **Per-axis variance response and budget.** `d/dβ Var_β(B_i) = Cov_β((B_i − μ_i(P_β))², r)`; for any two models `\|Var_Q(B_i) − Var_P(B_i)\| ≤ 3 TV(Q, P)`, and `≤ 3 √(KL(Q ‖ P)/2)` for a full-support `P` | `meanSqDeviance_selectAxes_single`, `hasDerivAt_axisVariance_tilt`, `axisVariance_eq_sub`, `abs_axisVariance_sub_le_tv`, `abs_axisVariance_sub_le_sqrt_kl` | `HomogenizationModularFeasible.lean` | proved |
+| **Context-gated homogenization.** Tilt prompt `x` at strength `s` only on a gate `S`: ungated prompts keep their law; the within-prompt spread splits into a gated part and a fixed ungated part, and tends to the ungated part when at every gated prompt the maximizers share one behavior vector | `gatedModel`, `gateStrength`, `gatedModel_of_not_mem`, `gatedModel_of_mem`, `withinPromptSpread_gated`, `tendsto_withinPromptSpread_gated` | `HomogenizationGated.lean` | proved; sanity instance `gated_within_limit` (two fair coins, within spread `1/4 → 1/8`) |
+| **The between-prompt spread can go either way under gating.** Two prompts, one binary axis, reward "show the behavior" at `log 3` on prompt `false` only: base shares `(1/2, 1/2)` give between `0 → 1/64`; base shares `(1/4, 1/2)` give `1/64 → 0` | `betweenPromptSpread_two`, `coin_tilt_log_three_default`, `gated_between_rises`, `gated_between_falls` | `HomogenizationGated.lean` | counterexample (both directions) |
 
 ## Smithe (Bayesian lenses) and other papers
 
