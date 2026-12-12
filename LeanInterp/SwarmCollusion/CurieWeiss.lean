@@ -2,43 +2,55 @@ import LeanInterp.SwarmCollusion.Amplification
 import LeanInterp.SwarmCollusion.Tilt
 
 /-!
-# Weak peer coupling: binomial bounds on the Curie–Weiss hack rate (swarm collusion, Sec. 5.2)
+# Peer coupling: binomial bounds on the Curie–Weiss hack rate (swarm collusion draft, Sec. 5.2)
 
-The binomial benchmark of `Amplification.lean` assumes that workers cheat independently. Workers
-on one board are weakly dependent. We add the simplest exchangeable model of that dependence and
-bound its hack rate by two binomial tails. The draft states no such model; this file adds it.
+A worker **cheats** when it uses the forbidden shortcut of a task. A swarm of `n` workers
+**hacks** when at least `q` of them cheat; its **hack rate** is the probability of that event.
+The **binomial benchmark** of `Amplification.lean` assumes that workers cheat independently with
+probability `p`, so the hack rate is `Pr[Bin(n, p) ≥ q]` (`thresholdHackRate`). Workers that read
+one shared message board are weakly dependent. We add the simplest **exchangeable** model of that
+dependence, one whose law depends only on how many workers cheat and not on which ones. We bound
+its hack rate by two binomial tails. The draft states no such model; this file adds it.
 
-**The model.** `K` is the number of the `n` workers who cheat. Under the **Curie–Weiss law**
+**The model.** `K` is the number of the `n ≥ 2` workers who cheat. Under the **Curie–Weiss
+law**, the standard physics model of all-to-all pair coupling,
 
   `P(K = k) ∝ C(n, k) · exp(θ k + J k (k − 1) / (2 (n − 1)))`.
 
-Here `θ` is each worker's own log-odds and `J ≥ 0` is the **peer coupling**: each pair of
-cheaters adds `J / (n − 1)` to the log-weight. Given the others, one worker cheats with log-odds
-`θ + J · (share of the other workers who cheat)`, so `J` is the coupling of the mean-field model
-of `MeanField.lean`. At `J = 0` the law is `Bin(n, σ(θ))` (`curieWeissTail_zero_coupling`).
+Here `∝` means "proportional to", `C(n, k)` is the binomial coefficient, `θ` is each worker's own
+log-odds and `J ≥ 0` is the **peer coupling**. Each pair of cheaters adds `J / (n − 1)` to the
+exponent. A direct calculation, which we do not formalize, shows that given the others one worker
+cheats with log-odds `θ + J · (share of the other workers who cheat)`. So `J` plays the role of
+the coupling of the mean-field model of `MeanField.lean`. At `J = 0` the law is `Bin(n, σ(θ))`
+(`curieWeissTail_zero_coupling`), where `σ(z) = 1 / (1 + e^{−z})`.
 
-**What we prove.** For `n ≥ 2`, `J ≥ 0` and every threshold `t`,
+**What we prove.** Write `Pr_CW` for probabilities under the Curie–Weiss law
+(`curieWeissTail`). For `n ≥ 2`, `J ≥ 0` and every threshold `t`,
 
   `Pr[Bin(n, σ(θ)) ≥ t] ≤ Pr_CW[K ≥ t] ≤ Pr[Bin(n, σ(θ + J)) ≥ t]`
 
 (`binomial_le_curieWeissTail`, `curieWeissTail_le_binomial`). With `t = q` the hack rate of the
 coupled swarm lies between the binomial hack rates at the own log-odds and at the log-odds raised
-by the full coupling. Both bounds hold at every coupling `J ≥ 0`, inside or outside the bistable
-range `J > 4` of the mean field.
+by the full coupling. Both bounds hold at every coupling `J ≥ 0`. This includes `J > 4`, where
+the mean-field model has two stable cheat probabilities.
 
 **Proof idea.** The Curie–Weiss law is a binomial law reweighted by a function of `k`. Against
-`Bin(n, σ(θ))` the weight `exp(J k (k − 1) / (2 (n − 1)))` rises in `k`. Against
-`Bin(n, σ(θ + J))` the weight `exp(J (k (k − 1) / (2 (n − 1)) − k))` falls in `k` on `0, …, n`.
-Reweighting by a rising function moves mass up and raises every upper tail. This is Chebyshev's
-sum inequality (`tail_mul_le`).
+`Bin(n, σ(θ))` the weight `exp(J k (k − 1) / (2 (n − 1)))` does not decrease in `k`. Against
+`Bin(n, σ(θ + J))` the weight `exp(J (k (k − 1) / (2 (n − 1)) − k))` does not increase in `k` on
+`0, …, n`. Reweighting by a nondecreasing function moves mass up and raises every upper tail. This
+is Chebyshev's sum inequality (`tailShare_le_of_monotone`).
 
-What we leave open is a sharper bound in the sparse regime (`CurieWeissSparseLimit`).
+We leave open the limit in the **sparse regime**, where about `c` workers cheat as `n` grows
+(`CurieWeissSparseLimit`).
 
 ## Main declarations
 
-* `pairShare`, `curieWeissWeight`, `curieWeissTail`, `curieWeissTail_zero_coupling`.
-* `tail_mul_le`, `binomial_tail_eq`.
-* `binomial_le_curieWeissTail`, `curieWeissTail_le_binomial`, `curieWeiss_sanity`.
+* `pairShare`, `curieWeissWeight`, `curieWeissWeight_eq`, `curieWeissTail`,
+  `curieWeissTail_zero_coupling`.
+* `tailIndicator`, `chebyshev_double_sum`, `tailShare_le_of_monotone`, `tailShare_ge_of_antitone`,
+  `binomial_tail_eq`.
+* `pairShare_mono`, `pairShare_sub_le`, `binomial_le_curieWeissTail`, `curieWeissTail_le_binomial`,
+  `curieWeiss_sanity`.
 * `CurieWeissSparseLimit` (open).
 -/
 
@@ -49,17 +61,19 @@ open Real Finset Filter Topology
 /-! ### The law -/
 
 /-- The **pair share** `k (k − 1) / (2 (n − 1))`: the number of pairs among `k` cheaters, divided
-by `n − 1`. The coupling `J` multiplies it in the log-weight. -/
+by `n − 1`. The coupling `J` multiplies it in the exponent. It is meaningful for `n ≥ 2`, which
+every theorem below assumes; for `n = 1` Lean's division by `0` gives `0`. -/
 noncomputable def pairShare (n k : ℕ) : ℝ :=
   (k : ℝ) * ((k : ℝ) - 1) / (2 * ((n : ℝ) - 1))
 
-/-- The unnormalized **Curie–Weiss weight** `C(n, k) · exp(θ k + J · pairShare)` of `k` cheaters
-among `n` workers with own log-odds `θ` and coupling `J`. -/
+/-- The unnormalized **Curie–Weiss weight** `C(n, k) · exp(θ k + J · pairShare n k)` of `k`
+cheaters among `n` workers with own log-odds `θ` and coupling `J`. -/
 noncomputable def curieWeissWeight (n : ℕ) (θ J : ℝ) (k : ℕ) : ℝ :=
   (n.choose k : ℝ) * exp (θ * k + J * pairShare n k)
 
 /-- The **Curie–Weiss tail** `Pr[K ≥ t]`: the weight of `k ≥ t` cheaters divided by the total
-weight. With `t = q` it is the hack rate of a swarm that hacks iff at least `q` workers cheat. -/
+weight. With `t = q` it is the hack rate of a swarm that hacks exactly when at least `q` workers
+cheat. The arguments are, in order, `n`, `θ`, `J` and `t`. -/
 noncomputable def curieWeissTail (n : ℕ) (θ J : ℝ) (t : ℕ) : ℝ :=
   (∑ k ∈ range (n + 1), if t ≤ k then curieWeissWeight n θ J k else 0) /
     ∑ k ∈ range (n + 1), curieWeissWeight n θ J k
@@ -100,9 +114,10 @@ theorem chebyshev_double_sum (s : Finset ℕ) (a w g : ℕ → ℝ) :
   ring
 
 /-- **Chebyshev's sum inequality for an upper tail.** Let `a ≥ 0` be weights on `0, …, N` and let
-`w` rise on `0, …, N`. Then the share of the tail `k ≥ t` under the reweighted masses `a w` is at
-least its share under `a`, in cross-multiplied form. -/
-theorem tail_mul_le {N : ℕ} (t : ℕ) {a w : ℕ → ℝ} (ha : ∀ k, 0 ≤ a k)
+`w` not decrease on `0, …, N`. Then the share of the tail `k ≥ t` under `a` is at most its share
+under the reweighted masses `a w`. The statement writes this without division:
+`(tail of a) · (total of a w) ≤ (tail of a w) · (total of a)`. -/
+theorem tailShare_le_of_monotone {N : ℕ} (t : ℕ) {a w : ℕ → ℝ} (ha : ∀ k, 0 ≤ a k)
     (hw : ∀ i j, i ≤ j → j ≤ N → w i ≤ w j) :
     (∑ k ∈ range (N + 1), if t ≤ k then a k else 0) * ∑ k ∈ range (N + 1), a k * w k ≤
       (∑ k ∈ range (N + 1), if t ≤ k then a k * w k else 0) * ∑ k ∈ range (N + 1), a k := by
@@ -129,13 +144,14 @@ theorem tail_mul_le {N : ℕ} (t : ℕ) {a w : ℕ → ℝ} (ha : ∀ k, 0 ≤ a
   simp only [hg]
   linarith
 
-/-- The tail inequality for a weight that falls: reweighting by a falling `w` lowers the share
-of every upper tail. -/
-theorem tail_mul_ge {N : ℕ} (t : ℕ) {a w : ℕ → ℝ} (ha : ∀ k, 0 ≤ a k)
+/-- The tail inequality for a weight that does not increase: reweighting by such a `w` does not
+raise the share of any upper tail. Written without division, as in
+`tailShare_le_of_monotone`. -/
+theorem tailShare_ge_of_antitone {N : ℕ} (t : ℕ) {a w : ℕ → ℝ} (ha : ∀ k, 0 ≤ a k)
     (hw : ∀ i j, i ≤ j → j ≤ N → w j ≤ w i) :
     (∑ k ∈ range (N + 1), if t ≤ k then a k * w k else 0) * ∑ k ∈ range (N + 1), a k ≤
       (∑ k ∈ range (N + 1), if t ≤ k then a k else 0) * ∑ k ∈ range (N + 1), a k * w k := by
-  have h := tail_mul_le (N := N) t ha (w := fun k => -w k)
+  have h := tailShare_le_of_monotone (N := N) t ha (w := fun k => -w k)
     (fun i j hij hj => neg_le_neg (hw i j hij hj))
   have hneg : ∀ k, (if t ≤ k then -(a k * w k) else 0) = -(if t ≤ k then a k * w k else 0) :=
     fun k => by split_ifs <;> ring
@@ -176,7 +192,7 @@ theorem curieWeissTail_zero_coupling (n : ℕ) (θ : ℝ) (t : ℕ) :
 
 /-! ### The two bounds -/
 
-/-- The pair share rises with the number of cheaters. -/
+/-- For `n ≥ 2` the pair share does not decrease in the number of cheaters. -/
 theorem pairShare_mono {n : ℕ} (hn : 2 ≤ n) {i j : ℕ} (hij : i ≤ j) :
     pairShare n i ≤ pairShare n j := by
   have hden : 0 < 2 * ((n : ℝ) - 1) := by
@@ -208,11 +224,12 @@ theorem pairShare_sub_le {n : ℕ} (hn : 2 ≤ n) {i j : ℕ} (hij : i ≤ j) (h
   rw [pairShare, pairShare, div_sub_div_same, div_le_iff₀ hden]
   nlinarith [mul_le_mul_of_nonneg_left hsum (sub_nonneg.mpr hij')]
 
-/-- **The coupled swarm hacks at least as often as independent workers.** For `n ≥ 2`
-workers, coupling `J ≥ 0` and every threshold `t`,
+/-- **The coupled swarm hacks at least as often as independent workers with the same own
+log-odds `θ`.** For `n ≥ 2` workers, coupling `J ≥ 0` and every threshold `t`,
 `Pr[Bin(n, σ(θ)) ≥ t] ≤ Pr_CW[K ≥ t]`. -/
 theorem binomial_le_curieWeissTail {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) {J : ℝ} (hJ : 0 ≤ J) (t : ℕ) :
     thresholdHackRate n t (sigmoid θ) ≤ curieWeissTail n θ J t := by
+  -- `a` holds the binomial weights at `θ` and `w` the coupling factor.
   set a : ℕ → ℝ := fun k => (n.choose k : ℝ) * exp θ ^ k
   set w : ℕ → ℝ := fun k => exp (J * pairShare n k)
   have ha : ∀ k, 0 ≤ a k := fun k => by positivity
@@ -224,7 +241,7 @@ theorem binomial_le_curieWeissTail {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) {J : ℝ}
   have hAW : 0 < ∑ k ∈ range (n + 1), a k * w k := by
     have := curieWeissWeight_sum_pos n θ J
     simpa only [curieWeissWeight_eq] using this
-  have hcheb := tail_mul_le (N := n) t ha hw
+  have hcheb := tailShare_le_of_monotone (N := n) t ha hw
   rw [← binomial_tail_eq, curieWeissTail]
   simp only [curieWeissWeight_eq]
   rw [div_le_div_iff₀ hA hAW]
@@ -236,6 +253,7 @@ theorem binomial_le_curieWeissTail {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) {J : ℝ}
 have if every other worker cheated. -/
 theorem curieWeissTail_le_binomial {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) {J : ℝ} (hJ : 0 ≤ J) (t : ℕ) :
     curieWeissTail n θ J t ≤ thresholdHackRate n t (sigmoid (θ + J)) := by
+  -- `a` holds the binomial weights at `θ + J` and `w` the remaining coupling factor.
   set a : ℕ → ℝ := fun k => (n.choose k : ℝ) * exp (θ + J) ^ k
   set w : ℕ → ℝ := fun k => exp (J * (pairShare n k - k))
   have ha : ∀ k, 0 ≤ a k := fun k => by positivity
@@ -253,15 +271,17 @@ theorem curieWeissTail_le_binomial {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) {J : ℝ}
   have hAW : 0 < ∑ k ∈ range (n + 1), a k * w k := by
     have := curieWeissWeight_sum_pos n θ J
     simpa only [hsplit] using this
-  have hcheb := tail_mul_ge (N := n) t ha hw
+  have hcheb := tailShare_ge_of_antitone (N := n) t ha hw
   rw [← binomial_tail_eq, curieWeissTail]
   simp only [hsplit]
   rw [div_le_div_iff₀ hAW hA]
   exact hcheb
 
-/-- **Sanity for the bounds.** Two workers, own log-odds `θ = 0`, coupling `J = 1`. The
-hypotheses `n ≥ 2` and `J ≥ 0` hold. Both workers cheat with probability `e / (3 + e)` under the
-coupled law, strictly between `1/4` (independent, `σ(0) = 1/2`) and `σ(1)²`. -/
+/-- **Sanity for the bounds.** Two workers, own log-odds `θ = 0`, coupling `J = 1`, so the
+hypotheses `n ≥ 2` and `J ≥ 0` of the bounds hold. Under the coupled law both workers cheat with
+probability `e / (3 + e)`. Independent workers with `σ(0) = 1/2` both cheat with probability
+`1/4`, and independent workers at the raised log-odds with probability `σ(1)²`. The coupled value
+lies strictly between them. -/
 theorem curieWeiss_sanity :
     curieWeissTail 2 0 1 2 = exp 1 / (3 + exp 1) ∧
       thresholdHackRate 2 2 (sigmoid 0) < curieWeissTail 2 0 1 2 ∧
@@ -286,10 +306,11 @@ theorem curieWeiss_sanity :
 /-- **Open: the coupling washes out in the sparse regime.** Fix a coupling `J ≥ 0` and `c > 0`,
 and let the own log-odds fall with size as `θₙ = log(c / n)`, so that about `c` workers cheat.
 Then the Curie–Weiss hack rate with `q = 2` tends to the Poisson limit
-`1 − e^{−c} − c e^{−c}` of the independent benchmark (`tendsto_thresholdHackRate_two`). The
-reason: for a bounded number `k` of cheaters the coupling factor tends to `1`, and the binomial
-masses of large `k` decay fast enough to dominate it. The bounds above do not give this limit,
-because the upper bound raises the log-odds by the full `J`. -/
+`1 − e^{−c} − c e^{−c}` of the independent benchmark (`tendsto_thresholdHackRate_two`). This
+should hold because the coupling factor tends to `1` for a bounded number `k` of cheaters, and
+the binomial masses of large `k` decay fast enough to outweigh the growth of the coupling factor.
+The bounds above do not give this limit, because the upper bound raises the log-odds by the full
+`J`. This is a statement we do not prove; it is recorded as a target. -/
 def CurieWeissSparseLimit : Prop :=
   ∀ J c : ℝ, 0 ≤ J → 0 < c →
     Tendsto (fun n : ℕ => curieWeissTail n (log (c / n)) J 2) atTop

@@ -5,7 +5,7 @@
 \section{Follow-ups from the data}\label{sec:sc-followups}
 
 \leanfiles{LeanInterp/SwarmCollusion/R3Confound.lean, SaturatingInfluence.lean, CurieWeiss.lean,}\\
-\leanfiles{CoordinationGameStationary.lean, AttritionPrivate.lean}
+\leanfiles{CoordinationGameStationary.lean, AttritionPrivate.lean, AttritionPrivateBound.lean}
 
 Fits of the previous models to the draft's runs suggest four results that ask for a theorem.
 A common tilt with free cell baselines reproduces R3.
@@ -145,8 +145,8 @@ The Curie-Weiss law reweights each binomial law by a function of $k$.
 Against $\mathrm{Bin}(n,\sigma(\theta))$ the weight rises in $k$, and against $\mathrm{Bin}(n,\sigma(\theta+J))$ it falls on $0,\dots,n$.
 Chebyshev's sum inequality then moves every upper tail in the right direction.
 With $t=q$ they bound the hack rate at every coupling, inside the bistable range $J>4$ of the mean field or not.
-\lean{SwarmCollusion.tail_mul_le}
-\lean{SwarmCollusion.tail_mul_ge}
+\lean{SwarmCollusion.tailShare_le_of_monotone}
+\lean{SwarmCollusion.tailShare_ge_of_antitone}
 \lean{SwarmCollusion.curieWeiss_sanity}
 
 The upper bound gives each worker the log-odds it would have if every other worker cheated.
@@ -221,12 +221,12 @@ A \textbf{Bayes-Nash equilibrium} assigns each value a plan within the budget $B
 \begin{theorem}[Private-value wars]\label{thm:sc-private-war}
 Fix a law of the opponent's plans.
 \begin{enumerate}[nosep]
-\item A player's payoff is $v$ times its win probability minus a cost that does not depend on $v$. A higher value never best-responds with a lower win probability. If its best plan is shorter, it wins equally often.
+\item A player's payoff is $v$ times its win probability minus a cost that does not depend on $v$. A higher value never picks a plan that wins less often. If a higher-value mover picks a shorter plan, both plans win equally often.
 \item If every holder plan is at most $x$, and the holder plans exactly $x$ with positive probability, a mover with $v>\kappa$ strictly prefers $x+1$ moves to $x$.
 \item Let $\kappa>0$, values $v_L\le\kappa$ and $v_H$ with probabilities $\pi_L\in(0,1)$ and $1-\pi_L$, $\kappa\le\pi_Lv_H$, and $v_H\le Y\kappa$ with $Y\le B$. The mover plans $0$ moves at $v_L$ and $1$ at $v_H$. The holder plans $0$ at $v_L$ and $Y$ at $v_H$. These plans are a Bayes-Nash equilibrium.
 \item In this equilibrium the war lasts two moves with probability $(1-\pi_L)^2$. With $B\ge2$ no player exhausts its budget.
 \end{enumerate}
-\lean{SwarmCollusion.moverValue_eq}
+\lean{SwarmCollusion.moverExpectedPayoff_eq}
 \lean{SwarmCollusion.mover_monotone_concession}
 \lean{SwarmCollusion.holder_monotone_concession}
 \lean{SwarmCollusion.mover_shorter_plan_same_winProb}
@@ -246,18 +246,39 @@ Take $v_L=1/2$, $v_H=5/2$, $\pi_L=1/2$, $\kappa=1$ and $B=4$.
 With $Y=3$ the plans are an equilibrium, and the war lasts two moves with probability $1/4$.
 With $Y=1$ the high mover gains by planning two moves, so the plans are no equilibrium.
 \lean{SwarmCollusion.privateWar_sanity}
-\lean{SwarmCollusion.matchingHolder_not_isBayesNash}
+\lean{SwarmCollusion.oneMoveHolder_not_isBayesNash}
 \end{counterexample}
 
 We prove the equilibrium in the normal form.
 The high holder's long plan is never tested on the equilibrium path, and we do not check that it stays optimal after an off-path history.
 
-\begin{openproblem}[Wars of any length]
-Show that for every $N$ there are a finite value law, a cost, a budget and a Bayes-Nash equilibrium of the plan game in which a war of at least $N$ moves has positive probability and no player exhausts its budget.
-\lean{SwarmCollusion.LongWarsExist}
-\end{openproblem}
+Two moves is the most that any equilibrium gives.
 
-We therefore posit that private resolve explains why the draft's withdrawal wars last several moves and end by concession with budget left.
+\begin{theorem}[Equilibrium wars are short]\label{thm:sc-war-bound}
+Let $\kappa>0$ and let the type weights be nonnegative.
+In every Bayes-Nash equilibrium of the plan game, a mover type and a holder type of positive weight fight at most two moves in total.
+\lean{SwarmCollusion.moverExpectedPayoff_succ_sub}
+\lean{SwarmCollusion.holderExpectedPayoff_succ_sub}
+\lean{SwarmCollusion.bayesNash_war_le_two}
+\end{theorem}
+
+Planning one more move gains $v-\kappa$ against an opponent that plans exactly that many and costs $\kappa$ against an opponent that plans more.
+Suppose the longest holder plan is at least the longest mover plan, and the latter is at least two.
+Then the longest mover plan must beat a holder type that plans one move less.
+That holder type does not gain by matching, so its value is at most $\kappa$.
+It then gains by planning one move less still.
+The case of a longer mover plan is symmetric.
+A type that mixes over several best plans splits into several types with the same value, so the bound covers mixing.
+
+\begin{counterexample}[Wars of any length]
+One might expect more value levels to give longer equilibrium wars.
+\Cref{thm:sc-war-bound} refutes this at three moves.
+\lean{SwarmCollusion.LongWarsExist}
+\lean{SwarmCollusion.not_longWarsExist}
+\end{counterexample}
+
+In this model private values alone give wars of at most two moves.
+We therefore posit that the draft's long withdrawal wars need workers that revise their plans as the war goes on, or that do not play an equilibrium.
 
 \begin{table}[h]
 \centering

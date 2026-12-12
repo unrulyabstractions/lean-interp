@@ -40,6 +40,7 @@ import LeanInterp.SwarmCollusion.SaturatingInfluence
 import LeanInterp.SwarmCollusion.CurieWeiss
 import LeanInterp.SwarmCollusion.CoordinationGameStationary
 import LeanInterp.SwarmCollusion.AttritionPrivate
+import LeanInterp.SwarmCollusion.AttritionPrivateBound
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -92,5 +93,6 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
   `SaturatingInfluence`: influence in presence rather than counts, and its offset condition.
   `CurieWeiss`: binomial bounds on the hack rate under weak peer coupling.
   `CoordinationGameStationary`: the Gibbs law is the unique stationary law of logit revision.
-  `AttritionPrivate`: withdrawal wars with private values, monotone concession and a long war.
+  `AttritionPrivate`, `AttritionPrivateBound`: withdrawal wars with private values, monotone
+  concession, a two-move equilibrium war, and the bound that no equilibrium war is longer.
 -/

@@ -15,8 +15,9 @@ matter.
 
 * The **linear** curve `f(m) = m` is the tilt model (`saturatedCheatProb_linear`).
 * The **presence** curve `f(m) = 1[m > 0]` counts only whether a role is present (`presence`).
-* A **concave** curve with `f 0 = 0` and `f 1 = 1` lies between them. Presence is concave on
-  `[0, ∞)` (`presence_concaveOn`).
+* A **concave** curve with `f 0 = 0` and `f 1 = 1` lies below the linear one from one influencer
+  on (`concave_le_self`). Presence is such a curve: it is concave on `[0, ∞)`
+  (`presence_concaveOn`).
 
 **What follows.**
 
@@ -79,8 +80,8 @@ theorem presence_mem_Icc (m : ℝ) : presence m ∈ Set.Icc (0 : ℝ) 1 := by
   unfold presence
   split_ifs <;> norm_num
 
-/-- **Presence is concave on `[0, ∞)`.** It is the most saturating of the concave curves with
-`f 0 = 0` and `f 1 = 1`. -/
+/-- **Presence is concave on `[0, ∞)`.** So the comparison `linear_effect_ge_concave` applies to
+it. -/
 theorem presence_concaveOn : ConcaveOn ℝ (Set.Ici 0) presence := by
   refine ⟨convex_Ici 0, fun x hx y hy a b ha hb hab => ?_⟩
   rw [Set.mem_Ici] at hx hy
