@@ -1213,3 +1213,52 @@ language* (arXiv:2106.07890). All names are in `Bridges.AppliedCategoryTheoryEnr
 | A partially ordered commutative group is a closed monoidal preorder (Definition 3 there) with `[y, z] = z y⁻¹`; its closure property is pregroup residuation `x y ≤ z ↔ x ≤ z yˡ` | `closedOfCommGroup`, `closedOfCommGroup_selfEnriched_hom` | `AppliedCategoryTheoryEnrichedLanguage.lean` | proved, with a sanity check on the integers |
 | The thin `[0, 1]`-category of a partial order is skeletal, so the copresheaf meanings `x ↦ h^x` of the free pregroup are injective | `thinCategory_isSkeletal`, `freePregroup_representable_injective` | `AppliedCategoryTheoryEnrichedLanguage.lean` | proved |
 | The noun and the sentence types get different copresheaf meanings, while every strong monoidal functor into `FVect` sends the noun type to dimension at most one (Preller) | `noun_ne_sentence`, `noun_sentence_meanings_ne`, `noun_meanings_contrast` | `AppliedCategoryTheoryEnrichedLanguage.lean` | proved |
+
+## Steganography: hidden signals in plain sight, covert differential treatment and the jigsaw
+
+A hidden signal is a coding practice in an archive. The warden tests archives against a cover law,
+and a keyed reader holds a repertoire of directions. The formal object is always a coding practice,
+never a person. Result labels (T1 to T8) follow the steganography design in
+`papers/proposed-changes/queer-spectral/steganography/design/` (outside this repository). Files
+`KLChainSteganography*.lean` (namespace `Bridges.KLChainSteganography`),
+`SteganographyErasure.lean` (namespace `Bridges.SteganographyErasure`) and
+`SteganographyJigsawRelay.lean` (namespace `Bridges.SteganographyJigsawRelay`).
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| T1a. Cachin's bound: a warden with false alarm `α` and power `π` on `n` documents has `kl(α ‖ π) ≤ n D(P_C ‖ P_S)`; an `ε`-secure code needs `kl(α ‖ π) ≤ n ε` | `absCont_iidLaw`, `cachin_iid`, `cachin_minDocs` | `KLChainSteganography.lean` | proved (stego law `≫` cover law) |
+| T1c, T8. Under an `ε` likelihood-ratio budget every `[0, 1]` test moves by at most `(e^ε − 1)/(e^ε + 1) = tanh(ε/2)`; so does total variation (sharpens `totalVariationDist_le_of_isEpsCovert`) | `testMean_one_sub`, `testShift_le_of_isEpsCovert`, `totalVariationDist_le_tanh_of_isEpsCovert`, `tanh_half_eq` | `KLChainSteganography.lean` | proved |
+| T1c. Under the budget `D(p ‖ q) + D(q ‖ p) ≤ 2ε tanh(ε/2)`, so `D(p ‖ q) ≤ ε (e^ε − 1)` (sharpens `klDiv_le_of_isEpsCovert`); hence `kl(α ‖ π) ≤ n ε (e^ε − 1)`, order `1/ε²` documents | `IsEpsCovert.pos_of_pos`, `IsEpsCovert.abs_log_div_le`, `symmetricKL_le_of_isEpsCovert`, `klDiv_le_eps_mul_expm1_of_isEpsCovert`, `cachin_covert_minDocs` | `KLChainSteganography.lean` | proved (positive second law) |
+| T1c. The sharp one-sided bound `D(p ‖ q) ≤ ε tanh(ε/2)` | `KLTanhBound` | `KLChainSteganography.lean` | open (we prove it with an extra factor `2`) |
+| T8. One `ε`-covert record moves the posterior odds by a factor in `[e^{−ε}, e^ε]`; `k` records of one person (or a group of `k` people with the same pair of laws) by `e^{kε}` | `posteriorOdds`, `posteriorOdds_eq`, `posteriorOdds_le_of_isEpsCovert`, `le_posteriorOdds_of_isEpsCovert`, `posteriorOdds_iid_le` | `KLChainSteganography.lean` | proved |
+| Running example `(1/2, 1/2)` vs `(1/4, 3/4)`: all hypotheses hold; test shift `1/4` against the new bound `1/3` and the old `1/2`; new KL bound `log 2` against the old `1` | `steganography_nondegenerate` | `KLChainSteganography.lean` | sanity check |
+| T3a. One flipped coin: `kl(p_b ‖ p₀) ≤ I b²` with `I = (1 − 2p₀)²/(p₀(1 − p₀))`; `n` coins: `n I b²` | `flipLaw`, `flipFisher`, `flipLaw_sub`, `flipLaw_mem`, `coin_pos`, `flipEmbedding_kl_le`, `klDiv_flip_iid_le` | `KLChainSteganographySqrt.lean` | proved (`0 < p₀ < 1`, `b ∈ [0, 1]`) |
+| T3a, undetectable side: `n b ≤ C √n` gives total KL `≤ I C²`, every `[0, 1]` test moves by `≤ √(I C²/2)`, and `kl(π ‖ α) ≤ I C²` | `squareRootLaw_kl_le`, `squareRootLaw_undetectable` | `KLChainSteganographySqrt.lean` | proved |
+| T3a, detectable side: `(n b)² (1 − 2p₀)² ≥ 2 n log(1/α)` gives `CanDetect` at level `α` (Hoeffding count test, no CLT) | `totalVariationDist_coin`, `squareRootLaw_detectable` | `KLChainSteganographySqrt.lean` | proved |
+| T3b. Covert influence budget: `∑_t |E_{P_t} b − E_{P_C} b| ≤ √(n ∑_t D(P_t ‖ P_C)/2)` | `covertInfluence_le_sqrt` | `KLChainSteganographySqrt.lean` | proved (each `P_t ≪ P_C`); tightness not proved |
+| Sanity: `p₀ = 1/4`, `b = 1/2`, `I = 4/3`; two documents with the running example | `squareRootLaw_nondegenerate`, `covertInfluence_nondegenerate` | `KLChainSteganographySqrt.lean` | sanity check |
+| T2 finite core. Ingster's identities: keyed `1 + χ² = ⟨P_v, P_v⟩_C^n`; blind (uniform key mixture) `1 + χ² = (1/|K|²) ∑_{v,v'} ⟨P_v, P_{v'}⟩_C^n`; `2 TV ≤ √χ²` | `lrInner`, `secondMoment`, `keyMixture`, `sum_prod_apply`, `iidLaw_mul_div`, `secondMoment_iid`, `secondMoment_keyMixture`, `two_mul_tv_le_sqrt_secondMoment` | `KLChainSteganographyKeyed.lean` | proved (identities need no positivity; TV bound needs `q > 0`) |
+| T2 finite core. Every `[0, 1]` test's key-averaged advantage is at most `√(χ²(mixture ‖ C^⊗n))/2` | `keyMixture_isProbabilityVector`, `testMean_keyMixture`, `blindAdvantage_le`, `blindAdvantage_le_lrInner` | `KLChainSteganographyKeyed.lean` | proved |
+| T2c', T2e finite form. Orthogonal codebook (`⟨P_v, P_v⟩ = 1 + s`, `⟨P_v, P_{v'}⟩ = 1`): blind chi-square `((1 + s)^n − 1)/|K|`, keyed `(1 + s)^n − 1` | `secondMoment_orthogonalCodebook`, `blindAdvantage_le_orthogonal` | `KLChainSteganographyKeyed.lean` | proved |
+| Three Walsh keys on four cells, amplitude `h ∈ [−1, 1]`, `h ≠ 0`: all hypotheses hold with `s = h²`, blind chi-square a third of keyed and positive | `walsh`, `uniformFour`, `walshCode`, `lrInner_walshCode`, `walshCodebook_nondegenerate` | `KLChainSteganographyKeyed.lean` | sanity check |
+| T5 finite core. Independent archives add means and variances; `mean²/variance` grows by `k` | `variance`, `combined`, `sum_iidLaw_mul_prod_apply`, `sum_iidLaw_mul_pair`, `mean_combined`, `secondMoment_combined`, `variance_combined`, `snr_combined` | `KLChainSteganographyCuration.lean` | proved |
+| T5a, T5b finite core. Alignment with mean sign `ρ`: combined mean `k ρ a`, variance `k (σ² + (1 − ρ²) a²)`, second moment adds `(kρa)²`; `ρ = 1` gives SNR `k a²/σ²`; `ρ = 0` gives mean `0` for every `k` | `alignLaw`, `alignedStat`, `sum_alignLaw`, `alignStat_mean`, `alignStat_variance`, `curation_mean`, `curation_variance`, `curation_secondMoment`, `aligned_snr`, `misaligned_mean` | `KLChainSteganographyCuration.lean` | proved (noise mean `0`, second moment `σ²`) |
+| Fair-coin noise `±1`, four archives: SNR `4` aligned, mean `0` misaligned | `curation_nondegenerate` | `KLChainSteganographyCuration.lean` | sanity check |
+| T6a. Keyed absence: false alarm `(1 − q)^n`, power `1`; level `α` once `log(1/α) ≤ n q` | `absentTest`, `absentTest_eq`, `sum_mul_avoid`, `testMean_absentTest`, `absentTest_erased`, `keyedAbsence_level` | `KLChainSteganographyGaps.lean` | proved |
+| T6c. Asymmetry: `D(p_e ‖ p) = −log(1 − q)` per record, `−n log(1 − q)` for `n`; the reverse is not absolutely continuous; one sighting refutes an erasure | `erasedLaw`, `sum_erasedLaw`, `absCont_erasedLaw`, `klDiv_erased`, `klDiv_erased_iid`, `not_absCont_expected_erased`, `iidLaw_erased_eq_zero` | `KLChainSteganographyGaps.lean` | proved |
+| T6b. Blind erasure among `K ≥ 2` uniform cells: likelihood ratio `(E/K)(K/(K − 1))^n` with `E` the number of empty cells; false alarm of "some cell empty" `≤ ∑_j (1 − p_j)^n` | `uniformLaw`, `emptyCount`, `blindErasure`, `erasedLaw_uniform`, `blindErasure_eq`, `someAbsent`, `testMean_someAbsent_le` | `KLChainSteganographyGaps.lean` | proved; the optimality of thresholding `E` (Neyman-Pearson) is not formalized |
+| Three uniform cells, cell `0` erased: false alarm `(2/3)^n`, power `1`, cost `log(3/2)`, two empty cells | `gaps_nondegenerate` | `KLChainSteganographyGaps.lean` | sanity check |
+| T4a. If `v ⊥ U`, `Σ₀ + h v vᵀ` agrees with `Σ₀` on `U`, keeps a `Σ₀`-invariant `U` invariant, and projection onto `U` erases every multiple of `v` from a record | `codeMap`, `codedCov`, `codedCov_apply_of_mem`, `codedCov_mapsTo`, `starProjection_code_eq_zero`, `starProjection_add_code` | `SteganographyErasure.lean` | proved (population statement; no eigenvector hypothesis) |
+| T5e. The keyed statistic `∑_t ⟨x_t, v⟩²` is the scatter map's quadratic form; its maximum over keys (Rayleigh quotient) is an eigenvalue and bounds every eigenvalue | `scatter`, `scatter_apply`, `keyedStat`, `keyedStat_eq_inner`, `scatter_isSymmetric`, `scanAll_eq_topEigenvalue` | `SteganographyErasure.lean` | proved (finite dimension, `E ≠ 0`) |
+| `ℝ²` with `U` the first axis and the code on the second; two records on `e₀` | `erasure_nondegenerate`, `scan_nondegenerate` | `SteganographyErasure.lean` | sanity check |
+| T7b. More access never raises the cover number (when coverable); relay lowers it; a strongly connected relay makes it `1` | `covers_mono`, `coverNumber_mono`, `relayAccess`, `access_subset_relayAccess`, `coverNumber_relay_le`, `coverNumber_relay_total_eq_one` | `SteganographyJigsawRelay.lean` | proved |
+| Three one-part workers: `q* = 3` without relay, `1` with notes passed around a ring | `ring3`, `ring3_reach`, `ring_relay_example` | `SteganographyJigsawRelay.lean` | sanity check |
+
+Reused without new work: scan inflation and the maxT adjustment for T5d
+(`DifferentialTreatment.prob_some_flag`, `maxT_controls_familywise`); rare-carrier loss for T4d
+(`retrainStep_lostAt`, `tendsto_retrain_lostAt` in `ModelCollapse/Discrete.lean`); the monitor bound for T7a
+(`transcript_needed_eps`, `adaptiveAudit_lower_eps`). Not formalized: the BBP threshold, the
+Onatski-Moreira-Hallin envelope and the BBP overlap (T2b, T2d, T4c, T5a thresholds, T5b, T6e);
+Stein and Hellinger achievability (T1b); the eigenlearning approximation and optimal shrinkage
+(T4b, T4c); the generational kernel identity (T4b, blocked until `kernelGD_mode` lands on main);
+the scan and higher-criticism rates for partial deficits (T6d); the relay turn cost (T7c).
