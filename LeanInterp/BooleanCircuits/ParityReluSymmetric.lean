@@ -20,9 +20,10 @@ at the inner points `t = 1, …, n - 1`.
   An affine function changes sign once, so this happens at no two points `t < t'` with
   `t' ≥ t + 2` (`not_two_sign_changes`).
 
-So each inner point needs a neuron whose output weight has the sign of that point. A neuron serves
-at most two neighbouring points, and neighbouring points ask for opposite signs. So a neuron serves
-at most one point, and there are `n - 1` points.
+So each inner point needs a neuron with a nonzero second difference there and an output weight of
+the sign the point asks for: negative at odd points, positive at even points. A neuron has a nonzero
+second difference at two neighbouring points at most, and neighbouring points ask for opposite
+signs. So a neuron serves at most one point, and there are `n - 1` points.
 
 ## Main declarations
 

@@ -1094,6 +1094,30 @@ We reduce the question to $n\ge5$.
 \lean{BooleanCircuits.reluParityWidth_iff}
 \end{openproblem}
 
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+$n$ & ReLU & Source & Heaviside & Source \\
+\midrule
+$2$ & $2$ & Lean & $2$ & Lean \\
+$3$ & $3$ & Lean & $3$ & Lean \\
+$4$ & $3$ & Lean & $4$ & Fung and Li (2001) \\
+$5$ & $3$ or $4$ & Lean & $5$ & Sohler and Ziegler (2000) \\
+$6$ & $3$ to $5$ & Lean & $5$ or $6$ & Sohler and Ziegler (2000), Paterson \\
+\bottomrule
+\end{tabular}
+\caption{The least width of a network computing $\mathrm{par}_n$, as far as we know it.}
+\label{tab:bc-parity-least}
+\end{table}
+
+\Cref{tab:bc-parity-least} collects what we know.
+A Heaviside hidden layer must cut every edge of the cube, because parity differs at the two ends of an edge.
+So the least Heaviside width is at least the least number of hyperplanes that cut every edge of $\{0,1\}^n$.
+Paterson found five hyperplanes that cut every edge of $\{0,1\}^6$.
+A linear program shows that their hidden codes do not separate parity by a threshold, so they give no network of width five.
+A computer search finds no ReLU network of width $3$ for $\mathrm{par}_5$.
+A search is evidence and not a proof.
 We therefore conjecture that the ReLU saves exactly one neuron over the Heaviside step from four bits on.
 
 \subsection{Does least width force identifiability?}
@@ -1177,7 +1201,8 @@ The toy study trains with tanh and with the leaky ReLU, which are both monotone.
 
 For parity of $n$ bits a lower bound of $n$ neurons fails for monotone activations in general and for the ReLU.
 The chain bound for the Heaviside step adds the hypothesis that every neuron is sign consistent.
-The three-bit bound needs no such hypothesis.
+The bound $n-1$ for the ReLU adds the hypothesis that every neuron is symmetric.
+The three-bit bounds need no such hypothesis.
 
 The classification of unique perfect patterns covers the ReLU, the Heaviside step and $\tanh$.
 For the leaky ReLU it covers every slope $\alpha\ge0$.

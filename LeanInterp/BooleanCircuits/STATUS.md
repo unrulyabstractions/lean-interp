@@ -239,5 +239,43 @@ Networks on `n` bits are `CubeNet n w` (`ParityBasic.lean`), with the same toy-s
 
 ### Open (parity)
 
-* `HeavisideParityWidth`: `n` Heaviside neurons are necessary for parity of `n` bits.
-* `ReluParityWidth`: the least ReLU width is `n` for `n ≤ 3` and `n - 1` for `n ≥ 4`.
+* `HeavisideParityWidth`: `n` Heaviside neurons are necessary for parity of `n` bits. Lean has
+  `n ≤ 3`; `heavisideParityWidth_iff` reduces it to `n ≥ 4`.
+* `ReluParityWidth`: the least ReLU width is `n` for `n ≤ 3` and `n - 1` for `n ≥ 4`. Lean has
+  `n ≤ 4`; `reluParityWidth_iff` reduces it to `n ≥ 5`.
+
+### Least widths known (parity)
+
+| `n` | ReLU | how | Heaviside | how |
+|---|---|---|---|---|
+| 2 | 2 | Lean | 2 | Lean |
+| 3 | 3 | Lean | 3 | Lean |
+| 4 | 3 | Lean | 4 | literature (Fung and Li 2001); exhaustive search below |
+| 5 | 3 or 4 | Lean bounds; search finds no width 3 | 5 | literature (slicing, Sohler and Ziegler 2000) |
+| 6 | 3 to 5 | Lean bounds | 5 or 6 | slicing gives `≥ 5`, and Paterson's five hyperplanes slice the 6-cube but give no network |
+
+A Heaviside hidden layer must cut every edge of the cube, since parity differs at its two ends. So
+the least Heaviside width is at least the least number of hyperplanes that cut all edges of the
+`n`-cube. That number is `4` for `n = 4`, `5` for `n = 5` and `5` for `n = 6`.
+
+### Computer evidence (parity; not proofs)
+
+Scripts: `scripts/parity_width/` (Python with NumPy and SciPy's HiGHS; local CPU; the annealing
+runs are seeded). A ReLU net is written `c + Σ sᵢ relu(gᵢ(x))` with `sᵢ = ±1`. Once the set where
+each `gᵢ ≥ 0` is fixed, feasibility is a linear program. Exhaustive runs enumerate these sets over
+all threshold functions (counts `14, 104, 1882, 94572` for `n = 2, …, 5`, as in OEIS A000609). The
+MILP runs bound every weight by `40` with output margin `1`, so their infeasibility is evidence
+only. "Grid" runs restrict to nets whose neurons give equal weights within each block of a
+partition of the inputs.
+
+| question | method | result |
+|---|---|---|
+| ReLU, `n = 3`, width `2` | exhaustive over activation sets, 3708 LPs | none (now proved in Lean) |
+| ReLU, `n = 4`, width `2` | exhaustive over activation sets, 195624 LPs | none (follows from Lean) |
+| Heaviside, `n = 4`, width `3` | exhaustive over the 1880 nonconstant threshold functions | no three of them cut all 32 edges |
+| ReLU, `n = 5`, width `3` | MILP, all four sign patterns of `s` up to order | infeasible |
+| ReLU, `n = 5`, width `3`, grid | MILP, blocks `4+1`, `3+2`, `3+1+1`, `2+2+1`, `2+1+1+1` | infeasible |
+| ReLU, `n = 6`, width `4`, grid | MILP, blocks `5+1`, `4+2`, `3+3` | infeasible |
+| Heaviside, `n = 6`, width `5`: Paterson's hyperplanes | LP on the 20 hidden codes | they cut all 192 edges, but parity is not a threshold function of the codes |
+| Heaviside, `n = 6`, width `5`, grid | exhaustive over integer hyperplanes with weights in `[-10, 10]` | blocks `5+1`, `4+2`, `3+3`: no five hyperplanes cut all edges, so no net. Blocks `4+1+1`, `3+2+1` (Paterson's shape), `2+2+2`: not settled by the search |
+| Heaviside, `n = 6`, width `5` | seeded annealing over integer weights, 6 seeds | none found |
