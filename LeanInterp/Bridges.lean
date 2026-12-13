@@ -124,6 +124,7 @@ import LeanInterp.Bridges.TiltUnifiedCorruptor
 import LeanInterp.Bridges.TiltUnifiedEquilibria
 import LeanInterp.Bridges.SpectralHomogenizationConsensus
 import LeanInterp.Bridges.BehaviorCategoryImprovisation
+import LeanInterp.Bridges.AppliedCategoryTheoryEnrichedLanguage
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -382,4 +383,8 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `BehaviorCategoryImprovisation`: a morphism of behavior characterizations is a translation that
   explains its target, so it can only enlarge the remainder. Pulling back along a map is
   explained by the map.
+* `AppliedCategoryTheoryEnrichedLanguage`: pregroup residuation is the closure property of a
+  closed monoidal preorder in the commutative case, and the copresheaf meanings of the free
+  pregroup are injective while every DisCoCat functor into `FVect` collapses to dimension at
+  most one.
 -/
