@@ -1187,3 +1187,18 @@ The soft channel `x ↦ x − η L x` on a weighted graph is the heat diffusion 
 
 Sanity case: `pathConsensus_sanity` (the path on three vertices). Not formalized: the recovery of
 `soft_stateSpread_change` from the complete graph.
+
+## Behavior category and improvisation (translation as a code that explains)
+
+A morphism `B ⟶ B'` of behavior characterizations is an affine re-encoding of scores. Read as a
+translation (`Improvisation.Explains`, result M1 of the improvisation design), it explains its
+target. File `BehaviorCategoryImprovisation.lean`, namespace `Bridges`.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| A morphism `B ⟶ B'` gives `ker B.score ≤ ker B'.score` | `reEncoding_explains` | `BehaviorCategoryImprovisation.lean` | proved |
+| So the remainder of any set under `B` lies inside its remainder under `B'` | `reEncoding_remainder_subset` | `BehaviorCategoryImprovisation.lean` | proved |
+| `pullbackChar τ B` is explained by `τ` | `explains_pullbackChar` | `BehaviorCategoryImprovisation.lean` | proved |
+
+Sanity case: `reEncoding_explains_sanity` (a constant re-encoding of a nonconstant characterization).
+

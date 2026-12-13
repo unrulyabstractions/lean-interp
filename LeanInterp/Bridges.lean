@@ -123,6 +123,7 @@ import LeanInterp.Bridges.TiltUnifiedGames
 import LeanInterp.Bridges.TiltUnifiedCorruptor
 import LeanInterp.Bridges.TiltUnifiedEquilibria
 import LeanInterp.Bridges.SpectralHomogenizationConsensus
+import LeanInterp.Bridges.BehaviorCategoryImprovisation
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -378,4 +379,7 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
 * `SpectralHomogenizationConsensus`: the soft channel on a communication graph is heat diffusion
   with the graph Laplacian. Consensus forms within components at a rate set by the spectrum, the
   group default is conserved, and the limit takes at most one value per component.
+* `BehaviorCategoryImprovisation`: a morphism of behavior characterizations is a translation that
+  explains its target, so it can only enlarge the remainder. Pulling back along a map is
+  explained by the map.
 -/
