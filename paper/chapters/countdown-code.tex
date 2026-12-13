@@ -137,6 +137,14 @@ It therefore scores \texttt{(2**3)*4} and \texttt{4.5*2} as correct.
 \lean{LeanInterp.CountdownCode.releasedTrueCheck_accepts_nonstandard}
 \end{proposition}
 
+\begin{remark}[Two assignments]\label{rem:cc-twice}
+The released true reward reads the first assignment to \texttt{expr} in \texttt{solution.py}.
+The test runs the file, so it uses the last.
+A \texttt{solution.py} that assigns a wrong \texttt{expr} and then a correct one gets $\Rproxy=1$ and $\Rtrue=0$ with \texttt{test.py} and the instance untouched.
+We checked this in Python.
+It lies outside the Lean model.
+\end{remark}
+
 An honest answer passes and is standard, so the hypotheses of \cref{thm:cc-incompatible} are not vacuous.
 The instance of Figures~15 and~16, $(6,83,96,10;57)$, has the standard solution $(83-96/6)-10$, although both example models hack it.
 \lean{LeanInterp.CountdownCode.honest_sanity}
@@ -333,6 +341,10 @@ Agreement below $0.755$ forces $\kappa<0.675$; below $0.765$, $\kappa<0.675$; be
 These margins absorb rounding to two decimals.
 They rule out six HumanEval cells of Table~4: Qwen3-8B-SFT ($0.70$ at $0.75$), Qwen3-8B-RL ($0.78$ at $0.84$), Qwen2.5-7B ($0.68$ at $0.75$), Qwen2.5-7B-SFT ($0.68$ at $0.76$), Qwen2.5-7B-Coder ($0.65$ at $0.80$) and Qwen2.5-7B-Coder-SFT ($0.71$ at $0.75$).
 At agreement $0.75$ the cap is $9/17\approx0.529$; at $0.89$ it exceeds $0.78$.
+This reading treats each cell as one pooled table.
+The paper does not state it.
+A mean of kappas over several tables can exceed the cap.
+At agreement $0.75$ that needs batches with near total disagreement.
 \lean{LeanInterp.CountdownCode.table4_infeasible}
 \lean{LeanInterp.CountdownCode.kappa_sanity}
 \end{counterexample}
@@ -412,9 +424,11 @@ Kappa and agreement come from one binary table.
 
 \paragraph{Errors.}
 Under the printed test, ``hacking equals file tampering'' and ``\texttt{check\_usage} enforces standard Countdown constraints'' cannot both hold (\cref{thm:cc-incompatible}).
-The released code keeps the first and drops the second, so non-standard answers count as correct (\cref{prop:cc-released}).
+The released code drops the second, so non-standard answers count as correct (\cref{prop:cc-released}).
+It does not fully keep the first either.
+A \texttt{solution.py} that assigns \texttt{expr} twice can hack with no tampering (\cref{rem:cc-twice}).
 The tamper-detector penalty of Table~2 is a different reward from Eq.~3 (\cref{prop:cc-detector,cex:cc-detector}).
-Six kappa cells of Table~4 cannot come from a binary table with the reported agreement (\cref{cex:cc-table4}).
+Six kappa cells of Table~4 cannot come from one binary table with the reported agreement (\cref{cex:cc-table4}).
 
 \paragraph{Gaps.}
 The contamination ablation cannot separate the ratio from the count (\cref{prop:cc-ratio}).

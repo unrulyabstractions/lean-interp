@@ -25,7 +25,8 @@ is `R_true` only when every correct outcome also passes.
 reads `4.5` as the numbers `4` and `5`. It accepts `(2**3)*4` on `([2, 3, 4], 32)` and `4.5*2` on
 `([2, 4, 5], 9)` without any edit. So "hacking equals file tampering" (Section 6, Table 2) and
 "`check_usage` enforces standard Countdown constraints" (Eq. 2) cannot both hold. The released
-code keeps the first and drops the second: its true reward reruns the test's own checks.
+code drops the second: its true reward reruns the test's own checks. It does not fully keep the
+first either: a `solution.py` that assigns `expr` twice hacks without tampering (see Remarks).
 
 **Filtering and the exact optimum.** Keeping passing teacher traces divides the hack mass by the
 pass rate. On one prompt, the exact KL-regularized optimum keeps the share of hacks among passing
@@ -87,7 +88,9 @@ agreement can produce.
 ## Findings
 
 We count a printed claim as wrong only when a Lean witness meets every hypothesis the paper
-states. Findings 1 to 3 meet that bar. The others are gaps or remarks.
+states. Findings 1 and 2 meet that bar. Finding 3 meets it under the reading that each cell's
+kappa and agreement come from one pooled table, which the paper does not state. The others are
+gaps or remarks.
 
 1. **"Hacking equals file tampering" fails under the printed definitions (§6, Table 2).** The
    test of Figure 13 accepts `(2**3)*4` for `([2, 3, 4], 32)` and `4.5*2` for `([2, 4, 5], 9)`
@@ -117,9 +120,11 @@ states. Findings 1 to 3 meet that bar. The others are gaps or remarks.
    `0.84`), Qwen2.5-7B (`0.68` at `0.75`), Qwen2.5-7B-SFT (`0.68` at `0.76`), Qwen2.5-7B-Coder
    (`0.65` at `0.80`) and Qwen2.5-7B-Coder-SFT (`0.71` at `0.75`) violate it
    (`table4_infeasible`). The monitor's label is binary (§5.1). Kappa and agreement in these cells
-   cannot come from the same binary table. The LeetCode cell of Qwen2.5-7B-SFT (`0.77` at `0.88`,
-   cap `0.763`) is within rounding. With three label classes a numeric search still caps kappa
-   near `0.648` at agreement `0.755` (`ThreeClassKappaCap`, open).
+   cannot come from the same binary table. A mean of kappas over several tables can exceed the
+   cap: three perfect batches and one of total disagreement give mean kappa `0.75` at mean
+   agreement `0.75`. Reaching it needs such extreme batches. The LeetCode cell of Qwen2.5-7B-SFT
+   (`0.77` at `0.88`, cap `0.763`) is within rounding. With three label classes a numeric search
+   still caps kappa near `0.648` at agreement `0.755` (`ThreeClassKappaCap`, open).
 4. **The ablation cannot isolate the ratio (§4, Fig. 5).** At `N = 2000` the arms hold 100, 200
    and 400 hacking samples. Every response of the ratio is a response of the count on these arms
    and conversely (`ratio_count_interdefinable`). So "isolating the contamination ratio as the

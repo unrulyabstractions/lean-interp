@@ -1276,7 +1276,7 @@ Stein and Hellinger achievability (T1b); the eigenlearning approximation and opt
 | Proxy and true values are hackable (Skalse Def. 1) on any set holding an honest policy with `0 < s < 1` and the always-hack policy | `proxy_true_hackable` | `CountdownCodeRewardHacking.lean` | proved |
 | They are unhackable on any set of policies that never hack | `proxy_true_unhackable_of_clean` | `CountdownCodeRewardHacking.lean` | proved |
 | Eq. 3 is hackable against the true value on these two policies iff `s < 1 − p`; at `p = 1` it is unhackable on every set | `penalized_true_hackable_iff`, `penalized_one_unhackable` | `CountdownCodeRewardHacking.lean` | proved |
-| The hack axis keeps a positive limiting expected deviance under the Gibbs optimum when a hack and an honest output share the top reward (`HomogenizationRLHF.limit_expectedDeviance_eq_zero_iff`) | `hackBehavior`, `hackAxis_not_homogenized` | `CountdownCodeHomogenization.lean` | proved, for a base of full support |
+| The hack axis keeps a positive limiting expected deviance under the Gibbs optimum when a hack and an honest output share the top reward (`limit_expectedDeviance_eq_zero_iff` in `HomogenizationRLHF.lean`) | `hackBehavior`, `hackAxis_not_homogenized` | `CountdownCodeHomogenization.lean` | proved, for a base of full support |
 
 Sanity cases: `bridge_sanity` (penalties `1/4` and `1/2` at `s = 3/5`), `homogenization_sanity`
 (the three-output base of `CountdownCode.TiltShare`). The match between the hacking modes of Table
