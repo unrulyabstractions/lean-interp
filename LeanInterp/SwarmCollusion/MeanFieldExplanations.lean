@@ -25,11 +25,14 @@ mean field is the tilt with strength `β / N` per influencer (`swarm_zero_coupli
 
 **What each model predicts.** These are statements about the models. Whether a model explains
 the draft depends on fitted parameters, which the Lean does not see. Fits of these models to the
-draft's runs (outside this repository) find peer couplings well below `4` for every worker model,
-so no fitted swarm is bistable. They also find that the team-level log-odds effect of one
-corruptor stays roughly constant across team sizes, which rejects a field that scales as `1/N`.
-The mean-field results for `J > 4` below are therefore predictions of a regime the data do not
-reach, not explanations of the draft's findings.
+draft's runs (outside this repository) put the point estimate of `J` below `4` for every worker
+model, so no fitted swarm is bistable at its estimate. For one worker model a bootstrap puts
+about 30 percent of the mass of `J` above `4`. The fits cannot separate peer coupling from a
+shock that hits the whole run, so the fitted `J` is an overdispersion parameter. The team-level
+log-odds effect of one corruptor stays roughly constant across team sizes. That test cannot
+detect a field that scales as `1/N` for each worker, since contribution plus the threshold
+flatten worker-level scaling. The mean-field results for `J > 4` below are therefore
+predictions of a regime the data do not reach, not explanations of the draft's findings.
 
 * (a) The tilt moves one worker's cheat probability by at most a quarter of the shift
   (`tiltEffect_le_quarter`). With `J > 4`, an arbitrarily small field would carry a swarm from

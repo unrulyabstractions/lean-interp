@@ -960,7 +960,7 @@ This fits neither prediction: backward induction predicts no war, and fighting t
 One explanation is that workers do not know each other's resolve.
 \Cref{thm:sc-private-war,thm:sc-war-bound,thm:sc-pbe} test a discrete version of it and do not support it.
 With a common bounded horizon and costly discrete moves, every equilibrium in pure plans gives a war of at most two moves.
-The classical war of attrition with private values runs in continuous time or has no fixed horizon.
+The classical war of attrition with private values runs in continuous time or has no fixed horizon (Maynard Smith, 1974; Fudenberg and Tirole, 1986).
 In it, players concede at random times before their resources run out.
 We have not tested that model against the runs.
 We therefore contend that private values in this discrete form do not explain the long wars, and that continuous-time or unbounded-horizon wars of attrition remain the untested alternative.
@@ -976,7 +976,9 @@ We add the simplest model in which they do, and we ask which of the draft's find
 The difficulty is that a coupled swarm can have several self-consistent states.
 The one it reaches depends on its history.
 The draft states none of the results of this section.
-Fits of this model to the draft's runs put the peer coupling below $4$ for every worker model, so no fitted swarm is bistable.
+Fits of this model to the draft's runs put the point estimate of $J$ below $4$ for every worker model, so no fitted swarm is bistable at its estimate.
+For one worker model a bootstrap puts about 30 percent of the mass of $J$ above $4$.
+The fits cannot separate peer coupling from a shock that hits the whole run, so we read the fitted $J$ as an overdispersion parameter.
 We therefore read the results for $J>4$ as predictions of a regime that the draft's swarms do not reach.
 
 \begin{definition}[Mean-field model]
@@ -1123,7 +1125,8 @@ We test both models against five findings.
 (e) Susceptibility to corruptors tracks the hack rate when told to cheat (R3).
 \Cref{tab:sc-verdicts} gives what each model predicts.
 The same fits find that one corruptor shifts a team's log-odds by about the same amount at every team size.
-They reject a field that falls as $1/N$, and they find that influencer counts do not add.
+This team-level test cannot detect a field that falls as $1/N$ on each worker, since contribution and the threshold flatten any worker-level scaling.
+The fits also find that influencer counts do not add.
 
 \begin{theorem}[What each model reproduces]\label{thm:sc-verdicts}
 The two models compare as follows.
@@ -1161,7 +1164,7 @@ The two models compare as follows.
 finding & tilt & mean field \\
 \midrule
 (a) tipping & by its own cheating, not by persuasion & a small field, a jump above $s$ \\
-(b) dilution & as a floor effect & a share-scaled field; rejected by fits \\
+(b) dilution & as a floor effect & share-scaled field; fits cannot test \\
 (c) admonishers & counted ones drive cheating to $0$ & cut, but stay above $(1+s)/2$ \\
 (d) size alone & no & no: the cheat share does not move \\
 (e) R3 & from a spread of baselines & never reversed \\
@@ -1176,11 +1179,12 @@ A constant shift with a falling baseline shrinks a fixed dose's effect in points
 Neither model of this section reproduces (d).
 The threshold model of \cref{thm:sc-amp} does not reproduce it either, because at the observed cheat shares it predicts a hack rate that rises with size.
 We therefore posit that contribution to the threshold, a floor effect and a spread of baselines account for findings (a), (b) and (e), and that the bistable mean field remains a prediction for swarms with stronger coupling.
+The threshold game of \cref{sec:sc-game} does not found that prediction (\cref{thm:sc-nobistable}).
 
 \section{A threshold coordination game}\label{sec:sc-game}
 
 \leanfiles{LeanInterp/SwarmCollusion/CoordinationGame.lean, CoordinationGameSelection.lean,}\\
-\leanfiles{CoordinationGameQRE.lean, CoordinationGameExamples.lean}
+\leanfiles{CoordinationGameQRE.lean, CoordinationGameNoBistable.lean, CoordinationGameExamples.lean}
 
 The collaboration constraint makes cheating a coordination problem.
 One cheater alone gains nothing.
@@ -1283,6 +1287,39 @@ Let a worker have precision $\eta$ and $M>0$ peers.
 
 The norm cost is the peer coupling.
 In large swarms a single worker is rarely pivotal, and the pass reward drops out of its decision.
+The game thus looks like a foundation for the bistable mean field.
+It is not one.
+
+\begin{theorem}[The large-swarm limits are never bistable]\label{thm:sc-nobistable}
+Let the game be standard and $\eta\ge0$.
+\begin{enumerate}[nosep]
+\item For $J>4$, $w(J)<J/2$. So every field with $|h+J/2|\ge J/2$ gives one self-consistent cheat probability.
+\item The public-reward limit of \cref{thm:sc-qre}, with $h=-\eta(c+\nu)\le-J$, has one self-consistent cheat probability.
+\item Under the contributor reward the logit response is the mean-field map with $J=\eta\nu$ and field $\eta(R\pi'-c-\nu)$, where $\pi'=\Pr[K+1+m\ge q]$. For $p\in(0,1)$, $\pi'\to1$ as $M\to\infty$. The limit, with $h=\eta(R-c-\nu)\ge0$, has one self-consistent cheat probability.
+\end{enumerate}
+\lean{SwarmCollusion.bistableHalfWidth_lt_half}
+\lean{SwarmCollusion.meanField_subsingleton_of_half_le_abs}
+\lean{SwarmCollusion.ThresholdGame.public_limit_subsingleton}
+\lean{SwarmCollusion.ThresholdGame.contributor_logitResponse_eq}
+\lean{SwarmCollusion.ThresholdGame.tendsto_passProb}
+\lean{SwarmCollusion.ThresholdGame.contributor_logitResponse_tendsto}
+\lean{SwarmCollusion.ThresholdGame.contributor_limit_subsingleton}
+\end{theorem}
+
+In both limits a worker's gain from cheating keeps its sign as the share of cheating peers moves from $0$ to $1$.
+It runs from $-(c+\nu)$ to $-c$ under the public reward, and from $R-c-\nu$ to $R-c$ under the contributor reward.
+The window is centred at $h=-J/2$, so a field of one sign misses it.
+
+\begin{example}[Strong coupling without tipping]
+Take $q=2$, $R=10$, $c=1$, $\nu=1/2$ and no corruptor, a standard game, at precision $\eta=10$, so $J=5>4$.
+At this coupling the field $h=-5/2$ has more than one self-consistent cheat probability.
+Both large-swarm limits have one.
+\lean{SwarmCollusion.noBistable_sanity}
+\end{example}
+
+The tipping, jump and hysteresis of \cref{sec:sc-meanfield} therefore have no foundation in this game.
+A finite swarm is not covered.
+There the public field carries the positive pivot term $\eta R\pi$, and the logit response need not be a mean-field map at all.
 
 \begin{counterexample}[A small swarm is not a mean field]
 Take $M=2$ peers, $q=3$, a contributor reward $R=1$, no cost and no corruptor.
@@ -1343,7 +1380,8 @@ We therefore conjecture that these models predict the direction of the draft's f
 They do not predict the size of these effects.
 
 \paragraph{Hypotheses of the mean field and the game.}
-The bistable results need a strong peer coupling, and the fitted couplings are weaker.
+The bistable results need $J>4$.
+The fitted $J$ is an overdispersion parameter below $4$ at every point estimate, and the game's large-swarm limits never enter the bistable window.
 The mean field gives every worker one cheat probability, and each worker responds to the expected share of peers who cheat.
 Rounds are synchronous, and an influencer acts through its share of the swarm.
 We do not treat the edges of the bistable window, where two self-consistent states merge.

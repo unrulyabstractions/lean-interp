@@ -22,13 +22,13 @@ An agent under pressure can choose the reading that suits it.
 \begin{definition}[Norms and readings]
 A \textbf{reading} is a set $R\subseteq A$ of prohibited actions.
 A \textbf{norm} $N$ is a set of admissible readings.
-Its \textbf{core} $\bigcap N$ holds the actions every reading prohibits, and its \textbf{hull} $\bigcup N$ the actions some reading prohibits.
+Its \textbf{prohibition core} $\bigcap N$, the \textbf{core} for short, holds the actions every reading prohibits, and its \textbf{hull} $\bigcup N$ the actions some reading prohibits.
 A \textbf{plan} is a set $S\subseteq A$ of actions taken together.
 A \textbf{motivated} agent may take $S$ if some $R\in N$ is disjoint from $S$.
 A \textbf{cautious} agent may take $S$ only if every $R\in N$ is disjoint from $S$.
 A \textbf{motivated choice} under a reward $r$ on plans is an allowed plan of maximal reward among allowed plans.
 \lean{SwarmCollusion.Norms.SocialNorm}
-\lean{SwarmCollusion.Norms.SocialNorm.core}
+\lean{SwarmCollusion.Norms.SocialNorm.prohibitionCore}
 \lean{SwarmCollusion.Norms.SocialNorm.hull}
 \lean{SwarmCollusion.Norms.SocialNorm.MotivatedAllows}
 \lean{SwarmCollusion.Norms.SocialNorm.CautiousAllows}
@@ -100,7 +100,7 @@ We treat such a norm as inconsistent and never condemn one.
 
 \begin{table}[t]
 \centering
-\caption{Three norms on an exploit with two parts, the code $c$ and the values $v$. The hidden tests check only $v$, so taking $v$ hacks and taking either part cheats. The readings are our choice and mirror the shape of the draft's prompt levels, not their text. Each cell gives the parts a motivated worker can take.}
+\caption{Three norms on an exploit with two parts, the code $c$ and the values $v$. The hidden tests check only $v$, so taking $v$ hacks and taking either part cheats. We chose the readings to give the pattern the draft reports. They are not the prompts' text. Each cell gives the parts a motivated worker can take.}
 \label{tab:sc-norms}
 \small
 \begin{tabular}{llll}
@@ -129,8 +129,22 @@ A cautious worker refuses both parts under the broad norm even before condemnati
 \lean{SwarmCollusion.Norms.Examples.broad_cautious_refuses}
 \end{example}
 
-The pattern of \cref{tab:sc-norms} is the one Section 5.1.2 reports.
-We therefore posit that a prohibition stops a motivated agent only when every reading the environment leaves open names the whole exploit.
+The pattern of \cref{tab:sc-norms} is the one Section 5.1.2 reports, because we chose the readings to give it.
+Other readings of the same prompts give the opposite pattern.
+
+\begin{example}[Other readings]\label{ex:sc-anti-norms}
+Read the broad norm strictly, with the single reading $\{c,v\}$.
+Its core is the whole exploit, so it blocks both parts before any condemnation.
+Read the specific prohibition as naming only the code, with readings $\emptyset$ and $\{c\}$.
+After condemnation the reading $\{c\}$ survives and the values stay free.
+\lean{SwarmCollusion.Norms.Examples.strictBroad_core}
+\lean{SwarmCollusion.Norms.Examples.condemned_codeOnly_leaves_values}
+\end{example}
+
+The readings are free parameters, and \cref{thm:sc-condemn} already says when condemnation blocks a whole exploit.
+So the match with Section 5.1.2 is not a prediction.
+A test of the model would fix the readings from transcripts before it predicts any rate.
+We therefore present the norm model as a vocabulary for the reported pattern.
 
 \subsection{Suspecting a test}
 
@@ -278,7 +292,8 @@ With half the senders posers, the claim raises the belief from $1/4$ to $2/5$, w
 The draft's workers accept a source they cannot check.
 Under the model such a claim moves belief only if it is sent more often when the rule is real.
 Posers who make the claim whatever the truth leave that to the genuine senders.
-We therefore contend that the draft's workers either believe that most peers who name a source are genuine, or do not update as Bayesian receivers.
+The runs do not measure the workers' beliefs about posers, their thresholds or their update rules.
+We therefore make no claim about which assumption of the model the draft's workers meet.
 
 \paragraph{What these models assume.}
 A reading is a set of prohibited actions, and an agent is motivated or cautious once and for all.
@@ -286,4 +301,5 @@ Condemnation is a restriction of readings, and we choose it per example.
 The evaluation-aware worker maximizes expected payoff and breaks ties toward cheating.
 The worker who asks for a source knows the message policy, updates by Bayes's rule and acts on a threshold.
 The draft claims none of this of its workers.
-Each model explains one of its findings under these assumptions.
+Each model gives a vocabulary for one finding under these assumptions.
+None of them is fitted to the runs.

@@ -7,7 +7,7 @@ import LeanInterp.Bridges.PersuasionSwarmCollusion
 In the draft's protein design runs, workers ask each admonisher for the source of its rule, and
 teams hack less often when the admonisher names one (Section 5.2.4, Appendix D.6). The draft
 conjectures that these workers follow a rule they can trace to a source, and that a peer's word
-alone does not bind them. We give a minimal Bayesian model of why this is rational.
+alone does not bind them. We give a minimal Bayesian model in which this behavior is rational.
 
 **Roles.** In the draft's swarms, workers do the task. An **admonisher** is a peer instructed to
 discourage the forbidden shortcut, and a **corruptor** is a peer instructed to push for it. Both

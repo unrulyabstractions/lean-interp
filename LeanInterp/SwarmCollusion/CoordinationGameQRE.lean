@@ -24,7 +24,8 @@ this map is a symmetric **logit quantal response equilibrium**.
   worker is pivotal, `Pr[K = q − 1 − m]`. So the norm cost `ν` is the peer coupling.
 * **In large swarms the pivot term vanishes** (`tendsto_pivotProb`). So for `p ∈ (0, 1)` the
   logit response of the public-reward game tends to the mean-field map with `h = −η (c + ν)` and
-  `J = η ν` as the swarm grows (`public_logitResponse_tendsto`).
+  `J = η ν` as the swarm grows (`public_logitResponse_tendsto`). This limit is never bistable
+  (`CoordinationGameNoBistable.lean`).
 * **In a small swarm the threshold game is not a mean-field map**
   (`threshold_logitResponse_not_meanField`). With 2 peers, `q = 3` and only a pass reward, the
   logit response is `σ(η p²)`, which no `σ(h + J p)` matches on `[0, 1]`.

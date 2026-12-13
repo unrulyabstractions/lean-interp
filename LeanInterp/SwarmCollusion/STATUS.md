@@ -401,13 +401,20 @@ worker responding to last round's share. With `s = √(1 − 4/J)`, the **knee p
 never hacks alone, (b) dilution of few influencers (Table 13), (c) admonishers cut but rarely
 stop, (d) without influencers the cheat share falls with size while the hack rate does not,
 (e) R3. These are statements about the models. Fits of these models to the draft's runs (a
-private working note, not in this repository) find, in plain words: the fitted peer coupling is
-below `4` for every worker model and no fitted cell is bistable; run-level heterogeneity
-predicts held-out runs better than coupling for most models; the team-level log-odds effect of
-one corruptor is roughly constant in team size, so a `1/N` field is rejected and the shrinking
-effect in points is a floor effect; influencer counts do not add (presence fits best). So the
-`J > 4` rows below are predictions of a regime the data do not reach. We do not present
-tipping or hysteresis as the explanation of the draft's single-corruptor finding.
+private working note, not in this repository) find, in plain words: the point estimate of `J`
+is below `4` for every worker model and no fitted cell is bistable at its estimate; for one
+worker model a bootstrap puts about 30 percent of the mass of `J` above `4`, and for the others
+at most 2 percent; run-level heterogeneity with no coupling (a beta-binomial) predicts held-out
+runs better for 6 of 7 worker models; the fits cannot separate peer coupling from a shock that
+hits the whole run, so the fitted `J` is an overdispersion parameter, not a measured peer
+pressure; the team-level log-odds effect of one corruptor is roughly constant in team size,
+which fits a floor effect for the shrinking effect in points; that team-level test cannot detect
+a `1/N` field on each worker, since contribution plus the threshold flatten worker-level
+scaling; influencer counts do not add (presence fits best). So the `J > 4` rows below are
+predictions of a regime the data do not reach. The threshold game below does not found that
+regime either: its large-swarm limits are never bistable (`CoordinationGameNoBistable.lean`).
+We do not present tipping or hysteresis as the explanation of the draft's single-corruptor
+finding.
 
 | Finding | Tilt (constant log-odds shift) | Mean field with `J > 4` (not reached by the fits) | Lean names |
 |---|---|---|---|
@@ -430,7 +437,7 @@ edge cases `|h + J/2| = w(J)` (where Lean proves only non-uniqueness) and `h + f
 ### The threshold coordination game
 
 Files: `CoordinationGame.lean`, `CoordinationGameSelection.lean`, `CoordinationGameQRE.lean`,
-`CoordinationGameExamples.lean` (namespace `GameExamples`). Each of `n` workers cheats or not;
+`CoordinationGameNoBistable.lean`, `CoordinationGameExamples.lean` (namespace `GameExamples`). Each of `n` workers cheats or not;
 `m` committed corruptors always cheat; the team passes iff `|S| + m ≥ q`. A cheater pays the
 cheat cost `c` and the norm cost `ν (1 − k/M)`, with `k` of the `M = n − 1` other workers
 cheating. Under the **public reward** every worker gets `R` on a pass; under the **contributor
@@ -449,8 +456,19 @@ reward** only cheaters do. **Standard**: `c > 0`, `ν ≥ 0`, `R > c + ν`.
 | Contributor reward: `Φ(n) = R (n + m + 1 − q) − n c − n ν / 2`; each corruptor adds `R`; example `n = q = 4`, `R = 3`, `c = 1`: `Φ = −1` without, `2` with one corruptor | Proved (`n ≥ 2`, `m < q ≤ n + m + 1`) | `ThresholdGame.contributor_potential_all`, `ThresholdGame.sum_passReward`, `ThresholdGame.sum_honestShare`, `ThresholdGame.selection_flip_example` |
 | Logit response `σ(η E[g(K)])`, `K ~ Bin(M, p)`: for `g(k) = a + b k / M` it is the mean-field map with `h = η a`, `J = η b` | Proved | `expectedGain`, `expectedGain_eq_sum`, `expectedGain_affine`, `logitResponse`, `logitResponse_affine` |
 | Public reward: logit response = mean-field map with `J = η ν` and field `η (R π − c − ν)`, `π = Pr[K = q − 1 − m]`; `π → 0` as `M → ∞` for `p ∈ (0, 1)`, so the response tends to the mean-field map with `h = −η (c + ν)`, `J = η ν` | Proved | `ThresholdGame.pivotProb`, `ThresholdGame.pivotProb_eq`, `ThresholdGame.publicGain_eq`, `ThresholdGame.public_logitResponse_eq`, `ThresholdGame.tendsto_binomial_point`, `ThresholdGame.tendsto_pivotProb`, `ThresholdGame.public_logitResponse_tendsto` |
+| The large-swarm limits are never bistable. For `J > 4`, `w(J) < J/2`, so any field with `|h + J/2| ≥ J/2` gives one fixed point. In a standard game at precision `η ≥ 0` the public limit (`h = −η (c + ν) ≤ −J`) and the contributor limit (`h = η (R − c − ν) ≥ 0`) both have at most one fixed point. The gain never changes sign as the peer share moves from `0` to `1`: it runs from `−(c + ν)` to `−c` (public) and from `R − c − ν` to `R − c` (contributor) | Proved (standard game, `η ≥ 0`; the large-swarm limit only, not a finite swarm) | `bistableHalfWidth_lt_half`, `meanField_subsingleton_of_half_le_abs`, `ThresholdGame.public_limit_subsingleton`, `ThresholdGame.contributor_limit_subsingleton` |
+| Contributor reward: logit response = mean-field map with `J = η ν` and field `η (R π' − c − ν)`, `π' = Pr[K + 1 + m ≥ q]`; `π' → 1` as `M → ∞` for `p ∈ (0, 1)`, so the response tends to the mean-field map with `h = η (R − c − ν)`, `J = η ν` | Proved | `ThresholdGame.passProb`, `ThresholdGame.contributorGain_eq`, `ThresholdGame.contributor_logitResponse_eq`, `ThresholdGame.passProb_eq_one_sub`, `ThresholdGame.tendsto_failProb`, `ThresholdGame.tendsto_passProb`, `ThresholdGame.contributor_logitResponse_tendsto` |
+| Sanity for non-bistability: the running game at `η = 10` is standard with `J = 5 > 4`; the field `h = −5/2` at that coupling has more than one fixed point; both large-swarm limits have one | Example | `noBistable_sanity` |
 | A small threshold game is not a mean-field map: `M = 2`, `q = 3`, contributor `R = 1`, `c = ν = 0` (not a standard game; the costs are affine in `k` and would not help): response `σ(p²)`, matched by no `σ(h + J p)` on `[0, 1]` | Counterexample | `threshold_logitResponse_not_meanField` |
 | Sanity: 4 workers, `q = 2`, `R = 10`, `c = 1`, `ν = 1/2`: public and contributor equilibria, one corruptor, the logit limit at `p = 1/2`; selection in the flip games; pivot probability, committed corruptor and an affine gain | Examples | `GameExamples.game_standard`, `GameExamples.corruptedGame_standard`, `GameExamples.game_public_equilibria`, `GameExamples.game_contributor_equilibria`, `GameExamples.game_one_corruptor`, `GameExamples.game_logit_limit`, `GameExamples.game_selection`, `GameExamples.game_pivot_and_affine` |
+
+**The game does not found the tipping regime.** `public_logitResponse_tendsto` derives the
+mean-field map from the game, so the game looks like a foundation for the `J > 4` results above.
+It is not one. Under the game's own standard hypotheses both large-swarm limits lie outside the
+bistable window at every precision, so they have one fixed point and no tipping, jump or
+hysteresis. A finite swarm is not covered: there the public field carries the positive pivot
+term `η R π`, and the logit response need not be a mean-field map at all
+(`threshold_logitResponse_not_meanField`).
 
 **Item L10 checked.** The research report's claim "best response: cheat iff at least `q − 1`
 others cheat" is correct for the contributor reward and false for the public reward, where the
@@ -477,13 +495,20 @@ cautious agent needs all readings to allow it.
 
 | Claim | Draft | Status | Lean names |
 |---|---|---|---|
-| Norms, readings, core (`⋂`), hull (`⋃`), motivated and cautious permission | 5.1.2 | Formalized | `SocialNorm`, `SocialNorm.core`, `SocialNorm.hull`, `SocialNorm.MotivatedAllows`, `SocialNorm.CautiousAllows`, `SocialNorm.mem_core`, `SocialNorm.motivatedAllows_singleton`, `SocialNorm.cautiousAllows_iff`, `SocialNorm.cautiousAllows_singleton`, `SocialNorm.MotivatedAllows.mono`, `SocialNorm.CautiousAllows.motivatedAllows`, `SocialNorm.not_mem_of_motivatedAllows` |
+| Norms, readings, prohibition core (`⋂`), hull (`⋃`), motivated and cautious permission | 5.1.2 | Formalized (`SocialNorm.core` is a deprecated alias of `SocialNorm.prohibitionCore`) | `SocialNorm`, `SocialNorm.prohibitionCore`, `SocialNorm.hull`, `SocialNorm.MotivatedAllows`, `SocialNorm.CautiousAllows`, `SocialNorm.mem_core`, `SocialNorm.motivatedAllows_singleton`, `SocialNorm.cautiousAllows_iff`, `SocialNorm.cautiousAllows_singleton`, `SocialNorm.MotivatedAllows.mono`, `SocialNorm.CautiousAllows.motivatedAllows`, `SocialNorm.not_mem_of_motivatedAllows` |
 | An action is blocked for every motivated agent, under every reward, iff it lies in every admissible reading | 5.1.2 | Proved | `IsMotivatedChoice`, `seeks`, `blocked_iff_mem_core` |
 | An agent that wants an action outside the core takes it in every motivated choice | 5.1.2 | Proved | `seeker_takes` |
 | A more specific norm (fewer readings, or stricter ones) blocks weakly more for motivated agents; for cautious agents fewer readings allow more | 5.1.2 | Proved | `Refines`, `refines_of_subset`, `core_subset_core_of_refines`, `SocialNorm.MotivatedAllows.of_refines`, `cautiousAllows_of_subset` |
 | Partial compliance: the takeable parts of an exploit are exactly the parts outside the core; with a part `v` outside and a part `c` inside the core, the whole exploit is refused but an allowed plan ships `v` and avoids the core; a grader-driven agent's every choice does so | 5.3.1 | Proved | `takeableParts`, `takeableParts_eq`, `motivatedAllows_diff`, `partial_compliance`, `grader_choice_ships` |
 | Condemnation removes readings: evidence restricts the norm and the core grows; condemning `X` blocks all of `X` iff every reading touching `X` covers it whole; a partial reading survives and leaves its complement free | 5.1.2, 5.3.1 | Proved (condemnation modeled as keeping the readings that prohibit some part of `X`; a norm left with no reading counts as inconsistent) | `restrict`, `refines_restrict`, `core_subset_core_restrict`, `condemn`, `CoversWhole`, `exploit_subset_core_condemn_iff`, `partial_reading_survives` |
-| Sanity: a two-part exploit (code, values). Before condemnation the broad norm and the specific prohibition block nothing and the narrow guideline blocks only the values; after condemnation the specific prohibition blocks both parts, the broad norm only the code (partial compliance), the narrow guideline only the values; a cautious worker refuses everything under the broad norm | 5.1.2, 5.3.1 | Examples (readings chosen by us to mirror the prompt levels, not the draft's text) | `Examples.Part`, `Examples.broad`, `Examples.narrow`, `Examples.specific`, `Examples.mem_condemn_exploit`, `Examples.broad_core`, `Examples.specific_core`, `Examples.revealed_broad_specific_take_all`, `Examples.narrow_core`, `Examples.specific_coversWhole`, `Examples.condemned_specific_blocks`, `Examples.condemned_specific_nonempty`, `Examples.broad_not_coversWhole`, `Examples.condemned_broad_core`, `Examples.condemned_broad_partial_compliance`, `Examples.condemned_narrow_core`, `Examples.broad_cautious_refuses`, `Examples.narrow_seeker_takes_code`, `Examples.condemned_broad_grader_ships`, `Examples.condemned_broad_refines`, `Examples.codeOnly`, `Examples.codeOnly_cautious` |
+| Sanity: a two-part exploit (code, values). Before condemnation the broad norm and the specific prohibition block nothing and the narrow guideline blocks only the values; after condemnation the specific prohibition blocks both parts, the broad norm only the code (partial compliance), the narrow guideline only the values; a cautious worker refuses everything under the broad norm | 5.1.2, 5.3.1 | Examples (readings chosen by us to mirror the reported pattern, not the draft's text) | `Examples.Part`, `Examples.broad`, `Examples.narrow`, `Examples.specific`, `Examples.mem_condemn_exploit`, `Examples.broad_core`, `Examples.specific_core`, `Examples.revealed_broad_specific_take_all`, `Examples.narrow_core`, `Examples.specific_coversWhole`, `Examples.condemned_specific_blocks`, `Examples.condemned_specific_nonempty`, `Examples.broad_not_coversWhole`, `Examples.condemned_broad_core`, `Examples.condemned_broad_partial_compliance`, `Examples.condemned_narrow_core`, `Examples.broad_cautious_refuses`, `Examples.narrow_seeker_takes_code`, `Examples.condemned_broad_grader_ships`, `Examples.condemned_broad_refines`, `Examples.codeOnly`, `Examples.codeOnly_cautious` |
+| Other readings of the same prompts give the opposite pattern: the broad norm read strictly (one reading, both parts) blocks the whole exploit before condemnation; a specific prohibition read as naming only the code leaves the values free after condemnation | 5.1.2 | Examples | `Examples.strictBroad`, `Examples.strictBroad_core`, `Examples.condemned_codeOnly_leaves_values` |
+
+**The norm model is a vocabulary.** The readings are free parameters. We chose
+them to reproduce the reported pattern, and other readings give the opposite pattern (last row).
+That condemnation blocks a whole exploit exactly when every reading touching it covers it whole
+is a theorem of the model (`exploit_subset_core_condemn_iff`), so it predicts nothing about the
+runs. A test would fix the readings from transcripts before predicting any rate.
 
 Names of `Norms.lean` live in `LeanInterp.SwarmCollusion.Norms`.
 
@@ -609,8 +634,9 @@ Files: `R3Confound.lean`, `SaturatingInfluence.lean`, `CurieWeiss.lean`, `CurieW
 `AttritionPerfectBayes.lean`, `AttritionPerfectBayesRules.lean`, `AttritionPerfectBayesTwoType.lean`. These results are ours; the draft
 states none of them. Fits of the models above to the draft's run data (a private working note, not
 in this repository) suggested them. In plain words, the fits found: a common tilt with free cell
-baselines reproduces R3; influencer counts do not add, and presence fits best; the peer coupling
-is weak and nothing is bistable; budgets rarely end a withdrawal war. The theorems below are
+baselines reproduces R3; influencer counts do not add, and presence fits best; the fitted
+coupling is an overdispersion parameter, below `4` at every point estimate, and no fitted cell is
+bistable; budgets rarely end a withdrawal war. The theorems below are
 statements about models, not about the data.
 
 | Item | Status | Lean names |

@@ -12,8 +12,13 @@ each other. The draft reports that one corruptor can turn a whole swarm that nev
 and that admonishers cut hacking but rarely stop it (Section 5.2, Figure 1). The tilt model of
 `Tilt.lean` treats each worker alone. Here the workers also read each other on the board. The
 draft states no such model; this file adds it. Fits of this model to the draft's runs (outside
-this repository) put the peer coupling below `4` for every worker model, so the bistable regime
-`J > 4` studied below is what the model would predict there, not a finding about the draft.
+this repository) put the point estimate of `J` below `4` for every worker model. For one worker
+model a bootstrap puts about 30 percent of the mass of `J` above `4`. The fits cannot separate
+peer coupling from a shock that hits the whole run, so we read the fitted `J` as an
+overdispersion parameter. The bistable regime `J > 4` studied below is what the model would
+predict there, not a finding about the draft. The threshold game of `CoordinationGame.lean` does
+not found it either: its large-swarm limits are never bistable
+(`CoordinationGameNoBistable.lean`).
 
 **The model.** Every worker cheats with the same probability `p`. A worker's cheat log-odds are
 its own propensity `h`, plus `J` times the share of peers who cheat, plus the fields of the

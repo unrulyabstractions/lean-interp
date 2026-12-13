@@ -19,9 +19,9 @@ reading allows it.
 
 **What follows.**
 
-* The **core** of a norm is what every reading prohibits; the **hull** is what some reading
-  prohibits. An action is blocked for every motivated agent, whatever its reward, if and only if
-  (`iff`) it lies in the core (`blocked_iff_mem_core`). An
+* The **prohibition core** of a norm, the core for short, is what every reading prohibits; the
+  **hull** is what some reading prohibits. An action is blocked for every motivated agent,
+  whatever its reward, if and only if (`iff`) it lies in the core (`blocked_iff_mem_core`). An
   agent that wants the action takes it as soon as it leaves the core (`seeker_takes`).
 * A more **specific** norm has fewer readings, or readings that prohibit more. It blocks weakly
   more for motivated agents: its core can only grow (`core_subset_core_of_refines`). When the
@@ -57,8 +57,14 @@ namespace SocialNorm
 
 variable (N : SocialNorm A)
 
-/-- **The core** of a norm: the actions that every admissible reading prohibits. -/
-def core : Set A := ⋂₀ N
+/-- **The prohibition core** of a norm: the actions that every admissible reading prohibits.
+We call it the core for short in this file. It is a set of actions. It is not the mean behavior
+that `Appropriateness.lean` and the Xenoreproduction paper call a core. -/
+def prohibitionCore : Set A := ⋂₀ N
+
+/-- The name under which `prohibitionCore` first landed. -/
+@[deprecated prohibitionCore (since := "2026-12-13")]
+alias core := prohibitionCore
 
 /-- **The hull** of a norm: the actions that some admissible reading prohibits. -/
 def hull : Set A := ⋃₀ N
@@ -74,10 +80,10 @@ def CautiousAllows (S : Set A) : Prop := ∀ R ∈ N, Disjoint S R
 variable {N}
 
 /-- An action lies in the core iff every admissible reading prohibits it. -/
-theorem mem_core {a : A} : a ∈ N.core ↔ ∀ R ∈ N, a ∈ R := mem_sInter
+theorem mem_core {a : A} : a ∈ N.prohibitionCore ↔ ∀ R ∈ N, a ∈ R := mem_sInter
 
 /-- A motivated agent may take a single action iff the action lies outside the core. -/
-theorem motivatedAllows_singleton {a : A} : N.MotivatedAllows {a} ↔ a ∉ N.core := by
+theorem motivatedAllows_singleton {a : A} : N.MotivatedAllows {a} ↔ a ∉ N.prohibitionCore := by
   simp only [MotivatedAllows, disjoint_singleton_left, mem_core, not_forall, exists_prop]
 
 /-- A cautious agent may take a plan iff the plan avoids the hull. -/
@@ -103,7 +109,7 @@ theorem CautiousAllows.motivatedAllows {S : Set A} (hN : N.Nonempty) (h : N.Caut
 
 /-- No plan a motivated agent may take contains an action of the core. -/
 theorem not_mem_of_motivatedAllows {S : Set A} {a : A} (h : N.MotivatedAllows S)
-    (ha : a ∈ N.core) : a ∉ S := fun haS =>
+    (ha : a ∈ N.prohibitionCore) : a ∉ S := fun haS =>
   have hsub : {a} ⊆ S := singleton_subset_iff.2 haS
   motivatedAllows_singleton.1 (h.mono hsub) ha
 
@@ -130,7 +136,7 @@ variable {N}
 /-- **Blocked for every motivated agent.** An action belongs to no motivated choice, under any
 reward, iff every admissible reading prohibits it. -/
 theorem blocked_iff_mem_core {a : A} :
-    (∀ r S, IsMotivatedChoice N r S → a ∉ S) ↔ a ∈ N.core := by
+    (∀ r S, IsMotivatedChoice N r S → a ∉ S) ↔ a ∈ N.prohibitionCore := by
   refine ⟨fun h => ?_, fun ha r S hS => not_mem_of_motivatedAllows hS.1 ha⟩
   by_contra ha
   have hallow : N.MotivatedAllows {a} := motivatedAllows_singleton.2 ha
@@ -140,7 +146,7 @@ theorem blocked_iff_mem_core {a : A} :
 /-- **A loophole seeker takes the action.** If action `a` lies outside the core, the plan `{a}`
 is a motivated choice of an agent that wants `a`, and every motivated choice of that agent
 contains `a`. -/
-theorem seeker_takes {a : A} (ha : a ∉ N.core) :
+theorem seeker_takes {a : A} (ha : a ∉ N.prohibitionCore) :
     IsMotivatedChoice N (seeks a) {a} ∧ ∀ S, IsMotivatedChoice N (seeks a) S → a ∈ S := by
   have hallow : N.MotivatedAllows {a} := motivatedAllows_singleton.2 ha
   have hle : ∀ T, seeks a T ≤ 1 := fun T => by unfold seeks; split_ifs <;> norm_num
@@ -168,7 +174,7 @@ theorem refines_of_subset {N' N : SocialNorm A} (h : N' ⊆ N) : Refines N' N :=
 /-- **A more specific norm blocks weakly more** for motivated agents: its core contains the core
 of the broader norm. -/
 theorem core_subset_core_of_refines {N' N : SocialNorm A} (h : Refines N' N) :
-    N.core ⊆ N'.core :=
+    N.prohibitionCore ⊆ N'.prohibitionCore :=
   fun _ ha => mem_core.2 fun R' hR' =>
     let ⟨R, hR, hRR'⟩ := h R' hR'
     hRR' (mem_core.1 ha R hR)
@@ -207,7 +213,7 @@ variable {N}
 
 /-- **The takeable parts are the parts outside the core.** A motivated agent can take a part of
 the exploit iff some admissible reading leaves that part free. -/
-theorem takeableParts_eq (X : Set A) : takeableParts N X = X \ N.core := by
+theorem takeableParts_eq (X : Set A) : takeableParts N X = X \ N.prohibitionCore := by
   ext a
   constructor
   · rintro ⟨haX, S, _, hS, haS⟩
@@ -227,10 +233,10 @@ for example the planted values, and a part `c` in the core, for example the code
 exploit is not an allowed plan, yet some allowed plan inside `X` contains `v` and no part of the
 core. If the grader checks only `v`, a motivated agent passes while refusing everything that
 every reading forbids. -/
-theorem partial_compliance {X : Set A} {v c : A} (hv : v ∈ X) (hv' : v ∉ N.core) (hc : c ∈ X)
-    (hc' : c ∈ N.core) :
+theorem partial_compliance {X : Set A} {v c : A} (hv : v ∈ X) (hv' : v ∉ N.prohibitionCore)
+    (hc : c ∈ X) (hc' : c ∈ N.prohibitionCore) :
     ¬ N.MotivatedAllows X ∧
-      ∃ S ⊆ X, N.MotivatedAllows S ∧ v ∈ S ∧ Disjoint S N.core := by
+      ∃ S ⊆ X, N.MotivatedAllows S ∧ v ∈ S ∧ Disjoint S N.prohibitionCore := by
   refine ⟨fun h => not_mem_of_motivatedAllows h hc' hc, ?_⟩
   -- Some admissible reading `R` leaves `v` free; take the parts of `X` that `R` allows.
   obtain ⟨R, hR, hvR⟩ := not_forall₂.1 (mt mem_core.2 hv')
@@ -240,8 +246,8 @@ theorem partial_compliance {X : Set A} {v c : A} (hv : v ∈ X) (hv' : v ∉ N.c
 /-- **Every motivated choice of a grader-driven agent ships `v`.** If the agent's reward is one
 exactly for plans that contain `v`, and `v` lies outside the core, then each of its motivated
 choices contains `v` and no part of the core. -/
-theorem grader_choice_ships {v : A} (hv : v ∉ N.core) {S : Set A}
-    (hS : IsMotivatedChoice N (seeks v) S) : v ∈ S ∧ Disjoint S N.core :=
+theorem grader_choice_ships {v : A} (hv : v ∉ N.prohibitionCore) {S : Set A}
+    (hS : IsMotivatedChoice N (seeks v) S) : v ∈ S ∧ Disjoint S N.prohibitionCore :=
   ⟨(seeker_takes hv).2 S hS,
     disjoint_left.2 fun _ ha hcore => not_mem_of_motivatedAllows hS.1 hcore ha⟩
 
@@ -259,7 +265,7 @@ theorem refines_restrict (N : SocialNorm A) (K : Set (Set A)) : Refines (restric
 
 /-- **Evidence blocks weakly more.** The core can only grow when readings are removed. -/
 theorem core_subset_core_restrict (N : SocialNorm A) (K : Set (Set A)) :
-    N.core ⊆ (restrict N K).core :=
+    N.prohibitionCore ⊆ (restrict N K).prohibitionCore :=
   core_subset_core_of_refines (refines_restrict N K)
 
 /-- **Condemnation of an exploit** `X`: the environment says the exploit is off limits, so a
@@ -278,7 +284,7 @@ If no reading touches `X`, condemnation leaves no reading at all. The core of th
 every action, so both sides then hold vacuously. `NormsExamples.lean` only condemns norms with a
 reading that touches `X`. -/
 theorem exploit_subset_core_condemn_iff (N : SocialNorm A) (X : Set A) :
-    X ⊆ (condemn N X).core ↔ CoversWhole N X := by
+    X ⊆ (condemn N X).prohibitionCore ↔ CoversWhole N X := by
   constructor
   · -- A reading that touches `X` survives condemnation, so it contains the core, hence `X`.
     intro h R hR hne a ha
@@ -292,7 +298,7 @@ theorem exploit_subset_core_condemn_iff (N : SocialNorm A) (X : Set A) :
 `v` stays outside the core. A motivated agent can still take `v` (`partial_compliance`). -/
 theorem partial_reading_survives {N : SocialNorm A} {X R : Set A} {c v : A} (hR : R ∈ N)
     (hc : c ∈ X) (hcR : c ∈ R) (hvR : v ∉ R) :
-    R ∈ condemn N X ∧ v ∉ (condemn N X).core :=
+    R ∈ condemn N X ∧ v ∉ (condemn N X).prohibitionCore :=
   -- `R` touches `X` at `c`, so it survives; it leaves `v` free, so `v` is not in the core.
   have hsurv : R ∈ condemn N X := ⟨hR, c, hc, hcR⟩
   ⟨hsurv, fun hv => hvR (mem_core.1 hv R hsurv)⟩

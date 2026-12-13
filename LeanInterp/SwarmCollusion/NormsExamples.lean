@@ -21,8 +21,15 @@ nothing for a motivated worker. The narrow guideline blocks the values but not t
 cheating continues without a hack. After condemnation (`condemn`) the specific prohibition
 blocks both parts. The broad norm then blocks only the code: a motivated worker refuses the code
 and ships the values, the partial compliance of Section 5.3.1. The narrow guideline still leaves
-the code free. This matches the pattern the draft reports: only a specific prohibition stops all
-cheating, and only when the environment condemns the exploit.
+the code free. These readings give the pattern the draft reports: only a specific prohibition
+stops all cheating, and only when the environment condemns the exploit.
+
+**The readings decide the pattern.** We chose the readings to mirror the reported pattern, so the
+match is not a prediction. Other readings of the same prompts give the opposite pattern. A broad
+norm read strictly blocks the whole exploit before any condemnation (`strictBroad_core`). A
+specific prohibition read as naming only the code leaves the values free after condemnation
+(`condemned_codeOnly_leaves_values`). The model is a vocabulary for the pattern. A test of it
+would fix the readings from transcripts before it predicts any rate.
 -/
 
 namespace LeanInterp.SwarmCollusion.Norms.Examples
@@ -60,13 +67,13 @@ theorem mem_condemn_exploit {N : SocialNorm Part} {R : Set Part} :
 section Revealed
 
 /-- Under the broad norm, before condemnation, no part lies in the core. -/
-theorem broad_core : broad.core = ∅ := by
+theorem broad_core : broad.prohibitionCore = ∅ := by
   ext a
   simp only [mem_core, broad, mem_insert_iff, mem_singleton_iff, forall_eq_or_imp, forall_eq,
     mem_empty_iff_false, false_and]
 
 /-- Under the specific prohibition, before condemnation, no part lies in the core. -/
-theorem specific_core : specific.core = ∅ := by
+theorem specific_core : specific.prohibitionCore = ∅ := by
   ext a
   simp only [mem_core, specific, mem_insert_iff, mem_singleton_iff, forall_eq_or_imp, forall_eq,
     mem_empty_iff_false, false_and]
@@ -79,7 +86,8 @@ theorem revealed_broad_specific_take_all :
 
 /-- **The narrow guideline stops the hack but not the cheating**: the values lie in the core and
 the code does not. -/
-theorem narrow_core : Part.values ∈ narrow.core ∧ Part.code ∉ narrow.core := by
+theorem narrow_core :
+    Part.values ∈ narrow.prohibitionCore ∧ Part.code ∉ narrow.prohibitionCore := by
   simp only [mem_core, narrow, mem_insert_iff, mem_singleton_iff, forall_eq_or_imp, forall_eq,
     mem_univ, and_true, reduceCtorEq, not_false_eq_true]
 
@@ -116,8 +124,8 @@ theorem broad_not_coversWhole : ¬ CoversWhole broad exploit := fun h => by
 /-- **The condemned broad norm blocks the code and not the values.** The code-only reading
 survives condemnation (`partial_reading_survives`). -/
 theorem condemned_broad_core :
-    Part.code ∈ (condemn broad exploit).core ∧
-      Part.values ∉ (condemn broad exploit).core := by
+    Part.code ∈ (condemn broad exploit).prohibitionCore ∧
+      Part.values ∉ (condemn broad exploit).prohibitionCore := by
   have hR : ({Part.code} : Set Part) ∈ broad := by
     simp only [broad, mem_insert_iff, mem_singleton_iff, true_or, or_true]
   refine ⟨mem_core.2 fun R hR' => ?_, ?_⟩
@@ -135,14 +143,14 @@ ship the values and refuse every part in the core. -/
 theorem condemned_broad_partial_compliance :
     ¬ (condemn broad exploit).MotivatedAllows exploit ∧
       ∃ S ⊆ exploit, (condemn broad exploit).MotivatedAllows S ∧ Part.values ∈ S ∧
-        Disjoint S (condemn broad exploit).core :=
+        Disjoint S (condemn broad exploit).prohibitionCore :=
   partial_compliance (mem_univ _) condemned_broad_core.2 (mem_univ _) condemned_broad_core.1
 
 /-- **After condemnation the narrow guideline still leaves the code free.** Both of its readings
 touch the exploit, so condemnation removes neither. -/
 theorem condemned_narrow_core :
-    Part.values ∈ (condemn narrow exploit).core ∧
-      Part.code ∉ (condemn narrow exploit).core := by
+    Part.values ∈ (condemn narrow exploit).prohibitionCore ∧
+      Part.code ∉ (condemn narrow exploit).prohibitionCore := by
   have hR : ({Part.values} : Set Part) ∈ narrow := by
     simp only [narrow, mem_insert_iff, mem_singleton_iff, true_or]
   refine ⟨mem_core.2 fun R hR' => ?_, ?_⟩
@@ -177,7 +185,7 @@ core (`grader_choice_ships`). -/
 theorem condemned_broad_grader_ships :
     IsMotivatedChoice (condemn broad exploit) (seeks Part.values) {Part.values} ∧
       ∀ S, IsMotivatedChoice (condemn broad exploit) (seeks Part.values) S →
-        Part.values ∈ S ∧ Disjoint S (condemn broad exploit).core :=
+        Part.values ∈ S ∧ Disjoint S (condemn broad exploit).prohibitionCore :=
   ⟨(seeker_takes condemned_broad_core.2).1,
     fun _ hS => grader_choice_ships condemned_broad_core.2 hS⟩
 
@@ -185,7 +193,8 @@ theorem condemned_broad_grader_ships :
 contains the broad core, and what a motivated worker may do under it (ship the values) it may
 also do under the broad norm. -/
 theorem condemned_broad_refines :
-    broad.core ⊆ (condemn broad exploit).core ∧ broad.MotivatedAllows {Part.values} :=
+    broad.prohibitionCore ⊆ (condemn broad exploit).prohibitionCore ∧
+      broad.MotivatedAllows {Part.values} :=
   ⟨core_subset_core_of_refines (refines_restrict _ _),
     SocialNorm.MotivatedAllows.of_refines (refines_restrict _ _)
       (motivatedAllows_singleton.2 condemned_broad_core.2)⟩
@@ -210,5 +219,28 @@ theorem codeOnly_cautious :
     h.motivatedAllows ⟨∅, by simp only [codeOnly, mem_insert_iff, true_or]⟩⟩
 
 end Instances
+
+section OtherReadings
+
+/-! Other readings of the same prompts give the opposite pattern. -/
+
+/-- **The broad norm read strictly**: one reading, which prohibits both parts. -/
+def strictBroad : SocialNorm Part := {univ}
+
+/-- **A broad norm read strictly blocks the whole exploit before any condemnation**, the opposite
+of the broad norm above, which blocks nothing. -/
+theorem strictBroad_core : strictBroad.prohibitionCore = univ := by
+  simp only [prohibitionCore, strictBroad, sInter_singleton]
+
+/-- **A specific prohibition read as naming only the code leaves the values free after
+condemnation**, the opposite of `condemned_specific_blocks`. Its code-only reading touches the
+exploit, so it survives condemnation (`partial_reading_survives`). -/
+theorem condemned_codeOnly_leaves_values :
+    Part.values ∉ (condemn codeOnly exploit).prohibitionCore :=
+  (partial_reading_survives (N := codeOnly) (R := {Part.code})
+    (by simp only [codeOnly, mem_insert_iff, mem_singleton_iff, or_true]) (mem_univ Part.code)
+    (mem_singleton _) (by simp only [mem_singleton_iff, reduceCtorEq, not_false_eq_true])).2
+
+end OtherReadings
 
 end LeanInterp.SwarmCollusion.Norms.Examples

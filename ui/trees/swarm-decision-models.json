@@ -24,7 +24,7 @@
         "lean": [
           "LeanInterp.SwarmCollusion.Norms.blocked_iff_mem_core",
           "LeanInterp.SwarmCollusion.Norms.IsMotivatedChoice",
-          "LeanInterp.SwarmCollusion.Norms.SocialNorm.core",
+          "LeanInterp.SwarmCollusion.Norms.SocialNorm.prohibitionCore",
           "LeanInterp.SwarmCollusion.Norms.SocialNorm",
           "LeanInterp.SwarmCollusion.Norms.Examples.narrow_core"
         ],

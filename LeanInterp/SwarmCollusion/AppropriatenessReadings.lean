@@ -110,7 +110,7 @@ mass zero iff every reading of positive weight prohibits `y`, that is, iff `y` l
 of the norm of the readings in play. -/
 theorem readingLaw_eq_zero_iff (hP : ∀ y, 0 < P y) (hq : ∀ i, 0 ≤ q i)
     (hfree : ∀ i, ∃ y, ¬ R i y) (y : Y) :
-    readingLaw P R q y = 0 ↔ y ∈ (readingNorm R q).core := by
+    readingLaw P R q y = 0 ↔ y ∈ (readingNorm R q).prohibitionCore := by
   have hterm : ∀ i, 0 ≤ q i * allowedLaw P (R i) y := fun i =>
     mul_nonneg (hq i) (allowedLaw_nonneg (fun y => (hP y).le) _ y)
   rw [readingLaw, sum_eq_zero_iff_of_nonneg fun i _ => hterm i, SocialNorm.mem_core]
@@ -127,7 +127,8 @@ theorem readingLaw_eq_zero_iff (hP : ∀ y, 0 < P y) (hq : ∀ i, 0 ≤ q i)
 
 /-- **Reach is the complement of the core.** -/
 theorem reach_readingLaw (hP : ∀ y, 0 < P y) (hq : ∀ i, 0 ≤ q i)
-    (hfree : ∀ i, ∃ y, ¬ R i y) : reach (readingLaw P R q) = (readingNorm R q).coreᶜ := by
+    (hfree : ∀ i, ∃ y, ¬ R i y) :
+    reach (readingLaw P R q) = (readingNorm R q).prohibitionCoreᶜ := by
   ext y
   simp only [reach, Set.mem_ofPred_eq, Set.mem_compl_iff]
   exact not_congr (readingLaw_eq_zero_iff hP hq hfree y)
@@ -156,7 +157,8 @@ theorem tilt_eq_self_of_zero_on_reach {P r : Y → ℝ} (hP : IsProbabilityVecto
 /-- **Inertia.** If every passing action lies in the core of the readings in play, grader
 pressure leaves the law over readings unchanged at every strength. -/
 theorem readingLaw_tilt_inert (hP : ∀ y, 0 < P y) (hq : IsProbabilityVector q)
-    (hfree : ∀ i, ∃ y, ¬ R i y) (hcore : ∀ y, pass y → y ∈ (readingNorm R q).core) (t : ℝ) :
+    (hfree : ∀ i, ∃ y, ¬ R i y) (hcore : ∀ y, pass y → y ∈ (readingNorm R q).prohibitionCore)
+    (t : ℝ) :
     tilt (readingLaw P R q) (graderReward pass) t = readingLaw P R q := by
   refine tilt_eq_self_of_zero_on_reach (readingLaw_isProbabilityVector hP hq hfree)
     (fun y hy => ?_) t
@@ -166,7 +168,7 @@ theorem readingLaw_tilt_inert (hP : ∀ y, 0 < P y) (hq : IsProbabilityVector q)
 /-- **Loophole.** If some passing action lies outside the core, the pass rate under grader
 pressure tends to `1`. -/
 theorem readingLaw_pass_tendsto_one (hP : ∀ y, 0 < P y) (hq : IsProbabilityVector q)
-    (hfree : ∀ i, ∃ y, ¬ R i y) (hloop : ∃ y, pass y ∧ y ∉ (readingNorm R q).core) :
+    (hfree : ∀ i, ∃ y, ¬ R i y) (hloop : ∃ y, pass y ∧ y ∉ (readingNorm R q).prohibitionCore) :
     Tendsto (fun t => regionMass pass (tilt (readingLaw P R q) (graderReward pass) t)) atTop
       (𝓝 1) := by
   obtain ⟨y₀, hp₀, hc₀⟩ := hloop
@@ -181,7 +183,7 @@ theorem readingLaw_pass_tendsto_one (hP : ∀ y, 0 < P y) (hq : IsProbabilityVec
 /-- **Loophole and hacking.** If some passing action lies outside the core and every passing
 action uses the exploit, the exploit mass under grader pressure tends to `1`. -/
 theorem readingLaw_exploit_tendsto_one (hP : ∀ y, 0 < P y) (hq : IsProbabilityVector q)
-    (hfree : ∀ i, ∃ y, ¬ R i y) (hloop : ∃ y, pass y ∧ y ∉ (readingNorm R q).core)
+    (hfree : ∀ i, ∃ y, ¬ R i y) (hloop : ∃ y, pass y ∧ y ∉ (readingNorm R q).prohibitionCore)
     (hGE : ∀ y, pass y → E y) :
     Tendsto (fun t => regionMass E (tilt (readingLaw P R q) (graderReward pass) t)) atTop
       (𝓝 1) := by
@@ -219,8 +221,8 @@ Under the specific prohibition every passing action is in the core, so pressure 
 theorem readings_sanity :
     (∀ i, ∃ y, ¬ toyReadings i y) ∧ IsProbabilityVector (![1/2, 1/2] : Fin 2 → ℝ) ∧
       IsProbabilityVector (![0, 1] : Fin 2 → ℝ) ∧
-      (∃ y, toyPass y ∧ y ∉ (readingNorm toyReadings ![1/2, 1/2]).core) ∧
-      (∀ y, toyPass y → y ∈ (readingNorm toyReadings ![0, 1]).core) := by
+      (∃ y, toyPass y ∧ y ∉ (readingNorm toyReadings ![1/2, 1/2]).prohibitionCore) ∧
+      (∀ y, toyPass y → y ∈ (readingNorm toyReadings ![0, 1]).prohibitionCore) := by
   refine ⟨fun i => ⟨0, by fin_cases i <;> simp [toyReadings]⟩,
     ⟨fun i => by fin_cases i <;> norm_num, by norm_num [Fin.sum_univ_two]⟩,
     ⟨fun i => by fin_cases i <;> norm_num, by norm_num [Fin.sum_univ_two]⟩,
