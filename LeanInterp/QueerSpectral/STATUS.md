@@ -14,12 +14,17 @@ We start from a conjecture: queerness lives outside the principal frequencies, t
 only those, and a model retrained on its own output collapses knowledge. The results here support
 a sharper version.
 
-**Non-principal does not mean faint.** For two groups, the product of the two nonzero eigenvalues
-is mass times **distinctiveness**: `λ₁ λ₂ = w₁ w₂ (1 - c²)`, where `1 - c²` is the squared part of
-one direction orthogonal to the other. Neither eigenvalue alone is mass times distinctiveness
-(`w₁ = w₂ = 1`, `c = 0.6` gives `λ₂ = 0.4`, not `0.64`). As `w₂ / w₁ → 0` the smaller eigenvalue
-approaches `w₂ (1 - c²)`; that limit is not formalized. In that limit a non-principal group that
-differs a lot keeps most of its mass in the spectrum.
+**Distinctiveness belongs to the pair, and mass assigns it a side.** For two groups, the product
+of the two nonzero eigenvalues is mass times **distinctiveness**: `λ₁ λ₂ = w₁ w₂ (1 - c²)`, where
+`1 - c²` is the squared part of one direction orthogonal to the other. Neither eigenvalue alone is
+mass times distinctiveness (`w₁ = w₂ = 1`, `c = 0.6` gives `λ₂ = 0.4`, not `0.64`). Distinctiveness
+is symmetric in the two groups. Swapping the masses leaves the spectrum unchanged, so mass alone
+decides which group the smaller eigenvalue follows. The larger eigenvalue is at least
+`max(w₁, w₂)`, so the smaller is at most `min(w₁, w₂) (1 - c²)`. As `w₂ / w₁ → 0` the smaller
+eigenvalue approaches `w₂ (1 - c²)`. Neither the bound nor the limit is formalized. At fixed masses
+the sum of the eigenvalues is fixed, so the smaller eigenvalue rises with distinctiveness. A
+power-ordered archive therefore loses near-copies first at fixed mass, and loses a distinctive
+small group through its mass.
 
 **An archive erases or misreads.** A compressing archive erases from the bottom of the spectrum.
 Iterated, it widens every gap and erases the fainter of two components in finite time. A sampling
@@ -31,10 +36,10 @@ reaches a direction that every record misses. Linear decodability is a fixed bud
 that gains it takes it from someone else. A margin survives best in a window where a learner can
 read it and a corrector cannot.
 
-We do not reduce queerness to rarity or noise. Power ranks components here, and queerness is not
-low power. The records are linear and the norms are fixed. Real norms are selected by social
-power, redraw their own labels, and treat orientation as constitutive. Each result marks where its
-reading stops.
+Power ranks components here. These results do not say which structures are queer. They say which
+differences a power-ordered archive loses. The records are linear and the norms are fixed. Real
+norms are selected by social power, redraw their own labels, and treat orientation as
+constitutive. Each result marks where its reading stops.
 
 ## How to read
 
@@ -106,7 +111,7 @@ can and cannot do. `Coalitions.lean` links to the refit spectrum.
 |---|---|---|
 | T5. `∑ s i W_iᵀ M⁻¹ W_i = m` for `M = W diag(s) Wᵀ` | `decodability`, `sum_decodability`, `decodability_example` | proved (`M` invertible; `s` of any sign) |
 | T5a. `(∃ x > 0, S x > 1 - κ) ↔ κ ρ_C > (1 - κ) ρ_L`, with the numerator identity | `survival`, `survival_sub_eq`, `legibilityWindow_iff`, `legibilityWindow_example` | proved (`κ < 1`, `ρ_L, ρ_C > 0`) |
-| T5b. `(1/q) ∑_j (R_j x)(R_j x)ᵀ = (|x|²/2) I` for `q ≥ 3` | `rot`, `sum_cos_sin_double`, `rotationAverage_eq`, `rotationAverage_example` | proved |
+| T5b, isotropy by rotation. `(1/q) ∑_j (R_j x)(R_j x)ᵀ = (|x|²/2) I` for `q ≥ 3` | `rot`, `sum_cos_sin_double`, `rotationAverage_isotropic` (deprecated alias `rotationAverage_eq`), `rotationAverage_example` | proved; hides direction from second-moment observers only (the radius and higher moments still leak) |
 
 ### Co-presence and the visibility map (`Coalitions.lean`)
 

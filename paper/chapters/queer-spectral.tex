@@ -18,7 +18,11 @@ A sparsely sampling archive keeps everything in some form, but files what lies o
 A model retrained on its own output repeats both.
 This chapter proves the linear algebra behind these claims.
 We follow the Xenoreproduction program.
-There a structure is \textbf{queer} when it deviates from the normative core, and \textbf{subaltern} when it is hard to detect.
+There a structure is \textbf{queer} when it deviates from the normative core.
+The program also names structures that are hard to detect.
+We do not use that name as a formal term.
+We speak instead of \textbf{detectability at sample size $n$}: whether $n$ records suffice to separate a group's direction from noise.
+This chapter does not formalize detectability.
 We therefore posit that queerness, in this formal picture, is a property of relation and orientation between operators.
 Each section ends with the point where its reading stops.
 
@@ -58,9 +62,14 @@ We call $1-c^2$ the \textbf{distinctiveness} of the pair: the squared length of 
 The product of the two eigenvalues is mass times distinctiveness.
 Neither eigenvalue alone equals mass times distinctiveness.
 At $w_1=w_2=1$ and $c=0.6$ the smaller eigenvalue is $0.4$, while $w_2(1-c^2)=0.64$.
-As $w_2/w_1\to0$ the smaller eigenvalue approaches $w_2(1-c^2)$, a limit we do not formalize.
-In that limit a small group that differs a lot keeps most of its mass in the spectrum.
-We therefore contend that a non-principal group need not be faint.
+Distinctiveness is symmetric in the two groups.
+Swapping $w_1$ and $w_2$ leaves the spectrum unchanged.
+So mass alone decides which group sits in the smaller eigenvalue.
+The larger eigenvalue is at least $\max(w_1,w_2)$, so the smaller is at most $\min(w_1,w_2)(1-c^2)$.
+As $w_2/w_1\to0$ the smaller eigenvalue approaches $w_2(1-c^2)$.
+We do not formalize this bound or this limit.
+At fixed masses the sum of the eigenvalues is fixed, so the smaller eigenvalue rises with distinctiveness.
+We therefore contend that an archive ranked by power loses near-copies first at fixed mass, and loses a distinctive small group through its mass.
 
 \begin{theorem}[Orthogonal groups do not interact]\label{thm:qs-orthogonal}
 Let $S_g=A_gA_g^\top$ with $A_g$ of $r_g$ columns, and suppose $A_1^\top A_2=0$.
@@ -166,7 +175,9 @@ Then $\Kept(s,\theta)\subseteq\Kept(t,\theta_0)$.
 The fixed point keeps exactly the components with $t_i>\theta/\rho$, and comparing rates gives $\theta/\rho\ge\theta_0$.
 Table~\ref{tab:qs-examples} lists the sanity instances.
 The reading stops here.
-Power ranks the components in this model, and queerness lies on a different axis from power.
+Power ranks the components in this model.
+By Section~\ref{sec:qs-twogroup}, at fixed mass the least distinctive differences have the least power, so the loop erases them first.
+A small group is erased through its mass.
 We therefore read the loop only as what happens after a selection by power.
 
 \section{The sampling archive misreads}\label{sec:qs-alias}
@@ -276,16 +287,23 @@ Some $x>0$ has $S(x)>1-\kappa$ exactly when $\kappa\rho_C>(1-\kappa)\rho_L$.
 The numerator of $S(x)-(1-\kappa)$ is $x(\kappa\rho_C-(1-\kappa)\rho_L)-(1-\kappa)\rho_L\rho_C$.
 A margin survives best when the learner can read it and the corrector cannot yet.
 Real correctors learn and close the window.
-Glissant's opacity is a right, and a corrector's threshold does not capture it.
 
-\begin{theorem}[Opacity by rotation]\label{thm:qs-rotation}
+\begin{theorem}[Isotropy by rotation]\label{thm:qs-rotation}
 For $q\ge3$ and $x\in\R^2$, let $R_j$ be the rotation by $2\pi j/q$.
 Then $\frac1q\sum_{j<q}(R_jx)(R_jx)^\top=\frac{|x|^2}{2}I$.
-\lean{QueerSpectral.rotationAverage_eq}
+\lean{QueerSpectral.rotationAverage_isotropic}
 \end{theorem}
 
-An observer of second moments learns the size of the record and nothing about its direction.
+The device hides direction only from observers of second moments.
+Such an observer learns the size of the record and nothing about its direction.
 The size still leaks membership.
+Higher moments still leak direction.
+At $q=4$ the average fourth power of the first coordinate is $1/2$ for $x=e_0$ and $1/4$ for $x=(e_0+e_1)/\sqrt2$, by direct computation.
+The reading stops here.
+Glissant's opacity is a right (Glissant 1990).
+The corrector's threshold and the rotation device each hide a record from one class of observers.
+The analyst chooses the instrument in both.
+We therefore do not read either result as a model of opacity.
 
 \section{Co-presence and the visibility map}\label{sec:qs-copresence}
 

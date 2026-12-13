@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Legibility: a fixed budget, a window, and opacity by rotation
+# Legibility: a fixed budget, a window, and isotropy by rotation
 
 This file collects three facts about who can read a margin.
 
@@ -17,15 +17,19 @@ someone else.
 Some finite margin does strictly better exactly when `κ ρ_C > (1 - κ) ρ_L`: when the learner can
 read what the corrector cannot yet see. Visibility past that window costs survival.
 
-**Opacity by rotation** (target T5b). Rotate a record `x ∈ ℝ²` by each of `q ≥ 3` equally spaced
-angles. The average outer product is `(|x|²/2) I`. An observer of second moments learns the size
-of the record and nothing about its direction.
+**Isotropy by rotation** (target T5b). Rotate a record `x ∈ ℝ²` by each of `q ≥ 3` equally spaced
+angles. The average outer product is `(|x|²/2) I`. So the device hides direction from observers of
+second moments only. They learn the size of the record and nothing about its direction. The size
+still leaks membership. Higher moments still leak direction: at `q = 4` the average fourth power of
+the first coordinate is `1/2` for `x = e₀` and `1/4` for `x = (e₀ + e₁)/√2` (a direct computation,
+not formalized here).
 
 ## Main declarations
 
 * `decodability`, `sum_decodability`: the budget (T5).
 * `survival`, `survival_sub_eq`, `legibilityWindow_iff`: the window (T5a).
-* `rot`, `rotationAverage_eq`: opacity by rotation (T5b).
+* `rot`, `rotationAverage_isotropic`: isotropy by rotation (T5b). The old name
+  `rotationAverage_eq` is a deprecated alias.
 -/
 
 namespace LeanInterp.QueerSpectral
@@ -140,7 +144,7 @@ theorem legibilityWindow_example :
   rw [survival]
   norm_num
 
-/-! ### Opacity by rotation -/
+/-! ### Isotropy by rotation -/
 
 /-- **The rotation of the plane** by the angle `θ`. -/
 noncomputable def rot (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![cos θ, -sin θ; sin θ, cos θ]
@@ -179,10 +183,11 @@ theorem sum_cos_sin_double {q : ℕ} (hq : 3 ≤ q) :
       Complex.I_re, Complex.I_im, Complex.ofReal_im, mul_zero, mul_one, zero_mul, zero_add,
       add_zero, Complex.zero_im] using h
 
-/-- **Opacity by rotation** (target T5b). For `q ≥ 3` and any `x ∈ ℝ²`, averaging the outer
+/-- **Isotropy by rotation** (target T5b). For `q ≥ 3` and any `x ∈ ℝ²`, averaging the outer
 product of `x` over the `q` rotations by `2πj/q` gives `(|x|²/2) I`. The second moments keep the
-size of the record and lose its direction. -/
-theorem rotationAverage_eq {q : ℕ} (hq : 3 ≤ q) (x : Fin 2 → ℝ) :
+size of the record and lose its direction. This hides direction from second-moment observers only:
+the size survives, and higher moments of the rotated records still depend on the direction. -/
+theorem rotationAverage_isotropic {q : ℕ} (hq : 3 ≤ q) (x : Fin 2 → ℝ) :
     (1 / (q : ℝ)) • ∑ j ∈ range q,
         vecMulVec (rot (2 * π * j / q) *ᵥ x) (rot (2 * π * j / q) *ᵥ x) =
       ((x 0 ^ 2 + x 1 ^ 2) / 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
@@ -215,12 +220,16 @@ theorem rotationAverage_eq {q : ℕ} (hq : 3 ≤ q) (x : Fin 2 → ℝ) :
   congr 1
   field_simp
 
+/-- The name under which `rotationAverage_isotropic` first landed. -/
+@[deprecated rotationAverage_isotropic (since := "2026-12-13")]
+alias rotationAverage_eq := rotationAverage_isotropic
+
 /-- Sanity for T5b: three rotations of the unit record `e₀` average to `(1/2) I`. -/
 theorem rotationAverage_example :
     (1 / ((3 : ℕ) : ℝ)) • ∑ j ∈ range 3,
         vecMulVec (rot (2 * π * j / (3 : ℕ)) *ᵥ ![1, 0]) (rot (2 * π * j / (3 : ℕ)) *ᵥ ![1, 0]) =
       (1 / 2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-  rw [rotationAverage_eq le_rfl]
+  rw [rotationAverage_isotropic le_rfl]
   norm_num
 
 end LeanInterp.QueerSpectral

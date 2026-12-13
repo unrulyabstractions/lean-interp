@@ -1,5 +1,6 @@
 import LeanInterp.Bridges.KLChainSteganography
 import LeanInterp.DifferentialTreatment.Influence
+import LeanInterp.DifferentialTreatment.NoiseRobustnessDetection
 import LeanInterp.DifferentialTreatment.Selection
 
 /-!
@@ -15,7 +16,8 @@ The expected number of changes is `m = n b`.
   bounds KL by the chi-square divergence.
 * **Below `√n` changes every warden fails** (`squareRootLaw_undetectable`). If `n b ≤ C √n`, the
   total divergence is at most `I C²`, so every `[0, 1]` test on the `n` coins moves by at most
-  `C √(I / 2)`, and Cachin's bound gives `kl(α ‖ π) ≤ I C²`.
+  `C √(I / 2)`, and Cachin's bound gives `kl(π ‖ α) ≤ I C²` for the test's power `π` and false
+  alarm `α`.
 * **Above `√n` changes a warden succeeds** (`squareRootLaw_detectable`). If
   `(n b)² (1 - 2p₀)² ≥ 2 n log(1 / α)`, a count test detects at level `α`. Both sides scale as
   `m ≍ √n`. This is the square-root law of Ker, Fridrich and coauthors for an imperfect cover.
@@ -23,13 +25,14 @@ The expected number of changes is `m = n b`.
   spend a total divergence `B` from the cover, every behavior `b : Y → [0, 1]` shifts by at most
   `√(n B / 2)` summed over the documents, so by `√(B / (2n))` on average.
 
-The laws of single coins are `DifferentialTreatment.coin`.
+The laws of single coins are `DifferentialTreatment.coin`, and their total variation is
+`DifferentialTreatment.totalVariationDist_coin`.
 
 ## Main declarations
 
 * `flipLaw`, `flipFisher`, `flipLaw_sub`, `flipEmbedding_kl_le`.
 * `klDiv_flip_iid_le`, `squareRootLaw_kl_le`, `squareRootLaw_undetectable`,
-  `totalVariationDist_coin`, `squareRootLaw_detectable`.
+  `squareRootLaw_detectable`.
 * `covertInfluence_le_sqrt`.
 * `squareRootLaw_nondegenerate`, `covertInfluence_nondegenerate`.
 -/
@@ -130,12 +133,6 @@ theorem squareRootLaw_undetectable {p₀ b C : ℝ} (hp0 : 0 < p₀) (hp1 : p₀
   · exact (binaryKL_le_klDiv hS hC (absCont_of_ne_zero fun ys =>
       (iidLaw_pos (coin_pos hp0 hp1) n ys).ne') hφ0 hφ1).trans total
 
-/-- The total variation between two coins is the gap between their chances of heads. -/
-theorem totalVariationDist_coin (a c : ℝ) : totalVariationDist (coin a) (coin c) = |a - c| := by
-  simp only [totalVariationDist, Fintype.sum_bool, coin, ↓reduceIte, Bool.false_eq_true]
-  rw [show 1 - a - (1 - c) = -(a - c) by ring, abs_neg]
-  ring
-
 /-- **Above `√n` changes a warden succeeds** (T3a, the detectable side). If
 `(n b)² (1 - 2p₀)² ≥ 2 n log(1 / α)`, so that the expected number of changes is at least
 `√(2 n log(1 / α)) / |1 - 2p₀|`, a count test on the `n` coins has false alarm at most `α` and
@@ -149,7 +146,7 @@ theorem squareRootLaw_detectable {p₀ b : ℝ} (hp0 : 0 < p₀) (hp1 : p₀ < 1
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   refine canDetect_of_le (coin_isProbabilityVector mem.1 mem.2)
     (coin_isProbabilityVector hp0.le hp1.le) hα ?_
-  rw [totalVariationDist_coin, sq_abs, flipLaw_sub]
+  rw [DifferentialTreatment.totalVariationDist_coin, sq_abs, flipLaw_sub]
   have : (n : ℝ) * (2 * Real.log (1 / α)) ≤ n * (n * (b * (1 - 2 * p₀)) ^ 2) := by
     nlinarith
   exact le_of_mul_le_mul_left this hn'
