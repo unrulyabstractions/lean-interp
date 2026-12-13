@@ -45,3 +45,4 @@ import LeanInterp.SeeingDoing
 import LeanInterp.QueerSpectral.Surround
 import LeanInterp.Improvisation
 import LeanInterp.AppliedCategoryTheory
+import LeanInterp.CategoricalPhenomenology
