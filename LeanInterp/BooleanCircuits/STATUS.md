@@ -250,9 +250,9 @@ Networks on `n` bits are `CubeNet n w` (`ParityBasic.lean`), with the same toy-s
 |---|---|---|---|---|
 | 2 | 2 | Lean | 2 | Lean |
 | 3 | 3 | Lean | 3 | Lean |
-| 4 | 3 | Lean | 4 | literature (Fung and Li 2001); exhaustive search below |
-| 5 | 3 or 4 | Lean bounds; search finds no width 3 | 5 | literature (slicing, Sohler and Ziegler 2000) |
-| 6 | 3 to 5 | Lean bounds | 5 or 6 | slicing gives `≥ 5`, and Paterson's five hyperplanes slice the 6-cube but give no network |
+| 4 | 3 | Lean | 4 | upper bound Lean (`stairNet`); lower bound literature (Fung and Li 2001), exhaustive search below |
+| 5 | 3 or 4 | Lean bounds; search finds no width 3 | 5 | upper bound Lean; lower bound literature (slicing, Sohler and Ziegler 2000) |
+| 6 | 3 to 5 | Lean bounds | 5 or 6 | upper bound Lean; lower bound `5` from `n = 5` by restriction. Paterson's five hyperplanes slice the 6-cube but give no network, so slicing alone cannot raise it |
 
 A Heaviside hidden layer must cut every edge of the cube, since parity differs at its two ends. So
 the least Heaviside width is at least the least number of hyperplanes that cut all edges of the
@@ -263,19 +263,30 @@ the least Heaviside width is at least the least number of hyperplanes that cut a
 Scripts: `scripts/parity_width/` (Python with NumPy and SciPy's HiGHS; local CPU; the annealing
 runs are seeded). A ReLU net is written `c + Σ sᵢ relu(gᵢ(x))` with `sᵢ = ±1`. Once the set where
 each `gᵢ ≥ 0` is fixed, feasibility is a linear program. Exhaustive runs enumerate these sets over
-all threshold functions (counts `14, 104, 1882, 94572` for `n = 2, …, 5`, as in OEIS A000609). The
-MILP runs bound every weight by `40` with output margin `1`, so their infeasibility is evidence
-only. "Grid" runs restrict to nets whose neurons give equal weights within each block of a
-partition of the inputs.
+all threshold functions (counts `14, 104, 1882, 94572` for `n = 2, …, 5`, as in OEIS A000609).
+
+The MILP runs bound every hidden weight and bias by `M` and ask for logit `≥ 1` on odd inputs and
+`≤ 0` on even ones. `milp.py` uses `M = 40` and also bounds the output bias by `50 (w + 1)`.
+`milp_grid.py` uses `M = 40` and leaves the output bias free. `milp_sym.py` leaves the output bias
+free and cuts the copies of a solution that permute neurons of one sign or permute the bits. A run
+with bound `M` and a free output bias covers exactly the nets whose smallest odd logit is at least
+`1/M` times their largest hidden weight or bias. Every net has some such `M`, but no run covers all
+of them, and HiGHS works in floating point. So infeasibility is evidence only. "Grid" runs
+restrict to nets whose neurons give equal weights within each block of a partition of the inputs.
+
+All runs below were repeated on 2026-12-12 (SciPy 1.18.1, local CPU) with the logs in
+`scripts/parity_width/runs-2026-12-12.txt`. Times are wall clock on a shared 16-core machine under
+heavy load. MILP status `2` is HiGHS's verdict "infeasible"; no run below hit its time limit.
 
 | question | method | result |
 |---|---|---|
-| ReLU, `n = 3`, width `2` | exhaustive over activation sets, 3708 LPs | none (now proved in Lean) |
-| ReLU, `n = 4`, width `2` | exhaustive over activation sets, 195624 LPs | none (follows from Lean) |
-| Heaviside, `n = 4`, width `3` | exhaustive over the 1880 nonconstant threshold functions | no three of them cut all 32 edges |
-| ReLU, `n = 5`, width `3` | MILP, all four sign patterns of `s` up to order | infeasible |
-| ReLU, `n = 5`, width `3`, grid | MILP, blocks `4+1`, `3+2`, `3+1+1`, `2+2+1`, `2+1+1+1` | infeasible |
-| ReLU, `n = 6`, width `4`, grid | MILP, blocks `5+1`, `4+2`, `3+3` | infeasible |
-| Heaviside, `n = 6`, width `5`: Paterson's hyperplanes | LP on the 20 hidden codes | they cut all 192 edges, but parity is not a threshold function of the codes |
-| Heaviside, `n = 6`, width `5`, grid | exhaustive over integer hyperplanes with weights in `[-10, 10]` | blocks `5+1`, `4+2`, `3+3`: no five hyperplanes cut all edges, so no net. Blocks `4+1+1`, `3+2+1` (Paterson's shape), `2+2+2`: not settled by the search |
-| Heaviside, `n = 6`, width `5` | seeded annealing over integer weights, 6 seeds | none found |
+| ReLU, `n = 3`, width `2` | `relu.py`: exhaustive over activation sets, 3708 LPs, 2 s | none (now proved in Lean) |
+| ReLU, `n = 4`, width `2` | `relu.py`: exhaustive over activation sets, 195624 LPs, 293 s | none (follows from Lean) |
+| Heaviside, `n = 4`, width `3` | `heav_exact.py`: exhaustive over the 1880 nonconstant threshold functions, 4 s | no three of them cut all 32 edges |
+| ReLU, `n = 5`, width `3` | `milp.py`, `M = 40`, each of the four sign patterns of `s` up to order, time limit 14400 s each | all four infeasible, after 956 s, 1722 s, 1820 s and 1638 s for 3, 2, 1 and 0 signs `+1` |
+| ReLU, `n = 5`, width `3` | `milp_sym.py`, free output bias, `M = 40` and `M = 200`, four sign patterns each, time limit 14400 s each | all eight infeasible, after 197 s to 508 s each |
+| ReLU, `n = 5`, width `3`, grid | `milp_grid.py`, blocks `4+1`, `3+2`, `3+1+1`, `2+2+1`, `2+1+1+1`, four sign patterns each, time limit 3600 s each | all infeasible, the slowest after 863 s |
+| ReLU, `n = 6`, width `4`, grid | `milp_grid.py`, blocks `5+1`, `4+2`, `3+3`, five sign patterns each, time limit 3600 s each | all infeasible, the slowest after 1427 s |
+| Heaviside, `n = 6`, width `5`: Paterson's hyperplanes | `heavi_check.py`: LP on the 20 hidden codes | they cut all 192 edges, but parity is not a threshold function of the codes |
+| Heaviside, `n = 6`, width `5`, grid | `heav_grid.py`: exhaustive over integer hyperplanes with weights in `[-10, 10]`, 4 s or less per block | blocks `5+1`, `4+2`, `3+3`: no five hyperplanes cut all edges, so no net. Blocks `4+1+1`, `3+2+1` (Paterson's shape), `2+2+2`: not settled by the search |
+| Heaviside, `n = 6`, width `5` | `anneal.py`: annealing over integer weights in `[-9, 9]`, seeds 0 to 5, 20000 steps each | none found |

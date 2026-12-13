@@ -1096,18 +1096,20 @@ We reduce the question to $n\ge5$.
 
 \begin{table}[ht]
 \centering\small
-\begin{tabular}{@{}lllll@{}}
+\begin{tabular}{@{}llll@{}}
 \toprule
-$n$ & ReLU & Source & Heaviside & Source \\
+$n$ & ReLU & Heaviside & Heaviside lower bound \\
 \midrule
-$2$ & $2$ & Lean & $2$ & Lean \\
-$3$ & $3$ & Lean & $3$ & Lean \\
-$4$ & $3$ & Lean & $4$ & Fung and Li (2001) \\
-$5$ & $3$ or $4$ & Lean & $5$ & Sohler and Ziegler (2000) \\
-$6$ & $3$ to $5$ & Lean & $5$ or $6$ & Sohler and Ziegler (2000), Paterson \\
+$2$ & $2$ & $2$ & Lean \\
+$3$ & $3$ & $3$ & Lean \\
+$4$ & $3$ & $4$ & Fung and Li (2001) \\
+$5$ & $3$ or $4$ & $5$ & Sohler and Ziegler (2000) \\
+$6$ & $3$ to $5$ & $5$ or $6$ & Sohler and Ziegler (2000) \\
 \bottomrule
 \end{tabular}
-\caption{The least width of a network computing $\mathrm{par}_n$, as far as we know it.}
+\caption{The least width of a network computing $\mathrm{par}_n$, as far as we know it.
+Lean proves every ReLU bound and every Heaviside upper bound.
+The last column names the source of the Heaviside lower bound.}
 \label{tab:bc-parity-least}
 \end{table}
 
@@ -1116,9 +1118,10 @@ A Heaviside hidden layer must cut every edge of the cube, because parity differs
 So the least Heaviside width is at least the least number of hyperplanes that cut every edge of $\{0,1\}^n$.
 Paterson found five hyperplanes that cut every edge of $\{0,1\}^6$.
 A linear program shows that their hidden codes do not separate parity by a threshold, so they give no network of width five.
-A computer search finds no ReLU network of width $3$ for $\mathrm{par}_5$.
-A search is evidence and not a proof.
-We therefore conjecture that the ReLU saves exactly one neuron over the Heaviside step from four bits on.
+Cutting edges alone therefore cannot show that $\mathrm{par}_6$ needs six Heaviside neurons.
+A computer search over bounded weights finds no ReLU network of width $3$ for $\mathrm{par}_5$.
+This search is evidence and not a proof.
+It agrees with the least width $n-1$ that \cref{op:bc-relu-parity} conjectures for $n\ge4$.
 
 \subsection{Does least width force identifiability?}
 

@@ -5,6 +5,7 @@ from scipy.optimize import milp, LinearConstraint, Bounds
 from scipy.sparse import lil_matrix
 
 def build(n, w, model, signs=None, M=40.0, V=50.0, groups=None):
+    bits = n   # every pre-activation lies in [-M (bits + 1), M (bits + 1)], also on the grid
     if groups is None:
         X = np.array(list(itertools.product([0, 1], repeat=n)), float)
     else:  # symmetric reduction: neuron weights shared within each group, inputs are group counts
@@ -26,7 +27,7 @@ def build(n, w, model, signs=None, M=40.0, V=50.0, groups=None):
     for i in range(w):
         for x in range(N):
             g = {ia(i, j): X[x, j] for j in range(n) if X[x, j]}; g[ib(i)] = 1.0
-            Mg = M*(n+1)
+            Mg = M*(bits+1)
             if model == 'relu':
                 # z=1 -> g>=0 ; z=0 -> g<=0 ; r = z*g
                 d = dict(g); d[iz(i, x)] = -Mg; add(d, -Mg, np.inf)          # g >= -Mg(1-z)
@@ -58,7 +59,7 @@ def build(n, w, model, signs=None, M=40.0, V=50.0, groups=None):
     for i in range(w):
         for x in range(N):
             lb[iz(i, x)] = 0; ub[iz(i, x)] = 1; integ[iz(i, x)] = 1
-            if model == 'relu': lb[ir(i, x)] = 0; ub[ir(i, x)] = M*(n+1)
+            if model == 'relu': lb[ir(i, x)] = 0; ub[ir(i, x)] = Mg
             else: lb[ir(i, x)] = -V; ub[ir(i, x)] = V
     lb[ic] = -V*(w+1); ub[ic] = V*(w+1)
     if model == 'heav':
@@ -72,7 +73,9 @@ if __name__ == '__main__':
     if groups: assert sum(groups) == n
     combos = [None] if model == 'heav' else [tuple([1]*k + [-1]*(w-k)) for k in range(w, -1, -1)]
     for s in combos:
-        c, cons, integ, bnds, (ia, ib, ic, iv) = build(n, w, model, s, groups=groups)
+        # relu: V only bounds the output bias, and this value never binds (see milp_sym.py)
+        V = 40.0*(n + 1) + 1 if model == 'relu' else 50.0
+        c, cons, integ, bnds, (ia, ib, ic, iv) = build(n, w, model, s, V=V, groups=groups)
         t = time.time()
         r = milp(c, constraints=cons, integrality=integ, bounds=bnds, options={'time_limit': tl, 'disp': False})
         print(n, w, model, s, groups, 'status', r.status, r.message, '%.1fs' % (time.time()-t), flush=True)

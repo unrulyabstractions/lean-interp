@@ -1,0 +1,208 @@
+Parity width searches, repeated 2026-12-12 from scripts/parity_width/ (evidence only, not proofs).
+Python 3.14.6 SciPy 1.18.1 NumPy 2.5.5. Local CPU, 16 cores shared with other jobs; times are wall clock.
+MILP status 2 is HiGHS's verdict 'infeasible'. Each block below is one run's full output.
+
+cmd: python milp.py 5 3 relu 14400 3
+start: Sat Dec 12 17:06:46 PST 2026
+5 3 relu (1, 1, 1) status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 955.7s
+
+cmd: python milp.py 5 3 relu 14400 2
+start: Sat Dec 12 17:06:46 PST 2026
+5 3 relu (1, 1, -1) status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 1721.9s
+
+cmd: python milp.py 5 3 relu 14400 1
+start: Sat Dec 12 17:06:46 PST 2026
+5 3 relu (1, -1, -1) status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 1819.8s
+
+cmd: python milp.py 5 3 relu 14400 0
+start: Sat Dec 12 17:06:46 PST 2026
+5 3 relu (-1, -1, -1) status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 1638.2s
+
+cmd: python milp_sym.py 5 3 14400 3 40
+start: Sat Dec 12 17:25:24 PST 2026
+5 3 relu-sym (1, 1, 1) M 40.0 status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 319.8s
+rc: 0 wall: 322s end: Sat Dec 12 17:30:46 PST 2026
+
+cmd: python milp_sym.py 5 3 14400 2 40
+start: Sat Dec 12 17:25:25 PST 2026
+5 3 relu-sym (1, 1, -1) M 40.0 status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 430.7s
+rc: 0 wall: 433s end: Sat Dec 12 17:32:37 PST 2026
+
+cmd: python milp_sym.py 5 3 14400 1 40
+start: Sat Dec 12 17:25:25 PST 2026
+5 3 relu-sym (1, -1, -1) M 40.0 status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 507.8s
+rc: 0 wall: 511s end: Sat Dec 12 17:33:55 PST 2026
+
+cmd: python milp_sym.py 5 3 14400 0 40
+start: Sat Dec 12 17:25:25 PST 2026
+5 3 relu-sym (-1, -1, -1) M 40.0 status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 339.7s
+rc: 0 wall: 342s end: Sat Dec 12 17:31:07 PST 2026
+
+cmd: python milp_sym.py 5 3 14400 3 200
+start: Sat Dec 12 17:25:25 PST 2026
+5 3 relu-sym (1, 1, 1) M 200.0 status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 337.6s
+rc: 0 wall: 339s end: Sat Dec 12 17:31:04 PST 2026
+
+cmd: python milp_sym.py 5 3 14400 2 200
+start: Sat Dec 12 17:25:25 PST 2026
+5 3 relu-sym (1, 1, -1) M 200.0 status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 348.2s
+rc: 0 wall: 350s end: Sat Dec 12 17:31:15 PST 2026
+
+cmd: python milp_sym.py 5 3 14400 1 200
+start: Sat Dec 12 17:25:25 PST 2026
+5 3 relu-sym (1, -1, -1) M 200.0 status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 380.5s
+rc: 0 wall: 382s end: Sat Dec 12 17:31:47 PST 2026
+
+cmd: python milp_sym.py 5 3 14400 0 200
+start: Sat Dec 12 17:25:25 PST 2026
+5 3 relu-sym (-1, -1, -1) M 200.0 status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 196.6s
+rc: 0 wall: 198s end: Sat Dec 12 17:28:43 PST 2026
+
+cmd: python milp_grid.py 5 3 relu 3600 4,1
+start: Sat Dec 12 17:44:51 PST 2026
+5 3 relu (1, 1, 1) [4, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.2s
+5 3 relu (1, 1, -1) [4, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.7s
+5 3 relu (1, -1, -1) [4, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.5s
+5 3 relu (-1, -1, -1) [4, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.6s
+rc: 0 wall: 3s end: Sat Dec 12 17:44:54 PST 2026
+
+cmd: python milp_grid.py 5 3 relu 3600 3,2
+start: Sat Dec 12 17:44:51 PST 2026
+5 3 relu (1, 1, 1) [3, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.3s
+5 3 relu (1, 1, -1) [3, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 1.3s
+5 3 relu (1, -1, -1) [3, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 2.1s
+5 3 relu (-1, -1, -1) [3, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.7s
+rc: 0 wall: 5s end: Sat Dec 12 17:44:56 PST 2026
+
+cmd: python milp_grid.py 5 3 relu 3600 3,1,1
+start: Sat Dec 12 17:44:51 PST 2026
+5 3 relu (1, 1, 1) [3, 1, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.5s
+5 3 relu (1, 1, -1) [3, 1, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 2.4s
+5 3 relu (1, -1, -1) [3, 1, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 5.2s
+5 3 relu (-1, -1, -1) [3, 1, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.5s
+rc: 0 wall: 9s end: Sat Dec 12 17:45:00 PST 2026
+
+cmd: python milp_grid.py 5 3 relu 3600 2,2,1
+start: Sat Dec 12 17:44:51 PST 2026
+5 3 relu (1, 1, 1) [2, 2, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.5s
+5 3 relu (1, 1, -1) [2, 2, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 8.2s
+5 3 relu (1, -1, -1) [2, 2, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 32.0s
+5 3 relu (-1, -1, -1) [2, 2, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 2.9s
+rc: 0 wall: 44s end: Sat Dec 12 17:45:35 PST 2026
+
+cmd: python milp_grid.py 5 3 relu 3600 2,1,1,1
+start: Sat Dec 12 17:44:54 PST 2026
+5 3 relu (1, 1, 1) [2, 1, 1, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 0.5s
+5 3 relu (1, 1, -1) [2, 1, 1, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 107.6s
+5 3 relu (1, -1, -1) [2, 1, 1, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 862.6s
+5 3 relu (-1, -1, -1) [2, 1, 1, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 69.2s
+rc: 0 wall: 1040s end: Sat Dec 12 18:02:14 PST 2026
+
+cmd: python milp_grid.py 6 4 relu 3600 5,1
+start: Sat Dec 12 17:44:56 PST 2026
+6 4 relu (1, 1, 1, 1) [5, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 1.0s
+6 4 relu (1, 1, 1, -1) [5, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 37.5s
+6 4 relu (1, 1, -1, -1) [5, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 555.3s
+6 4 relu (1, -1, -1, -1) [5, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 50.1s
+6 4 relu (-1, -1, -1, -1) [5, 1] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 15.7s
+rc: 0 wall: 660s end: Sat Dec 12 17:55:56 PST 2026
+
+cmd: python milp_grid.py 6 4 relu 3600 4,2
+start: Sat Dec 12 17:45:00 PST 2026
+6 4 relu (1, 1, 1, 1) [4, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 2.7s
+6 4 relu (1, 1, 1, -1) [4, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 9.4s
+6 4 relu (1, 1, -1, -1) [4, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 363.3s
+6 4 relu (1, -1, -1, -1) [4, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 888.3s
+6 4 relu (-1, -1, -1, -1) [4, 2] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 2.5s
+rc: 0 wall: 1267s end: Sat Dec 12 18:06:07 PST 2026
+
+cmd: python milp_grid.py 6 4 relu 3600 3,3
+start: Sat Dec 12 17:45:35 PST 2026
+6 4 relu (1, 1, 1, 1) [3, 3] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 9.2s
+6 4 relu (1, 1, 1, -1) [3, 3] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 51.0s
+6 4 relu (1, 1, -1, -1) [3, 3] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 1426.9s
+6 4 relu (1, -1, -1, -1) [3, 3] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 961.5s
+6 4 relu (-1, -1, -1, -1) [3, 3] status 2 The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) 25.0s
+rc: 0 wall: 2475s end: Sat Dec 12 18:26:50 PST 2026
+
+cmd: python relu.py 3 2
+start: Sat Dec 12 17:37:46 PST 2026
+thresholds 103 reps 9
+LPs 3708 found False
+rc: 0 wall: 2s end: Sat Dec 12 17:37:48 PST 2026
+
+cmd: python relu.py 4 2
+start: Sat Dec 12 17:25:33 PST 2026
+thresholds 1881 reps 26
+LPs 195624 found False
+rc: 0 wall: 293s end: Sat Dec 12 17:30:26 PST 2026
+
+cmd: python heav_exact.py 4 3
+start: Sat Dec 12 17:35:30 PST 2026
+n 4 w 3 thresholds 1880 reps 25 slicing candidates 0 found None
+rc: 0 wall: 4s end: Sat Dec 12 17:35:34 PST 2026
+
+cmd: python heav_grid.py 6 5 5,1 10
+start: Sat Dec 12 17:25:23 PST 2026
+grid [5, 1] points 12 edges 16 dichotomies 92 maxcut 6
+none; slicing candidates tested 0
+rc: 0 wall: 2s end: Sat Dec 12 17:25:25 PST 2026
+
+cmd: python heav_grid.py 6 5 4,2 10
+start: Sat Dec 12 17:25:25 PST 2026
+grid [4, 2] points 15 edges 22 dichotomies 148 maxcut 6
+none; slicing candidates tested 0
+rc: 0 wall: 4s end: Sat Dec 12 17:25:29 PST 2026
+
+cmd: python heav_grid.py 6 5 3,3 10
+start: Sat Dec 12 17:25:29 PST 2026
+grid [3, 3] points 16 edges 24 dichotomies 172 maxcut 6
+none; slicing candidates tested 0
+rc: 0 wall: 4s end: Sat Dec 12 17:25:33 PST 2026
+
+cmd: python anneal.py 6 5 heav 20000 0
+start: Sat Dec 12 17:30:26 PST 2026
+none 6 5 heav seed 0 best 7.999999999999998
+rc: 0 wall: 33s end: Sat Dec 12 17:30:59 PST 2026
+
+cmd: python anneal.py 6 5 heav 20000 1
+start: Sat Dec 12 17:30:59 PST 2026
+none 6 5 heav seed 1 best 7.999999999999998
+rc: 0 wall: 40s end: Sat Dec 12 17:31:39 PST 2026
+
+cmd: python anneal.py 6 5 heav 20000 2
+start: Sat Dec 12 17:31:39 PST 2026
+none 6 5 heav seed 2 best 4.0
+rc: 0 wall: 22s end: Sat Dec 12 17:32:01 PST 2026
+
+cmd: python anneal.py 6 5 heav 20000 3
+start: Sat Dec 12 17:32:01 PST 2026
+none 6 5 heav seed 3 best 10.0
+rc: 0 wall: 24s end: Sat Dec 12 17:32:25 PST 2026
+
+cmd: python anneal.py 6 5 heav 20000 4
+start: Sat Dec 12 17:32:25 PST 2026
+none 6 5 heav seed 4 best 6.0
+rc: 0 wall: 20s end: Sat Dec 12 17:32:45 PST 2026
+
+cmd: python anneal.py 6 5 heav 20000 5
+start: Sat Dec 12 17:32:45 PST 2026
+none 6 5 heav seed 5 best 12.0
+rc: 0 wall: 20s end: Sat Dec 12 17:33:05 PST 2026
+
+cmd: python heavi_check.py
+start: Sat Dec 12 17:35:30 PST 2026
+Paterson Q6: {'uncut': 0, 'clash': 0, 'distinct_codes': 20, 'threshold_output': False, 'sol': None}
+Q10 01: {'uncut': 2227, 'clash': 537, 'distinct_codes': 23, 'threshold_output': False, 'sol': None}
+Q10 pm: {'uncut': 0, 'clash': 0, 'distinct_codes': 98, 'threshold_output': False, 'sol': None}
+rc: 0 wall: 0s end: Sat Dec 12 17:35:30 PST 2026
+
+cmd: python thr.py 5
+start: Sat Dec 12 17:37:51 PST 2026
+0 2
+1 4
+2 14
+3 104
+4 1882
+5 94572
+rc: 0 wall: 185s end: Sat Dec 12 17:40:56 PST 2026

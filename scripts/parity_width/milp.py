@@ -65,6 +65,8 @@ if __name__ == '__main__':
     n, w, model = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
     tl = float(sys.argv[4]) if len(sys.argv) > 4 else 3600
     combos = [None] if model == 'heav' else [tuple([1]*k + [-1]*(w-k)) for k in range(w, -1, -1)]
+    if model == 'relu' and len(sys.argv) > 5:   # optional: only the pattern with this many +1 signs
+        combos = [tuple([1]*int(sys.argv[5]) + [-1]*(w-int(sys.argv[5])))]
     for s in combos:
         c, cons, integ, bnds, (ia, ib, ic, iv) = build(n, w, model, s)
         t = time.time()
