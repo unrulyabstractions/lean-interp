@@ -49,7 +49,7 @@ dynamics through this split.
 | S1. The order-`d` diversity `D_d` and the refit eigenvalue `λ_d = m(m-1)⋯(m-d+1)/m^d = ∏_{j<d}(1 - j/m)` | `orderDiversity`, `refitEigenvalue`, `refitEigenvalue_eq_prod`, `refitEigenvalue_succ` | definition, proved |
 | S1(a). One refit round multiplies `D_d` by `λ_d`; `t` rounds by `λ_d^t` | `retrain_orderDiversity`, `retrainExpect_orderDiversity` | proved (coupling over draw positions; needs only `∑ p = 1`) |
 | S1. `D_0 = 1`, `D_1 = ∑ p`, `D_d = 0` for `d > n`, `D_2 = GS`, and `d = 2` recovers `retrain_giniSimpson` | `orderDiversity_zero`, `orderDiversity_one`, `orderDiversity_eq_zero_of_lt`, `orderDiversity_two_eq_giniSimpson`, `retrain_giniSimpson_of_orderDiversity` | proved |
-| S1(c), corrected. Mixing before each draw: `D_d` of the mixed model is an eigenfunction with eigenvalue `λ_d` | `mixRefit_orderDiversity` | proved |
+| S1(c), corrected. Mixing before each draw: `D_d` of the mixed model is an eigenfunction with eigenvalue `λ_d` | `mixRefit_orderDiversity` | proved (this is `retrain_orderDiversity` at the mixed model; it replaces the design's S1(c) rather than proving it) |
 | S1(c) as stated in the design, `refitStep (mixUniform u) m D_d p = λ_d D_d((1-u)p + u/n)`, is false | `refitStep_mixUniform_orderDiversity_ne` | counterexample (two names, `m = 2`, `u = 1/2`: `7/16` against `1/4`) |
 | S1(d). `E D_{d+1}(p_t) / E D_d(p_t) = (1 - d/m)^t D_{d+1}(p₀)/D_d(p₀)` for `d < m`, and it tends to `0` for `1 ≤ d < m` | `orderDiversity_ratio_eq`, `tendsto_orderDiversity_ratio` | proved |
 | S1 sanity: uniform model on three names, `m = 3` | `refitSpectrum_hypotheses` | proved |
@@ -61,7 +61,7 @@ dynamics through this split.
 | S9(a). Power method: with `vA = ρv`, `∑ v = 1`, `μ = cv + w`, `c ≠ 0` and `‖wA^t‖ ≤ Mθ^t`, `θ < ρ`, the iterates tend to `v` | `tendsto_powerStep`, `tendsto_tiltPowerStep` | proved (simplicity, the eigenvector and the spectral gap are hypotheses: Mathlib has no Perron-Frobenius) |
 | S9(a). The decay hypothesis holds for a real diagonalizable remainder with eigenvalues of size at most `θ` | `norm_vecMul_pow_le_of_eigen` | proved (real eigenvalues only) |
 | S9(b). Cycle bound `ρ(A) ≥ (∏_c A)^{1/(L+1)}` for nonnegative `A`, with no factor `|S|`; for the tilt `ρ(A_β) ≥ (∏_c K)^{1/(L+1)} e^{β mean_c r}` | `cycleWalk`, `cycleWeight`, `cycleMean`, `prod_walk_le_pow_apply`, `cycleWeight_pow_le_diag`, `ofReal_cycleWeight_rpow_le_spectralRadius`, `cycleWeight_tiltKernel`, `spectralRadius_ge_tiltCycle` | proved (spectral radius of the complexified matrix, through Gelfand's formula) |
-| S9 sanity: the three-state kernel gives `ρ(A_β) ≥ (7/10) e^β`; a two-state instance of the power-method hypotheses | `tiltPerron_bestCycle_example`, `powerStep_example` | proved |
+| S9 sanity: the three-state kernel gives `ρ(A_β) ≥ (7/10) e^β`; on a two-state kernel every hypothesis of `tendsto_powerStep` holds and the iterates from `(1, 0)` tend to `(1/2, 1/2)` | `tiltPerron_bestCycle_example`, `powerStep_example`, `powerStep_example_tendsto` | proved |
 | S9(c). Max-plus limit `(1/β) log ρ(A_β) → best cycle mean` | `IsBestCycleMean`, `TiltSpectralRadiusMaxPlus` | open (named Prop) |
 | S9(c), lower half. `ρ(A_β)` is finite, `mean_c r + log(∏_c K)/((L+1)β) ≤ (1/β) log ρ(A_β)`, so eventually `(1/β) log ρ(A_β) ≥ mean_c r - ε` for every cycle of positive weight | `spectralRadius_map_ne_top`, `cycleMean_add_le_log_spectralRadius_div`, `tiltSpectralRadius_maxPlus_lower` | proved |
 | S10. Log-odds map `f_β(l) = l - β tanh(l/2)`; one deviance tilt on two names is one step of it, and `t` tilts are `f_β^t` | `twoNameTiltMap`, `share_gap_eq_tanh`, `tilt_twoNames_logOdds_eq`, `xenoRefit_iterate_logOdds` | proved (positive shares) |
@@ -69,7 +69,8 @@ dynamics through this split.
 | S10(b). For `0 < β < 4`: `|f_β(l)| < |l|` for `l ≠ 0`, and `f_β^t(l₀) → 0` from every start | `abs_twoNameTiltMap_lt`, `tendsto_twoNameTiltMap_zero` | proved |
 | S10(b) as stated in the design, "the iterates alternate in sign for `2 < β < 4`", fails far from balance | `twoNameTiltMap_three_ten_pos` | counterexample (`β = 3`, `l = 10`: `f_β(l) > 7`); alternation holds only near balance, not formalized |
 | S10(c). For `β > 4` a symmetric period-two orbit `±l*` exists, and `l* > 0` with `f_β(l*) = -l*` is unique | `exists_twoNameTilt_periodTwo`, `twoNameTilt_periodTwo_unique` | proved |
-| S10(c). Global attraction of `±l*`, hence uniqueness among all period-two orbits | `TwoNameTiltGlobalAttraction` | open (named Prop; checked numerically for `β ≤ 20`) |
+| S10(c) as stated in the design, "every `l₀ ≠ 0` is attracted to `±l*` for `β > 4`", is false: for `β > 2` some `l₁ > 0` has `f_β(l₁) = 0`, and its orbit stays at balance | `exists_twoNameTiltMap_eq_zero`, `exists_twoNameTilt_orbit_to_balance`, `not_twoNameTilt_attraction_of_ne_zero` | counterexample (`β = 5`, `l₁ ≈ 4.928`) |
+| S10(c), restated. Global attraction of `±l*` from every start whose orbit never reaches balance | `TwoNameTiltGlobalAttraction` | open (named Prop; checked numerically for `4.05 ≤ β ≤ 20`) |
 | S10(d). `GS = 2e^l/(1+e^l)^2 = sech²(l/2)/2`; for `β < 0` the increments tend to `|β|`, `l_t` trails `l₀ + |β|t` by a bounded amount, and `GS` of the iterated tilt lies between `c e^{βt}` and `C e^{βt}` | `twoNameGiniSimpson`, `giniSimpson_eq_twoNameGiniSimpson`, `twoNameGiniSimpson_eq_sech`, `tendsto_normativeIncrement`, `normativeTilt_logOdds_rate`, `twoNameGiniSimpson_normative_rate`, `normativeTilt_giniSimpson_rate` | proved (start with `q₀ > q₁ > 0`) |
 | S10 sanity: the model `(3/4, 1/4)` with `β = 3`, `β = 5`, `β = -1` | `twoNameTiltMap_hypotheses`, `twoNameTiltNormative_hypotheses` | proved |
 | S11. Escort map `σ_r` on vectors, equal to `escortWeight` on distributions, and its derivative | `escortMap`, `escortMap_eq_escortWeight`, `escortDeriv`, `escortDeriv_apply`, `hasFDerivAt_escortMap` | definition, proved |
@@ -280,14 +281,22 @@ use the name axes `nameAxes n`. The link to `meanSqDeviance` needs at least one 
   `(1-u)^d λ_d D_d` plus lower orders. The design stated `refitStep (mixUniform u) m D_d p =
   λ_d D_d((1-u)p + u/n)`, which is false (`refitStep_mixUniform_orderDiversity_ne`). The true
   eigenfunction statement is for mixing before the draw (`mixRefit_orderDiversity`).
-* `TwoNameTiltGlobalAttraction` (S10(c)): every `l₀ ≠ 0` is attracted to `±l*` for `β > 4`.
-  Checked numerically for `β ≤ 20`. The design's claim that iterates alternate in sign for
-  `2 < β < 4` holds only near balance (`twoNameTiltMap_three_ten_pos`).
+* `TwoNameTiltGlobalAttraction` (S10(c), restated): for `β > 4`, every start whose orbit never
+  reaches balance is attracted to `±l*`. The design's version, attraction from every `l₀ ≠ 0`,
+  is false (`not_twoNameTilt_attraction_of_ne_zero`): a start with `f_β(l₁) = 0` stays at
+  balance. The excluded starts form the backward orbit of `0`, a countable set. We checked the
+  restated claim numerically for `4.05 ≤ β ≤ 20`, on random starts and on starts near `±l₁`.
+  The design's claim that iterates alternate in sign for `2 < β < 4` holds only near balance
+  (`twoNameTiltMap_three_ten_pos`).
 * `TiltSpectralRadiusMaxPlus` (S9(c)): `(1/β) log ρ(A_β)` tends to the best cycle mean. The
   lower half is proved (`tiltSpectralRadius_maxPlus_lower`); the upper bound is open.
 * Not formalized: the multiplier of the period-two orbit tending to `1` (S10(c)), the sign
   alternation near balance for `2 < β < 4` (S10(b)), the Perron vector limit `v_β → δ_{x*}` and
   its failure off the best cycle (S9(c)), and the reversible eigenbasis form of S11(ii).
+* Also not formalized: the convergence rate `(|λ_2|/ρ)^t` of the power method and the identity
+  `v = π` at `β = 0` (S9(a)), and the statement that prompt mode `k` grows iff `rF(λ_k) > 1`
+  (S11(iii)). We prove only that `φ_k ⊗ v` has eigenvalue `rμ_k`
+  (`sharpenFilter_linearization_eigen`).
 
 ### WP-B
 

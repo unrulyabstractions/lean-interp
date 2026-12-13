@@ -438,10 +438,11 @@ theorem tiltPerron_bestCycle_example (β : ℝ) :
   convert h using 2
   simp [cycleWeight, cycleMean, cycleWalk, threeStateKernel]
 
-/-- **Sanity check for the power method**: on two states with `A = [[3/4, 1/4], [1/4, 3/4]]`,
-the start `μ = (1, 0)` splits as `v + w` with `v = (1/2, 1/2)` (eigenvalue `ρ = 1`) and
-`w = (1/2, -1/2)` (eigenvalue `θ = 1/2`). So the hypotheses of `tendsto_powerStep` hold with
-`M = 1/2`, and they are not degenerate: `0 < θ < ρ` and `w ≠ 0`. -/
+/-- **The two-state example of the power method**: on two states with
+`A = [[3/4, 1/4], [1/4, 3/4]]`, the start `μ = (1, 0)` splits as `v + w` with `v = (1/2, 1/2)`
+(eigenvalue `ρ = 1`) and `w = (1/2, -1/2)` (eigenvalue `θ = 1/2`). This gives the eigen-equations
+and the split. `powerStep_example_tendsto` checks the remaining hypotheses of
+`tendsto_powerStep` and applies it. -/
 theorem powerStep_example :
     vecMul (![1 / 2, 1 / 2] : Fin 2 → ℝ) !![3 / 4, 1 / 4; 1 / 4, 3 / 4] =
         (1 : ℝ) • (![1 / 2, 1 / 2] : Fin 2 → ℝ) ∧
@@ -451,5 +452,42 @@ theorem powerStep_example :
         (1 : ℝ) • (![1 / 2, 1 / 2] : Fin 2 → ℝ) + (![1 / 2, -1 / 2] : Fin 2 → ℝ) := by
   refine ⟨?_, ?_, ?_⟩ <;> ext i <;> fin_cases i <;>
     norm_num [vecMul, dotProduct, Fin.sum_univ_two]
+
+/-- **Sanity check for the power method**: every hypothesis of `tendsto_powerStep` holds on the
+two-state example of `powerStep_example`, with `ρ = 1`, `c = 1`, `θ = 1/2` and `M = 1/2`. The
+case is not degenerate: `0 < θ < ρ` and `w ≠ 0`. So the iterated power step from `(1, 0)` tends
+to the uniform vector `(1/2, 1/2)`. -/
+theorem powerStep_example_tendsto :
+    Tendsto (fun t => (powerStep !![3 / 4, 1 / 4; 1 / 4, 3 / 4])^[t] (![1, 0] : Fin 2 → ℝ))
+      atTop (𝓝 (![1 / 2, 1 / 2] : Fin 2 → ℝ)) := by
+  set A : Matrix (Fin 2) (Fin 2) ℝ := !![3 / 4, 1 / 4; 1 / 4, 3 / 4] with hA
+  set v : Fin 2 → ℝ := ![1 / 2, 1 / 2] with hv_def
+  set w : Fin 2 → ℝ := ![1 / 2, -1 / 2] with hw_def
+  obtain ⟨hv, hw1, hμ⟩ := powerStep_example
+  rw [one_smul] at hv
+  have hvpow : ∀ s, vecMul v (A ^ s) = v := fun s => by
+    induction s with
+    | zero => simp
+    | succ s ih => rw [pow_succ, ← vecMul_vecMul, ih, hv]
+  have hwpow : ∀ s, vecMul w (A ^ s) = (1 / 2 : ℝ) ^ s • w := fun s => by
+    induction s with
+    | zero => simp
+    | succ s ih => rw [pow_succ, ← vecMul_vecMul, ih, smul_vecMul, hw1, smul_smul, pow_succ]
+  have hwnorm : ‖w‖ ≤ 1 / 2 := by
+    refine (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i => ?_
+    fin_cases i <;> norm_num [hw_def]
+  have hdecay : ∀ t, ‖vecMul w (A ^ t)‖ ≤ 1 / 2 * (1 / 2) ^ t := fun t => by
+    rw [hwpow, norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
+    gcongr
+  have htotal : ∀ s, ∑ y, vecMul (![1, 0] : Fin 2 → ℝ) (A ^ s) y ≠ 0 := fun s => by
+    rw [hμ, one_smul, add_vecMul, hvpow, hwpow]
+    simp only [Fin.sum_univ_two, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hv_def, hw_def,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
+    ring_nf
+    norm_num
+  have hv1 : ∑ y, v y = 1 := by norm_num [hv_def, Fin.sum_univ_two]
+  rw [one_smul] at hμ
+  exact tendsto_powerStep A one_pos (by rw [one_smul]; exact hv) hv1 one_ne_zero
+    (by rw [one_smul]; exact hμ) (by norm_num) (by norm_num) hdecay htotal
 
 end LeanInterp.SpectralHomogenization

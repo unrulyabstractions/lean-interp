@@ -21,7 +21,8 @@ Positive `β` is the xeno sign: it rewards the rarer name. Negative `β` is the 
   balance.
 * **Strong xeno strength, `β > 4`.** Balance repels. There is exactly one `l* > 0` with
   `f_β(l*) = -l*`, so `±l*` is a period-two orbit (`exists_twoNameTilt_periodTwo`,
-  `twoNameTilt_periodTwo_unique`). The model flips between two peaked states.
+  `twoNameTilt_periodTwo_unique`). The model flips between two peaked states. A few starts
+  land exactly on balance and stay there (`exists_twoNameTilt_orbit_to_balance`).
 
 The normative sign is in `TwoNameTiltNormative.lean`.
 
@@ -32,6 +33,8 @@ The normative sign is in `TwoNameTiltNormative.lean`.
 * `abs_twoNameTiltMap_lt`, `tendsto_twoNameTiltMap_zero`: target S10(b).
 * `exists_twoNameTilt_periodTwo`, `twoNameTilt_periodTwo_unique`: target S10(c), without the
   global attraction, which is the open `TwoNameTiltGlobalAttraction`.
+* `exists_twoNameTilt_orbit_to_balance`, `not_twoNameTilt_attraction_of_ne_zero`: some nonzero
+  starts land on balance, so attraction from every nonzero start fails.
 * `twoNameTiltMap_three_ten_pos`: the sign need not alternate from every start when
   `2 < β < 4`.
 -/
@@ -343,14 +346,75 @@ theorem twoNameTilt_periodTwo_unique {β a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (show b / 2 ∈ Ioi (0 : ℝ) from half_pos hb) heq
   linarith
 
-/-- **Open: global attraction to the period-two orbit** (target S10(c)). For `β > 4`, every
-start `l₀ ≠ 0` has `|f_β^t(l₀)| → l*`, where `l* > 0` solves `2 l* = β tanh(l*/2)`. This also
-makes `±l*` the only period-two orbit. It was checked numerically for `β` up to `20` on `120`
-starts each. The multiplier of the orbit tends to `1` as `β` grows, so the attraction becomes
-numerically invisible near `β = 40`. -/
+/-- **Some nonzero starts land on balance** (target S10(c)). For `β > 2` there is an `l₁ > 0`
+with `f_β(l₁) = 0`. It solves `l₁ = β tanh(l₁/2)`. One tilt takes the model at log-odds `l₁`
+exactly to balance. -/
+theorem exists_twoNameTiltMap_eq_zero {β : ℝ} (hβ : 2 < β) :
+    ∃ l₁, 0 < l₁ ∧ twoNameTiltMap β l₁ = 0 := by
+  set h : ℝ → ℝ := fun l => β * tanh (l / 2) - l with h_def
+  have hcont : Continuous h :=
+    (continuous_const.mul (continuous_tanh.comp (continuous_id.div_const 2))).sub continuous_id
+  set x := (β / 2 - 1) / 2 with hx
+  have hx0 : 0 < x := by rw [hx]; linarith
+  have hlow : 0 < h (2 * x) := by
+    have hb := div_one_add_le_tanh hx0.le
+    simp only [h_def, mul_div_cancel_left₀ x (two_ne_zero' ℝ)]
+    have hdiv : β * (x / (1 + x)) - 2 * x > 0 := by
+      rw [mul_div_assoc', gt_iff_lt, sub_pos, lt_div_iff₀ (by linarith)]
+      nlinarith
+    nlinarith
+  have hhigh : h β < 0 := by
+    have := tanh_lt_one (β / 2)
+    simp only [h_def]
+    nlinarith
+  have h2x : 2 * x ≤ β := by rw [hx]; linarith
+  obtain ⟨l, ⟨hl1, -⟩, hl⟩ :=
+    intermediate_value_Icc' h2x hcont.continuousOn ⟨hhigh.le, hlow.le⟩
+  refine ⟨l, by linarith, ?_⟩
+  simp only [h_def] at hl
+  rw [twoNameTiltMap]
+  linarith
+
+/-- **A start that lands on balance stays there** (target S10(c)). For `β > 2` there is a start
+`l₁ > 0` whose orbit is `0` from the first round on. So `|f_β^t(l₁)|` tends to `0`, even when
+balance repels (`β > 4`). Global attraction to `±l*` must therefore exclude such starts. -/
+theorem exists_twoNameTilt_orbit_to_balance {β : ℝ} (hβ : 2 < β) :
+    ∃ l₁, 0 < l₁ ∧ (∀ t, (twoNameTiltMap β)^[t + 1] l₁ = 0) ∧
+      Tendsto (fun t => |(twoNameTiltMap β)^[t] l₁|) atTop (𝓝 0) := by
+  obtain ⟨l₁, hl₁, hf⟩ := exists_twoNameTiltMap_eq_zero hβ
+  have hzero : ∀ t, (twoNameTiltMap β)^[t + 1] l₁ = 0 := fun t => by
+    induction t with
+    | zero => simpa using hf
+    | succ t ih => rw [Function.iterate_succ_apply', ih, twoNameTiltMap_zero]
+  refine ⟨l₁, hl₁, hzero, ?_⟩
+  rw [← tendsto_add_atTop_iff_nat 1]
+  simp only [hzero, abs_zero]
+  exact tendsto_const_nhds
+
+/-- **Attraction from every nonzero start fails** (target S10(c) as the design states it). The
+design claims that for `β > 4` every `l₀ ≠ 0` has `|f_β^t(l₀)| → l*` for some `l* > 0` on the
+period-two orbit. At `β = 5` the start of `exists_twoNameTilt_orbit_to_balance` is a
+counterexample: its orbit sits at balance, and `l* > 0`. -/
+theorem not_twoNameTilt_attraction_of_ne_zero :
+    ¬ ∀ β : ℝ, 4 < β → ∀ l₀ : ℝ, l₀ ≠ 0 → ∃ l, 0 < l ∧ twoNameTiltMap β l = -l ∧
+      Tendsto (fun t => |(twoNameTiltMap β)^[t] l₀|) atTop (𝓝 l) := by
+  intro h
+  obtain ⟨l₁, hl₁, -, h0⟩ := exists_twoNameTilt_orbit_to_balance (β := 5) (by norm_num)
+  obtain ⟨l, hl, -, hT⟩ := h 5 (by norm_num) l₁ hl₁.ne'
+  have := tendsto_nhds_unique hT h0
+  linarith
+
+/-- **Open: global attraction to the period-two orbit** (target S10(c), restated). For `β > 4`,
+every start `l₀` whose orbit never reaches balance has `|f_β^t(l₀)| → l*`, where `l* > 0` solves
+`2 l* = β tanh(l*/2)`. The orbit condition is needed: some nonzero starts land on balance and
+stay there (`not_twoNameTilt_attraction_of_ne_zero`). Those starts form the backward orbit of
+`0`, a countable set. We checked the restated claim numerically for `β` from `4.05` to `20`, on
+random starts and on starts near a preimage of balance. The multiplier of the orbit tends to `1`
+as `β` grows, so the attraction becomes slow for large `β`. -/
 def TwoNameTiltGlobalAttraction : Prop :=
-  ∀ β : ℝ, 4 < β → ∀ l₀ : ℝ, l₀ ≠ 0 → ∃ l, 0 < l ∧ twoNameTiltMap β l = -l ∧
-    Tendsto (fun t => |(twoNameTiltMap β)^[t] l₀|) atTop (𝓝 l)
+  ∀ β : ℝ, 4 < β → ∀ l₀ : ℝ, (∀ t, (twoNameTiltMap β)^[t] l₀ ≠ 0) →
+    ∃ l, 0 < l ∧ twoNameTiltMap β l = -l ∧
+      Tendsto (fun t => |(twoNameTiltMap β)^[t] l₀|) atTop (𝓝 l)
 
 /-! ### Sanity check -/
 
