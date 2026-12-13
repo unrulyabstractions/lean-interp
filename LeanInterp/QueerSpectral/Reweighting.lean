@@ -42,6 +42,7 @@ def weightedMoment {ι : Type*} [Fintype ι] (p : ι → ℝ) (x : ι → Fin d 
     Matrix (Fin d) (Fin d) ℝ :=
   ∑ k, p k • vecMulVec (x k) (x k)
 
+/-- `M_p v = ∑_k p k ⟨x_k, v⟩ x_k`: the weighted moment acts through the records' readings. -/
 theorem weightedMoment_mulVec {ι : Type*} [Fintype ι] (p : ι → ℝ) (x : ι → Fin d → ℝ)
     (v : Fin d → ℝ) : weightedMoment p x *ᵥ v = ∑ k, (p k * (x k ⬝ᵥ v)) • x k := by
   ext i
@@ -84,6 +85,7 @@ theorem weightedMoment_hypotheses :
 
 /-! ### Reweighting rotates the eigenbasis -/
 
+/-- `M z = w₁ ⟨u, z⟩ u + w₂ ⟨v, z⟩ v` for the two-group moment. -/
 theorem twoGroupMatrix_mulVec (w₁ w₂ : ℝ) (u v z : Fin d → ℝ) :
     twoGroupMatrix w₁ w₂ u v *ᵥ z = (w₁ * (u ⬝ᵥ z)) • u + (w₂ * (v ⬝ᵥ z)) • v := by
   simp only [twoGroupMatrix, add_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul,
@@ -94,6 +96,7 @@ theorem twoGroupMatrix_mulVec (w₁ w₂ : ℝ) (u v z : Fin d → ℝ) :
 noncomputable def twoGroupTop (w₁ w₂ c : ℝ) : ℝ :=
   (w₁ + w₂ + √((w₁ - w₂) ^ 2 + 4 * w₁ * w₂ * c ^ 2)) / 2
 
+/-- The top root solves `(λ₊ - w₁)(λ₊ - w₂) = w₁ w₂ c²`. -/
 theorem twoGroupTop_root (w₁ w₂ c : ℝ) (hw₁ : 0 < w₁) (hw₂ : 0 < w₂) :
     (twoGroupTop w₁ w₂ c - w₁) * (twoGroupTop w₁ w₂ c - w₂) = w₁ * w₂ * c ^ 2 := by
   have hD : 0 ≤ (w₁ - w₂) ^ 2 + 4 * w₁ * w₂ * c ^ 2 := by positivity

@@ -42,6 +42,7 @@ variable {n : ℕ}
 equation `(1/2) log (s₁/θ) + (1/2) log (s₂/θ) = R` when both components are kept. -/
 noncomputable def twoLevel (s₁ s₂ R : ℝ) : ℝ := √(s₁ * s₂) * exp (-R)
 
+/-- The two-component level is positive for positive variances. -/
 theorem twoLevel_pos {s₁ s₂ R : ℝ} (h₁ : 0 < s₁) (h₂ : 0 < s₂) : 0 < twoLevel s₁ s₂ R :=
   mul_pos (sqrt_pos.mpr (mul_pos h₁ h₂)) (exp_pos _)
 

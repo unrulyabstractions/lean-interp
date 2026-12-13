@@ -56,6 +56,7 @@ noncomputable def waterRate (s : Fin n → ℝ) (θ : ℝ) : ℝ :=
 square error `D i ≤ s i` costs `(1/2) log (s i / D i)` nats. -/
 noncomputable def codeRate (s D : Fin n → ℝ) : ℝ := ∑ i, (1 / 2) * log (s i / D i)
 
+/-- A component is kept exactly when its variance lies strictly above the water. -/
 theorem mem_keptSet {s : Fin n → ℝ} {θ : ℝ} {i : Fin n} : i ∈ keptSet s θ ↔ θ < s i := by
   simp [keptSet]
 

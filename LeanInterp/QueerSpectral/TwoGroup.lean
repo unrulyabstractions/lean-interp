@@ -57,6 +57,7 @@ noncomputable def twoGroupGram (w₁ w₂ c : ℝ) : Matrix (Fin 2) (Fin 2) ℝ 
 noncomputable def twoGroupFactor (w₁ w₂ : ℝ) (u v : Fin d → ℝ) : Matrix (Fin d) (Fin 2) ℝ :=
   of fun i j => ![√w₁ * u i, √w₂ * v i] j
 
+/-- `A Aᵀ = M`: the factor reproduces the pooled second moment. -/
 theorem twoGroupFactor_mul_transpose {w₁ w₂ : ℝ} (hw₁ : 0 ≤ w₁) (hw₂ : 0 ≤ w₂)
     (u v : Fin d → ℝ) :
     twoGroupFactor w₁ w₂ u v * (twoGroupFactor w₁ w₂ u v)ᵀ = twoGroupMatrix w₁ w₂ u v := by
@@ -68,6 +69,7 @@ theorem twoGroupFactor_mul_transpose {w₁ w₂ : ℝ} (hw₁ : 0 ≤ w₁) (hw�
   have h₂ := Real.mul_self_sqrt hw₂
   linear_combination (u i * u k) * h₁ + (v i * v k) * h₂
 
+/-- `Aᵀ A = G`: for unit directions the factor's Gram matrix is the two-group Gram matrix. -/
 theorem twoGroupFactor_transpose_mul {w₁ w₂ : ℝ} (hw₁ : 0 ≤ w₁) (hw₂ : 0 ≤ w₂)
     {u v : Fin d → ℝ} (hu : u ⬝ᵥ u = 1) (hv : v ⬝ᵥ v = 1) :
     (twoGroupFactor w₁ w₂ u v)ᵀ * twoGroupFactor w₁ w₂ u v = twoGroupGram w₁ w₂ (u ⬝ᵥ v) := by

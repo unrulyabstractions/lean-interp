@@ -113,6 +113,7 @@ def sumRecord : (Fin 2 → ℝ) →ₗ[ℝ] ℝ where
 /-- The band: the first axis of `ℝ²`. -/
 def firstAxis : Submodule ℝ (Fin 2 → ℝ) := Submodule.span ℝ {Pi.single 0 1}
 
+/-- A vector lies on the first axis exactly when its second coordinate is zero. -/
 theorem mem_firstAxis {v : Fin 2 → ℝ} : v ∈ firstAxis ↔ v 1 = 0 := by
   rw [firstAxis, Submodule.mem_span_singleton]
   constructor
