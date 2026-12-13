@@ -8,11 +8,13 @@ by `e^{β r(y)}` and renormalize. On a distribution `μ` (a row vector) one roun
 
   `Φ_β(μ) = μ A_β / (μ A_β 1)`,   `A_β = K · diag(e^{β r})`   (`tiltKernel`, `tiltPowerStep`).
 
-This is the power method for the nonnegative matrix `A_β`. So iterated selection converges to a
-dominant left eigenvector of `A_β`, its Perron vector, and not to the argmax of `r`. Two results.
+This is the power method for the nonnegative matrix `A_β`. So when `A_β` has a dominant left
+eigenvector with a spectral gap, iterated selection converges to that vector and not to the
+argmax of `r`. The convergence result is conditional: the eigenvector and the gap are hypotheses,
+not consequences. Two results.
 
 * **The power method** (target S9(a)). Let `v A = ρ v` with `∑ v = 1`, and split the start as
-  `μ = c v + w` with `c > 0`. If `‖w A^t‖ ≤ M θ^t` with `θ < ρ`, then `Φ_β^t(μ) → v`
+  `μ = c v + w` with `c ≠ 0`. If `‖w A^t‖ ≤ M θ^t` with `θ < ρ`, then `Φ_β^t(μ) → v`
   (`tendsto_tiltPowerStep`). Mathlib has no Perron-Frobenius theorem, so the spectral gap
   enters as this hypothesis. A real diagonalizable `A` with all other eigenvalues of size at most
   `θ` provides it (`norm_vecMul_pow_le_of_eigen`).

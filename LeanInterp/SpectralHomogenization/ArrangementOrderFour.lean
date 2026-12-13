@@ -44,8 +44,9 @@ def covPairings (q f₀ f₁ f₂ f₃ : Fin n → ℝ) : ℝ :=
     centralCov q f₀ f₃ * centralCov q f₁ f₂
 
 /-- **The order-four refit statistic** for `m` draws:
-`f₄ = 3(m - 1) μ₀₁₂₃ - (2m - 3)(c₀₁ c₂₃ + c₀₂ c₁₃ + c₀₃ c₁₂)`. It shares its top-degree part with
-`3(m - 1)` times the joint fourth cumulant. -/
+`f₄ = 3(m - 1) μ₀₁₂₃ - (2m - 3)(c₀₁ c₂₃ + c₀₂ c₁₃ + c₀₃ c₁₂)`. It is not a multiple of the
+joint fourth cumulant `κ₄ = μ₀₁₂₃ - (c₀₁ c₂₃ + c₀₂ c₁₃ + c₀₃ c₁₂)`. In terms of it,
+`f₄ = 3(m - 1) κ₄ + m (c₀₁ c₂₃ + c₀₂ c₁₃ + c₀₃ c₁₂)`. -/
 def orderFourStatistic (m : ℕ) (q f₀ f₁ f₂ f₃ : Fin n → ℝ) : ℝ :=
   3 * ((m : ℝ) - 1) * centralMoment4 q f₀ f₁ f₂ f₃ - (2 * m - 3) * covPairings q f₀ f₁ f₂ f₃
 

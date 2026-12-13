@@ -5,10 +5,12 @@ import LeanInterp.Bridges.HomogenizationTilt
 # Seeing the surround is a tilt by the log-likelihood
 
 Text from the environment is evidence. A model that conditions on it updates its belief over modes
-by Bayes' rule. This file identifies that update with the library's exponential tilt
-(`Bridges.tilt`, the Gibbs policy of `RLForLLM`): the posterior is the prior tilted at strength
-`1` by the reward `log p(x | θ)` (`bayes_eq_tilt`). So conditioning on the surround is a special
-case of the tilt that the Homogenization and TiltUnified bridges study.
+by Bayes' rule. This assumes one latent for the surround and for the model's own tokens: the model
+reads the environment's text as if one of its own modes wrote it. This file identifies that
+update with the library's exponential tilt (`Bridges.tilt`, the Gibbs policy of `RLForLLM`): the
+posterior is the prior tilted at strength `1` by the reward `log p(x | θ)` (`bayes_eq_tilt`). So
+conditioning on the surround is a special case of the tilt that the Homogenization and
+TiltUnified bridges study.
 
 Two consequences follow.
 

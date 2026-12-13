@@ -90,7 +90,7 @@ differences the seam never vanishes.
 | M11 | Exactly `2n` assignments break one context, for `n = 3` and `n = 5` | `differCycle_single_seam_counts` | `Ring.lean` | proved (decide) |
 | M11 | Exactly `2n` assignments for every odd `n`; single flips connect them; frustration index | | | not formalized |
 | M12 | Contextual fraction `max(0, np − (n − 1))` | | | not formalized (linear program) |
-| M13a | Pushed forward along the code that merges both meanings, the odd cycle of differences glues while nothing lifts | `differCycle_coarse_glues` | `CycleCover.lean` | proved |
+| M13a | Pushed forward along the code that merges both meanings, the odd cycle of differences glues while nothing lifts | `differCycle_coarse_glues` | `CycleCover.lean` | weak: the gluing half holds for every family pushed along this code, which sends both meanings to one point, so the only content is `differCycle_no_globalSection`; we count M13a as a finite check |
 | M13b, M13c | Composite-relation criterion; the four-meaning counterexample | | | not formalized |
 | M14 | The round trip `Q Q†` is `p`-reversible and row-stochastic | `meaningMass`, `roundTrip`, `roundTrip_reversible`, `sum_roundTrip` | `SoftTranslation.lean` | proved |
 | M14 | A deterministic code gives an idempotent round trip (`p > 0`) | `codeChannel`, `roundTrip_codeChannel`, `roundTrip_idempotent_of_deterministic` | `SoftTranslation.lean` | proved |

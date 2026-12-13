@@ -6,7 +6,8 @@ import LeanInterp.BehaviorDynamics.RetrainingFixation
 We continue the refit chain of `Retraining.lean`: each round draws `m` names from the model and
 refits to their empirical frequencies. `RefitSpectrum.lean` found the eigenvalue `1` part of the
 refit operator: the affine functions of the model, read off the default behavior. This file shows
-that the iterated operator converges to the projection onto that part, with an explicit rate.
+that the iterated operator converges to the projection onto that part, with an explicit rate. A
+corollary proves that nothing else has eigenvalue `1` (`retrain_fixed_iff_affine`).
 
 The **vertex projection** of an observable `f` is `(Π f)(p) = ∑ᵢ pᵢ f(δᵢ)`, where `δᵢ` is the
 point mass on name `i`. It is the affine function that agrees with `f` at the vertices of the
@@ -31,6 +32,8 @@ vertices. Each run becomes peaky, and the ensemble keeps its default: this is th
 * `tendsto_retrainExpect_vertexProjection`: `E f(p_t) → ∑ᵢ pᵢ f(δᵢ)`.
 * `retrainExpect_vanishing_le`, `tendsto_retrainExpect_vanishing`: a statistic that vanishes
   at point masses, such as the Gini-Simpson index or the entropy, tends to `0` in expectation.
+* `retrain_fixed_iff_affine`: for `m ≥ 2` the eigenvalue-`1` eigenfunctions of refitting are
+  exactly the affine functions `p ↦ ∑ᵢ pᵢ cᵢ` (the eigenvalue-`1` half of target S1(b)).
 -/
 
 namespace LeanInterp.SpectralHomogenization
@@ -204,6 +207,67 @@ theorem tendsto_retrainExpect_vanishing (hm : 2 ≤ m) {F : (Fin n → ℝ) → 
   have hzero : vertexProjection F p = 0 := by simp [vertexProjection, hF]
   rwa [hzero] at h
 
+/-! ### The eigenvalue-`1` functions are the affine ones -/
+
+/-- **A function fixed by one round is fixed by every number of rounds.** If `Q f = f` on every
+probability vector, then `E f(p_k) = f(p)` for every `k`. -/
+theorem retrainExpect_of_fixed (hm : 0 < m) {f : (Fin n → ℝ) → ℝ}
+    (hf : ∀ q, IsProbabilityVector q → retrainStep m f q = f q) (k : ℕ) {p : Fin n → ℝ}
+    (hp : IsProbabilityVector p) : retrainExpect m k f p = f p := by
+  induction k generalizing p with
+  | zero => rfl
+  | succ k ih =>
+    rw [retrainExpect_succ]
+    simp only [fun z => ih (sampledMessage_isProbabilityVector hm z)]
+    exact hf p hp
+
+/-- **A function fixed by refitting is its own vertex projection** (the eigenvalue-`1` half of
+target S1(b)). Let `m ≥ 2` and `Q f = f` on every probability vector. Then `E f(p_t) = f(p)` for
+every `t`, while `E f(p_t)` tends to `∑ᵢ pᵢ f(δᵢ)` (`tendsto_retrainExpect_vertexProjection`). So
+`f(p) = ∑ᵢ pᵢ f(δᵢ)`. -/
+theorem eq_vertexProjection_of_retrain_fixed (hm : 2 ≤ m) {f : (Fin n → ℝ) → ℝ}
+    (hf : ∀ q, IsProbabilityVector q → retrainStep m f q = f q) {p : Fin n → ℝ}
+    (hp : IsProbabilityVector p) : f p = vertexProjection f p := by
+  -- A bound on the finite grid: the sum of `|f|` over all samples.
+  have hC : ∀ z : Fin m → Fin n, |f (sampledMessage z)| ≤ ∑ w, |f (sampledMessage w)| :=
+    fun z => single_le_sum (f := fun w => |f (sampledMessage w)|)
+      (fun w _ => abs_nonneg _) (mem_univ z)
+  have hlim := tendsto_retrainExpect_vertexProjection hm hC hp
+  have hconst : (fun t => retrainExpect m t f p) = fun _ => f p :=
+    funext fun t => retrainExpect_of_fixed (by omega) hf t hp
+  rw [hconst] at hlim
+  exact tendsto_nhds_unique tendsto_const_nhds hlim
+
+/-- **The eigenvalue-`1` eigenfunctions of refitting are exactly the affine functions of the
+model** (the eigenvalue-`1` half of target S1(b), split from the open triangular form
+`RetrainMonomialTriangular`). For `m ≥ 2`, one round fixes `f` on the simplex iff
+`f(p) = ∑ᵢ pᵢ cᵢ` for some weights `c`. Such an `f` is a linear functional of the default
+behavior, the expected readout under `p`. The forward half is
+`eq_vertexProjection_of_retrain_fixed` with `cᵢ = f(δᵢ)`. The backward half is the conservation
+of the vertex projection (`retrainExpect_vertexProjection`). This is the classical fact that
+the neutral Wright-Fisher chain has only the affine functions as harmonic functions (Feller 1951;
+Ewens 2004). -/
+theorem retrain_fixed_iff_affine (hm : 2 ≤ m) {f : (Fin n → ℝ) → ℝ} :
+    (∀ p, IsProbabilityVector p → retrainStep m f p = f p) ↔
+      ∃ c : Fin n → ℝ, ∀ p, IsProbabilityVector p → f p = ∑ i, p i * c i := by
+  have hm0 : 0 < m := by omega
+  constructor
+  · intro hf
+    exact ⟨fun i => f (Pi.single i 1),
+      fun p hp => eq_vertexProjection_of_retrain_fixed hm hf hp⟩
+  · rintro ⟨c, hc⟩ p hp
+    -- On the grid, `f` is the affine function `∑ᵢ qᵢ cᵢ`, whose mean is conserved.
+    have hgrid : retrainStep m f p = retrainStep m (fun q => ∑ i, q i * c i) p :=
+      sum_congr rfl fun z _ => by rw [hc _ (sampledMessage_isProbabilityVector hm0 z)]
+    have hvert : ∀ q : Fin n → ℝ,
+        vertexProjection (fun q => ∑ i, q i * c i) q = ∑ i, q i * c i := fun q => by
+      simp only [vertexProjection, Pi.single_apply, ite_mul, one_mul, zero_mul, sum_ite_eq',
+        mem_univ, ↓reduceIte]
+    have hkeep := retrainExpect_vertexProjection hm0 1 (fun q => ∑ i, q i * c i) hp.2
+    simp only [funext hvert] at hkeep
+    rw [hgrid, hc p hp]
+    exact hkeep
+
 /-! ### Sanity check -/
 
 /-- The Gini-Simpson index of a point mass is `0`. -/
@@ -227,5 +291,17 @@ theorem refitProjection_hypotheses :
   ⟨fairPair_isProbabilityVector, giniSimpson_single,
     fun z => abs_giniSimpson_le_one (sampledMessage_isProbabilityVector (by norm_num) z),
     retrain_hypotheses.2.1⟩
+
+/-- **Sanity check for `retrain_fixed_iff_affine`**: both sides of the equivalence are met in a
+non-degenerate case, and the statement separates. With `m = 2` draws on two names, the share of
+name `0` is fixed by one round, while the Gini-Simpson index is not fixed at the fair pair: one
+round sends `1/2` to `1/4`. -/
+theorem retrain_fixed_iff_affine_sanity :
+    (∀ p : Fin 2 → ℝ, IsProbabilityVector p → retrainStep 2 (fun q => q 0) p = p 0) ∧
+      retrainStep 2 giniSimpson fairPair ≠ giniSimpson fairPair := by
+  refine ⟨(retrain_fixed_iff_affine le_rfl).2 ⟨Pi.single 0 1, fun p _ => ?_⟩, ?_⟩
+  · simp only [Pi.single_apply, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte]
+  · rw [retrain_giniSimpson fairPair_isProbabilityVector.2 (by norm_num), retrain_fairPair.1]
+    norm_num
 
 end LeanInterp.SpectralHomogenization

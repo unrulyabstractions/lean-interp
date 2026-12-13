@@ -21,8 +21,10 @@ Positive `β` is the xeno sign: it rewards the rarer name. Negative `β` is the 
   balance.
 * **Strong xeno strength, `β > 4`.** Balance repels. There is exactly one `l* > 0` with
   `f_β(l*) = -l*`, so `±l*` is a period-two orbit (`exists_twoNameTilt_periodTwo`,
-  `twoNameTilt_periodTwo_unique`). The model flips between two peaked states. A few starts
-  land exactly on balance and stay there (`exists_twoNameTilt_orbit_to_balance`).
+  `twoNameTilt_periodTwo_unique`). Uniqueness is among symmetric orbits only. That a model
+  flips between two peaked states is conditional: it needs the open global attraction
+  `TwoNameTiltGlobalAttraction`. A few starts land exactly on balance and stay there
+  (`exists_twoNameTilt_orbit_to_balance`).
 
 The normative sign is in `TwoNameTiltNormative.lean`.
 
@@ -326,7 +328,8 @@ theorem exists_twoNameTilt_periodTwo {β : ℝ} (hβ : 4 < β) :
 
 /-- **The symmetric period-two orbit is unique** (target S10(c)): two positive `a`, `b` with
 `f_β(a) = -a` and `f_β(b) = -b` are equal. Both satisfy `tanh(x)/x = 4/β` at `x = l/2`, and
-`tanh(x)/x` is strictly decreasing. -/
+`tanh(x)/x` is strictly decreasing. This says nothing about period-two orbits `a ↦ b ↦ a` with
+`b ≠ -a`, and nothing about which orbits attract. -/
 theorem twoNameTilt_periodTwo_unique {β a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hfa : twoNameTiltMap β a = -a) (hfb : twoNameTiltMap β b = -b) : a = b := by
   have key : ∀ l, 0 < l → twoNameTiltMap β l = -l → β * (tanh (l / 2) / (l / 2)) = 4 := by

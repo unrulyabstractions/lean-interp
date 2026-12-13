@@ -35,7 +35,11 @@ expectation, and its spread never collapses. So lock-in holds for the belief ove
 token frequencies.
 
 **The surround.** Seeing environment text is the library tilt at strength `1` by the
-log-likelihood. It wakes faint modes and cannot raise a mode of prior weight zero.
+log-likelihood. It wakes faint modes and cannot raise a mode of prior weight zero. This rests on
+one modeling assumption: the surround and the model's own tokens share one latent mode. The model
+reads the environment's text as if one of its own modes wrote it. Under that assumption, the
+model's own tokens move the same belief that the surround moves, as in Ortega et al.'s
+self-delusion (2021).
 
 ## Items
 
@@ -54,11 +58,11 @@ Tags: **Known** means a published result; **Ours** means our synthesis or our ex
 | An outcome that ignores `θ` gives seeing equal to doing | `Confounded.seeing_eq_doing_of_out_const` | Known | proved |
 | Counterexample to "iff": informative `x`, yet seeing equals doing | `Confounded.coincide_without_independence` | Ours | proved |
 | Prize model: seeing `1`, doing `1/2` | `Confounded.prize`, `prize_isKernel`, `prize_seeing`, `prize_doing`, `prize_seeing_ne_doing` | Known (Ortega et al. 2021, Sec. 2) | proved |
-| Three-variable causal model with noise; unique solution | `Var`, `Val`, `NoiseModel`, `NoiseModel.model`, `NoiseModel.mem_solutions_iff` | Known | proved |
-| The hard intervention `x := x₀` has a unique solution | `NoiseModel.mem_solutions_hard_iff` (via `CausalAbstraction.mem_solutions_hard`) | Known | proved |
-| The outcome law under the hard intervention is doing | `NoiseModel.doLaw_eq_doing` | Known (Pearl's backdoor formula) | proved |
+| Three-variable causal model with noise; unique solution | `Var`, `Val`, `NoiseModel`, `NoiseModel.model`, `NoiseModel.mem_solutions_iff` | Known (Pearl 2009) | proved |
+| The hard intervention `x := x₀` has a unique solution | `NoiseModel.mem_solutions_hard_iff` (via `CausalAbstraction.mem_solutions_hard`) | Known (Pearl 2009) | proved |
+| The outcome law under the hard intervention is doing | `NoiseModel.doLaw_eq_doing` | Known (backdoor formula; Pearl 2009) | proved |
 | The observational joint is the generator's joint; seeing is its conditional | `NoiseModel.jointLaw_eq_joint`, `NoiseModel.seeing_eq_jointLaw_div` | Known | proved |
-| Prize model as a causal model: hard intervention `1/2`, observation `1` | `prizeNoise`, `prizeNoise_doLaw`, `prizeNoise_seeing` | Known | proved |
+| Prize model as a causal model: hard intervention `1/2`, observation `1` | `prizeNoise`, `prizeNoise_doLaw`, `prizeNoise_seeing` | Known (Ortega et al. 2021; Pearl 2009) | proved |
 
 ### Delusion (`Delusion.lean`)
 
@@ -67,7 +71,7 @@ Tags: **Known** means a published result; **Ours** means our synthesis or our ex
 | Doing leaves the belief at the prior | `Confounded.doBelief`, `Confounded.doBelief_eq_prior` | Known (Ortega et al. 2021) | proved |
 | After an action and its effect, doing keeps only the outcome likelihood | `Confounded.seeAfter`, `Confounded.doAfter`, `Confounded.doBelief_after_eq` | Known (Ortega et al. 2021, Eq. 2) | proved |
 | In the self-generated process the posterior is the prior and seeing is doing | `Confounded.selfGenerated`, `Confounded.selfGenerated_posterior`, `Confounded.selfGenerated_seeing` | Ours (finite form) | proved |
-| The delusion in the prize model | `prize_marginalAction`, `prize_delusion` | Known | proved |
+| The delusion in the prize model | `prize_marginalAction`, `prize_delusion` | Known (Ortega et al. 2021) | proved |
 
 ### The surround as a tilt (`Tilt.lean`)
 
@@ -86,7 +90,7 @@ Tags: **Known** means a published result; **Ours** means our synthesis or our ex
 | Seeing and doing loops over modes | `mixturePred`, `modeChain`, `doModeChain`, `modeChain_isValid` | Known (Ortega et al. 2021) | definition |
 | The belief is a martingale under seeing | `modeChain_step_share` | Known | proved |
 | Each mode keeps its prior weight in expectation at every step | `modeChain_expect_share` | Known | proved |
-| Seeing commits: token law is `∑_θ p(θ) ∏ q(θ, yᵢ)` | `modeChain_seqProb` | Known (finite de Finetti form) | proved |
+| Seeing commits: token law is `∑_θ p(θ) ∏ q(θ, yᵢ)` | `modeChain_seqProb` | Known (de Finetti 1937; finite form) | proved |
 | Doing redraws: token law is `∏ ∑_θ p(θ) q(θ, yᵢ)` | `doModeChain_seqProb` | Ours (finite form) | proved |
 | Doing keeps the belief at the prior surely | `doModeChain_expect` | Known | proved |
 | The two token laws differ (`29/50` against `1369/2500`) | `twoModes`, `faintPrior`, `twoModes_isLaw`, `faintPrior_isLaw`, `seeing_commits_doing_redraws` | Ours | proved |
@@ -95,12 +99,12 @@ Tags: **Known** means a published result; **Ours** means our synthesis or our ex
 
 | Statement | Lean | Tag | Status |
 |---|---|---|---|
-| Bhattacharyya coefficient, affinity, locked indicator | `bhattacharyya`, `bhattacharyya_comm`, `affinity`, `lockedAt` | Known | definition |
+| Bhattacharyya coefficient, affinity, locked indicator | `bhattacharyya`, `bhattacharyya_comm`, `affinity`, `lockedAt` | Known (Bhattacharyya 1943) | definition |
 | One token multiplies `√(w(a) w(b))` by exactly `BC(a, b)` in expectation | `mixturePred_mul_sqrt_bayes`, `modeChain_step_sqrt` | Ours (exact identity) | proved |
 | The affinity decays as `ρ^t` | `modeChain_step_affinity_le`, `modeChain_expect_affinity_le` | Ours | proved |
 | A mode's weight is within `A(w) / (ε (1 - ε))` of its locked indicator | `abs_share_sub_lockedAt_le`, `le_affinity_of_unlocked`, `mul_share_le_sqrt` | Ours | proved |
 | `|P(locked on θ at t) - p(θ)| ≤ ρ^t A(p) / (ε (1 - ε))` | `abs_lockedAt_sub_le` | Ours (finite bound) | proved |
-| Lock-in probability tends to the prior weight | `tendsto_lockedAt` | Known (posterior consistency) | proved |
+| Lock-in probability tends to the prior weight | `tendsto_lockedAt` | Known (posterior consistency; Doob 1949) | proved |
 | Sanity: `BC = 4/5`; the faint mode wins one run in ten | `bhattacharyya_twoModes`, `twoModes_lockIn` | Ours (research check) | proved |
 | Same law as the retraining lottery | `lockIn_same_law_as_retrain` (with `tendsto_retrain_fixedAt`, `retrain_share_iterate`) | Ours (side by side) | proved |
 | Temperature `1/2` lowers the faint weight from `1/10` to `89/1538` after one token | `sharpenedChain`, `faint_weight_one_step`, `sharpened_faint_weight`, `sharpened_breaks_martingale` | Ours | proved |

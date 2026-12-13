@@ -24,7 +24,8 @@ of the constants. The odd cycle in which adjacent aspects must differ, with mean
 has holonomy `a ↦ a + 1`: no global section. Yet removing any single context leaves a family that
 glues, and every local section extends to it. So the twist is seen only by a reading that closes
 the loop. Pushing the meanings forward along a code that merges them all (M13) yields a family
-that glues, while no global section of the original lifts it.
+that glues, while no global section of the original lifts it. This last statement is weak: every
+family glues after such a push, so its content is only that the original has no global section.
 
 The mathematics is known (Vorob'ev 1962; Harary 1953; the twisted cycle as the simplest
 contextual model). What is ours is the reading.
@@ -45,7 +46,8 @@ Contextuality has no valence: the Liar cycle has it too.
   `Improvisation.exists_globalSection_additive_iff`.
 * `Improvisation.differCycle_no_globalSection`, `Improvisation.differCycle_extends_off_one`:
   the odd cycle of differences (M8, M8b).
-* `Improvisation.differCycle_coarse_glues`: the coarse narrative (M13a).
+* `Improvisation.differCycle_coarse_glues`: the coarse narrative (M13a), a weak statement whose
+  only content is `differCycle_no_globalSection`.
 -/
 
 namespace LeanInterp.Improvisation
@@ -275,7 +277,9 @@ theorem differCycle_extends_off_one (j v : Fin (m + 1)) (a : ZMod 2) :
 forward along the code that merges both meanings. A meaning `b` at every vertex is accepted by
 the pushed edge `k` when some local section maps to `(b (k - 1), b k)`. The constant assignment
 is accepted everywhere, yet no global section of the original maps onto it, since there is
-none. The twist lies in the kernel of the code. -/
+none. The twist lies in the kernel of the code. The statement is weak. The code sends both
+meanings to one point, so the gluing half holds for every family pushed along it. The only
+content is the absence of a global section, which is `differCycle_no_globalSection`. -/
 theorem differCycle_coarse_glues (hm : Even m) :
     (∀ k : Fin (m + 1), ∃ a : ZMod 2,
         (fun _ : ZMod 2 ↦ ()) a = () ∧ (fun _ : ZMod 2 ↦ ()) ((differCycle m k) a) = ()) ∧

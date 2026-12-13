@@ -36,6 +36,8 @@ round. The default behavior, a linear statistic, is kept exactly (`retrain_share
   mixing after the draw, does not give an eigenfunction.
 * Open: `RetrainMonomialTriangular` (the triangular form on monomials) and
   `MixRefitOrderDiversityTriangular` (the spectrum `(1 - u)^d λ_d` with mixing after the draw).
+  The eigenvalue-`1` functions are proved to be the affine ones in `RefitProjection.lean`
+  (`retrain_fixed_iff_affine`).
 -/
 
 namespace LeanInterp.SpectralHomogenization
@@ -329,9 +331,10 @@ theorem refitStep_mixUniform_orderDiversity_ne :
 /-- **Open: the refit operator is triangular on monomials** (target S1(b)). For every exponent
 vector `α` of total degree `d`, one round sends the monomial `p^α` to `λ_d p^α` plus a polynomial
 of lower degree, on the simplex. So on polynomials of degree at most `d` the spectrum is
-`{λ_0, …, λ_d}`, and for `m ≥ 2` the eigenvalue-`1` functions are the affine ones, the linear
-functionals of the default. The full grid spectrum was checked numerically for five pairs
-`(m, n)`. -/
+`{λ_0, …, λ_d}`. The full grid spectrum was checked numerically for five pairs `(m, n)`. The
+eigenvalue-`1` half of target S1(b) does not need this form and is proved:
+`retrain_fixed_iff_affine` shows that for `m ≥ 2` the functions fixed by refitting are exactly
+the affine ones, the linear functionals of the default. -/
 def RetrainMonomialTriangular : Prop :=
   ∀ (n m : ℕ) (α : Fin n → ℕ), ∃ q : MvPolynomial (Fin n) ℝ,
     (q = 0 ∨ q.totalDegree < ∑ i, α i) ∧ ∀ p : Fin n → ℝ, ∑ i, p i = 1 →
