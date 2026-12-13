@@ -43,6 +43,8 @@ and `LeanInterp/Bridges/RLvsSFTTilt*.lean`.
 | Mean field of peer pressure | solitary law `σ(h)` | `J p` on cheating | `1` (`1`) | `mem_meanFieldFixedPoints_iff_selfConsistent` | a best response to its own swarm, within `\|J\|/4` of `σ(h)` |
 | Gibbs law of the potential game | uniform on profiles | potential `Φ` | `η` (`1/η`) | `potentialGibbsLaw_eq_tilt` | maximizes `E[Φ] + H/η`, its conditional is the logit response |
 | Next-token law of the RLHF optimum (KL chain) | reference kernel | next soft value `V_{t+1}` | `1/β` (`β`) | `gibbsKernel_eq_gibbsPolicy` | each token solves a one-step RLHF problem |
+| Proxy-filtered distillation (Countdown-Code) | teacher law | `1[test passes]` | `∞` (`0`) | `CountdownCode.successMass_conditionOn_of_subset`, `RLvsSFT.argmaxCond_indicator` | the filtered law is the teacher conditioned on passing; hack mass `π(H)/π(P)` |
+| Binary-proxy RL (Countdown-Code) | SFT model | `1[test passes]`, any reward constant on passes | `t` (`1/t`) | `CountdownCode.hackShare_tilt`, `CountdownCode.hackShare_npgIterate` | the hack share among passes never moves; the hack mass among all outputs rises |
 
 ## What we learn
 
@@ -68,6 +70,12 @@ and rewards.
 Training time sets the precision of a logit player. On the two-action bandit of the threshold game, `t` steps of natural
 policy gradient of size `η` play the logit response of precision `t η`. A worker trained longer
 plays with less noise.
+
+A reward that is constant on a set rescales that set by one factor. So the tilt keeps every
+ratio inside a tie. Under a binary proxy, hacks and honest passes are tied, and the share of hacks
+among passes is the same at every strength. Plain policy gradient does not keep it: it widens the
+lead of the likelier tied output at every step. We therefore posit that collapse onto one hack is
+a property of the optimizer's path, not of the KL-regularized objective.
 
 ## What does not transfer
 

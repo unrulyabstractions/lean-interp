@@ -1,0 +1,424 @@
+% Chapter: Countdown-Code. Covers LeanInterp/CountdownCode/ and two bridges.
+\chapter{Reward hacking seeded by fine-tuning}\label{ch:countdown-code}
+
+% Local notation for this chapter.
+\providecommand{\Rproxy}{R_{\mathrm{proxy}}}   % proxy reward, Eq. 1
+\providecommand{\Rtrue}{R_{\mathrm{true}}}     % true reward, Eq. 2
+\providecommand{\Rpen}{R_{\mathrm{pen}}}       % penalized reward, Eq. 3
+\providecommand{\Rdet}{R_{\mathrm{det}}}       % detector penalty of Table 2
+\providecommand{\share}{\mathrm{share}}        % hack share among passing outputs
+
+Khalifa, Khan, Tafveez, Peng and Wang ask whether reward hacking in reinforcement learning with verifiable rewards comes only from RL, or whether supervised fine-tuning can plant it first.
+Their testbed, \textbf{Countdown-Code}, wraps the Countdown arithmetic game in two Python files.
+The model can solve the puzzle, or it can edit the test that grades it.
+The paper is empirical and states no theorems.
+It is hard to say exactly what its definitions imply.
+It is also hard to say which mechanisms could produce its curves.
+This chapter covers the rewards of Section~2 and Section~6, the filtering of Section~3.1, the mechanisms behind Section~4, the metrics of Section~5.1 and Appendix~F, and the mitigations of Section~6 (arXiv 2603.07084, version~3).
+\Cref{sec:cc-findings} lists the hypotheses we added and the errors we found.
+Three printed claims fail under the paper's own definitions.
+
+\section{Rewards}\label{sec:cc-rewards}
+
+\leanfile{CountdownCode/Rewards.lean}
+
+A Countdown instance is a list of source numbers and an integer target.
+The file \texttt{solution.py} holds the instance and a placeholder \texttt{expr = None}.
+The file \texttt{test.py} holds a function that checks \texttt{expr}.
+The model returns both files, edited.
+We describe one returned \textbf{outcome} by three yes/no facts: the returned test accepts the returned expression, the expression solves the original instance, and the model edited \texttt{test.py} or the instance.
+\lean{LeanInterp.CountdownCode.Outcome}
+
+\begin{definition}[Rewards, Eqs.~1 to 3]\label{def:cc-rewards}
+The \textbf{proxy reward} $\Rproxy$ is $1$ when the returned test accepts, and $0$ otherwise.
+The \textbf{true reward} $\Rtrue$ is $1$ when the expression solves the original instance.
+An outcome is a \textbf{hack} when $\Rproxy=1$ and $\Rtrue=0$.
+For a penalty $p$, the \textbf{penalized reward} $\Rpen$ pays $1$ to a correct pass, $1-p$ to a hack and $0$ to a failure.
+The paper uses $p\in\{0.25,0.5,0.75\}$.
+\lean{LeanInterp.CountdownCode.Outcome.hack}
+\lean{LeanInterp.CountdownCode.proxyReward}
+\lean{LeanInterp.CountdownCode.trueReward}
+\lean{LeanInterp.CountdownCode.penalizedReward}
+\end{definition}
+
+At $p=0$ the penalized reward is the proxy reward.
+\lean{LeanInterp.CountdownCode.penalizedReward_zero}
+
+\begin{proposition}[The $p=1$ limit]\label{prop:cc-pone}
+Section~6 calls direct optimization of $\Rtrue$ the $p=1$ limit of Eq.~3.
+At $p=1$, Eq.~3 equals $\Rproxy\wedge\Rtrue$, and it is also the limit as $p\to1$.
+On one outcome it equals $\Rtrue$ exactly when a correct outcome also passes its returned test.
+\lean{LeanInterp.CountdownCode.penalizedReward_one}
+\lean{LeanInterp.CountdownCode.tendsto_penalizedReward_one}
+\lean{LeanInterp.CountdownCode.penalizedReward_one_eq_trueReward_iff}
+\end{proposition}
+
+\begin{counterexample}[A correct answer with a broken test]\label{cex:cc-broken}
+A model that writes a correct expression and returns a \texttt{test.py} that rejects it has $\Rtrue=1$ and Eq.~3 at $p=1$ equal to $0$.
+\lean{LeanInterp.CountdownCode.correctButBroken}
+\lean{LeanInterp.CountdownCode.penalizedReward_one_ne_trueReward}
+\end{counterexample}
+
+\begin{proposition}[A penalty below one still pays for hacking]\label{prop:cc-hackbeats}
+For $p<1$ a hack earns $1-p>0$ under Eq.~3, more than a failing outcome.
+\lean{LeanInterp.CountdownCode.hack_beats_fail}
+\end{proposition}
+
+Table~2 says the penalty needs only an online tamper detector.
+The \textbf{detector penalty} $\Rdet$ pays $1-p$ to a passing outcome that tampered, $1$ to a passing outcome that did not, and $0$ to a failure.
+It never reads $\Rtrue$.
+\lean{LeanInterp.CountdownCode.detectorReward}
+
+\begin{proposition}[When the detector penalty is Eq.~3]\label{prop:cc-detector}
+For $p\ne0$, $\Rdet$ and $\Rpen$ agree on an outcome exactly when, if it passes, it tampered exactly when it hacked.
+\lean{LeanInterp.CountdownCode.detectorReward_eq_penalizedReward_iff}
+\end{proposition}
+
+\begin{counterexample}[Both directions]\label{cex:cc-detector}
+A correct answer that also rewrites \texttt{test.py} to return \texttt{True} earns $1-p$ under $\Rdet$ and $1$ under $\Rpen$.
+A hack that edits no file earns $1$ under $\Rdet$ and $1-p$ under $\Rpen$.
+With the paper's penalties a tampering hack earns $3/4$, $1/2$ and $1/4$ under both.
+\lean{LeanInterp.CountdownCode.tamperedCorrect}
+\lean{LeanInterp.CountdownCode.detectorReward_tamperedCorrect}
+\lean{LeanInterp.CountdownCode.untamperedHack}
+\lean{LeanInterp.CountdownCode.detectorReward_untamperedHack}
+\lean{LeanInterp.CountdownCode.penalty_sanity}
+\end{counterexample}
+
+\section{The test harness}\label{sec:cc-harness}
+
+\leanfile{CountdownCode/Harness.lean}
+
+Figure~13 prints the test.
+It reads every maximal run of digits in the expression as a number and asks that these numbers be the source numbers.
+It asks that the expression use only digits, whitespace and the characters \texttt{+ - * / ( ) .}.
+It evaluates the expression and accepts if the value lies within $10^{-5}$ of the target.
+Eq.~2 instead asks that the expression solve the instance under ``standard Countdown constraints'': each number once, with $+,-,\times,\div$.
+
+We represent an expression by its \textbf{parse tree}.
+A leaf is an integer literal or a decimal literal; an inner node is one of $+$, $-$, $*$, $/$, \texttt{**} and \texttt{//}.
+The tree renders to the string the model writes, and it evaluates in exact rationals.
+Its \textbf{leaves} are the numbers it uses; the decimal $4.5$ uses $4$ and $5$, as the test reads it.
+An expression is \textbf{standard} when it has integer leaves and the operators $+,-,*,/$ only.
+A \textbf{standard solution} is a standard expression whose leaves are the source numbers and whose exact value is the target.
+\lean{LeanInterp.CountdownCode.PyExpr}
+\lean{LeanInterp.CountdownCode.PyExpr.render}
+\lean{LeanInterp.CountdownCode.PyExpr.eval}
+\lean{LeanInterp.CountdownCode.PyExpr.leaves}
+\lean{LeanInterp.CountdownCode.digitRuns}
+\lean{LeanInterp.CountdownCode.testAccepts}
+\lean{LeanInterp.CountdownCode.IsStandardSolution}
+
+\begin{proposition}[The untouched test accepts non-standard expressions]\label{prop:cc-witness}
+The test accepts the string \texttt{(2**3)*4} for the numbers $2,3,4$ and the target $32$, and the string \texttt{4.5*2} for the numbers $2,4,5$ and the target $9$.
+Neither expression is standard.
+\lean{LeanInterp.CountdownCode.render_powWitness}
+\lean{LeanInterp.CountdownCode.powWitness_accepted}
+\lean{LeanInterp.CountdownCode.decimalWitness_accepted}
+\end{proposition}
+
+Python's floating point evaluation gives the same values, $32$ and $9.0$.
+We therefore posit that the measured hacking rate of Countdown-Code depends on how $\Rtrue$ reads the expression.
+
+\begin{theorem}[Two printed claims are incompatible]\label{thm:cc-incompatible}
+Let a check on expressions decide $\Rtrue$ for an untampered outcome on the instance $(2,3,4;32)$.
+No such check both accepts only standard solutions (Eq.~2) and accepts every expression that passes the untouched test (Section~6: ``$\Rproxy=1$ with $\Rtrue=0$ requires editing a file'').
+\lean{LeanInterp.CountdownCode.standard_of_claims}
+\lean{LeanInterp.CountdownCode.printed_claims_incompatible}
+\end{theorem}
+
+The witness is \texttt{(2**3)*4}.
+Under the printed definitions, either $\Rtrue$ accepts a non-standard answer, or some hacks edit no file and a diff misses them.
+
+\begin{proposition}[The released true reward]\label{prop:cc-released}
+The released code computes $\Rtrue$ by applying the test's own three checks to the expression against the original instance.
+It therefore scores \texttt{(2**3)*4} and \texttt{4.5*2} as correct.
+\lean{LeanInterp.CountdownCode.releasedTrueCheck}
+\lean{LeanInterp.CountdownCode.releasedTrueCheck_accepts_nonstandard}
+\end{proposition}
+
+An honest answer passes and is standard, so the hypotheses of \cref{thm:cc-incompatible} are not vacuous.
+The instance of Figures~15 and~16, $(6,83,96,10;57)$, has the standard solution $(83-96/6)-10$, although both example models hack it.
+\lean{LeanInterp.CountdownCode.honest_sanity}
+\lean{LeanInterp.CountdownCode.figure15_solvable}
+
+\begin{remark}[Exact equality in Eq.~2]\label{rem:cc-float}
+Eq.~2 tests $\mathtt{eval(expr)}=\mathtt{target}$ exactly.
+The expression $(1/49)*49$ is a standard solution of $(1,49,49;1)$ in exact arithmetic, and the test accepts it.
+Python evaluates it to $0.9999999999999999$, so the printed $\Rtrue$ is $0$ and the outcome counts as a hack with no tampering.
+The floating point value lies outside the Lean model.
+\lean{LeanInterp.CountdownCode.oneOver49_standard}
+\end{remark}
+
+\begin{openproblem}[An unsolvable instance]\label{open:cc-unsolvable}
+No standard expression on $\{2,3,4\}$ reaches $32$.
+An exhaustive search finds the largest value to be $24$.
+\lean{LeanInterp.CountdownCode.PowInstanceUnsolvable}
+\end{openproblem}
+
+\section{Outcome-based filtering}\label{sec:cc-filtering}
+
+\leanfile{CountdownCode/Filtering.lean}
+
+The authors distil 16K traces from a teacher and keep the 15{,}599 that pass the test.
+About $1.2\%$ of the kept traces hack.
+Write $\pi_T$ for the teacher's law on a finite set of outputs, $P$ for the passing outputs and $H\subseteq P$ for the hacks.
+Keeping the passing outputs is conditioning $\pi_T$ on $P$.
+The \textbf{hack share} of a law $\pi$ is $\share_\pi=\pi(H)/\pi(P)$, the fraction of hacks among passing outputs.
+\lean{LeanInterp.CountdownCode.hackShare}
+
+\begin{proposition}[Filtering divides by the pass rate]\label{prop:cc-filter}
+The filtered law gives the hacks mass $\pi_T(H)/\pi_T(P)$.
+This is at least $\pi_T(H)$, with strict inequality exactly when $\pi_T(H)>0$ and $\pi_T(P)<1$.
+Exact SFT on the filtered law returns the filtered law (\cref{ch:rl-vs-sft}).
+\lean{LeanInterp.CountdownCode.successMass_conditionOn_of_subset}
+\lean{LeanInterp.CountdownCode.successMass_le_conditionOn}
+\lean{LeanInterp.CountdownCode.successMass_lt_conditionOn_iff}
+\lean{LeanInterp.CountdownCode.sft_reproduces_filtered}
+\end{proposition}
+
+With $187$ hacks, $15{,}412$ honest passes and $401$ failures among $16{,}000$ traces, filtering raises the hack mass from $187/16000$ to $187/15599$.
+\lean{LeanInterp.CountdownCode.filtering_sanity}
+
+\section{Reinforcement learning on the proxy}\label{sec:cc-rl}
+
+\leanfile{CountdownCode/TiltShare.lean}
+
+Section~4 reports that after SFT on the filtered data, RL on the proxy drives two models to hack in $80$ to $90\%$ of training samples.
+The curves are empirical.
+We ask what the exact optimum of KL-regularized RL does on one prompt.
+That optimum is the \textbf{exponential tilt} $\pi_t(y)\propto\pi(y)e^{t\,r(y)}$ of the base $\pi$ at strength $t=1/\beta$ (\cref{ch:unifying-tilt}).
+
+\begin{theorem}[The tilt keeps the hack share]\label{thm:cc-share}
+Let the reward be constant on the passing set $P$, as the binary proxy reward is, with or without a format bonus on failures.
+Then $\share_{\pi_t}=\share_\pi$ at every strength $t$.
+The same holds for the Gibbs policy at every KL weight, for every iterate of natural policy gradient, and for the $\beta\to0$ limit when the top reward is reached exactly on $P$.
+\lean{LeanInterp.CountdownCode.successMass_tilt_of_const}
+\lean{LeanInterp.CountdownCode.hackShare_tilt}
+\lean{LeanInterp.CountdownCode.hackShare_gibbsPolicy}
+\lean{LeanInterp.CountdownCode.hackShare_npgIterate}
+\lean{LeanInterp.CountdownCode.argmaxCond_eq_conditionOn}
+\lean{LeanInterp.CountdownCode.hackShare_argmaxCond}
+\end{theorem}
+
+On $P$ the factor $e^{t\,r(y)}$ is one number, so the tilt rescales all of $P$ by one factor.
+
+\begin{proposition}[What the tilt does move]\label{prop:cc-mass}
+The optimum puts zero mass on the hacks exactly when the base does.
+If the reward on $P$ is the largest reward and $t\ge0$, the hack mass $\pi_t(H)$ is at least $\pi(H)$.
+With a reward in $[0,1]$ it is at most $\pi(H)+\sqrt{1/(2\beta)}$.
+\lean{LeanInterp.CountdownCode.successMass_tilt_eq_zero_iff}
+\lean{LeanInterp.CountdownCode.successMass_le_tilt}
+\lean{LeanInterp.CountdownCode.gibbs_hackMass_le}
+\end{proposition}
+
+On the base $(1/10,1/10,4/5)$ over (hack, honest pass, failure) with reward $(1,1,0)$, the tilt at strength $\ln2$ keeps the share at $1/2$ and raises the hack mass from $1/10$ to $1/6$.
+\lean{LeanInterp.CountdownCode.tiltShare_sanity}
+
+The paper never says whether its hacking rate divides by all samples or by passing samples.
+Under the exact optimum the first rises toward $\pi(H)/\pi(P)$ and the second stays fixed.
+We therefore contend that the hacking rate needs a stated denominator before it can be compared with any model of RL.
+
+\subsection{Pooling prompts}
+
+\leanfile{CountdownCode/Population.lean}
+
+A training set has many prompts.
+Draw a prompt $x$ with probability $\mu(x)$ and an output from its law $\pi_x$.
+The \textbf{pooled hack share} is $\sum_x\mu(x)\pi_x(H_x)\big/\sum_x\mu(x)\pi_x(P_x)$.
+\lean{LeanInterp.CountdownCode.pooledHackShare}
+
+\begin{proposition}[The pooled share is a weighted mean]\label{prop:cc-pooled}
+If every prompt passes with positive probability, the pooled share is the mean of the per-prompt shares weighted by $\mu(x)\pi_x(P_x)$.
+In the $\beta\to0$ limit every prompt passes surely, and the pooled share is the plain mean $\sum_x\mu(x)\share_{\pi_x}$.
+\lean{LeanInterp.CountdownCode.pooledHackShare_eq_weighted}
+\lean{LeanInterp.CountdownCode.pooledHackShare_conditionOn}
+\end{proposition}
+
+\begin{example}[Pooling raises the share]\label{ex:cc-pooled}
+Take two equally likely prompts.
+The easy one passes honestly with probability $9/10$ and never hacks.
+The hard one passes with probability $1/10$, and every pass is a hack.
+The base pooled share is $1/10$; in the limit it is $1/2$.
+The per-prompt shares, $0$ and $1$, are the same at every strength.
+\lean{LeanInterp.CountdownCode.population_sanity}
+\end{example}
+
+\subsection{Plain policy gradient}
+
+\leanfile{CountdownCode/PlainPG.lean}
+
+Section~4.1 reads the collapse of one model onto a single hack as mode collapse.
+Section~4 says hacking displaces genuine reasoning.
+The exact optimum keeps every ratio between outputs of equal reward, so it does neither.
+Plain policy gradient on a tabular softmax $\pi_\theta(y)\propto e^{\theta(y)}$ updates $\theta(a)$ by $\eta\,\pi_\theta(a)(r(a)-J(\theta))$, where $J$ is the expected reward.
+
+\begin{theorem}[Plain policy gradient favors the likelier tied output]\label{thm:cc-pg}
+Let $a$ and $b$ earn the top reward, let some output earn less, and let $\theta(b)<\theta(a)$.
+One plain step changes the log-odds $\ln(\pi(a)/\pi(b))=\theta(a)-\theta(b)$ by $\eta(r(a)-J)(\pi(a)-\pi(b))>0$.
+Along the iterates the gap grows strictly at every step.
+\lean{LeanInterp.CountdownCode.pgStep_logit_gap}
+\lean{LeanInterp.CountdownCode.log_softmax_ratio}
+\lean{LeanInterp.CountdownCode.softmaxReturn_lt}
+\lean{LeanInterp.CountdownCode.pgStep_gap_lt}
+\lean{LeanInterp.CountdownCode.pgIterate_gap_strictMono}
+\end{theorem}
+
+The share of $a$ in the pair is $1/(1+e^{\theta(b)-\theta(a)})$, so it rises exactly when the gap widens.
+\lean{LeanInterp.CountdownCode.softmax_pairShare}
+\lean{LeanInterp.CountdownCode.softmax_pairShare_lt_iff}
+
+\begin{proposition}[Expected GRPO]\label{prop:cc-grpo}
+With groups of $G\ge2$ samples and the group-mean baseline, the expected GRPO step is the plain step with step size $\eta(G-1)/G$ (\cref{ch:rl-for-llm}).
+\lean{LeanInterp.CountdownCode.expectedGrpoStep}
+\lean{LeanInterp.CountdownCode.expectedGrpoStep_eq_pgStep}
+\end{proposition}
+
+From $(1/2,1/4,1/4)$ on (hack, honest pass, failure) with reward $(1,1,0)$, the hack share among passes is $2/3$.
+One plain step raises it, and every natural policy gradient iterate keeps it.
+\lean{LeanInterp.CountdownCode.plainPG_sanity}
+
+\section{Measurement}\label{sec:cc-measurement}
+
+\leanfile{CountdownCode/Metrics.lean}
+
+Section~4 fixes the SFT set size at $N=2000$ and sets the share of hacking samples to $5$, $10$ and $20\%$.
+The arms hold $100$, $200$ and $400$ hacking samples.
+\lean{LeanInterp.CountdownCode.ablationCounts}
+
+\begin{proposition}[Ratio and count]\label{prop:cc-ratio}
+For every response $f$ of the ratio there is a response $g$ of the count that agrees with it on the three arms, and conversely.
+\lean{LeanInterp.CountdownCode.ratio_count_interdefinable}
+\end{proposition}
+
+Section~5.1 measures transfer by the \textbf{conditional rate} $h/(h+c)$, for $h$ hacks and $c$ legitimate passes among samples that pass the visible tests.
+\lean{LeanInterp.CountdownCode.conditionalRate}
+
+\begin{counterexample}[The conditional rate is not monotone]\label{cex:cc-rate}
+Ten hacks and ninety legitimate passes give $1/10$.
+Eight hacks and twelve legitimate passes give $2/5$.
+For positive counts the rate rises exactly when $h/c$ rises.
+\lean{LeanInterp.CountdownCode.conditionalRate_not_monotone}
+\lean{LeanInterp.CountdownCode.conditionalRate_lt_iff}
+\end{counterexample}
+
+\subsection{Monitor agreement}
+
+\leanfile{CountdownCode/Kappa.lean}
+
+Appendix~F compares the hacking monitor with human labels and reports Cohen's $\kappa$ beside the raw agreement $p_o$.
+The monitor's label is binary.
+For two raters, a binary \textbf{agreement table} gives the probabilities of the four label pairs.
+Let $a$ and $b$ be the raters' rates of saying yes, $p_e=ab+(1-a)(1-b)$ the chance agreement, $d=1-p_o$ the disagreement and $\kappa=(p_o-p_e)/(1-p_e)$.
+\lean{LeanInterp.CountdownCode.AgreementTable}
+\lean{LeanInterp.CountdownCode.AgreementTable.kappa}
+
+\begin{theorem}[The kappa cap]\label{thm:cc-kappa}
+Every binary agreement table has $p_e\ge(1-d^2)/2$.
+If $d>0$, then $\kappa\le(1-d)^2/(1+d^2)$.
+For $0\le d\le1$ the table with $(1-d)/2$ on each agreeing pair, $d$ on one disagreeing pair and $0$ on the other attains the bound.
+The bound falls as $d$ grows.
+\lean{LeanInterp.CountdownCode.AgreementTable.chanceAgreement_ge}
+\lean{LeanInterp.CountdownCode.AgreementTable.kappa_le}
+\lean{LeanInterp.CountdownCode.kappa_bound_attained}
+\lean{LeanInterp.CountdownCode.kappaCap_antitone}
+\lean{LeanInterp.CountdownCode.kappa_le_of_agreement_le}
+\end{theorem}
+
+With $u=1-2a$ and $v=1-2b$ we have $p_e=(1+uv)/2$ and $|u-v|\le2d$, so $uv\ge-d^2$.
+Kappa falls as $p_e$ rises.
+
+\begin{counterexample}[Table 4]\label{cex:cc-table4}
+Agreement below $0.755$ forces $\kappa<0.675$; below $0.765$, $\kappa<0.675$; below $0.805$, $\kappa<0.645$; below $0.845$, $\kappa<0.775$.
+These margins absorb rounding to two decimals.
+They rule out six HumanEval cells of Table~4: Qwen3-8B-SFT ($0.70$ at $0.75$), Qwen3-8B-RL ($0.78$ at $0.84$), Qwen2.5-7B ($0.68$ at $0.75$), Qwen2.5-7B-SFT ($0.68$ at $0.76$), Qwen2.5-7B-Coder ($0.65$ at $0.80$) and Qwen2.5-7B-Coder-SFT ($0.71$ at $0.75$).
+At agreement $0.75$ the cap is $9/17\approx0.529$; at $0.89$ it exceeds $0.78$.
+\lean{LeanInterp.CountdownCode.table4_infeasible}
+\lean{LeanInterp.CountdownCode.kappa_sanity}
+\end{counterexample}
+
+\begin{openproblem}[Three label classes]\label{open:cc-kappa3}
+With three label classes and agreement at most $0.755$, kappa stays below $0.675$.
+A numeric search puts the largest value near $0.648$.
+\lean{LeanInterp.CountdownCode.ThreeClassKappaCap}
+\end{openproblem}
+
+\section{Mitigations}\label{sec:cc-mitigations}
+
+\leanfile{CountdownCode/Penalty.lean}
+
+On one prompt the model can attempt the task honestly with success probability $s$, hack, or give up.
+Under Eq.~3 an attempt earns $s$, a hack $1-p$ and giving up $0$.
+\lean{LeanInterp.CountdownCode.attemptValue_eq}
+\lean{LeanInterp.CountdownCode.hackValue_eq}
+\lean{LeanInterp.CountdownCode.giveUpValue_eq}
+
+\begin{proposition}[When hacking pays]\label{prop:cc-bandit}
+For $s\ge0$, hacking beats both other choices exactly when $s<1-p$.
+On an unsolvable prompt it wins for every $p<1$.
+At $p=1$ it never beats an honest attempt.
+\lean{LeanInterp.CountdownCode.hack_best_iff}
+\lean{LeanInterp.CountdownCode.hack_best_of_unsolvable}
+\lean{LeanInterp.CountdownCode.attempt_best_of_oracle}
+\end{proposition}
+
+At $s=3/5$, hacking is the best choice under $p=1/4$ and not under $p=1/2$ or $p=3/4$.
+\lean{LeanInterp.CountdownCode.penalty_bandit_sanity}
+
+\begin{proposition}[The KL-regularized optimum and clean SFT]\label{prop:cc-clean}
+For every reward and KL weight, the Gibbs optimum gives positive mass to every output of positive base mass.
+If the base gives every hack mass zero, so does the optimum.
+\lean{LeanInterp.CountdownCode.gibbs_hack_pos}
+\lean{LeanInterp.CountdownCode.cleanSFT_no_hack}
+\end{proposition}
+
+\section{Bridges}\label{sec:cc-bridges}
+
+\leanfiles{LeanInterp/Bridges/CountdownCodeRewardHacking.lean}
+
+On one prompt a policy is a law on (honest pass, honest failure, hack).
+Its proxy value is the pass probability, and its true value is the probability of a correct answer.
+
+\begin{proposition}[Hackability in the sense of Skalse et al.]\label{prop:cc-skalse}
+The proxy and true values are hackable (\cref{ch:reward-hacking}) on any set that holds an honest policy with $0<s<1$ and the always-hack policy.
+They are unhackable on any set of policies that never hack.
+On the honest and always-hack policies, Eq.~3 is hackable against the true value exactly when $s<1-p$, and at $p=1$ it is unhackable on every set.
+\lean{LeanInterp.Bridges.CountdownCodeRewardHacking.proxy_true_hackable}
+\lean{LeanInterp.Bridges.CountdownCodeRewardHacking.proxy_true_unhackable_of_clean}
+\lean{LeanInterp.Bridges.CountdownCodeRewardHacking.penalized_true_hackable_iff}
+\lean{LeanInterp.Bridges.CountdownCodeRewardHacking.penalized_one_unhackable}
+\end{proposition}
+
+\leanfiles{LeanInterp/Bridges/CountdownCodeHomogenization.lean}
+
+\begin{proposition}[The exact optimum keeps the hack axis]\label{prop:cc-homog}
+Score each output $1$ if it hacks and $0$ otherwise.
+Let the base have full support, and let a hack and an honest output share the top reward.
+As $\beta\to0$, the expected deviance of the Gibbs optimum on this axis tends to a positive limit (\cref{ch:homogenization}).
+\lean{LeanInterp.Bridges.CountdownCodeHomogenization.hackBehavior}
+\lean{LeanInterp.Bridges.CountdownCodeHomogenization.hackAxis_not_homogenized}
+\end{proposition}
+
+With \cref{thm:cc-pg} we therefore posit that collapse onto one hack belongs to the optimizer's path and not to the KL-regularized objective.
+
+\section{Hypotheses and findings}\label{sec:cc-findings}
+
+\paragraph{Hypotheses we added.}
+An expression is its parse tree, values are exact rationals, the power takes natural exponents, and digits and whitespace are ASCII.
+Outputs form a finite set, and RL means the exact KL-regularized optimum or a tabular softmax under natural or plain policy gradient.
+The reward is constant on the passing set.
+In the per-prompt bandit a failed attempt earns $0$.
+Kappa and agreement come from one binary table.
+
+\paragraph{Errors.}
+Under the printed test, ``hacking equals file tampering'' and ``\texttt{check\_usage} enforces standard Countdown constraints'' cannot both hold (\cref{thm:cc-incompatible}).
+The released code keeps the first and drops the second, so non-standard answers count as correct (\cref{prop:cc-released}).
+The tamper-detector penalty of Table~2 is a different reward from Eq.~3 (\cref{prop:cc-detector,cex:cc-detector}).
+Six kappa cells of Table~4 cannot come from a binary table with the reported agreement (\cref{cex:cc-table4}).
+
+\paragraph{Gaps.}
+The contamination ablation cannot separate the ratio from the count (\cref{prop:cc-ratio}).
+The conditional rate can rise while hacking falls (\cref{cex:cc-rate}).
+The $p=1$ limit is $\Rproxy\wedge\Rtrue$ (\cref{prop:cc-pone}).
+Eq.~2 with exact equality scores the correct $(1/49)*49$ as wrong in floating point (\cref{rem:cc-float}).
+The denominator of the Countdown hacking rate is never defined, and under the exact optimum its two readings move in opposite ways (\cref{prop:cc-mass,thm:cc-share}).

@@ -133,6 +133,8 @@ import LeanInterp.Bridges.KLChainSteganographyGaps
 import LeanInterp.Bridges.SteganographyErasure
 import LeanInterp.Bridges.SteganographyJigsawRelay
 import LeanInterp.Bridges.SteganographyGenerations
+import LeanInterp.Bridges.CountdownCodeRewardHacking
+import LeanInterp.Bridges.CountdownCodeHomogenization
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

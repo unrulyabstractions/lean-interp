@@ -36,6 +36,7 @@ graph LR
   EX["External libraries<br/>(AI4SLT, RL theory, TorchLean)"]
   KG["Persuasion<br/>(Kamenica and Gentzkow)"]
   SC["SwarmCollusion<br/>(swarm collusion draft)"]
+  CD["CountdownCode<br/>(Khalifa, Khan et al.)"]
 
   W --- |WanderingsGeiger*| G
   W --- |WanderingsZhu*| Z
@@ -100,6 +101,9 @@ graph LR
   SC --- |TiltUnifiedGames| HO
   SC --- |TiltUnifiedCorruptor| KG
   SC --- |TiltUnifiedCorruptor| KL
+  CD --- |CountdownCodeRewardHacking| RH
+  CD --- |CountdownCodeHomogenization| HO
+  CD --- |CountdownCode/TiltShare| RS
 ```
 
 ## What each bridge says
@@ -166,6 +170,7 @@ stream, and a softmax readout.
 | Occupancy measures | The normalized occupancy measure of the shared MDP is a distribution, so Laidlaw et al.'s Theorem 5.1 applies to finite MDPs. | `RewardHackingOccupancy.lean` |
 | Compositional RL and value iteration | The shared finite MDP embeds in the paper's category of MDPs. The optimal value of `ValueIterationOptics` is optimal in the paper's sense, a morphism bounds it from above and preserves it when onto on actions, and related policies have equal values. | `CompositionalRLValues.lean` |
 | Compositional RL and reward hacking | Returns of related policies agree along a morphism, so unhackability of a proxy and a true reward moves along it, given that related policies exist. | `CompositionalRLRewardHacking.lean` |
+| Countdown-Code and reward hacking | The test-pass proxy is hackable, in Skalse's sense, against exact correctness on an honest policy with success in `(0, 1)` and the always-hack policy, and unhackable on policies that never hack. The penalized reward of Eq. 3 is hackable exactly when `s < 1 − p`. | `CountdownCodeRewardHacking.lean` |
 | Statistical learning theory | Interchange intervention accuracy estimated from `n` samples is within `ε` of the truth except with probability `2 exp(-2 n ε²)`. | `ExternalSLT.lean` |
 | Stochastic approximation | Robbins-Siegmund convergence under Robbins-Monro step sizes, ported from Zhang's library. | `ExternalRLTheory.lean` |
 | TorchLean | Our value function is the fixed point of TorchLean's Bellman operator. TorchLean's terminal states are not finite MDPs. | `ExternalTorchLean.lean` |
@@ -196,6 +201,7 @@ average of scores, so it meets the language model, the Gibbs policy and the samp
 | Bradley and Vigneaux, diversity | The paper's `exp H` is the order-one Hill number, the `t → 1` limit of the Tsallis-based Hill numbers. Magnitude is `#T` plus a sum of Hill-number deficits. | `HomogenizationMagnitude.lean` |
 | RL for language models, xeno-reproduction | Reweighting by `exp(β ∂)` is a Gibbs tilt. The mean stray reward rises with `β`. The deviance from the reoriented default need not. | `HomogenizationTilt.lean` |
 | RL for language models, mode collapse | KL-regularized RLHF homogenizes only as `β → 0`, and only when the behavior is constant on the reward's argmax set. Policy entropy need not fall monotonically in `β`. | `HomogenizationRLHF*.lean` |
+| Countdown-Code, hacking as a behavior | Under a binary proxy the argmax set holds both hacks and honest passes, so the exact optimum never homogenizes the hack axis. Plain policy gradient widens the lead of the likelier tied output at every step. | `CountdownCodeHomogenization.lean` |
 | Wanderings | The mean and max statistics of faithfulness residuals are the default behaviors of types `(1,1)` and `(∞,1)`. They agree exactly when the deviance is zero. | `HomogenizationWanderings.lean` |
 | Sampling theory | Eq. 9 is unbiased and Hoeffding gives `2n exp(-2 N ε²)` over `n` axes. A plug-in deviance is biased (`Homogenization/PlugIn.lean`). | `HomogenizationEstimator.lean` |
 

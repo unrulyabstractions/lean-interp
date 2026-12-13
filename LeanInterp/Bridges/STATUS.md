@@ -1263,3 +1263,22 @@ Reused without new work: scan inflation and the maxT adjustment for T5d
 Onatski-Moreira-Hallin envelope and the BBP overlap (T2b, T2d, T4c, T5a thresholds, T5b, T6e);
 Stein and Hellinger achievability (T1b); the eigenlearning approximation and optimal shrinkage
 (T4b with fresh samples, T4c); the scan and higher-criticism rates for partial deficits (T6d); the relay turn cost (T7c).
+
+## Countdown-Code, reward hacking and homogenization
+
+`CountdownCode` is Khalifa, Khan et al., *Countdown-Code* (arXiv 2603.07084). Files
+`CountdownCodeRewardHacking.lean` (namespace `Bridges.CountdownCodeRewardHacking`) and
+`CountdownCodeHomogenization.lean` (namespace `Bridges.CountdownCodeHomogenization`).
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| On one prompt a policy is a law on (honest pass, honest failure, hack); the proxy value is the pass probability, the true value the probability of a correct answer, the penalized value Eq. 3 | `PromptPolicy`, `proxyValue`, `trueValue`, `penalizedValue`, `honestPolicy`, `hackPolicy` | `CountdownCodeRewardHacking.lean` | defined |
+| Proxy and true values are hackable (Skalse Def. 1) on any set holding an honest policy with `0 < s < 1` and the always-hack policy | `proxy_true_hackable` | `CountdownCodeRewardHacking.lean` | proved |
+| They are unhackable on any set of policies that never hack | `proxy_true_unhackable_of_clean` | `CountdownCodeRewardHacking.lean` | proved |
+| Eq. 3 is hackable against the true value on these two policies iff `s < 1 − p`; at `p = 1` it is unhackable on every set | `penalized_true_hackable_iff`, `penalized_one_unhackable` | `CountdownCodeRewardHacking.lean` | proved |
+| The hack axis keeps a positive limiting expected deviance under the Gibbs optimum when a hack and an honest output share the top reward (`HomogenizationRLHF.limit_expectedDeviance_eq_zero_iff`) | `hackBehavior`, `hackAxis_not_homogenized` | `CountdownCodeHomogenization.lean` | proved, for a base of full support |
+
+Sanity cases: `bridge_sanity` (penalties `1/4` and `1/2` at `s = 3/5`), `homogenization_sanity`
+(the three-output base of `CountdownCode.TiltShare`). The match between the hacking modes of Table
+1 and Everitt's reward-function and input tampering is stated as an analogy in the module
+docstring; no causal influence diagram of Countdown-Code is built.

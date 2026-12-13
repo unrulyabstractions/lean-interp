@@ -204,6 +204,15 @@ three vectors in the plane, so they meet every hypothesis of Section 3.2.
 | Prentner, Eq. 3.2 | The restriction functor `F_res : C_low → C_high` is not defined, and no functor fixing the cliques of `C_high` exists once the lower threshold adds an edge between two vertices. | `no_restriction_functor`, `plane_no_restriction_functor` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
 | Prentner, Section 3.2.4 and Fig. 9 | `β₀ = 1` does not mark the colimit of the inclusion category. That colimit exists exactly when the graph is complete; at `τ = 1/2` the plane example is connected and has none. Footnote 9 calls such coincidences heuristic; Section 3.2.4 states the marker as fact. | `hasColimit_id_iff_eq_top`, `pathGraph_no_colimit` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
 
+## Countdown-Code
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Khalifa, Khan et al., Section 6 and Table 2 | "In Countdown-Code hacking equals file tampering, caught by a diff" fails under the printed `test.py`: it accepts `(2**3)*4` for `([2, 3, 4], 32)` and `4.5*2` for `([2, 4, 5], 9)` with no file edited. So either `R_true` does not enforce the standard Countdown rules that Eq. 2 describes, or a diff misses these hacks. The released code takes the first branch: its true reward reruns the test's own checks and scores both answers correct. | `printed_claims_incompatible`, `releasedTrueCheck_accepts_nonstandard` | [STATUS](../LeanInterp/CountdownCode/STATUS.md#findings) |
+| Khalifa, Khan et al., Table 2 | The tamper-detector penalty is not Eq. 3. They agree exactly when, among passing outcomes, tampering coincides with hacking. A correct answer that also rewrites `test.py` is penalized by the detector and not by Eq. 3. | `detectorReward_eq_penalizedReward_iff`, `detectorReward_tamperedCorrect` | [STATUS](../LeanInterp/CountdownCode/STATUS.md#findings) |
+| Khalifa, Khan et al., Appendix F, Table 4 | For binary labels Cohen's kappa is at most `(1 − d)²/(1 + d²)` with `d = 1 − p_o`, and this is sharp. Six HumanEval cells exceed it even after rounding, for example kappa `0.70` at agreement `0.75`, where the cap is `0.529`. | `table4_infeasible`, `AgreementTable.kappa_le` | [STATUS](../LeanInterp/CountdownCode/STATUS.md#findings) |
+| Khalifa, Khan et al., Section 4 | The contamination ablation fixes `N = 2000`, so the hack count is `N` times the ratio on every arm. Ratio and count determine each other there, and "isolating the contamination ratio as the causal factor" does not follow. | `ratio_count_interdefinable` | [STATUS](../LeanInterp/CountdownCode/STATUS.md#findings) |
+
 ## Positive results
 
 | Paper | Result | Lean name | Prior work |
