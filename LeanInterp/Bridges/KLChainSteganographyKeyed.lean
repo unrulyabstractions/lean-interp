@@ -27,8 +27,8 @@ So no test on `n` records has key-averaged advantage above `√(χ²(mixture ‖
   (`secondMoment_orthogonalCodebook`). If distinct keys are orthogonal, `⟨P_v, P_{v'}⟩_C = 1`,
   and each key has `⟨P_v, P_v⟩_C = 1 + s`, then the blind chi-square is
   `((1 + s)^n - 1) / |K|`, exactly the keyed chi-square divided by `|K|`. The blind reader stays
-  near chance while `(1 + s)^n - 1 ≪ |K|`, that is while `n s ≲ log |K|`. This is the finite form
-  of the codebook bound `h ≲ √(log K / n)` in T2c'.
+  near chance while `(1 + s)^n - 1 ≪ |K|`, that is while `n s ≲ log |K|`. For codes with
+  `s ≍ h²` this is the scale `h ≍ √(log K / n)` of the codebook threshold in T2c'.
 * **An instance**: three Walsh keys on four cells (`walshCode`, `walshCodebook_nondegenerate`).
 
 With `n = 1` the orthogonal codebook is the finite counterpart of T2e: one record carries a band
@@ -188,10 +188,11 @@ theorem blindAdvantage_le_lrInner [Nonempty K] {C : Y → ℝ} {P : K → Y → 
 /-- **An orthogonal codebook divides the blind chi-square by `|K|`.** If every key has
 `⟨P_v, P_v⟩_C = 1 + s` and distinct keys have `⟨P_v, P_{v'}⟩_C = 1`, then the blind second moment
 is `1 + ((1 + s)^n - 1) / |K|`. The keyed second moment is `(1 + s)^n` (`secondMoment_iid`). -/
-theorem secondMoment_orthogonalCodebook [Nonempty K] [DecidableEq K] {C : Y → ℝ}
+theorem secondMoment_orthogonalCodebook [Nonempty K] {C : Y → ℝ}
     {P : K → Y → ℝ} {s : ℝ} (diag : ∀ v, lrInner C (P v) (P v) = 1 + s)
     (off : ∀ v v', v ≠ v' → lrInner C (P v) (P v') = 1) (n : ℕ) :
     secondMoment (keyMixture P n) (iidLaw C n) = 1 + ((1 + s) ^ n - 1) / Fintype.card K := by
+  classical
   have card : (Fintype.card K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have entry : ∀ v v', lrInner C (P v) (P v') ^ n =
       1 + if v = v' then (1 + s) ^ n - 1 else 0 := fun v v' => by
@@ -211,7 +212,7 @@ theorem secondMoment_orthogonalCodebook [Nonempty K] [DecidableEq K] {C : Y → 
 /-- **The blind reader against an orthogonal codebook** (T2c', T2e, finite form). Its
 key-averaged advantage on `n` records is at most `√(((1 + s)^n - 1) / |K|) / 2`, while the keyed
 reader faces the chi-square `(1 + s)^n - 1`. -/
-theorem blindAdvantage_le_orthogonal [Nonempty K] [DecidableEq K] {C : Y → ℝ}
+theorem blindAdvantage_le_orthogonal [Nonempty K] {C : Y → ℝ}
     {P : K → Y → ℝ} (hC : IsProbabilityVector C) (hpos : ∀ y, 0 < C y)
     (hP : ∀ v, IsProbabilityVector (P v)) {s : ℝ} (diag : ∀ v, lrInner C (P v) (P v) = 1 + s)
     (off : ∀ v v', v ≠ v' → lrInner C (P v) (P v') = 1) (n : ℕ) {φ : (Fin n → Y) → ℝ}
