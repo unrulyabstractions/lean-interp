@@ -1,0 +1,336 @@
+% Chapter: queer-spectral. Covers LeanInterp/QueerSpectral/.
+\chapter{What an archive keeps}\label{ch:queer-spectral}
+
+% Local notation for this chapter.
+\providecommand{\Kept}{K}                       % the kept set of a code
+\providecommand{\rate}{\mathcal{R}}             % the rate of a code
+\providecommand{\dft}{\mathcal{F}}              % the discrete Fourier transform
+\providecommand{\charpoly}{\chi}                % characteristic polynomial
+\providecommand{\C}{\mathbb{C}}
+\providecommand{\Z}{\mathbb{Z}}
+\setlength{\emergencystretch}{3em}
+
+An archive keeps a record of what happened, and a model trained on the archive learns from that record.
+We study what the record loses.
+The question is hard because loss has two forms.
+A compressing archive erases what it judges weak.
+A sparsely sampling archive keeps everything in some form, but files what lies outside its band under a name from inside it.
+A model retrained on its own output repeats both.
+This chapter proves the linear algebra behind these claims.
+We follow the Xenoreproduction program.
+There a structure is \textbf{queer} when it deviates from the normative core, and \textbf{subaltern} when it is hard to detect.
+We therefore posit that queerness, in this formal picture, is a property of relation and orientation between operators.
+Each section ends with the point where its reading stops.
+
+\section{Mass and distinctiveness}\label{sec:qs-twogroup}
+
+\leanfile{QueerSpectral/TwoGroup.lean}
+
+We first ask which groups an archive ranks high.
+The question is hard because size and difference both raise a group's weight.
+Two groups share a feature space $\R^d$.
+Group $1$ has mass $w_1\ge 0$ and unit direction $u$.
+Group $2$ has mass $w_2\ge0$ and unit direction $v$.
+Their \textbf{overlap} is $c=\langle u,v\rangle$.
+
+\begin{definition}[Two-group moment and Gram matrix]\label{def:qs-twogroup}
+The \textbf{pooled second moment} is $M=w_1uu^\top+w_2vv^\top$.
+The \textbf{Gram matrix} is
+\[
+G=\begin{pmatrix} w_1 & c\sqrt{w_1w_2}\\ c\sqrt{w_1w_2} & w_2\end{pmatrix}.
+\]
+With $A$ the $d\times2$ matrix of columns $\sqrt{w_1}\,u$ and $\sqrt{w_2}\,v$, we have $M=AA^\top$ and $G=A^\top A$.
+\lean{QueerSpectral.twoGroupMatrix}
+\lean{QueerSpectral.twoGroupGram}
+\lean{QueerSpectral.twoGroupFactor_transpose_mul}
+\end{definition}
+
+\begin{theorem}[Mass times distinctiveness]\label{thm:qs-twogroup}
+For unit $u,v$ and $w_1,w_2\ge0$, the characteristic polynomials satisfy $X^2\charpoly_M=X^d\charpoly_G$.
+The two nonzero eigenvalues of $M$ have sum $w_1+w_2$ and product $w_1w_2(1-c^2)$.
+\lean{QueerSpectral.twoGroup_charpoly}
+\lean{QueerSpectral.twoGroupGram_det}
+\lean{QueerSpectral.twoGroupGram_trace}
+\end{theorem}
+
+The proof is the identity $X^{n}\charpoly_{AB}=X^{m}\charpoly_{BA}$ for an $m\times n$ matrix $A$ and an $n\times m$ matrix $B$.
+We call $1-c^2$ the \textbf{distinctiveness} of the pair: the squared length of the part of one direction orthogonal to the other.
+A large group that differs little from the norm adds little to the second eigenvalue.
+A small group that differs a lot can add much.
+We therefore contend that a non-principal group need not be faint.
+
+\begin{theorem}[Orthogonal groups do not interact]\label{thm:qs-orthogonal}
+Let $S_g=A_gA_g^\top$ with $A_g$ of $r_g$ columns, and suppose $A_1^\top A_2=0$.
+Then $X^{r_1+r_2}\charpoly_{w_1S_1+w_2S_2}=X^d\,\charpoly_{w_1A_1^\top A_1}\,\charpoly_{w_2A_2^\top A_2}$.
+\lean{QueerSpectral.orthogonalMixture_charpoly}
+\end{theorem}
+
+\begin{openproblem}[Any number of orthogonal groups]
+The same product formula for any finite family of groups with mutually orthogonal ranges.
+\lean{QueerSpectral.OrthogonalMixtureCharpoly}
+\end{openproblem}
+
+\begin{proposition}[The dual readout]\label{prop:qs-dual}
+The overlap matrix $\begin{psmallmatrix}1&c\\c&1\end{psmallmatrix}$ has eigenvectors $(1,1)$ and $(1,-1)$ with eigenvalues $1+c$ and $1-c$.
+For $c^2\ne1$ its inverse is $\frac{1}{1-c^2}\begin{psmallmatrix}1&-c\\-c&1\end{psmallmatrix}$.
+Least squares on both directions with noise variance $\sigma^2$ reads each coefficient with variance $\sigma^2/(1-c^2)$.
+\lean{QueerSpectral.overlap_mulVec_plus}
+\lean{QueerSpectral.overlap_mulVec_minus}
+\lean{QueerSpectral.overlap_inv}
+\lean{QueerSpectral.dualReadout_variance}
+\end{proposition}
+
+\begin{proposition}[A filter score saturates]\label{prop:qs-filter}
+Let $\Sigma$ be invertible and $s=u^\top\Sigma^{-1}u$.
+If $1+ks\ne0$, then $u^\top(\Sigma+kuu^\top)^{-1}u=s/(1+ks)$.
+\lean{QueerSpectral.filterScore_rankOne}
+\end{proposition}
+
+A likelihood filter that scores a direction by $u^\top\Sigma^{-1}u$ sees added mass along $u$ with diminishing returns.
+The reading stops here.
+A queer structure has no fixed difference vector.
+The overlap $c$ is symmetric, and social norms are asymmetric.
+Real filters are nonlinear.
+
+\section{The compressing archive erases from below}\label{sec:qs-water}
+
+\leanfile{QueerSpectral/WaterFilling.lean}
+
+A source of independent components with variances $s_i>0$ is archived by \textbf{reverse water-filling}.
+At \textbf{water level} $\theta>0$ the code keeps the components above the water and erases the others.
+
+\begin{definition}[Kept set and rates]\label{def:qs-water}
+The \textbf{kept set} is $\Kept(s,\theta)=\{i:\theta<s_i\}$.
+The \textbf{water rate} is $\rate(s,\theta)=\sum_{i\in\Kept}\tfrac12\log(s_i/\theta)$.
+A distortion profile $0<D_i\le s_i$ has rate $\sum_i\tfrac12\log(s_i/D_i)$.
+\lean{QueerSpectral.keptSet}
+\lean{QueerSpectral.waterRate}
+\lean{QueerSpectral.codeRate}
+\end{definition}
+
+\begin{theorem}[Reverse water-filling is optimal]\label{thm:qs-water}
+If $0<D_i\le s_i$ and the rate of $D$ is at most $\rate(s,\theta)$, then $\sum_i\min(\theta,s_i)\le\sum_iD_i$.
+With weights $w_i>0$, the code that keeps $i$ when $\theta<w_is_i$ satisfies $\sum_iw_i\min(\theta/w_i,s_i)\le\sum_iw_iD_i$ under the same rate bound.
+\lean{QueerSpectral.waterFilling_optimal}
+\lean{QueerSpectral.waterFilling_optimal_weighted}
+\end{theorem}
+
+The proof applies $\log x\le x-1$ to $D_i/\theta$ above the water.
+Below it, $(D_i-s_i)/\theta\ge(D_i-s_i)/s_i\ge\log(D_i/s_i)$.
+The Gaussian channel itself is cited (Kolmogorov 1956; Cover and Thomas, Chapter 10); we prove only the arithmetic of the optimal code.
+
+\begin{definition}[The archive loop]\label{def:qs-loop}
+One round of the \textbf{archive loop} re-archives the reconstruction: $T(s)_i=s_i-\min(\theta,s_i)$.
+\lean{QueerSpectral.archiveStep}
+\end{definition}
+
+\begin{proposition}[The loop widens every gap]\label{prop:qs-loop}
+A component with $s_i\le\theta$ is erased and stays at zero.
+If $s_i>s_j>\theta>0$, then $T(s)_i/T(s)_j>s_i/s_j$.
+Equal variances stay equal.
+\lean{QueerSpectral.archiveStep_eq_zero}
+\lean{QueerSpectral.archiveStep_ratio_lt}
+\lean{QueerSpectral.archiveStep_tie}
+\end{proposition}
+
+\leanfile{QueerSpectral/WaterFillingLoop.lean}
+
+\begin{theorem}[Finite-time erasure of two components]\label{thm:qs-two}
+Let $s_1>s_2>0$ and $R>0$.
+While $r=s_1/s_2<e^{2R}$, the water level is $\theta=\sqrt{s_1s_2}\,e^{-R}$ and one round gives $r'-1\ge(r-1)/(1-e^{-R})$.
+There is a first round at which $r\ge e^{2R}$.
+At that round the fainter component lies at or below the one-component level $s_1e^{-2R}$, and the code erases it.
+\lean{QueerSpectral.twoLevel_waterRate}
+\lean{QueerSpectral.twoLevel_ratio_gain}
+\lean{QueerSpectral.twoComponent_erased}
+\end{theorem}
+
+Before the exit both components lose the same $\theta$, so the excess $r-1$ grows at least by the factor $1/(1-e^{-R})$ per round.
+
+\begin{proposition}[The whitening point]\label{prop:qs-whiten}
+With weights $w_i=1/s_i$, $n>0$ and $R>0$, the level $e^{-2R/n}$ keeps every component at rate $R$, and one round maps $s$ to $(1-e^{-2R/n})\,s$.
+\lean{QueerSpectral.relativeWeights_level}
+\lean{QueerSpectral.relativeWeights_step}
+\end{proposition}
+
+\begin{theorem}[An outside source restores nothing the archive drops]\label{thm:qs-source}
+Let a fresh source have variances $t_i>0$ and one-shot level $\theta_0$ at rate $R>0$.
+Let $s$ be a fixed point of the loop that mixes a fraction $\rho\in(0,1]$ of the source into each round, $s_i=\rho t_i+(1-\rho)T(s)_i$, with level $\theta>0$ at the same rate.
+Then $\Kept(s,\theta)\subseteq\Kept(t,\theta_0)$.
+\lean{QueerSpectral.outsideSource_kept_subset}
+\end{theorem}
+
+The fixed point keeps exactly the components with $t_i>\theta/\rho$, and comparing rates gives $\theta/\rho\ge\theta_0$.
+Table~\ref{tab:qs-examples} lists the sanity instances.
+The reading stops here.
+Power ranks the components in this model, and queerness lies on a different axis from power.
+We therefore read the loop only as what happens after a selection by power.
+
+\section{The sampling archive misreads}\label{sec:qs-alias}
+
+\leanfile{QueerSpectral/Aliasing.lean}
+
+A signal on $N=KL$ times is a function $x\colon\Z/N\to\C$ with spectrum $X=\dft x$.
+The \textbf{decimated record} keeps $y_j=x_{Lj}$ on $\Z/K$.
+
+\begin{theorem}[Decimation folds the spectrum]\label{thm:qs-alias}
+The record's spectrum is $Y_k=\frac1L\sum_{r<L}X_{k+rK}$.
+If $X$ vanishes at $k+rK$ for $0<r<L$, then $Y_k=X_k/L$.
+\lean{QueerSpectral.dft_decimate}
+\lean{QueerSpectral.dft_decimate_of_band}
+\end{theorem}
+
+The proof is the orthogonality $\sum_{r<L}\omega_L^{ar}=L\,[L\mid a]$ of roots of unity.
+A frequency outside the base band lands on a base frequency and is read as that frequency.
+An anti-aliasing filter avoids the misreading only by erasing the off-band energy first.
+
+\leanfile{QueerSpectral/ObliqueRecord.lean}
+
+\begin{theorem}[Erased or misread]\label{thm:qs-oblique}
+Let $A\colon V\to W$ be linear and $B\subseteq V$ a subspace on which $A$ is a bijection onto the range of $A$.
+The \textbf{reading map} $\Pi=(A|_B)^{-1}\circ A$ satisfies $A\Pi q=Aq$, $\Pi^2=\Pi$, $\operatorname{range}\Pi=B$ and $\ker\Pi=\ker A$.
+Every $q$ splits uniquely as $q=b+k$ with $b\in B$ and $k\in\ker A$, and $b=\Pi q$.
+\lean{QueerSpectral.readingMap}
+\lean{QueerSpectral.record_readingMap}
+\lean{QueerSpectral.readingMap_idem}
+\lean{QueerSpectral.range_readingMap}
+\lean{QueerSpectral.ker_readingMap}
+\lean{QueerSpectral.existsUnique_split}
+\end{theorem}
+
+The part $k$ is erased.
+The part $\Pi q$ is an \textbf{impostor}: a band signal with the same record.
+On $\R^2$ the record $x+y$ with the first axis as band reads $(0,1)$ as $(1,0)$.
+\lean{QueerSpectral.readingMap_example}
+The reading stops here.
+Ahmed and Glissant treat orientation as constitutive.
+In their reading no prior signal exists for the record to distort.
+A trace of misreading does not license recovery, and we never rank misreading above erasure.
+
+\section{What reweighting can reach}\label{sec:qs-reweight}
+
+\leanfile{QueerSpectral/Reweighting.lean}
+
+\begin{theorem}[No new directions]\label{thm:qs-kernel}
+Let $M_p=\sum_kp_kx_kx_k^\top$ with $p\ge0$, and let $q_k=0$ whenever $p_k=0$.
+Then $\ker M_p\subseteq\ker M_q$.
+In particular the kernel of $M_P$ lies in the kernel of $M_{P_t}$ for every tilt $P_t\propto Pe^{tr}$.
+\lean{QueerSpectral.weightedMoment_mulVec_eq_zero}
+\lean{QueerSpectral.weightedMoment_tilt_mulVec_eq_zero}
+\end{theorem}
+
+\begin{theorem}[Reweighting turns the top axis]\label{thm:qs-rotate}
+Let $u,v$ be unit vectors with overlap $0<|c|<1$ and $w_1,w_2>0$.
+The top eigenvalue of $w_1uu^\top+w_2vv^\top$ is $\lambda_+=\tfrac12\bigl(w_1+w_2+\sqrt{(w_1-w_2)^2+4w_1w_2c^2}\bigr)$.
+For an eigenvector $x\ne0$ of the top eigenvalue, $|\langle x,u\rangle|<|\langle x,v\rangle|$ exactly when $w_1<w_2$.
+\lean{QueerSpectral.twoGroupTop_eigen}
+\lean{QueerSpectral.eigenvalue_le_twoGroupTop}
+\lean{QueerSpectral.topEigen_closer_iff}
+\lean{QueerSpectral.topEigen_closer_iff_of_top}
+\end{theorem}
+
+Reading the eigen equation along $u$ and $v$ gives $w_1(\lambda-w_1)a^2=w_2(\lambda-w_2)b^2$ for $a=\langle x,u\rangle$ and $b=\langle x,v\rangle$.
+Since $\lambda_+$ lies between $\max(w_1,w_2)$ and $w_1+w_2$, the comparison of $a^2$ and $b^2$ is the comparison of $w_1$ and $w_2$.
+With $u=(1,0)$, $v=(4/5,3/5)$ and masses $2$ and $7$, the top root is $42/5$ and $x=(7,4)$ has $|\langle x,u\rangle|=7<8=|\langle x,v\rangle|$.
+\lean{QueerSpectral.topEigen_hypotheses}
+
+\begin{proposition}[The pencil is standpoint free]\label{prop:qs-pencil}
+$\det(TS_mT^\top-\mu TS_nT^\top)=(\det T)^2\det(S_m-\mu S_n)$.
+So for invertible $T$ the roots of the pencil do not change, and for $\mu\ne0$ the root $\mu$ of $\det(S_m-\mu S_n)$ is the root $1/\mu$ of $\det(S_n-\mu^{-1}S_m)$.
+\lean{QueerSpectral.det_pencil_congr}
+\lean{QueerSpectral.pencil_root_congr_iff}
+\lean{QueerSpectral.pencil_root_swap_iff}
+\end{proposition}
+
+Each side sees the same directions in the opposite order.
+The reading stops here.
+The pencil needs two named groups, so it brings back the binary.
+
+\section{Legibility}\label{sec:qs-legible}
+
+\leanfile{QueerSpectral/Legibility.lean}
+
+\begin{theorem}[A fixed budget]\label{thm:qs-budget}
+Let $W$ be $m\times n$ and $M=W\operatorname{diag}(s)W^\top$ invertible.
+The \textbf{decodability} of feature $i$ is $s_iW_i^\top M^{-1}W_i$, with $W_i$ the $i$-th column.
+The decodabilities sum to $m$.
+\lean{QueerSpectral.decodability}
+\lean{QueerSpectral.sum_decodability}
+\end{theorem}
+
+The sum is the trace of $M^{-1}W\operatorname{diag}(s)W^\top=I_m$.
+For uncorrelated features this is the sum of the best linear $R^2$ values through a width-$m$ bottleneck.
+A margin that gains decodability takes it from someone else.
+
+\begin{theorem}[The legibility window]\label{thm:qs-window}
+Let $\kappa<1$ and $\rho_L,\rho_C>0$, and let $S(x)=\frac{x}{x+\rho_L}\bigl(1-\frac{\kappa x}{x+\rho_C}\bigr)$.
+Some $x>0$ has $S(x)>1-\kappa$ exactly when $\kappa\rho_C>(1-\kappa)\rho_L$.
+\lean{QueerSpectral.survival}
+\lean{QueerSpectral.survival_sub_eq}
+\lean{QueerSpectral.legibilityWindow_iff}
+\end{theorem}
+
+The numerator of $S(x)-(1-\kappa)$ is $x(\kappa\rho_C-(1-\kappa)\rho_L)-(1-\kappa)\rho_L\rho_C$.
+A margin survives best when the learner can read it and the corrector cannot yet.
+Real correctors learn and close the window.
+Glissant's opacity is a right, and a corrector's threshold does not capture it.
+
+\begin{theorem}[Opacity by rotation]\label{thm:qs-rotation}
+For $q\ge3$ and $x\in\R^2$, let $R_j$ be the rotation by $2\pi j/q$.
+Then $\frac1q\sum_{j<q}(R_jx)(R_jx)^\top=\frac{|x|^2}{2}I$.
+\lean{QueerSpectral.rotationAverage_eq}
+\end{theorem}
+
+An observer of second moments learns the size of the record and nothing about its direction.
+The size still leaks membership.
+
+\section{Co-presence and the visibility map}\label{sec:qs-copresence}
+
+\leanfile{QueerSpectral/Coalitions.lean}
+
+\begin{theorem}[Co-presence decays fastest]\label{thm:qs-copresence}
+Refit a model $p$ on $m$ of its own samples.
+The chance $D_d(p)$ that $d$ independent draws are all distinct satisfies $\mathbb{E}D_d(p_t)=\bigl(\prod_{j<d}(1-j/m)\bigr)^tD_d(p_0)$.
+\lean{QueerSpectral.coPresence_refit}
+\end{theorem}
+
+The same eigenvalues form the refit spectrum of spectral homogenization.
+The co-presence of many differences dies long before any single difference.
+
+\begin{theorem}[The visibility map at balance]\label{thm:qs-visibility}
+Let $V_\beta(l)_i=l_ie^{-\beta l_i}/\sum_jl_je^{-\beta l_j}$ on $k>0$ structures.
+For $\sum_jh_j=0$, the map $t\mapsto V_\beta(1/k+th)_i$ has derivative $(1-\beta/k)h_i$ at $t=0$.
+\lean{QueerSpectral.visibilityMap}
+\lean{QueerSpectral.hasDerivAt_visibilityMap_uniform}
+\end{theorem}
+
+Balance is stable for $\beta<2k$ and repels with alternating sign past $\beta=2k$.
+We therefore conjecture that a device that iterates toward a fixed visibility target ends in flattening or in a new norm.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Result & Instance & Lean \\
+\midrule
+Theorem~\ref{thm:qs-water} & $s=(4,1)$, $\theta=2$, $D=(3,1)$ & \leanitem{waterFilling\_hypotheses} \\
+Theorem~\ref{thm:qs-two} & $s=(2,1)$, $R=1$ & \leanitem{twoLevel\_hypotheses} \\
+Theorem~\ref{thm:qs-source} & $t=(4,1)$, $\rho=1/2$, $s=(3,1/2)$, $\theta=1$, $\theta_0=4/3$ & \leanitem{outsideSource\_hypotheses} \\
+Theorem~\ref{thm:qs-twogroup} & $u=e_0$, $v=(e_0+e_1)/\sqrt2$, $w=(3,1)$, $\det G=3/2$ & \leanitem{twoGroup\_hypotheses} \\
+Theorem~\ref{thm:qs-budget} & $W=(1\ 1)$, $s=(1,1)$, decodability $1/2$ each & \leanitem{decodability\_example} \\
+Theorem~\ref{thm:qs-window} & $\kappa=1/2$, $\rho_L=1$, $\rho_C=4$, $S(2)=5/9$ & \leanitem{legibilityWindow\_example} \\
+Theorem~\ref{thm:qs-copresence} & uniform on $3$ names, $m=3$, factor $2/9$ & \leanitem{coPresence\_refit\_example} \\
+\bottomrule
+\end{tabular}
+\caption{Sanity instances: each meets every hypothesis of its result.}\label{tab:qs-examples}
+\end{table}
+
+\section{Hypotheses we added}\label{sec:qs-hyp}
+
+The filter score needs $\Sigma$ invertible and $1+ks\ne0$.
+The rotation toward the heavier group takes ``top eigenvector'' as the hypothesis that no eigenvalue exceeds $\lambda$, and a second form names $\lambda=\lambda_+$.
+The budget replaces rank $m$ by invertibility of $M$ and does not need $s>0$.
+The visibility result gives the derivative along each tangent line.
+The Fr\'echet derivative is not formalized.
+Co-presence is stated for $D_d$; the identity $D_d=d!\,e_d$ with the elementary symmetric polynomial is not formalized.
