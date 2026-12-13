@@ -129,7 +129,10 @@ The proof checks that each closed form has the Galois property and uses the uniq
 \begin{proposition}[$\Mon$ is not symmetric]
 Let $f(m)=2m$ and $g(m)=m+1$.
 There is no arrow $fg\to gf$, since $2(m+1)\le 2m+1$ fails.
-\lean{MonoUnbounded.not_symmetric}
+So the thin monoidal category of $\Mon$ has no braiding, and in particular no symmetric structure.
+\lean{MonoUnbounded.not_double_mul_succ_le}
+\lean{MonoUnbounded.no_braiding}
+\lean{MonoUnbounded.no_symmetricCategory}
 \end{proposition}
 
 \section{The free pregroup}\label{sec:act-free}
@@ -336,6 +339,8 @@ Every strong monoidal functor into $\FVect$ sends the noun type to dimension at 
 \lean{Bridges.AppliedCategoryTheoryEnrichedLanguage.noun_meanings_contrast}
 \end{proposition}
 
+The last statement sets two independent facts side by side. Neither is derived from the other.
+
 The two papers use different semantic categories, and neither embeds into the other here.
 We found no bridge to the chapter on text magnitude beyond the shared notion of enriched category.
 
@@ -366,9 +371,18 @@ The cube of the rotation by $60^\circ$ is $-I$.
 \lean{GroupRepresentation.rotation_sixty_cubed}
 \end{counterexample}
 
+\begin{counterexample}[Section 3.2: pregroups and symmetry]
+The paper calls a pregroup ``a compact closed category that is not symmetric''.
+This holds for $\Mon$, which has no braiding.
+It fails for commutative pregroups such as the integers under addition, whose category is symmetric.
+The sentence should read ``need not be symmetric''.
+\lean{MonoUnbounded.no_symmetricCategory}
+\lean{Pregroup.intSymmetric}
+\end{counterexample}
+
 \begin{remark}[Smaller items]
-The paper calls a pregroup ``a compact closed category that is not symmetric''. This holds for $\Mon$ and fails for commutative pregroups such as the integers.
 Equation (3) is printed with the types of page 27. Page 17 gives $\eta$ and $e$ the swapped types, and our yanking equations use page 17.
 The margin of Example 3.4 splits on the parity of $n$ where it should split on $m$.
 Preller's sketch uses an inner product and an orthogonal basis, which are not needed.
+It also uses that the functor is strong monoidal, as the functor of pages 42 and 43 is.
 \end{remark}

@@ -1,4 +1,4 @@
-import LeanInterp.AppliedCategoryTheory.Pregroup
+import LeanInterp.AppliedCategoryTheory.PregroupCategory
 
 /-!
 # Example 3.4: monotone unbounded maps on the integers form a pregroup
@@ -26,7 +26,10 @@ Main declarations:
 * `MonoUnbounded.gc_lowerAdjoint`, `MonoUnbounded.gc_upperAdjoint`: the two Galois connections.
 * `MonoUnbounded.instPregroup`: Example 3.4, the pregroup.
 * `MonoUnbounded.leftDual_double`, `MonoUnbounded.rightDual_double`: the closed forms.
-* `MonoUnbounded.not_symmetric`: this pregroup is not commutative, even up to order.
+* `MonoUnbounded.not_double_mul_succ_le`: there is no arrow from `double * succ` to
+  `succ * double`.
+* `MonoUnbounded.no_braiding`, `MonoUnbounded.no_symmetricCategory`: so the compact closed
+  category of this pregroup has no braiding, and in particular no symmetric structure.
 -/
 
 /-- **The carrier of Example 3.4**: monotone maps `ℤ → ℤ` that are unbounded above and below. -/
@@ -244,7 +247,7 @@ theorem double_pregroup_inequalities (n : ℤ) :
     (2 * n + 1) / 2 ≤ n ∧ n ≤ 2 * ((n + 1) / 2) ∧ 2 * (n / 2) ≤ n ∧ n ≤ 2 * n / 2 := by
   omega
 
-/-! ### The pregroup is not symmetric -/
+/-! ### The pregroup has no braiding -/
 
 /-- The successor map `m ↦ m + 1`. -/
 def succ : MonoUnbounded where
@@ -253,12 +256,29 @@ def succ : MonoUnbounded where
   unbounded_above n := ⟨n, by omega⟩
   unbounded_below n := ⟨n - 1, by omega⟩
 
-/-- **This pregroup is not symmetric.** There is no arrow `f g → g f` for `f` doubling and `g`
-the successor: `2 (m + 1) ≤ 2 m + 1` fails. A symmetric monoidal category would need such an
-arrow for every pair. -/
-theorem not_symmetric : ¬ double * succ ≤ succ * double := fun h => by
+/-- **No arrow `f g → g f`** for `f` doubling and `g` the successor: `2 (m + 1) ≤ 2 m + 1` fails
+at `m = 0`. -/
+theorem not_double_mul_succ_le : ¬ double * succ ≤ succ * double := fun h => by
   have h0 : (2 : ℤ) * (0 + 1) ≤ 2 * 0 + 1 := h 0
   omega
+
+/-- The earlier name of `not_double_mul_succ_le`. It states one missing arrow, not the absence of a
+symmetric structure; that is `no_symmetricCategory`. -/
+@[deprecated not_double_mul_succ_le (since := "2026-12-12")]
+alias not_symmetric := not_double_mul_succ_le
+
+open CategoryTheory in
+/-- **Example 3.4 has no braiding.** View the pregroup as its thin monoidal category
+(`Pregroup.monoidalCategory`). A braiding would give an isomorphism `f g ≅ g f` for every pair,
+so in particular an arrow `double * succ ⟶ succ * double`, which does not exist. -/
+theorem no_braiding : IsEmpty (BraidedCategory MonoUnbounded) :=
+  ⟨fun B => not_double_mul_succ_le (leOfHom (B.braiding double succ).hom)⟩
+
+open CategoryTheory in
+/-- **Example 3.4 is not a symmetric compact closed category** (Section 3.2). A symmetric
+structure is a braiding with an extra axiom, and there is no braiding (`no_braiding`). -/
+theorem no_symmetricCategory : IsEmpty (SymmetricCategory MonoUnbounded) :=
+  ⟨fun S => no_braiding.false S.toBraidedCategory⟩
 
 /-! ### Unbounded in both directions -/
 

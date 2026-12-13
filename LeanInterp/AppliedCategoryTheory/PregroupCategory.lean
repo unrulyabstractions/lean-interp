@@ -33,7 +33,7 @@ Main declarations:
 * `Pregroup.symmetricCategoryOfComm`, `Pregroup.intSymmetric`: a commutative pregroup, such as
   the integers, is a symmetric compact closed category. So "a pregroup is not symmetric"
   (Section 3.2) holds only for some pregroups, such as Example 3.4
-  (`MonoUnbounded.not_symmetric`).
+  (`MonoUnbounded.no_symmetricCategory`).
 -/
 
 open CategoryTheory MonoidalCategory

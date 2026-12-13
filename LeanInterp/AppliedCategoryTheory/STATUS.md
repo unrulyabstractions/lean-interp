@@ -84,7 +84,7 @@ reason).
 | Pregroup: poset, monoid, duals with `pˡ p ≤ 1 ≤ p pˡ`, `p pʳ ≤ 1 ≤ pʳ p` | `Pregroup` | defined |
 | The yanking equations in a pregroup | `Pregroup.mul_leftDual_mul`, `Pregroup.mul_rightDual_mul` | proved |
 | "a pregroup is an example of a compact closed category" | `Pregroup.monoidalCategory`, `exactPairingLeftDual`, `exactPairingRightDual`, `rigidCategory` | proved |
-| "It is ... a compact closed category that is not symmetric" | `MonoUnbounded.not_symmetric` (Example 3.4 is not); `Pregroup.ofCommGroup`, `symmetricCategoryOfComm`, `intSymmetric` (the integers are) | **misstated**: true for some pregroups only |
+| "It is ... a compact closed category that is not symmetric" | `MonoUnbounded.no_symmetricCategory`, `no_braiding` (Example 3.4 has no braiding, from the missing arrow `not_double_mul_succ_le`); `Pregroup.ofCommGroup`, `symmetricCategoryOfComm`, `intSymmetric` (the integers are) | **misstated**: true for some pregroups only |
 | Duals are unique, reverse products and order | `Pregroup.leftDual_unique`, `rightDual_unique`, `leftDual_rightDual`, `rightDual_leftDual`, `leftDual_mul`, `rightDual_mul`, `leftDual_antitone`, `rightDual_antitone` | proved (standard, not stated in the paper) |
 | Residuation (pregroups are residuated) | `Pregroup.mul_le_iff_le_mul_leftDual`, `mul_le_iff_le_rightDual_mul`, `gc_mul_right`, `gc_mul_left` | proved (standard, used in the bridge) |
 | Monotone monoid maps between pregroups preserve duals | `Pregroup.map_leftDual`, `map_rightDual` | proved |
@@ -134,7 +134,7 @@ reason).
 | With `dim A ≥ 2` the corresponding map on `A ⊗ A* ⊗ A` is not injective | `PrellerCollapse.not_injective_of_factor`, `snake_not_injective` | proved (no inner product needed) |
 | Preller (2014), Fact 1: a monoidal functor from a free pregroup sends basic types to dimension at most one | `PrellerCollapse.finrank_eq_zero_or_one`, `finrank_le_one` | proved, for any thin monoidal category and any strong monoidal functor into `FGModuleCat K` |
 | "the only functors ... are those mapping to one-dimensional spaces" | `PrellerZero.zeroFunctor`, `zeroFunctorCoreMonoidal`, `zeroFunctor_finrank_noun`, `zeroFunctor_finrank_sentence`, `both_cases_occur`, `both_cases_occur_real` | **refuted**: dimension zero occurs |
-| The functor must be monoidal | `PrellerCollapse.constFunctor_finrank` | proved (a plain functor can be two-dimensional) |
+| The functor is monoidal (pages 42 and 43) | `PrellerCollapse.constFunctor_finrank` | proved: the hypothesis is used, since a plain functor can be two-dimensional |
 | Hypotheses satisfied in the one-dimensional case, with `X` not the unit | `PrellerZero.unitFunctor`, `unitFunctor_finrank`, `nounClass_ne_one` | sanity check |
 | "replace a free pregroup with a free compact closed category" | none | out of scope: free compact closed categories are not in Mathlib |
 
@@ -171,8 +171,9 @@ not formalize the switching lemma.
 its cube is `-I` (`rotation_sixty_cubed`). The matrix and the three relations are right
 (`rotR_cube`, `reflS_sq`, `rotR_reflS_rotR_reflS`). A misprint.
 
-**4. Section 3.2: "a pregroup ... is not symmetric" (misstated).** True of Example 3.4
-(`MonoUnbounded.not_symmetric`), false of commutative pregroups such as the integers under
+**4. Section 3.2: "a pregroup ... is not symmetric" (misstated).** True of Example 3.4, whose
+thin monoidal category has no braiding at all (`MonoUnbounded.no_braiding`,
+`no_symmetricCategory`), false of commutative pregroups such as the integers under
 addition (`Pregroup.intSymmetric`). Read as "need not be symmetric".
 
 ### Smaller items
@@ -187,8 +188,9 @@ addition (`Pregroup.intSymmetric`). Read as "need not be symmetric".
   `rightDual_double`).
 * **Preller's sketch.** It uses an inner product and an orthogonal basis. Neither is needed:
   any unit and counit work (`finrank_eq_zero_or_one` uses only the strong monoidal structure).
-  It also leaves implicit that `F` is monoidal; without that the claim fails
-  (`constFunctor_finrank`).
+  The closing remark says only "functors", but it means the strong monoidal functors of pages 42
+  and 43, and the sketch uses that structure. This is not a gap; `constFunctor_finrank` only
+  records that the hypothesis does work.
 * **The toy computation and the collapse.** The paper's Step 5 uses `N = ℝ³`. By Preller's
   collapse, no strong monoidal functor from the free pregroup has `F n = ℝ³`. We therefore
   formalize the 1074 computation as the linear algebra it is (`DisCoCat`), not as the value of a
@@ -204,7 +206,7 @@ Shared code: none moved to `Common`. We use Mathlib's `GaloisConnection`, `Rigid
 | Bridge | Statement | Lean names |
 |---|---|---|
 | Bradley, Terilla and Vlassopoulos (`EnrichedLanguage`) | Pregroup residuation is the closure property (Definition 3 there) in the commutative case | `Bridges/AppliedCategoryTheoryEnrichedLanguage.lean`: `closedOfCommGroup`, `closedOfCommGroup_selfEnriched_hom` |
-| Bradley, Terilla and Vlassopoulos (`EnrichedLanguage`) | Copresheaf meanings of the free pregroup (through `thinCategory`) are injective, while DisCoCat functors collapse to dimension at most one | `thinCategory_isSkeletal`, `freePregroup_representable_injective`, `noun_ne_sentence`, `noun_sentence_meanings_ne`, `noun_meanings_contrast` |
+| Bradley, Terilla and Vlassopoulos (`EnrichedLanguage`) | Copresheaf meanings of the free pregroup (through `thinCategory`) are injective. `noun_meanings_contrast` only pairs this with Preller's bound (DisCoCat functors collapse the noun space to dimension at most one); it is a conjunction of two independent facts, not a theorem linking them | `thinCategory_isSkeletal`, `freePregroup_representable_injective`, `noun_ne_sentence`, `noun_sentence_meanings_ne`, `noun_meanings_contrast` |
 | Bradley and Vigneaux (`TextMagnitude`) | none beyond the shared `VCategory` that `thinCategory` produces | none: magnitude needs a finite category with probabilities, and pregroups carry neither |
 | Improvisation, translation as a Galois connection | Example 3.4's pairs `(fˡ, f)` and `(f, fʳ)` are Galois connections of the same kind as the image and preimage of a code. In both, the round trip `f fˡ ≥ id` is the closure (Improvisation's `translationClosure`) and `fˡ f ≤ id` the interior (`translationInterior_subset`); the pregroup units and counits are these round trips | note only, no Lean bridge (`QueerSpectral` has no Galois connection to link) |
 

@@ -1212,7 +1212,7 @@ language* (arXiv:2106.07890). All names are in `Bridges.AppliedCategoryTheoryEnr
 |---|---|---|---|
 | A partially ordered commutative group is a closed monoidal preorder (Definition 3 there) with `[y, z] = z y⁻¹`; its closure property is pregroup residuation `x y ≤ z ↔ x ≤ z yˡ` | `closedOfCommGroup`, `closedOfCommGroup_selfEnriched_hom` | `AppliedCategoryTheoryEnrichedLanguage.lean` | proved, with a sanity check on the integers |
 | The thin `[0, 1]`-category of a partial order is skeletal, so the copresheaf meanings `x ↦ h^x` of the free pregroup are injective | `thinCategory_isSkeletal`, `freePregroup_representable_injective` | `AppliedCategoryTheoryEnrichedLanguage.lean` | proved |
-| The noun and the sentence types get different copresheaf meanings, while every strong monoidal functor into `FVect` sends the noun type to dimension at most one (Preller) | `noun_ne_sentence`, `noun_sentence_meanings_ne`, `noun_meanings_contrast` | `AppliedCategoryTheoryEnrichedLanguage.lean` | proved |
+| The noun and the sentence types get different copresheaf meanings, while every strong monoidal functor into `FVect` sends the noun type to dimension at most one (Preller) | `noun_ne_sentence`, `noun_sentence_meanings_ne`, `noun_meanings_contrast` | `AppliedCategoryTheoryEnrichedLanguage.lean` | proved; `noun_meanings_contrast` is the conjunction of two independent facts, not a theorem linking them |
 
 ## Steganography: hidden signals in plain sight, covert differential treatment and the jigsaw
 

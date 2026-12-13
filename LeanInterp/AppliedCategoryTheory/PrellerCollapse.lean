@@ -23,13 +23,15 @@ so `X ≅ (X ⊗ Y) ⊗ X` (`thinSnakeIso`). A functor keeps isomorphisms, and a
 functor turns `⊗` into `⊗`. So `F X ≅ (F X ⊗ F Y) ⊗ F X`, and `a = a · b · a` for the dimensions
 `a, b`. Hence `a = 0` or `a = b = 1`.
 
-**What the paper's sketch omits.**
+**What the paper's sketch leaves out, and what it uses.**
 
 1. *Zero-dimensional spaces.* The argument gives `dim ≤ 1`, not `= 1`. The zero space passes:
    `PrellerZero` builds a strong monoidal functor from the free pregroup on `{n, s}` that sends
    both basic types to the zero space.
-2. *Monoidality.* The sketch uses that `F` turns `a aʳ a` into `A ⊗ A* ⊗ A` and `η, e` into the
-   unit and counit of `FVect`. A plain functor need not do this: the constant functor at a
+2. *Monoidality is used, not omitted.* The closing remark says only "functors", but the
+   functor of pages 42 and 43 is strong monoidal and preserves the compact closed structure, and
+   the sketch uses that `F` turns `a aʳ a` into `A ⊗ A* ⊗ A` and `η, e` into the unit and counit
+   of `FVect`. We record that this hypothesis does work: the constant functor at a
    two-dimensional space is a functor out of every category (`constFunctor_finrank`).
 3. *Inner products and orthogonality* are not needed. Any unit and counit work, because the
    dimension count above uses only that `F` is strong monoidal.
@@ -140,8 +142,8 @@ theorem snake_not_injective {A : Type u} [AddCommGroup A] [Module K A] [FiniteDi
 /-! ### Monoidality cannot be dropped -/
 
 /-- **A plain functor need not collapse.** The constant functor at `K²`, from any category,
-sends every object to a two-dimensional space. So Preller's collapse needs `F` to be monoidal,
-which the paper's closing remark leaves implicit. -/
+sends every object to a two-dimensional space. So Preller's collapse uses that `F` is monoidal,
+as the functors of pages 42 and 43 are. -/
 theorem constFunctor_finrank (D : Type*) [Category D] (Z : D) :
     finrank K (((Functor.const D).obj (FGModuleCat.of K (Fin 2 → K))).obj Z) = 2 := by
   simp

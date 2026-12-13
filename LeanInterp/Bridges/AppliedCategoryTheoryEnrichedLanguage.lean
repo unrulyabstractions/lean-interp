@@ -107,7 +107,8 @@ theorem noun_sentence_meanings_ne :
 
 /-- **The contrast.** Every strong monoidal functor from the free pregroup into
 finite-dimensional vector spaces sends the noun type to a space of dimension at most one
-(Preller), while the copresheaf meanings of the noun and the sentence differ. -/
+(Preller), while the copresheaf meanings of the noun and the sentence differ. This is only the
+conjunction of the two facts, set side by side; neither is derived from the other. -/
 theorem noun_meanings_contrast {K : Type} [Field K] (F : Free Basic ⥤ FGModuleCat.{0} K)
     [F.Monoidal] :
     finrank K (F.obj (Free.mk (Word.of [noun]))) ≤ 1 ∧
