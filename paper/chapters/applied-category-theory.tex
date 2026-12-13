@@ -1,0 +1,374 @@
+% Chapter: applied-category-theory. Bradley, What is applied category theory? (arXiv:1809.05923).
+% Lean folder: LeanInterp/AppliedCategoryTheory/.
+\chapter{Pregroup grammars and their vector semantics}\label{ch:applied-category-theory}
+
+% Macros local to this chapter.
+\providecommand{\ldual}[1]{#1^{\ell}}              % left dual in a pregroup
+\providecommand{\rdual}[1]{#1^{r}}                 % right dual in a pregroup
+\providecommand{\Preg}{\cat{Preg}}                 % the free pregroup
+\providecommand{\FVect}{\cat{FVect}}               % finite-dimensional vector spaces
+\providecommand{\Mon}{\cat{MonoUnb}}               % monotone unbounded maps on the integers
+\providecommand{\dimn}{\operatorname{dim}}         % dimension of a vector space
+\providecommand{\repr}[1]{h^{#1}}                  % representable copresheaf
+
+\leanfile{AppliedCategoryTheory/Pregroup.lean}
+
+Bradley's notes introduce applied category theory through two themes and two examples.
+The mathematical core is the language example of Coecke, Sadrzadeh and Clark.
+A grammar is a \textbf{pregroup}, a partially ordered monoid in which every element has a left and a right dual.
+The meaning of a sentence is computed by a functor from a free pregroup into finite-dimensional vector spaces.
+The difficulty is that the notes move freely between three settings: posets, compact closed categories and linear algebra.
+We cover pregroups and their compact closed structure, Example 3.4, the free pregroup of Example 3.5, the duals of vector spaces, Definition 2.2, the toy computation that gives the sentence ``bananas are fruit'' the value $1074$, and Preller's collapse theorem from the closing remarks.
+The chemistry example of Section 3.1 rests on decorated cospans. Neither the library nor Mathlib defines them, so we leave that example out.
+We found one error and three misstatements; the last section lists them.
+
+\section{Pregroups}\label{sec:act-pregroups}
+
+\begin{definition}[Pregroup, Section 3.2]
+A \textbf{pregroup} is a partially ordered monoid $(P,\le,\cdot,1)$ whose multiplication is monotone on both sides, together with maps $p\mapsto\ldual{p}$ and $p\mapsto\rdual{p}$ such that
+\[
+ \ldual{p}\,p\le 1\le p\,\ldual{p}
+ \qquad\text{and}\qquad
+ p\,\rdual{p}\le 1\le \rdual{p}\,p .
+\]
+The four inequalities are the counits $e^\ell,e^r$ and units $\eta^\ell,\eta^r$ of the paper.
+\lean{Pregroup}
+\end{definition}
+
+The paper also asks the duals to satisfy the yanking equations.
+In a poset these hold automatically. There is at most one arrow between two elements.
+In the monoid they read $p\,\ldual{p}\,p=p$ and $p\,\rdual{p}\,p=p$.
+\lean{Pregroup.mul_leftDual_mul}
+\lean{Pregroup.mul_rightDual_mul}
+
+\begin{proposition}[Residuation and duals]
+In a pregroup, $ab\le c$ holds exactly when $a\le c\,\ldual{b}$, and exactly when $b\le \rdual{a}\,c$.
+So right multiplication by $b$ and right multiplication by $\ldual{b}$ form a Galois connection.
+Duals are unique, $\ldual{(\rdual{p})}=p=\rdual{(\ldual{p})}$, duals reverse products, $\ldual{(ab)}=\ldual{b}\,\ldual{a}$, and duals reverse the order.
+\lean{Pregroup.gc_mul_right}
+\lean{Pregroup.leftDual_unique}
+\lean{Pregroup.leftDual_mul}
+\lean{Pregroup.leftDual_antitone}
+\end{proposition}
+
+\leanfile{AppliedCategoryTheory/PregroupCategory.lean}
+
+\begin{definition}[Compact closed category, Definition 2.1]
+A \textbf{compact closed category} is a monoidal category in which every object $c$ has a left dual $\ldual{c}$ and a right dual $\rdual{c}$, with units and counits
+\[
+ \eta^\ell:1\to c\otimes\ldual{c},\quad e^\ell:\ldual{c}\otimes c\to 1,\qquad
+ \eta^r:1\to\rdual{c}\otimes c,\quad e^r:c\otimes\rdual{c}\to 1,
+\]
+that satisfy the four yanking equations (2).
+Mathlib calls this a rigid category.
+The names of the sides are swapped: the paper's $\ldual{c}$ is Mathlib's right dual of $c$, and the paper's $\rdual{c}$ is Mathlib's left dual.
+\lean{Pregroup.yanking_left}
+\lean{Pregroup.yanking_right}
+\end{definition}
+
+\begin{theorem}[A pregroup is compact closed, Section 3.2]
+View a pregroup as a thin category, with an arrow $p\to q$ when $p\le q$.
+Multiplication is a tensor product, $1$ is the unit object, and the four inequalities are units and counits.
+This is a compact closed category.
+If the pregroup is commutative, the category is symmetric.
+\lean{Pregroup.monoidalCategory}
+\lean{Pregroup.rigidCategory}
+\lean{Pregroup.symmetricCategoryOfComm}
+\end{theorem}
+
+Every coherence equation holds because parallel arrows in a thin category are equal.
+A partially ordered commutative group is a pregroup with $\ldual{p}=\rdual{p}=p^{-1}$.
+\lean{Pregroup.ofCommGroup}
+\lean{Pregroup.intSymmetric}
+
+\section{Monotone maps on the integers}\label{sec:act-example34}
+
+\leanfile{AppliedCategoryTheory/MonotoneMaps.lean}
+
+\begin{definition}[Example 3.4]
+Let $\Mon$ be the set of monotone maps $f:\Z\to\Z$ that are unbounded above and below.
+Order it pointwise and multiply by composition.
+Define
+\[
+ \ldual{f}(n)=\min\{m\in\Z : n\le f(m)\},\qquad
+ \rdual{f}(n)=\max\{m\in\Z : f(m)\le n\}.
+\]
+\lean{MonoUnbounded}
+\lean{MonoUnbounded.lowerAdjoint}
+\lean{MonoUnbounded.upperAdjoint}
+\end{definition}
+
+Both bounds are needed for the minimum and the maximum to exist.
+For $f(m)=\max\{m,0\}$, which is unbounded above only, the set $\{m : 0\le f(m)\}$ is all of $\Z$.
+\lean{MonoUnbounded.maxZero_set_not_bddBelow}
+
+\begin{theorem}[Example 3.4]
+For every $f\in\Mon$ there are two Galois connections,
+\[
+ \ldual{f}(n)\le m\iff n\le f(m),\qquad f(n)\le m\iff n\le \rdual{f}(m).
+\]
+The maps $\ldual{f}$ and $\rdual{f}$ lie again in $\Mon$, and $\Mon$ is a pregroup.
+\lean{MonoUnbounded.gc_lowerAdjoint}
+\lean{MonoUnbounded.gc_upperAdjoint}
+\lean{MonoUnbounded.instPregroup}
+\end{theorem}
+
+Each pregroup inequality is the unit or the counit of one of the two Galois connections.
+
+\begin{proposition}[The doubling map, Example 3.4]
+For $f(m)=2m$ we have $\ldual{f}(n)=\lfloor (n+1)/2\rfloor$ and $\rdual{f}(n)=\lfloor n/2\rfloor$.
+So $\ldual{f}(n)=n/2$ for even $n$ and $(n+1)/2$ for odd $n$, and $\rdual{f}(n)=n/2$ for even $n$ and $(n-1)/2$ for odd $n$.
+\lean{MonoUnbounded.leftDual_double}
+\lean{MonoUnbounded.rightDual_double}
+\lean{MonoUnbounded.leftDual_double_cases}
+\lean{MonoUnbounded.rightDual_double_cases}
+\end{proposition}
+
+The proof checks that each closed form has the Galois property and uses the uniqueness of adjoints.
+
+\begin{proposition}[$\Mon$ is not symmetric]
+Let $f(m)=2m$ and $g(m)=m+1$.
+There is no arrow $fg\to gf$, since $2(m+1)\le 2m+1$ fails.
+\lean{MonoUnbounded.not_symmetric}
+\end{proposition}
+
+\section{The free pregroup}\label{sec:act-free}
+
+\leanfile{AppliedCategoryTheory/FreePregroup.lean}
+
+\begin{definition}[Free pregroup, Example 3.5]
+Fix a set $X$ of basic types.
+A \textbf{simple type} is $a^{(z)}$ with $a\in X$ and $z\in\Z$; here $a^{(0)}=a$, $a^{(1)}=\rdual{a}$ and $a^{(-1)}=\ldual{a}$.
+A \textbf{word} is a finite list of simple types.
+A \textbf{contraction} deletes two adjacent letters $a^{(z)}a^{(z+1)}$, and an \textbf{expansion} inserts $a^{(z+1)}a^{(z)}$, anywhere in a word.
+We write $u\le v$ when finitely many such steps turn $u$ into $v$.
+The \textbf{free pregroup} $\Preg X$ is the set of words, with $u$ and $v$ identified when $u\le v\le u$.
+\lean{FreePregroup.SimpleType}
+\lean{FreePregroup.Step}
+\lean{FreePregroup.Free}
+\end{definition}
+
+A contraction with $z=0$ is the counit $a\,\rdual{a}\to 1$, and one with $z=-1$ is $\ldual{a}\,a\to 1$.
+Expansions are the units.
+The paper allows a finite poset of basic types; we use a set.
+
+\leanfile{AppliedCategoryTheory/FreePregroupAlgebra.lean}
+
+\begin{theorem}[The free pregroup is a pregroup, Example 3.5]
+Concatenation makes $\Preg X$ a monoid.
+The left dual of a word reverses it and lowers every index by one; the right dual reverses it and raises every index by one.
+With these duals, $\Preg X$ is a pregroup.
+\lean{FreePregroup.Free.instPregroup}
+\lean{FreePregroup.Word.leftDual_mul_le}
+\lean{FreePregroup.Word.le_rightDual_mul}
+\end{theorem}
+
+For the toy grammar $X=\{n,s\}$, a noun has type $n$, an adjective $n\,\ldual{n}$, and a transitive verb $\rdual{n}\,s\,\ldual{n}$.
+
+\begin{example}[Two reductions, Example 3.5]
+The phrase ``yellow banana'' has type $n\,\ldual{n}\cdot n$, which contracts to $n$.
+The sentence ``bananas are fruit'' has type $n\cdot\rdual{n}\,s\,\ldual{n}\cdot n$.
+Contracting $n\,\rdual{n}$ and then $\ldual{n}\,n$ leaves $s$.
+\lean{FreePregroup.yellow_banana}
+\lean{FreePregroup.bananas_are_fruit_reduces}
+\lean{FreePregroup.Free.bananas_are_fruit}
+\end{example}
+
+\leanfile{AppliedCategoryTheory/FreePregroupUnits.lean}
+
+\begin{proposition}[Evaluation of words]
+Let $Q$ be a pregroup and choose $g(a)\in Q$ for every basic type $a$.
+Sending $a^{(z)}$ to the $z$-th iterated dual of $g(a)$ defines a monotone monoid map $\Preg X\to Q$.
+A monotone monoid map between pregroups preserves both duals.
+\lean{FreePregroup.Free.lift}
+\lean{FreePregroup.Free.lift_mono}
+\lean{Pregroup.map_leftDual}
+\end{proposition}
+
+\begin{theorem}[The unit does not split]
+Only the empty word is equivalent to the empty word.
+Consequently $uv=1$ in $\Preg X$ forces $u=v=1$.
+\lean{FreePregroup.Word.eq_nil_of_equiv_one}
+\lean{FreePregroup.Free.eq_one_of_mul_eq_one}
+\end{theorem}
+
+The proof evaluates in $\Mon$, sending every basic type to $m\mapsto 2\lfloor m/2\rfloor$.
+This map is neither injective nor surjective, and both properties pass to its duals.
+A word equivalent to $1$ evaluates to the identity, so its first letter would evaluate to a surjective map.
+\lean{MonoUnbounded.floorEven_wild}
+\lean{MonoUnbounded.Wild.iterDual}
+
+\section{Duals of vector spaces and adjunctions}\label{sec:act-fvect}
+
+\leanfile{AppliedCategoryTheory/VectorDuals.lean}
+
+\begin{definition}[Unit and counit of $\FVect$, Section 2.1]
+For a finite-dimensional vector space $V$ with dual $V^*$, the \textbf{unit} $\eta:K\to V\otimes V^*$ sends $1$ to $\sum_i e_i\otimes e_i^*$, and the \textbf{counit} $e:V^*\otimes V\to K$ is evaluation, $e(f\otimes v)=f(v)$.
+\lean{VectorDuals.paperUnit}
+\lean{VectorDuals.paperCounit}
+\end{definition}
+
+\begin{theorem}[Yanking equations (3)]
+The composites
+\[
+ V\cong K\otimes V\xrightarrow{\eta\otimes\id}V\otimes V^*\otimes V\xrightarrow{\id\otimes e}V\otimes K\cong V
+\]
+and
+\[
+ V^*\cong V^*\otimes K\xrightarrow{\id\otimes\eta}V^*\otimes V\otimes V^*\xrightarrow{e\otimes\id}K\otimes V^*\cong V^*
+\]
+are identities.
+Finite-dimensional vector spaces form a compact closed category.
+In coordinates the unit is the Kronecker delta, and yanking reads $\sum_j\delta_{ij}\delta_{jk}=\delta_{ik}$.
+\lean{VectorDuals.yanking_V}
+\lean{VectorDuals.yanking_dual}
+\lean{VectorDuals.fvectRigid}
+\lean{VectorDuals.kroneckerDelta_snake}
+\end{theorem}
+
+\begin{definition}[Adjunction, Definition 2.2]
+An adjunction $L\dashv R$ between functors $L:\cat C\to\cat D$ and $R:\cat D\to\cat C$ is a unit $\eta:\id_{\cat C}\Rightarrow RL$ and a counit $e:LR\Rightarrow\id_{\cat D}$ with the triangle identities (4), $(eL)(L\eta)=\id_L$ and $(Re)(\eta R)=\id_R$.
+\lean{VectorDuals.TriangleAdjunction}
+\end{definition}
+
+\begin{proposition}[Definition 2.2 is Mathlib's adjunction]
+Adjunctions in the sense of Definition 2.2 are in bijection with Mathlib's adjunctions, with the same unit and counit.
+\lean{VectorDuals.TriangleAdjunction.equivAdjunction}
+\end{proposition}
+
+\section{The meaning of ``bananas are fruit''}\label{sec:act-discocat}
+
+\leanfile{AppliedCategoryTheory/DisCoCat.lean}
+
+The noun space is $N=\R^3$ with basis \emph{sweet}, \emph{green}, \emph{furry}.
+The sentence space is the line $S=\R$.
+Word meanings are the vectors $\mathit{banana}=(21,9,0)$, $\mathit{fruit}=(43,19,0)$ and $\mathit{puppy}=(8,1,32)$.
+The verb \emph{are} has type $\rdual{n}\,s\,\ldual{n}$, so it is a vector of $N\otimes S\otimes N\cong N\otimes N$.
+As a matrix it is the identity.
+\lean{DisCoCat.banana}
+\lean{DisCoCat.are}
+\lean{DisCoCat.verbOfMatrix}
+
+\begin{theorem}[The toy computation, Section 3.2]
+The reduction $n\,\rdual{n}\,s\,\ldual{n}\,n\to s$ becomes the linear map $e_N\otimes 1_S\otimes e_N$, where $e_N$ is the dot product.
+On $x\otimes C\otimes y$, with $C$ a matrix viewed as a vector of $N\otimes N$, it gives $x^\top C y$.
+For ``bananas are fruit'' the value is
+\[
+ \begin{pmatrix}21&9&0\end{pmatrix}
+ \begin{pmatrix}1&0&0\\0&1&0\\0&0&1\end{pmatrix}
+ \begin{pmatrix}43\\19\\0\end{pmatrix}=1074 .
+\]
+For comparison, ``puppies are fruit'' has the value $363$.
+\lean{DisCoCat.sentenceMap_verbOfMatrix}
+\lean{DisCoCat.bananas_are_fruit_meaning}
+\lean{DisCoCat.puppies_are_fruit_meaning}
+\end{theorem}
+
+We state this computation as linear algebra.
+The next section shows that no strong monoidal functor from the free pregroup sends $n$ to $\R^3$.
+We therefore posit that the toy computation needs a free compact closed category as syntax, as Preller proposes.
+
+\section{Preller's collapse}\label{sec:act-preller}
+
+\leanfile{AppliedCategoryTheory/PrellerCollapse.lean}
+
+The closing remarks cite Preller: functors from a free pregroup into $\FVect$ map to one-dimensional spaces.
+The sketch runs as follows.
+In a poset every endomorphism is the identity, so the composite $(1_a\cdot\eta)\comp(e\cdot 1_a)$ on $a\,\rdual{a}\,a$ is the identity.
+Its image in $\FVect$ must be invertible, and for $\dimn A\ge 2$ it is not.
+
+\begin{theorem}[Preller's collapse, exact form]
+Let $\cat C$ be a thin monoidal category and let $X$ have a dual $Y$, with a unit $1\to Y\otimes X$ and a counit $X\otimes Y\to 1$.
+Let $F$ be a strong monoidal functor from $\cat C$ into finite-dimensional vector spaces over a field.
+Then $\dimn F(X)=0$, or $\dimn F(X)=1$ and $\dimn F(Y)=1$.
+In particular $\dimn F(X)\le 1$.
+\lean{PrellerCollapse.finrank_eq_zero_or_one}
+\lean{PrellerCollapse.finrank_le_one}
+\end{theorem}
+
+In a thin category the arrows $X\to (X\otimes Y)\otimes X\to X$ compose to identities in both orders, so $X\cong (X\otimes Y)\otimes X$.
+A strong monoidal functor gives $F(X)\cong (F(X)\otimes F(Y))\otimes F(X)$, so $a=a\,b\,a$ for the dimensions $a,b$.
+\lean{PrellerCollapse.thinSnakeIso}
+
+\begin{proposition}[The linear-algebra core]
+A linear map that factors through a space of smaller dimension is not injective.
+For $\dimn A=n\ge 2$, every map $A\otimes A^*\otimes A\to A\to A\otimes A^*\otimes A$ fails to be injective, because $n<n^3$.
+No inner product is needed.
+\lean{PrellerCollapse.not_injective_of_factor}
+\lean{PrellerCollapse.snake_not_injective}
+\end{proposition}
+
+\leanfile{AppliedCategoryTheory/PrellerZero.lean}
+
+\begin{counterexample}[Dimension zero occurs]\label{cex:act-zero}
+On the free pregroup over $\{n,s\}$, send a class $p$ to $K$ if $p=1$ and to the zero space otherwise.
+Send an arrow $p\le q$ to the identity of $K$ when $p=q=1$ and to zero otherwise.
+This is a strong monoidal functor into finite-dimensional vector spaces, and it sends $n$ and $s$ to the zero space.
+The constant functor at $K$ is also strong monoidal, and it sends $n$ to a line.
+So both cases of the theorem occur on the paper's own grammar.
+\lean{PrellerZero.zeroFunctor}
+\lean{PrellerZero.zeroFunctor_finrank_noun}
+\lean{PrellerZero.both_cases_occur_real}
+\end{counterexample}
+
+The functor is monoidal because a product of classes equals $1$ only when both factors do.
+
+\begin{proposition}[Monoidality cannot be dropped]
+The constant functor at $K^2$ is a functor out of every category, with two-dimensional values.
+\lean{PrellerCollapse.constFunctor_finrank}
+\end{proposition}
+
+\section{Bridge to the enriched category of language}\label{sec:act-bridge}
+
+\leanfile{Bridges/AppliedCategoryTheoryEnrichedLanguage.lean}
+
+The chapter on the enriched category of language models the meaning of a text $x$ by the copresheaf $\repr{x}$ on a category enriched over $\unit$.
+A partially ordered commutative group is a closed monoidal preorder in the sense of Definition 3 there, with internal hom $[y,z]=z\,y^{-1}$.
+Its closure property is pregroup residuation.
+\lean{Bridges.AppliedCategoryTheoryEnrichedLanguage.closedOfCommGroup}
+
+\begin{proposition}[Copresheaf meanings do not collapse]
+View the free pregroup as a $\unit$-category through its order.
+This category is skeletal, so the map $x\mapsto\repr{x}$ is injective.
+The noun and the sentence types get different copresheaf meanings.
+Every strong monoidal functor into $\FVect$ sends the noun type to dimension at most one.
+\lean{Bridges.AppliedCategoryTheoryEnrichedLanguage.freePregroup_representable_injective}
+\lean{Bridges.AppliedCategoryTheoryEnrichedLanguage.noun_meanings_contrast}
+\end{proposition}
+
+The two papers use different semantic categories, and neither embeds into the other here.
+We found no bridge to the chapter on text magnitude beyond the shared notion of enriched category.
+
+\section{Errors in the paper}\label{sec:act-errors}
+
+\begin{counterexample}[Closing remarks: one-dimensional]
+The paper says the only functors from a free pregroup to $\FVect$ map to one-dimensional spaces.
+The correct statement is dimension at most one. This is Preller's own Fact 1.
+\Cref{cex:act-zero} meets every hypothesis: a free pregroup on a finite set, a strong monoidal functor into $\FVect$ over $\R$, and duals, units and counits sent to those of the zero space.
+\lean{PrellerZero.zeroFunctor_finrank_sentence}
+\end{counterexample}
+
+\begin{counterexample}[Example 3.5: arrows are not reductions]
+The paper says there is an arrow $a\to b$ exactly when $a$ reduces to $b$ by counits.
+The unit $1\to\rdual{n}\,n$ is an arrow, and the paper uses it in the closing remarks.
+Counits only shorten words, so no reduction by counits produces it.
+\lean{FreePregroup.one_le_rightDual_mul}
+\lean{FreePregroup.not_reduces_nil_rightDual_mul}
+\end{counterexample}
+
+\begin{counterexample}[Section 1.1: the rotation angle]
+The matrix $R$ of the standard representation of $D_3$ has entries $\cos(2\pi/3)$ and $\sin(2\pi/3)$.
+It satisfies $R^3=S^2=RSRS=I$, as the paper says.
+The paper calls $R$ a rotation by $60^\circ$. It is a rotation by $120^\circ$.
+The cube of the rotation by $60^\circ$ is $-I$.
+\lean{GroupRepresentation.rotR_cube}
+\lean{GroupRepresentation.rotR_reflS_rotR_reflS}
+\lean{GroupRepresentation.rotation_sixty_cubed}
+\end{counterexample}
+
+\begin{remark}[Smaller items]
+The paper calls a pregroup ``a compact closed category that is not symmetric''. This holds for $\Mon$ and fails for commutative pregroups such as the integers.
+Equation (3) is printed with the types of page 27. Page 17 gives $\eta$ and $e$ the swapped types, and our yanking equations use page 17.
+The margin of Example 3.4 splits on the parity of $n$ where it should split on $m$.
+Preller's sketch uses an inner product and an orthogonal basis, which are not needed.
+\end{remark}
