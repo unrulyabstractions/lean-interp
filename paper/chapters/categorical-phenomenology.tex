@@ -1,0 +1,455 @@
+% Chapter: categorical-phenomenology. Covers LeanInterp/CategoricalPhenomenology/.
+\chapter{Categorical AI phenomenology}\label{ch:categorical-phenomenology}
+
+% Local notation for this chapter.
+\providecommand{\cpSim}{\operatorname{sim}}          % cosine similarity, Eq. 3.1
+\providecommand{\cpG}[1]{G_{\mathrm{sim}}(#1)}        % the similarity graph at threshold #1
+\providecommand{\cpCl}{\cat{Cl}}                       % the inclusion category of cliques
+\providecommand{\cpInc}{F_{\mathrm{inc}}}             % the inclusion functor of Eq. 3.2
+\providecommand{\cpRes}{F_{\mathrm{res}}}             % the restriction functor of Eq. 3.2
+\providecommand{\cpnot}{\mathbf{not}}
+\setlength{\emergencystretch}{3em}
+
+Prentner proposes to study artificial consciousness from the first-person side, through the relations between possible experiential states.
+He models these relations by a \textbf{Q-network}, a set of states with a kernel, and derives categories from it.
+The difficulty is that the paper mixes exact combinatorics, categorical vocabulary and readings of one synthetic data set.
+We must sort each claim into one of these kinds before we can check it.
+This chapter covers the finite kernels of Section~2.2 and Table~1, the functors and weighted composition of Section~2.2, the toy model of Section~3.2 with Table~2 and Appendix~A, and the string diagram of Fig.~11.
+The phenomenological readings are heuristic in the paper itself, and we state them as such.
+We find that the combinatorial counts hold, and that eight statements need a correction.
+We therefore posit that the categorical layer of the toy model adds no invariant beyond the clique complex and its number of components.
+
+\section{Q-networks and deterministic kernels}\label{sec:cp-kernels}
+
+\leanfile{CategoricalPhenomenology/QNetwork.lean}
+
+The states form a finite set $X$.
+A kernel assigns a value $Q_{ij}$ in some set $R$ to each pair of states.
+The value $R$ decides whether the relation is probabilistic, weighted or binary.
+We read $Q_{ij}$ as the weight of the step from $x_j$ to $x_i$, the convention of the paper's printed matrices and figures.
+
+\begin{definition}[Q-network; Eq.~2.1]\label{def:cp-qnetwork}
+A \textbf{Q-network} is a set $X$ of states with a kernel $Q\colon X\times X\to R$.
+A \textbf{deterministic kernel} is a map $f\colon X\to X$.
+Its \textbf{matrix} $M_f$ has entry $1$ at $(f(j),j)$ for each $j$ and $0$ elsewhere.
+A binary matrix is \textbf{column-deterministic} when each column has exactly one $1$, and \textbf{row-deterministic} when each row has exactly one $1$.
+\lean{LeanInterp.CategoricalPhenomenology.QNetwork}
+\lean{LeanInterp.CategoricalPhenomenology.kernelMatrix}
+\lean{LeanInterp.CategoricalPhenomenology.boolMatrix}
+\lean{LeanInterp.CategoricalPhenomenology.ColumnDeterministic}
+\lean{LeanInterp.CategoricalPhenomenology.RowDeterministic}
+\end{definition}
+
+\begin{proposition}[There are $n^n$ deterministic kernels; Section~2.2]\label{prop:cp-count}
+Column-deterministic binary matrices on $X$ correspond one to one with maps $X\to X$.
+So a set of $n$ states carries $n^n$ deterministic kernels.
+\lean{LeanInterp.CategoricalPhenomenology.deterministicEquiv}
+\lean{LeanInterp.CategoricalPhenomenology.card_columnDeterministic}
+\end{proposition}
+
+On two states there are four kernels: $\id$, the constant kernel $\mathbf 0$ onto $x_0$, the swap $\cpnot$, and the constant kernel $\mathbf 1$ onto $x_1$.
+Their matrices are the four printed ones,
+\[
+\id=\begin{pmatrix}1&0\\0&1\end{pmatrix},\quad
+\mathbf 0=\begin{pmatrix}1&1\\0&0\end{pmatrix},\quad
+\cpnot=\begin{pmatrix}0&1\\1&0\end{pmatrix},\quad
+\mathbf 1=\begin{pmatrix}0&0\\1&1\end{pmatrix},
+\]
+and every map on two states is one of them.
+\lean{LeanInterp.CategoricalPhenomenology.printed_twoState_matrices}
+\lean{LeanInterp.CategoricalPhenomenology.twoState_kernels}
+
+\begin{counterexample}[Rows and columns; Section~2.2]\label{cex:cp-rows}
+The paper restricts to kernels where ``each row contains exactly one~1''.
+The printed matrix of $\mathbf 0$ has two $1$s in its first row and none in its second, and so does $\mathbf 1$ with its rows exchanged.
+Both are column-deterministic.
+The sentence should say columns, and condition~(ii) of the paper then follows from condition~(i).
+\lean{LeanInterp.CategoricalPhenomenology.zeroKernel_not_rowDeterministic}
+\lean{LeanInterp.CategoricalPhenomenology.oneKernel_not_rowDeterministic}
+\lean{LeanInterp.CategoricalPhenomenology.printed_constant_columnDeterministic}
+\end{counterexample}
+
+\begin{proposition}[The monoid of kernels]\label{prop:cp-monoid}
+Composing kernels multiplies their matrices: $M_{f\circ g}=M_fM_g$ and $M_{\id}=I$.
+On two states the monoid of the four kernels is not commutative, since $\cpnot\circ\mathbf 0=\mathbf 1$ and $\mathbf 0\circ\cpnot=\mathbf 0$.
+A family of kernels $Q_a$, one for each action $a$, acts through words of actions, and the order of a word matters.
+\lean{LeanInterp.CategoricalPhenomenology.kernelMatrix_comp}
+\lean{LeanInterp.CategoricalPhenomenology.kernelMatrixHom}
+\lean{LeanInterp.CategoricalPhenomenology.twoState_noncomm}
+\lean{LeanInterp.CategoricalPhenomenology.actionHom}
+\lean{LeanInterp.CategoricalPhenomenology.actionHom_order_matters}
+\end{proposition}
+
+\section{Invertible kernels and cycle types}\label{sec:cp-cycles}
+
+\leanfiles{LeanInterp/CategoricalPhenomenology/Invertible.lean, CycleTable.lean}
+
+\begin{theorem}[Invertible kernels are the permutations; Section~2.2]\label{thm:cp-invertible}
+Over a nontrivial commutative ring, $M_f$ is invertible exactly when $f$ is a bijection.
+So $n!$ of the $n^n$ deterministic kernels are invertible.
+\lean{LeanInterp.CategoricalPhenomenology.isUnit_kernelMatrix_iff}
+\lean{LeanInterp.CategoricalPhenomenology.card_bijective}
+\end{theorem}
+
+If $f(a)=f(b)$ for $a\ne b$, the columns $a$ and $b$ of $M_f$ are equal and the determinant vanishes.
+If $f$ is a bijection, $M_{f^{-1}}$ is the inverse.
+\lean{LeanInterp.CategoricalPhenomenology.det_kernelMatrix_eq_zero}
+\lean{LeanInterp.CategoricalPhenomenology.twoState_invertibility}
+
+The paper's example on three states swaps $x_0$ and $x_1$ and fixes $x_2$.
+It has one cycle of length~$2$ and one fixed point.
+\lean{LeanInterp.CategoricalPhenomenology.swap01}
+\lean{LeanInterp.CategoricalPhenomenology.swap01_cycleType}
+
+\begin{counterexample}[The example is a block sum; Section~2.2]\label{cex:cp-tensor}
+The paper writes the example as $\cpnot\otimes\mathbf 1$.
+A Kronecker product of the $2\times2$ matrix of $\cpnot$ with a $1\times1$ matrix is $2\times2$, and with a $2\times2$ matrix it is $4\times4$.
+The example is the block sum $\cpnot\oplus 1$, with the identity on $x_2$ in the second block.
+\lean{LeanInterp.CategoricalPhenomenology.kronecker_not_card}
+\lean{LeanInterp.CategoricalPhenomenology.swap01_eq_blockSum}
+\end{counterexample}
+
+Table~1 of the paper counts the permutations of $n=3,4,5$ states by \textbf{cycle type}, the multiset of their cycle lengths.
+We prove each cell from the general count of permutations with a given cycle type.
+We also prove that the listed types make up all $n!$ permutations.
+\Cref{tab:cp-table1} gives the rows.
+The table needs care because its caption and its rows group the permutations in two different ways.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Longest cycle $k$ & $n=3$ & $n=4$ & $n=5$ & Cycle types for $n=5$ \\
+\midrule
+$1$ & $1$ & $1$ & $1$ & $(1,1,1,1,1)$ \\
+$2$ & $3$ & $3+6=9$ & $15+10=25$ & $(2,2,1)$, $(2,1,1,1)$ \\
+$3$ & $2$ & $8$ & $20+20=40$ & $(3,2)$, $(3,1,1)$ \\
+$4$ & & $6$ & $30$ & $(4,1)$ \\
+$5$ & & & $24$ & $(5)$ \\
+\midrule
+Total & $6$ & $24$ & $120$ & \\
+\bottomrule
+\end{tabular}
+\caption{Table~1 of the paper, row by row. Row $k$ counts the permutations whose longest cycle has length $k$.}
+\label{tab:cp-table1}
+\end{table}
+
+\begin{theorem}[Table~1]\label{thm:cp-table1}
+Every count and every printed formula of Table~1 holds.
+Row $k$ counts the permutations whose longest cycle has length~$k$.
+\lean{LeanInterp.CategoricalPhenomenology.table1_n3}
+\lean{LeanInterp.CategoricalPhenomenology.table1_n4}
+\lean{LeanInterp.CategoricalPhenomenology.table1_n5}
+\lean{LeanInterp.CategoricalPhenomenology.table1_formulas}
+\lean{LeanInterp.CategoricalPhenomenology.table1_rows_n4}
+\lean{LeanInterp.CategoricalPhenomenology.table1_rows_n5}
+\end{theorem}
+
+If a list of cycle types accounts for all $n!$ permutations, then every permutation has its type in the list.
+Any property of the type is then counted by a sum over the list.
+\lean{LeanInterp.CategoricalPhenomenology.card_filter_cycleType_eq_sum}
+
+\begin{counterexample}[The caption of Table~1]\label{cex:cp-caption}
+The caption says that row $k$ counts the invertible kernels ``with at least one cycle of size $k$''.
+On five states, $45$ permutations have a cycle of length~$2$, where the row says $25$.
+Further, $76$ have a fixed point, where the row says $1$.
+Since $76+45>120$, rows read this way would overlap.
+We therefore posit that the caption should read ``whose longest cycle has size $k$''.
+\lean{LeanInterp.CategoricalPhenomenology.caption_reading_n5}
+\lean{LeanInterp.CategoricalPhenomenology.exists_fixed_iff_sum_lt}
+\end{counterexample}
+
+\section{Functors and weighted composition}\label{sec:cp-functors}
+
+\leanfile{CategoricalPhenomenology/WeightedComposition.lean}
+
+Def.~2.1 of the paper is the usual definition of a category, and we use Mathlib's.
+
+\begin{proposition}[Functors keep morphisms; Eq.~2.4]\label{prop:cp-functor}
+If $A\to B$ is a morphism and $F$ is a functor, then $F(A)\to F(B)$ is a morphism.
+The converse fails: the functor from two discrete objects to one object creates a morphism between their images.
+\lean{LeanInterp.CategoricalPhenomenology.functor_preserves_hom}
+\lean{LeanInterp.CategoricalPhenomenology.functor_not_reflects_hom}
+\end{proposition}
+
+Fig.~2 of the paper composes an arrow $A\to C$ of weight $1$ with an arrow $C\to B$ of weight $2$.
+A \textbf{composition rule} is a monoid $(M,\cdot,1)$ of weights.
+Arrow weights in $M$ extend to a functor from the free category of paths to the one-object category of $M$.
+
+\begin{proposition}[Two composition rules; Fig.~2]\label{prop:cp-weights}
+Under addition the composite path $A\to C\to B$ weighs $1+2=3$.
+Under the maximum, with unit $0$, it weighs $\max(1,2)=2$.
+\lean{LeanInterp.CategoricalPhenomenology.weightFunctor}
+\lean{LeanInterp.CategoricalPhenomenology.weightFunctor_comp}
+\lean{LeanInterp.CategoricalPhenomenology.MaxWeight}
+\lean{LeanInterp.CategoricalPhenomenology.fig2_sum}
+\lean{LeanInterp.CategoricalPhenomenology.fig2_max}
+\end{proposition}
+
+\section{Similarity graphs}\label{sec:cp-similarity}
+
+\leanfile{CategoricalPhenomenology/Similarity.lean}
+
+The toy model embeds $n$ states into a real inner product space by a map $\varphi$.
+
+\begin{definition}[Cosine similarity and similarity graph; Eq.~3.1]\label{def:cp-sim}
+The \textbf{cosine similarity} of two vectors is $\cpSim(u,v)=\langle u,v\rangle/(\|u\|\,\|v\|)$.
+For a threshold $\tau$, the \textbf{similarity graph} $\cpG{\tau}$ joins two different states $i$ and $j$ when $\cpSim(\varphi(s_i),\varphi(s_j))\ge\tau$.
+The number $\beta_0$ of a graph is its number of connected components.
+\lean{LeanInterp.CategoricalPhenomenology.cosineSim}
+\lean{LeanInterp.CategoricalPhenomenology.simGraph}
+\lean{LeanInterp.CategoricalPhenomenology.betti0}
+\end{definition}
+
+A zero embedding makes Eq.~3.1 divide by zero, and we set its similarity to $0$.
+
+\begin{proposition}[Thresholds and components]\label{prop:cp-beta0}
+Cosine similarity lies in $[-1,1]$.
+If $\tau'\le\tau$, then $\cpG{\tau}$ is a subgraph of $\cpG{\tau'}$.
+The graph is complete for $\tau\le-1$ and empty for $\tau>1$.
+So $\beta_0$ never rises as $\tau$ falls, and it equals $1$ for $\tau\le-1$.
+Permuting the states gives an isomorphic graph with the same $\beta_0$.
+\lean{LeanInterp.CategoricalPhenomenology.cosineSim_mem_Icc}
+\lean{LeanInterp.CategoricalPhenomenology.simGraph_anti}
+\lean{LeanInterp.CategoricalPhenomenology.simGraph_eq_top}
+\lean{LeanInterp.CategoricalPhenomenology.simGraph_eq_bot}
+\lean{LeanInterp.CategoricalPhenomenology.betti0_simGraph_antitone}
+\lean{LeanInterp.CategoricalPhenomenology.betti0_simGraph_eq_one}
+\lean{LeanInterp.CategoricalPhenomenology.betti0_simGraph_relabel}
+\end{proposition}
+
+Each component of the smaller graph lies in one component of the larger graph, and every component of the larger graph arises this way.
+
+\section{The inclusion category of cliques}\label{sec:cp-cliques}
+
+\leanfiles{LeanInterp/CategoricalPhenomenology/CliqueCategory.lean, Examples.lean}
+
+A \textbf{clique} is a set of pairwise joined vertices.
+Every subset of a clique is a clique, so the nonempty cliques form a simplicial complex, the \textbf{clique complex}.
+
+\begin{definition}[Inclusion category; Section~3.2.3]\label{def:cp-inclusion}
+The \textbf{inclusion category} $\cpCl(G)$ of a graph $G$ has the nonempty cliques as objects and one morphism $s\to t$ when $s\subseteq t$.
+If $G\le H$, the \textbf{inclusion functor} $\cpInc\colon\cpCl(G)\to\cpCl(H)$ sends each clique to itself.
+\lean{LeanInterp.CategoricalPhenomenology.Clique}
+\lean{LeanInterp.CategoricalPhenomenology.isClique_of_subset}
+\lean{LeanInterp.CategoricalPhenomenology.inclusionFunctor}
+\end{definition}
+
+\begin{proposition}[A filtration; Eq.~3.2]\label{prop:cp-filtration}
+The inclusion functor is full, faithful and injective on objects.
+The inclusion along $G\le G$ is the identity, and the inclusions along $G\le H$ and $H\le K$ compose to the inclusion along $G\le K$.
+So the thresholds give a filtration of categories.
+\lean{LeanInterp.CategoricalPhenomenology.inclusionFunctor_obj_injective}
+\lean{LeanInterp.CategoricalPhenomenology.inclusionFunctor_id}
+\lean{LeanInterp.CategoricalPhenomenology.inclusionFunctor_comp}
+\end{proposition}
+
+All the witnesses below use three states embedded in the plane, shown in \cref{fig:cp-plane}.
+Their similarity graphs meet every hypothesis of Section~3.2.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[scale=1.1,every node/.style={font=\small}]
+  \draw[->,gray] (-0.3,0) -- (3.6,0);
+  \draw[->,gray] (0,-0.3) -- (0,4.4);
+  \draw[->,thick] (0,0) -- (3,0) node[below] {$x_0=(1,0)$};
+  \draw[->,thick] (0,0) -- (3*0.6,3*0.8) node[right] {$x_1=(3,4)$};
+  \draw[->,thick] (0,0) -- (0,3) node[left] {$x_2=(0,1)$};
+  \begin{scope}[xshift=6cm,yshift=1.5cm]
+    \node[circle,draw,inner sep=2pt] (a) at (0,0) {$x_0$};
+    \node[circle,draw,inner sep=2pt] (b) at (1.5,0) {$x_1$};
+    \node[circle,draw,inner sep=2pt] (c) at (3,0) {$x_2$};
+    \draw (a) -- node[above] {$3/5$} (b);
+    \draw (b) -- node[above] {$4/5$} (c);
+    \node at (1.5,-0.9) {$\cpG{1/2}$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Three states in the plane, with $x_1$ drawn at unit length. The cosine similarities are $3/5$, $4/5$ and $0$. At $\tau=1/2$ the similarity graph is a path. At $\tau=7/10$ the edge between $x_0$ and $x_1$ is missing.}
+\label{fig:cp-plane}
+\end{figure}
+
+\begin{counterexample}[No restriction functor; Eq.~3.2]\label{cex:cp-restriction}
+The paper also names a functor $\cpRes\colon\cpCl(\cpG{\tau_{\mathrm{low}}})\to\cpCl(\cpG{\tau_{\mathrm{high}}})$, ``obtained by restricting to the subcategory''.
+Suppose $G\le H$ and $H$ joins two vertices $a$ and $b$ that $G$ keeps apart.
+Then no functor $R\colon\cpCl(H)\to\cpCl(G)$ fixes every clique of $G$.
+Such an $R$ would send $\{a,b\}$ to a clique of $G$ that contains $R\{a\}=\{a\}$ and $R\{b\}=\{b\}$.
+In the plane example this happens between $\tau=7/10$ and $\tau=1/2$.
+\lean{LeanInterp.CategoricalPhenomenology.no_restriction_functor}
+\lean{LeanInterp.CategoricalPhenomenology.plane_no_restriction_functor}
+\end{counterexample}
+
+\begin{proposition}[Maximal cliques; Fig.~10]\label{prop:cp-maximal}
+The inclusion functor need not keep a clique maximal.
+In the plane example $\{x_0\}$ is maximal at $\tau=7/10$ and fails to be maximal at $\tau=1/2$.
+\lean{LeanInterp.CategoricalPhenomenology.isMax_singleton}
+\lean{LeanInterp.CategoricalPhenomenology.not_isMax_singleton}
+\lean{LeanInterp.CategoricalPhenomenology.plane_maximal_not_preserved}
+\end{proposition}
+
+\section{Colimits, components and the nerve}\label{sec:cp-colimits}
+
+\leanfiles{LeanInterp/CategoricalPhenomenology/CliqueCategory.lean, Components.lean, Nerve.lean}
+
+We now ask which categorical objects match the topological numbers of the toy model.
+This is hard because the paper names a colimit and a nerve without saying in which category they live.
+The paper calls the colimit ``the minimal unifying object through which all clique-inclusions factor''.
+It marks this colimit at the threshold where $\beta_0$ falls to $1$.
+In a partial order, the colimit of the identity diagram is a top element.
+
+\begin{theorem}[The colimit needs a complete graph]\label{thm:cp-colimit}
+Let $G$ be a graph on a nonempty finite set.
+The identity diagram of $\cpCl(G)$ has a colimit exactly when $G$ is complete.
+The category $\cpCl(G)$ is filtered exactly when $G$ is complete.
+\lean{LeanInterp.CategoricalPhenomenology.exists_top_iff_eq_top}
+\lean{LeanInterp.CategoricalPhenomenology.hasColimit_id_iff_exists_top}
+\lean{LeanInterp.CategoricalPhenomenology.hasColimit_id_iff_eq_top}
+\lean{LeanInterp.CategoricalPhenomenology.isFiltered_iff_eq_top}
+\end{theorem}
+
+A clique above every clique contains every vertex, so all pairs are joined.
+Filteredness asks for a clique above $\{a\}$ and $\{b\}$, which exists only when $a$ and $b$ are joined.
+
+\begin{counterexample}[$\beta_0=1$ is not the colimit; Section~3.2.4 and Fig.~9]\label{cex:cp-colimit}
+At $\tau=1/2$ the plane example is a path, so it is connected and $\beta_0=1$.
+It is not complete, so its inclusion category has no colimit and is not filtered.
+The paper's ``filtered category'' is a filtration in the sense of \cref{prop:cp-filtration}.
+\lean{LeanInterp.CategoricalPhenomenology.pathGraph_betti0}
+\lean{LeanInterp.CategoricalPhenomenology.pathGraph_no_colimit}
+\lean{LeanInterp.CategoricalPhenomenology.pathGraph_not_filtered}
+\end{counterexample}
+
+The number $\beta_0$ still has a categorical reading.
+
+\begin{theorem}[The inclusion category has $\beta_0$ components]\label{thm:cp-components}
+Two cliques are joined by a zigzag of inclusions exactly when their vertices lie in one component of the graph.
+So the connected components of $\cpCl(G)$ correspond to those of $G$.
+Relabeling the vertices gives an isomorphic inclusion category.
+\lean{LeanInterp.CategoricalPhenomenology.Clique.zigzag_iff_component_eq}
+\lean{LeanInterp.CategoricalPhenomenology.componentsEquiv}
+\lean{LeanInterp.CategoricalPhenomenology.card_components_eq_betti0}
+\lean{LeanInterp.CategoricalPhenomenology.Clique.relabel}
+\end{theorem}
+
+An inclusion keeps the component of a clique.
+Conversely, an edge $\{u,v\}$ gives the zigzag $\{u\}\subseteq\{u,v\}\supseteq\{v\}$, and a path of edges gives a longer zigzag.
+
+\begin{counterexample}[The nerve is not the clique complex; Appendix~A]\label{cex:cp-nerve}
+Appendix~A states that the nerve of the inclusion category is isomorphic to the clique complex.
+The nerve has one vertex for each nonempty clique, and the clique complex one for each vertex of the graph.
+A graph with an edge has more cliques than vertices.
+For a single edge, the clique complex has $2$ vertices and $3$ faces, and the nerve has $3$ vertices and $5$ simplices.
+\lean{LeanInterp.CategoricalPhenomenology.nerve_vertices_eq}
+\lean{LeanInterp.CategoricalPhenomenology.card_vertices_lt_card_cliques}
+\lean{LeanInterp.CategoricalPhenomenology.nerve_vertices_gt}
+\lean{LeanInterp.CategoricalPhenomenology.single_edge_faces_chains}
+\end{counterexample}
+
+The nerve is the barycentric subdivision of the clique complex.
+The two are homeomorphic, so the Betti numbers of the paper stand.
+We prove the agreement for $\beta_0$ in \cref{thm:cp-components}.
+We leave the Euler characteristic open.
+We therefore contend that the inclusion category carries the same components as the graph, and that its colimit measures completeness of the graph.
+
+\begin{openproblem}[Euler characteristic of the subdivision]\label{op:cp-euler}
+For every finite graph, the clique complex and the nerve of its inclusion category have the same Euler characteristic.
+That is, $\sum_s(-1)^{|s|-1}=\sum_c(-1)^{|c|-1}$, where $s$ runs over the nonempty cliques and $c$ over the nonempty chains of nested cliques.
+It holds for a single edge and for a filled triangle.
+\lean{LeanInterp.CategoricalPhenomenology.EulerCharacteristicSubdivision}
+\lean{LeanInterp.CategoricalPhenomenology.triangle_euler}
+\end{openproblem}
+
+\section{The motif table}\label{sec:cp-table2}
+
+\leanfile{CategoricalPhenomenology/Table2.lean}
+
+Table~2 of the paper reports, at the thresholds $0.98$, $0.84$ and $0.74$, the number of maximal cliques, their average size and a number of triangles.
+The paper also prints the full lists of maximal cliques.
+We enter the lists as printed.
+
+\begin{proposition}[The table against its lists]\label{prop:cp-table2}
+The lists hold $11$, $32$ and $32$ cliques of total size $25$, $96$ and $127$.
+The averages round to the printed $2.27$, $3.00$ and $3.97$.
+Each list is an antichain.
+Every clique at a higher threshold lies in a clique at the next lower threshold, as the filtration requires.
+\lean{LeanInterp.CategoricalPhenomenology.table2_counts}
+\lean{LeanInterp.CategoricalPhenomenology.table2_averages}
+\lean{LeanInterp.CategoricalPhenomenology.table2_antichains}
+\lean{LeanInterp.CategoricalPhenomenology.table2_nested}
+\end{proposition}
+
+\begin{counterexample}[The triangle column]\label{cex:cp-triangles}
+The column ``\# Triangles'' prints $1$, $16$ and $9$, the numbers of listed maximal cliques of size $3$.
+A clique of size $k$ holds $\binom k3$ triangles.
+At $0.98$ the listed cliques $\{17,6,32\}$ and $\{17,6,1,31\}$ give at least $5$ triangles.
+At $0.84$ the listed clique $\{1,32,6,17,31,20\}$ alone gives $20$.
+The graph with exactly the printed edges at $0.98$ meets the hypotheses.
+We therefore posit that the column counts maximal cliques of size $3$ and should carry that name.
+\lean{LeanInterp.CategoricalPhenomenology.table2_triangle_column}
+\lean{LeanInterp.CategoricalPhenomenology.choose_card_le_card_triangles}
+\lean{LeanInterp.CategoricalPhenomenology.triangles098_ge_five}
+\lean{LeanInterp.CategoricalPhenomenology.triangles084_ge_twenty}
+\lean{LeanInterp.CategoricalPhenomenology.graph098_triangles}
+\end{counterexample}
+
+\section{String diagrams and process unity}\label{sec:cp-strings}
+
+\leanfile{CategoricalPhenomenology/StringDiagram.lean}
+
+Fig.~11 of the paper rewrites a sequential composite $g\circ f\colon X\to Z$ as a parallel diagram $m\circ(f\otimes g^{T}\otimes 1)\circ p\colon X\otimes 1\to 1\otimes Z$.
+Here $p$ bends a wire up (a \textbf{cap}), $m$ bends a wire down (a \textbf{cup}), and $g^T$ is the transpose of $g$.
+We read the diagram in finite matrices over a commutative semiring, where $\otimes$ is the Kronecker product.
+
+\begin{theorem}[The parallel form; Fig.~11]\label{thm:cp-snake}
+For matrices $f\colon X\to Y$ and $g\colon Y\to Z$, the composite $(\varepsilon_Y\otimes 1_Z)\circ(f\otimes g^T\otimes 1_Z)\circ(1_X\otimes\eta_Z)$ equals $g\circ f$ entry by entry.
+\lean{LeanInterp.CategoricalPhenomenology.capMatrix}
+\lean{LeanInterp.CategoricalPhenomenology.cupMatrix}
+\lean{LeanInterp.CategoricalPhenomenology.parallelForm}
+\lean{LeanInterp.CategoricalPhenomenology.parallelForm_eq}
+\end{theorem}
+
+The cup forces the two copies of $Y$ to agree, and the cap forces the two copies of $Z$ to agree.
+The caption of Fig.~11 names a strict monoidal category.
+The transpose, the cap and the cup need a compact closed category, such as finite matrices.
+The paper then calls intentional consciousness unified when its string diagram cannot be rewritten into an equivalent disconnected one.
+The paper does not define a disconnected diagram.
+We therefore leave process unity out of the formalization.
+The proposals of Section~4 on reflection, selves and time are likewise heuristic, and we do not formalize them.
+
+\section{Hypotheses and findings}\label{sec:cp-findings}
+
+We added six hypotheses.
+The state set is finite.
+Matrices follow the column convention of the printed matrices.
+The objects of the inclusion category are the nonempty cliques.
+The number $\beta_0$ counts the components of the graph, which \cref{thm:cp-components} matches with the inclusion category.
+A zero embedding has similarity $0$.
+We read Fig.~11 in finite matrices.
+
+\Cref{tab:cp-findings} lists what we found.
+Every count in Tables~1 and~2 holds.
+Two labels misname what is counted.
+The categorical claims of Section~3.2 fail as stated.
+The derived categories are partial orders, and they carry little structure beyond the clique complex.
+We therefore posit that the toy model's categorical layer adds no invariant beyond the clique complex and its components, and that a richer reading needs morphisms other than inclusions.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{@{}p{0.27\textwidth}p{0.45\textwidth}p{0.2\textwidth}@{}}
+\toprule
+Claim & Finding & Reference \\
+\midrule
+Section~2.2, each row has one $1$ & Columns; the printed $\mathbf 0$ and $\mathbf 1$ break the row rule & \cref{cex:cp-rows} \\
+Section~2.2, $Q=\cpnot\otimes\mathbf 1$ & The block sum $\cpnot\oplus 1$ & \cref{cex:cp-tensor} \\
+Table~1 caption & Rows count the longest cycle & \cref{cex:cp-caption} \\
+Table~2, \# Triangles & Counts maximal cliques of size $3$ & \cref{cex:cp-triangles} \\
+Appendix~A, nerve isomorphic to clique complex & It is the barycentric subdivision & \cref{cex:cp-nerve} \\
+Section~3.2.3, a filtered category & Filtered only for a complete graph; a filtration & \cref{thm:cp-colimit} \\
+Eq.~3.2, the functor $\cpRes$ & No functor fixes the higher cliques & \cref{cex:cp-restriction} \\
+Section~3.2.4, $\beta_0=1$ marks the colimit & The colimit needs a complete graph & \cref{cex:cp-colimit} \\
+\bottomrule
+\end{tabular}
+\caption{Findings on Prentner's paper.}
+\label{tab:cp-findings}
+\end{table}

@@ -188,6 +188,22 @@ These rows concern the mathematics of Section 4 and Appendix D of Ranjan, Grover
 | Same, Appendix D.2, Property 2 | The conclusion `‖P*(v_Yk − v_Yl)‖ ≈ ‖u_⊥‖` is reversed: `P*` kills `u_⊥` and keeps `u_∥`. The paper's own limit `‖u_∥‖ → 0` sends occupational distances to `0` as `λ → ∞`. | `property2_conclusion_fails`, `sqNorm_mulVec_eq_sqNorm_parallel`, `tendsto_spread_occupational` | [STATUS](../LeanInterp/FunctorDebiasing/STATUS.md#errors-and-gaps-in-the-paper) |
 | Same, Appendix D.2, Property 5 | The heading bounds the projection error by the largest excluded eigenvalue; that is false (`C = diag(0, 2, 8)`, `v = e₂`: error `1`, bound `1/4`). The proof's bound with the smallest excluded eigenvalue holds when `C` is positive semidefinite and that eigenvalue is positive. | `property5_heading_fails`, `projectionError_le` | [STATUS](../LeanInterp/FunctorDebiasing/STATUS.md#errors-and-gaps-in-the-paper) |
 
+## Categorical phenomenology
+
+Each witness meets the paper's own definitions. The toy-model witnesses are similarity graphs of
+three vectors in the plane, so they meet every hypothesis of Section 3.2.
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Prentner, Section 2.2 | Condition (i) says each row of a deterministic kernel has exactly one `1`. The printed matrices of `0` and `1` have a row with two `1`s and a row with none; the figures use columns. A misprint. | `zeroKernel_not_rowDeterministic` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
+| Prentner, Section 2.2 | The three-state example `Q = not ⊗ 1` is the block sum `not ⊕ 1`. A Kronecker product of the `2 × 2` matrix of `not` is `2 × 2` or `4 × 4`, never `3 × 3`. | `kronecker_not_card`, `swap01_eq_blockSum` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
+| Prentner, Table 1 | The caption says "with at least one cycle of size `k`". The rows count permutations by their longest cycle. On five states `45` permutations have a `2`-cycle (row: `25`) and `76` a fixed point (row: `1`). The numbers themselves are right. | `caption_reading_n5`, `table1_rows_n5` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
+| Prentner, Table 2 | "# Triangles" counts maximal cliques of size `3`. The printed cliques at `0.98` give at least `5` triangles (printed `1`), and the `6`-clique at `0.84` alone gives `20` (printed `16`). | `triangles098_ge_five`, `triangles084_ge_twenty` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
+| Prentner, Appendix A | The nerve of the inclusion category is not isomorphic to the clique complex: it has one vertex per clique, so more vertices as soon as there is an edge. It is the barycentric subdivision, so the Betti numbers still agree (proved for `β₀`). | `nerve_vertices_gt`, `card_components_eq_betti0` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
+| Prentner, Section 3.2.3 | The cliques at a threshold form a filtered category, in the sense of the cited nLab page, only when the graph is complete. The construction is a filtration. | `isFiltered_iff_eq_top`, `pathGraph_not_filtered` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
+| Prentner, Eq. 3.2 | The restriction functor `F_res : C_low → C_high` is not defined, and no functor fixing the cliques of `C_high` exists once the lower threshold adds an edge between two vertices. | `no_restriction_functor`, `plane_no_restriction_functor` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
+| Prentner, Section 3.2.4 and Fig. 9 | `β₀ = 1` does not mark the colimit of the inclusion category. That colimit exists exactly when the graph is complete; at `τ = 1/2` the plane example is connected and has none. Footnote 9 calls such coincidences heuristic; Section 3.2.4 states the marker as fact. | `hasColimit_id_iff_eq_top`, `pathGraph_no_colimit` | [Errors](../LeanInterp/CategoricalPhenomenology/STATUS.md#errors-and-gaps-in-the-paper) |
+
 ## Positive results
 
 | Paper | Result | Lean name | Prior work |
