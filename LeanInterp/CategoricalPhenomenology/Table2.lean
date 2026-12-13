@@ -78,17 +78,19 @@ theorem table2_triangle_column :
       countSizeThree cliques074 = 9 := by
   decide
 
-/-- No listed clique is contained in another listed clique of the same threshold. -/
-def IsAntichain (L : List (List ℕ)) : Prop :=
+/-- No listed clique is contained in another listed clique of the same threshold. The name
+avoids Mathlib's `IsAntichain`, which is stated for sets. -/
+def IsListAntichain (L : List (List ℕ)) : Prop :=
   ∀ c ∈ L, ∀ d ∈ L, c ⊆ d → c = d
 
-instance (L : List (List ℕ)) : Decidable (IsAntichain L) := by
-  unfold IsAntichain
+/-- Whether a list of cliques is an antichain can be decided by checking every pair. -/
+instance (L : List (List ℕ)) : Decidable (IsListAntichain L) := by
+  unfold IsListAntichain
   infer_instance
 
 /-- Each list is an antichain under inclusion, as lists of maximal cliques must be. -/
 theorem table2_antichains :
-    IsAntichain cliques098 ∧ IsAntichain cliques084 ∧ IsAntichain cliques074 := by
+    IsListAntichain cliques098 ∧ IsListAntichain cliques084 ∧ IsListAntichain cliques074 := by
   decide
 
 /-- **The lists are consistent with the filtration.** Every maximal clique at `0.98` lies in a
@@ -139,6 +141,7 @@ def edges098 : List (Fin 50 × Fin 50) :=
 /-- The graph at `0.98` whose edges are exactly those inside the printed maximal cliques. -/
 def graph098 : SimpleGraph (Fin 50) := SimpleGraph.fromRel fun a b => (a, b) ∈ edges098
 
+/-- Adjacency in `graph098` is decidable: look the pair up in the finite edge list. -/
 instance : DecidableRel graph098.Adj := fun a b => by
   rw [graph098, SimpleGraph.fromRel_adj]
   infer_instance
@@ -161,6 +164,7 @@ def graph084Six : SimpleGraph (Fin 50) :=
   SimpleGraph.fromRel fun a b => a ∈ ({1, 32, 6, 17, 31, 20} : Finset (Fin 50)) ∧
     b ∈ ({1, 32, 6, 17, 31, 20} : Finset (Fin 50))
 
+/-- Adjacency in `graph084Six` is decidable: check that both ends lie in the six vertices. -/
 instance : DecidableRel graph084Six.Adj := fun a b => by
   rw [graph084Six, SimpleGraph.fromRel_adj]
   infer_instance

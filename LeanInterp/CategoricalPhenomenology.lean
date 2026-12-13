@@ -9,6 +9,7 @@ import LeanInterp.CategoricalPhenomenology.Nerve
 import LeanInterp.CategoricalPhenomenology.Examples
 import LeanInterp.CategoricalPhenomenology.Table2
 import LeanInterp.CategoricalPhenomenology.StringDiagram
+import LeanInterp.CategoricalPhenomenology.TotalCategory
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

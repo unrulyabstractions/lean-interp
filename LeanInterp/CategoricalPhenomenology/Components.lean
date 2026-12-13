@@ -19,6 +19,7 @@ joined. An inclusion keeps that component. Conversely, an edge `{u, v}` gives th
 * `componentsEquiv`: connected components of the inclusion category correspond to those of the
   graph.
 * `card_components_eq_betti0`: the inclusion category has `β₀` components.
+* `isConnected_iff_connected`: the inclusion category is connected exactly when `β₀ = 1`.
 * `Clique.relabel`: relabeling the vertices gives an isomorphic inclusion category.
 -/
 
@@ -107,6 +108,27 @@ noncomputable def componentsEquiv : ConnectedComponents (Clique G) ≃ G.Connect
 the inclusion category or on the graph gives the same number. -/
 theorem card_components_eq_betti0 : Nat.card (ConnectedComponents (Clique G)) = betti0 G :=
   Nat.card_congr componentsEquiv
+
+/-- **The inclusion category is connected exactly when the graph is** (Sections 3.2.3 and
+3.2.4). So `β₀ = 1` says that every two cliques are joined by a zigzag of inclusions. Read as a
+diagram of simplices in a cocomplete category such as topological spaces, the cliques then glue
+to one connected object, the clique complex. That last step is standard and not formalized. -/
+theorem isConnected_iff_connected : IsConnected (Clique G) ↔ G.Connected := by
+  constructor
+  · intro hC
+    obtain ⟨s⟩ := hC.is_nonempty
+    have : Nonempty V := ⟨s.property.1.choose⟩
+    refine { preconnected := fun u v => SimpleGraph.ConnectedComponent.exact ?_ }
+    rw [(Clique.singleton G u).component_eq_of_mem (Finset.mem_singleton_self u),
+      (Clique.singleton G v).component_eq_of_mem (Finset.mem_singleton_self v)]
+    exact Clique.zigzag_iff_component_eq.mp (isPreconnected_zigzag _ _)
+  · intro hG
+    have : Nonempty V := hG.nonempty
+    have : Nonempty (Clique G) := ⟨Clique.singleton G (Classical.arbitrary V)⟩
+    refine zigzag_isConnected fun s t => Clique.zigzag_iff_component_eq.mpr ?_
+    rw [← s.component_eq_of_mem s.property.1.choose_spec,
+      ← t.component_eq_of_mem t.property.1.choose_spec]
+    exact SimpleGraph.ConnectedComponent.sound (hG.preconnected _ _)
 
 /-- **Relabeling the vertices gives an isomorphic inclusion category** (Section 3.2.3, robustness
 check (i)). A bijection `σ : V ≃ W` carries the cliques of the relabeled graph `G.comap σ` onto the

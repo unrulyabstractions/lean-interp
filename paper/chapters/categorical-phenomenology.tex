@@ -173,12 +173,16 @@ The converse fails: the functor from two discrete objects to one object creates 
 \lean{LeanInterp.CategoricalPhenomenology.functor_not_reflects_hom}
 \end{proposition}
 
-Fig.~2 of the paper composes an arrow $A\to C$ of weight $1$ with an arrow $C\to B$ of weight $2$.
+Fig.~2 of the paper composes an arrow $A\to B$ of weight $1$ with an arrow $B\to C$ of weight $2$.
+We follow the drawn figure.
+Its caption reads ``from $A$ to $B$ via $C$'' and so swaps $B$ and $C$.
+The figure also labels the loop at $B$ as $\mathrm{Id}_0$, although $B$ is state $2$.
+The weights of the composite are the same under either reading.
 A \textbf{composition rule} is a monoid $(M,\cdot,1)$ of weights.
 Arrow weights in $M$ extend to a functor from the free category of paths to the one-object category of $M$.
 
 \begin{proposition}[Two composition rules; Fig.~2]\label{prop:cp-weights}
-Under addition the composite path $A\to C\to B$ weighs $1+2=3$.
+Under addition the composite path $A\to B\to C$ weighs $1+2=3$.
 Under the maximum, with unit $0$, it weighs $\max(1,2)=2$.
 \lean{LeanInterp.CategoricalPhenomenology.weightFunctor}
 \lean{LeanInterp.CategoricalPhenomenology.weightFunctor_comp}
@@ -289,7 +293,7 @@ In the plane example $\{x_0\}$ is maximal at $\tau=7/10$ and fails to be maximal
 
 \section{Colimits, components and the nerve}\label{sec:cp-colimits}
 
-\leanfiles{LeanInterp/CategoricalPhenomenology/CliqueCategory.lean, Components.lean, Nerve.lean}
+\leanfiles{LeanInterp/CategoricalPhenomenology/CliqueCategory.lean, Components.lean, TotalCategory.lean, Nerve.lean}
 
 We now ask which categorical objects match the topological numbers of the toy model.
 This is hard because the paper names a colimit and a nerve without saying in which category they live.
@@ -310,14 +314,36 @@ The category $\cpCl(G)$ is filtered exactly when $G$ is complete.
 A clique above every clique contains every vertex, so all pairs are joined.
 Filteredness asks for a clique above $\{a\}$ and $\{b\}$, which exists only when $a$ and $b$ are joined.
 
-\begin{counterexample}[$\beta_0=1$ is not the colimit; Section~3.2.4 and Fig.~9]\label{cex:cp-colimit}
+\begin{counterexample}[$\beta_0=1$ is not a colimit in the category; Section~3.2.4 and Fig.~9]\label{cex:cp-colimit}
 At $\tau=1/2$ the plane example is a path, so it is connected and $\beta_0=1$.
 It is not complete, so its inclusion category has no colimit and is not filtered.
-The paper's ``filtered category'' is a filtration in the sense of \cref{prop:cp-filtration}.
 \lean{LeanInterp.CategoricalPhenomenology.pathGraph_betti0}
 \lean{LeanInterp.CategoricalPhenomenology.pathGraph_no_colimit}
 \lean{LeanInterp.CategoricalPhenomenology.pathGraph_not_filtered}
 \end{counterexample}
+
+The paper's sentence ``parameterized by the similarity threshold, this yields a filtered category'' has a second reading.
+The \textbf{total category} of an embedding $\varphi$ has as objects the pairs $(\tau,s)$ of a threshold $\tau\in[-1,1]$ and a nonempty clique $s$ of $G_\varphi(\tau)$.
+We set $(\tau,s)\le(\tau',t)$ when $\tau'\le\tau$ and $s\subseteq t$.
+
+\begin{proposition}[The total category; Sections~3.2.3 and~3.2.4]\label{prop:cp-total}
+Let the state set be finite and nonempty.
+The pair of $\tau=-1$ and the set of all states is a terminal object of the total category.
+So the total category is filtered, and its colimit exists and has threshold $-1$, for every embedding.
+\lean{LeanInterp.CategoricalPhenomenology.ThresholdClique}
+\lean{LeanInterp.CategoricalPhenomenology.ThresholdClique.isTerminalWhole}
+\lean{LeanInterp.CategoricalPhenomenology.ThresholdClique.isFiltered}
+\lean{LeanInterp.CategoricalPhenomenology.ThresholdClique.colimit_threshold}
+\end{proposition}
+
+At $\tau=-1$ every pair of states is joined, so all states form a clique above every object.
+
+\begin{example}[Both readings in the plane]\label{ex:cp-total-plane}
+In the plane example the total category is filtered, and the category at $\tau=1/2$ is not.
+The colimit of the total category sits at $\tau=-1$, and $\beta_0$ is already $1$ at $\tau=1/2$.
+\lean{LeanInterp.CategoricalPhenomenology.plane_total_filtered}
+\lean{LeanInterp.CategoricalPhenomenology.plane_total_colimit}
+\end{example}
 
 The number $\beta_0$ still has a categorical reading.
 
@@ -330,6 +356,13 @@ Relabeling the vertices gives an isomorphic inclusion category.
 \lean{LeanInterp.CategoricalPhenomenology.card_components_eq_betti0}
 \lean{LeanInterp.CategoricalPhenomenology.Clique.relabel}
 \end{theorem}
+
+\begin{corollary}[Connected exactly when $\beta_0=1$]\label{cor:cp-connected}
+The inclusion category $\cpCl(G)$ is connected exactly when $G$ is connected.
+At $\tau=1/2$ the plane example has a connected inclusion category with no colimit.
+\lean{LeanInterp.CategoricalPhenomenology.isConnected_iff_connected}
+\lean{LeanInterp.CategoricalPhenomenology.pathGraph_inclusion_connected}
+\end{corollary}
 
 An inclusion keeps the component of a clique.
 Conversely, an edge $\{u,v\}$ gives the zigzag $\{u\}\subseteq\{u,v\}\supseteq\{v\}$, and a path of edges gives a longer zigzag.
@@ -349,7 +382,12 @@ The nerve is the barycentric subdivision of the clique complex.
 The two are homeomorphic, so the Betti numbers of the paper stand.
 We prove the agreement for $\beta_0$ in \cref{thm:cp-components}.
 We leave the Euler characteristic open.
-We therefore contend that the inclusion category carries the same components as the graph, and that its colimit measures completeness of the graph.
+We now take the colimit of the cliques in a cocomplete category such as topological spaces.
+This colimit is the clique complex.
+It is connected exactly when $\cpCl(G)$ is connected, a standard step we leave informal.
+By \cref{cor:cp-connected}, $\cpCl(G)$ is connected exactly when $\beta_0=1$.
+Under this reading the paper's marker is right.
+We therefore contend that the inclusion category carries the same components as the graph, that its own colimit measures completeness of the graph, and that $\beta_0=1$ marks the moment the clique complex becomes connected.
 
 \begin{openproblem}[Euler characteristic of the subdivision]\label{op:cp-euler}
 For every finite graph, the clique complex and the nerve of its inclusion category have the same Euler characteristic.
@@ -429,7 +467,10 @@ We read Fig.~11 in finite matrices.
 \Cref{tab:cp-findings} lists what we found.
 Every count in Tables~1 and~2 holds.
 Two labels misname what is counted.
-The categorical claims of Section~3.2 fail as stated.
+Two categorical claims of Section~3.2 fail as stated.
+Two more depend on the reading.
+The phrase ``filtered category'' is true for the total category and false at each threshold.
+The marker of the colimit is right for a colimit outside the category and wrong inside it.
 The derived categories are partial orders, and they carry little structure beyond the clique complex.
 We therefore posit that the toy model's categorical layer adds no invariant beyond the clique complex and its components, and that a richer reading needs morphisms other than inclusions.
 
@@ -445,9 +486,9 @@ Section~2.2, $Q=\cpnot\otimes\mathbf 1$ & The block sum $\cpnot\oplus 1$ & \cref
 Table~1 caption & Rows count the longest cycle & \cref{cex:cp-caption} \\
 Table~2, \# Triangles & Counts maximal cliques of size $3$ & \cref{cex:cp-triangles} \\
 Appendix~A, nerve isomorphic to clique complex & It is the barycentric subdivision & \cref{cex:cp-nerve} \\
-Section~3.2.3, a filtered category & Filtered only for a complete graph; a filtration & \cref{thm:cp-colimit} \\
+Section~3.2.3, a filtered category & Depends on the reading: filtered only for a complete graph at one threshold; always filtered as a total category & \cref{thm:cp-colimit}\newline \cref{prop:cp-total} \\
 Eq.~3.2, the functor $\cpRes$ & No functor fixes the higher cliques & \cref{cex:cp-restriction} \\
-Section~3.2.4, $\beta_0=1$ marks the colimit & The colimit needs a complete graph & \cref{cex:cp-colimit} \\
+Section~3.2.4, $\beta_0=1$ marks the colimit & Depends on the reading: inside the category the colimit needs a complete graph; outside it, $\beta_0=1$ marks a connected colimit & \cref{cex:cp-colimit}\newline \cref{cor:cp-connected} \\
 \bottomrule
 \end{tabular}
 \caption{Findings on Prentner's paper.}

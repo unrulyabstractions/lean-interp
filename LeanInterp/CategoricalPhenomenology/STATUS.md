@@ -15,7 +15,8 @@ the namespace `LeanInterp.CategoricalPhenomenology`.
 
 Status words: **defined**, **proved** (a complete Lean proof), **finding** (a Lean proof that a
 printed statement is wrong or needs a correction, on an instance meeting the paper's hypotheses),
-**open** (a named `Prop`, not proved), **not formalized** (heuristic or data-specific).
+**open** (a named `Prop`, not proved), **not formalized** (heuristic or data-specific). Findings 6
+and 8 depend on how a sentence is read; each reading has its own Lean proof.
 
 ## How to read this formalization
 
@@ -30,6 +31,8 @@ printed statement is wrong or needs a correction, on an instance meeting the pap
 * `Components.lean`: the inclusion category has `β₀` components; relabeling invariance.
 * `Nerve.lean`: Appendix A, the nerve of the inclusion category against the clique complex.
 * `Examples.lean`: three vectors in the plane that witness the findings of Section 3.2.
+* `TotalCategory.lean`: the total category of all thresholds, and the readings of "filtered
+  category" and "the colimit".
 * `Table2.lean`: Table 2 against its printed lists of maximal cliques.
 * `StringDiagram.lean`: Fig. 11, the parallel form of a sequential composite.
 
@@ -52,24 +55,24 @@ printed statement is wrong or needs a correction, on an instance meeting the pap
 | Table 1 caption: "with at least one cycle of size `k`" | `caption_reading_n5`, `exists_fixed_iff_sum_lt` | `CycleTable.lean` | finding 3 |
 | Def. 2.1: category | Mathlib's `CategoryTheory.Category` | | used as is |
 | Eq. 2.3 and 2.4: a functor carries `A → B` to `F A → F B` | `functor_preserves_hom`, `functor_not_reflects_hom` | `WeightedComposition.lean` | proved; the converse fails |
-| Fig. 2: composite weight is the sum (`3`) or the maximum (`2`) | `MaxWeight`, `MaxWeight.of`, `MaxWeight.of_mul_of`, `weightFunctor`, `weightFunctor_comp`, `Fig2`, `Fig2Arrow`, `fig2Weight`, `fig2Path`, `fig2_sum`, `fig2_max` | `WeightedComposition.lean` | proved: a composition rule is a monoid of weights, and weights extend to a functor from the free path category |
+| Fig. 2: composite weight is the sum (`3`) or the maximum (`2`) | `MaxWeight`, `MaxWeight.of`, `MaxWeight.of_mul_of`, `weightFunctor`, `weightFunctor_comp`, `Fig2`, `Fig2Arrow`, `fig2Weight`, `fig2Path`, `fig2_sum`, `fig2_max` | `WeightedComposition.lean` | proved: a composition rule is a monoid of weights, and weights extend to a functor from the free path category; arrows as drawn, `A → B → C` (gap 5) |
 | Fig. 3: colimit | Mathlib's `HasColimit`; used in `hasColimit_id_iff_exists_top` | `CliqueCategory.lean` | used as is |
 | Eq. 3.1: cosine similarity, values in `[-1, 1]` | `cosineSim`, `cosineSim_comm`, `cosineSim_mem_Icc`, `cosineSim_self` | `Similarity.lean` | proved |
 | Section 3.2.2 (1): the similarity graph `G_sim(τ)` | `simGraph`, `simGraph_adj`, `simGraph_anti`, `simGraph_eq_top`, `simGraph_eq_bot` | `Similarity.lean` | proved: lowering `τ` adds edges; complete at `τ ≤ -1`, empty at `τ > 1` |
 | Section 3.2.2 (2): the temporal adjacency graph | | | not formalized: data of the toy run, no claim about it |
 | Section 3.2.3: cliques, the clique complex, the inclusion category | `Clique`, `Clique.verts`, `Clique.le_iff`, `Clique.adj_of_mem`, `Clique.singleton`, `Clique.pair`, `Clique.map`, `isClique_of_subset` | `CliqueCategory.lean` | defined; faces of cliques are cliques |
-| Section 3.2.3: "Parameterized by the similarity threshold, this yields a filtered category" | `inclusionFunctor_id`, `inclusionFunctor_comp` (a filtration); `isFiltered_iff_eq_top`, `pathGraph_not_filtered` | `CliqueCategory.lean`, `Examples.lean` | finding 6 |
+| Section 3.2.3: "Parameterized by the similarity threshold, this yields a filtered category" | `inclusionFunctor_id`, `inclusionFunctor_comp` (a filtration); `isFiltered_iff_eq_top`, `pathGraph_not_filtered` (one category per threshold); `ThresholdClique`, `ThresholdClique.whole`, `ThresholdClique.isTerminalWhole`, `ThresholdClique.isFiltered`, `plane_total_filtered` (the total category) | `CliqueCategory.lean`, `Examples.lean`, `TotalCategory.lean` | finding 6, depends on the reading |
 | Section 3.2.3: `β₀` counts connected components; "as the threshold decreases, `β₀` declines" | `betti0`, `betti0_anti`, `betti0_simGraph_antitone`, `betti0_simGraph_eq_one` | `Similarity.lean` | proved: `β₀` never rises as `τ` falls, and is `1` at `τ ≤ -1` |
-| Section 3.2.3: `β₀` read on the inclusion category | `Clique.component`, `Clique.component_eq_of_mem`, `Clique.component_eq_of_le`, `Clique.component_eq_of_zigzag`, `Clique.zigzag_singleton_of_adj`, `Clique.zigzag_singleton_of_reachable`, `Clique.zigzag_singleton_of_mem`, `Clique.zigzag_iff_component_eq`, `componentsEquiv`, `card_components_eq_betti0` | `Components.lean` | proved: the inclusion category has exactly `β₀` connected components |
+| Section 3.2.3: `β₀` read on the inclusion category | `Clique.component`, `Clique.component_eq_of_mem`, `Clique.component_eq_of_le`, `Clique.component_eq_of_zigzag`, `Clique.zigzag_singleton_of_adj`, `Clique.zigzag_singleton_of_reachable`, `Clique.zigzag_singleton_of_mem`, `Clique.zigzag_iff_component_eq`, `componentsEquiv`, `card_components_eq_betti0`, `isConnected_iff_connected` | `Components.lean` | proved: the inclusion category has exactly `β₀` connected components, and is connected exactly when `β₀ = 1` |
 | Section 3.2.3, robustness check (i): invariance under relabeling | `simGraph_comp_equiv`, `betti0_simGraph_relabel`, `Clique.relabel` | `Similarity.lean`, `Components.lean` | proved: `β₀` is invariant, and the inclusion category is isomorphic |
 | Section 3.2.3: the rise and fall of `β₁`, Fig. 9, robustness checks (ii) and (iii), `β₂` and `β₃` | | | not formalized: properties of the synthetic run; homology beyond `β₀` is not formalized |
 | Eq. 3.2: `F_inc : C_high ↪ C_low` | `inclusionFunctor`, `inclusionFunctor_obj_verts`, `inclusionFunctor_obj_injective`, the `Full` and `Faithful` instances | `CliqueCategory.lean` | proved |
 | Eq. 3.2: `F_res : C_low → C_high`, "restricting to the subcategory" | `no_restriction_functor`, `plane_no_restriction_functor` | `CliqueCategory.lean`, `Examples.lean` | finding 7 |
 | Fig. 10: maximal cliques under the inclusion functor | `isMax_singleton`, `not_isMax_singleton`, `plane_maximal_not_preserved` | `CliqueCategory.lean`, `Examples.lean` | proved: `F_inc` need not keep a clique maximal |
-| Section 3.2.4 and Fig. 9: the colimit, marked by `β₀` reaching `1` | `exists_top_iff_eq_top`, `hasColimit_id_iff_exists_top`, `hasColimit_id_iff_eq_top`, `pathGraph_connected`, `pathGraph_betti0`, `pathGraph_ne_top`, `pathGraph_no_colimit` | `CliqueCategory.lean`, `Examples.lean` | finding 8 |
+| Section 3.2.4 and Fig. 9: the colimit, marked by `β₀` reaching `1` | `exists_top_iff_eq_top`, `hasColimit_id_iff_exists_top`, `hasColimit_id_iff_eq_top`, `pathGraph_connected`, `pathGraph_betti0`, `pathGraph_ne_top`, `pathGraph_no_colimit` (inside the category at one threshold); `ThresholdClique.hasColimit_id`, `ThresholdClique.threshold_eq_neg_one_of_forall_le`, `ThresholdClique.colimit_threshold`, `plane_total_colimit` (the total category); `isConnected_iff_connected`, `pathGraph_inclusion_connected` (outside the category) | `CliqueCategory.lean`, `Examples.lean`, `TotalCategory.lean`, `Components.lean` | finding 8, depends on the reading |
 | Section 3.2 witnesses: three vectors in the plane | `planeStates`, `norm_planeStates_one`, `norm_planeStates_zero_two`, `cosineSim_planeStates_01`, `cosineSim_planeStates_12`, `cosineSim_planeStates_02`, `planeGraph`, `planeGraph_half_adj01`, `planeGraph_adj12`, `planeGraph_not_adj02`, `planeGraph_seventenths_not_adj01`, `planeGraph_le`, `planeGraph_seventenths_isolated` | `Examples.lean` | proved |
 | Table 2: counts and average sizes of maximal cliques | `cliques098`, `cliques084`, `cliques074`, `totalSize`, `table2_counts`, `table2_averages` | `Table2.lean` | proved: `11`, `32`, `32` and `2.27`, `3.00`, `3.97` match the printed lists |
-| Table 2: the printed lists are consistent with a filtration | `IsAntichain`, `table2_antichains`, `table2_nested` | `Table2.lean` | proved |
+| Table 2: the printed lists are consistent with a filtration | `IsListAntichain`, `table2_antichains`, `table2_nested` | `Table2.lean` | proved |
 | Table 2: column "# Triangles" | `countSizeThree`, `table2_triangle_column`, `choose_card_le_card_triangles`, `triangles098_ge_five`, `triangles084_ge_twenty`, `edges098`, `graph098`, `graph098_hypotheses`, `graph098_triangles`, `graph084Six`, `graph084Six_triangles` | `Table2.lean` | finding 4 |
 | Appendix A (2): the clique complex replaces each `k`-clique by a `(k-1)`-simplex | `cliqueFaces` | `Nerve.lean` | defined |
 | Appendix A (3): the filtration `K₀ ⊂ K₁ ⊂ …` | `simGraph_anti`, `inclusionFunctor_comp` | `Similarity.lean`, `CliqueCategory.lean` | proved |
@@ -114,26 +117,46 @@ Each finding was checked against the paper's own definitions and standing assump
    `single_edge_faces_chains`). The nerve is the barycentric subdivision of the clique complex. The
    two are homeomorphic, so the Betti numbers agree and the computed results stand. We prove this
    for `β₀` (`card_components_eq_betti0`); the Euler characteristic is open below.
-6. **"Filtered category" is the wrong term.** In the sense of the nLab page the paper cites,
-   the inclusion category at a threshold is filtered exactly when the graph is complete
-   (`isFiltered_iff_eq_top`); at `τ = 1/2` in our example it is not (`pathGraph_not_filtered`). The
-   construction is a filtration: a functor from thresholds to categories, with `F_inc` as its maps
-   (`inclusionFunctor_id`, `inclusionFunctor_comp`).
+6. **"Filtered category" depends on the reading** (Section 3.2.3). The sentence is "parameterized
+   by the similarity threshold, this yields a filtered category", with `τ ∈ [-1, 1]`.
+   * Read as one category per threshold, in the sense of the nLab page the paper cites, the
+     inclusion category is filtered exactly when the graph is complete (`isFiltered_iff_eq_top`).
+     At `τ = 1/2` in our example it is not (`pathGraph_not_filtered`).
+   * Read as the total category, with pairs `(τ, clique)` as objects, it is filtered for every
+     embedding (`ThresholdClique.isFiltered`). The clique of all states at `τ = -1` lies above
+     every object, so the property holds whatever the data and says nothing about them.
+   * The family of categories is a filtration: a functor from thresholds to categories, with
+     `F_inc` as its maps (`inclusionFunctor_id`, `inclusionFunctor_comp`).
+
+   So the sentence is true under the total reading and false under the per-threshold one. The
+   paper does not say which it means.
 7. **`F_res` of Eq. 3.2 is not defined, and no restriction functor exists.** The paper describes
    `F_res : C_low → C_high` as "the functor obtained by restricting to the subcategory". Restricting
    `C_low` to the subcategory `C_high` gives `F_inc` again. A functor in the other direction that
    fixes the cliques of `C_high` does not exist once the lower threshold joins two vertices that the
    higher one keeps apart (`no_restriction_functor`; for the thresholds `7/10` and `1/2` on three
    vectors in the plane, `plane_no_restriction_functor`).
-8. **`β₀ = 1` does not mark the colimit** (Section 3.2.4, Fig. 9). The paper calls the colimit "the
-   minimal unifying object through which all clique-inclusions factor" and locates it where `β₀`
-   falls to `1`. In the inclusion category this colimit exists exactly when one clique contains all
-   vertices, that is, when the graph is complete (`hasColimit_id_iff_eq_top`). On three vectors in
-   the plane at `τ = 1/2` the graph is connected, `β₀ = 1`, and there is no colimit
-   (`pathGraph_betti0`, `pathGraph_no_colimit`). Read in a cocomplete category such as simplicial
-   sets instead, the colimit of the cliques exists at every threshold (a standard fact, not
-   formalized), so it marks nothing either. Footnote 9 calls the coincidence of Betti crossings with regime shifts a
-   heuristic, but Section 3.2.4 and the caption of Fig. 9 state the marker as fact.
+8. **Whether `β₀ = 1` marks the colimit depends on where the colimit is taken** (Section 3.2.4,
+   Fig. 9). The paper calls the colimit "the minimal unifying object through which all
+   clique-inclusions factor" and locates it where `β₀` falls to `1`, "the moment when all
+   inclusions factor through a single connected object".
+   * Inside the inclusion category at one threshold, the colimit exists exactly when one clique
+     contains all vertices, that is, when the graph is complete (`hasColimit_id_iff_eq_top`). On
+     three vectors in the plane at `τ = 1/2` the graph is connected, `β₀ = 1`, and there is no
+     colimit (`pathGraph_betti0`, `pathGraph_no_colimit`). The marker fails.
+   * Inside the total category, "the colimit of the filtered category" of Fig. 9, the colimit
+     always exists and always sits at `τ = -1` (`ThresholdClique.colimit_threshold`;
+     `plane_total_colimit`). It does not depend on where `β₀` reaches `1`. The marker fails.
+   * Outside the category, in a cocomplete category such as topological spaces, the cliques glue
+     to the clique complex at every threshold. It is connected exactly when the inclusion
+     category is connected, which is exactly `β₀ = 1` (`isConnected_iff_connected`,
+     `pathGraph_inclusion_connected`). The marker is right, read as the moment the colimit becomes
+     connected. The step from a connected diagram of simplices to a connected space is standard
+     and not formalized.
+
+   So the marker is right under the ambient reading and wrong under both literal ones. Footnote 9
+   calls the coincidence of Betti crossings with regime shifts a heuristic, while Section 3.2.4 and
+   the caption of Fig. 9 state the marker as fact.
 
 Gaps that are not errors:
 
@@ -147,6 +170,11 @@ Gaps that are not errors:
    have. In finite matrices, which are compact closed, the equation holds (`parallelForm_eq`).
 4. **Process unity is not a mathematical definition.** "Cannot be written in an equivalent but
    disconnected way" needs a notion of disconnected diagram, which the paper does not give.
+5. **Fig. 2 and its caption disagree.** The caption says "from `A` to `B` via `C`". The figure
+   draws `A → B` (`0 → 2`, weight `1`), `B → C` (`2 → 1`, weight `2`) and the composite `A → C`
+   (`0 → 1`, weights `3` and `2`), so the path runs from `A` to `C` via `B`. The figure also labels
+   the loops at both `A` and `B` `Id₀`, though `B` is state `2`. We follow the figure
+   (`fig2Path`). The weights `3` and `2` are the same under either reading.
 
 ## Hypotheses added
 
@@ -155,6 +183,8 @@ Gaps that are not errors:
 * The objects of the inclusion category are the **nonempty** cliques. The paper does not say
   whether the empty clique counts. With it the category gains an initial object; findings 6 to 8
   are unchanged, since the empty clique lies below everything and above nothing.
+* The total category of finding 6 takes thresholds in `[-1, 1]`, the range of Section 3.2.2, and
+  orders `(τ, s) ≤ (τ', t)` when `τ' ≤ τ` and `s ⊆ t`.
 * `β₀` is the number of connected components of the graph. For a clique complex this is its
   zeroth Betti number; we also prove it is the number of components of the inclusion category.
 * Cosine similarity of a zero vector is `0` (gap 1).

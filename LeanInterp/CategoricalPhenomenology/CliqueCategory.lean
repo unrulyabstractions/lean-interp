@@ -20,9 +20,12 @@ We test three further claims against these definitions.
   vertices that the higher one keeps apart (`no_restriction_functor`).
 * The colimit of the whole inclusion category, the "minimal unifying object through which all
   clique-inclusions factor", exists exactly when the graph is complete
-  (`hasColimit_id_iff_eq_top`). Connectedness (`β₀ = 1`) is not enough.
-* The category is **filtered** in the sense of the nLab page the paper cites only when the graph
-  is complete (`isFiltered_iff_eq_top`).
+  (`hasColimit_id_iff_eq_top`). Inside the category, connectedness (`β₀ = 1`) is not enough.
+* The category at one threshold is **filtered** in the sense of the nLab page the paper cites
+  only when the graph is complete (`isFiltered_iff_eq_top`).
+
+Both statements are about one category per threshold. `TotalCategory.lean` treats the other
+readings: the total category of all thresholds, and a colimit taken outside the category.
 
 ## Main declarations
 
@@ -54,6 +57,8 @@ namespace Clique
 
 variable {G H : SimpleGraph V}
 
+/-- Cliques are ordered by inclusion of their vertex sets. This order is the inclusion category:
+a morphism `s ⟶ t` exists, and is unique, exactly when `s ⊆ t`. -/
 instance : PartialOrder (Clique G) :=
   inferInstanceAs (PartialOrder {s : Finset V // s.Nonempty ∧ G.IsClique (s : Set V)})
 
@@ -177,16 +182,18 @@ theorem hasColimit_id_iff_exists_top :
 
 /-- **The colimit of the inclusion category exists exactly when the graph is complete**
 (Section 3.2.4). The paper calls this colimit the "minimal unifying object through which all
-clique-inclusions factor". It exists only when one clique contains all vertices. The paper marks
-it instead by `β₀` reaching `1`. -/
+clique-inclusions factor". Taken inside the inclusion category, it exists only when one clique
+contains all vertices. The paper marks it by `β₀` reaching `1`, which says that the category is
+connected (`isConnected_iff_connected`). -/
 theorem hasColimit_id_iff_eq_top [Finite V] [Nonempty V] :
     HasColimit (𝟭 (Clique G)) ↔ G = ⊤ :=
   hasColimit_id_iff_exists_top.trans exists_top_iff_eq_top
 
-/-- **The inclusion category is filtered exactly when the graph is complete.** The paper says
-the threshold-parameterized cliques form "a filtered category" and cites the nLab page of that
-name. There, filtered means that every two objects map to a common object. The singletons `{a}`
-and `{b}` have a common clique above them only when `a` and `b` are joined. -/
+/-- **The inclusion category at one threshold is filtered exactly when the graph is complete.**
+The paper says the threshold-parameterized cliques form "a filtered category" and cites the nLab
+page of that name. There, filtered means that every two objects map to a common object. The
+singletons `{a}` and `{b}` have a common clique above them only when `a` and `b` are joined. The
+total category of all thresholds is filtered for every embedding (`ThresholdClique.isFiltered`). -/
 theorem isFiltered_iff_eq_top [Finite V] [Nonempty V] :
     IsFiltered (Clique G) ↔ G = ⊤ := by
   constructor

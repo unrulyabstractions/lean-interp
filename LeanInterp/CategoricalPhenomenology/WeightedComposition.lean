@@ -8,10 +8,12 @@ says that a functor carries every morphism `A → B` to a morphism `F A → F B`
 (`functor_preserves_hom`). The converse fails: a functor can create morphisms that its source
 lacks (`functor_not_reflects_hom`).
 
-Fig. 2 composes two weighted arrows `A → C` (weight `1`) and `C → B` (weight `2`) in two ways.
-The composite has weight `1 + 2 = 3` when weights add, and `max 1 2 = 2` when the larger weight
-wins. Identities have weight `0` in both rules. We make this precise. A **composition rule** is
-a monoid `M` of weights. Arrow weights in `M` extend to a functor from the free category of
+Fig. 2 composes two weighted arrows `A → B` (weight `1`) and `B → C` (weight `2`) in two ways.
+The composite `A → C` has weight `1 + 2 = 3` when weights add, and `max 1 2 = 2` when the larger
+weight wins. We follow the drawn figure. Its caption reads "from `A` to `B` via `C`", which swaps
+`B` and `C`, and the figure labels the loop at `B` `Id₀` where its state is `2`. Identities have
+weight `0` in both rules. We make this precise. A **composition rule** is a monoid `M` of
+weights. Arrow weights in `M` extend to a functor from the free category of
 paths to the one-object category of `M` (`weightFunctor`). Sum and maximum are two such monoids.
 
 ## Main declarations
@@ -80,45 +82,47 @@ theorem weightFunctor_comp (w : ∀ {a b : V}, (a ⟶ b) → M) {a b c : Paths V
 
 /-- The three objects `A`, `B`, `C` of Fig. 2. -/
 inductive Fig2
-  /-- The start `A`. -/
+  /-- The start `A`, state `0` in the figure's labels. -/
   | A
-  /-- The end `B`. -/
+  /-- The middle `B`, state `2`. -/
   | B
-  /-- The middle `C`. -/
+  /-- The end `C`, state `1`. -/
   | C
 
-/-- The arrows of Fig. 2: one arrow from `A` to `C` and one from `C` to `B`. -/
+/-- The two drawn arrows of Fig. 2: `A → B`, labeled `0 → 2`, and `B → C`, labeled `2 → 1`. -/
 inductive Fig2Arrow : Fig2 → Fig2 → Type
-  /-- The arrow `A → C`, of weight `1`. -/
-  | ac : Fig2Arrow .A .C
-  /-- The arrow `C → B`, of weight `2`. -/
-  | cb : Fig2Arrow .C .B
+  /-- The arrow `A → B`, of weight `1`. -/
+  | ab : Fig2Arrow .A .B
+  /-- The arrow `B → C`, of weight `2`. -/
+  | bc : Fig2Arrow .B .C
 
+/-- Fig. 2 as a quiver: its arrows are the two drawn arrows `A → B` and `B → C`. The identity
+loops and the composite `A → C` come from the free category of paths. -/
 instance : Quiver Fig2 where
   Hom a b := Fig2Arrow a b
 
-/-- The printed weights of Fig. 2: `1` on `A → C` and `2` on `C → B`. -/
+/-- The printed weights of Fig. 2: `1` on `A → B` and `2` on `B → C`. -/
 def fig2Weight : ∀ {a b : Fig2}, (a ⟶ b) → ℕ
-  | _, _, Fig2Arrow.ac => 1
-  | _, _, Fig2Arrow.cb => 2
+  | _, _, Fig2Arrow.ab => 1
+  | _, _, Fig2Arrow.bc => 2
 
-/-- The path from `A` to `B` through `C`. -/
-def fig2Path : Quiver.Path Fig2.A Fig2.B :=
-  (Quiver.Path.nil.cons Fig2Arrow.ac).cons Fig2Arrow.cb
+/-- The path from `A` to `C` through `B`, the composite drawn as the two lower arrows. -/
+def fig2Path : Quiver.Path Fig2.A Fig2.C :=
+  (Quiver.Path.nil.cons Fig2Arrow.ab).cons Fig2Arrow.bc
 
 /-- **Fig. 2, additive rule (cyan).** With weights in `Multiplicative ℕ`, products are sums, and
-the composite `A → C → B` weighs `1 + 2 = 3`. -/
+the composite `A → B → C` weighs `1 + 2 = 3`. -/
 theorem fig2_sum :
     (weightFunctor (M := Multiplicative ℕ) fun e => Multiplicative.ofAdd (fig2Weight e)).map
-      (X := (Paths.of Fig2).obj .A) (Y := (Paths.of Fig2).obj .B) fig2Path =
+      (X := (Paths.of Fig2).obj .A) (Y := (Paths.of Fig2).obj .C) fig2Path =
       Multiplicative.ofAdd 3 := by
   rfl
 
-/-- **Fig. 2, maximum rule (orange).** With weights in `MaxWeight`, the composite `A → C → B`
+/-- **Fig. 2, maximum rule (orange).** With weights in `MaxWeight`, the composite `A → B → C`
 weighs `max 1 2 = 2`. -/
 theorem fig2_max :
     (weightFunctor (M := MaxWeight) fun e => MaxWeight.of (fig2Weight e)).map
-      (X := (Paths.of Fig2).obj .A) (Y := (Paths.of Fig2).obj .B) fig2Path = MaxWeight.of 2 := by
+      (X := (Paths.of Fig2).obj .A) (Y := (Paths.of Fig2).obj .C) fig2Path = MaxWeight.of 2 := by
   rfl
 
 end LeanInterp.CategoricalPhenomenology

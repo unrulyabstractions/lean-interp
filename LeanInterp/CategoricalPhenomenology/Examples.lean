@@ -10,7 +10,8 @@ similarity graph of these vectors, so it meets every hypothesis of Section 3.2.
 
 * At `τ = 1/2` the graph is the path with edges `{x₀, x₁}` and `{x₁, x₂}`. It is connected, so
   `β₀ = 1`. Its inclusion category has no colimit and is not filtered, since the graph is not
-  complete. So `β₀ = 1` does not mark the colimit that Section 3.2.4 describes.
+  complete. So `β₀ = 1` does not mark a colimit taken inside the inclusion category. It does
+  mark that the cliques glue to one connected object, the reading of `TotalCategory.lean`.
 * From `τ = 7/10` down to `τ = 1/2` the edge `{x₀, x₁}` appears. So no restriction functor `F_res`
   fixes the cliques of the higher threshold, and the maximal clique `{x₀}` at `7/10` is not
   maximal at `1/2`.
@@ -105,13 +106,14 @@ theorem pathGraph_ne_top : planeGraph (1 / 2) ≠ ⊤ := fun h =>
   planeGraph_not_adj02 (by norm_num : (0 : ℝ) < 1 / 2) (h ▸ (by decide : (⊤ : SimpleGraph
     (Fin 3)).Adj 0 2))
 
-/-- **Finding: `β₀ = 1` does not mark the colimit** (Section 3.2.4 and Fig. 9). At `τ = 1/2`
-the graph is connected, yet the inclusion category has no colimit: no clique contains both
-`{x₀, x₁}` and `{x₁, x₂}`. -/
+/-- **Finding: `β₀ = 1` does not mark a colimit inside the category** (Section 3.2.4 and
+Fig. 9). At `τ = 1/2` the graph is connected, yet the inclusion category has no colimit: no clique
+contains both `{x₀, x₁}` and `{x₁, x₂}`. -/
 theorem pathGraph_no_colimit : ¬ HasColimit (𝟭 (Clique (planeGraph (1 / 2)))) :=
   fun h => pathGraph_ne_top (hasColimit_id_iff_eq_top.mp h)
 
-/-- At `τ = 1/2` the inclusion category is not filtered in the nLab sense. -/
+/-- At `τ = 1/2` the inclusion category is not filtered in the nLab sense. The total category of
+all thresholds is (`plane_total_filtered`). -/
 theorem pathGraph_not_filtered : ¬ IsFiltered (Clique (planeGraph (1 / 2))) :=
   fun h => pathGraph_ne_top (isFiltered_iff_eq_top.mp h)
 
