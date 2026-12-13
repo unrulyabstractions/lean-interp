@@ -41,6 +41,11 @@ inequality turns this into a bound on any test of whole transcripts.
 * `adaptiveAudit_nondegenerate`: the hypotheses on the auditor and the reply laws hold for an
   auditor whose prompt depends on the last reply, the transcript laws differ, and the bound rules
   out detection at level `1/10` in one turn.
+
+The method is known; we formalize it here and apply it to audits. A per-step divergence bound
+that survives adaptively chosen queries is adaptive composition, as in differential privacy
+(Dwork, Rothblum and Vadhan 2010). The chain rule for KL divergence (Cover and Thomas 2006) gives
+the sum over turns, and Pinsker's inequality (Pinsker 1964) turns divergence into advantage.
 -/
 
 namespace LeanInterp.Bridges.KLChainDifferentialTreatment

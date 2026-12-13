@@ -33,6 +33,16 @@ KL divergence: it is `-∞` (Lean's `⊥`) when `q` puts mass where `P` has none
   No message policy makes it cheat with probability above the **ceiling** `min(1, μ₀(E)/θ)`. The
   corrupted worker cheats more often than that ceiling only if `β > 4 (min(1, μ₀(E)/θ) - c)`.
 
+## Known results and our part
+
+The first two items are known; we formalize them here. Each is one rewrite by the identification
+plus an existing lemma. The variational characterization is the Gibbs variational principle, a
+classical fact of statistical mechanics (Donsker and Varadhan 1975). The KL budget is the RLHF
+budget of `RLvsSFT.rl_klDiv_le` followed by Pinsker's inequality (Pinsker 1964). The last two items
+carry small arguments of our own: the coarse-graining bound with its `β / 4` slope, and the
+comparison with the Bayesian ceiling of Kamenica and Gentzkow (2011). The corruptor itself is a
+modeling choice of this library.
+
 ## Main declarations
 
 * `corruptor_isUniqueMaximizer`, `corruptor_cheatProb_isUniqueMaximizer`,

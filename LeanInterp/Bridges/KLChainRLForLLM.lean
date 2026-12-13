@@ -34,6 +34,11 @@ are laws built from **next-token kernels** `π_t(· | x)`.
   reference at some prefix. `gibbsKernel_nondegenerate` gives an instance with two tokens.
 
 The reference kernels must be positive, as in `RLForLLM.Gibbs` and `Bridges/LLMPolicyRLHF.lean`.
+
+These results are known; we formalize them here. The split of the penalty over tokens is the
+chain rule for KL divergence (Cover and Thomas 2006). The soft values, the soft Bellman equation
+and the optimality of the Gibbs kernels are the soft Bellman recursion of maximum-entropy RL
+(Ziebart 2010; Haarnoja et al. 2017).
 -/
 
 namespace LeanInterp.Bridges.KLChainRLForLLM

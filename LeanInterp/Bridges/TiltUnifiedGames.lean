@@ -8,36 +8,45 @@ import LeanInterp.Bridges.KLChainRLForLLM
 # One tilt across the library: games, mean fields and tokens
 
 `Bridges/TiltUnified.lean` shows that the corruptor of the swarm collusion draft is the Gibbs policy
-`RLForLLM.gibbsPolicy P r β`, the optimum of KL-regularized RLHF. Here we identify four more
-objects with it.
+`RLForLLM.gibbsPolicy P r β`, the optimum of KL-regularized RLHF. Here we write four more
+objects as Gibbs policies. Most of these identities are known, and some hold by definition. We
+formalize them here and credit the sources below.
 
 * **Logit response.** In the threshold game (`SwarmCollusion/CoordinationGameQRE.lean`) a worker
   of precision `η` cheats with probability `σ(η E[g])`, where `E[g]` is its expected gain from
   cheating. This is the Gibbs policy of the uniform law on `{honest, cheat}`, with the payoff as
   reward, at KL weight `η⁻¹` (`logitResponse_eq_gibbsPolicy`). The identity holds for every real
-  `η`, including `η = 0`, where both sides give `1/2`.
+  `η`, including `η = 0`, where both sides give `1/2`. The logit response is the logit quantal
+  response of McKelvey and Palfrey (1995).
 * **Self-consistent tilts.** A law `q` is a **self-consistent tilt** when it is the Gibbs policy of
   a reward that depends on `q` itself. The mean-field equation `p = σ(h + J p)` says exactly that
   the two-point law of `p` is a self-consistent tilt of the solitary worker's law `σ(h)`, with
   reward `J p` on cheating, at KL weight `1` (`mem_meanFieldFixedPoints_iff_selfConsistent`). The
   symmetric logit equilibria of the threshold game are self-consistent tilts of the uniform law
   (`logitEquilibrium_iff_selfConsistent`).
+* **Self-consistency alone is empty.** With the reward rule unrestricted, every law of full support
+  is a self-consistent tilt of every base of full support (`exists_isSelfConsistentTilt_of_pos`).
+  So the content of the two identifications above lies in the specific reward rules, the peer
+  reward `J p` and the expected gain.
 * **The Gibbs law of the potential game.** The Gibbs weight `exp(η Φ)` of
   `SwarmCollusion/CoordinationGameSelection.lean`, normalized, is the tilt of the uniform law on
   profiles by the potential at strength `η` (`potentialGibbsLaw_eq_tilt`). Its conditional law at
-  one worker is the logit response (`potentialGibbsLaw_conditional`).
+  one worker is the logit response (`potentialGibbsLaw_conditional`). This is the stationary law of
+  the logit revision dynamics of Blume (1993). The identification with homogenization's pool policy
+  holds by definition (`potentialGibbsLaw_eq_poolPolicy`).
 * **Natural policy gradient.** On the two-action bandit whose reward is the expected gain, `t`
   steps of natural policy gradient of size `η` from uniform play the logit response of precision
   `t η` (`npg_eq_logitResponse`).
 * **Tokens.** The Gibbs kernel of `Bridges/KLChainRLForLLM.lean`, the next-token law of the RLHF
   optimum, is the Gibbs policy of the reference kernel with the next soft value as reward
   (`gibbsKernel_eq_gibbsPolicy`). The soft Bellman equation says its partition function is
-  `exp(V_t / β)`.
+  `exp(V_t / β)`. This is the soft Bellman recursion of Ziebart (2010) and Haarnoja et al. (2017).
 
 ## Main declarations
 
 * `logitChoice_eq_gibbsPolicy`, `logitResponse_eq_gibbsPolicy`.
-* `IsSelfConsistentTilt`, `isSelfConsistentTilt_binaryLaw_iff`, `peerReward`,
+* `IsSelfConsistentTilt`, `exists_isSelfConsistentTilt_of_pos`,
+  `isSelfConsistentTilt_binaryLaw_iff`, `peerReward`,
   `mem_meanFieldFixedPoints_iff_selfConsistent`, `gainReward`,
   `logitEquilibrium_iff_selfConsistent`.
 * `potentialGibbsLaw`, `potentialGibbsLaw_eq_poolPolicy`, `potentialGibbsLaw_eq_tilt`,
@@ -79,9 +88,28 @@ variable {Y : Type*} [Fintype Y]
 
 /-- A law `q` is a **self-consistent tilt** of the base `P` at KL weight `β` when it is the Gibbs
 policy of a reward `R q` that depends on `q` itself. In a population, `q` is the state and `R q`
-is the reward that state creates for each member. -/
+is the reward that state creates for each member. The reward rule `R` is part of the data: with
+`R` unrestricted, every law of full support qualifies (`exists_isSelfConsistentTilt_of_pos`). -/
 def IsSelfConsistentTilt (P : Y → ℝ) (R : (Y → ℝ) → Y → ℝ) (β : ℝ) (q : Y → ℝ) : Prop :=
   q = gibbsPolicy P (R q) β
+
+/-- **With the reward rule unrestricted, every law of full support is a self-consistent tilt.**
+Let `P` be a vector of positive entries, `q` a law of full support and `β ≠ 0`. The constant reward
+rule `R _ = β log (q / P)` makes `q` the Gibbs policy of `P` at KL weight `β`. So the predicate
+`IsSelfConsistentTilt` says nothing about `q` until the reward rule is fixed. The content of
+`mem_meanFieldFixedPoints_iff_selfConsistent` and `logitEquilibrium_iff_selfConsistent` lies in
+their specific rules `peerReward` and `gainReward`. The same reward appears in
+`RLvsSFT.rl_reachable_iff`. -/
+theorem exists_isSelfConsistentTilt_of_pos {P q : Y → ℝ} (hP : ∀ y, 0 < P y)
+    (hq : IsProbabilityVector q) (hqpos : ∀ y, 0 < q y) {β : ℝ} (hβ : β ≠ 0) :
+    ∃ R : (Y → ℝ) → Y → ℝ, IsSelfConsistentTilt P R β q := by
+  refine ⟨fun _ y => β * log (q y / P y), ?_⟩
+  have key : ∀ y, P y * exp (β * log (q y / P y) / β) = q y := fun y => by
+    rw [mul_div_cancel_left₀ _ hβ, exp_log (div_pos (hqpos y) (hP y))]
+    field_simp [(hP y).ne']
+  unfold IsSelfConsistentTilt
+  funext y
+  simp only [gibbsPolicy, partitionFunction, key, hq.2, div_one]
 
 end SelfConsistent
 
@@ -151,7 +179,8 @@ noncomputable def potentialGibbsLaw (η : ℝ) (g : ℕ → ℝ) (S : Finset (Fi
   gibbsWeight η g S / ∑ T : Finset (Fin n), gibbsWeight η g T
 
 /-- The Gibbs law of the potential game is the pool policy of homogenization's Eq. A.6, with the
-potential as score and the precision as the coefficient `τ` that multiplies it. -/
+potential as score and the precision as the coefficient `τ` that multiplies it. This holds by
+definition (`rfl`): both are `exp(η Φ)` divided by its sum. -/
 theorem potentialGibbsLaw_eq_poolPolicy (η : ℝ) (g : ℕ → ℝ) :
     potentialGibbsLaw (n := n) η g = poolPolicy (fun S => gainPotential g S.card) η :=
   rfl
@@ -200,8 +229,10 @@ theorem softmaxPolicy_zero {Y : Type*} [Fintype Y] [Nonempty Y] :
 
 /-- **Natural policy gradient plays the logit response.** Run `t` steps of natural policy gradient
 of size `η` on the two-action bandit whose reward is the expected gain from cheating, starting from
-zero logits. The policy cheats with the logit response of precision `t η`. So precision is training
-time times step size. -/
+zero logits. The policy cheats with the logit response of precision `t η`. So in exact natural
+policy gradient on this tabular softmax bandit, precision is the number of steps times the step
+size. The proof is `RLvsSFT.softmax_npgIterate`, the bandit case of the softmax update of Agarwal,
+Kakade, Lee and Mahajan (2021). -/
 theorem npg_eq_logitResponse (η : ℝ) (g : ℕ → ℝ) (M : ℕ) (p : ℝ) (t : ℕ) :
     softmaxPolicy (npgIterate η (boolReward (expectedGain g M p)) (fun _ => 0) t) true =
       logitResponse (t * η) g M p := by
@@ -231,6 +262,21 @@ theorem gibbsKernel_eq_gibbsPolicy {ref : (t : ℕ) → (Fin t → α) → α �
 end Tokens
 
 /-! ### Sanity checks -/
+
+/-- **Sanity check for the vacuity of self-consistency.** The base is the uniform law on two
+points and the target law cheats with probability `1/4`, so the target differs from the base. Both
+have full support, so some reward rule makes the target a self-consistent tilt at KL weight `1`. -/
+theorem selfConsistent_vacuous_sanity :
+    (∃ R : (Bool → ℝ) → Bool → ℝ,
+        IsSelfConsistentTilt (uniformVector Bool) R 1 (binaryLaw (1 / 4))) ∧
+      binaryLaw (1 / 4) ≠ uniformVector Bool := by
+  refine ⟨exists_isSelfConsistentTilt_of_pos (fun y => uniformVector_pos y)
+    (binaryLaw_isProbabilityVector (by norm_num) (by norm_num))
+    (binaryLaw_pos (by norm_num) (by norm_num)) one_ne_zero, fun h => ?_⟩
+  rw [uniformVector_bool] at h
+  have htrue := congrFun h true
+  simp only [binaryLaw, ite_true] at htrue
+  norm_num at htrue
 
 /-- **Sanity check for the mean-field identification.** With field `-3` and coupling `6`, the
 cheat probability `1/2` is self-consistent, and the solitary worker's law `σ(-3)` differs from

@@ -208,12 +208,12 @@ average of scores, so it meets the language model, the Gibbs policy and the samp
 ### RL versus SFT
 
 `RLvsSFT` compares KL-regularized RL with SFT on a finite set of outputs. Its tilt is the
-Homogenization tilt, which is the RLHF Gibbs policy at KL weight `1/t`.
+Homogenization tilt, which is the RLHF Gibbs policy at KL weight `1/t` by definition.
 
 | Bridge | Headline | File |
 |---|---|---|
-| One tilt | The RLHF Gibbs policy, the xeno-reproduction tilt, the simplex map of behavior dynamics and the natural policy gradient iterates are the same law at matching KL weights (natural policy gradient only from a base of full support). Lean's Gibbs policy at KL weight `0` is the base, not the unregularized limit. No softmax policy is a tilt of a base with a zero. The real-valued RLHF objective is maximized off the base support. | `RLvsSFTTilt.lean` |
-| Transport | Natural policy gradient iterates are RLHF optima at KL weight `1/(t η)`, and each step is KL-proximal to the previous policy. NPG and xenoreproduction drift at most linearly in KL. Xenoreproduction keeps the starting coverage. NPG on the stray reward can lower the homogenization deviance. | `RLvsSFTTiltTransport.lean` |
+| One tilt | The RLHF Gibbs policy, the xeno-reproduction tilt, the simplex map of behavior dynamics and the natural policy gradient iterates are the same law at matching KL weights (natural policy gradient only from a base of full support). The first two identifications hold by definition. The NPG identity is the bandit case of Agarwal, Kakade, Lee and Mahajan (2021). Lean's Gibbs policy at KL weight `0` is the base, not the unregularized limit. No softmax policy is a tilt of a base with a zero. The real-valued RLHF objective is maximized off the base support. | `RLvsSFTTilt.lean` |
+| Transport | For exact natural policy gradient on a tabular softmax bandit, the iterates are RLHF optima at KL weight `1/(t η)`, and each step is KL-proximal to the previous policy (known, Agarwal, Kakade, Lee and Mahajan 2021). NPG and xenoreproduction drift at most linearly in KL. Xenoreproduction keeps the starting coverage. NPG on the stray reward can lower the homogenization deviance (ours). | `RLvsSFTTiltTransport.lean` |
 | Model collapse | A collapse generation is exact SFT on its own sample. In expectation, collapse obeys RL's bound of pass@k by the starting coverage, and so does sampled xenoreproduction. For at least two draws per generation, collapse loses coverage that RL keeps. | `RLvsSFTModelCollapse.lean` |
 
 ### Bayesian lenses
@@ -256,9 +256,9 @@ generations of recursive training, and responses written token by token.
 
 | Bridge | Headline | File |
 |---|---|---|
-| Covert differential treatment | An adaptive audit, with a model that may remember, gains nothing beyond its per-turn evidence. A per-turn KL budget `κ` means `T` turns detect at level `α` only if `2 (1 - 2α)² ≤ T κ`. With `ε`-covert reply laws the bounds of the independent case hold whatever the auditor's strategy. | `KLChainDifferentialTreatment.lean` |
+| Covert differential treatment | An adaptive audit, with a model that may remember, gains nothing beyond its per-turn evidence. A per-turn KL budget `κ` means `T` turns detect at level `α` only if `2 (1 - 2α)² ≤ T κ`. With `ε`-covert reply laws the bounds of the independent case hold whatever the auditor's strategy. The method is adaptive composition (Dwork, Rothblum and Vadhan 2010) with Pinsker's inequality. | `KLChainDifferentialTreatment.lean` |
 | Model collapse | The datasets of recursive training diverge from fresh data by `m` times the summed expected divergence of each generation from the original. That divergence is the expected loss of entropy, so the total grows at rate `m H(p₀)` per generation up to a bounded error. | `KLChainModelCollapse.lean` |
-| RL for language models | The RLHF penalty splits over tokens. The Gibbs optimum over whole responses is written token by token by kernels given by soft values, which satisfy the soft Bellman equation, and no next-token policy beats it. | `KLChainRLForLLM.lean` |
+| RL for language models | The RLHF penalty splits over tokens. The Gibbs optimum over whole responses is written token by token by kernels given by soft values, which satisfy the soft Bellman equation, and no next-token policy beats it. These facts are known (Ziebart 2010; Haarnoja et al. 2017). | `KLChainRLForLLM.lean` |
 
 ### Which circuit is it?
 
@@ -282,15 +282,16 @@ message to a worker is a Sender, and the worker who updates by Bayes's rule is a
 ### One tilt across the library
 
 The tilt `P(y) exp(t r(y)) / Z` recurs in many folders. It is the RLHF Gibbs policy at KL weight
-`1/t`. [`docs/UNIFYING_TILT.md`](UNIFYING_TILT.md) lists every instance with its reward and
-temperature.
+`1/t` by definition. [`docs/UNIFYING_TILT.md`](UNIFYING_TILT.md) lists every instance with its
+reward and temperature. Most inherited results are known, and the corruptor is a modeling choice of
+this library.
 
 | Bridge | Headline | File |
 |---|---|---|
-| The corruptor | A corruptor of strength `β` makes the worker play the RLHF optimum for `1[cheat]` at KL weight `1/β`. On `{honest, cheat}` this is the two-point Gibbs policy, because a tilt commutes with coarse-graining. An admonisher is the RLHF optimum for honesty. At a negative KL weight the Gibbs policy need not be the optimum, and infinite strength is not the KL weight `0`. | `TiltUnified.lean` |
-| Games, mean fields and tokens | The logit response of the threshold game is the Gibbs policy of the uniform law with the payoff as reward. The mean-field state and the symmetric logit equilibrium are self-consistent tilts. The Gibbs law of the potential game is the tilt of uniform play by the potential, and its conditional is the logit response. NPG on the gain bandit plays the logit response of precision `t η`. The next-token law of the RLHF optimum is the Gibbs policy of the reference kernel with the soft value as reward. | `TiltUnifiedGames.lean` |
+| The corruptor | We model a corruptor of strength `β` as a tilt, so by definition it makes the worker play the RLHF optimum for `1[cheat]` at KL weight `1/β`. On `{honest, cheat}` this is the two-point Gibbs policy, because a tilt commutes with coarse-graining. An admonisher is the RLHF optimum for honesty. At a negative KL weight the Gibbs policy need not be the optimum, and infinite strength is not the KL weight `0`. | `TiltUnified.lean` |
+| Games, mean fields and tokens | The logit response of the threshold game is the Gibbs policy of the uniform law with the payoff as reward (McKelvey and Palfrey 1995). The mean-field state and the symmetric logit equilibrium are self-consistent tilts. With the reward rule unrestricted every law of full support is one, so the content is the specific reward rule. The Gibbs law of the potential game is the tilt of uniform play by the potential, and its conditional is the logit response. NPG on the gain bandit plays the logit response of precision `t η`. The next-token law of the RLHF optimum is the Gibbs policy of the reference kernel with the soft value as reward. | `TiltUnifiedGames.lean` |
 | What the corruptor inherits | The corrupted law is the unique optimum of `β Pr[cheat] - KL`. It moves the worker by at most `β` in KL and every behavior by at most `√(β/2)`. Coarse-graining sharpens this to `β/4`. Beating a Bayesian worker's ceiling needs `β > 4 (ceiling - base rate)`. | `TiltUnifiedCorruptor.lean` |
-| What equilibria inherit | The logit response is the unique entropy-regularized best response, and an equilibrium is one to itself. A mean-field state is a KL-regularized best response to its own swarm and lies within `\|J\|/4` of the solitary rate. The potential game's Gibbs law maximizes free energy. Each next-token law solves a one-step RLHF problem. | `TiltUnifiedEquilibria.lean` |
+| What equilibria inherit | The logit response is the unique entropy-regularized best response (Mattsson and Weibull 2002), and an equilibrium is one to itself. A mean-field state is a KL-regularized best response to its own swarm and lies within `\|J\|/4` of the solitary rate. The potential game's Gibbs law maximizes free energy. Each next-token law solves a one-step RLHF problem. | `TiltUnifiedEquilibria.lean` |
 
 ### Analogies we did not prove
 

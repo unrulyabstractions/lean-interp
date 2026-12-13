@@ -49,6 +49,17 @@ across those identifications. A **Gibbs policy** of a base law `P` for a reward 
 * **Tokens.** Each next-token law of the RLHF optimum is the unique maximizer of
   `E_a[V_{t+1}(x a)] - β KL(· ‖ π_ref,t(· | x))` (`gibbsKernel_isUniqueMaximizer`).
 
+## Known results
+
+These results are known; we formalize them here. Each is the Gibbs variational principle applied
+through one identification. The logit response and the logit equilibrium are the logit quantal
+response and its equilibrium (McKelvey and Palfrey 1995). Their reading as entropy-regularized
+best responses is due to Mattsson and Weibull (2002). The Gibbs law of the potential game is the
+stationary law of logit revision (Blume 1993). The token-level statement is the soft Bellman
+optimality of maximum-entropy RL (Ziebart 2010; Haarnoja et al. 2017). The statement about
+self-consistent tilts depends on the reward rule: without a restriction on it, every law of full
+support is a self-consistent tilt (`exists_isSelfConsistentTilt_of_pos`).
+
 ## Main declarations
 
 * `klRegularizedObjective_uniform`, `gibbsPolicy_uniform_isUniqueMaximizer`.

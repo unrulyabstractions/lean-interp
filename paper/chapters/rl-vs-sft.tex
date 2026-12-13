@@ -388,7 +388,7 @@ Its entropy $\ln 2$ exceeds the entropy of the base.
 
 The tilts of $\pizero$ form a curve in the simplex, the \textbf{tilt path}.
 The RL optimum moves along it as the KL weight falls.
-It is hard to say which training dynamics move along the same curve.
+It is hard to say which optimization dynamics move along the same curve.
 A gradient step changes parameters, and the path lives in the simplex.
 We study a bandit: a finite set $\Resp$ of actions and a reward $r$.
 A \textbf{tabular softmax policy} has one logit $\theta_a$ per action and plays $\pi_\theta(a)=e^{\theta_a}/\sum_b e^{\theta_b}$.
@@ -510,8 +510,10 @@ We therefore posit that natural policy gradient with a positive step size in a b
 Several chapters reweight a law by the exponential of a reward.
 \Cref{ch:rl-for-llm} calls the result the Gibbs policy.
 \Cref{ch:homogenization} calls it the xeno-reproduction tilt, and \cref{ch:behavior-dynamics} iterates it as a map of the simplex.
-It is not obvious that these objects agree at every strength and on every base.
 The tilt at strength $t$ is defined as the Gibbs policy at KL weight $1/t$.
+So the first identity below holds by definition, and one round of the simplex map is a Gibbs policy by definition too.
+The remaining computations are small.
+Tilts compose additively in the strength, and natural policy gradient adds a multiple of the reward to the logits.
 
 \begin{theorem}[One tilt]\label{thm:rvs-one-tilt}
 Let $P$ be a probability vector.
@@ -527,6 +529,8 @@ So every tilt of a law of full support is a natural policy gradient iterate.
 \lean{Bridges.RLvsSFTTilt.exists_softmax_iff}
 \lean{Bridges.RLvsSFTTilt.tilt_eq_softmax_npgIterate}
 \end{theorem}
+
+The third statement is the bandit case of the softmax update of Agarwal, Kakade, Lee and Mahajan (2021), through \cref{thm:rvs-npg}.
 
 \begin{counterexample}[Where the objects differ]\label{cex:rvs-differ}
 We read $x/0$ as $0$.
@@ -544,12 +548,17 @@ The objective of \cref{sec:rvs-support} gives that point mass the value $-\infty
 
 We therefore posit that the support-free results of this chapter apply to xenoreproduction from any start, and to natural policy gradient only from a base of full support.
 
-\subsection{What training inherits from the optimum}
+\subsection{What natural policy gradient inherits from the optimum}
 
 \leanfile{Bridges/RLvsSFTTiltTransport.lean}
 
-Training dynamics are hard to compare with exact optima.
-\Cref{thm:rvs-one-tilt} turns each theorem about the optimum into a theorem about training.
+Optimization dynamics are hard to compare with exact optima.
+\Cref{thm:rvs-one-tilt} turns each theorem about the optimum into a theorem about exact natural policy gradient on a tabular softmax bandit.
+Each transport is one rewrite plus an existing lemma.
+Most of the results are known, and we formalize them here.
+The reading of natural policy gradient as KL-regularized mirror descent is due to Agarwal, Kakade, Lee and Mahajan (2021).
+The behavior bounds add Pinsker's inequality (Pinsker 1964).
+The counterexample on the deviance is ours.
 Let $\pi_t$ be the policy after $t$ natural policy gradient steps of size $\eta$ from $\pizero$.
 
 \begin{theorem}[Natural policy gradient is RLHF]\label{thm:rvs-npg-rlhf}
@@ -559,7 +568,7 @@ The next policy $\pi_{t+1}$ is the unique maximizer of $\E_q[r]-\frac{1}{\eta}\K
 Let the reward lie in $[\mathit{lo},\mathit{hi}]$.
 Then $\KL{\pi_t}{\pizero}\le t\eta(\mathit{hi}-\mathit{lo})$.
 The mean of every behavior with values in $\unit$ moves by at most $\sqrt{t\eta(\mathit{hi}-\mathit{lo})/2}$.
-With the reward $\ind{y\in C}$, pass@k never falls along training.
+With the reward $\ind{y\in C}$, pass@k never falls as $t$ grows.
 \lean{Bridges.RLvsSFTTilt.npg_isUniqueMaximizer}
 \lean{Bridges.RLvsSFTTilt.npg_step_isUniqueMaximizer}
 \lean{Bridges.RLvsSFTTilt.npg_klDiv_le}
@@ -589,13 +598,13 @@ At every strength, $\pass{k}(q_n)\le\cov(q_0)$ and $\cov(q_n)=\cov(q_0)$.
 
 \begin{counterexample}[Natural policy gradient can lower the deviance]\label{cex:rvs-npg-deviance}
 Take two responses with base probabilities $1/10$ and $9/10$.
-Train on the stray reward of \cref{ch:homogenization}, the deviance of each response from the base default.
+Use the stray reward of \cref{ch:homogenization}, the deviance of each response from the base default.
 One natural step of size $\frac54\ln 729$ raises the expected stray reward from $9/50$ to $73/82$.
 The expected deviance from the new default falls from $9/50$ to $81/3362$.
 \lean{Bridges.RLvsSFTTilt.npg_lowers_reoriented_deviance}
 \end{counterexample}
 
-We therefore contend that natural policy gradient trades KL weight for training time, and that the homogenization metric of the trained model need not be monotone in that time.
+We therefore contend that exact natural policy gradient trades KL weight for the number of steps, and that the homogenization metric of its iterates need not be monotone in that number.
 
 \subsection{Model collapse}
 

@@ -20,9 +20,12 @@ import LeanInterp.Bridges.RLvsSFTTiltTransport
 * `σ(x) = 1 / (1 + e^{-x})` is the logistic function and `logit c = log(c / (1 - c))` is its
   inverse on `(0, 1)`.
 
-This file identifies the corruptor of `SwarmCollusion/Tilt.lean` with the Gibbs policy, in two
+The corruptor of `SwarmCollusion/Tilt.lean` is a modeling choice of this library: we model a
+corruptor as an exponential tilt toward cheating. This file writes it as a Gibbs policy, in two
 ways. On whole responses, the corrupted worker plays the RLHF optimum for the reward `1[cheat]` at
-KL weight `1/β`. The corruptor buys cheating with KL divergence at the price `1/β`. On the two
+KL weight `1/β`. This first identification holds by definition, because the tilt is defined as a
+Gibbs policy (`corruptor_response_eq_gibbsPolicy` is `rfl`). The corruptor buys cheating with KL
+divergence at the price `1/β`. On the two
 labels `{honest, cheat}`, the cheat probability is the Gibbs policy of the two-point base law. The
 second identification is a case of a general fact. **Coarse-graining** keeps only a label of each
 response, such as cheat or honest. A tilt commutes with coarse-graining when the reward depends
@@ -186,7 +189,8 @@ theorem pushforward_cheatLabel {P : Y → ℝ} (hP : IsProbabilityVector P) :
 
 /-- **The corrupted worker plays an RLHF optimum.** A corruptor of strength `β` turns the
 worker's response law `P` into the Gibbs policy of `P` for the reward `1[cheat]` at KL weight
-`β⁻¹`. This holds for every real `β`, by the definition of the tilt. -/
+`β⁻¹`. This holds for every real `β`, by definition (`rfl`): the corruptor is the tilt, and the
+tilt is defined as the Gibbs policy. -/
 theorem corruptor_response_eq_gibbsPolicy (P : Y → ℝ) (β : ℝ) :
     tilt P (cheatReward cheat) β = gibbsPolicy P (cheatReward cheat) β⁻¹ :=
   rfl

@@ -18,9 +18,12 @@ exponential of a reward `r`:
   (`RLvsSFT.NaturalGradient`).
 
 The tilt is defined as the Gibbs policy at `β = 1 / t`, so the first identification is true by
-definition, for every real `t`. This file proves the other identifications. The objects agree
-wherever both are defined on a base of full support. We also prove the three places where they
-differ.
+definition, for every real `t`. One round of the simplex map is also a Gibbs policy by definition
+(`tiltMap_eq_gibbsPolicy` is `rfl`). The real computations are small: tilts compose additively in
+the strength, and NPG adds a multiple of the reward to the logits. The NPG identity is the bandit
+case of the softmax update of Agarwal, Kakade, Lee and Mahajan (2021); we formalize it here for
+exact natural policy gradient on a tabular softmax bandit. The objects agree wherever both are
+defined on a base of full support. We also prove the three places where they differ.
 
 ## Identifications
 
@@ -60,13 +63,16 @@ variable {Y : Type*} [Fintype Y]
 
 /-- **The tilt is the Gibbs policy.** Tilting by `r` at strength `t` is the KL-regularized RLHF
 optimum at KL weight `β = t⁻¹`. This holds for every real `t`, including `t = 0` and negative
-`t`, because `Bridges.tilt` is defined this way. The converse direction, for every `β`, is
+`t`, by definition (`rfl`): `Bridges.tilt` is defined this way. The converse direction, for every
+`β`, is
 `RLvsSFT.gibbsPolicy_eq_tilt`. -/
 theorem tilt_eq_gibbsPolicy (P r : Y → ℝ) (t : ℝ) : tilt P r t = gibbsPolicy P r t⁻¹ := rfl
 
 /-- **`t` NPG steps play a Gibbs policy.** After `t` natural policy gradient steps of size `η`
 from logits `θ₀`, the policy is the Gibbs policy of the initial policy `softmax θ₀` with KL weight
-`(t η)⁻¹`. No sign condition is needed: this is an identity of functions. -/
+`(t η)⁻¹`. No sign condition is needed: this is an identity of functions. The content is
+`RLvsSFT.softmax_npgIterate`, the bandit case of Agarwal, Kakade, Lee and Mahajan (2021); the
+step from the tilt to the Gibbs policy holds by definition. -/
 theorem softmax_npgIterate_eq_gibbsPolicy [Nonempty Y] (η : ℝ) (r θ₀ : Y → ℝ) (t : ℕ) :
     softmaxPolicy (npgIterate η r θ₀ t) = gibbsPolicy (softmaxPolicy θ₀) r (t * η)⁻¹ := by
   rw [softmax_npgIterate]
@@ -99,7 +105,7 @@ variable {Y : Type} [Fintype Y]
 
 /-- **One round of the simplex map is a Gibbs policy.** The map `tiltMap r t` of
 `BehaviorDynamicsLyapunov` sends a point `q` of the simplex to the Gibbs policy of `q` at KL
-weight `t⁻¹`. -/
+weight `t⁻¹`. This holds by definition (`rfl`). -/
 theorem tiltMap_eq_gibbsPolicy (r : Y → ℝ) (t : ℝ) (q : Simplex Y) :
     (tiltMap r t q).val.ofLp = gibbsPolicy q.val.ofLp r t⁻¹ := rfl
 

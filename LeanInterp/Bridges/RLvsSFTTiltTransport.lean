@@ -13,6 +13,13 @@ plays, after `t` steps of size `η`, the tilt of its initial policy `π₀` at s
 (`RLvsSFT.softmax_npgIterate`). Xenoreproduction (`BehaviorDynamics.xeno`) plays, after `n`
 rounds at strength `t`, the tilt of its start at strength `n t` (`BehaviorDynamics.xeno_eq_tilt`).
 
+The NPG results concern exact natural policy gradient on a tabular softmax bandit. Most of them
+are known, and we formalize them here. Each transport is one rewrite by
+the identification plus an existing lemma. The reading of NPG as KL-regularized policy iteration,
+or mirror descent with the KL divergence, is due to Agarwal, Kakade, Lee and Mahajan (2021). The
+KL budget is the RLHF budget of `RLvsSFT.Budget`, and the behavior bound adds Pinsker's
+inequality (Pinsker 1964). The counterexample on the stray reward is ours.
+
 ## Natural policy gradient
 
 * `npg_isUniqueMaximizer`: **NPG iterates are RLHF optima.** For `η > 0` and `t ≥ 1` steps, the
@@ -92,7 +99,7 @@ variable {Y : Type*} [Fintype Y] [Nonempty Y]
 /-- **NPG iterates are RLHF optima.** Let `η > 0` and `t ≥ 1`. After `t` NPG steps of size `η`
 from logits `θ₀`, the policy is the unique maximizer, over all laws `q`, of the KL-regularized
 objective `E_q[r] − (1/(t η)) KL(q ‖ π₀)`, where `π₀ = softmax θ₀`. So NPG traces the RLHF
-optima of its initial policy, with KL weight `1/(t η)` falling as training goes on. -/
+optima of its initial policy, with KL weight `1/(t η)` falling as the number of steps grows. -/
 theorem npg_isUniqueMaximizer {η : ℝ} (hη : 0 < η) (r θ₀ : Y → ℝ) {t : ℕ} (ht : 0 < t) :
     (∀ q, IsProbabilityVector q →
       klRegularizedObjective (softmaxPolicy θ₀) r (t * η)⁻¹ q ≤
@@ -161,7 +168,7 @@ theorem npg_klDiv_le {η : ℝ} (hη : 0 < η) {r : Y → ℝ} {lo hi : ℝ} (hl
   rw [softmax_npgIterate_eq_gibbsPolicy, ← div_inv_mul_eq]
   exact rl_klDiv_le (softmaxPolicy_isProbabilityVector θ₀) hβ (fun a _ => hlo a) (fun a _ => hhi a)
 
-/-- **Behavior means move at most like the square root of the training time.** Under the
+/-- **Behavior means move at most like the square root of the number of steps.** Under the
 hypotheses of `npg_klDiv_le`, every behavior `b` with values in `[0, 1]` has, after `t` NPG steps,
 a mean within `√(t η (hi − lo) / 2)` of its mean under `π₀`. -/
 theorem npg_behaviorShift_le {η : ℝ} (hη : 0 < η) {r : Y → ℝ} {lo hi : ℝ} (hlo : ∀ a, lo ≤ r a)
@@ -177,7 +184,7 @@ theorem npg_behaviorShift_le {η : ℝ} (hη : 0 < η) {r : Y → ℝ} {lo hi : 
     (fun a _ => hhi a) hb0 hb1
 
 open scoped Classical in
-/-- **With the correctness reward, pass@k never falls along NPG.** Train NPG with step size
+/-- **With the correctness reward, pass@k never falls along NPG.** Run NPG with step size
 `η ≥ 0` on the reward `1_C`, the indicator of the correct answers. Each step tilts the current
 policy toward `C` (`softmax_npgIterate_succ`), and such a tilt does not lower pass@k
 (`RLvsSFT.rl_correctReward_passAtK_mono`). So pass@k is monotone in the number of steps, at
@@ -236,7 +243,7 @@ theorem policyPMF_npg_tenth :
   rw [tiltPMF_toReal, softmax_npgIterate, softmax_tenthLogits, Nat.cast_one, one_mul]
 
 /-- **NPG on the stray reward can lower the homogenization deviance.** Start NPG from the base
-`true ↦ 1/10, false ↦ 9/10` on `Bool`. Train on the stray reward of Eq. A.7, the deviance of each
+`true ↦ 1/10, false ↦ 9/10` on `Bool`. Use the stray reward of Eq. A.7, the deviance of each
 response from the base default on the even-split axis. One step of size `strongTilt` raises the
 return, the mean stray reward, from `9/50` to `73/82`. The return rises, as
 `RLvsSFT.npg_return_monotone` requires. The expected deviance from the new default, the quantity of

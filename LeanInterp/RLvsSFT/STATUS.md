@@ -63,7 +63,7 @@ value `+∞` matters we use `rlObjective` (valued in `WithBot ℝ`) and `klDivTo
 | Statement | Lean names | File | Status |
 |---|---|---|---|
 | RL with a fixed reward: mass leaves every base output below the support maximum; no new support appears at any `β`; the limit has entropy `≤ ln` (number of maximizers in the support) | `tendsto_gibbsPolicy_eq_zero_of_lt`, `gibbsPolicy_eq_zero_iff`, `argmaxCond_absCont`, `shannonEntropy_argmaxCond_le` | `Limit.lean`, `Support.lean` | proved |
-| A finite tilt keeps the support, hence the covariance rank of every behavior characterization; SFT to a point mass drops the rank from 2 to 0 | `tilt_eq_zero_iff`, `support_tiltPMF`, `covarianceRank_tiltPMF`, `sft_changes_covarianceRank` | `TiltPath.lean` | proved |
+| A finite tilt keeps the support, and support preservation implies rank preservation: covariance rank is a function of the support, so the tilt keeps the rank of every behavior characterization; SFT to a point mass drops the rank from 2 to 0 | `tilt_eq_zero_iff`, `support_tiltPMF`, `covarianceRank_tiltPMF`, `sft_changes_covarianceRank` | `TiltPath.lean` | proved. Rank is a support invariant and jumps. The contrast is regularized against unregularized objectives: unregularized RL also drops rank, and SFT on full-support data keeps it |
 | The RL optimum returns to the base as `β → ∞` | `tendsto_gibbsPolicy_atTop` | `TiltPath.lean` | proved |
 | **Counterexample** to Theorem 2.8(a) of arXiv 2507.14843v1 ("any RLVR update satisfies `H[π_θ] ≤ H[q]`", proved there for the tilt `q exp(βR)` with binary `R`): tilting `(9/10, 1/10)` by `R = (0, 1)` at strength `ln 9` gives `(1/2, 1/2)`, entropy `ln 2 > H(9/10, 1/10)` | `skewedTenth`, `tilt_skewedTenth`, `tilt_raises_entropy` | `TiltPath.lean` | counterexample (the theorem is absent from version 5 of the paper) |
 
@@ -76,13 +76,13 @@ We study a bandit with finite action set `Y`, reward `r` and tabular softmax pol
 |---|---|---|---|
 | Adding `t r` to the logits tilts the policy at strength `t`; two logit vectors give the same policy iff they differ by a constant | `softmaxPolicy_add_smul`, `softmaxPolicy_add_const_smul`, `softmaxPolicy_eq_iff` | `NaturalGradient.lean` | proved |
 | The Fisher matrix `E[s sᵀ]` of the softmax family, with score `s_a(y) = 1[y = a] − π(a)`, is `diag π − π πᵀ`; the solutions of `F w = ∇J` are exactly `w = A + c` | `fisherMatrix`, `fisherMatrix_apply`, `fisherMatrix_mulVec`, `IsNaturalGradient`, `isNaturalGradient_iff`, `isNaturalGradient_banditAdvantage`, `hasDerivAt_banditGradient` | `NaturalGradient.lean` | proved (`F` is singular, so a natural direction is any solution of `F w = ∇J`) |
-| Discrete NPG: if `θ_{t+1} = θ_t + η w_t` with every `w_t` a solution of the Fisher system, then `π_{θ_t}` is the tilt of `π_{θ_0}` at strength `t η`, for every `t` | `softmax_eq_tilt_of_natural_steps`, `npgStep`, `npgIterate`, `softmax_npgIterate` | `NaturalGradient.lean` | proved (exact identity of policies, any real `η`) |
+| Discrete NPG: if `θ_{t+1} = θ_t + η w_t` with every `w_t` a solution of the Fisher system, then `π_{θ_t}` is the tilt of `π_{θ_0}` at strength `t η`, for every `t` | `softmax_eq_tilt_of_natural_steps`, `npgStep`, `npgIterate`, `softmax_npgIterate` | `NaturalGradient.lean` | proved (exact identity of policies, any real `η`). Known: the bandit case of the softmax update of Agarwal, Kakade, Lee and Mahajan (2021); formalized here |
 | NPG flow: if `θ'(s) = w(s)` with `w(s)` a natural direction at `θ(s)` for all real `s`, then `π_{θ(s)}` is the tilt of `π_{θ(0)}` at strength `s` | `softmax_eq_tilt_of_natural_flow` | `NaturalGradient.lean` | proved (differentiability for all real `s` assumed) |
 | A plain step `θ + η π ⊙ A` lands on the tilt path iff `η π ⊙ A = β r + c` for some `β`, `c` | `pgStep`, `pgIterate`, `pgStep_mem_tiltPath_iff` | `NaturalGradient.lean` | proved |
 | **Counterexample**: base `(1/4, 1/4, 1/2)`, reward `(0, 1, 2)`: for every `η ≠ 0`, one plain policy-gradient step reaches a law that is the base tilted at no `β` | `skewedLogits`, `spreadReward`, `softmax_skewedLogits`, `banditGradient_skewed`, `pgStep_leaves_tiltPath` | `NaturalGradient.lean` | counterexample (one step; later steps not studied) |
 | From a uniform base the first plain step is the tilt at strength `η / n` (`n` actions), so a one-step counterexample needs a nonuniform base | `pgStep_uniform` | `NaturalGradient.lean` | proved (first step only) |
 | Two actions: with distinct rewards every softmax law is a tilt of the base; every plain policy-gradient iterate is on the tilt path | `two_arms_mem_tiltPath`, `pgIterate_two_arms`, `pgStep_eq_self_of_constReward` | `NaturalGradient.lean` | proved |
-| Transport: the NPG return is the tilted mean; it is nondecreasing in `t` (`η ≥ 0`) and strictly increasing for `η > 0` and a nonconstant reward | `softmaxReturn_npgIterate`, `npg_return_monotone`, `npg_return_strictMono` | `NaturalGradientTransport.lean` | proved |
+| Transport: the NPG return is the tilted mean; it is nondecreasing in `t` (`η ≥ 0`) and strictly increasing for `η > 0` and a nonconstant reward | `softmaxReturn_npgIterate`, `npg_return_monotone`, `npg_return_strictMono` | `NaturalGradientTransport.lean` | proved. Known (Agarwal, Kakade, Lee and Mahajan 2021); formalized here |
 | Transport: for `η > 0`, NPG converges to the initial policy conditioned on the reward maximizers; the limit has entropy at most `ln k` for `k` maximizers | `npg_tendsto_argmax`, `npg_limit_entropy_le` | `NaturalGradientTransport.lean` | proved |
 | Transport: one NPG step from `(9/10, 1/10)` with reward `(0, 1)` and `η = ln 9` raises the entropy to `ln 2` | `skewedTenthLogits`, `softmax_skewedTenthLogits`, `npg_raises_entropy` | `NaturalGradientTransport.lean` | proved (entropy along NPG is not monotone) |
 
@@ -110,12 +110,16 @@ the natural policy gradient entry dated 2026-12-12.
 
 ## Shared code and bridges
 
-The tilt of this folder is `Bridges.tilt`, defined as `RLForLLM.gibbsPolicy` at `β = 1/t`.
+The tilt of this folder is `Bridges.tilt`, defined as `RLForLLM.gibbsPolicy` at `β = 1/t`, so the
+two agree by definition.
 `Bridges/RLvsSFTTilt.lean` identifies it with the simplex map `tiltMap`, xenoreproduction and the
 NPG iterates, and proves three differences (KL weight `0`, zero mass, real-valued KL).
-`Bridges/RLvsSFTTiltTransport.lean` transports results: NPG iterates are RLHF optima at KL weight
-`1/(t η)`, NPG and xenoreproduction obey the KL budget, xenoreproduction keeps the coverage, and NPG
-on the stray reward can lower the reoriented deviance. `Bridges/RLvsSFTModelCollapse.lean` shows
+`Bridges/RLvsSFTTiltTransport.lean` transports results for exact natural policy gradient on a tabular
+softmax bandit. Most are known (Agarwal, Kakade, Lee and Mahajan 2021; Pinsker 1964), and each is
+one rewrite plus an existing lemma. NPG iterates are RLHF optima at KL weight `1/(t η)`, NPG and
+xenoreproduction obey the KL budget, and xenoreproduction keeps the coverage. Ours is the
+counterexample: NPG on the stray reward can lower the reoriented deviance.
+`Bridges/RLvsSFTModelCollapse.lean` shows
 that the pass@k bound by the base coverage holds in expectation for model collapse. See the
 section "RL versus SFT, RLHF, homogenization, behavior dynamics and model collapse" of
 `Bridges/STATUS.md`.
