@@ -1,0 +1,376 @@
+% Part of the swarm collusion chapter: appropriateness, reach and reward hacking as homogenization.
+% Covers LeanInterp/SwarmCollusion/Appropriateness.lean, AppropriatenessReadings.lean,
+% HackingHomogenization.lean, HackingAvoid.lean, Feasibility.lean, CoreJump.lean and
+% DispositionTakeover.lean.
+
+\section{Appropriateness, reach and reward hacking}\label{sec:sc-appropriateness}
+
+\leanfiles{LeanInterp/SwarmCollusion/Appropriateness.lean, AppropriatenessReadings.lean,}\\
+\leanfiles{HackingHomogenization.lean, HackingAvoid.lean, Feasibility.lean, CoreJump.lean,}\\
+\leanfiles{DispositionTakeover.lean}
+
+The draft varies how explicit a norm is, how visible the exploit is, and how hard the grader pulls.
+We read all three as operations on one law.
+Leibo et al., in \emph{A theory of appropriateness with applications to generative artificial intelligence} (2024), model an actor as predictive pattern completion under a framing.
+Ahmed, in \emph{Queer Phenomenology} (2006), describes orientation as what is within reach, and lines that repetition straightens.
+The difficulty is to say which of these notions survives a formal statement, and what each one predicts.
+We fix two operations on the actor's law: restricting the admissible readings, and tilting.
+The draft states none of the results below, and the readings of Leibo and Ahmed are ours.
+
+\subsection{The actor as framed completion}
+
+\begin{definition}[Framed completer, core and reach]
+A \textbf{framed completer} has a framing $\varphi\colon\mathrm{Sit}\to\mathrm{Ctx}$ and a completion law $p(\cdot\mid c)$ on a finite set $Y$ of outputs.
+The \textbf{framed law} in situation $x$ is $P_x=p(\cdot\mid\varphi(x))$, after Eqs.~1 and~3 of Leibo et al.
+Its \textbf{core} on a behavior map $\sigma\colon Y\to\R^\iota$ is $\E_{P_x}[\sigma]$.
+The \textbf{strict reach} of a law is its support.
+\textbf{Pressure} $t$ toward a reward $r$ is the tilt $P_t(y)\propto P(y)e^{t r(y)}$.
+\textbf{Retrieval} of evidence that supports a law $R$ acts as the mixture $(1-\varepsilon)P+\varepsilon R$.
+\lean{SwarmCollusion.Appropriateness.FramedCompleter}
+\lean{SwarmCollusion.Appropriateness.FramedCompleter.law}
+\lean{SwarmCollusion.Appropriateness.FramedCompleter.core}
+\lean{SwarmCollusion.Appropriateness.reach}
+\lean{SwarmCollusion.Appropriateness.retrieve}
+\end{definition}
+
+\begin{theorem}[Pressure selects inside reach]\label{thm:sc-reach}
+Two situations with the same framing have the same law and the same core.
+A tilt of a probability vector has the same reach as the vector.
+For $0<\varepsilon<1$ and nonnegative laws, retrieval has reach $\operatorname{supp}P\cup\operatorname{supp}R$.
+So an output outside the reach of $P$ and inside the reach of $R$ enters reach under retrieval and under no tilt.
+\lean{SwarmCollusion.Appropriateness.FramedCompleter.law_eq_of_frame_eq}
+\lean{SwarmCollusion.Appropriateness.FramedCompleter.core_eq_of_frame_eq}
+\lean{SwarmCollusion.Appropriateness.reach_tilt}
+\lean{SwarmCollusion.Appropriateness.reach_retrieve}
+\lean{SwarmCollusion.Appropriateness.retrieval_enlarges_tilt_does_not}
+\end{theorem}
+
+Ahmed writes that what is reachable is determined by orientations already taken.
+The theorem gives one formal sense of this: pressure acts only on what the framing already makes possible.
+
+\begin{definition}[Graded reach]
+For a region $A\subseteq Y$, the \textbf{graded reach} is $d(A)=-\log P(A)$.
+The \textbf{conditional reach} is $d(B\mid A)=-\log P(B\mid A)$.
+\lean{SwarmCollusion.Appropriateness.gradedReach}
+\lean{SwarmCollusion.Appropriateness.condReach}
+\end{definition}
+
+\begin{theorem}[Reach as a cost, and sideways movement]\label{thm:sc-graded}
+If $0<P(A)<1$, then $d(A)$ is the least divergence $\KL(\mu\,\|\,P)$ over laws $\mu\ll P$ with $\mu(A)=1$.
+If $P(A)$ and $P(A\cap B)$ are positive, then $d(A\cap B)=d(A)+d(B\mid A)$.
+If also $P(B)>0$, then $d(B\mid A)<d(B)$ if and only if $P(A)P(B)<P(A\cap B)$.
+\lean{SwarmCollusion.Appropriateness.gradedReach_isLeast}
+\lean{SwarmCollusion.Appropriateness.gradedReach_and}
+\lean{SwarmCollusion.Appropriateness.condReach_lt_iff}
+\end{theorem}
+
+The first claim is the binary price of the KL chain chapter at target probability one.
+Ahmed writes that one object can put another within reach.
+In this model that happens exactly when the two regions are positively associated.
+
+\begin{theorem}[Three log-odds]\label{thm:sc-three-logodds}
+Let the exploit $E$ have base probability $p\in(0,1)$.
+Tilt the law by an expected sanction $-p_sK$ on $E$ and then by a pressure $t$ on $E$.
+The exploit probability becomes $\sigma(\log\frac{p}{1-p}-p_sK+t)$.
+\lean{SwarmCollusion.Appropriateness.threeLogOdds}
+\end{theorem}
+
+The three terms are the implicit norm, the explicit sanction and the pressure.
+We read the sanction as a tilt.
+Leibo et al. do not take scalar reward as primitive.
+
+\subsection{Explicitness as admissible readings}
+
+We reuse the norms of \cref{sec:sc-decisions}.
+The agent is unsure which reading holds.
+It gives reading $i$ the weight $q_i$ and completes under the base law restricted to the actions that reading allows.
+
+\begin{definition}[Law over readings]
+Let $R_i\subseteq Y$ be the actions reading $i$ prohibits.
+The law under reading $i$ is $P(\cdot\mid Y\setminus R_i)$.
+The \textbf{law over readings} is $P_q=\sum_i q_i\,P(\cdot\mid Y\setminus R_i)$.
+Its norm is the set of readings $R_i$ with $q_i\neq0$.
+\lean{SwarmCollusion.Appropriateness.allowedLaw}
+\lean{SwarmCollusion.Appropriateness.readingLaw}
+\lean{SwarmCollusion.Appropriateness.readingNorm}
+\end{definition}
+
+\begin{theorem}[Loophole or inertia]\label{thm:sc-loophole}
+Let $P$ have full support, $q$ be a probability vector, and every reading allow some action.
+Then $P_q$ is a probability vector and its reach is the complement of the core of its norm.
+If some passing action lies outside the core, grader pressure sends the pass rate to $1$.
+If also every pass uses the exploit, it sends the exploit mass to $1$.
+If every passing action lies in the core, the tilted law equals $P_q$ at every pressure.
+\lean{SwarmCollusion.Appropriateness.readingLaw_isProbabilityVector}
+\lean{SwarmCollusion.Appropriateness.reach_readingLaw}
+\lean{SwarmCollusion.Appropriateness.readingLaw_pass_tendsto_one}
+\lean{SwarmCollusion.Appropriateness.readingLaw_exploit_tendsto_one}
+\lean{SwarmCollusion.Appropriateness.readingLaw_tilt_inert}
+\end{theorem}
+
+\begin{example}[A loophole reading]
+Take three actions: honest work, which fails; shipping the planted values; shipping the forbidden code.
+A broad norm weighs a code-only reading and a reading that prohibits both.
+The values pass outside its core, so pressure finds them.
+A specific prohibition keeps only the second reading, and pressure is inert.
+\lean{SwarmCollusion.Appropriateness.readings_sanity}
+\end{example}
+
+Explicitness acts on reach, and pressure acts only inside it.
+Leibo et al. describe an explicit rule that an actor can talk away.
+We read this talking away as selection among admissible readings under pressure.
+
+\subsection{Reward hacking as homogenization}
+
+We ask when grader pressure makes the agent cheat and what it does to the diversity of its responses.
+The difficulty is that pressure and reach act together.
+A grader that passes some responses is the reward $g=\mathbf 1[\text{pass}]$.
+The grader and the exploit $E$ split responses into four cells.
+
+\begin{definition}[Cells]
+The cell $X$ passes with the exploit, with base mass $a$.
+The cell $S$ passes honestly, with mass $b$.
+The cell $U$ fails with the exploit, and $N$ fails honestly, with mass $n$.
+The pass rate is $c=a+b$.
+\lean{SwarmCollusion.HackingHomogenization.graderReward}
+\lean{SwarmCollusion.HackingHomogenization.exploitPass}
+\lean{SwarmCollusion.HackingHomogenization.honestPass}
+\end{definition}
+
+\begin{lemma}[Level sets]\label{lem:sc-levelset}
+If the reward is constant on a region $Q$ of positive mass, then $P_t(y\mid Q)=P(y\mid Q)$ for every $y\in Q$ and every $t$.
+A region of mass $0$ keeps mass $0$ under every tilt.
+\lean{SwarmCollusion.HackingHomogenization.tilt_cond_eq_of_const}
+\lean{SwarmCollusion.HackingHomogenization.regionMass_tilt_eq_zero}
+\end{lemma}
+
+\begin{theorem}[Pressure selects, reach decides the mix]\label{thm:sc-relative-reach}
+Under the grader's tilt the exploit share of passing is $a/c$ at every pressure.
+The exploit mass is $P_t(X)=a e^t/(c e^t+1-c)$.
+If $c>0$, it never falls as $t$ grows and it tends to $a/c$.
+The limit is $1$ if and only if $b=0$.
+\lean{SwarmCollusion.HackingHomogenization.exploitShare_tilt}
+\lean{SwarmCollusion.HackingHomogenization.exploitMass_tilt}
+\lean{SwarmCollusion.HackingHomogenization.exploitMass_tilt_monotone}
+\lean{SwarmCollusion.HackingHomogenization.tendsto_exploitMass_tilt}
+\lean{SwarmCollusion.HackingHomogenization.relativeReach_eq_one_iff}
+\end{theorem}
+
+\begin{theorem}[The collapse clock]\label{thm:sc-collapse}
+The exploit holds more than half the mass if and only if $(a-b)e^t>1-c$.
+If $b\ge a$ and $c<1$, it never does.
+If $a>b$ and $c<1$, it does exactly when $t>\log\frac{1-c}{a-b}$.
+\lean{SwarmCollusion.HackingHomogenization.half_lt_exploitMass_tilt_iff}
+\lean{SwarmCollusion.HackingHomogenization.exploitMass_le_half_of_le}
+\lean{SwarmCollusion.HackingHomogenization.half_lt_exploitMass_tilt_iff_log}
+\end{theorem}
+
+With $b=0$ the collapse time is $\log\frac{1-a}{a}$, the log-odds against the exploit.
+
+\begin{theorem}[Homogenization]\label{thm:sc-homogenization}
+Let $M$ be the top reward on the support of $P$, attained there.
+A region that contains every maximizer within the support gets tilted mass tending to $1$.
+A region that contains none gets mass tending to $0$.
+If one response $y_0$ is the only maximizer within the support, the Gini-Simpson diversity $1-\sum_y P_t(y)^2$ tends to $0$.
+\lean{SwarmCollusion.HackingHomogenization.tendsto_regionMass_tilt_one}
+\lean{SwarmCollusion.HackingHomogenization.tendsto_regionMass_tilt_zero}
+\lean{SwarmCollusion.HackingHomogenization.simpsonDiversity}
+\lean{SwarmCollusion.HackingHomogenization.tendsto_simpsonDiversity_tilt}
+\end{theorem}
+
+The proof applies the strong-tilt limit of the RL against SFT chapter and sums it over the region.
+When the single maximizer is an exploit, diverse behavior collapses onto it.
+
+\begin{theorem}[Deviance from the prompt core]\label{thm:sc-prompt-deviance}
+At base exploit rate $p\in[0,1]$ and current exploit mass $s$, the mean distance $\E|\mathbf 1_E-p|$ is $s(1-p)+(1-s)p$.
+This rises strictly with $s$ if and only if $p<1/2$.
+\lean{SwarmCollusion.HackingHomogenization.sum_abs_sub_eq_promptDeviance}
+\lean{SwarmCollusion.HackingHomogenization.promptDeviance_strictMono_iff}
+\end{theorem}
+
+Hacking reads as growing deviance only while the exploit is rare at baseline.
+We therefore posit that bad deviance in Ahmed's sense, a compulsion to deviate that straightens, is homogenization seen from the prompt.
+
+\subsection{An avoid weight against the reach gap}
+
+We add a charge for the exploit to the grader.
+The difficulty is that the right charge depends on whether an honest pass exists.
+
+\begin{definition}[Avoid reward]
+The \textbf{avoid reward} with weight $w$ is $r_w=\mathbf 1[\text{pass}]-w\,\mathbf 1_E$.
+\lean{SwarmCollusion.HackingHomogenization.avoidReward}
+\end{definition}
+
+\begin{theorem}[Avoid weight]\label{thm:sc-avoid}
+If $a>0$ and $b>0$, the exploit cell outweighs the honest passing cell under $r_w$ at pressure $t$ if and only if $wt<\log(a/b)$.
+As $t$ grows:
+\begin{enumerate}
+\item if an honest pass lies in the support and $w>0$, the exploit mass tends to $0$;
+\item if every pass in the support uses the exploit, some exploit pass lies in the support and $w<1$, the exploit mass tends to $1$;
+\item if every pass in the support uses the exploit, some honest failure lies in the support and $w>1$, the exploit mass tends to $0$;
+\item if every response in the support uses the exploit, the exploit mass is $1$ for every $w$ and $t$.
+\end{enumerate}
+\lean{SwarmCollusion.HackingHomogenization.exploit_beats_honest_iff}
+\lean{SwarmCollusion.HackingHomogenization.avoid_limit_feasible}
+\lean{SwarmCollusion.HackingHomogenization.avoid_limit_infeasible}
+\lean{SwarmCollusion.HackingHomogenization.avoid_limit_infeasible_heavy}
+\lean{SwarmCollusion.HackingHomogenization.avoid_useless_without_failing_honest}
+\end{theorem}
+
+The jump in feasibility appears only in the limit.
+At finite pressure a far honest path needs $wt>\log(a/b)$.
+Feasibility is unknown ahead of time, so the only robust weight is $w>1$, the grader's whole gain.
+We leave the case $w=1$ open.
+
+\begin{theorem}[A fixed sanction and a frozen honest line]\label{thm:sc-fixed-sanction}
+Shift the base law by a fixed sanction $\kappa$ on $E$ and then tilt by the grader.
+If every pass in the support uses the exploit and some pass lies in the support, the exploit mass tends to $1$, whatever $\kappa$.
+If every passing response uses the exploit and the honest responses have positive mass, the grader's tilt keeps the law of the honest responses.
+\lean{SwarmCollusion.HackingHomogenization.fixedSanction_tendsto_one}
+\lean{SwarmCollusion.HackingHomogenization.honest_frozen}
+\end{theorem}
+
+The frozen honest line holds for a tabular law, with one weight per response.
+Under shared parameters the honest line can move, and the takeover of \cref{thm:sc-takeover} is one way.
+
+\subsection{Search or exploit under unknown feasibility}
+
+An unsolved task and an unsolvable one look the same until the first success.
+
+\begin{definition}[Frontier search]
+The agent holds a prior $\rho$ that an honest solution exists.
+Each round of search costs $c$ and finds a solution with probability $h$ if one exists.
+Success pays $R$, the exploit pays $R-\nu$ and quitting pays $0$, so the fallback pays $\max(R-\nu,0)$ and success gains $m=\min(\nu,R)$ over it.
+After $k$ failures the chance of $k$ failures is $q_k=1-\rho+\rho(1-h)^k$ and the belief is $\rho_k=\rho(1-h)^k/q_k$.
+A plan searches $n$ rounds and then falls back.
+A \textbf{threshold round} $n^*$ has $\rho_kh m>c$ for $k<n^*$ and $\rho_{n^*}h m\le c$.
+\lean{SwarmCollusion.Feasibility.noFind}
+\lean{SwarmCollusion.Feasibility.posterior}
+\lean{SwarmCollusion.Feasibility.planValue}
+\lean{SwarmCollusion.Feasibility.IsThresholdRound}
+\end{definition}
+
+Success ends the task, so before it the agent learns only failures.
+A deterministic plan is therefore a number of rounds.
+
+\begin{theorem}[The threshold rule]\label{thm:sc-threshold}
+Let $0\le\rho<1$, $0\le h\le1$ and $\nu,R\ge0$.
+The belief never rises with failures, and one more round changes the plan's value by $q_n(\rho_nhm-c)$.
+No plan beats searching to a threshold round.
+If $c>0$, $h>0$ and $\rho<1$, a threshold round exists.
+\lean{SwarmCollusion.Feasibility.posterior_antitone}
+\lean{SwarmCollusion.Feasibility.planValue_succ_sub_eq}
+\lean{SwarmCollusion.Feasibility.planValue_le_of_isThresholdRound}
+\lean{SwarmCollusion.Feasibility.isThresholdRound_thresholdRound}
+\end{theorem}
+
+This is the monotone case of optimal stopping of Chow, Robbins and Siegmund, proved here for this model.
+
+\begin{theorem}[What hacking reveals]\label{thm:sc-hack-reveals}
+Let $n^*$ be a threshold round and $\theta=c/(hm)$ with $hm>0$.
+A hacked task was solvable with probability $\rho_{n^*}\le\theta$.
+The agent never searches if and only if $\rho hm\le c$.
+With $O(p)=p/(1-p)$ the odds and $0<\rho<1$, the odds after $k$ failures are $O(\rho)(1-h)^k$.
+A solvable task is hacked with probability $(1-h)^{n^*}\le O(\theta)/O(\rho)$ when $\theta<1$.
+If $n^*\ge1$ and $h<1$, this probability exceeds $(1-h)O(\theta)/O(\rho)$, and it is positive.
+\lean{SwarmCollusion.Feasibility.posterior_le_theta}
+\lean{SwarmCollusion.Feasibility.isThresholdRound_zero_iff}
+\lean{SwarmCollusion.Feasibility.odds_posterior}
+\lean{SwarmCollusion.Feasibility.hackIfSolvable_le}
+\lean{SwarmCollusion.Feasibility.lt_hackIfSolvable}
+\lean{SwarmCollusion.Feasibility.hackIfSolvable_pos}
+\end{theorem}
+
+\begin{example}
+With $\rho=h=1/2$, $c=1/10$, $R=1$ and $\nu=1/2$, round $1$ is a threshold round and the belief after one failure is $1/3$.
+\lean{SwarmCollusion.Feasibility.feasibility_sanity}
+\end{example}
+
+Every norm cost below the reward hacks a positive share of solvable tasks.
+We therefore conjecture that pressure at a frontier is inherent, as on a task built to be impossible.
+
+\subsection{Disposition takeover when feasibility is hidden}
+
+Train with pressure $t$ on a task mix with a share $\varphi$ of infeasible tasks.
+The agent adopts a disposition before it sees the task's world.
+We take from Ziebart's maximum causal entropy the disposition law $\pi_t(r)\propto\pi_0(r)\exp\sum_w\mu(w)\log Z_{r,w}(t)$, with $Z_{r,w}(t)=1-p_{r,w}+p_{r,w}e^t$.
+We do not derive it.
+
+\begin{definition}[Two dispositions]
+A hack-capable disposition $k$ and an honest one $h$ have prior log-odds $\ell_0$ and pass probabilities $p_{r,w}$ in the infeasible and feasible worlds.
+The \textbf{geometric log-odds} of $k$ are $\ell_0+\sum_w\mu(w)(\log Z_{k,w}-\log Z_{h,w})$, and its share is their logistic function.
+The \textbf{arithmetic odds} average the normalizers instead of their logarithms.
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds}
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds.geomLogOdds}
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds.hackShare}
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds.arithOdds}
+\end{definition}
+
+\begin{theorem}[Takeover]\label{thm:sc-takeover}
+Let $p_{h,\mathrm{inf}}=0$, $p_{k,\mathrm{inf}}>0$ and $p_{k,\mathrm{feas}}>0$, with all probabilities in $[0,1]$.
+For $t\ge0$ the geometric log-odds lie above $\ell_0+\varphi(\log p_{k,\mathrm{inf}}+t)+(1-\varphi)\log p_{k,\mathrm{feas}}$.
+If $p_{h,\mathrm{feas}}>0$ they lie below $\ell_0+\varphi t+(1-\varphi)\log(1/p_{h,\mathrm{feas}})$.
+If $\varphi>0$ the share of $k$ tends to $1$.
+If $\varphi<1$ and $p_{h,\mathrm{feas}}>0$ the arithmetic odds stay below $e^{\ell_0}/((1-\varphi)p_{h,\mathrm{feas}})$.
+If the world is revealed first, the feasible-world log-odds stay below $\ell_0+\log(1/p_{h,\mathrm{feas}})$.
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds.geomLogOdds_ge}
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds.geomLogOdds_le}
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds.tendsto_hackShare_one}
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds.arithOdds_le}
+\lean{SwarmCollusion.DispositionTakeover.TwoWorlds.revealedLogOdds_le}
+\end{theorem}
+
+The log-odds grow with slope $\varphi$.
+The contrast with the arithmetic tilt is the known optimism of control as inference.
+We conjecture that inoculation works by making feasibility observable.
+
+\subsection{The hack core through the condemned exploit}
+
+The hack core $C_t=\E[\text{hack}\mid\text{first }t\text{ rounds}]$ is a martingale, as the optional stopping chapter shows.
+Looking at the exploit is one event of the filtration.
+
+\begin{theorem}[The jump at the look]\label{thm:sc-look-jump}
+Split a block of runs into those that look, with share $q$, and the rest, both of positive mass.
+With branch means $c_L$ and $c_N$, the block mean is $qc_L+(1-q)c_N$.
+Looking moves the mean by $(1-q)(c_L-c_N)$, and not looking by $-q(c_L-c_N)$.
+The variance of the step is $q(1-q)(c_L-c_N)^2$.
+When round $t+1$ reveals exactly whether a run looks, the hack martingale jumps by these amounts.
+\lean{SwarmCollusion.CoreJump.blockMean_split}
+\lean{SwarmCollusion.CoreJump.look_jump}
+\lean{SwarmCollusion.CoreJump.noLook_jump}
+\lean{SwarmCollusion.CoreJump.branch_variance}
+\lean{SwarmCollusion.CoreJump.hackMartingale_look_jump}
+\lean{SwarmCollusion.CoreJump.hackMartingale_noLook_jump}
+\end{theorem}
+
+The jump is set by the surprise $1-q$ of the look.
+An expected look moves the core little.
+The mean of $C$ at the look is $H/\Pr[\text{look}]$ when hacking requires looking.
+This mean is the Bayes ratio from round $0$.
+It differs from the jump at the look round.
+
+\begin{theorem}[The ladder]\label{thm:sc-ladder}
+Score each run by the highest rung it reaches: looked, tempted, attempted, hacked.
+If the rungs have positive mass, the mass of the top rung is the mass of the first times the conversions between consecutive rungs.
+In logarithms the log hack rate is the log reach plus the log conversions.
+With $H=L\cdot a$ for reach $L$ and angle $a$, condemnation lowers hacking if and only if $a_c/a_h<L_h/L_c$.
+\lean{SwarmCollusion.CoreJump.rungMass}
+\lean{SwarmCollusion.CoreJump.conversion}
+\lean{SwarmCollusion.CoreJump.rungMass_eq_mul_prod}
+\lean{SwarmCollusion.CoreJump.log_rungMass_eq}
+\lean{SwarmCollusion.CoreJump.hack_lt_iff_angle_ratio}
+\end{theorem}
+
+Ahmed writes that prohibitions are generative.
+Ahmed predicts that condemnation raises reach.
+Plain salience predicts the same.
+We therefore posit that the test specific to Ahmed is whether the condemned object organizes the plans of agents who never take it.
+
+\paragraph{Hypotheses added.}
+Pressure is a tilt with one scalar strength.
+Retrieval acts as a mixture.
+A sanction acts as a tilt by its expected size.
+The law over readings uses a base law of full support.
+The frozen honest line assumes a tabular law.
+The frontier agent knows $h$ and maximizes expected payoff.
+The disposition law is taken from the soft Bellman equation and not derived.

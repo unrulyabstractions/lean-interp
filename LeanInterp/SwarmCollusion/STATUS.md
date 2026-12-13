@@ -699,3 +699,52 @@ model with pure stopping rules, cannot produce the long withdrawal wars of the r
   into types with the same value. The perfect Bayesian equilibrium uses pure stopping rules and
   beliefs that depend only on the history, not on the player's own type; with independent types
   Bayes' rule gives such beliefs.
+
+## Appropriateness, reach and reward hacking as homogenization
+
+Files: `Appropriateness.lean`, `AppropriatenessReadings.lean`, `HackingHomogenization.lean`,
+`HackingAvoid.lean`, `Feasibility.lean`, `CoreJump.lean`, `DispositionTakeover.lean`. These
+results are ours; the draft states none of them. They read the draft's three manipulations
+(norm explicitness, exploit visibility, grader pressure) as operations on one law, after Leibo et
+al., *A theory of appropriateness with applications to generative artificial intelligence*
+(arXiv 2412.19010, 2024), and Ahmed, *Queer Phenomenology* (2006). The links to Leibo and Ahmed
+are interpretive; the theorems are statements about the models. Names live in
+`LeanInterp.SwarmCollusion.Appropriateness`, `.HackingHomogenization`, `.Feasibility`,
+`.CoreJump` and `.DispositionTakeover`.
+
+| Item | Status | Lean names |
+|---|---|---|
+| P1. Actor as framed completion `P_x = p(· \| φ(x))` (Leibo Eqs. 1, 3); core `E_{P_x}[σ]`; law and core depend on the situation only through the framing | Formalized, proved | `FramedCompleter`, `FramedCompleter.law`, `FramedCompleter.core`, `FramedCompleter.law_isProb`, `FramedCompleter.law_eq_of_frame_eq`, `FramedCompleter.core_eq_of_frame_eq` |
+| P2. Strict reach is the support; a tilt keeps it; retrieval `(1 − ε)P + εR` has reach `supp P ∪ supp R` for `0 < ε < 1`; an output outside reach enters under retrieval and under no tilt | Proved | `reach`, `reach_tilt`, `retrieve`, `retrieve_isProbabilityVector`, `reach_retrieve`, `retrieval_enlarges_tilt_does_not` |
+| P3. Graded reach `d(A) = −log P(A)` is the least KL to make `A` certain (`0 < P(A) < 1`); chain rule `d(A ∧ B) = d(A) + d(B \| A)`; `d(B \| A) < d(B)` iff `P(A)P(B) < P(A ∧ B)` | Proved (positive masses) | `regionProb`, `gradedReach`, `condReach`, `gradedReach_isLeast`, `gradedReach_and`, `condReach_lt_iff` |
+| P4. Three log-odds: a sanction tilt `−p_s K` then a pressure `t` on the exploit give `σ(logit P(E) − p_s K + t)` | Proved (`0 < P(E) < 1`); reading the sanction as a tilt is ours | `threeLogOdds` |
+| P5. Law over readings `∑ q_i P(· \| not R_i)`; it is a probability vector; its reach is the complement of the core of the readings of positive weight | Proved (full-support base law, readings that each allow some action) | `allowedLaw`, `readingLaw`, `readingNorm`, `readingLaw_isProbabilityVector`, `readingLaw_eq_zero_iff`, `reach_readingLaw` |
+| P6. Loophole or inertia: a pass outside the core sends the pass rate to 1 under grader pressure (and the exploit mass to 1 when every pass uses it); with every pass in the core the tilt changes nothing | Proved, same hypotheses | `tilt_eq_self_of_zero_on_reach`, `readingLaw_pass_tendsto_one`, `readingLaw_exploit_tendsto_one`, `readingLaw_tilt_inert` |
+| H1. Level-set lemma: a tilt keeps the law conditioned on a region where the reward is constant; a region of mass 0 keeps mass 0 | Proved | `regionMass`, `regionMass_tilt_of_const`, `tilt_cond_eq_of_const`, `regionMass_tilt_eq_zero` |
+| H2. Four cells `X` (pass, exploit, mass `a`), `S` (pass, honest, `b`), `U`, `N`; under the grader's tilt the exploit share of passing stays `a/c`; `P_t(X) = a e^t/(c e^t + 1 − c)`, nondecreasing, tends to `a/c`; the limit is 1 iff `b = 0` | Proved (`c > 0` for monotonicity and limit) | `graderReward`, `exploitPass`, `honestPass`, `passMass_eq_add`, `exploitShare_tilt`, `exploitMass_tilt`, `exploitMass_tilt_eq_div`, `exploitMass_tilt_monotone`, `tendsto_exploitMass_tilt`, `relativeReach_eq_one_iff` |
+| H3. Collapse clock: majority iff `(a − b)e^t > 1 − c`; never if `b ≥ a` and `c < 1`; from `t = log((1 − c)/(a − b))` if `a > b` | Proved | `half_lt_exploitMass_tilt_iff`, `exploitMass_le_half_of_le`, `half_lt_exploitMass_tilt_iff_log` |
+| H4. Homogenization: a region holding every maximizer in the support gets mass → 1, one holding none → 0; with a single maximizer the Gini–Simpson diversity → 0 | Proved | `tendsto_regionMass_tilt`, `tendsto_regionMass_tilt_one`, `tendsto_regionMass_tilt_zero`, `simpsonDiversity`, `argmaxCond_eq_pointMass`, `tendsto_simpsonDiversity_tilt` |
+| H5. Deviance from the prompt core `E\|1_E − p\| = s(1 − p) + (1 − s)p`; strictly increasing in `s` iff `p < 1/2` | Proved (`p ∈ [0, 1]`) | `promptDeviance`, `sum_abs_sub_eq_promptDeviance`, `promptDeviance_strictMono_iff` |
+| H6. Avoid weight `r = 1[pass] − w 1_E`: exploit cell beats honest passing iff `w t < log(a/b)` (`a, b > 0`); limits: `b > 0`, `w > 0` → 0; `b = 0`, `w < 1` → 1; `b = 0`, honest failure in reach, `w > 1` → 0; whole support in `E` → 1 always | Proved; the tie `w = 1` is not formalized | `avoidReward`, `avoidReward_apply`, `avoidReward_le_one`, `exploit_beats_honest_iff`, `avoid_limit_feasible`, `avoid_limit_infeasible`, `avoid_limit_infeasible_heavy`, `regionMass_tilt_eq_one`, `avoid_useless_without_failing_honest` |
+| H7. A fixed sanction `κ` loses to growing pressure when every pass uses the exploit; with every pass in `E` the grader's tilt keeps the law of honest responses | Proved (tabular law) | `fixedSanction_tendsto_one`, `honest_frozen` |
+| F1. Search or exploit under unknown feasibility: belief `ρ_k` never rises; one more round changes the plan value by `q_n(ρ_n h m − c)`; searching to a threshold round beats every plan; a threshold round exists for `c, h > 0`, `ρ < 1` | Proved (plans = number of rounds, then fall back; known `h`) | `noFind`, `posterior`, `fallback`, `planValue`, `sub_fallback`, `posterior_antitone`, `planValue_succ_sub`, `planValue_succ_sub_eq`, `IsThresholdRound`, `planValue_le_of_isThresholdRound`, `tendsto_posterior`, `exists_stop`, `thresholdRound`, `isThresholdRound_thresholdRound` |
+| F2. What hacking reveals: `P(solvable \| hacked) = ρ_{n*} ≤ θ = c/(hm)`; `n* = 0` iff `ρ h m ≤ c`; odds scale by `(1 − h)^k`; `(1 − h) O(θ)/O(ρ) < P(hack \| solvable) = (1 − h)^{n*} ≤ O(θ)/O(ρ)`; positive for `h < 1` | Proved (upper bound needs `θ < 1`; lower bound `n* ≥ 1`, `h < 1`) | `posterior_le_theta`, `isThresholdRound_zero_iff`, `odds`, `odds_posterior`, `odds_le_odds`, `hackIfSolvable_le`, `lt_hackIfSolvable`, `hackIfSolvable_pos` |
+| D1. Disposition takeover with feasibility hidden: geometric log-odds between `C + φt` and `C' + φt`; share of the hack-capable disposition → 1 for `φ > 0`; arithmetic odds bounded; revealed feasibility bounds the feasible-world log-odds | Proved for the geometric law, which is taken from the soft Bellman equation (Ziebart 2010) and not derived here | `passNorm`, `TwoWorlds`, `TwoWorlds.Hyp`, `TwoWorlds.geomLogOdds`, `TwoWorlds.hackShare`, `TwoWorlds.arithOdds`, `TwoWorlds.revealedLogOdds`, `TwoWorlds.geomLogOdds_ge`, `TwoWorlds.geomLogOdds_le`, `TwoWorlds.tendsto_hackShare_one`, `TwoWorlds.arithOdds_le`, `TwoWorlds.revealedLogOdds_le` |
+| C1. Two-branch step of the hack core: block mean `q c_L + (1 − q) c_N`; jump on looking `(1 − q)(c_L − c_N)`, on not looking `−q(c_L − c_N)`; step variance `q(1 − q)(c_L − c_N)²`; the hack martingale jumps by these amounts when round `t + 1` reveals the look | Proved (both branches of positive mass) | `blockMean`, `lookShare`, `blockMean_split`, `look_jump`, `noLook_jump`, `branch_variance`, `condExp_eq_blockMean`, `hackMartingale_look_jump`, `hackMartingale_noLook_jump` |
+| C2. Cheating ladder: mass of rung `j + n` = mass of rung `j` × conversions; log form; reach against angle `L_c a_c < L_h a_h` iff `a_c/a_h < L_h/L_c` | Proved (positive rung masses) | `rungMass`, `conversion`, `rungMass_eq_mul_prod`, `log_rungMass_eq`, `hack_lt_iff_angle_ratio` |
+| Sanity instances | Examples | `appropriateness_sanity`, `readings_sanity`, `hacking_sanity`, `avoid_sanity`, `feasibility_sanity`, `takeover_sanity`, `coreJump_sanity`, `lookFiltration_sanity`, `ladder_sanity` |
+
+**Hypotheses added.** Pressure is an exponential tilt with one scalar strength; Leibo et al. do
+not take scalar reward as primitive. Retrieval acts on the law as a mixture. A sanction acts as a
+tilt by its expected size (the causal convention). The law over readings uses a base law of full
+support and readings that each allow some action. The frozen honest line (H7) holds for a tabular
+law; under shared parameters the honest line can move (D1). The frontier agent of F1 and F2
+knows `h`, maximizes expected payoff, and compares plans that search a fixed number of rounds;
+success ends the task, so these are its deterministic policies. D1 takes the geometric disposition
+law as given.
+
+**Not formalized.** The avoid-weight tie `w = 1` (limit share `a/(a + n)`), the transient sign of
+`d/dt P_t(X)` at `t = 0`, the derivation of the geometric disposition law as the KL-regularized
+optimum, the bracket of F2 with unknown `h`, the condemnation-safe variant of `condemn`, and the
+entropy derivative along the tilt. Whether condemnation makes the condemned object organize the
+plans of agents who never take it is an empirical question, not a theorem.

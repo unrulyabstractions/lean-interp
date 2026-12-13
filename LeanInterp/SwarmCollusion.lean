@@ -45,6 +45,13 @@ import LeanInterp.SwarmCollusion.AttritionPrivateBound
 import LeanInterp.SwarmCollusion.AttritionPerfectBayes
 import LeanInterp.SwarmCollusion.AttritionPerfectBayesRules
 import LeanInterp.SwarmCollusion.AttritionPerfectBayesTwoType
+import LeanInterp.SwarmCollusion.HackingHomogenization
+import LeanInterp.SwarmCollusion.HackingAvoid
+import LeanInterp.SwarmCollusion.Appropriateness
+import LeanInterp.SwarmCollusion.AppropriatenessReadings
+import LeanInterp.SwarmCollusion.Feasibility
+import LeanInterp.SwarmCollusion.CoreJump
+import LeanInterp.SwarmCollusion.DispositionTakeover
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -104,4 +111,12 @@ See `LeanInterp/SwarmCollusion/STATUS.md`.
   `AttritionPerfectBayes`, `AttritionPerfectBayesRules`, `AttritionPerfectBayesTwoType`: the
   war with decisions at every turn; the two-move bound for perfect Bayesian equilibria, and the
   credibility condition under which the two-type war is one.
+* Appropriateness and reward hacking. `Appropriateness`, `AppropriatenessReadings`: an actor as
+  framed completion (Leibo et al.), strict and graded reach, and explicitness as admissible
+  readings, where pressure finds a loophole or is inert. `HackingHomogenization`,
+  `HackingAvoid`: grader pressure as a tilt that keeps the exploit share of passing, collapses
+  diversity onto a single maximizer, and needs an avoid weight above the reach gap.
+  `Feasibility`: search or exploit under unknown feasibility, a threshold rule.
+  `CoreJump`: the hack core jumps by the surprise of the look; the cheating ladder factors.
+  `DispositionTakeover`: with feasibility hidden, the hack-capable disposition takes over.
 -/
