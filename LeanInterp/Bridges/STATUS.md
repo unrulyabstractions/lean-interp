@@ -1221,7 +1221,7 @@ and a keyed reader holds a repertoire of directions. The formal object is always
 never a person. Result labels (T1 to T8) follow the steganography design in
 `papers/proposed-changes/queer-spectral/steganography/design/` (outside this repository). Files
 `KLChainSteganography*.lean` (namespace `Bridges.KLChainSteganography`),
-`SteganographyErasure.lean` (namespace `Bridges.SteganographyErasure`) and
+`SteganographyErasure.lean`, `SteganographyGenerations.lean` (namespaces of the same names) and
 `SteganographyJigsawRelay.lean` (namespace `Bridges.SteganographyJigsawRelay`).
 
 | Bridge | Lean name | File | Status |
@@ -1251,6 +1251,8 @@ never a person. Result labels (T1 to T8) follow the steganography design in
 | T4a. If `v ⊥ U`, `Σ₀ + h v vᵀ` agrees with `Σ₀` on `U`, keeps a `Σ₀`-invariant `U` invariant, and projection onto `U` erases every multiple of `v` from a record | `codeMap`, `codedCov`, `codedCov_apply_of_mem`, `codedCov_mapsTo`, `starProjection_code_eq_zero`, `starProjection_add_code` | `SteganographyErasure.lean` | proved (population statement; no eigenvector hypothesis) |
 | T5e. The keyed statistic `∑_t ⟨x_t, v⟩²` is the scatter map's quadratic form; its maximum over keys (Rayleigh quotient) is an eigenvalue and bounds every eigenvalue | `scatter`, `scatter_apply`, `keyedStat`, `keyedStat_eq_inner`, `scatter_isSymmetric`, `scanAll_eq_topEigenvalue` | `SteganographyErasure.lean` | proved (finite dimension, `E ≠ 0`) |
 | `ℝ²` with `U` the first axis and the code on the second; two records on `e₀` | `erasure_nondegenerate`, `scan_nondegenerate` | `SteganographyErasure.lean` | sanity check |
+| T4b. Generational refit by `t` steps of kernel gradient descent: mode `k` keeps `(1 − (1 − ηλ_k)^t)^g` after `g` generations, and tends to `0` when `0 ≤ ηλ_k < 1` | `refitGenerations`, `refitGenerations_mode`, `fitFraction_lt_one`, `tendsto_refitGenerations_mode` | `SteganographyGenerations.lean` | proved (population gradient descent; symmetric kernel) |
+| Identity kernel, `η = 1/2`: every mode has `ηλ_k = 1/2`, fitted fraction `1/2` | `id_isSymmetric`, `eigenvalues_id`, `refitGenerations_nondegenerate` | `SteganographyGenerations.lean` | sanity check |
 | T7b. More access never raises the cover number (when coverable); relay lowers it; a strongly connected relay makes it `1` | `covers_mono`, `coverNumber_mono`, `relayAccess`, `access_subset_relayAccess`, `coverNumber_relay_le`, `coverNumber_relay_total_eq_one` | `SteganographyJigsawRelay.lean` | proved |
 | Three one-part workers: `q* = 3` without relay, `1` with notes passed around a ring | `ring3`, `ring3_reach`, `ring_relay_example` | `SteganographyJigsawRelay.lean` | sanity check |
 
@@ -1260,5 +1262,4 @@ Reused without new work: scan inflation and the maxT adjustment for T5d
 (`transcript_needed_eps`, `adaptiveAudit_lower_eps`). Not formalized: the BBP threshold, the
 Onatski-Moreira-Hallin envelope and the BBP overlap (T2b, T2d, T4c, T5a thresholds, T5b, T6e);
 Stein and Hellinger achievability (T1b); the eigenlearning approximation and optimal shrinkage
-(T4b, T4c); the generational kernel identity (T4b, blocked until `kernelGD_mode` lands on main);
-the scan and higher-criticism rates for partial deficits (T6d); the relay turn cost (T7c).
+(T4b with fresh samples, T4c); the scan and higher-criticism rates for partial deficits (T6d); the relay turn cost (T7c).

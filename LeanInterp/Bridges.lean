@@ -132,6 +132,7 @@ import LeanInterp.Bridges.KLChainSteganographyCuration
 import LeanInterp.Bridges.KLChainSteganographyGaps
 import LeanInterp.Bridges.SteganographyErasure
 import LeanInterp.Bridges.SteganographyJigsawRelay
+import LeanInterp.Bridges.SteganographyGenerations
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -396,11 +397,12 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   most one.
 * `KLChainSteganography`, `KLChainSteganographySqrt`, `KLChainSteganographyKeyed`,
   `KLChainSteganographyCuration`, `KLChainSteganographyGaps`, `SteganographyErasure`,
-  `SteganographyJigsawRelay`: a hidden signal in plain sight is a covert difference. Cachin's
-  bound and a likelihood-ratio budget give order `1 / ε²` documents; the square-root law of hidden
-  changes holds on both sides; Ingster's second-moment identity separates keyed from blind
-  readers, and an orthogonal codebook divides the blind chi-square by the number of keys; aligned
-  curation multiplies the signal-to-noise ratio by `k` and misaligned curation does not; gaps are
-  evidence against an expected law; compression erases codes off the kept modes; scanning every
-  key is the top eigenvalue test; covert relay lowers the jigsaw cover number.
+  `SteganographyGenerations`, `SteganographyJigsawRelay`: a hidden signal in plain sight is a
+  covert difference. Cachin's bound and a likelihood-ratio budget give order `1 / ε²` documents;
+  the square-root law of hidden changes holds on both sides; Ingster's second-moment identity
+  separates keyed from blind readers, and an orthogonal codebook divides the blind chi-square by
+  the number of keys; aligned curation multiplies the signal-to-noise ratio by `k` and misaligned
+  curation does not; gaps are evidence against an expected law; compression erases codes off the
+  kept modes, and generational refit erases every mode short of a full fit; scanning every key is
+  the top eigenvalue test; covert relay lowers the jigsaw cover number.
 -/
