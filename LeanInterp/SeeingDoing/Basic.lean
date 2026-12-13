@@ -20,9 +20,8 @@ says nothing about `θ` and the belief stays at the prior:
 
   `p(y | do(x)) = ∑_θ p(θ) p(y | x, θ)`.
 
-This is Pearl's backdoor adjustment with `θ` as the adjustment set, and Ortega et al. (2021,
-Eq. 4 against the intervened predictive) in the notation of sequence models. We prove when the two
-agree and give a counterexample where they do not.
+Seeing is Ortega et al. (2021), Eq. 4. Doing is Pearl's backdoor adjustment with `θ` as the
+adjustment set. We prove when the two agree and give a counterexample where they do not.
 
 * They agree whenever `x` carries no information about `θ`: the posterior equals the prior
   (`seeing_eq_doing_of_posterior_eq_prior`, `seeing_eq_doing_of_act_const`).

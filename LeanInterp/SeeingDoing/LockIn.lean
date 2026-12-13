@@ -28,11 +28,10 @@ weight is a martingale with mean `p(θ)` (`modeChain_expect_share`). Hence
 
 and the lock-in probability tends to `p(θ)` when `ρ < 1` (`tendsto_lockedAt`).
 
-This is the content of the working answer's claim C6 at the level of modes. It is a known fact of
-Bayesian statistics (posterior consistency for a finite mixture, read as a martingale). The
-supermartingale argument through the Bhattacharyya coefficient is a standard device; the exact
-one-step identity and the finite bound are ours. At the level of tokens a linear Pólya urn does not
-lock in (`PolyaUrn.lean`).
+This is the content of the working answer's claim C6 at the level of modes. That the posterior
+of a finite mixture concentrates, and that its weights form a martingale, is known. The exact
+one-step identity and the finite bound are ours as stated; we have not searched the literature for
+them. At the level of tokens a linear Pólya urn does not lock in (`PolyaUrn.lean`).
 
 ## Main declarations
 
