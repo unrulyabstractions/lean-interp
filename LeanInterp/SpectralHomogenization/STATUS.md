@@ -63,6 +63,7 @@ dynamics through this split.
 | S9(b). Cycle bound `ρ(A) ≥ (∏_c A)^{1/(L+1)}` for nonnegative `A`, with no factor `|S|`; for the tilt `ρ(A_β) ≥ (∏_c K)^{1/(L+1)} e^{β mean_c r}` | `cycleWalk`, `cycleWeight`, `cycleMean`, `prod_walk_le_pow_apply`, `cycleWeight_pow_le_diag`, `ofReal_cycleWeight_rpow_le_spectralRadius`, `cycleWeight_tiltKernel`, `spectralRadius_ge_tiltCycle` | proved (spectral radius of the complexified matrix, through Gelfand's formula) |
 | S9 sanity: the three-state kernel gives `ρ(A_β) ≥ (7/10) e^β`; a two-state instance of the power-method hypotheses | `tiltPerron_bestCycle_example`, `powerStep_example` | proved |
 | S9(c). Max-plus limit `(1/β) log ρ(A_β) → best cycle mean` | `IsBestCycleMean`, `TiltSpectralRadiusMaxPlus` | open (named Prop) |
+| S9(c), lower half. `ρ(A_β)` is finite, `mean_c r + log(∏_c K)/((L+1)β) ≤ (1/β) log ρ(A_β)`, so eventually `(1/β) log ρ(A_β) ≥ mean_c r - ε` for every cycle of positive weight | `spectralRadius_map_ne_top`, `cycleMean_add_le_log_spectralRadius_div`, `tiltSpectralRadius_maxPlus_lower` | proved |
 | S10. Log-odds map `f_β(l) = l - β tanh(l/2)`; one deviance tilt on two names is one step of it, and `t` tilts are `f_β^t` | `twoNameTiltMap`, `share_gap_eq_tanh`, `tilt_twoNames_logOdds_eq`, `xenoRefit_iterate_logOdds` | proved (positive shares) |
 | S10(a). `f_β(0) = 0` with multiplier `1 - β/2`; balance repels for `β > 4` | `twoNameTiltMap_zero`, `hasDerivAt_twoNameTiltMap_zero`, `one_lt_abs_multiplier` | proved |
 | S10(b). For `0 < β < 4`: `|f_β(l)| < |l|` for `l ≠ 0`, and `f_β^t(l₀) → 0` from every start | `abs_twoNameTiltMap_lt`, `tendsto_twoNameTiltMap_zero` | proved |
@@ -144,7 +145,8 @@ Nothing yet.
 * `TwoNameTiltGlobalAttraction` (S10(c)): every `l₀ ≠ 0` is attracted to `±l*` for `β > 4`.
   Checked numerically for `β ≤ 20`. The design's claim that iterates alternate in sign for
   `2 < β < 4` holds only near balance (`twoNameTiltMap_three_ten_pos`).
-* `TiltSpectralRadiusMaxPlus` (S9(c)): `(1/β) log ρ(A_β)` tends to the best cycle mean.
+* `TiltSpectralRadiusMaxPlus` (S9(c)): `(1/β) log ρ(A_β)` tends to the best cycle mean. The
+  lower half is proved (`tiltSpectralRadius_maxPlus_lower`); the upper bound is open.
 * Not formalized: the multiplier of the period-two orbit tending to `1` (S10(c)), the sign
   alternation near balance for `2 < β < 4` (S10(b)), the Perron vector limit `v_β → δ_{x*}` and
   its failure off the best cycle (S9(c)), and the reversible eigenbasis form of S11(ii).

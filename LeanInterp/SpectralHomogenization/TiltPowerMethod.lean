@@ -23,8 +23,9 @@ dominant left eigenvector of `A_β`, its Perron vector, and not to the argmax of
   `A^{k(L+1)}` by the `k`-th power of the cycle weight and applies Gelfand's formula, so no
   factor `|S|` appears.
 
-The limit `β → ∞`, where `(1/β) log ρ(A_β)` tends to the best cycle mean, stays open
-(`TiltSpectralRadiusMaxPlus`).
+In the limit `β → ∞`, `(1/β) log ρ(A_β)` is eventually at least the mean of every cycle of
+positive weight, up to any `ε > 0` (`tiltSpectralRadius_maxPlus_lower`). The matching upper bound,
+and so the limit, stays open (`TiltSpectralRadiusMaxPlus`).
 
 ## Main declarations
 
@@ -32,6 +33,8 @@ The limit `β → ∞`, where `(1/β) log ρ(A_β)` tends to the best cycle mean
 * `tendsto_tiltPowerStep`, `norm_vecMul_pow_le_of_eigen`.
 * `cycleWalk`, `cycleWeight`, `cycleMean`, `prod_walk_le_pow_apply`,
   `ofReal_cycleWeight_rpow_le_spectralRadius`, `spectralRadius_ge_tiltCycle`.
+* `spectralRadius_map_ne_top`, `cycleMean_add_le_log_spectralRadius_div`,
+  `tiltSpectralRadius_maxPlus_lower`: the lower half of the max-plus limit.
 -/
 
 namespace LeanInterp.SpectralHomogenization
@@ -347,11 +350,69 @@ def IsBestCycleMean (K : Matrix ι ι ℝ) (r : ι → ℝ) (ĉ : ℝ) : Prop :=
   (∃ (L : ℕ) (c : Fin (L + 1) → ι), 0 < cycleWeight K c ∧ cycleMean r c = ĉ) ∧
     ∀ (L : ℕ) (c : Fin (L + 1) → ι), 0 < cycleWeight K c → cycleMean r c ≤ ĉ
 
+omit [DecidableEq ι] in
+/-- **The spectral radius of a real matrix is finite.** Gelfand's formula bounds it by the
+`ℓ∞` operator norm. -/
+theorem spectralRadius_map_ne_top (A : Matrix ι ι ℝ) :
+    spectralRadius ℂ (A.map (algebraMap ℝ ℂ)) ≠ ⊤ := by
+  classical
+  let _ : NormedRing (Matrix ι ι ℂ) := Matrix.linftyOpNormedRing
+  let _ : NormedAlgebra ℂ (Matrix ι ι ℂ) := Matrix.linftyOpNormedAlgebra
+  set a := A.map (algebraMap ℝ ℂ)
+  have hle : spectralRadius ℂ a ≤ ‖a‖₊ := by
+    refine le_of_tendsto (spectrum.gelfand_formula a) (eventually_atTop.2 ⟨1, fun n hn => ?_⟩)
+    have hn0 : n ≠ 0 := by omega
+    calc (‖a ^ n‖₊ : ENNReal) ^ (1 / n : ℝ) ≤ ((‖a‖₊ : ENNReal) ^ n) ^ (1 / n : ℝ) :=
+          ENNReal.rpow_le_rpow (by exact_mod_cast nnNorm_pow_le' a (by omega)) (by positivity)
+      _ = ‖a‖₊ := by rw [one_div, ENNReal.pow_rpow_inv_natCast hn0]
+  exact ne_top_of_le_ne_top ENNReal.coe_ne_top hle
+
+/-- **The lower half of the max-plus limit, at each strength** (target S9(c), half). For a cycle
+`c` of positive weight in a nonnegative kernel and `β > 0`,
+`mean_c r + log(∏_c K) / ((L + 1) β) ≤ (1/β) log ρ(A_β)`. -/
+theorem cycleMean_add_le_log_spectralRadius_div {K : Matrix ι ι ℝ} (hK : ∀ i j, 0 ≤ K i j)
+    (r : ι → ℝ) {L : ℕ} (c : Fin (L + 1) → ι) (hc : 0 < cycleWeight K c) {β : ℝ}
+    (hβ : 0 < β) :
+    cycleMean r c + Real.log (cycleWeight K c) / ((L + 1) * β) ≤
+      Real.log (spectralRadius ℂ ((tiltKernel K r β).map (algebraMap ℝ ℂ))).toReal / β := by
+  have h := spectralRadius_ge_tiltCycle hK r β c
+  rw [ENNReal.ofReal_le_iff_le_toReal (spectralRadius_map_ne_top _)] at h
+  have hroot : 0 < cycleWeight K c ^ (1 / ((L : ℝ) + 1)) := Real.rpow_pos_of_pos hc _
+  have hX : 0 < cycleWeight K c ^ (1 / ((L : ℝ) + 1)) * exp (β * cycleMean r c) :=
+    mul_pos hroot (exp_pos _)
+  have hlog := Real.log_le_log hX h
+  rw [Real.log_mul hroot.ne' (exp_pos _).ne', Real.log_rpow hc, Real.log_exp] at hlog
+  rw [le_div_iff₀ hβ]
+  calc (cycleMean r c + Real.log (cycleWeight K c) / ((L + 1) * β)) * β =
+        1 / ((L : ℝ) + 1) * Real.log (cycleWeight K c) + β * cycleMean r c := by
+          field_simp
+          ring
+    _ ≤ _ := hlog
+
+/-- **The lower half of the max-plus limit** (target S9(c), half): for every cycle `c` of positive
+weight and every `ε > 0`, eventually in `β`, `(1/β) log ρ(A_β) ≥ mean_c r - ε`. So the limit
+inferior is at least the best cycle mean. -/
+theorem tiltSpectralRadius_maxPlus_lower {K : Matrix ι ι ℝ} (hK : ∀ i j, 0 ≤ K i j)
+    (r : ι → ℝ) {L : ℕ} (c : Fin (L + 1) → ι) (hc : 0 < cycleWeight K c) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ β in atTop, cycleMean r c - ε ≤
+      Real.log (spectralRadius ℂ ((tiltKernel K r β).map (algebraMap ℝ ℂ))).toReal / β := by
+  set a := Real.log (cycleWeight K c) / (L + 1)
+  filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop (|a| / ε)] with β hβ hβa
+  have h := cycleMean_add_le_log_spectralRadius_div hK r c hc hβ
+  have h1 : |a| ≤ ε * β := by rwa [div_le_iff₀ hε, mul_comm] at hβa
+  have h2 : -ε ≤ a / β := by
+    rw [le_div_iff₀ hβ]
+    linarith [neg_abs_le a]
+  rw [div_div] at h2
+  linarith
+
 /-- **Open: the max-plus limit of strong selection** (target S9(c)). For a nonnegative kernel,
 `(1/β) log ρ(A_β)` tends to the best cycle mean as `β → ∞`. This is a known max-plus result
-(Friedland 1986; Akian, Bapat and Gaubert). The cycle bound gives the lower half for each cycle.
-It was checked numerically on one three-state kernel, where the limit is `0.6` while the largest
-reward is `1`. -/
+(Friedland 1986; Akian, Bapat and Gaubert). The lower half is proved:
+`tiltSpectralRadius_maxPlus_lower` gives a limit inferior at least the mean of every cycle of
+positive weight. The open part is the matching upper bound. The limit was checked numerically
+on one three-state kernel, where it is `0.6` while the largest reward is `1`. -/
 def TiltSpectralRadiusMaxPlus : Prop :=
   ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (K : Matrix ι ι ℝ), (∀ i j, 0 ≤ K i j) →
     ∀ (r : ι → ℝ) (ĉ : ℝ), IsBestCycleMean K r ĉ →

@@ -64,9 +64,6 @@ theorem tanh_pos_of_pos {x : ℝ} (hx : 0 < x) : 0 < tanh x := by
   have : 1 < exp (2 * x) := one_lt_exp_iff.2 (by linarith)
   exact div_pos (by linarith) (by linarith)
 
-/-- `tanh` is odd. -/
-theorem tanh_neg' (x : ℝ) : tanh (-x) = -tanh x := Real.tanh_neg x
-
 /-- The derivative of `tanh` is `1 / cosh²`. -/
 theorem hasDerivAt_tanh (x : ℝ) : HasDerivAt tanh (1 / cosh x ^ 2) x := by
   have h := (hasDerivAt_sinh x).div (hasDerivAt_cosh x) (cosh_pos x).ne'
@@ -77,7 +74,7 @@ theorem hasDerivAt_tanh (x : ℝ) : HasDerivAt tanh (1 / cosh x ^ 2) x := by
   ring
 
 /-- `tanh` is continuous. -/
-theorem continuous_tanh' : Continuous tanh :=
+theorem continuous_tanh : Continuous tanh :=
   continuous_iff_continuousAt.2 fun x => (hasDerivAt_tanh x).continuousAt
 
 /-- **`tanh x < x` for `x > 0`.** The gap `x - tanh x` starts at `0` and has derivative
@@ -142,12 +139,12 @@ noncomputable def twoNameTiltMap (β l : ℝ) : ℝ := l - β * tanh (l / 2)
 
 /-- The map is odd: `f_β(-l) = -f_β(l)`. -/
 theorem twoNameTiltMap_neg (β l : ℝ) : twoNameTiltMap β (-l) = -twoNameTiltMap β l := by
-  simp only [twoNameTiltMap, neg_div, tanh_neg']
+  simp only [twoNameTiltMap, neg_div, Real.tanh_neg]
   ring
 
 /-- The map is continuous. -/
 theorem continuous_twoNameTiltMap (β : ℝ) : Continuous (twoNameTiltMap β) :=
-  continuous_id.sub (continuous_const.mul (continuous_tanh'.comp (continuous_id.div_const 2)))
+  continuous_id.sub (continuous_const.mul (continuous_tanh.comp (continuous_id.div_const 2)))
 
 /-- **The share gap is `tanh` of half the log-odds**: for a model with positive shares,
 `q₀ - q₁ = tanh(ln(q₀/q₁)/2)`. -/
@@ -299,7 +296,7 @@ theorem exists_twoNameTilt_periodTwo {β : ℝ} (hβ : 4 < β) :
     ∃ l, 0 < l ∧ twoNameTiltMap β l = -l ∧ twoNameTiltMap β (-l) = l := by
   set h : ℝ → ℝ := fun l => β * tanh (l / 2) - 2 * l with h_def
   have hcont : Continuous h :=
-    (continuous_const.mul (continuous_tanh'.comp (continuous_id.div_const 2))).sub
+    (continuous_const.mul (continuous_tanh.comp (continuous_id.div_const 2))).sub
       (continuous_const.mul continuous_id)
   set x := (β / 4 - 1) / 2 with hx
   have hx0 : 0 < x := by rw [hx]; linarith

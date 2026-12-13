@@ -292,9 +292,10 @@ theorem tendsto_orderDiversity_ratio (hm : 0 < m) {d : ℕ} (hd1 : 1 ≤ d) (hd 
 /-- **Mixing, then drawing, keeps the eigenfunction** (target S1(c), corrected). Consider the
 chain that mixes the model with the uniform distribution, `p ↦ (1 - u) p + u/n`, and then draws
 and refits. One round from `p` multiplies `D_d` of the mixed model by `λ_d`. The library's
-`refitStep (mixUniform u)` applies the two steps in the other order. The two chains are
-conjugate, so they share their spectrum, but `D_d` itself is not an eigenfunction of the other
-order (`refitStep_mixUniform_orderDiversity_ne`). -/
+`refitStep (mixUniform u)` applies the two steps in the other order. Its operator is
+`f ↦ Q(f ∘ mix)`, while this chain has `f ↦ (Q f) ∘ mix`. Such products in two orders have the
+same nonzero eigenvalues, which we do not prove here. `D_d` itself is not an eigenfunction of the
+other order (`refitStep_mixUniform_orderDiversity_ne`). -/
 theorem mixRefit_orderDiversity (hn : 0 < n) (u : ℝ) (d : ℕ) {p : Fin n → ℝ}
     (hp : ∑ i, p i = 1) :
     retrainStep m (orderDiversity d) (mixUniform u p) =
