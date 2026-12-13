@@ -1287,8 +1287,7 @@ Let a worker have precision $\eta$ and $M>0$ peers.
 
 The norm cost is the peer coupling.
 In large swarms a single worker is rarely pivotal, and the pass reward drops out of its decision.
-The game thus looks like a foundation for the bistable mean field.
-It is not one.
+The game thus looks like a foundation for the bistable mean field, but its large-swarm limits are never bistable.
 
 \begin{theorem}[The large-swarm limits are never bistable]\label{thm:sc-nobistable}
 Let the game be standard and $\eta\ge0$.
@@ -1308,7 +1307,7 @@ Let the game be standard and $\eta\ge0$.
 
 In both limits a worker's gain from cheating keeps its sign as the share of cheating peers moves from $0$ to $1$.
 It runs from $-(c+\nu)$ to $-c$ under the public reward, and from $R-c-\nu$ to $R-c$ under the contributor reward.
-The window is centred at $h=-J/2$, so a field of one sign misses it.
+The window is centred at $h=-J/2$ and has half-width below $J/2$, so it misses every field with $h\ge0$ or $h\le-J$.
 
 \begin{example}[Strong coupling without tipping]
 Take $q=2$, $R=10$, $c=1$, $\nu=1/2$ and no corruptor, a standard game, at precision $\eta=10$, so $J=5>4$.
