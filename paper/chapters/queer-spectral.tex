@@ -45,7 +45,7 @@ With $A$ the $d\times2$ matrix of columns $\sqrt{w_1}\,u$ and $\sqrt{w_2}\,v$, w
 \lean{QueerSpectral.twoGroupFactor_transpose_mul}
 \end{definition}
 
-\begin{theorem}[Mass times distinctiveness]\label{thm:qs-twogroup}
+\begin{theorem}[The eigenvalue product is mass times distinctiveness]\label{thm:qs-twogroup}
 For unit $u,v$ and $w_1,w_2\ge0$, the characteristic polynomials satisfy $X^2\charpoly_M=X^d\charpoly_G$.
 The two nonzero eigenvalues of $M$ have sum $w_1+w_2$ and product $w_1w_2(1-c^2)$.
 \lean{QueerSpectral.twoGroup_charpoly}
@@ -55,8 +55,11 @@ The two nonzero eigenvalues of $M$ have sum $w_1+w_2$ and product $w_1w_2(1-c^2)
 
 The proof is the identity $X^{n}\charpoly_{AB}=X^{m}\charpoly_{BA}$ for an $m\times n$ matrix $A$ and an $n\times m$ matrix $B$.
 We call $1-c^2$ the \textbf{distinctiveness} of the pair: the squared length of the part of one direction orthogonal to the other.
-A large group that differs little from the norm adds little to the second eigenvalue.
-A small group that differs a lot can add much.
+The product of the two eigenvalues is mass times distinctiveness.
+Neither eigenvalue alone equals mass times distinctiveness.
+At $w_1=w_2=1$ and $c=0.6$ the smaller eigenvalue is $0.4$, while $w_2(1-c^2)=0.64$.
+As $w_2/w_1\to0$ the smaller eigenvalue approaches $w_2(1-c^2)$, a limit we do not formalize.
+In that limit a small group that differs a lot keeps most of its mass in the spectrum.
 We therefore contend that a non-principal group need not be faint.
 
 \begin{theorem}[Orthogonal groups do not interact]\label{thm:qs-orthogonal}

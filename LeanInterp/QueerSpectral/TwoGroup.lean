@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Two groups: an eigenvalue is mass times distinctiveness
+# Two groups: the product of the eigenvalues is mass times distinctiveness
 
 Two groups share a feature space `ℝ^d`. Group `1` has mass `w₁ ≥ 0` and direction `u`. Group `2`
 has mass `w₂ ≥ 0` and direction `v`. Both directions are unit vectors and `c = ⟨u, v⟩` is their
@@ -13,8 +13,9 @@ We show that `M` has the nonzero spectrum of the `2 × 2` Gram matrix
 
 So the two nonzero eigenvalues of `M` have sum `w₁ + w₂` and product `w₁ w₂ (1 - c²)`. The product
 is mass times **distinctiveness** `1 - c²`, the squared size of the part of one direction that is
-orthogonal to the other. A large group that differs little from the norm contributes little to
-the second eigenvalue. A small group that differs a lot can contribute much.
+orthogonal to the other. Neither eigenvalue alone is mass times distinctiveness. At `w₁ = w₂ = 1`
+and `c = 0.6` the eigenvalues are `1.6` and `0.4`, while `w₂ (1 - c²) = 0.64`. As `w₂ / w₁ → 0`
+the smaller eigenvalue approaches `w₂ (1 - c²)`. That limit is not formalized here.
 
 Groups with mutually orthogonal ranges do not interact at all: the spectrum of the mixture is the
 union of the groups' own spectra (target T3a, two groups). We also record the eigenpairs and the

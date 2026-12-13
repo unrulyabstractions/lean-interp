@@ -14,9 +14,12 @@ We start from a conjecture: queerness lives outside the principal frequencies, t
 only those, and a model retrained on its own output collapses knowledge. The results here support
 a sharper version.
 
-**Non-principal does not mean faint.** A group's eigenvalue is mass times **distinctiveness**, the
-squared part of its direction orthogonal to the norm. A large group that differs little sits low.
-A small group that differs a lot can sit high.
+**Non-principal does not mean faint.** For two groups, the product of the two nonzero eigenvalues
+is mass times **distinctiveness**: `λ₁ λ₂ = w₁ w₂ (1 - c²)`, where `1 - c²` is the squared part of
+one direction orthogonal to the other. Neither eigenvalue alone is mass times distinctiveness
+(`w₁ = w₂ = 1`, `c = 0.6` gives `λ₂ = 0.4`, not `0.64`). As `w₂ / w₁ → 0` the smaller eigenvalue
+approaches `w₂ (1 - c²)`; that limit is not formalized. In that limit a non-principal group that
+differs a lot keeps most of its mass in the spectrum.
 
 **An archive erases or misreads.** A compressing archive erases from the bottom of the spectrum.
 Iterated, it widens every gap and erases the fainter of two components in finite time. A sampling
@@ -35,7 +38,7 @@ reading stops.
 
 ## How to read
 
-Start with `TwoGroup.lean` for the mass-times-distinctiveness spectrum. Then read
+Start with `TwoGroup.lean` for the two-group spectrum and its product formula. Then read
 `WaterFilling.lean` and `WaterFillingLoop.lean` for erasure, and `Aliasing.lean` and
 `ObliqueRecord.lean` for misreading. `Reweighting.lean` and `Legibility.lean` state what a device
 can and cannot do. `Coalitions.lean` links to the refit spectrum.

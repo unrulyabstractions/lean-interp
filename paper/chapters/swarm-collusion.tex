@@ -535,9 +535,15 @@ In the independent threshold model:
 \lean{SwarmCollusion.tendsto_thresholdHackRate_two}
 \end{theorem}
 
-A flat hack rate beside a falling cheat share is what threshold aggregation predicts.
-By itself it is no evidence of coordination.
-Workers that share a board are not independent, so the model is a benchmark (\cref{tab:sc-mech}).
+Fits of the draft's run data test the model on teams without influencers.
+Every hacked team without a corruptor has at least two cheaters.
+At the observed cheat share, the binomial tail $H_{n,2}(p)$ matches the share of teams with at least two cheaters at every size.
+Cheating therefore looks independent.
+The model does not explain the flat hack rate, because that tail rises with size much faster than the hack rate does.
+A flat rate needs the pass rate of teams with at least two cheaters to fall with size.
+The model rules this out.
+The regime $p=c/n$ of part 4 does not match the runs either.
+Workers that share a board need not be independent, so the model is a benchmark (\cref{tab:sc-mech}).
 \lean{SwarmCollusion.toy_eight_workers}
 \lean{SwarmCollusion.sanity_derivative_limit}
 
@@ -951,9 +957,13 @@ Fits of the draft's run data, which the draft does not report, show that budgets
 Few withdrawing workers exhaust their budget, and nearly every war run ends with a submission that stands.
 Wars therefore end by concession before budgets run out.
 This fits neither prediction: backward induction predicts no war, and fighting to the end predicts exhausted budgets.
-We therefore posit that workers do not know each other's resolve.
-In the war of attrition with private values, players concede at random times before their resources run out.
-\Cref{thm:sc-private-war,thm:sc-war-bound,thm:sc-pbe} treat a discrete version of that model, in which equilibrium wars last at most two moves.
+One explanation is that workers do not know each other's resolve.
+\Cref{thm:sc-private-war,thm:sc-war-bound,thm:sc-pbe} test a discrete version of it and do not support it.
+With a common bounded horizon and costly discrete moves, every equilibrium in pure plans gives a war of at most two moves.
+The classical war of attrition with private values runs in continuous time or has no fixed horizon.
+In it, players concede at random times before their resources run out.
+We have not tested that model against the runs.
+We therefore contend that private values in this discrete form do not explain the long wars, and that continuous-time or unbounded-horizon wars of attrition remain the untested alternative.
 
 \section{A mean field of peer pressure}\label{sec:sc-meanfield}
 
@@ -1163,7 +1173,8 @@ The coupling adds the sharp threshold, the jump and the hysteresis, and only for
 The fits do not reach that regime, so tipping does not explain the draft's single-corruptor finding.
 A corruptor that counts toward the threshold raises the hack rate with no persuasion at all.
 A constant shift with a falling baseline shrinks a fixed dose's effect in points, which matches the dilution of Table 13 of the draft without any dilution of the shift itself.
-The threshold model of \cref{thm:sc-amp} with a cheat probability that falls with size reproduces (d), and neither model of this section does.
+Neither model of this section reproduces (d).
+The threshold model of \cref{thm:sc-amp} does not reproduce it either, because at the observed cheat shares it predicts a hack rate that rises with size.
 We therefore posit that contribution to the threshold, a floor effect and a spread of baselines account for findings (a), (b) and (e), and that the bistable mean field remains a prediction for swarms with stronger coupling.
 
 \section{A threshold coordination game}\label{sec:sc-game}

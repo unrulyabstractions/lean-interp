@@ -27,7 +27,8 @@ algebra behind these claims.
   outside source keeps only what the one-shot code keeps.
 * `Aliasing`, `ObliqueRecord`: decimation folds the spectrum, and a faithful-on-band record splits
   every signal into an erased part and an impostor.
-* `TwoGroup`: a group's eigenvalue is mass times distinctiveness.
+* `TwoGroup`: the product of the two eigenvalues of a two-group mixture is mass times
+  distinctiveness.
 * `Reweighting`, `ReweightingTilt`: reweighting turns the top axis toward the heavier group and
   never reaches a direction the archive missed.
 * `Legibility`: linear decodability is a fixed budget, a margin survives best in a window, and

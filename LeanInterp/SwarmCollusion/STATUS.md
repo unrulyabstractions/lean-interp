@@ -267,9 +267,15 @@ findings and derive one of its assumptions.
 
 **Threshold amplification.** With independent workers and a swarm that hacks iff at least `q`
 cheat, `H` is the binomial tail. It rises in `p` and `n` and falls in `q`. With `q = 2` and
-`p = c/n` the cheat share vanishes while `H` stays near `1 − e^(−c) − c e^(−c)`. A flat hack
-rate beside a falling cheat share (Section 5.2) is thus what threshold aggregation predicts, and
-by itself it is no evidence of coordination. In a monotone threshold cascade the corruptor effect
+`p = c/n` the cheat share vanishes while `H` stays near `1 − e^(−c) − c e^(−c)`. Against the run
+data (fits not reported in the draft) cheating looks independent: no hacked team without a
+corruptor has fewer than two cheaters, and the binomial `P(K ≥ 2)` at the observed cheat share
+matches the observed share of teams with at least two cheaters at 2, 4, 8 and 16 workers. The
+threshold model does not explain the flat hack rate of Section 5.2. From 2 to 16 workers
+`P(K ≥ 2)` rises from 0.33 to 0.59 while `H` rises only from 0.31 to 0.40, so the pass rate given
+at least two cheaters falls with size, which the model rules out. The `p = c/n` regime does not
+match the runs either (`n C` runs from 0.77 to 5.16). In a monotone threshold cascade the
+corruptor effect
 is nonnegative, so the dose reading of Section 5.2 holds there. An AND gate breaks submodularity,
 so no diminishing returns in the number of corruptors should be expected.
 
@@ -576,8 +582,12 @@ explanation is that workers do not know each other's resolve. The discrete war w
 in "Follow-ups from the data" (`AttritionPrivate.lean`, `AttritionPrivateBound.lean`) does not
 support it: its equilibrium wars last at most two moves. Perfect Bayesian equilibria in pure
 stopping rules, with a decision at every turn, obey the same bound (`perfectBayes_war_le_two`).
-Mixed rules chosen at every turn are not formalized. We therefore posit that long wars need
-workers that do not play an equilibrium, or values and costs that change as the war goes on.
+Mixed rules chosen at every turn are not formalized. The bound comes from a common bounded horizon
+and costly discrete moves. Continuous-time and unbounded-horizon wars of attrition with private
+values, in which players concede at random times, are neither formalized nor tested against the
+runs. We therefore contend that private values in this discrete form do not explain the long wars,
+and that continuous-time or unbounded-horizon wars, play out of equilibrium, and values and costs
+that change as the war goes on remain untested alternatives.
 
 **Hypotheses added for N1 to N3 and A1, A2.**
 
