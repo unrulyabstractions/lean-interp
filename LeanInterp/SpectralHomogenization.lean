@@ -11,6 +11,14 @@ import LeanInterp.SpectralHomogenization.TiltPowerMethod
 import LeanInterp.SpectralHomogenization.Eigenlearning
 import LeanInterp.SpectralHomogenization.FreshDataResolvent
 import LeanInterp.SpectralHomogenization.RetainedModes
+import LeanInterp.SpectralHomogenization.PromptChain
+import LeanInterp.SpectralHomogenization.PooledDrift
+import LeanInterp.SpectralHomogenization.Malecot
+import LeanInterp.SpectralHomogenization.EffectiveSize
+import LeanInterp.SpectralHomogenization.ExchangeableMixing
+import LeanInterp.SpectralHomogenization.SeparateFixation
+import LeanInterp.SpectralHomogenization.MalecotSpectrum
+import LeanInterp.SpectralHomogenization.ChainFilter
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -50,4 +58,17 @@ makes each run peaky. A filter across prompts makes every prompt drift to one gl
   converges to a resolvent filter of the data that keeps its global default.
 * `RetainedModes`: retained-mode counts and powers of the map's own spectrum fall; graded
   measures of a behavior field need not.
+* `PromptChain`: the self-consuming chain over prompts. Each prompt refits on `M` samples, then a
+  filter mixes the prompts.
+* `PooledDrift`: one round lowers the pooled `E[∂²]` by exactly `(1/M) ∑ₓ π(x)² V(x)`, for every
+  characterization and every stationary filter.
+* `Malecot`: the expected disagreement matrix follows the exact linear Malécot recursion.
+* `EffectiveSize`: under Doeblin mixing the pooled diversity decays between two geometric rates,
+  so one global norm forms.
+* `ExchangeableMixing`: for the exchangeable filter, within and between evolve by an exact
+  two-by-two matrix.
+* `SeparateFixation`: without mixing, or with a periodic filter, local conventions persist.
+* `MalecotSpectrum`: the spectrum of the Malécot operator, and its exact antisymmetric
+  eigenvectors.
+* `ChainFilter`: the chain's matrix filter is the field filter of `FilterTransfer`.
 -/

@@ -85,6 +85,33 @@ dynamics through this split.
 
 | Statement | Lean | Status |
 |---|---|---|
+| The chain over prompts: product sample weights, refit then filter, one round as a linear map, `k` rounds | `IsPromptState`, `promptSampleWeight`, `promptRefit`, `promptStep`, `promptExpect`, `promptExpect_succ` | definition |
+| Independence across prompts as moment identities; first two moments of a linear statistic of one refit | `promptSample_eval`, `promptSample_sum_eval`, `promptSample_eval_two`, `promptSample_sq_sum`, `retrain_linear_mean`, `retrain_linear_sq` | proved |
+| Monotonicity and congruence of `k`-round expectations on prompt states | `promptRefit_isPromptState`, `promptExpect_mono`, `promptExpect_congr`, `promptExpect_of_harmonic` | proved |
+| S3 (a). `E[p_{t+1} \| p_t] = S p_t`; the pooled law and the global default are martingales | `promptStep_mean`, `promptStep_pooledProfile`, `promptExpect_pooledProfile`, `promptExpect_stateGlobalDefault` | proved |
+| A prompt state as a `PromptField`: its global default, pooled and within terms | `promptField`, `globalDefault_promptField`, `pooled_promptField`, `within_promptField` | proved |
+| `E[∂²]` of a law as a formula; it is `meanSqDeviance`; under the name axes it is `GS / n`; it is concave | `profileMeanSqDeviance`, `meanSqDeviance_eq_profile`, `profileMeanSqDeviance_nameAxes`, `wsum_profileMeanSqDeviance_le` | proved |
+| S3 (b). Pooled drift law for every `B`: `E[V̄_{t+1} \| p_t] = V̄_t − (1/M) ∑ₓ π(x)² V_t(x)`, using only `πS = π` | `promptStep_pooledScoreVariance`, `promptStep_pooledMeanSqDeviance` | proved |
+| S3 (b). One-hot corollary for the Gini-Simpson index | `promptStep_pooledGiniSimpson` | proved |
+| S3 (b). The budget `E V̄_T = V̄_0 − (1/M) ∑_{t<T} E[∑ₓ π(x)² V_t(x)]`, and `E V̄_T ≤ V̄_0` | `promptExpect_pooledMeanSqDeviance`, `promptExpect_pooledMeanSqDeviance_le` | proved |
+| Sanity: lazy filter, two fair prompts, `M = 2`: `E GS(p̄₁) = 3/8 < 1/2` | `pooledGiniSimpson_lazyPair` | proved |
+| S3 (c). Disagreement matrix and Malécot operator `L_M(H) = S(H − M⁻¹ Diag H)Sᵀ` | `disagreement`, `malecotOp`, `malecotOp_apply` | definition |
+| S3 (c). One round and `k` rounds: `E h_k = L_M^k h₀` exactly; `E GS(p̄_k) = πᵀ (L_M^k h₀) π` | `promptSample_inner`, `promptStep_disagreement`, `promptExpect_disagreement`, `giniSimpson_pooledProfile`, `promptExpect_pooledGiniSimpson`, `promptExpect_giniSimpson_prompt` | proved |
+| S4 (a). Lower bracket `E V̄_{t+1} ≥ (1 − π_max/M) E V̄_t` for all `t`; iterated with `π_max ≤ M` | `driftTerm_le`, `pooled_lower_bracket`, `pooled_lower_bound` | proved |
+| S4 (b). Doeblin `S(x,u) ≥ επ(u)`: `E V̄_{t+1} ≤ (1 − ε∑π²/M) E V̄_t` for `t ≥ 1`; `E V̄_t ≤ (1 − ε∑π²/M)^{t−1} V̄₀`; `E V̄_t → 0` when `ε > 0` | `doeblin_le_promptRefit`, `pooled_upper_bracket_of_doeblin`, `doeblin_rate_mem`, `pooled_upper_bound_of_doeblin`, `tendsto_pooled_zero_of_doeblin` | proved |
+| S4 (b). Complete mixing with uniform `π`: `E V̄_{t+1} = (1 − 1/(dM)) E V̄_t` for `t ≥ 1` | `completeMixing`, `completeMixing_pooled_step` | proved |
+| Sanity: the lazy filter is Doeblin with `ε = 1/2`; opposite prompts have pooled diversity `1/4` and it tends to `0` | `lazyPair_doeblin_hypotheses`, `tendsto_pooled_lazyPair` | proved |
+| S4 (c). `S = I`: `E GS(p_k(x)) = (1 − 1/M)^k GS(p₀(x))`; `E GS(p̄_k) → ∑_{x≠x'} π(x)π(x') h₀(x,x')` | `malecotOp_one_pow_apply`, `separate_fixation_prompt`, `separate_fixation_pooled`, `separate_fixation_pooled_limit` | proved |
+| Sanity: two opposite prompts keep the pooled limit `1/2` | `oppositeState_separate_limit` | proved |
+| S4 (d). Reducible block-diagonal `S` with primitive blocks: limit through class defaults | `ReducibleClassLimit` | open |
+| S4 (e). The swap filter is row-stochastic, stationary, periodic and not Doeblin; it keeps `E GS(p̄_k) ≥ h₀(0,1)/2`; from opposite prompts `E GS(p̄_k) ≥ 1/2` and does not tend to `0` | `swapFilter`, `swapFilter_rowStochastic`, `swapFilter_stationary`, `swapFilter_mul_self`, `swapFilter_not_doeblin`, `malecotOp_swap_pow_offDiag`, `swap_pooled_ge`, `swap_pooled_persists` | proved |
+| S4 (f) and S8 (c). Exchangeable `S = aI + (1−a)J/d`: (within, between) evolves by the exact `2×2` matrix, on any matrix and for the chain | `exchangeableFilter`, `matrixWithin`, `matrixBetween`, `exchangeable_within_between_matrix`, `withinGiniSimpson`, `exchangeable_chain_within_between` | proved |
+| S4 (f). Spectra at `a = 0` (`1 − 1/(dM)` and `0`) and at `a = 1` (`1` and `1 − 1/M`) | `exchangeableMatrix`, `exchangeableMatrix_zero_eigen`, `exchangeableMatrix_one_eigen` | proved |
+| S8 (a). Pooled functional `⟨ππᵀ, L_M H⟩ = ⟨ππᵀ, H⟩ − M⁻¹ ∑ π(u)² H(u,u)` | `pooled_sandwich`, `malecot_pooled` | proved |
+| S8 (b). `L_M = S·Sᵀ − M⁻¹ S Diag(·) Sᵀ`; `S·Sᵀ` is `S ⊗ S` on `vec H`; products of eigenpairs are eigenpairs; `J` fixed, `ππᵀ` a left eigenvector | `malecotOp_eq_sub`, `malecot_infinite_kron`, `malecot_infinite_eigen`, `malecot_infinite_ones`, `pooled_sandwich` | proved |
+| S8 (d). `φ1ᵀ − 1φᵀ` is an exact eigenvector of `L_M` with eigenvalue `λ` for every `M`; no disagreement matrix takes it | `antisymmMatrix`, `malecot_antisymm_eigen`, `antisymmMatrix_eq_disagreement`, `lazyPair_antisymm_eigen` | proved |
+| S8 (d). Top eigenvalue on symmetric matrices is `1 − ∑π²/M + O(M⁻²)` | `MalecotTopEigenvalue` | open (numerically supported) |
+| The chain's matrix filter is the field filter: `πS = π` is `IsStationaryKernel` of the row kernel; filtering the field of `p` gives the field of `S p` | `smoothState`, `rowKernel`, `isStationaryKernel_rowKernel_iff`, `promptField_filter`, `lazyPair_rowKernel_stationary` | proved |
 
 ### WP-C: linear filters and kernel learning
 
@@ -146,9 +173,16 @@ Prompts and responses range over finite types.
 * The escort linearization is at the flat state and at point masses only. The instability
   statement uses the sup norm and a nonnegative row-stochastic filter.
 
-## Open
+### WP-B
 
-Nothing yet.
+The chain's filter is a real matrix `S`; stationarity is `Matrix.vecMul π S = π`. The
+drift law needs only that and rows of the state adding up to `1`. The iterated results ask for
+`S ∈ Matrix.rowStochastic ℝ X`, so that every refitted state is a prompt state. The Doeblin
+bound takes any `ε ≥ 0` with `ε π(u) ≤ S(x, u)`, not only the minimal ratio. The lower bracket
+takes any bound `π_max` on the weights; its iterated form adds `π_max ≤ M`. The one-hot results
+use the name axes `nameAxes n`. The link to `meanSqDeviance` needs at least one axis.
+
+## Open
 
 ### WP-A
 
@@ -166,3 +200,13 @@ Nothing yet.
 * Not formalized: the multiplier of the period-two orbit tending to `1` (S10(c)), the sign
   alternation near balance for `2 < β < 4` (S10(b)), the Perron vector limit `v_β → δ_{x*}` and
   its failure off the best cycle (S9(c)), and the reversible eigenbasis form of S11(ii).
+
+### WP-B
+
+* `ReducibleClassLimit` (S4(d)). For a block-diagonal filter with primitive blocks, the expected
+  pooled Gini-Simpson index tends to `∑_{k≠k'} π(C_k)π(C_k')(1 − ⟨p̄_k, p̄_k'⟩)`. The design's
+  exact computation matches it (`0.323115`, against `0.534215` for the per-prompt formula). A
+  proof needs convergence inside each primitive block.
+* `MalecotTopEigenvalue` (S8(d)). The top eigenvalue of the Malécot operator on symmetric
+  matrices is `1 − ∑π²/M + O(M⁻²)`. It is checked numerically. A proof needs a simple-eigenvalue
+  perturbation result that Mathlib lacks. The effective-size bracket is the proved substitute.
