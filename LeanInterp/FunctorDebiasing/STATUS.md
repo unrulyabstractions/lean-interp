@@ -78,7 +78,7 @@ declaration shows only `propext`, `Classical.choice` and `Quot.sound`, or none.
 | Property 4, Eq. 41 `‖P* x‖² = ∑_{i ≤ d_u} αᵢ²` | `sqNorm_optimalProjection_mulVec` | proved |
 | Property 5, Eqs. 42, 43 `‖v − P*ᵀ P* v‖² = ∑_{i > d_u} βᵢ²` | `projectionError_eq` | proved |
 | Property 5, Eqs. 44, 45: error `≤ vᵀ C v / λ_{d_u + 1}` | `projectionError_le`, `property5_corrected_sanity` | proved under hypothesis H3; sanity check (bound attained) |
-| Property 5 heading "bounded by the largest excluded eigenvalue" | `property5_heading_fails` | counterexample (error E6) |
+| Property 5 heading "bounded by the largest excluded eigenvalue", read as error `≤ vᵀ C v / λ_max` | `property5_heading_fails` | counterexample (error E6, one reading of a heading with no formula) |
 | Example data | `planeDemographic`, `planeOccupational`, `planeScale`, `firstAxis`, `secondAxis`, `spaceDemographic`, `spaceOccupational`, `spaceEigenbasis`, `space_combinedScatter` | defined, proved |
 | Example lemmas | `spread_pair`, `scatter_pair`, `sqNorm_mulVec_one_two`, `orthonormalRows_one_two_iff`, `plane_objective`, `plane_demographic_diff`, `plane_occupational_diff`, `firstAxis_isOptimal`, `plane_optimal_entries`, `one_lt_planeScale` | proved |
 | Ky Fan in a concrete case | `kyFan_sanity` | sanity check |
@@ -111,11 +111,13 @@ Each error has a Lean witness that meets every hypothesis the paper states.
   `‖P* x‖ = ‖u_∥‖`. The paper's own limit `‖u_∥‖ → 0` therefore sends occupational distances to
   `0` (`tendsto_spread_occupational`). In the plane example `‖P* x‖ = 0` while `‖u_⊥‖ = c > 0`
   (`property2_conclusion_fails`).
-* **E6. The heading of Property 5 names the wrong eigenvalue.** The proof uses `λ_{d_u + 1}`, the
-  smallest excluded eigenvalue, and that bound is true (`projectionError_le`). With the largest
-  excluded eigenvalue it fails: `C = diag(0, 2, 8)` from concepts `0, e₂` and `0, 2e₃` with
-  `λ = 1`, `d_u = 1`, `v = e₂` gives error `1` and `vᵀ C v / λ_max = 1/4`
-  (`property5_heading_fails`).
+* **E6. The heading of Property 5 names the wrong eigenvalue.** The heading gives no formula.
+  Its proof uses `λ_{d_u + 1}`, which under the paper's ascending order is the smallest excluded
+  eigenvalue, so the heading contradicts its own proof under any reading. The proof's bound is
+  true (`projectionError_le`). We test the heading in the reading that puts the largest excluded
+  eigenvalue into the proof's formula, error `≤ vᵀ C v / λ_max`. That reading fails:
+  `C = diag(0, 2, 8)` from concepts `0, e₂` and `0, 2e₃` with `λ = 1`, `d_u = 1`, `v = e₂` gives
+  error `1` and `vᵀ C v / λ_max = 1/4` (`property5_heading_fails`).
 * **G1. The optimality step of Appendix D.1 is unproved.** Eqs. 26 to 29 note that the rows of
   `Q` are orthogonal and then assert the optimum. The argument never shows how orthogonality
   rules out a smaller value. Under the row constraints `∑ᵢ q_{ji}² = 1` of Eq. 27 alone the
@@ -142,7 +144,7 @@ Each error has a Lean witness that meets every hypothesis the paper states.
   (Rajkomar et al.), "Li et al., 2018" is [73] (Bradley, Bryson and Terilla), "Lu et al., 2020"
   is [58] (Lucy and Bamman, 2021), "Xu et al., 2021" is [76] (Sun et al., 2019), "Huang et al.,
   2023" is [77] (Sap et al., 2020). The same arXiv identifier appears with different author lists
-  in [2] and [51], in [17] and [69], and in [18], [68] and [84].
+  in [2] and [51], in [17] and [69], and in [18] and [84]; [68] repeats [18] exactly.
 
 ## Hypotheses added
 

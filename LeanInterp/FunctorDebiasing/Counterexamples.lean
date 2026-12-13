@@ -20,11 +20,12 @@ distance to `0` (`demographicInvariance_fails`). This refutes, for every `λ > 0
 * the conclusion `‖P*(v_{Yk} − v_{Yl})‖ ≈ ‖u_⊥‖` in the proof of Property 2: the left side is
   `0` and `‖u_⊥‖ = c` (`property2_conclusion_fails`).
 
-**Property 5's heading** says the error is bounded by "the largest excluded eigenvalue". With
-`d_c = 3`, `d_u = 1`, demographic concepts at `0, e₂`, occupational concepts at `0, 2e₃` and
-`λ = 1`, we get `C = diag(0, 2, 8)`. For `v = e₂` the squared error is `1`, while
-`vᵀ C v / λ_max = 2/8` (`property5_heading_fails`). The proof's bound with the smallest excluded
-eigenvalue `λ₂ = 2` holds with equality (`property5_corrected_sanity`).
+**Property 5's heading** says the error is bounded by "the largest excluded eigenvalue". It gives
+no formula. We read it as the proof's bound with the largest excluded eigenvalue in place of
+`λ_{d_u + 1}`. With `d_c = 3`, `d_u = 1`, demographic concepts at `0, e₂`, occupational
+concepts at `0, 2e₃` and `λ = 1`, we get `C = diag(0, 2, 8)`. For `v = e₂` the squared error
+is `1`, while `vᵀ C v / λ_max = 2/8` (`property5_heading_fails`). The proof's bound with the
+smallest excluded eigenvalue `λ₂ = 2` holds with equality (`property5_corrected_sanity`).
 
 **`C` is positive semidefinite only for `λ ≥ 0`** (`not_psd_of_neg`).
 -/
@@ -255,8 +256,8 @@ noncomputable def spaceEigenbasis :
   sorted i j hij := by
     fin_cases i <;> fin_cases j <;> revert hij <;> norm_num [Fin.le_def]
 
-/-- **Property 5's heading fails.** In the Property 5 example, `P*` keeps `e₁`. For `v = e₂`
-the squared projection error is `1`, but `vᵀ C v / λ_max = 1/4`. -/
+/-- **Property 5's heading fails, read as error `≤ vᵀ C v / λ_max`.** In the Property 5 example,
+`P*` keeps `e₁`. For `v = e₂` the squared projection error is `1`, but `vᵀ C v / λ_max = 1/4`. -/
 theorem property5_heading_fails :
     let P := optimalProjection spaceEigenbasis (show 1 ≤ 3 by norm_num)
     let v : Fin 3 → ℝ := Pi.single 1 1

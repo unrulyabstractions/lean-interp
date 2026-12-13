@@ -242,6 +242,9 @@ The proof drops the terms with $i\le d_u$ from $v^{\top}Cv=\sum_i\lambda_i(\phi_
 
 \begin{counterexample}[The heading of Property~5]\label{cex:fd-p5}
 The heading bounds the error by the largest excluded eigenvalue.
+Its proof uses the smallest one, $\lambda_{d_u+1}$.
+The heading gives no formula.
+We read it as $\sqn{v-P^{*\top}P^*v}\le v^{\top}Cv/\lambda_{\max}$.
 Take $d_c=3$, $d_u=1$, demographic concepts at $0,e_2$, occupational concepts at $0,2e_3$ and $\lambda=1$.
 Then $C=\operatorname{diag}(0,2,8)$ and $P^*=e_1^{\top}$.
 For $v=e_2$ the squared error is $1$, while $v^{\top}Cv/\lambda_3=2/8$.
