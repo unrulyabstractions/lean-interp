@@ -103,8 +103,11 @@ dynamics through this split.
 | Sanity: the lazy filter is Doeblin with `ε = 1/2`; opposite prompts have pooled diversity `1/4` and it tends to `0` | `lazyPair_doeblin_hypotheses`, `tendsto_pooled_lazyPair` | proved |
 | S4 (c). `S = I`: `E GS(p_k(x)) = (1 − 1/M)^k GS(p₀(x))`; `E GS(p̄_k) → ∑_{x≠x'} π(x)π(x') h₀(x,x')` | `malecotOp_one_pow_apply`, `separate_fixation_prompt`, `separate_fixation_pooled`, `separate_fixation_pooled_limit` | proved |
 | Sanity: two opposite prompts keep the pooled limit `1/2` | `oppositeState_separate_limit` | proved |
+| S4 (c). With `π ≥ 0`, the limit is positive when two distinct prompts of positive weight start with `h₀(x,x') > 0`; disagreement is nonnegative | `disagreement_nonneg`, `separate_limit_pos` | proved |
+| Sanity: the opposite prompts meet the hypotheses of `separate_limit_pos` | `oppositeState_separate_limit_pos` | proved |
 | S4 (d). Reducible block-diagonal `S` with primitive blocks: limit through class defaults | `ReducibleClassLimit` | open |
 | S4 (e). The swap filter is row-stochastic, stationary, periodic and not Doeblin; it keeps `E GS(p̄_k) ≥ h₀(0,1)/2`; from opposite prompts `E GS(p̄_k) ≥ 1/2` and does not tend to `0` | `swapFilter`, `swapFilter_rowStochastic`, `swapFilter_stationary`, `swapFilter_mul_self`, `swapFilter_not_doeblin`, `malecotOp_swap_pow_offDiag`, `swap_pooled_ge`, `swap_pooled_persists` | proved |
+| S4 (e). The swap filter is irreducible: each pair `(x, u)` has some `k ≥ 1` with `S^k(x,u) > 0` | `swapFilter_irreducible` | proved |
 | S4 (f) and S8 (c). Exchangeable `S = aI + (1−a)J/d`: (within, between) evolves by the exact `2×2` matrix, on any matrix and for the chain | `exchangeableFilter`, `matrixWithin`, `matrixBetween`, `exchangeable_within_between_matrix`, `withinGiniSimpson`, `exchangeable_chain_within_between` | proved |
 | S4 (f). Spectra at `a = 0` (`1 − 1/(dM)` and `0`) and at `a = 1` (`1` and `1 − 1/M`) | `exchangeableMatrix`, `exchangeableMatrix_zero_eigen`, `exchangeableMatrix_one_eigen` | proved |
 | S8 (a). Pooled functional `⟨ππᵀ, L_M H⟩ = ⟨ππᵀ, H⟩ − M⁻¹ ∑ π(u)² H(u,u)` | `pooled_sandwich`, `malecot_pooled` | proved |

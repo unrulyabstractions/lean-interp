@@ -11,8 +11,9 @@ These are the design's targets S4(c), S4(e) and S4(d).
 
 * **No mixing, `S = I`** (S4(c)). Each prompt refits on its own samples. Its diversity decays at
   rate `1 − 1/M`, so every prompt becomes peaky. But prompts fix independently, so the pooled
-  diversity tends to `∑_{x ≠ x'} π(x) π(x') h₀(x, x')`. This is positive unless all prompts start
-  at one common point mass. Each prompt keeps its own convention.
+  diversity tends to `∑_{x ≠ x'} π(x) π(x') h₀(x, x')`. This limit is positive as soon as two
+  prompts of positive weight start with positive disagreement. Each prompt keeps its own
+  convention.
 * **Periodic mixing** (S4(e)). The swap filter on two prompts is irreducible and stationary for
   the uniform weights, yet it keeps the off-diagonal disagreement fixed for ever. The pooled
   diversity stays at least half of it. So global collapse needs aperiodic mixing.
@@ -24,8 +25,10 @@ These are the design's targets S4(c), S4(e) and S4(d).
 * `malecotOp_one_pow_apply`: the Malécot recursion without mixing.
 * `separate_fixation_prompt`, `separate_fixation_pooled`, `separate_fixation_pooled_limit`:
   S4(c).
+* `disagreement_nonneg`, `separate_limit_pos`: the S4(c) limit is positive when two weighted
+  prompts disagree.
 * `oppositeState_separate_limit`: the limit is `1/2` for two opposite prompts.
-* `swapFilter`, `swap_pooled_ge`, `swap_pooled_persists`: S4(e).
+* `swapFilter`, `swapFilter_irreducible`, `swap_pooled_ge`, `swap_pooled_persists`: S4(e).
 * `ReducibleClassLimit`: S4(d), open.
 -/
 
@@ -123,6 +126,33 @@ theorem separate_fixation_pooled_limit (hM : 0 < M) {π : X → ℝ} (hπ1 : ∑
       (hpow.mul_const (∑ x, π x ^ 2 * giniSimpson (p x))).const_add
         (∑ x, ∑ x', if x = x' then 0 else π x * π x' * disagreement p x x')
 
+omit [Fintype X] [DecidableEq X] in
+/-- **Disagreement is nonnegative** between two probability vectors: `⟨p(x), p(x')⟩ ≤ 1`. -/
+theorem disagreement_nonneg {p : X → Fin n → ℝ} (hp : IsPromptState p) (x x' : X) :
+    0 ≤ disagreement p x x' := by
+  have hle : ∑ i, p x i * p x' i ≤ ∑ i, p x i :=
+    sum_le_sum fun i _ => mul_le_of_le_one_right ((hp x).1 i) ((hp x').le_one i)
+  simp only [disagreement, Matrix.of_apply, sub_nonneg]
+  exact hle.trans (hp x).2.le
+
+/-- **The separate-fixation limit is positive** (S4(c)). Take nonnegative weights and two
+distinct prompts `x ≠ x'` of positive weight whose starting laws disagree, `h₀(x, x') > 0`.
+Then `∑_{y ≠ y'} π(y) π(y') h₀(y, y') > 0`, so the pooled diversity does not tend to `0`. -/
+theorem separate_limit_pos {π : X → ℝ} (hπ : ∀ x, 0 ≤ π x) {p : X → Fin n → ℝ}
+    (hp : IsPromptState p) {x x' : X} (hxx' : x ≠ x') (hx : 0 < π x) (hx' : 0 < π x')
+    (hd : 0 < disagreement p x x') :
+    0 < ∑ y, ∑ y', if y = y' then 0 else π y * π y' * disagreement p y y' := by
+  have hterm : ∀ y y', 0 ≤ if y = y' then (0 : ℝ) else π y * π y' * disagreement p y y' :=
+    fun y y' => by
+      split_ifs
+      · exact le_rfl
+      · exact mul_nonneg (mul_nonneg (hπ y) (hπ y')) (disagreement_nonneg hp y y')
+  have hinner : 0 < ∑ y', if x = y' then 0 else π x * π y' * disagreement p x y' := by
+    refine sum_pos' (fun y' _ => hterm x y') ⟨x', mem_univ _, ?_⟩
+    simp only [hxx', ↓reduceIte]
+    exact mul_pos (mul_pos hx hx') hd
+  exact sum_pos' (fun y _ => sum_nonneg fun y' _ => hterm y y') ⟨x, mem_univ _, hinner⟩
+
 /-- **Sanity check for S4(c)**: two equally weighted prompts at opposite point masses keep a
 pooled diversity of `1/2` in the limit, although each prompt is already peaky. -/
 theorem oppositeState_separate_limit :
@@ -131,10 +161,19 @@ theorem oppositeState_separate_limit :
   simp [Fin.sum_univ_two, fairPair, disagreement, oppositeState]
   norm_num
 
+/-- **Sanity check for `separate_limit_pos`**: the opposite prompts meet its hypotheses. Both
+weights are `1/2` and the two point masses disagree with `h₀(0, 1) = 1`. -/
+theorem oppositeState_separate_limit_pos :
+    0 < ∑ x : Fin 2, ∑ x', if x = x' then 0 else
+      fairPair x * fairPair x' * disagreement oppositeState x x' := by
+  refine separate_limit_pos fairPair_isProbabilityVector.1 oppositeState_isPromptState
+    (x := 0) (x' := 1) (by decide) (by norm_num [fairPair]) (by norm_num [fairPair]) ?_
+  simp [disagreement, oppositeState, Fin.sum_univ_two]
+
 /-! ### S4(e): a periodic filter keeps local conventions -/
 
 /-- **The swap filter** on two prompts: each prompt takes the other prompt's law. It is
-irreducible and has period `2`. -/
+irreducible (`swapFilter_irreducible`) and has period `2` (`swapFilter_mul_self`). -/
 def swapFilter : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 1, 0]
 
 /-- The swap filter is row-stochastic. -/
@@ -153,6 +192,18 @@ theorem swapFilter_stationary : Matrix.vecMul fairPair swapFilter = fairPair := 
 theorem swapFilter_mul_self : swapFilter * swapFilter = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [swapFilter, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- **The swap filter is irreducible**: every prompt reaches every prompt. For each pair `(x, u)`
+some power `k ≥ 1` has `S^k(x, u) > 0`. One step reaches the other prompt, and two steps return. -/
+theorem swapFilter_irreducible : ∀ x u, ∃ k, 0 < k ∧ 0 < (swapFilter ^ k) x u := by
+  intro x u
+  by_cases h : x = u
+  · refine ⟨2, two_pos, ?_⟩
+    rw [sq, swapFilter_mul_self, h, Matrix.one_apply_eq]
+    exact one_pos
+  · refine ⟨1, one_pos, ?_⟩
+    rw [pow_one]
+    fin_cases x <;> fin_cases u <;> simp_all [swapFilter]
 
 /-- **The swap filter is not Doeblin**: no `ε > 0` has `S(x, u) ≥ ε π(u)` everywhere, since
 `S(0, 0) = 0`. So the bracket of `EffectiveSize.lean` does not apply. -/

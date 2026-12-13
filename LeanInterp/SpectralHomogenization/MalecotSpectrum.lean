@@ -106,8 +106,9 @@ theorem malecot_infinite_kron (H : Matrix X X ℝ) (x x' : X) :
 
 omit [DecidableEq X] in
 /-- **Products of eigenpairs are eigenpairs** (S8(b)). If `S φ = λ φ` and `S ψ = μ ψ`, then
-`S (φ ψᵀ) Sᵀ = λ μ (φ ψᵀ)`. For a reversible `S` with an eigenbasis this gives all the
-eigenvalues `λ_j λ_k` of the infinite-sample operator. -/
+`S (φ ψᵀ) Sᵀ = λ μ (φ ψᵀ)`. Applied to an eigenbasis of `S`, this gives an eigenpair of the
+infinite-sample operator with eigenvalue `λ_j λ_k` for each pair `(j, k)`. We do not prove here
+that these exhaust its spectrum. -/
 theorem malecot_infinite_eigen {φ ψ : X → ℝ} {l m : ℝ} (hφ : S.mulVec φ = l • φ)
     (hψ : S.mulVec ψ = m • ψ) :
     S * Matrix.vecMulVec φ ψ * S.transpose = (l * m) • Matrix.vecMulVec φ ψ := by
