@@ -40,3 +40,4 @@ import LeanInterp.Coherence
 import LeanInterp.RLvsSFT
 import LeanInterp.WhichCircuit
 import LeanInterp.SpectralHomogenization
+import LeanInterp.SeeingDoing
