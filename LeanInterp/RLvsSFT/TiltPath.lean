@@ -11,11 +11,13 @@ This file records three facts about the whole path of tilts.
 
 * **Return to the base.** As `β → ∞` the RL optimum tends to the base model
   (`tendsto_gibbsPolicy_atTop`).
-* **Behavior axes are kept.** A finite tilt has the support of the base, so the covariance rank of
-  every behavior characterization, its effective number of axes, is unchanged
-  (`covarianceRank_tiltPMF`). RL at finite strength cannot add or delete a behavior axis. SFT can:
-  a data law that is a point mass has covariance rank `0` where the uniform base has rank `2`
-  (`sft_changes_covarianceRank`).
+* **Support preservation implies rank preservation.** A finite tilt has the support of the base,
+  and the covariance rank of a behavior characterization depends only on the support, so the rank
+  is unchanged (`covarianceRank_tiltPMF`). Rank is a support invariant and is discontinuous, so it
+  does not count behavior axes in any graded sense. The contrast is between regularized and
+  unregularized objectives: a data law that is a point mass has rank `0` where the uniform base
+  has rank `2` (`sft_changes_covarianceRank`), while unregularized RL also drops rank and SFT on
+  full-support data keeps it.
 * **Entropy can rise.** Tilting `(9/10, 1/10)` toward the second output with a binary reward and
   strength `ln 9` gives `(1/2, 1/2)`, whose entropy `ln 2` exceeds that of the base
   (`tilt_raises_entropy`). This refutes Theorem 2.8(a) of arXiv 2507.14843v1 (Wu et al., *The
@@ -75,10 +77,10 @@ theorem support_tiltPMF (P : PMF Y) (r : Y → ℝ) (t : ℝ) :
   rw [key _ (PMF.apply_ne_top _ y), key _ (P.apply_ne_top y), tiltPMF_toReal,
     tilt_eq_zero_iff (isProbabilityVector_pmf P)]
 
-/-- **RL at finite strength keeps the number of behavior axes.** For every behavior
-characterization `B`, the covariance rank under any tilt of `P` equals the covariance rank under
-`P`. The rank is the number of axes minus the dimension of the affine relations on the support
-(`covarianceRank_add_finrank_affineRelations`), and the tilt keeps the support. -/
+/-- **A finite tilt keeps the covariance rank.** For every behavior characterization `B`, the
+covariance rank under any tilt of `P` equals the covariance rank under `P`. This is support
+preservation restated: the rank is the number of axes minus the dimension of the affine relations
+on the support (`covarianceRank_add_finrank_affineRelations`), and the tilt keeps the support. -/
 theorem covarianceRank_tiltPMF {n : ℕ} (P : PMF Y) (r : Y → ℝ) (t : ℝ)
     (B : BehaviorCharacterization Y n) : covarianceRank (tiltPMF P r t) B = covarianceRank P B := by
   have h1 := covarianceRank_add_finrank_affineRelations (tiltPMF P r t) B
@@ -86,9 +88,9 @@ theorem covarianceRank_tiltPMF {n : ℕ} (P : PMF Y) (r : Y → ℝ) (t : ℝ)
   rw [support_tiltPMF] at h1
   omega
 
-/-- **SFT can change the number of behavior axes.** Under the uniform base on three outputs, and
-under every tilt of it, the two one-hot axes have covariance rank `2`. SFT on data that always
-show output `0` reaches the point mass, where the rank is `0`. -/
+/-- **A point-mass data law changes the covariance rank.** Under the uniform base on three
+outputs, and under every tilt of it, the two one-hot axes have covariance rank `2`. SFT on data
+that always show output `0` reaches the point mass, where the rank is `0`. -/
 theorem sft_changes_covarianceRank :
     (∀ t, covarianceRank (tiltPMF (uniformResponses (Fin 3)) towardFirst t) oneHotPair = 2) ∧
     covarianceRank (PMF.pure (0 : Fin 3)) oneHotPair = 0 := by

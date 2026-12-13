@@ -53,8 +53,8 @@ reach, not explanations of the draft's findings.
 * (d) Without influencers the mean-field map does not depend on the swarm size
   (`noInfluencers_size_free`), so the model's cheat share cannot fall with size. With independent
   draws at that share and a fixed threshold, the hack rate is nondecreasing in the size
-  (`meanField_hackRate_monotone_size`). The threshold model of `Amplification.lean` with a cheat
-  probability that falls with size reproduces (d).
+  (`meanField_hackRate_monotone_size`). The threshold model of `Amplification.lean` does not
+  explain (d) either: it would need the pass rate given two cheaters to fall with size.
 * (e) Under the tilt, told-to-cheat and susceptibility rank two models alike iff their log-odds
   add to less than `−β` (`r3_tilt_iff`), so R3 follows from a spread of baselines below the peak
   and can reverse above it (`r3_tilt_reversal`). Under the mean field, both are thresholds on the

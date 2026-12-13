@@ -359,16 +359,20 @@ We prove the statements for the representation itself.
 
 \leanfile{RLvsSFT/TiltPath.lean}
 
-\begin{theorem}[Return to the base, and behavior axes]\label{thm:rvs-path}
+\begin{theorem}[Return to the base, and support preservation]\label{thm:rvs-path}
 As $\beta\to\infty$ the RL optimum tends to $\pizero$.
 A tilt at any finite strength keeps the support of the base.
-So it keeps the covariance rank of every behavior characterization of \cref{ch:homogenization}, its effective number of axes.
-SFT can change the rank: under the uniform base on three outputs two one-hot axes have rank $2$, and the point mass that SFT reaches on constant data has rank $0$.
+The covariance rank of a behavior characterization of \cref{ch:homogenization} depends only on the support, so the tilt keeps it too.
+A point-mass data law can change the rank: under the uniform base on three outputs two one-hot axes have rank $2$, and the point mass that SFT reaches on constant data has rank $0$.
 \lean{RLvsSFT.tendsto_gibbsPolicy_atTop}
 \lean{RLvsSFT.support_tiltPMF}
 \lean{RLvsSFT.covarianceRank_tiltPMF}
 \lean{RLvsSFT.sft_changes_covarianceRank}
 \end{theorem}
+Rank is a support invariant, and it jumps.
+It does not count behavior axes in a graded sense.
+The contrast here is between regularized and unregularized objectives.
+Unregularized RL also drops rank, and SFT on full-support data keeps it.
 
 \begin{counterexample}[An RL tilt can raise entropy]\label{cex:rvs-entropy}
 Tilt the base $(9/10,1/10)$ by the binary reward $(0,1)$ at strength $\ln 9$.
