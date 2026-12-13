@@ -8,6 +8,9 @@ import LeanInterp.SpectralHomogenization.TwoNameTiltMap
 import LeanInterp.SpectralHomogenization.TwoNameTiltNormative
 import LeanInterp.SpectralHomogenization.EscortLinearization
 import LeanInterp.SpectralHomogenization.TiltPowerMethod
+import LeanInterp.SpectralHomogenization.Eigenlearning
+import LeanInterp.SpectralHomogenization.FreshDataResolvent
+import LeanInterp.SpectralHomogenization.RetainedModes
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -41,4 +44,10 @@ makes each run peaky. A filter across prompts makes every prompt drift to one gl
   linearization is `r` times the filter, so the consensus mode grows first, exactly when `r > 1`.
 * `TiltPowerMethod`: generate-then-tilt is the power method for `K diag(e^{β r})`, and every cycle
   bounds its spectral radius from below.
+* `Eigenlearning`: with `n` training prompts and a ridge, a kernel learner has a total
+  learnability budget of at most `n`.
+* `FreshDataResolvent`: with a share of fresh data, the mean of the self-consuming chain
+  converges to a resolvent filter of the data that keeps its global default.
+* `RetainedModes`: retained-mode counts and powers of the map's own spectrum fall; graded
+  measures of a behavior field need not.
 -/

@@ -111,6 +111,22 @@ dynamics through this split.
 | S13 (c). Rayleigh bound `uᵀFu ≤ ε‖u‖²` on outputs of probability `≤ ε`; a tail eigenvector is fitted no faster than a mode of eigenvalue `ε` | `fisher_rayleigh_le`, `fisher_tail_fitFraction_le` | proved |
 | Sanity: a tail direction at `p = (3/5, 3/10, 1/10)` | `fisher_rayleigh_example` | proved |
 | S14. Consensus on a graph (bridge) | see `LeanInterp/Bridges/STATUS.md`, `SpectralHomogenizationConsensus.lean` | proved |
+| S5 (c). A kernel with a Mercer expansion; kernel ridge regression on `n` prompts; learnability `Lₖ = ⟪φₖ, A φₖ⟫_μ` | `MercerKernel`, `MercerKernel.gram`, `MercerKernel.predict`, `MercerKernel.eigenlearning` | definition |
+| S5 (c). `Lₖ = λₖ ψₖᵀ (K_SS + δI)⁻¹ ψₖ` and `Lₖ ∈ [0, 1]` | `MercerKernel.eigenlearning_eq`, `MercerKernel.eigenlearning_mem_Icc` | proved (eigenvalues `≥ 0`, `δ ≥ 0`, Gram matrix invertible) |
+| S5 (c). `∑ Lₖ = tr((K_SS + δI)⁻¹ K_SS) ≤ n`; `= n` at `δ = 0`; `< n` for `δ > 0` | `MercerKernel.sum_eigenlearning_eq_trace`, `MercerKernel.sum_eigenlearning_le`, `MercerKernel.sum_eigenlearning_eq_card`, `MercerKernel.sum_eigenlearning_lt` | proved |
+| S5 (c). Ridge bound `Lₖ ≤ λₖ ‖ψₖ‖² / δ`; at most `n/τ` modes have `Lₖ ≥ τ` | `MercerKernel.eigenlearning_le_ridge`, `MercerKernel.card_learned_modes_le` | proved |
+| Sanity: two prompts, two modes, one training prompt: `L = (1/2, 1/4)` | `twoPointKernel`, `twoPointKernel_eigenlearning` | proved |
+| S6 (b). Stochastic matrices; the mean recursion `m ↦ S((1 − α) m + α q)` and its limit `α (I − (1 − α)S)⁻¹ S q` | `IsStochastic`, `freshDataStep`, `freshDataLimit`, `isUnit_one_sub_smul` | definition; invertibility proved |
+| S6 (b). The limit is a fixed point and the mean converges to it from every start (`0 < α ≤ 1`) | `freshDataStep_fixedPoint`, `freshDataStep_sub_limit`, `tendsto_freshData` | proved, for the mean recursion (the step from the sampled chain to its mean is the unbiasedness `retrain_mean`) |
+| S6 (b). On a left eigenvector with eigenvalue `s` the limit keeps `G_α(s) = αs/(1 − (1 − α)s)` of the data; `πS = π` gives `πp* = πq` | `resolventGain`, `freshData_modewise`, `freshData_globalDefault` | proved |
+| S6 (b). `G_α ∈ [0, 1]`, nondecreasing, `= 1` iff `s = 1` | `resolventGain_mem_Icc`, `resolventGain_mono`, `resolventGain_eq_one_iff` | proved |
+| S6 (b). A generating function `F(P)` of a stochastic `P` is stochastic and acts on eigenvectors by `F(λ)` | `isStochastic_aeval`, `vecMul_aeval_of_eigen`, `vecMul_pow_of_eigen` | proved |
+| Sanity: the lazy swap with `α = 1/2` keeps a third of the contrast | `lazySwap`, `lazySwap_sanity` | proved |
+| S12 (a). The escort `aᵐ/∑aᵐ` is the tilt of the uniform law by `log a`; participation ratio and exp-entropy of `aᵐ` are nonincreasing on `m ≥ 0` | `spectralEscort`, `spectralEscort_eq`, `energyParticipationRatio`, `participationRatio_pow_antitone`, `expEntropy_pow_antitone` | proved (entries of `a` positive) |
+| S12 (a). Both tend to the number of top modes | `topCount`, `tendsto_spectralEscort`, `tendsto_participationRatio_pow`, `tendsto_expEntropy_pow` | proved |
+| S12 (b). The count `N_δ(t)` is nonincreasing and eventually the number of modes with `sₖ = 1`; generating-function filters have eigenvalues in `[0, 1]` | `retainedCount`, `retainedCount_antitone`, `eventually_retainedCount_eq`, `eval_mem_Icc_of_pgf` | proved for eigenvalues in `[0, 1]`; the link to the number of components and the limit of the normalized field are not formalized |
+| S12 (c). The participation ratio of field energies `(1, 100)·(1, 1/4)ᵗ` rises then falls | `dampedEnergies`, `participationRatio_not_monotone_example` | counterexample |
+| Sanity: the spectrum `(1/2, 1)` has participation ratio `2` then `9/5` | `participationRatio_pow_sanity` | proved |
 
 ## Hypotheses added
 
