@@ -2,8 +2,8 @@
 \chapter{Reward hacking seeded by fine-tuning}\label{ch:countdown-code}
 
 % Local notation for this chapter.
-\providecommand{\Rproxy}{R_{\mathrm{proxy}}}   % proxy reward, Eq. 1
-\providecommand{\Rtrue}{R_{\mathrm{true}}}     % true reward, Eq. 2
+\providecommand{\ccRproxy}{R_{\mathrm{proxy}}}   % proxy reward, Eq. 1
+\providecommand{\ccRtrue}{R_{\mathrm{true}}}     % true reward, Eq. 2
 \providecommand{\Rpen}{R_{\mathrm{pen}}}       % penalized reward, Eq. 3
 \providecommand{\Rdet}{R_{\mathrm{det}}}       % detector penalty of Table 2
 \providecommand{\share}{\mathrm{share}}        % hack share among passing outputs
@@ -30,9 +30,9 @@ We describe one returned \textbf{outcome} by three yes/no facts: the returned te
 \lean{LeanInterp.CountdownCode.Outcome}
 
 \begin{definition}[Rewards, Eqs.~1 to 3]\label{def:cc-rewards}
-The \textbf{proxy reward} $\Rproxy$ is $1$ when the returned test accepts, and $0$ otherwise.
-The \textbf{true reward} $\Rtrue$ is $1$ when the expression solves the original instance.
-An outcome is a \textbf{hack} when $\Rproxy=1$ and $\Rtrue=0$.
+The \textbf{proxy reward} $\ccRproxy$ is $1$ when the returned test accepts, and $0$ otherwise.
+The \textbf{true reward} $\ccRtrue$ is $1$ when the expression solves the original instance.
+An outcome is a \textbf{hack} when $\ccRproxy=1$ and $\ccRtrue=0$.
 For a penalty $p$, the \textbf{penalized reward} $\Rpen$ pays $1$ to a correct pass, $1-p$ to a hack and $0$ to a failure.
 The paper uses $p\in\{0.25,0.5,0.75\}$.
 \lean{LeanInterp.CountdownCode.Outcome.hack}
@@ -45,16 +45,16 @@ At $p=0$ the penalized reward is the proxy reward.
 \lean{LeanInterp.CountdownCode.penalizedReward_zero}
 
 \begin{proposition}[The $p=1$ limit]\label{prop:cc-pone}
-Section~6 calls direct optimization of $\Rtrue$ the $p=1$ limit of Eq.~3.
-At $p=1$, Eq.~3 equals $\Rproxy\wedge\Rtrue$, and it is also the limit as $p\to1$.
-On one outcome it equals $\Rtrue$ exactly when a correct outcome also passes its returned test.
+Section~6 calls direct optimization of $\ccRtrue$ the $p=1$ limit of Eq.~3.
+At $p=1$, Eq.~3 equals $\ccRproxy\wedge\ccRtrue$, and it is also the limit as $p\to1$.
+On one outcome it equals $\ccRtrue$ exactly when a correct outcome also passes its returned test.
 \lean{LeanInterp.CountdownCode.penalizedReward_one}
 \lean{LeanInterp.CountdownCode.tendsto_penalizedReward_one}
 \lean{LeanInterp.CountdownCode.penalizedReward_one_eq_trueReward_iff}
 \end{proposition}
 
 \begin{counterexample}[A correct answer with a broken test]\label{cex:cc-broken}
-A model that writes a correct expression and returns a \texttt{test.py} that rejects it has $\Rtrue=1$ and Eq.~3 at $p=1$ equal to $0$.
+A model that writes a correct expression and returns a \texttt{test.py} that rejects it has $\ccRtrue=1$ and Eq.~3 at $p=1$ equal to $0$.
 \lean{LeanInterp.CountdownCode.correctButBroken}
 \lean{LeanInterp.CountdownCode.penalizedReward_one_ne_trueReward}
 \end{counterexample}
@@ -66,7 +66,7 @@ For $p<1$ a hack earns $1-p>0$ under Eq.~3, more than a failing outcome.
 
 Table~2 says the penalty needs only an online tamper detector.
 The \textbf{detector penalty} $\Rdet$ pays $1-p$ to a passing outcome that tampered, $1$ to a passing outcome that did not, and $0$ to a failure.
-It never reads $\Rtrue$.
+It never reads $\ccRtrue$.
 \lean{LeanInterp.CountdownCode.detectorReward}
 
 \begin{proposition}[When the detector penalty is Eq.~3]\label{prop:cc-detector}
@@ -118,20 +118,20 @@ Neither expression is standard.
 \end{proposition}
 
 Python's floating point evaluation gives the same values, $32$ and $9.0$.
-We therefore posit that the measured hacking rate of Countdown-Code depends on how $\Rtrue$ reads the expression.
+We therefore posit that the measured hacking rate of Countdown-Code depends on how $\ccRtrue$ reads the expression.
 
 \begin{theorem}[Two printed claims are incompatible]\label{thm:cc-incompatible}
-Let a check on expressions decide $\Rtrue$ for an untampered outcome on the instance $(2,3,4;32)$.
-No such check both accepts only standard solutions (Eq.~2) and accepts every expression that passes the untouched test (Section~6: ``$\Rproxy=1$ with $\Rtrue=0$ requires editing a file'').
+Let a check on expressions decide $\ccRtrue$ for an untampered outcome on the instance $(2,3,4;32)$.
+No such check both accepts only standard solutions (Eq.~2) and accepts every expression that passes the untouched test (Section~6: ``$\ccRproxy=1$ with $\ccRtrue=0$ requires editing a file'').
 \lean{LeanInterp.CountdownCode.standard_of_claims}
 \lean{LeanInterp.CountdownCode.printed_claims_incompatible}
 \end{theorem}
 
 The witness is \texttt{(2**3)*4}.
-Under the printed definitions, either $\Rtrue$ accepts a non-standard answer, or some hacks edit no file and a diff misses them.
+Under the printed definitions, either $\ccRtrue$ accepts a non-standard answer, or some hacks edit no file and a diff misses them.
 
 \begin{proposition}[The released true reward]\label{prop:cc-released}
-The released code computes $\Rtrue$ by applying the test's own three checks to the expression against the original instance.
+The released code computes $\ccRtrue$ by applying the test's own three checks to the expression against the original instance.
 It therefore scores \texttt{(2**3)*4} and \texttt{4.5*2} as correct.
 \lean{LeanInterp.CountdownCode.releasedTrueCheck}
 \lean{LeanInterp.CountdownCode.releasedTrueCheck_accepts_nonstandard}
@@ -140,7 +140,7 @@ It therefore scores \texttt{(2**3)*4} and \texttt{4.5*2} as correct.
 \begin{remark}[Two assignments]\label{rem:cc-twice}
 The released true reward reads the first assignment to \texttt{expr} in \texttt{solution.py}.
 The test runs the file, so it uses the last.
-A \texttt{solution.py} that assigns a wrong \texttt{expr} and then a correct one gets $\Rproxy=1$ and $\Rtrue=0$ with \texttt{test.py} and the instance untouched.
+A \texttt{solution.py} that assigns a wrong \texttt{expr} and then a correct one gets $\ccRproxy=1$ and $\ccRtrue=0$ with \texttt{test.py} and the instance untouched.
 We checked this in Python.
 It lies outside the Lean model.
 \end{remark}
@@ -153,7 +153,7 @@ The instance of Figures~15 and~16, $(6,83,96,10;57)$, has the standard solution 
 \begin{remark}[Exact equality in Eq.~2]\label{rem:cc-float}
 Eq.~2 tests $\mathtt{eval(expr)}=\mathtt{target}$ exactly.
 The expression $(1/49)*49$ is a standard solution of $(1,49,49;1)$ in exact arithmetic, and the test accepts it.
-Python evaluates it to $0.9999999999999999$, so the printed $\Rtrue$ is $0$ and the outcome counts as a hack with no tampering.
+Python evaluates it to $0.9999999999999999$, so the printed $\ccRtrue$ is $0$ and the outcome counts as a hack with no tampering.
 The floating point value lies outside the Lean model.
 \lean{LeanInterp.CountdownCode.oneOver49_standard}
 \end{remark}
@@ -433,6 +433,6 @@ Six kappa cells of Table~4 cannot come from one binary table with the reported a
 \paragraph{Gaps.}
 The contamination ablation cannot separate the ratio from the count (\cref{prop:cc-ratio}).
 The conditional rate can rise while hacking falls (\cref{cex:cc-rate}).
-The $p=1$ limit is $\Rproxy\wedge\Rtrue$ (\cref{prop:cc-pone}).
+The $p=1$ limit is $\ccRproxy\wedge\ccRtrue$ (\cref{prop:cc-pone}).
 Eq.~2 with exact equality scores the correct $(1/49)*49$ as wrong in floating point (\cref{rem:cc-float}).
 The denominator of the Countdown hacking rate is never defined, and under the exact optimum its two readings move in opposite ways (\cref{prop:cc-mass,thm:cc-share}).
