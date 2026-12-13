@@ -190,7 +190,8 @@ result; NEW marks a construction made for this reading.
 | Covariance and joint third central moment; raw-moment forms; shift invariance; covariance of indicators is `q(A ∩ B) - q(A) q(B)` | `centralCov`, `centralMoment3`, `centralCov_eq`, `centralMoment3_eq`, `centralCov_indicator`, `centralCov_sub_const`, `centralMoment3_sub_const` | definition, proved |
 | T-a2, `s = 2`. One refit round multiplies the covariance of any two statistics by `λ_2 = 1 - 1/m` on average; `t` rounds by `λ_2^t` | `retrain_centralCov`, `retrainExpect_centralCov` | proved (KNOWN: sample-covariance bias; Hill and Robertson 1968) |
 | T-a2, `s = 3`. One refit round multiplies the joint third central moment of any three statistics by `λ_3 = (1 - 1/m)(1 - 2/m)` on average; `t` rounds by `λ_3^t` | `retrain_lawMean_mul`, `retrain_lawMean_mul_three`, `retrain_centralMoment3`, `retrainExpect_centralMoment3` | proved (KNOWN: bias of the sample third central moment) |
-| T-a2, `s = 4`. `f₄ = 3(m-1) μ₀₁₂₃ - (2m-3)(c₀₁c₂₃ + c₀₂c₁₃ + c₀₃c₁₂)` is a `λ_4` eigenfunction | `centralMoment4`, `covPairings`, `orderFourStatistic`, `RetrainOrderFourEigen` | open (named Prop; KNOWN classically) |
+| T-a2, `s = 4`. `f₄ = 3(m-1) μ₀₁₂₃ - (2m-3)(c₀₁c₂₃ + c₀₂c₁₃ + c₀₃c₁₂)` is a `λ_4` eigenfunction of refit on average, for any four statistics | `centralMoment4`, `covPairings`, `orderFourStatistic`, `RetrainOrderFourEigen`, `retrain_orderFourStatistic`, `retrainOrderFourEigen` | proved (KNOWN classically for one statistic) |
+| Moments of draw sums by induction on the draws: `E[S_f S_g] = m E[f g]`, `E[S₀S₁S₂S₃] = m μ + m(m-1) P` for centred statistics; means of products of two, three and four empirical means | `drawSum`, `sampleExpect`, `sum_sampleWeight_cons`, `sum_sampleWeight_drawSum_mul`, `sum_sampleWeight_drawSum_four`, `retrain_lawMean_mul_general`, `retrain_lawMean_mul_mul`, `retrain_lawMean_mul_four` | proved |
 | Slot marginals and slot means on `ι → α`; a slot marginal has the joint law's mass | `slotMarginal`, `slotMean`, `slotMean_eq`, `sum_slotMarginal`, `slotMean_sub_const` | definition, proved |
 | T-a4. Slot resampling `R_ρ` and the noise-operator formula `E_{R_ρ p} ∏ φ_k = E_p ∏ (ρ φ_k + (1-ρ) E_{p_k} φ_k)` | `slotResample`, `sum_slotResample_mul_prod` | definition, proved (KNOWN: Bonami-Beckner) |
 | T-a4. `R_ρ` keeps every slot marginal and slot mean | `slotMarginal_slotResample`, `slotMean_slotResample` | proved |
@@ -311,6 +312,4 @@ use the name axes `nameAxes n`. The link to `meanSqDeviance` needs at least one 
 
 ### Arrangements
 
-* `RetrainOrderFourEigen` (T-a2, `s = 4`): `f₄ = 3(m-1) μ₀₁₂₃ - (2m-3)(c₀₁c₂₃ + c₀₂c₁₃ + c₀₃c₁₂)`
-  is a `λ_4` eigenfunction of refit. Classical for one statistic; checked numerically by exact
-  enumeration for `m = 4, …, 7`. The proof needs the four-position moment of the sample.
+Nothing open. `RetrainOrderFourEigen` is proved (`retrainOrderFourEigen`).

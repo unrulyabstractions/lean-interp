@@ -90,7 +90,7 @@ makes each run peaky. A filter across prompts makes every prompt drift to one gl
 * `ArrangementRefit`, `ArrangementSlots`, `ArrangementExamples`, `ArrangementOrderFour`: laws on
   arrangements of shared components. Refitting keeps every marginal on average and lumps any set
   of tuples to a two-type chain. Joint structure of order two and three decays at the refit rate
-  on average. Recombination keeps the marginals, fades order-`s` structure by `ρ^s` and reaches
-  unseen arrangements of seen atoms. Two laws can share every lower marginal and have disjoint
-  supports.
+  on average, and so does the classical order-four statistic. Recombination keeps the marginals,
+  fades order-`s` structure by `ρ^s` and reaches unseen arrangements of seen atoms. Two laws can
+  share every lower marginal and have disjoint supports.
 -/
