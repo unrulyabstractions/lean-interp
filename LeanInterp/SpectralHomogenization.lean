@@ -1,4 +1,7 @@
 import LeanInterp.SpectralHomogenization.PromptField
+import LeanInterp.SpectralHomogenization.FilterTransfer
+import LeanInterp.SpectralHomogenization.KernelGD
+import LeanInterp.SpectralHomogenization.FisherBias
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -15,4 +18,10 @@ makes each run peaky. A filter across prompts makes every prompt drift to one gl
 
 * `PromptField`: a model across prompts, and the split of pooled diversity into within and
   between.
+* `FilterTransfer`: a stationary filter across prompts keeps the pooled diversity, moves it from
+  between to within, and never makes a profile peakier.
+* `KernelGD`: kernel gradient descent fits each eigenmode on its own clock; the residual is heat
+  diffusion.
+* `FisherBias`: linearized cross-entropy is kernel gradient descent with the Fisher matrix, so
+  rare outputs are learned last.
 -/

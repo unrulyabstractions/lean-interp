@@ -1170,3 +1170,20 @@ Sanity cases: `corruptor_gibbs_sanity`, `meanField_selfConsistent_sanity`, `pote
 `corruptor_transport_sanity`, `potentialGibbs_freeEnergy_sanity`, `corruptor_drift_sanity`, `strength_sanity`, `strength_to_beat_sanity`, `logitResponse_sanity`,
 `logitEquilibrium_sanity`, `meanField_near_solitary_sanity`. The token-level hypotheses hold in
 `KLChainRLForLLM.gibbsKernel_nondegenerate`.
+
+## Spectral homogenization and consensus on a graph (Section 6.6 diffusion, graph Laplacian)
+
+The soft channel `x ↦ x − η L x` on a weighted graph is the heat diffusion of
+`AbstractionNetworks/Diffusion.lean` with the shared graph Laplacian as kernel. File
+`SpectralHomogenizationConsensus.lean`, namespace `Bridges`. Target S14 of the spectral design.
+
+| Bridge | Lean name | File | Status |
+|---|---|---|---|
+| One round of the soft channel is `diffusionStep` with the Laplacian; in coordinates each agent moves toward its neighbours | `consensusStep`, `consensusStep_apply` | `SpectralHomogenizationConsensus.lean` | proved |
+| The total score (the group default) is conserved | `consensus_sum_conserved` | `SpectralHomogenizationConsensus.lean` | proved |
+| For `0 < η` and `ηℓ < 2` on every eigenvalue, every start converges to its projection onto `ker L` | `consensus_tendsto_projection` | `SpectralHomogenizationConsensus.lean` | proved |
+| If `|1 − ηℓ| ≤ ρ` on every nonzero eigenvalue, the distance to the limit is at most `ρ^t` times the start; with nonzero eigenvalues in `[ℓ₂, 1/η]` the rate is `1 − ηℓ₂` | `consensus_rate_le`, `consensus_rate_le_fiedler` | `SpectralHomogenizationConsensus.lean` | proved |
+| A vector in `ker L` takes at most as many values as there are connected components, which is `dim ker L` | `consensus_limit_count_le` | `SpectralHomogenizationConsensus.lean` | proved |
+
+Sanity case: `pathConsensus_sanity` (the path on three vertices). Not formalized: the recovery of
+`soft_stateSpread_change` from the complete graph.

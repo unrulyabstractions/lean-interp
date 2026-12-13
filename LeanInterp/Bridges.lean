@@ -122,6 +122,7 @@ import LeanInterp.Bridges.TiltUnified
 import LeanInterp.Bridges.TiltUnifiedGames
 import LeanInterp.Bridges.TiltUnifiedCorruptor
 import LeanInterp.Bridges.TiltUnifiedEquilibria
+import LeanInterp.Bridges.SpectralHomogenizationConsensus
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -374,4 +375,7 @@ meets both sides' hypotheses. `Bridges/STATUS.md` lists every bridge and its sta
   Each inherits the Gibbs variational principle; the corruptor also inherits the KL budget, and a
   coarse-graining argument sharpens it to `β / 4`. Negative and zero KL weights are where the
   conventions part.
+* `SpectralHomogenizationConsensus`: the soft channel on a communication graph is heat diffusion
+  with the graph Laplacian. Consensus forms within components at a rate set by the spectrum, the
+  group default is conserved, and the limit takes at most one value per component.
 -/
