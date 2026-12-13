@@ -23,6 +23,10 @@ import LeanInterp.SpectralHomogenization.ReversibleSpectral
 import LeanInterp.SpectralHomogenization.FilterRate
 import LeanInterp.SpectralHomogenization.LearnedKernel
 import LeanInterp.SpectralHomogenization.DoublyStochastic
+import LeanInterp.SpectralHomogenization.ArrangementRefit
+import LeanInterp.SpectralHomogenization.ArrangementSlots
+import LeanInterp.SpectralHomogenization.ArrangementExamples
+import LeanInterp.SpectralHomogenization.ArrangementOrderFour
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -83,4 +87,10 @@ makes each run peaky. A filter across prompts makes every prompt drift to one gl
   shrinks every mode, and its powers erase prompt dependence; it can have negative entries.
 * `DoublyStochastic`: doubly stochastic smoothing never lowers Gini-Simpson or Shannon
   diversity; a reversible kernel contracts KL and `χ²` toward its stationary law.
+* `ArrangementRefit`, `ArrangementSlots`, `ArrangementExamples`, `ArrangementOrderFour`: laws on
+  arrangements of shared components. Refitting keeps every marginal on average and lumps any set
+  of tuples to a two-type chain. Joint structure of order two and three decays at the refit rate
+  on average. Recombination keeps the marginals, fades order-`s` structure by `ρ^s` and reaches
+  unseen arrangements of seen atoms. Two laws can share every lower marginal and have disjoint
+  supports.
 -/

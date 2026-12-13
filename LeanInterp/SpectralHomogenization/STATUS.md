@@ -172,6 +172,45 @@ dynamics through this split.
 | S2 (e). KL contraction for a non-reversible stationary kernel | `StationaryKLContraction` | open |
 | Sanity: the lazy swap is doubly stochastic and raises Gini-Simpson from `0` to `3/8` | `lazySwap_doublyStochastic_sanity` | proved |
 
+### Arrangements: same components, different joint structure
+
+A law on tuples of components (a region, a family photograph, an archive slot) can share every
+component and every lower marginal with another law and still arrange them differently. These
+rows formalize the exact finite statements of the corrected design. KNOWN marks a classical
+result; NEW marks a construction made for this reading.
+
+| Statement | Lean | Status |
+|---|---|---|
+| Laws on tuples, readouts and marginals: `E_q a`, the pushforward `c_* q`, the set mass `q(S)` | `lawMean`, `pushLaw`, `setMass`, `setReadout`, `twoTypeLaw` | definition |
+| T-a1. Every linear statistic, so every marginal of every order and every set mass, keeps its mean for ever under refit (eigenvalue `1`) | `retrain_lawMean`, `retrainExpect_lawMean`, `retrainExpect_pushLaw` | proved (KNOWN) |
+| Draws at distinct positions are independent, for any functions | `sum_sampleWeight_prod_apply`, `sum_sampleWeight_apply_two`, `sum_sampleWeight_apply_three` | proved |
+| An eigenfunction on the simplex iterates: `E F(p_t) = λ^t F(p₀)` | `retrainExpect_of_eigen` | proved |
+| T-a1. A readout lumps the refit chain exactly: the marginal chain is a refit chain on the readout's values | `pushLaw_sampledMessage`, `sum_sampleWeight_comp`, `retrainStep_comp_pushLaw`, `retrainExpect_comp_pushLaw` | proved (KNOWN: lumpability) |
+| T-a1. The mass of any set of tuples follows the two-type chain of its own mass; equal mass gives the same law of mass at every round, so loss of a rare arrangement is arrangement-blind | `pushLaw_setReadout`, `retrainExpect_setMass_lump`, `retrainExpect_setMass_eq_of_mass_eq` | proved (KNOWN) |
+| Covariance and joint third central moment; raw-moment forms; shift invariance; covariance of indicators is `q(A ∩ B) - q(A) q(B)` | `centralCov`, `centralMoment3`, `centralCov_eq`, `centralMoment3_eq`, `centralCov_indicator`, `centralCov_sub_const`, `centralMoment3_sub_const` | definition, proved |
+| T-a2, `s = 2`. One refit round multiplies the covariance of any two statistics by `λ_2 = 1 - 1/m` on average; `t` rounds by `λ_2^t` | `retrain_centralCov`, `retrainExpect_centralCov` | proved (KNOWN: sample-covariance bias; Hill and Robertson 1968) |
+| T-a2, `s = 3`. One refit round multiplies the joint third central moment of any three statistics by `λ_3 = (1 - 1/m)(1 - 2/m)` on average; `t` rounds by `λ_3^t` | `retrain_lawMean_mul`, `retrain_lawMean_mul_three`, `retrain_centralMoment3`, `retrainExpect_centralMoment3` | proved (KNOWN: bias of the sample third central moment) |
+| T-a2, `s = 4`. `f₄ = 3(m-1) μ₀₁₂₃ - (2m-3)(c₀₁c₂₃ + c₀₂c₁₃ + c₀₃c₁₂)` is a `λ_4` eigenfunction | `centralMoment4`, `covPairings`, `orderFourStatistic`, `RetrainOrderFourEigen` | open (named Prop; KNOWN classically) |
+| Slot marginals and slot means on `ι → α`; a slot marginal has the joint law's mass | `slotMarginal`, `slotMean`, `slotMean_eq`, `sum_slotMarginal`, `slotMean_sub_const` | definition, proved |
+| T-a4. Slot resampling `R_ρ` and the noise-operator formula `E_{R_ρ p} ∏ φ_k = E_p ∏ (ρ φ_k + (1-ρ) E_{p_k} φ_k)` | `slotResample`, `sum_slotResample_mul_prod` | definition, proved (KNOWN: Bonami-Beckner) |
+| T-a4. `R_ρ` keeps every slot marginal and slot mean | `slotMarginal_slotResample`, `slotMean_slotResample` | proved |
+| T-a4. `R_ρ` scales the joint central moment of any set `S` of distinct slots by `ρ^|S|`, and the joint cumulant of four distinct slots by `ρ⁴` | `slotCentralMoment`, `slotCentralMoment_slotResample`, `slotCumulant4`, `slotCumulant4_slotResample` | proved (KNOWN) |
+| T-a4, T-c1. For `0 ≤ ρ ≤ 1`, `R_ρ p(y) ≥ (1-ρ)^K ∏_k p_k(y_k)`: for `ρ < 1` every arrangement of seen atoms gets positive mass; an arrangement with an unseen atom gets none | `slotResample_nonneg`, `slotResample_ge`, `slotResample_pos`, `slotResample_eq_zero` | proved (KNOWN, elementary) |
+| T-c1. The factorized fit is `R_0`; its support is the product of the marginal supports; every tilt of it reaches every arrangement of seen atoms, while a tilt of the joint keeps the joint's support | `factorizedLaw`, `slotResample_zero`, `factorizedLaw_pos_iff`, `tilt_factorized_pos` (with `Bridges.tilt_eq_zero_of_eq_zero`) | proved (KNOWN, elementary) |
+| T-e1. Pooling creates arrangement: a `w`-mixture of two product laws has slot covariance `w(1-w)(U_k - V_k)(U_l - V_l)` | `prodLaw`, `slotCentralMoment_pair`, `slotCentralMoment_pair_mixture` | proved (KNOWN: admixture linkage disequilibrium) |
+| T-b1. Even and odd parity laws on `{0,1}³` share every one- and two-slot marginal, have disjoint supports and opposite three-way central moments `∓1/8` | `evenParityLaw`, `oddParityLaw`, `parity_sum`, `parity_slotMarginal`, `parity_pairMarginal`, `parity_disjoint`, `parity_slotCentralMoment` | proved (KNOWN: Bernstein's example) |
+| T-b1. Every law with uniform two-slot marginals on `{0,1}³` is `s D + (1-s) Q` with `s = 4 q(0,0,0)`: the only alternative is the mirror | `pairMarginal`, `parity_line` | proved (KNOWN) |
+| T-c1 instance. The odd tuple `(1,0,0)` has mass `0` under `D` and every tilt of `D`; the factorized fit gives it `1/8`, and its tilts and `R_ρ D` (`ρ < 1`) give it positive mass | `parity_tilt_unseen` | proved |
+| T-b2. On `{0,1,2}³`, the recode `y₀ ↦ y₀ + 1` moves `Q_r = U{sum = r}` to `Q_{r+1}`; all class laws share every one- and two-slot marginal | `classLaw`, `recodeSlot`, `recodeSlot_injective`, `classLaw_recode`, `classLaw_slotMarginal`, `classLaw_pairMarginal` | proved (NEW construction) |
+| T-b2. Three-way interactions `27 q - 1` under the uniform law: `‖h_D‖² = ‖h_{Q₁}‖² = 2`, `⟨h_D, h_{Q₁}⟩ = -1` (cosine `-1/2`, orthogonal energy `3/2`); the mirror on `{sum ≠ 0}` has `⟨h_D, h_M⟩ = -1`, `‖h_M‖² = 1/2` (cosine `-1`) | `interactionInner`, `sum_class`, `mirrorLaw_marginals`, `recode_interaction_energy`, `recode_interaction_cos`, `mirror_interaction_cos` | proved (NEW construction) |
+| Sanity: nonzero covariance `1/4` and third central moment `3/32` with `m = 3`; the even law's three-way moment `-1/8` fades to `-1/64` under `R_{1/2}` | `arrangementRefit_hypotheses`, `arrangementSlots_hypotheses` | proved |
+
+Not formalized, by design: the per-run decay of the order-3 arrangement at `λ_2` (T-a2b, an
+asymptotic statement about the full chain), the curation rates (T-d1, T-d2, asymptotic), and the
+interpretive readings of identification, counteridentification and disidentification. The reading
+that the orthogonal part of the recoded interaction is what disidentification adds is
+INTERPRETIVE.
+
 ## Hypotheses added
 
 Prompts and responses range over finite types.
@@ -215,6 +254,18 @@ use the name axes `nameAxes n`. The link to `meanSqDeviance` needs at least one 
 * Retained-mode powers take a positive spectrum; counts take eigenvalues in `[0, 1]`.
 * The Fisher results are local: a tabular softmax, linearized at `p`.
 
+### Arrangements
+
+* Tuples are enumerated as `Fin n` for refitting; a slot or a pair of slots is a readout
+  `c : Fin n → Fin n'`. The refit decay statements hold for any statistics, slot indicators
+  included, and are statements about the mean over runs.
+* Slot resampling uses one shared atom type `α` for all slots. Its support statements take a
+  nonnegative law of total mass `1` and `0 ≤ ρ ≤ 1` (`ρ < 1` for positivity).
+* The interaction inner product `interactionInner` reads `27 q - 1` as the three-way interaction.
+  This is the interaction only for laws with uniform one- and two-slot marginals, which every law
+  it is applied to here has (`classLaw_slotMarginal`, `classLaw_pairMarginal`,
+  `mirrorLaw_marginals`).
+
 ## Open
 
 ### WP-A
@@ -257,3 +308,9 @@ use the name axes `nameAxes n`. The link to `meanSqDeviance` needs at least one 
   counterexample (S12(c); the participation-ratio one is proved); the refit-each-round variant
   of the learned kernel (S6(a)); and the recovery of `soft_stateSpread_change` from the complete
   graph (S14).
+
+### Arrangements
+
+* `RetrainOrderFourEigen` (T-a2, `s = 4`): `f₄ = 3(m-1) μ₀₁₂₃ - (2m-3)(c₀₁c₂₃ + c₀₂c₁₃ + c₀₃c₁₂)`
+  is a `λ_4` eigenfunction of refit. Classical for one statistic; checked numerically by exact
+  enumeration for `m = 4, …, 7`. The proof needs the four-position moment of the sample.
