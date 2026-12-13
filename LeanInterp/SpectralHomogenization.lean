@@ -2,6 +2,12 @@ import LeanInterp.SpectralHomogenization.PromptField
 import LeanInterp.SpectralHomogenization.FilterTransfer
 import LeanInterp.SpectralHomogenization.KernelGD
 import LeanInterp.SpectralHomogenization.FisherBias
+import LeanInterp.SpectralHomogenization.RefitSpectrum
+import LeanInterp.SpectralHomogenization.RefitProjection
+import LeanInterp.SpectralHomogenization.TwoNameTiltMap
+import LeanInterp.SpectralHomogenization.TwoNameTiltNormative
+import LeanInterp.SpectralHomogenization.EscortLinearization
+import LeanInterp.SpectralHomogenization.TiltPowerMethod
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -24,4 +30,15 @@ makes each run peaky. A filter across prompts makes every prompt drift to one gl
   diffusion.
 * `FisherBias`: linearized cross-entropy is kernel gradient descent with the Fisher matrix, so
   rare outputs are learned last.
+* `RefitSpectrum`: refitting on `m` own samples multiplies the order-`d` diversity by
+  `∏_{j<d} (1 - j/m)`, so higher-order diversity dies first.
+* `RefitProjection`: iterated refitting converges to the vertex projection `∑ᵢ pᵢ f(δᵢ)` at the
+  rate `(1 - 1/m)^t` times the Gini-Simpson index.
+* `TwoNameTiltMap`, `TwoNameTiltNormative`: on two names the deviance tilt is the log-odds map
+  `l ↦ l - β tanh(l/2)`. It returns to balance for `0 < β < 4`, flips between two peaks for
+  `β > 4`, and kills diversity at the rate `e^{-|β| t}` for `β < 0`.
+* `EscortLinearization`: filter, then sharpen with an escort power `r`. At the flat state the
+  linearization is `r` times the filter, so the consensus mode grows first, exactly when `r > 1`.
+* `TiltPowerMethod`: generate-then-tilt is the power method for `K diag(e^{β r})`, and every cycle
+  bounds its spectral radius from below.
 -/
