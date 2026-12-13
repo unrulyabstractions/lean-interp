@@ -35,11 +35,11 @@ patched logit. So the sequence's patchable model is exactly the causal model's i
 semantics (`toPatchModel_eq_causal`). Every counterfactual score of the sequence is a score of
 interchange interventions in Geiger's sense.
 
-`WhichCircuitCausalIIA.lean` reads sufficiency as interchange intervention accuracy, and
-`WhichCircuitCausalIdentifiability.lean` connects the sequence's non-identifiability results to
-Méloux et al.'s notion of identifiability. `WhichCircuitCausalTwoHidden.lean` and
-`WhichCircuitCausalTwoHiddenIIA.lean` extend the causal model and the IIA reading to networks with
-two hidden layers.
+`WhichCircuitCausalIIA.lean` reads sufficiency as interchange intervention accuracy for the
+input-copy abstraction, and `WhichCircuitCausalIdentifiability.lean` connects the sequence's
+non-identifiability results to Méloux et al.'s notion of identifiability.
+`WhichCircuitCausalTwoHidden.lean` and `WhichCircuitCausalTwoHiddenIIA.lean` extend the causal model
+and the IIA reading to networks with two hidden layers.
 
 ## Main declarations
 

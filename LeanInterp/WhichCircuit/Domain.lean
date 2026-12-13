@@ -4,14 +4,20 @@ import LeanInterp.WhichCircuit.Net
 # Every finite domain has a larger one (post 2, finding E)
 
 Post 2 observes that observational tests depend on the domain: "No matter how far we expand the
-domain, there's always a larger one." We prove a sharp form for ReLU networks. For every finite set
+domain, there's always a larger one." We prove a weak form for ReLU networks. For every finite set
 of inputs `D` there is a one-hidden-layer ReLU network with two subcircuits that both match the full
 network everywhere on `D`, and that output different bits at a point outside `D`. So no finite
-observational test separates them, and each such test can be beaten by a larger one.
+observational test separates every pair of subcircuits of every network.
 
 The construction uses the bound `M = ∑_{x ∈ D} |x i₀|` on one input coordinate. The two hidden
 neurons are `relu(x i₀ − M)` and `relu(−x i₀ − M)`. Both are `0` on `D`. At the point with
 coordinate `M + 1` the first is `1` and the second is `0`.
+
+**What the theorem does not say.** The network is built after `D`, and every hidden neuron is dead
+on `D`. The full network and both subcircuits output the logit `0` at every point of `D`. So the
+theorem says nothing about whether the circuit of a fixed network with live neurons is unique. A
+stronger statement would fix a network with live neurons and a nonzero margin on `D`, and find an
+extension of `D` that separates two of its subcircuits. We do not prove it.
 
 ## Main declarations
 
@@ -72,10 +78,11 @@ theorem rightVariant_logit [Fintype ι] [DecidableEq ι] (i₀ : ι) (M : ℝ) (
   simp [boundNet, rightVariant, singleVariant, OneHiddenNet.mask, OneHiddenNet.logit,
     OneHiddenNet.readout, OneHiddenNet.hidden, ite_mul]
 
-/-- **For every finite domain there is a larger one.** Let `D` be any finite set of inputs in
-`ℝ^ι`, with at least one coordinate `i₀`. There is a one-hidden-layer ReLU network with two
-subcircuits, each with a valid edge mask, such that both subcircuits compute the full network's
-logit at every input of `D`, and they output different bits at a point `p` outside `D`. -/
+/-- **For every finite domain there is a larger one.** Let `D` be any finite set of inputs in `ℝ^ι`,
+with at least one coordinate `i₀`. There is a one-hidden-layer ReLU network with two subcircuits,
+each with a valid edge mask, such that both subcircuits compute the full network's logit at every
+input of `D`, and they output different bits at a point `p` outside `D`. The witness network depends
+on `D`, and both of its neurons are dead on `D`: every logit there is `0`. -/
 theorem exists_subcircuits_agree_on_differ_off [Fintype ι] (i₀ : ι) (D : Finset (ι → ℝ)) :
     ∃ (net : OneHiddenNet ι (Fin 2)) (sc₁ sc₂ : Subcircuit ι (Fin 2)) (p : ι → ℝ),
       net.act = relu ∧ sc₁.edges.IsValidFor sc₁.nodes ∧ sc₂.edges.IsValidFor sc₂.nodes ∧

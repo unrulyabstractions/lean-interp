@@ -53,7 +53,7 @@ All names below are in the namespace `WhichCircuit`.
 | Finding D, post 2 open question: `\|agree(S,f) − agree(S,g)\| ≤ disagree(f,g)` | `agreement`, `disagreement`, `abs_agreement_sub_le` | `Agreement.lean` | proved for any nonnegative finite weighting |
 | Finding D: rankings by model and generator agree once the gap exceeds `2 · disagree(f,g)` | `agreement_lt_of_gap`, `ranking_iff_of_gap`, `agreement_gap_sanity` | `Agreement.lean` | proved; hypotheses hold in `agreement_gap_sanity` |
 | Finding D: rankings can flip when the model is far from the generator | `ranking_flip` | `Agreement.lean` | proved (XOR generator, OR model) |
-| Finding E, post 2 "there's always a larger one" | `exists_subcircuits_agree_on_differ_off` | `Domain.lean` | proved for every finite `D ⊂ ℝ^ι`, `ι` nonempty: two valid subcircuits of one ReLU network match the full network on `D` and differ in bit at a point outside `D` |
+| Finding E, post 2 "there's always a larger one" | `exists_subcircuits_agree_on_differ_off` | `Domain.lean` | proved for every finite `D ⊂ ℝ^ι`, `ι` nonempty: two valid subcircuits of one ReLU network match the full network on `D` and differ in bit at a point outside `D`. Weak form: the network is built after `D` and its neurons are dead on `D`, so every logit there is `0`. It says nothing about the circuit of a fixed network with live neurons |
 | Finding F, post 3: interventional faithfulness as a commuting square | `CommutesOn`, `inCircuitScore_eq_one_iff`, `agreement_eq_one_iff` | `Interventional.lean` | defined; in-circuit score `1` iff the square commutes under the canonical map |
 | Finding F: a valid subcircuit ignores out-of-circuit neurons | `OneHiddenNet.mask_intervene_of_not_mem`, `outCircuitScore_eq_inCircuitScore` | `Net.lean`, `Interventional.lean` | proved |
 | Finding F: out-of-circuit test passes iff the full model is invariant | `outCircuitScore_eq_one_iff_invariant`, `outCircuit_sanity` | `Interventional.lean` | proved, for a subcircuit that matches the full model on `D` (added hypothesis); hypotheses hold in `outCircuit_sanity` |
@@ -117,16 +117,21 @@ All names below are in the namespace `WhichCircuit`.
 * `Bridges/WhichCircuitCausal.lean`, `WhichCircuitCausalIIA.lean` and
   `WhichCircuitCausalIdentifiability.lean` connect the scores to Geiger et al. and Méloux et al.
   A one-hidden-layer model is a recursive Geiger causal model, and `PatchModel`'s "set" patches are
-  Geiger's interchange interventions (`toPatchModel_eq_causal`). Mean sufficiency equals the IIA of
-  aligning the node mask with the middle variable of "output = g(input)"
-  (`meanSufficiency_eq_iiaOn`), and it is `1` exactly when the pairs are nonempty and every aligned
-  interchange agrees at the output (`sufficiency_eq_one_iff_agreesOnInterchanges`). The observational score
-  is `1` minus Méloux's circuit error; finding E and the edge variants of finding C give criteria
-  that are not identifiable in Méloux's sense (`zeroErrorOn_not_identifiable`,
-  `xorNet_cfCriterion_not_identifiable`).
+  Geiger's interchange interventions (`toPatchModel_eq_causal`). Mean sufficiency equals the IIA
+  for the input-copy abstraction: the node mask is aligned with the middle variable of
+  "output = g(input)", and that variable copies the input (`meanSufficiency_eq_iiaOn`). The
+  identity holds term by term by this choice of abstraction, so it restates sufficiency. It is not
+  evidence that the mask computes an intermediate variable of an algorithm. Mean sufficiency is
+  `1` exactly when the pairs are nonempty and every aligned interchange agrees at the output
+  (`sufficiency_eq_one_iff_agreesOnInterchanges`). The observational score is `1` minus Méloux's
+  circuit error; finding E and the edge variants of finding C give criteria that are not
+  identifiable in Méloux's sense (`zeroErrorOn_not_identifiable`,
+  `xorNet_cfCriterion_not_identifiable`). The finding E witness has dead neurons on the domain, so
+  it does not answer Méloux's question (i) for any given network.
 * `Bridges/WhichCircuitCausalTwoHidden.lean` and `WhichCircuitCausalTwoHiddenIIA.lean` do the same
   for `TwoHiddenModel`. The causal model has one variable per neuron of each layer. Patching a node
   mask that spans both layers is Geiger's interchange intervention
-  (`TwoHidden.toPatchModel_eq_causal`), and mean sufficiency is the IIA of aligning the mask's
-  neurons in both layers with the middle variable (`TwoHidden.meanSufficiency_eq_iiaOn`). On
-  `leakNet` that IIA is `1` while independence is `0` (`TwoHidden.leakNet_iia`).
+  (`TwoHidden.toPatchModel_eq_causal`), and mean sufficiency is the IIA for the input-copy
+  abstraction, with the mask's neurons in both layers aligned to the middle variable
+  (`TwoHidden.meanSufficiency_eq_iiaOn`). On `leakNet` that IIA is `1` while independence is `0`
+  (`TwoHidden.leakNet_iia`).

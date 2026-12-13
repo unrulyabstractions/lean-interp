@@ -29,7 +29,9 @@ network is **node identifiable** when exactly one node mask is perfect. Node ide
   network has two valid subcircuits with zero circuit error on `D` that disagree at a point outside
   `D` (`exists_incompatible_zeroError`). So zero circuit error on `D` is not identifiable
   (`zeroErrorOn_not_identifiable`). For every finite set of observations, some network has a
-  subcircuit that those observations do not pin down.
+  subcircuit that those observations do not pin down. The witness network is built after `D`, and
+  its neurons are dead on `D`, so it says nothing about the circuit of a fixed network with live
+  neurons (`WhichCircuit/Domain.lean`).
 * Post 4, edge variants: a criterion on the counterfactual scores cannot separate two valid edge
   masks of one node mask (`not_identifiable_cfScores_of_edgeVariants`). On the XOR network the
   criterion "matrix `(1, 1, 1, 1)`" is not identifiable, although only one of the two variants has
@@ -125,8 +127,8 @@ theorem exists_incompatible_zeroError (i₀ : ι) {D : Finset (ι → ℝ)} (hD 
 
 /-- **Zero circuit error on a finite domain is not identifiable.** For every finite nonempty set
 `D` of inputs, some ReLU network has two different valid subcircuits with zero circuit error on
-`D`. This answers Méloux's question (i), "is the circuit unique?", on every finite domain at
-once. -/
+`D`. The network depends on `D`, and every logit of it and of both subcircuits is `0` on `D`. So
+this is not an answer to Méloux's question (i), "is the circuit unique?", for any given network. -/
 theorem zeroErrorOn_not_identifiable (i₀ : ι) {D : Finset (ι → ℝ)} (hD : D.Nonempty) :
     ∃ net : OneHiddenNet ι (Fin 2), net.act = relu ∧ ¬ Identifiable (ZeroErrorOn net D) := by
   obtain ⟨net, sc₁, sc₂, p, hact, h₁, h₂, -, hdiff⟩ := exists_incompatible_zeroError i₀ hD

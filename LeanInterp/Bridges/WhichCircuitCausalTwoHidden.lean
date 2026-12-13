@@ -26,7 +26,7 @@ model's interchange semantics (`toPatchModel_eq_causal`).
 
 The names mirror those of the one-layer file inside the namespace
 `Bridges.WhichCircuitCausal.TwoHidden`. `WhichCircuitCausalTwoHiddenIIA.lean` reads sufficiency as
-interchange intervention accuracy for these networks.
+interchange intervention accuracy for the input-copy abstraction on these networks.
 
 ## Main declarations
 

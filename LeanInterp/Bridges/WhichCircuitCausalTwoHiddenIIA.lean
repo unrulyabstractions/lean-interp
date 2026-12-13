@@ -2,11 +2,14 @@ import LeanInterp.Bridges.WhichCircuitCausalTwoHidden
 import LeanInterp.Bridges.WhichCircuitCausalIIA
 
 /-!
-# Bridge: sufficiency is interchange intervention accuracy, with two hidden layers
+# Bridge: sufficiency is IIA for the input-copy abstraction, with two hidden layers
 
 `WhichCircuitCausalIIA.lean` proves that the sequence's mean sufficiency of a node mask is an
-interchange intervention accuracy (IIA) for one-hidden-layer networks. This file proves the same
-for networks with two hidden layers (`WhichCircuit.TwoHiddenModel`), with the same hypotheses.
+interchange intervention accuracy (IIA) for the input-copy abstraction, on one-hidden-layer
+networks. This file proves the same for networks with two hidden layers
+(`WhichCircuit.TwoHiddenModel`), with the same hypotheses. As there, the identity holds term by term
+because the middle variable copies the input. It restates sufficiency and is not evidence that `S`
+computes an intermediate variable of an algorithm.
 
 **The alignment.** The high-level model is again "output = `g`(input)" (`specModel g`), with an
 input, a middle variable that copies the input, and an output. A node mask `S` may hold neurons of
@@ -42,7 +45,8 @@ also need a cell map from the activations of `S` back to inputs.
 
 * `lowSystem`, `neuronGroup`, `lowSystem_patch`, `lowSystem_interchange`, `netOut`,
   `netOut_interchange`, `patched_empty`.
-* `circuitIIA`, `meanSufficiency_eq_iiaOn`, `sufficiency_eq_iiaOn`: sufficiency is IIA.
+* `circuitIIA`, `meanSufficiency_eq_iiaOn`, `sufficiency_eq_iiaOn`: sufficiency is IIA for the
+  input-copy abstraction.
 * `AgreesOnInterchanges`, `agreesOnInterchanges_iff`,
   `sufficiency_eq_one_iff_agreesOnInterchanges`, `agreesOnInterchanges_empty_not_perfect`.
 * `xorTwoNet`, `xorTwoMask`, `xorTwoNet_iia_mask`, `xorTwoNet_iia_compl`, `xorFirstMask`,
@@ -148,7 +152,7 @@ theorem patched_empty (M : TwoHiddenModel X N₁ N₂) (src base : X) :
     simp
   simp only [TwoHiddenModel.toPatchModel, hsecond]
 
-/-! ## Sufficiency as IIA -/
+/-! ## Sufficiency as IIA for the input-copy abstraction -/
 
 /-- The IIA of the alignment of the neurons of `S` (both layers) with the middle variable, on the
 pairs `P`. -/
@@ -156,7 +160,7 @@ noncomputable def circuitIIA [Inhabited X] (M : TwoHiddenModel X N₁ N₂) (S :
     (g : X → Bool) (P : Finset (X × X)) : ℝ :=
   iiaOn (lowSystem M) (specSystem g) id (neuronGroup S) SpecVar.mid specOut netOut P
 
-/-- **Sufficiency is interchange intervention accuracy, with two hidden layers.** Let every pair
+/-- **Sufficiency is IIA for the input-copy abstraction, with two hidden layers.** Let every pair
 `(clean, corrupted)` in `P` have different full-model bits, and let `g` give each clean input its
 full-model bit. Then for every node mask `S` over both layers, the sequence's mean sufficiency of
 `S` on `P` equals the IIA on `P` of the alignment of the neurons of `S` with the middle variable of
@@ -169,10 +173,10 @@ theorem meanSufficiency_eq_iiaOn [Inhabited X] (M : TwoHiddenModel X N₁ N₂)
   meanSufficiency_eq_iiaOn_of_interchange M.toPatchModel (lowSystem M) (neuronGroup S) netOut S P
     g (netOut_interchange M S) (patched_empty M) hbits hg
 
-/-- **Sufficiency is IIA on the canonical pairs, with two hidden layers.** For every node mask `S`
-and every `g` that matches the full network's bits on the canonical inputs `C`, the sufficiency
-entry of the sequence's counterfactual matrix equals the IIA of the alignment of `S` with the
-middle variable, over the canonical pairs. -/
+/-- **Sufficiency is IIA for the input-copy abstraction on the canonical pairs, with two hidden
+layers.** For every node mask `S` and every `g` that matches the full network's bits on the
+canonical inputs `C`, the sufficiency entry of the sequence's counterfactual matrix equals the IIA
+of the alignment of `S` with the middle variable, over the canonical pairs. -/
 theorem sufficiency_eq_iiaOn [Fintype N₁] [Fintype N₂] [Inhabited X] [DecidableEq X]
     (M : TwoHiddenModel X N₁ N₂) (S : Finset (N₁ ⊕ N₂)) (C : Finset X) (g : X → Bool)
     (hg : ∀ x ∈ C, g x = outBit (M.toPatchModel.logit x)) :

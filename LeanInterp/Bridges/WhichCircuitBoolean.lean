@@ -42,6 +42,11 @@ same input edges and an output edge exactly at the neurons of `keepOut` (`toEdge
 * The activation, the read-out and the bit values are the same functions under different names
   (`relu_eq`, `outBit_eq`, `bitVal_eq`).
 
+**No margin.** Neither folder asks for a margin. A logit of exactly `0` reads as the bit `0`, so a
+mask can be perfect, and score `1`, with its logit on the decision boundary at a corner. Existence
+results read through this bridge inherit that weakness. Lower bounds and impossibility results hold
+for every stricter notion.
+
 ## Main declarations
 
 * `toNet`, `ofNet`, `toPoint`, `toEdgeMask`, `ofEdgeMask`: the dictionary.

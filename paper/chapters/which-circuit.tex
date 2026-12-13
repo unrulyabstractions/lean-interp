@@ -127,7 +127,7 @@ computes OR & $3/4$ & $1$ \\
 \subsection{Is there always a larger domain?}
 
 The sequence observes that no matter how far we expand the domain, there is always a larger one.
-We prove a sharp form for ReLU networks.
+We prove a weak form for ReLU networks.
 
 \begin{theorem}
 Let $D\subset\R^I$ be finite, with $I$ nonempty.
@@ -139,7 +139,16 @@ Fix a coordinate $i_0$ and let $M=\sum_{x\in D}|x_{i_0}|$.
 The two hidden neurons are $\relu(x_{i_0}-M)$ and $\relu(-x_{i_0}-M)$, each with output weight $1$.
 Both vanish on $D$.
 At the point with $x_{i_0}=M+1$ and other coordinates $0$, the first is $1$ and the second is $0$.
-We therefore contend that no finite observational test identifies a subcircuit.
+
+The witness is degenerate.
+We build the network after $D$.
+Both of its neurons are dead on $D$.
+The full network and both subcircuits output the logit $0$ at every point of $D$.
+So the theorem says nothing about whether a fixed network with live neurons has a unique circuit.
+A stronger statement would fix such a network with a nonzero margin on $D$.
+It would then find an extension of $D$ that separates two of its subcircuits.
+We do not prove it.
+We therefore contend only that no finite observational test identifies the subcircuits of every network.
 
 \begin{remark}[Bridge to \cref{ch:boolean-circuits}]
 \Cref{ch:boolean-circuits} studies the same networks on two inputs, read only on the four canonical inputs.
@@ -149,6 +158,8 @@ Masking commutes with this translation.
 The output bits agree on every canonical input.
 Let the full network compute a gate $g$ on the canonical inputs.
 Then an edge mask is perfect for $g$ exactly when its observational score on the canonical inputs is $1$.
+Neither notion asks for a margin.
+A logit of exactly $0$ at a corner counts as the bit $0$.
 Let the activation also be monotone, and let $w^*(g)$ be the least width of \cref{tab:bc-widths}.
 A subcircuit with score $1$ keeps at least $w^*(g)$ output edges.
 In a two-neuron XOR network only the full edge mask scores $1$.
@@ -372,13 +383,13 @@ The equality of counterfactual scores across edge variants is a property of the 
 The observational and interventional scores run the subcircuit, and they separate the variants.
 We therefore contend that the edge-variant observation is no evidence about the limits of activation-space methods.
 
-\subsection{Is sufficiency an interchange intervention accuracy?}\label{sec:wc-causal}
+\subsection{Is sufficiency an interchange intervention accuracy for the input-copy abstraction?}\label{sec:wc-causal}
 \leanfile{Bridges/WhichCircuitCausal.lean}, \leanfile{Bridges/WhichCircuitCausalIIA.lean}
 
 The sequence patches activations of a network.
 Causal abstraction patches variables of a causal model with interchange interventions (\cref{ch:causal-abstraction}).
 Relating the two needs a causal model of the network and an alignment of its neurons with a high-level model.
-We build both for one hidden layer, and we read sufficiency as an interchange intervention accuracy.
+We build both for one hidden layer, and we read sufficiency as an interchange intervention accuracy for one high-level model.
 The next subsection extends both to two hidden layers.
 
 \begin{definition}[The network as a causal model]
@@ -405,6 +416,7 @@ Every counterfactual score of \cref{tab:wc-matrix} is thus a score of interchang
 To read one as an accuracy we need a high-level model and an alignment.
 The high-level model $H_g$ has an input, a middle variable $m$ and an output bit.
 The middle variable copies the input, and the output is $g(m)$.
+We call $H_g$ the \textbf{input-copy abstraction}.
 We align the neurons of $S$ with $m$, the input with the input, and the output bit with the bit of the logit.
 The other neurons are forgotten.
 An interchange on $m$ from the source $c$ then predicts the output $g(c)$.
@@ -416,7 +428,7 @@ On all pairs of inputs it is the accuracy of \cref{ch:identifiability}.
 
 \begin{theorem}
 Let every pair $(c,k)$ of $P$ have $b(c)\neq b(k)$, and let $g(c)=b(c)$ for every clean input $c$.
-For every node mask $S$, the mean sufficiency of $S$ on $P$ equals the interchange intervention accuracy of the alignment on $P$.
+For every node mask $S$, the mean sufficiency of $S$ on $P$ equals the interchange intervention accuracy of the alignment with the input-copy abstraction on $P$.
 It is $1$ exactly when $P$ is nonempty and $H_g$ agrees with the network at the output on every aligned interchange of $P$.
 \lean{Bridges.WhichCircuitCausal.meanSufficiency_eq_iiaOn}
 \lean{Bridges.WhichCircuitCausal.sufficiency_eq_iiaOn}
@@ -425,6 +437,10 @@ It is $1$ exactly when $P$ is nonempty and $H_g$ agrees with the network at the 
 
 On a pair the sufficiency is $1$ when the patched bit is the clean bit $b(c)=g(c)$.
 The interchange test asks for the same bit.
+The two agree term by term because $m$ copies the input.
+So the identity restates sufficiency in the vocabulary of interchange intervention accuracy.
+The identity gives no evidence that $S$ computes an intermediate variable of an algorithm.
+Such evidence needs a high-level model whose middle variable is not the input.
 The empty node mask fits the convention of the code: the code reports $0$, and every interchange fails.
 The set $P$ must be nonempty: on the empty set the agreement holds vacuously, while the code reports $0$.
 On the XOR network the node mask $\{h_0,h_1\}$ has accuracy $1$ and its complement $\{h_2\}$ has accuracy $0$.
@@ -442,6 +458,8 @@ We therefore contend that perfect sufficiency certifies the alignment at the out
 The observational score of a subcircuit on a finite set is $1$ minus its circuit error in the sense of \cref{ch:identifiability}.
 The theorem on larger domains then says that every finite nonempty domain has a ReLU network on which zero circuit error is not identifiable.
 Two valid subcircuits of that network meet the criterion and disagree outside the domain.
+That network is the degenerate witness above.
+So the result does not answer question~(i) of \cref{ch:identifiability} for any given network.
 The criterion ``valid edge mask and counterfactual matrix $(1,1,1,1)$'' is not identifiable on the XOR network, since both edge variants meet it.
 Only the all-edges variant has zero circuit error on the canonical inputs.
 Node identifiability in \cref{ch:boolean-circuits} is the existence of a perfect node mask together with the identifiability of the criterion ``perfect''.
@@ -487,7 +505,7 @@ The patchable model is therefore the interchange semantics of the causal model.
 \begin{theorem}
 Align every neuron of $S$, in both layers, with the middle variable $m$ of $H_g$.
 Let every pair $(c,k)$ of $P$ have $b(c)\neq b(k)$, and let $g(c)=b(c)$ for every clean input $c$.
-For every node mask $S$, the mean sufficiency of $S$ on $P$ equals the interchange intervention accuracy of this alignment on $P$.
+For every node mask $S$, the mean sufficiency of $S$ on $P$ equals the interchange intervention accuracy of this alignment with the input-copy abstraction on $P$.
 It is $1$ exactly when $P$ is nonempty and $H_g$ agrees with the network at the output on every aligned interchange of $P$.
 \lean{Bridges.WhichCircuitCausal.TwoHidden.meanSufficiency_eq_iiaOn}
 \lean{Bridges.WhichCircuitCausal.TwoHidden.sufficiency_eq_iiaOn}
@@ -525,7 +543,7 @@ XOR, $2\to3\to3\to1$ & $\{a_2,b_1,b_2\}$ & $0$ & -- \\
 counterexample of \cref{sec:wc-counterfactual} & $\{a_0,b\}$ & $1$ & $0$ \\
 \bottomrule
 \end{tabular}
-\caption{Interchange intervention accuracy of node masks of two-hidden-layer networks, on the canonical pairs. A dash marks a score we did not compute.}
+\caption{Interchange intervention accuracy of node masks of two-hidden-layer networks for the input-copy abstraction, on the canonical pairs. A dash marks a score we did not compute.}
 \label{tab:wc-iia-two}
 \end{table}
 

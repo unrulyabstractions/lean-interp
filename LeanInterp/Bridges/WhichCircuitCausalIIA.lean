@@ -2,7 +2,7 @@ import LeanInterp.Bridges.WhichCircuitCausal
 import LeanInterp.Bridges.IdentifiabilityGeiger
 
 /-!
-# Bridge: sufficiency is interchange intervention accuracy
+# Bridge: sufficiency is interchange intervention accuracy for the input-copy abstraction
 
 The sequence "Which Circuit is it?" scores the **sufficiency** of a node mask `S` (a set of hidden
 neurons) on a pair `(clean, corrupted)` of inputs with different output bits. It runs the
@@ -14,7 +14,7 @@ when the logit is positive (`outBit`).
 **alignment** says which neurons stand for which high-level variable. IIA performs the same swap in
 both models: it copies a variable (and its neurons) from a source run into a base run. It then
 counts how often the two outputs agree. This file proves that sufficiency is such an accuracy for
-one high-level model and one alignment.
+one high-level model, the **input-copy abstraction** below, and one alignment.
 
 **The high-level model.** `specModel g` has an input, a middle variable that copies the input, and
 an output `g(mid)`. It says "the output is `g` of the input".
@@ -23,6 +23,12 @@ an output `g(mid)`. It says "the output is `g` of the input".
 input stands for the input, and the output logit stands for the output bit through its sign. The
 hidden neurons outside `S` stand for no high-level variable. An interchange on the middle variable
 from a source then predicts the output `g(source)`.
+
+**Why the identity holds.** The middle variable copies the input, so the high-level model has no
+intermediate step. Its prediction `g(source)` is the clean bit, and the sufficiency test asks for
+the clean bit. The two agree term by term by the choice of abstraction. So the identity restates
+sufficiency in the vocabulary of IIA. It is not evidence that `S` computes an intermediate variable
+of an algorithm. That would need a high-level model whose middle variable is not the input.
 
 **Orientation of pairs.** In a pair `p`, `p.1` is the clean input and the source of the
 interchange, and `p.2` is the corrupted input and its base. Méloux's `iia` sums over
@@ -60,7 +66,8 @@ is not Geiger's constructive abstraction (Definition 33).
 * `iiaOn`, `iia_eq_iiaOn_univ`, `iiaOn_eq_one_iff`.
 * `meanSufficiency_eq_iiaOn_of_interchange`, `iiaOn_spec_eq_one_iff`: the core argument, for any
   network whose interchanges are patches. The two-layer file reuses it.
-* `netOut_interchange`, `meanSufficiency_eq_iiaOn`, `sufficiency_eq_iiaOn`: sufficiency is IIA.
+* `netOut_interchange`, `meanSufficiency_eq_iiaOn`, `sufficiency_eq_iiaOn`: sufficiency is IIA for
+  the input-copy abstraction.
 * `AgreesOnInterchanges`, `agreesOnInterchanges_iff`,
   `sufficiency_eq_one_iff_agreesOnInterchanges`, `agreesOnInterchanges_empty_not_perfect`:
   perfect sufficiency is agreement on every aligned interchange.
@@ -277,7 +284,7 @@ theorem iiaOn_eq_one_iff (Nw : System InL VL ValL) (A : System In ι Val) (embed
 
 end IIAOn
 
-/-! ## Sufficiency as IIA -/
+/-! ## Sufficiency as IIA for the input-copy abstraction -/
 
 /-- The read-out of the high-level output bit. -/
 def specOut (a : ∀ v, SpecVal X v) : Bool := a .output
@@ -320,12 +327,13 @@ neuron leaves the base logit. The one-layer theorems below and the two-layer the
 omit [DecidableEq N]
 variable {VL : Type*} {ValL : VL → Type*}
 
-/-- **Sufficiency is IIA, for any network whose interchanges are patches.** Let `PM` be the
-network's patchable model and `Nw` the same network as a Méloux system. Suppose the interchange
-of `Nw` on the group `G` has the output bit of the patched logit on `S` (`hlow`), and patching no
-neuron leaves the base logit (`hempty`). Let the pairs of `P` have different full-model bits, and
-let `g` give each clean input its full-model bit. Then the mean sufficiency of `S` on `P` equals
-the IIA on `P` of the alignment of `G` with the middle variable of "output = `g`(input)". -/
+/-- **Sufficiency is IIA for the input-copy abstraction, for any network whose interchanges are
+patches.** Let `PM` be the network's patchable model and `Nw` the same network as a Méloux system.
+Suppose the interchange of `Nw` on the group `G` has the output bit of the patched logit on `S`
+(`hlow`), and patching no neuron leaves the base logit (`hempty`). Let the pairs of `P` have
+different full-model bits, and let `g` give each clean input its full-model bit. Then the mean
+sufficiency of `S` on `P` equals the IIA on `P` of the alignment of `G` with the middle variable of
+"output = `g`(input)". -/
 theorem meanSufficiency_eq_iiaOn_of_interchange [Inhabited X] (PM : PatchModel X N)
     (Nw : System X VL ValL) (G : Set VL) (lowOut : (∀ v, ValL v) → Bool) (S : Finset N)
     (P : Finset (X × X)) (g : X → Bool)
@@ -385,11 +393,12 @@ theorem netOut_interchange [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
   rw [lowSystem_interchange]
   rfl
 
-/-- **Sufficiency is interchange intervention accuracy.** Let every pair `(clean, corrupted)` in
-`P` have different full-model bits, and let `g` give each clean input its full-model bit. Then for
-every node mask `S`, the sequence's mean sufficiency of `S` on `P` equals the IIA on `P` of the
-alignment of `S` with the middle variable of "output = `g`(input)". The empty node mask is no
-exception: `meanScore` is `0` when `S` is empty, and every interchange fails. -/
+/-- **Sufficiency is interchange intervention accuracy for the input-copy abstraction.** Let every
+pair `(clean, corrupted)` in `P` have different full-model bits, and let `g` give each clean input
+its full-model bit. Then for every node mask `S`, the sequence's mean sufficiency of `S` on `P`
+equals the IIA on `P` of the alignment of `S` with the middle variable of "output = `g`(input)". The
+empty node mask is no exception: `meanScore` is `0` when `S` is empty, and
+every interchange fails. -/
 theorem meanSufficiency_eq_iiaOn [Inhabited X] (M : OneHiddenModel X N) (S : Finset N)
     (P : Finset (X × X)) (g : X → Bool)
     (hbits : ∀ p ∈ P, outBit (M.toPatchModel.logit p.1) ≠ outBit (M.toPatchModel.logit p.2))
@@ -404,10 +413,10 @@ theorem fst_mem_of_mem_canonicalPairs [DecidableEq X] {M : PatchModel X N} {C : 
     {p : X × X} (hp : p ∈ canonicalPairs M C) : p.1 ∈ C :=
   (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1
 
-/-- **Sufficiency is IIA on the canonical pairs.** For every node mask `S` and every `g` that
-matches the full network's bits on the canonical inputs `C`, the sufficiency entry of the
-sequence's counterfactual matrix equals the IIA of the alignment of `S` with the middle variable,
-over the canonical pairs. -/
+/-- **Sufficiency is IIA for the input-copy abstraction, on the canonical pairs.** For every node
+mask `S` and every `g` that matches the full network's bits on the canonical inputs `C`, the
+sufficiency entry of the sequence's counterfactual matrix equals the IIA of the alignment of `S`
+with the middle variable, over the canonical pairs. -/
 theorem sufficiency_eq_iiaOn [Fintype N] [Inhabited X] [DecidableEq X] (M : OneHiddenModel X N)
     (S : Finset N) (C : Finset X) (g : X → Bool)
     (hg : ∀ x ∈ C, g x = outBit (M.toPatchModel.logit x)) :
