@@ -19,6 +19,10 @@ import LeanInterp.SpectralHomogenization.ExchangeableMixing
 import LeanInterp.SpectralHomogenization.SeparateFixation
 import LeanInterp.SpectralHomogenization.MalecotSpectrum
 import LeanInterp.SpectralHomogenization.ChainFilter
+import LeanInterp.SpectralHomogenization.ReversibleSpectral
+import LeanInterp.SpectralHomogenization.FilterRate
+import LeanInterp.SpectralHomogenization.LearnedKernel
+import LeanInterp.SpectralHomogenization.DoublyStochastic
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -71,4 +75,12 @@ makes each run peaky. A filter across prompts makes every prompt drift to one gl
 * `MalecotSpectrum`: the spectrum of the Malécot operator, and its exact antisymmetric
   eigenvectors.
 * `ChainFilter`: the chain's matrix filter is the field filter of `FilterTransfer`.
+* `ReversibleSpectral`: a reversible kernel is symmetric in the weighted inner product, so it has
+  a modal expansion, and its second eigenvalue bounds how fast it contracts mean-zero functions.
+* `FilterRate`: a stationary filter shrinks between by `c^{2t}`, exactly mode by mode when it is
+  reversible.
+* `LearnedKernel`: a kernel learned with itself as learning kernel keeps the stationary law,
+  shrinks every mode, and its powers erase prompt dependence; it can have negative entries.
+* `DoublyStochastic`: doubly stochastic smoothing never lowers Gini-Simpson or Shannon
+  diversity; a reversible kernel contracts KL and `χ²` toward its stationary law.
 -/

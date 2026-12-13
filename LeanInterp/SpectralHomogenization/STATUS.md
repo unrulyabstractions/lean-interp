@@ -154,6 +154,23 @@ dynamics through this split.
 | S12 (b). The count `N_δ(t)` is nonincreasing and eventually the number of modes with `sₖ = 1`; generating-function filters have eigenvalues in `[0, 1]` | `retainedCount`, `retainedCount_antitone`, `eventually_retainedCount_eq`, `eval_mem_Icc_of_pgf` | proved for eigenvalues in `[0, 1]`; the link to the number of components and the limit of the normalized field are not formalized |
 | S12 (c). The participation ratio of field energies `(1, 100)·(1, 1/4)ᵗ` rises then falls | `dampedEnergies`, `participationRatio_not_monotone_example` | counterexample |
 | Sanity: the spectrum `(1/2, 1)` has participation ratio `2` then `9/5` | `participationRatio_pow_sanity` | proved |
+| Reversible kernels, the symmetrization `D^{1/2} S D^{-1/2}`, the scaling `f ↦ √π f` | `IsReversible`, `symmetrize`, `sqrtScale`, `weightedNormSq`, `symmetrize_isHermitian`, `symmetrize_apply_sqrtScale`, `symmetrize_pow_apply_sqrtScale`, `norm_sqrtScale_sq` | proved (`π > 0`) |
+| Modal expansion `‖Sᵗ f‖²_π = ∑ₖ λₖ^{2t} ⟪bₖ, √π f⟫²` | `weightedNormSq_pow_eq_modal`, `inner_pow_apply` | proved (reversible, `π > 0`) |
+| A quadratic-form bound `c` on `A − √π√πᵀ` gives `‖S f‖²_π ≤ c² ‖f‖²_π` on mean-zero `f` | `centeredSymmetrize`, `centeredSymmetrize_apply`, `abs_eigenvalues_le_of_quadratic`, `norm_apply_le_of_abs_eigenvalues_le`, `weightedNormSq_le_of_centered` | proved |
+| Sanity: the lazy swap is reversible with `c = 1/2` | `lazySwapKernel`, `lazySwapKernel_sanity` | proved |
+| S2 (b). Between is `(1/n) ∑ᵢ ‖cᵢ‖²_π`; a stationary filter applies its matrix to the centered defaults; reversible implies stationary | `PromptField.between_eq_sum_weightedNormSq`, `PromptField.centeredDefault_filter`, `PromptField.isStationaryKernel_of_reversible` | proved |
+| S2 (b). Operator form: a contraction `c` on mean-zero functions gives `Between(Sᵗp) ≤ c^{2t} Between(p)`, no reversibility | `PromptField.between_filter_le_of_contraction`, `PromptField.between_iterate_le_pow` | proved |
+| S2 (b). Reversible form with `c ≥ λ_*`, and the exact modal formula for between | `PromptField.between_iterate_le_pow_of_reversible`, `PromptField.between_iterate_eq_modal` | proved (`π > 0`); sanity at the matrix level (`lazySwapKernel_sanity`) |
+| S6 (a). The learned filter `S_t = I − (I − ηP)ᵗ + (1 − η)ᵗ Π₀` and kernel `P̂_t = S_t P` | `stationaryProjector`, `learnedFilter`, `learnedKernel` | definition |
+| S6 (a). `P̂_t 1 = 1`, `μ P̂_t = μ`, `P̂_t` reversible for `μ` | `learnedKernel_mulVec_one`, `learnedKernel_stationary`, `learnedKernel_reversible` | proved |
+| S6 (a). On a mean-zero eigenvector, `P̂_t φ = λ g_t(λ) φ` with `λ g_t(λ) ∈ [0, λ]` | `learnedKernel_mulVec_eigen`, `learnedEigenvalue_mem_Icc` | proved |
+| S6 (a). With the symmetrized spectrum in `[0, 1]` and eigenvalue `1` simple, `P̂_tʲ f → (∑ μ f) 1` | `tendsto_learnedKernel_pow` | proved, for a fixed kernel (the refit-each-round variant is not formalized) |
+| S6 (a), caveat. A stochastic, reversible, PSD chain on three prompts whose learned kernel has the entry `−1/80` | `negKernel`, `negKernelLaw`, `learnedKernel_neg_entry` | counterexample |
+| S2 (d). Doubly stochastic kernels never lower the Shannon entropy or the Gini-Simpson index | `IsDoublyStochastic`, `sum_concave_vecMul_ge`, `shannonEntropy_vecMul_ge`, `giniSimpson_vecMul_ge` | proved (nonnegative vectors) |
+| S2 (d). Every symmetric quasi-concave diversity | `DoublyStochasticDiversityNoGo` | open |
+| S2 (e). For a reversible stochastic kernel, `KL(νS ‖ π) ≤ KL(ν ‖ π)` and `χ²(νSᵗ ‖ π) ≤ c^{2t} χ²(ν ‖ π)` | `density_vecMul`, `klDiv_vecMul_le`, `chiSq`, `chiSq_eq_weightedNormSq`, `chiSq_vecMul_pow_le` | proved (`π > 0`; KL for reversible kernels only) |
+| S2 (e). KL contraction for a non-reversible stationary kernel | `StationaryKLContraction` | open |
+| Sanity: the lazy swap is doubly stochastic and raises Gini-Simpson from `0` to `3/8` | `lazySwap_doublyStochastic_sanity` | proved |
 
 ## Hypotheses added
 
@@ -181,6 +198,22 @@ drift law needs only that and rows of the state adding up to `1`. The iterated r
 bound takes any `ε ≥ 0` with `ε π(u) ≤ S(x, u)`, not only the minimal ratio. The lower bracket
 takes any bound `π_max` on the weights; its iterated form adds `π_max ≤ M`. The one-hot results
 use the name axes `nameAxes n`. The link to `meanSqDeviance` needs at least one axis.
+
+### WP-C
+
+* Kernels across prompts are `PMF` kernels in `FilterTransfer` and `FilterRate`, and real
+  matrices elsewhere. Reversible results ask for a positive prompt weight.
+* The spectral rate of S2 (b) takes a bound `c` on the quadratic form of the centered
+  symmetrization `A − √π√πᵀ`. It is equivalent to all its eigenvalues in `[-c, c]`; the best `c`
+  is `λ_*`.
+* Eigenlearning assumes a Mercer expansion with `μ`-orthonormal eigenfunctions, nonnegative
+  eigenvalues, a ridge `δ ≥ 0` and an invertible Gram matrix.
+* The fresh-data results are for the mean recursion `m ↦ S((1 − α) m + α q)`, with `S`
+  stochastic and `0 < α ≤ 1`; modes are left eigenvectors of `S`.
+* The learned-kernel limit takes the symmetrized spectrum of `P` in `[0, 1]` and the eigenvalue
+  `1` simple, as explicit hypotheses.
+* Retained-mode powers take a positive spectrum; counts take eigenvalues in `[0, 1]`.
+* The Fisher results are local: a tabular softmax, linearized at `p`.
 
 ## Open
 
@@ -210,3 +243,17 @@ use the name axes `nameAxes n`. The link to `meanSqDeviance` needs at least one 
 * `MalecotTopEigenvalue` (S8(d)). The top eigenvalue of the Malécot operator on symmetric
   matrices is `1 − ∑π²/M + O(M⁻²)`. It is checked numerically. A proof needs a simple-eigenvalue
   perturbation result that Mathlib lacks. The effective-size bracket is the proved substitute.
+
+### WP-C
+
+* `DoublyStochasticDiversityNoGo` (S2(d)): every symmetric quasi-concave diversity (Rényi
+  entropies and Hill numbers of every order) is at least as large after a doubly stochastic
+  kernel. Proved here for Shannon and Gini-Simpson. The route is Birkhoff's theorem.
+* `StationaryKLContraction` (S2(e)): KL to the stationary law never rises under a stationary
+  kernel. Proved here for reversible kernels; the general case needs the time reversal.
+* Not formalized: full interlacing `p_(k+1) ≤ ν_k ≤ p_(k)` of the Fisher eigenvalues
+  (S13(b); the zero mode is proved); the link from the retained count to the number of
+  components and the limit of the normalized field (S12(b)); the base-weighted exp-entropy
+  counterexample (S12(c); the participation-ratio one is proved); the refit-each-round variant
+  of the learned kernel (S6(a)); and the recovery of `soft_stateSpread_change` from the complete
+  graph (S14).
