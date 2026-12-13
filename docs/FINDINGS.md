@@ -173,6 +173,21 @@ follows the sequence's toy study.
 | Hand derivation, single-deletion test | For XOR and XNOR, the test without sign coherence fails only from width four. At width three it is exact, since a double deletion leaves one neuron. | `OneLayerNet.nodeIdentifiable_iff_single_deletion_of_width_three`, `cancelNet_not_nodeIdentifiable` | [STATUS](../LeanInterp/BooleanCircuits/STATUS.md#findings) |
 | Upward-closed criteria (a) to (c) | All three hold for any upward-closed perfectness predicate, with no assumption that the full mask is perfect. Without upward closure (a) and (c) fail. | `noProperPerfect_iff`, `existsUnique_properPerfect_iff`, `existsUnique_minimalPerfect_iff`, `cancelNet_criteria_fail` | [STATUS](../LeanInterp/BooleanCircuits/STATUS.md#findings) |
 
+## Fairness and debiasing
+
+These rows concern the mathematics of Section 4 and Appendix D of Ranjan, Grover and Polyzou,
+*Position: LLMs Must Use Functor-Based and RAG-Driven Bias Mitigation for Fairness* (arXiv
+2603.07368v1). Eq. 8 itself is correct (see Positive results).
+
+| Paper | Finding | Lean name | Details |
+|---|---|---|---|
+| Ranjan et al., Eq. 1 | As printed, the morphism weight is the softmax of one number, which is `1` for every pair of concepts. Through Eq. 3 every image `F(f_XY)` is then the identity. | `literalWeight_eq_one`, `literal_conjugate_eq_one` | [STATUS](../LeanInterp/FunctorDebiasing/STATUS.md#errors-and-gaps-in-the-paper) |
+| Same, Eq. 3 | `F(f) = P f Pᵀ` is not a functor action. With `f` a scalar, `P f Pᵀ = f I` for every feasible `P`, so the projection changes nothing. With `f` a matrix composed by multiplication, `P (g f) Pᵀ ≠ (P g Pᵀ)(P f Pᵀ)` for `d_c = 2`, `d_u = 1`. | `conjugate_scalar`, `conjugate_not_multiplicative` | [STATUS](../LeanInterp/FunctorDebiasing/STATUS.md#errors-and-gaps-in-the-paper) |
+| Same, Section 4, bullets after Eq. 8 | Demographic invariance and occupational preservation do not follow. The objective adds `λ` times the occupational distances, so it shrinks them. In the plane with demographic concepts `0, (1, 0)` and occupational concepts `0, (0, 1 + 1/λ)`, for every `λ > 0` every optimal projection keeps the demographic distance `1` and sends the occupational distance to `0`. | `demographicInvariance_fails` | [STATUS](../LeanInterp/FunctorDebiasing/STATUS.md#errors-and-gaps-in-the-paper) |
+| Same, Appendix D.2, Property 1 | "The projected demographic distance is minimized" is false: in the same example the feasible projection `(0 1)` gives distance `0`. What holds is that the demographic spread is at most the optimal value. | `property1_fails`, `spread_le_smallestSum` | [STATUS](../LeanInterp/FunctorDebiasing/STATUS.md#errors-and-gaps-in-the-paper) |
+| Same, Appendix D.2, Property 2 | The conclusion `‖P*(v_Yk − v_Yl)‖ ≈ ‖u_⊥‖` is reversed: `P*` kills `u_⊥` and keeps `u_∥`. The paper's own limit `‖u_∥‖ → 0` sends occupational distances to `0` as `λ → ∞`. | `property2_conclusion_fails`, `sqNorm_mulVec_eq_sqNorm_parallel`, `tendsto_spread_occupational` | [STATUS](../LeanInterp/FunctorDebiasing/STATUS.md#errors-and-gaps-in-the-paper) |
+| Same, Appendix D.2, Property 5 | The heading bounds the projection error by the largest excluded eigenvalue; that is false (`C = diag(0, 2, 8)`, `v = e₂`: error `1`, bound `1/4`). The proof's bound with the smallest excluded eigenvalue holds when `C` is positive semidefinite and that eigenvalue is positive. | `property5_heading_fails`, `projectionError_le` | [STATUS](../LeanInterp/FunctorDebiasing/STATUS.md#errors-and-gaps-in-the-paper) |
+
 ## Positive results
 
 | Paper | Result | Lean name | Prior work |
@@ -181,3 +196,4 @@ follows the sequence's toy study.
 | Lorenz and Tull | Box-fullness: Eq. (52) holds in `CD(S)` iff the partition is extra-simple and box-full, which corrects Theorem 51. | `Partition.square_cd_iff`, `Partition.theorem51_cd` | Not found elsewhere. |
 | Kalai et al. | Theorem 1 holds without `p(V) = 1`. | `theorem1_general` | Not checked. |
 | Ghani | On `ℝ`, `T_ε argmax` is exactly the `2ε`-argmax. | `approx_argmax_eq_epsArgmax` | Not checked. |
+| Ranjan, Grover and Polyzou | Eq. 8 holds: the projection onto the `d_u` smallest eigenvectors of `S_D + λ S_O` minimizes Eq. 4 (Ky Fan's minimum). The paper's derivation omits the bound `wᵢ ≤ 1` on the column weights, which we prove. | `optimalProjection_isOptimal`, `smallestSum_le_trace` | Classical (Ky Fan, 1949). We found no form of it in Mathlib. |

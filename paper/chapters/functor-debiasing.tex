@@ -1,0 +1,285 @@
+% Chapter: functor-debiasing. Covers LeanInterp/FunctorDebiasing/.
+\chapter{Functor-based debiasing of concept embeddings}\label{ch:functor-debiasing}
+
+% Local notation for this chapter.
+\providecommand{\Tr}{\operatorname{Tr}}
+\providecommand{\R}{\mathbb{R}}
+\providecommand{\sqn}[1]{\lVert #1\rVert^2}
+\setlength{\emergencystretch}{3em}
+
+Ranjan, Grover and Polyzou (arXiv 2603.07368v1) argue that language models should be debiased by a functor from a biased category of concepts to an unbiased one, together with retrieval-augmented generation.
+Their mathematical proposal is a linear projection of concept embeddings.
+It should make demographic concepts such as ``man'' and ``woman'' indistinguishable and keep occupational concepts such as ``doctor'' and ``nurse'' apart.
+The difficulty is that one quadratic objective must serve both goals.
+Both of its terms shrink distances.
+This chapter states the morphisms and the functor of Section~4, the objective and its trace form, the optimal projection and the five properties of Appendix~D.
+We prove that the optimal projection is correct and supply the step its derivation omits.
+We then show that the claimed invariance and preservation fail, and we correct three of the five properties.
+We therefore contend that the objective, as printed, removes occupational distinctions as readily as demographic ones.
+
+\section{Morphisms and the functor}\label{sec:fd-morphisms}
+
+\leanfile{FunctorDebiasing/Morphisms.lean}
+
+A concept $X$ has an embedding $v_X\in\R^{d_c}$.
+The query and key matrices $W_Q,W_K$ have shape $d_c\times d_k$.
+
+\begin{definition}[Eq.~1 of Ranjan et al.]\label{def:fd-weight}
+The \textbf{attention logit} of $X$ and $Y$ is $v_X^{\top}W_QW_K^{\top}v_Y$.
+Eq.~1 gives a morphism $f_{XY}\colon X\to Y$ the weight $\lvert f_{XY}\rvert=\sigma(v_X^{\top}W_QW_K^{\top}v_Y)$, where $\sigma$ is the softmax.
+\lean{LeanInterp.FunctorDebiasing.attentionLogit}
+\lean{LeanInterp.FunctorDebiasing.literalWeight}
+\end{definition}
+
+\begin{proposition}[Eq.~1 as printed is constant]\label{prop:fd-literal}
+The softmax of a single number is $1$.
+So every morphism of Eq.~1 has weight $1$, whatever the embeddings and the attention matrices.
+\lean{LeanInterp.FunctorDebiasing.literalWeight_eq_one}
+\end{proposition}
+
+The paper does not say over which set the softmax normalizes.
+Over a finite family of target concepts it gives the usual attention weights.
+These are positive, and for each source they sum to $1$.
+\lean{LeanInterp.FunctorDebiasing.attentionWeight}
+\lean{LeanInterp.FunctorDebiasing.sum_attentionWeight}
+\lean{LeanInterp.FunctorDebiasing.attentionWeight_pos}
+
+\begin{definition}[Eqs.~2 and~3]\label{def:fd-functor}
+The concepts split into the protected \textbf{demographic} concepts $D$ and the \textbf{occupational} concepts $O$.
+On objects, the debiasing functor $F$ sends every concept of $D$ to $u_{\mathrm{Person}}$ and every concept of $O$ to $u_{\mathrm{Profession}}$.
+On morphisms it acts by $F(f)=PfP^{\top}$, for a matrix $P$ of shape $d_u\times d_c$ with $PP^{\top}=I$.
+\lean{LeanInterp.FunctorDebiasing.objectMap}
+\lean{LeanInterp.FunctorDebiasing.objectMap_demographic}
+\lean{LeanInterp.FunctorDebiasing.conjugate}
+\end{definition}
+
+The paper defines neither composition nor identities in either category.
+We read Eq.~3 in the two ways the text allows.
+
+\begin{proposition}[Eq.~3 with a scalar weight]\label{prop:fd-scalar}
+If $f$ is a number $a$, then $PaP^{\top}=a\,PP^{\top}=aI$ for every $P$ with orthonormal rows.
+The projection leaves the weight unchanged.
+With Eq.~1 as printed, every image $F(f_{XY})$ is the identity matrix.
+\lean{LeanInterp.FunctorDebiasing.conjugate_scalar}
+\lean{LeanInterp.FunctorDebiasing.literal_conjugate_eq_one}
+\end{proposition}
+
+\begin{counterexample}[Eq.~3 with matrix morphisms is not functorial]\label{cex:fd-functor}
+Take $d_c=2$, $d_u=1$, $P=(1\;0)$, and the matrix units $g=E_{12}$ and $f=E_{21}$.
+Then $P(gf)P^{\top}=1$, while $(PgP^{\top})(PfP^{\top})=0\cdot0=0$.
+The map $f\mapsto PfP^{\top}$ keeps the identity, since $PIP^{\top}=I$.
+It keeps the composite $gf$ whenever $P^{\top}Pf=f$, that is when the columns of $f$ lie in the row space of $P$.
+\lean{LeanInterp.FunctorDebiasing.conjugate_not_multiplicative}
+\lean{LeanInterp.FunctorDebiasing.conjugate_one}
+\lean{LeanInterp.FunctorDebiasing.conjugate_mul_of_range}
+\lean{LeanInterp.FunctorDebiasing.conjugate_mul_of_range_sanity}
+\end{counterexample}
+
+\section{The objective}\label{sec:fd-objective}
+
+\leanfile{FunctorDebiasing/Objective.lean}
+
+The demographic concepts have embeddings $v_{X_1},\dots$ and the occupational concepts have embeddings $v_{Y_1},\dots$.
+The hyperparameter $\lambda$ weighs the two groups.
+
+\begin{definition}[Eqs.~4 to~7]\label{def:fd-objective}
+The \textbf{spread} of a family $(v_i)$ after $P$ is $\sum_{i,j}\sqn{P(v_i-v_j)}$, summed over ordered pairs.
+The objective of Eq.~4 is the demographic spread plus $\lambda$ times the occupational spread, minimized over $P$ with $PP^{\top}=I$.
+The \textbf{scatter matrix} of a family is $S=\sum_{i,j}(v_i-v_j)(v_i-v_j)^{\top}$.
+We write $S_D$ and $S_O$ for the two groups and $C=S_D+\lambda S_O$.
+A matrix with orthonormal rows that attains the minimum is an \textbf{optimal projection}.
+\lean{LeanInterp.FunctorDebiasing.spread}
+\lean{LeanInterp.FunctorDebiasing.objective}
+\lean{LeanInterp.FunctorDebiasing.scatter}
+\lean{LeanInterp.FunctorDebiasing.combinedScatter}
+\lean{LeanInterp.FunctorDebiasing.OrthonormalRows}
+\lean{LeanInterp.FunctorDebiasing.IsOptimalProjection}
+\end{definition}
+
+\begin{proposition}[Eqs.~11 to~17]\label{prop:fd-trace}
+The objective of Eq.~4 equals $\Tr(PCP^{\top})$.
+Scatter matrices are symmetric and positive semidefinite, with $x^{\top}Sx=\sum_{i,j}((v_i-v_j)\cdot x)^2$.
+For $\lambda\ge0$ the matrix $C$ is symmetric and positive semidefinite.
+A matrix with $PP^{\top}=I$ has rank $d_u$, so the rank constraint of Eq.~4 is redundant.
+\lean{LeanInterp.FunctorDebiasing.trace_vecMulVec}
+\lean{LeanInterp.FunctorDebiasing.trace_combinedScatter_eq_objective}
+\lean{LeanInterp.FunctorDebiasing.quadForm_scatter}
+\lean{LeanInterp.FunctorDebiasing.scatter_transpose}
+\lean{LeanInterp.FunctorDebiasing.combinedScatter_transpose}
+\lean{LeanInterp.FunctorDebiasing.quadForm_combinedScatter_nonneg}
+\lean{LeanInterp.FunctorDebiasing.rank_eq_of_orthonormalRows}
+\end{proposition}
+
+The paper asserts after Eq.~17 that $C$ is positive semidefinite but never fixes the sign of $\lambda$.
+The condition $\lambda\ge0$ is needed.
+With demographic concepts at $0,(1,0)$, occupational concepts at $0,(0,1)$ and $\lambda<0$, the vector $(0,1)$ gives $x^{\top}Cx=2\lambda<0$.
+\lean{LeanInterp.FunctorDebiasing.not_psd_of_neg}
+
+\section{The optimal projection}\label{sec:fd-kyfan}
+
+\leanfile{FunctorDebiasing/KyFan.lean}
+
+\begin{definition}[Eqs.~8 and~18]\label{def:fd-pstar}
+A \textbf{sorted eigenbasis} of $C$ is an orthonormal family $\phi_1,\dots,\phi_{d_c}$ with $C\phi_i=\lambda_i\phi_i$ and $\lambda_1\le\dots\le\lambda_{d_c}$.
+The projection $P^*$ has rows $\phi_1^{\top},\dots,\phi_{d_u}^{\top}$.
+\lean{LeanInterp.FunctorDebiasing.SortedEigenbasis}
+\lean{LeanInterp.FunctorDebiasing.optimalProjection}
+\lean{LeanInterp.FunctorDebiasing.smallestSum}
+\end{definition}
+
+Every real symmetric matrix has a sorted eigenbasis.
+We take the spectral theorem of Mathlib and sort its eigenvalues.
+So $P^*$ exists for every choice of embeddings and $\lambda$.
+\lean{LeanInterp.FunctorDebiasing.exists_sortedEigenbasis}
+\lean{LeanInterp.FunctorDebiasing.exists_sortedEigenbasis_combined}
+
+Appendix~D writes $\Tr(PCP^{\top})=\sum_i\lambda_iw_i$ with weights $w_i=\sum_j(p_j\cdot\phi_i)^2$, where $p_j$ are the rows of $P$.
+It notes that each row has norm $1$ and that the rows are orthogonal, and then asserts the optimum.
+Under the row norms alone the minimum would be $d_u\lambda_1$, below the claimed value.
+The step needs a bound on each weight.
+
+\begin{lemma}[The bathtub lemma]\label{lem:fd-bathtub}
+Let the values $\lambda_i$ of a set $s$ lie at or below a threshold $t$, and the other values at or above $t$.
+Weights $w_i\in[0,1]$ with $\sum_iw_i=\lvert s\rvert$ give $\sum_i\lambda_iw_i\ge\sum_{i\in s}\lambda_i$.
+\lean{LeanInterp.FunctorDebiasing.sum_mul_le_of_weights}
+\end{lemma}
+
+The proof writes the difference as $\sum_i(\lambda_i-t)(w_i-\mathbf 1_s(i))$, a sum of nonnegative terms.
+
+\begin{theorem}[Eq.~8 solves Eq.~4]\label{thm:fd-kyfan}
+For every $P$ with orthonormal rows, $\Tr(PCP^{\top})\ge\lambda_1+\dots+\lambda_{d_u}$.
+The projection $P^*$ has orthonormal rows and attains this value.
+So $P^*$ is an optimal projection, and the optimal value of Eq.~4 is $\lambda_1+\dots+\lambda_{d_u}$.
+\lean{LeanInterp.FunctorDebiasing.weights_spec}
+\lean{LeanInterp.FunctorDebiasing.smallestSum_le_trace}
+\lean{LeanInterp.FunctorDebiasing.orthonormalRows_optimalProjection}
+\lean{LeanInterp.FunctorDebiasing.trace_optimalProjection}
+\lean{LeanInterp.FunctorDebiasing.optimalProjection_isOptimal}
+\lean{LeanInterp.FunctorDebiasing.objective_of_isOptimal}
+\end{theorem}
+
+This is the minimum half of Ky Fan's trace theorem.
+The weights lie in $[0,1]$ by Bessel's inequality for the rows of $P$, and they sum to $d_u$ by Parseval's identity in the eigenbasis.
+The bathtub lemma with $s=\{1,\dots,d_u\}$ and $t=\lambda_{d_u+1}$ then gives the bound.
+
+\section{The five properties}\label{sec:fd-properties}
+
+\leanfile{FunctorDebiasing/Properties.lean}
+
+Section~4 claims two consequences of Eq.~8.
+\textbf{Demographic invariance} says $\lVert P^*(v_{X_i}-v_{X_j})\rVert\approx0$.
+\textbf{Occupational preservation} says that the $\lambda$-weighted term keeps occupational concepts apart.
+We show that both claims fail in the plane.
+
+\begin{counterexample}[Invariance and preservation fail for every $\lambda>0$]\label{cex:fd-plane}
+Take $d_c=2$ and $d_u=1$.
+Put the demographic concepts at $0$ and $(1,0)$, and the occupational concepts at $0$ and $(0,c)$ with $c=1+1/\lambda$.
+For $P=(a\;b)$ with $a^2+b^2=1$ the objective is $2a^2+2\lambda c^2b^2$, and $\lambda c^2=\lambda+2+1/\lambda>1$.
+So every optimal projection has $b=0$ and $a^2=1$.
+It keeps the demographic distance at its full value $1$ and sends the occupational distance $c$ to $0$.
+\lean{LeanInterp.FunctorDebiasing.demographicInvariance_fails}
+\lean{LeanInterp.FunctorDebiasing.plane_optimal_entries}
+\lean{LeanInterp.FunctorDebiasing.one_lt_planeScale}
+\end{counterexample}
+
+\begin{counterexample}[Property~1]\label{cex:fd-p1}
+Property~1 says that the projected demographic distance is minimized.
+In the plane example the projection $(0\;1)$ has orthonormal rows and demographic distance $0$, below the distance $1$ of every optimal projection.
+\lean{LeanInterp.FunctorDebiasing.property1_fails}
+\end{counterexample}
+
+Optimality gives an upper bound instead.
+
+\begin{proposition}[Properties~1 and~2, corrected]\label{prop:fd-bounds}
+Let $P$ be an optimal projection.
+For $\lambda\ge0$ the demographic spread of $P$ is at most $\lambda_1+\dots+\lambda_{d_u}$.
+For every $\lambda$, $\lambda$ times the occupational spread of $P$ is at most $\lambda_1+\dots+\lambda_{d_u}$.
+Suppose some $P_0$ with orthonormal rows has occupational spread $0$.
+Then $\lambda$ times the occupational spread of $P$ is at most the demographic spread of $P_0$.
+So the occupational spread of any optimal projection tends to $0$ as $\lambda\to\infty$.
+\lean{LeanInterp.FunctorDebiasing.spread_le_smallestSum}
+\lean{LeanInterp.FunctorDebiasing.lam_mul_spread_le_smallestSum}
+\lean{LeanInterp.FunctorDebiasing.lam_mul_spread_le_of_collapsing}
+\lean{LeanInterp.FunctorDebiasing.tendsto_spread_occupational}
+\lean{LeanInterp.FunctorDebiasing.collapsing_sanity}
+\end{proposition}
+
+The proof compares the objective of $P$ with that of $P_0$ and drops a nonnegative term.
+The hypothesis on $P_0$ is the condition under which the $d_u$ smallest eigenvectors can lie in the null space of $S_O$, which the paper's own limit assumes.
+
+The proof of Property~2 splits an occupational difference as $x=u_{\parallel}+u_{\perp}$, with $u_{\parallel}$ in the span of $\phi_1,\dots,\phi_{d_u}$.
+It concludes $\lVert P^*x\rVert\approx\lVert u_{\perp}\rVert$.
+
+\begin{proposition}[The split]\label{prop:fd-split}
+For $P$ with orthonormal rows and $u_{\parallel}=P^{\top}Px$, we have $P(x-u_{\parallel})=0$ and $\lVert Px\rVert=\lVert u_{\parallel}\rVert$.
+\lean{LeanInterp.FunctorDebiasing.mulVec_residual_eq_zero}
+\lean{LeanInterp.FunctorDebiasing.sqNorm_mulVec_eq_sqNorm_parallel}
+\end{proposition}
+
+\begin{counterexample}[The conclusion of Property~2]\label{cex:fd-p2}
+In the plane example take $x=(0,c)$ and any optimal projection $P$.
+Then $\lVert Px\rVert=0$ while $\lVert u_{\perp}\rVert=c>0$.
+\lean{LeanInterp.FunctorDebiasing.property2_conclusion_fails}
+\end{counterexample}
+
+\begin{proposition}[Properties~3 and~4]\label{prop:fd-p34}
+If every eigenvalue is nonnegative, then $\lambda_1+\dots+\lambda_k$ grows with $k$.
+For every $x$, Eq.~41 holds: $\sqn{P^*x}=\sum_{i\le d_u}(\phi_i\cdot x)^2$.
+\lean{LeanInterp.FunctorDebiasing.smallestSum_mono}
+\lean{LeanInterp.FunctorDebiasing.sqNorm_optimalProjection_mulVec}
+\end{proposition}
+
+\begin{theorem}[Property~5, corrected]\label{thm:fd-p5}
+For every $v$, Eq.~43 holds: $\sqn{v-P^{*\top}P^*v}=\sum_{i>d_u}(\phi_i\cdot v)^2$.
+If every eigenvalue is nonnegative and $\lambda_{d_u+1}>0$, then $\sqn{v-P^{*\top}P^*v}\le v^{\top}Cv/\lambda_{d_u+1}$.
+\lean{LeanInterp.FunctorDebiasing.projectionError_eq}
+\lean{LeanInterp.FunctorDebiasing.projectionError_le}
+\end{theorem}
+
+The proof drops the terms with $i\le d_u$ from $v^{\top}Cv=\sum_i\lambda_i(\phi_i\cdot v)^2$ and bounds the others below by $\lambda_{d_u+1}$.
+
+\leanfile{FunctorDebiasing/Counterexamples.lean}
+
+\begin{counterexample}[The heading of Property~5]\label{cex:fd-p5}
+The heading bounds the error by the largest excluded eigenvalue.
+Take $d_c=3$, $d_u=1$, demographic concepts at $0,e_2$, occupational concepts at $0,2e_3$ and $\lambda=1$.
+Then $C=\operatorname{diag}(0,2,8)$ and $P^*=e_1^{\top}$.
+For $v=e_2$ the squared error is $1$, while $v^{\top}Cv/\lambda_3=2/8$.
+The bound with $\lambda_2=2$ gives exactly $1$.
+\lean{LeanInterp.FunctorDebiasing.property5_heading_fails}
+\lean{LeanInterp.FunctorDebiasing.space_combinedScatter}
+\lean{LeanInterp.FunctorDebiasing.property5_corrected_sanity}
+\lean{LeanInterp.FunctorDebiasing.kyFan_sanity}
+\end{counterexample}
+
+\section{Open problems}\label{sec:fd-open}
+
+\leanfile{FunctorDebiasing/Open.lean}
+
+\begin{openproblem}[Exact invariance and rank]\label{op:fd-rank}
+Some $P$ with orthonormal rows has demographic spread $0$ exactly when $\operatorname{rank}S_D+d_u\le d_c$.
+\lean{LeanInterp.FunctorDebiasing.ExactInvarianceRankCriterion}
+\end{openproblem}
+
+\begin{openproblem}[A spectral gap fixes the optimal subspace]\label{op:fd-gap}
+Suppose each of $\lambda_1,\dots,\lambda_{d_u}$ lies strictly below each of the other eigenvalues.
+Then every $P$ with orthonormal rows that attains $\lambda_1+\dots+\lambda_{d_u}$ has $P^{\top}P=P^{*\top}P^*$.
+Property~3 states this informally as ``a well-defined invariant subspace''.
+\lean{LeanInterp.FunctorDebiasing.OptimalSubspaceUnique}
+\end{openproblem}
+
+\section{Hypotheses added and errors found}\label{sec:fd-findings}
+
+We added three hypotheses.
+The weight $\lambda$ is nonnegative wherever $C$ must be positive semidefinite.
+The limit of Property~2 assumes a projection that collapses the occupational concepts.
+Property~5 assumes nonnegative eigenvalues and $\lambda_{d_u+1}>0$, so that its division is defined.
+
+We found six errors.
+Eq.~1 as printed gives every morphism the weight $1$.
+Eq.~3 either leaves a scalar weight unchanged or fails to preserve composition.
+Demographic invariance and occupational preservation fail for every $\lambda>0$.
+Property~1 is false, the conclusion of Property~2 is reversed, and the heading of Property~5 names the wrong eigenvalue.
+The derivation of Eq.~8 omits the bound on the weights, and with it Eq.~8 is correct.
+The paper reports no experiment, and the retrieval half has no mathematical statement to check.
+We therefore posit that a debiasing objective must reward occupational distances, for instance through a ratio or a constraint, before it can preserve them.

@@ -39,6 +39,7 @@ import LeanInterp.PersonaGeometry
 import LeanInterp.Coherence
 import LeanInterp.RLvsSFT
 import LeanInterp.WhichCircuit
+import LeanInterp.FunctorDebiasing
 import LeanInterp.SpectralHomogenization
 import LeanInterp.SeeingDoing
 import LeanInterp.QueerSpectral.Surround
