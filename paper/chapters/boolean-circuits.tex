@@ -999,7 +999,7 @@ Let $g$ be XOR or XNOR, and let $(n_1,n_2)$ be the shape of pattern $k$.
 \lean{BooleanCircuits.singleDeletion_unsound_nonDegenerate_heaviside}
 \end{theorem}
 
-New integer base witnesses \leanname{liveRelu12} to \leanname{liveRelu32} (with logit $2L-1$) and \leanname{liveStep21} to \leanname{liveStep32} (with \leanname{halfShift}) pass exact kernel checks of uniqueness and non-degeneracy, while the old witness \leanname{toyRelu22} fails non-degeneracy because its third first-layer neuron is constant $1$.
+New integer base witnesses \leanname{liveRelu12} to \leanname{liveRelu32} (with logit $2L-1$) and \leanname{liveStep21} to \leanname{liveStep32} (with \leanname{IntTwoLayerNet.halfShift}) pass exact kernel checks of uniqueness and non-degeneracy, while the old witness \leanname{toyRelu22} fails non-degeneracy because its third first-layer neuron is constant $1$.
 For $\tanh$, the seven rational witnesses of \leanname{ToyTanh.lean} pass an interval-disjointness test of non-degeneracy in the kernel.
 \lean{BooleanCircuits.IntTwoLayerNet.nondegB}
 \lean{BooleanCircuits.RatTwoLayerNet.nondegB}

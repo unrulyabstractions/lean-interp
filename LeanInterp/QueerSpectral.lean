@@ -7,6 +7,7 @@ import LeanInterp.QueerSpectral.Reweighting
 import LeanInterp.QueerSpectral.ReweightingTilt
 import LeanInterp.QueerSpectral.Legibility
 import LeanInterp.QueerSpectral.Coalitions
+import LeanInterp.QueerSpectral.OperatorNorm
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -35,4 +36,7 @@ algebra behind these claims.
   rotation hides direction while keeping size.
 * `Coalitions`: co-presence of many differences dies fastest under refitting, and the visibility
   map has multiplier `1 - β/k` at balance.
+* `OperatorNorm`: operator-induced norms as fixed sets or attracting limits, existence under named
+  hypotheses, separation of fixed sets from attracting limits, operator-relativity on one dataset,
+  strong vacuity without restricting the operator class, and exact classification for `modeTilt`.
 -/

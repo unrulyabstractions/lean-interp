@@ -14,7 +14,7 @@ regime of the mean field has no foundation in this game.
 (`bistableHalfWidth_lt_half`). A field of one sign, `h ≥ 0` or `h ≤ −J`, lies outside it
 (`meanField_subsingleton_of_half_le_abs`). In the public-reward limit the field is
 `−η (c + ν) ≤ −J`, since the cheat cost is not negative. In the contributor-reward limit the
-pass reward is all but certain, so the field is `η (R − c − ν) > 0`. In plain words, a worker's
+pass reward is all but certain, so the field is `η (R − c − ν) ≥ 0`. In plain words, a worker's
 gain from cheating never changes sign as the share of cheating peers moves from `0` to `1`: it
 runs from `−(c + ν)` to `−c` under the public reward and from `R − c − ν` to `R − c` under the
 contributor reward.

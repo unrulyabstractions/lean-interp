@@ -319,14 +319,14 @@ The corollary applies to this pair and the earlier statement does not.
 \providecommand{\piref}{\pi_{\mathrm{ref}}}          % reference model
 
 Audit transcripts, generations of recursive training and responses written token by token are all laws of sequences.
-We apply the chain rule to each of them.
+We apply the chain rule for KL divergence (Cover and Thomas 2006) to each of them.
 
 \paragraph{Adaptive audits.}
 \Cref{ch:differential-treatment} bounds what an auditor learns from independent replies.
 A real audit is a conversation.
 The auditor picks each prompt from the replies so far, and the model may remember them.
 We take one turn to be a prompt drawn by the auditor and a reply drawn by the model, both given the transcript.
-The chain rule replaces the additivity of KL divergence over independent replies.
+The chain rule replaces the additivity of KL divergence over independent replies, following the adaptive composition argument of Dwork, Rothblum and Vadhan (2010) combined with Pinsker's inequality.
 The auditor's own draws add nothing, because both groups face the same auditor.
 
 \begin{theorem}[Adaptive audits]
@@ -383,6 +383,7 @@ No next-token policy scores above these kernels.
 \end{theorem}
 
 The kernels are ratios $U_{t+1}(xa)/U_t(x)$ of prefix weights, and their product telescopes.
+This token-level factorization and its soft Bellman recursion are standard in maximum-entropy reinforcement learning (Ziebart 2010; Haarnoja et al. 2017).
 A reward that is not constant moves some next-token law.
 \lean{Bridges.KLChainRLForLLM.gibbsKernel_ne_ref}
 We therefore posit that a token-level policy can reach the optimum over whole responses.

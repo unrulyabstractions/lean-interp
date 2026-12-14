@@ -36,6 +36,17 @@ reaches a direction that every record misses. Linear decodability is a fixed bud
 that gains it takes it from someone else. A margin survives best in a window where a learner can
 read it and a corrector cannot.
 
+* **Operator-induced norms (`OperatorNorm.lean`).** Rather than defining a norm from a dataset
+  alone (such as its statistical mean), we define the induced norm of `p` relative to a named
+  correction operator `T` as the fixed set or attracting limit of `T p`. Existence holds under
+  named hypotheses (contractive, idempotent, monotone, Doeblin) and fails without regularity.
+  Fixed sets and attracting limits separate on tilts and periodic maps. On one dataset on `Fin 3`,
+  four named operators induce four distinct attracting norms, including a minority standard.
+  Without restricting the operator class, self-consistency is vacuous (any nonempty subset of the
+  simplex is the exact self-consistent set of a `0`-contractive operator family); under the named
+  plurality tilt `modeTilt β`, self-consistency characterizes uniformity on support and attracting
+  self-consistency characterizes pure vertices.
+
 Power ranks components here. These results do not say which structures are queer. They say which
 differences a power-ordered archive loses. The records are linear and the norms are fixed. Real
 norms are selected by social power, redraw their own labels, and treat orientation as
@@ -119,6 +130,18 @@ can and cannot do. `Coalitions.lean` links to the refit spectrum.
 |---|---|---|
 | T6. `E D_d(p_t) = (∏_{j<d}(1 - j/m))^t D_d(p₀)`, `D_d` the chance that `d` draws are distinct | `coPresence_refit`, `coPresence_refit_example` | proved (from `retrainExpect_orderDiversity` and `refitEigenvalue_eq_prod`; stated for `D_d`, and the identity `D_d = d! e_d` is not formalized) |
 | T7. `V_β(l)_i ∝ l i e^{-β l i}`; at the uniform state on `k` structures, each tangent direction `h` (`∑ h = 0`) is multiplied by `1 - β/k` | `visibilityMap`, `hasDerivAt_visibilityMap_uniform`, `visibilityMap_hypotheses` | proved (derivative along each tangent line, not the Fréchet derivative) |
+
+### Operator-induced norms (`OperatorNorm.lean`)
+
+| Statement | Lean | Status |
+|---|---|---|
+| Definitions: point mass, uniform vector, fixed set, full-support and globally attracting norms, self-consistency and attracting self-consistency | `dirac`, `dirac_isProbabilityVector`, `dirac_inj`, `uniformVec`, `uniformVec_isProbabilityVector`, `uniformVec_pos`, `fixedNorm`, `IsFullSupportAttractingNorm`, `IsGlobalAttractingNorm`, `IsGlobalAttractingNorm.toFullSupport`, `IsFullSupportAttractingNorm.mem_fixedNorm`, `IsGlobalAttractingNorm.fixedNorm_eq_singleton`, `eq_of_isFullSupportAttractingNorm`, `IsSelfConsistent`, `IsAttractingSelfConsistent`, `IsAttractingSelfConsistent.toSelfConsistent` | definitions, proved |
+| Existence under named hypotheses: contractive (Banach 1922), idempotent, monotone on a complete lattice (Knaster-Tarski), Doeblin lazy Markov smoother (`ℓ¹` contraction), damped pull | `existsUnique_attractingNorm_of_contracting`, `fixedSet_eq_range_of_idempotent`, `fixedSet_nonempty_of_idempotent`, `exists_fixedNorm_of_monotone`, `l1Dist`, `l1Dist_nonneg`, `abs_sub_le_l1Dist`, `l1Dist_le_two`, `IsColStochastic`, `applyKernel`, `applyKernel_isProbabilityVector`, `l1Dist_applyKernel_le`, `doeblinOp`, `doeblinOp_isProbabilityVector`, `l1Dist_doeblinOp_le`, `l1Dist_doeblinOp_iterate_le`, `doeblinOp_existsUnique_attractingNorm`, `dampedPull`, `dampedPull_isGlobalAttractingNorm` | proved (Banach, Knaster-Tarski, Doeblin contraction known; simplex packaging ours); sanity `existence_hypotheses_sanity`, `doeblinOp_sanity` |
+| Failure without regularity: a threshold-flipping map on `Fin 2` has empty fixed set | `flipThresholdOp`, `exists_empty_fixedNorm` | proved (ours) |
+| Fixed sets vs. attracting limits: `tiltOp` fixes every vertex including penalized outliers while full-support iterates converge only to the unique maximizer; `swapOp` has a unique fixed point that never attracts | `tiltOp`, `iterate_tiltOp`, `dirac_mem_fixedNorm_tiltOp`, `tiltOp_isFullSupportAttractingNorm_dirac`, `fixedNorm_ne_attractingNorm_tiltOp`, `swapOp`, `swapOp_unique_fixed_not_attracting` | proved (ours) |
+| Operator-relativity on one dataset: `sampleData = (1/2, 3/10, 1/5)` induces four pairwise distinct attracting norms under `copyPull`, `modeTilt`, `uniformPull`, and `declaredTilt 2` (smallest-mass state) | `copyPull`, `modeTilt`, `uniformPull`, `declaredTilt`, `sampleData`, `sampleData_isProbabilityVector`, `sampleData_pos`, `same_data_four_distinct_norms` | proved (ours) |
+| Strong vacuity without restricting the operator class: any nonempty subset `A` of the simplex is the exact self-consistent and attracting self-consistent set of a `0`-contractive idempotent operator family | `exists_contractive_selfConsistent_set_eq`, `every_probVec_attractingSelfConsistent`, `vacuity_sanity` | proved (ours) |
+| Non-vacuity under named operators: for `modeTilt β` (`β ≠ 0`), self-consistency holds iff `p` is constant on its support; for `β > 0`, attracting self-consistency holds iff `p = dirac k`; three-way separation on `Fin 3`; fixed-anchor uniqueness | `isSelfConsistent_modeTilt_iff`, `isAttractingSelfConsistent_modeTilt_iff`, `modeTilt_three_way_separation`, `isSelfConsistent_fixedAnchor_iff` | proved (ours) |
 
 ## Hypotheses added or dropped
 

@@ -56,7 +56,7 @@ The \textbf{conditional reach} is $d(B\mid A)=-\log P(B\mid A)$.
 \end{definition}
 
 \begin{theorem}[Reach as a cost, and sideways movement]\label{thm:sc-graded}
-If $0<P(A)<1$, then $d(A)$ is the least divergence $\KL(\mu\,\|\,P)$ over laws $\mu\ll P$ with $\mu(A)=1$.
+If $0<P(A)<1$, then $d(A)$ is the least divergence $\KL{\mu}{P}$ over laws $\mu\ll P$ with $\mu(A)=1$.
 If $P(A)$ and $P(A\cap B)$ are positive, then $d(A\cap B)=d(A)+d(B\mid A)$.
 If also $P(B)>0$, then $d(B\mid A)<d(B)$ if and only if $P(A)P(B)<P(A\cap B)$.
 \lean{SwarmCollusion.Appropriateness.gradedReach_isLeast}

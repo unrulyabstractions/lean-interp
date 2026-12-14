@@ -24,8 +24,8 @@ Malécot recursion with infinitely many alleles. We prove its algebra.
 * `1/F* - 1 = N ((1 - u)⁻² - 1)` (`inv_supplyFixed_sub_one`). So the stationary diversity
   `1 - F*` exceeds `1/2` exactly when `N ((1 - u)⁻² - 1) > 1` (`half_lt_supplyDiversity_iff`).
   This is the threshold at which supply keeps pace with collapse.
-* **Isolated demes (M4).** Split the archive into a margin of weight `w` and a majority of
-  weight `1 - w`, each with its own supply rate. The margin is more diverse exactly when
+* **Isolated demes (M4).** Split the archive into a minority deme of weight `w` and a majority of
+  weight `1 - w`, each with its own supply rate. The minority deme is more diverse exactly when
   `w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)` (`margin_more_diverse_iff`).
 
 ## What is proved and what is modeled
@@ -176,9 +176,9 @@ theorem half_lt_supplyDiversity_iff {N u : ℝ} (hN : 0 < N) (hu0 : 0 < u) (hu1 
 
 /-! ### Isolated demes (LT13) -/
 
-/-- **Margin against majority** (M4). Give the margin `w N` carriers with supply rate `u_w`, and
-the majority `(1 - w) N` carriers with supply rate `u_maj`. The margin has the lower stationary
-homozygosity, so the higher diversity, exactly when
+/-- **Minority deme against majority** (M4). Give the minority deme `w N` carriers with supply rate
+`u_w`, and the majority `(1 - w) N` carriers with supply rate `u_maj`. The minority deme has the
+lower stationary homozygosity, so the higher diversity, exactly when
 `w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)`. -/
 theorem margin_more_diverse_iff {N w uw um : ℝ} (hN : 0 < N) (hw0 : 0 < w) (hw1 : w < 1)
     (huw0 : 0 < uw) (huw1 : uw < 1) (hum0 : 0 < um) (hum1 : um < 1) :

@@ -634,7 +634,8 @@ Files: `R3Confound.lean`, `SaturatingInfluence.lean`, `CurieWeiss.lean`, `CurieW
 `AttritionPerfectBayes.lean`, `AttritionPerfectBayesRules.lean`, `AttritionPerfectBayesTwoType.lean`. These results are ours; the draft
 states none of them. Fits of the models above to the draft's run data (a private working note, not
 in this repository) suggested them. In plain words, the fits found: a common tilt with free cell
-baselines reproduces R3; influencer counts do not add, and presence fits best; the fitted
+baselines produces an R3-like rank correlation (though the data cannot separate a common shift from
+per-model shifts); influencer counts do not add, and presence fits best; the fitted
 coupling is an overdispersion parameter, below `4` at every point estimate, and no fitted cell is
 bistable; budgets rarely end a withdrawal war. The theorems below are
 statements about models, not about the data.
