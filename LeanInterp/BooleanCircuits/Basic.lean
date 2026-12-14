@@ -17,9 +17,14 @@ behind the LessWrong sequence "Which Circuit is it?".
 * A **node mask** `M` keeps the hidden neurons in `M`. Removing a neuron removes its edges and
   keeps the biases of the other neurons and of the output, as in the toy study's
   `separate_subcircuit`. So the masked logit is `L_M(x) = c + ∑_{i ∈ M} vᵢ(x)`, where
-  `vᵢ(x) = uᵢ σ(aᵢ · x + bᵢ)` is the **contribution** of neuron `i`.
+  `vᵢ(x) = uᵢ σ(aᵢ · x + bᵢ)` is the **contribution** of neuron `i`. This is **zero ablation**:
+  a removed neuron's value is replaced by `0`. Mean and resample ablation are other choices, which
+  we do not study.
 * A mask is **perfect** for a gate `g` when its output bit equals `g` on all four inputs. A network
-  is **node identifiable** for `g` when exactly one node mask is perfect.
+  is **node identifiable** for `g` when exactly one node mask is perfect. For a perfect network
+  this says that the whole network is the only perfect mask, which is the opposite of a sparse
+  circuit. The headline notion of a unique explanation is weaker: a unique minimal perfect mask up
+  to logit equivalence (`OneLayerNet.UniqueMinimalPerfectUpToEquiv`).
 
 The first result is the orthant criterion. A mask is perfect exactly when the vector of masked
 logits lies in the **orthant** of `g`: positive where `g` is `1`, and at most `0` where `g` is
@@ -31,7 +36,8 @@ logits lies in the **orthant** of `g`: positive where `g` is `1`, and at most `0
 * `Input`, `Gate`, `xorGate`, `xnorGate`, `outputBit`, `heaviside`.
 * `OneLayerNet`, `OneLayerNet.logit`, `OneLayerNet.Perfect`.
 * `OneLayerNet.NodeIdentifiable`, `OneLayerNet.MinimalPerfect`,
-  `OneLayerNet.UniqueMinimalPerfect`.
+  `OneLayerNet.UniqueMinimalPerfect`, `OneLayerNet.LogitEquivalent`,
+  `OneLayerNet.UniqueMinimalPerfectUpToEquiv`.
 * `InOrthant`, `OneLayerNet.perfect_iff_inOrthant`: the orthant criterion.
 * `zeroLogitNet_perfect`, `zeroLogitNet_not_inOpenOrthant`: the open orthant is too small.
 -/
@@ -153,7 +159,9 @@ def Perfect (M : Finset (Fin w)) (g : Gate) : Prop := ∀ x, outputBit (N.logit 
 
 /-- The network is **node identifiable** for `g` when exactly one node mask is perfect. This does
 not assume that the full network computes `g`. When it does, node identifiability means that no
-other mask is perfect (`nodeIdentifiable_iff_of_perfect_univ`). -/
+other mask is perfect (`nodeIdentifiable_iff_of_perfect_univ`): the whole network is the only
+perfect subcircuit under zero ablation. A copy of a neuron or a neuron with no effect then breaks
+identifiability. `UniqueMinimalPerfectUpToEquiv` is the weaker notion of a unique explanation. -/
 def NodeIdentifiable (g : Gate) : Prop := ∃! M, N.Perfect σ M g
 
 /-- A node mask is **minimal perfect** when it is perfect and no strictly smaller mask is. -/
@@ -163,6 +171,19 @@ def MinimalPerfect (M : Finset (Fin w)) (g : Gate) : Prop :=
 /-- Exactly one node mask is minimal perfect. This is weaker than node identifiability
 (`NodeIdentifiable.uniqueMinimalPerfect`). -/
 def UniqueMinimalPerfect (g : Gate) : Prop := ∃! M, N.MinimalPerfect σ M g
+
+/-- Two node masks are **logit equivalent** when they have the same masked logit on all four
+inputs. Under zero ablation they then compute the same function on the domain, so they are the
+same explanation of the network's behavior. -/
+def LogitEquivalent (M M' : Finset (Fin w)) : Prop := ∀ x, N.logit σ M x = N.logit σ M' x
+
+/-- **A unique minimal perfect mask up to functional equivalence.** Some node mask is minimal
+perfect, and any two minimal perfect masks are logit equivalent. This is the notion of a unique
+explanation that we take as the headline: it does not count two copies of one neuron as two
+explanations (`dupNet_uniqueMinimalPerfectUpToEquiv` in `WidthThree.lean`). -/
+def UniqueMinimalPerfectUpToEquiv (g : Gate) : Prop :=
+  (∃ M, N.MinimalPerfect σ M g) ∧
+    ∀ M M', N.MinimalPerfect σ M g → N.MinimalPerfect σ M' g → N.LogitEquivalent σ M M'
 
 /-- The pre-activation written out for the two inputs. -/
 theorem preact_eq (i : Fin w) (x : Input) :
@@ -207,6 +228,13 @@ theorem NodeIdentifiable.uniqueMinimalPerfect {g : Gate} (h : N.NodeIdentifiable
     N.UniqueMinimalPerfect σ g := by
   obtain ⟨M₀, hM₀, huniq⟩ := h
   refine ⟨M₀, ⟨hM₀, fun M' hM' hp ↦ ne_of_lt hM' (huniq M' hp)⟩, fun M hM ↦ huniq M hM.1⟩
+
+/-- **A unique minimal perfect mask is unique up to equivalence.** -/
+theorem UniqueMinimalPerfect.upToEquiv {g : Gate} (h : N.UniqueMinimalPerfect σ g) :
+    N.UniqueMinimalPerfectUpToEquiv σ g := by
+  obtain ⟨M₀, hM₀, huniq⟩ := h
+  refine ⟨⟨M₀, hM₀⟩, fun M M' hM hM' x ↦ ?_⟩
+  rw [huniq M hM, huniq M' hM']
 
 end OneLayerNet
 

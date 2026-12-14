@@ -9,7 +9,8 @@ outcomes occur.
 * `dupNet` duplicates a neuron. Its hidden neurons are `relu(x₀ + x₁)`, `relu(x₀ + x₁ - 1)` and
   `relu(x₀ + x₁ - 1)` again, with output weights `1, -3, -3` and output bias `-1/2`. The masks
   `{0, 1}` and `{0, 2}` are both minimal perfect, so neither node identifiability nor the weaker
-  uniqueness of the minimal perfect mask holds.
+  uniqueness of the minimal perfect mask holds. The two masks compute the same logits, so the
+  minimal perfect mask is unique up to logit equivalence.
 * `signNet` is node identifiable. Its neurons are `relu(x₀ + x₁ - 1)`, `relu(x₀)` and `relu(x₁)`
   with output weights `-2, 1, 1` and output bias `-1/2`. The flip lemma forces each neuron into
   every perfect mask: neuron `1` is the only positive reader of `x₀`, neuron `2` the only positive
@@ -28,7 +29,8 @@ says that no pair of neurons satisfies the orthant criterion
 ## Main declarations
 
 * `dupNet`, `dupNet_minimalPerfect_01`, `dupNet_minimalPerfect_02`,
-  `dupNet_not_nodeIdentifiable`, `dupNet_not_uniqueMinimalPerfect`.
+  `dupNet_not_nodeIdentifiable`, `dupNet_not_uniqueMinimalPerfect`,
+  `dupNet_uniqueMinimalPerfectUpToEquiv`.
 * `signNet`, `signNet_nodeIdentifiable`; `stepNet`, `stepNet_nodeIdentifiable`.
 * `OneLayerNet.nodeIdentifiable_iff_no_proper_perfect`,
   `OneLayerNet.nodeIdentifiable_iff_no_pair_inOrthant`.
@@ -210,5 +212,58 @@ theorem widthThree_condition_separates :
   have := (signNet.nodeIdentifiable_iff_no_proper_perfect relu_monotone (Or.inl rfl)
     signNet_perfect).1 signNet_nodeIdentifiable M hM.ge (by omega)
   exact this hp
+
+/-! ## A duplicated neuron is one explanation up to equivalence -/
+
+/-- In `dupNet` the masks `{0, 1}` and `{0, 2}` are logit equivalent: neurons `1` and `2` are
+copies. -/
+theorem dupNet_logitEquivalent : dupNet.LogitEquivalent relu {0, 1} {0, 2} := by
+  intro x
+  simp [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact, dupNet]
+
+/-- Every minimal perfect mask of `dupNet` is `{0, 1}` or `{0, 2}`. Neuron `0` is the only
+positive reader of `x₀`, so the flip lemma keeps it. A mask needs two neurons, and a mask with
+both copies contains the perfect mask `{0, 1}`. -/
+theorem dupNet_minimalPerfect_cases {M : Finset (Fin 3)}
+    (h : dupNet.MinimalPerfect relu M xorGate) : M = {0, 1} ∨ M = {0, 2} := by
+  obtain ⟨hp, hmin⟩ := h
+  have h0 : (0 : Fin 3) ∈ M := dupNet.mem_of_unique_sign relu_monotone (Or.inl rfl) hp 0 0
+    (Or.inl fun i hi ↦ by fin_cases i <;> first | rfl | norm_num [dupNet] at hi)
+  have hcard : 2 ≤ M.card := by
+    by_contra hlt
+    exact dupNet.not_perfect_of_card_le_one relu_monotone (by omega) (Or.inl rfl) hp
+  have h12 : ¬ ((1 : Fin 3) ∈ M ∧ (2 : Fin 3) ∈ M) := by
+    rintro ⟨h1, h2⟩
+    have huniv : M = Finset.univ := by
+      ext i
+      fin_cases i <;> simp [h0, h1, h2]
+    exact hmin {0, 1} (by rw [huniv]; decide) dupNet_perfect_01
+  by_cases h1 : (1 : Fin 3) ∈ M
+  · have h2 : (2 : Fin 3) ∉ M := fun h2 ↦ h12 ⟨h1, h2⟩
+    left
+    ext i
+    fin_cases i <;> simp [h0, h1, h2]
+  · by_cases h2 : (2 : Fin 3) ∈ M
+    · right
+      ext i
+      fin_cases i <;> simp [h0, h1, h2]
+    · -- Otherwise `M ⊆ {0}`, which has one element.
+      have hsub : M ⊆ {0} := fun i hi ↦ by fin_cases i <;> simp_all
+      have := Finset.card_le_card hsub
+      rw [Finset.card_singleton] at this
+      omega
+
+/-- **Sanity check: the headline notion forgives copies.** `dupNet` has two minimal perfect masks
+(`dupNet_not_uniqueMinimalPerfect`), but they are logit equivalent, so `dupNet` has a unique
+minimal perfect mask up to equivalence. -/
+theorem dupNet_uniqueMinimalPerfectUpToEquiv :
+    dupNet.UniqueMinimalPerfectUpToEquiv relu xorGate := by
+  refine ⟨⟨_, dupNet_minimalPerfect_01⟩, fun M M' hM hM' x ↦ ?_⟩
+  rcases dupNet_minimalPerfect_cases hM with rfl | rfl <;>
+    rcases dupNet_minimalPerfect_cases hM' with rfl | rfl
+  · rfl
+  · exact dupNet_logitEquivalent x
+  · exact (dupNet_logitEquivalent x).symm
+  · rfl
 
 end BooleanCircuits

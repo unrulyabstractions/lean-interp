@@ -108,21 +108,27 @@ def perfectB (M₁ : Finset (Fin h₁)) (M₂ : Finset (Fin h₂)) (g : Gate) : 
 
 variable {τ} {σ : ℝ → ℝ}
 
+/-- The real pre-activation of a first-layer neuron is the cast of the integer one. -/
+theorem toReal_preact (i : Fin h₁) (x : Input) : N.toReal.preact i x = (N.preact i x : ℝ) := by
+  simp [TwoLayerNet.preact, preact, toReal, bitValue_eq_cast]
+
+/-- **Transfer of a second-layer value.** If `σ` agrees with `τ` on integers, the value of a
+second-layer neuron of the real network is the cast of the integer value. -/
+theorem toReal_hidden₂ (hστ : ∀ z : ℤ, σ z = τ z) (M₁ : Finset (Fin h₁)) (k : Fin h₂)
+    (x : Input) : N.toReal.hidden₂ σ M₁ k x = (N.hidden₂ τ M₁ k x : ℝ) := by
+  have hin : N.toReal.midBias k + ∑ i ∈ M₁, N.toReal.midWeight k i * σ (N.toReal.preact i x) =
+      ((N.midBias k + ∑ i ∈ M₁, N.midWeight k i * τ (N.preact i x) : ℤ) : ℝ) := by
+    push_cast
+    refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
+    rw [toReal_preact, hστ]
+    rfl
+  rw [TwoLayerNet.hidden₂, hin, hστ, hidden₂]
+
 /-- **Transfer of the logit.** If the real activation `σ` agrees with `τ` on integers, the masked
 logit of the real network is the cast of the integer logit. -/
 theorem logit_toReal (hστ : ∀ z : ℤ, σ z = τ z) (M₁ : Finset (Fin h₁)) (M₂ : Finset (Fin h₂))
     (x : Input) : N.toReal.logit σ M₁ M₂ x = (N.logit τ M₁ M₂ x : ℝ) := by
-  have hpre : ∀ i, N.toReal.preact i x = (N.preact i x : ℝ) := fun i ↦ by
-    simp [TwoLayerNet.preact, preact, toReal, bitValue_eq_cast]
-  have hhid : ∀ k, N.toReal.hidden₂ σ M₁ k x = (N.hidden₂ τ M₁ k x : ℝ) := fun k ↦ by
-    have hin : N.toReal.midBias k + ∑ i ∈ M₁, N.toReal.midWeight k i * σ (N.toReal.preact i x) =
-        ((N.midBias k + ∑ i ∈ M₁, N.midWeight k i * τ (N.preact i x) : ℤ) : ℝ) := by
-      push_cast
-      refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
-      rw [hpre, hστ]
-      rfl
-    rw [TwoLayerNet.hidden₂, hin, hστ, hidden₂]
-  simp only [TwoLayerNet.logit, logit, hhid]
+  simp only [TwoLayerNet.logit, logit, N.toReal_hidden₂ hστ]
   push_cast
   rfl
 
