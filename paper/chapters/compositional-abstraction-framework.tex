@@ -88,30 +88,30 @@ It is commentary, and we do not formalize it.
 \subsection{Signatures and models of queries}
 
 \begin{definition}[Signatures of queries, Definitions 5 and 8]
-A \textbf{signature of queries} $\Sig$ has a set of \textbf{query types} $\Ty$ and, for types $X,Y$, a set of \textbf{queries} $X\to Y$.
+A \textbf{signature of queries} $\caSig$ has a set of \textbf{query types} $\Ty$ and, for types $X,Y$, a set of \textbf{queries} $X\to Y$.
 We view it as a graph.
-The \textbf{free category} $\Sig^{*}$ has the types as objects and finite chains of queries as morphisms.
+The \textbf{free category} $\caSig^{*}$ has the types as objects and finite chains of queries as morphisms.
 \lean{QuerySignature}
 \lean{QuerySignature.Free}
 \end{definition}
 
 \begin{definition}[Model of queries, Definitions 6 and 8]
-A \textbf{model of queries} in $\C$ assigns to each type $X$ an object $\sem{X}$ and to each query $q\colon X\to Y$ a morphism $\sem{q}\colon\sem{X}\to\sem{Y}$.
-It extends to a functor $\sem{-}\colon\Sig^{*}\to\C$ out of the free category, and this functor is the unique one that agrees with the model on types and queries.
+A \textbf{model of queries} in $\semC$ assigns to each type $X$ an object $\sem{X}$ and to each query $q\colon X\to Y$ a morphism $\sem{q}\colon\sem{X}\to\sem{Y}$.
+It extends to a functor $\sem{-}\colon\caSig^{*}\to\semC$ out of the free category, and this functor is the unique one that agrees with the model on types and queries.
 \lean{QueryModel}
 \lean{QueryModel.functor}
 \lean{QueryModel.functor_unique}
 \end{definition}
 
 \begin{definition}[Compositional model, Definition 7]
-A \textbf{compositional model} has a category $\cat{S}$ of structure, whose morphisms are diagrams, and a functor $[-]\colon\cat{S}\to\C$ that interprets them.
+A \textbf{compositional model} has a category $\cat{S}$ of structure, whose morphisms are diagrams, and a functor $[-]\colon\cat{S}\to\semC$ that interprets them.
 We allow any category of diagrams.
 \lean{CompositionalModel}
 \end{definition}
 
 \begin{definition}[Abstract queries, Definition 9]
 A model has \textbf{abstract queries} when each query $q$ is the interpretation of a diagram $|q|$ in $\cat{S}$.
-The model of queries is then the composite of the abstraction functor $|-|\colon\Sig^{*}\to\cat{S}$ with the interpretation.
+The model of queries is then the composite of the abstraction functor $|-|\colon\caSig^{*}\to\cat{S}$ with the interpretation.
 \Cref{lt:framework:fig:model} shows the triangle.
 \lean{AbstractQueryModel}
 \lean{AbstractQueryModel.functor_eq}
@@ -120,8 +120,8 @@ The model of queries is then the composite of the abstraction functor $|-|\colon
 \begin{figure}[ht]
 \centering
 \begin{tikzcd}[column sep=huge]
-  \Sig^{*} \arrow[r,"{|-|}"] \arrow[dr,swap,"{\sem{-}}"] & \cat{S} \arrow[d,"{[-]}"] \\
-  & \C
+  \caSig^{*} \arrow[r,"{|-|}"] \arrow[dr,swap,"{\sem{-}}"] & \cat{S} \arrow[d,"{[-]}"] \\
+  & \semC
 \end{tikzcd}
 \caption{A model with abstract queries: $\sem{-}=[-]\circ|-|$.}\label{lt:framework:fig:model}
 \end{figure}
@@ -129,7 +129,7 @@ The model of queries is then the composite of the abstraction functor $|-|\colon
 \section{Abstraction between models}\label{lt:framework:sec:abstraction}
 \leanfile{CompositionalAbstraction/Abstraction/Basic.lean}
 
-A \textbf{low-level} model $\Low$ and a \textbf{high-level} model $\High$ answer queries in the same category $\C$.
+A \textbf{low-level} model $\Low$ and a \textbf{high-level} model $\High$ answer queries in the same category $\semC$.
 An abstraction says how the answers correspond.
 We first align types, then say which queries must be consistent.
 
@@ -166,7 +166,7 @@ A \textbf{downward abstraction} $\Low\Rightarrow\High$ is a type alignment $(\pi
 \end{definition}
 
 \begin{proposition}[Definition 15 as a natural transformation]
-A type alignment together with a query map is a downward abstraction exactly when the maps $\tau_X$ form a natural transformation $\sem{\pit(-)}_{\Low}\Rightarrow\sem{-}_{\High}$ of functors out of the free category $\Sig_{\High}^{*}$.
+A type alignment together with a query map is a downward abstraction exactly when the maps $\tau_X$ form a natural transformation $\sem{\pit(-)}_{\Low}\Rightarrow\sem{-}_{\High}$ of functors out of the free category $\caSig_{\High}^{*}$.
 \lean{DownwardAbstraction.natTrans}
 \lean{DownwardAbstraction.consistent_iff_natTrans}
 \end{proposition}
@@ -283,7 +283,7 @@ Conversely, such a pair gives an upward abstraction.
 \centering
 \begin{tikzcd}[column sep=huge]
   & M \arrow[dl,swap,"\text{injective on queries}"'] \arrow[dr,"\text{strict, surjective}"] & \\
-  \Sig_{\Low} & & \Sig_{\High}
+  \caSig_{\Low} & & \caSig_{\High}
 \end{tikzcd}
 \caption{The span of Proposition 78. The arrows are maps of query signatures.}\label{lt:framework:fig:span}
 \end{figure}
@@ -349,8 +349,8 @@ Examples 11, 12 and 13 of the paper are illustrations by network diagrams, and w
 
 Appendix F.3 collects all models and abstractions in one category.
 
-\begin{definition}[The category $\Mod(\C)$, Definition 81]
-An object is a category $\cat{G}$ generated by a signature together with a functor $\sem{-}\colon\cat{G}\to\C$.
+\begin{definition}[The category $\Mod(\semC)$, Definition 81]
+An object is a category $\cat{G}$ generated by a signature together with a functor $\sem{-}\colon\cat{G}\to\semC$.
 A model of queries and the structure of a compositional model are both objects.
 A morphism $(F,\tau)\colon(\cat{G},\sem{-})\to(\cat{G}',\sem{-}')$ is a functor $F\colon\cat{G}\to\cat{G}'$ with a natural transformation $\tau\colon\sem{F-}'\Rightarrow\sem{-}$.
 Each component of $\tau$ is epic and deterministic, as in Definitions 14 and 15.
@@ -380,7 +380,7 @@ Maps are defined for path categories, which matches our sequential free categori
 \begin{proposition}[Abstractions as morphisms, Definition 81]
 A model has abstract queries exactly when there is a strict morphism $\mathcal{Q}_M\to\cat{S}_M$ from its model of queries to its structure.
 Downward abstractions are equivalent to maps.
-A component-level abstraction is a commuting square in $\Mod(\C)$, and every such square gives one.
+A component-level abstraction is a commuting square in $\Mod(\semC)$, and every such square gives one.
 \lean{Model.abstract_iff_strict}
 \lean{Model.downwardEquivMap}
 \lean{ComponentAbstraction.square}
@@ -392,7 +392,7 @@ A component-level abstraction is a commuting square in $\Mod(\C)$, and every suc
 \begin{definition}[Transformation, Equation (74)]
 A \textbf{transformation} $\Low\to\High$ is a pair of maps out of a middle model $M$,
 \[
-  \Sig_{\Low}\xleftarrow{\ \pit\ } \Sig_M \xrightarrow{\ \omega\ } \Sig_{\High},
+  \caSig_{\Low}\xleftarrow{\ \pit\ } \caSig_M \xrightarrow{\ \omega\ } \caSig_{\High},
 \]
 where the right leg is strict, surjective and the identity on types.
 A middle query $q$ stands for the low-level query $\pit(q)$ and the high-level query $\omega(q)$, and the two are consistent.
@@ -402,7 +402,7 @@ A middle query $q$ stands for the low-level query $\pit(q)$ and the high-level q
 \begin{proposition}[Abstractions are transformations]
 An upward abstraction is a transformation whose left leg is injective on queries between each pair of types.
 A downward abstraction is a transformation whose middle model is the high-level model and whose right leg is the identity.
-Composition of downward abstractions (Proposition 17) is composition in $\Mod(\C)$.
+Composition of downward abstractions (Proposition 17) is composition in $\Mod(\semC)$.
 We prove only this direction.
 We do not formalize the converse, nor injectivity on types.
 \lean{UpwardAbstraction.toTransformation}
@@ -422,6 +422,6 @@ The same data is a component-level abstraction between abstract query models who
 \end{example}
 
 Example 82 of the paper is not formalized.
-Our $\Do(V)$ is a signature with chosen inputs and so is not an object of $\Mod(\C)$.
+Our $\Do(V)$ is a signature with chosen inputs and so is not an object of $\Mod(\semC)$.
 Our $I^{\mathrm{io}}$ is indexed by interventions rather than by output sets.
 The query $\Do(\emptyset)$ takes inputs in $\sem{\Vin}\times\sem{\emptyset}$, so the map is strict only up to isomorphism.

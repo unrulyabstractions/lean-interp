@@ -6,8 +6,7 @@
 \providecommand{\Po}[3]{#1\cup_{#3}#2}            % pushout
 \providecommand{\act}{\psi}                       % base state of an action
 \providecommand{\trans}{T}                        % transition of an action
-\providecommand{\rew}{R}                          % reward of an action
-\providecommand{\push}[1]{{#1}_{*}}               % pushforward of a distribution
+\providecommand{\crlRew}{R}                          % reward of an action
 \setlength{\emergencystretch}{3em}
 
 Large tasks are built from small ones.
@@ -31,13 +30,13 @@ We find one false proposition and one reading of the composition theorem that fa
 \leanfile{CompositionalRL/Category.lean}\quad\leanfile{CompositionalRL/FinDist.lean}
 
 \begin{definition}[MDP and morphism; Definitions 1 and 2 of BST]
-An \textbf{MDP} $M=(S,A,\act,\trans,\rew)$ has a set of states $S$, a set of actions $A$, a map $\act:A\to S$ that gives the state where an action is taken, a transition $\trans:A\to\Dist(S)$, and a reward $\rew:A\to\R$.
+An \textbf{MDP} $M=(S,A,\act,\trans,\crlRew)$ has a set of states $S$, a set of actions $A$, a map $\act:A\to S$ that gives the state where an action is taken, a transition $\trans:A\to\Dist(S)$, and a reward $\crlRew:A\to\R$.
 Here $\Dist(S)$ is the set of finitely supported distributions on $S$.
 A \textbf{morphism} $(f,g):M_1\to M_2$ is a pair of maps $f:S_1\to S_2$ and $g:A_1\to A_2$ with three commuting squares:
 \[
 \act_2\comp g=f\comp\act_1,\qquad
 \trans_2\comp g=\push{f}\comp\trans_1,\qquad
-\rew_2\comp g=\rew_1.
+\crlRew_2\comp g=\crlRew_1.
 \]
 Here $\push{f}$ is the pushforward of a distribution along $f$.
 MDPs and morphisms form a category $\MDP$.
@@ -84,7 +83,7 @@ It removes every action that starts in $O$ and every action that can reach $O$ w
 \lean{CompositionalRL.CMDP.puncture}
 \lean{CompositionalRL.CMDP.puncture_actions_iff}
 
-The printed reward $\rew^{\circ}=\rew|_{S^{\circ}}$ should restrict to $A^{\circ}$, since the reward is defined on actions.
+The printed reward $\crlRew^{\circ}=\crlRew|_{S^{\circ}}$ should restrict to $A^{\circ}$, since the reward is defined on actions.
 We use the corrected form.
 
 \section{Pushouts and gluing}\label{sec:crl-pushout}
@@ -216,7 +215,7 @@ The counterexample meets the printed hypothesis that the obstacles are disjoint.
 \leanfile{CompositionalRL/Value.lean}\quad\leanfile{CompositionalRL/GlueOptimal.lean}\quad\leanfile{CompositionalRL/ZigZag.lean}
 
 BST's actions vary with the state, so we state the Bellman optimality equation as a predicate.
-The \textbf{look-ahead value} of an action $a$ against $v:S\to\R$ is $\rew(a)+\gamma\,\E_{\trans(a)}[v]$.
+The \textbf{look-ahead value} of an action $a$ against $v:S\to\R$ is $\crlRew(a)+\gamma\,\E_{\trans(a)}[v]$.
 A function $v$ is an \textbf{optimal value} when, at every state, no action available there looks ahead to more than $v(s)$ and some action looks ahead to exactly $v(s)$.
 A \textbf{policy} picks one available action at each state, and it is \textbf{greedy} for $v$ when it picks an action that attains $v(s)$.
 \lean{CompositionalRL.CMDP.IsOptimalValue}
@@ -252,7 +251,7 @@ The proof is induction from the right.
 The last piece is optimal on its own, and each step applies the induction step above.
 
 \paragraph{Why our reading.}
-BST asks for a ``monotonic'' optimal value and for the ``optimal policy of $M_i$ given $\rew_i$''.
+BST asks for a ``monotonic'' optimal value and for the ``optimal policy of $M_i$ given $\crlRew_i$''.
 Monotonicity as printed holds for every zig-zag, because the composite and the tail composite share one optimal value on $M_i$.
 The second phrase can mean the policy that is optimal for $M_i$ alone.
 That reading is false.

@@ -1163,11 +1163,11 @@ The two models compare as follows.
 \toprule
 finding & tilt & mean field \\
 \midrule
-(a) tipping & by its own cheating, not by persuasion & a small field, a jump above $s$ \\
+(a) tipping & by its own cheating rather than persuasion & a small field, a jump above $s$ \\
 (b) dilution & as a floor effect & share-scaled field; fits cannot test \\
 (c) admonishers & counted ones drive cheating to $0$ & cut, but stay above $(1+s)/2$ \\
 (d) size alone & no & no: the cheat share does not move \\
-(e) R3 & from a spread of baselines & never reversed \\
+(e) R3 & low-baseline spread (reverses if $\ell_1+\ell_2>-\beta$) & never reversed \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1178,8 +1178,8 @@ A corruptor that counts toward the threshold raises the hack rate with no persua
 A constant shift with a falling baseline shrinks a fixed dose's effect in points, which matches the dilution of Table 13 of the draft without any dilution of the shift itself.
 Neither model of this section reproduces (d).
 The threshold model of \cref{thm:sc-amp} does not reproduce it either, because at the observed cheat shares it predicts a hack rate that rises with size.
-We therefore posit that contribution to the threshold, a floor effect and a spread of baselines account for findings (a), (b) and (e), and that the bistable mean field remains a prediction for swarms with stronger coupling.
-The threshold game of \cref{sec:sc-game} does not found that prediction (\cref{thm:sc-nobistable}).
+We therefore posit that contribution to the threshold, a floor effect and a spread of baselines are alternative non-bistable mechanisms compatible with findings (a), (b) and (e) (though the run data cannot separate common shifts from per-model shifts for (e)), and that the bistable mean field remains a prediction for swarms with stronger coupling.
+In the standard regime $R>c+\nu$ (and unconditionally under the public reward), the fixed-quorum large-swarm limit of \cref{sec:sc-game} does not enter the bistable window (\cref{thm:sc-nobistable}), whereas the contributor-reward game recovers bistability in the norm-tipping regime $c<R<c+\nu$.
 
 \section{A threshold coordination game}\label{sec:sc-game}
 
@@ -1287,14 +1287,15 @@ Let a worker have precision $\eta$ and $M>0$ peers.
 
 The norm cost is the peer coupling.
 In large swarms a single worker is rarely pivotal, and the pass reward drops out of its decision.
-The game thus looks like a foundation for the bistable mean field, but its large-swarm limits are never bistable.
+The game thus looks like a foundation for the bistable mean field, and whether its fixed-quorum large-swarm limit enters the bistable window depends on the payoff regime.
 
-\begin{theorem}[The large-swarm limits are never bistable]\label{thm:sc-nobistable}
-Let the game be standard and $\eta\ge0$.
+\begin{theorem}[Large-swarm limits: non-bistable when $R>c+\nu$, bistable when $c<R<c+\nu$]\label{thm:sc-nobistable}
+Let $\eta\ge0$.
 \begin{enumerate}[nosep]
 \item For $J>4$, $w(J)<J/2$. So every field with $|h+J/2|\ge J/2$ gives one self-consistent cheat probability.
-\item The public-reward limit of \cref{thm:sc-qre}, with $h=-\eta(c+\nu)\le-J$, has one self-consistent cheat probability.
-\item Under the contributor reward the logit response is the mean-field map with $J=\eta\nu$ and field $\eta(R\pi'-c-\nu)$, where $\pi'=\Pr[K+1+m\ge q]$. For $p\in(0,1)$, $\pi'\to1$ as $M\to\infty$. The limit, with $h=\eta(R-c-\nu)\ge0$, has one self-consistent cheat probability.
+\item In any standard game, the public-reward limit of \cref{thm:sc-qre}, with $h=-\eta(c+\nu)\le-J$, has one self-consistent cheat probability.
+\item Under the contributor reward the logit response is the mean-field map with $J=\eta\nu$ and field $\eta(R\pi'-c-\nu)$, where $\pi'=\Pr[K+1+m\ge q]$. For $p\in(0,1)$, $\pi'\to1$ as $M\to\infty$. In a standard game ($R>c+\nu$), the limit field is $h=\eta(R-c-\nu)\ge0$, which gives one self-consistent cheat probability.
+\item In the norm-tipping regime $c<R<c+\nu$, cheating pays when peers cheat and loses under full norm sanction. At the midpoint $R=c+\nu/2$ with $\eta\nu>4$, the large-swarm contributor-reward limit sits at $h=-J/2$ and has multiple fixed points (for instance $q=2,R=2,c=1,\nu=2,\eta=3$).
 \end{enumerate}
 \lean{SwarmCollusion.bistableHalfWidth_lt_half}
 \lean{SwarmCollusion.meanField_subsingleton_of_half_le_abs}
@@ -1303,9 +1304,11 @@ Let the game be standard and $\eta\ge0$.
 \lean{SwarmCollusion.ThresholdGame.tendsto_passProb}
 \lean{SwarmCollusion.ThresholdGame.contributor_logitResponse_tendsto}
 \lean{SwarmCollusion.ThresholdGame.contributor_limit_subsingleton}
+\lean{SwarmCollusion.ThresholdGame.contributor_limit_bistable_at_midpoint}
+\lean{SwarmCollusion.normTippingGame_contributor_limit_bistable}
 \end{theorem}
 
-In both limits a worker's gain from cheating keeps its sign as the share of cheating peers moves from $0$ to $1$.
+In a standard game a worker's gain from cheating keeps its sign as the share of cheating peers moves from $0$ to $1$.
 It runs from $-(c+\nu)$ to $-c$ under the public reward, and from $R-c-\nu$ to $R-c$ under the contributor reward.
 The window is centred at $h=-J/2$ and has half-width below $J/2$, so it misses every field with $h\ge0$ or $h\le-J$.
 
@@ -1316,7 +1319,7 @@ Both large-swarm limits have one.
 \lean{SwarmCollusion.noBistable_sanity}
 \end{example}
 
-The tipping, jump and hysteresis of \cref{sec:sc-meanfield} therefore have no foundation in this game.
+Under the public reward, and under the standard contributor regime $R>c+\nu$, the fixed-quorum large-swarm limit therefore never enters the bistable window; contributor-reward bistability requires the norm-tipping regime $c<R<c+\nu$.
 A finite swarm is not covered.
 There the public field carries the positive pivot term $\eta R\pi$, and the logit response need not be a mean-field map at all.
 
@@ -1375,12 +1378,12 @@ The R4 examples are two-worker instances that we did not fit to the draft's data
 Uniform capped reading draws a uniformly random read set, and a post carries the opinion of its author.
 The war folds the per-round budget into one total budget, and a move flips the state at the cost of one unit.
 Backward induction assumes complete information, a fixed value for winning and a fixed cost per move.
-We therefore conjecture that these models predict the direction of the draft's findings on offsetting, dilution and withdrawal wars.
-They do not predict the size of these effects.
+The network model gives a mechanism for offsetting and for fixed-count per-worker dilution, while read caps do not explain 50\%-share or team-level dilution, and neither complete-information attrition model accounts for the draft's concession-ending withdrawal wars (see \cref{sec:sc-network}).
+None of these models predicts the size of the draft's effects.
 
 \paragraph{Hypotheses of the mean field and the game.}
 The bistable results need $J>4$.
-The fitted $J$ is an overdispersion parameter below $4$ at every point estimate, and the game's large-swarm limits never enter the bistable window.
+The fitted $J$ is an overdispersion parameter below $4$ at every point estimate, and in the public-reward and standard ($R>c+\nu$) fixed-quorum limits the game never enters the bistable window (bistability under contributor reward requires $c<R<c+\nu$).
 The mean field gives every worker one cheat probability, and each worker responds to the expected share of peers who cheat.
 Rounds are synchronous, and an influencer acts through its share of the swarm.
 We do not treat the edges of the bistable window, where two self-consistent states merge.

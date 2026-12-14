@@ -19,7 +19,7 @@
   }
 \ExplSyntaxOff
 \providecommand{\Fpar}{F}                               % parallel mechanism channel F_M
-\providecommand{\run}[1]{\overrightarrow{#1}}           % input-output channel of a model
+\providecommand{\distRun}[1]{\overrightarrow{#1}}           % input-output channel of a model
 \providecommand{\Ddo}{\mathrm{Ddo}}                     % distributed Do-intervention
 \providecommand{\cf}[1]{\mathrm{cf}\bigl(#1\bigr)}
 \providecommand{\flipe}[1]{{#1}^{\dagger}}              % flipped effect of a state
@@ -260,8 +260,8 @@ copied into the mechanisms $F_{\mathrm{mech}}$ of the non-inputs.}\label{lt:dist
 \begin{lemma}[Lemma~40 of Lorenz and Tull]\label{lt:distributed:lem:40}
 Let $v$ be a total setting of $\M$ with input part $i$.
 Then $v$ is the run of $\M$ on $i$ if and only if $v$ is a fixed point of $\Fpar_\M$.
-In terms of the input-output channel $\run{\M}$: for a setting $v=(i,o)$ of
-$\Vin\otimes\Vperp$, we have $\run{\M}(i)=o$ if and only if $\Fpar_\M(i,o)=(i,o)$.
+In terms of the input-output channel $\distRun{\M}$: for a setting $v=(i,o)$ of
+$\Vin\otimes\Vperp$, we have $\distRun{\M}(i)=o$ if and only if $\Fpar_\M(i,o)=(i,o)$.
 \leansd{Causal.OpenModel.run\_eq\_self\_iff,Causal.OpenModel.ioChannel\_eq\_iff}
 \end{lemma}
 
@@ -319,8 +319,8 @@ This is a redundancy in the paper's definition and not an error (finding~5).
   \node (b) at (5,2) {$\Vals(\Vperp)$};
   \node (c) at (0,0) {$\Vals(W^{\mathrm{in}})$};
   \node (d) at (5,0) {$\Vals((W^{\mathrm{in}})^{\perp})$};
-  \draw[->,thick] (a) -- node[above,lab] {$\run{\M}$} (b);
-  \draw[->,thick] (c) -- node[below,lab] {$\run{\rho(\M)}$} (d);
+  \draw[->,thick] (a) -- node[above,lab] {$\distRun{\M}$} (b);
+  \draw[->,thick] (c) -- node[below,lab] {$\distRun{\rho(\M)}$} (d);
   \draw[->,thick] (a) -- node[left,lab] {$\rho_{\mathrm{in}}$} (c);
   \draw[->,thick] (b) -- node[right,lab] {$\rho_{\mathrm{in}^\perp}$} (d);
 \end{tikzpicture}
@@ -329,7 +329,7 @@ This is a redundancy in the paper's definition and not an error (finding~5).
 
 \begin{proposition}[Prop.~43 of Lorenz and Tull]\label{lt:distributed:prop:43}
 If $\rho$ splits along the inputs and respects $\M$, then
-$\rho_{\mathrm{in}^\perp}\circ\run{\M}=\run{\rho(\M)}\circ\rho_{\mathrm{in}}$.
+$\rho_{\mathrm{in}^\perp}\circ\distRun{\M}=\distRun{\rho(\M)}\circ\rho_{\mathrm{in}}$.
 More generally, let $(\M_\sigma)_{\sigma\in I}$ be a family of intervened models that $\rho$
 respects.
 Then $(\rho_{\mathrm{in}},\rho_{\mathrm{in}^\perp})$, with $\omega$ the identity on indices, is an
@@ -477,13 +477,13 @@ Appendix~B asks whether abstractions respect this composition.
 It first records composition as extra structure on a query signature.
 
 \begin{definition}[Monoid structure; Def.~68]
-A query signature $\Sig$ has \textbf{monoid structure} when each query $X\to Y$ is a pair of a
-query $X\to Y$ of a simpler signature $T$ with the same types, and an element of a monoid $M_\Sig$.
+A query signature $\caSig$ has \textbf{monoid structure} when each query $X\to Y$ is a pair of a
+query $X\to Y$ of a simpler signature $T$ with the same types, and an element of a monoid $M_\caSig$.
 The signature \textbf{forms a monoid} when $T$ has two types $\mathrm{in}$ and $\mathrm{out}$ and
 one query $\mathrm{in}\to\mathrm{out}$.
-Then the queries are the elements of $M_\Sig$.
+Then the queries are the elements of $M_\caSig$.
 A map of signatures is a \textbf{homomorphism} when it acts on the two parts separately, and
-by a monoid homomorphism on $M_\Sig$.
+by a monoid homomorphism on $M_\caSig$.
 \leansd{QueryMonoidStructure,QueryMonoidStructure.FormsMonoid,QueryMonoidStructure.IsHom}
 \end{definition}
 
@@ -545,12 +545,12 @@ intervened model has one solution, and Prop.~70 (b) applies.
 \leanfile{CompositionalAbstraction/Semantics/CompactClosed.lean}
 
 Distributed abstraction states its consistency conditions with $\Fpar_\M$.
-Appendix D shows how $\Fpar_\M$ determines the input-output channel $\run{\M}$.
+Appendix D shows how $\Fpar_\M$ determines the input-output channel $\distRun{\M}$.
 Feed a guess for the non-input variables into the mechanisms.
 They return a new value.
 Copy it: one copy is the answer, and the other is compared with the guess.
 Only guesses that the mechanisms reproduce survive.
-That value is $\run{\M}$ applied to the inputs.
+That value is $\distRun{\M}$ applied to the inputs.
 In matrices this is a partial trace.
 
 \subsection{Self-dual compact closed cd-categories}

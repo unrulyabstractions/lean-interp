@@ -9,7 +9,7 @@
 \providecommand{\Zpart}{Z}                         % partition function
 \providecommand{\rank}{\operatorname{rank}}
 \providecommand{\MC}{\mathit{MC}}                  % magnitude chains
-\providecommand{\Hom}{\mathit{H}}                  % magnitude homology
+\providecommand{\tmHom}{\mathit{H}}                  % magnitude homology
 \providecommand{\TextCat}{\mathsf{L}}              % the category of texts
 \providecommand{\TextMet}{\mathsf{M}}              % its metric space
 
@@ -404,7 +404,7 @@ For $\ell\in[0,\infty)$ and $k\ge0$ let $G_{k,\ell}$ be the set of tuples $(y_0,
 The group of \textbf{magnitude chains} is the free abelian group $\MC_{k,\ell}=\mathbb{Z}[G_{k,\ell}]$.
 The \textbf{differential} is $\partial=\sum_{0<i<k}(-1)^i\partial^i$, where $\partial^i$ deletes $y_i$ if $\dd(y_{i-1},y_i)+\dd(y_i,y_{i+1})=\dd(y_{i-1},y_{i+1})$ and is zero otherwise.
 Then $\partial\circ\partial=0$.
-The homology of $(\MC_{\bullet,\ell},\partial)$ is the \textbf{magnitude homology} $\Hom_{k,\ell}(\TextMet)$.
+The homology of $(\MC_{\bullet,\ell},\partial)$ is the \textbf{magnitude homology} $\tmHom_{k,\ell}(\TextMet)$.
 \lean{LanguageModel.Homology}
 \end{definition}
 
@@ -416,7 +416,7 @@ A free abelian group is never empty, so we read the condition as $G_{k,\ell}\neq
 \begin{proposition}[Proposition 3.14]
 For $t>0$ and $q=e^{-t}$,
 \[
-  \Mag(t\TextMet)=\sum_{\ell}q^{\ell}\sum_{k\ge0}(-1)^k\rank\Hom_{k,\ell}(\TextMet),
+  \Mag(t\TextMet)=\sum_{\ell}q^{\ell}\sum_{k\ge0}(-1)^k\rank\tmHom_{k,\ell}(\TextMet),
 \]
 where $\ell$ runs over the finitely many lengths that occur.
 \lean{LanguageModel.magnitudeFunction_eq_sum_euler}
@@ -428,8 +428,8 @@ It then groups the terms by $\ell$, and uses that Euler characteristics of bound
 Two results of Leinster and Shulman transfer directly (Remark 3.15).
 
 \begin{proposition}[Low degrees]
-$\Hom_{0,0}(\TextMet)$ is the free abelian group on $\ob(\TextMet)$, and $\Hom_{0,\ell}(\TextMet)=0$ for $\ell>0$.
-The group $\Hom_{1,\ell}(\TextMet)$ is free on the ordered pairs $(x,y)$ with $x\ne y$, $\dd(x,y)=\ell$, and no text strictly between $x$ and $y$.
+$\tmHom_{0,0}(\TextMet)$ is the free abelian group on $\ob(\TextMet)$, and $\tmHom_{0,\ell}(\TextMet)=0$ for $\ell>0$.
+The group $\tmHom_{1,\ell}(\TextMet)$ is free on the ordered pairs $(x,y)$ with $x\ne y$, $\dd(x,y)=\ell$, and no text strictly between $x$ and $y$.
 \lean{LanguageModel.homologyOneEquiv}
 \end{proposition}
 
@@ -437,13 +437,13 @@ The degree-zero statement is \leanname{LanguageModel.homologyZeroZeroEquiv} toge
 The pairs in degree one are the covers $x\lessdot y$ (\leanname{LanguageModel.covBy_and_dist_eq_iff}).
 These facts rewrite Proposition 3.14 as
 \[
-  \Mag(t\TextMet)=\rank\Hom_{0,0}-\sum_\ell q^\ell\rank\Hom_{1,\ell}\qquad(\text{Equation 14}),
+  \Mag(t\TextMet)=\rank\tmHom_{0,0}-\sum_\ell q^\ell\rank\tmHom_{1,\ell}\qquad(\text{Equation 14}),
 \]
 once higher homology vanishes.
 \lean{LanguageModel.magnitudeFunction_eq_finrank_sub}
 
 \begin{theorem}[The conjecture of Section 3.15]
-For $k\ge2$ and every $\ell$, $\Hom_{k,\ell}(\TextMet)=0$.
+For $k\ge2$ and every $\ell$, $\tmHom_{k,\ell}(\TextMet)=0$.
 \lean{LanguageModel.subsingleton_homology_of_two_le}
 \end{theorem}
 
@@ -561,7 +561,7 @@ This holds for every alphabet and every cutoff $N\ge1$, so it is not an edge cas
 The value agrees with the poset picture: as $t\to0$ the matrix $\zeta_t$ tends to the zeta matrix of $\TextCat$, whose magnitude is $1$ by Example 3.4.
 The limit itself is \leanname{LanguageModel.tendsto_magnitudeFunction_uniform_zero}.
 
-The third result is the vanishing of $\Hom_{k,\ell}$ for $k\ge2$, which the paper conjectured (\cref{sec:tm-homology}).
+The third result is the vanishing of $\tmHom_{k,\ell}$ for $k\ge2$, which the paper conjectured (\cref{sec:tm-homology}).
 
 \subsection{Hypotheses we added}
 

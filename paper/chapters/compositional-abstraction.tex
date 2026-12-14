@@ -27,9 +27,9 @@ Every definition and result of the folder's status file is stated, with the Lean
 
 \section{Overview}\label{sec:lt:overview}
 
-We write $\C$ for a semantics category, and $\sem{X}$ for the meaning of a type $X$.
+We write $\semC$ for a semantics category, and $\sem{X}$ for the meaning of a type $X$.
 A \textbf{query signature} lists types and the queries between them.
-A \textbf{model} sends each type to an object of $\C$ and each query to a morphism.
+A \textbf{model} sends each type to an object of $\semC$ and each query to a morphism.
 For a causal model the queries are interventions, such as $\Do(S)$, which set the variables in $S$ and read some outputs.
 \Cref{fig:lt:overview} shows the two basic kinds of abstraction.
 
@@ -38,8 +38,8 @@ For a causal model the queries are interventions, such as $\Do(S)$, which set th
 \begin{tikzpicture}[node distance=2.2cm]
   \node (HQ) {$\Qs_{\High}$};
   \node[right=3.2cm of HQ] (LQ) {$\Qs_{\Low}$};
-  \node[below=2.2cm of HQ] (HC) {$\C$};
-  \node[below=2.2cm of LQ] (LC) {$\C$};
+  \node[below=2.2cm of HQ] (HC) {$\semC$};
+  \node[below=2.2cm of LQ] (LC) {$\semC$};
   \draw[->] (HQ) -- node[above,lab]{$\pi$ (down)} (LQ);
   \draw[->] (HQ) -- node[left,lab]{$\sem{-}_{\High}$} (HC);
   \draw[->] (LQ) -- node[right,lab]{$\sem{-}_{\Low}$} (LC);

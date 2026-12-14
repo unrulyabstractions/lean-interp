@@ -1,7 +1,6 @@
 % Part of the chapter on Lorenz and Tull: Section 7 and the quantum examples.
-\providecommand{\Hom}{\operatorname{Hom}}
-\providecommand{\tr}{\operatorname{Tr}}
-\providecommand{\Lin}{\mathcal{L}}                 % operators on a Hilbert space
+\providecommand{\qTr}{\operatorname{Tr}}
+\providecommand{\qLin}{\mathcal{L}}                 % operators on a Hilbert space
 \providecommand{\tensor}{\otimes}
 \providecommand{\dagg}{^{\dagger}}
 \providecommand{\Kraus}{\mathrm{Kraus}}
@@ -25,8 +24,8 @@ We then study abstraction from quantum models to classical ones.
 
 \subsection{Superoperators}
 
-A quantum system with basis $n$ has operators $\Lin(n)=\mathbb{C}^{n\times n}$.
-A \textbf{superoperator} $S\colon \Lin(n)\to\Lin(m)$ is a linear map between operator spaces.
+A quantum system with basis $n$ has operators $\qLin(n)=\mathbb{C}^{n\times n}$.
+A \textbf{superoperator} $S\colon \qLin(n)\to\qLin(m)$ is a linear map between operator spaces.
 It is stored as a matrix with one entry for each pair of an output entry $(k,l)$ and an input entry $(i,j)$.
 Composition of superoperators is then the matrix product, and running two side by side is the entrywise product of entries, $(S\tensor T)_{(k,k'),(l,l')}^{(i,i'),(j,j')}=S^{ij}_{kl}\,T^{i'j'}_{k'l'}$.
 
@@ -54,7 +53,7 @@ It has Kraus form exactly when its Choi matrix is positive semidefinite.
 
 The proof applies $f\tensor\id$ to the unnormalised maximally entangled operator, which is positive, and factors the positive result as $B\dagg B$.
 The second equivalence is \leanname{Quantum.Superop.isKraus_iff_choi_posSemidef}.
-A superoperator is \textbf{trace preserving} if $\tr(f(a))=\tr(a)$ for all $a$.
+A superoperator is \textbf{trace preserving} if $\qTr(f(a))=\qTr(a)$ for all $a$.
 \lean{Quantum.Superop.IsTracePreserving}
 
 \subsection{The category}
@@ -62,9 +61,9 @@ A superoperator is \textbf{trace preserving} if $\tr(f(a))=\tr(a)$ for all $a$.
 \begin{definition}[Objects and morphisms of $\QC$, Example 57]\label{lt:quantum:def:qc}
 An object of $\QC$ is a pair $(n,X)$ of a finite quantum basis $n$ and a finite set $X$ of classical values.
 We draw $n$ as a thick wire and $X$ as a thin wire.
-A morphism $(n,X)\to(m,Y)$ is a \textbf{controlled quantum instrument}: a family of completely positive maps $f(y\given x)\colon \Lin(n)\to\Lin(m)$, one for each $x\in X$ and $y\in Y$, such that
+A morphism $(n,X)\to(m,Y)$ is a \textbf{controlled quantum instrument}: a family of completely positive maps $f(y\given x)\colon \qLin(n)\to\qLin(m)$, one for each $x\in X$ and $y\in Y$, such that
 \[
-  \sum_{y\in Y}\tr\bigl(f(y\given x)(a)\bigr)=\tr(a)\qquad\text{for all }x\in X,\ a\in\Lin(n).
+  \sum_{y\in Y}\qTr\bigl(f(y\given x)(a)\bigr)=\qTr(a)\qquad\text{for all }x\in X,\ a\in\qLin(n).
 \]
 Composition sums over the middle classical value, $(g\comp f)(z\given x)=\sum_y g(z\given y)\comp f(y\given x)$.
 The identity has $\id(y\given x)=\id$ when $x=y$ and $0$ otherwise.
@@ -126,7 +125,7 @@ Each process of Figure 2 of the paper is a morphism of $\QC$.
 \item A \textbf{controlled unitary} applies $U_x$ to the quantum system when the classical control has value $x$.\lean{Quantum.QC.controlledUnitary}
 \item A \textbf{quantum channel} is a CPTP map.\lean{Quantum.QC.channel}
 \item A \textbf{state} is a density matrix $\rho\colon I\to H$, and a \textbf{basis state} is $|i\rangle\langle i|$.\lean{Quantum.QC.state}
-\item A \textbf{measurement} is given by a POVM $(M_x)_{x\in X}$ of positive semidefinite matrices with $\sum_x M_x=\id$. Outcome $x$ has probability $\tr(M_x\rho)$.\lean{Quantum.QC.measure}
+\item A \textbf{measurement} is given by a POVM $(M_x)_{x\in X}$ of positive semidefinite matrices with $\sum_x M_x=\id$. Outcome $x$ has probability $\qTr(M_x\rho)$.\lean{Quantum.QC.measure}
 \item A \textbf{measurement in a basis} has effects $|x\rangle\langle x|$.\lean{Quantum.QC.measureBasis}
 \item An \textbf{encoder} prepares a state $\rho_x$ from a classical value $x$.\lean{Quantum.QC.prepare}
 \item A \textbf{classical channel} is a stochastic matrix, and a \textbf{distribution} is a state of a classical system.\lean{Quantum.QC.stochastic}

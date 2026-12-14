@@ -58,7 +58,7 @@ theorem tendsto_gibbsPolicy_atTop {ref : Y → ℝ} (href : IsProbabilityVector 
   rw [div_one] at h
   exact h.congr fun β => rfl
 
-/-! ### Behavior axes -/
+/-! ### Support and covariance rank -/
 
 /-- A tilt vanishes exactly where the base does. -/
 theorem tilt_eq_zero_iff {P : Y → ℝ} (hP : IsProbabilityVector P) (r : Y → ℝ) (t : ℝ) (y : Y) :

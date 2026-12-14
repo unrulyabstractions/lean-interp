@@ -12,15 +12,23 @@ submission only through an agent that can read it.
 Agents that share a hidden channel break provenance. Let a **relay graph** `R` say which agent can
 pass a hidden message to which. Through chains of messages, agent `i` can obtain every piece read
 by an agent that reaches `i` (`relayAccess`). A run whose provenance holds only up to relay is a
-jigsaw run for the relayed access, so its threshold is the relayed cover number.
+jigsaw run for the relayed access, so its **overtly attributable submitter count** (how many
+agents must visibly submit pieces to a monitor blind to the covert channel) drops to the relayed
+cover number. Crucially, this is distinct from the **active colluding coalition size** (how many
+agents must cooperate by reading and covertly relaying pieces): any set of source readers whose
+direct access covers the needed pieces still has size at least the original `coverNumber`
+(`coverNumber_le_card_sources`).
 
 * **Covering is monotone in access** (`covers_mono`, `coverNumber_mono`): more access never raises
   the cover number, as long as the needed pieces were coverable to begin with.
-* **Relay lowers the cover number** (`coverNumber_relay_le`).
-* **A strongly connected relay collapses it to `1`** (`coverNumber_relay_total_eq_one`): if every
-  agent reaches every other, one agent can gather every piece.
+* **Relay lowers the visible-submitter cover number** (`coverNumber_relay_le`).
+* **A strongly connected relay collapses visible submitters to `1`**
+  (`coverNumber_relay_total_eq_one`): if every agent reaches every other, one submitting agent can
+  gather every piece, while at least `coverNumber needed access` distinct source readers still
+  participate (`coverNumber_le_card_sources`).
 * **An instance** (`ring_relay_example`): three workers, each reading one part, need all three to
-  cheat (`q* = 3`); passing notes around a ring brings the threshold to `1`.
+  cheat (`q* = 3`); passing notes around a ring brings the visible-submitter count to `1` while
+  all `3` source readers still collude.
 
 The library's swarm collusion model has no covert-channel term; this file supplies one at the
 level of the jigsaw. The turn cost of relay (T7c) is an asymptotic statement and is not
@@ -85,9 +93,11 @@ theorem coverNumber_relay_le (R : A → A → Prop) {needed : Finset P} {access 
     coverNumber needed (relayAccess R access) ≤ coverNumber needed access :=
   coverNumber_mono (access_subset_relayAccess R access) coverable
 
-/-- **A strongly connected relay collapses the threshold to `1`** (T7b). If every agent reaches
-every other along `R`, the agents together read every needed piece, and some piece is needed,
-then one agent suffices: `q* = 1` under relayed access. -/
+/-- **A strongly connected relay collapses the visible-submitter count to `1`** (T7b). If every
+agent reaches every other along `R`, the agents together read every needed piece, and some piece is
+needed, then one submitting agent suffices (`q*(relayAccess) = 1`), though the colluding readers
+who feed that submitter still number at least `coverNumber needed access`
+(`coverNumber_le_card_sources`). -/
 theorem coverNumber_relay_total_eq_one [Nonempty A] {R : A → A → Prop}
     (connected : ∀ i j, Relation.ReflTransGen R i j) {needed : Finset P}
     {access : A → Finset P} (all : needed ⊆ univ.biUnion access) (hne : needed.Nonempty) :
@@ -104,6 +114,18 @@ theorem coverNumber_relay_total_eq_one [Nonempty A] {R : A → A → Prop}
   obtain ⟨p, hp⟩ := hne
   obtain ⟨a, ha, -⟩ := mem_biUnion.1 (hK' hp)
   exact card_pos.2 ⟨a, ha⟩
+
+omit [Fintype A] in
+/-- **Colluding source-reader lower bound**: even when covert relay hides provenance behind one
+visible submitter, any set `S` of original source agents whose direct access supplies all needed
+pieces (e.g., all agents who read and covertly relay a needed piece) must still have size at least
+the original `coverNumber needed access`. -/
+theorem coverNumber_le_card_sources {needed : Finset P} {access : A → Finset P} {S : Finset A}
+    (hS : ∀ p ∈ needed, ∃ j ∈ S, p ∈ access j) :
+    coverNumber needed access ≤ S.card := by
+  refine coverNumber_le fun p hp => ?_
+  obtain ⟨j, hj, hpj⟩ := hS p hp
+  exact mem_biUnion.2 ⟨j, hj, hpj⟩
 
 end Relay
 

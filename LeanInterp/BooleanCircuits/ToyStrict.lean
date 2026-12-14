@@ -103,6 +103,47 @@ theorem xorReluNet_strictPerfect :
   norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact, xorReluNet, diagNet,
     relu, xorGate, Fin.sum_univ_two]
 
+/-- The width-three and width-four one-layer witnesses `dupNet`, `signNet`, `stepNet`,
+`cancelNet`, `cohDupStrictNet`, and `disjointDualXorNet` are all strictly perfect with positive
+margins, whereas `cohDupNet` sits on the zero-logit boundary. -/
+theorem oneLayer_witnesses_strictPerfect :
+    dupNet.StrictPerfect relu (1 / 2) Finset.univ xorGate ∧
+      signNet.StrictPerfect relu (1 / 2) Finset.univ xorGate ∧
+      stepNet.StrictPerfect heaviside (1 / 10) Finset.univ xorGate ∧
+      cancelNet.StrictPerfect relu (1 / 2) Finset.univ xorGate ∧
+      cohDupStrictNet.StrictPerfect relu (1 / 2) Finset.univ xorGate ∧
+      cohDupStrictNet.StrictPerfect relu (1 / 2) (Finset.univ.erase 2) xorGate ∧
+      disjointDualXorNet.StrictPerfect relu (1 / 2) Finset.univ xorGate ∧
+      ¬ ∃ δ, cohDupNet.StrictPerfect relu δ Finset.univ xorGate := by
+  refine ⟨⟨by norm_num, ?_⟩, ⟨by norm_num, ?_⟩, ⟨by norm_num, ?_⟩, ⟨by norm_num, ?_⟩,
+    ⟨by norm_num, ?_⟩, ⟨by norm_num, ?_⟩, ⟨by norm_num, ?_⟩, ?_⟩
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_three, dupNet, xorGate, relu]
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_three, signNet, xorGate, relu]
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_three, stepNet, xorGate, heaviside]
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_four, cancelNet, xorGate, relu]
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_three, cohDupStrictNet, xorGate, relu]
+  · rw [show (Finset.univ.erase 2 : Finset (Fin 3)) = {0, 1} by decide, Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      cohDupStrictNet, xorGate, relu]
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_four, disjointDualXorNet, xorGate, relu]
+  · rintro ⟨δ, hδ, hx⟩
+    have h00 := (hx ![false, false]).2 (by simp [xorGate])
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_three, cohDupNet, relu] at h00
+    linarith
+
 namespace TwoLayerNet
 
 variable {h₁ h₂ : ℕ} (σ : ℝ → ℝ) (N : TwoLayerNet h₁ h₂)

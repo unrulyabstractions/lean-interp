@@ -4,8 +4,6 @@
 % Shared macros of the foundations chapter. They belong in notation.tex; they are declared here
 % with \providecommand so that this chapter builds on its own and later chapters can use them.
 \providecommand{\tp}{^{\top}}                                   % transpose: V\tp
-\providecommand{\inner}[2]{\langle #1,\,#2\rangle}              % inner product
-\providecommand{\tr}{\operatorname{tr}}                         % trace
 \providecommand{\Lap}{L}                                        % combinatorial or sheaf Laplacian
 \providecommand{\NLap}{\mathcal{L}}                             % normalized Laplacian
 \providecommand{\Stiefel}[2]{\mathrm{St}(#1,#2)}                % matrices V in R^{l x h} with V^T V = I
@@ -14,12 +12,11 @@
 \providecommand{\softmax}{\operatorname{softmax}}               % scores to a probability vector
 \providecommand{\Stream}{\mathcal{R}}                           % residual-stream vectors of a transformer
 \providecommand{\Disc}{\gamma}                                  % MDP discount factor
-\providecommand{\leans}[1]{\par\nopagebreak{\raggedleft\footnotesize\color{teal!60!black}\ttfamily\detokenize{#1}\par}}
 
 \providecommand{\fine}{\mathrm{fine}}      % the finer end of an edge
 \providecommand{\coarse}{\mathrm{coarse}}  % the coarser end of an edge
 \providecommand{\Gauss}{\mathcal{N}}       % a Gaussian law
-\providecommand{\Cov}{\Sigma}              % a covariance matrix
+\providecommand{\anCov}{\Sigma}              % a covariance matrix
 \providecommand{\CK}{\chi}                 % causal knowledge of an agent (a measure)
 
 D'Acunto, Di Lorenzo and Barbarossa study a network of agents. Each agent holds a causal model of
@@ -62,11 +59,11 @@ measures.
 \begin{definition}[Gaussian mixture, Equations 3 to 5]
 A \textbf{Gaussian mixture} in $\R^d$ with $S$ components consists of weights $w\in\Delta^S$ in the
 probability simplex, component means $\mu_s\in\R^d$ and positive semidefinite covariances
-$\Cov_s\in\R^{d\times d}$. A sample draws a component $s$ with probability $w_s$ and then a sample
-from $\Gauss(\mu_s,\Cov_s)$. The \textbf{mixture mean} and \textbf{mixture covariance} are
+$\anCov_s\in\R^{d\times d}$. A sample draws a component $s$ with probability $w_s$ and then a sample
+from $\Gauss(\mu_s,\anCov_s)$. The \textbf{mixture mean} and \textbf{mixture covariance} are
 \[
   \mu=\sum_sw_s\mu_s,\qquad
-  \Cov=\sum_sw_s\bigl(\Cov_s+(\mu_s-\mu)(\mu_s-\mu)\tp\bigr).
+  \anCov=\sum_sw_s\bigl(\anCov_s+(\mu_s-\mu)(\mu_s-\mu)\tp\bigr).
 \]
 \leans{AbstractionNetworks.GaussianMixture, AbstractionNetworks.GaussianMixture.mean, AbstractionNetworks.GaussianMixture.covariance}
 \end{definition}
@@ -77,10 +74,10 @@ The mixture covariance is positive semidefinite.
 \end{proposition}
 
 A linear map $V\colon\R^d\to\R^h$ pushes a mixture forward component by component. The weights stay,
-the means become $V\mu_s$ and the covariances $V\Cov_sV\tp$ (Section 6.1, after Equation 11).
+the means become $V\mu_s$ and the covariances $V\anCov_sV\tp$ (Section 6.1, after Equation 11).
 
 \begin{proposition}[Equation 78]\label{prop:an-eq78}
-The mean and covariance of the pushforward are $V\mu$ and $V\Cov V\tp$. Pushing forward along $A$ and
+The mean and covariance of the pushforward are $V\mu$ and $V\anCov V\tp$. Pushing forward along $A$ and
 then $B$ is pushing forward along $BA$, and the identity does nothing.
 \leans{AbstractionNetworks.GaussianMixture.covariance_map, AbstractionNetworks.GaussianMixture.map, AbstractionNetworks.GaussianMixture.mean_map, AbstractionNetworks.GaussianMixture.map_map, AbstractionNetworks.GaussianMixture.map_one}
 \end{proposition}
@@ -186,15 +183,15 @@ $\CK_h$ is the image of the matching component of $\CK_\ell$ under $V\tp$ (Equat
 \leans{AbstractionNetworks.CLCA.AbstractsMixture}
 
 \begin{proposition}\label{prop:an-abstracts}
-If a CLCA abstracts $\CK_\ell$ to $\CK_h$, then $\Cov_h=V\tp\Cov_\ell V$ (Equation 78). Abstractions of
+If a CLCA abstracts $\CK_\ell$ to $\CK_h$, then $\anCov_h=V\tp\anCov_\ell V$ (Equation 78). Abstractions of
 mixtures compose along composite CLCAs, which is Lemma 6 on causal knowledge.
 \leans{AbstractionNetworks.CLCA.AbstractsMixture.covariance_eq, AbstractionNetworks.CLCA.AbstractsMixture.comp}
 \end{proposition}
 
 \begin{lemma}[Lemma 22]\label{lem:an-22}
-If $\Cov_i=V\Cov_jV\tp$ with $V\in\Stiefel{d_i}{d_j}$, then $\Cov_i$ and $\Cov_j$ have the same nonzero
+If $\anCov_i=V\anCov_jV\tp$ with $V\in\Stiefel{d_i}{d_j}$, then $\anCov_i$ and $\anCov_j$ have the same nonzero
 eigenvalues with multiplicity. We state it as the identity of characteristic polynomials
-$X^{d_j}\chi_{\Cov_i}=X^{d_i}\chi_{\Cov_j}$.
+$X^{d_j}\chi_{\anCov_i}=X^{d_i}\chi_{\anCov_j}$.
 \leans{AbstractionNetworks.charpoly_conj_stiefel}
 \end{lemma}
 
@@ -651,10 +648,10 @@ The paper also claims that the limit covariances come from a basis $u_1,\dots,u_
 $\ker\tilde\Lap$: every limit covariance is one of the matrices
 $\tfrac12(u_{in}u_{jn}\tp+u_{jn}u_{in}\tp)$ with $i\le j$ (Equation 38). It uses the covariance recursion
 \[
-  \Cov_i(t+1)=a_i\Cov_i(t)+\sum_{\fine(e)=i}b_eV_e\Cov_{\coarse(e)}(t)V_e\tp+\sum_{\coarse(e)=i}c_eV_e\tp\Cov_{\fine(e)}(t)V_e
+  \anCov_i(t+1)=a_i\anCov_i(t)+\sum_{\fine(e)=i}b_eV_e\anCov_{\coarse(e)}(t)V_e\tp+\sum_{\coarse(e)=i}c_eV_e\tp\anCov_{\fine(e)}(t)V_e
 \]
 (Equation 92). We take the recursion as printed and do not derive it from the measure-level update.
-A \textbf{covariance section} is a family with $\Cov_i=V_e\Cov_jV_e\tp$ on every edge.
+A \textbf{covariance section} is a family with $\anCov_i=V_e\anCov_jV_e\tp$ on every edge.
 \leans{AbstractionNetworks.CausalAbstractionNetwork.covStep, AbstractionNetworks.CausalAbstractionNetwork.IsCovSection}
 
 \begin{proposition}\label{prop:an-cov-fixed}
@@ -665,9 +662,9 @@ form a covariance section.
 \end{proposition}
 
 \begin{counterexample}[Equation 38]\label{ex:an-38}
-On the chain, take the global section $v$ with $v_c=1$ and the covariances $\Cov_n=s^2v_nv_n\tp$, the
+On the chain, take the global section $v$ with $v_c=1$ and the covariances $\anCov_n=s^2v_nv_n\tp$, the
 covariances of the pushforwards of $\Gauss(0,s^2)$ at $c$. Here $k=1$, and for $s\ne0$ no vector $u$ in
-$\ker\tilde\Lap$ gives $\Cov_n=u_nu_n\tp$ at every node. The rescaling by $\sqrt2$ at the middle agent
+$\ker\tilde\Lap$ gives $\anCov_n=u_nu_n\tp$ at every node. The rescaling by $\sqrt2$ at the middle agent
 breaks it. So the limit covariance of Theorem 25 is not of the form of Equation 38.
 \leans{AbstractionNetworks.Chain.not_eq38, AbstractionNetworks.CausalAbstractionNetwork.Eq38Holds, AbstractionNetworks.Chain.theorem25_covariance_sanity}
 \end{counterexample}

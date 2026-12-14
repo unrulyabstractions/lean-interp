@@ -13,7 +13,8 @@ quantity is the average divergence
 `D(f) = ∑_x π(x) · KL( law of f X' given X = x ‖ law of f X' given f X = f x )`.
 
 We take this formula as the definition. The library has no conditional mutual information, so
-the identification with `I(f X' ; X | f X)` is the textbook identity, not a Lean theorem.
+the identification with `I(f X' ; X | f X)` is the textbook identity (assuming `π` is normalized,
+`∑ x, π x = 1`; the formula itself is positively `1`-homogeneous in `π`), not a Lean theorem.
 
 The quantity is known: it is the informational-closure measure of Bertschinger, Olbrich, Ay and
 Jost (2006) and Pfante et al. (2014). Its zero set is strong lumpability (Kemeny and Snell). We

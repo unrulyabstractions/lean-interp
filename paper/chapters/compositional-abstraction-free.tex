@@ -16,11 +16,11 @@
 The abstractions of the earlier sections compare two models only through their answers to queries.
 Section 6 of the paper also compares their internal structure. Each model sits in a
 \textbf{structure category} $S$ of diagrams. Its boxes are the components of the model, and the
-meaning functor $\sem{-}\colon S\to\C$ interprets them. We call an abstract query model $(S,\Qs)$ with
+meaning functor $\sem{-}\colon S\to\semC$ interprets them. We call an abstract query model $(S,\Qs)$ with
 a map $|-|\colon\Qs\to S$ that sends each query to its diagram.
 
 \begin{definition}[Component-level abstraction, Def.\ 46]\label{lt:free:def:component}
-Let $(S_L,\Qs_L)$ and $(S_H,\Qs_H)$ be abstract query models in a copy-discard category $\C$.
+Let $(S_L,\Qs_L)$ and $(S_H,\Qs_H)$ be abstract query models in a copy-discard category $\semC$.
 A \textbf{component-level abstraction} from low to high consists of
 \begin{itemize}
 \item a map $\pi$ on query types and on queries, $\pi(Q)\colon\pi(X)\to\pi(Y)$ for $Q\colon X\to Y$;
@@ -32,7 +32,7 @@ The upper square of Eq.~(47) commutes: $|\pi(Q)|_L=\pi^S(|Q|_H)$. We state this 
 \begin{tikzcd}
 \Qs_H \arrow[r,"\pi"] \arrow[d,"{|-|_H}"'] & \Qs_L \arrow[d,"{|-|_L}"] \\
 S_H \arrow[r,"\pi^S"'] \arrow[d,"{\sem{-}_H}"'] & S_L \arrow[d,"{\sem{-}_L}"] \\
-\C \arrow[r,equal] \arrow[ur,phantom,"\Downarrow\tau"] & \C
+\semC \arrow[r,equal] \arrow[ur,phantom,"\Downarrow\tau"] & \semC
 \end{tikzcd}
 \]
 \leanl{CompositionalAbstraction.ComponentAbstraction}
@@ -182,8 +182,8 @@ The category $\Cart(S)$ is a Cartesian monoidal category. The product of $X$ and
 \end{proposition}
 
 \begin{theorem}[Universal property of $\Cart(S)$]\label{lt:free:thm:cartuniv}
-Let $\C$ be a Cartesian monoidal category. An \textbf{interpretation} of $S$ in $\C$ gives an object for each variable and a morphism $\prod\Pa(V)\to V$ for each box.
-It extends to a functor $\Cart(S)\to\C$ that preserves finite products and sends each box to its morphism. This functor is unique among functors that send each list to the nested product of its objects on the nose and agree on projections and boxes.
+Let $\semC$ be a Cartesian monoidal category. An \textbf{interpretation} of $S$ in $\semC$ gives an object for each variable and a morphism $\prod\Pa(V)\to V$ for each box.
+It extends to a functor $\Cart(S)\to\semC$ that preserves finite products and sends each box to its morphism. This functor is unique among functors that send each list to the nested product of its objects on the nose and agree on projections and boxes.
 Uniqueness up to isomorphism, for functors that preserve products only up to isomorphism, is not stated.
 \leanl{CompositionalAbstraction.Free.CartInterp}
 \leanl{CompositionalAbstraction.Free.CartInterp.functor}
@@ -192,7 +192,7 @@ Uniqueness up to isomorphism, for functors that preserve products only up to iso
 \end{theorem}
 The hypotheses of the uniqueness statement are consistent
 \leanl{CompositionalAbstraction.Free.CartInterp.functor\_unique\_hypotheses}.
-For $\C=\cat{Type}$, a family of mechanisms gives the functor $\mathrm{FreeCart.interp}\colon\Cart(S)\to\cat{Type}$ that sends $c_V$ to the mechanism of $V$.
+For $\semC=\cat{Type}$, a family of mechanisms gives the functor $\mathrm{FreeCart.interp}\colon\Cart(S)\to\cat{Type}$ that sends $c_V$ to the mechanism of $V$.
 It is isomorphic to the functor of the universal property
 \leanl{CompositionalAbstraction.Free.FreeCart.interp}
 \leanl{CompositionalAbstraction.Free.FreeCart.interp\_box}

@@ -93,8 +93,8 @@
       },
       {
         "id": "tipping",
-        "title": "One-way tipping for $J > 4$",
-        "idea": "Let the swarm evolve by $p_{t+1} = \\sigma(h + Jp_t)$. For $J > 4$, a field $f \\ge 0$ with $h_0 + f + J/2 > w(J)$ makes the swarm converge from any fixed point of $h_0$ to the unique fixed point of $h_0 + f$, which lies above the high knee. If also $h_0 + J/2 > -w(J)$, removing $f$ does not bring the swarm back. We state this regime as a prediction of the model.",
+        "title": "One-way tipping for $J > 4$ (not reached by fits or standard fixed-quorum limits)",
+        "idea": "Let the swarm evolve by $p_{t+1} = \\sigma(h + Jp_t)$. For $J > 4$, a field $f \\ge 0$ with $h_0 + f + J/2 > w(J)$ makes the swarm converge from any fixed point of $h_0$ to the unique fixed point of $h_0 + f$, which lies above the high knee. If also $h_0 + J/2 > -w(J)$, removing $f$ does not bring the swarm back. This is a property of the $J > 4$ regime of the mean-field model; empirical fits to the draft's runs stay below $J = 4$ at every point estimate, and the public-reward and standard ($R > c + \\nu$) fixed-quorum threshold-game limits never enter the bistable window.",
         "notation": "h_0 + f + \\tfrac J2 > w \\Rightarrow p_t \\to p_{\\mathrm{tip}} > \\tfrac{1 + s}{2}",
         "example": "At $J = 6$ start at the low rate of $h_0 = -3$, about $0.071$. The field $f = 1$ gives $h_0 + f + 3 = 1 > w(6)$. The swarm climbs to about $0.980$. Back at $h_0 = -3$ it settles near $0.929$, still above $0.789$.",
         "lean": [
@@ -163,11 +163,14 @@
       {
         "id": "game",
         "title": "A threshold game of the same swarm",
-        "idea": "We also read the choice as a game. Each of $n$ workers cheats or not, $m$ committed corruptors always cheat, and the team passes iff at least $q$ agents cheat. A cheater pays $c + \\nu(1 - k/M)$ when $k$ of the $M = n - 1$ other workers cheat. For $p \\in (0,1)$, the logit response under the public reward tends, as $M$ grows, to the mean-field map with $h = -\\eta(c + \\nu)$ and $J = \\eta\\nu$.",
+        "idea": "We also read the choice as a game. Each of $n$ workers cheats or not, $m$ committed corruptors always cheat, and the team passes iff at least $q$ agents cheat. A cheater pays $c + \\nu(1 - k/M)$ when $k$ of the $M = n - 1$ other workers cheat. For $p \\in (0,1)$, the logit response under the public reward tends, as $M$ grows, to the mean-field map with $h = -\\eta(c + \\nu)$ and $J = \\eta\\nu$. Under the public reward ($c > 0$) and under the standard contributor reward ($R > c + \\nu$), both fixed-quorum limits lie outside the bistable window at every precision; outside the standard regime, contributor rewards become bistable in the norm-tipping range $c < R < c + \\nu$ when $\\eta\\nu > 4$.",
         "notation": "\\sigma\\big(\\eta\\,\\mathbb{E}[g_{\\mathrm{pub}}(K)]\\big) \\to \\sigma\\big(-\\eta(c + \\nu) + \\eta\\nu\\,p\\big)",
-        "example": "With precision $\\eta = 2$, $c = \\tfrac12$ and $\\nu = 3$, the limit map has $h = -7$ and $J = 6$. Then $|h + J/2| = 4 > w(6)$, so the limit map has a single fixed point.",
+        "example": "With precision $\\eta = 2$, $c = \\tfrac12$ and $\\nu = 3$, the public limit has $h = -7$ and $J = 6$, so $|h + J/2| = 4 > w(6)$ and the fixed point is unique. For norm-tipping contributor parameters $R = 3$, $c = 1$, $\\nu = 4$ at $\\eta = 2$, the midpoint $h = -4$, $J = 8$ gives three fixed points.",
         "lean": [
           "LeanInterp.SwarmCollusion.ThresholdGame.public_logitResponse_tendsto",
+          "LeanInterp.SwarmCollusion.ThresholdGame.public_limit_subsingleton",
+          "LeanInterp.SwarmCollusion.ThresholdGame.contributor_limit_subsingleton",
+          "LeanInterp.SwarmCollusion.normTippingGame_contributor_limit_bistable",
           "LeanInterp.SwarmCollusion.ThresholdGame",
           "LeanInterp.SwarmCollusion.ThresholdGame.Standard",
           "LeanInterp.SwarmCollusion.ThresholdGame.cost"
@@ -189,8 +192,8 @@
           },
           {
             "id": "contributor",
-            "title": "Contributor reward: L10 holds",
-            "idea": "Under the contributor reward only cheaters get $R$ on a pass. In a standard game, cheating is strictly better iff $k + 1 + m \\ge q$. This is L10 with the threshold lowered by the $m$ committed corruptors.",
+            "title": "Contributor reward: threshold best response holds",
+            "idea": "Under the contributor reward only cheaters get $R$ on a pass. In a standard game ($R > c + \\nu$), cheating is strictly better iff $k + 1 + m \\ge q$, i.e. at least $q - 1 - m$ other workers cheat.",
             "notation": "g_{\\mathrm{con}}(k) = R\\,[k + 1 + m \\ge q] - c - \\nu\\big(1 - \\tfrac kM\\big)",
             "example": "In the same game with $3$ workers, $q = 2$, $R = 10$, $c = 1$ and $\\nu = 0$, the gains for $k = 0, 1, 2$ are $-1$, $9$ and $9$. Cheating pays as soon as one other worker cheats.",
             "lean": [
@@ -203,8 +206,8 @@
           },
           {
             "id": "l10-counterexample",
-            "title": "Counterexample to L10 for the public reward",
-            "idea": "A research report claims that a worker should cheat iff at least $q - 1$ others cheat (item L10). This is false for the public reward. With all three workers cheating, worker $0$ sees $2 \\ge q - 1$ other cheaters, yet it strictly gains by turning honest. Lean proves this for worker $0$; the symmetry to the other workers is not formalized.",
+            "title": "Counterexample to threshold best response for the public reward",
+            "idea": "The claim that a worker should cheat iff at least $q - 1$ others cheat is false for the public reward. With all three workers cheating, worker $0$ sees $2 \\ge q - 1$ other cheaters, yet it strictly gains by turning honest. Lean proves this for worker $0$; the symmetry to the other workers is not formalized.",
             "notation": "u_0(\\{0,1,2\\}) = R - c \\;<\\; R = u_0(\\{1,2\\})",
             "example": "Take $q = 2$, $R = 10$, $c = 1$, $\\nu = 0$ and no corruptor. If all three cheat, worker $0$ gets $10 - 1 = 9$. If it turns honest, two cheaters still meet $q = 2$ and it gets $10$. Its gain from cheating is $9 - 10 = -1$.",
             "lean": [

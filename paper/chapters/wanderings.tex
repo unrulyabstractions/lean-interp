@@ -18,7 +18,7 @@
 \providecommand{\cZ}{\mathcal{Z}}                  % prediction category
 \providecommand{\cW}{\mathcal{W}}                  % state category
 \providecommand{\cS}{\mathcal{S}}                  % shape category
-\providecommand{\tr}[1]{\mathsf{I}_{#1}}           % a transport functor
+\providecommand{\wTr}[1]{\mathsf{I}_{#1}}           % a transport functor
 \providecommand{\gap}[1]{\varphi_{#1}}             % a gap
 \providecommand{\Cat}{\mathsf{Cat}}
 \providecommand{\Und}{\mathsf{Und}}
@@ -166,9 +166,9 @@ An interpretation relates a target explanation $\Expl_t$ to a proxy explanation 
 \begin{definition}[Interpretation, Figure 7, Equation 5.7]
 An \textbf{interpretation} $\Intp\colon\Expl_t\to\Expl_p$ consists of \textbf{transport functors}
 \[
-  \tr{\Eval}\colon\cX_t\to\cX_p,\qquad
-  \tr{\Obs}\colon\cY_t\to\cY_p,\qquad
-  \tr{\Pred}\colon\cZ_t\to\cZ_p,
+  \wTr{\Eval}\colon\cX_t\to\cX_p,\qquad
+  \wTr{\Obs}\colon\cY_t\to\cY_p,\qquad
+  \wTr{\Pred}\colon\cZ_t\to\cZ_p,
 \]
 and a \textbf{gap} for every functor of the explanation.
 A gap is a natural transformation that compares ``translate, then run in the proxy'' with ``run in the target, then translate''.
@@ -182,11 +182,11 @@ The gaps and their types follow.
 \toprule
 Gap & Type & Lean field\\
 \midrule
-$\gap{\Eval}$ & $\tr{\Eval}\circ\Eval_t\Rightarrow\Eval_p$ & \texttt{evaluationGap}\\
-$\gap{\Obs}$ & $\tr{\Obs}\circ\Obs_t\Rightarrow\Obs_p$ & \texttt{observationGap}\\
-$\gap{\Mech}$ & $\tr{\Pred}\circ\Mech_t\Rightarrow\Mech_p\circ\tr{\Eval}$ & \texttt{mechanismGap}\\
-$\gap{\Delta}$ & $\tr{\Pred}\circ\Delta_t\Rightarrow\Delta_p\circ\tr{\Obs}$ & \texttt{analysisGap}\\
-$\gap{\Sigma}$ & $\tr{\Obs}\circ\Sigma_t\Rightarrow\Sigma_p\circ\tr{\Pred}$ & \texttt{synthesisGap}\\
+$\gap{\Eval}$ & $\wTr{\Eval}\circ\Eval_t\Rightarrow\Eval_p$ & \texttt{evaluationGap}\\
+$\gap{\Obs}$ & $\wTr{\Obs}\circ\Obs_t\Rightarrow\Obs_p$ & \texttt{observationGap}\\
+$\gap{\Mech}$ & $\wTr{\Pred}\circ\Mech_t\Rightarrow\Mech_p\circ\wTr{\Eval}$ & \texttt{mechanismGap}\\
+$\gap{\Delta}$ & $\wTr{\Pred}\circ\Delta_t\Rightarrow\Delta_p\circ\wTr{\Obs}$ & \texttt{analysisGap}\\
+$\gap{\Sigma}$ & $\wTr{\Obs}\circ\Sigma_t\Rightarrow\Sigma_p\circ\wTr{\Pred}$ & \texttt{synthesisGap}\\
 \bottomrule
 \end{tabular}
 \caption{The five gaps of an interpretation (Equation 5.7 and the display before it).}
@@ -195,19 +195,19 @@ $\gap{\Sigma}$ & $\tr{\Obs}\circ\Sigma_t\Rightarrow\Sigma_p\circ\tr{\Pred}$ & \t
 \begin{figure}[ht]
 \centering
 \begin{tikzcd}[column sep=small,row sep=large,ampersand replacement=\&]
-\& \cX_t \arrow[dr,"\tr{\Eval}"] \& \\
+\& \cX_t \arrow[dr,"\wTr{\Eval}"] \& \\
 \cI \arrow[ur,"\Eval_t"] \arrow[rr,"\Eval_p"'] \& \mbox{} \& \cX_p
 \arrow[Rightarrow,from=1-2,to=2-2,"\gap{\Eval}",shorten <=1ex,shorten >=1ex]
 \end{tikzcd}
 \qquad
 \begin{tikzcd}[column sep=small,row sep=large,ampersand replacement=\&]
-\& \cY_t \arrow[dr,"\tr{\Obs}"] \& \\
+\& \cY_t \arrow[dr,"\wTr{\Obs}"] \& \\
 \cI \arrow[ur,"\Obs_t"] \arrow[rr,"\Obs_p"'] \& \mbox{} \& \cY_p
 \arrow[Rightarrow,from=1-2,to=2-2,"\gap{\Obs}",shorten <=1ex,shorten >=1ex]
 \end{tikzcd}
 \qquad
 \begin{tikzcd}[ampersand replacement=\&]
-\cX_t \arrow[r,"\Mech_t"] \arrow[d,"\tr{\Eval}"'] \& \cZ_t \arrow[d,"\tr{\Pred}"] \\
+\cX_t \arrow[r,"\Mech_t"] \arrow[d,"\wTr{\Eval}"'] \& \cZ_t \arrow[d,"\wTr{\Pred}"] \\
 \cX_p \arrow[r,"\Mech_p"'] \& \cZ_p
 \arrow[Rightarrow,from=1-2,to=2-1,"\gap{\Mech}"',shorten <=2ex,shorten >=2ex]
 \end{tikzcd}
@@ -219,13 +219,13 @@ The observation gap measures how well the transported target observation matches
 The mechanism gap measures how well running the target mechanism and then translating matches translating the input and then running the proxy mechanism.
 
 \paragraph{The prediction transport.}
-Under Infinite Fidelity, the prediction transport is determined by the observation transport, $\tr{\Pred}:=\Delta_p\circ\tr{\Obs}\circ\Sigma_t\colon\cZ_t\to\cZ_p$ (Equation 5.8).
+Under Infinite Fidelity, the prediction transport is determined by the observation transport, $\wTr{\Pred}:=\Delta_p\circ\wTr{\Obs}\circ\Sigma_t\colon\cZ_t\to\cZ_p$ (Equation 5.8).
 \lean{Interpretation.inducedPredictionTransport}
 
 \paragraph{The mechanism interpretation.}
 The mechanism is a special component.
 It records the identifiable change in causal structure.
-The \textbf{mechanism interpretation} is the bundle $\Intp_{\Mech}:=(\tr{\Eval},\tr{\Pred},\gap{\Mech})$ (Equation 5.9).
+The \textbf{mechanism interpretation} is the bundle $\Intp_{\Mech}:=(\wTr{\Eval},\wTr{\Pred},\gap{\Mech})$ (Equation 5.9).
 \lean{MechanismInterpretation}
 It is not determined by the other components.
 For example, in the one-object category on the monoid $(\mathbb{N},\cdot)$, multiplication by any $m$ is a natural transformation of the identity functor.
@@ -236,14 +236,14 @@ Two interpretations that agree everywhere except for the factor $m$ in the mecha
 The two explanations have diagrams $\mathbb{D}_t=\mathrm{diag}(\Expl_t)$ and $\mathbb{D}_p=\mathrm{diag}(\Expl_p)$ of the same shape (Equations 5.10 and 5.11).
 Interpreting means matching diagrams by shape and then asking what differs besides the shape.
 An interpretation is a transformation $\Intp\colon\mathbb{D}_t\Rightarrow\mathbb{D}_p$ that is the identity at $\cI$.
-It has a functor $\tr{a}$ for each object $a$ of the shape, and a comparison 2-cell
+It has a functor $\wTr{a}$ for each object $a$ of the shape, and a comparison 2-cell
 \[
-  \gap{f}\colon\ \tr{b}\circ\mathbb{D}_t(f)\ \Rightarrow\ \mathbb{D}_p(f)\circ\tr{a}
+  \gap{f}\colon\ \wTr{b}\circ\mathbb{D}_t(f)\ \Rightarrow\ \mathbb{D}_p(f)\circ\wTr{a}
 \]
 for each arrow $f\colon a\to b$ of the shape (Equation 5.12).
 \begin{center}
 \begin{tikzcd}[column sep=large,row sep=large]
-\mathbb{D}_t(a) \arrow[r,"\mathbb{D}_t(f)"] \arrow[d,"\tr{a}"'] & \mathbb{D}_t(b) \arrow[d,"\tr{b}"] \\
+\mathbb{D}_t(a) \arrow[r,"\mathbb{D}_t(f)"] \arrow[d,"\wTr{a}"'] & \mathbb{D}_t(b) \arrow[d,"\wTr{b}"] \\
 \mathbb{D}_p(a) \arrow[r,"\mathbb{D}_p(f)"'] & \mathbb{D}_p(b)
 \arrow[Rightarrow,from=1-2,to=2-1,"\gap{f}"',shorten <=2ex,shorten >=2ex]
 \end{tikzcd}
@@ -271,10 +271,10 @@ The resulting transformation is \leanname{Interpretation.toOplaxTrans}, and the 
 
 \subsection{Coherence and simplifying assumptions}
 
-The paper has not defined a gap $\gap{\Pred}\colon\tr{\Pred}\circ\Pred_t\Rightarrow\Pred_p$.
+The paper has not defined a gap $\gap{\Pred}\colon\wTr{\Pred}\circ\Pred_t\Rightarrow\Pred_p$.
 It is derived from the other gaps by pasting.
 \lean{Interpretation.predictionGap}
-Assume Equation 5.2 with $\tr{\Pred}$ as above, so that $\gap{\Delta}$ is an identity, and assume $\Pred=\Delta\circ\Obs$.
+Assume Equation 5.2 with $\wTr{\Pred}$ as above, so that $\gap{\Delta}$ is an identity, and assume $\Pred=\Delta\circ\Obs$.
 Then two forms of $\gap{\Pred}$ arise, and they have to agree (Equation 5.13):
 \[
   \gap{\Pred}=\Delta_p\circ\gap{\Obs}=(\id_{\Mech_p}\hcomp\gap{\Eval})\cdot(\gap{\Mech}\hcomp\id_{\Eval_t}).
@@ -284,20 +284,20 @@ This agreement is the \textbf{coherence} of the interpretation.
 
 Two further assumptions simplify the calculation.
 The \textbf{Identical Evaluation} assumption says $\Eval_t\equiv\Eval_p$ (Equation 5.14).
-The \textbf{Ideal Evaluation} assumption says $\tr{\Eval}=\id_{\cX}$ and $\gap{\Eval}=\id_{\Eval}$ (Equation 5.15).
+The \textbf{Ideal Evaluation} assumption says $\wTr{\Eval}=\id_{\cX}$ and $\gap{\Eval}=\id_{\Eval}$ (Equation 5.15).
 Together with Ideal Prediction, they reduce coherence to the \textbf{Basic Approximation}
 \[
-  \gap{\Obs}=\gap{\Mech}\hcomp\id_{\Eval}\colon\ \tr{\Obs}\circ\Obs_t\Rightarrow\Obs_p\qquad(\text{Equation 5.16}).
+  \gap{\Obs}=\gap{\Mech}\hcomp\id_{\Eval}\colon\ \wTr{\Obs}\circ\Obs_t\Rightarrow\Obs_p\qquad(\text{Equation 5.16}).
 \]
 \begin{center}
 \begin{tikzcd}[column sep=huge,ampersand replacement=\&]
 \cI \arrow[r,"\Eval"] \& \cX
-  \arrow[r,bend left=50,"\tr{\Obs}\circ\Mech_t"{name=U}]
+  \arrow[r,bend left=50,"\wTr{\Obs}\circ\Mech_t"{name=U}]
   \arrow[r,bend right=50,"\Mech_p"'{name=D}] \& \cY_p
 \arrow[Rightarrow,from=U,to=D,"\gap{\Mech}",shorten <=1ex,shorten >=1ex]
 \end{tikzcd}
 \end{center}
-In Lean, a \textbf{basic interpretation} is exactly an observation transport $\tr{\Obs}$ and a mechanism gap $\gap{\Mech}\colon\tr{\Obs}\circ\Mech_t\Rightarrow\Mech_p$.
+In Lean, a \textbf{basic interpretation} is exactly an observation transport $\wTr{\Obs}$ and a mechanism gap $\gap{\Mech}\colon\wTr{\Obs}\circ\Mech_t\Rightarrow\Mech_p$.
 The observation gap is the whiskering of $\gap{\Mech}$ by $\Eval$ (\leanname{BasicInterpretation.observationGap}).
 \lean{BasicInterpretation}
 Sections 6 and 7 of the paper use this form almost entirely.
@@ -306,7 +306,7 @@ We state coherence in the ideal setting of Equation 5.3, where the rewriting wit
 
 \begin{definition}[Perfect observational transport, Equation 5.17]
 When every 2-cell of an interpretation is an identity, the interpretation is \textbf{strict}.
-Then $\tr{b}\circ\mathbb{D}_t(f)=\mathbb{D}_p(f)\circ\tr{a}$ for every arrow $f\colon a\to b$ of the shape.
+Then $\wTr{b}\circ\mathbb{D}_t(f)=\mathbb{D}_p(f)\circ\wTr{a}$ for every arrow $f\colon a\to b$ of the shape.
 Equivalently, it is a natural transformation $\mathrm{diag}(\Expl_t)\Rightarrow\mathrm{diag}(\Expl_p)$.
 \lean{Interpretation.PerfectTransport}
 \end{definition}
@@ -482,9 +482,9 @@ We give a precise reading in \cref{sec:w-readings}.
 \leanfile{Wanderings/Lossiness.lean}
 
 Sometimes we care about an attribute of the observations (toxicity, honesty, the top token) and not the whole observation.
-Then $\tr{\Obs}$ collapses distinctions.
+Then $\wTr{\Obs}$ collapses distinctions.
 Even if the proxy observations were exact, no later comparison could recover what the transport merged.
-Let $\tr{\Obs}^{\mathrm{lossy}}\colon\cY_t\to\cY_p$ be the collapse, and let $\mathsf{q}\colon\cY_t\to\cY_t/\ker(\tr{\Obs}^{\mathrm{lossy}})$ be the quotient map that merges whatever the transport merges.
+Let $\wTr{\Obs}^{\mathrm{lossy}}\colon\cY_t\to\cY_p$ be the collapse, and let $\mathsf{q}\colon\cY_t\to\cY_t/\ker(\wTr{\Obs}^{\mathrm{lossy}})$ be the quotient map that merges whatever the transport merges.
 The \textbf{lossy explanation} is
 \[
   \Expl_{\mathrm{lossy}}=(\mathsf{q}\circ\Mech,\ \Eval,\ \mathsf{q}\circ\Obs)\qquad(\text{Equation 6.6}).
@@ -494,7 +494,7 @@ We make this precise for observation sets, where functors are functions.
 The kernel and the quotient map are \leanname{collapse} and \leanname{quotientMap}.
 The transport factors through the quotient, and the factor is injective, so the quotient keeps exactly the distinctions that the transport keeps (\leanname{transport_eq_factor_comp_quotientMap}, \leanname{collapseFactor_injective}).
 Two mechanisms look the same through the transport exactly when they agree modulo the collapse (\leanname{transport_comp_eq_iff}).
-The proxy can therefore be faithful at best modulo $\tr{\Obs}^{\mathrm{lossy}}$.
+The proxy can therefore be faithful at best modulo $\wTr{\Obs}^{\mathrm{lossy}}$.
 Even an exact proxy cannot recover what was merged (\leanname{exactProxy_cannot_distinguish}).
 
 \subsection{Observational faithfulness}\label{sec:w-observational}
@@ -505,7 +505,7 @@ Even an exact proxy cannot recover what was merged (\leanname{exactProxy_cannot_
 Under the working assumptions, the \textbf{observational residual} of an interpretation is $r_o=\size{\gap{\Obs}}$.
 Concretely, for the evaluated input $x_i=\Eval(i)$ it is
 \[
-  r_o=\sup_i d\bigl(\tr{\Obs}\,\Mech_t(x_i),\ \Mech_p(x_i)\bigr).
+  r_o=\sup_i d\bigl(\wTr{\Obs}\,\Mech_t(x_i),\ \Mech_p(x_i)\bigr).
 \]
 The interpretation is \textbf{$\varepsilon$-observationally faithful} when $r_o\le\varepsilon$.
 \lean{BasicInterpretation.observationalResidual}
@@ -523,7 +523,7 @@ The paper advises considering higher-order statistics, and not only the expected
 
 Stable stories are easier to trust.
 We want interpretations whose comparisons do not blow up under small input noise.
-Write $r_o(x)=d(\tr{\Obs}\Mech_t(x),\Mech_p(x))$ for the size of $\gap{\Mech}$ at the single input $x$.
+Write $r_o(x)=d(\wTr{\Obs}\Mech_t(x),\Mech_p(x))$ for the size of $\gap{\Mech}$ at the single input $x$.
 For a perturbation kernel $\mathsf{N}$, the \textbf{perturbation residual} is
 \[
   r_P(x)=\E_{\zeta\sim\mathsf{N}}\bigl[\,|r_o(x+\zeta)-r_o(x)|\,\bigr]\qquad(\text{Equation 6.9}),
@@ -546,7 +546,7 @@ To control the target by editing it, we check that the intervened target and the
 An edit acts inside the mechanism, so we factor $\Mech=\Readout\circ\StateF$ through a \textbf{state category} $\cW$.
 The \textbf{state functor} $\StateF\colon\cX\to\cW$ runs the mechanism up to the place of the edit, and the \textbf{readout} $\Readout\colon\cW\to\cY$ finishes.
 \lean{StatefulMechanism}
-An interpretation then carries a \textbf{state alignment} $\tr{\cW}\colon\cW_t\to\cW_p$, with gaps $\gap{\StateF}\colon\tr{\cW}\circ\StateF_t\Rightarrow\StateF_p$ and $\gap{\Readout}\colon\tr{\Obs}\circ\Readout_t\Rightarrow\Readout_p\circ\tr{\cW}$ that paste into $\gap{\Mech}$.
+An interpretation then carries a \textbf{state alignment} $\wTr{\cW}\colon\cW_t\to\cW_p$, with gaps $\gap{\StateF}\colon\wTr{\cW}\circ\StateF_t\Rightarrow\StateF_p$ and $\gap{\Readout}\colon\wTr{\Obs}\circ\Readout_t\Rightarrow\Readout_p\circ\wTr{\cW}$ that paste into $\gap{\Mech}$.
 We ask $\cW_p$ to be a Lawvere metric space, so that these gaps have a size.
 \lean{StatefulInterpretation}
 
@@ -564,14 +564,14 @@ Editing by the identity changes nothing, and two edits compose (\leanname{Statef
 \paragraph{The intervened interpretation.}
 Given an interpretation $\Intp\colon\Expl_t\to\Expl_p$, an \textbf{interventional pairing} $\boldsymbol{J}=(\Edit_t,\Edit_p)$ edits both explanations (Equations 6.12 to 6.14).
 \lean{InterventionalPairing}
-The \textbf{intervened interpretation} is an interpretation $\Intp^{\boldsymbol{J}}\colon\mathrm{edit}_t(\Expl_t)\to\mathrm{edit}_p(\Expl_p)$ with its own state alignment $\tr{\cW}^{\boldsymbol{J}}$ and observation transport $\tr{\Obs}^{\boldsymbol{J}}$ (Equation 6.15).
+The \textbf{intervened interpretation} is an interpretation $\Intp^{\boldsymbol{J}}\colon\mathrm{edit}_t(\Expl_t)\to\mathrm{edit}_p(\Expl_p)$ with its own state alignment $\wTr{\cW}^{\boldsymbol{J}}$ and observation transport $\wTr{\Obs}^{\boldsymbol{J}}$ (Equation 6.15).
 \lean{IntervenedInterpretation}
 If we intervene and then interpret, do we land where we would by interpreting and then intervening?
 The \textbf{defect} compares the two routes (Equations 6.16 and 6.17):
 \[
   \delta_\bullet\colon\ \Intp^{\boldsymbol{J}}\circ\Edit_t\Rightarrow\Edit_p\circ\Intp,
   \qquad
-  \delta_{\cW}\colon\ \tr{\cW}^{\boldsymbol{J}}\circ\mathsf{J}^t_{\cW}\Rightarrow\mathsf{J}^p_{\cW}\circ\tr{\cW}.
+  \delta_{\cW}\colon\ \wTr{\cW}^{\boldsymbol{J}}\circ\mathsf{J}^t_{\cW}\Rightarrow\mathsf{J}^p_{\cW}\circ\wTr{\cW}.
 \]
 \lean{Defect}
 \begin{center}
@@ -591,19 +591,19 @@ On the state part, the intervened state gap is a pasting of the original gap and
 In 2-categorical terms, on the state part the interventions are strict transformations and $\delta_\bullet$ is a modification between the two routes, with this equation its axiom.
 \begin{center}
 \begin{tikzcd}[column sep=huge,row sep=large,ampersand replacement=\&]
-\cX \arrow[r,"\StateF_t"] \arrow[dr,"\StateF_p"'] \& \cW_t \arrow[r,"\mathsf{J}^t_{\cW}"] \arrow[d,"\tr{\cW}"'] \& \cW_t \arrow[d,"\tr{\cW}^{\boldsymbol{J}}"] \\
+\cX \arrow[r,"\StateF_t"] \arrow[dr,"\StateF_p"'] \& \cW_t \arrow[r,"\mathsf{J}^t_{\cW}"] \arrow[d,"\wTr{\cW}"'] \& \cW_t \arrow[d,"\wTr{\cW}^{\boldsymbol{J}}"] \\
  \& \cW_p \arrow[r,"\mathsf{J}^p_{\cW}"'] \& \cW_p
 \arrow[Rightarrow,from=1-3,to=2-2,"\delta_{\cW}"',shorten <=2ex,shorten >=2ex]
 \end{tikzcd}
 \end{center}
 The triangle on the left carries $\gap{\StateF}$, and the square on the right carries $\delta_{\cW}$.
-The intervened gap $\varphi^{\boldsymbol{J}}_{\StateF}\colon\tr{\cW}^{\boldsymbol{J}}\circ\mathsf{J}^t_{\cW}\circ\StateF_t\Rightarrow\mathsf{J}^p_{\cW}\circ\StateF_p$ factors through the route $\mathsf{J}^p_{\cW}\circ\tr{\cW}\circ\StateF_t$, first by the defect $\delta_{\cW}\circ\StateF_t$ and then by $\mathsf{J}^p_{\cW}\circ\gap{\StateF}$.
+The intervened gap $\varphi^{\boldsymbol{J}}_{\StateF}\colon\wTr{\cW}^{\boldsymbol{J}}\circ\mathsf{J}^t_{\cW}\circ\StateF_t\Rightarrow\mathsf{J}^p_{\cW}\circ\StateF_p$ factors through the route $\mathsf{J}^p_{\cW}\circ\wTr{\cW}\circ\StateF_t$, first by the defect $\delta_{\cW}\circ\StateF_t$ and then by $\mathsf{J}^p_{\cW}\circ\gap{\StateF}$.
 The pasting axiom is \leanname{StatefulInterpretation.IsPastingOf}, and the intervened gap of a given defect is \leanname{StatefulInterpretation.intervenedOfDefect}.
 
 \begin{definition}[Defect residual, Equations 6.19 and 6.20]
 The \textbf{defect residual} is the size of the defect on the states that the target reaches,
 \[
-  r_\delta=\size{\delta_\bullet\circ\mathbb{D}_t}=\sup_i d\bigl(\tr{\cW}^{\boldsymbol{J}}\mathsf{J}^t_{\cW}(w^t),\ \mathsf{J}^p_{\cW}\tr{\cW}(w^t)\bigr),
+  r_\delta=\size{\delta_\bullet\circ\mathbb{D}_t}=\sup_i d\bigl(\wTr{\cW}^{\boldsymbol{J}}\mathsf{J}^t_{\cW}(w^t),\ \mathsf{J}^p_{\cW}\wTr{\cW}(w^t)\bigr),
 \]
 with $w^t=\StateF_t\Eval(i)$ the target state of case $i$, measured on the proxy's states.
 \lean{defectResidual}
@@ -619,7 +619,7 @@ with all three sizes taken over the cases and $\Lip(\mathsf{J}^p_{\cW})$ the Lip
 The bound is \leanname{stateResidual_intervened_le}.
 When the defect is the identity we have \textbf{perfect interventional transport}, $\Intp^{\boldsymbol{J}}\circ\Edit_t=\Edit_p\circ\Intp$, and $r_\delta=0$ (Equation 6.21; \leanname{defectResidual_eq_zero_of_perfect}).
 
-Footnote 43 says that if the proxy can run only on its own states, we use $\StateF_p$ in place of $\tr{\cW}\circ\StateF_t$, and that this requires a small residual for the state alignment.
+Footnote 43 says that if the proxy can run only on its own states, we use $\StateF_p$ in place of $\wTr{\cW}\circ\StateF_t$, and that this requires a small residual for the state alignment.
 The proxy-only residual and $r_\delta$ differ by at most $\Lip(\mathsf{J}^p_{\cW})$ times a state residual, in each direction (\leanname{proxyOnlyDefectResidual}, \leanname{proxyOnlyDefectResidual_close}).
 
 \paragraph{Studies.}
@@ -660,7 +660,7 @@ For a fixed case $i\in\cI$, the \textbf{measurement functor} reads the observati
 \begin{definition}[Observations at a case, Equations 6.29 to 6.31]
 The \textbf{base observations} are $y_t=\Obs_t(i)$ and $y_p=\Obs_p(i)$.
 The \textbf{post-edit observations} are $y_t^{\boldsymbol{J}}=\mathrm{edit}_t(\Obs_t)(i)$ and $y_p^{\boldsymbol{J}}=\mathrm{edit}_p(\Obs_p)(i)$.
-The \textbf{cross observations} are $y_p^\times=\tr{\Obs}(y_t)$ and $y_p^{\boldsymbol{J}\times}=\tr{\Obs}^{\boldsymbol{J}}(y_t^{\boldsymbol{J}})$.
+The \textbf{cross observations} are $y_p^\times=\wTr{\Obs}(y_t)$ and $y_p^{\boldsymbol{J}\times}=\wTr{\Obs}^{\boldsymbol{J}}(y_t^{\boldsymbol{J}})$.
 \lean{StudyArm.crossBase}
 \end{definition}
 
@@ -669,8 +669,8 @@ The base target observation is the measurement of the unedited target, and the p
 
 \begin{center}
 \begin{tikzcd}[column sep=large,row sep=large]
-y_t=\Obs_t(i) \arrow[r,"\tr{\Obs}"] \arrow[d,dashed,"\Edit_t"'] & y_p=\Obs_p(i) \arrow[d,dashed,"\Edit_p"] \\
-y_t^{\boldsymbol{J}}=\mathrm{edit}_t(\Obs_t)(i) \arrow[r,"\tr{\Obs}^{\boldsymbol{J}}"'] & y_p^{\boldsymbol{J}}=\mathrm{edit}_p(\Obs_p)(i)
+y_t=\Obs_t(i) \arrow[r,"\wTr{\Obs}"] \arrow[d,dashed,"\Edit_t"'] & y_p=\Obs_p(i) \arrow[d,dashed,"\Edit_p"] \\
+y_t^{\boldsymbol{J}}=\mathrm{edit}_t(\Obs_t)(i) \arrow[r,"\wTr{\Obs}^{\boldsymbol{J}}"'] & y_p^{\boldsymbol{J}}=\mathrm{edit}_p(\Obs_p)(i)
 \end{tikzcd}
 \end{center}
 The dashed arrows are the edits, which act on states and are read at case $i$.
@@ -1013,7 +1013,7 @@ They are suggestions for the author, and none changes a result of the paper.
 Section 6 defines $\size{\varphi}=\sup_id(\mathbb{F}i,\mathbb{G}i)$ for $\varphi\colon\mathbb{F}\Rightarrow\mathbb{G}$.
 This depends only on $\mathbb{F}$ and $\mathbb{G}$, and not on the components of $\varphi$.
 The 2-cell must also exist for its size to be read.
-If $\cY$ is a bare set, a discrete category as Equation 7.1 suggests, then a gap $\tr{\Obs}\circ\Obs_t\Rightarrow\Obs_p$ exists only when the two observations are equal, and every size is zero.
+If $\cY$ is a bare set, a discrete category as Equation 7.1 suggests, then a gap $\wTr{\Obs}\circ\Obs_t\Rightarrow\Obs_p$ exists only when the two observations are equal, and every size is zero.
 If $\cY$ is the underlying ordinary category of the Lawvere metric space, arrows exist only at distance zero, with the same result.
 \emph{Our reading.}
 The framework needs observation categories with arrows between observations at positive distance.
@@ -1102,7 +1102,7 @@ Local interpretations that agree on the overlaps glue to a unique global interpr
 \begin{remark}[``Same distributional layer'']
 The paper cites Zennaro for this phrase.
 \emph{Proposed reading.}
-The explanations $\Expl_t$ and $\Expl_p$ share a distributional layer under a study when $\tr{\Obs}^{\boldsymbol{J}}\circ\mathrm{edit}_t(\Obs_t)=\mathrm{edit}_p(\Obs_p)$ for every pairing of the study and for the identity pairing.
+The explanations $\Expl_t$ and $\Expl_p$ share a distributional layer under a study when $\wTr{\Obs}^{\boldsymbol{J}}\circ\mathrm{edit}_t(\Obs_t)=\mathrm{edit}_p(\Obs_p)$ for every pairing of the study and for the identity pairing.
 \end{remark}
 
 \begin{remark}[Structural causal models, factored space models and causal spaces]

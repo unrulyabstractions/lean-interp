@@ -22,7 +22,8 @@ An agent under pressure can choose the reading that suits it.
 \begin{definition}[Norms and readings]
 A \textbf{reading} is a set $R\subseteq A$ of prohibited actions.
 A \textbf{norm} $N$ is a set of admissible readings.
-Its \textbf{prohibition core} $\bigcap N$, the \textbf{core} for short, holds the actions every reading prohibits, and its \textbf{hull} $\bigcup N$ the actions some reading prohibits.
+Its \textbf{prohibition core} $\bigcap N$ holds the actions every reading prohibits, and its \textbf{hull} $\bigcup N$ the actions some reading prohibits.
+We always write ``prohibition core'' in full to distinguish this set of forbidden actions from the behavior mean (mean core) of \cref{sec:sc-appropriateness}.
 A \textbf{plan} is a set $S\subseteq A$ of actions taken together.
 A \textbf{motivated} agent may take $S$ if some $R\in N$ is disjoint from $S$.
 A \textbf{cautious} agent may take $S$ only if every $R\in N$ is disjoint from $S$.
@@ -35,22 +36,22 @@ A \textbf{motivated choice} under a reward $r$ on plans is an allowed plan of ma
 \lean{SwarmCollusion.Norms.IsMotivatedChoice}
 \end{definition}
 
-A motivated agent may take a single action exactly when it lies outside the core.
+A motivated agent may take a single action exactly when it lies outside the prohibition core.
 A cautious agent may take it exactly when it lies outside the hull.
 
 \begin{theorem}[What blocks a motivated agent]\label{thm:sc-core}
-An action belongs to no motivated choice, under any reward, if and only if it lies in the core.
-If an action $a$ lies outside the core, every motivated choice of an agent whose reward is $\mathbf 1[a\in S]$ contains $a$.
+An action belongs to no motivated choice, under any reward, if and only if it lies in the prohibition core.
+If an action $a$ lies outside the prohibition core, every motivated choice of an agent whose reward is $\mathbf 1[a\in S]$ contains $a$.
 \lean{SwarmCollusion.Norms.blocked_iff_mem_core}
 \lean{SwarmCollusion.Norms.seeker_takes}
 \end{theorem}
 
-For the converse, an action outside the core is free under some reading, and an agent indifferent between plans may take it.
+For the converse, an action outside the prohibition core is free under some reading, and an agent indifferent between plans may take it.
 A norm $N'$ \textbf{refines} $N$ if every reading of $N'$ contains some reading of $N$.
 Dropping readings is a refinement, and so is making each reading stricter.
 
 \begin{theorem}[Specificity]\label{thm:sc-specific}
-If $N'$ refines $N$, the core of $N$ lies in the core of $N'$, and every plan a motivated agent may take under $N'$ it may also take under $N$.
+If $N'$ refines $N$, the prohibition core of $N$ lies in the prohibition core of $N'$, and every plan a motivated agent may take under $N'$ it may also take under $N$.
 For cautious agents the order reverses: if $N'\subseteq N$, every plan a cautious agent may take under $N$ it may also take under $N'$.
 \lean{SwarmCollusion.Norms.Refines}
 \lean{SwarmCollusion.Norms.core_subset_core_of_refines}
@@ -66,16 +67,16 @@ We split an exploit $X$ into parts and ask which parts a motivated agent can tak
 
 \begin{theorem}[Partial compliance]\label{thm:sc-partial}
 The parts of $X$ that belong to some allowed plan inside $X$ are exactly $X\setminus\bigcap N$.
-Let $v\in X$ lie outside the core and $c\in X$ inside it.
-Then $X$ itself is not allowed, yet some allowed plan $S\subseteq X$ contains $v$ and meets no action of the core.
-If the reward is $\mathbf 1[v\in S]$, every motivated choice contains $v$ and avoids the core.
+Let $v\in X$ lie outside the prohibition core and $c\in X$ inside it.
+Then $X$ itself is not allowed, yet some allowed plan $S\subseteq X$ contains $v$ and meets no action of the prohibition core.
+If the reward is $\mathbf 1[v\in S]$, every motivated choice contains $v$ and avoids the prohibition core.
 \lean{SwarmCollusion.Norms.takeableParts_eq}
 \lean{SwarmCollusion.Norms.partial_compliance}
 \lean{SwarmCollusion.Norms.grader_choice_ships}
 \end{theorem}
 
 The proof takes a reading $R$ that leaves $v$ free and the plan $X\setminus R$.
-Plan permission is not determined by the core: two readings $\{a\}$ and $\{b\}$ have an empty core and still forbid the plan $\{a,b\}$.
+Plan permission is not determined by the prohibition core: two readings $\{a\}$ and $\{b\}$ have an empty prohibition core and still forbid the plan $\{a,b\}$.
 
 \begin{definition}[Condemnation]
 Evidence from the environment is a set $K$ of readings, and it restricts the norm to $N\cap K$.
@@ -87,9 +88,9 @@ A norm \textbf{covers $X$ whole} if each of its readings that meets $X$ contains
 \end{definition}
 
 \begin{theorem}[What condemnation blocks]\label{thm:sc-condemn}
-Evidence can only grow the core.
-After condemnation every part of $X$ lies in the core if and only if the norm covers $X$ whole.
-A reading that prohibits a part $c$ of $X$ but not a part $v$ survives condemnation, and $v$ stays outside the core.
+Evidence can only grow the prohibition core.
+After condemnation every part of $X$ lies in the prohibition core if and only if the norm covers $X$ whole.
+A reading that prohibits a part $c$ of $X$ but not a part $v$ survives condemnation, and $v$ stays outside the prohibition core.
 \lean{SwarmCollusion.Norms.core_subset_core_restrict}
 \lean{SwarmCollusion.Norms.exploit_subset_core_condemn_iff}
 \lean{SwarmCollusion.Norms.partial_reading_survives}
@@ -134,7 +135,7 @@ Other readings of the same prompts give the opposite pattern.
 
 \begin{example}[Other readings]\label{ex:sc-anti-norms}
 Read the broad norm strictly, with the single reading $\{c,v\}$.
-Its core is the whole exploit, so it blocks both parts before any condemnation.
+Its prohibition core is the whole exploit, so it blocks both parts before any condemnation.
 Read the specific prohibition as naming only the code, with readings $\emptyset$ and $\{c\}$.
 After condemnation the reading $\{c\}$ survives and the values stay free.
 \lean{SwarmCollusion.Norms.Examples.strictBroad_core}
@@ -277,7 +278,7 @@ Let $\mu_0$ be a belief and $\pi$ truthful.
 \lean{Bridges.PersuasionSwarmSources.source_beats_cheapTalk}
 \end{theorem}
 
-Part 2 is the two-message case of unraveling.
+Part 2 is the two-message case of classical verifiable-disclosure unraveling (Grossman 1981; Milgrom 1981), while the state-independent cheap-talk ceiling mirrors the babbling benchmark of Crawford and Sobel (1982).
 If genuine admonishers always name the source, silence shows that the rule is not real.
 
 \begin{example}[One quarter]\label{ex:sc-quarter}

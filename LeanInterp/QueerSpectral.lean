@@ -8,6 +8,7 @@ import LeanInterp.QueerSpectral.ReweightingTilt
 import LeanInterp.QueerSpectral.Legibility
 import LeanInterp.QueerSpectral.Coalitions
 import LeanInterp.QueerSpectral.OperatorNorm
+import LeanInterp.QueerSpectral.OperatorNormDynamics
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -17,6 +18,10 @@ set_option linter.style.header false
 
 This root file imports the spectral account of what an archive does to the structures outside
 its principal directions. See `LeanInterp/QueerSpectral/STATUS.md`.
+
+**Folder naming note.** The folder name `QueerSpectral` records the research program that
+motivated these questions; every Lean declaration inside it is pure linear algebra, probability,
+and dynamical-systems mathematics and makes no formal claim to define queerness.
 
 An archive that compresses keeps the strong directions of its data and erases the rest. An archive
 that samples sparsely folds what lies outside its band onto what lies inside. A model trained on
@@ -36,7 +41,10 @@ algebra behind these claims.
   rotation hides direction while keeping size.
 * `Coalitions`: co-presence of many differences dies fastest under refitting, and the visibility
   map has multiplier `1 - β/k` at balance.
-* `OperatorNorm`: operator-induced norms as fixed sets or attracting limits, existence under named
-  hypotheses, separation of fixed sets from attracting limits, operator-relativity on one dataset,
-  strong vacuity without restricting the operator class, and exact classification for `modeTilt`.
+* `OperatorNorm`, `OperatorNormDynamics`: operator-induced norms as fixed sets, single-point
+  attracting limits, or attracting sets; existence under named hypotheses; separation of fixed sets
+  from attracting limits and of frozen-`p` from coupled `p ↦ T p p` dynamics; operator-relativity
+  on one dataset (including four `p`-dependent equivariant operators); strong and continuous
+  `1/2`-contractive vacuity; concrete `LeanInterp` bridges (`readingMap`, `visibilityMap`,
+  `gibbsPolicy`, `readingLaw`); and exact classification for `modeTilt`.
 -/

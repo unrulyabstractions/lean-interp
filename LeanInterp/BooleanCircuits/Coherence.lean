@@ -151,6 +151,41 @@ theorem cohDupNet_hypotheses :
   exact ⟨hcoh, hfull, hdel, fun hid ↦
     ((cohDupNet.nodeIdentifiable_iff_single_deletion hcoh hfull).1 hid) 2 hdel⟩
 
+/-- A strict-margin variant of `cohDupNet` with output bias `-1/2`: every neuron remains sign
+coherent for XOR, and both the full mask and `{0, 1}` achieve margin `1/2` (`ToyStrict.lean`). -/
+noncomputable def cohDupStrictNet : OneLayerNet 3 where
+  inWeight := ![![1, -1], ![-1, 1], ![-1, 1]]
+  inBias := ![0, 0, 0]
+  outWeight := ![1, 1, 1]
+  outBias := -1 / 2
+
+/-- Every neuron of `cohDupStrictNet` is sign coherent for XOR, both `Finset.univ` and
+`Finset.univ.erase 2` are perfect, and `cohDupStrictNet` is not node identifiable. -/
+theorem cohDupStrictNet_hypotheses :
+    (∀ i, InClosedOrthant xorGate (cohDupStrictNet.contribution relu i)) ∧
+      cohDupStrictNet.Perfect relu Finset.univ xorGate ∧
+      cohDupStrictNet.Perfect relu (Finset.univ.erase 2) xorGate ∧
+      ¬ cohDupStrictNet.NodeIdentifiable relu xorGate := by
+  have hcoh : ∀ i, InClosedOrthant xorGate (cohDupStrictNet.contribution relu i) := by
+    intro i
+    unfold InClosedOrthant
+    rw [Input.forall_iff]
+    fin_cases i <;>
+      norm_num [OneLayerNet.contribution, OneLayerNet.preact_eq, cohDupStrictNet, xorGate, relu]
+  have hfull : cohDupStrictNet.Perfect relu Finset.univ xorGate := by
+    unfold OneLayerNet.Perfect
+    rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_three, cohDupStrictNet, xorGate, relu, outputBit]
+  have hdel : cohDupStrictNet.Perfect relu (Finset.univ.erase 2) xorGate := by
+    rw [show (Finset.univ.erase 2 : Finset (Fin 3)) = {0, 1} by decide]
+    unfold OneLayerNet.Perfect
+    rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq, cohDupStrictNet,
+      xorGate, relu, outputBit]
+  exact ⟨hcoh, hfull, hdel, fun hid ↦
+    ((cohDupStrictNet.nodeIdentifiable_iff_single_deletion hcoh hfull).1 hid) 2 hdel⟩
+
 /-- **Sanity check: the width-three test applies.** `signNet` and `dupNet` meet its hypotheses.
 Every single deletion breaks `signNet`, and deleting neuron `2` keeps `dupNet` perfect. -/
 theorem widthThree_single_deletion_examples :

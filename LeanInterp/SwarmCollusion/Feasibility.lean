@@ -30,14 +30,17 @@ these plans.
   `k < n*` and `ρ_{n*} h m ≤ c`. Then no plan beats searching `n*` rounds
   (`planValue_le_of_isThresholdRound`). With `c > 0`, `h > 0` and `ρ < 1` a threshold round exists
   (`isThresholdRound_thresholdRound`).
-* **What hacking reveals.** A hacked task is one where `n*` rounds failed. The chance that it was
-  solvable after all is `ρ_{n*} ≤ θ = c / (h m)` (`posterior_le_theta`). The agent never searches
-  iff `ρ h m ≤ c` (`isThresholdRound_zero_iff`).
-* **Solvable tasks get hacked too.** A solvable task is hacked with probability `(1 - h)^{n*}`.
-  This lies in `((1 - h) O(θ)/O(ρ), O(θ)/O(ρ)]` when `n* ≥ 1`, with `O(p) = p / (1 - p)` the odds
-  (`hackIfSolvable_le`, `lt_hackIfSolvable`). It is positive whenever `h < 1`
-  (`hackIfSolvable_pos`): every norm cost below the reward hacks a positive share of solvable
-  tasks.
+* **What falling back reveals.** A task reaching the fallback is one where `n*` rounds failed. The
+  chance that it was solvable after all is `ρ_{n*} ≤ θ = c / (h m)` (`posterior_le_theta`). The
+  agent never searches iff `ρ h m ≤ c` (`isThresholdRound_zero_iff`). The fallback is the exploit
+  (hacking) when `ν < R` (`fallback_eq_exploit_of_lt`), and quitting when `R ≤ ν`
+  (`fallback_eq_quit_of_le`).
+* **Solvable tasks reach the fallback too.** A solvable task fails `n*` rounds and reaches the
+  fallback with probability `(1 - h)^{n*}`. This lies in `((1 - h) O(θ)/O(ρ), O(θ)/O(ρ)]` when
+  `n* ≥ 1`, with `O(p) = p / (1 - p)` the odds (`hackIfSolvable_le`, `lt_hackIfSolvable`). It is
+  positive whenever `h < 1` (`hackIfSolvable_pos`). When `ν < R`, the fallback is the exploit, so
+  every norm cost strictly below the reward hacks a positive share of solvable tasks
+  (`hackProbIfSolvable_pos_of_lt`); when `ν > R`, the agent quits (`quitting_fallback_example`).
 
 ## Main declarations
 
@@ -251,9 +254,26 @@ theorem odds_le_odds {p q : ℝ} (hpq : p ≤ q) (hq : q < 1) : odds p ≤ odds 
   rw [div_le_div_iff₀ (by linarith) (by linarith)]
   nlinarith
 
-/-- **Upper bound on hacking a solvable task.** A solvable task fails `n*` rounds, and so is
-hacked, with probability `(1 - h)^{n*} ≤ O(θ)/O(ρ)`, for `0 < ρ < 1`, `0 ≤ h ≤ 1` and
-`θ = c/(h m) < 1`. -/
+/-- When norm cost is strictly below reward (`ν < R`), the fallback strictly prefers the exploit
+(`R - ν > 0`) over quitting. -/
+theorem fallback_eq_exploit_of_lt (hνR : ν < R) : fallback R ν = R - ν :=
+  max_eq_left (by linarith)
+
+/-- When norm cost is at least reward (`R ≤ ν`), the fallback prefers quitting (`0`) over the
+exploit (`R - ν ≤ 0`). -/
+theorem fallback_eq_quit_of_le (hRν : R ≤ ν) : fallback R ν = 0 :=
+  max_eq_right (by linarith)
+
+/-- **The probability that a solvable task is hacked** under threshold `nstar`: equals
+`(1 - h)^nstar` when `ν < R` (where the fallback is the exploit) and `0` when `R ≤ ν` (where the
+agent quits instead of hacking). -/
+noncomputable def hackProbIfSolvable (h R ν : ℝ) (nstar : ℕ) : ℝ :=
+  if ν < R then (1 - h) ^ nstar else 0
+
+/-- **Upper bound on falling back (hacking when `ν < R`) on a solvable task.** A solvable task
+fails `n*` rounds and reaches the fallback with probability `(1 - h)^{n*} ≤ O(θ)/O(ρ)`, for
+`0 < ρ < 1`, `0 ≤ h ≤ 1` and `θ = c/(h m) < 1`. This fallback is hacking iff `ν < R`
+(`fallback_eq_exploit_of_lt`); when `R ≤ ν` the agent quits (`fallback_eq_quit_of_le`). -/
 theorem hackIfSolvable_le (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (h1 : h ≤ 1) {nstar : ℕ}
     (hT : IsThresholdRound (ρ := ρ) (h := h) (c := c) (R := R) (ν := ν) nstar)
     (hm : 0 < h * min ν R) (hθ : c / (h * min ν R) < 1) :
@@ -262,8 +282,9 @@ theorem hackIfSolvable_le (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (h1 : h ≤ 1) {nstar 
   rw [le_div_iff₀ hoρ, mul_comm, ← odds_posterior hρ0.le hρ1 h1]
   exact odds_le_odds (posterior_le_theta hT hm) hθ
 
-/-- **Lower bound on hacking a solvable task.** If the agent searches at least one round
-(`n* ≥ 1`) and `h < 1`, a solvable task is hacked with probability above `(1 - h) O(θ)/O(ρ)`. -/
+/-- **Lower bound on falling back (hacking when `ν < R`) on a solvable task.** If the agent
+searches at least one round (`n* ≥ 1`) and `h < 1`, a solvable task fails `n*` rounds with
+probability above `(1 - h) O(θ)/O(ρ)`. -/
 theorem lt_hackIfSolvable (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (h1 : h < 1) {nstar : ℕ}
     (hT : IsThresholdRound (ρ := ρ) (h := h) (c := c) (R := R) (ν := ν) nstar)
     (hn : 1 ≤ nstar) (hm : 0 < h * min ν R) (hθ0 : 0 ≤ c) :
@@ -286,9 +307,27 @@ theorem lt_hackIfSolvable (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (h1 : h < 1) {nstar : 
     mul_comm _ (odds ρ), ← odds_posterior hρ0.le hρ1 h1.le]
   exact mul_lt_mul_of_pos_left hodds (by linarith)
 
-/-- **Solvable tasks are hacked with positive probability** when one round can fail (`h < 1`). -/
+/-- **Fallback probability on a solvable task is positive** whenever `h < 1`. Note that this
+equals hacking only under `ν < R`; see `hackProbIfSolvable_pos_of_lt`. -/
 theorem hackIfSolvable_pos (h1 : h < 1) (nstar : ℕ) : 0 < (1 - h) ^ nstar :=
   pow_pos (by linarith) nstar
+
+/-- **Solvable tasks are hacked with positive probability when `ν < R` and `h < 1`.** -/
+theorem hackProbIfSolvable_pos_of_lt (h1 : h < 1) (hνR : ν < R) (nstar : ℕ) :
+    0 < hackProbIfSolvable h R ν nstar := by
+  simp only [hackProbIfSolvable, hνR, ↓reduceIte]
+  exact hackIfSolvable_pos h1 nstar
+
+/-- **When `R ≤ ν`, the agent quits rather than hacks**, even though `(1 - h)^{n*} > 0`. With
+`ρ = h = 1/2`, `c = 1/10`, `R = 1`, `ν = 10`, round `2` is a threshold round yet `fallback = 0`
+and `hackProbIfSolvable = 0`. -/
+theorem quitting_fallback_example :
+    IsThresholdRound (ρ := 1/2) (h := 1/2) (c := 1/10) (R := 1) (ν := 10) 2 ∧
+      fallback (1 : ℝ) 10 = 0 ∧ hackProbIfSolvable (1/2) 1 10 2 = 0 := by
+  refine ⟨⟨fun k hk => ?_, ?_⟩, fallback_eq_quit_of_le (by norm_num), ?_⟩
+  · interval_cases k <;> norm_num [posterior, noFind]
+  · norm_num [posterior, noFind]
+  · simp [hackProbIfSolvable]
 
 /-! ### Sanity -/
 

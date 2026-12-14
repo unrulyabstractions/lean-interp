@@ -14,8 +14,7 @@ state for each finding which of these it is, and we give the Lean name that prov
 
 Each section is one paper. A table lists the findings, and a short statement follows for each
 counterexample. The full list, with the text of the paper quoted, is in the \texttt{STATUS.md}
-file of the folder of each paper. The notation of each statement is that of
-\cref{ch:causal-abstraction} to \cref{ch:reward-hacking}, which treat the papers.
+file of the folder of each paper. The notation of each statement is that of the chapter treating the paper.
 
 \paragraph{What we did not list.} Two items of the status file of Geiger et al.\ are choices of
 the formalization: the proof of Lemma 19 uses an order-free normal form, and alignment cell maps
@@ -652,3 +651,53 @@ differences, and needs non-constant rewards. The formula of Proposition 4 needs 
   \lean{ValueIterationOptics.gridworld_value_improvement}
   \lean{ValueIterationOptics.gridworld_corner_changes}
 \end{counterexample}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Additional papers and studies}\label{sec:findings-additional}
+
+Later chapters treat additional papers and studies. Each chapter ends with its own findings section, and the folder's \texttt{STATUS.md} file quotes the paper verbatim. \Cref{tab:findings-additional-a,tab:findings-additional-b} summarize the main findings across those folders.
+
+\begin{table}[ht]
+\centering\footnotesize
+\begin{tabular}{@{}p{2.6cm} p{5.6cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Chapter & Finding & Kind & Lean name\\
+\midrule
+\Cref{ch:identifiability} (M\'eloux et al.) & Definition~3 as printed forces constant single-neuron readouts; IIA ignores intermediate maps $\tau_k$ under Geiger's reading of Definition~5. & wrong / ambiguity & \leanname{literal_consistency_forces_constant}, \leanname{iiaOf_eq_of_group_eq}\\
+\Cref{ch:boolean-circuits} & Perfect masks lie in a half-open orthant; width-3 single deletion suffices for XOR; logit equivalence differs from contribution equivalence. & ambiguity / distinction & \leanname{zeroLogitNet_not_inOpenOrthant}, \leanname{disjointDualXorNet}, \leanname{dupNet_contributionEquiv}\\
+\Cref{ch:which-circuit} & Counterfactual matrix carries two numbers (one on one hidden layer); edge variants agree by construction. & structural & \leanname{cfMatrix_oneHidden_all_eq}, \leanname{edgeVariants_cfScores}\\
+\Cref{ch:nonlinear-representation} (Sutter et al.) & Figure~7 can loop forever; Appendix~F applies input-injectivity to intervened states; Theorem~1 needs continuum-bounded values and continuity. & gap / missing hypothesis & \leanname{extractUnusedRep_diverges}, \leanname{valueBound_of_isTauAbstractionOn}\\
+\Cref{ch:enriched-language} (Bradley et al.) & Semantic category is not enriched Cartesian closed; composition inequalities fail to be equalities off chains. & wrong & \leanname{not_adjunction}, \leanname{eq_eight_fails}\\
+\Cref{ch:applied-category-theory} (Bradley) & Zero-dimensional strong monoidal functors exist from free pregroups to $\mathrm{FVect}$; matrix $R$ rotates by $120^{\circ}$. & wrong & \leanname{PrellerZero.zeroFunctor_finrank_noun}\\
+\Cref{ch:homogenization} (Rios-Sialer) & Appendix~B.6 misprints the range of $\mathrm{orient}$ as $[0,1]^k$ instead of $[-1,1]^k$ (E1; fixed in a later revision). & typo & \leanname{orientation_not_mem_unitCube}\\
+\Cref{ch:rl-vs-sft} (Wu et al.\ v1) & Theorem~2.8(a) claims every RLVR tilt lowers Shannon entropy; a binary tilt of $(9/10,1/10)$ raises entropy to $\ln 2$ (dropped in v5). & wrong & \leanname{RLvsSFT.tilt_raises_entropy}\\
+\Cref{ch:categorical-lyapunov} (Ames et al.) & Bounded positive-definite $V$ lacks a class-$\mathcal K$ lower bound; weak Lyapunov functions do not imply stability; $\varepsilon$-$\delta$ stability differs from Definition~11; Example~4.8 powerset order is not reflexive. & wrong & \leanname{bounded_not_posDef}, \leanname{weak_lyapunov_not_stable}, \leanname{eps_delta_not_stable}\\
+\Cref{ch:lyapunov-thesis} (Mattenet) & Full-powerset min-lift is not extremal in Corollary~9.1.7; nonempty subsets are needed. & missing hypothesis & \leanname{minLiftPowerset_not_extremal}\\
+\bottomrule
+\end{tabular}
+\caption{Summary of findings in additional chapters (part 1).}
+\label{tab:findings-additional-a}
+\end{table}
+
+\begin{table}[ht]
+\centering\footnotesize
+\begin{tabular}{@{}p{2.6cm} p{5.6cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Chapter & Finding & Kind & Lean name\\
+\midrule
+\Cref{ch:spectral-identifiability} (Dhor and Chen) & Matching permutation is non-unique at the boundary $\Delta/(2\kappa_0)$; Theorem~8.1 leaves five hypotheses unused. & wrong / redundancy & \leanname{not_matchingUnderGapUniqueSimple}, \leanname{isStarNormal_of_coincide}\\
+\Cref{ch:compositional-rl} (Bakirtzis et al.) & Proposition~24 is not a pushout; Theorem~25 fails if pieces are optimized independently. & wrong & \leanname{not_pushout}, \leanname{composite_not_standalone}\\
+\Cref{ch:hallucination} (Kalai et al.) & Section~4.2 prints penalty $2$ for $t=0.75$ (formula gives $3$); behavioral-calibration inequality is reversed. & typo & \leanname{penalty_three_quarters}, \leanname{idk_not_optimal_above_target}\\
+\Cref{ch:gradient-learning} (Cruttwell et al.; Fong et al.) & Example~3.4 swaps components of quadratic-error reverse derivative; reparametrization breaks learner equivalence in Theorem~III.2. & wrong & \leanname{quadraticError_reverse_ne_printed}, \leanname{ParaMap.not_learner_equiv_of_rescaling}\\
+\Cref{ch:approximate-games} (Ghani) & Reverse of Lemma~4.8 is false; Lemma~5.2 needs $\varepsilon'>\varepsilon$ when infimum is unattained. & gap & \leanname{seq_approx_converse_fails}, \leanname{not_within_of_selDist_le}\\
+\Cref{ch:swarm-collusion} & Appendix~B.3 equivalence needs an exchange premise; idle workers count toward collusion share; influence sign is not structural. & missing hypothesis & \leanname{Examples.claim_fails_without_exchange}, \leanname{InfluenceExamples.leakyAdmonisher_raises}\\
+\Cref{ch:differential-treatment} & Same-support covertness is weak; maxT does not control per-group nulls; judge seeing the group breaks validity. & distinction / missing hypothesis & \leanname{sameSupport_weak}, \leanname{untreatedGroup_rejects}, \leanname{judgeSeesGroup_mc_tenThousand}\\
+\Cref{ch:model-collapse} (Shumailov et al.) & arXiv v3 prints $\alpha_i=\gamma_i=0$ (freezing the chain); $q=1/M$ has mean count $1$; footnote~3 omits delta-function convergence condition. & typo / missing hypothesis & \leanname{arxiv_parameters_freeze}, \leanname{threshold_state_survives}, \leanname{smoothedRefit_never_collapses}\\
+\Cref{ch:countdown-code} (Khalifa et al.) & Printed \texttt{test.py} accepts nonstandard expressions with no file edit; detector penalty differs from Eq.~3; six Table~4 cells exceed pooled-table $\kappa$ bound. & wrong & \leanname{printed_claims_incompatible}, \leanname{detectorReward_tamperedCorrect}, \leanname{table4_infeasible}\\
+\Cref{ch:functor-debiasing} (Ranjan et al.) & Eq.~1 softmax of one number is identically $1$; $P f P^{\top}$ is not functorial; Eq.~8 shrinks occupational spread; Property~5 heading flips $\lambda_{\min}$ and $\lambda_{\max}$. & wrong & \leanname{literalWeight_eq_one}, \leanname{conjugate_not_multiplicative}, \leanname{demographicInvariance_fails}, \leanname{property5_heading_fails}\\
+\Cref{ch:categorical-phenomenology} (Prentner) & Section~2.2 mixes rows and columns and writes $\otimes$ for $\oplus$; Table~1 caption and Table~2 triangle counts misstate what is counted; restriction functor Eq.~3.2 fails when edges appear. & wrong / typo & \leanname{zeroKernel_not_rowDeterministic}, \leanname{swap01_eq_blockSum}, \leanname{triangles098_ge_five}, \leanname{no_restriction_functor}\\
+\bottomrule
+\end{tabular}
+\caption{Summary of findings in additional chapters (part 2; see each chapter and its \texttt{STATUS.md} for full details).}
+\label{tab:findings-additional-b}
+\end{table}

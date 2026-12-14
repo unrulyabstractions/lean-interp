@@ -105,9 +105,9 @@ def descriptionLens (A : Improviser X Y) : Lens X X Y Y := ⟨A.describe, A.inte
 /-- **One beat** with world `w`: play, hear the world's answer, integrate it. -/
 def beat (A : Improviser X Y) (w : Y → Y) : X → X := A.playedLens.costate w
 
-/-- **Retrospective inevitability** (M5b). If the description lens obeys PutGet, then after each
-beat the self describes exactly the cluster that sounded: the world's answer to what it played.
-The generator itself obeys no law. -/
+/-- **Retrospective inevitability** (M5b). Immediate unpacking of `PutGet` for the description lens:
+if `descriptionLens` obeys `PutGet`, then after each beat the self describes the cluster that
+sounded (the world's answer to what it played), while the generator itself obeys no law. -/
 theorem describe_beat (A : Improviser X Y) (h : PutGet A.descriptionLens) (w : Y → Y) (x : X) :
     A.describe (A.beat w x) = w (A.play x) :=
   h x _

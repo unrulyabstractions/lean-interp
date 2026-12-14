@@ -3,7 +3,7 @@
 
 % Local notation for this chapter.
 \providecommand{\Gen}{\mathsf{G}}                  % a generator
-\providecommand{\Err}{W}                           % the set of wrong time steps
+\providecommand{\hrWrong}{W}                           % the set of wrong time steps
 \providecommand{\Cor}{V}                           % the set of correct time steps
 \providecommand{\Ray}{P}                           % an infinite path of a tree
 \providecommand{\blk}{B}                           % the block of strings every language on a path contains
@@ -44,7 +44,7 @@ A generator $\Gen$ maps each finite list of strings to a string that is not in t
 \lean{HallucinationRates.Generator}
 \end{definition}
 The step $t$ is \textbf{correct} if $z_t\in K\setminus\{x_1,\dots,x_t\}$, and \textbf{wrong} otherwise.
-Let $\Err_t$ be the set of wrong steps among $1,\dots,t$.
+Let $\hrWrong_t$ be the set of wrong steps among $1,\dots,t$.
 \begin{definition}[Correct step, wrong steps]
 \lean{HallucinationRates.Correct}
 \lean{HallucinationRates.errorCount}
@@ -56,7 +56,7 @@ Panigrahi, Wei and Zhang ask that the fraction of wrong steps is small in the li
 A generator \textbf{generates $K$ with finite error} if for every enumeration of $K$ some time $N$ exists such that all steps $t\ge N$ are correct.
 A generator \textbf{$\beta$-generates} $\mathcal C$ in the limit if for every $K\in\mathcal C$ and every enumeration of $K$,
 \[
-\limsup_{t\to\infty}\frac{|\Err_t|}{t}\le\beta.
+\limsup_{t\to\infty}\frac{|\hrWrong_t|}{t}\le\beta.
 \]
 A collection is \textbf{generatable with finite error}, respectively \textbf{$\beta$-generatable}, if one generator does this for every member.
 \lean{HallucinationRates.Generator.FiniteError}
@@ -67,7 +67,7 @@ A collection is \textbf{generatable with finite error}, respectively \textbf{$\b
 We use the literal $\limsup$ of the definition.
 It is equivalent to an explicit bound.
 \begin{lemma}[Lemma 2.5, in the form we use]
-A generator $\beta$-generates $\mathcal C$ if and only if for every target, every enumeration and every $\varepsilon>0$ there is a time after which $|\Err_t|\le(\beta+\varepsilon)t$.
+A generator $\beta$-generates $\mathcal C$ if and only if for every target, every enumeration and every $\varepsilon>0$ there is a time after which $|\hrWrong_t|\le(\beta+\varepsilon)t$.
 \lean{HallucinationRates.rateAtMost_iff}
 \lean{HallucinationRates.limsup_errorFraction_le_iff}
 \end{lemma}
@@ -322,10 +322,10 @@ We state it as an open problem.
 \paragraph{The error rate of Kalai et al.}
 The chapter on why language models hallucinate studies a base model over finitely many responses, each valid or an error.
 Its error rate $\mathrm{err}=\hat p(E)$ is the probability that one sample from the model is an error.
-Here a generator gives one string per time step, and $|\Err_t|/t$ is the share of wrong steps among the first $t$.
+Here a generator gives one string per time step, and $|\hrWrong_t|/t$ is the share of wrong steps among the first $t$.
 The two agree on a run.
 Take the first $t$ steps as the responses of one prompt, with a step valid if it is correct and an error if it is wrong.
-The model that picks a step uniformly at random has $\mathrm{err}=|\Err_t|/t$.
+The model that picks a step uniformly at random has $\mathrm{err}=|\hrWrong_t|/t$.
 The hallucination rate of this chapter is therefore the limit superior of $\mathrm{err}$ for the empirical output distributions of the first $t$ steps.
 \lean{Bridges.stepSetting}
 \lean{Bridges.errRate_stepSetting}
@@ -361,7 +361,7 @@ The Lean code indexes the run after $t+1$ steps by $t$, since time starts at one
 
 \begin{theorem}[Consistency and the membership deviance]\label{thm:hr-consistency-membership}
 Let $B_K(x)=\mathbf 1[x\in K]$ be the membership axis of Appendix~B.3.3 of the homogenization paper.
-Write $\mathrm{err}_t=|\Err_t|/t$ for the fraction of wrong steps.
+Write $\mathrm{err}_t=|\hrWrong_t|/t$ for the fraction of wrong steps.
 On every run, $\mu_t=1-\mathrm{err}_t$ and $\E[\partial_K]_t=2\,\mathrm{err}_t(1-\mathrm{err}_t)\le 2\,\mathrm{err}_t$, by the binary-axis formula of Appendix~B.3.1.
 A generator with finite error on $K$ has $\mu_t\to1$ and $\E[\partial_K]_t\to0$ on every enumeration of $K$.
 Let a generator $\beta$-generate a collection that contains $K$.

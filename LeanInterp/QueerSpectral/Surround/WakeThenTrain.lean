@@ -184,6 +184,54 @@ theorem erasure_strictAnti_share {p L : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hL : 0
     nlinarith
   exact one_sub_pow_lt_of_lt hlt (trainShare_mem_Icc hp0.le hp1 hf₂.1 hf₂.2 L).2 hM
 
+/-- **Zero-sum simplex trade-off**: waking mode `k` (`f > 0`, `L > 0`, `P k > 0`) strictly reduces
+the share of every other positive-mass mode `j ≠ k` in `wakeTrainLaw P k f L`. -/
+theorem wakeTrainLaw_other_lt {P : Fin n → ℝ} (hP : IsProbabilityVector P)
+    {k j : Fin n} (hjk : j ≠ k) (hPk : 0 < P k) (hPj : 0 < P j)
+    {f L : ℝ} (hf : 0 < f) (hL : 0 < L) :
+    wakeTrainLaw P k f L j < P j := by
+  have hZ : 1 < tiltNorm P (modeReward k) L := by
+    have hexp : 1 < exp L := Real.one_lt_exp_iff.mpr hL
+    have hterm : ∀ y : Fin n, P y * exp (L * modeReward k y) =
+        if y = k then P k * exp L else P y := fun y => by
+      by_cases hy : y = k
+      · subst hy; simp [modeReward, SwarmCollusion.cheatReward]
+      · simp [modeReward, SwarmCollusion.cheatReward, hy]
+    unfold tiltNorm
+    rw [Finset.sum_congr rfl fun y _ => hterm y]
+    have hsplit : (∑ y : Fin n, if y = k then P k * exp L else P y) =
+        (∑ y : Fin n, P y) + P k * (exp L - 1) := by
+      have hsub : ∀ y : Fin n, (if y = k then P k * exp L else P y) =
+          P y + if y = k then P k * (exp L - 1) else 0 := fun y => by
+        split_ifs with hy
+        · subst hy; ring
+        · ring
+      rw [Finset.sum_congr rfl fun y _ => hsub y, Finset.sum_add_distrib]
+      simp
+    rw [hsplit, hP.2]
+    nlinarith
+  have htilt : tilt P (modeReward k) L j < P j := by
+    rw [tilt_eq]
+    have hmr : modeReward k j = 0 := by simp [modeReward, SwarmCollusion.cheatReward, hjk]
+    rw [hmr, mul_zero, exp_zero, mul_one]
+    exact div_lt_self hPj hZ
+  unfold wakeTrainLaw
+  nlinarith
+
+/-- **Zero-sum erasure trade-off**: waking mode `k` strictly increases the one-step erasure
+probability `(1 - P' j)^M` of every other positive-mass mode `j ≠ k`. -/
+theorem retrainStep_lostAt_other_gt {P : Fin n → ℝ} (hP : IsProbabilityVector P)
+    {k j : Fin n} (hjk : j ≠ k) (hPk : 0 < P k) (hPj : 0 < P j)
+    {f L : ℝ} (hf0 : 0 < f) (hf1 : f ≤ 1) (hL : 0 < L) {M : ℕ} (hM : 0 < M) :
+    (1 - P j) ^ M < retrainStep M (lostAt j) (wakeTrainLaw P k f L) := by
+  have hwt := wakeTrainLaw_isProbabilityVector hP k hf0.le hf1 L
+  rw [retrainStep_lostAt hwt.2 hM]
+  have hlt := wakeTrainLaw_other_lt hP hjk hPk hPj hf0 hL
+  have hPj_le : P j ≤ 1 := by
+    have h := Finset.single_le_sum (fun y _ => hP.1 y) (Finset.mem_univ j)
+    linarith [hP.2]
+  exact one_sub_pow_lt_of_lt hlt hPj_le hM
+
 /-! ### Sanity check -/
 
 /-- **Sanity check** (non-degenerate case). A mode with share `1/10`, woken by `ln 9` nats,

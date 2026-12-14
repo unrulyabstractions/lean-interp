@@ -5,11 +5,13 @@ import Mathlib.Topology.MetricSpace.Contracting
 /-!
 # Operator-induced norms: fixed sets, attracting limits, relativity, and vacuity
 
-For a correction operator family `T` indexed by a dataset distribution `p`, each data law `p`
-induces a map `T p` acting on distributions `q`. This file formalizes the operator-based foundation
-for norms: instead of defining a norm from a dataset alone (for instance as its statistical mean),
-we define the induced norm of `p` **relative to a named correction operator `T`** as the fixed set
-or attracting limit of `T p`.
+For an archive or update operator family `T` indexed by a dataset distribution `p`, each data law
+`p` induces a map `T p` acting on distributions `q`. This file formalizes the operator-based
+foundation for norms: instead of defining a norm from a dataset alone (for instance as its
+statistical mean), we define the induced norm of `p` **relative to a named update operator `T`**
+as the fixed set or attracting limit of `T p`. We reserve the narrower phrase "correction" or
+"straightening" for operators that suppress deviation or concentrate mass (such as `modeTilt` or
+`declaredTilt`), not neutral smoothers or empirical copies.
 
 ## Main results
 
@@ -58,9 +60,24 @@ or attracting limit of `T p`.
 
 ## Limits of the reading
 
-All results here are mathematics about operators on finite probability simplices, metric spaces,
-and complete lattices. Naming the correction operator determines what counts as the norm; the
-formalism cannot decide which operator is legitimate or who has power to impose it.
+1. **Fixed finite ontology (`[Fintype Y]`).** Every operator acts on a fixed finite state space `Y`.
+   Category formation, boundary redrawing, and exclusion from the state space are outside this
+   formalism.
+2. **Neutral vs. coercive updates.** The operator type `(Y → ℝ) → (Y → ℝ) → (Y → ℝ)` covers
+   empirical copying (`copyPull`), uniform smoothing (`uniformPull`), and straightening tilts
+   (`modeTilt`, `declaredTilt`) alike. Calling an update a "norm" does not by itself mark it as
+   coercive or benign.
+3. **Single-point attractor bias.** `IsFullSupportAttractingNorm` forces convergence to one unique
+   point `q*`, excluding plural, bistable, periodic, and tied-mode regimes
+   (`tiedData_no_attractingNorm`); `IsFullSupportAttractingSet` relaxes this to attracting sets.
+4. **Frozen-`p` vs. coupled dynamics.** `IsAttractingSelfConsistent T p` iterates `q ↦ T p q` with
+   `p` held fixed (follower stability), not the coupled closed loop `p_{n+1} = T p_n p_n`.
+   `OperatorNormDynamics.lean` separates frozen-`p` stability from coupled stability in both
+   directions.
+5. **No label-blind distinction of "good" vs. "bad" shifts.** Any permutation-invariant criterion on
+   `Δ(Y)` treats permuted distributions identically (`perm_invariant_cannot_separate`): naming the
+   operator and the labels determines what counts as the norm, and the formalism cannot decide
+   which operator is legitimate or who has power to impose it.
 -/
 
 namespace LeanInterp.QueerSpectral
@@ -104,14 +121,20 @@ theorem uniformVec_isProbabilityVector {n : ℕ} (hn : 0 < n) :
 theorem uniformVec_pos {n : ℕ} (hn : 0 < n) (y : Fin n) : 0 < uniformVec n y :=
   div_pos one_pos (Nat.cast_pos.mpr hn)
 
-/-- The **fixed set** of a correction operator `T` at data distribution `p`: all probability
+/-- The **fixed set** of an update operator `T` at data distribution `p`: all probability
 vectors left unchanged by `T p`. -/
 def fixedNorm (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p : Y → ℝ) : Set (Y → ℝ) :=
   {q | IsProbabilityVector q ∧ T p q = q}
 
+/-- An operator `F : (Y → ℝ) → (Y → ℝ)` **preserves the probability simplex** when it maps every
+probability vector to a probability vector. -/
+def PreservesSimplex (F : (Y → ℝ) → (Y → ℝ)) : Prop :=
+  ∀ q, IsProbabilityVector q → IsProbabilityVector (F q)
+
 /-- `qStar` is a **full-support attracting norm** of `T` at data `p` when `qStar` is a fixed
 probability vector of `T p` and iterating `T p` from every full-support probability vector
-converges to `qStar`. -/
+converges to `qStar`. This is a single-point attractor condition (excluding plural or tied-mode
+faces; see `IsFullSupportAttractingSet`). -/
 def IsFullSupportAttractingNorm (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p qStar : Y → ℝ) : Prop :=
   IsProbabilityVector qStar ∧ T p qStar = qStar ∧
     ∀ q₀, IsProbabilityVector q₀ → (∀ y, 0 < q₀ y) →
@@ -123,6 +146,24 @@ probability vector of `T p` and iterating `T p` from every probability vector co
 def IsGlobalAttractingNorm (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p qStar : Y → ℝ) : Prop :=
   IsProbabilityVector qStar ∧ T p qStar = qStar ∧
     ∀ q₀, IsProbabilityVector q₀ → Tendsto (fun n => (T p)^[n] q₀) atTop (𝓝 qStar)
+
+/-- Simplex-preserving strengthening of `IsFullSupportAttractingNorm`: bundles `PreservesSimplex`
+so intermediate iterates cannot leave the probability simplex. -/
+def IsSimplexFullSupportAttractingNorm (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p qStar : Y → ℝ) : Prop :=
+  PreservesSimplex (T p) ∧ IsFullSupportAttractingNorm T p qStar
+
+/-- Simplex-preserving strengthening of `IsGlobalAttractingNorm`. -/
+def IsSimplexGlobalAttractingNorm (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p qStar : Y → ℝ) : Prop :=
+  PreservesSimplex (T p) ∧ IsGlobalAttractingNorm T p qStar
+
+/-- A nonempty subset `S ⊆ fixedNorm T p` is a **full-support attracting set** of `T` at data `p`
+when every full-support probability vector approaches `S` in distance under iterates of `T p`.
+Unlike `IsFullSupportAttractingNorm`, this accommodates plural norms and tied-mode faces. -/
+def IsFullSupportAttractingSet (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p : Y → ℝ)
+    (S : Set (Y → ℝ)) : Prop :=
+  S.Nonempty ∧ S ⊆ fixedNorm T p ∧
+    ∀ q₀, IsProbabilityVector q₀ → (∀ y, 0 < q₀ y) →
+      Tendsto (fun n => Metric.infDist ((T p)^[n] q₀) S) atTop (𝓝 0)
 
 /-- Every globally attracting norm is a full-support attracting norm. -/
 theorem IsGlobalAttractingNorm.toFullSupport {T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)} {p qStar : Y → ℝ}
@@ -167,10 +208,57 @@ theorem eq_of_isFullSupportAttractingNorm [Nonempty Y] {T : (Y → ℝ) → (Y �
 def IsSelfConsistent (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p : Y → ℝ) : Prop :=
   IsProbabilityVector p ∧ T p p = p
 
-/-- A dataset distribution `p` is **attracting self-consistent** under `T` when `p` is its own
-full-support attracting norm under `T p`. -/
+/-- A dataset distribution `p` is **frozen-data attracting self-consistent** under `T` when `p`
+is its own full-support attracting norm under the frozen-`p` map `q ↦ T p q`. This tests follower
+convergence with `p` held fixed, not stability of the coupled recursion `p_{n+1} = T p_n p_n`
+(`OperatorNormDynamics.lean`). -/
 def IsAttractingSelfConsistent (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p : Y → ℝ) : Prop :=
   IsFullSupportAttractingNorm T p p
+
+/-- The probability simplex `{q : Y → ℝ | IsProbabilityVector q}` is closed in `Y → ℝ`. -/
+theorem isClosed_isProbabilityVector : IsClosed {q : Y → ℝ | IsProbabilityVector q} := by
+  have h1 : IsClosed {q : Y → ℝ | ∀ y, 0 ≤ q y} := by
+    have : {q : Y → ℝ | ∀ y, 0 ≤ q y} = ⋂ y, {q : Y → ℝ | 0 ≤ q y} := by ext q; simp
+    rw [this]
+    exact isClosed_iInter fun y => isClosed_le continuous_const (continuous_apply y)
+  have h2 : IsClosed {q : Y → ℝ | ∑ y, q y = 1} :=
+    isClosed_eq (by fun_prop) continuous_const
+  exact h1.inter h2
+
+/-- **Simplex-specialized Banach existence.** If `T p` preserves the probability simplex on a
+nonempty finite type `Y` and is `ContractingWith K`, then `T p` has a unique simplex-preserving
+globally attracting norm `qStar ∈ Δ(Y)`. -/
+theorem existsUnique_simplexGlobalAttractingNorm_of_contracting [Nonempty Y] {K : NNReal}
+    {T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)} {p : Y → ℝ}
+    (hsimp : PreservesSimplex (T p)) (hT : ContractingWith K (T p)) :
+    ∃! qStar : Y → ℝ, IsSimplexGlobalAttractingNorm T p qStar := by
+  let qStar := hT.fixedPoint (T p)
+  have hcardR : (0 : ℝ) < Fintype.card Y := Nat.cast_pos.mpr Fintype.card_pos
+  let u : Y → ℝ := fun _ => 1 / Fintype.card Y
+  have hu : IsProbabilityVector u :=
+    ⟨fun _ => div_nonneg zero_le_one hcardR.le, by simp [u, hcardR.ne']⟩
+  have hiter_prob : ∀ n : ℕ, IsProbabilityVector ((T p)^[n] u) := fun n => by
+    induction n with
+    | zero => exact hu
+    | succ k ih => rw [Function.iterate_succ_apply']; exact hsimp _ ih
+  have hqStar_prob : IsProbabilityVector qStar :=
+    isClosed_isProbabilityVector.mem_of_tendsto (hT.tendsto_iterate_fixedPoint u)
+      (Eventually.of_forall hiter_prob)
+  refine ⟨qStar, ⟨hsimp, hqStar_prob, hT.fixedPoint_isFixedPt,
+    fun q₀ _ => hT.tendsto_iterate_fixedPoint q₀⟩, fun q ⟨_, _, hqfix, _⟩ => ?_⟩
+  exact hT.fixedPoint_unique hqfix
+
+/-- Every singleton attracting norm gives a singleton attracting set. -/
+theorem IsFullSupportAttractingNorm.toAttractingSet {T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)}
+    {p qStar : Y → ℝ} (h : IsFullSupportAttractingNorm T p qStar) :
+    IsFullSupportAttractingSet T p {qStar} := by
+  refine ⟨Set.singleton_nonempty qStar, Set.singleton_subset_iff.mpr h.mem_fixedNorm,
+    fun q₀ hq₀ hpos => ?_⟩
+  have hdist : ∀ n, Metric.infDist ((T p)^[n] q₀) {qStar} = dist ((T p)^[n] q₀) qStar :=
+    fun n => Metric.infDist_singleton
+  have hlim : Tendsto (fun n => dist ((T p)^[n] q₀) qStar) atTop (𝓝 0) :=
+    tendsto_iff_dist_tendsto_zero.mp (h.2.2 q₀ hq₀ hpos)
+  exact hlim.congr fun n => (hdist n).symm
 
 /-- Every attracting self-consistent distribution is self-consistent. -/
 theorem IsAttractingSelfConsistent.toSelfConsistent {T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)} {p : Y → ℝ}
@@ -213,8 +301,9 @@ theorem fixedSet_nonempty_of_idempotent {X : Type*} [Nonempty X] {T : X → X �
   obtain ⟨x₀⟩ := ‹Nonempty X›
   exact ⟨T p x₀, hidem x₀⟩
 
-/-- **Knaster-Tarski existence for monotone closure/prohibition operators.** On a complete lattice,
-every monotone operator `T p` has a nonempty fixed set (witnessed by its least fixed point). -/
+/-- **Knaster-Tarski existence for monotone closure/prohibition operators.** On a complete lattice
+(such as `Set Y` of prohibition sets, not the probability simplex `Δ(Y)`), every monotone operator
+`T p` has a nonempty fixed set (witnessed by its least fixed point). -/
 theorem exists_fixedNorm_of_monotone {L : Type*} [CompleteLattice L] (T : L → L →o L) (p : L) :
     ∃ qStar : L, T p qStar = qStar :=
   ⟨OrderHom.lfp (T p), OrderHom.map_lfp (T p)⟩
@@ -689,6 +778,256 @@ theorem same_data_four_distinct_norms :
   · intro h; exact absurd (dirac_inj h) (by decide)
   · intro h; have := congr_fun h 0; norm_num [uniformVec, dirac] at this
 
+/-- **Anti-plurality / rarity-amplifying tilt**: tilts `q` using `-p` as reward at strength `β`,
+concentrating mass on the rarest states of `p`. Unlike `declaredTilt`, it depends genuinely on `p`
+and is permutation-equivariant. -/
+noncomputable def antiModeTilt {Y : Type*} [Fintype Y] (β : ℝ) :
+    (Y → ℝ) → (Y → ℝ) → (Y → ℝ) :=
+  tiltOp (fun p y => -p y) β
+
+/-- One step of `modeTilt 1` applied to `sampleData` itself: used as the fourth distinct
+data-dependent attracting norm in `same_data_four_data_dependent_norms`. -/
+noncomputable def sampleModeTilt : Fin 3 → ℝ := modeTilt 1 sampleData sampleData
+
+private theorem sampleModeTilt_pos (i : Fin 3) : 0 < sampleModeTilt i := by
+  change 0 < tilt sampleData sampleData 1 i
+  rw [tilt_eq]
+  exact div_pos (mul_pos (sampleData_pos i) (exp_pos _))
+    (tiltNorm_pos sampleData_isProbabilityVector sampleData 1)
+
+private theorem sampleData_ne_sampleModeTilt : sampleData ≠ sampleModeTilt := by
+  intro h
+  have h0 : sampleData 0 = tilt sampleData sampleData 1 0 := congr_fun h 0
+  have h2 : sampleData 2 = tilt sampleData sampleData 1 2 := congr_fun h 2
+  rw [tilt_eq] at h0 h2
+  have hZ : 0 < tiltNorm sampleData sampleData 1 :=
+    tiltNorm_pos sampleData_isProbabilityVector sampleData 1
+  have hZ0 : sampleData 0 * tiltNorm sampleData sampleData 1 =
+      sampleData 0 * exp (1 * sampleData 0) := by
+    have := (eq_div_iff hZ.ne').mp h0; linarith
+  have hZ2 : sampleData 2 * tiltNorm sampleData sampleData 1 =
+      sampleData 2 * exp (1 * sampleData 2) := by
+    have := (eq_div_iff hZ.ne').mp h2; linarith
+  have hE0 : tiltNorm sampleData sampleData 1 = exp (1 * sampleData 0) :=
+    mul_left_cancel₀ (sampleData_pos 0).ne' hZ0
+  have hE2 : tiltNorm sampleData sampleData 1 = exp (1 * sampleData 2) :=
+    mul_left_cancel₀ (sampleData_pos 2).ne' hZ2
+  have heq := exp_injective (hE0.symm.trans hE2)
+  norm_num [sampleData] at heq
+
+/-- **Operator-relativity with four genuinely `p`-dependent, permutation-equivariant operators.**
+On `sampleData = (1/2, 3/10, 1/5)`, four `S₃`-equivariant operators (`copyPull (1/2)`,
+`modeTilt 1`, `antiModeTilt 1`, and `dampedPull (1 / 2) (fun p => modeTilt 1 p p)`) all read `p`
+without hard-coding any state label, yet induce four pairwise distinct unique full-support
+attracting norms: `sampleData`, `dirac 0`, `dirac 2`, and `sampleModeTilt`. -/
+theorem same_data_four_data_dependent_norms :
+    IsFullSupportAttractingNorm (copyPull (1 / 2)) sampleData sampleData ∧
+    IsFullSupportAttractingNorm (modeTilt 1) sampleData (dirac 0) ∧
+    IsFullSupportAttractingNorm (antiModeTilt 1) sampleData (dirac 2) ∧
+    IsFullSupportAttractingNorm (dampedPull (1 / 2) (fun p => modeTilt 1 p p))
+      sampleData sampleModeTilt ∧
+    sampleData ≠ dirac 0 ∧ sampleData ≠ dirac 2 ∧ sampleData ≠ sampleModeTilt ∧
+    dirac (0 : Fin 3) ≠ dirac 2 ∧ dirac (0 : Fin 3) ≠ sampleModeTilt ∧
+    dirac (2 : Fin 3) ≠ sampleModeTilt := by
+  have hqTilt_prob : IsProbabilityVector (modeTilt 1 sampleData sampleData) :=
+    tilt_isProbabilityVector sampleData_isProbabilityVector sampleData 1
+  have h1 : IsFullSupportAttractingNorm (copyPull (1 / 2)) sampleData sampleData :=
+    (dampedPull_isGlobalAttractingNorm (by norm_num) (by norm_num)
+      sampleData_isProbabilityVector).toFullSupport
+  have h2 : IsFullSupportAttractingNorm (modeTilt 1) sampleData (dirac 0) := by
+    refine tiltOp_isFullSupportAttractingNorm_dirac one_pos fun y hy => ?_
+    fin_cases y
+    · exact absurd rfl hy
+    · norm_num [sampleData]
+    · norm_num [sampleData]
+  have h3 : IsFullSupportAttractingNorm (antiModeTilt 1) sampleData (dirac 2) := by
+    refine tiltOp_isFullSupportAttractingNorm_dirac one_pos fun y hy => ?_
+    fin_cases y
+    · norm_num [sampleData]
+    · norm_num [sampleData]
+    · exact absurd rfl hy
+  have h4 : IsFullSupportAttractingNorm (dampedPull (1 / 2) (fun p => modeTilt 1 p p))
+      sampleData sampleModeTilt :=
+    (dampedPull_isGlobalAttractingNorm (Φ := fun p => modeTilt 1 p p) (p := sampleData)
+      (by norm_num) (by norm_num) hqTilt_prob).toFullSupport
+  refine ⟨h1, h2, h3, h4, ?_, ?_, sampleData_ne_sampleModeTilt, ?_, ?_, ?_⟩
+  · intro h; have := congr_fun h 0; norm_num [sampleData, dirac] at this
+  · intro h; have := congr_fun h 0; norm_num [sampleData, dirac] at this
+  · intro h; exact absurd (dirac_inj h) (by decide)
+  · intro h; have h1' := sampleModeTilt_pos 1; rw [← h] at h1'; norm_num [dirac] at h1'
+  · intro h; have h0' := sampleModeTilt_pos 0; rw [← h] at h0'; norm_num [dirac] at h0'
+
+/-- **No label-blind separation (permutation-invariance no-free-lunch).** Any predicate `J` on
+distributions that is invariant under relabeling states assigns the exact same verdict to `p` and
+`p ∘ σ`. In particular, no label-blind criterion on `Δ(Y)` can distinguish an upward shift toward
+a desired state from an identical shift toward an undesired state. -/
+theorem perm_invariant_cannot_separate {Y : Type*} (J : (Y → ℝ) → Prop)
+    (hinv : ∀ (σ : Equiv.Perm Y) (p : Y → ℝ), J (p ∘ σ) ↔ J p)
+    (p : Y → ℝ) (σ : Equiv.Perm Y) : J (p ∘ σ) ↔ J p :=
+  hinv σ p
+
+/-- **Tied-mode dataset on `Fin 3`**: `(2/5, 2/5, 1/5)`, where two modes tie for the maximum above
+a minority state `2`. -/
+noncomputable def tiedData : Fin 3 → ℝ := ![2 / 5, 2 / 5, 1 / 5]
+
+/-- `tiedData` is a probability vector. -/
+theorem tiedData_isProbabilityVector : IsProbabilityVector tiedData := by
+  refine ⟨fun i => by fin_cases i <;> norm_num [tiedData], ?_⟩
+  simp [Fin.sum_univ_three, tiedData]; norm_num
+
+/-- **Single-point attractor bias on tied modes**: `modeTilt 1` on `tiedData = (2/5, 2/5, 1/5)`
+has **no** single-point `IsFullSupportAttractingNorm`, because full-support starts preserve their
+initial ratio between states `0` and `1`. -/
+theorem tiedData_no_attractingNorm (qStar : Fin 3 → ℝ) :
+    ¬ IsFullSupportAttractingNorm (modeTilt 1) tiedData qStar := by
+  intro hatt
+  let q₁ : Fin 3 → ℝ := ![1 / 2, 1 / 4, 1 / 4]
+  let q₂ : Fin 3 → ℝ := ![1 / 4, 1 / 2, 1 / 4]
+  have hq₁ : IsProbabilityVector q₁ :=
+    ⟨fun i => by fin_cases i <;> norm_num [q₁], by simp [Fin.sum_univ_three, q₁]; norm_num⟩
+  have hq₂ : IsProbabilityVector q₂ :=
+    ⟨fun i => by fin_cases i <;> norm_num [q₂], by simp [Fin.sum_univ_three, q₂]; norm_num⟩
+  have hpos₁ : ∀ i, 0 < q₁ i := fun i => by fin_cases i <;> norm_num [q₁]
+  have hpos₂ : ∀ i, 0 < q₂ i := fun i => by fin_cases i <;> norm_num [q₂]
+  have hr₁ : ∀ n : ℕ, (modeTilt 1 tiedData)^[n] q₁ 0 = 2 * (modeTilt 1 tiedData)^[n] q₁ 1 :=
+    fun n => by
+      change (tiltOp id 1 tiedData)^[n] q₁ 0 = 2 * (tiltOp id 1 tiedData)^[n] q₁ 1
+      rw [iterate_tiltOp id 1 tiedData hq₁ n, tilt_eq, tilt_eq]
+      simp [tiedData, q₁]; ring
+  have hr₂ : ∀ n : ℕ, (modeTilt 1 tiedData)^[n] q₂ 1 = 2 * (modeTilt 1 tiedData)^[n] q₂ 0 :=
+    fun n => by
+      change (tiltOp id 1 tiedData)^[n] q₂ 1 = 2 * (tiltOp id 1 tiedData)^[n] q₂ 0
+      rw [iterate_tiltOp id 1 tiedData hq₂ n, tilt_eq, tilt_eq]
+      simp [tiedData, q₂]; ring
+  have hlim₁ := hatt.2.2 q₁ hq₁ hpos₁
+  have hlim₂ := hatt.2.2 q₂ hq₂ hpos₂
+  have heq1 : qStar 0 = 2 * qStar 1 :=
+    tendsto_nhds_unique ((tendsto_pi_nhds.mp hlim₁ 0).congr hr₁)
+      ((tendsto_pi_nhds.mp hlim₁ 1).const_mul 2)
+  have heq2 : qStar 1 = 2 * qStar 0 :=
+    tendsto_nhds_unique ((tendsto_pi_nhds.mp hlim₂ 1).congr hr₂)
+      ((tendsto_pi_nhds.mp hlim₂ 0).const_mul 2)
+  have hrel2 : ∀ n : ℕ, (modeTilt 1 tiedData)^[n] q₁ 2 =
+      (1 / 2 : ℝ) * (modeTilt 1 tiedData)^[n] q₁ 0 * exp (-((n : ℝ) / 5)) := fun n => by
+    change (tiltOp id 1 tiedData)^[n] q₁ 2 =
+      (1 / 2 : ℝ) * (tiltOp id 1 tiedData)^[n] q₁ 0 * exp (-((n : ℝ) / 5))
+    rw [iterate_tiltOp id 1 tiedData hq₁ n, tilt_eq, tilt_eq]
+    simp only [id_eq, tiedData, q₁, Matrix.cons_val_zero, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons, mul_one]
+    have hexp : exp ((n : ℝ) * (1 / 5)) = exp ((n : ℝ) * (2 / 5)) * exp (-((n : ℝ) / 5)) := by
+      rw [← exp_add]; congr 1; ring
+    rw [hexp]; ring
+  have hexp0 : Tendsto (fun n : ℕ => exp (-((n : ℝ) / 5))) atTop (𝓝 0) := by
+    have hbot : Tendsto (fun n : ℕ => -((n : ℝ) / 5)) atTop atBot := by
+      have hfn : (fun n : ℕ => -((n : ℝ) / 5)) = fun n : ℕ => (n : ℝ) * (-1 / 5) :=
+        funext fun n => by ring
+      rw [hfn]
+      exact Tendsto.atTop_mul_const_of_neg (by norm_num) tendsto_natCast_atTop_atTop
+    exact tendsto_exp_atBot.comp hbot
+  have hq2_zero : qStar 2 = 0 := by
+    have h1 := (tendsto_pi_nhds.mp hlim₁ 2).congr hrel2
+    have h2 := (((tendsto_pi_nhds.mp hlim₁ 0).const_mul (1 / 2 : ℝ)).mul hexp0)
+    rw [mul_zero] at h2
+    exact tendsto_nhds_unique h1 h2
+  have hsum : qStar 0 + qStar 1 + qStar 2 = 1 := by simpa [Fin.sum_univ_three] using hatt.1.2
+  linarith
+
+/-- **Set-valued attraction rescues tied modes**: although `modeTilt 1` on `tiedData` has no
+single-point attracting norm (`tiedData_no_attractingNorm`), the tied-mode face
+`S = {q | IsProbabilityVector q ∧ q 2 = 0}` IS a full-support attracting set: every full-support
+orbit erases state `2` and approaches `S` at exponential rate `e^{-n/5}`. -/
+theorem tiedData_attractingSet_face :
+    IsFullSupportAttractingSet (modeTilt 1) tiedData
+      {q : Fin 3 → ℝ | IsProbabilityVector q ∧ q 2 = 0} := by
+  let S : Set (Fin 3 → ℝ) := {q : Fin 3 → ℝ | IsProbabilityVector q ∧ q 2 = 0}
+  refine ⟨⟨dirac 0, dirac_isProbabilityVector 0, by simp [dirac]⟩, ?_, ?_⟩
+  · intro q ⟨hq, hq2⟩
+    refine ⟨hq, ?_⟩
+    funext i
+    change tilt q tiedData 1 i = q i
+    rw [tilt_eq]
+    have hZ : tiltNorm q tiedData 1 = exp (2 / 5) := by
+      have hsum : q 0 + q 1 = 1 := by
+        have := hq.2; simp only [Fin.sum_univ_three] at this; linarith
+      unfold tiltNorm
+      simp only [Fin.sum_univ_three, tiedData, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, hq2, zero_mul, add_zero, one_mul]
+      calc
+        q 0 * exp (2 / 5) + q 1 * exp (2 / 5) = (q 0 + q 1) * exp (2 / 5) := by ring
+        _ = exp (2 / 5) := by rw [hsum, one_mul]
+    rw [hZ]
+    fin_cases i
+    · simp only [tiedData, one_mul]
+      exact mul_div_cancel_right₀ (q 0) (exp_pos _).ne'
+    · simp only [tiedData, one_mul]
+      exact mul_div_cancel_right₀ (q 1) (exp_pos _).ne'
+    · simp [hq2]
+  · intro q₀ hq₀ hpos
+    have hq2_le : ∀ n : ℕ, (modeTilt 1 tiedData)^[n] q₀ 2 ≤ (q₀ 2 / q₀ 0) * exp (-((n : ℝ) / 5)) :=
+      fun n => by
+        change (tiltOp id 1 tiedData)^[n] q₀ 2 ≤ (q₀ 2 / q₀ 0) * exp (-((n : ℝ) / 5))
+        rw [iterate_tiltOp id 1 tiedData hq₀ n, tilt_eq]
+        have hterm0 : q₀ 0 * exp ((n : ℝ) * (2 / 5)) ≤ tiltNorm q₀ tiedData n := by
+          have hmem : (0 : Fin 3) ∈ Finset.univ := Finset.mem_univ 0
+          have hle := Finset.single_le_sum (f := fun y : Fin 3 => q₀ y * exp ((n : ℝ) * tiedData y))
+            (fun y _ => mul_nonneg (hq₀.1 y) (exp_pos _).le) hmem
+          simpa [tiltNorm, tiedData] using hle
+        have hpos0 : 0 < q₀ 0 * exp ((n : ℝ) * (2 / 5)) := mul_pos (hpos 0) (exp_pos _)
+        have hstep1 : q₀ 2 * exp ((n : ℝ) * (1 / 5)) / tiltNorm q₀ tiedData n ≤
+            q₀ 2 * exp ((n : ℝ) * (1 / 5)) / (q₀ 0 * exp ((n : ℝ) * (2 / 5))) :=
+          div_le_div_of_nonneg_left (mul_nonneg (hq₀.1 2) (exp_pos _).le) hpos0 hterm0
+        have hstep2 : q₀ 2 * exp ((n : ℝ) * (1 / 5)) / (q₀ 0 * exp ((n : ℝ) * (2 / 5))) =
+            (q₀ 2 / q₀ 0) * exp (-((n : ℝ) / 5)) := by
+          have hexp : exp ((n : ℝ) * (1 / 5)) = exp ((n : ℝ) * (2 / 5)) * exp (-((n : ℝ) / 5)) := by
+            rw [← exp_add]; congr 1; ring
+          rw [hexp]
+          have hne0 : q₀ 0 ≠ 0 := (hpos 0).ne'
+          have hneE : exp ((n : ℝ) * (2 / 5)) ≠ 0 := (exp_pos _).ne'
+          field_simp
+        simpa [id_eq, tiedData] using hstep1.trans_eq hstep2
+    have hinf_le : ∀ n : ℕ, Metric.infDist ((modeTilt 1 tiedData)^[n] q₀) S ≤
+        (q₀ 2 / q₀ 0) * exp (-((n : ℝ) / 5)) := fun n => by
+      have hqn_eq : (modeTilt 1 tiedData)^[n] q₀ = tilt q₀ tiedData n := by
+        simpa [modeTilt] using iterate_tiltOp id 1 tiedData hq₀ n
+      have hqn_prob : IsProbabilityVector ((modeTilt 1 tiedData)^[n] q₀) := by
+        rw [hqn_eq]
+        exact tilt_isProbabilityVector hq₀ tiedData n
+      let qn : Fin 3 → ℝ := (modeTilt 1 tiedData)^[n] q₀
+      let rn : Fin 3 → ℝ := ![qn 0 + qn 2, qn 1, 0]
+      have hrn_mem : rn ∈ S := by
+        refine ⟨⟨fun i => ?_, ?_⟩, by simp [rn]⟩
+        · fin_cases i
+          · exact add_nonneg (hqn_prob.1 0) (hqn_prob.1 2)
+          · exact hqn_prob.1 1
+          · exact le_rfl
+        · have hsum := hqn_prob.2
+          simp only [Fin.sum_univ_three] at hsum ⊢
+          simp only [rn, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+            Matrix.tail_cons, Matrix.head_cons]
+          linarith
+      have hdist_le : dist qn rn ≤ qn 2 := by
+        rw [dist_pi_le_iff (hqn_prob.1 2)]
+        intro i
+        rw [Real.dist_eq]
+        fin_cases i
+        · change |qn 0 - (qn 0 + qn 2)| ≤ qn 2
+          have : qn 0 - (qn 0 + qn 2) = -qn 2 := by ring
+          rw [this, abs_neg, abs_of_nonneg (hqn_prob.1 2)]
+        · change |qn 1 - qn 1| ≤ qn 2
+          rw [sub_self, abs_zero]
+          exact hqn_prob.1 2
+        · change |qn 2 - 0| ≤ qn 2
+          rw [sub_zero, abs_of_nonneg (hqn_prob.1 2)]
+      exact (Metric.infDist_le_dist_of_mem hrn_mem).trans (hdist_le.trans (hq2_le n))
+    have hexp0 : Tendsto (fun n : ℕ => (q₀ 2 / q₀ 0) * exp (-((n : ℝ) / 5))) atTop (𝓝 0) := by
+      have hbot : Tendsto (fun n : ℕ => -((n : ℝ) / 5)) atTop atBot := by
+        have hfn : (fun n : ℕ => -((n : ℝ) / 5)) = fun n : ℕ => (n : ℝ) * (-1 / 5) :=
+          funext fun n => by ring
+        rw [hfn]
+        exact Tendsto.atTop_mul_const_of_neg (by norm_num) tendsto_natCast_atTop_atTop
+      simpa using (tendsto_exp_atBot.comp hbot).const_mul (q₀ 2 / q₀ 0)
+    exact squeeze_zero (fun _ => Metric.infDist_nonneg) hinf_le hexp0
+
 end OperatorRelativity
 
 /-! ### 4. Self-consistency, vacuity, and non-vacuity under a named operator -/
@@ -747,6 +1086,134 @@ theorem exists_contractive_selfConsistent_set_eq (A : Set (Y → ℝ))
       | succ k =>
         rw [Function.iterate_succ_apply']
         simp [T, hp]
+
+/-- **Continuity obstruction**: if `T` is jointly continuous on `(Y → ℝ) × (Y → ℝ)`, then its
+self-consistent set `{p | IsSelfConsistent T p}` is closed in `Y → ℝ`. -/
+theorem isClosed_selfConsistent_of_continuous {T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)}
+    (hcont : Continuous (Function.uncurry T)) :
+    IsClosed {p : Y → ℝ | IsSelfConsistent T p} := by
+  have hfix : IsClosed {p : Y → ℝ | T p p = p} :=
+    isClosed_eq (hcont.comp (continuous_id.prodMk continuous_id)) continuous_id
+  exact isClosed_isProbabilityVector.inter hfix
+
+/-- **Continuous `1/2`-contractive vacuity theorem.** Even after imposing joint continuity in
+`(p, q)`, simplex invariance, and strict `1/2`-contractivity in `q` (so `T` does not ignore `q`),
+**every** nonempty **closed** subset `A ⊆ Δ(Y)` is still the exact self-consistent and frozen-data
+attracting self-consistent set of a `dampedPull (1 / 2)` operator family `T`. Together with
+`isClosed_selfConsistent_of_continuous`, nonempty closed subsets of `Δ(Y)` are the sharp boundary
+of continuous operator vacuity. -/
+theorem exists_continuous_halfContractive_selfConsistent_set_eq (A : Set (Y → ℝ))
+    (hAclosed : IsClosed A) (hAprob : ∀ p ∈ A, IsProbabilityVector p) (hAne : A.Nonempty) :
+    ∃ T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ),
+      Continuous (Function.uncurry T) ∧
+      (∀ p, IsProbabilityVector p → PreservesSimplex (T p)) ∧
+      (∀ p, ContractingWith (⟨1 / 2, by norm_num⟩ : NNReal) (T p)) ∧
+      (∀ p, IsSelfConsistent T p ↔ p ∈ A) ∧
+      (∀ p, IsAttractingSelfConsistent T p ↔ p ∈ A) := by
+  obtain ⟨p₀, hp₀⟩ := hAne
+  have hAne' : A.Nonempty := ⟨p₀, hp₀⟩
+  let w : (Y → ℝ) → ℝ := fun p => min 1 (Metric.infDist p A)
+  let Φ : (Y → ℝ) → Y → ℝ := fun p y => (1 - w p) * p y + w p * p₀ y
+  let T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ) := dampedPull (1 / 2) Φ
+  have hw_cont : Continuous w := continuous_const.min (Metric.continuous_infDist_pt A)
+  have hw_nonneg : ∀ p, 0 ≤ w p := fun p => le_min zero_le_one Metric.infDist_nonneg
+  have hw_le_one : ∀ p, w p ≤ 1 := fun p => min_le_left _ _
+  have hw_zero_iff : ∀ p, w p = 0 ↔ p ∈ A := fun p => by
+    simp only [w, min_eq_iff]
+    constructor
+    · rintro (⟨h1, _⟩ | ⟨h0, _⟩)
+      · norm_num at h1
+      · exact (hAclosed.mem_iff_infDist_zero hAne').mpr h0
+    · intro hp
+      right
+      have h0 : Metric.infDist p A = 0 := (hAclosed.mem_iff_infDist_zero hAne').mp hp
+      exact ⟨h0, by linarith⟩
+  have hΦ_prob : ∀ p, IsProbabilityVector p → IsProbabilityVector (Φ p) := fun p hp => by
+    have h0 := hw_nonneg p
+    have h1 := hw_le_one p
+    refine ⟨fun y => add_nonneg (mul_nonneg (by linarith) (hp.1 y))
+        (mul_nonneg h0 ((hAprob p₀ hp₀).1 y)), ?_⟩
+    simp only [Φ, sum_add_distrib, ← mul_sum, hp.2, (hAprob p₀ hp₀).2]
+    ring
+  have hΦ_fix_iff : ∀ p, Φ p = p ↔ p ∈ A := fun p => by
+    constructor
+    · intro h
+      by_contra hpA
+      have hwpos : 0 < w p := lt_of_le_of_ne (hw_nonneg p) (Ne.symm (mt (hw_zero_iff p).mp hpA))
+      have hpeq : p = p₀ := by
+        funext y
+        have hy := congr_fun h y
+        dsimp only [Φ] at hy
+        have : w p * (p₀ y - p y) = 0 := by linarith
+        have hsub : p₀ y - p y = 0 := (mul_eq_zero.mp this).resolve_left hwpos.ne'
+        linarith
+      exact hpA (hpeq ▸ hp₀)
+    · intro hpA
+      have hw0 : w p = 0 := (hw_zero_iff p).mpr hpA
+      funext y
+      simp [Φ, hw0]
+  refine ⟨T, ?_, ?_, ?_, ?_, ?_⟩
+  · refine continuous_pi fun y => ?_
+    change Continuous fun pq : (Y → ℝ) × (Y → ℝ) =>
+      (1 - (1 / 2 : ℝ)) * pq.2 y + (1 / 2 : ℝ) * ((1 - w pq.1) * pq.1 y + w pq.1 * p₀ y)
+    have h1 : Continuous fun pq : (Y → ℝ) × (Y → ℝ) => pq.2 y :=
+      (continuous_apply y).comp continuous_snd
+    have h2 : Continuous fun pq : (Y → ℝ) × (Y → ℝ) => w pq.1 := hw_cont.comp continuous_fst
+    have h3 : Continuous fun pq : (Y → ℝ) × (Y → ℝ) => pq.1 y :=
+      (continuous_apply y).comp continuous_fst
+    fun_prop
+  · intro p hp q hq
+    have hΦp := hΦ_prob p hp
+    refine ⟨fun y => add_nonneg (mul_nonneg (by norm_num) (hq.1 y))
+        (mul_nonneg (by norm_num) (hΦp.1 y)), ?_⟩
+    simp only [T, dampedPull, sum_add_distrib, ← mul_sum, hq.2, hΦp.2]
+    ring
+  · intro p
+    refine ⟨by exact_mod_cast (by norm_num : (1 / 2 : ℝ) < 1),
+      LipschitzWith.of_dist_le_mul fun q₁ q₂ => ?_⟩
+    change dist (T p q₁) (T p q₂) ≤ (1 / 2 : ℝ) * dist q₁ q₂
+    rw [dist_pi_le_iff (mul_nonneg (by norm_num) dist_nonneg)]
+    intro y
+    rw [Real.dist_eq]
+    change |((1 - (1 / 2 : ℝ)) * q₁ y + (1 / 2 : ℝ) * Φ p y) -
+        ((1 - (1 / 2 : ℝ)) * q₂ y + (1 / 2 : ℝ) * Φ p y)| ≤ (1 / 2 : ℝ) * dist q₁ q₂
+    have hsub : ((1 - (1 / 2 : ℝ)) * q₁ y + (1 / 2 : ℝ) * Φ p y) -
+        ((1 - (1 / 2 : ℝ)) * q₂ y + (1 / 2 : ℝ) * Φ p y) = (1 / 2 : ℝ) * (q₁ y - q₂ y) := by ring
+    rw [hsub, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)]
+    have hcoord : |q₁ y - q₂ y| ≤ dist q₁ q₂ := by
+      rw [← Real.dist_eq]; exact dist_le_pi_dist q₁ q₂ y
+    nlinarith
+  · intro p
+    constructor
+    · intro ⟨_, hfix⟩
+      have hΦeq : Φ p = p := by
+        funext y
+        have hy := congr_fun hfix y
+        dsimp only [T, dampedPull] at hy
+        linarith
+      exact (hΦ_fix_iff p).mp hΦeq
+    · intro hpA
+      have hΦeq := (hΦ_fix_iff p).mpr hpA
+      refine ⟨hAprob p hpA, ?_⟩
+      funext y
+      simp only [T, dampedPull, hΦeq]; ring
+  · intro p
+    constructor
+    · intro hatt
+      have hsc := hatt.toSelfConsistent
+      have hΦeq : Φ p = p := by
+        funext y
+        have hy := congr_fun hsc.2 y
+        dsimp only [T, dampedPull] at hy
+        linarith
+      exact (hΦ_fix_iff p).mp hΦeq
+    · intro hpA
+      have hΦeq := (hΦ_fix_iff p).mpr hpA
+      have hΦp : IsProbabilityVector (Φ p) := by rw [hΦeq]; exact hAprob p hpA
+      have hglob := dampedPull_isGlobalAttractingNorm (α := 1 / 2) (Φ := Φ) (p := p)
+        (by norm_num) (by norm_num) hΦp
+      rw [hΦeq] at hglob
+      exact hglob.toFullSupport
 
 /-- **Vacuity corollary.** Every probability vector `p` is uniquely globally attracting and
 self-consistent for some idempotent `0`-contractive operator family `T`. -/
@@ -956,6 +1423,27 @@ theorem doeblinOp_sanity :
   intro h
   have h0 := congr_fun h 0
   norm_num [uniformVec] at h0
+
+/-- **Non-identity `p`-dependent Markov kernel sanity for `doeblinOp_existsUnique_attractingNorm`**:
+with column-stochastic `K p = ![![(1 + p 0) / 2, p 0 / 2], ![(1 - p 0) / 2, 1 - p 0 / 2]]`
+(which depends genuinely on `p` and is not the identity at `uniformVec 2`) and anchor `p`,
+`doeblinOp K id (1 / 2)` has a unique globally attracting probability law at `uniformVec 2`. -/
+theorem doeblinOp_nontrivial_sanity :
+    let K : (Fin 2 → ℝ) → Fin 2 → Fin 2 → ℝ := fun p =>
+      ![![(1 + p 0) / 2, p 0 / 2], ![(1 - p 0) / 2, 1 - p 0 / 2]]
+    K (uniformVec 2) 0 1 ≠ 0 ∧
+    (∃! qStar, IsGlobalAttractingNorm (doeblinOp K id (1 / 2)) (uniformVec 2) qStar) := by
+  dsimp only
+  have hK : IsColStochastic
+      (![![(1 + uniformVec 2 0) / 2, uniformVec 2 0 / 2],
+         ![(1 - uniformVec 2 0) / 2, 1 - uniformVec 2 0 / 2]] : Fin 2 → Fin 2 → ℝ) := by
+    refine ⟨fun i j => by fin_cases i <;> fin_cases j <;> norm_num [uniformVec], fun j => ?_⟩
+    fin_cases j
+    · simp [Fin.sum_univ_two, uniformVec]; norm_num
+    · simp [Fin.sum_univ_two, uniformVec]
+  refine ⟨by norm_num [uniformVec],
+    doeblinOp_existsUnique_attractingNorm (by norm_num) (by norm_num) hK
+      (uniformVec_isProbabilityVector (by norm_num))⟩
 
 /-- Sanity instances for `existsUnique_attractingNorm_of_contracting`,
 `fixedSet_nonempty_of_idempotent`, and `exists_fixedNorm_of_monotone`: the contraction

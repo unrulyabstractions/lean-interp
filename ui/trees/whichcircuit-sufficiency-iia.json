@@ -1,12 +1,12 @@
 {
   "id": "whichcircuit-sufficiency-iia",
   "topic": "Bridges",
-  "title": "Sufficiency is interchange intervention accuracy",
+  "title": "Sufficiency is interchange intervention accuracy (input-copy abstraction)",
   "paper": "Which Circuit is it? (LessWrong sequence), the sufficiency score; Méloux et al., Is Mechanistic Interpretability Identifiable? (arXiv:2502.20914), Definition 6; Geiger et al., Causal Abstraction (arXiv:2301.04709), Definition 44",
   "root": {
     "id": "sufficiency-is-iia",
-    "title": "Mean sufficiency equals IIA",
-    "idea": "Take pairs (clean, corrupted) whose full-network bits differ, and a map $g$ that gives each clean input its full-network bit. For every node mask $S$, empty included, we prove that the mean sufficiency of $S$ equals the interchange intervention accuracy (IIA) of aligning $S$ with the middle variable of the model \"output $= g(\\text{input})$\".",
+    "title": "Mean sufficiency equals IIA for the input-copy abstraction",
+    "idea": "Take pairs (clean, corrupted) whose full-network bits differ, and a map $g$ that gives each clean input its full-network bit. For every node mask $S$, empty included, we prove that the mean sufficiency of $S$ equals the interchange intervention accuracy (IIA) of aligning $S$ with the middle variable of the input-copy model \"output $= g(\\text{input})$\" where $\\text{mid} = \\text{input}$. Equality holds term by term by this choice of abstraction and does not test whether $S$ computes a non-trivial intermediate variable.",
     "notation": "\\overline{\\operatorname{suff}}_P(S) = \\operatorname{iia}_P\\big(S \\mapsto \\text{mid}\\big)",
     "example": "On the XOR network take the mask $\\{h_0\\}$ and the eight canonical pairs. The patched bit equals the clean bit on $4$ pairs, so mean sufficiency and IIA are both $4/8 = 1/2$.",
     "lean": [
@@ -62,8 +62,8 @@
       },
       {
         "id": "alignment",
-        "title": "Align $S$ with a middle variable",
-        "idea": "The high-level model has an input, a middle variable that copies it, and the output $g(\\text{mid})$. We align the neurons of $S$ with the middle variable, input with input, and the logit's sign with the output bit. Neurons outside $S$ stand for nothing.",
+        "title": "Align $S$ with the input-copy middle variable",
+        "idea": "The high-level model has an input, a middle variable that literally copies the input ($\\text{mid} = \\text{input}$), and the output $g(\\text{mid})$. We align the neurons of $S$ with this middle variable, input with input, and the logit's sign with the output bit. Neurons outside $S$ stand for nothing. Because $\\text{mid}$ only copies the input, this restates sufficiency in IIA vocabulary rather than verifying a non-trivial intermediate algorithm.",
         "notation": "\\text{input} \\to \\text{mid} = \\text{input} \\to \\text{out} = g(\\text{mid})",
         "example": "With $g$ the XOR network's bit, the input $(1,0)$ gives $\\text{mid} = (1,0)$ and output $g(1,0) = 1$, the sign of the logit $\\tfrac12$.",
         "lean": [

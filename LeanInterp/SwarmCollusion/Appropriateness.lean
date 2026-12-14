@@ -168,13 +168,39 @@ variable {Y : Type*} [Fintype Y] (P : Y → ℝ)
 /-- The probability of a yes/no region `B`: `P(B) = ∑ P(y) 1[B y]`. -/
 def regionProb (B : Y → Bool) : ℝ := ∑ y, P y * indicator B y
 
-/-- **Graded reach** of a region: `d(B) = -log P(B)`. A region of probability one is at reach
-`0`; a rare region is far. -/
+/-- **Graded reach** of a region: `d(B) = -log P(B)`. Meaningful only when `0 < regionProb P B`
+(every theorem below carries that guard); because Lean sets `Real.log 0 = 0`, an impossible region
+receives the junk value `0`. For extended-real reach mapping impossible regions to `⊤`, see
+`gradedReachEReal`. -/
 noncomputable def gradedReach (B : Y → Bool) : ℝ := -log (regionProb P B)
 
-/-- **Conditional reach** of `B` once `A` is reached: `d(B | A) = -log P(B | A)`. -/
+/-- **Conditional reach** of `B` once `A` is reached: `d(B | A) = -log P(B | A)`. Meaningful only
+when `0 < regionProb P (fun y => A y && B y)` and `0 < regionProb P A`; see `condReachEReal` for
+the `⊤`-valued version on zero-probability intersections. -/
 noncomputable def condReach (A B : Y → Bool) : ℝ :=
   -log (regionProb P (fun y => A y && B y) / regionProb P A)
+
+/-- **Extended-real graded reach**: `⊤` when `regionProb P B ≤ 0`, and `gradedReach P B` when
+`0 < regionProb P B`. Eliminates the `Real.log 0 = 0` artifact on impossible regions. -/
+noncomputable def gradedReachEReal (B : Y → Bool) : EReal :=
+  if 0 < regionProb P B then (gradedReach P B : EReal) else ⊤
+
+/-- **Extended-real conditional reach**: `⊤` unless both `A` and `A ∧ B` have positive probability,
+and `condReach P A B` otherwise. -/
+noncomputable def condReachEReal (A B : Y → Bool) : EReal :=
+  if 0 < regionProb P A ∧ 0 < regionProb P (fun y => A y && B y) then
+    (condReach P A B : EReal)
+  else ⊤
+
+/-- On impossible regions (`regionProb P B = 0`), `gradedReachEReal` returns `⊤`. -/
+theorem gradedReachEReal_of_zero {B : Y → Bool} (h0 : regionProb P B = 0) :
+    gradedReachEReal P B = ⊤ := by
+  simp [gradedReachEReal, h0]
+
+/-- On positive-probability regions, `gradedReachEReal` agrees with `gradedReach`. -/
+theorem gradedReachEReal_of_pos {B : Y → Bool} (hpos : 0 < regionProb P B) :
+    gradedReachEReal P B = (gradedReach P B : EReal) := by
+  simp [gradedReachEReal, hpos]
 
 variable {P}
 
@@ -258,5 +284,24 @@ theorem appropriateness_sanity :
     (toyCompleter.law_isProb true).1 (by norm_num) (by norm_num) hout hin, ?_, ?_, ?_⟩ <;>
   · simp only [regionProb, indicator, uniformThree, Fin.sum_univ_three]
     norm_num
+
+/-- **Sanity for `threeLogOdds`**: on `uniformThree` with exploit `E = (· = 0)` (`cheatMass = 1/3`),
+all hypotheses of `threeLogOdds` hold, and sanction `p_s = 1/2, K = 2` with pressure `t = 1`
+leaves the exploit probability at `1/3`. -/
+theorem threeLogOdds_sanity :
+    IsProbabilityVector uniformThree ∧
+      0 < cheatMass (fun y : Fin 3 => y = 0) uniformThree ∧
+      cheatMass (fun y : Fin 3 => y = 0) uniformThree < 1 ∧
+      cheatMass (fun y : Fin 3 => y = 0)
+        (tilt (tilt uniformThree (cheatReward (fun y : Fin 3 => y = 0)) (-(1 / 2 * 2)))
+          (cheatReward (fun y : Fin 3 => y = 0)) 1) =
+        sigmoid (log ((1 / 3 : ℝ) / (1 - 1 / 3))) := by
+  have hP : IsProbabilityVector uniformThree :=
+    ⟨fun _ => by norm_num [uniformThree], by simp [uniformThree]⟩
+  have hE : cheatMass (fun y : Fin 3 => y = 0) uniformThree = 1 / 3 := by
+    simp [cheatMass, uniformThree, Finset.filter_eq']
+  refine ⟨hP, by rw [hE]; norm_num, by rw [hE]; norm_num, ?_⟩
+  rw [threeLogOdds (fun y : Fin 3 => y = 0) hP (by rw [hE]; norm_num) (by rw [hE]; norm_num), hE]
+  norm_num
 
 end LeanInterp.SwarmCollusion.Appropriateness

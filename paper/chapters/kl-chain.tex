@@ -12,7 +12,7 @@
 A text, a run of a swarm and a sequence of replies are all emitted one symbol at a time.
 Their laws are built from kernels: each symbol is drawn given the symbols before it.
 To compare two such laws we need the divergence of the whole sequence, but we only control the kernels.
-The \textbf{chain rule} writes the KL divergence between two laws of sequences as the expected sum of the divergences of their kernels.
+The \textbf{chain rule} writes the KL divergence between two laws of sequences as the expected sum of the divergences of their kernels (Cover and Thomas 2006).
 We prove it on finite prefix trees and use it in three ways.
 We bound the loss of a composite Bayesian lens.
 We bound the effect of one influencer on a swarm.
@@ -59,11 +59,11 @@ For $a_i,b_i\ge 0$ with $b_i=0\Rightarrow a_i=0$,
 \lean{KLChain.sum_mul_log_div_sum_le}
 \end{lemma}
 
-It is Jensen's inequality for the convex function $x\mapsto x\ln x+1-x$, with weights $b_i/\sum b$.
+It is Jensen's inequality for the convex function $x\mapsto x\ln x+1-x$, with weights $b_i/\sum b$ (Cover and Thomas 2006, Theorem~2.7.1).
 
 \begin{theorem}[Data processing]
 Let $P\ac Q$ be nonnegative laws on pairs.
-Forgetting the second coordinate can only lower the divergence: $\KL{P_1}{Q_1}\le\KL{P}{Q}$, where $P_1(a)=\sum_b P(a,b)$.
+Forgetting the second coordinate can only lower the divergence: $\KL{P_1}{Q_1}\le\KL{P}{Q}$, where $P_1(a)=\sum_b P(a,b)$ (Cover and Thomas 2006).
 For nonnegative $\mu\ac\nu$ and a stochastic kernel $k$, the pushforwards satisfy $\KL{\mu k}{\nu k}\le\KL{\mu}{\nu}$.
 \lean{KLChain.klDiv_marginal_le}
 \lean{KLChain.klDiv_pushforward_le}
@@ -139,7 +139,7 @@ A run that a deterministic agent would never produce has probability $0$ under e
 We restrict both laws to the support of the reference law, where the full-support version of \cref{ch:behavior-dynamics} applies.
 
 \begin{theorem}[Pinsker under absolute continuity]
-For probability vectors $q\ac p$, $2\,\TV{q}{p}^2\le\KL{q}{p}$.
+For probability vectors $q\ac p$, $2\,\TV{q}{p}^2\le\KL{q}{p}$ (Pinsker 1964).
 For a score $b$ with values in $\unit$, $\lvert\E_q b-\E_p b\rvert\le\sqrt{\KL{q}{p}/2}$.
 \lean{KLChain.pinsker_of_absCont}
 \lean{KLChain.abs_expect_sub_le_sqrt_of_absCont}
@@ -212,7 +212,7 @@ The divergence between the two products is $\KL{\mu}{\nu}$, whatever the other f
 \lean{SwarmCollusion.klDiv_productPMF_update}
 \end{lemma}
 
-\begin{theorem}[Target L12]
+\begin{theorem}[Influence budget of one influencer]
 If the placebo has full support at every history, then $\KL{\Pc}{\Pz}=\Kbud$.
 Every statistic $f$ of the run with values in $\unit$ moves by at most $\sqrt{\Kbud/2}$, and so does the hack rate:
 \[
@@ -295,7 +295,7 @@ The cheat probability moves by $1/4$.
 
 \leanfile{KLChain/IidLaw.lean}
 
-\Cref{ch:differential-treatment} proves $\KL{p^{\otimes n}}{q^{\otimes n}}=n\,\KL{p}{q}$ for $q>0$.
+\Cref{ch:differential-treatment} proves $\KL{p^{\otimes n}}{q^{\otimes n}}=n\,\KL{p}{q}$ for $q>0$ (Cover and Thomas 2006).
 Independent replies are a law of sequences whose kernels ignore the prefix.
 The chain rule then has $n$ equal terms.
 

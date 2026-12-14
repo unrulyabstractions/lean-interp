@@ -13,14 +13,17 @@ for this folder; `d = 2` is the library's `retrain_giniSimpson_iterate`.
 **The visibility map at balance** (target T7). A device reweights `k` structures by
 `exp(-β core)`, where the core of a structure is its current share `l i`. One step maps `l` to
 `V_β(l)_i = l i e^{-β l i} / ∑_j l j e^{-β l j}`. At the uniform state `l = 1/k`, every
-mass-keeping direction `h` (with `∑ h = 0`) is multiplied by `1 - β/k`. So balance is stable for
-`β < 2k`, and past `β = 2k` the multiplier drops below `-1` and balance repels with alternating
-sign.
+mass-keeping direction `h` (with `∑ h = 0`) is multiplied by `1 - β/k`. Linear stability
+`|1 - β/k| < 1` holds exactly for `0 < β < 2k` (`visibilityMap_multiplier_abs_lt_one_iff`). At
+`β = 0` the map is the identity; for `β < 0` the multiplier exceeds `1` and balance repels
+monotonically (recovering `modeTilt (-β)` on the diagonal `p ↦ modeTilt (-β) p p`); past `β = 2k`
+the multiplier drops below `-1` and balance repels with alternating sign.
 
 ## Main declarations
 
 * `coPresence_refit`: `E D_d(p_t) = (∏_{j<d} (1 - j/m))^t D_d(p₀)` (T6).
-* `visibilityMap`, `hasDerivAt_visibilityMap_uniform`: the multiplier `1 - β/k` (T7).
+* `visibilityMap`, `hasDerivAt_visibilityMap_uniform`, `visibilityMap_multiplier_abs_lt_one_iff`:
+  the multiplier `1 - β/k` and its exact linear stability interval `0 < β < 2k` (T7).
 -/
 
 namespace LeanInterp.QueerSpectral
@@ -91,10 +94,40 @@ theorem hasDerivAt_visibilityMap_uniform {k : ℕ} (hk : 0 < k) (β : ℝ) {h : 
     simp only [visibilityMap, Pi.div_apply]
   · field_simp
 
+/-- **Exact linear stability interval for `visibilityMap` at balance**: `|1 - β/k| < 1` holds
+exactly when `0 < β < 2k`. For `β < 0`, `1 - β/k > 1` so balance is linearly repelling; at
+`β = 0`, `1 - β/k = 1`; past `β = 2k`, `1 - β/k < -1`. -/
+theorem visibilityMap_multiplier_abs_lt_one_iff {k : ℕ} (hk : 0 < k) (β : ℝ) :
+    |1 - β / k| < 1 ↔ 0 < β ∧ β < 2 * k := by
+  have hkR : (0 : ℝ) < k := Nat.cast_pos.mpr hk
+  rw [abs_lt]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have hlt : β / k < 2 := by linarith
+    have hpos : 0 < β / k := by linarith
+    exact ⟨(div_pos_iff_of_pos_right hkR).mp hpos, (div_lt_iff₀ hkR).mp hlt⟩
+  · rintro ⟨h0, h2⟩
+    have hpos : 0 < β / k := div_pos h0 hkR
+    have hlt : β / k < 2 := (div_lt_iff₀ hkR).mpr h2
+    constructor <;> linarith
+
+/-- The visibility map fixes the uniform state `1/k` for every `β` and `k > 0`. -/
+theorem visibilityMap_uniform_fixed {k : ℕ} (hk : 0 < k) (β : ℝ) :
+    visibilityMap β (fun _ : Fin k => (1 : ℝ) / k) = fun _ => (1 : ℝ) / k := by
+  have hkR : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk.ne'
+  have hE : exp (-β * ((1 : ℝ) / k)) ≠ 0 := (exp_pos _).ne'
+  funext i
+  simp only [visibilityMap, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  field_simp
+
 /-- Sanity for T7: three structures at balance and the direction `h = (1, -1, 0)`, which keeps
-mass. At `β = 3` the multiplier is `0`. -/
+mass. At `β = 3` the multiplier is `0` (inside `0 < β < 6`), while at `β = -1` the multiplier is
+`4/3 > 1` (repelling). -/
 theorem visibilityMap_hypotheses :
-    (0 : ℕ) < 3 ∧ ∑ j, ![(1 : ℝ), -1, 0] j = 0 ∧ (1 - (3 : ℝ) / (3 : ℕ)) = 0 := by
-  refine ⟨by norm_num, by simp [Fin.sum_univ_three], by norm_num⟩
+    (0 : ℕ) < 3 ∧ ∑ j, ![(1 : ℝ), -1, 0] j = 0 ∧ (1 - (3 : ℝ) / (3 : ℕ)) = 0 ∧
+      |(1 : ℝ) - 3 / (3 : ℕ)| < 1 ∧ ¬ |(1 : ℝ) - (-1) / (3 : ℕ)| < 1 := by
+  refine ⟨by norm_num, by simp [Fin.sum_univ_three], by norm_num, ?_, ?_⟩
+  · rw [visibilityMap_multiplier_abs_lt_one_iff (by norm_num)]; norm_num
+  · rw [visibilityMap_multiplier_abs_lt_one_iff (by norm_num)]; norm_num
 
 end LeanInterp.QueerSpectral

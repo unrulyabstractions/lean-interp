@@ -10,7 +10,6 @@
 \providecommand{\CE}{\mathrm{CE}}                % cross-entropy
 \providecommand{\pass}[1]{\mathrm{pass@}#1}      % pass@k
 \providecommand{\cov}{\mathrm{cov}}              % coverage
-\providecommand{\Cov}{\operatorname{Cov}}        % covariance
 
 A pretrained model can be tuned in two ways.
 Reinforcement learning (RL) raises the probability of outputs with a high reward and pays a price for leaving the base model.
@@ -37,6 +36,7 @@ The \textbf{support} $\supp p$ is the set of outputs with $p(y)\neq 0$.
 \leanfile{RLvsSFT/Support.lean}
 
 RL with a reward $r:\Resp\to\R$ and a KL weight $\beta>0$ maximizes $J(q)=\E_q[r]-\beta\,\KL{q}{\pizero}$.
+The variational principle characterizing its optimizer as an exponential tilt is classical (Jaynes 1957; Donsker and Varadhan 1975).
 \Cref{ch:rl-for-llm} proves that the Gibbs policy is the unique maximizer when $\pizero$ has full support.
 We drop that hypothesis.
 
@@ -179,7 +179,7 @@ SFT on data from a law $Q$ minimizes the \textbf{cross-entropy} $\CE(Q,\pi)=-\su
 \begin{theorem}[SFT converges to the data law]\label{thm:rvs-sft}
 For $Q\ac\pi$, $\CE(Q,\pi)=\Shannon(Q)+\KL{Q}{\pi}$.
 A law $\pi$ without $Q\ac\pi$ has infinite cross-entropy.
-Among probability vectors $\pi$ with $Q\ac\pi$, the cross-entropy is at least $\Shannon(Q)$, with equality only at $\pi=Q$.
+Among probability vectors $\pi$ with $Q\ac\pi$, the cross-entropy is at least $\Shannon(Q)$, with equality only at $\pi=Q$ (Gibbs' inequality).
 The base model does not enter the objective.
 \lean{RLvsSFT.crossEntropy_eq}
 \lean{RLvsSFT.sft_isUniqueMinimizer}
@@ -322,7 +322,7 @@ We therefore posit that one context never forces a new representation, while a s
 
 Keep the readout fixed and move $\varphi$ along a direction $v$.
 The logits move along $g_v(y)=\langle w_y,v\rangle$.
-REINFORCE estimates the gradient by $(A(y)-b)\,\nabla\ln\pi(y)$ for a sampled $y$, an advantage $A$ and a baseline $b$.
+REINFORCE estimates the gradient by $(A(y)-b)\,\nabla\ln\pi(y)$ for a sampled $y$, an advantage $A$ and a baseline $b$ (Williams 1992).
 
 \begin{theorem}[The RL gradient is a covariance]\label{thm:rvs-reinforce}
 The mean REINFORCE estimate in direction $v$ is $\E_\pi[(A-b)(g_v-\E_\pi g_v)]=\Cov_\pi(A,g_v)$ for every baseline $b$.
@@ -405,7 +405,7 @@ A \textbf{natural-gradient direction} at $\theta$ is any $w$ with $F(\theta)\,w=
 \lean{RLvsSFT.IsNaturalGradient}
 \end{definition}
 
-Natural gradient preconditions the gradient by the inverse Fisher matrix.
+Natural gradient preconditions the gradient by the inverse Fisher matrix (Amari 1998).
 Constant vectors lie in the kernel of $F$.
 We therefore take every solution of the system as a natural direction.
 
@@ -646,7 +646,7 @@ We therefore posit that RL and SFT on self-generated samples share the ceiling s
 
 All results outside \cref{sec:rvs-npg,sec:rvs-bridges} concern exact optima on a finite output set.
 Trained models only approximate them.
-The support-free theorems need only absolute continuity where earlier versions asked for full support.
+The support-free theorems need only absolute continuity where \cref{ch:rl-for-llm} asks for full support.
 
 A readout change reaches every law of full support under the sole hypothesis $\varphi\neq 0$.
 Affine independence of the readout vectors, which forces $d\ge|\Resp|-1$, is the hypothesis for a representation change alone.

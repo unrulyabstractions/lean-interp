@@ -6,7 +6,6 @@
 \providecommand{\rate}{\mathcal{R}}             % the rate of a code
 \providecommand{\dft}{\mathcal{F}}              % the discrete Fourier transform
 \providecommand{\charpoly}{\chi}                % characteristic polynomial
-\providecommand{\C}{\mathbb{C}}
 \providecommand{\Z}{\mathbb{Z}}
 \setlength{\emergencystretch}{3em}
 
@@ -97,7 +96,7 @@ If $1+ks\ne0$, then $u^\top(\Sigma+kuu^\top)^{-1}u=s/(1+ks)$.
 \lean{QueerSpectral.filterScore_rankOne}
 \end{proposition}
 
-A likelihood filter that scores a direction by $u^\top\Sigma^{-1}u$ sees added mass along $u$ with diminishing returns.
+A likelihood filter that scores a direction by $u^\top\Sigma^{-1}u$ sees added mass along $u$ with diminishing returns (the rank-one update identity is Sherman and Morrison 1950).
 The reading stops here.
 A queer structure has no fixed difference vector.
 The overlap $c$ is symmetric, and social norms are asymmetric.
@@ -193,7 +192,7 @@ If $X$ vanishes at $k+rK$ for $0<r<L$, then $Y_k=X_k/L$.
 \lean{QueerSpectral.dft_decimate_of_band}
 \end{theorem}
 
-The proof is the orthogonality $\sum_{r<L}\omega_L^{ar}=L\,[L\mid a]$ of roots of unity.
+The proof is the orthogonality $\sum_{r<L}\omega_L^{ar}=L\,[L\mid a]$ of roots of unity (discrete Nyquist-Shannon aliasing).
 A frequency outside the base band lands on a base frequency and is read as that frequency.
 An anti-aliasing filter avoids the misreading only by erasing the off-band energy first.
 
@@ -247,7 +246,7 @@ Since $\lambda_+$ lies between $\max(w_1,w_2)$ and $w_1+w_2$, the comparison of 
 With $u=(1,0)$, $v=(4/5,3/5)$ and masses $2$ and $7$, the top root is $42/5$ and $x=(7,4)$ has $|\langle x,u\rangle|=7<8=|\langle x,v\rangle|$.
 \lean{QueerSpectral.topEigen_hypotheses}
 
-\begin{proposition}[The pencil is standpoint free]\label{prop:qs-pencil}
+\begin{proposition}[Linear-re-encoding invariance and swap symmetry of the two-group pencil]\label{prop:qs-pencil}
 $\det(TS_mT^\top-\mu TS_nT^\top)=(\det T)^2\det(S_m-\mu S_n)$.
 So for invertible $T$ the roots of the pencil do not change, and for $\mu\ne0$ the root $\mu$ of $\det(S_m-\mu S_n)$ is the root $1/\mu$ of $\det(S_n-\mu^{-1}S_m)$.
 \lean{QueerSpectral.det_pencil_congr}
@@ -255,9 +254,11 @@ So for invertible $T$ the roots of the pencil do not change, and for $\mu\ne0$ t
 \lean{QueerSpectral.pencil_root_swap_iff}
 \end{proposition}
 
-Each side sees the same directions in the opposite order.
+This congruence invariance and swap symmetry are textbook generalized-eigenvalue facts.
 The reading stops here.
 The pencil needs two named groups, so it brings back the binary.
+It survives only invertible linear re-encodings (not compressive projections), and in dimension $d\ge 3$ two rank-one group covariances produce an identically singular pencil whose determinant vanishes for every $\mu$.
+\lean{QueerSpectral.rankOne_pencil_det_zero_three}
 
 \section{Legibility}\label{sec:qs-legible}
 
@@ -275,17 +276,27 @@ The sum is the trace of $M^{-1}W\operatorname{diag}(s)W^\top=I_m$.
 For uncorrelated features this is the sum of the best linear $R^2$ values through a width-$m$ bottleneck.
 A margin that gains decodability takes it from someone else.
 
-\begin{theorem}[The legibility window]\label{thm:qs-window}
+\begin{theorem}[The legibility threshold, peak and decay]\label{thm:qs-window}
 Let $\kappa<1$ and $\rho_L,\rho_C>0$, and let $S(x)=\frac{x}{x+\rho_L}\bigl(1-\frac{\kappa x}{x+\rho_C}\bigr)$.
-Some $x>0$ has $S(x)>1-\kappa$ exactly when $\kappa\rho_C>(1-\kappa)\rho_L$.
+\begin{enumerate}
+\item As $x\to\infty$, $S(x)\to 1-\kappa$.
+\item Some $x>0$ has $S(x)>1-\kappa$ exactly when $\kappa\rho_C>(1-\kappa)\rho_L$.
+In that regime, the set $\{x>0 : S(x)>1-\kappa\}$ is the unbounded ray $(x_0,\infty)$ with $x_0=(1-\kappa)\rho_L\rho_C/(\kappa\rho_C-(1-\kappa)\rho_L)$.
+\item In that regime, $S(x)$ attains its global maximum on $(0,\infty)$ at $x^*=x_0+\sqrt{(x_0+\rho_L)(x_0+\rho_C)}$ and strictly decreases back toward $1-\kappa$ on $[x^*,\infty)$.
+\end{enumerate}
 \lean{QueerSpectral.survival}
 \lean{QueerSpectral.survival_sub_eq}
+\lean{QueerSpectral.tendsto_survival_atTop}
 \lean{QueerSpectral.legibilityWindow_iff}
+\lean{QueerSpectral.survival_gt_iff_ray}
+\lean{QueerSpectral.survivalPeak}
+\lean{QueerSpectral.survival_le_peak}
+\lean{QueerSpectral.survival_strictAnti_past_peak}
 \end{theorem}
 
 The numerator of $S(x)-(1-\kappa)$ is $x(\kappa\rho_C-(1-\kappa)\rho_L)-(1-\kappa)\rho_L\rho_C$.
-A margin survives best when the learner can read it and the corrector cannot yet.
-Real correctors learn and close the window.
+Every margin above $x_0$ beats the large-margin limit $1-\kappa$, while survival peaks at $x^*$ and visibility past $x^*$ costs survival.
+Real correctors learn and close the gap.
 
 \begin{theorem}[Isotropy by rotation]\label{thm:qs-rotation}
 For $q\ge3$ and $x\in\R^2$, let $R_j$ be the rotation by $2\pi j/q$.
@@ -320,30 +331,46 @@ The co-presence of many differences dies long before any single difference.
 \begin{theorem}[The visibility map at balance]\label{thm:qs-visibility}
 Let $V_\beta(l)_i=l_ie^{-\beta l_i}/\sum_jl_je^{-\beta l_j}$ on $k>0$ structures.
 For $\sum_jh_j=0$, the map $t\mapsto V_\beta(1/k+th)_i$ has derivative $(1-\beta/k)h_i$ at $t=0$.
+Linear stability $|1-\beta/k|<1$ holds exactly for $0<\beta<2k$.
 \lean{QueerSpectral.visibilityMap}
 \lean{QueerSpectral.hasDerivAt_visibilityMap_uniform}
+\lean{QueerSpectral.visibilityMap_multiplier_abs_lt_one_iff}
 \end{theorem}
 
-Balance is stable for $\beta<2k$ and repels with alternating sign past $\beta=2k$.
+Balance is linearly stable for $0<\beta<2k$.
+At $\beta=0$ the map is the identity.
+For $\beta<0$ the multiplier exceeds $1$, so balance repels monotonically and recovers the coupled plurality tilt $l\mapsto\mathrm{modeTilt}(-\beta)(l,l)$.
+Past $\beta=2k$ the multiplier drops below $-1$ and balance repels with alternating sign.
 We therefore conjecture that a device that iterates toward a fixed visibility target ends in flattening or in a new norm.
+The reading stops here.
+Both results act on a fixed finite label set, the stability boundary is local along tangent lines around balance rather than global on the simplex, and political coalitions cannot be reduced to share reweighting.
 
 \section{Operator-induced norms}\label{sec:qs-operator}
 
-\leanfile{QueerSpectral/OperatorNorm.lean}
+\leanfiles{LeanInterp/QueerSpectral/OperatorNorm.lean, OperatorNormDynamics.lean}
 
 Defining a norm from a dataset alone, as its statistical mean, lets majority mass decide what counts as normal.
-We instead define the norm induced by a dataset $p$ relative to a named \textbf{correction operator} $T_p$ acting on probability vectors $q$ on a finite set $Y$.
+We instead define the norm induced by a dataset $p$ relative to a named \textbf{archive or update operator} $T_p$ acting on probability vectors $q$ on a finite set $Y$.
+We reserve the narrower label ``correction operator'' for operators that suppress deviation or concentrate mass (such as tilts toward a plurality or a declared target).
 
-\begin{definition}[Fixed set, attracting norm, and self-consistency]\label{def:qs-opnorm}
+\begin{definition}[Fixed set, attracting norm, attracting set, and self-consistency]\label{def:qs-opnorm}
 The \textbf{fixed set} of $T$ at data $p$ is $\{q : \text{$q$ is a probability vector and } T_p(q)=q\}$.
+An operator $F$ \textbf{preserves the simplex} when it maps every probability vector to a probability vector.
 A probability vector $q^*$ is a \textbf{full-support attracting norm} of $T$ at $p$ when $T_p(q^*)=q^*$ and $T_p^n(q_0)\to q^*$ for every full-support probability vector $q_0$.
 It is a \textbf{globally attracting norm} when $T_p^n(q_0)\to q^*$ for every probability vector $q_0$.
-A dataset $p$ is \textbf{self-consistent} under $T$ when $T_p(p)=p$, and \textbf{attracting self-consistent} when $p$ is a full-support attracting norm of $T$ at $p$.
+A nonempty subset $S\subseteq\mathrm{fixedNorm}(T,p)$ is a \textbf{full-support attracting set} when $\inf_{s\in S}d(T_p^n(q_0),s)\to 0$ for every full-support $q_0$.
+A dataset $p$ is \textbf{self-consistent} under $T$ when $T_p(p)=p$, \textbf{frozen-data attracting self-consistent} when $p$ is a full-support attracting norm of the frozen-$p$ map $q\mapsto T_p(q)$, and \textbf{coupled locally attracting} (or \textbf{coupled globally attracting}) when iterates of the closed-loop map $p\mapsto T_p(p)$ converge to $p$ from nearby (or all) probability vectors.
 \lean{QueerSpectral.fixedNorm}
+\lean{QueerSpectral.PreservesSimplex}
 \lean{QueerSpectral.IsFullSupportAttractingNorm}
 \lean{QueerSpectral.IsGlobalAttractingNorm}
+\lean{QueerSpectral.IsSimplexGlobalAttractingNorm}
+\lean{QueerSpectral.IsFullSupportAttractingSet}
 \lean{QueerSpectral.IsSelfConsistent}
 \lean{QueerSpectral.IsAttractingSelfConsistent}
+\lean{QueerSpectral.coupledStep}
+\lean{QueerSpectral.IsCoupledLocallyAttracting}
+\lean{QueerSpectral.IsCoupledGlobalAttracting}
 \end{definition}
 
 On a nonempty finite state space, a full-support attracting norm is unique.
@@ -353,13 +380,14 @@ Existence of an induced norm requires a regularity assumption on the operator.
 \begin{theorem}[Existence under named hypotheses, and failure without them]\label{thm:qs-opexist}
 Induced norms exist under four standard hypotheses and fail without regularity.
 \begin{enumerate}
-\item A contracting operator on a nonempty complete metric space has a unique globally attracting fixed point (Banach 1922).
+\item A contracting operator on a nonempty complete metric space has a unique globally attracting fixed point (Banach 1922). On $\Delta(Y)$, if $T_p$ preserves the simplex and contracts, its unique fixed point lies in $\Delta(Y)$ and is a simplex-preserving globally attracting norm.
 \item An idempotent operator on a nonempty space has a nonempty fixed set equal to its range.
-\item A monotone operator on a complete lattice has a nonempty fixed set (Knaster-Tarski).
+\item A monotone operator on a complete lattice has a nonempty fixed set (Knaster-Tarski). Because $\Delta(Y)$ is not a complete lattice for $|Y|\ge 2$, this governs set-valued closure and prohibition operators on $\mathcal{P}(Y)$ rather than probability vectors.
 \item For a column-stochastic kernel $K_p$, a target probability vector $\nu_p$, and weight $\alpha\in(0,1]$, the Doeblin operator $T_p(q)=(1-\alpha)K_p q+\alpha\nu_p$ contracts $\ell^1$ distance by $1-\alpha$ and has a unique globally attracting probability law.
 \item Without regularity, existence fails: the threshold map on $\mathrm{Fin}\,2$ sending $q_0\ge 1/2$ to $\delta_1$ and $q_0<1/2$ to $\delta_0$ preserves probability vectors and has an empty fixed set.
 \end{enumerate}
 \lean{QueerSpectral.existsUnique_attractingNorm_of_contracting}
+\lean{QueerSpectral.existsUnique_simplexGlobalAttractingNorm_of_contracting}
 \lean{QueerSpectral.fixedSet_eq_range_of_idempotent}
 \lean{QueerSpectral.fixedSet_nonempty_of_idempotent}
 \lean{QueerSpectral.exists_fixedNorm_of_monotone}
@@ -367,54 +395,84 @@ Induced norms exist under four standard hypotheses and fail without regularity.
 \lean{QueerSpectral.exists_empty_fixedNorm}
 \end{theorem}
 
-Fixed sets and attracting norms are different objects.
+Fixed sets, single-point attracting norms, and attracting sets are different objects.
 An exponential tilt $T_p(q)\propto q\,e^{\beta r_p}$ fixes every vertex $\delta_y$, including the state that minimizes $r_p$, while iterates from every full-support start converge only to the unique maximizer $\delta_{y^*}$ when $\beta>0$.
 Even a continuous, affine, bijective operator with a unique fixed point can fail to attract: swapping the two coordinates of $\mathrm{Fin}\,2$ fixes only $(1/2,1/2)$, yet iterates from $(3/4,1/4)$ alternate forever.
+Requiring a single-point attracting norm also excludes tied-mode and plural regimes: on $p=(2/5,2/5,1/5)$, the plurality tilt $\mathrm{modeTilt}\,1$ has no single-point attracting norm, yet the two-mode face $\{q\in\Delta(\mathrm{Fin}\,3) : q_2=0\}$ is a full-support attracting set that erases the minority state $2$.
 \lean{QueerSpectral.dirac_mem_fixedNorm_tiltOp}
 \lean{QueerSpectral.tiltOp_isFullSupportAttractingNorm_dirac}
 \lean{QueerSpectral.fixedNorm_ne_attractingNorm_tiltOp}
 \lean{QueerSpectral.swapOp_unique_fixed_not_attracting}
+\lean{QueerSpectral.tiedData_no_attractingNorm}
+\lean{QueerSpectral.tiedData_attractingSet_face}
 
 \begin{theorem}[Operator-relativity and asymmetry on one dataset]\label{thm:qs-oprel}
-On the single dataset $p=(1/2,3/10,1/5)$ on $\mathrm{Fin}\,3$, four named operators induce four pairwise distinct unique full-support attracting norms:
-the empirical copy pull induces $p$,
-the plurality tilt $q\mapsto\mathrm{tilt}(q,p,1)$ induces $\delta_0$,
-the uniform pull induces $(1/3,1/3,1/3)$,
-and the external standard tilt toward state $2$ induces $\delta_2$, even though state $2$ has the smallest mass $1/5<1/2$ in $p$.
+On the single dataset $p=(1/2,3/10,1/5)$ on $\mathrm{Fin}\,3$:
+\begin{enumerate}
+\item Four named operators induce four pairwise distinct unique full-support attracting norms: the empirical copy pull induces $p$, the plurality tilt $q\mapsto\mathrm{tilt}(q,p,1)$ induces $\delta_0$, the frequency-independent uniform pull induces $(1/3,1/3,1/3)$, and the frequency-independent external standard tilt toward state $2$ induces $\delta_2$, even though state $2$ has the smallest mass $1/5<1/2$ in $p$.
+\item Four genuinely $p$-dependent, $S_3$-equivariant operators (the empirical copy pull, $\mathrm{modeTilt}\,1$, the rarity tilt $\mathrm{antiModeTilt}\,1$ with reward $-p$, and the damped pull toward $\mathrm{modeTilt}\,1(p,p)$) also induce four pairwise distinct full-support attracting norms: $p$, $\delta_0$, $\delta_2$, and $\mathrm{modeTilt}\,1(p,p)$.
+\end{enumerate}
 \lean{QueerSpectral.sampleData}
 \lean{QueerSpectral.copyPull}
 \lean{QueerSpectral.modeTilt}
 \lean{QueerSpectral.uniformPull}
 \lean{QueerSpectral.declaredTilt}
+\lean{QueerSpectral.antiModeTilt}
 \lean{QueerSpectral.same_data_four_distinct_norms}
+\lean{QueerSpectral.same_data_four_data_dependent_norms}
 \end{theorem}
 
-Asking which datasets persist under their own induced norm has content only after the operator class is restricted.
-Without a restriction, self-consistency is vacuous in the same way as unrestricted self-consistent tilts.
+Asking which datasets persist under their own induced norm has content only after the operator class is restricted, and frozen-data follower stability must be separated from coupled closed-loop stability.
 
-\begin{theorem}[Strong vacuity, and classification for plurality tilting]\label{thm:qs-opvac}
-Self-consistency is vacuous over unrestricted operators and sharp for plurality tilting.
+\begin{theorem}[Strong vacuity, continuous vacuity, and classification for plurality tilting]\label{thm:qs-opvac}
+Self-consistency is vacuous over unrestricted and continuous $1/2$-contractive operators, and sharp for plurality tilting.
 \begin{enumerate}
 \item Let $A$ be any nonempty set of probability vectors on $Y$.
-There exists an idempotent $0$-contractive operator family $T$ mapping every input to a probability vector such that $p$ is self-consistent under $T$ if and only if $p\in A$, and $p$ is attracting self-consistent under $T$ if and only if $p\in A$.
+There exists an idempotent $0$-contractive operator family $T$ mapping every input to a probability vector such that $p$ is self-consistent under $T$ if and only if $p\in A$, and $p$ is frozen-data attracting self-consistent under $T$ if and only if $p\in A$.
 In particular, every probability vector is uniquely globally attracting and self-consistent for some $0$-contractive operator family.
+\item Joint continuity of $(p,q)\mapsto T_p(q)$ forces $\{p : T_p(p)=p,\,p\in\Delta(Y)\}$ to be closed. Conversely, every nonempty closed subset $A\subseteq\Delta(Y)$ is still the exact self-consistent and frozen-data attracting self-consistent set of a jointly continuous, simplex-preserving, $1/2$-contractive damped-pull operator family $T$.
 \item Fix the plurality tilt $T_p(q)=\mathrm{tilt}(q,p,\beta)$.
 For $\beta\ne 0$, a probability vector $p$ is self-consistent if and only if $p$ is constant on its support.
-For $\beta>0$, $p$ is attracting self-consistent if and only if $p=\delta_k$ for some $k\in Y$.
+For $\beta>0$, $p$ is frozen-data attracting self-consistent if and only if $p=\delta_k$ for some $k\in Y$.
+For $\beta<0$ and $|Y|\ge 2$, no probability vector is frozen-data attracting self-consistent.
 \item Fix a damped pull $T_p(q)=(1-\alpha)q+\alpha\nu$ toward a fixed anchor law $\nu$ with $\alpha\in(0,1]$.
 Then $p$ is self-consistent if and only if $p=\nu$.
 \end{enumerate}
 \lean{QueerSpectral.exists_contractive_selfConsistent_set_eq}
 \lean{QueerSpectral.every_probVec_attractingSelfConsistent}
+\lean{QueerSpectral.isClosed_selfConsistent_of_continuous}
+\lean{QueerSpectral.exists_continuous_halfContractive_selfConsistent_set_eq}
 \lean{QueerSpectral.isSelfConsistent_modeTilt_iff}
 \lean{QueerSpectral.isAttractingSelfConsistent_modeTilt_iff}
+\lean{QueerSpectral.modeTilt_neg_no_attractingSelfConsistent}
 \lean{QueerSpectral.isSelfConsistent_fixedAnchor_iff}
 \end{theorem}
 
-On $\mathrm{Fin}\,3$ under the plurality tilt at $\beta=1$, the dataset $(1/2,3/10,1/5)$ is not self-consistent, the uniform law $(1/3,1/3,1/3)$ is self-consistent without attracting perturbed starts, and $\delta_0$ is attracting self-consistent.
+\begin{theorem}[Frozen-data vs.\ coupled dynamics, and library bridges]\label{thm:qs-opdyn}
+Frozen-data follower stability ($q\mapsto T_p(q)$) neither implies nor is implied by coupled closed-loop stability ($p\mapsto T_p(p)$).
+\begin{enumerate}
+\item For the smooth, simplex-preserving, $1/2$-contractive operator $T_p(q)=\tfrac12 q+\tfrac12\mathrm{modeTilt}\,1(p,p)$ on $\mathrm{Fin}\,2$, the uniform law $(1/2,1/2)$ is globally frozen-data attracting and satisfies \leanname{IsAttractingSelfConsistent}, yet is strictly repelling under $p\mapsto T_p(p)$.
+\item For the jointly continuous, simplex-preserving operator $T_p(q)=(1-|p_0-1/2|)\,\mathrm{swap}(q)+|p_0-1/2|\,(1/2,1/2)$, the uniform law fails frozen-data attraction (the frozen map oscillates with period $2$), yet is globally attracting under $p\mapsto T_p(p)$.
+\item The coupled step of $\mathrm{modeTilt}(-\beta)$ is identically the visibility map $V_\beta$ of \cref{thm:qs-visibility}. Concrete operators from elsewhere in the library instantiate the framework directly: \leanname{readingMap} via idempotence, \leanname{tiltOp} as \leanname{RLForLLM.gibbsPolicy} at temperature $\beta^{-1}$, and \leanname{SwarmCollusion.Appropriateness.readingLaw} as a globally attracting prohibition projection.
+\end{enumerate}
+\lean{QueerSpectral.dampedCoupledModeOp_frozen_attracting_coupled_repelling}
+\lean{QueerSpectral.swapDampedOp_coupled_attracting_frozen_nonattracting}
+\lean{QueerSpectral.visibilityMap_eq_modeTilt_coupledStep}
+\lean{QueerSpectral.readingMap_fixedSet_eq_range}
+\lean{QueerSpectral.tiltOp_eq_gibbsPolicy}
+\lean{QueerSpectral.readingLaw_isSimplexGlobalAttractingNorm}
+\end{theorem}
+
+On $\mathrm{Fin}\,3$ under the plurality tilt at $\beta=1$, the dataset $(1/2,3/10,1/5)$ is not self-consistent, the uniform law $(1/3,1/3,1/3)$ is self-consistent without attracting perturbed starts, and $\delta_0$ is frozen-data attracting self-consistent.
 \lean{QueerSpectral.modeTilt_three_way_separation}
 The reading stops here.
-Naming the correction operator fixes what counts as the induced norm, and the mathematics cannot say which operator is legitimate or who holds the power to enforce it.
+Five structural limits bound this framework:
+every operator acts on a fixed finite state space $Y$ (excluding category formation and boundary redrawing);
+the formalism treats neutral smoothers, empirical copies, and coercive tilts inside one type;
+single-point attracting norms enforce monism unless relaxed to attracting sets;
+frozen-data attraction and coupled closed-loop stability are independent properties;
+and any permutation-invariant criterion treats relabeled distributions identically (\leanname{perm_invariant_cannot_separate}), so naming the operator and labels determines what counts as the norm while the mathematics cannot say which operator is legitimate or who holds the power to enforce it.
+\lean{QueerSpectral.perm_invariant_cannot_separate}
 
 \begin{table}[ht]
 \centering
@@ -431,6 +489,7 @@ Theorem~\ref{thm:qs-budget} & $W=(1\ 1)$, $s=(1,1)$, decodability $1/2$ each & \
 Theorem~\ref{thm:qs-window} & $\kappa=1/2$, $\rho_L=1$, $\rho_C=4$, $S(2)=5/9$ & \leanitem{legibilityWindow\_example} \\
 Theorem~\ref{thm:qs-copresence} & uniform on $3$ names, $m=3$, factor $2/9$ & \leanitem{coPresence\_refit\_example} \\
 Theorem~\ref{thm:qs-opexist} & Doeblin anchor $(3/4,1/4)$ at $\alpha=1/2$ & \leanitem{doeblinOp\_sanity} \\
+Theorem~\ref{thm:qs-opexist} & non-identity $p$-dependent kernel on $\mathrm{Fin}\,2$ & \leanitem{doeblinOp\_nontrivial\_sanity} \\
 Theorem~\ref{thm:qs-opexist} & Banach $q/2+1$, $\max(q,0)$, lattice $s\cup\{0\}$ & \leanitem{existence\_hypotheses\_sanity} \\
 Theorem~\ref{thm:qs-opvac} & constant map at $(3/4,1/4)$ on $\mathrm{Fin}\,2$ & \leanitem{vacuity\_sanity} \\
 Theorem~\ref{thm:qs-opvac} & three-way split under plurality tilt on $\mathrm{Fin}\,3$ & \leanitem{modeTilt\_three\_way\_separation} \\

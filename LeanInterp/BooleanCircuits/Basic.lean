@@ -23,8 +23,13 @@ behind the LessWrong sequence "Which Circuit is it?".
 * A mask is **perfect** for a gate `g` when its output bit equals `g` on all four inputs. A network
   is **node identifiable** for `g` when exactly one node mask is perfect. For a perfect network
   this says that the whole network is the only perfect mask, which is the opposite of a sparse
-  circuit. The headline notion of a unique explanation is weaker: a unique minimal perfect mask up
-  to logit equivalence (`OneLayerNet.UniqueMinimalPerfectUpToEquiv`).
+  circuit. We separate two weaker notions of uniqueness up to equivalence: extensional output-logit
+  equivalence (`OneLayerNet.LogitEquivalent`, `OneLayerNet.UniqueMinimalPerfectUpToEquiv`), which
+  checks only the masked logit on the four inputs, and structural neuron-contribution equivalence
+  (`OneLayerNet.ContributionEquiv`, `OneLayerNet.UniqueMinimalPerfectUpToContrib`, plus its
+  positive-scaling relaxation `OneLayerNet.ScaledContributionEquiv`), which matches neurons
+  one-to-one by their contribution functions (`WidthThree.lean` proves these notions strictly
+  separate).
 
 The first result is the orthant criterion. A mask is perfect exactly when the vector of masked
 logits lies in the **orthant** of `g`: positive where `g` is `1`, and at most `0` where `g` is
@@ -37,7 +42,9 @@ logits lies in the **orthant** of `g`: positive where `g` is `1`, and at most `0
 * `OneLayerNet`, `OneLayerNet.logit`, `OneLayerNet.Perfect`.
 * `OneLayerNet.NodeIdentifiable`, `OneLayerNet.MinimalPerfect`,
   `OneLayerNet.UniqueMinimalPerfect`, `OneLayerNet.LogitEquivalent`,
-  `OneLayerNet.UniqueMinimalPerfectUpToEquiv`.
+  `OneLayerNet.UniqueMinimalPerfectUpToEquiv`, `OneLayerNet.ContributionEquiv`,
+  `OneLayerNet.ScaledContributionEquiv`, `OneLayerNet.UniqueMinimalPerfectUpToContrib`,
+  `OneLayerNet.UniqueMinimalPerfectUpToScaledContrib`.
 * `InOrthant`, `OneLayerNet.perfect_iff_inOrthant`: the orthant criterion.
 * `zeroLogitNet_perfect`, `zeroLogitNet_not_inOpenOrthant`: the open orthant is too small.
 -/
@@ -173,17 +180,48 @@ def MinimalPerfect (M : Finset (Fin w)) (g : Gate) : Prop :=
 def UniqueMinimalPerfect (g : Gate) : Prop := ∃! M, N.MinimalPerfect σ M g
 
 /-- Two node masks are **logit equivalent** when they have the same masked logit on all four
-inputs. Under zero ablation they then compute the same function on the domain, so they are the
-same explanation of the network's behavior. -/
+inputs. This is an extensional input-output equivalence on the four Boolean corners; two disjoint
+mechanisms with distinct hidden-neuron contributions can still be logit equivalent
+(`disjointDualXorNet_uniqueMinimalPerfectUpToEquiv` in `WidthThree.lean`). -/
 def LogitEquivalent (M M' : Finset (Fin w)) : Prop := ∀ x, N.logit σ M x = N.logit σ M' x
 
-/-- **A unique minimal perfect mask up to functional equivalence.** Some node mask is minimal
-perfect, and any two minimal perfect masks are logit equivalent. This is the notion of a unique
-explanation that we take as the headline: it does not count two copies of one neuron as two
-explanations (`dupNet_uniqueMinimalPerfectUpToEquiv` in `WidthThree.lean`). -/
+/-- **A unique minimal perfect mask up to extensional logit equivalence.** Some node mask is
+minimal perfect, and any two minimal perfect masks produce the same logit vector on the four
+inputs. This forgives exact duplicate neurons (`dupNet_uniqueMinimalPerfectUpToEquiv`), but it is
+too coarse for mechanistic uniqueness because two disjoint XOR circuits can have identical logits
+(`disjointDualXorNet` in `WidthThree.lean`), and too strict for positively rescaled duplicate
+neurons (`rescaledDupNet` in `WidthThree.lean`). For structural neuron-by-neuron matching, use
+`UniqueMinimalPerfectUpToContrib` or `UniqueMinimalPerfectUpToScaledContrib`. -/
 def UniqueMinimalPerfectUpToEquiv (g : Gate) : Prop :=
   (∃ M, N.MinimalPerfect σ M g) ∧
     ∀ M M', N.MinimalPerfect σ M g → N.MinimalPerfect σ M' g → N.LogitEquivalent σ M M'
+
+/-- Two node masks are **contribution equivalent** when there is a bijection between their kept
+neurons that preserves each neuron's contribution function on all four inputs. This is a structural
+notion of identical copies: it implies `LogitEquivalent`, and unlike `LogitEquivalent` it separates
+disjoint mechanisms whose summed logits happen to coincide. -/
+def ContributionEquiv (M M' : Finset (Fin w)) : Prop :=
+  ∃ e : M ≃ M', ∀ (i : M) (x : Input), N.contribution σ i.val x = N.contribution σ (e i).val x
+
+/-- Two node masks are **scaled-contribution equivalent** when there is a bijection between their
+kept neurons that preserves each neuron's contribution function up to a positive constant factor.
+This additionally forgives positively rescaled copies of a neuron (such as `rescaledDupNet` in
+`WidthThree.lean`) while still separating genuinely distinct mechanisms. -/
+def ScaledContributionEquiv (M M' : Finset (Fin w)) : Prop :=
+  ∃ e : M ≃ M', ∀ i : M, ∃ c : ℝ, 0 < c ∧
+    ∀ x : Input, N.contribution σ (e i).val x = c * N.contribution σ i.val x
+
+/-- **A unique minimal perfect mask up to contribution equivalence.** Some node mask is minimal
+perfect, and any two minimal perfect masks match neuron-by-neuron with equal contribution
+functions. -/
+def UniqueMinimalPerfectUpToContrib (g : Gate) : Prop :=
+  (∃ M, N.MinimalPerfect σ M g) ∧
+    ∀ M M', N.MinimalPerfect σ M g → N.MinimalPerfect σ M' g → N.ContributionEquiv σ M M'
+
+/-- **A unique minimal perfect mask up to positively scaled contribution equivalence.** -/
+def UniqueMinimalPerfectUpToScaledContrib (g : Gate) : Prop :=
+  (∃ M, N.MinimalPerfect σ M g) ∧
+    ∀ M M', N.MinimalPerfect σ M g → N.MinimalPerfect σ M' g → N.ScaledContributionEquiv σ M M'
 
 /-- The pre-activation written out for the two inputs. -/
 theorem preact_eq (i : Fin w) (x : Input) :
@@ -235,6 +273,40 @@ theorem UniqueMinimalPerfect.upToEquiv {g : Gate} (h : N.UniqueMinimalPerfect σ
   obtain ⟨M₀, hM₀, huniq⟩ := h
   refine ⟨⟨M₀, hM₀⟩, fun M M' hM hM' x ↦ ?_⟩
   rw [huniq M hM, huniq M' hM']
+
+/-- Contribution equivalence implies extensional logit equivalence. -/
+theorem ContributionEquiv.logitEquivalent {M M' : Finset (Fin w)}
+    (h : N.ContributionEquiv σ M M') : N.LogitEquivalent σ M M' := by
+  obtain ⟨e, he⟩ := h
+  intro x
+  unfold logit
+  congr 1
+  rw [← Finset.sum_attach M, ← Finset.sum_attach M']
+  exact Fintype.sum_equiv e _ _ fun i ↦ he i x
+
+/-- Contribution equivalence implies positively scaled contribution equivalence (with scale `1`). -/
+theorem ContributionEquiv.scaledContributionEquiv {M M' : Finset (Fin w)}
+    (h : N.ContributionEquiv σ M M') : N.ScaledContributionEquiv σ M M' := by
+  obtain ⟨e, he⟩ := h
+  exact ⟨e, fun i ↦ ⟨1, one_pos, fun x ↦ by simp [he i x]⟩⟩
+
+/-- **A unique minimal perfect mask is unique up to contribution equivalence.** -/
+theorem UniqueMinimalPerfect.upToContrib {g : Gate} (h : N.UniqueMinimalPerfect σ g) :
+    N.UniqueMinimalPerfectUpToContrib σ g := by
+  obtain ⟨M₀, hM₀, huniq⟩ := h
+  refine ⟨⟨M₀, hM₀⟩, fun M M' hM hM' ↦ ?_⟩
+  rw [huniq M hM, huniq M' hM']
+  exact ⟨Equiv.refl _, fun _ _ ↦ rfl⟩
+
+/-- Uniqueness up to contribution equivalence implies uniqueness up to logit equivalence. -/
+theorem UniqueMinimalPerfectUpToContrib.upToEquiv {g : Gate}
+    (h : N.UniqueMinimalPerfectUpToContrib σ g) : N.UniqueMinimalPerfectUpToEquiv σ g :=
+  ⟨h.1, fun M M' hM hM' ↦ (h.2 M M' hM hM').logitEquivalent⟩
+
+/-- Uniqueness up to contribution equivalence implies uniqueness up to scaled contributions. -/
+theorem UniqueMinimalPerfectUpToContrib.upToScaledContrib {g : Gate}
+    (h : N.UniqueMinimalPerfectUpToContrib σ g) : N.UniqueMinimalPerfectUpToScaledContrib σ g :=
+  ⟨h.1, fun M M' hM hM' ↦ (h.2 M M' hM hM').scaledContributionEquiv⟩
 
 end OneLayerNet
 

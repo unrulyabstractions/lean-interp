@@ -79,8 +79,25 @@ theorem eq_natCast_succ_of_ne_zero {k : Fin (m + 1)} (hk : k ≠ 0) :
 
 /-- **A translation family on a cycle** (M8): one bijection of meanings per edge. Edge `k` joins
 vertex `k - 1` to vertex `k`, and `σ k` translates the meaning at `k - 1` into the meaning at
-`k`. -/
+`k`. Non-self-loop cycles (where every edge joins two distinct vertices `k - 1 ≠ k`) correspond to
+`1 ≤ m` (`sub_one_ne_self`); for `m = 0`, `0 - 1 = 0` is a self-loop. -/
 abbrev TranslationFamily (m : ℕ) (A : Type*) := Fin (m + 1) → A ≃ A
+
+/-- On a cycle of length `m + 1 ≥ 2` (`1 ≤ m`), every edge joins two distinct vertices:
+`k - 1 ≠ k`. -/
+theorem sub_one_ne_self {m : ℕ} (hm : 1 ≤ m) (k : Fin (m + 1)) : k - 1 ≠ k := by
+  intro h
+  have h1 : (1 : Fin (m + 1)) = 0 := by
+    have hsub : (k - 1) - k = k - k := congrArg (· - k) h
+    rw [sub_self] at hsub
+    have hneg : (k - 1) - k = -(1 : Fin (m + 1)) := by abel
+    rw [hneg, neg_eq_zero] at hsub
+    exact hsub
+  have hval := congrArg Fin.val h1
+  have hlt : 1 < m + 1 := by omega
+  simp only [Fin.val_one', Fin.val_zero] at hval
+  rw [Nat.mod_eq_of_lt hlt] at hval
+  omega
 
 namespace TranslationFamily
 
@@ -255,7 +272,8 @@ def differCycle (m : ℕ) : TranslationFamily m (ZMod 2) := additive fun _ ↦ 1
 
 /-- **The odd cycle of differences has no global section** (M8). With an odd number `m + 1` of
 aspects that must each differ from the next, no assignment of two meanings satisfies every
-context. The holonomy is `a ↦ a + 1`. -/
+context. The holonomy is `a ↦ a + 1`. (Non-self-loop odd cycles correspond to `Even m` with
+`2 ≤ m`, as in `triangle_differ` below; `m = 0` is a degenerate self-loop.) -/
 theorem differCycle_no_globalSection (hm : Even m) (x : Fin (m + 1) → ZMod 2) :
     ¬ (differCycle m).IsGlobalSection x := by
   intro hx

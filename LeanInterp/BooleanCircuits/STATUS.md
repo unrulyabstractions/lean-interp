@@ -24,10 +24,15 @@ placeholder proofs, no added axioms and no warnings.
 * **Node identifiable**: exactly one perfect node mask (`OneLayerNet.NodeIdentifiable`). When the
   full network is perfect, this says that the whole network is the only perfect mask under zero
   ablation (`nodeIdentifiable_iff_of_perfect_univ`), which is the opposite of a sparse circuit;
-  inert or duplicated neurons break it. The headline notion of a unique explanation is weaker: a
-  **unique minimal perfect mask up to logit equivalence** on the four inputs
-  (`OneLayerNet.UniqueMinimalPerfectUpToEquiv`), which sits below `UniqueMinimalPerfect` and
-  forgives neuron copies (`dupNet_uniqueMinimalPerfectUpToEquiv`).
+  inert or duplicated neurons break it. **Unique minimal perfect mask up to logit equivalence**
+  (`OneLayerNet.UniqueMinimalPerfectUpToEquiv`) is an extensional output-logit notion: it forgives
+  neuron copies (`dupNet_uniqueMinimalPerfectUpToEquiv`), yet it also equates two completely
+  disjoint XOR mechanisms (`disjointDualXorNet`). For mechanistic uniqueness of a subcircuit up to
+  duplicate or positively rescaled neuron copies, we introduce **contribution equivalence**
+  (`OneLayerNet.ContributionEquiv`, `OneLayerNet.UniqueMinimalPerfectUpToContrib`) and **scaled
+  contribution equivalence** (`OneLayerNet.ScaledContributionEquiv`,
+  `OneLayerNet.UniqueMinimalPerfectUpToScaledContrib`), which separate `dupNet`, `rescaledDupNet`,
+  and `disjointDualXorNet`.
 * Lower bounds assume only `Monotone σ` (nondecreasing). The toy study trains with tanh and leaky
   ReLU, both monotone. Existence results use the ReLU (`Identifiability.relu`) or the Heaviside
   step (`heaviside`), and for the toy architecture also `Real.tanh`.
@@ -40,8 +45,8 @@ All names below are in the namespace `BooleanCircuits`.
 |---|---|---|---|
 | 1. Orthant criterion | `OneLayerNet.perfect_iff_inOrthant` | `Basic.lean` | proved, with a correction: the orthant is half open (`L > 0` where `g = 1`, `L ≤ 0` where `g = 0`), because the threshold is strict |
 | 1. The open orthant is too small | `zeroLogitNet_perfect`, `zeroLogitNet_not_inOpenOrthant` | `Basic.lean` | proved: a perfect XOR net with logit `0` on `(0, 0)` |
-| 1. Strict perfection with margin `δ > 0` (one layer) | `OneLayerNet.StrictPerfect`, `OneLayerNet.StrictPerfect.perfect`, `OneLayerNet.exists_strictPerfect_iff`, `zeroLogitNet_not_strictPerfect`, `xorReluNet_strictPerfect` | `ToyStrict.lean` | proved: a margin exists iff the logit vector lies in the open orthant; `zeroLogitNet` fails, `xorReluNet` passes with margin `1/2` |
-| 1. Unique minimal perfect mask up to logit equivalence | `OneLayerNet.LogitEquivalent`, `OneLayerNet.UniqueMinimalPerfectUpToEquiv`, `OneLayerNet.UniqueMinimalPerfect.upToEquiv`, `dupNet_uniqueMinimalPerfectUpToEquiv` | `Basic.lean`, `WidthThree.lean` | proved: headline notion of a unique explanation; forgives copies in `dupNet` |
+| 1. Strict perfection with margin `δ > 0` (one layer) | `OneLayerNet.StrictPerfect`, `OneLayerNet.StrictPerfect.perfect`, `OneLayerNet.exists_strictPerfect_iff`, `zeroLogitNet_not_strictPerfect`, `xorReluNet_strictPerfect`, `oneLayer_witnesses_strictPerfect` | `ToyStrict.lean`, `Coherence.lean` | proved: a margin exists iff the logit vector lies in the open orthant; `zeroLogitNet` and `cohDupNet` fail, while `xorReluNet`, `dupNet`, `signNet`, `stepNet`, `cancelNet`, `cohDupStrictNet` and `disjointDualXorNet` pass with explicit margins |
+| 1. Extensional logit equivalence vs. mechanistic contribution equivalence | `OneLayerNet.LogitEquivalent`, `OneLayerNet.UniqueMinimalPerfectUpToEquiv`, `OneLayerNet.ContributionEquiv`, `OneLayerNet.ScaledContributionEquiv`, `OneLayerNet.UniqueMinimalPerfectUpToContrib`, `OneLayerNet.UniqueMinimalPerfectUpToScaledContrib`, `dupNet_uniqueMinimalPerfectUpToContrib`, `disjointDualXorNet_uniqueMinimalPerfectUpToEquiv`, `disjointDualXorNet_not_uniqueMinimalPerfectUpToScaledContrib`, `rescaledDupNet_separates_scaledContrib_and_logitEquiv` | `Basic.lean`, `WidthThree.lean` | proved: `LogitEquivalent` is extensional output-logit equality and equates disjoint XOR mechanisms in `disjointDualXorNet`; `ContributionEquiv` and `ScaledContributionEquiv` separate duplicated, rescaled, and disjoint subcircuits |
 | 2. Threshold gates are exactly the non-XOR-like gates | `isThresholdGate_iff`, `not_xorLike_of_readout` | `Threshold.lean` | proved; the lower half reuses `Identifiability.not_xor_of_monotone` |
 | 2. Lower bounds for every monotone `σ` and every mask | `OneLayerNet.not_perfect_of_card_le_one`, `OneLayerNet.not_perfect_of_card_lt_widthBound`, `widthBound_mem_lowerBounds` | `MinimalWidth.lean` | proved |
 | 2. Minimal widths `0, 1, 2` (ReLU and Heaviside) | `widthBound`, `isLeast_perfectWidths_relu`, `isLeast_perfectWidths_heaviside` | `MinimalWidth.lean` | proved |
@@ -56,7 +61,7 @@ All names below are in the namespace `BooleanCircuits`.
 | 5b. Width 3, identifiable | `signNet_nodeIdentifiable` (ReLU), `stepNet_nodeIdentifiable` (Heaviside) | `WidthThree.lean` | proved; see Finding 2 |
 | 5. Exact condition at width 3 (and any width) | `OneLayerNet.nodeIdentifiable_iff_no_pair_inOrthant`, `OneLayerNet.nodeIdentifiable_iff_no_proper_perfect` | `WidthThree.lean` | proved; `widthThree_condition_separates` |
 | 6. Upward closure under sign coherence | `InClosedOrthant`, `OneLayerNet.perfect_mono` | `Coherence.lean` | proved |
-| 6. Single-deletion test under coherence | `OneLayerNet.nodeIdentifiable_iff_single_deletion` | `Coherence.lean` | proved; hypotheses hold in `cohDupNet_hypotheses` |
+| 6. Single-deletion test under coherence | `OneLayerNet.nodeIdentifiable_iff_single_deletion`, `cohDupStrictNet`, `cohDupStrictNet_hypotheses` | `Coherence.lean` | proved; hypotheses hold in `cohDupNet_hypotheses` (boundary logit `0`) and strictly in `cohDupStrictNet_hypotheses` (margin `1/2`) |
 | 6. Single-deletion test at width 3, no coherence | `OneLayerNet.nodeIdentifiable_iff_single_deletion_of_width_three` | `Coherence.lean` | proved (new); `widthThree_single_deletion_examples` |
 | 6. Counterexample without coherence | `cancelNet_single_deletions`, `cancelNet_perfect_01`, `cancelNet_not_nodeIdentifiable`, `cancelNet_not_coherent` | `Coherence.lean` | proved, at width 4 (width 3 is impossible for XOR, see above) |
 | 6(a). No proper perfect mask iff no removable neuron | `noProperPerfect_iff` | `UpwardClosed.lean` | proved for any finite set and any upward-closed predicate |
@@ -140,16 +145,19 @@ Files `IntNet.lean`, `DeepCriterion.lean`, `ToyWitnesses.lean`, `ToyIdentifiable
 for strict and non-degenerate witnesses `ToyStrict.lean`, `ToyStrictStep.lean`,
 `ToyNonDegenerate.lean`, `ToyLiveWitnesses.lean`, `ToyNonDegenerateClass.lean`.
 
-**Warning on `ToyWitnesses.lean` and `ToyLeaky.lean`.** All twelve integer witnesses in
-`ToyWitnesses.lean` sit on the half-open orthant boundary (full logit `0` on an even corner), and
-all five Heaviside witnesses also have hidden pre-activations equal to `0`. Moreover, seven of the
-twelve (`toyRelu22`, `23`, `31`, `32`; `toyStep23`, `31`, `32`) drop dead, constant, zero-weight
-or cancelling neurons, and three more (`toyRelu12`, `toyStep21`, `toyStep22`) match the full
-network's logits on all four inputs; only `toyRelu13`, `toyRelu21` and the seven `tanh` witnesses
-compute differently. The small-slope leaky ReLU witnesses (`leakyBase`) are the ReLU witnesses of
-`ToyWitnesses.lean` rescaled to logit `2L - 1`, so they are not independent evidence of
-non-degeneracy. The strict and non-degenerate witnesses of `ToyStrictStep.lean`,
-`ToyLiveWitnesses.lean` and `ToyNonDegenerateClass.lean` close these gaps.
+**Warning on `ToyWitnesses.lean`, `ToyLeaky.lean`, and `TwoLayerNet.NonDegenerate`.** All twelve
+integer witnesses in `ToyWitnesses.lean` sit on the half-open orthant boundary (full logit `0` on
+an even corner), and all five Heaviside witnesses also have hidden pre-activations equal to `0`.
+Moreover, seven of the twelve (`toyRelu22`, `23`, `31`, `32`; `toyStep23`, `31`, `32`) drop dead,
+constant, zero-weight or cancelling neurons, and three more (`toyRelu12`, `toyStep21`, `toyStep22`)
+match the full network's logits on all four inputs. The small-slope leaky ReLU witnesses
+(`leakyBase`) are the ReLU witnesses of `ToyWitnesses.lean` rescaled to logit `2L - 1`. Even the
+first non-degeneracy predicate `TwoLayerNet.NonDegenerate` checks layer-2 liveness and distinctness
+only under `Finset.univ`, not inside the kept mask `(M₁, M₂)`, and omits per-neuron full-network
+causal activity: four base witnesses (`liveRelu13`, `liveRelu23`, `liveStep23`, `tanhNet13`) have
+constant, disconnected, or duplicate kept layer-2 neurons under `M₁`. The stronger predicate
+`TwoLayerNet.StronglyNonDegenerate` and its witnesses (`strongRelu13`, `strongRelu22`,
+`strongRelu23`, `strongStep23`, `strongTanhNet13`) close these gaps.
 
 ReLU and Heaviside witness networks have integer weights in `{-1, 0, 1}` (except `liveStep21`,
 which uses weights in `{-2, …, 2}`). Every claim about such a witness is checked in Lean by
@@ -195,7 +203,8 @@ variable, again by `decide +kernel`.
 | 3. Leaky ReLU, every slope `α ≥ 0` with `α ≠ 1`: false positives of the single-deletion test for 33 patterns | `singleDeletion_unsound_leaky_of_ne_one` | `ToyLeakyAll.lean` | proved, for XOR |
 | 4. Strict perfection with margin `δ > 0` (two layers) and strict pattern classification for ReLU, `tanh`, leaky ReLU (`α ≠ 1`) and Heaviside | `TwoLayerNet.StrictPerfect`, `TwoLayerNet.exists_strictPerfect_iff`, `StrictPatternRealizable`, `strictPatternRealizable_relu_iff`, `strictPatternRealizable_tanh_iff`, `strictPatternRealizable_leaky_iff_of_ne_one`, `strictPatternRealizable_heaviside_iff`, `IntTwoLayerNet.halfShift`, `IntTwoLayerNet.halfShift_preact_ne_zero`, `IntTwoLayerNet.halfShift_midPreact_ne_zero` | `ToyStrict.lean`, `ToyStrictStep.lean` | proved, for XOR and XNOR; ReLU uses `leakyBase` at slope `0`, Heaviside uses `halfShift` (every pre-activation and logit odd); sanity `TwoLayerNet.bitPassNet_strictPerfect`, `strictPatternRealizable_examples`, `halfShift_examples` |
 | 4. Non-degenerate realizations, minimal perfect masks and logit equivalence | `TwoLayerNet.NonDegenerate`, `TwoLayerNet.MinimalPerfect`, `TwoLayerNet.LogitEquivalent`, `TwoLayerNet.UniquePerfectPattern.minimalPerfect_iff`, `TwoLayerNet.NonDegenerate.not_logitEquivalent`, `NonDegeneratePatternRealizable`, `NonDegeneratePatternRealizable.exists_unique_minimal` | `ToyNonDegenerate.lean` | proved: no constant neuron, no duplicate neuron in a layer, nonzero outgoing weights, logits differ from the full mask; a unique perfect pattern is the unique minimal perfect mask |
-| 4. Non-degenerate strict pattern classifications (ReLU 39, Heaviside 27, `tanh` 39) and non-degenerate single-deletion false positives (ReLU 33, `tanh` 33, Heaviside 21) | `liveRelu12` … `liveRelu32`, `liveStep21` … `liveStep32`, `nonDegeneratePatternRealizable_relu_iff`, `nonDegeneratePatternRealizable_heaviside_iff`, `nonDegeneratePatternRealizable_tanh_iff`, `singleDeletion_unsound_nonDegenerate_relu`, `singleDeletion_unsound_nonDegenerate_heaviside`, `singleDeletion_unsound_nonDegenerate_tanh`, `RatTwoLayerNet.nondegB`, `RatTwoLayerNet.nonDegenerate_of_nondegB` | `ToyLiveWitnesses.lean`, `ToyNonDegenerateClass.lean` | proved by computation in the kernel; ReLU uses `oddOut`, Heaviside uses `halfShift`, `tanh` certifies `tanhNet12` … `tanhNet32` via disjoint intervals; sanity `toyRelu22_not_nonDegenerate`, `nonDegeneratePatternRealizable_examples` |
+| 4. Non-degenerate strict pattern classifications (ReLU 39, Heaviside 27, `tanh` 39) and non-degenerate single-deletion false positives (ReLU 33, `tanh` 33, Heaviside 21) | `liveRelu12` … `liveRelu32`, `liveStep21` … `liveStep32`, `nonDegeneratePatternRealizable_relu_iff`, `nonDegeneratePatternRealizable_heaviside_iff`, `nonDegeneratePatternRealizable_tanh_iff`, `singleDeletion_unsound_nonDegenerate_relu`, `singleDeletion_unsound_nonDegenerate_heaviside`, `singleDeletion_unsound_nonDegenerate_tanh`, `RatTwoLayerNet.nondegB`, `RatTwoLayerNet.nonDegenerate_of_nondegB` | `ToyLiveWitnesses.lean`, `ToyNonDegenerateClass.lean` | proved by computation in the kernel (`NonDegenerate` checks layer 2 only under `univ`); sanity `toyRelu22_not_nonDegenerate`, `nonDegeneratePatternRealizable_examples` |
+| 4. Strongly non-degenerate strict pattern classifications (layer-2 liveness/distinctness/connectivity inside `(M₁, M₂)` plus individual full-network causal activity: ReLU 39, Heaviside 27, `tanh` 39) and single-deletion false positives (33, 21, 33) | `TwoLayerNet.StronglyNonDegenerate`, `StronglyNonDegeneratePatternRealizable`, `strongRelu13`, `strongRelu22`, `strongRelu23`, `strongStep23`, `strongTanhNet13`, `stronglyNonDegeneratePatternRealizable_relu_iff`, `stronglyNonDegeneratePatternRealizable_heaviside_iff`, `stronglyNonDegeneratePatternRealizable_tanh_iff`, `singleDeletion_unsound_stronglyNonDegenerate_relu`, `singleDeletion_unsound_stronglyNonDegenerate_heaviside`, `singleDeletion_unsound_stronglyNonDegenerate_tanh`, `liveRelu23_nonDegenerate_not_stronglyNonDegenerate`, `inertDroppedNet_nonDegenerate_not_stronglyNonDegenerate` | `ToyNonDegenerate.lean`, `ToyLiveWitnesses.lean`, `ToyTanh.lean`, `ToyNonDegenerateClass.lean` | proved by computation in the kernel; separates `StronglyNonDegenerate` from `NonDegenerate` on both kept-L2 degeneracy (`liveRelu23`) and inert dropped neurons (`inertDroppedNet`) |
 
 ### Findings for `2 → 3 → 3 → 1`
 

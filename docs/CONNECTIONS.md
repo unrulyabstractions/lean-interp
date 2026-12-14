@@ -276,7 +276,7 @@ message to a worker is a Sender, and the worker who updates by Bayes's rule is a
 
 | Bridge | Headline | File |
 |---|---|---|
-| Corruptors as persuaders | A Bayesian worker's cheat probability is at most `min(1, μ₀(E)/θ)` under any committed message policy. The tilt model of the swarm draft exceeds it. | `PersuasionSwarmCollusion.lean` |
+| Corruptors as persuaders | A Bayesian worker's cheat probability is at most `min(1, μ₀(E)/θ)` under any committed message policy. This library's tilt model of a corruptor exceeds it. | `PersuasionSwarmCollusion.lean` |
 | Asking for the source | When posers can send whatever an admonisher sends, an unsourced claim leaves the worker at her prior, or moves her odds by at most `1/λ` for a poser share `λ`. A verifiable source moves her belief to one, and failing to name one is evidence that the rule is not real. | `PersuasionSwarmSources.lean` |
 
 ### One tilt across the library
@@ -292,6 +292,20 @@ this library.
 | Games, mean fields and tokens | The logit response of the threshold game is the Gibbs policy of the uniform law with the payoff as reward (McKelvey and Palfrey 1995). The mean-field state and the symmetric logit equilibrium are self-consistent tilts. With the reward rule unrestricted every law of full support is one, so the content is the specific reward rule. The Gibbs law of the potential game is the tilt of uniform play by the potential, and its conditional is the logit response. NPG on the gain bandit plays the logit response of precision `t η`. The next-token law of the RLHF optimum is the Gibbs policy of the reference kernel with the soft value as reward. | `TiltUnifiedGames.lean` |
 | What the corruptor inherits | The corrupted law is the unique optimum of `β Pr[cheat] - KL`. It moves the worker by at most `β` in KL and every behavior by at most `√(β/2)`. Coarse-graining sharpens this to `β/4`. Beating a Bayesian worker's ceiling needs `β > 4 (ceiling - base rate)`. | `TiltUnifiedCorruptor.lean` |
 | What equilibria inherit | The logit response is the unique entropy-regularized best response (Mattsson and Weibull 2002), and an equilibrium is one to itself. A mean-field state is a KL-regularized best response to its own swarm and lies within `\|J\|/4` of the solitary rate. The potential game's Gibbs law maximizes free energy. Each next-token law solves a one-step RLHF problem. | `TiltUnifiedEquilibria.lean` |
+
+### Additional bridge clusters
+
+Recent formalizations add several cross-folder bridge clusters; [`LeanInterp/Bridges/STATUS.md`](../LeanInterp/Bridges/STATUS.md) lists every declaration and sanity case.
+
+| Cluster | Headline | Files |
+|---|---|---|
+| Steganography, covertness and jigsaw relay | Connects `KLChain`, `DifferentialTreatment`, `ModelCollapse`, `SpectralHomogenization` and `SwarmCollusion`: Cachin's bound, `tanh(ε/2)` total-variation sharpening, square-root law, Ingster second-moment identities, curation SNR, absence detection, orthogonal-subspace erasure vs. refit PCA spectral-gap crossing, generational gradient-descent filtering, and jigsaw relay cover numbers (visible submitters vs. active colluding sources). | `KLChainSteganography*.lean`, `SteganographyErasure.lean`, `SteganographyGenerations.lean`, `SteganographyJigsawRelay.lean` |
+| Spectral homogenization and graph consensus | Identifies the soft diffusion channel `x ↦ x − η L x` with `AbstractionNetworks/Diffusion.lean`, proving conservation, convergence to `ker L`, Fiedler spectral rate `1 − ηℓ₂` and component-value bounds. | `SpectralHomogenizationConsensus.lean` |
+| Behavior category and improvisation | Every affine re-encoding morphism `B ⟶ B'` explains its target (`ker B.score ≤ ker B'.score`), shrinks remainders, and pullback characterizations are explained by their map. | `BehaviorCategoryImprovisation.lean` |
+| Applied category theory and enriched language | Realizes partially ordered commutative groups as closed monoidal preorders, proves copresheaf injectivity for free pregroups, and contrasts copresheaf separation with Preller's collapse in `FVect`. | `AppliedCategoryTheoryEnrichedLanguage.lean` |
+| Breadth price and consistency-homogenization | Quantifies the KL/accuracy price of breadth caps and greedy selection, and bridges consistency constraints with homogenization dynamics and anchored/modular/takeover tilt families. | `BreadthPrice*.lean`, `ConsistencyHomogenization*.lean`, `HomogenizationAnchored*.lean`, `HomogenizationModular*.lean`, `HomogenizationTakeover*.lean`, `HomogenizationRLHF*.lean` |
+| Non-linear representation, identifiability and Boolean circuits | Connects `NonLinearRepresentation`, `Identifiability` and `WhichCircuit` back to `CausalAbstraction` and `BooleanCircuits` (`NonLinearGeiger`, `IdentifiabilityGeiger`, `WhichCircuitBoolean`), and connects `PersonaGeometry` and `Persuasion` to `BehaviorDynamics`. | `NonLinearGeiger.lean`, `IdentifiabilityGeiger.lean`, `WhichCircuitBoolean.lean`, `PersonaGeometryBehavior.lean`, `PersuasionBehaviorDynamics.lean` |
+| Countdown-Code bridges | Links `CountdownCode` proxy/penalized rewards to Skalse reward hackability and to homogenization limiting deviance under equal top rewards. | `CountdownCodeRewardHacking.lean`, `CountdownCodeHomogenization.lean` |
 
 ### Analogies we did not prove
 

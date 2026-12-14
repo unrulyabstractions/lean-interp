@@ -37,19 +37,49 @@ who knows the paper should find every result with its Lean name. The chapters co
 
 \begin{description}
   \item[Shared foundations.] \Cref{ch:common} defines the code that several papers share.
-  \item[The papers.] \Cref{ch:causal-abstraction} treats the causal abstraction of Geiger et al.
-    \Cref{ch:compositional-abstraction} treats the compositional abstraction of Lorenz and Tull.
-    \Cref{ch:constructive-abstraction} treats the constructive abstraction of Zhu et al.
-    \Cref{ch:abstraction-networks} treats the networks of abstractions of D'Acunto et al.
-    \Cref{ch:text-magnitude} treats the magnitude of categories of texts of Bradley and
-    Vigneaux. \Cref{ch:wanderings} treats the framework of interpretations of Rios-Sialer.
-    \Cref{ch:enriched-language} and \cref{ch:homogenization} treat two further papers on language
-    models. \Cref{ch:rl-for-llm} treats the reinforcement learning of language models, which is
-    not tied to one paper. \Cref{ch:reward-hacking} treats seven papers on reward hacking and
-    Goodhart's law.
-  \item[Connections.] \Cref{ch:bridges} lists every bridge between the papers, with a map. The
-    ported results are in \cref{ch:external}. The errors and gaps that we found in the papers
-    are collected in \cref{ch:findings}, one table for each paper.
+    \Cref{ch:kl-chain} proves the chain rule for KL divergence on finite prefix trees and applies
+    it to composite lenses, swarm influence budgets and independent replies.
+  \item[The papers.] Thirty-eight chapters formalize papers and research studies, grouped by theme:
+    \begin{itemize}
+      \item \emph{Causal abstraction and circuit identifiability:} \cref{ch:causal-abstraction}
+        (Geiger et al.), \cref{ch:identifiability} (M\'eloux et al.), \cref{ch:boolean-circuits}
+        (subcircuit identifiability in Boolean MLPs), \cref{ch:which-circuit} (faithfulness scores
+        for subcircuits), \cref{ch:nonlinear-representation} (Sutter et al.),
+        \cref{ch:compositional-abstraction} (Lorenz and Tull),
+        \cref{ch:constructive-abstraction} (Zhu et al.) and \cref{ch:abstraction-networks}
+        (D'Acunto et al.).
+      \item \emph{Language categories, meaning and homogenization:} \cref{ch:text-magnitude}
+        (Bradley and Vigneaux), \cref{ch:enriched-language} (Bradley, Terilla and Vlassopoulos),
+        \cref{ch:applied-category-theory} (pregroup grammars), \cref{ch:wanderings} and
+        \cref{ch:homogenization} (Rios-Sialer).
+      \item \emph{Reinforcement learning, dynamical systems and control:} \cref{ch:rl-for-llm}
+        (RL for language models), \cref{ch:rl-vs-sft} (RL versus SFT),
+        \cref{ch:value-iteration-optics} (Hedges and Rodr\'iguez Sakamoto),
+        \cref{ch:categorical-lyapunov} (Ames et al.), \cref{ch:lyapunov-thesis} (Mattenet),
+        \cref{ch:functorial-dynamics} (dynamical systems as functors),
+        \cref{ch:spectral-identifiability} (Dhor and Chen), \cref{ch:reward-hacking} (reward
+        hacking and Goodhart's law) and \cref{ch:compositional-rl} (Bakirtzis, Savvas and Topcu).
+      \item \emph{Hallucination, learning, lenses and game theory:} \cref{ch:hallucination}
+        (Kalai et al.), \cref{ch:learning-in-the-limit} (generation in the limit),
+        \cref{ch:hallucination-rates} (hallucination rates), \cref{ch:bayesian-lenses} (Bayesian
+        lenses), \cref{ch:gradient-learning} (gradient-based learning),
+        \cref{ch:categorical-cybernetics} (categorical cybernetics) and
+        \cref{ch:approximate-games} (Ghani).
+      \item \emph{Multi-agent, spectral, alignment and phenomenology studies:}
+        \cref{ch:swarm-collusion} (collusion in agent swarms),
+        \cref{ch:differential-treatment} (covert differential treatment),
+        \cref{ch:model-collapse} (Shumailov et al.), \cref{ch:countdown-code} (Khalifa et al.),
+        \cref{ch:queer-spectral} (archive operators and spectral geometry),
+        \cref{ch:bayesian-persuasion} (Bayesian persuasion), \cref{ch:persona-geometry} (persona
+        geometry), \cref{ch:functor-debiasing} (Ranjan, Grover and Polyzou) and
+        \cref{ch:categorical-phenomenology} (Prentner).
+    \end{itemize}
+  \item[Connections.] \Cref{ch:behavior-dynamics}, \cref{ch:unifying-tilt} and
+    \cref{ch:behavior-category} collect cross-cutting theory on behavior dynamics, exponential
+    tilts and behavior characterizations. \Cref{ch:bridges} lists bridges between the papers, with
+    a map. The ported results are in \cref{ch:external}, and Mathlib coherence checks are in
+    \cref{ch:coherence}. The errors and gaps that we found in the papers are collected in
+    \cref{ch:findings}.
   \item[Conclusion.] \Cref{ch:conclusion} closes the document.
 \end{description}
 

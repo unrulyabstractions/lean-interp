@@ -5,7 +5,7 @@
 \providecommand{\Lens}{\cat{Lens}}
 \providecommand{\Smooth}{\cat{Smooth}}
 \providecommand{\Optic}{\cat{Optic}}
-\providecommand{\act}{\mathbin{\bullet}}          % the action of a parameter on an object
+\providecommand{\ccAct}{\mathbin{\bullet}}          % the action of a parameter on an object
 \providecommand{\RD}[1]{R[#1]}                     % reverse derivative
 \providecommand{\grad}{\nabla}
 \setlength{\emergencystretch}{3em}
@@ -23,19 +23,19 @@ This chapter formalizes the general $\Para$ on an action of a monoidal category,
 
 \leanfile{CategoricalCybernetics/Para.lean}
 
-A monoidal category $\mathcal M$ of parameters \textbf{acts} on a category $\mathcal C$ when every parameter $m$ and object $X$ give an object $m\act X$.
-The action comes with isomorphisms $(n\otimes m)\act X\cong n\act(m\act X)$ and $I\act X\cong X$ that satisfy coherence laws.
+A monoidal category $\mathcal M$ of parameters \textbf{acts} on a category $\mathcal C$ when every parameter $m$ and object $X$ give an object $m\ccAct X$.
+The action comes with isomorphisms $(n\otimes m)\ccAct X\cong n\ccAct(m\ccAct X)$ and $I\ccAct X\cong X$ that satisfy coherence laws.
 The paper calls $\mathcal C$ an $\mathcal M$-\textbf{actegory} (Definition 1).
 We use Mathlib's left action of a monoidal category and do not assume $\mathcal M$ is strict.
 
 \begin{definition}[$\Para$; Definition 2 of Capucci et al.]\label{def:cc-para}
-A \textbf{parametrised morphism} $X\to Y$ is a parameter $m\in\mathcal M$ and a morphism $\varphi:m\act X\to Y$ of $\mathcal C$.
+A \textbf{parametrised morphism} $X\to Y$ is a parameter $m\in\mathcal M$ and a morphism $\varphi:m\ccAct X\to Y$ of $\mathcal C$.
 The \textbf{identity} on $X$ has the unit parameter and the unitor.
 For $\varphi:X\to Y$ with parameter $m$ and $\psi:Y\to Z$ with parameter $n$, the \textbf{composite} has parameter $n\otimes m$ and map
 \[
-  (n\otimes m)\act X\;\to\; n\act(m\act X)\;\xrightarrow{\,n\act\varphi\,}\; n\act Y\;\xrightarrow{\,\psi\,}\; Z .
+  (n\otimes m)\ccAct X\;\to\; n\ccAct(m\ccAct X)\;\xrightarrow{\,n\ccAct\varphi\,}\; n\ccAct Y\;\xrightarrow{\,\psi\,}\; Z .
 \]
-A \textbf{2-cell} $\varphi\Rightarrow\varphi'$ is a map $r:m'\to m$ of parameters with $(r\act X);\varphi=\varphi'$.
+A \textbf{2-cell} $\varphi\Rightarrow\varphi'$ is a map $r:m'\to m$ of parameters with $(r\ccAct X);\varphi=\varphi'$.
 Its parameter map runs backwards.
 \lean{CategoricalCybernetics.ParaHom}
 \lean{CategoricalCybernetics.ParaHom.id}
@@ -51,7 +51,7 @@ Both compositions are well defined and satisfy the interchange law.
 \lean{CategoricalCybernetics.ParaHom.Cell.hcomp_vcomp}
 
 \begin{definition}[Reparametrisation; Remark 3]\label{def:cc-reparam}
-Given $\varphi:m\act X\to Y$ and $r:m'\to m$, the \textbf{reparametrisation} $r_*\varphi$ has parameter $m'$ and map $(r\act X);\varphi$.
+Given $\varphi:m\ccAct X\to Y$ and $r:m'\to m$, the \textbf{reparametrisation} $r_*\varphi$ has parameter $m'$ and map $(r\ccAct X);\varphi$.
 The map $r$ is a 2-cell $\varphi\Rightarrow r_*\varphi$.
 \lean{CategoricalCybernetics.ParaHom.reparam}
 \lean{CategoricalCybernetics.ParaHom.reparamCell}

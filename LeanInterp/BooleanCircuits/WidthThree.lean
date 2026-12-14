@@ -30,7 +30,12 @@ says that no pair of neurons satisfies the orthant criterion
 
 * `dupNet`, `dupNet_minimalPerfect_01`, `dupNet_minimalPerfect_02`,
   `dupNet_not_nodeIdentifiable`, `dupNet_not_uniqueMinimalPerfect`,
-  `dupNet_uniqueMinimalPerfectUpToEquiv`.
+  `dupNet_uniqueMinimalPerfectUpToEquiv`, `dupNet_uniqueMinimalPerfectUpToContrib`.
+* `disjointDualXorNet`, `disjointDualXorNet_uniqueMinimalPerfectUpToEquiv`,
+  `disjointDualXorNet_not_uniqueMinimalPerfectUpToContrib`,
+  `disjointDualXorNet_not_uniqueMinimalPerfectUpToScaledContrib`.
+* `rescaledDupNet`, `rescaledDupNet_uniqueMinimalPerfectUpToScaledContrib`,
+  `rescaledDupNet_not_uniqueMinimalPerfectUpToEquiv`.
 * `signNet`, `signNet_nodeIdentifiable`; `stepNet`, `stepNet_nodeIdentifiable`.
 * `OneLayerNet.nodeIdentifiable_iff_no_proper_perfect`,
   `OneLayerNet.nodeIdentifiable_iff_no_pair_inOrthant`.
@@ -253,9 +258,8 @@ theorem dupNet_minimalPerfect_cases {M : Finset (Fin 3)}
       rw [Finset.card_singleton] at this
       omega
 
-/-- **Sanity check: the headline notion forgives copies.** `dupNet` has two minimal perfect masks
-(`dupNet_not_uniqueMinimalPerfect`), but they are logit equivalent, so `dupNet` has a unique
-minimal perfect mask up to equivalence. -/
+/-- **Sanity check: logit equivalence forgives exact copies.** `dupNet` has two minimal perfect
+masks (`dupNet_not_uniqueMinimalPerfect`), and they are logit equivalent. -/
 theorem dupNet_uniqueMinimalPerfectUpToEquiv :
     dupNet.UniqueMinimalPerfectUpToEquiv relu xorGate := by
   refine ⟨⟨_, dupNet_minimalPerfect_01⟩, fun M M' hM hM' x ↦ ?_⟩
@@ -265,5 +269,247 @@ theorem dupNet_uniqueMinimalPerfectUpToEquiv :
   · exact dupNet_logitEquivalent x
   · exact (dupNet_logitEquivalent x).symm
   · rfl
+
+/-- In `dupNet`, `{0, 1}` and `{0, 2}` are also structurally contribution equivalent: swapping
+neuron `1` with neuron `2` preserves each neuron's contribution function. -/
+theorem dupNet_contributionEquiv : dupNet.ContributionEquiv relu {0, 1} {0, 2} := by
+  let f : ({0, 1} : Finset (Fin 3)) → ({0, 2} : Finset (Fin 3)) := fun i ↦
+    if i.val = 0 then ⟨0, by decide⟩ else ⟨2, by decide⟩
+  let g : ({0, 2} : Finset (Fin 3)) → ({0, 1} : Finset (Fin 3)) := fun j ↦
+    if j.val = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩
+  refine ⟨⟨f, g, fun i ↦ ?_, fun j ↦ ?_⟩, fun i x ↦ ?_⟩
+  · ext
+    have hi : i.val = 0 ∨ i.val = 1 := by
+      simpa only [Finset.mem_insert, Finset.mem_singleton] using i.property
+    rcases hi with h | h <;> simp [f, g, h]
+  · ext
+    have hj : j.val = 0 ∨ j.val = 2 := by
+      simpa only [Finset.mem_insert, Finset.mem_singleton] using j.property
+    rcases hj with h | h <;> simp [f, g, h]
+  · have hi : i.val = 0 ∨ i.val = 1 := by
+      simpa only [Finset.mem_insert, Finset.mem_singleton] using i.property
+    rcases hi with h | h <;>
+      simp [f, h, OneLayerNet.contribution, OneLayerNet.preact_eq, dupNet]
+
+/-- **`dupNet` has a unique minimal perfect mask up to contribution equivalence.** -/
+theorem dupNet_uniqueMinimalPerfectUpToContrib :
+    dupNet.UniqueMinimalPerfectUpToContrib relu xorGate := by
+  refine ⟨⟨_, dupNet_minimalPerfect_01⟩, fun M M' hM hM' ↦ ?_⟩
+  rcases dupNet_minimalPerfect_cases hM with rfl | rfl <;>
+    rcases dupNet_minimalPerfect_cases hM' with rfl | rfl
+  · exact ⟨Equiv.refl _, fun _ _ ↦ rfl⟩
+  · exact dupNet_contributionEquiv
+  · obtain ⟨e, he⟩ := dupNet_contributionEquiv
+    exact ⟨e.symm, fun j x ↦ by simpa using (he (e.symm j) x).symm⟩
+  · exact ⟨Equiv.refl _, fun _ _ ↦ rfl⟩
+
+/-! ## Separating extensional logit equivalence from structural contribution equivalence -/
+
+/-- A width-four ReLU network housing two completely disjoint XOR mechanisms: `{0, 1}` computes
+`relu(x₀ - x₁) + relu(x₁ - x₀) - 1/2`, and `{2, 3}` computes
+`relu(x₀ + x₁) - 2 relu(x₀ + x₁ - 1) - 1/2`. Both minimal perfect subcircuits produce the same
+logit vector `(-1/2, 1/2, 1/2, -1/2)` on the four inputs, yet their four hidden neurons compute
+four pairwise non-proportional contribution functions. -/
+noncomputable def disjointDualXorNet : OneLayerNet 4 where
+  inWeight := ![![1, -1], ![-1, 1], ![1, 1], ![1, 1]]
+  inBias := ![0, 0, 0, -1]
+  outWeight := ![1, 1, 1, -2]
+  outBias := -1 / 2
+
+/-- The full mask of `disjointDualXorNet` computes XOR. -/
+theorem disjointDualXorNet_perfect : disjointDualXorNet.Perfect relu Finset.univ xorGate := by
+  unfold OneLayerNet.Perfect
+  rw [Input.forall_iff]
+  norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+    Fin.sum_univ_four, disjointDualXorNet, xorGate, relu, outputBit]
+
+/-- The subcircuit `{0, 1}` of `disjointDualXorNet` is minimal perfect for XOR. -/
+theorem disjointDualXorNet_minimal_01 :
+    disjointDualXorNet.MinimalPerfect relu {0, 1} xorGate := by
+  refine disjointDualXorNet.minimalPerfect_of_card_two relu_monotone (by decide) (Or.inl rfl) ?_
+  unfold OneLayerNet.Perfect
+  rw [Input.forall_iff]
+  norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+    disjointDualXorNet, xorGate, relu, outputBit]
+
+/-- The subcircuit `{2, 3}` of `disjointDualXorNet` is minimal perfect for XOR. -/
+theorem disjointDualXorNet_minimal_23 :
+    disjointDualXorNet.MinimalPerfect relu {2, 3} xorGate := by
+  refine disjointDualXorNet.minimalPerfect_of_card_two relu_monotone (by decide) (Or.inl rfl) ?_
+  unfold OneLayerNet.Perfect
+  rw [Input.forall_iff]
+  norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+    disjointDualXorNet, xorGate, relu, outputBit]
+
+/-- The minimal perfect masks of `disjointDualXorNet` are exactly `{0, 1}` and `{2, 3}`. -/
+theorem disjointDualXorNet_minimal_cases {M : Finset (Fin 4)}
+    (hM : disjointDualXorNet.MinimalPerfect relu M xorGate) : M = {0, 1} ∨ M = {2, 3} := by
+  obtain ⟨hp, hmin⟩ := hM
+  have hcard : 2 ≤ M.card := by
+    by_contra hlt
+    exact disjointDualXorNet.not_perfect_of_card_le_one relu_monotone (by omega) (Or.inl rfl) hp
+  by_cases h01 : ({0, 1} : Finset (Fin 4)) ⊆ M
+  · left
+    by_contra hne
+    exact hmin {0, 1} (Finset.ssubset_iff_subset_ne.mpr ⟨h01, fun h ↦ hne h.symm⟩)
+      disjointDualXorNet_minimal_01.1
+  · by_cases h23 : ({2, 3} : Finset (Fin 4)) ⊆ M
+    · right
+      by_contra hne
+      exact hmin {2, 3} (Finset.ssubset_iff_subset_ne.mpr ⟨h23, fun h ↦ hne h.symm⟩)
+        disjointDualXorNet_minimal_23.1
+    · have hcases : M = {0, 2} ∨ M = {0, 3} ∨ M = {1, 2} ∨ M = {1, 3} := by
+        clear hp hmin
+        revert M hcard h01 h23
+        decide
+      rcases hcases with rfl | rfl | rfl | rfl
+      · have h := hp ![true, true]
+        norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+          disjointDualXorNet, xorGate, relu, outputBit] at h
+      · have h := hp ![false, true]
+        norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+          disjointDualXorNet, xorGate, relu, outputBit] at h
+      · have h := hp ![true, true]
+        norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+          disjointDualXorNet, xorGate, relu, outputBit] at h
+      · have h := hp ![true, false]
+        norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+          disjointDualXorNet, xorGate, relu, outputBit] at h
+
+/-- **Logit equivalence equates two disjoint XOR mechanisms.** `disjointDualXorNet` passes
+`UniqueMinimalPerfectUpToEquiv` even though `{0, 1}` and `{2, 3}` are disjoint. -/
+theorem disjointDualXorNet_uniqueMinimalPerfectUpToEquiv :
+    Disjoint ({0, 1} : Finset (Fin 4)) {2, 3} ∧
+      disjointDualXorNet.UniqueMinimalPerfectUpToEquiv relu xorGate := by
+  have heq : disjointDualXorNet.LogitEquivalent relu {0, 1} {2, 3} := by
+    rw [OneLayerNet.LogitEquivalent, Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      disjointDualXorNet, relu]
+  refine ⟨by decide, ⟨{0, 1}, disjointDualXorNet_minimal_01⟩, fun M M' hM hM' x ↦ ?_⟩
+  rcases disjointDualXorNet_minimal_cases hM with rfl | rfl <;>
+    rcases disjointDualXorNet_minimal_cases hM' with rfl | rfl
+  · rfl
+  · exact heq x
+  · exact (heq x).symm
+  · rfl
+
+/-- **Scaled contribution equivalence separates the two disjoint XOR mechanisms.** In
+`disjointDualXorNet`, no neuron of `{2, 3}` is a positive multiple of neuron `0` (`relu(x₀ - x₁)`):
+neuron `2` is positive at `(0, 1)` where neuron `0` is `0`, and neuron `3` is `0` at `(1, 0)` where
+neuron `0` is `1`. -/
+theorem disjointDualXorNet_not_uniqueMinimalPerfectUpToScaledContrib :
+    ¬ disjointDualXorNet.UniqueMinimalPerfectUpToScaledContrib relu xorGate := by
+  intro h
+  obtain ⟨e, he⟩ := h.2 {0, 1} {2, 3} disjointDualXorNet_minimal_01 disjointDualXorNet_minimal_23
+  obtain ⟨c, hc, hcx⟩ := he ⟨0, by decide⟩
+  have hmem : (e ⟨0, by decide⟩).val = 2 ∨ (e ⟨0, by decide⟩).val = 3 := by
+    simpa only [Finset.mem_insert, Finset.mem_singleton] using (e ⟨0, by decide⟩).property
+  rcases hmem with h2 | h3
+  · have h01 := hcx ![false, true]
+    rw [h2] at h01
+    norm_num [OneLayerNet.contribution, OneLayerNet.preact_eq, disjointDualXorNet, relu] at h01
+  · have h10 := hcx ![true, false]
+    rw [h3] at h10
+    norm_num [OneLayerNet.contribution, OneLayerNet.preact_eq, disjointDualXorNet, relu] at h10
+    linarith
+
+/-- Consequently `disjointDualXorNet` also fails exact contribution equivalence. -/
+theorem disjointDualXorNet_not_uniqueMinimalPerfectUpToContrib :
+    ¬ disjointDualXorNet.UniqueMinimalPerfectUpToContrib relu xorGate :=
+  fun h ↦ disjointDualXorNet_not_uniqueMinimalPerfectUpToScaledContrib h.upToScaledContrib
+
+/-- A width-three ReLU network where neuron `2` is a `2×` rescaled copy of neuron `1`:
+`relu(x₀ + x₁) - 2 relu(x₀ + x₁ - 1) - 4 relu(x₀ + x₁ - 1) - 1/2`. -/
+noncomputable def rescaledDupNet : OneLayerNet 3 where
+  inWeight _ _ := 1
+  inBias := ![0, -1, -1]
+  outWeight := ![1, -2, -4]
+  outBias := -1 / 2
+
+/-- `{0, 1}` is minimal perfect for `rescaledDupNet`. -/
+theorem rescaledDupNet_minimal_01 : rescaledDupNet.MinimalPerfect relu {0, 1} xorGate := by
+  refine rescaledDupNet.minimalPerfect_of_card_two relu_monotone (by decide) (Or.inl rfl) ?_
+  unfold OneLayerNet.Perfect
+  rw [Input.forall_iff]
+  norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+    rescaledDupNet, xorGate, relu, outputBit]
+
+/-- `{0, 2}` is minimal perfect for `rescaledDupNet`. -/
+theorem rescaledDupNet_minimal_02 : rescaledDupNet.MinimalPerfect relu {0, 2} xorGate := by
+  refine rescaledDupNet.minimalPerfect_of_card_two relu_monotone (by decide) (Or.inl rfl) ?_
+  unfold OneLayerNet.Perfect
+  rw [Input.forall_iff]
+  norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+    rescaledDupNet, xorGate, relu, outputBit]
+
+/-- Every minimal perfect mask of `rescaledDupNet` is `{0, 1}` or `{0, 2}`. -/
+theorem rescaledDupNet_minimal_cases {M : Finset (Fin 3)}
+    (h : rescaledDupNet.MinimalPerfect relu M xorGate) : M = {0, 1} ∨ M = {0, 2} := by
+  obtain ⟨hp, hmin⟩ := h
+  have h0 : (0 : Fin 3) ∈ M := rescaledDupNet.mem_of_unique_sign relu_monotone (Or.inl rfl) hp 0 0
+    (Or.inl fun i hi ↦ by fin_cases i <;> first | rfl | norm_num [rescaledDupNet] at hi)
+  have hcard : 2 ≤ M.card := by
+    by_contra hlt
+    exact rescaledDupNet.not_perfect_of_card_le_one relu_monotone (by omega) (Or.inl rfl) hp
+  have h12 : ¬ ((1 : Fin 3) ∈ M ∧ (2 : Fin 3) ∈ M) := by
+    rintro ⟨h1, h2⟩
+    have huniv : M = Finset.univ := by
+      ext i
+      fin_cases i <;> simp [h0, h1, h2]
+    exact hmin {0, 1} (by rw [huniv]; decide) rescaledDupNet_minimal_01.1
+  by_cases h1 : (1 : Fin 3) ∈ M
+  · have h2 : (2 : Fin 3) ∉ M := fun h2 ↦ h12 ⟨h1, h2⟩
+    left; ext i; fin_cases i <;> simp [h0, h1, h2]
+  · by_cases h2 : (2 : Fin 3) ∈ M
+    · right; ext i; fin_cases i <;> simp [h0, h1, h2]
+    · have hsub : M ⊆ {0} := fun i hi ↦ by fin_cases i <;> simp_all
+      have := Finset.card_le_card hsub
+      rw [Finset.card_singleton] at this
+      omega
+
+/-- **Scaled contribution equivalence forgives a `2×` rescaled copy, while logit equivalence rejects
+it.** Thus `UniqueMinimalPerfectUpToEquiv` and `UniqueMinimalPerfectUpToScaledContrib` are
+incomparable: neither implies the other. -/
+theorem rescaledDupNet_separates_scaledContrib_and_logitEquiv :
+    rescaledDupNet.UniqueMinimalPerfectUpToScaledContrib relu xorGate ∧
+      ¬ rescaledDupNet.UniqueMinimalPerfectUpToEquiv relu xorGate := by
+  have hsc : rescaledDupNet.ScaledContributionEquiv relu {0, 1} {0, 2} := by
+    let f : ({0, 1} : Finset (Fin 3)) → ({0, 2} : Finset (Fin 3)) := fun i ↦
+      if i.val = 0 then ⟨0, by decide⟩ else ⟨2, by decide⟩
+    let g : ({0, 2} : Finset (Fin 3)) → ({0, 1} : Finset (Fin 3)) := fun j ↦
+      if j.val = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩
+    refine ⟨⟨f, g, fun i ↦ ?_, fun j ↦ ?_⟩, fun i ↦ ?_⟩
+    · ext
+      have hi : i.val = 0 ∨ i.val = 1 := by
+        simpa only [Finset.mem_insert, Finset.mem_singleton] using i.property
+      rcases hi with h | h <;> simp [f, g, h]
+    · ext
+      have hj : j.val = 0 ∨ j.val = 2 := by
+        simpa only [Finset.mem_insert, Finset.mem_singleton] using j.property
+      rcases hj with h | h <;> simp [f, g, h]
+    · have hi : i.val = 0 ∨ i.val = 1 := by
+        simpa only [Finset.mem_insert, Finset.mem_singleton] using i.property
+      rcases hi with h | h
+      · refine ⟨1, one_pos, fun x ↦ ?_⟩
+        simp [f, h, OneLayerNet.contribution, OneLayerNet.preact_eq, rescaledDupNet]
+      · refine ⟨2, by norm_num, fun x ↦ ?_⟩
+        simp [f, h, OneLayerNet.contribution, OneLayerNet.preact_eq, rescaledDupNet]; ring
+  refine ⟨⟨⟨{0, 1}, rescaledDupNet_minimal_01⟩, fun M M' hM hM' ↦ ?_⟩, fun heq ↦ ?_⟩
+  · rcases rescaledDupNet_minimal_cases hM with rfl | rfl <;>
+      rcases rescaledDupNet_minimal_cases hM' with rfl | rfl
+    · exact ⟨Equiv.refl _, fun _ ↦ ⟨1, one_pos, fun _ ↦ by simp⟩⟩
+    · exact hsc
+    · obtain ⟨e, he⟩ := hsc
+      refine ⟨e.symm, fun j ↦ ?_⟩
+      obtain ⟨c, hc, hcx⟩ := he (e.symm j)
+      refine ⟨c⁻¹, inv_pos.2 hc, fun x ↦ ?_⟩
+      have hx := hcx x
+      simp only [Equiv.apply_symm_apply] at hx
+      rw [hx, inv_mul_cancel_left₀ hc.ne']
+    · exact ⟨Equiv.refl _, fun _ ↦ ⟨1, one_pos, fun _ ↦ by simp⟩⟩
+  · have h11 := heq.2 {0, 1} {0, 2} rescaledDupNet_minimal_01 rescaledDupNet_minimal_02
+      ![true, true]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      rescaledDupNet, relu] at h11
 
 end BooleanCircuits

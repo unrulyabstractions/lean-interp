@@ -4,8 +4,6 @@
 % Shared macros of the foundations chapter. They belong in notation.tex; they are declared here
 % with \providecommand so that this chapter builds on its own and later chapters can use them.
 \providecommand{\tp}{^{\top}}                                   % transpose: V\tp
-\providecommand{\inner}[2]{\langle #1,\,#2\rangle}              % inner product
-\providecommand{\tr}{\operatorname{tr}}                         % trace
 \providecommand{\Lap}{L}                                        % combinatorial or sheaf Laplacian
 \providecommand{\NLap}{\mathcal{L}}                             % normalized Laplacian
 \providecommand{\Stiefel}[2]{\mathrm{St}(#1,#2)}                % matrices V in R^{l x h} with V^T V = I
@@ -14,7 +12,6 @@
 \providecommand{\softmax}{\operatorname{softmax}}               % scores to a probability vector
 \providecommand{\Stream}{\mathcal{R}}                           % residual-stream vectors of a transformer
 \providecommand{\Disc}{\gamma}                                  % MDP discount factor
-\providecommand{\leans}[1]{\par\nopagebreak{\raggedleft\footnotesize\color{teal!60!black}\ttfamily\detokenize{#1}\par}}
 
 The papers of this companion study different objects, but they share a small set of mathematical
 tools. Each paper compares causal models, so it needs distributions, stochastic maps and linear

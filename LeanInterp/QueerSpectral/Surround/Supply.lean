@@ -154,8 +154,10 @@ theorem supplyFixed_pos {N u : ℝ} (hN : 0 < N) (hu0 : 0 < u) (hu1 : u < 1) :
     0 < supplyFixed N u :=
   div_pos (by nlinarith) (supplyFixed_denom_pos hN hu0 hu1.le)
 
-/-- **The odds of diversity at the fixed point** (LT1):
-`1/F* - 1 = N ((1 - u)⁻² - 1)`. It grows linearly in the archive size. -/
+/-- **The odds of diversity at the algebraic fixed point** (LT1):
+`1/F* - 1 = N ((1 - u)⁻² - 1)`. This holds algebraically for all `N > 0`; `supplyFixed N u` is an
+attracting stationary probability in `[0, 1]` when `1 ≤ N` (`supplyStep_mem_Icc`,
+`tendsto_supplyStep_iterate`). -/
 theorem inv_supplyFixed_sub_one {N u : ℝ} (hN : 0 < N) (hu0 : 0 < u) (hu1 : u < 1) :
     1 / supplyFixed N u - 1 = N * (((1 - u) ^ 2)⁻¹ - 1) := by
   have hk : (1 - u) ^ 2 ≠ 0 := by nlinarith
@@ -164,8 +166,9 @@ theorem inv_supplyFixed_sub_one {N u : ℝ} (hN : 0 < N) (hu0 : 0 < u) (hu1 : u 
   field_simp
   ring
 
-/-- **Supply keeps pace with collapse** (LT2). The stationary diversity `1 - F*` exceeds `1/2`
-exactly when `N ((1 - u)⁻² - 1) > 1`. -/
+/-- **Supply keeps pace with collapse** (LT2). The diversity `1 - F*` at the algebraic fixed point
+exceeds `1/2` exactly when `N ((1 - u)⁻² - 1) > 1`. For `1 ≤ N`, `F*` is also the globally
+attracting stationary homozygosity in `[0, 1]`. -/
 theorem half_lt_supplyDiversity_iff {N u : ℝ} (hN : 0 < N) (hu0 : 0 < u) (hu1 : u < 1) :
     1 / 2 < 1 - supplyFixed N u ↔ 1 < N * (((1 - u) ^ 2)⁻¹ - 1) := by
   have hF := supplyFixed_pos hN hu0 hu1
@@ -177,9 +180,12 @@ theorem half_lt_supplyDiversity_iff {N u : ℝ} (hN : 0 < N) (hu0 : 0 < u) (hu1 
 /-! ### Isolated demes (LT13) -/
 
 /-- **Minority deme against majority** (M4). Give the minority deme `w N` carriers with supply rate
-`u_w`, and the majority `(1 - w) N` carriers with supply rate `u_maj`. The minority deme has the
-lower stationary homozygosity, so the higher diversity, exactly when
-`w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)`. -/
+`u_w`, and the majority `(1 - w) N` carriers with supply rate `u_maj`. Algebraically for any
+`N > 0`, `supplyFixed (w * N) uw < supplyFixed ((1 - w) * N) um` iff
+`w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)`. Note that `supplyFixed (w * N) uw` is a
+valid attracting stationary homozygosity only when each deme has at least one carrier
+(`1 ≤ w * N` and `1 ≤ (1 - w) * N`); see `margin_more_diverse_stationary_iff` and
+`supplyStep_unstable_of_lt_one_example`. -/
 theorem margin_more_diverse_iff {N w uw um : ℝ} (hN : 0 < N) (hw0 : 0 < w) (hw1 : w < 1)
     (huw0 : 0 < uw) (huw1 : uw < 1) (hum0 : 0 < um) (hum1 : um < 1) :
     supplyFixed (w * N) uw < supplyFixed ((1 - w) * N) um ↔
@@ -199,6 +205,55 @@ theorem margin_more_diverse_iff {N w uw um : ℝ} (hN : 0 < N) (hw0 : 0 < w) (hw
     exact mul_lt_mul_iff_of_pos_right hN
   rw [hinv, ← hscale, ← ew, ← em]
   constructor <;> intro h <;> linarith
+
+/-- For `1 ≤ N` and `u ∈ [0, 1]`, `supplyStep N u` maps `[0, 1]` into `[0, 1]`. -/
+theorem supplyStep_mem_Icc {N u F : ℝ} (hN : 1 ≤ N) (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
+    (hF0 : 0 ≤ F) (hF1 : F ≤ 1) : supplyStep N u F ∈ Set.Icc 0 1 := by
+  have hNpos : 0 < N := by linarith
+  have hsq0 : 0 ≤ (1 - u) ^ 2 := sq_nonneg _
+  have hsq1 : (1 - u) ^ 2 ≤ 1 := by nlinarith
+  have hinner0 : 0 ≤ 1 / N + (1 - 1 / N) * F := by
+    have h1 : 0 ≤ 1 / N := div_nonneg zero_le_one hNpos.le
+    have h2 : 0 ≤ 1 - 1 / N := sub_nonneg.mpr (div_le_one_of_le₀ hN hNpos.le)
+    nlinarith
+  have hinner1 : 1 / N + (1 - 1 / N) * F ≤ 1 := by
+    have h2 : 0 ≤ 1 - 1 / N := sub_nonneg.mpr (div_le_one_of_le₀ hN hNpos.le)
+    nlinarith
+  unfold supplyStep
+  exact ⟨mul_nonneg hsq0 hinner0, by nlinarith⟩
+
+/-- **Stationary minority-vs-majority diversity theorem**: when both demes have at least one
+carrier (`1 ≤ w * N` and `1 ≤ (1 - w) * N`), each deme's dynamics preserves `[0, 1]` and
+converges globally to its stationary homozygosity, and the minority deme is strictly more diverse
+at stationarity iff `w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)`. -/
+theorem margin_more_diverse_stationary_iff {N w uw um : ℝ} (hwN : 1 ≤ w * N)
+    (hmN : 1 ≤ (1 - w) * N) (hw0 : 0 < w) (hw1 : w < 1) (huw0 : 0 < uw) (huw1 : uw < 1)
+    (hum0 : 0 < um) (hum1 : um < 1) :
+    (∀ F, Tendsto (fun k => (supplyStep (w * N) uw)^[k] F) atTop (𝓝 (supplyFixed (w * N) uw))) ∧
+      (∀ F, Tendsto (fun k => (supplyStep ((1 - w) * N) um)^[k] F) atTop
+        (𝓝 (supplyFixed ((1 - w) * N) um))) ∧
+      (supplyFixed (w * N) uw < supplyFixed ((1 - w) * N) um ↔
+        (1 - w) * (((1 - um) ^ 2)⁻¹ - 1) < w * (((1 - uw) ^ 2)⁻¹ - 1)) := by
+  have hN : 0 < N := by
+    by_contra hle
+    have hnonpos : N ≤ 0 := not_lt.mp hle
+    have : w * N ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hw0.le hnonpos
+    linarith
+  exact ⟨tendsto_supplyStep_iterate hwN huw0 huw1.le,
+    tendsto_supplyStep_iterate hmN hum0 hum1.le,
+    margin_more_diverse_iff hN hw0 hw1 huw0 huw1 hum0 hum1⟩
+
+/-- **Why `1 ≤ w * N` is needed**: at `N = 100`, `w = 1/500`, `u = 1/10`, we have `w * N = 1/5 < 1`,
+giving contraction factor `-81/25` (magnitude `> 1`, divergent) and
+`supplyStep (1/5) (1/10) 0 = 81/20` (outside `[0, 1]`). -/
+theorem supplyStep_unstable_of_lt_one_example :
+    supplyContraction ((1 / 500 : ℝ) * 100) (1 / 10) = -81 / 25 ∧
+      1 < |supplyContraction ((1 / 500 : ℝ) * 100) (1 / 10)| ∧
+      supplyStep ((1 / 500 : ℝ) * 100) (1 / 10) 0 = 81 / 20 := by
+  refine ⟨?_, ?_, ?_⟩
+  · unfold supplyContraction; norm_num
+  · unfold supplyContraction; norm_num
+  · unfold supplyStep; norm_num
 
 /-! ### Without supply the map is the refit chain -/
 

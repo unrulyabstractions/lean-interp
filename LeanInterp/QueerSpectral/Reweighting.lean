@@ -17,10 +17,13 @@ overlap `0 < |c| < 1`. The top eigenvector of `w₁ u uᵀ + w₂ v vᵀ` leans 
 group: it is closer to `v` than to `u` exactly when `w₂ > w₁`. So a reweighting that raises a
 margin's mass turns the top axis toward the margin.
 
-**The standpoint-free object** (target T4b). Two groups give two second-moment matrices `S_m`
-and `S_n`. The roots `μ` of `det (S_m - μ S_n) = 0` do not change when both matrices are
-re-encoded by the same invertible `T`, and swapping the roles of the two groups inverts every
-nonzero root.
+**Congruence invariance and swap symmetry of the two-group pencil** (target T4b). Two named
+groups give two second-moment matrices `S_m` and `S_n`. The roots `μ` of `det (S_m - μ S_n) = 0`
+do not change when both matrices are re-encoded by the same invertible linear map `T`, and
+swapping the roles of the two groups inverts every nonzero root (`μ ↦ 1/μ`). This invariance is
+not standpoint-free: it still requires naming two groups, holds only under invertible linear
+re-encodings (not compressive projections), and becomes singular whenever `S_m` and `S_n` do not
+jointly span full rank (for instance, two rank-one groups in `ℝ³`, `rankOne_pencil_det_zero_three`).
 
 ## Main declarations
 
@@ -310,8 +313,7 @@ theorem pencil_root_congr_iff {T : Matrix (Fin d) (Fin d) ℝ} (hT : T.det ≠ 0
   rw [det_pencil_congr, mul_eq_zero, or_iff_right (pow_ne_zero 2 hT)]
 
 /-- **Swapping the groups inverts the roots** (target T4b): for `μ ≠ 0`, `μ` is a root of
-`det (S_m - μ S_n)` exactly when `1/μ` is a root of `det (S_n - (1/μ) S_m)`. Each side sees the
-same directions in the opposite order. -/
+`det (S_m - μ S_n)` exactly when `1/μ` is a root of `det (S_n - (1/μ) S_m)`. -/
 theorem pencil_root_swap_iff (Sm Sn : Matrix (Fin d) (Fin d) ℝ) {μ : ℝ} (hμ : μ ≠ 0) :
     (Sn - μ⁻¹ • Sm).det = 0 ↔ (Sm - μ • Sn).det = 0 := by
   have h : Sn - μ⁻¹ • Sm = (-μ⁻¹) • (Sm - μ • Sn) := by
@@ -321,6 +323,15 @@ theorem pencil_root_swap_iff (Sm Sn : Matrix (Fin d) (Fin d) ℝ) {μ : ℝ} (h�
     ring
   rw [h, det_smul, mul_eq_zero, or_iff_right]
   exact pow_ne_zero _ (neg_ne_zero.mpr (inv_ne_zero hμ))
+
+/-- **Singular-pencil caveat in `d = 3`**: two rank-one second-moment matrices in `ℝ³` produce an
+identically singular pencil (`det (S_m - μ S_n) = 0` for every `μ : ℝ`), so generalized eigenvalue
+roots carry no information unless the two covariances jointly span the ambient space. -/
+theorem rankOne_pencil_det_zero_three (μ : ℝ) :
+    (vecMulVec (![(1 : ℝ), 0, 0]) (![1, 0, 0]) -
+      μ • vecMulVec (![(0 : ℝ), 1, 0]) (![0, 1, 0])).det = 0 := by
+  refine Matrix.det_eq_zero_of_row_eq_zero (2 : Fin 3) fun j => ?_
+  fin_cases j <;> simp
 
 /-- Sanity for T4b: the shear `T = [[1, 1], [0, 1]]` has `det T = 1 ≠ 0`. -/
 theorem pencil_hypotheses : (!![(1 : ℝ), 1; 0, 1]).det ≠ 0 := by

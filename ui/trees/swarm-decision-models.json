@@ -17,10 +17,10 @@
     "children": [
       {
         "id": "norms",
-        "title": "Blocked for every motivated agent iff in the core",
-        "idea": "A reading of a norm is the set of actions it prohibits, and a norm is its set of admissible readings. A motivated agent may take a plan if some reading prohibits none of it. We prove that an action belongs to no motivated choice, under any reward, iff it lies in the core $\\bigcap N$.",
+        "title": "Blocked for every motivated agent iff in the prohibition core",
+        "idea": "A reading of a norm is the set of actions it prohibits, and a norm is its set of admissible readings. A motivated agent may take a plan if some reading prohibits none of it. We prove that an action belongs to no motivated choice, under any reward, iff it lies in the prohibition core $\\bigcap N$.",
         "notation": "\\big(\\forall r\\ \\forall S \\in \\mathrm{Ch}_r(N):\\ a \\notin S\\big) \\iff a \\in \\textstyle\\bigcap N",
-        "example": "The narrow guideline has readings $\\{v\\}$ and $\\{c, v\\}$. Its core is $\\{v\\}$. So every motivated worker refuses the values, and some motivated worker takes the code.",
+        "example": "The narrow guideline has readings $\\{v\\}$ and $\\{c, v\\}$. Its prohibition core is $\\{v\\}$. So every motivated worker refuses the values, and some motivated worker takes the code.",
         "lean": [
           "LeanInterp.SwarmCollusion.Norms.blocked_iff_mem_core",
           "LeanInterp.SwarmCollusion.Norms.IsMotivatedChoice",
@@ -32,9 +32,9 @@
           {
             "id": "readings",
             "title": "Motivated and cautious readers",
-            "idea": "A motivated agent needs one admissible reading that allows its plan. A cautious agent needs every reading to allow it. So a single action is open to a motivated agent iff it lies outside the core, and open to a cautious agent iff it lies outside the hull $\\bigcup N$.",
+            "idea": "A motivated agent needs one admissible reading that allows its plan. A cautious agent needs every reading to allow it. So a single action is open to a motivated agent iff it lies outside the prohibition core, and open to a cautious agent iff it lies outside the hull $\\bigcup N$.",
             "notation": "\\text{motivated: } a \\notin \\textstyle\\bigcap N,\\qquad \\text{cautious: } a \\notin \\textstyle\\bigcup N",
-            "example": "Write $c$ for the code and $v$ for the planted values. The broad norm has readings $\\varnothing$, $\\{c\\}$ and $\\{c, v\\}$. Its core is empty and its hull is $\\{c, v\\}$. A motivated worker may take either part, and a cautious worker may take neither.",
+            "example": "Write $c$ for the code and $v$ for the planted values. The broad norm has readings $\\varnothing$, $\\{c\\}$ and $\\{c, v\\}$. Its prohibition core is empty and its hull is $\\{c, v\\}$. A motivated worker may take either part, and a cautious worker may take neither.",
             "lean": [
               "LeanInterp.SwarmCollusion.Norms.SocialNorm.MotivatedAllows",
               "LeanInterp.SwarmCollusion.Norms.SocialNorm.CautiousAllows",
@@ -48,10 +48,10 @@
           },
           {
             "id": "two-directions",
-            "title": "Both directions of the core criterion",
-            "idea": "An action in the core lies in no allowed plan, since every reading prohibits it. An action $a$ outside the core is allowed on its own. Under the zero reward the plan $\\{a\\}$ is then a motivated choice that contains $a$.",
+            "title": "Both directions of the prohibition-core criterion",
+            "idea": "An action in the prohibition core lies in no allowed plan, since every reading prohibits it. An action $a$ outside the prohibition core is allowed on its own. Under the zero reward the plan $\\{a\\}$ is then a motivated choice that contains $a$.",
             "notation": "a \\notin \\textstyle\\bigcap N \\Rightarrow \\{a\\} \\text{ is a motivated choice for } r \\equiv 0",
-            "example": "Under the narrow guideline, with readings $\\{v\\}$ and $\\{c, v\\}$, the code lies outside the core: the reading $\\{v\\}$ allows $\\{c\\}$. So $\\{c\\}$ is a motivated choice, and a worker that wants the code takes it in every motivated choice.",
+            "example": "Under the narrow guideline, with readings $\\{v\\}$ and $\\{c, v\\}$, the code lies outside the prohibition core: the reading $\\{v\\}$ allows $\\{c\\}$. So $\\{c\\}$ is a motivated choice, and a worker that wants the code takes it in every motivated choice.",
             "lean": [
               "LeanInterp.SwarmCollusion.Norms.blocked_iff_mem_core",
               "LeanInterp.SwarmCollusion.Norms.SocialNorm.not_mem_of_motivatedAllows",
@@ -62,10 +62,10 @@
           },
           {
             "id": "condemnation",
-            "title": "Condemnation grows the core",
-            "idea": "We model condemnation of an exploit as keeping only the readings that prohibit some part of it. The core can then only grow. A reading that covers only part of the exploit survives and leaves the rest free, which gives partial compliance.",
+            "title": "Condemnation grows the prohibition core",
+            "idea": "We model condemnation of an exploit as keeping only the readings that prohibit some part of it. The prohibition core can then only grow. A reading that covers only part of the exploit survives and leaves the rest free, which gives partial compliance.",
             "notation": "\\operatorname{condemn}(N, X) = \\{R \\in N : R \\cap X \\neq \\varnothing\\}",
-            "example": "Condemning the exploit $\\{c, v\\}$ removes the reading $\\varnothing$ from the broad norm. The readings $\\{c\\}$ and $\\{c, v\\}$ remain, so the core becomes $\\{c\\}$. A motivated worker refuses the code and ships the values. The specific norm $\\{\\varnothing, \\{c, v\\}\\}$ keeps only $\\{c, v\\}$ and blocks both parts.",
+            "example": "Condemning the exploit $\\{c, v\\}$ removes the reading $\\varnothing$ from the broad norm. The readings $\\{c\\}$ and $\\{c, v\\}$ remain, so the prohibition core becomes $\\{c\\}$. A motivated worker refuses the code and ships the values. The specific norm $\\{\\varnothing, \\{c, v\\}\\}$ keeps only $\\{c, v\\}$ and blocks both parts.",
             "lean": [
               "LeanInterp.SwarmCollusion.Norms.condemn",
               "LeanInterp.SwarmCollusion.Norms.exploit_subset_core_condemn_iff",

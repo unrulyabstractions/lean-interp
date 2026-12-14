@@ -9,7 +9,7 @@
 \providecommand{\cnum}{\kappa_2}                   % condition number of a matrix
 \providecommand{\sdist}{d_{\mathrm{sp}}}           % optimal matching distance of two spectra
 \providecommand{\Ghat}{\hat G}
-\providecommand{\Chat}{\hat C}
+\providecommand{\siChat}{\hat C}
 \providecommand{\Ahat}{\hat A}
 \setlength{\emergencystretch}{3em}
 
@@ -141,7 +141,7 @@ We do not formalise it.
 Given $M$ samples $(x_m,u_m)$, stack $\Psi(x_m)$ as the columns of $X$, $\Psi(F(x_m,u_m))$ as the columns of $Y$, and $\bar u_m$ as the columns of $\Xi$.
 Let $Z$ stack $X$ on top of $\Xi$.
 The \textbf{EDMDc estimator} without regularisation is $[\Ahat,\hat B]=YZ^*(ZZ^*)^{-1}$.
-The \textbf{empirical Gramians} are $\Ghat=XX^*/M$ and $\Chat=YX^*/M$.
+The \textbf{empirical Gramians} are $\Ghat=XX^*/M$ and $\siChat=YX^*/M$.
 \lean{SpectralIdentifiability.edmdc}
 \lean{SpectralIdentifiability.empiricalGram}
 \lean{SpectralIdentifiability.empiricalCross}
@@ -150,7 +150,7 @@ The \textbf{empirical Gramians} are $\Ghat=XX^*/M$ and $\Chat=YX^*/M$.
 \begin{proposition}[Exact recovery]\label{prop:si-exact}
 Under an exact realisation, $Y=AX+B\Xi$.
 If $ZZ^*$ is invertible, EDMDc returns $(A,B)$ with no error.
-Without controls, $\Chat\Ghat^{-1}=A$ whenever $\Ghat$ is invertible.
+Without controls, $\siChat\Ghat^{-1}=A$ whenever $\Ghat$ is invertible.
 \lean{SpectralIdentifiability.edmdc_exact}
 \lean{SpectralIdentifiability.edmdcA_exact}
 \lean{SpectralIdentifiability.decoupled_exact}
@@ -189,12 +189,12 @@ A matrix $G$ is \textbf{bounded below by $\eta$} when $\eta\|v\|^2\le\operatorna
 \begin{lemma}[Least-squares stability; Lemma 6.4, equations (44) to (46)]\label{lem:si-ls}
 Let $G$ be bounded below by $\eta>0$ and $C=AG$.
 If $\|\Ghat-G\|\le\eta/2$, then $\Ghat$ is invertible and
-\[\|\Chat\Ghat^{-1}-A\|\le\tfrac{2}{\eta}\bigl(\|\Chat-C\|+\|A\|\,\|\Ghat-G\|\bigr).\]
+\[\|\siChat\Ghat^{-1}-A\|\le\tfrac{2}{\eta}\bigl(\|\siChat-C\|+\|A\|\,\|\Ghat-G\|\bigr).\]
 \lean{SpectralIdentifiability.leastSquares_identity}
 \lean{SpectralIdentifiability.leastSquares_stability}
 \end{lemma}
 
-The proof writes $\Chat\Ghat^{-1}-A=(\Chat-C)\Ghat^{-1}-A(\Ghat-G)\Ghat^{-1}$.
+The proof writes $\siChat\Ghat^{-1}-A=(\siChat-C)\Ghat^{-1}-A(\Ghat-G)\Ghat^{-1}$.
 Weyl's inequality keeps $\Ghat$ bounded below by $\eta/2$, so $\|\Ghat^{-1}\|\le2/\eta$.
 
 \begin{theorem}[Bauer and Fike]\label{thm:si-bf}
@@ -225,7 +225,7 @@ For $M$ independent copies of a vector $z$ in $\mathbb{C}^N$ whose one-dimension
 \end{openproblem}
 
 The theorems below use the conclusion of Lemma 6.3 for the sample at hand.
-The \textbf{Gramian event} at radius $\varepsilon$ and level $\delta$ says that $\|\Ghat-G\|>\varepsilon$ or $\|\Chat-C\|>\varepsilon$ with probability at most $\delta$.
+The \textbf{Gramian event} at radius $\varepsilon$ and level $\delta$ says that $\|\Ghat-G\|>\varepsilon$ or $\|\siChat-C\|>\varepsilon$ with probability at most $\delta$.
 \lean{SpectralIdentifiability.GramianEvent}
 
 \begin{theorem}[Theorem 6.1(i), conditional on Lemmas 6.3 and 6.5]\label{thm:si-61}
@@ -233,12 +233,12 @@ Let $N\ge2$, $A\in\mathcal{A}(\Delta,\kappa_0)$, $G$ bounded below by $\eta$ and
 Let $\varepsilon_M=c_3L^2\sqrt{(N+\log(1/\delta))/M}$, and assume the Gramian event at radius $\varepsilon_M$ and level $\delta$.
 If
 \[M\ge M_0=\frac{16c_3^2\kappa_0^2L^4(1+\|A\|)^2}{\eta^2\Delta^2}\bigl(N+\log(1/\delta)\bigr),\]
-then $\sdist(\Chat\Ghat^{-1},A)\le\kappa_0\frac{2}{\eta}(1+\|A\|)\,\varepsilon_M$ with probability at least $1-\delta$.
+then $\sdist(\siChat\Ghat^{-1},A)\le\kappa_0\frac{2}{\eta}(1+\|A\|)\,\varepsilon_M$ with probability at least $1-\delta$.
 \lean{SpectralIdentifiability.spectralDistance_le_of_close}
 \lean{SpectralIdentifiability.spectral_identifiability}
 \end{theorem}
 
-On the event, \cref{lem:si-ls} bounds $\|\Chat\Ghat^{-1}-A\|$, and the matching lemma turns that bound into one on $\sdist$.
+On the event, \cref{lem:si-ls} bounds $\|\siChat\Ghat^{-1}-A\|$, and the matching lemma turns that bound into one on $\sdist$.
 The threshold must give two inequalities.
 The first is $\varepsilon_M\le\eta/2$, which \cref{lem:si-ls} needs.
 The second is $\kappa_0\frac2\eta(1+\|A\|)\varepsilon_M\le\Delta/2$, which the matching lemma needs.
@@ -250,15 +250,15 @@ That bound needs two eigenvalues, so we ask $N\ge2$.
 
 \begin{theorem}[Theorem 6.8, conditional on Lemmas 6.3 and 6.7]\label{thm:si-68}
 Drop the separation.
-If $M\ge M_0^{\mathrm{eig}}=16c_3^2\kappa_0^2L^4(1+\|A\|)^2(N+\log(1/\delta))/\eta^2$, then $\sdist(\Chat\Ghat^{-1},A)\le(2N-1)\kappa_0\frac2\eta(1+\|A\|)\,\varepsilon_M$ with probability at least $1-\delta$.
+If $M\ge M_0^{\mathrm{eig}}=16c_3^2\kappa_0^2L^4(1+\|A\|)^2(N+\log(1/\delta))/\eta^2$, then $\sdist(\siChat\Ghat^{-1},A)\le(2N-1)\kappa_0\frac2\eta(1+\|A\|)\,\varepsilon_M$ with probability at least $1-\delta$.
 \lean{SpectralIdentifiability.spectral_identifiability_gapFree}
 \end{theorem}
 
 The deterministic hypotheses hold together with a nonzero error.
-Take $A=\operatorname{diag}(0,1)$, $V=I$, $\kappa_0=\Delta=\eta=1$, $G=\Ghat=I$ and $\Chat=\operatorname{diag}(1/8,1)$, with $\varepsilon=1/8$.
+Take $A=\operatorname{diag}(0,1)$, $V=I$, $\kappa_0=\Delta=\eta=1$, $G=\Ghat=I$ and $\siChat=\operatorname{diag}(1/8,1)$, with $\varepsilon=1/8$.
 \lean{SpectralIdentifiability.close_hypotheses_nondegenerate}
 
-We prove these bounds for the decoupled estimator $\Chat\Ghat^{-1}$.
+We prove these bounds for the decoupled estimator $\siChat\Ghat^{-1}$.
 Dhor and Chen pass to the joint EDMDc estimator through a remainder that they absorb into the constant.
 We do not formalise that step.
 
@@ -464,5 +464,5 @@ For $N=1$ the separation is vacuous, and the threshold does not imply it.
 Under an exact realisation EDMDc has no estimation error at all.
 An affine realisation with $B\ne0$ needs the constant observable in the dictionary.
 
-We leave open Theorem 5.1(e), the remainder between $\Chat\Ghat^{-1}$ and the joint estimator, the approximate invariance of Remarks 5.7 and 6.12, Proposition 8.2, and Sections 9 and 10.
+We leave open Theorem 5.1(e), the remainder between $\siChat\Ghat^{-1}$ and the joint estimator, the approximate invariance of Remarks 5.7 and 6.12, Proposition 8.2, and Sections 9 and 10.
 The experiments on GPT-2 small, Gemma-2-2B and Qwen3-8B-Base are out of scope.

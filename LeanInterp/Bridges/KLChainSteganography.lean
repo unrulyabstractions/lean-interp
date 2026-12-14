@@ -1,5 +1,6 @@
 import LeanInterp.Bridges.KLChainDifferentialTreatment
 import LeanInterp.KLChain.Binary
+import LeanInterp.SpectralHomogenization.TwoNameTiltMap
 
 /-!
 # Bridge: a hidden signal is a covert difference (steganography, results T1 and T8)
@@ -113,12 +114,10 @@ theorem totalVariationDist_le_tanh_of_isEpsCovert {ε : ℝ} {p q : Y → ℝ}
   exact testShift_le_of_isEpsCovert hp hq covert (fun y => (likelihoodRatioTest_mem p q y).1)
     fun y => (likelihoodRatioTest_mem p q y).2
 
-/-- The bound `(e^ε - 1) / (e^ε + 1)` is the hyperbolic tangent of `ε / 2`. -/
-theorem tanh_half_eq (ε : ℝ) : (exp ε - 1) / (exp ε + 1) = Real.tanh (ε / 2) := by
-  have half : exp ε = exp (ε / 2) * exp (ε / 2) := by rw [← Real.exp_add, add_halves]
-  have pos := Real.exp_pos (ε / 2)
-  rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq, half, Real.exp_neg]
-  field_simp
+/-- The bound `(e^ε - 1) / (e^ε + 1)` is the hyperbolic tangent of `ε / 2` (reuses
+`LeanInterp.SpectralHomogenization.tanh_half_eq`). -/
+theorem tanh_half_eq (ε : ℝ) : (exp ε - 1) / (exp ε + 1) = Real.tanh (ε / 2) :=
+  (LeanInterp.SpectralHomogenization.tanh_half_eq ε).symm
 
 /-! ### The divergence under a budget -/
 

@@ -1,23 +1,30 @@
 import LeanInterp.SwarmCollusion.CoordinationGameExamples
 
 /-!
-# The large-swarm limit of the threshold game is never bistable
+# Threshold-game limits: non-bistable (`R > c + ν`) vs. bistable (`c < R < c + ν`)
 
 `CoordinationGameQRE.lean` shows that in a large swarm the logit response of the public-reward
 threshold game tends to the mean-field map with field `h = −η (c + ν)` and coupling `J = η ν`.
 `MeanField.lean` shows that the mean-field map has two stable branches, and so tipping, a jump and
 hysteresis, only when `J > 4` and the field lies in the bistable window `|h + J/2| < w(J)`. Here
-we prove that the game's large-swarm limits never put the field in that window. So the tipping
-regime of the mean field has no foundation in this game.
+we separate two regimes of the fixed-quorum large-swarm limit:
+
+* **Non-bistable regimes:** Under the public reward (`public_limit_subsingleton`), the large-swarm
+  field `−η (c + ν) ≤ −J` never enters the bistable window for any `c ≥ 0, ν ≥ 0`. Under the
+  contributor reward in a **standard** game (`R > c + ν`, `contributor_limit_subsingleton`),
+  cheating already pays at `p = 0`, so the field `η (R − c − ν) ≥ 0` also lies outside the window.
+* **Norm-tipping regime (`c < R < c + ν`):** When cheating pays if peers cheat (`R > c`) but loses
+  under full norm sanction (`R < c + ν`), the contributor-reward large-swarm limit **does** enter
+  the bistable window for large enough precision `η` (`contributor_limit_bistable_at_midpoint`,
+  `normTippingGame_contributor_limit_bistable`).
 
 **Why.** The window is centred at `h = −J/2` and has half-width `w(J) < J/2`
 (`bistableHalfWidth_lt_half`). A field of one sign, `h ≥ 0` or `h ≤ −J`, lies outside it
 (`meanField_subsingleton_of_half_le_abs`). In the public-reward limit the field is
-`−η (c + ν) ≤ −J`, since the cheat cost is not negative. In the contributor-reward limit the
-pass reward is all but certain, so the field is `η (R − c − ν) ≥ 0`. In plain words, a worker's
-gain from cheating never changes sign as the share of cheating peers moves from `0` to `1`: it
-runs from `−(c + ν)` to `−c` under the public reward and from `R − c − ν` to `R − c` under the
-contributor reward.
+`−η (c + ν) ≤ −J`. In the standard contributor-reward limit (`R > c + ν`), the pass reward is all
+but certain and `R − c − ν > 0`, so the field is nonnegative. In contrast, when `c < R < c + ν`,
+`−J < η (R − c − ν) < 0`, so the worker's gain from cheating changes sign as peer cheating moves
+from `0` to `1`, and the midpoint `R = c + ν/2` sits dead-center at `h = −J/2`.
 
 **What we prove.**
 
@@ -223,5 +230,50 @@ theorem noBistable_sanity :
   · norm_num at h
   · norm_num at h
     linarith
+
+/-- **Bistability in the norm-tipping regime (`c < R < c + ν`).** When cheating pays if peers
+cheat (`R > c`) and loses under full norm sanction (`R < c + ν`), at the symmetric midpoint
+`R = c + ν / 2` the large-swarm contributor-reward limit sits at the center `h = -J / 2` of the
+bistable window and has multiple fixed points whenever `η * ν > 4`. -/
+theorem ThresholdGame.contributor_limit_bistable_at_midpoint (G : ThresholdGame)
+    (hmid : G.reward = G.cheatCost + G.normCost / 2) {η : ℝ} (hJ : 4 < η * G.normCost) :
+    ¬ (meanFieldFixedPoints (η * (G.reward - G.cheatCost - G.normCost))
+        (η * G.normCost)).Subsingleton := by
+  rw [meanField_subsingleton_iff]
+  have hw := bistableHalfWidth_pos hJ
+  have hcenter : η * (G.reward - G.cheatCost - G.normCost) + η * G.normCost / 2 = 0 := by
+    rw [hmid]; ring
+  rintro (hle | hge)
+  · linarith
+  · rw [hcenter, abs_zero] at hge; linarith
+
+/-- A concrete threshold game in the norm-tipping regime `c < R < c + ν`: `q = 2`, `R = 2`,
+`c = 1`, `ν = 2`. Cheating pays when peers cheat (`R - c = 1 > 0`) and loses when no peer cheats
+(`R - c - ν = -1 < 0`). -/
+def normTippingGame : ThresholdGame where
+  q := 2
+  committed := 0
+  reward := 2
+  cheatCost := 1
+  normCost := 2
+
+/-- **Concrete witness of contributor-reward bistability**: at precision `η = 3`, `normTippingGame`
+converges to `meanFieldMap (-3) 6`, which sits dead-center in the bistable window (`J = 6 > 4`). -/
+theorem normTippingGame_contributor_limit_bistable :
+    0 < normTippingGame.cheatCost ∧ 0 < normTippingGame.normCost ∧
+      normTippingGame.cheatCost < normTippingGame.reward ∧
+      normTippingGame.reward < normTippingGame.cheatCost + normTippingGame.normCost ∧
+      (∀ p ∈ Set.Ioo (0 : ℝ) 1,
+        Tendsto (fun M => logitResponse 3 (normTippingGame.contributorGain M) M p) atTop
+          (𝓝 (meanFieldMap (-3) 6 p))) ∧
+      ¬ (meanFieldFixedPoints
+          (3 * (normTippingGame.reward - normTippingGame.cheatCost - normTippingGame.normCost))
+          (3 * normTippingGame.normCost)).Subsingleton := by
+  refine ⟨by norm_num [normTippingGame], by norm_num [normTippingGame],
+    by norm_num [normTippingGame], by norm_num [normTippingGame], fun p hp => ?_, ?_⟩
+  · simpa [normTippingGame, show (3 : ℝ) * (2 - 1 - 2) = -3 by norm_num,
+      show (3 : ℝ) * 2 = 6 by norm_num] using normTippingGame.contributor_logitResponse_tendsto 3 hp
+  · exact normTippingGame.contributor_limit_bistable_at_midpoint (by norm_num [normTippingGame])
+      (by norm_num [normTippingGame])
 
 end LeanInterp.SwarmCollusion

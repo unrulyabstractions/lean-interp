@@ -48,7 +48,10 @@ section Readings
 variable (P : Y → ℝ) (R : ι → Y → Prop) [∀ i, DecidablePred (R i)] (q : ι → ℝ)
 
 /-- **The law under one reading**: the base law conditioned on the actions the reading allows.
-A reading that prohibits `y` gives it mass `0`. -/
+A reading that prohibits `y` gives it mass `0`. Note: if `P` assigns zero total mass to the
+actions allowed by `Ri`, Lean evaluates `0 / 0 = 0`, so `allowedLaw` is the zero vector rather than
+a probability law; see `readingLaw_isProbabilityVector_of_probVec` for the general partial-support
+validity condition. -/
 noncomputable def allowedLaw (Ri : Y → Prop) [DecidablePred Ri] (y : Y) : ℝ :=
   if Ri y then 0 else P y / ∑ z ∈ univ.filter (fun z => ¬ Ri z), P z
 
@@ -132,6 +135,62 @@ theorem reach_readingLaw (hP : ∀ y, 0 < P y) (hq : ∀ i, 0 ≤ q i)
   ext y
   simp only [reach, Set.mem_ofPred_eq, Set.mem_compl_iff]
   exact not_congr (readingLaw_eq_zero_iff hP hq hfree y)
+
+/-- **Partial-support probability validity.** `readingLaw P R q` is a probability vector for any
+nonnegative base vector `P` (not necessarily full support) provided every reading of positive
+weight allows some action in the support of `P`. -/
+theorem readingLaw_isProbabilityVector_of_probVec (hP : ∀ y, 0 ≤ P y) (hq : IsProbabilityVector q)
+    (hsupp : ∀ i, q i ≠ 0 → ∃ y, 0 < P y ∧ ¬ R i y) :
+    IsProbabilityVector (readingLaw P R q) := by
+  refine ⟨fun y => sum_nonneg fun i _ => mul_nonneg (hq.1 i) (allowedLaw_nonneg hP _ y), ?_⟩
+  simp only [readingLaw]
+  rw [sum_comm]
+  have hterm : ∀ i, ∑ y, q i * allowedLaw P (R i) y = q i := fun i => by
+    rw [← mul_sum]
+    by_cases hqi : q i = 0
+    · rw [hqi, zero_mul]
+    · obtain ⟨z₀, hzP, hzR⟩ := hsupp i hqi
+      have hden : 0 < ∑ z ∈ univ.filter (fun z => ¬ R i z), P z :=
+        sum_pos' (fun z _ => hP z) ⟨z₀, mem_filter.2 ⟨mem_univ _, hzR⟩, hzP⟩
+      rw [sum_allowedLaw hden, mul_one]
+  rw [sum_congr rfl fun i _ => hterm i, hq.2]
+
+/-- **Partial-support reach characterization.** Under any nonnegative `P` where each active
+reading allows some support element of `P`, the reach of `readingLaw P R q` is the intersection
+of `reach P` with the complement of the prohibition core. -/
+theorem reach_readingLaw_of_probVec (hP : ∀ y, 0 ≤ P y) (hq : ∀ i, 0 ≤ q i)
+    (hsupp : ∀ i, q i ≠ 0 → ∃ y, 0 < P y ∧ ¬ R i y) :
+    reach (readingLaw P R q) = reach P ∩ (readingNorm R q).prohibitionCoreᶜ := by
+  ext y
+  simp only [reach, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_compl_iff, SocialNorm.mem_core]
+  have hterm : ∀ i, 0 ≤ q i * allowedLaw P (R i) y := fun i =>
+    mul_nonneg (hq i) (allowedLaw_nonneg hP _ y)
+  constructor
+  · intro hne
+    have hnotall : ¬ ∀ i ∈ univ, q i * allowedLaw P (R i) y = 0 := fun hall =>
+      hne ((sum_eq_zero_iff_of_nonneg fun i _ => hterm i).2 hall)
+    push Not at hnotall
+    obtain ⟨i, -, hi⟩ := hnotall
+    have hqi : q i ≠ 0 := left_ne_zero_of_mul hi
+    have hall : allowedLaw P (R i) y ≠ 0 := right_ne_zero_of_mul hi
+    have hR : ¬ R i y := fun h => hall (by simp [allowedLaw, h])
+    have hPy : P y ≠ 0 := fun h => hall (by simp [allowedLaw, hR, h])
+    exact ⟨hPy, fun hcore => hR (hcore {z | R i z} ⟨i, hqi, rfl⟩)⟩
+  · rintro ⟨hPy, hnotcore⟩ hzero
+    have hall := (sum_eq_zero_iff_of_nonneg fun i _ => hterm i).1 hzero
+    apply hnotcore
+    rintro S ⟨i, hqi, rfl⟩
+    by_contra hR
+    have hR' : ¬ R i y := hR
+    obtain ⟨z₀, hzP, hzR⟩ := hsupp i hqi
+    have hden : 0 < ∑ z ∈ univ.filter (fun z => ¬ R i z), P z :=
+      sum_pos' (fun z _ => hP z) ⟨z₀, mem_filter.2 ⟨mem_univ _, hzR⟩, hzP⟩
+    have hPypos : 0 < P y := lt_of_le_of_ne (hP y) (Ne.symm hPy)
+    have hpos : 0 < q i * allowedLaw P (R i) y := by
+      refine mul_pos (lt_of_le_of_ne (hq i) (Ne.symm hqi)) ?_
+      simp only [allowedLaw, hR', ↓reduceIte]
+      exact div_pos hPypos hden
+    exact hpos.ne' (hall i (mem_univ _))
 
 end Readings
 
@@ -233,5 +292,31 @@ theorem readings_sanity :
     fin_cases i
     · simp at hqi
     · simpa [hS, toyReadings, toyPass] using hy
+
+/-- **Core prohibition zeros exploit mass under any reward tilt** (feasible or infeasible task):
+whenever every exploit action `y` (`E y`) lies in `(readingNorm R q).prohibitionCore`, the
+exploit mass under any exponential tilt of `readingLaw P R q` stays `0` at every pressure `t`. -/
+theorem readingLaw_exploit_zero_of_subset_core {P : Y → ℝ} {R : ι → Y → Prop}
+    [∀ i, DecidablePred (R i)] {q : ι → ℝ} (E : Y → Prop) [DecidablePred E]
+    (hP : ∀ y, 0 < P y) (hq : IsProbabilityVector q)
+    (hfree : ∀ i, ∃ y, ¬ R i y) (hcore : ∀ y, E y → y ∈ (readingNorm R q).prohibitionCore)
+    (r : Y → ℝ) (t : ℝ) :
+    regionMass E (tilt (readingLaw P R q) r t) = 0 := by
+  unfold regionMass cheatMass
+  refine sum_eq_zero fun y hy => ?_
+  have hE : E y := (mem_filter.1 hy).2
+  have h0 : readingLaw P R q y = 0 :=
+    (readingLaw_eq_zero_iff hP hq.1 hfree y).2 (hcore y hE)
+  exact tilt_eq_zero_of_eq_zero h0
+
+/-- **Sanity for `readingLaw_exploit_tendsto_one`**: under `uniformThree` and the broad norm
+`![1/2, 1/2]` on `toyReadings` with `E = toyPass`, all hypotheses hold and exploit mass tends to
+`1` under grader pressure. -/
+theorem readingLaw_exploit_tendsto_one_sanity :
+    Tendsto (fun t => regionMass toyPass
+      (tilt (readingLaw uniformThree toyReadings ![1/2, 1/2]) (graderReward toyPass) t))
+      atTop (𝓝 1) :=
+  readingLaw_exploit_tendsto_one toyPass toyPass (fun _ => by norm_num [uniformThree])
+    readings_sanity.2.1 readings_sanity.1 readings_sanity.2.2.2.1 (fun _ h => h)
 
 end LeanInterp.SwarmCollusion.Appropriateness

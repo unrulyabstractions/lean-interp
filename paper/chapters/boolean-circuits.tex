@@ -14,13 +14,13 @@ The networks read two bits and output one bit.
 A subcircuit keeps some hidden neurons and drops the rest by replacing removed neuron outputs with $0$ (zero ablation).
 The question is hard because a subcircuit is judged only by its four corner outputs, and many subsets of neurons can give the same four bits.
 For a network that already computes the gate, \textbf{node identifiability} asks that the whole network be the only perfect node mask under zero ablation, so it rules out every proper subcircuit and is broken by inert or duplicated neurons.
-We take the weaker notion of a \textbf{unique minimal perfect mask up to logit equivalence} on the four corners as the headline notion of a unique explanation.
+We separate two weaker notions of uniqueness up to equivalence: extensional \textbf{logit equivalence} on the four corners, and structural \textbf{contribution equivalence} (and its positively scaled variant), which matches neurons one-to-one by their contribution functions.
 We first reduce corner perfection to a half-open sign condition on four numbers, and we also define strict perfection with a positive margin.
 We then find the smallest network for each of the sixteen gates, and we show that a perfect network of this size has the whole network as its only perfect node mask.
 For XOR we find which neurons every perfect subcircuit must keep.
 We give exact node-identifiability tests at width three, under sign coherence and under any upward-closed notion of perfection.
 For two hidden layers we find which subcircuit shapes can compute XOR, and we map this onto the enumeration of the sequence's toy study.
-For the toy study's architecture $2\to3\to3\to1$ we give an exact node-identifiability test, and we decide which of its subcircuits can be the only perfect proper pattern for the ReLU, the Heaviside step, $\tanh$ and the leaky ReLU, both with the boundary integer witnesses and under strict, non-degenerate realizations.
+For the toy study's architecture $2\to3\to3\to1$ we give an exact node-identifiability test, and we decide which of its subcircuits can be the only perfect proper pattern for the ReLU, the Heaviside step, $\tanh$ and the leaky ReLU, both with the boundary integer witnesses and under strict, strongly non-degenerate realizations.
 Finally we generalize from XOR to parity of $n$ bits, and we find that the width a parity network needs depends on the activation.
 The Lean names live in the namespace \leanname{BooleanCircuits}.
 
@@ -57,8 +57,9 @@ The network is \textbf{node identifiable} for $g$ when exactly one node mask is 
 When the full mask is perfect, node identifiability means that the whole network is the only perfect mask under zero ablation, so any inert or duplicated neuron breaks it.
 A mask is \textbf{minimal perfect} when it is perfect and no strictly smaller mask is.
 Two masks $M,M'$ are \textbf{logit equivalent} when $L_M(x)=L_{M'}(x)$ on all four inputs.
-The network has a \textbf{unique minimal perfect mask up to logit equivalence} when some minimal perfect mask exists and every two minimal perfect masks are logit equivalent.
-We take this last notion as the headline notion of a unique explanation on the four corners.
+They are \textbf{contribution equivalent} when a bijection $e\colon M\simeq M'$ preserves each neuron's contribution function $v_i(x)=v_{e(i)}(x)$, and \textbf{scaled-contribution equivalent} when $v_{e(i)}(x)=c_i v_i(x)$ for some $c_i>0$.
+The network has a \textbf{unique minimal perfect mask up to logit equivalence} (respectively, up to contribution or scaled-contribution equivalence) when some minimal perfect mask exists and every two minimal perfect masks are equivalent in that sense.
+Contribution equivalence implies both logit equivalence and scaled-contribution equivalence, while the latter two are incomparable (\cref{sec:bc-three}).
 \lean{BooleanCircuits.OneLayerNet.Perfect}
 \lean{BooleanCircuits.OneLayerNet.StrictPerfect}
 \lean{BooleanCircuits.OneLayerNet.NodeIdentifiable}
@@ -66,6 +67,10 @@ We take this last notion as the headline notion of a unique explanation on the f
 \lean{BooleanCircuits.OneLayerNet.UniqueMinimalPerfect}
 \lean{BooleanCircuits.OneLayerNet.LogitEquivalent}
 \lean{BooleanCircuits.OneLayerNet.UniqueMinimalPerfectUpToEquiv}
+\lean{BooleanCircuits.OneLayerNet.ContributionEquiv}
+\lean{BooleanCircuits.OneLayerNet.ScaledContributionEquiv}
+\lean{BooleanCircuits.OneLayerNet.UniqueMinimalPerfectUpToContrib}
+\lean{BooleanCircuits.OneLayerNet.UniqueMinimalPerfectUpToScaledContrib}
 \end{definition}
 
 The \textbf{orthant} of $g$ is the set of vectors $y\in\R^4$, indexed by the four inputs, with $y(x)>0$ where $g(x)=1$ and $y(x)\le 0$ where $g(x)=0$.
@@ -364,12 +369,29 @@ At width three both outcomes occur.
 \leanname{dupNet} copies a neuron.
 The masks $\{0,1\}$ and $\{0,2\}$ are both minimal perfect.
 So \leanname{dupNet} is not node identifiable, and its minimal perfect mask is not unique.
-Because neurons $1$ and $2$ are copies, $\{0,1\}$ and $\{0,2\}$ are logit equivalent, so \leanname{dupNet} still has a unique minimal perfect mask up to logit equivalence.
+Because neurons $1$ and $2$ are copies, $\{0,1\}$ and $\{0,2\}$ are both logit equivalent and structurally contribution equivalent, so \leanname{dupNet} has a unique minimal perfect mask up to either notion.
 \lean{BooleanCircuits.dupNet_minimalPerfect_01}
 \lean{BooleanCircuits.dupNet_minimalPerfect_02}
 \lean{BooleanCircuits.dupNet_not_nodeIdentifiable}
 \lean{BooleanCircuits.dupNet_not_uniqueMinimalPerfect}
 \lean{BooleanCircuits.dupNet_uniqueMinimalPerfectUpToEquiv}
+\lean{BooleanCircuits.dupNet_uniqueMinimalPerfectUpToContrib}
+\end{counterexample}
+
+\begin{counterexample}[Logit equivalence vs.\ structural contribution equivalence]
+Extensional logit equivalence is too coarse for mechanistic uniqueness and too rigid for neuron rescaling.
+\begin{enumerate}[label=(\alph*)]
+\item The width-four ReLU network \leanname{disjointDualXorNet} houses two disjoint XOR circuits: $\{0,1\}$ computes $\relu(x_0-x_1)+\relu(x_1-x_0)-1/2$, while $\{2,3\}$ computes $\relu(x_0+x_1)-2\relu(x_0+x_1-1)-1/2$.
+Both are minimal perfect with the same logit vector $(-1/2,1/2,1/2,-1/2)$, so \leanname{disjointDualXorNet} passes unique minimal perfection up to logit equivalence, yet fails both contribution equivalence and scaled-contribution equivalence.
+\item Conversely, \leanname{rescaledDupNet} replaces neuron $2$ of \leanname{dupNet} by a $2\times$ rescaled copy of neuron $1$ (output weights $1,-2,-4$).
+It passes scaled-contribution equivalence yet fails logit equivalence because the two minimal masks differ at $(1,1)$.
+\end{enumerate}
+\lean{BooleanCircuits.disjointDualXorNet}
+\lean{BooleanCircuits.disjointDualXorNet_uniqueMinimalPerfectUpToEquiv}
+\lean{BooleanCircuits.disjointDualXorNet_not_uniqueMinimalPerfectUpToContrib}
+\lean{BooleanCircuits.disjointDualXorNet_not_uniqueMinimalPerfectUpToScaledContrib}
+\lean{BooleanCircuits.rescaledDupNet}
+\lean{BooleanCircuits.rescaledDupNet_separates_scaledContrib_and_logitEquiv}
 \end{counterexample}
 
 \begin{example}
@@ -950,12 +972,16 @@ We repair both defects and prove that the pattern classifications do not change.
 \begin{definition}[Strict perfection and non-degenerate realization]
 For a two-layer network $N$, a mask $(M_1,M_2)$ is \textbf{strictly perfect with margin $\delta>0$} for $g$ when $L_{M_1,M_2}(x)\ge\delta$ where $g(x)=1$ and $L_{M_1,M_2}(x)\le-\delta$ where $g(x)=0$.
 Pattern $k$ is \textbf{strictly realizable} when some $2\to3\to3\to1$ network has $k$ as its strict unique perfect pattern, so the full mask and pattern $k$ are strictly perfect and every other pattern gives a nonzero wrong-sign logit on some corner.
-A realization of $(M_1,M_2)$ is \textbf{non-degenerate} when no hidden neuron of the full network is constant on the four corners, no two neurons of one layer agree on all four corners, every hidden neuron has a nonzero outgoing weight, and the masked logit vector differs from the full logit vector on some corner.
-Pattern $k$ is \textbf{non-degenerately realizable} when some network has $k$ as a strict unique perfect pattern and is a non-degenerate realization of $k$.
+A realization of $(M_1,M_2)$ is \textbf{non-degenerate} when no hidden neuron of the full network is constant on the four corners, no two neurons of one layer agree on all four corners in the full network, every hidden neuron has a nonzero outgoing weight, and the masked logit vector differs from the full logit vector on some corner.
+It is \textbf{strongly non-degenerate} when, in addition, every kept second-layer neuron $k\in M_2$ remains non-constant and pairwise distinct under the pattern mask $M_1$ (so it reads some kept first-layer neuron), and deleting any single hidden neuron of either layer changes the full network's logit on some corner.
+Pattern $k$ is \textbf{non-degenerately realizable} (respectively, \textbf{strongly non-degenerately realizable}) when some network has $k$ as a strict unique perfect pattern and satisfies that condition.
 \lean{BooleanCircuits.TwoLayerNet.StrictPerfect}
 \lean{BooleanCircuits.StrictPatternRealizable}
 \lean{BooleanCircuits.TwoLayerNet.NonDegenerate}
+\lean{BooleanCircuits.TwoLayerNet.StronglyNonDegenerate}
+\lean{BooleanCircuits.TwoLayerNet.StronglyNonDegenerate.patternSecondRead}
 \lean{BooleanCircuits.NonDegeneratePatternRealizable}
+\lean{BooleanCircuits.StronglyNonDegeneratePatternRealizable}
 \end{definition}
 
 On the four corners, strict perfection with some margin $\delta>0$ holds exactly when every corner logit is nonzero with the right bit.
@@ -984,27 +1010,33 @@ This keeps every step value unchanged while making every pre-activation and ever
 \lean{BooleanCircuits.IntTwoLayerNet.halfShift_preact_ne_zero}
 \lean{BooleanCircuits.IntTwoLayerNet.halfShift_midPreact_ne_zero}
 
-\begin{theorem}[Non-degenerate pattern classification]
+\begin{theorem}[Non-degenerate and strongly non-degenerate pattern classifications]
 Let $g$ be XOR or XNOR, and let $(n_1,n_2)$ be the shape of pattern $k$.
 \begin{enumerate}[label=(\alph*)]
-\item With the ReLU or $\tanh$, pattern $k$ is non-degenerately realizable exactly when $(n_1,n_2)\ne(1,1)$ ($39$ patterns).
-\item With the Heaviside step, pattern $k$ is non-degenerately realizable exactly when $n_1\ge2$ ($27$ patterns).
-\item False positives of the single-deletion test persist under strict non-degenerate realizations for $33$ patterns with the ReLU and $\tanh$, and for $21$ patterns with the Heaviside step.
+\item With the ReLU or $\tanh$, pattern $k$ is non-degenerately (and strongly non-degenerately) realizable exactly when $(n_1,n_2)\ne(1,1)$ ($39$ patterns).
+\item With the Heaviside step, pattern $k$ is non-degenerately (and strongly non-degenerately) realizable exactly when $n_1\ge2$ ($27$ patterns).
+\item False positives of the single-deletion test persist under strict strongly non-degenerate realizations for $33$ patterns with the ReLU and $\tanh$, and for $21$ patterns with the Heaviside step.
 \end{enumerate}
 \lean{BooleanCircuits.nonDegeneratePatternRealizable_relu_iff}
 \lean{BooleanCircuits.nonDegeneratePatternRealizable_tanh_iff}
 \lean{BooleanCircuits.nonDegeneratePatternRealizable_heaviside_iff}
-\lean{BooleanCircuits.singleDeletion_unsound_nonDegenerate_relu}
-\lean{BooleanCircuits.singleDeletion_unsound_nonDegenerate_tanh}
-\lean{BooleanCircuits.singleDeletion_unsound_nonDegenerate_heaviside}
+\lean{BooleanCircuits.stronglyNonDegeneratePatternRealizable_relu_iff}
+\lean{BooleanCircuits.stronglyNonDegeneratePatternRealizable_tanh_iff}
+\lean{BooleanCircuits.stronglyNonDegeneratePatternRealizable_heaviside_iff}
+\lean{BooleanCircuits.singleDeletion_unsound_stronglyNonDegenerate_relu}
+\lean{BooleanCircuits.singleDeletion_unsound_stronglyNonDegenerate_tanh}
+\lean{BooleanCircuits.singleDeletion_unsound_stronglyNonDegenerate_heaviside}
 \end{theorem}
 
-New integer base witnesses \leanname{liveRelu12} to \leanname{liveRelu32} (with logit $2L-1$) and \leanname{liveStep21} to \leanname{liveStep32} (with \leanname{IntTwoLayerNet.halfShift}) pass exact kernel checks of uniqueness and non-degeneracy, while the old witness \leanname{toyRelu22} fails non-degeneracy because its third first-layer neuron is constant $1$.
-For $\tanh$, the seven rational witnesses of \leanname{ToyTanh.lean} pass an interval-disjointness test of non-degeneracy in the kernel.
+The stronger condition strictly separates from full-network non-degeneracy: four of the initial non-degenerate witnesses (\leanname{liveRelu13}, \leanname{liveRelu23}, \leanname{liveStep23}, \leanname{tanhNet13}) keep a constant or duplicated second-layer neuron under $M_1$, and \leanname{inertDroppedNet} passes full-network non-degeneracy with a causally inert dropped neuron.
+Replacing those witnesses by \leanname{strongRelu13}, \leanname{strongRelu22}, \leanname{strongRelu23}, \leanname{strongStep23} and \leanname{strongTanhNet13} passes exact and interval kernel checks of strong non-degeneracy for all $19$ base shapes, while \leanname{cohDupStrictNet} and the one-layer witnesses of \texttt{WidthThree.lean} pass strict perfection with positive margins.
 \lean{BooleanCircuits.IntTwoLayerNet.nondegB}
-\lean{BooleanCircuits.RatTwoLayerNet.nondegB}
+\lean{BooleanCircuits.IntTwoLayerNet.strongNondegB}
+\lean{BooleanCircuits.RatTwoLayerNet.strongNondegB}
 \lean{BooleanCircuits.toyRelu22_not_nonDegenerate}
-\lean{BooleanCircuits.nonDegeneratePatternRealizable_examples}
+\lean{BooleanCircuits.liveRelu23_nonDegenerate_not_stronglyNonDegenerate}
+\lean{BooleanCircuits.inertDroppedNet_nonDegenerate_not_stronglyNonDegenerate}
+\lean{BooleanCircuits.oneLayer_witnesses_strictPerfect}
 
 \section{Heaviside networks of width two}\label{sec:bc-heaviside}
 \leanfile{BooleanCircuits/HeavisideXor.lean}

@@ -5,7 +5,7 @@
 \usetikzlibrary{shapes.geometric}
 \providecommand{\inv}[2]{#1^{\dagger}_{#2}}        % \inv{c}{\pi}: Bayesian inversion of c at the prior pi
 \providecommand{\aeq}[1]{\overset{#1}{\sim}}       % almost-equality with respect to a state
-\providecommand{\push}[2]{#1\comp#2}               % pushforward of a prior
+\providecommand{\blPush}[2]{#1\comp#2}               % pushforward of a prior
 \providecommand{\lens}[2]{\langle #1,#2\rangle}    % a lens
 \providecommand{\fibre}[2]{#1^{-1}(#2)}            % fibre of a function
 \setlength{\emergencystretch}{3em}
@@ -22,7 +22,7 @@ We then relate the result to the formalizations of Lorenz and Tull, of Bradley a
 
 A \textbf{channel} $c:X\kernel Y$ gives a distribution $c(-\given x)$ on $Y$ for each $x\in X$.
 A \textbf{prior} is a distribution $\pi$ on $X$.
-Running $c$ on $\pi$ gives the distribution $\push{c}{\pi}(y)=\sum_x c(y\given x)\pi(x)$ on $Y$.
+Running $c$ on $\pi$ gives the distribution $\blPush{c}{\pi}(y)=\sum_x c(y\given x)\pi(x)$ on $Y$.
 We write $d\comp c$ for the channel that runs $c$ and then $d$.
 Everything lives in $\DStoch$, the Kleisli category of the distribution monad, as in \cref{ch:common}.
 The formalization has no hypothesis of finite support: a distribution has countably many points of positive probability.
@@ -36,7 +36,7 @@ The product rule says that the joint probability of cause and effect is the same
 Let $c:X\kernel Y$ be a channel and $\pi$ a prior on $X$.
 A channel $c':Y\kernel X$ is a \textbf{Bayesian inversion} of $c$ at $\pi$ if
 \[
-  \pi(x)\,c(y\given x)\;=\;(\push{c}{\pi})(y)\,c'(x\given y)\qquad\text{for all }x\in X,\ y\in Y.
+  \pi(x)\,c(y\given x)\;=\;(\blPush{c}{\pi})(y)\,c'(x\given y)\qquad\text{for all }x\in X,\ y\in Y.
 \]
 \lean{BayesianLenses.IsInversion}
 \end{definition}
@@ -89,19 +89,19 @@ This is an equivalence relation.
 \end{definition}
 
 \begin{proposition}[Inversions are unique up to almost-equality; Proposition 4.1.29 of the thesis]\label{prop:bl-unique}
-If $c'$ and $c''$ are both Bayesian inversions of $c$ at $\pi$, then $c'\aeq{\push{c}{\pi}}c''$.
+If $c'$ and $c''$ are both Bayesian inversions of $c$ at $\pi$, then $c'\aeq{\blPush{c}{\pi}}c''$.
 \lean{BayesianLenses.IsInversion.almostEq}
 \end{proposition}
-\noindent The proof cancels the nonzero factor $(\push{c}{\pi})(y)$ from the two product rules.
+\noindent The proof cancels the nonzero factor $(\blPush{c}{\pi})(y)$ from the two product rules.
 
 \begin{proposition}[Every channel has an inversion at every prior]\label{prop:bl-exists}
-Define $\inv{c}{\pi}(y)$ to be $x\mapsto \pi(x)c(y\given x)/(\push{c}{\pi})(y)$ when $(\push{c}{\pi})(y)>0$, and the prior $\pi$ otherwise.
+Define $\inv{c}{\pi}(y)$ to be $x\mapsto \pi(x)c(y\given x)/(\blPush{c}{\pi})(y)$ when $(\blPush{c}{\pi})(y)>0$, and the prior $\pi$ otherwise.
 Then $\inv{c}{\pi}$ is a Bayesian inversion of $c$ at $\pi$.
 \lean{BayesianLenses.bayesInverse}
 \lean{BayesianLenses.bayesInverse_apply}
 \lean{BayesianLenses.isInversion_bayesInverse}
 \end{proposition}
-\noindent The thesis assumes that $\push{c}{\pi}$ has full support.
+\noindent The thesis assumes that $\blPush{c}{\pi}$ has full support.
 The fallback to the prior removes that assumption.
 We call $\inv{c}{\pi}(y)$ the \textbf{Bayesian update} of $\pi$ along $c$ given $y$ (Remark 2.1).
 \lean{BayesianLenses.bayesUpdate}
@@ -109,7 +109,7 @@ We call $\inv{c}{\pi}(y)$ the \textbf{Bayesian update} of $\pi$ along $c$ given 
 The product rule is an equation between two joint distributions on $X\times Y$.
 Let $\pi\otimes c$ be the joint that draws $x\sim\pi$ and then $y\sim c(-\given x)$.
 \begin{proposition}[Equation (2) of Smithe 2020]
-A channel $c'$ inverts $c$ at $\pi$ exactly when $\pi\otimes c$ equals the swap of the joint $(\push{c}{\pi})\otimes c'$.
+A channel $c'$ inverts $c$ at $\pi$ exactly when $\pi\otimes c$ equals the swap of the joint $(\blPush{c}{\pi})\otimes c'$.
 \lean{BayesianLenses.jointState}
 \lean{BayesianLenses.jointState_apply}
 \lean{BayesianLenses.isInversion_iff_joint}
@@ -118,7 +118,7 @@ A channel $c'$ inverts $c$ at $\pi$ exactly when $\pi\otimes c$ equals the swap 
 \begin{example}[A noisy channel]\label{ex:bl-noisy}
 Let $X=Y=\{0,1\}$ and let $c$ keep its input with probability $\tfrac34$ and flip it with probability $\tfrac14$.
 Take the fair prior $\pi=(\tfrac12,\tfrac12)$.
-Then $(\push{c}{\pi})(y)=\tfrac12$ for both $y$, and the posterior after seeing $y=1$ puts probability $\tfrac34$ on $x=1$.
+Then $(\blPush{c}{\pi})(y)=\tfrac12$ for both $y$, and the posterior after seeing $y=1$ puts probability $\tfrac34$ on $x=1$.
 This differs from the prior.
 \lean{BayesianLenses.noisy}
 \lean{BayesianLenses.noisy_posterior}
@@ -139,18 +139,18 @@ Almost-equality cannot be improved to equality.
 \leanfile{BayesianLenses/Composition.lean}
 
 Take two channels in a row, $c:X\kernel Y$ and $d:Y\kernel Z$, and a prior $\pi$ on $X$.
-To invert $d\comp c$ in two steps, we first invert $d$ at the prior $\push{c}{\pi}$ that $c$ produces.
+To invert $d\comp c$ in two steps, we first invert $d$ at the prior $\blPush{c}{\pi}$ that $c$ produces.
 This gives a belief about $Y$ from an observation in $Z$.
 We then invert $c$ at $\pi$ to turn that belief into one about $X$.
 
 \begin{theorem}[Bayesian updates compose optically; Theorem 5.2 of Smithe 2020, Theorem 4.3.14 of the thesis]\label{thm:bl-compose}
-Let $c'$ invert $c$ at $\pi$ and let $d'$ invert $d$ at $\push{c}{\pi}$.
+Let $c'$ invert $c$ at $\pi$ and let $d'$ invert $d$ at $\blPush{c}{\pi}$.
 Then $c'\comp d'$ is a Bayesian inversion of $d\comp c$ at $\pi$.
 Consequently every inversion $e$ of $d\comp c$ at $\pi$ satisfies
 \[
-  e\;\aeq{\,\push{(d\comp c)}{\pi}\,}\;c'\comp d'.
+  e\;\aeq{\,\blPush{(d\comp c)}{\pi}\,}\;c'\comp d'.
 \]
-In symbols, $\inv{(d\comp c)}{\pi}\sim\inv{c}{\pi}\comp\inv{d}{\push{c}{\pi}}$.
+In symbols, $\inv{(d\comp c)}{\pi}\sim\inv{c}{\pi}\comp\inv{d}{\blPush{c}{\pi}}$.
 \lean{BayesianLenses.IsInversion.comp}
 \lean{BayesianLenses.bayes_updates_compose}
 \lean{BayesianLenses.bayesInverse_comp}
@@ -159,8 +159,8 @@ In symbols, $\inv{(d\comp c)}{\pi}\sim\inv{c}{\pi}\comp\inv{d}{\push{c}{\pi}}$.
 The proof multiplies the two product rules and sums over the middle value $y$:
 \[
   \pi(x)\sum_y c(y\given x)d(z\given y)
-  =\sum_y d(z\given y)\,(\push{c}{\pi})(y)\,c'(x\given y)
-  =(\push{(d\comp c)}{\pi})(z)\sum_y d'(y\given z)\,c'(x\given y).
+  =\sum_y d(z\given y)\,(\blPush{c}{\pi})(y)\,c'(x\given y)
+  =(\blPush{(d\comp c)}{\pi})(z)\sum_y d'(y\given z)\,c'(x\given y).
 \]
 The second claim follows from \cref{prop:bl-unique}.
 The Lean proof is the same calculation in $\DStoch$.
@@ -174,7 +174,7 @@ The Lean proof is the same calculation in $\DStoch$.
   \node[bx] (c) at (0,2.4) {$c$};
   \node[bx] (d) at (4.5,2.4) {$d$};
   \node[bx] (ci) at (0,0) {$\inv{c}{\pi}$};
-  \node[bx] (di) at (4.5,0) {$\inv{d}{\push{c}{\pi}}$};
+  \node[bx] (di) at (4.5,0) {$\inv{d}{\blPush{c}{\pi}}$};
   \draw[->] (-2.2,2.4) -- node[lb,pos=0.2]{$X$} (c);
   \draw[->] (c) -- node[lb]{$Y$} (d);
   \draw[->] (d) -- node[lb,pos=0.8]{$Z$} (6.7,2.4);
@@ -182,9 +182,9 @@ The Lean proof is the same calculation in $\DStoch$.
   \draw[->] (di) -- node[lb]{$Y$} (ci);
   \draw[->] (ci) -- node[lb,pos=0.8]{$X$} (-2.2,0);
   \draw[dashed,->] (-1.5,2.4) to[out=-90,in=90] node[lb,pos=0.45]{$\pi$} (-0.5,0.35);
-  \draw[dashed,->] (2.25,2.4) to[out=-90,in=90] node[lb,pos=0.45]{$\push{c}{\pi}$} (3.8,0.35);
+  \draw[dashed,->] (2.25,2.4) to[out=-90,in=90] node[lb,pos=0.45]{$\blPush{c}{\pi}$} (3.8,0.35);
 \end{tikzpicture}
-\caption{The lens composite. Forward channels run along the top from left to right. Inversions run along the bottom from right to left. The prior $\pi$ feeds the first inversion, and the pushed-forward prior $\push{c}{\pi}$ feeds the second.}
+\caption{The lens composite. Forward channels run along the top from left to right. Inversions run along the bottom from right to left. The prior $\pi$ feeds the first inversion, and the pushed-forward prior $\blPush{c}{\pi}$ feeds the second.}
 \label{fig:bl-lens-composite}
 \end{figure}
 
@@ -212,7 +212,7 @@ In the state-dependent form, the backward map is indexed by a prior.
 \begin{definition}[State-dependent lens; Section 4.3 of the thesis]
 An object is a pair $(X,A)$ of types.
 A morphism $(X,A)\to(Y,B)$ is a channel $c:X\kernel Y$ and, for each prior $\pi$ on $X$, a channel $c^{\flat}_\pi:B\kernel A$.
-Composition of $(c,c^\flat)$ with $(d,d^\flat)$ is the lens $\bigl(d\comp c,\ \pi\mapsto c^\flat_\pi\comp d^\flat_{\push{c}{\pi}}\bigr)$.
+Composition of $(c,c^\flat)$ with $(d,d^\flat)$ is the lens $\bigl(d\comp c,\ \pi\mapsto c^\flat_\pi\comp d^\flat_{\blPush{c}{\pi}}\bigr)$.
 The identity has the identity channel in both directions.
 \lean{BayesianLenses.StatObj}
 \lean{BayesianLenses.StatLens}
@@ -220,7 +220,7 @@ The identity has the identity channel in both directions.
 
 \begin{proposition}
 State-dependent lenses form a category.
-Associativity holds because $\push{(d\comp c)}{\pi}=\push{d}{(\push{c}{\pi})}$.
+Associativity holds because $\blPush{(d\comp c)}{\pi}=\blPush{d}{(\blPush{c}{\pi})}$.
 \lean{BayesianLenses.StatLens.comp_bwd}
 \lean{BayesianLenses.StatLens.id_bwd}
 \end{proposition}
@@ -290,9 +290,9 @@ We take it in the other direction, from the exact posterior to the approximate o
 
 \begin{definition}[Relative-entropy loss]
 Let $b:Y\kernel X$ be any channel, used as an approximate inversion of $c$ at $\pi$.
-Its \textbf{loss} is the average, over effects $y\sim\push{c}{\pi}$, of the divergence from the exact posterior to the approximate one:
+Its \textbf{loss} is the average, over effects $y\sim\blPush{c}{\pi}$, of the divergence from the exact posterior to the approximate one:
 \[
-  \mathcal L(c,\pi,b)\;=\;\sum_y(\push{c}{\pi})(y)\ \KL{\inv{c}{\pi}(y)}{b(y)}.
+  \mathcal L(c,\pi,b)\;=\;\sum_y(\blPush{c}{\pi})(y)\ \KL{\inv{c}{\pi}(y)}{b(y)}.
 \]
 \lean{BayesianLenses.posteriorLoss}
 \lean{BayesianLenses.inferenceLoss}
@@ -302,7 +302,7 @@ Its \textbf{loss} is the average, over effects $y\sim\push{c}{\pi}$, of the dive
 Suppose $b(y)$ has full support for every $y$.
 \begin{enumerate}[label=(\roman*)]
 \item The loss is nonnegative (Gibbs' inequality).
-\item The loss is zero exactly when $b\aeq{\push{c}{\pi}}\inv{c}{\pi}$.
+\item The loss is zero exactly when $b\aeq{\blPush{c}{\pi}}\inv{c}{\pi}$.
 \item An exact inversion has loss zero, with no assumption on the support of $b$.
 \end{enumerate}
 \lean{BayesianLenses.inferenceLoss_nonneg}
@@ -315,10 +315,10 @@ The divergence formula in the shared library is meant for a second argument of f
 
 The loss is the divergence between two joint distributions.
 The first is the true joint $\pi\otimes c$.
-The second draws $y\sim\push{c}{\pi}$ and then draws $x$ from $b(y)$.
+The second draws $y\sim\blPush{c}{\pi}$ and then draws $x$ from $b(y)$.
 They have the same marginal on effects, so the chain rule for relative entropy leaves only the conditional term.
 \begin{proposition}[Chain rule for relative entropy, with equal marginals; Section 5.1]\label{prop:bl-chain}
-For finite types, $\mathcal L(c,\pi,b)=\KL{\pi\otimes c}{\widehat{b}}$, where $\widehat{b}(x,y)=(\push{c}{\pi})(y)\,b(x\given y)$.
+For finite types, $\mathcal L(c,\pi,b)=\KL{\pi\otimes c}{\widehat{b}}$, where $\widehat{b}(x,y)=(\blPush{c}{\pi})(y)\,b(x\given y)$.
 \lean{BayesianLenses.trueJoint}
 \lean{BayesianLenses.approxJoint}
 \lean{BayesianLenses.inferenceLoss_eq_klDiv_joint}
@@ -332,7 +332,7 @@ The channel that ignores its observation and returns the fair prior has full sup
 \end{example}
 
 \begin{theorem}[Loss of a composite]\label{op:bl-chain-bound}
-Let $b_1$ approximate the inversion of $c$ at $\pi$, and let $b_2$ approximate the inversion of $d$ at $\push{c}{\pi}$.
+Let $b_1$ approximate the inversion of $c$ at $\pi$, and let $b_2$ approximate the inversion of $d$ at $\blPush{c}{\pi}$.
 If $b_1$ and $b_2$ give every outcome positive probability, the loss of the composite approximation $b_1\comp b_2$ for $d\comp c$ is at most the sum of the two losses.
 Without full support the bound fails.
 \Cref{ch:kl-chain} proves both statements from the chain rule for divergence and data processing.
@@ -365,9 +365,9 @@ This gives a statement that neither paper makes.
 Let $f_L$ and $f_H$ be consistent with abstraction maps $\tau_X,\tau_Y$, and let $\pi$ be a prior on the low-level cause.
 Then
 \[
-  \inv{(f_H)}{\push{\tau_X}{\pi}}\ \text{ followed by }\ \inv{(\tau_X)}{\pi}
+  \inv{(f_H)}{\blPush{\tau_X}{\pi}}\ \text{ followed by }\ \inv{(\tau_X)}{\pi}
   \quad\sim\quad
-  \inv{(\tau_Y)}{\push{f_L}{\pi}}\ \text{ followed by }\ \inv{(f_L)}{\pi},
+  \inv{(\tau_Y)}{\blPush{f_L}{\pi}}\ \text{ followed by }\ \inv{(f_L)}{\pi},
 \]
 as channels from the high-level effect to the low-level cause, almost everywhere for the distribution of the high-level effect.
 \lean{Bridges.BayesianLensesLorenzTull.bayes_square}
@@ -416,8 +416,8 @@ Rios-Sialer's homogenization paper defines a behavior distribution as the pushfo
 In $\DStoch$ the global behavior distribution is the composite channel $B\comp\mathrm{llm}$ applied to the community prior $U$.
 \begin{proposition}[Behavior posterior]\label{prop:bl-behavior}
 \begin{enumerate}[label=(\roman*)]
-\item The global behavior distribution $\beta_U$ is $\push{(B\comp\mathrm{llm})}{U}$.
-\item If $\beta_U(b)>0$, the posterior probability of a response $y$ given the behavior $b$ is $(\push{\mathrm{llm}}{U})(y)/\beta_U(b)$ if $B(y)=b$, and $0$ otherwise.
+\item The global behavior distribution $\beta_U$ is $\blPush{(B\comp\mathrm{llm})}{U}$.
+\item If $\beta_U(b)>0$, the posterior probability of a response $y$ given the behavior $b$ is $(\blPush{\mathrm{llm}}{U})(y)/\beta_U(b)$ if $B(y)=b$, and $0$ otherwise.
 \item The posterior over prompts given a behavior equals, almost everywhere, the posterior over responses given the behavior, followed by the posterior over prompts given the response.
 \end{enumerate}
 \lean{Bridges.BayesianLensesHomogenization.globalBehaviorDistribution_eq_bind}

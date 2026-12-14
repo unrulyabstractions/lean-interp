@@ -116,6 +116,18 @@ def tanhNet32 : RatTwoLayerNet 3 3 where
   outWeight := ![-5/4, -9/4, 2]
   outBias := -3/2
 
+/-- A strongly non-degenerate `tanh` witness of shape `(1, 3)`: unlike `tanhNet13` (whose kept
+second-layer neuron `2` has zero weight from first-layer neuron `0`), every kept second-layer
+neuron reads neuron `0`, is non-constant and pairwise distinct under `M₁ = {0}`, and every neuron
+is individually causally active in the full network. -/
+def strongTanhNet13 : RatTwoLayerNet 3 3 where
+  inWeight := ![![-3/2, -3/2], ![-1, 3/2], ![0, -3/2]]
+  inBias := ![3/2, 1, 0]
+  midWeight := ![![3, 1, 1/2], ![-3, 3/2, 1], ![-1, -1, -3/2]]
+  midBias := ![-3/2, -1/2, -2]
+  outWeight := ![-2, -2, 2]
+  outBias := 1
+
 /-- The `tanh` base witness for each shape. Shape `(1, 1)` has no witness, and `(3, 3)` is the
 full mask. The last case returns `tanhNet32` and is never used. -/
 def tanhBase : ℕ × ℕ → RatTwoLayerNet 3 3
@@ -142,6 +154,11 @@ theorem tanhNet12_certB :
 /-- The `(1, 3)` witness passes the interval certificate for XOR. -/
 theorem tanhNet13_certB :
     (tanhBase (1, 3)).certB tanhEnclosure xorGate (firstPattern (1, 3)) = true := by
+  decide +kernel
+
+/-- The strongly non-degenerate `(1, 3)` `tanh` witness passes the interval certificate for XOR. -/
+theorem strongTanhNet13_certB :
+    strongTanhNet13.certB tanhEnclosure xorGate (firstPattern (1, 3)) = true := by
   decide +kernel
 
 /-- The `(2, 1)` witness passes the interval certificate for XOR. -/

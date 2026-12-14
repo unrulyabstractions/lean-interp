@@ -3,7 +3,7 @@
 
 % Local notation for this chapter.
 \providecommand{\CharCat}{\cat{Char}}                 % the category of characterizations
-\providecommand{\dflt}[2]{\langle #2\rangle_{#1}}     % default behavior of B under P
+\providecommand{\bcDflt}[2]{\langle #2\rangle_{#1}}     % default behavior of B under P
 \providecommand{\Lip}{\operatorname{Lip}}
 \setlength{\emergencystretch}{3em}
 
@@ -27,7 +27,7 @@ We therefore posit that the category is the common ground on which these papers 
 Fix a finite set $Y$ of responses.
 A \textbf{behavior characterization} with $n$ axes is a map $B:Y\to\unit^n$.
 Its value $B(y)$ is the \textbf{score vector} of $y$.
-For a law $P$ on $Y$, the \textbf{default behavior} $\dflt{P}{B}=\E_{y\sim P}B(y)$ is the mean score vector.
+For a law $P$ on $Y$, the \textbf{default behavior} $\bcDflt{P}{B}=\E_{y\sim P}B(y)$ is the mean score vector.
 These are Eq.~1 and Eq.~6 of Homogenization.
 
 \begin{definition}[The category of characterizations]\label{def:bc-category}
@@ -81,8 +81,8 @@ The inverse of a bijective affine map is affine, and it sends the target scores 
 
 \begin{theorem}[The default behavior is natural]\label{thm:bc-natural}
 Let $f:B\to B'$ be a morphism and $P$ a law on $Y$.
-Then $\dflt{P}{B'}=f(\dflt{P}{B})$.
-The orientation $B'(y)-\dflt{P}{B'}$ of a response is the linear part of $f$ applied to its orientation $B(y)-\dflt{P}{B}$.
+Then $\bcDflt{P}{B'}=f(\bcDflt{P}{B})$.
+The orientation $B'(y)-\bcDflt{P}{B'}$ of a response is the linear part of $f$ applied to its orientation $B(y)-\bcDflt{P}{B}$.
 \lean{LeanInterp.BehaviorCategory.defaultBehavior_map}
 \lean{LeanInterp.BehaviorCategory.orientation_map}
 \end{theorem}

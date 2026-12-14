@@ -34,8 +34,9 @@ from a law `Q`. See `RLvsSFT/STATUS.md` for the list of results.
   `T ln |V|`.
 * `Representation`, `Gradient`: which output changes need a new representation, and when the RL
   and SFT gradients on the representation vanish.
-* `TiltPath`: the RL optimum returns to the base as the KL weight grows, keeps the number of
-  behavior axes at every finite strength, and can raise entropy.
+* `TiltPath`: the RL optimum returns to the base as the KL weight grows, keeps the base support
+  (and hence the covariance rank of every behavior characterization) at every finite strength, and
+  can raise entropy.
 * `RejectionSampling`: rejection sampling is the KL projection of the base onto the success set.
 * `NaturalGradient`, `NaturalGradientTransport`: in a softmax bandit, natural policy gradient
   moves exactly along the tilt path, so it inherits the tilt results; plain policy gradient

@@ -221,4 +221,17 @@ theorem avoid_sanity :
   · fin_cases y <;> simp_all [infeasibleLaw, cellPass, cellExploit]
   · fin_cases y <;> simp_all [cellPass, cellExploit]
 
+/-- **Sanity for `honest_frozen`**: on `infeasibleLaw` with `pass := fun y => y = 0` and
+`E := cellExploit`, every pass uses the exploit, honest responses have positive mass (`1/4`), and
+the conditional honest probability of `y = 3` stays `1` at every pressure `t`. -/
+theorem honest_frozen_sanity (t : ℝ) :
+    tilt infeasibleLaw (graderReward (fun y : Fin 4 => y = 0)) t 3 /
+        regionMass (fun y : Fin 4 => ¬ cellExploit y)
+          (tilt infeasibleLaw (graderReward (fun y : Fin 4 => y = 0)) t) =
+      infeasibleLaw 3 / regionMass (fun y : Fin 4 => ¬ cellExploit y) infeasibleLaw := by
+  have hH : 0 < regionMass (fun y : Fin 4 => ¬ cellExploit y) infeasibleLaw := by
+    simp [regionMass, cheatMass, sum_filter, Fin.sum_univ_four, infeasibleLaw, cellExploit]
+  exact honest_frozen avoid_sanity.2.1
+    (fun y hy => by subst hy; simp [cellExploit]) hH t (by simp [cellExploit])
+
 end LeanInterp.SwarmCollusion.HackingHomogenization

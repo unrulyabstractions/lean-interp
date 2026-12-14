@@ -190,4 +190,51 @@ def liveStep32 : IntTwoLayerNet 3 3 where
   outWeight := ![-1, 1, 1]
   outBias := 0
 
+/-! ## Strongly non-degenerate replacement witnesses
+
+Three witnesses above (`liveRelu13`, `liveRelu23`, `liveStep23`) keep a constant or duplicated
+second-layer neuron under their pattern mask `M₁`, and `liveRelu22` has constant-shifted affine
+copies in the full network. The four witnesses below pass the strengthened test
+`IntTwoLayerNet.strongNondegB`: every kept second-layer neuron is live and pairwise distinct under
+`M₁`, and every neuron is individually causally active in the full network. -/
+
+/-- A strongly non-degenerate ReLU witness whose unique perfect pattern has shape `(1, 3)`. -/
+def strongRelu13 : IntTwoLayerNet 3 3 where
+  inWeight := ![![1, 1], ![0, 1], ![1, -1]]
+  inBias := ![0, 1, 1]
+  midWeight := ![![1, -2, 0], ![-2, -2, 1], ![2, -1, 0]]
+  midBias := ![2, 2, 0]
+  outWeight := ![1, -2, -2]
+  outBias := 2
+
+/-- A strongly non-degenerate ReLU witness whose unique perfect pattern has shape `(2, 2)`, with
+no affine-copy neuron pairs. -/
+def strongRelu22 : IntTwoLayerNet 3 3 where
+  inWeight := ![![1, 1], ![-1, -1], ![1, 0]]
+  inBias := ![-1, 1, 0]
+  midWeight := ![![1, 2, 2], ![0, 1, 0], ![0, -1, 1]]
+  midBias := ![0, 1, 1]
+  outWeight := ![-1, -1, 1]
+  outBias := 2
+
+/-- A strongly non-degenerate ReLU witness whose unique perfect pattern has shape `(2, 3)`, with
+no affine-copy neuron pairs. -/
+def strongRelu23 : IntTwoLayerNet 3 3 where
+  inWeight := ![![1, 0], ![0, 1], ![1, 1]]
+  inBias := ![0, 0, -1]
+  midWeight := ![![1, 2, 2], ![0, 1, 0], ![1, -2, -1]]
+  midBias := ![-1, 0, 0]
+  outWeight := ![-1, 2, 1]
+  outBias := 0
+
+/-- A strongly non-degenerate Heaviside witness whose unique perfect pattern has shape `(2, 3)`,
+with no affine-copy neuron pairs. -/
+def strongStep23 : IntTwoLayerNet 3 3 where
+  inWeight := ![![1, 0], ![0, 1], ![-1, 1]]
+  inBias := ![0, 0, 0]
+  midWeight := ![![1, 2, 2], ![2, 0, 1], ![1, -1, -2]]
+  midBias := ![-1, 0, 1]
+  outWeight := ![-1, 1, -2]
+  outBias := 2
+
 end BooleanCircuits

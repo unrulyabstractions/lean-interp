@@ -6,7 +6,7 @@
 \usepackage{newpxtext,newpxmath}
 \usepackage{stmaryrd}
 \usepackage{microtype}
-\usepackage{booktabs,enumitem}
+\usepackage{array,booktabs,enumitem}
 \usepackage{xcolor}
 \usepackage{tikz,tikz-cd}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
@@ -46,6 +46,15 @@
 \newcommand{\lean@more}{\@ifnextchar\lean{\lean@next}{\lean@end}}
 \def\lean@next\lean#1{{,}\penalty0\ \leanitem{#1}\lean@more}
 \newcommand{\lean@end}{\par\endgroup\@doendpe}
+\newcommand{\leans}[1]{\ifhmode\unskip\par\fi\begingroup\nopagebreak[3]\vskip1pt\relax
+  \parindent=0pt\leftskip=0pt plus 1fil\rightskip=0pt\parfillskip=0pt\relax
+  \footnotesize\leavevmode
+  \gdef\leans@sep{}%
+  \foreach \n in {#1}{\leans@sep
+    \edef\leans@item{\detokenize\expandafter{\n}}%
+    \expandafter\leanitem\expandafter{\leans@item}%
+    \gdef\leans@sep{{,}\penalty0\ }}%
+  \par\endgroup\@doendpe}
 \makeatother
 \DeclareRobustCommand{\leanname}[1]{\textcolor{teal!60!black}{\lnname{#1}}}
 \newcommand{\leanfile}[1]{{\footnotesize\textcolor{teal!60!black}{\lnname{LeanInterp/#1}}}}
@@ -58,12 +67,17 @@
 \newcommand{\Z}{\mathbb{Z}}
 \newcommand{\Q}{\mathbb{Q}}
 \newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
 \newcommand{\Rext}{[0,\infty]}                 % extended nonnegative reals
 \newcommand{\unit}{[0,1]}
 \newcommand{\Dist}{\Delta}                     % \Dist(S): finite-support distributions on S
 \newcommand{\kernel}{\rightsquigarrow}         % X \kernel Y: a stochastic map
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\inner}[2]{\langle #1,\,#2\rangle}
+\newcommand{\push}[1]{{#1}_{*}}                % pushforward along a map
 \newcommand{\supp}{\operatorname{supp}}
 \newcommand{\ind}[1]{\mathbf{1}[#1]}           % indicator
 \newcommand{\given}{\mid}
@@ -81,6 +95,7 @@
 \newcommand{\id}{\mathrm{id}}
 \newcommand{\op}{\mathrm{op}}
 \newcommand{\comp}{\circ}                      % g \comp f: first f, then g
+\newcommand{\Hom}{\operatorname{Hom}}
 
 % ---------- Causal models ----------
 \newcommand{\Vals}{\mathrm{Val}}               % \Vals(X): the values of variable X

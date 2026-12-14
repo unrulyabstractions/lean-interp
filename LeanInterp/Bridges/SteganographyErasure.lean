@@ -8,12 +8,16 @@ linear map `cov`. A **variance code** along a unit direction `v` with strength `
 `cov + h v vᵀ` (`codedCov`). An archive **compresses** by keeping only a subspace `U` of
 principal modes, invariant under `cov`, and projecting onto it.
 
-* **Compression erases a code off the kept modes** (T4a). If `v` is orthogonal to `U`, the coded
-  covariance acts on `U` exactly as `cov` does (`codedCov_apply_of_mem`), so `U` stays invariant
-  (`codedCov_mapsTo`). The projection onto `U` kills `v` (`starProjection_code_eq_zero`), so a
-  compressed record carries no trace of the code, whatever its strength
-  (`starProjection_add_code`). No eigenvector hypothesis on `v` is needed. This is a population
-  statement; sample PCA leaks a small component, which we do not treat.
+* **Compression erases a code off the kept modes, with a spectral-gap caveat for refit PCA**
+  (T4a). If `v` is orthogonal to `U`, the coded covariance acts on `U` exactly as `cov` does
+  (`codedCov_apply_of_mem`), so `U` stays invariant (`codedCov_mapsTo`). Projecting onto the
+  **cover-fixed** subspace `U` kills `v` (`starProjection_code_eq_zero`), so a record projected
+  onto the cover-fit subspace carries no trace of the code, whatever its strength
+  (`starProjection_add_code`). However, if population top-`k` PCA is **refit** on `codedCov`,
+  invariance of `U` alone does not keep `U` as the top modes: `U` remains strictly above `Uᗮ`
+  only while `h` does not close the spectral gap (`codedCov_spectralGap_keeps_top`), and a strong
+  enough code overtakes `U` as the top principal mode (`codedCov_overtakes_principal_mode`).
+  Sample PCA additionally leaks a finite-sample component, which we do not treat.
 * **Scanning every key is the top eigenvalue test** (T5e). The keyed statistic of `n` records for
   a key `v` is `∑_t ⟨x_t, v⟩²` (`keyedStat`), the quadratic form of the scatter map
   `S = ∑_t x_t x_tᵀ` (`scatter`, `keyedStat_eq_inner`). The scatter map is symmetric
@@ -158,5 +162,79 @@ theorem scan_nondegenerate :
       keyedStat (fun _ : Fin 2 => (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)))
         (EuclideanSpace.single 1 1) = 0 := by
   constructor <;> simp [keyedStat, EuclideanSpace.inner_single_left]
+
+/-- **Spectral-gap condition for refit population PCA.** If `v ∈ Uᗮ` with `‖v‖ = 1`, every
+unit vector in `U` has quadratic form at least `λ_min` under `cov`, and every unit vector in `Uᗮ`
+has quadratic form at most `λ_max` under `cov` with `λ_max + max h 0 < λ_min`, then under
+`codedCov cov h v` every unit vector in `U` still strictly beats every unit vector in `Uᗮ`. -/
+theorem codedCov_spectralGap_keeps_top {cov : E →ₗ[ℝ] E} {h lmin lmax : ℝ} {U : Submodule ℝ E}
+    {v : E} (hv : v ∈ Uᗮ) (hvnorm : ‖v‖ = 1)
+    (hU : ∀ u ∈ U, ‖u‖ = 1 → lmin ≤ ⟪cov u, u⟫)
+    (hUperp : ∀ w ∈ Uᗮ, ‖w‖ = 1 → ⟪cov w, w⟫ ≤ lmax)
+    (hgap : lmax + max h 0 < lmin) :
+    ∀ u ∈ U, ‖u‖ = 1 → ∀ w ∈ Uᗮ, ‖w‖ = 1 →
+      ⟪codedCov cov h v w, w⟫ < ⟪codedCov cov h v u, u⟫ := by
+  intro u hu hun w hw hwn
+  rw [codedCov_apply_of_mem cov h hv hu]
+  have hcode : ⟪codedCov cov h v w, w⟫ = ⟪cov w, w⟫ + h * ⟪v, w⟫ ^ 2 := by
+    simp [codedCov, codeMap, inner_add_left, inner_smul_left, sq]
+  have hcs : ⟪v, w⟫ ^ 2 ≤ 1 := by
+    have h1 : |⟪v, w⟫| ≤ ‖v‖ * ‖w‖ := abs_real_inner_le_norm v w
+    rw [hvnorm, hwn, mul_one] at h1
+    have h2 : |⟪v, w⟫| ^ 2 ≤ 1 ^ 2 := sq_le_sq' (by linarith [abs_nonneg ⟪v, w⟫]) h1
+    simpa [sq_abs] using h2
+  have hterm : h * ⟪v, w⟫ ^ 2 ≤ max h 0 := by
+    by_cases hh : 0 ≤ h
+    · rw [max_eq_left hh]
+      exact (mul_le_mul_of_nonneg_left hcs hh).trans_eq (mul_one h)
+    · rw [max_eq_right (le_of_not_ge hh)]
+      exact mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hh) (sq_nonneg _)
+  have hu' := hU u hu hun
+  have hw' := hUperp w hw hwn
+  linarith
+
+/-- Diagonal covariance `diag(2, 1)` on `ℝ²` used to illustrate eigenvalue crossing under refit
+PCA. -/
+noncomputable def diagCov21 : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2) where
+  toFun x := WithLp.toLp 2 ![2 * x 0, x 1]
+  map_add' x y := by
+    ext i; fin_cases i
+    · simp; ring
+    · simp
+  map_smul' c x := by
+    ext i; fin_cases i
+    · simp; ring
+    · simp
+
+/-- **Eigenvalue-crossing witness for refit PCA**: on `cov = diag(2, 1)` with `U = span{e₀}`
+(top eigenvalue `2 > 1`) and orthogonal code `v = e₁` of strength `h = 2`, `U` stays invariant
+(`codedCov_mapsTo`), yet `v` gains eigenvalue `3 > 2` and overtakes `U` as the top principal
+mode. -/
+theorem codedCov_overtakes_principal_mode :
+    let U : Submodule ℝ (EuclideanSpace ℝ (Fin 2)) := ℝ ∙ EuclideanSpace.single 0 1
+    let e0 : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
+    let v : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 1
+    (∀ u ∈ U, diagCov21 u ∈ U) ∧ v ∈ Uᗮ ∧
+      (∀ u ∈ U, codedCov diagCov21 2 v u ∈ U) ∧
+      codedCov diagCov21 2 v e0 = (2 : ℝ) • e0 ∧
+      codedCov diagCov21 2 v v = (3 : ℝ) • v := by
+  intro U e0 v
+  have hv : v ∈ Uᗮ := by
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_right]
+    simp [v, EuclideanSpace.inner_single_left]
+  have he0 : diagCov21 e0 = (2 : ℝ) • e0 := by
+    ext i; fin_cases i <;> simp [diagCov21, e0]
+  have hU : ∀ u ∈ U, diagCov21 u ∈ U := by
+    intro u hu
+    rw [Submodule.mem_span_singleton] at hu ⊢
+    obtain ⟨c, rfl⟩ := hu
+    refine ⟨2 * c, ?_⟩
+    rw [map_smul, he0, smul_smul, mul_comm]
+  refine ⟨hU, hv, codedCov_mapsTo 2 hU hv, ?_, ?_⟩
+  · rw [codedCov_apply_of_mem diagCov21 2 hv (Submodule.subset_span (Set.mem_singleton _)), he0]
+  · ext i
+    fin_cases i
+    · simp [codedCov, codeMap, diagCov21, v]
+    · simp [codedCov, codeMap, diagCov21, v]; norm_num
 
 end LeanInterp.Bridges.SteganographyErasure

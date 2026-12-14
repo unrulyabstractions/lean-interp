@@ -1,9 +1,7 @@
 # Status: the surround as a labeled open population
 
-This folder formalizes the exact targets of the merged surround model (critique of Designs A and
-B, Section 5 and the Lean target list LT1 to LT14). The root module
-`LeanInterp/QueerSpectral/Surround.lean` is imported from `LeanInterp.lean`. It sits inside the
-queer-spectral folder; other agents may add files beside it.
+This folder formalizes the exact finite algebra of the labeled open-population surround model. The
+root module `LeanInterp/QueerSpectral/Surround.lean` is imported from `LeanInterp.lean`.
 
 Every file builds with no `sorry`, no new axiom and no `native_decide`, and with zero warnings
 other than the Mathlib module-system notice.
@@ -46,14 +44,14 @@ instance. Citations are by author and year.
 
 | Statement | Lean | Tag | Status |
 |---|---|---|---|
-| M1. `F' = (1-u)²(1/N + (1-1/N)F)` has the unique fixed point `F* = (1-u)²/(N - (N-1)(1-u)²)` (`N > 0`, `u ∈ (0,1]`) | `supplyStep`, `supplyFixed`, `supplyStep_supplyFixed`, `eq_supplyFixed_of_supplyStep_eq` | Known (infinite-alleles recursion; Malécot 1948; Kimura and Crow 1964) | proved |
+| M1. `F' = (1-u)²(1/N + (1-1/N)F)` has the unique fixed point `F* = (1-u)²/(N - (N-1)(1-u)²)` (`N > 0`, `u ∈ (0,1]`); preserves `[0, 1]` for `N ≥ 1` and can overshoot `[0, 1]` for `0 < N < 1` | `supplyStep`, `supplyFixed`, `supplyStep_supplyFixed`, `eq_supplyFixed_of_supplyStep_eq`, `supplyStep_mem_Icc`, `supplyStep_unstable_of_lt_one_example` | Known (infinite-alleles recursion; Malécot 1948; Kimura and Crow 1964); range check ours | proved |
 | M1. `F_k = F* + c^k(F₀ - F*)` with `c = (1-u)²(1-1/N) ∈ [0,1)`, and `F_k → F*` (`N ≥ 1`) | `supplyStep_sub_supplyFixed`, `supplyStep_iterate`, `supplyContraction_mem`, `tendsto_supplyStep_iterate` | Known (Malécot 1948; elementary) | proved |
 | LT1. `1/F* - 1 = N((1-u)⁻² - 1)` (`0 < u < 1`) | `inv_supplyFixed_sub_one` | Known (Kimura and Crow 1964), exact discrete form | proved |
 | LT2. `1 - F* > 1/2` iff `N((1-u)⁻² - 1) > 1` | `half_lt_supplyDiversity_iff` | Ours (arithmetic) | proved |
 | M1 at `u = 0` is the refit chain: `1 - E GS(p_k) = supplyStep^k(1 - GS(p₀))` | `one_sub_retrainExpect_giniSimpson` | Ours (derivation from the refit chain) | proved (derivation from the chain) |
 | M1 derived from a chain with fresh labels, `u > 0` | none | none | not formalized (needs an unbounded label space) |
 | The uniform-world chain has the same contraction factor | `mixContraction_eq_supplyContraction` | Ours | proved |
-| LT13 (M4). A minority deme of weight `w` (the design's margin) is more diverse iff `w((1-u_w)⁻²-1) > (1-w)((1-u_maj)⁻²-1)` (deme sizes `wN`, `(1-w)N`) | `margin_more_diverse_iff` | Ours | proved |
+| LT13 (M4). A minority deme of weight `w` (the design's margin) is more diverse iff `w((1-u_w)⁻²-1) > (1-w)((1-u_maj)⁻²-1)` (algebraic for `N > 0`; stationary probability regime requires `1 ≤ w N` and `1 ≤ (1 - w) N`) | `margin_more_diverse_iff`, `margin_more_diverse_stationary_iff` | Ours | proved |
 | M4. The ratio `u_w/u_maj` tends to `(1-w)/w` as `u → 0` | none | Ours (target) | not formalized |
 | M1, M4 sanity: `N = 100`, `u = 1/10`; margin `1/5` | `supply_hypotheses` | check | proved |
 | LT3 (M3). The continent recursion on `(G, C)` and its fixed point `C* = mF_w/(u+m)`, `G* = [k²/N + (m² + 2mk·m/(u+m))F_w]/[1 - k²(1-1/N)]` | `continentHomStep`, `continentCrossStep`, `continentCross`, `continentFixed`, `continentCrossStep_continentCross`, `continentHomStep_continentFixed` | Known in substance (continent-island model; Wright 1931); exact recursion ours | proved |
@@ -87,7 +85,7 @@ instance. Citations are by author and year.
 | LT8, LT14 sanity: `p = 1/10`, `ℓ = ln 9`; `τ² = 4`, `σ² = c = 1` | `waking_hypotheses` | check | proved |
 | LT9 (M10). Under any finite list of tilts and refits (each refit on at least one sample), a mode with share `0` is lost with probability `1` | `Round`, `Round.act`, `Round.Valid`, `roundsExpect`, `roundsExpect_lostAt_of_lost` | Known in substance (a lost mode stays lost); finite statement ours | proved |
 | LT10 (M11). The training law `(1-f)p + f·tilt(p)` puts `p_train = (1-f)p + f·wakeShare p L` on the woken mode, and one refit loses it with probability `(1 - p_train)^M` | `trainShare`, `wakeTrainLaw`, `wakeTrainLaw_isProbabilityVector`, `wakeTrainLaw_self`, `retrainStep_lostAt_wakeTrainLaw` | Ours (composition) | proved |
-| LT10. The erasure probability is strictly decreasing in the evidence `L` (`0 < f ≤ 1`) and in `f` on `[0,1]` (`L > 0`), for `0 < p < 1` | `erasure_strictAnti_evidence`, `erasure_strictAnti_share` | Ours | proved |
+| LT10. The erasure probability is strictly decreasing in the evidence `L` (`0 < f ≤ 1`) and in `f` on `[0,1]` (`L > 0`), for `0 < p < 1`; for any other positive-share mode `j ≠ k`, waking `k` strictly lowers `j`'s training share and raises `j`'s one-step erasure risk (zero-sum trade-off) | `erasure_strictAnti_evidence`, `erasure_strictAnti_share`, `wakeTrainLaw_other_lt`, `retrainStep_lostAt_other_gt` | Ours | proved |
 | M11. Iterated refits from the training law fix the mode with probability tending to `p_train` (`M ≥ 2`); `p_train = 0` when `p = 0` | `tendsto_fixedAt_wakeTrainLaw`, `trainShare_zero_prior` | Known limit (fixation chance equals the share; Kimura 1962); composition ours | proved |
 | LT9, LT10 sanity: `p = 1/10`, `L = ln 9`, `f = 1/2`, `M = 2`: erasure `49/100` against `81/100` | `wakeThenTrain_hypotheses` | check | proved |
 | LT11 (M12). `J = (1 - c/‖r‖)₊ r` has `‖J‖ = (‖r‖ - c)₊` (`c ≥ 0`); `J = 0` iff `‖r‖ ≤ c`; `J` stays in every subspace holding `r`; `Pr = 0` implies `PJ = 0` for linear `P` | `release`, `norm_release`, `release_eq_zero_iff`, `release_mem_submodule`, `map_release_eq_zero` | Known (soft thresholding; Donoho and Johnstone 1994) | proved (any real normed space) |

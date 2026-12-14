@@ -46,11 +46,33 @@ plain explanation, and every result cites the paper's numbering.
 | Mattenet, *Lyapunov theory done categorically* (PhD thesis, UCLouvain 2026; unpublished, not redistributed): Chapter 9 path-complete Lyapunov functions and extremal lifts, Chapter 2 finite sets | `LyapunovThesis` | `LeanInterp/LyapunovThesis.lean` |
 | Ames, Moeller and Tabuada, *Categorical Lyapunov Theory I: Stability of Flows* (arXiv:2502.15276), and Ames, Mattenet and Moeller, *Categorical Lyapunov Theory II: Stability of Systems* (arXiv:2505.22968): settings for stability, Lyapunov morphisms, converse theorems, systems as coalgebras | `CategoricalLyapunov` | `LeanInterp/CategoricalLyapunov.lean` |
 | Wang, *Dynamical Systems as Functorial Realisations of Abstract Evolution Shapes* (arXiv:2607.17455): systems as functors, invariant subsystems, eventuality filters, categorical Lyapunov principle | `FunctorialDynamics` | `LeanInterp/FunctorialDynamics.lean` |
-
 | Ghani, *A Category Theoretic Approach to Compositional Approximation in Game Theory* (arXiv:2509.20932) | `ApproximateGames` | `LeanInterp/ApproximateGames.lean` |
 | Bakirtzis, Savvas and Topcu, *Categorical Semantics of Compositional Reinforcement Learning* (arXiv:2208.13687, JMLR 26) | `CompositionalRL` | `LeanInterp/CompositionalRL.lean` |
 | Behavior dynamics (our own layer, not a paper): forking mass, spontaneous-misalignment bound, Pinsker inertia, stability of xenoreproduction, interpretability bounds on alteration, for one behavior `b : Y → [0,1]`; builds on Homogenization (Rios-Sialer), Bigelow et al. (arXiv:2412.07961) | `BehaviorDynamics` | `LeanInterp/BehaviorDynamics.lean` |
 | Dhor and Chen, *Intrinsic Structure: Spectral Identifiability for Mechanistic Interpretability* (arXiv:2608.10172): the forward pass as a controlled system, finite Koopman realisations, coordinate-free spectra, the modal-principal dissociation, spectral identifiability conditional on named classical lemmas, the minimax lower bound | `SpectralIdentifiability` | `LeanInterp/SpectralIdentifiability.lean` |
+| Panigrahi, Wei and Zhang, *Hallucination Rates in Language Generation* (arXiv:2607.23361): generation in the limit with a rate of errors, hierarchy by rate, breadth, no repetitions | `HallucinationRates` | `LeanInterp/HallucinationRates.lean` |
+| Li, Han, Jiang and Gao, *Contrastive Identification and Generation in the Limit* (arXiv:2605.06211): Gold and Angluin identification, Kleinberg-Mullainathan generation, contrastive pairs and antipodal cells, identification at every corruption budget, the closure dimension, the diamond of four criteria | `LearningInTheLimit` | `LeanInterp/LearningInTheLimit.lean` |
+| Méloux, Maniu, Portet and Peyrard, *Everything, Everywhere, All at Once: Is Mechanistic Interpretability Identifiable?* (ICLR 2025, arXiv:2502.20914) | `Identifiability` | `LeanInterp/Identifiability.lean` |
+| Subcircuit identifiability in the smallest Boolean MLPs (companion to the *Which Circuit is it?* toy study): orthant criteria, strict perfection, contribution equivalence, non-degenerate pattern classifications, parity widths | `BooleanCircuits` | `LeanInterp/BooleanCircuits.lean` |
+| Faithfulness scores of the LessWrong sequence *Which Circuit is it?* and its toy study: counterfactual matrix symmetries, edge variants, interventional faithfulness, granularity | `WhichCircuit` | `LeanInterp/WhichCircuit.lean` |
+| Sutter, Minder, Hofmann and Pimentel, *The Non-Linear Representation Dilemma* (NeurIPS 2025): input-restricted distributed abstraction and Theorem 1 | `NonLinearRepresentation` | `LeanInterp/NonLinearRepresentation.lean` |
+| Bradley, *What is applied category theory?* (arXiv:1809.05923v2): pregroup grammars, vector semantics and Preller's collapse | `AppliedCategoryTheory` | `LeanInterp/AppliedCategoryTheory.lean` |
+| KL chain rule on finite prefix trees: two-stage and sequential chain rules, data processing, Pinsker under absolute continuity, binary KL price, tensorization | `KLChain` | `LeanInterp/KLChain.lean` |
+| Reinforcement learning versus supervised fine-tuning on finite outputs: support limits, pass@k and coverage, KL budgets, representation gradients, tabular softmax natural policy gradient | `RLvsSFT` | `LeanInterp/RLvsSFT.lean` |
+| Swarm collusion study: definitions, influence budgets, mean-field coupling, threshold games, decision models, opinion boards, wars of attrition, appropriateness and reward-hacking models | `SwarmCollusion` | `LeanInterp/SwarmCollusion.lean` |
+| Covert and instrumental differential treatment: covertness budgets, baseline subtraction, intent non-identifiability | `DifferentialTreatment` | `LeanInterp/DifferentialTreatment.lean` |
+| Registered maxT permutation tests, naming rules and baseline-free context-contrast tests | `DifferentialTreatmentTest` | `LeanInterp/DifferentialTreatmentTest.lean` |
+| Shumailov et al., *AI models collapse when trained on recursively generated data* (arXiv:2305.17493v3; Nature 631, 2024) | `ModelCollapse` | `LeanInterp/ModelCollapse.lean` |
+| Khalifa, Khan et al., *Countdown-Code* (arXiv:2603.07084v3): proxy/true/penalized rewards, test harness, contamination and kappa feasibility bounds | `CountdownCode` | `LeanInterp/CountdownCode.lean` |
+| Archive compression, aliasing, two-group spectra, matrix pencils, legibility, visibility maps, operator-induced norms, and the labeled open-population `Surround` sub-folder | `QueerSpectral` | `LeanInterp/QueerSpectral.lean` |
+| Spectral homogenization: refit eigenvalues, order diversities, two-name tilt map and spectral mixing | `SpectralHomogenization` | `LeanInterp/SpectralHomogenization.lean` |
+| Kamenica and Gentzkow, *Bayesian Persuasion* (AER 2011), Sections I to III | `Persuasion` | `LeanInterp/Persuasion.lean` |
+| Rios-Sialer, *Breaking Character: Tracking Emergent Misalignment through Persona Space* | `PersonaGeometry` | `LeanInterp/PersonaGeometry.lean` |
+| Ranjan, Grover and Polyzou, *Position: LLMs Must Use Functor-Based and RAG-Driven Bias Mitigation for Fairness* (arXiv:2603.07368v1) | `FunctorDebiasing` | `LeanInterp/FunctorDebiasing.lean` |
+| Prentner, *Categorical AI Phenomenology: A First-Person Approach*: stochastic kernels, similarity graphs and threshold clique complexes | `CategoricalPhenomenology` | `LeanInterp/CategoricalPhenomenology.lean` |
+| The category of behavior characterizations: affine re-encodings, pullbacks and invariants | `BehaviorCategory` | `LeanInterp/BehaviorCategory.lean` |
+| Improvisation, translation and local coherence: closure remainders, lumpability drive, lenses, cycle holonomy and twisted rings | `Improvisation` | `LeanInterp/Improvisation.lean` |
+| Seeing and doing in self-conditioning models: Bayesian update as tilt, probability-vector preservation and evidence separation | `SeeingDoing` | `LeanInterp/SeeingDoing.lean` |
 
 Each paper's folder has a `STATUS.md`. It maps every definition and result of the paper to its
 Lean name and says whether the result is proved, open or out of scope.
@@ -61,9 +83,8 @@ Lean name and says whether the result is proved, open or out of scope.
 |---|---|
 | `LeanInterp/Common/` | Concepts used by several papers, defined once: Lawvere metrics, information measures, the Markov category `DStoch`, graph Laplacians and spectra, linear causal models, finite MDPs, and a transformer language model. Each file imports only Mathlib. |
 | `LeanInterp/Bridges/` | Theorems that relate two papers. Where two notions differ, a counterexample shows it. [`Bridges/STATUS.md`](LeanInterp/Bridges/STATUS.md) lists every bridge. |
+| `LeanInterp/Coherence/` | Coherence checks comparing library definitions against Mathlib and external libraries. |
 | `LeanInterp/External/` | Pieces ported from other Lean libraries, with attribution. |
-| Panigrahi, Wei and Zhang, *Hallucination Rates in Language Generation* (arXiv:2607.23361): generation in the limit with a rate of errors, hierarchy by rate, breadth, no repetitions | `HallucinationRates` | `LeanInterp/HallucinationRates.lean` |
-| Li, Han, Jiang and Gao, *Contrastive Identification and Generation in the Limit* (arXiv:2605.06211): Gold and Angluin identification, Kleinberg-Mullainathan generation, contrastive pairs and antipodal cells, identification at every corruption budget, the closure dimension, the diamond of four criteria | `LearningInTheLimit` | `LeanInterp/LearningInTheLimit.lean` |
 | `external/` | Those libraries, pinned as git submodules for reference. They are not built. |
 
 ## Explorer

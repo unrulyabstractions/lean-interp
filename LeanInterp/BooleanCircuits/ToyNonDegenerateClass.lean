@@ -307,4 +307,280 @@ theorem nonDegeneratePatternRealizable_examples :
     nonDegeneratePatternRealizable_heaviside_iff (Or.inl rfl)]
   decide
 
+/-! ## Strongly non-degenerate classification (pattern-masked L2 + full-net causal activity) -/
+
+/-- Strongly non-degenerate ReLU base witnesses (replacing `liveRelu13`, `liveRelu22`,
+`liveRelu23`). -/
+def strongReluBase : ℕ × ℕ → IntTwoLayerNet 3 3
+  | (1, 2) => liveRelu12
+  | (1, 3) => strongRelu13
+  | (2, 1) => liveRelu21
+  | (2, 2) => strongRelu22
+  | (2, 3) => strongRelu23
+  | (3, 1) => liveRelu31
+  | _ => liveRelu32
+
+/-- Each strongly non-degenerate ReLU base witness passes `uniqueB`. -/
+theorem strongReluBase_uniqueB {k : Fin 48} (hk : toyShape k ≠ (1, 1)) :
+    (strongReluBase (toyShape k)).uniqueB reluInt xorGate (firstPattern (toyShape k)) = true := by
+  rcases toyShape_cases k hk with h | h | h | h | h | h | h <;> rw [h] <;> decide
+
+/-- Each odd-shifted strongly non-degenerate ReLU base witness passes `strongNondegB`. -/
+theorem strongReluBase_strongNondegB {k : Fin 48} (hk : toyShape k ≠ (1, 1)) :
+    (strongReluBase (toyShape k)).oddOut.strongNondegB reluInt
+      (toyNodeMask (firstPattern (toyShape k))).1
+      (toyNodeMask (firstPattern (toyShape k))).2 = true := by
+  rcases toyShape_cases k hk with h | h | h | h | h | h | h <;> rw [h] <;> decide
+
+/-- **The strongly non-degenerate ReLU classification (39 patterns).** Every shape other than
+`(1, 1)` is realized with nonzero margin, pattern-masked live and distinct layer-two neurons, and
+individually causally active neurons in the full network. -/
+theorem stronglyNonDegeneratePatternRealizable_relu_iff {g : Gate} (hg : IsXorLike g)
+    (k : Fin 48) : StronglyNonDegeneratePatternRealizable relu g k ↔ toyShape k ≠ (1, 1) := by
+  refine ⟨fun h ↦ h.nonDegenerate.strictPatternRealizable.shape_ne relu_monotone hg, fun hk ↦ ?_⟩
+  exact stronglyNonDegeneratePatternRealizable_of_base hk
+    (IntTwoLayerNet.strictUniquePattern_oddOut relu_intCast (strongReluBase_uniqueB hk))
+    (IntTwoLayerNet.stronglyNonDegenerate_of_strongNondegB relu_intCast
+      (strongReluBase_strongNondegB hk)) hg
+
+/-- **Strongly non-degenerate false positives of the single-deletion test (ReLU, 33 patterns).** -/
+theorem singleDeletion_unsound_stronglyNonDegenerate_relu (k : Fin 48) (h11 : toyShape k ≠ (1, 1))
+    (h23 : toyShape k ≠ (2, 3)) (h32 : toyShape k ≠ (3, 2)) :
+    ∃ N : TwoLayerNet 3 3, N.StrictUniquePattern relu xorGate k ∧
+      N.StronglyNonDegenerate relu (toyNodeMask k).1 (toyNodeMask k).2 ∧
+      N.PassesSingleDeletionTest relu xorGate ∧ ¬ N.NodeIdentifiable relu xorGate := by
+  obtain ⟨N, hN, hsnd⟩ := (stronglyNonDegeneratePatternRealizable_relu_iff (Or.inl rfl) k).2 h11
+  have hu := hN.uniquePerfectPattern
+  exact ⟨N, hN, hsnd, (hu.singleDeletion_unsound h23 h32).1, (hu.singleDeletion_unsound h23 h32).2⟩
+
+/-- Strongly non-degenerate Heaviside base witnesses (replacing `liveStep23`). -/
+def strongStepBase : ℕ × ℕ → IntTwoLayerNet 3 3
+  | (2, 1) => liveStep21
+  | (2, 2) => liveStep22
+  | (2, 3) => strongStep23
+  | (3, 1) => liveStep31
+  | _ => liveStep32
+
+/-- Each strongly non-degenerate Heaviside base witness passes `uniqueB`. -/
+theorem strongStepBase_uniqueB {k : Fin 48} (hk : 2 ≤ (toyShape k).1) :
+    (strongStepBase (toyShape k)).uniqueB stepInt xorGate (firstPattern (toyShape k)) = true := by
+  rcases toyShape_cases_two_first k hk with h | h | h | h | h <;> rw [h] <;> decide
+
+/-- Each half-shifted strongly non-degenerate Heaviside base witness passes `strongNondegB`. -/
+theorem strongStepBase_strongNondegB {k : Fin 48} (hk : 2 ≤ (toyShape k).1) :
+    (strongStepBase (toyShape k)).halfShift.strongNondegB stepInt
+      (toyNodeMask (firstPattern (toyShape k))).1
+      (toyNodeMask (firstPattern (toyShape k))).2 = true := by
+  rcases toyShape_cases_two_first k hk with h | h | h | h | h <;> rw [h] <;> decide
+
+/-- **The strongly non-degenerate Heaviside classification (27 patterns).** -/
+theorem stronglyNonDegeneratePatternRealizable_heaviside_iff {g : Gate} (hg : IsXorLike g)
+    (k : Fin 48) :
+    StronglyNonDegeneratePatternRealizable heaviside g k ↔ 2 ≤ (toyShape k).1 := by
+  refine ⟨fun h ↦ (patternRealizable_heaviside_iff hg k).1
+    h.nonDegenerate.strictPatternRealizable.patternRealizable, fun hk ↦ ?_⟩
+  exact stronglyNonDegeneratePatternRealizable_of_base (toyShape_ne_of_two_first hk)
+    (IntTwoLayerNet.strictUniquePattern_halfShift (strongStepBase_uniqueB hk))
+    (IntTwoLayerNet.stronglyNonDegenerate_of_strongNondegB heaviside_intCast
+      (strongStepBase_strongNondegB hk)) hg
+
+/-- **Strongly non-degenerate false positives of the single-deletion test (Heaviside, 21
+patterns).** -/
+theorem singleDeletion_unsound_stronglyNonDegenerate_heaviside (k : Fin 48)
+    (hk : 2 ≤ (toyShape k).1) (h23 : toyShape k ≠ (2, 3)) (h32 : toyShape k ≠ (3, 2)) :
+    ∃ N : TwoLayerNet 3 3, N.StrictUniquePattern heaviside xorGate k ∧
+      N.StronglyNonDegenerate heaviside (toyNodeMask k).1 (toyNodeMask k).2 ∧
+      N.PassesSingleDeletionTest heaviside xorGate ∧ ¬ N.NodeIdentifiable heaviside xorGate := by
+  obtain ⟨N, hN, hsnd⟩ :=
+    (stronglyNonDegeneratePatternRealizable_heaviside_iff (Or.inl rfl) k).2 hk
+  have hu := hN.uniquePerfectPattern
+  exact ⟨N, hN, hsnd, (hu.singleDeletion_unsound h23 h32).1, (hu.singleDeletion_unsound h23 h32).2⟩
+
+namespace RatTwoLayerNet
+
+variable {h₁ h₂ : ℕ} (N : RatTwoLayerNet h₁ h₂)
+
+/-- An interval-arithmetic Boolean test of `TwoLayerNet.StronglyNonDegenerate`. -/
+def strongNondegB (E : ℚ → ℚ × ℚ) (M₁ : Finset (Fin h₁)) (M₂ : Finset (Fin h₂)) : Bool :=
+  N.nondegB E M₁ M₂ &&
+    (List.finRange h₂).all (fun k ↦ !(k ∈ M₂) ||
+      allInputs.any fun x ↦ allInputs.any fun y ↦
+        intervalsDisjoint (N.hiddenInterval E M₁ k x) (N.hiddenInterval E M₁ k y)) &&
+    (List.finRange h₂).all (fun k ↦ (List.finRange h₂).all fun k' ↦
+      !(k ∈ M₂) || !(k' ∈ M₂) || k == k' ||
+        allInputs.any fun x ↦
+          intervalsDisjoint (N.hiddenInterval E M₁ k x) (N.hiddenInterval E M₁ k' x)) &&
+    (List.finRange h₁).all (fun i ↦ allInputs.any fun x ↦
+      intervalsDisjoint (N.logitInterval E (Finset.univ.erase i) Finset.univ x)
+        (N.logitInterval E Finset.univ Finset.univ x)) &&
+    (List.finRange h₂).all (fun k ↦ allInputs.any fun x ↦
+      intervalsDisjoint (N.logitInterval E Finset.univ (Finset.univ.erase k) x)
+        (N.logitInterval E Finset.univ Finset.univ x))
+
+/-- **Soundness of `RatTwoLayerNet.strongNondegB`.** -/
+theorem stronglyNonDegenerate_of_strongNondegB {E : ℚ → ℚ × ℚ} {σ : ℝ → ℝ}
+    (hE : IsEnclosure σ E) {M₁ : Finset (Fin h₁)} {M₂ : Finset (Fin h₂)}
+    (h : N.strongNondegB E M₁ M₂ = true) : N.toReal.StronglyNonDegenerate σ M₁ M₂ := by
+  simp only [strongNondegB, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨hnd, hpl⟩, hpd⟩, hfa⟩, hsa⟩ := h
+  refine ⟨N.nonDegenerate_of_nondegB hE hnd, ?_, ?_, ?_, ?_⟩
+  · intro k hk
+    simp only [List.all_eq_true, List.mem_finRange, Bool.or_eq_true, Bool.not_eq_true',
+      decide_eq_false_iff_not, List.any_eq_true, forall_const] at hpl
+    obtain ⟨x, -, y, -, hd⟩ := (hpl k).resolve_left (not_not.2 hk)
+    exact ⟨x, y, ne_of_intervalsDisjoint (N.hidden_mem hE M₁ k x) (N.hidden_mem hE M₁ k y) hd⟩
+  · intro k hk k' hk' hne
+    simp only [List.all_eq_true, List.mem_finRange, Bool.or_eq_true, Bool.not_eq_true',
+      decide_eq_false_iff_not, beq_iff_eq, List.any_eq_true, forall_const] at hpd
+    rcases hpd k k' with ((h1 | h2) | h3) | ⟨x, -, hd⟩
+    · exact absurd hk h1
+    · exact absurd hk' h2
+    · exact absurd h3 hne
+    · exact ⟨x, ne_of_intervalsDisjoint (N.hidden_mem hE M₁ k x) (N.hidden_mem hE M₁ k' x) hd⟩
+  · intro i
+    simp only [List.all_eq_true, List.mem_finRange, List.any_eq_true, forall_const] at hfa
+    obtain ⟨x, -, hd⟩ := hfa i
+    exact ⟨x, ne_of_intervalsDisjoint (N.logit_mem hE _ _ x) (N.logit_mem hE _ _ x) hd⟩
+  · intro k
+    simp only [List.all_eq_true, List.mem_finRange, List.any_eq_true, forall_const] at hsa
+    obtain ⟨x, -, hd⟩ := hsa k
+    exact ⟨x, ne_of_intervalsDisjoint (N.logit_mem hE _ _ x) (N.logit_mem hE _ _ x) hd⟩
+
+end RatTwoLayerNet
+
+/-- Strongly non-degenerate `tanh` base witnesses (replacing `tanhNet13`). -/
+def strongTanhBase : ℕ × ℕ → RatTwoLayerNet 3 3
+  | (1, 2) => tanhNet12
+  | (1, 3) => strongTanhNet13
+  | (2, 1) => tanhNet21
+  | (2, 2) => tanhNet22
+  | (2, 3) => tanhNet23
+  | (3, 1) => tanhNet31
+  | _ => tanhNet32
+
+/-- Every strongly non-degenerate `tanh` base witness passes its XOR interval certificate. -/
+theorem strongTanhBase_certB {k : Fin 48} (hk : toyShape k ≠ (1, 1)) :
+    (strongTanhBase (toyShape k)).certB tanhEnclosure xorGate
+      (firstPattern (toyShape k)) = true := by
+  rcases toyShape_cases k hk with h | h | h | h | h | h | h <;> rw [h]
+  exacts [tanhNet12_certB, strongTanhNet13_certB, tanhNet21_certB, tanhNet22_certB,
+    tanhNet23_certB, tanhNet31_certB, tanhNet32_certB]
+
+/-- The `(1, 2)` `tanh` witness passes `strongNondegB`. -/
+theorem strongTanhNet12_strongNondegB :
+    (strongTanhBase (1, 2)).strongNondegB tanhEnclosure
+      (toyNodeMask (firstPattern (1, 2))).1 (toyNodeMask (firstPattern (1, 2))).2 = true := by
+  decide +kernel
+
+/-- The strongly non-degenerate `(1, 3)` `tanh` witness passes `strongNondegB`. -/
+theorem strongTanhNet13_strongNondegB :
+    (strongTanhBase (1, 3)).strongNondegB tanhEnclosure
+      (toyNodeMask (firstPattern (1, 3))).1 (toyNodeMask (firstPattern (1, 3))).2 = true := by
+  decide +kernel
+
+/-- The `(2, 1)` `tanh` witness passes `strongNondegB`. -/
+theorem strongTanhNet21_strongNondegB :
+    (strongTanhBase (2, 1)).strongNondegB tanhEnclosure
+      (toyNodeMask (firstPattern (2, 1))).1 (toyNodeMask (firstPattern (2, 1))).2 = true := by
+  decide +kernel
+
+/-- The `(2, 2)` `tanh` witness passes `strongNondegB`. -/
+theorem strongTanhNet22_strongNondegB :
+    (strongTanhBase (2, 2)).strongNondegB tanhEnclosure
+      (toyNodeMask (firstPattern (2, 2))).1 (toyNodeMask (firstPattern (2, 2))).2 = true := by
+  decide +kernel
+
+/-- The `(2, 3)` `tanh` witness passes `strongNondegB`. -/
+theorem strongTanhNet23_strongNondegB :
+    (strongTanhBase (2, 3)).strongNondegB tanhEnclosure
+      (toyNodeMask (firstPattern (2, 3))).1 (toyNodeMask (firstPattern (2, 3))).2 = true := by
+  decide +kernel
+
+/-- The `(3, 1)` `tanh` witness passes `strongNondegB`. -/
+theorem strongTanhNet31_strongNondegB :
+    (strongTanhBase (3, 1)).strongNondegB tanhEnclosure
+      (toyNodeMask (firstPattern (3, 1))).1 (toyNodeMask (firstPattern (3, 1))).2 = true := by
+  decide +kernel
+
+/-- The `(3, 2)` `tanh` witness passes `strongNondegB`. -/
+theorem strongTanhNet32_strongNondegB :
+    (strongTanhBase (3, 2)).strongNondegB tanhEnclosure
+      (toyNodeMask (firstPattern (3, 2))).1 (toyNodeMask (firstPattern (3, 2))).2 = true := by
+  decide +kernel
+
+/-- Every strongly non-degenerate `tanh` base witness passes `strongNondegB`. -/
+theorem strongTanhBase_strongNondegB {k : Fin 48} (hk : toyShape k ≠ (1, 1)) :
+    (strongTanhBase (toyShape k)).strongNondegB tanhEnclosure
+      (toyNodeMask (firstPattern (toyShape k))).1
+      (toyNodeMask (firstPattern (toyShape k))).2 = true := by
+  rcases toyShape_cases k hk with h | h | h | h | h | h | h <;> rw [h]
+  exacts [strongTanhNet12_strongNondegB, strongTanhNet13_strongNondegB,
+    strongTanhNet21_strongNondegB, strongTanhNet22_strongNondegB,
+    strongTanhNet23_strongNondegB, strongTanhNet31_strongNondegB,
+    strongTanhNet32_strongNondegB]
+
+/-- **The strongly non-degenerate `tanh` classification (39 patterns).** -/
+theorem stronglyNonDegeneratePatternRealizable_tanh_iff {g : Gate} (hg : IsXorLike g)
+    (k : Fin 48) :
+    StronglyNonDegeneratePatternRealizable Real.tanh g k ↔ toyShape k ≠ (1, 1) := by
+  refine ⟨fun h ↦ h.nonDegenerate.strictPatternRealizable.shape_ne Real.tanh_monotone hg,
+    fun hk ↦ ?_⟩
+  exact stronglyNonDegeneratePatternRealizable_of_base hk
+    ((strongTanhBase (toyShape k)).strictUniquePattern_of_certB isEnclosure_tanh
+      (strongTanhBase_certB hk))
+    ((strongTanhBase (toyShape k)).stronglyNonDegenerate_of_strongNondegB isEnclosure_tanh
+      (strongTanhBase_strongNondegB hk)) hg
+
+/-- **Strongly non-degenerate false positives of the single-deletion test (`tanh`, 33
+patterns).** -/
+theorem singleDeletion_unsound_stronglyNonDegenerate_tanh (k : Fin 48) (h11 : toyShape k ≠ (1, 1))
+    (h23 : toyShape k ≠ (2, 3)) (h32 : toyShape k ≠ (3, 2)) :
+    ∃ N : TwoLayerNet 3 3, N.StrictUniquePattern Real.tanh xorGate k ∧
+      N.StronglyNonDegenerate Real.tanh (toyNodeMask k).1 (toyNodeMask k).2 ∧
+      N.PassesSingleDeletionTest Real.tanh xorGate ∧ ¬ N.NodeIdentifiable Real.tanh xorGate := by
+  obtain ⟨N, hN, hsnd⟩ := (stronglyNonDegeneratePatternRealizable_tanh_iff (Or.inl rfl) k).2 h11
+  have hu := hN.uniquePerfectPattern
+  exact ⟨N, hN, hsnd, (hu.singleDeletion_unsound h23 h32).1, (hu.singleDeletion_unsound h23 h32).2⟩
+
+/-- **Sanity check: `StronglyNonDegenerate` is strictly stronger than `NonDegenerate`.** The old
+witness `liveRelu23.oddOut` passes `NonDegenerate`, yet its kept second-layer neuron `0` has zero
+weights from `M₁ = {0, 1}` and is constant under `M₁`, so `StronglyNonDegenerate` rejects it. -/
+theorem liveRelu23_nonDegenerate_not_stronglyNonDegenerate :
+    liveRelu23.oddOut.toReal.NonDegenerate relu
+      (toyNodeMask (firstPattern (2, 3))).1 (toyNodeMask (firstPattern (2, 3))).2 ∧
+      ¬ liveRelu23.oddOut.toReal.StronglyNonDegenerate relu
+        (toyNodeMask (firstPattern (2, 3))).1 (toyNodeMask (firstPattern (2, 3))).2 := by
+  refine ⟨IntTwoLayerNet.nonDegenerate_of_nondegB relu_intCast (by decide), fun hsnd ↦ ?_⟩
+  obtain ⟨x, y, hxy⟩ := hsnd.patternSecondLive 0 (by decide)
+  have hm1 : (toyNodeMask (firstPattern (2, 3))).1 = {0, 1} := by decide
+  rw [hm1] at hxy
+  have hconst : ∀ z, liveRelu23.oddOut.toReal.hidden₂ relu {0, 1} 0 z = 1 := fun z ↦ by
+    norm_num [TwoLayerNet.hidden₂, IntTwoLayerNet.oddOut, IntTwoLayerNet.toReal, liveRelu23, relu]
+  exact hxy (by rw [hconst x, hconst y])
+
+/-- An integer network that satisfies `NonDegenerate` on `({0}, {0, 1})` even though dropped
+first-layer neuron `1` is completely causally inert in the full network (`firstActive` fails). -/
+def inertDroppedNet : IntTwoLayerNet 3 3 where
+  inWeight := ![![1, 1], ![1, 1], ![1, -1]]
+  inBias := ![0, -1, 1]
+  midWeight := ![![-1, 0, 0], ![1, 0, 0], ![0, -1, -1]]
+  midBias := ![1, -1, 1]
+  outWeight := ![-1, -1, 1]
+  outBias := 1
+
+/-- `inertDroppedNet` separates `NonDegenerate` from `StronglyNonDegenerate` via causal
+inactivity of dropped neuron `1` in the full network. -/
+theorem inertDroppedNet_nonDegenerate_not_stronglyNonDegenerate :
+    inertDroppedNet.toReal.NonDegenerate relu ({0} : Finset (Fin 3)) ({0, 1} : Finset (Fin 3)) ∧
+      ¬ inertDroppedNet.toReal.StronglyNonDegenerate relu ({0} : Finset (Fin 3))
+        ({0, 1} : Finset (Fin 3)) := by
+  refine ⟨IntTwoLayerNet.nonDegenerate_of_nondegB relu_intCast (by decide), fun hsnd ↦ ?_⟩
+  obtain ⟨x, hx⟩ := hsnd.firstActive 1
+  have hsame : ∀ z, inertDroppedNet.toReal.logit relu (Finset.univ.erase 1) Finset.univ z =
+      inertDroppedNet.toReal.logit relu Finset.univ Finset.univ z := by
+    rw [show (Finset.univ.erase 1 : Finset (Fin 3)) = {0, 2} by decide, Input.forall_iff]
+    norm_num [TwoLayerNet.logit, TwoLayerNet.hidden₂, TwoLayerNet.preact, IntTwoLayerNet.toReal,
+      inertDroppedNet, relu, Fin.sum_univ_two, Fin.sum_univ_three]
+  exact hx (hsame x)
+
 end BooleanCircuits

@@ -85,8 +85,7 @@ All names below are in the namespace `WhichCircuit`.
    "set" patches this is harmless. For the "add" patches of `interventional.py` the sampled value
    `v` is added as `2v`, in both the full model and the subcircuit. The in-circuit separation
    theorem covers every added value in `(−1/2, 1/2]`, which contains both readings of the
-   in-distribution range except one endpoint. We could not run the code (no `torch` on this
-   machine), so this point is UNVERIFIED by execution.
+   in-distribution range except one endpoint. This point is UNVERIFIED by execution.
 
 ## Hypotheses added
 

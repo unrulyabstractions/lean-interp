@@ -428,4 +428,14 @@ theorem hacking_sanity :
     ha, hb, hc]
   norm_num
 
+/-- **Sanity for single-maximizer `tendsto_simpsonDiversity_tilt`**: on `cellLaw` with reward
+`r y := if y = 0 then 1 else 0`, state `0` is the unique maximizer in support, so Gini–Simpson
+diversity tends to `0` as pressure grows. -/
+theorem simpsonDiversity_single_maximizer_sanity :
+    Tendsto (fun t => simpsonDiversity (tilt cellLaw (fun y : Fin 4 => if y = 0 then 1 else 0) t))
+      atTop (𝓝 0) :=
+  tendsto_simpsonDiversity_tilt (M := 1) hacking_sanity.1
+    (fun y _ => by split_ifs <;> norm_num) (hacking_sanity.2.1 0) (by simp)
+    (fun y _ hr => by by_contra h; simp [h] at hr)
+
 end LeanInterp.SwarmCollusion.HackingHomogenization
