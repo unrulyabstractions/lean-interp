@@ -31,6 +31,11 @@ import LeanInterp.BooleanCircuits.ToyTanh
 import LeanInterp.BooleanCircuits.ToyLeaky
 import LeanInterp.BooleanCircuits.ToyLeakyQuad
 import LeanInterp.BooleanCircuits.ToyLeakyAll
+import LeanInterp.BooleanCircuits.ToyStrict
+import LeanInterp.BooleanCircuits.ToyStrictStep
+import LeanInterp.BooleanCircuits.ToyNonDegenerate
+import LeanInterp.BooleanCircuits.ToyLiveWitnesses
+import LeanInterp.BooleanCircuits.ToyNonDegenerateClass
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -75,4 +80,9 @@ follows the toy study behind the LessWrong sequence "Which Circuit is it?". See
 * `ToyLeaky`: the leaky ReLU realizes the same 39 patterns for slopes `0 ≤ α ≤ 3/20`, `α ≥ 20/3`.
 * `ToyLeakyQuad`: exact certificates for the leaky ReLU, with the slope as a variable.
 * `ToyLeakyAll`: the leaky ReLU realizes the same 39 patterns for every slope `α ≥ 0`, `α ≠ 1`.
+* `ToyStrict`: strict perfection with a margin (`StrictPerfect`) and strict pattern classification.
+* `ToyStrictStep`: half-shifted Heaviside witnesses with odd pre-activations and logits.
+* `ToyNonDegenerate`: non-degenerate realizations, minimal perfect masks and logit equivalence.
+* `ToyLiveWitnesses`: non-degenerate ReLU and Heaviside witnesses for every allowed shape.
+* `ToyNonDegenerateClass`: non-degenerate pattern classifications for ReLU, Heaviside and `tanh`.
 -/

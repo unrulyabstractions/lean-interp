@@ -9,10 +9,11 @@ Heaviside witness of `ToyWitnesses.lean` has a full logit equal to `0` on some i
 `0`, and a tiny change of one weight can break it. This file adds the robust notion.
 
 A mask is **strictly perfect with margin `δ > 0`** when its logit is at least `δ` where the gate is
-`1` and at most `-δ` where the gate is `0` (`TwoLayerNet.StrictPerfect`). On the four inputs this
-is the same as a nonzero logit with the right bit on each input
-(`TwoLayerNet.exists_strictPerfect_iff`). A strict unique perfect pattern (`StrictUniquePattern`,
-from `ToyTanhCert.lean`) has a strictly perfect full mask and a strictly perfect pattern `k`
+`1` and at most `-δ` where the gate is `0` (`OneLayerNet.StrictPerfect`,
+`TwoLayerNet.StrictPerfect`). On the four inputs this is the same as a nonzero logit with the right
+bit on each input (`OneLayerNet.exists_strictPerfect_iff`, `TwoLayerNet.exists_strictPerfect_iff`).
+A strict unique perfect pattern (`StrictUniquePattern`, from `ToyTanhCert.lean`) has a strictly
+perfect full mask and a strictly perfect pattern `k`
 (`TwoLayerNet.StrictUniquePattern.exists_strictPerfect`).
 
 We restate the existence half of the classification of `ToyRealizable.lean`, `ToyTanh.lean` and
@@ -29,6 +30,9 @@ The impossibility halves need no new work: a strict witness is a witness.
 
 ## Main declarations
 
+* `OneLayerNet.StrictPerfect`, `OneLayerNet.StrictPerfect.perfect`,
+  `OneLayerNet.exists_strictPerfect_iff`, `zeroLogitNet_not_strictPerfect`,
+  `xorReluNet_strictPerfect`.
 * `TwoLayerNet.StrictPerfect`, `TwoLayerNet.StrictPerfect.perfect`,
   `TwoLayerNet.exists_strictPerfect_iff`, `TwoLayerNet.StrictUniquePattern.exists_strictPerfect`.
 * `StrictPatternRealizable`, `TwoLayerNet.StrictUniquePattern.relabel`,
@@ -40,6 +44,64 @@ The impossibility halves need no new work: a strict witness is a witness.
 namespace BooleanCircuits
 
 open Identifiability (relu)
+
+namespace OneLayerNet
+
+variable {w : ℕ} (σ : ℝ → ℝ) (N : OneLayerNet w)
+
+/-- The mask `M` is **strictly perfect with margin `δ`** for `g`: `δ > 0`, the logit is at least
+`δ` on every input where `g` is `1`, and at most `-δ` on every input where `g` is `0`. A change of
+every logit by less than `δ` keeps the mask perfect. -/
+def StrictPerfect (δ : ℝ) (M : Finset (Fin w)) (g : Gate) : Prop :=
+  0 < δ ∧ ∀ x, (g x = true → δ ≤ N.logit σ M x) ∧ (g x = false → N.logit σ M x ≤ -δ)
+
+variable {σ N}
+
+/-- **A strictly perfect mask lies in the open orthant** of `g`. -/
+theorem StrictPerfect.inOpenOrthant {δ : ℝ} {M : Finset (Fin w)} {g : Gate}
+    (h : N.StrictPerfect σ δ M g) : InOpenOrthant g (N.logit σ M) := by
+  obtain ⟨hδ, hx⟩ := h
+  exact fun x ↦ ⟨fun ht ↦ lt_of_lt_of_le hδ ((hx x).1 ht),
+    fun hf ↦ lt_of_le_of_lt ((hx x).2 hf) (neg_lt_zero.2 hδ)⟩
+
+/-- **A strictly perfect mask is perfect.** -/
+theorem StrictPerfect.perfect {δ : ℝ} {M : Finset (Fin w)} {g : Gate}
+    (h : N.StrictPerfect σ δ M g) : N.Perfect σ M g :=
+  (N.perfect_iff_inOrthant σ M g).2 h.inOpenOrthant.inOrthant
+
+/-- **On four inputs, a margin exists exactly when the logit vector lies in the open orthant.**
+The margin is the least absolute value of the four logits. -/
+theorem exists_strictPerfect_iff {M : Finset (Fin w)} {g : Gate} :
+    (∃ δ, N.StrictPerfect σ δ M g) ↔ InOpenOrthant g (N.logit σ M) := by
+  refine ⟨fun ⟨_, h⟩ ↦ h.inOpenOrthant, fun h ↦ ?_⟩
+  let δ := Finset.univ.inf' Finset.univ_nonempty fun x ↦ |N.logit σ M x|
+  have hpos : 0 < δ := (Finset.lt_inf'_iff _).2 fun x _ ↦ by
+    cases hg : g x
+    · exact abs_pos.2 ((h x).2 hg).ne
+    · exact abs_pos.2 ((h x).1 hg).ne'
+  refine ⟨δ, hpos, fun x ↦ ?_⟩
+  have hle : δ ≤ |N.logit σ M x| := Finset.inf'_le _ (Finset.mem_univ x)
+  refine ⟨fun ht ↦ ?_, fun hf ↦ ?_⟩
+  · rwa [abs_of_pos ((h x).1 ht)] at hle
+  · rw [abs_of_neg ((h x).2 hf)] at hle
+    linarith
+
+end OneLayerNet
+
+/-- **Perfection without a margin fails strict perfection.** `zeroLogitNet` is perfect for XOR
+(`zeroLogitNet_perfect`), but its logit on `(0, 0)` is `0`, so no margin `δ > 0` works. -/
+theorem zeroLogitNet_not_strictPerfect :
+    ¬ ∃ δ, zeroLogitNet.StrictPerfect relu δ Finset.univ xorGate :=
+  fun h ↦ zeroLogitNet_not_inOpenOrthant (OneLayerNet.exists_strictPerfect_iff.1 h)
+
+/-- **Sanity check: one-layer strict perfection is not vacuous.** `xorReluNet` is strictly perfect
+for XOR with margin `1/2`. -/
+theorem xorReluNet_strictPerfect :
+    xorReluNet.StrictPerfect relu (1 / 2) Finset.univ xorGate := by
+  refine ⟨by norm_num, ?_⟩
+  rw [Input.forall_iff]
+  norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact, xorReluNet, diagNet,
+    relu, xorGate, Fin.sum_univ_two]
 
 namespace TwoLayerNet
 
