@@ -401,16 +401,18 @@ In particular, every probability vector is uniquely globally attracting and self
 \item Fix the plurality tilt $T_p(q)=\mathrm{tilt}(q,p,\beta)$.
 For $\beta\ne 0$, a probability vector $p$ is self-consistent if and only if $p$ is constant on its support.
 For $\beta>0$, $p$ is attracting self-consistent if and only if $p=\delta_k$ for some $k\in Y$.
+\item Fix a damped pull $T_p(q)=(1-\alpha)q+\alpha\nu$ toward a fixed anchor law $\nu$ with $\alpha\in(0,1]$.
+Then $p$ is self-consistent if and only if $p=\nu$.
 \end{enumerate}
 \lean{QueerSpectral.exists_contractive_selfConsistent_set_eq}
 \lean{QueerSpectral.every_probVec_attractingSelfConsistent}
 \lean{QueerSpectral.isSelfConsistent_modeTilt_iff}
 \lean{QueerSpectral.isAttractingSelfConsistent_modeTilt_iff}
-\lean{QueerSpectral.modeTilt_three_way_separation}
 \lean{QueerSpectral.isSelfConsistent_fixedAnchor_iff}
 \end{theorem}
 
 On $\mathrm{Fin}\,3$ under the plurality tilt at $\beta=1$, the dataset $(1/2,3/10,1/5)$ is not self-consistent, the uniform law $(1/3,1/3,1/3)$ is self-consistent without attracting perturbed starts, and $\delta_0$ is attracting self-consistent.
+\lean{QueerSpectral.modeTilt_three_way_separation}
 The reading stops here.
 Naming the correction operator fixes what counts as the induced norm, and the mathematics cannot say which operator is legitimate or who holds the power to enforce it.
 

@@ -16,7 +16,7 @@ or attracting limit of `T p`.
 1. **Existence under named hypotheses, and failure without regularity.**
    * `existsUnique_attractingNorm_of_contracting`: a `ContractingWith` operator on a nonempty
      complete metric space has a unique globally attracting fixed point (Banach).
-   * `fixedNorm_eq_range_of_idempotent`, `fixedNorm_nonempty_of_idempotent`: an idempotent
+   * `fixedSet_eq_range_of_idempotent`, `fixedSet_nonempty_of_idempotent`: an idempotent
      operator on a nonempty space has a nonempty fixed set equal to its range, reached in one step.
    * `exists_fixedNorm_of_monotone`: a monotone operator on a complete lattice has a nonempty fixed
      set (Knaster-Tarski).
