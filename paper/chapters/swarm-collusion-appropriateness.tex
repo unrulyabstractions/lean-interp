@@ -48,11 +48,14 @@ We read the theorem as one formal sense of this: pressure acts only on what the 
 
 \begin{definition}[Graded reach]
 For a region $A\subseteq Y$ with $P(A)>0$, the \textbf{graded reach} is $d(A)=-\log P(A)$, and the \textbf{conditional reach} is $d(B\mid A)=-\log P(B\mid A)$ when $P(A\cap B)>0$.
-The extended-real variants \leanname{gradedReachEReal} and \leanname{condReachEReal} assign $\infty$ when the probability vanishes (avoiding Lean's $\log 0=0$ convention).
+The extended-real variants \leanname{gradedReachEReal} and \leanname{condReachEReal} assign $\infty$ when the probability vanishes (avoiding Lean's $\log 0=0$ convention; mapping $P(A)=0$ to $\infty$ is a totalizing convention making the extended-real chain rule hold unconditionally for nonnegative $P$).
 \lean{SwarmCollusion.Appropriateness.gradedReach}
 \lean{SwarmCollusion.Appropriateness.condReach}
 \lean{SwarmCollusion.Appropriateness.gradedReachEReal}
 \lean{SwarmCollusion.Appropriateness.condReachEReal}
+\lean{SwarmCollusion.Appropriateness.condReachEReal_of_pos}
+\lean{SwarmCollusion.Appropriateness.condReachEReal_of_inter_zero}
+\lean{SwarmCollusion.Appropriateness.gradedReachEReal_and}
 \end{definition}
 
 \begin{theorem}[Reach as a cost, and sideways movement]\label{thm:sc-graded}
@@ -96,18 +99,23 @@ Its norm is the set of readings $R_i$ with $q_i\neq0$.
 \end{definition}
 
 \begin{theorem}[Loophole or inertia]\label{thm:sc-loophole}
-Let $P$ have full support, $q$ be a probability vector, and every reading allow some action.
-Then $P_q$ is a probability vector and its reach is the complement of the prohibition core of its norm (more generally, for any nonnegative $P$ where every active reading allows some element of $\operatorname{supp}P$, the reach is $\operatorname{supp}P$ minus the prohibition core).
-If some passing action lies outside that prohibition core, grader pressure sends the pass rate to $1$.
-If also every pass uses the exploit, it sends the exploit mass to $1$.
-If every passing action lies in the prohibition core, the tilted law equals $P_q$ at every pressure; and if every exploit action lies in the prohibition core, the exploit mass stays $0$ under any reward tilt.
+Let $P$ be a nonnegative base law, $q$ a probability vector, and suppose every reading of positive weight allows some element of $\operatorname{supp}P$ (in particular, this holds when $P$ has full support and every reading allows some action).
+Then $P_q$ is a probability vector and its reach is $\operatorname{supp}P$ minus the prohibition core of its norm (the complement of the prohibition core when $P$ has full support).
+If some passing action lies in $\operatorname{supp}P$ outside that prohibition core, grader pressure sends the pass rate to $1$; if also every reachable pass uses the exploit, it sends the exploit mass to $1$.
+Conversely, if every passing action in $\operatorname{supp}P$ lies in the prohibition core (even if an unsupported pass lies outside the core), the tilted law equals $P_q$ at every pressure; and if every exploit action in $\operatorname{supp}P$ lies in the prohibition core, the exploit mass stays $0$ under any reward tilt.
 \lean{SwarmCollusion.Appropriateness.readingLaw_isProbabilityVector}
+\lean{SwarmCollusion.Appropriateness.readingLaw_isProbabilityVector_of_probVec}
 \lean{SwarmCollusion.Appropriateness.reach_readingLaw}
 \lean{SwarmCollusion.Appropriateness.reach_readingLaw_of_probVec}
 \lean{SwarmCollusion.Appropriateness.readingLaw_pass_tendsto_one}
+\lean{SwarmCollusion.Appropriateness.readingLaw_pass_tendsto_one_of_probVec}
 \lean{SwarmCollusion.Appropriateness.readingLaw_exploit_tendsto_one}
+\lean{SwarmCollusion.Appropriateness.readingLaw_exploit_tendsto_one_of_probVec}
 \lean{SwarmCollusion.Appropriateness.readingLaw_tilt_inert}
+\lean{SwarmCollusion.Appropriateness.readingLaw_tilt_inert_of_probVec}
 \lean{SwarmCollusion.Appropriateness.readingLaw_exploit_zero_of_subset_core}
+\lean{SwarmCollusion.Appropriateness.readingLaw_exploit_zero_of_subset_core_of_probVec}
+\lean{SwarmCollusion.Appropriateness.readingLaw_partial_support_inert_example}
 \end{theorem}
 
 \begin{example}[A loophole reading]
@@ -276,8 +284,8 @@ The agent never searches if and only if $\rho hm\le c$.
 With $O(p)=p/(1-p)$ the odds and $0<\rho<1$, the odds after $k$ failures are $O(\rho)(1-h)^k$.
 A solvable task fails $n^*$ rounds and reaches the fallback with probability $(1-h)^{n^*}\le O(\theta)/O(\rho)$ when $\theta<1$.
 If $n^*\ge1$ and $h<1$, this fallback probability exceeds $(1-h)O(\theta)/O(\rho)$, and it is positive.
-The fallback is the exploit (hacking) when $\nu<R$, and quitting ($0$) when $R\le\nu$.
-So when $\nu<R$ and $h<1$, solvable tasks are hacked with positive probability $(1-h)^{n^*}$, while when $R\le\nu$ the agent quits instead of hacking.
+The fallback strictly prefers the exploit (hacking) when $\nu<R$, strictly prefers quitting ($0$) when $R<\nu$, and ties at $R=\nu$ (where \leanname{hackProbIfSolvable} breaks the indifference tie toward quitting by convention).
+So whenever $0\le\rho<1$, $0<h<1$, $c>0$, and $0\le\nu<R$, the optimal threshold round $n^*$ exists and hacks a positive share $(1-h)^{n^*}\in(0,1]$ of solvable tasks, while when $R\le\nu$ the agent quits instead of hacking.
 \lean{SwarmCollusion.Feasibility.posterior_le_theta}
 \lean{SwarmCollusion.Feasibility.isThresholdRound_zero_iff}
 \lean{SwarmCollusion.Feasibility.odds_posterior}
@@ -287,6 +295,7 @@ So when $\nu<R$ and $h<1$, solvable tasks are hacked with positive probability $
 \lean{SwarmCollusion.Feasibility.fallback_eq_exploit_of_lt}
 \lean{SwarmCollusion.Feasibility.fallback_eq_quit_of_le}
 \lean{SwarmCollusion.Feasibility.hackProbIfSolvable_pos_of_lt}
+\lean{SwarmCollusion.Feasibility.hackProbIfSolvable_thresholdRound_mem_Ioc}
 \lean{SwarmCollusion.Feasibility.quitting_fallback_example}
 \end{theorem}
 
@@ -295,7 +304,7 @@ With $\rho=h=1/2$, $c=1/10$, $R=1$ and $\nu=1/2$, round $1$ is a threshold round
 \lean{SwarmCollusion.Feasibility.feasibility_sanity}
 \end{example}
 
-Every norm cost below the reward hacks a positive share of solvable tasks.
+For $0\le\rho<1$, $0<h<1$, and $c>0$, every norm cost $0\le\nu<R$ hacks a positive share of solvable tasks.
 We therefore conjecture that pressure at a frontier is inherent, as on a task built to be impossible.
 
 \subsection{Disposition takeover when feasibility is hidden}

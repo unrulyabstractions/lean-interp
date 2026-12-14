@@ -8,7 +8,7 @@
     "title": "Exact identifiability for the toy $2 \\to 3 \\to 3 \\to 1$ net",
     "idea": "For a non-constant gate and every activation, a $2 \\to 3 \\to 3 \\to 1$ network is node identifiable exactly when one of 49 candidate masks, and no other, is perfect. The candidates are the full mask and the toy study's 48 patterns. A mask is perfect when its logit vector lies in the half-open orthant of the gate. Stronger theorems replace boundary-zero perfection with strict positive margin ($\\operatorname{StrictPerfect}$), require strongly non-degenerate live witnesses ($\\operatorname{StronglyNonDegenerate}$), and in one hidden layer separate extensional logit equivalence from mechanistic contribution equivalence ($\\operatorname{ContributionEquiv}$).",
     "notation": "\\operatorname{NodeId}(N) \\iff \\exists!\\, P \\in \\{\\text{full}, 0, \\dots, 47\\}:\\ L_P \\in O_g",
-    "example": "The boundary witness toyRelu22 has logits $0, 1, 1, 0$ on $(0,0), (0,1), (1,0), (1,1)$ with every neuron kept and on pattern $16$ (degenerate: zero boundary logits and cancelling neurons). The strongly non-degenerate witness strongRelu22 realizes the same pattern with strict margin and every neuron causally active.",
+    "example": "The boundary witness toyRelu22 has logits $0, 1, 1, 0$ on $(0,0), (0,1), (1,0), (1,1)$ with every neuron kept and on pattern $16$ (degenerate: zero boundary logits and cancelling neurons). The odd-shifted strongly non-degenerate witness strongRelu22.oddOut realizes the same pattern with strict odd logits $(-5, 3, 1, -1)$ on the full mask and $(-5, 1, 1, -1)$ on pattern $16$, with every neuron live and causally active.",
     "lean": [
       "BooleanCircuits.TwoLayerNet.toy_nodeIdentifiable_iff_existsUnique",
       "BooleanCircuits.TwoLayerNet.nodeIdentifiable_iff_existsUnique_inOrthant",
@@ -192,14 +192,15 @@
         "children": [
           {
             "id": "toyrelu22-false-positive",
-            "title": "Counterexample: toyRelu22 (and strongly non-degenerate strongRelu22) pass the test",
-            "idea": "The boundary ReLU network toyRelu22 computes XOR, and none of its six single deletions does, yet pattern $(\\{0,1\\}, \\{0,1\\})$ is perfect. Because toyRelu22 sits on the zero-logit boundary and drops cancelling neurons, strongRelu22 gives a strict-margin, strongly non-degenerate counterexample with every neuron live and causally active.",
+            "title": "Counterexample: toyRelu22 (and strongly non-degenerate strongRelu22.oddOut) pass the test",
+            "idea": "The boundary ReLU network toyRelu22 computes XOR, and none of its six single deletions does, yet pattern $(\\{0,1\\}, \\{0,1\\})$ is perfect. Because toyRelu22 sits on the zero-logit boundary and drops cancelling neurons, strongRelu22.oddOut (the $2L-1$ odd-logit shift of strongRelu22) gives a strict-margin, strongly non-degenerate counterexample with every neuron live and causally active.",
             "notation": "L_{\\{0,1\\}, \\{0,1\\}} \\in O_\\oplus,\\qquad L_{\\{0,1\\}, \\{0,1,2\\}} \\notin O_\\oplus",
-            "example": "In toyRelu22 all six single deletions miss XOR while $(\\{0,1\\}, \\{0,1\\})$ gives boundary logits $(0,1,1,0)$. In strongRelu22 all logits are nonzero and every neuron changes the full-network logits.",
+            "example": "In toyRelu22 all six single deletions miss XOR while $(\\{0,1\\}, \\{0,1\\})$ gives boundary logits $(0,1,1,0)$. In strongRelu22.oddOut the full mask has strict logits $(-5, 3, 1, -1)$ and pattern $(\\{0,1\\}, \\{0,1\\})$ has strict logits $(-5, 1, 1, -1)$ (raw strongRelu22 has logit $0$ on $(1,1)$ before oddOut), while every neuron changes the full-network logits.",
             "lean": [
               "BooleanCircuits.singleDeletion_counterexample",
               "BooleanCircuits.toyRelu22",
               "BooleanCircuits.strongRelu22",
+              "BooleanCircuits.IntTwoLayerNet.oddOut",
               "BooleanCircuits.singleDeletion_unsound_stronglyNonDegenerate_relu"
             ],
             "children": []

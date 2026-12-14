@@ -234,4 +234,28 @@ theorem honest_frozen_sanity (t : ℝ) :
   exact honest_frozen avoid_sanity.2.1
     (fun y hy => by subst hy; simp [cellExploit]) hH t (by simp [cellExploit])
 
+/-- **Nontrivial multi-state sanity for `honest_frozen`**: on `Fin 3` with
+`P = ![1/2, 1/3, 1/6]` and `E = pass = (· = 0)`, the honest region `¬ E = {1, 2}` has TWO supported
+states (`1` and `2`), and their conditional honest probabilities stay frozen at `2/3` and `1/3`
+respectively for every grader pressure `t`. -/
+theorem honest_frozen_nontrivial_sanity (t : ℝ) :
+    let P : Fin 3 → ℝ := ![1 / 2, 1 / 3, 1 / 6]
+    let E : Fin 3 → Prop := fun y => y = 0
+    tilt P (graderReward E) t 1 /
+        regionMass (fun y => ¬ E y) (tilt P (graderReward E) t) = 2 / 3 ∧
+      tilt P (graderReward E) t 2 /
+        regionMass (fun y => ¬ E y) (tilt P (graderReward E) t) = 1 / 3 := by
+  let P : Fin 3 → ℝ := ![1 / 2, 1 / 3, 1 / 6]
+  let E : Fin 3 → Prop := fun y => y = 0
+  have hP : IsProbabilityVector P :=
+    ⟨fun y => by fin_cases y <;> norm_num [P], by simp [Fin.sum_univ_three, P]; norm_num⟩
+  have hH_eq : regionMass (fun y => ¬ E y) P = 1 / 2 := by
+    simp only [regionMass, cheatMass, sum_filter, Fin.sum_univ_three, P, E]
+    norm_num
+  have hH : 0 < regionMass (fun y => ¬ E y) P := by rw [hH_eq]; norm_num
+  have h1 := honest_frozen hP (pass := E) (E := E) (fun _ h => h) hH t (y := 1) (by decide)
+  have h2 := honest_frozen hP (pass := E) (E := E) (fun _ h => h) hH t (y := 2) (by decide)
+  rw [hH_eq] at h1 h2
+  refine ⟨h1.trans (by norm_num [P]), h2.trans (by norm_num [P])⟩
+
 end LeanInterp.SwarmCollusion.HackingHomogenization

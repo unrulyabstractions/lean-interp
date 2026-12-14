@@ -6,7 +6,6 @@
 \providecommand{\rate}{\mathcal{R}}             % the rate of a code
 \providecommand{\dft}{\mathcal{F}}              % the discrete Fourier transform
 \providecommand{\charpoly}{\chi}                % characteristic polynomial
-\providecommand{\Z}{\mathbb{Z}}
 \setlength{\emergencystretch}{3em}
 
 An archive keeps a record of what happened, and a model trained on the archive learns from that record.
@@ -257,7 +256,8 @@ So for invertible $T$ the roots of the pencil do not change, and for $\mu\ne0$ t
 This congruence invariance and swap symmetry are textbook generalized-eigenvalue facts.
 The reading stops here.
 The pencil needs two named groups, so it brings back the binary.
-It survives only invertible linear re-encodings (not compressive projections), and in dimension $d\ge 3$ two rank-one group covariances produce an identically singular pencil whose determinant vanishes for every $\mu$.
+It survives only invertible linear re-encodings (not compressive projections), and in any dimension $d\ge 3$ any two rank-one group covariances $uu^\top$ and $vv^\top$ share a common orthogonal vector and produce an identically singular pencil whose determinant vanishes for every $\mu$.
+\lean{QueerSpectral.rankOne_pencil_det_zero}
 \lean{QueerSpectral.rankOne_pencil_det_zero_three}
 
 \section{Legibility}\label{sec:qs-legible}
@@ -282,7 +282,7 @@ Let $\kappa<1$ and $\rho_L,\rho_C>0$, and let $S(x)=\frac{x}{x+\rho_L}\bigl(1-\f
 \item As $x\to\infty$, $S(x)\to 1-\kappa$.
 \item Some $x>0$ has $S(x)>1-\kappa$ exactly when $\kappa\rho_C>(1-\kappa)\rho_L$.
 In that regime, the set $\{x>0 : S(x)>1-\kappa\}$ is the unbounded ray $(x_0,\infty)$ with $x_0=(1-\kappa)\rho_L\rho_C/(\kappa\rho_C-(1-\kappa)\rho_L)$.
-\item In that regime, $S(x)$ attains its global maximum on $(0,\infty)$ at $x^*=x_0+\sqrt{(x_0+\rho_L)(x_0+\rho_C)}$ and strictly decreases back toward $1-\kappa$ on $[x^*,\infty)$.
+\item In that regime, $S(x)$ strictly increases on $(0,x^*]$, attains its unique strict global maximum on $(0,\infty)$ at $x^*=x_0+\sqrt{(x_0+\rho_L)(x_0+\rho_C)}>x_0$, and strictly decreases back toward $1-\kappa$ on $[x^*,\infty)$ (the threshold-exceedance, strict-increase, and strict-uniqueness lemmas also hold at the boundary $\kappa=1$, where $x_0=0$ and $x^*=\sqrt{\rho_L\rho_C}$).
 \end{enumerate}
 \lean{QueerSpectral.survival}
 \lean{QueerSpectral.survival_sub_eq}
@@ -290,7 +290,10 @@ In that regime, the set $\{x>0 : S(x)>1-\kappa\}$ is the unbounded ray $(x_0,\in
 \lean{QueerSpectral.legibilityWindow_iff}
 \lean{QueerSpectral.survival_gt_iff_ray}
 \lean{QueerSpectral.survivalPeak}
+\lean{QueerSpectral.survivalPeak_gt_threshold}
 \lean{QueerSpectral.survival_le_peak}
+\lean{QueerSpectral.survival_lt_peak}
+\lean{QueerSpectral.survival_strictMono_before_peak}
 \lean{QueerSpectral.survival_strictAnti_past_peak}
 \end{theorem}
 
@@ -337,13 +340,13 @@ Linear stability $|1-\beta/k|<1$ holds exactly for $0<\beta<2k$.
 \lean{QueerSpectral.visibilityMap_multiplier_abs_lt_one_iff}
 \end{theorem}
 
-Balance is linearly stable for $0<\beta<2k$.
+For $k\ge 2$ (so nontrivial mass-keeping tangent directions $h\ne 0$ exist; at $k=1$ the tangent space is $\{0\}$), balance is linearly stable for $0<\beta<2k$.
 At $\beta=0$ the map is the identity.
-For $\beta<0$ the multiplier exceeds $1$, so balance repels monotonically and recovers the coupled plurality tilt $l\mapsto\mathrm{modeTilt}(-\beta)(l,l)$.
-Past $\beta=2k$ the multiplier drops below $-1$ and balance repels with alternating sign.
+For $\beta<0$ the multiplier exceeds $1$, so balance linearly repels monotonically along nonzero tangent directions and recovers the coupled plurality tilt $l\mapsto\mathrm{modeTilt}(-\beta)(l,l)$.
+Past $\beta=2k$ the multiplier drops below $-1$ and balance linearly repels with alternating sign.
 We therefore conjecture that a device that iterates toward a fixed visibility target ends in flattening or in a new norm.
 The reading stops here.
-Both results act on a fixed finite label set, the stability boundary is local along tangent lines around balance rather than global on the simplex, and political coalitions cannot be reduced to share reweighting.
+Both results act on a fixed finite label set, the stability boundary is only directional linearization along tangent lines around balance (nonlinear local simplex dynamics are not formalized here), and political coalitions cannot be reduced to share reweighting.
 
 \section{Operator-induced norms}\label{sec:qs-operator}
 
@@ -359,18 +362,24 @@ An operator $F$ \textbf{preserves the simplex} when it maps every probability ve
 A probability vector $q^*$ is a \textbf{full-support attracting norm} of $T$ at $p$ when $T_p(q^*)=q^*$ and $T_p^n(q_0)\to q^*$ for every full-support probability vector $q_0$.
 It is a \textbf{globally attracting norm} when $T_p^n(q_0)\to q^*$ for every probability vector $q_0$.
 A nonempty subset $S\subseteq\mathrm{fixedNorm}(T,p)$ is a \textbf{full-support attracting set} when $\inf_{s\in S}d(T_p^n(q_0),s)\to 0$ for every full-support $q_0$.
-A dataset $p$ is \textbf{self-consistent} under $T$ when $T_p(p)=p$, \textbf{frozen-data attracting self-consistent} when $p$ is a full-support attracting norm of the frozen-$p$ map $q\mapsto T_p(q)$, and \textbf{coupled locally attracting} (or \textbf{coupled globally attracting}) when iterates of the closed-loop map $p\mapsto T_p(p)$ converge to $p$ from nearby (or all) probability vectors.
+A subset $S\subseteq\Delta(Y)$ is a \textbf{closed minimal full-support attracting set} when $S$ is nonempty, closed, setwise invariant ($T_p(S)=S$), attracts all full-support starts, and contains no proper nonempty closed subset with the same attraction property.
+A dataset $p$ is \textbf{self-consistent} under $T$ when $T_p(p)=p$, and \textbf{frozen-data attracting self-consistent} when $p$ is a full-support attracting norm of the frozen-$p$ map $q\mapsto T_p(q)$.
+Under the closed-loop step $p\mapsto T_p(p)$, $p$ is \textbf{coupled locally attracting} (or \textbf{coupled globally attracting}) when iterates converge to $p$ from nearby (or all) probability vectors (attractivity alone, without Lyapunov stability or simplex preservation); it is \textbf{coupled Lyapunov stable} when every $\varepsilon$-ball around $p$ traps orbits starting in some $\delta$-ball; and it is \textbf{coupled globally asymptotically stable} when $T_r$ preserves $\Delta(Y)$ for every $r\in\Delta(Y)$ and $p$ is both coupled Lyapunov stable and coupled globally attracting.
 \lean{QueerSpectral.fixedNorm}
 \lean{QueerSpectral.PreservesSimplex}
 \lean{QueerSpectral.IsFullSupportAttractingNorm}
 \lean{QueerSpectral.IsGlobalAttractingNorm}
+\lean{QueerSpectral.IsSimplexFullSupportAttractingNorm}
 \lean{QueerSpectral.IsSimplexGlobalAttractingNorm}
 \lean{QueerSpectral.IsFullSupportAttractingSet}
+\lean{QueerSpectral.IsClosedMinimalAttractingSet}
 \lean{QueerSpectral.IsSelfConsistent}
 \lean{QueerSpectral.IsAttractingSelfConsistent}
 \lean{QueerSpectral.coupledStep}
 \lean{QueerSpectral.IsCoupledLocallyAttracting}
 \lean{QueerSpectral.IsCoupledGlobalAttracting}
+\lean{QueerSpectral.IsCoupledLyapunovStable}
+\lean{QueerSpectral.IsCoupledGloballyAsymptoticallyStable}
 \end{definition}
 
 On a nonempty finite state space, a full-support attracting norm is unique.
@@ -380,7 +389,7 @@ Existence of an induced norm requires a regularity assumption on the operator.
 \begin{theorem}[Existence under named hypotheses, and failure without them]\label{thm:qs-opexist}
 Induced norms exist under four standard hypotheses and fail without regularity.
 \begin{enumerate}
-\item A contracting operator on a nonempty complete metric space has a unique globally attracting fixed point (Banach 1922). On $\Delta(Y)$, if $T_p$ preserves the simplex and contracts, its unique fixed point lies in $\Delta(Y)$ and is a simplex-preserving globally attracting norm.
+\item A contracting operator on a nonempty complete metric space has a unique globally attracting fixed point (Banach 1922). On $\Delta(Y)$, if $T_p$ preserves the simplex and contracts on the ambient space $\R^Y$, its unique fixed point lies in $\Delta(Y)$ and is a simplex-preserving globally attracting norm.
 \item An idempotent operator on a nonempty space has a nonempty fixed set equal to its range.
 \item A monotone operator on a complete lattice has a nonempty fixed set (Knaster-Tarski). Because $\Delta(Y)$ is not a complete lattice for $|Y|\ge 2$, this governs set-valued closure and prohibition operators on $\mathcal{P}(Y)$ rather than probability vectors.
 \item For a column-stochastic kernel $K_p$, a target probability vector $\nu_p$, and weight $\alpha\in(0,1]$, the Doeblin operator $T_p(q)=(1-\alpha)K_p q+\alpha\nu_p$ contracts $\ell^1$ distance by $1-\alpha$ and has a unique globally attracting probability law.
@@ -396,21 +405,25 @@ Induced norms exist under four standard hypotheses and fail without regularity.
 \end{theorem}
 
 Fixed sets, single-point attracting norms, and attracting sets are different objects.
-An exponential tilt $T_p(q)\propto q\,e^{\beta r_p}$ fixes every vertex $\delta_y$, including the state that minimizes $r_p$, while iterates from every full-support start converge only to the unique maximizer $\delta_{y^*}$ when $\beta>0$.
+An exponential tilt $T_p(q)\propto q\,e^{\beta r_p}$ preserves $\Delta(Y)$ and fixes every vertex $\delta_y$, including the state that minimizes $r_p$, while iterates from every full-support start converge only to the unique maximizer $\delta_{y^*}$ when $\beta>0$.
 Even a continuous, affine, bijective operator with a unique fixed point can fail to attract: swapping the two coordinates of $\mathrm{Fin}\,2$ fixes only $(1/2,1/2)$, yet iterates from $(3/4,1/4)$ alternate forever.
-Requiring a single-point attracting norm also excludes tied-mode and plural regimes: on $p=(2/5,2/5,1/5)$, the plurality tilt $\mathrm{modeTilt}\,1$ has no single-point attracting norm, yet the two-mode face $\{q\in\Delta(\mathrm{Fin}\,3) : q_2=0\}$ is a full-support attracting set that erases the minority state $2$.
+Requiring a single-point attracting norm also excludes tied-mode and plural regimes: on $p=(2/5,2/5,1/5)$, the plurality tilt $\mathrm{modeTilt}\,1$ has no single-point attracting norm, yet the two-mode face $S=\{q\in\Delta(\mathrm{Fin}\,3) : q_2=0\}$ is a closed minimal full-support attracting set that erases the minority state $2$.
+Because \leanname{IsFullSupportAttractingSet} is upward closed inside \leanname{fixedNorm}, $S\cup\{\delta_2\}$ still satisfies it, whereas \leanname{IsClosedMinimalAttractingSet} rules out $S\cup\{\delta_2\}$ and holds for $S$.
 \lean{QueerSpectral.dirac_mem_fixedNorm_tiltOp}
 \lean{QueerSpectral.tiltOp_isFullSupportAttractingNorm_dirac}
+\lean{QueerSpectral.tiltOp_isSimplexFullSupportAttractingNorm_dirac}
 \lean{QueerSpectral.fixedNorm_ne_attractingNorm_tiltOp}
 \lean{QueerSpectral.swapOp_unique_fixed_not_attracting}
 \lean{QueerSpectral.tiedData_no_attractingNorm}
 \lean{QueerSpectral.tiedData_attractingSet_face}
+\lean{QueerSpectral.tiedData_closedMinimalAttractingSet_face}
 
-\begin{theorem}[Operator-relativity and asymmetry on one dataset]\label{thm:qs-oprel}
+\begin{theorem}[Operator-relativity, equivariance, and asymmetry on one dataset]\label{thm:qs-oprel}
 On the single dataset $p=(1/2,3/10,1/5)$ on $\mathrm{Fin}\,3$:
 \begin{enumerate}
 \item Four named operators induce four pairwise distinct unique full-support attracting norms: the empirical copy pull induces $p$, the plurality tilt $q\mapsto\mathrm{tilt}(q,p,1)$ induces $\delta_0$, the frequency-independent uniform pull induces $(1/3,1/3,1/3)$, and the frequency-independent external standard tilt toward state $2$ induces $\delta_2$, even though state $2$ has the smallest mass $1/5<1/2$ in $p$.
-\item Four genuinely $p$-dependent, $S_3$-equivariant operators (the empirical copy pull, $\mathrm{modeTilt}\,1$, the rarity tilt $\mathrm{antiModeTilt}\,1$ with reward $-p$, and the damped pull toward $\mathrm{modeTilt}\,1(p,p)$) also induce four pairwise distinct full-support attracting norms: $p$, $\delta_0$, $\delta_2$, and $\mathrm{modeTilt}\,1(p,p)$.
+\item Four operators (the empirical copy pull, $\mathrm{modeTilt}\,1$, the rarity tilt $\mathrm{antiModeTilt}\,1$ with reward $-p$, and the damped pull toward $\mathrm{modeTilt}\,1(p,p)$) are formally $S_3$-equivariant (\leanname{IsPermEquivariant}) and genuinely $p$-dependent (\leanname{DependsOnData}), and induce four pairwise distinct full-support attracting norms: $p$, $\delta_0$, $\delta_2$, and $\mathrm{modeTilt}\,1(p,p)$.
+\item Every permutation-equivariant operator transports its full-support attracting norms under state relabeling: $q^*$ attracts at $p$ if and only if $q^*\circ\sigma$ attracts at $p\circ\sigma$.
 \end{enumerate}
 \lean{QueerSpectral.sampleData}
 \lean{QueerSpectral.copyPull}
@@ -418,11 +431,15 @@ On the single dataset $p=(1/2,3/10,1/5)$ on $\mathrm{Fin}\,3$:
 \lean{QueerSpectral.uniformPull}
 \lean{QueerSpectral.declaredTilt}
 \lean{QueerSpectral.antiModeTilt}
+\lean{QueerSpectral.IsPermEquivariant}
+\lean{QueerSpectral.DependsOnData}
+\lean{QueerSpectral.equivariant_attractingNorm_perm}
 \lean{QueerSpectral.same_data_four_distinct_norms}
 \lean{QueerSpectral.same_data_four_data_dependent_norms}
+\lean{QueerSpectral.four_data_dependent_ops_equivariant_and_dependent}
 \end{theorem}
 
-Asking which datasets persist under their own induced norm has content only after the operator class is restricted, and frozen-data follower stability must be separated from coupled closed-loop stability.
+Asking which datasets persist under their own induced norm has content only after the operator class is restricted, and frozen-data follower attraction must be separated from coupled closed-loop attractivity and asymptotic stability.
 
 \begin{theorem}[Strong vacuity, continuous vacuity, and classification for plurality tilting]\label{thm:qs-opvac}
 Self-consistency is vacuous over unrestricted and continuous $1/2$-contractive operators, and sharp for plurality tilting.
@@ -430,7 +447,7 @@ Self-consistency is vacuous over unrestricted and continuous $1/2$-contractive o
 \item Let $A$ be any nonempty set of probability vectors on $Y$.
 There exists an idempotent $0$-contractive operator family $T$ mapping every input to a probability vector such that $p$ is self-consistent under $T$ if and only if $p\in A$, and $p$ is frozen-data attracting self-consistent under $T$ if and only if $p\in A$.
 In particular, every probability vector is uniquely globally attracting and self-consistent for some $0$-contractive operator family.
-\item Joint continuity of $(p,q)\mapsto T_p(q)$ forces $\{p : T_p(p)=p,\,p\in\Delta(Y)\}$ to be closed. Conversely, every nonempty closed subset $A\subseteq\Delta(Y)$ is still the exact self-consistent and frozen-data attracting self-consistent set of a jointly continuous, simplex-preserving, $1/2$-contractive damped-pull operator family $T$.
+\item Joint continuity of $(p,q)\mapsto T_p(q)$ forces $\{p : T_p(p)=p,\,p\in\Delta(Y)\}$ to be closed (nonemptiness for continuous simplex-preserving maps on nonempty finite $Y$ is Brouwer's fixed-point theorem, not formalized here). Conversely, every nonempty closed subset $A\subseteq\Delta(Y)$ is still the exact self-consistent and frozen-data attracting self-consistent set of a jointly continuous, simplex-preserving, $1/2$-contractive damped-pull operator family $T$.
 \item Fix the plurality tilt $T_p(q)=\mathrm{tilt}(q,p,\beta)$.
 For $\beta\ne 0$, a probability vector $p$ is self-consistent if and only if $p$ is constant on its support.
 For $\beta>0$, $p$ is frozen-data attracting self-consistent if and only if $p=\delta_k$ for some $k\in Y$.
@@ -449,18 +466,23 @@ Then $p$ is self-consistent if and only if $p=\nu$.
 \end{theorem}
 
 \begin{theorem}[Frozen-data vs.\ coupled dynamics, and library bridges]\label{thm:qs-opdyn}
-Frozen-data follower stability ($q\mapsto T_p(q)$) neither implies nor is implied by coupled closed-loop stability ($p\mapsto T_p(p)$).
+Frozen-data follower attraction ($q\mapsto T_p(q)$) neither implies nor is implied by coupled closed-loop asymptotic stability ($p\mapsto T_p(p)$).
 \begin{enumerate}
-\item For the smooth, simplex-preserving, $1/2$-contractive operator $T_p(q)=\tfrac12 q+\tfrac12\mathrm{modeTilt}\,1(p,p)$ on $\mathrm{Fin}\,2$, the uniform law $(1/2,1/2)$ is globally frozen-data attracting and satisfies \leanname{IsAttractingSelfConsistent}, yet is strictly repelling under $p\mapsto T_p(p)$.
-\item For the jointly continuous, simplex-preserving operator $T_p(q)=(1-|p_0-1/2|)\,\mathrm{swap}(q)+|p_0-1/2|\,(1/2,1/2)$, the uniform law fails frozen-data attraction (the frozen map oscillates with period $2$), yet is globally attracting under $p\mapsto T_p(p)$.
-\item The coupled step of $\mathrm{modeTilt}(-\beta)$ is identically the visibility map $V_\beta$ of \cref{thm:qs-visibility}. Concrete operators from elsewhere in the library instantiate the framework directly: \leanname{readingMap} via idempotence, \leanname{tiltOp} as \leanname{RLForLLM.gibbsPolicy} at temperature $\beta^{-1}$, and \leanname{SwarmCollusion.Appropriateness.readingLaw} as a globally attracting prohibition projection.
+\item For the simplex-preserving, $1/2$-contractive operator $T_p(q)=\tfrac12 q+\tfrac12\mathrm{modeTilt}\,1(p,p)$ on $\mathrm{Fin}\,2$ (jointly continuous on $\Delta(\mathrm{Fin}\,2)\times\R^2$), the uniform law $(1/2,1/2)$ is globally frozen-data attracting and satisfies \leanname{IsAttractingSelfConsistent}, yet every full-support $p\ne(1/2,1/2)$ moves strictly farther from $(1/2,1/2)$ in one coupled step (so it fails coupled local attraction).
+\item For the jointly continuous, simplex-preserving operator $T_p(q)=(1-|p_0-1/2|)\,\mathrm{swap}(q)+|p_0-1/2|\,(1/2,1/2)$, the uniform law fails frozen-data attraction (the frozen map oscillates with period $2$), yet is coupled globally asymptotically stable under $p\mapsto T_p(p)$ (both Lyapunov stable with antitone distance and globally attracting).
+\item The coupled step of $\mathrm{modeTilt}(-\beta)$ is identically the visibility map $V_\beta$ of \cref{thm:qs-visibility}. Concrete library operators instantiate the framework as follows: \leanname{readingMap} is an idempotent linear projection whose fixed set is the band $B$; \leanname{tiltOp} is definitionally \leanname{RLForLLM.gibbsPolicy} at temperature $\beta^{-1}$ (meaningful as temperature for $\beta\ne 0$); conditioning on a single reading (\leanname{allowedLaw}) is genuinely idempotent; whereas wrapping multi-reading \leanname{readingLaw} as a constant map yields only a trivial one-step readout, and genuinely iterating $Q\mapsto\mathrm{readingLaw}(Q,R,q)$ over two readings is not idempotent and concentrates mass on the cautious complement $Y\setminus\bigcup_i R_i$.
 \end{enumerate}
 \lean{QueerSpectral.dampedCoupledModeOp_frozen_attracting_coupled_repelling}
+\lean{QueerSpectral.dampedCoupledModeOp_simplex_continuous_and_repelling}
 \lean{QueerSpectral.swapDampedOp_coupled_attracting_frozen_nonattracting}
+\lean{QueerSpectral.swapDampedOp_globallyAsymptoticallyStable}
 \lean{QueerSpectral.visibilityMap_eq_modeTilt_coupledStep}
 \lean{QueerSpectral.readingMap_fixedSet_eq_range}
+\lean{QueerSpectral.readingMap_fixedSet_eq_band}
 \lean{QueerSpectral.tiltOp_eq_gibbsPolicy}
 \lean{QueerSpectral.readingLaw_isSimplexGlobalAttractingNorm}
+\lean{QueerSpectral.allowedLaw_idempotent}
+\lean{QueerSpectral.readingLaw_iter_not_idempotent}
 \end{theorem}
 
 On $\mathrm{Fin}\,3$ under the plurality tilt at $\beta=1$, the dataset $(1/2,3/10,1/5)$ is not self-consistent, the uniform law $(1/3,1/3,1/3)$ is self-consistent without attracting perturbed starts, and $\delta_0$ is frozen-data attracting self-consistent.
@@ -469,9 +491,9 @@ The reading stops here.
 Five structural limits bound this framework:
 every operator acts on a fixed finite state space $Y$ (excluding category formation and boundary redrawing);
 the formalism treats neutral smoothers, empirical copies, and coercive tilts inside one type;
-single-point attracting norms enforce monism unless relaxed to attracting sets;
-frozen-data attraction and coupled closed-loop stability are independent properties;
-and any permutation-invariant criterion treats relabeled distributions identically (\leanname{perm_invariant_cannot_separate}), so naming the operator and labels determines what counts as the norm while the mathematics cannot say which operator is legitimate or who holds the power to enforce it.
+single-point attracting norms enforce monism unless relaxed to closed minimal attracting sets;
+frozen-data attraction, coupled attractivity, and coupled Lyapunov stability are distinct properties;
+and permutation-equivariant operators transport their attracting norms under relabeling (\leanname{equivariant_attractingNorm_perm}), while relabeling-invariant criteria assign identical verdicts to permuted distributions (\leanname{perm_invariant_cannot_separate}, an elementary remark), so naming the operator and labels determines what counts as the norm while the mathematics cannot say which operator is legitimate or who holds the power to enforce it.
 \lean{QueerSpectral.perm_invariant_cannot_separate}
 
 \begin{table}[ht]

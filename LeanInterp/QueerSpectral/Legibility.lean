@@ -16,9 +16,11 @@ with chance `x / (x + ρ_L)`. A corrector catches it with chance `κ x / (x + ρ
 survives with `S(x) = x/(x + ρ_L) · (1 - κ x/(x + ρ_C))`. As `x → ∞`, survival tends to `1 - κ`
 (`tendsto_survival_atTop`). Some finite margin beats `1 - κ` exactly when `κ ρ_C > (1 - κ) ρ_L`
 (`legibilityWindow_iff`), in which case `{x > 0 | S(x) > 1 - κ}` is the unbounded ray `(x₀, ∞)`
-(`survival_gt_iff_ray`), while `S(x)` attains a unique finite peak at
-`x* = x₀ + √((x₀ + ρ_L)(x₀ + ρ_C))` and strictly decreases back toward `1 - κ` on `[x*, ∞)`
-(`survival_le_peak`, `survival_strictAnti_past_peak`). Visibility past `x*` costs survival.
+(`survival_gt_iff_ray`), while `S(x)` strictly increases on `(0, x*]`
+(`survival_strictMono_before_peak`), attains a unique global maximum at
+`x* = x₀ + √((x₀ + ρ_L)(x₀ + ρ_C)) > x₀` (`survivalPeak_gt_threshold`, `survival_le_peak`,
+`survival_lt_peak`), and strictly decreases back toward `1 - κ` on `[x*, ∞)`
+(`survival_strictAnti_past_peak`). Visibility past `x*` costs survival.
 
 **Isotropy by rotation** (target T5b). Rotate a record `x ∈ ℝ²` by each of `q ≥ 3` equally spaced
 angles. The average outer product is `(|x|²/2) I`. So the device hides direction from observers of
@@ -31,8 +33,8 @@ not formalized here).
 
 * `decodability`, `sum_decodability`: the budget (T5).
 * `survival`, `survival_sub_eq`, `legibilityWindow_iff`, `survival_gt_iff_ray`,
-  `tendsto_survival_atTop`, `survivalPeak`, `survival_le_peak`, `survival_strictAnti_past_peak`
-  (T5a).
+  `tendsto_survival_atTop`, `survivalPeak`, `survivalPeak_gt_threshold`, `survival_le_peak`,
+  `survival_lt_peak`, `survival_strictMono_before_peak`, `survival_strictAnti_past_peak` (T5a).
 * `rot`, `rotationAverage_isotropic`: isotropy by rotation (T5b). The old name
   `rotationAverage_eq` is a deprecated alias.
 -/
@@ -110,7 +112,7 @@ theorem survival_sub_eq {κ ρL ρC x : ℝ} (hL : 0 < x + ρL) (hC : 0 < x + ρ
   field_simp
   ring
 
-/-- **The legibility window** (target T5a). For `0 ≤ κ < 1` and `ρ_L, ρ_C > 0`, some margin
+/-- **The legibility window** (target T5a). For `κ < 1` and `ρ_L, ρ_C > 0`, some margin
 `x > 0` survives strictly better than the large-margin limit `1 - κ` exactly when
 `κ ρ_C > (1 - κ) ρ_L`. -/
 theorem legibilityWindow_iff {κ ρL ρC : ℝ} (hκ : κ < 1) (hL : 0 < ρL) (hC : 0 < ρC) :
@@ -209,9 +211,10 @@ private theorem survival_sub_eq_x0 {κ ρL ρC x : ℝ} (hL : 0 < x + ρL) (hC :
   congr 1
   field_simp
 
-/-- **Unique global finite peak of survival.** In the window `(1 - κ) ρ_L < κ ρ_C` (`κ < 1`,
-`ρ_L, ρ_C > 0`), `survivalPeak κ ρL ρC` strictly exceeds the threshold `x₀` and uniquely maximizes
-`survival κ ρL ρC` over all `x > 0`. -/
+/-- **Global finite peak of survival.** In the window `(1 - κ) ρ_L < κ ρ_C` (`κ < 1`,
+`ρ_L, ρ_C > 0`), `survivalPeak κ ρL ρC` maximizes `survival κ ρL ρC` over all `x > 0`. For strict
+uniqueness (allowing `κ ≤ 1`) and strict monotonicity up to the peak, see `survival_lt_peak` and
+`survival_strictMono_before_peak`. -/
 theorem survival_le_peak {κ ρL ρC : ℝ} (hκ : κ < 1) (hL : 0 < ρL) (hC : 0 < ρC)
     (hwin : (1 - κ) * ρL < κ * ρC) {x : ℝ} (hx : 0 < x) :
     survival κ ρL ρC x ≤ survival κ ρL ρC (survivalPeak κ ρL ρC) := by
@@ -299,6 +302,129 @@ theorem survival_strictAnti_past_peak {κ ρL ρC : ℝ} (hκ : κ < 1) (hL : 0 
   have hdiff : g * t1 * ((t2 + A) * (t2 + B)) - g * t2 * ((t1 + A) * (t1 + B)) =
       g * (t2 - t1) * (t1 * t2 - A * B) := by ring
   have hpos : 0 < g * (t2 - t1) * (t1 * t2 - A * B) := by positivity
+  linarith
+
+/-- **The peak strictly exceeds the threshold `x₀` (and `0`)**, valid for all `κ ≤ 1` in the window
+`(1 - κ) ρ_L < κ ρ_C`. -/
+theorem survivalPeak_gt_threshold {κ ρL ρC : ℝ} (hκ : κ ≤ 1) (hL : 0 < ρL) (hC : 0 < ρC)
+    (hwin : (1 - κ) * ρL < κ * ρC) :
+    (1 - κ) * ρL * ρC / (κ * ρC - (1 - κ) * ρL) < survivalPeak κ ρL ρC ∧
+      0 < survivalPeak κ ρL ρC := by
+  set g := κ * ρC - (1 - κ) * ρL
+  have hg : 0 < g := sub_pos.mpr hwin
+  set x0 := (1 - κ) * ρL * ρC / g
+  have hx0 : 0 ≤ x0 := div_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.mpr hκ) hL.le) hC.le) hg.le
+  have hA : 0 < x0 + ρL := by linarith
+  have hB : 0 < x0 + ρC := by linarith
+  have hsqrt : 0 < Real.sqrt ((x0 + ρL) * (x0 + ρC)) := Real.sqrt_pos.mpr (mul_pos hA hB)
+  change x0 < x0 + Real.sqrt ((x0 + ρL) * (x0 + ρC)) ∧ 0 < x0 + Real.sqrt ((x0 + ρL) * (x0 + ρC))
+  exact ⟨by linarith, by linarith⟩
+
+/-- **Strict uniqueness of the finite peak** (valid for `κ ≤ 1`): every `x > 0` with
+`x ≠ survivalPeak κ ρL ρC` achieves strictly lower survival than `survivalPeak κ ρL ρC`. -/
+theorem survival_lt_peak {κ ρL ρC : ℝ} (hκ : κ ≤ 1) (hL : 0 < ρL) (hC : 0 < ρC)
+    (hwin : (1 - κ) * ρL < κ * ρC) {x : ℝ} (hx : 0 < x) (hne : x ≠ survivalPeak κ ρL ρC) :
+    survival κ ρL ρC x < survival κ ρL ρC (survivalPeak κ ρL ρC) := by
+  set g := κ * ρC - (1 - κ) * ρL
+  have hg : 0 < g := sub_pos.mpr hwin
+  set x0 := (1 - κ) * ρL * ρC / g
+  have hx0 : 0 ≤ x0 := div_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.mpr hκ) hL.le) hC.le) hg.le
+  set A := x0 + ρL
+  set B := x0 + ρC
+  have hA : 0 < A := by linarith
+  have hB : 0 < B := by linarith
+  set tStar := Real.sqrt (A * B)
+  have htStar : 0 < tStar := Real.sqrt_pos.mpr (mul_pos hA hB)
+  have hpeak_eq : survivalPeak κ ρL ρC = x0 + tStar := rfl
+  have hpeak_pos : 0 < x0 + tStar := by linarith
+  have hpeak_gt : 1 - κ < survival κ ρL ρC (x0 + tStar) :=
+    (survival_gt_iff_ray hL hC hwin hpeak_pos).mpr (by linarith)
+  by_cases hgt : x0 < x
+  · set t := x - x0
+    have ht : 0 < t := sub_pos.mpr hgt
+    have ht_ne : t ≠ tStar := fun h => hne (by rw [hpeak_eq]; linarith)
+    rw [hpeak_eq, ← sub_lt_sub_iff_right (1 - κ),
+      survival_sub_eq_x0 (by linarith) (by linarith) hg.ne',
+      survival_sub_eq_x0 (by linarith) (by linarith) hg.ne']
+    have hdenom1 : (x + ρL) * (x + ρC) = (t + A) * (t + B) := by simp only [t, A, B]; ring
+    have hdenom2 : (x0 + tStar + ρL) * (x0 + tStar + ρC) = (tStar + A) * (tStar + B) := by
+      simp only [A, B]; ring
+    rw [hdenom1, hdenom2]
+    have hsub1 : x - x0 = t := rfl
+    have hsub2 : x0 + tStar - x0 = tStar := by ring
+    rw [hsub1, hsub2]
+    have hpos1 : 0 < (t + A) * (t + B) := by positivity
+    have hpos2 : 0 < (tStar + A) * (tStar + B) := by positivity
+    rw [div_lt_div_iff₀ hpos1 hpos2]
+    have hsq : tStar ^ 2 = A * B := Real.sq_sqrt (mul_pos hA hB).le
+    have hdiff : g * tStar * ((t + A) * (t + B)) - g * t * ((tStar + A) * (tStar + B)) =
+        g * tStar * (t - tStar) ^ 2 := by
+      calc g * tStar * ((t + A) * (t + B)) - g * t * ((tStar + A) * (tStar + B))
+          = g * (t - tStar) * (t * tStar - A * B) := by ring
+        _ = g * (t - tStar) * (t * tStar - tStar ^ 2) := by rw [← hsq]
+        _ = g * tStar * (t - tStar) ^ 2 := by ring
+    have hsq_pos : 0 < (t - tStar) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr ht_ne)
+    have hpos : 0 < g * tStar * (t - tStar) ^ 2 := by positivity
+    linarith
+  · have hle : survival κ ρL ρC x ≤ 1 - κ := by
+      by_contra hlt
+      exact hgt ((survival_gt_iff_ray hL hC hwin hx).mp (not_le.mp hlt))
+    rw [hpeak_eq]
+    linarith [hpeak_gt]
+
+/-- **Strict increase up to the peak** (valid for `κ ≤ 1`): `survival κ ρL ρC` is strictly
+increasing on `(0, survivalPeak κ ρL ρC]`. -/
+theorem survival_strictMono_before_peak {κ ρL ρC : ℝ} (hκ : κ ≤ 1) (hL : 0 < ρL) (hC : 0 < ρC)
+    (hwin : (1 - κ) * ρL < κ * ρC) :
+    StrictMonoOn (survival κ ρL ρC) (Set.Ioc 0 (survivalPeak κ ρL ρC)) := by
+  intro x₁ hx₁ x₂ hx₂ h12
+  set g := κ * ρC - (1 - κ) * ρL
+  have hg : 0 < g := sub_pos.mpr hwin
+  set x0 := (1 - κ) * ρL * ρC / g
+  have hx0 : 0 ≤ x0 := div_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.mpr hκ) hL.le) hC.le) hg.le
+  set A := x0 + ρL
+  set B := x0 + ρC
+  have hA : 0 < A := by linarith
+  have hB : 0 < B := by linarith
+  set tStar := Real.sqrt (A * B)
+  have htStar : 0 < tStar := Real.sqrt_pos.mpr (mul_pos hA hB)
+  set t1 := x₁ - x0
+  set t2 := x₂ - x0
+  have ht12 : t1 < t2 := by linarith
+  have ht2_le : t2 ≤ tStar := by
+    have : x₂ ≤ x0 + tStar := hx₂.2
+    linarith
+  rw [← sub_lt_sub_iff_right (1 - κ),
+    survival_sub_eq_x0 (by linarith [hx₁.1]) (by linarith [hx₁.1]) hg.ne',
+    survival_sub_eq_x0 (by linarith [hx₂.1]) (by linarith [hx₂.1]) hg.ne']
+  have hd1 : (x₁ + ρL) * (x₁ + ρC) = (t1 + A) * (t1 + B) := by simp only [t1, A, B]; ring
+  have hd2 : (x₂ + ρL) * (x₂ + ρC) = (t2 + A) * (t2 + B) := by simp only [t2, A, B]; ring
+  have hpos1 : 0 < (x₁ + ρL) * (x₁ + ρC) := mul_pos (by linarith [hx₁.1]) (by linarith [hx₁.1])
+  have hpos2 : 0 < (x₂ + ρL) * (x₂ + ρC) := mul_pos (by linarith [hx₂.1]) (by linarith [hx₂.1])
+  rw [hd1] at hpos1 ⊢
+  rw [hd2] at hpos2 ⊢
+  rw [div_lt_div_iff₀ hpos1 hpos2]
+  have hsq : tStar ^ 2 = A * B := Real.sq_sqrt (mul_pos hA hB).le
+  have ht1t2_lt : t1 * t2 < A * B := by
+    rcases le_or_gt t2 0 with ht2le | ht2pos
+    · have ht1_gt : -x0 < t1 := by linarith [hx₁.1]
+      have hnt2 : 0 ≤ -t2 := by linarith
+      have hnt1 : -t1 < x0 := by linarith
+      have hprod : t1 * t2 ≤ x0 ^ 2 := by
+        have : (-t1) * (-t2) ≤ x0 * x0 := by nlinarith
+        linarith
+      have hx0AB : x0 ^ 2 < A * B := by
+        have : A * B = x0 ^ 2 + x0 * (ρL + ρC) + ρL * ρC := by simp only [A, B]; ring
+        nlinarith
+      linarith
+    · rcases le_or_gt t1 0 with ht1le | ht1pos
+      · have : t1 * t2 ≤ 0 := mul_nonpos_of_nonpos_of_nonneg ht1le ht2pos.le
+        have : 0 < A * B := mul_pos hA hB
+        linarith
+      · nlinarith
+  have hdiff : g * t2 * ((t1 + A) * (t1 + B)) - g * t1 * ((t2 + A) * (t2 + B)) =
+      g * (t2 - t1) * (A * B - t1 * t2) := by ring
+  have hpos : 0 < g * (t2 - t1) * (A * B - t1 * t2) := by positivity
   linarith
 
 /-- Sanity for T5a: `κ = 1/2`, `ρ_L = 1`, `ρ_C = 4` lie in the window, `x₀ = 4/3`, and the margin

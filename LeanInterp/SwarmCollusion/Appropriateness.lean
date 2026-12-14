@@ -185,8 +185,10 @@ noncomputable def condReach (A B : Y → Bool) : ℝ :=
 noncomputable def gradedReachEReal (B : Y → Bool) : EReal :=
   if 0 < regionProb P B then (gradedReach P B : EReal) else ⊤
 
-/-- **Extended-real conditional reach**: `⊤` unless both `A` and `A ∧ B` have positive probability,
-and `condReach P A B` otherwise. -/
+/-- **Extended-real conditional reach**: `condReach P A B` when both `A` and `A ∧ B` have positive
+probability, and `⊤` otherwise. Mapping `P(A) = 0` to `⊤` (alongside `P(A) > 0, P(A ∧ B) = 0`) is
+an algebraic totalizing convention so the extended-real chain rule `gradedReachEReal_and` holds
+unconditionally for every nonnegative `P`. -/
 noncomputable def condReachEReal (A B : Y → Bool) : EReal :=
   if 0 < regionProb P A ∧ 0 < regionProb P (fun y => A y && B y) then
     (condReach P A B : EReal)
@@ -201,6 +203,19 @@ theorem gradedReachEReal_of_zero {B : Y → Bool} (h0 : regionProb P B = 0) :
 theorem gradedReachEReal_of_pos {B : Y → Bool} (hpos : 0 < regionProb P B) :
     gradedReachEReal P B = (gradedReach P B : EReal) := by
   simp [gradedReachEReal, hpos]
+
+/-- When both `A` and `A ∧ B` have positive probability, `condReachEReal` agrees with `condReach`.
+-/
+theorem condReachEReal_of_pos {A B : Y → Bool} (hA : 0 < regionProb P A)
+    (hAB : 0 < regionProb P (fun y => A y && B y)) :
+    condReachEReal P A B = (condReach P A B : EReal) := by
+  simp [condReachEReal, hA, hAB]
+
+/-- When `A ∧ B` has probability `0`, `condReachEReal` returns `⊤`. -/
+theorem condReachEReal_of_inter_zero {A B : Y → Bool}
+    (hAB : regionProb P (fun y => A y && B y) = 0) :
+    condReachEReal P A B = ⊤ := by
+  simp [condReachEReal, hAB]
 
 variable {P}
 
@@ -222,6 +237,29 @@ theorem gradedReach_and {A B : Y → Bool} (hA : 0 < regionProb P A)
     gradedReach P (fun y => A y && B y) = gradedReach P A + condReach P A B := by
   rw [gradedReach, gradedReach, condReach, log_div hAB.ne' hA.ne']
   ring
+
+/-- **Extended-real chain rule of reach**: for any nonnegative `P`,
+`d_∞(A ∧ B) = d_∞(A) + d_∞(B | A)` holds unconditionally in `EReal` (including zero-probability
+events, where `P(A) = 0 ↦ ⊤` totalizes the conditional term). -/
+theorem gradedReachEReal_and (hP : ∀ y, 0 ≤ P y) (A B : Y → Bool) :
+    gradedReachEReal P (fun y => A y && B y) = gradedReachEReal P A + condReachEReal P A B := by
+  have hle : regionProb P (fun y => A y && B y) ≤ regionProb P A := by
+    refine sum_le_sum fun y _ => ?_
+    cases hAy : A y <;> cases hBy : B y <;> simp [indicator, hAy, hBy, hP y]
+  by_cases hAB : 0 < regionProb P (fun y => A y && B y)
+  · have hA : 0 < regionProb P A := lt_of_lt_of_le hAB hle
+    rw [gradedReachEReal_of_pos P hAB, gradedReachEReal_of_pos P hA,
+      condReachEReal_of_pos P hA hAB, ← EReal.coe_add, gradedReach_and hA hAB]
+  · have hlhs : gradedReachEReal P (fun y => A y && B y) = ⊤ := by
+      simp [gradedReachEReal, hAB]
+    have hcond : condReachEReal P A B = ⊤ := by
+      simp [condReachEReal, hAB]
+    have hne_bot : gradedReachEReal P A ≠ ⊥ := by
+      unfold gradedReachEReal
+      split_ifs
+      · exact EReal.coe_ne_bot _
+      · exact top_ne_bot
+    rw [hlhs, hcond, EReal.add_top_of_ne_bot hne_bot]
 
 /-- **Sideways movement.** With `A`, `B` and `A ∧ B` of positive probability, reaching `A` brings
 `B` closer, `d(B | A) < d(B)`, iff `P(A) P(B) < P(A ∧ B)`. -/

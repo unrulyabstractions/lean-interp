@@ -40,9 +40,10 @@ contraction factor (`mixContraction_eq_supplyContraction`).
 
 * `supplyStep`, `supplyFixed`, `supplyContraction`.
 * `supplyStep_supplyFixed`, `supplyStep_sub_supplyFixed`, `eq_supplyFixed_of_supplyStep_eq`.
-* `supplyStep_iterate`, `tendsto_supplyStep_iterate`.
+* `supplyStep_iterate`, `tendsto_supplyStep_iterate`, `tendsto_supplyStep_iterate_of_nonneg`.
 * `inv_supplyFixed_sub_one`, `half_lt_supplyDiversity_iff` (LT1, LT2).
-* `margin_more_diverse_iff` (LT13).
+* `margin_more_diverse_iff`, `supplyStep_mem_Icc`, `margin_more_diverse_stationary_iff`,
+  `margin_more_diverse_stationary_Icc_iff` (LT13).
 * `one_sub_retrainExpect_giniSimpson`, `mixContraction_eq_supplyContraction`.
 * `supply_hypotheses`: a non-degenerate instance.
 -/
@@ -147,6 +148,31 @@ theorem tendsto_supplyStep_iterate {N u : ℝ} (hN : 1 ≤ N) (hu0 : 0 < u) (hu1
   rw [zero_mul, add_zero] at hlim
   exact hlim.congr fun k => (supplyStep_iterate (by linarith) hD k F).symm
 
+/-- At zero supply (`u = 0`), the stationary homozygosity is `1` (pure fixation). -/
+theorem supplyFixed_zero (N : ℝ) : supplyFixed N 0 = 1 := by
+  simp [supplyFixed]
+
+/-- **Convergence including the `u = 0` boundary**: for `N ≥ 1` and `u ∈ [0, 1]`, iterates of
+`supplyStep N u` converge to `supplyFixed N u` from every start `F` (to `1` at `u = 0`). -/
+theorem tendsto_supplyStep_iterate_of_nonneg {N u : ℝ} (hN : 1 ≤ N) (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
+    (F : ℝ) : Tendsto (fun k => (supplyStep N u)^[k] F) atTop (𝓝 (supplyFixed N u)) := by
+  rcases eq_or_lt_of_le hu0 with rfl | hu_pos
+  · have hNpos : 0 < N := by linarith
+    have hD : N - (N - 1) * (1 - (0 : ℝ)) ^ 2 ≠ 0 := by norm_num
+    have hc0 : 0 ≤ supplyContraction N 0 := by
+      unfold supplyContraction
+      have : 1 / N ≤ 1 := div_le_one_of_le₀ hN hNpos.le
+      nlinarith
+    have hc1 : supplyContraction N 0 < 1 := by
+      unfold supplyContraction
+      have : 0 < 1 / N := by positivity
+      nlinarith
+    have hlim := ((tendsto_pow_atTop_nhds_zero_of_lt_one hc0 hc1).mul_const
+      (F - supplyFixed N 0)).const_add (supplyFixed N 0)
+    rw [zero_mul, add_zero] at hlim
+    exact hlim.congr fun k => (supplyStep_iterate hNpos.ne' hD k F).symm
+  · exact tendsto_supplyStep_iterate hN hu_pos hu1 F
+
 /-! ### The supply-versus-collapse threshold (LT1, LT2) -/
 
 /-- `F*` is positive for a supply rate in `(0, 1)`. -/
@@ -182,10 +208,12 @@ theorem half_lt_supplyDiversity_iff {N u : ℝ} (hN : 0 < N) (hu0 : 0 < u) (hu1 
 /-- **Minority deme against majority** (M4). Give the minority deme `w N` carriers with supply rate
 `u_w`, and the majority `(1 - w) N` carriers with supply rate `u_maj`. Algebraically for any
 `N > 0`, `supplyFixed (w * N) uw < supplyFixed ((1 - w) * N) um` iff
-`w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)`. Note that `supplyFixed (w * N) uw` is a
-valid attracting stationary homozygosity only when each deme has at least one carrier
-(`1 ≤ w * N` and `1 ≤ (1 - w) * N`); see `margin_more_diverse_stationary_iff` and
-`supplyStep_unstable_of_lt_one_example`. -/
+`w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)`. Having at least one carrier per deme
+(`1 ≤ w * N` and `1 ≤ (1 - w) * N`) is **sufficient** uniformly across all `u ∈ [0, 1]` for
+`[0, 1]`-invariance and global contraction, and is the physical condition for the coalescence
+probability `1 / (w * N)` to lie in `[0, 1]` (for the affine map alone, contraction on `[0, 1]`
+holds whenever `(1 - u)² ≤ w * N`, whereas `w * N < (1 - u)²` can diverge outside `[0, 1]`; see
+`margin_more_diverse_stationary_Icc_iff` and `supplyStep_unstable_of_lt_one_example`). -/
 theorem margin_more_diverse_iff {N w uw um : ℝ} (hN : 0 < N) (hw0 : 0 < w) (hw1 : w < 1)
     (huw0 : 0 < uw) (huw1 : uw < 1) (hum0 : 0 < um) (hum1 : um < 1) :
     supplyFixed (w * N) uw < supplyFixed ((1 - w) * N) um ↔
@@ -223,9 +251,10 @@ theorem supplyStep_mem_Icc {N u F : ℝ} (hN : 1 ≤ N) (hu0 : 0 ≤ u) (hu1 : u
   exact ⟨mul_nonneg hsq0 hinner0, by nlinarith⟩
 
 /-- **Stationary minority-vs-majority diversity theorem**: when both demes have at least one
-carrier (`1 ≤ w * N` and `1 ≤ (1 - w) * N`), each deme's dynamics preserves `[0, 1]` and
-converges globally to its stationary homozygosity, and the minority deme is strictly more diverse
-at stationarity iff `w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)`. -/
+carrier (`1 ≤ w * N` and `1 ≤ (1 - w) * N`), each deme's dynamics converges globally to its
+stationary homozygosity, and the minority deme is strictly more diverse at stationarity iff
+`w ((1 - u_w)⁻² - 1) > (1 - w) ((1 - u_maj)⁻² - 1)`. See `margin_more_diverse_stationary_Icc_iff`
+for the companion statement that also bundles `[0, 1]`-invariance and `supplyFixed ∈ [0, 1]`. -/
 theorem margin_more_diverse_stationary_iff {N w uw um : ℝ} (hwN : 1 ≤ w * N)
     (hmN : 1 ≤ (1 - w) * N) (hw0 : 0 < w) (hw1 : w < 1) (huw0 : 0 < uw) (huw1 : uw < 1)
     (hum0 : 0 < um) (hum1 : um < 1) :
@@ -243,9 +272,42 @@ theorem margin_more_diverse_stationary_iff {N w uw um : ℝ} (hwN : 1 ≤ w * N)
     tendsto_supplyStep_iterate hmN hum0 hum1.le,
     margin_more_diverse_iff hN hw0 hw1 huw0 huw1 hum0 hum1⟩
 
-/-- **Why `1 ≤ w * N` is needed**: at `N = 100`, `w = 1/500`, `u = 1/10`, we have `w * N = 1/5 < 1`,
-giving contraction factor `-81/25` (magnitude `> 1`, divergent) and
-`supplyStep (1/5) (1/10) 0 = 81/20` (outside `[0, 1]`). -/
+/-- **Stationary minority-vs-majority diversity with explicit `[0, 1]`-invariance**: bundles
+`supplyStep_mem_Icc` and `supplyFixed ∈ [0, 1]` for both demes alongside global convergence and
+the strict stationary diversity threshold. -/
+theorem margin_more_diverse_stationary_Icc_iff {N w uw um : ℝ} (hwN : 1 ≤ w * N)
+    (hmN : 1 ≤ (1 - w) * N) (hw0 : 0 < w) (hw1 : w < 1) (huw0 : 0 < uw) (huw1 : uw < 1)
+    (hum0 : 0 < um) (hum1 : um < 1) :
+    (∀ F ∈ Set.Icc (0 : ℝ) 1, supplyStep (w * N) uw F ∈ Set.Icc 0 1) ∧
+    (∀ F ∈ Set.Icc (0 : ℝ) 1, supplyStep ((1 - w) * N) um F ∈ Set.Icc 0 1) ∧
+    supplyFixed (w * N) uw ∈ Set.Icc 0 1 ∧
+    supplyFixed ((1 - w) * N) um ∈ Set.Icc 0 1 ∧
+    (∀ F, Tendsto (fun k => (supplyStep (w * N) uw)^[k] F) atTop (𝓝 (supplyFixed (w * N) uw))) ∧
+    (∀ F, Tendsto (fun k => (supplyStep ((1 - w) * N) um)^[k] F) atTop
+      (𝓝 (supplyFixed ((1 - w) * N) um))) ∧
+    (supplyFixed (w * N) uw < supplyFixed ((1 - w) * N) um ↔
+      (1 - w) * (((1 - um) ^ 2)⁻¹ - 1) < w * (((1 - uw) ^ 2)⁻¹ - 1)) := by
+  obtain ⟨htw, htm, hiff⟩ :=
+    margin_more_diverse_stationary_iff hwN hmN hw0 hw1 huw0 huw1 hum0 hum1
+  have hmem_w : ∀ F ∈ Set.Icc (0 : ℝ) 1, supplyStep (w * N) uw F ∈ Set.Icc 0 1 :=
+    fun F hF => supplyStep_mem_Icc hwN huw0.le huw1.le hF.1 hF.2
+  have hmem_m : ∀ F ∈ Set.Icc (0 : ℝ) 1, supplyStep ((1 - w) * N) um F ∈ Set.Icc 0 1 :=
+    fun F hF => supplyStep_mem_Icc hmN hum0.le hum1.le hF.1 hF.2
+  have hfix_mem : ∀ {M u : ℝ}, 1 ≤ M → 0 < u → u < 1 → supplyFixed M u ∈ Set.Icc 0 1 :=
+    fun {M u} hM hu0 hu1 => by
+      have hiter : ∀ k : ℕ, (supplyStep M u)^[k] 0 ∈ Set.Icc (0 : ℝ) 1 := fun k => by
+        induction k with
+        | zero => simp
+        | succ m ih =>
+          rw [Function.iterate_succ_apply']
+          exact supplyStep_mem_Icc hM hu0.le hu1.le ih.1 ih.2
+      exact isClosed_Icc.mem_of_tendsto (tendsto_supplyStep_iterate hM hu0 hu1.le 0)
+        (Eventually.of_forall hiter)
+  exact ⟨hmem_w, hmem_m, hfix_mem hwN huw0 huw1, hfix_mem hmN hum0 hum1, htw, htm, hiff⟩
+
+/-- **Why sub-carrier demes can leave `[0, 1]` and diverge**: at `N = 100`, `w = 1/500`, `u = 1/10`,
+we have `w * N = 1/5 < (1 - u)² = 81/100`, giving contraction factor `-81/25` (magnitude `> 1`,
+divergent) and `supplyStep (1/5) (1/10) 0 = 81/20` (outside `[0, 1]`). -/
 theorem supplyStep_unstable_of_lt_one_example :
     supplyContraction ((1 / 500 : ℝ) * 100) (1 / 10) = -81 / 25 ∧
       1 < |supplyContraction ((1 / 500 : ℝ) * 100) (1 / 10)| ∧

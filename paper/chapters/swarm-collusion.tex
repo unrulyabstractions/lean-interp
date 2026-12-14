@@ -1179,7 +1179,7 @@ A constant shift with a falling baseline shrinks a fixed dose's effect in points
 Neither model of this section reproduces (d).
 The threshold model of \cref{thm:sc-amp} does not reproduce it either, because at the observed cheat shares it predicts a hack rate that rises with size.
 We therefore posit that contribution to the threshold, a floor effect and a spread of baselines are alternative non-bistable mechanisms compatible with findings (a), (b) and (e) (though the run data cannot separate common shifts from per-model shifts for (e)), and that the bistable mean field remains a prediction for swarms with stronger coupling.
-In the standard regime $R>c+\nu$ (and unconditionally under the public reward), the fixed-quorum large-swarm limit of \cref{sec:sc-game} does not enter the bistable window (\cref{thm:sc-nobistable}), whereas the contributor-reward game recovers bistability in the norm-tipping regime $c<R<c+\nu$.
+In the standard regime $R>c+\nu$ (and for all $c\ge 0$, $\nu\ge 0$ under the public reward), the fixed-quorum large-swarm limit of \cref{sec:sc-game} does not enter the bistable window (\cref{thm:sc-nobistable}), whereas the contributor-reward game recovers bistability throughout the norm-tipping regime $c<R<c+\nu$ ($0<\nu$) for sufficiently large precision $\eta$.
 
 \section{A threshold coordination game}\label{sec:sc-game}
 
@@ -1293,17 +1293,19 @@ The game thus looks like a foundation for the bistable mean field, and whether i
 Let $\eta\ge0$.
 \begin{enumerate}[nosep]
 \item For $J>4$, $w(J)<J/2$. So every field with $|h+J/2|\ge J/2$ gives one self-consistent cheat probability.
-\item In any standard game, the public-reward limit of \cref{thm:sc-qre}, with $h=-\eta(c+\nu)\le-J$, has one self-consistent cheat probability.
+\item Whenever $c\ge 0$ and $\nu\ge 0$ (in particular in any standard game), the public-reward limit of \cref{thm:sc-qre}, with $h=-\eta(c+\nu)\le-J$, has one self-consistent cheat probability.
 \item Under the contributor reward the logit response is the mean-field map with $J=\eta\nu$ and field $\eta(R\pi'-c-\nu)$, where $\pi'=\Pr[K+1+m\ge q]$. For $p\in(0,1)$, $\pi'\to1$ as $M\to\infty$. In a standard game ($R>c+\nu$), the limit field is $h=\eta(R-c-\nu)\ge0$, which gives one self-consistent cheat probability.
-\item In the norm-tipping regime $c<R<c+\nu$, cheating pays when peers cheat and loses under full norm sanction. At the midpoint $R=c+\nu/2$ with $\eta\nu>4$, the large-swarm contributor-reward limit sits at $h=-J/2$ and has multiple fixed points (for instance $q=2,R=2,c=1,\nu=2,\eta=3$).
+\item In the norm-tipping regime $c<R<c+\nu$ with $\nu>0$, the large-swarm passing-limit gain changes sign from $R-c-\nu<0$ to $R-c>0$, and there is a threshold $\eta_0>0$ such that every $\eta>\eta_0$ places the contributor-reward limit inside the bistable window with multiple fixed points (at the midpoint $R=c+\nu/2$, any $\eta\nu>4$ suffices, as in $q=2,R=2,c=1,\nu=2,\eta=3$).
 \end{enumerate}
 \lean{SwarmCollusion.bistableHalfWidth_lt_half}
 \lean{SwarmCollusion.meanField_subsingleton_of_half_le_abs}
+\lean{SwarmCollusion.ThresholdGame.public_limit_subsingleton_of_nonneg}
 \lean{SwarmCollusion.ThresholdGame.public_limit_subsingleton}
 \lean{SwarmCollusion.ThresholdGame.contributor_logitResponse_eq}
 \lean{SwarmCollusion.ThresholdGame.tendsto_passProb}
 \lean{SwarmCollusion.ThresholdGame.contributor_logitResponse_tendsto}
 \lean{SwarmCollusion.ThresholdGame.contributor_limit_subsingleton}
+\lean{SwarmCollusion.ThresholdGame.contributor_limit_bistable_of_lt_of_lt}
 \lean{SwarmCollusion.ThresholdGame.contributor_limit_bistable_at_midpoint}
 \lean{SwarmCollusion.normTippingGame_contributor_limit_bistable}
 \end{theorem}
@@ -1383,7 +1385,7 @@ None of these models predicts the size of the draft's effects.
 
 \paragraph{Hypotheses of the mean field and the game.}
 The bistable results need $J>4$.
-The fitted $J$ is an overdispersion parameter below $4$ at every point estimate, and in the public-reward and standard ($R>c+\nu$) fixed-quorum limits the game never enters the bistable window (bistability under contributor reward requires $c<R<c+\nu$).
+The fitted $J$ is an overdispersion parameter below $4$ at every point estimate, and in the public-reward ($c\ge 0$, $\nu\ge 0$) and standard ($R>c+\nu$) fixed-quorum limits the game never enters the bistable window (bistability under contributor reward requires $c<R<c+\nu$).
 The mean field gives every worker one cheat probability, and each worker responds to the expected share of peers who cheat.
 Rounds are synchronous, and an influencer acts through its share of the swarm.
 We do not treat the edges of the bistable window, where two self-consistent states merge.

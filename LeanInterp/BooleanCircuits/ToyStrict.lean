@@ -144,6 +144,23 @@ theorem oneLayer_witnesses_strictPerfect :
       Fin.sum_univ_three, cohDupNet, relu] at h00
     linarith
 
+/-- `rescaledDupNet` is strictly perfect with margin `1 / 2` on the full mask and on both minimal
+perfect masks `{0, 1}` and `{0, 2}`. -/
+theorem rescaledDupNet_strictPerfect :
+    rescaledDupNet.StrictPerfect relu (1 / 2) Finset.univ xorGate ∧
+      rescaledDupNet.StrictPerfect relu (1 / 2) {0, 1} xorGate ∧
+      rescaledDupNet.StrictPerfect relu (1 / 2) {0, 2} xorGate := by
+  refine ⟨⟨by norm_num, ?_⟩, ⟨by norm_num, ?_⟩, ⟨by norm_num, ?_⟩⟩
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      Fin.sum_univ_three, rescaledDupNet, xorGate, relu]
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      rescaledDupNet, xorGate, relu]
+  · rw [Input.forall_iff]
+    norm_num [OneLayerNet.logit, OneLayerNet.contribution, OneLayerNet.preact_eq,
+      rescaledDupNet, xorGate, relu]
+
 namespace TwoLayerNet
 
 variable {h₁ h₂ : ℕ} (σ : ℝ → ℝ) (N : TwoLayerNet h₁ h₂)

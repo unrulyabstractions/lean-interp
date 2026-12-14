@@ -34,12 +34,12 @@ temperature below 1 breaks the martingale and lowers the faint mode's share.
 expectation, and its spread never collapses. So lock-in holds for the belief over modes, not for
 token frequencies.
 
-**The surround.** Seeing environment text is the library tilt at strength `1` by the
-log-likelihood. It wakes faint modes and cannot raise a mode of prior weight zero. This rests on
-one modeling assumption: the surround and the model's own tokens share one latent mode. The model
-reads the environment's text as if one of its own modes wrote it. Under that assumption, the
-model's own tokens move the same belief that the surround moves, as in Ortega et al.'s
-self-delusion (2021).
+**Environment text (interlocutor stream).** Seeing environment text is the library tilt at
+strength `1` by the log-likelihood. It wakes faint modes and cannot raise a mode of prior weight
+zero. This rests on one modeling assumption: the interlocutor stream and the model's own tokens
+share one latent mode. The model reads the environment's text as if one of its own modes wrote it.
+Under that assumption, the model's own tokens move the same belief that the interlocutor stream
+moves, as in Ortega et al.'s self-delusion (2021).
 
 ## Items
 
@@ -50,7 +50,7 @@ Tags: **Known** means a published result; **Ours** means our synthesis or our ex
 | Statement | Lean | Tag | Status |
 |---|---|---|---|
 | Bayes' rule on a finite set; support; uninformative and rescaled likelihoods | `bayes`, `bayes_nonneg`, `sum_bayes`, `bayes_eq_zero_of_eq_zero`, `bayes_const`, `bayes_const_mul` | Known | proved |
-| The confounded generator, seeing, doing | `Confounded`, `Confounded.posterior`, `Confounded.seeing`, `Confounded.doing`, `Confounded.IsKernel` | Known (Ortega et al. 2021, Eq. 4) | definition |
+| The confounded generator, seeing, doing, and probability-vector validity (`M.evidence x ≠ 0` required for `seeing`; `0/0 = 0` gives the zero vector on zero-evidence `x`) | `Confounded`, `Confounded.posterior`, `Confounded.seeing`, `Confounded.doing`, `Confounded.IsKernel`, `Confounded.doing_isProbabilityVector`, `Confounded.seeing_isProbabilityVector` | Known (Ortega et al. 2021, Eq. 4) | definition, proved |
 | Seeing is the joint divided by the evidence | `Confounded.seeing_eq_joint_div` | Known | proved |
 | Exact condition: seeing equals doing iff the weighted posterior shift is zero | `Confounded.seeing_eq_doing_iff`, `Confounded.seeing_sub_doing` | Ours (finite form) | proved |
 | Posterior equal to prior gives seeing equal to doing | `Confounded.seeing_eq_doing_of_posterior_eq_prior` | Known | proved |
@@ -73,13 +73,13 @@ Tags: **Known** means a published result; **Ours** means our synthesis or our ex
 | In the self-generated process the posterior is the prior and seeing is doing | `Confounded.selfGenerated`, `Confounded.selfGenerated_posterior`, `Confounded.selfGenerated_seeing` | Ours (finite form) | proved |
 | The delusion in the prize model | `prize_marginalAction`, `prize_delusion` | Known (Ortega et al. 2021) | proved |
 
-### The surround as a tilt (`Tilt.lean`)
+### Environment text (interlocutor stream) as a tilt (`Tilt.lean`)
 
 | Statement | Lean | Tag | Status |
 |---|---|---|---|
 | Bayes' rule is the tilt at strength `1` by the log-likelihood | `bayes_eq_tilt`, `Confounded.posterior_eq_tilt` | Ours (identity with `Bridges.tilt`) | proved |
 | A latent of prior zero keeps posterior zero, through the tilt | `Confounded.posterior_eq_zero_of_prior_eq_zero` | Known | proved |
-| Two surround tokens raise the faint mode from `1/10` to `16/25` | `surroundLik`, `surround_wakes_faint_mode` | Ours (research check) | proved |
+| Two interlocutor-stream tokens raise the faint mode from `1/10` to `16/25` | `surroundLik`, `surround_wakes_faint_mode` | Ours (research check) | proved |
 
 ### Self-conditioning over modes (`SelfChain.lean`, `ModeChain.lean`)
 

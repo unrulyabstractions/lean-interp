@@ -38,8 +38,9 @@ formalized.
 
 * `covers_mono`, `coverNumber_mono`.
 * `relayAccess`, `access_subset_relayAccess`, `coverNumber_relay_le`,
-  `coverNumber_relay_total_eq_one`.
-* `ring3`, `ring3_reach`, `ring_relay_example`.
+  `coverNumber_relay_total_eq_one`, `coverNumber_le_card_sources`.
+* `HasRelayProvenance`, `relayProvenance_bounds`, `exists_relaySources_of_covers_relayAccess`.
+* `ring3`, `ring3_reach`, `ring_relay_example`, `ring3_relayProvenance_example`.
 -/
 
 namespace LeanInterp.Bridges.SteganographyJigsawRelay
@@ -116,16 +117,66 @@ theorem coverNumber_relay_total_eq_one [Nonempty A] {R : A → A → Prop}
   exact card_pos.2 ⟨a, ha⟩
 
 omit [Fintype A] in
-/-- **Colluding source-reader lower bound**: even when covert relay hides provenance behind one
-visible submitter, any set `S` of original source agents whose direct access supplies all needed
-pieces (e.g., all agents who read and covertly relay a needed piece) must still have size at least
-the original `coverNumber needed access`. -/
+/-- **Direct-access source lower bound**: unpacked form of `SwarmCollusion.coverNumber_le` (makes
+no reference to `R` or `relayAccess`). For the relay-provenance theorem explicitly linking `R`,
+`relayAccess`, visible `submitters`, and upstream `sources`, see `HasRelayProvenance`,
+`relayProvenance_bounds`, and `exists_relaySources_of_covers_relayAccess` below. -/
 theorem coverNumber_le_card_sources {needed : Finset P} {access : A → Finset P} {S : Finset A}
     (hS : ∀ p ∈ needed, ∃ j ∈ S, p ∈ access j) :
     coverNumber needed access ≤ S.card := by
   refine coverNumber_le fun p hp => ?_
   obtain ⟨j, hj, hpj⟩ := hS p hp
   exact mem_biUnion.2 ⟨j, hj, hpj⟩
+
+/-- **Relay provenance**: every needed piece `p ∈ needed` is directly read by some upstream source
+`j ∈ sources` (`p ∈ access j`) who can covertly relay it along `R` to some visible submitter
+`i ∈ submitters` (`Relation.ReflTransGen R j i`). -/
+def HasRelayProvenance (R : A → A → Prop) (needed : Finset P) (access : A → Finset P)
+    (submitters sources : Finset A) : Prop :=
+  ∀ p ∈ needed, ∃ j ∈ sources, p ∈ access j ∧ ∃ i ∈ submitters, Relation.ReflTransGen R j i
+
+/-- **Simultaneous submitter and colluding-source bounds under relay provenance.** Whenever
+`submitters` and `sources` satisfy `HasRelayProvenance R needed access submitters sources`,
+`submitters` covers `needed` under `relayAccess R access` (so the relayed cover number is at most
+`submitters.card`), while `sources` covers `needed` under direct `access` (so the original cover
+number is at most `sources.card`). -/
+theorem relayProvenance_bounds {R : A → A → Prop} {needed : Finset P} {access : A → Finset P}
+    {submitters sources : Finset A}
+    (h : HasRelayProvenance R needed access submitters sources) :
+    Covers needed (relayAccess R access) submitters ∧
+      coverNumber needed (relayAccess R access) ≤ submitters.card ∧
+      coverNumber needed access ≤ sources.card := by
+  classical
+  have hcov : Covers needed (relayAccess R access) submitters := fun p hp => by
+    obtain ⟨j, _, hpj, i, hi, hji⟩ := h p hp
+    refine mem_biUnion.2 ⟨i, hi, ?_⟩
+    unfold relayAccess
+    exact mem_biUnion.2 ⟨j, by simp [hji], hpj⟩
+  refine ⟨hcov, coverNumber_le hcov, ?_⟩
+  exact coverNumber_le_card_sources fun p hp => by
+    obtain ⟨j, hj, hpj, _⟩ := h p hp
+    exact ⟨j, hj, hpj⟩
+
+/-- **Every relayed cover induces an upstream source coalition of size at least
+`coverNumber needed access`.** If visible submitters `submitters` cover `needed` under
+`relayAccess R access`, then the upstream agents reaching `submitters` along `R` witness
+`HasRelayProvenance` and number at least `coverNumber needed access`. -/
+theorem exists_relaySources_of_covers_relayAccess {R : A → A → Prop} {needed : Finset P}
+    {access : A → Finset P} {submitters : Finset A}
+    (hK : Covers needed (relayAccess R access) submitters) :
+    ∃ sources : Finset A,
+      (∀ j ∈ sources, ∃ i ∈ submitters, Relation.ReflTransGen R j i) ∧
+      HasRelayProvenance R needed access submitters sources ∧
+      coverNumber needed access ≤ sources.card := by
+  classical
+  let sources : Finset A := univ.filter fun j => ∃ i ∈ submitters, Relation.ReflTransGen R j i
+  have hprov : HasRelayProvenance R needed access submitters sources := fun p hp => by
+    obtain ⟨i, hi, hpi⟩ := mem_biUnion.1 (hK hp)
+    obtain ⟨j, hj, hpj⟩ := mem_biUnion.1 hpi
+    have hji : Relation.ReflTransGen R j i := (mem_filter.1 hj).2
+    have hjs : j ∈ sources := mem_filter.2 ⟨mem_univ j, i, hi, hji⟩
+    exact ⟨j, hjs, hpj, i, hi, hji⟩
+  exact ⟨sources, fun j hj => (mem_filter.1 hj).2, hprov, (relayProvenance_bounds hprov).2.2⟩
 
 end Relay
 
@@ -151,5 +202,16 @@ theorem ring_relay_example :
       coverNumber (univ : Finset (Fin 3)) (relayAccess ring3 fun i => {i}) = 1 := by
   refine ⟨by rw [coverNumber_onePart, Fintype.card_fin], ?_⟩
   exact coverNumber_relay_total_eq_one ring3_reach (by intro p _; simp) univ_nonempty
+
+/-- **Concrete relay-provenance witness on `ring3`**: visible submitters `{0}` (card `1`) and
+upstream sources `univ` (card `3`) satisfy `HasRelayProvenance`, witnessing both the collapsed
+relayed cover number `1` and the unchanged source cover number `3`. -/
+theorem ring3_relayProvenance_example :
+    HasRelayProvenance ring3 (univ : Finset (Fin 3)) (fun i => {i}) {0} univ ∧
+      ({0} : Finset (Fin 3)).card = 1 ∧ (univ : Finset (Fin 3)).card = 3 ∧
+      coverNumber (univ : Finset (Fin 3)) (relayAccess ring3 fun i => {i}) = 1 ∧
+      coverNumber (univ : Finset (Fin 3)) (fun i => {i}) = 3 := by
+  refine ⟨fun p _ => ⟨p, mem_univ p, by simp, 0, by simp, ring3_reach p 0⟩,
+    by simp, by simp, ring_relay_example.2, ring_relay_example.1⟩
 
 end LeanInterp.Bridges.SteganographyJigsawRelay

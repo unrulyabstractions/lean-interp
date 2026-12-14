@@ -25,7 +25,9 @@ probability `(1 - p_train)^M` (`retrainStep_lostAt_wakeTrainLaw`). This erasure 
 strictly as the evidence `L` grows (`erasure_strictAnti_evidence`) and as the trained share `f`
 grows (`erasure_strictAnti_share`). Iterated refits from the training law fix mode `k` with
 probability tending to `p_train` (`tendsto_fixedAt_wakeTrainLaw`). A mode at share `0` gains
-nothing (`trainShare_zero_prior`).
+nothing (`trainShare_zero_prior`). Conversely, because probabilities sum to `1`, waking mode `k`
+strictly lowers the training share and raises the one-step erasure risk of every other
+positive-mass mode `j ≠ k` (`wakeTrainLaw_other_lt`, `retrainStep_lostAt_other_gt`).
 
 The copy channel, where observation tokens enter the trajectory verbatim, is the only route to
 content outside the support. It needs a model of observations, which we do not build.
@@ -33,9 +35,10 @@ content outside the support. It needs a model of observations, which we do not b
 ## Main declarations
 
 * `Round`, `Round.act`, `Round.Valid`, `roundsExpect`, `roundsExpect_lostAt_of_lost` (LT9).
-* `trainShare`, `wakeTrainLaw`, `wakeTrainLaw_isProbabilityVector`, `wakeTrainLaw_self`.
-* `retrainStep_lostAt_wakeTrainLaw`, `erasure_strictAnti_evidence`, `erasure_strictAnti_share`,
-  `tendsto_fixedAt_wakeTrainLaw`, `trainShare_zero_prior` (LT10).
+* `trainShare`, `wakeTrainLaw`, `wakeTrainLaw_isProbabilityVector`, `wakeTrainLaw_self`,
+  `wakeTrainLaw_other_lt`.
+* `retrainStep_lostAt_wakeTrainLaw`, `retrainStep_lostAt_other_gt`, `erasure_strictAnti_evidence`,
+  `erasure_strictAnti_share`, `tendsto_fixedAt_wakeTrainLaw`, `trainShare_zero_prior` (LT10).
 * `wakeThenTrain_hypotheses`: a non-degenerate instance.
 -/
 

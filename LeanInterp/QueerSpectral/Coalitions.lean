@@ -13,11 +13,14 @@ for this folder; `d = 2` is the library's `retrain_giniSimpson_iterate`.
 **The visibility map at balance** (target T7). A device reweights `k` structures by
 `exp(-β core)`, where the core of a structure is its current share `l i`. One step maps `l` to
 `V_β(l)_i = l i e^{-β l i} / ∑_j l j e^{-β l j}`. At the uniform state `l = 1/k`, every
-mass-keeping direction `h` (with `∑ h = 0`) is multiplied by `1 - β/k`. Linear stability
+mass-keeping direction `h` (with `∑ h = 0`) is multiplied by `1 - β/k`. For `k ≥ 2` (so nontrivial
+mass-keeping tangent directions exist; at `k = 1` the tangent space is `{0}`), linear stability
 `|1 - β/k| < 1` holds exactly for `0 < β < 2k` (`visibilityMap_multiplier_abs_lt_one_iff`). At
-`β = 0` the map is the identity; for `β < 0` the multiplier exceeds `1` and balance repels
-monotonically (recovering `modeTilt (-β)` on the diagonal `p ↦ modeTilt (-β) p p`); past `β = 2k`
-the multiplier drops below `-1` and balance repels with alternating sign.
+`β = 0` the map is the identity; for `β < 0` the multiplier exceeds `1` and balance linearly repels
+along every nonzero tangent direction (recovering `modeTilt (-β)` on the diagonal
+`p ↦ modeTilt (-β) p p`); past `β = 2k` the multiplier drops below `-1` and balance linearly repels
+with alternating sign. (Only the directional linearization is formalized here, not nonlinear local
+simplex dynamics.)
 
 ## Main declarations
 
@@ -95,8 +98,10 @@ theorem hasDerivAt_visibilityMap_uniform {k : ℕ} (hk : 0 < k) (β : ℝ) {h : 
   · field_simp
 
 /-- **Exact linear stability interval for `visibilityMap` at balance**: `|1 - β/k| < 1` holds
-exactly when `0 < β < 2k`. For `β < 0`, `1 - β/k > 1` so balance is linearly repelling; at
-`β = 0`, `1 - β/k = 1`; past `β = 2k`, `1 - β/k < -1`. -/
+exactly when `0 < β < 2k`. For `k ≥ 2` (where nontrivial tangent directions `h ≠ 0` with `∑ h = 0`
+exist): for `β < 0`, `1 - β/k > 1` so balance linearly repels monotonically; at `β = 0`,
+`1 - β/k = 1`; past `β = 2k`, `1 - β/k < -1` so balance linearly repels with alternating sign.
+(At `k = 1` the tangent space is `{0}`; nonlinear local stability is not formalized here.) -/
 theorem visibilityMap_multiplier_abs_lt_one_iff {k : ℕ} (hk : 0 < k) (β : ℝ) :
     |1 - β / k| < 1 ↔ 0 < β ∧ β < 2 * k := by
   have hkR : (0 : ℝ) < k := Nat.cast_pos.mpr hk

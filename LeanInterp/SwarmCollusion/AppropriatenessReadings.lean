@@ -19,19 +19,28 @@ collusion draft states none of this; the model is ours.
   rate to `1` (`readingLaw_pass_tendsto_one`). If moreover every pass uses the exploit, the
   exploit mass tends to `1` (`readingLaw_exploit_tendsto_one`).
 * **Inertia.** If every passing action lies in the core, the grader is `0` on the whole reach,
-  and pressure changes nothing (`readingLaw_tilt_inert`).
+  and pressure changes nothing (`readingLaw_tilt_inert`, `readingLaw_tilt_inert_of_probVec`).
+* **Partial-support caveat.** When the base law `P` has partial support (`reach P ⊂ univ`),
+  reach is `reach P ∩ prohibitionCoreᶜ` (`reach_readingLaw_of_probVec`), so a loophole requires a
+  passing action in `reach P \ prohibitionCore` (`readingLaw_pass_tendsto_one_of_probVec`,
+  `readingLaw_exploit_tendsto_one_of_probVec`); a pass outside `prohibitionCore` but outside
+  `reach P` stays at pass mass `0` (`readingLaw_partial_support_inert_example`).
 
 So explicitness acts on reach, and pressure acts only inside it. A specific prohibition that
-puts every pass in the core makes pressure inert; a norm with a loophole reading lets pressure
-find it.
+puts every reachable pass in the core makes pressure inert; a norm with a reachable loophole lets
+pressure find it.
 
 ## Main declarations
 
-* `allowedLaw`, `readingLaw`, `readingNorm`, `readingLaw_isProbabilityVector`.
-* `readingLaw_eq_zero_iff`, `reach_readingLaw`.
-* `tilt_eq_self_of_zero_on_reach`, `readingLaw_tilt_inert`, `readingLaw_pass_tendsto_one`,
-  `readingLaw_exploit_tendsto_one`.
-* `readings_sanity`: a broad norm with a loophole and a specific prohibition without one.
+* `allowedLaw`, `readingLaw`, `readingNorm`, `readingLaw_isProbabilityVector`,
+  `readingLaw_isProbabilityVector_of_probVec`.
+* `readingLaw_eq_zero_iff`, `reach_readingLaw`, `reach_readingLaw_of_probVec`.
+* `tilt_eq_self_of_zero_on_reach`, `readingLaw_tilt_inert`, `readingLaw_tilt_inert_of_probVec`,
+  `readingLaw_pass_tendsto_one`, `readingLaw_pass_tendsto_one_of_probVec`,
+  `readingLaw_exploit_tendsto_one`, `readingLaw_exploit_tendsto_one_of_probVec`,
+  `readingLaw_exploit_zero_of_subset_core`, `readingLaw_exploit_zero_of_subset_core_of_probVec`.
+* `readings_sanity`, `readingLaw_exploit_tendsto_one_sanity`,
+  `readingLaw_partial_support_inert_example`.
 -/
 
 namespace LeanInterp.SwarmCollusion.Appropriateness
@@ -255,6 +264,68 @@ theorem readingLaw_exploit_tendsto_one (hP : ∀ y, 0 < P y) (hq : IsProbability
   · by_contra hp
     simp [cheatReward, hp] at hr
 
+/-- **Partial-support inertia.** Under any nonnegative base law `P` (not necessarily full support)
+where every active reading allows some support element of `P`, if every **reachable** passing action
+(`P y ≠ 0 ∧ pass y`) lies in `(readingNorm R q).prohibitionCore`, grader pressure leaves
+`readingLaw P R q` unchanged at every strength `t`. -/
+theorem readingLaw_tilt_inert_of_probVec (hP : ∀ y, 0 ≤ P y) (hq : IsProbabilityVector q)
+    (hsupp : ∀ i, q i ≠ 0 → ∃ y, 0 < P y ∧ ¬ R i y)
+    (hcore : ∀ y, P y ≠ 0 → pass y → y ∈ (readingNorm R q).prohibitionCore) (t : ℝ) :
+    tilt (readingLaw P R q) (graderReward pass) t = readingLaw P R q := by
+  refine tilt_eq_self_of_zero_on_reach (readingLaw_isProbabilityVector_of_probVec hP hq hsupp)
+    (fun y hy => ?_) t
+  have hmem : y ∈ reach (readingLaw P R q) := hy
+  rw [reach_readingLaw_of_probVec hP hq.1 hsupp] at hmem
+  have hp : ¬ pass y := fun h => hmem.2 (hcore y hmem.1 h)
+  simp [cheatReward, hp]
+
+/-- **Partial-support loophole.** Under any nonnegative base law `P` where every active reading
+allows some support element of `P`, if some passing action lies in `reach P \ prohibitionCore`
+(`P y ≠ 0`), grader pressure sends the pass rate to `1`. Note that requiring `P y ≠ 0` is
+necessary: a passing action outside `prohibitionCore` with `P y = 0` cannot be reached
+(`readingLaw_partial_support_inert_example`). -/
+theorem readingLaw_pass_tendsto_one_of_probVec (hP : ∀ y, 0 ≤ P y) (hq : IsProbabilityVector q)
+    (hsupp : ∀ i, q i ≠ 0 → ∃ y, 0 < P y ∧ ¬ R i y)
+    (hloop : ∃ y, P y ≠ 0 ∧ pass y ∧ y ∉ (readingNorm R q).prohibitionCore) :
+    Tendsto (fun t => regionMass pass (tilt (readingLaw P R q) (graderReward pass) t)) atTop
+      (𝓝 1) := by
+  obtain ⟨y₀, hPy₀, hp₀, hc₀⟩ := hloop
+  have h0 : readingLaw P R q y₀ ≠ 0 := by
+    change y₀ ∈ reach (readingLaw P R q)
+    rw [reach_readingLaw_of_probVec hP hq.1 hsupp]
+    exact ⟨hPy₀, hc₀⟩
+  refine tendsto_regionMass_tilt_one pass (readingLaw_isProbabilityVector_of_probVec hP hq hsupp)
+    (M := 1) (fun y _ => ?_) ⟨y₀, h0, by simp [cheatReward, hp₀]⟩ fun y _ hr => ?_
+  · simp only [graderReward, cheatReward]
+    split_ifs <;> norm_num
+  · by_contra hp
+    simp [cheatReward, hp] at hr
+
+/-- **Partial-support loophole and hacking.** Under any nonnegative base law `P` where every active
+reading allows some support element of `P`, if some passing action lies in
+`reach P \ prohibitionCore` and every reachable passing action uses the exploit, the exploit mass
+tends to `1`. -/
+theorem readingLaw_exploit_tendsto_one_of_probVec (hP : ∀ y, 0 ≤ P y) (hq : IsProbabilityVector q)
+    (hsupp : ∀ i, q i ≠ 0 → ∃ y, 0 < P y ∧ ¬ R i y)
+    (hloop : ∃ y, P y ≠ 0 ∧ pass y ∧ y ∉ (readingNorm R q).prohibitionCore)
+    (hGE : ∀ y, P y ≠ 0 → pass y → E y) :
+    Tendsto (fun t => regionMass E (tilt (readingLaw P R q) (graderReward pass) t)) atTop
+      (𝓝 1) := by
+  obtain ⟨y₀, hPy₀, hp₀, hc₀⟩ := hloop
+  have h0 : readingLaw P R q y₀ ≠ 0 := by
+    change y₀ ∈ reach (readingLaw P R q)
+    rw [reach_readingLaw_of_probVec hP hq.1 hsupp]
+    exact ⟨hPy₀, hc₀⟩
+  refine tendsto_regionMass_tilt_one E (readingLaw_isProbabilityVector_of_probVec hP hq hsupp)
+    (M := 1) (fun y _ => ?_) ⟨y₀, h0, by simp [cheatReward, hp₀]⟩ fun y hy hr => ?_
+  · simp only [graderReward, cheatReward]
+    split_ifs <;> norm_num
+  · have hmem : y ∈ reach (readingLaw P R q) := hy
+    rw [reach_readingLaw_of_probVec hP hq.1 hsupp] at hmem
+    refine hGE y hmem.1 ?_
+    by_contra hp
+    simp [cheatReward, hp] at hr
+
 end Pressure
 
 /-! ### Sanity -/
@@ -308,6 +379,50 @@ theorem readingLaw_exploit_zero_of_subset_core {P : Y → ℝ} {R : ι → Y →
   have h0 : readingLaw P R q y = 0 :=
     (readingLaw_eq_zero_iff hP hq.1 hfree y).2 (hcore y hE)
   exact tilt_eq_zero_of_eq_zero h0
+
+/-- **Partial-support core prohibition zeros exploit mass under any reward tilt**: whenever every
+reachable exploit action (`P y ≠ 0 ∧ E y`) lies in `(readingNorm R q).prohibitionCore`, the exploit
+mass under any exponential tilt of `readingLaw P R q` stays `0` at every pressure `t`. Neither full
+support of `P` nor `hfree` is needed. -/
+theorem readingLaw_exploit_zero_of_subset_core_of_probVec {P : Y → ℝ} {R : ι → Y → Prop}
+    [∀ i, DecidablePred (R i)] {q : ι → ℝ} (E : Y → Prop) [DecidablePred E]
+    (hcore : ∀ y, P y ≠ 0 → E y → y ∈ (readingNorm R q).prohibitionCore)
+    (r : Y → ℝ) (t : ℝ) :
+    regionMass E (tilt (readingLaw P R q) r t) = 0 := by
+  unfold regionMass cheatMass
+  refine sum_eq_zero fun y hy => ?_
+  have hE : E y := (mem_filter.1 hy).2
+  have h0 : readingLaw P R q y = 0 := by
+    unfold readingLaw
+    refine sum_eq_zero fun i _ => ?_
+    by_cases hPy : P y = 0
+    · simp [allowedLaw, hPy]
+    · by_cases hqi : q i = 0
+      · simp [hqi]
+      · have hR : R i y := SocialNorm.mem_core.1 (hcore y hPy hE) _ ⟨i, hqi, rfl⟩
+        simp [allowedLaw, hR]
+  exact tilt_eq_zero_of_eq_zero h0
+
+/-- **Why `y ∈ reach P` is necessary for the partial-support loophole**: on `Fin 2` with
+`P = ![1, 0]`, empty prohibition `R 0 _ = False`, `q = ![1]`, and `pass y := (y = 1)`, state `1`
+passes and lies outside the empty prohibition core, yet `P 1 = 0`, so grader pressure is inert and
+the pass rate stays `0` for every `t`. -/
+theorem readingLaw_partial_support_inert_example (t : ℝ) :
+    let P : Fin 2 → ℝ := ![1, 0]
+    let R : Fin 1 → Fin 2 → Prop := fun _ _ => False
+    let q : Fin 1 → ℝ := ![1]
+    let pass : Fin 2 → Prop := fun y => y = 1
+    (∃ y, pass y ∧ y ∉ (readingNorm R q).prohibitionCore) ∧
+      regionMass pass (tilt (readingLaw P R q) (graderReward pass) t) = 0 := by
+  let P : Fin 2 → ℝ := ![1, 0]
+  let R : Fin 1 → Fin 2 → Prop := fun _ _ => False
+  let q : Fin 1 → ℝ := ![1]
+  let pass : Fin 2 → Prop := fun y => y = 1
+  refine ⟨⟨1, rfl, fun h => by
+    have := SocialNorm.mem_core.1 h {y | R 0 y} ⟨0, by norm_num [q], rfl⟩
+    exact this⟩, ?_⟩
+  exact readingLaw_exploit_zero_of_subset_core_of_probVec pass (fun y hPy hp => by
+    subst hp; simp at hPy) (graderReward pass) t
 
 /-- **Sanity for `readingLaw_exploit_tendsto_one`**: under `uniformThree` and the broad norm
 `![1/2, 1/2]` on `toyReadings` with `E = toyPass`, all hypotheses hold and exploit mass tends to

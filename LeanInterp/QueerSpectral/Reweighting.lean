@@ -22,14 +22,16 @@ groups give two second-moment matrices `S_m` and `S_n`. The roots `μ` of `det (
 do not change when both matrices are re-encoded by the same invertible linear map `T`, and
 swapping the roles of the two groups inverts every nonzero root (`μ ↦ 1/μ`). This invariance is
 not standpoint-free: it still requires naming two groups, holds only under invertible linear
-re-encodings (not compressive projections), and becomes singular whenever `S_m` and `S_n` do not
-jointly span full rank (for instance, two rank-one groups in `ℝ³`, `rankOne_pencil_det_zero_three`).
+re-encodings (not compressive projections), and becomes identically singular whenever `S_m` and
+`S_n` do not jointly span full rank (for instance, any two rank-one groups in dimension `d ≥ 3`,
+`rankOne_pencil_det_zero`; concrete `d = 3` witness `rankOne_pencil_det_zero_three`).
 
 ## Main declarations
 
 * `weightedMoment`, `weightedMoment_mulVec_eq_zero`: no new directions (T4).
 * `twoGroupMatrix_mulVec`, `topEigen_closer_iff`: the rotation toward the heavier group (T4a).
-* `det_pencil_congr`, `pencil_root_congr_iff`, `pencil_root_swap_iff`: the pencil (T4b).
+* `det_pencil_congr`, `pencil_root_congr_iff`, `pencil_root_swap_iff`, `rankOne_pencil_det_zero`,
+  `rankOne_pencil_det_zero_three`: the pencil and its singular-rank caveat (T4b).
 -/
 
 namespace LeanInterp.QueerSpectral
@@ -324,14 +326,40 @@ theorem pencil_root_swap_iff (Sm Sn : Matrix (Fin d) (Fin d) ℝ) {μ : ℝ} (h�
   rw [h, det_smul, mul_eq_zero, or_iff_right]
   exact pow_ne_zero _ (neg_ne_zero.mpr (inv_ne_zero hμ))
 
-/-- **Singular-pencil caveat in `d = 3`**: two rank-one second-moment matrices in `ℝ³` produce an
-identically singular pencil (`det (S_m - μ S_n) = 0` for every `μ : ℝ`), so generalized eigenvalue
-roots carry no information unless the two covariances jointly span the ambient space. -/
+/-- **General singular-pencil theorem for `d ≥ 3`**: in any dimension `d ≥ 3`, any two rank-one
+second-moment matrices `u uᵀ` and `v vᵀ` share a nonzero common orthogonal vector `w`, so the
+matrix pencil `u uᵀ - μ v vᵀ` is identically singular (`det = 0` for every `μ : ℝ`). Thus
+generalized eigenvalue roots carry no information unless the two covariances jointly span the
+ambient space. -/
+theorem rankOne_pencil_det_zero {d : ℕ} (hd : 3 ≤ d) (u v : Fin d → ℝ) (μ : ℝ) :
+    (vecMulVec u u - μ • vecMulVec v v).det = 0 := by
+  let L : (Fin d → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) :=
+    { toFun := fun w => ![u ⬝ᵥ w, v ⬝ᵥ w]
+      map_add' := fun w₁ w₂ => by
+        ext i; fin_cases i <;> simp [dotProduct_add]
+      map_smul' := fun c w => by
+        ext i; fin_cases i <;> simp [dotProduct_smul, smul_eq_mul] }
+  have hker : LinearMap.ker L ≠ ⊥ := by
+    intro hbot
+    have hinj : Function.Injective L := LinearMap.ker_eq_bot.mp hbot
+    have hle := LinearMap.finrank_le_finrank_of_injective hinj
+    rw [Module.finrank_fin_fun, Module.finrank_fin_fun] at hle
+    omega
+  obtain ⟨w, hw_mem, hw_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
+  have hwL : L w = 0 := LinearMap.mem_ker.mp hw_mem
+  have huw : u ⬝ᵥ w = 0 := congr_fun hwL 0
+  have hvw : v ⬝ᵥ w = 0 := congr_fun hwL 1
+  rw [← Matrix.exists_mulVec_eq_zero_iff]
+  refine ⟨w, hw_ne, ?_⟩
+  simp only [sub_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, huw, hvw, zero_smul,
+    smul_zero, sub_self]
+
+/-- **Concrete `d = 3` singular-pencil witness**: `e₀ e₀ᵀ - μ e₁ e₁ᵀ` has determinant `0` for
+every `μ : ℝ` (special case of `rankOne_pencil_det_zero`). -/
 theorem rankOne_pencil_det_zero_three (μ : ℝ) :
     (vecMulVec (![(1 : ℝ), 0, 0]) (![1, 0, 0]) -
-      μ • vecMulVec (![(0 : ℝ), 1, 0]) (![0, 1, 0])).det = 0 := by
-  refine Matrix.det_eq_zero_of_row_eq_zero (2 : Fin 3) fun j => ?_
-  fin_cases j <;> simp
+      μ • vecMulVec (![(0 : ℝ), 1, 0]) (![0, 1, 0])).det = 0 :=
+  rankOne_pencil_det_zero (by norm_num) _ _ μ
 
 /-- Sanity for T4b: the shear `T = [[1, 1], [0, 1]]` has `det T = 1 ≠ 0`. -/
 theorem pencil_hypotheses : (!![(1 : ℝ), 1; 0, 1]).det ≠ 0 := by

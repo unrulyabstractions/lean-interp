@@ -104,7 +104,71 @@ graph LR
   CD --- |CountdownCodeRewardHacking| RH
   CD --- |CountdownCodeHomogenization| HO
   CD --- |CountdownCode/TiltShare| RS
+  ACT["AppliedCategoryTheory<br/>(Fong and Spivak)"]
+  AG["ApproximateGames<br/>(approximate games)"]
+  BL["BayesianLenses<br/>(Smithe / Braithwaite et al.)"]
+  BCat["BehaviorCategory<br/>(behavior categories)"]
+  CL["CategoricalLyapunov<br/>(Ames, Moeller, Tabuada)"]
+  COH["Coherence<br/>(coherence across folders)"]
+  FD["FunctorialDynamics<br/>(functorial dynamics)"]
+  HR["HallucinationRates<br/>(hallucination rates)"]
+  IMP["Improvisation<br/>(Pressing / lenses)"]
+  LL["LearningInTheLimit<br/>(Kleinberg and Mullainathan)"]
+  LY["LyapunovThesis<br/>(Lyapunov thesis)"]
+  NLR["NonLinearRepresentation<br/>(nonlinear representations)"]
+  PG["PersonaGeometry<br/>(persona geometry)"]
+  QS["QueerSpectral<br/>(archive and operator norms)"]
+  SD["SeeingDoing<br/>(Ortega et al.)"]
+  SH["SpectralHomogenization<br/>(refit spectrum)"]
+  SI["SpectralIdentifiability<br/>(spectral identifiability)"]
+  ACT --- |AppliedCategoryTheoryEnrichedLanguage| BTV
+  AG --- |ApproximateGamesMDP| RL
+  AG --- |ApproximateGamesCausal| G
+  BL --- |BayesianLensesTextMagnitude| BV
+  BL --- |BayesianLensesHomogenization| HO
+  BL --- |BayesianLensesLorenzTull| LT
+  BL --- |BayesianLenses| KL
+  BCat --- |BehaviorCategoryImprovisation| IMP
+  BCat --- |PersonaGeometryBehavior| PG
+  BCat --- |BehaviorCategory| BD
+  BCat --- |BehaviorCategory| HO
+  BCat --- |BehaviorCategory| SC
+  CL --- |BehaviorDynamicsLyapunov, BehaviorDynamicsTies| BD
+  CL --- |CategoricalLyapunovGradient| GL
+  CL --- |CategoricalLyapunovMDP| RL
+  CL --- |LyapunovThesisCategorical| LY
+  CL --- |FunctorialDynamicsLyapunov| FD
+  COH --- |Coherence| BD
+  COH --- |Coherence| HO
+  COH --- |Coherence| MC
+  COH --- |Coherence| RH
+  COH --- |Coherence| SC
+  FD --- |FunctorialDynamicsSpectral| SI
+  FD --- |FunctorialDynamicsMDP| RL
+  FD --- |FunctorialDynamicsTransformer| LM
+  HR --- |HallucinationRatesKalai| HA
+  HR --- |LearningInTheLimitHallucinationRates| LL
+  HR --- |ConsistencyHomogenization*| HO
+  IMP --- |Improvisation| CC
+  LL --- |LearningInTheLimitKM| BD
+  NLR --- |NonLinearGeiger| G
+  PG --- |HomogenizationModularRoles| HO
+  QS --- |QueerSpectral| SH
+  QS --- |QueerSpectral| SC
+  QS --- |QueerSpectral| RS
+  QS --- |QueerSpectral| MC
+  QS --- |QueerSpectral| BD
+  SD --- |SeeingDoing| G
+  SD --- |SeeingDoing| BD
+  SH --- |KLChainSteganography, SteganographyGenerations| KL
+  SH --- |SpectralHomogenizationConsensus| N
+  SH --- |SpectralHomogenization| HO
+  SH --- |SpectralHomogenization| BD
+  KL --- |SteganographyJigsawRelay| SC
 ```
+
+Three paper folders are currently standalone (no bridge file or cross-folder import):
+`CategoricalPhenomenology`, `DifferentialTreatmentTest`, and `FunctorDebiasing`.
 
 ## What each bridge says
 

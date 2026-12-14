@@ -276,6 +276,7 @@ def check_toyrelu22_false_positive():
     assert n.perfect(relu, FULL, FULL)
     assert n.logits(relu, {0, 1}, {0, 1}) == [0, 1, 1, 0] and n.perfect(relu, {0, 1}, {0, 1})
     assert n.logits(relu, {0, 1}, FULL) == [-1, 0, 0, -1] and not n.perfect(relu, {0, 1}, FULL)
+    check_strong_relu22_odd_out()
 
 
 def check_upward_closed_sanity():
@@ -306,3 +307,32 @@ def check_thirty_three_false_positives():
         assert not any(w.perfect(relu, FULL - {i}, FULL) for i in range(3))
         assert not any(w.perfect(relu, FULL, FULL - {j}) for j in range(3))
         assert w.perfect(relu, *node_mask(k))
+    # Heaviside false positives: 21 patterns with |M1| >= 2 and shape not in {(2,3), (3,2)}.
+    step_rest = [k for k in range(48)
+                 if shapes[k][0] >= 2 and shapes[k] not in [(2, 3), (3, 2)]]
+    assert len(step_rest) == 21
+    for k in step_rest:
+        w = witness(STEP_BASE, k)
+        assert w.perfect(step, FULL, FULL)
+        assert not any(w.perfect(step, FULL - {i}, FULL) for i in range(3))
+        assert not any(w.perfect(step, FULL, FULL - {j}) for j in range(3))
+        assert w.perfect(step, *node_mask(k))
+
+
+def check_strong_relu22_odd_out():
+    # ToyLiveWitnesses.lean: strongRelu22 and its oddOut transform (2L - 1).
+    sr22 = Net([[1, 1], [-1, -1], [1, 0]], [-1, 1, 0],
+               [[1, 2, 2], [0, 1, 0], [0, -1, 1]], [0, 1, 1], [-1, -1, 1], 2)
+    assert sr22.logits(relu, FULL, FULL) == [-2, 2, 1, 0]
+    assert sr22.logits(relu, {0, 1}, {0, 1}) == [-2, 1, 1, 0]
+    sr22_odd = Net(sr22.W, sr22.b, sr22.V, sr22.d, [2 * u for u in sr22.u], 2 * sr22.c - 1)
+    assert sr22_odd.logits(relu, FULL, FULL) == [-5, 3, 1, -1]
+    assert sr22_odd.logits(relu, {0, 1}, {0, 1}) == [-5, 1, 1, -1]
+    assert all(v != 0 for v in sr22_odd.logits(relu, FULL, FULL))
+    assert all(v != 0 for v in sr22_odd.logits(relu, {0, 1}, {0, 1}))
+    assert unique_b(sr22_odd, relu, 16)
+    assert not any(sr22_odd.perfect(relu, FULL - {i}, FULL) for i in range(3))
+    assert not any(sr22_odd.perfect(relu, FULL, FULL - {j}) for j in range(3))
+    full_L = sr22_odd.logits(relu, FULL, FULL)
+    assert all(sr22_odd.logits(relu, FULL - {i}, FULL) != full_L for i in range(3))
+    assert all(sr22_odd.logits(relu, FULL, FULL - {j}) != full_L for j in range(3))

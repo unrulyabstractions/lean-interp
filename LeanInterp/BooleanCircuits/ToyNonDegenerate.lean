@@ -29,6 +29,13 @@ inside `(M₁, M₂)`, or drop a neuron that is causally inert in the full netwo
 * no two distinct kept second-layer neurons `k, k' ∈ M₂` compute the same function under `M₁`;
 * deleting any single first- or second-layer neuron changes the full network's logit on some input.
 
+**Scope of `StronglyNonDegenerate`.** Distinctness checks raw pointwise activation inequality (`≠`)
+on the four Boolean inputs, not affine independence, positive-rescaling equivalence, or a minimum
+spread margin. Thus rescaled/negated copies (`q₁ = 2 q₀` or `-q₀`), pairwise affine copies (such as
+`strongRelu13` under `M₁ = {0}`), cancelling complements (`liveStep22.halfShift` under `univ`), and
+low-spread saturated neurons (the dropped neuron of `tanhNet22`) are not excluded by
+`StronglyNonDegenerate`.
+
 Pattern `k` is **non-degenerately realizable** (`NonDegeneratePatternRealizable`) when some
 network has `k` as its strict unique perfect pattern and is a non-degenerate realization of `k`,
 and **strongly non-degenerately realizable** (`StronglyNonDegeneratePatternRealizable`) when the
@@ -147,7 +154,8 @@ theorem NonDegenerate.negOut {N : TwoLayerNet h₁ h₂} {M₁ : Finset (Fin h�
 /-- A **strongly non-degenerate realization** of `(M₁, M₂)`: extends `NonDegenerate` by requiring
 every kept second-layer neuron to remain non-constant and pairwise distinct under the pattern mask
 `M₁`, and every single neuron of both layers to be individually causally active in the full
-network. -/
+network. Distinctness checks raw pointwise activation inequality (`≠`), not affine independence or
+a quantitative spread margin. -/
 structure StronglyNonDegenerate (σ : ℝ → ℝ) (N : TwoLayerNet h₁ h₂) (M₁ : Finset (Fin h₁))
     (M₂ : Finset (Fin h₂)) : Prop extends N.NonDegenerate σ M₁ M₂ where
   /-- Every kept second-layer neuron is non-constant on the four inputs under `M₁`. -/

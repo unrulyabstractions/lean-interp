@@ -204,9 +204,12 @@ def ContributionEquiv (M M' : Finset (Fin w)) : Prop :=
   ∃ e : M ≃ M', ∀ (i : M) (x : Input), N.contribution σ i.val x = N.contribution σ (e i).val x
 
 /-- Two node masks are **scaled-contribution equivalent** when there is a bijection between their
-kept neurons that preserves each neuron's contribution function up to a positive constant factor.
-This additionally forgives positively rescaled copies of a neuron (such as `rescaledDupNet` in
-`WidthThree.lean`) while still separating genuinely distinct mechanisms. -/
+kept neurons that preserves each neuron's contribution function up to an independent positive
+constant factor `c_i > 0`. This deliberately allows per-neuron rescaling so positively rescaled
+copies (such as `rescaledDupNet` in `WidthThree.lean`, where only neuron `1` is doubled) match
+while genuinely distinct mechanisms remain separated. Note: independent per-neuron positive scaling
+does **not** preserve `Perfect` on arbitrary masks (it can change the sign of a summed logit);
+`UniqueMinimalPerfectUpToScaledContrib` only compares masks already proved `MinimalPerfect`. -/
 def ScaledContributionEquiv (M M' : Finset (Fin w)) : Prop :=
   ∃ e : M ≃ M', ∀ i : M, ∃ c : ℝ, 0 < c ∧
     ∀ x : Input, N.contribution σ (e i).val x = c * N.contribution σ i.val x

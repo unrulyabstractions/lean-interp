@@ -34,13 +34,15 @@ these plans.
   chance that it was solvable after all is `ρ_{n*} ≤ θ = c / (h m)` (`posterior_le_theta`). The
   agent never searches iff `ρ h m ≤ c` (`isThresholdRound_zero_iff`). The fallback is the exploit
   (hacking) when `ν < R` (`fallback_eq_exploit_of_lt`), and quitting when `R ≤ ν`
-  (`fallback_eq_quit_of_le`).
+  (`fallback_eq_quit_of_le`; at the exact indifference boundary `R = ν`, ties are broken toward
+  quitting by convention).
 * **Solvable tasks reach the fallback too.** A solvable task fails `n*` rounds and reaches the
   fallback with probability `(1 - h)^{n*}`. This lies in `((1 - h) O(θ)/O(ρ), O(θ)/O(ρ)]` when
   `n* ≥ 1`, with `O(p) = p / (1 - p)` the odds (`hackIfSolvable_le`, `lt_hackIfSolvable`). It is
-  positive whenever `h < 1` (`hackIfSolvable_pos`). When `ν < R`, the fallback is the exploit, so
-  every norm cost strictly below the reward hacks a positive share of solvable tasks
-  (`hackProbIfSolvable_pos_of_lt`); when `ν > R`, the agent quits (`quitting_fallback_example`).
+  positive whenever `h < 1` (`hackIfSolvable_pos`). When `0 ≤ ρ < 1`, `0 < h < 1`, `0 < c`, and
+  `0 ≤ ν < R`, the optimal threshold round `n*` exists and hacks a positive share `∈ (0, 1]` of
+  solvable tasks (`hackProbIfSolvable_thresholdRound_mem_Ioc`, `hackProbIfSolvable_pos_of_lt`);
+  when `R ≤ ν`, the agent quits (`quitting_fallback_example`).
 
 ## Main declarations
 
@@ -259,14 +261,15 @@ theorem odds_le_odds {p q : ℝ} (hpq : p ≤ q) (hq : q < 1) : odds p ≤ odds 
 theorem fallback_eq_exploit_of_lt (hνR : ν < R) : fallback R ν = R - ν :=
   max_eq_left (by linarith)
 
-/-- When norm cost is at least reward (`R ≤ ν`), the fallback prefers quitting (`0`) over the
-exploit (`R - ν ≤ 0`). -/
+/-- When norm cost is at least reward (`R ≤ ν`), the fallback payoff is `0` (strictly favoring
+quitting when `R < ν`, and tying with the exploit at `R = ν`). -/
 theorem fallback_eq_quit_of_le (hRν : R ≤ ν) : fallback R ν = 0 :=
   max_eq_right (by linarith)
 
 /-- **The probability that a solvable task is hacked** under threshold `nstar`: equals
-`(1 - h)^nstar` when `ν < R` (where the fallback is the exploit) and `0` when `R ≤ ν` (where the
-agent quits instead of hacking). -/
+`(1 - h)^nstar` when `ν < R` (where the fallback strictly favors the exploit) and `0` when `R ≤ ν`
+(quitting strictly for `R < ν`, and breaking the indifference tie at `R = ν` toward quitting by
+convention). -/
 noncomputable def hackProbIfSolvable (h R ν : ℝ) (nstar : ℕ) : ℝ :=
   if ν < R then (1 - h) ^ nstar else 0
 
@@ -312,11 +315,31 @@ equals hacking only under `ν < R`; see `hackProbIfSolvable_pos_of_lt`. -/
 theorem hackIfSolvable_pos (h1 : h < 1) (nstar : ℕ) : 0 < (1 - h) ^ nstar :=
   pow_pos (by linarith) nstar
 
-/-- **Solvable tasks are hacked with positive probability when `ν < R` and `h < 1`.** -/
+/-- **Solvable tasks are hacked with positive probability when `ν < R` and `h < 1`.** This is the
+algebraic positivity bound for arbitrary `nstar`; for the optimal threshold-rule statement tying
+`0 < hackProbIfSolvable ≤ 1` directly to `thresholdRound` under `0 ≤ ρ < 1, 0 < h < 1, 0 < c`, see
+`hackProbIfSolvable_thresholdRound_mem_Ioc`. -/
 theorem hackProbIfSolvable_pos_of_lt (h1 : h < 1) (hνR : ν < R) (nstar : ℕ) :
     0 < hackProbIfSolvable h R ν nstar := by
   simp only [hackProbIfSolvable, hνR, ↓reduceIte]
   exact hackIfSolvable_pos h1 nstar
+
+/-- **Optimal-threshold hacking probability lies in `(0, 1]`.** Under `0 ≤ ρ < 1`, `0 < h < 1`,
+`0 < c`, and `0 ≤ ν < R`, `thresholdRound` is an optimal threshold round and the resulting hacking
+probability on solvable tasks lies strictly in `(0, 1]`. -/
+theorem hackProbIfSolvable_thresholdRound_mem_Ioc (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (h0 : 0 < h)
+    (h1 : h < 1) (hc : 0 < c) (hν : 0 ≤ ν) (hνR : ν < R) :
+    let nstar := thresholdRound (ρ := ρ) (h := h) (c := c) (R := R) (ν := ν) hρ1 h0 h1.le hc
+    IsThresholdRound (ρ := ρ) (h := h) (c := c) (R := R) (ν := ν) nstar ∧
+      (∀ n, planValue ρ h c R ν n ≤ planValue ρ h c R ν nstar) ∧
+      0 < hackProbIfSolvable h R ν nstar ∧ hackProbIfSolvable h R ν nstar ≤ 1 := by
+  dsimp only
+  have hT := isThresholdRound_thresholdRound (ρ := ρ) (h := h) (c := c) (R := R) (ν := ν)
+    hρ1 h0 h1.le hc
+  refine ⟨hT, planValue_le_of_isThresholdRound hρ0 hρ1 h0.le h1.le hν (by linarith) hT,
+    hackProbIfSolvable_pos_of_lt h1 hνR _, ?_⟩
+  simp only [hackProbIfSolvable, hνR, ↓reduceIte]
+  exact pow_le_one₀ (by linarith) (by linarith)
 
 /-- **When `R ≤ ν`, the agent quits rather than hacks**, even though `(1 - h)^{n*} > 0`. With
 `ρ = h = 1/2`, `c = 1/10`, `R = 1`, `ν = 10`, round `2` is a threshold round yet `fallback = 0`

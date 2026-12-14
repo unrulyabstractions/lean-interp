@@ -53,7 +53,7 @@ companion notes).
 | M1 | A finer code leaves a smaller remainder; the converse holds | `remainder_mono_of_refines`, `refines_iff_remainder_subset` | `Translation.lean` | Elementary | proved |
 | A4 critique | A stack of `T` codes read at once is one code with kernel the meet and at most `k ^ T` meanings | `ker_sediment`, `card_range_sediment_le` | `Translation.lean` | Ours | proved |
 | M2 | Gibbs' inequality when the second law may vanish where the first does | `klDiv_nonneg_of_absCont`, `klDiv_eq_zero_iff_of_absCont` | `Drive.lean` | Known (Gibbs' inequality) | proved |
-| M2 | `D(f) ≥ 0` and `D(f) = 0` iff `f` is strongly lumpable (`π > 0`; `∑ π = 1` needed only to read `D` as an expectation) | `Chain.drivingInfo`, `Chain.drivingInfo_nonneg`, `Chain.drivingInfo_eq_zero_iff`, `Chain.drivingInfo_pos_of_not_lumpable` | `Drive.lean` | Known (Kemeny & Snell 1960, strong lumpability); KL form ours | proved |
+| M2 | `D(f) ≥ 0` and `D(f) = 0` iff `f` is strongly lumpable (`π > 0`; `∑ π = 1` needed only to read `D` as an expectation) | `Chain.drivingInfo`, `Chain.drivingInfo_nonneg`, `Chain.drivingInfo_eq_zero_iff`, `Chain.drivingInfo_pos_of_not_lumpable` | `Drive.lean` | Known (Kemeny & Snell 1960, strong lumpability; informational-closure KL form of Bertschinger, Olbrich, Ay & Jost 2006; Pfante et al. 2014) | proved |
 | M2 | `D(f) ≤ Rem(f)`; the meaning sequence can have memory | | | Ours | open (needs conditional mutual information) |
 | M3 | Partition lumpability agrees with code lumpability on `ker f` | `isLumpablePartition_ker_iff` | `ClosingCapacity.lean` | Known (Kemeny & Snell 1960) | proved |
 | M3 | Lumpable partitions are closed under arbitrary joins | `isLumpablePartition_sSup` | `ClosingCapacity.lean` | Known (partition lattice / lumpability) | proved |
@@ -101,7 +101,7 @@ companion notes).
 | M14 | Spectrum in `[0, 1]`; `λ₂ = ρ_HGR²`; convergence of `K^t` | | | Known (Hirschfeld-Gebelein-Rényi) | open |
 | M15 | Capacity drop cuts across the old code; local retranslation gets stuck | | | Ours | numerical only, not formalized |
 | M16a | Coherence plus novelty is the entropy | | | Known | not formalized (holds by definition) |
-| M16b | The Rescorla-Wagner update is a gradient step on `½ (s − a)² + λ c s` | `gradientDescent_put_rescorlaWagner` | `Lenses.lean` | Known (Rescorla & Wagner 1972); lens form ours | proved |
+| M16b | The Rescorla-Wagner update is a gradient step on `½ (s − a)² + λ c s` (with formalized derivative `HasDerivAt`/`deriv`) | `rescorlaWagnerLoss`, `hasDerivAt_rescorlaWagnerLoss`, `deriv_rescorlaWagnerLoss`, `gradientDescent_put_rescorlaWagner`, `gradientDescent_put_deriv_rescorlaWagner` | `Lenses.lean` | Known (Rescorla & Wagner 1972); lens form ours | proved |
 
 ## Sanity theorems
 

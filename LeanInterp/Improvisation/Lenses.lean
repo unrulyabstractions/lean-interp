@@ -188,8 +188,34 @@ theorem surpriseLens_laws :
 
 /-! ## Learning as gradient descent -/
 
+/-- **The regularized squared-error loss** `½ (s - a)² + λ c s` whose gradient produces the
+Rescorla-Wagner update (M16(b)). -/
+noncomputable def rescorlaWagnerLoss (a lam c s : ℝ) : ℝ :=
+  (1 / 2 : ℝ) * (s - a) ^ 2 + lam * c * s
+
+/-- **Derivative of `rescorlaWagnerLoss`**: `d/ds [½ (s - a)² + λ c s] = s - a + λ c`. -/
+theorem hasDerivAt_rescorlaWagnerLoss (a lam c s : ℝ) :
+    HasDerivAt (rescorlaWagnerLoss a lam c) (s - a + lam * c) s := by
+  have h1 : HasDerivAt (fun x : ℝ => x - a) 1 s := (hasDerivAt_id s).sub_const a
+  have h2 : HasDerivAt (fun x : ℝ => (x - a) ^ 2) (2 * (s - a) ^ (2 - 1) * 1) s := h1.pow 2
+  have h3 : HasDerivAt (fun x : ℝ => (1 / 2 : ℝ) * (x - a) ^ 2)
+      ((1 / 2 : ℝ) * (2 * (s - a) ^ (2 - 1) * 1)) s := h2.const_mul (1 / 2 : ℝ)
+  have h4 : HasDerivAt (fun x : ℝ => lam * c * x) (lam * c * 1) s :=
+    (hasDerivAt_id s).const_mul (lam * c)
+  have hsum : HasDerivAt (fun x : ℝ => (1 / 2 : ℝ) * (x - a) ^ 2 + lam * c * x)
+      ((1 / 2 : ℝ) * (2 * (s - a) ^ (2 - 1) * 1) + lam * c * 1) s := h3.add h4
+  have hval : (1 / 2 : ℝ) * (2 * (s - a) ^ (2 - 1) * 1) + lam * c * 1 = s - a + lam * c := by
+    ring
+  rw [hval] at hsum
+  exact hsum
+
+/-- `deriv` form of `hasDerivAt_rescorlaWagnerLoss`. -/
+theorem deriv_rescorlaWagnerLoss (a lam c s : ℝ) :
+    deriv (rescorlaWagnerLoss a lam c) s = s - a + lam * c :=
+  (hasDerivAt_rescorlaWagnerLoss a lam c s).deriv
+
 /-- **The Rescorla-Wagner update is a gradient step** (M16(b)). Gradient descent with step `η` on
-the loss `½ (s - a)² + λ c s` has gradient `s - a + λ c`, and its update is
+`rescorlaWagnerLoss a lam c` (`½ (s - a)² + λ c s`) has gradient `s - a + λ c`, and its update is
 `s ← (1 - η) s + η a - η λ c`. This is the least-mean-squares rule (Sutton and Barto 1981). We use
 it as one instance of Pressing's monotone strength update (p. 28). So the slow loop of the
 improviser is `ParaLens.learner`. -/
@@ -197,5 +223,12 @@ theorem gradientDescent_put_rescorlaWagner (η s a lam c : ℝ) :
     (gradientDescent η).put s (s - a + lam * c) = (1 - η) * s + η * a - η * lam * c := by
   simp only [gradientDescent, smul_eq_mul]
   ring
+
+/-- Gradient-descent step written directly with `deriv (rescorlaWagnerLoss a lam c) s`. -/
+theorem gradientDescent_put_deriv_rescorlaWagner (η s a lam c : ℝ) :
+    (gradientDescent η).put s (deriv (rescorlaWagnerLoss a lam c) s) =
+      (1 - η) * s + η * a - η * lam * c := by
+  rw [deriv_rescorlaWagnerLoss]
+  exact gradientDescent_put_rescorlaWagner η s a lam c
 
 end LeanInterp.Improvisation

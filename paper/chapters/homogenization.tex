@@ -348,7 +348,7 @@ If the draws are independent, then for every $\varepsilon\ge 0$,
   \qquad
   \Pr\bigl[\,\exists i:\ |\widehat{\Beh}_i-\dflt{x}_i|\ge\varepsilon\,\bigr]\le 2n\,e^{-2N\varepsilon^2}.
 \]
-Hence $N\ge\ln(2n/\delta)/(2\varepsilon^2)$ draws give confidence $1-\delta$, and with probability at least $1-\delta$ every axis is within $\sqrt{\ln(2n/\delta)/(2N)}$.
+So $N\ge\ln(2n/\delta)/(2\varepsilon^2)$ draws give confidence $1-\delta$, and with probability at least $1-\delta$ every axis is within $\sqrt{\ln(2n/\delta)/(2N)}$.
 \lean{Bridges.integral_estimatedDefault}
 \lean{Bridges.estimatedDefault_deviation_le}
 \lean{Bridges.estimatedDefault_supDeviation_le}
@@ -1420,7 +1420,7 @@ For every reweighting $Q$ of the base model,
 \[
   \E_Q[\dev_Q]\;\le\;\E_Q[r_\chi]+\rho_s(Q)\;\le\;2\,\E_Q[r_\chi].
 \]
-Moreover $\E_Q[\dev_Q^2]=\E_Q[r_\chi^2]-\rho_s(Q)^2$.
+Also $\E_Q[\dev_Q^2]=\E_Q[r_\chi^2]-\rho_s(Q)^2$.
 \lean{Bridges.expectedDeviance_le_two_meanStray}
 \lean{Bridges.meanSq_reoriented_eq}
 \end{proposition}
@@ -2828,7 +2828,7 @@ Its approximations and analogies are out of scope, and for each we prove the pre
 
 \begin{proposition}[Eq.~B.29]
 For $n>0$ axes, $\E[\dev^2]=\Var[\dev]+\E[\dev]^2=\frac1n\sum_{i}\Var[\Beh_i(y)]$.
-Moreover $\Var[\dev]\le\E[\dev^2]\le\E[\dev]$.
+Also $\Var[\dev]\le\E[\dev^2]\le\E[\dev]$.
 \lean{Homogenization.meanSqDeviance_eq_variance_add_sq}
 \lean{Homogenization.meanSqDeviance_eq_avg_axisVariance}
 \lean{Homogenization.devianceVariance_le_meanSqDeviance}

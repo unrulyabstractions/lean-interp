@@ -14,9 +14,11 @@ principal modes, invariant under `cov`, and projecting onto it.
   **cover-fixed** subspace `U` kills `v` (`starProjection_code_eq_zero`), so a record projected
   onto the cover-fit subspace carries no trace of the code, whatever its strength
   (`starProjection_add_code`). However, if population top-`k` PCA is **refit** on `codedCov`,
-  invariance of `U` alone does not keep `U` as the top modes: `U` remains strictly above `Uᗮ`
-  only while `h` does not close the spectral gap (`codedCov_spectralGap_keeps_top`), and a strong
-  enough code overtakes `U` as the top principal mode (`codedCov_overtakes_principal_mode`).
+  invariance of `U` alone does not keep `U` as the top modes: under symmetry and `U`-invariance of
+  `cov`, `U` stays the top eigenspace when `lmax + max h 0 * ‖v‖² < lmin`
+  (`codedCov_topEigenspace_of_invariant`; the weaker quadratic-form comparison without symmetry or
+  `U`-invariance is `codedCov_spectralGap_keeps_top`), while a strong enough code overtakes `U` as
+  the top principal mode (`codedCov_overtakes_principal_mode`).
   Sample PCA additionally leaks a finite-sample component, which we do not treat.
 * **Scanning every key is the top eigenvalue test** (T5e). The keyed statistic of `n` records for
   a key `v` is `∑_t ⟨x_t, v⟩²` (`keyedStat`), the quadratic form of the scatter map
@@ -29,7 +31,9 @@ principal modes, invariant under `cov`, and projecting onto it.
 ## Main declarations
 
 * `codeMap`, `codedCov`, `codedCov_apply_of_mem`, `codedCov_mapsTo`,
-  `starProjection_code_eq_zero`, `starProjection_add_code`.
+  `starProjection_code_eq_zero`, `starProjection_add_code`,
+  `codedCov_spectralGap_keeps_top`, `codedCov_topEigenspace_of_invariant`,
+  `codedCov_overtakes_principal_mode`.
 * `scatter`, `keyedStat`, `keyedStat_eq_inner`, `scatter_isSymmetric`,
   `scanAll_eq_topEigenvalue`.
 * `erasure_nondegenerate`, `scan_nondegenerate`.
@@ -163,10 +167,13 @@ theorem scan_nondegenerate :
         (EuclideanSpace.single 1 1) = 0 := by
   constructor <;> simp [keyedStat, EuclideanSpace.inner_single_left]
 
-/-- **Spectral-gap condition for refit population PCA.** If `v ∈ Uᗮ` with `‖v‖ = 1`, every
+/-- **Quadratic-form spectral-gap comparison on `U` vs. `Uᗮ`.** If `v ∈ Uᗮ` with `‖v‖ = 1`, every
 unit vector in `U` has quadratic form at least `λ_min` under `cov`, and every unit vector in `Uᗮ`
 has quadratic form at most `λ_max` under `cov` with `λ_max + max h 0 < λ_min`, then under
-`codedCov cov h v` every unit vector in `U` still strictly beats every unit vector in `Uᗮ`. -/
+`codedCov cov h v` every unit vector in `U` still strictly beats every unit vector in `Uᗮ`. Note:
+without symmetry and `U`-invariance of `cov`, this does **not** keep `U` as an eigenspace; see
+`codedCov_topEigenspace_of_invariant` for the eigenspace theorem under symmetry and `U`-invariance.
+-/
 theorem codedCov_spectralGap_keeps_top {cov : E →ₗ[ℝ] E} {h lmin lmax : ℝ} {U : Submodule ℝ E}
     {v : E} (hv : v ∈ Uᗮ) (hvnorm : ‖v‖ = 1)
     (hU : ∀ u ∈ U, ‖u‖ = 1 → lmin ≤ ⟪cov u, u⟫)
@@ -192,6 +199,117 @@ theorem codedCov_spectralGap_keeps_top {cov : E →ₗ[ℝ] E} {h lmin lmax : �
   have hu' := hU u hu hun
   have hw' := hUperp w hw hwn
   linarith
+
+/-- **Refit population PCA keeps `U` as its top eigenspace under symmetry, `U`-invariance, and the
+spectral gap `lmax + max h 0 * ‖v‖² < lmin`.** If `cov` is symmetric and preserves `U`, `v ∈ Uᗮ`,
+`⟪cov u, u⟫ ≥ lmin ‖u‖²` on `U`, and `⟪cov w, w⟫ ≤ lmax ‖w‖²` on `Uᗮ`, then `codedCov cov h v` is
+symmetric, preserves both `U` and `Uᗮ`, every eigenvector with eigenvalue `μ ≥ lmin` lies in `U`,
+and every eigenvector with eigenvalue `μ < lmin` lies in `Uᗮ`. -/
+theorem codedCov_topEigenspace_of_invariant {cov : E →ₗ[ℝ] E} {h lmin lmax : ℝ}
+    {U : Submodule ℝ E} [U.HasOrthogonalProjection] {v : E}
+    (hsym : cov.IsSymmetric) (hUinv : ∀ u ∈ U, cov u ∈ U) (hv : v ∈ Uᗮ)
+    (hU : ∀ u ∈ U, lmin * ‖u‖ ^ 2 ≤ ⟪cov u, u⟫)
+    (hUperp : ∀ w ∈ Uᗮ, ⟪cov w, w⟫ ≤ lmax * ‖w‖ ^ 2)
+    (hgap : lmax + max h 0 * ‖v‖ ^ 2 < lmin) :
+    (codedCov cov h v).IsSymmetric ∧
+    (∀ u ∈ U, codedCov cov h v u ∈ U) ∧
+    (∀ w ∈ Uᗮ, codedCov cov h v w ∈ Uᗮ) ∧
+    (∀ μ x, x ≠ 0 → codedCov cov h v x = μ • x → lmin ≤ μ → x ∈ U) ∧
+    (∀ μ x, x ≠ 0 → codedCov cov h v x = μ • x → μ < lmin → x ∈ Uᗮ) := by
+  have hcodesym : (codedCov cov h v).IsSymmetric := by
+    intro x y
+    simp only [codedCov, codeMap, LinearMap.add_apply, LinearMap.smul_apply,
+      LinearMap.smulRight_apply, innerₗ_apply_apply, inner_add_left, inner_add_right,
+      real_inner_smul_left, real_inner_smul_right]
+    rw [hsym x y, real_inner_comm x v]
+    ring
+  have hUmaps : ∀ u ∈ U, codedCov cov h v u ∈ U := codedCov_mapsTo h hUinv hv
+  have hUperpmaps : ∀ w ∈ Uᗮ, codedCov cov h v w ∈ Uᗮ := by
+    intro w hw
+    rw [Submodule.mem_orthogonal]
+    intro u hu
+    rw [real_inner_comm, hcodesym w u, real_inner_comm]
+    exact Submodule.inner_right_of_mem_orthogonal (hUmaps u hu) hw
+  have hquad_perp : ∀ w ∈ Uᗮ,
+      ⟪codedCov cov h v w, w⟫ ≤ (lmax + max h 0 * ‖v‖ ^ 2) * ‖w‖ ^ 2 := by
+    intro w hw
+    have hcode : ⟪codedCov cov h v w, w⟫ = ⟪cov w, w⟫ + h * ⟪v, w⟫ ^ 2 := by
+      simp [codedCov, codeMap, inner_add_left, inner_smul_left, sq]
+    have hcs : ⟪v, w⟫ ^ 2 ≤ ‖v‖ ^ 2 * ‖w‖ ^ 2 := by
+      have h1 : |⟪v, w⟫| ≤ ‖v‖ * ‖w‖ := abs_real_inner_le_norm v w
+      have h2 : |⟪v, w⟫| ^ 2 ≤ (‖v‖ * ‖w‖) ^ 2 :=
+        sq_le_sq' (by linarith [abs_nonneg ⟪v, w⟫, mul_nonneg (norm_nonneg v) (norm_nonneg w)]) h1
+      simpa [sq_abs, mul_pow] using h2
+    have hterm : h * ⟪v, w⟫ ^ 2 ≤ max h 0 * ‖v‖ ^ 2 * ‖w‖ ^ 2 := by
+      by_cases hh : 0 ≤ h
+      · rw [max_eq_left hh]
+        have := mul_le_mul_of_nonneg_left hcs hh
+        linarith
+      · rw [max_eq_right (le_of_not_ge hh), zero_mul, zero_mul]
+        exact mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hh) (sq_nonneg _)
+    have hw' := hUperp w hw
+    linarith
+  have hsplit : ∀ (μ : ℝ) (x : E), codedCov cov h v x = μ • x →
+      let u := (U.starProjection x : E)
+      let w := x - u
+      u ∈ U ∧ w ∈ Uᗮ ∧ codedCov cov h v u = μ • u ∧ codedCov cov h v w = μ • w := by
+    intro μ x heig
+    let u : E := U.starProjection x
+    let w : E := x - u
+    have hu : u ∈ U := Submodule.starProjection_apply_mem U x
+    have hw : w ∈ Uᗮ := Submodule.sub_starProjection_mem_orthogonal x
+    have hxu : u + w = x := add_sub_cancel u x
+    have hdiff : codedCov cov h v u - μ • u = -(codedCov cov h v w - μ • w) := by
+      have hadd : codedCov cov h v u + codedCov cov h v w = μ • u + μ • w := by
+        rw [← map_add, hxu, heig, ← smul_add, hxu]
+      rw [neg_sub, sub_eq_iff_eq_add]
+      have : codedCov cov h v u + codedCov cov h v w - μ • w = μ • u := by
+        rw [hadd]; abel
+      calc codedCov cov h v u = (codedCov cov h v u + codedCov cov h v w - μ • w) -
+              codedCov cov h v w + μ • w := by abel
+        _ = μ • u - codedCov cov h v w + μ • w := by rw [this]
+        _ = μ • w - codedCov cov h v w + μ • u := by abel
+    have hmemU : codedCov cov h v u - μ • u ∈ U :=
+      U.sub_mem (hUmaps u hu) (U.smul_mem μ hu)
+    have hmemP : codedCov cov h v u - μ • u ∈ Uᗮ := by
+      rw [hdiff]
+      exact Uᗮ.neg_mem (Uᗮ.sub_mem (hUperpmaps w hw) (Uᗮ.smul_mem μ hw))
+    have h0U : codedCov cov h v u - μ • u = 0 := by
+      have hinner : ⟪codedCov cov h v u - μ • u, codedCov cov h v u - μ • u⟫ = 0 :=
+        Submodule.inner_left_of_mem_orthogonal hmemU hmemP
+      exact inner_self_eq_zero.mp hinner
+    have h0W : codedCov cov h v w - μ • w = 0 := by
+      have : -(codedCov cov h v w - μ • w) = 0 := hdiff.symm.trans h0U
+      exact neg_eq_zero.mp this
+    exact ⟨hu, hw, sub_eq_zero.mp h0U, sub_eq_zero.mp h0W⟩
+  refine ⟨hcodesym, hUmaps, hUperpmaps, ?_, ?_⟩
+  · intro μ x _ heig hμ
+    obtain ⟨hu, hw, _, heigw⟩ := hsplit μ x heig
+    set u : E := U.starProjection x
+    set w : E := x - u
+    have hw0 : w = 0 := by
+      by_contra hwne
+      have hnorm : 0 < ‖w‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hwne)
+      have h1 : ⟪codedCov cov h v w, w⟫ = μ * ‖w‖ ^ 2 := by
+        rw [heigw, real_inner_smul_left, real_inner_self_eq_norm_sq]
+      have h2 := hquad_perp w hw
+      nlinarith
+    have hxe : x = u := sub_eq_zero.mp hw0
+    rwa [hxe]
+  · intro μ x _ heig hμ
+    obtain ⟨hu, hw, heigu, _⟩ := hsplit μ x heig
+    set u : E := U.starProjection x
+    set w : E := x - u
+    have hu0 : u = 0 := by
+      by_contra hune
+      have hnorm : 0 < ‖u‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hune)
+      have h1 : ⟪cov u, u⟫ = μ * ‖u‖ ^ 2 := by
+        rw [← codedCov_apply_of_mem cov h hv hu, heigu, real_inner_smul_left,
+          real_inner_self_eq_norm_sq]
+      have h2 := hU u hu
+      nlinarith
+    have hxe : x = w := by simp [w, hu0]
+    rwa [hxe]
 
 /-- Diagonal covariance `diag(2, 1)` on `ℝ²` used to illustrate eigenvalue crossing under refit
 PCA. -/

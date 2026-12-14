@@ -24,17 +24,30 @@ The counts do not change:
   (`nonDegeneratePatternRealizable_tanh_iff`), certifying the existing witnesses `tanhNet12` …
   `tanhNet32` by disjoint rational intervals.
 
-The false positives of the single-deletion test survive non-degeneracy as well: 33 patterns for
-the ReLU and `tanh`, and 21 patterns for the Heaviside step.
+The false positives of the single-deletion test survive both `NonDegenerate` and
+`StronglyNonDegenerate` (pattern-masked layer-two liveness/distinctness plus individual causal
+activity of every neuron in the full network): 33 patterns for ReLU and `tanh`, and 21 patterns
+for Heaviside. (Leaky ReLU has strict-margin classification in `ToyStrict.lean`, not
+`NonDegenerate` or `StronglyNonDegenerate` classification here.) Note that `StronglyNonDegenerate`
+checks raw pointwise activation inequality (`≠`), not affine independence or quantitative spread
+margins (`ToyNonDegenerate.lean`).
 
 ## Main declarations
 
-* `liveReluBase`, `liveStepBase`: base non-degenerate witnesses by shape.
+* `liveReluBase`, `liveStepBase`: base `NonDegenerate` witnesses by shape.
 * `nonDegeneratePatternRealizable_relu_iff`, `nonDegeneratePatternRealizable_heaviside_iff`,
   `nonDegeneratePatternRealizable_tanh_iff`.
 * `singleDeletion_unsound_nonDegenerate_relu`, `singleDeletion_unsound_nonDegenerate_heaviside`,
   `singleDeletion_unsound_nonDegenerate_tanh`.
 * `nonDegeneratePatternRealizable_examples`, `toyRelu22_not_nonDegenerate`.
+* `strongReluBase`, `strongStepBase`, `strongTanhBase`: base `StronglyNonDegenerate` witnesses.
+* `stronglyNonDegeneratePatternRealizable_relu_iff`,
+  `stronglyNonDegeneratePatternRealizable_heaviside_iff`,
+  `stronglyNonDegeneratePatternRealizable_tanh_iff`.
+* `singleDeletion_unsound_stronglyNonDegenerate_relu`,
+  `singleDeletion_unsound_stronglyNonDegenerate_heaviside`,
+  `singleDeletion_unsound_stronglyNonDegenerate_tanh`.
+* `liveRelu22_not_stronglyNonDegenerate`.
 -/
 
 namespace BooleanCircuits

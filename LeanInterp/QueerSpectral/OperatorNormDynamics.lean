@@ -13,28 +13,37 @@ instantiates the operator framework directly on concrete operators from across `
 
 ## Main results
 
-1. **Two-way separation of frozen-`p` vs. coupled `p ↦ T p p` stability.**
-   * `dampedCoupledModeOp_frozen_attracting_coupled_repelling`: for the smooth, simplex-preserving,
-     `1/2`-contractive operator `dampedPull (1 / 2) (fun r => modeTilt 1 r r)`, the uniform law
-     `uniformVec 2` is globally frozen-`p` attracting and satisfies `IsAttractingSelfConsistent`,
-     yet is strictly **repelling** under `coupledStep`.
-   * `swapDampedOp_coupled_attracting_frozen_nonattracting`: for the continuous, simplex-preserving
-     operator `T p q = (1 - |p 0 - 1/2|) swap(q) + |p 0 - 1/2| uniformVec 2`, `uniformVec 2`
-     **fails** `IsAttractingSelfConsistent` (frozen map is a period-2 swap), yet is **globally
-     attracting** under `coupledStep` from every probability vector on `Fin 2`.
+1. **Two-way separation of frozen-`p` vs. coupled `p ↦ T p p` dynamics.**
+   * `dampedCoupledModeOp_frozen_attracting_coupled_repelling` and
+     `dampedCoupledModeOp_simplex_continuous_and_repelling`: for the `1/2`-contractive,
+     simplex-preserving operator `dampedPull (1 / 2) (fun r => modeTilt 1 r r)` (continuous on
+     `Δ(Fin 2) × ℝ²`), `uniformVec 2` is globally frozen-`p` attracting and satisfies
+     `IsAttractingSelfConsistent`, yet is strictly **repelling** in one step under `coupledStep`.
+   * `swapDampedOp_coupled_attracting_frozen_nonattracting` and
+     `swapDampedOp_globallyAsymptoticallyStable`: for the continuous, simplex-preserving operator
+     `T p q = (1 - |p 0 - 1/2|) swap(q) + |p 0 - 1/2| uniformVec 2`, `uniformVec 2` **fails**
+     `IsAttractingSelfConsistent` (frozen map is a period-2 swap), yet is **coupled globally
+     asymptotically stable** (both Lyapunov stable and globally attracting) from every probability
+     vector on `Fin 2`.
    * `modeTilt_neg_no_attractingSelfConsistent` and `visibilityMap_eq_modeTilt_coupledStep`: for
-     `β < 0` on `|Y| ≥ 2`, `modeTilt β` has an **empty** frozen-`p` attracting self-consistent set,
-     yet its coupled step `p ↦ modeTilt (-β) p p` is identically `Coalitions.visibilityMap β p`,
-     whose derivative at `uniformVec k` is `(1 - β/k)` (linearly attracting for `0 < β < 2k`).
+     `0 < β` (so `-β < 0`) on `|Y| ≥ 2`, `modeTilt (-β)` has an **empty** frozen-`p` attracting
+     self-consistent set, yet its coupled step `p ↦ modeTilt (-β) p p` is identically
+     `Coalitions.visibilityMap β p`, whose derivative at `uniformVec k` is `(1 - β/k)` (linearly
+     attracting for `0 < β < 2k`, `k ≥ 2`).
 
 2. **Concrete `LeanInterp` operator bridges.**
-   * `readingMap_fixedSet_eq_range`: `ObliqueRecord.readingMap` is an idempotent linear operator
-     whose fixed set equals its range `B` (`fixedSet_eq_range_of_idempotent`).
-   * `tiltOp_eq_gibbsPolicy`: `tiltOp r β p q` is definitionally `RLForLLM.gibbsPolicy q (r p) β⁻¹`.
+   * `readingMap_fixedSet_eq_range`, `readingMap_fixedSet_eq_band`: `ObliqueRecord.readingMap` is
+     an idempotent linear operator whose fixed set equals its range, the band `B`.
+   * `tiltOp_eq_gibbsPolicy`: `tiltOp r β p q` is definitionally (`rfl`)
+     `RLForLLM.gibbsPolicy q (r p) β⁻¹` (temperature correspondence for `β ≠ 0`).
    * `visibilityMap_fixed_uniform_and_dirac`: `Coalitions.visibilityMap β` fixes `uniformVec k` and
      every vertex `dirac i`.
-   * `readingLaw_isSimplexGlobalAttractingNorm`: `SwarmCollusion.Appropriateness.readingLaw P R q`
-     is the unique globally attracting fixed point of the constant-in-`q` prohibition projection.
+   * `readingLaw_isSimplexGlobalAttractingNorm`, `allowedLaw_idempotent`,
+     `readingLaw_iter_not_idempotent`: `readingLaw_isSimplexGlobalAttractingNorm` records the
+     constant one-step readout `fun _ _ => readingLaw P R q`; genuinely iterating single-reading
+     conditioning `Q ↦ allowedLaw Q Ri` is an idempotent projection (`allowedLaw_idempotent`),
+     whereas iterating `Q ↦ readingLaw Q R q` over `|ι| ≥ 2` readings is **not** idempotent and
+     drifts toward the cautious complement `Y \ ⋃ R` (`readingLaw_iter_not_idempotent`).
 -/
 
 namespace LeanInterp.QueerSpectral
@@ -55,7 +64,9 @@ def coupledStep (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p : Y → ℝ
 
 /-- `p` is **coupled locally attracting** under `T` when `p` is a self-consistent probability
 vector and all probability vectors sufficiently close to `p` converge to `p` under iterates of
-`coupledStep T`. -/
+`coupledStep T`. Note: this is **attractivity** only (it neither implies Lyapunov stability nor
+forces intermediate iterates to stay in `Δ(Y)`; see `IsCoupledLyapunovStable` and
+`IsCoupledGloballyAsymptoticallyStable`). -/
 def IsCoupledLocallyAttracting (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p : Y → ℝ) : Prop :=
   IsSelfConsistent T p ∧
     ∃ δ : ℝ, 0 < δ ∧
@@ -63,10 +74,27 @@ def IsCoupledLocallyAttracting (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ))
         Tendsto (fun n => (coupledStep T)^[n] p₀) atTop (𝓝 p)
 
 /-- `p` is **coupled globally attracting** under `T` when `p` is a self-consistent probability
-vector and iterates of `coupledStep T` converge to `p` from every probability vector. -/
+vector and iterates of `coupledStep T` converge to `p` from every probability vector. Note: this is
+**global attractivity** only (not Lyapunov stability and not simplex invariance). -/
 def IsCoupledGlobalAttracting (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p : Y → ℝ) : Prop :=
   IsSelfConsistent T p ∧
     ∀ p₀, IsProbabilityVector p₀ → Tendsto (fun n => (coupledStep T)^[n] p₀) atTop (𝓝 p)
+
+/-- `p` is **coupled Lyapunov stable** under `T` when `p` is self-consistent and every
+`ε`-neighborhood of `p` traps the entire coupled orbit from all probability vectors in some
+`δ`-neighborhood of `p`. -/
+def IsCoupledLyapunovStable (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)) (p : Y → ℝ) : Prop :=
+  IsSelfConsistent T p ∧
+    ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
+      ∀ p₀, IsProbabilityVector p₀ → dist p₀ p < δ →
+        ∀ n : ℕ, dist ((coupledStep T)^[n] p₀) p < ε
+
+/-- `p` is **coupled globally asymptotically stable** under `T` when `T r` preserves the simplex
+for every `r ∈ Δ(Y)`, and `p` is both coupled Lyapunov stable and coupled globally attracting. -/
+def IsCoupledGloballyAsymptoticallyStable (T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ))
+    (p : Y → ℝ) : Prop :=
+  (∀ r, IsProbabilityVector r → PreservesSimplex (T r)) ∧
+    IsCoupledLyapunovStable T p ∧ IsCoupledGlobalAttracting T p
 
 /-- Every coupled globally attracting fixed point is coupled locally attracting. -/
 theorem IsCoupledGlobalAttracting.toLocal {T : (Y → ℝ) → (Y → ℝ) → (Y → ℝ)} {p : Y → ℝ}
@@ -79,8 +107,9 @@ end CoupledDynamics
 
 section FrozenVsCoupledDir1
 
-/-- Smooth, simplex-preserving, `1/2`-contractive operator `T p q = (1/2) q + (1/2) modeTilt 1 p p`
-on `Fin 2`. -/
+/-- Simplex-preserving, `1/2`-contractive operator `T p q = (1/2) q + (1/2) modeTilt 1 p p`
+on `Fin 2`, smooth on a neighborhood of `Δ(Fin 2) × ℝ²` (singular only where `tiltNorm p p 1 = 0`).
+-/
 noncomputable def dampedCoupledModeOp : (Fin 2 → ℝ) → (Fin 2 → ℝ) → (Fin 2 → ℝ) :=
   dampedPull (1 / 2) (fun r => modeTilt 1 r r)
 
@@ -189,6 +218,114 @@ theorem dampedCoupledModeOp_frozen_attracting_coupled_repelling :
   have hge := ge_of_tendsto hlim0 (Eventually.of_forall fun n => (hinv n).2.2)
   simp [uniformVec] at hge
   linarith
+
+private theorem modeTilt_one_step_lt {p : Fin 2 → ℝ} (hp : IsProbabilityVector p)
+    (hpos : ∀ i, 0 < p i) (hlt : p 0 < 1 / 2) :
+    modeTilt 1 p p 0 < p 0 := by
+  have hsum : p 0 + p 1 = 1 := by simpa [Fin.sum_univ_two] using hp.2
+  have hp0_lt : p 0 < p 1 := by linarith
+  have hexp_lt : exp (p 0) < exp (p 1) := exp_lt_exp.mpr hp0_lt
+  have hZ : tiltNorm p p 1 = p 0 * exp (p 0) + p 1 * exp (p 1) := by
+    simp [tiltNorm, Fin.sum_univ_two]
+  have hZpos : 0 < p 0 * exp (p 0) + p 1 * exp (p 1) := by
+    have := hpos 0; have := hpos 1; positivity
+  have hlt' : p 0 * exp (p 0) < p 0 * (p 0 * exp (p 0) + p 1 * exp (p 1)) := by
+    have h1 : (p 0 + p 1) * exp (p 0) < p 0 * exp (p 0) + p 1 * exp (p 1) := by
+      nlinarith [hpos 1]
+    rw [hsum, one_mul] at h1
+    nlinarith [hpos 0]
+  change tilt p p 1 0 < p 0
+  rw [tilt_eq, one_mul, hZ, div_lt_iff₀ hZpos]
+  exact hlt'
+
+private theorem dist_uniformVec_two_eq {p : Fin 2 → ℝ} (hp : IsProbabilityVector p) :
+    dist p (uniformVec 2) = |p 0 - 1 / 2| := by
+  have hsum : p 0 + p 1 = 1 := by simpa [Fin.sum_univ_two] using hp.2
+  apply le_antisymm
+  · rw [dist_pi_le_iff (abs_nonneg _)]
+    intro i
+    rw [Real.dist_eq]
+    fin_cases i
+    · change |p 0 - uniformVec 2 0| ≤ |p 0 - 1 / 2|
+      simp [uniformVec]
+    · change |p 1 - uniformVec 2 1| ≤ |p 0 - 1 / 2|
+      have : p 1 - uniformVec 2 1 = -(p 0 - 1 / 2) := by simp [uniformVec]; linarith
+      rw [this, abs_neg]
+  · simpa [Real.dist_eq, uniformVec] using dist_le_pi_dist p (uniformVec 2) 0
+
+/-- **Global simplex preservation, continuity on `Δ(Fin 2) × ℝ²`, and strict 1-step repulsion** for
+`dampedCoupledModeOp`: `dampedCoupledModeOp p` preserves the probability simplex for every
+`p ∈ Δ(Fin 2)`, `Function.uncurry dampedCoupledModeOp` is jointly continuous on
+`{p | IsProbabilityVector p} ×ˢ Set.univ`, and every full-support `p ≠ uniformVec 2` moves strictly
+farther from `uniformVec 2` in one coupled step. -/
+theorem dampedCoupledModeOp_simplex_continuous_and_repelling :
+    (∀ p, IsProbabilityVector p → PreservesSimplex (dampedCoupledModeOp p)) ∧
+    ContinuousOn (Function.uncurry dampedCoupledModeOp)
+      ({p : Fin 2 → ℝ | IsProbabilityVector p} ×ˢ Set.univ) ∧
+    ∀ p, IsProbabilityVector p → (∀ i, 0 < p i) → p ≠ uniformVec 2 →
+      dist p (uniformVec 2) < dist (coupledStep dampedCoupledModeOp p) (uniformVec 2) := by
+  have hsimp : ∀ p, IsProbabilityVector p → PreservesSimplex (dampedCoupledModeOp p) := by
+    intro p hp q hq
+    have hmt : IsProbabilityVector (modeTilt 1 p p) := tilt_isProbabilityVector hp p 1
+    refine ⟨fun i => add_nonneg (mul_nonneg (by norm_num) (hq.1 i))
+        (mul_nonneg (by norm_num) (hmt.1 i)), ?_⟩
+    simp only [dampedCoupledModeOp, dampedPull, sum_add_distrib, ← mul_sum, hq.2, hmt.2]
+    ring
+  have hcont : ContinuousOn (Function.uncurry dampedCoupledModeOp)
+      ({p : Fin 2 → ℝ | IsProbabilityVector p} ×ˢ Set.univ) := by
+    rw [continuousOn_pi]
+    intro i
+    have h1 : Continuous fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) => pq.2 i :=
+      (continuous_apply i).comp continuous_snd
+    have hnum : Continuous fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+        pq.1 i * exp (1 * pq.1 i) := by
+      have hp : Continuous fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) => pq.1 i :=
+        (continuous_apply i).comp continuous_fst
+      fun_prop
+    have hden : Continuous fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) => tiltNorm pq.1 pq.1 1 := by
+      have hp0 : Continuous fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) => pq.1 0 :=
+        (continuous_apply 0).comp continuous_fst
+      have hp1 : Continuous fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) => pq.1 1 :=
+        (continuous_apply 1).comp continuous_fst
+      have heq : (fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) => tiltNorm pq.1 pq.1 1) =
+          fun pq => pq.1 0 * exp (1 * pq.1 0) + pq.1 1 * exp (1 * pq.1 1) := by
+        funext pq; simp [tiltNorm, Fin.sum_univ_two]
+      rw [heq]
+      fun_prop
+    have hdiv : ContinuousOn
+        (fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) => pq.1 i * exp (1 * pq.1 i) / tiltNorm pq.1 pq.1 1)
+        ({p : Fin 2 → ℝ | IsProbabilityVector p} ×ˢ Set.univ) :=
+      hnum.continuousOn.div hden.continuousOn fun pq hpq =>
+        (tiltNorm_pos hpq.1 pq.1 1).ne'
+    have hcomb : ContinuousOn (fun pq : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+        (1 - (1 / 2 : ℝ)) * pq.2 i +
+          (1 / 2 : ℝ) * (pq.1 i * exp (1 * pq.1 i) / tiltNorm pq.1 pq.1 1))
+        ({p : Fin 2 → ℝ | IsProbabilityVector p} ×ˢ Set.univ) :=
+      (continuousOn_const.mul h1.continuousOn).add (continuousOn_const.mul hdiv)
+    refine hcomb.congr fun pq _ => ?_
+    change (1 - (1 / 2 : ℝ)) * pq.2 i + (1 / 2 : ℝ) * tilt pq.1 pq.1 1 i = _
+    rw [tilt_eq]
+  refine ⟨hsimp, hcont, ?_⟩
+  intro p hp hpos hne
+  have hstep_prob : IsProbabilityVector (coupledStep dampedCoupledModeOp p) := hsimp p hp p hp
+  rw [dist_uniformVec_two_eq hp, dist_uniformVec_two_eq hstep_prob]
+  have hsum : p 0 + p 1 = 1 := by simpa [Fin.sum_univ_two] using hp.2
+  have hne0 : p 0 ≠ 1 / 2 := by
+    intro h0
+    apply hne
+    funext i
+    fin_cases i <;> simp [uniformVec] <;> linarith
+  rcases lt_or_gt_of_ne hne0 with hlt | hgt
+  · have hmt : modeTilt 1 p p 0 < p 0 := modeTilt_one_step_lt hp hpos hlt
+    have hcs : coupledStep dampedCoupledModeOp p 0 < p 0 := by
+      unfold coupledStep dampedCoupledModeOp dampedPull; linarith
+    rw [abs_of_neg (by linarith), abs_of_neg (by linarith)]
+    linarith
+  · have hmt : p 0 < modeTilt 1 p p 0 := modeTilt_one_step_gt hp hpos hgt
+    have hcs : p 0 < coupledStep dampedCoupledModeOp p 0 := by
+      unfold coupledStep dampedCoupledModeOp dampedPull; linarith
+    rw [abs_of_pos (by linarith), abs_of_pos (by linarith)]
+    linarith
 
 end FrozenVsCoupledDir1
 
@@ -331,6 +468,44 @@ theorem swapDampedOp_coupled_attracting_frozen_nonattracting :
     rw [this, abs_neg]
     exact hdn
 
+/-- **Full coupled global asymptotic stability** for `swapDampedOp` at `uniformVec 2`:
+`swapDampedOp` preserves the probability simplex globally, and `uniformVec 2` is both coupled
+Lyapunov stable (distances to `uniformVec 2` are antitone along every orbit) and coupled globally
+attracting, even though `uniformVec 2` fails frozen-`p` `IsAttractingSelfConsistent`. -/
+theorem swapDampedOp_globallyAsymptoticallyStable :
+    IsCoupledGloballyAsymptoticallyStable swapDampedOp (uniformVec 2) := by
+  obtain ⟨_, hsimp, _, hglob⟩ := swapDampedOp_coupled_attracting_frozen_nonattracting
+  refine ⟨hsimp, ⟨hglob.1, fun ε hε => ⟨ε, hε, fun p₀ hp₀ hdist n => ?_⟩⟩, hglob⟩
+  let seq : ℕ → Fin 2 → ℝ := fun k => (coupledStep swapDampedOp)^[k] p₀
+  have hseq_prob : ∀ k, IsProbabilityVector (seq k) := fun k => by
+    induction k with
+    | zero => exact hp₀
+    | succ m ih =>
+      rw [show seq (m + 1) = coupledStep swapDampedOp (seq m) by
+        simp [seq, Function.iterate_succ_apply']]
+      exact hsimp _ ih _ ih
+  let d : ℕ → ℝ := fun k => |seq k 0 - 1 / 2|
+  have hd_step : ∀ k, d (k + 1) = d k * (1 - d k) := fun k => by
+    have hsum : seq k 0 + seq k 1 = 1 := by simpa [Fin.sum_univ_two] using (hseq_prob k).2
+    have hstep_k : seq (k + 1) = swapDampedOp (seq k) (seq k) :=
+      Function.iterate_succ_apply' (coupledStep swapDampedOp) k p₀
+    have h1 : seq (k + 1) 0 - 1 / 2 = -(1 - d k) * (seq k 0 - 1 / 2) := by
+      rw [hstep_k]
+      change (1 - d k) * seq k 1 + d k * (1 / 2 : ℝ) - 1 / 2 = -(1 - d k) * (seq k 0 - 1 / 2)
+      have : seq k 1 = 1 - seq k 0 := by linarith
+      rw [this]; ring
+    have hd_le : d k ≤ 1 / 2 := abs_sub_half_le_half (hseq_prob k)
+    change |seq (k + 1) 0 - 1 / 2| = d k * (1 - d k)
+    rw [h1, abs_mul, abs_neg, abs_of_nonneg (by linarith)]
+    ring
+  have hd_anti : Antitone d := antitone_nat_of_succ_le fun k => by
+    rw [hd_step k]; nlinarith [abs_nonneg (seq k 0 - 1 / 2)]
+  have hle : d n ≤ d 0 := hd_anti (Nat.zero_le n)
+  have hdist_n : dist (seq n) (uniformVec 2) = d n := dist_uniformVec_two_eq (hseq_prob n)
+  have hdist_0 : dist p₀ (uniformVec 2) = d 0 := dist_uniformVec_two_eq hp₀
+  change dist (seq n) (uniformVec 2) < ε
+  linarith
+
 end FrozenVsCoupledDir2
 
 /-! ### `modeTilt (-β)` vs. `Coalitions.visibilityMap β` -/
@@ -454,8 +629,7 @@ end ModeTiltVisibility
 section ConcreteBridges
 
 /-- **Bridge 1 (`ObliqueRecord.readingMap`)**: viewing `readingMap A B hbij` as a constant-in-`p`
-linear operator, `fixedSet_eq_range_of_idempotent` identifies its fixed set with its range (the
-band `B`). -/
+linear operator, `fixedSet_eq_range_of_idempotent` identifies its fixed set with its range. -/
 theorem readingMap_fixedSet_eq_range {𝕜 V W : Type*} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V]
     [AddCommGroup W] [Module 𝕜 W] {A : V →ₗ[𝕜] W} {B : Submodule 𝕜 V}
     (hbij : Function.Bijective (bandRecord A B)) (p : V) :
@@ -464,16 +638,29 @@ theorem readingMap_fixedSet_eq_range {𝕜 V W : Type*} [Field 𝕜] [AddCommGro
   fixedSet_eq_range_of_idempotent (T := fun _ q => readingMap A B hbij q) (p := p)
     fun q => LinearMap.congr_fun (readingMap_idem hbij) q
 
-/-- **Bridge 2 (`RLForLLM.gibbsPolicy`)**: `tiltOp r β p q` is definitionally
-`RLForLLM.gibbsPolicy q (r p) β⁻¹`. -/
+/-- Rewriting `readingMap_fixedSet_eq_range` via `range_readingMap`: the fixed set of
+`readingMap A B hbij` is literally the band `(B : Set V)`. -/
+theorem readingMap_fixedSet_eq_band {𝕜 V W : Type*} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    [AddCommGroup W] [Module 𝕜 W] {A : V →ₗ[𝕜] W} {B : Submodule 𝕜 V}
+    (hbij : Function.Bijective (bandRecord A B)) (p : V) :
+    {v : V | (fun (_ : V) q => readingMap A B hbij q) p v = v} = (B : Set V) := by
+  rw [readingMap_fixedSet_eq_range hbij p]
+  ext v
+  change (∃ q, readingMap A B hbij q = v) ↔ v ∈ B
+  rw [← LinearMap.mem_range, range_readingMap hbij]
+
+/-- **Bridge 2 (`RLForLLM.gibbsPolicy`)**: `tiltOp r β p q` is definitionally (`rfl`)
+`RLForLLM.gibbsPolicy q (r p) β⁻¹`. As a temperature correspondence `T = β⁻¹`, this is meaningful
+for `β ≠ 0` (at `β = 0`, equality holds via Lean's `0⁻¹ = 0`, `x / 0 = 0` convention). -/
 theorem tiltOp_eq_gibbsPolicy {Y : Type*} [Fintype Y] (r : (Y → ℝ) → Y → ℝ) (β : ℝ)
     (p q : Y → ℝ) : tiltOp r β p q = gibbsPolicy q (r p) β⁻¹ :=
   rfl
 
-/-- **Bridge 3 (`SwarmCollusion.Appropriateness.readingLaw`)**: under full-support `P` and
-admissible readings `R` with reading weights `q`, the prohibition-projection operator
-`fun _ _ => readingLaw P R q` has `readingLaw P R q` as its unique simplex-preserving globally
-attracting norm. -/
+/-- **Bridge 3a (constant one-step readout of `readingLaw`)**: wrapping the fixed probability law
+`readingLaw P R q` as the **constant** operator `fun _ _ => readingLaw P R q` (ignoring both `p`
+and `q₀`) makes `readingLaw P R q` its trivial one-step globally attracting fixed point. For the
+genuine state-dependent iteration `Q ↦ allowedLaw Q Ri` vs. `Q ↦ readingLaw Q R q`, see
+`allowedLaw_idempotent` and `readingLaw_iter_not_idempotent` below. -/
 theorem readingLaw_isSimplexGlobalAttractingNorm {ι Y : Type*} [Fintype ι] [Fintype Y]
     {P : Y → ℝ} {R : ι → Y → Prop} [∀ i y, Decidable (R i y)] {q : ι → ℝ}
     (hPpos : ∀ y, 0 < P y) (hq : IsProbabilityVector q)
@@ -486,6 +673,63 @@ theorem readingLaw_isSimplexGlobalAttractingNorm {ι Y : Type*} [Fintype ι] [Fi
   cases n with
   | zero => omega
   | succ k => rw [Function.iterate_succ_apply']
+
+/-- **Bridge 3b (genuine single-reading projection)**: for a single reading `Ri`, conditioning a
+distribution `Q` on `¬ Ri` (`Q ↦ allowedLaw Q Ri`) is genuinely **idempotent** whenever `Q` puts
+positive mass on the allowed actions. -/
+theorem allowedLaw_idempotent {Y : Type*} [Fintype Y] {Q : Y → ℝ} {Ri : Y → Prop}
+    [DecidablePred Ri] (hden : 0 < ∑ z ∈ univ.filter (fun z => ¬ Ri z), Q z) :
+    allowedLaw (allowedLaw Q Ri) Ri = allowedLaw Q Ri := by
+  have hsum : ∑ z ∈ univ.filter (fun z => ¬ Ri z), allowedLaw Q Ri z = 1 := by
+    have h1 := sum_allowedLaw (P := Q) (Ri := Ri) hden
+    rw [← sum_filter_add_sum_filter_not univ Ri] at h1
+    have hin : ∑ z ∈ univ.filter Ri, allowedLaw Q Ri z = 0 :=
+      sum_eq_zero fun z hz => by simp [allowedLaw, (mem_filter.1 hz).2]
+    linarith
+  funext y
+  change (if Ri y then 0 else
+      allowedLaw Q Ri y / ∑ z ∈ univ.filter (fun z => ¬ Ri z), allowedLaw Q Ri z) =
+    allowedLaw Q Ri y
+  rw [hsum]
+  split_ifs with hy
+  · simp [allowedLaw, hy]
+  · exact div_one _
+
+/-- **Bridge 3c (iterated multi-reading `readingLaw` is NOT idempotent)**: on `Fin 3` with two
+readings `R 0 = {2}`, `R 1 = {0}` and weights `q = (1/2, 1/2)` (empty prohibition core, cautious
+complement `{1}`), starting from `P = (1/3, 1/3, 1/3)` gives step 1 `Q₁ = (1/4, 1/2, 1/4)` and
+step 2 `Q₂ = (1/6, 2/3, 1/6) ≠ Q₁`, strictly concentrating mass on the cautious complement `{1}`.
+-/
+theorem readingLaw_iter_not_idempotent :
+    let R : Fin 2 → Fin 3 → Prop := fun i y => if i = 0 then y = 2 else y = 0
+    let q : Fin 2 → ℝ := ![1 / 2, 1 / 2]
+    let P : Fin 3 → ℝ := ![1 / 3, 1 / 3, 1 / 3]
+    let Q₁ := readingLaw P R q
+    let Q₂ := readingLaw Q₁ R q
+    Q₁ = ![1 / 4, 1 / 2, 1 / 4] ∧ Q₂ = ![1 / 6, 2 / 3, 1 / 6] ∧ Q₂ ≠ Q₁ ∧ P 1 < Q₁ 1 ∧
+      Q₁ 1 < Q₂ 1 := by
+  intro R q P Q₁ Q₂
+  have hQ₁ : Q₁ = ![1 / 4, 1 / 2, 1 / 4] := by
+    funext y
+    fin_cases y <;>
+      simp only [Q₁, readingLaw, allowedLaw, R, q, P, Fin.sum_univ_two, Fin.sum_univ_three,
+        Finset.sum_filter] <;>
+      norm_num
+  have hQ₂ : Q₂ = ![1 / 6, 2 / 3, 1 / 6] := by
+    change readingLaw Q₁ R q = ![1 / 6, 2 / 3, 1 / 6]
+    rw [hQ₁]
+    funext y
+    fin_cases y <;>
+      simp only [readingLaw, allowedLaw, R, q, Fin.sum_univ_two, Fin.sum_univ_three,
+        Finset.sum_filter] <;>
+      norm_num
+  refine ⟨hQ₁, hQ₂, ?_, ?_, ?_⟩
+  · intro h
+    rw [hQ₁, hQ₂] at h
+    have h1 := congr_fun h 1
+    norm_num at h1
+  · rw [hQ₁]; norm_num [P]
+  · rw [hQ₁, hQ₂]; norm_num
 
 end ConcreteBridges
 

@@ -202,6 +202,14 @@ def check_game():
     assert h == -7 and J == 6
     assert abs(h + F(J, 2)) == 4 > W6
     assert len(fixed_points(-7, 6)) == 1
+    # Norm-tipping contributor-reward example (c < R < c + nu): R=3, c=1, nu=4, eta=2 -> h=-4, J=8.
+    R_nt, c_nt, nu_nt, eta_nt = 3, 1, 4, 2
+    assert c_nt < R_nt < c_nt + nu_nt
+    h_nt, J_nt = eta_nt * (R_nt - c_nt - nu_nt), eta_nt * nu_nt
+    assert h_nt == -4 and J_nt == 8
+    assert len(fixed_points(h_nt, J_nt)) == 3
+    # normTippingGame: R=2, c=1, nu=2, eta=3 -> h=-3, J=6.
+    assert len(fixed_points(-3, 6)) == 3
 
 
 def check_pivotal():

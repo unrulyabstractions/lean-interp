@@ -9,13 +9,15 @@ threshold game tends to the mean-field map with field `h = −η (c + ν)` and c
 hysteresis, only when `J > 4` and the field lies in the bistable window `|h + J/2| < w(J)`. Here
 we separate two regimes of the fixed-quorum large-swarm limit:
 
-* **Non-bistable regimes:** Under the public reward (`public_limit_subsingleton`), the large-swarm
-  field `−η (c + ν) ≤ −J` never enters the bistable window for any `c ≥ 0, ν ≥ 0`. Under the
-  contributor reward in a **standard** game (`R > c + ν`, `contributor_limit_subsingleton`),
-  cheating already pays at `p = 0`, so the field `η (R − c − ν) ≥ 0` also lies outside the window.
-* **Norm-tipping regime (`c < R < c + ν`):** When cheating pays if peers cheat (`R > c`) but loses
-  under full norm sanction (`R < c + ν`), the contributor-reward large-swarm limit **does** enter
-  the bistable window for large enough precision `η` (`contributor_limit_bistable_at_midpoint`,
+* **Non-bistable regimes:** Under the public reward (`public_limit_subsingleton_of_nonneg`,
+  `public_limit_subsingleton`), the large-swarm field `−η (c + ν) ≤ −J` never enters the bistable
+  window for any `c ≥ 0, ν ≥ 0, η ≥ 0`. Under the contributor reward in a **standard** game
+  (`R > c + ν`, `contributor_limit_subsingleton`), cheating already pays in the large-swarm passing
+  limit (`R - c - ν > 0`), so the field `η (R − c − ν) ≥ 0` also lies outside the window.
+* **Norm-tipping regime (`c < R < c + ν`):** When `0 < ν` and `c < R < c + ν`, the
+  contributor-reward large-swarm limit **does** enter the bistable window (giving three distinct
+  fixed points) for every sufficiently large precision `η`
+  (`contributor_limit_bistable_of_lt_of_lt`, `contributor_limit_bistable_at_midpoint`,
   `normTippingGame_contributor_limit_bistable`).
 
 **Why.** The window is centred at `h = −J/2` and has half-width `w(J) < J/2`
@@ -80,18 +82,26 @@ variable (G : ThresholdGame)
 
 /-! ### The public-reward limit -/
 
-/-- **The public-reward limit is never bistable.** In a standard game, at every precision
-`η ≥ 0`, the large-swarm limit `p ↦ σ(−η (c + ν) + η ν p)` of `public_logitResponse_tendsto` has
-at most one fixed point. Its field `−η (c + ν)` lies at or below `−J`. -/
-theorem public_limit_subsingleton (hG : G.Standard) {η : ℝ} (hη : 0 ≤ η) :
+/-- **The public-reward limit is never bistable for nonnegative costs.** Whenever `c ≥ 0`,
+`ν ≥ 0`, and `η ≥ 0` (without needing `G.Standard` or `R > c + ν`), the large-swarm limit
+`p ↦ σ(−η (c + ν) + η ν p)` has at most one fixed point. -/
+theorem public_limit_subsingleton_of_nonneg (hc : 0 ≤ G.cheatCost) (hν : 0 ≤ G.normCost)
+    {η : ℝ} (hη : 0 ≤ η) :
     (meanFieldFixedPoints (-(η * (G.cheatCost + G.normCost))) (η * G.normCost)).Subsingleton := by
   apply meanField_subsingleton_of_half_le_abs
-  have hc : 0 ≤ η * G.cheatCost := mul_nonneg hη hG.1.le
-  have hν : 0 ≤ η * G.normCost := mul_nonneg hη hG.2.1
+  have hc' : 0 ≤ η * G.cheatCost := mul_nonneg hη hc
+  have hν' : 0 ≤ η * G.normCost := mul_nonneg hη hν
   have hsum : -(η * (G.cheatCost + G.normCost)) + η * G.normCost / 2 =
       -(η * G.cheatCost + η * G.normCost / 2) := by ring
   rw [hsum, abs_neg, abs_of_nonneg (by positivity)]
   linarith
+
+/-- **The public-reward limit is never bistable.** In a standard game, at every precision
+`η ≥ 0`, the large-swarm limit `p ↦ σ(−η (c + ν) + η ν p)` of `public_logitResponse_tendsto` has
+at most one fixed point. Its field `−η (c + ν)` lies at or below `−J`. -/
+theorem public_limit_subsingleton (hG : G.Standard) {η : ℝ} (hη : 0 ≤ η) :
+    (meanFieldFixedPoints (-(η * (G.cheatCost + G.normCost))) (η * G.normCost)).Subsingleton :=
+  G.public_limit_subsingleton_of_nonneg hG.1.le hG.2.1 hη
 
 /-! ### The contributor-reward limit -/
 
@@ -231,10 +241,112 @@ theorem noBistable_sanity :
   · norm_num at h
     linarith
 
-/-- **Bistability in the norm-tipping regime (`c < R < c + ν`).** When cheating pays if peers
-cheat (`R > c`) and loses under full norm sanction (`R < c + ν`), at the symmetric midpoint
-`R = c + ν / 2` the large-swarm contributor-reward limit sits at the center `h = -J / 2` of the
-bistable window and has multiple fixed points whenever `η * ν > 4`. -/
+/-- Lower bound on `bistableHalfWidth J` for `J > 4`: `J / 2 - 2 √J < w(J)`. -/
+private theorem half_sub_two_sqrt_lt_bistableHalfWidth {J : ℝ} (hJ : 4 < J) :
+    J / 2 - 2 * √J < bistableHalfWidth J := by
+  obtain ⟨hs0, hs1, hJs2⟩ := kneeSpread_facts hJ
+  set s := kneeSpread J
+  have hJ0 : 0 < J := by linarith
+  have hsqrtJ : 0 < √J := Real.sqrt_pos.mpr hJ0
+  have h4J_le : 0 ≤ 1 - 4 / J := by
+    have : 4 / J < 1 := (div_lt_one hJ0).mpr hJ
+    linarith
+  have hs_ge : 1 - 4 / J ≤ s := by
+    have hsq : (1 - 4 / J) ^ 2 ≤ 1 - 4 / J := by
+      have : 0 < 4 / J := by positivity
+      nlinarith
+    have hle := Real.sqrt_le_sqrt hsq
+    rwa [Real.sqrt_sq h4J_le] at hle
+  have hJs_ge : J / 2 - 2 ≤ J * s / 2 := by
+    have h1 : J * (1 - 4 / J) = J - 4 := by field_simp
+    have h2 : J * (1 - 4 / J) ≤ J * s := mul_le_mul_of_nonneg_left hs_ge hJ0.le
+    linarith
+  have hratio_lt : (1 + s) / (1 - s) < J := by
+    have h1ms : 0 < 1 - s := by linarith
+    have h1ps : 1 + s < 2 := by linarith
+    have hprod : (1 + s) * (1 - s) = 1 - s ^ 2 := by ring
+    have h1ms2 : 0 < 1 - s ^ 2 := by nlinarith
+    have hEq : (1 + s) / (1 - s) = J * (1 + s) ^ 2 / 4 := by
+      have h4 : (1 - s ^ 2) * J = 4 := by linarith
+      field_simp [h1ms.ne']
+      nlinarith
+    rw [hEq]
+    have hsq4 : (1 + s) ^ 2 < 4 := by nlinarith
+    nlinarith
+  have hlog_lt : highKnee J < 2 * (√J - 1) := by
+    rw [highKnee]
+    have hpos : 0 < (1 + s) / (1 - s) := div_pos (by linarith) (by linarith)
+    have h1 : log ((1 + s) / (1 - s)) < log J := Real.log_lt_log hpos hratio_lt
+    have h2 : log J = 2 * log (√J) := by
+      calc log J = log (√J ^ 2) := by rw [Real.sq_sqrt hJ0.le]
+        _ = 2 * log (√J) := by rw [Real.log_pow]; ring
+    have h3 : log (√J) ≤ √J - 1 := Real.log_le_sub_one_of_pos hsqrtJ
+    linarith
+  rw [bistableHalfWidth]
+  linarith
+
+/-- **Full-interval bistability in the norm-tipping regime (`c < R < c + ν`, `0 < ν`).** For every
+game with `0 < ν` and `c < R < c + ν`, there exists `η₀ > 0` such that for all `η > η₀` the
+large-swarm contributor-reward limit lies strictly inside the bistable window and has multiple
+(in fact three) fixed points. -/
+theorem ThresholdGame.contributor_limit_bistable_of_lt_of_lt (G : ThresholdGame)
+    (hν : 0 < G.normCost) (hlow : G.cheatCost < G.reward)
+    (hhigh : G.reward < G.cheatCost + G.normCost) :
+    ∃ η₀ : ℝ, 0 < η₀ ∧ ∀ η : ℝ, η₀ < η →
+      ¬ (meanFieldFixedPoints (η * (G.reward - G.cheatCost - G.normCost))
+          (η * G.normCost)).Subsingleton := by
+  set a : ℝ := |(G.reward - G.cheatCost - G.normCost) + G.normCost / 2|
+  have ha_lt : a < G.normCost / 2 := by
+    dsimp only [a]
+    rw [abs_lt]
+    constructor <;> linarith
+  set δ : ℝ := 1 / 2 - a / G.normCost
+  have hδ : 0 < δ := by
+    dsimp only [δ]
+    have : a / G.normCost < 1 / 2 := by
+      rw [div_lt_iff₀ hν]; linarith
+    linarith
+  set J₀ : ℝ := max 4 (4 / δ ^ 2)
+  have hJ₀_pos : 0 < J₀ := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
+  refine ⟨J₀ / G.normCost, div_pos hJ₀_pos hν, fun η hη => ?_⟩
+  have hJ_gt : J₀ < η * G.normCost := (div_lt_iff₀ hν).mp hη
+  have hJ4 : 4 < η * G.normCost := lt_of_le_of_lt (le_max_left _ _) hJ_gt
+  have hJδ : 4 / δ ^ 2 < η * G.normCost := lt_of_le_of_lt (le_max_right _ _) hJ_gt
+  have hη0 : 0 < η := lt_trans (div_pos hJ₀_pos hν) hη
+  set J := η * G.normCost
+  have hJ0 : 0 < J := by linarith
+  have hsqrtJ : 2 / δ < √J := by
+    have hsq : (2 / δ) ^ 2 = 4 / δ ^ 2 := by rw [div_pow]; norm_num
+    rw [← Real.sqrt_sq (div_pos two_pos hδ).le, hsq]
+    exact Real.sqrt_lt_sqrt (by positivity) hJδ
+  have h2sqrt : 2 * √J < δ * J := by
+    have h1 : 2 < δ * √J := by
+      have := (div_lt_iff₀ hδ).mp hsqrtJ
+      linarith
+    have h2 : 2 * √J < (δ * √J) * √J := mul_lt_mul_of_pos_right h1 (Real.sqrt_pos.mpr hJ0)
+    have h3 : (δ * √J) * √J = δ * J := by
+      rw [mul_assoc, Real.mul_self_sqrt hJ0.le]
+    linarith
+  have hcenter : |η * (G.reward - G.cheatCost - G.normCost) + J / 2| = (a / G.normCost) * J := by
+    have hfac : η * (G.reward - G.cheatCost - G.normCost) + J / 2 =
+        η * ((G.reward - G.cheatCost - G.normCost) + G.normCost / 2) := by
+      dsimp only [J]; ring
+    rw [hfac, abs_mul, abs_of_pos hη0]
+    dsimp only [a, J]
+    field_simp [hν.ne']
+  have hw : |η * (G.reward - G.cheatCost - G.normCost) + J / 2| < bistableHalfWidth J := by
+    have hlow_w := half_sub_two_sqrt_lt_bistableHalfWidth hJ4
+    have hδJ : (a / G.normCost) * J = J / 2 - δ * J := by dsimp only [δ]; ring
+    linarith
+  rw [meanField_subsingleton_iff]
+  rintro (hle | hge)
+  · linarith
+  · linarith
+
+/-- **Bistability in the norm-tipping regime (`c < R < c + ν`) at the symmetric midpoint.**
+At `R = c + ν / 2`, the large-swarm contributor-reward limit sits dead-center at `h = -J / 2` and
+has multiple fixed points whenever `η * ν > 4`. For arbitrary `c < R < c + ν` (`0 < ν`), see
+`contributor_limit_bistable_of_lt_of_lt`. -/
 theorem ThresholdGame.contributor_limit_bistable_at_midpoint (G : ThresholdGame)
     (hmid : G.reward = G.cheatCost + G.normCost / 2) {η : ℝ} (hJ : 4 < η * G.normCost) :
     ¬ (meanFieldFixedPoints (η * (G.reward - G.cheatCost - G.normCost))
@@ -248,8 +360,11 @@ theorem ThresholdGame.contributor_limit_bistable_at_midpoint (G : ThresholdGame)
   · rw [hcenter, abs_zero] at hge; linarith
 
 /-- A concrete threshold game in the norm-tipping regime `c < R < c + ν`: `q = 2`, `R = 2`,
-`c = 1`, `ν = 2`. Cheating pays when peers cheat (`R - c = 1 > 0`) and loses when no peer cheats
-(`R - c - ν = -1 < 0`). -/
+`c = 1`, `ν = 2`. In a finite swarm, cheating at `k = 0` fails the quorum (`0 + 1 < 2`) and yields
+gain `-c - ν = -3`; in the large-swarm passing limit (`π' → 1` on `p ∈ (0, 1)`, where the fixed
+quorum `q` drops out), the net gain is `R - c - ν = -1 < 0` near `p = 0` and `R - c = 1 > 0` near
+`p = 1`. (Note that finite-`M` swarms can exhibit additional low-`p` roots near `p = 0` due to
+non-uniform convergence of `π'(M, p) → 1`.) -/
 def normTippingGame : ThresholdGame where
   q := 2
   committed := 0
