@@ -403,10 +403,10 @@ stop, (d) without influencers the cheat share falls with size while the hack rat
 (e) R3. These are statements about the models. Fits of these models to the draft's runs (a
 private working note, not in this repository) find, in plain words: the point estimate of `J`
 is below `4` for every worker model and no fitted cell is bistable at its estimate; for one
-worker model a bootstrap puts about 30 percent of the mass of `J` above `4`, and for the others
-at most 2 percent; run-level heterogeneity with no coupling (a beta-binomial) predicts held-out
-runs better for 6 of 7 worker models; the fits cannot separate peer coupling from a shock that
-hits the whole run, so the fitted `J` is an overdispersion parameter, not a measured peer
+worker model the bootstrap leaves some mass of `J` above `4`; run-level heterogeneity with no
+coupling (a beta-binomial) predicts held-out runs better for most worker models; the fits
+cannot separate peer coupling from a shock that hits the whole run, so the fitted `J` is an
+overdispersion parameter, not a measured peer
 pressure; the team-level log-odds effect of one corruptor is roughly constant in team size,
 which fits a floor effect for the shrinking effect in points; that team-level test cannot detect
 a `1/N` field on each worker, since contribution plus the threshold flatten worker-level
