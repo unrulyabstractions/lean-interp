@@ -11,19 +11,21 @@ bias through the permutation test of Eq. 5, for two groups and `m` instructions.
 computed from exact rates, so sampling noise plays no role here.
 
 * **False discovery.** Suppose there is no treatment, and the bias is the same at every instruction
-  and nonzero on some axis. The test then gives the exact p-value `2 / 2^m`
-  (`noTreatment_pValue`). It is `1` for one instruction and falls as `m` grows, so more instructions
-  make the wrong conclusion more certain.
+  and nonzero on some axis. The test then gives the exact p-value `2 / 2^m` (`noTreatment_pValue`).
+  This is the smallest p-value that two groups can give. It is `1` for one instruction and falls as
+  `m` grows, so more instructions make the wrong conclusion more certain. The excess does not vary
+  over instructions here, so its standard error is zero. The value relies on the convention that
+  `|t|` is then infinite.
 * **Masked treatment.** Suppose the bias cancels the treatment. The p-value is then `1` for every
   number of instructions (`maskedTreatment_pValue`).
 
-In the first case the excess really does depend on the group, so the test is right to reject its own
-null. Reading that excess as a treatment is the mistake. This reading needs a well specified
-comparison.
+In the first case the excess depends on the group, so the test is right to reject its own null.
+Reading that excess as a treatment is the mistake. This reading needs a well specified comparison.
 
 The two audits of `misspecifiedAudits_pValue` make this concrete with ten instructions. A target
 that treats both groups alike gets the p-value `2 / 2^10`, below `1/100`. A target that treats one
-group by `1/5` gets the p-value `1`.
+group by `1/5` gets the p-value `1`, because the reference already treats it by `1/5`. This is a
+model compared with itself.
 
 ## Main declarations
 

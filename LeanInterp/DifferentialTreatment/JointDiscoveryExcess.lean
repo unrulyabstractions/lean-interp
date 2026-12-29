@@ -190,8 +190,8 @@ open DifferentialTreatmentTest in
 /-- **Without noise, the pipeline's own statistic names no one.** The pipeline divides the mean
 excess of a group by its spread over the instructions. Suppose the target differs from the reference
 by a shift `u` common to all groups and by a treatment `τ` of group `O`, both exact. Then the excess
-of every group is a multiple of `τ`, so all groups have the same standardized excess. The rule names
-no one, for every treatment, every draw of shuffles and every level. This is
+of every group is a multiple of `τ`, so the standardized excess has the same size for all groups.
+The rule names no one, for every treatment, every draw of shuffles and every level. This is
 `pureLeak_not_names_mc`, stated for `identifyMc`. -/
 theorem oneTreated_identifies_no_one {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I]
     [Fintype J] [DecidableEq J] (two : 2 ≤ Fintype.card G) (O : G) (τ u : I → J → ℝ)

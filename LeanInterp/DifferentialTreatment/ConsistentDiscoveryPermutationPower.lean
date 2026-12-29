@@ -3,7 +3,7 @@ import LeanInterp.DifferentialTreatment.SampleComplexity
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutation
 
 /-!
-# The registered permutation test finds a fixed treatment (our addition)
+# The power of the registered permutation test tends to one (our addition)
 
 `DifferentialTreatmentTest/Registered.lean` proves that the registered test of the CDT paper
 (Section 4.1) rejects a true null with probability at most its level. This file proves the
@@ -50,12 +50,14 @@ averaged over groups (`axisSize`). Let `δ > 0` be a lower bound on the absolute
 * `permutation_nondegenerate`: two groups, two axes, `16384` instructions, `R = 99` and `a = 1/20`
   give power at least `19/20`.
 
-**Limits.** The rates `δ² ν / 512` and `ν² / 128` come from Hoeffding's inequality and are not
-sharp. The theorem covers rejection only. It does not say that the test names the treated pair. The
-large-sample power of permutation tests is classical (Hoeffding, *The large-sample power of tests
-based on permutations of observations*, 1952), and Dobriban (*Consistency of invariance-based
-randomization tests*, 2022) treats consistency for general groups of transformations. Our statement
-is for the registered statistic, the largest `|t|` over pairs, and has explicit constants.
+**Limits.** The rates `δ² ν / 512` and `ν² / 128` come from Hoeffding's inequality and are far from
+sharp. The example needs `16384` instructions for a mean excess of `3/4`. So at the size of a real
+audit the bounds say nothing, and only the limits carry content. The theorem covers rejection only.
+It does not say that the test names the treated pair. The large-sample power of permutation tests is
+classical (Hoeffding, *The large-sample power of tests based on permutations of observations*,
+1952), and Dobriban (*Consistency of invariance-based randomization tests*, 2022) treats consistency
+for general groups of transformations. Our statement is for the registered statistic, the largest
+`|t|` over pairs.
 
 ## Main declarations
 

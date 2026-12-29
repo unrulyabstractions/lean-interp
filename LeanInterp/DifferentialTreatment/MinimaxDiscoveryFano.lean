@@ -36,6 +36,9 @@ replies per group (`CanName.fano`, `CanName.fano_div`). For fixed laws this grow
 `q ≥ m > 0`, then `D(p ‖ q) ≤ 4 TV² / m`, and `n` is at least of order `m log N / TV²`
 (`CanName.fano_tv`).
 
+This is the weak form of the inequality. It has `log 2` for the entropy of the error and `log M` for
+`log (M - 1)`.
+
 Fano's inequality is classical (Fano 1961; Cover and Thomas, Theorem 2.10.1), and so is its use for
 lower bounds with a reference law (Yu 1997; Tsybakov 2009, Section 2.7). Mathlib does not have it.
 

@@ -17,7 +17,10 @@ sharper classical bound as an open statement.
   it accepts. The **VC dimension** `d` of a family of such sets is the size of the largest set of
   replies on which the family realizes every pattern of answers. By the Sauer-Shelah lemma the
   family has at most `(|Y| + 1)^d` members, so the radius is
-  `√((d log(|Y| + 1) + log(2 / δ)) / n)`. The price falls from `|Y|` to `d log |Y|`.
+  `√((d log(|Y| + 1) + log(2 / δ)) / n)`. The price falls from `|Y|` to `d log |Y|`. This is the
+  union bound for one grouping and one group. The reply set is finite, so the family is finite, and
+  we count its members. The classical proofs count patterns on the sample instead, and need no
+  finite reply set.
 * **Open** (`VCUniformGapBound`). The same bound without the factor `log(|Y| + 1)`, at the cost of
   a universal constant. For one sample of identically distributed replies, such bounds are known
   (Talagrand, 1994; also by chaining from the packing bound of Haussler, 1995). Versions with a
@@ -30,7 +33,8 @@ sharper classical bound as an open statement.
 * `uniform_allScores_bound`, `uniform_allCharacterizations_bound`.
 * `card_le_pow_vcDim`, `uniform_vc_bound`.
 * `VCUniformGapBound`: the open statement.
-* `thresholds_vcDim`: threshold questions on `N` ordered replies have VC dimension at most `1`.
+* `thresholds_vcDim`: an example. Threshold questions on `N` ordered replies have VC dimension at
+  most `1`.
 -/
 
 namespace LeanInterp.DifferentialTreatment.UniformDiscovery
@@ -169,9 +173,10 @@ possible replies or on the number of axes. So the statement is the finite form o
 infinite families. On a finite reply set an infinite family of yes/no axes has only finitely many
 distinct members, and `𝒜` lists them. For the sample of one group the bound is known (Talagrand,
 1994; also by chaining from the packing bound of Haussler, 1995). We expect the version for gaps to
-follow, because a gap subtracts an average of such samples from another one, but we have not
-formalized either proof. Nothing uses this statement. `uniform_vc_bound` proves the version with an
-extra factor `log(|Y| + 1)` on `d`. -/
+follow from the same chaining argument, applied to the weighted sum over all replies that defines
+the plug-in gap. A union bound over the `N` groups would not be enough, because it would add `log N`
+to the radius. We have formalized neither proof. Nothing uses this statement. `uniform_vc_bound`
+proves the version with an extra factor `log(|Y| + 1)` on `d`. -/
 def VCUniformGapBound : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ (B Y : Type) [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
     (law : B → Y → ℝ), (∀ b, IsProbabilityVector (law b)) →
@@ -180,7 +185,7 @@ def VCUniformGapBound : Prop :=
           |S.gap (viewScore id A) (empiricalLaw ω) - S.gap (viewScore id A) law| ≤
             C * √((𝒜.vcDim + Real.log (2 / δ)) / n))
 
-/-! ### Sanity check: thresholds -/
+/-! ### Example: thresholds -/
 
 /-- **Threshold questions have VC dimension at most `1`.** On `N` ordered replies, ask whether the
 reply is at most `k`, for each `k`. The family has `N` members, but no two replies receive every

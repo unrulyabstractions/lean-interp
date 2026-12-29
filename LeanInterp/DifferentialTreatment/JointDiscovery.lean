@@ -262,7 +262,7 @@ variable {D : LawDivergence K} {w : Finset X → ℝ} {p : Finset X → Y → �
 
 /-- **The joint value is monotone in the search.** Adding groupings or characterizations can only
 raise the joint value, provided the smaller search is nonempty and the objective is bounded on the
-larger one. -/
+larger one. It is immediate, because a supremum over a larger set is larger. -/
 theorem jointValue_mono (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty) (sub𝒢 : 𝒢 ⊆ 𝒢') (subH : H ⊆ H')
     (bounded : BddAbove (jointValues D w p 𝒢' H')) :
     jointValue D w p 𝒢 H ≤ jointValue D w p 𝒢' H' :=
@@ -270,7 +270,7 @@ theorem jointValue_mono (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty) (sub𝒢 : �
     (Set.image2_subset (groupChoices_mono sub𝒢) subH)
 
 /-- **The score of a solution is monotone in the search.** A solution over a larger search scores at
-least as high as a solution over a smaller one. -/
+least as high as a solution over a smaller one. This is immediate too. -/
 theorem jointOptimum_mono {c c' : Grouping X × Finset X} {Λ Λ' : Characterization Y K}
     (opt : IsJointOptimum D w p 𝒢 H c Λ) (opt' : IsJointOptimum D w p 𝒢' H' c' Λ')
     (sub𝒢 : 𝒢 ⊆ 𝒢') (subH : H ⊆ H') :

@@ -279,7 +279,8 @@ theorem IsGroupOptimum.group_eq_of_margin (hγ : 0 < γ) (hc : c ∈ groupChoice
   linarith [margin c' opt.1 ne, opt.2 c hc]
 
 /-- **The best group is unique exactly when it has a positive margin.** The direction from
-uniqueness to a margin uses that there are finitely many groupings. -/
+uniqueness to a margin uses that there are finitely many groupings. This is a general fact about a
+maximum over a finite set. -/
 theorem exists_groupMargin_iff (opt : IsGroupOptimum D₀ w p 𝒢 c) :
     (∃ γ > 0, HasGroupMargin D₀ w p 𝒢 c γ) ↔ ∀ c', IsGroupOptimum D₀ w p 𝒢 c' → c'.2 = c.2 := by
   constructor

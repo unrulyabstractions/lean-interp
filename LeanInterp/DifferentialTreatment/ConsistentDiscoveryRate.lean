@@ -29,8 +29,10 @@ regret. For the related task of naming the treated one of `N` groups, `MinimaxDi
 shows that a number of replies of order `log N` is needed.
 
 `UniformDiscoverySelection.lean` bounds the same regret through the error of every single estimate.
-Here we compare candidates in pairs, so we need the error of differences only, and we also treat
-the mean regret.
+Here we compare candidates in pairs, and we also treat the mean regret. Neither route is always
+better. For the rate gap the route through every single estimate gives the exponent `n γ² / 4`,
+and the pairs in `ConsistentDiscoveryAudit.lean` give `n γ² / 8`. The two files also sample
+differently.
 
 ## Main declarations
 

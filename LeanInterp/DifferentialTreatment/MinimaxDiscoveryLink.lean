@@ -14,8 +14,9 @@ the second task is part of the first.
   variation is `TV(p, q)` for the treated group. For any other group it is `TV(p, q) / (N - 1)`,
   because the treated group is one of the `N - 1` groups in its rest.
 * **Three or more groups** (`discoveryValue_treated_gt`). If `p ≠ q`, the treated group is the only
-  answer of discovery with total variation over all characterizations. So a procedure that solves
-  discovery names the treated group, and every lower bound for naming applies to it.
+  answer of discovery with total variation over all characterizations. This is a
+  statement about the true laws. `MinimaxDiscoveryReduction.lean` uses such a statement for
+  procedures that read samples.
 * **Two groups** (`discoveryValue_two_groups_tie`). Each group is the rest of the other, and the two
   values tie. Discovery then finds that the groups differ. It cannot say which one is treated. An
   auditor who knows the untreated law `q` can.

@@ -38,8 +38,10 @@ The reason is that `|t|` looks at one axis at a time. Group `1` has two noisy ax
 nearly cancels in the average, so mixing raises its `|t|`. Group `0` has one steady axis and one
 noisy axis. Mixing puts the noise into both new axes, so its largest `|t|` falls. The lack of
 invariance of coordinatewise `t` statistics is well known, and Hotelling's `T²` (1931) is the
-classical statistic that is invariant under invertible mixing. We do not formalize `T²`. The
-examples are our addition.
+classical statistic that is invariant under invertible mixing. We do not formalize `T²`.
+`DiscoveryInvarianceDirections.lean` gives another invariant statistic, the largest `|t|` over all
+directions. The examples are our addition. They use two instructions, so each `t` has one degree of
+freedom. A mixed axis takes values between `0` and `1`, so it is no longer a yes/no question.
 
 Every table of rates in `[0, 1]` is the table of some audit (`cellRate_rateModel`), so examples can
 be stated by their rates.

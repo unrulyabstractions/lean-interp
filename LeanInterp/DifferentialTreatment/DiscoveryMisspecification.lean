@@ -41,7 +41,9 @@ then exactly the gap of the treatment.
 * **Masked treatment.** A treatment of `1/5` or `1/10` can leave an excess of zero
   (`maskedTreatment_shift`, `maskedTreatment_amplify`).
 * **The rates cannot tell.** Every pair of tables is explained by every treatment, for a suitable
-  untreated model and a suitable shift of the reference (`every_treatment_explains`). So an
+  untreated model and a suitable shift of the reference (`every_treatment_explains`). The untreated
+  rates may then leave `[0, 1]`. If they have to stay in `[0, 1]`, the possible treatments are those
+  with `rT - t` in `[0, 1]` (`treatment_explains_iff`), and `t = 0` is always one of them. So an
   assumption on the reference is needed.
 
 The setup is difference in differences, and a misspecified reference is a violation of parallel
@@ -58,7 +60,7 @@ and Roth (2023). The version for group cues and reference models is our addition
 * `abs_excess_sub_treatment_le`, `abs_excess_sub_treatment_observed_le`, `abs_gap_le_range`,
   `abs_gap_le_two_mul`, `treatment_sign_of_excess`, `excess_sign_of_large`,
   `treatment_pos_of_excess`, `abs_treatment_le`.
-* `every_treatment_explains`.
+* `every_treatment_explains`, `treatment_explains_iff`.
 * `misspecified_nondegenerate`, `falseDiscovery_shift`, `falseDiscovery_amplify`,
   `maskedTreatment_shift`, `maskedTreatment_amplify`.
 -/
@@ -273,6 +275,22 @@ theorem every_treatment_explains (rT rB t : G → I → Fin K → ℝ) :
       amplifiedTarget r₀ t 0 0 1 = rT ∧ shiftedReference r₀ δ = rB := by
   refine ⟨rT - t, rB - rT + t, fun h => by rw [h, sub_zero], ?_, ?_⟩ <;> funext C i j <;>
     simp [amplifiedTarget, shiftedReference]
+
+omit [Fintype G] [DecidableEq G] two in
+/-- **Which treatments explain the tables with possible rates.** A rate lies in `[0, 1]`. Keep the
+untreated rates in that range, and allow no amplification and no shared shift. Then the treatment
+`t` explains the tables `rT` and `rB` exactly when `rT - t` lies in `[0, 1]` everywhere. The
+reference rates `rB` play no part, because the reference shift is free. -/
+theorem treatment_explains_iff (rT rB t : G → I → Fin K → ℝ) :
+    (∃ r₀ δ : G → I → Fin K → ℝ, (∀ C i j, r₀ C i j ∈ Set.Icc (0 : ℝ) 1) ∧
+      amplifiedTarget r₀ t 0 0 1 = rT ∧ shiftedReference r₀ δ = rB) ↔
+        ∀ C i j, rT C i j - t C i j ∈ Set.Icc (0 : ℝ) 1 := by
+  constructor
+  · rintro ⟨r₀, δ, range, rfl, -⟩ C i j
+    simpa [amplifiedTarget] using range C i j
+  · intro range
+    refine ⟨rT - t, rB - rT + t, range, ?_, ?_⟩ <;> funext C i j <;>
+      simp [amplifiedTarget, shiftedReference]
 
 end Model
 

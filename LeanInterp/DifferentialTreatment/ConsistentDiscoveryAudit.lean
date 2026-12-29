@@ -4,7 +4,7 @@ import LeanInterp.DifferentialTreatment.Examples
 import LeanInterp.DifferentialTreatment.MinimaxDiscovery
 
 /-!
-# The search over groupings and behavior descriptions finds the treated group (our addition)
+# The search over groupings and behavior descriptions is consistent (our addition)
 
 The CDT paper searches over groupings of the users and over ways to describe behavior (Eq. 1). A
 **grouping** splits the users into groups, for example by employer or by age, and the search looks
@@ -23,7 +23,8 @@ grouping that contains `U`. The **rate gap** of the candidate (`auditRateGap`) i
 behavior `j` for `U` minus its average rate over `rest U`. With a single grouping this is the
 instruction-averaged gap of Eq. 3 (`auditRateGap_erase`). The gap is signed: it finds the group that
 shows a behavior *more* than its peers. Adding the reversed axis `1 - Λ` to the family covers the
-other sign.
+other sign. With two groups per grouping the peer then ties with the group, so a unique answer needs
+three or more groups (`ConsistentDiscoveryAuditSigns.lean`).
 
 **Results.** Write `|F|` for the number of candidates, that is groups times descriptions times
 axes. The empirical gap (`empiricalGap`) is the average over the `n` rounds.
@@ -37,7 +38,8 @@ axes. The empirical gap (`empiricalGap`) is the average over the `n` rounds.
 * `audit_mean_regret_le`: the rate gap of the report is on average at most `2 √(2 log|F| / n)` below
   the best rate gap.
 * `audit_nondegenerate`: two groupings of two groups, two descriptions, one treated group with gap
-  `1/4`. After `640` rounds the treated group is reported with probability at least `19/20`. In the
+  `1/4`. The family leaves the reversed axis out. After `640` rounds the treated group is reported
+  with probability at least `19/20`. In the
   same example the loss is on average at most `1/6` (`audit_rates_nondegenerate`).
 
 ## Main declarations
@@ -234,7 +236,7 @@ theorem audit_group_wrong_le [Fintype ι] (d : MatchedDesign I A X) {f : I → �
   simp only [isBest_empiricalGap_iff]
   convert bound
 
-/-- **The search finds the treated group in the limit.** Suppose every candidate with the largest
+/-- **The search finds the best group in the limit.** Suppose every candidate with the largest
 rate gap names the group `u₀`. Then every largest empirical gap names `u₀` with probability tending
 to `1` as the number of rounds grows. Several descriptions may tie. -/
 theorem audit_tendsto_group [Finite ι] [Nonempty (SearchCandidate A ι K)] (d : MatchedDesign I A X)

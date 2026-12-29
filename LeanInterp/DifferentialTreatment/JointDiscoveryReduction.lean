@@ -217,7 +217,9 @@ theorem jointValue_le_groupSearchValue (model : IsGroupModel w p) (dp : DataProc
 /-- **The searches decouple.** Suppose `D` obeys data processing and loses nothing under one-to-one
 scoring, and `H` contains a one-to-one characterization `Λ₀`. Then `(c, Λ₀)` solves the joint
 problem exactly when `c` solves the group search. The same `Λ₀` serves every group, so nothing is
-left to search among characterizations. -/
+left to search among characterizations. The two properties of `D` are hypotheses, and the conclusion
+follows from them at once. For a set `H` without a one-to-one member, use
+`jointValue_eq_groupSearchValue_induced` in `JointDiscoveryInduced.lean`. -/
 theorem isJointOptimum_iff_isGroupOptimum (model : IsGroupModel w p) (dp : DataProcessing R D D₀)
     (lossless : LosslessWhenInjective D D₀)
     (valid : ∀ c ∈ groupChoices 𝒢, R (p c.2) (restLaw w p c.1 c.2)) {Λ₀ : Characterization Y K}

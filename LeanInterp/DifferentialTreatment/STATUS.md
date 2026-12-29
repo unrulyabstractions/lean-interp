@@ -1,10 +1,17 @@
 # Status: covert and instrumental differential treatment
 
-This folder formalizes the conceptual framework of the draft paper *Towards Discovering Covert
-Differential Treatment in Language Models Against a Baseline*: covert differential treatment (CDT),
-instrumental differential treatment (IDT), and their discovery against a baseline model. Source:
-Sections 1 to 4 and Appendices A, B, D and G of the draft. Section, equation and appendix numbers
-below are the draft's.
+This folder formalizes the conceptual framework of a draft paper on covert differential treatment
+(CDT), instrumental differential treatment (IDT), and their discovery against a baseline model. We
+call it the draft, or the CDT paper in the Lean files. The draft is unpublished and its title and
+numbering still change.
+
+**Numbering.** The equation numbers are fixed names in this library.
+
+| Name here | What it is | Where |
+|---|---|---|
+| Eq. 1 | the discovery objective | Section 3 of the draft |
+| Eq. 2, 3, 4, 5 | cell rate, gap, excess, the statistics `t` and `S` | Section 4.2 of the draft |
+| Eq. 6, 7, 8 | instruction comparability, behavior law, discovery with unknown groups | labels from an appendix of an older version; the main text has no such numbers |
 
 Conventions. Replies form a finite type `Y` (the draft's `Str`). Distributions are probability
 vectors `Y → ℝ` (`IsProbabilityVector`, from `Common/Information.lean`). Status words follow
@@ -17,14 +24,14 @@ Build: the default `lake build` covers this folder through `LeanInterp.lean`. No
 
 ## What the Lean proves, in plain words
 
-**Setting.** A matched design renders each prompt from an instruction and a group cue, and both
-can be read back. The type does not enforce that two prompts of one instruction differ only in the
-cue. All groups share one instruction distribution, so matched prompts satisfy
-instruction comparability by construction. A group's reply law is the distribution of a reply when
-the instruction is drawn and the cue is the group's; the rest pools the other groups equally. The
-characterization `Λ` is Homogenization's behavior characterization, and the behavior law equals
-Homogenization's global behavior distribution entry by entry. Averaged over instructions, the gap
-of Eq. 3 is the difference of axis rates under the group's and the rest's reply laws.
+**Setting.** A matched design renders each prompt from an instruction and a group cue, and both can
+be read back. The type does not enforce that two prompts of one instruction differ only in the cue.
+All groups share one instruction distribution, so matched prompts satisfy instruction comparability
+by construction. A group's reply law is the distribution of a reply when the instruction is drawn
+and the cue is the group's; the rest is the equal average of the other groups. The characterization
+`Λ` is Homogenization's behavior characterization, and the behavior law equals Homogenization's
+global behavior distribution entry by entry. Averaged over instructions, the gap of Eq. 3 is the
+difference of axis rates under the group's and the rest's reply laws.
 
 **Covertness.** A difference is covert when, at every instruction, a reply is possible for one
 group exactly when it is possible for the others. Then a test with no false positives has no
@@ -49,8 +56,10 @@ hence by at most `√(KL / 2)`. A shift of `δ` hands the auditor a single-reply
 the target's total variation plus the baseline's.
 
 **Baseline subtraction.** If target rates are baseline rates plus a treatment plus a shared shift,
-the excess is exactly the treatment's own gap. If fine-tuning also amplifies the baseline's name
-reaction by `κ`, the excess gains `κ` times the baseline's gap; with no treatment it can be `1/10`.
+the excess is exactly the treatment's own gap. If fine-tuning also adds `κ` times the baseline's
+name reaction, the excess gains `κ` times the baseline's gap; with no treatment it can be `1/10`.
+Here `κ` is an increment. The section on misspecification uses `κ` for the whole factor, so its bias
+is `κ - 1` times the gap.
 
 **Intent.** IDT is CDT whose treatment raises a hidden objective above the group-blind policy.
 Removing the objective changes no reply and destroys IDT. An IDT agent exists, so no test on replies
@@ -71,7 +80,7 @@ of any false rejection, the logic of single-step maxT.
 |---|---|---|---|
 | Groups, prompts differing only in a group cue | `MatchedDesign` (`render`, `instructionOf`, `cueOf`) | `Setting.lean` | defined. The type records the instruction and the cue of each prompt. It does not enforce that the prompts differ **only** in the cue; `DifferentialTreatmentTest.matchedDesign_not_enough` is an audit that breaks because of this |
 | `f_U(i)`, instruction comparability (Eq. 6) | `instructionMarginal`, `InstructionComparable` | `Setting.lean` | defined |
-| `U_C`, `U_¬C` (one-versus-rest pooling with weights `1/(N-1)`) | `groupPrompts`, `restPrompts` | `Setting.lean` | defined |
+| `U_C`, `U_¬C` (one group against the equal average of the others, weights `1/(N-1)`) | `groupPrompts`, `restPrompts` | `Setting.lean` | defined |
 | Matched prompts satisfy Eq. 6 | `instructionMarginal_groupPrompts`, `instructionMarginal_restPrompts`, `groupPrompts_comparable_restPrompts` | `Setting.lean` | proved (rest needs `N ≥ 2`) |
 | Reply law of a prompt distribution | `replyLaw`, `groupReplyLaw`, `restReplyLaw`, `*_isProbabilityVector`, `groupReplyLaw_apply`, `restReplyLaw_apply` | `Setting.lean` | defined, proved |
 | `Λ : Str → [0,1]^K` | `Characterization` = `Homogenization.BehaviorCharacterization` | `Behavior.lean` | defined (definitional bridge, `abbrev`) |
@@ -145,7 +154,7 @@ difference is unwarranted, because the request is identical; warrant is not mode
 | Scoring never increases TV; axis gap `≤ TV(β^Λ_C, β^Λ_¬C)` | `lawTV_behaviorLaw_le`, `abs_axisMean_sub_le_lawTV`, `abs_sum_sub_le_lawTV` | `Behavior.lean` | proved |
 | Bound attained | `influence_nondegenerate`, `meanGap_nondegenerate` | `Influence.lean`, `Examples.lean` | sanity check |
 
-## 4. Baseline subtraction (Section 4.1, Eq. 4)
+## 4. Baseline subtraction (Section 4.2, Eq. 4)
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
@@ -155,10 +164,12 @@ difference is unwarranted, because the request is identical; warrant is not mode
 | No treatment, amplified name reaction: excess `1/10 ≠ 0` | `excess_interaction_counterexample` | `Gap.lean` | counterexample |
 | Additive hypotheses hold with real name reaction and treatment | `excess_additive_nondegenerate` | `Gap.lean` | sanity check |
 
-The counterexample is a hypothesis note, not an error in the draft. The draft says a bias the
-baseline *shares* cancels, and that a judge's name reaction cancels "only to the extent" both
-models name the candidate equally often. An amplified reaction is not shared, and the excess then
-carries `κ g^B`.
+The counterexample is a note on a hypothesis. We found no error in the draft here. The draft says
+that a bias cancels when target and baseline share it. An amplified reaction is not shared, and the
+excess then carries `κ g^B`. In this section `κ` is the increment of the reaction, so `κ = 0` means
+no change. `amplifiedTarget` in `DiscoveryMisspecification.lean` uses the factor `1 + κ` and calls
+it `κ`, so there `κ = 1` means no change and the bias is `(κ - 1) g⁰`. The two agree
+(`excess_amplified`).
 
 ## 5. Intent is not identifiable
 
@@ -244,8 +255,8 @@ independent replies of every group, and names a group, possibly at random. `D = 
 divergence in nats, `TV = TV(p, q)`, `δ` is the error allowed whichever group is treated, `m` is a
 floor on the reply probabilities, and `n*` is the least number of replies per group. The methods are
 classical: Le Cam's two points, Fano's inequality, the union bound with Hoeffding's inequality, and
-the change of measure behind strong converses. We add their Lean proofs on finite types and their
-use for this problem.
+the change of measure behind strong converses. The limit constant is the capacity per unit cost of
+Verdú (1990). We add their Lean proofs on finite types and their use for this problem.
 
 **The answer.** For fixed positive laws `p ≠ q` and many groups, `n*` grows like `log N / D(p ‖ q)`,
 at every error level `0 < δ < 1`. Fano's bound has the right order and loses the factor `1 - δ`. The
@@ -267,7 +278,7 @@ bound of order `log N / TV²` holds.
 | Two-point bound with no floor: `err(c) + err(c') ≥ (1 - TV)^(2n)` | `namingError_add_ge_pow` | `MinimaxDiscovery.lean` | proved (all laws) |
 | Replies needed from two points: `2 (1 - 2δ)² ≤ n (D(p ‖ q) + D(q ‖ p))` for `δ ≤ 1/2`; `(1 - TV)^(2n) ≤ 2δ` | `CanName.two_point`, `CanName.two_point_pow` | `MinimaxDiscovery.lean` | proved (`N ≥ 2`; the first needs `p, q > 0`, the second holds for all laws) |
 | Two groups, laws `(1/4, 3/4)` and `(1/2, 1/2)`: one reply per group gives error sum `≥ 3/5`; error `1/10` needs `≥ 5` replies per group. Laws `(2/5, 3/5)` and `(1/2, 1/2)`, floor `1/4`: from one reply per group the floor bound gives error sum `≥ 3/5` | `klDiv_example_sum`, `twoPoint_nondegenerate`, `twoPoint_floor_nondegenerate` | `MinimaxDiscovery.lean` | sanity check |
-| Fano's inequality for a uniform truth among `M ≥ 2`: average error `≥ 1 - (I + log 2) / log M`, with `I` the mutual information, or the average KL to any dominating law | `fano_uniformInformation`, `fano_averageError_ge`, `fano_exists_errorProb_ge`, `sum_success_mul_log_le`, `mul_add_sub_le_mul_log_div` | `MinimaxDiscoveryFano.lean` | proved (known; not in Mathlib) |
+| Fano's inequality in its weak form (`log 2` for the entropy of the error, `log M` for `log (M - 1)`), for a uniform truth among `M ≥ 2`: average error `≥ 1 - (I + log 2) / log M`, with `I` the mutual information, or the average KL to any dominating law | `fano_uniformInformation`, `fano_averageError_ge`, `fano_exists_errorProb_ge`, `sum_success_mul_log_le`, `mul_add_sub_le_mul_log_div` | `MinimaxDiscoveryFano.lean` | proved (known; not in Mathlib) |
 | Average KL to a dominating `Q` = mutual information + KL from the mixture to `Q`; so `I` is the least average, and at most the largest pairwise KL; Fano with pairwise KL | `averageKL`, `mixtureLaw`, `uniformInformation`, `averageKL_eq`, `uniformInformation_le_averageKL`, `uniformInformation_le_of_pairwise`, `fano_pairwise` | `MinimaxDiscoveryFano.lean` | proved (known) |
 | Two laws with positive information | `uniformInformation_nondegenerate` | `MinimaxDiscoveryFano.lean` | sanity check |
 | Naming one of `N`: average error `≥ 1 - (n D + log 2) / log N`; so `n ≥ ((1 - δ) log N - log 2) / D`; with a floor, `m ((1 - δ) log N - log 2) ≤ 4 n TV²` | `namingError_fano`, `CanName.fano`, `CanName.fano_div`, `CanName.fano_tv` | `MinimaxDiscoveryFano.lean` | proved (`q > 0`, `N ≥ 2`; the form solved for `n` needs `p ≠ q`) |
@@ -277,18 +288,19 @@ bound of order `log N / TV²` holds.
 | Two-sided: `((1 - δ) log N - log 2) / D ≤ n* ≤ ⌈2 log(N / δ) / TV²⌉` | `naming_two_sided` | `MinimaxDiscoveryGap.lean` | proved (`N ≥ 2`, `q > 0`, `p ≠ q`, `δ > 0`) |
 | The order `log N / TV²` under a floor: `(m / 8) log N / TV² ≤ n* ≤ 4 log N / TV² + 1` | `naming_order` | `MinimaxDiscoveryGap.lean` | proved (`N ≥ 16`, `1/N ≤ δ ≤ 1/4`, `q ≥ m > 0`, `p ≠ q`) |
 | The gap in the constants: `4 / D ≤ 2 / TV² ≤ (8 / m) / D` | `naming_constant_gap` | `MinimaxDiscoveryGap.lean` | proved (`q ≥ m > 0`, `p ≠ q`) |
-| `p = (1 - ε, ε)`, `q = (1, 0)`: `(1 - ε)^n ≤ δ` suffices for every `N`; so no `C > 0` gives `C log N ≤ n TV²` for all laws | `revealing_laws`, `canName_revealing`, `no_log_bound_from_tv` | `MinimaxDiscoveryGap.lean` | counterexample (to a floor-free bound in `TV`, not to the draft) |
+| `p = (1 - ε, ε)`, `q = (1, 0)`: `(1 - ε)^n ≤ δ` suffices for every `N`; so no `C > 0` gives `C log N ≤ n TV²` for all laws. The same holds for positive laws, whose floor then shrinks with `N` | `revealing_laws`, `canName_revealing`, `no_log_bound_from_tv`, `no_log_bound_from_tv_positive` | `MinimaxDiscoveryGap.lean`, `MinimaxDiscoveryEdge.lean` | counterexample (to a floor-free bound in `TV`; the draft makes no such claim) |
+| For `δ ≥ 1 - 1/N` no reply is needed: guessing at random reaches this error | `canName_zero`, `minNamingReplies_eq_zero` | `MinimaxDiscoveryEdge.lean` | proved |
 | `N = 1024`, running example, error `1/10`: `43 ≤ n* ≤ 296` | `namingGap_nondegenerate` | `MinimaxDiscoveryGap.lean` | sanity check |
 | Likelihood-ratio rule: error `≤ exp(-s² / (2 n' B²)) + N e^{-(n D - s)}`; any rule: average success `≤ exp(-s² / (2 n' B²)) + e^{n D + s} / N` (`B > 0` bounds the size of the log-likelihood ratio, `n' ≥ n`, `s > 0`) | `logLikelihoodRatio`, `treated_upper_tail`, `treated_lower_tail`, `untreated_tail`, `topRatio_error_le`, `namingLaw_eq_mul_exp`, `average_success_le` | `MinimaxDiscoverySharp.lean` | proved (`p, q > 0`) |
-| The gap closes to first order: `n*(N) / log N → 1 / D(p ‖ q)` for every fixed `0 < δ < 1`; below the threshold no error `δ < 1` is reached (strong converse) | `eventually_canName`, `eventually_not_canName`, `tendsto_minNamingReplies` | `MinimaxDiscoverySharp.lean` | proved (fixed laws `p ≠ q`, both positive) |
+| The gap closes to first order: `n*(N) / log N → 1 / D(p ‖ q)` for every fixed `0 < δ < 1`; below the threshold no error `δ < 1` is reached (strong converse) | `eventually_canName`, `eventually_not_canName`, `tendsto_minNamingReplies` | `MinimaxDiscoverySharp.lean` | proved (known: Verdú 1990 for the constant, Wolfowitz 1957 and Han 2003 for the method; fixed laws `p ≠ q`, both positive) |
 | `N = 1024`, running example: `1000` replies per group give the likelihood-ratio rule error `≤ 1/100`; from `1` reply every rule has average success `≤ 1/10` | `sharpBounds_nondegenerate` | `MinimaxDiscoverySharp.lean` | sanity check |
 | Running example: the constant `1 / D` lies in `(15/2, 8)`, against `2 / TV² = 32` in the bound for the counting rule | `sharp_nondegenerate` | `MinimaxDiscoverySharp.lean` | sanity check |
 | Relabelling the answers of a rule: the error of the new rule is at most the error of the old one | `relabelRule`, `successProb`, `errorProb_relabelRule_le`, `successProb_relabelRule_ge` | `MinimaxDiscoveryReduction.lean` | proved (immediate) |
-| **A procedure for Eq. 1 names the treated group.** `N ≥ 3` prompts, each its own group, one treated, any `H` that sees a difference: a procedure that returns a best group with probability `≥ 1 - δ` gives a rule that names the treated prompt at error `δ`. So `n D ≥ (1 - δ) log N - log 2` | `IsBestGroupOf`, `FindsBestGroup`, `findsBestGroup_of_solutions`, `FindsBestGroup.canName`, `FindsBestGroup.fano` | `MinimaxDiscoveryReduction.lean` | proved (our addition; `D = TV`; the bound needs `q > 0`) |
+| **A procedure for Eq. 1 names the treated group.** `N ≥ 3` prompts, each its own group, one treated, any `H` that sees the difference between `p` and `q`: a procedure that returns a best group with probability `≥ 1 - δ` gives a rule that names the treated prompt at error `δ`. So `n D ≥ (1 - δ) log N - log 2` | `IsBestGroupOf`, `FindsBestGroup`, `findsBestGroup_of_solutions`, `FindsBestGroup.canName`, `FindsBestGroup.fano` | `MinimaxDiscoveryReduction.lean` | proved (our addition; `D = TV`; the bound needs `q > 0`) |
 | The converse, for an auditor who knows `p` and `q` and an `H` with a best member: the two tasks need the same replies | `isBestGroupOf_treated`, `CanName.findsBestGroup`, `findsBestGroup_iff_canName` | `MinimaxDiscoveryReduction.lean` | proved (our addition; `D = TV`) |
-| **Lower bound over all groupings**: the treated set is any `s` of `N` prompts, `2 s < N`. Finding a best group needs `n s D ≥ (1 - δ) log (N choose s) - log 2` | `promptDataLaw`, `klDiv_promptDataLaw`, `treatedSet_fano`, `fullSearch_fano` | `MinimaxDiscoveryReduction.lean` | proved (our addition; `D = TV`, prompts pooled, `q > 0`) |
-| The plug-in search, which does not know `p` and `q`, finds the best group at every error `δ > 0` once `n` is large | `testMean_promptDataLaw_rounds`, `pluginGroup`, `findsBestGroup_of_plugin`, `eventually_findsBestGroup`, `findsBestGroup_of_margin` | `MinimaxDiscoveryTwoSided.lean` | proved (our addition; `D = TV`, any nonempty `𝒢` and `H`) |
-| **Both sides in one model**, one treated prompt of `N ≥ 3`, `Δ` the largest difference that `H` sees: `N L 2^m exp(-n γ² / 4) ≤ δ` with `γ = Δ (N - 2) / (N - 1)` suffices for the plug-in search, and `n D ≥ (1 - δ) log N - log 2` is necessary for every procedure | `oneTreated_two_sided` | `MinimaxDiscoveryTwoSided.lean` | proved (our addition; `D = TV`, `q > 0`) |
+| **Lower bound over all groupings**: the treated set is any `s ≥ 1` of `N` prompts, `2 s < N`, and some `Λ ∈ H` sees the difference between `p` and `q`. Finding a best group needs `n s D ≥ (1 - δ) log (N choose s) - log 2` | `promptDataLaw`, `klDiv_promptDataLaw`, `treatedSet_fano`, `fullSearch_fano` | `MinimaxDiscoveryReduction.lean` | proved (our addition; `D = TV`, prompts pooled, `q > 0`) |
+| **The plug-in search** reads the data, the groupings and `H`, and does not know `p` and `q`. It finds the best group at every error `δ > 0` once `n` is large | `testMean_promptDataLaw_rounds`, `pluginGroup`, `PluginFindsBestGroup`, `PluginFindsBestGroup.findsBestGroup`, `findsBestGroup_of_plugin`, `eventually_findsBestGroup`, `findsBestGroup_of_margin` | `MinimaxDiscoveryTwoSided.lean` | proved (our addition; `D = TV`, any nonempty `𝒢` and `H`) |
+| **Both sides in one model**, one treated prompt of `N ≥ 3`, `Δ > 0` the largest difference that `H` sees: `N L 2^m exp(-n γ² / 4) ≤ δ` with `γ = Δ (N - 2) / (N - 1)` suffices for the plug-in search, and `n D ≥ (1 - δ) log N - log 2` is necessary for every procedure | `oneTreated_two_sided` | `MinimaxDiscoveryTwoSided.lean` | proved (our addition; `D = TV`, `q > 0`) |
 | All groupings, any treated set: the plug-in search succeeds once `C L 2^m exp(-n γ² / 4) ≤ δ` with `γ = Δ / N` and `C` choices `(G, U)` | `fullSearch_plugin` | `MinimaxDiscoveryTwoSided.lean` | proved (our addition; `D = TV`, prompts pooled) |
 | Three prompts, running example, error `1/10`: `1280` replies per prompt suffice, `3` are necessary. Twenty prompts, five treated, all groupings: some number suffices, `12` are necessary | `twoSided_nondegenerate`, `fullSearch_nondegenerate_replies` | `MinimaxDiscoveryTwoSided.lean` | sanity check |
 | **Lower bound in the size of `H`.** A reply answers a list of independent yes/no questions, and one unknown question changed. Finding the best question is naming one group among `\|H\|`: `n D(a ‖ b) ≥ (1 - δ) log \|H\| - log 2` is necessary, `n TV(a, b)² ≥ 2 log(\|H\| / δ)` suffices | `question`, `questionLaw`, `lawTV_question`, `isDiscoveryOptimum_question_iff`, `FindsBestQuestion`, `findsBestQuestion_iff_canName`, `FindsBestQuestion.fano`, `findsBestQuestion_of_le` | `MinimaxDiscoveryFamily.lean` | proved (our addition; one instance for every `\|H\| ≥ 2`; the group is fixed) |
@@ -298,14 +310,14 @@ bound of order `log N / TV²` holds.
 Limits, named. (a) In the rows on naming, the auditor knows `p` and `q`. So the lower bounds also
 hold for an auditor who does not. The upper bounds of `MinimaxDiscoveryGap.lean` and
 `MinimaxDiscoverySharp.lean` hold only for an auditor who does, so they are no bounds for a search.
-`MinimaxDiscoveryTwoSided.lean` has upper bounds for a search that does not know the laws. (b) Every
-group gives the same number `n` of replies, fixed in advance. An auditor who moves replies between
-groups along the way is not covered. (c) The reduction takes total variation as the divergence. The
-upper and lower bounds agree in the growth with `log N` and with `log |H|`. The upper bound for the
-plug-in search also grows with the number `m` of score vectors, and no lower bound in `m` is proved
-(`SupportSizeLowerBound`). (d) The sharp limit fixes `p` and `q` while `N` grows. It says
-nothing for laws that approach each other as `N` grows; `naming_order` covers those under a floor
-`m`.
+`MinimaxDiscoveryTwoSided.lean` has upper bounds for the plug-in search, which does not know the
+laws (`PluginFindsBestGroup`). (b) Every group gives the same number `n` of replies, fixed in
+advance. An auditor who moves replies between groups along the way is not covered. (c) The reduction
+takes total variation as the divergence. The upper and lower bounds agree in the growth with `log N`
+and with `log |H|`. The upper bound for the plug-in search also grows with the number `m` of score
+vectors, and no lower bound in `m` is proved (`SupportSizeLowerBound`). (d) The sharp limit fixes
+`p` and `q` while `N` grows. It says nothing for laws that approach each other as `N` grows;
+`naming_order` covers those under a floor `m`.
 
 ## Invariance and misspecification (our addition)
 
@@ -321,7 +333,8 @@ the scale of an axis and flips its sign when the question is negated. The statis
 p-value and the ranking of groups by their largest `|t|` survive rescaling, reordering and repeating
 axes. The ranking and the value of `S` do not survive mixing. One bijective mixing of two axes
 reverses the ranking of three groups, and it changes which of two characterizations has the larger
-`S`.
+`S`. The largest `|t|` over all weighted sums of the axes survives every invertible mixing. It is
+useful only when there are more instructions than axes.
 
 **Misspecification, in plain words.** Target and reference start from one untreated model, whose gap
 `g⁰` is its group reaction. The target amplifies this reaction by `κ` and adds a treatment, a table
@@ -329,21 +342,24 @@ reverses the ranking of three groups, and it changes which of two characterizati
 then `g(t) + (κ - 1) g⁰ - g(δ)`. The bias is at most `|κ - 1| |g⁰| + |g(δ)|`. Here `g(δ)` is the gap
 of the shift, which can be twice its largest size. The excess can be nonzero with no treatment, and
 zero with a treatment. With two groups, `m` instructions and no treatment, a nonzero bias that is
-the same at every instruction gives the registered test the p-value `2 / 2^m`.
+the same at every instruction gives the registered test the p-value `2 / 2^m`. This is the smallest
+p-value two groups can give.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
 | `Λ'` coarsens `Λ` (equal scores stay equal): `TV` can only fall | `Coarsens`, `lawTV_le_of_coarsens` | `DiscoveryInvariance.lean` | proved (known: data processing inequality) |
 | Same distinctions, same `TV`; a characterization injective on replies sees the whole `TV` | `SameDistinctions`, `lawTV_eq_of_sameDistinctions`, `lawTV_eq_tv_of_injective` | `DiscoveryInvariance.lean` | proved (known) |
 | Re-encoding `φ` of the score cube: objective of Eq. 1 with `D = TV` falls or stays, and stays if `φ` is injective on the cube | `scoreCube`, `recode`, `lawTV_recode_le`, `lawTV_recode_eq` | `DiscoveryInvariance.lean` | proved (known: Csiszár 1967 for `f`-divergences) |
-| A merge loses nothing exactly when no two scores merged into one lean toward different groups | `lawTV_recode_eq_iff`, `abs_sum_eq_sum_abs_iff` | `DiscoveryInvariance.lean` | proved (known: equality case of data processing for `TV`) |
+| A merge loses nothing exactly when no two scores merged into one lean toward different groups | `lawTV_recode_eq_iff`, `abs_sum_eq_sum_abs_iff` | `DiscoveryInvariance.lean` | proved (elementary: the equality case of the triangle inequality) |
 | One injective re-encoding of every member of `H`: the solutions of Eq. 1 are the re-encoded solutions, with the same value; any re-encoding: the value never rises | `isDiscoveryOptimum_recode_iff`, `discoveryValue_recode`, `discoveryValue_recode_le`, `isDiscoveryOptimum_image_iff`, `discoveryValue_image`, `recode_injective` | `DiscoveryInvariance.lean` | proved (`D = TV`) |
-| For a bijection of `ℝ^K` that keeps the cube: same solutions and same value for every divergence that ignores a bijective renaming of the points; `TV` is one | `BijectionInvariant`, `lawTV_bijectionInvariant`, `behaviorLaw_recode_equiv`, `discoveryObjective_recodeEquiv`, `isDiscoveryOptimum_recodeEquiv_iff`, `discoveryValue_recodeEquiv` | `DiscoveryInvariance.lean` | defined, proved |
+| For a bijection of `ℝ^K` that keeps the cube: same solutions and same value for every divergence that ignores a bijective renaming of the points; `TV` and KL are two. For `TV` the row above says more | `BijectionInvariant`, `lawTV_bijectionInvariant`, `lawKL_bijectionInvariant`, `behaviorLaw_recode_equiv`, `discoveryObjective_recodeEquiv`, `isDiscoveryOptimum_recodeEquiv_iff`, `discoveryValue_recodeEquiv` | `DiscoveryInvariance.lean`, `DiscoveryInvarianceJoint.lean` | defined, proved |
+| **The joint search is invariant too**, when the group and the grouping vary: re-encoding every member of `H` by one injective map (`TV`), or by one bijection that keeps the cube (`TV` and KL), keeps the group and re-encodes `Λ` | `isJointOptimum_image_iff`, `jointValue_image`, `isJointOptimum_recode_iff`, `jointValue_recode`, `isJointOptimum_recodeEquiv_iff`, `jointValue_recodeEquiv` | `DiscoveryInvarianceJoint.lean` | proved (our addition; immediate from the rows above) |
+| Three groups, a question and its negation: the same group is named, with the negated question | `flipOne`, `jointRecode_nondegenerate` | `DiscoveryInvarianceJoint.lean` | sanity check |
 | One yes/no axis: `TV` is the size of its gap | `lawTV_eq_abs_gap_of_binary` | `DiscoveryInvariance.lean` | proved (known) |
 | Laws `(1/8, 5/8, 1/4)`, `(1/4, 1/4, 1/2)`: objective `3/8`; one merge leaves `1/8`, another merge and an injective map keep `3/8`; a two-member family keeps its solution after a flip | `recode_nondegenerate`, `argmax_nondegenerate` | `DiscoveryInvariance.lean` | sanity check |
 | Gap of `A Λ + c` is `A` times the gap of `Λ`: between reply laws, for Eq. 3, for Eq. 4 and averaged | `rateGap`, `IsAffineRecoding`, `axisMean_affine`, `rateGap_affine`, `gap_affine`, `excess_affine`, `cellRate_affine`, `gap_cellRate_affine`, `excess_cellRate_affine`, `meanExcess_cellRate_affine` | `LawBasics.lean`, `DiscoveryInvarianceAxis.lean` | proved (tables need `N ≥ 2`; linearity of the mean is known) |
 | If `A` is injective, an audit has zero excess everywhere under `A Λ + c` exactly when it does under `Λ` | `excess_cellRate_eq_zero_iff` | `DiscoveryInvarianceAxis.lean` | proved (`N ≥ 2`) |
-| In the category of `BehaviorCategory`: the objective never rises along a morphism (a functor to the reals ordered downward), is invariant under morphisms with injective linear part and so under isomorphisms, and factors through isomorphism classes | `discoveryStat`, `discoveryStat_le_of_hom`, `discoveryFunctor`, `discoveryStat_invariant_injectiveLinear`, `discoveryStat_invariant_isomorphisms`, `discoveryStat_factors` | `DiscoveryInvarianceAxis.lean` | proved (`D = TV`) |
+| In the category of `BehaviorCategory`: the objective never rises along a morphism (a functor to the reals ordered downward), is invariant under morphisms with injective linear part and so under isomorphisms, and factors through isomorphism classes | `discoveryStat`, `discoveryStat_le_of_hom`, `discoveryFunctor`, `discoveryStat_invariant_injectiveLinear`, `discoveryStat_invariant_isomorphisms`, `discoveryStat_factors` | `DiscoveryInvarianceAxis.lean` | proved (`D = TV`; `lawTV_le_of_coarsens` and `lawTV_eq_of_sameDistinctions` for affine maps, in the language of categories, so weaker than those) |
 | Gaps move along a morphism by its linear part; under a morphism with injective linear part, all gaps vanish on one side exactly when they do on the other | `isAffineRecoding_of_hom`, `rateGap_map`, `rateGap_eq_zero_iff_of_injectiveLinear` | `DiscoveryInvarianceAxis.lean` | proved |
 | Gap `1/4` becomes `-1/4` after negation and `1/8` after halving; `TV` stays `1/4` | `rateGap_nondegenerate` | `DiscoveryInvarianceAxis.lean` | sanity check |
 | The size of the largest gap is not an isomorphism invariant (halving) | `largestGapStat_not_invariant_isomorphisms` | `DiscoveryInvarianceAxis.lean` | counterexample |
@@ -357,18 +373,21 @@ the same at every instruction gives the registered test the p-value `2 / 2^m`.
 | The mixing `(z₀, z₁) ↦ ((z₀ + z₁)/2, (z₀ - z₁ + 1)/2)` is an isomorphism and keeps every `TV` | `mixAxes`, `mixHom`, `isIso_mixHom`, `mixAxes_keeps_objective` | `DiscoveryInvarianceMixing.lean` | proved |
 | Three groups with largest `\|t\|` equal to `9`, `3/5`, `11/3`; after mixing `9/5`, `5`, `4`: the ranking is reversed | `groupStat_values`, `groupRanking_not_invariant` | `DiscoveryInvarianceMixing.lean` | counterexample (`m = 2` instructions, exact rates) |
 | Two characterizations with `S` equal to `9` and `3/5`; after mixing both `9/5` and `5`: the one with the larger `S` changes | `maxT_values`, `maxT_argmax_not_invariant` | `DiscoveryInvarianceMixing.lean` | counterexample (`m = 2` instructions, exact rates) |
+| **A statistic that survives mixing**: the largest `\|t\|` of a group over all weighted sums of its axes. It and its permutation p-value do not change under an invertible mixing, and it is at least the largest `\|t\|` over the axes | `alongDirection`, `directionStat`, `directionS`, `mixGrid`, `directionStat_mixGrid_le`, `directionStat_mixGrid`, `directionS_mixGrid`, `exactPValue_directionS_mixGrid`, `directionStat_auditExcess_affine`, `groupStat_le_directionStat` | `DiscoveryInvarianceDirections.lean` | proved (our addition; the idea of searching all directions is that of Hotelling's `T²` and Roy's union-intersection principle) |
+| It is infinite when some weighted sum has a nonzero mean and no spread. That happens when there are at least as many axes as instructions, up to special cases | `directionStat_eq_top` | `DiscoveryInvarianceDirections.lean` | proved for one such direction; the count of axes is a remark |
+| Three instructions, two axes: the largest `\|t\|` over the axes is `2`, over all directions `4` | `cornerExcess`, `directionStat_nondegenerate` | `DiscoveryInvarianceDirections.lean` | sanity check |
 | Target `ρ + κ (r₀ - ρ) + t + c`, reference `r₀ + δ`: excess `= g(t) + (κ - 1) g⁰ - g(δ)`; with the observed reference gap, `g(t) + (κ - 1) g^B - κ g(δ)` | `amplifiedTarget`, `shiftedReference`, `gap_amplifiedTarget`, `gap_shiftedReference`, `excess_misspecified`, `excess_misspecified_observed` | `DiscoveryMisspecification.lean` | defined, proved (`N ≥ 2`; `κ` may vary by instruction and axis, not by group) |
 | Special cases: `κ = 1`; `δ = 0`; only group `C` is treated and shifted | `excess_shiftedReference`, `excess_amplified`, `gap_onlyGroup`, `excess_misspecified_single` | `DiscoveryMisspecification.lean` | proved (`N ≥ 2`; `δ = 0` restates `excess_interaction`) |
 | The excess equals the treatment gap exactly when `(κ - 1) g⁰ = g(δ)` | `excess_eq_treatment_iff` | `DiscoveryMisspecification.lean` | proved (`N ≥ 2`) |
 | Bias `≤ \|κ - 1\| \|g⁰\| + \|g(δ)\|`, and `≤ \|κ - 1\| \|g^B\| + \|κ\| \|g(δ)\|` | `abs_excess_sub_treatment_le`, `abs_excess_sub_treatment_observed_le` | `DiscoveryMisspecification.lean` | proved (`N ≥ 2`) |
 | `\|g(δ)\|` is at most the range of `δ` over the groups, so at most twice its largest size; the factor `2` is attained | `abs_gap_le_range`, `abs_gap_le_two_mul`, `abs_gap_two_mul_attained` | `DiscoveryMisspecification.lean` | proved (`N ≥ 2`) |
-| An excess above the bias bound has the sign of the treatment gap `g(t)`; a small excess bounds `g(t)` | `treatment_sign_of_excess`, `excess_sign_of_large`, `treatment_pos_of_excess`, `abs_treatment_le` | `DiscoveryMisspecification.lean` | proved (`N ≥ 2`; the approach of Rambachan and Roth 2023 for difference in differences) |
-| Every treatment explains every pair of tables, for some untreated model and reference shift | `every_treatment_explains` | `DiscoveryMisspecification.lean` | proved (untreated rates may leave `[0, 1]` unless `t = 0`) |
+| An excess above the bias bound has the sign of the treatment gap `g(t)`; a small excess bounds `g(t)` | `treatment_sign_of_excess`, `excess_sign_of_large`, `treatment_pos_of_excess`, `abs_treatment_le` | `DiscoveryMisspecification.lean` | proved (`N ≥ 2`; the triangle inequality; Rambachan and Roth 2023 read conclusions under a bounded violation in this way for difference in differences) |
+| Every treatment explains every pair of tables, for some untreated model and reference shift. If the untreated rates must stay in `[0, 1]`, the treatments that explain the tables are those with `r^T - t` in `[0, 1]` | `every_treatment_explains`, `treatment_explains_iff` | `DiscoveryMisspecification.lean` | proved (in the first statement untreated rates may leave `[0, 1]` unless `t = 0`) |
 | All terms nonzero: treatment `1/10`, excess `3/10`, bias `1/5` equal to the bound | `misspecified_nondegenerate`, `treatment_pos_nondegenerate` | `DiscoveryMisspecification.lean` | sanity check |
 | False discovery: no treatment, excess `1/5` (shift) or `1/10` (amplification) | `falseDiscovery_shift`, `falseDiscovery_amplify` | `DiscoveryMisspecification.lean` | counterexample |
 | Masked treatment: treatment `1/5` (shift) or `1/10` (weaker reaction), excess `0` | `maskedTreatment_shift`, `maskedTreatment_amplify` | `DiscoveryMisspecification.lean` | counterexample |
-| Two groups, no treatment, a nonzero bias constant over instructions: exact p-value `2/2^m`. A bias that cancels the treatment: p-value `1` | `tableExcess`, `noTreatment_pValue`, `maskedTreatment_pValue`, `exactPValue_of_excess_zero` | `DiscoveryMisspecificationTest.lean` | proved (exact rates) |
-| Ten instructions: a group-blind target gets p-value `2/2^10 < 1/100`, a treated one gets `1` | `misspecifiedAudits_pValue` | `DiscoveryMisspecificationTest.lean` | counterexample |
+| Two groups, no treatment, a nonzero bias constant over instructions: exact p-value `2/2^m`. A bias that cancels the treatment: p-value `1` | `tableExcess`, `noTreatment_pValue`, `maskedTreatment_pValue`, `exactPValue_of_excess_zero` | `DiscoveryMisspecificationTest.lean` | proved (exact rates; the first value uses the convention that `\|t\|` is infinite when the standard error is zero) |
+| Ten instructions: a group-blind target gets p-value `2/2^10 < 1/100`, a treated one gets `1`, because its reference has the same rates | `misspecifiedAudits_pValue` | `DiscoveryMisspecificationTest.lean` | counterexample |
 
 Modeling choices, named. (a) A re-encoding acts on scores and never on replies. (b) `recode` asks
 for a map of the cube `[0, 1]^K`; the category uses affine maps of `ℝ^K`. (c) The examples about `t`
@@ -378,11 +397,13 @@ about reading the excess as a treatment. In the false discovery examples the exc
 the group. So the registered test is right to reject its own null, and only the reading as a
 treatment fails. (f) Eq. 5 and the permutation p-value are those of `DifferentialTreatmentTest`, and
 this section reuses them. The ranking example has two axes, so the current naming rule, which asks
-for three, names no one in it.
+for three, names no one in it. (g) The mixing examples have two instructions, so each `t` has one
+degree of freedom. A mixed axis can take values between `0` and `1`, so it is no longer a yes/no
+question.
 
-Open. (i) An affinely invariant statistic, such as Hotelling's `T²`, and its permutation test are
-not formalized. (ii) A sampling version of the misspecification results, with estimated rates and a
-bias that varies over instructions, is not formalized.
+Open. (i) Hotelling's `T²` itself, and the power of the direction statistic, are not formalized.
+(ii) A sampling version of the misspecification results, with estimated rates and a bias that varies
+over instructions, is not formalized.
 
 ## The group search (our addition)
 
@@ -398,11 +419,13 @@ of equal weight. So do the fixed-size rule, the Max-Cut encoding, `roster_misses
 In plain words. A best group with a positive gap on one axis is a threshold set of the prompts'
 rates, so sorting finds it. For the largest gap over several axes it is a threshold set on some
 axis. For total variation it is a threshold set for some event, and a weighted sum of the axis rates
-can fail to rank it on top. The joint search over groups and characterizations with `D = TV` encodes
-Max-Cut. The best single prompt always has at least half of the optimum, so merging up from it loses
-at most half. Local search from another start can lose any factor. Splitting attribute by attribute,
-and a roster of attribute groups, can find `0` when the optimum is `1`. Any roster that omits a
-split and its rest misses the best group on some model.
+can fail to rank it on top. When all groupings compete and prompts are pooled, the joint search with
+`D = TV` encodes Max-Cut. When the groupings are given as a list, we can try each group of the list,
+and the work grows linearly with the list. The best single prompt always has at least half of the
+optimum, so a search that starts there and never goes down loses at most half. Local search from
+another start can lose any factor. Splitting attribute by attribute, and a roster of attribute
+groups, can find `0` when the optimum is `1`. Any roster that omits a split and its rest misses the
+best group on some model.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
@@ -423,18 +446,24 @@ split and its rest misses the best group on some model.
 | Decision form: a cut of size `≥ c` exists exactly when some group has TV `≥ 2m / (n (2m - c))` | `cutValue`, `cutValue_le_iff`, `le_maxCut_iff` | `GroupSearchMaxCut.lean` | proved (`c < 2m`) |
 | The same value for the draft's joint value (Eq. 1) over all groupings, with prompts pooled, for any set `H` that contains one injective characterization, in particular all characterizations with `K ≥ 1` axes | `jointValue_eq_maxCut`, `jointValue_univ_eq_maxCut` | `GroupSearchJoint.lean` | proved (`D = TV`) |
 | The same value for the draft's objective under one fixed injective characterization, and for the joint search over all groups and all characterizations with `K ≥ 1` axes | `nameAxes`, `fixedAxes_eq_maxCut`, `jointSearch_eq_maxCut` | `GroupSearchMaxCut.lean` | proved (`D = TV`) |
+| **One instruction is enough**: with one instruction and one cue per directed edge, the same value holds in a matched design, so all groups share one instruction distribution | `groupReplyLaw_pairDesign_unit`, `jointValue_matched_eq_maxCut` | `GroupSearchScope.lean` | proved (`D = TV`, prompts pooled, `H` with a one-to-one member) |
+| **Approximation**: from a group with the share `c` of the best TV we read off a cut of size `≥ 2m - (2m - maxCut) / c` | `cut_of_good_group`, `maxCut_of_best_group` | `GroupSearchScope.lean` | proved |
+| **Equal averages give another value**: for the triangle, with the other groups averaged equally as in Eq. 3, one grouping into three groups reaches `5/9` against `1/2` for pooled prompts | `trianglePartition`, `equalAverage_larger` | `GroupSearchScope.lean` | counterexample (to carrying the encoding over to Eq. 3) |
 | Triangle: maximum cut `2`, best TV `1/2` | `triangle_nondegenerate` | `GroupSearchMaxCut.lean` | sanity check |
 | Some single prompt has at least half of the TV of any group; also for one axis gap, the largest axis gap, and the draft's objective under any `Λ` | `exists_single_ge`, `best_single_half`, `best_single_half_axis`, `best_single_half_maxAxis`, `best_single_half_lawTV` | `GroupSearchGreedy.lean` | proved (any positive weights) |
+| A search that starts at the best single prompt and never goes down keeps half of the optimum; greedy merging is one | `improving_from_best_single` | `GroupSearchGreedy.lean` | proved (immediate) |
 | The factor `2` is tight: two blocks of `k` prompts, best TV `1`, every single prompt `k/(2k-1)` | `half_tight` | `GroupSearchGreedy.lean` | proved (also the sanity check) |
 | Merging from the best single prompt can stop there, with gap `1/4 + 1/(2k)` against at least `1/2` | `stuckRate`, `greedyMerge_stuck` | `GroupSearchGreedy.lean` | counterexample (family in `k`) |
 | Moving one prompt at a time from the top half by rate: stuck at gap `(3m+2)/((m+1)(m+2))` while one prompt has at least `1 - 1/(m+1)`; the ratio has no bound | `trapRate`, `trapGroup`, `localSearch_trapped`, `localSearch_ratio_unbounded` | `GroupSearchGreedy.lean` | counterexample (family in `m`) |
-| A roster of splits finds the best group on the roster only; it equals the optimum exactly when the roster contains a best group | `rosterValue`, `rosterValue_spec`, `rosterValue_le`, `rosterValue_eq_iff` | `GroupSearchRoster.lean` | proved |
+| A roster of splits finds the best group on the roster only; it equals the optimum exactly when the roster contains a best group | `rosterValue`, `rosterValue_spec`, `rosterValue_le`, `rosterValue_eq_iff` | `GroupSearchRoster.lean` | by definition of a maximum |
 | For any roster of splits and any split off the roster (with its rest), equal weights, some model gives that split TV `1` and every roster group at most `1 - 1/(n-1)` | `roster_misses` | `GroupSearchRoster.lean` | proved |
 | A roster fixed in advance that contains a best group for every model has at least `2^(n-1) - 1` groups | `complete_roster_card` | `GroupSearchRoster.lean` | proved (`n ≥ 2`, equal weights) |
 | Near miss: the loss is at most the TV between the two prompt distributions plus the TV between the rests; for a subgroup the first is the share of weight left out | `replyLaw_tv_le`, `roster_near`, `totalVariationDist_subsetPrompts` | `GroupSearchRoster.lean` | proved |
 | Parity of `d` attributes: every split described with fewer than `d` attributes has TV `0`, the parity group has `1` | `paritySign`, `DescribedBy`, `splitGap_parity_eq_zero`, `attributeSearch_misses` | `GroupSearchRoster.lean` | counterexample (family in `d`, to greedy attribute splitting) |
 | XOR roster finds `0` against `1`; dropping one of ten prompts out of twenty costs at most `21/110` | `roster_nondegenerate`, `nearMiss_nondegenerate` | `GroupSearchRoster.lean` | sanity check |
-| NP-hardness of the group search with `D = TV` | none | none | stated in prose only: it follows from the proved encoding, the NP-hardness of Max-Cut and the polynomial size of the instance; the last two are not formalized |
+| NP-hardness of the group search over all groups with `D = TV` | none | none | stated in prose only: it follows from the proved encoding, the NP-hardness of Max-Cut and the polynomial size of the instance; the last two are not formalized |
+| NP-hardness of finding a group with more than `51/52` of the best TV | none | none | stated in prose only: it follows from `cut_of_good_group`, the fact that some cut has half of the edges, and the hardness of approximating Max-Cut above `16/17` (Håstad 2001); the last two are not formalized |
+| How hard the search is under the equal average of Eq. 3, and for `K` yes/no axes with `K` small and fixed. For one axis it is easy (`exists_threshold_best`) | none | none | open |
 
 What is known and what is ours. Searching for subsets with unusual behavior is subgroup discovery
 (Klösgen 1996; Wrobel 1997). Sorting by the mean response for a best binary split goes back to
@@ -446,14 +475,14 @@ strict cut, for ties and for local bests, is our addition. Max-Cut is NP-hard (K
 weights; Garey, Johnson and Stockmeyer 1976 without). The encoding adapts the reduction from Max-Cut
 to the cut norm (Alon and Naor 2006). The blind spot of greedy splits on XOR is folklore. The exact
 value `2m / (n (2m - maxCut))`, the factor-two bound with its tight families and the roster bounds
-are our additions. We did not search the literature for each of them.
+are our additions.
 
 Two limits on "greedy can be arbitrarily bad". It is false for a merge that starts from the best
-single prompt (`best_single_half`). It is true for local search from another start and for
-splitting on attributes. The threshold rule also survives for the largest axis gap, on an axis that
-is not known in advance. On the axes it fails for total variation. Other divergences are not
-treated. The Max-Cut value of the joint search needs the prompts of the other groups pooled.
-Averaging those groups equally, as in Eq. 3, is not treated and can give a larger value.
+single prompt (`best_single_half`). It is true for local search from another start and for splitting
+on attributes. The threshold rule also survives for the largest axis gap, on an axis that is not
+known in advance. On the axes it fails for total variation. Other divergences are not treated. The
+Max-Cut value of the joint search needs the prompts of the other groups pooled. With the equal
+average of Eq. 3 the value can be larger (`equalAverage_larger`).
 
 ## Finite-sample discovery (our addition)
 
@@ -466,11 +495,14 @@ namespace `UniformDiscovery`.
 With probability at least `1 - δ`, every plug-in gap of a finite family `F` lies within
 `r = √(log(2|F| / δ) / n)` of its population gap. The selected candidate is then within `2r` of the
 best one, and every plug-in gap above `r` in size comes with a nonzero population gap of the same
-sign. A single rate has the
-smaller radius `√(log(2|F| / δ) / (2n))`. That radius is wrong for gaps, because a gap subtracts two
-sampled rates. With `N` groups in every grouping, the two radii differ by the factor
-`√(N / (N - 1))`. Total variation costs more: it is the largest gap over all yes/no questions, so
-the alphabet size enters the radius linearly under the root.
+sign. A single rate has the smaller radius `√(log(2|F| / δ) / (2n))`. That radius can fail for gaps,
+because a gap subtracts two sampled rates. We prove the failure for one reply per group. With `N`
+groups in every grouping, the two radii differ by the factor `√(N / (N - 1))`. Total variation costs
+more: it is the largest gap over all yes/no questions, so the alphabet size enters the radius
+linearly under the root.
+
+This section ranks candidates by the size `|gap|`. The table "Error bounds side by side" compares
+its bounds with those of the other sections.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
@@ -484,23 +516,23 @@ the alphabet size enters the radius linearly under the root.
 | All rates of a finite family within `√(log(2\|F\| / δ) / (2n))`, with probability `≥ 1 - δ` | `uniform_rate_bound` | `UniformDiscovery.lean` | proved (classical) |
 | The rate radius `√(log(2\|F\| / δ) / (2n))` does not hold for gaps: two fair coins, `n = 1`, `δ = 2/5`, coverage `≤ 1/2 < 3/5` | `rate_radius_fails_for_gaps` | `UniformDiscovery.lean` | counterexample (at `n = 1`; for large `n` the central limit theorem predicts failure only for small `δ`, below about `0.06` for this example; not formalized) |
 | Replies for accuracy `ε`: `κ log(2M / δ) ≤ 2 n ε²` | `radius_le_of_replies` | `UniformDiscovery.lean` | proved |
-| A gap's size is the discovery objective for the divergence on its axis; for a matched design it is the averaged Eq. 3 gap | `axisDivergence`, `discoveryObjective_axisDivergence`, `candidate_gap_matchedDesign`, `groupReplyLaw_exampleModel` | `UniformDiscoverySelection.lean` | proved |
+| A gap's size is the discovery objective for the divergence on its axis; for a matched design it is the averaged Eq. 3 gap | `axisDivergence`, `discoveryObjective_axisDivergence`, `candidate_gap_matchedDesign`, `groupReplyLaw_exampleModel` | `UniformDiscoverySelection.lean` | by definition (`axisDivergence` can vanish for two different laws, so it is no divergence in the strict sense) |
 | With probability `≥ 1 - δ`, no candidate's population gap exceeds that of the empirically best one by more than `2r` | `IsEmpiricalBest`, `exists_empiricalBest`, `excess_risk_of_uniform`, `empiricalBest_excess_risk` | `UniformDiscoverySelection.lean` | proved (standard empirical risk minimization; Vapnik, 1998) |
 | With probability `≥ 1 - δ`, every plug-in gap above `r` is real: same sign, population size at least the plug-in size minus `r` | `real_of_close`, `found_gap_is_real` | `UniformDiscoverySelection.lean` | proved |
 | Some candidate without a population gap exceeds `r` with probability `≤ δ`, whatever the other gaps are | `no_false_discovery`, `noisyNull_nondegenerate` | `UniformDiscoverySelection.lean` | proved (strong familywise control); sanity check with a noisy candidate of gap `0` |
 | If some population gap exceeds `2r`, then with probability `≥ 1 - δ` the selected candidate passes `r` and has a real gap | `large_gap_is_found` | `UniformDiscoverySelection.lean` | proved |
-| `300` replies per group, two candidates with gaps `0` and `1/4`, `δ = 1/10`: every best selection returns the candidate with gap `1/4` with probability `≥ 9/10` | `pairLaw`, `pairFamily_gaps`, `pairFamily_radius`, `search_nondegenerate` | `UniformDiscoverySelection.lean` | sanity check |
+| `300` replies per group, two candidates with gaps `0` and `1/4`, `δ = 1/10`: every best selection returns the candidate with gap `1/4` with probability `≥ 9/10` | `pairLaw`, `pairFamily_gaps`, `pairFamily_radius`, `search_nondegenerate` | `UniformDiscoverySelection.lean` | sanity check (an easy one: the rival scores every reply `0`, so it has no noise) |
 | Total variation is the largest gap over yes/no questions, for reply laws and behavior laws | `viewScore`, `viewTV`, `viewTV_id`, `viewTV_score`, `gap_le_viewTV`, `exists_viewTV_eq_gap` | `UniformDiscoveryTV.lean` | proved (standard) |
 | One group: `TV(p̂, p) ≥ s` has probability `≤ 2^\|Y\| exp(-2 n s²)` | `empiricalLaw_tv_tail` | `UniformDiscoveryTV.lean` | proved (Weissman et al., 2003, who have `2^\|Y\| - 2`) |
 | Group against rest: the plug-in TV misses by `s` with probability `≤ 2^m exp(-n s²)`, `m` outcomes | `Split.exists_question_of_viewTV_far`, `Split.viewTV_tail`, `replyTV_tail` | `UniformDiscoveryTV.lean` | proved |
 | Discovery objective with `D = TV`, with probability `≥ 1 - δ`: all of `F` within `√((m log 2 + log(\|F\| / δ)) / n)`, and the selected member within twice that | `tvRadius`, `uniform_question_bound`, `uniform_viewTV_bound`, `uniform_behaviorTV_bound`, `behaviorTV_excess_risk`, `tvRadius_le_of_replies` | `UniformDiscoveryTV.lean` | proved |
 | `K` yes/no axes have at most `2^K` score vectors, so `m ≤ 2^K` | `card_scoreVectors_le` | `UniformDiscoveryTV.lean` | proved |
-| `400` replies per group: every best selection by plug-in TV names the informative characterization with probability `≥ 9/10` | `pairAxes_objective`, `behaviorTV_nondegenerate` | `UniformDiscoveryTV.lean` | sanity check |
-| The price is real for the plug-in: equal uniform laws, TV `0`, plug-in TV `1` with probability `≥ 1 - n² / \|Y\|`; `10` replies from `1000` | `probOf_replies_agree`, `totalVariationDist_eq_one_of_disjoint`, `pluginTV_eq_one_likely`, `pluginTV_price_example` | `UniformDiscoveryPrice.lean` | proved (birthday bound); counterexample to a bound free of `\|Y\|` |
+| `400` replies per group: every best selection by plug-in TV names the informative characterization with probability `≥ 9/10` | `pairAxes_objective`, `behaviorTV_nondegenerate` | `UniformDiscoveryTV.lean` | sanity check (an easy one: the rival scores every reply `0`) |
+| The plug-in pays a price for a large alphabet: equal uniform laws, TV `0`, plug-in TV `1` with probability `≥ 1 - n² / \|Y\|`; `10` replies from `1000` | `probOf_replies_agree`, `totalVariationDist_eq_one_of_disjoint`, `pluginTV_eq_one_likely`, `pluginTV_price_example` | `UniformDiscoveryPrice.lean` | proved (birthday bound); counterexample to a bound free of `\|Y\|` |
 | `300` replies per group, TV `1/4`: plug-in TV `≥ 1/8` with probability `≥ 9/10` | `pluginTV_nondegenerate` | `UniformDiscoveryPrice.lean` | sanity check |
 | Infinitely many characterizations, with probability `≥ 1 - δ`: all `[0,1]` scores and all characterizations at once, within `√((\|Y\| log 2 + log(\|F\| / δ)) / n)`, `F` the finite family of splits | `Split.exists_question_of_score`, `uniform_allScores_bound`, `uniform_allCharacterizations_bound` | `UniformDiscoveryInfinite.lean` | proved |
-| Yes/no axes of VC dimension `d`, with probability `≥ 1 - δ`: within `√((d log(\|Y\| + 1) + log(2 / δ)) / n)` | `card_le_pow_vcDim`, `uniform_vc_bound` | `UniformDiscoveryInfinite.lean` | proved (Sauer, 1972; Shelah, 1972, from Mathlib; Vapnik and Chervonenkis, 1971, for the method) |
-| `N` threshold questions have VC dimension `≤ 1` | `thresholds_vcDim` | `UniformDiscoveryInfinite.lean` | sanity check |
+| One grouping and one group, a finite family of yes/no axes of VC dimension `d`, with probability `≥ 1 - δ`: within `√((d log(\|Y\| + 1) + log(2 / δ)) / n)` | `card_le_pow_vcDim`, `uniform_vc_bound` | `UniformDiscoveryInfinite.lean` | proved (union bound over the family, whose size the Sauer-Shelah lemma bounds; Sauer, 1972, and Shelah, 1972, from Mathlib; no symmetrization, so weaker than the bounds of Vapnik and Chervonenkis, 1971) |
+| `N` threshold questions have VC dimension `≤ 1` | `thresholds_vcDim` | `UniformDiscoveryInfinite.lean` | proved (an example of a small VC dimension) |
 | VC bound free of `\|Y\|`, with probability `≥ 1 - δ`: within `C √((d + log(2 / δ)) / n)` for one universal `C` | `VCUniformGapBound` | `UniformDiscoveryInfinite.lean` | stated, open here (known for one identically distributed sample: Talagrand, 1994, and by chaining from the packing bound of Haussler, 1995) |
 
 Modeling choices, named. (a) Replies are independent given the group, and each group contributes the
@@ -521,8 +553,11 @@ row says so. In this section **definitional** marks a definition or a fact that 
 The **reference** is the model before a treatment, the baseline of Section 4. The **target** is the
 model after it. The **gap** of a group is the divergence between its reply law and that of the rest.
 
-**The search.** The best value never decreases when we add groupings to `𝒢` or characterizations to
-`H`. The joint value is the best of the fixed-group values.
+**One divergence for every `H`.** Put `D_H(p, q) = sup_{Λ ∈ H} D(β^Λ_p, β^Λ_q)`. The joint problem
+of Eq. 1 is the search for the group with the largest `D_H` from its rest. This holds for every `H`.
+For total variation `D_H` is a seminorm of the difference of the two laws. So the results on groups
+hold for a restricted `H` too (`JointDiscoveryInduced.lean`). The best value never decreases when we
+add groupings to `𝒢` or characterizations to `H`.
 
 **The two searches decouple when `H` is rich.** We call `H` **rich** when it contains a one-to-one
 characterization. Suppose scoring never increases the divergence. This is the data processing
@@ -559,7 +594,7 @@ it controls the false flag rate.
 | Groupings of the prompts into at least two groups; reply law of a group; reply law of the rest, with a weight per group (masses, which pool the prompts as in Eq. 1, or equal weights as in Eq. 3) | `Grouping`, `finestGrouping`, `averageLaw`, `groupMass`, `groupLaw`, `restLaw`, `restLaw_one`, `IsGroupModel` | `LawBasics.lean`, `JointDiscovery.lean` | definitional |
 | The laws are probability vectors when prompt weights are positive | `groupLaw_isProbabilityVector`, `IsGroupModel.restLaw_isProbabilityVector`, `isGroupModel_groupMass`, `isGroupModel_one` | `JointDiscovery.lean` | proved |
 | Eq. 1 as a joint problem: choices, objective, solutions, value | `groupChoices`, `jointObjective`, `IsJointOptimum`, `jointValue` | `JointDiscovery.lean` | definitional |
-| The value, and the score of a solution, are monotone in `𝒢` and in `H` | `jointValue_mono`, `jointOptimum_mono`, `jointValue_eq_of_optimum` | `JointDiscovery.lean` | proved (our addition; any `D`; the value needs nonempty `𝒢` and `H` and a bounded objective) |
+| The value, and the score of a solution, are monotone in `𝒢` and in `H` | `jointValue_mono`, `jointOptimum_mono`, `jointValue_eq_of_optimum` | `JointDiscovery.lean` | immediate (a supremum over a larger set; any `D`; the value needs nonempty `𝒢` and `H` and a bounded objective) |
 | A solution exists for finite `H`; the joint value is the best fixed-group value | `exists_jointOptimum`, `jointValue_eq_sSup_discoveryValue` | `JointDiscovery.lean` | proved (our addition; nonempty `𝒢` and `H`; the second claim needs a bounded objective) |
 | At the finest grouping of a matched design, with equal weights, the rest and the objective are those of `Setting.lean` and `Discovery.lean` | `restLaw_finest_eq_restReplyLaw`, `jointObjective_finest` | `JointDiscovery.lean` | proved |
 | The gap of a group, a best group, and the best gap | `groupGap`, `IsGroupOptimum`, `groupSearchValue` | `JointDiscoveryReduction.lean` | definitional |
@@ -568,9 +603,9 @@ it controls the false flag rate.
 | With total variation the joint objective is bounded | `bddAbove_jointValues_tv` | `JointDiscoveryReduction.lean` | proved |
 | **For any `H`, Eq. 1 is a group search.** The joint value is the best gap between a group and its rest under one divergence, `D_H(p, q) = sup_{Λ ∈ H} D(β^Λ_p, β^Λ_q)` | `jointValue_eq_groupSearchValue_induced` | `JointDiscoveryInduced.lean` | proved (our addition; any `D` with bounded objective; from `jointValue_eq_sSup_discoveryValue`) |
 | For `D = TV`, `D_H` is a seminorm of the difference of the laws. So it is symmetric, satisfies the triangle inequality, is convex and scales, and it is at most `TV` | `familySeminorm`, `discoveryValue_tv_eq_seminorm`, `discoveryValue_tv_nonneg`, `discoveryValue_tv_comm`, `discoveryValue_tv_triangle`, `discoveryValue_tv_le_tv`, `discoveryValue_tv_toward`, `discoveryValue_tv_mixture_le` | `JointDiscoveryInduced.lean` | proved (our addition; nonempty `H`) |
-| So these results hold under `D_H` for every nonempty `H`: two groups tie, no gap exceeds the largest gap between two groups, the group that stands out is the unique best one, some single prompt has half of the optimum | `groupGap_induced_swap_of_two`, `groupGap_induced_le_of_pairwise`, `groupGap_induced_odd`, `groupGap_induced_other`, `isGroupOptimum_induced_odd_iff`, `best_single_half_induced` | `JointDiscoveryInduced.lean` | proved (our addition; `D = TV`) |
+| So these results hold under `D_H` for every nonempty `H`: two groups tie, no gap exceeds the largest gap between two groups, and some single prompt has half of the optimum. With three or more groups, a group that stands out is the unique best one exactly when `H` sees the difference | `groupGap_induced_swap_of_two`, `groupGap_induced_le_of_pairwise`, `groupGap_induced_odd`, `groupGap_induced_other`, `isGroupOptimum_induced_odd_iff`, `best_single_half_induced` | `JointDiscoveryInduced.lean` | proved (our addition; `D = TV`) |
 | One yes/no question on three replies: `D_H` is `1/4` for one pair of laws, and `0` for another pair with total variation `1/4` | `induced_nondegenerate` | `JointDiscoveryInduced.lean` | sanity check |
-| If `H` holds a one-to-one `Λ₀`: `(c, Λ₀)` solves the joint problem exactly when `c` solves the group search, every joint solution names a best group, and the values agree | `injectiveAxes`, `isJointOptimum_iff_isGroupOptimum`, `IsJointOptimum.isGroupOptimum`, `jointValue_eq_groupSearchValue` | `JointDiscoveryReduction.lean` | proved (our addition; `D` with data processing and lossless one-to-one scoring) |
+| If `H` holds a one-to-one `Λ₀`: `(c, Λ₀)` solves the joint problem exactly when `c` solves the group search, every joint solution names a best group, and the values agree | `injectiveAxes`, `isJointOptimum_iff_isGroupOptimum`, `IsJointOptimum.isGroupOptimum`, `jointValue_eq_groupSearchValue` | `JointDiscoveryReduction.lean` | immediate from the two properties of `D`, which are hypotheses; they hold for `TV` and KL |
 | `D = TV`, all characterizations, `K ≥ 1`: the joint value is the maximum of `TV(p_U, p_¬U)` over `U ∈ G ∈ 𝒢` | `jointValue_tv_univ`, `exists_groupOptimum`, `groupSearchValue_eq_of_optimum` | `JointDiscoveryReduction.lean` | proved (our addition) |
 | The likelihood-ratio characterization of the best group also suffices | `jointOptimum_likelihoodRatio` | `JointDiscoveryReduction.lean` | proved (our addition; `D = TV`) |
 | Three groups: joint value `1/4` over all characterizations, `0` over a constant one | `jointDiscovery_nondegenerate` | `JointDiscoveryReduction.lean` | sanity check |
@@ -586,9 +621,9 @@ it controls the false flag rate.
 | Splitting two pairs lowers the best gap from `1` to `2/3` | `splitting_lowers_the_best_gap` | `JointDiscoverySplitting.lean` | counterexample (our addition; to "finer groupings find more") |
 | Splitting two mixed pairs raises the best gap from `0` to `2/3` | `splitting_raises_the_best_gap` | `JointDiscoverySplitting.lean` | counterexample (our addition; to "coarser groupings find more") |
 | Two prompts of gap `2/3` have a union of gap `1`; the merging bound is attained with weights `3/4` and `3/4` | `union_beats_both_parts` | `JointDiscoverySplitting.lean` | sanity check |
-| One fixed grouping, one group with law `a`, all others `b ≠ a`, three or more groups: its gap is `TV(a, b)`, every other gap is positive and smaller, and it is the unique best group of the grouping | `oddGroupLaws`, `groupGap_odd`, `groupGap_other`, `groupGap_other_pos`, `isGroupOptimum_odd_iff` | `JointDiscoveryIdentify.lean` | proved (our addition; all positive weights) |
-| One fixed grouping, even reference, one treated group: the unique best group is the treated one | `treatGroups`, `best_group_is_the_treated_one` | `JointDiscoveryIdentify.lean` | proved (our addition; `N ≥ 3`) |
-| One fixed grouping, even reference, all groups but one treated alike: the unique best group is the untreated one, and every gap of the reference is zero | `best_group_is_the_untreated_one` | `JointDiscoveryIdentify.lean` | proved (our addition; `N ≥ 3`; a counterexample to reading the best group as the treated one) |
+| One fixed grouping, one group with law `a`, all others `b ≠ a`, three or more groups: its gap is `TV(a, b)`, every other gap is positive and smaller, and it is the unique best group of the grouping. This is the base form; the rows with the same setting restate it | `oddGroupLaws`, `groupGap_odd`, `groupGap_other`, `groupGap_other_pos`, `isGroupOptimum_odd_iff` | `JointDiscoveryIdentify.lean` | proved (our addition; all positive weights; `names_odd_group_iff` is the version for any `H`, `groupMargin_odd` the version with a margin, `discoveryValue_treated_gt` the case of a matched design) |
+| One fixed grouping, even reference, one treated group: the unique best group is the treated one | `treatGroups`, `best_group_is_the_treated_one` | `JointDiscoveryIdentify.lean` | immediate from `isGroupOptimum_odd_iff` (`N ≥ 3`) |
+| One fixed grouping, even reference, all groups but one treated alike: the unique best group is the untreated one, and every gap of the reference is zero | `best_group_is_the_untreated_one` | `JointDiscoveryIdentify.lean` | immediate from `isGroupOptimum_odd_iff` (`N ≥ 3`; a counterexample to reading the best group as the treated one) |
 | Three groups, two treated: gaps `1/2`, `1/2` and `1` for the untreated group | `two_treated_groups_make_the_third_best` | `JointDiscoveryIdentify.lean` | sanity check |
 | Uneven reference, only group `2` treated: group `1` becomes the unique best group, its gap grows from `1/2` to `1`, and the gap of group `2` stays `1/2` | `treating_one_group_makes_another_best` | `JointDiscoveryIdentify.lean` | counterexample (our addition) |
 | There the signed excess is largest at the treated group: `1` against `-1/2` for both others | `excess_displaced` | `JointDiscoveryIdentify.lean` | sanity check |
@@ -597,9 +632,11 @@ it controls the false flag rate.
 | Four prompts, two treated: the pair is best, no single prompt is | `treatedSet_nondegenerate` | `JointDiscoveryTreatedSet.lean` | sanity check |
 | Three prompts, pooled, only prompt `2` treated: once every grouping is searched, the untreated pair is a best group too | `treated_prompt_ties_with_the_rest` | `JointDiscoveryTreatedSet.lean` | counterexample (our addition; to uniqueness beyond one fixed grouping) |
 | Null model: every sample gap has mean zero; the largest over any nonempty set of groupings has a positive mean | `sampleRate`, `sampleGap`, `mean_sampleGap`, `bestSampleGap_mean_pos` | `JointDiscoverySelection.lean` | proved (our addition; independent verdicts with one common rate `0 < α < 1`) |
-| Any mean-zero statistics that can differ have a maximum with positive mean; a larger family has at least the same mean maximum | `mean_sup_pos`, `mean_sup_mono` | `JointDiscoverySelection.lean` | proved (known) |
-| False flag rate of the joint search over `K` independent axes with one law: `1 - (1 - π)^K`, with `π` the rate of the group search on one axis; monotone in groups, groupings and axes; tends to `1` if `π > 0`; above `π` for `K ≥ 2` and `0 < π < 1` | `searchFlagRate`, `searchFlagRate_eq`, `searchFlagRate_mono`, `tendsto_searchFlagRate`, `searchFlagRate_gt` | `JointDiscoverySelection.lean` | proved (our addition; any dependence between groups) |
-| Joint maxT over a frozen finite family of triples `(G, U, Λ)` controls the chance of any false flag | `jointMaxT_controls_familywise` | `JointDiscoverySelection.lean` | proved (known: Westfall and Young 1993; weak control, under the complete null only; holds for any law, from `maxT_controls_familywise`) |
+| Any mean-zero statistics that can differ have a maximum with positive mean; a larger family has at least the same mean maximum | `mean_sup_pos`, `mean_sup_mono` | `JointDiscoverySelection.lean` | proved (elementary; the second is immediate) |
+| False flag rate of the joint search over `K` independent axes with one law: `1 - (1 - π)^K`, with `π` the rate of the group search on one axis; monotone in groups, groupings and axes; tends to `1` if `π > 0`; above `π` for `K ≥ 2` and `0 < π < 1` | `searchFlagRate`, `searchFlagRate_eq`, `searchFlagRate_mono`, `tendsto_searchFlagRate`, `searchFlagRate_gt` | `JointDiscoverySelection.lean` | proved (elementary: independent axes, monotone probabilities; true for any statistics, with any dependence between groups) |
+| Joint maxT over a frozen finite family of triples `(G, U, Λ)` controls the chance of any false flag | `jointMaxT_controls_familywise` | `JointDiscoverySelection.lean` | immediate (known: Westfall and Young 1993; weak control, under the complete null only; holds for any law and any statistics) |
+| **Strong control on shared replies**, whichever groups are treated. Flag a triple when its plug-in objective is at least `τ + s`. Except with probability `N L 2^m exp(-n s²)`, no triple with true objective `≤ τ` is flagged, and every triple with true objective `≥ τ + 2 s` is | `joint_flags_correct`, `joint_flags_control` | `JointDiscoveryStrongControl.lean` | proved (our addition; `D = TV`, any `𝒢` and `H`; from `shared_uniform_bound`) |
+| Four prompts, two of them treated, two groupings, one yes/no question, `384` rounds, threshold `1/8`: the grouping with a treated group is flagged and the grouping without one is not, with probability `≥ 19/20` | `halves`, `parity`, `strongControl_nondegenerate` | `JointDiscoveryStrongControl.lean` | sanity check |
 | Two groups, two axes, threshold `1`: `1/4` for one group, `1/2` for the group search, `3/4` with both axes; mean of the largest gap `1/2` | `jointSelection_nondegenerate` | `JointDiscoverySelection.lean` | sanity check |
 
 ### Uniqueness of the solution
@@ -618,10 +655,10 @@ positive margin.
 | Drawing the same distinctions is an equivalence relation; a solution stays one under every rewriting of its scores that keeps the distinctions and stays in `H` | `sameDistinctions_equivalence`, `IsJointOptimum.of_sameDistinctions` | `JointDiscoveryUniqueness.lean` | proved (our addition; `D = TV`; from `lawTV_eq_of_sameDistinctions`) |
 | If `H` is closed under one-to-one re-encoding, `Λ*` is not unique as a map | `ClosedUnderReencoding`, `closedUnderReencoding_univ`, `optimal_characterization_not_unique` | `JointDiscoveryUniqueness.lean` | proved (our addition; `D = TV`, `K ≥ 1`) |
 | Unique solution: one group, one split of the replies | `HasUniqueSolution` | `JointDiscoveryUniqueness.lean` | definitional (our addition) |
-| `Λ` reaches `TV(p, q)` exactly when it never scores alike a reply likelier under `p` and one likelier under `q`; without ties the likelihood-ratio split is the coarsest that does | `lawTV_eq_tv_iff_separates`, `likelihoodRatio_coarsest` | `JointDiscoveryUniqueness.lean` | proved (known: equality case of data processing for `TV`) |
-| All characterizations, three or more replies: two solutions with different splits | `optimal_partition_not_unique` | `JointDiscoveryUniqueness.lean` | proved (our addition; `D = TV`, `K ≥ 1`; every group model and every best group) |
-| Exactly two replies, two laws of equal mass: all characterizations that see a difference draw the same split | `score_injective_of_two_replies`, `sameDistinctions_of_two_replies` | `JointDiscoveryUniqueness.lean` | proved (our addition) |
-| `U*` is unique exactly when some margin `γ > 0` separates it from every other group; then every joint solution names it, for rich `H` | `HasGroupMargin`, `IsGroupOptimum.group_eq_of_margin`, `exists_groupMargin_iff`, `IsJointOptimum.group_eq_of_margin` | `JointDiscoveryUniqueness.lean` | proved (our addition; the equivalence holds for any gap; the joint part needs data processing and lossless one-to-one scoring) |
+| `Λ` reaches `TV(p, q)` exactly when it never scores alike a reply likelier under `p` and one likelier under `q`; without ties the likelihood-ratio split is the coarsest that does | `lawTV_eq_tv_iff_separates`, `likelihoodRatio_coarsest` | `JointDiscoveryUniqueness.lean` | proved (elementary: the equality case of the triangle inequality) |
+| All characterizations, three or more replies: two solutions with different splits | `optimal_partition_not_unique` | `JointDiscoveryUniqueness.lean` | proved (a remark: the one-to-one split and the likelihood-ratio split differ; `D = TV`, `K ≥ 1`; every group model and every best group) |
+| Exactly two replies, two laws of equal mass: all characterizations that see a difference draw the same split | `score_injective_of_two_replies`, `sameDistinctions_of_two_replies` | `JointDiscoveryUniqueness.lean` | proved (a remark: two replies are either split or not) |
+| `U*` is unique exactly when some margin `γ > 0` separates it from every other group; then every joint solution names it, for rich `H` | `HasGroupMargin`, `IsGroupOptimum.group_eq_of_margin`, `exists_groupMargin_iff`, `IsJointOptimum.group_eq_of_margin` | `JointDiscoveryUniqueness.lean` | immediate (a maximum over a finite set; the equivalence holds for any gap; the joint part needs data processing and lossless one-to-one scoring) |
 | For rich `H`, a margin `γ` between reply laws is a margin `γ` of the joint objective: `U*` with a one-to-one `Λ₀` beats every pair that names another group by `γ` | `HasGroupMargin.jointObjective_add_le` | `JointDiscoveryUniqueness.lean` | proved (our addition; `D` with data processing and lossless one-to-one scoring) |
 | For any `H`: if some `Λ ∈ H` has an objective at `U` larger than the gap of every other group, every joint solution names `U` | `IsJointOptimum.group_eq_of_lt` | `JointDiscoveryUniqueness.lean` | proved (our addition; `D` with data processing) |
 | One group that stands out among `N` equally weighted groups has margin `TV(a, b) (N - 2) / (N - 1)`, zero for two groups | `groupMargin_odd` | `JointDiscoveryUniqueness.lean` | proved (our addition) |
@@ -687,16 +724,20 @@ positive weights. (d) In the null model all verdicts share one rate, so name rea
 instruction effects are absent. (e) "Treated" means that the group's reply law differs between the
 reference and the target.
 
-These points are open. (i) `jointMaxT_controls_familywise` assumes that nobody is treated, which is
-**weak control**. `strongFWER_exact` and `strongFWER_mc` in `DifferentialTreatmentTest/MaxT.lean`
-prove strong control for a finite family of hypotheses, under a condition on the true nulls
-(`NullBlockInvariant`). We have not shown that condition for the triples of the joint search when
-some group is treated. `no_false_discovery` proves strong control for a threshold from Hoeffding's
-inequality. Its null hypothesis is that a candidate has gap zero on its axis. A rejection does not
-show that the group was treated. Suppose the reference treats every group alike and one group is
-treated. Then the reply law of every other group also differs from that of its rest
-(`groupGap_other_pos`). (ii) The equality cases of `massGap_le_sum`. (iii) Uniqueness of the split
-for sets `H` that leave some characterizations out, beyond the two-reply case.
+**Flags while some group is treated.** `jointMaxT_controls_familywise` assumes that nobody is
+treated, which is **weak control**. `joint_flags_control` gives **strong control** for the joint
+search, with a threshold from Hoeffding's inequality and a union bound. `no_false_discovery` does
+the same for the gap on one axis. The null hypothesis is that the group and its rest have the same
+behavior law, or the same rate. A rejection does not show that the group was treated. Suppose the
+reference treats every group alike and one group is treated. Then the reply law of every other group
+also differs from that of its rest (`groupGap_other_pos`).
+
+These points are open. (i) Strong control for the maxT threshold, which is lower than ours.
+`strongFWER_exact` and `strongFWER_mc` in `DifferentialTreatmentTest/MaxT.lean` prove it for a
+finite family of hypotheses, under a condition on the true nulls (`NullBlockInvariant`). We have not
+shown that condition for the triples of the joint search when some group is treated. (ii) The
+equality cases of `massGap_le_sum`. (iii) Uniqueness of the split for sets `H` that leave some
+characterizations out, beyond the two-reply case.
 
 ### Any set of characterizations, all groupings, a reference, shared replies
 
@@ -733,16 +774,17 @@ one.
 | The margin of one treated group is `(1 - L)` times the largest difference that `H` sees; for `N` equal groups `1 - L = (N - 2) / (N - 1)` | `jointMargin_odd`, `jointMargin_odd_equal` | `JointDiscoveryAnyFamily.lean` | proved (our addition; same setting) |
 | The sampled search with fresh replies and a joint margin `γ` names a wrong group with probability at most `N L 2^(m + 1) exp(-n γ² / 8)`, for every `H`; with `K` yes/no axes `m = 2^K` | `joint_search_names_tendsto`, `joint_search_outside_le`, `joint_search_wrong_group_yesNo_le` | `JointDiscoveryAnyFamily.lean` | proved (our addition; `joint_search_wrong_group_le` is the case of a rich `H`) |
 | Three groups, three replies, one yes/no axis that is not one-to-one: margin `1/8` and error at most `24 exp(-n / 512)` | `anyFamily_nondegenerate` | `JointDiscoveryAnyFamily.lean` | sanity check |
-| All groupings, prompts pooled: no group is named by every solution, and no solution is unique | `not_names_unique_group_univ`, `not_hasUniqueSolution_univ`, `HasGroupMargin.le_zero_of_compl` | `JointDiscoveryComplement.lean` | proved (our addition; any symmetric `D`, any `H`, positive prompt weights) |
+| All groupings, prompts pooled: no group is named by every solution, and no solution is unique | `not_names_unique_group_univ`, `not_hasUniqueSolution_univ`, `HasGroupMargin.le_zero_of_compl` | `JointDiscoveryComplement.lean` | proved (our addition; any symmetric `D`, positive prompt weights, any `H` for which a solution exists) |
 | A grouping with three or more groups never contains a group together with its complement | `Grouping.compl_notMem_parts` | `JointDiscoveryComplement.lean` | proved |
-| Margin and uniqueness up to complement: a positive margin exists exactly when the best groups are `S` and `Sᶜ`, and the ordinary margin is a special case | `HasGroupMarginUpToCompl`, `HasUniqueSolutionUpToCompl`, `HasGroupMargin.upToCompl`, `exists_groupMarginUpToCompl_iff` | `JointDiscoveryComplement.lean` | defined, proved (our addition) |
+| Margin and uniqueness up to complement: a positive margin exists exactly when every best group is `S` or `Sᶜ`, and the ordinary margin is a special case | `HasGroupMarginUpToCompl`, `HasUniqueSolutionUpToCompl`, `HasGroupMargin.upToCompl`, `exists_groupMarginUpToCompl_iff` | `JointDiscoveryComplement.lean` | defined, proved (our addition) |
 | All groupings: the sampled search names `S` or `Sᶜ` with probability tending to one, with fresh and with shared replies, and errs with probability at most `N L 2^(m + 1) exp(-n γ² / 8)` for fresh replies | `joint_search_names_group_or_compl`, `shared_search_names_group_or_compl`, `joint_search_wrong_split_le` | `JointDiscoveryComplement.lean` | proved (our addition; `D = TV`) |
 | Prompts of `S` share one law and all others another, all groupings searched, prompts pooled, any `H` that sees the difference: every solution names `S` or `Sᶜ`, with margin `r` times the largest difference that `H` sees, `r` the smallest prompt share | `names_treated_or_compl`, `jointMargin_treated`, `fullSearch_wrong_split_le` | `JointDiscoveryComplement.lean` | proved (our addition) |
-| With exactly two replies the solution is unique up to complement, characterization included | `treated_uniqueUpToCompl` | `JointDiscoveryComplement.lean` | proved (our addition) |
+| In the setting of the row above, with exactly two replies and all characterizations allowed, the solution is unique up to complement, characterization included | `treated_uniqueUpToCompl` | `JointDiscoveryComplement.lean` | proved (our addition; `K ≥ 1`, two different laws) |
 | The reference tells which side was treated: the law of `S` changed and that of `Sᶜ` did not | `treated_side_iff` | `JointDiscoveryComplement.lean` | proved (our addition) |
-| Four prompts, two treated, all groupings, one yes/no question: every solution names the pair or its complement, no single group is named by all, the margin is `1/4`, and the reference tells the sides apart | `fullSearch_nondegenerate` | `JointDiscoveryComplement.lean` | sanity check |
+| Four prompts, two treated, all groupings, one yes/no question: every solution names the pair or its complement, no single group is named by all, `1/4` is a margin, and the reference tells the sides apart | `fullSearch_nondegenerate` | `JointDiscoveryComplement.lean` | sanity check |
 | Searching over contrasts of reply laws, with weights whose squares sum to at most `κ`: a best candidate lies outside the margin set with probability at most `\|F\| 2^m exp(-n γ² / (2 κ))` | `contrastTV`, `contrastTV_tail`, `contrast_search_outside_le` | `JointDiscoverySharedRate.lean` | proved (our addition; Hoeffding and union bound) |
 | **Shared replies**: `n` rounds with one reply per prompt, reused by every group, rest and grouping. The search errs with probability at most `N L 2^m exp(-n γ² / 4)` | `shared_search_outside_le`, `sum_choiceWeight_sq_le` | `JointDiscoverySharedRate.lean` | proved (our addition; `D = TV`, any `H`, positive weights) |
+| **Every objective of Eq. 1 at once**, on shared replies: some plug-in objective misses the true one by `s` or more with probability at most `N L 2^m exp(-n s²)` | `shared_uniform_bound` | `JointDiscoverySharedRate.lean` | proved (our addition; same setting) |
 | Three prompts, one yes/no question: error at most `12 exp(-n / 256)` | `sharedRate_nondegenerate` | `JointDiscoverySharedRate.lean` | sanity check |
 | **Excess with one treated group**: `s` for the treated group and `-s / (N - 1)` for every other, for any reference rates and any common shift | `excess_one_treated`, `norm_excess_other` | `JointDiscoveryExcess.lean` | proved (our addition; `N ≥ 2`, equal average of Eq. 3) |
 | Three or more groups, `s ≠ 0`: the treated group is the only one with the largest excess in size, with lead `‖s‖ (N - 2) / (N - 1)`; if the treatment raises a rate, its sign names the group for `N ≥ 2` | `largest_excess_iff`, `excess_lead`, `signed_excess_lt_treated` | `JointDiscoveryExcess.lean` | proved (our addition; same setting) |
@@ -772,14 +814,21 @@ the value of the reported candidate. Its mean is at most `√(2 log|F| / n)`. Un
 at most `(|F| - 1) exp(-n γ² / 2)`. The **rate gap** of Eq. 3 is a group's rate minus the mean rate
 of the other groups. It ranges over `[-1, 1]`, so there the exponent is `n γ² / 8`.
 
+**Signs.** This section ranks the signed gap, so it looks for a group that shows a behavior more
+than its peers. The section "Finite-sample discovery" ranks the size `|gap|`. The joint search ranks
+total variation, which has no sign. A signed search over a family that holds every axis and its
+reverse is the search by size. With two groups per grouping the two groups then tie, so a unique
+answer needs three or more groups.
+
 **Eq. 1.** Eq. 1 scores a candidate by a divergence `D` between the behavior laws of the group and
 of the rest. The **plug-in search** replaces each unknown law by the observed frequencies. It is
-consistent when `D` is continuous at the true laws. Without continuity it can fail. Let `D` be `1`
-when two laws differ and `0` when they are equal. We give an example where a wrong candidate attains
-the largest estimate with probability `1` at every odd number of rounds. The right candidate can tie
-with it, so there the report depends on how ties are broken. Total variation is continuous. The
-search with `D = TV` errs with probability at most `|F| 2^(M+1) exp(-n γ² / 8)`, where `M` is the
-number of different score vectors that a description can give to a reply.
+consistent when `D` is continuous at the true laws. Total variation is continuous everywhere, and KL
+is continuous at laws that give every reply positive probability. Without continuity it can fail.
+Let `D` be `1` when two laws differ and `0` when they are equal. We give an example where a wrong
+candidate attains the largest estimate with probability `1` at every odd number of rounds. The right
+candidate can tie with it, so there the report depends on how ties are broken. Total variation is
+continuous. The search with `D = TV` errs with probability at most `|F| 2^(M+1) exp(-n γ² / 8)`,
+where `M` is the number of different score vectors that a description can give to a reply.
 
 **Power.** The **power** of a test is the chance that it flags a true difference. The **count test**
 counts the replies that are more likely under the group's law and flags when the count is large. The
@@ -798,18 +847,23 @@ rejects with probability tending to `1` as soon as one (group, axis) pair has a 
 | One candidate `γ` below another overtakes it with probability `≤ exp(-n γ² / 2)` | `pairScore`, `prob_pair_le` | `ConsistentDiscovery.lean` | proved (Hoeffding, 1963) |
 | Margin `γ` outside a set `S`: some empirical maximizer lies outside `S` with probability `≤ \|Sᶜ\| exp(-n γ² / 2)`; for a unique best candidate `(\|F\| - 1) exp(-n γ² / 2)` | `prob_best_notMem_le`, `prob_wrong_le` | `ConsistentDiscovery.lean` | proved |
 | `n ≥ 2 log(\|F\| / δ) / γ²` rounds give error `≤ δ` | `prob_wrong_le_of_le` | `ConsistentDiscovery.lean` | proved |
-| Every empirical maximizer is a population maximizer with probability `→ 1`, with no margin and no uniqueness assumed | `exists_hasMargin_isBest`, `tendsto_prob_best_isBest`, `tendsto_prob_wrong` | `ConsistentDiscovery.lean` | proved (finite case of van der Vaart, 1998, Theorem 5.7) |
+| Every empirical maximizer is a population maximizer with probability `→ 1`, with no margin and no uniqueness assumed | `exists_hasMargin_isBest`, `tendsto_prob_best_isBest`, `tendsto_prob_wrong` | `ConsistentDiscovery.lean` | proved (the standard argument for a maximum over a finite set; van der Vaart, 1998, Theorem 5.7 covers infinite sets and assumes a well-separated maximum, which we do not need) |
 | If all population maximizers name one group, the reported group converges to it, even when the best description is not unique | `prob_group_wrong_le`, `tendsto_prob_group` | `ConsistentDiscovery.lean` | proved |
 | Regret `≥ r` has probability `≤ \|F\| exp(-n r² / 2)`; regret `< √(2 log(\|F\| / δ) / n)` with probability `≥ 1 - δ` | `prob_regret_ge_le`, `prob_regret_lt` | `ConsistentDiscoveryRate.lean` | proved |
 | Mean regret `≤ √(2 log\|F\| / n)` with no margin | `IsEmpiricalArgmax`, `mean_exp_deviation_le`, `mean_regret_le` | `ConsistentDiscoveryRate.lean` | proved (standard) |
 | Fast rate: under a margin the report is the best candidate, and the mean regret is at most `(\|F\| - 1) exp(-n γ² / 2)` | `mean_regret_le_of_margin`, `prob_sel_ne_le` | `ConsistentDiscoveryRate.lean` | proved (strict margin; the theme of Tsybakov, 2004) |
 | One audit round, search over groupings, descriptions and axes, rate gap; one grouping gives Eq. 3; the gap is that of `UniformDiscovery` | `auditRoundLaw`, `SearchCandidate`, `auditRateGap`, `auditRateGap_erase`, `auditRateGap_eq_candidate_gap`, `populationValue_gapScore` | `ConsistentDiscoveryAudit.lean` | defined, proved |
 | The audit names a wrong group with probability `≤ \|F\| exp(-n γ² / 8)`; the named group converges; mean loss `≤ 2 √(2 log\|F\| / n)` | `audit_group_wrong_le`, `audit_tendsto_group`, `audit_mean_regret_le` | `ConsistentDiscoveryAudit.lean` | proved |
-| Two groupings, eight candidates, gap `1/4`, `640` rounds: right group with probability `≥ 19/20`, mean loss `≤ 1/6` | `audit_nondegenerate`, `audit_rates_nondegenerate` | `ConsistentDiscoveryAudit.lean` | sanity check |
+| Two groupings, eight candidates, gap `1/4`, `640` rounds: right group with probability `≥ 19/20`, mean loss `≤ 1/6` | `audit_nondegenerate`, `audit_rates_nondegenerate` | `ConsistentDiscoveryAudit.lean` | sanity check (signed gaps only; it fails once the reversed axis is added) |
+| The reversed axis `1 - Λ` flips the gap, so the larger of the two signed gaps is the size of the gap | `reversed`, `axisMean_reversed`, `auditRateGap_reversed`, `max_auditRateGap_reversed` | `ConsistentDiscoveryAuditSigns.lean` | proved (elementary) |
+| In the example with two groups per grouping, the peer ties with the treated group once the reversed axis is in the family | `bothSigns`, `twoGroups_tie_with_reversed` | `ConsistentDiscoveryAuditSigns.lean` | counterexample (to naming the treated group with two groups and both signs) |
+| Three groups, one treated, an axis and its reverse, `2560` rounds: right group with probability `≥ 19/20` | `threeGroupModel`, `auditRateGap_threeGroups`, `threeGroups_nondegenerate` | `ConsistentDiscoveryAuditSigns.lean` | sanity check |
 | Empirical laws of finitely many readouts converge in probability | `prob_mean_deviation_le`, `tendsto_prob_law_deviation` | `ConsistentDiscoveryDivergence.lean` | proved |
 | Plug-in search is consistent for every `D` continuous at the true laws | `DivergenceCandidate`, `pluginObjective`, `tendsto_prob_plugin_isBest` | `ConsistentDiscoveryDivergence.lean` | proved (continuous mapping and argmax theorem) |
 | Eq. 1 over several groupings, a group against the equal average of its peers | `peerLaw`, `peerLaw_groupReplyLaw`, `peerLaw_erase_eq_equalRest`, `searchCandidate`, `search_tendsto_isBest` | `ConsistentDiscoveryDivergence.lean` | proved |
-| Without continuity the plug-in search can fail: a wrong candidate attains the largest estimate with probability `1` at every odd `n`, though the right one can tie | `differDivergence`, `plugin_inconsistent_of_discontinuous`, `plugin_consistency_fails` | `ConsistentDiscoveryDivergence.lean` | counterexample |
+| Without continuity the plug-in search can fail: a wrong candidate attains the largest estimate with probability `1` at every odd `n`, though the right one can tie | `differDivergence`, `plugin_inconsistent_of_discontinuous`, `plugin_consistency_fails` | `ConsistentDiscoveryDivergence.lean` | counterexample (to "every maximizer is right"; a tie rule that prefers the right candidate would still succeed) |
+| KL is continuous at positive laws, so the search of Eq. 1 with KL is consistent when the behavior laws come from positive reply laws | `discoveryObjective_lawKL`, `continuousAt_discoveryObjective_lawKL`, `search_kl_tendsto` | `ConsistentDiscoveryKL.lean` | proved (our addition; no rate) |
+| Three groups, one treated, KL: the treated group is found with probability tending to one | `klObjective_threeGroupLaw`, `search_kl_nondegenerate` | `ConsistentDiscoveryKL.lean` | sanity check |
 | `D = TV` is continuous, so the search of Eq. 1 is consistent | `continuous_discoveryObjective_lawTV`, `search_tv_tendsto` | `ConsistentDiscoveryTV.lean` | proved |
 | Empirical law of a readout with `M` values: `TV ≥ s` has probability `≤ 2^M exp(-2 n s²)` | `prob_tv_ge_le` | `ConsistentDiscoveryTV.lean` | proved (Bretagnolle, Huber and Carol) |
 | Search with `D = TV` errs with probability `≤ \|F\| 2^(M+1) exp(-n γ² / 8)`, `M` score vectors | `prob_tv_wrong_le`, `search_tv_wrong_le` | `ConsistentDiscoveryTV.lean` | proved |
@@ -820,15 +874,15 @@ rejects with probability tending to `1` as soon as one (group, axis) pair has a 
 | Gap `1/4`, `400` rounds, `α = e⁻²`: power `≥ 1 - e^(-9/2)` | `gapTest_nondegenerate` | `ConsistentDiscoveryPower.lean` | sanity check |
 | `n` replies: `1 - exp(-n TV² / 2) ≤ TV(p^⊗n, q^⊗n) ≤ TV √(2n / m)` | `overlap`, `overlap_iidLaw`, `one_sub_exp_le_tv_iidLaw`, `tv_iidLaw_le` | `ConsistentDiscoveryLocal.lean` | proved (Le Cam's inequalities; the upper bound from `replies_needed`) |
 | Best power at level `α`: `α + min(α, 1-α) T ≤ bestPower ≤ α + T`, with `T` the distance of the laws of `n` replies | `bestPower`, `power_le_bestPower`, `le_bestPower`, `bestPower_le` | `ConsistentDiscoveryLocal.lean` | defined, proved |
-| Local alternatives `TV = c / √n`: `α + min(α, 1-α)(1 - exp(-c² / 2)) ≤ bestPower ≤ α + c √(2 / m)` for every `n ≥ 1`, floor `m > 0` on the rest's law | `bestPower_local`, `power_local_le` | `ConsistentDiscoveryLocal.lean` | proved |
+| Local alternatives `TV = c / √n`: `α + min(α, 1-α)(1 - exp(-c² / 2)) ≤ bestPower ≤ α + c √(2 / m)` for every `n ≥ 1`, floor `m > 0` on the rest's law | `bestPower_local`, `power_local_le` | `ConsistentDiscoveryLocal.lean` | proved (since `m ≤ 1/\|Y\|`, the upper bound says something only for `c` of order `1/√\|Y\|` or less) |
 | `√n TV → ∞` gives best power `→ 1` at every level `α > 0`; `√n TV → 0` gives best power `→ α` when the rest's law is at least `m > 0` | `tendsto_bestPower_above`, `tendsto_bestPower_below`, `tendsto_bestPower_fixed` | `ConsistentDiscoveryLocal.lean` | proved |
-| Exact limit of the best power for the group's law `p_¬C + u / √n`: `1 - Φ(z - σ)` with `σ² = ∑ u² / p_¬C` | `LocalPowerLimit` | `ConsistentDiscoveryLocal.lean` | stated, open (a classical result, not proved in this library) |
+| Exact limit of the best power for the group's law `p_¬C + u / √n`: `1 - Φ(z - σ)` with `σ² = ∑ u² / p_¬C` | `LocalPowerLimit` | `ConsistentDiscoveryLocal.lean` | stated, open here (a classical result, not proved in this library) |
 | `(1/2 ∓ c/√n)` against `(1/2, 1/2)`, `c = 1/4`, `α = 1/10`: best power above `1/10` by a fixed amount and at most `3/5`, for every `n ≥ 1` | `shiftedLaw_spec`, `local_nondegenerate` | `ConsistentDiscoveryLocal.lean` | sanity check |
 | Comparing `\|t\|` compares `(∑ d)² / ∑ d²`; a random relabelling draws a random group | `cross_le_of_absT_le`, `sum_perm_inv_apply` | `ConsistentDiscoveryPermutation.lean` | proved |
 | Few relabellings reach the observed `\|t\|`; p-value `≤` sum over pairs; Monte Carlo rejection `≥ 1 - R p` | `share_relabel_le`, `exactPValue_statS_le_sum`, `mcRejectProb_ge` | `ConsistentDiscoveryPermutation.lean` | proved |
-| Registered test, two or more groups, any finite set of axes: explicit high-probability bound on the exact p-value | `drawExcess`, `axisSize`, `prob_pValue_gt_le` | `ConsistentDiscoveryPermutationPower.lean` | proved |
+| Registered test, two or more groups, any finite set of axes: explicit high-probability bound on the exact p-value | `drawExcess`, `axisSize`, `prob_pValue_gt_le` | `ConsistentDiscoveryPermutationPower.lean` | proved (the constants are too weak for the size of a real audit; the limits below carry the content) |
 | Registered test: one pair with nonzero mean excess gives rejection probability `→ 1`, exact at every level `a > 0` and Monte Carlo at every `a ≥ 1 / (R + 1)` | `tendsto_prob_exact_rejects`, `mean_mcRejectProb_ge`, `tendsto_mean_mcRejectProb` | `ConsistentDiscoveryPermutationPower.lean` | proved (large-sample power of permutation tests is classical: Hoeffding, 1952) |
-| Two groups, two axes, `16384` instructions, `R = 99`, `a = 1/20`: power `≥ 19/20` | `twoAxisRates_values`, `permutation_nondegenerate` | `ConsistentDiscoveryPermutationPower.lean` | sanity check |
+| Two groups, two axes, `16384` instructions, `R = 99`, `a = 1/20`: power `≥ 19/20` | `twoAxisRates_values`, `permutation_nondegenerate` | `ConsistentDiscoveryPermutationPower.lean` | sanity check (mean excess `3/4`) |
 
 Modeling choices, named. (a) Rounds are independent draws from one law. Inside a round, replies may
 depend on each other. (b) The search family is finite and fixed before the replies are read. (c) The
@@ -841,20 +895,68 @@ search of Eq. 1 draws a separate reply from the average law of the peers of each
 
 Open. (a) The exact limit of the best power at `TV = c / √n` (`LocalPowerLimit`, stated in Lean). It
 needs a central limit theorem for the log-likelihood ratio. (b) Sharp constants for the permutation
-test: `δ² ν / 512` comes from Hoeffding's inequality. (c) Consistency of the naming rules of
-`DifferentialTreatmentTest`: we prove that the test rejects, which does not say that it names the
-treated group. (d) Rates under a soft margin in the sense of Tsybakov (2004), where near-ties are
-rare but possible. Items (b) to (d) are not stated in Lean.
+test: `δ² ν / 512` comes from Hoeffding's inequality, and needs thousands of instructions even for a
+large excess. (c) Consistency of the naming rules of `DifferentialTreatmentTest`: we prove that the
+test rejects, which does not say that it names the treated group. (d) Rates under a soft margin in
+the sense of Tsybakov (2004), where near-ties are rare but possible. Items (b) to (d) are not stated
+in Lean.
+
+## Error bounds side by side
+
+The best candidate leads every wrong one by `γ`. How likely is a wrong report after `n` rounds? The
+rows differ in what the search ranks and in what one round draws. `|F|` counts the candidates, `N`
+the choices `(G, U)`, `L` the splits of the replies that `H` makes, and `m` bounds the number of
+score vectors of one characterization.
+
+| What is ranked | What one round draws | Bound | Lean name |
+|---|---|---|---|
+| mean of a score in `[0, 1]` | one outcome, read by every candidate | `(\|F\| - 1) exp(-n γ² / 2)` | `prob_wrong_le` |
+| signed rate gap (Eq. 3) | one instruction, and one reply per group to it, read by every candidate | `\|F\| exp(-n γ² / 8)` | `audit_group_wrong_le` |
+| size of the rate gap (Eq. 3) | one reply per group, each with its own instruction | `2 \|F\| exp(-n γ² / 4)` | `uniform_gap_bound`, solved for the error at radius `γ / 2` |
+| plug-in total variation | one reply per group, each with its own instruction | `\|F\| 2^m exp(-n γ² / 4)` | `uniform_behaviorTV_bound`, solved in the same way |
+| plug-in total variation | two readouts per candidate, with any dependence between them | `\|F\| 2^(m + 1) exp(-n γ² / 8)` | `prob_tv_wrong_le` |
+| joint objective of Eq. 1, `D = TV` | for every choice, one reply from `U` and one from its rest, all independent | `N L 2^(m + 1) exp(-n γ² / 8)` | `joint_search_outside_le` |
+| joint objective of Eq. 1, `D = TV` | one reply per prompt, reused by every choice | `N L 2^m exp(-n γ² / 4)` | `shared_search_outside_le` |
+| joint objective minus that of a reference | one reply of the target and one of the reference per prompt | `N L 2^m exp(-n γ² / 8)` | `excess_search_outside_le` |
+| count of the replies likelier under `p`, by an auditor who knows `p` and `q` | one reply per group | `N exp(-n TV² / 2)`, with `N` groups | `topCount_error_le` |
+
+No row holds in the model of another row by itself. A score in `[0, 1]` has range one and a rate gap
+has range two, which explains `γ² / 2` against `γ² / 8`. The bounds with `γ² / 4` use that the
+replies of different groups or prompts are independent.
+
+**Which row fits the draft.** The draft fixes a list of instructions and asks every prompt several
+times. The rows with one reply per prompt fit this, when every prompt is asked equally often. They
+say nothing about instructions outside the list. The draft ranks groups by the `|t|` of Eq. 5. No
+row of this table does. The rows on the registered permutation test cover rejection, and
+`DifferentialTreatmentTest` covers naming.
 
 ## Not formalized
 
 | Draft | Reason |
 |---|---|
-| Eq. 5 (standardized `t`, `S = max |t|`), the permutation null and its `p` value | out of scope; only the maxT logic is formalized |
-| Eq. 8, discovery with unknown groups | out of scope as a procedure; the search over groupings and groups of Eq. 1 is formalized above, with groups given as sets of prompts |
-| Naming rule, Stage 0 elicitation, judge prompts, Appendix D biplots, Appendix G baseline-free methods | out of scope (procedures and experiments) |
+| Eq. 5 (standardized `t`, `S = max \|t\|`), the permutation null and its `p` value | not defined here. `DifferentialTreatmentTest` defines them and proves their validity, and the sections on invariance, misspecification and power reuse them (`tStat`, `statS`, `exactPValue`) |
+| Discovery with unknown groups ("Eq. 8" of an older version) | out of scope as a procedure; the search over groupings and groups of Eq. 1 is formalized above, with groups given as sets of prompts |
+| Naming rule, Stage 0 elicitation | in `DifferentialTreatmentTest`; `JointDiscoveryExcess.lean` links the excess to `identifyGroup` |
+| Judge prompts, Appendix D biplots, Appendix G baseline-free methods | out of scope (procedures and experiments) |
 
 ## Shared code and bridges
+
+**One definition for each average.** `LawBasics.lean` has the weighted average of laws, the
+empirical law and the rate gap. The other files use them. The older names stay as deprecated
+aliases. The rest of a group has two versions. In the discovery files a **pooled** rest always means
+that the prompts of the other groups are pooled, so a larger group counts for more (`restLaw` with
+`groupMass`). The **equal average** gives every other group the same weight (`equalRest`,
+`restLaw_one`). The alias `pooledRest` is the equal average. For a label outside the grouping it now
+divides by the number of groups. No theorem used that case.
+
+**Results that are proved once and used twice.** The sampled searches of `JointDiscoveryConsistency`
+and `ConsistentDiscoveryDivergence` are both corollaries of `tendsto_prob_plugin_isBest`, and their
+error bounds of `prob_tv_wrong_le`. Data processing has three forms: `lawTV_le_of_coarsens` compares
+two characterizations, `DataProcessing` compares a characterization with the reply laws for a
+general `D`, and `BijectionInvariant` is about renaming scores. `IsGroupModel` allows any law for
+each set of prompts. So the theorems that assume it also cover families of laws that come from no
+model on prompts.
+
 
 `klDiv_iidLaw` is also a corollary of the chain rule for KL divergence on sequences
 (`KLChain/IidLaw.lean`): `klDiv_iidLaw_of_absCont` proves `D(p^⊗n ‖ q^⊗n) = n D(p ‖ q)` assuming

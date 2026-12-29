@@ -54,7 +54,8 @@ variable {B Y : Type*} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y] {
 /-! ### The gap is a discovery objective -/
 
 /-- **The divergence on one axis**: the size of the difference between the means of coordinate `j`
-under two laws on `ℝ^K`. It is meant for laws with finite support, such as behavior laws. -/
+under two laws on `ℝ^K`. It is meant for laws with finite support, such as behavior laws. It can
+vanish for two different laws with equal means, so it is not a divergence in the strict sense. -/
 noncomputable def axisDivergence (j : Fin K) : LawDivergence K :=
   fun P Q => |∑' z, P z * z j - ∑' z, Q z * z j|
 

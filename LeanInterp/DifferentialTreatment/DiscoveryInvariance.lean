@@ -32,6 +32,9 @@ These are known facts about total variation, applied to behavior laws. The inequ
 processing inequality, and equality under an injective map is the easy case of its equality
 condition (Csiszár 1967, for all `f`-divergences). The packaging for Eq. 1 is our addition.
 
+`DiscoveryInvarianceJoint.lean` lets the group vary too. It proves the same for the joint search of
+Eq. 1, and for KL divergence.
+
 ## Main declarations
 
 * `Coarsens`, `SameDistinctions`: two characterizations compared by the replies they tell apart.

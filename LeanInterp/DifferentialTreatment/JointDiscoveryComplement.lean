@@ -172,7 +172,8 @@ theorem IsGroupOptimum.eq_or_compl_of_margin (hγ : 0 < γ) (hc : c ∈ groupCho
   linarith [margin c' opt.1 neither.1 neither.2, opt.2 c hc]
 
 /-- **A positive margin up to the complement exists exactly when every best group is `U` or `Uᶜ`.**
-Both directions are immediate from the definitions and the finite number of groupings. -/
+Here `U` is the group of the best choice `c`. Both directions are immediate from the definitions and
+the finite number of groupings. -/
 theorem exists_groupMarginUpToCompl_iff (opt : IsGroupOptimum D₀ w p 𝒢 c) :
     (∃ γ > 0, HasGroupMarginUpToCompl D₀ w p 𝒢 c γ) ↔
       ∀ c', IsGroupOptimum D₀ w p 𝒢 c' → c'.2 = c.2 ∨ c'.2 = c.2ᶜ := by
@@ -360,7 +361,8 @@ theorem jointMargin_treated (hμ : ∀ x, 0 < μ x) (hS : S.Nonempty) (hSc : S�
   linarith
 
 /-- **The error of the search over every grouping.** In the setting of `jointMargin_treated`, let
-every member of `H` give at most `m` score vectors, and let `t` and `q` be probability vectors. With
+every member of `H` give at most `m` score vectors, let `t` and `q` be probability vectors, and let
+`0 ≤ r ≤ 1`. With
 `v` for the largest total variation that `H` sees, some reported triple names neither `S` nor `Sᶜ`
 with probability at most `N L 2^(m + 1) exp(-n (r v)² / 8)`. The number `N` of choices counts every
 grouping of the prompts, so it grows very fast with their number. -/
@@ -382,9 +384,10 @@ theorem fullSearch_wrong_split_le [DecidableEq Y] (hμ : ∀ x, 0 < μ x) (ht : 
     (jointMargin_treated hμ hS hSc hr least most) n
 
 /-- **With two replies the solution is unique up to the complement.** Pool prompts, search every
-grouping and allow every characterization. Let there be exactly two replies and let `t ≠ q` have
-equal mass. Then every joint solution names `S` or `Sᶜ`, and every optimal characterization tells
-the two replies apart. So `HasUniqueSolutionUpToCompl` holds where `HasUniqueSolution` never does
+grouping and allow every characterization with at least one axis. The prompts of `S` have the law
+`t` and all others the law `q`. Let there be exactly two replies and let `t ≠ q` have equal mass.
+Then every joint solution names `S` or `Sᶜ`, and every optimal characterization tells the two
+replies apart. So `HasUniqueSolutionUpToCompl` holds where `HasUniqueSolution` never does
 (`not_hasUniqueSolution_univ`). -/
 theorem treated_uniqueUpToCompl (hK : 0 < K) (two : Fintype.card Y = 2) (hμ : ∀ x, 0 < μ x)
     (hS : S.Nonempty) (hSc : Sᶜ.Nonempty) (mass : ∑ y, t y = ∑ y, q y) (differ : t ≠ q) :

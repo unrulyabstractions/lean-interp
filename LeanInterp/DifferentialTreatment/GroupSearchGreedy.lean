@@ -3,15 +3,15 @@ import LeanInterp.DifferentialTreatment.GroupSearchAxes
 /-!
 # How far greedy group searches fall short (CDT paper, Section 3, our addition)
 
-Finding the best group is hard in general (`GroupSearchMaxCut`), so in practice one searches
-greedily. **Greedy merging** starts from the best single prompt. At each step it adds the prompt
-that raises the objective most, and it stops when no prompt raises it. How much can a greedy search
-lose? The answer depends on where it starts.
+The search over all groups with total variation encodes Max-Cut (`GroupSearchMaxCut`), so in
+practice one searches greedily. **Greedy merging** starts from the best single prompt. At each step
+it adds the prompt that raises the objective most, and it stops when no prompt raises it. How much
+can a greedy search lose? The answer depends on where it starts.
 
-* **Merging up from the best single prompt loses at most half** (`best_single_half`). For every
-  model and all weights, some single prompt against the rest has at least half of the total
-  variation of any group. Greedy merging starts there and never goes down, so it keeps that
-  guarantee. We do not state this last step in Lean. The same bound holds for one axis, for the
+* **Merging up from the best single prompt loses at most half** (`best_single_half`,
+  `improving_from_best_single`). For every model and all weights, some single prompt against the
+  rest has at least half of the total variation of any group. Greedy merging starts there and
+  never goes down, so it keeps that guarantee. The same bound holds for one axis, for the
   largest axis gap and for the paper's objective on behavior laws.
 * **One half is the best possible guarantee** (`half_tight`, `greedyMerge_stuck`). Take `k` prompts
   that always answer yes and `k` that never do. Each single prompt has total variation
@@ -30,8 +30,8 @@ group has `1`.
 
 ## Main declarations
 
-* `exists_single_ge`, `best_single_half`, `best_single_half_axis`, `best_single_half_maxAxis`,
-  `best_single_half_lawTV`.
+* `exists_single_ge`, `best_single_half`, `improving_from_best_single`, `best_single_half_axis`,
+  `best_single_half_maxAxis`, `best_single_half_lawTV`.
 * `twoBlockRate`, `half_tight`; `stuckRate`, `greedyMerge_stuck`.
 * `trapRate`, `trapGroup`, `localSearch_trapped`, `localSearch_ratio_unbounded`.
 -/
@@ -125,6 +125,18 @@ theorem best_single_half {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm : X → Y �
   · exact heavy S hS light
   · obtain ⟨x, bound⟩ := heavy Sᶜ hS.compl (by rwa [compl_compl])
     exact ⟨x, by rwa [splitTV_compl] at bound⟩
+
+/-- **A search that starts at the best single prompt and never goes down keeps half of the
+optimum.** This covers greedy merging. The steps may change the group in any way, as long as its
+total variation does not fall. It follows at once from `best_single_half`. -/
+theorem improving_from_best_single {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm : X → Y → ℝ) {x : X}
+    (best : ∀ x', splitTV w llm {x'} ≤ splitTV w llm {x}) {path : ℕ → Finset X}
+    (start : path 0 = {x}) (up : ∀ i, splitTV w llm (path i) ≤ splitTV w llm (path (i + 1)))
+    {S : Finset X} (hS : IsSplit S) (i : ℕ) : splitTV w llm S ≤ 2 * splitTV w llm (path i) := by
+  obtain ⟨x', half⟩ := best_single_half hw llm hS
+  have climb := monotone_nat_of_le_succ up (Nat.zero_le i)
+  rw [start] at climb
+  linarith [best x']
 
 /-- **One axis.** For every split `S`, some single prompt has a gap at least half the size of the
 gap of `S`. The size of a gap is its absolute value. -/

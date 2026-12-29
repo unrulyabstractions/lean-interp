@@ -7,11 +7,11 @@ import Mathlib.Combinatorics.SimpleGraph.Density
 
 Two simpler searches are easy. For one axis with rates that are not all equal, we find the best
 group by sorting. Some best group consists of exactly the prompts whose rate is at least a cutoff
-(`GroupSearchThreshold`). For one group, we find
-the best characterization by flagging each reply that is more likely under the group than under the
-rest (`Discovery.lean`). The search becomes hard when the group varies and we compare whole reply
-laws. We show that it then contains **Max-Cut**: given a graph, split its vertices in two so that as
-many edges as possible run between the parts.
+(`GroupSearchThreshold`). For one group, we find the best characterization by flagging each reply
+that is more likely under the group than under the rest (`Discovery.lean`). The search is harder
+when any set of prompts may be the group and we compare whole reply laws. We show that it then
+contains **Max-Cut**: given a graph, split its vertices in two so that as many edges as possible run
+between the parts.
 
 **The search problem built from a graph.** Take a graph `G` with `n` vertices and `m ≥ 1` edges. A
 prompt is an edge with a direction, `u → v`, so there are `2m` prompts of equal weight. A reply is a
@@ -39,6 +39,11 @@ has `2m` prompts, `n` replies and entries `0`, `1/n`, `2/n`, so writing it down 
 time. Together these give NP-hardness of the group search with total variation. We prove the
 correctness of the encoding in Lean. The running time of the encoding and the NP-hardness of Max-Cut
 are not formalized here.
+
+The result is about the search over all groups. If the groupings are given as a list, we can try
+each of its groups, and the work grows linearly with the list. `GroupSearchScope.lean` has more on
+the scope: one instruction is enough, a good approximation of the best value approximates Max-Cut,
+and the equal average of Eq. 3 gives another value.
 
 The encoding follows the reduction from Max-Cut to the cut norm (Alon and Naor 2006). The cut norm
 of a matrix is the largest absolute sum of its entries over a choice of rows and of columns. Our

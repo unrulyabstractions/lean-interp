@@ -24,10 +24,11 @@ finite search family `F` at the same time.
   logarithm of the number of candidates.
 * **All rates** (`uniform_rate_bound`): a single rate has the smaller radius
   `√(log(2|F| / δ) / (2n))`.
-* **The smaller radius is wrong for gaps** (`rate_radius_fails_for_gaps`). A gap subtracts two
+* **The smaller radius can fail for gaps** (`rate_radius_fails_for_gaps`). A gap subtracts two
   noisy rates, and its worst-case variance is twice that of a single rate. We give an example with
   two groups, one reply per group and fair-coin replies. There the plug-in gap misses the
-  population gap by more than `√(log(2|F| / δ) / (2n))` with probability above `δ`.
+  population gap by more than `√(log(2|F| / δ) / (2n))` with probability above `δ`. We prove the
+  failure for one reply per group only.
 * **Large groupings** (`uniform_gap_bound_of_large_groupings`). With at least `N₀` groups in every
   grouping, the gap radius is only `√(N₀ / (N₀ - 1))` times the rate radius.
 

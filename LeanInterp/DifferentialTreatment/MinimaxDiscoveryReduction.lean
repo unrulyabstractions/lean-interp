@@ -264,7 +264,8 @@ theorem isBestGroupOf_treated (two : 2 ≤ Fintype.card X) {Λ₀ : Characteriza
       (mem_erase.2 ⟨ne.symm, offered⟩)) (restWeight_pos positive U).le
 
 /-- **A rule that names the treated group finds the best group**, when `H` has a member `Λ₀` that
-sees the difference between `p` and `q` best. The procedure returns the named prompt as a group. -/
+sees the difference between `p` and `q` best. Every prompt is its own group, and there are at least
+two. The procedure returns the named prompt as a group. -/
 theorem CanName.findsBestGroup (two : 2 ≤ Fintype.card X) (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) {Λ₀ : Characterization Y K} (mem : Λ₀ ∈ H)
     (most : ∀ Λ ∈ H, lawTV (behaviorLaw Λ p) (behaviorLaw Λ q) ≤

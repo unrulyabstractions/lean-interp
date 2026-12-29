@@ -41,8 +41,11 @@ above. Write `p^⊗n` for the law of `n` independent replies from `p`.
 Fix `η > 0` and put `s = (η/2) log N`. With `n` just above `(1 + η) log N / D(p ‖ q)`, the error in
 the upper bound tends to `0`. With any `n ≤ (1 - η) log N / D(p ‖ q)`, the average success in the
 lower bound tends to `0`. The second statement is a **strong converse**: below the threshold the
-error tends to `1`. The argument is standard in information theory (Wolfowitz 1957; Han 2003). We
-formalize it for this problem.
+error tends to `1`. The argument is standard in information theory (Wolfowitz 1957; Han 2003). The
+constant is known too. Take a channel with two inputs. One input is free and gives the law `q`. The
+other costs one unit and gives `p`. The capacity per unit cost of this channel is `D(p ‖ q)` (Verdú
+1990). The place of the costly input can carry the message, as the treated group does here. We
+formalize the argument for this problem.
 
 The limit fixes the laws and lets `N` grow. It says nothing when the laws change with `N`. We assume
 that the auditor knows `p` and `q` and reads the same number of replies from every group.

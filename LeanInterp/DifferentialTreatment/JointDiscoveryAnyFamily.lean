@@ -89,8 +89,8 @@ theorem isJointOptimum_congr {D : LawDivergence K} {w : Finset X → ℝ} {p p' 
 
 /-- **When every rival shows a fixed share of what the leader shows.** Candidate `O` has the value
 `v Λ ≥ 0` under `Λ`, and every other candidate `U` has the value `share U * v Λ` with a share below
-one. Then `O` is the only best candidate over all `Λ ∈ H` if and only if some `Λ ∈ H` has
-`v Λ ≠ 0`. -/
+one. Let `H` be nonempty, and let there be another candidate. Then `O` is the only best candidate
+over all `Λ ∈ H` if and only if some `Λ ∈ H` has `v Λ ≠ 0`. -/
 theorem best_iff_of_shares {A L : Type*} {S : Set A} {H : Set L} {O : A} (hO : O ∈ S)
     (rival : ∃ U ∈ S, U ≠ O) (hH : H.Nonempty) {f : A → L → ℝ} {share : A → ℝ} {v : L → ℝ}
     (nonneg : ∀ Λ, 0 ≤ v Λ) (leader : ∀ Λ, f O Λ = v Λ)
@@ -205,8 +205,8 @@ theorem HasJointMargin.congr {p' : Finset X → Y → ℝ} {G : Grouping X} {O :
   exact margin (G', U) ⟨rfl, hU⟩ outside Λ hΛ
 
 /-- **For total variation, a positive joint margin exists exactly when every solution names a group
-in `names`.** This holds for every `H`, also an infinite one, because `H` makes finitely many splits
-of the replies. -/
+in `names`.** The pair `(c₀, Λ₀)` that leads by the margin is a solution. The statement holds for
+every `H`, also an infinite one, because `H` makes finitely many splits of the replies. -/
 theorem exists_jointMargin_iff (opt : IsJointOptimum lawTV w p 𝒢 H c₀ Λ₀) :
     (∃ γ > 0, HasJointMargin lawTV w p 𝒢 H names c₀ Λ₀ γ) ↔
       ∀ c Λ, IsJointOptimum lawTV w p 𝒢 H c Λ → c.2 ∈ names := by

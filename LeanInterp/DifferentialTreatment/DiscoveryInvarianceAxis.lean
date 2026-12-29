@@ -25,7 +25,10 @@ file says exactly how.
   The size of the largest axis gap is not (`largestGapStat_not_invariant_isomorphisms`): halving
   every score halves it.
 
-Linearity of the mean is standard. The statements for this pipeline are our addition.
+Linearity of the mean is standard. The functor and the factoring restate the invariance of
+`DiscoveryInvariance.lean` in the language of categories. They are weaker than
+`lawTV_eq_of_sameDistinctions`, which needs no affine map. The statements for this pipeline are our
+addition.
 
 ## Main declarations
 

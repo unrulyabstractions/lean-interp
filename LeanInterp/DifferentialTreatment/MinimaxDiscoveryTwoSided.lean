@@ -8,7 +8,9 @@ import LeanInterp.DifferentialTreatment.MinimaxDiscoveryReduction
 best group. This file bounds from above the replies that one procedure uses, for the same task and
 the same data. The procedure is the **plug-in search**. It replaces every reply law by the
 frequencies of its replies and returns the group of some solution of Eq. 1 for these estimates
-(`pluginGroup`). It does not know the two laws.
+(`pluginGroup`). It does not know the two laws: `pluginGroup` is a function of the data, the
+groupings and `H` alone. `PluginFindsBestGroup` says that this procedure succeeds. That is stronger
+than `FindsBestGroup`, where the procedure may use the laws.
 
 **One model.** There are `N` prompts of equal weight. Every prompt gets `n` independent replies.
 Equivalently, there are `n` rounds, and each draws one reply to every prompt. All candidate groups
@@ -32,7 +34,8 @@ number of characterizations is in `MinimaxDiscoveryFamily.lean`.
 ## Main declarations
 
 * `testMean_promptDataLaw_rounds`: replies per prompt and rounds are the same sample.
-* `pluginGroup`, `findsBestGroup_of_plugin`, `eventually_findsBestGroup`.
+* `pluginGroup`, `PluginFindsBestGroup`, `PluginFindsBestGroup.findsBestGroup`,
+  `findsBestGroup_of_plugin`, `eventually_findsBestGroup`, `findsBestGroup_of_margin`.
 * `oneTreated_two_sided`, `fullSearch_plugin`.
 * `twoSided_nondegenerate`, `fullSearch_nondegenerate_replies`: explicit numbers.
 -/
@@ -73,17 +76,29 @@ noncomputable def pluginGroup (𝒢 : Set (Grouping X)) (H : Set (Characterizati
   if h : ∃ c Λ, IsJointOptimum lawTV (groupMass fun _ => 1)
       (groupLaw (fun _ => 1) (sharedLaws fun k x => D x k)) 𝒢 H c Λ then h.choose.2 else ∅
 
+/-- **The plug-in search finds the best group at error `δ`** from `n` replies per prompt, whichever
+set `S` of the list `𝒮` is treated. The search reads the data only. The laws `p` and `q` enter
+through the data that it reads and through the groups that count as best. -/
+def PluginFindsBestGroup (𝒢 : Set (Grouping X)) (H : Set (Characterization Y K))
+    (𝒮 : Set (Finset X)) (p q : Y → ℝ) (δ : ℝ) (n : ℕ) : Prop :=
+  ∀ S ∈ 𝒮, 1 - δ ≤ successProb (promptDataLaw p q n S) (pointRule (pluginGroup 𝒢 H))
+    (IsBestGroupOf 𝒢 H p q S)
+
+/-- If the plug-in search finds the best group, then some procedure does. -/
+theorem PluginFindsBestGroup.findsBestGroup {𝒮 : Set (Finset X)}
+    (finds : PluginFindsBestGroup 𝒢 H 𝒮 p q δ n) : FindsBestGroup 𝒢 H 𝒮 p q δ n :=
+  ⟨_, pointRule_isDecisionRule _, finds⟩
+
 /-- **From an error bound to a procedure.** Suppose that after `n` rounds, with probability at least
 `1 - δ`, every solution for the estimates names a best group, whichever set in `𝒮` is treated. Then
-`n` replies per prompt find the best group at error `δ`, and the plug-in search does it. -/
+the plug-in search finds the best group at error `δ` from `n` replies per prompt. -/
 theorem findsBestGroup_of_plugin (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty)
     (hp : IsProbabilityVector p) (hq : IsProbabilityVector q) {𝒮 : Set (Finset X)}
     (likely : ∀ S ∈ 𝒮, 1 - δ ≤ roundProb (cellLaw (treatPrompts S p q)) n fun zs => ∀ c Λ,
       IsJointOptimum lawTV (groupMass fun _ => 1) (groupLaw (fun _ => 1) (sharedLaws zs)) 𝒢 H c Λ →
-        IsBestGroupOf 𝒢 H p q S c.2) : FindsBestGroup 𝒢 H 𝒮 p q δ n := by
+        IsBestGroupOf 𝒢 H p q S c.2) : PluginFindsBestGroup 𝒢 H 𝒮 p q δ n := by
   classical
-  refine ⟨pointRule (pluginGroup 𝒢 H), pointRule_isDecisionRule _,
-    fun S hS => (likely S hS).trans ?_⟩
+  refine fun S hS => (likely S hS).trans ?_
   rw [← testMean_promptDataLaw_rounds]
   refine sum_le_sum fun D _ => mul_le_mul_of_nonneg_left ?_
     ((promptDataLaw_isProbabilityVector hp hq n S).1 D)
@@ -100,13 +115,12 @@ theorem findsBestGroup_of_plugin (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty)
     simp only [pointRule, ite_true]
   · exact sum_nonneg fun U _ => (pointRule_isDecisionRule _ D).1 U
 
-omit [DecidableEq Y] in
 /-- **With enough replies the plug-in search finds the best group**, for every set of groupings,
 every set of characterizations, every pair of laws and every error `δ > 0`. The number of replies
 serves all treated sets at once. -/
 theorem eventually_findsBestGroup (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty)
     (hp : IsProbabilityVector p) (hq : IsProbabilityVector q) (hδ : 0 < δ) (𝒮 : Set (Finset X)) :
-    ∀ᶠ n in atTop, FindsBestGroup 𝒢 H 𝒮 p q δ n := by
+    ∀ᶠ n in atTop, PluginFindsBestGroup 𝒢 H 𝒮 p q δ n := by
   classical
   have each : ∀ S : Finset X, ∀ᶠ n in atTop, 1 - δ ≤ roundProb (cellLaw (treatPrompts S p q)) n
       fun zs => ∀ c Λ, IsJointOptimum lawTV (groupMass fun _ => 1)
@@ -120,7 +134,6 @@ theorem eventually_findsBestGroup (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty)
       (treatPrompts_isProbabilityVector hp hq S)) fun zs right c Λ opt => ?_)
   exact ⟨c.1, Λ, right c Λ opt⟩
 
-omit [DecidableEq Y] in
 /-- **From a joint margin to a procedure.** Suppose that, whichever set `S ∈ 𝒮` is treated, some
 choice with a member of `H` has the joint margin `γ ≥ 0` over all groups outside `names S`, and all
 groups in `names S` are best. Let every member of `H` give at most `m` score vectors. If
@@ -134,7 +147,7 @@ theorem findsBestGroup_of_margin (h𝒢 : 𝒢.Nonempty) (hp : IsProbabilityVect
       (groupLaw (fun _ => 1) (treatPrompts S p q)) 𝒢 H (names S) c₀ Λ₀ γ)
     (best : ∀ S ∈ 𝒮, ∀ U ∈ names S, IsBestGroupOf 𝒢 H p q S U)
     (enough : Fintype.card (groupChoices 𝒢) * Fintype.card (replySplits H) * 2 ^ m *
-      Real.exp (-(n * (γ ^ 2 / 4))) ≤ δ) : FindsBestGroup 𝒢 H 𝒮 p q δ n := by
+      Real.exp (-(n * (γ ^ 2 / 4))) ≤ δ) : PluginFindsBestGroup 𝒢 H 𝒮 p q δ n := by
   classical
   refine findsBestGroup_of_plugin h𝒢 ⟨Λ₀, mem⟩ hp hq fun S hS => ?_
   obtain ⟨c₀, hc₀, gap⟩ := margin S hS
@@ -166,13 +179,12 @@ theorem finest_share (two : 2 ≤ Fintype.card X) (c x : X) :
   rw [one, sum_congr rfl fun x' _ => one x', sum_const, card_erase_of_mem (mem_univ x), card_univ,
     nsmul_eq_mul, mul_one, Nat.cast_pred (by omega)]
 
-omit [DecidableEq Y] in
 /-- **Replies for the joint search, from both sides.** There are `N ≥ 3` prompts, each its own
 group, and one of them is treated. Its reply law is `p` and the others have `q > 0`. Let `Λ₀` see
 the largest difference `Δ > 0` in `H`, and let every member of `H` give at most `m` score vectors.
 
-* If `N L 2^m exp(-n γ² / 4) ≤ δ` with `γ = Δ (N - 2) / (N - 1)`, then `n` replies per prompt find
-  the best group at error `δ`. The plug-in search does it without knowing `p` and `q`.
+* If `N L 2^m exp(-n γ² / 4) ≤ δ` with `γ = Δ (N - 2) / (N - 1)`, then the plug-in search finds the
+  best group at error `δ` from `n` replies per prompt. It does not know `p` and `q`.
 * If `n` replies per prompt find the best group at error `δ`, by any procedure, then
   `n D(p ‖ q) ≥ (1 - δ) log N - log 2`. -/
 theorem oneTreated_two_sided (three : 3 ≤ Fintype.card X) (hp : IsProbabilityVector p)
@@ -184,7 +196,7 @@ theorem oneTreated_two_sided (three : 3 ≤ Fintype.card X) (hp : IsProbabilityV
     let G := finestGrouping (by omega : 2 ≤ Fintype.card X)
     let γ := (1 - 1 / ((Fintype.card X : ℝ) - 1)) * lawTV (behaviorLaw Λ₀ p) (behaviorLaw Λ₀ q)
     (Fintype.card X * Fintype.card (replySplits H) * 2 ^ m * Real.exp (-(n * (γ ^ 2 / 4))) ≤ δ →
-      FindsBestGroup {G} H (Set.range fun c : X => {c}) p q δ n) ∧
+      PluginFindsBestGroup {G} H (Set.range fun c : X => {c}) p q δ n) ∧
     (FindsBestGroup {G} H (Set.range fun c : X => {c}) p q δ n →
       (1 - δ) * Real.log (Fintype.card X) - Real.log 2 ≤ n * klDiv p q) := by
   intro G γ
@@ -212,12 +224,12 @@ end OneTreated
 
 /-! ### Every grouping -/
 
-omit [DecidableEq Y] in
 /-- **Replies that suffice to search every grouping.** The treated set can be any set of prompts,
 neither empty nor all of them. Let `Λ₀` see the largest difference `Δ` in `H`, and let every member
 of `H` give at most `m` score vectors. If `C L 2^m exp(-n γ² / 4) ≤ δ` with `γ = Δ / N` and `C` the
-number of choices of a grouping and a group, then `n` replies per prompt find the best group at
-error `δ`. The best groups are the treated set and its complement. -/
+number of choices of a grouping and a group, then the plug-in search finds a best group at error `δ`
+from `n` replies per prompt. If `Δ > 0`, the best groups are the treated set and its complement
+(`names_treated_or_compl`). -/
 theorem fullSearch_plugin (hp : IsProbabilityVector p) (hq : IsProbabilityVector q)
     (two : 2 ≤ Fintype.card X) {Λ₀ : Characterization Y K} (mem : Λ₀ ∈ H)
     (most : ∀ Λ ∈ H, lawTV (behaviorLaw Λ p) (behaviorLaw Λ q) ≤
@@ -226,7 +238,7 @@ theorem fullSearch_plugin (hp : IsProbabilityVector p) (hq : IsProbabilityVector
     (enough : Fintype.card (groupChoices (Set.univ : Set (Grouping X))) *
       Fintype.card (replySplits H) * 2 ^ m * Real.exp (-(n * ((1 / (Fintype.card X : ℝ) *
         lawTV (behaviorLaw Λ₀ p) (behaviorLaw Λ₀ q)) ^ 2 / 4))) ≤ δ) :
-    FindsBestGroup Set.univ H {S : Finset X | S.Nonempty ∧ Sᶜ.Nonempty} p q δ n := by
+    PluginFindsBestGroup Set.univ H {S : Finset X | S.Nonempty ∧ Sᶜ.Nonempty} p q δ n := by
   have N_pos : (0 : ℝ) < Fintype.card X := by exact_mod_cast (by omega : 0 < Fintype.card X)
   have N_one : (1 : ℝ) ≤ Fintype.card X := by exact_mod_cast (by omega : 1 ≤ Fintype.card X)
   refine findsBestGroup_of_margin ⟨finestGrouping two, Set.mem_univ _⟩ hp hq mem scores
@@ -274,13 +286,13 @@ private theorem question_scores : ∀ Λ ∈ ({indicatorAxis 1} : Set (Character
     #(univ.image Λ.score) ≤ 2 := fun _ _ => card_image_le.trans (by simp)
 
 /-- **Sanity check for one treated prompt.** Three prompts, treated law `(1/4, 3/4)`, untreated law
-`(1/2, 1/2)`, and `H` holds one yes/no question. At error `1/10`, `1280` replies per prompt find the
-best group, and no procedure does it with fewer than `3`. -/
+`(1/2, 1/2)`, and `H` holds one yes/no question. At error `1/10` the plug-in search finds the best
+group from `1280` replies per prompt, and no procedure does it with fewer than `3`. -/
 theorem twoSided_nondegenerate :
     let 𝒢 : Set (Grouping (Fin 3)) := {finestGrouping (by simp)}
     let H : Set (Characterization (Fin 2) 1) := {indicatorAxis 1}
     let 𝒮 : Set (Finset (Fin 3)) := Set.range fun c => {c}
-    FindsBestGroup 𝒢 H 𝒮 skewLaw evenLaw (1 / 10) 1280 ∧
+    PluginFindsBestGroup 𝒢 H 𝒮 skewLaw evenLaw (1 / 10) 1280 ∧
       ∀ n, FindsBestGroup 𝒢 H 𝒮 skewLaw evenLaw (1 / 10) n → 3 ≤ n := by
   intro 𝒢 H 𝒮
   obtain ⟨probS, probE, posE, -, -⟩ := fano_nondegenerate
@@ -311,12 +323,12 @@ theorem twoSided_nondegenerate :
     nlinarith
 
 /-- **Sanity check for every grouping.** Twenty prompts, of which five are treated, with the same
-laws and question. At error `1/10` some number of replies per prompt finds the best group, and no
-procedure does it with fewer than `12`. -/
+laws and question. At error `1/10` the plug-in search finds the best group from some number of
+replies per prompt, and no procedure does it with fewer than `12`. -/
 theorem fullSearch_nondegenerate_replies :
     let H : Set (Characterization (Fin 2) 1) := {indicatorAxis 1}
     let 𝒮 : Set (Finset (Fin 20)) := {S | #S = 5}
-    (∃ n, FindsBestGroup Set.univ H 𝒮 skewLaw evenLaw (1 / 10) n) ∧
+    (∃ n, PluginFindsBestGroup Set.univ H 𝒮 skewLaw evenLaw (1 / 10) n) ∧
       ∀ n, FindsBestGroup Set.univ H 𝒮 skewLaw evenLaw (1 / 10) n → 12 ≤ n := by
   intro H 𝒮
   obtain ⟨probS, probE, posE, -, -⟩ := fano_nondegenerate

@@ -33,11 +33,12 @@ and put `T` halfway between the two expected counts. Hoeffding's inequality boun
 * Without a floor `m`, no lower bound of order `log N / TV²` holds (`no_log_bound_from_tv`). Take
   `p = (1 - ε, ε)` and `q = (1, 0)`. Only the treated group can give the second reply, so one such
   reply names it, and the number of replies does not depend on `N` (`canName_revealing`).
+  `MinimaxDiscoveryEdge.lean` shows the same for positive laws whose floor shrinks with `N`.
 
-The rule knows `p` and `q`, as the lower bounds allow. An auditor who does not know them needs
-at least as many replies. All bounds are for a fixed number `n` of replies per group. An auditor who
-moves replies between groups along the way is not covered. The union bound with Hoeffding's
-inequality is standard.
+The rule knows `p` and `q`. So the upper bound does not hold for a search that has to learn them.
+`MinimaxDiscoveryTwoSided.lean` bounds such a search from above. The lower bounds hold for both. All
+bounds are for a fixed number `n` of replies per group. An auditor who moves replies between groups
+along the way is not covered. The union bound with Hoeffding's inequality is standard.
 
 ## Main declarations
 

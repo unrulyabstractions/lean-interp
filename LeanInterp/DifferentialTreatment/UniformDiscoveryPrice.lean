@@ -1,11 +1,11 @@
 import LeanInterp.DifferentialTreatment.UniformDiscoveryTV
 
 /-!
-# Finite-sample discovery IV: the dimension price is real (our addition)
+# Finite-sample discovery IV: a price for large alphabets (our addition)
 
 The bounds of `UniformDiscoveryTV.lean` ask for a number of replies that grows with the size `|Y|`
-of the alphabet. This file shows that the plug-in total variation really needs more replies on a
-larger alphabet.
+of the alphabet. This file shows that the plug-in total variation needs more replies on a larger
+alphabet.
 
 Let two groups draw their replies from the same uniform law on `Y`. The population total variation
 is `0`. If no reply of one group equals a reply of the other, the two empirical laws live on

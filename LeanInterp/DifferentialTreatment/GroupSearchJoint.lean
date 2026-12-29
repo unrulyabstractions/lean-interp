@@ -16,8 +16,9 @@ This holds for every set `H` of characterizations that contains one that tells a
 (`jointValue_eq_maxCut`). So it holds when `H` is that single characterization, and when `H` is
 every characterization with at least one axis (`jointValue_univ_eq_maxCut`).
 
-The pooling matters. Averaging the other groups equally, as in Eq. 3, is another objective, and we
-do not treat it here. Its value can be larger.
+The pooling matters. Averaging the other groups equally, as in Eq. 3, is another objective. Its
+value can be larger: for the triangle it reaches `5/9` against `1/2` (`equalAverage_larger` in
+`GroupSearchScope.lean`). So this file says nothing about how hard the search is under Eq. 3.
 
 ## Main declarations
 

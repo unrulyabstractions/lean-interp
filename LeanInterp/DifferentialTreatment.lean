@@ -28,6 +28,7 @@ import LeanInterp.DifferentialTreatment.JointDiscoveryAnyFamily
 import LeanInterp.DifferentialTreatment.JointDiscoveryComplement
 import LeanInterp.DifferentialTreatment.JointDiscoverySharedRate
 import LeanInterp.DifferentialTreatment.JointDiscoveryInduced
+import LeanInterp.DifferentialTreatment.JointDiscoveryStrongControl
 import LeanInterp.DifferentialTreatment.JointDiscoveryExcess
 import LeanInterp.DifferentialTreatment.JointDiscoveryExcessLaws
 import LeanInterp.DifferentialTreatment.Examples
@@ -44,10 +45,13 @@ import LeanInterp.DifferentialTreatment.MinimaxDiscoverySharp
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryReduction
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryTwoSided
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryFamily
+import LeanInterp.DifferentialTreatment.MinimaxDiscoveryEdge
 import LeanInterp.DifferentialTreatment.DiscoveryInvariance
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceAxis
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceTStat
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceMixing
+import LeanInterp.DifferentialTreatment.DiscoveryInvarianceDirections
+import LeanInterp.DifferentialTreatment.DiscoveryInvarianceJoint
 import LeanInterp.DifferentialTreatment.DiscoveryMisspecification
 import LeanInterp.DifferentialTreatment.DiscoveryMisspecificationTest
 import LeanInterp.DifferentialTreatment.GroupSearch
@@ -55,6 +59,7 @@ import LeanInterp.DifferentialTreatment.GroupSearchThreshold
 import LeanInterp.DifferentialTreatment.GroupSearchAxes
 import LeanInterp.DifferentialTreatment.GroupSearchMaxCut
 import LeanInterp.DifferentialTreatment.GroupSearchJoint
+import LeanInterp.DifferentialTreatment.GroupSearchScope
 import LeanInterp.DifferentialTreatment.GroupSearchGreedy
 import LeanInterp.DifferentialTreatment.GroupSearchRoster
 import LeanInterp.DifferentialTreatment.UniformDiscoverySampling
@@ -66,8 +71,10 @@ import LeanInterp.DifferentialTreatment.UniformDiscoveryInfinite
 import LeanInterp.DifferentialTreatment.ConsistentDiscovery
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryRate
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryAudit
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryAuditSigns
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryDivergence
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryTV
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryKL
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPower
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryLocal
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutation
@@ -79,9 +86,9 @@ set_option linter.style.header false
 /-!
 # Covert and instrumental differential treatment
 
-A formalization of the conceptual framework of the draft paper *Towards Discovering Covert
-Differential Treatment in Language Models Against a Baseline*. See `DifferentialTreatment/STATUS.md`
-for a prose summary and the map from the paper to the Lean names.
+A formalization of the conceptual framework of a draft paper on covert differential treatment (CDT)
+in language models, called "the CDT paper" in these files. See `DifferentialTreatment/STATUS.md` for
+a prose summary, the numbering of the equations, and the map from the paper to the Lean names.
 
 * `Setting`: groups, matched prompts, instruction comparability (Eq. 6), reply laws.
 * `Behavior`: the characterization `Λ` (Homogenization's, by definition), behavior laws (Eq. 7),
@@ -111,6 +118,8 @@ for a prose summary and the map from the paper to the Lean names.
   characterizations that sees the treatment names it, with a margin and an error bound.
 * `JointDiscoveryComplement`: over all groupings the solution is a split, unique up to complement.
 * `JointDiscoverySharedRate`: an error bound when one reply per prompt serves every group.
+* `JointDiscoveryStrongControl`: flags of the joint search that are correct whichever groups are
+  treated.
 * `JointDiscoveryInduced`: for any `H`, the joint problem is the group search for one divergence
   `D_H`, which keeps the triangle inequality and the bounds of total variation.
 * `JointDiscoveryExcess`, `JointDiscoveryExcessLaws`: the excess over any reference model names the
@@ -120,23 +129,29 @@ for a prose summary and the map from the paper to the Lean names.
 * `MinimaxDiscovery`, `MinimaxDiscoveryLink`, `MinimaxDiscoveryFano`, `MinimaxDiscoveryGap`,
   `MinimaxDiscoverySharp`: how many replies any procedure needs to name the treated group.
 * `MinimaxDiscoveryReduction`, `MinimaxDiscoveryTwoSided`: a procedure for Eq. 1 names the treated
-  group, so the lower bounds hold for it, and the plug-in search has a matching upper bound.
+  group, so the lower bounds hold for it. The plug-in search has an upper bound with the same growth
+  in the number of groups.
 * `MinimaxDiscoveryFamily`: replies needed to search over many characterizations.
+* `MinimaxDiscoveryEdge`: large allowed errors, and laws whose floor shrinks.
 * `DiscoveryInvariance`, `DiscoveryInvarianceAxis`, `DiscoveryInvarianceTStat`,
   `DiscoveryInvarianceMixing`: which re-encodings of the scores keep the objective, the gaps, the
   `t` statistics and their ranking.
+* `DiscoveryInvarianceDirections`, `DiscoveryInvarianceJoint`: a statistic that survives mixing the
+  axes, and invariance of the joint search, also for KL divergence.
 * `DiscoveryMisspecification`, `DiscoveryMisspecificationTest`: what the excess measures when the
   reference model does not react like the untreated target.
 * `GroupSearch*`: the search over groups of prompts. One axis is solved by sorting, total variation
-  encodes Max-Cut (also for the joint value of Eq. 1), and greedy searches and proposed rosters have
-  the stated guarantees and gaps.
+  encodes Max-Cut (also for the joint value of Eq. 1, with the scope in `GroupSearchScope`), and
+  greedy searches and proposed rosters have the stated guarantees and gaps.
 * `UniformDiscoverySampling`, `UniformDiscovery`, `UniformDiscoverySelection`: finite-sample
   accuracy of every empirical gap of a finite search, and of the candidate that the search selects.
 * `UniformDiscoveryTV`, `UniformDiscoveryPrice`, `UniformDiscoveryInfinite`: the same for total
   variation, its dimension price, and searches over infinitely many axes.
 * `ConsistentDiscovery`, `ConsistentDiscoveryRate`, `ConsistentDiscoveryAudit`,
-  `ConsistentDiscoveryDivergence`, `ConsistentDiscoveryTV`: the empirical discovery search finds a
-  best candidate in the limit, with rates, for rate gaps and for continuous divergences.
+  `ConsistentDiscoveryDivergence`, `ConsistentDiscoveryTV`, `ConsistentDiscoveryKL`: the empirical
+  discovery search finds a best candidate in the limit, for rate gaps and for continuous
+  divergences. The bounds with rates are for rate gaps and total variation.
+* `ConsistentDiscoveryAuditSigns`: signed gaps against sizes of gaps, and why two groups tie.
 * `ConsistentDiscoveryPower`, `ConsistentDiscoveryLocal`: the power of the count test and the gap
   test tends to `1`, and the detection boundary is at `TV ≈ 1 / √n` when the rest's law is bounded
   away from zero.

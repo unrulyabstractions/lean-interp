@@ -5,7 +5,7 @@ import LeanInterp.DifferentialTreatment.NoiseRobustnessConvergence
 # Naming the treated group: two-point lower bounds (our addition)
 
 Discovery asks *which* group a model treats differently. This file asks how many replies any
-procedure needs to answer that question, however clever it is.
+procedure needs to answer that question.
 
 **Terms.** A **law** is a probability vector on a finite set of replies. It is **positive** when
 every reply has positive probability. The **total variation** is `TV(p, q) = ½ ∑ |p(y) - q(y)|`. The
@@ -22,8 +22,9 @@ coins, so a **decision rule** gives a probability vector over the groups for eac
 **Why naming is part of discovery.** Discovery looks for the group whose reply law differs most from
 the average reply law of the other groups. Measure the difference in total variation, over all
 behavior characterizations. With three or more groups and `p ≠ q`, the treated group is then the
-only answer (`MinimaxDiscoveryLink.lean`). So a procedure that solves discovery also names the
-treated group, and our lower bounds apply to it.
+only answer (`MinimaxDiscoveryLink.lean`). `MinimaxDiscoveryReduction.lean` turns this into a
+reduction. A procedure that returns a best group with probability at least `1 - δ` gives a rule that
+names the treated group at error `δ`. So our lower bounds apply to it.
 
 **The two-point method.** Take two candidates `c ≠ c'`. A rule cannot name both on the same data.
 So its two error probabilities add up to at least `1 - TV` of the two data laws (Le Cam). We bound

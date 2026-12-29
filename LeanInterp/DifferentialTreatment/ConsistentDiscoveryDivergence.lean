@@ -32,14 +32,18 @@ candidate has two readouts, one for the group and one for the rest, and a behavi
 * **Continuity is needed** (`plugin_inconsistent_of_discontinuous`). The divergence that only asks
   whether two laws differ lets a wrong candidate attain the largest estimate with probability `1` at
   every odd number of rounds. So the conclusion of the consistency theorem fails there with
-  probability `1` (`plugin_consistency_fails`). The right candidate can tie with the wrong one.
+  probability `1` (`plugin_consistency_fails`). The right candidate ties with the wrong one unless
+  its group and its rest give the same reply in every round. So only the claim that every maximizer
+  is right fails.
 
 `ConsistentDiscoveryTV.lean` shows that total variation meets the continuity hypothesis, and gives
-an explicit rate for it.
+an explicit rate for it. `ConsistentDiscoveryKL.lean` does the same for KL divergence at positive
+laws, without a rate.
 
-**Known results.** This is the argmax theorem for M-estimators (van der Vaart, *Asymptotic
-Statistics*, 1998, Theorem 5.7) on a finite parameter set, with the continuous mapping theorem for
-the plug-in values.
+**Known results.** This is the consistency argument for a maximizer over a finite set, with the
+continuous mapping theorem for the plug-in values. The textbook version for M-estimators (van der
+Vaart, *Asymptotic Statistics*, 1998, Theorem 5.7) covers infinite sets and assumes a maximum that
+is well separated from the rest. On a finite set we need no such assumption.
 
 ## Main declarations
 

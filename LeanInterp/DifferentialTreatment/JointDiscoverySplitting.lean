@@ -3,8 +3,7 @@ import LeanInterp.DifferentialTreatment.JointDiscoveryGroups
 /-!
 # Splitting groups can lower or raise the best gap (CDT paper, Section 3, Eq. 1)
 
-It is natural to expect that a finer grouping finds more. It is also natural to expect the
-opposite, since larger groups give cleaner averages. Both are false for the one-versus-rest gap.
+A finer grouping does not always find a larger one-versus-rest gap, and neither does a coarser one.
 We show it with four prompts of equal weight. A model gives some of them always the first reply and
 the others always the second.
 

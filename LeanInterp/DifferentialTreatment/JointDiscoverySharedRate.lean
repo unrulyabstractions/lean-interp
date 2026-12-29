@@ -342,6 +342,47 @@ theorem shared_search_outside_le (hw : ∀ U, U.Nonempty → 0 < w U) (hμ : ∀
   exact (opt.2 _ e.1.property _ (splitMember_mem e.2)).trans
     (jointObjective_eq_of_sameDistinctions w _ c same).ge
 
+/-- **All plug-in objectives are accurate at once.** Every round draws one reply for every prompt.
+Let every member of `H` give at most `m` score vectors. After `n ≥ 1` rounds, the plug-in objective
+of some choice in `𝒢` and some `Λ ∈ H` misses the true objective of Eq. 1 by `s ≥ 0` or more with
+probability at most `N L 2^m exp(-n s²)`. Outside this event every solution for the estimated laws
+is within `2 s` of the joint value. -/
+theorem shared_uniform_bound (hw : ∀ U, U.Nonempty → 0 < w U) (hμ : ∀ x, 0 < μ x)
+    {llm : X → Y → ℝ} (hllm : ∀ x, IsProbabilityVector (llm x)) {m : ℕ}
+    (scores : ∀ Λ ∈ H, #(univ.image Λ.score) ≤ m) {n : ℕ} (hn : 0 < n) {s : ℝ} (hs : 0 ≤ s) :
+    roundProb (cellLaw llm) n (fun zs => ∃ c ∈ groupChoices 𝒢, ∃ Λ ∈ H,
+        s ≤ |jointObjective lawTV w (groupLaw μ (sharedLaws zs)) c Λ -
+          jointObjective lawTV w (groupLaw μ llm) c Λ|) ≤
+      Fintype.card (groupChoices 𝒢) * Fintype.card (replySplits H) * 2 ^ m *
+        Real.exp (-(n * s ^ 2)) := by
+  classical
+  have positive : ∀ G : Grouping X, ∀ V ∈ G.parts, 0 < w V := fun G V hV =>
+    hw V (G.nonempty_of_mem_parts hV)
+  rw [roundProb_cellLaw]
+  -- One event for each choice and each split of the replies.
+  refine (probOf_le_sum (replyPoolLaw_isProbabilityVector hllm n).1
+    (univ : Finset (groupChoices 𝒢 × replySplits H)) (fun e ω =>
+      s ≤ |contrastTV (splitMember e.2) (choiceWeight w μ e.1.val)
+          (UniformDiscovery.empiricalLaw ω) -
+        contrastTV (splitMember e.2) (choiceWeight w μ e.1.val) llm|) ?_).trans
+    ((sum_le_card_nsmul _ _ (2 ^ m * Real.exp (-(n * s ^ 2))) fun e _ => ?_).trans_eq ?_)
+  · rintro ω ⟨c, hc, Λ, hΛ, far⟩
+    obtain ⟨t, same⟩ := exists_splitMember hΛ
+    refine ⟨(⟨c, hc⟩, t), mem_univ _, ?_⟩
+    rw [← jointObjective_eq_of_sameDistinctions w _ c same,
+      ← jointObjective_eq_of_sameDistinctions w _ c same,
+      jointObjective_eq_contrastTV _ hc.2, jointObjective_eq_contrastTV _ hc.2] at far
+    exact far
+  · obtain ⟨own, rest⟩ := sum_choiceWeight (positive e.1.val.1) hμ e.1.property.2
+    refine (contrastTV_tail hllm hn (splitMember e.2)
+      (by rw [← sum_add_sum_compl e.1.val.2, own, rest, add_neg_cancel])
+      (sum_choiceWeight_sq_le (positive e.1.val.1) hμ e.1.property.2) hs).trans ?_
+    rw [show -2 * (n : ℝ) * s ^ 2 / 2 = -(n * s ^ 2) by ring]
+    exact mul_le_mul_of_nonneg_right
+      (pow_le_pow_right₀ one_le_two (scores _ (splitMember_mem e.2))) (Real.exp_pos _).le
+  · rw [card_univ, Fintype.card_prod, nsmul_eq_mul, Nat.cast_mul]
+    ring
+
 /-- **Sanity check.** Three equally weighted prompts and one yes/no question about three replies, as
 in `anyFamily_nondegenerate`. Prompt `2` has the reply law `(1/2, 1/2, 0)` and the others have
 `(1/4, 1/4, 1/2)`. The search has the finest grouping. After `n` rounds of one reply per prompt,
