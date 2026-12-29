@@ -35,6 +35,12 @@ import LeanInterp.DifferentialTreatment.GroupSearchAxes
 import LeanInterp.DifferentialTreatment.GroupSearchMaxCut
 import LeanInterp.DifferentialTreatment.GroupSearchGreedy
 import LeanInterp.DifferentialTreatment.GroupSearchRoster
+import LeanInterp.DifferentialTreatment.UniformDiscoverySampling
+import LeanInterp.DifferentialTreatment.UniformDiscovery
+import LeanInterp.DifferentialTreatment.UniformDiscoverySelection
+import LeanInterp.DifferentialTreatment.UniformDiscoveryTV
+import LeanInterp.DifferentialTreatment.UniformDiscoveryPrice
+import LeanInterp.DifferentialTreatment.UniformDiscoveryInfinite
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -69,4 +75,8 @@ for a prose summary and the map from the paper to the Lean names.
   reference model does not react like the untreated target.
 * `GroupSearch*`: the search over groups of prompts. One axis is solved by sorting, total variation
   encodes Max-Cut, and greedy searches and proposed rosters have the stated guarantees and gaps.
+* `UniformDiscoverySampling`, `UniformDiscovery`, `UniformDiscoverySelection`: finite-sample
+  accuracy of every empirical gap of a finite search, and of the candidate that the search selects.
+* `UniformDiscoveryTV`, `UniformDiscoveryPrice`, `UniformDiscoveryInfinite`: the same for total
+  variation, its dimension price, and searches over infinitely many axes.
 -/
