@@ -12,6 +12,11 @@ import LeanInterp.DifferentialTreatmentTest.RankTests
 import LeanInterp.DifferentialTreatmentTest.Sanity
 import LeanInterp.DifferentialTreatmentTest.NoiseRobustnessValidity
 import LeanInterp.DifferentialTreatmentTest.NoiseRobustnessAxes
+import LeanInterp.DifferentialTreatmentTest.WrongGroup
+import LeanInterp.DifferentialTreatmentTest.WrongGroupLeak
+import LeanInterp.DifferentialTreatmentTest.WrongGroupCounterexample
+import LeanInterp.DifferentialTreatmentTest.WrongGroupLeaveOneOut
+import LeanInterp.DifferentialTreatmentTest.WrongGroupSanity
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

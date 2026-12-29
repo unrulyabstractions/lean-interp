@@ -68,6 +68,30 @@ exact zero spread arises when rates saturate at zero or one; with sampling noise
 weaker than the shift and the tie is not exact. We therefore posit that the rule cannot name the
 cleanest possible single-group effect.
 
+## Can the audit name the wrong group?
+
+We ask how often the pipeline names an untreated group when exactly one group is treated. The
+question is hard because the gap compares each group with all the others. Treating one group moves
+the reference of every other group. We call this the **leak**, and it is `N − 1` times weaker than
+the treatment, for `N` groups.
+
+The leak alone never produces a wrong name. If the groups do not differ before the treatment, every
+group's excess is a multiple of the treated group's. All groups then get the same `|t|`, and the
+pipeline names no one. With noise, an untreated group can overtake the treated one only when it is
+more than `N − 1` times quieter. This cannot happen when the untreated groups have equal means and
+the noise of different groups is uncorrelated.
+
+We bound the chance of a wrong name by the level plus the chance that the treated group fails to
+lead on the treated axes. The second term is needed. In our counterexample two groups' noise cancels
+in the reference pool of a quiet untreated group, and the pipeline names that group with
+probability above its level.
+
+The **leave-one-out rule** has no leak. It drops each group in turn and tests the others among
+themselves. It names a group only when every test without another group rejects. Its chance of a
+wrong name is at most the level, with no condition on the leak. It costs one test per group and a
+coarser p-value, and it says nothing when two groups are treated. We therefore posit that an
+auditor should confirm a registered name with the leave-one-out rule before acting on it.
+
 ## What can a baseline-free method control?
 
 Take any decision that reads only the target's rates. Replace the base of a model by a copy of its

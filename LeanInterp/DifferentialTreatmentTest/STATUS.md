@@ -104,6 +104,39 @@ attenuation formulas are in `DifferentialTreatment/STATUS.md`, section 7.
 The naive inflation of `K` independent per-axis tests, `1 - (1 - α)^K`, is
 `DifferentialTreatment.familywise_gt`.
 
+## Naming under partial nulls (our addition)
+
+The auditor's error: only group `A` is treated, and the pipeline names another group. The rule here
+is the draft's current one: name the group with the largest statistic when it has at least three
+rejecting axes and more than any other group. Strong control is due to Westfall and Young (1993)
+and Romano and Wolf (2005). Everything in this section is our addition. `N` is the number of
+groups and `m` the number of instructions.
+
+| Claim | Lean | Status |
+|---|---|---|
+| The rule, a named group, the error, its Monte Carlo chance | `namesFromThree`, `IsLeader`, `Names`, `Names.unique`, `WrongName`, `mcWrongNameProb` | definition; uniqueness proved |
+| The leak: treating `A` by `τ` moves `A`'s excess by `τ` and every other group's by `−τ/(N − 1)`, on any data | `treatGroup`, `excess_treatGroup` | proved |
+| A pure leak ties: if the groups do not differ before the treatment, all groups get the same `abs(t)` on every axis and no one is named, for any treatment, level and draw | `absT_const_mul`, `pairT_pureLeak`, `pureLeak_not_names`, `pureLeak_not_names_mc` | proved; extends `constantShift_names_no_one` to treatments that vary over instructions |
+| With noise: if an untreated group's mean excess is the leaked amount, its `abs(t)` is at most `A`'s iff `A`'s spread is at most `N − 1` times its own | `absT_le_absT_iff`, `leak_le_iff_spread`, `leadsOn_of_spread` | proved |
+| Equal untreated means and uncorrelated noise across groups: `A` leads on the axis, for any noise levels | `UncorrelatedGroups`, `sumSqDev_gap_of_uncorrelated`, `spread_le_of_uncorrelated`, `leadsOn_of_uncorrelated` | proved, for sample means and sample correlations |
+| The condition on the treated axes: at every cutoff, no group has more axes above it than `A` | `CountLeadsOn`, `LeadsOn`, `countLeadsOn_of_leadsOn`, `countLeadsOn_iff_cutoff` | definition; the equivalence with cutoff tests is proved |
+| What a wrong name needs: more false rejections on null axes than `A` has there plus `A`'s surplus on treated axes | `null_axis_count_of_names`, `exists_null_axis_of_names`, `wrongName_imp` | proved, on fixed data |
+| Chance of a wrong name at most `a` plus the chance that the condition fails | `wrongName_exact_le`, `wrongName_mc_le` | proved under `NullBlockInvariant` on the null axes |
+| Chance of a wrong name at most `a` when the condition always holds | `wrongName_exact_le_level`, `wrongName_mc_le_level` | proved under the same hypothesis |
+| Invariance of the excess law on the null axes gives that hypothesis | `nullBlockInvariant_axisPairs` | proved |
+| The extra term is needed: with `N = 3`, `m = 4`, three axes and level `1/20`, an untreated group is named with probability at least `7/108`, although the paper's null holds before the treatment | `names_quiet_group`, `wrongName_exceeds_level` | counterexample, proved (exact test) |
+| One data set where a group whose target rates equal its base rates is named | `leakExample`, `names_leakExample` | counterexample, proved (exact test) |
+| Leave-one-out rule: name `B` when the registered test without `C` rejects for every `C ≠ B`; dropping `A` removes the leak | `dropGroup`, `looPValue`, `LooNames`, `dropGroup_treatGroup_self` | definition; no leak proved |
+| Its chance of a wrong name is at most `a`, with no condition on the leak, when the other groups are exchangeable among themselves | `looNames_wrong_le`, `looNames_wrong_mc_le`, `lawInvariant_dropGroup` | proved |
+| The same for the registered name reported only when the leave-one-out rule agrees; on the counterexample's data the chance falls to at most `1/20` | `ConfirmedNames`, `confirmed_wrong_le`, `leakData_confirmed` | proved |
+| Cost: the level must be at least `1/((N − 1)!)^m`; two groups are never named below level one | `level_ge_of_looNames`, `not_looNames_of_card_two` | proved |
+| Three groups, constant shift of one: the leave-one-out rule names it and no other, the registered rule names no one | `looPValue_shiftData`, `looNames_shift_iff`, `looNames_shift_example` | proved |
+| Limit: with two treated groups the leave-one-out rule can name an untreated group | `looNames_two_treated` | counterexample, proved |
+
+Open in this section: a bound on the chance that the condition fails, for a stated noise model; a
+Monte Carlo version of the counterexample; the power of the leave-one-out rule under noise; a
+guarantee for two or more treated groups.
+
 ## Two-group engine
 
 `mirrorExcess`, `signedMirror`, `absT_signs`, `card_constProfiles`, `statS_signedMirror_eq_top_iff`,
@@ -125,6 +158,9 @@ The naive inflation of `K` independent per-axis tests, `1 - (1 - α)^K`, is
 | Noisy blind judge: exchangeable replies, flip rate `1/4`, noise changes the rates | `sanity_noisyJudge` |
 | Labeling noise: every group-`1` prompt mislabeled, random cell values, cue-free replies | `sanity_mislabeled` |
 | Unrelated axes: exchangeable views while another axis has excess `1` | `sanity_unrelatedAxes` |
+| Uncorrelated groups: the treated group is 25 times noisier and still leads | `sanity_uncorrelated` |
+| Partial null: null axis random, treated axes with a leak, complete null fails, bound applies | `sanity_partialNull` |
+| Leave-one-out null: treated group, untreated groups exchangeable | `leakData_confirmed` |
 
 ## Hypotheses added beyond the paper
 
