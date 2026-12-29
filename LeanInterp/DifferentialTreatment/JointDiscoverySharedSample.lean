@@ -14,7 +14,8 @@ every rest and every grouping uses the same replies, and the estimates depend on
 * **A unique group is named** (`shared_search_names_unique_group`), as with fresh replies.
 * **A margin between reply laws is not enough for every `H`** (`report_names_another_group`). Here
   `H` holds no one-to-one characterization. One group leads by `1/4` in total variation, and the
-  report names another group with probability tending to one.
+  sampled search names another group with probability tending to one, with fresh and with shared
+  replies.
 
 We give no error bound at a fixed number of rounds for shared replies.
 
@@ -196,7 +197,8 @@ theorem shared_search_nondegenerate :
 /-- **Counterexample: a leading group that the report does not name.** Let `H` hold only the axis
 that asks for reply `2`. Group `0` leads every other group by `1/4` in total variation between reply
 laws. Every joint solution names group `1`, and group `1` has no margin between reply laws. The
-report names group `1` with probability tending to one. -/
+sampled search names group `1` with probability tending to one, first with fresh replies and then
+with shared replies. -/
 theorem report_names_another_group :
     let p := groupLaw (fun _ => 1) restrictedModel
     let G := finestGrouping (X := Fin 3) (by simp)
@@ -205,7 +207,10 @@ theorem report_names_another_group :
       (¬ ∃ γ > 0, HasGroupMargin totalVariationDist (fun _ => 1) p {G} (G, {1}) γ) ∧
       (∀ c Λ, IsJointOptimum lawTV (fun _ => 1) p {G} H c Λ → c.2 = {1}) ∧
       Tendsto (fun n => roundProb (jointRoundLaw (fun _ => 1) p {G}) n fun zs =>
-        ∀ c Λ, IsReported H zs c Λ → c.val.2 = {1}) atTop (𝓝 1) := by
+        ∀ c Λ, IsReported H zs c Λ → c.val.2 = {1}) atTop (𝓝 1) ∧
+      Tendsto (fun n => roundProb (cellLaw restrictedModel) n fun zs => ∀ c Λ,
+        IsJointOptimum lawTV (fun _ => 1) (groupLaw (fun _ => 1) (sharedLaws zs)) {G} H c Λ →
+          c.2 = {1}) atTop (𝓝 1) := by
   intro p G H
   have model : IsGroupModel (fun _ => 1) p :=
     isGroupModel_one (fun _ => one_pos) restrictedModel_isProbabilityVector
@@ -216,8 +221,11 @@ theorem report_names_another_group :
     have le := best _ (choice 1) _ rfl
     rw [jointObjective_restrictedModel, jointObjective_restrictedModel] at le
     fin_cases x <;> first | rfl | (norm_num at le)
-  refine ⟨fun c hc other => ?_, ?_, joint, joint_search_names_unique_group
-    (Set.singleton_nonempty _) (Set.singleton_nonempty _) model joint⟩
+  refine ⟨fun c hc other => ?_, ?_, joint,
+    joint_search_names_unique_group (Set.singleton_nonempty _) (Set.singleton_nonempty _) model
+      joint,
+    shared_search_names_unique_group (Set.singleton_nonempty _) (Set.singleton_nonempty _) _ _
+      restrictedModel_isProbabilityVector joint⟩
   · obtain ⟨x, rfl⟩ := mem_groupChoices_finest.1 hc
     rw [groupGap_restrictedModel, groupGap_restrictedModel]
     fin_cases x <;> first | exact absurd rfl other | norm_num

@@ -93,8 +93,9 @@ for a prose summary and the map from the paper to the Lean names.
 * `JointDiscoveryIdentify`, `JointDiscoveryTreatedSet`: when the best group is the treated one.
 * `JointDiscoveryUniqueness`, `JointDiscoveryUniquenessExamples`: the sense in which a solution is
   unique, and the margin it needs.
-* `JointDiscoveryConsistency`, `JointDiscoverySharedSample`: the sampled joint search names a unique
-  best group, with an error bound for fresh replies, and also when all groups share the replies.
+* `JointDiscoveryConsistency`, `JointDiscoverySharedSample`: the sampled joint search names the
+  group `U*` when every solution does, with fresh replies and with shared replies. For fresh replies
+  a margin bounds the error.
 * `JointDiscoverySelection`: false flags of the joint search under the null, and joint maxT.
 * `Examples`: sanity checks for the audit-level hypotheses.
 * `MinimaxDiscovery`, `MinimaxDiscoveryLink`, `MinimaxDiscoveryFano`, `MinimaxDiscoveryGap`,
