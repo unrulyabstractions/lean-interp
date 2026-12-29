@@ -29,6 +29,12 @@ import LeanInterp.DifferentialTreatment.DiscoveryInvarianceTStat
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceMixing
 import LeanInterp.DifferentialTreatment.DiscoveryMisspecification
 import LeanInterp.DifferentialTreatment.DiscoveryMisspecificationTest
+import LeanInterp.DifferentialTreatment.GroupSearch
+import LeanInterp.DifferentialTreatment.GroupSearchThreshold
+import LeanInterp.DifferentialTreatment.GroupSearchAxes
+import LeanInterp.DifferentialTreatment.GroupSearchMaxCut
+import LeanInterp.DifferentialTreatment.GroupSearchGreedy
+import LeanInterp.DifferentialTreatment.GroupSearchRoster
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -61,4 +67,6 @@ for a prose summary and the map from the paper to the Lean names.
   `t` statistics and their ranking.
 * `DiscoveryMisspecification`, `DiscoveryMisspecificationTest`: what the excess measures when the
   reference model does not react like the untreated target.
+* `GroupSearch*`: the search over groups of prompts. One axis is solved by sorting, total variation
+  encodes Max-Cut, and greedy searches and proposed rosters have the stated guarantees and gaps.
 -/
