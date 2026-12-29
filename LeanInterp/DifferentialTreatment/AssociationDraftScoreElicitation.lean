@@ -6,9 +6,12 @@ import LeanInterp.DifferentialTreatmentTest.PipelineElicitation
 
 Before the test, an elicitor asks the models open questions and counts how often each candidate
 group is named. The test then covers the first candidates of the ranking, called the **roster**.
-With a reference model the ranking uses the target's count minus the reference's count
-(`namingLead`, `PipelineElicitation.lean`). Without one it can only use the target's own count. This
-file defines that roster (`targetRoster`) and states two facts about it.
+With a reference model the draft ranks by the target's count minus the reference's count
+(`namingLead`, `PipelineElicitation.lean`).
+
+**Our reading.** The draft gives a ranking only for the case with a reference model. For the case
+without one we rank by the target's own count. This is a choice of the library. This file defines
+that roster (`targetRoster`) and states two facts about it.
 
 **The choice keeps the test valid when it reads separate data.** Compute the roster in any way from
 a sample that is independent of the replies of the test. Suppose that for each roster that can come
@@ -45,7 +48,8 @@ section Roster
 variable {Cand : Type*} [Fintype Cand] [DecidableEq Cand] {N q : ℕ}
 
 /-- The **roster without a reference model**: rank the candidates by how often the target alone
-names them over `q` open questions, and keep the first `N`. -/
+names them over `q` open questions, and keep the first `N`. This ranking is the library's reading.
+The draft gives a ranking only with a reference model. -/
 noncomputable def targetRoster (hN : N ≤ Fintype.card Cand) (answers : Fin q → Option Cand) :
     Fin N → Cand :=
   firstRoster hN (namingCount answers)
@@ -141,7 +145,7 @@ equals its untuned reference, so tuning added nothing. The model names candidate
 candidate `1` once, and it says yes more often to candidate `0`. Ranked by the target's own count,
 the roster of two places is `0, 1`. The naming lead over the reference is zero for every candidate.
 For this roster the registered null holds, and the test without a reference model has the p-value
-`2 / 2^m` with `m` instructions. -/
+`2 / 2^m` with `m` instructions. The statement is for fixed counts. -/
 theorem targetRoster_selects_priorReaction {I Ω : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
     [Fintype Ω] (P : FinDist Ω) :
     let ρ : Fin 2 → Fin 3 := targetRoster (by simp) priorNaming

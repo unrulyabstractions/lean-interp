@@ -3,13 +3,13 @@ import LeanInterp.DifferentialTreatmentTest.IdentifiedGroup
 import LeanInterp.DifferentialTreatmentTest.WrongGroupLeaveOneOut
 
 /-!
-# The group that both tests flag (Eq. 7)
+# The group that both tests flag (the draft's combined rule)
 
 A test **flags** group `U` at level `a` when the p-value of `U` is at most `a`. To **name** a group
-is to report it as the one that the model treats differently. Several groups can be flagged by both
-tests. The combined test ranks them by the t statistic of the test with a reference (Eq. 5), and it
-names the group whose largest `|t|` is highest. We call this group the **combined name**
-(`IsCombinedName`).
+is to report it as the one that the model treats differently. The draft's combined rule is its Eq.
+7, and `Combined.lean` explains the numbering. Several groups can be flagged by both tests. The
+combined test ranks them by the t statistic of the test with a reference (Eq. 5), and it names the
+group whose largest `|t|` is highest. We call this group the **combined name** (`IsCombinedName`).
 
 ## False names
 

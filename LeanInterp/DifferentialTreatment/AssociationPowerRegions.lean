@@ -3,12 +3,20 @@ import LeanInterp.DifferentialTreatment.AssociationDraftScorePooled
 import LeanInterp.DifferentialTreatmentTest.WrongGroupLeak
 
 /-!
-# The region where a detection threshold flags a group (Figure 1 of the CDT draft)
+# Which mean gaps and rates a threshold flags (Figure 1 of the CDT draft)
 
-Figure 1 of the CDT draft draws a detection threshold as a contour. With a reference model the
-contour surrounds the reference. Without one it surrounds the typical rate of the other groups. For
-one user group and one behavior question, this file proves the first statement. It proves the second
-for two measures of association, with the pooled rate of the other groups as the center.
+A threshold on a score flags some values of a group's mean gap or rate and leaves the others. This
+file shows that the values it leaves form an interval, and it gives the center and the width. It
+treats one group and one behavior. With a reference model the center is the reference's mean gap.
+For two measures that compare the group with all other groups pooled, the center is the pooled rate.
+
+**Which panel of Figure 1 this is.** The left panel uses standardized coordinates. Its statement is
+in `AssociationPowerBox.lean`: a group is left alone inside a box around zero whose sides have one
+fixed half-width `c`. The interval of mean gaps in this file is one side of that box after a
+rescaling (`mem_side_iff_targetGap_mem`). Its half-width `c s / √m` depends on the data. The right
+panel uses the draft's score without a reference. The theorem for that score is
+`adjExactP_le_iff_rates` in `AssociationDraftScoreBand.lean`. The two bands for pooled measures
+below are not about that score.
 
 **Terms.** The **gap** of a group is its yes rate minus the average yes rate of the other groups,
 for one model and one instruction (Eq. 3). The **excess** is the target's gap minus the reference's
@@ -32,10 +40,10 @@ only (`contour_eq_endpoints`).
   nonzero spread, the p-value is then at most the level exactly when the target's mean gap lies
   outside the closed interval with the end points above (`pValue_le_iff_targetGap_outside`).
 
-**Without a reference.** We compare the group's rate `a` with the rate `b` of all other groups,
-pooled (`groupRate`, `restRate`). Each measure of `AssociationMeasures.lean` gives a gap between the
-two. A threshold `c` flags the group when this gap is at least `c` in absolute value. Here `c` is a
-size of the gap. Above, `c` counts standard errors.
+**Without a reference, for pooled measures.** We compare the group's rate `a` with the rate `b` of
+all other groups, pooled (`groupRate`, `restRate`). Each measure of `AssociationMeasures.lean` gives
+a gap between the two. A threshold `c` flags the group when this gap is at least `c` in absolute
+value. Here `c` is a size of the gap. Above, `c` counts standard errors.
 
 * Demographic parity: the gap is `a - b`. The threshold flags `a` outside `(b - c, b + c)`
   (`reject_dp_iff_outside_band`). The group and the rest must have answers.
@@ -177,9 +185,9 @@ theorem colMean_excessColumn (x : RateGrid G I J) (C : G) (j : J) :
   simp only [colMean, targetMeanGap, referenceMeanGap, excessColumn,
     DifferentialTreatmentTest.excess, sum_sub_distrib, sub_div]
 
-/-- **With a reference the rejection region surrounds the reference.** For one group and one
-behavior, `|t| ≥ c` holds exactly when the target's mean gap lies outside the open interval of
-half-width `c s / √m` around the reference's mean gap. The spread `s` of the excess is not zero. -/
+/-- **An interval around the reference's mean gap.** For one group and one behavior, `|t| ≥ c` holds
+exactly when the target's mean gap lies outside the open interval of half-width `c s / √m` around
+the reference's mean gap. The spread `s` of the excess is not zero. -/
 theorem reject_iff_targetGap_outside {x : RateGrid G I J} {C : G} {j : J} {c : ℝ}
     (spread : colSD (excessColumn x C j) ≠ 0) :
     (c : EReal) ≤ absT (excessColumn x C j) ↔
@@ -188,8 +196,8 @@ theorem reject_iff_targetGap_outside {x : RateGrid G I J} {C : G} {j : J} {c : �
           (referenceMeanGap x C j + rejectionRadius c (excessColumn x C j)) := by
   rw [notMem_Ioo_iff_le_abs, ← colMean_excessColumn, le_absT_iff spread]
 
-/-- **The contour of a threshold.** For `c ≥ 0`, the score `|t|` equals `c` at the two end points of
-the interval around the reference's mean gap and nowhere else. -/
+/-- **The end points of the interval.** For `c ≥ 0`, the score `|t|` equals `c` at the two end
+points of the interval around the reference's mean gap and nowhere else. -/
 theorem contour_eq_endpoints {x : RateGrid G I J} {C : G} {j : J} {c : ℝ} (hc : 0 ≤ c)
     (spread : colSD (excessColumn x C j) ≠ 0) :
     absT (excessColumn x C j) = (c : EReal) ↔

@@ -2,7 +2,7 @@ import LeanInterp.DifferentialTreatment.AssociationPowerVariance
 import LeanInterp.DifferentialTreatment.UniformDiscoverySampling
 
 /-!
-# Numbers of replies that are enough with and without a reference model (our addition)
+# Enough replies for the test on the rate gap and for the test on the excess (our addition)
 
 The **gap** of a group is its yes rate minus the average yes rate of the other groups, for one model
 and one instruction. The **excess** is the target's gap minus the reference's gap. An audit can test
@@ -10,6 +10,10 @@ one group and one question in two ways. The first test reads the target alone an
 estimated mean gap is large. The second test also reads a reference model and flags when the
 estimated mean excess is large. This file compares two upper bounds on the replies that the tests
 need. The reference has no **reaction** of its own, which means that its mean gap is zero.
+
+**Which tests these are.** Both tests here use the rate gap of Eq. 3. One reads the target's gap,
+and the other reads the excess over a reference. The draft's score without a reference is
+`noReferenceStat` in `AssociationDraftScore.lean`, and this file proves nothing about it.
 
 **Setting.** `AssociationPowerVariance.lean` defines the sampling model and the two estimates. A
 **cell** is one model, one group and one instruction. There are `N` groups, `m` instructions and `n`
@@ -316,7 +320,8 @@ theorem prob_far_le_variance {Ω : Type*} [Fintype Ω] {P : Ω → ℝ} (hP : Is
 noncomputable def chebyshevReplies (V c α : ℝ) : ℝ := V / (c ^ 2 * α)
 
 /-- **The ratio of the two bounds is `1 + V' / V`**, with `V` for the target and `V'` for the
-reference. We assume `V ≠ 0`. For `V' = V` the ratio is `2`. -/
+reference. We assume `V ≠ 0`. For `V' = V` the ratio is `2`. Remark: this follows from the
+definition of `chebyshevReplies`. -/
 theorem chebyshevReplies_ratio {V : ℝ} (hV : V ≠ 0) (V' c α : ℝ) :
     chebyshevReplies (V + V') c α = (1 + V' / V) * chebyshevReplies V c α := by
   rw [chebyshevReplies, chebyshevReplies]

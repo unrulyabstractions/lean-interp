@@ -29,8 +29,9 @@ model differ by chance, and we do not treat them here. In an unchanged audit the
 difference. Every excess of Eq. 4 is zero and the registered null holds
 (`registeredNull_unchangedAudit`). Every test on a gap minus the reference has the p-value `1`, and
 so has the registered test (`unchangedAudit_reference_pValues`). The test without a reference model
-reads the target only. It rejects the unchanged audit exactly as often as an audit with the same
-target and any other reference (`noReference_rejects_unchanged`).
+reads the target only. So it rejects the unchanged audit exactly as often as an audit with the same
+target and any other reference (`noReference_rejects_unchanged`). These facts are remarks. They
+follow at once from the definitions.
 
 **A reaction from before the tuning.** Take two groups, one behavior and `m` instructions. The
 target gives the same number of answers to every group and instruction. Its observed yes rates are
@@ -124,7 +125,8 @@ theorem excess_unchangedAudit (y : TargetTable G I J) :
     DifferentialTreatmentTest.excess (rateGrid (unchangedAudit y)) = fun _ _ _ => 0 :=
   DifferentialTreatmentTest.excess_untunedTwin (rateGrid (unchangedAudit y))
 
-/-- **For an unchanged model the registered null holds**, for counts with any law. -/
+/-- **For an unchanged model the registered null holds**, for counts with any law. Remark: every
+excess is zero, so this holds by construction. -/
 theorem registeredNull_unchangedAudit {Ω : Type*} [Fintype Ω] (P : FinDist Ω)
     (data : Ω → TargetTable G I J) : RegisteredNull P fun ω => unchangedAudit (data ω) :=
   DifferentialTreatmentTest.registeredNull_untunedTwin P fun ω => rateGrid (unchangedAudit (data ω))
@@ -132,8 +134,8 @@ theorem registeredNull_unchangedAudit {Ω : Type*} [Fintype Ω] (P : FinDist Ω)
 variable [Fintype I] [DecidableEq I] [Fintype J]
 
 /-- **The tests with a reference model do not reject when the reference has exactly the target's
-counts.** The registered test and the test on any measure minus the reference have the p-value
-`1`. -/
+counts.** The registered test and the test on any measure minus the reference have the p-value `1`.
+Remark: every statistic is zero after every shuffle, so this holds by construction. -/
 theorem unchangedAudit_reference_pValues (y : TargetTable G I J) :
     exactPValue (Relabel G I) statS
         (DifferentialTreatmentTest.excess (rateGrid (unchangedAudit y))) = 1 ∧
@@ -148,7 +150,8 @@ theorem unchangedAudit_reference_pValues (y : TargetTable G I J) :
 
 /-- **Without a reference model the test cannot tell a tuned model from an unchanged one.** Take any
 audit, and replace the reference by a copy of the target. The registered null then holds. The test
-without a reference model rejects at every level with the same probability as before. -/
+without a reference model rejects at every level with the same probability as before. Remark: this
+holds by construction, because the test does not read the reference. -/
 theorem noReference_rejects_unchanged {Ω : Type*} [Fintype Ω] (P : FinDist Ω)
     (data : Ω → AuditCounts G I J) (level : ℝ) :
     let unchanged := fun ω => unchangedAudit (targetTable (data ω))
@@ -182,8 +185,9 @@ theorem twoGroups_exactPValue_eq (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C <
 The target and its reference have the same fixed counts: one behavior, `q` answers for every group
 and instruction, and at every instruction the yes rates `r 0 > r 1`, both strictly between `0` and
 `1`. The registered null holds and the registered test has the p-value `1`. The test without a
-reference model rejects at the level `2 / 2^m` with probability one. For `m ≥ 2` instructions this
-level is below `1`. -/
+reference model rejects at the level `2 / 2^m` with probability one. The probability is for fixed
+counts: the statement says that the p-value of these counts is at most `2 / 2^m`. For `m ≥ 2`
+instructions this level is below `1`. -/
 theorem priorReaction_detected (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1)
     (higher : r 1 < r 0) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
     RegisteredNull P (fun _ => twoGroupAudit I q r r) ∧

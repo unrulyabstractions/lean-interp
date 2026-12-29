@@ -2,20 +2,27 @@ import LeanInterp.DifferentialTreatment.AssociationSelection
 import LeanInterp.DifferentialTreatmentTest.PipelineLaw
 
 /-!
-# The combined test: both tests must flag the same group (Eq. 7)
+# The combined test: both tests must flag the same group (the draft's combined rule)
 
 The **draft** is the paper that we formalize. It has two tests of whether a model treats groups of
-people differently. The first compares the target model with a **reference** model, and its
-statistic is the `S` of Eq. 5. The second looks at the target **alone**, and its statistic is the
-largest absolute association score (Eq. 6) over all groups and behaviors. Each test gives a p-value
-to every pair of a group `U` and a behavior `j`. A **behavior** is one yes/no question about the
-answers. Some names in the code call it an axis.
+people differently. Each test gives a p-value to every pair of a group `U` and a behavior `j`. A
+**behavior** is one yes/no question about the answers. Some names in the code call it an axis.
+
+* The first test compares the target model with a **reference** model. Its statistic is the `S` of
+  Eq. 5.
+* The second test looks at the target **alone**. The draft's nPMI formula (its Eq. 6) gives one
+  number to each pair. For the score of a pair, take the nPMI of the group and subtract the average
+  nPMI of all other groups. The statistic is the score that is largest in absolute value.
+
+**Numbering.** Eq. 6 and Eq. 7 in the `Combined` files are the numbers of the current draft. In the
+folder `DifferentialTreatment`, Eq. 6 and Eq. 7 name two older statements: instruction comparability
+and the behavior law.
 
 For each test, take the smallest p-value of group `U` over the behaviors (`groupPValue`). We write
 `p^ref_U` for the first test and `p^abs_U` for the second. In the code `Ref` and `Abs` mark the two
 tests. The combined p-value is
 
-  `p_both = min_U max(p^ref_U, p^abs_U)`   (Eq. 7, `combinedPValue`).
+  `p_both = min_U max(p^ref_U, p^abs_U)`   (the draft's Eq. 7, `combinedPValue`).
 
 A test **rejects** at level `a` when its p-value is at most `a`. It **flags** a group when the
 p-value of the group is at most `a`. So the combined test rejects exactly when both tests flag the
@@ -115,7 +122,7 @@ theorem combinedPValue_le_iff {pRef pAbs : G → ℝ} {a : ℝ} :
     combinedPValue pRef pAbs ≤ a ↔ ∃ U, pRef U ≤ a ∧ pAbs U ≤ a := by
   simp [combinedPValue, inf'_le_iff]
 
-/-- The two tests play the same role in Eq. 7. -/
+/-- Remark: the two tests play the same role in Eq. 7, by the symmetry of the maximum. -/
 theorem combinedPValue_comm (pRef pAbs : G → ℝ) :
     combinedPValue pRef pAbs = combinedPValue pAbs pRef := by
   simp only [combinedPValue, max_comm]
@@ -130,7 +137,8 @@ theorem max_smallest_le_combined (pRef pAbs : G → ℝ) :
 
 /-- **One p-value for all groups.** Suppose the test on the target alone gives the same p-value `q`
 to every group. Then the combined p-value is the larger of `q` and the smallest `p^ref_U`. So the
-combined test rejects exactly when both tests reject. -/
+combined test rejects exactly when both tests reject. Remark: this is a fact about minimum and
+maximum. -/
 theorem combinedPValue_const_right (pRef : G → ℝ) (q : ℝ) :
     combinedPValue pRef (fun _ => q) = max (smallestPValue pRef) q := by
   refine le_antisymm ?_ ?_
@@ -250,8 +258,9 @@ theorem groupPValue_adjExactP_eq (T : G × J → Y → α) (y : Y) (U : G) :
     gcongr
 
 omit [Fintype Γ] [Nonempty G] in
-/-- **The adjusted p-value of a group, with random shuffles.** It is `(1 + c) / (1 + R)`, where `c`
-counts the shuffles whose maximum over all pairs reaches the largest statistic of the group. -/
+/-- **The adjusted p-value of a group, with random shuffles.** Let `c` of the `R` shuffles have a
+maximum over all pairs that reaches the largest statistic of the group. The p-value is
+`(1 + c) / (1 + R)`. -/
 theorem groupPValue_adjMcP_eq (T : G × J → Y → α) (y : Y) {R : ℕ} (g : Fin R → Γ) (U : G) :
     groupPValue (fun h => adjMcP T h y g) U =
       (1 + #{k : Fin R | (univ.sup fun j => T (U, j) y) ≤ maxOver T univ (g k • y)} : ℝ) /

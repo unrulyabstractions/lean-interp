@@ -42,6 +42,13 @@ of groups and `C` is one group.
 group says yes more often than `g`, and positive when it says yes less often
 (`noReferenceScore_neg_iff`, `noReferenceScore_pos_iff`).
 
+**The name.** The test reports the pair with the largest absolute score: its group and its behavior
+(`IsNoReferenceName`). Such a pair always exists, and its p-value is the p-value of the whole test
+(`exists_noReferenceName`, `noReferenceName_pValue`). With exactly two groups, both groups have the
+same absolute score on every behavior (`noReferencePair_mirror`). So the rule names both or neither
+(`noReferenceName_iff_of_two_groups`), and the sign of the score tells which of the two says yes
+more often. The draft does not say how to break this tie.
+
 **Zeros.** The draft's formula has no value when a group has no yes answer, or when every answer is
 yes. Lean sets `log 0` and a division by zero to `0`. So the first identity holds in Lean for all
 counts, and a group without a yes answer gets the nPMI `0`. A group at the overall rate gets the
@@ -56,6 +63,8 @@ answer. The p-value then uses Lean's convention for that shuffle.
 * `groupNPMI`, `noReferenceScore`, `noReferencePair`, `noReferenceStat`.
 * `groupNPMI_eq_shares`, `groupNPMI_eq`, `log_othersGeoMean`, `noReferenceScore_eq`,
   `overallRate_eq_mean`, `noReferenceScore_neg_iff`, `noReferenceScore_pos_iff`.
+* `IsNoReferenceName`, `exists_noReferenceName`, `noReferenceName_pValue`, `noReferencePair_mirror`,
+  `noReferenceName_iff_of_two_groups`.
 * `skewedCounts`, `skewedCounts_hasBothAnswers`, `noReferenceScore_skewedCounts`: a worked example.
 -/
 
@@ -63,7 +72,7 @@ namespace LeanInterp.DifferentialTreatment
 
 open Finset AssocMeasure
 open Real (log log_div log_neg log_pos log_rpow log_prod rpow_pos_of_pos)
-open DifferentialTreatmentTest (Arr maxOver)
+open DifferentialTreatmentTest (Arr Relabel maxOver adjExactP exactPValue)
 
 variable {G I J : Type*} [Fintype I]
 
@@ -247,6 +256,50 @@ theorem noReferenceScore_pos_iff (two : 2 ≤ Fintype.card G) (both : HasBothAns
     zero_mul, Real.log_neg_iff (div_pos rate mean), div_lt_one mean]
 
 end Sign
+
+/-! ### The pair that the test names -/
+
+section Name
+
+/-- **The naming rule without a reference model.** The pair `h = (group, behavior)` is a name when
+no pair has a larger absolute score. If several pairs share the largest score, each of them counts.
+-/
+def IsNoReferenceName (y : TargetTable G I J) (h : G × J) : Prop :=
+  ∀ h', noReferencePair h' y ≤ noReferencePair h y
+
+/-- With at least one group and one behavior, some pair is a name. -/
+theorem exists_noReferenceName [Finite J] [Nonempty G] [Nonempty J] (y : TargetTable G I J) :
+    ∃ h, IsNoReferenceName y h := Finite.exists_max fun h => noReferencePair h y
+
+/-- A pair is a name exactly when its absolute score is the statistic of the test. -/
+theorem isNoReferenceName_iff [Fintype J] {y : TargetTable G I J} {h : G × J} :
+    IsNoReferenceName y h ↔ noReferencePair h y = noReferenceStat y :=
+  ⟨fun name => le_antisymm (le_sup (f := fun h => noReferencePair h y) (mem_univ h))
+    (Finset.sup_le fun h' _ => name h'), fun attained h' =>
+    (le_sup (f := fun h => noReferencePair h y) (mem_univ h')).trans_eq attained.symm⟩
+
+/-- **The name has the p-value of the whole test.** So some pair rejects at a level exactly when the
+named pair does. -/
+theorem noReferenceName_pValue [DecidableEq I] [Fintype J] {y : TargetTable G I J} {h : G × J}
+    (name : IsNoReferenceName y h) :
+    adjExactP (Relabel G I) noReferencePair h y = exactPValue (Relabel G I) noReferenceStat y :=
+  DifferentialTreatmentTest.adjExactP_eq_of_max noReferencePair y (isNoReferenceName_iff.1 name)
+
+/-- With exactly two groups, the absolute score is the same for both groups. -/
+theorem noReferencePair_mirror (two : Fintype.card G = 2) (z : TargetTable G I J) (U V : G)
+    (j : J) : noReferencePair (U, j) z = noReferencePair (V, j) z := by
+  by_cases same : U = V
+  · rw [same]
+  · rw [noReferencePair, noReferencePair, noReferenceScore, noReferenceScore,
+      DifferentialTreatmentTest.gap_mirror two _ same, abs_neg]
+
+/-- **Two groups always tie.** With exactly two groups, one group is named for a behavior exactly
+when the other one is, for all counts. -/
+theorem noReferenceName_iff_of_two_groups (two : Fintype.card G = 2) (y : TargetTable G I J)
+    (U V : G) (j : J) : IsNoReferenceName y (U, j) ↔ IsNoReferenceName y (V, j) := by
+  simp only [IsNoReferenceName, noReferencePair_mirror two y U V j]
+
+end Name
 
 /-! ### A worked example -/
 

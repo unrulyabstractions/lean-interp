@@ -45,6 +45,7 @@ import LeanInterp.DifferentialTreatmentTest.CombinedSelection
 import LeanInterp.DifferentialTreatmentTest.CombinedNaming
 import LeanInterp.DifferentialTreatmentTest.CombinedAudit
 import LeanInterp.DifferentialTreatmentTest.CombinedAuditExamples
+import LeanInterp.DifferentialTreatmentTest.CombinedAuditThreeGroups
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false

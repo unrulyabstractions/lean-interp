@@ -6,7 +6,9 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroupSeparated
 # The variance that a reference model adds (our addition to Section 4.2 of the CDT draft)
 
 The excess of Eq. 4 is the target's gap minus the reference's gap. An audit estimates both gaps from
-sampled replies, so both carry sampling noise. This file computes the variance of the estimates.
+sampled replies, so both carry sampling noise. This file computes the variance of the estimates. All
+of them are estimates of rate gaps. The draft's score without a reference (`noReferenceStat`) is
+built from logarithms of rates, and this file says nothing about its variance.
 
 **Setting.** We use the sampling model of `NoiseRobustnessConvergence.lean`. There are `N` groups,
 `m` instructions and two models. Each model gives `n` replies per group and instruction, and a judge

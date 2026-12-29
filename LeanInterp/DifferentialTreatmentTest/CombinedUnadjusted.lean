@@ -4,10 +4,10 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroupBound
 /-!
 # The combined test with unadjusted p-values, and with a different null for each group
 
-Eq. 7 takes a smallest p-value twice. It takes the smallest over the behaviors of a group, and then
-the smallest over the groups. `Combined.lean` proves that this is harmless when the p-values of a
-test are adjusted for all pairs of a group and a behavior. Here we study two cases outside that
-theorem.
+The draft's combined rule (its Eq. 7) takes a smallest p-value twice. It takes the smallest over the
+behaviors of a group, and then the smallest over the groups. `Combined.lean` proves that this is
+harmless when the p-values of a test are adjusted for all pairs of a group and a behavior. Here we
+study two cases outside that theorem.
 
 **Unadjusted p-values.** A p-value is **unadjusted** when it is valid for its own pair and ignores
 that other pairs were tested. Let there be `N` groups and `K` behaviors.

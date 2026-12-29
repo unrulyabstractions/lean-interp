@@ -2,15 +2,22 @@ import LeanInterp.DifferentialTreatmentTest.CombinedAudit
 import LeanInterp.DifferentialTreatmentTest.NoiseRobustnessValidity
 
 /-!
-# Examples for the combined test on the counts of an audit (Eq. 7)
+# Examples for the combined test on the counts of an audit (the draft's combined rule)
 
 The combined test of `CombinedAudit.lean` is valid when the null of either test holds. This file has
 audits where the two tests disagree, audits where they agree, and audits where only one null holds.
 Every audit here has two groups. `m` is the number of instructions. The test on the target alone
 uses the no-reference score of the draft (`noReferencePair`), except where we say that any score
-will do.
+will do. The combined test is the draft's Eq. 7, and `Combined.lean` explains the numbering.
 
-**Constant answers.** The rates are the same at every instruction, and the p-values are exact.
+**Where `|t| = ⊤` is used.** In the examples with constant answers and with two behaviors, a group
+has the same excess at every instruction. Its spread is zero. If the excess is not zero, `absT` sets
+`|t| = ⊤` by convention. The p-value `2/2^m` with a reference uses this convention in
+`biasedReference_example`, `treatedGroup_example` and `differentBehaviors_example`.
+`CombinedAuditThreeGroups.lean` has an example where every `|t|` is finite.
+
+**Constant answers.** The rates are the same at every instruction, and the p-values are exact. All
+statements are for fixed counts.
 
 * `sharedBias_example`: both models have the same yes rates, and the first group has the higher one.
   The p-value is `1` with a reference and `2/2^m` for the target alone. The combined p-value is `1`.
@@ -27,7 +34,7 @@ the first behavior, and the target treats them alike there. On the second behavi
 agree. So the excess is zero on the second behavior, and the target has equal counts on the first.
 Eq. 7 combines the first behavior of one test with the second behavior of the other. The combined
 p-value is `2/2^m`. The rule that asks for the same behavior has the p-value `1`. Each behavior
-satisfies the null of one test, and Eq. 7 still rejects with probability one at the level `2/2^m`
+satisfies the null of one test. For these fixed counts Eq. 7 still rejects at the level `2/2^m`
 (`differentBehaviors_exceeds`).
 
 **Random answers.**
@@ -51,75 +58,6 @@ open Finset
 open DifferentialTreatment (AuditCounts RegisteredNull TargetTable
   noReferencePair noReferenceStat priorReaction_detected questionCounts rateGrid targetTable
   twoGroupAudit twoGroups_exactPValue_eq)
-
-/-! ### Adjusted p-values of one -/
-
-section One
-
-/-- An adjusted p-value is at most one. -/
-theorem adjExactP_le_one {Γ : Type*} [Group Γ] [Fintype Γ] {Y : Type*} [MulAction Γ Y]
-    {H : Type*} [Fintype H] {α : Type*} [LinearOrder α] [OrderBot α] (T : H → Y → α) (h : H)
-    (y : Y) : adjExactP Γ T h y ≤ 1 := by
-  have size : (0 : ℝ) < Fintype.card Γ := by exact_mod_cast Fintype.card_pos
-  rw [adjExactP, div_le_one size]
-  exact_mod_cast card_le_univ _
-
-/-- If one of the two tests has the p-value one, the combined p-value is one. -/
-theorem combinedExact_eq_one {Γ : Type*} [Group Γ] [Fintype Γ] {Y Z : Type*} [MulAction Γ Y]
-    [MulAction Γ Z] {G J : Type*} [Fintype G] [Nonempty G] [Fintype J] [Nonempty J] {α β : Type*}
-    [LinearOrder α] [OrderBot α] [LinearOrder β] [OrderBot β] {T : G × J → Y → α}
-    {T' : G × J → Z → β} {y : Y} {z : Z}
-    (one : exactPValue Γ (maxOver T univ) y = 1 ∨ exactPValue Γ (maxOver T' univ) z = 1) :
-    combinedExact Γ Γ T T' y z = 1 := by
-  obtain ⟨U⟩ := ‹Nonempty G›
-  obtain ⟨j⟩ := ‹Nonempty J›
-  refine le_antisymm (combinedPValue_le_iff.2
-    ⟨U, groupPValue_le_iff.2 ⟨j, adjExactP_le_one T _ y⟩,
-      groupPValue_le_iff.2 ⟨j, adjExactP_le_one T' _ z⟩⟩) ?_
-  have both := combinedExact_rejects_both (le_refl (combinedExact Γ Γ T T' y z))
-  exact one.elim (fun h => h ▸ both.1) fun h => h ▸ both.2
-
-/-- If the statistic of a pair is zero, and no statistic is ever negative, the adjusted p-value of
-the pair is one. -/
-theorem adjExactP_eq_one_of_zero {Γ : Type*} [Group Γ] [Fintype Γ] {Y : Type*} [MulAction Γ Y]
-    {H : Type*} [Fintype H] {T : H → Y → EReal} {h : H} {y : Y} (zero : T h y = 0)
-    (nonneg : ∀ y, 0 ≤ T h y) : adjExactP Γ T h y = 1 := by
-  have size : (Fintype.card Γ : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  have reached : ∀ γ : Γ, T h y ≤ maxOver T univ (γ • y) := fun γ =>
-    zero.trans_le ((nonneg _).trans (le_sup (f := fun h => T h (γ • y)) (mem_univ h)))
-  rw [adjExactP, filter_true_of_mem fun γ _ => reached γ, card_univ, div_self size]
-
-/-- The absolute no-reference score is never negative. -/
-theorem noReferencePair_nonneg {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] (h : G × J)
-    (y : TargetTable G I J) : 0 ≤ noReferencePair h y :=
-  EReal.coe_nonneg.2 (abs_nonneg _)
-
-/-- Every absolute no-reference score is at most the statistic, which is the largest of them. -/
-theorem noReferencePair_le_stat {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] [Fintype J]
-    (h : G × J) (y : TargetTable G I J) : noReferencePair h y ≤ noReferenceStat y :=
-  le_sup (f := fun h => noReferencePair h y) (mem_univ h)
-
-/-- A bound for every absolute no-reference score is a bound for the statistic. -/
-theorem noReferenceStat_le {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] [Fintype J]
-    {y : TargetTable G I J} {c : EReal} (bound : ∀ h, noReferencePair h y ≤ c) :
-    noReferenceStat y ≤ c :=
-  Finset.sup_le fun h _ => bound h
-
-/-- If the pair `(U, j)` attains the statistic of the test with a reference, and the pair `(U, j')`
-attains the statistic of the test on the target alone, the combined p-value is at most the larger of
-the two p-values. Here both are at most `a`. -/
-theorem auditCombinedExact_le_of_attained {G I J : Type*} [Fintype G] [DecidableEq G] [Nonempty G]
-    [Fintype I] [DecidableEq I] [Fintype J] [Nonempty J] {x : AuditCounts G I J} {U : G} {j j' : J}
-    {a : ℝ} (attainsRef : pairT (U, j) (excess (rateGrid x)) = statS (excess (rateGrid x)))
-    (attainsAbs : noReferencePair (U, j') (targetTable x) = noReferenceStat (targetTable x))
-    (pRef : exactPValue (Relabel G I) statS (excess (rateGrid x)) ≤ a)
-    (pAbs : exactPValue (Relabel G I) noReferenceStat (targetTable x) ≤ a) :
-    auditCombinedExact noReferencePair x ≤ a :=
-  combinedPValue_le_iff.2 ⟨U,
-    groupPValue_le_iff.2 ⟨j, (adjExactP_eq_of_max pairT _ attainsRef).trans_le pRef⟩,
-    groupPValue_le_iff.2 ⟨j', (adjExactP_eq_of_max noReferencePair _ attainsAbs).trans_le pAbs⟩⟩
-
-end One
 
 /-! ### Constant answers -/
 
@@ -151,7 +89,7 @@ theorem pairT_eq_statS_of_const {G J : Type*} [Fintype G] [Fintype J] {e : Exces
 /-- **A bias that both models share.** Both models have the same yes rates `r 0 > r 1`, strictly
 between `0` and `1`, at every instruction. The null of the test with a reference holds, and its
 p-value is `1`. The test on the target alone has the p-value `2/2^m`. The combined p-value is `1`.
-The first three facts are from `AssociationDraftScoreValidity.lean`. -/
+The counts are fixed. The first three facts are from `AssociationDraftScoreValidity.lean`. -/
 theorem sharedBias_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1) (higher : r 1 < r 0)
     {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
     let x : AuditCounts (Fin 2) I Unit := twoGroupAudit I q r r
@@ -167,7 +105,7 @@ theorem sharedBias_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1) (h
 /-- **A bias of the reference alone.** The target has the yes rate `c` for both groups. The
 reference has two different yes rates. The null of the target holds, and the test on the target
 alone has the p-value `1`, for every score. The test with a reference has the p-value `2/2^m`. The
-combined p-value is `1`. -/
+combined p-value is `1`. The counts are fixed. -/
 theorem biasedReference_example (hq : 0 < q) (c : ℝ) (differ : r 0 ≠ r 1) {Ω : Type*} [Fintype Ω]
     (P : FinDist Ω) {β : Type*} [LinearOrder β] [OrderBot β]
     (score : Fin 2 × Unit → TargetTable (Fin 2) I Unit → β) :
@@ -187,7 +125,8 @@ theorem biasedReference_example (hq : 0 < q) (c : ℝ) (differ : r 0 ≠ r 1) {�
 reference has the yes rate `r 1` for both groups. The target has the same rate for the second group
 and the higher rate `r 0` for the first, so the first group is the treated one. Both tests and the
 combined test have the p-value `2/2^m`, with the no-reference score of the draft. At this level both
-groups are combined names, because two groups always tie (`draftCombinedName_iff_of_two_groups`). -/
+groups are combined names, because two groups always tie (`draftCombinedName_iff_of_two_groups`).
+The counts are fixed. -/
 theorem treatedGroup_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1) (higher : r 1 < r 0) :
     let x : AuditCounts (Fin 2) I Unit := twoGroupAudit I q r fun _ => r 1
     (∀ i j, (rateGrid x 1 i j).1 = (rateGrid x 1 i j).2) ∧
@@ -276,7 +215,7 @@ theorem noReference_twoBehaviors_pValue :
 /-- **Eq. 7 can combine two different behaviors.** Let `r 0 > r 1` be strictly between `0` and `1`.
 In the audit `twoBehaviors` the excess is zero on the second behavior. The no-reference score is
 zero on the first. The combined p-value of Eq. 7 is still `2/2^m`. The rule that asks for the same
-behavior in both tests has the p-value `1`. -/
+behavior in both tests has the p-value `1`. The counts are fixed. -/
 theorem differentBehaviors_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1)
     (higher : r 1 < r 0) :
     let e := excess (rateGrid (twoBehaviors I q r))
@@ -325,7 +264,8 @@ theorem differentBehaviors_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C
 `twoBehaviors` with at least three instructions, and the level `a = 2/2^m`. The second behavior
 satisfies the hypothesis of strong control in the test with a reference. The first behavior
 satisfies it in the test on the target alone. So each behavior is null in one of the tests. Eq. 7
-rejects with probability one, and `2 a` is below one. -/
+rejects with probability one, and `2 a` is below one. The probability is for fixed counts: the
+combined p-value of these counts is at most `a`. -/
 theorem differentBehaviors_exceeds (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1)
     (higher : r 1 < r 0) (three : 3 ≤ Fintype.card I) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
     let x := twoBehaviors I q r

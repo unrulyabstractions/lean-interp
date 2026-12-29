@@ -99,16 +99,19 @@ import LeanInterp.DifferentialTreatment.AssociationMeanExcess
 import LeanInterp.DifferentialTreatment.AssociationSelection
 import LeanInterp.DifferentialTreatment.AssociationDraftScore
 import LeanInterp.DifferentialTreatment.AssociationDraftScoreBand
+import LeanInterp.DifferentialTreatment.AssociationDraftScoreExample
 import LeanInterp.DifferentialTreatment.AssociationDraftScoreMoving
 import LeanInterp.DifferentialTreatment.AssociationDraftScorePooled
 import LeanInterp.DifferentialTreatment.AssociationDraftScoreValidity
 import LeanInterp.DifferentialTreatment.AssociationDraftScoreElicitation
 import LeanInterp.DifferentialTreatment.AssociationPowerRegions
+import LeanInterp.DifferentialTreatment.AssociationPowerBox
 import LeanInterp.DifferentialTreatment.AssociationPowerLevel
 import LeanInterp.DifferentialTreatment.AssociationPowerVariance
 import LeanInterp.DifferentialTreatment.AssociationPowerReplies
 import LeanInterp.DifferentialTreatment.AssociationPowerBestTest
 import LeanInterp.DifferentialTreatment.AssociationPowerReaction
+import LeanInterp.DifferentialTreatment.AssociationPowerMargin
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -202,15 +205,20 @@ a prose summary, the numbering of the equations, and the map from the paper to t
   shared change of both groups' rates that one measure counts as null and another rejects.
 * `AssociationMeanExcess`: the test on the largest mean excess against the test on `S` of Eq. 5.
 * `AssociationDraftScore`, `AssociationDraftScoreBand`, `AssociationDraftScoreMoving`: the draft's
-  score without a reference model, its closed form, and the two rates that describe the decision for
-  one group and one behavior.
+  score without a reference model, its closed form, the pair that it names, and the two rates that
+  describe the decision for one group and one behavior.
+* `AssociationDraftScoreExample`: three groups at the level `1/20`, where one group is flagged.
 * `AssociationDraftScorePooled`: this score against the gap to the pooled rest.
 * `AssociationDraftScoreValidity`, `AssociationDraftScoreElicitation`: when the test on this score
   is valid, and why a detection does not show that tuning added the difference.
-* `AssociationPowerRegions`, `AssociationPowerLevel`: the region that a detection threshold flags,
-  with and without a reference model (Figure 1 of the draft), and the region of a level of the
+* `AssociationPowerBox`: the detection region with a reference model in standardized coordinates
+  (Figure 1 of the draft, left).
+* `AssociationPowerRegions`, `AssociationPowerLevel`: the same region in terms of the target's mean
+  gap, the bands of two pooled measures without a reference, and the region of a level of the
   p-value.
-* `AssociationPowerVariance`, `AssociationPowerReplies`, `AssociationPowerBestTest`: the noise that
-  a reference model adds, and the replies needed with and without it.
-* `AssociationPowerReaction`: what a test of the target alone claims when the reference reacts too.
+* `AssociationPowerVariance`, `AssociationPowerReplies`: the noise that a reference model adds to an
+  estimated rate gap, and numbers of replies that are enough with and without it.
+* `AssociationPowerBestTest`: known reference rates against reference replies.
+* `AssociationPowerReaction`, `AssociationPowerMargin`: what a test on the target's own rate gap
+  claims when the reference reacts too, and an example that compares it with the registered test.
 -/

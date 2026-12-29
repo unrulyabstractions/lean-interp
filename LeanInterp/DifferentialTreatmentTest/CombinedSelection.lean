@@ -1,11 +1,12 @@
 import LeanInterp.DifferentialTreatmentTest.CombinedUnadjusted
 
 /-!
-# Choosing the combination after a comparison on the same audits (Eq. 7)
+# Choosing the combination after a comparison on the same audits
 
-Two tests can be combined in several ways: either one alone, both on the same group (Eq. 7), both on
-the same group and behavior, and others. Suppose the combination is chosen after a comparison on the
-same audits that are then reported. This file says what such a choice does to the false alarm rate.
+Two tests can be combined in several ways: either one alone, both on the same group (the draft's
+combined rule, its Eq. 7), both on the same group and behavior, and others. Suppose the combination
+is chosen after a comparison on the same audits that are then reported. This file says what such a
+choice does to the false alarm rate.
 
 There are `k` candidate combinations. A rule `choose` reads the data and picks one of them. It may
 read the results of every audit, and it may use any criterion. We look at one of the audits and

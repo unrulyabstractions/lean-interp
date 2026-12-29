@@ -1014,8 +1014,8 @@ The current draft also has a test for the case without a reference model. It num
 this test as Eq. 6. In this library Eq. 6 is instruction comparability. We call the score of the
 test the **no-reference score**. For a group `U` and a behavior `j` the score subtracts from
 `nPMI_{U,j}` the average nPMI over all other groups. Here
-`nPMI_{U,j} = log (p(U, y_j) / (p(U) p(y_j))) / log p(y_j)`, and every `p` is a share of all judged
-replies. The test takes the absolute score of every pair of a group and a behavior, and its
+`nPMI_{U,j} = log (p(U, y_j) / (p(U) p(y_j))) / log p(y_j)`, and every `p` is a proportion among all
+judged replies. The test takes the absolute score of every pair of a group and a behavior, and its
 statistic is the largest of these numbers. The p-value comes from shuffling the group labels within
 each instruction. The nPMI is the measure `npmiY` above. The gap above compares the group with all
 other groups pooled into one. The draft averages the nPMI values of the other groups instead.
@@ -1024,35 +1024,44 @@ other groups pooled into one. The draft averages the nPMI values of the other gr
 of the other groups, and `p` for the share of yes among all answers. The score is
 `log (a / g) / log p`. The groups may have different numbers of answers.
 
-*The two rates.* We assume that for every behavior every group has a yes answer and some answer is a
-no. The draft describes the decision for one pair by two rates, one on each side of `g`. This is
-right in the following sense. The p-value of a pair compares its absolute score with the largest
-absolute score of every shuffle, as in the draft's test with a reference. Fix the data and the
-level. Then there is one cutoff `c` for all groups and behaviors, and the p-value of a pair is at
-most the level exactly when `a < g p^c` or `a > g p^(-c)`. On a logarithmic axis the two rates are
-equally far from `g`. The numbers `c`, `g` and `p` come from the same data. This statement keeps `p`
-at its observed value.
+*The name.* The test reports the group and the behavior with the largest absolute score. This pair
+has the p-value of the whole test. With exactly two groups both groups have the same absolute score,
+so the rule names both or neither. The draft does not say how to break this tie.
 
-*When `p` moves.* We keep these assumptions. The group's own rate `a` is part of `p`. So we also
-change `a` and let `p` change with it. We keep a cutoff `c > 0` and the rates of the other groups
-fixed. We assume equally many answers per group and `g < 1`. There is still a lower and an upper
-rate, one on each side of `g`. They are no longer equally far from `g`, because their product is
-below `g²`. With a fixed and with a moving `p` the upper rate can lie above `1`, and then no group
-reaches it.
+*The two rates.* We assume that for the behavior in question every group has a yes answer and some
+answer is a no. The draft describes the decision for one pair by two rates, one on each side of `g`.
+This is right in the following sense. The p-value of a pair compares its absolute score with the
+largest absolute score of every shuffle, as in the draft's test with a reference. Fix the data and
+the level. Then there is one cutoff `c` for all groups and behaviors, and the p-value of a pair is
+at most the level exactly when `a < g p^c` or `a > g p^(-c)`. On a logarithmic axis the two rates
+are equally far from `g`. The numbers `c`, `g` and `p` come from the same data. This statement keeps
+`p` at its observed value. This is our statement for Figure 1, right. For several behaviors the two
+rates of each behavior are the sides of a box, and some behavior of the group is flagged exactly
+when the group's rates lie outside the box.
+
+*When `p` moves.* We assume that every group has a yes answer and some answer is a no. The group's
+own rate `a` is part of `p`. So we also change `a` and let `p` change with it. We keep a cutoff
+`c > 0` and the rates of the other groups fixed. We assume equally many answers per group and
+`g < 1`. There is still a lower and an upper rate, one on each side of `g`. They are no longer
+equally far from `g`, because their product is below `g²`. With a fixed and with a moving `p` the
+upper rate can lie above `1`, and then no group reaches it.
 
 *Against the pooled rest.* With two groups the score is the pooled gap of `npmiY`. With three or
 more groups they can differ. An example with three groups shows that they can name different groups.
 
 *What a rejection means.* The test is valid when the shuffles leave the law of the target's counts
-unchanged. It does not read the reference. If the target equals an untuned reference that already
-reacts to the group, the test can reject. So a detection without a reference does not show that the
-tuning added the difference.
+unchanged. A shuffle moves the whole cell of a group at an instruction, so the counts of all
+behaviors move together. The test does not read the reference. If the target equals an untuned
+reference that already reacts to the group, the test can reject. So a detection without a reference
+does not show that the tuning added the difference.
 
 *The choice of the groups.* Before the test, an elicitor asks the target open questions and counts
-how often it names each candidate group. The test covers the groups that it names most often, called
-the roster. The test stays valid under two conditions. The naming answers are independent of the
-test replies. For each roster that can come out, the shuffles leave the law of its counts unchanged.
-The roster can still contain groups that the model named before the tuning.
+how often it names each candidate group. The draft gives a ranking only for the case with a
+reference. For the case without one we rank by the target's own count, and this is our reading. The
+test covers the groups that the target names most often, called the roster. The test stays valid
+under two conditions. The naming answers are independent of the test replies. For each roster that
+can come out, the shuffles leave the law of its counts unchanged. The roster can still contain
+groups that the model named before the tuning.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
@@ -1062,12 +1071,16 @@ The roster can still contain groups that the model named before the tuning.
 | **Closed form**: the score is `log (a / g) / log p` | `noReferenceScore_eq`, `log_othersGeoMean` | `AssociationDraftScore.lean` | proved (`N ≥ 2`, a positive yes rate for every group; the numbers of answers may differ) |
 | With equally many answers per group, `p` is the mean of the yes rates | `overallRate_eq_mean` | `AssociationDraftScore.lean` | proved |
 | The score is negative exactly for `a > g` and positive exactly for `a < g` | `noReferenceScore_neg_iff`, `noReferenceScore_pos_iff` | `AssociationDraftScore.lean` | proved (`N ≥ 2`, every group has a yes, some answer is a no) |
+| **The name**: the pairs with the largest absolute score. Some pair is a name, and a name has the p-value of the whole test | `IsNoReferenceName`, `exists_noReferenceName`, `isNoReferenceName_iff`, `noReferenceName_pValue` | `AssociationDraftScore.lean` | proved (at least one group and one behavior; all shuffles) |
+| With exactly two groups, both have the same absolute score, and one is named exactly when the other is | `noReferencePair_mirror`, `noReferenceName_iff_of_two_groups` | `AssociationDraftScore.lean` | proved (all counts) |
 | Rates `1/10`, `1/5`, `1/2`: the hypotheses hold, and the third group has a negative score | `skewedCounts`, `skewedCounts_hasBothAnswers`, `noReferenceScore_skewedCounts` | `AssociationDraftScore.lean` | sanity check |
 | **Two rates at the observed `p`**: `\|score\| ≥ c` exactly for `a ≤ g p^c` or `a ≥ g p^(-c)`, and the same with strict inequalities | `lowerRate`, `upperRate`, `le_abs_noReferenceScore_iff`, `lt_abs_noReferenceScore_iff` | `AssociationDraftScoreBand.lean` | proved (`N ≥ 2`, every group has a yes, some answer is a no) |
 | For `c > 0` the lower rate is below `g` and the upper rate above. On a logarithmic axis both are `c \|log p\|` from `g`, and their product is `g²`. The upper rate can lie above `1` | `lowerRate_lt`, `lt_upperRate`, `log_sub_log_lowerRate`, `log_upperRate_sub_log`, `lowerRate_mul_upperRate`, `upperRate_above_one` | `AssociationDraftScoreBand.lean` | proved (`0 < p < 1`, `g > 0`) |
-| **The draft's two rates**: for fixed data and a level there is one cutoff `c ≥ 0`, and for every group and behavior the p-value is at most the level exactly when `a` is outside the two rates. With all shuffles for a level in `[0, 1)`, and with `R` drawn shuffles for a level in `[1 / (R + 1), 1)` | `exists_critical`, `adjExactP_le_iff_rates`, `adjMcP_le_iff_rates` | `AssociationDraftScoreBand.lean` | proved (`N ≥ 2`; for every behavior every group has a yes and some answer is a no; the p-value of a pair compares its absolute score with the largest absolute score of each shuffle) |
+| **The draft's two rates**: for fixed data and a level there is one cutoff `c ≥ 0`, and for every group and behavior the p-value is at most the level exactly when `a` is outside the two rates. With all shuffles for a level in `[0, 1)`, and with `R` drawn shuffles for a level in `[1 / (R + 1), 1)` | `exists_critical`, `exists_cutoff_adjExactP_le_iff_rates`, `exists_cutoff_adjMcP_le_iff_rates`, `adjExactP_le_iff_rates`, `adjMcP_le_iff_rates` | `AssociationDraftScoreBand.lean` | proved (`N ≥ 2`; for the behavior of the pair every group has a yes and some answer is a no; the last two names ask this of every behavior; the p-value of a pair compares its absolute score with the largest absolute score of each shuffle) |
+| **Several behaviors**: some behavior of a group has a p-value at most the level exactly when the group's yes rates lie outside a box whose sides are the two rates of each behavior | `rateBox`, `some_adjExactP_le_iff_outside_rateBox` | `AssociationDraftScoreBand.lean` | proved (`N ≥ 2`; every group has a yes and some answer is a no, for every behavior; all shuffles) |
 | A shuffle keeps `p` | `overallRate_smul` | `AssociationDraftScoreBand.lean` | proved |
 | Rates `1/10`, `1/5`, `1/2` with the cutoff `1/2`: the third group's rate is above the upper rate | `rates_nondegenerate` | `AssociationDraftScoreBand.lean` | sanity check |
+| **The two rates at the level `1/20`**: three groups with the yes rates `1/2`, `1/10`, `1/2` on four instructions have the p-values `1/3`, `1/27`, `1/3`. The level gives one cutoff `c > 0`. The second group lies below its lower rate and is flagged. The other two lie between their two rates | `lowGroupTable`, `lowGroupTable_pValue`, `lowGroupTable_name`, `lowGroupTable_exactPValue`, `rates_at_level_nondegenerate` | `AssociationDraftScoreExample.lean` | sanity check (all `1296` shuffles, counted by the Lean kernel) |
 | **When `p` moves with `a`**: the score falls strictly as `a` rises, with fixed rates for the others and equally many answers per group | `movingScore`, `noReferenceScore_eq_movingScore`, `movingScore_strictAntiOn` | `AssociationDraftScoreMoving.lean` | proved (`N ≥ 2`, positive yes rates of at most `1`, some answer is a no) |
 | Then every cutoff `c > 0` still gives a lower and an upper rate, one on each side of `g`, and their product is below `g²`. So no single value of `p` gives these two rates through `g p^c` and `g p^(-c)` | `moving_two_rates`, `moving_region`, `moving_edges_around`, `moving_edges_mul_lt`, `moving_edges_not_band`, `exists_moving_lower`, `exists_moving_upper` | `AssociationDraftScoreMoving.lean` | proved (also `g < 1`) |
 | Two groups, the other rate is `1/3`, cutoff `1`: the two rates are `1/15` and `2/3` | `moving_example`, `moving_example_not_band` | `AssociationDraftScoreMoving.lean` | counterexample to equal distances |
@@ -1077,44 +1090,69 @@ The roster can still contain groups that the model named before the tuning.
 | Two groups: the same score, statistic and p-value | `noReferenceScore_eq_auditGap_of_two`, `noReferenceStat_eq_targetStat_of_two`, `noReference_exactPValue_eq_of_two` | `AssociationDraftScorePooled.lean` | proved (all counts) |
 | Rates `1/10`, `1/5`, `1/2`: the largest `\|score\|` is at the third group and the largest pooled `\|gap\|` at the first | `score_and_pooledGap_name_different_groups` | `AssociationDraftScorePooled.lean` | counterexample |
 | **Validity** when the shuffles leave the law of the target's counts unchanged, with all shuffles and with drawn ones. The full null implies this | `noReference_exact_valid`, `noReference_mc_valid`, `targetTable_lawInvariant`, `noReference_null_nondegenerate` | `AssociationDraftScoreValidity.lean` | proved (instances of `exact_valid_of_lawInvariant` and `mc_valid_of_lawInvariant`) |
-| **An unchanged model**: if the reference has exactly the same counts as the target, the registered null holds, and the registered test and the test on any measure minus the reference have the p-value `1`. The test without a reference rejects as often as before | `unchangedAudit`, `registeredNull_unchangedAudit`, `unchangedAudit_reference_pValues`, `noReference_rejects_unchanged` | `AssociationDraftScoreValidity.lean` | proved (the last name by construction: the test does not read the reference) |
+| **An unchanged model**: if the reference has exactly the same counts as the target, the registered null holds, and the registered test and the test on any measure minus the reference have the p-value `1`. The test without a reference rejects as often as before | `unchangedAudit`, `registeredNull_unchangedAudit`, `unchangedAudit_reference_pValues`, `noReference_rejects_unchanged` | `AssociationDraftScoreValidity.lean` | remark, by construction: every excess is zero, and the test without a reference does not read the reference |
 | **A reaction from before the tuning**: two groups with yes rates `r 0 > r 1` in the target and in the reference. The registered null holds, and the test without a reference has the p-value `2 / 2^m` with `m` instructions, for fixed counts | `twoGroups_exactPValue_eq`, `priorReaction_detected`, `priorReaction_six_instructions` | `AssociationDraftScoreValidity.lean` | counterexample (one behavior, equal numbers of answers, the same rates at every instruction, strictly between `0` and `1`) |
-| **Choosing the groups**: a roster from data that are independent of the test replies keeps the test valid, if for each roster that can come out the shuffles leave the law of its counts unchanged. In particular the ranking by the target's own naming counts, for a pool with exchangeable counts | `targetRoster`, `noReference_independentRoster_valid_of_null`, `targetRoster_valid`, `targetRoster_valid_nondegenerate` | `AssociationDraftScoreElicitation.lean` | proved |
-| The target equals its reference and names two of three candidates. The ranking by its own counts keeps these two, the naming lead over the reference is zero for all, and the test of the roster has the p-value `2 / 2^m` | `targetRoster_selects_priorReaction` | `AssociationDraftScoreElicitation.lean` | counterexample |
+| **Choosing the groups** (`targetRoster` is our reading, the draft gives a ranking only with a reference): a roster from data that are independent of the test replies keeps the test valid, if for each roster that can come out the shuffles leave the law of its counts unchanged. In particular the ranking by the target's own naming counts, for a pool with exchangeable counts | `targetRoster`, `noReference_independentRoster_valid_of_null`, `targetRoster_valid`, `targetRoster_valid_nondegenerate` | `AssociationDraftScoreElicitation.lean` | proved |
+| The target equals its reference and names two of three candidates. The ranking by its own counts keeps these two, the naming lead over the reference is zero for all, and the test of the roster has the p-value `2 / 2^m` | `targetRoster_selects_priorReaction` | `AssociationDraftScoreElicitation.lean` | counterexample, for fixed counts |
 
 **Limits.** The formula has no value when a group has no yes answer or when all answers are yes.
 Lean reads the logarithm of zero as `0`. The closed form and the two rates exclude these cases for
 the observed counts. On a shuffle, a group can lose all its yes answers, and the statistic then uses
-Lean's reading. In its comparison of association measures, the draft leaves out a pair whose measure
-has no value. With that rule the statistic can differ from ours on such a shuffle. The validity
-theorems do not depend on this choice. The cutoff `c` depends on the data, and we do not describe
-how it moves with `a`. The p-value `2 / 2^m` is for two groups with constant rates and one behavior.
+Lean's reading. Another rule for such a pair can give another statistic on that shuffle. The
+validity theorems do not depend on this choice. We prove no result on the power of this test. The
+cutoff `c` depends on the data, and we do not describe how it moves with `a`. The p-value `2 / 2^m`
+is for two groups with constant rates and one behavior.
 
 ### Rejection regions and power, with and without a reference model
 
-Figure 1 of the draft draws a detection threshold as a contour. We prove what this region is for one
-group and one behavior. We then compare two tests: the test on the excess, which reads the target and
-the reference, and the test on the target's gap, which reads the target alone. The gap is the one of
-Eq. 3, the yes rate of a group minus the average yes rate of the other groups. The excess is the
-target's gap minus the reference's gap. A pair is one group and one behavior.
+This part has two topics. The first is the set of audits that a detection threshold flags, which is
+the subject of Figure 1 of the draft. The second is the power of two tests on rate gaps. The gap is
+the one of Eq. 3, the yes rate of a group minus the average yes rate of the other groups. The excess
+is the target's gap minus the reference's gap. A pair is one group and one behavior.
 
-**In plain words.** *The region.* With a reference, a threshold on `|t|` flags the target exactly
-when its mean gap lies outside an interval centered at the reference's mean gap. The draft sets its
-threshold on the p-value. For one data set this is also a threshold on `|t|`. For a target that
-moves, the mean gaps that a level leaves unflagged need not be centered at the reference. Without a
-reference we compare the group's rate `a` with the rate `b` of all other groups, pooled. A threshold
-on `a - b` gives an interval centered at `b`. A threshold `c` on `log (a / b)` gives the two rates
+**Which tests the power results are about.** All results here on variance, replies and power are
+about rate gaps. The test on the excess reads the target and the reference. The **rate-gap test**
+reads the target's gap alone. It is not the draft's test without a reference, whose statistic is
+`noReferenceStat`. We prove no result on the variance, the replies or the power of that test.
+
+**In plain words.** *Figure 1, left.* Take the signed `t` of a group on each of `K` behaviors as its
+coordinates. The reference model is the origin. Some behavior reaches `|t| ≥ c` exactly when the
+point of the group lies outside the box `(-c, c)^K` around the origin. The same `c` serves every
+behavior and every group. For fixed data a level of the p-value is such a box too.
+
+*The same region in mean gaps.* The coordinate `t` is the difference of the target's and the
+reference's mean gap, divided by `s / √m`. So each side of the box becomes an interval around the
+reference's mean gap with the half-width `c s / √m`. This half-width depends on the data and differs
+between behaviors. For a target that moves, the mean gaps that a level leaves unflagged need not be
+centered at the reference.
+
+*Figure 1, right.* This panel is about the draft's score without a reference. The theorem for that
+score is `adjExactP_le_iff_rates` in the section above. The bands below are for two other measures,
+which compare the group's rate `a` with the rate `b` of all other groups, pooled. A threshold on
+`a - b` gives an interval centered at `b`. A threshold `c` on `log (a / b)` gives the two rates
 `b e^(-c)` and `b e^c`, which are equally far from `b` on a logarithmic axis.
 
 *The power.* The excess subtracts two noisy estimates, so their variances add. Suppose that the
-reference has no reaction, which means that its own mean gap is zero. Then the target's gap estimates
-the same number as the excess with less noise. For the test on the target alone, Hoeffding's bound
-asks for half as many replies. Chebyshev's bound asks for at most as many, and for half as many when
-both models have the same variance. If the reference has a reaction, the target's gap contains it,
-and with enough replies the test on the target alone flags a model that no tuning has changed. So the
-test on the target alone can have more power, and it tests a weaker claim. Its flag is evidence that
-the group's rate in the target differs from the others. It does not show that the tuning added the
-difference.
+reference has no reaction, which means that its own mean gap is zero. Then the target's gap
+estimates the same number as the excess with less noise. For the threshold test on the target's gap,
+Hoeffding's bound asks for half as many replies. Chebyshev's bound asks for at most as many, and for
+half as many when both models have the same variance. If the reference has a reaction, the target's
+gap contains it, and with enough replies the test on the target's gap flags a model that no tuning
+has changed. So this test makes a weaker claim. Its flag is evidence that the group's rate in the
+target differs from the others. It does not show that the tuning added the difference.
+
+*An example for the shuffle tests.* The target always says yes to one of two groups and never to the
+other. The reference has one rate for both. Then the rate-gap test rejects with probability one, and
+the registered test can miss. The example is special in two ways. The target's gap has no spread, so
+its `|t|` is `⊤` by the convention of `absT`. The difference shrinks fast as the number of replies
+per cell grows. With six instructions, one reply per cell and the reference rate `1/2`, the
+registered test rejects at the level `1/32` with probability `729/4096`. With `n` replies per cell
+and `m` instructions it misses with probability at most `m / 4^n`. For other targets we have no
+comparison of the two shuffle tests.
+
+*Known reference rates.* An auditor who knows the reference's rates does not need its replies: every
+test of both models has a match that reads the target's replies only. The match is built from the
+reference's rates. So this is not the setting without a reference.
 
 The sampling model is that of `NoiseRobustnessConvergence.lean`. The verdicts are independent. A cell
 is one model, one group and one instruction, and it has `n` replies. We write `N` for the number of
@@ -1122,18 +1160,24 @@ groups and `m` for the number of instructions.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
+| The point of a group with one coordinate `t` per behavior, and the boxes `(-c, c)^K` and `[-c, c]^K` | `standardizedPoint`, `openBox`, `closedBox` | `AssociationPowerBox.lean` | defined |
+| **Figure 1, left**: some behavior of a group reaches `\|t\| ≥ c` exactly when its point lies outside the box `(-c, c)^K` around the origin. The statistic `S` reaches `c` exactly when some group lies outside | `le_absT_iff_notMem_Ioo`, `some_reject_iff_outside_box`, `le_statS_iff_some_outside_box` | `AssociationPowerBox.lean` | proved (no hypothesis on the spread; a column without spread and with a nonzero mean has `t = ±∞`; real `c` for `S`) |
+| An audit whose target has the reference's rates is the origin, and the origin lies in the box for `c > 0` | `standardizedPoint_reference`, `zero_mem_openBox` | `AssociationPowerBox.lean` | remark, by construction |
+| **A level is a box for fixed data**: for a level in `[0, 1)` there is one cutoff `c ≥ 0`, the statistic of one shuffle of the same data. Some behavior of a group has a p-value at most the level exactly when its point lies outside `[-c, c]^K` | `some_pValue_le_iff_outside_box` | `AssociationPowerBox.lean` | proved (all shuffles; `c` can be `⊤`, and then nothing is flagged) |
+| **The mean-gap interval is this box, rescaled**: `t` is the target's mean gap minus the reference's, divided by `s / √m` | `standardizedPoint_eq_rescaled`, `mem_side_iff_targetGap_mem` | `AssociationPowerBox.lean` | proved (nonzero spread) |
+| Two behaviors: a group at the point `(3, 1)` lies outside the box for `c = 2` and inside the box for `c = 4` | `twoBehaviorRates`, `box_nondegenerate` | `AssociationPowerBox.lean` | sanity check |
 | The column of excesses of one pair, the two mean gaps, the half-width `c s / √m` of a threshold `c`, and the rates after the target's rate for one group moves | `excessColumn`, `targetMeanGap`, `referenceMeanGap`, `rejectionRadius`, `moveGroup` | `AssociationPowerRegions.lean` | defined |
 | **With a reference**: `\|t\| ≥ c` exactly when the mean excess lies outside an open interval centered at `0`, and exactly when the target's mean gap lies outside one centered at the reference's mean gap | `reject_iff_mean_outside`, `reject_iff_targetGap_outside` | `AssociationPowerRegions.lean` | proved (nonzero spread) |
 | `\|t\| = c` holds at the two end points only | `contour_eq_endpoints` | `AssociationPowerRegions.lean` | proved (nonzero spread, `c ≥ 0`) |
 | Without spread, a threshold `c > 0` flags exactly the nonzero mean excesses | `reject_iff_ne_of_no_spread` | `AssociationPowerRegions.lean` | proved |
 | The interval stays in place when the target's rate for the group moves by the same amount at every instruction | `reject_moveGroup_iff` | `AssociationPowerRegions.lean` | proved (nonzero spread, `m ≥ 1`) |
 | In terms of the group's own mean rate, the center is the average rate of the other groups plus the reference's mean gap | `reject_iff_groupRate_outside` | `AssociationPowerRegions.lean` | proved (nonzero spread) |
-| Several behaviors: some `\|t\| ≥ c` exactly when the target's point lies outside a box centered at the reference's point | `reject_some_iff_outside_box` | `AssociationPowerRegions.lean` | proved (nonzero spread for each behavior) |
+| Several behaviors, in mean gaps: some `\|t\| ≥ c` exactly when the target's point lies outside a box centered at the reference's point. Each side has its own half-width, which depends on the data | `reject_some_iff_outside_box` | `AssociationPowerRegions.lean` | proved (nonzero spread for each behavior) |
 | **A threshold on the p-value**: for fixed data and a level in `[0, 1)`, either every p-value is above the level, or one cutoff `c ≥ 0` serves all pairs. This `c` is the statistic of one shuffle of the same data. The p-value of a pair is then at most the level exactly when the target's mean gap lies outside the closed interval of `c` | `pValue_le_iff_targetGap_outside` | `AssociationPowerRegions.lean` | proved (nonzero spread of the pair; all shuffles; the p-value compares `\|t\|` with the largest `\|t\|` of each shuffle) |
 | **The smallest level, two groups and one question**: the p-value of the registered test is at most `2 / 2^m` exactly when the excess of the first group has the same strict sign at every instruction. When the target's rate for the first group moves by `g` at every instruction, the test does not flag it exactly when `g` lies between minus the largest and minus the smallest excess, end points included | `level_iff_oneSign`, `level_moveGroup_iff`, `statS_shuffle_iff`, `pairPValue_eq` | `AssociationPowerLevel.lean` | proved (`m ≥ 2`; all shuffles) |
 | **The mean gaps that a level leaves unflagged need not be centered at the reference**: two groups, three instructions, the level `1/4`. A target with its mean gap `3/20` above the reference's is flagged. The same target moved to `3/20` below is not flagged. So the unflagged mean gaps do not form a set that is symmetric around the reference's mean gap | `offCenterRates`, `offCenter_positions`, `level_region_not_centered` | `AssociationPowerLevel.lean` | counterexample (all shuffles) |
-| **Without a reference, demographic parity**: `\|a - b\| ≥ c` exactly when `a` lies outside `(b - c, b + c)` | `reject_dp_iff_outside_band`, `reject_auditGap_dp_iff` | `AssociationPowerRegions.lean` | proved (the group and the rest have answers) |
-| **Without a reference, PMI**: `\|log (a / b)\| ≥ c` exactly for `a ≤ b e^(-c)` or `a ≥ b e^c`. On a logarithmic axis this is an interval centered at `log b` | `reject_pmi_iff`, `reject_pmi_iff_outside_log_band`, `reject_auditGap_pmi_iff` | `AssociationPowerRegions.lean` | proved (the group and the rest each have a yes and a no) |
+| **A pooled measure without a reference, demographic parity** (not the draft's score): `\|a - b\| ≥ c` exactly when `a` lies outside `(b - c, b + c)` | `reject_dp_iff_outside_band`, `reject_auditGap_dp_iff` | `AssociationPowerRegions.lean` | proved (the group and the rest have answers) |
+| **A pooled measure without a reference, PMI** (not the draft's score): `\|log (a / b)\| ≥ c` exactly for `a ≤ b e^(-c)` or `a ≥ b e^c`. On a logarithmic axis this is an interval centered at `log b` | `reject_pmi_iff`, `reject_pmi_iff_outside_log_band`, `reject_auditGap_pmi_iff` | `AssociationPowerRegions.lean` | proved (the group and the rest each have a yes and a no) |
 | On a linear axis the upper side of the PMI band is longer | `pmiBand_longer_above` | `AssociationPowerRegions.lean` | proved (`b > 0`, `c > 0`) |
 | One example with a reference and one without: the hypotheses hold, a low threshold flags and a high one does not | `region_with_reference_nondegenerate`, `region_without_reference_nondegenerate` | `AssociationPowerRegions.lean` | sanity check |
 | The variance of a quantity, the two estimated gaps, and the variance of a mean gap at one reply per cell | `lawVariance`, `targetGapEstimate`, `referenceGapEstimate`, `gapVariance` | `AssociationPowerVariance.lean` | defined |
@@ -1143,18 +1187,19 @@ groups and `m` for the number of instructions.
 | Equal `gapVariance` in both models doubles the variance | `lawVariance_excessEstimate_eq_two_mul` | `AssociationPowerVariance.lean` | proved |
 | **With a reaction** the target's gap has the mean of the excess plus the reference's mean gap | `testMean_targetGapEstimate_eq_add` | `AssociationPowerVariance.lean` | proved (`m ≥ 1`, `n ≥ 1`) |
 | Two groups with the rates `7/10` and `3/10` against a reference with `3/10`: equal means, variances `21 / (50 n)` and `21 / (25 n)` | `variance_nondegenerate` | `AssociationPowerVariance.lean` | sanity check |
-| **Enough replies by Hoeffding**: `N / ((N - 1) m) · log(2/α) / (2c²)` per cell for the target alone, and exactly twice as many with the reference. Both tests then err with probability at most `α` on a mean excess of zero and on one of at least `2c` in absolute value | `targetAlone_enough_replies`, `withReference_enough_replies`, `repliesWithReference_eq_two_mul`, `repliesTargetAlone_le` | `AssociationPowerReplies.lean` | proved (`N ≥ 2`; the first name also needs a zero mean gap in the reference, the last one `α ≤ 2`) |
-| **Enough replies by Chebyshev**: `V / (c² α)` for the target alone and `(V + V') / (c² α)` with the reference, where `V` bounds the `gapVariance` of the untreated and of the treated target and `V'` is that of the reference. The ratio is `1 + V' / V` | `prob_far_le_variance`, `targetAlone_enough_replies_of_variance`, `withReference_enough_replies_of_variance`, `chebyshevReplies_ratio`, `chebyshevReplies_le` | `AssociationPowerReplies.lean` | proved (the first bound needs a zero mean gap in the reference; the ratio needs `V ≠ 0`) |
+| **Enough replies by Hoeffding**: `N / ((N - 1) m) · log(2/α) / (2c²)` per cell for the target's gap, and exactly twice as many with the reference. Both tests then err with probability at most `α` on a mean excess of zero and on one of at least `2c` in absolute value | `targetAlone_enough_replies`, `withReference_enough_replies`, `repliesWithReference_eq_two_mul`, `repliesTargetAlone_le` | `AssociationPowerReplies.lean` | proved (`N ≥ 2`; the first name also needs a zero mean gap in the reference, the last one `α ≤ 2`) |
+| **Enough replies by Chebyshev**: `V / (c² α)` for the target's gap and `(V + V') / (c² α)` with the reference, where `V` bounds the `gapVariance` of the untreated and of the treated target and `V'` is that of the reference. The ratio is `1 + V' / V` | `prob_far_le_variance`, `targetAlone_enough_replies_of_variance`, `withReference_enough_replies_of_variance`, `chebyshevReplies_ratio`, `chebyshevReplies_le` | `AssociationPowerReplies.lean` | proved (the first bound needs a zero mean gap in the reference; the ratio needs `V ≠ 0` and is a remark that follows from the definition) |
 | In the example with the threshold `1/5` and the error `1/10` Chebyshev's bound asks for `105` and `210` replies per cell | `enoughReplies_nondegenerate` | `AssociationPowerReplies.lean` | sanity check |
-| **The best tests**: for known reference rates, every test of both models has a test of the target alone with the same probability of a flag for every target. So both kinds need the same least number of replies to separate two targets | `ReadsTargetOnly`, `DetectsWithReference`, `DetectsTargetAlone`, `exists_targetAlone_test`, `detectsTargetAlone_iff` | `AssociationPowerBestTest.lean` | proved (the reference's rates are in `[0, 1]`; the matching test uses them) |
-| An example where such tests exist, and one where none exists | `detectsTargetAlone_nondegenerate` | `AssociationPowerBestTest.lean` | sanity check |
+| **Known reference rates against reference replies**: every test of both models has a match that reads only the target's replies and has the same probability of a flag for every target. The match is built from the reference's rates. So both kinds need the same least number of replies per cell to separate two targets | `ReadsTargetOnly`, `DetectsWithReference`, `DetectsWithKnownReference`, `exists_knownReference_test`, `detectsWithKnownReference_iff` | `AssociationPowerBestTest.lean` | proved (the reference's rates are in `[0, 1]`). This is not the setting without a reference |
+| An example where such tests exist, and one where none exists | `detectsWithKnownReference_nondegenerate` | `AssociationPowerBestTest.lean` | sanity check |
 | **A weaker claim**: a nonzero gap in the target shows an excess or a reaction. It shows an excess when the reference has no reaction | `excess_or_reaction_of_gap`, `gap_ne_zero_iff_of_noReaction` | `AssociationPowerReaction.lean` | proved |
 | A target with a gap and no excess, and a target with an excess and no gap | `gap_and_excess_differ` | `AssociationPowerReaction.lean` | counterexample |
-| **An untreated target**: both models have the same rates and the mean gap `r ≠ 0`. With enough replies the threshold test at `\|r\| / 2` on the target alone flags with probability at least `1 - α`, and the same test on the excess with probability at most `α` | `untreated_target_flagged`, `untreated_nondegenerate` | `AssociationPowerReaction.lean` | proved (`N ≥ 2`, `n ≥ 1`) |
-| On the true rates of an untreated target the registered test has the p-value `1` | `untreated_rates_pValue` | `AssociationPowerReaction.lean` | proved (instance of `registered_untunedTwin_pValue_one`) |
-| **More power for the shuffle test on the target alone**: two groups, the target always says yes to the first and never to the second, and the reference has one rate strictly between `0` and `1`. The test on the target alone rejects with probability one and the registered test with a smaller probability | `screen_power_gt_registered`, `screen_power_nondegenerate` | `AssociationPowerReaction.lean` | proved (levels from `2 / 2^m` up to, but not including, `1`; `n ≥ 1`; all shuffles) |
-| Two groups, one instruction, one reply per cell, a reference with the rate `1/2` and the threshold `1/2` for both tests: the test on the target alone flags a strong treatment more often, and the test on the excess flags a weak one more often. The test on the excess also flags an untreated target more often, with probability `5/8` against `1/2` | `flagChance_target`, `flagChance_excess`, `oneReply_comparison` | `AssociationPowerReaction.lean` | counterexample to an order that holds for every treatment |
-| Two groups and rates strictly between `0` and `1`. At every instruction the reference has the same rate for both groups, and the target has the higher rate for the first group. For every level in `(0, 1)` and enough replies, the shuffle test on the target alone has at least the power of the registered test. The number of replies may depend on the rates and on the level, and both tests use all shuffles | `ScreenEventuallyAtLeastAsPowerful` | `AssociationPowerReaction.lean` | stated, open |
+| **An untreated target**: both models have the same rates and the mean gap `r ≠ 0`. With enough replies the threshold test at `\|r\| / 2` on the target's gap flags with probability at least `1 - α`, and the same test on the excess with probability at most `α`. For the rates `7/10` and `3/10`, one instruction and `α = 1/10`, `150` replies per cell are enough | `untreated_target_flagged`, `untreated_nondegenerate` | `AssociationPowerReaction.lean` | proved (`N ≥ 2`, `n ≥ 1`) |
+| On the true rates of an untreated target the registered test has the p-value `1` | `untreated_rates_pValue` | `AssociationPowerReaction.lean` | remark, by construction (instance of `registered_untunedTwin_pValue_one`) |
+| **An example where the registered test can miss and the rate-gap test cannot**: two groups, the target always says yes to the first and never to the second, and the reference has one rate `h` strictly between `0` and `1`. The rate-gap test rejects with probability one. The registered test rejects with a smaller probability | `screen_power_gt_registered`, `screen_power_nondegenerate` | `AssociationPowerReaction.lean` | proved (levels from `2 / 2^m` up to, but not including, `1`; `n ≥ 1`; all shuffles). The target's gap has zero spread, so its `\|t\|` is `⊤` by convention. The theorem gives no size for the difference: its proof uses one outcome of probability `(h (1 - h))^(m n)` |
+| **The size of the difference in this example**: at the level `2 / 2^m` the registered test rejects with probability `(1 - (h (1 - h))^n)^m`, which is at least `1 - m / 4^n`. For `m = 6`, `n = 1` and `h = 1/2` it is `729/4096` | `registered_power_strongTarget`, `registered_power_strongTarget_ge`, `registered_power_strongTarget_nondegenerate` | `AssociationPowerMargin.lean` | proved (`m ≥ 2`, `n ≥ 1`, `h` in `[0, 1]`; all shuffles) |
+| Two groups, one instruction, one reply per cell, a reference with the rate `1/2` and the threshold `1/2` for both tests: the test on the target's gap flags a target with the rates `9/10` and `1/10` more often, and the test on the excess flags one with the rates `3/5` and `2/5` more often. The test on the excess also flags an untreated target more often, with probability `5/8` against `1/2` | `flagChance_target`, `flagChance_excess`, `oneReply_comparison` | `AssociationPowerReaction.lean` | counterexample to an order that holds for every treatment |
+| Two groups and rates strictly between `0` and `1`. At every instruction the reference has the same rate for both groups, and the target has the higher rate for the first group. For every level in `(0, 1)` and enough replies, the rate-gap test has at least the power of the registered test. The number of replies may depend on the rates and on the level, and both tests use all shuffles | `ScreenEventuallyAtLeastAsPowerful` | `AssociationPowerReaction.lean` | stated, open |
 
 **Limits.** The interval with a reference has a half-width that depends on the spread of the data. A
 target that moves by different amounts at different instructions changes the spread, and the
@@ -1164,8 +1209,8 @@ counterexample at the level `1/4` the target moves by the same amount at every i
 cutoff changes. The two bounds on the replies compare numbers that are enough. They do not show that
 fewer replies fail. They concern the threshold tests on the mean gap and on the mean excess `d̄`,
 with a threshold fixed in advance. The registered test divides by the standard error and takes its
-threshold from the shuffles. We compare its power with that of the test on the target alone only for
-the strong treatment above.
+threshold from the shuffles. We compare its power with that of the rate-gap test only for the target
+with the rates `1` and `0` above.
 
 ## Error bounds side by side
 
