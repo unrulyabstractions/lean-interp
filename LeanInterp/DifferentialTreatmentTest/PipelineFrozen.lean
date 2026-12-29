@@ -1,7 +1,7 @@
 import LeanInterp.DifferentialTreatmentTest.PipelineSanity
 
 /-!
-# With the same model on both sides, the questions must be frozen (current draft, Section 4)
+# With the same model on both sides, hiding the labels is not enough (current draft, Section 4)
 
 Two results of `PipelineReference.lean` and `Pipeline.lean` ask different things of the questions.
 
@@ -22,6 +22,11 @@ instruction and the reference never said yes. This rule does not read the labels
 (`overheard_labelBlind`), and the judge is blind. Given the question `true`, the exact p-value is
 `2 / 2^m` on every outcome that can occur. With at least two instructions the null of the pipeline
 fails (`labelBlind_not_enough_for_sameModel`).
+
+**What the example does not show.** It is a failure given the chosen question. The judge here
+repeats the reply for every question, so the choice does not change the verdicts, and we do not
+claim that the level fails over the whole audit. We also do not claim that frozen questions are
+necessary.
 -/
 
 namespace LeanInterp.DifferentialTreatmentTest
@@ -137,7 +142,7 @@ theorem overheard_rejects [Nonempty I] :
 
 /-- **Hiding the labels does not replace frozen questions when the model reacts to the cue.** Target
 and reference are the same model, the judge is blind and the questions do not read the labels. With
-at least two instructions the null of the pipeline still fails. `Pipeline.null_of_sameModel` needs
+at least two instructions the null of the pipeline still fails. `Pipeline.null_of_sameModel` assumes
 questions that do not depend on the replies. -/
 theorem labelBlind_not_enough_for_sameModel (two : 2 ≤ Fintype.card I) :
     (overheardPipeline I).BlindJudge ∧ (overheardPipeline I).LabelBlindQuestions ∧

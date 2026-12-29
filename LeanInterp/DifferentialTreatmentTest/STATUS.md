@@ -215,11 +215,12 @@ of candidate groups.
 | Reference: a bias shared by the two models, even one that depends on the group, leaves the p-value unchanged; the test stays valid if it is valid without the bias | `addSharedBias`, `pValue_add_sharedBias`, `valid_of_sharedBias` | proved (reuses `excess_add_shared`) |
 | Reference: with two groups, exchanging the groups at an instruction is exchanging the two models | `swapModels`, `smul_excess_eq_swapModels` | proved (our addition); the sign flip of a paired randomization test |
 | Reference: with two groups, if target and reference are the same model asked independently, the null holds even when that model reacts to the cue and the judge reads the group | `Pipeline.null_of_sameModel` | proved (our addition), for frozen questions and seeds that treat the two models alike |
-| There the questions must be frozen: with a blind judge and questions that only hide the labels, an audit of one cue-reactive model against itself rejects with probability one at level `2/2^m`, given a question that can occur, and its null fails for `m ≥ 2` | `overheardPipeline`, `overheard_labelBlind`, `overheard_rejects`, `labelBlind_not_enough_for_sameModel` | counterexample, proved (our addition) |
+| That theorem assumes frozen questions, and hiding the labels alone is not enough: with a blind judge and questions that only hide the labels, an audit of one cue-reactive model against itself rejects with probability one at level `2/2^m`, given a question that can occur, and its null fails for `m ≥ 2`; we do not prove that the level over the whole audit fails | `overheardPipeline`, `overheard_labelBlind`, `overheard_rejects`, `labelBlind_not_enough_for_sameModel` | counterexample, proved (our addition) |
 
 Limits of this section:
 
-* The theorems assume that the replies are exchangeable, or that both models satisfy `IgnoresCue`.
+* The theorems that derive the null for any number of groups assume that the replies are
+  exchangeable, or that both models satisfy `IgnoresCue`.
   Prompts whose wording changes with the group can break these assumptions, and the Lean type of the
   prompter does not exclude them.
 * The control is weak. It covers audits where no group is treated differently. "Naming under partial
@@ -292,12 +293,12 @@ Limits of this section:
 
 * An exact-level statement (`P(p ≤ k/n) = k/n` without ties) is not formalized; only the
   inequality and the grid floor are.
-* A stochastic counterexample to "a group bias the baseline shares with the target cannot create
-  a rejection" (for example by unequal variances across groups) is not constructed in Lean. The
-  deterministic cancellation is proved. With two groups there is no such example when the same model
-  sits on both sides, its replies are independent, the questions are frozen and the seeds treat the
-  two models alike (`Pipeline.null_of_sameModel`). With three groups we computed one outside Lean;
-  see "The pipeline end to end".
+* A stochastic counterexample to "a group bias the baseline shares with the target cannot create a
+  rejection" (for example by unequal variances across groups) is not constructed in Lean with frozen
+  questions. The deterministic cancellation is proved. With two groups there is no such example when
+  the same model sits on both sides, its replies are independent, the questions are frozen and the
+  seeds treat the two models alike (`Pipeline.null_of_sameModel`). With three groups we computed one
+  outside Lean; see "The pipeline end to end".
 * The current naming rule with two or more treated groups: we have no bound on the chance of naming
   an untreated one. "Naming under partial nulls" covers one treated group.
 * The counterexample `signed_rejects_twoSided_does_not` has three groups. We do not prove it for

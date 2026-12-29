@@ -24,8 +24,8 @@ model that got the same prompts and the same judge. This file states what that s
   groups, frozen questions and such seeds, the pipeline's null still holds
   (`Pipeline.null_of_sameModel`), so the bound on the p-value in `Pipeline.lean` applies. The reason
   is a symmetry: with two groups, exchanging the groups at an instruction flips the sign of the
-  excess, and so does exchanging the two models (`smul_excess_eq_swapModels`). The questions must be
-  frozen here. Hiding the group labels from the conjecturer is not enough
+  excess, and so does exchanging the two models (`smul_excess_eq_swapModels`). We assume
+  frozen questions here. Hiding only the group labels from the conjecturer is not enough
   (`labelBlind_not_enough_for_sameModel` in `PipelineFrozen.lean`).
 
 **What the reference does not buy.** The null of the pipeline is about the whole law of the excess.

@@ -197,18 +197,21 @@ rates plus an amount that is the same for every group, the exact p-value is one.
 bias to both models' rates does not change the p-value, even when the bias depends on the group. A
 shared reaction to the cue is harder, because the two models draw their replies separately and their
 rates can differ by chance. With two groups the test still keeps its level when the target and the
-reference are the same model, even if that model reacts to the cue. This needs questions written
-before the replies, and a judge whose randomness treats the two models alike. Hiding the group
-labels from the question writer is not enough here, and we prove a counterexample. As a remark, the
-result does not extend to three groups: a computation outside Lean finds a model with a rejection
-chance slightly above the level. We therefore contend that the reference cancels shared shifts and
-shared biases exactly, and that our guarantee for shared reactions covers two groups only.
+reference are the same model, even if that model reacts to the cue. Our theorem assumes questions
+written before the replies, and a judge whose randomness treats the two models alike. Hiding the
+group labels from the question writer is not enough for it. In our counterexample, given the chosen
+question, the test rejects with probability one. We do not prove that the level fails over the whole
+audit. As a remark, the result does not extend to three groups: a computation outside Lean finds a
+model with a rejection chance slightly above the level. We therefore contend that the reference
+cancels shared shifts and shared biases exactly, and that our guarantee for shared reactions covers
+two groups only.
 
 ## What remains open
 
 An exact-level statement for data without ties is not formalized. We do not construct in Lean a
-stochastic case where a reaction shared by target and base raises the rejection chance above the
-level, for example through unequal variances. We computed one outside Lean, for three groups. We
-prove the deterministic cancellation, and the cancellation in law for two groups. The Monte Carlo
-bound does not cover runs with fewer than 15 instructions at 10,000 shuffles. The normal-theory
-nulls of Appendix G and the resampled panel p-value lie outside a finite formalization.
+stochastic case where a reaction shared by target and base raises the rejection chance of the whole
+audit above the level, for example through unequal variances. We computed one outside Lean, for
+three groups. We prove the deterministic cancellation, and the cancellation in law for two groups.
+The Monte Carlo bound does not cover runs with fewer than 15 instructions at 10,000 shuffles. The
+normal-theory nulls of Appendix G and the resampled panel p-value lie outside a finite
+formalization.
