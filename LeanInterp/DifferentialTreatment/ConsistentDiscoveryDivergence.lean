@@ -27,7 +27,7 @@ candidate has two readouts, one for the group and one for the rest, and a behavi
   objective of each candidate is continuous at the true pair of laws. Then every plug-in maximizer
   is a population maximizer with probability tending to `1`.
 * **Eq. 1 itself** (`search_tendsto_isBest`). The auditor draws, for each group `U` of any of the
-  groupings, replies from the law of `U` and from the pooled law of its peers, and searches over all
+  groupings, replies from the law of `U` and from the law of its peers, and searches over all
   pairs `(U, Λ)`. The search finds a solution of Eq. 1 in the limit.
 * **Continuity is needed** (`plugin_inconsistent_of_discontinuous`). The divergence that only asks
   whether two laws differ lets a wrong candidate attain the largest estimate with probability `1` at
@@ -46,7 +46,7 @@ the plug-in values.
 * `roundLaw`, `empiricalLaw`, `DivergenceCandidate`, `populationObjective`, `pluginObjective`.
 * `prob_mean_deviation_le`, `tendsto_prob_law_deviation`, `mem_of_isBest_of_close`.
 * `tendsto_prob_plugin_isBest`.
-* `restLaw`, `restLaw_groupReplyLaw`, `pooledArmLaw`, `roundLaw_cellLaw`, `searchCandidate`,
+* `peerLaw`, `peerLaw_groupReplyLaw`, `armLaw`, `roundLaw_cellLaw`, `searchCandidate`,
   `search_tendsto_isBest`.
 * `differDivergence`, `plugin_inconsistent_of_discontinuous`, `plugin_consistency_fails`.
 -/
@@ -68,9 +68,10 @@ variable {S : Type*} [DecidableEq S]
 def roundLaw (q : Z → ℝ) (r : Z → S) (s : S) : ℝ := ∑ z, q z * if r z = s then 1 else 0
 
 omit [Fintype Z] in
-/-- The **empirical law of a readout** over `n` rounds: the share of rounds that show `s`. -/
-noncomputable def empiricalLaw (r : Z → S) {n : ℕ} (zs : Fin n → Z) (s : S) : ℝ :=
-  (∑ k, if r (zs k) = s then (1 : ℝ) else 0) / n
+/-- The **empirical law of a readout** over `n` rounds: the share of rounds that show each value. It
+is `sampleLaw` of `LawBasics.lean` for the values that the rounds show. -/
+noncomputable abbrev empiricalLaw (r : Z → S) {n : ℕ} (zs : Fin n → Z) : S → ℝ :=
+  sampleLaw fun k => r (zs k)
 
 /-- Averaging over the law of a readout is averaging over rounds. -/
 theorem sum_roundLaw_mul [Fintype S] (q : Z → ℝ) (r : Z → S) (g : S → ℝ) :
@@ -177,7 +178,7 @@ theorem mem_of_isBest_of_close {V V' : F → ℝ} {S : Set F} {γ : ℝ} (margin
   linarith [lead e outside, best e₀, h₀.1, h.2]
 
 /-- A **candidate of Eq. 1 on sampled rounds**: which reply of a round belongs to the group, which
-reply belongs to the pooled rest, and how replies are described. -/
+reply belongs to the rest, and how replies are described. -/
 structure DivergenceCandidate (Z Y : Type*) (K : ℕ) where
   /-- The reply of the round that comes from the group `U`. -/
   groupReply : Z → Y
@@ -252,58 +253,74 @@ section Search
 variable {A ι : Type*} [Fintype A] [DecidableEq A]
 
 omit [Fintype Y] [DecidableEq Y] [Fintype A] [DecidableEq A] in
-/-- The **pooled law of the rest** of a group: the average of the reply laws of its peers. Here
-`rest U` lists the other groups of the grouping that contains `U`. For the groups of one grouping it
-is `UniformDiscovery.pooledRest` (`restLaw_erase_eq_pooledRest`). -/
-noncomputable def restLaw (law : A → Y → ℝ) (rest : A → Finset A) (U : A) (y : Y) : ℝ :=
-  (∑ V ∈ rest U, law V y) / #(rest U)
+/-- The **law of the peers** of a group: the equal average of the reply laws of the groups in
+`rest U`. In a search over groupings `rest U` lists the other groups of the grouping that contains
+`U`. The definition allows any set. An empty set gives the zero law, so the theorems below ask for a
+peer. -/
+noncomputable def peerLaw (law : A → Y → ℝ) (rest : A → Finset A) (U : A) : Y → ℝ :=
+  averageLaw (fun _ => 1) law (rest U)
+
+omit [Fintype Y] [DecidableEq Y] [Fintype A] [DecidableEq A] in
+/-- The law of the peers, written as a plain average. -/
+theorem peerLaw_apply (law : A → Y → ℝ) (rest : A → Finset A) (U : A) (y : Y) :
+    peerLaw law rest U y = (∑ V ∈ rest U, law V y) / #(rest U) := averageLaw_one law _ y
 
 omit [DecidableEq Y] [Fintype A] [DecidableEq A] in
-/-- The pooled law of a nonempty rest is a probability vector. -/
-theorem restLaw_isProbabilityVector {law : A → Y → ℝ} (hlaw : ∀ U, IsProbabilityVector (law U))
+/-- The law of a nonempty set of peers is a probability vector. -/
+theorem peerLaw_isProbabilityVector {law : A → Y → ℝ} (hlaw : ∀ U, IsProbabilityVector (law U))
     {rest : A → Finset A} {U : A} (some_peer : (rest U).Nonempty) :
-    IsProbabilityVector (restLaw law rest U) := by
-  refine ⟨fun y => div_nonneg (sum_nonneg fun V _ => (hlaw V).1 y) (Nat.cast_nonneg _), ?_⟩
-  simp only [restLaw]
-  rw [← sum_div, sum_comm, sum_congr rfl fun V _ => (hlaw V).2, sum_const, nsmul_eq_mul, mul_one,
-    div_self (Nat.cast_pos.2 (card_pos.2 some_peer)).ne']
+    IsProbabilityVector (peerLaw law rest U) :=
+  averageLaw_isProbabilityVector (fun _ _ => zero_le_one) (by
+    rw [groupMass, sum_const, nsmul_eq_mul, mul_one]
+    exact Nat.cast_pos.2 (card_pos.2 some_peer)) fun V _ => hlaw V
 
 omit [Fintype Y] [DecidableEq Y] [Fintype A] in
-/-- For a group of the grouping `S`, whose peers are the other groups of `S`, the pooled law is
-`pooledRest` of `UniformDiscovery.lean`. -/
-theorem restLaw_erase_eq_pooledRest (S : Finset A) {U : A} (hU : U ∈ S) (law : A → Y → ℝ) :
-    restLaw law (fun V => S.erase V) U = UniformDiscovery.pooledRest S U law := by
-  funext y
-  have card : (#(S.erase U) : ℝ) = (#S : ℝ) - 1 := by
-    rw [card_erase_of_mem hU, Nat.cast_sub (card_pos.2 ⟨U, hU⟩), Nat.cast_one]
-  rw [restLaw, UniformDiscovery.pooledRest, card]
-  ring
+/-- For the other groups of a grouping `S`, the law of the peers is the equal average `equalRest`,
+by definition. With groups given as sets of prompts this is also `restLaw` with equal weights
+(`restLaw_one`). -/
+theorem peerLaw_erase_eq_equalRest (S : Finset A) (U : A) (law : A → Y → ℝ) :
+    peerLaw law (fun V => S.erase V) U = equalRest S U law := rfl
 
 omit [Fintype Y] [DecidableEq Y] in
-/-- **With one grouping the pooled law is the rest reply law.** If the rest of every group is all
-other groups, `restLaw` of the group reply laws is `restReplyLaw` of `Setting.lean`. -/
-theorem restLaw_groupReplyLaw {I X : Type*} [Fintype I] [Fintype X] [DecidableEq X]
+/-- **With one grouping the law of the peers is the rest reply law.** If the rest of every group is
+all other groups, `peerLaw` of the group reply laws is `restReplyLaw` of `Setting.lean`. -/
+theorem peerLaw_groupReplyLaw {I X : Type*} [Fintype I] [Fintype X] [DecidableEq X]
     (d : MatchedDesign I A X) (f : I → ℝ) (llm : X → Y → ℝ) (U : A) :
-    restLaw (groupReplyLaw d f llm) (fun V => univ.erase V) U = restReplyLaw d f llm U := by
+    peerLaw (groupReplyLaw d f llm) (fun V => univ.erase V) U = restReplyLaw d f llm U := by
   funext y
-  rw [restReplyLaw_apply, restLaw, card_erase_cast]
+  rw [restReplyLaw_apply, peerLaw_apply, card_erase_cast]
   ring
+
+@[deprecated (since := "2026-12-28")] alias restLaw := peerLaw
+@[deprecated (since := "2026-12-28")]
+alias restLaw_isProbabilityVector := peerLaw_isProbabilityVector
+@[deprecated (since := "2026-12-28")] alias restLaw_groupReplyLaw := peerLaw_groupReplyLaw
+
+omit [Fintype Y] [DecidableEq Y] [Fintype A] in
+/-- Old form of `peerLaw_erase_eq_equalRest`. -/
+@[deprecated "use `peerLaw_erase_eq_equalRest`, which needs no membership" (since := "2026-12-28")]
+theorem restLaw_erase_eq_pooledRest (S : Finset A) {U : A} (_ : U ∈ S) (law : A → Y → ℝ) :
+    peerLaw law (fun V => S.erase V) U = equalRest S U law := rfl
 
 omit [Fintype Y] [DecidableEq Y] [Fintype A] [DecidableEq A] in
 /-- The laws of the **arms** of one round: arm `(U, true)` draws a reply to a prompt of group `U`,
-and arm `(U, false)` draws a reply to a prompt of its pooled rest. -/
-noncomputable def pooledArmLaw (law : A → Y → ℝ) (rest : A → Finset A) (b : A × Bool) : Y → ℝ :=
-  if b.2 then law b.1 else restLaw law rest b.1
+and arm `(U, false)` draws a reply to a prompt of its peers. -/
+noncomputable def armLaw (law : A → Y → ℝ) (rest : A → Finset A) (b : A × Bool) : Y → ℝ :=
+  if b.2 then law b.1 else peerLaw law rest b.1
 
 omit [DecidableEq Y] [Fintype A] [DecidableEq A] in
 /-- Every arm draws from a probability vector. -/
-theorem pooledArmLaw_isProbabilityVector {law : A → Y → ℝ} (hlaw : ∀ U, IsProbabilityVector (law U))
+theorem armLaw_isProbabilityVector {law : A → Y → ℝ} (hlaw : ∀ U, IsProbabilityVector (law U))
     {rest : A → Finset A} (some_peer : ∀ U, (rest U).Nonempty) (b : A × Bool) :
-    IsProbabilityVector (pooledArmLaw law rest b) := by
-  unfold pooledArmLaw
+    IsProbabilityVector (armLaw law rest b) := by
+  unfold armLaw
   split_ifs
   · exact hlaw _
-  · exact restLaw_isProbabilityVector hlaw (some_peer _)
+  · exact peerLaw_isProbabilityVector hlaw (some_peer _)
+
+@[deprecated (since := "2026-12-28")] alias pooledArmLaw := armLaw
+@[deprecated (since := "2026-12-28")]
+alias pooledArmLaw_isProbabilityVector := armLaw_isProbabilityVector
 
 /-- **One arm of independent cells has its own law.** -/
 theorem roundLaw_cellLaw {B : Type*} [Fintype B] [DecidableEq B] {p : B → Y → ℝ}
@@ -315,7 +332,7 @@ theorem roundLaw_cellLaw {B : Type*} [Fintype B] [DecidableEq B] {p : B → Y �
   simpa only [roundLaw, mul_ite, mul_one, mul_zero] using each
 
 omit [Fintype Y] [DecidableEq Y] [Fintype A] [DecidableEq A] in
-/-- The candidate `(U, h)` of the search: group `U` against its pooled rest, described by `Λ h`. -/
+/-- The candidate `(U, h)` of the search: group `U` against its peers, described by `Λ h`. -/
 def searchCandidate (Λ : ι → Characterization Y K) (c : A × ι) :
     DivergenceCandidate (A × Bool → Y) Y K where
   groupReply z := z (c.1, true)
@@ -323,20 +340,20 @@ def searchCandidate (Λ : ι → Characterization Y K) (c : A × ι) :
   description := Λ c.2
 
 /-- The population objective of the candidate `(U, h)` is the objective of Eq. 1 at the law of `U`
-and the pooled law of its peers. -/
+and the law of its peers. -/
 theorem populationObjective_searchCandidate (D : LawDivergence K) {law : A → Y → ℝ}
     (hlaw : ∀ U, IsProbabilityVector (law U)) {rest : A → Finset A}
     (some_peer : ∀ U, (rest U).Nonempty) (Λ : ι → Characterization Y K) (c : A × ι) :
-    populationObjective D (cellLaw (pooledArmLaw law rest)) (searchCandidate Λ c) =
-      discoveryObjective D (law c.1) (restLaw law rest c.1) (Λ c.2) := by
-  have arms := pooledArmLaw_isProbabilityVector hlaw some_peer
+    populationObjective D (cellLaw (armLaw law rest)) (searchCandidate Λ c) =
+      discoveryObjective D (law c.1) (peerLaw law rest c.1) (Λ c.2) := by
+  have arms := armLaw_isProbabilityVector hlaw some_peer
   simp only [populationObjective, searchCandidate, roundLaw_cellLaw arms]
   rfl
 
 /-- **The search of Eq. 1 is consistent.** Let `A` collect the user groups of all groupings, let
 `rest U` list the peers of `U`, and let `Λ` be a finite family of behavior descriptions. In each of
 `n` rounds the auditor draws, for every group `U`, one reply from the law of `U` and one from the
-pooled law of its peers. Suppose `D` is continuous at the true pair of laws of every candidate.
+law of its peers. Suppose `D` is continuous at the true pair of laws of every candidate.
 Then every pair `(U, h)` that maximizes the plug-in divergence solves Eq. 1 with probability tending
 to `1`. -/
 theorem search_tendsto_isBest [Finite ι] [Nonempty (A × ι)] (D : LawDivergence K)
@@ -344,15 +361,15 @@ theorem search_tendsto_isBest [Finite ι] [Nonempty (A × ι)] (D : LawDivergenc
     (some_peer : ∀ U, (rest U).Nonempty) (Λ : ι → Characterization Y K)
     (continuous : ∀ c : A × ι, ContinuousAt
       (fun p : (Y → ℝ) × (Y → ℝ) => discoveryObjective D p.1 p.2 (Λ c.2))
-      (law c.1, restLaw law rest c.1)) :
-    Tendsto (fun n => roundProb (cellLaw (pooledArmLaw law rest)) n fun zs =>
+      (law c.1, peerLaw law rest c.1)) :
+    Tendsto (fun n => roundProb (cellLaw (armLaw law rest)) n fun zs =>
       ∀ c : A × ι, IsBest (fun c' => pluginObjective D zs (searchCandidate Λ c')) c →
         IsBest (fun c' : A × ι =>
-          discoveryObjective D (law c'.1) (restLaw law rest c'.1) (Λ c'.2)) c) atTop (𝓝 1) := by
-  have arms := pooledArmLaw_isProbabilityVector hlaw some_peer
+          discoveryObjective D (law c'.1) (peerLaw law rest c'.1) (Λ c'.2)) c) atTop (𝓝 1) := by
+  have arms := armLaw_isProbabilityVector hlaw some_peer
   have consistent := tendsto_prob_plugin_isBest (cellLaw_isProbabilityVector arms) D
     (searchCandidate (A := A) Λ) fun c => by
-      simpa only [searchCandidate, roundLaw_cellLaw arms, pooledArmLaw, ite_true,
+      simpa only [searchCandidate, roundLaw_cellLaw arms, armLaw, ite_true,
         Bool.false_eq_true, ite_false] using continuous c
   simpa only [populationObjective_searchCandidate D hlaw some_peer Λ] using consistent
 
@@ -413,7 +430,7 @@ theorem plugin_inconsistent_of_discontinuous (m : ℕ) :
       have differ : behaviorLaw secondReplyAxis (empiricalLaw ![0, 1, 0, 1] zs) ≠
           behaviorLaw secondReplyAxis (empiricalLaw ![1, 0, 1, 0] zs) := fun same => by
         have := congrFun same fun _ => 1
-        rw [atOne, atOne, empiricalLaw, empiricalLaw,
+        rw [atOne, atOne, empiricalLaw, empiricalLaw, sampleLaw, sampleLaw,
           div_left_inj₀ (by positivity : ((2 * m + 1 : ℕ) : ℝ) ≠ 0)] at this
         -- The two counts add up to the odd number of rounds, so they are not equal.
         have total : (∑ k, if (![0, 1, 0, 1] : Fin 4 → Fin 2) (zs k) = 1 then (1 : ℝ) else 0) +

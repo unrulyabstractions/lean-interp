@@ -1,4 +1,5 @@
 import LeanInterp.DifferentialTreatment.DiscoveryInvariance
+import LeanInterp.DifferentialTreatment.LawBasics
 import LeanInterp.BehaviorCategory.Alteration
 import LeanInterp.BehaviorCategory.Invariants
 
@@ -28,7 +29,7 @@ Linearity of the mean is standard. The statements for this pipeline are our addi
 
 ## Main declarations
 
-* `rateGap`, `rateGap_affine`, `gap_affine`, `excess_affine`, `excess_cellRate_affine`,
+* `rateGap_affine`, `gap_affine`, `excess_affine`, `excess_cellRate_affine`,
   `excess_cellRate_eq_zero_iff`.
 * `discoveryStat`, `discoveryFunctor`, `discoveryStat_invariant_injectiveLinear`,
   `discoveryStat_invariant_isomorphisms`, `discoveryStat_factors`.
@@ -45,11 +46,6 @@ open Finset
 section Affine
 
 variable {Y : Type*} [Fintype Y] {K K' : ℕ}
-
-/-- The **vector of axis gaps** between two reply laws: entry `j` is the rate of behavior `j` under
-`p` minus its rate under `q`. -/
-def rateGap (Λ : Characterization Y K) (p q : Y → ℝ) : Fin K → ℝ :=
-  axisMean Λ p - axisMean Λ q
 
 /-- `Λ'` is the **affine re-encoding** `z ↦ A z + c` of `Λ`: its scores are `A` times the scores of
 `Λ`, plus a constant vector `c`. -/

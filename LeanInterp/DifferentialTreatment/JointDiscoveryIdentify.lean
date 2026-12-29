@@ -61,7 +61,8 @@ theorem groupGap_congr {D₀ : (Y → ℝ) → (Y → ℝ) → ℝ} {w : Finset 
     {U : Finset X} (hU : U ∈ G.parts) : groupGap D₀ w p (G, U) = groupGap D₀ w p' (G, U) := by
   have rest : restLaw w p G U = restLaw w p' G U := by
     funext y
-    rw [restLaw, restLaw, sum_congr rfl fun V hV => by rw [same V (mem_of_mem_erase hV)]]
+    rw [restLaw_apply, restLaw_apply,
+      sum_congr rfl fun V hV => by rw [same V (mem_of_mem_erase hV)]]
   rw [groupGap, groupGap, rest, same U hU]
 
 /-- With one grouping, the best groups depend only on the reply laws of its groups. -/
@@ -96,7 +97,7 @@ theorem restLaw_odd (hw : ∀ V ∈ G.parts, 0 < w V) :
   funext y
   have others : ∀ V ∈ G.parts.erase O, w V * oddGroupLaws O a b V y = w V * b y := fun V hV => by
     rw [oddGroupLaws, ite_eq_right (ne_of_mem_erase hV)]
-  rw [restLaw, sum_congr rfl others, ← sum_mul,
+  rw [restLaw_apply, sum_congr rfl others, ← sum_mul,
     mul_div_cancel_left₀ _ (restWeight_pos hw O).ne']
 
 /-- The rest of any other group mixes the two laws. The odd group's law gets its share of the
@@ -113,7 +114,7 @@ theorem restLaw_other (hw : ∀ V ∈ G.parts, 0 < w V) (hO : O ∈ G.parts) (ne
       ring
     · ring
   have total := (restWeight_pos hw U).ne'
-  rw [restLaw, sum_congr rfl term, sum_add_distrib, ← sum_mul, sum_ite_eq', ite_eq_left mem]
+  rw [restLaw_apply, sum_congr rfl term, sum_add_distrib, ← sum_mul, sum_ite_eq', ite_eq_left mem]
   field_simp
 
 variable [Fintype Y]
@@ -205,7 +206,7 @@ theorem groupGap_const (hw : ∀ V ∈ G.parts, 0 < w V) (U : Finset X) :
     groupGap totalVariationDist w (fun _ => q) (G, U) = 0 := by
   have rest : restLaw w (fun _ => q) G U = q := by
     funext y
-    rw [restLaw, ← sum_mul, mul_div_cancel_left₀ _ (restWeight_pos hw U).ne']
+    rw [restLaw_apply, ← sum_mul, mul_div_cancel_left₀ _ (restWeight_pos hw U).ne']
   rw [groupGap, rest, totalVariationDist_self]
 
 /-- **One treated group, even reference: the best group is the treated one.** Fix the grouping `G`.

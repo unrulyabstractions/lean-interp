@@ -44,8 +44,8 @@ variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y]
 
 /-! ### Some single prompt has at least half of the optimum -/
 
-/-- The **spread** of a prompt: the total variation between its reply law and the reply law of all
-prompts pooled. -/
+/-- The **spread** of a prompt: the total variation between its reply law and the reply law of the
+set of all prompts. -/
 noncomputable def spread (w : X → ℝ) (llm : X → Y → ℝ) (x : X) : ℝ :=
   (1 / 2) * ∑ y, |llm x y - groupMean w (fun x => llm x y) univ|
 
@@ -98,7 +98,7 @@ theorem exists_single_ge {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm : X → Y �
   obtain ⟨x, hx, most⟩ := exists_max_image S (fun x => splitTV w llm {x}) hS.1
   refine ⟨x, hx, ?_⟩
   have average : ∑ z ∈ S, w z * spread w llm z ≤ mass w S * splitTV w llm {x} := by
-    rw [mass, sum_mul]
+    rw [mass, groupMass, sum_mul]
     exact sum_le_sum fun z hz => mul_le_mul_of_nonneg_left
       ((spread_le_splitTV_singleton hw llm (isSplit_singleton z)).trans (most z hz)) (hw z).le
   calc mass w Sᶜ * splitTV w llm S

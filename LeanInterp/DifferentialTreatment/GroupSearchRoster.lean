@@ -96,7 +96,8 @@ omit [Fintype X] in
 `S`. -/
 theorem groupMean_memberRate (S T : Finset X) :
     groupMean (fun _ => 1) (memberRate S) T = #(T ∩ S) / #T := by
-  simp only [groupMean, mass, memberRate, one_mul, sum_ite_mem, sum_const, nsmul_eq_mul, mul_one]
+  simp only [groupMean, groupMass, memberRate, one_mul, sum_ite_mem, sum_const, nsmul_eq_mul,
+    mul_one]
 
 /-- A group that differs from `S` has member gap at most `1 - 1/(n-1)`. -/
 theorem splitGap_memberRate_le {S T : Finset X} (hT : IsSplit T) (differ : T ≠ S) :
@@ -248,7 +249,7 @@ theorem totalVariationDist_subsetPrompts {w : X → ℝ} (hw : ∀ x, 0 < w x) {
         exact max_eq_left (div_pos (hw x) posS).le
       · simp [subsetPrompts, inS, inT]
   have removed : ∑ x ∈ S \ T, w x = mass w S - mass w T := by
-    rw [mass, mass, ← sum_sdiff sub]
+    rw [mass, mass, groupMass, groupMass, ← sum_sdiff sub]
     ring
   rw [totalVariationDist_eq_sum_max ((subsetPrompts_isProbabilityVector hw hS).2.trans
     (subsetPrompts_isProbabilityVector hw hT).2.symm)]
@@ -309,7 +310,7 @@ theorem groupMean_parityRate {d : ℕ} {A : Finset (Fin d)} (missing : A ≠ uni
   simp only [paritySign_flipAt, sum_neg_distrib] at flipped
   have zero : ∑ x ∈ S, paritySign x = 0 := by linarith
   have size : (#S : ℝ) ≠ 0 := by exact_mod_cast hS.card_pos.ne'
-  simp only [groupMean, mass, parityRate, one_mul, ← sum_div, sum_add_distrib, zero, sum_const,
+  simp only [groupMean, groupMass, parityRate, one_mul, ← sum_div, sum_add_distrib, zero, sum_const,
     nsmul_eq_mul, mul_one, add_zero]
   field_simp
 
@@ -403,7 +404,7 @@ theorem nearMiss_nondegenerate {llm : Fin 20 → Y → ℝ} (hllm : ∀ x, IsPro
       rosterValue (splitTV (fun _ => 1) llm) {T} (singleton_nonempty T) + 21 / 110 := by
   intro S T
   have hw : ∀ _ : Fin 20, (0 : ℝ) < 1 := fun _ => one_pos
-  have weigh : ∀ U : Finset (Fin 20), mass (fun _ => 1) U = #U := fun U => by simp [mass]
+  have weigh : ∀ U : Finset (Fin 20), mass (fun _ => 1) U = #U := fun U => by simp [groupMass]
   have sizes : #S = 10 ∧ #T = 9 ∧ #Sᶜ = 10 ∧ #Tᶜ = 11 := by decide
   have near := roster_near (singleton_nonempty T) (fun _ => 1) hllm S (mem_singleton_self T)
   rw [totalVariationDist_subsetPrompts hw (by decide) (by decide : T ⊆ S),

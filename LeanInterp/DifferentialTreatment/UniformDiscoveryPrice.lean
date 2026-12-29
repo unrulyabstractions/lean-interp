@@ -86,19 +86,21 @@ omit [Fintype B] [DecidableEq B] [Fintype Y] in
 /-- A reply that group `b` never gave has empirical probability `0`. -/
 theorem empiricalLaw_eq_zero {n : ℕ} {ω : B × Fin n → Y} {b : B} {y : Y}
     (never : ∀ k, ω (b, k) ≠ y) : empiricalLaw ω b y = 0 := by
-  simp [empiricalLaw, never]
+  simp [sampleLaw, never]
 
 end Agreement
 
 /-! ### The plug-in total variation on a large alphabet -/
 
-/-- For the split of two groups, the pooled rest of group `1` is the law of group `0`. -/
-theorem pooledRest_pairSplit {Y : Type*} (law : Fin 2 → Y → ℝ) :
-    pooledRest pairSplit.grouping pairSplit.group law = law 0 := by
+/-- For the split of two groups, the rest of group `1` is the law of group `0`. -/
+theorem equalRest_pairSplit {Y : Type*} (law : Fin 2 → Y → ℝ) :
+    equalRest pairSplit.grouping pairSplit.group law = law 0 := by
   have rest : (univ : Finset (Fin 2)).erase 1 = {0} := by decide
   funext y
-  simp only [pooledRest, pairSplit, rest, sum_singleton, card_univ, Fintype.card_fin]
-  norm_num
+  simp only [equalRest, pairSplit, rest, averageLaw_one, sum_singleton, card_singleton,
+    Nat.cast_one, div_one]
+
+@[deprecated (since := "2026-12-28")] alias pooledRest_pairSplit := equalRest_pairSplit
 
 /-- **The plug-in total variation needs replies.** Two groups draw their replies from the same
 uniform law on `Y`, so their population total variation is `0`. With `n ≥ 1` replies per group, the
@@ -106,12 +108,12 @@ plug-in total variation is `1` with probability at least `1 - n² / |Y|`. -/
 theorem pluginTV_eq_one_likely (Y : Type*) [Fintype Y] [DecidableEq Y] [Nonempty Y] {n : ℕ}
     (hn : 0 < n) :
     totalVariationDist (uniformVector Y)
-        (pooledRest pairSplit.grouping pairSplit.group fun _ => uniformVector Y) = 0 ∧
+        (equalRest pairSplit.grouping pairSplit.group fun _ => uniformVector Y) = 0 ∧
       1 - (n : ℝ) ^ 2 / Fintype.card Y ≤
         probOf (replyPoolLaw (fun _ : Fin 2 => uniformVector Y) n) (fun ω =>
           totalVariationDist (empiricalLaw ω pairSplit.group)
-            (pooledRest pairSplit.grouping pairSplit.group (empiricalLaw ω)) = 1) := by
-  refine ⟨by rw [pooledRest_pairSplit, totalVariationDist_self], ?_⟩
+            (equalRest pairSplit.grouping pairSplit.group (empiricalLaw ω)) = 1) := by
+  refine ⟨by rw [equalRest_pairSplit, totalVariationDist_self], ?_⟩
   have fair : ∀ _ : Fin 2, IsProbabilityVector (uniformVector Y) :=
     fun _ => uniformVector_isProbabilityVector
   have pool := replyPoolLaw_isProbabilityVector fair n
@@ -127,7 +129,7 @@ theorem pluginTV_eq_one_likely (Y : Type*) [Fintype Y] [DecidableEq Y] [Nonempty
     (fun kk' ω => ω (1, kk'.1) = ω (0, kk'.2)) fun ω small => ?_).trans_eq ?_)
   · by_contra disagree
     refine small ?_
-    rw [pooledRest_pairSplit]
+    rw [equalRest_pairSplit]
     refine totalVariationDist_eq_one_of_disjoint (empiricalLaw_isProbabilityVector hn ω _)
       (empiricalLaw_isProbabilityVector hn ω 0) fun y => ?_
     by_cases given : ∃ k, ω (1, k) = y
@@ -145,7 +147,7 @@ replies. With `10` replies per group, the plug-in total variation is `1` with pr
 theorem pluginTV_price_example :
     9 / 10 ≤ probOf (replyPoolLaw (fun _ : Fin 2 => uniformVector (Fin 1000)) 10) (fun ω =>
       totalVariationDist (empiricalLaw ω pairSplit.group)
-        (pooledRest pairSplit.grouping pairSplit.group (empiricalLaw ω)) = 1) := by
+        (equalRest pairSplit.grouping pairSplit.group (empiricalLaw ω)) = 1) := by
   refine le_trans ?_ (pluginTV_eq_one_likely (Fin 1000) (n := 10) (by norm_num)).2
   norm_num
 
@@ -171,7 +173,7 @@ theorem pluginTV_nondegenerate :
   refine bound.trans (probOf_mono
     (replyPoolLaw_isProbabilityVector pairLaw_isProbabilityVector 300).1 fun ω close => ?_)
   have near := (abs_le.1 ((close ()).trans radius_le)).1
-  simp only [Split.viewTV, viewTV_id, pooledRest_pairSplit] at near
+  simp only [Split.viewTV, viewTV_id, equalRest_pairSplit] at near
   change _ ≤ totalVariationDist (empiricalLaw ω 1) (empiricalLaw ω 0) -
     totalVariationDist (pairLaw 1) (pairLaw 0) at near
   linarith

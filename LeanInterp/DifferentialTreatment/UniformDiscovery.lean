@@ -9,9 +9,9 @@ with a score in `[0, 1]`. The **rate** of an axis is its mean score under a repl
 
 Group-conditional behavior discovery searches over **candidates**. A candidate names a grouping of
 the users, one group `U` of that grouping, a characterization and one of its axes. Its population
-**gap** is the rate under the law of `U` minus the rate under the **pooled rest**, the average law
-of the other groups. The auditor sees only `n` sampled replies per group. The **plug-in gap** uses
-the sampled frequencies in place of the unknown laws.
+**gap** is the rate under the law of `U` minus the rate under the **rest**, the equal average of the
+laws of the other groups (`equalRest`). The auditor sees only `n` sampled replies per group. The
+**plug-in gap** uses the sampled frequencies in place of the unknown laws.
 
 This file asks how far the plug-in gaps can be from the population gaps, for all candidates of a
 finite search family `F` at the same time.
@@ -44,7 +44,7 @@ elements of `A`. The definitions are in `UniformDiscoverySampling.lean`, `Select
 
 ## Main declarations
 
-* `Split`, `Candidate`, `pooledRest`, `Split.gap`, `Candidate.gap`.
+* `Split`, `Candidate`, `equalRest`, `Split.gap`, `Candidate.gap`.
 * `Split.gap_eq_weightedRate`, `Split.sum_weight_sq`, `Split.gap_tail`, `Split.gap_tail_two`,
   `Split.gap_upper_tail_two`.
 * `radius`, `uniform_weightedRate_bound`, `uniform_gap_bound`,
@@ -83,20 +83,17 @@ structure Candidate (B Y : Type*) (K : ℕ) extends Split B where
   /-- The axis of `Λ` on which the group and the rest are compared. -/
   axis : Fin K
 
-/-- **The pooled rest** of group `U` in the grouping `𝒰`: the average of the reply laws of the
-other groups, with equal weights. -/
-noncomputable def pooledRest (𝒰 : Finset B) (U : B) (law : B → Y → ℝ) (y : Y) : ℝ :=
-  (1 / ((#𝒰 : ℝ) - 1)) * ∑ b ∈ 𝒰.erase U, law b y
+@[deprecated (since := "2026-12-28")] alias pooledRest := equalRest
 
 /-- **The gap of a split on a score** `g`: the mean of `g` under the group's law minus its mean
-under the pooled rest. Applied to the empirical laws, it is the plug-in gap. -/
+under the rest. Applied to the empirical laws, it is the plug-in gap. -/
 noncomputable def Split.gap (S : Split B) (g : Y → ℝ) (law : B → Y → ℝ) : ℝ :=
-  testMean (law S.group) g - testMean (pooledRest S.grouping S.group law) g
+  testMean (law S.group) g - testMean (equalRest S.grouping S.group law) g
 
 /-- **The gap of a candidate**: the rate of its axis under its group minus the rate under the
-pooled rest. -/
+rest. -/
 noncomputable def Candidate.gap (c : Candidate B Y K) (law : B → Y → ℝ) : ℝ :=
-  axisMean c.axes (law c.group) c.axis - axisMean c.axes (pooledRest c.grouping c.group law) c.axis
+  rateGap c.axes (law c.group) (equalRest c.grouping c.group law) c.axis
 
 omit [Fintype B] [DecidableEq Y] in
 /-- A candidate's gap is its split's gap on the score of its axis. -/
@@ -116,16 +113,16 @@ theorem Split.card_others (S : Split B) :
   rw [card_erase_of_mem S.group_mem, Nat.cast_sub (by linarith [S.two_groups]), Nat.cast_one]
 
 omit [Fintype B] [DecidableEq Y] in
-/-- The pooled rest of a split is a probability vector. -/
-theorem Split.pooledRest_isProbabilityVector (S : Split B) {law : B → Y → ℝ}
+/-- The rest of a split is a probability vector. -/
+theorem Split.equalRest_isProbabilityVector (S : Split B) {law : B → Y → ℝ}
     (hlaw : ∀ b, IsProbabilityVector (law b)) :
-    IsProbabilityVector (pooledRest S.grouping S.group law) := by
-  refine ⟨fun y => mul_nonneg (one_div_nonneg.2 S.others_pos.le)
-    (sum_nonneg fun b _ => (hlaw b).1 y), ?_⟩
-  simp only [pooledRest]
-  rw [← mul_sum, sum_comm]
-  simp only [fun b => (hlaw b).2, sum_const, nsmul_eq_mul, mul_one]
-  rw [S.card_others, one_div_mul_cancel S.others_pos.ne']
+    IsProbabilityVector (equalRest S.grouping S.group law) := by
+  refine averageLaw_isProbabilityVector (fun _ _ => zero_le_one) ?_ fun b _ => hlaw b
+  rw [groupMass, sum_const, nsmul_eq_mul, mul_one, S.card_others]
+  exact S.others_pos
+
+@[deprecated (since := "2026-12-28")]
+alias Split.pooledRest_isProbabilityVector := Split.equalRest_isProbabilityVector
 
 /-! ### A gap is a weighted rate -/
 
@@ -157,7 +154,7 @@ theorem Split.gap_eq_weightedRate (S : Split B) (g : Y → ℝ) (law : B → Y �
   simp only [id, one_mul, neg_mul, sum_neg_distrib, ← mul_sum, ← sub_eq_add_neg] at total
   rw [weightedRate, total, Split.gap]
   congr 1
-  simp only [testMean, pooledRest, mul_sum, sum_mul]
+  simp only [testMean, equalRest_apply S.group_mem, mul_sum, sum_mul]
   rw [sum_comm]
   exact sum_congr rfl fun b _ => sum_congr rfl fun y _ => by ring
 
@@ -290,7 +287,7 @@ theorem uniform_gap_bound {law : B → Y → ℝ} (hlaw : ∀ b, IsProbabilityVe
 
 /-- **Uniform bound for gaps in large groupings.** If every grouping of the family has at least
 `N₀ ≥ 2` groups, the radius improves to `√((N₀ / (N₀ - 1)) log(2|F| / δ) / (2n))`. It approaches
-the radius of a single rate as `N₀` grows, because the pooled rest is then almost noiseless. -/
+the radius of a single rate as `N₀` grows, because the rest is then almost noiseless. -/
 theorem uniform_gap_bound_of_large_groupings {law : B → Y → ℝ}
     (hlaw : ∀ b, IsProbabilityVector (law b)) {n : ℕ} (hn : 0 < n) {F : Type*} [Fintype F]
     (c : F → Candidate B Y K) {N₀ : ℕ} (two : 2 ≤ N₀) (large : ∀ t, N₀ ≤ #(c t).grouping) {δ : ℝ}
@@ -353,12 +350,12 @@ def pairCandidate : Candidate (Fin 2) (Fin 2) 1 where
   axes := secondReply
   axis := 0
 
-/-- For the pair candidate, the pooled rest is the law of group `0`. -/
+/-- For the pair candidate, the rest is the law of group `0`. -/
 theorem pairCandidate_gap (law : Fin 2 → Fin 2 → ℝ) :
     pairCandidate.gap law = law 1 1 - law 0 1 := by
   have rest : (univ : Finset (Fin 2)).erase 1 = {0} := by decide
-  simp [Candidate.gap, axisMean, pairCandidate, pairSplit, secondReply, pooledRest, rest]
-  norm_num
+  simp [Candidate.gap, rateGap, axisMean, pairCandidate, pairSplit, secondReply, equalRest, rest,
+    averageLaw_one]
 
 /-- **The radius of a single rate fails for gaps.** Two groups reply with the same fair coin, so
 the population gap is `0`. The auditor samples one reply per group and tests one candidate at
@@ -386,7 +383,7 @@ theorem rate_radius_fails_for_gaps :
     intro ω close
     by_contra differ
     have near := close.trans_lt radius_lt
-    simp only [pairCandidate_gap, empiricalLaw, univ_unique, Fin.default_eq_zero, sum_singleton,
+    simp only [pairCandidate_gap, sampleLaw, univ_unique, Fin.default_eq_zero, sum_singleton,
       sub_self, sub_zero, Nat.cast_one, div_one] at near
     revert near differ
     generalize ω (1, 0) = a
@@ -424,7 +421,7 @@ theorem threeSplit_nondegenerate :
       ∑ b, threeSplit.weight b ^ 2 = 3 / 2 := by
   have rest : (univ : Finset (Fin 3)).erase 2 = {0, 1} := by decide
   refine ⟨by simp [threeSplit], ?_, ?_⟩
-  · simp [Split.gap, testMean, threeSplit, pooledRest, rest, evenLaw, skewLaw]
+  · simp [Split.gap, testMean, threeSplit, equalRest, averageLaw_one, rest, evenLaw, skewLaw]
     norm_num
   · rw [threeSplit.sum_weight_sq]
     norm_num [threeSplit]

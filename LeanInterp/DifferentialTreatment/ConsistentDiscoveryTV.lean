@@ -60,10 +60,10 @@ maximizes the plug-in total variation solves Eq. 1 with probability tending to `
 theorem search_tv_tendsto [DecidableEq Y] {A ι : Type*} [Fintype A] [DecidableEq A] [Finite ι]
     [Nonempty (A × ι)] {law : A → Y → ℝ} (hlaw : ∀ U, IsProbabilityVector (law U))
     {rest : A → Finset A} (some_peer : ∀ U, (rest U).Nonempty) (Λ : ι → Characterization Y K) :
-    Tendsto (fun n => roundProb (cellLaw (pooledArmLaw law rest)) n fun zs =>
+    Tendsto (fun n => roundProb (cellLaw (armLaw law rest)) n fun zs =>
       ∀ c : A × ι, IsBest (fun c' => pluginObjective lawTV zs (searchCandidate Λ c')) c →
         IsBest (fun c' : A × ι =>
-          discoveryObjective lawTV (law c'.1) (restLaw law rest c'.1) (Λ c'.2)) c) atTop (𝓝 1) :=
+          discoveryObjective lawTV (law c'.1) (peerLaw law rest c'.1) (Λ c'.2)) c) atTop (𝓝 1) :=
   search_tendsto_isBest lawTV hlaw some_peer Λ fun _ =>
     (continuous_discoveryObjective_lawTV _).continuousAt
 
@@ -105,55 +105,67 @@ omit [Fintype Z] in
 falls in the set. -/
 private theorem sum_empiricalLaw_mem (r : Z → S) {n : ℕ} (zs : Fin n → Z) (A : Finset S) :
     ∑ t ∈ A, empiricalLaw r zs t = (∑ k, if r (zs k) ∈ A then (1 : ℝ) else 0) / n := by
-  simp only [empiricalLaw]
+  simp only [sampleLaw]
   rw [← sum_div, sum_comm]
   exact congrArg (· / _) (sum_congr rfl fun k _ => by simp)
 
-/-- **Empirical laws converge in total variation** (Bretagnolle, Huber and Carol). If the readout
-`r` takes its values in the finite set `T`, the empirical law over `n` rounds is `s ≥ 0` or more
-away from the true law in total variation with probability at most `2^|T| exp(-2 n s²)`. -/
+/-- **Rounds are a reply pool with one group.** Drawing `n` rounds from `q` is drawing `n` replies
+for a single group whose reply law is `q`. -/
+theorem roundProb_eq_pool (q : Z → ℝ) (n : ℕ) (E : (Fin n → Z) → Prop)
+    [DecidablePred fun ω : Unit × Fin n → Z => E fun k => ω ((), k)] :
+    roundProb q n E = probOf (UniformDiscovery.replyPoolLaw (fun _ : Unit => q) n)
+      fun ω => E fun k => ω ((), k) := by
+  classical
+  let e : (Unit × Fin n → Z) ≃ (Fin n → Z) :=
+    (Equiv.uniqueProd (Fin n) Unit).arrowCongr (Equiv.refl Z)
+  rw [roundProb_eq_probOf]
+  refine (Fintype.sum_equiv e _ _ fun ω => ?_).symm
+  have weight : UniformDiscovery.replyPoolLaw (fun _ : Unit => q) n ω = iidLaw q n (e ω) := by
+    simp only [UniformDiscovery.replyPoolLaw, cellLaw, iidLaw, Fintype.prod_prod_type,
+      Fintype.prod_unique]
+    rfl
+  rw [weight]
+  congr 1
+  by_cases h : E (e ω)
+  · rw [ite_eq_left h, ite_eq_left (show E fun k => ω ((), k) from h)]
+  · rw [ite_eq_right h, ite_eq_right (show ¬E fun k => ω ((), k) from h)]
+
+/-- **Empirical laws of a readout converge in total variation.** If the readout `r` takes its values
+in the finite set `T`, the empirical law over `n` rounds is `s ≥ 0` or more away from the true law
+in total variation with probability at most `2^|T| exp(-2 n s²)`. This is
+`UniformDiscovery.empiricalLaw_viewTV_tail` for the view `r` of one round. -/
 theorem prob_tv_ge_le {q : Z → ℝ} (hq : IsProbabilityVector q) {r : Z → S} {T : Finset S}
     (values : ∀ z, r z ∈ T) {s : ℝ} (hs : 0 ≤ s) (n : ℕ) :
     roundProb q n (fun zs => s ≤ (1 / 2) * ∑ t ∈ T, |empiricalLaw r zs t - roundLaw q r t|) ≤
       2 ^ #T * Real.exp (-(n * (2 * s ^ 2))) := by
+  classical
   rcases Nat.eq_zero_or_pos n with rfl | pos
   · refine (roundProb_le_one hq _).trans ?_
     simpa using one_le_pow₀ (one_le_two : (1 : ℝ) ≤ 2)
-  have n_pos : (0 : ℝ) < n := Nat.cast_pos.2 pos
-  set event : Finset S → (Fin n → Z) → Prop := fun A zs =>
-    (n : ℝ) * (testMean q (fun z => if r z ∈ A then 1 else 0) + s) ≤
-      ∑ k, if r (zs k) ∈ A then 1 else 0
-  -- The distance is attained on the event that the readout is more frequent than expected.
-  have cover : ∀ zs : Fin n → Z,
-      s ≤ (1 / 2) * ∑ t ∈ T, |empiricalLaw r zs t - roundLaw q r t| →
-        ∃ A ∈ T.powerset, event A zs := fun zs far => by
-    have mass : ∑ t ∈ T, empiricalLaw r zs t = ∑ t ∈ T, roundLaw q r t := by
-      rw [sum_empiricalLaw_mem, sum_roundLaw_mem]
-      simp only [values, ite_true, testMean, mul_one, hq.2, sum_const, card_univ, Fintype.card_fin,
-        nsmul_eq_mul]
-      exact div_self n_pos.ne'
-    rw [half_sum_abs_eq mass, sum_sub_distrib, sum_empiricalLaw_mem, sum_roundLaw_mem] at far
-    refine ⟨_, mem_powerset.2 (filter_subset (fun t => roundLaw q r t < empiricalLaw r zs t) T), ?_⟩
-    simp only [event]
-    rw [mul_comm, ← le_div_iff₀ n_pos]
-    linarith
-  -- One event is a sum of `[0, 1]` scores that exceeds its mean by `n s`.
-  have one : ∀ A ∈ T.powerset, roundProb q n (event A) ≤ Real.exp (-(n * (2 * s ^ 2))) :=
-    fun A _ => by
-      have score : ∀ z, (if r z ∈ A then (1 : ℝ) else 0) ∈ Set.Icc (0 : ℝ) 1 := fun z => by
-        split_ifs <;> norm_num
-      refine (roundProb_le_testMean hq (fun zs => ?_) fun zs h => ?_).trans
-        ((testMean_iidLaw_sumAtLeast_le hq score hs n).trans_eq ?_)
-      · unfold sumAtLeast
-        split_ifs <;> norm_num
-      · rw [sumAtLeast, ite_eq_left h]
-      · congr 1
-        ring
-  refine (roundProb_mono hq cover).trans ((roundProb_exists_le hq _ _).trans ?_)
-  refine (sum_le_card_nsmul _ _ _ one).trans_eq ?_
-  rw [card_powerset, nsmul_eq_mul]
-  push_cast
-  rfl
+  have image : univ.image r ⊆ T := image_subset_iff.2 fun z _ => values z
+  -- The distance between the laws of the readout is that of the round laws seen through `r`.
+  have view : ∀ zs : Fin n → Z, (1 / 2) * ∑ t ∈ T, |empiricalLaw r zs t - roundLaw q r t| =
+      UniformDiscovery.viewTV r (sampleLaw zs) q := fun zs => by
+    have entry : ∀ t, ∑ z with r z = t, (sampleLaw zs z - q z) =
+        empiricalLaw r zs t - roundLaw q r t := fun t => by
+      rw [sum_sub_distrib]
+      congr 1
+      · simp only [sampleLaw, ← sum_div]
+        rw [sum_comm]
+        exact congrArg (· / _) (sum_congr rfl fun k _ => by simp [sum_ite_eq])
+      · simp only [roundLaw, mul_ite, mul_one, mul_zero, sum_filter]
+    rw [UniformDiscovery.viewTV]
+    simp only [entry]
+    congr 1
+    refine (sum_subset image fun t _ out => ?_).symm
+    have never : ∀ z, r z ≠ t := fun z h => out (h ▸ mem_image_of_mem r (mem_univ z))
+    simp [sampleLaw, roundLaw, never]
+  simp only [view]
+  rw [roundProb_eq_pool]
+  refine (UniformDiscovery.empiricalLaw_viewTV_tail r (fun _ => hq) pos () hs).trans ?_
+  rw [show -2 * (n : ℝ) * s ^ 2 = -(n * (2 * s ^ 2)) by ring]
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (card_le_card image))
+    (Real.exp_pos _).le
 
 end Concentration
 
@@ -177,7 +189,7 @@ theorem behaviorLaw_empiricalLaw (Λ : Characterization Y K) (r : Z → Y) {n : 
     (zs : Fin n → Z) : behaviorLaw Λ (empiricalLaw r zs) = empiricalLaw (Λ.score ∘ r) zs := by
   funext v
   rw [behaviorLaw, sum_empiricalLaw_mem]
-  simp only [mem_filter, mem_univ, true_and, empiricalLaw, Function.comp]
+  simp only [mem_filter, mem_univ, true_and, sampleLaw, Function.comp]
 
 omit [Fintype Z] [DecidableEq Y] in
 /-- **The total variation objective moves by at most the sum of the two estimation errors**, each in
@@ -260,12 +272,12 @@ theorem search_tv_wrong_le {A ι : Type*} [Fintype A] [DecidableEq A] [Fintype �
     (some_peer : ∀ U, (rest U).Nonempty) (Λ : ι → Characterization Y K) {m : ℕ}
     (scores : ∀ h, #(univ.image (Λ h).score) ≤ m) {S : Set (A × ι)} {γ : ℝ} (hγ : 0 ≤ γ)
     (margin : HasMargin
-      (fun c : A × ι => discoveryObjective lawTV (law c.1) (restLaw law rest c.1) (Λ c.2)) S γ)
-    (n : ℕ) : roundProb (cellLaw (pooledArmLaw law rest)) n (fun zs => ∃ c, c ∉ S ∧
+      (fun c : A × ι => discoveryObjective lawTV (law c.1) (peerLaw law rest c.1) (Λ c.2)) S γ)
+    (n : ℕ) : roundProb (cellLaw (armLaw law rest)) n (fun zs => ∃ c, c ∉ S ∧
         IsBest (fun c' => pluginObjective lawTV zs (searchCandidate Λ c')) c) ≤
       Fintype.card A * Fintype.card ι * 2 ^ (m + 1) * Real.exp (-(n * (γ ^ 2 / 8))) := by
   have bound := prob_tv_wrong_le
-    (cellLaw_isProbabilityVector (pooledArmLaw_isProbabilityVector hlaw some_peer))
+    (cellLaw_isProbabilityVector (armLaw_isProbabilityVector hlaw some_peer))
     (searchCandidate Λ) (fun c => scores c.2) hγ
     (by simpa only [populationObjective_searchCandidate lawTV hlaw some_peer Λ] using margin) n
   simpa only [Fintype.card_prod, Nat.cast_mul] using bound
@@ -279,10 +291,10 @@ end Error
 noncomputable def threeGroupLaw (U : Fin 3) : Fin 2 → ℝ := if U = 0 then skewLaw else evenLaw
 
 /-- The objective of Eq. 1 with `D = TV` in the example: `1/4` for the treated group. The untreated
-groups get `1/8`, because their pooled rest contains the treated group. -/
+groups get `1/8`, because their rest contains the treated group. -/
 theorem objective_threeGroupLaw (U : Fin 3) :
     discoveryObjective lawTV (threeGroupLaw U)
-      (restLaw threeGroupLaw (fun V => univ.erase V) U) secondReplyAxis =
+      (peerLaw threeGroupLaw (fun V => univ.erase V) U) secondReplyAxis =
         if U = 0 then 1 / 4 else 1 / 8 := by
   have image : univ.image secondReplyAxis.score = {fun _ => 0, fun _ => 1} := by
     ext v
@@ -301,7 +313,7 @@ theorem objective_threeGroupLaw (U : Fin 3) :
     rw [behaviorLaw, fiber, sum_singleton]
   have peers : ∀ V : Fin 3, univ.erase V = ![{1, 2}, {0, 2}, {0, 1}] V := by decide
   rw [discoveryObjective, lawTV_behaviorLaw, image, sum_pair distinct]
-  simp only [atZero, atOne, restLaw, peers]
+  simp only [atZero, atOne, peerLaw_apply, peers]
   fin_cases U <;> norm_num [threeGroupLaw, skewLaw, evenLaw, abs_of_pos, abs_of_neg]
 
 /-- `exp 7 > 480`, since `e > 2.7`. -/
@@ -317,7 +329,7 @@ treated group leads by the margin `1/8` in total variation. After `3584` rounds 
 maximizer names the treated group with probability at least `19/20`. -/
 theorem search_tv_nondegenerate :
     (∀ U, IsProbabilityVector (threeGroupLaw U)) ∧
-      19 / 20 ≤ roundProb (cellLaw (pooledArmLaw threeGroupLaw fun V => univ.erase V)) 3584
+      19 / 20 ≤ roundProb (cellLaw (armLaw threeGroupLaw fun V => univ.erase V)) 3584
         fun zs => ∀ c : Fin 3 × Unit, IsBest (fun c' => pluginObjective lawTV zs
           (searchCandidate (fun _ => secondReplyAxis) c')) c → c.1 = 0 := by
   have prob : ∀ U, IsProbabilityVector (threeGroupLaw U) := fun U => by
@@ -343,15 +355,15 @@ theorem search_tv_nondegenerate :
     norm_num
     linarith [exp_seven_gt]
   have complement := roundProb_add_not
-    (cellLaw_isProbabilityVector (pooledArmLaw_isProbabilityVector prob peers))
+    (cellLaw_isProbabilityVector (armLaw_isProbabilityVector prob peers))
     fun zs : Fin 3584 → Fin 3 × Bool → Fin 2 => ∀ c : Fin 3 × Unit,
       IsBest (fun c' => pluginObjective lawTV zs
         (searchCandidate (fun _ => secondReplyAxis) c')) c → c.1 = 0
-  have same : roundProb (cellLaw (pooledArmLaw threeGroupLaw fun V => univ.erase V)) 3584
+  have same : roundProb (cellLaw (armLaw threeGroupLaw fun V => univ.erase V)) 3584
       (fun zs => ¬ ∀ c : Fin 3 × Unit, IsBest (fun c' => pluginObjective lawTV zs
         (searchCandidate (fun _ => secondReplyAxis) c')) c → c.1 = 0) ≤ 1 / 20 := by
     refine (roundProb_mono (cellLaw_isProbabilityVector
-      (pooledArmLaw_isProbabilityVector prob peers)) fun zs fail => ?_).trans (wrong.trans small)
+      (armLaw_isProbabilityVector prob peers)) fun zs fail => ?_).trans (wrong.trans small)
     push Not at fail
     obtain ⟨c, best, other⟩ := fail
     exact ⟨c, other, best⟩

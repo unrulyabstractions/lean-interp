@@ -4,7 +4,8 @@ import LeanInterp.DifferentialTreatment.MinimaxDiscovery
 /-!
 # Discovery names the treated group (our addition)
 
-Discovery searches for the group whose behavior differs most from that of the other groups pooled.
+Discovery searches for the group whose behavior differs most from that of the other groups, averaged
+with equal weights.
 `MinimaxDiscovery.lean` studies a narrower task. One group receives replies from a law `p`, the
 others from a law `q`, and the auditor names the group that receives `p`. This file shows that
 the second task is part of the first.

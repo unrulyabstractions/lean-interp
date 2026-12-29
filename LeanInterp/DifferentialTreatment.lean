@@ -12,6 +12,7 @@ import LeanInterp.DifferentialTreatment.Influence
 import LeanInterp.DifferentialTreatment.Intent
 import LeanInterp.DifferentialTreatment.Discovery
 import LeanInterp.DifferentialTreatment.Selection
+import LeanInterp.DifferentialTreatment.LawBasics
 import LeanInterp.DifferentialTreatment.JointDiscovery
 import LeanInterp.DifferentialTreatment.JointDiscoveryReduction
 import LeanInterp.DifferentialTreatment.JointDiscoveryGroups
@@ -91,6 +92,7 @@ for a prose summary and the map from the paper to the Lean names.
 * `Intent`: IDT, and why no behavioral test observes intent.
 * `Discovery`: Eq. 1, monotonicity in the family, and the total variation optimum.
 * `Selection`: selection over axes under the null, and the maxT adjustment.
+* `LawBasics`: average laws, the two averages for the rest of a group, empirical laws, rate gaps.
 * `JointDiscovery`, `JointDiscoveryReduction`: Eq. 1 over groupings, groups and characterizations at
   once, and why a rich family leaves only the search over groups.
 * `JointDiscoveryGroups`, `JointDiscoverySplitting`: two groups tie, and what merging and splitting

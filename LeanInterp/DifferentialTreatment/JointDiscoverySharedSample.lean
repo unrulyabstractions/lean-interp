@@ -113,11 +113,11 @@ theorem continuous_jointObjective_groupLaw (w : Finset X → ℝ) (μ : X → �
     Continuous fun P : X → Y → ℝ => jointObjective lawTV w (groupLaw μ P) c Λ := by
   have group : Continuous fun P : X → Y → ℝ => groupLaw μ P c.2 := by
     refine continuous_pi fun y => ?_
-    simp only [groupLaw]
+    simp only [groupLaw_apply]
     fun_prop
   have rest : Continuous fun P : X → Y → ℝ => restLaw w (groupLaw μ P) c.1 c.2 := by
     refine continuous_pi fun y => ?_
-    simp only [restLaw, groupLaw]
+    simp only [restLaw_apply, groupLaw_apply]
     fun_prop
   have both := (continuous_discoveryObjective_lawTV (Y := Y) Λ).comp (group.prodMk rest)
   refine both.congr fun P => ?_

@@ -52,13 +52,13 @@ theorem Split.exists_question_of_score (S : Split B) {law law' : B → Y → ℝ
     ∃ A : Finset Y, |S.gap g law' - S.gap g law| ≤
       S.gap (viewScore id A) law' - S.gap (viewScore id A) law := by
   -- The growth of the probability difference between the group and its rest.
-  set e : Y → ℝ := fun y => law' S.group y - pooledRest S.grouping S.group law' y -
-    (law S.group y - pooledRest S.grouping S.group law y)
+  set e : Y → ℝ := fun y => law' S.group y - equalRest S.grouping S.group law' y -
+    (law S.group y - equalRest S.grouping S.group law y)
   have growth : ∀ h : Y → ℝ, S.gap h law' - S.gap h law = ∑ y, e y * h y := fun h => by
     simp only [Split.gap, testMean, e, sub_mul, sum_sub_distrib]
   have balanced : ∑ y, e y = 0 := by
     simp only [e, sum_sub_distrib, (hlaw _).2, (hlaw' _).2,
-      (S.pooledRest_isProbabilityVector hlaw).2, (S.pooledRest_isProbabilityVector hlaw').2]
+      (S.equalRest_isProbabilityVector hlaw).2, (S.equalRest_isProbabilityVector hlaw').2]
     ring
   refine ⟨({y | 0 < e y} : Finset Y), ?_⟩
   rw [growth, growth]

@@ -1,4 +1,5 @@
 import LeanInterp.DifferentialTreatment.Discovery
+import LeanInterp.DifferentialTreatment.LawBasics
 import LeanInterp.DifferentialTreatment.Selection
 
 /-!
@@ -48,8 +49,9 @@ variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y]
 
 /-! ### Weighted averages over a group of prompts -/
 
-/-- The **weight** of a set of prompts: the sum of the weights of its members. -/
-def mass (w : X → ℝ) (S : Finset X) : ℝ := ∑ x ∈ S, w x
+/-- The **mass** of a set of prompts: the sum of the weights of its members. This is `groupMass` of
+`LawBasics.lean`. -/
+abbrev mass (w : X → ℝ) (S : Finset X) : ℝ := groupMass w S
 
 /-- The **group average** of a rate `r`: the average of `r` over the prompts of `S`, weighted by
 `w`. It is `0` on the empty set. -/
@@ -81,7 +83,7 @@ omit [Fintype X] [DecidableEq X] in
 /-- The average over a single prompt is the prompt's own rate. -/
 theorem groupMean_singleton {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ) (x : X) :
     groupMean w r {x} = r x := by
-  rw [groupMean, mass, sum_singleton, sum_singleton, mul_div_cancel_left₀ _ (hw x).ne']
+  rw [groupMean, mass, groupMass, sum_singleton, sum_singleton, mul_div_cancel_left₀ _ (hw x).ne']
 
 omit [Fintype X] [DecidableEq X] in
 /-- The average of a rate that is constant on a nonempty group is that constant. -/
@@ -94,7 +96,7 @@ omit [Fintype X] [DecidableEq X] in
 /-- If every rate in a nonempty group is at least `c`, so is the group average. -/
 theorem le_groupMean {w : X → ℝ} (hw : ∀ x, 0 < w x) {r : X → ℝ} {S : Finset X}
     (hS : S.Nonempty) {c : ℝ} (least : ∀ x ∈ S, c ≤ r x) : c ≤ groupMean w r S := by
-  rw [groupMean, le_div_iff₀ (mass_pos hw hS), mass, mul_sum]
+  rw [groupMean, le_div_iff₀ (mass_pos hw hS), mass, groupMass, mul_sum]
   exact sum_le_sum fun x hx => by
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_left (least x hx) (hw x).le
@@ -242,7 +244,7 @@ theorem splitGap_eq {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ) {S : F
     (sum_add_sum_compl S _).symm
   have centered : ∑ x ∈ S, w x * (r x - groupMean w r univ) =
       ∑ x ∈ S, w x * r x - mass w S * groupMean w r univ := by
-    simp only [mul_sub, sum_sub_distrib, mass, sum_mul]
+    simp only [mul_sub, sum_sub_distrib, groupMass, sum_mul]
   rw [centered, splitGap, groupMean, groupMean, groupMean, total, hT]
   have := (add_pos hW hW').ne'
   field_simp
@@ -255,7 +257,7 @@ theorem splitGap_singleton {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ)
     splitGap w r {x} = (r x - groupMean w r univ) * (mass w univ / mass w {x}ᶜ) := by
   have hW' := (mass_pos hw hx.2).ne'
   have := (hw x).ne'
-  rw [splitGap_eq hw r hx, sum_singleton, mass, mass, sum_singleton] at *
+  rw [splitGap_eq hw r hx, sum_singleton, mass, mass, groupMass, groupMass, sum_singleton] at *
   field_simp
 
 /-! ### Two replies: total variation is the size of the gap -/
@@ -270,7 +272,7 @@ theorem splitTV_coin {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ) {S : 
       groupMean w (fun x => 1 - r x) T = 1 - groupMean w r T := fun T hT => by
     have := (mass_pos hw hT).ne'
     simp only [groupMean, mul_sub, mul_one, sum_sub_distrib]
-    rw [sub_div, ← mass, div_self this]
+    rw [sub_div, ← groupMass, ← mass, div_self this]
   have no : splitGap w (fun x => 1 - r x) S = -splitGap w r S := by
     rw [splitGap, splitGap, flip S hS.1, flip Sᶜ hS.2]
     ring

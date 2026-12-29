@@ -70,9 +70,9 @@ omit [Fintype B] [DecidableEq Y] in
 axis. -/
 theorem discoveryObjective_axisDivergence (c : Candidate B Y K) (law : B → Y → ℝ) :
     discoveryObjective (axisDivergence c.axis) (law c.group)
-      (pooledRest c.grouping c.group law) c.axes = |c.gap law| := by
+      (equalRest c.grouping c.group law) c.axes = |c.gap law| := by
   rw [discoveryObjective, axisDivergence, tsum_behaviorLaw_mul, tsum_behaviorLaw_mul,
-    Candidate.gap]
+    Candidate.gap, rateGap, Pi.sub_apply]
 
 omit [DecidableEq Y] in
 /-- **Candidates of a matched design.** Take all groups of a matched design as one grouping, with
@@ -83,9 +83,9 @@ theorem candidate_gap_matchedDesign {I X : Type*} [Fintype I] [Fintype X] [Decid
     (Λ : Characterization Y K) (j : Fin K) :
     Candidate.gap ⟨⟨univ, C, mem_univ C, by rwa [card_univ]⟩, Λ, j⟩ (groupReplyLaw d f llm) =
       meanGap f (cellRate d llm Λ) C j := by
-  have rest : pooledRest univ C (groupReplyLaw d f llm) = restReplyLaw d f llm C :=
-    funext fun y => by rw [restReplyLaw_apply, pooledRest, card_univ]
-  rw [meanGap_cellRate, Candidate.gap, rest]
+  have rest : equalRest univ C (groupReplyLaw d f llm) = restReplyLaw d f llm C :=
+    funext fun y => by rw [restReplyLaw_apply, equalRest_apply (mem_univ C), card_univ]
+  rw [meanGap_cellRate, Candidate.gap, rateGap, Pi.sub_apply, rest]
 
 /-! ### Selecting the empirically best candidate -/
 
@@ -234,7 +234,7 @@ def pairFamily : Fin 2 → Candidate (Fin 2) (Fin 2) 1 :=
 
 /-- In the running example the population gaps of the two candidates are `0` and `1/4`. -/
 theorem pairFamily_gaps : (pairFamily 0).gap pairLaw = 0 ∧ (pairFamily 1).gap pairLaw = 1 / 4 := by
-  refine ⟨by simp [pairFamily, Candidate.gap, axisMean], ?_⟩
+  refine ⟨by simp [pairFamily, Candidate.gap, rateGap, axisMean], ?_⟩
   change pairCandidate.gap pairLaw = 1 / 4
   rw [pairCandidate_gap]
   norm_num [pairLaw, skewLaw, evenLaw]

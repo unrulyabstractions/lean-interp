@@ -231,7 +231,7 @@ candidate is at most `0`, the test flags with probability at most `α`, for `0 <
 theorem gapTest_falsePositive_le (d : MatchedDesign I A X) {f : I → ℝ}
     (hf : IsProbabilityVector f) {llm : X → Y → ℝ} (hllm : ∀ x, IsProbabilityVector (llm x))
     (Λ : ι → Characterization Y K) (rest : A → Finset A) {c : SearchCandidate A ι K}
-    (null : rateGap d f llm Λ rest c ≤ 0) {α : ℝ} (hα : 0 < α) (hα1 : α ≤ 1) {n : ℕ}
+    (null : auditRateGap d f llm Λ rest c ≤ 0) {α : ℝ} (hα : 0 < α) (hα1 : α ≤ 1) {n : ℕ}
     (hn : 0 < n) : testMean (iidLaw (auditRoundLaw d f llm) n) (gapTest Λ rest c α n) ≤ α := by
   refine levelTest_falsePositive_le (auditRoundLaw_isProbabilityVector d hf hllm)
     (gapScore_mem Λ rest c) ?_ hα hα1 hn
@@ -244,7 +244,7 @@ probability at most `exp(-2 n (τ / 2 - radius)²)`. -/
 theorem gapTest_miss_le (d : MatchedDesign I A X) {f : I → ℝ} (hf : IsProbabilityVector f)
     {llm : X → Y → ℝ} (hllm : ∀ x, IsProbabilityVector (llm x)) (Λ : ι → Characterization Y K)
     (rest : A → Finset A) {c : SearchCandidate A ι K} {τ α : ℝ} {n : ℕ}
-    (treated : τ ≤ rateGap d f llm Λ rest c) (large : levelRadius α n ≤ τ / 2) :
+    (treated : τ ≤ auditRateGap d f llm Λ rest c) (large : levelRadius α n ≤ τ / 2) :
     1 - testMean (iidLaw (auditRoundLaw d f llm) n) (gapTest Λ rest c α n) ≤
       Real.exp (-(n * (2 * (τ / 2 - levelRadius α n) ^ 2))) := by
   refine levelTest_miss_le (auditRoundLaw_isProbabilityVector d hf hllm)
@@ -257,7 +257,7 @@ candidate, the power tends to `1` as the number of rounds grows. -/
 theorem gapTest_tendsto_power (d : MatchedDesign I A X) {f : I → ℝ}
     (hf : IsProbabilityVector f) {llm : X → Y → ℝ} (hllm : ∀ x, IsProbabilityVector (llm x))
     (Λ : ι → Characterization Y K) (rest : A → Finset A) {c : SearchCandidate A ι K} (α : ℝ)
-    (treated : 0 < rateGap d f llm Λ rest c) :
+    (treated : 0 < auditRateGap d f llm Λ rest c) :
     Tendsto (fun n => testMean (iidLaw (auditRoundLaw d f llm) n) (gapTest Λ rest c α n))
       atTop (𝓝 1) := by
   refine tendsto_levelTest_power (auditRoundLaw_isProbabilityVector d hf hllm)
@@ -290,11 +290,11 @@ theorem gapTest_nondegenerate :
   refine ⟨radius, ?_, ?_⟩
   · refine gapTest_falsePositive_le (pairDesign Unit (Fin 4)) prob model twoDescriptions
       twoGroupings ?_ (Real.exp_pos _) (Real.exp_le_one_iff.2 (by norm_num)) (by norm_num)
-    rw [rateGap_example]
+    rw [auditRateGap_example]
     norm_num
   · have miss := gapTest_miss_le (pairDesign Unit (Fin 4)) prob model twoDescriptions
       twoGroupings (c := (0, 0, 0)) (τ := 1 / 4) (α := Real.exp (-2)) (n := 400)
-      (by rw [rateGap_example]; norm_num) (by rw [radius]; norm_num)
+      (by rw [auditRateGap_example]; norm_num) (by rw [radius]; norm_num)
     rw [radius, show -(((400 : ℕ) : ℝ) * (2 * ((1 / 4 : ℝ) / 2 - 1 / 20) ^ 2)) = -(9 / 2) by
       norm_num] at miss
     linarith

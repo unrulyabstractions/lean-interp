@@ -72,7 +72,7 @@ theorem excessObjective_flat_reference {w : Finset X → ℝ} {G : Grouping X}
     excessObjective w pT (fun _ => q) (G, U) Λ = jointObjective lawTV w pT (G, U) Λ := by
   have rest : restLaw w (fun _ => q) G U = q := by
     funext y
-    rw [restLaw, ← sum_mul, mul_div_cancel_left₀ _ (restWeight_pos hw U).ne']
+    rw [restLaw_apply, ← sum_mul, mul_div_cancel_left₀ _ (restWeight_pos hw U).ne']
   have same := lawTV_behaviorLaw_smul Λ (r := 1) (p := pT U + q) (q := restLaw w pT G U + q)
     (p' := pT U) (q' := restLaw w pT G U) fun y => by simp only [Pi.add_apply]; ring
   rw [excessObjective, rest, jointObjective, discoveryObjective, discoveryObjective, same, abs_one,
@@ -125,7 +125,7 @@ theorem restLaw_treated (hw : ∀ V ∈ G.parts, 0 < w V)
   have total := (restWeight_pos hw O).ne'
   have each : ∀ V ∈ G.parts.erase O, w V * pT V y = w V * pB V y + w V * shift y := fun V hV => by
     rw [untreated V (mem_of_mem_erase hV) (ne_of_mem_erase hV), Pi.add_apply, mul_add]
-  rw [restLaw, restLaw, sum_congr rfl each, sum_add_distrib, ← sum_mul]
+  rw [restLaw_apply, restLaw_apply, sum_congr rfl each, sum_add_distrib, ← sum_mul]
   field_simp
 
 omit [Fintype Y] in
@@ -144,7 +144,7 @@ theorem restLaw_untreated (hw : ∀ V ∈ G.parts, 0 < w V) (hO : O ∈ G.parts)
       ring
     · rw [untreated V (mem_of_mem_erase hV) h, Pi.add_apply]
       ring
-  rw [restLaw, restLaw, sum_congr rfl each, sum_add_distrib, sum_add_distrib, ← sum_mul,
+  rw [restLaw_apply, restLaw_apply, sum_congr rfl each, sum_add_distrib, sum_add_distrib, ← sum_mul,
     sum_ite_eq', ite_eq_left mem]
   field_simp
 

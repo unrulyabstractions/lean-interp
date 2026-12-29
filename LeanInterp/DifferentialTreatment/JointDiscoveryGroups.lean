@@ -61,7 +61,7 @@ theorem restLaw_of_two (two : G.parts.card = 2) (hU : U ∈ G.parts) (hV : V ∈
   obtain ⟨V', only⟩ := card_eq_one.1 one
   obtain rfl : V = V' := mem_singleton.1 (only ▸ mem_erase.2 ⟨ne, hV⟩)
   funext y
-  rw [restLaw, only, sum_singleton, sum_singleton, mul_div_cancel_left₀ _ hw]
+  rw [restLaw_apply, only, sum_singleton, sum_singleton, mul_div_cancel_left₀ _ hw]
 
 /-- **Two groups have the same group gap**, for every symmetric divergence between reply laws. -/
 theorem groupGap_swap_of_two {D₀ : (Y → ℝ) → (Y → ℝ) → ℝ} (symm : ∀ q r, D₀ q r = D₀ r q)
@@ -118,8 +118,8 @@ theorem restLaw_groupLaw (hμ : ∀ x, 0 < μ x) (G : Grouping X) {U : Finset X}
       groupMass μ V * groupLaw μ llm V y = ∑ x ∈ V, μ x * llm x y := fun y V hV =>
     mul_div_cancel₀ _ (groupMass_pos hμ (G.nonempty_of_mem_parts (mem_of_mem_erase hV))).ne'
   funext y
-  rw [restLaw, sum_congr rfl (cancel y), sum_parts_erase G hU]
-  simp only [groupMass, sum_parts_erase G hU, groupLaw]
+  rw [restLaw_apply, sum_congr rfl (cancel y), sum_parts_erase G hU]
+  simp only [groupMass, sum_parts_erase G hU, groupLaw_apply]
 
 /-- The complement of a group is nonempty, since there are at least two groups. -/
 theorem Grouping.compl_nonempty (G : Grouping X) {U : Finset X} (hU : U ∈ G.parts) :
@@ -415,10 +415,10 @@ theorem tv_groupLaw_le_sum {μ : X → ℝ} (hμ : ∀ x, 0 < μ x) (llm : X →
   have mixture : groupLaw μ llm (P.biUnion id) = fun y =>
       ∑ U ∈ P, groupMass μ U / groupMass μ (P.biUnion id) * groupLaw μ llm U y := by
     funext y
-    rw [groupLaw, sum_biUnion disjoint, sum_div]
+    rw [groupLaw_apply, sum_biUnion disjoint, sum_div]
     refine sum_congr rfl fun U hU => ?_
     have := (groupMass_pos hμ (nonempty U hU)).ne'
-    simp only [groupLaw, id]
+    simp only [groupLaw_apply, id]
     field_simp
   rw [mixture]
   refine tv_mixture_le P (fun U hU => ?_) ?_ _ q
@@ -458,7 +458,7 @@ theorem groupGap_tv_le_of_pairwise {w : Finset X → ℝ} {p : Finset X → Y �
   have mixture : restLaw w p G U =
       fun y => ∑ V ∈ G.parts.erase U, w V / (∑ V ∈ G.parts.erase U, w V) * p V y := by
     funext y
-    rw [restLaw, sum_div]
+    rw [restLaw_apply, sum_div]
     exact sum_congr rfl fun V _ => by ring
   rw [groupGap, totalVariationDist_comm, mixture]
   refine (tv_mixture_le _ weight weights_one p (p U)).trans

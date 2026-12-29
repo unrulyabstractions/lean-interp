@@ -49,7 +49,7 @@ theorem groupLaw_treatPrompts (hμ : ∀ x, 0 < μ x) (hU : U.Nonempty) (y : Y) 
       μ x * q y + if x ∈ S then μ x * (t y - q y) else 0 := fun x _ => by
     unfold treatPrompts
     split_ifs <;> ring
-  rw [groupLaw, sum_congr rfl term, sum_add_distrib, ← sum_mul, sum_ite_mem, ← sum_mul]
+  rw [groupLaw_apply, sum_congr rfl term, sum_add_distrib, ← sum_mul, sum_ite_mem, ← sum_mul]
   change (groupMass μ U * q y + groupMass μ (U ∩ S) * (t y - q y)) / groupMass μ U = _
   rw [treatedShare]
   field_simp

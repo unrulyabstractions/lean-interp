@@ -117,7 +117,7 @@ theorem splitGap_eventRate_dartModel (E : Finset V) {S : Finset G.Dart} (hS : Is
       groupMean (fun _ => 1) (eventRate (dartModel G) E) T =
         (#E + groupMean (fun _ => 1) (cutSide G E) T) / Fintype.card V := fun T hT => by
     have size : (#T : ℝ) ≠ 0 := by exact_mod_cast hT.card_pos.ne'
-    simp only [groupMean, mass, one_mul, eventRate_dartModel, ← sum_div, sum_add_distrib,
+    simp only [groupMean, groupMass, one_mul, eventRate_dartModel, ← sum_div, sum_add_distrib,
       sum_const, nsmul_eq_mul, mul_one]
     field_simp
   rw [splitGap, splitGap, shift S hS.1, shift Sᶜ hS.2]

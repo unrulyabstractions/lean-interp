@@ -88,7 +88,8 @@ theorem oneVsRest_fourPromptModel (S U : Finset (Fin 4)) (hU : U.Nonempty) (hUc 
     have value : ∀ x, fourPromptModel S x 0 = if x ∈ S then 1 else 0 := fun x => by
       unfold fourPromptModel
       split_ifs <;> rfl
-    simp only [groupLaw, groupMass, one_mul, value, sum_ite_mem, sum_const, nsmul_eq_mul, mul_one]
+    simp only [groupLaw_apply, groupMass, one_mul, value, sum_ite_mem, sum_const, nsmul_eq_mul,
+      mul_one]
   have second : ∀ V : Finset (Fin 4), V.Nonempty →
       groupLaw (fun _ => 1) (fourPromptModel S) V 1 = 1 - ((V ∩ S).card : ℝ) / V.card :=
     fun V hV => by

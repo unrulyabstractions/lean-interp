@@ -225,13 +225,13 @@ theorem contrastLaw_choiceWeight (llm : X → Y → ℝ) (hU : U ∈ G.parts) (y
       groupLaw μ llm U y - restLaw w (groupLaw μ llm) G U y := by
   have rest : restLaw w (groupLaw μ llm) G U y = ∑ V ∈ G.parts.erase U, ∑ x ∈ V,
       w V / (∑ V ∈ G.parts.erase U, w V) * (μ x / groupMass μ V) * llm x y := by
-    rw [restLaw, sum_div]
+    rw [restLaw_apply, sum_div]
     refine sum_congr rfl fun V _ => ?_
-    rw [groupLaw, sum_div, mul_sum, sum_div]
+    rw [groupLaw_apply, sum_div, mul_sum, sum_div]
     exact sum_congr rfl fun x _ => by ring
   rw [rest, sum_parts_erase_part hU fun V x =>
       w V / (∑ V ∈ G.parts.erase U, w V) * (μ x / groupMass μ V) * llm x y, contrastLaw,
-    ← sum_add_sum_compl U, sub_eq_add_neg, ← sum_neg_distrib, groupLaw, sum_div]
+    ← sum_add_sum_compl U, sub_eq_add_neg, ← sum_neg_distrib, groupLaw_apply, sum_div]
   refine congrArg₂ (· + ·) (sum_congr rfl fun x hx => ?_) (sum_congr rfl fun x hx => ?_)
   · rw [choiceWeight, ite_eq_left hx]
     ring
@@ -255,9 +255,10 @@ theorem sum_choiceWeight (hw : ∀ V ∈ G.parts, 0 < w V) (hμ : ∀ x, 0 < μ 
   refine ⟨own, ?_⟩
   have total := contrastLaw_choiceWeight (w := w) (μ := μ) (fun _ (_ : Unit) => (1 : ℝ)) hU ()
   have flat : ∀ V ∈ G.parts, groupLaw μ (fun _ (_ : Unit) => (1 : ℝ)) V () = 1 := fun V hV => by
-    simp only [groupLaw, mul_one]
+    simp only [groupLaw_apply, mul_one]
     exact div_self (groupMass_pos hμ (G.nonempty_of_mem_parts hV)).ne'
-  rw [flat U hU, restLaw, sum_congr rfl fun V hV => by rw [flat V (mem_of_mem_erase hV), mul_one],
+  rw [flat U hU, restLaw_apply,
+    sum_congr rfl fun V hV => by rw [flat V (mem_of_mem_erase hV), mul_one],
     div_self (restWeight_pos hw U).ne', sub_self, contrastLaw] at total
   simp only [mul_one] at total
   rw [← sum_add_sum_compl U, own] at total

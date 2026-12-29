@@ -326,7 +326,7 @@ the same at every instruction gives the registered test the p-value `2 / 2^m`.
 | For a bijection of `ℝ^K` that keeps the cube: same solutions and same value for every divergence that ignores a bijective renaming of the points; `TV` is one | `BijectionInvariant`, `lawTV_bijectionInvariant`, `behaviorLaw_recode_equiv`, `discoveryObjective_recodeEquiv`, `isDiscoveryOptimum_recodeEquiv_iff`, `discoveryValue_recodeEquiv` | `DiscoveryInvariance.lean` | defined, proved |
 | One yes/no axis: `TV` is the size of its gap | `lawTV_eq_abs_gap_of_binary` | `DiscoveryInvariance.lean` | proved (known) |
 | Laws `(1/8, 5/8, 1/4)`, `(1/4, 1/4, 1/2)`: objective `3/8`; one merge leaves `1/8`, another merge and an injective map keep `3/8`; a two-member family keeps its solution after a flip | `recode_nondegenerate`, `argmax_nondegenerate` | `DiscoveryInvariance.lean` | sanity check |
-| Gap of `A Λ + c` is `A` times the gap of `Λ`: between reply laws, for Eq. 3, for Eq. 4 and averaged | `rateGap`, `IsAffineRecoding`, `axisMean_affine`, `rateGap_affine`, `gap_affine`, `excess_affine`, `cellRate_affine`, `gap_cellRate_affine`, `excess_cellRate_affine`, `meanExcess_cellRate_affine` | `DiscoveryInvarianceAxis.lean` | proved (tables need `N ≥ 2`; linearity of the mean is known) |
+| Gap of `A Λ + c` is `A` times the gap of `Λ`: between reply laws, for Eq. 3, for Eq. 4 and averaged | `rateGap`, `IsAffineRecoding`, `axisMean_affine`, `rateGap_affine`, `gap_affine`, `excess_affine`, `cellRate_affine`, `gap_cellRate_affine`, `excess_cellRate_affine`, `meanExcess_cellRate_affine` | `LawBasics.lean`, `DiscoveryInvarianceAxis.lean` | proved (tables need `N ≥ 2`; linearity of the mean is known) |
 | If `A` is injective, an audit has zero excess everywhere under `A Λ + c` exactly when it does under `Λ` | `excess_cellRate_eq_zero_iff` | `DiscoveryInvarianceAxis.lean` | proved (`N ≥ 2`) |
 | In the category of `BehaviorCategory`: the objective never rises along a morphism (a functor to the reals ordered downward), is invariant under morphisms with injective linear part and so under isomorphisms, and factors through isomorphism classes | `discoveryStat`, `discoveryStat_le_of_hom`, `discoveryFunctor`, `discoveryStat_invariant_injectiveLinear`, `discoveryStat_invariant_isomorphisms`, `discoveryStat_factors` | `DiscoveryInvarianceAxis.lean` | proved (`D = TV`) |
 | Gaps move along a morphism by its linear part; under a morphism with injective linear part, all gaps vanish on one side exactly when they do on the other | `isAffineRecoding_of_hom`, `rateGap_map`, `rateGap_eq_zero_iff_of_injectiveLinear` | `DiscoveryInvarianceAxis.lean` | proved |
@@ -400,7 +400,7 @@ split and its rest misses the best group on some model.
 | Weights `1, 8, 1`, rates `1, 9/10, 0`: the best single prompt is not the one with the highest rate | `weighted_fixed_size_fails` | `GroupSearchThreshold.lean` | counterexample (to the size-`k` rule with unequal weights) |
 | Rates `9/10, 1/10, 7/10, 3/10`: best group `{0, 2}`, gap `3/5`, cut `1/2` | `threshold_nondegenerate` | `GroupSearchThreshold.lean` | sanity check |
 | Largest gap over `K` axes: the best group is still a strict threshold set, on some axis | `maxAxisGap`, `maxAxisGap_best_threshold` | `GroupSearchAxes.lean` | proved (positive gap) |
-| Ranking by the summed rate misses the best group for the largest axis gap | `pooledRanking_fails` | `GroupSearchAxes.lean` | counterexample (three prompts, two axes) |
+| Ranking by the summed rate misses the best group for the largest axis gap | `summedRanking_fails` | `GroupSearchAxes.lean` | counterexample (three prompts, two axes) |
 | TV is the largest event gap; the best group for TV is a strict threshold set for some event (set of replies) | `eventRate`, `splitGap_eventRate_le`, `exists_event_eq`, `splitTV_best_threshold` | `GroupSearchAxes.lean` | proved (positive TV) |
 | The draft's objective with `D = TV` equals TV of the reply laws when `Λ` is injective, and TV of the scored model always | `splitLawTV`, `splitLawTV_eq` (from `lawTV_eq_tv_of_injective`), `scoredModel`, `scoredModel_isProbabilityVector`, `splitLawTV_eq_scoredModel` | `GroupSearchAxes.lean` | proved |
 | Two yes/no axes, three prompts: the best group has TV `1` and gap `0` on both axes, every split other than it and its rest has at most `5/8`, and no weighted sum of the axes ranks the group or its rest on top (weights not cancelling) | `mixedModel`, `tv_not_threshold` | `GroupSearchAxes.lean` | counterexample (to the threshold rule on axes, for TV) |
@@ -460,9 +460,9 @@ the alphabet size enters the radius linearly under the root.
 | Claim | Lean name | File | Status |
 |---|---|---|---|
 | Union bound, complements and monotonicity for events on a finite sample space | `probOf_mono`, `probOf_le_sum`, `probOf_add_not`, `one_sub_le_probOf`, `probOf_le_of_excluded`, `probOf_le_one` | `UniformDiscoverySampling.lean` | proved (standard) |
-| Reply pool (`n` independent replies per group), empirical law, weighted rate `∑ w(b) E_b g` | `replyPoolLaw`, `empiricalLaw`, `testMean_empiricalLaw`, `weightedRate` | `UniformDiscoverySampling.lean` | defined, proved |
+| Reply pool (`n` independent replies per group), empirical law, weighted rate `∑ w(b) E_b g` | `replyPoolLaw`, `sampleLaw`, `empiricalLaw`, `testMean_empiricalLaw`, `weightedRate` | `LawBasics.lean`, `UniformDiscoverySampling.lean` | defined, proved |
 | Plug-in weighted rate: deviation `≥ s` has probability `≤ exp(-2 n s² / κ)` per tail when `∑ w² ≤ κ` | `weightedRate_upper_tail`, `weightedRate_abs_tail` | `UniformDiscoverySampling.lean` | proved (Hoeffding, 1963, through `testMean_cellLaw_sumAtLeast_le`) |
-| Candidates `(𝒢, U, Λ, axis)`, pooled rest, population and plug-in gap | `Split`, `Candidate`, `pooledRest`, `Split.gap`, `Candidate.gap` | `UniformDiscovery.lean` | defined |
+| Candidates `(𝒢, U, Λ, axis)`, equal average of the other groups, population and plug-in gap | `Split`, `Candidate`, `equalRest`, `Split.gap`, `Candidate.gap` | `LawBasics.lean`, `UniformDiscovery.lean` | defined |
 | One gap: deviation `≥ s` has probability `≤ 2 exp(-2 n s² (N - 1) / N)`, at most `2 exp(-n s²)` | `Split.sum_weight_sq`, `Split.gap_tail`, `Split.gap_tail_two`, `Split.gap_upper_tail_two` | `UniformDiscovery.lean` | proved (Hoeffding, 1963) |
 | All gaps of a finite family within `√(log(2\|F\| / δ) / n)`, with probability `≥ 1 - δ` | `uniform_weightedRate_bound`, `uniform_gap_bound` | `UniformDiscovery.lean` | proved (Hoeffding and union bound, classical) |
 | Groupings with at least `N₀` groups: radius `√(N₀ / (N₀ - 1) · log(2\|F\| / δ) / (2n))` | `uniform_gap_bound_of_large_groupings`, `threeSplit_nondegenerate` | `UniformDiscovery.lean` | proved; sanity check with three groups |
@@ -541,7 +541,7 @@ it controls the false flag rate.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
-| Groupings of the prompts into at least two groups; reply law of a group; reply law of the rest, with a weight per group (masses, which pool the prompts as in Eq. 1, or equal weights as in Eq. 3) | `Grouping`, `finestGrouping`, `groupMass`, `groupLaw`, `restLaw`, `IsGroupModel` | `JointDiscovery.lean` | definitional |
+| Groupings of the prompts into at least two groups; reply law of a group; reply law of the rest, with a weight per group (masses, which pool the prompts as in Eq. 1, or equal weights as in Eq. 3) | `Grouping`, `finestGrouping`, `averageLaw`, `groupMass`, `groupLaw`, `restLaw`, `restLaw_one`, `IsGroupModel` | `LawBasics.lean`, `JointDiscovery.lean` | definitional |
 | The laws are probability vectors when prompt weights are positive | `groupLaw_isProbabilityVector`, `IsGroupModel.restLaw_isProbabilityVector`, `isGroupModel_groupMass`, `isGroupModel_one` | `JointDiscovery.lean` | proved |
 | Eq. 1 as a joint problem: choices, objective, solutions, value | `groupChoices`, `jointObjective`, `IsJointOptimum`, `jointValue` | `JointDiscovery.lean` | definitional |
 | The value, and the score of a solution, are monotone in `𝒢` and in `H` | `jointValue_mono`, `jointOptimum_mono`, `jointValue_eq_of_optimum` | `JointDiscovery.lean` | proved (our addition; any `D`; the value needs nonempty `𝒢` and `H` and a bounded objective) |
@@ -784,12 +784,12 @@ rejects with probability tending to `1` as soon as one (group, axis) pair has a 
 | Regret `≥ r` has probability `≤ \|F\| exp(-n r² / 2)`; regret `< √(2 log(\|F\| / δ) / n)` with probability `≥ 1 - δ` | `prob_regret_ge_le`, `prob_regret_lt` | `ConsistentDiscoveryRate.lean` | proved |
 | Mean regret `≤ √(2 log\|F\| / n)` with no margin | `IsEmpiricalArgmax`, `mean_exp_deviation_le`, `mean_regret_le` | `ConsistentDiscoveryRate.lean` | proved (standard) |
 | Fast rate: under a margin the report is the best candidate, and the mean regret is at most `(\|F\| - 1) exp(-n γ² / 2)` | `mean_regret_le_of_margin`, `prob_sel_ne_le` | `ConsistentDiscoveryRate.lean` | proved (strict margin; the theme of Tsybakov, 2004) |
-| One audit round, search over groupings, descriptions and axes, rate gap; one grouping gives Eq. 3 | `auditRoundLaw`, `SearchCandidate`, `rateGap`, `rateGap_erase`, `populationValue_gapScore` | `ConsistentDiscoveryAudit.lean` | defined, proved |
+| One audit round, search over groupings, descriptions and axes, rate gap; one grouping gives Eq. 3; the gap is that of `UniformDiscovery` | `auditRoundLaw`, `SearchCandidate`, `auditRateGap`, `auditRateGap_erase`, `auditRateGap_eq_candidate_gap`, `populationValue_gapScore` | `ConsistentDiscoveryAudit.lean` | defined, proved |
 | The audit names a wrong group with probability `≤ \|F\| exp(-n γ² / 8)`; the named group converges; mean loss `≤ 2 √(2 log\|F\| / n)` | `audit_group_wrong_le`, `audit_tendsto_group`, `audit_mean_regret_le` | `ConsistentDiscoveryAudit.lean` | proved |
 | Two groupings, eight candidates, gap `1/4`, `640` rounds: right group with probability `≥ 19/20`, mean loss `≤ 1/6` | `audit_nondegenerate`, `audit_rates_nondegenerate` | `ConsistentDiscoveryAudit.lean` | sanity check |
 | Empirical laws of finitely many readouts converge in probability | `prob_mean_deviation_le`, `tendsto_prob_law_deviation` | `ConsistentDiscoveryDivergence.lean` | proved |
 | Plug-in search is consistent for every `D` continuous at the true laws | `DivergenceCandidate`, `pluginObjective`, `tendsto_prob_plugin_isBest` | `ConsistentDiscoveryDivergence.lean` | proved (continuous mapping and argmax theorem) |
-| Eq. 1 over several groupings, group against pooled peers | `restLaw`, `restLaw_groupReplyLaw`, `restLaw_erase_eq_pooledRest`, `searchCandidate`, `search_tendsto_isBest` | `ConsistentDiscoveryDivergence.lean` | proved |
+| Eq. 1 over several groupings, a group against the equal average of its peers | `peerLaw`, `peerLaw_groupReplyLaw`, `peerLaw_erase_eq_equalRest`, `searchCandidate`, `search_tendsto_isBest` | `ConsistentDiscoveryDivergence.lean` | proved |
 | Without continuity the plug-in search can fail: a wrong candidate attains the largest estimate with probability `1` at every odd `n`, though the right one can tie | `differDivergence`, `plugin_inconsistent_of_discontinuous`, `plugin_consistency_fails` | `ConsistentDiscoveryDivergence.lean` | counterexample |
 | `D = TV` is continuous, so the search of Eq. 1 is consistent | `continuous_discoveryObjective_lawTV`, `search_tv_tendsto` | `ConsistentDiscoveryTV.lean` | proved |
 | Empirical law of a readout with `M` values: `TV ≥ s` has probability `≤ 2^M exp(-2 n s²)` | `prob_tv_ge_le` | `ConsistentDiscoveryTV.lean` | proved (Bretagnolle, Huber and Carol) |
@@ -818,7 +818,7 @@ signs. (d) For the permutation test the instructions are drawn independently, an
 measured rates of that instruction, noise included. (e) The upper bound at the boundary and the
 limit `α` below it need the floor `m > 0` on the rest's law. The lower bounds do not. (f) For the
 rate gap, one reply per group serves both as that group's reply and as a reply of its peers. The
-search of Eq. 1 draws a separate reply from the pooled law of the peers of each group.
+search of Eq. 1 draws a separate reply from the average law of the peers of each group.
 
 Open. (a) The exact limit of the best power at `TV = c / √n` (`LocalPowerLimit`, stated in Lean). It
 needs a central limit theorem for the log-likelihood ratio. (b) Sharp constants for the permutation

@@ -38,7 +38,7 @@ can ignore the number of possible replies.
 
 * `viewScore`, `viewTV`, `exists_viewTV_eq_gap`, `gap_le_viewTV`: total variation as the largest
   yes/no gap.
-* `Split.viewTV_tail`, `replyTV_tail`, `empiricalLaw_tv_tail`.
+* `Split.viewTV_tail`, `replyTV_tail`, `empiricalLaw_viewTV_tail`, `empiricalLaw_tv_tail`.
 * `behaviorTV_nondegenerate`: a search with `400` replies per group that selects the informative
   characterization.
 * `tvRadius`, `uniform_question_bound`, `uniform_viewTV_bound`, `uniform_behaviorTV_bound`,
@@ -148,10 +148,10 @@ end View
 variable {B Y Z : Type*} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y] [DecidableEq Z]
   {K : ℕ}
 
-/-- **Total variation between a group and its pooled rest**, seen through the view `φ`. Applied to
+/-- **Total variation between a group and its rest**, seen through the view `φ`. Applied to
 the empirical laws, it is the plug-in estimate. -/
 noncomputable def Split.viewTV (S : Split B) (φ : Y → Z) (law : B → Y → ℝ) : ℝ :=
-  UniformDiscovery.viewTV φ (law S.group) (pooledRest S.grouping S.group law)
+  UniformDiscovery.viewTV φ (law S.group) (equalRest S.grouping S.group law)
 
 omit [Fintype B] [DecidableEq Y] in
 /-- Flipping a score negates the deviation between two gaps. -/
@@ -163,7 +163,7 @@ private theorem Split.gap_flip_sub (S : Split B) (g : Y → ℝ) {law law' : B �
       testMean p (fun y => 1 - g y) = 1 - testMean p g := fun p hp => by
     simp only [testMean, mul_sub, mul_one, sum_sub_distrib, hp.2]
   simp only [Split.gap, flip _ (hlaw _), flip _ (hlaw' _),
-    flip _ (S.pooledRest_isProbabilityVector hlaw), flip _ (S.pooledRest_isProbabilityVector hlaw')]
+    flip _ (S.equalRest_isProbabilityVector hlaw), flip _ (S.equalRest_isProbabilityVector hlaw')]
   ring
 
 omit [Fintype B] [DecidableEq Y] in
@@ -174,10 +174,10 @@ theorem Split.exists_question_of_viewTV_far (S : Split B) (φ : Y → Z) {law la
     (hlaw : ∀ b, IsProbabilityVector (law b)) (hlaw' : ∀ b, IsProbabilityVector (law' b)) {s : ℝ}
     (far : s ≤ |S.viewTV φ law' - S.viewTV φ law|) :
     ∃ A ∈ (univ.image φ).powerset, s ≤ S.gap (viewScore φ A) law' - S.gap (viewScore φ A) law := by
-  have mass : ∑ y, law S.group y = ∑ y, pooledRest S.grouping S.group law y :=
-    (hlaw _).2.trans (S.pooledRest_isProbabilityVector hlaw).2.symm
-  have mass' : ∑ y, law' S.group y = ∑ y, pooledRest S.grouping S.group law' y :=
-    (hlaw' _).2.trans (S.pooledRest_isProbabilityVector hlaw').2.symm
+  have mass : ∑ y, law S.group y = ∑ y, equalRest S.grouping S.group law y :=
+    (hlaw _).2.trans (S.equalRest_isProbabilityVector hlaw).2.symm
+  have mass' : ∑ y, law' S.group y = ∑ y, equalRest S.grouping S.group law' y :=
+    (hlaw' _).2.trans (S.equalRest_isProbabilityVector hlaw').2.symm
   rcases le_abs.1 far with up | down
   · -- The best question for the second family.
     obtain ⟨A, hA, attained⟩ := exists_viewTV_eq_gap φ mass'
@@ -211,35 +211,46 @@ theorem replyTV_tail (S : Split B) {law : B → Y → ℝ} (hlaw : ∀ b, IsProb
     {n : ℕ} (hn : 0 < n) {s : ℝ} (hs : 0 ≤ s) :
     probOf (replyPoolLaw law n) (fun ω =>
       s ≤ |totalVariationDist (empiricalLaw ω S.group)
-          (pooledRest S.grouping S.group (empiricalLaw ω)) -
-        totalVariationDist (law S.group) (pooledRest S.grouping S.group law)|) ≤
+          (equalRest S.grouping S.group (empiricalLaw ω)) -
+        totalVariationDist (law S.group) (equalRest S.grouping S.group law)|) ≤
       2 ^ Fintype.card Y * Real.exp (-(n * s ^ 2)) := by
   have tail := S.viewTV_tail (id : Y → Y) hlaw hn hs
   simpa only [Split.viewTV, viewTV_id, image_id, card_univ] using tail
 
-/-- **The empirical law of one group is close to its reply law** (Weissman, Ordentlich, Seroussi,
-Verdú and Weinberger, 2003, up to the constant `2^|Y| - 2`). After `n ≥ 1` replies the two are `s`
-or more apart in total variation with probability at most `2^|Y| exp(-2 n s²)`. -/
+/-- **The empirical law of one group, seen through a view.** After `n ≥ 1` replies the total
+variation between the empirical law of a group and its reply law, seen through a view with `m`
+outcomes, is `s ≥ 0` or more with probability at most `2^m exp(-2 n s²)`. The proof is a union bound
+over the yes/no questions about the outcome, with Hoeffding's inequality for each. -/
+theorem empiricalLaw_viewTV_tail (φ : Y → Z) {law : B → Y → ℝ}
+    (hlaw : ∀ b, IsProbabilityVector (law b)) {n : ℕ} (hn : 0 < n) (b : B) {s : ℝ} (hs : 0 ≤ s) :
+    probOf (replyPoolLaw law n) (fun ω => s ≤ viewTV φ (empiricalLaw ω b) (law b)) ≤
+      2 ^ #(univ.image φ) * Real.exp (-2 * n * s ^ 2) := by
+  have pool := (replyPoolLaw_isProbabilityVector hlaw n).1
+  -- The rate of a question under one group is a weighted rate with one weight `1`.
+  set w : B → ℝ := fun b' => if b' = b then 1 else 0
+  have rate : ∀ (A : Finset Z) (law' : B → Y → ℝ),
+      weightedRate w (viewScore φ A) law' = testMean (law' b) (viewScore φ A) := fun A law' => by
+    simp [weightedRate, w]
+  refine (probOf_le_sum pool (univ.image φ).powerset (fun A ω =>
+    s ≤ weightedRate w (viewScore φ A) (empiricalLaw ω) - weightedRate w (viewScore φ A) law)
+      fun ω far => ?_).trans ((sum_le_sum fun A _ => weightedRate_upper_tail hlaw hn w
+        (viewScore_mem φ A) (κ := 1) (by simp [w]) hs).trans_eq ?_)
+  · obtain ⟨A, hA, attained⟩ := exists_viewTV_eq_gap φ
+      ((empiricalLaw_isProbabilityVector hn ω b).2.trans (hlaw b).2.symm)
+    refine ⟨A, mem_powerset.2 hA, ?_⟩
+    rwa [rate, rate, ← attained]
+  · rw [sum_const, card_powerset, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat, div_one]
+
+/-- **The empirical law of one group is close to its reply law.** After `n ≥ 1` replies the two are
+`s` or more apart in total variation with probability at most `2^|Y| exp(-2 n s²)`. This is a known
+inequality. Weissman, Ordentlich, Seroussi, Verdú and Weinberger (2003) have the smaller constant
+`2^|Y| - 2`. -/
 theorem empiricalLaw_tv_tail {law : B → Y → ℝ} (hlaw : ∀ b, IsProbabilityVector (law b)) {n : ℕ}
     (hn : 0 < n) (b : B) {s : ℝ} (hs : 0 ≤ s) :
     probOf (replyPoolLaw law n) (fun ω => s ≤ totalVariationDist (empiricalLaw ω b) (law b)) ≤
       2 ^ Fintype.card Y * Real.exp (-2 * n * s ^ 2) := by
-  have pool := (replyPoolLaw_isProbabilityVector hlaw n).1
-  -- The rate of a question under one group is a weighted rate with one weight `1`.
-  set w : B → ℝ := fun b' => if b' = b then 1 else 0
-  have rate : ∀ (A : Finset Y) (law' : B → Y → ℝ),
-      weightedRate w (viewScore id A) law' = testMean (law' b) (viewScore id A) := fun A law' => by
-    simp [weightedRate, w]
-  refine (probOf_le_sum pool (univ : Finset (Finset Y)) (fun A ω =>
-    s ≤ weightedRate w (viewScore id A) (empiricalLaw ω) - weightedRate w (viewScore id A) law)
-      fun ω far => ?_).trans ((sum_le_sum fun A _ => weightedRate_upper_tail hlaw hn w
-        (viewScore_mem id A) (κ := 1) (by simp [w]) hs).trans_eq ?_)
-  · obtain ⟨A, -, attained⟩ := exists_viewTV_eq_gap (id : Y → Y)
-      ((empiricalLaw_isProbabilityVector hn ω b).2.trans (hlaw b).2.symm)
-    refine ⟨A, mem_univ A, ?_⟩
-    rwa [rate, rate, ← attained, viewTV_id]
-  · rw [sum_const, card_univ, Fintype.card_finset, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat,
-      div_one]
+  simpa only [viewTV_id, image_id, card_univ] using
+    empiricalLaw_viewTV_tail (id : Y → Y) hlaw hn b hs
 
 /-! ### Uniform bounds and the excess risk for total variation -/
 
@@ -330,9 +341,9 @@ theorem uniform_behaviorTV_bound {law : B → Y → ℝ} (hlaw : ∀ b, IsProbab
     {m : ℕ} (vectors : ∀ t, #(univ.image (Λ t).score) ≤ m) {δ : ℝ} (hδ : 0 < δ) :
     1 - δ ≤ probOf (replyPoolLaw law n) (fun ω => ∀ t,
       |discoveryObjective lawTV (empiricalLaw ω (S t).group)
-          (pooledRest (S t).grouping (S t).group (empiricalLaw ω)) (Λ t) -
+          (equalRest (S t).grouping (S t).group (empiricalLaw ω)) (Λ t) -
         discoveryObjective lawTV (law (S t).group)
-          (pooledRest (S t).grouping (S t).group law) (Λ t)| ≤
+          (equalRest (S t).grouping (S t).group law) (Λ t)| ≤
         tvRadius n (Fintype.card F) m δ) :=
   (uniform_viewTV_bound hlaw hn S (fun t => (Λ t).score) vectors hδ).trans
     (probOf_mono (replyPoolLaw_isProbabilityVector hlaw n).1 fun ω close t => by
@@ -347,14 +358,14 @@ theorem behaviorTV_excess_risk {law : B → Y → ℝ} (hlaw : ∀ b, IsProbabil
     {m : ℕ} (vectors : ∀ t, #(univ.image (Λ t).score) ≤ m) {δ : ℝ} (hδ : 0 < δ)
     {best : (B × Fin n → Y) → F} (hbest : ∀ ω t,
       discoveryObjective lawTV (empiricalLaw ω (S t).group)
-          (pooledRest (S t).grouping (S t).group (empiricalLaw ω)) (Λ t) ≤
+          (equalRest (S t).grouping (S t).group (empiricalLaw ω)) (Λ t) ≤
         discoveryObjective lawTV (empiricalLaw ω (S (best ω)).group)
-          (pooledRest (S (best ω)).grouping (S (best ω)).group (empiricalLaw ω)) (Λ (best ω))) :
+          (equalRest (S (best ω)).grouping (S (best ω)).group (empiricalLaw ω)) (Λ (best ω))) :
     1 - δ ≤ probOf (replyPoolLaw law n) (fun ω => ∀ t,
       discoveryObjective lawTV (law (S t).group)
-          (pooledRest (S t).grouping (S t).group law) (Λ t) ≤
+          (equalRest (S t).grouping (S t).group law) (Λ t) ≤
         discoveryObjective lawTV (law (S (best ω)).group)
-          (pooledRest (S (best ω)).grouping (S (best ω)).group law) (Λ (best ω)) +
+          (equalRest (S (best ω)).grouping (S (best ω)).group law) (Λ (best ω)) +
           2 * tvRadius n (Fintype.card F) m δ) :=
   (uniform_behaviorTV_bound hlaw hn S Λ vectors hδ).trans
     (probOf_mono (replyPoolLaw_isProbabilityVector hlaw n).1 fun ω close t =>
@@ -391,10 +402,10 @@ def pairAxes : Fin 2 → Characterization (Fin 2) 1 :=
 /-- In the running example the constant characterization has objective `0`, and the question has
 objective at least `1/4`. -/
 theorem pairAxes_objective :
-    discoveryObjective lawTV (pairLaw 1) (pooledRest univ 1 pairLaw) (pairAxes 0) = 0 ∧
-      1 / 4 ≤ discoveryObjective lawTV (pairLaw 1) (pooledRest univ 1 pairLaw) (pairAxes 1) := by
-  have probs := pairSplit.pooledRest_isProbabilityVector pairLaw_isProbabilityVector
-  have mass : ∑ y, pairLaw 1 y = ∑ y, pooledRest univ 1 pairLaw y :=
+    discoveryObjective lawTV (pairLaw 1) (equalRest univ 1 pairLaw) (pairAxes 0) = 0 ∧
+      1 / 4 ≤ discoveryObjective lawTV (pairLaw 1) (equalRest univ 1 pairLaw) (pairAxes 1) := by
+  have probs := pairSplit.equalRest_isProbabilityVector pairLaw_isProbabilityVector
+  have mass : ∑ y, pairLaw 1 y = ∑ y, equalRest univ 1 pairLaw y :=
     (pairLaw_isProbabilityVector 1).2.trans probs.2.symm
   refine ⟨?_, ?_⟩
   · have single : univ.image (pairAxes 0).score = {fun _ => 0} := by
@@ -412,7 +423,7 @@ characterization with probability at least `9/10`. So all hypotheses of `behavio
 hold in a case where the choice matters. -/
 theorem behaviorTV_nondegenerate :
     let objective := fun (ω : Fin 2 × Fin 400 → Fin 2) (t : Fin 2) =>
-      discoveryObjective lawTV (empiricalLaw ω 1) (pooledRest univ 1 (empiricalLaw ω)) (pairAxes t)
+      discoveryObjective lawTV (empiricalLaw ω 1) (equalRest univ 1 (empiricalLaw ω)) (pairAxes t)
     (∃ best : (Fin 2 × Fin 400 → Fin 2) → Fin 2, ∀ ω t, objective ω t ≤ objective ω (best ω)) ∧
       ∀ best : (Fin 2 × Fin 400 → Fin 2) → Fin 2, (∀ ω t, objective ω t ≤ objective ω (best ω)) →
         1 - 1 / 10 ≤ probOf (replyPoolLaw pairLaw 400) (fun ω => best ω = 1) := by
@@ -445,8 +456,8 @@ theorem behaviorTV_nondegenerate :
     · exact absurd rfl other
   have lower := near 1
   rw [zero] at lower
-  change discoveryObjective lawTV (pairLaw 1) (pooledRest univ 1 pairLaw) (pairAxes 1) ≤
-    discoveryObjective lawTV (pairLaw 1) (pooledRest univ 1 pairLaw) (pairAxes 0) + _ at lower
+  change discoveryObjective lawTV (pairLaw 1) (equalRest univ 1 pairLaw) (pairAxes 1) ≤
+    discoveryObjective lawTV (pairLaw 1) (equalRest univ 1 pairLaw) (pairAxes 0) + _ at lower
   linarith [pairAxes_objective.1, pairAxes_objective.2]
 
 end LeanInterp.DifferentialTreatment.UniformDiscovery

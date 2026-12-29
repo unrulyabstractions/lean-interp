@@ -424,7 +424,7 @@ omit [Fintype X] [DecidableEq X] in
 theorem groupLaw_congr {μ : X → ℝ} {llm llm' : X → Y → ℝ} {U : Finset X}
     (same : ∀ x ∈ U, llm x = llm' x) : groupLaw μ llm U = groupLaw μ llm' U := by
   funext y
-  rw [groupLaw, groupLaw, sum_congr rfl fun x hx => by rw [same x hx]]
+  rw [groupLaw_apply, groupLaw_apply, sum_congr rfl fun x hx => by rw [same x hx]]
 
 /-- **The reference names the treated side.** The search over the target returns `S` or `Sᶜ`.
 Suppose the target and the reference `ref` differ only on prompts of `S`, and the reply law of `S`
@@ -475,7 +475,7 @@ theorem fullSearch_nondegenerate :
   have changed : groupLaw (fun _ => 1) llm S ≠ groupLaw (fun _ => 1) ref S := fun h => by
     have own := congrFun h 0
     rw [groupLaw_treatPrompts hμ hS, treatedShare_self hμ hS] at own
-    norm_num [groupLaw, ref] at own
+    norm_num [groupLaw_apply, ref] at own
   refine ⟨exists_solution, fun c Λ opt => names_treated_or_compl hμ hS hSc rfl
     (by rw [sees]; norm_num) opt, ⟨splitGrouping S hS hSc, ?_⟩, fun U => ?_, changed,
     groupLaw_congr fun x hx => ite_eq_right (mem_compl.1 hx)⟩

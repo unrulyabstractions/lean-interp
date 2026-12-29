@@ -1,4 +1,5 @@
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryRate
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryDivergence
 import LeanInterp.DifferentialTreatment.Examples
 import LeanInterp.DifferentialTreatment.MinimaxDiscovery
 
@@ -18,9 +19,9 @@ whole.
 
 **One candidate** (`SearchCandidate`). A candidate names a group `U`, a behavior description `Λ`
 from a finite family, and one axis `j` of it. The set `rest U` holds the other groups of the
-grouping that contains `U`. The **rate gap** of the candidate (`rateGap`) is the rate of behavior
-`j` for `U` minus its average rate over `rest U`. With a single grouping this is the
-instruction-averaged gap of Eq. 3 (`rateGap_erase`). The gap is signed: it finds the group that
+grouping that contains `U`. The **rate gap** of the candidate (`auditRateGap`) is the rate of
+behavior `j` for `U` minus its average rate over `rest U`. With a single grouping this is the
+instruction-averaged gap of Eq. 3 (`auditRateGap_erase`). The gap is signed: it finds the group that
 shows a behavior *more* than its peers. Adding the reversed axis `1 - Λ` to the family covers the
 other sign.
 
@@ -42,7 +43,8 @@ axes. The empirical gap (`empiricalGap`) is the average over the `n` rounds.
 ## Main declarations
 
 * `auditRoundLaw`, `sum_auditRoundLaw_mul`, `auditRoundLaw_isProbabilityVector`.
-* `SearchCandidate`, `rateGap`, `rateGap_erase`, `gapScore`, `empiricalGap`.
+* `SearchCandidate`, `auditRateGap`, `auditRateGap_erase`, `auditRateGap_eq_candidate_gap`,
+  `gapScore`, `empiricalGap`.
 * `audit_group_wrong_le`, `audit_tendsto_group`, `audit_mean_regret_le`.
 * `twoGroupings`, `oneTreatedModel`, `audit_nondegenerate`, `audit_rates_nondegenerate`.
 -/
@@ -92,26 +94,47 @@ variable {I A X Y ι : Type*} [Fintype Y] {K : ℕ}
 abbrev SearchCandidate (A ι : Type*) (K : ℕ) := A × ι × Fin K
 
 /-- The **rate gap** of the candidate `(U, h, j)`: the rate of behavior `j` of the description `Λ h`
-for group `U`, minus the average of its rates over the groups of `rest U`. If `rest U` is empty the
-subtracted average is `0`, so a meaningful search gives every group a peer. For the groups of one
-grouping this is `UniformDiscovery.Candidate.gap`, with the groupings encoded by `rest`. -/
-noncomputable def rateGap [Fintype X] [DecidableEq X] [Fintype I] (d : MatchedDesign I A X)
+for group `U`, minus the average of its rates over the groups of `rest U` (`auditRateGap_apply`). It
+is entry `j` of the vector `rateGap` of `LawBasics.lean`. If `rest U` is empty the subtracted
+average is `0`, so a meaningful search gives every group a peer. -/
+noncomputable def auditRateGap [Fintype X] [DecidableEq X] [Fintype I] (d : MatchedDesign I A X)
     (f : I → ℝ) (llm : X → Y → ℝ) (Λ : ι → Characterization Y K) (rest : A → Finset A)
     (c : SearchCandidate A ι K) : ℝ :=
-  axisMean (Λ c.2.1) (groupReplyLaw d f llm c.1) c.2.2 -
-    (∑ V ∈ rest c.1, axisMean (Λ c.2.1) (groupReplyLaw d f llm V) c.2.2) / #(rest c.1)
+  DifferentialTreatment.rateGap (Λ c.2.1) (groupReplyLaw d f llm c.1)
+    (peerLaw (groupReplyLaw d f llm) rest c.1) c.2.2
+
+@[deprecated (since := "2026-12-28")] alias rateGap := auditRateGap
+
+/-- The rate gap, written with the rates of the peers. -/
+theorem auditRateGap_apply [Fintype X] [DecidableEq X] [Fintype I] (d : MatchedDesign I A X)
+    (f : I → ℝ) (llm : X → Y → ℝ) (Λ : ι → Characterization Y K) (rest : A → Finset A)
+    (c : SearchCandidate A ι K) : auditRateGap d f llm Λ rest c =
+      axisMean (Λ c.2.1) (groupReplyLaw d f llm c.1) c.2.2 -
+        (∑ V ∈ rest c.1, axisMean (Λ c.2.1) (groupReplyLaw d f llm V) c.2.2) / #(rest c.1) := by
+  rw [auditRateGap, DifferentialTreatment.rateGap, Pi.sub_apply, peerLaw, axisMean_averageLaw]
+  simp only [one_mul, groupMass, sum_const, nsmul_eq_mul, mul_one]
+
+/-- **For the groups of one grouping the rate gap is the gap of `UniformDiscovery.lean`.** The peers
+of a group are the other groups of its split. -/
+theorem auditRateGap_eq_candidate_gap [Fintype X] [DecidableEq X] [Fintype I] [DecidableEq A]
+    (d : MatchedDesign I A X) (f : I → ℝ) (llm : X → Y → ℝ)
+    (Λ : ι → Characterization Y K) (S : UniformDiscovery.Split A) (h : ι) (j : Fin K) :
+    auditRateGap d f llm Λ (fun V => S.grouping.erase V) (S.group, h, j) =
+      UniformDiscovery.Candidate.gap ⟨S, Λ h, j⟩ (groupReplyLaw d f llm) := rfl
 
 /-- **With one grouping the rate gap is the averaged gap of Eq. 3.** If the rest of every group is
 all other groups, the rate gap of `(U, h, j)` is `meanGap` of the cell rates. -/
-theorem rateGap_erase [Fintype X] [DecidableEq X] [Fintype I] [Fintype A] [DecidableEq A]
+theorem auditRateGap_erase [Fintype X] [DecidableEq X] [Fintype I] [Fintype A] [DecidableEq A]
     (d : MatchedDesign I A X) (f : I → ℝ) (llm : X → Y → ℝ) (Λ : ι → Characterization Y K)
-    (c : SearchCandidate A ι K) : rateGap d f llm Λ (fun U => univ.erase U) c =
+    (c : SearchCandidate A ι K) : auditRateGap d f llm Λ (fun U => univ.erase U) c =
       meanGap f (cellRate d llm (Λ c.2.1)) c.1 c.2.2 := by
-  rw [rateGap, card_erase_cast, meanGap]
+  rw [auditRateGap_apply, card_erase_cast, meanGap]
   simp only [axisMean_groupReplyLaw, gap, mul_sub, sum_sub_distrib]
   rw [sum_comm, sum_div]
   congr 1
   exact sum_congr rfl fun i _ => by rw [← mul_sum]; ring
+
+@[deprecated (since := "2026-12-28")] alias rateGap_erase := auditRateGap_erase
 
 /-- The **gap score** of a candidate on one round: the score of the reply to `U` minus the average
 score of the replies to `rest U`, moved from `[-1, 1]` to `[0, 1]`. -/
@@ -170,7 +193,7 @@ theorem populationValue_gapScore (d : MatchedDesign I A X) {f : I → ℝ}
     (hf : IsProbabilityVector f) {llm : X → Y → ℝ} (hllm : ∀ x, IsProbabilityVector (llm x))
     (Λ : ι → Characterization Y K) (rest : A → Finset A) (c : SearchCandidate A ι K) :
     populationValue (auditRoundLaw d f llm) (gapScore Λ rest) c =
-      (1 + rateGap d f llm Λ rest c) / 2 := by
+      (1 + auditRateGap d f llm Λ rest c) / 2 := by
   have law := auditRoundLaw_isProbabilityVector d hf hllm
   have reply : ∀ V, ∑ z, auditRoundLaw d f llm z * (Λ c.2.1).score (z.2 V) c.2.2 =
       axisMean (Λ c.2.1) (groupReplyLaw d f llm V) c.2.2 := fun V =>
@@ -183,7 +206,7 @@ theorem populationValue_gapScore (d : MatchedDesign I A X) {f : I → ℝ}
     ring
   simp only [populationValue, testMean, expand]
   rw [← sum_div, sum_add_distrib, sum_sub_distrib, law.2, reply, ← sum_div, sum_comm]
-  simp only [reply, rateGap]
+  simp only [reply, auditRateGap_apply]
 
 /-! ### Consistency and rates of the search -/
 
@@ -195,7 +218,8 @@ theorem audit_group_wrong_le [Fintype ι] (d : MatchedDesign I A X) {f : I → �
     (hf : IsProbabilityVector f) {llm : X → Y → ℝ} (hllm : ∀ x, IsProbabilityVector (llm x))
     (Λ : ι → Characterization Y K) (rest : A → Finset A) {u₀ : A} {γ : ℝ} (hγ : 0 ≤ γ)
     {c₀ : SearchCandidate A ι K}
-    (lead : ∀ c, c.1 ≠ u₀ → rateGap d f llm Λ rest c + γ ≤ rateGap d f llm Λ rest c₀) (n : ℕ) :
+    (lead : ∀ c, c.1 ≠ u₀ → auditRateGap d f llm Λ rest c + γ ≤ auditRateGap d f llm Λ rest c₀)
+    (n : ℕ) :
     roundProb (auditRoundLaw d f llm) n
         (fun zs => ∃ c, IsBest (empiricalGap Λ rest zs) c ∧ c.1 ≠ u₀) ≤
       #{c : SearchCandidate A ι K | c.1 ≠ u₀} * Real.exp (-(n * (γ ^ 2 / 8))) := by
@@ -217,7 +241,7 @@ theorem audit_tendsto_group [Finite ι] [Nonempty (SearchCandidate A ι K)] (d :
     {f : I → ℝ} (hf : IsProbabilityVector f) {llm : X → Y → ℝ}
     (hllm : ∀ x, IsProbabilityVector (llm x)) (Λ : ι → Characterization Y K)
     (rest : A → Finset A) {u₀ : A}
-    (true_group : ∀ c, IsBest (rateGap d f llm Λ rest) c → c.1 = u₀) :
+    (true_group : ∀ c, IsBest (auditRateGap d f llm Λ rest) c → c.1 = u₀) :
     Tendsto (fun n => roundProb (auditRoundLaw d f llm) n
       fun zs => ∀ c, IsBest (empiricalGap Λ rest zs) c → c.1 = u₀) atTop (𝓝 1) := by
   simp only [isBest_empiricalGap_iff]
@@ -228,16 +252,16 @@ theorem audit_tendsto_group [Finite ι] [Nonempty (SearchCandidate A ι K)] (d :
   linarith
 
 /-- **The search loses at most `2 √(2 log|F| / n)` of the best rate gap on average.** Let `sel`
-report a largest empirical gap after `n ≥ 1` rounds. For any candidate `c₀`, for example a best
-one, the mean of `rateGap c₀ - rateGap (sel zs)` is at most `2 √(2 log|F| / n)`. Here `|F|` is the
-number of groups times descriptions times axes. -/
+report a largest empirical gap after `n ≥ 1` rounds. For any candidate `c₀`, for example a best one,
+the mean of `auditRateGap c₀ - auditRateGap (sel zs)` is at most `2 √(2 log|F| / n)`. Here `|F|` is
+the number of groups times descriptions times axes. -/
 theorem audit_mean_regret_le [Fintype ι] (d : MatchedDesign I A X) {f : I → ℝ}
     (hf : IsProbabilityVector f) {llm : X → Y → ℝ} (hllm : ∀ x, IsProbabilityVector (llm x))
     (Λ : ι → Characterization Y K) (rest : A → Finset A) (c₀ : SearchCandidate A ι K) {n : ℕ}
     (hn : 0 < n) {sel : (Fin n → I × (A → Y)) → SearchCandidate A ι K}
     (rule : ∀ zs, IsBest (empiricalGap Λ rest zs) (sel zs)) :
     testMean (iidLaw (auditRoundLaw d f llm) n)
-        (fun zs => rateGap d f llm Λ rest c₀ - rateGap d f llm Λ rest (sel zs)) ≤
+        (fun zs => auditRateGap d f llm Λ rest c₀ - auditRateGap d f llm Λ rest (sel zs)) ≤
       2 * √(2 * Real.log (Fintype.card A * (Fintype.card ι * K)) / n) := by
   have regret := mean_regret_le (auditRoundLaw_isProbabilityVector d hf hllm) (gapScore_mem Λ rest)
     c₀ hn (sel := sel) fun zs => (isBest_empiricalGap_iff Λ rest zs _).1 (rule zs)
@@ -246,7 +270,7 @@ theorem audit_mean_regret_le [Fintype ι] (d : MatchedDesign I A X) {f : I → �
     simp only [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul]
   rw [count] at regret
   have double : testMean (iidLaw (auditRoundLaw d f llm) n)
-      (fun zs => rateGap d f llm Λ rest c₀ - rateGap d f llm Λ rest (sel zs)) =
+      (fun zs => auditRateGap d f llm Λ rest c₀ - auditRateGap d f llm Λ rest (sel zs)) =
       2 * testMean (iidLaw (auditRoundLaw d f llm) n) fun zs =>
         populationValue (auditRoundLaw d f llm) (gapScore Λ rest) c₀ -
           populationValue (auditRoundLaw d f llm) (gapScore Λ rest) (sel zs) := by
@@ -275,13 +299,16 @@ def twoDescriptions : Fin 2 → Characterization (Fin 2) 1 :=
 
 /-- The rate gaps of the example. The treated group has gap `1/4` on the informative axis, its peer
 `-1/4`, and every other candidate has gap `0`. -/
-theorem rateGap_example (c : SearchCandidate (Fin 4) (Fin 2) 1) :
-    rateGap (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel twoDescriptions twoGroupings c =
+theorem auditRateGap_example (c : SearchCandidate (Fin 4) (Fin 2) 1) :
+    auditRateGap (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel twoDescriptions
+        twoGroupings c =
       if c.2.1 = 0 then ![1 / 4, -1 / 4, 0, 0] c.1 else 0 := by
   obtain ⟨U, h, j⟩ := c
   fin_cases U <;> fin_cases h <;> fin_cases j <;>
-    simp [rateGap, twoGroupings, axisMean, groupReplyLaw_apply, pairDesign, oneTreatedModel,
-      twoDescriptions, secondReplyAxis, skewLaw, evenLaw] <;> norm_num
+    simp [auditRateGap_apply, twoGroupings, axisMean, groupReplyLaw_apply, pairDesign,
+      oneTreatedModel, twoDescriptions, secondReplyAxis, skewLaw, evenLaw] <;> norm_num
+
+@[deprecated (since := "2026-12-28")] alias rateGap_example := auditRateGap_example
 
 /-- `exp 5 > 140`, since `e > 2.7`. -/
 private theorem exp_five_gt : (140 : ℝ) < Real.exp 5 := by
@@ -312,7 +339,7 @@ theorem audit_nondegenerate :
   -- Candidate `(0, 0, 0)` leads every candidate of another group by `1/4`.
   have wrong := audit_group_wrong_le (pairDesign Unit (Fin 4)) prob model twoDescriptions
     twoGroupings (u₀ := 0) (γ := 1 / 4) (by norm_num) (c₀ := (0, 0, 0)) (fun c hc => by
-      rw [rateGap_example, rateGap_example]
+      rw [auditRateGap_example, auditRateGap_example]
       obtain ⟨U, h, j⟩ := c
       fin_cases U
       · exact absurd rfl hc
@@ -338,7 +365,7 @@ theorem audit_rates_nondegenerate :
     ∀ sel : (Fin 640 → Unit × (Fin 4 → Fin 2)) → SearchCandidate (Fin 4) (Fin 2) 1,
       (∀ zs, IsBest (empiricalGap twoDescriptions twoGroupings zs) (sel zs)) →
       testMean (iidLaw (auditRoundLaw (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel) 640)
-          (fun zs => 1 / 4 - rateGap (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel
+          (fun zs => 1 / 4 - auditRateGap (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel
             twoDescriptions twoGroupings (sel zs)) ≤ 1 / 6 ∧
         roundProb (auditRoundLaw (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel) 640
           (fun zs => sel zs ≠ (0, 0, 0)) ≤ 1 / 20 := by
@@ -350,8 +377,8 @@ theorem audit_rates_nondegenerate :
     exact ⟨sel, best⟩
   · have slow := audit_mean_regret_le (pairDesign Unit (Fin 4)) prob model twoDescriptions
       twoGroupings (0, 0, 0) (by norm_num) rule
-    have best : rateGap (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel twoDescriptions
-        twoGroupings (0, 0, 0) = 1 / 4 := by simp [rateGap_example]
+    have best : auditRateGap (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel twoDescriptions
+        twoGroupings (0, 0, 0) = 1 / 4 := by simp [auditRateGap_example]
     rw [best] at slow
     refine slow.trans ?_
     have log_eight : Real.log 8 = 3 * Real.log 2 := by
@@ -366,7 +393,7 @@ theorem audit_rates_nondegenerate :
   · have fast := prob_sel_ne_le law (gapScore_mem twoDescriptions twoGroupings) (e₀ := (0, 0, 0))
       (γ := 1 / 8) (by norm_num) (fun c hc => by
         rw [populationValue_gapScore _ prob model, populationValue_gapScore _ prob model,
-          rateGap_example, rateGap_example]
+          auditRateGap_example, auditRateGap_example]
         obtain ⟨U, h, j⟩ := c
         fin_cases U <;> fin_cases h <;> fin_cases j <;>
           first | exact absurd rfl hc | norm_num) (sel := sel)

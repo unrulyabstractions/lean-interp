@@ -1,3 +1,4 @@
+import LeanInterp.DifferentialTreatment.LawBasics
 import LeanInterp.DifferentialTreatment.NoiseRobustnessConvergence
 
 /-!
@@ -14,7 +15,7 @@ empirical law. This file gives the one deviation bound that all plug-in estimate
   grouping, every group and every axis, so estimates of different candidates are dependent. The
   union bound allows this.
 * **Weighted rate.** For a score `g : Y → [0, 1]` and weights `w` on the groups, the weighted rate
-  is `∑ w(b) E_b g`. A single rate has one weight `1`. A gap between a group and the pooled rest
+  is `∑ w(b) E_b g`. A single rate has one weight `1`. A gap between a group and the rest
   has weight `1` on the group and weights that sum to `-1` on the rest.
 * **Deviation bound** (`weightedRate_upper_tail`). The plug-in weighted rate exceeds the
   population one by `s` with probability at most `exp(-2 n s² / κ)`, whenever `∑ w(b)² ≤ κ`. This
@@ -119,9 +120,10 @@ theorem replyPoolLaw_isProbabilityVector {law : B → Y → ℝ}
 
 variable [DecidableEq Y]
 
-/-- **The empirical law** of group `b`: the fraction of its `n` sampled replies that equal `y`. -/
-noncomputable def empiricalLaw {n : ℕ} (ω : B × Fin n → Y) (b : B) (y : Y) : ℝ :=
-  (∑ k, if ω (b, k) = y then 1 else 0) / n
+/-- **The empirical law** of group `b` in the pool: the fraction of its `n` sampled replies that
+equal each reply. It is `sampleLaw` of `LawBasics.lean` for the replies of `b`. -/
+noncomputable abbrev empiricalLaw {n : ℕ} (ω : B × Fin n → Y) (b : B) : Y → ℝ :=
+  sampleLaw fun k => ω (b, k)
 
 omit [Fintype B] [DecidableEq B] in
 /-- **A mean under the empirical law is a sample average.** -/
@@ -129,7 +131,7 @@ theorem testMean_empiricalLaw {n : ℕ} (ω : B × Fin n → Y) (b : B) (g : Y �
     testMean (empiricalLaw ω b) g = (∑ k, g (ω (b, k))) / n := by
   have each : ∀ y, empiricalLaw ω b y * g y = (∑ k, if ω (b, k) = y then g y else 0) / n :=
     fun y => by
-      rw [empiricalLaw, div_mul_eq_mul_div, sum_mul]
+      rw [empiricalLaw, sampleLaw, div_mul_eq_mul_div, sum_mul]
       simp only [ite_mul, one_mul, zero_mul]
   simp_rw [testMean, each, ← sum_div]
   rw [sum_comm]

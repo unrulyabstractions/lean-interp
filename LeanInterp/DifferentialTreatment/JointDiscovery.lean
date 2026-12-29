@@ -1,4 +1,5 @@
 import LeanInterp.DifferentialTreatment.Discovery
+import LeanInterp.DifferentialTreatment.LawBasics
 import Mathlib.Order.Partition.Finpartition
 
 /-!
@@ -40,7 +41,8 @@ of the prompts pool the prompts themselves, as in Eq. 1. Equal weights give the 
 ## Main declarations
 
 * `Grouping`, `finestGrouping`: splitting prompts into at least two groups.
-* `groupMass`, `groupLaw`, `restLaw`, `IsGroupModel`: the reply laws of a group and of its rest.
+* `groupLaw`, `restLaw`, `IsGroupModel`: the reply laws of a group and of its rest. Both are
+  averages in the sense of `LawBasics.lean`.
 * `groupChoices`, `jointObjective`, `IsJointOptimum`, `jointValue`: Eq. 1.
 * `jointValue_mono`, `jointOptimum_mono`: a larger search has at least the same best value.
 * `exists_jointOptimum`, `jointValue_eq_sSup_discoveryValue`: a solution exists for finite `H`, and
@@ -109,24 +111,40 @@ theorem sum_finestGrouping_erase {two : 2 ≤ Fintype.card X} (x : X) (f : Finse
   rw [others, sum_map]
   rfl
 
-/-- The **mass** of a set of prompts under the prompt weights `μ`. -/
-def groupMass (μ : X → ℝ) (U : Finset X) : ℝ := ∑ x ∈ U, μ x
-
 /-- The **reply law of a group** `U`: draw a prompt from `μ` restricted to `U`, then a reply from
-the model `llm`. -/
-noncomputable def groupLaw (μ : X → ℝ) (llm : X → Y → ℝ) (U : Finset X) (y : Y) : ℝ :=
-  (∑ x ∈ U, μ x * llm x y) / groupMass μ U
+the model `llm`. It is the average law of the prompts of `U`. -/
+noncomputable def groupLaw (μ : X → ℝ) (llm : X → Y → ℝ) (U : Finset X) : Y → ℝ :=
+  averageLaw μ llm U
 
-/-- The **reply law of the rest** of `U` in the grouping `G`: the average of the other groups'
-laws `p V`, with weights `w V`. With `w = 1` every other group counts equally, as in Eq. 3. With
+omit [Fintype X] [DecidableEq X] [Fintype Y] in
+/-- The reply law of a group, written as a quotient. -/
+theorem groupLaw_apply (μ : X → ℝ) (llm : X → Y → ℝ) (U : Finset X) (y : Y) :
+    groupLaw μ llm U y = (∑ x ∈ U, μ x * llm x y) / groupMass μ U := rfl
+
+/-- The **reply law of the rest** of `U` in the grouping `G`: the average law of the other groups,
+with weights `w V`. With `w = 1` every other group counts equally, as in Eq. 3. With
 `w = groupMass μ` the prompts of the other groups are pooled (`restLaw_groupLaw`, in
 `JointDiscoveryGroups.lean`). -/
 noncomputable def restLaw (w : Finset X → ℝ) (p : Finset X → Y → ℝ) (G : Grouping X)
-    (U : Finset X) (y : Y) : ℝ :=
-  (∑ V ∈ G.parts.erase U, w V * p V y) / ∑ V ∈ G.parts.erase U, w V
+    (U : Finset X) : Y → ℝ :=
+  averageLaw w p (G.parts.erase U)
+
+omit [Fintype Y] in
+/-- The reply law of the rest, written as a quotient. -/
+theorem restLaw_apply (w : Finset X → ℝ) (p : Finset X → Y → ℝ) (G : Grouping X) (U : Finset X)
+    (y : Y) : restLaw w p G U y =
+      (∑ V ∈ G.parts.erase U, w V * p V y) / ∑ V ∈ G.parts.erase U, w V := rfl
+
+omit [Fintype Y] in
+/-- With equal weights the rest is the equal average of the other groups, `equalRest` of
+`LawBasics.lean`. -/
+theorem restLaw_one (p : Finset X → Y → ℝ) (G : Grouping X) (U : Finset X) :
+    restLaw (fun _ => 1) p G U = equalRest G.parts U p := rfl
 
 /-- The standing assumptions on the weights `w` and the reply laws `p` of the groups: every
-nonempty group has a positive weight, and its reply law is a probability vector. -/
+nonempty group has a positive weight, and its reply law is a probability vector. The laws of
+different sets are not tied to each other. So a result for every group model also covers families of
+laws that no model on prompts produces. -/
 structure IsGroupModel (w : Finset X → ℝ) (p : Finset X → Y → ℝ) : Prop where
   /-- Nonempty groups have positive weight. -/
   weight_pos : ∀ U, U.Nonempty → 0 < w U
@@ -143,14 +161,9 @@ omit [Fintype X] [DecidableEq X] in
 /-- The reply law of a nonempty group is a probability vector. -/
 theorem groupLaw_isProbabilityVector {μ : X → ℝ} (hμ : ∀ x, 0 < μ x) {llm : X → Y → ℝ}
     (hllm : ∀ x, IsProbabilityVector (llm x)) {U : Finset X} (hU : U.Nonempty) :
-    IsProbabilityVector (groupLaw μ llm U) := by
-  have mass := groupMass_pos hμ hU
-  refine ⟨fun y => div_nonneg (sum_nonneg fun x _ => mul_nonneg (hμ x).le ((hllm x).1 y)) mass.le,
-    ?_⟩
-  unfold groupLaw
-  rw [← sum_div, sum_comm]
-  simp_rw [← mul_sum, (hllm _).2, mul_one]
-  exact div_self mass.ne'
+    IsProbabilityVector (groupLaw μ llm U) :=
+  averageLaw_isProbabilityVector (fun x _ => (hμ x).le) (groupMass_pos hμ hU)
+    fun x _ => hllm x
 
 omit [Fintype X] [DecidableEq X] in
 /-- Prompts with positive weights and a model with probability rows give a group model that pools
@@ -181,16 +194,10 @@ theorem IsGroupModel.restWeight_pos (model : IsGroupModel w p) (G : Grouping X) 
 /-- The rest's reply law is a probability vector. -/
 theorem IsGroupModel.restLaw_isProbabilityVector (model : IsGroupModel w p) (G : Grouping X)
     (U : Finset X) : IsProbabilityVector (restLaw w p G U) := by
-  have total := model.restWeight_pos G U
   have nonempty : ∀ V ∈ G.parts.erase U, V.Nonempty := fun V hV =>
     G.nonempty_of_mem_parts (mem_of_mem_erase hV)
-  refine ⟨fun y => div_nonneg (sum_nonneg fun V hV => mul_nonneg
-    (model.weight_pos V (nonempty V hV)).le ((model.law V (nonempty V hV)).1 y)) total.le, ?_⟩
-  unfold restLaw
-  rw [← sum_div, sum_comm]
-  simp_rw [← mul_sum]
-  rw [sum_congr rfl fun V hV => by rw [(model.law V (nonempty V hV)).2, mul_one]]
-  exact div_self total.ne'
+  exact averageLaw_isProbabilityVector (fun V hV => (model.weight_pos V (nonempty V hV)).le)
+    (model.restWeight_pos G U) fun V hV => model.law V (nonempty V hV)
 
 end GroupModel
 
@@ -325,7 +332,7 @@ omit [Fintype X] [DecidableEq X] [Fintype Y] in
 /-- The reply law of a group with a single prompt `x` is the model's reply law at `x`. -/
 theorem groupLaw_singleton (llm : X → Y → ℝ) (x : X) : groupLaw (fun _ => 1) llm {x} = llm x := by
   funext y
-  simp [groupLaw, groupMass]
+  simp [groupLaw_apply, groupMass]
 
 omit [Fintype Y] in
 /-- In the finest grouping, with weight `1` on every single prompt, the rest of `x` averages the
@@ -334,7 +341,7 @@ theorem restLaw_finest_apply {w : Finset X → ℝ} (hw : ∀ x, w {x} = 1) (llm
     (two : 2 ≤ Fintype.card X) (x : X) (y : Y) :
     restLaw w (groupLaw (fun _ => 1) llm) (finestGrouping two) {x} y =
       (1 / ((Fintype.card X : ℝ) - 1)) * ∑ x' ∈ univ.erase x, llm x' y := by
-  rw [restLaw, sum_finestGrouping_erase, sum_finestGrouping_erase]
+  rw [restLaw_apply, sum_finestGrouping_erase, sum_finestGrouping_erase]
   simp only [groupLaw_singleton, hw, one_mul, sum_const, nsmul_eq_mul, mul_one, card_erase_cast]
   rw [div_eq_inv_mul, one_div]
 

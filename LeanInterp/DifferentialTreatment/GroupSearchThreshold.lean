@@ -81,7 +81,7 @@ theorem splitGap_one (r : X → ℝ) (S : Finset X) :
   have rest : ∑ x ∈ Sᶜ, r x = ∑ x, r x - ∑ x ∈ S, r x := by rw [← sum_add_sum_compl S r]; ring
   have size : ((#Sᶜ : ℕ) : ℝ) = (Fintype.card X : ℝ) - #S := by
     rw [card_compl, Nat.cast_sub (card_le_univ S)]
-  simp only [splitGap, groupMean, mass, one_mul, sum_const, nsmul_eq_mul, mul_one, rest, size]
+  simp only [splitGap, groupMean, groupMass, one_mul, sum_const, nsmul_eq_mul, mul_one, rest, size]
 
 /-- With equal weights, between two groups of the same size the larger gap goes with the larger
 sum of rates. -/
@@ -165,7 +165,7 @@ theorem gapCut_lt_of_erase {w r : X → ℝ} (hw : ∀ x, 0 < w x) {S : Finset X
   have hW' := mass_pos hw hS.2
   have means : groupMean w r Sᶜ < groupMean w r S := sub_pos.1 pos
   have massErase : mass w (S.erase x) = mass w S - w x := by
-    rw [mass, mass, ← add_sum_erase S w hx]
+    rw [mass, mass, groupMass, groupMass, ← add_sum_erase S w hx]
     ring
   rcases (S.erase x).eq_empty_or_nonempty with alone | some
   · -- `x` is the whole group, so its rate is the group's average.
@@ -177,7 +177,7 @@ theorem gapCut_lt_of_erase {w r : X → ℝ} (hw : ∀ x, 0 < w x) {S : Finset X
     have outside : x ∉ Sᶜ := by simpa using hx
     have split : IsSplit (S.erase x) := ⟨some, by rw [rest]; exact insert_nonempty _ _⟩
     have massRest : mass w (insert x Sᶜ) = mass w Sᶜ + w x := by
-      rw [mass, sum_insert outside, mass, add_comm]
+      rw [mass, groupMass, sum_insert outside, mass, groupMass, add_comm]
     have sumErase : ∑ z ∈ S.erase x, w z * r z = mass w S * groupMean w r S - w x * r x := by
       rw [mass_mul_groupMean hw r hS.1, ← add_sum_erase S (fun z => w z * r z) hx]
       ring
@@ -308,9 +308,9 @@ theorem weighted_fixed_size_fails :
   · rw [mem_singleton.1 hx]
     fin_cases y <;> norm_num [r]
   · rw [splitGap, rest₀]
-    norm_num [groupMean, mass, w, r]
+    norm_num [groupMean, groupMass, w, r]
   · rw [splitGap, rest₁]
-    norm_num [groupMean, mass, w, r]
+    norm_num [groupMean, groupMass, w, r]
 
 /-- **Sanity check.** Four prompts of equal weight have rates `9/10, 1/10, 7/10, 3/10`. The two
 highest, prompts `0` and `2`, have gap `3/5`. That is the best gap over all fourteen splits, the
@@ -324,7 +324,7 @@ theorem threshold_nondegenerate :
   have total : ∑ x, r x = 2 := by norm_num [r, Fin.sum_univ_four]
   have value : splitGap (fun _ => 1) r {0, 2} = 3 / 5 := by
     rw [splitGap, rest]
-    norm_num [groupMean, mass, r]
+    norm_num [groupMean, groupMass, r]
   have top : IsTopSet r {0, 2} := by
     intro x hx y hy
     fin_cases x <;> fin_cases y <;> simp_all [r] <;> norm_num
@@ -361,6 +361,6 @@ theorem threshold_nondegenerate :
       norm_num
       linarith
   · rw [gapCut, rest]
-    norm_num [groupMean, mass, r]
+    norm_num [groupMean, groupMass, r]
 
 end LeanInterp.DifferentialTreatment.GroupSearch

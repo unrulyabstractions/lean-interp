@@ -9,7 +9,7 @@ With several axes the answer depends on the objective.
 
 * **Largest gap over the axes.** A best group with a positive gap is still a strict threshold set,
   above or below a cut, on *some* axis (`maxAxisGap_best_threshold`). So `K` sorts replace one. One
-  sort by the summed rate is not enough: it can miss the best group (`pooledRanking_fails`).
+  sort by the summed rate is not enough: it can miss the best group (`summedRanking_fails`).
 * **Total variation.** A best group with positive total variation is a strict threshold set for the
   probability of some *event*, a set of replies (`splitTV_best_threshold`). There is one event per
   set of replies, so the number of rankings to try is exponential in the number of replies.
@@ -21,7 +21,7 @@ With several axes the answer depends on the objective.
 
 ## Main declarations
 
-* `maxAxisGap`, `maxAxisGap_best_threshold`, `pooledRanking_fails`.
+* `maxAxisGap`, `maxAxisGap_best_threshold`, `summedRanking_fails`.
 * `eventRate`, `splitGap_eventRate_le`, `exists_event_eq`, `splitTV_best_threshold`.
 * `splitLawTV`, `splitLawTV_eq`: the paper's objective with `D = TV`, and when it equals the total
   variation of the reply laws (from `lawTV_eq_tv_of_injective`).
@@ -92,11 +92,11 @@ theorem maxAxisGap_best_threshold {w : X → ℝ} (hw : ∀ x, 0 < w x) {r : J �
 
 end MaxAxis
 
-/-- **One pooled ranking is not enough.** Three prompts of equal weight have rates `7/8, 0, 1/2` on
+/-- **Ranking by the summed rate is not enough.** Three prompts of equal weight have rates `7/8, 0, 1/2` on
 the first axis and `0, 3/4, 0` on the second. The best group for the largest axis gap is prompt `1`
 alone, with gap `3/4`. Ranked by the sum of the two rates, `7/8, 3/4, 1/2`, prompt `1` is in the
 middle. So neither the best group nor its rest is a top set of the sum. -/
-theorem pooledRanking_fails :
+theorem summedRanking_fails :
     let r : Fin 2 → Fin 3 → ℝ := ![![7 / 8, 0, 1 / 2], ![0, 3 / 4, 0]]
     IsBestGroup (maxAxisGap (fun _ => 1) r) {1} ∧ maxAxisGap (fun _ => 1) r {1} = 3 / 4 ∧
       ¬ IsTopSet (fun x => r 0 x + r 1 x) {1} ∧ ¬ IsTopSet (fun x => r 0 x + r 1 x) {1}ᶜ := by
@@ -107,13 +107,13 @@ theorem pooledRanking_fails :
   have bound : ∀ T, IsSplit T → ∀ j, |splitGap (fun _ => 1) (r j) T| ≤ 3 / 4 := fun T hT j => by
     rw [abs_le]
     rcases cases T hT.1 hT.2 with h | h | h | h | h | h <;> rw [splitGap, h.2, h.1] <;>
-      fin_cases j <;> norm_num [groupMean, mass, r]
+      fin_cases j <;> norm_num [groupMean, groupMass, r]
   have rest : ({1} : Finset (Fin 3))ᶜ = {0, 2} := by decide
   have value : maxAxisGap (fun _ => 1) r {1} = 3 / 4 := by
     refine le_antisymm (sup'_le _ _ fun j _ => bound _ ⟨by decide, by decide⟩ j) ?_
     refine le_trans (le_of_eq ?_) (abs_splitGap_le_maxAxisGap _ r {1} 1)
     rw [splitGap, rest]
-    norm_num [groupMean, mass, r]
+    norm_num [groupMean, groupMass, r]
   refine ⟨⟨⟨by decide, by decide⟩, fun T hT => ?_⟩, value, fun top => ?_, fun top => ?_⟩
   · rw [value]
     exact sup'_le _ _ fun j _ => bound T hT j
@@ -121,6 +121,8 @@ theorem pooledRanking_fails :
     norm_num [r] at this
   · have := top 2 (by decide) 1 (by decide)
     norm_num [r] at this
+
+@[deprecated (since := "2026-12-28")] alias pooledRanking_fails := summedRanking_fails
 
 /-! ### Total variation is the largest event gap -/
 
@@ -296,13 +298,13 @@ theorem tv_not_threshold :
   refine ⟨?_, fun T hT h₁ h₂ => ?_, fun j => ?_, fun a b hab S hS top => ?_⟩
   · rw [splitLawTV_eq twoAxes_injective, splitTV_eq_sum]
     simp only [splitGap, rest]
-    norm_num [groupMean, mass, mixedModel, Fintype.sum_prod_type, abs_of_pos, abs_of_neg]
+    norm_num [groupMean, groupMass, mixedModel, Fintype.sum_prod_type, abs_of_pos, abs_of_neg]
   · rw [splitLawTV_eq twoAxes_injective, splitTV_eq_sum]
     simp only [splitGap]
     rcases cases T hT.1 hT.2 h₁ h₂ with h | h | h | h <;> rw [h.2, h.1] <;>
-      norm_num [groupMean, mass, mixedModel, Fintype.sum_prod_type, abs_of_pos, abs_of_neg]
+      norm_num [groupMean, groupMass, mixedModel, Fintype.sum_prod_type, abs_of_pos, abs_of_neg]
   · rw [promptRate_mixedModel, splitGap, rest]
-    norm_num [groupMean, mass]
+    norm_num [groupMean, groupMass]
   · simp only [promptRate_mixedModel] at top
     rcases mem_insert.1 hS with rfl | hS
     · -- Prompt `2` lies between prompts `0` and `1` in every ranking.
