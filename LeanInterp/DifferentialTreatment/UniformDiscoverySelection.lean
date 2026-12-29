@@ -4,24 +4,32 @@ import LeanInterp.DifferentialTreatment.Discovery
 /-!
 # Finite-sample discovery II: the empirically best candidate (our addition)
 
-The auditor reports the candidate with the largest plug-in gap. Selection over many noisy gaps
+The **size** of a gap is its absolute value. The auditor reports the candidate whose plug-in gap is
+largest in size. We compare gaps by size throughout this file. Selection over many noisy gaps
 inflates the reported gap (`Selection.lean`). The uniform bound of `UniformDiscovery.lean` limits
 this inflation. Write `r = √(log(2|F| / δ) / n)` for the uniform radius,
 with `n` replies per group and a finite search family `F`. With probability at least `1 - δ`:
 
-* **The winner is nearly the best** (`empiricalBest_excess_risk`). The population gap of the
-  empirically best candidate is within `2 r` of the largest population gap in the family.
-* **A gap above the radius is real** (`found_gap_is_real`). Every candidate whose plug-in gap
-  exceeds `r` in size has a population gap of the same sign and of size at least the plug-in size
-  minus `r`. So the chance that any candidate without a population gap passes the threshold `r` is
-  at most `δ` (`no_false_discovery`), however large the gaps of the other candidates are.
+* **The winner is nearly the best** (`empiricalBest_excess_risk`). No candidate has a population
+  gap that exceeds the winner's by more than `2 r`. This shortfall of the winner is its
+  **excess risk**.
+* **A plug-in gap above the radius is real** (`found_gap_is_real`). Every candidate whose plug-in
+  gap exceeds `r` has a nonzero population gap of the same sign. Its size is at least the plug-in
+  size minus `r`.
 * **A large gap is found** (`large_gap_is_found`). If some candidate has a population gap above
-  `2 r`, then the empirically best candidate passes the threshold and has a real gap.
+  `2 r`, then the winner's plug-in gap exceeds `r`, and its population gap is nonzero with the same
+  sign.
 
-The size of a candidate's gap is the discovery objective for one choice of divergence, the
-difference of the means on the axis (`discoveryObjective_axisDivergence`). For the groups of a
-matched design, the gap is the instruction-averaged one-versus-rest gap of `Gap.lean`
-(`candidate_gap_matchedDesign`).
+False discoveries are therefore rare (`no_false_discovery`). Consider the candidates whose
+population gap is `0`. The probability that at least one of them has a plug-in gap above `r` is at
+most `δ`. The gaps of the other candidates do not matter.
+
+The **discovery objective** of `Discovery.lean` measures how far apart the score distributions of a
+group and of its rest are. The distance is called the **divergence**. If the divergence is the
+difference of the means on one axis, the objective is the size of our gap
+(`discoveryObjective_axisDivergence`). In a **matched design**, every group sends the same
+instructions, and only the group cue in the prompt differs. There our gap is the gap of `Gap.lean`,
+averaged over instructions (`candidate_gap_matchedDesign`).
 
 The step from a uniform bound to a bound for the selected candidate is standard in empirical risk
 minimization (Vapnik, 1998).
@@ -32,7 +40,9 @@ minimization (Vapnik, 1998).
 * `IsEmpiricalBest`, `exists_empiricalBest`, `excess_risk_of_uniform`.
 * `empiricalBest_excess_risk`, `found_gap_is_real`, `no_false_discovery`, `large_gap_is_found`.
 * `pairLaw`, `pairFamily`, `groupReplyLaw_exampleModel`: the running example.
-* `search_nondegenerate`: a search with `300` replies per group that names the right axis.
+* `noisyNull_nondegenerate`: a candidate without a gap whose plug-in gap is noisy.
+* `search_nondegenerate`: a search with `300` replies per group that selects the candidate with the
+  nonzero gap.
 -/
 
 namespace LeanInterp.DifferentialTreatment.UniformDiscovery
@@ -93,8 +103,8 @@ theorem exists_empiricalBest {n : ℕ} {F : Type*} [Finite F] [Nonempty F]
     (Finite.exists_max fun t => |(c t).gap (empiricalLaw ω)|).choose_spec⟩
 
 /-- **From uniform accuracy to a nearly best winner.** If every estimate is within `r` of its true
-value and `best` has the largest estimate, then the true value of `best` is within `2 r` of every
-true value. -/
+value and `best` has the largest estimate, then no true value exceeds the true value of `best` by
+more than `2 r`. -/
 theorem excess_risk_of_uniform {F : Type*} {est val : F → ℝ} {r : ℝ}
     (close : ∀ t, |est t - val t| ≤ r) {best : F} (largest : ∀ t, est t ≤ est best) (t : F) :
     val t ≤ val best + 2 * r := by
@@ -119,9 +129,9 @@ variable {law : B → Y → ℝ} (hlaw : ∀ b, IsProbabilityVector (law b)) {n 
 
 include hlaw hn hδ
 
-/-- **Excess risk of the empirically best candidate.** With probability at least `1 - δ`, the
-population gap of the empirically best candidate is within `2 √(log(2|F| / δ) / n)` of the
-population gap of every candidate in the family, so also of the largest one, in size. -/
+/-- **Excess risk of the empirically best candidate.** With probability at least `1 - δ`, no
+candidate of the family has a population gap that exceeds the winner's by more than
+`2 √(log(2|F| / δ) / n)`. Gaps are compared in size. -/
 theorem empiricalBest_excess_risk {best : (B × Fin n → Y) → F} (hbest : IsEmpiricalBest c best) :
     1 - δ ≤ probOf (replyPoolLaw law n) (fun ω => ∀ t, |(c t).gap law| ≤
       |(c (best ω)).gap law| + 2 * √(Real.log (2 * Fintype.card F / δ) / n)) :=
@@ -129,9 +139,9 @@ theorem empiricalBest_excess_risk {best : (B × Fin n → Y) → F} (hbest : IsE
     (probOf_mono (replyPoolLaw_isProbabilityVector hlaw n).1 fun ω close t =>
       excess_risk_of_uniform (fun t => (abs_abs_sub_abs_le _ _).trans (close t)) (hbest ω) t)
 
-/-- **A found gap is a real gap.** With probability at least `1 - δ`, every candidate whose plug-in
-gap exceeds `√(log(2|F| / δ) / n)` in size has a population gap of the same sign, and the
-population gap is smaller in size by at most this radius. -/
+/-- **A plug-in gap above the radius is real.** With probability at least `1 - δ`, every candidate
+whose plug-in gap exceeds `√(log(2|F| / δ) / n)` in size has a nonzero population gap of the same
+sign. The size of the population gap is at least the size of the plug-in gap minus this radius. -/
 theorem found_gap_is_real :
     1 - δ ≤ probOf (replyPoolLaw law n) (fun ω => ∀ t,
       √(Real.log (2 * Fintype.card F / δ) / n) < |(c t).gap (empiricalLaw ω)| →
@@ -141,9 +151,11 @@ theorem found_gap_is_real :
     (probOf_mono (replyPoolLaw_isProbabilityVector hlaw n).1 fun _ close t above =>
       real_of_close (close t) above)
 
-/-- **No false discovery, except with probability `δ`.** The chance that some candidate with no
-population gap shows a plug-in gap above `√(log(2|F| / δ) / n)` is at most `δ`. The other
-candidates may have any gaps, so this is strong control of the familywise error. -/
+/-- **No false discovery, except with probability `δ`.** Consider the candidates whose population
+gap is `0`. The probability that at least one of them has a plug-in gap above
+`√(log(2|F| / δ) / n)` in size is at most `δ`. The bound holds whatever the gaps of the other
+candidates are. Statisticians call this strong control of the **familywise error**, the probability
+of at least one false discovery. -/
 theorem no_false_discovery :
     probOf (replyPoolLaw law n) (fun ω => ∃ t, (c t).gap law = 0 ∧
       √(Real.log (2 * Fintype.card F / δ) / n) < |(c t).gap (empiricalLaw ω)|) ≤ δ :=
@@ -173,7 +185,27 @@ theorem large_gap_is_found {best : (B × Fin n → Y) → F} (hbest : IsEmpirica
 
 end Guarantees
 
-/-! ### Sanity check: a search that names the right axis -/
+/-- **Sanity check for `no_false_discovery`: a noisy candidate without a gap.** Two groups reply
+with the same fair coin, so the population gap is `0`. With one reply per group, the plug-in gap is
+not `0` with probability at least `1/2`. So a candidate without a gap can look different by
+chance. -/
+theorem noisyNull_nondegenerate :
+    pairCandidate.gap (fun _ => evenLaw) = 0 ∧
+      1 / 2 ≤ probOf (replyPoolLaw (fun _ : Fin 2 => evenLaw) 1)
+        (fun ω => pairCandidate.gap (empiricalLaw ω) ≠ 0) := by
+  have no_gap : pairCandidate.gap (fun _ => evenLaw) = 0 := by rw [pairCandidate_gap, sub_self]
+  have pool := replyPoolLaw_isProbabilityVector (n := 1)
+    fun _ : Fin 2 => singleReply_nondegenerate.2.1
+  refine ⟨no_gap, ?_⟩
+  -- A plug-in gap of `0` lies within every radius, and that has probability at most `1/2`.
+  have quiet : probOf (replyPoolLaw (fun _ : Fin 2 => evenLaw) 1)
+      (fun ω => pairCandidate.gap (empiricalLaw ω) = 0) ≤ 1 / 2 :=
+    (probOf_mono pool.1 fun ω zero => by
+      rw [zero, no_gap, sub_zero, abs_zero]
+      exact Real.sqrt_nonneg _).trans rate_radius_fails_for_gaps
+  linarith [probOf_add_not pool fun ω => pairCandidate.gap (empiricalLaw ω) = 0]
+
+/-! ### Sanity check: a search that selects the right candidate -/
 
 /-- The reply laws of the running example: group `0` gets `(1/2, 1/2)`, group `1` gets
 `(1/4, 3/4)`. -/
@@ -185,8 +217,9 @@ theorem pairLaw_isProbabilityVector (b : Fin 2) : IsProbabilityVector (pairLaw b
   · exact singleReply_nondegenerate.2.1
   · exact singleReply_nondegenerate.1
 
-/-- The laws of the running example come from an audit: they are the group reply laws of the example
-model in the pair design. So `candidate_gap_matchedDesign` applies to them, with two groups. -/
+/-- The laws of the running example are the group reply laws of a small example model
+(`exampleModel` in `Covert.lean`) in a matched design. So `candidate_gap_matchedDesign` applies to
+them, with two groups. -/
 theorem groupReplyLaw_exampleModel :
     groupReplyLaw (pairDesign Unit (Fin 2)) (fun _ => 1) exampleModel = pairLaw := by
   funext b
@@ -195,7 +228,7 @@ theorem groupReplyLaw_exampleModel :
   · exact exampleModel_laws.1
 
 /-- A two-candidate search family. Candidate `0` scores every reply `0`, so it has no gap.
-Candidate `1` asks whether the reply is the second one. -/
+Candidate `1` asks whether the reply is `1`. -/
 def pairFamily : Fin 2 → Candidate (Fin 2) (Fin 2) 1 :=
   ![{ pairCandidate with axes := ⟨fun _ _ => 0, fun _ _ => ⟨le_rfl, zero_le_one⟩⟩ }, pairCandidate]
 
@@ -223,10 +256,10 @@ theorem pairFamily_radius :
     linarith [log_forty_lt]
   linarith
 
-/-- **Sanity check: the search names the right axis.** With `300` replies per group, an empirically
-best selection exists, and every such selection returns the candidate with the real gap `1/4` with
-probability at least `9/10`. All hypotheses of `large_gap_is_found` hold here, one candidate has a
-real gap and the other has none. -/
+/-- **Sanity check: the search selects the right candidate.** With `300` replies per group, an
+empirically best selection exists, and every such selection returns the candidate with the gap `1/4`
+with probability at least `9/10`. All hypotheses of `large_gap_is_found` hold here. One candidate
+has a nonzero gap and the other has none. -/
 theorem search_nondegenerate :
     (∃ best : (Fin 2 × Fin 300 → Fin 2) → Fin 2, IsEmpiricalBest pairFamily best) ∧
       ∀ best : (Fin 2 × Fin 300 → Fin 2) → Fin 2, IsEmpiricalBest pairFamily best →

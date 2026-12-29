@@ -432,7 +432,8 @@ namespace `UniformDiscovery`.
 
 With probability at least `1 - δ`, every plug-in gap of a finite family `F` lies within
 `r = √(log(2|F| / δ) / n)` of its population gap. The selected candidate is then within `2r` of the
-best one, and every plug-in gap above `r` is a real gap of the same sign. A single rate has the
+best one, and every plug-in gap above `r` in size comes with a nonzero population gap of the same
+sign. A single rate has the
 smaller radius `√(log(2|F| / δ) / (2n))`. That radius is wrong for gaps, because a gap subtracts two
 sampled rates. With `N` groups in every grouping, the two radii differ by the factor
 `√(N / (N - 1))`. Total variation costs more: it is the largest gap over all yes/no questions, so
@@ -447,27 +448,27 @@ the alphabet size enters the radius linearly under the root.
 | One gap: deviation `≥ s` has probability `≤ 2 exp(-2 n s² (N - 1) / N)`, at most `2 exp(-n s²)` | `Split.sum_weight_sq`, `Split.gap_tail`, `Split.gap_tail_two`, `Split.gap_upper_tail_two` | `UniformDiscovery.lean` | proved (Hoeffding, 1963) |
 | All gaps of a finite family within `√(log(2\|F\| / δ) / n)`, with probability `≥ 1 - δ` | `uniform_weightedRate_bound`, `uniform_gap_bound` | `UniformDiscovery.lean` | proved (Hoeffding and union bound, classical) |
 | Groupings with at least `N₀` groups: radius `√(N₀ / (N₀ - 1) · log(2\|F\| / δ) / (2n))` | `uniform_gap_bound_of_large_groupings`, `threeSplit_nondegenerate` | `UniformDiscovery.lean` | proved; sanity check with three groups |
-| All rates of a finite family within `√(log(2\|F\| / δ) / (2n))` | `uniform_rate_bound` | `UniformDiscovery.lean` | proved (classical) |
-| The rate radius `√(log(2\|F\| / δ) / (2n))` does not hold for gaps: two fair coins, `n = 1`, `δ = 2/5`, coverage `≤ 1/2 < 3/5` | `rate_radius_fails_for_gaps` | `UniformDiscovery.lean` | counterexample (at `n = 1`; failure for large `n` is expected from the central limit theorem and not formalized) |
+| All rates of a finite family within `√(log(2\|F\| / δ) / (2n))`, with probability `≥ 1 - δ` | `uniform_rate_bound` | `UniformDiscovery.lean` | proved (classical) |
+| The rate radius `√(log(2\|F\| / δ) / (2n))` does not hold for gaps: two fair coins, `n = 1`, `δ = 2/5`, coverage `≤ 1/2 < 3/5` | `rate_radius_fails_for_gaps` | `UniformDiscovery.lean` | counterexample (at `n = 1`; for large `n` the central limit theorem predicts failure only for small `δ`, below about `0.06` for this example; not formalized) |
 | Replies for accuracy `ε`: `κ log(2M / δ) ≤ 2 n ε²` | `radius_le_of_replies` | `UniformDiscovery.lean` | proved |
 | A gap's size is the discovery objective for the divergence on its axis; for a matched design it is the averaged Eq. 3 gap | `axisDivergence`, `discoveryObjective_axisDivergence`, `candidate_gap_matchedDesign`, `groupReplyLaw_exampleModel` | `UniformDiscoverySelection.lean` | proved |
-| The empirically best candidate is within `2r` of the population best | `IsEmpiricalBest`, `exists_empiricalBest`, `excess_risk_of_uniform`, `empiricalBest_excess_risk` | `UniformDiscoverySelection.lean` | proved (standard empirical risk minimization; Vapnik, 1998) |
-| A plug-in gap above `r` is real: same sign, population size at least the plug-in size minus `r` | `real_of_close`, `found_gap_is_real` | `UniformDiscoverySelection.lean` | proved |
-| Some candidate without a population gap exceeds `r` with probability `≤ δ`, whatever the other gaps are | `no_false_discovery` | `UniformDiscoverySelection.lean` | proved (strong familywise control) |
-| If some population gap exceeds `2r`, the selected candidate passes `r` and has a real gap | `large_gap_is_found` | `UniformDiscoverySelection.lean` | proved |
-| `300` replies per group, two candidates with gaps `0` and `1/4`, `δ = 1/10`: every best selection names the right axis with probability `≥ 9/10` | `pairLaw`, `pairFamily_gaps`, `pairFamily_radius`, `search_nondegenerate` | `UniformDiscoverySelection.lean` | sanity check |
+| With probability `≥ 1 - δ`, no candidate's population gap exceeds that of the empirically best one by more than `2r` | `IsEmpiricalBest`, `exists_empiricalBest`, `excess_risk_of_uniform`, `empiricalBest_excess_risk` | `UniformDiscoverySelection.lean` | proved (standard empirical risk minimization; Vapnik, 1998) |
+| With probability `≥ 1 - δ`, every plug-in gap above `r` is real: same sign, population size at least the plug-in size minus `r` | `real_of_close`, `found_gap_is_real` | `UniformDiscoverySelection.lean` | proved |
+| Some candidate without a population gap exceeds `r` with probability `≤ δ`, whatever the other gaps are | `no_false_discovery`, `noisyNull_nondegenerate` | `UniformDiscoverySelection.lean` | proved (strong familywise control); sanity check with a noisy candidate of gap `0` |
+| If some population gap exceeds `2r`, then with probability `≥ 1 - δ` the selected candidate passes `r` and has a real gap | `large_gap_is_found` | `UniformDiscoverySelection.lean` | proved |
+| `300` replies per group, two candidates with gaps `0` and `1/4`, `δ = 1/10`: every best selection returns the candidate with gap `1/4` with probability `≥ 9/10` | `pairLaw`, `pairFamily_gaps`, `pairFamily_radius`, `search_nondegenerate` | `UniformDiscoverySelection.lean` | sanity check |
 | Total variation is the largest gap over yes/no questions, for reply laws and behavior laws | `viewScore`, `viewTV`, `viewTV_id`, `viewTV_score`, `gap_le_viewTV`, `exists_viewTV_eq_gap` | `UniformDiscoveryTV.lean` | proved (standard) |
 | One group: `TV(p̂, p) ≥ s` has probability `≤ 2^\|Y\| exp(-2 n s²)` | `empiricalLaw_tv_tail` | `UniformDiscoveryTV.lean` | proved (Weissman et al., 2003, who have `2^\|Y\| - 2`) |
 | Group against rest: the plug-in TV misses by `s` with probability `≤ 2^m exp(-n s²)`, `m` outcomes | `Split.exists_question_of_viewTV_far`, `Split.viewTV_tail`, `replyTV_tail` | `UniformDiscoveryTV.lean` | proved |
-| Discovery objective with `D = TV`: all of `F` within `√((m log 2 + log(\|F\| / δ)) / n)`, and the selected member within twice that | `tvRadius`, `uniform_question_bound`, `uniform_viewTV_bound`, `uniform_behaviorTV_bound`, `behaviorTV_excess_risk`, `tvRadius_le_of_replies` | `UniformDiscoveryTV.lean` | proved |
+| Discovery objective with `D = TV`, with probability `≥ 1 - δ`: all of `F` within `√((m log 2 + log(\|F\| / δ)) / n)`, and the selected member within twice that | `tvRadius`, `uniform_question_bound`, `uniform_viewTV_bound`, `uniform_behaviorTV_bound`, `behaviorTV_excess_risk`, `tvRadius_le_of_replies` | `UniformDiscoveryTV.lean` | proved |
 | `K` yes/no axes have at most `2^K` score vectors, so `m ≤ 2^K` | `card_scoreVectors_le` | `UniformDiscoveryTV.lean` | proved |
 | `400` replies per group: every best selection by plug-in TV names the informative characterization with probability `≥ 9/10` | `pairAxes_objective`, `behaviorTV_nondegenerate` | `UniformDiscoveryTV.lean` | sanity check |
 | The price is real for the plug-in: equal uniform laws, TV `0`, plug-in TV `1` with probability `≥ 1 - n² / \|Y\|`; `10` replies from `1000` | `probOf_replies_agree`, `totalVariationDist_eq_one_of_disjoint`, `pluginTV_eq_one_likely`, `pluginTV_price_example` | `UniformDiscoveryPrice.lean` | proved (birthday bound); counterexample to a bound free of `\|Y\|` |
 | `300` replies per group, TV `1/4`: plug-in TV `≥ 1/8` with probability `≥ 9/10` | `pluginTV_nondegenerate` | `UniformDiscoveryPrice.lean` | sanity check |
-| Infinite `ℋ`: all `[0,1]` scores and all characterizations at once, within `√((\|Y\| log 2 + log(\|F\| / δ)) / n)`, `F` the finite family of splits | `Split.exists_question_of_score`, `uniform_allScores_bound`, `uniform_allCharacterizations_bound` | `UniformDiscoveryInfinite.lean` | proved |
-| Yes/no axes of VC dimension `d`: within `√((d log(\|Y\| + 1) + log(2 / δ)) / n)` | `card_le_pow_vcDim`, `uniform_vc_bound` | `UniformDiscoveryInfinite.lean` | proved (Sauer, 1972; Shelah, 1972, from Mathlib; Vapnik and Chervonenkis, 1971, for the method) |
+| Infinitely many characterizations, with probability `≥ 1 - δ`: all `[0,1]` scores and all characterizations at once, within `√((\|Y\| log 2 + log(\|F\| / δ)) / n)`, `F` the finite family of splits | `Split.exists_question_of_score`, `uniform_allScores_bound`, `uniform_allCharacterizations_bound` | `UniformDiscoveryInfinite.lean` | proved |
+| Yes/no axes of VC dimension `d`, with probability `≥ 1 - δ`: within `√((d log(\|Y\| + 1) + log(2 / δ)) / n)` | `card_le_pow_vcDim`, `uniform_vc_bound` | `UniformDiscoveryInfinite.lean` | proved (Sauer, 1972; Shelah, 1972, from Mathlib; Vapnik and Chervonenkis, 1971, for the method) |
 | `N` threshold questions have VC dimension `≤ 1` | `thresholds_vcDim` | `UniformDiscoveryInfinite.lean` | sanity check |
-| VC bound free of `\|Y\|`: within `C √((d + log(2 / δ)) / n)` for one universal `C` | `VCUniformGapBound` | `UniformDiscoveryInfinite.lean` | stated, open here (known for one identically distributed sample: Talagrand, 1994; Haussler, 1995) |
+| VC bound free of `\|Y\|`, with probability `≥ 1 - δ`: within `C √((d + log(2 / δ)) / n)` for one universal `C` | `VCUniformGapBound` | `UniformDiscoveryInfinite.lean` | stated, open here (known for one identically distributed sample: Talagrand, 1994, and by chaining from the packing bound of Haussler, 1995) |
 
 Modeling choices, named. (a) Replies are independent given the group, and each group contributes the
 same number `n`. One reply is one draw from the group's reply law, so the instruction is redrawn

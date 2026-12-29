@@ -7,10 +7,15 @@ The previous files compare a group with its rest on one axis. Here the divergenc
 variation, which looks at a whole distribution. The auditor replaces both laws by empirical laws
 and computes the **plug-in total variation**.
 
-Total variation is the largest gap over all yes/no questions about the reply. On an alphabet of
-`m` outcomes there are `2^m` such questions. So a bound for total variation is a uniform bound over
-`2^m` candidates, and the union bound pays `m log 2` where one axis pays nothing. This is the
-**dimension price**.
+The **score vector** of a reply lists its scores on the `K` axes of a characterization. The
+**behavior law** is the distribution of the score vector of a random reply. The **objective** of a
+characterization is here the total variation between the behavior laws of the group and of its rest.
+A **view** is any function of the reply. We use two views: the reply itself and its score vector.
+
+Let a view have `m` possible outcomes. Then there are `2^m` yes/no questions about the outcome, and
+total variation is the largest gap over these questions. The union bound over them puts `m log 2`
+in the squared radius, where a single axis has `log 2`. We call the term `m log 2` the **dimension
+price**.
 
 * **One group** (`empiricalLaw_tv_tail`): the empirical law of `n` replies is `s` or more away
   from the true law in total variation with probability at most `2^|Y| exp(-2 n s²)`. This is the
@@ -20,19 +25,22 @@ Total variation is the largest gap over all yes/no questions about the reply. On
   with probability at most `2^|Y| exp(-n s²)`.
 * **Behavior laws** (`uniform_behaviorTV_bound`): for a finite family of characterizations, each
   with at most `m` distinct score vectors, every plug-in objective lies within
-  `√((m log 2 + log(|F| / δ)) / n)` of its population value. The alphabet is now the set of score
-  vectors, not the set of replies. With `K` yes/no axes it has at most `2^K` elements
-  (`card_scoreVectors_le`).
-* **The winner is nearly the best** (`behaviorTV_excess_risk`), within twice that radius.
+  `√((m log 2 + log(|F| / δ)) / n)` of its population value. Here `m` counts score vectors, and the
+  number of possible replies does not enter. With `K` yes/no axes there are at most `2^K` score
+  vectors (`card_scoreVectors_le`).
+* **The winner is nearly the best** (`behaviorTV_excess_risk`). No member of the family has an
+  objective that exceeds the winner's by more than twice that radius.
 
-`UniformDiscoveryPrice.lean` shows that some price in the size of the alphabet must be paid.
+`UniformDiscoveryPrice.lean` shows that no radius for the plug-in total variation between reply laws
+can ignore the number of possible replies.
 
 ## Main declarations
 
 * `viewScore`, `viewTV`, `exists_viewTV_eq_gap`, `gap_le_viewTV`: total variation as the largest
   yes/no gap.
 * `Split.viewTV_tail`, `replyTV_tail`, `empiricalLaw_tv_tail`.
-* `behaviorTV_nondegenerate`: a search with `400` replies per group that names the right axis.
+* `behaviorTV_nondegenerate`: a search with `400` replies per group that selects the informative
+  characterization.
 * `tvRadius`, `uniform_question_bound`, `uniform_viewTV_bound`, `uniform_behaviorTV_bound`,
   `behaviorTV_excess_risk`, `tvRadius_le_of_replies`, `card_scoreVectors_le`.
 -/
@@ -111,7 +119,7 @@ private theorem viewTV_eq_sum_max (φ : Y → Z) {p q : Y → ℝ} (mass : ∑ y
     ← mul_sum]
   ring
 
-/-- **No yes/no question beats total variation.** -/
+/-- **Every yes/no gap is at most the total variation**, for two laws of equal total mass. -/
 theorem gap_le_viewTV (φ : Y → Z) {p q : Y → ℝ} (mass : ∑ y, p y = ∑ y, q y) (A : Finset Z) :
     testMean p (viewScore φ A) - testMean q (viewScore φ A) ≤ viewTV φ p q := by
   rw [viewScore_gap, viewTV_eq_sum_max φ mass]
@@ -241,10 +249,10 @@ noncomputable def tvRadius (n M m : ℕ) (δ : ℝ) : ℝ :=
   √((m * Real.log 2 + Real.log (M / δ)) / n)
 
 /-- **Uniform bound for all yes/no questions.** Take a finite family of splits and views, each view
-with at most `m` outcomes. There are at most `|F| 2^m` yes/no questions about these views. Suppose
-the event `E` happens whenever no question has a plug-in gap more than
-`√((m log 2 + log(|F| / δ)) / n)` above its population gap. Then `E` has probability at least
-`1 - δ`. We state the bound for any implied event `E`, because each use needs a different one. -/
+with at most `m` outcomes. There are at most `|F| 2^m` yes/no questions about these views. Call a
+sample **good** if the plug-in gap of every question is at most its population gap plus
+`√((m log 2 + log(|F| / δ)) / n)`. If the event `E` holds on every good sample, then `E` has
+probability at least `1 - δ`. -/
 theorem uniform_question_bound {law : B → Y → ℝ} (hlaw : ∀ b, IsProbabilityVector (law b)) {n : ℕ}
     (hn : 0 < n) {F : Type*} [Fintype F] (S : F → Split B) (φ : F → Y → Z) {m : ℕ}
     (outcomes : ∀ t, #(univ.image (φ t)) ≤ m) {δ : ℝ} (hδ : 0 < δ)
@@ -331,8 +339,9 @@ theorem uniform_behaviorTV_bound {law : B → Y → ℝ} (hlaw : ∀ b, IsProbab
       simpa only [Split.viewTV, viewTV_score, discoveryObjective] using close t)
 
 /-- **Excess risk for total variation.** Let `best` select a split and a characterization with the
-largest plug-in total variation. With probability at least `1 - δ`, its population objective is
-within `2 √((m log 2 + log(|F| / δ)) / n)` of the objective of every member of the family. -/
+largest plug-in total variation. With probability at least `1 - δ`, no member of the family has a
+population objective that exceeds the winner's by more than
+`2 √((m log 2 + log(|F| / δ)) / n)`. -/
 theorem behaviorTV_excess_risk {law : B → Y → ℝ} (hlaw : ∀ b, IsProbabilityVector (law b))
     {n : ℕ} (hn : 0 < n) {F : Type*} [Fintype F] (S : F → Split B) (Λ : F → Characterization Y K)
     {m : ℕ} (vectors : ∀ t, #(univ.image (Λ t).score) ≤ m) {δ : ℝ} (hδ : 0 < δ)
@@ -362,7 +371,7 @@ theorem tvRadius_le_of_replies {ε δ : ℝ} {n M m : ℕ} (hn : 0 < n) (hε : 0
 
 omit [DecidableEq Y] in
 /-- **`K` yes/no axes have at most `2^K` score vectors.** So the dimension price of the behavior
-law is `2^K log 2`, whatever the number of possible replies. -/
+law is at most `2^K log 2`. This does not depend on the number of possible replies. -/
 theorem card_scoreVectors_le (Λ : Characterization Y K)
     (yesNo : ∀ y j, Λ.score y j = 0 ∨ Λ.score y j = 1) : #(univ.image Λ.score) ≤ 2 ^ K := by
   have inside : univ.image Λ.score ⊆ Fintype.piFinset fun _ : Fin K => ({0, 1} : Finset ℝ) := by
@@ -374,8 +383,8 @@ theorem card_scoreVectors_le (Λ : Characterization Y K)
 
 /-! ### Sanity check: a search with total variation -/
 
-/-- Two characterizations with one axis: a constant one, and the question whether the reply is the
-second one. -/
+/-- Two characterizations with one axis: a constant one, and the question whether the reply is
+`1`. -/
 def pairAxes : Fin 2 → Characterization (Fin 2) 1 :=
   ![⟨fun _ _ => 0, fun _ _ => ⟨le_rfl, zero_le_one⟩⟩, secondReply]
 

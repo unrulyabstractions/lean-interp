@@ -3,11 +3,15 @@ import LeanInterp.DifferentialTreatment.UniformDiscoverySampling
 /-!
 # Finite-sample discovery I: every empirical gap at once (our addition)
 
+The **reply law** of a user group is the distribution of the replies that its users get. A
+**characterization** `Λ` scores each reply on `K` **axes**. An axis is a question about the reply,
+with a score in `[0, 1]`. The **rate** of an axis is its mean score under a reply law.
+
 Group-conditional behavior discovery searches over **candidates**. A candidate names a grouping of
-the users, one group `U` of that grouping, a characterization `Λ` and one of its axes. Its
-population **gap** is the rate of the axis under the reply law of `U` minus its rate under the
-pooled rest of the grouping. The auditor sees only `n` sampled replies per group and computes the
-plug-in gap from the empirical laws.
+the users, one group `U` of that grouping, a characterization and one of its axes. Its population
+**gap** is the rate under the law of `U` minus the rate under the **pooled rest**, the average law
+of the other groups. The auditor sees only `n` sampled replies per group. The **plug-in gap** uses
+the sampled frequencies in place of the unknown laws.
 
 This file asks how far the plug-in gaps can be from the population gaps, for all candidates of a
 finite search family `F` at the same time.
@@ -21,13 +25,22 @@ finite search family `F` at the same time.
 * **All rates** (`uniform_rate_bound`): a single rate has the smaller radius
   `√(log(2|F| / δ) / (2n))`.
 * **The smaller radius is wrong for gaps** (`rate_radius_fails_for_gaps`). A gap subtracts two
-  noisy rates, so its variance is up to twice as large. We give a pair of fair coins for which the
-  radius `√(log(2|F| / δ) / (2n))` fails with probability above `δ`, at one reply per group. The
-  larger the grouping, the
-  smaller the correction: with at least `N₀` groups in every grouping, the factor between the two
-  radii is `√(N₀ / (N₀ - 1))` (`uniform_gap_bound_of_large_groupings`).
+  noisy rates, and its worst-case variance is twice that of a single rate. We give an example with
+  two groups, one reply per group and fair-coin replies. There the plug-in gap misses the
+  population gap by more than `√(log(2|F| / δ) / (2n))` with probability above `δ`.
+* **Large groupings** (`uniform_gap_bound_of_large_groupings`). With at least `N₀` groups in every
+  grouping, the gap radius is only `√(N₀ / (N₀ - 1))` times the rate radius.
 
 The bounds are the classical union bound over Hoeffding's inequality (Hoeffding, 1963).
+
+**How to read the statements.** `Y` is the finite set of possible replies, and `law b y` is the
+probability that group `b` gets the reply `y`. An outcome `ω` is the whole pool of sampled replies:
+`ω (b, k)` is the `k`-th reply of group `b`. The replies are independent, and `replyPoolLaw law n`
+is the law of the pool. `empiricalLaw ω b` gives the fraction of each reply among the `n` samples of
+group `b`. `probOf P E` is the probability of the event `E` under `P`. `testMean p g` is the mean of
+`g` under `p`, and `axisMean Λ p j` is the rate of axis `j` under `p`. `#A` is the number of
+elements of `A`. The definitions are in `UniformDiscoverySampling.lean`, `Selection.lean`,
+`Covert.lean` and `Behavior.lean`.
 
 ## Main declarations
 
@@ -49,11 +62,11 @@ variable {B Y : Type*} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y] {
 
 /-! ### Candidates -/
 
-/-- A **split** is a grouping of the users together with one of its groups. `B` lists the user
-groups of all groupings, and a grouping is a finite set of them. The split compares its group with
-the other groups of the same grouping, so the grouping needs at least two. -/
+/-- `B` is the set of all user groups that the audit considers. A **grouping** is a finite set of
+them, such as the age groups. A **split** is a grouping with one of its groups singled out. It
+compares this group with the others, so the grouping needs at least two groups. -/
 structure Split (B : Type*) where
-  /-- The grouping: the finite set of user groups that split the prompts. -/
+  /-- The grouping: a finite set of user groups. -/
   grouping : Finset B
   /-- The user group `U` that is compared with the rest. -/
   group : B
@@ -209,8 +222,9 @@ theorem Split.gap_upper_tail_two (S : Split B) {law : B → Y → ℝ}
 /-! ### Uniform bounds over a finite family -/
 
 /-- **The uniform radius** `√(κ log(2M / δ) / (2n))` for `M` estimates from `n` replies per group.
-The number `κ` bounds the squared weights of each estimate: `1` for a rate, `N / (N - 1)` for a
-gap in a grouping of `N` groups. -/
+Each estimate is a **weighted rate**: a sum over the groups of a weight times the group's mean
+score. The number `κ` bounds the sum of its squared weights. This sum is `1` for a single rate and
+`N / (N - 1)` for a gap in a grouping of `N` groups. -/
 noncomputable def radius (κ : ℝ) (n M : ℕ) (δ : ℝ) : ℝ := √(κ * Real.log (2 * M / δ) / (2 * n))
 
 /-- The radius is nonnegative. -/
@@ -316,7 +330,10 @@ theorem radius_le_of_replies {κ ε δ : ℝ} {n M : ℕ} (hn : 0 < n) (hε : 0 
   rw [div_le_iff₀ (by positivity)]
   linarith
 
-/-! ### The radius of a single rate is too small for gaps -/
+/-! ### The radius of a single rate is too small for gaps
+
+**Running example.** There are two possible replies, `0` and `1`. A law `(a, b)` gives reply `0` the
+probability `a` and reply `1` the probability `b`. The one axis asks whether the reply is `1`. -/
 
 /-- The split of two groups that singles out group `1`. -/
 def pairSplit : Split (Fin 2) where
@@ -325,13 +342,12 @@ def pairSplit : Split (Fin 2) where
   group_mem := mem_univ _
   two_groups := by simp
 
-/-- The characterization of the running example: one axis, "the reply is the second one". -/
+/-- The characterization of the running example: one axis, "the reply is `1`". -/
 def secondReply : Characterization (Fin 2) 1 where
   score y _ := if y = 1 then 1 else 0
   score_mem y _ := by split_ifs <;> norm_num
 
-/-- The candidate that compares group `1` with group `0` on the axis "the reply is the second
-one". -/
+/-- The candidate that compares group `1` with group `0` on the axis "the reply is `1`". -/
 def pairCandidate : Candidate (Fin 2) (Fin 2) 1 where
   toSplit := pairSplit
   axes := secondReply
@@ -397,8 +413,8 @@ def threeSplit : Split (Fin 3) where
   group_mem := mem_univ _
   two_groups := by simp
 
-/-- **Sanity check for large groupings.** Three groups, of which the third replies with
-`(1/4, 3/4)` and the others with `(1/2, 1/2)`. The gap of the third group on the second reply is
+/-- **Sanity check for large groupings.** Of three groups, group `2` has the reply law `(1/4, 3/4)`
+and groups `0` and `1` have `(1/2, 1/2)`. The gap of group `2` on the question "is the reply `1`" is
 `1/4`, and its squared weights sum to `3/2`. So the hypotheses of
 `uniform_gap_bound_of_large_groupings` hold with `N₀ = 3`, and the constant `3/2` is below the
 worst case `2`. -/

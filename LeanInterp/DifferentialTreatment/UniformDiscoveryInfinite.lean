@@ -20,9 +20,9 @@ sharper classical bound as an open statement.
   `√((d log(|Y| + 1) + log(2 / δ)) / n)`. The price falls from `|Y|` to `d log |Y|`.
 * **Open** (`VCUniformGapBound`). The same bound without the factor `log(|Y| + 1)`, at the cost of
   a universal constant. For one sample of identically distributed replies, such bounds are known
-  (Talagrand, 1994; Haussler, 1995), and versions with a factor `log n` go back to Vapnik and
-  Chervonenkis (1971). Their proofs need symmetrization and chaining, which we do not formalize. We
-  state the bound for gaps and do not use it.
+  (Talagrand, 1994; also by chaining from the packing bound of Haussler, 1995). Versions with a
+  factor `log n` go back to Vapnik and Chervonenkis (1971). Their proofs need symmetrization and
+  chaining, which we do not formalize. We state the bound for gaps and do not use it.
 
 ## Main declarations
 
@@ -164,13 +164,14 @@ theorem uniform_vc_bound {law : B → Y → ℝ} (hlaw : ∀ b, IsProbabilityVec
 yes/no axes. With probability at least `1 - δ`, every plug-in gap of the family lies within
 `C √((d + log(2 / δ)) / n)` of its population gap, where `d` is the VC dimension of `𝒜`.
 
-The radius does not mention the number of replies or the number of axes. So the statement is the
-finite form of a bound for infinite families. On a finite reply set an infinite family of yes/no
-axes has only finitely many distinct members, and `𝒜` lists them. For the sample of one group the
-bound is known (Talagrand, 1994; Haussler, 1995). We expect the version for gaps to follow, because
-a gap subtracts an average of such samples from another one, but we have not formalized either
-proof. Nothing uses this statement. `uniform_vc_bound` proves the version with an extra factor
-`log(|Y| + 1)` on `d`. -/
+The radius depends on the number `n` of sampled replies per group, but not on the number `|Y|` of
+possible replies or on the number of axes. So the statement is the finite form of a bound for
+infinite families. On a finite reply set an infinite family of yes/no axes has only finitely many
+distinct members, and `𝒜` lists them. For the sample of one group the bound is known (Talagrand,
+1994; also by chaining from the packing bound of Haussler, 1995). We expect the version for gaps to
+follow, because a gap subtracts an average of such samples from another one, but we have not
+formalized either proof. Nothing uses this statement. `uniform_vc_bound` proves the version with an
+extra factor `log(|Y| + 1)` on `d`. -/
 def VCUniformGapBound : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ (B Y : Type) [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
     (law : B → Y → ℝ), (∀ b, IsProbabilityVector (law b)) →
