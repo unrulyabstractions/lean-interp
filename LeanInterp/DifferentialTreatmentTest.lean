@@ -21,6 +21,12 @@ import LeanInterp.DifferentialTreatmentTest.IdentifiedGroup
 import LeanInterp.DifferentialTreatmentTest.SignedStatistic
 import LeanInterp.DifferentialTreatmentTest.IdentifiedGroupExamples
 import LeanInterp.DifferentialTreatmentTest.SignedStatisticExamples
+import LeanInterp.DifferentialTreatmentTest.PipelineLaw
+import LeanInterp.DifferentialTreatmentTest.Pipeline
+import LeanInterp.DifferentialTreatmentTest.PipelineModels
+import LeanInterp.DifferentialTreatmentTest.PipelineElicitation
+import LeanInterp.DifferentialTreatmentTest.PipelineReference
+import LeanInterp.DifferentialTreatmentTest.PipelineSanity
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -29,9 +35,9 @@ set_option linter.style.header false
 # A randomization test for group-differential treatment against a baseline model
 
 Root of the formalization of the registered test of Section 4.1, its signed variant, the earlier
-and the current naming rule, the baseline-free alternatives of Appendix G, and the exchangeability
-conditions behind validity, from the draft paper *Towards Discovering Covert Differential Treatment
-in Language Models Against a Baseline*. All sample spaces are finite. See
-`LeanInterp/DifferentialTreatmentTest/STATUS.md` for the map from the paper's claims to Lean names,
-and `SUMMARY.md` for a prose account.
+and the current naming rule, the baseline-free alternatives of Appendix G, the exchangeability
+conditions behind validity, and the audit pipeline end to end, from the draft paper *Towards
+Discovering Covert Differential Treatment in Language Models Against a Baseline*. All sample spaces
+are finite. See `LeanInterp/DifferentialTreatmentTest/STATUS.md` for the map from the paper's claims
+to Lean names, and `SUMMARY.md` for a prose account.
 -/

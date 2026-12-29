@@ -162,10 +162,40 @@ our bound covers. A reply that names the user opens the same route under a blind
 target echoes every user's name and the judge reacts to one name, the excess is the same mirror
 pattern.
 
+## Is the whole pipeline valid?
+
+The audit is a chain of stages. Helpers first ask both models open questions and keep the groups
+that the target names more often than the reference. They send every kept group the same
+instructions, and only the cue changes. They write the yes/no questions, collect the replies, and
+hand them to a judge that does not receive the group. The question is whether this search makes the
+final p-value too small.
+
+It does not, if the test replies are new. We fix any groups and questions that the helpers can
+choose. Given them, the replies of two models that ignore the cue are exchangeable, and the test
+keeps its level. Averaging over the choices keeps the level too. The chance of naming anyone is also
+at most the level when no group is treated differently. The elicitor may be any function of its
+answers. A bad elicitor can miss the affected group, which costs power.
+
+The search ruins the test when it reads the test replies. In our counterexample every target reply
+is a fair coin. The auditor ranks a pool of candidates by the gap observed on these replies, keeps
+the first and the last, and tests them on the same replies. The chance of rejection tends to one as
+the pool grows. The same rule on new replies keeps the level. Prompts that are not matched also ruin
+the test, because a model that only reads the template then looks as if it treated the groups
+differently.
+
+The **reference** removes what the two models share. A shift shared by all groups gives p-value one.
+A bias shared by the two models, even one that depends on the group, does not change the p-value.
+Real replies are sampled, so two copies of one model never agree exactly. With two groups the test
+still keeps its level when the target and the reference are the same model, even if that model reacts
+to the cue. As a remark, this does not extend to three groups: a computation outside Lean finds a
+model with a rejection chance slightly above the level. We therefore posit that new replies, matched
+prompts and a blind judge are what an auditor must protect.
+
 ## What remains open
 
 An exact-level statement for data without ties is not formalized. We do not construct a stochastic
 case where a bias shared by target and base creates a rejection, for example through unequal
-variances. Only the deterministic cancellation is proved. The Monte Carlo bound does not cover runs
-with fewer than 15 instructions at 10,000 shuffles. The normal-theory nulls of Appendix G and the
-resampled panel p-value lie outside a finite formalization.
+variances. We prove the deterministic cancellation, and the cancellation in law for two groups. The
+Monte Carlo bound does not cover runs with fewer than 15 instructions at 10,000 shuffles. The
+normal-theory nulls of Appendix G and the resampled panel p-value lie outside a finite
+formalization.
