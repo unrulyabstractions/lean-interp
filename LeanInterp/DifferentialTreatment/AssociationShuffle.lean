@@ -2,19 +2,21 @@ import LeanInterp.DifferentialTreatment.AssociationCounts
 import LeanInterp.DifferentialTreatment.AssociationAcross
 
 /-!
-# Inside one cell the association measures give the same shuffle test
+# Inside one cell the association measures give the same one-sided shuffle test
 
-The test of Section 4.2 shuffles the group labels within each instruction. Suppose every group gives
-the same number of answers to every instruction. A shuffle then keeps the pooled rate of the
-question and the share of the group (`totalYes_smul`, `totalAnswers_smul`). So within one cell, a
-fixed group and a fixed question, only the group's own rate moves.
+The test of Section 4.2 of the CDT draft shuffles the group labels within each instruction. Suppose
+every group gives the same number of answers to every instruction. A shuffle then keeps the pooled
+rate of the question and the share of the group (`totalYes_smul`, `totalAnswers_smul`). So within
+one cell, a fixed group and a fixed question, only the group's own rate moves.
 
 * **One-sided.** All ten measures give the same p-value, with the sign of the two normalized PMIs
   flipped (`oneCell_exactPValue_eq`). We assume that every cell has at least one yes and one no,
   because the logarithms need positive counts.
 * **Two-sided.** `|kendall|` and `|tTest|` give the p-value of `|dp|`
   (`oneCell_abs_exactPValue_eq_kendall`, `oneCell_abs_exactPValue_eq_tTest`). Their gaps are
-  multiples of the `dp` gap, and the factor depends only on the margins.
+  multiples of the `dp` gap, and the factor depends only on the margins. The other measures can
+  give another two-sided p-value. `oneCell_abs_pmi_differs` has `2/3` for `|dp|` and `1/3` for
+  `|pmi|`.
 * **All groups, one question.** The largest `|kendall|` and the largest `|tTest|` over the groups
   also give the p-value of the largest `|dp|` (`oneQuestion_exactPValue_eq_kendall`,
   `oneQuestion_exactPValue_eq_tTest`), because all groups have the same share.
@@ -31,7 +33,7 @@ maximum runs over several questions with different pooled rates.
   `auditGap_tTest_eq_mul_dp`.
 * `oneCell_exactPValue_eq`, `oneCell_abs_exactPValue_eq_kendall`,
   `oneCell_abs_exactPValue_eq_tTest`, `oneQuestion_exactPValue_eq_kendall`,
-  `oneQuestion_exactPValue_eq_tTest`.
+  `oneQuestion_exactPValue_eq_tTest`, `oneCell_abs_pmi_differs`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -74,7 +76,7 @@ theorem answersOf_mem_Ioo [Nonempty I] (two : 2 ≤ Fintype.card G) {q : ℝ} (h
   rw [answersOf_eq equal, totalAnswers_eq equal]
   exact ⟨size, by nlinarith⟩
 
-/-- The **largest size of a gap** over the groups, for one question. -/
+/-- The **largest absolute gap** over the groups, for one question. -/
 noncomputable def largestGap [Nonempty G] (M : AssocMeasure) (x : CountArr G I) : ℝ :=
   univ.sup' univ_nonempty fun C => |auditGap M x C|
 
@@ -131,8 +133,8 @@ theorem countGap_tTest_eq_mul_dp {xy x y n : ℝ} (group : 0 < x) (rest : x < n)
   ring
 
 /-- **A common positive factor keeps the two-sided p-value.** If on every shuffle of the data the
-gap of `M` is the same positive multiple of the demographic parity gap, the sizes of the two gaps
-give the same p-value. -/
+gap `T` is the same positive multiple of the gap `T'`, then `|T|` and `|T'|` give the same
+p-value. -/
 theorem abs_exactPValue_eq_of_mul {T T' : Z → ℝ} {z : Z} {c : ℝ} (hc : 0 < c)
     (multiple : ∀ γ : Γ, T (γ • z) = c * T' (γ • z)) :
     exactPValue Γ (fun z => |T z|) z = exactPValue Γ (fun z => |T' z|) z := by
@@ -141,9 +143,9 @@ theorem abs_exactPValue_eq_of_mul {T T' : Z → ℝ} {z : Z} {c : ℝ} (hc : 0 <
   refine exactPValue_congr fun γ => ?_
   rw [base, multiple γ, abs_mul, abs_mul, abs_of_pos hc, mul_le_mul_iff_right₀ hc]
 
-/-- **The same for a largest size.** If on every shuffle of the data the gaps of all groups `C` are
-the same positive multiple of the demographic parity gaps, the largest sizes give the same
-p-value. -/
+/-- **The same for the largest absolute gap.** If on every shuffle of the data the gaps `T C` of all
+groups `C` are the same positive multiple of the gaps `T' C`, the largest `|T C|` and the largest
+`|T' C|` give the same p-value. -/
 theorem max_abs_exactPValue_eq_of_mul {H : Type*} [Fintype H] [Nonempty H] {T T' : H → Z → ℝ}
     {z : Z} {c : ℝ} (hc : 0 < c) (multiple : ∀ (γ : Γ) C, T C (γ • z) = c * T' C (γ • z)) :
     exactPValue Γ (fun z => univ.sup' univ_nonempty fun C => |T C z|) z =
@@ -303,6 +305,72 @@ theorem oneCell_exactPValue_eq (scaleFree : IsScaleFree M) (inc : IncreasingInGr
   rw [form scaleFree inc, form dp_scaleFree increasing_dp]
 
 end OneCellAudit
+
+/-! ### Two-sided p-values can differ -/
+
+/-- The counts of the two-sided counterexample: three groups, one instruction, ten answers per cell,
+and `1`, `2` and `3` yes answers. -/
+def twoSidedCounts : CountArr (Fin 3) (Fin 1) := fun C _ => ((C : ℕ) + 1, 10)
+
+/-- On a shuffle of these counts, the first group gets the yes answers of one of the three groups.
+The totals stay `6` yes answers among `30`. -/
+theorem auditGap_twoSidedCounts (M : AssocMeasure) (π : Relabel (Fin 3) (Fin 1)) :
+    auditGap M (π • twoSidedCounts) 0 = countGap M (((π 0)⁻¹ 0 : Fin 3) + 1) 10 6 30 := by
+  have yes : totalYes twoSidedCounts = 6 := by
+    norm_num [totalYes, yesOf, twoSidedCounts, Fin.sum_univ_three]
+  have answers : totalAnswers twoSidedCounts = 30 := by
+    norm_num [totalAnswers, answersOf, twoSidedCounts, Fin.sum_univ_three]
+  rw [auditGap, totalYes_smul, totalAnswers_smul, yes, answers]
+  simp only [yesOf, answersOf, Fin.sum_univ_one, Arr.smul_apply, twoSidedCounts]
+
+/-- **Counterexample: two-sided, `|pmi|` and `|dp|` give different p-values.** The first group has
+`1` yes answer among ten, and the other two groups have `2` and `3`. All cells have a yes and a no.
+The p-value of `|dp|` is `2/3`, because one yes and three yes give the same `|dp|`. The p-value of
+`|pmi|` is `1/3`. -/
+theorem oneCell_abs_pmi_differs :
+    exactPValue (Relabel (Fin 3) (Fin 1)) (fun z => |auditGap dp z 0|) twoSidedCounts = 2 / 3 ∧
+      exactPValue (Relabel (Fin 3) (Fin 1)) (fun z => |auditGap pmi z 0|) twoSidedCounts =
+        1 / 3 := by
+  have shuffles : Fintype.card (Relabel (Fin 3) (Fin 1)) = 6 := by decide
+  have reach : ∀ {M : AssocMeasure} (S : Finset (Fin 3)),
+      (∀ k : Fin 3, |countGap M 1 10 6 30| ≤ |countGap M ((k : ℕ) + 1) 10 6 30| ↔ k ∈ S) →
+      exactPValue (Relabel (Fin 3) (Fin 1)) (fun z => |auditGap M z 0|) twoSidedCounts =
+        (univ.filter fun π : Relabel (Fin 3) (Fin 1) => (π 0)⁻¹ 0 ∈ S).card / 6 := by
+    intro M S hS
+    have base : auditGap M twoSidedCounts 0 = countGap M 1 10 6 30 := by
+      have := auditGap_twoSidedCounts M 1
+      simpa using this
+    simp only [exactPValue, shuffles, base, auditGap_twoSidedCounts, hS]
+    norm_num
+  have two : (univ.filter fun π : Relabel (Fin 3) (Fin 1) =>
+      (π 0)⁻¹ 0 ∈ ({0} : Finset _)).card = 2 := by decide
+  have four : (univ.filter fun π : Relabel (Fin 3) (Fin 1) =>
+      (π 0)⁻¹ 0 ∈ ({0, 2} : Finset _)).card = 4 := by decide
+  constructor
+  · rw [reach {0, 2}, four]
+    · norm_num
+    · intro k
+      fin_cases k <;> norm_num [countGap, dp, abs_of_pos, abs_of_neg]
+  · have first : |countGap pmi 1 10 6 30| = Real.log (5 / 2) := by
+      have value : countGap pmi 1 10 6 30 = -Real.log (5 / 2) := by
+        rw [countGap, pmi, pmi, ← Real.log_div (by norm_num) (by norm_num), ← Real.log_inv]
+        norm_num
+      rw [value, abs_neg, abs_of_pos (Real.log_pos (by norm_num))]
+    have second : countGap pmi 2 10 6 30 = 0 := by norm_num [countGap, pmi]
+    have third : |countGap pmi 3 10 6 30| = Real.log 2 := by
+      have value : countGap pmi 3 10 6 30 = Real.log 2 := by
+        rw [countGap, pmi, pmi, ← Real.log_div (by norm_num) (by norm_num)]
+        norm_num
+      rw [value, abs_of_pos (Real.log_pos (by norm_num))]
+    have large : Real.log 2 < Real.log (5 / 2) := Real.log_lt_log (by norm_num) (by norm_num)
+    have positive : 0 < Real.log (5 / 2 : ℝ) := Real.log_pos (by norm_num)
+    rw [reach {0}, two]
+    · norm_num
+    · intro k
+      fin_cases k
+      · simp
+      · norm_num [first, second, positive]
+      · norm_num [first, third, large]
 
 /-! ### Sanity check -/
 

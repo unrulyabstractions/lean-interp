@@ -14,10 +14,11 @@ import LeanInterp.DifferentialTreatment.AssociationOrder
   groups do not differ (`cellGap_self_neg_of_equalGroups`), and they can be negative when the group
   says yes more often (`shareSensitive_wrong_sign`). With `w = 1/2` they follow the sign of `a - b`
   too (`tracks_at_half`).
-* **Sizes agree only on one side of `b`.** An audit reads the size of the gap. For a measure that
-  follows the sign of `a - b`, the size grows as `a` moves away from `b` on either side
-  (`abs_cellGap_lt_of_above`, `abs_cellGap_lt_of_below`). Two rates on opposite sides of `b` can be
-  ordered one way by `|dp|` and the other way by `|pmi|` (`abs_order_differs_across_sides`).
+* **Sizes agree only on one side of `b`.** The **size** of a gap is its absolute value. Take a
+  measure whose gap increases in `a` and has the sign of `a - b`. Its size grows as `a` moves away
+  from `b` on either side (`abs_cellGap_lt_of_above`, `abs_cellGap_lt_of_below`). Two rates on
+  opposite sides of `b` can be ordered one way by `|dp|` and the other way by `|pmi|`
+  (`abs_order_differs_across_sides`).
 
 ## Main declarations
 
@@ -185,8 +186,8 @@ theorem tracks_at_half (hM : M ∈ shareSensitive) (h : IsCell a b (1 / 2)) :
 
 /-! ### Sizes of gaps -/
 
-/-- **Above the rest's rate the size of the gap grows with the group's rate**, for a measure that
-follows the rate difference. -/
+/-- **Above the rest's rate the size of the gap grows with the group's rate**, for a measure whose
+gap increases in the group's rate and follows the rate difference. -/
 theorem abs_cellGap_lt_of_above (inc : IncreasingInGroupRate M) (sign : TracksRateDifference M)
     (h : IsCell a b w) (h' : IsCell a' b w) (above : b ≤ a) (lt : a < a') :
     |cellGap M a b w| < |cellGap M a' b w| := by
@@ -195,7 +196,7 @@ theorem abs_cellGap_lt_of_above (inc : IncreasingInGroupRate M) (sign : TracksRa
   exact inc h h' lt
 
 /-- **Below the rest's rate the size of the gap shrinks as the group's rate rises**, for a measure
-that follows the rate difference. -/
+whose gap increases in the group's rate and follows the rate difference. -/
 theorem abs_cellGap_lt_of_below (inc : IncreasingInGroupRate M) (sign : TracksRateDifference M)
     (h : IsCell a b w) (h' : IsCell a' b w) (lt : a < a') (below : a' ≤ b) :
     |cellGap M a' b w| < |cellGap M a b w| := by

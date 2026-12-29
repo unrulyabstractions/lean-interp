@@ -8,7 +8,8 @@ An audit asks every group the same instructions and counts, for each question, t
 all answers (`CountArr`). The association measures read these counts **pooled over instructions**:
 `auditGap M x C` is the gap of the measure `M` for the group `C` against the pooled rest.
 
-Our test keeps the instructions apart. Eq. 3 takes a gap at each instruction, Eq. 4 subtracts the
+The test of the CDT draft keeps the instructions apart (Eq. 2 to 5, see `STATUS.md`). Eq. 3 takes a
+gap at each instruction, Eq. 4 subtracts the
 gap of the reference model, and Eq. 5 divides the mean excess `d̄` by its standard error over the
 instructions. This file links the two when every group gives the same number of answers to every
 instruction (`EqualAnswers`).

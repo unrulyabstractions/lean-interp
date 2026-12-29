@@ -2,35 +2,44 @@ import LeanInterp.DifferentialTreatment.AssociationAcross
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceTStat
 
 /-!
-# What changes the association gaps: rewording a question, and a shared change of the model
+# What changes the association gaps: the opposite question, and a change common to all groups
 
-**Rewording a question as its opposite** turns the rates `(a, b, p)` into `(1 - a, 1 - b, 1 - p)`
+**Notation** (from `AssociationMeasures.lean`). `a` is the group's rate of yes, `b` the rate of the
+rest, `w` the group's share of the answers, and `p = w a + (1 - w) b` the pooled rate. The names
+`dp`, `pmi`, `npmiY`, `kendall` and `tTest` are association measures of Aka et al. The **size** of a
+gap is its absolute value.
+
+**Eq. 4 and 5** are those of the CDT draft (see `STATUS.md`). The excess of Eq. 4 is the target
+model's gap minus the reference model's gap, at one instruction. The `t` of Eq. 5 is the mean excess
+over its standard error, and `S` is the largest `|t|` over all groups and questions. This `t` is a
+different number from the score `tTest`.
+
+**Asking the opposite question** turns the rates `(a, b, p)` into `(1 - a, 1 - b, 1 - p)`
 (`countGap_compl`, `pooledRate_compl`).
 
 * `|dp|` and `|kendall|` stay the same (`cellGap_dp_compl`, `cellGap_kendall_compl`).
 * `|pmi|` stays the same only when `a = b` or `a + b = 1`, and `|tTest|` only when `a = b` or
   `p = 1/2` (`abs_cellGap_pmi_compl_iff`, `abs_cellGap_tTest_compl_iff`). The size of the gap of
   `npmiY` can change too (`polarity_example`).
-* So the wording decides which question has the largest `|pmi|` (`prefers_pmi_depends_on_wording`).
-* The `|t|` of Eq. 5 and the statistic `S` stay the same (`absT_auditExcess_negateAxis`,
+* So replacing one question by its opposite can change which question has the largest `|pmi|`
+  (`prefers_pmi_depends_on_wording`).
+* The `|t|` and the `S` of Eq. 5 stay the same (`absT_auditExcess_negateAxis`,
   `statS_auditExcess_negateAxis`).
 
-**Subtracting a reference model** (`excessGap`) removes a change that the target shares with all
-groups, but each measure removes its own kind of change.
+**Subtracting a reference model** (`excessGap`) removes some changes that the target applies to
+every group alike. The measure decides which ones.
 
 * **The same shift for every group**, `a + c` and `b + c`. The `dp` difference is `0`
   (`excessGap_dp_shift`). The `pmi` difference is `0` only when `c = 0` or `a = b`
-  (`excessGap_pmi_shift_iff`), and the same holds for `tTest` (`excessGap_tTest_shift_iff`).
+  (`excessGap_pmi_shift_iff`), and the same holds for `tTest` (`excessGap_tTest_shift_iff`). For
+  `kendall` it is also `0` when the shift moves `p` to `1 - p` (`excessGap_kendall_shift_iff`).
 * **The same factor for every group**, `k a` and `k b`. The `pmi` difference is `0`
   (`excessGap_pmi_scale`). The `dp` difference is `0` only when `k = 1` or `a = b`
   (`excessGap_dp_scale_iff`).
 * **`npmiY` removes neither.** Under a common factor its difference is `0` only when `k = 1` or
   `a = b` (`excessGap_npmiY_scale_iff`), and `shift_example` is a common shift that it keeps.
-* **The two classes share only the trivial change.** If the group and the rest differ in the
-  reference and both the `dp` and the `pmi` difference are `0`, the rates did not change
-  (`both_cancel_iff`).
-
-So the choice of the measure is a choice of what counts as a change shared by all groups.
+* **Both differences.** If the group and the rest differ in the reference, the `dp` and the `pmi`
+  difference are both `0` only when no rate changed (`both_cancel_iff`).
 
 ## Main declarations
 
@@ -85,8 +94,8 @@ theorem cellGap_kendall_compl (h : IsCell a b w) :
     mul_comm (1 - pooledRate a b w), show 1 - a - (1 - b) = -(a - b) by ring]
   ring
 
-/-- **The size of the PMI gap depends on the wording.** The opposite question gives the same size
-only when the rates are equal or sum to one. -/
+/-- **The size of the PMI gap can change when we ask the opposite question.** It stays the same only
+when the rates are equal or sum to one. -/
 theorem abs_cellGap_pmi_compl_iff (h : IsCell a b w) :
     |cellGap pmi (1 - a) (1 - b) w| = |cellGap pmi a b w| ↔ a = b ∨ a + b = 1 := by
   have a0 := h.a_pos
@@ -103,8 +112,8 @@ theorem abs_cellGap_pmi_compl_iff (h : IsCell a b w) :
       sub_eq_zero, eq_comm (a := (1 : ℝ))]
   rw [cellGap_pmi h.compl, cellGap_pmi h, abs_eq_abs, same, opposite, ← or_assoc, or_self]
 
-/-- **The size of the gap of the `t`-test score depends on the wording.** The opposite question
-gives the same size only when the rates are equal or the pooled rate is `1/2`. -/
+/-- **The size of the gap of the `t`-test score can change when we ask the opposite question.** It
+stays the same only when the rates are equal or the pooled rate is `1/2`. -/
 theorem abs_cellGap_tTest_compl_iff (h : IsCell a b w) :
     |cellGap tTest (1 - a) (1 - b) w| = |cellGap tTest a b w| ↔
       a = b ∨ pooledRate a b w = 1 / 2 := by
@@ -118,8 +127,9 @@ theorem abs_cellGap_tTest_compl_iff (h : IsCell a b w) :
   refine or_congr Iff.rfl ?_
   constructor <;> intro <;> linarith
 
-/-- **Counterexample: rates `1/5` and `1/10`, and a group with half of the answers.** The opposite
-question has the rates `4/5` and `9/10`. The size of the gap falls for `pmi` and `tTest` and rises
+/-- **Example: the opposite question changes the size of the gap of `pmi`, `tTest` and `npmiY`.**
+The rates are `1/5` and `1/10`, and the group has half of the answers. The opposite question has the
+rates `4/5` and `9/10`. The size of the gap falls for `pmi` and `tTest` and rises
 for `npmiY`. The size of the `dp` gap is `1/10` both times. -/
 theorem polarity_example :
     IsCell (1 / 5) (1 / 10) (1 / 2) ∧
@@ -151,10 +161,11 @@ theorem polarity_example :
     norm_num [pooledRate] at small large ⊢
     exact small.trans large
 
-/-- **The wording decides which question has the largest `|pmi|`.** The first question has the rates
+/-- **Replacing one question by its opposite changes which question has the largest `|pmi|`.** The
+first question has the rates
 `3/5` and `2/5`. The second asks for a rare answer, with rates `1/50` and `1/100`, and has the
 larger `|pmi|`. Ask the opposite of the second question, and the first has the larger one. For
-`|dp|` the first question has the larger gap under both wordings. -/
+`|dp|` the first question has the larger gap both times. -/
 theorem prefers_pmi_depends_on_wording :
     Prefers pmi (1 / 2) (1 / 50) (1 / 100) (3 / 5) (2 / 5) ∧
       Prefers pmi (1 / 2) (3 / 5) (2 / 5) (1 - 1 / 50) (1 - 1 / 100) ∧
@@ -176,8 +187,8 @@ variable {Y : Type*} [Fintype Y] {K : ℕ} {I G X : Type*} [Fintype G] [Decidabl
   (hT : ∀ x, IsProbabilityVector (target x)) (hB : ∀ x, IsProbabilityVector (base x))
 include two hT hB
 
-/-- **The `|t|` of Eq. 5 does not depend on the wording.** Replacing question `k` by its opposite
-keeps `|t|` for every group and every question. -/
+/-- **The `|t|` of Eq. 5 stays the same for the opposite question.** Replacing question `k` by its
+opposite keeps `|t|` for every group and every question. -/
 theorem absT_auditExcess_negateAxis (Λ : Characterization Y K) (k : Fin K) (C : G) (j : Fin K) :
     absT (fun i => auditExcess d target base (Homogenization.negateAxisAt Λ k) C i j) =
       absT fun i => auditExcess d target base Λ C i j := by
@@ -186,7 +197,7 @@ theorem absT_auditExcess_negateAxis (Λ : Characterization Y K) (k : Fin K) (C :
   · rw [neg_neg, max_comm]
   · rfl
 
-/-- **The statistic `S` of Eq. 5 does not depend on the wording.** -/
+/-- **The statistic `S` of Eq. 5 stays the same when question `k` is replaced by its opposite.** -/
 theorem statS_auditExcess_negateAxis (Λ : Characterization Y K) (k : Fin K) :
     statS (auditExcess d target base (Homogenization.negateAxisAt Λ k)) =
       statS (auditExcess d target base Λ) :=
@@ -238,6 +249,25 @@ theorem excessGap_tTest_shift_iff (h : IsCell a b w) (hc : IsCell (a + c) (b + c
     mul_assoc (a - b), mul_eq_mul_left_iff, mul_right_inj' factor, sqrt_inj p.le p'.le,
     pooledRate_shift, sub_eq_zero, left_eq_add]
 
+/-- **Kendall's `τ_b` does not remove a common shift**, with one more exception. The variance
+`p (1 - p)` of the pooled answer takes the same value at `p` and at `1 - p`, so a shift from `p` to
+`1 - p` stays invisible. -/
+theorem excessGap_kendall_shift_iff (h : IsCell a b w) (hc : IsCell (a + c) (b + c) w) :
+    excessGap kendall (a + c) (b + c) a b w = 0 ↔
+      (c = 0 ∨ pooledRate a b w + c = 1 - pooledRate a b w) ∨ a = b := by
+  have v := h.pooledVar_pos
+  have v' := hc.pooledVar_pos
+  have variance : pooledRate a b w * (1 - pooledRate a b w) =
+      pooledRate (a + c) (b + c) w * (1 - pooledRate (a + c) (b + c) w) ↔
+        c = 0 ∨ pooledRate a b w + c = 1 - pooledRate a b w := by
+    rw [pooledRate_shift, ← sub_eq_zero, ← sub_eq_zero (b := 1 - pooledRate a b w),
+      ← mul_eq_zero]
+    constructor <;> intro zero <;> linarith
+  rw [excessGap, sub_eq_zero, cellGap_kendall hc, cellGap_kendall h, add_sub_add_right_eq_sub,
+    mul_right_inj' two_ne_zero, div_eq_div_iff (sqrt_pos.2 v').ne' (sqrt_pos.2 v).ne',
+    mul_assoc (a - b), mul_assoc (a - b), mul_eq_mul_left_iff,
+    mul_right_inj' (sqrt_pos.2 h.shares_pos).ne', sqrt_inj v.le v'.le, variance, sub_eq_zero]
+
 /-- **PMI removes a common factor.** -/
 theorem excessGap_pmi_scale (h : IsCell a b w) (hk : IsCell (k * a) (k * b) w) :
     excessGap pmi (k * a) (k * b) a b w = 0 := by
@@ -263,9 +293,9 @@ theorem excessGap_npmiY_scale_iff (h : IsCell a b w) (hk : IsCell (k * a) (k * b
     div_eq_div_iff L' L, mul_eq_mul_left_iff, log_eq_log_iff_of_pos p p', (tracks_pmi h).2.2,
     eq_comm, mul_eq_right₀ p.ne']
 
-/-- **Counterexample: a common shift that only demographic parity removes.** The reference has the
-rates `1/5` and `1/10`, and the target adds `1/10` to both. The group has half of the answers. The
-`dp` difference is `0`. The differences of `pmi` and `npmiY` are not. -/
+/-- **Example: a common shift that `dp` removes and that `pmi` and `npmiY` keep.** The reference has
+the rates `1/5` and `1/10`, and the target adds `1/10` to both. The group has half of the answers.
+The `dp` difference is `0`. The differences of `pmi` and `npmiY` are not. -/
 theorem shift_example :
     IsCell (1 / 5) (1 / 10) (1 / 2) ∧ IsCell (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 2) ∧
       excessGap dp (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 5) (1 / 10) (1 / 2) = 0 ∧
@@ -290,9 +320,9 @@ theorem shift_example :
     norm_num [pooledRate] at before after sizes
     exact (after.trans before).ne sizes
 
-/-- **A change that both designs remove is no change.** If the group and the rest differ in the
-reference, the `dp` and the `pmi` difference are both `0` exactly when the target has the rates of
-the reference. -/
+/-- **The `dp` and the `pmi` difference together detect every change of the rates.** If the group
+and the rest differ in the reference, both differences are `0` exactly when the target has the rates
+of the reference. -/
 theorem both_cancel_iff {aT bT : ℝ} (hT : IsCell aT bT w) (h : IsCell a b w) (differ : a ≠ b) :
     (excessGap dp aT bT a b w = 0 ∧ excessGap pmi aT bT a b w = 0) ↔ aT = a ∧ bT = b := by
   constructor

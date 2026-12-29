@@ -16,7 +16,8 @@ p-value is **valid** when it is at most `t` with probability at most `t`, for ev
   probability `1 - (1 - α)^k` (`prob_smallest_flagPValue`). For `k = 2` this is `2 α - α²`, which is
   above `α` (`smallest_of_two_exceeds`).
 * **A repair.** Make the smallest p-value the statistic of one more shuffle test: recompute it on
-  every shuffle, and compare. That test is valid (`smallest_as_statistic_valid`).
+  every shuffle, and compare. That test is valid when the shuffles leave the law of the data
+  unchanged (`smallest_as_statistic_valid`).
 
 The upper bound is the union bound (Bonferroni). The repair is the single-step minP adjustment of
 Westfall and Young 1993.

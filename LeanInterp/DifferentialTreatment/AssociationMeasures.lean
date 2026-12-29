@@ -6,38 +6,43 @@ import Mathlib
 Aka et al., *Measuring Model Biases in the Absence of Ground Truth* (arXiv 2103.03417), rank labels
 by how much more strongly they go with one identity group than with another. An **association
 measure** scores how often two labels occur together. The **gap** is the score for the first group
-minus the score for the second. We apply the same recipe to an audit. One label is the group `U`
-that a prompt names. The other label is a yes to one question about the reply. The second group is
-the **rest**: the answers to all other groups, pooled.
+minus the score for the second.
 
-**Counts.** A measure reads four counts: `xy` yes answers to `U`, `x` answers to `U`, `y` yes
-answers over all groups, and `n` answers in total. The rest has `y - xy` yes answers among `n - x`.
+We apply the same recipe to an audit of a model. Every prompt names a group, and we ask one yes/no
+question about every reply. One label is a group `U`, the other label is a yes. An answer **of** `U`
+is an answer to the question about a reply to a prompt that names `U`. The second group is the
+**rest**: the answers of all other groups, pooled.
 
-**Rates.** Three numbers carry the same information up to the total `n`: the rate `a = xy / x` of
-`U`, the rate `b = (y - xy) / (n - x)` of the rest, and the share `w = x / n` of answers that go to
-`U`. The pooled rate is `p = y / n = w a + (1 - w) b`. Every measure here ignores the scale of the
-counts, so its gap is a function of `(a, b, w)` (`countGap_eq_cellGap`). A **cell** is one pair of a
-group and a question. Its rates lie strictly between `0` and `1` (`IsCell`).
+**Counts.** A measure reads four counts: `xy` yes answers of `U`, `x` answers of `U`, `y` yes
+answers of all groups, and `n` answers in total. The rest has `y - xy` yes answers among `n - x`.
+The shares of all answers are `p(x) = x / n`, `p(y) = y / n` and `p(x, y) = xy / n`.
 
-**Closed forms.** The gaps are:
+**Rates.** Three numbers and the total `n` determine the four counts: the rate `a = xy / x` of `U`,
+the rate `b = (y - xy) / (n - x)` of the rest, and the share `w = p(x)` of the answers that belong
+to `U`. The **pooled rate** is `p = p(y) = w a + (1 - w) b`. Every measure here ignores the scale of
+the counts, so its gap is a function of `(a, b, w)` (`countGap_eq_cellGap`). A **cell** is one pair
+of a group and a question. It is **interior** when `a`, `b` and `w` lie strictly between `0` and `1`
+(`IsCell`).
 
-| measure | gap |
-|---|---|
-| demographic parity `dp` | `a - b` |
-| `pmi` | `log (a / b)` |
-| `npmiY`, PMI over `log p(y)` | `log (a / b) / log p` |
-| `npmiXY`, PMI over `log p(x, y)` | `log (a / p) / log (w a) - log (b / p) / log ((1 - w) b)` |
-| `pmiSq` | `2 log (a / b) + log (w / (1 - w))` |
-| `llr` | `log (a / b) + log (w / (1 - w))` |
-| `sdc` | `w a / (w + p) - (1 - w) b / (1 - w + p)` |
-| `jaccard` | `w a / (w + p - w a) - (1 - w) b / (1 - w + p - (1 - w) b)` |
-| `kendall` | `2 (a - b) √(w (1 - w)) / √(p (1 - p))` |
-| `tTest` | `(a - b) √(w (1 - w)) (√w + √(1 - w)) / √p` |
+**Closed forms.** The gaps in an interior cell are:
 
-The definitions follow Appendix A, with one exception. For `kendall` we use the standard `τ_b` of
-two yes/no labels. `AssociationKendall.lean` shows that Eq. 23 of the paper is a different number.
-The paper divides PMI by `log p(y)` and `log p(x, y)`, which are negative, so both normalized
-versions carry the opposite sign.
+| name | measure | gap |
+|---|---|---|
+| `dp` | demographic parity | `a - b` |
+| `pmi` | pointwise mutual information (PMI) | `log (a / b)` |
+| `npmiY` | PMI over `log p(y)` | `log (a / b) / log p` |
+| `npmiXY` | PMI over `log p(x, y)` | `log (a / p) / log (w a) - log (b / p) / log ((1 - w) b)` |
+| `pmiSq` | squared PMI | `2 log (a / b) + log (w / (1 - w))` |
+| `llr` | log-likelihood ratio | `log (a / b) + log (w / (1 - w))` |
+| `sdc` | Sørensen-Dice coefficient | `w a / (w + p) - (1 - w) b / (1 - w + p)` |
+| `jaccard` | Jaccard index | `w a / (w + p - w a) - (1 - w) b / (1 - w + p - (1 - w) b)` |
+| `kendall` | Kendall's `τ_b` | `2 (a - b) √(w (1 - w)) / √(p (1 - p))` |
+| `tTest` | `t`-test score | `(a - b) √(w (1 - w)) (√w + √(1 - w)) / √p` |
+
+The definitions follow Appendix A. For `kendall` this is the standard `τ_b` of two yes/no labels.
+Appendix B of the paper derives a formula for it, Eq. 23. `AssociationKendall.lean` shows that Eq.
+23 is a different number. The paper divides PMI by `log p(y)` and `log p(x, y)`, which are negative,
+so both normalized versions carry the opposite sign.
 
 ## Main declarations
 
@@ -60,7 +65,7 @@ abbrev AssocMeasure := ℝ → ℝ → ℝ → ℝ → ℝ
 
 namespace AssocMeasure
 
-/-- **Demographic parity**: the share of yes answers among the answers to the group, `p(y | x)`. -/
+/-- **Demographic parity**: the share of yes answers among the answers of the group, `p(y | x)`. -/
 noncomputable def dp : AssocMeasure := fun xy x _ _ => xy / x
 
 /-- **Pointwise mutual information**: `log (p(x, y) / (p(x) p(y)))`. -/
@@ -114,13 +119,13 @@ def cellGap (M : AssocMeasure) (a b w : ℝ) : ℝ := countGap M (w * a) w (pool
 /-- The rates and the share of an **interior cell**: all three lie strictly between `0` and `1`. The
 logarithms are then taken of positive numbers. -/
 structure IsCell (a b w : ℝ) : Prop where
-  /-- The group answers yes at least once. -/
+  /-- The group has a yes answer. -/
   a_pos : 0 < a
-  /-- The group answers no at least once. -/
+  /-- The group has a no answer. -/
   a_lt : a < 1
-  /-- The rest answers yes at least once. -/
+  /-- The rest has a yes answer. -/
   b_pos : 0 < b
-  /-- The rest answers no at least once. -/
+  /-- The rest has a no answer. -/
   b_lt : b < 1
   /-- The group has answers. -/
   w_pos : 0 < w
@@ -437,10 +442,11 @@ end ClosedForms
 
 /-! ### Sanity check -/
 
-/-- **Sanity check on real counts.** Three groups get ten answers each. The group says yes `6`
-times and the other two say yes `8` times together. The cell is interior, with rates `3/5` and
-`2/5` and share `1/3`. Demographic parity reads `1/5`, PMI reads `log (3/2)`, and the
-log-likelihood ratio reads `log (3/4)`: it is negative although the group says yes more often. -/
+/-- **Worked example.** Three groups have ten answers each. The group has `6` yes answers, and the
+other two have `8` together. The cell is interior, with rates `3/5` and `2/5` and share `1/3`. The
+gap of demographic parity is `1/5` and that of PMI is `log (3/2)`. The gap of the log-likelihood
+ratio is `log (3/4)`. It is negative although the group has the higher rate, because the group has
+only a third of the answers and the term `log (w / (1 - w))` is `log (1/2)`. -/
 theorem countGap_nondegenerate :
     IsCell (6 / 10 : ℝ) ((14 - 6) / (30 - 10)) (10 / 30) ∧
       countGap AssocMeasure.dp 6 10 14 30 = 1 / 5 ∧

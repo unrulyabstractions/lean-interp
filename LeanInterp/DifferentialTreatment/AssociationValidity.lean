@@ -4,40 +4,54 @@ import LeanInterp.DifferentialTreatment.AssociationInvariance
 /-!
 # When the shuffle test is valid with an association measure as its statistic
 
-An audit with the measure `M` takes the largest size of a gap over all pairs of a group and a
-question. It reads either the target's gap alone (`targetStat`) or the target's gap minus the
-reference's (`beyondReferenceStat`). The p-value comes from the shuffles of the test of Section 4.2,
-which permute the group labels within each instruction.
+**The audit.** An audit compares a **target** model with a **reference** model on the same prompts.
+A prompt combines an **instruction** (the task) with a group, and every reply gets yes or no for
+each question. Eq. 2 to 5 and Section 4.2 are those of the CDT draft (see `STATUS.md`). For one
+group, one instruction and one question, the gap of Eq. 3 is the group's rate of yes minus the mean
+rate of the other groups. The **excess** of Eq. 4 is the target's gap minus the reference's gap.
+`d̄` is the mean excess over the instructions.
 
-**Every measure is valid under the full null.** `exact_valid_of_lawInvariant` and
-`mc_valid_of_lawInvariant` in `DifferentialTreatmentTest` hold for every statistic of the data. So
-every measure gives a valid test when the shuffles leave the joint law of the counts of both models
-unchanged (`targetStat_exact_valid`, `beyondReference_exact_valid`, `beyondReference_mc_valid`).
+**The test.** An audit with the association measure `M` takes the largest absolute gap over all
+pairs of a group and a question. The gap reads the counts of all instructions together. The
+statistic uses either the target's gap alone (`targetStat`) or the target's gap minus the
+reference's (`beyondReferenceStat`). The test of Section 4.2 shuffles the group labels within each
+instruction. Its p-value is the share of shuffles whose statistic is at least the observed one. A
+test is **valid** under a null hypothesis if it rejects at level `α` with probability at most `α`
+whenever the hypothesis holds.
 
-**The registered null of the CDT draft is weaker** (`registeredNull_of_fullNull`). It says that the
-shuffles leave the law of the excess of Eq. 4 unchanged. It allows a reaction to the group that the
-target shares with the reference.
+**The full null.** It says that the shuffles leave the joint law of the counts of both models
+unchanged. Under it the test is valid for every measure (`targetStat_exact_valid`,
+`beyondReference_exact_valid`, `beyondReference_mc_valid`). These are instances of
+`exact_valid_of_lawInvariant` and `mc_valid_of_lawInvariant` in `DifferentialTreatmentTest`, which
+hold for every statistic of the data.
 
-* For `dp` minus the reference this null is enough, because the statistic reads the counts only
-  through the excess (`beyondReference_dp_valid_of_registeredNull`).
-* For `pmi`, `npmiY` and `tTest` it is not enough (`registeredNull_not_enough`). In the
-  counterexample the reference reacts to the group, and the target has the same reaction plus a
-  common shift. Every excess is zero, so the registered null holds. The test at level `1/2` rejects
-  with probability one.
+**The registered null** is the null hypothesis of the CDT draft. It says only that the shuffles
+leave the law of the excess unchanged. The full null implies it (`registeredNull_of_fullNull`). It
+can also hold when both models react to the group in the same way.
+
+* Suppose each model gives the same number of answers to every group and instruction. Then the
+  registered null is enough for `dp` minus the reference, because the statistic reads the counts
+  only through the excess (`beyondReference_dp_valid_of_registeredNull`).
+* For each of the other nine measures it is not enough (`registeredNull_not_enough_others`). In the
+  counterexample the reference has the rates `1/5` and `1/10` for the two groups, and the target
+  adds `1/10` to both. Every excess is zero, so the registered null holds. A valid test at level
+  `1/2` rejects with probability at most `1/2`. This test always rejects.
 
 ## Main declarations
 
 * `targetPair`, `targetStat`, `beyondReferencePair`, `beyondReferenceStat`, `largestMeanExcess`.
 * `targetStat_exact_valid`, `beyondReference_exact_valid`, `beyondReference_mc_valid`,
   `beyondReferenceStat_dp_eq`, `registeredNull_of_fullNull`,
-  `beyondReference_dp_valid_of_registeredNull`.
-* `sharedReactionAudit`, `registeredNull_not_enough`, `registeredNull_not_enough_pmi`,
-  `registeredNull_not_enough_npmiY`, `registeredNull_not_enough_tTest`, `fullNull_nondegenerate`.
+  `beyondReference_dp_valid_of_registeredNull`, `fullNull_nondegenerate`.
+* `sharedReactionAudit`, `registeredNull_not_enough`, `otherMeasures`, `excessGap_shift_ne_zero`,
+  `registeredNull_not_enough_others`, and its cases `registeredNull_not_enough_pmi`,
+  `registeredNull_not_enough_npmiY`, `registeredNull_not_enough_tTest`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
 
 open Finset AssocMeasure
+open Real (log log_pow log_inv log_lt_log log_pos)
 open DifferentialTreatmentTest (Arr ExcessGrid Relabel FinDist LawInvariant exactPValue mcRejectProb
   maxOver colMean)
 
@@ -47,11 +61,11 @@ variable {G I J : Type*} [Fintype G] [Fintype I] {M : AssocMeasure}
 
 section Audit
 
-/-- The size of the **target's gap** for the pair `h = (group, question)`. -/
+/-- The absolute value of the **target's gap** for the pair `h = (group, question)`. -/
 noncomputable def targetPair (M : AssocMeasure) (h : G × J) (x : AuditCounts G I J) : EReal :=
   ((|auditGap M (targetCounts x h.2) h.1| : ℝ) : EReal)
 
-/-- The size of the **target's gap minus the reference's gap** for the pair
+/-- The absolute value of the **target's gap minus the reference's gap** for the pair
 `h = (group, question)`. -/
 noncomputable def beyondReferencePair (M : AssocMeasure) (h : G × J) (x : AuditCounts G I J) :
     EReal :=
@@ -59,25 +73,26 @@ noncomputable def beyondReferencePair (M : AssocMeasure) (h : G × J) (x : Audit
 
 variable [Fintype J]
 
-/-- The audit statistic for the **target alone**: the largest size of a gap over all pairs of a
-group and a question. -/
+/-- The audit statistic for the **target alone**: the largest absolute gap over all pairs of a group
+and a question. -/
 noncomputable def targetStat (M : AssocMeasure) (x : AuditCounts G I J) : EReal :=
   maxOver (targetPair M) univ x
 
-/-- The audit statistic **minus the reference**: the largest size of a difference between the two
+/-- The audit statistic **minus the reference**: the largest absolute difference between the two
 models' gaps. -/
 noncomputable def beyondReferenceStat (M : AssocMeasure) (x : AuditCounts G I J) : EReal :=
   maxOver (beyondReferencePair M) univ x
 
-/-- The largest size `|d̄|` of a mean excess over all pairs of a group and a question. -/
+/-- The largest `|d̄|` over all pairs of a group and a question. -/
 noncomputable def largestMeanExcess (e : ExcessGrid G I J) : EReal :=
   maxOver (fun (h : G × J) (e : ExcessGrid G I J) =>
     ((|colMean fun i => e h.1 i h.2| : ℝ) : EReal)) univ e
 
 variable [DecidableEq G]
 
-/-- With equal numbers of answers, the statistic of demographic parity minus the reference is the
-largest `|d̄|`. It reads the counts only through the excess of Eq. 4. -/
+/-- Suppose each model gives the same number of answers to every group and instruction. Then the
+statistic of demographic parity minus the reference is the largest `|d̄|`. It reads the counts only
+through the excess of Eq. 4. -/
 theorem beyondReferenceStat_dp_eq [Nonempty I] (two : 2 ≤ Fintype.card G) {qT qR : ℝ}
     (hT : 0 < qT) (hR : 0 < qR) {x : AuditCounts G I J}
     (equalT : ∀ j, EqualAnswers qT (targetCounts x j))
@@ -105,7 +120,8 @@ theorem beyondReference_exact_valid (M : AssocMeasure)
       level :=
   DifferentialTreatmentTest.exact_valid_of_lawInvariant (Relabel G I) P data null _ nonneg
 
-/-- The same with `R` random shuffles and the p-value `(1 + c) / (1 + R)`. -/
+/-- **The test stays valid with random shuffles.** The p-value is then `(1 + r) / (1 + R)`, where
+`r` counts the shuffles, among `R` random ones, whose statistic is at least the observed one. -/
 theorem beyondReference_mc_valid (M : AssocMeasure)
     (null : LawInvariant (Relabel G I) P data) (R : ℕ) {level : ℝ} (nonneg : 0 ≤ level) :
     P.expect (fun ω => mcRejectProb (Relabel G I) (beyondReferenceStat M) (data ω) R level) ≤
@@ -124,8 +140,9 @@ theorem registeredNull_of_fullNull (null : LawInvariant (Relabel G I) P data) :
     congrArg φ (DifferentialTreatmentTest.excess_smul π (rateGrid (data ω))).symm)
 
 /-- **For demographic parity minus the reference, the registered null is enough.** The hypothesis
-`null` only asks that the shuffles leave the law of the excess of Eq. 4 unchanged. With equal
-numbers of answers the statistic is a function of the excess, the largest `|d̄|`. -/
+`null` only asks that the shuffles leave the law of the excess of Eq. 4 unchanged. Each model gives
+the same number of answers to every group and instruction, so the statistic is a function of the
+excess, the largest `|d̄|`. -/
 theorem beyondReference_dp_valid_of_registeredNull [Nonempty I] (two : 2 ≤ Fintype.card G)
     {qT qR : ℝ} (hT : 0 < qT) (hR : 0 < qR)
     (equalT : ∀ ω j, EqualAnswers qT (targetCounts (data ω) j))
@@ -152,8 +169,8 @@ end Audit
 /-! ### The registered null is not enough for the other measures -/
 
 /-- The audit of the counterexample: two groups, two instructions, one question, ten answers per
-cell. The reference says yes `2` times out of ten to the first group and `1` time to the second. The
-target says yes `3` and `2` times: the same reaction, plus one more yes for everybody. -/
+cell. In the reference the first group has `2` yes answers and the second has `1`. In the target
+they have `3` and `2`: the same reaction, and one more yes in every cell. -/
 def sharedReactionAudit : AuditCounts (Fin 2) (Fin 2) Unit := fun C _ _ =>
   if C = 0 then ((3, 10), (2, 10)) else ((2, 10), (1, 10))
 
@@ -203,9 +220,10 @@ theorem beyondReferenceStat_mixed (M : AssocMeasure) {π : Relabel (Fin 2) (Fin 
 
 /-- **The registered null is not enough for a measure that keeps a common shift.** In the
 counterexample the reference has the rates `1/5` and `1/10`, and the target adds `1/10` to both.
-Suppose the gap of `M` differs between the two models. Then the registered null holds, the p-value
-of the audit is at most `1/2` on every run, and the test at level `1/2` rejects with probability
-one. -/
+Take a measure `M` whose gap differs between the two models (`moved`). The rate difference is `1/10`
+in both models, so every excess is zero and the registered null holds. A valid test at level `1/2`
+would reject with probability at most `1/2`. This test always rejects: at most two of the four
+shuffles reach the observed statistic, so the p-value is at most `1/2`. -/
 theorem registeredNull_not_enough (scaleFree : IsScaleFree M)
     (moved : excessGap M (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 5) (1 / 10) (1 / 2) ≠ 0)
     {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
@@ -248,30 +266,120 @@ theorem registeredNull_not_enough (scaleFree : IsScaleFree M)
   simp only [FinDist.probOf, small, ite_true]
   exact P.expect_const 1
 
+/-- The nine measures other than demographic parity. -/
+noncomputable def otherMeasures : Set AssocMeasure :=
+  {pmi, npmiY, npmiXY, pmiSq, sdc, jaccard, llr, kendall, tTest}
+
+/-- From `u ^ m < v ^ k` we get `log u / log v < k / m`, for `v > 1`. -/
+theorem log_div_log_lt {u v : ℝ} {m k : ℕ} (hu : 0 < u) (hv : 1 < v) (hm : 0 < m)
+    (lt : u ^ m < v ^ k) : log u / log v < k / m := by
+  have logs := log_lt_log (pow_pos hu m) lt
+  rw [log_pow, log_pow] at logs
+  rwa [div_lt_div_iff₀ (log_pos hv) (Nat.cast_pos.2 hm), mul_comm]
+
+/-- From `v ^ k < u ^ m` we get `k / m < log u / log v`, for `v > 1`. -/
+theorem lt_log_div_log {u v : ℝ} {m k : ℕ} (hv : 1 < v) (hm : 0 < m)
+    (lt : v ^ k < u ^ m) : (k : ℝ) / m < log u / log v := by
+  have logs := log_lt_log (pow_pos (zero_lt_one.trans hv) k) lt
+  rw [log_pow, log_pow] at logs
+  rwa [div_lt_div_iff₀ (Nat.cast_pos.2 hm) (log_pos hv), mul_comm (log u)]
+
+/-- The gap of PMI over `log p(x, y)` changes in the counterexample. We compare each of the four
+quotients of logs with `11/100`. -/
+theorem excessGap_npmiXY_shift_example :
+    excessGap npmiXY (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 5) (1 / 10) (1 / 2) ≠ 0 := by
+  obtain ⟨reference, target, -⟩ := shift_example
+  have t₁ : log (6 / 5) / log (20 / 3) < (11 : ℕ) / (100 : ℕ) :=
+    log_div_log_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have t₂ : log (5 / 4) / log 10 < (11 : ℕ) / (100 : ℕ) :=
+    log_div_log_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have r₁ : (11 : ℕ) / (100 : ℕ) < log (4 / 3) / log 10 :=
+    lt_log_div_log (by norm_num) (by norm_num) (by norm_num)
+  have r₂ : (11 : ℕ) / (100 : ℕ) < log (3 / 2) / log 20 :=
+    lt_log_div_log (by norm_num) (by norm_num) (by norm_num)
+  have targetGap : cellGap npmiXY (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 2) =
+      -(log (6 / 5) / log (20 / 3)) - log (5 / 4) / log 10 := by
+    rw [cellGap_npmiXY target, pooledRate, ← div_neg, ← log_inv, ← neg_div_neg_eq (log (5 / 4)),
+      ← log_inv, ← log_inv]
+    norm_num
+  have referenceGap : cellGap npmiXY (1 / 5) (1 / 10) (1 / 2) =
+      -(log (4 / 3) / log 10) - log (3 / 2) / log 20 := by
+    rw [cellGap_npmiXY reference, pooledRate, ← div_neg, ← log_inv, ← neg_div_neg_eq (log (3 / 2)),
+      ← log_inv, ← log_inv]
+    norm_num
+  rw [excessGap, targetGap, referenceGap]
+  exact ne_of_gt (by linarith)
+
+/-- **Only demographic parity removes the shift of the counterexample.** The reference has the rates
+`1/5` and `1/10`, the target adds `1/10` to both, and the group has half of the answers. For each of
+the other nine measures the gap of the target differs from the gap of the reference. -/
+theorem excessGap_shift_ne_zero (hM : M ∈ otherMeasures) :
+    excessGap M (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 5) (1 / 10) (1 / 2) ≠ 0 := by
+  obtain ⟨reference, target, -, pmiMoves, npmiMoves⟩ := shift_example
+  simp only [otherMeasures, Set.mem_insert_iff, Set.mem_singleton_iff] at hM
+  rcases hM with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact pmiMoves
+  · exact npmiMoves
+  · exact excessGap_npmiXY_shift_example
+  · intro zero
+    rw [excessGap, cellGap_pmiSq target, cellGap_pmiSq reference] at zero
+    refine pmiMoves ?_
+    rw [excessGap, cellGap_pmi target, cellGap_pmi reference]
+    linarith
+  · rw [excessGap, cellGap_sdc, cellGap_sdc, pooledRate, pooledRate]
+    norm_num
+  · rw [excessGap, cellGap_jaccard, cellGap_jaccard, pooledRate, pooledRate]
+    norm_num
+  · intro zero
+    rw [excessGap, cellGap_llr target, cellGap_llr reference] at zero
+    refine pmiMoves ?_
+    rw [excessGap, cellGap_pmi target, cellGap_pmi reference]
+    linarith
+  · intro zero
+    have same := congrArg (· ^ 2) (sub_eq_zero.1 zero)
+    simp only [cellGap_kendall_sq target, cellGap_kendall_sq reference, pooledRate] at same
+    norm_num at same
+  · rw [Ne, excessGap_tTest_shift_iff reference target]
+    norm_num
+
+/-- The nine measures are scale free. -/
+theorem scaleFree_of_mem_otherMeasures (hM : M ∈ otherMeasures) : IsScaleFree M := by
+  simp only [otherMeasures, Set.mem_insert_iff, Set.mem_singleton_iff] at hM
+  rcases hM with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [pmi_scaleFree, npmiY_scaleFree, npmiXY_scaleFree, pmiSq_scaleFree, sdc_scaleFree,
+    jaccard_scaleFree, llr_scaleFree, kendall_scaleFree, tTest_scaleFree]
+
+/-- **For every measure except demographic parity, the registered null does not make the test
+valid.** In the counterexample the registered null holds (`sharedReactionAudit_registeredNull`), and
+the test on the gaps minus the reference rejects at level `1/2` with probability one. -/
+theorem registeredNull_not_enough_others (hM : M ∈ otherMeasures) {Ω : Type*} [Fintype Ω]
+    (P : FinDist Ω) :
+    P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat M)
+      sharedReactionAudit ≤ 1 / 2) = 1 :=
+  (registeredNull_not_enough (scaleFree_of_mem_otherMeasures hM) (excessGap_shift_ne_zero hM) P).2
+
 /-- PMI minus the reference: the registered null does not make the test valid. -/
 theorem registeredNull_not_enough_pmi {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
     P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat pmi)
       sharedReactionAudit ≤ 1 / 2) = 1 :=
-  (registeredNull_not_enough pmi_scaleFree shift_example.2.2.2.1 P).2
+  registeredNull_not_enough_others (by simp [otherMeasures]) P
 
 /-- PMI over `log p(y)` minus the reference: the registered null does not make the test valid. -/
 theorem registeredNull_not_enough_npmiY {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
     P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat npmiY)
       sharedReactionAudit ≤ 1 / 2) = 1 :=
-  (registeredNull_not_enough npmiY_scaleFree shift_example.2.2.2.2 P).2
+  registeredNull_not_enough_others (by simp [otherMeasures]) P
 
 /-- The `t`-test score minus the reference: the registered null does not make the test valid. -/
 theorem registeredNull_not_enough_tTest {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
     P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat tTest)
-      sharedReactionAudit ≤ 1 / 2) = 1 := by
-  refine (registeredNull_not_enough tTest_scaleFree ?_ P).2
-  rw [Ne, excessGap_tTest_shift_iff shift_example.1 shift_example.2.1]
-  norm_num
+      sharedReactionAudit ≤ 1 / 2) = 1 :=
+  registeredNull_not_enough_others (by simp [otherMeasures]) P
 
-/-- **Sanity check for the full null.** Take an audit with a real group difference: the target says
-yes `7` times out of ten to the first group and `3` times to the second, and the reference `4` times
-to both. Relabel it by a uniformly random shuffle. The data then satisfies the full null, all cells
-have ten answers, and the excess of the audit before the shuffle is `2/5`. -/
+/-- **Sanity check: the full null can hold for data that vary.** Start from an audit with ten
+answers per cell. In the target the first group has `7` yes answers per cell and the second has `3`.
+In the reference both have `4`. The excess of the first group is `2/5`. Shuffle the labels uniformly
+at random. The shuffled data satisfy the full null, and every cell still has ten answers. -/
 theorem fullNull_nondegenerate :
     let x : AuditCounts (Fin 2) (Fin 2) Unit := fun C _ _ =>
       if C = 0 then ((7, 10), (4, 10)) else ((3, 10), (4, 10))

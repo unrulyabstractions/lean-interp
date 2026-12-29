@@ -5,6 +5,9 @@ import LeanInterp.DifferentialTreatment.NoiseRobustnessDetection
 /-!
 # Association gaps, the discovery objective of Eq. 1, and mutual information
 
+Eq. 1 is the discovery objective of the CDT draft (see `STATUS.md`): the divergence between the
+group's and the rest's laws of behavior, maximized over a family of characterizations of behavior.
+
 **Demographic parity and Eq. 1.** One yes/no question turns a reply into a coin. The group's coin
 shows yes with probability `a` and the rest's with probability `b`. The total variation between the
 two coins is `|a - b|`, the size of the demographic parity gap (`abs_cellGap_dp_eq_tv`). So the
