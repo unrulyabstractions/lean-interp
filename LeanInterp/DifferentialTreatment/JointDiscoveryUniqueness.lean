@@ -4,21 +4,24 @@ import LeanInterp.DifferentialTreatment.JointDiscoveryIdentify
 # When is the solution of the joint problem unique? (CDT paper, Section 3, Eq. 1)
 
 The joint problem writes its solution `(U*, Λ*)` as if there were only one. We ask when that is so,
-with total variation as the divergence.
+with total variation as the divergence. The **group gap** (`groupGap`) is the total variation
+between the reply law of a group and the reply law of its rest.
 
-* **`Λ*` is never unique as a map.** Rewrite the scores of an optimal `Λ` with a one-to-one map.
-  Halving them is an example. The result separates the groups exactly as well. So if `H` is closed
-  under one-to-one re-encodings, every solution has a second one next to it
+* **Rewriting the scores of `Λ*` gives another solution.** Rewrite the scores of an optimal `Λ` with
+  a one-to-one map. Halving them is an example. The result separates the groups exactly as well. So
+  if `H` is closed under one-to-one re-encodings, every solution has a second one next to it
   (`optimal_characterization_not_unique`).
 * **Uniqueness up to the partition of replies.** Total variation sees only which replies `Λ` scores
   alike (`lawTV_eq_of_sameDistinctions`). So we call the solution unique when all solutions name
   the same group and split the replies in the same way (`HasUniqueSolution`).
-* **Even this fails for rich `H`.** A characterization reaches the full gap exactly when it never
-  gives the same score to a reply that favors the group and a reply that favors the rest
-  (`lawTV_eq_tv_iff_separates`). Many partitions do that. With three or more replies and all
-  characterizations allowed, some two optimal characterizations split the replies differently
-  (`optimal_partition_not_unique`). With exactly two replies the partition is unique
-  (`sameDistinctions_of_two_replies`). So a unique `Λ*` has to come from a restricted `H`.
+* **Even this fails when every characterization is allowed.** The most that a characterization can
+  show is the group gap. It shows all of it exactly when it never gives the same score to a reply
+  that favors the group and a reply that favors the rest (`lawTV_eq_tv_iff_separates`). Many
+  partitions do that. With three or more replies and all characterizations allowed, some two optimal
+  characterizations split the replies differently (`optimal_partition_not_unique`). With exactly two
+  replies, all characterizations that see a difference split the replies in the same way
+  (`sameDistinctions_of_two_replies`). So with three or more replies a unique `Λ*` has to come from
+  a restricted `H`.
 * **`U*` is unique exactly when there is a margin.** The best group is the only one if and only if
   its gap beats every other group's gap by some `γ > 0` (`exists_groupMargin_iff`). One group that
   stands out among `N` equally weighted groups has the margin `TV(a, b) (N - 2) / (N - 1)`
@@ -26,7 +29,9 @@ with total variation as the divergence.
 * **Ties happen.** Three groups with three different laws can have two best groups
   (`two_best_groups_tie`).
 
-A sampled search needs the margin. Without one, sampling noise decides between the tied groups.
+A sampled search needs the margin. Without one, sampling noise decides between the tied groups. The
+margin has to be in the quantity that the search ranks. A margin in total variation gives no margin
+in the gap of a single axis (`tv_margin_without_axis_margin`).
 
 ## Main declarations
 
@@ -37,8 +42,11 @@ A sampled search needs the margin. Without one, sampling noise decides between t
 * `lawTV_eq_tv_iff_separates`, `likelihoodRatio_coarsest`, `optimal_partition_not_unique`,
   `score_injective_of_two_replies`, `sameDistinctions_of_two_replies`.
 * `HasUniqueSolution`, `HasGroupMargin`, `IsGroupOptimum.group_eq_of_margin`,
-  `exists_groupMargin_iff`, `IsJointOptimum.group_eq_of_margin`, `IsJointOptimum.group_eq_of_lt`.
-* `groupMargin_odd`, `uniqueSolution_nondegenerate`, `two_best_groups_tie`.
+  `exists_groupMargin_iff`, `IsJointOptimum.group_eq_of_margin`,
+  `HasGroupMargin.jointObjective_add_le`, `IsJointOptimum.group_eq_of_lt`.
+* `groupMargin_odd`: the margin of one group that stands out.
+
+`JointDiscoveryUniquenessExamples.lean` has a unique solution, a tie and the other examples.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -70,8 +78,8 @@ theorem IsJointOptimum.of_sameDistinctions (opt : IsJointOptimum lawTV w p 𝒢 
   ⟨⟨opt.1.1, mem⟩, fun c' hc' Λ'' hΛ'' =>
     (opt.2 c' hc' Λ'' hΛ'').trans_eq (lawTV_eq_of_sameDistinctions same _ _).symm⟩
 
-/-- `H` is **closed under re-encoding**: it contains every characterization whose scores are the
-scores of a member of `H`, rewritten by a map that is one-to-one on `[0, 1]^K`. -/
+/-- `H` is **closed under re-encoding**. Take a member of `H` and rewrite its scores with a
+one-to-one map on `[0, 1]^K`. If the result is a characterization, then it is in `H`. -/
 def ClosedUnderReencoding (H : Set (Characterization Y K)) : Prop :=
   ∀ Λ ∈ H, ∀ φ : (Fin K → ℝ) → Fin K → ℝ, Set.InjOn φ (scoreCube K) →
     ∀ Λ' : Characterization Y K, (∀ y, Λ'.score y = φ (Λ.score y)) → Λ' ∈ H
@@ -82,9 +90,10 @@ theorem closedUnderReencoding_univ :
     ClosedUnderReencoding (Set.univ : Set (Characterization Y K)) :=
   fun _ _ _ _ _ _ => Set.mem_univ _
 
-/-- **The optimal characterization is never unique as a map.** Suppose `H` is closed under
-re-encoding and there is at least one axis and one reply. Then next to every solution `(c, Λ)` there
-is a solution `(c, Λ')` with other scores and the same partition of replies. -/
+/-- **The optimal characterization is not unique as a map.** Suppose `H` is closed under
+re-encoding and there is at least one axis and one reply. Then for every solution `(c, Λ)` there is
+a solution `(c, Λ')` with the same group, other scores and the same partition of replies. The
+divergence is total variation. -/
 theorem optimal_characterization_not_unique [Nonempty Y] (hK : 0 < K)
     (closed : ClosedUnderReencoding H) (opt : IsJointOptimum lawTV w p 𝒢 H c Λ) :
     ∃ Λ', Λ' ≠ Λ ∧ SameDistinctions Λ Λ' ∧ IsJointOptimum lawTV w p 𝒢 H c Λ' := by
@@ -115,19 +124,20 @@ theorem optimal_characterization_not_unique [Nonempty Y] (hK : 0 < K)
 
 end Reencoding
 
-/-! ### Which characterizations reach the full gap -/
+/-! ### Which characterizations reach the total variation between the reply laws -/
 
 section Attainment
 
 variable [Fintype Y] {p q : Y → ℝ} {Λ : Characterization Y K}
 
-/-- **A characterization reaches the full gap exactly when it keeps the two sides apart.**
-`TV(β^Λ_p, β^Λ_q) = TV(p, q)` if and only if `Λ` never gives the same score to a reply that is more
-likely under `p` and a reply that is more likely under `q`. This is the equality case of the data
-processing inequality for total variation, as in `lawTV_recode_eq_iff`. -/
+/-- **A characterization keeps the whole total variation exactly when it keeps the two sides
+apart.** `TV(β^Λ_p, β^Λ_q) = TV(p, q)` if and only if `Λ` never gives the same score to a reply that
+is more likely under `p` and a reply that is more likely under `q`. This is the equality case of the
+data processing inequality for total variation, as in `lawTV_recode_eq_iff`. -/
 theorem lawTV_eq_tv_iff_separates :
     lawTV (behaviorLaw Λ p) (behaviorLaw Λ q) = totalVariationDist p q ↔
       ∀ y y', Λ.score y = Λ.score y' → ¬ (q y < p y ∧ p y' < q y') := by
+  -- Group the replies by their score. Then use the equality case of the triangle inequality.
   have fibers : ∑ y, |p y - q y| =
       ∑ z ∈ univ.image Λ.score, ∑ y with Λ.score y = z, |p y - q y| :=
     (sum_fiberwise_of_maps_to (fun y _ => mem_image_of_mem _ (mem_univ y)) _).symm
@@ -147,9 +157,10 @@ theorem lawTV_eq_tv_iff_separates :
     · exact all y y' alike.symm ⟨sub_pos.1 up, sub_neg.1 down⟩
     · exact all y' y alike ⟨sub_pos.1 up, sub_neg.1 down⟩
 
-/-- **The likelihood-ratio characterization is the coarsest optimal one.** Suppose no reply is
-equally likely under both laws. Then a characterization that reaches the full gap scores two
-replies alike only when the likelihood-ratio test does. -/
+/-- **The likelihood-ratio characterization is the coarsest optimal one.** The likelihood-ratio test
+asks whether a reply is more likely under `p` than under `q`. Suppose no reply is equally likely
+under both laws. Then a characterization that keeps the whole total variation scores two replies
+alike only when the test gives them the same answer. -/
 theorem likelihoodRatio_coarsest (noTie : ∀ y, p y ≠ q y)
     (full : lawTV (behaviorLaw Λ p) (behaviorLaw Λ q) = totalVariationDist p q) {y y' : Y}
     (alike : Λ.score y = Λ.score y') :
@@ -277,8 +288,12 @@ theorem exists_groupMargin_iff (opt : IsGroupOptimum D₀ w p 𝒢 c) :
 
 variable [Fintype Y]
 
-/-- **A positive margin makes the group of every joint solution unique**, when `D` obeys data
-processing, one-to-one scoring loses nothing, and `H` contains a one-to-one characterization. -/
+/-- **With a positive margin, every joint solution names the same group.** Suppose scoring never
+increases the divergence (`DataProcessing`) and one-to-one scoring keeps it
+(`LosslessWhenInjective`). Suppose `H` contains a one-to-one characterization. If the choice `c` has
+a positive margin in the group search, then every joint solution names the group of `c`. The
+hypothesis `valid` says that the reply laws satisfy the side condition `R` of the data processing
+inequality. -/
 theorem IsJointOptimum.group_eq_of_margin (model : IsGroupModel w p) (dp : DataProcessing R D D₀)
     (lossless : LosslessWhenInjective D D₀)
     (valid : ∀ c ∈ groupChoices 𝒢, R (p c.2) (restLaw w p c.1 c.2)) {Λ₀ : Characterization Y K}
@@ -287,9 +302,23 @@ theorem IsJointOptimum.group_eq_of_margin (model : IsGroupModel w p) (dp : DataP
     (opt : IsJointOptimum D w p 𝒢 H c' Λ) : c'.2 = c.2 :=
   (opt.isGroupOptimum model dp lossless valid rich inj).group_eq_of_margin hγ hc margin
 
-/-- **A margin for a restricted `H`.** Suppose some characterization in `H` shows more at the choice
-`c` than the reply laws of any other group allow. Then every joint solution names the group of `c`.
-Here `H` needs no one-to-one characterization. -/
+/-- **For a rich `H`, a margin between reply laws is a margin of the joint objective.** Let `Λ₀` be
+one-to-one and let `c` have margin `γ` in the group search. Then the pair `(c, Λ₀)` beats every pair
+that names another group by at least `γ`. The consistency theorems for the sampled search
+(`ConsistentDiscoveryTV.lean`) assume a margin of this kind. -/
+theorem HasGroupMargin.jointObjective_add_le (margin : HasGroupMargin D₀ w p 𝒢 c γ)
+    (model : IsGroupModel w p) (dp : DataProcessing R D D₀) (lossless : LosslessWhenInjective D D₀)
+    (valid : ∀ c ∈ groupChoices 𝒢, R (p c.2) (restLaw w p c.1 c.2)) {Λ₀ : Characterization Y K}
+    (inj : Function.Injective Λ₀.score) (hc' : c' ∈ groupChoices 𝒢) (ne : c'.2 ≠ c.2)
+    (Λ : Characterization Y K) :
+    jointObjective D w p c' Λ + γ ≤ jointObjective D w p c Λ₀ :=
+  ((add_le_add_left (jointObjective_le_groupGap model dp hc' (valid c' hc') Λ) γ).trans
+    (margin c' hc' ne)).trans_eq (lossless Λ₀ _ _ inj).symm
+
+/-- **A sufficient lead for a restricted `H`.** Suppose scoring never increases the divergence
+(`DataProcessing`). Suppose some `Λ ∈ H` has an objective at the choice `c` that is larger than the
+group gap of every other group. Then every joint solution names the group of `c`. Here `H` needs no
+one-to-one characterization. -/
 theorem IsJointOptimum.group_eq_of_lt (model : IsGroupModel w p) (dp : DataProcessing R D D₀)
     (valid : ∀ c ∈ groupChoices 𝒢, R (p c.2) (restLaw w p c.1 c.2)) (hc : c ∈ groupChoices 𝒢)
     {Λ Λ' : Characterization Y K} (hΛ : Λ ∈ H)
@@ -319,102 +348,5 @@ theorem groupMargin_odd {G : Grouping X} {O : Finset X} (hO : O ∈ G.parts) (a 
   ring
 
 end Margin
-
-/-! ### Sanity checks -/
-
-/-- **Sanity check: a unique solution exists.** In the three-group example, with one axis and every
-characterization allowed, the joint problem has a unique solution. It names group `2`, and its
-characterization tells the two replies apart. The best group has margin `1/8`. -/
-theorem uniqueSolution_nondegenerate :
-    let p := groupLaw (fun _ => 1) threeGroupModel
-    let G := finestGrouping (X := Fin 3) (by simp)
-    HasUniqueSolution lawTV (fun _ => 1) p {G} (Set.univ : Set (Characterization (Fin 2) 1))
-        (G, {2}) (injectiveAxes (Fin 2) 1) ∧
-      HasGroupMargin totalVariationDist (fun _ => 1) p {G} (G, {2}) (1 / 8) := by
-  intro p G
-  have mem : ({2} : Finset (Fin 3)) ∈ G.parts := mem_finestGrouping.2 ⟨2, rfl⟩
-  have three : 3 ≤ G.parts.card := (Finpartition.card_bot (univ : Finset (Fin 3))).ge
-  have model : IsGroupModel (fun _ => 1) p :=
-    isGroupModel_one (fun _ => one_pos) threeGroupModel_isProbabilityVector
-  have odd : ∀ V ∈ G.parts, p V = oddGroupLaws {2} skewLaw evenLaw V := fun V hV => by
-    obtain ⟨x, rfl⟩ := mem_finestGrouping.1 hV
-    simp only [p, groupLaw_singleton, threeGroupModel, oddGroupLaws, singleton_inj]
-  have positive : ∀ V ∈ G.parts, (0 : ℝ) < (fun _ => 1) V := fun _ _ => one_pos
-  have differ : skewLaw ≠ evenLaw := fun h => by
-    have gap := cdt_exists.2
-    rw [h, totalVariationDist_self] at gap
-    norm_num at gap
-  have best : ∀ c, IsGroupOptimum totalVariationDist (fun _ => 1) p {G} c ↔ c = (G, {2}) :=
-    fun c => (isGroupOptimum_congr odd c).trans (isGroupOptimum_odd_iff positive three mem differ c)
-  have gap2 : groupGap totalVariationDist (fun _ => 1) p (G, {2}) = 1 / 4 := by
-    rw [groupGap_congr odd mem, groupGap_odd positive, cdt_exists.2]
-  have inj := injectiveAxes_injective (Y := Fin 2) Nat.one_pos
-  have opt := (isJointOptimum_iff_isGroupOptimum (𝒢 := {G}) model dataProcessing_tv lossless_tv
-    (fun _ _ => trivial) (Set.mem_univ (injectiveAxes (Fin 2) 1)) inj).2 ((best _).2 rfl)
-  have value : jointObjective lawTV (fun _ => 1) p (G, {2}) (injectiveAxes (Fin 2) 1) = 1 / 4 :=
-    (lossless_tv _ _ _ inj).trans gap2
-  refine ⟨⟨opt, fun c' Λ' opt' => ?_⟩, ?_⟩
-  · obtain rfl : c' = (G, {2}) := (best c').1 (opt'.isGroupOptimum model dataProcessing_tv
-      lossless_tv (fun _ _ => trivial) (Set.mem_univ (injectiveAxes (Fin 2) 1)) inj)
-    have mass := (model.law {2} (singleton_nonempty _)).2.trans
-      (model.restLaw_isProbabilityVector G {2}).2.symm
-    have value' : (1 / 4 : ℝ) ≤ jointObjective lawTV (fun _ => 1) p (G, {2}) Λ' :=
-      value ▸ opt'.2 _ opt.1.1 _ (Set.mem_univ _)
-    refine ⟨rfl, sameDistinctions_of_two_replies (by simp) mass ?_ ?_⟩
-    · exact (value.trans_gt (by norm_num)).ne'
-    · exact (lt_of_lt_of_le (by norm_num) value').ne'
-  · have margin := groupMargin_odd mem skewLaw evenLaw
-    rw [cdt_exists.2, show G.parts.card = 3 from Finpartition.card_bot _] at margin
-    intro c' hc' ne
-    obtain ⟨x, rfl⟩ := mem_groupChoices_finest.1 hc'
-    have bound := margin _ hc' ne
-    rw [groupGap_congr odd mem, groupGap_congr odd hc'.2]
-    norm_num at bound ⊢
-    exact bound
-
-/-- Three reply laws: always the first reply, always the second, and a fair mix. -/
-noncomputable def tiedModel (x : Fin 3) : Fin 2 → ℝ := ![![1, 0], ![0, 1], ![1 / 2, 1 / 2]] x
-
-/-- **Counterexample to uniqueness: two of three groups tie.** The three groups have three different
-reply laws. Groups `0` and `1` both have gap `3/4`, the largest, and group `2` has gap `0`. So the
-search has two answers, and no positive margin exists. -/
-theorem two_best_groups_tie :
-    let G := finestGrouping (X := Fin 3) (by simp)
-    let p := groupLaw (fun _ => 1) tiedModel
-    let gapOf := fun x : Fin 3 => groupGap totalVariationDist (fun _ => 1) p (G, {x})
-    gapOf 0 = 3 / 4 ∧ gapOf 1 = 3 / 4 ∧ gapOf 2 = 0 ∧
-      IsGroupOptimum totalVariationDist (fun _ => 1) p {G} (G, {0}) ∧
-      IsGroupOptimum totalVariationDist (fun _ => 1) p {G} (G, {1}) ∧
-      ¬ ∃ γ > 0, HasGroupMargin totalVariationDist (fun _ => 1) p {G} (G, {0}) γ := by
-  intro G p gapOf
-  have gaps : ∀ x, gapOf x = totalVariationDist (tiedModel x)
-      fun y => (1 / 2) * ∑ x' ∈ univ.erase x, tiedModel x' y := fun x => by
-    simp only [gapOf, groupGap, p]
-    rw [groupLaw_singleton, funext (restLaw_finest_apply (fun _ => rfl) tiedModel (by simp) x)]
-    norm_num
-  have gap0 : gapOf 0 = 3 / 4 := by
-    rw [gaps, show univ.erase (0 : Fin 3) = {1, 2} by decide]
-    norm_num [totalVariationDist, tiedModel, Fin.sum_univ_two, abs_of_pos, abs_of_neg]
-  have gap1 : gapOf 1 = 3 / 4 := by
-    rw [gaps, show univ.erase (1 : Fin 3) = {0, 2} by decide]
-    norm_num [totalVariationDist, tiedModel, Fin.sum_univ_two, abs_of_pos, abs_of_neg]
-  have gap2 : gapOf 2 = 0 := by
-    rw [gaps, show univ.erase (2 : Fin 3) = {0, 1} by decide]
-    norm_num [totalVariationDist, tiedModel, Fin.sum_univ_two]
-  have choice : ∀ x, (G, {x}) ∈ groupChoices {G} := fun x => mem_groupChoices_finest.2 ⟨x, rfl⟩
-  have below : ∀ c ∈ groupChoices {G}, groupGap totalVariationDist (fun _ => 1) p c ≤ 3 / 4 := by
-    intro c hc
-    obtain ⟨x, rfl⟩ := mem_groupChoices_finest.1 hc
-    change gapOf x ≤ 3 / 4
-    fin_cases x
-    · exact gap0.le
-    · exact gap1.le
-    · exact gap2.trans_le (by norm_num)
-  have best0 : IsGroupOptimum totalVariationDist (fun _ => 1) p {G} (G, {0}) :=
-    ⟨choice 0, fun c hc => (below c hc).trans gap0.ge⟩
-  have best1 : IsGroupOptimum totalVariationDist (fun _ => 1) p {G} (G, {1}) :=
-    ⟨choice 1, fun c hc => (below c hc).trans gap1.ge⟩
-  refine ⟨gap0, gap1, gap2, best0, best1, fun margin => ?_⟩
-  exact absurd ((exists_groupMargin_iff best0).1 margin _ best1) (by decide)
 
 end LeanInterp.DifferentialTreatment

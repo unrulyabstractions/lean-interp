@@ -11,27 +11,31 @@ characterizations, and looks for
 
   `(U*, Λ*) = argmax_{U ∈ G ∈ 𝒢, Λ ∈ H} D(β^Λ_U, β^Λ_¬U)`,
 
-where `¬U` pools the other groups of `G`. This file states the problem and proves that a larger
-search never finds less. Seven more files study it.
+where `¬U` pools the other groups of `G`. The behavior law `β^Λ_U` is the law of the scores that `Λ`
+gives to the replies of group `U`, and `D` is a divergence between such laws. This file states the
+problem and proves that adding groupings or characterizations never lowers the best value. Eight
+more files study it.
 
 * `JointDiscoveryReduction.lean`: when `H` is rich, only the search over groups matters.
 * `JointDiscoveryGroups.lean`, `JointDiscoverySplitting.lean`: how the best gap changes when groups
   merge or split.
 * `JointDiscoveryIdentify.lean`, `JointDiscoveryTreatedSet.lean`: when the best group is the
   treated one, and when it is not.
-* `JointDiscoveryUniqueness.lean`: when the solution is unique, and in what sense.
+* `JointDiscoveryUniqueness.lean`, `JointDiscoveryUniquenessExamples.lean`: when the solution is
+  unique, and in what sense.
 * `JointDiscoverySelection.lean`: what the search does to samples when nobody is treated.
 
-Pooling needs a convention. We keep a **weight** `w V` for each group `V`, and the rest of `U` is
-the `w`-weighted average of the other groups' reply laws. Equal weights give the average of
-Eq. 3. Weights equal to the groups' shares of the prompts pool the prompts themselves.
+The **reply law** of a group is the distribution of the model's reply to a prompt drawn from the
+group. Pooling needs a convention. We keep a **weight** `w V` for each group `V`, and the rest of
+`U` is the `w`-weighted average of the other groups' reply laws. Weights equal to the groups' shares
+of the prompts pool the prompts themselves, as in Eq. 1. Equal weights give the average of Eq. 3.
 
 ## Main declarations
 
 * `Grouping`, `finestGrouping`: splitting prompts into at least two groups.
 * `groupMass`, `groupLaw`, `restLaw`, `IsGroupModel`: the reply laws of a group and of its rest.
 * `groupChoices`, `jointObjective`, `IsJointOptimum`, `jointValue`: Eq. 1.
-* `jointValue_mono`, `jointOptimum_mono`: a larger search never finds less.
+* `jointValue_mono`, `jointOptimum_mono`: a larger search has at least the same best value.
 * `exists_jointOptimum`, `jointValue_eq_sSup_discoveryValue`: a solution exists for finite `H`, and
   the joint value is the best of the fixed-group values of `Discovery.lean`.
 * `restLaw_finest_eq_restReplyLaw`, `jointObjective_finest`: the bridge to the matched design of
@@ -64,7 +68,7 @@ theorem Grouping.ext_parts {G G' : Grouping X} (same : G.parts = G'.parts) : G =
 instance : Finite (Grouping X) :=
   Finite.of_injective (fun G : Grouping X => G.parts) fun _ _ => Grouping.ext_parts
 
-/-- Every group of a grouping leaves out some other group. -/
+/-- If we remove one group from a grouping, at least one group remains. -/
 theorem Grouping.erase_nonempty (G : Grouping X) (U : Finset X) : (G.parts.erase U).Nonempty := by
   refine card_pos.1 ?_
   have := G.two_le
@@ -150,8 +154,8 @@ theorem isGroupModel_groupMass {μ : X → ℝ} (hμ : ∀ x, 0 < μ x) {llm : X
   ⟨fun _ => groupMass_pos hμ, fun _ => groupLaw_isProbabilityVector hμ hllm⟩
 
 omit [Fintype X] [DecidableEq X] in
-/-- The same reply laws with equal weights also give a group model. This is the pooling of
-Eq. 3. -/
+/-- The same reply laws with equal weights also give a group model. This is the
+equal average of Eq. 3. -/
 theorem isGroupModel_one {μ : X → ℝ} (hμ : ∀ x, 0 < μ x) {llm : X → Y → ℝ}
     (hllm : ∀ x, IsProbabilityVector (llm x)) :
     IsGroupModel (fun _ => 1) (groupLaw μ llm) :=
@@ -242,17 +246,17 @@ section Joint
 variable {D : LawDivergence K} {w : Finset X → ℝ} {p : Finset X → Y → ℝ}
   {𝒢 𝒢' : Set (Grouping X)} {H H' : Set (Characterization Y K)}
 
-/-- **A larger search never finds less.** Adding groupings or characterizations can only raise the
-joint value, provided the smaller search is nonempty and the objective is bounded on the larger
-one. -/
+/-- **The joint value is monotone in the search.** Adding groupings or characterizations can only
+raise the joint value, provided the smaller search is nonempty and the objective is bounded on the
+larger one. -/
 theorem jointValue_mono (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty) (sub𝒢 : 𝒢 ⊆ 𝒢') (subH : H ⊆ H')
     (bounded : BddAbove (jointValues D w p 𝒢' H')) :
     jointValue D w p 𝒢 H ≤ jointValue D w p 𝒢' H' :=
   csSup_le_csSup bounded ((groupChoices_nonempty h𝒢).image2 hH)
     (Set.image2_subset (groupChoices_mono sub𝒢) subH)
 
-/-- **Solutions are monotone in the search.** A solution over a larger search scores at least as
-high as a solution over a smaller one. -/
+/-- **The score of a solution is monotone in the search.** A solution over a larger search scores at
+least as high as a solution over a smaller one. -/
 theorem jointOptimum_mono {c c' : Grouping X × Finset X} {Λ Λ' : Characterization Y K}
     (opt : IsJointOptimum D w p 𝒢 H c Λ) (opt' : IsJointOptimum D w p 𝒢' H' c' Λ')
     (sub𝒢 : 𝒢 ⊆ 𝒢') (subH : H ⊆ H') :
@@ -275,8 +279,9 @@ theorem exists_jointOptimum (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty) (finite : 
     ((groupChoices_nonempty h𝒢).prod hH)
   exact ⟨c, Λ, mem, fun c' hc' Λ' hΛ' => best (c', Λ') ⟨hc', hΛ'⟩⟩
 
-/-- **The joint value is the best fixed-group value.** Solving Eq. 1 of `Discovery.lean` for each
-group and keeping the best group gives the joint value. -/
+/-- **The joint value is the best fixed-group value.** Solve the fixed-group problem of
+`Discovery.lean` for each group and keep the best group. This gives the joint value, when the
+objective is bounded. -/
 theorem jointValue_eq_sSup_discoveryValue (h𝒢 : 𝒢.Nonempty) (hH : H.Nonempty)
     (bounded : BddAbove (jointValues D w p 𝒢 H)) :
     jointValue D w p 𝒢 H =
@@ -310,7 +315,7 @@ section Bridge
 variable {I G P : Type*} [Fintype I] [Fintype P] [DecidableEq P] [Fintype G] [DecidableEq G]
 
 omit [Fintype X] [DecidableEq X] [Fintype Y] in
-/-- The law of a single prompt is the model's row at that prompt. -/
+/-- The reply law of a group with a single prompt `x` is the model's reply law at `x`. -/
 theorem groupLaw_singleton (llm : X → Y → ℝ) (x : X) : groupLaw (fun _ => 1) llm {x} = llm x := by
   funext y
   simp [groupLaw, groupMass]
@@ -327,9 +332,10 @@ theorem restLaw_finest_apply {w : Finset X → ℝ} (hw : ∀ x, w {x} = 1) (llm
   rw [div_eq_inv_mul, one_div]
 
 omit [Fintype Y] in
-/-- **The bridge to `Setting.lean`.** Take the groups of a matched design as the points to split,
-and the finest grouping. With equal weights, the rest of group `C` has the reply law
-`restReplyLaw` that `Discovery.lean` uses. -/
+/-- **The bridge to `Setting.lean`.** A matched design renders every instruction once for each
+user group. Treat each user group as one prompt and use the finest grouping. With equal weights, the
+rest of group `C` has the reply law `restReplyLaw`, the equal average over the other user groups
+that `Discovery.lean` uses. -/
 theorem restLaw_finest_eq_restReplyLaw (d : MatchedDesign I G P) (f : I → ℝ) (llm : P → Y → ℝ)
     (two : 2 ≤ Fintype.card G) (C : G) :
     restLaw (fun _ => 1) (groupLaw (fun _ => 1) (groupReplyLaw d f llm)) (finestGrouping two) {C} =

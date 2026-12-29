@@ -19,6 +19,7 @@ import LeanInterp.DifferentialTreatment.JointDiscoverySplitting
 import LeanInterp.DifferentialTreatment.JointDiscoveryIdentify
 import LeanInterp.DifferentialTreatment.JointDiscoveryTreatedSet
 import LeanInterp.DifferentialTreatment.JointDiscoveryUniqueness
+import LeanInterp.DifferentialTreatment.JointDiscoveryUniquenessExamples
 import LeanInterp.DifferentialTreatment.JointDiscoverySelection
 import LeanInterp.DifferentialTreatment.Examples
 import LeanInterp.DifferentialTreatment.NoiseRobustnessJudge
@@ -88,7 +89,8 @@ for a prose summary and the map from the paper to the Lean names.
 * `JointDiscoveryGroups`, `JointDiscoverySplitting`: two groups tie, and what merging and splitting
   groups does to the best gap.
 * `JointDiscoveryIdentify`, `JointDiscoveryTreatedSet`: when the best group is the treated one.
-* `JointDiscoveryUniqueness`: the sense in which a solution is unique, and the margin it needs.
+* `JointDiscoveryUniqueness`, `JointDiscoveryUniquenessExamples`: the sense in which a solution is
+  unique, and the margin it needs.
 * `JointDiscoverySelection`: false flags of the joint search under the null, and joint maxT.
 * `Examples`: sanity checks for the audit-level hypotheses.
 * `MinimaxDiscovery`, `MinimaxDiscoveryLink`, `MinimaxDiscoveryFano`, `MinimaxDiscoveryGap`,

@@ -200,6 +200,13 @@ theorem jointValues_le (model : IsGroupModel w p) (dp : DataProcessing R D D₀)
   exact (jointObjective_le_groupGap model dp hc (valid c hc) Λ).trans
     (groupGap_le_groupSearchValue hc)
 
+/-- With total variation the joint objective is bounded. So the hypothesis of `jointValue_mono`
+holds for every set of groupings and every set of characterizations. -/
+theorem bddAbove_jointValues_tv {w : Finset X → ℝ} {p : Finset X → Y → ℝ} (model : IsGroupModel w p)
+    (𝒢 : Set (Grouping X)) (H : Set (Characterization Y K)) :
+    BddAbove (jointValues lawTV w p 𝒢 H) :=
+  ⟨_, jointValues_le model dataProcessing_tv fun _ _ => trivial⟩
+
 /-- **Under data processing, the joint value is at most the best gap between reply laws.** This
 holds for every set of characterizations. -/
 theorem jointValue_le_groupSearchValue (model : IsGroupModel w p) (dp : DataProcessing R D D₀)
@@ -418,11 +425,14 @@ theorem restricted_family_names_another_group :
     let p := groupLaw (fun _ => 1) restrictedModel
     let G := finestGrouping (X := Fin 3) (by simp)
     let H : Set (Characterization (Fin 3) 1) := {indicatorAxis 2}
-    IsGroupOptimum totalVariationDist (fun _ => 1) p {G} (G, {0}) ∧
+    let gapOf := fun x : Fin 3 => groupGap totalVariationDist (fun _ => 1) p (G, {x})
+    let seenBy := fun x : Fin 3 => jointObjective lawTV (fun _ => 1) p (G, {x}) (indicatorAxis 2)
+    (gapOf 0 = 1 ∧ gapOf 1 = 1 / 2 ∧ seenBy 0 = 1 / 4 ∧ seenBy 1 = 1 / 2) ∧
+      IsGroupOptimum totalVariationDist (fun _ => 1) p {G} (G, {0}) ∧
       ¬ IsGroupOptimum totalVariationDist (fun _ => 1) p {G} (G, {1}) ∧
       IsJointOptimum lawTV (fun _ => 1) p {G} H (G, {1}) (indicatorAxis 2) ∧
       ¬ IsJointOptimum lawTV (fun _ => 1) p {G} H (G, {0}) (indicatorAxis 2) := by
-  intro p G H
+  intro p G H gapOf seenBy
   have rows : ∀ x, IsProbabilityVector (restrictedModel x) := fun x => by
     fin_cases x <;> refine ⟨fun y => ?_, ?_⟩ <;>
       first
@@ -453,7 +463,8 @@ theorem restricted_family_names_another_group :
     rw [own, rest]
     fin_cases x <;> simp [others0, others1, others2, restrictedModel] <;>
       norm_num [abs_of_pos, abs_of_neg]
-  refine ⟨⟨choice 0, ?_⟩, fun opt => ?_, ⟨⟨choice 1, rfl⟩, ?_⟩, fun opt => ?_⟩
+  refine ⟨⟨gaps 0, gaps 1, seen 0, seen 1⟩, ⟨choice 0, ?_⟩, fun opt => ?_, ⟨⟨choice 1, rfl⟩, ?_⟩,
+    fun opt => ?_⟩
   · intro c hc
     obtain ⟨x, rfl⟩ := mem_groupChoices_finest.1 hc
     rw [gaps, gaps]

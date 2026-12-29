@@ -8,9 +8,9 @@ The search over groups compares each group with the rest of its grouping. Here w
 gap changes when we merge groups or split them. The divergence between reply laws is total
 variation `TV`.
 
-* **Two groups always tie.** With two groups each is the rest of the other, so both get the same
-  gap (`groupGap_swap_of_two`). The search then finds that the two differ. It cannot say which one
-  the model treats differently.
+* **Two groups always tie.** Suppose the divergence is symmetric. With two groups each is the rest
+  of the other, so both get the same gap (`groupGap_swap_of_two`). The search then finds that the
+  two differ. It cannot say which one the model treats differently.
 * **Pooling prompts, only the group matters.** Weigh each group by its share of the prompts. Then
   the rest of `U` is every prompt outside `U`, whatever the grouping (`restLaw_groupLaw`). So
   splits into two groups already find the best gap of all groupings
@@ -37,7 +37,7 @@ The facts about TV used here are classical: the triangle inequality and convexit
 * `groupLaw_eq_subsetReplyLaw`, `oneVsRest_eq_splitTV`, `isGroupOptimum_univ_iff_isBestGroup`: the
   same search as in `GroupSearch.lean`.
 * `contrast`, `massGap`, `massGap_eq`, `massGap_le_sum`, `massGap_le_sum_of_refines`,
-  `oneVsRest_union_le`: merging.
+  `oneVsRest_union_le`, `one_lt_union_weights`: merging.
 * `tv_mixture_le`, `tv_groupLaw_le_sum`, `exists_part_tv_ge`, `groupGap_tv_le_of_pairwise`:
   convexity.
 -/
@@ -323,7 +323,7 @@ theorem massGap_le_sum_of_refines (hμ : ∀ x, 0 < μ x) {F G : Grouping X}
 
 /-- **The gap of a union of two groups, with explicit weights.** The gap of `U ∪ V` is at most the
 combination of the gaps of `U` and `V` with weights `m(U) m(¬U) / (m(U ∪ V) m(¬(U ∪ V)))` and the
-same for `V`. These weights add up to more than one. -/
+same for `V`. These weights add up to more than one (`one_lt_union_weights`). -/
 theorem oneVsRest_union_le (hμ : ∀ x, 0 < μ x) {U V : Finset X} (hU : U.Nonempty)
     (hV : V.Nonempty) (disjoint : Disjoint U V) (proper : (U ∪ V)ᶜ.Nonempty) :
     oneVsRest μ llm (U ∪ V) ≤
@@ -341,6 +341,26 @@ theorem oneVsRest_union_le (hμ : ∀ x, 0 < μ x) {U V : Finset X} (hU : U.None
     mul_pos (groupMass_pos hμ (hU.mono subset_union_left)) (groupMass_pos hμ proper)
   rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, le_div_iff₀ mass, mul_comm]
   exact merged
+
+omit [Fintype Y] in
+/-- The two weights in `oneVsRest_union_le` add up to more than one. So the bound allows a union to
+have a larger gap than both of its parts. -/
+theorem one_lt_union_weights (hμ : ∀ x, 0 < μ x) {U V : Finset X} (hU : U.Nonempty)
+    (hV : V.Nonempty) (disjoint : Disjoint U V) (proper : (U ∪ V)ᶜ.Nonempty) :
+    1 < groupMass μ U * groupMass μ Uᶜ / (groupMass μ (U ∪ V) * groupMass μ (U ∪ V)ᶜ) +
+      groupMass μ V * groupMass μ Vᶜ / (groupMass μ (U ∪ V) * groupMass μ (U ∪ V)ᶜ) := by
+  have total : ∀ W : Finset X, groupMass μ W + groupMass μ Wᶜ = groupMass μ univ :=
+    fun W => sum_add_sum_compl W μ
+  have union : groupMass μ (U ∪ V) = groupMass μ U + groupMass μ V := sum_union disjoint
+  have u := groupMass_pos hμ hU
+  have v := groupMass_pos hμ hV
+  have r := groupMass_pos hμ proper
+  have restU : groupMass μ Uᶜ = groupMass μ V + groupMass μ (U ∪ V)ᶜ := by
+    linarith [total U, total (U ∪ V)]
+  have restV : groupMass μ Vᶜ = groupMass μ U + groupMass μ (U ∪ V)ᶜ := by
+    linarith [total V, total (U ∪ V)]
+  rw [restU, restV, union, ← add_div, lt_div_iff₀ (mul_pos (add_pos u v) r)]
+  nlinarith [mul_pos u v]
 
 end Merging
 

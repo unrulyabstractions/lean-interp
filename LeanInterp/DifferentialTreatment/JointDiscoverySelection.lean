@@ -19,20 +19,20 @@ gaps of different groups use the same verdicts, so they depend on each other.
   largest one over any nonempty set of groupings has a positive mean (`bestSampleGap_mean_pos`), and
   a larger search has a larger mean (`mean_sup_mono`).
 * **False flags grow with the search.** Let `π` be the probability that some group in the search
-  passes a threshold on one axis. With `K` independent axes the search flags with probability
-  `1 - (1 - π)^K` (`searchFlagRate_eq`). This holds for any dependence between the groups. The rate
-  grows when we add groups, groupings or axes (`searchFlagRate_mono`), and it tends to `1` with the
-  number of axes (`tendsto_searchFlagRate`). A threshold that corrects for the groups alone is too
-  low (`searchFlagRate_gt`).
+  passes a threshold on one axis. With `K` independent axes of the same law the search flags with
+  probability `1 - (1 - π)^K` (`searchFlagRate_eq`). This holds for any dependence between the
+  groups. The rate grows when we add groups, groupings or axes (`searchFlagRate_mono`), and it tends
+  to `1` with the number of axes (`tendsto_searchFlagRate`). A threshold that corrects for the
+  groups alone is too low (`searchFlagRate_gt`).
 * **One maximum over the whole frozen family repairs it.** Fix the triples `(G, U, Λ)` before
   sampling. A threshold from the null law of the maximum over all triples controls the chance of any
   false flag (`jointMaxT_controls_familywise`). This is the single-step maxT adjustment of Westfall
   and Young (1993).
 
-The maxT result is weak control: it assumes that no group is treated. It does not say that a flagged
-group is a treated one. One treated group gives every other group a positive one-versus-rest gap
-(`groupGap_other_pos` in `JointDiscoveryIdentify.lean`), so no other group then satisfies its own
-null hypothesis.
+The maxT result is **weak control**: it assumes that no group is treated. It does not say that a
+flagged group is a treated one. Suppose the reference treats every group alike and one group is
+treated. Then every other group has a positive total variation from its rest (`groupGap_other_pos`
+in `JointDiscoveryIdentify.lean`). So a group can stand out without being treated.
 
 ## Main declarations
 

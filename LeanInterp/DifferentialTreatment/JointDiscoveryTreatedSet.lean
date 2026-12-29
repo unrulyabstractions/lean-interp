@@ -22,6 +22,7 @@ side with its own replies in a reference model.
 * `treatPrompts`, `treatedShare`, `groupLaw_treatPrompts`, `oneVsRest_treatPrompts`.
 * `isGroupOptimum_treated_iff`: the best groups are `S` and its complement.
 * `treatedSet_nondegenerate`: a sanity check with four prompts.
+* `treated_prompt_ties_with_the_rest`: one treated prompt of three is no longer the only best group.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -178,5 +179,24 @@ theorem treatedSet_nondegenerate :
       (mem_finestGrouping.2 ⟨x, rfl⟩)).1 opt
     revert named
     fin_cases x <;> decide
+
+/-- **Searching every grouping loses uniqueness.** Three equally weighted prompts share one reply
+law in the reference, and only prompt `2` is treated. With the finest grouping alone, `{2}` is the
+unique best group (`best_group_is_the_treated_one`). When every grouping is allowed, the untreated
+pair `{0, 1}` is a best group too. -/
+theorem treated_prompt_ties_with_the_rest :
+    let llm := treatPrompts ({2} : Finset (Fin 3)) ![1, 0] (![0, 1] : Fin 2 → ℝ)
+    let best := IsGroupOptimum totalVariationDist (groupMass fun _ => 1) (groupLaw (fun _ => 1) llm)
+      Set.univ
+    best (finestGrouping (by simp), {2}) ∧
+      best (splitGrouping {0, 1} (by decide) (by decide), {0, 1}) := by
+  intro llm best
+  have differ : (![1, 0] : Fin 2 → ℝ) ≠ ![0, 1] := fun h => by
+    have := congrFun h 0
+    norm_num at this
+  exact ⟨(isGroupOptimum_treated_iff (fun _ => one_pos) (by decide) (by decide) differ
+      (mem_finestGrouping.2 ⟨2, rfl⟩)).2 (Or.inl rfl),
+    (isGroupOptimum_treated_iff (fun _ => one_pos) (by decide) (by decide) differ
+      (by simp [splitGrouping_parts])).2 (Or.inr (by decide))⟩
 
 end LeanInterp.DifferentialTreatment
