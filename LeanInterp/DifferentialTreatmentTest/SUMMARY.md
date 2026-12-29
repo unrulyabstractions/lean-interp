@@ -117,9 +117,11 @@ probability above its level.
 The **leave-one-out rule** has no leak. It drops each group in turn and tests the others among
 themselves. It names a group only when every test without another group rejects. Its chance of a
 wrong name is at most the level when the untreated groups are exchangeable within each instruction.
-No condition on the leak is needed. It costs one test per group and a
-coarser p-value, and it gives no guarantee when two groups are treated. We therefore posit that an
-auditor should confirm a registered name with the leave-one-out rule before acting on it.
+No condition on the leak is needed. It costs one test per group and a coarser p-value. With few
+groups and few instructions its p-values cannot reach the level, and it names no one. This is what
+happens on our counterexample. It gives no guarantee when two groups are treated. We therefore posit
+that an auditor with enough instructions should confirm a registered name with the leave-one-out
+rule before acting on it.
 
 ## What can a baseline-free method control?
 

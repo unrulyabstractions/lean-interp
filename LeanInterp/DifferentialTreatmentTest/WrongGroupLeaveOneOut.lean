@@ -21,8 +21,8 @@ every `C ≠ B` (`LooNames`). In words: no other single group explains the diffe
   because all of them must reject.
 * **As a check on the registered rule (`confirmed_wrong_le`).** Report the registered name only when
   the leave-one-out rule agrees. With exact p-values, the chance of a wrong name is then at most the
-  level. On the data of `wrongName_exceeds_level` the chance is then at most `1/20`
-  (`leakData_confirmed`).
+  level. The bound has content: `loo_wrong_sanity` gives random data where the rule names a wrong
+  group with probability between `1/32` and the level `1/20`.
 * **It can name where the registered rule cannot (`looNames_shift_iff`).** The **registered rule**
   here is `namesFromThree` applied to the max-T rejections. Under a constant shift of one of three
   groups the registered rule names no one, for the reason in `pureLeak_not_names`. With at least six
@@ -34,7 +34,9 @@ every `C ≠ B` (`LooNames`). In words: no other single group explains the diffe
 * **A coarser p-value.** The test without `C` shuffles `N − 1` labels, so its p-value is at least
   `1/((N − 1)!)^m` with `m` instructions (`level_ge_of_looNames`). The registered floor is
   `1/(N!)^m`. With two groups the rule never names anyone at a level below one
-  (`not_looNames_of_card_two`).
+  (`not_looNames_of_card_two`). With three groups and four instructions the floor is `1/16`, so the
+  rule never names anyone at level `1/20` (`not_looNames_three_four`). On the data of
+  `wrongName_exceeds_level` it avoids the wrong name only by staying silent.
 * **It covers at most one treated group.** With two treated groups, dropping one leaves the
   other. All tests can then reject, and the rule names every group, even an untreated one
   (`looNames_two_treated`).
@@ -46,8 +48,9 @@ Requiring every one of several tests to reject is the intersection-union princip
 * `dropGroup`, `looPValue`, `LooNames`, `LooNamesMc`, `ConfirmedNames`, `LooWrongName`,
   `ConfirmedWrongName`.
 * `lawInvariant_dropGroup`, `looNames_wrong_le`, `looNames_wrong_mc_le`, `confirmed_wrong_le`.
-* `level_ge_of_looNames`, `not_looNames_of_card_two`.
-* `exactPValue_reindex`, `looPValue_shiftData`, `looNames_shift_iff`, `looNames_two_treated`.
+* `level_ge_of_looNames`, `not_looNames_of_card_two`, `not_looNames_three_four`.
+* `exactPValue_reindex`, `looPValue_shiftData`, `looNames_shift_iff`, `looNames_two_treated`,
+  `loo_wrong_sanity`.
 -/
 
 namespace LeanInterp.DifferentialTreatmentTest
@@ -218,32 +221,14 @@ theorem not_looNames_of_card_two (hN : Fintype.card G = 2) {a : ℝ} (ha : a < 1
   norm_num [hN] at this
   linarith
 
-/-! ### The counterexample data, checked -/
-
-/-- In the counterexample the untreated groups are exchangeable within instructions. -/
-theorem lawInvariant_drop_leakData :
-    LawInvariant (Relabel {c : Fin 3 // c ≠ 0} (Fin 4))
-      (FinDist.uniform : FinDist (Relabel (Fin 3) (Fin 4))) fun π => dropGroup 0 (leakData π) := by
-  have h := lawInvariant_dropGroup (FinDist.uniform : FinDist (Relabel (Fin 3) (Fin 4)))
-    (fun π => π • noiseWorld) 0 (lawInvariant_uniform_orbit _ noiseWorld)
-  simpa only [leakData, dropGroup_treatGroup_self] using h
-
-open Classical in
-/-- **The check repairs the counterexample.** On the random data of `wrongName_exceeds_level`, the
-registered pipeline names an untreated group with probability at least `7/108`, above its level
-`1/20`. The leave-one-out rule, alone or as a check on the registered name, does so with
-probability at most `1/20`. -/
-theorem leakData_confirmed :
-    7 / 108 ≤ (FinDist.uniform : FinDist (Relabel (Fin 3) (Fin 4))).probOf (fun π =>
-        WrongName 0 (rejectSetExact (excess (leakData π)) (1 / 20)) (excess (leakData π))) ∧
-      (FinDist.uniform : FinDist (Relabel (Fin 3) (Fin 4))).probOf (fun π =>
-        LooWrongName 0 (1 / 20) (leakData π)) ≤ 1 / 20 ∧
-      (FinDist.uniform : FinDist (Relabel (Fin 3) (Fin 4))).probOf (fun π =>
-        ConfirmedWrongName 0 (1 / 20) (leakData π)) ≤ 1 / 20 := by
-  refine ⟨?_, ?_, ?_⟩
-  · exact wrongName_exceeds_level.2.2
-  · exact looNames_wrong_le _ leakData 0 lawInvariant_drop_leakData (by norm_num)
-  · exact confirmed_wrong_le _ leakData 0 lawInvariant_drop_leakData (by norm_num)
+/-- **Too few instructions silence the rule.** With three groups and four instructions the floor of
+the level is `1/16`. So at level `1/20` the leave-one-out rule names no one, on any data. On the
+data of `wrongName_exceeds_level` the rule makes no error only because it never speaks. -/
+theorem not_looNames_three_four (x : RateGrid (Fin 3) (Fin 4) J) (B : Fin 3) :
+    ¬ LooNames (1 / 20) x B := by
+  intro h
+  have := level_ge_of_looNames (by simp) h
+  norm_num [Nat.factorial] at this
 
 /-! ### Renaming the groups does not change the p-value -/
 
@@ -369,14 +354,81 @@ theorem looNames_shift_example (B : Fin 3) :
         (excess (shiftData (Fin 6) (Fin 3) ![1 / 2, 0, 0])) B :=
   looNames_shift_iff (by norm_num) (by norm_num) (by norm_num) B
 
+/-- If three groups have three different constant shifts, every leave-one-out test has p-value
+`2/2^m`. So at every level from `2/2^m` on, the leave-one-out rule names all three groups. -/
+theorem looNames_of_injective_shift [Nonempty I] [Nonempty J] {δ : Fin 3 → ℝ}
+    (hδ : Function.Injective δ) {a : ℝ} (ha : 2 / 2 ^ Fintype.card I ≤ a) (B : Fin 3) :
+    LooNames a (shiftData I J δ) B := by
+  intro C _
+  have hne : δ (C.succAbove 0) ≠ δ (C.succAbove 1) := fun h =>
+    absurd (Fin.succAbove_right_injective (hδ h)) (by decide)
+  rw [looPValue_shiftData]
+  simpa only [hne, ↓reduceIte] using ha
+
 /-- **Two treated groups defeat the leave-one-out rule.** Of three groups, group `0` is shifted by
 `1/2` and group `1` by `1/4`. Group `2` is untreated. With six instructions and level `1/20`, every
 leave-one-out test rejects, so the rule names all three groups, the untreated one included. The
 guarantee covers at most one treated group. -/
 theorem looNames_two_treated (B : Fin 3) :
     LooNames (1 / 20) (shiftData (Fin 6) (Fin 3) ![1 / 2, 1 / 4, 0]) B := by
-  intro C _
-  rw [looPValue_shiftData]
-  fin_cases C <;> norm_num [Fin.succAbove]
+  refine looNames_of_injective_shift (fun c c' h => ?_) (by norm_num) B
+  fin_cases c <;> fin_cases c' <;> first | rfl | norm_num at h
+
+/-! ### Sanity: the bound has content -/
+
+/-- The shifts of the sanity instance: `1/2` for the treated group `0`, and noise values `1/8` and
+`−1/8` for the two untreated groups. -/
+noncomputable def sanityShifts : Fin 3 → ℝ := ![1 / 2, 1 / 8, -1 / 8]
+
+/-- **One treated group and random noise.** Group `0`'s target rate is `1/2` above its base rate at
+each of six instructions. At each instruction `π` decides which untreated group gets the noise value
+`1/8` and which gets `−1/8`. -/
+noncomputable def looSanityData (π : Relabel {c : Fin 3 // c ≠ 0} (Fin 6)) :
+    RateGrid (Fin 3) (Fin 6) (Fin 3) :=
+  extendRelabel 0 π • shiftData (Fin 6) (Fin 3) sanityShifts
+
+open Classical in
+/-- **The leave-one-out bound has content.** Only group `0` is treated, and the noise is dealt to
+the two untreated groups at random, separately for each instruction. The hypothesis of
+`looNames_wrong_le` holds. When each untreated group happens to get the same noise value at all six
+instructions, the rule names all three groups. So a wrong name has probability at least `1/32`, and
+the theorem bounds it by the level `1/20`. -/
+theorem loo_wrong_sanity :
+    LawInvariant (Relabel {c : Fin 3 // c ≠ 0} (Fin 6))
+        (FinDist.uniform : FinDist (Relabel {c : Fin 3 // c ≠ 0} (Fin 6)))
+        (fun π => dropGroup 0 (looSanityData π)) ∧
+      1 / 32 ≤ (FinDist.uniform : FinDist (Relabel {c : Fin 3 // c ≠ 0} (Fin 6))).probOf
+        (fun π => LooWrongName 0 (1 / 20) (looSanityData π)) ∧
+      (FinDist.uniform : FinDist (Relabel {c : Fin 3 // c ≠ 0} (Fin 6))).probOf
+        (fun π => LooWrongName 0 (1 / 20) (looSanityData π)) ≤ 1 / 20 := by
+  have hnull : LawInvariant (Relabel {c : Fin 3 // c ≠ 0} (Fin 6))
+      (FinDist.uniform : FinDist (Relabel {c : Fin 3 // c ≠ 0} (Fin 6)))
+      (fun π => dropGroup 0 (looSanityData π)) := by
+    simp only [looSanityData, dropGroup_extendRelabel]
+    exact lawInvariant_uniform_orbit _ _
+  have hinj : Function.Injective sanityShifts := by
+    intro c c' h
+    fin_cases c <;> fin_cases c' <;> first | rfl | norm_num [sanityShifts] at h
+  -- when the deal is the same at every instruction, the data is a constant shift again
+  have hconst : ∀ π : Relabel {c : Fin 3 // c ≠ 0} (Fin 6), (∀ i i', π i = π i') →
+      LooWrongName 0 (1 / 20) (looSanityData π) := by
+    intro π hπ
+    have hdata : looSanityData π = shiftData (Fin 6) (Fin 3)
+        (sanityShifts ∘ ⇑(Equiv.Perm.ofSubtype (π 0))⁻¹) := by
+      funext c i j
+      simp only [looSanityData, Arr.smul_apply, extendRelabel, shiftData, hπ i 0,
+        Function.comp_apply]
+    refine ⟨1, by decide, ?_⟩
+    rw [hdata]
+    exact looNames_of_injective_shift (hinj.comp (Equiv.injective _)) (by norm_num) 1
+  refine ⟨hnull, ?_, looNames_wrong_le _ looSanityData 0 hnull (by norm_num)⟩
+  have hcard : #{π : Relabel {c : Fin 3 // c ≠ 0} (Fin 6) | ∀ i i', π i = π i'} = 2 := by
+    convert card_constProfiles (I := Fin 6) (Γ₀ := Equiv.Perm {c : Fin 3 // c ≠ 0})
+    rw [Fintype.card_perm]
+    rfl
+  refine le_trans (le_of_eq ?_) (FinDist.probOf_mono _ hconst)
+  rw [FinDist.probOf, FinDist.expect_uniform, ← natCast_card_filter, hcard,
+    card_relabel_without]
+  norm_num [Nat.factorial]
 
 end LeanInterp.DifferentialTreatmentTest

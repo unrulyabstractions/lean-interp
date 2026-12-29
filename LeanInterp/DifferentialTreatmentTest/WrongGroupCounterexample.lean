@@ -171,8 +171,8 @@ theorem card_alignedWith_union : ∀ c c', c ≠ c' → #(alignedWith c ∪ alig
 
 /-- A relabelling that puts group `c`'s cells into one column gives some group the statistic that
 `c` had, so the relabelled maximum is at least `c`'s statistic. -/
-theorem pairT_le_max_of_aligned {e : ExcessGrid (Fin 3) (Fin 4) (Fin 3)} {c : Fin 3}
-    {σ : Relabel (Fin 3) (Fin 4)} (hσ : σ ∈ alignedWith c) (j : Fin 3) :
+theorem pairT_le_max_of_aligned {J : Type*} [Fintype J] {e : ExcessGrid (Fin 3) (Fin 4) J}
+    {c : Fin 3} {σ : Relabel (Fin 3) (Fin 4)} (hσ : σ ∈ alignedWith c) (j : J) :
     pairT (c, j) e ≤ maxOver pairT univ (σ • e) := by
   obtain ⟨c', hc'⟩ := (mem_filter.1 hσ).2
   have h : pairT (c', j) (σ • e) = pairT (c, j) e := by

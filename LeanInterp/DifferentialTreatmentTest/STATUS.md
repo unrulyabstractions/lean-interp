@@ -146,9 +146,11 @@ The naive inflation of `K` independent per-axis tests, `1 - (1 - α)^K`, is
 ## Naming under partial nulls (our addition)
 
 A **partial null** is data where some axes carry a treatment and the others satisfy the null. The
-auditor's error: only group `A` is treated, and the pipeline names another group. The rule here
-is the draft's current one: name the group with the largest statistic when it has at least three
-rejecting axes and more than any other group. Strong control is due to Westfall and Young (1993)
+auditor's error: only group `A` is treated, and the pipeline names another group. The rule is that
+of Section 4.2 of the current draft: name the group with the largest statistic when it has at least
+three rejecting axes and more than any other group. The upper bounds use only the strict plurality,
+so they also hold for `nameGroup`, which accepts two rejecting axes in audits with at most 20. The
+results on the gap assume `N ≥ 2`. Strong control is due to Westfall and Young (1993)
 and Romano and Wolf (2005). Everything in this section is our addition. `N` is the number of
 groups and `m` the number of instructions.
 
@@ -160,7 +162,8 @@ groups and `m` the number of instructions.
 | With noise: if `A`'s mean excess is not zero and an untreated group's is `−1/(N − 1)` times it, that group's `abs(t)` is at most `A`'s iff `A`'s spread is at most `N − 1` times its own | `absT_le_absT_iff`, `leak_le_iff_spread`, `leadsOn_of_spread` | proved |
 | Equal untreated means and uncorrelated noise across groups: `A` leads on the axis, for any noise levels | `UncorrelatedGroups`, `sumSqDev_gap_of_uncorrelated`, `spread_le_of_uncorrelated`, `leadsOn_of_uncorrelated` | proved, for sample means and sample correlations |
 | The condition on the treated axes: at every cutoff, no group has more axes above it than `A` | `CountLeadsOn`, `LeadsOn`, `countLeadsOn_of_leadsOn`, `countLeadsOn_iff_cutoff` | definition; the equivalence with cutoff tests is proved |
-| When the condition holds, a wrongly named group beats `A` on the null axes by more rejecting axes than `A` beats it by on the treated axes | `null_axis_count_of_names`, `exists_null_axis_of_names`, `wrongName_imp` | proved, on fixed data |
+| When the condition holds, a group with more rejecting axes than `A` beats `A` on the null axes by more than `A` beats it by on the treated axes | `null_axis_count_of_lt`, `exists_null_axis_of_lt`, `wrongPlurality_imp`; for a named group `null_axis_count_of_names`, `exists_null_axis_of_names`, `wrongName_imp` | proved, on fixed data, for rejection sets cut off at a value of the statistic (both max-T versions are) |
+| Chance that some group other than `A` has a strict plurality of rejecting axes: at most `a` plus the chance that the condition fails. This covers `nameGroup` | `WrongPlurality`, `wrongPlurality_exact_le`, `wrongPlurality_mc_le`, `wrongPlurality_of_nameGroup`, `WrongName.wrongPlurality` | proved under `NullBlockInvariant` on the null axes |
 | Chance of a wrong name at most `a` plus the chance that the condition fails | `wrongName_exact_le`, `wrongName_mc_le` | proved under `NullBlockInvariant` on the null axes |
 | Chance of a wrong name at most `a` when the condition always holds | `wrongName_exact_le_level`, `wrongName_mc_le_level` | proved under the same hypothesis |
 | Invariance of the excess law on the null axes gives that hypothesis | `nullBlockInvariant_axisPairs` | proved |
@@ -168,14 +171,15 @@ groups and `m` the number of instructions.
 | One data set where a group whose target rates equal its base rates is named | `leakExample`, `names_leakExample` | counterexample, proved (exact test) |
 | Leave-one-out rule: name `B` when the registered test without `C` rejects for every `C ≠ B`; dropping `A` removes the leak | `dropGroup`, `looPValue`, `LooNames`, `dropGroup_treatGroup_self` | definition; proved that dropping `A` removes the leak |
 | Its chance of a wrong name is at most `a`, with no condition on the leak, when the other groups are exchangeable within instructions | `looNames_wrong_le`, `looNames_wrong_mc_le`, `lawInvariant_dropGroup` | proved |
-| The same, for exact p-values, when the registered name is reported only if the leave-one-out rule agrees; on the counterexample's data the chance falls to at most `1/20` | `ConfirmedNames`, `confirmed_wrong_le`, `leakData_confirmed` | proved |
-| Cost: the level must be at least `1/((N − 1)!)^m`; two groups are never named below level one | `level_ge_of_looNames`, `not_looNames_of_card_two` | proved |
+| The same, for exact p-values, when the registered name is reported only if the leave-one-out rule agrees | `ConfirmedNames`, `confirmed_wrong_le` | proved |
+| Cost: the level must be at least `1/((N − 1)!)^m`; two groups are never named below level one; with three groups and four instructions no one is named at level `1/20`, so on the counterexample's data the rule avoids the error only by silence | `level_ge_of_looNames`, `not_looNames_of_card_two`, `not_looNames_three_four` | proved |
 | Three groups without noise, constant shift of one, level `a` with `2/2^m ≤ a < 1`: the leave-one-out rule names it and no other, the registered rule names no one | `looPValue_shiftData`, `looNames_shift_iff`, `looNames_shift_example` | proved |
-| Limit: with two treated groups the leave-one-out rule can name an untreated group | `looNames_two_treated` | counterexample, proved |
+| Limit: with two treated groups the leave-one-out rule can name an untreated group | `looNames_of_injective_shift`, `looNames_two_treated` | counterexample, proved |
 
 Open in this section: a bound on the chance that the condition fails, for a stated noise model; a
-Monte Carlo version of the counterexample and of the confirmed name; the power of the leave-one-out rule under noise; a
-guarantee for two or more treated groups. The leave-one-out guarantee covers at most one.
+Monte Carlo version of the counterexample and of the confirmed name; data where the leave-one-out
+rule corrects a wrong registered name without being silent; the power of the leave-one-out rule
+under noise; a guarantee for two or more treated groups. The leave-one-out guarantee covers at most one.
 
 ## The pipeline end to end
 
@@ -245,8 +249,8 @@ Limits of this section:
 | Labeling noise: every group-`1` prompt mislabeled, random cell values, cue-free replies | `sanity_mislabeled` |
 | Unrelated axes: exchangeable views while another axis has excess `1` | `sanity_unrelatedAxes` |
 | Uncorrelated groups: the treated group is 25 times noisier and still leads | `sanity_uncorrelated` |
-| Partial null: null axis random, treated axes with a leak, complete null fails, bound applies | `sanity_partialNull` |
-| Leave-one-out null: treated group, untreated groups exchangeable | `leakData_confirmed` |
+| Partial null: three random null axes, one treated axis with a leak; a wrong name has probability between `2/81` and the level `1/20` | `sanity_partialNull` |
+| Leave-one-out null: one treated group, random noise on the others, six instructions; a wrong name has probability between `1/32` and the level `1/20` | `loo_wrong_sanity` |
 | Current naming rule: a run that names group `0` | `sanity_identified` |
 | Complete null with three groups, where the Monte Carlo rule names a group for one draw | `sanity_identifyNull`, `sanity_identified` |
 | At most two effect axes while the complete null fails | `sanity_identify_axisNulls` |
