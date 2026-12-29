@@ -13,12 +13,17 @@ group's gap moves too. We call this the **leak**. Because of the leak, an untrea
 is not a true null on a treated axis, and it can reject (`untreatedGroup_rejects`). The max-T
 adjustment promises nothing about such pairs.
 
+**Words we use.** A pair **rejects** when its max-T adjusted p-value (`MaxT.lean`) is at most the
+level `a`. A set of pairs has **strong control** when the chance that any of them rejects is at most
+`a`, whatever the other pairs do. The hypothesis that gives strong control is `NullBlockInvariant`.
+
 **The rule.** We use the draft's current rule. The pipeline names the group with the largest
 statistic only when it has at least three rejecting axes and more than any other group
 (`namesFromThree`, `Names`).
 
-**The argument.** Split the axes into **null axes** `J0`, where no group is treated, and treated
-axes. To name `B`, the rule needs more rejecting axes for `B` than for `A`. If the leak never
+**The argument.** Split the axes into **null axes** `J0`, where shuffling the labels within
+instructions does not change the law of the excesses, and the other axes, which we call treated. To
+name `B`, the rule needs more rejecting axes for `B` than for `A`. If the leak never
 gives `B` more rejecting axes than `A` among the treated axes, then `B` must reject on some null
 axis. Strong control bounds the chance of that by the level.
 
@@ -26,9 +31,11 @@ axis. Strong control bounds the chance of that by the level.
   more axes of `J1` above the cutoff than `A` has. It is exactly what a cutoff test needs in order
   to give no other group more rejecting axes than `A` (`countLeadsOn_iff_cutoff`). It holds when
   `A` has the largest `|t|` on every axis of `J1` (`countLeadsOn_of_leadsOn`).
-* **The guarantee.** The chance of naming a wrong group is at most the level `a` plus the chance
-  that the condition fails on the treated axes (`wrongName_exact_le`, `wrongName_mc_le`). When the
-  condition always holds, it is at most `a` (`wrongName_exact_le_level`, `wrongName_mc_le_level`).
+* **The guarantee.** Assume `NullBlockInvariant` for the pairs on `J0`. It follows from the
+  invariance above (`nullBlockInvariant_axisPairs`). The chance of naming a wrong group is at most
+  the level `a` plus the chance that the condition fails on the treated axes (`wrongName_exact_le`,
+  `wrongName_mc_le`). When the condition always holds, it is at most `a`
+  (`wrongName_exact_le_level`, `wrongName_mc_le_level`).
 
 `WrongGroupLeak.lean` says when the condition holds. `WrongGroupCounterexample.lean` shows that it
 cannot be dropped. `WrongGroupLeaveOneOut.lean` gives a check that needs no such condition.
@@ -69,7 +76,8 @@ named. -/
 def Names (R : Finset (G × J)) (e : ExcessGrid G I J) (B : G) : Prop :=
   IsLeader e B ∧ namesFromThree R B = some B
 
-/-- **The auditor's error.** Only group `A` is treated, and the pipeline names another group. -/
+/-- **The auditor's error.** The pipeline names some group other than `A`. This is an error when `A`
+is the only treated group. The definition itself does not assume that. -/
 def WrongName (A : G) (R : Finset (G × J)) (e : ExcessGrid G I J) : Prop :=
   ∃ B, B ≠ A ∧ Names R e B
 
@@ -268,10 +276,10 @@ theorem wrongName_imp {e : ExcessGrid G I J} {R : Finset (G × J)} (hR : IsUpper
 variable [DecidableEq I] {Ω : Type*} [Fintype Ω]
 
 open Classical in
-/-- **The chance of naming a wrong group, exact test.** Let `J0` be the axes where no group is
-treated, and let the pairs on `J0` satisfy the hypothesis of strong control. On the other axes the
-data is arbitrary. Then the chance that the pipeline names a group other than `A` is at most the
-level `a` plus the chance that `A` fails to lead the count on the other axes. -/
+/-- **The chance of naming a wrong group, exact test.** Let `J0` be a set of axes whose pairs
+satisfy `NullBlockInvariant`, the hypothesis of strong control. On the other axes the data is
+arbitrary. Then the chance that the pipeline names a group other than `A` is at most the level `a`
+plus the chance that `A` fails to lead the count on the other axes. -/
 theorem wrongName_exact_le (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G) (J0 : Finset J)
     (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
       (axisPairs G J0)) {a : ℝ} (ha : 0 ≤ a) :

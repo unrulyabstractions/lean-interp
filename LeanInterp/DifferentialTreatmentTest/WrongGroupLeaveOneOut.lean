@@ -12,18 +12,21 @@ every `C ≠ B` (`LooNames`). In words: no other single group explains the diffe
 
 * **No leak (`dropGroup_treatGroup_self`).** Once `A` is dropped, the data does not depend on how
   `A` was treated.
-* **The guarantee (`looNames_wrong_le`, `looNames_wrong_mc_le`).** Suppose only `A` is treated: the
-  other groups are exchangeable among themselves, and `A`'s data is arbitrary. To name a wrong
+* **The guarantee (`looNames_wrong_le`, `looNames_wrong_mc_le`).** Suppose only `A` is treated.
+  Precisely: shuffling the labels of the other groups, separately within each instruction, does not
+  change the law of their data. We then call those groups **exchangeable within instructions**.
+  Group `A`'s data is arbitrary. To name a wrong
   group, the rule needs the test without `A` to reject. That test is valid, so the chance is at
   most the level. No condition on the leak is needed, and the `N − 1` tests need no correction,
   because all of them must reject.
 * **As a check on the registered rule (`confirmed_wrong_le`).** Report the registered name only when
-  the leave-one-out rule agrees. The chance of a wrong name is then at most the level. On the data
-  of `wrongName_exceeds_level` this brings the chance below the level again (`leakData_confirmed`).
-* **It can name where the registered rule cannot (`looNames_shift_iff`).** Under a constant shift
-  of one of three groups the registered rule names no one, for the reason in `pureLeak_not_names`.
-  With at least six instructions, the leave-one-out rule at level `1/20` names the treated group
-  and no other.
+  the leave-one-out rule agrees. With exact p-values, the chance of a wrong name is then at most the
+  level. On the data of `wrongName_exceeds_level` the chance is then at most `1/20`
+  (`leakData_confirmed`).
+* **It can name where the registered rule cannot (`looNames_shift_iff`).** The **registered rule**
+  here is `namesFromThree` applied to the max-T rejections. Under a constant shift of one of three
+  groups the registered rule names no one, for the reason in `pureLeak_not_names`. With at least six
+  instructions, the leave-one-out rule at level `1/20` names the treated group and no other.
 
 **What it costs.**
 
@@ -32,7 +35,7 @@ every `C ≠ B` (`LooNames`). In words: no other single group explains the diffe
   `1/((N − 1)!)^m` with `m` instructions (`level_ge_of_looNames`). The registered floor is
   `1/(N!)^m`. With two groups the rule never names anyone at a level below one
   (`not_looNames_of_card_two`).
-* **It speaks about one treated group only.** With two treated groups, dropping one leaves the
+* **It covers at most one treated group.** With two treated groups, dropping one leaves the
   other. All tests can then reject, and the rule names every group, even an untreated one
   (`looNames_two_treated`).
 
@@ -75,7 +78,7 @@ theorem dropGroup_extendRelabel (C : G) (π : Relabel {c // c ≠ C} I) (x : Rat
   simp only [dropGroup, Arr.smul_apply, extendRelabel, ← map_inv, Equiv.Perm.ofSubtype_apply_coe]
 
 omit [DecidableEq G] in
-/-- If all groups are exchangeable, the groups other than `C` are exchangeable among themselves. -/
+/-- If all groups are exchangeable within instructions, so are the groups other than `C`. -/
 theorem lawInvariant_dropGroup {Ω : Type*} [Fintype Ω] (P : FinDist Ω) (data : Ω → RateGrid G I J)
     (C : G) (h : LawInvariant (Relabel G I) P data) :
     LawInvariant (Relabel {c // c ≠ C} I) P fun ω => dropGroup C (data ω) := by
@@ -103,22 +106,24 @@ def LooNamesMc (a : ℝ) (x : RateGrid G I J) {R : ℕ}
     (g : ∀ C : G, Fin R → Relabel {c // c ≠ C} I) (B : G) : Prop :=
   ∀ C, C ≠ B → mcPValue statS (excess (dropGroup C x)) (g C) ≤ a
 
-/-- **The confirmed name**: the registered pipeline names `B`, and the leave-one-out rule agrees. -/
+/-- **The confirmed name**: the registered pipeline names `B`, and the leave-one-out rule agrees.
+Both use exact p-values. -/
 def ConfirmedNames [DecidableEq J] (a : ℝ) (x : RateGrid G I J) (B : G) : Prop :=
   Names (rejectSetExact (excess x) a) (excess x) B ∧ LooNames a x B
 
-/-- **The error of the leave-one-out rule.** Only group `A` is treated, and the rule names another
-group. -/
+/-- **The error of the leave-one-out rule.** The rule names some group other than `A`. This is an
+error when `A` is the only treated group. -/
 def LooWrongName (A : G) (a : ℝ) (x : RateGrid G I J) : Prop := ∃ B, B ≠ A ∧ LooNames a x B
 
-/-- **The error of the confirmed name.** Only group `A` is treated, and another group's name is
-confirmed. -/
+/-- **The error of the confirmed name.** The name of some group other than `A` is confirmed. This is
+an error when `A` is the only treated group. -/
 def ConfirmedWrongName [DecidableEq J] (A : G) (a : ℝ) (x : RateGrid G I J) : Prop :=
   ∃ B, B ≠ A ∧ ConfirmedNames a x B
 
 open Classical in
-/-- **At most the level, with no condition on the leak.** Suppose the groups other than `A` are
-exchangeable among themselves. Group `A`'s data is arbitrary, and so is its link with the other
+/-- **At most the level, with no condition on the leak.** Suppose that shuffling the labels of the
+groups other than `A`, separately within each instruction, does not change the law of their data.
+Group `A`'s data is arbitrary, and so is its link with the other
 groups' data. Then the leave-one-out rule names a group other than `A` with probability at most
 `a`. -/
 theorem looNames_wrong_le {Ω : Type*} [Fintype Ω] (P : FinDist Ω) (data : Ω → RateGrid G I J)
@@ -130,8 +135,8 @@ theorem looNames_wrong_le {Ω : Type*} [Fintype Ω] (P : FinDist Ω) (data : Ω 
   exact hB A hBA.symm
 
 open Classical in
-/-- **The confirmed name is wrong with probability at most the level**, when only `A` is treated.
-No condition on the leak is needed. -/
+/-- **The confirmed name is wrong with probability at most the level**, under the hypothesis of
+`looNames_wrong_le`. Both tests use exact p-values. No condition on the leak is needed. -/
 theorem confirmed_wrong_le [DecidableEq J] {Ω : Type*} [Fintype Ω] (P : FinDist Ω)
     (data : Ω → RateGrid G I J) (A : G)
     (hnull : LawInvariant (Relabel {c // c ≠ A} I) P fun ω => dropGroup A (data ω)) {a : ℝ}
@@ -215,7 +220,7 @@ theorem not_looNames_of_card_two (hN : Fintype.card G = 2) {a : ℝ} (ha : a < 1
 
 /-! ### The counterexample data, checked -/
 
-/-- In the counterexample the untreated groups are exchangeable among themselves. -/
+/-- In the counterexample the untreated groups are exchangeable within instructions. -/
 theorem lawInvariant_drop_leakData :
     LawInvariant (Relabel {c : Fin 3 // c ≠ 0} (Fin 4))
       (FinDist.uniform : FinDist (Relabel (Fin 3) (Fin 4))) fun π => dropGroup 0 (leakData π) := by
@@ -355,9 +360,9 @@ theorem looNames_shift_iff [Nonempty I] [Nonempty J] [DecidableEq J] {v : ℝ} (
     exact gap_const (by simp) 0 c
 
 /-- **The same with numbers.** Three groups, six instructions, three axes, group `0` shifted by
-`1/2`, level `1/20`. The leave-one-out p-values are `1/32` and `1/32` without the untreated groups
-and `1` without group `0`. The leave-one-out rule names group `0` only. The registered pipeline
-names no one. -/
+`1/2`, level `1/20`. The leave-one-out rule names group `0` only. The registered pipeline names no
+one. By `looPValue_shiftData`, the leave-one-out p-value is `1/32` when either untreated group is
+dropped and `1` when group `0` is dropped. -/
 theorem looNames_shift_example (B : Fin 3) :
     (LooNames (1 / 20) (shiftData (Fin 6) (Fin 3) ![1 / 2, 0, 0]) B ↔ B = 0) ∧
       ¬ Names (rejectSetExact (excess (shiftData (Fin 6) (Fin 3) ![1 / 2, 0, 0])) (1 / 20))
@@ -367,7 +372,7 @@ theorem looNames_shift_example (B : Fin 3) :
 /-- **Two treated groups defeat the leave-one-out rule.** Of three groups, group `0` is shifted by
 `1/2` and group `1` by `1/4`. Group `2` is untreated. With six instructions and level `1/20`, every
 leave-one-out test rejects, so the rule names all three groups, the untreated one included. The
-guarantee needs exactly one treated group. -/
+guarantee covers at most one treated group. -/
 theorem looNames_two_treated (B : Fin 3) :
     LooNames (1 / 20) (shiftData (Fin 6) (Fin 3) ![1 / 2, 1 / 4, 0]) B := by
   intro C _

@@ -103,11 +103,11 @@ question is hard because the gap compares each group with all the others. Treati
 the reference of every other group. We call this the **leak**, and it is `N − 1` times weaker than
 the treatment, for `N` groups.
 
-The leak alone never produces a wrong name. If the groups do not differ before the treatment, every
+The leak alone never produces a wrong name. If every excess is zero before the treatment, every
 group's excess is a multiple of the treated group's. All groups then get the same `|t|`, and the
-pipeline names no one. With noise, an untreated group can overtake the treated one only when it is
-more than `N − 1` times quieter. This cannot happen when the untreated groups have equal means and
-the noise of different groups is uncorrelated.
+pipeline names no one. Now add noise, and let the untreated groups have equal means. An untreated
+group can then overtake the treated one only when its excess is more than `N − 1` times quieter.
+This cannot happen when the noise of different groups is uncorrelated.
 
 We bound the chance of a wrong name by the level plus the chance that the treated group fails to
 lead on the treated axes. The second term is needed. In our counterexample two groups' noise cancels
@@ -116,8 +116,9 @@ probability above its level.
 
 The **leave-one-out rule** has no leak. It drops each group in turn and tests the others among
 themselves. It names a group only when every test without another group rejects. Its chance of a
-wrong name is at most the level, with no condition on the leak. It costs one test per group and a
-coarser p-value, and it says nothing when two groups are treated. We therefore posit that an
+wrong name is at most the level when the untreated groups are exchangeable within each instruction.
+No condition on the leak is needed. It costs one test per group and a
+coarser p-value, and it gives no guarantee when two groups are treated. We therefore posit that an
 auditor should confirm a registered name with the leave-one-out rule before acting on it.
 
 ## What can a baseline-free method control?

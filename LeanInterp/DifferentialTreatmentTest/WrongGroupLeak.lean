@@ -6,26 +6,29 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroup
 The gap of Equation 3 compares a group with the mean of all the others. So treating one group `A`
 moves the gap of every other group. This file measures that **leak** exactly and says when it can
 give an untreated group a larger `|t|` than the treated group has. Write `N` for the number of
-groups. The **spread** of a group is the standard deviation of its excess over the instructions.
+groups. The **spread** of a group is the standard deviation, across instructions, of its excess. The
+leak **wins** on an axis when an untreated group has a larger `|t|` than `A` there.
 
 * **The leak (`excess_treatGroup`).** If `A`'s target rates move by `τ i j`, then `A`'s excess
   moves by `τ i j` and every other group's excess moves by `−τ i j / (N − 1)`.
-* **A pure leak ties (`pairT_pureLeak`, `pureLeak_not_names`).** Suppose the groups do not differ
-  before the treatment. Then every group's excess is a multiple of `A`'s. The statistic `|t|` does
-  not change when a column is rescaled, so every group gets the same `|t|` on every axis. The
-  pipeline names no one, for any treatment, any number of groups, any level and any draw. The leak
+* **A pure leak ties (`pairT_pureLeak`, `pureLeak_not_names`).** Suppose every excess is zero before
+  the treatment. Then every group's excess is a multiple of `A`'s. The statistic `|t|` does not
+  change when a column is rescaled, so every group gets the same `|t|` on every axis. The pipeline
+  names no one, for any treatment, any number `N ≥ 2` of groups, any level and any draw. The leak
   alone never names a wrong group. It also never lets the right group be named.
-* **With noise, the spread decides (`leak_le_iff_spread`).** Suppose an untreated group's mean
-  excess on an axis is exactly the leaked amount. Then its `|t|` is at most `A`'s if and only if
-  `A`'s spread is at most `N − 1` times its own. The leak is `N − 1` times weaker than the
-  treatment, so the untreated group wins only when it is more than `N − 1` times quieter.
+* **With noise, the spread decides (`leak_le_iff_spread`).** Suppose `A`'s mean excess on an axis is
+  not zero, and an untreated group's mean excess is `−1/(N − 1)` times `A`'s. Then its `|t|` is at
+  most `A`'s if and only if `A`'s spread is at most `N − 1` times its own. The leak is `N − 1` times
+  weaker than the treatment, so the untreated group wins only when it is more than `N − 1` times
+  quieter.
 * **Uncorrelated noise never lets the leak win (`leadsOn_of_uncorrelated`).** Suppose the untreated
   groups have the same mean on the axis and the noise of different groups is uncorrelated over the
-  instructions. Then `A` leads on that axis, however unequal the noise levels are. For the leak to
-  win, the noise of different groups must cancel in the reference pool.
+  instructions. Then `A` leads on that axis, however unequal the noise levels are. So when the
+  untreated means are equal, the leak can win only if the noise of some two groups is correlated.
 
 In real data the means and correlations are sample quantities, so these conditions hold only
-approximately. The chance that `A` fails to lead is the extra term of `wrongName_exact_le`.
+approximately. The extra term of `wrongName_exact_le` is the chance that `A` fails to lead the
+count. It is at most the chance that `A` fails to lead on some treated axis.
 
 ## Main declarations
 
@@ -103,9 +106,10 @@ theorem pairT_pureLeak (hN : 2 ≤ Fintype.card G) (A : G) (τ : I → J → ℝ
 
 variable [Fintype J] [DecidableEq J]
 
-/-- **A pure leak names no one, exact test.** If the groups do not differ before the treatment, the
-pipeline names no one after `A` is treated, for every treatment and every level. This extends
-`constantShift_names_no_one` to treatments that vary over the instructions. -/
+/-- **A pure leak names no one, exact test.** If every excess is zero before the treatment and there
+are at least two groups, the pipeline names no one after `A` is treated, for every treatment and
+every level. `constantShift_names_no_one` is the analogous result for constant treatments and the
+rule `nameGroup`. -/
 theorem pureLeak_not_names [DecidableEq I] (hN : 2 ≤ Fintype.card G) (A : G) (τ : I → J → ℝ)
     (x : RateGrid G I J) (hx : ∀ c i j, excess x c i j = 0) (a : ℝ) (B : G) :
     ¬ Names (rejectSetExact (excess (treatGroup A τ x)) a) (excess (treatGroup A τ x)) B :=
@@ -167,9 +171,10 @@ theorem absT_le_absT_iff [Nonempty I] {d d' : I → ℝ} (hd : colSD d ≠ 0 ∨
         div_le_div_iff_of_pos_right hm]
 
 omit [DecidableEq G] [Fintype J] [DecidableEq J] in
-/-- **When the leak wins on an axis.** Suppose `A`'s mean excess on axis `j` is not zero, and group
-`c`'s mean excess is exactly the leaked amount, `−1/(N − 1)` of `A`'s. Then `c`'s `|t|` is at most
-`A`'s if and only if the spread of `A`'s excess is at most `N − 1` times the spread of `c`'s. -/
+/-- **When the leak does not win on an axis.** Suppose `A`'s mean excess on axis `j` is not zero,
+and group `c`'s mean excess is exactly the leaked amount, `−1/(N − 1)` of `A`'s. Then `c`'s `|t|` is
+at most `A`'s if and only if the spread of `A`'s excess is at most `N − 1` times the spread of
+`c`'s. -/
 theorem leak_le_iff_spread [Nonempty I] (hN : 2 ≤ Fintype.card G) (e : ExcessGrid G I J) (A c : G)
     (j : J) (hA : colMean (fun i => e A i j) ≠ 0)
     (hleak : colMean (fun i => e c i j) =
