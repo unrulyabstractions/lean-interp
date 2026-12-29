@@ -251,7 +251,8 @@ theorem names_quiet_group (hB0 : B ≠ 0) (hB : QuietGroup π B) (h0 : ¬ QuietG
     have h := (mem_filter.1 ((mem_axesOf _ _ _).1 hj)).2
     have h' := le_adjExactP_of_ne_quiet hB0 hB hc j
     linarith
-  refine ⟨⟨0, ?_⟩, (namesFromThree_eq_some_iff _ _).2 ⟨fun c hc => ?_, ?_⟩⟩
+  refine (names_iff_leader _ _ _).2
+    ⟨⟨0, ?_⟩, (namesFromThree_eq_some_iff _ _).2 ⟨fun c hc => ?_, ?_⟩⟩
   · rw [pairT_quiet hB0 hB]
     refine (top_le_iff.1 ?_).symm
     rw [← pairT_quiet hB0 hB 0]

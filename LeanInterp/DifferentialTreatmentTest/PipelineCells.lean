@@ -99,6 +99,27 @@ theorem pi_uniform [Nonempty B] :
     pi (fun _ : ι => (uniform : FinDist B)) = (uniform : FinDist (ι → B)) :=
   eq_of_prob (funext fun _ => by simp [pi, uniform])
 
+/-- **Forgetting coordinates.** Draw a tuple with independent coordinates and keep only the
+coordinates that satisfy `K`. They are again independent, with the same laws. -/
+theorem expect_pi_restrict (μ : ι → FinDist B) (K : ι → Prop) [DecidablePred K]
+    (h : ({k // K k} → B) → ℝ) :
+    (pi μ).expect (fun x => h fun k => x k) = (pi fun k : {k // K k} => μ k).expect h := by
+  let split := Equiv.piEquivPiSubtypeProd K fun _ : ι => B
+  have product : ∀ x : ι → B, (pi μ).prob x =
+      (pi fun k : {k // K k} => μ k).prob (split x).1 *
+        (pi fun k : {k // ¬ K k} => μ k).prob (split x).2 := fun x =>
+    (Fintype.prod_subtype_mul_prod_subtype K fun k => (μ k).prob (x k)).symm
+  let term : ({k // K k} → B) × ({k // ¬ K k} → B) → ℝ := fun y =>
+    (pi fun k : {k // K k} => μ k).prob y.1 * (pi fun k : {k // ¬ K k} => μ k).prob y.2 * h y.1
+  calc (pi μ).expect (fun x => h fun k => x k)
+      = ∑ x : ι → B, term (split x) := sum_congr rfl fun x _ => congrArg (· * _) (product x)
+    _ = ∑ y, term y := split.sum_comp term
+    _ = _ := by
+        rw [Fintype.sum_prod_type]
+        refine sum_congr rfl fun y _ => ?_
+        simp only [term]
+        simp only [mul_right_comm _ _ (h y), ← mul_sum, FinDist.sum_eq_one, mul_one]
+
 omit [Fintype ι] [DecidableEq ι] in
 /-- Two independent uniform draws form a uniform pair. -/
 theorem compose_uniform [Nonempty A] [Nonempty B] :

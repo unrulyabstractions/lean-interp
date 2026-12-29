@@ -60,6 +60,20 @@ theorem expect_le_of_le (P : FinDist Ω) {h : Ω → ℝ} {a : ℝ} (hle : ∀ �
     P.expect h ≤ a :=
   (P.expect_mono hle).trans_eq (P.expect_const a)
 
+/-- If `h` is at most `a` on every outcome that can occur, then so is its expectation. -/
+theorem expect_le_of_possible (P : FinDist Ω) {h : Ω → ℝ} {a : ℝ}
+    (hle : ∀ ω, 0 < P.prob ω → h ω ≤ a) : P.expect h ≤ a := by
+  refine (sum_le_sum fun ω _ => ?_).trans_eq (P.expect_const a)
+  rcases (P.nonneg ω).eq_or_lt with never | possible
+  · rw [← never, zero_mul, zero_mul]
+  · exact mul_le_mul_of_nonneg_left (hle ω possible) possible.le
+
+/-- A sample space that carries a distribution has an element. -/
+theorem nonempty (P : FinDist Ω) : Nonempty Ω := by
+  by_contra none
+  rw [not_nonempty_iff] at none
+  simpa using P.sum_eq_one
+
 /-- Expectation commutes with a finite sum of quantities. -/
 theorem expect_sum (P : FinDist Ω) {ι : Type*} (s : Finset ι) (h : ι → Ω → ℝ) :
     P.expect (fun ω => ∑ k ∈ s, h k ω) = ∑ k ∈ s, P.expect (h k) := by

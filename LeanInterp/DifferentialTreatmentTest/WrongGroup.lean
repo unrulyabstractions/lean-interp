@@ -1,11 +1,11 @@
-import LeanInterp.DifferentialTreatmentTest.Naming
+import LeanInterp.DifferentialTreatmentTest.IdentifiedRule
 
 /-!
 # Can the audit name the wrong group? (Section 4.2, our addition)
 
 An auditor acts on the name the pipeline returns. So the error that matters is this one: exactly
-one group `A` is treated differently, and the pipeline names some other group `B`. This file
-bounds the chance of that error.
+one group `A` is treated differently, and the pipeline names some other group `B`. This file says
+what must happen on the data for that error. `WrongGroupBound.lean` turns it into a probability.
 
 **Why the family-wise guarantee does not settle it.** The gap of Equation 3 compares a group with
 the mean of all others. Treating `A` moves the reference of every other group, so an untreated
@@ -15,44 +15,32 @@ adjustment promises nothing about such pairs.
 
 **Words we use.** A pair **rejects** when its max-T adjusted p-value (`MaxT.lean`) is at most the
 level `a`. A set of pairs has **strong control** when the chance that any of them rejects is at most
-`a`, whatever the other pairs do. The hypothesis that gives strong control is `NullBlockInvariant`.
+`a`, whatever the other pairs do.
 
-**The rule.** We use the rule of Section 4.2. The pipeline names the group with the largest
-statistic only when it has at least three rejecting axes and more than any other group
-(`namesFromThree`, `Names`). `IdentifiedGroup.lean` states the same rule as a function of the run
-and proves that the two forms agree. The bounds below use only the strict plurality of rejecting
-axes. So they also hold for the rule `nameGroup` of `Naming.lean`, which accepts two rejecting axes
-in audits with at most 20 (`wrongPlurality_exact_le`, `wrongPlurality_of_nameGroup`).
+**The rule.** `Names R e B` says that the current rule of Section 4.2 (`IdentifiedRule.lean`) names
+`B`. Group `B` has the largest statistic, at least three rejecting axes, and more of them than any
+other group. We also read the rule in two steps: find the leader, then ask whether it has enough
+axes (`names_iff_leader`). The results use only the strict plurality of rejecting axes. So they also
+hold for the rule `nameGroup` of `Naming.lean`, which accepts two rejecting axes in audits with at
+most 20 (`wrongPlurality_of_nameGroup`).
 
-**The argument.** Split the axes into **null axes** `J0`, where shuffling the labels within
-instructions does not change the law of the excesses, and the other axes, which we call treated. To
-name `B`, the rule needs more rejecting axes for `B` than for `A`. If the leak never
-gives `B` more rejecting axes than `A` among the treated axes, then `B` must reject on some null
-axis. Strong control bounds the chance of that by the level.
+**The argument.** Split the axes into a set `J0` and the others. To name `B`, the rule needs more
+rejecting axes for `B` than for `A`. So `B` rejects on some axis of `J0`, or `B` has more rejecting
+axes than `A` outside `J0` (`wrongPlurality_split`). We say in the second case that `A` is
+**overtaken** there (`Overtaken`).
 
-* **The true condition.** `CountLeadsOn e A J1` says that, at every cutoff, no other group has
-  more axes of `J1` above the cutoff than `A` has. It is exactly what a cutoff test needs in order
-  to give no other group more rejecting axes than `A` (`countLeadsOn_iff_cutoff`). It holds when
-  `A` has the largest `|t|` on every axis of `J1` (`countLeadsOn_of_leadsOn`).
-* **The guarantee.** Assume `NullBlockInvariant` for the pairs on `J0`. It follows from the
-  invariance above (`nullBlockInvariant_axisPairs`). The chance of naming a wrong group is at most
-  the level `a` plus the chance that the condition fails on the treated axes (`wrongName_exact_le`,
-  `wrongName_mc_le`). When the condition always holds, it is at most `a`
-  (`wrongName_exact_le_level`, `wrongName_mc_le_level`).
-
-`WrongGroupLeak.lean` says when the condition holds. `WrongGroupCounterexample.lean` shows that it
-cannot be dropped. `WrongGroupLeaveOneOut.lean` gives a check that needs no such condition.
-
-Strong control of the family-wise error rate is due to Westfall and Young (1993) and Romano and
-Wolf (2005). The step from strong control to the naming rule is our addition.
+**A condition on the statistics.** `CountLeadsOn e A J1` says that, at every cutoff, no other group
+has more axes of `J1` above the cutoff than `A` has. Then `A` is not overtaken on `J1`, whatever the
+cutoff of the test is (`not_overtaken_of_countLeadsOn`, `countLeadsOn_iff_cutoff`). It holds when
+`A` has the largest `|t|` on every axis of `J1` (`countLeadsOn_of_leadsOn`). An auditor can check
+neither condition, because both name the treated group `A`.
 
 ## Main declarations
 
-* `namesFromThree`, `IsLeader`, `Names`, `WrongName`, `WrongPlurality`, `mcWrongNameProb`.
+* `Names`, `names_iff_leader`, `namesFromThree`, `IsLeader`, `WrongName`, `WrongPlurality`.
+* `Overtaken`, `wrongPlurality_split`.
 * `CountLeadsOn`, `LeadsOn`, `axisPairs`.
 * `null_axis_count_of_lt`, `null_axis_count_of_names`: the count a wrong name needs, on fixed data.
-* `wrongPlurality_exact_le`, `wrongPlurality_mc_le`: the bounds for any strict plurality rule.
-* `wrongName_exact_le`, `wrongName_mc_le` and their corollaries.
 -/
 
 namespace LeanInterp.DifferentialTreatmentTest
@@ -63,7 +51,7 @@ variable {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] [Fintype J] [De
 
 /-! ### The rule and the error -/
 
-/-- **The naming rule of Section 4.2.** Given the rejecting pairs `R` and a group `cstar` with the
+/-- **The second step of the rule.** Given the rejecting pairs `R` and a group `cstar` with the
 largest statistic, name `cstar` when it has more rejecting axes than every other group and at
 least three of them. Otherwise name no one. -/
 def namesFromThree (R : Finset (G × J)) (cstar : G) : Option G :=
@@ -73,12 +61,10 @@ def namesFromThree (R : Finset (G × J)) (cstar : G) : Option G :=
 /-- Group `c` is a **leader** when one of its pairs attains the largest statistic `S`. -/
 def IsLeader (e : ExcessGrid G I J) (c : G) : Prop := ∃ j, pairT (c, j) e = statS e
 
-/-- The pipeline **names** group `B`: `B` is a leader and the rule accepts it. If several groups
-tie for the largest statistic, we ask whether the rule accepts `B` as the leader. At most one
-group can pass (`Names.unique`), so the way ties are broken does not matter for who can be
-named. -/
+/-- The pipeline **names** group `B`, given the rejecting pairs `R` and the excess array `e`: `B`
+meets the three conditions of the current rule. -/
 def Names (R : Finset (G × J)) (e : ExcessGrid G I J) (B : G) : Prop :=
-  IsLeader e B ∧ namesFromThree R B = some B
+  IsIdentified (groupStat e) R B
 
 /-- **The auditor's error.** The pipeline names some group other than `A`. This is an error when `A`
 is the only treated group. The definition itself does not assume that. -/
@@ -101,11 +87,45 @@ theorem namesFromThree_eq_some_iff (R : Finset (G × J)) (B : G) :
   · exact ⟨fun _ => h, fun _ => rfl⟩
   · exact ⟨fun h' => absurd h' (by simp), fun h' => absurd h' h⟩
 
+omit [DecidableEq G] [DecidableEq J] in
+/-- A group is a leader in the sense of `WrongGroup.lean` exactly when no group has a larger
+statistic, provided the audit has an axis. -/
+theorem isLeader_iff_groupStat [Nonempty J] (e : ExcessGrid G I J) (c : G) :
+    IsLeader e c ↔ ∀ c', groupStat e c' ≤ groupStat e c := by
+  constructor
+  · rintro ⟨j, hj⟩ c'
+    refine le_trans ?_ (pairT_le_groupStat e c j)
+    rw [hj, statS_eq_sup_groupStat]
+    exact le_sup (f := groupStat e) (mem_univ c')
+  · intro h
+    obtain ⟨j, -, hj⟩ := exists_mem_eq_sup univ univ_nonempty fun j => pairT (c, j) e
+    exact ⟨j, hj.symm.trans (groupStat_eq_statS e h)⟩
+
+/-- **The rule in two steps.** The pipeline names `B` exactly when `B` is a leader and
+`namesFromThree` accepts it. If several groups tie for the largest statistic, we ask this of each of
+them, and at most one can pass (`Names.unique`). -/
+theorem names_iff_leader (R : Finset (G × J)) (e : ExcessGrid G I J) (B : G) :
+    Names R e B ↔ IsLeader e B ∧ namesFromThree R B = some B := by
+  have key : ∀ _ : 3 ≤ #(axesOf R B),
+      (IsLeader e B ↔ ∀ c', groupStat e c' ≤ groupStat e B) := fun h3 =>
+    have : Nonempty J := (card_pos.1 (by omega : 0 < #(axesOf R B))).elim fun j _ => ⟨j⟩
+    isLeader_iff_groupStat e B
+  rw [namesFromThree_eq_some_iff]
+  exact ⟨fun h => ⟨(key h.three_le).2 h.largest, h.plurality, h.three_le⟩,
+    fun h => ⟨(key h.2.2).1 h.1, h.2.2, h.2.1⟩⟩
+
+omit [Fintype G] in
+/-- `Names` is the condition `IsIdentified` for the statistics of the groups. -/
+theorem names_iff_isIdentified (e : ExcessGrid G I J) (R : Finset (G × J)) (c : G) :
+    Names R e c ↔ IsIdentified (groupStat e) R c :=
+  Iff.rfl
+
+omit [Fintype G] in
 /-- A wrong name needs a wrong plurality. -/
 theorem WrongName.wrongPlurality {A : G} {R : Finset (G × J)} {e : ExcessGrid G I J}
     (h : WrongName A R e) : WrongPlurality A R := by
   obtain ⟨B, hBA, hB⟩ := h
-  exact ⟨B, hBA, ((namesFromThree_eq_some_iff R B).1 hB.2).1⟩
+  exact ⟨B, hBA, hB.plurality⟩
 
 /-- The rule `nameGroup`, whose threshold depends on the number of axes, also needs a wrong
 plurality to name a wrong group. -/
@@ -115,28 +135,18 @@ theorem wrongPlurality_of_nameGroup {A B : G} {R : Finset (G × J)} (hBA : B ≠
   split_ifs at h with hrule
   exact ⟨B, hBA, hrule.1⟩
 
+omit [Fintype G] in
 /-- The pipeline names at most one group. -/
 theorem Names.unique {R : Finset (G × J)} {e : ExcessGrid G I J} {B B' : G}
-    (h : Names R e B) (h' : Names R e B') : B = B' := by
-  by_contra hne
-  have h1 := ((namesFromThree_eq_some_iff R B).1 h.2).1 B' (Ne.symm hne)
-  have h2 := ((namesFromThree_eq_some_iff R B').1 h'.2).1 B hne
-  omega
+    (h : Names R e B) (h' : Names R e B') : B = B' :=
+  IsIdentified.unique h h'
 
 /-- If every group rejects on the same axes, and there are at least two groups, the pipeline names
 no one. -/
 theorem not_names_of_symmetric (R : Finset (G × J)) (e : ExcessGrid G I J)
     (hN : 2 ≤ Fintype.card G) (hsym : ∀ c c' j, (c, j) ∈ R ↔ (c', j) ∈ R) (B : G) :
-    ¬ Names R e B := by
-  intro h
-  obtain ⟨c, hc⟩ := Fintype.exists_ne_of_one_lt_card (by omega) B
-  have hlt := ((namesFromThree_eq_some_iff R B).1 h.2).1 c hc
-  have heq : axesOf R c = axesOf R B := by
-    ext j
-    rw [mem_axesOf, mem_axesOf]
-    exact hsym c B j
-  rw [heq] at hlt
-  exact lt_irrefl _ hlt
+    ¬ Names R e B :=
+  identifyGroup_eq_none_iff.1 (identifyGroup_eq_none_of_symmetric hN (groupStat e) R hsym) B
 
 /-! ### Rejection sets are cut off at a value of the statistic -/
 
@@ -235,13 +245,14 @@ theorem null_axis_count_of_lt {e : ExcessGrid G I J} {R : Finset (G × J)}
   rw [split A, split B] at hlt
   omega
 
+omit [Fintype G] in
 /-- **The count a wrong name needs.** `null_axis_count_of_lt` for a group `B` that the pipeline
 names. -/
 theorem null_axis_count_of_names {e : ExcessGrid G I J} {R : Finset (G × J)}
     (hR : IsUpperCut e R) {A B : G} (hBA : B ≠ A) {J0 : Finset J}
     (hlead : CountLeadsOn e A J0ᶜ) (hB : Names R e B) :
     #(axesOf R A ∩ J0) + (#(axesOf R A ∩ J0ᶜ) - #(axesOf R B ∩ J0ᶜ)) < #(axesOf R B ∩ J0) :=
-  null_axis_count_of_lt hR hBA hlead (((namesFromThree_eq_some_iff R B).1 hB.2).1 A hBA.symm)
+  null_axis_count_of_lt hR hBA hlead (hB.plurality A hBA.symm)
 
 omit [Fintype G] in
 /-- If `A` leads the count outside `J0` and another group has more rejecting axes than `A`, that
@@ -256,13 +267,14 @@ theorem exists_null_axis_of_lt {e : ExcessGrid G I J} {R : Finset (G × J)}
   rw [mem_inter, mem_axesOf] at hj
   exact ⟨j, hj.2, hj.1⟩
 
+omit [Fintype G] in
 /-- `exists_null_axis_of_lt` for a group `B` that the pipeline names. -/
 theorem exists_null_axis_of_names {e : ExcessGrid G I J} {R : Finset (G × J)}
     (hR : IsUpperCut e R) {A B : G} (hBA : B ≠ A) {J0 : Finset J}
     (hlead : CountLeadsOn e A J0ᶜ) (hB : Names R e B) : ∃ j ∈ J0, (B, j) ∈ R :=
-  exists_null_axis_of_lt hR hBA hlead (((namesFromThree_eq_some_iff R B).1 hB.2).1 A hBA.symm)
+  exists_null_axis_of_lt hR hBA hlead (hB.plurality A hBA.symm)
 
-/-! ### The probability of a wrong name -/
+/-! ### The pairs on a set of axes -/
 
 /-- The pairs `(c, j)` whose axis `j` lies in `J0`, for every group `c`. -/
 def axisPairs (G : Type*) [Fintype G] (J0 : Finset J) : Finset (G × J) :=
@@ -273,197 +285,53 @@ omit [DecidableEq G] in
 @[simp] theorem mem_axisPairs {J0 : Finset J} {h : G × J} : h ∈ axisPairs G J0 ↔ h.2 ∈ J0 := by
   simp [axisPairs]
 
-/-- If the law of the excesses on the axes `J0` is invariant under relabelling, the pairs on `J0`
-satisfy the hypothesis of strong control. No condition is placed on the other axes. -/
-theorem nullBlockInvariant_axisPairs {Ω : Type*} [Fintype Ω] (P : FinDist Ω)
-    (data : Ω → RateGrid G I J) (J0 : Finset J)
-    (hnull : LawInvariant (Relabel G I) P fun ω => axisSlice J0 (excess (data ω))) :
-    NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
-      (axisPairs G J0) := by
-  refine nullBlockInvariant_of_factor (axisSlice J0) (axisSlice_smul J0) pairT
-    (fun h z => if hj : h.2 ∈ J0 then absT (fun i => z h.1 i ⟨h.2, hj⟩) else ⊥) _ ?_ P _ hnull
-  intro h hh e
-  simp [pairT, axisSlice, mem_axisPairs.1 hh]
+/-! ### Splitting a wrong name between the null axes and the others -/
 
-/-- **Union bound.** If the event `E` can only happen together with `F` or `H`, its probability is
-at most the sum of theirs. -/
-theorem FinDist.probOf_le_add {Ω : Type*} [Fintype Ω] (P : FinDist Ω) {E F H : Ω → Prop}
-    [DecidablePred E] [DecidablePred F] [DecidablePred H] (h : ∀ ω, E ω → F ω ∨ H ω) :
-    P.probOf E ≤ P.probOf F + P.probOf H := by
-  simp only [FinDist.probOf, FinDist.expect, ← sum_add_distrib, ← mul_add]
-  refine sum_le_sum fun ω _ => mul_le_mul_of_nonneg_left ?_ (P.nonneg ω)
-  by_cases hE : E ω
-  · rcases h ω hE with hF | hH
-    · simp only [hE, hF, ↓reduceIte]
-      split_ifs <;> norm_num
-    · simp only [hE, hH, ↓reduceIte]
-      split_ifs <;> norm_num
-  · simp only [hE, ↓reduceIte]
-    split_ifs <;> norm_num
+/-- Group `A` is **overtaken** on the axes `J1`: some other group has more rejecting axes in `J1`
+than `A` has. -/
+def Overtaken (R : Finset (G × J)) (A : G) (J1 : Finset J) : Prop :=
+  ∃ B, B ≠ A ∧ #(axesOf R A ∩ J1) < #(axesOf R B ∩ J1)
 
-/-- **Where a wrong plurality comes from.** For any rejection set cut from above, a wrong plurality
-implies that some pair on `J0` rejects, or that `A` does not lead the count outside `J0`. -/
+omit [Fintype J] [Fintype G] in
+/-- If `A` leads the count on `J1`, no rejection set cut from above overtakes `A` there. -/
+theorem not_overtaken_of_countLeadsOn {e : ExcessGrid G I J} {R : Finset (G × J)}
+    (hR : IsUpperCut e R) {A : G} {J1 : Finset J} (hlead : CountLeadsOn e A J1) :
+    ¬ Overtaken R A J1 := fun ⟨_, hBA, hB⟩ =>
+  absurd hB (not_lt.2 (card_axesOf_inter_le hR hlead hBA))
+
+/-- If a group rejects on more axes than there are outside `J0`, one of its rejections is on `J0`.
+-/
+theorem exists_axisPairs_mem_of_card {R : Finset (G × J)} {c : G} {J0 : Finset J}
+    (many : #J0ᶜ < #(axesOf R c)) : ∃ h ∈ axisPairs G J0, h ∈ R := by
+  obtain ⟨j, hj, hjJ0⟩ := exists_mem_notMem_of_card_lt_card many
+  exact ⟨(c, j), mem_axisPairs.2 (by simpa using hjJ0), (mem_axesOf _ _ _).1 hj⟩
+
+/-- **Where a wrong plurality comes from.** For every rejection set, a wrong plurality implies that
+some pair on `J0` rejects, or that `A` is overtaken outside `J0`. -/
+theorem wrongPlurality_split {R : Finset (G × J)} {A : G} {J0 : Finset J}
+    (hw : WrongPlurality A R) : (∃ h ∈ axisPairs G J0, h ∈ R) ∨ Overtaken R A J0ᶜ := by
+  obtain ⟨B, hBA, hB⟩ := hw
+  by_cases overtaken : #(axesOf R A ∩ J0ᶜ) < #(axesOf R B ∩ J0ᶜ)
+  · exact Or.inr ⟨B, hBA, overtaken⟩
+  · have split : ∀ d, #(axesOf R d) = #(axesOf R d ∩ J0) + #(axesOf R d ∩ J0ᶜ) := fun d => by
+      rw [← card_inter_add_card_sdiff (axesOf R d) J0, sdiff_eq_inter_compl]
+    have more := hB A hBA.symm
+    rw [split A, split B] at more
+    obtain ⟨j, hj⟩ := card_pos.1 (by omega : 0 < #(axesOf R B ∩ J0))
+    rw [mem_inter, mem_axesOf] at hj
+    exact Or.inl ⟨(B, j), mem_axisPairs.2 hj.2, hj.1⟩
+
+/-- The same split with the condition on the statistics, for a rejection set cut from above. -/
 theorem wrongPlurality_imp {e : ExcessGrid G I J} {R : Finset (G × J)} (hR : IsUpperCut e R)
     {A : G} {J0 : Finset J} (hw : WrongPlurality A R) :
-    (∃ h ∈ axisPairs G J0, h ∈ R) ∨ ¬ CountLeadsOn e A J0ᶜ := by
-  obtain ⟨B, hBA, hB⟩ := hw
-  by_cases hlead : CountLeadsOn e A J0ᶜ
-  · obtain ⟨j, hj, hrej⟩ := exists_null_axis_of_lt hR hBA hlead (hB A hBA.symm)
-    exact Or.inl ⟨(B, j), mem_axisPairs.2 hj, hrej⟩
-  · exact Or.inr hlead
+    (∃ h ∈ axisPairs G J0, h ∈ R) ∨ ¬ CountLeadsOn e A J0ᶜ :=
+  (wrongPlurality_split hw).imp_right fun overtaken hlead =>
+    not_overtaken_of_countLeadsOn hR hlead overtaken
 
 /-- `wrongPlurality_imp` for a wrong name. -/
 theorem wrongName_imp {e : ExcessGrid G I J} {R : Finset (G × J)} (hR : IsUpperCut e R) {A : G}
     {J0 : Finset J} (hw : WrongName A R e) :
     (∃ h ∈ axisPairs G J0, h ∈ R) ∨ ¬ CountLeadsOn e A J0ᶜ :=
   wrongPlurality_imp hR hw.wrongPlurality
-
-variable [DecidableEq I] {Ω : Type*} [Fintype Ω]
-
-open Classical in
-/-- **The chance of a wrong plurality, exact test.** The bound of `wrongName_exact_le` for the
-larger event that some group other than `A` has more rejecting axes than every other group. It
-covers every naming rule that asks for a strict plurality, whatever its threshold. -/
-theorem wrongPlurality_exact_le (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G)
-    (J0 : Finset J)
-    (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
-      (axisPairs G J0)) {a : ℝ} (ha : 0 ≤ a) :
-    P.probOf (fun ω => WrongPlurality A (rejectSetExact (excess (data ω)) a)) ≤
-      a + P.probOf (fun ω => ¬ CountLeadsOn (excess (data ω)) A J0ᶜ) := by
-  refine (P.probOf_le_add fun ω hw => ?_).trans (add_le_add_left
-    (strongFWER_exact P (fun ω => excess (data ω)) pairT (axisPairs G J0) hpiv ha) _)
-  refine (wrongPlurality_imp (isUpperCut_rejectSetExact _ a) hw).imp_left ?_
-  rintro ⟨h, hh, hrej⟩
-  exact ⟨h, hh, (mem_filter.1 hrej).2⟩
-
-open Classical in
-/-- **The chance of naming a wrong group, exact test.** Let `J0` be a set of axes whose pairs
-satisfy `NullBlockInvariant`, the hypothesis of strong control. On the other axes the data is
-arbitrary. Then the chance that the pipeline names a group other than `A` is at most the level `a`
-plus the chance that `A` fails to lead the count on the other axes. -/
-theorem wrongName_exact_le (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G) (J0 : Finset J)
-    (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
-      (axisPairs G J0)) {a : ℝ} (ha : 0 ≤ a) :
-    P.probOf (fun ω => WrongName A (rejectSetExact (excess (data ω)) a) (excess (data ω))) ≤
-      a + P.probOf (fun ω => ¬ CountLeadsOn (excess (data ω)) A J0ᶜ) :=
-  (P.probOf_mono fun _ hw => hw.wrongPlurality).trans (wrongPlurality_exact_le P data A J0 hpiv ha)
-
-open Classical in
-/-- **At most the level, exact test.** If `A` leads the count on the treated axes in every outcome,
-the chance of naming a wrong group is at most `a`. -/
-theorem wrongName_exact_le_level (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G)
-    (J0 : Finset J)
-    (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
-      (axisPairs G J0))
-    (hlead : ∀ ω, CountLeadsOn (excess (data ω)) A J0ᶜ) {a : ℝ} (ha : 0 ≤ a) :
-    P.probOf (fun ω => WrongName A (rejectSetExact (excess (data ω)) a) (excess (data ω))) ≤
-      a := by
-  refine (wrongName_exact_le P data A J0 hpiv ha).trans_eq ?_
-  simp [hlead, FinDist.probOf, FinDist.expect_const]
-
-open Classical in
-/-- The chance, over `R` uniform shuffles, that the Monte Carlo rejection set of the excess array
-`e` has the property `E`. -/
-noncomputable def mcEventProb (E : Finset (G × J) → Prop) (e : ExcessGrid G I J) (R : ℕ) (a : ℝ) :
-    ℝ :=
-  (∑ g : Fin R → Relabel G I, if E (rejectSetMc e g a) then (1 : ℝ) else 0) /
-    Fintype.card (Relabel G I) ^ R
-
-/-- The chance, over `R` uniform shuffles, that the Monte Carlo pipeline names a group other than
-`A` on the excess array `e`. -/
-noncomputable def mcWrongNameProb (A : G) (e : ExcessGrid G I J) (R : ℕ) (a : ℝ) : ℝ :=
-  mcEventProb (fun S => WrongName A S e) e R a
-
-omit [DecidableEq J] in
-/-- A larger event has a larger chance over the shuffles. -/
-theorem mcEventProb_mono {E F : Finset (G × J) → Prop} (h : ∀ S, E S → F S)
-    (e : ExcessGrid G I J) (R : ℕ) (a : ℝ) : mcEventProb E e R a ≤ mcEventProb F e R a := by
-  unfold mcEventProb
-  gcongr with g
-  split_ifs with hE hF
-  · exact le_rfl
-  · exact absurd (h _ hE) hF
-  · exact zero_le_one
-  · exact le_rfl
-
-open Classical in
-/-- On fixed data, the Monte Carlo chance of a wrong plurality is at most the chance that some pair
-on `J0` rejects, plus one if `A` does not lead the count outside `J0`. -/
-theorem mcWrongPluralityProb_le (A : G) (e : ExcessGrid G I J) (J0 : Finset J) (R : ℕ) (a : ℝ) :
-    mcEventProb (WrongPlurality A) e R a ≤
-      mcFamilyRejectProb (Relabel G I) pairT (axisPairs G J0) e R a +
-        if ¬ CountLeadsOn e A J0ᶜ then 1 else 0 := by
-  have hpos : (0 : ℝ) < Fintype.card (Relabel G I) ^ R := by
-    have : 0 < Fintype.card (Relabel G I) := Fintype.card_pos
-    positivity
-  by_cases hlead : CountLeadsOn e A J0ᶜ
-  · simp only [hlead, not_true_eq_false, ↓reduceIte, add_zero]
-    unfold mcEventProb mcFamilyRejectProb
-    refine div_le_div_of_nonneg_right (sum_le_sum fun g _ => ?_) hpos.le
-    by_cases hw : WrongPlurality A (rejectSetMc e g a)
-    · obtain ⟨h, hh, hrej⟩ :=
-        (wrongPlurality_imp (isUpperCut_rejectSetMc e g a) hw).resolve_right (not_not.2 hlead)
-      have hfam : ∃ h ∈ axisPairs G J0, adjMcP pairT h e g ≤ a := ⟨h, hh, (mem_filter.1 hrej).2⟩
-      simp only [hw, hfam, ↓reduceIte, le_refl]
-    · simp only [hw, ↓reduceIte]
-      split_ifs <;> norm_num
-  · simp only [hlead, not_false_eq_true, ↓reduceIte]
-    have hone : mcEventProb (WrongPlurality A) e R a ≤ 1 := by
-      unfold mcEventProb
-      rw [div_le_one hpos]
-      calc _ ≤ ∑ _g : Fin R → Relabel G I, (1 : ℝ) :=
-            sum_le_sum fun g _ => by split_ifs <;> norm_num
-        _ = _ := by simp
-    have hnonneg : 0 ≤ mcFamilyRejectProb (Relabel G I) pairT (axisPairs G J0) e R a := by
-      unfold mcFamilyRejectProb
-      exact div_nonneg (sum_nonneg fun g _ => by split_ifs <;> norm_num) hpos.le
-    linarith
-
-open Classical in
-/-- `mcWrongPluralityProb_le` for a wrong name. -/
-theorem mcWrongNameProb_le (A : G) (e : ExcessGrid G I J) (J0 : Finset J) (R : ℕ) (a : ℝ) :
-    mcWrongNameProb A e R a ≤ mcFamilyRejectProb (Relabel G I) pairT (axisPairs G J0) e R a +
-      if ¬ CountLeadsOn e A J0ᶜ then 1 else 0 :=
-  (mcEventProb_mono (fun _ hw => hw.wrongPlurality) e R a).trans
-    (mcWrongPluralityProb_le A e J0 R a)
-
-open Classical in
-/-- **The chance of a wrong plurality, as the pipeline runs it.** The Monte Carlo version of
-`wrongPlurality_exact_le`, for every naming rule that asks for a strict plurality. -/
-theorem wrongPlurality_mc_le (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G) (J0 : Finset J)
-    (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
-      (axisPairs G J0)) (R : ℕ) {a : ℝ} (ha : 0 ≤ a) :
-    P.expect (fun ω => mcEventProb (WrongPlurality A) (excess (data ω)) R a) ≤
-      a + P.probOf (fun ω => ¬ CountLeadsOn (excess (data ω)) A J0ᶜ) := by
-  refine (P.expect_mono fun ω => mcWrongPluralityProb_le A (excess (data ω)) J0 R a).trans ?_
-  have hsplit : ∀ h₁ h₂ : Ω → ℝ, P.expect (fun ω => h₁ ω + h₂ ω) = P.expect h₁ + P.expect h₂ :=
-    fun h₁ h₂ => by simp only [FinDist.expect, mul_add, sum_add_distrib]
-  rw [hsplit]
-  exact add_le_add_left
-    (strongFWER_mc P (fun ω => excess (data ω)) pairT (axisPairs G J0) hpiv R ha) _
-
-open Classical in
-/-- **The chance of naming a wrong group, as the pipeline runs it.** The Monte Carlo version of
-`wrongName_exact_le`: with `R` random shuffles, over the data and the shuffles, the chance of a
-wrong name is at most the level `a` plus the chance that `A` fails to lead the count on the axes
-outside `J0`. -/
-theorem wrongName_mc_le (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G) (J0 : Finset J)
-    (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
-      (axisPairs G J0)) (R : ℕ) {a : ℝ} (ha : 0 ≤ a) :
-    P.expect (fun ω => mcWrongNameProb A (excess (data ω)) R a) ≤
-      a + P.probOf (fun ω => ¬ CountLeadsOn (excess (data ω)) A J0ᶜ) :=
-  (P.expect_mono fun _ => mcEventProb_mono (fun _ hw => hw.wrongPlurality) _ R a).trans
-    (wrongPlurality_mc_le P data A J0 hpiv R ha)
-
-/-- **At most the level, as the pipeline runs it.** If `A` leads the count on the treated axes in
-every outcome, the Monte Carlo pipeline names a wrong group with chance at most `a`. -/
-theorem wrongName_mc_le_level (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G)
-    (J0 : Finset J)
-    (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
-      (axisPairs G J0))
-    (hlead : ∀ ω, CountLeadsOn (excess (data ω)) A J0ᶜ) (R : ℕ) {a : ℝ} (ha : 0 ≤ a) :
-    P.expect (fun ω => mcWrongNameProb A (excess (data ω)) R a) ≤ a := by
-  refine (wrongName_mc_le P data A J0 hpiv R ha).trans_eq ?_
-  simp [hlead, FinDist.probOf, FinDist.expect_const]
 
 end LeanInterp.DifferentialTreatmentTest

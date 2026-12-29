@@ -10,6 +10,7 @@ Every predicted sign is `−1`: the prediction says that a group loses on the ax
   test gets p-value `1`, on the same data and the same shuffles. So a signed rejection does not
   imply a two-sided one. The signed statistic attains `S` here, so the example also shows that the
   inequality of `signed_mcPValue_le_of_attains` can be strict.
+  The draw is chosen by hand and is rare.
 * `sanity_signedNull`: the null of the signed test holds with three groups, and the signed and the
   two-sided statistics differ.
 -/
@@ -81,7 +82,12 @@ theorem statSigned_rotatedRates : statSigned (-1) (excess rotatedRates) = ⊤ :=
 loses the same amount at both instructions, and the predicted sign is `−1`. Both statistics are
 infinite. Every shuffle drawn is the one that undoes the rotation. After it, a different group gains
 the same amount at both instructions. The two-sided statistic is again infinite, so the two-sided
-p-value is `1`. The signed statistic falls to at most `1`, so the signed p-value is `1/(R + 1)`. -/
+p-value is `1`. The signed statistic falls to at most `1`, so the signed p-value is `1/(R + 1)`.
+
+We chose this draw by hand. Uniform shuffles give it with probability `(1/36)^R`. The exact p-values
+on the same data are `1/3` signed and `1/2` two-sided (we counted the 36 shuffles outside Lean), and
+neither test rejects at a usual level. The theorem shows that the two p-values can differ. It does
+not show that the signed test finds more in practice. -/
 theorem signed_rejects_twoSided_does_not (R : ℕ) :
     let g : Fin R → Relabel (Fin 3) (Fin 2) := fun _ => rotateSecond⁻¹
     statSigned (-1) (excess rotatedRates) = statS (excess rotatedRates) ∧

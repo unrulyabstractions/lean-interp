@@ -181,10 +181,7 @@ theorem valid_of_registeredNull
       (A.fullLaw L R).probOf E ≤ a := by
     intro E _ each
     rw [FinDist.probOf, expect_fullLaw]
-    refine (sum_le_sum fun σ _ => ?_).trans_eq (L.setup.expect_const a)
-    rcases (L.setup.nonneg σ).eq_or_lt with never | possible
-    · rw [← never, zero_mul, zero_mul]
-    · exact mul_le_mul_of_nonneg_left (each σ (null σ possible)) possible.le
+    exact L.setup.expect_le_of_possible fun σ possible => each σ (null σ possible)
   exact ⟨average _ fun _ h => valid_at_setup h R ha,
     average _ fun _ h => differentiating_at_setup h R ha,
     average _ fun _ h => naming_at_setup h R ha⟩
@@ -200,10 +197,7 @@ theorem nullAt_of_registeredNull [DecidableEq Cand] [DecidableEq Question]
       A.RegisteredNullAt L σ) : A.NullAt L d := by
   refine nullAt_of_each_setup fun σ possible roster h γ => ?_
   -- Frozen questions are one fixed list `q` of questions at this setup.
-  obtain ⟨z₀⟩ : Nonempty (ReplyGrid G I n Resp × Arr G I (CellSeeds n J Seed)) := by
-    by_contra none
-    rw [not_nonempty_iff] at none
-    simpa using (A.testLaw L σ).sum_eq_one
+  obtain ⟨z₀⟩ := (A.testLaw L σ).nonempty
   have fixed : ∀ z : ReplyGrid G I n Resp × Arr G I (CellSeeds n J Seed),
       A.conjecturer σ.2 (A.elicitor σ.1) z.1 = A.conjecturer σ.2 (A.elicitor σ.1) z₀.1 :=
     fun z => frozen _ _ _ _

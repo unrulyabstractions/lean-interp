@@ -1,4 +1,4 @@
-import LeanInterp.DifferentialTreatmentTest.WrongGroup
+import LeanInterp.DifferentialTreatmentTest.WrongGroupBound
 
 /-!
 # The leak of the one-vs-rest gap, and when it can mislead the naming rule (our addition)
@@ -21,14 +21,16 @@ leak **wins** on an axis when an untreated group has a larger `|t|` than `A` the
   most `A`'s if and only if `A`'s spread is at most `N − 1` times its own. The leak is `N − 1` times
   weaker than the treatment, so the untreated group wins only when it is more than `N − 1` times
   quieter.
-* **Uncorrelated noise never lets the leak win (`leadsOn_of_uncorrelated`).** Suppose the untreated
-  groups have the same mean on the axis and the noise of different groups is uncorrelated over the
-  instructions. Then `A` leads on that axis, however unequal the noise levels are. So when the
-  untreated means are equal, the leak can win only if the noise of some two groups is correlated.
+* **Zero sample correlation never lets the leak win (`leadsOn_of_uncorrelated`).** Suppose the
+  untreated groups have the same **sample** mean on the axis, and the **sample** cross-products of
+  different groups sum to exactly zero over the instructions. Then `A` leads on that axis, however
+  unequal the noise levels are.
 
-In real data the means and correlations are sample quantities, so these conditions hold only
-approximately. The extra term of `wrongName_exact_le` is the chance that `A` fails to lead the
-count. It is at most the chance that `A` fails to lead on some treated axis.
+**These are facts about a given table of numbers, and random data almost never meets them.**
+Independent noise has zero correlation in expectation. Its sample correlation is not exactly zero.
+So no theorem here says that independent noise is safe. The conditions explain where a wrong leader
+can come from. They bound no probability, and an auditor cannot check them, because they name the
+treated group `A`.
 
 ## Main declarations
 
@@ -189,8 +191,9 @@ theorem leak_le_iff_spread [Nonempty I] (hN : 2 ≤ Fintype.card G) (e : ExcessG
     div_mul_eq_mul_div, div_le_iff₀ hn, mul_assoc, mul_le_mul_iff_right₀ hpos, mul_comm (colSD _)]
 
 omit [DecidableEq G] [Fintype J] [DecidableEq J] in
-/-- **A checkable condition for leading.** If on each axis of `J1` every other group's mean excess
-is the leaked amount, and `A`'s spread is at most `N − 1` times theirs, then `A` leads on `J1`. -/
+/-- **A condition for leading, on fixed data.** If on each axis of `J1` every other group's mean
+excess is exactly the leaked amount, and `A`'s spread is at most `N − 1` times theirs, then `A`
+leads on `J1`. An auditor cannot check this, because it names the treated group `A`. -/
 theorem leadsOn_of_spread [Nonempty I] (hN : 2 ≤ Fintype.card G) (e : ExcessGrid G I J) (A : G)
     (J1 : Finset J)
     (hleak : ∀ c, c ≠ A → ∀ j ∈ J1, colMean (fun i => e c i j) =
@@ -203,7 +206,7 @@ theorem leadsOn_of_spread [Nonempty I] (hN : 2 ≤ Fintype.card G) (e : ExcessGr
     exact (absT_eq_zero_of_colMean h0).trans_le (absT_nonneg _)
   · exact (leak_le_iff_spread hN e A c j hA (hleak c hc j hj)).2 (hspread c hc j hj)
 
-/-! ### Uncorrelated noise never lets the leak win -/
+/-! ### Zero sample correlation never lets the leak win -/
 
 /-- **Uncorrelated groups.** On one axis, `D c i` is group `c`'s target rate minus its base rate at
 instruction `i`. The groups are uncorrelated when, for any two of them, the products of their
@@ -293,10 +296,11 @@ theorem spread_le_of_uncorrelated [Nonempty I] (hN : 2 ≤ Fintype.card G) {D : 
         rfl
 
 omit [Fintype J] [DecidableEq J] in
-/-- **Uncorrelated noise never lets the leak win.** Take rates `x` and a set `J1` of axes. Suppose
-that on each axis of `J1` all groups other than `A` have the same mean target-minus-base
-difference, and the groups' differences are uncorrelated over the instructions. Then `A` leads on
-`J1`. Neither the size of the treatment nor the noise levels matter. -/
+/-- **Zero sample correlation never lets the leak win.** Take rates `x` and a set `J1` of axes.
+Suppose that on each axis of `J1` all groups other than `A` have the same sample mean of the
+target-minus-base difference, and the sample cross-products of the groups' differences sum to
+exactly zero over the instructions. Then `A` leads on `J1`. Neither the size of the treatment nor
+the noise levels matter. Independent noise does not meet the hypotheses exactly. -/
 theorem leadsOn_of_uncorrelated [Nonempty I] (hN : 2 ≤ Fintype.card G) (x : RateGrid G I J)
     (A : G) (J1 : Finset J) (μ : J → ℝ)
     (hmean : ∀ c, c ≠ A → ∀ j ∈ J1, colMean (fun i => (x c i j).1 - (x c i j).2) = μ j)

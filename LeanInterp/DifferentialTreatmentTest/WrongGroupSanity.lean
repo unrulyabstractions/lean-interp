@@ -172,7 +172,8 @@ theorem names_of_highAlways (hB : ∀ i, (π i)⁻¹ B = 0) :
       rintro rfl
       exact absurd hj (by decide)
     exact (by decide : 3 ≤ #({0, 1, 2} : Finset (Fin 4))).trans (card_le_card hsub)
-  refine ⟨⟨0, ?_⟩, (namesFromThree_eq_some_iff _ _).2 ⟨fun c hc => ?_, hthree⟩⟩
+  refine (names_iff_leader _ _ _).2
+    ⟨⟨0, ?_⟩, (namesFromThree_eq_some_iff _ _).2 ⟨fun c hc => ?_, hthree⟩⟩
   · rw [htop 0 (by decide)]
     refine (top_le_iff.1 ?_).symm
     rw [← htop 0 (by decide)]

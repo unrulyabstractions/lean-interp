@@ -115,10 +115,7 @@ theorem registeredNullAt_of_sharedReaction
   intro h γ
   set L : AuditLaw G I J n Elic Helper X Resp Seed :=
     ⟨setup, independentReplies target reference n, seeds⟩
-  obtain ⟨z₀⟩ : Nonempty (ReplyGrid G I n Resp × Arr G I (CellSeeds n J Seed)) := by
-    by_contra none
-    rw [not_nonempty_iff] at none
-    simpa using (A.testLaw L σ).sum_eq_one
+  obtain ⟨z₀⟩ := (A.testLaw L σ).nonempty
   -- At this setup the questions are one fixed list, and the excess reads each cell's difference.
   set questions := A.conjecturer σ.2 (A.elicitor σ.1) z₀.1
   let read : G → I → (Fin n → Resp × Resp) × CellSeeds n J Seed → J → ℝ :=
