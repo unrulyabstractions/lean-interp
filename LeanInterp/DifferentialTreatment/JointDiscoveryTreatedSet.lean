@@ -20,6 +20,7 @@ side with its own replies in a reference model.
 ## Main declarations
 
 * `treatPrompts`, `treatedShare`, `groupLaw_treatPrompts`, `oneVsRest_treatPrompts`.
+* `eq_or_eq_compl_of_treatedShare`: only `S` and its complement separate the two kinds of prompts.
 * `isGroupOptimum_treated_iff`: the best groups are `S` and its complement.
 * `treatedSet_nondegenerate`: a sanity check with four prompts.
 * `treated_prompt_ties_with_the_rest`: one treated prompt of three is no longer the only best group.
@@ -96,6 +97,35 @@ theorem disjoint_of_treatedShare_eq_zero (hμ : ∀ x, 0 < μ x) (hU : U.Nonempt
   by_contra nonempty
   exact (groupMass_pos hμ (ne_empty_iff_nonempty.1 nonempty)).ne' zero
 
+omit [Fintype X] in
+/-- All of `S` is treated. -/
+theorem treatedShare_self (hμ : ∀ x, 0 < μ x) (hS : S.Nonempty) : treatedShare μ S S = 1 := by
+  rw [treatedShare, inter_self, div_self (groupMass_pos hμ hS).ne']
+
+/-- No prompt outside `S` is treated. -/
+theorem treatedShare_compl : treatedShare μ S Sᶜ = 0 := by
+  rw [treatedShare, disjoint_iff_inter_eq_empty.1 disjoint_compl_left, groupMass, sum_empty,
+    zero_div]
+
+/-- **Only `S` and its complement separate the treated from the untreated prompts completely.** If
+the treated shares inside and outside `U` differ by one, then `U` is `S` or the complement of
+`S`. -/
+theorem eq_or_eq_compl_of_treatedShare (hμ : ∀ x, 0 < μ x) (hU : U.Nonempty) (hUc : Uᶜ.Nonempty)
+    (full : 1 ≤ |treatedShare μ S U - treatedShare μ S Uᶜ|) : U = S ∨ U = Sᶜ := by
+  have inside := treatedShare_mem (S := S) hμ hU
+  have outside := treatedShare_mem (S := S) hμ hUc
+  rcases le_abs.1 full with up | down
+  · left
+    have sub := subset_of_treatedShare_eq_one hμ hU (by linarith [inside.2, outside.1])
+    have apart := disjoint_of_treatedShare_eq_zero hμ hUc (by linarith [inside.2, outside.1])
+    exact sub.antisymm fun x hx =>
+      by_contra fun out => disjoint_left.1 apart (mem_compl.2 out) hx
+  · right
+    have sub := subset_of_treatedShare_eq_one hμ hUc (by linarith [inside.1, outside.2])
+    have apart := disjoint_of_treatedShare_eq_zero hμ hU (by linarith [inside.1, outside.2])
+    exact Subset.antisymm (fun x hx => mem_compl.2 (disjoint_left.1 apart hx)) fun x hx =>
+      by_contra fun out => mem_compl.1 hx (sub (mem_compl.2 out))
+
 /-- **Searching every grouping finds the treated set, up to its complement.** The target gives the
 prompts in `S` the law `t` and all others the law `q ≠ t`. Pool prompts and search all groupings.
 A group is best exactly when it is `S` or the complement of `S`. So the search recovers the split.
@@ -104,13 +134,8 @@ theorem isGroupOptimum_treated_iff (hμ : ∀ x, 0 < μ x) (hS : S.Nonempty) (hS
     (differ : t ≠ q) {G : Grouping X} (hU : U ∈ G.parts) :
     IsGroupOptimum totalVariationDist (groupMass μ) (groupLaw μ (treatPrompts S t q)) Set.univ
       (G, U) ↔ U = S ∨ U = Sᶜ := by
-  have own_share : treatedShare μ S S = 1 := by
-    rw [treatedShare, inter_self, div_self (groupMass_pos hμ hS).ne']
-  have rest_share : treatedShare μ S Sᶜ = 0 := by
-    rw [treatedShare, disjoint_iff_inter_eq_empty.1 disjoint_compl_left, groupMass, sum_empty,
-      zero_div]
   have gap_S : oneVsRest μ (treatPrompts S t q) S = totalVariationDist t q := by
-    rw [oneVsRest_treatPrompts hμ hS hSc, own_share, rest_share]
+    rw [oneVsRest_treatPrompts hμ hS hSc, treatedShare_self hμ hS, treatedShare_compl]
     norm_num
   have gap_pos : 0 < totalVariationDist t q := (totalVariationDist_nonneg t q).lt_of_ne'
     fun h => differ ((totalVariationDist_eq_zero_iff t q).1 h)
@@ -131,22 +156,8 @@ theorem isGroupOptimum_treated_iff (hμ : ∀ x, 0 < μ x) (hS : S.Nonempty) (hS
     rw [groupGap_eq_oneVsRest _ hμ _ (by simp [splitGrouping_parts]),
       groupGap_eq_oneVsRest _ hμ _ hU, gap_S,
       oneVsRest_treatPrompts hμ (G.nonempty_of_mem_parts hU) (G.compl_nonempty hU)] at reach
-    have full : 1 ≤ |treatedShare μ S U - treatedShare μ S Uᶜ| :=
-      le_of_mul_le_mul_right ((one_mul _).trans_le reach) gap_pos
-    obtain ⟨inside, outside⟩ := shares hU
-    have hU' := G.nonempty_of_mem_parts hU
-    have hUc := G.compl_nonempty hU
-    rcases le_abs.1 full with up | down
-    · left
-      have sub := subset_of_treatedShare_eq_one hμ hU' (by linarith [inside.2, outside.1])
-      have apart := disjoint_of_treatedShare_eq_zero hμ hUc (by linarith [inside.2, outside.1])
-      exact sub.antisymm fun x hx =>
-        by_contra fun out => disjoint_left.1 apart (mem_compl.2 out) hx
-    · right
-      have sub := subset_of_treatedShare_eq_one hμ hUc (by linarith [inside.1, outside.2])
-      have apart := disjoint_of_treatedShare_eq_zero hμ hU' (by linarith [inside.1, outside.2])
-      exact Subset.antisymm (fun x hx => mem_compl.2 (disjoint_left.1 apart hx)) fun x hx =>
-        by_contra fun out => mem_compl.1 hx (sub (mem_compl.2 out))
+    exact eq_or_eq_compl_of_treatedShare hμ (G.nonempty_of_mem_parts hU) (G.compl_nonempty hU)
+      (le_of_mul_le_mul_right ((one_mul _).trans_le reach) gap_pos)
   · intro side
     have attained : oneVsRest μ (treatPrompts S t q) U = totalVariationDist t q := by
       rcases side with rfl | rfl

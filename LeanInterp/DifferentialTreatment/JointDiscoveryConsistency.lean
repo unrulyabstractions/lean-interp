@@ -27,6 +27,8 @@ reuses replies.
 * **A group margin** (`joint_search_wrong_group_le`). Suppose `U*` leads every other group by `γ` in
   total variation, and `H` contains a one-to-one characterization. Then we bound the chance of
   reporting another group at every `n`. For `γ > 0` the bound decays like `exp(-n γ² / 8)`.
+  `JointDiscoveryAnyFamily.lean` proves the same bound for every `H`, from a margin of the joint
+  objective. `JointDiscoveryComplement.lean` treats the search over all groupings.
 
 The proofs apply `ConsistentDiscoveryDivergence.lean` and `ConsistentDiscoveryTV.lean`.
 

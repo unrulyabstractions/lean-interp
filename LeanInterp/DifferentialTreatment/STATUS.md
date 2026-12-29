@@ -428,10 +428,10 @@ proves the linear-time subset scanning property for scores that are quasi-convex
 statistics and increase in the first. The gap, cut off at zero, is such a score, so for distinct
 rates `exists_threshold_best` is an instance of his theorem (we do not formalize that link). The
 strict cut, for ties and for local bests, is our addition. Max-Cut is NP-hard (Karp 1972 with
-weights; Garey, Johnson and Stockmeyer 1976 without). The encoding adapts the reduction from Max-Cut to the cut norm (Alon
-and Naor 2006). The blind spot of greedy splits on XOR is folklore. The exact value
-`2m / (n (2m - maxCut))`, the factor-two bound with its tight families and the roster bounds are our
-additions. We did not search the literature for each of them.
+weights; Garey, Johnson and Stockmeyer 1976 without). The encoding adapts the reduction from Max-Cut
+to the cut norm (Alon and Naor 2006). The blind spot of greedy splits on XOR is folklore. The exact
+value `2m / (n (2m - maxCut))`, the factor-two bound with its tight families and the roster bounds
+are our additions. We did not search the literature for each of them.
 
 Two limits on "greedy can be arbitrarily bad". It is false for a merge that starts from the best
 single prompt (`best_single_half`). It is true for local search from another start and for
@@ -491,10 +491,11 @@ the alphabet size enters the radius linearly under the root.
 Modeling choices, named. (a) Replies are independent given the group, and each group contributes the
 same number `n`. One reply is one draw from the group's reply law, so the instruction is redrawn
 with each reply. Repeated verdicts on a fixed set of instructions are treated, for one excess, by
-the cell model of `NoiseRobustnessConvergence.lean`. (b) The family `F`, or the family of splits, is fixed before the
-replies are sampled. A family proposed after reading the same replies is not covered, except through
-the bounds over all characterizations. (c) The upper bound for total variation asks for order `|Y|`
-replies and the lower statement rules out only fewer than order `√|Y|`, so they do not match.
+the cell model of `NoiseRobustnessConvergence.lean`. (b) The family `F`, or the family of splits, is
+fixed before the replies are sampled. A family proposed after reading the same replies is not
+covered, except through the bounds over all characterizations. (c) The upper bound for total
+variation asks for order `|Y|` replies and the lower statement rules out only fewer than order
+`√|Y|`, so they do not match.
 
 ## Joint discovery over groupings, groups and characterizations (Eq. 1)
 
@@ -621,7 +622,8 @@ reported. To conclude that the report names `U*`, `joint_search_names_unique_gro
 every solution names `U*`. To bound the error after `n` rounds, `joint_search_wrong_group_le`
 assumes that `U*` has a margin `γ` and that `H` is rich. Its bound decays like `exp(-n γ² / 8)`.
 An auditor may also draw one reply per prompt in each round and reuse it for every group, rest and
-grouping. `shared_search_consistent` covers this case, without an error bound. The first three
+grouping. `shared_search_consistent` covers this case, and `shared_search_outside_le` bounds its
+error. The first three
 theorems follow from `tendsto_prob_plugin_isBest` and `prob_tv_wrong_le` of the section
 "Consistency and power".
 
@@ -675,9 +677,64 @@ inequality. Its null hypothesis is that a candidate has gap zero on its axis. A 
 show that the group was treated. Suppose the reference treats every group alike and one group is
 treated. Then the reply law of every other group also differs from that of its rest
 (`groupGap_other_pos`). (ii) The equality cases of `massGap_le_sum`. (iii) Uniqueness of the split
-for sets `H` that leave some characterizations out, beyond the two-reply case. (iv) An error bound
-at a fixed number of rounds when all groups share the replies. We prove only that the chance of
-an error tends to zero.
+for sets `H` that leave some characterizations out, beyond the two-reply case.
+
+### Any set of characterizations, all groupings, a reference, shared replies
+
+The rows above leave four gaps. The margin and the error bound ask for a rich `H`. Over all
+groupings no group is a unique solution, because it ties with its complement. The gap in the target
+alone can name an untreated group. Shared replies have no error bound. This subsection fills these
+gaps for total variation.
+
+**One treated group, any `H`.** Fix one grouping with three or more groups. One group has the law
+`a` and all others have the law `b`. Under every `Λ`, the other groups show a share below one of
+what the treated group shows. So every solution names the treated group exactly when some `Λ ∈ H`
+sees a difference between `a` and `b`. No member of `H` has to be one-to-one. The margin is `1 - L`
+times the largest difference that `H` sees, with `L` the largest share.
+
+**Which searches can have a unique group.** A search over all groupings never has a unique group
+when prompts are pooled, since a set of prompts ties with its complement. A single grouping with
+three or more groups can have one, because it never contains a group together with its complement.
+For all groupings we therefore use uniqueness **up to complement**: every solution names `S` or
+`Sᶜ`. To say which of the two sides was treated we need the reference model (`treated_side_iff`).
+
+**The excess over a reference.** Let one group be treated and let the reference be arbitrary. If the
+target moves every other group by the same amount, the excess is largest in size at the treated
+group and nowhere else, once there are three groups. A misspecified reference keeps this result
+while its bias stays below half the margin. The excess that the pipeline standardizes behaves
+differently: in this model without noise all groups get the same `|t|`, and the pipeline names no
+one.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Two pairs of laws whose differences are proportional with factor `r`: total variation under every `Λ` is proportional with factor `\|r\|` | `lawTV_behaviorLaw_smul` | `JointDiscoveryAnyFamily.lean` | proved (elementary) |
+| One grouping, one group with law `a`, all others `b`: under every `Λ` another group shows the share `w O / ∑_{V ≠ U} w V` of what the group `O` shows | `jointObjective_odd`, `jointObjective_other` | `JointDiscoveryAnyFamily.lean` | proved (our addition; `D = TV`; all positive weights) |
+| Three or more groups, any nonempty `H`: every solution names `O` exactly when some `Λ ∈ H` tells `a` from `b` | `best_iff_of_shares`, `names_odd_group_iff` | `JointDiscoveryAnyFamily.lean` | proved (our addition; same setting; no one-to-one member needed) |
+| Margin of the joint objective, for a set of allowed names; a positive margin forces every solution to name one of them, and such a margin exists exactly when every solution does | `HasJointMargin`, `IsJointOptimum.mem_names_of_margin`, `exists_jointMargin_iff` | `JointDiscoveryAnyFamily.lean` | defined, proved (our addition; the equivalence for `D = TV`) |
+| The margin of one treated group is `(1 - L)` times the largest difference that `H` sees; for `N` equal groups `1 - L = (N - 2) / (N - 1)` | `jointMargin_odd`, `jointMargin_odd_equal` | `JointDiscoveryAnyFamily.lean` | proved (our addition; same setting) |
+| The sampled search with fresh replies and a joint margin `γ` names a wrong group with probability at most `N L 2^(m + 1) exp(-n γ² / 8)`, for every `H`; with `K` yes/no axes `m = 2^K` | `joint_search_names_tendsto`, `joint_search_outside_le`, `joint_search_wrong_group_yesNo_le` | `JointDiscoveryAnyFamily.lean` | proved (our addition; `joint_search_wrong_group_le` is the case of a rich `H`) |
+| Three groups, three replies, one yes/no axis that is not one-to-one: margin `1/8` and error at most `24 exp(-n / 512)` | `anyFamily_nondegenerate` | `JointDiscoveryAnyFamily.lean` | sanity check |
+| All groupings, prompts pooled: no group is named by every solution, and no solution is unique | `not_names_unique_group_univ`, `not_hasUniqueSolution_univ`, `HasGroupMargin.le_zero_of_compl` | `JointDiscoveryComplement.lean` | proved (our addition; any symmetric `D`, any `H`, positive prompt weights) |
+| A grouping with three or more groups never contains a group together with its complement | `Grouping.compl_notMem_parts` | `JointDiscoveryComplement.lean` | proved |
+| Margin and uniqueness up to complement: a positive margin exists exactly when the best groups are `S` and `Sᶜ`, and the ordinary margin is a special case | `HasGroupMarginUpToCompl`, `HasUniqueSolutionUpToCompl`, `HasGroupMargin.upToCompl`, `exists_groupMarginUpToCompl_iff` | `JointDiscoveryComplement.lean` | defined, proved (our addition) |
+| All groupings: the sampled search names `S` or `Sᶜ` with probability tending to one, with fresh and with shared replies, and errs with probability at most `N L 2^(m + 1) exp(-n γ² / 8)` for fresh replies | `joint_search_names_group_or_compl`, `shared_search_names_group_or_compl`, `joint_search_wrong_split_le` | `JointDiscoveryComplement.lean` | proved (our addition; `D = TV`) |
+| Prompts of `S` share one law and all others another, all groupings searched, prompts pooled, any `H` that sees the difference: every solution names `S` or `Sᶜ`, with margin `r` times the largest difference that `H` sees, `r` the smallest prompt share | `names_treated_or_compl`, `jointMargin_treated`, `fullSearch_wrong_split_le` | `JointDiscoveryComplement.lean` | proved (our addition) |
+| With exactly two replies the solution is unique up to complement, characterization included | `treated_uniqueUpToCompl` | `JointDiscoveryComplement.lean` | proved (our addition) |
+| The reference tells which side was treated: the law of `S` changed and that of `Sᶜ` did not | `treated_side_iff` | `JointDiscoveryComplement.lean` | proved (our addition) |
+| Four prompts, two treated, all groupings, one yes/no question: every solution names the pair or its complement, no single group is named by all, the margin is `1/4`, and the reference tells the sides apart | `fullSearch_nondegenerate` | `JointDiscoveryComplement.lean` | sanity check |
+| Searching over contrasts of reply laws, with weights whose squares sum to at most `κ`: a best candidate lies outside the margin set with probability at most `\|F\| 2^m exp(-n γ² / (2 κ))` | `contrastTV`, `contrastTV_tail`, `contrast_search_outside_le` | `JointDiscoverySharedRate.lean` | proved (our addition; Hoeffding and union bound) |
+| **Shared replies**: `n` rounds with one reply per prompt, reused by every group, rest and grouping. The search errs with probability at most `N L 2^m exp(-n γ² / 4)` | `shared_search_outside_le`, `sum_choiceWeight_sq_le` | `JointDiscoverySharedRate.lean` | proved (our addition; `D = TV`, any `H`, positive weights) |
+| Three prompts, one yes/no question: error at most `12 exp(-n / 256)` | `sharedRate_nondegenerate` | `JointDiscoverySharedRate.lean` | sanity check |
+| **Excess with one treated group**: `s` for the treated group and `-s / (N - 1)` for every other, for any reference rates and any common shift | `excess_one_treated`, `norm_excess_other` | `JointDiscoveryExcess.lean` | proved (our addition; `N ≥ 2`, equal average of Eq. 3) |
+| Three or more groups, `s ≠ 0`: the treated group is the only one with the largest excess in size, with lead `‖s‖ (N - 2) / (N - 1)`; if the treatment raises a rate, its sign names the group for `N ≥ 2` | `largest_excess_iff`, `excess_lead`, `signed_excess_lt_treated` | `JointDiscoveryExcess.lean` | proved (our addition; same setting) |
+| A misspecified reference with bias at most `B` at every group keeps the result while `2 B < \|s\| (N - 2) / (N - 1)` | `largest_excess_misspecified` | `JointDiscoveryExcess.lean` | proved (our addition; bias as in `abs_excess_sub_treatment_le`) |
+| If the statistic is the size of the excess, `identifyGroup` names the treated group or no one | `identifyGroup_excess_eq_treated` | `JointDiscoveryExcess.lean` | proved (our addition) |
+| With the standardized statistic of Eq. 5 and no noise, every group ties and the pipeline names no one | `oneTreated_identifies_no_one` | `JointDiscoveryExcess.lean` | proved (our addition; from `pureLeak_not_names_mc`) |
+| The example where the largest gap names an untreated group: the excess has size `1` at the treated group and `1/2` at the others | `excess_nondegenerate` | `JointDiscoveryExcess.lean` | sanity check |
+| **Eq. 1 with a reference**: the objective subtracts the reference's difference between group and rest; with a reference that treats all groups alike it is Eq. 1 | `excessObjective`, `excessObjective_eq`, `excessObjective_flat_reference` | `JointDiscoveryExcessLaws.lean` | defined, proved (our addition; `D = TV`) |
+| One grouping, three or more groups, any reference, every untreated law moved by one common amount, any nonempty `H`: every solution names the treated group exactly when some `Λ ∈ H` sees the treatment; margin `(1 - L)` times the largest amount seen | `excess_names_treated_iff`, `excessMargin_treated` | `JointDiscoveryExcessLaws.lean` | proved (our addition; all positive weights) |
+| One reply of the target and one of the reference per prompt and round: the search errs with probability at most `N L 2^m exp(-n γ² / 8)` | `excess_search_outside_le` | `JointDiscoveryExcessLaws.lean` | proved (our addition) |
+| In the same example Eq. 1 on the target alone names an untreated group, Eq. 1 with the reference names the treated one, and the error is at most `12 exp(-n / 32)` | `excessLaws_nondegenerate` | `JointDiscoveryExcessLaws.lean` | sanity check |
 
 ## Consistency and power (our addition)
 
@@ -768,7 +825,8 @@ needs a central limit theorem for the log-likelihood ratio. (b) Sharp constants 
 test: `δ² ν / 512` comes from Hoeffding's inequality. (c) Consistency of the naming rules of
 `DifferentialTreatmentTest`: we prove that the test rejects, which does not say that it names the
 treated group. (d) Rates under a soft margin in the sense of Tsybakov (2004), where near-ties are
-rare but possible. Items (b) to (d) are not stated in Lean. 
+rare but possible. Items (b) to (d) are not stated in Lean.
+
 ## Not formalized
 
 | Draft | Reason |
@@ -780,8 +838,8 @@ rare but possible. Items (b) to (d) are not stated in Lean.
 ## Shared code and bridges
 
 `klDiv_iidLaw` is also a corollary of the chain rule for KL divergence on sequences
-(`KLChain/IidLaw.lean`): `klDiv_iidLaw_of_absCont` proves `D(p^⊗n ‖ q^⊗n) = n D(p ‖ q)` assuming only
-`∑ p = 1` and `p ≪ q`, and `klDiv_iidLaw_via_chainRule` reproves the original statement.
+(`KLChain/IidLaw.lean`): `klDiv_iidLaw_of_absCont` proves `D(p^⊗n ‖ q^⊗n) = n D(p ‖ q)` assuming
+only `∑ p = 1` and `p ≪ q`, and `klDiv_iidLaw_via_chainRule` reproves the original statement.
 
 `Bridges/KLChainDifferentialTreatment.lean` extends the detection lower bounds to adaptive audits.
 The auditor may choose each prompt from the transcript so far and the model may remember it. A

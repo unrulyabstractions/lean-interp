@@ -26,6 +26,11 @@ between the reply law of a group and the reply law of its rest.
   its gap beats every other group's gap by some `γ > 0` (`exists_groupMargin_iff`). One group that
   stands out among `N` equally weighted groups has the margin `TV(a, b) (N - 2) / (N - 1)`
   (`groupMargin_odd`). With two groups that margin is zero.
+* **Over all groupings `U*` is never unique.** When prompts are pooled, a group ties with its
+  complement, and some other grouping offers the complement. So `HasUniqueSolution` and
+  `HasGroupMargin` with `γ > 0` can hold only for a restricted `𝒢`, such as one grouping with three
+  or more groups. `JointDiscoveryComplement.lean` proves this and gives the versions up to
+  complement.
 * **Ties happen.** Three groups with three different laws can have two best groups
   (`two_best_groups_tie`).
 
@@ -35,8 +40,9 @@ one. If `H` contains a one-to-one characterization, a positive margin of `U*` gi
 and bounds the error. Without a unique group those results only say that the search finds some
 solution. The margin has to be in the quantity that the search ranks. For an `H` without a
 one-to-one characterization, a margin between reply laws can belong to a group that the search does
-not name (`report_names_another_group` in `JointDiscoverySharedSample.lean`). A margin in total
-variation gives no margin in the gap of a single axis (`tv_margin_without_axis_margin`).
+not name (`report_names_another_group` in `JointDiscoverySharedSample.lean`). Such an `H` needs a
+margin of the joint objective (`HasJointMargin` in `JointDiscoveryAnyFamily.lean`). A margin in
+total variation gives no margin in the gap of a single axis (`tv_margin_without_axis_margin`).
 
 ## Main declarations
 

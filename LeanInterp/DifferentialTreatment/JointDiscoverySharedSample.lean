@@ -4,7 +4,7 @@ import LeanInterp.DifferentialTreatment.JointDiscoveryConsistency
 # The joint search on one shared sample (CDT paper, Section 3, Eq. 1)
 
 `JointDiscoveryConsistency.lean` draws fresh replies for every group and for every rest. An auditor
-would rather reuse replies. Here every round draws one reply for every prompt. We estimate the reply
+can reuse replies. Here every round draws one reply for every prompt. We estimate the reply
 law of each prompt once. Then we solve the joint problem for the estimated laws. So every group,
 every rest and every grouping uses the same replies, and the estimates depend on each other.
 
@@ -17,7 +17,7 @@ every rest and every grouping uses the same replies, and the estimates depend on
   sampled search names another group with probability tending to one, with fresh and with shared
   replies.
 
-We give no error bound at a fixed number of rounds for shared replies.
+`JointDiscoverySharedRate.lean` bounds the error at every number of rounds.
 
 The first result holds because the joint objective is a continuous function of the prompt laws, and
 the estimated laws converge to the true ones.

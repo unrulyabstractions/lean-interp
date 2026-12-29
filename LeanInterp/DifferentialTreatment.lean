@@ -23,6 +23,11 @@ import LeanInterp.DifferentialTreatment.JointDiscoveryUniquenessExamples
 import LeanInterp.DifferentialTreatment.JointDiscoveryConsistency
 import LeanInterp.DifferentialTreatment.JointDiscoverySharedSample
 import LeanInterp.DifferentialTreatment.JointDiscoverySelection
+import LeanInterp.DifferentialTreatment.JointDiscoveryAnyFamily
+import LeanInterp.DifferentialTreatment.JointDiscoveryComplement
+import LeanInterp.DifferentialTreatment.JointDiscoverySharedRate
+import LeanInterp.DifferentialTreatment.JointDiscoveryExcess
+import LeanInterp.DifferentialTreatment.JointDiscoveryExcessLaws
 import LeanInterp.DifferentialTreatment.Examples
 import LeanInterp.DifferentialTreatment.NoiseRobustnessJudge
 import LeanInterp.DifferentialTreatment.NoiseRobustnessDetection
@@ -96,6 +101,12 @@ for a prose summary and the map from the paper to the Lean names.
 * `JointDiscoveryConsistency`, `JointDiscoverySharedSample`: the sampled joint search names the
   group `U*` when every solution does, with fresh replies and with shared replies. For fresh replies
   a margin bounds the error.
+* `JointDiscoveryAnyFamily`: with one treated group and a fixed grouping, any set of
+  characterizations that sees the treatment names it, with a margin and an error bound.
+* `JointDiscoveryComplement`: over all groupings the solution is a split, unique up to complement.
+* `JointDiscoverySharedRate`: an error bound when one reply per prompt serves every group.
+* `JointDiscoveryExcess`, `JointDiscoveryExcessLaws`: the excess over any reference model names the
+  treated group, for rates and for Eq. 1.
 * `JointDiscoverySelection`: false flags of the joint search under the null, and joint maxT.
 * `Examples`: sanity checks for the audit-level hypotheses.
 * `MinimaxDiscovery`, `MinimaxDiscoveryLink`, `MinimaxDiscoveryFano`, `MinimaxDiscoveryGap`,

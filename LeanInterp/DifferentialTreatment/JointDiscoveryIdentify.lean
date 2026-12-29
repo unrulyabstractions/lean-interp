@@ -9,8 +9,7 @@ the model treats differently. Here we ask when that reading is right. We compare
 **reference** is the model before the treatment. The **target** is the model after it. A group is
 **treated** when its reply law differs between the two. The **group gap** (`groupGap`) is the
 total variation between the reply law of a group and the reply law of its rest. The best group has
-the largest group gap. The search in this file
-has one fixed grouping.
+the largest group gap. The search in this file has one fixed grouping.
 
 * **One treated group, even reference: the reading is right.** Suppose the reference gives every
   group the same reply law and the target changes one group. With three or more groups, the treated
@@ -27,7 +26,8 @@ has one fixed grouping.
   its replies never changed. The gap of the treated group stays the same.
 * **What the signed excess repairs, and what it does not.** The excess of a group is its rate gap in
   the target minus its rate gap in the reference (`Gap.lean`). In the last case the signed excess
-  is largest at the treated group (`excess_displaced`). But let a treatment raise the rates of every
+  is largest at the treated group (`excess_displaced`). `JointDiscoveryExcess.lean` proves this for
+  one treated group and any reference. But let a treatment raise the rates of every
   group except one by `s`. We get the same target if we lower that one group by `s` and then raise
   all groups by `s` (`treating_the_others_eq_treating_one`). If fine-tuning may shift all groups at
   once, no statistic of the two tables of rates separates the two cases.

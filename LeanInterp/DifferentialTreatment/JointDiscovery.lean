@@ -13,8 +13,8 @@ characterizations, and looks for
 
 where `¬U` pools the other groups of `G`. The behavior law `β^Λ_U` is the law of the scores that `Λ`
 gives to the replies of group `U`, and `D` is a divergence between such laws. This file states the
-problem and proves that adding groupings or characterizations never lowers the best value. These
-files study it further.
+problem. Adding groupings or characterizations never lowers the best value, which is immediate from
+the definition. These files study the problem further.
 
 * `JointDiscoveryReduction.lean`: when `H` is rich, only the search over groups matters.
 * `JointDiscoveryGroups.lean`, `JointDiscoverySplitting.lean`: how the best gap changes when groups
@@ -25,6 +25,11 @@ files study it further.
   unique, and in what sense.
 * `JointDiscoveryConsistency.lean`, `JointDiscoverySharedSample.lean`: when a search on samples
   names the group of the solution.
+* `JointDiscoveryAnyFamily.lean`: one treated group is named by every `H` that sees the treatment.
+* `JointDiscoveryComplement.lean`: over all groupings the solution is unique up to complement.
+* `JointDiscoverySharedRate.lean`: an error bound when all groups share the replies.
+* `JointDiscoveryExcess.lean`, `JointDiscoveryExcessLaws.lean`: the same questions for the excess
+  over a reference model.
 * `JointDiscoverySelection.lean`: what the search does to samples when nobody is treated.
 
 The **reply law** of a group is the distribution of the model's reply to a prompt drawn from the
