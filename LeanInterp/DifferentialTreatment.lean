@@ -41,6 +41,7 @@ import LeanInterp.DifferentialTreatment.GroupSearch
 import LeanInterp.DifferentialTreatment.GroupSearchThreshold
 import LeanInterp.DifferentialTreatment.GroupSearchAxes
 import LeanInterp.DifferentialTreatment.GroupSearchMaxCut
+import LeanInterp.DifferentialTreatment.GroupSearchJoint
 import LeanInterp.DifferentialTreatment.GroupSearchGreedy
 import LeanInterp.DifferentialTreatment.GroupSearchRoster
 import LeanInterp.DifferentialTreatment.UniformDiscoverySampling
@@ -89,7 +90,8 @@ for a prose summary and the map from the paper to the Lean names.
 * `DiscoveryMisspecification`, `DiscoveryMisspecificationTest`: what the excess measures when the
   reference model does not react like the untreated target.
 * `GroupSearch*`: the search over groups of prompts. One axis is solved by sorting, total variation
-  encodes Max-Cut, and greedy searches and proposed rosters have the stated guarantees and gaps.
+  encodes Max-Cut (also for the joint value of Eq. 1), and greedy searches and proposed rosters have
+  the stated guarantees and gaps.
 * `UniformDiscoverySampling`, `UniformDiscovery`, `UniformDiscoverySelection`: finite-sample
   accuracy of every empirical gap of a finite search, and of the candidate that the search selects.
 * `UniformDiscoveryTV`, `UniformDiscoveryPrice`, `UniformDiscoveryInfinite`: the same for total

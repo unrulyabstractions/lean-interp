@@ -375,14 +375,19 @@ The draft's search (Section 3) runs over user groups `U` and characterizations `
 sections above fix the group. Here the group varies. A group is any set `S` of `n` prompts, the
 rest is every other prompt, and each prompt has a weight and its own reply law. All results are
 about the true reply laws, with no sampling noise. Names live in the namespace
-`DifferentialTreatment.GroupSearch`.
+`DifferentialTreatment.GroupSearch`. A **split** is a group that is neither empty nor everything.
+Unless a row gives other weights, the explicit examples and the counterexample families use prompts
+of equal weight. So do the fixed-size rule, the Max-Cut encoding, `roster_misses` and
+`complete_roster_card`.
 
-In plain words. For one axis the best group is a threshold set of the prompts' rates, so sorting
-finds it. For the largest gap over several axes the best group is a threshold set on some axis. For
-total variation it is a threshold set for some event, and no ranking by axis rates needs to find it.
-The joint search over groups and characterizations with `D = TV` encodes Max-Cut. The best single
-prompt always has at least half of the optimum, so merging up from it loses at most half. Local
-search from another start, attribute-by-attribute splitting and a fixed roster can lose everything.
+In plain words. A best group with a positive gap on one axis is a threshold set of the prompts'
+rates, so sorting finds it. For the largest gap over several axes it is a threshold set on some
+axis. For total variation it is a threshold set for some event, and a weighted sum of the axis rates
+can fail to rank it on top. The joint search over groups and characterizations with `D = TV` encodes
+Max-Cut. The best single prompt always has at least half of the optimum, so merging up from it loses
+at most half. Local search from another start can lose any factor. Splitting attribute by attribute,
+and a roster of attribute groups, can find `0` when the optimum is `1`. Any roster that omits a
+split and its rest misses the best group on some model.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
@@ -394,22 +399,23 @@ search from another start, attribute-by-attribute splitting and a fixed roster c
 | Some set `{x : c ≤ r x}`, `c` a prompt's rate, is a best group; at most `n` candidates instead of `2^n - 2` | `exists_threshold_best`, `card_thresholds_le`, `isBestGroup_abs` | `GroupSearchThreshold.lean` | proved (two different rates) |
 | Weights `1, 8, 1`, rates `1, 9/10, 0`: the best single prompt is not the one with the highest rate | `weighted_fixed_size_fails` | `GroupSearchThreshold.lean` | counterexample (to the size-`k` rule with unequal weights) |
 | Rates `9/10, 1/10, 7/10, 3/10`: best group `{0, 2}`, gap `3/5`, cut `1/2` | `threshold_nondegenerate` | `GroupSearchThreshold.lean` | sanity check |
-| Largest gap over `K` axes: the best group is still a strict threshold set, on some axis | `maxAxisGap`, `maxAxisGap_best_threshold` | `GroupSearchAxes.lean` | proved |
+| Largest gap over `K` axes: the best group is still a strict threshold set, on some axis | `maxAxisGap`, `maxAxisGap_best_threshold` | `GroupSearchAxes.lean` | proved (positive gap) |
 | Ranking by the summed rate misses the best group for the largest axis gap | `pooledRanking_fails` | `GroupSearchAxes.lean` | counterexample (three prompts, two axes) |
-| TV is the largest event gap; the best group for TV is a strict threshold set for some event (set of replies) | `eventRate`, `splitGap_eventRate_le`, `exists_event_eq`, `splitTV_best_threshold` | `GroupSearchAxes.lean` | proved |
-| The draft's objective with `D = TV` equals TV of the reply laws when `Λ` is injective, and TV of the scored model always | `splitLawTV`, `lawTV_behaviorLaw_of_injective`, `splitLawTV_eq`, `scoredModel`, `splitLawTV_eq_scoredModel` | `GroupSearchAxes.lean` | proved |
-| Two yes/no axes, three prompts: the best group has TV `1` and gap `0` on both axes, every other split has at most `5/8`, and no weighted sum of the axes ranks the group or its rest on top (weights not cancelling) | `mixedModel`, `tv_not_threshold` | `GroupSearchAxes.lean` | counterexample (to the threshold rule on axes, for TV) |
+| TV is the largest event gap; the best group for TV is a strict threshold set for some event (set of replies) | `eventRate`, `splitGap_eventRate_le`, `exists_event_eq`, `splitTV_best_threshold` | `GroupSearchAxes.lean` | proved (positive TV) |
+| The draft's objective with `D = TV` equals TV of the reply laws when `Λ` is injective, and TV of the scored model always | `splitLawTV`, `splitLawTV_eq` (from `lawTV_eq_tv_of_injective`), `scoredModel`, `scoredModel_isProbabilityVector`, `splitLawTV_eq_scoredModel` | `GroupSearchAxes.lean` | proved |
+| Two yes/no axes, three prompts: the best group has TV `1` and gap `0` on both axes, every split other than it and its rest has at most `5/8`, and no weighted sum of the axes ranks the group or its rest on top (weights not cancelling) | `mixedModel`, `tv_not_threshold` | `GroupSearchAxes.lean` | counterexample (to the threshold rule on axes, for TV) |
 | Max-Cut encoding: for a graph with `n` vertices and `m ≥ 1` edges, an instance with `2m` prompts and `n` replies has best TV exactly `2m / (n (2m - maxCut))` | `cutSize`, `maxCut`, `dartModel`, `groupSearch_eq_maxCut` | `GroupSearchMaxCut.lean` | proved |
 | Decision form: a cut of size `≥ c` exists exactly when some group has TV `≥ 2m / (n (2m - c))` | `cutValue`, `cutValue_le_iff`, `le_maxCut_iff` | `GroupSearchMaxCut.lean` | proved (`c < 2m`) |
+| The same value for the draft's joint value (Eq. 1) over all groupings, with prompts pooled, for any set `H` that contains one injective characterization, in particular all characterizations with `K ≥ 1` axes | `jointValue_eq_maxCut`, `jointValue_univ_eq_maxCut` | `GroupSearchJoint.lean` | proved (`D = TV`) |
 | The same value for the draft's objective under one fixed injective characterization, and for the joint search over all groups and all characterizations with `K ≥ 1` axes | `nameAxes`, `fixedAxes_eq_maxCut`, `jointSearch_eq_maxCut` | `GroupSearchMaxCut.lean` | proved (`D = TV`) |
 | Triangle: maximum cut `2`, best TV `1/2` | `triangle_nondegenerate` | `GroupSearchMaxCut.lean` | sanity check |
 | Some single prompt has at least half of the TV of any group; also for one axis gap, the largest axis gap, and the draft's objective under any `Λ` | `exists_single_ge`, `best_single_half`, `best_single_half_axis`, `best_single_half_maxAxis`, `best_single_half_lawTV` | `GroupSearchGreedy.lean` | proved (any positive weights) |
 | The factor `2` is tight: two blocks of `k` prompts, best TV `1`, every single prompt `k/(2k-1)` | `half_tight` | `GroupSearchGreedy.lean` | proved (also the sanity check) |
 | Merging from the best single prompt can stop there, with gap `1/4 + 1/(2k)` against at least `1/2` | `stuckRate`, `greedyMerge_stuck` | `GroupSearchGreedy.lean` | counterexample (family in `k`) |
 | Moving one prompt at a time from the top half by rate: stuck at gap `(3m+2)/((m+1)(m+2))` while one prompt has at least `1 - 1/(m+1)`; the ratio has no bound | `trapRate`, `trapGroup`, `localSearch_trapped`, `localSearch_ratio_unbounded` | `GroupSearchGreedy.lean` | counterexample (family in `m`) |
-| A roster finds the best group on the roster only; it equals the optimum exactly when the roster contains a best group | `rosterValue`, `rosterValue_spec`, `rosterValue_le`, `rosterValue_eq_iff` | `GroupSearchRoster.lean` | proved |
-| For any roster and any split off the roster (with its rest), some model gives that split TV `1` and every roster group at most `1 - 1/(n-1)` | `roster_misses` | `GroupSearchRoster.lean` | proved |
-| A roster fixed in advance that contains a best group for every model has at least `2^(n-1) - 1` groups | `complete_roster_card` | `GroupSearchRoster.lean` | proved (`n ≥ 2`) |
+| A roster of splits finds the best group on the roster only; it equals the optimum exactly when the roster contains a best group | `rosterValue`, `rosterValue_spec`, `rosterValue_le`, `rosterValue_eq_iff` | `GroupSearchRoster.lean` | proved |
+| For any roster of splits and any split off the roster (with its rest), equal weights, some model gives that split TV `1` and every roster group at most `1 - 1/(n-1)` | `roster_misses` | `GroupSearchRoster.lean` | proved |
+| A roster fixed in advance that contains a best group for every model has at least `2^(n-1) - 1` groups | `complete_roster_card` | `GroupSearchRoster.lean` | proved (`n ≥ 2`, equal weights) |
 | Near miss: the loss is at most the TV between the two prompt distributions plus the TV between the rests; for a subgroup the first is the share of weight left out | `replyLaw_tv_le`, `roster_near`, `totalVariationDist_subsetPrompts` | `GroupSearchRoster.lean` | proved |
 | Parity of `d` attributes: every split described with fewer than `d` attributes has TV `0`, the parity group has `1` | `paritySign`, `DescribedBy`, `splitGap_parity_eq_zero`, `attributeSearch_misses` | `GroupSearchRoster.lean` | counterexample (family in `d`, to greedy attribute splitting) |
 | XOR roster finds `0` against `1`; dropping one of ten prompts out of twenty costs at most `21/110` | `roster_nondegenerate`, `nearMiss_nondegenerate` | `GroupSearchRoster.lean` | sanity check |
@@ -417,17 +423,21 @@ search from another start, attribute-by-attribute splitting and a fixed roster c
 
 What is known and what is ours. Searching for subsets with unusual behavior is subgroup discovery
 (Klösgen 1996; Wrobel 1997). Sorting by the mean response for a best binary split goes back to
-Fisher (1958) and Breiman, Friedman, Olshen and Stone (1984), and Neill (2012, JRSS B 74) names the
-linear-time subset scanning property. Max-Cut is NP-hard (Karp 1972 with weights; Garey, Johnson
+Fisher (1958) and Breiman, Friedman, Olshen and Stone (1984). Neill (2012, JRSS B 74, Theorem 1)
+proves the linear-time subset scanning property for scores that are quasi-convex in two additive
+statistics and increase in the first. The gap, cut off at zero, is such a score, so
+`exists_threshold_best` is an instance of his theorem (we do not formalize that link). The strict
+cut for local bests is our addition. Max-Cut is NP-hard (Karp 1972 with weights; Garey, Johnson
 and Stockmeyer 1976 without). The encoding adapts the reduction from Max-Cut to the cut norm (Alon
-and Naor 2006). The blind spot of greedy splits on XOR is folklore. The statements for this
-objective, the exact value `2m / (n (2m - maxCut))`, the factor-two bound with its tight families
-and the roster bounds are our additions. We did not search the literature for each of them.
+and Naor 2006). The blind spot of greedy splits on XOR is folklore. The exact value
+`2m / (n (2m - maxCut))`, the factor-two bound with its tight families and the roster bounds are our
+additions. We did not search the literature for each of them.
 
 Two limits on "greedy can be arbitrarily bad". It is false for a merge that starts from the best
 single prompt (`best_single_half`). It is true for local search from another start and for
 splitting on attributes. The threshold rule also survives for the largest axis gap, on an axis that
-is not known in advance; it fails on the axes only for total variation.
+is not known in advance. On the axes it fails for total variation. Other divergences are not
+treated.
 
 ## Finite-sample discovery (our addition)
 

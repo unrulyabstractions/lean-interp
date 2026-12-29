@@ -20,8 +20,11 @@ largest gap, `splitGap w r S`. There are `2^n - 2` splits of `n` prompts, yet th
 
 These are results of a known kind. Sorting by the mean response solves the best binary split of a
 categorical variable (Fisher 1958; Breiman, Friedman, Olshen and Stone 1984). Neill (2012) calls it
-the linear-time subset scanning property when the best subset is a top set of one priority. We
-prove it here for the gap objective.
+the linear-time subset scanning property when the best subset is a top set of one priority. His
+Theorem 1 proves it for every score that is quasi-convex in two additive statistics and increases
+in the first. The gap, cut off at zero, is such a score, so `exists_threshold_best` is an instance
+of his theorem. We do not formalize that link. Our addition is the strict cut, which already holds
+for local bests.
 
 ## Main declarations
 

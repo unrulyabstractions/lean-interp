@@ -1,3 +1,4 @@
+import LeanInterp.DifferentialTreatment.DiscoveryInvariance
 import LeanInterp.DifferentialTreatment.GroupSearchThreshold
 
 /-!
@@ -6,25 +7,26 @@ import LeanInterp.DifferentialTreatment.GroupSearchThreshold
 With one axis, sorting the prompts by their rate finds the best group (`GroupSearchThreshold`).
 With several axes the answer depends on the objective.
 
-* **Largest gap over the axes.** The best group is still a strict threshold set, above or below a
-  cut, on *some* axis (`maxAxisGap_best_threshold`). So `K` sorts replace one. No single ranking
-  works in advance: ranking by the summed rate can miss the best group (`pooledRanking_fails`).
-* **Total variation.** The best group is a strict threshold set for the probability of some *event*,
-  a set of replies (`splitTV_best_threshold`). There is one event per set of replies, so the number
-  of rankings to try is exponential in the number of replies. `GroupSearchMaxCut` shows that this
-  growth hides a hard problem.
+* **Largest gap over the axes.** A best group with a positive gap is still a strict threshold set,
+  above or below a cut, on *some* axis (`maxAxisGap_best_threshold`). So `K` sorts replace one. One
+  sort by the summed rate is not enough: it can miss the best group (`pooledRanking_fails`).
+* **Total variation.** A best group with positive total variation is a strict threshold set for the
+  probability of some *event*, a set of replies (`splitTV_best_threshold`). There is one event per
+  set of replies, so the number of rankings to try is exponential in the number of replies.
+  `GroupSearchMaxCut` shows that this growth hides a hard problem.
 * **The threshold rule on the axes fails for total variation** (`tv_not_threshold`). We give three
-  prompts and two yes/no axes. The best group has total variation `1`, every other split has at most
-  `5/8`, and the best group has gap `0` on both axes. It is not a top set, nor is its rest, for
-  either axis or for any weighted sum of the axes with weights that do not cancel.
+  prompts and two yes/no axes. The best group and its rest have total variation `1`, and every other
+  split has at most `5/8`. The best group has gap `0` on both axes. It is not a top set, nor is its
+  rest, for either axis or for any weighted sum of the axes with weights that do not cancel.
 
 ## Main declarations
 
 * `maxAxisGap`, `maxAxisGap_best_threshold`, `pooledRanking_fails`.
 * `eventRate`, `splitGap_eventRate_le`, `exists_event_eq`, `splitTV_best_threshold`.
-* `splitLawTV`, `lawTV_behaviorLaw_of_injective`, `splitLawTV_eq`: the paper's objective with
-  `D = TV`, and when it equals the total variation of the reply laws.
-* `scoredModel`, `splitLawTV_eq_scoredModel`: results on reply laws cover behavior laws.
+* `splitLawTV`, `splitLawTV_eq`: the paper's objective with `D = TV`, and when it equals the total
+  variation of the reply laws (from `lawTV_eq_tv_of_injective`).
+* `scoredModel`, `scoredModel_isProbabilityVector`, `splitLawTV_eq_scoredModel`: results on reply
+  laws cover behavior laws.
 * `twoAxes`, `mixedModel`, `tv_not_threshold`.
 -/
 
@@ -57,9 +59,9 @@ theorem exists_axis_eq_maxAxisGap (w : X → ℝ) (r : J → X → ℝ) (S : Fin
     fun j => |splitGap w (r j) S|
   exact ⟨j, attained⟩
 
-/-- **With the largest axis gap, the best group is a threshold set on some axis.** For some axis
-`j` and some cut `c`, the best group is the set of prompts with rate above `c` on axis `j`, or the
-set of prompts with rate below `c`. -/
+/-- **With the largest axis gap, the best group is a threshold set on some axis.** Take a best group
+with a positive gap. For some axis `j` and some cut `c`, it is the set of prompts with rate above
+`c` on axis `j`, or the set of prompts with rate below `c`. -/
 theorem maxAxisGap_best_threshold {w : X → ℝ} (hw : ∀ x, 0 < w x) {r : J → X → ℝ}
     {S : Finset X} (best : IsBestGroup (maxAxisGap w r) S) (pos : 0 < maxAxisGap w r S) :
     ∃ j c, S = (univ.filter fun x => c < r j x) ∨ S = univ.filter fun x => r j x < c := by
@@ -167,9 +169,9 @@ theorem splitGap_eventRate_le {w : X → ℝ} (hw : ∀ x, 0 < w x) {llm : X →
   exact (sum_le_sum fun y _ => le_max_left _ 0).trans
     (sum_le_sum_of_subset_of_nonneg (subset_univ E) fun y _ _ => le_max_right _ _)
 
-/-- **With total variation, the best group is a threshold set for some event.** For some set `E` of
-replies and some cut `c`, the best group is the set of prompts whose reply lands in `E` with
-probability above `c`. -/
+/-- **With total variation, the best group is a threshold set for some event.** Take a best group
+with positive total variation. For some set `E` of replies and some cut `c`, it is the set of
+prompts whose reply lands in `E` with probability above `c`. -/
 theorem splitTV_best_threshold {w : X → ℝ} (hw : ∀ x, 0 < w x) {llm : X → Y → ℝ}
     (hllm : ∀ x, IsProbabilityVector (llm x)) {S : Finset X}
     (best : IsBestGroup (splitTV w llm) S) (pos : 0 < splitTV w llm S) :
@@ -187,23 +189,11 @@ noncomputable def splitLawTV {K : ℕ} (w : X → ℝ) (llm : X → Y → ℝ) (
     (S : Finset X) : ℝ :=
   discoveryObjective lawTV (subsetReplyLaw w llm S) (subsetReplyLaw w llm Sᶜ) Λ
 
-/-- **An injective characterization loses nothing.** If `Λ` gives different replies different
-score vectors, the behavior laws are as far apart as the reply laws. -/
-theorem lawTV_behaviorLaw_of_injective {K : ℕ} {Λ : Characterization Y K}
-    (inj : Function.Injective Λ.score) (p q : Y → ℝ) :
-    lawTV (behaviorLaw Λ p) (behaviorLaw Λ q) = totalVariationDist p q := by
-  classical
-  have fiber : ∀ (v : Y → ℝ) (y : Y), behaviorLaw Λ v (Λ.score y) = v y := fun v y => by
-    rw [behaviorLaw, sum_filter]
-    simp [inj.eq_iff]
-  rw [lawTV_behaviorLaw, sum_image fun a _ b _ h => inj h, totalVariationDist]
-  simp only [fiber]
-
 /-- Under an injective characterization, the paper's objective is the total variation between the
 reply laws. -/
 theorem splitLawTV_eq {K : ℕ} {Λ : Characterization Y K} (inj : Function.Injective Λ.score)
     (w : X → ℝ) (llm : X → Y → ℝ) (S : Finset X) : splitLawTV w llm Λ S = splitTV w llm S :=
-  lawTV_behaviorLaw_of_injective inj _ _
+  lawTV_eq_tv_of_injective inj _ _
 
 omit [Fintype X] [DecidableEq X] in
 /-- The behavior law of a group is the group average of the behavior laws of its prompts. -/
@@ -220,8 +210,18 @@ noncomputable def scoredModel {K : ℕ} (llm : X → Y → ℝ) (Λ : Characteri
     (z : {z // z ∈ univ.image Λ.score}) : ℝ :=
   behaviorLaw Λ (llm x) z
 
+omit [Fintype X] [DecidableEq X] in
+/-- Every prompt of the scored model has a reply law. -/
+theorem scoredModel_isProbabilityVector {K : ℕ} {llm : X → Y → ℝ}
+    (hllm : ∀ x, IsProbabilityVector (llm x)) (Λ : Characterization Y K) (x : X) :
+    IsProbabilityVector (scoredModel llm Λ x) := by
+  refine ⟨fun z => sum_nonneg fun y _ => (hllm x).1 y, ?_⟩
+  rw [← (hllm x).2, ← sum_behaviorLaw Λ (llm x), ← sum_coe_sort (univ.image Λ.score)]
+  rfl
+
 /-- Under any characterization, the paper's objective with `D = TV` is the total variation between
-the reply laws of the scored model. So every result about `splitTV` also covers `splitLawTV`. -/
+the reply laws of the scored model, which is again a model (`scoredModel_isProbabilityVector`). So
+the results about `splitTV` for every model also cover `splitLawTV`. -/
 theorem splitLawTV_eq_scoredModel {K : ℕ} (w : X → ℝ) (llm : X → Y → ℝ)
     (Λ : Characterization Y K) (S : Finset X) :
     splitLawTV w llm Λ S = splitTV w (scoredModel llm Λ) S := by
@@ -276,11 +276,11 @@ theorem promptRate_mixedModel (j : Fin 2) :
 weights:
 
 1. prompts `0` and `1` against prompt `2` have total variation `1` on the behavior laws;
-2. every other split has at most `5/8`;
+2. every split other than these two groups has at most `5/8`;
 3. the gap of `{0, 1}` is `0` on both axes;
 4. neither `{0, 1}` nor its rest is a top set for `a * axis 0 + b * axis 1`, unless `a + b = 0`.
 
-So no ranking of the prompts by their axis rates leads to the best group. -/
+So no weighted sum of the axis rates with `a + b ≠ 0` ranks the best group or its rest on top. -/
 theorem tv_not_threshold :
     splitLawTV (fun _ => 1) mixedModel twoAxes {0, 1} = 1 ∧
       (∀ T, IsSplit T → T ≠ {0, 1} → T ≠ {2} →

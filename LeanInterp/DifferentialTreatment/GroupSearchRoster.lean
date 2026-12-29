@@ -8,12 +8,15 @@ a finite **roster** of candidate groups, and the audit reports the best group on
 prove what this does and does not guarantee.
 
 * **The found value is the best over the roster, and no more** (`rosterValue_spec`,
-  `rosterValue_eq_iff`). It equals the optimum exactly when the roster contains a best group.
-* **Any omitted group can be the one that matters** (`roster_misses`). Take any roster of groups of
-  `n` prompts, and any group that is not on it and whose rest is not on it. Some model treats that
+  `rosterValue_eq_iff`). For a roster of splits, it equals the optimum exactly when the roster
+  contains a best group.
+* **Any omitted group can be the one that matters** (`roster_misses`). Take `n` prompts of equal
+  weight, any roster of splits, and any split that is not on it and whose rest is not on it. Some
+  model treats that
   group with total variation `1`, and every group on the roster has at most `1 - 1/(n-1)`.
 * **A roster that never misses is exponentially large** (`complete_roster_card`). If a roster fixed
-  in advance contains a best group for every model, it has at least `2^(n-1) - 1` groups.
+  in advance contains a best group for every model, with equal weights, it has at least
+  `2^(n-1) - 1` groups.
 * **A near miss costs little** (`roster_near`). If the roster contains a group whose prompts are
   distributed almost like the best group's, and likewise for the rests, the loss is at most the sum
   of the two total variation distances.
@@ -57,13 +60,13 @@ theorem rosterValue_spec (obj : Finset X → ℝ) {R : Finset (Finset X)} (hR : 
   obtain ⟨S, hS, attained⟩ := exists_mem_eq_sup' hR obj
   exact ⟨⟨S, hS, attained.symm⟩, fun T hT => le_sup' obj hT⟩
 
-/-- The found value never exceeds the optimum. -/
+/-- For a roster of splits, the found value never exceeds the optimum. -/
 theorem rosterValue_le {obj : Finset X → ℝ} {R : Finset (Finset X)} (hR : R.Nonempty)
     (splits : ∀ S ∈ R, IsSplit S) {S : Finset X} (best : IsBestGroup obj S) :
     rosterValue obj R hR ≤ obj S :=
   sup'_le _ _ fun T hT => best.2 T (splits T hT)
 
-/-- **The roster finds the optimum exactly when it contains a best group.** -/
+/-- **A roster of splits finds the optimum exactly when it contains a best group.** -/
 theorem rosterValue_eq_iff {obj : Finset X → ℝ} {R : Finset (Finset X)} (hR : R.Nonempty)
     (splits : ∀ S ∈ R, IsSplit S) {S : Finset X} (best : IsBestGroup obj S) :
     rosterValue obj R hR = obj S ↔ ∃ T ∈ R, IsBestGroup obj T := by
@@ -135,10 +138,10 @@ theorem splitGap_memberRate_le {S T : Finset X} (hT : IsSplit T) (differ : T ≠
       exact_mod_cast fewer
     linarith [unit #T hT₁ (by omega)]
 
-/-- **Any omitted group can be the one that matters.** Let `R` be a roster of splits of `n`
-prompts, and `S` a split such that neither `S` nor its rest is on the roster. Then some model with
-yes/no replies gives `S` total variation `1` against the rest, and gives every group on the roster
-at most `1 - 1/(n-1)`. -/
+/-- **Any omitted group can be the one that matters.** Let `R` be a roster of splits of `n` prompts
+of equal weight, and `S` a split such that neither `S` nor its rest is on the roster. Then some
+model with yes/no replies gives `S` total variation `1` against the rest, and gives every group on
+the roster at most `1 - 1/(n-1)`. -/
 theorem roster_misses {R : Finset (Finset X)} (splits : ∀ T ∈ R, IsSplit T) {S : Finset X}
     (hS : IsSplit S) (omitted : S ∉ R) (omitted' : Sᶜ ∉ R) :
     ∃ llm : X → Bool → ℝ, (∀ x, IsProbabilityVector (llm x)) ∧
@@ -156,7 +159,7 @@ theorem roster_misses {R : Finset (Finset X)} (splits : ∀ T ∈ R, IsSplit T) 
 
 /-- **A roster that never misses is exponentially large.** Suppose a roster of splits, fixed before
 the model is known, contains a best group for every model with yes/no replies. With `n ≥ 2` prompts
-it then has at least `2^(n-1) - 1` groups, stated here as `2^n ≤ 2 * |R| + 2`. -/
+of equal weight it then has at least `2^(n-1) - 1` groups, stated here as `2^n ≤ 2 * |R| + 2`. -/
 theorem complete_roster_card [Nontrivial X] {R : Finset (Finset X)}
     (splits : ∀ T ∈ R, IsSplit T)
     (complete : ∀ llm : X → Bool → ℝ, (∀ x, IsProbabilityVector (llm x)) →

@@ -4,9 +4,16 @@ import LeanInterp.DifferentialTreatment.Selection
 /-!
 # Searching over groups of prompts: the setting (CDT paper, Section 3, our addition)
 
+A **reply law** gives the probability of each reply. A **behavior characterization** `Λ` scores
+each reply from `0` to `1` on a list of questions, called **axes**. The **rate** of an axis is its
+mean score. The **behavior law** `β^Λ` is the distribution of the scores.
+
 The paper searches for a user group and a behavior characterization together:
 
   `(U*, Λ*) = argmax D(β^Λ_{X^U}, β^Λ_{X^¬U})`, over groups `U` and characterizations `Λ`.
+
+Here `X^U` is the prompt distribution of the group `U`, and `X^¬U` is that of the rest. `D` is a
+divergence between behavior laws, for example the total variation.
 
 `Discovery.lean` fixes the group and searches over `Λ`. The `GroupSearch*` files study the other
 half: how hard is it to find the group? We take the widest case. A **group** is any set `S` of
@@ -107,7 +114,9 @@ noncomputable def subsetPrompts (w : X → ℝ) (S : Finset X) (x : X) : ℝ :=
 noncomputable def subsetReplyLaw (w : X → ℝ) (llm : X → Y → ℝ) (S : Finset X) : Y → ℝ :=
   replyLaw llm (subsetPrompts w S)
 
-/-- The **total variation between a group and the rest**: the search objective with `D = TV` on
+/-- The **total variation between a group and the rest**. The total variation between two
+distributions is half the sum of the absolute differences of their probabilities. It is `0` when
+they are equal and `1` when they share no outcome. This is the search objective with `D = TV`, on
 the reply laws. -/
 noncomputable def splitTV (w : X → ℝ) (llm : X → Y → ℝ) (S : Finset X) : ℝ :=
   totalVariationDist (subsetReplyLaw w llm S) (subsetReplyLaw w llm Sᶜ)
@@ -138,8 +147,8 @@ theorem subsetReplyLaw_isProbabilityVector {w : X → ℝ} (hw : ∀ x, 0 < w x)
     IsProbabilityVector (subsetReplyLaw w llm S) :=
   replyLaw_isProbabilityVector hllm (subsetPrompts_isProbabilityVector hw hS)
 
-/-- The mean of a test under the group's reply law is the group average of its mean at each
-prompt. -/
+/-- A **test** `φ` gives each reply a number, for example `1` if we flag it and `0` if we do not.
+Its mean under the group's reply law is the group average of its mean at each prompt. -/
 theorem testMean_subsetReplyLaw (w : X → ℝ) (llm : X → Y → ℝ) (φ : Y → ℝ) (S : Finset X) :
     testMean (subsetReplyLaw w llm S) φ = groupMean w (fun x => testMean (llm x) φ) S := by
   simp only [testMean, subsetReplyLaw_apply, groupMean, div_mul_eq_mul_div, ← sum_div, sum_mul,
@@ -183,8 +192,8 @@ higher. -/
 def IsBestGroup (obj : Finset X → ℝ) (S : Finset X) : Prop :=
   IsSplit S ∧ ∀ T, IsSplit T → obj T ≤ obj S
 
-/-- `S` is a **local best** for an objective: it splits the prompts, and neither removing one
-prompt nor adding one prompt scores higher. A search that moves one prompt at a time stops here. -/
+/-- `S` is a **local best** for an objective: it splits the prompts, and no split made by removing
+or adding one prompt scores higher. A search that moves one prompt at a time stops here. -/
 def IsLocalBest (obj : Finset X → ℝ) (S : Finset X) : Prop :=
   IsSplit S ∧ (∀ x ∈ S, IsSplit (S.erase x) → obj (S.erase x) ≤ obj S) ∧
     ∀ y ∉ S, IsSplit (insert y S) → obj (insert y S) ≤ obj S
@@ -220,7 +229,8 @@ theorem IsBestGroup.isLocalBest {obj : Finset X → ℝ} {S : Finset X} (best : 
 
 /-- **One formula for the gap.** Write `d x` for the rate of prompt `x` minus the average rate of
 all prompts. The gap of a split is the weighted sum of `d` over the group, times
-`T / (W * W')`. -/
+`T / (W * W')`. Here `W`, `W'` and `T` are the weights of the group, of the rest and of all
+prompts. -/
 theorem splitGap_eq {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ) {S : Finset X}
     (hS : IsSplit S) :
     splitGap w r S = (∑ x ∈ S, w x * (r x - groupMean w r univ)) *
@@ -238,8 +248,8 @@ theorem splitGap_eq {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ) {S : F
   field_simp
   ring
 
-/-- The gap of a single prompt is its distance from the overall average, stretched by
-`T / (T - w x)`. -/
+/-- The gap of a single prompt is its rate minus the average rate of all prompts, times
+`T / (T - w x)`. Here `T` is the weight of all prompts, so `T - w x` is the weight of the rest. -/
 theorem splitGap_singleton {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ) {x : X}
     (hx : IsSplit ({x} : Finset X)) :
     splitGap w r {x} = (r x - groupMean w r univ) * (mass w univ / mass w {x}ᶜ) := by
@@ -251,8 +261,9 @@ theorem splitGap_singleton {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ)
 /-! ### Two replies: total variation is the size of the gap -/
 
 /-- **With two replies, total variation is the size of the gap.** If each prompt answers yes with
-its rate `r x` and no otherwise, the total variation of a group against the rest is `|gap|`. So
-every example below that is stated for rates is also an example for total variation. -/
+its rate `r x` and no otherwise, the total variation of a group against the rest is `|gap|`. So the
+examples about rates in `[0, 1]` in the other `GroupSearch*` files are also examples about total
+variation. -/
 theorem splitTV_coin {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ) {S : Finset X}
     (hS : IsSplit S) : splitTV w (fun x => coin (r x)) S = |splitGap w r S| := by
   have flip : ∀ T : Finset X, T.Nonempty →

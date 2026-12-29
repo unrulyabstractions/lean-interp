@@ -5,39 +5,43 @@ import Mathlib.Combinatorics.SimpleGraph.Density
 /-!
 # The joint search encodes Max-Cut (CDT paper, Section 3, our addition)
 
-Each half of the search is easy alone. For a fixed axis, the best group is a threshold set of the
-prompts (`GroupSearchThreshold`). For a fixed group, the best axis is the likelihood-ratio test
-(`Discovery.lean`). Here we show that the two together contain **Max-Cut**: given a graph, split
-its vertices in two so that as many edges as possible run between the parts.
+Two simpler searches are easy. For one axis, we find the best group by sorting: some best group
+holds every prompt whose rate is at least a cutoff (`GroupSearchThreshold`). For one group, we find
+the best characterization by flagging each reply that is more likely under the group than under the
+rest (`Discovery.lean`). The search becomes hard when the group varies and we compare whole reply
+laws. We show that it then contains **Max-Cut**: given a graph, split its vertices in two so that as
+many edges as possible run between the parts.
 
-**The instance.** Take a graph `G` with `n` vertices and `m ≥ 1` edges. A prompt is an edge with a
-direction, `u → v`, so there are `2m` prompts of equal weight. A reply is a vertex. The model
-answers every vertex with probability `1/n`, except that on the prompt `u → v` it answers `u` with
-probability `2/n` and `v` with probability `0` (`dartModel`).
+**The search problem built from a graph.** Take a graph `G` with `n` vertices and `m ≥ 1` edges. A
+prompt is an edge with a direction, `u → v`, so there are `2m` prompts of equal weight. A reply is a
+vertex. The model answers every vertex with probability `1/n`, except that on the prompt `u → v` it
+answers `u` with probability `2/n` and `v` with probability `0` (`dartModel`).
 
 **The result** (`groupSearch_eq_maxCut`). The best total variation of any group against the rest is
 
   `2m / (n * (2m - maxCut G))`.
 
 The right side increases with the maximum cut. So the best value reveals the maximum cut, and the
-question "is there a cut of size `c`?" becomes the question "is there a group with total variation
-at least `2m / (n * (2m - c))`?" (`le_maxCut_iff`). The same value answers two versions of the
-paper's search with `D = TV`:
+question "is there a cut of size at least `c`?" becomes the question "is there a group with total
+variation at least `2m / (n * (2m - c))`?", for `c < 2m` (`le_maxCut_iff`). The same value answers
+two versions of the paper's search with `D = TV`:
 
 * one fixed characterization that tells all replies apart (`fixedAxes_eq_maxCut`), for example `n`
   yes/no axes, one per reply (`nameAxes`);
 * the search over groups and over all characterizations with at least one axis
   (`jointSearch_eq_maxCut`).
 
-**What this says about hardness.** Max-Cut with unit edge weights is NP-hard (Garey, Johnson and
+**What this says about hardness.** A problem is **NP-hard** when no polynomial-time algorithm solves
+it unless P = NP. Max-Cut with unit edge weights is NP-hard (Garey, Johnson and
 Stockmeyer 1976; Karp 1972 for weighted edges). The instance has `2m` prompts, `n` replies and
 entries `0`, `1/n`, `2/n`, so writing it down takes polynomial time. Together these give NP-hardness
 of the group search with total variation. We prove the correctness of the encoding in Lean. The
 running time of the encoding and the NP-hardness of Max-Cut are not formalized here.
 
-The encoding follows the reduction from Max-Cut to the cut norm of a matrix (Alon and Naor 2006).
-Our objective divides by the sizes of the group and of the rest, so the value changes and we prove
-it anew.
+The encoding follows the reduction from Max-Cut to the cut norm (Alon and Naor 2006). The cut norm
+of a matrix is the largest absolute sum of its entries over a choice of rows and of columns. Our
+objective divides by the sizes of the group and of the rest, so the value changes and we prove it
+anew.
 
 ## Main declarations
 
@@ -45,7 +49,7 @@ it anew.
 * `dartModel`, `cutSide`, `eventRate_dartModel`: the instance and its event rates.
 * `splitGap_cutSide_le`, `splitGap_cutSide_eq`: the best gap for one vertex set.
 * `groupSearch_eq_maxCut`, `le_maxCut_iff`, `fixedAxes_eq_maxCut`, `jointSearch_eq_maxCut`.
-* `triangle_nondegenerate`: for a triangle the best total variation is `1/2`.
+* `triangle_nondegenerate`: a triangle with one axis per reply has best total variation `1/2`.
 -/
 
 namespace LeanInterp.DifferentialTreatment.GroupSearch
@@ -56,7 +60,9 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 
 /-! ### Cuts -/
 
-/-- The **size of a cut**: the number of edges with one end in `E` and the other outside. -/
+/-- A set `E` of vertices cuts the graph in two. The **size of the cut** is the number of edges with
+one end in `E` and the other outside. We write `E` because the same set later serves as an event, a
+set of replies. -/
 def cutSize (E : Finset V) : ℕ := #(G.interedges E Eᶜ)
 
 /-- The **maximum cut**: the largest cut size over all sets of vertices. -/
@@ -73,9 +79,9 @@ theorem exists_cutSize_eq_maxCut : ∃ E, cutSize G E = maxCut G := by
 
 /-! ### The instance -/
 
-/-- The **instance built from a graph**. The prompt is a directed edge `d = (u → v)`, and the reply
-is a vertex. The reply is `u` with probability `2/n`, `v` with probability `0`, and any other vertex
-with probability `1/n`. -/
+/-- The **model built from a graph**. The prompt is a directed edge `d = (u → v)`, which Lean's
+library calls a **dart**. The reply is a vertex: `u` with probability `2/n`, `v` with probability
+`0`, and any other vertex with probability `1/n`. -/
 noncomputable def dartModel (d : G.Dart) (y : V) : ℝ :=
   (1 + (if y = d.fst then 1 else 0) - (if y = d.snd then 1 else 0)) / Fintype.card V
 
@@ -168,7 +174,8 @@ theorem splitGap_cutSide (E : Finset V) {S : Finset G.Dart} (hS : IsSplit S) :
   field_simp
   ring
 
-/-- A cut uses at most half of the directed edges, and there are directed edges left over. -/
+/-- At most half of the directed edges leave `E`. Each edge across the cut has two directions, and
+only one of them leaves `E`. -/
 theorem two_mul_cutSize_le (E : Finset V) : 2 * cutSize G E ≤ Fintype.card G.Dart := by
   have disjoint : Disjoint (leaving G E) (leaving G Eᶜ) := disjoint_left.2 fun d h h' =>
     (mem_compl.1 (mem_filter.1 h').2.1) (mem_filter.1 h).2.1
@@ -182,7 +189,7 @@ theorem two_mul_cutSize_le (E : Finset V) : 2 * cutSize G E ≤ Fintype.card G.D
         ring
     _ ≤ Fintype.card G.Dart := card_le_univ _
 
-/-- The maximum cut also uses at most half of the directed edges. -/
+/-- The maximum cut is at most half the number of directed edges. -/
 theorem two_mul_maxCut_le : 2 * maxCut G ≤ Fintype.card G.Dart := by
   obtain ⟨E, attained⟩ := exists_cutSize_eq_maxCut G
   exact attained ▸ two_mul_cutSize_le G E
@@ -252,8 +259,8 @@ theorem splitGap_cutSide_eq {E : Finset V} (cut : 0 < cutSize G E) :
 
 /-! ### The best group reveals the maximum cut -/
 
-/-- The **value of the instance**: `N / (n * (N - c))` for a cut of size `c`, with `N = 2m` prompts
-and `n` replies. -/
+/-- The **value for a cut of size `c`**: `N / (n * (N - c))`, with `N = 2m` prompts and `n` replies.
+The best total variation is this value at `c = maxCut G` (`groupSearch_eq_maxCut`). -/
 noncomputable def cutValue (c : ℕ) : ℝ :=
   Fintype.card G.Dart / (Fintype.card V * (Fintype.card G.Dart - c))
 
@@ -288,7 +295,7 @@ theorem groupSearch_eq_maxCut [Nonempty G.Dart] :
     mul_comm (_ - _ : ℝ)] at event
 
 omit [DecidableEq V] in
-/-- The value of the instance grows strictly with the cut size. -/
+/-- Among cut sizes below the number `2m` of prompts, a larger cut size gives a larger value. -/
 theorem cutValue_le_iff [Nonempty G.Dart] {c c' : ℕ} (hc : c < Fintype.card G.Dart)
     (hc' : c' < Fintype.card G.Dart) : cutValue G c ≤ cutValue G c' ↔ c ≤ c' := by
   have card : (0 : ℝ) < Fintype.card V := by
@@ -299,8 +306,9 @@ theorem cutValue_le_iff [Nonempty G.Dart] {c c' : ℕ} (hc : c < Fintype.card G.
   rw [cutValue, cutValue, div_le_div_iff_of_pos_left prompts (mul_pos card pos)
     (mul_pos card pos'), mul_le_mul_iff_right₀ card, sub_le_sub_iff_left, Nat.cast_le]
 
-/-- **The decision form.** The graph has a cut of size at least `c` exactly when some group of
-prompts has total variation at least `2m / (n * (2m - c))` against the rest. -/
+/-- **The decision form.** Let `c` be smaller than the number `2m` of prompts. The graph has a cut
+of size at least `c` exactly when some group has total variation at least `2m / (n * (2m - c))`
+against the rest. -/
 theorem le_maxCut_iff [Nonempty G.Dart] {c : ℕ} (hc : c < Fintype.card G.Dart) :
     (∃ E, c ≤ cutSize G E) ↔
       ∃ S, IsSplit S ∧ cutValue G c ≤ splitTV (fun _ => 1) (dartModel G) S := by
@@ -347,9 +355,10 @@ theorem jointSearch_eq_maxCut [Nonempty G.Dart] {K : ℕ} (hK : 0 < K) :
   rintro v ⟨T, Λ, hT, rfl⟩
   exact (discoveryObjective_tv_le _ _ Λ).trans (below ⟨T, hT, rfl⟩)
 
-/-- **Sanity check: a triangle.** The complete graph on three vertices has an edge, its maximum cut
-is `2` of its `3` edges, and it gives `6` prompts and `3` replies. The best total variation is
-`6 / (3 * (6 - 2)) = 1/2`. -/
+/-- **Sanity check: a triangle.** Take the complete graph on three vertices, and score the replies
+with one yes/no axis per reply (`nameAxes`). The graph has an edge, and its maximum cut is `2`. The
+largest total variation between the behavior laws of a group and of the rest is `1/2`. This agrees
+with the formula: there are `6` prompts and `3` replies, and `6 / (3 * (6 - 2)) = 1/2`. -/
 theorem triangle_nondegenerate :
     Nonempty (⊤ : SimpleGraph (Fin 3)).Dart ∧ maxCut (⊤ : SimpleGraph (Fin 3)) = 2 ∧
       IsGreatest {v | ∃ S, IsSplit S ∧

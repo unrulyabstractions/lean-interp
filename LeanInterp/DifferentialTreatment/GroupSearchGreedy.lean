@@ -4,25 +4,29 @@ import LeanInterp.DifferentialTreatment.GroupSearchAxes
 # How far greedy group searches fall short (CDT paper, Section 3, our addition)
 
 Finding the best group is hard in general (`GroupSearchMaxCut`), so in practice one searches
-greedily. How much can a greedy search lose? The answer depends on where it starts.
+greedily. **Greedy merging** starts from the best single prompt. At each step it adds the prompt
+that raises the objective most, and it stops when no prompt raises it. How much can a greedy search
+lose? The answer depends on where it starts.
 
 * **Merging up from the best single prompt loses at most half** (`best_single_half`). For every
   model and all weights, some single prompt against the rest has at least half of the total
-  variation of any group. A search that starts from the best single prompt and accepts only
-  improvements keeps that guarantee. The same holds for one axis, for the largest axis gap and for
-  the paper's objective on behavior laws.
-* **The factor `2` is the right one** (`half_tight`, `greedyMerge_stuck`). Take `k` prompts that
-  always answer yes and `k` that never do. Each single prompt has total variation `k / (2k - 1)`,
-  while the best group has `1`. In a second family of `2k + 1` prompts, the best single prompt has
-  gap `1/4 + 1/(2k)`, no added prompt raises it, and some group has gap at least `1/2`. So greedy
-  merging stops with a share of the optimum that tends to at most one half.
-* **Moving one prompt at a time from another start can lose everything** (`localSearch_trapped`,
+  variation of any group. Greedy merging starts there and never goes down, so it keeps that
+  guarantee. We do not state this last step in Lean. The same bound holds for one axis, for the
+  largest axis gap and for the paper's objective on behavior laws.
+* **One half is the best possible guarantee** (`half_tight`, `greedyMerge_stuck`). Take `k` prompts
+  that always answer yes and `k` that never do. Each single prompt has total variation
+  `k / (2k - 1)`, while the best group has `1`. In a second family of `2k + 1` prompts, the best
+  single prompt has gap `1/4 + 1/(2k)`, no added prompt raises it, and some group has gap at least
+  `1/2`. As `k` grows, the share of the optimum that greedy merging finds tends to one half.
+* **Moving one prompt at a time from another start can lose any factor** (`localSearch_trapped`,
   `localSearch_ratio_unbounded`). Split `2m + 2` prompts into the top half and the bottom half by
-  rate. In our family no single addition or removal raises the gap of the top half, which is at
-  most `3/(m+1)`. Yet one prompt alone has gap at least `1 - 1/(m+1)`.
+  rate. In our family no single addition or removal raises the gap of the top half, which is
+  below `3/(m+1)`. Yet one prompt alone has gap at least `1 - 1/(m+1)`.
 
-These are statements about the true reply laws. They do not cover the noise in estimated rates.
-Greedy splitting on attributes, where the loss is also total, is in `GroupSearchRoster`.
+In this file the gap of a group on one axis means the absolute value of `splitGap`. All statements
+are about the true reply laws. They do not cover the noise in estimated rates. `GroupSearchRoster`
+studies greedy splitting on attributes. There the search can find total variation `0` while some
+group has `1`.
 
 ## Main declarations
 
@@ -58,7 +62,8 @@ theorem spread_le_splitTV_singleton {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm :
   exact le_mul_of_one_le_right (abs_nonneg _) stretch
 
 /-- The total variation of a group is at most the weighted sum of its prompts' spreads, times
-`T / (W * W')`. -/
+`T / (W * W')`. Here `W`, `W'` and `T` are the weights of the group, of the rest and of all
+prompts. -/
 theorem splitTV_le_sum_spread {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm : X → Y → ℝ) {S : Finset X}
     (hS : IsSplit S) : splitTV w llm S ≤
       (∑ x ∈ S, w x * spread w llm x) * (mass w univ / (mass w S * mass w Sᶜ)) := by
@@ -79,9 +84,10 @@ theorem splitTV_le_sum_spread {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm : X →
   rw [spread, ← mul_sum]
   ring
 
-/-- **Some member of the group does almost as well alone.** For every split `S` some prompt `x` of
-`S` satisfies `W' * TV(S) ≤ T * TV({x})`, with `W'` the weight of the rest and `T` the weight of
-all prompts. -/
+/-- **Some member of the group keeps a share of its total variation.** Write `TV(S)` for the total
+variation between `S` and the rest. Let `W'` be the weight of the rest and `T` the weight of all
+prompts. For every split `S`, some prompt `x` in `S` satisfies `W' * TV(S) ≤ T * TV({x})`. So `x`
+alone keeps at least the share `W'/T`. -/
 theorem exists_single_ge {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm : X → Y → ℝ) {S : Finset X}
     (hS : IsSplit S) :
     ∃ x ∈ S, mass w Sᶜ * splitTV w llm S ≤ mass w univ * splitTV w llm {x} := by
@@ -120,7 +126,8 @@ theorem best_single_half {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm : X → Y �
   · obtain ⟨x, bound⟩ := heavy Sᶜ hS.compl (by rwa [compl_compl])
     exact ⟨x, by rwa [splitTV_compl] at bound⟩
 
-/-- The same for the gap on one axis: some single prompt has at least half of the gap. -/
+/-- **One axis.** For every split `S`, some single prompt has a gap at least half the size of the
+gap of `S`. The size of a gap is its absolute value. -/
 theorem best_single_half_axis {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → ℝ) {S : Finset X}
     (hS : IsSplit S) : ∃ x, |splitGap w r S| ≤ 2 * |splitGap w r {x}| := by
   have : Nontrivial X := hS.nontrivial
@@ -128,7 +135,8 @@ theorem best_single_half_axis {w : X → ℝ} (hw : ∀ x, 0 < w x) (r : X → �
   rw [splitTV_coin hw r hS, splitTV_coin hw r (isSplit_singleton x)] at bound
   exact ⟨x, bound⟩
 
-/-- The same for the largest gap over several axes. -/
+/-- **Several axes.** For every split `S`, some single prompt has at least half of the largest axis
+gap of `S`. -/
 theorem best_single_half_maxAxis {J : Type*} [Fintype J] [Nonempty J] {w : X → ℝ}
     (hw : ∀ x, 0 < w x) (r : J → X → ℝ) {S : Finset X} (hS : IsSplit S) :
     ∃ x, maxAxisGap w r S ≤ 2 * maxAxisGap w r {x} := by
@@ -137,7 +145,8 @@ theorem best_single_half_maxAxis {J : Type*} [Fintype J] [Nonempty J] {w : X →
   refine ⟨x, attained.trans_le (bound.trans ?_)⟩
   linarith [abs_splitGap_le_maxAxisGap w r {x} j]
 
-/-- The same for the paper's objective with `D = TV`, under any characterization. -/
+/-- **The paper's objective.** Fix any characterization, and take `D = TV`. For every split `S`,
+some single prompt has at least half of the objective of `S`. -/
 theorem best_single_half_lawTV {K : ℕ} {w : X → ℝ} (hw : ∀ x, 0 < w x) (llm : X → Y → ℝ)
     (Λ : Characterization Y K) {S : Finset X} (hS : IsSplit S) :
     ∃ x, splitLawTV w llm Λ S ≤ 2 * splitLawTV w llm Λ {x} := by
@@ -187,17 +196,18 @@ theorem half_tight {k : ℕ} (hk : 0 < k) :
       simp only [twoBlockRate, ↓reduceIte]
       rw [value, abs_of_nonneg (by positivity)]
 
-/-- **A family where greedy merging stops early.** One outlier prompt `none` has rate
-`(k+1)/(2k)`, just above `1/2`. Then `k` prompts have rate `1/2` and `k` prompts have rate `0`. -/
+/-- **A family where greedy merging stops early.** One **lead prompt**, written `none` in Lean, has
+rate `(k+1)/(2k)`. This is slightly above `1/2` when `k` is large. Another `k` prompts have rate
+`1/2`, and `k` prompts have rate `0`. -/
 noncomputable def stuckRate (k : ℕ) : Option (Bool × Fin k) → ℝ
   | none => (k + 1) / (2 * k)
   | some (true, _) => 1 / 2
   | some (false, _) => 0
 
 /-- **Greedy merging stops near half of the optimum.** In the family `stuckRate k`, with `2k + 1`
-prompts of equal weight:
+prompts of equal weight, and with the gap taken in absolute value:
 
-1. the outlier is the best single prompt;
+1. no single prompt has a larger gap than the lead prompt;
 2. adding any other prompt to it does not raise the gap, so greedy merging stops there;
 3. its gap is `1/4 + 1/(2k)`;
 4. some group has gap at least `1/2`. -/
@@ -218,7 +228,7 @@ theorem greedyMerge_stuck {k : ℕ} (hk : 0 < k) :
     simp only [gap]
     rw [splitGap_one, total, prompts, sum_singleton, card_singleton]
     norm_num
-  have outlier : gap {none} = 1 / 4 + 1 / (2 * k) := by
+  have lead : gap {none} = 1 / 4 + 1 / (2 * k) := by
     have value : ((k : ℝ) + 1) / (2 * k) - ((k + 1) / (2 * k) + k / 2 - (k + 1) / (2 * k)) /
         (2 * k) = 1 / 4 + 1 / (2 * k) := by
       field_simp
@@ -234,12 +244,12 @@ theorem greedyMerge_stuck {k : ℕ} (hk : 0 < k) :
       congr 1 <;> ring
   have rate : ((k : ℝ) + 1) / (2 * k) = 1 / 2 + 1 / (2 * k) := by
     field_simp
-  refine ⟨fun x => ?_, fun y hy => ?_, outlier, univ.filter fun x => 1 / 2 ≤ stuckRate k x, ?_⟩
-  · rw [outlier, single, abs_le]
+  refine ⟨fun x => ?_, fun y hy => ?_, lead, univ.filter fun x => 1 / 2 ≤ stuckRate k x, ?_⟩
+  · rw [lead, single, abs_le]
     rcases x with _ | ⟨_ | _, i⟩ <;> simp only [stuckRate] <;> constructor <;>
       rw [← sub_nonneg] <;> field_simp <;> ring_nf <;> nlinarith
   · have small : 0 < 1 / (2 * (k : ℝ)) := by positivity
-    rw [outlier, pair y hy, abs_le, rate]
+    rw [lead, pair y hy, abs_le, rate]
     rcases y with _ | ⟨_ | _, i⟩
     · exact absurd rfl hy
     · -- A prompt with rate `0` joins. The rest then averages between `0` and `1/2`.
@@ -261,7 +271,7 @@ theorem greedyMerge_stuck {k : ℕ} (hk : 0 < k) :
         linarith
       simp only [stuckRate]
       constructor <;> linarith
-  · -- The outlier and the prompts with rate `1/2` average at least `1/2`, the others `0`.
+  · -- The lead prompt and the prompts with rate `1/2` average at least `1/2`, the others `0`.
     have high : 1 / 2 ≤ stuckRate k none := by
       rw [stuckRate, div_le_div_iff₀ two_pos (by positivity)]
       linarith
@@ -292,12 +302,15 @@ noncomputable def trapRate (m : ℕ) : Option (Fin m) ⊕ Fin (m + 1) → ℝ
 def trapGroup (m : ℕ) : Finset (Option (Fin m) ⊕ Fin (m + 1)) :=
   univ.map Function.Embedding.inl
 
-/-- **Local search can be trapped far below the optimum.** In the family `trapRate m`, with
-`2m + 2` prompts of equal weight and `m ≥ 1`:
+/-- **Local search can be trapped far below the optimum when `m` is large.** In the family
+`trapRate m`, with `2m + 2` prompts of equal weight and `m ≥ 1`, and with the gap taken in absolute
+value:
 
 1. the top half splits the prompts, and no single addition or removal raises its gap;
-2. its gap is `(3m+2) / ((m+1)(m+2))`, which is below `3/(m+1)`;
-3. the outlier alone has gap at least `1 - 1/(m+1)`. -/
+2. its gap is `(3m+2) / ((m+1)(m+2))`;
+3. the outlier alone has gap at least `1 - 1/(m+1)`.
+
+As `m` grows the first gap tends to `0` and the second to `1`. -/
 theorem localSearch_trapped {m : ℕ} (hm : 0 < m) :
     let gap := fun S => |splitGap (fun _ => 1) (trapRate m) S|
     IsLocalBest gap (trapGroup m) ∧
