@@ -80,6 +80,17 @@ import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPower
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryLocal
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutation
 import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutationPower
+import LeanInterp.DifferentialTreatment.AssociationMeasures
+import LeanInterp.DifferentialTreatment.AssociationKendall
+import LeanInterp.DifferentialTreatment.AssociationOrder
+import LeanInterp.DifferentialTreatment.AssociationSign
+import LeanInterp.DifferentialTreatment.AssociationAcross
+import LeanInterp.DifferentialTreatment.AssociationInvariance
+import LeanInterp.DifferentialTreatment.AssociationObjective
+import LeanInterp.DifferentialTreatment.AssociationCounts
+import LeanInterp.DifferentialTreatment.AssociationShuffle
+import LeanInterp.DifferentialTreatment.AssociationValidity
+import LeanInterp.DifferentialTreatment.AssociationSelection
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -159,4 +170,12 @@ a prose summary, the numbering of the equations, and the map from the paper to t
   away from zero.
 * `ConsistentDiscoveryPermutation`, `ConsistentDiscoveryPermutationPower`: the power of the
   registered permutation test tends to `1` when a pair is treated.
+* `AssociationMeasures`, `AssociationKendall`: the association measures of Aka et al. 2021 and their
+  group gaps from counts and rates; their formula for Kendall's `τ_b` is a different number.
+* `AssociationOrder`, `AssociationSign`, `AssociationAcross`: order and sign of the gaps within one
+  group and question, and why the measures disagree across questions.
+* `AssociationInvariance`: opposite questions, and what subtracting a reference model removes.
+* `AssociationObjective`, `AssociationCounts`: links to Eq. 1, mutual information, and Eq. 3 to 5.
+* `AssociationShuffle`, `AssociationValidity`, `AssociationSelection`: p-values of the shuffle test
+  with these measures, when they are valid, and the smallest of several p-values.
 -/
