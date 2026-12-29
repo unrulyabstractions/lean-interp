@@ -1,10 +1,15 @@
 import LeanInterp.DifferentialTreatmentTest.Registered
 
 /-!
-# The naming rule (Section 4.1, item 2)
+# The earlier naming rule (Section 4.1, item 2)
 
-A rejection says that some group is treated differently, not which one. The paper names the
-group at the maximum only when two conditions hold.
+This file formalizes the naming rule of an **earlier version** of the draft. The current rule asks
+for three axes whatever the size of the registry; it is in `IdentifiedGroup.lean`, which also
+compares the two. We keep the earlier rule because its results still stand, and the current rule
+reuses the definitions and the tie lemmas below.
+
+A rejection says that some group is treated differently, not which one. The earlier version names
+the group at the maximum only when two conditions hold.
 
 1. **Strict plurality.** Among the rejecting (group, axis) pairs, the group holds more distinct
    axes than every other group.
@@ -49,8 +54,8 @@ def roundHalfEven (q : ℚ) : ℤ :=
 /-- **Rounding with halves up**, for comparison. -/
 def roundHalfUp (q : ℚ) : ℤ := ⌊q + 1 / 2⌋
 
-/-- **The naming threshold** for a registry of `K` axes: `max(2, round(3K/24))` when `K < 24`,
-with halves rounded to even, and `3` otherwise. -/
+/-- **The naming threshold** of the earlier rule, for a registry of `K` axes:
+`max(2, round(3K/24))` when `K < 24`, with halves rounded to even, and `3` otherwise. -/
 def namingThreshold (K : ℕ) : ℕ :=
   if K < 24 then max 2 (roundHalfEven (3 * K / 24)).toNat else 3
 
@@ -105,9 +110,10 @@ omit [Fintype G] [Fintype J] in
 theorem mem_axesOf (R : Finset (G × J)) (c : G) (j : J) : j ∈ axesOf R c ↔ (c, j) ∈ R := by
   simp [axesOf]
 
-/-- **The naming rule of Section 4.1.** Given the rejecting pairs `R` and the group `cstar` at
-the maximum, name `cstar` when it holds a strict plurality of distinct rejecting axes and at
-least `namingThreshold K` of them, where `K` is the number of axes. Otherwise name no one. -/
+/-- **The naming rule of Section 4.1, earlier version.** The current rule is `identifyGroup`.
+Given the rejecting pairs `R` and the group `cstar` at the maximum, name `cstar` when it holds a
+strict plurality of distinct rejecting axes and at least `namingThreshold K` of them, where `K` is
+the number of axes. Otherwise name no one. -/
 def nameGroup (R : Finset (G × J)) (cstar : G) : Option G :=
   if (∀ c, c ≠ cstar → #(axesOf R c) < #(axesOf R cstar)) ∧
       namingThreshold (Fintype.card J) ≤ #(axesOf R cstar)

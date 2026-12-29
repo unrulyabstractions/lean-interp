@@ -19,10 +19,10 @@ It then tests the audited model against its baseline with a registered randomiza
 
 The chapter has two parts.
 \Cref{sec:dt-setting,sec:dt-covert,sec:dt-suffice,sec:dt-influence,sec:dt-baseline,sec:dt-intent,sec:dt-discovery} cover the framework.
-\Cref{sec:dt-test,sec:dt-maxt,sec:dt-naming,sec:dt-free,sec:dt-exch} cover the registered test of Section 4.1 and the baseline-free tests of Appendix G.
+\Cref{sec:dt-test,sec:dt-maxt,sec:dt-signed,sec:dt-naming,sec:dt-free,sec:dt-exch} cover the registered test of Section 4.1, its signed variant, the naming rules, and the baseline-free tests of Appendix G.
 \Cref{sec:dt-noise} asks which noise in the judge, the axes and the labels threatens validity.
 \Cref{sec:dt-hyp} lists the hypotheses we added and the open problems.
-We find no error in the draft.
+We find no error in the statistical claims that we formalize.
 Our counterexamples mark the limits of its hypotheses.
 
 \section{Setting and behavior laws}\label{sec:dt-setting}
@@ -591,16 +591,162 @@ Group $1$ is untreated, yet its pair on axis $j$ rejects at every level $a\ge 2/
 We therefore contend that a pair's null concerns its gap, which mixes in the other groups.
 MaxT does not control nulls of the form ``this group is untreated''.
 
+\section{The signed variant}\label{sec:dt-signed}
+
+\leanfile{DifferentialTreatmentTest/SignedStatistic.lean}
+
+The absolute value in $S$ makes the test react to a change in either direction.
+The draft also defines a variant for axes whose direction is predicted.
+
+\begin{definition}[Signed statistic]
+Fix a \textbf{predicted sign} $\sigma_j\in\{1,-1\}$ for every axis before the data.
+The \textbf{signed value} of a pair $(c,j)$ is $\sigma_j\,t_{c,j}$, where $t_{c,j}$ is the standardized excess with its sign.
+The \textbf{signed statistic} $S_\sigma$ is the largest signed value over all pairs.
+The relabellings and the p-values are those of the main test, with $S_\sigma$ in place of $S$.
+\lean{DifferentialTreatmentTest.tStat}
+\lean{DifferentialTreatmentTest.signedPairT}
+\lean{DifferentialTreatmentTest.statSigned}
+\end{definition}
+
+\begin{theorem}[The signed test is valid]
+If the law of the excess array is invariant, the signed test rejects at level $a$ with probability at most $a$, in the exact and the Monte Carlo form.
+The maxT adjustment of the signed values has weak familywise control.
+\lean{DifferentialTreatmentTest.signed_exact_valid}
+\lean{DifferentialTreatmentTest.signed_mc_valid}
+\lean{DifferentialTreatmentTest.signed_weakFWER_mc}
+\end{theorem}
+
+\emph{Proof idea.}
+\Cref{thm:dt-valid} holds for any statistic of the data, and $\sigma$ does not depend on the data.
+
+\begin{proposition}[Signed against two-sided]
+For every excess array, $S_\sigma\le S$ and $S=\max(S_\sigma,S_{-\sigma})$.
+So $S$ reaches every threshold that $S_\sigma$ reaches.
+If $S_\sigma=S$, the signed p-value is at most the two-sided one, for the same shuffles.
+\lean{DifferentialTreatmentTest.statSigned_le_statS}
+\lean{DifferentialTreatmentTest.statS_eq_max_statSigned}
+\lean{DifferentialTreatmentTest.le_statS_of_le_statSigned}
+\lean{DifferentialTreatmentTest.signed_mcPValue_le_of_attains}
+\end{proposition}
+
+\begin{theorem}[Two groups]
+With exactly two groups, the signed values of the two groups on an axis are negatives of each other.
+So $S_\sigma=S$, and the signed and the two-sided p-values agree for every data set and every draw.
+\lean{DifferentialTreatmentTest.signedPairT_mirror}
+\lean{DifferentialTreatmentTest.statSigned_eq_statS_of_two_groups}
+\lean{DifferentialTreatmentTest.signed_mcPValue_eq_of_two_groups}
+\end{theorem}
+
+With three groups the two tests can differ.
+The thresholds come from different shuffled maxima, so a signed rejection does not imply a two-sided one.
+
+\begin{counterexample}\label{cex:dt-signed}
+Take three groups, two instructions and one axis with predicted sign $-1$.
+The excesses at the two instructions are $(3/4,0)$, $(-3/4,-3/4)$ and $(0,3/4)$.
+Group $1$ loses the same amount twice, so $S_\sigma=S=\infty$.
+Let every one of the $R$ shuffles rotate the groups at the second instruction so that group $0$ has $(3/4,3/4)$.
+The shuffled $S$ is again infinite, and the shuffled $S_\sigma$ is at most $1$.
+The signed p-value is $1/(R+1)$, and the two-sided p-value is $1$.
+\lean{DifferentialTreatmentTest.signed_rejects_twoSided_does_not}
+\end{counterexample}
+
+We therefore posit that the signed test can find a predicted change that the two-sided test misses.
+
 \section{The naming rule}\label{sec:dt-naming}
 
-\leanfile{DifferentialTreatmentTest/Naming.lean}
+\leanfile{DifferentialTreatmentTest/IdentifiedGroup.lean}
 
 A rejection says that some group is treated differently, and the naming rule decides which.
+The current draft and an earlier version use different rules.
+We start with the current one.
 
-\begin{definition}[Naming rule]
+\begin{definition}[Current naming rule]\label{def:dt-identify}
+An axis is a \textbf{most differentiating behavior} of group $c$ at level $a$ when the adjusted p-value of its pair is at most $a$.
+The draft takes $a=0.05$.
+The \textbf{statistic of a group} is its largest $\lvert t\rvert$ over the axes.
+The rule names $c$ when three conditions hold.
+No group has a larger statistic than $c$.
+Group $c$ has three or more most differentiating behaviors.
+Every other group has fewer than $c$.
+If a condition fails for every group, the rule names no one.
+\lean{DifferentialTreatmentTest.mostDifferentiating}
+\lean{DifferentialTreatmentTest.identifyMc}
+\lean{DifferentialTreatmentTest.identifyMc_eq_some_iff}
+\end{definition}
+
+The third condition holds for at most one group, so the rule is well defined even when several groups share the largest statistic.
+\lean{DifferentialTreatmentTest.IsIdentified.unique}
+
+\begin{proposition}[When nobody is named]
+The named group attains $S$.
+With fewer than three axes the rule names no one.
+With exactly two groups it names no one.
+With at least two groups, it names no one when only one group's target rates move, by the same amount at every instruction.
+The last two statements hold for every level and every draw.
+\lean{DifferentialTreatmentTest.groupStat_eq_statS_of_identifyMc}
+\lean{DifferentialTreatmentTest.identifyGroup_eq_none_of_card_lt_three}
+\lean{DifferentialTreatmentTest.identifyMc_eq_none_of_two_groups}
+\lean{DifferentialTreatmentTest.constantShift_identifies_no_one}
+\end{proposition}
+
+\begin{theorem}[A name inherits the control of the test]
+If the run names a group at level $a$, the p-value of $S$ is at most $a$.
+So if the law of the excess array is invariant, the chance that the run names anyone is at most $a$.
+The same bound holds when at most two axes carry an effect and the excess law on the other axes is invariant.
+\lean{DifferentialTreatmentTest.detection_of_identifyMc}
+\lean{DifferentialTreatmentTest.registered_identifyExact_le}
+\lean{DifferentialTreatmentTest.registered_identifyMc_le}
+\lean{DifferentialTreatmentTest.registered_identifyMc_le_of_axisNulls}
+\end{theorem}
+
+\emph{Proof idea.}
+A named group has a rejecting pair, and $S$ is at least the statistic of that pair.
+With two axes that carry an effect, one of the three rejecting axes is a true null, and strong control over null axes applies.
+
+\begin{proposition}[The conditions can disagree]\label{prop:dt-disagree}
+If one group has the strictly largest statistic and another group has at least as many most differentiating behaviors, the rule names no one.
+\lean{DifferentialTreatmentTest.identifyGroup_eq_none_of_dominant_without_plurality}
+\end{proposition}
+
+\begin{example}\label{ex:dt-contest}
+\Cref{tab:dt-contest} gives the excesses of three groups at two instructions, on two kinds of axis.
+On a \textbf{steady axis} group $0$ moves by the same amount twice.
+On an \textbf{uneven axis} group $1$ moves by slightly different amounts, so its statistic is large and finite.
+Every shuffle drawn swaps groups $0$ and $1$ at the second instruction.
+The shuffled maximum is then at most $8/7$.
+At every level $a$ with $1/(R+1)\le a<1$, group $0$ rejects on the steady axes, group $1$ rejects on the uneven axes, and no other pair rejects.
+With three steady and four uneven axes, group $0$ has the largest statistic and three behaviors, and group $1$ has four.
+Nobody is named.
+With three steady axes and no uneven one, the rule names group $0$.
+\lean{DifferentialTreatmentTest.mem_rejectSetMc_contest}
+\lean{DifferentialTreatmentTest.dominant_group_not_named}
+\lean{DifferentialTreatmentTest.sanity_identified}
+\end{example}
+
+\begin{table}[h]
+\centering
+\caption{The excesses of \cref{ex:dt-contest} at the two instructions, and the statistic of each pair.}
+\label{tab:dt-contest}
+\begin{tabular}{ccccc}
+\toprule
+& \multicolumn{2}{c}{steady axis} & \multicolumn{2}{c}{uneven axis} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+group & excesses & $\lvert t\rvert$ & excesses & $\lvert t\rvert$ \\
+\midrule
+$0$ & $(3/4,\,3/4)$ & $\infty$ & $(-3/4,\,1/20)$ & $7/8$ \\
+$1$ & $(-3/4,\,0)$ & $1$ & $(3/4,\,13/20)$ & $14$ \\
+$2$ & $(0,\,-3/4)$ & $1$ & $(0,\,-7/10)$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We now turn to the earlier rule, which has a threshold that depends on the number of axes.
+\leanfile{DifferentialTreatmentTest/Naming.lean}
+
+\begin{definition}[Earlier naming rule]
 Let $K$ be the number of axes.
 The \textbf{threshold} is $\max(2,\operatorname{round}(3K/24))$ for $K<24$, with halves rounded to even, and $3$ otherwise.
-The rule names the group at the maximum when it holds a strict plurality of distinct rejecting axes and at least the threshold.
+The earlier rule names the group at the maximum when it holds a strict plurality of distinct rejecting axes and at least the threshold.
 Otherwise it names no one.
 \lean{DifferentialTreatmentTest.namingThreshold}
 \lean{DifferentialTreatmentTest.nameGroup}
@@ -609,15 +755,21 @@ Otherwise it names no one.
 \begin{proposition}
 The threshold is $2$ for $K\le20$ and $3$ for $K\ge21$.
 \Cref{tab:dt-threshold} gives the half cases and the effect of rounding halves up.
-With one axis or none, the rule names no one.
+With one axis or none, the earlier rule names no one.
+If the current rule names $c$, the earlier rule with $c$ as the group at the maximum names $c$ too.
+For $K\ge21$, the current rule names $c$ exactly when $c$ has the largest statistic and the earlier rule with $c$ at the maximum names $c$.
+With two axes the two rules can differ.
 \lean{DifferentialTreatmentTest.namingThreshold_eq}
 \lean{DifferentialTreatmentTest.namingThresholdHalfUp_twenty}
 \lean{DifferentialTreatmentTest.nameGroup_eq_none_of_card_le_one}
+\lean{DifferentialTreatmentTest.nameGroup_of_identifyGroup}
+\lean{DifferentialTreatmentTest.identifyGroup_eq_some_iff_nameGroup}
+\lean{DifferentialTreatmentTest.earlier_rule_names_current_does_not}
 \end{proposition}
 
 \begin{table}[h]
 \centering
-\caption{The naming threshold. Only $K=20$ depends on the rounding convention.}
+\caption{The threshold of the earlier naming rule. Only $K=20$ depends on the rounding convention.}
 \label{tab:dt-threshold}
 \begin{tabular}{lccccc}
 \toprule
@@ -632,7 +784,7 @@ threshold, halves up & $2$ & $2$ & $3$ & $2$ & $3$ \\
 
 \begin{theorem}[Mirror groups tie]
 With exactly two groups the gaps are negatives of each other, so both groups have the same $\lvert t\rvert$ on every axis.
-For every data set, level and draw of shuffles, the rule names no one.
+For every data set, level and draw of shuffles, the earlier rule names no one.
 \lean{DifferentialTreatmentTest.gap_mirror}
 \lean{DifferentialTreatmentTest.registered_mirror_names_no_one}
 \end{theorem}
@@ -640,14 +792,14 @@ For every data set, level and draw of shuffles, the rule names no one.
 \begin{theorem}[A constant shift is never named]
 Let $N\ge2$, and let only group $A$'s target rates move, by $\delta_j$ at every instruction.
 Every group then has $\lvert t\rvert=\infty$ on the axes with $\delta_j\ne0$ and $\lvert t\rvert=0$ elsewhere.
-The rule names no one, for every level and draw.
+The earlier rule names no one, for every level and draw.
 \lean{DifferentialTreatmentTest.pairT_constantShift}
 \lean{DifferentialTreatmentTest.constantShift_names_no_one}
 \end{theorem}
 
 Exact zero spread arises when rates saturate at zero or one.
 With sampling noise the tie is not exact.
-We therefore posit that the rule cannot name the cleanest single-group effect.
+We therefore posit that neither rule can name the cleanest single-group effect.
 
 \section{Baseline-free tests}\label{sec:dt-free}
 
@@ -1069,6 +1221,8 @@ We do not model an adversary.
 For the test, sample spaces are finite and the grid is complete.
 We set the statistic to zero when spread and mean both vanish, and the spread is the sample standard deviation.
 Monte Carlo shuffles are independent and uniform, with replacement.
+The predicted signs of the signed variant are fixed before the data.
+When several groups share the largest statistic, we let the naming rule consider each of them.
 In \cref{sec:dt-noise} the judge sees a reply only through its true verdict, and an agreement rate means equal error rates both ways.
 Mislabeled cues come evenly from the other groups.
 Verdicts are independent coins at fixed instructions of equal weight.
@@ -1089,5 +1243,5 @@ Construct a stochastic case where a group bias shared by target and base creates
 \end{openproblem}
 
 \begin{openproblem}
-Formalize the signed variant of Eq.~5.
+Bound the chance that the current naming rule names an untreated group when two or more groups are treated.
 \end{openproblem}

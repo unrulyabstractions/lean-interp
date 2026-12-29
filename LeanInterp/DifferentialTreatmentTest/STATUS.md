@@ -2,8 +2,10 @@
 
 This folder formalizes the statistics of the draft paper *Towards Discovering Covert Differential
 Treatment in Language Models Against a Baseline*: the registered randomization test of Section 4.1,
-the naming rule, the baseline-free alternatives of Appendix G, and the exchangeability conditions
-behind validity. Section and appendix numbers below are the draft's. Root module:
+its signed variant, the earlier and the current naming rule, the baseline-free alternatives of
+Appendix G, and the exchangeability conditions behind validity. Section and appendix numbers below
+are those of the draft version we first formalized. Section 4.2 refers to the current draft, whose
+Section 4.2 holds the test and the current naming rule. Root module:
 `LeanInterp/DifferentialTreatmentTest.lean`, imported from `LeanInterp.lean`. Prose account:
 `SUMMARY.md`.
 
@@ -38,7 +40,44 @@ randomization test is `LawInvariant`: relabelling the data leaves its law unchan
 | Common-mode change cancels | `excess_eq_zero_of_commonMode` | proved (deterministic rates) |
 | Bias shared by target and base cancels | `excess_add_shared` | proved (deterministic rates) |
 
+### The signed variant of Eq. 5
+
+The predicted signs `σ` are fixed before the data. The null and the shuffles are those of the main
+test.
+
+| Paper | Lean | Status |
+|---|---|---|
+| Signed statistic: the largest product `σ j · t` over the pairs | `tStat`, `signedPairT`, `statSigned` | definition; zero spread gives `±∞` after the sign of the mean, and `0` for zero mean |
+| Exact and Monte Carlo tests valid under the same null; weak FWER control for the signed pair values | `signed_exact_valid`, `signed_mc_valid`, `signed_weakFWER_mc` | proved |
+| Signed statistic at most `S`; a threshold it reaches is reached by `S` | `statSigned_le_statS`, `le_statS_of_le_statSigned` | proved |
+| `S` is the larger of the signed statistics for `σ` and `−σ` | `absT_eq_max`, `pairT_eq_max_signedPairT`, `statS_eq_max_statSigned` | proved |
+| With two groups the signed and the two-sided test coincide, in statistic, exact and Monte Carlo p-value; the two groups have opposite signed values | `statSigned_eq_statS_of_two_groups`, `signed_exactPValue_eq_of_two_groups`, `signed_mcPValue_eq_of_two_groups`, `signedPairT_mirror` | proved, for every data set, sign choice and draw |
+| When the signed statistic attains `S`, the signed p-value is at most the two-sided one | `signed_exactPValue_le_of_attains`, `signed_mcPValue_le_of_attains` | proved (our addition) |
+| With three groups a signed rejection does not imply a two-sided one: p-values `1/(R+1)` and `1` on the same draw | `signed_rejects_twoSided_does_not` | counterexample on fixed data and one fixed draw, proved (our addition) |
+
 ## Item 2: the naming rule
+
+### The current rule (Section 4.2)
+
+An axis is a **most differentiating behavior** of a group when its `|t|` has p-value at most `a`
+against the shuffled maxima. The draft takes `a = 0.05`, and we prove the results for every `a`.
+
+| Paper | Lean | Status |
+|---|---|---|
+| Most differentiating behaviors of a group | `mostDifferentiating`, `mem_mostDifferentiating` | definition (the maxT adjusted p-value `adjMcP`) |
+| Rule: largest statistic, three or more most differentiating behaviors, strict plurality of them | `groupStat`, `IsIdentified`, `identifyGroup`, `identifyMc`, `identifyExact`, `identifyMc_eq_some_iff` | definition |
+| The same rule as `Names` in "Naming under partial nulls" below | `names_iff_isIdentified`, `names_iff_identifyMc`, `names_iff_identifyExact`, `isLeader_iff_groupStat` | proved |
+| At most one group qualifies; the named group attains `S` | `IsIdentified.unique`, `groupStat_eq_statS_of_identifyMc`, `groupStat_eq_statS_of_identifyExact` | proved |
+| With K < 3 nobody can be named | `identifyGroup_eq_none_of_card_lt_three` | proved |
+| Two groups tie, and the run names no one | `identifyMc_eq_none_of_two_groups`, `identifyExact_eq_none_of_two_groups` | proved, for every data set, level and draw |
+| A constant, noise-free shift of one group is never named, for any number `N ≥ 2` of groups | `constantShift_identifies_no_one` | proved (exact zero spread) |
+| The largest statistic and the largest count can belong to different groups, and then nobody is named | `identifyGroup_eq_none_of_dominant_without_plurality`; instance `dominant_group_not_named` (statistic `∞` with 3 axes against `14` with 4 axes) | proved |
+| A name implies a detection at the same level | `detection_of_identifyExact`, `detection_of_identifyMc` | proved (our addition) |
+| Weak FWER control: under the null, the chance of naming anyone is at most `a` | `mcIdentifyProb`, `registered_identifyExact_le`, `registered_identifyMc_le` | proved |
+| The same bound when the excess law is invariant on all axes but at most two | `registered_identifyMc_le_of_axisNulls` | proved (our addition) |
+| If the current rule names `c`, the earlier rule applied at `c` names it. For K ≥ 21 the current rule names `c` exactly when `c` has the largest statistic and the earlier rule applied at `c` names it. An instance with K = 2 where the two differ | `nameGroup_of_identifyGroup`, `identifyGroup_eq_some_iff_nameGroup`, `earlier_rule_names_current_does_not` | proved |
+
+### The earlier rule (Section 4.1 of the earlier version)
 
 | Paper | Lean | Status |
 |---|---|---|
@@ -161,6 +200,10 @@ guarantee for two or more treated groups.
 | Uncorrelated groups: the treated group is 25 times noisier and still leads | `sanity_uncorrelated` |
 | Partial null: null axis random, treated axes with a leak, complete null fails, bound applies | `sanity_partialNull` |
 | Leave-one-out null: treated group, untreated groups exchangeable | `leakData_confirmed` |
+| Current naming rule: a run that names group `0` | `sanity_identified` |
+| Complete null with three groups, where the Monte Carlo rule names a group for one draw | `sanity_identifyNull`, `sanity_identified` |
+| At most two effect axes while the complete null fails | `sanity_identify_axisNulls` |
+| Null of the signed test, with a signed statistic below `S`; the signed statistic attains `S` | `sanity_signedNull`, `signed_rejects_twoSided_does_not` |
 
 ## Hypotheses added beyond the paper
 
@@ -171,6 +214,9 @@ guarantee for two or more treated groups.
 * Monte Carlo shuffles are drawn independently and uniformly, with replacement.
 * Strong control needs `NullBlockInvariant` or `SubsetPivotal`; the paper does not state which
   null each pair carries.
+* Several groups can share the largest statistic, for example at `∞`. The current draft does not
+  treat this case. We name the one among them that meets the other two conditions, if there is one.
+* The signs of the signed variant are fixed before the data.
 * Item 5: judge noise is independent across cells and identically distributed; labeling noise is
   analysed under the null that no model reacts to the cue; axes are blind for each choice.
 
@@ -181,4 +227,9 @@ guarantee for two or more treated groups.
 * A stochastic counterexample to "a group bias the baseline shares with the target cannot create
   a rejection" (for example by unequal variances across groups) is not constructed. The
   deterministic cancellation is proved.
-* The signed variant of Eq. 5 is not formalized.
+* The current naming rule with two or more treated groups: we have no bound on the chance of naming
+  an untreated one. "Naming under partial nulls" covers one treated group.
+* The counterexample `signed_rejects_twoSided_does_not` has three groups. We do not prove it for
+  larger numbers of groups.
+* Signs chosen after reading the data are outside the validity theorems of the signed variant. We
+  have no counterexample for them.
