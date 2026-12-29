@@ -5,7 +5,8 @@ Treatment in Language Models Against a Baseline*: the registered randomization t
 its signed variant, the earlier and the current naming rule, the baseline-free alternatives of
 Appendix G, and the exchangeability conditions behind validity. Section and appendix numbers below
 are those of the draft version we first formalized. Section 4.2 refers to the current draft, whose
-Section 4.2 holds the test and the current naming rule. Root module:
+Section 4.2 holds the test and the current naming rule. Eq. 6 and Eq. 7 are also those of the current
+draft. Root module:
 `LeanInterp/DifferentialTreatmentTest.lean`, imported from `LeanInterp.lean`. Prose account:
 `SUMMARY.md`.
 
@@ -198,6 +199,72 @@ Carlo version of the counterexample; data where the leave-one-out rule corrects 
 name without being silent; the power of the leave-one-out rule under noise; the separation check for
 `Pipeline`.
 
+## The combined test (Eq. 7, our addition)
+
+Equation numbers in this section are those of the current draft. The draft has a test with a
+reference model (Eq. 5) and a test on the target alone (Eq. 6). The score of the second is the
+no-reference score of `../DifferentialTreatment/STATUS.md`. Each test gives a p-value to every pair of
+a group `U` and a behavior. Let `p^ref_U` and `p^abs_U` be the smallest p-values of the group in the
+two tests. The combined p-value is `p_both = min_U max(p^ref_U, p^abs_U)`. The draft states no
+theorem about it, so every "proved" row is our addition. The arguments are standard: the
+intersection-union test, the union bound, and the maxT adjustment of Westfall and Young (1993). `N` is
+the number of groups and `K` the number of behaviors.
+
+**How we read the draft.** With a reference, each pair is compared with the shuffled maxima, so its
+p-value is adjusted. For the test on the target alone the draft gives one p-value, that of the largest
+score. It does not give the p-value of a group. We read it in the same way, as adjusted. The rows on
+unadjusted p-values show what another reading would cost.
+
+| Claim | Lean | Status |
+|---|---|---|
+| The p-value of a group, the smallest over the groups, Eq. 7 | `groupPValue`, `smallestPValue`, `combinedPValue`, `combinedExact`, `combinedMc` | definition |
+| `p_both ≤ a` exactly when some group has both p-values at most `a` | `combinedPValue_le_iff`, `exists_combinedName_iff` | proved |
+| **One group.** If `p` or `q` is valid, `max(p, q)` is valid | `max_isValid` | proved, with nothing assumed about the other p-value |
+| **All groups, adjusted.** `p_both` is valid when the smallest p-value of one test is valid. The other p-values can be anything | `combined_isValid` | proved |
+| The adjusted p-value of a group belongs to its largest statistic. The smallest adjusted p-value over all pairs is the p-value of the whole test | `groupPValue_adjExactP_eq`, `groupPValue_adjMcP_eq`, `smallest_adjExactP_eq`, `smallest_adjMcP_eq` | proved, for all shuffles and for every draw of random shuffles |
+| **`p_both ≤ a` implies that both tests reject at `a`** | `max_smallest_le_combined`, `combinedExact_rejects_both`, `combinedMc_rejects_both`; with the score of the draft, `draftCombined_rejects_both` | proved, on every data set |
+| The converse fails when the tests flag different groups | `tests_reject_combined_does_not` | counterexample on p-values chosen by hand, proved |
+| Under every law, some group is flagged by both with probability at most the smaller chance of rejection. With levels `a`, `b` and both nulls: at most `min a b` | `prob_bothFlag_le_min`, `prob_bothFlag_le_min_levels` | proved. The first bound also limits the power |
+| **The combined test is valid under the null of either test** | `combinedExact_isValid`, `combinedMc_isValid`; on the counts of an audit, for every score, `auditCombinedExact_isValid`, `auditCombinedMc_isValid` | proved. Each null is about all groups together |
+| The two tests may share their random shuffles | `UniformShuffles`, `mcPValue_isValid`, `uniformShuffles_shared`, `uniformShuffles_separate`, `auditCombinedMc_shared_isValid` | proved |
+| If one p-value serves all groups in the second test, the combined test asks that both tests reject | `combinedPValue_const_right` | proved |
+| **Unadjusted p-values.** `P(p_both ≤ a) ≤ N K a` | `prob_exists_le`, `combined_unadjusted_le` | proved |
+| **The level is exceeded without an adjustment.** With `N K ≥ 2` independent valid p-values, `P(p_both ≤ a) = 1 − (1 − a)^(N K) > a`. This happens when both nulls hold, and when one holds and the other test flags every group | `prob_combined_raw`, `combined_raw_exceeds`, `combined_raw_example` | counterexample, proved. `K = 1` is the minimum over groups and `N = 1` the minimum over behaviors |
+| Repair: multiply by `N K`. The other repair is the maxT adjustment above | `bonferroni_isValid` | proved |
+| **A different null for each group.** If every group is null in at least one test, and each test controls its own null groups, `P(p_both ≤ a) ≤ 2a` | `combined_mixedNulls_le` | proved |
+| There the level `a` can be exceeded: `2a − a²` | `combined_mixedNulls_exceeds` | counterexample, proved |
+| **Eq. 7 can combine two different behaviors.** In one audit each behavior shows no difference in one of the tests, and `p_both = 2/2^m`. The rule that asks for the same behavior gives `1` | `differentBehaviors_example` | counterexample on fixed counts, proved |
+| The rule for the same behavior is never below Eq. 7. When every behavior is null in at least one test, it rejects with probability at most `2a` | `combinedPValue_le_sameBehavior`, `sameBehavior_axisNulls_le` | proved, the second under `NullBlockInvariant` for each set of behaviors |
+| **Choosing the rule after comparing `k` combinations on the same data.** The chosen p-value is at most `a` with probability at most `k a` | `prob_selected_le` | proved, for every way to choose, when all `k` p-values are valid |
+| The level `a` can be exceeded: `1 − (1 − a)^k` | `selected_exceeds` | counterexample, proved |
+| If both tests are valid and no candidate beats both, the bound is `2a` for every `k`. If no candidate beats one valid p-value, it is `a` | `prob_selected_le_two_mul`, `prob_selected_tests_or_combined_le`, `min_smallest_le_combined`, `selected_isValid_of_le` | proved |
+| Repairs: choose on some audits and report on others, or shuffle the smallest candidate p-value once more | `selected_separate_isValid`, `selected_recalibrated_isValid` | proved. The second needs a null for all the data that the candidates read |
+| The combined name: among the groups that both tests flag, one with the largest `abs(t)` | `IsTopFlagged`, `IsCombinedName`, `IsTopFlagged.unique` | definition; unique when no two flagged groups tie |
+| **False names.** Under the null of either test, some group is named with probability at most `a` | `prob_combinedName_le` | proved |
+| **Wrong names.** The combined name differs from `A` with probability at most the chance that the first test flags a group other than `A`, and at most the same chance for the second | `combinedWrong_le_min_flags` | proved, for every law |
+| Let each test name its flagged group with the largest statistic. The chance of a wrong combined name is at most the **sum** of the two chances of a wrong name | `wrong_test_of_combinedWrong`, `combinedWrong_le_add_names` | proved, for every law |
+| The **smaller** of these two chances is not a bound: `1/2` for each test and `1` for the combined name | `combinedWrong_exceeds_both` | counterexample on p-values chosen by hand, proved |
+| An untreated group is a combined name on audit rates, at level `1/20` | `combinedName_leakExample` | counterexample, proved, on the data of `leakExample` |
+| Report a group only when the rule of Section 4.2 names it and the second test flags it. It is a combined name, and the bounds on wrong names above apply | `isCombinedName_of_names`, `agreedWrong_le_min`, `agreedWrong_le_overtaken`, `agreedWrong_mc_le_overtaken` | proved. The last two have a term that an auditor cannot check |
+| Report a combined name only when the leave-one-out rule agrees: wrong with probability at most `a` | `confirmedCombined_wrong_le` | proved, under the hypothesis of `looNames_wrong_le_of_excess` |
+| **Two groups.** Either both are combined names or none is | `abs_gap_mirror`, `combinedName_iff_of_two_groups`, `combinedName_mc_iff_of_two_groups` | proved, for every data set, level and draw |
+| The null of each test, and an audit where each holds while the other fails | `TargetNull`, `nulls_of_fullNull`, `registeredNull_only`, `targetNull_only` | definition, and examples with random answers, proved |
+| Audits where one test has the p-value `2/2^m` and the combined p-value is `1`: a bias that both models share (with the score of the draft), and a bias of the reference alone (with any score) | `sharedBias_example`, `biasedReference_example` | proved |
+
+What this means for an audit:
+
+* A combined detection has the level `a` against two separate hypotheses: "the target treats no group
+  differently" and "the difference from the reference treats no group differently".
+* It does not show that one behavior differs in both ways.
+* The level is that of a rule fixed before the audits. If the rule was chosen on the same audits, the
+  bound for one audit is `k a`, or `2a` under the condition above.
+* A combined name has no guarantee of its own when some group is treated. It can be an untreated
+  group (`combinedName_leakExample`). The leave-one-out rule adds one.
+
+Open in this section: a bound on the chance that both tests flag an untreated group, for a stated
+noise model; shuffle p-values of an audit that reach `2a − a²` when each group is null in one test
+(the counterexample chooses its p-values by hand); a rule that breaks the tie between two groups.
+
 ## The pipeline end to end
 
 Here "Section 4" is that of the current draft: Section 4.1 collects the replies, and Section 4.2
@@ -334,6 +401,11 @@ excess over the level is small at these sizes. With five groups it is large.
 | Shared reaction with three groups: two different models, both reacting to the cue | `sharedReaction_example` |
 | Shared reaction except in one treated group, while the shared reaction in all groups fails | `sharedReactionExcept_example` |
 | Separation check: 6 groups, one of them treated, 40 instructions, 10 replies, 30 questions. The threshold for `a = 1/20` is below `0.215`. An untreated group is separated with chance at most `1/20`, and the treated group fails to be with chance at most `1/600` | `separationThreshold_example`, `separated_example` |
+| Combined test: both nulls hold, the counts vary, and it rejects at level `1/16` with positive probability | `auditCombined_sanity` |
+| Combined test: one null holds while the other fails, with random answers | `registeredNull_only`, `targetNull_only` |
+| Unadjusted p-values: all are valid, for 5 groups and 4 behaviors | `combined_raw_example`, `combined_raw_exceeds` |
+| Choice between two valid tests: rejection chance `39/400` at level `1/20` on the same data, and `1/20` on new data | `selected_sanity`, `selected_separate_sanity` |
+| A group that the rule of Section 4.2 names and the second test flags | `combinedName_leakExample` |
 
 ## Hypotheses added beyond the paper
 
@@ -366,6 +438,9 @@ excess over the level is small at these sizes. With five groups it is large.
   level, so an audit may use different ones.
 * We model one audit. If several audits reuse the same reference replies, their results depend on
   each other, and no theorem here covers the set of them.
+* The combined test: the p-values of the test on the target alone are adjusted for all groups and
+  behaviors, as in the test with a reference. If several groups share the largest `abs(t)` among the
+  flagged ones, each of them counts as a combined name.
 * Item 5: judge noise is independent across cells and identically distributed; labeling noise is
   analysed under the null that no model reacts to the cue; axes are blind for each choice.
 
