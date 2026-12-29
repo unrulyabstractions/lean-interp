@@ -5,57 +5,67 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroupLeaveOneOut
 /-!
 # The group that both tests flag (Eq. 7)
 
-A test **flags** group `U` at level `a` when the p-value of `U` is at most `a`. The combined test
-reports the group that both tests flag. If they flag several, it takes the one with the largest
-`|t_{U,j}|` over the behaviors `j`. We call this group the **combined name** (`IsCombinedName`).
+A test **flags** group `U` at level `a` when the p-value of `U` is at most `a`. To **name** a group
+is to report it as the one that the model treats differently. Several groups can be flagged by both
+tests. The combined test ranks them by the t statistic of the test with a reference (Eq. 5), and it
+names the group whose largest `|t|` is highest. We call this group the **combined name**
+(`IsCombinedName`).
 
 ## False names
 
-If no group is treated differently, every name is false. Some group gets a combined name exactly
-when `p_both ≤ a` (`exists_combinedName_iff`). So when the null of either test holds for all groups
-together, the chance of a name is at most `a` (`prob_combinedName_le`).
+If no group is treated differently, every name is false. Some group is a combined name exactly when
+`p_both ≤ a` (`exists_combinedName_iff`). So when the null of either test holds for all groups
+together, the chance that the combined test names any group is at most `a` (`prob_combinedName_le`).
 
 ## Wrong names
 
-Now let one group `A` be treated differently. The error is that another group gets the name. Three
-statements describe it. They hold for every law of the data.
+Now let one group `A` be treated differently. The error is that the combined test names another
+group. Two bounds hold for every law of the data, and a counterexample limits what they give.
 
 * **Flags** (`combinedWrong_le_min_flags`). A combined name needs a flag from both tests. So the
   chance of a wrong combined name is at most the chance that the first test flags a group other than
-  `A`, and at most the same chance for the second test. These chances can be close to one. The gap
-  of Eq. 3 compares a group with the others, so treating `A` moves the scores of all groups. We call
-  this the **leak**. It can make a test flag an untreated group (`untreatedGroup_rejects`).
+  `A`, and at most the same chance for the second test. The gap of Eq. 3 compares a group with the
+  others, so treating `A` moves the scores of all groups. We call this the **leak**. It can make a
+  test flag an untreated group (`untreatedGroup_rejects` in `TwoGroups.lean`).
 * **Names** (`combinedWrong_le_add_names`). Let each test name the flagged group with the largest
   statistic of that test. The chance of a wrong combined name is at most the **sum** of the chances
   that each test names a wrong group.
 * **The smaller of these two chances is not a bound** (`combinedWrong_exceeds_both`). In an example
-  each test names a wrong group with probability `1/2`, and the combined name is always wrong. The
-  reason is that the combined rule drops `A` as soon as one test does not flag it.
+  each test names a wrong group with probability `1/2`, and the combined name is always wrong. There
+  are two reasons. The combined test ranks the flagged groups by the statistic of the first test
+  only. It also drops `A` when one test does not flag it.
 
-A wrong combined name can happen on audit data. In `combinedName_leakExample` an untreated group is
-a combined name at level `1/20`, because both tests feel the leak.
+A wrong combined name can happen on audit rates. With two groups and the score of the draft, the
+untreated group ties with the treated one (`treatedGroup_example` in `CombinedAuditExamples.lean`).
+In `combinedName_leakExample` there are three groups, and the untreated group has the largest
+statistic. The second score there is the `|t|` of the target's own gaps. That is not the score of
+the draft.
 
 ## Two stricter rules
 
-The naming rule of Section 4.2 asks for more than a flag. The group needs the largest statistic, at
-least three most differentiating behaviors, and more of them than any other group (`Names`).
+The naming rule of Section 4.2 is `Names`. It asks for the largest statistic and for two counts. A
+group needs at least three rejecting behaviors, and every other group must have fewer. A behavior is
+**rejecting** for a group when the adjusted p-value of the pair is at most `a`.
 
 * Report a group only when that rule names it and the second test flags it. This group is always a
   combined name (`isCombinedName_of_names`). Its chance to be wrong is at most the chance for the
   rule of Section 4.2 alone (`agreedWrong_le_min`). So the bounds of `WrongGroupBound.lean` apply
   (`agreedWrong_le_overtaken`, `agreedWrong_mc_le_overtaken`). These bounds have a term that an
   auditor cannot check.
-* Report a combined name only when the leave-one-out check of `WrongGroupLeaveOneOut.lean` agrees.
-  Under the hypothesis of that check, the chance of a wrong name is at most `a`
-  (`confirmedCombined_wrong_le`).
+* Report a combined name `U` only when the leave-one-out check of `WrongGroupLeaveOneOut.lean`
+  agrees. The check removes one group other than `U` and runs the test with a reference on the rest.
+  It does this for each such group, and it agrees when every one of these tests rejects. Suppose
+  shuffling keeps the law of the excess among the groups other than `A`. Then the chance of a wrong
+  name is at most `a` (`confirmedCombined_wrong_le`).
 
 ## Two groups
 
-With exactly two groups, a score that compares a group with the others is the same for both groups
-up to its sign (`abs_gap_mirror`). Both tests then flag both groups or neither, and the largest
-`|t|` is the same. So either both groups are combined names or none is
-(`combinedName_iff_of_two_groups`, `combinedName_mc_iff_of_two_groups`). The draft does not say how
-to break this tie.
+With exactly two groups, a score minus the mean of the others is the same for both groups up to its
+sign (`abs_gap_mirror`). Both scores of the draft have this form. Both tests then flag both groups
+or neither, and the largest `|t|` is the same. So either both groups are combined names or none is
+(`combinedName_iff_of_two_groups`, `combinedName_mc_iff_of_two_groups`, and
+`draftCombinedName_iff_of_two_groups` in `CombinedAudit.lean`). The draft does not say how to break
+this tie.
 
 ## Main declarations
 
@@ -106,7 +116,7 @@ theorem IsTopFlagged.unique {S : G → α} {flagged : G → Prop} {U V : G}
   noTies U V hU.isFlagged hV.isFlagged
     (le_antisymm (hV.largest U hU.isFlagged) (hU.largest V hV.isFlagged))
 
-/-- **Some group gets a combined name exactly when `p_both ≤ a`.** -/
+/-- **Some group is a combined name exactly when `p_both ≤ a`.** -/
 theorem exists_combinedName_iff [Fintype G] [Nonempty G] (S : G → α) (pRef pAbs : G → ℝ)
     (a : ℝ) : (∃ U, IsCombinedName S pRef pAbs a U) ↔ combinedPValue pRef pAbs ≤ a := by
   rw [combinedPValue_le_iff]
@@ -132,9 +142,10 @@ variable {G α : Type*} [LinearOrder α] [Fintype G]
 variable {Ω : Type*} [Fintype Ω] {P : FinDist Ω}
 
 open Classical in
-/-- **False names.** Let the smallest p-value of one of the two tests be valid. For the p-values of
-the draft this holds when the null of that test holds (`combinedExact_isValid`,
-`combinedMc_isValid`). Then some group gets a combined name with probability at most `a`. -/
+/-- **False names.** Let the smallest p-value of one of the two tests be valid. Then some group is a
+combined name with probability at most `a`. For adjusted p-values, the smallest one is the p-value
+of the whole test (`smallest_adjExactP_eq`, `smallest_adjMcP_eq`). It is valid when the null of that
+test holds (`exact_valid_of_lawInvariant`, `mcPValue_isValid`). -/
 theorem prob_combinedName_le [Nonempty G] {pRef pAbs : Ω → G → ℝ} (S : Ω → G → α)
     (valid : IsValidPValue P (fun ω => smallestPValue (pRef ω)) ∨
       IsValidPValue P fun ω => smallestPValue (pAbs ω)) {a : ℝ} (nonneg : 0 ≤ a) :
@@ -143,9 +154,9 @@ theorem prob_combinedName_le [Nonempty G] {pRef pAbs : Ω → G → ℝ} (S : Ω
   exact combined_isValid valid a nonneg
 
 open Classical in
-/-- **Wrong names: the smaller chance of a wrong flag.** The chance that a group other than `A` gets
-the combined name is at most the chance that the first test flags some group other than `A`, and at
-most the chance that the second test does. This holds for every law. -/
+/-- **Wrong names: the smaller chance of a wrong flag.** The chance that a group other than `A` is a
+combined name is at most the chance that the first test flags some group other than `A`, and at most
+the chance that the second test does. This holds for every law. -/
 theorem combinedWrong_le_min_flags (S : Ω → G → α) (pRef pAbs : Ω → G → ℝ) (a : ℝ) (A : G) :
     P.probOf (fun ω => ∃ U, U ≠ A ∧ IsCombinedName (S ω) (pRef ω) (pAbs ω) a U) ≤
       min (P.probOf fun ω => ∃ U, U ≠ A ∧ pRef ω U ≤ a)
@@ -154,8 +165,8 @@ theorem combinedWrong_le_min_flags (S : Ω → G → α) (pRef pAbs : Ω → G �
     (P.probOf_mono fun _ ⟨U, other, name⟩ => ⟨U, other, name.isFlagged.2⟩)
 
 /-- **A wrong combined name needs a wrong name from one of the tests.** Suppose a group other than
-`A` gets the combined name. Then the flagged group with the largest statistic is a group other than
-`A` in the first test, with the statistic `S`, or in the second test, with the statistic `S'`. A tie
+`A` is a combined name. Then the flagged group with the largest statistic is a group other than `A`
+in the first test, with the statistic `S`, or in the second test, with the statistic `S'`. A tie
 between `A` and another group counts as wrong. -/
 theorem wrong_test_of_combinedWrong {G : Type*} [Finite G] {β : Type*} [LinearOrder β]
     {S : G → α} {S' : G → β} {pRef pAbs : G → ℝ} {a : ℝ} {A : G}
@@ -164,7 +175,8 @@ theorem wrong_test_of_combinedWrong {G : Type*} [Finite G] {β : Type*} [LinearO
       ∃ U, U ≠ A ∧ IsTopFlagged S' (fun V => pAbs V ≤ a) U := by
   obtain ⟨B, other, name⟩ := wrong
   by_cases absFlag : pAbs A ≤ a
-  · -- the second test flags `A`, so no group beats `B` in the first test
+  · -- The second test flags `A`. If `A` is on top in the first test, then `B` ties with it there.
+    -- Otherwise the first test names a group other than `A`.
     refine Or.inl ?_
     obtain ⟨T, top⟩ := exists_isTopFlagged S (flagged := fun V => pRef V ≤ a) name.isFlagged.1
     by_cases right : T = A
@@ -180,7 +192,7 @@ theorem wrong_test_of_combinedWrong {G : Type*} [Finite G] {β : Type*} [LinearO
 open Classical in
 /-- **Wrong names: the sum of the chances of a wrong name.** Let each test name the flagged group
 with the largest statistic, `S` for the first test and `S'` for the second. The chance that a group
-other than `A` gets the combined name is at most the sum of the chances that each test names a group
+other than `A` is a combined name is at most the sum of the chances that each test names a group
 other than `A`. -/
 theorem combinedWrong_le_add_names {β : Type*} [LinearOrder β] (S : Ω → G → α) (S' : Ω → G → β)
     (pRef pAbs : Ω → G → ℝ) (a : ℝ) (A : G) :
@@ -218,7 +230,7 @@ open Classical in
 one of three groups, the level is `1/20`, and there are two equally likely outcomes. Each test names
 a group other than `0` with probability `1/2`. The combined name is another group with probability
 one. So the sum in `combinedWrong_le_add_names` is attained. The p-values are chosen by hand. In
-each test they fall when the statistic grows. -/
+each test, a group with a larger statistic never has a larger p-value. -/
 theorem combinedWrong_exceeds_both :
     let P : FinDist Bool := FinDist.uniform
     P.probOf (fun ω => ∃ U, U ≠ 0 ∧
@@ -296,33 +308,35 @@ theorem abs_gap_mirror (two : Fintype.card G = 2) (s : G → ℝ)
   · rw [gap_mirror two s same, abs_neg]
 
 /-- **With two groups the combined rule does not choose between them, exact version.** Let there be
-exactly two groups, and let the scores `T'` of the second test be mirror images (`abs_gap_mirror`).
-Then one group is a combined name exactly when the other is, for every data set and every level. -/
+exactly two groups, and let the second test give both groups the same score `T'` on every behavior.
+This holds for the absolute value of a gap (`abs_gap_mirror`). Then one group is a combined name
+exactly when the other is, for every data set and every level. -/
 theorem combinedName_iff_of_two_groups (two : Fintype.card G = 2) (x : RateGrid G I J)
     {Γ : Type*} [Group Γ] [Fintype Γ] {Z β : Type*} [MulAction Γ Z] [LinearOrder β] [OrderBot β]
-    {T' : G × J → Z → β} {z : Z} (mirror : ∀ U V j, T' (U, j) z = T' (V, j) z) (a : ℝ) (U V : G) :
+    {T' : G × J → Z → β} {z : Z} (sameScore : ∀ U V j, T' (U, j) z = T' (V, j) z)
+    (a : ℝ) (U V : G) :
     IsCombinedName (groupStat (excess x)) (refPExact (excess x))
         (groupPValue fun h => adjExactP Γ T' h z) a U ↔
       IsCombinedName (groupStat (excess x)) (refPExact (excess x))
         (groupPValue fun h => adjExactP Γ T' h z) a V :=
   combinedName_iff_of_tie a (by simp only [groupStat, pairT_mirror two x U V])
     (by simp only [refPExact, groupPValue, adjExactP, pairT_mirror two x U V])
-    (by simp only [groupPValue, adjExactP, mirror U V])
+    (by simp only [groupPValue, adjExactP, sameScore U V])
 
 omit [DecidableEq I] in
 /-- **With two groups the combined rule does not choose between them, with random shuffles.** This
-holds for every draw of the shuffles of both tests. -/
+holds under the same condition on `T'`, for every draw of the shuffles of both tests. -/
 theorem combinedName_mc_iff_of_two_groups (two : Fintype.card G = 2) (x : RateGrid G I J)
     {Γ : Type*} [Group Γ] {Z β : Type*} [MulAction Γ Z] [LinearOrder β] [OrderBot β]
-    {T' : G × J → Z → β} {z : Z} (mirror : ∀ U V j, T' (U, j) z = T' (V, j) z) {R R' : ℕ}
-    (g : Fin R → Relabel G I) (g' : Fin R' → Γ) (a : ℝ) (U V : G) :
+    {T' : G × J → Z → β} {z : Z} (sameScore : ∀ U V j, T' (U, j) z = T' (V, j) z)
+    {R R' : ℕ} (g : Fin R → Relabel G I) (g' : Fin R' → Γ) (a : ℝ) (U V : G) :
     IsCombinedName (groupStat (excess x)) (groupPValue fun h => adjMcP pairT h (excess x) g)
         (groupPValue fun h => adjMcP T' h z g') a U ↔
       IsCombinedName (groupStat (excess x)) (groupPValue fun h => adjMcP pairT h (excess x) g)
         (groupPValue fun h => adjMcP T' h z g') a V :=
   combinedName_iff_of_tie a (by simp only [groupStat, pairT_mirror two x U V])
     (by simp only [groupPValue, adjMcP, pairT_mirror two x U V])
-    (by simp only [groupPValue, adjMcP, mirror U V])
+    (by simp only [groupPValue, adjMcP, sameScore U V])
 
 variable [DecidableEq J]
 
@@ -357,9 +371,11 @@ theorem agreedWrong_le_min (e : Ω → ExcessGrid G I J) (pAbs : Ω → G → �
 
 open Classical in
 omit [Nonempty J] in
-/-- **The bound of `wrongName_exact_le_overtaken` for the agreed name.** The chance of reporting a
-group other than `A` is at most the level plus the chance that `A` is overtaken outside the null
-behaviors `J0`. An auditor cannot check the second term, because it names `A` and `J0`. -/
+/-- **The bound of `wrongName_exact_le_overtaken` for this rule.** Suppose shuffling keeps the joint
+law of the statistics on the behaviors in `J0` (`NullBlockInvariant`). Then a group other than `A`
+is reported with probability at most `a` plus a second term. The second term is the chance that `A`
+is overtaken on the behaviors outside `J0`. Group `A` is **overtaken** when another group has more
+rejecting behaviors there. An auditor cannot check this term, because it depends on `A` and `J0`. -/
 theorem agreedWrong_le_overtaken (data : Ω → RateGrid G I J) (pAbs : Ω → G → ℝ) (A : G)
     (J0 : Finset J)
     (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
@@ -372,7 +388,8 @@ theorem agreedWrong_le_overtaken (data : Ω → RateGrid G I J) (pAbs : Ω → G
 
 open Classical in
 omit [Nonempty J] in
-/-- **The bound of `wrongName_mc_le_overtaken` for the agreed name, with random shuffles.** One
+/-- **The bound of `wrongName_mc_le_overtaken` for this rule, with random shuffles.** Under the same
+hypothesis on `J0`, the bound is again `a` plus the chance that `A` is overtaken outside `J0`. One
 outcome holds the data, the `R` shuffles `g` of the first test, and whatever the second test uses.
 The shuffles `g` are uniform and independent of the excesses. The second term is a chance over the
 data and the shuffles. -/
@@ -388,6 +405,7 @@ theorem agreedWrong_mc_le_overtaken (data : Ω → RateGrid G I J) (pAbs : Ω �
   have average := draws fun e d => if WrongName A (rejectSetMc e d a) e then 1 else 0
   calc _ ≤ P.probOf fun ω => WrongName A (rejectSetMc (excess (data ω)) (g ω) a)
           (excess (data ω)) := P.probOf_mono fun _ ⟨U, other, name, _⟩ => ⟨U, other, name⟩
+    -- this is `average`, the definition of `draws` for the indicator of a wrong name
     _ = _ := average
     _ = P.expect fun ω => mcWrongNameProb A (excess (data ω)) R a :=
         congrArg P.expect (funext fun ω => by
@@ -395,11 +413,12 @@ theorem agreedWrong_mc_le_overtaken (data : Ω → RateGrid G I J) (pAbs : Ω �
 
 open Classical in
 omit [Nonempty J] [DecidableEq J] in
-/-- **A combined name that the leave-one-out check confirms.** Report a combined name only when the
-registered test rejects without each other group in turn (`LooNames`). Suppose shuffling the labels
-of the groups other than `A` keeps the law of the excess among them. Then a group other than `A` is
-reported with probability at most `a`. Nothing is assumed about the statistic `S`, the p-values of
-the two tests or the treatment of `A`. -/
+/-- **A combined name that the leave-one-out check confirms.** Remove one group other than `U` and
+run the test with a reference on the rest. Do this for each such group. Report the combined name `U`
+only when the test rejects every time (`LooNames`). Suppose shuffling the labels of the groups other
+than `A` keeps the law of the excess among them. Then a group other than `A` is reported with
+probability at most `a`. Nothing is assumed about the statistic `S`, the p-values of the two tests
+or the treatment of `A`. -/
 theorem confirmedCombined_wrong_le {α : Type*} [LinearOrder α] (data : Ω → RateGrid G I J)
     (S : Ω → G → α) (pRef pAbs : Ω → G → ℝ) (A : G)
     (null : LawInvariant (Relabel {c // c ≠ A} I) P fun ω => excess (dropGroup A (data ω)))
@@ -413,12 +432,13 @@ end Audit
 
 /-! ### The combined name can be an untreated group -/
 
-/-- **Counterexample on audit data: the combined name is an untreated group.** In the data
-`leakExample` the reference has the same rate everywhere, and group `1`'s target rate equals its
-reference rate at every instruction and on every behavior. Group `0` is the treated group. The first
-test uses the excess. The second uses the `|t|` of the target's own gaps, with adjusted p-values.
-Both flag group `1` at level `1/20`, and group `1` has the largest statistic. So group `1` is a
-combined name. -/
+/-- **Counterexample on audit rates: the combined name is an untreated group.** In the table
+`leakExample` the target rate of group `1` equals its reference rate at every instruction and on
+every behavior. Group `0` is the treated group. On every behavior its target rate is on average
+`1/2` above its reference rate. The first test uses the excess. The second uses the `|t|` of the
+target's own gaps in place of the score of the draft. The reference rate is the same everywhere, so
+these gaps equal the excess, and the two tests have the same p-values. Both flag group `1` at level
+`1/20`, and group `1` has the largest statistic. So group `1` is a combined name. -/
 theorem combinedName_leakExample :
     (∀ i j, (leakExample 1 i j).1 = (leakExample 1 i j).2) ∧
       (∀ j, colMean (fun i => (leakExample 0 i j).1 - (leakExample 0 i j).2) = 1 / 2) ∧

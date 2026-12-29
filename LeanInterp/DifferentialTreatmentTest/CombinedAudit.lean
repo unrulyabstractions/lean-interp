@@ -33,15 +33,15 @@ audit where both nulls hold and the combined test can still reject.
 
 * `TargetNull`, `associationScore`, `auditCombinedExact`, `auditCombinedMc`.
 * `auditCombinedExact_isValid`, `auditCombinedMc_isValid`, `auditCombinedMc_shared_isValid`,
-  `nulls_of_fullNull`, `draftCombined_rejects_both`.
+  `nulls_of_fullNull`, `draftCombined_rejects_both`, `draftCombinedName_iff_of_two_groups`.
 -/
 
 namespace LeanInterp.DifferentialTreatmentTest
 
 open Finset
 open DifferentialTreatment (IsValidPValue AuditCounts AssocMeasure RegisteredNull TargetTable
-  auditGap noReferencePair noReferenceStat questionCounts rateGrid registeredNull_of_fullNull
-  targetPair targetStat targetTable targetTable_lawInvariant)
+  auditGap noReferencePair noReferenceScore noReferenceStat questionCounts rateGrid
+  registeredNull_of_fullNull targetPair targetStat targetTable targetTable_lawInvariant)
 
 variable {G I J : Type*}
 
@@ -102,6 +102,26 @@ theorem draftCombined_rejects_both {x : AuditCounts G I J} {a : ℝ}
     exactPValue (Relabel G I) statS (excess (rateGrid x)) ≤ a ∧
       exactPValue (Relabel G I) noReferenceStat (targetTable x) ≤ a :=
   combinedExact_rejects_both reject
+
+omit [Fintype J] [DecidableEq I] [Nonempty G] [Nonempty J] in
+/-- With exactly two groups, the absolute no-reference score of the draft is the same for both
+groups. -/
+theorem noReferencePair_mirror (two : Fintype.card G = 2) (z : TargetTable G I J) (U V : G)
+    (j : J) : noReferencePair (U, j) z = noReferencePair (V, j) z := by
+  unfold noReferencePair noReferenceScore
+  rw [abs_gap_mirror two _ U V]
+
+omit [Nonempty G] in
+/-- **With two groups and the score of the draft, the combined rule does not choose between the
+groups.** One group is a combined name exactly when the other is, for every audit and every level.
+-/
+theorem draftCombinedName_iff_of_two_groups (two : Fintype.card G = 2) (x : AuditCounts G I J)
+    (a : ℝ) (U V : G) :
+    IsCombinedName (groupStat (excess (rateGrid x))) (refPExact (excess (rateGrid x)))
+        (groupPValue fun h => adjExactP (Relabel G I) noReferencePair h (targetTable x)) a U ↔
+      IsCombinedName (groupStat (excess (rateGrid x))) (refPExact (excess (rateGrid x)))
+        (groupPValue fun h => adjExactP (Relabel G I) noReferencePair h (targetTable x)) a V :=
+  combinedName_iff_of_two_groups two (rateGrid x) (noReferencePair_mirror two _) a U V
 
 variable {Ω : Type*} [Fintype Ω] {P : FinDist Ω} {data : Ω → AuditCounts G I J}
 

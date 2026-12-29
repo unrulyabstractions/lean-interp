@@ -20,7 +20,7 @@ that other pairs were tested. Let there be `N` groups and `K` behaviors.
   test holds and the second test flags every group. With `K = 1` this is the minimum over the
   groups. With `N = 1` it is the minimum over the behaviors of one group.
 * **Two repairs.** Multiply `p_both` by `N K` (`bonferroni_isValid`). Or compare every pair with the
-  shuffled maxima, as the draft does (`combinedExact_isValid`). The second repair also uses the
+  shuffled maxima, as we read the draft (`combinedExact_isValid`). The second repair also uses the
   dependence between the pairs.
 
 **A different null for each group.** Suppose every group satisfies the null of at least one test,
@@ -33,9 +33,10 @@ target. It need not be valid when all we know is that no group stands out in bot
 
 **A different null for each behavior.** Eq. 7 takes `p^ref_U` and `p^abs_U` from any behaviors of
 the group. So it can reject because the first test rejects on one behavior and the second on
-another. `differentBehaviors_example` (in `CombinedAuditExamples.lean`) has an audit where this
-happens and each behavior satisfies the null of one test. The rule that asks for the same behavior
-in both tests rejects with probability at most `2 a` in such a case (`sameBehavior_axisNulls_le`).
+another. In `differentBehaviors_exceeds` (in `CombinedAuditExamples.lean`) each behavior satisfies
+the null of one test, and Eq. 7 rejects with probability one. The rule that asks for the same
+behavior in both tests rejects with probability at most `2 a` in such a case
+(`sameBehavior_axisNulls_le`).
 
 ## Main declarations
 
@@ -57,8 +58,8 @@ section Upper
 variable {Ω : Type*} [Fintype Ω] {P : FinDist Ω}
 
 /-- **Union bound for valid p-values.** Some p-value of a finite family is at most `t` with
-probability at most `t` times the size of the family. This is `prob_smallest_le` for any index
-type. -/
+probability at most `t` times the size of the family. This is `prob_smallest_le` for any index type.
+-/
 theorem prob_exists_le {ι : Type*} [Fintype ι] [Nonempty ι] {p : ι → Ω → ℝ}
     (valid : ∀ i, IsValidPValue P (p i)) {t : ℝ} (nonneg : 0 ≤ t)
     [DecidablePred fun ω => ∃ i, p i ω ≤ t] :
@@ -72,8 +73,8 @@ theorem prob_exists_le {ι : Type*} [Fintype ι] [Nonempty ι] {p : ι → Ω �
 variable {G J : Type*} [Fintype G] [Nonempty G] [Fintype J] [Nonempty J]
 
 /-- **Unadjusted p-values cost a factor `N K`.** For every group, let all p-values of one test be
-valid, pair by pair. The valid test may change from group to group. Then the combined p-value of
-Eq. 7 is at most `a` with probability at most `N K a`, for `N` groups and `K` behaviors. -/
+valid, pair by pair. The valid test may change from group to group. Then the combined p-value of Eq.
+7 is at most `a` with probability at most `N K a`, for `N` groups and `K` behaviors. -/
 theorem combined_unadjusted_le {pRef pAbs : Ω → G × J → ℝ}
     (valid : ∀ U, (∀ j, IsValidPValue P fun ω => pRef ω (U, j)) ∨
       ∀ j, IsValidPValue P fun ω => pAbs ω (U, j)) {a : ℝ} (nonneg : 0 ≤ a) :
@@ -127,7 +128,7 @@ independent. -/
 noncomputable def rawPValue (α : ℝ) (ω : Fin (N * K) → Bool) (h : Fin N × Fin K) : ℝ :=
   flagPValue α (finProdFinEquiv h) ω
 
-/-- Some unadjusted p-value is at most `α` exactly when some coin shows heads. -/
+/-- Some unadjusted p-value is at most `α` exactly when the smallest p-value of the coins is. -/
 theorem exists_rawPValue_le_iff [NeZero (N * K)] (ω : Fin (N * K) → Bool) :
     (∃ h, rawPValue α ω h ≤ α) ↔ univ.inf' univ_nonempty (fun j => flagPValue α j ω) ≤ α := by
   rw [inf'_le_iff]
@@ -164,7 +165,7 @@ theorem prob_combined_raw [NeZero N] [NeZero K] (h0 : 0 ≤ α) (h1 : α < 1)
 /-- **Counterexample: unadjusted p-values break the level.** Take `N` groups and `K` behaviors with
 at least two pairs, and `0 < α < 1`. Every unadjusted p-value is valid. The combined test still
 rejects with probability `1 - (1 - α)^(N K)`, which is above `α`. This holds when both tests report
-these p-values, so both nulls hold. It also holds when the second test gives the p-value `0` to
+these same p-values, so both nulls hold. It also holds when the second test gives the p-value `0` to
 every pair, so only the null of the first test holds. -/
 theorem combined_raw_exceeds [NeZero N] [NeZero K] (h0 : 0 < α) (h1 : α < 1) (two : 2 ≤ N * K) :
     (∀ h : Fin N × Fin K, IsValidPValue (flagDist h0.le h1.le (N * K)) fun ω =>
@@ -183,8 +184,9 @@ theorem combined_raw_exceeds [NeZero N] [NeZero K] (h0 : 0 < α) (h1 : α < 1) (
   · exact h0.le
   · exact zero_le_one
 
-/-- **The size of the failure.** With 5 groups, 4 behaviors and `α = 1/20`, the combined test with
-unadjusted p-values rejects with probability above `3/5`, although both nulls hold. -/
+/-- **The size of the failure.** With 5 groups, 4 behaviors and `α = 1/20`, let both tests report
+the same unadjusted p-values `rawPValue`. The combined test rejects with probability above `3/5`,
+although every p-value is valid. -/
 theorem combined_raw_example :
     3 / 5 < (flagDist (α := 1 / 20) (by norm_num) (by norm_num) (5 * 4)).probOf (fun ω =>
       combinedPValue (groupPValue (rawPValue (N := 5) (K := 4) (1 / 20) ω))
@@ -250,8 +252,8 @@ variable {α β : Type*} [LinearOrder α] [OrderBot α] [LinearOrder β] [OrderB
 the smallest `max(p^ref_{U,j}, p^abs_{U,j})` over the pairs, with maxT adjusted p-values. Let `JRef`
 be behaviors that satisfy the hypothesis of strong control in the first test, and `JAbs` behaviors
 that satisfy it in the second. If every behavior is in one of the two sets, the rule rejects with
-probability at most `2 a`. Eq. 7 has no such bound. It can combine a behavior outside `JRef` with a
-behavior outside `JAbs` (`differentBehaviors_example`). -/
+probability at most `2 a`. The bound fails for Eq. 7 (`differentBehaviors_exceeds`), which can
+combine a behavior outside `JRef` with a behavior outside `JAbs`. -/
 theorem sameBehavior_axisNulls_le {P : FinDist Ω} {f : Ω → Y} {f' : Ω → Z} (T : G × J → Y → α)
     (T' : G × J → Z → β) {JRef JAbs : Finset J} (cover : JRef ∪ JAbs = univ)
     (nullRef : NullBlockInvariant (Γ := Γ) P f T (axisPairs G JRef))

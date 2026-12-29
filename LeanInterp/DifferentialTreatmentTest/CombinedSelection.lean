@@ -4,31 +4,32 @@ import LeanInterp.DifferentialTreatmentTest.CombinedUnadjusted
 # Choosing the combination after a comparison on the same audits (Eq. 7)
 
 Two tests can be combined in several ways: either one alone, both on the same group (Eq. 7), both on
-the same group and behavior, and others. The authors chose Eq. 7 after they compared several
-combinations on the audits that they report. This file says what such a choice does to the false
-alarm rate.
+the same group and behavior, and others. Suppose the combination is chosen after a comparison on the
+same audits that are then reported. This file says what such a choice does to the false alarm rate.
 
-There are `k` candidate combinations. Combination `i` gives the p-value `p i`. A rule `choose` reads
-the data and picks one of them. It may read the results of every audit, and it may use any
-criterion. We bound the chance that the chosen p-value is at most `a` in one audit. `Ω` is the
-sample space of everything that `choose` reads.
+There are `k` candidate combinations. A rule `choose` reads the data and picks one of them. It may
+read the results of every audit, and it may use any criterion. We look at one of the audits and
+bound the chance that its chosen p-value is at most `a`. One outcome `ω` holds the data of all
+audits. So `p i ω` is the p-value of combination `i` in the audit that we look at.
 
 * **At most `k a`** (`prob_selected_le`), when each of the `k` p-values is valid. This is the union
   bound.
 * **Above `a` in general** (`selected_exceeds`). With `k` independent p-values, the choice of the
   smallest gives the chance `1 - (1 - a)^k`.
-* **At most `2 a` when no candidate beats both tests** (`prob_selected_le_two_mul`). Suppose both
-  tests are valid, and every candidate p-value is at least the smaller of their two p-values. Then
-  the number `k` does not matter. Each test alone, Eq. 7 and its version for one behavior meet this
-  condition. If the choice is between the two tests, the chance can be `2 a - a²`
-  (`smallest_of_two_exceeds`).
-* **At most `a` when no candidate beats one valid p-value** (`selected_isValid_of_le`). For
+* **At most `2 a` when no candidate p-value is below both tests** (`prob_selected_le_two_mul`).
+  Suppose both tests are valid, and every candidate p-value is at least the smaller of their two
+  p-values. Then the number `k` does not matter. Each test alone, Eq. 7 and its version for one
+  behavior meet this condition. If the choice is between the two tests, the chance can be `2 a - a²`
+  (`smallest_of_two_exceeds` in `AssociationSelection.lean`).
+* **At most `a` when no candidate p-value is below a valid one** (`selected_isValid_of_le`). For
   instance, compare only the test with a reference and Eq. 7. The p-value of Eq. 7 is never below
   that of the test with a reference (`max_smallest_le_combined`).
 
-These bounds need valid candidates. If only the null of the test with a reference holds, the test on
-the target alone need not be a valid candidate. `CombinedAuditExamples.lean` has an audit where that
-test rejects with probability one under the null of the other (`sharedBias_example`).
+Suppose only the null of the test with a reference holds. Then the p-value of the test on the target
+alone need not be valid. So the bound `k a` does not apply when that test is a candidate. The bound
+`2 a` does not apply either, because it needs both tests to be valid. In `sharedBias_example` (in
+`CombinedAuditExamples.lean`) its p-value is `2/2^m`, for `m` instructions. So it rejects with
+probability one as soon as `2/2^m ≤ a`.
 
 **Two repairs.**
 
@@ -37,7 +38,7 @@ test rejects with probability one under the null of the other (`sharedBias_examp
 * Use the smallest candidate p-value as the statistic of one more shuffle test
   (`selected_recalibrated_isValid`). This needs a stronger null: shuffling must keep the joint law
   of all data that the candidates read. For candidates that are shuffle p-values of single
-  statistics this is `smallest_as_statistic_valid`.
+  statistics this is `smallest_as_statistic_valid` in `AssociationSelection.lean`.
 
 ## Main declarations
 
@@ -62,14 +63,17 @@ probability at most `k a`. -/
 theorem prob_selected_le {p : Fin k → Ω → ℝ} (valid : ∀ i, IsValidPValue P (p i))
     (choose : Ω → Fin k) {a : ℝ} (nonneg : 0 ≤ a) :
     P.probOf (fun ω => p (choose ω) ω ≤ a) ≤ k * a := by
+  -- a law has at least one outcome, so there is at least one candidate
   have : Nonempty (Fin k) := P.nonempty.map choose
   refine (P.probOf_mono fun ω small => ?_).trans
     ((prob_exists_le valid nonneg).trans_eq (by rw [Fintype.card_fin]))
   exact ⟨choose ω, small⟩
 
-/-- **Counterexample: the choice breaks the level.** Let `k ≥ 2` and `0 < α < 1`. The `k` flag
-p-values are valid and independent. Some rule, which takes the smallest of them, gives a p-value at
-most `α` with probability `1 - (1 - α)^k`, which is above `α`. -/
+/-- **Counterexample: the choice breaks the level.** Let `k ≥ 2` and `0 < α < 1`. Toss `k`
+independent coins that show heads with probability `α`. The p-value `i` is `α` on heads and `1` on
+tails (`flagPValue`). Each p-value is valid. Some rule `choose` gives a p-value at most `α` with
+probability `1 - (1 - α)^k`, which is above `α`. In the proof the rule takes the smallest p-value.
+-/
 theorem selected_exceeds {α : ℝ} (h0 : 0 < α) (h1 : α < 1) (two : 2 ≤ k) :
     (∀ i : Fin k, IsValidPValue (flagDist h0.le h1.le k) (flagPValue α i)) ∧
       (∃ choose : (Fin k → Bool) → Fin k, (flagDist h0.le h1.le k).probOf
@@ -93,9 +97,9 @@ theorem selected_isValid_of_le {p : Fin k → Ω → ℝ} {q : Ω → ℝ} (vali
     IsValidPValue P fun ω => p (choose ω) ω :=
   isValidPValue_of_le valid fun ω => above (choose ω) ω
 
-/-- **At most a factor two when no candidate beats both tests.** Let the p-values `q` and `q'`
-of two tests be valid. Suppose every candidate p-value is at least the smaller of the two. Then the
-chosen p-value is at most `a` with probability at most `2 a`, for every number of candidates. -/
+/-- **At most a factor two when no candidate p-value is below both tests.** Let the p-values `q` and
+`q'` of two tests be valid. Suppose every candidate p-value is at least the smaller of the two. Then
+the chosen p-value is at most `a` with probability at most `2 a`, for every number of candidates. -/
 theorem prob_selected_le_two_mul {p : Fin k → Ω → ℝ} {q q' : Ω → ℝ} (valid : IsValidPValue P q)
     (valid' : IsValidPValue P q') (above : ∀ i ω, min (q ω) (q' ω) ≤ p i ω) (choose : Ω → Fin k)
     {a : ℝ} (nonneg : 0 ≤ a) : P.probOf (fun ω => p (choose ω) ω ≤ a) ≤ 2 * a := by
@@ -151,8 +155,8 @@ theorem selected_recalibrated_isValid {Γ : Type*} [Group Γ] [Fintype Γ] {Y : 
   fun _ nonneg => exact_valid_of_lawInvariant Γ P data null _ nonneg
 
 /-- **Sanity check.** The hypotheses of the bounds hold in a case that is not trivial. Two
-independent tests at level `1/20` are valid. The choice of the smaller p-value rejects with
-probability `39/400`. This is above `1/20` and below the bound `1/10`. -/
+independent tests at level `1/20` are valid. Some rule `choose` rejects with probability `39/400`.
+This is above `1/20` and below the bound `1/10`. -/
 theorem selected_sanity :
     let P := flagDist (α := 1 / 20) (by norm_num) (by norm_num) 2
     (∀ i : Fin 2, IsValidPValue P (flagPValue (1 / 20) i)) ∧

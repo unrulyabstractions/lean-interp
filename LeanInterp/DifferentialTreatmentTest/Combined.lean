@@ -4,29 +4,38 @@ import LeanInterp.DifferentialTreatmentTest.PipelineLaw
 /-!
 # The combined test: both tests must flag the same group (Eq. 7)
 
-The draft has two tests. The first compares the target model with a **reference** model, and its
-statistic is the registered `S` of Eq. 5. The second looks at the target **alone**, and its
-statistic is an association score (Eq. 6). Each test gives a p-value to every pair of a group `U`
-and a behavior `j`. A **behavior** is one yes/no question.
+The **draft** is the paper that we formalize. It has two tests of whether a model treats groups of
+people differently. The first compares the target model with a **reference** model, and its
+statistic is the `S` of Eq. 5. The second looks at the target **alone**, and its statistic is an
+association score (Eq. 6). Each test gives a p-value to every pair of a group `U` and a behavior
+`j`. A **behavior** is one yes/no question about the answers. Some names in the code call it an
+axis.
 
-Let `p^ref_U` and `p^abs_U` be the smallest p-values of group `U` over all behaviors, with and
-without the reference (`groupPValue`). The draft combines them as
+For each test, take the smallest p-value of group `U` over the behaviors (`groupPValue`). We write
+`p^ref_U` for the first test and `p^abs_U` for the second. In the code `Ref` and `Abs` mark the two
+tests. The combined p-value is
 
   `p_both = min_U max(p^ref_U, p^abs_U)`   (Eq. 7, `combinedPValue`).
 
-So `p_both ≤ a` holds exactly when some group has both p-values at most `a`
-(`combinedPValue_le_iff`).
+A test **rejects** at level `a` when its p-value is at most `a`. It **flags** a group when the
+p-value of the group is at most `a`. So the combined test rejects exactly when both tests flag the
+same group (`combinedPValue_le_iff`).
 
-A p-value is **valid** under a law when it is at most `t` with probability at most `t`, for every
-`t ≥ 0` (`IsValidPValue`). The **null of a test** says that shuffling the group labels does not
-change the law of the data that this test reads.
+A p-value is **valid** under a law when it is at most `t` with probability at most `t`, for every `t
+≥ 0` (`IsValidPValue`). The **null of a test** says that shuffling the group labels does not change
+the law of the data that this test reads. The **exact** version of a test uses all shuffles. The
+version with random shuffles (`Mc`) draws `R` of them.
 
 ## What we prove
 
+**Main result.** If the null of either test holds, then `P(p_both ≤ a) ≤ a` for every `a ≥ 0`
+(`combinedExact_isValid`). The same holds with random shuffles that are uniform and independent of
+the data of that test (`combinedMc_isValid`). The steps are these.
+
 * **One group** (`max_isValid`). If one of two p-values is valid, their maximum is valid. This is
   the intersection-union test. The other p-value can be anything.
-* **All groups, adjusted p-values** (`combined_isValid`). Let the smallest `p^ref_U` over the groups
-  be valid, or let the smallest `p^abs_U` be valid. Then `p_both` is valid.
+* **All groups** (`combined_isValid`). Let the smallest `p^ref_U` over the groups be valid, or let
+  the smallest `p^abs_U` be valid. Then `p_both` is valid.
 * **Adjusted p-values** (`smallest_adjExactP_eq`, `smallest_adjMcP_eq`). With a reference, the draft
   compares each pair with the shuffled **maxima** over all groups and behaviors. This is the maxT
   adjustment of `MaxT.lean`. The smallest adjusted p-value over all pairs is the p-value of the
@@ -35,26 +44,25 @@ change the law of the data that this test reads.
 * **Both tests reject** (`combinedExact_rejects_both`, `combinedMc_rejects_both`). If `p_both ≤ a`,
   each test rejects at level `a`. The converse fails when the tests flag different groups
   (`tests_reject_combined_does_not`).
-* **The false alarm rate** (`prob_bothFlag_le_min`, `combinedExact_isValid`, `combinedMc_isValid`).
-  Under every law, the chance that some group is flagged by both tests is at most the smaller of the
-  two chances of rejection. So it is at most `a` when the null of either test holds. The other test
-  may then reject with any probability. If the tests use the levels `a` and `b` and both nulls hold,
-  the chance is at most `min a b` (`prob_bothFlag_le_min_levels`). The same bound limits the power:
-  the combined test detects at most as often as each of its parts.
+* **Two chances of rejection** (`prob_bothFlag_le_min`). Under every law, the chance that both tests
+  flag the same group is at most the smaller of the two chances of rejection. So it is at most `a`
+  when the null of one test holds, and the other test may then reject with any probability. If the
+  tests use the levels `a` and `b` and both nulls hold, the chance is at most `min a b`
+  (`prob_bothFlag_le_min_levels`). The same bound limits the power: the combined test detects at
+  most as often as each of its parts.
 
 ## A reading we had to choose
 
-The draft defines the p-value of the association test for the maximum over all groups and behaviors.
-It does not spell out the p-value of one group in that test. We read it as in the test with a
+For the test on the target alone, the draft defines the p-value of the maximum over all groups and
+behaviors. It does not spell out the p-value of one group. We read it as in the test with a
 reference: compare the group's score with the shuffled maxima. Under this reading everything above
 applies. If one p-value serves all groups, the combined test asks that both tests reject
 (`combinedPValue_const_right`), and it is valid too. If each pair were compared with its own
 shuffled scores, the p-values would be unadjusted, and `CombinedUnadjusted.lean` shows that the
 level can then be exceeded.
 
-The two smallest p-values of a group can come from different behaviors. A rule that asks for the
-same behavior is stricter, so it is valid whenever `p_both` is
-(`combinedPValue_le_sameBehavior`).
+Eq. 7 may take `p^ref_U` from one behavior and `p^abs_U` from another. A rule that asks for the same
+behavior is stricter, so it is valid whenever `p_both` is (`combinedPValue_le_sameBehavior`).
 
 ## Main declarations
 
@@ -90,8 +98,8 @@ noncomputable def smallestPValue [Fintype G] [Nonempty G] (p : G → ℝ) : ℝ 
 noncomputable def combinedPValue [Fintype G] [Nonempty G] (pRef pAbs : G → ℝ) : ℝ :=
   univ.inf' univ_nonempty fun U => max (pRef U) (pAbs U)
 
-/-- The p-value of a group is at most `a` exactly when one of its pairs has a p-value at most
-`a`. -/
+/-- The p-value of a group is at most `a` exactly when one of its pairs has a p-value at most `a`.
+-/
 theorem groupPValue_le_iff [Fintype J] [Nonempty J] {p : G × J → ℝ} {U : G} {a : ℝ} :
     groupPValue p U ≤ a ↔ ∃ j, p (U, j) ≤ a := by
   simp [groupPValue, inf'_le_iff]
@@ -112,7 +120,9 @@ theorem combinedPValue_comm (pRef pAbs : G → ℝ) :
     combinedPValue pRef pAbs = combinedPValue pAbs pRef := by
   simp only [combinedPValue, max_comm]
 
-/-- **The combined p-value is at least the larger of the two smallest p-values.** -/
+/-- **The combined p-value is at least the p-value of each test.** Take the smallest `p^ref_U` over
+the groups and the smallest `p^abs_U` over the groups. The combined p-value is at least the larger
+of the two. -/
 theorem max_smallest_le_combined (pRef pAbs : G → ℝ) :
     max (smallestPValue pRef) (smallestPValue pAbs) ≤ combinedPValue pRef pAbs :=
   max_le (inf'_mono_fun fun U _ => le_max_left (pRef U) (pAbs U))
@@ -130,17 +140,18 @@ theorem combinedPValue_const_right (pRef : G → ℝ) (q : ℝ) :
   · refine le_trans (max_le_max le_rfl ?_) (max_smallest_le_combined pRef fun _ => q)
     exact (le_inf'_iff _ _).2 fun _ _ => le_rfl
 
-/-- **Asking for the same behavior is stricter.** The rule that takes the smallest
-`max(p^ref_{U,j}, p^abs_{U,j})` over all pairs `(U, j)` never gives a smaller p-value than Eq. 7. -/
+/-- **Asking for the same behavior is stricter.** The rule that takes the smallest `max(p^ref_{U,j},
+p^abs_{U,j})` over all pairs `(U, j)` never gives a smaller p-value than Eq. 7. -/
 theorem combinedPValue_le_sameBehavior [Fintype J] [Nonempty J] (pRef pAbs : G × J → ℝ) :
     combinedPValue (groupPValue pRef) (groupPValue pAbs) ≤ combinedPValue pRef pAbs := by
+  -- on the right, the pairs `(U, j)` play the role of the groups
   obtain ⟨⟨U, j⟩, rejects⟩ := combinedPValue_le_iff.1 (le_refl (combinedPValue pRef pAbs))
   exact combinedPValue_le_iff.2
     ⟨U, groupPValue_le_iff.2 ⟨j, rejects.1⟩, groupPValue_le_iff.2 ⟨j, rejects.2⟩⟩
 
 /-- **Both tests can reject while the combined test does not.** The test with a reference flags the
-first of two groups, and the other test flags the second. Each smallest p-value is `1/100`, and the
-combined p-value is `1`. The p-values are chosen by hand. -/
+first of two groups, and the test on the target alone flags the second. Each smallest p-value is
+`1/100`, and the combined p-value is `1`. The p-values are chosen by hand. -/
 theorem tests_reject_combined_does_not :
     let pRef : Fin 2 → ℝ := ![1 / 100, 1]
     let pAbs : Fin 2 → ℝ := ![1, 1 / 100]
@@ -180,9 +191,10 @@ theorem max_isValid {p q : Ω → ℝ} (valid : IsValidPValue P p ∨ IsValidPVa
 
 variable {G : Type*} [Fintype G] [Nonempty G]
 
-/-- **All groups: Eq. 7 is valid when one of the two tests is adjusted and its null holds.** Suppose
-the smallest `p^ref_U` over the groups is a valid p-value, or the smallest `p^abs_U` is. Then
-`p_both` is valid. The p-values of the other test can be anything. -/
+/-- **All groups: Eq. 7 is valid when the smallest p-value of one test is valid.** Suppose the
+smallest `p^ref_U` over the groups is a valid p-value, or the smallest `p^abs_U` is. Then `p_both`
+is valid. The p-values of the other test can be anything. Adjusted p-values meet this condition
+under the null of their test (`smallest_adjExactP_eq`, `exact_valid_of_lawInvariant`). -/
 theorem combined_isValid {pRef pAbs : Ω → G → ℝ}
     (valid : IsValidPValue P (fun ω => smallestPValue (pRef ω)) ∨
       IsValidPValue P fun ω => smallestPValue (pAbs ω)) :
@@ -201,8 +213,8 @@ theorem prob_bothFlag_le_min (pRef pAbs : Ω → G → ℝ) (a b : ℝ) :
     (P.probOf_mono fun _ ⟨U, _, small⟩ => smallestPValue_le_iff.2 ⟨U, small⟩)
 
 /-- **Two levels, both nulls.** Use the level `a` for the first test and `b` for the second. When
-both smallest p-values are valid, some group is flagged by both with probability at most
-`min a b`. When only one of them is valid, `prob_bothFlag_le_min` gives the level of that test. -/
+both smallest p-values are valid, some group is flagged by both with probability at most `min a b`.
+When only one of them is valid, `prob_bothFlag_le_min` gives the level of that test. -/
 theorem prob_bothFlag_le_min_levels {pRef pAbs : Ω → G → ℝ}
     (validRef : IsValidPValue P fun ω => smallestPValue (pRef ω))
     (validAbs : IsValidPValue P fun ω => smallestPValue (pAbs ω)) {a b : ℝ} (ha : 0 ≤ a)
@@ -227,6 +239,7 @@ theorem groupPValue_adjExactP_eq (T : G × J → Y → α) (y : Y) (U : G) :
     groupPValue (fun h => adjExactP Γ T h y) U =
       (#{γ : Γ | (univ.sup fun j => T (U, j) y) ≤ maxOver T univ (γ • y)} : ℝ) /
         Fintype.card Γ := by
+  -- the behavior with the largest statistic has the smallest adjusted p-value
   obtain ⟨best, -, attained⟩ := exists_mem_eq_sup univ univ_nonempty fun j => T (U, j) y
   refine le_antisymm (groupPValue_le_iff.2 ⟨best, ?_⟩) ((le_inf'_iff _ _).2 fun j _ => ?_)
   · rw [attained, adjExactP]
@@ -243,6 +256,7 @@ theorem groupPValue_adjMcP_eq (T : G × J → Y → α) (y : Y) {R : ℕ} (g : F
     groupPValue (fun h => adjMcP T h y g) U =
       (1 + #{k : Fin R | (univ.sup fun j => T (U, j) y) ≤ maxOver T univ (g k • y)} : ℝ) /
         (R + 1) := by
+  -- the behavior with the largest statistic has the smallest adjusted p-value
   obtain ⟨best, -, attained⟩ := exists_mem_eq_sup univ univ_nonempty fun j => T (U, j) y
   refine le_antisymm (groupPValue_le_iff.2 ⟨best, ?_⟩) ((le_inf'_iff _ _).2 fun j _ => ?_)
   · rw [attained, adjMcP]
@@ -258,8 +272,8 @@ theorem exists_eq_maxOver (T : G × J → Y → α) (y : Y) : ∃ h, T h y = max
   ⟨h, attained.symm⟩
 
 /-- **The smallest adjusted p-value is the p-value of the whole test, exact version.** The smallest
-adjusted p-value over all groups and behaviors is the p-value of the maximum statistic. So
-`p^ref_U` and `p^abs_U` already account for every group and behavior. -/
+adjusted p-value over all groups and behaviors is the p-value of the maximum statistic. So `p^ref_U`
+and `p^abs_U` already account for every group and behavior. -/
 theorem smallest_adjExactP_eq (T : G × J → Y → α) (y : Y) :
     smallestPValue (groupPValue fun h => adjExactP Γ T h y) =
       exactPValue Γ (maxOver T univ) y := by
@@ -291,8 +305,8 @@ variable {Ω : Type*} [Fintype Ω] {R : ℕ}
 
 omit [MulAction Γ Y] in
 /-- **Uniform shuffles, independent of the data.** One outcome `ω` holds the data `f ω` and the `R`
-shuffles `g ω`. Every average over both is the average over the data of the average over uniform
-shuffles. -/
+shuffles `g ω`. Let `h` be any function of the data and the shuffles. Its average is the same if we
+first fix the data and average over uniform shuffles, and then average over the data. -/
 def UniformShuffles (P : FinDist Ω) (f : Ω → Y) (g : Ω → Fin R → Γ) : Prop :=
   ∀ h : Y → (Fin R → Γ) → ℝ, P.expect (fun ω => h (f ω) (g ω)) =
     P.expect fun ω => (FinDist.uniform : FinDist (Fin R → Γ)).expect (h (f ω))
@@ -308,13 +322,15 @@ theorem mcPValue_isValid {α : Type*} [LinearOrder α] {P : FinDist Ω} {f : Ω 
   calc P.probOf (fun ω => mcPValue T (f ω) (g ω) ≤ t)
       = P.expect fun ω => mcRejectProb Γ T (f ω) R t := by
         simp only [mcRejectProb_eq_probOf]
+        -- this is `average`, the definition of `draws` for the indicator of a rejection
         exact average
     _ ≤ t := mc_valid_of_lawInvariant P f null T R nonneg
 
 variable {Γ' : Type*} [Group Γ'] [Fintype Γ'] {Z : Type*} {A : Type*} [Fintype A]
 
 omit [Fintype Γ] in
-/-- If shuffling keeps the law of the data, it still does after another stage is drawn. -/
+/-- The law `P.compose κ` draws `a` from `P`, and then a second outcome from `κ a`. If shuffling
+keeps the law of the data `f a`, it still does in this larger sample space. -/
 theorem lawInvariant_compose_fst {P : FinDist A} {f : A → Y} (null : LawInvariant Γ P f)
     {B : Type*} [Fintype B] (κ : A → FinDist B) :
     LawInvariant Γ (P.compose κ) fun ω => f ω.1 := by
@@ -392,8 +408,8 @@ theorem combinedMc_rejects_both {T : G × J → Y → α} {T' : G × J → Z →
 variable {Ω : Type*} [Fintype Ω] {P : FinDist Ω} {f : Ω → Y} {f' : Ω → Z}
 
 /-- **The combined test is valid under the null of either test, exact version.** Let shuffling keep
-the law of the first test's data, or let it keep the law of the second test's data. Then
-`P(p_both ≤ a) ≤ a` for every `a ≥ 0`. The null covers all groups together. -/
+the law of the first test's data, or let it keep the law of the second test's data. Then `P(p_both ≤
+a) ≤ a` for every `a ≥ 0`. The null covers all groups together. -/
 theorem combinedExact_isValid (T : G × J → Y → α) (T' : G × J → Z → β)
     (null : LawInvariant Γ P f ∨ LawInvariant Γ' P f') :
     IsValidPValue P fun ω => combinedExact Γ Γ' T T' (f ω) (f' ω) := by

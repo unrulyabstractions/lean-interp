@@ -56,6 +56,6 @@ Root of the formalization of the registered test of Section 4.1, its signed vari
 and the current naming rule, the baseline-free alternatives of Appendix G, the exchangeability
 conditions behind validity, the audit pipeline end to end, and the combined test of Eq. 7, from the
 draft paper *Towards Discovering Covert Differential Treatment in Language Models Against a
-Baseline*. All sample spaces are finite. See `LeanInterp/DifferentialTreatmentTest/STATUS.md` for the map from the paper's claims
-to Lean names, and `SUMMARY.md` for a prose account.
+Baseline*. All sample spaces are finite. See `LeanInterp/DifferentialTreatmentTest/STATUS.md` for
+the map from the paper's claims to Lean names, and `SUMMARY.md` for a prose account.
 -/

@@ -2,31 +2,33 @@ import LeanInterp.DifferentialTreatmentTest.CombinedAudit
 import LeanInterp.DifferentialTreatmentTest.NoiseRobustnessValidity
 
 /-!
-# Audits where one test rejects and the combined test does not (Eq. 7)
+# Examples for the combined test on the counts of an audit (Eq. 7)
 
-The combined test of `CombinedAudit.lean` is valid when the null of either test holds. This file
-shows that the two nulls differ, and that the hypotheses of the theorems can hold for data that
-vary. Every audit here has two groups. `m` is the number of instructions.
+The combined test of `CombinedAudit.lean` is valid when the null of either test holds. This file has
+audits where the two tests disagree, audits where they agree, and audits where only one null holds.
+Every audit here has two groups. `m` is the number of instructions. The test on the target alone
+uses the no-reference score of the draft (`noReferencePair`), except where we say that any score
+will do.
 
-**Fixed answers.** The p-values are exact.
+**Constant answers.** The rates are the same at every instruction, and the p-values are exact.
 
 * `sharedBias_example`: both models have the same yes rates, and the first group has the higher one.
-  The p-value is `1` with a reference and `2/2^m` for the target alone, with the no-reference score
-  of the draft. The combined p-value is `1`.
-* `biasedReference_example`: the target says no to everybody, and the reference says yes to the
-  first group only. The p-value is `2/2^m` with a reference and `1` for the target alone, with any
-  score. The combined p-value is `1`.
+  The p-value is `1` with a reference and `2/2^m` for the target alone. The combined p-value is `1`.
+* `biasedReference_example`: the target has one yes rate for both groups, and the reference has two.
+  The p-value is `2/2^m` with a reference and `1` for the target alone, with any score. The combined
+  p-value is `1`.
+* `treatedGroup_example`: the reference has one yes rate for both groups. The target has the same
+  rate for the second group and a higher one for the first. Both tests and the combined test have
+  the p-value `2/2^m`. With two groups the scores tie, so the untreated second group is a combined
+  name too.
 
-In the first audit the target treats the groups differently, in the same way as the reference. In
-the second the target treats them alike, and the reference does not. The test that rejects is
-right about its own question in both audits. The combined test asks for both answers.
-
-The other examples have ten answers per cell from each model. The score of the target alone is there
-the `|t|` of the target's own gaps (`targetGapScore`), so its p-values are easy to compute.
-
-**Two behaviors.** In `differentBehaviors_example` the test with a reference rejects on one behavior
-and the test on the target alone on another. On each behavior one of the tests sees no difference at
-all. Eq. 7 gives the p-value `2/2^m`. The rule that asks for the same behavior gives `1`.
+**Two behaviors.** In `differentBehaviors_example` the reference treats the groups differently on
+the first behavior, and the target treats them alike there. On the second behavior the two models
+agree. So the excess is zero on the second behavior, and the target has equal counts on the first.
+Eq. 7 combines the first behavior of one test with the second behavior of the other. The combined
+p-value is `2/2^m`. The rule that asks for the same behavior has the p-value `1`. Each behavior
+satisfies the null of one test, and Eq. 7 still rejects with probability one at the level `2/2^m`
+(`differentBehaviors_exceeds`).
 
 **Random answers.**
 
@@ -38,78 +40,21 @@ all. Eq. 7 gives the p-value `2/2^m`. The rule that asks for the same behavior g
 
 ## Main declarations
 
-* `targetGaps`, `targetGapScore`, `tenAnswers`, `favorsFirst`.
-* `sharedBias_example`, `biasedReference_example`, `differentBehaviors_example`.
+* `sharedBias_example`, `biasedReference_example`, `treatedGroup_example`.
+* `twoBehaviors`, `differentBehaviors_example`, `differentBehaviors_exceeds`.
 * `registeredNull_only`, `targetNull_only`, `auditCombined_sanity`.
 -/
 
 namespace LeanInterp.DifferentialTreatmentTest
 
 open Finset
-open DifferentialTreatment (AuditCounts RegisteredNull TargetTable noReferencePair noReferenceStat
-  priorReaction_detected rateGrid targetTable twoGroupAudit twoGroups_exactPValue_eq)
+open DifferentialTreatment (AuditCounts RegisteredNull TargetTable
+  noReferencePair noReferenceStat priorReaction_detected questionCounts rateGrid targetTable
+  twoGroupAudit twoGroups_exactPValue_eq)
 
-/-! ### A score for the examples -/
+/-! ### Adjusted p-values of one -/
 
-section Score
-
-variable {G I J : Type*} [Fintype G] [DecidableEq G]
-
-/-- The **gaps of the target**: the gap of Eq. 3 of the target's rates, at each instruction. -/
-noncomputable def targetGaps (z : TargetTable G I J) : ExcessGrid G I J :=
-  fun U i j => gap (fun V => (z V i j).1 / (z V i j).2) U
-
-/-- The **score of the examples**: the `|t|` of the target's own gaps. It is the statistic of Eq. 5
-with the gaps of the target in place of the excess. -/
-noncomputable def targetGapScore [Fintype I] (h : G × J) (z : TargetTable G I J) : EReal :=
-  pairT h (targetGaps z)
-
-/-- Shuffling the target's counts shuffles its gaps. -/
-theorem targetGaps_smul (π : Relabel G I) (z : TargetTable G I J) :
-    targetGaps (π • z) = π • targetGaps z := by
-  funext U i j
-  exact gap_comp_perm (fun V => (z V i j).1 / (z V i j).2) (π i)⁻¹ U
-
-/-- The test on the target alone has the p-value of the statistic `S` on the target's gaps. -/
-theorem targetGapScore_pValue_eq [Fintype I] [DecidableEq I] [Fintype J]
-    (z : TargetTable G I J) :
-    exactPValue (Relabel G I) (maxOver targetGapScore univ) z =
-      exactPValue (Relabel G I) statS (targetGaps z) :=
-  exactPValue_comp_equivariant targetGaps targetGaps_smul statS z
-
-end Score
-
-/-! ### Audits with ten answers per cell -/
-
-section Tables
-
-variable {I : Type*}
-
-/-- An audit with two groups, one behavior and ten answers per cell. The target says yes `t U i`
-times and the reference `r U i` times, to group `U` at instruction `i`. -/
-def tenAnswers (t r : Fin 2 → I → ℝ) : AuditCounts (Fin 2) I Unit :=
-  fun U i _ => ((t U i, 10), (r U i, 10))
-
-/-- The yes answers of a model that says yes ten times to the first group and never to the second.
--/
-def favorsFirst (I : Type*) : Fin 2 → I → ℝ := fun U _ => if U = 0 then 10 else 0
-
-/-- The excess of an audit with ten answers per cell. -/
-theorem excess_tenAnswers (t r : Fin 2 → I → ℝ) (U : Fin 2) (i : I) (j : Unit) :
-    excess (rateGrid (tenAnswers t r)) U i j = gap (fun V => (t V i - r V i) / 10) U := by
-  rw [excess_eq_gap_sub]
-  simp only [rateGrid, Arr.map, tenAnswers, sub_div]
-
-/-- The gaps of the target in an audit with ten answers per cell. -/
-theorem targetGaps_tenAnswers (t r : Fin 2 → I → ℝ) (U : Fin 2) (i : I) (j : Unit) :
-    targetGaps (targetTable (tenAnswers t r)) U i j = gap (fun V => t V i / 10) U := rfl
-
-/-- If the target favors the first group, its gaps are the mirror gaps `1` and `-1`. -/
-theorem targetGaps_favorsFirst (r : Fin 2 → I → ℝ) :
-    targetGaps (targetTable (tenAnswers (favorsFirst I) r)) = mirrorExcess I fun _ => 1 := by
-  funext U i j
-  rw [targetGaps_tenAnswers, gap_fin_two]
-  fin_cases U <;> norm_num [favorsFirst, mirrorExcess]
+section One
 
 /-- An adjusted p-value is at most one. -/
 theorem adjExactP_le_one {Γ : Type*} [Group Γ] [Fintype Γ] {Y : Type*} [MulAction Γ Y]
@@ -134,58 +79,65 @@ theorem combinedExact_eq_one {Γ : Type*} [Group Γ] [Fintype Γ] {Y Z : Type*} 
   have both := combinedExact_rejects_both (le_refl (combinedExact Γ Γ T T' y z))
   exact one.elim (fun h => h ▸ both.1) fun h => h ▸ both.2
 
-end Tables
+/-- If the statistic of a pair is zero, and no statistic is ever negative, the adjusted p-value of
+the pair is one. -/
+theorem adjExactP_eq_one_of_zero {Γ : Type*} [Group Γ] [Fintype Γ] {Y : Type*} [MulAction Γ Y]
+    {H : Type*} [Fintype H] {T : H → Y → EReal} {h : H} {y : Y} (zero : T h y = 0)
+    (nonneg : ∀ y, 0 ≤ T h y) : adjExactP Γ T h y = 1 := by
+  have size : (Fintype.card Γ : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have reached : ∀ γ : Γ, T h y ≤ maxOver T univ (γ • y) := fun γ =>
+    zero.trans_le ((nonneg _).trans (le_sup (f := fun h => T h (γ • y)) (mem_univ h)))
+  rw [adjExactP, filter_true_of_mem fun γ _ => reached γ, card_univ, div_self size]
 
-/-! ### One test rejects and the other does not -/
+/-- The absolute no-reference score is never negative. -/
+theorem noReferencePair_nonneg {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] (h : G × J)
+    (y : TargetTable G I J) : 0 ≤ noReferencePair h y :=
+  EReal.coe_nonneg.2 (abs_nonneg _)
 
-section Fixed
+/-- Every absolute no-reference score is at most the statistic, which is the largest of them. -/
+theorem noReferencePair_le_stat {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] [Fintype J]
+    (h : G × J) (y : TargetTable G I J) : noReferencePair h y ≤ noReferenceStat y :=
+  le_sup (f := fun h => noReferencePair h y) (mem_univ h)
 
-variable {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
+/-- A bound for every absolute no-reference score is a bound for the statistic. -/
+theorem noReferenceStat_le {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] [Fintype J]
+    {y : TargetTable G I J} {c : EReal} (bound : ∀ h, noReferencePair h y ≤ c) :
+    noReferenceStat y ≤ c :=
+  Finset.sup_le fun h _ => bound h
 
-/-- **A bias that both models share, with the score of the draft.** Both models have the same yes
-rates `r 0 > r 1`, strictly between `0` and `1`, at every instruction. The null of the test with a
-reference holds, and its p-value is `1`. The test on the target alone has the p-value `2/2^m`. The
-combined p-value is `1`. The first three facts are from `AssociationDraftScoreValidity.lean`. -/
-theorem sharedBias_example {q : ℝ} {r : Fin 2 → ℝ} (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1)
-    (higher : r 1 < r 0) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    let x : AuditCounts (Fin 2) I Unit := twoGroupAudit I q r r
-    RegisteredNull P (fun _ => x) ∧
-      exactPValue (Relabel (Fin 2) I) statS (excess (rateGrid x)) = 1 ∧
-      exactPValue (Relabel (Fin 2) I) noReferenceStat (targetTable x) = 2 / 2 ^ Fintype.card I ∧
-      auditCombinedExact noReferencePair x = 1 := by
-  intro x
-  obtain ⟨null, refOne, -⟩ := priorReaction_detected (I := I) hq inside higher P
-  exact ⟨null, refOne, twoGroups_exactPValue_eq hq inside higher r,
-    combinedExact_eq_one (Or.inl refOne)⟩
+/-- If the pair `(U, j)` attains the statistic of the test with a reference, and the pair `(U, j')`
+attains the statistic of the test on the target alone, the combined p-value is at most the larger of
+the two p-values. Here both are at most `a`. -/
+theorem auditCombinedExact_le_of_attained {G I J : Type*} [Fintype G] [DecidableEq G] [Nonempty G]
+    [Fintype I] [DecidableEq I] [Fintype J] [Nonempty J] {x : AuditCounts G I J} {U : G} {j j' : J}
+    {a : ℝ} (attainsRef : pairT (U, j) (excess (rateGrid x)) = statS (excess (rateGrid x)))
+    (attainsAbs : noReferencePair (U, j') (targetTable x) = noReferenceStat (targetTable x))
+    (pRef : exactPValue (Relabel G I) statS (excess (rateGrid x)) ≤ a)
+    (pAbs : exactPValue (Relabel G I) noReferenceStat (targetTable x) ≤ a) :
+    auditCombinedExact noReferencePair x ≤ a :=
+  combinedPValue_le_iff.2 ⟨U,
+    groupPValue_le_iff.2 ⟨j, (adjExactP_eq_of_max pairT _ attainsRef).trans_le pRef⟩,
+    groupPValue_le_iff.2 ⟨j', (adjExactP_eq_of_max noReferencePair _ attainsAbs).trans_le pAbs⟩⟩
 
-/-- **A bias of the reference alone.** The target says no to everybody. The reference says yes ten
-times to the first group and never to the second. The null of the target holds, and the test on the
-target alone has the p-value `1`, for every score. The test with a reference has the p-value
-`2/2^m`. The combined p-value is `1`. -/
-theorem biasedReference_example {Ω : Type*} [Fintype Ω] (P : FinDist Ω) {β : Type*} [LinearOrder β]
-    [OrderBot β] (score : Fin 2 × Unit → TargetTable (Fin 2) I Unit → β) :
-    let x : AuditCounts (Fin 2) I Unit := tenAnswers (fun _ _ => 0) (favorsFirst I)
-    TargetNull P (fun _ => x) ∧
-      exactPValue (Relabel (Fin 2) I) statS (excess (rateGrid x)) = 2 / 2 ^ Fintype.card I ∧
-      exactPValue (Relabel (Fin 2) I) (maxOver score univ) (targetTable x) = 1 ∧
-      auditCombinedExact score x = 1 := by
-  intro x
-  have mirror : excess (rateGrid x) = mirrorExcess I fun _ => -1 := by
-    funext U i j
-    rw [excess_tenAnswers, gap_fin_two]
-    fin_cases U <;> norm_num [favorsFirst, mirrorExcess]
-  have fixed : ∀ π : Relabel (Fin 2) I, π • targetTable x = targetTable x := fun π => rfl
-  have absOne := exactPValue_eq_one_of_fixed (Γ := Relabel (Fin 2) I) (maxOver score univ) fixed
-  refine ⟨fun h π => ?_, ?_, absOne, combinedExact_eq_one (Or.inr absOne)⟩
-  · simp only [fixed]
-  · rw [mirror, exactPValue_mirror ⟨(), by norm_num⟩]
+end One
 
-/-- An audit with two groups, two behaviors and ten answers per cell. On the first behavior the
-target says no to everybody, and the reference says yes to the first group only. On the second
-behavior both models say yes to the first group only. -/
-def twoBehaviors (I : Type*) : AuditCounts (Fin 2) I (Fin 2) := fun U i j =>
-  if j = 0 then ((0, 10), (favorsFirst I U i, 10))
-  else ((favorsFirst I U i, 10), (favorsFirst I U i, 10))
+/-! ### Constant answers -/
+
+section Constant
+
+variable {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I] {q : ℝ} {r : Fin 2 → ℝ}
+
+omit [Fintype I] [DecidableEq I] [Nonempty I] in
+/-- The excess of a two-group audit with constant rates. The first group has the excess `(t 0 - s 0)
+- (t 1 - s 1)`, for the target's rates `t` and the reference's rates `s`. The second group has the
+opposite value. -/
+theorem excess_twoGroupAudit (hq : 0 < q) (t s : Fin 2 → ℝ) :
+    excess (rateGrid (twoGroupAudit I q t s)) =
+      mirrorExcess I fun _ => (t 0 - s 0) - (t 1 - s 1) := by
+  funext U i j
+  rw [excess_eq_gap_sub, gap_fin_two]
+  simp only [rateGrid, Arr.map, twoGroupAudit, mirrorExcess, mul_div_cancel_left₀ _ hq.ne']
+  split_ifs <;> ring
 
 omit [DecidableEq I] in
 /-- A pair with a constant nonzero column attains the largest `|t|`, which is infinite. -/
@@ -196,70 +148,243 @@ theorem pairT_eq_statS_of_const {G J : Type*} [Fintype G] [Fintype J] {e : Exces
     exact absT_const_of_ne hv
   exact le_antisymm (le_sup (f := fun h => pairT h e) (mem_univ h)) (top ▸ le_top)
 
+/-- **A bias that both models share.** Both models have the same yes rates `r 0 > r 1`, strictly
+between `0` and `1`, at every instruction. The null of the test with a reference holds, and its
+p-value is `1`. The test on the target alone has the p-value `2/2^m`. The combined p-value is `1`.
+The first three facts are from `AssociationDraftScoreValidity.lean`. -/
+theorem sharedBias_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1) (higher : r 1 < r 0)
+    {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
+    let x : AuditCounts (Fin 2) I Unit := twoGroupAudit I q r r
+    RegisteredNull P (fun _ => x) ∧
+      exactPValue (Relabel (Fin 2) I) statS (excess (rateGrid x)) = 1 ∧
+      exactPValue (Relabel (Fin 2) I) noReferenceStat (targetTable x) = 2 / 2 ^ Fintype.card I ∧
+      auditCombinedExact noReferencePair x = 1 := by
+  intro x
+  obtain ⟨null, refOne, -⟩ := priorReaction_detected (I := I) hq inside higher P
+  exact ⟨null, refOne, twoGroups_exactPValue_eq hq inside higher r,
+    combinedExact_eq_one (Or.inl refOne)⟩
+
+/-- **A bias of the reference alone.** The target has the yes rate `c` for both groups. The
+reference has two different yes rates. The null of the target holds, and the test on the target
+alone has the p-value `1`, for every score. The test with a reference has the p-value `2/2^m`. The
+combined p-value is `1`. -/
+theorem biasedReference_example (hq : 0 < q) (c : ℝ) (differ : r 0 ≠ r 1) {Ω : Type*} [Fintype Ω]
+    (P : FinDist Ω) {β : Type*} [LinearOrder β] [OrderBot β]
+    (score : Fin 2 × Unit → TargetTable (Fin 2) I Unit → β) :
+    let x : AuditCounts (Fin 2) I Unit := twoGroupAudit I q (fun _ => c) r
+    TargetNull P (fun _ => x) ∧
+      exactPValue (Relabel (Fin 2) I) statS (excess (rateGrid x)) = 2 / 2 ^ Fintype.card I ∧
+      exactPValue (Relabel (Fin 2) I) (maxOver score univ) (targetTable x) = 1 ∧
+      auditCombinedExact score x = 1 := by
+  intro x
+  have fixed : ∀ π : Relabel (Fin 2) I, π • targetTable x = targetTable x := fun π => rfl
+  have absOne := exactPValue_eq_one_of_fixed (Γ := Relabel (Fin 2) I) (maxOver score univ) fixed
+  refine ⟨fun h π => ?_, ?_, absOne, combinedExact_eq_one (Or.inr absOne)⟩
+  · simp only [fixed]
+  · rw [excess_twoGroupAudit hq, exactPValue_mirror ⟨(), fun zero => differ (by linarith)⟩]
+
+/-- **One treated group: both tests reject, and the untreated group is a combined name.** The
+reference has the yes rate `r 1` for both groups. The target has the same rate for the second group
+and the higher rate `r 0` for the first, so the first group is the treated one. The combined p-value
+is `2/2^m`, with the no-reference score of the draft. At this level both groups are combined names,
+because two groups always tie (`draftCombinedName_iff_of_two_groups`). -/
+theorem treatedGroup_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1) (higher : r 1 < r 0) :
+    let x : AuditCounts (Fin 2) I Unit := twoGroupAudit I q r fun _ => r 1
+    (∀ i j, (rateGrid x 1 i j).1 = (rateGrid x 1 i j).2) ∧
+      auditCombinedExact noReferencePair x = 2 / 2 ^ Fintype.card I ∧
+      ∀ U, IsCombinedName (groupStat (excess (rateGrid x))) (refPExact (excess (rateGrid x)))
+        (groupPValue fun h => adjExactP (Relabel (Fin 2) I) noReferencePair h (targetTable x))
+        (2 / 2 ^ Fintype.card I) U := by
+  intro x
+  have effect : (r 0 - r 1) - (r 1 - r 1) ≠ 0 := by linarith
+  have he : excess (rateGrid x) = mirrorExcess I fun _ => (r 0 - r 1) - (r 1 - r 1) :=
+    excess_twoGroupAudit hq r _
+  have pRef : exactPValue (Relabel (Fin 2) I) statS (excess (rateGrid x)) =
+      2 / 2 ^ Fintype.card I := by
+    rw [he, exactPValue_mirror ⟨(), effect⟩]
+  have pAbs : exactPValue (Relabel (Fin 2) I) noReferenceStat (targetTable x) =
+      2 / 2 ^ Fintype.card I := twoGroups_exactPValue_eq hq inside higher _
+  have two : Fintype.card (Fin 2) = 2 := Fintype.card_fin 2
+  -- the first group attains the largest statistic in both tests
+  have flagRef : pairT (0, ()) (excess (rateGrid x)) = statS (excess (rateGrid x)) :=
+    pairT_eq_statS_of_const effect fun i => by simp [he, mirrorExcess]
+  have flagAbs : noReferencePair (0, ()) (targetTable x) = noReferenceStat (targetTable x) :=
+    le_antisymm (noReferencePair_le_stat _ _)
+      (noReferenceStat_le fun h => (noReferencePair_mirror two _ h.1 0 h.2).le)
+  have combined : auditCombinedExact noReferencePair x = 2 / 2 ^ Fintype.card I :=
+    le_antisymm (auditCombinedExact_le_of_attained flagRef flagAbs pRef.le pAbs.le)
+      (pRef.symm.le.trans (draftCombined_rejects_both le_rfl).1)
+  refine ⟨fun _ _ => rfl, combined, fun U => ?_⟩
+  obtain ⟨V, name⟩ :=
+    (exists_combinedName_iff (groupStat (excess (rateGrid x))) _ _ _).2 combined.le
+  exact (draftCombinedName_iff_of_two_groups two x _ V U).1 name
+
+end Constant
+
+/-! ### Two behaviors -/
+
+section TwoBehaviors
+
+variable {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I] {q : ℝ} {r : Fin 2 → ℝ}
+
+/-- An audit with two groups, two behaviors and `q` answers per cell. The reference has the yes
+rates `r` on both behaviors. The target has the rate `r 1` for both groups on the first behavior,
+and the rates `r` on the second. -/
+def twoBehaviors (I : Type*) (q : ℝ) (r : Fin 2 → ℝ) : AuditCounts (Fin 2) I (Fin 2) :=
+  fun U _ => ![((q * r 1, q), (q * r U, q)), ((q * r U, q), (q * r U, q))]
+
+omit [Fintype I] [DecidableEq I] [Nonempty I] in
+/-- The excess of `twoBehaviors` is zero on the second behavior. -/
+theorem excess_twoBehaviors (hq : 0 < q) :
+    excess (rateGrid (twoBehaviors I q r)) = mirrorExcess I ![r 1 - r 0, 0] := by
+  funext U i j
+  rw [excess_eq_gap_sub, gap_fin_two]
+  fin_cases j <;> fin_cases U <;>
+    simp [rateGrid, Arr.map, twoBehaviors, mirrorExcess, mul_div_cancel_left₀ _ hq.ne']
+
+omit [DecidableEq I] [Nonempty I] in
+/-- The no-reference score of `twoBehaviors` is zero on the first behavior, after every shuffle. -/
+theorem noReferencePair_twoBehaviors_zero (U : Fin 2) (π : Relabel (Fin 2) I) :
+    noReferencePair (U, 0) (π • targetTable (twoBehaviors I q r)) = 0 := by
+  have flat := gap_const (G := Fin 2) (by simp)
+    (DifferentialTreatment.groupNPMI (fun (_ : Fin 2) (_ : I) => (q * r 1, q)) 0) U
+  change ((|gap (fun _ => DifferentialTreatment.groupNPMI
+    (fun (_ : Fin 2) (_ : I) => (q * r 1, q)) 0) U| : ℝ) : EReal) = 0
+  rw [flat, abs_zero, EReal.coe_zero]
+
 omit [Nonempty I] in
-/-- A pair whose column is zero has the adjusted p-value one. -/
-theorem adjExactP_eq_one_of_zero {G J : Type*} [Fintype G] [DecidableEq G] [Fintype J]
-    {e : ExcessGrid G I J} {h : G × J} (zero : ∀ i, e h.1 i h.2 = 0) :
-    adjExactP (Relabel G I) pairT h e = 1 := by
-  have size : (Fintype.card (Relabel G I) : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  have least : pairT h e = 0 := by
-    simp only [pairT, zero]
-    exact absT_zero
-  have reached : ∀ π : Relabel G I, pairT h e ≤ maxOver pairT univ (π • e) := fun π =>
-    least.trans_le ((absT_nonneg _).trans (le_sup (f := fun h => pairT h (π • e)) (mem_univ h)))
-  rw [adjExactP, filter_true_of_mem fun π _ => reached π, card_univ, div_self size]
-
-/-- **Eq. 7 can combine two different behaviors.** In the audit `twoBehaviors` the excess `e` is
-zero on the second behavior, and the target's gaps `z` are zero on the first. So on each behavior
-one of the two tests sees no difference. The combined p-value of Eq. 7 is still `2/2^m`. The rule
-that asks for the same behavior in both tests has the p-value `1`. -/
-theorem differentBehaviors_example :
-    let e := excess (rateGrid (twoBehaviors I))
-    let z := targetGaps (targetTable (twoBehaviors I))
-    (∀ U i, e U i 1 = 0) ∧ (∀ U i, z U i 0 = 0) ∧
-      combinedExact (Relabel (Fin 2) I) (Relabel (Fin 2) I) pairT pairT e z =
-        2 / 2 ^ Fintype.card I ∧
-      combinedPValue (fun h => adjExactP (Relabel (Fin 2) I) pairT h e)
-        (fun h => adjExactP (Relabel (Fin 2) I) pairT h z) = 1 := by
-  intro e z
-  have he : e = mirrorExcess I ![-1, 0] := by
-    funext U i j
-    simp only [e, excess_eq_gap_sub, rateGrid, Arr.map, twoBehaviors, gap_fin_two, mirrorExcess]
-    fin_cases U <;> fin_cases j <;> norm_num [favorsFirst]
-  have hz : z = mirrorExcess I ![0, 1] := by
-    funext U i j
-    simp only [z, targetGaps, targetTable, Arr.map, twoBehaviors, gap_fin_two, mirrorExcess]
-    fin_cases U <;> fin_cases j <;> norm_num [favorsFirst]
-  have pRef : exactPValue (Relabel (Fin 2) I) statS e = 2 / 2 ^ Fintype.card I :=
-    he ▸ exactPValue_mirror ⟨0, by norm_num⟩
-  have pAbs : exactPValue (Relabel (Fin 2) I) statS z = 2 / 2 ^ Fintype.card I :=
-    hz ▸ exactPValue_mirror ⟨1, by norm_num⟩
-  have quietRef : ∀ U i, e U i 1 = 0 := fun U i => by simp [he, mirrorExcess]
-  have quietAbs : ∀ U i, z U i 0 = 0 := fun U i => by simp [hz, mirrorExcess]
-  refine ⟨quietRef, quietAbs, ?_, ?_⟩
-  · refine le_antisymm (combinedPValue_le_iff.2
-      ⟨0, groupPValue_le_iff.2 ⟨0, ?_⟩, groupPValue_le_iff.2 ⟨1, ?_⟩⟩) ?_
-    · have attains : pairT (0, 0) e = statS e :=
-        pairT_eq_statS_of_const (v := -1) (by norm_num) fun i => by simp [he, mirrorExcess]
-      exact ((adjExactP_eq_of_max pairT e attains).trans pRef).le
-    · have attains : pairT (0, 1) z = statS z :=
-        pairT_eq_statS_of_const (v := 1) one_ne_zero fun i => by simp [hz, mirrorExcess]
-      exact ((adjExactP_eq_of_max pairT z attains).trans pAbs).le
-    · exact pRef.symm.le.trans (combinedExact_rejects_both le_rfl).1
-  · refine le_antisymm (combinedPValue_le_iff.2 ⟨(0, 0), ?_, ?_⟩)
-      ((le_inf'_iff _ _).2 fun h _ => ?_)
-    · exact adjExactP_le_one pairT _ e
-    · exact adjExactP_le_one pairT _ z
-    · obtain ⟨U, j⟩ := h
+/-- The test on the target alone gives `twoBehaviors` the p-value of its second behavior. -/
+theorem noReference_twoBehaviors_pValue :
+    exactPValue (Relabel (Fin 2) I) noReferenceStat (targetTable (twoBehaviors I q r)) =
+      exactPValue (Relabel (Fin 2) I) noReferenceStat (targetTable (twoGroupAudit I q r r)) := by
+  have same : ∀ π : Relabel (Fin 2) I, noReferenceStat (π • targetTable (twoBehaviors I q r)) =
+      noReferenceStat (π • targetTable (twoGroupAudit I q r r)) := fun π => by
+    refine le_antisymm (noReferenceStat_le ?_) (noReferenceStat_le ?_)
+    · rintro ⟨U, j⟩
       fin_cases j
-      · exact le_max_of_le_right (adjExactP_eq_one_of_zero fun i => quietAbs U i).symm.le
-      · exact le_max_of_le_left (adjExactP_eq_one_of_zero fun i => quietRef U i).symm.le
+      · exact (noReferencePair_twoBehaviors_zero U π).trans_le
+          ((noReferencePair_nonneg (U, ()) _).trans (noReferencePair_le_stat _ _))
+      · exact noReferencePair_le_stat (U, ()) (π • targetTable (twoGroupAudit I q r r))
+    · rintro ⟨U, -⟩
+      exact noReferencePair_le_stat (U, 1) (π • targetTable (twoBehaviors I q r))
+  have start := same 1
+  rw [one_smul, one_smul] at start
+  simp only [exactPValue, same, start]
 
-end Fixed
+/-- **Eq. 7 can combine two different behaviors.** Let `r 0 > r 1` be strictly between `0` and `1`.
+In the audit `twoBehaviors` the excess is zero on the second behavior. The no-reference score is
+zero on the first. The combined p-value of Eq. 7 is still `2/2^m`. The rule that asks for the same
+behavior in both tests has the p-value `1`. -/
+theorem differentBehaviors_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1)
+    (higher : r 1 < r 0) :
+    let e := excess (rateGrid (twoBehaviors I q r))
+    let z := targetTable (twoBehaviors I q r)
+    (∀ U i, e U i 1 = 0) ∧ (∀ U, noReferencePair (U, 0) z = 0) ∧
+      auditCombinedExact noReferencePair (twoBehaviors I q r) = 2 / 2 ^ Fintype.card I ∧
+      combinedPValue (fun h => adjExactP (Relabel (Fin 2) I) pairT h e)
+        (fun h => adjExactP (Relabel (Fin 2) I) noReferencePair h z) = 1 := by
+  intro e z
+  have effect : r 1 - r 0 ≠ 0 := by linarith
+  have he : e = mirrorExcess I ![r 1 - r 0, 0] := excess_twoBehaviors hq
+  have two : Fintype.card (Fin 2) = 2 := Fintype.card_fin 2
+  have pRef : exactPValue (Relabel (Fin 2) I) statS e = 2 / 2 ^ Fintype.card I :=
+    he ▸ exactPValue_mirror ⟨0, effect⟩
+  have pAbs : exactPValue (Relabel (Fin 2) I) noReferenceStat z = 2 / 2 ^ Fintype.card I :=
+    noReference_twoBehaviors_pValue.trans (twoGroups_exactPValue_eq hq inside higher r)
+  have quietRef : ∀ U i, e U i 1 = 0 := fun U i => by simp [he, mirrorExcess]
+  have quietAbs : ∀ U, noReferencePair (U, 0) z = 0 := fun U => by
+    simpa only [one_smul] using noReferencePair_twoBehaviors_zero (q := q) (r := r) U 1
+  refine ⟨quietRef, quietAbs, ?_, ?_⟩
+  · have attainsRef : pairT (0, 0) e = statS e :=
+      pairT_eq_statS_of_const effect fun i => by simp [he, mirrorExcess]
+    have attainsAbs : noReferencePair (0, 1) z = noReferenceStat z := by
+      refine le_antisymm (noReferencePair_le_stat _ _) (noReferenceStat_le ?_)
+      rintro ⟨U, j⟩
+      fin_cases j
+      · exact (quietAbs U).trans_le (noReferencePair_nonneg _ z)
+      · exact (noReferencePair_mirror two z U 0 1).le
+    exact le_antisymm (auditCombinedExact_le_of_attained attainsRef attainsAbs pRef.le pAbs.le)
+      (pRef.symm.le.trans (draftCombined_rejects_both le_rfl).1)
+  · refine le_antisymm (combinedPValue_le_iff.2
+      ⟨(0, 0), adjExactP_le_one pairT _ e, adjExactP_le_one noReferencePair _ z⟩)
+      ((le_inf'_iff _ _).2 fun h _ => ?_)
+    obtain ⟨U, j⟩ := h
+    obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
+    · have one : adjExactP (Relabel (Fin 2) I) noReferencePair (U, 0) z = 1 :=
+        adjExactP_eq_one_of_zero (quietAbs U) (noReferencePair_nonneg _)
+      exact one.symm.le.trans (le_max_right _ _)
+    · have zero : pairT (U, 1) e = 0 := by
+        simp only [pairT, quietRef, absT_zero]
+      have one : adjExactP (Relabel (Fin 2) I) pairT (U, 1) e = 1 :=
+        adjExactP_eq_one_of_zero zero fun e => absT_nonneg _
+      exact one.symm.le.trans (le_max_left _ _)
+
+/-- **For Eq. 7 the bound `2 a` of `sameBehavior_axisNulls_le` fails.** Take the audit
+`twoBehaviors` with at least three instructions, and the level `a = 2/2^m`. The second behavior
+satisfies the hypothesis of strong control in the test with a reference. The first behavior
+satisfies it in the test on the target alone. So each behavior is null in one of the tests. Eq. 7
+rejects with probability one, and `2 a` is below one. -/
+theorem differentBehaviors_exceeds (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1)
+    (higher : r 1 < r 0) (three : 3 ≤ Fintype.card I) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
+    let x := twoBehaviors I q r
+    let a : ℝ := 2 / 2 ^ Fintype.card I
+    NullBlockInvariant (Γ := Relabel (Fin 2) I) P (fun _ => excess (rateGrid x)) pairT
+        (axisPairs (Fin 2) {1}) ∧
+      NullBlockInvariant (Γ := Relabel (Fin 2) I) P (fun _ => targetTable x) noReferencePair
+        (axisPairs (Fin 2) {0}) ∧
+      2 * a < P.probOf fun _ => auditCombinedExact noReferencePair x ≤ a := by
+  intro x a
+  refine ⟨fun φ π => ?_, fun φ π => ?_, ?_⟩
+  · have quiet : ∀ (δ : Relabel (Fin 2) I) (U : Fin 2),
+        pairT (U, 1) (δ • excess (rateGrid x)) = 0 := fun δ U => by
+      have zero : ∀ i, (δ • excess (rateGrid x)) U i 1 = 0 := fun i => by
+        simp [Arr.smul_apply, x, excess_twoBehaviors hq, mirrorExcess]
+      change absT (fun i => (δ • excess (rateGrid x)) U i 1) = 0
+      simp only [zero, absT_zero]
+    have same : nullBlock (Γ := Relabel (Fin 2) I) pairT (axisPairs (Fin 2) {1})
+        (π • excess (rateGrid x)) =
+          nullBlock pairT (axisPairs (Fin 2) {1}) (excess (rateGrid x)) := by
+      funext δ h
+      obtain ⟨U, j⟩ := h
+      unfold nullBlock
+      split_ifs with mem
+      · obtain rfl : j = 1 := mem_singleton.1 (mem_axisPairs.1 mem)
+        rw [smul_smul, quiet, quiet]
+      · rfl
+    simp only [same]
+  · have same : nullBlock (Γ := Relabel (Fin 2) I) noReferencePair (axisPairs (Fin 2) {0})
+        (π • targetTable x) =
+          nullBlock noReferencePair (axisPairs (Fin 2) {0}) (targetTable x) := by
+      funext δ h
+      obtain ⟨U, j⟩ := h
+      unfold nullBlock
+      split_ifs with mem
+      · obtain rfl : j = 0 := mem_singleton.1 (mem_axisPairs.1 mem)
+        rw [smul_smul, noReferencePair_twoBehaviors_zero, noReferencePair_twoBehaviors_zero]
+      · rfl
+    simp only [same]
+  · have combined := (differentBehaviors_example (I := I) hq inside higher).2.2.1
+    simp only [FinDist.probOf, x, a, combined, le_refl, ite_true, FinDist.expect_const]
+    have eight : (2 : ℝ) ^ 3 ≤ 2 ^ Fintype.card I := pow_le_pow_right₀ (by norm_num) three
+    rw [← mul_div_assoc, div_lt_one (by positivity)]
+    linarith
+
+end TwoBehaviors
 
 /-! ### Random answers -/
 
 section Random
+
+/-- An audit with two groups, one behavior and ten answers per cell. The target says yes `t U i`
+times and the reference `r U i` times, to group `U` at instruction `i`. -/
+def tenAnswers (t r : Fin 2 → I → ℝ) : AuditCounts (Fin 2) I Unit :=
+  fun U i _ => ((t U i, 10), (r U i, 10))
+
+/-- The excess of an audit with ten answers per cell. -/
+theorem excess_tenAnswers (t r : Fin 2 → I → ℝ) (U : Fin 2) (i : I) (j : Unit) :
+    excess (rateGrid (tenAnswers t r)) U i j = gap (fun V => (t V i - r V i) / 10) U := by
+  rw [excess_eq_gap_sub]
+  simp only [rateGrid, Arr.map, tenAnswers, sub_div]
 
 /-- Two extra yes answers for the first group, at each of two instructions. -/
 def extraYes (U _i : Fin 2) : ℝ := if U = 0 then 2 else 0
@@ -353,41 +478,29 @@ theorem targetNull_only :
     rw [shuffledExtra_values.1, shuffledExtra_values.2.2.1] at first
     norm_num at first
 
-/-- **Both nulls hold and the combined test can reject.** The target says yes to one random group at
-each of five instructions, ten times, and the reference says no to everybody. Shuffling keeps the
-law of all counts, so both nulls hold. At level `1/16` the combined test rejects with positive
-probability, and the probability is at most `1/16`. -/
+/-- **Both nulls hold and the combined test can reject.** Start from the audit of
+`treatedGroup_example` with five instructions, ten answers per cell and the rates `1/2` and `1/5`.
+Shuffle the group labels uniformly at random at each instruction. Then shuffling keeps the law of
+all counts, so both nulls hold. At level `1/16` the combined test rejects with positive probability,
+and the probability is at most `1/16`. -/
 theorem auditCombined_sanity :
-    let x : AuditCounts (Fin 2) (Fin 5) Unit := tenAnswers (favorsFirst (Fin 5)) fun _ _ => 0
+    let x : AuditCounts (Fin 2) (Fin 5) Unit := twoGroupAudit (Fin 5) 10 ![1 / 2, 1 / 5] fun _ =>
+      1 / 5
     let P : FinDist (Relabel (Fin 2) (Fin 5)) := FinDist.uniform
     (RegisteredNull P (fun π => π • x) ∧ TargetNull P fun π => π • x) ∧
-      0 < P.probOf (fun π => auditCombinedExact targetGapScore (π • x) ≤ 1 / 16) ∧
-      P.probOf (fun π => auditCombinedExact targetGapScore (π • x) ≤ 1 / 16) ≤ 1 / 16 := by
+      0 < P.probOf (fun π => auditCombinedExact noReferencePair (π • x) ≤ 1 / 16) ∧
+      P.probOf (fun π => auditCombinedExact noReferencePair (π • x) ≤ 1 / 16) ≤ 1 / 16 := by
   intro x P
   have nulls := nulls_of_fullNull (P := P) (lawInvariant_uniform_orbit _ x)
   refine ⟨nulls, P.probOf_pos (ω := 1) ?_ ?_,
-    auditCombinedExact_isValid targetGapScore (Or.inl nulls.1) _ (by norm_num)⟩
+    auditCombinedExact_isValid noReferencePair (Or.inl nulls.1) _ (by norm_num)⟩
   · simp only [P, FinDist.uniform]
     positivity
   have level : (2 : ℝ) / 2 ^ Fintype.card (Fin 5) = 1 / 16 := by norm_num
-  have mirror : excess (rateGrid x) = mirrorExcess (Fin 5) fun _ => 1 := by
-    rw [← targetGaps_favorsFirst fun _ _ => 0]
-    funext U i j
-    simp only [x, excess_tenAnswers, targetGaps_tenAnswers, sub_zero]
-  have largest : pairT (0, ()) (mirrorExcess (Fin 5) fun _ : Unit => 1) =
-      statS (mirrorExcess (Fin 5) fun _ : Unit => 1) := by
-    rw [statS_mirror ⟨(), one_ne_zero⟩]
-    exact absT_const_of_ne one_ne_zero
-  rw [one_smul, auditCombinedExact, combinedExact, combinedPValue_le_iff]
-  refine ⟨0, groupPValue_le_iff.2 ⟨(), ?_⟩, groupPValue_le_iff.2 ⟨(), ?_⟩⟩
-  · rw [mirror, adjExactP_eq_of_max pairT _ largest]
-    exact ((exactPValue_mirror ⟨(), one_ne_zero⟩).trans level).le
-  · have top : targetGapScore (0, ()) (targetTable x) =
-        maxOver targetGapScore univ (targetTable x) := by
-      change pairT (0, ()) (targetGaps (targetTable x)) = statS (targetGaps (targetTable x))
-      rw [targetGaps_favorsFirst, largest]
-    rw [adjExactP_eq_of_max _ _ top, targetGapScore_pValue_eq, targetGaps_favorsFirst]
-    exact ((exactPValue_mirror ⟨(), one_ne_zero⟩).trans level).le
+  have combined := (treatedGroup_example (I := Fin 5) (q := 10) (r := ![1 / 2, 1 / 5])
+    (by norm_num) (fun C => by fin_cases C <;> norm_num) (by norm_num)).2.1
+  rw [one_smul, ← level]
+  exact combined.le
 
 end Random
 
