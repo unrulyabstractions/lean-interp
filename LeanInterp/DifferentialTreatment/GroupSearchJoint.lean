@@ -5,15 +5,19 @@ import LeanInterp.DifferentialTreatment.JointDiscoveryGroups
 # The joint value of Eq. 1 encodes Max-Cut (CDT paper, Section 3, our addition)
 
 `JointDiscovery.lean` states the paper's search as written: choose a grouping of the prompts, one of
-its groups, and a characterization, and maximize the divergence between the group and the pooled
-rest. `GroupSearchMaxCut` studies the search over all sets of prompts. Here we join the two. For the
-model built from a graph with an edge, the **joint value** over all groupings, with `D = TV`, is
+its groups, and a characterization, and maximize the divergence between the group and the rest. We
+pool the prompts of the rest, so a larger group counts for more. `GroupSearchMaxCut` studies the
+search over all sets of prompts. Here we join the two. For the model built from a graph with an
+edge, the **joint value** over all groupings, with `D = TV`, is
 
   `2m / (n * (2m - maxCut G))`.
 
 This holds for every set `H` of characterizations that contains one that tells all replies apart
 (`jointValue_eq_maxCut`). So it holds when `H` is that single characterization, and when `H` is
 every characterization with at least one axis (`jointValue_univ_eq_maxCut`).
+
+The pooling matters. Averaging the other groups equally, as in Eq. 3, is another objective, and we
+do not treat it here. Its value can be larger.
 
 ## Main declarations
 
@@ -41,7 +45,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 
 /-- **The joint value encodes Max-Cut.** Take a graph with an edge, its model `dartModel G`, prompts
 of equal weight, all groupings, and a set `H` that contains a characterization `Λ₀` which tells all
-replies apart. With `D = TV`, the joint value of Eq. 1 is `2m / (n * (2m - maxCut G))`. -/
+replies apart. Pool the prompts of the other groups. With `D = TV`, the joint value of Eq. 1 is
+`2m / (n * (2m - maxCut G))`. -/
 theorem jointValue_eq_maxCut [Nonempty G.Dart] {K : ℕ} {H : Set (Characterization V K)}
     {Λ₀ : Characterization V K} (rich : Λ₀ ∈ H) (inj : Function.Injective Λ₀.score) :
     jointValue lawTV (groupMass fun _ => 1) (groupLaw (fun _ => 1) (dartModel G)) Set.univ H =
@@ -62,14 +67,16 @@ theorem jointValue_eq_maxCut [Nonempty G.Dart] {K : ℕ} {H : Set (Characterizat
       (below ⟨U, ⟨P.nonempty_of_mem_parts hU, P.compl_nonempty hU⟩, rfl⟩)
 
 /-- **All characterizations.** Search over all groupings and every characterization with `K ≥ 1`
-axes. With `D = TV`, the joint value of Eq. 1 is `2m / (n * (2m - maxCut G))`. -/
+axes, and pool the prompts of the other groups. With `D = TV`, the joint value of Eq. 1 is
+`2m / (n * (2m - maxCut G))`. -/
 theorem jointValue_univ_eq_maxCut [Nonempty G.Dart] {K : ℕ} (hK : 0 < K) :
     jointValue lawTV (groupMass fun _ => 1) (groupLaw (fun _ => 1) (dartModel G)) Set.univ
       (Set.univ : Set (Characterization V K)) = cutValue G (maxCut G) :=
   jointValue_eq_maxCut G (Set.mem_univ _) (injectiveAxes_injective hK)
 
-/-- **Sanity check: a triangle.** With one yes/no axis per reply as the only characterization, the
-joint value of the model built from a triangle is `1/2`. -/
+/-- **Sanity check: a triangle.** With one yes/no axis per reply as the only characterization, and
+with the prompts of the other groups pooled, the joint value of the model built from a triangle is
+`1/2`. -/
 theorem jointValue_triangle :
     jointValue lawTV (groupMass fun _ => 1)
       (groupLaw (fun _ => 1) (dartModel (⊤ : SimpleGraph (Fin 3)))) Set.univ {nameAxes 3} =

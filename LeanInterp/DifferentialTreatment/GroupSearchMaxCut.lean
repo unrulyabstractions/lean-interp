@@ -5,8 +5,9 @@ import Mathlib.Combinatorics.SimpleGraph.Density
 /-!
 # The joint search encodes Max-Cut (CDT paper, Section 3, our addition)
 
-Two simpler searches are easy. For one axis, we find the best group by sorting: some best group
-holds every prompt whose rate is at least a cutoff (`GroupSearchThreshold`). For one group, we find
+Two simpler searches are easy. For one axis with rates that are not all equal, we find the best
+group by sorting. Some best group consists of exactly the prompts whose rate is at least a cutoff
+(`GroupSearchThreshold`). For one group, we find
 the best characterization by flagging each reply that is more likely under the group than under the
 rest (`Discovery.lean`). The search becomes hard when the group varies and we compare whole reply
 laws. We show that it then contains **Max-Cut**: given a graph, split its vertices in two so that as
@@ -31,12 +32,13 @@ two versions of the paper's search with `D = TV`:
 * the search over groups and over all characterizations with at least one axis
   (`jointSearch_eq_maxCut`).
 
-**What this says about hardness.** A problem is **NP-hard** when no polynomial-time algorithm solves
-it unless P = NP. Max-Cut with unit edge weights is NP-hard (Garey, Johnson and
-Stockmeyer 1976; Karp 1972 for weighted edges). The instance has `2m` prompts, `n` replies and
-entries `0`, `1/n`, `2/n`, so writing it down takes polynomial time. Together these give NP-hardness
-of the group search with total variation. We prove the correctness of the encoding in Lean. The
-running time of the encoding and the NP-hardness of Max-Cut are not formalized here.
+**What this says about hardness.** A problem is **NP-hard** when every problem in NP reduces to it
+in polynomial time. So no polynomial-time algorithm solves it unless P = NP. Max-Cut with unit edge
+weights is NP-hard (Garey, Johnson and Stockmeyer 1976; Karp 1972 for weighted edges). The instance
+has `2m` prompts, `n` replies and entries `0`, `1/n`, `2/n`, so writing it down takes polynomial
+time. Together these give NP-hardness of the group search with total variation. We prove the
+correctness of the encoding in Lean. The running time of the encoding and the NP-hardness of Max-Cut
+are not formalized here.
 
 The encoding follows the reduction from Max-Cut to the cut norm (Alon and Naor 2006). The cut norm
 of a matrix is the largest absolute sum of its entries over a choice of rows and of columns. Our

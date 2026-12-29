@@ -158,9 +158,9 @@ theorem best_single_half_lawTV {K : ℕ} {w : X → ℝ} (hw : ∀ x, 0 < w x) (
 never do. -/
 def twoBlockRate (k : ℕ) (x : Bool × Fin k) : ℝ := if x.1 then 1 else 0
 
-/-- **The factor two is tight.** With two blocks of `k ≥ 1` prompts, the block of yes prompts has
-total variation `1` against the rest. Every single prompt has `k / (2k - 1)`, which tends to `1/2`.
-For `k = 2` the values are `1` and `2/3`. -/
+/-- **The factor two is tight.** With two blocks of `k ≥ 1` prompts of equal weight, the block of
+yes prompts has total variation `1` against the rest. Every single prompt has `k / (2k - 1)`, which
+tends to `1/2`. For `k = 2` the values are `1` and `2/3`. -/
 theorem half_tight {k : ℕ} (hk : 0 < k) :
     let llm : Bool × Fin k → Bool → ℝ := fun x => coin (twoBlockRate k x)
     let block : Finset (Bool × Fin k) := univ.filter fun x => x.1 = true

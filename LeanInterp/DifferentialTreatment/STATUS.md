@@ -425,10 +425,10 @@ What is known and what is ours. Searching for subsets with unusual behavior is s
 (Klösgen 1996; Wrobel 1997). Sorting by the mean response for a best binary split goes back to
 Fisher (1958) and Breiman, Friedman, Olshen and Stone (1984). Neill (2012, JRSS B 74, Theorem 1)
 proves the linear-time subset scanning property for scores that are quasi-convex in two additive
-statistics and increase in the first. The gap, cut off at zero, is such a score, so
-`exists_threshold_best` is an instance of his theorem (we do not formalize that link). The strict
-cut for local bests is our addition. Max-Cut is NP-hard (Karp 1972 with weights; Garey, Johnson
-and Stockmeyer 1976 without). The encoding adapts the reduction from Max-Cut to the cut norm (Alon
+statistics and increase in the first. The gap, cut off at zero, is such a score, so for distinct
+rates `exists_threshold_best` is an instance of his theorem (we do not formalize that link). The
+strict cut, for ties and for local bests, is our addition. Max-Cut is NP-hard (Karp 1972 with
+weights; Garey, Johnson and Stockmeyer 1976 without). The encoding adapts the reduction from Max-Cut to the cut norm (Alon
 and Naor 2006). The blind spot of greedy splits on XOR is folklore. The exact value
 `2m / (n (2m - maxCut))`, the factor-two bound with its tight families and the roster bounds are our
 additions. We did not search the literature for each of them.
@@ -437,7 +437,8 @@ Two limits on "greedy can be arbitrarily bad". It is false for a merge that star
 single prompt (`best_single_half`). It is true for local search from another start and for
 splitting on attributes. The threshold rule also survives for the largest axis gap, on an axis that
 is not known in advance. On the axes it fails for total variation. Other divergences are not
-treated.
+treated. The Max-Cut value of the joint search needs the prompts of the other groups pooled.
+Averaging those groups equally, as in Eq. 3, is not treated and can give a larger value.
 
 ## Finite-sample discovery (our addition)
 

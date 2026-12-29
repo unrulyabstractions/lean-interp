@@ -22,9 +22,9 @@ These are results of a known kind. Sorting by the mean response solves the best 
 categorical variable (Fisher 1958; Breiman, Friedman, Olshen and Stone 1984). Neill (2012) calls it
 the linear-time subset scanning property when the best subset is a top set of one priority. His
 Theorem 1 proves it for every score that is quasi-convex in two additive statistics and increases
-in the first. The gap, cut off at zero, is such a score, so `exists_threshold_best` is an instance
-of his theorem. We do not formalize that link. Our addition is the strict cut, which already holds
-for local bests.
+in the first. The gap, cut off at zero, is such a score. So for distinct rates
+`exists_threshold_best` is an instance of his theorem. We do not formalize that link. Our addition
+is the strict cut, which also keeps tied prompts together and already holds for local bests.
 
 ## Main declarations
 
