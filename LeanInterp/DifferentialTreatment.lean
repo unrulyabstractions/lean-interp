@@ -18,6 +18,11 @@ import LeanInterp.DifferentialTreatment.NoiseRobustnessDetection
 import LeanInterp.DifferentialTreatment.NoiseRobustnessAxis
 import LeanInterp.DifferentialTreatment.NoiseRobustnessLabels
 import LeanInterp.DifferentialTreatment.NoiseRobustnessConvergence
+import LeanInterp.DifferentialTreatment.MinimaxDiscovery
+import LeanInterp.DifferentialTreatment.MinimaxDiscoveryLink
+import LeanInterp.DifferentialTreatment.MinimaxDiscoveryFano
+import LeanInterp.DifferentialTreatment.MinimaxDiscoveryGap
+import LeanInterp.DifferentialTreatment.MinimaxDiscoverySharp
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -43,4 +48,6 @@ for a prose summary and the map from the paper to the Lean names.
 * `Discovery`: Eq. 1, monotonicity in the family, and the total variation optimum.
 * `Selection`: selection over axes under the null, and the maxT adjustment.
 * `Examples`: sanity checks for the audit-level hypotheses.
+* `MinimaxDiscovery`, `MinimaxDiscoveryLink`, `MinimaxDiscoveryFano`, `MinimaxDiscoveryGap`,
+  `MinimaxDiscoverySharp`: how many replies any procedure needs to name the treated group.
 -/
