@@ -27,6 +27,7 @@ import LeanInterp.DifferentialTreatment.JointDiscoverySelection
 import LeanInterp.DifferentialTreatment.JointDiscoveryAnyFamily
 import LeanInterp.DifferentialTreatment.JointDiscoveryComplement
 import LeanInterp.DifferentialTreatment.JointDiscoverySharedRate
+import LeanInterp.DifferentialTreatment.JointDiscoveryInduced
 import LeanInterp.DifferentialTreatment.JointDiscoveryExcess
 import LeanInterp.DifferentialTreatment.JointDiscoveryExcessLaws
 import LeanInterp.DifferentialTreatment.Examples
@@ -40,6 +41,9 @@ import LeanInterp.DifferentialTreatment.MinimaxDiscoveryLink
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryFano
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryGap
 import LeanInterp.DifferentialTreatment.MinimaxDiscoverySharp
+import LeanInterp.DifferentialTreatment.MinimaxDiscoveryReduction
+import LeanInterp.DifferentialTreatment.MinimaxDiscoveryTwoSided
+import LeanInterp.DifferentialTreatment.MinimaxDiscoveryFamily
 import LeanInterp.DifferentialTreatment.DiscoveryInvariance
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceAxis
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceTStat
@@ -107,12 +111,17 @@ for a prose summary and the map from the paper to the Lean names.
   characterizations that sees the treatment names it, with a margin and an error bound.
 * `JointDiscoveryComplement`: over all groupings the solution is a split, unique up to complement.
 * `JointDiscoverySharedRate`: an error bound when one reply per prompt serves every group.
+* `JointDiscoveryInduced`: for any `H`, the joint problem is the group search for one divergence
+  `D_H`, which keeps the triangle inequality and the bounds of total variation.
 * `JointDiscoveryExcess`, `JointDiscoveryExcessLaws`: the excess over any reference model names the
   treated group, for rates and for Eq. 1.
 * `JointDiscoverySelection`: false flags of the joint search under the null, and joint maxT.
 * `Examples`: sanity checks for the audit-level hypotheses.
 * `MinimaxDiscovery`, `MinimaxDiscoveryLink`, `MinimaxDiscoveryFano`, `MinimaxDiscoveryGap`,
   `MinimaxDiscoverySharp`: how many replies any procedure needs to name the treated group.
+* `MinimaxDiscoveryReduction`, `MinimaxDiscoveryTwoSided`: a procedure for Eq. 1 names the treated
+  group, so the lower bounds hold for it, and the plug-in search has a matching upper bound.
+* `MinimaxDiscoveryFamily`: replies needed to search over many characterizations.
 * `DiscoveryInvariance`, `DiscoveryInvarianceAxis`, `DiscoveryInvarianceTStat`,
   `DiscoveryInvarianceMixing`: which re-encodings of the scores keep the objective, the gaps, the
   `t` statistics and their ranking.

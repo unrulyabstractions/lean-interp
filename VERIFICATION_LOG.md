@@ -1420,3 +1420,9 @@ Each entry: date, output, how it was verified, result (VERIFIED, UNVERIFIED or B
 - WHY: the adversarial review found four models of a group against its rest, three definitions of the empirical law and two of the rate gap, and the word "pooled" used for two different averages.
 - HOW: `lake build` of the folder, then the full `lake build` through `build-slot.sh` after rebasing on origin/main, exit code gated, no warnings from these files. Every STATUS name was matched against the declarations by a script. No theorem statement was weakened: the old names still elaborate.
 - RESULT: VERIFIED for the build and the names. UNVERIFIED at this commit: an independent reading.
+
+## 2026-12-28: Lower and upper bounds for a procedure that solves Eq. 1, and the divergence induced by `H` (`fix-theory`, third batch)
+- WHAT: new files `JointDiscoveryInduced.lean`, `MinimaxDiscoveryReduction.lean`, `MinimaxDiscoveryTwoSided.lean`, `MinimaxDiscoveryFamily.lean`, their STATUS rows and index lines, and two shortened docstring lines.
+- WHY: the adversarial review found no theorem that turns a procedure for the joint search into a rule that names the treated group, no search with bounds from both sides in one model, no lower bound in the size of the search, and no group-level theorem for a restricted `H`.
+- HOW: each file was checked alone with the project's linter options (no output). `#print axioms` on 18 main theorems of the first three batches gives `propext`, `Classical.choice`, `Quot.sound` only. Full `lake build` through `build-slot.sh` after rebasing on origin/main, exit code gated. Every STATUS name was matched against the declarations by a script.
+- RESULT: VERIFIED for the build, the warnings, these axioms and the names. UNVERIFIED at this commit: an independent reading. NOT UPDATED: companion chapter and explorer data.

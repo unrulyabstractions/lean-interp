@@ -19,11 +19,11 @@ coins, so a **decision rule** gives a probability vector over the groups for eac
 `err(c)` for the probability that the rule names a wrong group when `c` is treated. Knowing `p` and
 `q` only helps the auditor, so a lower bound here also holds for an auditor who does not know them.
 
-**Why naming is part of discovery.** Discovery looks for the group whose reply law differs most
-from the average reply law of the other groups. Measure the difference in total variation, over all behavior
-characterizations. With three or more groups and `p ≠ q`, the treated group is then the only answer
-(`MinimaxDiscoveryLink.lean`). So a procedure that solves discovery also names the treated group,
-and our lower bounds apply to it.
+**Why naming is part of discovery.** Discovery looks for the group whose reply law differs most from
+the average reply law of the other groups. Measure the difference in total variation, over all
+behavior characterizations. With three or more groups and `p ≠ q`, the treated group is then the
+only answer (`MinimaxDiscoveryLink.lean`). So a procedure that solves discovery also names the
+treated group, and our lower bounds apply to it.
 
 **The two-point method.** Take two candidates `c ≠ c'`. A rule cannot name both on the same data.
 So its two error probabilities add up to at least `1 - TV` of the two data laws (Le Cam). We bound

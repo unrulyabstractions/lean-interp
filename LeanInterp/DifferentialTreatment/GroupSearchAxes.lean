@@ -92,10 +92,10 @@ theorem maxAxisGap_best_threshold {w : X → ℝ} (hw : ∀ x, 0 < w x) {r : J �
 
 end MaxAxis
 
-/-- **Ranking by the summed rate is not enough.** Three prompts of equal weight have rates `7/8, 0, 1/2` on
-the first axis and `0, 3/4, 0` on the second. The best group for the largest axis gap is prompt `1`
-alone, with gap `3/4`. Ranked by the sum of the two rates, `7/8, 3/4, 1/2`, prompt `1` is in the
-middle. So neither the best group nor its rest is a top set of the sum. -/
+/-- **Ranking by the summed rate is not enough.** Three prompts of equal weight have rates
+`7/8, 0, 1/2` on the first axis and `0, 3/4, 0` on the second. The best group for the largest axis
+gap is prompt `1` alone, with gap `3/4`. Ranked by the sum of the two rates, `7/8, 3/4, 1/2`, prompt
+`1` is in the middle. So neither the best group nor its rest is a top set of the sum. -/
 theorem summedRanking_fails :
     let r : Fin 2 → Fin 3 → ℝ := ![![7 / 8, 0, 1 / 2], ![0, 3 / 4, 0]]
     IsBestGroup (maxAxisGap (fun _ => 1) r) {1} ∧ maxAxisGap (fun _ => 1) r {1} = 3 / 4 ∧
