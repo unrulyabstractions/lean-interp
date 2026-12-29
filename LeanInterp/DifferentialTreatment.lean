@@ -46,6 +46,7 @@ import LeanInterp.DifferentialTreatment.MinimaxDiscoveryReduction
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryTwoSided
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryFamily
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryEdge
+import LeanInterp.DifferentialTreatment.MinimaxDiscoverySupport
 import LeanInterp.DifferentialTreatment.DiscoveryInvariance
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceAxis
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceTStat
@@ -133,6 +134,7 @@ a prose summary, the numbering of the equations, and the map from the paper to t
   in the number of groups.
 * `MinimaxDiscoveryFamily`: replies needed to search over many characterizations.
 * `MinimaxDiscoveryEdge`: large allowed errors, and laws whose floor shrinks.
+* `MinimaxDiscoverySupport`: unknown laws cost replies that grow with the number of score vectors.
 * `DiscoveryInvariance`, `DiscoveryInvarianceAxis`, `DiscoveryInvarianceTStat`,
   `DiscoveryInvarianceMixing`: which re-encodings of the scores keep the objective, the gaps, the
   `t` statistics and their ranking.

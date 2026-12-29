@@ -32,7 +32,7 @@ instructions, and only the group cue in the prompt differs. There our gap is the
 averaged over instructions (`candidate_gap_matchedDesign`).
 
 The step from a uniform bound to a bound for the selected candidate is standard in empirical risk
-minimization (Vapnik, 1998).
+minimization (Vapnik and Chervonenkis, 1974; Devroye, Györfi and Lugosi, 1996, Lemma 8.2).
 
 ## Main declarations
 

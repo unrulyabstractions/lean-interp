@@ -39,8 +39,9 @@ replies per group (`CanName.fano`, `CanName.fano_div`). For fixed laws this grow
 This is the weak form of the inequality. It has `log 2` for the entropy of the error and `log M` for
 `log (M - 1)`.
 
-Fano's inequality is classical (Fano 1961; Cover and Thomas, Theorem 2.10.1), and so is its use for
-lower bounds with a reference law (Yu 1997; Tsybakov 2009, Section 2.7). Mathlib does not have it.
+Fano's inequality is classical (Fano 1961; Cover and Thomas, second edition, Theorem 2.10.1), and so
+is its use for lower bounds with a reference law (Yu 1997; Tsybakov 2009, Section 2.7). Mathlib does
+not have it.
 
 ## Main declarations
 

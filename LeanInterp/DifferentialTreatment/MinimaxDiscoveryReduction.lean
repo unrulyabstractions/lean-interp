@@ -207,23 +207,28 @@ theorem groupLaw_treatPrompts_singleton (two : 2 ≤ Fintype.card X) (c : X) :
   obtain ⟨x, rfl⟩ := mem_finestGrouping.1 hV
   simp only [groupLaw_singleton, treatPrompts, oddGroupLaws, mem_singleton, singleton_inj]
 
-/-- **A procedure that finds the best group names the treated one.** Let every prompt be its own
-group, with three or more prompts, and let some `Λ ∈ H` see a difference between `p` and `q`. If `n`
-replies per prompt find the best group at error `δ` whichever prompt is treated, they name the
-treated prompt at error `δ`. -/
-theorem FindsBestGroup.canName (three : 3 ≤ Fintype.card X) (hp : IsProbabilityVector p)
-    (hq : IsProbabilityVector q) {Λ₁ : Characterization Y K} (mem : Λ₁ ∈ H)
-    (sees : lawTV (behaviorLaw Λ₁ p) (behaviorLaw Λ₁ q) ≠ 0)
-    (finds : FindsBestGroup {finestGrouping (by omega : 2 ≤ Fintype.card X)} H
-      (Set.range fun c : X => {c}) p q δ n) : CanName X p q δ n := by
-  classical
-  obtain ⟨ψ, hψ, good⟩ := finds
-  have : Nonempty X := Fintype.card_pos_iff.1 (by omega)
-  -- Read off the prompt of the returned group.
-  let name : Finset X → X := fun U =>
-    if h : ∃ x, U = {x} then h.choose else Classical.arbitrary X
-  refine ⟨relabelRule ψ name, relabelRule_isDecisionRule hψ name, fun c => ?_⟩
-  have success := good {c} ⟨c, rfl⟩
+/-- The **prompt of a group** that has one prompt. For any other group the value is arbitrary. -/
+noncomputable def promptOf {Z : Type*} [Nonempty Z] (U : Finset Z) : Z :=
+  open scoped Classical in if h : ∃ x, U = {x} then h.choose else Classical.arbitrary Z
+
+/-- The prompt of `{c}` is `c`. -/
+theorem promptOf_singleton {Z : Type*} [Nonempty Z] (c : Z) : promptOf {c} = c := by
+  have found : ∃ x, ({c} : Finset Z) = {x} := ⟨c, rfl⟩
+  rw [promptOf, dite_eq_left found]
+  exact (singleton_injective found.choose_spec).symm
+
+/-- **From a best group to the treated prompt, for one procedure.** Let every prompt be its own
+group, with three or more prompts, and let some `Λ ∈ H` see a difference between `p` and `q`. If the
+procedure `ψ` returns a best group with probability at least `1 - δ` when prompt `c` is treated,
+then the prompt of its group is `c` with error at most `δ`. The rule that names the prompt does not
+use the laws. -/
+theorem errorProb_promptOf_le [Nonempty X] (three : 3 ≤ Fintype.card X)
+    (hp : IsProbabilityVector p) (hq : IsProbabilityVector q) {Λ₁ : Characterization Y K}
+    (mem : Λ₁ ∈ H) (sees : lawTV (behaviorLaw Λ₁ p) (behaviorLaw Λ₁ q) ≠ 0)
+    {ψ : (X → Fin n → Y) → Finset X → ℝ} (hψ : IsDecisionRule ψ) (c : X)
+    (success : 1 - δ ≤ successProb (promptDataLaw p q n {c}) ψ
+      (IsBestGroupOf {finestGrouping (by omega : 2 ≤ Fintype.card X)} H p q {c})) :
+    errorProb (namingLaw p q n) (relabelRule ψ promptOf) c ≤ δ := by
   rw [promptDataLaw_singleton] at success
   refine (errorProb_relabelRule_le (namingLaw_isProbabilityVector hp hq n c).1 hψ
     fun U best => ?_).trans (sub_le_comm.1 success)
@@ -236,9 +241,21 @@ theorem FindsBestGroup.canName (three : 3 ≤ Fintype.card X) (hp : IsProbabilit
     (parts.symm ▸ three) (mem_finestGrouping.2 ⟨c, rfl⟩) ⟨Λ₁, mem⟩).2 ⟨Λ₁, mem, sees⟩ _ _
       ((isJointOptimum_congr (groupLaw_treatPrompts_singleton _ c) _ _).1 opt)
   have only : U = {c} := congrArg Prod.snd named
-  have found : ∃ x, U = {x} := ⟨c, only⟩
-  simp only [name, dite_eq_left found]
-  exact singleton_injective (found.choose_spec.symm.trans only)
+  rw [only, promptOf_singleton]
+
+/-- **A procedure that finds the best group names the treated one.** Let every prompt be its own
+group, with three or more prompts, and let some `Λ ∈ H` see a difference between `p` and `q`. If `n`
+replies per prompt find the best group at error `δ` whichever prompt is treated, they name the
+treated prompt at error `δ`. -/
+theorem FindsBestGroup.canName (three : 3 ≤ Fintype.card X) (hp : IsProbabilityVector p)
+    (hq : IsProbabilityVector q) {Λ₁ : Characterization Y K} (mem : Λ₁ ∈ H)
+    (sees : lawTV (behaviorLaw Λ₁ p) (behaviorLaw Λ₁ q) ≠ 0)
+    (finds : FindsBestGroup {finestGrouping (by omega : 2 ≤ Fintype.card X)} H
+      (Set.range fun c : X => {c}) p q δ n) : CanName X p q δ n := by
+  obtain ⟨ψ, hψ, good⟩ := finds
+  have : Nonempty X := Fintype.card_pos_iff.1 (by omega)
+  exact ⟨relabelRule ψ promptOf, relabelRule_isDecisionRule hψ promptOf, fun c =>
+    errorProb_promptOf_le three hp hq mem sees hψ c (good {c} ⟨c, rfl⟩)⟩
 
 /-- **The treated prompt is a best group.** Let `Λ₀` see the difference between `p` and `q` best in
 `H`. In the finest grouping of two or more prompts, the treated prompt `c` with `Λ₀` solves the

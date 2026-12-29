@@ -20,7 +20,8 @@ Max-Cut. This file settles three questions about that result.
 
 **What follows about approximation, in prose only.** Every graph has a cut with at least half of its
 edges. With this the cut above is at least `4 - 3 / c` times the maximum cut. Max-Cut is NP-hard to
-approximate within any factor above `16/17` (Håstad 2001). So it is NP-hard to find a group with
+approximate within any factor above `16/17` (Håstad 2001, Theorem 8.2, with a reduction of
+Trevisan, Sorkin, Sudan and Williamson 2000). So it is NP-hard to find a group with
 more than `51/52` of the best total variation. The best single prompt has at least half of it
 (`best_single_half`). We do not know the best factor between `1/2` and `51/52`, and we formalize no
 statement about running time.

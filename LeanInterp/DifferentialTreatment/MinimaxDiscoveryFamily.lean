@@ -28,9 +28,9 @@ cannot be removed in general. The auditor of this file knows `a` and `b`, so the
 holds without that knowledge. A particular `H` can need fewer replies, for example when its members
 are strongly related.
 
-**What stays open.** The upper bounds for total variation also need `n` to grow linearly with the
-number `m` of score vectors. We state a lower bound of order `√m` as a named open statement
-(`SupportSizeLowerBound`).
+**The number of score vectors.** The upper bounds for total variation also need `n` to grow linearly
+with the number `m` of score vectors. `SupportSizeLowerBound` states a lower bound of order `√m`.
+`MinimaxDiscoverySupport.lean` proves it.
 
 ## Main declarations
 
@@ -38,7 +38,7 @@ number `m` of score vectors. We state a lower bound of order `√m` as a named o
 * `FindsBestQuestion`, `findsBestQuestion_iff_canName`, `FindsBestQuestion.fano`,
   `findsBestQuestion_of_le`.
 * `questions_nondegenerate`: `1024` questions.
-* `SupportSizeLowerBound`: open here.
+* `SupportSizeLowerBound`: proved in `MinimaxDiscoverySupport.lean`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -159,7 +159,7 @@ theorem findsBestQuestion_of_le [Nonempty Q] (ha : IsProbabilityVector a)
     FindsBestQuestion Q a b δ n :=
   (findsBestQuestion_iff_canName ha hb differ).2 (canName_of_le ha hb hδ enough)
 
-/-! ### Explicit numbers and an open statement -/
+/-! ### Explicit numbers, and a statement about the number of replies -/
 
 /-- **Sanity check.** With `1024` questions, a changed bit of law `(1/4, 3/4)` and other bits of law
 `(1/2, 1/2)`, some number of replies finds the changed question at error `1/10`, and at least `43`
@@ -174,14 +174,11 @@ theorem questions_nondegenerate :
   exact ⟨⟨_, (same _).2 (canName_minNamingReplies probS probE differ (by norm_num))⟩,
     fun n finds => few n ((same n).1 finds)⟩
 
-/-- **Stated, open here: a lower bound in the number of possible replies.** Three groups give `n`
+/-- **A lower bound in the number of possible replies**, as a statement. Three groups give `n`
 replies each, out of `m ≥ 2` possible replies. One group has the law `p` and the other two have `q`.
 Suppose one rule names the treated group with error at most `1/10` for *every* pair of laws at total
 variation at least `1/4`. Then `n ≥ c √m`, for one constant `c > 0`. A rule that knows `p` and `q`
-needs no such term. The statement is of the kind known for testing whether two samples have the same
-law, where a sample smaller than order `√m` shows no repeated reply. With a one-to-one
-characterization the number of score vectors is `m`, so the statement would show that some growth in
-the number of score vectors is needed. -/
+needs no such term. The proof is `supportSizeLowerBound` in `MinimaxDiscoverySupport.lean`. -/
 def SupportSizeLowerBound : Prop :=
   ∃ c > (0 : ℝ), ∀ m n : ℕ, 2 ≤ m →
     (∃ ψ : (Fin 3 → Fin n → Fin m) → Fin 3 → ℝ, IsDecisionRule ψ ∧

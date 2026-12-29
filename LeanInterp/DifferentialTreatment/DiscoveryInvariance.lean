@@ -29,8 +29,8 @@ reads the score vector and never the reply. This file asks which re-encodings ch
   `discoveryValue_recodeEquiv`). Total variation is one such `D` (`lawTV_bijectionInvariant`).
 
 These are known facts about total variation, applied to behavior laws. The inequality is the data
-processing inequality, and equality under an injective map is the easy case of its equality
-condition (Csiszár 1967, for all `f`-divergences). The packaging for Eq. 1 is our addition.
+processing inequality (Csiszár 1963, 1967, for all `f`-divergences), and equality under an injective
+map is the easy case of its equality condition. The packaging for Eq. 1 is our addition.
 
 `DiscoveryInvarianceJoint.lean` lets the group vary too. It proves the same for the joint search of
 Eq. 1, and for KL divergence.

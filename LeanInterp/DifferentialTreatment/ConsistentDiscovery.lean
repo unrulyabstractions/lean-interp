@@ -40,9 +40,10 @@ every tie-breaking rule.
 The rate at which the value of the report approaches the best value is in
 `ConsistentDiscoveryRate.lean`.
 
-**Known results.** This is the finite case of the consistency of M-estimators (van der Vaart,
-*Asymptotic Statistics*, 1998, Theorem 5.7). The exponential bound is Hoeffding's inequality plus a
-union bound.
+**Known results.** Consistency is the standard argument for a maximum over a finite set. The theorem
+for infinite sets (van der Vaart, *Asymptotic Statistics*, 1998, Theorem 5.7) assumes one
+well-separated maximum. We need no such assumption. The exponential bound is Hoeffding's inequality
+plus a union bound.
 
 ## Main declarations
 

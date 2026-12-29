@@ -9,7 +9,7 @@
 \providecommand{\Relab}{\Gamma}                     % group of relabellings
 \setlength{\emergencystretch}{3em}
 
-The draft \emph{Towards Discovering Covert Differential Treatment in Language Models Against a Baseline} asks whether a language model treats user groups differently in a way that no single reply reveals.
+An unpublished draft on covert differential treatment asks whether a language model treats user groups differently in a way that no single reply reveals.
 The question is hard for three reasons.
 Each reply can look defensible on its own.
 The difference shows only in the distribution of many replies.
@@ -48,7 +48,7 @@ It does not enforce that two prompts of one instruction differ only in the cue.
 \begin{definition}[Group and rest]
 Fix a distribution $f$ on instructions, shared by all groups.
 The \textbf{group prompts} $U_C$ draw $i\sim f$ and render $\render(i,C)$.
-The \textbf{rest prompts} $U_{\neg C}$ pool the other groups with weight $1/(N-1)$ each.
+The \textbf{rest prompts} $U_{\neg C}$ mix the other groups with equal weight $1/(N-1)$ each.
 The \textbf{reply law} of $U$ is $p_U(y)=\sum_x U(x)\,\cond{y}{x}$.
 We write $\pC$ and $\pR$ for the reply laws of $U_C$ and $U_{\neg C}$, so $\pC(y)=\sum_i f(i)\,\cond{y}{\render(i,C)}$.
 \lean{DifferentialTreatment.groupReplyLaw}
@@ -1482,7 +1482,7 @@ We therefore posit that freezing the registry carries validity, and the quality 
 \leanfile{DifferentialTreatment/NoiseRobustnessLabels.lean}
 
 \begin{proposition}[Mismatched instructions]
-Let group $C$ draw its instructions from its own law $f_C$, and let $f_{\neg C}$ pool the other groups' laws with weight $1/(N-1)$.
+Let group $C$ draw its instructions from its own law $f_C$, and let $f_{\neg C}$ be the average of the other groups' laws with equal weight $1/(N-1)$.
 The gap averages each group's rates over its own law.
 With one shared law it is the averaged gap of Eq.~3.
 Let there be no treatment, and let instruction $i$ have the effect $\rho(i)\in\unit$.

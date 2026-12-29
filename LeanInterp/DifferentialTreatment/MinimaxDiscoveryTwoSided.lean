@@ -36,7 +36,7 @@ number of characterizations is in `MinimaxDiscoveryFamily.lean`.
 * `testMean_promptDataLaw_rounds`: replies per prompt and rounds are the same sample.
 * `pluginGroup`, `PluginFindsBestGroup`, `PluginFindsBestGroup.findsBestGroup`,
   `findsBestGroup_of_plugin`, `eventually_findsBestGroup`, `findsBestGroup_of_margin`.
-* `oneTreated_two_sided`, `fullSearch_plugin`.
+* `oneTreated_plugin`, `oneTreated_two_sided`, `fullSearch_plugin`.
 * `twoSided_nondegenerate`, `fullSearch_nondegenerate_replies`: explicit numbers.
 -/
 
@@ -179,6 +179,40 @@ theorem finest_share (two : 2 ≤ Fintype.card X) (c x : X) :
   rw [one, sum_congr rfl fun x' _ => one x', sum_const, card_erase_of_mem (mem_univ x), card_univ,
     nsmul_eq_mul, mul_one, Nat.cast_pred (by omega)]
 
+/-- **Replies that suffice for the plug-in search, one treated prompt.** There are `N ≥ 3` prompts,
+each its own group, and one of them is treated. Let `Λ₀` see the largest difference `Δ` in `H`, and
+let every member of `H` give at most `m` score vectors. If `N L 2^m exp(-n γ² / 4) ≤ δ` with
+`γ = Δ (N - 2) / (N - 1)`, then the plug-in search finds the best group at error `δ` from `n`
+replies per prompt. -/
+theorem oneTreated_plugin (three : 3 ≤ Fintype.card X) (hp : IsProbabilityVector p)
+    (hq : IsProbabilityVector q) {Λ₀ : Characterization Y K} (mem : Λ₀ ∈ H)
+    (most : ∀ Λ ∈ H, lawTV (behaviorLaw Λ p) (behaviorLaw Λ q) ≤
+      lawTV (behaviorLaw Λ₀ p) (behaviorLaw Λ₀ q))
+    {m : ℕ} (scores : ∀ Λ ∈ H, #(univ.image Λ.score) ≤ m) :
+    let G := finestGrouping (by omega : 2 ≤ Fintype.card X)
+    let γ := (1 - 1 / ((Fintype.card X : ℝ) - 1)) * lawTV (behaviorLaw Λ₀ p) (behaviorLaw Λ₀ q)
+    Fintype.card X * Fintype.card (replySplits H) * 2 ^ m * Real.exp (-(n * (γ ^ 2 / 4))) ≤ δ →
+      PluginFindsBestGroup {G} H (Set.range fun c : X => {c}) p q δ n := by
+  intro G γ enough
+  have positive : ∀ V ∈ G.parts, 0 < groupMass (fun _ : X => (1 : ℝ)) V :=
+    fun V hV => groupMass_pos (fun _ => one_pos) (Finpartition.nonempty_of_mem_parts _ hV)
+  have offered : ∀ c : X, {c} ∈ G.parts := fun c => mem_finestGrouping.2 ⟨c, rfl⟩
+  have many : (3 : ℝ) ≤ Fintype.card X := by exact_mod_cast three
+  have share : 0 ≤ 1 - 1 / ((Fintype.card X : ℝ) - 1) := by
+    rw [sub_nonneg, div_le_one (by linarith)]
+    linarith
+  refine findsBestGroup_of_margin (Set.singleton_nonempty G) hp hq mem scores
+    (mul_nonneg share (lawTV_behaviorLaw_nonneg Λ₀ p q)) (names := fun S => {S}) ?_ ?_
+    (by rwa [card_groupChoices_finest])
+  · rintro _ ⟨c, rfl⟩
+    refine ⟨(G, {c}), ⟨rfl, offered c⟩, ?_⟩
+    refine (jointMargin_odd positive (offered c) (fun U hU _ => ?_) most).congr (offered c)
+      fun V hV => (groupLaw_treatPrompts_singleton _ c V hV).symm
+    obtain ⟨x, rfl⟩ := mem_finestGrouping.1 hU
+    exact (finest_share _ c x).le
+  · rintro _ ⟨c, rfl⟩ U rfl
+    exact isBestGroupOf_treated (by omega) mem most c
+
 /-- **Replies for the joint search, from both sides.** There are `N ≥ 3` prompts, each its own
 group, and one of them is treated. Its reply law is `p` and the others have `q > 0`. Let `Λ₀` see
 the largest difference `Δ > 0` in `H`, and let every member of `H` give at most `m` score vectors.
@@ -200,25 +234,8 @@ theorem oneTreated_two_sided (three : 3 ≤ Fintype.card X) (hp : IsProbabilityV
     (FindsBestGroup {G} H (Set.range fun c : X => {c}) p q δ n →
       (1 - δ) * Real.log (Fintype.card X) - Real.log 2 ≤ n * klDiv p q) := by
   intro G γ
-  have positive : ∀ V ∈ G.parts, 0 < groupMass (fun _ : X => (1 : ℝ)) V :=
-    fun V hV => groupMass_pos (fun _ => one_pos) (Finpartition.nonempty_of_mem_parts _ hV)
-  have offered : ∀ c : X, {c} ∈ G.parts := fun c => mem_finestGrouping.2 ⟨c, rfl⟩
-  have many : (3 : ℝ) ≤ Fintype.card X := by exact_mod_cast three
-  have share : 0 ≤ 1 - 1 / ((Fintype.card X : ℝ) - 1) := by
-    rw [sub_nonneg, div_le_one (by linarith)]
-    linarith
-  refine ⟨fun enough => ?_, fun finds => finds.fano three hp hq hqos mem sees⟩
-  refine findsBestGroup_of_margin (Set.singleton_nonempty G) hp hq mem scores
-    (mul_nonneg share (lawTV_behaviorLaw_nonneg Λ₀ p q)) (names := fun S => {S}) ?_ ?_
-    (by rwa [card_groupChoices_finest])
-  · rintro _ ⟨c, rfl⟩
-    refine ⟨(G, {c}), ⟨rfl, offered c⟩, ?_⟩
-    refine (jointMargin_odd positive (offered c) (fun U hU _ => ?_) most).congr (offered c)
-      fun V hV => (groupLaw_treatPrompts_singleton _ c V hV).symm
-    obtain ⟨x, rfl⟩ := mem_finestGrouping.1 hU
-    exact (finest_share _ c x).le
-  · rintro _ ⟨c, rfl⟩ U rfl
-    exact isBestGroupOf_treated (by omega) mem most c
+  exact ⟨oneTreated_plugin three hp hq mem most scores,
+    fun finds => finds.fano three hp hq hqos mem sees⟩
 
 end OneTreated
 

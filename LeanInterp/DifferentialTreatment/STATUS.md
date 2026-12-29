@@ -305,7 +305,10 @@ bound of order `log N / TV²` holds.
 | Three prompts, running example, error `1/10`: `1280` replies per prompt suffice, `3` are necessary. Twenty prompts, five treated, all groupings: some number suffices, `12` are necessary | `twoSided_nondegenerate`, `fullSearch_nondegenerate_replies` | `MinimaxDiscoveryTwoSided.lean` | sanity check |
 | **Lower bound in the size of `H`.** A reply answers a list of independent yes/no questions, and one unknown question changed. Finding the best question is naming one group among `\|H\|`: `n D(a ‖ b) ≥ (1 - δ) log \|H\| - log 2` is necessary, `n TV(a, b)² ≥ 2 log(\|H\| / δ)` suffices | `question`, `questionLaw`, `lawTV_question`, `isDiscoveryOptimum_question_iff`, `FindsBestQuestion`, `findsBestQuestion_iff_canName`, `FindsBestQuestion.fano`, `findsBestQuestion_of_le` | `MinimaxDiscoveryFamily.lean` | proved (our addition; one instance for every `\|H\| ≥ 2`; the group is fixed) |
 | `1024` questions, running example, error `1/10`: at least `43` replies | `questions_nondegenerate` | `MinimaxDiscoveryFamily.lean` | sanity check |
-| A rule that names the treated group for every pair of laws on `m` replies with `TV ≥ 1/4` needs `n ≥ c √m` | `SupportSizeLowerBound` | `MinimaxDiscoveryFamily.lean` | stated, open here |
+| Without a repeated reply, a random renaming of the replies hides the treated group; so for `N` groups and laws with all probabilities `≤ a`, a rule that works for all renamings has `1 - δ ≤ 1/N + (N n)² a` | `renamedLaw`, `renamedLaw_eq`, `probOf_repeat_le`, `success_unknown_laws_le` | `MinimaxDiscoverySupport.lean` | proved (our addition; the idea is known from testing uniformity) |
+| A rule that names one of three groups for every pair of laws on `m` replies with `TV ≥ 1/4`, at error `1/10`, needs `n ≥ √m / 10` | `SupportSizeLowerBound`, `replies_unknown_laws_ge`, `supportSizeLowerBound` | `MinimaxDiscoveryFamily.lean`, `MinimaxDiscoverySupport.lean` | proved (our addition) |
+| The plug-in search with a one-to-one characterization works for all such laws once `3 · 2^m exp(-n / 256) ≤ 1/10`, and only if `n ≥ √m / 10` | `PluginWorksForAllLaws`, `plugin_all_laws_two_sided` | `MinimaxDiscoverySupport.lean` | proved (our addition; the gap between `√m` and `m` is open) |
+| `10000` replies: the plug-in search works for all laws from some `n`, and needs `n ≥ 10` | `plugin_all_laws_nondegenerate` | `MinimaxDiscoverySupport.lean` | sanity check |
 
 Limits, named. (a) In the rows on naming, the auditor knows `p` and `q`. So the lower bounds also
 hold for an auditor who does not. The upper bounds of `MinimaxDiscoveryGap.lean` and
@@ -314,8 +317,9 @@ hold for an auditor who does not. The upper bounds of `MinimaxDiscoveryGap.lean`
 laws (`PluginFindsBestGroup`). (b) Every group gives the same number `n` of replies, fixed in
 advance. An auditor who moves replies between groups along the way is not covered. (c) The reduction
 takes total variation as the divergence. The upper and lower bounds agree in the growth with `log N`
-and with `log |H|`. The upper bound for the plug-in search also grows with the number `m` of score
-vectors, and no lower bound in `m` is proved (`SupportSizeLowerBound`). (d) The sharp limit fixes
+and with `log |H|`. They do not agree in the number `m` of score vectors. The plug-in search is
+shown to work with order `m` replies, and order `√m` replies are necessary for every rule that works
+for all laws (`plugin_all_laws_two_sided`). (d) The sharp limit fixes
 `p` and `q` while `N` grows. It says nothing for laws that approach each other as `N` grows;
 `naming_order` covers those under a floor `m`.
 
@@ -349,7 +353,7 @@ p-value two groups can give.
 |---|---|---|---|
 | `Λ'` coarsens `Λ` (equal scores stay equal): `TV` can only fall | `Coarsens`, `lawTV_le_of_coarsens` | `DiscoveryInvariance.lean` | proved (known: data processing inequality) |
 | Same distinctions, same `TV`; a characterization injective on replies sees the whole `TV` | `SameDistinctions`, `lawTV_eq_of_sameDistinctions`, `lawTV_eq_tv_of_injective` | `DiscoveryInvariance.lean` | proved (known) |
-| Re-encoding `φ` of the score cube: objective of Eq. 1 with `D = TV` falls or stays, and stays if `φ` is injective on the cube | `scoreCube`, `recode`, `lawTV_recode_le`, `lawTV_recode_eq` | `DiscoveryInvariance.lean` | proved (known: Csiszár 1967 for `f`-divergences) |
+| Re-encoding `φ` of the score cube: objective of Eq. 1 with `D = TV` falls or stays, and stays if `φ` is injective on the cube | `scoreCube`, `recode`, `lawTV_recode_le`, `lawTV_recode_eq` | `DiscoveryInvariance.lean` | proved (known: Csiszár 1963, 1967 for `f`-divergences) |
 | A merge loses nothing exactly when no two scores merged into one lean toward different groups | `lawTV_recode_eq_iff`, `abs_sum_eq_sum_abs_iff` | `DiscoveryInvariance.lean` | proved (elementary: the equality case of the triangle inequality) |
 | One injective re-encoding of every member of `H`: the solutions of Eq. 1 are the re-encoded solutions, with the same value; any re-encoding: the value never rises | `isDiscoveryOptimum_recode_iff`, `discoveryValue_recode`, `discoveryValue_recode_le`, `isDiscoveryOptimum_image_iff`, `discoveryValue_image`, `recode_injective` | `DiscoveryInvariance.lean` | proved (`D = TV`) |
 | For a bijection of `ℝ^K` that keeps the cube: same solutions and same value for every divergence that ignores a bijective renaming of the points; `TV` and KL are two. For `TV` the row above says more | `BijectionInvariant`, `lawTV_bijectionInvariant`, `lawKL_bijectionInvariant`, `behaviorLaw_recode_equiv`, `discoveryObjective_recodeEquiv`, `isDiscoveryOptimum_recodeEquiv_iff`, `discoveryValue_recodeEquiv` | `DiscoveryInvariance.lean`, `DiscoveryInvarianceJoint.lean` | defined, proved |
@@ -462,7 +466,7 @@ best group on some model.
 | Parity of `d` attributes: every split described with fewer than `d` attributes has TV `0`, the parity group has `1` | `paritySign`, `DescribedBy`, `splitGap_parity_eq_zero`, `attributeSearch_misses` | `GroupSearchRoster.lean` | counterexample (family in `d`, to greedy attribute splitting) |
 | XOR roster finds `0` against `1`; dropping one of ten prompts out of twenty costs at most `21/110` | `roster_nondegenerate`, `nearMiss_nondegenerate` | `GroupSearchRoster.lean` | sanity check |
 | NP-hardness of the group search over all groups with `D = TV` | none | none | stated in prose only: it follows from the proved encoding, the NP-hardness of Max-Cut and the polynomial size of the instance; the last two are not formalized |
-| NP-hardness of finding a group with more than `51/52` of the best TV | none | none | stated in prose only: it follows from `cut_of_good_group`, the fact that some cut has half of the edges, and the hardness of approximating Max-Cut above `16/17` (Håstad 2001); the last two are not formalized |
+| NP-hardness of finding a group with more than `51/52` of the best TV | none | none | stated in prose only: it follows from `cut_of_good_group`, the fact that some cut has half of the edges, and the hardness of approximating Max-Cut above `16/17` (Håstad 2001, Theorem 8.2); the last two are not formalized |
 | How hard the search is under the equal average of Eq. 3, and for `K` yes/no axes with `K` small and fixed. For one axis it is easy (`exists_threshold_best`) | none | none | open |
 
 What is known and what is ours. Searching for subsets with unusual behavior is subgroup discovery
@@ -517,7 +521,7 @@ its bounds with those of the other sections.
 | The rate radius `√(log(2\|F\| / δ) / (2n))` does not hold for gaps: two fair coins, `n = 1`, `δ = 2/5`, coverage `≤ 1/2 < 3/5` | `rate_radius_fails_for_gaps` | `UniformDiscovery.lean` | counterexample (at `n = 1`; for large `n` the central limit theorem predicts failure only for small `δ`, below about `0.06` for this example; not formalized) |
 | Replies for accuracy `ε`: `κ log(2M / δ) ≤ 2 n ε²` | `radius_le_of_replies` | `UniformDiscovery.lean` | proved |
 | A gap's size is the discovery objective for the divergence on its axis; for a matched design it is the averaged Eq. 3 gap | `axisDivergence`, `discoveryObjective_axisDivergence`, `candidate_gap_matchedDesign`, `groupReplyLaw_exampleModel` | `UniformDiscoverySelection.lean` | by definition (`axisDivergence` can vanish for two different laws, so it is no divergence in the strict sense) |
-| With probability `≥ 1 - δ`, no candidate's population gap exceeds that of the empirically best one by more than `2r` | `IsEmpiricalBest`, `exists_empiricalBest`, `excess_risk_of_uniform`, `empiricalBest_excess_risk` | `UniformDiscoverySelection.lean` | proved (standard empirical risk minimization; Vapnik, 1998) |
+| With probability `≥ 1 - δ`, no candidate's population gap exceeds that of the empirically best one by more than `2r` | `IsEmpiricalBest`, `exists_empiricalBest`, `excess_risk_of_uniform`, `empiricalBest_excess_risk` | `UniformDiscoverySelection.lean` | proved (standard empirical risk minimization; Vapnik and Chervonenkis, 1974) |
 | With probability `≥ 1 - δ`, every plug-in gap above `r` is real: same sign, population size at least the plug-in size minus `r` | `real_of_close`, `found_gap_is_real` | `UniformDiscoverySelection.lean` | proved |
 | Some candidate without a population gap exceeds `r` with probability `≤ δ`, whatever the other gaps are | `no_false_discovery`, `noisyNull_nondegenerate` | `UniformDiscoverySelection.lean` | proved (strong familywise control); sanity check with a noisy candidate of gap `0` |
 | If some population gap exceeds `2r`, then with probability `≥ 1 - δ` the selected candidate passes `r` and has a real gap | `large_gap_is_found` | `UniformDiscoverySelection.lean` | proved |
@@ -851,7 +855,7 @@ rejects with probability tending to `1` as soon as one (group, axis) pair has a 
 | If all population maximizers name one group, the reported group converges to it, even when the best description is not unique | `prob_group_wrong_le`, `tendsto_prob_group` | `ConsistentDiscovery.lean` | proved |
 | Regret `≥ r` has probability `≤ \|F\| exp(-n r² / 2)`; regret `< √(2 log(\|F\| / δ) / n)` with probability `≥ 1 - δ` | `prob_regret_ge_le`, `prob_regret_lt` | `ConsistentDiscoveryRate.lean` | proved |
 | Mean regret `≤ √(2 log\|F\| / n)` with no margin | `IsEmpiricalArgmax`, `mean_exp_deviation_le`, `mean_regret_le` | `ConsistentDiscoveryRate.lean` | proved (standard) |
-| Fast rate: under a margin the report is the best candidate, and the mean regret is at most `(\|F\| - 1) exp(-n γ² / 2)` | `mean_regret_le_of_margin`, `prob_sel_ne_le` | `ConsistentDiscoveryRate.lean` | proved (strict margin; the theme of Tsybakov, 2004) |
+| Fast rate: under a margin the report is the best candidate, and the mean regret is at most `(\|F\| - 1) exp(-n γ² / 2)` | `mean_regret_le_of_margin`, `prob_sel_ne_le` | `ConsistentDiscoveryRate.lean` | proved (strict margin; the theme of Mammen and Tsybakov, 1999, and Tsybakov, 2004) |
 | One audit round, search over groupings, descriptions and axes, rate gap; one grouping gives Eq. 3; the gap is that of `UniformDiscovery` | `auditRoundLaw`, `SearchCandidate`, `auditRateGap`, `auditRateGap_erase`, `auditRateGap_eq_candidate_gap`, `populationValue_gapScore` | `ConsistentDiscoveryAudit.lean` | defined, proved |
 | The audit names a wrong group with probability `≤ \|F\| exp(-n γ² / 8)`; the named group converges; mean loss `≤ 2 √(2 log\|F\| / n)` | `audit_group_wrong_le`, `audit_tendsto_group`, `audit_mean_regret_le` | `ConsistentDiscoveryAudit.lean` | proved |
 | Two groupings, eight candidates, gap `1/4`, `640` rounds: right group with probability `≥ 19/20`, mean loss `≤ 1/6` | `audit_nondegenerate`, `audit_rates_nondegenerate` | `ConsistentDiscoveryAudit.lean` | sanity check (signed gaps only; it fails once the reversed axis is added) |
@@ -929,6 +933,46 @@ times. The rows with one reply per prompt fit this, when every prompt is asked e
 say nothing about instructions outside the list. The draft ranks groups by the `|t|` of Eq. 5. No
 row of this table does. The rows on the registered permutation test cover rejection, and
 `DifferentialTreatmentTest` covers naming.
+
+## Which credits were checked (discovery sections)
+
+We looked up the results that the discovery sections credit to the literature. **Read** means that
+we opened the cited work. **Second source** means that another text states the result and gives this
+credit. **Not checked** means that we found neither. A credit that is not in this table is not
+checked.
+
+| Result | Credit | Check |
+|---|---|---|
+| Subsets by rank of a ratio | Neill 2012, Theorem 1 | read |
+| Max-Cut with weights is NP-hard | Karp 1972 | read |
+| Max-Cut without weights is NP-hard | Garey, Johnson and Stockmeyer 1976 | second source |
+| Max-Cut and the cut norm | Alon and Naor 2006, Proposition 3.2 | read |
+| Max-Cut is hard to approximate above `16/17` | Håstad 2001, Theorem 8.2 | read |
+| Best binary split by sorting | Fisher 1958; Breiman, Friedman, Olshen and Stone 1984 | second source |
+| Subgroup discovery | Klösgen 1996; Wrobel 1997 | second source |
+| Tail of the empirical law in total variation | Weissman, Ordentlich, Seroussi, Verdú and Weinberger 2003 | read |
+| The same with constant `2^m` | Bretagnolle, Huber and Carol, in van der Vaart and Wellner 1996, Proposition A.6.6 | second source |
+| Data processing and its equality case | Csiszár 1963, 1967 | read (the 1967 paper, which credits the 1963 paper) |
+| Fano's inequality | Cover and Thomas, second edition, Theorem 2.10.1 | read |
+| Lower bounds from many hypotheses | Tsybakov 2009, Section 2.7 | read |
+| Lower bounds from two hypotheses | Le Cam 1973 | second source |
+| The original papers on both | Fano 1961; Yu 1997 | not checked |
+| Strong converse | Wolfowitz 1957 | second source |
+| Capacity per unit cost | Verdú 1990 | second source, and the abstract |
+| Closeness testing needs order `m^(2/3)` samples | Chan, Diakonikolas, Valiant and Valiant 2014 | read |
+| Testing uniformity needs order `√m` samples | Paninski 2008 | read |
+| From a uniform bound to a selected candidate | Vapnik and Chervonenkis 1974, in Devroye, Györfi and Lugosi 1996, Lemma 8.2 | second source |
+| Growth of a class with finite VC dimension | Sauer 1972; Shelah 1972 | second source |
+| Uniform bounds without a factor `log n` | Talagrand 1994; Haussler 1995 with chaining | second source |
+| Uniform bounds with a factor `log n` | Vapnik and Chervonenkis 1971 | second source |
+| Maximum over a set of parameters | van der Vaart 1998, Theorem 5.7 | second source |
+| Local alternatives and limits of experiments | van der Vaart 1998, Chapters 7, 14 and 15 | not checked |
+| Margin conditions and fast rates | Mammen and Tsybakov 1999; Tsybakov 2004 | second source |
+| Sums of bounded variables | Hoeffding 1963 | second source |
+| Permutation tests in large samples | Hoeffding 1952 | second source |
+| Single-step maxT | Westfall and Young 1993 | second source |
+| Bounded violations of parallel trends | Rambachan and Roth 2023 | read (the draft of the authors) |
+| The `T²` statistic, and `T²` as a largest `t²` | Hotelling 1931; Roy 1953 | second source |
 
 ## Not formalized
 

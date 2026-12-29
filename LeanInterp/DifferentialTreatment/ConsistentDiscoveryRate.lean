@@ -23,7 +23,8 @@ empirical maximizer (`IsEmpiricalArgmax`), so every rule for breaking ties is al
 
 **Known results.** The slow rate is the standard bound for empirical risk minimization over a finite
 class. The mean bound uses the exponential moment of a maximum. That a margin gives fast rates is
-the theme of Tsybakov (*Optimal aggregation of classifiers in statistical learning*, 2004). Our
+the theme of Mammen and Tsybakov (1999) and of Tsybakov (*Optimal aggregation of classifiers in
+statistical learning*, 2004). Our
 margin is the simplest case, a strict gap below the best candidate. We prove no lower bound for the
 regret. For the related task of naming the treated one of `N` groups, `MinimaxDiscoveryFano.lean`
 shows that a number of replies of order `log N` is needed.

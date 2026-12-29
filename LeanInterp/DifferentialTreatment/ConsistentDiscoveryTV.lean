@@ -23,10 +23,10 @@ behavior laws, and bound the error at every number of rounds.
   rounds the search names the treated group with probability at least `19/20`.
 
 **Known results.** The bound in total variation is the inequality of Bretagnolle, Huber and Carol
-(see van der Vaart and Wellner, *Weak Convergence and Empirical Processes*, 1996, Appendix A.6). The
-proof here is the usual one: the distance is the largest difference over events, and there are `2^m`
-events. `UniformDiscoveryTV.lean` proves the same kind of bound for a pool of independent replies.
-Here the replies of one round may depend on each other.
+(see van der Vaart and Wellner, *Weak Convergence and Empirical Processes*, 1996, Proposition
+A.6.6). The proof here is the usual one: the distance is the largest difference over events, and
+there are `2^m` events. `UniformDiscoveryTV.lean` proves the same kind of bound for a pool of
+independent replies. Here the replies of one round may depend on each other.
 
 ## Main declarations
 
