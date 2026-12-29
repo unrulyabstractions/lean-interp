@@ -8,8 +8,10 @@ than on another. Neither is what the audit looks for. The pipeline subtracts the
 model that got the same prompts and the same judge. This file states what that subtraction buys.
 
 * **Shared shifts cancel exactly.** Suppose there are at least two groups, and the target's rates
-  are the reference's rates plus an amount that is the same for every group. Then every excess is
-  zero. The exact p-value, which uses all shuffles, is one (`pValue_one_of_sharedShift`).
+  are the reference's rates plus the same number for every group. Then every excess is zero. The
+  exact p-value, which uses all shuffles, is one (`pValue_one_of_sharedShift`). The number must be
+  the same **on the rate scale**. A change that uses one rule for everybody can still move the
+  groups by different amounts, and then the test can reject it (`PipelineGroupFree.lean`).
 * **Shared biases cancel exactly.** Add any amount to a cell, the same for target and reference.
   The amount may depend on the group, and it may be random. The p-value does not change
   (`pValue_add_sharedBias`), so the test stays valid (`valid_of_sharedBias`).
@@ -30,8 +32,10 @@ model that got the same prompts and the same judge. This file states what that s
 
 **What the reference does not buy.** The null of the pipeline is about the whole law of the excess.
 For three or more groups, shared reactions need not cancel in law. A group with noisier replies can
-have a noisier excess, and shuffles then mix unlike cells. We have no Lean counterexample.
-`STATUS.md` reports one case that we computed outside Lean.
+have a noisier excess, and shuffles then mix unlike cells. `PipelineThreeGroups.lean` proves that
+the test can then exceed every level by a wide margin. `PipelineModelExchange.lean` gives a test
+that stays valid there. A condition under which the registered test itself stays valid is in
+`PipelineSharedReaction.lean`.
 
 Without a reference, the test asks whether names move the target at all. Take one untuned model that
 always gets yes for one group and always gets no for the other. With `m` instructions, the test
@@ -53,7 +57,7 @@ section Exact
 variable {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I] [Fintype J]
 
 /-- **A shared shift gives p-value one.** Take at least two groups. If the target's rates are the
-reference's rates plus a shift `u i j` that is the same for every group, every excess is zero. The
+reference's rates plus a shift `u i j`, the same number for every group, every excess is zero. The
 exact p-value is one, so the exact test cannot reject below level one. -/
 theorem pValue_one_of_sharedShift (two : 2 ≤ Fintype.card G) (x : RateGrid G I J) (u : I → J → ℝ)
     (shared : ∀ c i j, (x c i j).1 = (x c i j).2 + u i j) :

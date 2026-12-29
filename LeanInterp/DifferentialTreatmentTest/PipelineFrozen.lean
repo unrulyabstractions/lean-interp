@@ -10,9 +10,9 @@ Two results of `PipelineReference.lean` and `Pipeline.lean` ask different things
 * When target and reference are the same model and that model reacts to the cue, we asked for
   **frozen** questions, which do not read the replies at all (`Pipeline.null_of_sameModel`).
 
-This file shows that the second result fails for questions that only hide the labels. The reason is
-simple. A question chosen because the target said yes and the reference did not picks out a chance
-difference between two copies of one model. The cue then turns this chance difference into a group
+This file shows that the second result fails for questions that only hide the labels. A question
+chosen because the target said yes and the reference did not picks out a chance difference between
+two copies of one model. The cue then turns this chance difference into a group
 difference.
 
 **The example** (`overheardPipeline`). There are two groups. Both sides are the model

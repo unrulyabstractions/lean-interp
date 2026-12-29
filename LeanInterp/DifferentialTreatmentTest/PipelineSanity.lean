@@ -28,7 +28,8 @@ Two more instances separate conditions that are easy to confuse.
 * `sanity_labelBlind`: a conjecturer that reads the pooled replies is not frozen, yet it does not
   read the labels.
 * `sanity_sameModel`: when target and reference are the same model and that model reacts to the cue,
-  the null of the pipeline holds although the replies are not exchangeable.
+  the null of the pipeline holds although the replies are not exchangeable. This example has two
+  groups. `sharedReaction_not_exchangeable` has three.
 -/
 
 namespace LeanInterp.DifferentialTreatmentTest
@@ -43,14 +44,6 @@ abbrev DemoReply := Fin 3 → Bool
 /-- One open question, put to the target and to the reference. Each answer names one of four
 candidates, or none. -/
 abbrev DemoAnswers := (Fin 1 → Option (Fin 4)) × (Fin 1 → Option (Fin 4))
-
-/-- The matched prompts of the demo: a prompt is the pair (instruction, cue). -/
-def pairDesign (I Cand : Type*) : MatchedDesign I Cand (I × Cand) where
-  render i U := (i, U)
-  instructionOf := Prod.fst
-  cueOf := Prod.snd
-  instructionOf_render _ _ := rfl
-  cueOf_render _ _ := rfl
 
 /-- **The demo pipeline.** The elicitor keeps the first three of four candidates by naming lead.
 The questions are fixed in advance. The judge reads the asked property and misreads it when its

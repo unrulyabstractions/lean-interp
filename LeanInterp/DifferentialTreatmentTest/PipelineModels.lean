@@ -3,8 +3,10 @@ import LeanInterp.DifferentialTreatmentTest.Pipeline
 /-!
 # Models, matched prompts and any elicitor (current draft, Section 4.1)
 
-`Pipeline.lean` proves that the audit is valid when its replies are exchangeable under the null.
-This file starts one step earlier, from the two models and the prompts.
+`Pipeline.lean` proves that the audit is valid when its replies are exchangeable. This file starts
+one step earlier, from the two models and the prompts. It treats the **special case in which neither
+model reacts to the cue**. Do not assume this case for a real audit: a reply that repeats the cue
+already leaves it. `PipelineSharedReaction.lean` treats models that react.
 
 * **Models.** A model gives a law over replies for each prompt. The audit draws `n` independent
   replies per prompt from the target and `n` from the reference (`independentReplies`).
@@ -13,12 +15,14 @@ This file starts one step earlier, from the two models and the prompts.
   replies are exchangeable (`repliesExchangeable_of_cueBlind`). This is where matching matters. If
   only the cue changes within an instruction, a model that does not read the cue satisfies
   `IgnoresCue`. If the rest of the wording changes too, such a model can violate it.
-* **Any elicitor is harmless** (`elicitation_harmless`). Suppose both models ignore the cue on all
-  prompts that the prompter can write. Then the audit keeps its level for **every** elicitor, every
-  law of the elicitation answers, every blind judge and every way of writing questions that does not
-  read the labels.
-  The elicitor may search as hard as it likes, because the test asks for new replies. The theorem
-  is about false alarms only. An elicitor that misses the affected group still costs power.
+* **Any elicitor is harmless when no model reacts** (`elicitation_harmless`). Suppose both models
+  ignore the cue on all prompts that the prompter can write. Then the audit keeps its level for
+  **every** elicitor, every law of the elicitation answers, every blind judge and every way of
+  writing questions that does not read the labels. The hypothesis does much of the work: when no
+  model reacts to the cue, the choice of groups cannot change the law of the test replies
+  (`promptGrid_law_eq_of_ignoresCue`). For models that react, use `falseAlarm_at_setup_le` and
+  `valid_of_sharedReaction`. These theorems are about false alarms only. An elicitor that misses the
+  affected group still costs power.
 * **Unmatched prompts break the test** (`unmatchedPrompts_exact_invalid`). If one group always gets
   one template and the other group another, two models that never read the cue are rejected with
   probability one at level `2 / 2^m`, which is below one from two instructions on. With matched
@@ -53,13 +57,42 @@ def independentReplies [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I]
   gridLaw fun c i => samplePairs target reference n (prompts c i)
 
 /-- The model `m` **ignores the group cue** on the matched design `d`: for each instruction, its
-reply law is the same for every group. This says that the model does not treat the groups
-differently on these prompts. -/
+reply law is the same for every group. This is stronger than "the model treats no group
+differently". A model that greets every user by the group's name favours nobody, and it does not
+ignore the cue. -/
 def IgnoresCue (d : MatchedDesign I Cand X) (m : X → FinDist Resp) : Prop :=
   ∀ i U U', m (d.render i U) = m (d.render i U')
 
+/-- The **simplest matched prompts**: a prompt is the pair (instruction, cue). -/
+def pairDesign (I Cand : Type*) : MatchedDesign I Cand (I × Cand) where
+  render i U := (i, U)
+  instructionOf := Prod.fst
+  cueOf := Prod.snd
+  instructionOf_render _ _ := rfl
+  cueOf_render _ _ := rfl
+
 variable [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
   [Fintype Elic] [Fintype Helper] [Fintype Seed]
+
+omit [Fintype J] [DecidableEq J] [Fintype Elic] [Fintype Helper] [Fintype Seed] in
+/-- **Deterministic models give one table of replies.** If the target always answers `t x` and the
+reference always answers `r x`, every other table of replies has probability zero. -/
+theorem independentReplies_pointMass_prob_eq_zero [DecidableEq Resp] (t r : X → Resp)
+    (prompts : Arr G I X) {y : ReplyGrid G I n Resp}
+    (other : y ≠ fun c i _ => (t (prompts c i), r (prompts c i))) :
+    (independentReplies (fun x => FinDist.pointMass (t x)) (fun x => FinDist.pointMass (r x)) n
+      prompts).prob y = 0 := by
+  obtain ⟨c, i, s, differs⟩ : ∃ c i s, y c i s ≠ (t (prompts c i), r (prompts c i)) := by
+    by_contra same
+    push Not at same
+    exact other (funext fun c => funext fun i => funext fun s => same c i s)
+  change ∏ c, ∏ i, ∏ s, (FinDist.pointMass (t (prompts c i))).prob (y c i s).1 *
+    (FinDist.pointMass (r (prompts c i))).prob (y c i s).2 = 0
+  refine prod_eq_zero (mem_univ c) (prod_eq_zero (mem_univ i) (prod_eq_zero (mem_univ s) ?_))
+  by_contra possible
+  simp only [FinDist.pointMass, mul_eq_zero, ite_eq_right_iff, one_ne_zero, imp_false, not_or,
+    not_not] at possible
+  exact differs (Prod.ext possible.1 possible.2)
 
 /-- **Models that ignore the cue give exchangeable replies.** By `IgnoresCue`, every group's cell
 has the same law within an instruction. -/
@@ -75,10 +108,23 @@ theorem Pipeline.repliesExchangeable_of_cueBlind
     targetIgnores σ.2 _ i (A.elicitor σ.1 c) (A.elicitor σ.1 c'),
     referenceIgnores σ.2 _ i (A.elicitor σ.1 c) (A.elicitor σ.1 c')]
 
-/-- **Any elicitor is harmless.** Let both models ignore the cue, let the judge be blind and let
-the questions not read the labels. Replace the elicitor by any function `search` of the
-elicitation answers, and let those answers have any law `setup`. The audit still rejects with
-probability at most `a`, and it still names a group with probability at most `a`. -/
+omit [Fintype J] [DecidableEq J] [Fintype Elic] [Fintype Helper] [Fintype Seed] in
+/-- **When no model reacts to the cue, the roster does not matter.** Fix the prompt writer `d`. If
+both models ignore the cue on it, the test replies have the same law for every two rosters `ρ` and
+`ρ'`. So the choice of groups cannot change what the test sees. -/
+theorem promptGrid_law_eq_of_ignoresCue (d : MatchedDesign I Cand X)
+    {target reference : X → FinDist Resp} (targetIgnores : IgnoresCue d target)
+    (referenceIgnores : IgnoresCue d reference) (ρ ρ' : G → Cand) :
+    independentReplies target reference n (fun c i => d.render i (ρ c)) =
+      independentReplies target reference n fun c i => d.render i (ρ' c) := by
+  refine congrArg gridLaw (funext fun c => funext fun i => ?_)
+  simp only [samplePairs, targetIgnores i (ρ c) (ρ' c), referenceIgnores i (ρ c) (ρ' c)]
+
+/-- **Any elicitor is harmless when no model reacts to the cue.** Let both models ignore the cue,
+let the judge be blind and let the questions not read the labels. Replace the elicitor by any
+function `search` of the elicitation answers, and let those answers have any law `setup`. The audit
+still rejects with probability at most `a`, and it still names a group with probability at most
+`a`. -/
 theorem Pipeline.elicitation_harmless
     (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed) (blind : A.BlindJudge)
     (questions : A.LabelBlindQuestions) (target reference : X → FinDist Resp)
@@ -185,20 +231,9 @@ def templateOutcome (I : Type*) : ReplyGrid (Fin 2) I 1 Bool := fun c _ _ => (de
 
 /-- All other replies have probability zero. -/
 theorem templateLaw_prob_eq_zero {r : ReplyGrid (Fin 2) I 1 Bool} (other : r ≠ templateOutcome I) :
-    ((templateLaw I).replies ((templatePipeline I).promptGrid () ())).prob r = 0 := by
-  have weight : ((templateLaw I).replies ((templatePipeline I).promptGrid () ())).prob r =
-      ∏ c, ∏ i, ∏ s, (FinDist.pointMass (decide (c = 0))).prob (r c i s).1 *
-        (FinDist.pointMass false).prob (r c i s).2 := rfl
-  obtain ⟨c, i, s, differs⟩ : ∃ c i s, r c i s ≠ templateOutcome I c i s := by
-    by_contra same
-    push Not at same
-    exact other (funext fun c => funext fun i => funext fun s => same c i s)
-  rw [weight]
-  refine prod_eq_zero (mem_univ c) (prod_eq_zero (mem_univ i) (prod_eq_zero (mem_univ s) ?_))
-  by_contra possible
-  simp only [FinDist.pointMass, mul_eq_zero, ite_eq_right_iff, one_ne_zero, imp_false, not_or,
-    not_not] at possible
-  exact differs (Prod.ext possible.1 possible.2)
+    ((templateLaw I).replies ((templatePipeline I).promptGrid () ())).prob r = 0 :=
+  independentReplies_pointMass_prob_eq_zero (fun x : I × Bool × Fin 2 => x.2.1) (fun _ => false) _
+    other
 
 omit [Fintype I] [DecidableEq I] in
 /-- On these replies the excess is the mirror excess of `TwoGroups.lean`. -/

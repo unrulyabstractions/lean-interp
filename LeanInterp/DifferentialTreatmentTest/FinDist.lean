@@ -72,6 +72,11 @@ theorem expect_const_mul (P : FinDist Ω) (c : ℝ) (h : Ω → ℝ) :
   simp only [expect, mul_sum]
   exact sum_congr rfl fun ω _ => by ring
 
+/-- The expectation of a sum of two quantities is the sum of their expectations. -/
+theorem expect_add (P : FinDist Ω) (h₁ h₂ : Ω → ℝ) :
+    P.expect (fun ω => h₁ ω + h₂ ω) = P.expect h₁ + P.expect h₂ := by
+  simp only [expect, mul_add, sum_add_distrib]
+
 /-- A larger event has a larger probability. -/
 theorem probOf_mono (P : FinDist Ω) {E F : Ω → Prop} [DecidablePred E] [DecidablePred F]
     (hEF : ∀ ω, E ω → F ω) : P.probOf E ≤ P.probOf F := by

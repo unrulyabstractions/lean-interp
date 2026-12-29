@@ -13,12 +13,16 @@ test. This file separates the harmless case from the harmful one.
   ranking by `score`, and `firstRoster` builds such a roster (`firstRoster_keepsFirst`). Since
   `Pipeline.elicitation_harmless` covers every elicitor, it covers this one
   (`elicitedRoster_harmless`).
-* **Selection from other data is harmless.** Take a pool of candidates whose replies are
-  exchangeable. Fix a roster of different candidates in advance. The replies of these candidates are
-  exchangeable too (`lawInvariant_restrictRoster`). So a roster computed in any way from an
-  **independent** sample keeps the test valid when the judge is blind (`independentRoster_valid`).
-  This holds even when that sample consists of the same kind of replies and is ranked by the
-  observed gap.
+* **Selection from other data is harmless.** This is all we need from the elicitation. Compute the
+  roster in any way from an **independent** sample. Suppose that for each roster that can come out,
+  the null of the registered test holds: shuffling the labels keeps the law of the excess. The
+  models may react to the cue. Then the test of the chosen roster is valid
+  (`independentRoster_valid_of_null`).
+* **The special case without a reaction.** Take a pool of candidates whose replies are
+  exchangeable. Then the replies of any fixed roster of different candidates are exchangeable too
+  (`lawInvariant_restrictRoster`), so every roster meets the null when the judge is blind
+  (`independentRoster_valid`). The independent sample may consist of the same kind of replies and be
+  ranked by the observed gap.
 * **Selection from the same data is harmful.** Let every target reply be a fair coin, for every
   candidate. No model treats any group differently. An auditor collects the replies of the whole
   pool, ranks the candidates by the observed gap, and keeps the first and the last. Then the auditor
@@ -31,7 +35,9 @@ test. This file separates the harmless case from the harmful one.
   This tends to one as the pool grows (`tendsto_sameReplies_bound`). With `6` instructions and `100`
   candidates the level is `1/32` and the test rejects more than half of the time
   (`sameReplies_roster_above_level`). The same rule on an independent sample respects the level
-  (`freshReplies_roster_valid`).
+  (`freshReplies_roster_valid`). In this example the registered null holds for **every** roster
+  fixed in advance (`sameReplies_null_each_roster`). So the null at each roster is not enough: the
+  elicitation data must be separate from the test data.
 
 The counterexample mirrors `postHocAxis_exact_invalid`, where a question is chosen from labeled
 replies. There the auditor picks the question after seeing the replies. Here the auditor picks the
@@ -161,21 +167,44 @@ noncomputable def rosterPValue (judge : G → Resp → J → ℝ) (ρ : G → Ca
     (y : ResponseGrid Cand I Resp) : ℝ :=
   exactPValue (Relabel G I) statS (excess (judgeRates judge (restrictRoster ρ y)))
 
+/-- **What the elicitation must satisfy: separate data.** Draw `s` from any law `S`, and compute the
+roster `ρ s` from it in any way. Draw the pool's replies independently of `s`. Suppose that for each
+roster that can come out, shuffling the labels does not change the law of the excess. This is the
+null of the registered test for that roster, and the models may react to the cue. Then the exact and
+the Monte Carlo tests of the chosen roster reject with probability at most `a`. -/
+theorem independentRoster_valid_of_null {Λ Ω : Type*} [Fintype Λ] [Fintype Ω]
+    (S : FinDist Λ) (ρ : Λ → G → Cand) (P : FinDist Ω) (pool : Ω → ResponseGrid Cand I Resp)
+    (judge : G → Resp → J → ℝ)
+    (null : ∀ s, S.prob s ≠ 0 → LawInvariant (Relabel G I) P fun ω =>
+      excess (judgeRates judge (restrictRoster (ρ s) (pool ω)))) (R : ℕ) {a : ℝ} (ha : 0 ≤ a) :
+    (S.compose fun _ => P).probOf (fun x => rosterPValue judge (ρ x.1) (pool x.2) ≤ a) ≤ a ∧
+      (S.compose fun _ => P).expect (fun x => mcRejectProb (Relabel G I) statS
+        (excess (judgeRates judge (restrictRoster (ρ x.1) (pool x.2)))) R a) ≤ a := by
+  -- Average a bound that holds at every possible value of `s`.
+  have average : ∀ h : Λ → ℝ, (∀ s, S.prob s ≠ 0 → h s ≤ a) → S.expect h ≤ a := by
+    refine fun h bound => (sum_le_sum fun s _ => ?_).trans_eq (S.expect_const a)
+    by_cases possible : S.prob s = 0
+    · rw [possible, zero_mul, zero_mul]
+    · exact mul_le_mul_of_nonneg_left (bound s possible) (S.nonneg s)
+  rw [FinDist.probOf, FinDist.expect_compose, FinDist.expect_compose]
+  exact ⟨average _ fun s possible => registered_exact_valid P _ (null s possible) ha,
+    average _ fun s possible => registered_mc_valid P _ (null s possible) R ha⟩
+
 /-- **A roster chosen from independent data keeps the test valid.** Draw `s` from any law `S` and
 let `ρ s` be any roster computed from it. Draw the pool's replies independently. If they are
 exchangeable and the judge is blind, the exact and the Monte Carlo tests of the chosen roster reject
-with probability at most `a`. The rule `ρ` may be as adaptive as one likes. -/
+with probability at most `a`. The rule `ρ` may be as adaptive as one likes. Exchangeable replies
+mean that no model reacts to the cue. `independentRoster_valid_of_null` needs less. -/
 theorem independentRoster_valid {Λ Ω : Type*} [Fintype Λ] [Fintype Ω] (S : FinDist Λ)
     (ρ : Λ → G ↪ Cand) (P : FinDist Ω) (pool : Ω → ResponseGrid Cand I Resp)
     (exchangeable : LawInvariant (Relabel Cand I) P pool) {judge : G → Resp → J → ℝ}
     (blind : IsBlind judge) (R : ℕ) {a : ℝ} (ha : 0 ≤ a) :
     (S.compose fun _ => P).probOf (fun x => rosterPValue judge (ρ x.1) (pool x.2) ≤ a) ≤ a ∧
       (S.compose fun _ => P).expect (fun x => mcRejectProb (Relabel G I) statS
-        (excess (judgeRates judge (restrictRoster (ρ x.1) (pool x.2)))) R a) ≤ a := by
-  have each := fun s => registered_valid_of_blind_judge P _ blind
-    (lawInvariant_restrictRoster P pool exchangeable (ρ s)) R ha
-  rw [FinDist.probOf, FinDist.expect_compose, FinDist.expect_compose]
-  exact ⟨S.expect_le_of_le fun s => (each s).1, S.expect_le_of_le fun s => (each s).2⟩
+        (excess (judgeRates judge (restrictRoster (ρ x.1) (pool x.2)))) R a) ≤ a :=
+  independentRoster_valid_of_null S (fun s => ρ s) P pool judge
+    (fun s _ => lawInvariant_excess P _ (lawInvariant_judged_of_blind P _ blind
+      (lawInvariant_restrictRoster P pool exchangeable (ρ s)))) R ha
 
 end Pool
 
@@ -394,6 +423,15 @@ theorem sameReplies_roster_invalid_mc [Nonempty I] (two : 2 ≤ Fintype.card Can
     exact mcRejectProb_mirror_ge ⟨(), one_ne_zero⟩ R ha
   · rw [ite_eq_right both, mul_zero, mcRejectProb_eq_probOf]
     exact FinDist.probOf_nonneg _ _
+
+/-- **The null holds for every fixed roster.** Under coin tosses, fix any roster of two different
+candidates in advance. Shuffling the labels does not change the law of its excess. The failure of
+`sameReplies_roster_invalid` comes only from choosing the roster with the test replies. -/
+theorem sameReplies_null_each_roster (ρ : Fin 2 ↪ Cand) :
+    LawInvariant (Relabel (Fin 2) I) (FinDist.uniform : FinDist (Arr Cand I Bool)) fun x =>
+      excess (judgeRates (echoJudge (Fin 2)) (restrictRoster ρ (coinReplies x))) :=
+  lawInvariant_excess _ _ (lawInvariant_judged_of_blind _ _ (fun _ _ => rfl)
+    (lawInvariant_restrictRoster _ _ lawInvariant_coinReplies ρ))
 
 /-- **Any rule on an independent sample respects the level.** Draw two independent pools of
 coin-toss replies. Choose the roster from the first and test it on the second. The exact test

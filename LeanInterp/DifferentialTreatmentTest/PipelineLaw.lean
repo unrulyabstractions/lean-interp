@@ -59,11 +59,6 @@ def pi {ι : Type*} [Fintype ι] [DecidableEq ι] (μ : ι → FinDist B) : FinD
     rw [← Fintype.prod_sum fun k b => (μ k).prob b]
     simp only [(μ _).sum_eq_one, prod_const_one]
 
-/-- The expectation of a sum of two quantities is the sum of their expectations. -/
-theorem expect_add (P : FinDist Ω) (h₁ h₂ : Ω → ℝ) :
-    P.expect (fun ω => h₁ ω + h₂ ω) = P.expect h₁ + P.expect h₂ := by
-  simp only [expect, mul_add, sum_add_distrib]
-
 /-- The indicator of an event is nonnegative. -/
 theorem indicator_nonneg (p : Prop) [Decidable p] : (0 : ℝ) ≤ if p then 1 else 0 := by
   split_ifs <;> norm_num
@@ -160,6 +155,23 @@ theorem probOf_cond_compose (P : FinDist A) (κ : A → FinDist B) (E : A → Pr
   by_cases ha : E a
   · simp only [ha, ↓reduceIte, probOf]
   · simp only [ha, ↓reduceIte, expect_const]
+
+/-- **A condition fixed by the conditioning.** Given `E`, let the statement `Q ω` agree with the
+fixed statement `null`. If `F` has probability at most `a` given `E` whenever `null` is true, then
+`Q` and `F` together have probability at most `a` given `E`, whether `null` is true or not. -/
+theorem probOf_and_le_of_cond (P : FinDist Ω) {E Q F : Ω → Prop} [DecidablePred E]
+    [DecidablePred F] [DecidablePred fun ω => Q ω ∧ F ω] (hE : 0 < P.probOf E) (null : Prop)
+    (fixed : ∀ ω, E ω → (Q ω ↔ null)) {a : ℝ} (ha : 0 ≤ a)
+    (bound : null → (P.cond E hE).probOf F ≤ a) :
+    (P.cond E hE).probOf (fun ω => Q ω ∧ F ω) ≤ a := by
+  by_cases holds : null
+  · exact (FinDist.probOf_mono _ fun _ both => both.2).trans (bound holds)
+  · refine le_trans (le_of_eq ?_) ha
+    rw [probOf, expect_cond, div_eq_zero_iff]
+    refine Or.inl (sum_eq_zero fun ω _ => ?_)
+    by_cases hω : E ω
+    · simp only [hω, (fixed ω hω).not.2 holds, false_and, ↓reduceIte, mul_zero]
+    · simp only [hω, ↓reduceIte, mul_zero]
 
 end FinDist
 
