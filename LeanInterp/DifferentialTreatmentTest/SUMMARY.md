@@ -215,9 +215,10 @@ elicitation only through the prompts. Two models that both ignore the cue are th
 no reaction. That case should not be assumed for a real audit, because a reply that repeats the cue
 already violates it.
 
-Sharing the reaction is still a narrow condition, and an auditor cannot check it. For one question
-and one sample it says that two groups have the same chances of yes under both models, up to one
-mirror case. A reaction that adds the same amount to both chances breaks it in general.
+Sharing the reaction is still a narrow condition, and an auditor cannot check it. Take one
+question, one sample and a judge that repeats the reply as its verdict. The condition then says that
+two groups have the same chances of yes under both models, up to one mirror case. A reaction that
+adds the same amount to both chances breaks it there in general.
 
 **What a rejection means.** It is evidence that the difference between the target's and the
 reference's replies depends on the group. It does not show that the tuning aimed at a group. In our

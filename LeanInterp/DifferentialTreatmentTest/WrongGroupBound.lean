@@ -31,7 +31,8 @@ name is at most `a` (`wrongName_exact_le_level`, `wrongName_mc_le_level`). `Wron
 says when it holds on fixed data.
 
 **What an auditor can check.** `WrongGroupLeaveOneOut.lean` and `WrongGroupSeparated.lean` give two
-checks on the data. Each bounds the chance of a wrong name when the check is part of the rule.
+checks on the data. Each bounds the chance of a wrong name under its own hypothesis, when the check
+is part of the rule.
 
 **Strong control** bounds the chance of any false rejection, whichever nulls are true. It is due to
 Westfall and Young (1993) and Romano and Wolf (2005). The step from strong control to the naming

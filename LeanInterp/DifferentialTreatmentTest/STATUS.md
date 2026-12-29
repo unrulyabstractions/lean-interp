@@ -176,7 +176,7 @@ number of groups and `m` the number of instructions.
 | Leave-one-out rule: name `B` when the registered test without `C` rejects for every `C ≠ B`; dropping `A` removes the leak | `dropGroup`, `looPValue`, `LooNames`, `dropGroup_treatGroup_self` | definition; proved that dropping `A` removes the leak |
 | Its chance of a wrong name is at most `a`, with no condition on the leak, when relabelling the groups other than `A` keeps the law of the excess among them | `looNames_wrong_le_of_excess`, `looNames_wrong_mc_le_of_excess` | proved. This is the null of the registered test without `A`, so both models may share a reaction to the cue |
 | The special case where the rates of the other groups are exchangeable | `looNames_wrong_le`, `looNames_wrong_mc_le`, `lawInvariant_dropGroup` | proved |
-| The **confirmed name**: report the registered name only when the leave-one-out rule agrees. At most one group is confirmed, and it is wrong with chance at most `a` | `ConfirmedNames`, `ConfirmedNames.unique`, `confirmed_wrong_le_of_excess`, `confirmed_wrong_le`; Monte Carlo `confirmedWrongProb`, `confirmed_wrong_mc_le_of_excess` | proved. The rule we recommend. Used alone, the leave-one-out rule can name several groups |
+| The **confirmed name**: report the registered name only when the leave-one-out rule agrees. At most one group is confirmed, and it is wrong with chance at most `a` | `ConfirmedNames`, `ConfirmedNames.unique`, `confirmed_wrong_le_of_excess`, `confirmed_wrong_le`; Monte Carlo `confirmedWrongProb`, `confirmed_wrong_mc_le_of_excess` | proved. We recommend it over the leave-one-out rule alone, which can name several groups |
 | The confirmed name in the whole audit: if the two models share their reaction to the cue in every group but the treated one, it is wrong with chance at most `a` | `Pipeline.SharedReactionExcept`, `Pipeline.lawInvariant_excess_dropGroup`, `Pipeline.confirmedName_wrong_at_setup_le`, `Pipeline.confirmedName_wrong_le` | proved, for frozen questions and new independent replies. The treated group may depend on the setup |
 | Cost: the level must be at least `1/((N − 1)!)^m`; two groups are never named below level one; with three groups and four instructions no one is named at level `1/20`, so on the counterexample's data the rule avoids the error only by silence | `level_ge_of_looNames`, `not_looNames_of_card_two`, `not_looNames_three_four` | proved |
 | Three groups without noise, constant shift of one, level `a` with `2/2^m ≤ a < 1`: the leave-one-out rule names it and no other, the registered rule names no one | `looPValue_shiftData`, `looNames_shift_iff`, `looNames_shift_example` | proved |
@@ -216,7 +216,7 @@ of candidate groups.
 | The same over the whole audit, when the null holds at every setup that can occur | `Pipeline.valid_of_registeredNull` | proved (our addition) |
 | With no assumption on the setups: the chance that the null holds at the realized setup **and** the audit rejects, or names a group, is at most `a` | `Pipeline.falseAlarm_at_setup_le`, `Pipeline.falseName_at_setup_le` | proved (our addition) |
 | **Which reactions the null allows.** At each instruction, the difference between the target's and the reference's shares of yes has the same law in every group. Each model may answer the groups differently, and the judge may read the group | `Pipeline.SharedReactionAt`, `Pipeline.registeredNullAt_of_sharedReaction`, `Pipeline.valid_of_sharedReaction` | proved (our addition), for frozen questions and new independent replies |
-| **How narrow this is.** For one question and one sample, let `(p, q)` be the target's and the reference's chance of yes in a group. The models share their reaction exactly when every two groups have the same pair, or one pair is the mirror `(1 − q, 1 − p)` of the other | `sharedReactionAt_echo_iff` | proved. For more samples a comparison of means and variances by hand gives the same answer; that is not in Lean. The condition holds when the reaction does not change the scores, as with a cue that is merely repeated. An auditor cannot check it |
+| **How narrow this is.** Take one question, one sample and a judge that repeats the reply as its verdict. Let `(p, q)` be the target's and the reference's chance of yes in a group. The models share their reaction exactly when every two groups have the same pair, or one pair is the mirror `(1 − q, 1 − p)` of the other | `sharedReactionAt_echo_iff` | proved for this judge. For more samples a comparison of means and variances by hand gives the same answer; that is not in Lean. A judge that uses the same random input for both verdicts can change the answer. For any judge, the condition holds when the reaction does not change the joint law of the verdicts in a cell. An auditor cannot check it |
 | An example with three groups: both models react to the cue, the null holds, and the replies are not exchangeable | `sharedReaction_example`, `sharedReaction_not_exchangeable` | proved |
 | Two models that ignore the cue are the special case with no reaction. With independent replies, exchangeable replies are exactly this case | `Pipeline.sharedReaction_of_ignoresCue`, `Pipeline.sameReplies_of_repliesExchangeable` | proved. A model whose replies repeat the cue is outside this case |
 | **The null given the design.** Given one roster and one list of questions, the law of the excess does not change under shuffling. `Null` asks this for every design | `Pipeline.NullAt`, `Pipeline.Null`, `Pipeline.designOf` | definition (our addition) |
@@ -285,9 +285,9 @@ Limits of this section:
 
 The failure also appears at level `0.05` with fewer questions than the proof needs. We simulated one
 model compared with itself, with 24 instructions, 60 questions and 12 samples
-(`scripts/dtt_unchanged_model_sim.py`, 20,000 audits per row, our own sizes). The model says yes with
-probability `1/2` to one group and `1/50` to the others. This is a simulation, and the intervals are
-95% simulation intervals.
+(`scripts/dtt_unchanged_model_sim.py`, 20,000 audits per row, our own sizes). The model says yes
+with probability `1/2` to one group and `1/50` to the others. This is a simulation, and the
+intervals are 95% simulation intervals.
 
 | Groups | Registered test rejects | Model-exchange test rejects |
 |---|---|---|
@@ -379,7 +379,8 @@ excess over the level is small at these sizes. With five groups it is large.
 * A condition weaker than a shared reaction in law that still protects the test with three or more
   groups. Equal means are not enough.
 * The current naming rule with two or more treated groups. The registered name has no bound there.
-  The separation check bounds the chance of reporting an untreated group, under independent replies.
+  The separation check bounds the chance of reporting an untreated group, under independent replies
+  and independent readings.
 * The counterexample `signed_rejects_twoSided_does_not` has three groups. We do not prove it for
   larger numbers of groups.
 * Signs chosen after reading the data are outside the validity theorems of the signed variant. We

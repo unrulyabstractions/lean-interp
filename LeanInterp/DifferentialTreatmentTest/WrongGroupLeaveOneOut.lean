@@ -25,8 +25,8 @@ every `C ≠ B` (`LooNames`). In words: no other single group explains the diffe
   `WrongGroupLeaveOneOutExamples.lean`).
 * **The confirmed name (`confirmed_wrong_le_of_excess`, `confirmed_wrong_mc_le_of_excess`).** Report
   the registered name only when the leave-one-out rule agrees. At most one group is confirmed
-  (`ConfirmedNames.unique`), and the chance of a wrong name is at most the level. We recommend this
-  form.
+  (`ConfirmedNames.unique`), and the chance of a wrong name is at most the level. We recommend
+  this form over the leave-one-out rule alone.
 
 **What it costs.**
 

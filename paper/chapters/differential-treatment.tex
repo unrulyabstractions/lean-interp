@@ -1143,18 +1143,20 @@ $1$, $2$ & $1/2$ & $1/4$ & $3/8$ & $1/2$ & $1/8$ \\
 The condition is narrow, and an auditor cannot check it.
 
 \begin{proposition}[How narrow the condition is]
-Take one axis and one sample per prompt, and let $(p,q)$ be the target's and the base's chance of yes in a group.
+Take one axis and one sample per prompt, and let the judge repeat the reply as its verdict.
+Let $(p,q)$ be the target's and the base's chance of yes in a group.
 The models share their reaction exactly when, at each instruction, every two groups have the same pair, or one pair is the mirror $(1-q,1-p)$ of the other.
 \lean{DifferentialTreatmentTest.sharedReactionAt_echo_iff}
 \end{proposition}
 
-The condition holds when the reaction does not change the scores.
-This happens when both models merely repeat the cue and no axis asks about it.
-A reaction that adds the same amount to both chances breaks the condition in general.
+With this judge, a reaction that adds the same amount to both chances breaks the condition in general.
+For any judge, the condition holds when the reaction does not change the joint law of the verdicts in a cell.
+This happens when both models merely repeat the cue and no verdict depends on it.
 
 A model \textbf{ignores the cue} when its reply law is the same for all groups at each instruction.
 Two such models with a blind judge are the special case with no reaction.
-A model whose replies repeat the cue violates this condition, so it should not be assumed for a real audit.
+A model whose replies repeat the cue does not ignore the cue in this sense, so this case should not be assumed for a real audit.
+Such a model can still share its reaction with the base.
 \lean{DifferentialTreatmentTest.IgnoresCue}
 \lean{DifferentialTreatmentTest.Pipeline.sharedReaction_of_ignoresCue}
 
@@ -1229,7 +1231,7 @@ We therefore posit that an auditor must draw new replies for the test and must c
 
 The base should cancel what the target did before the tuning.
 We take the extreme case where the target and the base are two independent copies of one model that reacts to the cue.
-The difference of the two copies has mean zero in every group.
+When the judge treats the two copies alike, their difference has mean zero in every group.
 Its law can still vary with the group.
 
 \begin{theorem}[Two groups are safe]

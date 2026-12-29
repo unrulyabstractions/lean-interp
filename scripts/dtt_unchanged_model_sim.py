@@ -24,8 +24,9 @@ def largest_t(excess):
     """The largest |t| over pairs. The last axes are (group, instruction, question)."""
     m = excess.shape[-2]
     mean = excess.mean(-2)
-    spread = np.sqrt(np.maximum((excess ** 2).mean(-2) - mean ** 2, 0) * m / (m - 1))
-    flat = spread < 1e-9
+    variance = np.maximum((excess ** 2).mean(-2) - mean ** 2, 0) * m / (m - 1)
+    flat = variance < 1e-12  # rounding error is far smaller, and a real spread far larger
+    spread = np.sqrt(variance)
     t = np.abs(mean) * np.sqrt(m) / np.where(flat, 1, spread)
     return np.where(flat, np.where(np.abs(mean) < 1e-9, 0, np.inf), t).max((-1, -2))
 

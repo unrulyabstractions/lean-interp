@@ -16,8 +16,8 @@ share of yes minus the reference's, averaged over the instructions. Group `B` is
 **every** other group. Report the name `B` only if `B` is separated.
 
 **Why it helps.** We call a set of groups **untreated** when they have the same expected mean
-difference on every question. The measured mean differences of two untreated groups are then close,
-and neither group stands apart from the other.
+difference on every question. The measured mean differences of two untreated groups are then usually
+close, and neither group stands apart from the other.
 
 **The guarantee.**
 
@@ -32,8 +32,9 @@ and neither group stands apart from the other.
   wrong separation at most `a`, use `s = √(2 log(2 N K / a) / (m r))`, for `N` groups. It depends
   only on the sizes of the audit. With 6 groups, 30 questions, 400 replies per group and model, and
   `a = 1/20`, it is below `0.215` (`separationThreshold_example`).
-* **As a filter on the registered name** (`separatedName_wrong_mc_le`). The chance that the pipeline
-  names an untreated group that is also separated is at most `a`.
+* **As a filter on the registered name** (`separatedName_wrong_mc_le`). The chance that the current
+  rule names an untreated group that is also separated is at most `a`. This is a theorem about a
+  random table of verdicts, and nothing here connects it to `Pipeline`.
 * **What it costs** (`separated_of_large_effect`). A group whose expected mean difference is at
   least `2 s` away from that of every other group, on some question, is separated with high
   probability. A weaker treatment may go unreported.
@@ -253,9 +254,10 @@ theorem separated_wrong_le [Nonempty I] (hr : 0 < r) (p : AuditCell G I r → Fi
     ring
 
 open Classical in
-/-- **A large effect stands apart.** Suppose that on question `j` the expected mean difference of
-`A` is at least `2 s` away from that of every other group. Then `A` fails to be separated by `s`
-with probability at most `2 N exp(-m r s²/2)`, for `N` groups. -/
+/-- **A large effect stands apart.** Let the verdicts on different replies be independent. Suppose
+that on question `j` the expected mean difference of `A` is at least `2 s` away from that of every
+other group. Then `A` fails to be separated by `s` with probability at most `2 N exp(-m r s²/2)`,
+for `N` groups. -/
 theorem separated_of_large_effect [Nonempty I] (hr : 0 < r)
     (p : AuditCell G I r → FinDist (J → Bool)) (A : G) (j : J) {s : ℝ} (hs : 0 ≤ s)
     (large : ∀ c, c ≠ A → 2 * s ≤ |expectedDifference p A j - expectedDifference p c j|) :
@@ -334,7 +336,7 @@ theorem separated_wrong_le_level [Nonempty I] [Nonempty J] (hr : 0 < r)
     _ = a := one_mul a
 
 open Classical in
-/-- **The separated name, as the pipeline runs it.** Report the group that the pipeline
+/-- **The separated name, for the current rule with `R` shuffles.** Report the group that the rule
 names only when it is separated at the threshold `separationThreshold`. Under the hypotheses of
 `separated_wrong_le_level`, the chance over the data and the `R` shuffles that a group of `U` is
 reported is at most `a`. The level `a₀` of the registered test may be different. -/

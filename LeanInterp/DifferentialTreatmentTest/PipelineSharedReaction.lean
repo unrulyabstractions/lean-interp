@@ -36,17 +36,18 @@ of the roster. Each model may answer the groups in different ways.
   replies are not exchangeable.
 
 **The condition is narrow, and an auditor cannot check it.** It holds when the reaction to the cue
-does not change how the replies score on the questions, as with a cue that the models merely repeat.
-For one question and one sample it allows little else (`sharedReactionAt_echo_iff`): two groups must
-have the same chances of yes `(p, q)` for target and reference, or mirrored ones `(1 - q, 1 - p)`.
-With more samples, comparing means and variances by hand gives the same answer. We do not prove that
-in Lean.
+does not change the joint law of the verdicts in a cell, as with a repeated cue that no verdict
+depends on. Take one question, one sample and a judge that repeats the reply as its verdict. Then
+the condition allows little else (`sharedReactionAt_echo_iff`): two groups must have the same
+chances of yes `(p, q)` for target and reference, or mirrored ones `(1 - q, 1 - p)`. For this judge
+and more samples, comparing means and variances by hand gives the same answer. We do not prove that
+in Lean. A judge that uses the same random input for both verdicts can change the answer.
 
-**What breaks it.** The condition compares whole laws, and equal means are not enough. Two copies of
-one model that reacts to the cue have mean difference zero in every group. The difference can still
-have a larger variance in one group, and then the condition fails. With three or more groups the
-test can then exceed its level (`PipelineThreeGroups.lean`). With two groups a symmetry saves it
-(`Pipeline.null_of_sameModel`).
+**What breaks it.** The condition compares whole laws, and equal means are not enough. Take two
+copies of one model that reacts to the cue, and a judge that treats the copies alike. The mean
+difference is then zero in every group. The difference can still have a larger variance in one
+group, and then the condition fails. With three or more groups the test can then exceed its level
+(`PipelineThreeGroups.lean`). With two groups a symmetry saves it (`Pipeline.null_of_sameModel`).
 -/
 
 namespace LeanInterp.DifferentialTreatmentTest
@@ -299,11 +300,11 @@ theorem expect_echo_cell {G I : Type*} (target reference : I × G → FinDist Bo
   exact FinDist.expect_pi_eval (fun _ : Fin 1 => (target x).compose fun _ => reference x) 0
     fun b => h fun _ => (if b.1 then 1 else 0) - if b.2 then 1 else 0
 
-/-- **How much reaction the condition allows, for one question and one sample.** Let `p` and `q` be
-the target's and the reference's chance of yes in a group, at one instruction. The models share
-their reaction exactly when every two groups have the same pair `(p, q)`, or when one pair is the
-**mirror** `(1 - q, 1 - p)` of the other. So adding the same amount to both chances in one group
-breaks the condition in general. -/
+/-- **How much reaction the condition allows, for one question and one sample.** The judge of
+`echoPipeline` repeats the reply as its verdict. Let `p` and `q` be the target's and the reference's
+chance of yes in a group, at one instruction. The models share their reaction exactly when every two
+groups have the same pair `(p, q)`, or when one pair is the **mirror** `(1 - q, 1 - p)` of the
+other. So adding the same amount to both chances in one group breaks the condition in general. -/
 theorem sharedReactionAt_echo_iff {G I : Type*} (target reference : I × G → FinDist Bool)
     (seeds : FinDist (CellSeeds 1 Unit Unit)) (σ : Unit × Unit) :
     (echoPipeline G I).SharedReactionAt target reference seeds σ ↔ ∀ (i : I) (c c' : G),
