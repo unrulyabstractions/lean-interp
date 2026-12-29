@@ -4,12 +4,20 @@ import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutation
 /-!
 # The largest mean excess and the statistic `S` of Eq. 5
 
-`dp` minus the reference is the mean excess `d̄` over the instructions, and its test statistic is
-the largest `|d̄|` (`beyondReferenceStat_dp_eq`). The registered statistic `S` of Eq. 5 is the
-largest `|t|`, where `t` divides `d̄` by its standard error over the instructions. The standard
-error reads the spread of the excess between instructions. Counts pooled over instructions do not
-determine this spread (`pooledCounts_not_determine_tStat`), and every association measure of a
-pooled audit ignores it. So the two statistics are different. We ask when they give the same test.
+`AssociationValidity.lean` defines the audit, the excess, `dp` and the shuffle test. Equation
+numbers are those of the CDT draft (`STATUS.md`). A **column** is the list of excesses of one pair
+of a group and a question over the instructions, and `d̄` is its mean (`colMean`).
+
+**Two statistics.** Suppose each model has its own fixed number of answers for every group,
+instruction and question. Then `dp` minus the reference is `d̄`, and its test statistic is the
+largest `|d̄|` (`beyondReferenceStat_dp_eq`). The registered statistic `S` of Eq. 5 (`statS`) is the
+largest `|t|` (`absT`), where `t` divides `d̄` by its standard error over the instructions. If the
+spread of a column is zero and its mean is not, `|t|` is infinite.
+
+The standard error contains the spread of the excess between instructions. Every association measure
+reads the pooled counts only, so it ignores this spread (`pooledCounts_not_determine_tStat` in
+`AssociationCounts.lean`). We ask when the two statistics still give the same exact p-value, the one
+computed from all shuffles.
 
 **Two groups and one question: the same p-value.** With two groups a shuffle keeps or flips the sign
 of the excess at each instruction. This keeps `∑ d²`, and for a fixed `∑ d²` the value of `|t|`
@@ -17,18 +25,20 @@ rises with `|d̄|` (`absT_le_iff_of_sum_sq`). So the largest `|d̄|` and `S` ord
 sets in the same way, and their exact p-values agree (`exactPValue_largestMeanExcess_eq_statS`,
 `beyondReference_dp_exactPValue_eq_statS`).
 
-**Two questions or three groups: different p-values.** With two groups and two questions the
-p-values can be `1` and `1/2` (`twoQuestions_pValues_differ`). With three groups and one question
-they can be `1` and `1/3` (`threeGroups_pValues_differ`). In both examples one pair of a group and a
-question has a small excess that is the same at both instructions. Its `|t|` is infinite, and at
-least half of the shuffles leave no infinite `|t|`. The largest observed `|d̄|` is small, and every
-shuffle reaches it.
+**Two questions or three groups: the p-values can differ.** In an example with two groups and two
+questions, the p-value of the largest `|d̄|` is `1` and that of `S` is `1/2`
+(`twoQuestions_pValues_differ`). In an example with three groups and one question they are `1` and
+`1/3` (`threeGroups_pValues_differ`). In both examples some pair has the same small nonzero excess
+at both instructions. Its spread is zero, so the observed `S` is infinite. At least half of the
+shuffles give a finite `S`. The largest observed `|d̄|` is small, and every shuffle reaches it.
 
 ## Main declarations
 
 * `absT_eq_of_sum_sq`, `absT_le_iff_of_sum_sq`.
-* `exactPValue_largestMeanExcess_eq_statS`, `beyondReference_dp_exactPValue_eq_statS`,
-  `exactPValue_statS_nondegenerate`.
+* `auditExcess_mirror`, `twoGroups_statistics`, `exactPValue_largestMeanExcess_eq_statS`,
+  `beyondReference_dp_exactPValue_eq_statS`, `exactPValue_statS_nondegenerate`.
+* `excessOfTable`, `HasFlatPair`, `exactPValue_statS_excessOfTable`,
+  `exactPValue_largestMeanExcess_excessOfTable`.
 * `twoQuestions_pValues_differ`, `threeGroups_pValues_differ`.
 -/
 
@@ -45,7 +55,7 @@ section Column
 variable {I : Type*} [Fintype I] [Nonempty I] {d d' : I → ℝ}
 
 omit [Nonempty I] in
-/-- The size of the mean is the size of the total over the number of instructions. -/
+/-- `|d̄|` is the absolute sum of the column divided by the number of instructions. -/
 theorem abs_colMean (d : I → ℝ) : |colMean d| = |∑ i, d i| / Fintype.card I := by
   rw [colMean, abs_div, Nat.abs_cast]
 
@@ -61,7 +71,7 @@ theorem absT_eq_of_sum_sq (squares : ∑ i, d i ^ 2 = ∑ i, d' i ^ 2)
   have zero : colMean d = 0 ↔ colMean d' = 0 := by rw [← abs_eq_zero, means, abs_eq_zero]
   simp only [absT, spread, means, zero]
 
-/-- **For a fixed sum of squares, `|t|` rises with the size of the mean.** -/
+/-- **For a fixed `∑ d²`, `|t|` rises with `|d̄|`.** -/
 theorem absT_le_iff_of_sum_sq (squares : ∑ i, d i ^ 2 = ∑ i, d' i ^ 2) :
     absT d ≤ absT d' ↔ |colMean d| ≤ |colMean d'| := by
   have size : (0 : ℝ) < Fintype.card I := Nat.cast_pos.2 Fintype.card_pos
@@ -73,7 +83,9 @@ theorem absT_le_iff_of_sum_sq (squares : ∑ i, d i ^ 2 = ∑ i, d' i ^ 2) :
     · rw [abs_colMean, zero, abs_zero, zero_div]
       exact abs_nonneg _
     rcases Nat.lt_or_ge 1 (Fintype.card I) with two | one
-    · obtain ⟨positive, cross⟩ := Consistency.cross_le_of_absT_le two total le
+    · -- `cross` says `(∑ u)² ∑ v² ≤ (∑ v)² ∑ u²`. The two sums of squares are equal and positive,
+      -- so they cancel.
+      obtain ⟨positive, cross⟩ := Consistency.cross_le_of_absT_le two total le
       rw [same] at cross
       rw [abs_colMean, abs_colMean, div_le_div_iff_of_pos_right size, ← sq_le_sq]
       exact le_of_mul_le_mul_right cross positive
@@ -85,6 +97,8 @@ theorem absT_le_iff_of_sum_sq (squares : ∑ i, d i ^ 2 = ∑ i, d' i ^ 2) :
       rw [entry, entry] at same
       rw [abs_colMean, abs_colMean, entry, entry, (sq_eq_sq_iff_abs_eq_abs _ _).1 same]
   refine ⟨forward squares, fun le => ?_⟩
+  -- If the `|t|` of `d'` were smaller, `forward` would make the two means equal in absolute value.
+  -- Then the two values of `|t|` would be equal too.
   by_contra smaller
   have back := forward squares.symm (not_le.1 smaller).le
   exact smaller (absT_eq_of_sum_sq squares (le.antisymm back)).le
@@ -98,15 +112,12 @@ section TwoGroups
 variable {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I]
 
 omit [Fintype I] in
-/-- With two groups the excess of any group is the excess of the group `C₀` up to its sign. -/
-theorem excess_eq_or_neg (two : Fintype.card G = 2) (x : RateGrid G I J) (C₀ C : G) (i : I)
-    (j : J) :
-    DifferentialTreatmentTest.excess x C i j = DifferentialTreatmentTest.excess x C₀ i j ∨
-      DifferentialTreatmentTest.excess x C i j = -DifferentialTreatmentTest.excess x C₀ i j := by
-  by_cases same : C₀ = C
-  · exact Or.inl (by rw [same])
-  · rw [DifferentialTreatmentTest.excess_eq_gap_sub, DifferentialTreatmentTest.excess_eq_gap_sub]
-    exact Or.inr (DifferentialTreatmentTest.gap_mirror two _ same)
+/-- **With two groups the second group has the negative excess of the first.** -/
+theorem auditExcess_mirror (two : Fintype.card G = 2) (x : RateGrid G I J) {C₀ C : G}
+    (differ : C₀ ≠ C) (i : I) (j : J) :
+    DifferentialTreatmentTest.excess x C i j = -DifferentialTreatmentTest.excess x C₀ i j := by
+  rw [DifferentialTreatmentTest.excess_eq_gap_sub, DifferentialTreatmentTest.excess_eq_gap_sub]
+  exact DifferentialTreatmentTest.gap_mirror two _ differ
 
 /-- With two groups both groups have the same `|d̄|` and the same `|t|`. -/
 theorem twoGroups_same_size (two : Fintype.card G = 2) (x : RateGrid G I J) (C₀ C : G) (j : J) :
@@ -114,20 +125,16 @@ theorem twoGroups_same_size (two : Fintype.card G = 2) (x : RateGrid G I J) (C�
         |colMean fun i => DifferentialTreatmentTest.excess x C₀ i j| ∧
       absT (fun i => DifferentialTreatmentTest.excess x C i j) =
         absT fun i => DifferentialTreatmentTest.excess x C₀ i j := by
-  by_cases same : C₀ = C
-  · rw [same]
-    exact ⟨rfl, rfl⟩
-  · have mirror : (fun i => DifferentialTreatmentTest.excess x C i j) =
-        fun i => -DifferentialTreatmentTest.excess x C₀ i j := funext fun i => by
-      rw [DifferentialTreatmentTest.excess_eq_gap_sub, DifferentialTreatmentTest.excess_eq_gap_sub]
-      exact DifferentialTreatmentTest.gap_mirror two _ same
-    rw [mirror]
+  rcases eq_or_ne C₀ C with rfl | differ
+  · exact ⟨rfl, rfl⟩
+  · simp only [auditExcess_mirror two x differ]
     refine ⟨?_, DifferentialTreatmentTest.absT_neg _⟩
     rw [colMean, colMean, sum_neg_distrib, neg_div, abs_neg]
 
 variable [Unique J]
 
-/-- With two groups and one question the largest `|d̄|` and `S` are the values of either group. -/
+/-- With two groups and one question, the largest `|d̄|` is the `|d̄|` of either group, and `S` is
+the `|t|` of either group. -/
 theorem twoGroups_statistics (two : Fintype.card G = 2) (x : RateGrid G I J) (C₀ : G) :
     largestMeanExcess (DifferentialTreatmentTest.excess x) =
         ((|colMean fun i => DifferentialTreatmentTest.excess x C₀ i default| : ℝ) : EReal) ∧
@@ -136,7 +143,7 @@ theorem twoGroups_statistics (two : Fintype.card G = 2) (x : RateGrid G I J) (C�
   have : Nonempty G := ⟨C₀⟩
   constructor
   · refine maxOver_eq_of_forall fun h => ?_
-    rw [Unique.eq_default h.2, (twoGroups_same_size two x C₀ h.1 default).1]
+    rw [meanExcessPair, Unique.eq_default h.2, (twoGroups_same_size two x C₀ h.1 default).1]
   · refine maxOver_eq_of_forall fun h => ?_
     rw [pairT, Unique.eq_default h.2, (twoGroups_same_size two x C₀ h.1 default).2]
 
@@ -153,16 +160,16 @@ theorem exactPValue_largestMeanExcess_eq_statS [DecidableEq I] [Nonempty I]
       ∑ i, DifferentialTreatmentTest.excess (π • x) C₀ i default ^ 2 := by
     refine sum_congr rfl fun i _ => ?_
     rw [DifferentialTreatmentTest.excess_smul, Arr.smul_apply]
-    rcases excess_eq_or_neg two x C₀ ((π i)⁻¹ C₀) i default with same | flipped
-    · rw [same]
-    · rw [flipped, neg_sq]
+    rcases eq_or_ne C₀ ((π i)⁻¹ C₀) with same | differ
+    · rw [← same]
+    · rw [auditExcess_mirror two x differ, neg_sq]
   rw [← DifferentialTreatmentTest.excess_smul, (twoGroups_statistics two x C₀).1,
     (twoGroups_statistics two x C₀).2, (twoGroups_statistics two (π • x) C₀).1,
     (twoGroups_statistics two (π • x) C₀).2, EReal.coe_le_coe_iff, absT_le_iff_of_sum_sq squares]
 
-/-- **With two groups and one question, the test on `dp` minus the reference is the registered
-test.** Its p-value is that of `S`, when each model gives the same number of answers to every group
-and instruction. -/
+/-- **With two groups and one question, `dp` minus the reference has the exact p-value of the
+registered statistic `S`.** Each model has its own fixed number of answers for every group and
+instruction. -/
 theorem beyondReference_dp_exactPValue_eq_statS [Fintype J] [DecidableEq I] [Nonempty I]
     (two : Fintype.card G = 2) {qT qR : ℝ} (hT : 0 < qT) (hR : 0 < qR) {x : AuditCounts G I J}
     (equalT : ∀ j, EqualAnswers qT (targetCounts x j))
@@ -172,9 +179,10 @@ theorem beyondReference_dp_exactPValue_eq_statS [Fintype J] [DecidableEq I] [Non
   rw [beyondReference_dp_exactPValue_eq two.ge hT hR equalT equalR]
   convert exactPValue_largestMeanExcess_eq_statS two (rateGrid x)
 
-/-- **Sanity check for `beyondReference_dp_exactPValue_eq_statS`.** The reference has the rates
-`1/5` and `1/10`, and the target doubles both. With six instructions `S` has the p-value `1/32`, the
-same as `dp` minus the reference in `commonFactor_nondegenerate`. -/
+/-- **The hypotheses of `beyondReference_dp_exactPValue_eq_statS` can hold with a small p-value.**
+The reference has the rates `1/5` and `1/10`, and the target doubles both. With six instructions
+`dp` minus the reference has the p-value `1/32` (`commonFactor_nondegenerate`), so `S` has the same
+p-value. -/
 theorem exactPValue_statS_nondegenerate :
     exactPValue (Relabel (Fin 2) (Fin 6)) statS (DifferentialTreatmentTest.excess (rateGrid
       (twoGroupAudit (Fin 6) 10 (fun C => 2 * sharedReferenceRates C) sharedReferenceRates))) =
@@ -214,19 +222,18 @@ theorem absT_eq_top_iff_of_two (d : Fin 2 → ℝ) : absT d = ⊤ ↔ d 0 = d 1 
     rw [colSD, value, Fin.sum_univ_two, ← same, sub_self, zero_pow two_ne_zero, add_zero, zero_div,
       Real.sqrt_zero]
 
-/-- After the shuffle `π` of the table `n`, some pair of a group and a question has the same nonzero
-entry at both instructions. -/
+/-- After the shuffle `π` the table `n` has a **flat pair**: a group and a question with the same
+nonzero entry at both instructions. -/
 def HasFlatPair (n : G → Fin 2 → J → ℤ) (π : Relabel G (Fin 2)) : Prop :=
   ∃ C j, n ((π 0)⁻¹ C) 0 j = n ((π 1)⁻¹ C) 1 j ∧ n ((π 0)⁻¹ C) 0 j ≠ 0
 
-/-- Whether a shuffle gives such a pair can be computed. -/
+/-- `HasFlatPair n` is decidable, so `decide` can count the shuffles with a flat pair. -/
 instance (n : G → Fin 2 → J → ℤ) : DecidablePred (HasFlatPair n) := fun π =>
   inferInstanceAs (Decidable (∃ C j, n ((π 0)⁻¹ C) 0 j = n ((π 1)⁻¹ C) 1 j ∧
     n ((π 0)⁻¹ C) 0 j ≠ 0))
 
 omit [DecidableEq G] in
-/-- On a shuffle of a table, `S` is infinite exactly when some pair of a group and a question gets
-the same nonzero entry at both instructions. -/
+/-- On a shuffle of a table, `S` is infinite exactly when there is a flat pair. -/
 theorem statS_excessOfTable_eq_top_iff (hc : c ≠ 0) (π : Relabel G (Fin 2)) :
     statS (π • excessOfTable c n) = ⊤ ↔ HasFlatPair n π := by
   rw [HasFlatPair, statS, maxOver, Finset.sup_eq_top_iff]
@@ -234,8 +241,7 @@ theorem statS_excessOfTable_eq_top_iff (hc : c ≠ 0) (π : Relabel G (Fin 2)) :
     excessOfTable, mul_right_inj' hc, mul_ne_zero_iff, Int.cast_inj, Int.cast_ne_zero]
   simp only [ne_eq, hc, not_false_eq_true, true_and]
 
-/-- The p-value of `S` for a table whose observed `S` is infinite: the share of shuffles that give
-some pair the same nonzero entry at both instructions. -/
+/-- For a table with a flat pair the p-value of `S` is the share of shuffles with a flat pair. -/
 theorem exactPValue_statS_excessOfTable (hc : c ≠ 0) (observed : HasFlatPair n 1) :
     exactPValue (Relabel G (Fin 2)) statS (excessOfTable c n) =
       (univ.filter (HasFlatPair n)).card / Fintype.card (Relabel G (Fin 2)) := by
@@ -245,7 +251,7 @@ theorem exactPValue_statS_excessOfTable (hc : c ≠ 0) (observed : HasFlatPair n
   simp only [exactPValue, base, top_le_iff, statS_excessOfTable_eq_top_iff hc]
 
 omit [Fintype G] [DecidableEq G] [Fintype J] in
-/-- The size of the mean of a pair on a shuffle of a table. -/
+/-- The `|d̄|` of a pair on a shuffle of a table. -/
 theorem abs_colMean_excessOfTable (hc : 0 < c) (π : Relabel G (Fin 2)) (C : G) (j : J) :
     |colMean fun i => (π • excessOfTable c n) C i j| =
       c / 2 * (|n ((π 0)⁻¹ C) 0 j + n ((π 1)⁻¹ C) 1 j| : ℤ) := by
@@ -254,8 +260,9 @@ theorem abs_colMean_excessOfTable (hc : 0 < c) (π : Relabel G (Fin 2)) (C : G) 
   rw [← mul_add, abs_mul, abs_of_pos hc, Int.cast_abs, Int.cast_add]
   ring
 
-/-- The p-value of the largest `|d̄|` is `1` for a table in which every shuffle gives some pair a
-total of at least the largest observed total `B`. -/
+/-- Suppose the two entries of every pair in the table have an absolute sum of at most `B`, and
+every shuffle gives some pair an absolute sum of at least `B`. Then the p-value of the largest
+`|d̄|` is `1`. -/
 theorem exactPValue_largestMeanExcess_excessOfTable (hc : 0 < c) {B : ℤ}
     (observed : ∀ C j, |n C 0 j + n C 1 j| ≤ B)
     (reach : ∀ π : Relabel G (Fin 2), ∃ C j, B ≤ |n ((π 0)⁻¹ C) 0 j + n ((π 1)⁻¹ C) 1 j|) :
@@ -281,13 +288,15 @@ theorem exactPValue_largestMeanExcess_excessOfTable (hc : 0 < c) {B : ℤ}
 end Tables
 
 /-- The excess of the example with two groups and two questions, in units of `1/10`: `1` and `1` for
-the first group on the first question, and `3` and `-4` on the second. -/
+the first group on the first question, and `3` and `-4` on the second. The second group has the
+negatives. -/
 def twoQuestionsTable : Fin 2 → Fin 2 → Fin 2 → ℤ :=
   ![![![1, 3], ![1, -4]], ![![-1, -3], ![-1, 4]]]
 
 /-- The counts of the example with two groups and two questions. All answers are out of ten. The
-reference and the second group of the target say yes `5` times everywhere. The first group of the
-target says yes `6` and `6` times to the first question, and `8` and `1` times to the second. -/
+reference and the second group of the target say yes `5` times everywhere. At the two instructions
+the first group of the target says yes `6` and `6` times to the first question, and `8` and `1`
+times to the second. -/
 def twoQuestionsAudit : AuditCounts (Fin 2) (Fin 2) (Fin 2) := fun C i j =>
   ((5 + if C = 0 then twoQuestionsTable 0 i j else 0, 10), (5, 10))
 
@@ -316,19 +325,21 @@ theorem twoQuestions_pValues_differ :
   rw [count, shuffles]
   norm_num
 
-/-- The rates of the example with three groups and one question, minus `1/2`, in units of `1/20`.
-The entries of each instruction sum to zero. -/
+/-- The target's rates in the example with three groups and one question, minus `1/2`, in units of
+`1/20`. The entries of each instruction sum to zero, so the excess of a group is `3/2` times its
+entry. In units of the table this is `3/40`. -/
 def threeGroupsTable : Fin 3 → Fin 2 → Unit → ℤ :=
   ![![fun _ => 1, fun _ => 1], ![fun _ => 5, fun _ => -7], ![fun _ => -6, fun _ => 6]]
 
 /-- The counts of the example with three groups and one question. All answers are out of twenty. The
-reference says yes `10` times everywhere. The target says yes `11` and `11` times for the first
-group, `15` and `3` times for the second, and `4` and `16` times for the third. -/
+reference says yes `10` times everywhere. At the two instructions the target says yes `11` and `11`
+times for the first group, `15` and `3` times for the second, and `4` and `16` times for the
+third. -/
 def threeGroupsAudit : AuditCounts (Fin 3) (Fin 2) Unit := fun C i j =>
   ((10 + threeGroupsTable C i j, 20), (10, 20))
 
-/-- **Counterexample with three groups and one question.** The first group has the same small excess
-at both instructions. The p-value of `dp` minus the reference, which is that of the largest `|d̄|`,
+/-- **Counterexample with three groups and one question.** The first group has the excess `3/40` at
+both instructions. The p-value of `dp` minus the reference, which is that of the largest `|d̄|`,
 is `1`. The p-value of `S` is `1/3`. -/
 theorem threeGroups_pValues_differ :
     exactPValue (Relabel (Fin 3) (Fin 2)) (beyondReferenceStat dp) threeGroupsAudit = 1 ∧

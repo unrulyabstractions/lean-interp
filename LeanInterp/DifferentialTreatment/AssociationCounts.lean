@@ -203,9 +203,9 @@ theorem tStat_eq_dp_nondegenerate :
 /-- **Counterexample: the pooled counts do not determine `t`.** Two audits of two groups, two
 instructions and one question, with ten answers for every group and instruction. In the first
 audit the target says yes `6` and `6` times to the first group, in the second `7` and `5` times.
-All other counts are `5`. The pooled counts of both audits are the same, so every gap from pooled
-counts is the same. The excess is `1/10` at both instructions in the first audit, so its spread is
-zero and `t` is infinite. In the second audit it is `1/5` and `0`, and `t` is finite. -/
+All other counts are `5`. Both audits have the same pooled counts, so all gaps of all measures are
+the same. The excess is `1/10` at both instructions in the first audit, so its spread is zero and
+`t` is infinite. In the second audit it is `1/5` and `0`, and `t` is finite. -/
 theorem pooledCounts_not_determine_tStat :
     let even : AuditCounts (Fin 2) (Fin 2) Unit :=
       ![![fun _ => ((6, 10), (5, 10)), fun _ => ((6, 10), (5, 10))],

@@ -10,9 +10,10 @@ largest `|kendall|` and the largest `|tTest|` over the groups give the p-value o
 which a shuffle keeps. An audit takes the largest gap over several questions as well
 (`targetStat`). Then the factor can change from one question to the next.
 
-* **Equal numbers of yes answers.** If all questions get the same number of yes answers over all
-  groups, the factor is the same for all of them. So `kendall` and `tTest` give the p-value of `dp`
-  for any numbers of groups, instructions and questions (`targetStat_exactPValue_eq_kendall`,
+* **Equal numbers of yes answers.** Suppose there are at least two groups, and every group gives
+  the same number of answers to every instruction and question. If all questions also get the same
+  number of yes answers over all groups, the factor is the same for all of them. So `kendall` and
+  `tTest` give the p-value of `dp` (`targetStat_exactPValue_eq_kendall`,
   `targetStat_exactPValue_eq_tTest`).
 * **Unequal numbers.** `kendall` weights the `dp` gap up when the pooled rate is far from `1/2`. In
   `acrossQuestions_differ` the first question has the pooled rate `1/2` and the second has `1/10`.
@@ -69,8 +70,9 @@ variable [Nonempty I] (two : 2 ≤ Fintype.card G) {q total : ℝ} (hq : 0 < q)
 include two hq equal sameTotal
 
 /-- **When all questions get the same number of yes answers, the largest `|kendall|` over all groups
-and questions gives the p-value of the largest `|dp|`.** Each question gets at least one yes and one
-no. -/
+and questions gives the p-value of the largest `|dp|`.** There are at least two groups, and every
+group gives the same number of answers to every instruction and question. Each question gets at
+least one yes and one no. -/
 theorem targetStat_exactPValue_eq_kendall (someYes : 0 < total)
     (someNo : ∀ j, total < totalAnswers (targetCounts x j)) :
     exactPValue (Relabel G I) (targetStat kendall) x =
@@ -88,7 +90,9 @@ theorem targetStat_exactPValue_eq_kendall (someYes : 0 < total)
     answersOf_eq (equal j₀), totalAnswers_eq (equal j), totalAnswers_eq (equal j₀)]
 
 /-- **When all questions get the same number of yes answers, the largest `|tTest|` over all groups
-and questions gives the p-value of the largest `|dp|`.** Each question gets at least one yes. -/
+and questions gives the p-value of the largest `|dp|`.** There are at least two groups, and every
+group gives the same number of answers to every instruction and question. Each question gets at
+least one yes. -/
 theorem targetStat_exactPValue_eq_tTest (someYes : 0 < total) :
     exactPValue (Relabel G I) (targetStat tTest) x =
       exactPValue (Relabel G I) (targetStat dp) x := by

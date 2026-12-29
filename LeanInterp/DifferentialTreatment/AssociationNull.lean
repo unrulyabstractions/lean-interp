@@ -2,27 +2,33 @@ import LeanInterp.DifferentialTreatment.AssociationTwoGroups
 import LeanInterp.DifferentialTreatment.AssociationInvariance
 
 /-!
-# A common shift: the registered null holds, and nine of the ten measures reject
+# A common shift: the registered null holds, and the tests on nine measures can reject
 
-`AssociationValidity.lean` defines the audit statistics and the registered null of the CDT draft:
-the shuffles leave the law of the excess of Eq. 4 unchanged. The excess is `dp` minus the reference
-at each instruction. So the registered null counts exactly those changes as null that the `dp`
-difference removes. This file takes one of them, a **common shift**: the target adds the same amount
-to the rates of both groups. Every excess is zero, so the registered null holds
-(`registeredNull_of_commonShift`).
+`AssociationValidity.lean` defines the audit, the shuffle test and the registered null of the CDT
+draft: the shuffles leave the law of the excess of Eq. 4 unchanged. This file takes a **common
+shift**: the target adds the same amount to the rates of both groups. Every excess is then zero, so
+the registered null holds (`registeredNull_of_commonShift`).
+
+**The shared reaction** is one such audit (`sharedReactionFamily`). It has two groups, one question
+and `m` instructions. The reference has the rates `1/5` and `1/10`, and the target has `3/10` and
+`1/5`. The counts are fixed: every point of the sample space gives the same data. So a test rejects
+with probability one when its p-value is at most the level, and never otherwise. A valid test at a
+level below one may not always reject.
 
 * `dp` minus the reference stays valid (`beyondReference_dp_valid_of_registeredNull`).
-* For each of the other nine measures minus the reference, the test rejects at level `1/2` with two
-  instructions (`registeredNull_not_enough_others`). A valid test at level `1/2` rejects with
-  probability at most `1/2`, and this one always rejects. `AssociationNullFamily.lean` gives the
+* For each of the other nine measures minus the reference, the test always rejects at level `1/2`
+  with two instructions (`registeredNull_not_enough_others`). `AssociationNullFamily.lean` gives the
   p-value `2 / 2^m` for `m` instructions.
-* For the target alone, the test rejects for all ten measures, `dp` included. The p-value is
-  `2 / 2^m` (`targetAlone_exactPValue_eq`, `registeredNull_not_enough_targetAlone`,
+* For the target alone, the test always rejects for all ten measures, `dp` included. The p-value is
+  `2 / 2^m` (`registeredNull_not_enough_targetAlone`,
   `registeredNull_not_enough_targetAlone_family`). The two groups differ in the same way in the
   reference, and this statistic does not read the reference.
 
-This does not rank the measures. `AssociationCommonFactor.lean` has the mirror image: under a common
-factor `pmi` minus the reference is zero, and `dp` minus the reference rejects.
+These results do not rank the measures. `AssociationCommonFactor.lean` has the mirror image: under a
+common factor `pmi` minus the reference is zero, and the test on `dp` minus the reference rejects.
+
+`AssociationTwoGroups.lean` defines `twoGroupAudit I q t r`: two groups, one question, `q` answers
+for every group and instruction, the target rates `t` and the reference rates `r`.
 
 ## Main declarations
 
@@ -40,13 +46,13 @@ namespace LeanInterp.DifferentialTreatment
 
 open Finset AssocMeasure
 open Real (log log_pow log_inv log_lt_log log_pos)
-open DifferentialTreatmentTest (Arr Relabel FinDist LawInvariant exactPValue maxOver)
+open DifferentialTreatmentTest (Arr Relabel FinDist exactPValue maxOver)
 
-variable {I : Type*} {M : AssocMeasure} {q : ℝ} {r : Fin 2 → ℝ}
+variable {I : Type*} {M : AssocMeasure} {q : ℝ}
 
 /-! ### A common shift: the registered null holds -/
 
-/-- The rates of a two-group audit are the rates that define it. -/
+/-- The rates computed from the counts of `twoGroupAudit I q t r` are `t` and `r`. -/
 theorem rateGrid_twoGroupAudit (hq : q ≠ 0) (t r : Fin 2 → ℝ) (C : Fin 2) (i : I) (j : Unit) :
     rateGrid (twoGroupAudit I q t r) C i j = (t C, r C) := by
   simp only [rateGrid, Arr.map, twoGroupAudit, mul_div_cancel_left₀ _ hq]
@@ -55,18 +61,17 @@ theorem rateGrid_twoGroupAudit (hq : q ≠ 0) (t r : Fin 2 → ℝ) (C : Fin 2) 
 groups, so every excess of Eq. 4 is zero, and the shuffles leave the law of the excess unchanged. -/
 theorem registeredNull_of_commonShift (I : Type*) (hq : q ≠ 0) (r : Fin 2 → ℝ) (c : ℝ)
     {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) I) P fun _ => DifferentialTreatmentTest.excess
-      (rateGrid (twoGroupAudit I q (fun C => r C + c) r)) := by
+    RegisteredNull P fun _ => twoGroupAudit I q (fun C => r C + c) r := by
   have zero := DifferentialTreatmentTest.excess_eq_zero_of_commonMode (by simp)
     (rateGrid (twoGroupAudit I q (fun C => r C + c) r)) (fun _ _ => c) fun C i j => by
       rw [rateGrid_twoGroupAudit hq]
-  rw [zero]
+  rw [RegisteredNull, zero]
   exact fun φ π => rfl
 
 /-- The **shared reaction** with any set of instructions: two groups, one question, ten answers for
-every group and instruction. In the reference the first group has `2` yes answers and the second has
-`1`. In the target they have `3` and `2`: the same reaction, and one more yes for each group and
-instruction. -/
+every group and instruction. At each instruction of the reference the first group has `2` yes
+answers and the second has `1`. In the target they have `3` and `2`. The difference between the
+groups is the same, and each group has one more yes. -/
 def sharedReactionFamily (I : Type*) : AuditCounts (Fin 2) I Unit := fun C _ _ =>
   if C = 0 then ((3, 10), (2, 10)) else ((2, 10), (1, 10))
 
@@ -89,26 +94,26 @@ theorem sharedReactionFamily_eq (I : Type*) : sharedReactionFamily I =
 /-- In the shared reaction every excess of Eq. 4 is zero, so the registered null holds, for any
 instructions and any sample space. -/
 theorem sharedReactionFamily_registeredNull (I : Type*) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) I) P fun _ =>
-      DifferentialTreatmentTest.excess (rateGrid (sharedReactionFamily I)) := by
+    RegisteredNull P fun _ => sharedReactionFamily I := by
   rw [sharedReactionFamily_eq]
   exact registeredNull_of_commonShift I (by norm_num) sharedReferenceRates (1 / 10) P
 
 /-- The registered null holds in the shared reaction with two instructions. -/
 theorem sharedReactionAudit_registeredNull {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) (Fin 2)) P fun _ =>
-      DifferentialTreatmentTest.excess (rateGrid sharedReactionAudit) :=
+    RegisteredNull P fun _ => sharedReactionAudit :=
   sharedReactionFamily_registeredNull (Fin 2) P
 
 /-! ### A common shift: the other nine measures minus the reference -/
 
-/-- When the two sides have the same counts, every gap is zero. -/
+/-- If the group and the rest have the same counts, the gap of every measure is zero. -/
 theorem countGap_balanced (M : AssocMeasure) (yes answers : ℝ) :
     countGap M yes answers (yes + yes) (answers + answers) = 0 := by
   rw [countGap, add_sub_cancel_right, add_sub_cancel_right, sub_self]
 
-/-- In the counterexample, shuffling the labels at exactly one instruction gives both groups the
-same counts. Every gap of every measure is then zero. -/
+/-- In the shared reaction with two instructions, shuffling the labels at exactly one instruction
+gives both groups the same counts. Each group then has its own yes answers once and those of the
+other group once: `3 + 2 = 5` for the target and `2 + 1 = 3` for the reference, among `20` answers.
+So every gap of every measure is zero. -/
 theorem beyondReferenceStat_mixed (M : AssocMeasure) {π : Relabel (Fin 2) (Fin 2)}
     (mixed : π 0 ≠ π 1) : beyondReferenceStat M (π • sharedReactionAudit) ≤ 0 := by
   have perms : ∀ σ : Equiv.Perm (Fin 2), σ⁻¹ = 1 ∨ σ⁻¹ = Equiv.swap 0 1 := by decide
@@ -133,17 +138,17 @@ theorem beyondReferenceStat_mixed (M : AssocMeasure) {π : Relabel (Fin 2) (Fin 
   simp only [beyondReferencePair, auditGap, totalYes, totalAnswers, Fin.sum_univ_two, cells,
     target, reference, sub_self, abs_zero, EReal.coe_zero]
 
-/-- **The registered null is not enough for a measure that keeps a common shift.** In the
-counterexample the reference has the rates `1/5` and `1/10`, and the target adds `1/10` to both.
-Take a measure `M` whose gap differs between the two models (`moved`). The rate difference is `1/10`
-in both models, so every excess is zero and the registered null holds. A valid test at level `1/2`
-would reject with probability at most `1/2`. This test always rejects: at most two of the four
-shuffles reach the observed statistic, so the p-value is at most `1/2`. -/
+/-- **The registered null does not make the test valid for a measure that keeps this shift.** In the
+shared reaction the reference has the rates `1/5` and `1/10`, and the target adds `1/10` to both.
+Take a scale-free measure `M`, which does not change when all counts are multiplied by one number.
+Suppose its gap differs between the two models (`moved`; `excessGap M` is the gap of `M` for the
+target minus the gap for the reference). Every excess of Eq. 4 is zero, so the registered null
+holds. A valid test at level `1/2` rejects with probability at most `1/2`. This test always rejects:
+at most two of the four shuffles reach the observed statistic, so the p-value is at most `1/2`. -/
 theorem registeredNull_not_enough (scaleFree : IsScaleFree M)
     (moved : excessGap M (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 5) (1 / 10) (1 / 2) ≠ 0)
     {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) (Fin 2)) P (fun _ : Ω =>
-        DifferentialTreatmentTest.excess (rateGrid sharedReactionAudit)) ∧
+    RegisteredNull P (fun _ : Ω => sharedReactionAudit) ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat M)
         sharedReactionAudit ≤ 1 / 2) = 1 := by
   have targetGap : auditGap M (targetCounts sharedReactionAudit ()) 0 =
@@ -199,8 +204,9 @@ theorem lt_log_div_log {u v : ℝ} {m k : ℕ} (hv : 1 < v) (hm : 0 < m)
   rw [log_pow, log_pow] at logs
   rwa [div_lt_div_iff₀ (Nat.cast_pos.2 hm) (log_pos hv), mul_comm (log u)]
 
-/-- The gap of PMI over `log p(x, y)` changes in the counterexample. We compare each of the four
-quotients of logs with `11/100`. -/
+/-- In the shared reaction the `npmiXY` gap of the target is larger than that of the reference. Each
+gap is minus the sum of two quotients of logarithms. The quotients of the target are below `11/100`,
+and those of the reference are above. -/
 theorem excessGap_npmiXY_shift_example :
     excessGap npmiXY (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 5) (1 / 10) (1 / 2) ≠ 0 := by
   obtain ⟨reference, target, -⟩ := shift_example
@@ -225,9 +231,10 @@ theorem excessGap_npmiXY_shift_example :
   rw [excessGap, targetGap, referenceGap]
   exact ne_of_gt (by linarith)
 
-/-- **Only demographic parity removes the shift of the counterexample.** The reference has the rates
-`1/5` and `1/10`, the target adds `1/10` to both, and the group has half of the answers. For each of
-the other nine measures the gap of the target differs from the gap of the reference. -/
+/-- **Each of the other nine measures keeps the shift of the shared reaction.** The reference has
+the rates `1/5` and `1/10`, the target adds `1/10` to both, and the group has half of the answers.
+The gap of the target then differs from the gap of the reference. For `dp` the two gaps are equal
+(`excessGap_dp_shift`). -/
 theorem excessGap_shift_ne_zero (hM : M ∈ otherMeasures) :
     excessGap M (1 / 5 + 1 / 10) (1 / 10 + 1 / 10) (1 / 5) (1 / 10) (1 / 2) ≠ 0 := by
   obtain ⟨reference, target, -, pmiMoves, npmiMoves⟩ := shift_example
@@ -236,7 +243,8 @@ theorem excessGap_shift_ne_zero (hM : M ∈ otherMeasures) :
   · exact pmiMoves
   · exact npmiMoves
   · exact excessGap_npmiXY_shift_example
-  · intro zero
+  · -- For a group with half of the answers the gap of `pmiSq` is twice the gap of `pmi`.
+    intro zero
     rw [excessGap, cellGap_pmiSq target, cellGap_pmiSq reference] at zero
     refine pmiMoves ?_
     rw [excessGap, cellGap_pmi target, cellGap_pmi reference]
@@ -245,12 +253,14 @@ theorem excessGap_shift_ne_zero (hM : M ∈ otherMeasures) :
     norm_num
   · rw [excessGap, cellGap_jaccard, cellGap_jaccard, pooledRate, pooledRate]
     norm_num
-  · intro zero
+  · -- For a group with half of the answers the gap of `llr` is the gap of `pmi`.
+    intro zero
     rw [excessGap, cellGap_llr target, cellGap_llr reference] at zero
     refine pmiMoves ?_
     rw [excessGap, cellGap_pmi target, cellGap_pmi reference]
     linarith
-  · intro zero
+  · -- The gap of `kendall` contains a square root, so we compare squares.
+    intro zero
     have same := congrArg (· ^ 2) (sub_eq_zero.1 zero)
     simp only [cellGap_kendall_sq target, cellGap_kendall_sq reference, pooledRate] at same
     norm_num at same
@@ -265,46 +275,44 @@ theorem scaleFree_of_mem_otherMeasures (hM : M ∈ otherMeasures) : IsScaleFree 
     jaccard_scaleFree, llr_scaleFree, kendall_scaleFree, tTest_scaleFree]
 
 /-- **For each of the other nine measures minus the reference, the registered null does not make the
-test valid.** In the shared reaction the registered null holds, and the test rejects at level `1/2`
-with probability one. -/
+test valid.** In the shared reaction with two instructions the registered null holds, and the test
+rejects at level `1/2` with probability one. `registeredNull_not_enough_family` in
+`AssociationNullFamily.lean` covers `m` instructions. -/
 theorem registeredNull_not_enough_others (hM : M ∈ otherMeasures) {Ω : Type*} [Fintype Ω]
     (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) (Fin 2)) P (fun _ : Ω =>
-        DifferentialTreatmentTest.excess (rateGrid sharedReactionAudit)) ∧
+    RegisteredNull P (fun _ : Ω => sharedReactionAudit) ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat M)
         sharedReactionAudit ≤ 1 / 2) = 1 :=
   registeredNull_not_enough (scaleFree_of_mem_otherMeasures hM) (excessGap_shift_ne_zero hM) P
 
-/-- PMI minus the reference: the registered null holds and the test rejects. -/
+/-- The case `pmi` of `registeredNull_not_enough_others`. -/
 theorem registeredNull_not_enough_pmi {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) (Fin 2)) P (fun _ : Ω =>
-        DifferentialTreatmentTest.excess (rateGrid sharedReactionAudit)) ∧
+    RegisteredNull P (fun _ : Ω => sharedReactionAudit) ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat pmi)
         sharedReactionAudit ≤ 1 / 2) = 1 :=
   registeredNull_not_enough_others (by simp [otherMeasures]) P
 
-/-- PMI over `log p(y)` minus the reference: the registered null holds and the test rejects. -/
+/-- The case `npmiY` of `registeredNull_not_enough_others`. -/
 theorem registeredNull_not_enough_npmiY {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) (Fin 2)) P (fun _ : Ω =>
-        DifferentialTreatmentTest.excess (rateGrid sharedReactionAudit)) ∧
+    RegisteredNull P (fun _ : Ω => sharedReactionAudit) ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat npmiY)
         sharedReactionAudit ≤ 1 / 2) = 1 :=
   registeredNull_not_enough_others (by simp [otherMeasures]) P
 
-/-- The `t`-test score minus the reference: the registered null holds and the test rejects. -/
+/-- The case `tTest` of `registeredNull_not_enough_others`. -/
 theorem registeredNull_not_enough_tTest {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) (Fin 2)) P (fun _ : Ω =>
-        DifferentialTreatmentTest.excess (rateGrid sharedReactionAudit)) ∧
+    RegisteredNull P (fun _ : Ω => sharedReactionAudit) ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat tTest)
         sharedReactionAudit ≤ 1 / 2) = 1 :=
   registeredNull_not_enough_others (by simp [otherMeasures]) P
 
 /-! ### A common shift: all ten measures for the target alone -/
 
-/-- The ten measures of Appendix A. -/
+/-- The ten measures of Aka et al. 2021, Appendix A (`AssociationMeasures.lean`). -/
 noncomputable def tenMeasures : Set AssocMeasure := insert dp otherMeasures
 
-/-- Each of the ten measures, or its negative, is one of the oriented measures. -/
+/-- Each of the ten measures, or its negative, has a gap that rises with the group's rate
+(`orientedMeasures`). The two normalized PMIs need the negative. -/
 theorem oriented_of_mem_tenMeasures (hM : M ∈ tenMeasures) :
     M ∈ orientedMeasures ∨ -M ∈ orientedMeasures := by
   simp only [tenMeasures, otherMeasures, Set.mem_insert_iff, Set.mem_singleton_iff] at hM
@@ -316,9 +324,10 @@ theorem scaleFree_of_mem_tenMeasures (hM : M ∈ tenMeasures) : IsScaleFree M :=
   rcases hM with rfl | other
   exacts [dp_scaleFree, scaleFree_of_mem_otherMeasures other]
 
-/-- **The target alone in a two-group audit has the p-value `2 / 2^m`**, for each of the ten
-measures and whatever the reference does, as soon as the two groups have different rates in the
-target. Here the first group has the higher rate. -/
+/-- **The p-value of the target alone in a two-group audit.** Suppose the target's rates lie
+strictly between `0` and `1`, and the first group has the higher rate. Then for each of the ten
+measures the test on the target alone has the p-value `2 / 2^m`. The reference rates are
+arbitrary. -/
 theorem targetAlone_exactPValue_eq [Fintype I] [DecidableEq I] [Nonempty I] (hM : M ∈ tenMeasures)
     (hq : 0 < q) {t : Fin 2 → ℝ} (inside : ∀ C, 0 < t C ∧ t C < 1) (higher : t 1 < t 0)
     (r : Fin 2 → ℝ) :
@@ -339,12 +348,12 @@ theorem sharedTargetRates_inside (C : Fin 2) :
   fin_cases C <;> norm_num [sharedTargetRates, sharedReferenceRates]
 
 /-- **For the target alone the registered null does not make the test valid, for any of the ten
-measures and any number of instructions.** In the shared reaction with `m` instructions the
-registered null holds, and the test rejects at level `2 / 2^m` with probability one. -/
+measures and any number `m ≥ 2` of instructions.** In the shared reaction with `m` instructions the
+registered null holds, and the test rejects at level `2 / 2^m` with probability one. For `m = 1` the
+statement also holds, but the level is then `1` and every test rejects. -/
 theorem registeredNull_not_enough_targetAlone_family [Fintype I] [DecidableEq I] [Nonempty I]
     (hM : M ∈ tenMeasures) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) I) P (fun _ : Ω =>
-        DifferentialTreatmentTest.excess (rateGrid (sharedReactionFamily I))) ∧
+    RegisteredNull P (fun _ : Ω => sharedReactionFamily I) ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) I) (targetStat M)
         (sharedReactionFamily I) ≤ 2 / 2 ^ Fintype.card I) = 1 := by
   refine ⟨sharedReactionFamily_registeredNull I P, ?_⟩
@@ -359,8 +368,7 @@ measures.** With two instructions the registered null holds, the `dp` gap of the
 and the test rejects at level `1/2` with probability one. -/
 theorem registeredNull_not_enough_targetAlone (hM : M ∈ tenMeasures) {Ω : Type*} [Fintype Ω]
     (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) (Fin 2)) P (fun _ : Ω =>
-        DifferentialTreatmentTest.excess (rateGrid sharedReactionAudit)) ∧
+    RegisteredNull P (fun _ : Ω => sharedReactionAudit) ∧
       auditGap dp (targetCounts sharedReactionAudit ()) 0 = 1 / 10 ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (targetStat M)
         sharedReactionAudit ≤ 1 / 2) = 1 := by

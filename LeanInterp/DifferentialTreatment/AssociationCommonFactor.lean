@@ -4,8 +4,9 @@ import LeanInterp.DifferentialTreatment.AssociationNull
 # A common factor: `pmi` minus the reference is zero, and `dp` minus the reference rejects
 
 This file is the mirror image of `AssociationNull.lean`. There the target adds the same amount to
-the rates of both groups. Here it multiplies both rates by the same `k`, a **common factor**, and
-the two groups have different rates in the reference. Then the excess of Eq. 4 is not zero.
+the rates of both groups. Here it multiplies both rates by the same `k`, a **common factor**. We
+assume that `k` is neither zero nor one, and that the two groups have different rates in the
+reference. Then the excess of Eq. 4 is not zero.
 
 * The registered null fails (`commonFactor_not_registeredNull`), and the test on `dp` minus the
   reference has the p-value `2 / 2^m` with `m` instructions (`commonFactor_dp_exactPValue_eq`).
@@ -29,7 +30,7 @@ between them chooses which shared change counts as no treatment.
 namespace LeanInterp.DifferentialTreatment
 
 open Finset AssocMeasure
-open DifferentialTreatmentTest (Arr Relabel FinDist LawInvariant exactPValue maxOver)
+open DifferentialTreatmentTest (Arr Relabel FinDist exactPValue maxOver)
 
 variable {I : Type*} {q k : ℝ} {r : Fin 2 → ℝ}
 
@@ -44,8 +45,9 @@ theorem countGap_pmi_mul_yes {k : ℝ} (hk : k ≠ 0) (xy x y n : ℝ) :
 
 /-- **PMI minus the reference removes a common factor, in every audit.** The target has `k` times
 the yes answers of the reference for every group and instruction, among the same number of answers.
-Then the PMI gap of the target is the PMI gap of the reference, for every group. The numbers of
-groups, instructions and answers are arbitrary. -/
+Then the PMI gap of the target is the PMI gap of the reference, for every group. The factor is not
+zero. The numbers of groups, instructions and answers are arbitrary. If a count is zero, the
+statement uses the convention `log 0 = 0` of Mathlib. -/
 theorem auditGap_pmi_of_commonFactor {G : Type*} [Fintype G] [Fintype I] {k : ℝ} (hk : k ≠ 0)
     {target reference : CountArr G I}
     (factor : ∀ C i, (target C i).1 = k * (reference C i).1 ∧ (target C i).2 = (reference C i).2)
@@ -79,8 +81,7 @@ theorem excess_commonFactor (hq : q ≠ 0) (k : ℝ) (r : Fin 2 → ℝ) (C : Fi
 have the same rate in the reference. Swapping the groups flips the sign of the excess. -/
 theorem commonFactor_not_registeredNull [Nonempty I] (hq : q ≠ 0) (changed : k ≠ 1)
     (differ : r 0 ≠ r 1) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    ¬ LawInvariant (Relabel (Fin 2) I) P fun _ : Ω => DifferentialTreatmentTest.excess
-      (rateGrid (twoGroupAudit I q (fun C => k * r C) r)) := fun null => by
+    ¬ RegisteredNull P fun _ : Ω => twoGroupAudit I q (fun C => k * r C) r := fun null => by
   obtain ⟨i⟩ := ‹Nonempty I›
   have same := null (fun e => e 0 i ()) fun _ => Equiv.swap 0 1
   simp only [Arr.smul_apply, Equiv.swap_inv, Equiv.swap_apply_left, excess_commonFactor hq,
@@ -132,14 +133,14 @@ theorem commonFactor_pmi_exactPValue_eq [Fintype I] [DecidableEq I] (hk : k ≠ 
     rw [beyondReferencePair, commonFactor_pmi_difference hk, abs_zero, EReal.coe_zero]
 
 /-- **The mirror image of `registeredNull_not_enough_others`.** The target has `k` times the rates
-of the reference, and the two groups differ in the reference. The registered null fails. The test on
-`dp` minus the reference rejects at level `2 / 2^m` with probability one. The `pmi` gaps of the two
-models are equal, and the test on `pmi` minus the reference has the p-value `1`. -/
+of the reference, `k` is neither zero nor one, and the two groups have different rates in the
+reference. The registered null fails. The test on `dp` minus the reference rejects at level
+`2 / 2^m` with probability one. The `pmi` gaps of the two models are equal, and the test on `pmi`
+minus the reference has the p-value `1`. -/
 theorem commonFactor_rejects_dp_only [Fintype I] [DecidableEq I] [Nonempty I] (hq : 0 < q)
     (hk : k ≠ 0) (changed : k ≠ 1) (differ : r 0 ≠ r 1) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
     let audit := twoGroupAudit I q (fun C => k * r C) r
-    ¬ LawInvariant (Relabel (Fin 2) I) P
-        (fun _ : Ω => DifferentialTreatmentTest.excess (rateGrid audit)) ∧
+    ¬ RegisteredNull P (fun _ : Ω => audit) ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) I) (beyondReferenceStat dp) audit ≤
         2 / 2 ^ Fintype.card I) = 1 ∧
       (∀ C, auditGap pmi (targetCounts audit ()) C -

@@ -30,7 +30,7 @@ namespace LeanInterp.DifferentialTreatment
 
 open Finset AssocMeasure
 open Real (log log_pow log_inv log_lt_log log_le_log log_pos log_div log_mul)
-open DifferentialTreatmentTest (Relabel FinDist LawInvariant exactPValue)
+open DifferentialTreatmentTest (Relabel FinDist exactPValue)
 
 variable {M : AssocMeasure} {s : ℝ}
 
@@ -435,12 +435,12 @@ theorem sharedReaction_exactPValue_eq {I : Type*} [Fintype I] [DecidableEq I] [N
     (sharedDifference_extreme hM)
 
 /-- **For each of the nine measures minus the reference, the registered null does not make the test
-valid, for any number `m` of instructions.** The registered null holds, and the test rejects at
-level `2 / 2^m` with probability one. -/
+valid, for any number `m ≥ 2` of instructions.** In the shared reaction the registered null holds,
+and the test rejects at level `2 / 2^m` with probability one. For `m = 1` the statement also holds,
+but the level is then `1` and every test rejects. -/
 theorem registeredNull_not_enough_family {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
     (hM : M ∈ otherMeasures) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
-    LawInvariant (Relabel (Fin 2) I) P (fun _ : Ω =>
-        DifferentialTreatmentTest.excess (rateGrid (sharedReactionFamily I))) ∧
+    RegisteredNull P (fun _ : Ω => sharedReactionFamily I) ∧
       P.probOf (fun _ => exactPValue (Relabel (Fin 2) I) (beyondReferenceStat M)
         (sharedReactionFamily I) ≤ 2 / 2 ^ Fintype.card I) = 1 := by
   refine ⟨sharedReactionFamily_registeredNull I P, ?_⟩
@@ -456,8 +456,7 @@ theorem registeredNull_not_sufficient (hM : M ∈ otherMeasures) {level : ℝ} (
     (lt : level < 1) : ∃ m : ℕ, ¬ ∀ data : Unit → AuditCounts (Fin 2) (Fin m) Unit,
       (∀ ω j, EqualAnswers 10 (targetCounts (data ω) j) ∧
         EqualAnswers 10 (referenceCounts (data ω) j)) →
-      LawInvariant (Relabel (Fin 2) (Fin m)) (FinDist.pointMass ()) (fun ω =>
-        DifferentialTreatmentTest.excess (rateGrid (data ω))) →
+      RegisteredNull (FinDist.pointMass ()) data →
       (FinDist.pointMass ()).probOf (fun ω => exactPValue (Relabel (Fin 2) (Fin m))
         (beyondReferenceStat M) (data ω) ≤ level) ≤ level := by
   obtain ⟨m, small⟩ := exists_pow_lt_of_lt_one pos (by norm_num : (1 / 2 : ℝ) < 1)

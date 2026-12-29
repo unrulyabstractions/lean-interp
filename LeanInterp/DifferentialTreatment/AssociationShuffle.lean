@@ -13,8 +13,9 @@ one cell (one group and one question, all instructions pooled) only the group's 
   flipped (`oneCell_exactPValue_eq`, `oneCell_exactPValue_eq_of_mem`). The logarithms need rates
   strictly between `0` and `1`. So we assume that on every shuffle each group has a yes and a no
   among its pooled answers (`InteriorUnderShuffles`). It is enough that every group has both at
-  every instruction (`interiorUnderShuffles_of_cells`), or that every group says yes at one
-  instruction and no at another (`interiorUnderShuffles_of_instructions`).
+  every instruction (`interiorUnderShuffles_of_cells`). It is also enough that there is one
+  instruction at which every group has a yes, and one at which every group has a no
+  (`interiorUnderShuffles_of_instructions`).
 * **Two-sided.** `|kendall|` and `|tTest|` give the p-value of `|dp|`
   (`oneCell_abs_exactPValue_eq_kendall`, `oneCell_abs_exactPValue_eq_tTest`). Their gaps are
   multiples of the `dp` gap, and the factor depends only on the margins. `|pmi|` can give
@@ -317,9 +318,9 @@ theorem interiorUnderShuffles_of_cells (inside : ∀ C i, 0 < (x C i).1 ∧ (x C
   pooled_of_cells (equal.smul π) fun C i => inside ((π i)⁻¹ C) i
 
 omit [Fintype G] [DecidableEq G] [Nonempty I] [DecidableEq I] two hq in
-/-- **One instruction of each kind is enough.** If every group says yes at least once to one of the
-instructions, and every group says no at least once to one of them, the data stay interior under
-every shuffle. All other counts may be zero or full. -/
+/-- **One instruction of each kind is enough.** Suppose there is one instruction at which every
+group has a yes, and one at which every group has a no. Then the data stay interior under every
+shuffle. All other counts may be zero or full. -/
 theorem interiorUnderShuffles_of_instructions (range : ∀ C i, 0 ≤ (x C i).1 ∧ (x C i).1 ≤ q)
     (someYes : ∃ i, ∀ C, 0 < (x C i).1) (someNo : ∃ i, ∀ C, (x C i).1 < q) :
     InteriorUnderShuffles x := fun π C => by
