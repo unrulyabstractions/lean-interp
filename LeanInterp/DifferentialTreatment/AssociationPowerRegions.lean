@@ -56,7 +56,9 @@ other groups (`reject_auditGap_dp_iff`).
 **Limits.** All statements are about given data. They give no error probability. The half-width
 depends on the spread of the data. The cutoff `c` of a level comes from the shuffles of the same
 data. It can change when the target's rates move, even by the same amount at every instruction. So
-the interval of a level belongs to one data set.
+the interval of a level belongs to one data set. `AssociationPowerLevel.lean` gives an example with
+a moving target and a fixed level. There the mean gaps that the level does not flag are not centered
+at the reference.
 
 ## Main declarations
 

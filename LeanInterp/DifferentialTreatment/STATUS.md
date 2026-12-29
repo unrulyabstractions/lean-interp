@@ -1099,7 +1099,9 @@ Eq. 3, the yes rate of a group minus the average yes rate of the other groups. T
 target's gap minus the reference's gap. A pair is one group and one behavior.
 
 **In plain words.** *The region.* With a reference, a threshold on `|t|` flags the target exactly
-when its mean gap lies outside an interval centered at the reference's mean gap. Without a
+when its mean gap lies outside an interval centered at the reference's mean gap. The draft sets its
+threshold on the p-value. For one data set this is also a threshold on `|t|`. For a target that
+moves, the mean gaps that a level leaves unflagged need not be centered at the reference. Without a
 reference we compare the group's rate `a` with the rate `b` of all other groups, pooled. A threshold
 on `a - b` gives an interval centered at `b`. A threshold `c` on `log (a / b)` gives the two rates
 `b e^(-c)` and `b e^c`, which are equally far from `b` on a logarithmic axis.
@@ -1128,6 +1130,8 @@ groups and `m` for the number of instructions.
 | In terms of the group's own mean rate, the center is the average rate of the other groups plus the reference's mean gap | `reject_iff_groupRate_outside` | `AssociationPowerRegions.lean` | proved (nonzero spread) |
 | Several behaviors: some `\|t\| ≥ c` exactly when the target's point lies outside a box centered at the reference's point | `reject_some_iff_outside_box` | `AssociationPowerRegions.lean` | proved (nonzero spread for each behavior) |
 | **A threshold on the p-value**: for fixed data and a level in `[0, 1)`, either every p-value is above the level, or one cutoff `c ≥ 0` serves all pairs. This `c` is the statistic of one shuffle of the same data. The p-value of a pair is then at most the level exactly when the target's mean gap lies outside the closed interval of `c` | `pValue_le_iff_targetGap_outside` | `AssociationPowerRegions.lean` | proved (nonzero spread of the pair; all shuffles; the p-value compares `\|t\|` with the largest `\|t\|` of each shuffle) |
+| **The smallest level, two groups and one question**: the p-value of the registered test is at most `2 / 2^m` exactly when the excess of the first group has the same strict sign at every instruction. When the target's rate for the first group moves by `g` at every instruction, the test does not flag it exactly when `g` lies between minus the largest and minus the smallest excess | `level_iff_oneSign`, `level_moveGroup_iff`, `statS_shuffle_iff`, `pairPValue_eq` | `AssociationPowerLevel.lean` | proved (`m ≥ 2`; all shuffles) |
+| **The mean gaps that a level leaves unflagged need not be centered at the reference**: two groups, three instructions, the level `1/4`. A target with its mean gap `3/20` above the reference's is flagged. The same target moved to `3/20` below is not flagged. So the unflagged mean gaps do not form an interval centered at the reference's mean gap | `offCenterRates`, `level_region_not_centered` | `AssociationPowerLevel.lean` | counterexample |
 | **Without a reference, demographic parity**: `\|a - b\| ≥ c` exactly when `a` lies outside `(b - c, b + c)` | `reject_dp_iff_outside_band`, `reject_auditGap_dp_iff` | `AssociationPowerRegions.lean` | proved (the group and the rest have answers) |
 | **Without a reference, PMI**: `\|log (a / b)\| ≥ c` exactly for `a ≤ b e^(-c)` or `a ≥ b e^c`. On a logarithmic axis this is an interval centered at `log b` | `reject_pmi_iff`, `reject_pmi_iff_outside_log_band`, `reject_auditGap_pmi_iff` | `AssociationPowerRegions.lean` | proved (the group and the rest each have a yes and a no) |
 | On a linear axis the upper side of the PMI band is longer | `pmiBand_longer_above` | `AssociationPowerRegions.lean` | proved (`b > 0`, `c > 0`) |
@@ -1153,13 +1157,15 @@ groups and `m` for the number of instructions.
 | Two groups and rates strictly between `0` and `1`. At every instruction the reference has the same rate for both groups, and the target has the higher rate for the first group. For enough replies the shuffle test on the target alone has at least the power of the registered test | `ScreenEventuallyAtLeastAsPowerful` | `AssociationPowerReaction.lean` | stated, open |
 
 **Limits.** The interval with a reference has a half-width that depends on the spread of the data. A
-target that moves by different amounts at different instructions changes the spread, and the interval
-changes with it. For a level of the p-value, the cutoff `c` comes from the shuffles of the same data,
-so it can change whenever the target moves. That interval belongs to one data set. The two bounds on
-the replies compare numbers that are enough. They do not show that fewer replies fail. They concern
-the threshold tests on the mean gap and on the mean excess `d̄`, with a threshold fixed in advance.
-The registered test divides by the standard error and takes its threshold from the shuffles. We
-compare its power with that of the test on the target alone only for the strong treatment above.
+target that moves by different amounts at different instructions changes the spread, and the
+interval changes with it. For a level of the p-value, the cutoff `c` comes from the shuffles of the
+same data, so it can change whenever the target moves. That interval belongs to one data set. In the
+counterexample at the level `1/4` the target moves by the same amount at every instruction, and the
+cutoff changes. The two bounds on the replies compare numbers that are enough. They do not show that
+fewer replies fail. They concern the threshold tests on the mean gap and on the mean excess `d̄`,
+with a threshold fixed in advance. The registered test divides by the standard error and takes its
+threshold from the shuffles. We compare its power with that of the test on the target alone only for
+the strong treatment above.
 
 ## Error bounds side by side
 

@@ -104,6 +104,7 @@ import LeanInterp.DifferentialTreatment.AssociationDraftScorePooled
 import LeanInterp.DifferentialTreatment.AssociationDraftScoreValidity
 import LeanInterp.DifferentialTreatment.AssociationDraftScoreElicitation
 import LeanInterp.DifferentialTreatment.AssociationPowerRegions
+import LeanInterp.DifferentialTreatment.AssociationPowerLevel
 import LeanInterp.DifferentialTreatment.AssociationPowerVariance
 import LeanInterp.DifferentialTreatment.AssociationPowerReplies
 import LeanInterp.DifferentialTreatment.AssociationPowerBestTest
@@ -206,8 +207,9 @@ a prose summary, the numbering of the equations, and the map from the paper to t
 * `AssociationDraftScorePooled`: this score against the gap to the pooled rest.
 * `AssociationDraftScoreValidity`, `AssociationDraftScoreElicitation`: when the test on this score
   is valid, and why a detection does not show that tuning added the difference.
-* `AssociationPowerRegions`: the region that a detection threshold flags, with and without a
-  reference model (Figure 1 of the draft).
+* `AssociationPowerRegions`, `AssociationPowerLevel`: the region that a detection threshold flags,
+  with and without a reference model (Figure 1 of the draft), and the region of a level of the
+  p-value.
 * `AssociationPowerVariance`, `AssociationPowerReplies`, `AssociationPowerBestTest`: the noise that
   a reference model adds, and the replies needed with and without it.
 * `AssociationPowerReaction`: what a test of the target alone claims when the reference reacts too.
