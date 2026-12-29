@@ -8,8 +8,8 @@ for three axes whatever the size of the registry; it is in `IdentifiedGroup.lean
 compares the two. We keep the earlier rule because its results still stand, and the current rule
 reuses the definitions and the tie lemmas below.
 
-A rejection says that some group is treated differently, not which one. The earlier version names
-the group at the maximum only when two conditions hold.
+A rejection does not say which group caused it. The earlier version names the group at the maximum
+only when two conditions hold.
 
 1. **Strict plurality.** Among the rejecting (group, axis) pairs, the group holds more distinct
    axes than every other group.

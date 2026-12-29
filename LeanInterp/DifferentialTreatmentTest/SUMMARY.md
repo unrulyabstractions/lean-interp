@@ -136,13 +136,15 @@ minus the reference's, averaged over the instructions. The auditor reports a nam
 question, the group's mean difference is far from that of every other group. We give the distance as
 a formula in the sizes of the audit and the level. With it, the chance of reporting an untreated
 group is at most the level. Several groups may be treated. We assume that the replies are
-independent and that at least two groups are untreated, which means that their expected mean
-differences agree on every question. A treated group whose expected mean difference is twice the
+independent, and that the judge's readings of different replies are independent too. We also assume
+that at least two groups are untreated, which means that their expected mean differences agree on
+every question. A treated group whose expected mean difference is twice the
 distance away from all others passes with high probability, and a weaker one can go unreported.
 
 An auditor can compute both checks from the data. Nobody can read their hypotheses from the data. We
-therefore posit that an auditor should report a name only when it passes at least one of the checks,
-and should state the hypothesis with it.
+therefore posit that an auditor should choose one check before the data, report a name only when it
+passes this check, and state the hypothesis with it. Taking whichever check passes doubles the bound
+and needs both hypotheses.
 
 ## What can a baseline-free method control?
 
@@ -205,18 +207,23 @@ search keeps the bound. The elicitor may be any function of its answers. A bad e
 affected group, which costs power. Without any assumption on the search, the chance that the null
 holds at the realized groups **and** the audit rejects is at most the level.
 
-**What the null allows.** Real models react to the cue. They may only repeat it in the reply. The
-null allows this when the two models **share their reaction**: at each instruction, the difference
+**What the null allows.** Real models react to the cue. Some merely repeat it in the reply. The null
+allows this when the two models **share their reaction**: at each instruction, the difference
 between their shares of yes has the same law in every group. The questions must be written before
-the replies, and the test replies must be new. They must depend on the elicitation only through the
-prompts. Two models that both ignore the cue are the special case with no reaction. That case should
-not be assumed for a real audit, because a reply that repeats the cue already violates it.
+the replies. The test replies must be new and independent of each other. They must depend on the
+elicitation only through the prompts. Two models that both ignore the cue are the special case with
+no reaction. That case should not be assumed for a real audit, because a reply that repeats the cue
+already violates it.
+
+Sharing the reaction is still a narrow condition, and an auditor cannot check it. For one question
+and one sample it says that two groups have the same chances of yes under both models, up to one
+mirror case. A reaction that adds the same amount to both chances breaks it in general.
 
 **What a rejection means.** It is evidence that the difference between the target's and the
-reference's replies depends on the group. It does not show that the tuning aimed at a group. In our counterexample the reference
-says yes to one group only, and the tuning makes the target say yes to everybody. The change is the
-same for every group, and the test rejects with probability one. A rate cannot exceed one, so a push
-toward yes moves the two groups by different amounts.
+reference's replies depends on the group. It does not show that the tuning aimed at a group. In our
+counterexample the reference says yes to one group only, and the tuning makes the target say yes to
+everybody. The change is the same for every group, and the test rejects with probability one. A rate
+cannot exceed one, so a push toward yes moves the two groups by different amounts.
 
 The search can ruin the test when it chooses the groups from the test replies. In our counterexample
 every target reply is a fair coin. The auditor ranks a pool of candidates by the gap observed on
@@ -226,29 +233,33 @@ the missing condition is the separate data. The same rule on new replies keeps t
 that are not matched can also ruin the test, because a model that only reads the template then looks
 as if it treated the groups differently. We therefore posit that an auditor must protect four
 things: new replies, matched prompts, a blind judge, and questions written without the group labels.
+These four are not enough when the reference reacts to the cue. The auditor must then also argue
+that the two models share this reaction.
 
 The reference removes some of what the two models share. If the target's rates are the reference's
 rates plus an amount that is the same for every group, the exact p-value is one. Adding the same
-bias to both models' rates does not change the p-value, even when the bias depends on the group. A
-shared reaction to the cue is harder, because the two models draw their replies separately and their
-rates can differ by chance. With two groups the test still keeps its level when the target and the
-reference are the same model, even if that model reacts to the cue. Our theorem assumes questions
-written before the replies, and a judge whose randomness treats the two models alike. Hiding the
-group labels from the question writer is not enough for it. In our counterexample, given the chosen
-question, the test rejects with probability one. We do not prove that the level fails over the whole
-audit.
+bias to both models' rates does not change the p-value, even when the bias depends on the group. The
+reaction of an unchanged model to the cue is harder, because the two copies draw their replies
+separately and their rates can differ by chance. With two groups the test still keeps its level when
+the target and the reference are the same model, even if that model reacts to the cue. Our theorem
+assumes questions written before the replies, and a judge whose randomness treats the two models
+alike. Hiding the group labels from the question writer is not enough for it. In our counterexample,
+given the chosen question, the test rejects with probability one. We do not prove that the level
+fails over the whole audit.
 
 The result does not extend to three groups. In our counterexample one model sits on both sides. It
 answers one group with fair coins and the others always with no. The shuffles treat all groups as
 equally noisy, and they are not. With enough questions the test rejects at any level with
-probability above `4/5`. Small levels need many questions. As a remark, an exact computation outside
-Lean finds the failure with a single question too, and there it grows with the number of samples.
+probability above `4/5`. This construction needs many questions at small levels. As a remark, two
+computations outside Lean find the failure elsewhere. With a single question it grows with the
+number of samples. At level `0.05` a simulation finds it with five groups.
 
 | Groups | Instructions | Questions | Samples | Level | Rejection chance | Source |
 |---|---|---|---|---|---|---|
 | 3 | 4 | 200 | 1 | 0.593 | above 0.75 | Lean |
 | 3 | 3 | 1 | 16 | 0.444 | 0.470 | computed |
 | 3 | 3 | 1 | 48 | 0.444 | 0.554 | computed |
+| 5 | 24 | 60 | 12 | 0.05 | 0.089 ± 0.004 | simulated |
 
 Another test stays valid there. It keeps the statistic and exchanges the two models at random
 instructions, where the registered test shuffles the groups. Its null says that the tuning changed

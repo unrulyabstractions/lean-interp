@@ -7,31 +7,31 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroupBound
 # A name that the auditor can check: the named group must stand apart (our addition)
 
 The bounds of `WrongGroupBound.lean` contain a term that no auditor can check. This file gives a
-check on the data, and a guarantee that needs no knowledge of the treated groups.
+check on the data, and a guarantee that needs no knowledge of the treated groups. A group is
+**treated** when the tuning changed how the target answers it, compared with the other groups.
 
 **The check** (`SeparatedBy`). The **mean difference** of a group on a question is the target's
 share of yes minus the reference's, averaged over the instructions. Group `B` is **separated by**
 `s` when, on some question, its mean difference is at least `s` away from the mean difference of
 **every** other group. Report the name `B` only if `B` is separated.
 
-**Why it helps.** Two groups that the tuning did not treat differently have the same expected mean
-difference. So their measured mean differences are close, and neither stands apart from the other.
-The leak does not enter, because the check compares groups directly and uses no gap.
+**Why it helps.** We call a set of groups **untreated** when they have the same expected mean
+difference on every question. The measured mean differences of two untreated groups are then close,
+and neither group stands apart from the other.
 
 **The guarantee.**
 
-* **What we assume.** Let `U` be a set of **untreated** groups. On each question all groups of `U`
-  have the same expected mean difference. `U` has at least two groups. All replies are independent,
-  and so are the judge's readings of different replies. The verdicts on one reply may depend on each
-  other. The other groups are arbitrary, so several groups may be treated. Shuffles need not be
-  valid, so the models may react to the cue in ways that break the registered null.
+* **What we assume.** Let `U` be an untreated set of at least two groups. All replies are
+  independent, and so are the judge's readings of different replies. The verdicts on one reply may
+  depend on each other. The other groups are arbitrary, so several groups may be treated. We do not
+  assume the null of the registered test.
 * **The bound** (`separated_wrong_le`). With `m` instructions, `r` replies per prompt and `K`
-  questions, some group of `U` is separated by `s` with probability at most `2 |U| K exp(-m r
-  s²/2)`.
-* **The threshold** (`separationThreshold`, `separated_wrong_le_level`). An auditor who wants the
-  chance `a` can use `s = √(2 log(2 N K / a) / (m r))`, for `N` groups. It depends only on the sizes
-  of the audit. With 6 groups, 30 questions, 400 replies per group and model, and `a = 1/20`, it is
-  below `0.215` (`separationThreshold_example`).
+  questions, some group of `U` is separated by `s` with probability at most
+  `2 |U| K exp(-m r s²/2)`.
+* **The threshold** (`separationThreshold`, `separated_wrong_le_level`). To keep the chance of a
+  wrong separation at most `a`, use `s = √(2 log(2 N K / a) / (m r))`, for `N` groups. It depends
+  only on the sizes of the audit. With 6 groups, 30 questions, 400 replies per group and model, and
+  `a = 1/20`, it is below `0.215` (`separationThreshold_example`).
 * **As a filter on the registered name** (`separatedName_wrong_mc_le`). The chance that the pipeline
   names an untreated group that is also separated is at most `a`.
 * **What it costs** (`separated_of_large_effect`). A group whose expected mean difference is at
@@ -74,13 +74,14 @@ section Verdicts
 
 variable {G I J : Type*} {r : ℕ}
 
-/-- The **rates of a table of verdicts**. A cell of the audit is one reply: its model (`true` for
-the target), group, instruction and sample. The table holds the judge's verdict on every question
+/-- The **rates of a table of verdicts**. An **audit cell** is one reply: its model (`true` for the
+target), group, instruction and sample. The table holds the judge's verdict on every question
 for each reply. The rates are the shares of yes. -/
 noncomputable def verdictRates (v : AuditCell G I r → J → Bool) : RateGrid G I J := fun c i j =>
   (yesShare fun s => v (true, c, i, s) j, yesShare fun s => v (false, c, i, s) j)
 
-/-- The weight of one reply in the contrast between the mean differences of `B` and `C`. -/
+/-- The **contrast** of `B` and `C` is the mean difference of `B` minus that of `C`. This is the
+weight of one reply in it. -/
 noncomputable def contrastWeight [Fintype I] [DecidableEq G] (B C : G) (r : ℕ)
     (x : AuditCell G I r) : ℝ :=
   (if x.1 then 1 else -1) * ((if x.2.1 = B then 1 else 0) - if x.2.1 = C then 1 else 0) /
@@ -109,7 +110,8 @@ theorem sum_contrastWeight_mul (B C : G) (f : AuditCell G I r → ℝ) :
   rw [mul_sum, sum_div]
   exact sum_congr rfl fun s _ => by ring
 
-/-- The squared weights sum to `4 / (m r)`. -/
+/-- For two different groups, `m` instructions and `r > 0` replies per prompt, the squared weights
+sum to `4 / (m r)`. -/
 theorem sum_contrastWeight_sq [Nonempty I] {B C : G} (other : C ≠ B) (hr : 0 < r) :
     ∑ x, contrastWeight (I := I) B C r x ^ 2 = 4 / (Fintype.card I * r) := by
   have hm : (Fintype.card I : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
@@ -150,9 +152,10 @@ noncomputable def expectedDifference (p : AuditCell G I r → FinDist (J → Boo
   (∑ i, ∑ s, ((p (true, c, i, s)).probOf (fun v => v j = true) -
     (p (false, c, i, s)).probOf fun v => v j = true)) / (Fintype.card I * r)
 
-/-- **Two groups are rarely far apart.** Let the replies be independent, with `m` instructions and
-`r` replies per prompt. The contrast of the mean differences of two groups misses its expected value
-by `s` or more with probability at most `2 exp(-m r s²/2)`. -/
+/-- **The contrast is close to its expected value.** Let the verdicts on different replies be
+independent, with `m` instructions and `r` replies per prompt. The contrast of the mean differences
+of two groups misses its expected value by `s` or more with probability at most `2 exp(-m r s²/2)`.
+-/
 theorem contrast_tail [Nonempty I] (hr : 0 < r) (p : AuditCell G I r → FinDist (J → Bool))
     {B C : G} (other : C ≠ B) (j : J) {s : ℝ} (hs : 0 ≤ s) :
     (FinDist.pi p).probOf (fun v => s ≤ |meanDifference (verdictRates v) B j -
@@ -215,10 +218,11 @@ theorem FinDist.probOf_exists_le {Ω ι : Type*} [Fintype Ω] (P : FinDist Ω) (
   · exact sum_nonneg nonneg
 
 open Classical in
-/-- **An untreated group rarely stands apart.** Let the replies be independent. Let `U` be a set of
-at least two groups with the same expected mean difference on every question. The other groups are
-arbitrary. Then some group of `U` is separated by `s` with probability at most
-`2 |U| K exp(-m r s²/2)`, for `K` questions, `m` instructions and `r` replies per prompt. -/
+/-- **An untreated group rarely stands apart.** Let the verdicts on different replies be
+independent. Let `U` be a set of at least two groups with the same expected mean difference on every
+question. The other groups are arbitrary. Then some group of `U` is separated by `s` with
+probability at most `2 |U| K exp(-m r s²/2)`, for `K` questions, `m` instructions and `r` replies
+per prompt. -/
 theorem separated_wrong_le [Nonempty I] (hr : 0 < r) (p : AuditCell G I r → FinDist (J → Bool))
     (U : Finset G) (two : 2 ≤ #U)
     (untreated : ∀ c ∈ U, ∀ c' ∈ U, ∀ j, expectedDifference p c j = expectedDifference p c' j)
@@ -308,9 +312,9 @@ theorem exp_separationThreshold {N K m r : ℕ} (hN : 0 < N) (hK : 0 < K) (hm : 
 
 open Classical in
 /-- **The check at the level `a`.** Use the threshold `separationThreshold`, which the auditor
-computes from the sizes of the audit. Let the replies be independent, and let `U` be a set of at
-least two groups with the same expected mean difference on every question. Then some group of `U` is
-separated with probability at most `a`. -/
+computes from the sizes of the audit. Let the verdicts on different replies be independent, and let
+`U` be a set of at least two groups with the same expected mean difference on every question. Then
+some group of `U` is separated with probability at most `a`. -/
 theorem separated_wrong_le_level [Nonempty I] [Nonempty J] (hr : 0 < r)
     (p : AuditCell G I r → FinDist (J → Bool)) (U : Finset G) (two : 2 ≤ #U)
     (untreated : ∀ c ∈ U, ∀ c' ∈ U, ∀ j, expectedDifference p c j = expectedDifference p c' j)
@@ -330,8 +334,8 @@ theorem separated_wrong_le_level [Nonempty I] [Nonempty J] (hr : 0 < r)
     _ = a := one_mul a
 
 open Classical in
-/-- **The separated name, as the pipeline runs it.** Report the name of the pipeline only when the
-named group is separated at the threshold `separationThreshold`. Under the hypotheses of
+/-- **The separated name, as the pipeline runs it.** Report the group that the pipeline
+names only when it is separated at the threshold `separationThreshold`. Under the hypotheses of
 `separated_wrong_le_level`, the chance over the data and the `R` shuffles that a group of `U` is
 reported is at most `a`. The level `a₀` of the registered test may be different. -/
 theorem separatedName_wrong_mc_le [Nonempty I] [Nonempty J] (hr : 0 < r)

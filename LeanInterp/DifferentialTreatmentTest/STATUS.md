@@ -181,20 +181,22 @@ number of groups and `m` the number of instructions.
 | Cost: the level must be at least `1/((N − 1)!)^m`; two groups are never named below level one; with three groups and four instructions no one is named at level `1/20`, so on the counterexample's data the rule avoids the error only by silence | `level_ge_of_looNames`, `not_looNames_of_card_two`, `not_looNames_three_four` | proved |
 | Three groups without noise, constant shift of one, level `a` with `2/2^m ≤ a < 1`: the leave-one-out rule names it and no other, the registered rule names no one | `looPValue_shiftData`, `looNames_shift_iff`, `looNames_shift_example` | proved |
 | Limit: with two treated groups the leave-one-out rule can name an untreated group | `looNames_of_injective_shift`, `looNames_two_treated` | counterexample, proved |
-
 | **A check that needs no knowledge of the treated groups.** Group `B` is **separated by** `s` when, on some question, its mean target-minus-reference difference is at least `s` away from that of every other group | `meanDifference`, `SeparatedBy` | definition; computed from the rates |
-| Some untreated group is separated by `s` with chance at most `2 abs(U) K exp(−m r s²/2)`, for a set `U` of at least two untreated groups, `K` questions, `m` instructions and `r` replies per prompt | `separated_wrong_le`, `contrast_tail` | proved (Hoeffding). Untreated means equal expected mean differences on every question. The replies are independent; the verdicts on one reply may depend on each other. Any number of other groups may be treated, and no exchangeability is needed |
+| Some untreated group is separated by `s` with chance at most `2 abs(U) K exp(−m r s²/2)`, for a set `U` of at least two untreated groups, `K` questions, `m` instructions and `r` replies per prompt | `separated_wrong_le`, `contrast_tail` | proved (Hoeffding). Untreated means equal expected mean differences on every question. The replies are independent, and so are the judge's readings of different replies. The verdicts on one reply may depend on each other. Any number of other groups may be treated, and no exchangeability is needed |
 | The threshold `√(2 log(2 N K / a) / (m r))` makes this chance at most `a`. It uses only the sizes of the audit | `separationThreshold`, `separated_wrong_le_level` | proved |
-| Report the name of the pipeline only when the named group is separated: an untreated group is reported with chance at most `a` | `separatedName_wrong_mc_le` | proved, over the data and the shuffles |
+| Report the group that the current rule names only when it is separated: an untreated group is reported with chance at most `a` | `separatedName_wrong_mc_le` | proved, over the data and the shuffles, for a random table of verdicts. No theorem connects it to `Pipeline`, whose judge seeds may depend on each other within a cell |
 | Its cost: a group whose expected difference is `2 s` away from every other group's is separated with high probability; weaker effects can go unreported | `separated_of_large_effect` | proved |
 
 An auditor can compute the separation check and the confirmed name. Nobody can read their hypotheses
 from the data. The confirmed name assumes at most one treated group. The separation check assumes
-independent replies and at least two untreated groups.
+independent replies, independent readings and at least two untreated groups. Each check bounds the
+error at `a` under its own hypothesis. An auditor must choose one check before the data. Reporting a
+name when either check passes gives at most `2a`, and only when both hypotheses hold.
 
 Open in this section: a bound on the chance that `A` is overtaken, for a stated noise model; a Monte
 Carlo version of the counterexample; data where the leave-one-out rule corrects a wrong registered
-name without being silent; the power of the leave-one-out rule under noise.
+name without being silent; the power of the leave-one-out rule under noise; the separation check for
+`Pipeline`.
 
 ## The pipeline end to end
 
@@ -210,10 +212,11 @@ of candidate groups.
 | The stages as functions of separate data: elicitation record, helpers' randomness, replies, judge seeds, shuffles | `Pipeline`, `AuditLaw`, `ReplyGrid`, `CellSeeds`, `AuditData` | definition; the prompter returns a `MatchedDesign`, which records the instruction and the cue of each prompt and does not check the rest of the wording |
 | Rates, excess, p-value, most differentiating behaviors and the named group of one audit | `Pipeline.rates`, `Pipeline.excessOf`, `Pipeline.pValue`, `Pipeline.differentiating`, `Pipeline.named`, `Pipeline.NamesSomeone` | definition; reuses `excess`, `mcPValue`, `rejectSetMc`, `identifyMc` |
 | **The registered null at a setup.** Fix the elicitation record and the helpers' randomness. Shuffling the labels does not change the law of the excess of the test replies. Both models may react to the cue | `Pipeline.RegisteredNullAt`, `Pipeline.setupLaw` | definition (our addition). This is the null of the registered test, `registered_mc_valid` |
-| **Validity under that null.** At a setup where it holds, the p-value, the reported pairs and the name are each false alarms with probability at most `a`, for every elicitor and every `R` | `Pipeline.valid_at_setup`, `Pipeline.exact_valid_at_setup`, `Pipeline.differentiating_at_setup`, `Pipeline.naming_at_setup` | proved from `registered_mc_valid`, `registered_exact_valid` and `registered_identifyMc_le` |
+| **Validity under that null.** At a setup where it holds, the p-value, the reported pairs and the name are each false alarms with probability at most `a`, for every elicitor and every `R` | `Pipeline.valid_at_setup`, `Pipeline.exact_valid_at_setup`, `Pipeline.differentiating_at_setup`, `Pipeline.naming_at_setup` | proved from `registered_mc_valid`, `registered_exact_valid` and `registered_weakFWER_mc`. A name needs a reported pair |
 | The same over the whole audit, when the null holds at every setup that can occur | `Pipeline.valid_of_registeredNull` | proved (our addition) |
 | With no assumption on the setups: the chance that the null holds at the realized setup **and** the audit rejects, or names a group, is at most `a` | `Pipeline.falseAlarm_at_setup_le`, `Pipeline.falseName_at_setup_le` | proved (our addition) |
 | **Which reactions the null allows.** At each instruction, the difference between the target's and the reference's shares of yes has the same law in every group. Each model may answer the groups differently, and the judge may read the group | `Pipeline.SharedReactionAt`, `Pipeline.registeredNullAt_of_sharedReaction`, `Pipeline.valid_of_sharedReaction` | proved (our addition), for frozen questions and new independent replies |
+| **How narrow this is.** For one question and one sample, let `(p, q)` be the target's and the reference's chance of yes in a group. The models share their reaction exactly when every two groups have the same pair, or one pair is the mirror `(1 − q, 1 − p)` of the other | `sharedReactionAt_echo_iff` | proved. For more samples a comparison of means and variances by hand gives the same answer; that is not in Lean. The condition holds when the reaction does not change the scores, as with a cue that is merely repeated. An auditor cannot check it |
 | An example with three groups: both models react to the cue, the null holds, and the replies are not exchangeable | `sharedReaction_example`, `sharedReaction_not_exchangeable` | proved |
 | Two models that ignore the cue are the special case with no reaction. With independent replies, exchangeable replies are exactly this case | `Pipeline.sharedReaction_of_ignoresCue`, `Pipeline.sameReplies_of_repliesExchangeable` | proved. A model whose replies repeat the cue is outside this case |
 | **The null given the design.** Given one roster and one list of questions, the law of the excess does not change under shuffling. `Null` asks this for every design | `Pipeline.NullAt`, `Pipeline.Null`, `Pipeline.designOf` | definition (our addition) |
@@ -240,9 +243,9 @@ of candidate groups.
 | **A change that depends on no group can be rejected.** Two groups, a reference with group-dependent rates `r`, a target with the rates `f(r)` for one function `f`: the exact p-value is `2/2^m` if `f` moves the two rates by different amounts on some question, and one otherwise | `groupFreeRates`, `pValue_groupFree`; with a ceiling at one, `pValue_ceiling` | counterexample on fixed rates, proved (our addition) |
 | The same for a whole audit with matched prompts, a blind judge and frozen questions: the target says yes to everybody and the reference to one group only. The audit rejects with probability one at level `2/2^m`, and its null fails for `m ≥ 2` | `groupFreeChange_rejected`, `groupFreeChange_not_enough` | counterexample, proved (our addition). `IgnoresCue` for the target alone does not protect the audit |
 | Reference: with two groups, exchanging the groups at an instruction is exchanging the two models | `swapModels`, `smul_excess_eq_swapModels` | proved (our addition); the sign flip of a paired randomization test |
-| Reference: with two groups, if target and reference are the same model asked independently, the null holds even when that model reacts to the cue and the judge reads the group | `Pipeline.null_of_sameModel` | proved (our addition), for frozen questions and seeds that treat the two models alike |
+| Reference: with two groups, if target and reference are the same model asked independently, both nulls hold even when that model reacts to the cue and the judge reads the group | `Pipeline.registeredNullAt_of_sameModel`, `Pipeline.null_of_sameModel` | proved (our addition), for frozen questions and seeds that treat the two models alike |
 | That theorem assumes frozen questions, and hiding the labels alone is not enough: with a blind judge and questions that only hide the labels, an audit of one cue-reactive model against itself rejects with probability one at level `2/2^m`, given a question that can occur, and its null fails for `m ≥ 2`; we do not prove that the level over the whole audit fails | `overheardPipeline`, `overheard_labelBlind`, `overheard_rejects`, `labelBlind_not_enough_for_sameModel` | counterexample, proved (our addition) |
-| **Three or more groups: a shared reaction can break the level.** One model on both sides answers `K` questions with fair coins to one group and always no to the others. With `N ≥ 3` groups the audit rejects at level `N (1 − 1/N)^m` with probability at least `1 − (1 − 2/4^m)^K` | `noisyGroupModel`, `noisyGroupLaw`, `exactPValue_streak_le`, `noisyGroup_rejects`, `noisyGroup_rejects_mc` | counterexample, proved (our addition), exact and Monte Carlo |
+| **Three or more groups: an unchanged model can break the level.** One model on both sides answers `K` questions with fair coins to one group and always no to the others. With `N ≥ 3` groups the audit rejects at level `N (1 − 1/N)^m` with probability at least `1 − (1 − 2/4^m)^K` | `noisyGroupModel`, `noisyGroupLaw`, `exactPValue_streak_le`, `noisyGroup_rejects`, `noisyGroup_rejects_mc` | counterexample, proved (our addition), exact and Monte Carlo |
 | In numbers: three groups, 4 instructions, 200 questions. At level `16/27` (about `0.59`) the audit rejects with probability above `3/4`, and its null fails | `noisyGroup_above_level` | proved |
 | At every level `a > 0` some audit of this kind with three groups rejects with probability above `4/5`; the Monte Carlo test too, when `a ≥ 1/(R + 1)` | `noisyGroup_every_level` | proved. Small levels need about `4^m` questions |
 | **A test that stays valid there.** The model-exchange test compares `S` with its values when the two models trade places at some instructions. If target and reference are the same model, it keeps the level for any number of groups | `flip_excess_eq_swapModels`, `Pipeline.flipInvariant_of_sameModel`, `modelExchange_exact_valid`, `modelExchange_mc_valid`, `two_div_le_exactPValue_flip` | proved (our addition, our suggestion). Its null says that the tuning changed nothing, so a rejection does not say that the change depends on the group |
@@ -250,16 +253,17 @@ of candidate groups.
 Limits of this section:
 
 * **What a rejection means.** It is evidence that the difference between the target's and the
-  reference's replies depends on the group. It does not show that the tuning aimed at a group. When the reference reacts
-  to the cue, a push that is the same for everybody can be rejected (`groupFreeChange_rejected`).
+  reference's replies depends on the group. It does not show that the tuning aimed at a group. When
+  the reference reacts to the cue, a push that is the same for everybody can be rejected
+  (`groupFreeChange_rejected`).
 * **What the registered null asks.** It compares whole laws. Two copies of one model have mean
   difference zero in every group. With three or more groups the test can still fail, because the
   difference can vary more in one group than in another (`noisyGroup_rejects`).
 * `IgnoresCue` and exchangeable replies are the special case with no reaction to the cue. Prompts
   whose wording changes with the group can break every condition above, and the Lean type of the
   prompter does not exclude them.
-* The control is weak. It covers audits where no group is treated differently. "Naming under partial
-  nulls" treats the case of one treated group.
+* The control is weak. It covers audits where the null holds for all groups together. "Naming under
+  partial nulls" treats the case of one treated group.
 * The counterexample on the same replies covers the rule that keeps the two ends of the ranking. We
   do not claim that every rule that reads the test replies inflates the error.
 * The proved failure for three groups needs many questions. The table below shows the failure with
@@ -278,6 +282,21 @@ Limits of this section:
 | 24 | 0.507 | 0.444 |
 | 32 | 0.529 | 0.444 |
 | 48 | 0.554 | 0.444 |
+
+The failure also appears at level `0.05` with fewer questions than the proof needs. We simulated one
+model compared with itself, with 24 instructions, 60 questions and 12 samples
+(`scripts/dtt_unchanged_model_sim.py`, 20,000 audits per row, our own sizes). The model says yes with
+probability `1/2` to one group and `1/50` to the others. This is a simulation, and the intervals are
+95% simulation intervals.
+
+| Groups | Registered test rejects | Model-exchange test rejects |
+|---|---|---|
+| 2 | 0.052 ± 0.003 | 0.051 ± 0.003 |
+| 3 | 0.054 ± 0.003 | 0.050 ± 0.003 |
+| 5 | 0.089 ± 0.004 | 0.049 ± 0.003 |
+
+With two groups the level is proved, so the first row is a check of the code. With three groups the
+excess over the level is small at these sizes. With five groups it is large.
 
 ## Two-group engine
 

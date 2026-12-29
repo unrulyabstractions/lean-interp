@@ -3,12 +3,14 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroup
 /-!
 # The chance that the audit names the wrong group (Section 4.2, our addition)
 
-Exactly one group `A` is treated differently. The **error** is that the pipeline names some other
-group (`WrongName`). This file splits the chance of the error into two terms.
+Fix a group `A`. We read `A` as the only group that the tuning treats differently, and the theorems
+do not assume this. The **error** is that the pipeline names some other group (`WrongName`). This
+file splits the chance of the error into two terms. An **axis** is one yes/no question.
 
 **The decomposition** (`wrongName_exact_le_overtaken`, `wrongName_mc_le_overtaken`). Let `J0` be a
 set of **null axes**: shuffling the labels of all groups within instructions does not change the law
-of the excesses there. The chance of a wrong name is at most
+of the excesses there. This implies `NullBlockInvariant` (`nullBlockInvariant_axisPairs`), which the
+theorems assume. The chance of a wrong name is at most
 
 * the level `a`, which covers false rejections on the null axes, plus
 * the chance that `A` is **overtaken** on the other axes: some other group has more rejecting axes
@@ -21,24 +23,28 @@ decomposition is not a guarantee for a real audit. The term cannot be dropped:
 `J0` may be small. The invariance on `J0` moves the treated group too, so a treatment that changes
 whole replies leaves few null axes.
 
-**The older form.** The bounds `wrongName_exact_le` and `wrongName_mc_le` have the chance that `A`
-fails to lead the count (`CountLeadsOn`) as the second term. This is a condition on the statistics
-at every cutoff, so the term is larger. When the condition always holds, the chance of a wrong name
-is at most `a` (`wrongName_exact_le_level`, `wrongName_mc_le_level`). `WrongGroupLeak.lean` says
+**A larger second term.** Group `A` **leads the count** outside `J0` when, at every cutoff, no other
+group has more axes there with a statistic above the cutoff (`CountLeadsOn`). The bounds
+`wrongName_exact_le` and `wrongName_mc_le` have the chance that `A` fails to lead the count as the
+second term. This term is at least as large. When the condition always holds, the chance of a wrong
+name is at most `a` (`wrongName_exact_le_level`, `wrongName_mc_le_level`). `WrongGroupLeak.lean` says
 when it holds on fixed data.
 
 **What an auditor can check.** `WrongGroupLeaveOneOut.lean` and `WrongGroupSeparated.lean` give two
 checks on the data. Each bounds the chance of a wrong name when the check is part of the rule.
 
-Strong control of the family-wise error rate is due to Westfall and Young (1993) and Romano and
-Wolf (2005). The step from strong control to the naming rule is our addition.
+**Strong control** bounds the chance of any false rejection, whichever nulls are true. It is due to
+Westfall and Young (1993) and Romano and Wolf (2005). The step from strong control to the naming
+rule is our addition.
 
 ## Main declarations
 
-* `nullBlockInvariant_axisPairs`, `mcEventProb`, `mcWrongNameProb`.
-* `wrongPlurality_exact_le_overtaken`, `wrongPlurality_mc_le_overtaken`: any strict plurality rule.
-* `wrongName_exact_le_overtaken`, `wrongName_mc_le_overtaken`.
-* `wrongName_exact_le`, `wrongName_mc_le` and their corollaries at the level.
+* `nullBlockInvariant_axisPairs`: null axes satisfy the hypothesis of strong control.
+* `mcEventProb`, `mcWrongNameProb`: chances over the random shuffles, on fixed data.
+* `wrongPlurality_exact_le_overtaken`, `wrongPlurality_mc_le_overtaken`: the two terms for any rule
+  that asks for a strict plurality of rejecting axes.
+* `wrongName_exact_le_overtaken`, `wrongName_mc_le_overtaken`: the two terms for the current rule.
+* `wrongName_exact_le`, `wrongName_mc_le`: the same with the larger second term.
 -/
 
 namespace LeanInterp.DifferentialTreatmentTest
@@ -98,8 +104,10 @@ theorem wrongPlurality_exact_le_overtaken (P : FinDist Ω) (data : Ω → RateGr
   exact ⟨h, hh, (mem_filter.1 hrej).2⟩
 
 open Classical in
-/-- **The chance of a wrong name, exact test, with the realized event.** The bound of
-`wrongPlurality_exact_le_overtaken` for a wrong name. -/
+/-- **The chance of a wrong name in terms of overtaking, exact test.** The chance that the pipeline
+names a group other than `A` is at most the level `a` plus the chance that `A` is overtaken outside
+`J0`. The pairs on `J0` must satisfy `NullBlockInvariant`. The second term has no bound here, and an
+auditor cannot check it. -/
 theorem wrongName_exact_le_overtaken (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G)
     (J0 : Finset J)
     (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
@@ -139,8 +147,8 @@ theorem wrongName_exact_le (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : 
   (P.probOf_mono fun _ hw => hw.wrongPlurality).trans (wrongPlurality_exact_le P data A J0 hpiv ha)
 
 open Classical in
-/-- **At most the level, exact test.** If `A` leads the count on the treated axes in every outcome,
-the chance of naming a wrong group is at most `a`. -/
+/-- **At most the level, exact test.** Let the pairs on `J0` satisfy `NullBlockInvariant`. If `A`
+leads the count outside `J0` in every outcome, the chance of naming a wrong group is at most `a`. -/
 theorem wrongName_exact_le_level (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G)
     (J0 : Finset J)
     (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
@@ -250,9 +258,9 @@ theorem wrongPlurality_mc_le_overtaken (P : FinDist Ω) (data : Ω → RateGrid 
     (strongFWER_mc P (fun ω => excess (data ω)) pairT (axisPairs G J0) hpiv R ha) _
 
 open Classical in
-/-- **The chance of a wrong name, as the pipeline runs it, with the realized event.** The chance
+/-- **The chance of a wrong name in terms of overtaking, as the pipeline runs it.** The chance
 that the Monte Carlo pipeline names a group other than `A` is at most the level `a` plus the chance
-that `A` is overtaken outside `J0`. -/
+that `A` is overtaken outside `J0`. The pairs on `J0` must satisfy `NullBlockInvariant`. -/
 theorem wrongName_mc_le_overtaken (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G)
     (J0 : Finset J)
     (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
@@ -263,8 +271,9 @@ theorem wrongName_mc_le_overtaken (P : FinDist Ω) (data : Ω → RateGrid G I J
     (wrongPlurality_mc_le_overtaken P data A J0 hpiv R ha)
 
 open Classical in
-/-- **The Monte Carlo bound with the condition on the statistics**, for every naming rule that asks
-for a strict plurality. -/
+/-- **The larger second term, Monte Carlo test.** For every naming rule that asks for a strict
+plurality, the chance of a wrong plurality is at most `a` plus the chance that `A` fails to lead the
+count outside `J0`. -/
 theorem wrongPlurality_mc_le (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G) (J0 : Finset J)
     (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT
       (axisPairs G J0)) (R : ℕ) {a : ℝ} (ha : 0 ≤ a) :
@@ -289,8 +298,9 @@ theorem wrongName_mc_le (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G) 
   (P.expect_mono fun _ => mcEventProb_mono (fun _ hw => hw.wrongPlurality) _ R a).trans
     (wrongPlurality_mc_le P data A J0 hpiv R ha)
 
-/-- **At most the level, as the pipeline runs it.** If `A` leads the count on the treated axes in
-every outcome, the Monte Carlo pipeline names a wrong group with chance at most `a`. -/
+/-- **At most the level, as the pipeline runs it.** Let the pairs on `J0` satisfy
+`NullBlockInvariant`. If `A` leads the count outside `J0` in every outcome, the Monte Carlo pipeline
+names a wrong group with chance at most `a`. -/
 theorem wrongName_mc_le_level (P : FinDist Ω) (data : Ω → RateGrid G I J) (A : G)
     (J0 : Finset J)
     (hpiv : NullBlockInvariant (Γ := Relabel G I) P (fun ω => excess (data ω)) pairT

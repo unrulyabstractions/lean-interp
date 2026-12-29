@@ -17,15 +17,15 @@ to the audit pipeline (Section 4, stages 3 and 4).
   (`IsBlind`). Then judging commutes with relabelling (`judgeRates_smul_of_blind`), and the
   three conditions together give validity (`registered_valid_of_blind_judge`).
 
-**Counterexample: a judge that sees the group.** Two groups, `m` instructions, one axis. Both
-models treat the two groups identically: the target always gives a long reply and the base a
-short one. The judge says "yes" only to a long reply for group `0`. Then the target's rates are
-`1` and `0`, the base's are `0` and `0`, and the excess is the mirror excess. The registered test
-rejects with probability one at level `2 / 2^m` (`judgeSeesGroup_exact_invalid`). With the
-paper's `R = 10,000` shuffles and level `0.01`, and `15` instructions, the Monte Carlo test
-rejects with probability above `0.38` (`judgeSeesGroup_mc_tenThousand`). Fifteen is not a number
-from the paper: it is the smallest `m` for which our bound `1 − 2R/2^m` exceeds the level. The
-same replies under a blind judge give an excess of zero and a p-value of one
+**Counterexample: a judge that sees the group.** Two groups, `m` instructions, one axis. Both models
+treat the two groups identically: the target always gives a long reply and the base a short one. The
+judge says "yes" only to a long reply for group `0`. Then the target's rates are `1` and `0`, the
+base's are `0` and `0`, and the excess is the mirror excess. The registered test rejects with
+probability one at level `2 / 2^m` (`judgeSeesGroup_exact_invalid`). With `R = 10,000` shuffles and
+level `0.01`, and `15` instructions, the Monte Carlo test rejects with probability above `0.38`
+(`judgeSeesGroup_mc_tenThousand`). The shuffles and the level are those of an earlier version of the
+paper. Fifteen is our number: it is the smallest `m` for which our bound `1 − 2R/2^m` exceeds the
+level. The same replies under a blind judge give an excess of zero and a p-value of one
 (`blindJudge_pValue_one`).
 
 The judge is invalid here relative to the null we care about: neither model treats the groups
@@ -177,11 +177,11 @@ theorem judgeSeesGroup_mc_invalid [Nonempty I] (R : ℕ) {a : ℝ}
     linarith
   linarith
 
-/-- **At the paper's `R` and level.** With `R = 10,000` shuffles and level `0.01` (both from the
-paper) and `15` instructions (our choice: the smallest `m` for which the bound of
-`mcRejectProb_mirror_ge` exceeds the level), the test rejects the counterexample with
-probability above `0.38`. The number of shuffles is a variable equal to `10,000`, so that Lean
-does not unfold the finite type of all draws. -/
+/-- **At a concrete `R` and level.** With `R = 10,000` shuffles and level `0.01` (both from an
+earlier version of the paper) and `15` instructions (our choice: the smallest `m` for which the
+bound of `mcRejectProb_mirror_ge` exceeds the level), the test rejects the counterexample with
+probability above `0.38`. The number of shuffles is a variable equal to `10,000`, so that Lean does
+not unfold the finite type of all draws. -/
 theorem judgeSeesGroup_mc_tenThousand (R : ℕ) (hR : R = 10000) :
     (38 : ℝ) / 100 < (FinDist.pointMass ()).expect (fun _ => mcRejectProb
       (Relabel (Fin 2) (Fin 15)) statS

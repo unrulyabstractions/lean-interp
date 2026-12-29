@@ -1,3 +1,4 @@
+import LeanInterp.DifferentialTreatmentTest.PipelineNull
 import LeanInterp.DifferentialTreatmentTest.PipelineModels
 
 /-!
@@ -19,21 +20,23 @@ model that got the same prompts and the same judge. This file states what that s
   subtraction removes it. A reaction changes the law from which each reply is drawn. The two models
   draw separately, so their measured rates can differ by chance, and the subtraction leaves noise. A
   reaction **cancels in law** when shuffling the group labels does not change the law of this noise.
-* **Shared reactions cancel in law, for two groups.** Suppose the target and the reference are the
+* **An unchanged model is safe with two groups.** Suppose the target and the reference are the
   same model `m`, asked independently. The model may react to the cue in any way, and the judge may
   even read the group. A **seed** is the random input of one verdict. The seeds treat the two models
   alike when swapping the target's seeds with the reference's does not change their law. With two
-  groups, frozen questions and such seeds, the pipeline's null still holds
-  (`Pipeline.null_of_sameModel`), so the bound on the p-value in `Pipeline.lean` applies. The reason
+  groups, frozen questions and such seeds, the null of the registered test still holds at every
+  setup (`Pipeline.registeredNullAt_of_sameModel`). So does the null given the design
+  (`Pipeline.null_of_sameModel`). The bounds on the p-value then apply. The reason
   is a symmetry: with two groups, exchanging the groups at an instruction flips the sign of the
   excess, and so does exchanging the two models (`smul_excess_eq_swapModels`). We assume
   frozen questions here. Hiding only the group labels from the conjecturer is not enough
   (`labelBlind_not_enough_for_sameModel` in `PipelineFrozen.lean`).
 
 **What the reference does not buy.** The null of the pipeline is about the whole law of the excess.
-For three or more groups, shared reactions need not cancel in law. A group with noisier replies can
-have a noisier excess, and shuffles then mix unlike cells. `PipelineThreeGroups.lean` proves that
-the test can then exceed every level by a wide margin. `PipelineModelExchange.lean` gives a test
+For three or more groups, the reaction of an unchanged model need not cancel in law. A group with
+noisier replies can have a noisier excess, and shuffles then mix unlike cells.
+`PipelineThreeGroups.lean` proves that at every level, however small, such an audit can reject with
+probability above `4/5`. `PipelineModelExchange.lean` gives a test
 that stays valid there. A condition under which the registered test itself stays valid is in
 `PipelineSharedReaction.lean`.
 
@@ -235,34 +238,39 @@ theorem Pipeline.expect_exchangeModels
   refine Fintype.sum_equiv twice.toPerm _ _ fun z => ?_
   rw [Function.Involutive.coe_toPerm, weight]
 
-variable [DecidableEq Cand] [DecidableEq Question]
-
-/-- **Shared reactions cancel in law, for two groups.** Let the target and the reference be the same
-model `m`, asked independently. It may react to the group cue in any way, and the judge may read
-the group. If the questions are frozen and the seed law treats the two models alike, the null of
-the pipeline holds, so the audit rejects with probability at most `a`. The replies of different
-groups can still have different laws. The naming rule names no one when there are two groups
-(`identifyMc_eq_none_of_two_groups`), so the content here is the bound on the p-value. -/
-theorem Pipeline.null_of_sameModel (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed)
-    (two : Fintype.card G = 2) (frozen : A.FrozenQuestions) (setup : FinDist (Elic × Helper))
-    (m : X → FinDist Resp) (seeds : FinDist (CellSeeds n J Seed))
-    (alike : ∀ ξ, seeds.prob (swapSeeds ξ) = seeds.prob ξ) :
-    A.Null ⟨setup, independentReplies m m n, seeds⟩ := by
-  intro d hd h γ
+/-- **An unchanged model with two groups satisfies the registered null.** Let the target and the
+reference be the same model `m`, asked independently. It may react to the group cue in any way, and
+the judge may read the group. If the questions are frozen and the seed law treats the two models
+alike, the registered null holds at every setup. The replies of different groups can still have
+different laws. -/
+theorem Pipeline.registeredNullAt_of_sameModel
+    (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed) (two : Fintype.card G = 2)
+    (frozen : A.FrozenQuestions) (setup : FinDist (Elic × Helper)) (m : X → FinDist Resp)
+    (seeds : FinDist (CellSeeds n J Seed)) (alike : ∀ ξ, seeds.prob (swapSeeds ξ) = seeds.prob ξ)
+    (σ : Elic × Helper) :
+    A.RegisteredNullAt ⟨setup, independentReplies m m n, seeds⟩ σ := by
+  intro h γ
   set s : I → Bool := fun i => decide (γ i ≠ 1)
-  rw [FinDist.expect_cond, FinDist.expect_cond, Pipeline.law, FinDist.expect_compose,
-    FinDist.expect_compose]
-  congr 1
-  refine congrArg setup.expect (funext fun σ => ?_)
   refine Eq.trans ?_ (A.expect_exchangeModels setup m seeds alike σ s _)
   refine congrArg (FinDist.expect _) (funext fun z => ?_)
-  -- The frozen design ignores the exchange, and the excess turns into the shuffled excess.
-  have design : A.designOf (σ, exchangeModels s z) = A.designOf (σ, z) :=
-    congrArg (Prod.mk (A.elicitor σ.1)) (frozen σ.2 _ _ _)
+  -- Exchanging the models turns the excess into the shuffled excess.
   have shuffled : A.excessOf (σ, exchangeModels s z) = γ • A.excessOf (σ, z) := by
     rw [Pipeline.excessOf, Pipeline.excessOf, smul_excess_eq_swapModels two]
     exact congrArg excess (A.rates_swap frozen σ.1 σ.2 s z.1 z.2)
-  simp only [design, shuffled]
+  exact congrArg h shuffled.symm
+
+/-- **The same for the null given the design.** Under the hypotheses of
+`registeredNullAt_of_sameModel`, the null of the pipeline holds at every design, so the audit
+rejects with probability at most `a`. The naming rule names no one when there are two groups
+(`identifyMc_eq_none_of_two_groups`), so the content here is the bound on the p-value. -/
+theorem Pipeline.null_of_sameModel [DecidableEq Cand] [DecidableEq Question]
+    (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed)
+    (two : Fintype.card G = 2) (frozen : A.FrozenQuestions) (setup : FinDist (Elic × Helper))
+    (m : X → FinDist Resp) (seeds : FinDist (CellSeeds n J Seed))
+    (alike : ∀ ξ, seeds.prob (swapSeeds ξ) = seeds.prob ξ) :
+    A.Null ⟨setup, independentReplies m m n, seeds⟩ := fun _ =>
+  Pipeline.nullAt_of_registeredNull frozen fun σ _ _ =>
+    A.registeredNullAt_of_sameModel two frozen setup m seeds alike σ
 
 end SameModel
 

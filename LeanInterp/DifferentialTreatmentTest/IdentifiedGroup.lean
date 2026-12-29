@@ -3,9 +3,9 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroupBound
 /-!
 # The most differently treated group: the current naming rule (Section 4.2)
 
-A rejection says that some group is treated differently. The current draft names that group in two
-steps. Let `t_{c,j}` be the standardized excess of group `c` on behavior `j` (`Registered.lean`). A
-behavior is one yes/no question, and this folder calls it an **axis**.
+A rejection of the registered test does not say which group caused it. The current draft picks a
+group in two steps. Let `t_{c,j}` be the standardized excess of group `c` on behavior `j`
+(`Registered.lean`). A behavior is one yes/no question, and this folder calls it an **axis**.
 
 1. **Most differentiating behaviors.** Each shuffle of the labels gives one largest `|t|` over all
    pairs. The p-value of the pair `(c, j)` is the share of shuffles whose largest `|t|` reaches

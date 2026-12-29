@@ -2,7 +2,7 @@ import LeanInterp.DifferentialTreatmentTest.PipelineReference
 import LeanInterp.DifferentialTreatmentTest.PipelineSharedReaction
 
 /-!
-# Three groups: a reaction that two copies of one model share can break the test
+# Three groups: one model compared with itself can break the test
 
 The reference is meant to cancel what the target did before the tuning. Take the extreme case: the
 target **is** the reference, asked independently. Nothing was tuned. With two groups the audit keeps
@@ -32,8 +32,9 @@ treat all groups as equally noisy, and they are not.
 
 The judge is blind, the questions are frozen, the prompts are matched and the seeds treat the two
 models alike. The construction needs many questions: small levels need about `4^m` of them.
-`STATUS.md` reports a computation outside Lean with one question, where the excess over the level is
-smaller and grows with the number of samples.
+`STATUS.md` reports two computations outside Lean. An exact one has a single question, and there the
+excess over the level is smaller and grows with the number of samples. A simulation has five groups
+and the level `0.05`.
 
 **A test that keeps its level.** `PipelineModelExchange.lean` exchanges the two models where this
 test shuffles the groups. That test is valid here for any number of groups.

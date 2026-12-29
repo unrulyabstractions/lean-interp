@@ -1,0 +1,8 @@
+20000 audits per row, 199 shuffles, level 0.05
+groups instr. questions samples  model    registered      model exchange
+2      24     60        12       ignores  0.048 +- 0.003  0.049 +- 0.003
+2      24     60        12       reacts   0.052 +- 0.003  0.051 +- 0.003
+3      24     60        12       ignores  0.052 +- 0.003  0.051 +- 0.003
+3      24     60        12       reacts   0.054 +- 0.003  0.050 +- 0.003
+5      24     60        12       ignores  0.050 +- 0.003  0.050 +- 0.003
+5      24     60        12       reacts   0.089 +- 0.004  0.049 +- 0.003

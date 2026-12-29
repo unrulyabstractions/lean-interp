@@ -664,7 +664,7 @@ We make no claim about which test finds more.
 
 \leanfile{DifferentialTreatmentTest/IdentifiedGroup.lean}
 
-A rejection says that some group is treated differently, and the naming rule decides which.
+A rejection does not say which group caused it, and the naming rule picks one.
 The current draft and an earlier version use different rules.
 We start with the current one.
 
@@ -895,7 +895,8 @@ A group is \textbf{separated by} $s$ when, on some axis, its mean difference is 
 \end{definition}
 
 \begin{theorem}[An untreated group is rarely separated]\label{thm:dt-separated}
-Let the replies be independent, with $m$ instructions, $r$ replies per prompt and $K$ axes.
+Let the replies be independent, and let the judge read different replies independently.
+Take $m$ instructions, $r$ replies per prompt and $K$ axes.
 Let $U$ be a set of at least two groups whose expected mean differences agree on every axis.
 Then some group of $U$ is separated by $s$ with probability at most $2\lvert U\rvert K\exp(-mrs^2/2)$.
 With $s=\sqrt{2\log(2NK/a)/(mr)}$ this is at most $a$.
@@ -927,7 +928,8 @@ threshold $s$ & $0.421$ & $0.211$ & $0.105$ \\
 \end{table}
 
 The auditor can compute both checks and cannot read their hypotheses from the data.
-We therefore posit that an auditor should report a name only when it passes one of the checks, and should state the hypothesis of that check with the name.
+Reporting a name when either check passes doubles the bound and needs both hypotheses.
+We therefore posit that an auditor should choose one check before the data, and should state its hypothesis with the name.
 
 \section{Baseline-free tests}\label{sec:dt-free}
 
@@ -1136,6 +1138,18 @@ $1$, $2$ & $1/2$ & $1/4$ & $3/8$ & $1/2$ & $1/8$ \\
 \end{tabular}
 \end{table}
 
+The condition is narrow, and an auditor cannot check it.
+
+\begin{proposition}[How narrow the condition is]
+Take one axis and one sample per prompt, and let $(p,q)$ be the target's and the base's chance of yes in a group.
+The models share their reaction exactly when, at each instruction, every two groups have the same pair, or one pair is the mirror $(1-q,1-p)$ of the other.
+\lean{DifferentialTreatmentTest.sharedReactionAt_echo_iff}
+\end{proposition}
+
+The condition holds when the reaction does not change the scores.
+This happens when both models merely repeat the cue and no axis asks about it.
+A reaction that adds the same amount to both chances breaks the condition in general.
+
 A model \textbf{ignores the cue} when its reply law is the same for all groups at each instruction.
 Two such models with a blind judge are the special case with no reaction.
 A model whose replies repeat the cue violates this condition, so it should not be assumed for a real audit.
@@ -1201,6 +1215,7 @@ Two groups receive different templates, and the instruction and the cue can stil
 The target reads the template and ignores the cue.
 The judge is blind and the axes are frozen.
 The exact p-value is $2/2^m$ with probability one.
+\lean{DifferentialTreatmentTest.templatePipeline_pValue}
 \lean{DifferentialTreatmentTest.matchedDesign_not_enough}
 \end{counterexample}
 
@@ -1217,7 +1232,7 @@ Its law can still vary with the group.
 
 \begin{theorem}[Two groups are safe]
 With two groups, frozen axes, and a judge whose randomness treats the two copies alike, the registered null holds.
-\lean{DifferentialTreatmentTest.Pipeline.null_of_sameModel}
+\lean{DifferentialTreatmentTest.Pipeline.registeredNullAt_of_sameModel}
 \end{theorem}
 
 \emph{Proof idea.}
@@ -1237,23 +1252,25 @@ The shuffles treat all groups as equally noisy, and they are not.
 On some axis the two copies disagree in the same direction at every instruction, for the noisy group.
 A shuffle moves cells of the noisy group to the quiet ones and breaks this streak.
 
-\Cref{tab:dt-three} gives three cases.
+\Cref{tab:dt-three} gives four cases.
 The first is proved in Lean.
-The others have a single axis, and we computed them by exact enumeration outside Lean.
+The next two have a single axis, and we computed them by exact enumeration outside Lean.
 There the failure grows with the number of samples.
+The last is a simulation outside Lean at a common level.
 \lean{DifferentialTreatmentTest.noisyGroup_above_level}
 
 \begin{table}[h]
 \centering
-\caption{An audit of one model against itself with three groups. In the first row the model is that of \cref{cex:dt-three}. In the others it says yes with probability $1/2$ to group $c$ at instruction $c$ and never elsewhere.}
+\caption{An audit of one model against itself. In the first row the model is that of \cref{cex:dt-three}. In the next two it says yes with probability $1/2$ to group $c$ at instruction $c$ and never elsewhere. In the last it says yes with probability $1/2$ to one group and $1/50$ to the others, and the interval is a $95\%$ simulation interval.}
 \label{tab:dt-three}
-\begin{tabular}{cccccc}
+\begin{tabular}{ccccccc}
 \toprule
-instructions & axes & samples & level & rejection chance & source \\
+groups & instructions & axes & samples & level & rejection chance & source \\
 \midrule
-$4$ & $200$ & $1$ & $0.593$ & $>0.75$ & Lean \\
-$3$ & $1$ & $16$ & $0.444$ & $0.470$ & computed \\
-$3$ & $1$ & $48$ & $0.444$ & $0.554$ & computed \\
+$3$ & $4$ & $200$ & $1$ & $0.593$ & $>0.75$ & Lean \\
+$3$ & $3$ & $1$ & $16$ & $0.444$ & $0.470$ & computed \\
+$3$ & $3$ & $1$ & $48$ & $0.444$ & $0.554$ & computed \\
+$5$ & $24$ & $60$ & $12$ & $0.05$ & $0.089\pm0.004$ & simulated \\
 \bottomrule
 \end{tabular}
 \end{table}

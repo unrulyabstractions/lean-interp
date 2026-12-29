@@ -50,7 +50,7 @@ the rendering loses nothing.
 The type records the instruction and the cue of each prompt. It does **not** enforce that two
 prompts of one instruction differ only in the cue. `render` may change any other wording with the
 group, and the type cannot see it. The user of a design must check this. The audit
-`matchedDesign_not_enough` (`DifferentialTreatmentTest/PipelineReference.lean`) shows what goes
+`matchedDesign_not_enough` (`DifferentialTreatmentTest/PipelineModels.lean`) shows what goes
 wrong otherwise. -/
 structure MatchedDesign (I G X : Type*) where
   /-- The prompt that carries instruction `i` with the cue of group `C`. -/

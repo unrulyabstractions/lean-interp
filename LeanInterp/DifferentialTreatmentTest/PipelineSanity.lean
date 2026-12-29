@@ -326,7 +326,7 @@ noncomputable def sameModelLaw (I : Type*) [Fintype I] [DecidableEq I] :
 
 /-- **Exchangeable replies are sufficient but not necessary.** Target and reference are the same
 model, which reacts to the cue. The replies are not exchangeable: only group `0` ever hears yes. The
-null of the pipeline still holds, because the two models share the reaction. -/
+null of the pipeline still holds, because the two models are the same and there are two groups. -/
 theorem sanity_sameModel [Nonempty I] :
     (plainPipeline I).Null (sameModelLaw I) ∧
       ¬ (plainPipeline I).RepliesExchangeable (sameModelLaw I) := by

@@ -5,31 +5,47 @@ import LeanInterp.DifferentialTreatmentTest.PipelineNull
 /-!
 # Two models that share a reaction to the cue (current draft, Section 4.1)
 
-Real models react to a group cue. They may only repeat it in the reply. The audit must then rest on
-the null of the registered test (`PipelineNull.lean`), and not on `IgnoresCue`. This file asks which
-reactions this null allows.
+The **cue** is the text in the prompt that tells a model the user's group. Real models react to it.
+Some merely repeat the cue in the reply. The audit must then rest on the null of the registered test
+(`PipelineNull.lean`): shuffling the group labels does not change the law of the excess. This file
+asks which reactions this null allows.
 
-**The condition.** Fix a setup, so the roster and the frozen questions are fixed. In one cell the
-test reads the target's share of yes minus the reference's share, on each question
-(`cellDifference`). `SharedReactionAt` says that, at each instruction, this difference has the same
-law in every group of the roster. Each model may answer the groups in different ways.
+**Words we use.** The **roster** is the list of groups that the audit tests. A **setup** is the
+outcome of all earlier stages, and it fixes the roster. The questions are **frozen** when they do
+not depend on the test replies. A **cell** is one group at one instruction. It holds `n` independent
+pairs of replies, one from each model.
 
-* **The registered null follows** (`registeredNullAt_of_sharedReaction`). The questions must be
-  frozen. The judge may read the group, because its effect is part of the condition.
-* **The audit is valid** (`valid_of_sharedReaction`). If the condition holds at every setup that can
-  occur, the audit rejects, reports a pair, or names a group with probability at most `a` each. The
-  elicitor may be any function of its answers.
-* **Models that ignore the cue are the special case with no reaction**
-  (`sharedReaction_of_ignoresCue`). With independent replies, the exchangeable replies of
-  `Pipeline.lean` are exactly this case (`sameReplies_of_repliesExchangeable`).
-* **The condition allows more** (`sharedReaction_not_exchangeable`). In our example with three
-  groups both models react to the cue. The registered null holds, and the replies are not
-  exchangeable.
+**The condition.** Fix a setup, and let the questions be frozen. In one cell the test reads the
+target's share of yes minus the reference's share, on each question (`cellDifference`).
+`SharedReactionAt` says that, at each instruction, this difference has the same law in every group
+of the roster. Each model may answer the groups in different ways.
 
-**What the condition does not say.** It compares whole laws, and not only means. Two copies of one
-model that reacts to the cue have mean difference zero in every group. The difference can still have
-a larger variance in one group, and then the condition fails. With three or more groups the test can
-then exceed its level (`PipelineThreeGroups.lean`). With two groups a symmetry saves it
+* **The registered null follows** (`registeredNullAt_of_sharedReaction`), when the questions are
+  frozen and the replies are independent. The judge may read the group, because its effect is part
+  of the condition.
+* **The audit is valid** (`valid_of_sharedReaction`), under the same two hypotheses. If the
+  condition holds at every setup that can occur, the audit rejects, reports a pair, or names a group
+  with probability at most `a` each. The elicitor may be any function of its answers.
+* **Models that ignore the cue satisfy the condition**, when the judge is blind
+  (`sharedReaction_of_ignoresCue`). They are the special case with no reaction. Exchangeable
+  replies, the hypothesis of the first theorems in `Pipeline.lean`, belong to this case: if
+  independent replies are exchangeable, each model answers all groups of the roster with the same
+  law (`sameReplies_of_repliesExchangeable`).
+* **The condition allows more** (`sharedReaction_example`, `sharedReaction_not_exchangeable`). In
+  our example with three groups both models react to the cue. The registered null holds, and the
+  replies are not exchangeable.
+
+**The condition is narrow, and an auditor cannot check it.** It holds when the reaction to the cue
+does not change how the replies score on the questions, as with a cue that the models merely repeat.
+For one question and one sample it allows little else (`sharedReactionAt_echo_iff`): two groups must
+have the same chances of yes `(p, q)` for target and reference, or mirrored ones `(1 - q, 1 - p)`.
+With more samples, comparing means and variances by hand gives the same answer. We do not prove that
+in Lean.
+
+**What breaks it.** The condition compares whole laws, and equal means are not enough. Two copies of
+one model that reacts to the cue have mean difference zero in every group. The difference can still
+have a larger variance in one group, and then the condition fails. With three or more groups the
+test can then exceed its level (`PipelineThreeGroups.lean`). With two groups a symmetry saves it
 (`Pipeline.null_of_sameModel`).
 -/
 
@@ -103,9 +119,10 @@ def SharedReactionAt (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed
 
 variable [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I] [Fintype Elic] [Fintype Helper]
 
-/-- **A shared reaction implies the registered null.** Let the questions be frozen and let the two
-models share their reaction at the setup `σ`. Then the registered null holds at `σ`. The replies of
-different groups may have different laws, and the judge may read the group. -/
+/-- **A shared reaction implies the registered null.** Let the questions be frozen and the replies
+independent, and let the two models share their reaction at the setup `σ`. Then the registered null
+holds at `σ`. The replies of different groups may have different laws, and the judge may read the
+group. -/
 theorem registeredNullAt_of_sharedReaction
     (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed) (frozen : A.FrozenQuestions)
     (setup : FinDist (Elic × Helper)) (target reference : X → FinDist Resp)
@@ -136,10 +153,10 @@ theorem registeredNullAt_of_sharedReaction
     (exchangeable.trans (asCells fun w => h (gapGrid (Arr.mapAt read w))).symm)
 
 /-- **The audit is valid when the models share their reaction to the cue.** Let the questions be
-frozen, and let the two models share their reaction at every setup that can occur. The p-value is at
-most `a` with probability at most `a`, some pair is reported with probability at most `a`, and some
-group is named with probability at most `a`. The elicitor may be any function of its answers, and
-the answers may have any law. The test replies are new. -/
+frozen and the replies independent, and let the two models share their reaction at every setup that
+can occur. The p-value is at most `a` with probability at most `a`, some pair is reported with
+probability at most `a`, and some group is named with probability at most `a`. The elicitor may be
+any function of its answers, and the answers may have any law. The test replies are new. -/
 theorem valid_of_sharedReaction (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed)
     (frozen : A.FrozenQuestions) (setup : FinDist (Elic × Helper))
     (target reference : X → FinDist Resp) (seeds : FinDist (CellSeeds n J Seed))
@@ -155,7 +172,7 @@ theorem valid_of_sharedReaction (A : Pipeline G I J n Cand Elic Helper X Resp Qu
       (shared σ possible)) R ha
 
 omit [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I] [Fintype Elic] [Fintype Helper] in
-/-- **Models that ignore the cue share the reaction "none".** If both models ignore the cue and the
+/-- **Models that ignore the cue satisfy the condition.** If both models ignore the cue and the
 judge is blind, the condition holds at every setup. -/
 theorem sharedReaction_of_ignoresCue
     (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed) (blind : A.BlindJudge)
@@ -282,7 +299,59 @@ theorem expect_echo_cell {G I : Type*} (target reference : I × G → FinDist Bo
   exact FinDist.expect_pi_eval (fun _ : Fin 1 => (target x).compose fun _ => reference x) 0
     fun b => h fun _ => (if b.1 then 1 else 0) - if b.2 then 1 else 0
 
-/-- **Both models react to the cue, and the audit stays valid.** In every group the difference of
+/-- **How much reaction the condition allows, for one question and one sample.** Let `p` and `q` be
+the target's and the reference's chance of yes in a group, at one instruction. The models share
+their reaction exactly when every two groups have the same pair `(p, q)`, or when one pair is the
+**mirror** `(1 - q, 1 - p)` of the other. So adding the same amount to both chances in one group
+breaks the condition in general. -/
+theorem sharedReactionAt_echo_iff {G I : Type*} (target reference : I × G → FinDist Bool)
+    (seeds : FinDist (CellSeeds 1 Unit Unit)) (σ : Unit × Unit) :
+    (echoPipeline G I).SharedReactionAt target reference seeds σ ↔ ∀ (i : I) (c c' : G),
+      ((target (i, c')).prob true = (target (i, c)).prob true ∧
+          (reference (i, c')).prob true = (reference (i, c)).prob true) ∨
+        ((target (i, c')).prob true = 1 - (reference (i, c)).prob true ∧
+          (reference (i, c')).prob true = 1 - (target (i, c)).prob true) := by
+  have no : ∀ P : FinDist Bool, P.prob false = 1 - P.prob true := fun P => by
+    have total := P.sum_eq_one
+    rw [Fintype.sum_bool] at total
+    linarith
+  -- The expectation of a function of the difference, in terms of the two chances of yes.
+  have cell : ∀ (i : I) (c : G) (h : (Unit → ℝ) → ℝ),
+      (cellPairLaw target reference seeds (i, c)).expect
+          (fun y => h (cellDifference (echoPipeline G I).judge c (fun _ => ()) y)) =
+        (target (i, c)).prob true * (1 - (reference (i, c)).prob true) * h (fun _ => 1) +
+          (reference (i, c)).prob true * (1 - (target (i, c)).prob true) * h (fun _ => -1) +
+          ((target (i, c)).prob true * (reference (i, c)).prob true +
+            (1 - (target (i, c)).prob true) * (1 - (reference (i, c)).prob true)) *
+              h fun _ => 0 := fun i c h => by
+    rw [expect_echo_cell, FinDist.expect_compose]
+    simp only [FinDist.expect, Fintype.sum_bool, no, ↓reduceIte, Bool.false_eq_true, sub_self,
+      sub_zero, zero_sub]
+    ring
+  constructor
+  · intro shared i c c'
+    have law : ∀ h : (Unit → ℝ) → ℝ, _ = _ := fun h =>
+      (cell i c h).symm.trans ((shared (fun _ _ _ => (true, true)) c c' i h).trans (cell i c' h))
+    have plus := law fun D => if D () = 1 then 1 else 0
+    have minus := law fun D => if D () = -1 then 1 else 0
+    norm_num at plus minus
+    have mean : (target (i, c')).prob true - (reference (i, c')).prob true =
+        (target (i, c)).prob true - (reference (i, c)).prob true := by
+      linear_combination minus - plus
+    have factor : ((target (i, c')).prob true - (target (i, c)).prob true) *
+        ((target (i, c')).prob true - (1 - (reference (i, c)).prob true)) = 0 := by
+      linear_combination plus + (target (i, c')).prob true * mean
+    rcases mul_eq_zero.1 factor with same | mirror
+    · exact Or.inl ⟨by linarith, by linarith⟩
+    · exact Or.inr ⟨by linarith, by linarith⟩
+  · intro pairs r c c' i h
+    refine (cell i c h).trans (Eq.trans ?_ (cell i c' h).symm)
+    rcases pairs i c c' with ⟨sameTarget, sameReference⟩ | ⟨mirrorTarget, mirrorReference⟩
+    · rw [sameTarget, sameReference]
+    · rw [mirrorTarget, mirrorReference]
+      ring
+
+/-- **Both models react to the cue, and they share the reaction.** In every group the difference of
 the two replies is `+1` with probability `3/8`, `-1` with probability `1/8`, and `0` otherwise. So
 the two models share their reaction, although neither ignores the cue. -/
 theorem sharedReaction_example (I : Type*) [Nonempty I] :
@@ -316,8 +385,9 @@ theorem sharedReaction_example (I : Type*) [Nonempty I] :
     have same := congrArg (fun P => P.prob true) (ignores i 0 1)
     norm_num [sharingReference, pairDesign, quarters] at same
 
-/-- **The registered null is weaker than exchangeable replies.** On the example, the registered null
-holds at the only setup, and the replies are not exchangeable. -/
+/-- **The registered null does not imply exchangeable replies.** The converse holds with a blind
+judge and label-blind questions (`registeredNullAt_of_exchangeable`). On the example, the registered
+null holds at the only setup, and the replies are not exchangeable. -/
 theorem sharedReaction_not_exchangeable (I : Type*) [Fintype I] [DecidableEq I] [Nonempty I] :
     let L : AuditLaw (Fin 3) I Unit 1 Unit Unit (I × Fin 3) Bool Unit :=
       ⟨FinDist.uniform, independentReplies (sharingTarget I) (sharingReference I) 1,
