@@ -123,8 +123,8 @@ theorem groupGap_odd (hw : ∀ V ∈ G.parts, 0 < w V) :
     groupGap totalVariationDist w (oddGroupLaws O a b) (G, O) = totalVariationDist a b := by
   rw [groupGap, restLaw_odd hw, oddGroupLaws, ite_eq_left rfl]
 
-/-- **Every other group has a smaller share of the difference.** Its gap is `TV(a, b)` times the odd
-group's share of the weight of its rest. -/
+/-- **Every other group gets a share of the difference as its gap.** Its gap is `TV(a, b)` times the
+odd group's share of the weight of its rest. -/
 theorem groupGap_other (hw : ∀ V ∈ G.parts, 0 < w V) (hO : O ∈ G.parts) (ne : U ≠ O) :
     groupGap totalVariationDist w (oddGroupLaws O a b) (G, U) =
       w O / (∑ V ∈ G.parts.erase U, w V) * totalVariationDist a b := by

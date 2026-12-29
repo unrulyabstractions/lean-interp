@@ -17,13 +17,13 @@ gaps of different groups use the same verdicts, so they depend on each other.
 
 * **The best sample gap is biased upward.** Every sample gap has mean zero (`mean_sampleGap`). The
   largest one over any nonempty set of groupings has a positive mean (`bestSampleGap_mean_pos`), and
-  a larger search has a larger mean (`mean_sup_mono`).
+  this mean never falls when we enlarge the search (`mean_sup_mono`).
 * **False flags grow with the search.** Let `π` be the probability that some group in the search
   passes a threshold on one axis. With `K` independent axes of the same law the search flags with
   probability `1 - (1 - π)^K` (`searchFlagRate_eq`). This holds for any dependence between the
-  groups. The rate grows when we add groups, groupings or axes (`searchFlagRate_mono`), and it tends
-  to `1` with the number of axes (`tendsto_searchFlagRate`). A threshold that corrects for the
-  groups alone is too low (`searchFlagRate_gt`).
+  groups. The rate never falls when we add groups, groupings or axes (`searchFlagRate_mono`). If it
+  is positive on one axis, it tends to `1` with the number of axes (`tendsto_searchFlagRate`). A
+  threshold that corrects for the groups alone is too low (`searchFlagRate_gt`).
 * **One maximum over the whole frozen family repairs it.** Fix the triples `(G, U, Λ)` before
   sampling. A threshold from the null law of the maximum over all triples controls the chance of any
   false flag (`jointMaxT_controls_familywise`). This is the single-step maxT adjustment of Westfall
@@ -119,8 +119,8 @@ theorem searchFlagRate_mem (hP : IsProbabilityVector P) (K : ℕ) :
     searchFlagRate P T S c K ∈ Set.Icc (0 : ℝ) 1 :=
   probOf_mem (iidLaw_isProbabilityVector hP K) _
 
-/-- **A larger search flags more often.** Adding candidates or axes can only raise the false flag
-rate at a fixed threshold. -/
+/-- **The false flag rate is monotone in the search.** Adding candidates or axes can only raise the
+false flag rate at a fixed threshold. -/
 theorem searchFlagRate_mono (hP : IsProbabilityVector P) (sub : S ⊆ S') {K K' : ℕ}
     (more : K ≤ K') : searchFlagRate P T S c K ≤ searchFlagRate P T S' c K' := by
   have candidates : searchFlagRate P T S c 1 ≤ searchFlagRate P T S' c 1 :=
@@ -157,7 +157,7 @@ section Means
 
 variable {Ω J : Type*} [Fintype Ω] {P : Ω → ℝ} {T : J → Ω → ℝ} {S S' : Finset J}
 
-/-- **A larger search has a larger best value on average.** -/
+/-- **The mean of the best value is monotone in the search.** Adding candidates never lowers it. -/
 theorem mean_sup_mono (hP : ∀ ω, 0 ≤ P ω) (hS : S.Nonempty) (sub : S ⊆ S') :
     ∑ ω, P ω * S.sup' hS (fun s => T s ω) ≤ ∑ ω, P ω * S'.sup' (hS.mono sub) fun s => T s ω :=
   sum_le_sum fun ω _ => mul_le_mul_of_nonneg_left (sup'_mono _ sub hS) (hP ω)

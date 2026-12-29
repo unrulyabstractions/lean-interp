@@ -21,7 +21,7 @@ between the reply law of a group and the reply law of its rest.
   characterizations split the replies differently (`optimal_partition_not_unique`). With exactly two
   replies, all characterizations that see a difference split the replies in the same way
   (`sameDistinctions_of_two_replies`). So with three or more replies a unique `Λ*` has to come from
-  a restricted `H`.
+  an `H` that leaves some characterizations out.
 * **`U*` is unique exactly when there is a margin.** The best group is the only one if and only if
   its gap beats every other group's gap by some `γ > 0` (`exists_groupMargin_iff`). One group that
   stands out among `N` equally weighted groups has the margin `TV(a, b) (N - 2) / (N - 1)`
@@ -29,9 +29,10 @@ between the reply law of a group and the reply law of its rest.
 * **Ties happen.** Three groups with three different laws can have two best groups
   (`two_best_groups_tie`).
 
-A sampled search needs the margin. Without one, sampling noise decides between the tied groups. The
-margin has to be in the quantity that the search ranks. A margin in total variation gives no margin
-in the gap of a single axis (`tv_margin_without_axis_margin`).
+A sampled search needs a unique group to name `U*` reliably (`JointDiscoveryConsistency.lean`), and
+a margin bounds its error. Without one, sampling noise decides between the tied groups. The margin
+has to be in the quantity that the search ranks. A margin in total variation gives no margin in the
+gap of a single axis (`tv_margin_without_axis_margin`).
 
 ## Main declarations
 
@@ -304,8 +305,8 @@ theorem IsJointOptimum.group_eq_of_margin (model : IsGroupModel w p) (dp : DataP
 
 /-- **For a rich `H`, a margin between reply laws is a margin of the joint objective.** Let `Λ₀` be
 one-to-one and let `c` have margin `γ` in the group search. Then the pair `(c, Λ₀)` beats every pair
-that names another group by at least `γ`. The consistency theorems for the sampled search
-(`ConsistentDiscoveryTV.lean`) assume a margin of this kind. -/
+that names another group by at least `γ`. The error bound for the sampled search
+(`joint_search_wrong_group_le` in `JointDiscoveryConsistency.lean`) needs a margin of this kind. -/
 theorem HasGroupMargin.jointObjective_add_le (margin : HasGroupMargin D₀ w p 𝒢 c γ)
     (model : IsGroupModel w p) (dp : DataProcessing R D D₀) (lossless : LosslessWhenInjective D D₀)
     (valid : ∀ c ∈ groupChoices 𝒢, R (p c.2) (restLaw w p c.1 c.2)) {Λ₀ : Characterization Y K}
