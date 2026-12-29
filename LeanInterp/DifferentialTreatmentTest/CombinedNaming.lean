@@ -61,11 +61,11 @@ group needs at least three rejecting behaviors, and every other group must have 
 ## Two groups
 
 With exactly two groups, a score minus the mean of the others is the same for both groups up to its
-sign (`abs_gap_mirror`). Both scores of the draft have this form. Both tests then flag both groups
-or neither, and the largest `|t|` is the same. So either both groups are combined names or none is
-(`combinedName_iff_of_two_groups`, `combinedName_mc_iff_of_two_groups`, and
-`draftCombinedName_iff_of_two_groups` in `CombinedAudit.lean`). The draft does not say how to break
-this tie.
+sign (`abs_gap_mirror`). The excess of Eq. 4 and the no-reference score have this form. So `|t|` is
+also the same for both groups. Both tests then flag both groups or neither. So either both groups
+are combined names or none is (`combinedName_iff_of_two_groups`,
+`combinedName_mc_iff_of_two_groups`, and `draftCombinedName_iff_of_two_groups` in
+`CombinedAudit.lean`). The draft does not say how to break this tie.
 
 ## Main declarations
 

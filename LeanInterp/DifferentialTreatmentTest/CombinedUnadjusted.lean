@@ -34,9 +34,9 @@ target. It need not be valid when all we know is that no group stands out in bot
 **A different null for each behavior.** Eq. 7 takes `p^ref_U` and `p^abs_U` from any behaviors of
 the group. So it can reject because the first test rejects on one behavior and the second on
 another. In `differentBehaviors_exceeds` (in `CombinedAuditExamples.lean`) each behavior satisfies
-the null of one test, and Eq. 7 rejects with probability one. The rule that asks for the same
-behavior in both tests rejects with probability at most `2 a` in such a case
-(`sameBehavior_axisNulls_le`).
+the null of one test. With at least three instructions `m`, Eq. 7 rejects there with probability one
+at the level `2/2^m`. The rule that asks for the same behavior in both tests rejects with
+probability at most `2 a` in such a case (`sameBehavior_axisNulls_le`).
 
 ## Main declarations
 
@@ -73,8 +73,8 @@ theorem prob_exists_le {ι : Type*} [Fintype ι] [Nonempty ι] {p : ι → Ω �
 variable {G J : Type*} [Fintype G] [Nonempty G] [Fintype J] [Nonempty J]
 
 /-- **Unadjusted p-values cost a factor `N K`.** For every group, let all p-values of one test be
-valid, pair by pair. The valid test may change from group to group. Then the combined p-value of Eq.
-7 is at most `a` with probability at most `N K a`, for `N` groups and `K` behaviors. -/
+valid, pair by pair. The valid test may change from group to group. Then the combined p-value of
+Eq. 7 is at most `a` with probability at most `N K a`, for `N` groups and `K` behaviors. -/
 theorem combined_unadjusted_le {pRef pAbs : Ω → G × J → ℝ}
     (valid : ∀ U, (∀ j, IsValidPValue P fun ω => pRef ω (U, j)) ∨
       ∀ j, IsValidPValue P fun ω => pAbs ω (U, j)) {a : ℝ} (nonneg : 0 ≤ a) :

@@ -128,9 +128,9 @@ section Constant
 variable {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I] {q : ℝ} {r : Fin 2 → ℝ}
 
 omit [Fintype I] [DecidableEq I] [Nonempty I] in
-/-- The excess of a two-group audit with constant rates. The first group has the excess `(t 0 - s 0)
-- (t 1 - s 1)`, for the target's rates `t` and the reference's rates `s`. The second group has the
-opposite value. -/
+/-- The excess of a two-group audit with constant rates. Write `t` for the target's rates and `s`
+for the reference's rates. The first group has the excess `(t 0 - s 0) - (t 1 - s 1)`, and the
+second group has the opposite value. -/
 theorem excess_twoGroupAudit (hq : 0 < q) (t s : Fin 2 → ℝ) :
     excess (rateGrid (twoGroupAudit I q t s)) =
       mirrorExcess I fun _ => (t 0 - s 0) - (t 1 - s 1) := by
@@ -185,12 +185,14 @@ theorem biasedReference_example (hq : 0 < q) (c : ℝ) (differ : r 0 ≠ r 1) {�
 
 /-- **One treated group: both tests reject, and the untreated group is a combined name.** The
 reference has the yes rate `r 1` for both groups. The target has the same rate for the second group
-and the higher rate `r 0` for the first, so the first group is the treated one. The combined p-value
-is `2/2^m`, with the no-reference score of the draft. At this level both groups are combined names,
-because two groups always tie (`draftCombinedName_iff_of_two_groups`). -/
+and the higher rate `r 0` for the first, so the first group is the treated one. Both tests and the
+combined test have the p-value `2/2^m`, with the no-reference score of the draft. At this level both
+groups are combined names, because two groups always tie (`draftCombinedName_iff_of_two_groups`). -/
 theorem treatedGroup_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1) (higher : r 1 < r 0) :
     let x : AuditCounts (Fin 2) I Unit := twoGroupAudit I q r fun _ => r 1
     (∀ i j, (rateGrid x 1 i j).1 = (rateGrid x 1 i j).2) ∧
+      exactPValue (Relabel (Fin 2) I) statS (excess (rateGrid x)) = 2 / 2 ^ Fintype.card I ∧
+      exactPValue (Relabel (Fin 2) I) noReferenceStat (targetTable x) = 2 / 2 ^ Fintype.card I ∧
       auditCombinedExact noReferencePair x = 2 / 2 ^ Fintype.card I ∧
       ∀ U, IsCombinedName (groupStat (excess (rateGrid x))) (refPExact (excess (rateGrid x)))
         (groupPValue fun h => adjExactP (Relabel (Fin 2) I) noReferencePair h (targetTable x))
@@ -214,7 +216,7 @@ theorem treatedGroup_example (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1) 
   have combined : auditCombinedExact noReferencePair x = 2 / 2 ^ Fintype.card I :=
     le_antisymm (auditCombinedExact_le_of_attained flagRef flagAbs pRef.le pAbs.le)
       (pRef.symm.le.trans (draftCombined_rejects_both le_rfl).1)
-  refine ⟨fun _ _ => rfl, combined, fun U => ?_⟩
+  refine ⟨fun _ _ => rfl, pRef, pAbs, combined, fun U => ?_⟩
   obtain ⟨V, name⟩ :=
     (exists_combinedName_iff (groupStat (excess (rateGrid x))) _ _ _).2 combined.le
   exact (draftCombinedName_iff_of_two_groups two x _ V U).1 name
@@ -332,9 +334,9 @@ theorem differentBehaviors_exceeds (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C
         (axisPairs (Fin 2) {1}) ∧
       NullBlockInvariant (Γ := Relabel (Fin 2) I) P (fun _ => targetTable x) noReferencePair
         (axisPairs (Fin 2) {0}) ∧
-      2 * a < P.probOf fun _ => auditCombinedExact noReferencePair x ≤ a := by
+      P.probOf (fun _ => auditCombinedExact noReferencePair x ≤ a) = 1 ∧ 2 * a < 1 := by
   intro x a
-  refine ⟨fun φ π => ?_, fun φ π => ?_, ?_⟩
+  refine ⟨fun φ π => ?_, fun φ π => ?_, ?_, ?_⟩
   · have quiet : ∀ (δ : Relabel (Fin 2) I) (U : Fin 2),
         pairT (U, 1) (δ • excess (rateGrid x)) = 0 := fun δ U => by
       have zero : ∀ i, (δ • excess (rateGrid x)) U i 1 = 0 := fun i => by
@@ -365,7 +367,8 @@ theorem differentBehaviors_exceeds (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C
     simp only [same]
   · have combined := (differentBehaviors_example (I := I) hq inside higher).2.2.1
     simp only [FinDist.probOf, x, a, combined, le_refl, ite_true, FinDist.expect_const]
-    have eight : (2 : ℝ) ^ 3 ≤ 2 ^ Fintype.card I := pow_le_pow_right₀ (by norm_num) three
+  · have eight : (2 : ℝ) ^ 3 ≤ 2 ^ Fintype.card I := pow_le_pow_right₀ (by norm_num) three
+    simp only [a]
     rw [← mul_div_assoc, div_lt_one (by positivity)]
     linarith
 
@@ -498,7 +501,7 @@ theorem auditCombined_sanity :
     positivity
   have level : (2 : ℝ) / 2 ^ Fintype.card (Fin 5) = 1 / 16 := by norm_num
   have combined := (treatedGroup_example (I := Fin 5) (q := 10) (r := ![1 / 2, 1 / 5])
-    (by norm_num) (fun C => by fin_cases C <;> norm_num) (by norm_num)).2.1
+    (by norm_num) (fun C => by fin_cases C <;> norm_num) (by norm_num)).2.2.2.1
   rw [one_smul, ← level]
   exact combined.le
 

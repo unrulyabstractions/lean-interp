@@ -14,8 +14,8 @@ audits. So `p i ω` is the p-value of combination `i` in the audit that we look 
 
 * **At most `k a`** (`prob_selected_le`), when each of the `k` p-values is valid. This is the union
   bound.
-* **Above `a` in general** (`selected_exceeds`). With `k` independent p-values, the choice of the
-  smallest gives the chance `1 - (1 - a)^k`.
+* **Above `a` in general** (`selected_exceeds`). Take `k` independent p-values, each at most `a`
+  with probability exactly `a`. The choice of the smallest gives the chance `1 - (1 - a)^k`.
 * **At most `2 a` when no candidate p-value is below both tests** (`prob_selected_le_two_mul`).
   Suppose both tests are valid, and every candidate p-value is at least the smaller of their two
   p-values. Then the number `k` does not matter. Each test alone, Eq. 7 and its version for one
@@ -145,9 +145,9 @@ theorem selected_separate_isValid {A B : Type*} [Fintype A] [Fintype B] (P₀ : 
 
 /-- **The smallest candidate p-value as a statistic.** Each candidate `p i` is a function of the
 data `y`. Take the smallest candidate, recompute it on every shuffle, and compare. The p-value of
-this test is valid when the shuffles keep the law of all the data that the candidates read. For Eq.
-7 the data are those of both tests, so this null is stronger than the null of either test. The order
-dual `ᵒᵈ` turns "smaller" into "larger". -/
+this test is valid when the shuffles keep the law of all the data that the candidates read. For
+Eq. 7 the data are those of both tests, so this null is stronger than the null of either test. The
+order dual `ᵒᵈ` turns "smaller" into "larger". -/
 theorem selected_recalibrated_isValid {Γ : Type*} [Group Γ] [Fintype Γ] {Y : Type*} [MulAction Γ Y]
     [NeZero k] {data : Ω → Y} (null : LawInvariant Γ P data) (p : Fin k → Y → ℝ) :
     IsValidPValue P fun ω => exactPValue Γ

@@ -6,10 +6,10 @@ import LeanInterp.DifferentialTreatmentTest.PipelineLaw
 
 The **draft** is the paper that we formalize. It has two tests of whether a model treats groups of
 people differently. The first compares the target model with a **reference** model, and its
-statistic is the `S` of Eq. 5. The second looks at the target **alone**, and its statistic is an
-association score (Eq. 6). Each test gives a p-value to every pair of a group `U` and a behavior
-`j`. A **behavior** is one yes/no question about the answers. Some names in the code call it an
-axis.
+statistic is the `S` of Eq. 5. The second looks at the target **alone**, and its statistic is the
+largest absolute association score (Eq. 6) over all groups and behaviors. Each test gives a p-value
+to every pair of a group `U` and a behavior `j`. A **behavior** is one yes/no question about the
+answers. Some names in the code call it an axis.
 
 For each test, take the smallest p-value of group `U` over the behaviors (`groupPValue`). We write
 `p^ref_U` for the first test and `p^abs_U` for the second. In the code `Ref` and `Abs` mark the two
@@ -21,10 +21,10 @@ A test **rejects** at level `a` when its p-value is at most `a`. It **flags** a 
 p-value of the group is at most `a`. So the combined test rejects exactly when both tests flag the
 same group (`combinedPValue_le_iff`).
 
-A p-value is **valid** under a law when it is at most `t` with probability at most `t`, for every `t
-≥ 0` (`IsValidPValue`). The **null of a test** says that shuffling the group labels does not change
-the law of the data that this test reads. The **exact** version of a test uses all shuffles. The
-version with random shuffles (`Mc`) draws `R` of them.
+A p-value is **valid** under a law when it is at most `t` with probability at most `t`, for every
+`t ≥ 0` (`IsValidPValue`). The **null of a test** says that shuffling the group labels does not
+change the law of the data that this test reads. The **exact** version of a test uses all shuffles.
+The version with random shuffles (`Mc`) draws `R` of them.
 
 ## What we prove
 
@@ -140,8 +140,8 @@ theorem combinedPValue_const_right (pRef : G → ℝ) (q : ℝ) :
   · refine le_trans (max_le_max le_rfl ?_) (max_smallest_le_combined pRef fun _ => q)
     exact (le_inf'_iff _ _).2 fun _ _ => le_rfl
 
-/-- **Asking for the same behavior is stricter.** The rule that takes the smallest `max(p^ref_{U,j},
-p^abs_{U,j})` over all pairs `(U, j)` never gives a smaller p-value than Eq. 7. -/
+/-- **Asking for the same behavior is stricter.** The rule that takes the smallest
+`max(p^ref_{U,j}, p^abs_{U,j})` over all pairs `(U, j)` never gives a smaller p-value than Eq. 7. -/
 theorem combinedPValue_le_sameBehavior [Fintype J] [Nonempty J] (pRef pAbs : G × J → ℝ) :
     combinedPValue (groupPValue pRef) (groupPValue pAbs) ≤ combinedPValue pRef pAbs := by
   -- on the right, the pairs `(U, j)` play the role of the groups
@@ -408,8 +408,8 @@ theorem combinedMc_rejects_both {T : G × J → Y → α} {T' : G × J → Z →
 variable {Ω : Type*} [Fintype Ω] {P : FinDist Ω} {f : Ω → Y} {f' : Ω → Z}
 
 /-- **The combined test is valid under the null of either test, exact version.** Let shuffling keep
-the law of the first test's data, or let it keep the law of the second test's data. Then `P(p_both ≤
-a) ≤ a` for every `a ≥ 0`. The null covers all groups together. -/
+the law of the first test's data, or let it keep the law of the second test's data. Then
+`P(p_both ≤ a) ≤ a` for every `a ≥ 0`. The null covers all groups together. -/
 theorem combinedExact_isValid (T : G × J → Y → α) (T' : G × J → Z → β)
     (null : LawInvariant Γ P f ∨ LawInvariant Γ' P f') :
     IsValidPValue P fun ω => combinedExact Γ Γ' T T' (f ω) (f' ω) := by
