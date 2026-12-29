@@ -29,11 +29,14 @@ between the reply law of a group and the reply law of its rest.
 * **Ties happen.** Three groups with three different laws can have two best groups
   (`two_best_groups_tie`).
 
-Uniqueness matters for a search on samples. If `U*` is unique, the search names it with probability
-tending to one, and a margin bounds the error (`JointDiscoveryConsistency.lean`). With a tie those
-results only say that the search names one of the best groups. The margin has to be in the quantity
-that the search ranks. A margin in total variation gives no margin in the gap of a single axis
-(`tv_margin_without_axis_margin`).
+Uniqueness matters for a search on samples (`JointDiscoveryConsistency.lean`). Suppose every
+solution of the joint problem names `U*`. Then the search names `U*` with probability tending to
+one. If `H` contains a one-to-one characterization, a positive margin of `U*` gives this uniqueness
+and bounds the error. Without a unique group those results only say that the search finds some
+solution. The margin has to be in the quantity that the search ranks. For an `H` without a
+one-to-one characterization, a margin between reply laws can belong to a group that the search does
+not name (`report_names_another_group` in `JointDiscoverySharedSample.lean`). A margin in total
+variation gives no margin in the gap of a single axis (`tv_margin_without_axis_margin`).
 
 ## Main declarations
 

@@ -417,6 +417,47 @@ theorem lawTV_indicatorAxis [Fintype Y] [DecidableEq Y] (y₀ : Y) {p q : Y → 
 noncomputable def restrictedModel (x : Fin 3) : Fin 3 → ℝ :=
   ![![0, 1, 0], ![1 / 2, 0, 1 / 2], ![1, 0, 0]] x
 
+/-- Every group of `restrictedModel` has a probability vector. -/
+theorem restrictedModel_isProbabilityVector (x : Fin 3) :
+    IsProbabilityVector (restrictedModel x) := by
+  fin_cases x <;> refine ⟨fun y => ?_, ?_⟩ <;>
+    first
+    | (fin_cases y <;> norm_num [restrictedModel])
+    | norm_num [restrictedModel, Fin.sum_univ_three]
+
+/-- The rest of a group of `restrictedModel` averages the other two rows. -/
+theorem restLaw_restrictedModel (x : Fin 3) :
+    restLaw (fun _ => 1) (groupLaw (fun _ => 1) restrictedModel) (finestGrouping (by simp)) {x} =
+      fun y => (1 / 2) * ∑ x' ∈ univ.erase x, restrictedModel x' y := by
+  rw [funext (restLaw_finest_apply (fun _ => rfl) restrictedModel (by simp) x)]
+  norm_num
+
+/-- The gaps between the reply laws of `restrictedModel`: `1`, `1/2` and `3/4`. -/
+theorem groupGap_restrictedModel (x : Fin 3) :
+    groupGap totalVariationDist (fun _ => 1) (groupLaw (fun _ => 1) restrictedModel)
+      (finestGrouping (by simp), {x}) = ![1, 1 / 2, 3 / 4] x := by
+  have others0 : (univ.erase (0 : Fin 3)) = {1, 2} := by decide
+  have others1 : (univ.erase (1 : Fin 3)) = {0, 2} := by decide
+  have others2 : (univ.erase (2 : Fin 3)) = {0, 1} := by decide
+  rw [groupGap, groupLaw_singleton, restLaw_restrictedModel]
+  fin_cases x <;> simp [others0, others1, others2, restrictedModel, totalVariationDist,
+    Fin.sum_univ_three] <;> norm_num [abs_of_pos, abs_of_neg]
+
+/-- The gaps that the axis for reply `2` sees in `restrictedModel`: `1/4`, `1/2` and `1/4`. -/
+theorem jointObjective_restrictedModel (x : Fin 3) :
+    jointObjective lawTV (fun _ => 1) (groupLaw (fun _ => 1) restrictedModel)
+      (finestGrouping (by simp), {x}) (indicatorAxis 2) = ![1 / 4, 1 / 2, 1 / 4] x := by
+  have model := isGroupModel_one (fun _ => one_pos) restrictedModel_isProbabilityVector
+  have mass := (model.law {x} (singleton_nonempty _)).2.trans
+    (model.restLaw_isProbabilityVector (finestGrouping (by simp)) {x}).2.symm
+  have others0 : (univ.erase (0 : Fin 3)) = {1, 2} := by decide
+  have others1 : (univ.erase (1 : Fin 3)) = {0, 2} := by decide
+  have others2 : (univ.erase (2 : Fin 3)) = {0, 1} := by decide
+  refine (lawTV_indicatorAxis 2 mass).trans ?_
+  rw [groupLaw_singleton, restLaw_restrictedModel]
+  fin_cases x <;> simp [others0, others1, others2, restrictedModel] <;>
+    norm_num [abs_of_pos, abs_of_neg]
+
 /-- **Counterexample: with a restricted `H` the searches do not decouple.** The best group for the
 reply laws is group `0`, with gap `1` against `1/2` for group `1`. Suppose `H` holds only the axis
 that asks for reply `2`. The joint search then names group `1`, with objective `1/2` against `1/4`
@@ -433,36 +474,9 @@ theorem restricted_family_names_another_group :
       IsJointOptimum lawTV (fun _ => 1) p {G} H (G, {1}) (indicatorAxis 2) ∧
       ¬ IsJointOptimum lawTV (fun _ => 1) p {G} H (G, {0}) (indicatorAxis 2) := by
   intro p G H gapOf seenBy
-  have rows : ∀ x, IsProbabilityVector (restrictedModel x) := fun x => by
-    fin_cases x <;> refine ⟨fun y => ?_, ?_⟩ <;>
-      first
-      | (fin_cases y <;> norm_num [restrictedModel])
-      | norm_num [restrictedModel, Fin.sum_univ_three]
-  have model : IsGroupModel (fun _ => 1) p := isGroupModel_one (fun _ => one_pos) rows
   have choice : ∀ x, (G, {x}) ∈ groupChoices {G} := fun x => mem_groupChoices_finest.2 ⟨x, rfl⟩
-  have own : ∀ x, p {x} = restrictedModel x := groupLaw_singleton restrictedModel
-  have rest : ∀ x, restLaw (fun _ => 1) p G {x} =
-      fun y => (1 / 2) * ∑ x' ∈ univ.erase x, restrictedModel x' y := fun x => by
-    rw [funext (restLaw_finest_apply (fun _ => rfl) restrictedModel (by simp) x)]
-    norm_num
-  have others0 : (univ.erase (0 : Fin 3)) = {1, 2} := by decide
-  have others1 : (univ.erase (1 : Fin 3)) = {0, 2} := by decide
-  have others2 : (univ.erase (2 : Fin 3)) = {0, 1} := by decide
-  -- The gaps between reply laws, and the gaps that the axis sees.
-  have gaps : ∀ x, groupGap totalVariationDist (fun _ => 1) p (G, {x}) = ![1, 1 / 2, 3 / 4] x := by
-    intro x
-    rw [groupGap, own, rest]
-    fin_cases x <;> simp [others0, others1, others2, restrictedModel, totalVariationDist,
-      Fin.sum_univ_three] <;> norm_num [abs_of_pos, abs_of_neg]
-  have seen : ∀ x, jointObjective lawTV (fun _ => 1) p (G, {x}) (indicatorAxis 2) =
-      ![1 / 4, 1 / 2, 1 / 4] x := by
-    intro x
-    have mass := (model.law {x} (singleton_nonempty _)).2.trans
-      (model.restLaw_isProbabilityVector G {x}).2.symm
-    refine (lawTV_indicatorAxis 2 mass).trans ?_
-    rw [own, rest]
-    fin_cases x <;> simp [others0, others1, others2, restrictedModel] <;>
-      norm_num [abs_of_pos, abs_of_neg]
+  have gaps := groupGap_restrictedModel
+  have seen := jointObjective_restrictedModel
   refine ⟨⟨gaps 0, gaps 1, seen 0, seen 1⟩, ⟨choice 0, ?_⟩, fun opt => ?_, ⟨⟨choice 1, rfl⟩, ?_⟩,
     fun opt => ?_⟩
   · intro c hc

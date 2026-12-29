@@ -13,7 +13,8 @@ weights, so the results cover prompts pooled as in Eq. 1 and the equal average o
 **Sampling model.** There are `n` independent rounds. In each round we draw, for every choice
 `(G, U)`, one reply from the law of `U` and one reply from the law of its rest in `G`. All these
 draws are independent. A group that occurs in two groupings is sampled afresh for each, and no rest
-reuses the replies of the other groups.
+reuses the replies of the other groups. `JointDiscoverySharedSample.lean` treats a search that
+reuses replies.
 
 * **`H` may be infinite.** Total variation depends only on how `Λ` splits the replies into classes
   of equal score. There are finitely many replies, so there are finitely many splits. We keep one
@@ -55,7 +56,8 @@ def replySplits (H : Set (Characterization Y K)) : Set (Setoid Y) :=
   (fun Λ => Setoid.ker Λ.score) '' H
 
 /-- There are finitely many splits, since there are finitely many replies. -/
-noncomputable instance [Finite Y] (H : Set (Characterization Y K)) : Fintype (replySplits H) :=
+noncomputable instance replySplitsFintype [Finite Y] (H : Set (Characterization Y K)) :
+    Fintype (replySplits H) :=
   have : Finite (Setoid Y) := Finite.of_injective (fun s : Setoid Y => s.r) fun _ _ same =>
     Setoid.ext fun y y' => iff_of_eq (congrFun (congrFun same y) y')
   Fintype.ofFinite _

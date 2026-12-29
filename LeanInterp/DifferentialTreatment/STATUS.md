@@ -620,32 +620,41 @@ problem with probability tending to one. With a tie this does not say which of t
 reported. To conclude that the report names `U*`, `joint_search_names_unique_group` assumes that
 every solution names `U*`. To bound the error after `n` rounds, `joint_search_wrong_group_le`
 assumes that `U*` has a margin `γ` and that `H` is rich. Its bound decays like `exp(-n γ² / 8)`.
-These theorems follow from `tendsto_prob_plugin_isBest` and `prob_tv_wrong_le` of the section
+An auditor may also draw one reply per prompt in each round and reuse it for every group, rest and
+grouping. `shared_search_consistent` covers this case, without an error bound. The first three
+theorems follow from `tendsto_prob_plugin_isBest` and `prob_tv_wrong_le` of the section
 "Consistency and power".
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
-| Every `H` makes finitely many splits of the replies, and one member per split draws the distinctions of all members | `replySplits`, `splitMember`, `exists_splitMember` | `JointDiscoveryConsistency.lean` | proved (our addition; finite `Y`) |
+| Every `H` makes finitely many splits of the replies, and one member per split draws the distinctions of all members | `replySplits`, `replySplitsFintype`, `splitMember`, `exists_splitMember` | `JointDiscoveryConsistency.lean` | proved (our addition; finite `Y`) |
 | Sampled joint search over any nonempty `𝒢` and `H`: some triple is always reported, and every reported triple solves the joint problem with probability tending to one | `jointArm`, `jointRoundLaw`, `IsReported`, `exists_isReported`, `joint_search_consistent` | `JointDiscoveryConsistency.lean` | proved (our addition; `D = TV`, independent replies) |
 | If every solution names `U*`, the report names `U*` with probability tending to one; `Λ*` need not be unique | `joint_search_names_unique_group` | `JointDiscoveryConsistency.lean` | proved (our addition; same setting) |
 | If `U*` has margin `γ` and `H` holds a one-to-one characterization: another group is reported with probability at most `N L 2^(m + 1) exp(-n γ² / 8)`, for `N` choices `(G, U)`, `L` splits made by `H`, and at most `m` score vectors for each member of `H` | `joint_search_wrong_group_le` | `JointDiscoveryConsistency.lean` | proved (our addition; same setting) |
 | Three groups, two replies, all characterizations on one axis, margin `1/8`: the report names group `2` with probability tending to one, and the error is at most `48 exp(-n / 512)` | `joint_search_nondegenerate` | `JointDiscoveryConsistency.lean` | sanity check |
+| With total variation a solution exists for every nonempty `H`, finite or not | `exists_jointOptimum_tv` | `JointDiscoverySharedSample.lean` | proved (our addition; finite `Y`) |
+| One reply per prompt in each round, reused by every group, rest and grouping: every solution for the estimated prompt laws solves the joint problem for the true laws with probability tending to one, and names `U*` if every true solution does | `tendsto_prob_estimate_isBest`, `sharedLaws`, `shared_search_consistent`, `shared_search_names_unique_group` | `JointDiscoverySharedSample.lean` | proved (our addition; `D = TV`, any nonempty `𝒢` and `H`, no error bound) |
+| The three-group example on one shared sample: a solution always exists, and it names group `2` with probability tending to one | `shared_search_nondegenerate` | `JointDiscoverySharedSample.lean` | sanity check |
+| `H` with a single yes/no axis: group `0` leads by `1/4` in total variation between reply laws, but every joint solution names group `1`, which has no such margin, and the report names group `1` with probability tending to one | `report_names_another_group` | `JointDiscoverySharedSample.lean` | counterexample (our addition; to a group margin for a restricted `H`) |
 
-This section says when these assumptions hold. `exists_groupMargin_iff` says that a unique `U*`
-always has some margin, since the search over groups is finite. `groupMargin_odd` gives a margin
-when one group stands out. `two_best_groups_tie` shows that uniqueness can fail. Uniqueness of `Λ*`
-is a separate matter. When `H` is closed under re-encodings, every solution has a second one that
-draws the same distinctions (`optimal_characterization_not_unique`). The two then have equal
-estimates on every sample, so no number of samples tells them apart. For such an `H` a search can
-find `Λ*` only up to equal distinctions.
+This section says when these assumptions hold. Take a rich `H` first. Then every solution names `U*`
+exactly when `U*` is the only best group (`IsJointOptimum.isGroupOptimum`,
+`isJointOptimum_iff_isGroupOptimum`), and by `exists_groupMargin_iff` a unique best group always has
+some margin. `groupMargin_odd` gives a margin when one group stands out. `two_best_groups_tie` shows
+that uniqueness can fail. Uniqueness of `Λ*` is a separate matter. When `H` is closed under
+re-encodings and `K ≥ 1`, every solution has a second one that draws the same distinctions
+(`optimal_characterization_not_unique`). The two then have equal estimates on every sample, so no
+number of samples tells them apart. For such an `H` a search can find `Λ*` only up to equal
+distinctions.
 
 The margin has to be in the quantity that the search ranks. `HasGroupMargin` with total variation is
 a margin between reply laws. For a rich `H` it is also a margin of the joint objective
 (`HasGroupMargin.jointObjective_add_le`). For a restricted `H` the joint objective itself needs a
-margin. The condition of `IsJointOptimum.group_eq_of_lt` is stronger, and it is enough. A margin in
-total variation does not serve a search that ranks by the gap on one axis, as in
-`empiricalBest_excess_risk` (`tv_margin_without_axis_margin`). Such a search needs a margin in the
-axis gaps.
+margin, since the group that leads in total variation need not be the one that the report names
+(`report_names_another_group`). The condition of `IsJointOptimum.group_eq_of_lt` is stronger, and it
+is enough. A margin in total variation does not serve a search that ranks by the gap on one axis, as
+in `empiricalBest_excess_risk` (`tv_margin_without_axis_margin`). Such a search needs a margin in
+the axis gaps.
 
 We name the modeling choices. (a) Prompts and replies are finite. (b) A grouping has at least two
 groups, since a lone group has no rest. (c) Eq. 1 pools the prompts of the other groups. Eq. 3
@@ -666,11 +675,9 @@ inequality. Its null hypothesis is that a candidate has gap zero on its axis. A 
 show that the group was treated. Suppose the reference treats every group alike and one group is
 treated. Then the reply law of every other group also differs from that of its rest
 (`groupGap_other_pos`). (ii) The equality cases of `massGap_le_sum`. (iii) Uniqueness of the split
-for sets `H` that leave some characterizations out, beyond the two-reply case. (iv) Consistency of
-the joint search when replies are reused. In our sampling model every rest gets fresh replies. An
-auditor may instead estimate a rest from the replies already drawn for the other groups, and use the
-same replies for every grouping. We expect the same argument to work there, and we have
-not proved it.
+for sets `H` that leave some characterizations out, beyond the two-reply case. (iv) An error bound
+at a fixed number of rounds when all groups share the replies. We prove only that the chance of
+an error tends to zero.
 
 ## Consistency and power (our addition)
 
