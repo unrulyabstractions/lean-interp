@@ -20,9 +20,10 @@ every target. The matching test draws its own reference replies from that law an
 them.
 
 **Limits.** The matching test uses the reference's rates, so the auditor must know them. The result
-does not cover an auditor who learns these rates from the audit itself. The registered test of
-Section 4.2 is one of the tests of both models, so it has a match too. That match is in general
-another test than the shuffle test on the target alone, which does not use the reference's rates.
+does not cover an auditor who learns these rates from the audit itself. For one question, the
+registered test of Section 4.2 is one of the tests of both models, so it has a match too. That match
+is in general another test than the shuffle test on the target alone, which does not use the
+reference's rates.
 
 ## Main declarations
 

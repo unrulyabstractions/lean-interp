@@ -4,38 +4,54 @@ import LeanInterp.DifferentialTreatment.AssociationPowerReplies
 # What a test of the target alone claims (our addition to the CDT draft)
 
 A model can react to a group before any treatment. A test with a reference model subtracts this
-**reaction**, the reference's own gap. A test of the target alone leaves it in. The setting is that
-of `AssociationPowerVariance.lean`, with `n` replies per model, group and instruction.
+reaction. A test on the target alone leaves it in.
 
-**A weaker claim.** The target's mean gap is the mean excess plus the reference's mean gap. So a
-nonzero gap in the target shows that the excess or the reference's gap is not zero
-(`excess_or_reaction_of_gap`). It shows an excess only if the reference has no reaction
+**Terms.** The **gap** of a group is its yes rate minus the average yes rate of the other groups,
+for one model and one instruction. The **excess** is the target's gap minus the reference's gap. The
+**treatment** is the change that made the target from the reference, such as tuning. An
+**untreated** target has the rates of the reference. The **reaction** is the reference's own mean
+gap for the group. The sampling model is that of `AssociationPowerVariance.lean`. A **cell** is one
+model, one group and one instruction, and it has `n` replies.
+
+**A weaker claim.** The target's mean gap is the mean excess plus the reaction. So a nonzero gap in
+the target shows that the excess or the reaction is not zero (`excess_or_reaction_of_gap`). If the
+reference has no reaction, the target's gap is nonzero exactly when the excess is
 (`gap_ne_zero_iff_of_noReaction`). With a reaction the two can disagree in both directions
 (`gap_and_excess_differ`).
+
+**The two shuffle tests.** The **registered test** is the draft's test with a reference. Its
+statistic `S` is the largest `|t|` of the excess over all groups and questions. A **shuffle**
+permutes the group labels within each instruction. The p-value is the share of shuffles whose `S` is
+at least the observed one. The **shuffle test on the target alone** is the same test with the rates
+of the reference set to zero. The Lean names call it the screen (`screenPValue`).
 
 **An untreated target.** Let the target have the same rates as the reference, and let the reference
 have the reaction `r ≠ 0`. The mean excess is zero. With enough replies the threshold test at
 `|r|/2` on the target alone flags with probability at least `1 - α`. The same test on the excess
 flags with probability at most `α` (`untreated_target_flagged`). On the true rates the registered
-test gives the p-value one (`untreated_rates_pValue`). `BaselineFree.lean` shows the same limit for
-every test that reads the target alone (`baselineFree_size_eq_power`), and `AssociationNull.lean`
-for the ten association measures.
+test gives the p-value one (`untreated_rates_pValue`). `BaselineFree.lean` shows that a test on the
+target alone rejects an untreated copy of a target as often as the target itself
+(`baselineFree_size_eq_power`). `AssociationNull.lean` gives an example with zero excess for each of
+its ten association measures. There the test on the target alone always rejects at the level
+`2 / 2^m`.
 
 **More power for a strong treatment.** There are two groups, and the reference has one rate `h` for
-both. The target always says yes to the first group and never to the second. Take any level from
-`2 / 2^m` up to, but not including, `1`. The shuffle test on the target alone rejects with
-probability one, and the registered test with a smaller probability (`screen_power_gt_registered`).
-Both use the statistic `S` and all shuffles. The first sets the reference's rates to zero
-(`screenPValue`).
+both, with `0 < h < 1`. The target always says yes to the first group and never to the second. Take
+any level from `2 / 2^m` up to, but not including, `1`. The shuffle test on the target alone rejects
+with probability one, and the registered test with a smaller probability
+(`screen_power_gt_registered`).
 
-**No order for few replies.** With one reply per cell and one common threshold, the test on the
-target alone can have more power and fewer false positives than the test on the excess. For a weaker
-treatment the test on the excess flags more often, with and without the treatment
-(`oneReply_comparison`).
+**One reply per cell.** There are two groups and one instruction, and the reference has the rate
+`1/2` for both groups. Both threshold tests use the threshold `1/2`. The test on the target alone
+has the lower false positive rate, so we do not compare power at equal level. For a strong treatment
+the test on the target alone has more power. For a weak treatment the test on the excess has more
+power (`oneReply_comparison`).
 
-**Open.** For interior rates and many replies we expect that the shuffle test on the target alone
-has at least the power of the registered test. We state this for two groups as
-`ScreenEventuallyAtLeastAsPowerful` and do not prove it.
+**Open.** Take two groups and rates strictly between `0` and `1`. At every instruction the reference
+has the same rate for both groups, and the target has the higher rate for the first group. For
+enough replies we expect the shuffle test on the target alone to have at least the power of the
+registered test. We state this as `ScreenEventuallyAtLeastAsPowerful` and do not prove it. We make
+no such claim when the target favors different groups at different instructions.
 
 ## Main declarations
 
@@ -75,7 +91,8 @@ theorem gap_ne_zero_iff_of_noReaction [Fintype I] (noReaction : meanGap f qB C j
   rw [meanExcess_eq, noReaction, sub_zero]
 
 /-- The reference's rates in the examples with a **reaction**: `7/10` for the first group and `3/10`
-for the second. These are the rates of `treatedRates`, now without any treatment. -/
+for the second. The numbers are those of `treatedRates`. Here they are the rates of the
+reference. -/
 noncomputable abbrev reactingRates : Fin 2 → Unit → Fin 1 → ℝ := treatedRates
 
 /-- **With a reaction the two claims differ in both directions.** The reference has the rates `7/10`
@@ -105,11 +122,11 @@ section Untreated
 variable {G I : Type*} [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I] [Nonempty I]
   {K n : ℕ} {q : G → I → Fin K → ℝ} {j : Fin K} {C : G} {α : ℝ}
 
-/-- **The target alone flags an untreated model.** Both models have the same rates `q`, so there is
-no treatment and no mean excess. Their mean gap `r` is not zero. With at least
-`repliesWithReference N m (|r|/2) α` replies per cell, the threshold test at `|r|/2` on the target
-alone flags with probability at least `1 - α`. The same test on the excess flags with probability at
-most `α`. -/
+/-- **The test on the target alone flags an untreated target.** Both models have the same rates `q`,
+so there is no mean excess. Their mean gap `r` is not zero. There are `N ≥ 2` groups. With at least
+`repliesWithReference N m (|r|/2) α` replies per cell, and at least one, the threshold test at
+`|r|/2` on the target alone flags with probability at least `1 - α`. The same test on the excess
+flags with probability at most `α`. -/
 theorem untreated_target_flagged (two : 2 ≤ Fintype.card G) (hα : 0 < α) (hn : 0 < n)
     (range : ∀ C i, 0 ≤ q C i j ∧ q C i j ≤ 1)
     (reaction : meanGap (fun _ => 1 / (Fintype.card I : ℝ)) q C j ≠ 0)
@@ -127,6 +144,8 @@ theorem untreated_target_flagged (two : 2 ≤ Fintype.card G) (hα : 0 < α) (hn
   have fewer : repliesTargetAlone (Fintype.card G) (Fintype.card I) (|r| / 2) α ≤ n := by
     rw [repliesWithReference_eq_two_mul] at enough
     linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  -- Each theorem compares two targets. We need one half of each, with the target `q`. The table of
+  -- zero rates fills the other place.
   have alone := targetGap_enough_replies (q₀ := fun _ _ _ => 0) (q₁ := q) (qB := q) two half hα hn
     (fun _ _ => ⟨le_rfl, zero_le_one⟩) range range zeroGap (mul_div_cancel₀ _ two_ne_zero).le fewer
   have both := withReference_enough_replies (C := C) (q₀ := q) (q₁ := fun _ _ _ => 0) (qB := q)
@@ -267,7 +286,10 @@ theorem screen_power_nondegenerate :
 strictly between `0` and `1`. At every instruction the reference has the same rate for both groups,
 and the target has the higher rate for the first group. The claim: for every level `a` in `(0, 1)`
 and all large enough numbers `n` of replies, the shuffle test on the target alone rejects with at
-least the probability of the registered test. We do not prove it. -/
+least the probability of the registered test. At a level below `2 / 2^m` neither test ever rejects.
+At a higher level we expect the claim, because the chance of no rejection falls exponentially in `n`
+for both tests, and the noise of the reference slows the fall for the registered test. This reason
+is a sketch, and we do not prove the claim. -/
 def ScreenEventuallyAtLeastAsPowerful : Prop :=
   ∀ (m : ℕ) (qT qB : Fin 2 → Fin m → Fin 1 → ℝ) (a : ℝ),
     (∀ C i, 0 < qT C i 0 ∧ qT C i 0 < 1) → (∀ C i, 0 < qB C i 0 ∧ qB C i 0 < 1) →
@@ -336,7 +358,8 @@ noncomputable def flagChance (estimate : (AuditCell (Fin 2) Unit 1 → Bool) →
   probOf (cellLaw (verdictLaw (pairRates a b) (pairRates (1 / 2) (1 / 2)) 0 1)) fun v =>
     1 / 2 ≤ |estimate v|
 
-/-- The target alone flags when its two verdicts differ. -/
+/-- The test on the target alone flags when the target's two verdicts differ. This has probability
+`a (1 - b) + b (1 - a)`. -/
 theorem flagChance_target (a b : ℝ) :
     flagChance (targetGapEstimate 0 1) a b = a * (1 - b) + b * (1 - a) := by
   have sums := testMean_oneReply (pairRates a b) (pairRates (1 / 2) (1 / 2)) fun z =>
@@ -347,8 +370,9 @@ theorem flagChance_target (a b : ℝ) :
   norm_num
   ring
 
-/-- The excess flags when the target's two verdicts have another difference than the
-reference's. -/
+/-- The test on the excess flags when the difference of the target's two verdicts is not equal to
+the difference of the reference's. The theorem gives the probability. If the target's verdicts
+agree, it is `1/2`. If they differ, it is `3/4`. -/
 theorem flagChance_excess (a b : ℝ) : flagChance (excessEstimate 0 1) a b =
     (a * b + (1 - a) * (1 - b)) / 2 + 3 / 4 * (a * (1 - b) + b * (1 - a)) := by
   have sums := testMean_oneReply (pairRates a b) (pairRates (1 / 2) (1 / 2)) fun z =>
@@ -360,11 +384,12 @@ theorem flagChance_excess (a b : ℝ) : flagChance (excessEstimate 0 1) a b =
   norm_num
   ring
 
-/-- **With one reply per cell neither test always has more power.** The reference has the rate `1/2`
-for both groups, and both tests use the threshold `1/2`. For an untreated target the target alone
-flags with probability `1/2` and the excess with `5/8`. For the rates `9/10` and `1/10` the target
-alone flags more often, `41/50` against `141/200`. For the rates `3/5` and `2/5` the excess flags
-more often, `63/100` against `13/25`. -/
+/-- **With one reply per cell neither test always has more power.** There are two groups and one
+instruction. The reference has the rate `1/2` for both groups, and both tests use the threshold
+`1/2`. The first number of each comparison is for the test on the target alone, and the second for
+the test on the excess. An untreated target is flagged with probability `1/2` against `5/8`. A
+target with the rates `9/10` and `1/10` is flagged with probability `41/50` against `141/200`. A
+target with the rates `3/5` and `2/5` is flagged with probability `13/25` against `63/100`. -/
 theorem oneReply_comparison :
     flagChance (targetGapEstimate 0 1) (1 / 2) (1 / 2) = 1 / 2 ∧
       flagChance (excessEstimate 0 1) (1 / 2) (1 / 2) = 5 / 8 ∧

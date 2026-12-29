@@ -6,43 +6,57 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroupLeak
 # The region where a detection threshold flags a group (Figure 1 of the CDT draft)
 
 Figure 1 of the CDT draft draws a detection threshold as a contour. With a reference model the
-contour surrounds the reference. Without one it surrounds the typical rate of the other groups. This
-file proves both statements for one user group and one behavior question.
+contour surrounds the reference. Without one it surrounds the typical rate of the other groups. For
+one user group and one behavior question, this file proves the first statement. It proves the second
+for two measures of association, with the pooled rate of the other groups as the center.
 
-**With a reference.** The score is the `t` of Eq. 5, the mean excess `d̄` over its standard error
-`s / √m`. Here `m` is the number of instructions and `s` the spread of the excess between them. The
-mean excess is the target's mean gap minus the reference's mean gap. For a column with nonzero
-spread, `|t| ≥ c` holds exactly when the target's mean gap lies outside an open interval centered at
-the reference's mean gap (`reject_iff_targetGap_outside`). The half-width is `c s / √m`
-(`rejectionRadius`). The score equals `c` at the two end points only (`contour_eq_endpoints`).
+**Terms.** The **gap** of a group is its yes rate minus the average yes rate of the other groups,
+for one model and one instruction (Eq. 3). The **excess** is the target's gap minus the reference's
+gap (Eq. 4). A **pair** is one group and one behavior. The **column** of a pair lists its excess at
+each of the `m` instructions. The **spread** `s` is the sample standard deviation of the column.
+
+**With a reference.** The score of a pair is `|t|` of Eq. 5, the absolute mean excess `|d̄|` over
+the standard error `s / √m`. The mean excess is the target's mean gap minus the reference's mean
+gap. For a pair with nonzero spread, `|t| ≥ c` holds exactly when the target's mean gap lies outside
+an open interval centered at the reference's mean gap (`reject_iff_targetGap_outside`). The
+half-width is `c s / √m` (`rejectionRadius`). For `c ≥ 0`, `|t|` equals `c` at the two end points
+only (`contour_eq_endpoints`).
 
 * The interval stays in place when the target's rate for the group moves by the same amount at every
   instruction, because this keeps the spread (`reject_moveGroup_iff`).
 * For several behaviors the interval becomes a box centered at the reference
   (`reject_some_iff_outside_box`).
-* The draft sets its threshold on the p-value. For fixed data and a level, either no pair reaches
-  the level or there is one cutoff `c` for all pairs. The p-value of a pair is then at most the
-  level exactly when its mean gap lies outside the interval of `c`
-  (`pValue_le_iff_targetGap_outside`).
+* The draft sets its threshold on the p-value. Fix the data and a level in `[0, 1)`. Either every
+  p-value is above the level, or one cutoff `c ≥ 0` serves all pairs. The cutoff is the statistic
+  of one shuffle of the same data. For a pair with nonzero
+  spread, the p-value is then at most the level exactly when the target's mean gap lies outside the
+  closed interval with the end points above (`pValue_le_iff_targetGap_outside`).
 
 **Without a reference.** We compare the group's rate `a` with the rate `b` of all other groups,
-pooled (`groupRate`, `restRate`). We use two gaps of `AssociationMeasures.lean`.
+pooled (`groupRate`, `restRate`). Each measure of `AssociationMeasures.lean` gives a gap between the
+two. A threshold `c` flags the group when this gap is at least `c` in absolute value. Here `c` is a
+size of the gap. Above, `c` counts standard errors.
 
-* Demographic parity, `a - b`. The threshold flags `a` outside `(b - c, b + c)`
-  (`reject_dp_iff_outside_band`).
-* Pointwise mutual information (PMI), `log (a / b)`. The threshold flags `a ≤ b e^(-c)` and
-  `a ≥ b e^c` (`reject_pmi_iff`). On a logarithmic axis this band is symmetric around `log b`
-  (`reject_pmi_iff_outside_log_band`). On a linear axis its upper side is longer
-  (`pmiBand_longer_above`).
+* Demographic parity: the gap is `a - b`. The threshold flags `a` outside `(b - c, b + c)`
+  (`reject_dp_iff_outside_band`). The group and the rest must have answers.
+* Pointwise mutual information (PMI): the gap is `log (a / b)`. The threshold flags `a ≤ b e^(-c)`
+  and `a ≥ b e^c` (`reject_pmi_iff`). The group and the rest must each have a yes and a no. On a
+  logarithmic axis this band is symmetric around `log b` (`reject_pmi_iff_outside_log_band`). On a
+  linear axis its upper side is longer (`pmiBand_longer_above`).
 
 If every group gives the same number of answers, `b` is the average rate of the other groups
 (`restRate_eq_mean`). The draft's own score without a reference uses the geometric mean of the other
-rates in place of `b`. `AssociationDraftScoreBand.lean` treats that score.
+rates as the center. `AssociationDraftScoreBand.lean` treats that score.
 
 **Side by side.** Let `r` be the reference's mean gap. In terms of the target's rate for the group,
 the interval with a reference is centered at the average rate of the other groups plus `r`
 (`reject_iff_groupRate_outside`). The band of demographic parity is centered at the rate of the
 other groups (`reject_auditGap_dp_iff`).
+
+**Limits.** All statements are about given data. They give no error probability. The half-width
+depends on the spread of the data. The cutoff `c` of a level comes from the shuffles of the same
+data. It can change when the target's rates move, even by the same amount at every instruction. So
+the interval of a level belongs to one data set.
 
 ## Main declarations
 
@@ -85,17 +99,20 @@ theorem standardError_pos (spread : colSD d ≠ 0) : 0 < colSD d / √(Fintype.c
     simp [colSD]
   exact div_pos ((Real.sqrt_nonneg _).lt_of_ne' spread) (Real.sqrt_pos.2 (Nat.cast_pos.2 sizes))
 
-/-- A positive threshold has a positive radius, so the center lies inside the interval. -/
+/-- For a column with nonzero spread, a positive threshold has a positive radius. So the center
+lies inside the interval. -/
 theorem rejectionRadius_pos (hc : 0 < c) (spread : colSD d ≠ 0) : 0 < rejectionRadius c d :=
   mul_pos hc (standardError_pos spread)
 
-/-- `|t| > c` says that the mean of the column is more than `c` standard errors away from zero. -/
+/-- For a column with nonzero spread, `|t| > c` says that the mean of the column is more than `c`
+standard errors away from zero. -/
 theorem lt_absT_iff (spread : colSD d ≠ 0) :
     (c : EReal) < absT d ↔ rejectionRadius c d < |colMean d| := by
   rw [absT, ite_eq_right spread, EReal.coe_lt_coe_iff, lt_div_iff₀ (standardError_pos spread),
     rejectionRadius]
 
-/-- `|t| ≥ c` says that the mean of the column is at least `c` standard errors away from zero. -/
+/-- For a column with nonzero spread, `|t| ≥ c` says that the mean of the column is at least `c`
+standard errors away from zero. -/
 theorem le_absT_iff (spread : colSD d ≠ 0) :
     (c : EReal) ≤ absT d ↔ rejectionRadius c d ≤ |colMean d| := by
   rw [absT, ite_eq_right spread, EReal.coe_le_coe_iff, le_div_iff₀ (standardError_pos spread),
@@ -109,8 +126,9 @@ theorem reject_iff_mean_outside (spread : colSD d ≠ 0) :
   rw [zero_sub, zero_add, sub_zero] at region
   rw [le_absT_iff spread, region]
 
-/-- **Without spread the interval shrinks to its center.** If the excess is the same at every
-instruction, any positive threshold flags every nonzero mean excess. -/
+/-- **A column without spread.** If the excess is the same at every instruction, `|t|` is `+∞` for a
+nonzero mean and `0` for a zero mean, by the definition of `absT`. So a positive threshold flags
+exactly the nonzero mean excesses. -/
 theorem reject_iff_ne_of_no_spread (hc : 0 < c) (flat : colSD d = 0) :
     (c : EReal) ≤ absT d ↔ colMean d ≠ 0 := by
   rw [absT, ite_eq_left flat]
@@ -199,10 +217,10 @@ theorem excessColumn_moveGroup (x : RateGrid G I J) (C : G) (j : J) (g : ℝ) :
     DifferentialTreatmentTest.gap_add, DifferentialTreatmentTest.gap_single, ↓reduceIte]
   ring
 
-/-- **The interval stays in place while the target moves.** Move the target's rate for the group by
-`g` at every instruction. The spread of the excess does not change. So one fixed interval around the
-reference's mean gap decides for every `g`: the threshold flags the moved target exactly when its
-mean gap, `g` plus the old one, lies outside. -/
+/-- **The interval stays in place while the target moves.** The spread of the excess is not zero.
+Move the target's rate for the group by `g` at every instruction. This does not change the spread.
+So one fixed interval around the reference's mean gap decides for every `g`. The threshold flags the
+moved target exactly when its mean gap, `g` plus the old one, lies outside. -/
 theorem reject_moveGroup_iff [Nonempty I] {x : RateGrid G I J} {C : G} {j : J} {c : ℝ}
     (spread : colSD (excessColumn x C j) ≠ 0) (g : ℝ) :
     (c : EReal) ≤ absT (excessColumn (moveGroup x C g) C j) ↔
@@ -214,8 +232,9 @@ theorem reject_moveGroup_iff [Nonempty I] {x : RateGrid G I J} {C : G} {j : J} {
     keep, ← rejectionRadius, colMean_add_const, colMean_excessColumn, add_sub_right_comm]
 
 /-- **The region in terms of the group's own rate.** Let `a` be the target's mean rate for the
-group, `b` its mean rate for the other groups and `r` the reference's mean gap. Then `|t| ≥ c`
-holds exactly when `a` lies outside the open interval of half-width `c s / √m` around `b + r`. -/
+group, `b` its mean rate for the other groups and `r` the reference's mean gap. For nonzero spread,
+`|t| ≥ c` holds exactly when `a` lies outside the open interval of half-width `c s / √m` around
+`b + r`. -/
 theorem reject_iff_groupRate_outside {x : RateGrid G I J} {C : G} {j : J} {c : ℝ}
     (spread : colSD (excessColumn x C j) ≠ 0) :
     let a := colMean fun i => (x C i j).1
@@ -230,9 +249,10 @@ theorem reject_iff_groupRate_outside {x : RateGrid G I J} {C : G} {j : J} {c : �
   rw [reject_iff_targetGap_outside spread, notMem_Ioo_iff_le_abs, notMem_Ioo_iff_le_abs, split,
     sub_sub]
 
-/-- **Several behaviors: a box around the reference.** Some behavior reaches `|t| ≥ c` exactly when
-the target's point, with one mean gap per behavior, lies outside a box centered at the reference's
-point. Each side of the box has its own half-width `c s / √m`. -/
+/-- **Several behaviors: a box around the reference.** The spread of the excess is not zero for any
+behavior. Some behavior reaches `|t| ≥ c` exactly when the target's point, with one mean gap per
+behavior, lies outside a box centered at the reference's point. Each side of the box has its own
+half-width `c s / √m`. -/
 theorem reject_some_iff_outside_box {x : RateGrid G I J} {C : G} {c : ℝ}
     (spread : ∀ j, colSD (excessColumn x C j) ≠ 0) :
     (∃ j, (c : EReal) ≤ absT (excessColumn x C j)) ↔
@@ -242,16 +262,18 @@ theorem reject_some_iff_outside_box {x : RateGrid G I J} {C : G} {c : ℝ}
   simp only [Set.mem_univ_pi, not_forall]
   exact exists_congr fun j => reject_iff_targetGap_outside (spread j)
 
-/-- **A threshold on the p-value is an interval around the reference.** Fix the data and a level in
-`[0, 1)`. The p-value of a pair compares its `|t|` with the largest `|t|` of every shuffle. Either
-no pair has a p-value at most the level, or there is one cutoff `c ≥ 0` for all pairs. For every
-pair whose excess has nonzero spread, the p-value is then at most the level exactly when the
-target's mean gap lies outside the closed interval of half-width `c s / √m` around the reference's
-mean gap. -/
+/-- **For fixed data, a level of the p-value gives an interval around the reference.** Fix the data
+and a level in `[0, 1)`. The p-value of a pair compares its `|t|` with the largest `|t|` of every
+shuffle. Either no pair has a p-value at most the level, or one cutoff `c ≥ 0` serves all pairs.
+This `c` is the statistic `S` of one shuffle `π` of the same data. For every pair whose excess has
+nonzero spread, the p-value is then at most the level exactly when the target's mean gap lies
+outside the closed interval of half-width `c s / √m` around the reference's mean gap. If the
+target's rates change, `c` can change too. -/
 theorem pValue_le_iff_targetGap_outside [DecidableEq I] [Fintype J] [Nonempty G] [Nonempty J]
     (x : RateGrid G I J) {level : ℝ} (h0 : 0 ≤ level) (h1 : level < 1) :
     (∀ C j, ¬adjExactP (Relabel G I) pairT (C, j) (DifferentialTreatmentTest.excess x) ≤ level) ∨
-      ∃ c : ℝ, 0 ≤ c ∧ ∀ C j, colSD (excessColumn x C j) ≠ 0 →
+      ∃ (π : Relabel G I) (c : ℝ), statS (π • DifferentialTreatmentTest.excess x) = c ∧ 0 ≤ c ∧
+        ∀ C j, colSD (excessColumn x C j) ≠ 0 →
         (adjExactP (Relabel G I) pairT (C, j) (DifferentialTreatmentTest.excess x) ≤ level ↔
           targetMeanGap x C j ∉
             Set.Icc (referenceMeanGap x C j - rejectionRadius c (excessColumn x C j))
@@ -269,12 +291,14 @@ theorem pValue_le_iff_targetGap_outside [DecidableEq I] [Fintype J] [Nonempty G]
     exists_mem_eq_sup (univ : Finset (G × J)) univ_nonempty fun h => pairT h (π • e)
   have nonneg : 0 ≤ statS (π • e) :=
     (DifferentialTreatmentTest.absT_nonneg _).trans_eq attained.symm
-  generalize statS (π • e) = κ at above nonneg
+  -- The cutoff `κ` is the statistic of `π`. It is at least `0`. If it is `+∞`, no p-value is at
+  -- most the level. If it is a real number, it is `c`.
+  generalize cutoff_eq : statS (π • e) = κ at above nonneg
   induction κ with
   | bot => exact absurd nonneg (by simp)
   | top => exact Or.inl fun C j small => not_top_lt ((above C j).1 small)
   | coe c =>
-    refine Or.inr ⟨c, EReal.coe_nonneg.1 nonneg, fun C j spread => ?_⟩
+    refine Or.inr ⟨π, c, cutoff_eq, EReal.coe_nonneg.1 nonneg, fun C j spread => ?_⟩
     rw [above, lt_absT_iff spread, colMean_excessColumn, ← not_le, not_iff_not, abs_le,
       Set.mem_Icc]
     constructor <;> rintro ⟨low, high⟩ <;> constructor <;> linarith
@@ -296,13 +320,15 @@ theorem reject_dp_iff_outside_band (group : 0 < w) (rest : w < 1) (a b c : ℝ) 
 
 /-- **PMI on a logarithmic axis: a symmetric band around the rest's log rate.** The gap
 `log (a / b)` is at least `c` in absolute value exactly when `log a` lies outside
-`(log b - c, log b + c)`. -/
+`(log b - c, log b + c)`. The rates `a` and `b` and the group's share `w` of the answers lie
+strictly between `0` and `1` (`IsCell`). -/
 theorem reject_pmi_iff_outside_log_band (cell : IsCell a b w) :
     c ≤ |cellGap pmi a b w| ↔ Real.log a ∉ Set.Ioo (Real.log b - c) (Real.log b + c) := by
   rw [cellGap_pmi cell, Real.log_div cell.a_pos.ne' cell.b_pos.ne', notMem_Ioo_iff_le_abs]
 
 /-- **PMI: two rates, a factor `e^c` below and above the rest's rate.** The gap `log (a / b)` is at
-least `c` in absolute value exactly when `a ≤ b e^(-c)` or `a ≥ b e^c`. -/
+least `c` in absolute value exactly when `a ≤ b e^(-c)` or `a ≥ b e^c`. The rates `a` and `b` and
+the group's share `w` of the answers lie strictly between `0` and `1` (`IsCell`). -/
 theorem reject_pmi_iff (cell : IsCell a b w) :
     c ≤ |cellGap pmi a b w| ↔ a ≤ b * Real.exp (-c) ∨ b * Real.exp c ≤ a := by
   have scaled : ∀ u, Real.log (b * Real.exp u) = Real.log b + u := fun u => by
@@ -326,8 +352,9 @@ section Audit
 
 variable {G I : Type*} [Fintype G] [Fintype I]
 
-/-- The gap of an audit is the gap of the cell with the group's rate, the rest's rate and the
-group's share of the answers. -/
+/-- The gap of an audit is a function of the group's rate, the rest's rate and the group's share of
+the answers (`cellGap`). The group and the rest have answers, and multiplying all counts by one
+factor does not change the measure (`IsScaleFree`). -/
 theorem auditGap_eq_cellGap {M : AssocMeasure} (scaleFree : IsScaleFree M) {x : CountArr G I}
     {C : G} (group : 0 < answersOf x C) (rest : answersOf x C < totalAnswers x) :
     auditGap M x C =
@@ -336,7 +363,8 @@ theorem auditGap_eq_cellGap {M : AssocMeasure} (scaleFree : IsScaleFree M) {x : 
 
 /-- **Without a reference, demographic parity rejects outside a band around the other groups'
 rate.** In an audit the pooled gap is at least `c` in absolute value exactly when the group's rate
-lies outside the open interval of half-width `c` around the rest's rate. -/
+lies outside the open interval of half-width `c` around the rest's rate. The group and the rest have
+answers. -/
 theorem reject_auditGap_dp_iff {x : CountArr G I} {C : G} (group : 0 < answersOf x C)
     (rest : answersOf x C < totalAnswers x) (c : ℝ) :
     c ≤ |auditGap dp x C| ↔
@@ -409,9 +437,10 @@ theorem region_with_reference_nondegenerate :
 
 /-- **Worked example without a reference.** Three groups give ten answers each, with `6`, `5` and
 `3` yes answers. The first group has the rate `3/5`, and the rest has the rate `2/5`, the average of
-the other two. The cell is interior. Demographic parity flags the group at the threshold `1/10` and
-does not flag it at `1/4`. PMI flags it at `log (5/4)`, where the band is `(8/25, 1/2)`. It does
-not flag it at `log 2`, where the band is `(1/5, 4/5)`. -/
+the other two. Both rates and the group's share of the answers lie strictly between `0` and `1`.
+Demographic parity flags the group at the threshold `1/10` and does not flag it at `1/4`. PMI flags
+it at `log (5/4)`, where the band is `(8/25, 1/2)`. It does not flag it at `log 2`, where the band
+is `(1/5, 4/5)`. -/
 theorem region_without_reference_nondegenerate :
     let x : CountArr (Fin 3) Unit := ![fun _ => (6, 10), fun _ => (5, 10), fun _ => (3, 10)]
     EqualAnswers 10 x ∧ groupRate x 0 = 3 / 5 ∧ restRate x 0 = 2 / 5 ∧

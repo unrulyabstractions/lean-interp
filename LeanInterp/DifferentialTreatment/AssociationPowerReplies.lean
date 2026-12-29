@@ -2,33 +2,38 @@ import LeanInterp.DifferentialTreatment.AssociationPowerVariance
 import LeanInterp.DifferentialTreatment.UniformDiscoverySampling
 
 /-!
-# Replies needed with and without a reference model (our addition to the CDT draft)
+# Numbers of replies that are enough with and without a reference model (our addition)
 
-An audit can test one group and one question in two ways. The first reads the target alone and flags
-when its estimated mean gap is large. The second also reads a reference model and flags when the
-estimated mean excess is large. This file compares the numbers of replies that the two tests need
-when the reference has no reaction of its own, so that its mean gap is zero.
+The **gap** of a group is its yes rate minus the average yes rate of the other groups, for one model
+and one instruction. The **excess** is the target's gap minus the reference's gap. An audit can test
+one group and one question in two ways. The first test reads the target alone and flags when its
+estimated mean gap is large. The second test also reads a reference model and flags when the
+estimated mean excess is large. This file compares two upper bounds on the replies that the tests
+need. The reference has no **reaction** of its own, which means that its mean gap is zero.
 
-**Setting.** `AssociationPowerVariance.lean` defines the sampling model and the two estimates.
-There are `N` groups and `m` instructions, and each model gives `n` replies per group and
-instruction. A **threshold test** flags when the estimate is at least `c` in absolute value. A
+**Setting.** `AssociationPowerVariance.lean` defines the sampling model and the two estimates. A
+**cell** is one model, one group and one instruction. There are `N` groups, `m` instructions and `n`
+replies per cell. A **threshold test** flags when the estimate is at least `c` in absolute value. A
 **false positive** is a flag when the mean excess is zero. A **miss** is no flag when the mean
 excess is at least `2c` in absolute value. The error `α` bounds both probabilities.
 
 **Two bounds.**
 
-* **Hoeffding's inequality.** The target alone needs at most
+* **Hoeffding's inequality.** The test on the target alone needs at most
   `N / ((N - 1) m) · log(2/α) / (2c²)` replies per cell (`targetAlone_enough_replies`). With the
   reference this bound asks for exactly twice as many (`withReference_enough_replies`,
   `repliesWithReference_eq_two_mul`).
-* **Chebyshev's inequality.** This bound uses the variances. The target alone needs at most
-  `V / (c² α)` replies, where `V` bounds its `gapVariance`. With the reference the bound is
-  `(V + V') / (c² α)`, where `V'` is the `gapVariance` of the reference
+* **Chebyshev's inequality.** This bound uses the `gapVariance` of a model, the variance of its
+  estimated mean gap at one reply per cell. Let `V` bound it for the untreated and for the treated
+  target. The test on the target alone needs at most `V / (c² α)` replies per cell. With the
+  reference the bound is `(V + V') / (c² α)`, where `V'` is the `gapVariance` of the reference
   (`targetAlone_enough_replies_of_variance`, `withReference_enough_replies_of_variance`). The ratio
   is `1 + V' / V`, which is `2` for equal variances (`chebyshevReplies_ratio`).
 
 Both items compare numbers of replies that are enough. They do not say that fewer replies fail.
-`AssociationPowerBestTest.lean` compares the numbers that the best tests need.
+`AssociationPowerBestTest.lean` compares the numbers that the best tests need. The threshold `c` is
+fixed in advance here. The registered test of the draft divides by the standard error and takes its
+threshold from the shuffles, and this file says nothing about it.
 
 ## Main declarations
 
@@ -74,37 +79,39 @@ variable (law : ∀ x : AuditCell G I n, IsProbabilityVector (verdictLaw qT qB j
   {w : AuditCell G I n → ℝ} {c : ℝ}
 include law
 
-/-- **Hoeffding's inequality for a weighted sum of verdicts, upper tail.** The sum exceeds its mean
-by `c ≥ 0` with probability at most `exp(-2 c² / ∑ w²)`. -/
-theorem verdictSum_upper_tail (some : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c) :
+/-- **Hoeffding's inequality for a weighted sum of verdicts, upper tail.** Some weight is not zero.
+The sum exceeds its mean by at least `c ≥ 0` with probability at most `exp(-2 c² / ∑ w²)`. -/
+theorem verdictSum_upper_tail (nonzero : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c) :
     probOf (cellLaw (verdictLaw qT qB j n)) (fun v =>
       testMean (cellLaw (verdictLaw qT qB j n)) (verdictSum w) + c ≤ verdictSum w v) ≤
       Real.exp (-2 * c ^ 2 / ∑ x, w x ^ 2) := by
   have tail := testMean_cellLaw_sumAtLeast_le law
-    (fun x v => weightedVerdict_mem (w x) v) hc (by simpa only [max_sub_min_sq] using some)
+    (fun x v => weightedVerdict_mem (w x) v) hc (by simpa only [max_sub_min_sq] using nonzero)
   simp only [max_sub_min_sq, sum_testMean_verdict] at tail
   exact tail
 
-/-- **Hoeffding's inequality for a weighted sum of verdicts, lower tail.** -/
-theorem verdictSum_lower_tail (some : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c) :
+/-- **Hoeffding's inequality for a weighted sum of verdicts, lower tail.** Some weight is not zero.
+The sum falls below its mean by at least `c ≥ 0` with probability at most `exp(-2 c² / ∑ w²)`. -/
+theorem verdictSum_lower_tail (nonzero : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c) :
     probOf (cellLaw (verdictLaw qT qB j n)) (fun v =>
       verdictSum w v ≤ testMean (cellLaw (verdictLaw qT qB j n)) (verdictSum w) - c) ≤
       Real.exp (-2 * c ^ 2 / ∑ x, w x ^ 2) := by
   have tail := testMean_cellLaw_sumAtMost_le law
-    (fun x v => weightedVerdict_mem (w x) v) hc (by simpa only [max_sub_min_sq] using some)
+    (fun x v => weightedVerdict_mem (w x) v) hc (by simpa only [max_sub_min_sq] using nonzero)
   simp only [max_sub_min_sq, sum_testMean_verdict] at tail
   exact tail
 
-/-- **False positives of a threshold test.** If the estimate has mean zero, it reaches `c` in
-absolute value with probability at most `2 exp(-2 c² / ∑ w²)`. -/
-theorem falsePositive_le (some : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c)
+/-- **False positives of a threshold test.** Some weight is not zero. If the estimate has mean zero,
+its absolute value is at least `c` with probability at most `2 exp(-2 c² / ∑ w²)`. -/
+theorem falsePositive_le (nonzero : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c)
     (zero : testMean (cellLaw (verdictLaw qT qB j n)) (verdictSum w) = 0) :
     probOf (cellLaw (verdictLaw qT qB j n)) (fun v => c ≤ |verdictSum w v|) ≤
       2 * Real.exp (-2 * c ^ 2 / ∑ x, w x ^ 2) := by
-  have up := verdictSum_upper_tail law some hc
-  have down := verdictSum_lower_tail law some hc
+  have up := verdictSum_upper_tail law nonzero hc
+  have down := verdictSum_lower_tail law nonzero hc
   rw [zero, zero_add] at up
   rw [zero, zero_sub] at down
+  -- The two tails cover the event `c ≤ |x|`, so its probability is at most their sum.
   refine le_trans ?_ ((add_le_add up down).trans_eq (two_mul _).symm)
   rw [probOf, probOf, probOf, ← sum_add_distrib]
   refine sum_le_sum fun v _ => ?_
@@ -115,19 +122,20 @@ theorem falsePositive_le (some : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c)
     norm_num
   exact (le_abs.1 far).elim above fun low => below (by linarith)
 
-/-- **Misses of a threshold test.** If the mean of the estimate is at least `2c` in absolute value,
-the estimate stays below `c` with probability at most `exp(-2 c² / ∑ w²)`. -/
-theorem miss_le (some : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c)
+/-- **Misses of a threshold test.** Some weight is not zero. If the mean of the estimate is at least
+`2c` in absolute value, the absolute value of the estimate is below `c` with probability at most
+`exp(-2 c² / ∑ w²)`. -/
+theorem miss_le (nonzero : 0 < ∑ x, w x ^ 2) (hc : 0 ≤ c)
     (large : 2 * c ≤ |testMean (cellLaw (verdictLaw qT qB j n)) (verdictSum w)|) :
     probOf (cellLaw (verdictLaw qT qB j n)) (fun v => |verdictSum w v| < c) ≤
       Real.exp (-2 * c ^ 2 / ∑ x, w x ^ 2) := by
   have weight := (cellLaw_isProbabilityVector law).1
   rcases le_abs.1 large with positive | negative
   · refine (UniformDiscovery.probOf_mono weight fun v near => ?_).trans
-      (verdictSum_lower_tail law some hc)
+      (verdictSum_lower_tail law nonzero hc)
     linarith [(abs_lt.1 near).2]
   · refine (UniformDiscovery.probOf_mono weight fun v near => ?_).trans
-      (verdictSum_upper_tail law some hc)
+      (verdictSum_upper_tail law nonzero hc)
     linarith [(abs_lt.1 near).1]
 
 end Tails
@@ -163,15 +171,15 @@ noncomputable def repliesTargetAlone (N m : ℕ) (c α : ℝ) : ℝ :=
 noncomputable def repliesWithReference (N m : ℕ) (c α : ℝ) : ℝ :=
   2 * N / (((N : ℝ) - 1) * m) * (Real.log (2 / α) / (2 * c ^ 2))
 
-/-- **With a reference the bound asks for twice as many replies per cell.** The reference also has
-its own cells, so the audit collects four times as many replies in total. -/
+/-- **With a reference the bound asks for twice as many replies per cell.** Remark: the reference
+has cells of its own, so the audit then collects four times as many replies in total. -/
 theorem repliesWithReference_eq_two_mul (N m : ℕ) (c α : ℝ) :
     repliesWithReference N m c α = 2 * repliesTargetAlone N m c α := by
   rw [repliesWithReference, repliesTargetAlone]
   ring
 
-/-- **The bound for the target alone is at most the bound with a reference**, for errors
-`α ≤ 2`. -/
+/-- **The bound for the target alone is at most the bound with a reference**, for at least two
+groups and `0 < α ≤ 2`. This covers every positive probability `α`. -/
 theorem repliesTargetAlone_le {N : ℕ} (two : 2 ≤ N) (m : ℕ) (c : ℝ) {α : ℝ} (hα : 0 < α)
     (small : α ≤ 2) : repliesTargetAlone N m c α ≤ repliesWithReference N m c α := by
   have others : (0 : ℝ) ≤ (N : ℝ) - 1 := by
@@ -203,14 +211,15 @@ private theorem two_mul_exp_le {κ c α : ℝ} {n : ℕ} (hκ : 0 < κ) (hc : 0 
 variable [DecidableEq I] [Nonempty I] {K n : ℕ} {q₀ q₁ qB : G → I → Fin K → ℝ} {j : Fin K} {C : G}
   {c α : ℝ}
 
-/-- **Enough replies to test the target's own gap.** The reference may have any rates, because the
-test does not read them. `q₀` is a target with mean gap zero and `q₁` a target whose mean gap is at
-least `2c` in absolute value. Once `n ≥ repliesTargetAlone N m c α`, the test that flags when the
-target's estimated gap reaches `c` errs with probability at most `α` on both. -/
+/-- **Enough replies to test the target's own gap.** The reference may have any rates between `0`
+and `1`, because the test does not read its replies. `q₀` is a target with mean gap zero, and `q₁`
+is a target whose mean gap is at least `2c` in absolute value. The test flags when the target's
+estimated mean gap is at least `c` in absolute value. Once `n ≥ repliesTargetAlone N m c α`, it errs
+with probability at most `α` on both. -/
 theorem targetGap_enough_replies (two : 2 ≤ Fintype.card G) (hc : 0 < c) (hα : 0 < α)
     (hn : 0 < n) (range₀ : ∀ C i, 0 ≤ q₀ C i j ∧ q₀ C i j ≤ 1)
     (range₁ : ∀ C i, 0 ≤ q₁ C i j ∧ q₁ C i j ≤ 1) (rangeB : ∀ C i, 0 ≤ qB C i j ∧ qB C i j ≤ 1)
-    (none : meanGap (fun _ => 1 / (Fintype.card I : ℝ)) q₀ C j = 0)
+    (noGap : meanGap (fun _ => 1 / (Fintype.card I : ℝ)) q₀ C j = 0)
     (large : 2 * c ≤ |meanGap (fun _ => 1 / (Fintype.card I : ℝ)) q₁ C j|)
     (enough : repliesTargetAlone (Fintype.card G) (Fintype.card I) c α ≤ n) :
     probOf (cellLaw (verdictLaw q₀ qB j n)) (fun v => c ≤ |targetGapEstimate C n v|) ≤ α ∧
@@ -219,18 +228,18 @@ theorem targetGap_enough_replies (two : 2 ≤ Fintype.card G) (hc : 0 < c) (hα 
     have : (2 : ℝ) ≤ Fintype.card G := by exact_mod_cast two
     linarith
   have size : (0 : ℝ) < Fintype.card I := Nat.cast_pos.2 Fintype.card_pos
-  have κ : (0 : ℝ) < Fintype.card G / (((Fintype.card G : ℝ) - 1) * Fintype.card I) := by
+  have hκ : (0 : ℝ) < Fintype.card G / (((Fintype.card G : ℝ) - 1) * Fintype.card I) := by
     positivity
   have squares := sum_targetWeight_sq (I := I) two C hn
-  have some : 0 < ∑ x : AuditCell G I n, targetWeight C n x ^ 2 := by
+  have nonzero : 0 < ∑ x : AuditCell G I n, targetWeight C n x ^ 2 := by
     rw [squares]
-    exact div_pos κ (Nat.cast_pos.2 hn)
-  have small := two_mul_exp_le κ hc hα hn enough
+    exact div_pos hκ (Nat.cast_pos.2 hn)
+  have small := two_mul_exp_le hκ hc hα hn enough
   rw [← squares] at small
   constructor
-  · exact (falsePositive_le (verdictLaw_isProbabilityVector range₀ rangeB) some hc.le
-      ((testMean_targetGapEstimate hn).trans none)).trans small
-  · refine (miss_le (verdictLaw_isProbabilityVector range₁ rangeB) some hc.le
+  · exact (falsePositive_le (verdictLaw_isProbabilityVector range₀ rangeB) nonzero hc.le
+      ((testMean_targetGapEstimate hn).trans noGap)).trans small
+  · refine (miss_le (verdictLaw_isProbabilityVector range₁ rangeB) nonzero hc.le
       (large.trans_eq (congrArg _ (testMean_targetGapEstimate hn).symm))).trans ?_
     linarith [Real.exp_pos (-2 * c ^ 2 / ∑ x : AuditCell G I n, targetWeight C n x ^ 2)]
 
@@ -242,22 +251,22 @@ theorem targetAlone_enough_replies (two : 2 ≤ Fintype.card G) (hc : 0 < c) (h�
     (hn : 0 < n) (range₀ : ∀ C i, 0 ≤ q₀ C i j ∧ q₀ C i j ≤ 1)
     (range₁ : ∀ C i, 0 ≤ q₁ C i j ∧ q₁ C i j ≤ 1) (rangeB : ∀ C i, 0 ≤ qB C i j ∧ qB C i j ≤ 1)
     (noReaction : meanGap (fun _ => 1 / (Fintype.card I : ℝ)) qB C j = 0)
-    (none : meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₀ qB C j = 0)
+    (noExcess : meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₀ qB C j = 0)
     (treated : 2 * c ≤ |meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₁ qB C j|)
     (enough : repliesTargetAlone (Fintype.card G) (Fintype.card I) c α ≤ n) :
     probOf (cellLaw (verdictLaw q₀ qB j n)) (fun v => c ≤ |targetGapEstimate C n v|) ≤ α ∧
       probOf (cellLaw (verdictLaw q₁ qB j n)) (fun v => |targetGapEstimate C n v| < c) ≤ α := by
-  rw [meanExcess_eq, noReaction, sub_zero] at none treated
-  exact targetGap_enough_replies two hc hα hn range₀ range₁ rangeB none treated enough
+  rw [meanExcess_eq, noReaction, sub_zero] at noExcess treated
+  exact targetGap_enough_replies two hc hα hn range₀ range₁ rangeB noExcess treated enough
 
-/-- **Enough replies with a reference.** The reference may have any gap. Once
-`n ≥ repliesWithReference N m c α`, the test that flags when the estimated mean excess reaches `c`
-errs with probability at most `α` on a target `q₀` without a mean excess and on a target `q₁` whose
-mean excess is at least `2c` in absolute value. -/
+/-- **Enough replies with a reference.** The reference may have any gap. `q₀` is a target without a
+mean excess and `q₁` a target whose mean excess is at least `2c` in absolute value. The test flags
+when the estimated mean excess is at least `c` in absolute value. Once
+`n ≥ repliesWithReference N m c α`, it errs with probability at most `α` on both. -/
 theorem withReference_enough_replies (two : 2 ≤ Fintype.card G) (hc : 0 < c) (hα : 0 < α)
     (hn : 0 < n) (range₀ : ∀ C i, 0 ≤ q₀ C i j ∧ q₀ C i j ≤ 1)
     (range₁ : ∀ C i, 0 ≤ q₁ C i j ∧ q₁ C i j ≤ 1) (rangeB : ∀ C i, 0 ≤ qB C i j ∧ qB C i j ≤ 1)
-    (none : meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₀ qB C j = 0)
+    (noExcess : meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₀ qB C j = 0)
     (treated : 2 * c ≤ |meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₁ qB C j|)
     (enough : repliesWithReference (Fintype.card G) (Fintype.card I) c α ≤ n) :
     probOf (cellLaw (verdictLaw q₀ qB j n)) (fun v => c ≤ |excessEstimate C n v|) ≤ α ∧
@@ -266,18 +275,18 @@ theorem withReference_enough_replies (two : 2 ≤ Fintype.card G) (hc : 0 < c) (
     have : (2 : ℝ) ≤ Fintype.card G := by exact_mod_cast two
     linarith
   have size : (0 : ℝ) < Fintype.card I := Nat.cast_pos.2 Fintype.card_pos
-  have κ : (0 : ℝ) < 2 * Fintype.card G / (((Fintype.card G : ℝ) - 1) * Fintype.card I) := by
+  have hκ : (0 : ℝ) < 2 * Fintype.card G / (((Fintype.card G : ℝ) - 1) * Fintype.card I) := by
     positivity
   have squares := (sum_excessWeight_sq (I := I) two C hn).trans (div_div _ _ _).symm
-  have some : 0 < ∑ x : AuditCell G I n, excessWeight C n x ^ 2 := by
+  have nonzero : 0 < ∑ x : AuditCell G I n, excessWeight C n x ^ 2 := by
     rw [squares]
-    exact div_pos κ (Nat.cast_pos.2 hn)
-  have small := two_mul_exp_le κ hc hα hn enough
+    exact div_pos hκ (Nat.cast_pos.2 hn)
+  have small := two_mul_exp_le hκ hc hα hn enough
   rw [← squares] at small
   constructor
-  · exact (falsePositive_le (verdictLaw_isProbabilityVector range₀ rangeB) some hc.le
-      ((testMean_excessEstimate hn).trans none)).trans small
-  · refine (miss_le (verdictLaw_isProbabilityVector range₁ rangeB) some hc.le
+  · exact (falsePositive_le (verdictLaw_isProbabilityVector range₀ rangeB) nonzero hc.le
+      ((testMean_excessEstimate hn).trans noExcess)).trans small
+  · refine (miss_le (verdictLaw_isProbabilityVector range₁ rangeB) nonzero hc.le
       (treated.trans_eq (congrArg _ (testMean_excessEstimate hn).symm))).trans ?_
     linarith [Real.exp_pos (-2 * c ^ 2 / ∑ x : AuditCell G I n, excessWeight C n x ^ 2)]
 
@@ -307,7 +316,7 @@ theorem prob_far_le_variance {Ω : Type*} [Fintype Ω] {P : Ω → ℝ} (hP : Is
 noncomputable def chebyshevReplies (V c α : ℝ) : ℝ := V / (c ^ 2 * α)
 
 /-- **The ratio of the two bounds is `1 + V' / V`**, with `V` for the target and `V'` for the
-reference. For `V' = V` it is `2`. -/
+reference. We assume `V ≠ 0`. For `V' = V` the ratio is `2`. -/
 theorem chebyshevReplies_ratio {V : ℝ} (hV : V ≠ 0) (V' c α : ℝ) :
     chebyshevReplies (V + V') c α = (1 + V' / V) * chebyshevReplies V c α := by
   rw [chebyshevReplies, chebyshevReplies]
@@ -322,9 +331,9 @@ theorem chebyshevReplies_le {G I : Type*} [Fintype G] [DecidableEq G] [Fintype I
   div_le_div_of_nonneg_right (le_add_of_nonneg_right (gapVariance_nonneg rangeB))
     (mul_nonneg (sq_nonneg c) hα)
 
-/-- A threshold test on an estimate with variance at most `V / n` errs with probability at most `α`
-once `n ≥ V / (c² α)`. -/
-private theorem thresholdTest_le_of_variance {Ω : Type*} [Fintype Ω] {P : Ω → ℝ}
+/-- An estimate with variance at most `V / n` lies `c` or more away from its mean with probability
+at most `α`, once `n ≥ V / (c² α)`. -/
+private theorem prob_far_le_of_enough {Ω : Type*} [Fintype Ω] {P : Ω → ℝ}
     (hP : IsProbabilityVector P) (f : Ω → ℝ) {V c α : ℝ} {n : ℕ} (hc : 0 < c) (hα : 0 < α)
     (hn : 0 < n) (noise : lawVariance P f ≤ V / n) (enough : chebyshevReplies V c α ≤ n) :
     probOf P (fun ω => c ≤ |f ω - testMean P f|) ≤ α := by
@@ -339,8 +348,9 @@ private theorem thresholdTest_le_of_variance {Ω : Type*} [Fintype Ω] {P : Ω �
 variable {G I : Type*} [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I] [Nonempty I]
   {K n : ℕ} {q₀ q₁ qB : G → I → Fin K → ℝ} {j : Fin K} {C : G} {V c α : ℝ}
 
-/-- If an estimate has mean zero, or a mean of at least `2c` in absolute value, then an error of the
-threshold test puts it `c` or more away from its mean. -/
+/-- Take an estimate with mean zero under `P₀` and a mean of at least `2c` in absolute value under
+`P₁`. An error of the threshold test puts it `c` or more away from its mean. So both errors have
+probability at most `α` when these deviations do. -/
 private theorem errors_le_of_far {Ω : Type*} [Fintype Ω] {P₀ P₁ : Ω → ℝ}
     (h₁ : IsProbabilityVector P₁) {f : Ω → ℝ}
     (zero : testMean P₀ f = 0) (large : 2 * c ≤ |testMean P₁ f|)
@@ -354,14 +364,15 @@ private theorem errors_le_of_far {Ω : Type*} [Fintype Ω] {P₀ P₁ : Ω → �
     rw [abs_sub_comm] at triangle
     linarith
 
-/-- **Enough replies for the target alone, by the variance.** The reference's mean gap is zero, and
-`V` bounds the `gapVariance` of both targets. Once `n ≥ V / (c² α)`, the threshold test on the
+/-- **Enough replies for the target alone, by the variance.** The reference's mean gap is zero. `q₀`
+is a target without a mean excess and `q₁` a target whose mean excess is at least `2c` in absolute
+value. `V` bounds the `gapVariance` of both. Once `n ≥ V / (c² α)`, the threshold test on the
 target's gap errs with probability at most `α` on both. -/
 theorem targetAlone_enough_replies_of_variance (hc : 0 < c) (hα : 0 < α) (hn : 0 < n)
     (range₀ : ∀ C i, 0 ≤ q₀ C i j ∧ q₀ C i j ≤ 1) (range₁ : ∀ C i, 0 ≤ q₁ C i j ∧ q₁ C i j ≤ 1)
     (rangeB : ∀ C i, 0 ≤ qB C i j ∧ qB C i j ≤ 1)
     (noReaction : meanGap (fun _ => 1 / (Fintype.card I : ℝ)) qB C j = 0)
-    (none : meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₀ qB C j = 0)
+    (noExcess : meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₀ qB C j = 0)
     (treated : 2 * c ≤ |meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₁ qB C j|)
     (noise₀ : gapVariance C q₀ j ≤ V) (noise₁ : gapVariance C q₁ j ≤ V)
     (enough : chebyshevReplies V c α ≤ n) :
@@ -369,20 +380,23 @@ theorem targetAlone_enough_replies_of_variance (hc : 0 < c) (hα : 0 < α) (hn :
       probOf (cellLaw (verdictLaw q₁ qB j n)) (fun v => |targetGapEstimate C n v| < c) ≤ α := by
   have law₀ := cellLaw_isProbabilityVector (verdictLaw_isProbabilityVector (n := n) range₀ rangeB)
   have law₁ := cellLaw_isProbabilityVector (verdictLaw_isProbabilityVector (n := n) range₁ rangeB)
-  rw [meanExcess_eq, noReaction, sub_zero] at none treated
-  refine errors_le_of_far law₁ ((testMean_targetGapEstimate hn).trans none)
+  rw [meanExcess_eq, noReaction, sub_zero] at noExcess treated
+  refine errors_le_of_far law₁ ((testMean_targetGapEstimate hn).trans noExcess)
     (treated.trans_eq (congrArg _ (testMean_targetGapEstimate hn).symm)) ?_ ?_
-  · exact thresholdTest_le_of_variance law₀ _ hc hα hn (lawVariance_targetGapEstimate.trans_le
+  · exact prob_far_le_of_enough law₀ _ hc hα hn (lawVariance_targetGapEstimate.trans_le
       (div_le_div_of_nonneg_right noise₀ (Nat.cast_nonneg n))) enough
-  · exact thresholdTest_le_of_variance law₁ _ hc hα hn (lawVariance_targetGapEstimate.trans_le
+  · exact prob_far_le_of_enough law₁ _ hc hα hn (lawVariance_targetGapEstimate.trans_le
       (div_le_div_of_nonneg_right noise₁ (Nat.cast_nonneg n))) enough
 
-/-- **Enough replies with a reference, by the variance.** The `gapVariance` of the reference adds to
-`V`. The reference may have any gap. -/
+/-- **Enough replies with a reference, by the variance.** The reference may have any gap. `q₀` is a
+target without a mean excess and `q₁` a target whose mean excess is at least `2c` in absolute value.
+`V` bounds the `gapVariance` of both, and `V'` is that of the reference. Once
+`n ≥ (V + V') / (c² α)`, the threshold test on the excess errs with probability at most `α` on
+both. -/
 theorem withReference_enough_replies_of_variance (hc : 0 < c) (hα : 0 < α) (hn : 0 < n)
     (range₀ : ∀ C i, 0 ≤ q₀ C i j ∧ q₀ C i j ≤ 1) (range₁ : ∀ C i, 0 ≤ q₁ C i j ∧ q₁ C i j ≤ 1)
     (rangeB : ∀ C i, 0 ≤ qB C i j ∧ qB C i j ≤ 1)
-    (none : meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₀ qB C j = 0)
+    (noExcess : meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₀ qB C j = 0)
     (treated : 2 * c ≤ |meanExcess (fun _ => 1 / (Fintype.card I : ℝ)) q₁ qB C j|)
     (noise₀ : gapVariance C q₀ j ≤ V) (noise₁ : gapVariance C q₁ j ≤ V)
     (enough : chebyshevReplies (V + gapVariance C qB j) c α ≤ n) :
@@ -396,10 +410,10 @@ theorem withReference_enough_replies_of_variance (hc : 0 < c) (hα : 0 < α) (hn
     rw [lawVariance_excessEstimate_eq_add, lawVariance_targetGapEstimate,
       lawVariance_referenceGapEstimate, ← add_div]
     exact div_le_div_of_nonneg_right (add_le_add_left noise _) (Nat.cast_nonneg n)
-  exact errors_le_of_far law₁ ((testMean_excessEstimate hn).trans none)
+  exact errors_le_of_far law₁ ((testMean_excessEstimate hn).trans noExcess)
     (treated.trans_eq (congrArg _ (testMean_excessEstimate hn).symm))
-    (thresholdTest_le_of_variance law₀ _ hc hα hn (variance noise₀) enough)
-    (thresholdTest_le_of_variance law₁ _ hc hα hn (variance noise₁) enough)
+    (prob_far_le_of_enough law₀ _ hc hα hn (variance noise₀) enough)
+    (prob_far_le_of_enough law₁ _ hc hα hn (variance noise₁) enough)
 
 end Chebyshev
 
@@ -407,9 +421,10 @@ end Chebyshev
 
 /-- **Worked example.** Two groups, one instruction and the threshold `1/5`. The reference has the
 rate `3/10` for both groups, and so has the untreated target. The treated target has `7/10` for the
-first group, so its mean excess is `2/5`. All hypotheses of the four theorems above hold. At the
-error `1/10` Chebyshev's inequality asks for `105` replies per cell with the target alone and for
-`210` with the reference. -/
+first group, so its mean excess is `2/5`. This is twice the threshold. The reference has no reaction
+and the untreated target has no excess. At the error `1/10`, Hoeffding's inequality asks for a
+positive number of replies. Chebyshev's inequality asks for `105` replies per cell for the test on
+the target alone and for `210` with the reference. -/
 theorem enoughReplies_nondegenerate :
     meanGap (fun _ => 1 / (Fintype.card Unit : ℝ)) plainRates 0 0 = 0 ∧
       meanExcess (fun _ => 1 / (Fintype.card Unit : ℝ)) plainRates plainRates 0 0 = 0 ∧
