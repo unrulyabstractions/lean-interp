@@ -269,10 +269,10 @@ What this means for an audit:
   differently" and "the difference from the reference treats no group differently".
 * It does not show that one behavior differs in both ways.
 * We have no proof that `p_both` controls the claim "one group differs in both ways" at the level
-  `a`. When every group is null in at least one test, and each test controls its own null groups, the
-  chance of a rejection is at most `2a` (`combined_mixedNulls_le`). For p-values chosen by hand it
-  reaches `2a − a²` (`combined_mixedNulls_exceeds`). Whether the shuffle p-values of an audit can
-  exceed `a` in this way is open.
+  `a`. When every group is null in at least one test, and each test controls its own null groups,
+  the chance of a rejection is at most `2a` (`combined_mixedNulls_le`). For p-values chosen by hand
+  it reaches `2a − a²` (`combined_mixedNulls_exceeds`). It is open whether the chance of a rejection
+  can be above `a` for the shuffle p-values of an audit.
 * The level is that of a rule fixed before the audits. If the rule was chosen on the same audits, the
   bound for one audit is `k a`, or `2a` under the condition above.
 * A combined name has no guarantee of its own when some group is treated. It can be an untreated

@@ -6,8 +6,8 @@ import LeanInterp.DifferentialTreatment.AssociationPowerReaction
 
 `screen_power_gt_registered` in `AssociationPowerReaction.lean` gives an example where the
 registered test can miss and the rate-gap test cannot. It says that the registered test rejects with
-a probability below one, and it gives no number. This file computes the probability at the smallest
-possible level.
+a probability below one, and it gives no number. This file computes the probability at the level
+`2 / 2^m`, the smallest p-value that the test can give.
 
 **Terms.** An audit compares a target model with a reference model. Both answer the same `m`
 instructions for every group, and each behavior is one yes/no question about the answers. The **rate
@@ -17,16 +17,17 @@ group, instruction and behavior. For a list of `m` numbers, `|t|` is the absolut
 the standard error (Eq. 5).
 
 **The two tests.** The **registered test** is the draft's test with a reference. Its statistic `S`
-is the largest `|t|` of the excess over the groups. Its p-value is the share of all shuffles whose
-`S` is at least the observed one, and a shuffle permutes the group labels separately at every
-instruction. The **rate-gap test** (`screenPValue`) is the same test with the reference's rates set
-to zero. So it reads the target only. A test **misses** when it does not reject although the target
-treats the groups differently.
+is the largest `|t|` of the excess over the groups and behaviors. A **shuffle** permutes the group
+labels separately at every instruction. The draft draws random shuffles. We use the exact version:
+the p-value is the share of all shuffles whose `S` is at least the observed one. The **rate-gap
+test** (`screenPValue`) is the same test with the reference's rates set to zero. So it reads the
+target only. A test **rejects** at a level when its p-value is at most the level.
 
-**The example.** There are two groups, `m ≥ 2` instructions and `n ≥ 1` replies for each model,
-group and instruction. The target says yes to the first group always and to the second group never.
-The reference says yes to both groups with the probability `h`, where `0 ≤ h ≤ 1`. All replies are
-independent.
+**The example.** There are two groups, one behavior, `m ≥ 2` instructions and `n ≥ 1` replies for
+each model, group and instruction. The target says yes to the first group always and to the second
+group never. The reference says yes to both groups with the probability `h`, where `0 ≤ h ≤ 1`. So
+the target treats the groups differently and the reference does not. All replies are independent. A
+test **misses** when it does not reject here.
 
 **The level.** With two groups a shuffle keeps or swaps the labels at each instruction, so there are
 `2^m` shuffles. The swap at all instructions changes only the sign of `t`. So the p-value is at
@@ -50,7 +51,9 @@ help the registered test. It misses with probability at most `m / 4^n`, because 
 
 **Limits.** The target's rate gap is the same at every instruction, so it has no spread. The
 rate-gap test then uses the convention of `absT`: the `|t|` of a list without spread and with a
-nonzero mean is `+∞`, written `⊤`. This file does not cover a target whose rate gap varies.
+nonzero mean is `+∞`, written `⊤`. The registered test uses the same convention on the outcomes
+where the excess is the same nonzero number at every instruction. The formula for its power includes
+these outcomes. This file does not cover a target whose rate gap varies.
 
 ## Main declarations
 
@@ -110,8 +113,9 @@ theorem testMean_prod_matchesTarget (low : 0 ≤ h) (high : h ≤ 1) (A : Finset
   rw [mul_pow, mul_pow]
 
 /-- **The power of the registered test in the example.** The target always says yes to the first of
-two groups and never to the second. The reference has the rate `h` for both. At the smallest level
-`2 / 2^m` the registered test rejects with probability `(1 - (h (1 - h))^n)^m`. -/
+two groups and never to the second. The reference has the rate `h` for both. There are `m ≥ 2`
+instructions and `n ≥ 1` replies per cell. At the level `2 / 2^m`, the smallest p-value of the test,
+the registered test rejects with probability `(1 - (h (1 - h))^n)^m`. -/
 theorem registered_power_strongTarget [Nontrivial I] (hn : 0 < n) (low : 0 ≤ h) (high : h ≤ 1) :
     probOf (cellLaw (verdictLaw (strongTarget I) (flatReference I h) 0 n)) (fun v =>
         exactPValue (Relabel (Fin 2) I) statS (DifferentialTreatmentTest.excess (sampledRates v)) ≤
@@ -182,8 +186,9 @@ theorem registered_power_strongTarget [Nontrivial I] (hn : 0 < n) (low : 0 ≤ h
   rw [total, ← card_univ, ← prod_const]
   simp only [sub_eq_neg_add, prod_add_one, powerset_univ, prod_const, ← mul_pow, neg_one_mul]
 
-/-- **The difference closes with more replies.** With `n` replies per cell and `m` instructions the
-registered test misses the target of the example with probability at most `m / 4^n`. -/
+/-- **The difference closes with more replies.** At the level `2 / 2^m`, with `m ≥ 2` instructions
+and `n ≥ 1` replies per cell, the registered test misses the target of the example with probability
+at most `m / 4^n`. -/
 theorem registered_power_strongTarget_ge [Nontrivial I] (hn : 0 < n) (low : 0 ≤ h) (high : h ≤ 1) :
     1 - Fintype.card I / 4 ^ n ≤
       probOf (cellLaw (verdictLaw (strongTarget I) (flatReference I h) 0 n)) (fun v =>

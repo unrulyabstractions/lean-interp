@@ -30,15 +30,18 @@ than to the other groups.
 **The two scores.** The **rate gap** of a group is its yes rate minus the mean yes rate of the other
 groups. The **excess** is the target's rate gap minus the reference's rate gap. The first test uses
 the `|t|` of the excess over the instructions (Eq. 5). The excess of group `1` is not zero, although
-both models treat this group alike, because the target says yes to the other groups more often. The
-second test uses the absolute value of the draft's score without a reference (`noReferencePair`).
-This score is a ratio of two logarithms of rates, and it is a finite number.
+both models treat this group alike, because the target says yes to the other groups more often than
+the reference does. The second test uses the absolute value of the draft's score without a reference
+(`noReferencePair`). This score is `log (a / g) / log p` (`noReferenceScore_eq`). Here `a` is the
+group's yes rate, `g` is the geometric mean of the other groups' yes rates, and `p` is the yes rate
+over all answers. After every shuffle each group still has yes answers, so the score is a finite
+number.
 
 **The p-values.** A shuffle permutes the three group labels separately at each instruction. So there
 are `6^4 = 1296` shuffles. The p-value of a group in a test is the share of shuffles whose largest
-score reaches the observed score of the group. For group `0` and the first test this happens in `48`
-shuffles, so the p-value is `48/1296 = 1/27`. The p-value of the whole test is the smallest one of
-its row.
+score reaches the observed score of the group. The draft draws random shuffles, and we use all of
+them. For group `0` and the first test this happens in `48` shuffles, so the p-value is
+`48/1296 = 1/27`. The p-value of the whole test is the smallest one of its row.
 
 | | group `0` | group `1` | group `2` | whole test |
 |---|---|---|---|---|
@@ -48,11 +51,12 @@ its row.
 
 The combined p-value is `8/27`, the smallest number in the last row (`threeGroupAudit_example`).
 
-**At the level `1/20`** the first test flags group `0` only, and the second test flags group `1`
-only. So both tests reject and the combined test does not. A group is a **combined name** when both
-tests flag it and its `|t|` is the largest among such groups (`IsCombinedName`). Here no group is a
-combined name (`threeGroupAudit_level`). The models differ most on group `0`, and the combined test
-does not report it.
+**At the level `1/20`.** A test **flags** a group at a level when the p-value of the group is at
+most the level. It **rejects** when it flags some group. At `1/20` the first test flags group `0`
+only, and the second test flags group `1` only. So both tests reject and the combined test does not.
+A group is a **combined name** when both tests flag it and its `|t|` is the largest among such
+groups (`IsCombinedName`). Here no group is a combined name (`threeGroupAudit_level`). The models
+differ most on group `0`, and the combined test does not report it.
 
 **Every `|t|` is finite.** By convention `|t| = ⊤` when the excess of a group is the same nonzero
 number at every instruction. Here the excess of every group varies over the instructions, also after

@@ -30,8 +30,8 @@ test rejects with probability at most `2 a` (`combined_mixedNulls_le`). In an ex
 chosen by hand it rejects with probability `2 a - a²`, which is above `a`
 (`combined_mixedNulls_exceeds`). So `p_both` is valid when no group stands out against the
 reference, and it is valid when no group stands out in the target. When all we know is that no group
-stands out in both, we have no proof that it is valid. Whether the shuffle p-values of an audit can
-exceed `a` in this way is open.
+stands out in both, we have no proof that it is valid. It is open whether the chance of a rejection
+can be above `a` for the shuffle p-values of an audit.
 
 **A different null for each behavior.** Eq. 7 takes `p^ref_U` and `p^abs_U` from any behaviors of
 the group. So it can reject because the first test rejects on one behavior and the second on

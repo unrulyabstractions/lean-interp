@@ -30,12 +30,13 @@ Its sides have the same length on every axis.
 
 **A level of the p-value is a box too, for fixed data.** A **shuffle** permutes the group labels
 separately at every instruction. The p-value of a group and a behavior is the share of all shuffles
-whose `S` is at least the observed `|t|`. Fix the data and a level in `[0, 1)`. Then there is one
-cutoff `c`, and the p-value is at most the level exactly when `|t| > c`. The inequality is strict,
-so the box is now closed, with the sides `[-c, c]`. Some behavior of a group has a p-value at most
-the level exactly when the point of the group lies outside this closed box
-(`some_pValue_le_iff_outside_box`). The cutoff `c` is the value of `S` for one shuffle of the same
-data. Other data can give another cutoff.
+whose `S` is at least the observed `|t|`. The draft draws random shuffles, and we use all of them.
+Fix the data and a level in `[0, 1)`. Then there is one cutoff `c`, and the p-value is at most the
+level exactly when `|t| > c`. The inequality is strict, so the box is now closed, with the sides
+`[-c, c]`. Some behavior of a group has a p-value at most the level exactly when the point of the
+group lies outside this closed box (`some_pValue_le_iff_outside_box`). The cutoff `c` is the value
+of `S` for one shuffle of the same data. It can be `+∞`, and then the level flags nothing. Other
+data can give another cutoff.
 
 **No condition on the spread.** If all entries of a column are equal and not zero, the spread is
 zero, and `tStat` sets `t = ±∞` with the sign of the entries. If all entries are zero, `t = 0`. A

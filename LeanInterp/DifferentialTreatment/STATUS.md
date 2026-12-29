@@ -1144,13 +1144,14 @@ has changed. So this test makes a weaker claim. Its flag is evidence that the gr
 target differs from the others. It does not show that the tuning added the difference.
 
 *An example for the shuffle tests.* The target always says yes to one of two groups and never to the
-other. The reference has one rate for both, strictly between `0` and `1`. Then the rate-gap test
-rejects with probability one, and the registered test can miss. The example is special in two ways.
-The target's gap has no spread, so its `|t|` is `⊤` by the convention of `absT`. The difference
-shrinks fast as the number of replies per cell grows. With six instructions, one reply per cell and
-the reference rate `1/2`, the registered test rejects at the level `1/32` with probability
-`729/4096`. With `n` replies per cell and `m ≥ 2` instructions it misses at the level `2 / 2^m` with
-probability at most `m / 4^n`. For other targets we have no comparison of the two shuffle tests.
+other. The reference has one rate for both, strictly between `0` and `1`. At every level from
+`2 / 2^m` up to, but not including, `1`, the rate-gap test then rejects with probability one, and
+the registered test can miss. The example is special in two ways. The target's gap has no spread, so
+its `|t|` is `⊤` by the convention of `absT`. The difference shrinks fast as the number of replies
+per cell grows. With six instructions, one reply per cell and the reference rate `1/2`, the
+registered test rejects at the level `1/32` with probability `729/4096`. With `n` replies per cell
+and `m ≥ 2` instructions it misses at the level `2 / 2^m` with probability at most `m / 4^n`. For
+other targets we have no comparison of the two shuffle tests.
 
 *Known reference rates.* An auditor who knows the reference's rates does not need its replies: every
 test of both models has a match that reads the target's replies only. The match is built from the

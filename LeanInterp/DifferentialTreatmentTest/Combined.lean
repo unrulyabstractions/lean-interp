@@ -12,7 +12,7 @@ people differently. Each test gives a p-value to every pair of a group `U` and a
   Eq. 5.
 * The second test looks at the target **alone**. The draft's nPMI formula (its Eq. 6) gives one
   number to each pair. For the score of a pair, take the nPMI of the group and subtract the average
-  nPMI of all other groups. We take the maximum of the absolute scores over all pairs.
+  nPMI of all other groups. The statistic of this test is the maximum of the absolute scores.
 
 **Numbering.** Eq. 6 and Eq. 7 in the `Combined` files are the numbers of the current draft. In the
 folder `DifferentialTreatment`, Eq. 6 and Eq. 7 name two older statements: instruction comparability
