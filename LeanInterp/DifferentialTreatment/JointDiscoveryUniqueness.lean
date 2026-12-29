@@ -29,10 +29,11 @@ between the reply law of a group and the reply law of its rest.
 * **Ties happen.** Three groups with three different laws can have two best groups
   (`two_best_groups_tie`).
 
-A sampled search needs a unique group to name `U*` reliably (`JointDiscoveryConsistency.lean`), and
-a margin bounds its error. Without one, sampling noise decides between the tied groups. The margin
-has to be in the quantity that the search ranks. A margin in total variation gives no margin in the
-gap of a single axis (`tv_margin_without_axis_margin`).
+Uniqueness matters for a search on samples. If `U*` is unique, the search names it with probability
+tending to one, and a margin bounds the error (`JointDiscoveryConsistency.lean`). With a tie those
+results only say that the search names one of the best groups. The margin has to be in the quantity
+that the search ranks. A margin in total variation gives no margin in the gap of a single axis
+(`tv_margin_without_axis_margin`).
 
 ## Main declarations
 
