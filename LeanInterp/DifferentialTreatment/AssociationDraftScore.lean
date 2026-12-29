@@ -16,11 +16,11 @@ uses the normalized pointwise mutual information
 
   `nPMI_{U,j} = log (p(U, y_j) / (p(U) p(y_j))) / log p(y_j)`.
 
-This is the measure `npmiY` of `AssociationMeasures.lean`. The **no-reference score** of `U` is its
-nPMI minus the **mean nPMI of the other groups**. The gap `auditGap` of the other association files
-compares `U` with all other groups pooled. For three or more groups it can be a different number
-(`AssociationDraftScorePooled.lean`). The test takes the absolute score of every pair of a group and
-a behavior, and its statistic is the largest of these numbers.
+This is the measure `npmiY` of `AssociationMeasures.lean`. The **no-reference score** of `U`
+subtracts from the nPMI of `U` the average nPMI over all other groups. The gap `auditGap` of the
+other association files compares `U` with all other groups pooled. For three or more groups it can
+be a different number (`AssociationDraftScorePooled.lean`). The test takes the absolute score of
+every pair of a group and a behavior, and its statistic is the largest of these numbers.
 
 **The p-value.** A **shuffle** permutes the group labels separately at each instruction. The counts
 of a group at one instruction move together. The **p-value** is the share of shuffles whose
@@ -149,8 +149,9 @@ theorem groupNPMI_eq_shares {x : CountArr G I} (answers : totalAnswers x ≠ 0) 
 
 variable [DecidableEq G]
 
-/-- The **no-reference score** of a group: its nPMI minus the mean nPMI of the other groups. The
-function `DifferentialTreatmentTest.gap` is "own value minus the mean of the others". -/
+/-- The **no-reference score** of a group. It subtracts from the group's nPMI the average nPMI over
+all other groups. The function `DifferentialTreatmentTest.gap` is "own value minus the mean of the
+others". -/
 noncomputable def noReferenceScore (x : CountArr G I) (C : G) : ℝ :=
   DifferentialTreatmentTest.gap (groupNPMI x) C
 

@@ -21,16 +21,16 @@ on the absolute score.
 (`le_abs_noReferenceScore_iff`). For `c > 0` the power `p^c` is below `1`, so `g p^c` is the lower
 rate and `g p^(-c)` the upper rate (`lowerRate_lt`, `lt_upperRate`). On a logarithmic axis both are
 at the distance `c |log p|` from `g` (`log_sub_log_lowerRate`, `log_upperRate_sub_log`), and their
-product is `g²` (`lowerRate_mul_upperRate`). The upper rate can exceed `1`, and then no group
-reaches it (`upperRate_above_one`).
+product is `g²` (`lowerRate_mul_upperRate`). The upper rate can exceed `1` (`upperRate_above_one`).
+Then no group reaches it, because a yes rate is at most `1` (`HasBothAnswers.groupRate_le_one`).
 
 **From a p-value to a score.** A pair is one group and one behavior. The **p-value of a pair** is
 the share of shuffles whose largest absolute score is at least the absolute score of the pair
-(`adjExactP`). The draft defines this p-value for its test with a reference model, and we use the
-same definition here. For the pair with the largest absolute score this is the p-value of the whole
-test (`adjExactP_eq_of_max`). Fix the data and a level in `[0, 1)`, and compute the largest absolute
-score of every shuffle. One of these numbers is the cutoff `c`, the same for all pairs. The p-value
-of a pair is at most the level exactly when its absolute score is strictly above `c`
+(`adjExactP`). The draft uses such a p-value for each pair in its test with a reference model, with
+drawn shuffles (`adjMcP`). For the pair with the largest absolute score this is the p-value of the
+whole test (`adjExactP_eq_of_max`). Fix the data and a level in `[0, 1)`, and compute the largest
+absolute score of every shuffle. One of these numbers is the cutoff `c`, the same for all pairs. The
+p-value of a pair is at most the level exactly when its absolute score is strictly above `c`
 (`exists_critical`). The cutoff can be `0`, and then both rates equal `g`. Together the two steps
 give the draft's two rates for every group and behavior (`adjExactP_le_iff_rates`), and for the
 version with drawn shuffles (`adjMcP_le_iff_rates`).
@@ -128,7 +128,7 @@ theorem log_upperRate_sub_log (hg : 0 < g) (hp : 0 < p) (hp1 : p < 1) (c : ℝ) 
   ring
 
 /-- **The upper rate can lie above `1`.** For the center `1/2`, the overall rate `1/2` and the
-cutoff `2` it is `2`. No yes rate reaches it. -/
+cutoff `2` it is `2`. A yes rate is at most `1`, so no group reaches it. -/
 theorem upperRate_above_one : upperRate (1 / 2) (1 / 2) 2 = 2 := by
   rw [upperRate, Real.rpow_neg (by norm_num), Real.rpow_two]
   norm_num

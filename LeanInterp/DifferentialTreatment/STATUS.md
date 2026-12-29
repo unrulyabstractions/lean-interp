@@ -1012,31 +1012,33 @@ characterize the order across cells for `dp`, `kendall` and `tTest`. For `npmiXY
 
 The current draft also has a test for the case without a reference model. It numbers the nPMI of
 this test as Eq. 6. In this library Eq. 6 is instruction comparability. We call the score of the
-test the **no-reference score**. For a group `U` and a behavior `j` the score is `nPMI_{U,j}` minus
-the mean nPMI of the other groups. Here `nPMI_{U,j} = log (p(U, y_j) / (p(U) p(y_j))) / log p(y_j)`,
-and every `p` is a share of all judged replies. The test takes the absolute score of every pair of a
-group and a behavior, and its statistic is the largest of these numbers. The p-value comes from
-shuffling the group labels within each instruction. The nPMI is the measure `npmiY` above. The gap
-above compares the group with all other groups pooled into one. The draft subtracts the mean nPMI of
-the other groups.
+test the **no-reference score**. For a group `U` and a behavior `j` the score subtracts from
+`nPMI_{U,j}` the average nPMI over all other groups. Here
+`nPMI_{U,j} = log (p(U, y_j) / (p(U) p(y_j))) / log p(y_j)`, and every `p` is a share of all judged
+replies. The test takes the absolute score of every pair of a group and a behavior, and its
+statistic is the largest of these numbers. The p-value comes from shuffling the group labels within
+each instruction. The nPMI is the measure `npmiY` above. The gap above compares the group with all
+other groups pooled into one. The draft averages the nPMI values of the other groups instead.
 
 **In plain words.** Write `a` for the group's yes rate, `g` for the geometric mean of the yes rates
 of the other groups, and `p` for the share of yes among all answers. The score is
 `log (a / g) / log p`. The groups may have different numbers of answers.
 
-*The two rates.* The draft describes the decision for one pair by two rates, one on each side of
-`g`. This is right in the following sense. The p-value of a pair compares its absolute score with
-the largest absolute score of every shuffle, as in the draft's test with a reference. Fix the data
-and the level. Then there is one cutoff `c` for all groups and behaviors, and the p-value of a pair
-is at most the level exactly when `a < g p^c` or `a > g p^(-c)`. On a logarithmic axis the two rates
-are equally far from `g`. The numbers `c`, `g` and `p` come from the same data. This statement keeps
-`p` at its observed value.
+*The two rates.* We assume that for every behavior every group has a yes answer and some answer is a
+no. The draft describes the decision for one pair by two rates, one on each side of `g`. This is
+right in the following sense. The p-value of a pair compares its absolute score with the largest
+absolute score of every shuffle, as in the draft's test with a reference. Fix the data and the
+level. Then there is one cutoff `c` for all groups and behaviors, and the p-value of a pair is at
+most the level exactly when `a < g p^c` or `a > g p^(-c)`. On a logarithmic axis the two rates are
+equally far from `g`. The numbers `c`, `g` and `p` come from the same data. This statement keeps `p`
+at its observed value.
 
-*When `p` moves.* The group's own rate `a` is part of `p`. So we also change `a` and let `p` change
-with it. We keep a cutoff `c > 0` and the rates of the other groups fixed. We assume equally many
-answers per group and `g < 1`. There is still a lower and an upper rate, one on each side of `g`.
-They are no longer equally far from `g`, because their product is below `g²`. With a fixed and with
-a moving `p` the upper rate can lie above `1`, and then no group reaches it.
+*When `p` moves.* We keep these assumptions. The group's own rate `a` is part of `p`. So we also
+change `a` and let `p` change with it. We keep a cutoff `c > 0` and the rates of the other groups
+fixed. We assume equally many answers per group and `g < 1`. There is still a lower and an upper
+rate, one on each side of `g`. They are no longer equally far from `g`, because their product is
+below `g²`. With a fixed and with a moving `p` the upper rate can lie above `1`, and then no group
+reaches it.
 
 *Against the pooled rest.* With two groups the score is the pooled gap of `npmiY`. With three or
 more groups they can differ. An example with three groups shows that they can name different groups.

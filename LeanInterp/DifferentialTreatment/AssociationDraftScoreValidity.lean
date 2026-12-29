@@ -13,8 +13,8 @@ test: it compares the largest observed absolute score with the largest one of ev
 **Terms.** The **law** of the counts is their probability distribution. The **excess** of Eq. 4 is
 the target's rate gap minus the reference's rate gap. The **registered null** says that the shuffles
 keep the law of the excess, and the **registered test** uses the statistic `S` of Eq. 5, the largest
-standardized mean excess. The **full null** says that the shuffles keep the joint law of the counts
-of both models.
+absolute standardized mean excess. The **full null** says that the shuffles keep the joint law of
+the counts of both models.
 
 **Valid under its own null.** Suppose the shuffles leave the law of the target's counts unchanged.
 Then the test rejects at a level with probability at most that level, with all shuffles
@@ -180,9 +180,10 @@ theorem twoGroups_exactPValue_eq (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C <
 
 /-- **A detection without a reference model does not show that the tuning added the difference.**
 The target and its reference have the same fixed counts: one behavior, `q` answers for every group
-and instruction, and at every instruction the yes rates `r 0 > r 1`. The registered null
-holds and the registered test has the p-value `1`. The test without a reference model rejects at the
-level `2 / 2^m` with probability one. For `m ≥ 2` instructions this level is below `1`. -/
+and instruction, and at every instruction the yes rates `r 0 > r 1`, both strictly between `0` and
+`1`. The registered null holds and the registered test has the p-value `1`. The test without a
+reference model rejects at the level `2 / 2^m` with probability one. For `m ≥ 2` instructions this
+level is below `1`. -/
 theorem priorReaction_detected (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1)
     (higher : r 1 < r 0) {Ω : Type*} [Fintype Ω] (P : FinDist Ω) :
     RegisteredNull P (fun _ => twoGroupAudit I q r r) ∧
