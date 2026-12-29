@@ -617,6 +617,83 @@ rejecting it does not license naming the group as treated: one treated group giv
 a positive gap (`groupGap_other_pos`), so the nulls of the untreated groups are then false as well. (ii) The equality cases of `massGap_le_sum`. (iii) Uniqueness of
 the split for restricted sets `H` beyond the two-reply case.
 
+## Consistency and power (our addition)
+
+Does the discovery search find the right answer when the auditor reads enough? These results let the
+number `n` of independent rounds grow. Names live in the namespace `Consistency`. Limits are
+Mathlib's `Filter.Tendsto`.
+
+**The search.** Each candidate has a population value in `[0, 1]`, and the auditor reports a
+candidate with the largest average score over `n` rounds. If every wrong candidate lies `γ` below
+the best, the report is wrong with probability at most `(|F| - 1) exp(-n γ² / 2)`, however ties are
+broken. With no margin and no uniqueness, the report is a population maximizer with probability
+tending to `1`. If all maximizers name one group, the reported group converges to it. On average the
+report loses at most `√(2 log|F| / n)` of the best value, and exponentially little under a margin.
+For the rate gap of Eq. 3 the exponent is `n γ² / 8`, since gaps range over `[-1, 1]`.
+
+**Eq. 1.** The plug-in search with a divergence `D` is consistent when `D` is continuous at the true
+laws. Continuity cannot be dropped: the divergence that asks whether two laws differ gives a search
+that errs with probability `1` at every odd number of rounds. Total variation is continuous, with
+error at most `|F| 2^(m+1) exp(-n γ² / 8)` for `m` score vectors.
+
+**Power.** The count test and the frozen gap test have power tending to `1` for every fixed
+difference. The boundary of detection is `TV ≈ c / √n`: there the best power at level `α` stays
+between `α + min(α, 1 - α)(1 - exp(-c² / 2))` and `α + c √(2 / m)`. Above that scale the best power
+tends to `1`, and below it to `α`. The registered permutation test rejects with probability tending
+to `1` as soon as one (group, axis) pair has a nonzero mean excess.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Probability over `n` independent rounds; `a exp(-n b) → 0` | `roundProb`, `roundProb_eq_probOf`, `roundProb_exists_le`, `tendsto_one_of_not`, `tendsto_mul_exp_neg` | `ConsistentDiscovery.lean` | defined, proved |
+| Population value, empirical value, maximizer, margin | `populationValue`, `empiricalValue`, `IsBest`, `HasMargin` | `ConsistentDiscovery.lean` | defined |
+| One candidate `γ` below another overtakes it with probability `≤ exp(-n γ² / 2)` | `pairScore`, `prob_pair_le` | `ConsistentDiscovery.lean` | proved (Hoeffding, 1963) |
+| Margin `γ` outside a set `S`: some empirical maximizer lies outside `S` with probability `≤ \|Sᶜ\| exp(-n γ² / 2)`; for a unique best candidate `(\|F\| - 1) exp(-n γ² / 2)` | `prob_best_notMem_le`, `prob_wrong_le` | `ConsistentDiscovery.lean` | proved |
+| `n ≥ 2 log(\|F\| / δ) / γ²` rounds give error `≤ δ` | `prob_wrong_le_of_le` | `ConsistentDiscovery.lean` | proved |
+| Every empirical maximizer is a population maximizer with probability `→ 1`, with no margin and no uniqueness assumed | `exists_hasMargin_isBest`, `tendsto_prob_best_isBest`, `tendsto_prob_wrong` | `ConsistentDiscovery.lean` | proved (finite case of van der Vaart, 1998, Theorem 5.7) |
+| The reported group converges to the true group, even when the best description is not unique | `prob_group_wrong_le`, `tendsto_prob_group` | `ConsistentDiscovery.lean` | proved |
+| Regret `≥ r` has probability `≤ \|F\| exp(-n r² / 2)`; regret `< √(2 log(\|F\| / δ) / n)` with probability `≥ 1 - δ` | `prob_regret_ge_le`, `prob_regret_lt` | `ConsistentDiscoveryRate.lean` | proved |
+| Mean regret `≤ √(2 log\|F\| / n)` with no margin | `IsEmpiricalArgmax`, `mean_exp_deviation_le`, `mean_regret_le` | `ConsistentDiscoveryRate.lean` | proved (standard) |
+| Fast rate: under a margin the report is the best candidate, and the mean regret vanishes, up to `(\|F\| - 1) exp(-n γ² / 2)` | `mean_regret_le_of_margin`, `prob_sel_ne_le` | `ConsistentDiscoveryRate.lean` | proved (strict margin; the theme of Tsybakov, 2004) |
+| One audit round, search over groupings, descriptions and axes, rate gap; one grouping gives Eq. 3 | `auditRoundLaw`, `SearchCandidate`, `rateGap`, `rateGap_erase`, `populationValue_gapScore` | `ConsistentDiscoveryAudit.lean` | defined, proved |
+| The audit names a wrong group with probability `≤ \|F\| exp(-n γ² / 8)`; the named group converges; mean loss `≤ 2 √(2 log\|F\| / n)` | `audit_group_wrong_le`, `audit_tendsto_group`, `audit_mean_regret_le` | `ConsistentDiscoveryAudit.lean` | proved |
+| Two groupings, eight candidates, gap `1/4`, `640` rounds: right group with probability `≥ 19/20`, mean loss `≤ 1/6` | `audit_nondegenerate`, `audit_rates_nondegenerate` | `ConsistentDiscoveryAudit.lean` | sanity check |
+| Empirical laws of finitely many readouts converge in probability | `prob_mean_deviation_le`, `tendsto_prob_law_deviation` | `ConsistentDiscoveryDivergence.lean` | proved |
+| Plug-in search is consistent for every `D` continuous at the true laws | `DivergenceCandidate`, `pluginObjective`, `tendsto_prob_plugin_isBest` | `ConsistentDiscoveryDivergence.lean` | proved (continuous mapping and argmax theorem) |
+| Eq. 1 over several groupings, group against pooled peers | `restLaw`, `restLaw_groupReplyLaw`, `searchCandidate`, `search_tendsto_isBest` | `ConsistentDiscoveryDivergence.lean` | proved |
+| Without continuity the plug-in search can fail: error probability `1` at every odd `n` | `differDivergence`, `plugin_inconsistent_of_discontinuous` | `ConsistentDiscoveryDivergence.lean` | counterexample |
+| `D = TV` is continuous, so the search of Eq. 1 is consistent | `continuous_discoveryObjective_lawTV`, `search_tv_tendsto` | `ConsistentDiscoveryTV.lean` | proved |
+| Empirical law of a readout with `m` values: `TV ≥ s` has probability `≤ 2^m exp(-2 n s²)` | `prob_tv_ge_le` | `ConsistentDiscoveryTV.lean` | proved (Bretagnolle, Huber and Carol) |
+| Search with `D = TV` errs with probability `≤ \|F\| 2^(m+1) exp(-n γ² / 8)` | `prob_tv_wrong_le`, `search_tv_wrong_le` | `ConsistentDiscoveryTV.lean` | proved |
+| Three groups, one treated, `3584` rounds: right group with probability `≥ 19/20` | `search_tv_nondegenerate` | `ConsistentDiscoveryTV.lean` | sanity check |
+| Count test: for fixed `TV > 0` the false positive rate tends to `0` and the power to `1` | `tendsto_countTest_falsePositive`, `tendsto_countTest_power` | `ConsistentDiscoveryPower.lean` | proved |
+| Level-`α` score test: false positive rate `≤ α` at every `n`, power `→ 1` for every mean above the null value | `levelTest`, `levelTest_falsePositive_le`, `levelTest_miss_le`, `tendsto_levelTest_power`, `exists_levelTest_consistent` | `ConsistentDiscoveryPower.lean` | proved |
+| Gap test for one frozen (group, axis): level `α` against every model with gap `≤ 0`, power `→ 1` for every positive gap | `gapTest`, `gapTest_falsePositive_le`, `gapTest_miss_le`, `gapTest_tendsto_power` | `ConsistentDiscoveryPower.lean` | proved |
+| Gap `1/4`, `400` rounds, `α = e⁻²`: power `≥ 1 - e^(-9/2)` | `gapTest_nondegenerate` | `ConsistentDiscoveryPower.lean` | sanity check |
+| `n` replies: `1 - exp(-n TV² / 2) ≤ TV(p^⊗n, q^⊗n) ≤ TV √(2n / m)` | `overlap`, `overlap_iidLaw`, `one_sub_exp_le_tv_iidLaw`, `tv_iidLaw_le` | `ConsistentDiscoveryLocal.lean` | proved (Le Cam's inequalities; the upper bound from `replies_needed`) |
+| Best power at level `α`: `α + min(α, 1-α) T ≤ bestPower ≤ α + T`, with `T` the distance of the laws of `n` replies | `bestPower`, `power_le_bestPower`, `le_bestPower`, `bestPower_le` | `ConsistentDiscoveryLocal.lean` | defined, proved |
+| Local alternatives `TV = c / √n`: `α + min(α, 1-α)(1 - exp(-c² / 2)) ≤ bestPower ≤ α + c √(2 / m)` for every `n` | `bestPower_local`, `power_local_le` | `ConsistentDiscoveryLocal.lean` | proved |
+| `√n TV → ∞` gives best power `→ 1`; `√n TV → 0` gives best power `→ α` | `tendsto_bestPower_above`, `tendsto_bestPower_below`, `tendsto_bestPower_fixed` | `ConsistentDiscoveryLocal.lean` | proved |
+| Exact limit of the best power for the group's law `q + h / √n`: `1 - Φ(z - σ)` with `σ² = ∑ h² / q` | `LocalPowerLimit` | `ConsistentDiscoveryLocal.lean` | stated, open here (classical) |
+| `(1/2 ∓ c/√n)` against `(1/2, 1/2)`, `c = 1/4`, `α = 1/10`: best power above `1/10` by a fixed amount and at most `3/5`, for every `n ≥ 1` | `shiftedLaw_spec`, `local_nondegenerate` | `ConsistentDiscoveryLocal.lean` | sanity check |
+| Comparing `\|t\|` compares `(∑ d)² / ∑ d²`; a random relabelling draws a random group | `cross_le_of_absT_le`, `sum_perm_inv_apply` | `ConsistentDiscoveryPermutation.lean` | proved |
+| Few relabellings reach the observed `\|t\|`; p-value `≤` sum over pairs; Monte Carlo rejection `≥ 1 - R p` | `share_relabel_le`, `exactPValue_statS_le_sum`, `mcRejectProb_ge` | `ConsistentDiscoveryPermutation.lean` | proved |
+| Registered test, any number of groups and axes: explicit high-probability bound on the exact p-value | `drawExcess`, `axisSize`, `prob_pValue_gt_le` | `ConsistentDiscoveryPermutationPower.lean` | proved |
+| Registered test: one pair with nonzero mean excess gives rejection probability `→ 1`, exact at every level `a > 0` and Monte Carlo at every `a ≥ 1 / (R + 1)` | `tendsto_prob_exact_rejects`, `mean_mcRejectProb_ge`, `tendsto_mean_mcRejectProb` | `ConsistentDiscoveryPermutationPower.lean` | proved (large-sample power of permutation tests is classical: Hoeffding, 1952) |
+| Two groups, two axes, `16384` instructions, `R = 99`, `a = 1/20`: power `≥ 19/20` | `twoAxisRates_values`, `permutation_nondegenerate` | `ConsistentDiscoveryPermutationPower.lean` | sanity check |
+
+Modeling choices, named. (a) Rounds are independent draws from one law. Inside a round, replies may
+depend on each other. (b) The search family is finite and fixed before the replies are read. (c) The
+gap is signed. A family that contains the reversed axis `1 - Λ` covers both signs. (d) For the
+permutation test the instructions are drawn independently, and one draw fixes all measured rates of
+that instruction, noise included. (e) The local-alternative upper bound needs a floor `m > 0` on the
+rest's law. The lower bound does not.
+
+Open. (a) The exact limit of the best power at `TV = c / √n` (`LocalPowerLimit`, stated in Lean). It
+needs a central limit theorem for the log-likelihood ratio. (b) Sharp constants for the permutation test: `δ² ν / 512` comes from Hoeffding's inequality.
+(c) Consistency of the naming rules of `DifferentialTreatmentTest`: we prove that the test rejects,
+which does not say that it names the treated group. (d) Rates under a soft margin in the sense of
+Tsybakov (2004), where near-ties are rare but possible. Items (b) to (d) are not stated in Lean.
+
 ## Not formalized
 
 | Draft | Reason |

@@ -50,6 +50,15 @@ import LeanInterp.DifferentialTreatment.UniformDiscoverySelection
 import LeanInterp.DifferentialTreatment.UniformDiscoveryTV
 import LeanInterp.DifferentialTreatment.UniformDiscoveryPrice
 import LeanInterp.DifferentialTreatment.UniformDiscoveryInfinite
+import LeanInterp.DifferentialTreatment.ConsistentDiscovery
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryRate
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryAudit
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryDivergence
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryTV
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPower
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryLocal
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutation
+import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutationPower
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -96,4 +105,11 @@ for a prose summary and the map from the paper to the Lean names.
   accuracy of every empirical gap of a finite search, and of the candidate that the search selects.
 * `UniformDiscoveryTV`, `UniformDiscoveryPrice`, `UniformDiscoveryInfinite`: the same for total
   variation, its dimension price, and searches over infinitely many axes.
+* `ConsistentDiscovery`, `ConsistentDiscoveryRate`, `ConsistentDiscoveryAudit`,
+  `ConsistentDiscoveryDivergence`, `ConsistentDiscoveryTV`: the empirical discovery search finds the
+  true answer in the limit, with rates, for rate gaps and for general divergences.
+* `ConsistentDiscoveryPower`, `ConsistentDiscoveryLocal`: the power of the count test and the gap
+  test tends to `1`, and the detection boundary is at `TV ≈ 1 / √n`.
+* `ConsistentDiscoveryPermutation`, `ConsistentDiscoveryPermutationPower`: the power of the
+  registered permutation test tends to `1` when a pair is treated.
 -/
