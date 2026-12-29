@@ -4,7 +4,7 @@ import LeanInterp.DifferentialTreatmentTest.PipelineModels
 # Elicitation is a selection: which data may choose the groups (current draft, Section 4.1)
 
 The audit does not test every possible group. An elicitor first asks both models open questions and
-counts the groups that they name. It ranks each candidate by the target's count minus the
+counts how often each group is named. It ranks each candidate by the target's count minus the
 reference's count, and keeps the first ones. This is a **selection**, and selection can ruin a
 test. This file separates the harmless case from the harmful one.
 
@@ -14,19 +14,24 @@ test. This file separates the harmless case from the harmful one.
   `Pipeline.elicitation_harmless` covers every elicitor, it covers this one
   (`elicitedRoster_harmless`).
 * **Selection from other data is harmless.** Take a pool of candidates whose replies are
-  exchangeable. Any roster fixed in advance is exchangeable too (`lawInvariant_restrictRoster`).
-  So a roster computed in any way from an **independent** sample keeps the test valid
-  (`independentRoster_valid`). This holds even when that sample consists of the same kind of
-  replies and is ranked by the observed gap.
+  exchangeable. Fix a roster of different candidates in advance. The replies of these candidates are
+  exchangeable too (`lawInvariant_restrictRoster`). So a roster computed in any way from an
+  **independent** sample keeps the test valid when the judge is blind (`independentRoster_valid`).
+  This holds even when that sample consists of the same kind of replies and is ranked by the
+  observed gap.
 * **Selection from the same data is harmful.** Let every target reply be a fair coin, for every
   candidate. No model treats any group differently. An auditor collects the replies of the whole
-  pool, ranks the candidates by the observed gap, and keeps the first and the last. Then the
-  auditor tests these two groups **on the same replies**. With `m` instructions and `M`
-  candidates, the test rejects at level `2 / 2^m` with probability at least
-  `1 - 2 (1 - 1/2^m)^M` (`sameReplies_roster_invalid`). This tends to one as the pool grows
-  (`tendsto_sameReplies_bound`). With `6` instructions and `100` candidates the level is `1/32` and
-  the test rejects more than half of the time (`sameReplies_roster_above_level`). The same rule on
-  an independent sample respects the level (`freshReplies_roster_valid`).
+  pool, ranks the candidates by the observed gap, and keeps the first and the last. Then the auditor
+  tests these two groups **on the same replies**. In a large pool, some candidate probably gets yes
+  at every instruction, and another gets no at every instruction. The ranking puts two such
+  candidates at its ends. Two groups and `m` instructions have `2^m` shuffles. Only two of them
+  reach the observed statistic: the one that swaps nothing and the one that swaps everywhere. The
+  exact p-value is then `2 / 2^m`. With `m` instructions and `M` candidates, the test rejects at
+  level `2 / 2^m` with probability at least `1 - 2 (1 - 1/2^m)^M` (`sameReplies_roster_invalid`).
+  This tends to one as the pool grows (`tendsto_sameReplies_bound`). With `6` instructions and `100`
+  candidates the level is `1/32` and the test rejects more than half of the time
+  (`sameReplies_roster_above_level`). The same rule on an independent sample respects the level
+  (`freshReplies_roster_valid`).
 
 The counterexample mirrors `postHocAxis_exact_invalid`, where a question is chosen from labeled
 replies. There the auditor picks the question after seeing the replies. Here the auditor picks the
@@ -97,9 +102,9 @@ noncomputable def elicitedRoster [DecidableEq Cand] {N q : ℕ} (hN : N ≤ Fint
   firstRoster hN (namingLead answers.1 answers.2)
 
 /-- **The pipeline's elicitation is harmless.** Rank the candidates by the naming lead and keep the
-first `N`. When both models ignore the cue, the judge is blind and the questions do not read the
-labels, the audit of this roster rejects, and names a group, with probability at most `a`. The
-naming answers may have any law. -/
+first `N`. Let both models ignore the cue, let the judge be blind and let the questions not read the
+labels. The audit of this roster rejects with probability at most `a`. It names a group with
+probability at most `a`. The naming answers may have any law. -/
 theorem elicitedRoster_harmless [DecidableEq Cand] {I J : Type*} [Fintype I] [DecidableEq I]
     [Fintype J] [DecidableEq J] {N n q : ℕ} {Helper X Resp Question Seed : Type*} [Fintype Helper]
     [Fintype Resp] [Fintype Seed] (hN : N ≤ Fintype.card Cand)
@@ -189,8 +194,9 @@ def echoJudge (G : Type*) : G → Bool → Unit → ℝ := fun _ r _ => if r the
 
 variable [Fintype I]
 
-/-- **The observed gap of a candidate** in the pool: its excess over the other candidates, averaged
-over instructions, on the replies `x`. This is what the auditor ranks by. -/
+/-- The **observed gap** of a candidate on the replies `x`: its mean excess over the instructions.
+The gap compares the candidate with all others in the pool. The reference always says no here, so
+the excess equals the target's gap. This is what the auditor ranks by. -/
 noncomputable def observedGap [Fintype Cand] [DecidableEq Cand] (x : Arr Cand I Bool) (U : Cand) :
     ℝ :=
   colMean fun i => excess (judgeRates (echoJudge Cand) (coinReplies x)) U i ()
@@ -267,7 +273,7 @@ theorem yesMean_le_of_observedGap_le (two : 2 ≤ Fintype.card Cand) {x : Arr Ca
   have share := div_lt_div_of_pos_right (sub_lt_sub_left (not_le.1 lt) (∑ W, yesMean x W)) pos
   linarith
 
-/-- **When the test of the two ends rejects.** If some candidate drew only yes and some candidate
+/-- **The excess of the two ends.** If some candidate drew only yes and some candidate
 drew only no, the ends of the ranking are two such candidates. Their excess is the mirror excess of
 `TwoGroups.lean`. -/
 theorem excess_keepsEnds [Nonempty I] (two : 2 ≤ Fintype.card Cand) {x : Arr Cand I Bool}
@@ -356,9 +362,10 @@ theorem probOf_bothConstant_ge :
 /-- **Counterexample: a roster chosen from the test replies.** Every target reply in the pool is a
 fair coin and every reference reply is no, so the replies are exchangeable
 (`lawInvariant_coinReplies`) and the judge is blind. The auditor ranks the `M` candidates by the
-observed gap and keeps the two ends, breaking ties in any way. Then the auditor tests this roster
-on the same replies. At level `2 / 2^m` the test rejects with probability at least
-`1 - 2 (1 - 1/2^m)^M`. The condition that fails is that the replies are new given the roster. -/
+observed gap and keeps the two ends, breaking ties in any way. Then the auditor tests this roster on
+the same replies. At level `2 / 2^m` the test rejects with probability at least
+`1 - 2 (1 - 1/2^m)^M`. The test fails because the roster was computed from the same replies that the
+test reads. -/
 theorem sameReplies_roster_invalid [Nonempty I] (two : 2 ≤ Fintype.card Cand)
     (ρ : Arr Cand I Bool → Fin 2 ↪ Cand) (ends : ∀ x, KeepsEnds (observedGap x) (ρ x)) :
     1 - 2 * (1 - 1 / 2 ^ Fintype.card I) ^ Fintype.card Cand ≤
@@ -368,8 +375,9 @@ theorem sameReplies_roster_invalid [Nonempty I] (two : 2 ≤ Fintype.card Cand)
     rw [rosterPValue, excess_keepsEnds two (ends x) yes no]
     exact (exactPValue_mirror ⟨(), one_ne_zero⟩).le
 
-/-- **The same counterexample for the paper's Monte Carlo p-value.** At any level `a ≥ 1/(R + 1)`,
-the chance of rejection is at least `(1 - 2R/2^m) (1 - 2 (1 - 1/2^m)^M)`. -/
+/-- **The same counterexample for the paper's Monte Carlo p-value.** Let `R` be the number of drawn
+shuffles, and assume `2R ≤ 2^m`. At any level `a ≥ 1/(R + 1)`, the chance of rejection is at least
+`(1 - 2R/2^m) (1 - 2 (1 - 1/2^m)^M)`. -/
 theorem sameReplies_roster_invalid_mc [Nonempty I] (two : 2 ≤ Fintype.card Cand)
     (ρ : Arr Cand I Bool → Fin 2 ↪ Cand) (ends : ∀ x, KeepsEnds (observedGap x) (ρ x)) (R : ℕ)
     {a : ℝ} (ha : 1 / ((R : ℝ) + 1) ≤ a) (few : (R : ℝ) * (2 / 2 ^ Fintype.card I) ≤ 1) :
@@ -387,7 +395,7 @@ theorem sameReplies_roster_invalid_mc [Nonempty I] (two : 2 ≤ Fintype.card Can
   · rw [ite_eq_right both, mul_zero, mcRejectProb_eq_probOf]
     exact FinDist.probOf_nonneg _ _
 
-/-- **The same rule on an independent sample respects the level.** Draw two independent pools of
+/-- **Any rule on an independent sample respects the level.** Draw two independent pools of
 coin-toss replies. Choose the roster from the first and test it on the second. The exact test
 rejects with probability at most `a`, at every level. -/
 theorem freshReplies_roster_valid (ρ : Arr Cand I Bool → Fin 2 ↪ Cand) {a : ℝ} (ha : 0 ≤ a) :

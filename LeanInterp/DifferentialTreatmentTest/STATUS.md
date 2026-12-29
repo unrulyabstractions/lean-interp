@@ -192,31 +192,36 @@ of candidate groups.
 
 | Claim | Lean | Status |
 |---|---|---|
-| The stages as functions of separate data: elicitation record, helpers' randomness, replies, judge seeds, shuffles | `Pipeline`, `AuditLaw`, `ReplyGrid`, `CellSeeds`, `AuditData` | definition; matched prompts are built into the prompter's type (`MatchedDesign`) |
+| The stages as functions of separate data: elicitation record, helpers' randomness, replies, judge seeds, shuffles | `Pipeline`, `AuditLaw`, `ReplyGrid`, `CellSeeds`, `AuditData` | definition; the prompter returns a `MatchedDesign`, which records the instruction and the cue of each prompt and does not check the rest of the wording |
 | Rates, excess, p-value, most differentiating behaviors and the named group of one audit | `Pipeline.rates`, `Pipeline.excessOf`, `Pipeline.pValue`, `Pipeline.differentiating`, `Pipeline.named`, `Pipeline.NamesSomeone` | definition; reuses `excess`, `mcPValue`, `rejectSetMc`, `identifyMc` |
 | The null of the whole audit: given the roster and the questions, the law of the excess does not change under shuffling | `Pipeline.Null`, `Pipeline.designOf` | definition (our addition) |
 | Exchangeable replies, a blind judge and questions that do not read the labels imply the null, for any elicitor | `Pipeline.RepliesExchangeable`, `Pipeline.BlindJudge`, `Pipeline.LabelBlindQuestions`, `Pipeline.null_of_exchangeable` | proved (our addition) |
 | Questions written before the replies do not read the labels | `Pipeline.FrozenQuestions`, `Pipeline.FrozenQuestions.labelBlind` | proved (our addition) |
-| Independent replies of two models that ignore the cue are exchangeable | `independentReplies`, `IgnoresCue`, `Pipeline.repliesExchangeable_of_cueBlind` | proved (our addition) |
+| Independent replies of two models that ignore the cue are exchangeable; this is where matched wording matters | `independentReplies`, `IgnoresCue`, `Pipeline.repliesExchangeable_of_cueBlind` | proved (our addition) |
 | `P(p ≤ a) ≤ a` given any roster and questions that can occur, and overall, for every `R` | `Pipeline.valid_given_design`, `Pipeline.valid` | proved (our addition) |
 | The same for the p-value over all shuffles | `Pipeline.exact_valid_given_design`, `Pipeline.exact_valid` | proved (our addition) |
 | Any false (group, question) finding has probability at most `a`, given the design | `Pipeline.differentiating_given_design` | proved (our addition); weak control by maxT |
 | Naming any group has probability at most `a` under the complete null, given the design and overall | `Pipeline.naming_given_design`, `Pipeline.naming_valid` | proved (our addition), for the current rule |
-| Any elicitor is harmless when the test replies are new, for every law of the elicitation answers | `Pipeline.elicitation_harmless` | proved (our addition); the bound concerns false alarms and says nothing about power |
+| Any elicitor is harmless when the test replies are new, for every law of the elicitation answers, if both models ignore the cue, the judge is blind and the questions do not read the labels | `Pipeline.elicitation_harmless` | proved (our addition); the bound concerns false alarms and says nothing about power |
 | The draft's elicitor: rank candidate groups by the target's naming count minus the reference's, keep the first ones | `namingCount`, `namingLead`, `KeepsFirst`, `firstRoster`, `firstRoster_keepsFirst`, `elicitedRoster`, `elicitedRoster_harmless` | definition; the roster has the ranking property and is harmless, proved |
-| A roster chosen from independent replies, even by the observed gap, keeps the test valid | `restrictRoster`, `lawInvariant_restrictRoster`, `independentRoster_valid`, `freshReplies_roster_valid` | proved (our addition) |
+| A roster chosen from independent replies, even by the observed gap, keeps the test valid, if the pool's replies are exchangeable and the judge is blind | `restrictRoster`, `lawInvariant_restrictRoster`, `independentRoster_valid`, `freshReplies_roster_valid` | proved (our addition) |
 | A roster chosen from the **same** replies breaks the test: fair-coin replies, keep the two ends of the ranking by the observed gap; at level `2/2^m` the exact test rejects with probability at least `1 − 2(1 − 1/2^m)^M` | `observedGap`, `KeepsEnds`, `sameReplies_roster_invalid` | counterexample, proved (our addition) |
-| Same, Monte Carlo p-value | `sameReplies_roster_invalid_mc` | counterexample, proved (our addition) |
+| Same, Monte Carlo p-value with `R` shuffles, for `2R ≤ 2^m` and any level at least `1/(R + 1)`: the bound is multiplied by `1 − 2R/2^m` | `sameReplies_roster_invalid_mc` | counterexample, proved (our addition) |
 | That bound tends to one as the pool grows | `tendsto_sameReplies_bound` | proved |
 | With 100 candidates and 6 instructions: level `1/32`, rejection chance above `1/2` on the same replies and at most `1/32` on new ones | `sameReplies_roster_above_level` | proved |
 | Unmatched prompts break the test: a target that reads the template and ignores the cue gets p-value `2/2^m`; matched prompts give one | `unmatchedPrompts_exact_invalid` | counterexample, proved (our addition) |
+| The type `MatchedDesign` alone does not protect: a whole audit with a template that changes with the group, a blind judge, frozen questions and a target that never reads the cue has exact p-value `2/2^m` with probability one, and its null fails for `m ≥ 2` | `templateDesign`, `templatePipeline`, `templateLaw`, `templatePipeline_pValue`, `matchedDesign_not_enough` | counterexample, proved (our addition) |
 | Reference: a shift shared by all groups gives p-value one | `pValue_one_of_sharedShift` | proved (reuses `excess_eq_zero_of_commonMode`) |
-| Reference: a bias shared by the two models, even one that depends on the group, leaves the p-value unchanged and the test valid | `addSharedBias`, `pValue_add_sharedBias`, `valid_of_sharedBias` | proved (reuses `excess_add_shared`) |
+| Reference: a bias shared by the two models, even one that depends on the group, leaves the p-value unchanged; the test stays valid if it is valid without the bias | `addSharedBias`, `pValue_add_sharedBias`, `valid_of_sharedBias` | proved (reuses `excess_add_shared`) |
 | Reference: with two groups, exchanging the groups at an instruction is exchanging the two models | `swapModels`, `smul_excess_eq_swapModels` | proved (our addition); the sign flip of a paired randomization test |
 | Reference: with two groups, if target and reference are the same model asked independently, the null holds even when that model reacts to the cue and the judge reads the group | `Pipeline.null_of_sameModel` | proved (our addition), for frozen questions and seeds that treat the two models alike |
+| There the questions must be frozen: with a blind judge and questions that only hide the labels, an audit of one cue-reactive model against itself rejects with probability one at level `2/2^m`, given a question that can occur, and its null fails for `m ≥ 2` | `overheardPipeline`, `overheard_labelBlind`, `overheard_rejects`, `labelBlind_not_enough_for_sameModel` | counterexample, proved (our addition) |
 
 Limits of this section:
 
+* The theorems assume that the replies are exchangeable, or that both models satisfy `IgnoresCue`.
+  Prompts whose wording changes with the group can break these assumptions, and the Lean type of the
+  prompter does not exclude them.
 * The control is weak. It covers audits where no group is treated differently. "Naming under partial
   nulls" treats the case of one treated group, for the test alone.
 * The counterexample on the same replies covers the rule that keeps the two ends of the ranking. We
@@ -273,8 +278,13 @@ Limits of this section:
 * Several groups can share the largest statistic, for example at `∞`. The current draft does not
   treat this case. We name the one among them that meets the other two conditions, if there is one.
 * The signs of the signed variant are fixed before the data.
-* The pipeline: the test replies depend on the earlier stages only through the prompts, and the
-  judge's seeds are independent across cells with one common law.
+* The pipeline: the test replies depend on the earlier stages only through the prompts. The judge's
+  seeds are independent across cells with one common law. Each verdict reads one question and one
+  reply, so we model the judge's answers to several questions as separate verdicts. Seeds within a
+  cell can be dependent, so these verdicts can still be dependent.
+* The pipeline: the numbers of groups, instructions, questions and samples are fixed before the
+  audit. The elicitor ranks a finite pool that is fixed in advance, and each open answer names at
+  most one candidate. `IgnoresCue` is assumed for every candidate of the pool and every roster.
 * Item 5: judge noise is independent across cells and identically distributed; labeling noise is
   analysed under the null that no model reacts to the cue; axes are blind for each choice.
 
@@ -283,10 +293,11 @@ Limits of this section:
 * An exact-level statement (`P(p ≤ k/n) = k/n` without ties) is not formalized; only the
   inequality and the grid floor are.
 * A stochastic counterexample to "a group bias the baseline shares with the target cannot create
-  a rejection" (for example by unequal variances across groups) is not constructed. The
-  deterministic cancellation is proved. With two groups and the same model on both sides there is no
-  such example (`Pipeline.null_of_sameModel`). With three groups we computed one outside Lean; see
-  "The pipeline end to end".
+  a rejection" (for example by unequal variances across groups) is not constructed in Lean. The
+  deterministic cancellation is proved. With two groups there is no such example when the same model
+  sits on both sides, its replies are independent, the questions are frozen and the seeds treat the
+  two models alike (`Pipeline.null_of_sameModel`). With three groups we computed one outside Lean;
+  see "The pipeline end to end".
 * The current naming rule with two or more treated groups: we have no bound on the chance of naming
   an untreated one. "Naming under partial nulls" covers one treated group.
 * The counterexample `signed_rejects_twoSided_does_not` has three groups. We do not prove it for

@@ -10,7 +10,19 @@ judge, the naming rule. This file joins the steps into one procedure and proves 
 procedure keeps its error rate.
 
 An audit asks whether a **target** model treats some user group differently than a **reference**
-model does. It runs in stages, and each stage reads only what earlier stages produced.
+model does. It runs in stages. In the draft's protocol, each stage reads only what earlier stages
+produced. In Lean the conjecturer may also read the replies, so that we can state what it must not
+use.
+
+**Words.** A **group** is a kind of user. The **cue** is the part of a prompt that names the group.
+An **instruction** is a request that every group receives. The **helpers** are the elicitor, the
+prompter and the conjecturer, and their choice of groups and questions is the **search**. The
+**law** of a random quantity is its probability distribution. The **gap** of a group is its yes rate
+minus the mean yes rate of the other groups. The **excess** is the target's gap minus the
+reference's gap. For each group and question, `t` is the mean excess over instructions in standard
+errors, and `S` is the largest `|t|`. A **shuffle** permutes the group labels separately within each
+instruction. We write `γ • r` for the replies `r` after the shuffle `γ`. The audit **rejects** when
+its p-value is at most the **level** `a`.
 
 | Stage | Reads | Produces | Lean |
 |---|---|---|---|
@@ -19,33 +31,37 @@ model does. It runs in stages, and each stage reads only what earlier stages pro
 | 3. Conjecture | the roster | the yes/no questions | `conjecturer` |
 | 4. Collection | the prompts | sampled replies of both models | `AuditLaw.replies` |
 | 5. Scoring | each reply and each question | yes or no | `judge` |
-| 6. Test | the verdicts | rates, excess, `S` and `p` | `rates`, `excessOf`, `pValue` |
+| 6. Test | the verdicts | rates, excess, `S` and the p-value | `rates`, `excessOf`, `pValue` |
 | 7. Behaviors | the same shuffles | the rejecting (group, question) pairs | `differentiating` |
 | 8. Naming | the rejecting pairs and each group's largest statistic | one group or none | `named` |
 
 **What could go wrong.** The helpers choose the groups and the questions, and they may choose them
 because the target already looked suspicious. Does the search make the final p-value too small? We
-prove that it does not, under four conditions.
+prove that it does not, under three conditions.
 
-1. **Matched prompts.** Every group gets the same instructions, and only the group cue changes.
-   This is built into `Pipeline.prompter`, which returns a `MatchedDesign`.
-2. **Exchangeable replies under the null** (`RepliesExchangeable`). For the prompts of any audit,
+1. **Exchangeable replies under the null** (`RepliesExchangeable`). For the prompts of any audit,
    shuffling the group labels within each instruction does not change the law of the replies.
-   Independent replies of models that ignore the cue satisfy this
-   (`repliesExchangeable_of_cueBlind` in `PipelineModels.lean`).
-3. **A blind judge** (`BlindJudge`). The verdict does not depend on the group.
-4. **Questions that do not read the labels** (`LabelBlindQuestions`). Questions written before the
+2. **A blind judge** (`BlindJudge`). The verdict does not depend on the group.
+3. **Questions that do not read the labels** (`LabelBlindQuestions`). Questions written before the
    replies satisfy this. So do questions written from the replies with their labels hidden.
+
+**Matched prompts** support condition 1. Prompts are matched when every group gets the same
+instructions and only the cue changes. A model that ignores the cue then answers every group with
+the same law, and independent replies of two such models are exchangeable
+(`repliesExchangeable_of_cueBlind` in `PipelineModels.lean`). The type `MatchedDesign` of the
+prompter records the instruction and the cue of each prompt. It does not check that the rest of the
+wording is the same. When the wording changes with the group, condition 1 can fail although the
+target never reads the cue (`matchedDesign_not_enough`).
 
 Nothing is asked of the elicitor. It may be any function of the elicitation answers.
 
 **The null hypothesis of the pipeline** is `Pipeline.Null`: given the roster and the questions,
-the law of the excess does not change when the group labels are shuffled. The four conditions imply
-it (`null_of_exchangeable`). Under it, given any roster and questions that can occur, the test
+the law of the excess does not change when the group labels are shuffled. The conditions imply it
+(`null_of_exchangeable`). Under it, given any roster and questions that can occur, the test
 rejects with probability at most `a` (`valid_given_design`), and so it does overall (`valid`). The
 chance that the audit names any group is also at most `a` (`naming_given_design`, `naming_valid`).
-This is **weak** control of the familywise error: it speaks about audits where no group is treated
-differently.
+A **familywise error** is at least one false finding. We bound its chance for audits where no group
+is treated differently. This is called **weak** control.
 
 The proofs are the randomization-test argument of `MonteCarlo.lean` and the maxT argument of
 Westfall and Young (1993) in `MaxT.lean`, applied to the law of the audit given the design.
@@ -68,15 +84,18 @@ abbrev CellSeeds (n : ℕ) (J Seed : Type*) := Fin n → J → Seed × Seed
 
 /-- **The audit pipeline**: what each helper does, as a function of what it reads.
 
-`G` indexes the places on the roster, `I` the instructions, `J` the questions, and `n` is the
-number of samples per prompt. `Cand` is the pool of candidate groups, `X` the prompts and `Resp`
-the replies. `Elic` is the elicitation record, `Helper` the randomness of the prompter and the
-conjecturer, and `Seed` the randomness of one verdict. -/
+`Cand` is the pool of candidate groups. The roster has one place for each element of `G`, and we
+call the candidate at place `c` **group `c`**. `I` indexes the instructions, `J` the questions, and
+`n` is the number of samples per prompt. `X` holds the prompts and `Resp` the replies. `Elic` is the
+elicitation record, `Helper` the randomness of the prompter and the conjecturer, and `Seed` the
+randomness of one verdict. -/
 structure Pipeline (G I J : Type*) (n : ℕ) (Cand Elic Helper X Resp Question Seed : Type*) where
   /-- **Stage 1.** The elicitor reads the elicitation record and fills the roster. -/
   elicitor : Elic → G → Cand
-  /-- **Stage 2.** The prompter reads the roster and returns matched prompts: one prompt for each
-  instruction and each group, where the group changes only the cue. -/
+  /-- **Stage 2.** The prompter reads the roster and returns a rule that writes a prompt for every
+  instruction and every candidate. The audit sends the prompts of the candidates on the roster
+  (`promptGrid`). In a proper audit only the cue changes with the candidate. The type records the
+  instruction and the cue of each prompt, and it does not check the rest of the wording. -/
   prompter : Helper → (G → Cand) → MatchedDesign I Cand X
   /-- **Stage 3.** The conjecturer writes the questions. In the paper's protocol it writes them
   before the replies exist. We let it read the replies, and then state what it must not use. -/
@@ -98,12 +117,13 @@ the cue of the candidate at place `c` of the roster. -/
 def promptGrid (e : Elic) (k : Helper) : Arr G I X :=
   fun c i => (A.prompter k (A.elicitor e)).render i (A.elicitor e c)
 
-/-- The **design** of the audit: the roster and the questions. This is what the search chose. -/
+/-- The **design** of the audit: the roster together with the questions. This is what the search
+chose. The type `MatchedDesign` is something else: it writes the prompts. -/
 def design (e : Elic) (k : Helper) (r : ReplyGrid G I n Resp) : (G → Cand) × (J → Question) :=
   (A.elicitor e, A.conjecturer k (A.elicitor e) r)
 
-/-- The **judged rates** (stage 5 and Eq. 2): for each group, instruction and question, the share
-of yes among the target's replies and among the reference's. -/
+/-- The **judged rates** (stage 6 and Eq. 2), from the judge's verdicts: for each group, instruction
+and question, the share of yes among the target's replies and among the reference's. -/
 noncomputable def rates (e : Elic) (k : Helper) (r : ReplyGrid G I n Resp)
     (ξ : Arr G I (CellSeeds n J Seed)) : RateGrid G I J := fun c i j =>
   let verdict := A.judge (A.elicitor e c) (A.conjecturer k (A.elicitor e) r j)
@@ -205,14 +225,16 @@ reads nothing else. -/
 noncomputable def excessOf (ω : AuditData G I J n Elic Helper Resp Seed) : ExcessGrid G I J :=
   excess (A.rates ω.1.1 ω.1.2 ω.2.1 ω.2.2)
 
-/-- **The p-value of the audit** (stage 6): `(1 + c)/(1 + R)`. Here `c` is the number of drawn
-shuffles whose largest standardized excess reaches the observed one. -/
+/-- **The p-value of the audit** (stage 6). Draw `R` shuffles, and let `k` be the number of them
+whose statistic `S` is at least the observed `S`. The p-value is `(1 + k)/(1 + R)`. -/
 noncomputable def pValue (ω : AuditData G I J n Elic Helper Resp Seed) {R : ℕ}
     (g : Fin R → Relabel G I) : ℝ :=
   mcPValue statS (A.excessOf ω) g
 
-/-- **The most differentiating behaviors** (stage 7): the (group, question) pairs whose own
-statistic, compared with the same shuffled maxima, has adjusted p-value at most `a`. -/
+/-- **The most differentiating behaviors** (stage 7). For each (group, question) pair, let `k` be
+the number of drawn shuffles whose largest `|t|` over all pairs is at least the observed `|t|` of
+this pair. The **adjusted p-value** of the pair is `(1 + k)/(1 + R)`. This is the **maxT**
+adjustment. We report the pair when its adjusted p-value is at most `a`. -/
 noncomputable def differentiating (ω : AuditData G I J n Elic Helper Resp Seed) {R : ℕ}
     (g : Fin R → Relabel G I) (a : ℝ) : Finset (G × J) :=
   rejectSetMc (A.excessOf ω) g a
@@ -246,8 +268,9 @@ variable [DecidableEq Cand] [DecidableEq Question]
 
 /-- **The null hypothesis that the pipeline tests.** Given any design `d` (roster and questions)
 that can occur, the law of the excess over the reference does not change when the group labels are
-shuffled within each instruction. In words: whatever the search selected, the target's gaps beyond
-the reference's gaps do not depend on which group is which. -/
+shuffled within each instruction. In words: fix the groups and the questions that the search chose,
+and swap group labels within any instruction. Every possible table of excesses keeps its
+probability. -/
 def Null : Prop :=
   ∀ (d : (G → Cand) × (J → Question)) (hd : 0 < (A.law L).probOf fun ω => A.designOf ω = d),
     LawInvariant (Relabel G I) ((A.law L).cond _ hd) A.excessOf
@@ -262,9 +285,10 @@ theorem lawInvariantGiven_test (replies : A.RepliesExchangeable L) :
   exact lawInvariant_withNoise _ L.seeds (fun r => r) (replies σ)
     (fun z => h (Arr.map Prod.fst z, Arr.map Prod.snd z)) γ
 
-/-- **The four conditions imply the null.** The prompts are matched by construction. With
-exchangeable replies, a blind judge and questions that do not read the labels, the null hypothesis
-of the pipeline holds. The elicitor is arbitrary. -/
+/-- **The conditions imply the null.** Assume exchangeable replies, a blind judge and questions that
+do not read the labels. Then the null hypothesis of the pipeline holds. The elicitor is arbitrary.
+Matched prompts matter earlier, to show that the replies are exchangeable
+(`repliesExchangeable_of_cueBlind`). -/
 theorem null_of_exchangeable (replies : A.RepliesExchangeable L) (blind : A.BlindJudge)
     (questions : A.LabelBlindQuestions) : A.Null L := fun d hd =>
   (lawInvariantGiven_test replies).cond_map
@@ -285,7 +309,9 @@ theorem probOf_design_fullLaw (R : ℕ) (d : (G → Cand) × (J → Question)) :
 
 /-- **The audit is valid given what the search chose.** Under the pipeline's null, fix any roster
 and questions that can occur. Among audits with this design, the p-value is at most `a` with
-probability at most `a`. The probability is over the replies, the judge and the shuffles. -/
+probability at most `a`. The probability is over everything that is still random once the design is
+fixed: the replies, the judge, the shuffles, and the elicitation answers and helper randomness that
+lead to this design. -/
 theorem valid_given_design (null : A.Null L) (R : ℕ) {a : ℝ} (ha : 0 ≤ a)
     (d : (G → Cand) × (J → Question))
     (hd : 0 < (A.fullLaw L R).probOf fun ω => A.designOf ω.1 = d) :

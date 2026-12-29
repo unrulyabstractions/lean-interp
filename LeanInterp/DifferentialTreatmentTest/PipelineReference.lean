@@ -7,25 +7,36 @@ A model can react to a famous name before anyone tunes it, and a judge can be ha
 than on another. Neither is what the audit looks for. The pipeline subtracts the gap of a reference
 model that got the same prompts and the same judge. This file states what that subtraction buys.
 
-* **Shared shifts cancel exactly.** If the target's rates are the reference's rates plus an amount
-  shared by all groups, the p-value is one (`pValue_one_of_sharedShift`).
+* **Shared shifts cancel exactly.** Suppose there are at least two groups, and the target's rates
+  are the reference's rates plus an amount that is the same for every group. Then every excess is
+  zero. The exact p-value, which uses all shuffles, is one (`pValue_one_of_sharedShift`).
 * **Shared biases cancel exactly.** Add any amount to a cell, the same for target and reference.
   The amount may depend on the group, and it may be random. The p-value does not change
   (`pValue_add_sharedBias`), so the test stays valid (`valid_of_sharedBias`).
-* **Shared reactions cancel in law, for two groups.** Real replies are sampled, so two copies of
-  one model never give equal rates. Suppose the target and the reference are the same model `m`,
-  asked independently. The model may react to the cue in any way, and the judge may even read the
-  group. With two groups, frozen questions and seeds that treat the two models alike, the
-  pipeline's null still holds (`Pipeline.null_of_sameModel`), so every theorem of `Pipeline.lean`
-  applies. The reason is a symmetry: with two groups, exchanging the groups at an instruction flips
-  the sign of the excess, and so does exchanging the two models (`smul_excess_eq_swapModels`).
+* **A bias and a reaction differ.** A bias adds the same number to both measured rates, so the
+  subtraction removes it. A reaction changes the law from which each reply is drawn. The two models
+  draw separately, so their measured rates can differ by chance, and the subtraction leaves noise. A
+  reaction **cancels in law** when shuffling the group labels does not change the law of this noise.
+* **Shared reactions cancel in law, for two groups.** Suppose the target and the reference are the
+  same model `m`, asked independently. The model may react to the cue in any way, and the judge may
+  even read the group. A **seed** is the random input of one verdict. The seeds treat the two models
+  alike when swapping the target's seeds with the reference's does not change their law. With two
+  groups, frozen questions and such seeds, the pipeline's null still holds
+  (`Pipeline.null_of_sameModel`), so the bound on the p-value in `Pipeline.lean` applies. The reason
+  is a symmetry: with two groups, exchanging the groups at an instruction flips the sign of the
+  excess, and so does exchanging the two models (`smul_excess_eq_swapModels`). The questions must be
+  frozen here. Hiding the group labels from the conjecturer is not enough
+  (`labelBlind_not_enough_for_sameModel` in `PipelineFrozen.lean`).
 
 **What the reference does not buy.** The null of the pipeline is about the whole law of the excess.
 For three or more groups, shared reactions need not cancel in law. A group with noisier replies can
 have a noisier excess, and shuffles then mix unlike cells. We have no Lean counterexample.
-`STATUS.md` reports one case that we computed outside Lean. Without a reference the test
-answers another question. An untuned model that reacts to a name is then rejected with probability
-one, while the test with the reference gives p-value one (`screen_rejects_untunedModel`).
+`STATUS.md` reports one case that we computed outside Lean.
+
+Without a reference, the test asks whether names move the target at all. Take one untuned model that
+always gets yes for one group and always gets no for the other. With `m` instructions, the test
+without a reference gives it exact p-value `2 / 2^m`. The test with the reference gives it p-value
+one (`screen_rejects_untunedModel`).
 
 The first two items restate `excess_eq_zero_of_commonMode` and `excess_add_shared` as facts about
 the p-value. The sign-flip symmetry is the classical randomization test for paired differences.
@@ -41,9 +52,9 @@ section Exact
 
 variable {G I J : Type*} [Fintype G] [DecidableEq G] [Fintype I] [DecidableEq I] [Fintype J]
 
-/-- **A shared shift gives p-value one.** If the target's rates are the reference's rates plus a
-shift `u i j` that is the same for every group, every excess is zero and the test cannot reject
-below level one. -/
+/-- **A shared shift gives p-value one.** Take at least two groups. If the target's rates are the
+reference's rates plus a shift `u i j` that is the same for every group, every excess is zero. The
+exact p-value is one, so the exact test cannot reject below level one. -/
 theorem pValue_one_of_sharedShift (two : 2 ≤ Fintype.card G) (x : RateGrid G I J) (u : I → J → ℝ)
     (shared : ∀ c i j, (x c i j).1 = (x c i j).2 + u i j) :
     exactPValue (Relabel G I) statS (excess x) = 1 :=
@@ -107,7 +118,8 @@ def swapModels (s : I → Bool) : RateGrid G I J → RateGrid G I J :=
 
 variable [Fintype G] [DecidableEq G]
 
-/-- Exchanging the models flips the sign of the excess. -/
+/-- At the instructions where `s` is true, exchanging the models flips the sign of the excess. The
+other instructions do not change. -/
 theorem excess_swapModels (s : I → Bool) (x : RateGrid G I J) (c : G) (i : I) (j : J) :
     excess (swapModels s x) c i j = if s i then -excess x c i j else excess x c i j := by
   by_cases hs : s i <;> simp [excess, swapModels, Arr.applyAt, hs]
@@ -160,8 +172,9 @@ def swapReplies (y : Fin n → Resp × Resp) : Fin n → Resp × Resp := fun k =
 /-- Exchange the target's and the reference's seed for every sample and question of a cell. -/
 def swapSeeds (ξ : CellSeeds n J Seed) : CellSeeds n J Seed := fun k j => (ξ k j).swap
 
-/-- An array law with independent cells does not change when we exchange cell entries by a map `f`
-that every cell law ignores. -/
+/-- Let the cells of an array be independent. Suppose `f` does not change the probability of any
+cell value. Then applying `f` at the instructions where `s` is true does not change the probability
+of the array. -/
 theorem prob_gridLaw_applyAt {β : Type*} [Fintype β] (μ : G → I → FinDist β) (s : I → Bool)
     {f : β → β} (ignored : ∀ c i y, (μ c i).prob (f y) = (μ c i).prob y) (x : Arr G I β) :
     (gridLaw μ).prob (Arr.applyAt s f x) = (gridLaw μ).prob x := by
@@ -223,8 +236,9 @@ variable [DecidableEq Cand] [DecidableEq Question]
 /-- **Shared reactions cancel in law, for two groups.** Let the target and the reference be the same
 model `m`, asked independently. It may react to the group cue in any way, and the judge may read
 the group. If the questions are frozen and the seed law treats the two models alike, the null of
-the pipeline holds. So the audit has no false alarms beyond its level, although the replies
-themselves need not be exchangeable across groups. -/
+the pipeline holds, so the audit rejects with probability at most `a`. The replies of different
+groups can still have different laws. The naming rule names no one when there are two groups
+(`identifyMc_eq_none_of_two_groups`), so the content here is the bound on the p-value. -/
 theorem Pipeline.null_of_sameModel (A : Pipeline G I J n Cand Elic Helper X Resp Question Seed)
     (two : Fintype.card G = 2) (frozen : A.FrozenQuestions) (setup : FinDist (Elic × Helper))
     (m : X → FinDist Resp) (seeds : FinDist (CellSeeds n J Seed))

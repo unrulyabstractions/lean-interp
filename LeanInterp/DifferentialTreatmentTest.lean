@@ -27,6 +27,7 @@ import LeanInterp.DifferentialTreatmentTest.PipelineModels
 import LeanInterp.DifferentialTreatmentTest.PipelineElicitation
 import LeanInterp.DifferentialTreatmentTest.PipelineReference
 import LeanInterp.DifferentialTreatmentTest.PipelineSanity
+import LeanInterp.DifferentialTreatmentTest.PipelineFrozen
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
