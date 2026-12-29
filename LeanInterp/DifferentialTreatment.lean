@@ -12,6 +12,14 @@ import LeanInterp.DifferentialTreatment.Influence
 import LeanInterp.DifferentialTreatment.Intent
 import LeanInterp.DifferentialTreatment.Discovery
 import LeanInterp.DifferentialTreatment.Selection
+import LeanInterp.DifferentialTreatment.JointDiscovery
+import LeanInterp.DifferentialTreatment.JointDiscoveryReduction
+import LeanInterp.DifferentialTreatment.JointDiscoveryGroups
+import LeanInterp.DifferentialTreatment.JointDiscoverySplitting
+import LeanInterp.DifferentialTreatment.JointDiscoveryIdentify
+import LeanInterp.DifferentialTreatment.JointDiscoveryTreatedSet
+import LeanInterp.DifferentialTreatment.JointDiscoveryUniqueness
+import LeanInterp.DifferentialTreatment.JointDiscoverySelection
 import LeanInterp.DifferentialTreatment.Examples
 import LeanInterp.DifferentialTreatment.NoiseRobustnessJudge
 import LeanInterp.DifferentialTreatment.NoiseRobustnessDetection
@@ -65,6 +73,13 @@ for a prose summary and the map from the paper to the Lean names.
 * `Intent`: IDT, and why no behavioral test observes intent.
 * `Discovery`: Eq. 1, monotonicity in the family, and the total variation optimum.
 * `Selection`: selection over axes under the null, and the maxT adjustment.
+* `JointDiscovery`, `JointDiscoveryReduction`: Eq. 1 over groupings, groups and characterizations at
+  once, and why a rich family leaves only the search over groups.
+* `JointDiscoveryGroups`, `JointDiscoverySplitting`: two groups tie, and what merging and splitting
+  groups does to the best gap.
+* `JointDiscoveryIdentify`, `JointDiscoveryTreatedSet`: when the best group is the treated one.
+* `JointDiscoveryUniqueness`: the sense in which a solution is unique, and the margin it needs.
+* `JointDiscoverySelection`: false flags of the joint search under the null, and joint maxT.
 * `Examples`: sanity checks for the audit-level hypotheses.
 * `MinimaxDiscovery`, `MinimaxDiscoveryLink`, `MinimaxDiscoveryFano`, `MinimaxDiscoveryGap`,
   `MinimaxDiscoverySharp`: how many replies any procedure needs to name the treated group.

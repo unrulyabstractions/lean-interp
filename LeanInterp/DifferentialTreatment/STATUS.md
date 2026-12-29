@@ -474,12 +474,134 @@ replies are sampled. A family proposed after reading the same replies is not cov
 the bounds over all characterizations. (c) The upper bound for total variation asks for order `|Y|`
 replies and the lower statement rules out only fewer than order `√|Y|`, so they do not match.
 
+## Joint discovery over groupings, groups and characterizations (Eq. 1)
+
+`Discovery.lean` fixes the group. Eq. 1 of the draft also searches for it: over a set `𝒢` of
+groupings `G`, the groups `U` of each, and a set `H` of characterizations `Λ`. These files study
+that joint search. The draft states the problem. The theorems about it are our addition, and each
+row says so. In this section **definitional** marks a definition or a fact that holds by unfolding.
+
+**The search.** A larger `𝒢` or `H` never finds less. The joint value is the best of the
+fixed-group values.
+
+**The two searches decouple when `H` is rich.** Suppose scoring never increases the divergence, the
+data processing inequality. Then no characterization beats the reply laws. Suppose also that `H`
+contains a one-to-one characterization and that one-to-one scoring loses nothing. That
+characterization is best for every group at once, and only the search over groups is left. Total
+variation and KL divergence both qualify, KL when the rest gives every reply that the group gives. A one-to-one characterization only numbers the replies.
+So the search over `Λ` has content only because `Λ` must be interpretable. With a restricted `H` the
+joint search can name another group than the reply laws do.
+
+**The group search.** With two groups both have the same gap. When prompts are pooled, the rest of
+a group is every other prompt, and two-group splits already reach the best gap of all groupings.
+The gap times the masses of the two sides is subadditive when groups merge. The gap itself has no
+monotonicity: splitting groups can lower the best gap or raise it.
+
+**The best group need not be the treated group.** Let the reference treat every group alike. If one
+group is treated, it is the unique best group once there are three. If every group but one is treated
+alike, the unique best group is the untreated one, and subtracting the reference's gaps changes
+nothing. If the reference already differs between groups, treating one group can make another group
+the best. Searching every grouping recovers the treated prompts only up to their complement.
+
+**Under the null.** Every sample gap has mean zero, and the largest over the search has a positive
+mean. The false flag rate grows with groups, groupings and axes. A threshold from the null law of the
+maximum over the whole frozen family of triples controls it.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Groupings of the prompts into at least two groups; reply law of a group; reply law of the rest, with a weight per group (equal weights as in Eq. 3, or masses, which pool the prompts) | `Grouping`, `finestGrouping`, `groupMass`, `groupLaw`, `restLaw`, `IsGroupModel` | `JointDiscovery.lean` | definitional |
+| The laws are probability vectors when prompt weights are positive | `groupLaw_isProbabilityVector`, `IsGroupModel.restLaw_isProbabilityVector`, `isGroupModel_groupMass`, `isGroupModel_one` | `JointDiscovery.lean` | proved |
+| Eq. 1 as a joint problem: choices, objective, solutions, value | `groupChoices`, `jointObjective`, `IsJointOptimum`, `jointValue` | `JointDiscovery.lean` | definitional |
+| The value and the solutions are monotone in `𝒢` and in `H` | `jointValue_mono`, `jointOptimum_mono`, `jointValue_eq_of_optimum` | `JointDiscovery.lean` | proved (our addition; any `D`; the value needs a bounded objective) |
+| A solution exists for finite `H`; the joint value is the best fixed-group value | `exists_jointOptimum`, `jointValue_eq_sSup_discoveryValue` | `JointDiscovery.lean` | proved (our addition) |
+| At the finest grouping of a matched design, with equal weights, the rest and the objective are those of `Setting.lean` and `Discovery.lean` | `restLaw_finest_eq_restReplyLaw`, `jointObjective_finest` | `JointDiscovery.lean` | proved |
+| Data processing and lossless one-to-one scoring, as properties of `D`; total variation and KL have both | `DataProcessing`, `LosslessWhenInjective`, `dataProcessing_tv`, `lossless_tv`, `lawKL`, `dataProcessing_kl`, `lossless_kl` | `JointDiscoveryReduction.lean` | definitional, proved (known: data processing inequality; KL needs absolute continuity) |
+| Under data processing no `Λ` beats the reply laws, so the joint value is at most the best gap between reply laws | `jointObjective_le_groupGap`, `jointValue_le_groupSearchValue` | `JointDiscoveryReduction.lean` | proved (our addition) |
+| If `H` holds a one-to-one `Λ₀`: `(c, Λ₀)` solves the joint problem exactly when `c` solves the group search, every joint solution names a best group, and the values agree | `injectiveAxes`, `isJointOptimum_iff_isGroupOptimum`, `IsJointOptimum.isGroupOptimum`, `jointValue_eq_groupSearchValue` | `JointDiscoveryReduction.lean` | proved (our addition) |
+| `D = TV`, all characterizations, `K ≥ 1`: the joint value is the maximum of `TV(p_U, p_¬U)` over `U ∈ G ∈ 𝒢` | `jointValue_tv_univ`, `exists_groupOptimum`, `groupSearchValue_eq_of_optimum` | `JointDiscoveryReduction.lean` | proved (our addition) |
+| The likelihood-ratio characterization of the best group also suffices | `jointOptimum_likelihoodRatio` | `JointDiscoveryReduction.lean` | proved (our addition; `D = TV`) |
+| Three groups: joint value `1/4` over all characterizations, `0` over a constant one | `jointDiscovery_nondegenerate` | `JointDiscoveryReduction.lean` | sanity check |
+| With only one yes/no axis in `H`, the joint search names group `1` (objective `1/2` against `1/4`), while the reply laws name group `0` (gap `1` against `1/2`) | `indicatorAxis`, `lawTV_indicatorAxis`, `restricted_family_names_another_group` | `JointDiscoveryReduction.lean` | counterexample (our addition; to decoupling for a restricted `H`) |
+| Two groups tie, for every symmetric divergence and every `Λ`; the best group is then never unique | `restLaw_of_two`, `groupGap_swap_of_two`, `jointObjective_swap_of_two`, `IsGroupOptimum.swap_of_two` | `JointDiscoveryGroups.lean` | proved (our addition; `discoveryValue_two_groups_tie` is the case of a matched design with known laws) |
+| Pooling prompts, the rest of `U` is its complement in every grouping; a set and its complement tie | `restLaw_groupLaw`, `oneVsRest`, `groupGap_eq_oneVsRest`, `oneVsRest_compl` | `JointDiscoveryGroups.lean` | proved (our addition) |
+| Pooling prompts, the best gap over all groupings is reached by a split into two groups | `splitGrouping`, `groupSearchValue_univ_eq_twoGroups` | `JointDiscoveryGroups.lean` | proved (our addition) |
+| Pooling prompts over all groupings, a best group in the sense of Eq. 1 is a best group for `splitTV` of `GroupSearch.lean`, and conversely; so the Max-Cut, greedy and roster results apply to this search | `groupLaw_eq_subsetReplyLaw`, `oneVsRest_eq_splitTV`, `isGroupOptimum_univ_iff_isBestGroup` | `JointDiscoveryGroups.lean` | proved (our addition; `D = TV`) |
+| Merging: `m(U) m(¬U) TV(p_U, p_¬U)` of a union is at most the sum over the parts; the same for a grouping and its refinement | `contrast`, `massGap`, `massGap_eq`, `massGap_le_sum`, `massGap_le_sum_of_refines` | `JointDiscoveryGroups.lean` | proved (our addition) |
+| So the gap of `U ∪ V` is at most the combination of the two gaps with weights `m(U) m(¬U) / (m(U ∪ V) m(¬(U ∪ V)))`, which add up to more than one | `oneVsRest_union_le` | `JointDiscoveryGroups.lean` | proved (our addition; that the weights add up to more than one is shown in the example only) |
+| `TV` is convex: against a fixed law a union is at most the average of its parts, weighted by mass, so some part is at least as far | `tv_mixture_le`, `tv_groupLaw_le_sum`, `exists_part_tv_ge` | `JointDiscoveryGroups.lean` | proved (known: convexity of total variation) |
+| No one-versus-rest gap exceeds the largest gap between two groups | `groupGap_tv_le_of_pairwise` | `JointDiscoveryGroups.lean` | proved (our addition; all positive weights) |
+| Splitting two pairs lowers the best gap from `1` to `2/3` | `splitting_lowers_the_best_gap` | `JointDiscoverySplitting.lean` | counterexample (our addition; to "finer groupings find more") |
+| Splitting two mixed pairs raises the best gap from `0` to `2/3` | `splitting_raises_the_best_gap` | `JointDiscoverySplitting.lean` | counterexample (our addition; to "coarser groupings find more") |
+| Two prompts of gap `2/3` have a union of gap `1`; the merging bound is attained with weights `3/4` and `3/4` | `union_beats_both_parts` | `JointDiscoverySplitting.lean` | sanity check |
+| One group has law `a`, all others `b ≠ a`, three or more groups: its gap is `TV(a, b)`, every other gap is positive and smaller, and it is the unique best group | `oddGroupLaws`, `groupGap_odd`, `groupGap_other`, `groupGap_other_pos`, `isGroupOptimum_odd_iff` | `JointDiscoveryIdentify.lean` | proved (our addition; all positive weights) |
+| Even reference, one treated group: the best group is the treated one | `treatGroups`, `best_group_is_the_treated_one` | `JointDiscoveryIdentify.lean` | proved (our addition; `N ≥ 3`) |
+| Even reference, all groups but one treated alike: the unique best group is the untreated one, and every gap of the reference is zero | `best_group_is_the_untreated_one` | `JointDiscoveryIdentify.lean` | proved (our addition; `N ≥ 3`; a counterexample to reading the best group as the treated one) |
+| Three groups, two treated: gaps `1/2`, `1/2` and `1` for the untreated group | `two_treated_groups_name_the_third` | `JointDiscoveryIdentify.lean` | sanity check |
+| Uneven reference, only group `2` treated: group `1` becomes the unique best group, its gap grows from `1/2` to `1`, and the gap of group `2` stays `1/2` | `treating_one_group_displaces_another` | `JointDiscoveryIdentify.lean` | counterexample (our addition) |
+| There the signed excess names the treated group: `1` against `-1/2` | `excess_displaced` | `JointDiscoveryIdentify.lean` | sanity check |
+| Treating every group but `O` by `s` gives the same target as treating `O` by `-s` plus a shared shift; the excess of `O` is `-s`, of the others `s / (N - 1)` | `treating_the_others_eq_treating_one`, `excess_treating_the_others` | `JointDiscoveryIdentify.lean` | proved (our addition; `N ≥ 2` for the excess) |
+| Every grouping searched, prompts pooled, a set `S` of prompts treated alike: the gap of `U` is the difference of treated shares times `TV`, and the best groups are exactly `S` and its complement | `treatedShare`, `oneVsRest_treatPrompts`, `isGroupOptimum_treated_iff` | `JointDiscoveryTreatedSet.lean` | proved (our addition) |
+| Four prompts, two treated: the pair is best, no single prompt is | `treatedSet_nondegenerate` | `JointDiscoveryTreatedSet.lean` | sanity check |
+| Null model: every sample gap has mean zero; the largest over any nonempty set of groupings has a positive mean | `sampleRate`, `sampleGap`, `mean_sampleGap`, `bestSampleGap_mean_pos` | `JointDiscoverySelection.lean` | proved (our addition; independent verdicts with one common rate `0 < α < 1`) |
+| Any mean-zero statistics that can differ have a maximum with positive mean; a larger family has a larger mean maximum | `mean_sup_pos`, `mean_sup_mono` | `JointDiscoverySelection.lean` | proved (known) |
+| False flag rate of the joint search over `K` independent axes: `1 - (1 - π)^K`, with `π` the rate of the group search on one axis; monotone in groups, groupings and axes; tends to `1` if `π > 0`; above `π` for `K ≥ 2` and `0 < π < 1` | `searchFlagRate`, `searchFlagRate_eq`, `searchFlagRate_mono`, `tendsto_searchFlagRate`, `searchFlagRate_gt` | `JointDiscoverySelection.lean` | proved (our addition; any dependence between groups) |
+| Joint maxT over a frozen finite family of triples `(G, U, Λ)` controls the chance of any false flag | `jointMaxT_controls_familywise` | `JointDiscoverySelection.lean` | proved (known: Westfall and Young 1993; weak control, under the complete null only; holds for any law, from `maxT_controls_familywise`) |
+| Two groups, two axes, threshold `1`: `1/4` for one group, `1/2` for the group search, `3/4` with both axes; mean of the largest gap `1/2` | `jointSelection_nondegenerate` | `JointDiscoverySelection.lean` | sanity check |
+
+### Uniqueness of the solution
+
+Eq. 1 writes `(U*, Λ*)` as if there were one solution. The characterization is never unique as a
+map, since rewriting its scores keeps the objective. So we call a solution unique when every
+solution names the same group and splits the replies in the same way. This is the right notion for
+total variation, which sees only the split. For a rich `H` even the split is not unique as soon as
+there are three replies. A unique `Λ*` therefore has to come from a restricted `H`. The group `U*` is
+unique exactly when it leads every other group by a positive margin.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| Drawing the same distinctions is an equivalence relation; a solution stays one under every rewriting of its scores that keeps the distinctions | `sameDistinctions_equivalence`, `IsJointOptimum.of_sameDistinctions` | `JointDiscoveryUniqueness.lean` | proved (our addition; `D = TV`; from `lawTV_eq_of_sameDistinctions`) |
+| If `H` is closed under one-to-one re-encoding, `Λ*` is never unique as a map | `ClosedUnderReencoding`, `closedUnderReencoding_univ`, `optimal_characterization_not_unique` | `JointDiscoveryUniqueness.lean` | proved (our addition; `D = TV`, `K ≥ 1`) |
+| Unique solution: one group, one split of the replies | `HasUniqueSolution` | `JointDiscoveryUniqueness.lean` | definitional (our addition) |
+| `Λ` reaches `TV(p, q)` exactly when it never scores alike a reply likelier under `p` and one likelier under `q`; without ties the likelihood-ratio split is the coarsest that does | `lawTV_eq_tv_iff_separates`, `likelihoodRatio_coarsest` | `JointDiscoveryUniqueness.lean` | proved (known: equality case of data processing for `TV`) |
+| All characterizations, three or more replies: two solutions with different splits | `optimal_partition_not_unique` | `JointDiscoveryUniqueness.lean` | proved (our addition; holds for every group model and every best group) |
+| Exactly two replies: all characterizations that see a difference draw the same split | `score_injective_of_two_replies`, `sameDistinctions_of_two_replies` | `JointDiscoveryUniqueness.lean` | proved (our addition) |
+| `U*` is unique exactly when some margin `γ > 0` separates it from every other group; then every joint solution names it, for rich `H` | `HasGroupMargin`, `IsGroupOptimum.group_eq_of_margin`, `exists_groupMargin_iff`, `IsJointOptimum.group_eq_of_margin` | `JointDiscoveryUniqueness.lean` | proved (our addition; any `D` with data processing) |
+| For any `H`: if some `Λ ∈ H` shows more at `U` than the reply laws of every other group allow, every joint solution names `U` | `IsJointOptimum.group_eq_of_lt` | `JointDiscoveryUniqueness.lean` | proved (our addition) |
+| One group that stands out among `N` equally weighted groups has margin `TV(a, b) (N - 2) / (N - 1)`, zero for two groups | `groupMargin_odd` | `JointDiscoveryUniqueness.lean` | proved (our addition) |
+| Three groups, two replies: a unique solution with margin `1/8` | `uniqueSolution_nondegenerate` | `JointDiscoveryUniqueness.lean` | sanity check |
+| Three groups with three different laws: groups `0` and `1` tie at gap `3/4`, group `2` has gap `0`, and no margin exists | `tiedModel`, `two_best_groups_tie` | `JointDiscoveryUniqueness.lean` | counterexample (our addition; to uniqueness of `U*`) |
+
+**What consistency needs.** A sampled search maximizes estimated gaps. A theorem that it names `U*`
+with probability tending to one has to assume that `U*` is unique, and a finite-sample bound has to
+use the margin. Take `empiricalBest_excess_risk` of the section above. It says that the selected
+candidate is within `2r` of the best one. That names `U*` only when every other group trails by more
+than `2r`. This section supplies both assumptions. `exists_groupMargin_iff` says that a unique `U*` always has some margin,
+since the search over groups is finite. `groupMargin_odd` gives the size of the margin when one
+group stands out. `two_best_groups_tie` shows that the assumption can fail. With a tie, a
+consistency theorem can only say that the named group is one of the best. Two cautions. The margin
+here is between reply laws, so it serves a rich `H`; for a restricted `H` the lead must hold for the
+objective itself, as in `IsJointOptimum.group_eq_of_lt`. And when `H` is closed under re-encodings, consistency for `Λ*` can only hold up to equal
+distinctions, by `optimal_characterization_not_unique`. The step from the margin to a sampling
+theorem is not formalized in this section.
+
+Modeling choices, named. (a) Prompts and replies are finite. (b) A grouping has at least two groups,
+since a lone group has no rest. (c) Eq. 1 pools the prompts of the other groups. Eq. 3 averages the
+other groups equally. The weights `w` cover both, and each row says which weights it needs. (d) In
+the null model all verdicts share one rate, so name reactions and instruction effects are absent.
+(e) "Treated" means that the group's reply law differs between the reference and the target.
+
+Open. (i) Strong control for the joint maxT threshold. `no_false_discovery` has strong control for
+a threshold from Hoeffding's inequality. Its null says that the gap of a candidate is zero, and
+rejecting it does not license naming the group as treated: one treated group gives every other group
+a positive gap (`groupGap_other_pos`), so the nulls of the untreated groups are then false as well. (ii) The equality cases of `massGap_le_sum`. (iii) Uniqueness of
+the split for restricted sets `H` beyond the two-reply case.
+
 ## Not formalized
 
 | Draft | Reason |
 |---|---|
 | Eq. 5 (standardized `t`, `S = max |t|`), the permutation null and its `p` value | out of scope; only the maxT logic is formalized |
-| Eq. 8, discovery with unknown groups | out of scope (definition only in prose) |
+| Eq. 8, discovery with unknown groups | out of scope as a procedure; the search over groupings and groups of Eq. 1 is formalized above, with groups given as sets of prompts |
 | Naming rule, Stage 0 elicitation, judge prompts, Appendix D biplots, Appendix G baseline-free methods | out of scope (procedures and experiments) |
 
 ## Shared code and bridges
