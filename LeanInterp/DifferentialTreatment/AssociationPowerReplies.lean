@@ -35,9 +35,10 @@ excess is at least `2c` in absolute value. The error `α` bounds both probabilit
   is `1 + V' / V`, which is `2` for equal variances (`chebyshevReplies_ratio`).
 
 Both items compare numbers of replies that are enough. They do not say that fewer replies fail.
-`AssociationPowerBestTest.lean` compares the numbers that the best tests need. The threshold `c` is
-fixed in advance here. The registered test of the draft divides by the standard error and takes its
-threshold from the shuffles, and this file says nothing about it.
+`AssociationPowerBestTest.lean` compares the best tests that read reference replies with the best
+tests that know the reference's rates. The threshold `c` is fixed in advance here. The registered
+test of the draft divides by the standard error and takes its threshold from the shuffles, and this
+file says nothing about it.
 
 ## Main declarations
 

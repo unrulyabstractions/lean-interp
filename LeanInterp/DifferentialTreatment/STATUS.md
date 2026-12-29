@@ -1080,7 +1080,7 @@ groups that the model named before the tuning.
 | **Several behaviors**: some behavior of a group has a p-value at most the level exactly when the group's yes rates lie outside a box whose sides are the two rates of each behavior | `rateBox`, `some_adjExactP_le_iff_outside_rateBox` | `AssociationDraftScoreBand.lean` | proved (`N ≥ 2`; every group has a yes and some answer is a no, for every behavior; all shuffles) |
 | A shuffle keeps `p` | `overallRate_smul` | `AssociationDraftScoreBand.lean` | proved |
 | Rates `1/10`, `1/5`, `1/2` with the cutoff `1/2`: the third group's rate is above the upper rate | `rates_nondegenerate` | `AssociationDraftScoreBand.lean` | sanity check |
-| **The two rates at the level `1/20`**: three groups with the yes rates `1/2`, `1/10`, `1/2` on four instructions have the p-values `1/3`, `1/27`, `1/3`. The level gives one cutoff `c > 0`. The second group lies below its lower rate and is flagged. The other two lie between their two rates | `lowGroupTable`, `lowGroupTable_pValue`, `lowGroupTable_name`, `lowGroupTable_exactPValue`, `rates_at_level_nondegenerate` | `AssociationDraftScoreExample.lean` | sanity check (all `1296` shuffles, counted by the Lean kernel) |
+| **The two rates at the level `1/20`**: three groups with the yes rates `1/2`, `1/10`, `1/2` on four instructions have the p-values `1/3`, `1/27`, `1/3`. The level gives one cutoff `c > 0`. The second group lies below its lower rate and is flagged. The other two lie between their two rates, end points included | `lowGroupTable`, `lowGroupTable_pValue`, `lowGroupTable_name`, `lowGroupTable_exactPValue`, `rates_at_level_nondegenerate` | `AssociationDraftScoreExample.lean` | sanity check (all `1296` shuffles, counted by the Lean kernel) |
 | **When `p` moves with `a`**: the score falls strictly as `a` rises, with fixed rates for the others and equally many answers per group | `movingScore`, `noReferenceScore_eq_movingScore`, `movingScore_strictAntiOn` | `AssociationDraftScoreMoving.lean` | proved (`N ≥ 2`, positive yes rates of at most `1`, some answer is a no) |
 | Then every cutoff `c > 0` still gives a lower and an upper rate, one on each side of `g`, and their product is below `g²`. So no single value of `p` gives these two rates through `g p^c` and `g p^(-c)` | `moving_two_rates`, `moving_region`, `moving_edges_around`, `moving_edges_mul_lt`, `moving_edges_not_band`, `exists_moving_lower`, `exists_moving_upper` | `AssociationDraftScoreMoving.lean` | proved (also `g < 1`) |
 | Two groups, the other rate is `1/3`, cutoff `1`: the two rates are `1/15` and `2/3` | `moving_example`, `moving_example_not_band` | `AssociationDraftScoreMoving.lean` | counterexample to equal distances |
@@ -1103,7 +1103,7 @@ validity theorems do not depend on this choice. We prove no result on the power 
 cutoff `c` depends on the data, and we do not describe how it moves with `a`. The p-value `2 / 2^m`
 is for two groups with constant rates and one behavior.
 
-### Rejection regions and power, with and without a reference model
+### Rejection regions, and the power of two tests on rate gaps
 
 This part has two topics. The first is the set of audits that a detection threshold flags, which is
 the subject of Figure 1 of the draft. The second is the power of two tests on rate gaps. The gap is
@@ -1112,13 +1112,15 @@ is the target's gap minus the reference's gap. A pair is one group and one behav
 
 **Which tests the power results are about.** All results here on variance, replies and power are
 about rate gaps. The test on the excess reads the target and the reference. The **rate-gap test**
-reads the target's gap alone. It is not the draft's test without a reference, whose statistic is
-`noReferenceStat`. We prove no result on the variance, the replies or the power of that test.
+(`screenPValue`) is the shuffle test on the target's gap alone. It is not the draft's test without a
+reference, whose statistic is `noReferenceStat`. We prove no result on the variance, the replies or
+the power of that test.
 
 **In plain words.** *Figure 1, left.* Take the signed `t` of a group on each of `K` behaviors as its
-coordinates. The reference model is the origin. Some behavior reaches `|t| ≥ c` exactly when the
-point of the group lies outside the box `(-c, c)^K` around the origin. The same `c` serves every
-behavior and every group. For fixed data a level of the p-value is such a box too.
+coordinates. If the target has the reference's rates, every coordinate is zero. Some behavior
+reaches `|t| ≥ c` exactly when the point of the group lies outside the box `(-c, c)^K` around the
+origin. The same `c` serves every behavior and every group. For fixed data a level of the p-value is
+such a box too.
 
 *The same region in mean gaps.* The coordinate `t` is the difference of the target's and the
 reference's mean gap, divided by `s / √m`. So each side of the box becomes an interval around the
@@ -1142,13 +1144,13 @@ has changed. So this test makes a weaker claim. Its flag is evidence that the gr
 target differs from the others. It does not show that the tuning added the difference.
 
 *An example for the shuffle tests.* The target always says yes to one of two groups and never to the
-other. The reference has one rate for both. Then the rate-gap test rejects with probability one, and
-the registered test can miss. The example is special in two ways. The target's gap has no spread, so
-its `|t|` is `⊤` by the convention of `absT`. The difference shrinks fast as the number of replies
-per cell grows. With six instructions, one reply per cell and the reference rate `1/2`, the
-registered test rejects at the level `1/32` with probability `729/4096`. With `n` replies per cell
-and `m` instructions it misses with probability at most `m / 4^n`. For other targets we have no
-comparison of the two shuffle tests.
+other. The reference has one rate for both, strictly between `0` and `1`. Then the rate-gap test
+rejects with probability one, and the registered test can miss. The example is special in two ways.
+The target's gap has no spread, so its `|t|` is `⊤` by the convention of `absT`. The difference
+shrinks fast as the number of replies per cell grows. With six instructions, one reply per cell and
+the reference rate `1/2`, the registered test rejects at the level `1/32` with probability
+`729/4096`. With `n` replies per cell and `m ≥ 2` instructions it misses at the level `2 / 2^m` with
+probability at most `m / 4^n`. For other targets we have no comparison of the two shuffle tests.
 
 *Known reference rates.* An auditor who knows the reference's rates does not need its replies: every
 test of both models has a match that reads the target's replies only. The match is built from the
@@ -1162,7 +1164,7 @@ groups and `m` for the number of instructions.
 |---|---|---|---|
 | The point of a group with one coordinate `t` per behavior, and the boxes `(-c, c)^K` and `[-c, c]^K` | `standardizedPoint`, `openBox`, `closedBox` | `AssociationPowerBox.lean` | defined |
 | **Figure 1, left**: some behavior of a group reaches `\|t\| ≥ c` exactly when its point lies outside the box `(-c, c)^K` around the origin. The statistic `S` reaches `c` exactly when some group lies outside | `le_absT_iff_notMem_Ioo`, `some_reject_iff_outside_box`, `le_statS_iff_some_outside_box` | `AssociationPowerBox.lean` | proved (no hypothesis on the spread; a column without spread and with a nonzero mean has `t = ±∞`; real `c` for `S`) |
-| An audit whose target has the reference's rates is the origin, and the origin lies in the box for `c > 0` | `standardizedPoint_reference`, `zero_mem_openBox` | `AssociationPowerBox.lean` | remark, by construction |
+| If the target has the reference's rates, the point of every group is the origin. The origin lies in the box for `c > 0` | `standardizedPoint_reference`, `zero_mem_openBox` | `AssociationPowerBox.lean` | remark, by construction |
 | **A level is a box for fixed data**: for a level in `[0, 1)` there is one cutoff `c ≥ 0`, the statistic of one shuffle of the same data. Some behavior of a group has a p-value at most the level exactly when its point lies outside `[-c, c]^K` | `some_pValue_le_iff_outside_box` | `AssociationPowerBox.lean` | proved (all shuffles; `c` can be `⊤`, and then nothing is flagged) |
 | **The mean-gap interval is this box, rescaled**: `t` is the target's mean gap minus the reference's, divided by `s / √m` | `standardizedPoint_eq_rescaled`, `mem_side_iff_targetGap_mem` | `AssociationPowerBox.lean` | proved (nonzero spread) |
 | Two behaviors: a group at the point `(3, 1)` lies outside the box for `c = 2` and inside the box for `c = 4` | `twoBehaviorRates`, `box_nondegenerate` | `AssociationPowerBox.lean` | sanity check |

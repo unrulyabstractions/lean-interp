@@ -26,10 +26,12 @@ that other pairs were tested. Let there be `N` groups and `K` behaviors.
 **A different null for each group.** Suppose every group satisfies the null of at least one test,
 and neither null holds for all groups together. Then the validity theorems of `Combined.lean` do not
 apply. If each test controls the chance of flagging one of its own null groups at `a`, the combined
-test rejects with probability at most `2 a` (`combined_mixedNulls_le`). It can reject with
-probability `2 a - a²`, which is above `a` (`combined_mixedNulls_exceeds`). So `p_both` is valid
-when no group stands out against the reference, and it is valid when no group stands out in the
-target. It need not be valid when all we know is that no group stands out in both.
+test rejects with probability at most `2 a` (`combined_mixedNulls_le`). In an example with p-values
+chosen by hand it rejects with probability `2 a - a²`, which is above `a`
+(`combined_mixedNulls_exceeds`). So `p_both` is valid when no group stands out against the
+reference, and it is valid when no group stands out in the target. When all we know is that no group
+stands out in both, we have no proof that it is valid. Whether the shuffle p-values of an audit can
+exceed `a` in this way is open.
 
 **A different null for each behavior.** Eq. 7 takes `p^ref_U` and `p^abs_U` from any behaviors of
 the group. So it can reject because the first test rejects on one behavior and the second on

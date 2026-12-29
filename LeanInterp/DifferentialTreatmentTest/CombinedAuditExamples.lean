@@ -13,7 +13,8 @@ will do. The combined test is the draft's Eq. 7, and `Combined.lean` explains th
 **Where `|t| = ⊤` is used.** In the examples with constant answers and with two behaviors, a group
 has the same excess at every instruction. Its spread is zero. If the excess is not zero, `absT` sets
 `|t| = ⊤` by convention. The p-value `2/2^m` with a reference uses this convention in
-`biasedReference_example`, `treatedGroup_example` and `differentBehaviors_example`.
+`biasedReference_example`, `treatedGroup_example` and `differentBehaviors_example`. So do two
+results that build on these: `differentBehaviors_exceeds` and `auditCombined_sanity`.
 `CombinedAuditThreeGroups.lean` has an example where every `|t|` is finite.
 
 **Constant answers.** The rates are the same at every instruction, and the p-values are exact. All

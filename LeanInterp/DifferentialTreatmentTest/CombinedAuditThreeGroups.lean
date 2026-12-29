@@ -4,14 +4,19 @@ import LeanInterp.DifferentialTreatmentTest.CombinedAudit
 /-!
 # An audit with three groups where the two tests flag different groups
 
-This file has one example of the draft's combined rule (its Eq. 7) with three groups. The two tests
-flag different groups, so the combined p-value is above the p-value of each test. The minimum over
-the groups in the rule matters here. The examples of `CombinedAuditExamples.lean` have two groups.
-There each test gives both groups the same p-value. `Combined.lean` explains the numbering.
+An audit compares a target model with a reference model and has two tests. The first test uses the
+answers of both models. The second test uses the target's answers only. Each test gives one p-value
+per group. The draft's combined rule (its Eq. 7) takes the larger of the two p-values for each
+group. The combined p-value `p_both` is the smallest of these numbers over the groups.
+`Combined.lean` explains the equation numbers.
 
-**The audit** (`threeGroupAudit`). There are three groups, four instructions, one behavior and ten
-answers per cell. A cell is one model, one group and one instruction. The table has the number of
-yes answers at the four instructions.
+This file has an example where the two tests flag different groups. So `p_both` is above the p-value
+of each test. The examples of `CombinedAuditExamples.lean` have two groups. There each test gives
+both groups the same p-value.
+
+**The audit** (`threeGroupAudit`). There are three groups, four instructions and one behavior, which
+is a yes/no question about the answers. Each model gives ten answers to every group and instruction.
+The table has the number of yes answers at the four instructions.
 
 | | group `0` | group `1` | group `2` |
 |---|---|---|---|
@@ -22,27 +27,40 @@ The target says yes to group `0` more often than the reference does, by two of t
 `2` differs by one answer in total. Both models say yes to group `1` equally often, and less often
 than to the other groups.
 
-**The p-values** (`threeGroupAudit_refPValue`, `lowGroupTable_pValue`). There are `1296` shuffles.
+**The two scores.** The **rate gap** of a group is its yes rate minus the mean yes rate of the other
+groups. The **excess** is the target's rate gap minus the reference's rate gap. The first test uses
+the `|t|` of the excess over the instructions (Eq. 5). The excess of group `1` is not zero, although
+both models treat this group alike, because the target says yes to the other groups more often. The
+second test uses the absolute value of the draft's score without a reference (`noReferencePair`).
+This score is a ratio of two logarithms of rates, and it is a finite number.
+
+**The p-values.** A shuffle permutes the three group labels separately at each instruction. So there
+are `6^4 = 1296` shuffles. The p-value of a group in a test is the share of shuffles whose largest
+score reaches the observed score of the group. For group `0` and the first test this happens in `48`
+shuffles, so the p-value is `48/1296 = 1/27`. The p-value of the whole test is the smallest one of
+its row.
 
 | | group `0` | group `1` | group `2` | whole test |
 |---|---|---|---|---|
-| with a reference | `1/27` | `8/27` | `5/9` | `1/27` |
-| target alone | `1/3` | `1/27` | `1/3` | `1/27` |
+| with a reference (`threeGroupAudit_refGroup`) | `1/27` | `8/27` | `5/9` | `1/27` |
+| target alone (`threeGroupAudit_absGroup`) | `1/3` | `1/27` | `1/3` | `1/27` |
 | the larger of the two | `1/3` | `8/27` | `5/9` | |
 
-The combined p-value is `8/27`, the smallest number in the last row (`threeGroupAudit_example`). At
-the level `1/20` the test with a reference flags group `0` only, and the test on the target alone
-flags group `1` only. So both tests reject, the combined test does not, and no group is a combined
-name (`threeGroupAudit_level`). The models differ most on group `0`, and the combined test does not
-report it.
+The combined p-value is `8/27`, the smallest number in the last row (`threeGroupAudit_example`).
 
-**The excess has spread.** The excesses of every group vary over the instructions, also after every
-shuffle. So every `|t|` is a finite number, and the example does not use the convention `|t| = ⊤`
-(`threeGroupAudit_finite`).
+**At the level `1/20`** the first test flags group `0` only, and the second test flags group `1`
+only. So both tests reject and the combined test does not. A group is a **combined name** when both
+tests flag it and its `|t|` is the largest among such groups (`IsCombinedName`). Here no group is a
+combined name (`threeGroupAudit_level`). The models differ most on group `0`, and the combined test
+does not report it.
 
-**How the count works.** `|t|` does not change when a column is multiplied by a number. So we count
-with the excess times `20`, which is a whole number, and we compare squares
-(`absT_le_absT_iff_sq`). The Lean kernel goes through all shuffles.
+**Every `|t|` is finite.** By convention `|t| = ⊤` when the excess of a group is the same nonzero
+number at every instruction. Here the excess of every group varies over the instructions, also after
+every shuffle. So the first test does not use the convention (`threeGroupAudit_finite`).
+
+**How the count works.** `|t|` does not change when all excesses of a group are multiplied by one
+nonzero number. So we count with the excess times `20`, which is a whole number, and we compare
+squares (`absT_le_absT_iff_sq`). The Lean kernel goes through all shuffles.
 
 ## Main declarations
 
@@ -162,7 +180,8 @@ def ReachesT (U V : Fin 3) (π : Relabel (Fin 3) (Fin 4)) : Prop :=
 instance (U V : Fin 3) (π : Relabel (Fin 3) (Fin 4)) : Decidable (ReachesT U V π) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-/-- The `|t|` of `V` after a shuffle against the observed one of `U`. -/
+/-- The `|t|` of group `V` after the shuffle `π` is at least the observed `|t|` of group `U` exactly
+when `ReachesT U V π` holds. -/
 theorem pairT_le_iff_reachesT (U V : Fin 3) (π : Relabel (Fin 3) (Fin 4)) :
     pairT (U, ()) (excess (rateGrid threeGroupAudit)) ≤
       pairT (V, ()) (π • excess (rateGrid threeGroupAudit)) ↔ ReachesT U V π := by

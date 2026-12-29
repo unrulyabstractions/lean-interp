@@ -4,32 +4,51 @@ import LeanInterp.DifferentialTreatmentTest.SignedStatistic
 /-!
 # The detection region in standardized coordinates (left panel of Figure 1 of the CDT draft)
 
-The left panel of Figure 1 has one axis per behavior. The coordinate of a group on an axis is its
-standardized excess `t` of Eq. 5, with its sign. So a group with `K` behaviors is one point with `K`
-coordinates (`standardizedPoint`). The reference model itself is the origin. Its excess is zero, so
-every coordinate is zero (`standardizedPoint_reference`).
+The left panel of Figure 1 has one axis per behavior. This file states what a detection threshold is
+in these coordinates: a box around the origin.
 
-**A cutoff on `|t|` is a box around the origin.** Some behavior of the group reaches `|t| ≥ c`
-exactly when the point lies outside the open box with the sides `(-c, c)`
-(`some_reject_iff_outside_box`). The largest statistic `S` reaches `c` exactly when some group lies
-outside the box (`le_statS_iff_some_outside_box`). The box is the same for all groups. Its sides
-have the same length on every axis.
+**Terms.** An audit compares a target model with a reference model. Both answer the same `m`
+instructions for every group, and each behavior is one yes/no question about the answers. The **rate
+gap** of a group is its yes rate minus the mean yes rate of the other groups (Eq. 3 of the draft).
+The **excess** is the target's rate gap minus the reference's rate gap (Eq. 4). It has one value per
+group, instruction and behavior. The **column** of a group and a behavior is the list of its
+excesses over the instructions. The number `t` is the mean of the column divided by `s / √m`, where
+`s` is the sample standard deviation of the column, called its **spread** (Eq. 5). The statistic `S`
+is the largest `|t|` over all groups and behaviors.
 
-**A level of the p-value is a box too, for fixed data.** Fix the data and a level in `[0, 1)`. There
-is one cutoff `c`, the statistic of one shuffle of the same data. Some behavior of a group has a
-p-value at most the level exactly when the point of the group lies outside the closed box with the
-sides `[-c, c]` (`some_pValue_le_iff_outside_box`). We use the p-value from all shuffles. The cutoff
-can change with the data.
+**The point of a group.** The coordinate of a group on an axis is its `t` for that behavior, with
+its sign. So a group with `K` behaviors is one point with `K` coordinates (`standardizedPoint`). If
+the target has the same rates as the reference, every excess is zero, and the point of every group
+is the origin (`standardizedPoint_reference`).
 
-**No condition on the spread.** A column of excesses without spread and with a nonzero mean has
-`t = ±∞`, by the convention of `tStat`. Such a point lies outside every box with a finite `c`. So
-the statements above need no hypothesis on the spread.
+**A cutoff on `|t|` is a box around the origin.** The open box of a cutoff `c` has the side
+`(-c, c)` on every axis. For `c > 0` it contains the origin (`zero_mem_openBox`). Some behavior of
+the group reaches `|t| ≥ c` exactly when the point lies outside this box
+(`some_reject_iff_outside_box`). For a real number `c`, `S ≥ c` holds exactly when the point of some
+group lies outside the box (`le_statS_iff_some_outside_box`). The box is the same for all groups.
+Its sides have the same length on every axis.
 
-**The interval of mean gaps is this box, rescaled.** `AssociationPowerRegions.lean` describes the
-region by the target's mean gap. For a column with spread `s ≠ 0` and `m` instructions, `t` is the
-difference of the two mean gaps, divided by `s / √m` (`standardizedPoint_eq_rescaled`). So the side
-`(-c, c)` becomes an interval of half-width `c s / √m` around the reference's mean gap
-(`mem_side_iff_targetGap_mem`). This half-width depends on the data, and each behavior has its own.
+**A level of the p-value is a box too, for fixed data.** A **shuffle** permutes the group labels
+separately at every instruction. The p-value of a group and a behavior is the share of all shuffles
+whose `S` is at least the observed `|t|`. Fix the data and a level in `[0, 1)`. Then there is one
+cutoff `c`, and the p-value is at most the level exactly when `|t| > c`. The inequality is strict,
+so the box is now closed, with the sides `[-c, c]`. Some behavior of a group has a p-value at most
+the level exactly when the point of the group lies outside this closed box
+(`some_pValue_le_iff_outside_box`). The cutoff `c` is the value of `S` for one shuffle of the same
+data. Other data can give another cutoff.
+
+**No condition on the spread.** If all entries of a column are equal and not zero, the spread is
+zero, and `tStat` sets `t = ±∞` with the sign of the entries. If all entries are zero, `t = 0`. A
+point with an infinite coordinate lies outside every box with a finite `c`. So the statements above
+hold for every column.
+
+**The interval of mean gaps is this box, rescaled.** The mean gap of a model is the average of its
+rate gap over the instructions. `AssociationPowerRegions.lean` gives the values of the target's mean
+gap that a threshold on `|t|` flags. For a column with spread `s ≠ 0`, `t` is the target's mean gap
+minus the reference's mean gap, divided by `s / √m` (`standardizedPoint_eq_rescaled`). So `t` lies
+in `(-c, c)` exactly when the target's mean gap is less than `c s / √m` away from the reference's
+mean gap (`mem_side_iff_targetGap_mem`). This half-width depends on the data, and each behavior has
+its own.
 
 ## Main declarations
 
@@ -107,8 +126,8 @@ theorem le_statS_iff_some_outside_box [Fintype G] [Fintype J] (e : ExcessGrid G 
 
 variable [Fintype G] [DecidableEq G]
 
-/-- **The reference model is the origin.** An audit whose target has the rates of the reference has
-every coordinate equal to zero. Remark: every excess is zero, so this holds by construction. -/
+/-- **Equal rates give the origin.** If the target has the rates of the reference, every coordinate
+is zero. Remark: every excess is zero, so this holds by construction. -/
 theorem standardizedPoint_reference {x : RateGrid G I J}
     (same : ∀ C i j, (x C i j).1 = (x C i j).2) (C : G) :
     standardizedPoint (DifferentialTreatmentTest.excess x) C = fun _ => 0 := by
@@ -180,9 +199,10 @@ the first group, and every other rate is `1/2`. -/
 noncomputable def twoBehaviorRates : RateGrid (Fin 2) (Fin 2) (Fin 2) := fun C i j =>
   if j = 0 then regionRates C i () else (![![1 / 2, 9 / 10], ![1 / 2, 1 / 2]] C i, 1 / 2)
 
-/-- **Worked example.** The point of the first group in `twoBehaviorRates` is `(3, 1)`. It lies
-outside the box with the sides `(-2, 2)`, because the first coordinate is above `2`. It lies inside
-the box with the sides `(-4, 4)`. -/
+/-- **Worked example.** The first group in `twoBehaviorRates` has the excesses `1/5` and `2/5` on
+the first behavior, which gives `t = 3`. On the second behavior it has the excesses `0` and `2/5`,
+which gives `t = 1`. So its point is `(3, 1)`. The point lies outside the box with the sides
+`(-2, 2)` and inside the box with the sides `(-4, 4)`. -/
 theorem box_nondegenerate :
     standardizedPoint (DifferentialTreatmentTest.excess twoBehaviorRates) 0 =
         (fun j => ((![3, 1] j : ℝ) : EReal)) ∧

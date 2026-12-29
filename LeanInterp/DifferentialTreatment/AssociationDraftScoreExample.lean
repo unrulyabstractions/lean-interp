@@ -16,7 +16,7 @@ three groups are `1/3`, `1/27` and `1/3`. The Lean kernel counts the shuffles.
 
 **The two rates** (`rates_at_level_nondegenerate`). At the level `1/20` there is one cutoff `c > 0`
 on the absolute score. The rate of group `1` lies below its lower rate. The rates of the other two
-groups lie between their two rates.
+groups lie between their two rates (end points included).
 
 **How the count works.** All groups give the same number of answers. The score of a group is then a
 fixed factor times `log (s³ / (s₀ s₁ s₂))`, where `s` is the group's number of yes answers and `s₀`,
@@ -140,7 +140,8 @@ theorem lowGroupTable_hasBothAnswers (j : Unit) :
   · simp only [totalYes, totalAnswers, yes, answers, Fin.sum_univ_three]
     norm_num [Matrix.cons_val]
 
-/-- The absolute score of `V` after a shuffle against the observed one of `U`. -/
+/-- The absolute score of group `V` after the shuffle `π` is at least the observed one of group `U`
+exactly when `ReachesScore U V π` holds. -/
 theorem noReferencePair_le_iff_reachesScore (U V : Fin 3) (π : Relabel (Fin 3) (Fin 4)) :
     noReferencePair (U, ()) lowGroupTable ≤ noReferencePair (V, ()) (π • lowGroupTable) ↔
       ReachesScore U V π := by
@@ -215,8 +216,8 @@ theorem lowGroupTable_exactPValue :
 
 /-- **The two rates at the level `1/20`.** There is one cutoff `c > 0` for the three groups. A
 p-value is at most `1/20` exactly when the group's yes rate lies outside its two rates. The rate of
-group `1` lies below its lower rate. The rates of groups `0` and `2` lie between their two rates. So
-the level flags group `1` and no other group. -/
+group `1` lies below its lower rate. The rates of groups `0` and `2` lie between their two rates
+(end points included). So the level flags group `1` and no other group. -/
 theorem rates_at_level_nondegenerate :
     let x := questionCounts lowGroupTable ()
     let lower := fun c C => lowerRate (othersGeoMean (groupRate x) C) (overallRate x) c

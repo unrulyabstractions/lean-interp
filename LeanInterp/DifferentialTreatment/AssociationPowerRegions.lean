@@ -6,9 +6,10 @@ import LeanInterp.DifferentialTreatmentTest.WrongGroupLeak
 # Which mean gaps and rates a threshold flags (Figure 1 of the CDT draft)
 
 A threshold on a score flags some values of a group's mean gap or rate and leaves the others. This
-file shows that the values it leaves form an interval, and it gives the center and the width. It
-treats one group and one behavior. With a reference model the center is the reference's mean gap.
-For two measures that compare the group with all other groups pooled, the center is the pooled rate.
+file shows that the values it leaves form an interval, and it gives the center and the width. Most
+statements are for one group and one behavior. With a reference model the center is the reference's
+mean gap. For two measures that compare the group with all other groups pooled, the center is the
+pooled rate.
 
 **Which panel of Figure 1 this is.** The left panel uses standardized coordinates. Its statement is
 in `AssociationPowerBox.lean`: a group is left alone inside a box around zero whose sides have one

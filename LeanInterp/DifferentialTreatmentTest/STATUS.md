@@ -261,16 +261,18 @@ null below is about shuffles of this kind.
 | The null of each test, and an audit where each holds while the other fails | `TargetNull`, `nulls_of_fullNull`, `registeredNull_only`, `targetNull_only` | definition, and examples with random answers, proved |
 | Audits where one test has the p-value `2/2^m` and the combined p-value is `1`: a bias that both models share (with the score of the draft), and a bias of the reference alone (with any score) | `sharedBias_example`, `biasedReference_example` | proved, for fixed counts |
 | **Three groups, and the two tests flag different groups.** On four instructions the p-values are `1/27`, `8/27`, `5/9` with a reference and `1/3`, `1/27`, `1/3` for the target alone. Each test has the p-value `1/27`, and `p_both = 8/27`. At the level `1/20` each test flags one group and these groups differ, the combined test does not reject, and no group is a combined name | `threeGroupAudit`, `threeGroupAudit_refPValue`, `threeGroupAudit_example`, `threeGroupAudit_level` | proved, for fixed counts, with the score of the draft and all `1296` shuffles, counted by the Lean kernel |
-| In this audit every `abs(t)` is finite, after every shuffle | `threeGroupAudit_finite` | proved. In `biasedReference_example`, `treatedGroup_example` and `differentBehaviors_example` the excess is constant over the instructions, and `abs(t) = ⊤` by the convention of `absT` |
+| In this audit every `abs(t)` is finite, after every shuffle | `threeGroupAudit_finite` | proved. In `biasedReference_example`, `treatedGroup_example` and `differentBehaviors_example` the excess is constant over the instructions, and `abs(t) = ⊤` by the convention of `absT`. `differentBehaviors_exceeds` and `auditCombined_sanity` build on these examples |
 
 What this means for an audit:
 
 * A combined detection has the level `a` against two separate hypotheses: "the target treats no group
   differently" and "the difference from the reference treats no group differently".
 * It does not show that one behavior differs in both ways.
-* `p_both` does not control the claim "one group differs in both ways" at the level `a`. When every
-  group is null in one of the two tests, and the tests are null for different groups, the chance of a
-  rejection can be `2a − a²` (`combined_mixedNulls_exceeds`).
+* We have no proof that `p_both` controls the claim "one group differs in both ways" at the level
+  `a`. When every group is null in at least one test, and each test controls its own null groups, the
+  chance of a rejection is at most `2a` (`combined_mixedNulls_le`). For p-values chosen by hand it
+  reaches `2a − a²` (`combined_mixedNulls_exceeds`). Whether the shuffle p-values of an audit can
+  exceed `a` in this way is open.
 * The level is that of a rule fixed before the audits. If the rule was chosen on the same audits, the
   bound for one audit is `k a`, or `2a` under the condition above.
 * A combined name has no guarantee of its own when some group is treated. It can be an untreated
