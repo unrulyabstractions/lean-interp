@@ -47,7 +47,7 @@ so both normalized versions carry the opposite sign.
 ## Main declarations
 
 * `AssocMeasure` and the ten measures `AssocMeasure.dp` to `AssocMeasure.tTest`.
-* `countGap`, `cellGap`, `pooledRate`, `IsCell`, `IsScaleFree`.
+* `countGap`, `cellGap`, `pooledRate`, `IsCell`, `IsScaleFree`, `IsScaleFree.neg`.
 * `countGap_eq_cellGap`, `isCell_of_counts`, `pooledRate_of_counts`: from counts to rates.
 * `cellGap_dp`, `cellGap_pmi`, `cellGap_npmiY`, `cellGap_npmiXY`, `cellGap_pmiSq`, `cellGap_llr`,
   `cellGap_sdc`, `cellGap_jaccard`, `cellGap_kendall`, `cellGap_tTest`: the closed forms.
@@ -208,6 +208,10 @@ end IsCell
 its value. -/
 def IsScaleFree (M : AssocMeasure) : Prop :=
   ∀ ⦃c : ℝ⦄, 0 < c → ∀ xy x y n, M (c * xy) (c * x) (c * y) (c * n) = M xy x y n
+
+/-- Flipping the sign of a scale-free measure gives a scale-free measure. -/
+theorem IsScaleFree.neg {M : AssocMeasure} (free : IsScaleFree M) : IsScaleFree (-M) :=
+  fun _ hc xy x y n => congrArg Neg.neg (free hc xy x y n)
 
 /-- The pooled rate computed from counts is `y / n`. -/
 theorem pooledRate_of_counts {xy x y n : ℝ} (group : 0 < x) (rest : x < n) :

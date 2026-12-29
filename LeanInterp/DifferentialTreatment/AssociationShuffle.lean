@@ -10,29 +10,37 @@ rate of the question and the share of the group (`totalYes_smul`, `totalAnswers_
 one cell (one group and one question, all instructions pooled) only the group's own rate moves.
 
 * **One-sided.** All ten measures give the same p-value, with the sign of the two normalized PMIs
-  flipped (`oneCell_exactPValue_eq`). We assume that every group has at least one yes and one
-  no at every instruction, because the logarithms need positive counts.
+  flipped (`oneCell_exactPValue_eq`, `oneCell_exactPValue_eq_of_mem`). The logarithms need rates
+  strictly between `0` and `1`. So we assume that on every shuffle each group has a yes and a no
+  among its pooled answers (`InteriorUnderShuffles`). It is enough that every group has both at
+  every instruction (`interiorUnderShuffles_of_cells`), or that every group says yes at one
+  instruction and no at another (`interiorUnderShuffles_of_instructions`).
 * **Two-sided.** `|kendall|` and `|tTest|` give the p-value of `|dp|`
   (`oneCell_abs_exactPValue_eq_kendall`, `oneCell_abs_exactPValue_eq_tTest`). Their gaps are
   multiples of the `dp` gap, and the factor depends only on the margins. `|pmi|` can give
   another p-value: `oneCell_abs_pmi_differs` has `2/3` for `|dp|` and `1/3` for `|pmi|`.
-* **All groups, one question.** The largest `|kendall|` and the largest `|tTest|` over the groups
-  also give the p-value of the largest `|dp|` (`oneQuestion_exactPValue_eq_kendall`,
-  `oneQuestion_exactPValue_eq_tTest`), because all groups have the same share.
+* **All groups, one question.** The largest gap with its sign gives the same p-value for all ten
+  measures (`oneQuestion_exactPValue_eq_signed`). The largest `|kendall|` and the largest `|tTest|`
+  give the p-value of the largest `|dp|` (`oneQuestion_exactPValue_eq_kendall`,
+  `oneQuestion_exactPValue_eq_tTest`). All groups have the same share and the same pooled rate, so
+  one comparison covers all groups (`auditGap_le_iff`).
 
-So for the target alone, `dp`, `kendall` and `tTest` can give different p-values only when the
-maximum runs over several questions with different pooled rates.
+`AssociationQuestions.lean` treats the largest gap over several questions. There `|dp|` and
+`|kendall|` can give different p-values.
 
 ## Main declarations
 
-* `sum_smul_eq`, `totalYes_smul`, `totalAnswers_smul`, `answersOf_mem_Ioo`, `isCell_audit`,
-  `largestGap`.
+* `sum_smul_eq`, `totalYes_smul`, `totalAnswers_smul`, `answersOf_mem_Ioo`, `isCell_of_pooled`,
+  `isCell_audit`, `largestGap`, `largestSignedGap`.
+* `InteriorUnderShuffles`, `interiorUnderShuffles_of_cells`,
+  `interiorUnderShuffles_of_instructions`, `auditGap_le_iff`.
 * `exactPValue_congr`, `abs_exactPValue_eq_of_mul`, `max_abs_exactPValue_eq_of_mul`.
 * `countGap_kendall_eq_mul_dp`, `countGap_tTest_eq_mul_dp`, `auditGap_kendall_eq_mul_dp`,
   `auditGap_tTest_eq_mul_dp`.
-* `oneCell_exactPValue_eq`, `oneCell_abs_exactPValue_eq_kendall`,
-  `oneCell_abs_exactPValue_eq_tTest`, `oneQuestion_exactPValue_eq_kendall`,
-  `oneQuestion_exactPValue_eq_tTest`, `oneCell_abs_pmi_differs`.
+* `oneCell_exactPValue_eq`, `oneCell_exactPValue_eq_of_mem`, `oneQuestion_exactPValue_eq_signed`,
+  `oneCell_abs_exactPValue_eq_kendall`, `oneCell_abs_exactPValue_eq_tTest`,
+  `oneQuestion_exactPValue_eq_kendall`, `oneQuestion_exactPValue_eq_tTest`,
+  `oneCell_abs_pmi_differs`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -78,6 +86,17 @@ theorem answersOf_mem_Ioo [Nonempty I] (two : 2 ≤ Fintype.card G) {q : ℝ} (h
 /-- The **largest absolute gap** over the groups, for one question. -/
 noncomputable def largestGap [Nonempty G] (M : AssocMeasure) (x : CountArr G I) : ℝ :=
   univ.sup' univ_nonempty fun C => |auditGap M x C|
+
+/-- The **largest gap with its sign** over the groups, for one question. -/
+noncomputable def largestSignedGap [Nonempty G] (M : AssocMeasure) (x : CountArr G I) : ℝ :=
+  univ.sup' univ_nonempty fun C => auditGap M x C
+
+omit [Fintype G] in
+/-- The counts stay **interior under every shuffle**: on every shuffle of the data, every group has
+a yes and a no among its answers to all instructions together. The logarithms are then taken of
+positive numbers. A single count may still be zero. -/
+def InteriorUnderShuffles (x : CountArr G I) : Prop :=
+  ∀ (π : Relabel G I) (C : G), 0 < yesOf (π • x) C ∧ yesOf (π • x) C < answersOf (π • x) C
 
 /-! ### One cell: the same p-value -/
 
@@ -258,10 +277,10 @@ theorem oneQuestion_exactPValue_eq_tTest [Nonempty G] (someYes : 0 < totalYes x)
   rw [answersOf_eq equal C₀, ← answersOf_eq equal C]
   exact auditGap_tTest_eq_mul_dp two hq equal C π
 
-omit [DecidableEq G] [DecidableEq I] hq in
-/-- If every group has at least one yes and one no at every instruction, the pooled counts of a
-group form an interior cell. -/
-theorem isCell_audit (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) (C : G) :
+omit [DecidableEq G] [DecidableEq I] hq [Nonempty I] equal in
+/-- If every group has a yes and a no among its pooled answers, the pooled counts of a group form an
+interior cell. -/
+theorem isCell_of_pooled (inside : ∀ C, 0 < yesOf x C ∧ yesOf x C < answersOf x C) (C : G) :
     IsCell (yesOf x C / answersOf x C)
       ((totalYes x - yesOf x C) / (totalAnswers x - answersOf x C))
       (answersOf x C / totalAnswers x) := by
@@ -269,39 +288,110 @@ theorem isCell_audit (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) (C : G)
   have others : (univ.erase C).Nonempty := by
     rw [← card_pos, card_erase_of_mem (mem_univ C), card_univ]
     omega
-  have yes : ∀ C', 0 < yesOf x C' := fun C' => sum_pos (fun i _ => (inside C' i).1) univ_nonempty
-  have no : ∀ C', yesOf x C' < answersOf x C' := fun C' =>
-    sum_lt_sum_of_nonempty univ_nonempty fun i _ => (inside C' i).2.trans_eq (equal C' i).symm
-  refine isCell_of_counts (yes C) (no C) ?_ ?_
+  refine isCell_of_counts (inside C).1 (inside C).2 ?_ ?_
   · rw [totalYes, ← sum_erase_eq_sub (mem_univ C)]
-    exact sum_pos (fun C' _ => yes C') others
+    exact sum_pos (fun C' _ => (inside C').1) others
   · rw [totalYes, totalAnswers, ← sum_erase_eq_sub (mem_univ C), ← sum_erase_eq_sub (mem_univ C)]
-    exact sum_lt_sum_of_nonempty others fun C' _ => no C'
+    exact sum_lt_sum_of_nonempty others fun C' _ => (inside C').2
 
-/-- **For one group and one question, every measure gives the same one-sided p-value.** Every group
-has at least one yes and one no at every instruction. The statistic is the gap with its sign, and
-`M` can be any of the eight measures `dp`, `pmi`, `llr`, `pmiSq`, `sdc`, `jaccard`, `kendall`,
-`tTest`, or the negative of one of the two normalized PMIs. -/
+omit [Fintype G] [DecidableEq G] [DecidableEq I] two hq in
+/-- A group with a yes and a no at every instruction has a yes and a no among its pooled answers. -/
+theorem pooled_of_cells (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) (C : G) :
+    0 < yesOf x C ∧ yesOf x C < answersOf x C :=
+  ⟨sum_pos (fun i _ => (inside C i).1) univ_nonempty,
+    sum_lt_sum_of_nonempty univ_nonempty fun i _ => (inside C i).2.trans_eq (equal C i).symm⟩
+
+omit [DecidableEq G] [DecidableEq I] hq in
+/-- If every group has at least one yes and one no at every instruction, the pooled counts of a
+group form an interior cell. -/
+theorem isCell_audit (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) (C : G) :
+    IsCell (yesOf x C / answersOf x C)
+      ((totalYes x - yesOf x C) / (totalAnswers x - answersOf x C))
+      (answersOf x C / totalAnswers x) :=
+  isCell_of_pooled two (pooled_of_cells equal inside) C
+
+omit [Fintype G] [DecidableEq G] [DecidableEq I] two hq in
+/-- Data with a yes and a no for every group and instruction stay interior under every shuffle. -/
+theorem interiorUnderShuffles_of_cells (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) :
+    InteriorUnderShuffles x := fun π =>
+  pooled_of_cells (equal.smul π) fun C i => inside ((π i)⁻¹ C) i
+
+omit [Fintype G] [DecidableEq G] [Nonempty I] [DecidableEq I] two hq in
+/-- **One instruction of each kind is enough.** If every group says yes at least once to one of the
+instructions, and every group says no at least once to one of them, the data stay interior under
+every shuffle. All other counts may be zero or full. -/
+theorem interiorUnderShuffles_of_instructions (range : ∀ C i, 0 ≤ (x C i).1 ∧ (x C i).1 ≤ q)
+    (someYes : ∃ i, ∀ C, 0 < (x C i).1) (someNo : ∃ i, ∀ C, (x C i).1 < q) :
+    InteriorUnderShuffles x := fun π C => by
+  obtain ⟨i, yes⟩ := someYes
+  obtain ⟨k, no⟩ := someNo
+  refine ⟨sum_pos' (fun i _ => (range ((π i)⁻¹ C) i).1) ⟨i, mem_univ i, yes _⟩, ?_⟩
+  exact sum_lt_sum (fun i _ => (range ((π i)⁻¹ C) i).2.trans_eq (equal _ i).symm)
+    ⟨k, mem_univ k, (no _).trans_eq (equal _ k).symm⟩
+
+omit [DecidableEq G] [DecidableEq I] in
+/-- **On all shuffles of the data and for all groups, a rising gap is ordered by the yes answers.**
+Equal numbers of answers fix the pooled rate and give every group the share `1 / N`. We then apply
+`cellGap_le_iff_of_fixedMargins`. -/
+theorem auditGap_le_iff (scaleFree : IsScaleFree M) (inc : IncreasingInGroupRate M)
+    (inside : InteriorUnderShuffles x) (π π' : Relabel G I) (C C' : G) :
+    auditGap M (π • x) C ≤ auditGap M (π' • x) C' ↔ yesOf (π • x) C ≤ yesOf (π' • x) C' := by
+  have cell := isCell_of_pooled two (inside π) C
+  have cell' := isCell_of_pooled two (inside π') C'
+  obtain ⟨group, rest⟩ := answersOf_mem_Ioo two hq (equal.smul π) C
+  have same : answersOf (π' • x) C' = answersOf (π • x) C := by
+    rw [answersOf_eq (equal.smul π'), answersOf_eq (equal.smul π)]
+  have yes : totalYes (π' • x) = totalYes (π • x) := by rw [totalYes_smul, totalYes_smul]
+  have answers : totalAnswers (π' • x) = totalAnswers (π • x) := by
+    rw [totalAnswers_smul, totalAnswers_smul]
+  rw [same, yes, answers] at cell'
+  have pooled := (pooledRate_of_counts (xy := yesOf (π • x) C) (y := totalYes (π • x)) group
+    rest).trans (pooledRate_of_counts (xy := yesOf (π' • x) C') group rest).symm
+  rw [auditGap, auditGap, same, yes, answers, countGap_eq_cellGap scaleFree group rest,
+    countGap_eq_cellGap scaleFree group rest, cellGap_le_iff_of_fixedMargins inc cell cell' pooled,
+    div_le_div_iff_of_pos_right group]
+
+/-- **For one group and one question, all ten measures give the same one-sided p-value.** The
+statistic is the gap with its sign, and `M` is any of the ten measures, with the sign of the two
+normalized PMIs flipped (`orientedMeasures`). We assume that on every shuffle of the data every
+group has a yes and a no among its pooled answers. -/
 theorem oneCell_exactPValue_eq (scaleFree : IsScaleFree M) (inc : IncreasingInGroupRate M)
-    (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) (C : G) :
+    (inside : InteriorUnderShuffles x) (C : G) :
     exactPValue (Relabel G I) (fun z => auditGap M z C) x =
       exactPValue (Relabel G I) (fun z => auditGap dp z C) x := by
   refine exactPValue_congr fun π => ?_
-  have cell := isCell_audit two equal inside C
-  have cell' := isCell_audit two (equal.smul π) (fun C i => inside ((π i)⁻¹ C) i) C
-  obtain ⟨group, rest⟩ := answersOf_mem_Ioo two hq equal C
-  have same : answersOf (π • x) C = answersOf x C := by
-    rw [answersOf_eq (equal.smul π), answersOf_eq equal]
-  rw [same, totalYes_smul, totalAnswers_smul] at cell'
-  have pooled := (pooledRate_of_counts (xy := yesOf x C) (y := totalYes x) group rest).trans
-    (pooledRate_of_counts (xy := yesOf (π • x) C) (y := totalYes x) group rest).symm
-  have form : ∀ {N : AssocMeasure}, IsScaleFree N → IncreasingInGroupRate N →
-      (auditGap N x C ≤ auditGap N (π • x) C ↔
-        yesOf x C / answersOf x C ≤ yesOf (π • x) C / answersOf x C) := fun {N} free rises => by
-    rw [auditGap, auditGap, same, totalYes_smul, totalAnswers_smul,
-      countGap_eq_cellGap free group rest, countGap_eq_cellGap free group rest]
-    exact cellGap_le_iff_of_fixedMargins rises cell cell' pooled
-  rw [form scaleFree inc, form dp_scaleFree increasing_dp]
+  have order := auditGap_le_iff two hq equal scaleFree inc inside 1 π C C
+  have orderDp := auditGap_le_iff two hq equal dp_scaleFree increasing_dp inside 1 π C C
+  rw [one_smul] at order orderDp
+  rw [order, orderDp]
+
+/-- `oneCell_exactPValue_eq` for each of the ten oriented measures by name. -/
+theorem oneCell_exactPValue_eq_of_mem (hM : M ∈ orientedMeasures)
+    (inside : InteriorUnderShuffles x) (C : G) :
+    exactPValue (Relabel G I) (fun z => auditGap M z C) x =
+      exactPValue (Relabel G I) (fun z => auditGap dp z C) x :=
+  oneCell_exactPValue_eq two hq equal (scaleFree_of_mem_orientedMeasures hM)
+    (increasing_of_mem_orientedMeasures hM) inside C
+
+/-- **For one question and all groups, all ten measures give the same one-sided p-value.** The
+statistic is the largest gap over the groups, with its sign (`largestSignedGap`). All groups have
+the same share `1 / N` and the same pooled rate, so for each measure the largest gap is that of the
+group with the most yes answers. -/
+theorem oneQuestion_exactPValue_eq_signed [Nonempty G] (hM : M ∈ orientedMeasures)
+    (inside : InteriorUnderShuffles x) :
+    exactPValue (Relabel G I) (largestSignedGap M) x =
+      exactPValue (Relabel G I) (largestSignedGap dp) x := by
+  have order : ∀ {N : AssocMeasure}, IsScaleFree N → IncreasingInGroupRate N → ∀ π : Relabel G I,
+      (largestSignedGap N x ≤ largestSignedGap N (π • x) ↔
+        ∀ C, ∃ C', yesOf x C ≤ yesOf (π • x) C') := fun {N} free rises π => by
+    rw [largestSignedGap, largestSignedGap, sup'_le_iff]
+    simp only [le_sup'_iff, mem_univ, true_and, forall_const]
+    refine forall_congr' fun C => exists_congr fun C' => ?_
+    have both := auditGap_le_iff two hq equal free rises inside 1 π C C'
+    rwa [one_smul] at both
+  refine exactPValue_congr fun π => ?_
+  rw [order (scaleFree_of_mem_orientedMeasures hM) (increasing_of_mem_orientedMeasures hM),
+    order dp_scaleFree increasing_dp]
 
 end OneCellAudit
 
@@ -388,8 +478,29 @@ theorem oneCell_nondegenerate :
   have inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < 10 := fun C i => by
     fin_cases C <;> fin_cases i <;> norm_num [x]
   refine ⟨equal, inside, oneCell_exactPValue_eq (by simp) (by norm_num) equal pmi_scaleFree
-    increasing_pmi inside 0,
+    increasing_pmi (interiorUnderShuffles_of_cells equal inside) 0,
     oneQuestion_exactPValue_eq_kendall (by simp) (by norm_num) equal ?_ ?_⟩ <;>
     norm_num [totalYes, totalAnswers, yesOf, answersOf, Fin.sum_univ_two, x]
+
+/-- **Sanity check with a zero count and a full count.** Two groups give ten answers to each of two
+instructions. The first group has `3` and `0` yes answers, the second has `2` and `10`. The counts
+stay interior under every shuffle. The one-sided p-values of PMI over `log p(y)`, with its sign
+flipped, are those of demographic parity, for the first group and for the largest gap over both. -/
+theorem interiorUnderShuffles_nondegenerate :
+    let x : CountArr (Fin 2) (Fin 2) := ![![(3, 10), (0, 10)], ![(2, 10), (10, 10)]]
+    EqualAnswers 10 x ∧ InteriorUnderShuffles x ∧
+      exactPValue (Relabel (Fin 2) (Fin 2)) (fun z => auditGap (-npmiY) z 0) x =
+        exactPValue (Relabel (Fin 2) (Fin 2)) (fun z => auditGap dp z 0) x ∧
+      exactPValue (Relabel (Fin 2) (Fin 2)) (largestSignedGap (-npmiY)) x =
+        exactPValue (Relabel (Fin 2) (Fin 2)) (largestSignedGap dp) x := by
+  intro x
+  have equal : EqualAnswers 10 x := fun C i => by fin_cases C <;> fin_cases i <;> rfl
+  have inside : InteriorUnderShuffles x := interiorUnderShuffles_of_instructions equal
+    (fun C i => by fin_cases C <;> fin_cases i <;> norm_num [x])
+    ⟨0, fun C => by fin_cases C <;> norm_num [x]⟩ ⟨0, fun C => by fin_cases C <;> norm_num [x]⟩
+  have member : -npmiY ∈ orientedMeasures := by simp [orientedMeasures]
+  exact ⟨equal, inside,
+    oneCell_exactPValue_eq_of_mem (by simp) (by norm_num) equal member inside 0,
+    oneQuestion_exactPValue_eq_signed (by simp) (by norm_num) equal member inside⟩
 
 end LeanInterp.DifferentialTreatment

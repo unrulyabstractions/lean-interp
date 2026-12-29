@@ -90,6 +90,12 @@ import LeanInterp.DifferentialTreatment.AssociationObjective
 import LeanInterp.DifferentialTreatment.AssociationCounts
 import LeanInterp.DifferentialTreatment.AssociationShuffle
 import LeanInterp.DifferentialTreatment.AssociationValidity
+import LeanInterp.DifferentialTreatment.AssociationQuestions
+import LeanInterp.DifferentialTreatment.AssociationTwoGroups
+import LeanInterp.DifferentialTreatment.AssociationNull
+import LeanInterp.DifferentialTreatment.AssociationNullFamily
+import LeanInterp.DifferentialTreatment.AssociationCommonFactor
+import LeanInterp.DifferentialTreatment.AssociationMeanExcess
 import LeanInterp.DifferentialTreatment.AssociationSelection
 
 -- The root file only gathers imports, so it has no copyright header.
@@ -175,7 +181,12 @@ a prose summary, the numbering of the equations, and the map from the paper to t
 * `AssociationOrder`, `AssociationSign`, `AssociationAcross`: order and sign of the gaps within one
   group and question, and why the measures disagree across questions.
 * `AssociationInvariance`: opposite questions, and what subtracting a reference model removes.
-* `AssociationObjective`, `AssociationCounts`: links to Eq. 1, mutual information, and Eq. 3 to 5.
-* `AssociationShuffle`, `AssociationValidity`, `AssociationSelection`: p-values of the shuffle test
-  with these measures, when they are valid, and the smallest of several p-values.
+* `AssociationObjective`, `AssociationCounts`: links to Eq. 1, mutual information, and Eq. 3 and 4.
+* `AssociationShuffle`, `AssociationQuestions`: when the measures give the same p-value in the
+  shuffle test, for one question and for several.
+* `AssociationValidity`, `AssociationSelection`: when the shuffle test with these measures is valid,
+  and the smallest of several p-values.
+* `AssociationTwoGroups`, `AssociationNull`, `AssociationNullFamily`, `AssociationCommonFactor`: a
+  shared change of both groups' rates that one measure counts as null and another rejects.
+* `AssociationMeanExcess`: the test on the largest mean excess against the test on `S` of Eq. 5.
 -/

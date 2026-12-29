@@ -17,7 +17,10 @@ p-value is **valid** when it is at most `t` with probability at most `t`, for ev
   above `α` (`smallest_of_two_exceeds`).
 * **A repair.** Make the smallest p-value the statistic of one more shuffle test: recompute it on
   every shuffle, and compare. That test is valid when the shuffles leave the law of the data
-  unchanged (`smallest_as_statistic_valid`).
+  unchanged (`smallest_as_statistic_valid`). For association measures the data are the counts of
+  both models, so this is the full null of `AssociationValidity.lean`. The registered null is a
+  statement about the excess alone, and it does not make the p-values of the other measures valid
+  (`registeredNull_not_sufficient` in `AssociationNullFamily.lean`).
 
 The upper bound is the union bound (Bonferroni). The repair is the single-step minP adjustment of
 Westfall and Young 1993.
@@ -118,7 +121,9 @@ theorem smallest_of_two_exceeds (h0 : 0 < α) (h1 : α < 1) :
 /-- **The repair.** Take `k` statistics of the data and the shuffle p-value of each. Use the
 smallest of these p-values as the statistic of a shuffle test, where a smaller value counts as more
 extreme. The p-value of that test is valid whenever the shuffles leave the law of the data
-unchanged. The order dual `ᵒᵈ` turns "smaller" into "larger". -/
+unchanged. Here the data are everything that the `k` statistics read. For the association measures
+these are the counts of both models, so the hypothesis is the full null. The order dual `ᵒᵈ` turns
+"smaller" into "larger". -/
 theorem smallest_as_statistic_valid {Γ : Type*} [Group Γ] [Fintype Γ] {Y : Type*} [MulAction Γ Y]
     [NeZero k] {P : FinDist Ω} {data : Ω → Y} (null : LawInvariant Γ P data)
     {β : Type*} [LinearOrder β] (T : Fin k → Y → β) :

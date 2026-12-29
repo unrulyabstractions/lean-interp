@@ -22,6 +22,8 @@ constant times `(p - b) / √p`. Both rise with the pooled rate `p`.
 * `increasing_dp`, `increasing_pmi`, `increasing_llr`, `increasing_pmiSq`, `increasing_sdc`,
   `increasing_jaccard`, `increasing_kendall`, `increasing_tTest`, `increasing_neg_npmiY`,
   `increasing_neg_npmiXY`.
+* `orientedMeasures`, `increasing_of_mem_orientedMeasures`, `scaleFree_of_mem_orientedMeasures`: the
+  ten measures as one set, with the sign of the two normalized PMIs flipped.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -295,6 +297,31 @@ theorem increasing_neg_npmiXY : IncreasingInGroupRate (-npmiXY) := fun a a' b w 
         (mul_lt_mul_of_pos_left (pooledRate_lt_pooledRate h lt) h.rest_pos))
   rw [cellGap_neg_npmiXY h, cellGap_neg_npmiXY h']
   linarith
+
+/-! ### The ten measures with one direction -/
+
+/-- The **ten measures, oriented**: the eight measures whose gap rises with the group's rate, and
+the negatives of the two normalized PMIs. -/
+noncomputable def orientedMeasures : Set AssocMeasure :=
+  {dp, pmi, -npmiY, -npmiXY, pmiSq, sdc, jaccard, llr, kendall, tTest}
+
+/-- The gap of each of the ten oriented measures increases in the group's rate. -/
+theorem increasing_of_mem_orientedMeasures (hM : M ∈ orientedMeasures) :
+    IncreasingInGroupRate M := by
+  simp only [orientedMeasures, Set.mem_insert_iff, Set.mem_singleton_iff] at hM
+  rcases hM with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [increasing_dp, increasing_pmi, increasing_neg_npmiY, increasing_neg_npmiXY,
+    increasing_pmiSq, increasing_sdc, increasing_jaccard, increasing_llr, increasing_kendall,
+    increasing_tTest]
+
+/-- Each of the ten oriented measures is scale free. -/
+theorem scaleFree_of_mem_orientedMeasures (hM : M ∈ orientedMeasures) : IsScaleFree M := by
+  simp only [orientedMeasures, Set.mem_insert_iff, Set.mem_singleton_iff] at hM
+  rcases hM with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [dp_scaleFree, pmi_scaleFree, npmiY_scaleFree.neg, npmiXY_scaleFree.neg, pmiSq_scaleFree,
+    sdc_scaleFree, jaccard_scaleFree, llr_scaleFree, kendall_scaleFree, tTest_scaleFree]
+
+/-! ### The same order -/
 
 /-- With the rest's rate and the share fixed, an increasing gap orders two group rates as the rates
 themselves are ordered. -/

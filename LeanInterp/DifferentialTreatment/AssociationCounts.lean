@@ -9,17 +9,20 @@ all answers (`CountArr`). The association measures read these counts **pooled ov
 `auditGap M x C` is the gap of the measure `M` for the group `C` against the pooled rest.
 
 The test of the CDT draft keeps the instructions apart (Eq. 2 to 5, see `STATUS.md`). Eq. 3 takes a
-gap at each instruction, Eq. 4 subtracts the
-gap of the reference model, and Eq. 5 divides the mean excess `d̄` by its standard error over the
-instructions. This file links the two when every group gives the same number of answers to every
-instruction (`EqualAnswers`).
+gap at each instruction, Eq. 4 subtracts the gap of the reference model, and Eq. 5 divides the mean
+excess `d̄` by its standard error over the instructions. This file relates the pooled `dp` gap to
+`d̄` when every group gives the same number of answers to every instruction (`EqualAnswers`).
 
 * The pooled demographic parity gap is the average of the gap of Eq. 3 over the instructions
   (`auditGap_dp_eq_colMean`).
 * The target's gap minus the reference's gap is the mean excess `d̄` of Eq. 4
   (`auditGap_dp_sub_eq_colMean_excess`).
-* So `t` is that difference divided by its standard error over the instructions
-  (`tStat_eq_dp_div_standardError`): `t = d̄ / (s / √m)`.
+* So the numerator of `t` is that difference (`tStat_eq_dp_div_standardError`). This is the
+  definition `t = d̄ / (s / √m)` with `d̄` rewritten.
+* The denominator contains the spread `s` of the excess between instructions. The pooled counts do
+  not determine `s`. Two audits can have the same pooled counts, with `t` infinite in one and finite
+  in the other (`pooledCounts_not_determine_tStat`). So every measure of the pooled counts ignores
+  the variance between instructions.
 * Each of `N` groups has the share `1 / N` of the answers (`share_eq_of_equalAnswers`).
 
 Equal numbers of answers are needed. `unequalAnswers_example` has two groups with the same rate at
@@ -31,7 +34,7 @@ paradox.
 * `CountArr`, `yesOf`, `answersOf`, `totalYes`, `totalAnswers`, `auditGap`, `EqualAnswers`.
 * `AuditCounts`, `targetCounts`, `referenceCounts`, `rateGrid`.
 * `auditGap_dp_eq_colMean`, `auditGap_dp_sub_eq_colMean_excess`, `tStat_eq_dp_div_standardError`,
-  `share_eq_of_equalAnswers`, `unequalAnswers_example`.
+  `pooledCounts_not_determine_tStat`, `share_eq_of_equalAnswers`, `unequalAnswers_example`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -143,9 +146,11 @@ theorem auditGap_dp_sub_eq_colMean_excess [Nonempty I] (two : 2 ≤ Fintype.card
     colMean, ← sub_div, ← sum_sub_distrib]
   rfl
 
-/-- **The statistic `t` of Eq. 5 is demographic parity minus the reference, divided by its standard
-error over the instructions.** With `m` instructions and a nonzero spread `s` of the excess, `t` is
-that difference over `s / √m`. -/
+/-- **The numerator of the statistic `t` of Eq. 5 is demographic parity minus the reference.** With
+`m` instructions and a nonzero spread `s` of the excess, `t` is that difference over `s / √m`. This
+is the definition of `t` with `d̄` rewritten by `auditGap_dp_sub_eq_colMean_excess`. The spread `s`
+comes from the instructions one by one, and the pooled counts do not determine it
+(`pooledCounts_not_determine_tStat`). -/
 theorem tStat_eq_dp_div_standardError [Nonempty I] (two : 2 ≤ Fintype.card G) {qT qR : ℝ}
     (hT : 0 < qT) (hR : 0 < qR) {x : AuditCounts G I J} {j : J}
     (equalT : EqualAnswers qT (targetCounts x j)) (equalR : EqualAnswers qR (referenceCounts x j))
@@ -194,5 +199,56 @@ theorem tStat_eq_dp_nondegenerate :
     norm_num at constant
   · norm_num [auditGap, countGap, dp, totalYes, totalAnswers, yesOf, answersOf, Fin.sum_univ_two,
       targetCounts, referenceCounts, Arr.map, x]
+
+/-- **Counterexample: the pooled counts do not determine `t`.** Two audits of two groups, two
+instructions and one question, with ten answers for every group and instruction. In the first
+audit the target says yes `6` and `6` times to the first group, in the second `7` and `5` times.
+All other counts are `5`. The pooled counts of both audits are the same, so every gap from pooled
+counts is the same. The excess is `1/10` at both instructions in the first audit, so its spread is
+zero and `t` is infinite. In the second audit it is `1/5` and `0`, and `t` is finite. -/
+theorem pooledCounts_not_determine_tStat :
+    let even : AuditCounts (Fin 2) (Fin 2) Unit :=
+      ![![fun _ => ((6, 10), (5, 10)), fun _ => ((6, 10), (5, 10))],
+        ![fun _ => ((5, 10), (5, 10)), fun _ => ((5, 10), (5, 10))]]
+    let uneven : AuditCounts (Fin 2) (Fin 2) Unit :=
+      ![![fun _ => ((7, 10), (5, 10)), fun _ => ((5, 10), (5, 10))],
+        ![fun _ => ((5, 10), (5, 10)), fun _ => ((5, 10), (5, 10))]]
+    (∀ (M : AssocMeasure) (C : Fin 2),
+        auditGap M (targetCounts even ()) C = auditGap M (targetCounts uneven ()) C ∧
+        auditGap M (referenceCounts even ()) C = auditGap M (referenceCounts uneven ()) C) ∧
+      tStat (fun i => DifferentialTreatmentTest.excess (rateGrid even) 0 i ()) = ⊤ ∧
+      tStat (fun i => DifferentialTreatmentTest.excess (rateGrid uneven) 0 i ()) ≠ ⊤ := by
+  intro even uneven
+  have others : (univ : Finset (Fin 2)).erase 0 = {1} := by decide
+  have flat : (fun i => DifferentialTreatmentTest.excess (rateGrid even) 0 i ()) =
+      fun _ => 1 / 10 := by
+    funext i
+    simp only [DifferentialTreatmentTest.excess, DifferentialTreatmentTest.gap, others,
+      sum_singleton, Fintype.card_fin, rateGrid, Arr.map, even]
+    fin_cases i <;> norm_num
+  have spread : colSD (fun i => DifferentialTreatmentTest.excess (rateGrid uneven) 0 i ()) ≠ 0 :=
+    fun zero => by
+      have constant := DifferentialTreatmentTest.eq_of_colSD_eq_zero zero 0 1
+      simp only [DifferentialTreatmentTest.excess, DifferentialTreatmentTest.gap, others,
+        sum_singleton, Fintype.card_fin, rateGrid, Arr.map, uneven] at constant
+      norm_num at constant
+  refine ⟨fun M C => ?_, ?_, ?_⟩
+  · have same : ∀ C, yesOf (targetCounts even ()) C = yesOf (targetCounts uneven ()) C ∧
+        answersOf (targetCounts even ()) C = answersOf (targetCounts uneven ()) C := fun C => by
+      fin_cases C <;>
+        norm_num [yesOf, answersOf, Fin.sum_univ_two, targetCounts, Arr.map, even, uneven]
+    have reference : referenceCounts even () = referenceCounts uneven () := by
+      funext C i
+      fin_cases C <;> fin_cases i <;> rfl
+    refine ⟨?_, by rw [reference]⟩
+    simp only [auditGap, totalYes, totalAnswers, same]
+  · have mean : colMean (fun _ : Fin 2 => (1 / 10 : ℝ)) = 1 / 10 := by norm_num [colMean]
+    have noSpread : colSD (fun _ : Fin 2 => (1 / 10 : ℝ)) = 0 := by
+      rw [colSD, mean]
+      norm_num
+    rw [flat, tStat, ite_eq_left noSpread, mean]
+    norm_num
+  · rw [tStat, ite_eq_right spread]
+    exact EReal.coe_ne_top _
 
 end LeanInterp.DifferentialTreatment

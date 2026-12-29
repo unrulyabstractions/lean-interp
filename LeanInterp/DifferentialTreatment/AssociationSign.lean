@@ -9,11 +9,13 @@ import LeanInterp.DifferentialTreatment.AssociationOrder
   the gap is zero exactly when `a = b`, and otherwise it has the sign of `a - b`
   (`TracksRateDifference`).
 * **A gap without a difference.** For `llr`, `pmiSq`, `sdc` and `jaccard` the gap at `a = b` is zero
-  only when `w = 1/2` (`cellGap_self_eq_zero_iff`). With `N` groups of equal size the group's share
-  is `1 / N`. So with three groups or more these four gaps are negative on every question where the
-  groups do not differ (`cellGap_self_neg_of_equalGroups`), and they can be negative when the group
-  says yes more often (`shareSensitive_wrong_sign`). With `w = 1/2` they follow the sign of `a - b`
-  too (`tracks_at_half`).
+  only when `w = 1/2` (`cellGap_self_eq_zero_iff`). The cause is our comparison of one group with
+  the pooled rest. With `N` groups of equal size the group has the share `1 / N` of the answers and
+  the pooled rest has `(N - 1) / N`, and these four measures score a label by its share too. So with
+  three groups or more the four gaps are negative on every question where the groups do not differ
+  (`cellGap_self_neg_of_equalGroups`), and they can be negative when the group says yes more often
+  (`shareSensitive_wrong_sign`). Two sides of equal size have `w = 1/2`, and there the four gaps
+  follow the sign of `a - b` too (`tracks_at_half`).
 * **Sizes agree only on one side of `b`.** The **size** of a gap is its absolute value. Take a
   measure whose gap increases in `a` and has the sign of `a - b`. Its size grows as `a` moves away
   from `b` on either side (`abs_cellGap_lt_of_above`, `abs_cellGap_lt_of_below`). Two rates on
@@ -26,7 +28,8 @@ import LeanInterp.DifferentialTreatment.AssociationOrder
   `tracks_neg_npmiY`, `tracks_neg_npmiXY`, `tracks_kendall`, `tracks_tTest`.
 * `shareSensitive`, `cellGap_llr_self`, `cellGap_pmiSq_self`, `cellGap_sdc_self`,
   `cellGap_jaccard_self`, `cellGap_self_sign`, `cellGap_self_eq_zero_iff`,
-  `cellGap_self_neg_of_equalGroups`, `shareSensitive_wrong_sign`, `tracks_at_half`.
+  `cellGap_self_neg_of_equalGroups`, `shareSensitive_wrong_sign`, `tracks_at_half`,
+  `orientedMeasures_tracks_at_half`.
 * `abs_cellGap_lt_of_above`, `abs_cellGap_lt_of_below`, `abs_order_differs_across_sides`.
 -/
 
@@ -162,8 +165,10 @@ like the rest has gap zero only when it has exactly half of the answers. -/
 theorem cellGap_self_eq_zero_iff (hM : M ∈ shareSensitive) (h : IsCell b b w) :
     cellGap M b b w = 0 ↔ w = 1 / 2 := (cellGap_self_sign hM h).2
 
-/-- **One group against several.** With `N ≥ 3` groups of equal size, each group has the share
-`1 / N`. The four gaps are then negative on every question where the groups do not differ. -/
+/-- **One group against the pooled rest.** With `N ≥ 3` groups of equal size, a group has the share
+`1 / N` of the answers and the pooled rest has `(N - 1) / N`. The four gaps are then negative on
+every question where the groups do not differ. The unequal shares cause this, because the gap is
+zero for two sides of equal size (`cellGap_self_eq_zero_iff`). -/
 theorem cellGap_self_neg_of_equalGroups (hM : M ∈ shareSensitive) {N : ℕ} (three : 3 ≤ N)
     (hb : 0 < b) (hb1 : b < 1) : cellGap M b b (1 / N) < 0 := by
   have large : (3 : ℝ) ≤ N := by exact_mod_cast three
@@ -183,6 +188,18 @@ theorem tracks_at_half (hM : M ∈ shareSensitive) (h : IsCell a b (1 / 2)) :
     (0 < cellGap M a b (1 / 2) ↔ b < a) ∧ (cellGap M a b (1 / 2) < 0 ↔ a < b) ∧
       (cellGap M a b (1 / 2) = 0 ↔ a = b) :=
   (increasing_of_shareSensitive hM).sign h ((cellGap_self_eq_zero_iff hM h.diag).2 rfl)
+
+/-- **With half of the answers all ten gaps follow the rate difference**, once the sign of the two
+normalized PMIs is flipped. -/
+theorem orientedMeasures_tracks_at_half (hM : M ∈ orientedMeasures) (h : IsCell a b (1 / 2)) :
+    (0 < cellGap M a b (1 / 2) ↔ b < a) ∧ (cellGap M a b (1 / 2) < 0 ↔ a < b) ∧
+      (cellGap M a b (1 / 2) = 0 ↔ a = b) := by
+  simp only [orientedMeasures, Set.mem_insert_iff, Set.mem_singleton_iff] at hM
+  rcases hM with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [tracks_dp h, tracks_pmi h, tracks_neg_npmiY h, tracks_neg_npmiXY h,
+    tracks_at_half (by simp [shareSensitive]) h, tracks_at_half (by simp [shareSensitive]) h,
+    tracks_at_half (by simp [shareSensitive]) h, tracks_at_half (by simp [shareSensitive]) h,
+    tracks_kendall h, tracks_tTest h]
 
 /-! ### Sizes of gaps -/
 
