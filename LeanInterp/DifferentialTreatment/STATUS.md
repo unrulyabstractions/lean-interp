@@ -378,7 +378,7 @@ p-value two groups can give.
 | Three groups with largest `\|t\|` equal to `9`, `3/5`, `11/3`; after mixing `9/5`, `5`, `4`: the ranking is reversed | `groupStat_values`, `groupRanking_not_invariant` | `DiscoveryInvarianceMixing.lean` | counterexample (`m = 2` instructions, exact rates) |
 | Two characterizations with `S` equal to `9` and `3/5`; after mixing both `9/5` and `5`: the one with the larger `S` changes | `maxT_values`, `maxT_argmax_not_invariant` | `DiscoveryInvarianceMixing.lean` | counterexample (`m = 2` instructions, exact rates) |
 | **A statistic that survives mixing**: the largest `\|t\|` of a group over all weighted sums of its axes. It and its permutation p-value do not change under an invertible mixing, and it is at least the largest `\|t\|` over the axes | `alongDirection`, `directionStat`, `directionS`, `mixGrid`, `directionStat_mixGrid_le`, `directionStat_mixGrid`, `directionS_mixGrid`, `exactPValue_directionS_mixGrid`, `directionStat_auditExcess_affine`, `groupStat_le_directionStat` | `DiscoveryInvarianceDirections.lean` | proved (our addition; the idea of searching all directions is that of Hotelling's `T²` and Roy's union-intersection principle) |
-| It is infinite when some weighted sum has a nonzero mean and no spread. That happens when there are at least as many axes as instructions, up to special cases | `directionStat_eq_top` | `DiscoveryInvarianceDirections.lean` | proved for one such direction; the count of axes is a remark |
+| It is infinite when the excess vectors of the group on the instructions are linearly independent, which needs at least as many axes as instructions. Some direction then has excess `1` on every instruction | `directionStat_eq_top` | `DiscoveryInvarianceDirections.lean` | proved |
 | Three instructions, two axes: the largest `\|t\|` over the axes is `2`, over all directions `4` | `cornerExcess`, `directionStat_nondegenerate` | `DiscoveryInvarianceDirections.lean` | sanity check |
 | Target `ρ + κ (r₀ - ρ) + t + c`, reference `r₀ + δ`: excess `= g(t) + (κ - 1) g⁰ - g(δ)`; with the observed reference gap, `g(t) + (κ - 1) g^B - κ g(δ)` | `amplifiedTarget`, `shiftedReference`, `gap_amplifiedTarget`, `gap_shiftedReference`, `excess_misspecified`, `excess_misspecified_observed` | `DiscoveryMisspecification.lean` | defined, proved (`N ≥ 2`; `κ` may vary by instruction and axis, not by group) |
 | Special cases: `κ = 1`; `δ = 0`; only group `C` is treated and shifted | `excess_shiftedReference`, `excess_amplified`, `gap_onlyGroup`, `excess_misspecified_single` | `DiscoveryMisspecification.lean` | proved (`N ≥ 2`; `δ = 0` restates `excess_interaction`) |
@@ -451,7 +451,9 @@ best group on some model.
 | The same value for the draft's joint value (Eq. 1) over all groupings, with prompts pooled, for any set `H` that contains one injective characterization, in particular all characterizations with `K ≥ 1` axes | `jointValue_eq_maxCut`, `jointValue_univ_eq_maxCut` | `GroupSearchJoint.lean` | proved (`D = TV`) |
 | The same value for the draft's objective under one fixed injective characterization, and for the joint search over all groups and all characterizations with `K ≥ 1` axes | `nameAxes`, `fixedAxes_eq_maxCut`, `jointSearch_eq_maxCut` | `GroupSearchMaxCut.lean` | proved (`D = TV`) |
 | **One instruction is enough**: with one instruction and one cue per directed edge, the same value holds in a matched design, so all groups share one instruction distribution | `groupReplyLaw_pairDesign_unit`, `jointValue_matched_eq_maxCut` | `GroupSearchScope.lean` | proved (`D = TV`, prompts pooled, `H` with a one-to-one member) |
-| **Approximation**: from a group with the share `c` of the best TV we read off a cut of size `≥ 2m - (2m - maxCut) / c` | `cut_of_good_group`, `maxCut_of_best_group` | `GroupSearchScope.lean` | proved |
+| A group with a share `c` of the best TV gives a cut: the replies likelier under the group than under the rest have a cut of at least `4 - 3 / c` times the maximum; `c = 51/52` gives `16/17`, and a best group gives a maximum cut | `likelierReplies`, `splitTV_eq_likelierReplies`, `cut_of_good_group`, `cut_ratio_of_good_group`, `cut_of_near_best_group`, `maxCut_of_best_group` | `GroupSearchAxes.lean`, `GroupSearchScope.lean` | proved (our addition) |
+| Every graph has a cut with at least half of its edges | `card_dart_le_four_mul_maxCut` | `GroupSearchScope.lean` | proved (known) |
+| In the triangle a best group exists and its likelier replies have a cut of size `2`, the maximum | `bestGroup_triangle` | `GroupSearchScope.lean` | sanity check |
 | **Equal averages give another value**: for the triangle, with the other groups averaged equally as in Eq. 3, one grouping into three groups reaches `5/9` against `1/2` for pooled prompts | `trianglePartition`, `equalAverage_larger` | `GroupSearchScope.lean` | counterexample (to carrying the encoding over to Eq. 3) |
 | Triangle: maximum cut `2`, best TV `1/2` | `triangle_nondegenerate` | `GroupSearchMaxCut.lean` | sanity check |
 | Some single prompt has at least half of the TV of any group; also for one axis gap, the largest axis gap, and the draft's objective under any `Λ` | `exists_single_ge`, `best_single_half`, `best_single_half_axis`, `best_single_half_maxAxis`, `best_single_half_lawTV` | `GroupSearchGreedy.lean` | proved (any positive weights) |
@@ -466,7 +468,7 @@ best group on some model.
 | Parity of `d` attributes: every split described with fewer than `d` attributes has TV `0`, the parity group has `1` | `paritySign`, `DescribedBy`, `splitGap_parity_eq_zero`, `attributeSearch_misses` | `GroupSearchRoster.lean` | counterexample (family in `d`, to greedy attribute splitting) |
 | XOR roster finds `0` against `1`; dropping one of ten prompts out of twenty costs at most `21/110` | `roster_nondegenerate`, `nearMiss_nondegenerate` | `GroupSearchRoster.lean` | sanity check |
 | NP-hardness of the group search over all groups with `D = TV` | none | none | stated in prose only: it follows from the proved encoding, the NP-hardness of Max-Cut and the polynomial size of the instance; the last two are not formalized |
-| NP-hardness of finding a group with more than `51/52` of the best TV | none | none | stated in prose only: it follows from `cut_of_good_group`, the fact that some cut has half of the edges, and the hardness of approximating Max-Cut above `16/17` (Håstad 2001, Theorem 8.2); the last two are not formalized |
+| NP-hardness of finding a group with more than `51/52` of the best TV | none | none | stated in prose only: it follows from `cut_ratio_of_good_group` and the hardness of approximating Max-Cut above `16/17` (Håstad 2001, Theorem 8.2), which is not formalized |
 | How hard the search is under the equal average of Eq. 3, and for `K` yes/no axes with `K` small and fixed. For one axis it is easy (`exists_threshold_best`) | none | none | open |
 
 What is known and what is ours. Searching for subsets with unusual behavior is subgroup discovery
@@ -924,9 +926,11 @@ score vectors of one characterization.
 | joint objective minus that of a reference | one reply of the target and one of the reference per prompt | `N L 2^m exp(-n γ² / 8)` | `excess_search_outside_le` |
 | count of the replies likelier under `p`, by an auditor who knows `p` and `q` | one reply per group | `N exp(-n TV² / 2)`, with `N` groups | `topCount_error_le` |
 
-No row holds in the model of another row by itself. A score in `[0, 1]` has range one and a rate gap
-has range two, which explains `γ² / 2` against `γ² / 8`. The bounds with `γ² / 4` use that the
-replies of different groups or prompts are independent.
+The rows assume different models, so in general a bound does not carry over to another row. One
+exception is the row with two readouts and any dependence. It covers the row with independent
+replies for every choice, whose bound is proved from it. A score in `[0, 1]` has range one and a
+rate gap has range two, which explains `γ² / 2` against `γ² / 8`. The bounds with `γ² / 4` use that
+the replies of different groups or prompts are independent.
 
 **Which row fits the draft.** The draft fixes a list of instructions and asks every prompt several
 times. The rows with one reply per prompt fit this, when every prompt is asked equally often. They

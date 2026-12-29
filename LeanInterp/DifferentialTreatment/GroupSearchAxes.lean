@@ -22,7 +22,8 @@ With several axes the answer depends on the objective.
 ## Main declarations
 
 * `maxAxisGap`, `maxAxisGap_best_threshold`, `summedRanking_fails`.
-* `eventRate`, `splitGap_eventRate_le`, `exists_event_eq`, `splitTV_best_threshold`.
+* `eventRate`, `likelierReplies`, `splitTV_eq_likelierReplies`, `splitGap_eventRate_le`,
+  `exists_event_eq`, `splitTV_best_threshold`.
 * `splitLawTV`, `splitLawTV_eq`: the paper's objective with `D = TV`, and when it equals the total
   variation of the reply laws (from `lawTV_eq_tv_of_injective`).
 * `scoredModel`, `scoredModel_isProbabilityVector`, `splitLawTV_eq_scoredModel`: results on reply
@@ -147,19 +148,29 @@ theorem sum_subsetReplyLaw_eq {w : X → ℝ} (hw : ∀ x, 0 < w x) {llm : X →
   (subsetReplyLaw_isProbabilityVector hw hllm hS.1).2.trans
     (subsetReplyLaw_isProbabilityVector hw hllm hS.2).2.symm
 
-/-- **Some event attains the total variation**: the replies more likely under the group than under
-the rest. -/
-theorem exists_event_eq {w : X → ℝ} (hw : ∀ x, 0 < w x) {llm : X → Y → ℝ}
+/-- The **likelier replies** of a group: the replies with a higher probability under the group than
+under the rest. -/
+noncomputable def likelierReplies (w : X → ℝ) (llm : X → Y → ℝ) (S : Finset X) : Finset Y :=
+  {y | 0 < splitGap w (fun x => llm x y) S}
+
+/-- **The likelier replies attain the total variation.** Their rate under the group exceeds their
+rate under the rest by exactly the total variation. -/
+theorem splitTV_eq_likelierReplies {w : X → ℝ} (hw : ∀ x, 0 < w x) {llm : X → Y → ℝ}
     (hllm : ∀ x, IsProbabilityVector (llm x)) {S : Finset X} (hS : IsSplit S) :
-    ∃ E : Finset Y, splitTV w llm S = splitGap w (eventRate llm E) S := by
-  refine ⟨univ.filter fun y => 0 < splitGap w (fun x => llm x y) S, ?_⟩
+    splitTV w llm S = splitGap w (eventRate llm (likelierReplies w llm S)) S := by
   rw [splitTV, totalVariationDist_eq_sum_max (sum_subsetReplyLaw_eq hw hllm hS),
-    splitGap_eventRate, sum_filter]
+    splitGap_eventRate, likelierReplies, sum_filter]
   refine sum_congr rfl fun y _ => ?_
   rw [subsetReplyLaw_apply, subsetReplyLaw_apply, ← splitGap]
   split_ifs with h
   · exact max_eq_left h.le
   · exact max_eq_right (not_lt.1 h)
+
+/-- **Some event attains the total variation**, for example the likelier replies of the group. -/
+theorem exists_event_eq {w : X → ℝ} (hw : ∀ x, 0 < w x) {llm : X → Y → ℝ}
+    (hllm : ∀ x, IsProbabilityVector (llm x)) {S : Finset X} (hS : IsSplit S) :
+    ∃ E : Finset Y, splitTV w llm S = splitGap w (eventRate llm E) S :=
+  ⟨_, splitTV_eq_likelierReplies hw hllm hS⟩
 
 /-- **Every event gap is at most the total variation.** -/
 theorem splitGap_eventRate_le {w : X → ℝ} (hw : ∀ x, 0 < w x) {llm : X → Y → ℝ}

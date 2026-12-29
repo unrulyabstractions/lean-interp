@@ -3,7 +3,7 @@ import LeanInterp.DifferentialTreatment.Hoeffding
 import LeanInterp.DifferentialTreatment.Selection
 
 /-!
-# The estimated excess converges to the judged excess (CDT paper, Section 4.1)
+# The estimated excess converges to the judged excess (CDT paper, Section 4.2)
 
 Notation. `N = Fintype.card G` is the number of groups, `m = Fintype.card I` the number of
 instructions, and `r` the number of **replicas**: verdicts per (model, group, instruction). In this

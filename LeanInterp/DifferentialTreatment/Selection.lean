@@ -1,7 +1,7 @@
 import LeanInterp.DifferentialTreatment.Product
 
 /-!
-# Selecting over many axes inflates the gap under the null (CDT paper, Section 4.1)
+# Selecting over many axes inflates the gap under the null (CDT paper, Section 4.2)
 
 Eq. 1 maximizes over characterizations, and the registered test maximizes over groups and axes
 (Eq. 5). Under the null hypothesis no group is treated differently, so every axis gap has mean

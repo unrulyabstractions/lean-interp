@@ -9,6 +9,18 @@ Suppose the rest of a group pools all other prompts. Then a group `U` and its co
 the same gap, because each is the rest of the other. This file says what that does to uniqueness and
 restates the results on unique groups so that they also apply to a search over every grouping.
 
+**The words we use.** A **grouping** splits the prompts into groups, and `𝒢` is the set of groupings
+that the search may use. A **characterization** `Λ` gives every reply a vector of scores, and `H` is
+the set of characterizations that the search may use. The **behavior law** `β^Λ_p` is the law of the
+scores when the reply has the law `p`. We say that `Λ` **sees a difference** between `t` and `q`
+when their behavior laws differ, that is, when their total variation is positive. The **joint
+problem** (Eq. 1) asks for the grouping, the group `U` and the `Λ` with the largest divergence
+between the behavior laws of `U` and of its rest. A solution **names** its group `U`. The **gap** of
+`U` is the divergence between the reply laws of `U` and of its rest. A group has the **margin** `γ`
+when every other group falls short of it by at least `γ`. The sampled search solves the joint
+problem for the observed replies. With **fresh replies** every candidate group gets its own sample,
+and with **shared replies** one sample serves all of them. All prompt weights `μ` are positive.
+
 * **The obstruction** (`HasGroupMargin.le_zero_of_compl`). If `𝒢` offers both `U` and `Uᶜ`, then `U`
   has no positive margin, for every model and every symmetric divergence. When `𝒢` holds every
   grouping, no group is ever the only one named (`not_names_unique_group_univ`), and the joint
@@ -26,9 +38,9 @@ restates the results on unique groups so that they also apply to a search over e
   between `t` and `q`, every joint solution names `S` or `Sᶜ`. The sampled search does so with
   probability tending to one, with fresh replies and with shared ones. With fresh replies the error
   decays exponentially (`fullSearch_wrong_split_le`).
-* **Which side is treated** (`treated_side_iff`). The target alone does not say. Compare each side
-  with its own replies in the reference model. If only the prompts of `S` changed, then `S` is the
-  side whose reply law moved.
+* **Which side is treated** (`treated_side_iff`). The joint problem on the target does not tell `S`
+  from `Sᶜ`. Compare each side with its own replies in the reference model. If only the prompts of
+  `S` changed, then `S` is the side whose reply law moved.
 
 ## Main declarations
 
@@ -145,8 +157,8 @@ def HasGroupMarginUpToCompl (D₀ : (Y → ℝ) → (Y → ℝ) → ℝ) (w : Fi
     (p : Finset X → Y → ℝ) (𝒢 : Set (Grouping X)) (c : Grouping X × Finset X) (γ : ℝ) : Prop :=
   ∀ c' ∈ groupChoices 𝒢, c'.2 ≠ c.2 → c'.2 ≠ c.2ᶜ → groupGap D₀ w p c' + γ ≤ groupGap D₀ w p c
 
-/-- The joint problem **has a unique solution up to the complement** when every solution names the
-group of `c` or its complement and splits the replies as `Λ` does. -/
+/-- The joint problem **has a unique solution up to the complement** when `(c, Λ)` is a solution,
+and every solution names the group of `c` or its complement and splits the replies as `Λ` does. -/
 def HasUniqueSolutionUpToCompl [Fintype Y] (D : LawDivergence K) (w : Finset X → ℝ)
     (p : Finset X → Y → ℝ) (𝒢 : Set (Grouping X)) (H : Set (Characterization Y K))
     (c : Grouping X × Finset X) (Λ : Characterization Y K) : Prop :=
@@ -172,8 +184,9 @@ theorem IsGroupOptimum.eq_or_compl_of_margin (hγ : 0 < γ) (hc : c ∈ groupCho
   linarith [margin c' opt.1 neither.1 neither.2, opt.2 c hc]
 
 /-- **A positive margin up to the complement exists exactly when every best group is `U` or `Uᶜ`.**
-Here `U` is the group of the best choice `c`. Both directions are immediate from the definitions and
-the finite number of groupings. -/
+Here `U` is the group of the best choice `c`. The proof is short. There are finitely many choices,
+so one of the choices that name neither `U` nor `Uᶜ` comes closest to the best gap. Its distance
+from the best gap is the margin. -/
 theorem exists_groupMarginUpToCompl_iff (opt : IsGroupOptimum D₀ w p 𝒢 c) :
     (∃ γ > 0, HasGroupMarginUpToCompl D₀ w p 𝒢 c γ) ↔
       ∀ c', IsGroupOptimum D₀ w p 𝒢 c' → c'.2 = c.2 ∨ c'.2 = c.2ᶜ := by
@@ -265,6 +278,7 @@ theorem jointObjective_treatPrompts (hμ : ∀ x, 0 < μ x) (G : Grouping X) (hU
       |treatedShare μ S U - treatedShare μ S Uᶜ| *
         lawTV (behaviorLaw Λ t) (behaviorLaw Λ q) := by
   rw [jointObjective, restLaw_groupLaw _ hμ G hU, discoveryObjective]
+  -- Both reply laws mix `t` and `q`, so they differ by the difference of the shares times `t - q`.
   refine lawTV_behaviorLaw_smul Λ fun y => ?_
   rw [groupLaw_treatPrompts hμ (G.nonempty_of_mem_parts hU),
     groupLaw_treatPrompts hμ (G.compl_nonempty hU)]
@@ -294,9 +308,9 @@ theorem names_treated_or_compl (hμ : ∀ x, 0 < μ x) (hS : S.Nonempty) (hSc : 
     (le_of_mul_le_mul_right ((one_mul _).trans_le (top Λ hΛ)) posΛ)
 
 omit [Fintype Y] in
-/-- If `U` is not `S`, the treated shares inside and outside `U` differ by at most `1 - r`. Here
-every prompt holds at least the share `r` of the total mass. Some prompt of `U` is untreated, or
-some prompt outside `U` is treated, and either one costs its own mass. -/
+/-- If `U` is not `S`, the treated share inside `U` exceeds the share outside by at most `1 - r`.
+Here every prompt holds at least the share `r` of the total mass. Some prompt of `U` is untreated,
+or some prompt outside `U` is treated. That prompt lowers the difference by at least `r`. -/
 theorem treatedShare_sub_le (hμ : ∀ x, 0 < μ x) (hU : U.Nonempty) (hUc : Uᶜ.Nonempty) {r : ℝ}
     (least : ∀ x, r * groupMass μ univ ≤ μ x) (ne : U ≠ S) :
     treatedShare μ S U - treatedShare μ S Uᶜ ≤ 1 - r := by
@@ -348,6 +362,7 @@ theorem jointMargin_treated (hμ : ∀ x, 0 < μ x) (hS : S.Nonempty) (hSc : S�
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at outside
   have hU' := G.nonempty_of_mem_parts hU
   have hUc := G.compl_nonempty hU
+  -- Bound the difference of the shares from above for `U`, and from below through `Uᶜ`.
   have up := treatedShare_sub_le hμ hU' hUc least outside.1
   have down := treatedShare_sub_le (S := S) (U := Uᶜ) hμ hUc (by rwa [compl_compl]) least
     fun h => outside.2 (by rw [← h, compl_compl])
@@ -362,10 +377,12 @@ theorem jointMargin_treated (hμ : ∀ x, 0 < μ x) (hS : S.Nonempty) (hSc : S�
 
 /-- **The error of the search over every grouping.** In the setting of `jointMargin_treated`, let
 every member of `H` give at most `m` score vectors, let `t` and `q` be probability vectors, and let
-`0 ≤ r ≤ 1`. With
-`v` for the largest total variation that `H` sees, some reported triple names neither `S` nor `Sᶜ`
-with probability at most `N L 2^(m + 1) exp(-n (r v)² / 8)`. The number `N` of choices counts every
-grouping of the prompts, so it grows very fast with their number. -/
+`0 ≤ r ≤ 1`. Write `v` for the largest total variation that `H` sees. A **reported triple** is a
+grouping, a group and a characterization that solve the joint problem for the sample. The
+probability that some reported triple names neither `S` nor `Sᶜ` is at most
+`N L 2^(m + 1) exp(-n (r v)² / 8)`. Here `L` counts the ways in which members of `H` split the
+replies. The number `N` of choices counts every grouping of the prompts, so it grows very fast with
+their number. -/
 theorem fullSearch_wrong_split_le [DecidableEq Y] (hμ : ∀ x, 0 < μ x) (ht : IsProbabilityVector t)
     (hq : IsProbabilityVector q) (hS : S.Nonempty) (hSc : Sᶜ.Nonempty) {r : ℝ} (hr0 : 0 ≤ r)
     (hr : r ≤ 1) (least : ∀ x, r * groupMass μ univ ≤ μ x) {Λ₀ : Characterization Y K}
@@ -394,6 +411,7 @@ theorem treated_uniqueUpToCompl (hK : 0 < K) (two : Fintype.card Y = 2) (hμ : �
     HasUniqueSolutionUpToCompl lawTV (groupMass μ) (groupLaw μ (treatPrompts S t q)) Set.univ
       (Set.univ : Set (Characterization Y K)) (splitGrouping S hS hSc, S) (injectiveAxes Y K) := by
   have offered : S ∈ (splitGrouping S hS hSc).parts := by simp [splitGrouping_parts]
+  -- The one-to-one characterization sees the whole difference between `t` and `q`.
   have full : lawTV (behaviorLaw (injectiveAxes Y K) t) (behaviorLaw (injectiveAxes Y K) q) =
       totalVariationDist t q := lossless_tv _ _ _ (injectiveAxes_injective hK)
   have sees : lawTV (behaviorLaw (injectiveAxes Y K) t) (behaviorLaw (injectiveAxes Y K) q) ≠ 0 :=
@@ -404,7 +422,8 @@ theorem treated_uniqueUpToCompl (hK : 0 < K) (two : Fintype.card Y = 2) (hμ : �
       sub_zero, abs_one, one_mul, full]
   refine ⟨⟨⟨⟨Set.mem_univ _, offered⟩, Set.mem_univ _⟩, ?_⟩, fun c' Λ' opt' =>
     ⟨names_treated_or_compl hμ hS hSc (Set.mem_univ _) sees opt', ?_⟩⟩
-  · rintro ⟨G, U⟩ ⟨-, hU⟩ Λ -
+  · -- No choice exceeds `TV(t, q)`, since a difference of two shares is at most `1`.
+    rintro ⟨G, U⟩ ⟨-, hU⟩ Λ -
     have inside := treatedShare_mem (S := S) hμ (G.nonempty_of_mem_parts hU)
     have outside := treatedShare_mem (S := S) hμ (G.compl_nonempty hU)
     rw [value, jointObjective_treatPrompts hμ G hU]
@@ -412,7 +431,8 @@ theorem treated_uniqueUpToCompl (hK : 0 < K) (two : Fintype.card Y = 2) (hμ : �
       (lawTV_behaviorLaw_le Λ t q)
     · linarith [inside.1, outside.2]
     · linarith [inside.2, outside.1]
-  · refine sameDistinctions_of_two_replies two mass sees fun blind => sees ?_
+  · -- An optimal `Λ'` sees a difference, and with two replies this fixes how it splits them.
+    refine sameDistinctions_of_two_replies two mass sees fun blind => sees ?_
     have top := opt'.2 (splitGrouping S hS hSc, S) ⟨Set.mem_univ _, offered⟩ (injectiveAxes Y K)
       (Set.mem_univ _)
     rw [value, jointObjective_treatPrompts hμ c'.1 opt'.1.1.2, blind, mul_zero] at top
@@ -432,8 +452,8 @@ theorem groupLaw_congr {μ : X → ℝ} {llm llm' : X → Y → ℝ} {U : Finset
 /-- **The reference names the treated side.** The search over the target returns `S` or `Sᶜ`.
 Suppose the target and the reference `ref` differ only on prompts of `S`, and the reply law of `S`
 as a whole changed. Then the returned side is `S` exactly when its reply law differs between the two
-models. The hypothesis `kept` fails when fine-tuning also shifts the untreated prompts
-(`treating_the_others_eq_treating_one`). -/
+models. When fine-tuning also shifts the untreated prompts, the hypothesis `kept` fails, and both
+sides can move. -/
 theorem treated_side_iff {μ : X → ℝ} {target ref : X → Y → ℝ} {S U : Finset X}
     (kept : ∀ x ∉ S, target x = ref x) (changed : groupLaw μ target S ≠ groupLaw μ ref S)
     (side : U = S ∨ U = Sᶜ) : groupLaw μ target U ≠ groupLaw μ ref U ↔ U = S := by

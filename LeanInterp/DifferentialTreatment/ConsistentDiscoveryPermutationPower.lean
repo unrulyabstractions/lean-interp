@@ -6,7 +6,7 @@ import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutation
 # The power of the registered permutation test tends to one (our addition)
 
 `DifferentialTreatmentTest/Registered.lean` proves that the registered test of the CDT paper
-(Section 4.1) rejects a true null with probability at most its level. This file proves the
+(Section 4.2) rejects a true null with probability at most its level. This file proves the
 companion fact: when some pair is treated, the chance of rejection tends to `1` as the number `n` of
 instructions grows.
 

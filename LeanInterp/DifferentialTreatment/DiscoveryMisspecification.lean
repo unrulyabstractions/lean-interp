@@ -43,8 +43,8 @@ then exactly the gap of the treatment.
 * **The rates cannot tell.** Every pair of tables is explained by every treatment, for a suitable
   untreated model and a suitable shift of the reference (`every_treatment_explains`). The untreated
   rates may then leave `[0, 1]`. If they have to stay in `[0, 1]`, the possible treatments are those
-  with `rT - t` in `[0, 1]` (`treatment_explains_iff`), and `t = 0` is always one of them. So an
-  assumption on the reference is needed.
+  with `rT - t` in `[0, 1]` (`treatment_explains_iff`). The observed rates `rT` lie in `[0, 1]`, so
+  `t = 0` is always one of them. So an assumption on the reference is needed.
 
 The setup is difference in differences, and a misspecified reference is a violation of parallel
 trends. The bias formula is the usual one, and bounding the violation is the approach of Rambachan

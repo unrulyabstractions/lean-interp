@@ -4,7 +4,7 @@ import LeanInterp.DifferentialTreatmentTest.Registered
 /-!
 # The registered permutation test gives a small p-value to a clear treatment (our addition)
 
-The registered test of the CDT paper (Section 4.1) computes the largest standardized excess `S` over
+The registered test of the CDT paper (Section 4.2) computes the largest standardized excess `S` over
 all (group, axis) pairs and compares it with its values after random relabellings of the groups,
 drawn independently at each instruction. `DifferentialTreatmentTest/Registered.lean` proves that the
 test is valid. This file bounds its p-value from above on data that show a treatment.

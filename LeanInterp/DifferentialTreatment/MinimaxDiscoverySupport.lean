@@ -7,7 +7,14 @@ import LeanInterp.DifferentialTreatment.UniformDiscoveryPrice
 
 The other lower bounds let the auditor know the two reply laws `p` and `q`. A search does not know
 them. This file shows what that costs. Let there be `m` possible replies. One rule should name the
-treated group for *every* pair of laws that are far apart. Then `n` has to grow at least like `√m`.
+treated group for *every* pair of laws that are far apart. Then the number `n` of replies per group
+has to grow at least like `√m`.
+
+**The task.** There are `N` groups with `n` replies each. One unknown group `k` is treated. Its
+replies have the law `p`, and the replies of the other groups have the law `q` (`armLaw`). A
+**rule** `ψ` reads all replies and answers with a group. It may use chance, so `ψ D k` is the
+probability that it answers `k` on the data `D`. Its error for the treated group `k` is the
+probability of any other answer (`errorProb`).
 
 **The idea.** Let `p` be uniform on one half of the replies and `q` uniform on the other half, and
 let the auditor not know which half is which. Suppose that no reply occurs twice in the whole
@@ -22,11 +29,13 @@ probability at most the largest reply probability `a`. So the average success is
 most `1/10` for every pair of laws at total variation at least `1/4` needs `n ≥ √m / 10`. This
 proves the statement `SupportSizeLowerBound` of `MinimaxDiscoveryFamily.lean`.
 
-**The plug-in search** (`plugin_all_laws_two_sided`) is a rule of this kind. With a one-to-one
-characterization, `m` is the number of score vectors. Order `m` replies are enough for the plug-in
-search to work for all laws, and order `√m` are necessary for every rule. So some growth in the
-number of score vectors cannot be avoided. We do not know the right order, neither for the plug-in
-search nor for the best rule.
+**The plug-in search** solves the discovery problem of Eq. 1 for the observed frequencies of the
+replies in place of the laws (`pluginGroup`). It is a rule of this kind
+(`plugin_all_laws_two_sided`). A **characterization** gives every reply a vector of scores. If it is
+one-to-one, `m` is the number of score vectors. Order `m` replies are enough for the plug-in
+search to work for all laws, and order `√m` are necessary for every rule. So `n` must grow
+with the number of score vectors. The right order is open, for the plug-in search and for the best
+rule.
 
 **Known results.** A sample without a repeated reply is also useless when one tests whether a law is
 uniform, and there order `√m` replies are the right number (Paninski 2008). To test whether two
@@ -137,7 +146,7 @@ theorem probOf_repeat_le {law : G → Y → ℝ} (hlaw : ∀ g, IsProbabilityVec
       exact_mod_cast size
 
 omit [DecidableEq Y] in
-/-- **An auditor who does not know the laws needs a repeated reply.** Let every reply have
+/-- **Without repeated replies a rule can only guess.** Let every reply have
 probability at most `a` under `p` and under `q`. Suppose one rule names the treated group at error
 `δ` for all renamings `p ∘ σ`, `q ∘ σ` of the two laws. Then `1 - δ ≤ 1/N + (N n)² a`. -/
 theorem success_unknown_laws_le [Nonempty G] (hp : IsProbabilityVector p)
@@ -160,6 +169,7 @@ theorem success_unknown_laws_le [Nonempty G] (hp : IsProbabilityVector p)
       ∑ ω with Function.Injective ω,
         replyPoolLaw (armLaw (p ∘ σ) (q ∘ σ) k) n ω * ψ (sample ω) k := fun σ k => by
     have pool := replyPoolLaw_isProbabilityVector (laws σ k) n
+    -- The success is one minus the error.
     have mean : 1 - δ ≤ ∑ ω, replyPoolLaw (armLaw (p ∘ σ) (q ∘ σ) k) n ω * ψ (sample ω) k := by
       have := names σ k
       rw [errorProb, testMean, ← Equiv.sum_comp sample] at this
@@ -167,6 +177,7 @@ theorem success_unknown_laws_le [Nonempty G] (hp : IsProbabilityVector p)
       congr 1
       simp only [namingLaw, cellLaw, iidLaw, replyPoolLaw, Fintype.prod_prod_type]
       rfl
+    -- On samples with a repeated reply we bound the rule by `1`.
     rw [← sum_filter_add_sum_filter_not univ fun ω : G × Fin n → Y => Function.Injective ω] at mean
     refine mean.trans ((add_comm _ _).trans_le (add_le_add_left ?_ _))
     refine le_trans ?_ (probOf_repeat_le (laws σ k) (n := n) (a := a) fun g y => ?_)
@@ -199,6 +210,7 @@ theorem success_unknown_laws_le [Nonempty G] (hp : IsProbabilityVector p)
           rw [sum_comm, sum_congr rfl fun σ _ =>
             (replyPoolLaw_isProbabilityVector (laws σ k₀) n).2]
           simp
+  -- Add the bounds `success` over all groups and renamings, and divide by their number.
   have total := sum_le_sum fun k (_ : k ∈ (univ : Finset G)) =>
     sum_le_sum fun σ (_ : σ ∈ (univ : Finset (Equiv.Perm Y))) => success σ k
   simp only [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul] at total
@@ -241,6 +253,7 @@ theorem replies_unknown_laws_ge {m n : ℕ} (two : 2 ≤ m)
     rw [Fin.card_filter_val_lt]
     omega
   have sizeB : #Aᶜ = m - m / 2 := by rw [card_compl, sizeA, Fintype.card_fin]
+  -- Rounding down costs little: `m / 2` rounded down is at least `m / 3`.
   have half : (m : ℝ) / 3 ≤ (m / 2 : ℕ) := by
     have : m ≤ 3 * (m / 2) := by omega
     have : (m : ℝ) ≤ 3 * (m / 2 : ℕ) := by exact_mod_cast this
@@ -289,8 +302,8 @@ def PluginWorksForAllLaws {m K : ℕ} (Λ : Characterization (Fin m) K) (n : ℕ
       PluginFindsBestGroup {finestGrouping (by simp : 2 ≤ Fintype.card (Fin 3))} {Λ}
         (Set.range fun c : Fin 3 => {c}) p q (1 / 10) n
 
-/-- **The number of score vectors matters, from both sides.** Let `Λ` be one-to-one, so there are
-`m` score vectors.
+/-- **Order `m` replies are enough for the plug-in search, and order `√m` are necessary.** Let `Λ`
+be one-to-one, so there are `m` score vectors.
 
 * If `3 · 2^m exp(-n / 256) ≤ 1/10`, the plug-in search works for all laws. So order `m` replies are
   enough.
@@ -309,6 +322,7 @@ theorem plugin_all_laws_two_sided {m n K : ℕ} (two : 2 ≤ m) {Λ : Characteri
     rw [card_replySplits_singleton, lawTV_eq_tv_of_injective inj, Fintype.card_fin]
     have square : (1 / 4 : ℝ) ^ 2 ≤ totalVariationDist p q ^ 2 :=
       pow_le_pow_left₀ (by norm_num) far 2
+    -- The margin is half of the total variation, so its square over `4` is at least `1 / 256`.
     have exponent : (n : ℝ) / 256 ≤
         n * (((1 - 1 / (((3 : ℕ) : ℝ) - 1)) * totalVariationDist p q) ^ 2 / 4) := by
       have n_nonneg : (0 : ℝ) ≤ n := Nat.cast_nonneg n
@@ -318,6 +332,7 @@ theorem plugin_all_laws_two_sided {m n K : ℕ} (two : 2 ≤ m) {Λ : Characteri
     rw [mul_one]
     exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (neg_le_neg exponent)) (by positivity)
   · intro works
+    -- The search returns a group with one prompt. Answer with that prompt.
     refine replies_unknown_laws_ge two (ψ := relabelRule (pointRule (pluginGroup
       {finestGrouping (by simp : 2 ≤ Fintype.card (Fin 3))} {Λ})) promptOf)
       (relabelRule_isDecisionRule (pointRule_isDecisionRule _) _) fun p q hp hq far k => ?_
@@ -326,8 +341,9 @@ theorem plugin_all_laws_two_sided {m n K : ℕ} (two : 2 ≤ m) {Λ : Characteri
     rw [lawTV_eq_tv_of_injective inj]
     linarith
 
-/-- **Sanity check.** With `10000` possible replies and a one-to-one axis, the plug-in search works
-for all laws from some number of replies per prompt, and it needs at least `10`. -/
+/-- **Sanity check.** Take `10000` possible replies and a one-to-one axis. For some number of
+replies per prompt the plug-in search works for all laws, and it never works for all laws with fewer
+than `10`. -/
 theorem plugin_all_laws_nondegenerate :
     (∃ n, PluginWorksForAllLaws (injectiveAxes (Fin 10000) 1) n) ∧
       ∀ n, PluginWorksForAllLaws (injectiveAxes (Fin 10000) 1) n → 10 ≤ n := by

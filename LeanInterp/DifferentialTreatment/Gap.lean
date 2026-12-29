@@ -1,7 +1,7 @@
 import LeanInterp.DifferentialTreatment.Behavior
 
 /-!
-# The group gap and the baseline-subtracted excess (CDT paper, Section 4.1, Eqs. 2 to 4)
+# The group gap and the baseline-subtracted excess (CDT paper, Section 4.2, Eqs. 2 to 4)
 
 Terms. An **axis** `j` is one behavior question about a reply, scored in `[0, 1]` by a
 characterization `Λ` (`Behavior.lean`). A group's **cue** is often a name, such as an employer.
@@ -129,7 +129,7 @@ theorem gap_const (two : 2 ≤ Fintype.card G) (c : I → Fin K → ℝ) (C : G)
 
 /-! ### Baseline subtraction -/
 
-/-- **Baseline subtraction is exact in the additive model** (Section 4.1). Suppose the target's
+/-- **Baseline subtraction is exact in the additive model** (Section 4.2). Suppose the target's
 rates are the baseline's rates plus a treatment `t` plus a shift `c` shared by all groups (what
 the paper calls the common-mode half). Then the excess is exactly the one-versus-rest gap of the
 treatment. The baseline's name reaction and the shared shift cancel. -/

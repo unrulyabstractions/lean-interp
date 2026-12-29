@@ -77,7 +77,8 @@ def bothSigns : Fin 2 → Characterization (Fin 2) 1 := ![secondReplyAxis, rever
 /-- **Counterexample: with two groups per grouping and both signs, the treated group does not
 lead.** The model treats only group `0`, and the groupings are those of `audit_nondegenerate`. The
 peer of group `0` has the same rate gap `1/4` on the reversed axis as group `0` has on the axis
-itself. So the hypothesis of `audit_tendsto_group` fails, although every rate is the same. -/
+itself. So the hypothesis of `audit_tendsto_group` fails, although the model and the groupings are
+the same as in `audit_nondegenerate`. -/
 theorem twoGroups_tie_with_reversed :
     let gap := auditRateGap (pairDesign Unit (Fin 4)) (fun _ => 1) oneTreatedModel bothSigns
       twoGroupings
