@@ -811,6 +811,7 @@ Exact zero spread arises when rates saturate at zero or one.
 With sampling noise the tie is not exact.
 We therefore posit that neither rule can name the cleanest single-group effect.
 
+\par\vspace{0pt plus 7\baselineskip}\penalty-250\vspace{0pt plus -7\baselineskip}
 \section{Can the audit name the wrong group?}\label{sec:dt-wrong}
 
 \leanfile{DifferentialTreatmentTest/WrongGroupBound.lean}
@@ -918,6 +919,7 @@ A weaker effect can go unreported.
 \centering
 \caption{The separation threshold of \cref{thm:dt-separated} for $N=6$ groups, $K=30$ axes and $a=0.05$. We prove in Lean that the middle value is below $0.215$. The others follow from the formula.}
 \label{tab:dt-separated}
+\smallskip
 \begin{tabular}{lccc}
 \toprule
 replies $mr$ per group and model & $100$ & $400$ & $1600$ \\
@@ -1263,6 +1265,7 @@ The last is a simulation outside Lean at a common level.
 \centering
 \caption{An audit of one model against itself. In the first row the model is that of \cref{cex:dt-three}. In the next two it says yes with probability $1/2$ to group $c$ at instruction $c$ and never elsewhere. In the last it says yes with probability $1/2$ to one group and $1/50$ to the others, and the interval is a $95\%$ simulation interval.}
 \label{tab:dt-three}
+\smallskip
 \begin{tabular}{ccccccc}
 \toprule
 groups & instructions & axes & samples & level & rejection chance & source \\

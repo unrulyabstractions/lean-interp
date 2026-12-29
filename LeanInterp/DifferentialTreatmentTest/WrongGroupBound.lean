@@ -27,8 +27,8 @@ whole replies leaves few null axes.
 group has more axes there with a statistic above the cutoff (`CountLeadsOn`). The bounds
 `wrongName_exact_le` and `wrongName_mc_le` have the chance that `A` fails to lead the count as the
 second term. This term is at least as large. When the condition always holds, the chance of a wrong
-name is at most `a` (`wrongName_exact_le_level`, `wrongName_mc_le_level`). `WrongGroupLeak.lean` says
-when it holds on fixed data.
+name is at most `a` (`wrongName_exact_le_level`, `wrongName_mc_le_level`). `WrongGroupLeak.lean`
+says when it holds on fixed data.
 
 **What an auditor can check.** `WrongGroupLeaveOneOut.lean` and `WrongGroupSeparated.lean` give two
 checks on the data. Each bounds the chance of a wrong name when the check is part of the rule.
