@@ -9,10 +9,11 @@ stated employer. The paper calls this **instruction comparability** (Eq. 6): eve
 same requests with the same frequencies.
 
 We model this with a **matched design**. A prompt is rendered from an instruction `i` and a group
-`C`. From the prompt we can read back both the instruction and the group. A distribution `f` on
-instructions, shared by all groups, then gives each group its prompt distribution `U_C`, the
-pushforward of `f` along `i ↦ render i C`. The **rest** distribution `U_¬C` pools the other groups
-with equal weights, as the one-versus-rest gap of Eq. 3 does.
+`C`. From the prompt we can read back both the instruction and the group. The type does **not** say
+that two prompts of one instruction differ only in the cue: `render` may change any other wording
+with the group. A distribution `f` on instructions, shared by all groups, then gives each group its
+prompt distribution `U_C`, the pushforward of `f` along `i ↦ render i C`. The **rest** distribution
+`U_¬C` pools the other groups with equal weights, as the one-versus-rest gap of Eq. 3 does.
 
 A model gives a distribution over replies at each prompt. Averaging it over a prompt distribution
 gives the **reply law** of that distribution: the distribution of a reply when the prompt is drawn
@@ -23,7 +24,8 @@ reply space `Str` is finite here, as in the Homogenization formalization.
 
 ## Main declarations
 
-* `MatchedDesign`: rendering prompts from an instruction and a group, with both recoverable.
+* `MatchedDesign`: rendering prompts from an instruction and a group, with both recoverable. It does
+  not check the rest of the wording.
 * `instructionMarginal`, `InstructionComparable`: Eq. 6.
 * `groupPrompts`, `restPrompts`: `U_C` and `U_¬C`.
 * `instructionMarginal_groupPrompts`, `instructionMarginal_restPrompts`: matched prompts satisfy
@@ -42,8 +44,14 @@ variable {I G X Y : Type*} [Fintype I] [Fintype X] [Fintype Y]
 /-! ### Matched prompts -/
 
 /-- A **matched design** (Section 3, Appendix B.1). The prompt `render i C` carries the
-instruction `i` with the cue of group `C`. Two prompts of one instruction differ only in the cue.
-We can read both parts back from a rendered prompt, so the rendering loses nothing. -/
+instruction `i` with the cue of group `C`. We can read both parts back from a rendered prompt, so
+the rendering loses nothing.
+
+The type records the instruction and the cue of each prompt. It does **not** enforce that two
+prompts of one instruction differ only in the cue. `render` may change any other wording with the
+group, and the type cannot see it. The user of a design must check this. The audit
+`matchedDesign_not_enough` (`DifferentialTreatmentTest/PipelineReference.lean`) shows what goes
+wrong otherwise. -/
 structure MatchedDesign (I G X : Type*) where
   /-- The prompt that carries instruction `i` with the cue of group `C`. -/
   render : I → G → X

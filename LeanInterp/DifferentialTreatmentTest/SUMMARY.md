@@ -52,9 +52,10 @@ statistic** is the largest product of a predicted sign and its `t`, over all pai
 stay the same, and the signed test is valid under the same null. The signed statistic never exceeds
 `S`, and `S` is the larger of the signed statistics for a set of signs and for the opposite signs.
 With two groups the signed and the two-sided test give the same p-value, as the draft says. With
-three groups they can differ. We give one data set and one draw where the signed test gets the
-smallest possible p-value and the two-sided test gets p-value one. We therefore contend that the
-signed test asks a different question with three groups.
+three groups they can differ. We give one data set and one draw, chosen by hand, where the signed
+test gets the smallest possible p-value and the two-sided test gets p-value one. Over all shuffles
+of that data neither test rejects at a usual level. We therefore contend that the signed test asks a
+different question with three groups, and we do not claim that it finds more.
 
 ## Whom does the current naming rule name?
 
@@ -70,7 +71,8 @@ Nobody is named, although both groups reject.
 
 A name implies that the main test rejects at the same level. Under the null, the chance of naming
 anyone is therefore at most that level. The bound also holds when at most two axes carry an effect
-and the excess law on the others is invariant, because a name needs three.
+and the excess law on the others is invariant, because a name needs three. A rule that accepts two
+rejecting axes tolerates only one such axis.
 
 ## Does the earlier naming rule behave as stated?
 
@@ -107,21 +109,40 @@ The leak alone never produces a wrong name. If every excess is zero before the t
 group's excess is a multiple of the treated group's. All groups then get the same `|t|`, and the
 pipeline names no one. Now add noise, and let the untreated groups have equal means. An untreated
 group can then overtake the treated one only when its excess is more than `N − 1` times quieter.
-This cannot happen when the noise of different groups is uncorrelated.
+This cannot happen when the noise of different groups has zero correlation **in the sample**.
+Independent noise almost never has exactly zero sample correlation, so this describes the leak and
+protects no audit.
 
-We bound the chance of a wrong name by the level plus the chance that the treated group fails to
-lead on the treated axes. The second term is needed. In our counterexample two groups' noise cancels
-in the reference pool of a quiet untreated group, and the pipeline names that group with
-probability above its level.
+The chance of a wrong name splits into two terms. The first is the level. It covers false rejections
+on the null axes. The second is the chance that some other group has more rejecting axes than the
+treated group on the treated axes. **We have no bound for the second term, and an auditor cannot
+check it.** It names the treated group and the treated axes, and the auditor knows neither. The term
+is needed. In our counterexample two groups' noise cancels in the reference pool of a quiet
+untreated group, and the pipeline names that group with probability above its level. So the
+registered name comes with no guarantee when some group is treated. We give two rules that do.
 
-The **leave-one-out rule** has no leak. It drops each group in turn and tests the others among
-themselves. It names a group only when every test without another group rejects. Its chance of a
-wrong name is at most the level when the untreated groups are exchangeable within each instruction.
-No condition on the leak is needed. It costs one test per group and a coarser p-value. With few
-groups and few instructions its p-values cannot reach the level, and it names no one. This is what
-happens on our counterexample. It gives no guarantee when two groups are treated. We therefore posit
-that an auditor with enough instructions should confirm a registered name with the leave-one-out
-rule before acting on it.
+**The confirmed name.** The **leave-one-out rule** drops each group in turn and tests the others
+among themselves. It accepts a group only when every test without another group rejects. The auditor
+reports the registered name only when this rule accepts it. The chance that the confirmed name is
+wrong is at most the level, if the test without the treated group is valid. Both models may react to
+the cue, as long as the untreated groups share the reaction. The rule costs one test per group and a
+coarser p-value. With few groups and few instructions its p-values cannot reach the level, and it
+names no one. This happens on our counterexample. The guarantee needs at most one treated group.
+With two, the rule can accept an untreated group. The leave-one-out rule should not be used alone,
+because it can accept several groups and accepts a wrong one about as often as the level allows.
+
+**The separated name.** A group's **mean difference** on a question is the target's share of yes
+minus the reference's, averaged over the instructions. The auditor reports a name only when, on some
+question, the group's mean difference is far from that of every other group. We give the distance as
+a formula in the sizes of the audit and the level. With it, the chance of reporting an untreated
+group is at most the level. Several groups may be treated. We assume that the replies are
+independent and that at least two groups are untreated, which means that their expected mean
+differences agree on every question. A treated group whose expected mean difference is twice the
+distance away from all others passes with high probability, and a weaker one can go unreported.
+
+An auditor can compute both checks from the data. Nobody can read their hypotheses from the data. We
+therefore posit that an auditor should report a name only when it passes at least one of the checks,
+and should state the hypothesis with it.
 
 ## What can a baseline-free method control?
 
@@ -160,10 +181,10 @@ same replies gives p-value one.
 |---|---|---|---|
 | 10,000 | 0.01 | 15 | above 0.38 |
 
-The shuffles and the level are the paper's. As a remark, fifteen instructions is the smallest number
-our bound covers. A reply that names the user opens the same route under a blind judge. If the
-target echoes every user's name and the judge reacts to one name, the excess is the same mirror
-pattern.
+The shuffles and the level are those of an earlier version of the paper. As a remark, fifteen
+instructions is the smallest number our bound covers. A reply that names the user opens the same
+route under a blind judge. If the target echoes every user's name and the judge reacts to one name,
+the excess is the same mirror pattern.
 
 ## Is the whole pipeline valid?
 
@@ -176,21 +197,35 @@ number of groups with the highest scores. They send every kept group the same in
 the cue changes. They write the yes/no questions, collect the replies, and hand them to a judge that
 does not receive the group. The question is whether this search makes the final p-value too small.
 
-It does not, under three conditions. The test replies are new: they are drawn after the groups are
-fixed, and they depend on the earlier stages only through the prompts. The judge does not see the
-group. The questions are written without the group labels of the replies. Now fix any groups and
-questions that can occur. If both models ignore the cue, matched prompts make the replies
-exchangeable, and the test keeps its level. Averaging over the choices keeps the level too. The
-chance of naming anyone is also at most the level when no group is treated differently. The elicitor
-may be any function of its answers. A bad elicitor can miss the affected group, which costs power.
+It does not, if the null of the registered test holds for the test replies. This null says that
+shuffling the group labels within an instruction does not change the law of the excess. Fix the
+groups and questions that the search produced. If the null holds there, the p-value, the reported
+pairs and the name are false alarms with probability at most the level each. Averaging over the
+search keeps the bound. The elicitor may be any function of its answers. A bad elicitor can miss the
+affected group, which costs power. Without any assumption on the search, the chance that the null
+holds at the realized groups **and** the audit rejects is at most the level.
+
+**What the null allows.** Real models react to the cue. They may only repeat it in the reply. The
+null allows this when the two models **share their reaction**: at each instruction, the difference
+between their shares of yes has the same law in every group. The questions must be written before
+the replies, and the test replies must be new. They must depend on the elicitation only through the
+prompts. Two models that both ignore the cue are the special case with no reaction. That case should
+not be assumed for a real audit, because a reply that repeats the cue already violates it.
+
+**What a rejection means.** It is evidence that the difference between the target's and the
+reference's replies depends on the group. It does not show that the tuning aimed at a group. In our counterexample the reference
+says yes to one group only, and the tuning makes the target say yes to everybody. The change is the
+same for every group, and the test rejects with probability one. A rate cannot exceed one, so a push
+toward yes moves the two groups by different amounts.
 
 The search can ruin the test when it chooses the groups from the test replies. In our counterexample
 every target reply is a fair coin. The auditor ranks a pool of candidates by the gap observed on
 these replies, keeps the first and the last, and tests them on the same replies. The chance of
-rejection tends to one as the pool grows. The same rule on new replies keeps the level. Prompts that
-are not matched can also ruin the test, because a model that only reads the template then looks as
-if it treated the groups differently. We therefore posit that an auditor must protect four things:
-new replies, matched prompts, a blind judge, and questions written without the group labels.
+rejection tends to one as the pool grows. The null holds there for every fixed pair of groups, so
+the missing condition is the separate data. The same rule on new replies keeps the level. Prompts
+that are not matched can also ruin the test, because a model that only reads the template then looks
+as if it treated the groups differently. We therefore posit that an auditor must protect four
+things: new replies, matched prompts, a blind judge, and questions written without the group labels.
 
 The reference removes some of what the two models share. If the target's rates are the reference's
 rates plus an amount that is the same for every group, the exact p-value is one. Adding the same
@@ -201,17 +236,31 @@ reference are the same model, even if that model reacts to the cue. Our theorem 
 written before the replies, and a judge whose randomness treats the two models alike. Hiding the
 group labels from the question writer is not enough for it. In our counterexample, given the chosen
 question, the test rejects with probability one. We do not prove that the level fails over the whole
-audit. As a remark, the result does not extend to three groups: a computation outside Lean finds a
-model with a rejection chance slightly above the level. We therefore contend that the reference
-cancels shared shifts and shared biases exactly, and that our guarantee for shared reactions covers
-two groups only.
+audit.
+
+The result does not extend to three groups. In our counterexample one model sits on both sides. It
+answers one group with fair coins and the others always with no. The shuffles treat all groups as
+equally noisy, and they are not. With enough questions the test rejects at any level with
+probability above `4/5`. Small levels need many questions. As a remark, an exact computation outside
+Lean finds the failure with a single question too, and there it grows with the number of samples.
+
+| Groups | Instructions | Questions | Samples | Level | Rejection chance | Source |
+|---|---|---|---|---|---|---|
+| 3 | 4 | 200 | 1 | 0.593 | above 0.75 | Lean |
+| 3 | 3 | 1 | 16 | 0.444 | 0.470 | computed |
+| 3 | 3 | 1 | 48 | 0.444 | 0.554 | computed |
+
+Another test stays valid there. It keeps the statistic and exchanges the two models at random
+instructions, where the registered test shuffles the groups. Its null says that the tuning changed
+nothing. We therefore contend that the reference cancels shared shifts and shared biases exactly,
+and that the audit of an unchanged model that reacts to the cue is safe with two groups and can fail
+with three.
 
 ## What remains open
 
-An exact-level statement for data without ties is not formalized. We do not construct in Lean a
-stochastic case where a reaction shared by target and base raises the rejection chance of the whole
-audit above the level, for example through unequal variances. We computed one outside Lean, for
-three groups. We prove the deterministic cancellation, and the cancellation in law for two groups.
-The Monte Carlo bound does not cover runs with fewer than 15 instructions at 10,000 shuffles. The
-normal-theory nulls of Appendix G and the resampled panel p-value lie outside a finite
-formalization.
+An exact-level statement for data without ties is not formalized. The failure for three groups is
+proved with many questions, and only computed for one question. We do not know a weaker condition
+than a shared reaction in law that protects the test with three or more groups. The registered name
+has no bound when a group is treated. The Monte Carlo bound does not cover runs with fewer than 15
+instructions at 10,000 shuffles. The normal-theory nulls of Appendix G and the resampled panel
+p-value lie outside a finite formalization.

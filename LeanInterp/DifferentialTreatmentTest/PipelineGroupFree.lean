@@ -24,8 +24,8 @@ rate is `f` of the reference's rate, with one function `f` for both groups.
   ignores the cue. The reference says yes to one group only. The audit rejects with probability one
   at level `2 / 2^m`, and its null fails from two instructions on.
 
-So a rejection says that the target **differs from the reference** in a way that depends on the
-group. It does not say that the tuning aimed at a group. `IgnoresCue` for the target alone does not
+So a rejection is evidence that the **difference between the two models' replies** depends on the
+group. It does not show that the tuning aimed at a group. `IgnoresCue` for the target alone does not
 protect the audit either.
 -/
 

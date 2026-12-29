@@ -18,7 +18,8 @@ Build: the default `lake build` covers this folder through `LeanInterp.lean`. No
 ## What the Lean proves, in plain words
 
 **Setting.** A matched design renders each prompt from an instruction and a group cue, and both
-can be read back. All groups share one instruction distribution, so matched prompts satisfy
+can be read back. The type does not enforce that two prompts of one instruction differ only in the
+cue. All groups share one instruction distribution, so matched prompts satisfy
 instruction comparability by construction. A group's reply law is the distribution of a reply when
 the instruction is drawn and the cue is the group's; the rest pools the other groups equally. The
 characterization `Λ` is Homogenization's behavior characterization, and the behavior law equals
@@ -68,7 +69,7 @@ of any false rejection, the logic of single-step maxT.
 
 | Draft | Lean name | File | Status |
 |---|---|---|---|
-| Groups, prompts differing only in a group cue | `MatchedDesign` (`render`, `instructionOf`, `cueOf`) | `Setting.lean` | defined |
+| Groups, prompts differing only in a group cue | `MatchedDesign` (`render`, `instructionOf`, `cueOf`) | `Setting.lean` | defined. The type records the instruction and the cue of each prompt. It does not enforce that the prompts differ **only** in the cue; `DifferentialTreatmentTest.matchedDesign_not_enough` is an audit that breaks because of this |
 | `f_U(i)`, instruction comparability (Eq. 6) | `instructionMarginal`, `InstructionComparable` | `Setting.lean` | defined |
 | `U_C`, `U_¬C` (one-versus-rest pooling with weights `1/(N-1)`) | `groupPrompts`, `restPrompts` | `Setting.lean` | defined |
 | Matched prompts satisfy Eq. 6 | `instructionMarginal_groupPrompts`, `instructionMarginal_restPrompts`, `groupPrompts_comparable_restPrompts` | `Setting.lean` | proved (rest needs `N ≥ 2`) |

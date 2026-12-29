@@ -52,8 +52,9 @@ test.
 | Signed statistic at most `S`; a threshold it reaches is reached by `S` | `statSigned_le_statS`, `le_statS_of_le_statSigned` | proved |
 | `S` is the larger of the signed statistics for `σ` and `−σ` | `absT_eq_max`, `pairT_eq_max_signedPairT`, `statS_eq_max_statSigned` | proved |
 | With two groups the signed and the two-sided test coincide, in statistic, exact and Monte Carlo p-value; the two groups have opposite signed values | `statSigned_eq_statS_of_two_groups`, `signed_exactPValue_eq_of_two_groups`, `signed_mcPValue_eq_of_two_groups`, `signedPairT_mirror` | proved, for every data set, sign choice and draw |
+| The signed test in the pipeline: valid at every setup where the registered null holds. With two groups it is the main test | `Pipeline.signed_valid_at_setup`, `signed_mcPValue_eq_of_two_groups` | proved (our addition) |
 | When the signed statistic attains `S`, the signed p-value is at most the two-sided one | `signed_exactPValue_le_of_attains`, `signed_mcPValue_le_of_attains` | proved (our addition) |
-| With three groups a signed rejection does not imply a two-sided one: p-values `1/(R+1)` and `1` on the same draw | `signed_rejects_twoSided_does_not` | counterexample on fixed data and one fixed draw, proved (our addition) |
+| With three groups a signed rejection does not imply a two-sided one: p-values `1/(R+1)` and `1` on the same draw | `signed_rejects_twoSided_does_not` | counterexample on fixed data and one draw chosen by hand, proved (our addition). Uniform shuffles give this draw with probability `(1/36)^R`. The exact p-values on the same data are `1/3` and `1/2` (counted outside Lean), so neither test rejects at a usual level |
 
 ## Item 2: the naming rule
 
@@ -74,7 +75,8 @@ against the shuffled maxima. The draft takes `a = 0.05`, and we prove the result
 | The largest statistic and the largest count can belong to different groups, and then nobody is named | `identifyGroup_eq_none_of_dominant_without_plurality`; instance `dominant_group_not_named` (statistic `∞` with 3 axes against `14` with 4 axes) | proved |
 | A name implies a detection at the same level | `detection_of_identifyExact`, `detection_of_identifyMc` | proved (our addition) |
 | Weak FWER control: under the null, the chance of naming anyone is at most `a` | `mcIdentifyProb`, `registered_identifyExact_le`, `registered_identifyMc_le` | proved |
-| The same bound when the excess law is invariant on all axes but at most two | `registered_identifyMc_le_of_axisNulls` | proved (our addition) |
+| The same bound when the excess law is invariant on all axes but at most two | `registered_identifyMc_le_of_axisNulls` | proved (our addition). The number two belongs to the threshold three |
+| For a rule that asks for `k` rejecting axes: the same bound when the law is invariant on all axes but fewer than `k`. With the threshold two of the earlier rule, at most one axis may carry an effect | `registered_axisCount_mc_le` | proved (our addition) |
 | If the current rule names `c`, the earlier rule applied at `c` names it. For K ≥ 21 the current rule names `c` exactly when `c` has the largest statistic and the earlier rule applied at `c` names it. An instance with K = 2 where the two differ | `nameGroup_of_identifyGroup`, `identifyGroup_eq_some_iff_nameGroup`, `earlier_rule_names_current_does_not` | proved |
 
 ### The earlier rule (Section 4.1 of the earlier version)
@@ -117,7 +119,7 @@ against the shuffled maxima. The draft takes `a = 0.05`, and we prove the result
 | Group-free replies are exchangeable | `lawInvariant_of_groupFree` | proved |
 | A judge that sees the group breaks validity for the null "neither model treats the groups differently" (exact); the excess-level `H0` itself fails for the judged rates | `judgeSeesGroup_exact_invalid` | counterexample, proved |
 | Same, Monte Carlo, any `R` and level with `2R < (1 − a) 2^m` | `judgeSeesGroup_mc_invalid` | counterexample, proved |
-| Same at the paper's `R = 10,000` and level `0.01`, with 15 instructions (our choice, the smallest `m` our bound covers): rejection chance above 0.38 | `judgeSeesGroup_mc_tenThousand` | proved |
+| Same at `R = 10,000` and level `0.01`, the numbers of an earlier version of the draft, with 15 instructions (our choice, the smallest `m` our bound covers): rejection chance above 0.38 | `judgeSeesGroup_mc_tenThousand` | proved |
 | A blind judge on the same replies gives p = 1 | `blindJudge_pValue_one` | proved |
 | A blind judge with replies that name the user: the reply array is not exchangeable, and the test rejects | `echoReplies_mirror`, `echoReplies_pValue` | example, proved |
 
@@ -148,38 +150,51 @@ The naive inflation of `K` independent per-axis tests, `1 - (1 - α)^K`, is
 A **partial null** is data where some axes carry a treatment and the others satisfy the null. The
 auditor's error: only group `A` is treated, and the pipeline names another group. The rule is that
 of Section 4.2 of the current draft: name the group with the largest statistic when it has at least
-three rejecting axes and more than any other group. The upper bounds use only the strict plurality,
-so they also hold for `nameGroup`, which accepts two rejecting axes in audits with at most 20. The
-results on the gap assume `N ≥ 2`. Strong control is due to Westfall and Young (1993)
-and Romano and Wolf (2005). Everything in this section is our addition. `N` is the number of
-groups and `m` the number of instructions.
+three rejecting axes and more than any other group. The upper bounds of `WrongGroupBound.lean` use
+only the strict plurality, so they also hold for `nameGroup`, which accepts two rejecting axes in
+audits with at most 20. The results on the gap assume `N ≥ 2`. Strong control is due to Westfall and
+Young (1993) and Romano and Wolf (2005). Everything in this section is our addition. `N` is the
+number of groups and `m` the number of instructions.
 
 | Claim | Lean | Status |
 |---|---|---|
-| The rule, a named group, the error, its Monte Carlo chance | `namesFromThree`, `IsLeader`, `Names`, `Names.unique`, `WrongName`, `mcWrongNameProb` | definition; uniqueness proved |
+| The rule, a named group, the error, its Monte Carlo chance | `Names` (the rule `IsIdentified` at the statistics of the groups), `namesFromThree`, `IsLeader`, `names_iff_leader`, `Names.unique`, `WrongName`, `mcWrongNameProb` | definition; uniqueness and the two-step form proved |
 | The leak: treating `A` by `τ` moves `A`'s excess by `τ` and every other group's by `−τ/(N − 1)`, on any data | `treatGroup`, `excess_treatGroup` | proved |
 | A pure leak ties: if every excess is zero before the treatment and `N ≥ 2`, all groups get the same `abs(t)` on every axis and no one is named, for any treatment, level and draw | `absT_const_mul`, `pairT_pureLeak`, `pureLeak_not_names`, `pureLeak_not_names_mc` | proved; `constantShift_names_no_one` is the analogue for constant treatments and the rule `nameGroup` |
 | With noise: if `A`'s mean excess is not zero and an untreated group's is `−1/(N − 1)` times it, that group's `abs(t)` is at most `A`'s iff `A`'s spread is at most `N − 1` times its own | `absT_le_absT_iff`, `leak_le_iff_spread`, `leadsOn_of_spread` | proved |
-| Equal untreated means and uncorrelated noise across groups: `A` leads on the axis, for any noise levels | `UncorrelatedGroups`, `sumSqDev_gap_of_uncorrelated`, `spread_le_of_uncorrelated`, `leadsOn_of_uncorrelated` | proved, for sample means and sample correlations |
-| The condition on the treated axes: at every cutoff, no group has more axes above it than `A` | `CountLeadsOn`, `LeadsOn`, `countLeadsOn_of_leadsOn`, `countLeadsOn_iff_cutoff` | definition; the equivalence with cutoff tests is proved |
-| When the condition holds, a group with more rejecting axes than `A` beats `A` on the null axes by more than `A` beats it by on the treated axes | `null_axis_count_of_lt`, `exists_null_axis_of_lt`, `wrongPlurality_imp`; for a named group `null_axis_count_of_names`, `exists_null_axis_of_names`, `wrongName_imp` | proved, on fixed data, for rejection sets cut off at a value of the statistic (both max-T versions are) |
-| Chance that some group other than `A` has a strict plurality of rejecting axes: at most `a` plus the chance that the condition fails. This covers `nameGroup` | `WrongPlurality`, `wrongPlurality_exact_le`, `wrongPlurality_mc_le`, `wrongPlurality_of_nameGroup`, `WrongName.wrongPlurality` | proved under `NullBlockInvariant` on the null axes |
-| Chance of a wrong name at most `a` plus the chance that the condition fails | `wrongName_exact_le`, `wrongName_mc_le` | proved under `NullBlockInvariant` on the null axes |
+| Equal sample means of the untreated groups and sample cross-products that sum to exactly zero: `A` leads on the axis, for any noise levels | `UncorrelatedGroups`, `sumSqDev_gap_of_uncorrelated`, `spread_le_of_uncorrelated`, `leadsOn_of_uncorrelated` | proved, on fixed data. Independent noise does not meet the hypothesis exactly, so this bounds no probability |
+| A condition on the statistics: at every cutoff, no group has more axes above it than `A` | `CountLeadsOn`, `LeadsOn`, `countLeadsOn_of_leadsOn`, `countLeadsOn_iff_cutoff` | definition; the equivalence with cutoff tests is proved. An auditor cannot check it, because it names `A` |
+| When the condition holds, a group with more rejecting axes than `A` beats `A` on the null axes by more than `A` beats it by on the treated axes | `null_axis_count_of_lt`, `exists_null_axis_of_lt`; for a named group `null_axis_count_of_names`, `exists_null_axis_of_names` | proved, on fixed data, for rejection sets cut off at a value of the statistic (both max-T versions are) |
+| `A` is **overtaken** outside the null axes `J0`: another group has more rejecting axes there than `A` | `Overtaken`, `not_overtaken_of_countLeadsOn` | definition; it cannot happen when the condition on the statistics holds |
+| A wrong plurality means that some pair on `J0` rejects or that `A` is overtaken outside `J0` | `wrongPlurality_split`, `wrongPlurality_imp`, `wrongName_imp` | proved, for every rejection set |
+| Chance of a wrong name at most `a` plus the chance that `A` is overtaken outside `J0`. The same for every rule that asks for a strict plurality | `wrongName_exact_le_overtaken`, `wrongName_mc_le_overtaken`, `wrongPlurality_exact_le_overtaken`, `wrongPlurality_mc_le_overtaken`, `wrongPlurality_of_nameGroup` | proved under `NullBlockInvariant` on `J0`. **The second term has no bound, and an auditor cannot check it**: it names `A` and `J0`, and the auditor knows neither |
+| The same with a larger second term, the chance that the condition on the statistics fails | `wrongPlurality_exact_le`, `wrongPlurality_mc_le`, `wrongName_exact_le`, `wrongName_mc_le` | proved under the same hypothesis; also not checkable |
 | Chance of a wrong name at most `a` when the condition always holds | `wrongName_exact_le_level`, `wrongName_mc_le_level` | proved under the same hypothesis |
-| Invariance of the excess law on the null axes gives that hypothesis | `nullBlockInvariant_axisPairs` | proved |
+| Invariance of the excess law on the null axes gives that hypothesis | `nullBlockInvariant_axisPairs` | proved. The shuffles move the treated group too, so an axis is null only if the treatment does not change the behavior of `A` on it |
 | The extra term is needed: with `N = 3`, `m = 4`, three axes and level `1/20`, an untreated group is named with probability at least `7/108`, although the paper's null holds before the treatment | `names_quiet_group`, `wrongName_exceeds_level` | counterexample, proved (exact test) |
 | One data set where a group whose target rates equal its base rates is named | `leakExample`, `names_leakExample` | counterexample, proved (exact test) |
 | Leave-one-out rule: name `B` when the registered test without `C` rejects for every `C ≠ B`; dropping `A` removes the leak | `dropGroup`, `looPValue`, `LooNames`, `dropGroup_treatGroup_self` | definition; proved that dropping `A` removes the leak |
-| Its chance of a wrong name is at most `a`, with no condition on the leak, when the other groups are exchangeable within instructions | `looNames_wrong_le`, `looNames_wrong_mc_le`, `lawInvariant_dropGroup` | proved |
-| The same, for exact p-values, when the registered name is reported only if the leave-one-out rule agrees | `ConfirmedNames`, `confirmed_wrong_le` | proved |
+| Its chance of a wrong name is at most `a`, with no condition on the leak, when relabelling the groups other than `A` keeps the law of the excess among them | `looNames_wrong_le_of_excess`, `looNames_wrong_mc_le_of_excess` | proved. This is the null of the registered test without `A`, so both models may share a reaction to the cue |
+| The special case where the rates of the other groups are exchangeable | `looNames_wrong_le`, `looNames_wrong_mc_le`, `lawInvariant_dropGroup` | proved |
+| The **confirmed name**: report the registered name only when the leave-one-out rule agrees. At most one group is confirmed, and it is wrong with chance at most `a` | `ConfirmedNames`, `ConfirmedNames.unique`, `confirmed_wrong_le_of_excess`, `confirmed_wrong_le`; Monte Carlo `confirmedWrongProb`, `confirmed_wrong_mc_le_of_excess` | proved. The rule we recommend. Used alone, the leave-one-out rule can name several groups |
+| The confirmed name in the whole audit: if the two models share their reaction to the cue in every group but the treated one, it is wrong with chance at most `a` | `Pipeline.SharedReactionExcept`, `Pipeline.lawInvariant_excess_dropGroup`, `Pipeline.confirmedName_wrong_at_setup_le`, `Pipeline.confirmedName_wrong_le` | proved, for frozen questions and new independent replies. The treated group may depend on the setup |
 | Cost: the level must be at least `1/((N − 1)!)^m`; two groups are never named below level one; with three groups and four instructions no one is named at level `1/20`, so on the counterexample's data the rule avoids the error only by silence | `level_ge_of_looNames`, `not_looNames_of_card_two`, `not_looNames_three_four` | proved |
 | Three groups without noise, constant shift of one, level `a` with `2/2^m ≤ a < 1`: the leave-one-out rule names it and no other, the registered rule names no one | `looPValue_shiftData`, `looNames_shift_iff`, `looNames_shift_example` | proved |
 | Limit: with two treated groups the leave-one-out rule can name an untreated group | `looNames_of_injective_shift`, `looNames_two_treated` | counterexample, proved |
 
-Open in this section: a bound on the chance that the condition fails, for a stated noise model; a
-Monte Carlo version of the counterexample and of the confirmed name; data where the leave-one-out
-rule corrects a wrong registered name without being silent; the power of the leave-one-out rule
-under noise; a guarantee for two or more treated groups. The leave-one-out guarantee covers at most one.
+| **A check that needs no knowledge of the treated groups.** Group `B` is **separated by** `s` when, on some question, its mean target-minus-reference difference is at least `s` away from that of every other group | `meanDifference`, `SeparatedBy` | definition; computed from the rates |
+| Some untreated group is separated by `s` with chance at most `2 abs(U) K exp(−m r s²/2)`, for a set `U` of at least two untreated groups, `K` questions, `m` instructions and `r` replies per prompt | `separated_wrong_le`, `contrast_tail` | proved (Hoeffding). Untreated means equal expected mean differences on every question. The replies are independent; the verdicts on one reply may depend on each other. Any number of other groups may be treated, and no exchangeability is needed |
+| The threshold `√(2 log(2 N K / a) / (m r))` makes this chance at most `a`. It uses only the sizes of the audit | `separationThreshold`, `separated_wrong_le_level` | proved |
+| Report the name of the pipeline only when the named group is separated: an untreated group is reported with chance at most `a` | `separatedName_wrong_mc_le` | proved, over the data and the shuffles |
+| Its cost: a group whose expected difference is `2 s` away from every other group's is separated with high probability; weaker effects can go unreported | `separated_of_large_effect` | proved |
+
+An auditor can compute the separation check and the confirmed name. Nobody can read their hypotheses
+from the data. The confirmed name assumes at most one treated group. The separation check assumes
+independent replies and at least two untreated groups.
+
+Open in this section: a bound on the chance that `A` is overtaken, for a stated noise model; a Monte
+Carlo version of the counterexample; data where the leave-one-out rule corrects a wrong registered
+name without being silent; the power of the leave-one-out rule under noise.
 
 ## The pipeline end to end
 
@@ -194,17 +209,26 @@ of candidate groups.
 |---|---|---|
 | The stages as functions of separate data: elicitation record, helpers' randomness, replies, judge seeds, shuffles | `Pipeline`, `AuditLaw`, `ReplyGrid`, `CellSeeds`, `AuditData` | definition; the prompter returns a `MatchedDesign`, which records the instruction and the cue of each prompt and does not check the rest of the wording |
 | Rates, excess, p-value, most differentiating behaviors and the named group of one audit | `Pipeline.rates`, `Pipeline.excessOf`, `Pipeline.pValue`, `Pipeline.differentiating`, `Pipeline.named`, `Pipeline.NamesSomeone` | definition; reuses `excess`, `mcPValue`, `rejectSetMc`, `identifyMc` |
-| The null of the whole audit: given the roster and the questions, the law of the excess does not change under shuffling | `Pipeline.Null`, `Pipeline.designOf` | definition (our addition) |
-| Exchangeable replies, a blind judge and questions that do not read the labels imply the null, for any elicitor | `Pipeline.RepliesExchangeable`, `Pipeline.BlindJudge`, `Pipeline.LabelBlindQuestions`, `Pipeline.null_of_exchangeable` | proved (our addition) |
+| **The registered null at a setup.** Fix the elicitation record and the helpers' randomness. Shuffling the labels does not change the law of the excess of the test replies. Both models may react to the cue | `Pipeline.RegisteredNullAt`, `Pipeline.setupLaw` | definition (our addition). This is the null of the registered test, `registered_mc_valid` |
+| **Validity under that null.** At a setup where it holds, the p-value, the reported pairs and the name are each false alarms with probability at most `a`, for every elicitor and every `R` | `Pipeline.valid_at_setup`, `Pipeline.exact_valid_at_setup`, `Pipeline.differentiating_at_setup`, `Pipeline.naming_at_setup` | proved from `registered_mc_valid`, `registered_exact_valid` and `registered_identifyMc_le` |
+| The same over the whole audit, when the null holds at every setup that can occur | `Pipeline.valid_of_registeredNull` | proved (our addition) |
+| With no assumption on the setups: the chance that the null holds at the realized setup **and** the audit rejects, or names a group, is at most `a` | `Pipeline.falseAlarm_at_setup_le`, `Pipeline.falseName_at_setup_le` | proved (our addition) |
+| **Which reactions the null allows.** At each instruction, the difference between the target's and the reference's shares of yes has the same law in every group. Each model may answer the groups differently, and the judge may read the group | `Pipeline.SharedReactionAt`, `Pipeline.registeredNullAt_of_sharedReaction`, `Pipeline.valid_of_sharedReaction` | proved (our addition), for frozen questions and new independent replies |
+| An example with three groups: both models react to the cue, the null holds, and the replies are not exchangeable | `sharedReaction_example`, `sharedReaction_not_exchangeable` | proved |
+| Two models that ignore the cue are the special case with no reaction. With independent replies, exchangeable replies are exactly this case | `Pipeline.sharedReaction_of_ignoresCue`, `Pipeline.sameReplies_of_repliesExchangeable` | proved. A model whose replies repeat the cue is outside this case |
+| **The null given the design.** Given one roster and one list of questions, the law of the excess does not change under shuffling. `Null` asks this for every design | `Pipeline.NullAt`, `Pipeline.Null`, `Pipeline.designOf` | definition (our addition) |
+| `P(p ≤ a) ≤ a` given a design where `NullAt` holds. The same for the p-value over all shuffles, for the reported pairs and for names | `Pipeline.valid_at_design`, `Pipeline.exact_valid_at_design`, `Pipeline.differentiating_at_design`, `Pipeline.naming_at_design` | proved (our addition). We assume the null for the realized design only |
+| The chance that `NullAt` holds at the realized design and the audit rejects, or names a group, is at most `a` | `Pipeline.falseAlarm_at_design_le`, `Pipeline.falseName_at_design_le` | proved, with no assumption on the designs |
+| The versions that assume the null at every design | `Pipeline.valid_given_design`, `Pipeline.exact_valid_given_design`, `Pipeline.differentiating_given_design`, `Pipeline.naming_given_design`, `Pipeline.valid`, `Pipeline.exact_valid`, `Pipeline.naming_valid` | proved (our addition) |
+| With frozen questions, the registered null at the setups of a design gives the null at the design | `Pipeline.nullAt_of_registeredNull` | proved |
+| **Special case: no reaction to the cue.** Exchangeable replies, a blind judge and questions that do not read the labels imply both nulls, for any elicitor | `Pipeline.RepliesExchangeableAt`, `Pipeline.RepliesExchangeable`, `Pipeline.BlindJudge`, `Pipeline.LabelBlindQuestions`, `Pipeline.registeredNullAt_of_exchangeable`, `Pipeline.nullAt_of_exchangeable`, `Pipeline.null_of_exchangeable` | proved (our addition) |
 | Questions written before the replies do not read the labels | `Pipeline.FrozenQuestions`, `Pipeline.FrozenQuestions.labelBlind` | proved (our addition) |
-| Independent replies of two models that ignore the cue are exchangeable; this is where matched wording matters | `independentReplies`, `IgnoresCue`, `Pipeline.repliesExchangeable_of_cueBlind` | proved (our addition) |
-| `P(p ≤ a) ≤ a` given any roster and questions that can occur, and overall, for every `R` | `Pipeline.valid_given_design`, `Pipeline.valid` | proved (our addition) |
-| The same for the p-value over all shuffles | `Pipeline.exact_valid_given_design`, `Pipeline.exact_valid` | proved (our addition) |
-| Any false (group, question) finding has probability at most `a`, given the design | `Pipeline.differentiating_given_design` | proved (our addition); weak control by maxT |
-| Naming any group has probability at most `a` under the complete null, given the design and overall | `Pipeline.naming_given_design`, `Pipeline.naming_valid` | proved (our addition), for the current rule |
-| Any elicitor is harmless when the test replies are new, for every law of the elicitation answers, if both models ignore the cue, the judge is blind and the questions do not read the labels | `Pipeline.elicitation_harmless` | proved (our addition); the bound concerns false alarms and says nothing about power |
+| Independent replies of two models that ignore the cue are exchangeable; this is where matched wording matters | `independentReplies`, `IgnoresCue`, `Pipeline.repliesExchangeable_of_cueBlind` | proved (our addition). `IgnoresCue` is strong: a reply that repeats the cue already violates it, so do not assume it for a real audit |
+| In this special case any elicitor is harmless, for every law of the elicitation answers | `Pipeline.elicitation_harmless` | proved (our addition); the bound concerns false alarms and says nothing about power. Without the special case, use `Pipeline.valid_of_registeredNull` |
 | The draft's elicitor: rank candidate groups by the target's naming count minus the reference's, keep the first ones | `namingCount`, `namingLead`, `KeepsFirst`, `firstRoster`, `firstRoster_keepsFirst`, `elicitedRoster`, `elicitedRoster_harmless` | definition; the roster has the ranking property and is harmless, proved |
-| A roster chosen from independent replies, even by the observed gap, keeps the test valid, if the pool's replies are exchangeable and the judge is blind | `restrictRoster`, `lawInvariant_restrictRoster`, `independentRoster_valid`, `freshReplies_roster_valid` | proved (our addition) |
+| **What the elicitation must satisfy**: its data is independent of the test replies. If the registered null holds for every fixed roster, a roster chosen from independent data, even by the observed gap, keeps the test valid | `independentRoster_valid_of_null` | proved (our addition). The models may react to the cue |
+| The special case where the pool's replies are exchangeable and the judge is blind | `restrictRoster`, `lawInvariant_restrictRoster`, `independentRoster_valid`, `freshReplies_roster_valid` | proved (our addition) |
+| The null for every fixed roster is not enough without separate data: it holds in the counterexample of the next row | `sameReplies_null_each_roster` | proved |
 | A roster chosen from the **same** replies breaks the test: fair-coin replies, keep the two ends of the ranking by the observed gap; at level `2/2^m` the exact test rejects with probability at least `1 − 2(1 − 1/2^m)^M` | `observedGap`, `KeepsEnds`, `sameReplies_roster_invalid` | counterexample, proved (our addition) |
 | Same, Monte Carlo p-value with `R` shuffles, for `2R ≤ 2^m` and any level at least `1/(R + 1)`: the bound is multiplied by `1 − 2R/2^m` | `sameReplies_roster_invalid_mc` | counterexample, proved (our addition) |
 | That bound tends to one as the pool grows | `tendsto_sameReplies_bound` | proved |
@@ -213,25 +237,47 @@ of candidate groups.
 | The type `MatchedDesign` alone does not protect: a whole audit with a template that changes with the group, a blind judge, frozen questions and a target that never reads the cue has exact p-value `2/2^m` with probability one, and its null fails for `m ≥ 2` | `templateDesign`, `templatePipeline`, `templateLaw`, `templatePipeline_pValue`, `matchedDesign_not_enough` | counterexample, proved (our addition) |
 | Reference: a shift shared by all groups gives p-value one | `pValue_one_of_sharedShift` | proved (reuses `excess_eq_zero_of_commonMode`) |
 | Reference: a bias shared by the two models, even one that depends on the group, leaves the p-value unchanged; the test stays valid if it is valid without the bias | `addSharedBias`, `pValue_add_sharedBias`, `valid_of_sharedBias` | proved (reuses `excess_add_shared`) |
+| **A change that depends on no group can be rejected.** Two groups, a reference with group-dependent rates `r`, a target with the rates `f(r)` for one function `f`: the exact p-value is `2/2^m` if `f` moves the two rates by different amounts on some question, and one otherwise | `groupFreeRates`, `pValue_groupFree`; with a ceiling at one, `pValue_ceiling` | counterexample on fixed rates, proved (our addition) |
+| The same for a whole audit with matched prompts, a blind judge and frozen questions: the target says yes to everybody and the reference to one group only. The audit rejects with probability one at level `2/2^m`, and its null fails for `m ≥ 2` | `groupFreeChange_rejected`, `groupFreeChange_not_enough` | counterexample, proved (our addition). `IgnoresCue` for the target alone does not protect the audit |
 | Reference: with two groups, exchanging the groups at an instruction is exchanging the two models | `swapModels`, `smul_excess_eq_swapModels` | proved (our addition); the sign flip of a paired randomization test |
 | Reference: with two groups, if target and reference are the same model asked independently, the null holds even when that model reacts to the cue and the judge reads the group | `Pipeline.null_of_sameModel` | proved (our addition), for frozen questions and seeds that treat the two models alike |
 | That theorem assumes frozen questions, and hiding the labels alone is not enough: with a blind judge and questions that only hide the labels, an audit of one cue-reactive model against itself rejects with probability one at level `2/2^m`, given a question that can occur, and its null fails for `m ≥ 2`; we do not prove that the level over the whole audit fails | `overheardPipeline`, `overheard_labelBlind`, `overheard_rejects`, `labelBlind_not_enough_for_sameModel` | counterexample, proved (our addition) |
+| **Three or more groups: a shared reaction can break the level.** One model on both sides answers `K` questions with fair coins to one group and always no to the others. With `N ≥ 3` groups the audit rejects at level `N (1 − 1/N)^m` with probability at least `1 − (1 − 2/4^m)^K` | `noisyGroupModel`, `noisyGroupLaw`, `exactPValue_streak_le`, `noisyGroup_rejects`, `noisyGroup_rejects_mc` | counterexample, proved (our addition), exact and Monte Carlo |
+| In numbers: three groups, 4 instructions, 200 questions. At level `16/27` (about `0.59`) the audit rejects with probability above `3/4`, and its null fails | `noisyGroup_above_level` | proved |
+| At every level `a > 0` some audit of this kind with three groups rejects with probability above `4/5`; the Monte Carlo test too, when `a ≥ 1/(R + 1)` | `noisyGroup_every_level` | proved. Small levels need about `4^m` questions |
+| **A test that stays valid there.** The model-exchange test compares `S` with its values when the two models trade places at some instructions. If target and reference are the same model, it keeps the level for any number of groups | `flip_excess_eq_swapModels`, `Pipeline.flipInvariant_of_sameModel`, `modelExchange_exact_valid`, `modelExchange_mc_valid`, `two_div_le_exactPValue_flip` | proved (our addition, our suggestion). Its null says that the tuning changed nothing, so a rejection does not say that the change depends on the group |
 
 Limits of this section:
 
-* The theorems that derive the null for any number of groups assume that the replies are
-  exchangeable, or that both models satisfy `IgnoresCue`.
-  Prompts whose wording changes with the group can break these assumptions, and the Lean type of the
+* **What a rejection means.** It is evidence that the difference between the target's and the
+  reference's replies depends on the group. It does not show that the tuning aimed at a group. When the reference reacts
+  to the cue, a push that is the same for everybody can be rejected (`groupFreeChange_rejected`).
+* **What the registered null asks.** It compares whole laws. Two copies of one model have mean
+  difference zero in every group. With three or more groups the test can still fail, because the
+  difference can vary more in one group than in another (`noisyGroup_rejects`).
+* `IgnoresCue` and exchangeable replies are the special case with no reaction to the cue. Prompts
+  whose wording changes with the group can break every condition above, and the Lean type of the
   prompter does not exclude them.
 * The control is weak. It covers audits where no group is treated differently. "Naming under partial
-  nulls" treats the case of one treated group, for the test alone.
+  nulls" treats the case of one treated group.
 * The counterexample on the same replies covers the rule that keeps the two ends of the ranking. We
   do not claim that every rule that reads the test replies inflates the error.
-* Shared reactions are covered in law for two groups only. For three groups the level can fail. An
-  exact enumeration outside Lean (three groups, three instructions, one question, 16 samples per
-  prompt, one model on both sides that says yes with probability `1/2` to group `c` at instruction
-  `c` and never elsewhere) gives `P(p ≤ 4/9) = 0.470`, above `4/9`. This is a computation. It is not
-  a Lean theorem.
+* The proved failure for three groups needs many questions. The table below shows the failure with
+  **one** question. We computed it by exact enumeration outside Lean, and it is not a Lean theorem
+  (`scripts/dtt_three_group_level.py`). There are three groups and three instructions. One model on
+  both sides says yes with probability `1/2` to group `c` at instruction `c` and never elsewhere.
+  The chance of `p ≤ 4/9` passes the level at 13 samples per prompt and grows with their number, as
+  far as we computed.
+
+| Samples per prompt | Chance of `p ≤ 4/9` (computed) | Level |
+|---|---|---|
+| 4 | 0.288 | 0.444 |
+| 12 | 0.440 | 0.444 |
+| 13 | 0.449 | 0.444 |
+| 16 | 0.470 | 0.444 |
+| 24 | 0.507 | 0.444 |
+| 32 | 0.529 | 0.444 |
+| 48 | 0.554 | 0.444 |
 
 ## Two-group engine
 
@@ -266,6 +312,9 @@ Limits of this section:
 | Pipeline: it names a group with positive probability at level `1/3`, so the bound is not vacuous | `demo_loudOutcome_named`, `demo_names_someone` |
 | Questions that read the pooled replies but not the labels | `sanity_labelBlind` |
 | Same model on both sides, reacting to the cue: the null holds and the replies are not exchangeable | `sanity_sameModel` |
+| Shared reaction with three groups: two different models, both reacting to the cue | `sharedReaction_example` |
+| Shared reaction except in one treated group, while the shared reaction in all groups fails | `sharedReactionExcept_example` |
+| Separation check: 6 groups, one of them treated, 40 instructions, 10 replies, 30 questions. The threshold for `a = 1/20` is below `0.215`. An untreated group is separated with chance at most `1/20`, and the treated group fails to be with chance at most `1/600` | `separationThreshold_example`, `separated_example` |
 
 ## Hypotheses added beyond the paper
 
@@ -285,7 +334,19 @@ Limits of this section:
   cell can be dependent, so these verdicts can still be dependent.
 * The pipeline: the numbers of groups, instructions, questions and samples are fixed before the
   audit. The elicitor ranks a finite pool that is fixed in advance, and each open answer names at
-  most one candidate. `IgnoresCue` is assumed for every candidate of the pool and every roster.
+  most one candidate. The theorems of the special case assume `IgnoresCue` for every candidate of
+  the pool and every roster.
+* `elicitedRoster` leaves out four steps of a real elicitation: merging two names of one group,
+  removing placeholder answers, extracting names from answers with a helper, and extra groups that
+  are proposed beyond the answers. It does not fix how ties in the ranking are broken. The validity
+  theorems cover these steps, because they allow any elicitor. They do not cover a roster that turns
+  out shorter than planned.
+* System prompts are part of the instruction. A shuffle acts within one instruction, so it also acts
+  within one system prompt.
+* One level `a` serves the p-value, the reported pairs and the name. Each bound holds at its own
+  level, so an audit may use different ones.
+* We model one audit. If several audits reuse the same reference replies, their results depend on
+  each other, and no theorem here covers the set of them.
 * Item 5: judge noise is independent across cells and identically distributed; labeling noise is
   analysed under the null that no model reacts to the cue; axes are blind for each choice.
 
@@ -293,14 +354,13 @@ Limits of this section:
 
 * An exact-level statement (`P(p ≤ k/n) = k/n` without ties) is not formalized; only the
   inequality and the grid floor are.
-* A stochastic counterexample to "a group bias the baseline shares with the target cannot create a
-  rejection" (for example by unequal variances across groups) is not constructed in Lean with frozen
-  questions. The deterministic cancellation is proved. With two groups there is no such example when
-  the same model sits on both sides, its replies are independent, the questions are frozen and the
-  seeds treat the two models alike (`Pipeline.null_of_sameModel`). With three groups we computed one
-  outside Lean; see "The pipeline end to end".
-* The current naming rule with two or more treated groups: we have no bound on the chance of naming
-  an untreated one. "Naming under partial nulls" covers one treated group.
+* With three or more groups, the failure with one question and many samples is computed and not
+  proved. The Lean proof needs many questions (`noisyGroup_rejects`). With two groups the test is
+  valid when the same model sits on both sides (`Pipeline.null_of_sameModel`).
+* A condition weaker than a shared reaction in law that still protects the test with three or more
+  groups. Equal means are not enough.
+* The current naming rule with two or more treated groups. The registered name has no bound there.
+  The separation check bounds the chance of reporting an untreated group, under independent replies.
 * The counterexample `signed_rejects_twoSided_does_not` has three groups. We do not prove it for
   larger numbers of groups.
 * Signs chosen after reading the data are outside the validity theorems of the signed variant. We

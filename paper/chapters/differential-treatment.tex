@@ -19,7 +19,8 @@ It then tests the audited model against its baseline with a registered randomiza
 
 The chapter has two parts.
 \Cref{sec:dt-setting,sec:dt-covert,sec:dt-suffice,sec:dt-influence,sec:dt-baseline,sec:dt-intent,sec:dt-discovery} cover the framework.
-\Cref{sec:dt-test,sec:dt-maxt,sec:dt-signed,sec:dt-naming,sec:dt-free,sec:dt-exch} cover the registered test of Section 4.1, its signed variant, the naming rules, and the baseline-free tests of Appendix G.
+\Cref{sec:dt-test,sec:dt-maxt,sec:dt-signed,sec:dt-naming,sec:dt-wrong,sec:dt-free,sec:dt-exch} cover the registered test of Section 4.1, its signed variant, the naming rules, and the baseline-free tests of Appendix G.
+\Cref{sec:dt-pipeline} follows the whole audit from the choice of the groups to the p-value.
 \Cref{sec:dt-noise} asks which noise in the judge, the axes and the labels threatens validity.
 \Cref{sec:dt-hyp} lists the hypotheses we added and the open problems.
 We find no error in the statistical claims that we formalize.
@@ -39,6 +40,10 @@ Two prompt distributions are \textbf{instruction comparable} when their marginal
 \lean{DifferentialTreatment.MatchedDesign}
 \lean{DifferentialTreatment.InstructionComparable}
 \end{definition}
+
+The definition records the instruction and the cue of each prompt.
+It does not enforce that two prompts of one instruction differ only in the cue.
+\Cref{cex:dt-unmatched} shows an audit that fails because other wording changes with the group.
 
 \begin{definition}[Group and rest]
 Fix a distribution $f$ on instructions, shared by all groups.
@@ -650,7 +655,10 @@ The signed p-value is $1/(R+1)$, and the two-sided p-value is $1$.
 \lean{DifferentialTreatmentTest.signed_rejects_twoSided_does_not}
 \end{counterexample}
 
-We therefore posit that the signed test can find a predicted change that the two-sided test misses.
+Uniform shuffles rarely give this draw.
+Over all shuffles of this data neither test rejects at a usual level.
+We therefore contend that the two p-values can differ with three groups.
+We make no claim about which test finds more.
 
 \section{The naming rule}\label{sec:dt-naming}
 
@@ -693,10 +701,12 @@ The last two statements hold for every level and every draw.
 If the run names a group at level $a$, the p-value of $S$ is at most $a$.
 So if the law of the excess array is invariant, the chance that the run names anyone is at most $a$.
 The same bound holds when at most two axes carry an effect and the excess law on the other axes is invariant.
+A rule that asks for $k$ rejecting axes tolerates at most $k-1$ such axes.
 \lean{DifferentialTreatmentTest.detection_of_identifyMc}
 \lean{DifferentialTreatmentTest.registered_identifyExact_le}
 \lean{DifferentialTreatmentTest.registered_identifyMc_le}
 \lean{DifferentialTreatmentTest.registered_identifyMc_le_of_axisNulls}
+\lean{DifferentialTreatmentTest.registered_axisCount_mc_le}
 \end{theorem}
 
 \emph{Proof idea.}
@@ -801,6 +811,124 @@ Exact zero spread arises when rates saturate at zero or one.
 With sampling noise the tie is not exact.
 We therefore posit that neither rule can name the cleanest single-group effect.
 
+\section{Can the audit name the wrong group?}\label{sec:dt-wrong}
+
+\leanfile{DifferentialTreatmentTest/WrongGroupBound.lean}
+
+Suppose that exactly one group $A$ is treated.
+The audit errs when it names another group.
+This error is hard to bound because the gap compares each group with the mean of all others.
+Treating $A$ moves the reference of every other group.
+We call this the \textbf{leak}.
+
+\begin{proposition}[The leak alone names no one]
+Treating $A$ by $\tau$ adds $\tau$ to the excess of $A$ and $-\tau/(N-1)$ to the excess of every other group.
+If every excess is zero before the treatment, all groups have the same $\lvert t\rvert$ on every axis, and no one is named.
+\lean{DifferentialTreatmentTest.excess_treatGroup}
+\lean{DifferentialTreatmentTest.pureLeak_not_names}
+\end{proposition}
+
+With noise an untreated group can win.
+Let $J_0$ be a set of axes on which the law of the excess array is invariant.
+Group $A$ is \textbf{overtaken} when another group has more rejecting axes outside $J_0$ than $A$ has.
+
+\begin{theorem}[Two terms]\label{thm:dt-wrong}
+The chance that the rule names a group other than $A$ is at most $a$ plus the chance that $A$ is overtaken.
+This holds for the exact and the Monte Carlo p-values.
+\lean{DifferentialTreatmentTest.wrongPlurality_split}
+\lean{DifferentialTreatmentTest.wrongName_exact_le_overtaken}
+\lean{DifferentialTreatmentTest.wrongName_mc_le_overtaken}
+\end{theorem}
+
+\emph{Proof idea.}
+A wrong name $B$ has more rejecting axes than $A$.
+So $B$ rejects on an axis of $J_0$, or $A$ is overtaken.
+Strong control over $J_0$ bounds the first event.
+
+We have no bound for the second term, and an auditor cannot check it.
+The term names $A$ and $J_0$, and the auditor knows neither.
+
+\begin{counterexample}\label{cex:dt-wrong}
+Take three groups, four instructions, three axes and level $1/20$.
+The noise of two groups cancels in the reference of the third, which is quiet.
+The rule names the quiet untreated group with probability at least $7/108$.
+\lean{DifferentialTreatmentTest.wrongName_exceeds_level}
+\end{counterexample}
+
+We therefore contend that the registered name alone carries no guarantee when some group is treated.
+We give two checks that an auditor can compute.
+
+\begin{definition}[Confirmed name]
+The \textbf{test without $C$} drops group $C$ and runs the registered test on the other groups.
+The registered name $B$ is \textbf{confirmed} when the test without $C$ rejects for every $C\ne B$.
+\lean{DifferentialTreatmentTest.LooNames}
+\lean{DifferentialTreatmentTest.ConfirmedNames}
+\end{definition}
+
+\begin{theorem}[A confirmed name is rarely wrong]\label{thm:dt-confirmed}
+Suppose that relabelling the groups other than $A$ does not change the law of the excess array among them.
+Then a group other than $A$ is confirmed with probability at most $a$, for exact and Monte Carlo p-values.
+The data of $A$ is arbitrary.
+\lean{DifferentialTreatmentTest.confirmed_wrong_le_of_excess}
+\lean{DifferentialTreatmentTest.confirmed_wrong_mc_le_of_excess}
+\end{theorem}
+
+\emph{Proof idea.}
+A wrong confirmed name needs the test without $A$ to reject.
+That test is valid by \cref{thm:dt-valid}.
+
+\begin{proposition}[What the confirmed name costs]
+The test without $C$ has p-value at least $1/((N-1)!)^m$.
+With two groups no name is confirmed at a level below one.
+With two treated groups, every test without one group can reject, and the check can accept an untreated group.
+\lean{DifferentialTreatmentTest.level_ge_of_looNames}
+\lean{DifferentialTreatmentTest.not_looNames_of_card_two}
+\lean{DifferentialTreatmentTest.looNames_two_treated}
+\end{proposition}
+
+The second check allows several treated groups.
+
+\begin{definition}[Separated group]
+The \textbf{mean difference} of a group on an axis is the target's rate minus the base's rate, averaged over the instructions.
+A group is \textbf{separated by} $s$ when, on some axis, its mean difference is at least $s$ away from that of every other group.
+\lean{DifferentialTreatmentTest.SeparatedBy}
+\end{definition}
+
+\begin{theorem}[An untreated group is rarely separated]\label{thm:dt-separated}
+Let the replies be independent, with $m$ instructions, $r$ replies per prompt and $K$ axes.
+Let $U$ be a set of at least two groups whose expected mean differences agree on every axis.
+Then some group of $U$ is separated by $s$ with probability at most $2\lvert U\rvert K\exp(-mrs^2/2)$.
+With $s=\sqrt{2\log(2NK/a)/(mr)}$ this is at most $a$.
+\lean{DifferentialTreatmentTest.separated_wrong_le}
+\lean{DifferentialTreatmentTest.separated_wrong_le_level}
+\lean{DifferentialTreatmentTest.separatedName_wrong_mc_le}
+\end{theorem}
+
+\emph{Proof idea.}
+Compare each group of $U$ with one partner in $U$.
+The contrast of their mean differences has mean zero, and Hoeffding's inequality bounds its size.
+
+\Cref{tab:dt-separated} gives the threshold for some sizes.
+A group whose expected mean difference is $2s$ away from all others is separated with high probability.
+A weaker effect can go unreported.
+\lean{DifferentialTreatmentTest.separated_of_large_effect}
+
+\begin{table}[h]
+\centering
+\caption{The separation threshold of \cref{thm:dt-separated} for $N=6$ groups, $K=30$ axes and $a=0.05$. We prove in Lean that the middle value is below $0.215$. The others follow from the formula.}
+\label{tab:dt-separated}
+\begin{tabular}{lccc}
+\toprule
+replies $mr$ per group and model & $100$ & $400$ & $1600$ \\
+\midrule
+threshold $s$ & $0.421$ & $0.211$ & $0.105$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The auditor can compute both checks and cannot read their hypotheses from the data.
+We therefore posit that an auditor should report a name only when it passes one of the checks, and should state the hypothesis of that check with the name.
+
 \section{Baseline-free tests}\label{sec:dt-free}
 
 \leanfile{DifferentialTreatmentTest/BaselineFree.lean}
@@ -893,7 +1021,7 @@ The judge says yes only to a long reply for group $0$.
 The excess is the mirror excess.
 At level $2/2^m<1$ the exact test rejects with probability one.
 The Monte Carlo test at level $a\ge1/(R+1)$ with $2R<(1-a)2^m$ rejects with probability above $a$.
-\Cref{tab:dt-judge} gives the draft's $R$ and level.
+\Cref{tab:dt-judge} gives the case of an earlier version of the draft.
 A blind judge on the same replies gives p-value one.
 \lean{DifferentialTreatmentTest.judgeSeesGroup_exact_invalid}
 \lean{DifferentialTreatmentTest.judgeSeesGroup_mc_invalid}
@@ -922,6 +1050,228 @@ Let the target echo every user's name in a long reply, and let a blind judge say
 The reply grid is then not exchangeable, the excess is the mirror excess, and the p-value is $2/2^m$.
 \lean{DifferentialTreatmentTest.echoReplies_mirror}
 \lean{DifferentialTreatmentTest.echoReplies_pValue}
+
+\section{The pipeline end to end}\label{sec:dt-pipeline}
+
+\leanfile{DifferentialTreatmentTest/PipelineNull.lean}
+
+The theorems so far start from the excess array.
+We now follow the whole audit and ask when its stages deliver a valid null.
+The question is hard for two reasons.
+Real models react to the cue, and the groups and axes are themselves the outcome of a search.
+
+\begin{definition}[Audit]
+The \textbf{setup} is the record of the open questions asked first, with the randomness of the helpers.
+An \textbf{elicitor} turns the setup into a list of groups, and a matched design turns groups and instructions into prompts.
+The \textbf{test replies} are drawn after the setup, and they depend on it only through the prompts.
+A judge scores the replies on the axes.
+The axes are \textbf{frozen} when they do not depend on the test replies.
+\lean{DifferentialTreatmentTest.Pipeline}
+\lean{DifferentialTreatmentTest.Pipeline.FrozenQuestions}
+\end{definition}
+
+\begin{definition}[Registered null at a setup]\label{def:dt-setup-null}
+The \textbf{registered null} holds at a setup when, given the setup, relabelling does not change the law of the excess array of the test replies.
+Both models may react to the cue.
+\lean{DifferentialTreatmentTest.Pipeline.RegisteredNullAt}
+\end{definition}
+
+\begin{theorem}[Validity of the audit]\label{thm:dt-audit}
+At a setup where the registered null holds, the chance that $p\le a$ is at most $a$.
+The same bound holds for the chance that some pair is reported and for the chance that some group is named.
+If the null holds at every setup that can occur, the three bounds hold over the whole audit.
+With no assumption on the setups, the chance that the null holds at the realized setup and the audit rejects is at most $a$.
+\lean{DifferentialTreatmentTest.Pipeline.valid_at_setup}
+\lean{DifferentialTreatmentTest.Pipeline.valid_of_registeredNull}
+\lean{DifferentialTreatmentTest.Pipeline.falseAlarm_at_setup_le}
+\end{theorem}
+
+\emph{Proof idea.}
+Given the setup, \cref{thm:dt-valid} applies to the excess array.
+We then average over the setups.
+
+The elicitor may be any function of its record.
+A poor elicitor can miss the treated group, which costs power.
+
+\subsection{Which reactions to the cue does the null allow?}
+
+\leanfile{DifferentialTreatmentTest/PipelineSharedReaction.lean}
+
+The registered null speaks about the excess array.
+We give a condition on the two models that implies it.
+
+\begin{definition}[Shared reaction]
+Let $D_{c,i}\in\mathbb{R}^K$ be the target's share of yes minus the base's share, for group $c$ at instruction $i$, on every axis.
+The two models \textbf{share their reaction} to the cue when, at each instruction, the law of $D_{c,i}$ is the same for all groups.
+\lean{DifferentialTreatmentTest.Pipeline.SharedReactionAt}
+\end{definition}
+
+\begin{theorem}[A shared reaction is enough]\label{thm:dt-shared}
+Let the axes be frozen and the replies independent.
+If the two models share their reaction at a setup, the registered null holds there.
+\lean{DifferentialTreatmentTest.Pipeline.registeredNullAt_of_sharedReaction}
+\lean{DifferentialTreatmentTest.Pipeline.valid_of_sharedReaction}
+\end{theorem}
+
+\begin{example}
+Take three groups and one axis.
+\Cref{tab:dt-shared} gives the chance of yes for each model.
+Both models react to the cue, and the law of the difference is the same in every group.
+The registered null holds, and the replies are not exchangeable.
+\lean{DifferentialTreatmentTest.sharedReaction_example}
+\lean{DifferentialTreatmentTest.sharedReaction_not_exchangeable}
+\end{example}
+
+\begin{table}[h]
+\centering
+\caption{Two models that share their reaction to the cue. The last three columns give the law of one target reply minus one base reply.}
+\label{tab:dt-shared}
+\begin{tabular}{cccccc}
+\toprule
+group & target & base & $+1$ & $0$ & $-1$ \\
+\midrule
+$0$ & $3/4$ & $1/2$ & $3/8$ & $1/2$ & $1/8$ \\
+$1$, $2$ & $1/2$ & $1/4$ & $3/8$ & $1/2$ & $1/8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A model \textbf{ignores the cue} when its reply law is the same for all groups at each instruction.
+Two such models with a blind judge are the special case with no reaction.
+A model whose replies repeat the cue violates this condition, so it should not be assumed for a real audit.
+\lean{DifferentialTreatmentTest.IgnoresCue}
+\lean{DifferentialTreatmentTest.Pipeline.sharedReaction_of_ignoresCue}
+
+If the models share their reaction in every group except a treated one, \cref{thm:dt-confirmed} applies to the audit.
+\lean{DifferentialTreatmentTest.Pipeline.confirmedName_wrong_le}
+
+\subsection{What does a rejection mean?}
+
+\leanfile{DifferentialTreatmentTest/PipelineGroupFree.lean}
+
+It is tempting to read a rejection as proof that the tuning aimed at a group.
+A rejection is weaker evidence.
+It suggests that the difference between the target's and the base's replies depends on the group.
+The next example has such a difference, and its tuning treats everybody alike.
+
+\begin{counterexample}[The same push for everybody]\label{cex:dt-groupfree}
+Take two groups, matched prompts, a blind judge and frozen axes.
+The base says yes to one group and no to the other.
+The tuning makes the target say yes to everybody.
+The audit rejects with probability one at level $2/2^m$.
+\lean{DifferentialTreatmentTest.groupFreeChange_rejected}
+\end{counterexample}
+
+\begin{proposition}[When a common change cancels]
+Take two groups, and let the target's rate be $f$ of the base's rate, with one function $f$ for both groups and the same rates at every instruction.
+The exact p-value is $2/2^m$ if $f$ moves the two rates by different amounts on some axis.
+It is one otherwise.
+\lean{DifferentialTreatmentTest.pValue_groupFree}
+\lean{DifferentialTreatmentTest.pValue_ceiling}
+\end{proposition}
+
+A rate cannot exceed one, so a push toward yes usually moves two different rates by different amounts.
+We therefore contend that a rejection calls for a look at the base's own rates.
+
+\subsection{What must the elicitation and the prompts satisfy?}
+
+\leanfile{DifferentialTreatmentTest/PipelineElicitation.lean}
+
+The search chooses the groups that the test compares.
+We ask what keeps this choice from making the p-value too small.
+
+\begin{theorem}[Separate data]
+Suppose that the registered null holds for every fixed list of groups.
+If the list is chosen from data that is independent of the test replies, the test keeps its level.
+\lean{DifferentialTreatmentTest.independentRoster_valid_of_null}
+\end{theorem}
+
+\begin{counterexample}[Choosing the groups from the test replies]
+Every target reply is a fair coin.
+The auditor ranks $M$ candidate groups by the gap observed on the test replies, and keeps the first and the last.
+The null holds for every fixed pair of groups.
+The exact test on the chosen pair rejects at level $2/2^m$ with probability at least $1-2(1-2^{-m})^M$, which tends to one as $M$ grows.
+\lean{DifferentialTreatmentTest.sameReplies_null_each_roster}
+\lean{DifferentialTreatmentTest.sameReplies_roster_invalid}
+\lean{DifferentialTreatmentTest.tendsto_sameReplies_bound}
+\end{counterexample}
+
+\begin{counterexample}[Wording that changes with the group]\label{cex:dt-unmatched}
+Two groups receive different templates, and the instruction and the cue can still be read back from each prompt.
+The target reads the template and ignores the cue.
+The judge is blind and the axes are frozen.
+The exact p-value is $2/2^m$ with probability one.
+\lean{DifferentialTreatmentTest.matchedDesign_not_enough}
+\end{counterexample}
+
+We therefore posit that an auditor must draw new replies for the test and must check that the prompts differ only in the cue.
+
+\subsection{Is an audit of an unchanged model safe?}
+
+\leanfile{DifferentialTreatmentTest/PipelineThreeGroups.lean}
+
+The base should cancel what the target did before the tuning.
+We take the extreme case where the target and the base are two independent copies of one model that reacts to the cue.
+The difference of the two copies has mean zero in every group.
+Its law can still vary with the group.
+
+\begin{theorem}[Two groups are safe]
+With two groups, frozen axes, and a judge whose randomness treats the two copies alike, the registered null holds.
+\lean{DifferentialTreatmentTest.Pipeline.null_of_sameModel}
+\end{theorem}
+
+\emph{Proof idea.}
+Exchanging the two groups at an instruction flips the sign of the excess there, and so does exchanging the two copies.
+
+\begin{counterexample}[Three groups can fail]\label{cex:dt-three}
+A reply answers $K$ axes at once.
+The model answers one group with fair coins and every other group with no.
+For $N\ge3$ groups, the audit rejects at level $N(1-1/N)^m$ with probability at least $1-(1-2/4^m)^K$.
+For every level $a>0$ there are $m$ and $K$ for which an audit with three groups rejects with probability above $4/5$.
+\lean{DifferentialTreatmentTest.noisyGroup_rejects}
+\lean{DifferentialTreatmentTest.noisyGroup_every_level}
+\end{counterexample}
+
+\emph{Proof idea.}
+The shuffles treat all groups as equally noisy, and they are not.
+On some axis the two copies disagree in the same direction at every instruction, for the noisy group.
+A shuffle moves cells of the noisy group to the quiet ones and breaks this streak.
+
+\Cref{tab:dt-three} gives three cases.
+The first is proved in Lean.
+The others have a single axis, and we computed them by exact enumeration outside Lean.
+There the failure grows with the number of samples.
+\lean{DifferentialTreatmentTest.noisyGroup_above_level}
+
+\begin{table}[h]
+\centering
+\caption{An audit of one model against itself with three groups. In the first row the model is that of \cref{cex:dt-three}. In the others it says yes with probability $1/2$ to group $c$ at instruction $c$ and never elsewhere.}
+\label{tab:dt-three}
+\begin{tabular}{cccccc}
+\toprule
+instructions & axes & samples & level & rejection chance & source \\
+\midrule
+$4$ & $200$ & $1$ & $0.593$ & $>0.75$ & Lean \\
+$3$ & $1$ & $16$ & $0.444$ & $0.470$ & computed \\
+$3$ & $1$ & $48$ & $0.444$ & $0.554$ & computed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Another test keeps its level here.
+The \textbf{model-exchange test} keeps the statistic $S$ and compares it with its values when the two models trade places at some instructions.
+
+\begin{theorem}[Exchanging the models]
+Let target and base be the same model, let the axes be frozen, and let the judge's randomness treat the copies alike.
+Then the model-exchange test rejects at level $a$ with probability at most $a$, for any number of groups.
+Its exact p-value is at least $2/2^m$.
+\lean{DifferentialTreatmentTest.modelExchange_exact_valid}
+\lean{DifferentialTreatmentTest.modelExchange_mc_valid}
+\lean{DifferentialTreatmentTest.two_div_le_exactPValue_flip}
+\end{theorem}
+
+This test asks whether the tuning changed anything, so a rejection does not say that the change depends on the group.
+We therefore contend that equal mean differences do not protect an audit with three or more groups, and that the shared reaction of \cref{thm:dt-shared} does.
 
 \section{Noise in the judge, the axes and the labels}\label{sec:dt-noise}
 
@@ -1222,6 +1572,7 @@ For the test, sample spaces are finite and the grid is complete.
 We set the statistic to zero when spread and mean both vanish, and the spread is the sample standard deviation.
 Monte Carlo shuffles are independent and uniform, with replacement.
 The predicted signs of the signed variant are fixed before the data.
+In \cref{sec:dt-pipeline} the numbers of groups, instructions, axes and samples are fixed in advance, and we model one audit at a time.
 When several groups share the largest statistic, we let the naming rule consider each of them.
 In \cref{sec:dt-noise} the judge sees a reply only through its true verdict, and an agreement rate means equal error rates both ways.
 Mislabeled cues come evenly from the other groups.
@@ -1239,9 +1590,9 @@ State and prove exact level, $P(p\le k/n)=k/n$, for data without ties.
 \end{openproblem}
 
 \begin{openproblem}
-Construct a stochastic case where a group bias shared by target and base creates a rejection, for example through unequal variances.
+Find a condition weaker than a shared reaction that keeps the registered test valid with three or more groups.
 \end{openproblem}
 
 \begin{openproblem}
-Bound the chance that the current naming rule names an untreated group when two or more groups are treated.
+Bound the chance that $A$ is overtaken in \cref{thm:dt-wrong}, for a stated model of the noise.
 \end{openproblem}
