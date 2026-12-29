@@ -4,12 +4,13 @@ import LeanInterp.DifferentialTreatment.AssociationPowerRegions
 /-!
 # The region that a level of the shuffle test flags (Figure 1 of the CDT draft)
 
-The draft sets its detection threshold on the p-value of the registered test. This test compares the
-statistic `S`, the largest `|t|`, with its value on every shuffle of the group labels. For one data
-set, a level of the p-value acts like a cutoff on `|t|` (`pValue_le_iff_targetGap_outside` in
-`AssociationPowerRegions.lean`). The cutoff comes from the shuffles of the same data, so it can
-change when the target moves. This file asks which positions of a moving target a level flags. It
-answers this for two groups and the smallest possible level.
+The draft sets its detection threshold on the p-value of the registered test. The draft draws random
+shuffles of the group labels. We use the exact version, which compares the statistic `S`, the
+largest `|t|`, with its value on every shuffle. For one data set, a level of the p-value acts like a
+cutoff on `|t|` (`pValue_le_iff_targetGap_outside` in `AssociationPowerRegions.lean`). The cutoff
+comes from the shuffles of the same data, so it can change when the target moves. This file asks
+which positions of a moving target a level flags. It answers this for two groups and the smallest
+possible level.
 
 **Setting.** There are two groups, one behavior question and `m ≥ 2` instructions. The excess of the
 first group at an instruction is its yes rate minus that of the second group in the target, minus
@@ -21,7 +22,7 @@ excess has the same strict sign at every instruction.
 
 **A moving target** (`level_moveGroup_iff`). Move the target's rate for the first group by `g` at
 every instruction. The test at the level `2 / 2^m` does not flag the target exactly when `g` lies
-between minus the largest and minus the smallest excess.
+between minus the largest and minus the smallest excess, end points included.
 
 **The interval need not be centered at the reference** (`level_region_not_centered`). The interval
 of `g` above is centered at minus the midpoint of the smallest and the largest excess. The mean
@@ -38,7 +39,7 @@ every such move (`reject_moveGroup_iff`).
 
 * `excess_shuffle`, `statS_shuffle_iff`, `pairPValue_eq`.
 * `level_iff_oneSign`, `level_moveGroup_iff`.
-* `offCenterRates`, `level_region_not_centered`.
+* `offCenterRates`, `offCenter_positions`, `level_region_not_centered`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -95,8 +96,8 @@ theorem excess_shuffle (x : RateGrid (Fin 2) I Unit) (π : Relabel (Fin 2) I) (i
 
 variable [Nonempty I]
 
-/-- **A shuffle reaches the statistic** exactly when the absolute sum of the excess is at least the
-observed one. -/
+/-- **A shuffle reaches the observed statistic** exactly when the absolute sum of the shuffled
+excess of the first group is at least that of its observed excess. -/
 theorem statS_shuffle_iff (x : RateGrid (Fin 2) I Unit) (π : Relabel (Fin 2) I) :
     statS (DifferentialTreatmentTest.excess x) ≤
         statS (π • DifferentialTreatmentTest.excess x) ↔
@@ -213,10 +214,10 @@ theorem level_iff_oneSign [Nontrivial I] (x : RateGrid (Fin 2) I Unit) :
       exact (strict.trans_le (neg_le_abs _)).not_ge reach
 
 omit [Nonempty I] in
-/-- **A moving target at the smallest level.** Two groups, one question and `m ≥ 2`
-instructions. Move the target's rate for the first group by `g` at every instruction. The p-value
-stays above `2 / 2^m` exactly when some excess plus `g` is at most zero and some excess plus `g` is
-at least zero. So `g` lies between minus the largest and minus the smallest excess. -/
+/-- **A moving target at the smallest level.** Two groups, one question and `m ≥ 2` instructions.
+Move the target's rate for the first group by `g` at every instruction. The p-value stays above
+`2 / 2^m` exactly when some excess plus `g` is at most zero and some excess plus `g` is at least
+zero. So `g` lies between minus the largest and minus the smallest excess, end points included. -/
 theorem level_moveGroup_iff [Nontrivial I] (x : RateGrid (Fin 2) I Unit) (g : ℝ) :
     ¬exactPValue (Relabel (Fin 2) I) statS
         (DifferentialTreatmentTest.excess (moveGroup x 0 g)) ≤ 2 / 2 ^ Fintype.card I ↔
@@ -236,21 +237,21 @@ target has the rates `11/20`, `11/20` and `17/20` for the first group. All other
 noncomputable def offCenterRates : RateGrid (Fin 2) (Fin 3) Unit := fun C i _ =>
   (if C = 0 then ![11 / 20, 11 / 20, 17 / 20] i else 1 / 2, 1 / 2)
 
-/-- **The mean gaps that a level does not flag need not be centered at the reference.** Move the
-target's rate for the first group in `offCenterRates` by `g` at every instruction, for all `g` that
-keep the rates between `0` and `1`. No interval around the reference's mean gap, with equal lengths
-on both sides, holds exactly the mean gaps that the test at the level `1/4` does not flag. For
-`g = 0` the target's mean gap is `3/20` above the reference's, and the test flags it. For
-`g = -3/10` it is `3/20` below, and the test does not flag it. -/
-theorem level_region_not_centered :
-    ¬∃ r : ℝ, ∀ g : ℝ, (∀ C i, 0 ≤ (moveGroup offCenterRates 0 g C i ()).1 ∧
-        (moveGroup offCenterRates 0 g C i ()).1 ≤ 1) →
-      (exactPValue (Relabel (Fin 2) (Fin 3)) statS
-          (DifferentialTreatmentTest.excess (moveGroup offCenterRates 0 g)) ≤ 1 / 4 ↔
-        targetMeanGap (moveGroup offCenterRates 0 g) 0 () ∉
-          Set.Icc (referenceMeanGap offCenterRates 0 () - r)
-            (referenceMeanGap offCenterRates 0 () + r)) := by
-  rintro ⟨r, region⟩
+/-- **Two positions of one target, at the same distance from the reference.** The unmoved target of
+`offCenterRates` has a mean gap `3/20` above the reference's, and the test at the level `1/4` flags
+it. Move the target's rate for the first group by `-3/10` at every instruction. The mean gap is then
+`3/20` below the reference's, and the test does not flag it. All rates lie between `0` and `1`. -/
+theorem offCenter_positions :
+    (∀ g ∈ ({0, -3 / 10} : Set ℝ), ∀ C i, 0 ≤ (moveGroup offCenterRates 0 g C i ()).1 ∧
+        (moveGroup offCenterRates 0 g C i ()).1 ≤ 1) ∧
+      targetMeanGap (moveGroup offCenterRates 0 0) 0 () =
+        referenceMeanGap offCenterRates 0 () + 3 / 20 ∧
+      targetMeanGap (moveGroup offCenterRates 0 (-3 / 10)) 0 () =
+        referenceMeanGap offCenterRates 0 () - 3 / 20 ∧
+      exactPValue (Relabel (Fin 2) (Fin 3)) statS
+        (DifferentialTreatmentTest.excess (moveGroup offCenterRates 0 0)) ≤ 1 / 4 ∧
+      ¬exactPValue (Relabel (Fin 2) (Fin 3)) statS
+        (DifferentialTreatmentTest.excess (moveGroup offCenterRates 0 (-3 / 10))) ≤ 1 / 4 := by
   have others : (univ : Finset (Fin 2)).erase 0 = {1} := by decide
   have reference : referenceMeanGap offCenterRates 0 () = 0 := by
     simp only [referenceMeanGap, colMean, DifferentialTreatmentTest.gap, others, sum_singleton,
@@ -268,20 +269,38 @@ theorem level_region_not_centered :
       sum_singleton, Fintype.card_fin, offCenterRates, ↓reduceIte, one_ne_zero]
     fin_cases i <;> norm_num
   have level : (1 / 4 : ℝ) = 2 / 2 ^ Fintype.card (Fin 3) := by norm_num [Fintype.card_fin]
-  have still := region 0 fun C i => by
-    fin_cases C <;> fin_cases i <;> norm_num [moveGroup, offCenterRates]
-  have moved := region (-3 / 10) fun C i => by
-    fin_cases C <;> fin_cases i <;> norm_num [moveGroup, offCenterRates]
-  rw [target, reference, level] at still moved
-  -- The unmoved target is flagged, so the half-width `r` is below `3/20`.
-  have flagged := still.1 (not_not.1 fun kept => by
+  refine ⟨?_, by rw [target, reference]; norm_num, by rw [target, reference]; norm_num, ?_, ?_⟩
+  · rintro g (rfl | rfl) C i <;> fin_cases C <;> fin_cases i <;>
+      norm_num [moveGroup, offCenterRates]
+  · -- All three excesses are positive.
+    rw [level]
+    refine not_not.1 fun kept => ?_
     obtain ⟨⟨i, low⟩, -⟩ := (level_moveGroup_iff offCenterRates 0).1 kept
     rw [excess] at low
-    fin_cases i <;> norm_num at low)
-  -- The moved target is not flagged, so `r` is at least `3/20`.
-  have kept := (level_moveGroup_iff offCenterRates (-3 / 10)).2
-    ⟨⟨0, by rw [excess]; norm_num⟩, ⟨2, by rw [excess]; norm_num⟩⟩
-  rw [moved, not_not, Set.mem_Icc] at kept
-  exact flagged ⟨by linarith [kept.1], by linarith [kept.1]⟩
+    fin_cases i <;> norm_num at low
+  · -- The first excess is negative after the move, and the third is positive.
+    rw [level]
+    exact (level_moveGroup_iff offCenterRates (-3 / 10)).2
+      ⟨⟨0, by rw [excess]; norm_num⟩, ⟨2, by rw [excess]; norm_num⟩⟩
+
+/-- **The mean gaps that a level does not flag need not be centered at the reference.** Move the
+target's rate for the first group in `offCenterRates` by `g` at every instruction, for all `g` that
+keep the rates between `0` and `1`. Let `A` be a set that is symmetric around the reference's mean
+gap, such as an interval centered there. Then `A` does not hold exactly the mean gaps that the test
+at the level `1/4` does not flag. -/
+theorem level_region_not_centered :
+    ¬∃ A : Set ℝ, (∀ y, referenceMeanGap offCenterRates 0 () + y ∈ A ↔
+        referenceMeanGap offCenterRates 0 () - y ∈ A) ∧
+      ∀ g : ℝ, (∀ C i, 0 ≤ (moveGroup offCenterRates 0 g C i ()).1 ∧
+        (moveGroup offCenterRates 0 g C i ()).1 ≤ 1) →
+        (exactPValue (Relabel (Fin 2) (Fin 3)) statS
+            (DifferentialTreatmentTest.excess (moveGroup offCenterRates 0 g)) ≤ 1 / 4 ↔
+          targetMeanGap (moveGroup offCenterRates 0 g) 0 () ∉ A) := by
+  rintro ⟨A, symmetric, region⟩
+  obtain ⟨range, above, below, flagged, kept⟩ := offCenter_positions
+  have outside := (region 0 (range 0 (Or.inl rfl))).1 flagged
+  rw [region _ (range _ (Or.inr rfl)), not_not, below] at kept
+  rw [above] at outside
+  exact outside ((symmetric _).2 kept)
 
 end LeanInterp.DifferentialTreatment

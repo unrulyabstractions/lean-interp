@@ -21,9 +21,10 @@ reference has no reaction, the target's gap is nonzero exactly when the excess i
 
 **The two shuffle tests.** The **registered test** is the draft's test with a reference. Its
 statistic `S` is the largest `|t|` of the excess over all groups and questions. A **shuffle**
-permutes the group labels within each instruction. The p-value is the share of shuffles whose `S` is
-at least the observed one. The **shuffle test on the target alone** is the same test with the rates
-of the reference set to zero. The Lean names call it the screen (`screenPValue`).
+permutes the group labels within each instruction. The draft draws random shuffles. We use the exact
+version: the p-value is the share of all shuffles whose `S` is at least the observed one. The
+**shuffle test on the target alone** is the same test with the rates of the reference set to zero.
+The Lean names call it the screen (`screenPValue`).
 
 **An untreated target.** Let the target have the same rates as the reference, and let the reference
 have the reaction `r ≠ 0`. The mean excess is zero. With enough replies the threshold test at
@@ -287,9 +288,9 @@ strictly between `0` and `1`. At every instruction the reference has the same ra
 and the target has the higher rate for the first group. The claim: for every level `a` in `(0, 1)`
 and all large enough numbers `n` of replies, the shuffle test on the target alone rejects with at
 least the probability of the registered test. At a level below `2 / 2^m` neither test ever rejects.
-At a higher level we expect the claim, because the chance of no rejection falls exponentially in `n`
-for both tests, and the noise of the reference slows the fall for the registered test. This reason
-is a sketch, and we do not prove the claim. -/
+At a level of at least `2 / 2^m` we expect the claim, because the chance of no rejection falls
+exponentially in `n` for both tests, and the noise of the reference slows the fall for the
+registered test. This reason is a sketch, and we do not prove the claim. -/
 def ScreenEventuallyAtLeastAsPowerful : Prop :=
   ∀ (m : ℕ) (qT qB : Fin 2 → Fin m → Fin 1 → ℝ) (a : ℝ),
     (∀ C i, 0 < qT C i 0 ∧ qT C i 0 < 1) → (∀ C i, 0 < qB C i 0 ∧ qB C i 0 < 1) →

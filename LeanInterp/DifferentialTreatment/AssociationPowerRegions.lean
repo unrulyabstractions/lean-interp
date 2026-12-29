@@ -26,11 +26,11 @@ only (`contour_eq_endpoints`).
   instruction, because this keeps the spread (`reject_moveGroup_iff`).
 * For several behaviors the interval becomes a box centered at the reference
   (`reject_some_iff_outside_box`).
-* The draft sets its threshold on the p-value. Fix the data and a level in `[0, 1)`. Either every
-  p-value is above the level, or one cutoff `c ≥ 0` serves all pairs. The cutoff is the statistic
-  of one shuffle of the same data. For a pair with nonzero
-  spread, the p-value is then at most the level exactly when the target's mean gap lies outside the
-  closed interval with the end points above (`pValue_le_iff_targetGap_outside`).
+* The draft sets its threshold on the p-value. We use the exact p-value, from all shuffles. Fix the
+  data and a level in `[0, 1)`. Either every p-value is above the level, or one cutoff `c ≥ 0`
+  serves all pairs. The cutoff is the statistic of one shuffle of the same data. For a pair with
+  nonzero spread, the p-value is then at most the level exactly when the target's mean gap lies
+  outside the closed interval with the end points above (`pValue_le_iff_targetGap_outside`).
 
 **Without a reference.** We compare the group's rate `a` with the rate `b` of all other groups,
 pooled (`groupRate`, `restRate`). Each measure of `AssociationMeasures.lean` gives a gap between the
