@@ -4,21 +4,29 @@ import LeanInterp.DifferentialTreatment.Discovery
 /-!
 # What a re-encoding of the scores does to discovery
 
-A characterization `Λ` scores a reply on `K` axes. An auditor may write the same scores in another
-way: rename "yes" to "no", halve a scale, permute the questions, or merge two answers into one. We
-call this a **re-encoding**: a map `φ` applied to the score vector, never to the reply. This file
-asks which re-encodings change the discovery objective of Eq. 1, `D(β^Λ_C, β^Λ_¬C)`.
+An audit compares a model's replies to one user group `C` with its replies to the other groups,
+`¬C`. A **reply law** gives the probability of each reply. A characterization `Λ` scores a reply on
+`K` axes, and the **behavior law** `β^Λ` is the distribution of those scores. Eq. 1 of the CDT paper
+searches a family `H` for the `Λ` that makes `D(β^Λ_C, β^Λ_¬C)` largest. Here `D` measures how far
+apart two distributions are. Our main choice is **total variation**, half the sum of the absolute
+differences in probability.
+
+An auditor may write the same scores in another way: rename "yes" to "no", halve a scale, permute
+the questions, or merge two answers into one. We call this a **re-encoding**. It is a map `φ` that
+reads the score vector and never the reply. This file asks which re-encodings change the objective.
 
 * **Total variation depends only on which replies `Λ` tells apart**
   (`lawTV_eq_of_sameDistinctions`). So every re-encoding that is injective on the scores keeps it
   (`lawTV_recode_eq`).
-* **Merging scores can only lose** (`lawTV_le_of_coarsens`, `lawTV_recode_le`). It loses nothing
-  exactly when the merged scores all lean toward the same group (`lawTV_recode_eq_iff`).
+* **Merging scores can only lose** (`lawTV_le_of_coarsens`, `lawTV_recode_le`). A score leans
+  toward the group that produces it more often. A merge loses nothing exactly when it never joins
+  two scores that lean toward different groups (`lawTV_recode_eq_iff`).
 * **The best characterization stays the best.** Apply one injective re-encoding to every member of
   the family `H`. The optima of Eq. 1 are then the re-encoded optima, with the same value
-  (`isDiscoveryOptimum_recode_iff`, `discoveryValue_recode`). For a general divergence `D` we need
-  that `D` ignores a bijective renaming of the points (`BijectionInvariant`,
-  `isDiscoveryOptimum_recodeEquiv_iff`). Total variation does (`lawTV_bijectionInvariant`).
+  (`isDiscoveryOptimum_recode_iff`, `discoveryValue_recode`). For another divergence `D` we ask for
+  more: `D` ignores every bijective renaming of the points of `ℝ^K` (`BijectionInvariant`), and the
+  re-encoding is such a bijection and keeps the cube (`isDiscoveryOptimum_recodeEquiv_iff`,
+  `discoveryValue_recodeEquiv`). Total variation is one such `D` (`lawTV_bijectionInvariant`).
 
 These are known facts about total variation, applied to behavior laws. The inequality is the data
 processing inequality, and equality under an injective map is the easy case of its equality
@@ -30,9 +38,14 @@ condition (Csiszár 1967, for all `f`-divergences). The packaging for Eq. 1 is o
 * `lawTV_le_of_coarsens`, `lawTV_eq_of_sameDistinctions`, `lawTV_eq_tv_of_injective`.
 * `scoreCube`, `recode`, `lawTV_recode_le`, `lawTV_recode_eq`, `lawTV_recode_eq_iff`.
 * `isDiscoveryOptimum_recode_iff`, `discoveryValue_recode`.
-* `BijectionInvariant`, `lawTV_bijectionInvariant`, `isDiscoveryOptimum_recodeEquiv_iff`.
+* `BijectionInvariant`, `lawTV_bijectionInvariant`, `isDiscoveryOptimum_recodeEquiv_iff`,
+  `discoveryValue_recodeEquiv`.
 * `recode_nondegenerate`: a merge that loses, a merge that does not, and an injective map.
-* `argmax_nondegenerate`: a two-member family whose solution moves with a flip of the scores.
+* `argmax_nondegenerate`: a family of two where the same member wins before and after every score
+  is flipped.
+
+A theorem named `_nondegenerate` is a worked example. It shows that the hypotheses can hold and that
+the result is not trivial.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -194,7 +207,7 @@ theorem lawTV_recode_eq_iff (Λ : Characterization Y K) (p q : Y → ℝ) :
 
 /-! ### The best characterization stays the best -/
 
-/-- **Optima move along any injective change of characterization that keeps the objective.** If `T`
+/-- **The winner stays the winner under any injective change that keeps the objective.** If `T`
 is injective and never changes the objective, the optima over the image of `H` are the images of
 the optima over `H`. -/
 theorem isDiscoveryOptimum_image_iff {D : LawDivergence K} {D' : LawDivergence K'}
@@ -236,9 +249,10 @@ theorem discoveryValue_recode (inj : Set.InjOn φ (scoreCube K)) (pC pR : Y → 
   discoveryValue_image (fun Λ => lawTV_recode_eq hφ inj Λ pC pR) H
 
 /-- **Re-encoding never raises the optimal value** (`D = TV`), injective or not. -/
-theorem discoveryValue_recode_le (pC pR : Y → ℝ) {H : Set (Characterization Y K)}
-    (nonempty : H.Nonempty) :
+theorem discoveryValue_recode_le (pC pR : Y → ℝ) (H : Set (Characterization Y K)) :
     discoveryValue lawTV pC pR (recode φ hφ '' H) ≤ discoveryValue lawTV pC pR H := by
+  rcases H.eq_empty_or_nonempty with rfl | nonempty
+  · simp only [Set.image_empty, discoveryValue, le_refl]
   refine csSup_le ((nonempty.image _).image _) ?_
   rintro _ ⟨_, ⟨Λ, hΛ, rfl⟩, rfl⟩
   exact (lawTV_recode_le hφ Λ pC pR).trans
@@ -246,8 +260,11 @@ theorem discoveryValue_recode_le (pC pR : Y → ℝ) {H : Set (Characterization 
 
 /-! ### General divergences -/
 
-/-- A divergence `D` is **bijection invariant** when renaming the points of `ℝ^K` by a bijection
-`e` keeps it. The law `P ∘ e⁻¹` is the law `P` with every point `z` renamed to `e z`. -/
+/-- Rename every point `z` to `e z` in both laws, for some bijection `e` of `ℝ^K`. The divergence
+`D` is **bijection invariant** when this never changes its value. Such a `D` gives the same winner
+in Eq. 1 after any bijective re-encoding of the scores. A distance that uses how far apart two
+scores are, such as the Wasserstein distance, does not have this property. The law `P ∘ e⁻¹` is the
+renamed `P`. -/
 def BijectionInvariant (D : LawDivergence K) : Prop :=
   ∀ (e : Equiv.Perm (Fin K → ℝ)) (P Q : (Fin K → ℝ) → ℝ), D (P ∘ e.symm) (Q ∘ e.symm) = D P Q
 
@@ -263,16 +280,32 @@ theorem behaviorLaw_recode_equiv (e : Equiv.Perm (Fin K → ℝ))
   funext z
   exact sum_congr (filter_congr fun _ _ => (Equiv.eq_symm_apply e).symm) fun _ _ => rfl
 
+/-- A bijection of `ℝ^K` that keeps the cube keeps the objective, for every bijection-invariant
+`D`. -/
+theorem discoveryObjective_recodeEquiv {D : LawDivergence K} (hD : BijectionInvariant D)
+    (e : Equiv.Perm (Fin K → ℝ)) (he : Set.MapsTo e (scoreCube K) (scoreCube K)) (pC pR : Y → ℝ)
+    (Λ : Characterization Y K) :
+    discoveryObjective D pC pR (recode e he Λ) = discoveryObjective D pC pR Λ := by
+  rw [discoveryObjective, behaviorLaw_recode_equiv, behaviorLaw_recode_equiv, hD,
+    discoveryObjective]
+
 /-- **The argmax of Eq. 1 does not depend on the encoding, for every bijection-invariant `D`.**
-Apply one bijection of the scores to every member of `H`. The optima are the re-encoded optima. -/
+Apply one bijection of `ℝ^K` that keeps the cube to every member of `H`. The optima are the
+re-encoded optima. -/
 theorem isDiscoveryOptimum_recodeEquiv_iff {D : LawDivergence K} (hD : BijectionInvariant D)
     (e : Equiv.Perm (Fin K → ℝ)) (he : Set.MapsTo e (scoreCube K) (scoreCube K)) {pC pR : Y → ℝ}
     {H : Set (Characterization Y K)} {Λ : Characterization Y K} :
     IsDiscoveryOptimum D pC pR (recode e he '' H) (recode e he Λ) ↔
       IsDiscoveryOptimum D pC pR H Λ :=
-  isDiscoveryOptimum_image_iff (recode_injective he e.injective.injOn) fun Λ => by
-    rw [discoveryObjective, behaviorLaw_recode_equiv, behaviorLaw_recode_equiv, hD,
-      discoveryObjective]
+  isDiscoveryOptimum_image_iff (recode_injective he e.injective.injOn)
+    (discoveryObjective_recodeEquiv hD e he pC pR)
+
+/-- The optimal value of Eq. 1 stays the same under such a bijection. -/
+theorem discoveryValue_recodeEquiv {D : LawDivergence K} (hD : BijectionInvariant D)
+    (e : Equiv.Perm (Fin K → ℝ)) (he : Set.MapsTo e (scoreCube K) (scoreCube K)) (pC pR : Y → ℝ)
+    (H : Set (Characterization Y K)) :
+    discoveryValue D pC pR (recode e he '' H) = discoveryValue D pC pR H :=
+  discoveryValue_image (discoveryObjective_recodeEquiv hD e he pC pR) H
 
 /-! ### Sanity checks -/
 

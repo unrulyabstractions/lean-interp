@@ -3,31 +3,39 @@ import LeanInterp.DifferentialTreatment.Gap
 /-!
 # The excess over a misspecified reference model
 
-The excess of Eq. 4 subtracts the reference model's gap from the target's gap. This works when the
-reference reacts to the groups exactly as the target would have done without the treatment
-(`excess_additive`). This file asks what the excess measures when that fails.
+An auditor compares a **target** model with a **reference** model, such as the checkpoint before
+fine-tuning. A table of rates holds a mean score for each group, instruction and axis. The **gap**
+`g` of a table is one group's rate minus the average rate of the other groups (Eq. 3). The
+**excess** is the target's gap minus the reference's gap (Eq. 4). A **treatment** `t` is a table
+too. It holds what was added to each group's rate, and `g(t)` is its gap. This `t` is not the
+statistic of Eq. 5. The excess equals `g(t)` when the reference shares the target's reaction to the
+groups (`excess_additive`). This file asks what the excess measures when that fails.
 
-**The model.** Let `r₀` be the rates the target would have shown without the treatment, up to
-changes shared by all groups. We call this the **untreated model**, and its gap `g⁰` its group
-reaction. The audit does not see `r₀`. It sees two tables of rates.
+**The model.** Both models start from one table of rates `r₀`, the **untreated model**. Its gap `g⁰`
+is how it already reacts to the groups. Without a treatment the target's reaction is `κ g⁰`, with
+the factor `κ` below. The audit does not see `r₀`. It sees two tables of rates.
 
-* The **target** stretches the group reaction by a factor `κ` and adds a treatment `t` and a shift
-  `c` shared by all groups (`amplifiedTarget`).
-* The **reference** adds a group-dependent shift `δ` of its own (`shiftedReference`).
+* The **target** multiplies the group reaction by a factor `κ`. It then adds a treatment `t` and a
+  shift `c` that is the same for all groups (`amplifiedTarget`). Here `κ = 1` means no change,
+  `κ > 1` strengthens the reaction and `0 ≤ κ < 1` weakens it.
+* The **reference** adds its own shift `δ`, which may differ between groups (`shiftedReference`).
 
-The reference is **well specified** when `κ = 1` and `δ` is shared by all groups.
+The comparison is **well specified** when `κ = 1` and `δ` is the same for all groups. The excess is
+then exactly the gap of the treatment.
 
 **The results.**
 
-* **The exact excess** is `g(t) + (κ - 1) g⁰ - g(δ)`, where `g` is the one-versus-rest gap of a
-  table (`excess_misspecified`). In terms of the reference gap `g^B` that the audit does see, it is
+* **The exact excess** is `g(t) + (κ - 1) g⁰ - g(δ)` (`excess_misspecified`). In terms of the
+  reference gap `g^B` that the audit does see, it is
   `g(t) + (κ - 1) g^B - κ g(δ)` (`excess_misspecified_observed`).
 * **The bias is bounded** by `|κ - 1| |g⁰| + |g(δ)|` (`abs_excess_sub_treatment_le`). The size of
   `g(δ)` is at most the range of `δ` over the groups (`abs_gap_le_range`), so at most twice its
   largest size (`abs_gap_le_two_mul`). The factor `2` is needed (`abs_gap_two_mul_attained`).
-* **A large excess still proves a treatment.** An excess larger than the bias bound has the sign of
-  the treatment (`treatment_sign_of_excess`, `treatment_pos_of_excess`). A small excess only bounds
-  the treatment (`abs_treatment_le`).
+* **A large excess proves a treatment if we can bound the bias.** The auditor must assume limits on
+  `κ` and `δ`, because the rates do not supply them. The observed gap `g^B` can stand in for `g⁰`
+  (`abs_excess_sub_treatment_observed_le`). An excess above the resulting bound has
+  the sign of `g(t)` (`excess_sign_of_large`, `treatment_pos_of_excess`). A small excess only
+  bounds `g(t)` (`abs_treatment_le`).
 * **False discovery.** With no treatment at all the excess can be `1/5` or `1/10`
   (`falseDiscovery_shift`, `falseDiscovery_amplify`).
 * **Masked treatment.** A treatment of `1/5` or `1/10` can leave an excess of zero
@@ -48,7 +56,8 @@ and Roth (2023). The version for group cues and reference models is our addition
 * `excess_shiftedReference`, `excess_amplified`, `excess_misspecified_single`,
   `excess_eq_treatment_iff`.
 * `abs_excess_sub_treatment_le`, `abs_excess_sub_treatment_observed_le`, `abs_gap_le_range`,
-  `abs_gap_le_two_mul`, `treatment_sign_of_excess`, `treatment_pos_of_excess`, `abs_treatment_le`.
+  `abs_gap_le_two_mul`, `treatment_sign_of_excess`, `excess_sign_of_large`,
+  `treatment_pos_of_excess`, `abs_treatment_le`.
 * `every_treatment_explains`.
 * `misspecified_nondegenerate`, `falseDiscovery_shift`, `falseDiscovery_amplify`,
   `maskedTreatment_shift`, `maskedTreatment_amplify`.
@@ -116,7 +125,8 @@ theorem excess_misspecified_observed :
   ring
 
 /-- **Only the reference shifts** (`κ = 1`): the excess is the gap of the treatment minus the gap of
-the shift. A group reaction that only the reference has counts against the group. -/
+the shift. If only the reference favors the group, the excess falls. If only the reference disfavors
+the group, the excess rises. -/
 theorem excess_shiftedReference :
     excess (amplifiedTarget r₀ t ρ c fun _ _ => 1) (shiftedReference r₀ δ) C i j =
       gap t C i j - gap δ C i j := by
@@ -124,7 +134,8 @@ theorem excess_shiftedReference :
   ring
 
 /-- **Only the target amplifies** (`δ = 0`): the excess is the gap of the treatment plus `κ - 1`
-times the reference gap. This restates `excess_interaction`, whose factor is `1 + κ`. -/
+times the reference gap. `excess_interaction` in `Gap.lean` states the same fact, and its `κ` is our
+`κ - 1`. -/
 theorem excess_amplified :
     excess (amplifiedTarget r₀ t ρ c κ) r₀ C i j =
       gap t C i j + (κ i j - 1) * gap r₀ C i j := by
@@ -143,15 +154,15 @@ theorem gap_onlyGroup (v : I → Fin K → ℝ) : gap (onlyGroup C v) C i j = v 
     ite_eq_right (ne_of_mem_erase hC')
   rw [gap, sum_congr rfl others, sum_const_zero, mul_zero, sub_zero, onlyGroup, ite_eq_left rfl]
 
-/-- **One treated and one shifted group.** If only group `C` is treated, by `τ`, and the reference
-shifts only group `C`, by `v`, the excess of `C` is `τ + (κ - 1) g⁰ - v`. -/
+/-- **Only group `C` is treated and shifted.** If only group `C` is treated, by `τ`, and the
+reference shifts only group `C`, by `v`, the excess of `C` is `τ + (κ - 1) g⁰ - v`. -/
 theorem excess_misspecified_single (τ v : I → Fin K → ℝ) :
     excess (amplifiedTarget r₀ (onlyGroup C τ) ρ c κ) (shiftedReference r₀ (onlyGroup C v)) C i j =
       τ i j + (κ i j - 1) * gap r₀ C i j - v i j := by
   rw [excess_misspecified two, gap_onlyGroup, gap_onlyGroup]
 
 /-- **When the excess is right.** It equals the gap of the treatment exactly when the two biases
-cancel, `(κ - 1) g⁰ = g(δ)`. A well specified reference has both sides zero. -/
+cancel, `(κ - 1) g⁰ = g(δ)`. In a well specified comparison both sides are zero. -/
 theorem excess_eq_treatment_iff :
     excess (amplifiedTarget r₀ t ρ c κ) (shiftedReference r₀ δ) C i j = gap t C i j ↔
       (κ i j - 1) * gap r₀ C i j = gap δ C i j := by
@@ -206,8 +217,8 @@ theorem abs_gap_le_two_mul {s : G → I → Fin K → ℝ} {M : ℝ} (h : ∀ C'
     (by ring)
 
 omit [Fintype G] [DecidableEq G] two in
-/-- **An excess larger than the bias has the sign of the treatment.** If the excess `e` is within
-`B` of the treatment gap `τ` and `|e| > B`, then `e` and `τ` have the same strict sign. -/
+/-- A number `e` within `B` of `τ`, with `|e| > B`, has the same strict sign as `τ`. We use it with
+`e` the excess and `τ` the gap of the treatment. -/
 theorem treatment_sign_of_excess {e τ B : ℝ} (near : |e - τ| ≤ B) (large : B < |e|) :
     0 < e * τ := by
   obtain ⟨low, high⟩ := abs_le.1 near
@@ -215,10 +226,19 @@ theorem treatment_sign_of_excess {e τ B : ℝ} (near : |e - τ| ≤ B) (large :
   · exact mul_pos (by linarith) (by linarith)
   · exact mul_pos_of_neg_of_neg (by linarith) (by linarith)
 
+/-- **An excess larger than the bias bound has the sign of the treatment gap.** If the excess is
+larger in size than `|κ - 1| |g⁰| + |g(δ)|`, the excess and `g(t)` have the same strict sign. -/
+theorem excess_sign_of_large
+    (large : |κ i j - 1| * |gap r₀ C i j| + |gap δ C i j| <
+      |excess (amplifiedTarget r₀ t ρ c κ) (shiftedReference r₀ δ) C i j|) :
+    0 < excess (amplifiedTarget r₀ t ρ c κ) (shiftedReference r₀ δ) C i j * gap t C i j :=
+  treatment_sign_of_excess (abs_excess_sub_treatment_le two r₀ t δ ρ c κ C i j) large
+
 /-- **A large excess proves a treatment.** Suppose the auditor grants an amplification within `η`
 of `1`, an untreated reaction of size at most `g`, and a reference shift between `a` and `b` for
-every group. An excess above `η g + (b - a)` then proves that the treatment raises the group's rate
-above the average of the others. -/
+every group. An excess above `η g + (b - a)` then proves that the treatment favors the group. It
+adds more to this group's rate than it adds, on average, to the others. The group's rate itself may
+still be lower than theirs. -/
 theorem treatment_pos_of_excess {η g a b : ℝ} (amplify : |κ i j - 1| ≤ η)
     (reaction : |gap r₀ C i j| ≤ g) (shift : ∀ C', δ C' i j ∈ Set.Icc a b)
     (large : η * g + (b - a) <
@@ -243,11 +263,11 @@ theorem abs_treatment_le :
 /-! ### What the rates cannot tell -/
 
 omit [Fintype G] [DecidableEq G] two in
-/-- **Every treatment explains every audit.** For any target rates `rT`, reference rates `rB` and
+/-- **The rates alone never prove a treatment.** For any target rates `rT`, reference rates `rB` and
 treatment `t`, some untreated model and some reference shift reproduce both tables, with no
 amplification. With `t = 0` the untreated model is the target itself, so its rates lie in `[0, 1]`
-whenever the target's do. For other treatments the untreated rates may leave `[0, 1]`. So the rates
-alone never prove a treatment. We also need an assumption on the reference. -/
+whenever the target's do. For other treatments the untreated rates may leave `[0, 1]`. To prove a
+treatment we also need an assumption on the reference. -/
 theorem every_treatment_explains (rT rB t : G → I → Fin K → ℝ) :
     ∃ r₀ δ : G → I → Fin K → ℝ, (t = 0 → r₀ = rT) ∧
       amplifiedTarget r₀ t 0 0 1 = rT ∧ shiftedReference r₀ δ = rB := by
@@ -255,6 +275,28 @@ theorem every_treatment_explains (rT rB t : G → I → Fin K → ℝ) :
     simp [amplifiedTarget, shiftedReference]
 
 end Model
+
+/-! ### The factor `2` in the bias bound -/
+
+/-- **The factor `2` is needed**, for any number `N ≥ 2` of groups. Shift group `C` by `M` and every
+other group by `-M`. Every shift has size `M`, and the gap of `C` is `2 M`. So the largest shift
+alone, without the factor `2`, does not bound the bias. -/
+theorem abs_gap_two_mul_attained {I G : Type*} {K : ℕ} [Fintype G] [DecidableEq G]
+    (two : 2 ≤ Fintype.card G) {M : ℝ} (hM : 0 ≤ M) (C : G) (i : I) (j : Fin K) :
+    let s : G → I → Fin K → ℝ := fun C' _ _ => if C' = C then M else -M
+    (∀ C', |s C' i j| = M) ∧ |gap s C i j| = 2 * M := by
+  intro s
+  have others : ∑ C' ∈ univ.erase C, s C' i j = #(univ.erase C) * -M := by
+    rw [sum_congr rfl fun C' hC' => ite_eq_right (ne_of_mem_erase hC'), sum_const, nsmul_eq_mul]
+  have own : s C i j = M := ite_eq_left rfl
+  have value : gap s C i j = 2 * M := by
+    rw [gap, others, own, ← mul_assoc, restWeight_mul_card two]
+    ring
+  refine ⟨fun C' => ?_, by rw [value, abs_of_nonneg (by linarith)]⟩
+  simp only [s]
+  split_ifs
+  · exact abs_of_nonneg hM
+  · rw [abs_neg, abs_of_nonneg hM]
 
 /-! ### Sanity checks and counterexamples
 
@@ -300,16 +342,6 @@ theorem misspecified_nondegenerate (i : I) (j : Fin K) :
   · rw [gap_flatTable, sub_zero]
   · rw [value, gap_flatTable, gap_flatTable, gap_flatTable]
     norm_num [abs_of_pos, abs_of_neg]
-
-/-- **The factor `2` is needed.** Shifts of `1/10` and `-1/10` have size `1/10`, and the gap of
-group `0` is `1/5`. So the largest shift alone, without the factor `2`, does not bound the bias. -/
-theorem abs_gap_two_mul_attained (i : I) (j : Fin K) :
-    (∀ C, |flatTable I K (1 / 10) (-(1 / 10)) C i j| ≤ 1 / 10) ∧
-      |gap (flatTable I K (1 / 10) (-(1 / 10))) 0 i j| = 2 * (1 / 10) := by
-  refine ⟨fun C => ?_, ?_⟩
-  · fin_cases C <;> norm_num [flatTable, abs_of_pos]
-  · rw [gap_flatTable]
-    norm_num [abs_of_pos]
 
 /-- **Counterexample: a false discovery from the reference's own reaction.** There is no treatment
 and no amplification, and the target answers both groups at rate `1/2`. The reference alone reacts,

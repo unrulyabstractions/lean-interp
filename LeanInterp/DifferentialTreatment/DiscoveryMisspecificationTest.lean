@@ -6,19 +6,20 @@ import LeanInterp.DifferentialTreatmentTest.TwoGroups
 # A misspecified reference and the registered test
 
 `DiscoveryMisspecification.lean` shows that the excess carries a bias `(κ - 1) g⁰ - g(δ)` when the
-reference is not the untreated model. This file reads that bias through the permutation test of
-Eq. 5, for two groups and `m` instructions. The excesses are computed from exact rates, so sampling
-noise plays no role here.
+target amplifies its reaction by `κ` and the reference adds its own shift `δ`. This file reads that
+bias through the permutation test of Eq. 5, for two groups and `m` instructions. The excesses are
+computed from exact rates, so sampling noise plays no role here.
 
 * **False discovery.** Suppose there is no treatment, and the bias is the same at every instruction
   and nonzero on some axis. The test then gives the exact p-value `2 / 2^m`
-  (`noTreatment_pValue`). More instructions make the wrong conclusion more certain.
+  (`noTreatment_pValue`). It is `1` for one instruction and falls as `m` grows, so more instructions
+  make the wrong conclusion more certain.
 * **Masked treatment.** Suppose the bias cancels the treatment. The p-value is then `1` for every
   number of instructions (`maskedTreatment_pValue`).
 
 In the first case the excess really does depend on the group, so the test is right to reject its own
 null. Reading that excess as a treatment is the mistake. This reading needs a well specified
-reference.
+comparison.
 
 The two audits of `misspecifiedAudits_pValue` make this concrete with ten instructions. A target
 that treats both groups alike gets the p-value `2 / 2^10`, below `1/100`. A target that treats one
@@ -64,9 +65,9 @@ theorem exactPValue_of_excess_zero {G J : Type*} [Fintype G] [DecidableEq G] [Fi
 
 variable (r₀ t δ : Fin 2 → I → Fin K → ℝ) (ρ c κ : I → Fin K → ℝ)
 
-/-- **A misspecified reference turns no treatment into a sure discovery.** Two groups, `m`
-instructions, no treatment. If the bias `(κ - 1) g⁰ - g(δ)` of group `0` is the same number `b j`
-at every instruction, and `b j ≠ 0` for some axis, the exact p-value is `2 / 2^m`. -/
+/-- **A misspecified reference turns no treatment into a discovery once `m` is large.** Take two
+groups, `m` instructions and no treatment. If the bias `(κ - 1) g⁰ - g(δ)` of group `0` is the same
+number `b j` at every instruction, and `b j ≠ 0` for some axis, the exact p-value is `2 / 2^m`. -/
 theorem noTreatment_pValue [Nonempty I] {b : Fin K → ℝ} (nonzero : ∃ j, b j ≠ 0)
     (bias : ∀ i j, (κ i j - 1) * gap r₀ 0 i j - gap δ 0 i j = b j) :
     exactPValue (Relabel (Fin 2) I) statS

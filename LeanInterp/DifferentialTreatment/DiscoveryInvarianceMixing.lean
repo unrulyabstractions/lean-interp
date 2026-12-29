@@ -1,29 +1,42 @@
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceTStat
 import LeanInterp.DifferentialTreatment.NoiseRobustnessConvergence
+import LeanInterp.DifferentialTreatmentTest.IdentifiedGroup
 
 /-!
 # Mixing axes can reverse the ranking by `|t|`
 
-`DiscoveryInvarianceTStat.lean` shows that the largest `|t|` of Eq. 5 ignores re-encodings that act
-axis by axis. This file shows that the restriction is needed. The re-encoding
+The **excess** says how much more the target favors a group than the reference does, on one
+instruction and one axis (Eq. 4). For each group and axis, `|t|` is the size of the mean excess over
+the instructions divided by its standard error (Eq. 5). A large `|t|` means that the mean excess is
+large compared with its standard error. With two instructions, this happens when the two excesses
+are nearly equal. The statistic `S` is the largest `|t|` over all groups and axes.
+
+`DiscoveryInvarianceTStat.lean` shows that `S` ignores re-encodings that act axis by axis. This file
+shows that the restriction is needed. The re-encoding
 
   `(z₀, z₁) ↦ ((z₀ + z₁) / 2, (z₀ - z₁ + 1) / 2)`
 
 replaces two questions by their average and their (shifted) half difference. It keeps scores in
-`[0, 1]`, it is a bijection, and it is an isomorphism of `BehaviorCategory` (`isIso_mixHom`). So it
-keeps the total variation objective of Eq. 1 for every pair of reply laws
-(`mixAxes_keeps_objective`). It does not keep the ranking by `|t|`:
+`[0, 1]` and it is a bijection, so it keeps the total variation objective of Eq. 1 for every pair of
+reply laws (`mixAxes_keeps_objective`). It is also an isomorphism in `BehaviorCategory`, where the
+arrows are affine re-encodings (`isIso_mixHom`). That category treats the two versions as
+equivalent. The ranking by `|t|` still tells them apart:
 
-* **The most differently treated group changes.** Three groups are ranked by their largest `|t|`.
-  The questions as written give the values `9`, `3/5` and `11/3`, so group `0` comes first and
-  group `1` last. The mixed questions give `9/5`, `5` and `4`. The order is reversed
-  (`groupRanking_not_invariant`).
-* **The best characterization changes.** Of two characterizations of the same replies, the first
-  wins under `S = max |t|` with `9` against `3/5`. After the same mixing of both, the second wins
-  with `5` against `9/5` (`maxT_argmax_not_invariant`).
+* **The group with the largest `|t|` changes.** We rank three groups by their largest `|t|`
+  (`groupStat`). Axiswise changes keep this ranking (`groupStat_rescaleAxes`,
+  `groupStat_reindexGrid`), and mixing does not. The questions as written give the values `9`, `3/5`
+  and `11/3`, so group `0` comes first and group `1` last. The mixed questions give `9/5`, `5` and
+  `4`. The order is reversed (`groupRanking_not_invariant`). The naming rule of
+  `IdentifiedGroup.lean` asks that no group ranks above the named one. It also asks for three axes,
+  so it names no one in this example with two axes.
+* **The characterization with the largest `S` changes.** Suppose an auditor picks the
+  characterization with the largest `S` instead of the largest `D` of Eq. 1. Before mixing, the
+  first of two has `S = 9` and the second has `3/5`. After the same mixing of both, the first has
+  `9/5` and the second has `5` (`maxT_argmax_not_invariant`).
 
-The reason is that `|t|` compares a mean with a spread along one axis at a time. Two noisy axes
-whose noise cancels have a steady average, and two steady axes can have a noisy one. The lack of
+The reason is that `|t|` looks at one axis at a time. Group `1` has two noisy axes. Their noise
+nearly cancels in the average, so mixing raises its `|t|`. Group `0` has one steady axis and one
+noisy axis. Mixing puts the noise into both new axes, so its largest `|t|` falls. The lack of
 invariance of coordinatewise `t` statistics is well known, and Hotelling's `T²` (1931) is the
 classical statistic that is invariant under invertible mixing. We do not formalize `T²`. The
 examples are our addition.
@@ -35,14 +48,15 @@ be stated by their rates.
 
 * `verdictAxes`, `rateModel`, `cellRate_rateModel`: an audit with any given rates.
 * `mixAxes`, `mixHom`, `isIso_mixHom`, `mixAxes_keeps_objective`, `auditExcess_mix`.
-* `groupMaxT`, `groupMaxT_values`, `groupRanking_not_invariant`.
+* `groupStat_rescaleAxes`, `groupStat_reindexGrid`, `groupStat_values`,
+  `groupRanking_not_invariant`.
 * `maxT_values`, `maxT_argmax_not_invariant`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
 
 open Finset
-open DifferentialTreatmentTest (ExcessGrid absT pairT statS)
+open DifferentialTreatmentTest (ExcessGrid absT pairT statS groupStat)
 
 /-! ### An audit with any given rates -/
 
@@ -168,22 +182,33 @@ theorem auditExcess_mix {Y I G X : Type*} [Fintype Y] [Fintype G] [DecidableEq G
     fun _ => rfl
   exact (excess_cellRate_affine two mixed d hT hB C i).trans (mixMatrix_mulVec _)
 
-/-! ### The most differently treated group changes -/
+/-! ### The group with the largest `|t|` changes -/
 
-/-- The **largest `|t|` of a group** over the axes. The audit ranks groups by it. -/
-noncomputable def groupMaxT {G I J : Type*} [Fintype I] [Fintype J] (e : ExcessGrid G I J)
-    (C : G) : EReal :=
-  univ.sup fun j => pairT (C, j) e
+/-- **A nonzero rescaling of each axis keeps the largest `|t|` of every group.** -/
+theorem groupStat_rescaleAxes {G I J : Type*} [Fintype I] [Fintype J] {a : J → ℝ}
+    (ha : ∀ j, a j ≠ 0) (e : ExcessGrid G I J) (C : G) :
+    groupStat (rescaleAxes a e) C = groupStat e C :=
+  sup_congr rfl fun j _ => absT_mul (ha j) fun i => e C i j
 
-/-- With two instructions and two axes whose columns are not constant, the largest `|t|` of a group
-is the larger of two ratios `|e₀ + e₁| / |e₀ - e₁|`. -/
-theorem groupMaxT_two {G : Type*} {e : ExcessGrid G (Fin 2) (Fin 2)} {C : G}
+/-- **Reordering or repeating axes keeps the largest `|t|` of every group.** -/
+theorem groupStat_reindexGrid {G I J J' : Type*} [Fintype I] [Fintype J] [Fintype J']
+    {s : J' → J} (hs : Function.Surjective s) (e : ExcessGrid G I J) (C : G) :
+    groupStat (reindexGrid s e) C = groupStat e C := by
+  refine le_antisymm (Finset.sup_le fun j _ => ?_) (Finset.sup_le fun j _ => ?_)
+  · exact le_sup (f := fun j => pairT (C, j) e) (mem_univ (s j))
+  · obtain ⟨j', rfl⟩ := hs j
+    exact le_sup (f := fun j => pairT (C, j) (reindexGrid s e)) (mem_univ j')
+
+/-- **The largest `|t|` with two instructions and two axes.** On one axis, let `a` and `b` be the
+group's excesses under the two instructions. If `a ≠ b`, then `|t| = |a + b| / |a - b|`. The largest
+`|t|` of the group is the larger of the values on the two axes. -/
+theorem groupStat_two {G : Type*} {e : ExcessGrid G (Fin 2) (Fin 2)} {C : G}
     (h0 : e C 0 0 ≠ e C 1 0) (h1 : e C 0 1 ≠ e C 1 1) :
-    groupMaxT e C = ((max (|e C 0 0 + e C 1 0| / |e C 0 0 - e C 1 0|)
+    groupStat e C = ((max (|e C 0 0 + e C 1 0| / |e C 0 0 - e C 1 0|)
       (|e C 0 1 + e C 1 1| / |e C 0 1 - e C 1 1|) : ℝ) : EReal) := by
   have col0 : pairT (C, 0) e = _ := absT_two (d := fun i => e C i 0) h0
   have col1 : pairT (C, 1) e = _ := absT_two (d := fun i => e C i 1) h1
-  rw [EReal.coe_strictMono.monotone.map_max, ← col0, ← col1, groupMaxT,
+  rw [EReal.coe_strictMono.monotone.map_max, ← col0, ← col1, groupStat,
     show (univ : Finset (Fin 2)) = {0, 1} from rfl, sup_insert, sup_singleton]
 
 /-- The target's rates in the ranking example: three groups, two instructions, two questions. The
@@ -216,13 +241,13 @@ theorem rankingExcess_eq (C : Fin 3) (i j : Fin 2) : rankingExcess C i j = 3 / 4
   fin_cases C <;> fin_cases i <;> fin_cases j <;> norm_num [rankingRates]
 
 /-- **The largest `|t|` of each group, before and after mixing.** -/
-theorem groupMaxT_values :
-    groupMaxT rankingExcess 0 = ((9 : ℝ) : EReal) ∧
-      groupMaxT rankingExcess 1 = ((3 / 5 : ℝ) : EReal) ∧
-      groupMaxT rankingExcess 2 = ((11 / 3 : ℝ) : EReal) ∧
-      groupMaxT rankingExcessMixed 0 = ((9 / 5 : ℝ) : EReal) ∧
-      groupMaxT rankingExcessMixed 1 = ((5 : ℝ) : EReal) ∧
-      groupMaxT rankingExcessMixed 2 = ((4 : ℝ) : EReal) := by
+theorem groupStat_values :
+    groupStat rankingExcess 0 = ((9 : ℝ) : EReal) ∧
+      groupStat rankingExcess 1 = ((3 / 5 : ℝ) : EReal) ∧
+      groupStat rankingExcess 2 = ((11 / 3 : ℝ) : EReal) ∧
+      groupStat rankingExcessMixed 0 = ((9 / 5 : ℝ) : EReal) ∧
+      groupStat rankingExcessMixed 1 = ((5 : ℝ) : EReal) ∧
+      groupStat rankingExcessMixed 2 = ((4 : ℝ) : EReal) := by
   have half : ∀ (_ : Fin 3) (_ _ : Fin 2), (1 / 2 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := fun _ _ _ => by
     norm_num
   have mixed : ∀ C i, rankingExcessMixed C i =
@@ -230,7 +255,7 @@ theorem groupMaxT_values :
         (rankingExcess C i 0 - rankingExcess C i 1) / 2] :=
     auditExcess_mix (by simp) _ (rateModel_isProbabilityVector rankingRates_mem)
       (rateModel_isProbabilityVector half) _
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [groupMaxT_two] <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [groupStat_two] <;>
     norm_num [mixed, rankingExcess_eq, abs_of_pos, abs_of_neg, max_def]
 
 /-- **Counterexample: mixing two axes reverses the ranking of the groups by `|t|`.** The mixing is
@@ -239,16 +264,16 @@ the order is group `0`, then `2`, then `1`. On the mixed questions it is `1`, th
 The target and the reference are proper models (`rateModel_isProbabilityVector`,
 `rankingRates_mem`). -/
 theorem groupRanking_not_invariant :
-    (groupMaxT rankingExcess 1 < groupMaxT rankingExcess 2 ∧
-        groupMaxT rankingExcess 2 < groupMaxT rankingExcess 0) ∧
-      groupMaxT rankingExcessMixed 0 < groupMaxT rankingExcessMixed 2 ∧
-        groupMaxT rankingExcessMixed 2 < groupMaxT rankingExcessMixed 1 := by
-  obtain ⟨r0, r1, r2, m0, m1, m2⟩ := groupMaxT_values
+    (groupStat rankingExcess 1 < groupStat rankingExcess 2 ∧
+        groupStat rankingExcess 2 < groupStat rankingExcess 0) ∧
+      groupStat rankingExcessMixed 0 < groupStat rankingExcessMixed 2 ∧
+        groupStat rankingExcessMixed 2 < groupStat rankingExcessMixed 1 := by
+  obtain ⟨r0, r1, r2, m0, m1, m2⟩ := groupStat_values
   rw [r0, r1, r2, m0, m1, m2]
   simp only [EReal.coe_lt_coe_iff]
   norm_num
 
-/-! ### The best characterization changes -/
+/-! ### The characterization with the largest `S` changes -/
 
 /-- The target's rates in the family example: two groups, two instructions, four questions. The
 second group and the reference answer yes with probability `1/2`. -/
@@ -277,8 +302,8 @@ noncomputable def familyExcess (Λ : Characterization (Fin 4 → Bool) 2) :
 its `|t|` values are the same. -/
 theorem statS_eq_groupMaxT_zero {I J : Type*} [Fintype I] [Fintype J]
     {e : ExcessGrid (Fin 2) I J} (mirror : ∀ i j, e 1 i j = -e 0 i j) :
-    statS e = groupMaxT e 0 := by
-  have reach : ∀ j, pairT (0, j) e ≤ groupMaxT e 0 := fun j =>
+    statS e = groupStat e 0 := by
+  have reach : ∀ j, pairT (0, j) e ≤ groupStat e 0 := fun j =>
     le_sup (f := fun j => pairT (0, j) e) (mem_univ j)
   refine le_antisymm (Finset.sup_le ?_) (Finset.sup_le fun j _ => ?_)
   · rintro ⟨C, j⟩ -
@@ -297,7 +322,7 @@ theorem maxT_values :
       statS (familyExcess (recode mixAxes mixAxes_mapsTo secondPair)) = ((5 : ℝ) : EReal) := by
   have half : ∀ (_ _ : Fin 2) (_ : Fin 4), (1 / 2 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := fun _ _ _ => by
     norm_num
-  have onlyFirst : ∀ Λ, statS (familyExcess Λ) = groupMaxT (familyExcess Λ) 0 := fun Λ =>
+  have onlyFirst : ∀ Λ, statS (familyExcess Λ) = groupStat (familyExcess Λ) 0 := fun Λ =>
     statS_eq_groupMaxT_zero fun i j => excess_mirror _ _ i j
   have raw : ∀ (s : Fin 2 → Fin 4) (i j : Fin 2),
       familyExcess (Homogenization.reindexAxes (verdictAxes 4) s) 0 i j =
@@ -313,7 +338,7 @@ theorem maxT_values :
     auditExcess_mix (by simp) _ (rateModel_isProbabilityVector familyRates_mem)
       (rateModel_isProbabilityVector half) Λ
   simp only [onlyFirst]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [groupMaxT_two] <;>
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [groupStat_two] <;>
     norm_num [mixed, firstPair, secondPair, raw, familyRates, abs_of_pos, abs_of_neg, max_def]
 
 /-- **Counterexample: the characterization with the largest `S = max |t|` depends on the encoding.**

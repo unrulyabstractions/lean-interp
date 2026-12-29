@@ -1,5 +1,5 @@
 import LeanInterp.DifferentialTreatment.DiscoveryInvarianceAxis
-import LeanInterp.DifferentialTreatmentTest.Registered
+import LeanInterp.DifferentialTreatmentTest.SignedStatistic
 
 /-!
 # The standardized excess under re-encodings that act axis by axis
@@ -8,14 +8,15 @@ Eq. 5 divides the mean excess `d̄` of an axis by its standard error `s / √m`.
 re-encodings keep that number.
 
 * **Scale does not matter.** Multiplying a column of excesses by `a > 0` keeps the signed `t`
-  (`signedT_mul_of_pos`). A negative factor flips its sign (`signedT_neg`, `signedT_mul_of_neg`).
+  (`tStat_mul_of_pos`). A negative factor flips its sign (`tStat_neg`, `tStat_mul_of_neg`).
   So `|t|` survives every nonzero factor (`absT_mul`).
 * **The registered test ignores axiswise re-encodings.** Rescale each axis by its own nonzero
   factor, shift it by its own constant, permute the axes or duplicate some. The statistic `S` and
   its permutation p-value stay the same (`statS_auditExcess_axiswise`,
-  `exactPValue_auditExcess_axiswise`, `statS_reindexGrid`, `exactPValue_reindexGrid`).
+  `exactPValue_auditExcess_axiswise`, `statS_auditExcess_reindexAxes`,
+  `exactPValue_auditExcess_reindexAxes`).
 * **Rewording a question as its opposite** flips the signed `t` of that axis and touches no other
-  axis (`signedT_auditExcess_negateAxis`).
+  axis (`tStat_auditExcess_negateAxis`).
 
 `DiscoveryInvarianceMixing.lean` shows that the axis-by-axis restriction is needed: a re-encoding
 that mixes axes can reverse the ranking by `|t|`.
@@ -25,31 +26,27 @@ Hypotheses*). The consequences for the audit are our addition.
 
 ## Main declarations
 
-* `signedT`, `signedT_mul_of_pos`, `signedT_neg`, `signedT_mul_of_neg`, `absT_eq_max`, `absT_mul`.
+* `tStat_mul_of_pos`, `tStat_mul_of_neg`, `absT_mul`. The signed `t` is `tStat`, and its sign flip
+  is `tStat_neg`. Both are in `DifferentialTreatmentTest/SignedStatistic.lean`.
 * `rescaleAxes`, `reindexGrid`, `statS_rescaleAxes`, `statS_reindexGrid`,
   `exactPValue_rescaleAxes`, `exactPValue_reindexGrid`.
 * `auditExcess`, `auditExcess_eq_registered`, `excess_mirror`, `statS_auditExcess_axiswise`,
-  `exactPValue_auditExcess_axiswise`, `signedT_auditExcess_negateAxis`.
-* `absT_two`, `signedT_two`, `signedT_nondegenerate`.
+  `exactPValue_auditExcess_axiswise`, `auditExcess_reindexAxes`, `statS_auditExcess_reindexAxes`,
+  `exactPValue_auditExcess_reindexAxes`, `tStat_auditExcess_negateAxis`.
+* `absT_two`, `tStat_two`, `tStat_nondegenerate`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
 
 open Finset
 open DifferentialTreatmentTest (Relabel ExcessGrid colMean colSD absT pairT statS maxOver
-  exactPValue)
+  exactPValue tStat tStat_neg absT_eq_max)
 
 /-! ### One column -/
 
 section Column
 
 variable {I : Type*} [Fintype I]
-
-/-- The **signed standardized excess** `t = d̄ / (s / √m)` of Eq. 5, in the extended reals. A column
-with zero spread gets `+∞`, `-∞` or `0`, by the sign of its mean. -/
-noncomputable def signedT (d : I → ℝ) : EReal :=
-  if colSD d = 0 then (if colMean d = 0 then 0 else if 0 < colMean d then ⊤ else ⊥)
-  else ((colMean d / (colSD d / √(Fintype.card I)) : ℝ) : EReal)
 
 /-- The mean of a rescaled column is the rescaled mean. -/
 theorem colMean_mul (a : ℝ) (d : I → ℝ) : colMean (fun i => a * d i) = a * colMean d := by
@@ -64,56 +61,27 @@ theorem colSD_mul (a : ℝ) (d : I → ℝ) : colSD (fun i => a * d i) = |a| * c
     colSD]
 
 /-- **A positive rescaling keeps the signed `t`.** Mean and standard error scale together. -/
-theorem signedT_mul_of_pos {a : ℝ} (ha : 0 < a) (d : I → ℝ) :
-    signedT (fun i => a * d i) = signedT d := by
+theorem tStat_mul_of_pos {a : ℝ} (ha : 0 < a) (d : I → ℝ) :
+    tStat (fun i => a * d i) = tStat d := by
   have ratio : a * colMean d / (a * colSD d / √(Fintype.card I)) =
       colMean d / (colSD d / √(Fintype.card I)) := by
     rw [mul_div_assoc a (colSD d), mul_div_mul_left _ _ ha.ne']
-  simp only [signedT, colMean_mul, colSD_mul, abs_of_pos ha, mul_eq_zero, ha.ne', false_or,
+  simp only [tStat, colMean_mul, colSD_mul, abs_of_pos ha, mul_eq_zero, ha.ne', false_or,
     mul_pos_iff_of_pos_left ha, ratio]
 
-/-- **Negating a column flips the sign of its `t`.** -/
-theorem signedT_neg (d : I → ℝ) : signedT (fun i => -d i) = -signedT d := by
-  have mean : colMean (fun i => -d i) = -colMean d := by
-    simpa only [neg_one_mul] using colMean_mul (-1) d
-  have spread : colSD (fun i => -d i) = colSD d := by
-    simpa only [neg_one_mul, abs_neg, abs_one, one_mul] using colSD_mul (-1) d
-  rw [signedT, signedT, mean, spread]
-  by_cases hs : colSD d = 0
-  · rcases lt_trichotomy (colMean d) 0 with hm | hm | hm
-    · simp [hs, hm, hm.ne, hm.not_gt]
-    · simp [hs, hm]
-    · simp [hs, hm, hm.ne', hm.not_gt]
-  · simp only [hs, ite_false, neg_div, EReal.coe_neg]
-
 /-- A negative rescaling flips the sign of `t` and keeps its size. -/
-theorem signedT_mul_of_neg {a : ℝ} (ha : a < 0) (d : I → ℝ) :
-    signedT (fun i => a * d i) = -signedT d := by
-  have flip := signedT_neg fun i => -a * d i
-  rw [signedT_mul_of_pos (neg_pos.2 ha)] at flip
+theorem tStat_mul_of_neg {a : ℝ} (ha : a < 0) (d : I → ℝ) :
+    tStat (fun i => a * d i) = -tStat d := by
+  have flip := tStat_neg fun i => -a * d i
+  rw [tStat_mul_of_pos (neg_pos.2 ha)] at flip
   simpa only [neg_mul, neg_neg] using flip
-
-/-- **The registered `|t|` is the size of the signed `t`**, written as the larger of `t` and
-`-t`. -/
-theorem absT_eq_max (d : I → ℝ) : absT d = max (signedT d) (-signedT d) := by
-  rw [absT, signedT]
-  by_cases hs : colSD d = 0
-  · rcases lt_trichotomy (colMean d) 0 with hm | hm | hm
-    · simp [hs, hm.ne, hm.not_gt]
-    · simp [hs, hm]
-    · simp [hs, hm, hm.ne']
-  · have se : 0 ≤ colSD d / √(Fintype.card I) :=
-      div_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-    simp only [hs, ite_false]
-    rw [← EReal.coe_neg, ← EReal.coe_strictMono.monotone.map_max, ← abs_eq_max_neg, abs_div,
-      abs_of_nonneg se]
 
 /-- **`|t|` ignores every nonzero rescaling.** -/
 theorem absT_mul {a : ℝ} (ha : a ≠ 0) (d : I → ℝ) : absT (fun i => a * d i) = absT d := by
   rw [absT_eq_max, absT_eq_max]
   rcases ha.lt_or_gt with neg | pos
-  · rw [signedT_mul_of_neg neg, neg_neg, max_comm]
-  · rw [signedT_mul_of_pos pos]
+  · rw [tStat_mul_of_neg neg, neg_neg, max_comm]
+  · rw [tStat_mul_of_pos pos]
 
 end Column
 
@@ -189,6 +157,29 @@ theorem auditExcess_eq_registered (d : MatchedDesign I G X) (target base : X →
     DifferentialTreatmentTest.gap]
   ring
 
+/-- Asking the questions of `Λ` in another order, or some of them twice, reindexes the excess
+array. -/
+theorem auditExcess_reindexAxes {K' : ℕ} (d : MatchedDesign I G X) (target base : X → Y → ℝ)
+    (Λ : Characterization Y K) (s : Fin K' → Fin K) :
+    auditExcess d target base (Homogenization.reindexAxes Λ s) =
+      reindexGrid s (auditExcess d target base Λ) := rfl
+
+/-- **The registered statistic ignores the order of the questions and repeated questions.** -/
+theorem statS_auditExcess_reindexAxes [Fintype I] {K' : ℕ} (d : MatchedDesign I G X)
+    (target base : X → Y → ℝ) (Λ : Characterization Y K) {s : Fin K' → Fin K}
+    (hs : Function.Surjective s) :
+    statS (auditExcess d target base (Homogenization.reindexAxes Λ s)) =
+      statS (auditExcess d target base Λ) := by
+  rw [auditExcess_reindexAxes, statS_reindexGrid hs]
+
+/-- **The permutation p-value ignores the order of the questions and repeated questions.** -/
+theorem exactPValue_auditExcess_reindexAxes [Fintype I] [DecidableEq I] {K' : ℕ}
+    (d : MatchedDesign I G X) (target base : X → Y → ℝ) (Λ : Characterization Y K)
+    {s : Fin K' → Fin K} (hs : Function.Surjective s) :
+    exactPValue (Relabel G I) statS (auditExcess d target base (Homogenization.reindexAxes Λ s)) =
+      exactPValue (Relabel G I) statS (auditExcess d target base Λ) := by
+  rw [auditExcess_reindexAxes, exactPValue_reindexGrid hs]
+
 /-- **With two groups, the two excesses are opposite.** -/
 theorem excess_mirror (rT rB : Fin 2 → I → Fin K → ℝ) (i : I) (j : Fin K) :
     excess rT rB 1 i j = -excess rT rB 0 i j := by
@@ -239,11 +230,11 @@ theorem exactPValue_auditExcess_axiswise [DecidableEq I] {a c : Fin K → ℝ} (
 
 /-- **Asking the opposite question flips one sign.** Negating axis `k`, `b ↦ 1 - b`, flips the
 signed `t` of every group on axis `k` and keeps it on every other axis. -/
-theorem signedT_auditExcess_negateAxis (Λ : Characterization Y K) (k : Fin K) (C : G)
+theorem tStat_auditExcess_negateAxis (Λ : Characterization Y K) (k : Fin K) (C : G)
     (j : Fin K) :
-    signedT (fun i => auditExcess d target base (Homogenization.negateAxisAt Λ k) C i j) =
-      if j = k then -signedT (fun i => auditExcess d target base Λ C i j)
-      else signedT fun i => auditExcess d target base Λ C i j := by
+    tStat (fun i => auditExcess d target base (Homogenization.negateAxisAt Λ k) C i j) =
+      if j = k then -tStat (fun i => auditExcess d target base Λ C i j)
+      else tStat fun i => auditExcess d target base Λ C i j := by
   have h : IsAxiswiseRecoding (fun j => if j = k then -1 else 1) (Pi.single k 1) Λ
       (Homogenization.negateAxisAt Λ k) := fun y j => by
     rw [Homogenization.negateAxisAt_score_eq, Homogenization.flipSign, Pi.add_apply,
@@ -252,7 +243,7 @@ theorem signedT_auditExcess_negateAxis (Λ : Characterization Y K) (k : Fin K) (
   simp only [rescaleAxes]
   split_ifs with hj
   · simp only [neg_one_mul]
-    exact signedT_neg _
+    exact tStat_neg _
   · simp only [one_mul]
 
 end Audit
@@ -275,33 +266,33 @@ theorem colSD_two (d : Fin 2 → ℝ) :
     Real.sqrt_sq_eq_abs, abs_div, abs_of_pos (two_pos : (0 : ℝ) < 2)]
 
 /-- With two instructions and unequal excesses `d₀ ≠ d₁`, `t = (d₀ + d₁) / |d₀ - d₁|`. -/
-theorem signedT_two {d : Fin 2 → ℝ} (h : d 0 ≠ d 1) :
-    signedT d = (((d 0 + d 1) / |d 0 - d 1| : ℝ) : EReal) := by
+theorem tStat_two {d : Fin 2 → ℝ} (h : d 0 ≠ d 1) :
+    tStat d = (((d 0 + d 1) / |d 0 - d 1| : ℝ) : EReal) := by
   obtain ⟨mean, se⟩ := colSD_two d
   have pos : 0 < |d 0 - d 1| := abs_pos.2 (sub_ne_zero.2 h)
   have spread : colSD d ≠ 0 := fun zero => by
     rw [zero, zero_div] at se
     linarith
-  rw [signedT, ite_eq_right spread, se, mean, div_div_div_cancel_right₀ two_ne_zero]
+  rw [tStat, ite_eq_right spread, se, mean, div_div_div_cancel_right₀ two_ne_zero]
 
 /-- With two instructions and unequal excesses `d₀ ≠ d₁`, `|t| = |d₀ + d₁| / |d₀ - d₁|`. -/
 theorem absT_two {d : Fin 2 → ℝ} (h : d 0 ≠ d 1) :
     absT d = ((|d 0 + d 1| / |d 0 - d 1| : ℝ) : EReal) := by
-  rw [absT_eq_max, signedT_two h, ← EReal.coe_neg, ← EReal.coe_strictMono.monotone.map_max,
+  rw [absT_eq_max, tStat_two h, ← EReal.coe_neg, ← EReal.coe_strictMono.monotone.map_max,
     ← abs_eq_max_neg, abs_div, abs_abs]
 
 /-- **Sanity check.** The column `(1/10, 3/10)` has `t = 2`. Halving it keeps `t = 2`, and negating
 it gives `-2`. Its `|t|` is `2` throughout. -/
-theorem signedT_nondegenerate :
-    signedT ![1 / 10, 3 / 10] = ((2 : ℝ) : EReal) ∧
-      signedT (fun i => 1 / 2 * (![1 / 10, 3 / 10] : Fin 2 → ℝ) i) = ((2 : ℝ) : EReal) ∧
-      signedT (fun i => -(![1 / 10, 3 / 10] : Fin 2 → ℝ) i) = ((-2 : ℝ) : EReal) ∧
+theorem tStat_nondegenerate :
+    tStat ![1 / 10, 3 / 10] = ((2 : ℝ) : EReal) ∧
+      tStat (fun i => 1 / 2 * (![1 / 10, 3 / 10] : Fin 2 → ℝ) i) = ((2 : ℝ) : EReal) ∧
+      tStat (fun i => -(![1 / 10, 3 / 10] : Fin 2 → ℝ) i) = ((-2 : ℝ) : EReal) ∧
       absT (fun i => -(![1 / 10, 3 / 10] : Fin 2 → ℝ) i) = ((2 : ℝ) : EReal) := by
-  have base : signedT ![1 / 10, 3 / 10] = ((2 : ℝ) : EReal) := by
-    rw [signedT_two (by norm_num)]
+  have base : tStat ![1 / 10, 3 / 10] = ((2 : ℝ) : EReal) := by
+    rw [tStat_two (by norm_num)]
     norm_num [abs_of_neg]
-  refine ⟨base, (signedT_mul_of_pos (by norm_num) _).trans base, ?_, ?_⟩
-  · rw [signedT_neg, base, EReal.coe_neg]
+  refine ⟨base, (tStat_mul_of_pos (by norm_num) _).trans base, ?_, ?_⟩
+  · rw [tStat_neg, base, EReal.coe_neg]
   · rw [DifferentialTreatmentTest.absT_neg, absT_two (by norm_num)]
     norm_num [abs_of_neg]
 
