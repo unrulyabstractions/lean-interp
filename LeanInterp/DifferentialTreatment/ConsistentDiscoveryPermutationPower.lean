@@ -10,22 +10,38 @@ import LeanInterp.DifferentialTreatment.ConsistentDiscoveryPermutation
 companion fact: when some pair is treated, the chance of rejection tends to `1` as the number `n` of
 instructions grows.
 
-**Model.** One instruction is a draw `z` from a law `q` on a finite set `Z`, independently for each
-of the `n` instructions. The draw fixes every rate that the audit measures for that instruction:
-`r z c j` holds the target's and the base's rate for group `c` on axis `j`, both in `[0, 1]`. The
-draw `z` may include the random replies, so the measured rates may be noisy. The excess of a pair on
-one instruction is `drawExcess`, which is Eq. 4 of the paper.
+**The test.** The **target** is the model under audit, and the **base** is the model that it is
+compared with. An **axis** is one question about a reply, and a **rate** is how often the answer is
+yes. A **pair** is a group and an axis. A group's **gap** is its rate minus the mean rate of the
+other groups. Its **excess** is the target's gap minus the base's gap. For each pair, `t` is the
+mean excess over instructions divided by its standard error. The statistic is the largest `|t|` over
+all pairs. A **relabelling** permutes the groups, separately at each instruction. The **exact
+p-value** is the share of relabellings whose statistic is at least the observed one. The **Monte
+Carlo test** estimates this share from `R` random relabellings. A test **rejects** at level `a` when
+its p-value is at most `a`. The test is called **registered** because the paper fixes it before the
+data are read. We write `|G|` and `|J|` for the numbers of groups and axes.
 
-**What treated means.** The pair `(c₀, j₀)` is **treated** when its mean excess is not zero. All
-other groups and axes are arbitrary. In particular an axis may show no excess at all, and other
-pairs may be treated too.
+**Model.** One instruction is a draw `z` from a law `q` on a finite set `Z`. The `n` instructions of
+the audit are independent draws, and together they form the **sample**. The draw `z` fixes every
+rate that the audit measures for that instruction: `r z c j` holds the target's and the base's rate
+for group `c` on axis `j`, both in `[0, 1]`. The draw may include the random replies, so the
+measured rates may be noisy. The excess of a pair on one instruction is `drawExcess` (Eq. 4 of the
+paper).
 
-**Results.** Let `δ ≤ |mean excess of (c₀, j₀)|`. The **size** of an axis is the mean over
-instructions of the group average of the squared excess (`axisSize`). Let `ν > 0` be at most the
-size of every axis whose size is not zero. Such a `ν` always exists (`exists_axisSize_ge`).
+**What treated means.** The pair `(c₀, j₀)` is **treated** when its mean excess is not zero. We ask
+nothing of the other pairs. An axis may show no excess at all, and other pairs may be treated too.
+In particular, treating one group gives the other groups an excess of the opposite sign.
 
-* `prob_pValue_gt_le`: outside an event of probability `2 exp(-n δ² / 32) + |J| exp(-n ν² / 32)`,
-  the exact p-value is at most `|G| |J| (2 exp(-n δ² ν / 512) + exp(-n ν² / 128))`.
+**Quantities.** The **size** of an axis is the mean over instructions of the squared excess,
+averaged over groups (`axisSize`). Let `δ > 0` be a lower bound on the absolute mean excess of
+`(c₀, j₀)`. Let `ν > 0` be a lower bound on every size that is not zero. Such a `ν` always exists
+(`exists_axisSize_ge`).
+
+**Results.** Let there be at least two groups and `n ≥ 2` instructions.
+
+* `prob_pValue_gt_le`: the exact p-value exceeds
+  `|G| |J| (2 exp(-n δ² ν / 512) + exp(-n ν² / 128))` with probability at most
+  `2 exp(-n δ² / 32) + |J| exp(-n ν² / 32)`.
 * `tendsto_prob_exact_rejects`: at every level `a > 0`, the chance that the exact test rejects tends
   to `1`.
 * `mean_mcRejectProb_ge` and `tendsto_mean_mcRejectProb`: the Monte Carlo test with `R` relabellings
@@ -35,16 +51,15 @@ size of every axis whose size is not zero. Such a `ν` always exists (`exists_ax
   give power at least `19/20`.
 
 **Limits.** The rates `δ² ν / 512` and `ν² / 128` come from Hoeffding's inequality and are not
-sharp. The theorem covers rejection of the global null. It does not say that the test names the
-treated pair. The large-sample power of permutation tests is classical (Hoeffding, *The large-sample
-power of tests based on permutations of observations*, 1952), and Dobriban (*Consistency of
-invariance-based randomization tests*, 2022) treats consistency for general groups of
-transformations. Our statement is for the registered statistic, the largest `|t|` over pairs, and
-has explicit constants.
+sharp. The theorem covers rejection only. It does not say that the test names the treated pair. The
+large-sample power of permutation tests is classical (Hoeffding, *The large-sample power of tests
+based on permutations of observations*, 1952), and Dobriban (*Consistency of invariance-based
+randomization tests*, 2022) treats consistency for general groups of transformations. Our statement
+is for the registered statistic, the largest `|t|` over pairs, and has explicit constants.
 
 ## Main declarations
 
-* `drawnRates`, `drawExcess`, `axisSize`, `pValueBound`, `badDrawBound`.
+* `drawnRates`, `drawExcess`, `axisSize`, `pValueBound`, `badSampleBound`.
 * `prob_pValue_gt_le`, `tendsto_prob_exact_rejects`.
 * `mean_pValue_le`, `mean_mcRejectProb_ge`, `tendsto_mean_mcRejectProb`.
 * `twoAxisRates`, `permutation_nondegenerate`.
@@ -71,7 +86,7 @@ noncomputable def drawExcess (r : Z → G → J → ℝ × ℝ) (c : G) (j : J) 
     DifferentialTreatmentTest.gap (fun c' => (r z c' j).2) c
 
 /-- The **size** of axis `j`: the mean over instructions of the group average of the squared excess.
-It is zero exactly when no group shows any excess on the axis. -/
+It is zero exactly when no group shows an excess on any instruction of positive probability. -/
 noncomputable def axisSize (q : Z → ℝ) (r : Z → G → J → ℝ × ℝ) (j : J) : ℝ :=
   testMean q fun z => (∑ c, drawExcess r c j z ^ 2) / Fintype.card G
 
@@ -157,20 +172,22 @@ theorem exists_axisSize_ge [Finite J] (two : 2 ≤ Fintype.card G) {q : Z → �
     · exact Or.inl zero.symm
     · exact Or.inr (least j (mem_filter.2 ⟨mem_univ j, pos⟩))
 
-/-! ### The p-value on most draws -/
+/-! ### The p-value on most samples -/
 
 /-- The bound on the exact p-value: `|G| |J| (2 exp(-n δ² ν / 512) + exp(-n ν² / 128))`. -/
 noncomputable def pValueBound (G J : Type*) [Fintype G] [Fintype J] (δ ν : ℝ) (n : ℕ) : ℝ :=
   Fintype.card G * Fintype.card J *
     (2 * Real.exp (-(n * (δ ^ 2 * ν / 512))) + Real.exp (-(n * (ν ^ 2 / 128))))
 
-/-- The bound on the chance of an unlucky draw of instructions:
-`2 exp(-n δ² / 32) + |J| exp(-n ν² / 32)`. -/
-noncomputable def badDrawBound (J : Type*) [Fintype J] (δ ν : ℝ) (n : ℕ) : ℝ :=
+/-- The bound on the probability of a **bad sample**: `2 exp(-n δ² / 32) + |J| exp(-n ν² / 32)`. A
+sample is bad when the total excess of the treated pair is far from its mean, or when the squared
+excesses of some axis add up to far less than their mean. -/
+noncomputable def badSampleBound (J : Type*) [Fintype J] (δ ν : ℝ) (n : ℕ) : ℝ :=
   2 * Real.exp (-(n * (δ ^ 2 / 32))) + Fintype.card J * Real.exp (-(n * (ν ^ 2 / 32)))
 
 omit [Fintype G] [DecidableEq G] [Fintype J] in
-/-- An event may be enlarged on the draws that have positive probability. -/
+/-- Suppose `E` implies `E'` on every sample of positive probability. Then the probability of `E` is
+at most that of `E'`. -/
 theorem roundProb_mono_of_pos {q : Z → ℝ} (hq : IsProbabilityVector q) {n : ℕ}
     {E E' : (Fin n → Z) → Prop} (sub : ∀ zs, (∀ i, 0 < q (zs i)) → E zs → E' zs) :
     roundProb q n E ≤ roundProb q n E' := by
@@ -190,7 +207,7 @@ theorem roundProb_mono_of_pos {q : Z → ℝ} (hq : IsProbabilityVector q) {n : 
 variable {q : Z → ℝ} {δ ν : ℝ} {c₀ : G} {j₀ : J}
 
 omit [Fintype Z] in
-/-- **The p-value is small on a good draw.** Suppose the observed total excess of `(c₀, j₀)` is at
+/-- **The p-value is small on a good sample.** Suppose the observed total excess of `(c₀, j₀)` is at
 least `n δ / 2`, and the squared excesses of every axis are either all zero or add up to at least
 `n ν / 2`. Then the exact p-value is at most `pValueBound`. -/
 theorem pValue_le_of_good (two : 2 ≤ Fintype.card G)
@@ -238,7 +255,7 @@ theorem prob_pValue_gt_le (two : 2 ≤ Fintype.card G) (hq : IsProbabilityVector
     (treated : δ ≤ |testMean q (drawExcess r c₀ j₀)|) (hν : 0 < ν)
     (sizes : ∀ j, axisSize q r j = 0 ∨ ν ≤ axisSize q r j) {n : ℕ} (hn : 2 ≤ n) :
     roundProb q n (fun zs => pValueBound G J δ ν n < exactPValue (Relabel G (Fin n)) statS
-      (DifferentialTreatmentTest.excess (drawnRates r zs))) ≤ badDrawBound J δ ν n := by
+      (DifferentialTreatmentTest.excess (drawnRates r zs))) ≤ badSampleBound J δ ν n := by
   have n_pos : (0 : ℝ) < n := Nat.cast_pos.2 (by omega)
   -- Rescale the excess of the treated pair and the squared excess of each axis to `[0, 1]`.
   set g : Z → ℝ := fun z => (drawExcess r c₀ j₀ z + 2) / 4
@@ -256,7 +273,7 @@ theorem prob_pValue_gt_le (two : 2 ≤ Fintype.card G) (hq : IsProbabilityVector
     ring
   have h_mean : ∀ j, testMean q (h j) = axisSize q r j / 4 := fun j => by
     simp only [testMean, h, axisSize, ← mul_div_assoc, ← sum_div]
-  -- The two kinds of unlucky draw.
+  -- The two kinds of bad sample.
   set far : (Fin n → Z) → Prop := fun zs => δ / 8 ≤ |(∑ i, g (zs i)) / n - testMean q g|
   set low : J → (Fin n → Z) → Prop := fun j zs =>
     ∑ i, h j (zs i) ≤ n * (testMean q (h j) - ν / 8)
@@ -271,17 +288,17 @@ theorem prob_pValue_gt_le (two : 2 ≤ Fintype.card G) (hq : IsProbabilityVector
       split_ifs <;> norm_num
     · exact (ite_eq_left (show ∑ i, h j (zs i) ≤ _ from hz)).ge
     · ring_nf
-  set unlucky : Option J → (Fin n → Z) → Prop := fun o zs => o.elim (far zs) fun j => low j zs
-  -- Outside them the draw is good, except on draws of probability zero.
+  set bad : Option J → (Fin n → Z) → Prop := fun o zs => o.elim (far zs) fun j => low j zs
+  -- Every other sample is good, except for samples of probability zero.
   have cover := roundProb_mono_of_pos hq (n := n)
     (E := fun zs => pValueBound G J δ ν n < exactPValue (Relabel G (Fin n)) statS
       (DifferentialTreatmentTest.excess (drawnRates r zs)))
-    (E' := fun zs => ∃ o ∈ (univ : Finset (Option J)), unlucky o zs)
+    (E' := fun zs => ∃ o ∈ (univ : Finset (Option J)), bad o zs)
     fun zs pos big => by
-      by_contra lucky
-      push Not at lucky
-      have not_far : ¬ far zs := lucky none (mem_univ _)
-      have not_low : ∀ j, ¬ low j zs := fun j => lucky (some j) (mem_univ _)
+      by_contra good
+      push Not at good
+      have not_far : ¬ far zs := good none (mem_univ _)
+      have not_low : ∀ j, ¬ low j zs := fun j => good (some j) (mem_univ _)
       refine absurd big (not_lt.2 (pValue_le_of_good (c₀ := c₀) (j₀ := j₀) two hr hδ hν hn ?_
         fun j => ?_))
       · have average : (∑ i, g (zs i)) / n - testMean q g =
@@ -306,8 +323,8 @@ theorem prob_pValue_gt_le (two : 2 ≤ Fintype.card G) (hq : IsProbabilityVector
         simp only [h, ← sum_div] at above
         simp only [← sum_div]
         nlinarith [mul_le_mul_of_nonneg_left size n_pos.le]
-  refine cover.trans ((roundProb_exists_le hq univ unlucky).trans ?_)
-  rw [Fintype.sum_option, badDrawBound]
+  refine cover.trans ((roundProb_exists_le hq univ bad).trans ?_)
+  rw [Fintype.sum_option, badSampleBound]
   refine add_le_add far_le ((sum_le_sum fun j _ => low_le j).trans_eq ?_)
   rw [sum_const, card_univ, nsmul_eq_mul]
 
@@ -316,7 +333,7 @@ theorem prob_pValue_gt_le (two : 2 ≤ Fintype.card G) (hq : IsProbabilityVector
 omit [DecidableEq G] in
 /-- Both error bounds tend to `0`. -/
 theorem tendsto_permutation_bounds (hδ : 0 < δ) (hν : 0 < ν) :
-    Tendsto (pValueBound G J δ ν) atTop (𝓝 0) ∧ Tendsto (badDrawBound J δ ν) atTop (𝓝 0) := by
+    Tendsto (pValueBound G J δ ν) atTop (𝓝 0) ∧ Tendsto (badSampleBound J δ ν) atTop (𝓝 0) := by
   constructor
   · have main := ((tendsto_mul_exp_neg 2 (by positivity : 0 < δ ^ 2 * ν / 512)).add
       (tendsto_mul_exp_neg 1 (by positivity : 0 < ν ^ 2 / 128))).const_mul
@@ -346,14 +363,14 @@ theorem tendsto_prob_exact_rejects (two : 2 ≤ Fintype.card G) (hq : IsProbabil
     (prob_pValue_gt_le two hq hr hδ le_rfl hν sizes hn)
 
 /-- **The mean p-value is exponentially small**: under the hypotheses of `prob_pValue_gt_le`, it is
-at most `pValueBound + badDrawBound`. -/
+at most `pValueBound + badSampleBound`. -/
 theorem mean_pValue_le (two : 2 ≤ Fintype.card G) (hq : IsProbabilityVector q)
     (hr : ∀ z c j, (r z c j).1 ∈ Set.Icc (0 : ℝ) 1 ∧ (r z c j).2 ∈ Set.Icc (0 : ℝ) 1) (hδ : 0 < δ)
     (treated : δ ≤ |testMean q (drawExcess r c₀ j₀)|) (hν : 0 < ν)
     (sizes : ∀ j, axisSize q r j = 0 ∨ ν ≤ axisSize q r j) {n : ℕ} (hn : 2 ≤ n) :
     testMean (iidLaw q n) (fun zs => exactPValue (Relabel G (Fin n)) statS
       (DifferentialTreatmentTest.excess (drawnRates r zs))) ≤
-        pValueBound G J δ ν n + badDrawBound J δ ν n := by
+        pValueBound G J δ ν n + badSampleBound J δ ν n := by
   classical
   have law := iidLaw_isProbabilityVector hq n
   have bound_nonneg : 0 ≤ pValueBound G J δ ν n := by unfold pValueBound; positivity
@@ -372,14 +389,14 @@ theorem mean_pValue_le (two : 2 ≤ Fintype.card G) (hq : IsProbabilityVector q)
 
 /-- **The power of the registered Monte Carlo test, for a finite number of instructions.** Under the
 hypotheses of `prob_pValue_gt_le`, the test with `R` random relabellings rejects at any level
-`a ≥ 1 / (R + 1)` with chance at least `1 - R (pValueBound + badDrawBound)`. The chance is over the
-instructions and the relabellings. -/
+`a ≥ 1 / (R + 1)` with chance at least `1 - R (pValueBound + badSampleBound)`. The chance is over
+the instructions and the relabellings. -/
 theorem mean_mcRejectProb_ge (two : 2 ≤ Fintype.card G) (hq : IsProbabilityVector q)
     (hr : ∀ z c j, (r z c j).1 ∈ Set.Icc (0 : ℝ) 1 ∧ (r z c j).2 ∈ Set.Icc (0 : ℝ) 1) (hδ : 0 < δ)
     (treated : δ ≤ |testMean q (drawExcess r c₀ j₀)|) (hν : 0 < ν)
     (sizes : ∀ j, axisSize q r j = 0 ∨ ν ≤ axisSize q r j) {n : ℕ} (hn : 2 ≤ n) (R : ℕ) {a : ℝ}
     (ha : 1 / ((R : ℝ) + 1) ≤ a) :
-    1 - R * (pValueBound G J δ ν n + badDrawBound J δ ν n) ≤
+    1 - R * (pValueBound G J δ ν n + badSampleBound J δ ν n) ≤
       testMean (iidLaw q n) fun zs => mcRejectProb (Relabel G (Fin n)) statS
         (DifferentialTreatmentTest.excess (drawnRates r zs)) R a := by
   have law := iidLaw_isProbabilityVector hq n
@@ -410,7 +427,7 @@ theorem tendsto_mean_mcRejectProb (two : 2 ≤ Fintype.card G) (hq : IsProbabili
   have hδ := abs_pos.2 treated
   obtain ⟨small, rare⟩ := tendsto_permutation_bounds (G := G) (J := J) hδ hν
   have lower : Tendsto (fun n => 1 - R * (pValueBound G J |testMean q (drawExcess r c₀ j₀)| ν n +
-      badDrawBound J |testMean q (drawExcess r c₀ j₀)| ν n)) atTop (𝓝 1) := by
+      badSampleBound J |testMean q (drawExcess r c₀ j₀)| ν n)) atTop (𝓝 1) := by
     simpa only [add_zero, mul_zero, sub_zero] using
       ((small.add rare).const_mul (R : ℝ)).const_sub 1
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' lower tendsto_const_nhds ?_
@@ -479,7 +496,7 @@ theorem permutation_nondegenerate :
   have second := each (((16384 : ℕ) : ℝ) * ((5 / 8) ^ 2 / 128)) (by norm_num)
   have third := each (((16384 : ℕ) : ℝ) * ((3 / 4) ^ 2 / 32)) (by norm_num)
   have fourth := each (((16384 : ℕ) : ℝ) * ((5 / 8) ^ 2 / 32)) (by norm_num)
-  simp only [pValueBound, badDrawBound, Fintype.card_fin]
+  simp only [pValueBound, badSampleBound, Fintype.card_fin]
   push_cast at first second third fourth ⊢
   linarith
 

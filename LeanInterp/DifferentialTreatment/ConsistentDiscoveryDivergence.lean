@@ -2,6 +2,7 @@ import LeanInterp.DifferentialTreatment.ConsistentDiscovery
 import LeanInterp.DifferentialTreatment.MinimaxDiscovery
 import LeanInterp.DifferentialTreatment.Discovery
 import LeanInterp.DifferentialTreatment.Examples
+import LeanInterp.DifferentialTreatment.UniformDiscovery
 
 /-!
 # Discovery with a general divergence is consistent (our addition to CDT, Eq. 1)
@@ -19,8 +20,9 @@ candidate has two readouts, one for the group and one for the rest, and a behavi
 
 **Results.**
 
-* **Laws are learned** (`prob_mean_deviation_le`, `tendsto_prob_law_deviation`). Every entry of an
-  empirical law is within `s` of the truth, except with probability `2 exp(-2 n s²)`.
+* **Laws are learned** (`prob_mean_deviation_le`, `tendsto_prob_law_deviation`). Each single entry
+  of an empirical law is within `s` of the truth, except with probability at most `2 exp(-2 n s²)`.
+  All entries together converge in probability.
 * **Consistency for every continuous divergence** (`tendsto_prob_plugin_isBest`). Suppose the
   objective of each candidate is continuous at the true pair of laws. Then every plug-in maximizer
   is a population maximizer with probability tending to `1`.
@@ -28,8 +30,9 @@ candidate has two readouts, one for the group and one for the rest, and a behavi
   groupings, replies from the law of `U` and from the pooled law of its peers, and searches over all
   pairs `(U, Λ)`. The search finds a solution of Eq. 1 in the limit.
 * **Continuity is needed** (`plugin_inconsistent_of_discontinuous`). The divergence that only asks
-  whether two laws differ gives a search that is wrong with probability `1` at every odd number of
-  rounds. Two samples from the same law almost never look exactly alike.
+  whether two laws differ lets a wrong candidate attain the largest estimate with probability `1` at
+  every odd number of rounds. So the conclusion of the consistency theorem fails there with
+  probability `1` (`plugin_consistency_fails`). The right candidate can tie with the wrong one.
 
 `ConsistentDiscoveryTV.lean` shows that total variation meets the continuity hypothesis, and gives
 an explicit rate for it.
@@ -45,7 +48,7 @@ the plug-in values.
 * `tendsto_prob_plugin_isBest`.
 * `restLaw`, `restLaw_groupReplyLaw`, `pooledArmLaw`, `roundLaw_cellLaw`, `searchCandidate`,
   `search_tendsto_isBest`.
-* `differDivergence`, `plugin_inconsistent_of_discontinuous`.
+* `differDivergence`, `plugin_inconsistent_of_discontinuous`, `plugin_consistency_fails`.
 -/
 
 namespace LeanInterp.DifferentialTreatment.Consistency
@@ -250,7 +253,8 @@ variable {A ι : Type*} [Fintype A] [DecidableEq A]
 
 omit [Fintype Y] [DecidableEq Y] [Fintype A] [DecidableEq A] in
 /-- The **pooled law of the rest** of a group: the average of the reply laws of its peers. Here
-`rest U` lists the other groups of the grouping that contains `U`. -/
+`rest U` lists the other groups of the grouping that contains `U`. For the groups of one grouping it
+is `UniformDiscovery.pooledRest` (`restLaw_erase_eq_pooledRest`). -/
 noncomputable def restLaw (law : A → Y → ℝ) (rest : A → Finset A) (U : A) (y : Y) : ℝ :=
   (∑ V ∈ rest U, law V y) / #(rest U)
 
@@ -263,6 +267,17 @@ theorem restLaw_isProbabilityVector {law : A → Y → ℝ} (hlaw : ∀ U, IsPro
   simp only [restLaw]
   rw [← sum_div, sum_comm, sum_congr rfl fun V _ => (hlaw V).2, sum_const, nsmul_eq_mul, mul_one,
     div_self (Nat.cast_pos.2 (card_pos.2 some_peer)).ne']
+
+omit [Fintype Y] [DecidableEq Y] [Fintype A] in
+/-- For a group of the grouping `S`, whose peers are the other groups of `S`, the pooled law is
+`pooledRest` of `UniformDiscovery.lean`. -/
+theorem restLaw_erase_eq_pooledRest (S : Finset A) {U : A} (hU : U ∈ S) (law : A → Y → ℝ) :
+    restLaw law (fun V => S.erase V) U = UniformDiscovery.pooledRest S U law := by
+  funext y
+  have card : (#(S.erase U) : ℝ) = (#S : ℝ) - 1 := by
+    rw [card_erase_of_mem hU, Nat.cast_sub (card_pos.2 ⟨U, hU⟩), Nat.cast_one]
+  rw [restLaw, UniformDiscovery.pooledRest, card]
+  ring
 
 omit [Fintype Y] [DecidableEq Y] in
 /-- **With one grouping the pooled law is the rest reply law.** If the rest of every group is all
@@ -360,10 +375,12 @@ def differCandidate : Fin 2 → DivergenceCandidate (Fin 4) (Fin 2) 1 :=
   ![⟨![0, 1, 1, 1], ![0, 1, 0, 1], secondReplyAxis⟩,
     ⟨![0, 1, 0, 1], ![1, 0, 1, 0], secondReplyAxis⟩]
 
-/-- **Without continuity the search can fail forever.** Under the differ divergence, candidate `0`
-has population objective `1` and candidate `1` has `0`. Yet at every odd number of rounds candidate
-`1` is a plug-in maximizer with probability `1`. The two samples of candidate `1` come from the same
-law, but an odd number of rounds cannot split evenly, so the samples always differ a little. -/
+/-- **Without continuity a wrong candidate can always look best.** Under the differ divergence,
+candidate `0` has population objective `1` and candidate `1` has `0`. Yet at every odd number of
+rounds candidate `1` is a plug-in maximizer with probability `1`. Candidate `0` can tie with it, so
+whether the report is wrong depends on how ties are broken. The two samples of candidate `1` come
+from the same law, but an odd number of rounds cannot split evenly, so the samples always differ a
+little. -/
 theorem plugin_inconsistent_of_discontinuous (m : ℕ) :
     IsProbabilityVector fourLaw ∧
       populationObjective differDivergence fourLaw (differCandidate 0) = 1 ∧
@@ -425,5 +442,24 @@ theorem plugin_inconsistent_of_discontinuous (m : ℕ) :
       split_ifs <;> norm_num
     unfold roundProb probOf
     simp only [always, ite_true, mul_one, (iidLaw_isProbabilityVector prob _).2]
+
+/-- **The conclusion of `tendsto_prob_plugin_isBest` fails without continuity.** In the example
+above, the event that every plug-in maximizer is a population maximizer has probability `0` at every
+odd number of rounds. -/
+theorem plugin_consistency_fails (m : ℕ) :
+    roundProb fourLaw (2 * m + 1) (fun zs => ∀ e,
+      IsBest (fun e' => pluginObjective differDivergence zs (differCandidate e')) e →
+        IsBest (fun e' => populationObjective differDivergence fourLaw (differCandidate e')) e) =
+      0 := by
+  obtain ⟨prob, one, zero, always⟩ := plugin_inconsistent_of_discontinuous m
+  have complement := roundProb_add_not prob fun zs : Fin (2 * m + 1) → Fin 4 =>
+    IsBest (fun e => pluginObjective differDivergence zs (differCandidate e)) 1
+  rw [always] at complement
+  refine le_antisymm ((roundProb_mono prob fun zs all best => ?_).trans
+    (by linarith : _ ≤ (0 : ℝ))) (roundProb_nonneg prob _)
+  -- If candidate `1` is a plug-in maximizer, it would have to be a population maximizer.
+  have wrong := all 1 best 0
+  simp only [one, zero] at wrong
+  linarith
 
 end LeanInterp.DifferentialTreatment.Consistency

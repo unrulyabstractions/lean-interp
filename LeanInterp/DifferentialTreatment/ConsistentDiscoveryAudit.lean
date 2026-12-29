@@ -31,7 +31,8 @@ axes. The empirical gap (`empiricalGap`) is the average over the `n` rounds.
   group is reported with probability at most `|F| exp(-n γ² / 8)`. The constant is `8` rather than
   `2` because gaps range over `[-1, 1]`.
 * `audit_tendsto_group`: if all best candidates name the group `u₀`, the reported group is `u₀` with
-  probability tending to `1`.
+  probability tending to `1`. When one group is treated and the axes show it, `u₀` is that group. In
+  general the best group need not be a treated one (`JointDiscoveryIdentify.lean`).
 * `audit_mean_regret_le`: the rate gap of the report is on average at most `2 √(2 log|F| / n)` below
   the best rate gap.
 * `audit_nondegenerate`: two groupings of two groups, two descriptions, one treated group with gap
@@ -90,8 +91,10 @@ variable {I A X Y ι : Type*} [Fintype Y] {K : ℕ}
 /-- A **candidate of the search**: a group `U`, the index of a behavior description, and an axis. -/
 abbrev SearchCandidate (A ι : Type*) (K : ℕ) := A × ι × Fin K
 
-/-- The **rate gap** of the candidate `(U, h, j)`: the rate of behavior `j` of the description
-`Λ h` for group `U`, minus the average of its rates over the groups of `rest U`. -/
+/-- The **rate gap** of the candidate `(U, h, j)`: the rate of behavior `j` of the description `Λ h`
+for group `U`, minus the average of its rates over the groups of `rest U`. If `rest U` is empty the
+subtracted average is `0`, so a meaningful search gives every group a peer. For the groups of one
+grouping this is `UniformDiscovery.Candidate.gap`, with the groupings encoded by `rest`. -/
 noncomputable def rateGap [Fintype X] [DecidableEq X] [Fintype I] (d : MatchedDesign I A X)
     (f : I → ℝ) (llm : X → Y → ℝ) (Λ : ι → Characterization Y K) (rest : A → Finset A)
     (c : SearchCandidate A ι K) : ℝ :=

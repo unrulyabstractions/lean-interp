@@ -11,7 +11,7 @@ difference. This file proves consistency of two tests.
   the likelihood-ratio test. For any fixed `TV(p_C, p_¬C) > 0` its false positive rate tends to `0`
   and its power tends to `1` (`tendsto_countTest_falsePositive`, `tendsto_countTest_power`).
 * **The level-`α` score test** (`levelTest`) keeps the false positive rate below a fixed `α` at
-  every number of rounds. It flags when the average score exceeds the null value by
+  every number `n ≥ 1` of rounds. It flags when the average score exceeds the null value by
   `√(log(1/α) / (2n))`. It never flags with probability above `α` when the true mean is at most the
   null value (`levelTest_falsePositive_le`). Its power tends to `1` for every mean above the null
   value (`tendsto_levelTest_power`).
@@ -110,8 +110,8 @@ theorem tendsto_levelRadius (α : ℝ) : Tendsto (levelRadius α) atTop (𝓝 0)
   rw [Real.sqrt_zero] at outside
   exact outside
 
-/-- **The false positive rate is at most `α` at every number of rounds.** If the true mean of the
-score is at most the null value `μ₀`, the test flags with probability at most `α`, for
+/-- **The false positive rate is at most `α` at every number `n ≥ 1` of rounds.** If the true mean
+of the score is at most the null value `μ₀`, the test flags with probability at most `α`, for
 `0 < α ≤ 1` and `n ≥ 1`. -/
 theorem levelTest_falsePositive_le {q : Z → ℝ} (hq : IsProbabilityVector q) {g : Z → ℝ}
     (hg : ∀ z, g z ∈ Set.Icc (0 : ℝ) 1) {μ₀ α : ℝ} (null : testMean q g ≤ μ₀) (hα : 0 < α)

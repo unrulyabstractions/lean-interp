@@ -108,10 +108,11 @@ for a prose summary and the map from the paper to the Lean names.
 * `UniformDiscoveryTV`, `UniformDiscoveryPrice`, `UniformDiscoveryInfinite`: the same for total
   variation, its dimension price, and searches over infinitely many axes.
 * `ConsistentDiscovery`, `ConsistentDiscoveryRate`, `ConsistentDiscoveryAudit`,
-  `ConsistentDiscoveryDivergence`, `ConsistentDiscoveryTV`: the empirical discovery search finds the
-  true answer in the limit, with rates, for rate gaps and for general divergences.
+  `ConsistentDiscoveryDivergence`, `ConsistentDiscoveryTV`: the empirical discovery search finds a
+  best candidate in the limit, with rates, for rate gaps and for continuous divergences.
 * `ConsistentDiscoveryPower`, `ConsistentDiscoveryLocal`: the power of the count test and the gap
-  test tends to `1`, and the detection boundary is at `TV ≈ 1 / √n`.
+  test tends to `1`, and the detection boundary is at `TV ≈ 1 / √n` when the rest's law is bounded
+  away from zero.
 * `ConsistentDiscoveryPermutation`, `ConsistentDiscoveryPermutationPower`: the power of the
   registered permutation test tends to `1` when a pair is treated.
 -/

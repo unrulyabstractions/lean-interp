@@ -5,23 +5,27 @@ import LeanInterp.DifferentialTreatment.UniformDiscoverySampling
 # The empirical discovery argmax is consistent (our addition to CDT, Eq. 1)
 
 Discovery searches a finite family `F` of **candidates**. A candidate pairs a user group with a
-way to describe behavior. Each candidate `e` has a **population value** `V e`, which says how far
-apart the group and the rest truly are. The auditor does not know `V`. The auditor runs `n`
+description of behavior. The **rest** is all the other groups. Each candidate `e` has a
+**population value** `V e`, which measures how differently the model treats the group and the rest.
+The auditor does not know `V`. The auditor runs `n`
 independent **rounds**, estimates every value from the same rounds, and reports a candidate with
 the largest estimate. We ask when that report is right.
 
-**Model.** One round is an outcome `z` of a finite type `Z`, drawn from a law `q`. A round can hold
+**Model.** A **law** is a probability distribution on a finite set. One round is an outcome `z` of a
+finite type `Z`, drawn from a law `q`. We write `E_q f = ∑ q(z) f(z)` for the mean of `f` under `q`
+(`testMean q f` in Lean). A round can hold
 one instruction and the replies of every group to it. The replies of one round may depend on each
 other. Candidate `e` scores a round by `h e z ∈ [0, 1]`. Its population value is the mean score
 `V e = E_q (h e)`, and its **empirical value** `V̂ e` is the average score over the `n` rounds.
 `ConsistentDiscoveryAudit.lean` builds this model from the paper's matched prompts, and
-`ConsistentDiscoveryDivergence.lean` treats a general divergence `D`, which is not a mean score.
+`ConsistentDiscoveryDivergence.lean` treats values given by a divergence `D` between two laws. Such
+a value need not be a mean score.
 
 **Ties.** Several candidates can share the largest empirical value. Every bound below covers all of
 them at once: we bound the chance that *some* empirical maximizer is wrong. So the bounds hold for
 every tie-breaking rule.
 
-**Results.** We write `|F|` for the number of candidates.
+**Results.** We write `|F|` for the number of candidates and `Sᶜ` for the candidates outside `S`.
 
 * **Error under a margin** (`prob_best_notMem_le`). Suppose every candidate outside a set `S` has a
   value at least `γ` below the best one. Then an empirical maximizer lies outside `S` with
@@ -59,21 +63,22 @@ variable {Z F : Type*} [Fintype Z]
 /-! ### Probabilities over independent rounds -/
 
 open scoped Classical in
-/-- The **probability of an event** `E` over `n` independent rounds, each drawn from the law `q`. It
-is `probOf` of `Selection.lean` for the law of `n` rounds, with no decidability assumption on `E`.
--/
+/-- The **probability of an event** `E` over `n` independent rounds, each drawn from the law `q`:
+the sum of the probabilities of the outcomes in `E`. It is `probOf` of `Selection.lean` for the law
+of `n` rounds, with no decidability assumption on `E`. -/
 noncomputable def roundProb (q : Z → ℝ) (n : ℕ) (E : (Fin n → Z) → Prop) : ℝ :=
   probOf (iidLaw q n) E
 
-/-- For a decidable event, `roundProb` is `probOf`, whatever the decision procedure. -/
+/-- `roundProb` agrees with `probOf` of `Selection.lean`. This is a technical lemma: Lean attaches a
+decision procedure to the event in `probOf`, and the value does not depend on it. -/
 theorem roundProb_eq_probOf (q : Z → ℝ) (n : ℕ) (E : (Fin n → Z) → Prop) [DecidablePred E] :
     roundProb q n E = probOf (iidLaw q n) E := by
   unfold roundProb probOf
   refine sum_congr rfl fun zs _ => ?_
   by_cases h : E zs <;> simp only [h, ite_true, ite_false]
 
-/-- A `[0, 1]` function that is at least the indicator of an event has a mean at least the
-probability of the event. -/
+/-- Let `φ ≥ 0`, and let `φ ≥ 1` whenever `E` occurs. Then the probability of `E` is at most the
+mean of `φ`. -/
 theorem roundProb_le_testMean {q : Z → ℝ} (hq : IsProbabilityVector q) {n : ℕ}
     {E : (Fin n → Z) → Prop} {φ : (Fin n → Z) → ℝ} (nonneg : ∀ zs, 0 ≤ φ zs)
     (one : ∀ zs, E zs → 1 ≤ φ zs) : roundProb q n E ≤ testMean (iidLaw q n) φ := by
@@ -157,8 +162,8 @@ candidates can be maximizers at once. -/
 def IsBest (V : F → ℝ) (e : F) : Prop := ∀ e', V e' ≤ V e
 
 /-- The set `S` of candidates has **margin** `γ`: some candidate beats every candidate outside `S`
-by at least `γ`. For `γ > 0` that candidate lies in `S`. With `S = {e₀}` this says that `e₀` is the
-unique best candidate and leads every other by `γ`. -/
+by at least `γ`. For `γ > 0` that candidate lies in `S`, and with `S = {e₀}` the margin says that
+`e₀` is the unique best candidate and leads every other by at least `γ`. -/
 def HasMargin (V : F → ℝ) (S : Set F) (γ : ℝ) : Prop := ∃ e₀, ∀ e ∉ S, V e + γ ≤ V e₀
 
 omit [Fintype Z] in
@@ -199,9 +204,9 @@ theorem sum_pairScore (h : F → Z → ℝ) (e e₀ : F) {n : ℕ} (zs : Fin n �
   simp only [pairScore, ← sum_div, sum_sub_distrib, sum_add_distrib, sum_const, card_univ,
     Fintype.card_fin, nsmul_eq_mul, mul_one]
 
-/-- **One bad candidate rarely looks as good as a better one.** If the value of `e` is at least
-`γ ≥ 0` below the value of `e₀`, then the total score of `e` reaches that of `e₀` with probability
-at most `exp(-n γ² / 2)`. The proof applies Hoeffding's inequality to the pair score. -/
+/-- **A worse candidate overtakes a better one with small probability.** If the value of `e` is at
+least `γ ≥ 0` below the value of `e₀`, then the total score of `e` reaches that of `e₀` with
+probability at most `exp(-n γ² / 2)`. The proof applies Hoeffding's inequality to the pair score. -/
 theorem prob_pair_le {q : Z → ℝ} (hq : IsProbabilityVector q) {h : F → Z → ℝ}
     (hh : ∀ e z, h e z ∈ Set.Icc (0 : ℝ) 1) {e e₀ : F} {γ : ℝ} (hγ : 0 ≤ γ)
     (gap : populationValue q h e + γ ≤ populationValue q h e₀) (n : ℕ) :
@@ -249,9 +254,9 @@ theorem prob_best_notMem_le [Fintype F] {q : Z → ℝ} (hq : IsProbabilityVecto
   exact sum_le_card_nsmul _ _ _ fun e he =>
     prob_pair_le hq hh hγ (lead e (by simpa using he)) n
 
-/-- **The chance of a wrong report.** Let `e₀` be the unique best candidate, ahead of every other
-by `γ ≥ 0`. Some candidate other than `e₀` attains the largest empirical value with probability at
-most `(|F| - 1) exp(-n γ² / 2)`. -/
+/-- **The chance of a wrong report.** Let `e₀` lead every other candidate by at least `γ ≥ 0`. For
+`γ > 0` it is the unique best candidate. Some candidate other than `e₀` attains the largest
+empirical value with probability at most `(|F| - 1) exp(-n γ² / 2)`. -/
 theorem prob_wrong_le [Fintype F] {q : Z → ℝ} (hq : IsProbabilityVector q) {h : F → Z → ℝ}
     (hh : ∀ e z, h e z ∈ Set.Icc (0 : ℝ) 1) {e₀ : F} {γ : ℝ} (hγ : 0 ≤ γ)
     (lead : ∀ e ≠ e₀, populationValue q h e + γ ≤ populationValue q h e₀) (n : ℕ) :
@@ -267,8 +272,8 @@ theorem prob_wrong_le [Fintype F] {q : Z → ℝ} (hq : IsProbabilityVector q) {
   rw [others _ fun e => by simp]
 
 /-- **Enough rounds for a correct report.** With margin `γ > 0`, once
-`n ≥ 2 log(|F| / δ) / γ²` the report is wrong with probability at most `δ`. The search size `|F|`
-costs only its logarithm. -/
+`n ≥ 2 log(|F| / δ) / γ²` the report is wrong with probability at most `δ`. The number of rounds
+grows with the logarithm of `|F|`. -/
 theorem prob_wrong_le_of_le [Fintype F] {q : Z → ℝ} (hq : IsProbabilityVector q) {h : F → Z → ℝ}
     (hh : ∀ e z, h e z ∈ Set.Icc (0 : ℝ) 1) {e₀ : F} {γ : ℝ} (hγ : 0 < γ)
     (lead : ∀ e ≠ e₀, populationValue q h e + γ ≤ populationValue q h e₀) {δ : ℝ} (hδ : 0 < δ)

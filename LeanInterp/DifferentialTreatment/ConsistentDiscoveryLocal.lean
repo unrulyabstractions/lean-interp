@@ -6,29 +6,39 @@ import Mathlib.Probability.Distributions.Gaussian.Real
 /-!
 # The detection boundary is `TV ≈ 1 / √n` (our addition)
 
-`ConsistentDiscoveryPower.lean` fixes the difference between two reply laws and lets the number `n`
-of replies grow. Then the power tends to `1`. Here the difference may shrink as `n` grows. This is
-the setting of **local alternatives**: it asks which differences are at the edge of what `n` replies
-can show. The answer is `TV ≈ c / √n`.
+**Setting.** The auditor reads `n` independent replies. They all come from the law `p_C` of one user
+group, or they all come from the law `p_¬C` of the **rest**, which pools the other groups. A **law**
+is a probability distribution, and `p^⊗n` is the law of `n` independent replies from `p`. The
+**total variation distance** `TV(p, q) = ½ ∑ |p - q|` is the largest difference between the
+probabilities that two laws give to one event. A **test** reads the replies and flags them with some
+probability. Its **false positive rate** is the chance that it flags replies of the rest. Its
+**power** is the chance that it flags replies of the group. A test has **level** `α` when its false
+positive rate is at most `α`.
 
-**Best power.** `bestPower pC pR α n` is the largest power of any test of `n` replies whose false
-positive rate is at most `α`. Reading `n` replies is a single draw from the product laws, so the
-best power is controlled by `T = TV(p_C^⊗n, p_¬C^⊗n)`:
+`ConsistentDiscoveryPower.lean` fixes the two laws and lets `n` grow. Then the power tends to `1`.
+Here the distance between the laws may shrink as `n` grows. This is the setting of **local
+alternatives**. We ask which distances `n` replies can still show. The answer is `TV ≈ c / √n`.
+
+**Best power.** `bestPower pC pR α n` is the largest power of any test of `n` replies with level
+`α`. The `n` replies together are one draw from `p_C^⊗n` or from `p_¬C^⊗n`. So the distance
+`T = TV(p_C^⊗n, p_¬C^⊗n)` controls the best power:
 `α + min(α, 1 - α) · T ≤ bestPower ≤ α + T` (`le_bestPower`, `bestPower_le`).
 
 **The product distance.** For `n` replies,
 `1 - exp(-n TV² / 2) ≤ T ≤ TV √(2 n / m)` (`one_sub_exp_le_tv_iidLaw`, `tv_iidLaw_le`). Here `m`
-is a lower bound on the probabilities of the rest's law. The upper bound is `replies_needed`. The
-lower bound goes through the **overlap** `∑ √(p q)`, also called the Bhattacharyya coefficient or
-the Hellinger affinity. The overlap is multiplicative over independent replies, and it controls `TV`
-from both sides.
+is a lower bound on the probabilities of the rest's law. The upper bound follows from
+`replies_needed` in `SampleComplexity.lean`. For the lower bound we use the **overlap** `∑ √(p q)`
+of two laws, also called the Bhattacharyya coefficient or the Hellinger affinity. The overlap of the
+laws of `n` replies is the `n`-th power of the overlap for one reply. A small overlap forces a large
+`TV`, and a large `TV` forces a small overlap.
 
 **Results.** Let the two laws depend on `n`, with every rest law at least `m > 0`.
 
-* **At the boundary** (`bestPower_local`). If `TV = c / √n`, then for every `n`
-  `α + min(α, 1 - α) (1 - exp(-c² / 2)) ≤ bestPower ≤ α + c √(2 / m)`. For every `c > 0` the best
-  power stays above `α` by a fixed amount. For `c < (1 - α) √(m / 2)` it stays below `1` by a fixed
-  amount. So more replies do not settle the question.
+* **At the boundary** (`bestPower_local`). If `TV = c / √n`, then for every `n ≥ 1`
+  `α + min(α, 1 - α) (1 - exp(-c² / 2)) ≤ bestPower ≤ α + c √(2 / m)`. Let `0 < α < 1` and `c > 0`.
+  Then the best power exceeds `α` by an amount that does not depend on `n`. If also
+  `c < (1 - α) √(m / 2)`, it stays below `1` by an amount that does not depend on `n`, so it does
+  not tend to `1`.
 * **Above the boundary** (`tendsto_bestPower_above`). If `√n TV → ∞`, the best power tends to `1`.
 * **Below the boundary** (`tendsto_bestPower_below`). If `√n TV → 0`, the best power tends to `α`,
   the power of a test that ignores the replies.
@@ -38,8 +48,9 @@ from both sides.
 
 **Known results.** Local alternatives at the scale `1 / √n` are standard (van der Vaart, *Asymptotic
 Statistics*, 1998, Chapter 14). The overlap bounds are Le Cam's inequalities (Tsybakov,
-*Introduction to Nonparametric Estimation*, 2009, Section 2.4). The exact limit of the power under
-`TV = c / √n` is given by a normal law. We state it as `LocalPowerLimit` and do not prove it.
+*Introduction to Nonparametric Estimation*, 2009, Section 2.4). The exact limit of the best power
+under local alternatives is known and involves the normal distribution function. We state it as
+`LocalPowerLimit` and do not prove it.
 
 ## Main declarations
 
@@ -48,7 +59,7 @@ Statistics*, 1998, Chapter 14). The overlap bounds are Le Cam's inequalities (Ts
 * `bestPower`, `power_le_bestPower`, `bestPower_le`, `le_bestPower`, `tv_le_bestPower`.
 * `bestPower_local`, `power_local_le`, `tendsto_bestPower_above`, `tendsto_bestPower_below`,
   `tendsto_bestPower_fixed`.
-* `LocalPowerLimit`: the exact limit, stated and open here.
+* `LocalPowerLimit`: the exact limit, a known result that we state and do not prove.
 * `shiftedLaw`, `local_nondegenerate`.
 -/
 
@@ -61,7 +72,7 @@ variable {Y : Type*} [Fintype Y]
 /-! ### The overlap of two laws -/
 
 /-- The **overlap** `∑ √(p q)` of two laws. It is `1` for equal laws and `0` for laws with no common
-reply. It is the Bhattacharyya coefficient of `SeeingDoing/LockIn.lean`, for a pair of laws. -/
+reply. `SeeingDoing/LockIn.lean` has the same quantity for two laws of a family. -/
 noncomputable def overlap (p q : Y → ℝ) : ℝ := ∑ y, √(p y * q y)
 
 /-- **The overlap is multiplicative over independent replies**: the overlap of the laws of `n`
@@ -83,8 +94,8 @@ private theorem sum_max_eq {p q : Y → ℝ} (hp : IsProbabilityVector p)
       hq.2]
   linarith [one_sub_totalVariationDist hp hq]
 
-/-- **Little overlap forces a large distance**: `1 - overlap ≤ TV`. Each `min(p, q)` is at most
-`√(p q)`. -/
+/-- **Little overlap forces a large distance**: `1 - TV ≤ overlap`. The proof uses that each
+`min(p, q)` is at most `√(p q)`. -/
 theorem one_sub_tv_le_overlap {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) : 1 - totalVariationDist p q ≤ overlap p q := by
   rw [one_sub_totalVariationDist hp hq]
@@ -151,9 +162,10 @@ theorem tv_iidLaw_le {p q : Y → ℝ} (hp : IsProbabilityVector p) (hq : IsProb
 
 /-! ### The best power at level `α` -/
 
-/-- The **best power** at level `α` with `n` replies: the largest chance of flagging the group's law
-`pC` over all tests with values in `[0, 1]` that flag the rest's law `pR` with probability at most
-`α`. -/
+/-- The **best power** at level `α` with `n` replies: the largest power against the group's law `pC`
+over all tests whose false positive rate under the rest's law `pR` is at most `α`. A test is a
+function `φ` with values in `[0, 1]`, the probability of flagging each tuple of replies. Formally
+the best power is a supremum. -/
 noncomputable def bestPower (pC pR : Y → ℝ) (α : ℝ) (n : ℕ) : ℝ :=
   sSup {β | ∃ φ : (Fin n → Y) → ℝ, (∀ ys, 0 ≤ φ ys ∧ φ ys ≤ 1) ∧
     testMean (iidLaw pR n) φ ≤ α ∧ testMean (iidLaw pC n) φ = β}
@@ -284,9 +296,10 @@ theorem tv_le_bestPower {pC pR : Y → ℝ} (hC : IsProbabilityVector pC) (hR : 
 
 /-! ### At, above and below the boundary -/
 
-/-- **At the boundary the best power is bounded away from `α` and from `1`.** Let `n ≥ 1` replies
+/-- **At the boundary the best power has two bounds that do not depend on `n`.** Let `n ≥ 1` replies
 face two laws at distance `TV = c / √n`, with the rest's law at least `m > 0` everywhere. Then
-`α + min(α, 1 - α) (1 - exp(-c² / 2)) ≤ bestPower ≤ α + c √(2 / m)`. Both bounds are free of `n`. -/
+`α + min(α, 1 - α) (1 - exp(-c² / 2)) ≤ bestPower ≤ α + c √(2 / m)`. The lower bound is above `α`
+when `0 < α < 1` and `c > 0`. The upper bound is below `1` when `c < (1 - α) √(m / 2)`. -/
 theorem bestPower_local {pC pR : Y → ℝ} (hC : IsProbabilityVector pC) (hR : IsProbabilityVector pR)
     {m : ℝ} (hm : 0 < m) (floor : ∀ y, m ≤ pR y) {α : ℝ} (hα : 0 ≤ α) (hα1 : α ≤ 1) {n : ℕ}
     (hn : 0 < n) {c : ℝ} (scale : totalVariationDist pC pR = c / √n) :
@@ -336,7 +349,7 @@ theorem tendsto_bestPower_above {pC pR : ℕ → Y → ℝ} (hC : ∀ n, IsProba
 
 /-- **Below the boundary the best power tends to `α`.** Let the two laws depend on `n`, with every
 rest law at least `m > 0` everywhere. If `√n · TV → 0`, the best power at level `0 ≤ α ≤ 1` tends to
-`α`. The replies then carry no usable evidence. -/
+`α`. In the limit no test of level `α` has power above `α`. -/
 theorem tendsto_bestPower_below {pC pR : ℕ → Y → ℝ} (hC : ∀ n, IsProbabilityVector (pC n))
     (hR : ∀ n, IsProbabilityVector (pR n)) {m : ℝ} (hm : 0 < m) (floor : ∀ n y, m ≤ pR n y)
     {α : ℝ} (hα : 0 ≤ α) (hα1 : α ≤ 1)
@@ -355,27 +368,28 @@ theorem tendsto_bestPower_below {pC pR : ℕ → Y → ℝ} (hC : ∀ n, IsProba
     rw [show 2 * (n : ℝ) / m = n * (2 / m) by ring, Real.sqrt_mul (Nat.cast_nonneg n)] at distance
     linarith
 
-/-- **For fixed laws with `TV > 0` the best power tends to `1`.** This is the case of a fixed
-difference, far above the boundary. -/
+/-- **For fixed laws with `TV > 0` the best power tends to `1`**, at every level `α > 0`. This is
+the case of a fixed difference, far above the boundary. -/
 theorem tendsto_bestPower_fixed {pC pR : Y → ℝ} (hC : IsProbabilityVector pC)
     (hR : IsProbabilityVector pR) (htv : 0 < totalVariationDist pC pR) {α : ℝ} (hα : 0 < α) :
     Tendsto (bestPower pC pR α) atTop (𝓝 1) :=
   tendsto_bestPower_above (pC := fun _ => pC) (pR := fun _ => pR) (fun _ => hC) (fun _ => hR) hα
     ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).atTop_mul_const htv)
 
-/-! ### The exact limit (open here) -/
+/-! ### The exact limit (stated, not proved in this library) -/
 
-/-- **The exact local power, stated and not proved here.** Let `q > 0` be the rest's law, and let
-the group's law be `q + h / √n` with `∑ h = 0`. Write `σ² = ∑ h² / q` and `Φ` for the standard
-normal distribution function, and let `Φ(z) = 1 - α`. Then the best power at level `α` tends to
-`1 - Φ(z - σ)`. This is the classical limit for local alternatives (van der Vaart, 1998, Chapters 7
-and 15). A proof needs the central limit theorem for the log-likelihood ratio. -/
-def LocalPowerLimit (q h : Y → ℝ) (α : ℝ) : Prop :=
-  IsProbabilityVector q → (∀ y, 0 < q y) → ∑ y, h y = 0 → 0 < α → α < 1 →
+/-- **The exact local power, stated and not proved in this library.** Let `pR > 0` be the rest's
+law, and let the group's law be `pR + u / √n` for a direction `u` with `∑ u = 0`. Write
+`σ² = ∑ u² / pR` and `Φ` for the standard normal distribution function, and let `Φ(z) = 1 - α`. Then
+the best power at level `α` tends to `1 - Φ(z - σ)`. This is the classical limit for local
+alternatives (van der Vaart, 1998, Chapters 7 and 15). A proof needs the central limit theorem for
+the log-likelihood ratio. -/
+def LocalPowerLimit (pR u : Y → ℝ) (α : ℝ) : Prop :=
+  IsProbabilityVector pR → (∀ y, 0 < pR y) → ∑ y, u y = 0 → 0 < α → α < 1 →
     ∀ z : ℝ, ProbabilityTheory.cdf (ProbabilityTheory.gaussianReal 0 1) z = 1 - α →
-      Tendsto (fun n : ℕ => bestPower (fun y => q y + h y / √n) q α n) atTop
+      Tendsto (fun n : ℕ => bestPower (fun y => pR y + u y / √n) pR α n) atTop
         (𝓝 (1 - ProbabilityTheory.cdf (ProbabilityTheory.gaussianReal 0 1)
-          (z - √(∑ y, h y ^ 2 / q y))))
+          (z - √(∑ y, u y ^ 2 / pR y))))
 
 /-! ### A worked example -/
 
