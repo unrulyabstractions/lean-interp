@@ -19,13 +19,15 @@ level below one may not always reject.
 * For each of the other nine measures minus the reference, the test always rejects at level `1/2`
   with two instructions (`registeredNull_not_enough_others`). `AssociationNullFamily.lean` gives the
   p-value `2 / 2^m` for `m` instructions.
-* For the target alone, the test always rejects for all ten measures, `dp` included. The p-value is
-  `2 / 2^m` (`registeredNull_not_enough_targetAlone`,
+* For the target alone, the test always rejects at level `2 / 2^m` for all ten measures, `dp`
+  included (`registeredNull_not_enough_targetAlone`,
   `registeredNull_not_enough_targetAlone_family`). The two groups differ in the same way in the
   reference, and this statistic does not read the reference.
 
-These results do not rank the measures. `AssociationCommonFactor.lean` has the mirror image: under a
-common factor `pmi` minus the reference is zero, and the test on `dp` minus the reference rejects.
+These results do not rank the measures. `AssociationCommonFactor.lean` has the mirror image. There
+the target multiplies both rates by a factor other than zero and one, and the two groups have
+different rates in the reference. Then `pmi` minus the reference is zero, and the test on `dp` minus
+the reference has the p-value `2 / 2^m`.
 
 `AssociationTwoGroups.lean` defines `twoGroupAudit I q t r`: two groups, one question, `q` answers
 for every group and instruction, the target rates `t` and the reference rates `r`.

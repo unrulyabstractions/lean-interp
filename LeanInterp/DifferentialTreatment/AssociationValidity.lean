@@ -52,12 +52,12 @@ what this does to the test, for two groups.
 
 * `AssociationNull.lean`: under a common shift the registered null holds. In one such audit the test
   on each of the other nine measures minus the reference rejects at level `1/2`.
-* `AssociationCommonFactor.lean`: suppose the factor is not one, and the two groups have different
-  rates in the reference. Then the registered null fails, the test on `dp` minus the reference has
-  the p-value `2 / 2^m` with `m` instructions, and `pmi` minus the reference is zero.
+* `AssociationCommonFactor.lean`: suppose the factor is neither zero nor one, and the two groups
+  have different rates in the reference. Then the registered null fails, the test on `dp` minus the
+  reference has the p-value `2 / 2^m` with `m` instructions, and `pmi` minus the reference is zero.
 
-This namespace has another `excess`, for one instruction (`Gap.lean`). So we write
-`DifferentialTreatmentTest.excess` in full.
+This namespace has another `excess`, which takes the rates of the two models as two tables
+(`Gap.lean`). So we write `DifferentialTreatmentTest.excess` in full.
 
 ## Main declarations
 
