@@ -23,6 +23,12 @@ import LeanInterp.DifferentialTreatment.MinimaxDiscoveryLink
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryFano
 import LeanInterp.DifferentialTreatment.MinimaxDiscoveryGap
 import LeanInterp.DifferentialTreatment.MinimaxDiscoverySharp
+import LeanInterp.DifferentialTreatment.DiscoveryInvariance
+import LeanInterp.DifferentialTreatment.DiscoveryInvarianceAxis
+import LeanInterp.DifferentialTreatment.DiscoveryInvarianceTStat
+import LeanInterp.DifferentialTreatment.DiscoveryInvarianceMixing
+import LeanInterp.DifferentialTreatment.DiscoveryMisspecification
+import LeanInterp.DifferentialTreatment.DiscoveryMisspecificationTest
 
 -- The root file only gathers imports, so it has no copyright header.
 set_option linter.style.header false
@@ -50,4 +56,9 @@ for a prose summary and the map from the paper to the Lean names.
 * `Examples`: sanity checks for the audit-level hypotheses.
 * `MinimaxDiscovery`, `MinimaxDiscoveryLink`, `MinimaxDiscoveryFano`, `MinimaxDiscoveryGap`,
   `MinimaxDiscoverySharp`: how many replies any procedure needs to name the treated group.
+* `DiscoveryInvariance`, `DiscoveryInvarianceAxis`, `DiscoveryInvarianceTStat`,
+  `DiscoveryInvarianceMixing`: which re-encodings of the scores keep the objective, the gaps, the
+  `t` statistics and their ranking.
+* `DiscoveryMisspecification`, `DiscoveryMisspecificationTest`: what the excess measures when the
+  reference model does not react like the untreated target.
 -/

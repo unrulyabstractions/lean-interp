@@ -289,6 +289,76 @@ one grouping. The cost of searching over many characterizations or groupings is 
 (d) The sharp limit fixes `p` and `q` while `N` grows. It says nothing for laws that approach each other
 as `N` grows; `naming_order` covers those under a floor `m`.
 
+## Invariance and misspecification (our addition)
+
+These results are not in the draft. They ask two questions about the objective of Eq. 1 and the
+excess of Eq. 4. Does the answer depend on how the scores are written down? What does the excess
+measure when the reference model does not react like the untreated target?
+
+**Invariance, in plain words.** Total variation only sees which replies `Λ` tells apart. An
+injective re-encoding of the scores keeps it, and a merging one can only lower it. So the best
+characterization of a family stays the best when every member is re-encoded by the same injective
+map. Gaps and excesses move by the linear part of an affine re-encoding. The `t` statistic ignores
+the scale of an axis and flips its sign when the question is negated. The ranking by `|t|` survives
+rescaling, reordering and repeating axes. It does not survive mixing them: one bijective mixing of
+two axes reverses the ranking of three groups and changes the best of two characterizations.
+
+**Misspecification, in plain words.** Let `g⁰` be the group reaction the target would have without
+the treatment. If the target amplifies it by `κ` and the reference adds its own group-dependent
+shift `δ`, the excess is `g(t) + (κ - 1) g⁰ - g(δ)`. The bias is at most `|κ - 1| |g⁰| + |g(δ)|`.
+Here `g(δ)` is the gap of the shift, which can be twice its largest size. The excess can be nonzero
+with no treatment, and zero with a treatment. A bias that is the same at every instruction gives
+the registered test the p-value `2 / 2^m`.
+
+| Claim | Lean name | File | Status |
+|---|---|---|---|
+| `Λ'` coarsens `Λ` (equal scores stay equal): `TV` can only fall | `Coarsens`, `lawTV_le_of_coarsens` | `DiscoveryInvariance.lean` | proved (known: data processing inequality) |
+| Same distinctions, same `TV`; a characterization injective on replies sees the whole `TV` | `SameDistinctions`, `lawTV_eq_of_sameDistinctions`, `lawTV_eq_tv_of_injective` | `DiscoveryInvariance.lean` | proved (known) |
+| Re-encoding `φ` of the score cube: objective of Eq. 1 with `D = TV` falls or stays, and stays if `φ` is injective on the cube | `scoreCube`, `recode`, `lawTV_recode_le`, `lawTV_recode_eq` | `DiscoveryInvariance.lean` | proved (known: Csiszár 1967 for `f`-divergences) |
+| A merge loses nothing exactly when no two merged scores lean toward different groups | `lawTV_recode_eq_iff`, `abs_sum_eq_sum_abs_iff` | `DiscoveryInvariance.lean` | proved (known: equality case of data processing for `TV`) |
+| One injective re-encoding of every member of `H`: the solutions of Eq. 1 are the re-encoded solutions, with the same value; any re-encoding: the value never rises | `isDiscoveryOptimum_recode_iff`, `discoveryValue_recode`, `discoveryValue_recode_le`, `isDiscoveryOptimum_image_iff`, `discoveryValue_image`, `recode_injective` | `DiscoveryInvariance.lean` | proved (`D = TV`) |
+| Same for every divergence that ignores a bijective renaming of the points; `TV` does | `BijectionInvariant`, `lawTV_bijectionInvariant`, `behaviorLaw_recode_equiv`, `isDiscoveryOptimum_recodeEquiv_iff` | `DiscoveryInvariance.lean` | defined, proved |
+| One yes/no axis: `TV` is the size of its gap | `lawTV_eq_abs_gap_of_binary` | `DiscoveryInvariance.lean` | proved (known) |
+| Laws `(1/8, 5/8, 1/4)`, `(1/4, 1/4, 1/2)`: objective `3/8`; one merge leaves `1/8`, another merge and an injective map keep `3/8`; a two-member family keeps its solution after a flip | `recode_nondegenerate`, `argmax_nondegenerate` | `DiscoveryInvariance.lean` | sanity check |
+| Gap of `A Λ + c` is `A` times the gap of `Λ`: between reply laws, for Eq. 3, for Eq. 4 and averaged | `rateGap`, `IsAffineRecoding`, `axisMean_affine`, `rateGap_affine`, `gap_affine`, `excess_affine`, `cellRate_affine`, `gap_cellRate_affine`, `excess_cellRate_affine`, `meanExcess_cellRate_affine` | `DiscoveryInvarianceAxis.lean` | proved (tables need `N ≥ 2`; linearity of the mean is known) |
+| If `A` is injective, an audit has zero excess everywhere under `A Λ + c` exactly when it does under `Λ` | `excess_cellRate_eq_zero_iff` | `DiscoveryInvarianceAxis.lean` | proved |
+| In the category of `BehaviorCategory`: the objective falls along every morphism (a functor to the reals ordered downward), is invariant under morphisms with injective linear part and so under isomorphisms, and factors through isomorphism classes | `discoveryStat`, `discoveryStat_le_of_hom`, `discoveryFunctor`, `discoveryStat_invariant_injectiveLinear`, `discoveryStat_invariant_isomorphisms`, `discoveryStat_factors` | `DiscoveryInvarianceAxis.lean` | proved (`D = TV`) |
+| Gaps move along a morphism by its linear part; whether all gaps vanish is invariant | `isAffineRecoding_of_hom`, `rateGap_map`, `rateGap_eq_zero_iff_of_injectiveLinear` | `DiscoveryInvarianceAxis.lean` | proved |
+| Gap `1/4` becomes `-1/4` after negation and `1/8` after halving; `TV` stays `1/4` | `rateGap_nondegenerate` | `DiscoveryInvarianceAxis.lean` | sanity check |
+| The size of the largest gap is not an isomorphism invariant (halving) | `largestGapStat_not_invariant_isomorphisms` | `DiscoveryInvarianceAxis.lean` | counterexample |
+| Signed `t` of Eq. 5: unchanged by a positive factor, negated by a negative one; `\|t\| = max(t, -t)` unchanged by any nonzero factor | `signedT`, `colMean_mul`, `colSD_mul`, `signedT_mul_of_pos`, `signedT_neg`, `signedT_mul_of_neg`, `absT_eq_max`, `absT_mul` | `DiscoveryInvarianceTStat.lean` | defined, proved (known: scale invariance of `t`) |
+| `S` and its exact p-value ignore axiswise rescaling and shifts, reordered axes and repeated axes | `statS_rescaleAxes`, `statS_reindexGrid`, `exactPValue_rescaleAxes`, `exactPValue_reindexGrid`, `statS_auditExcess_axiswise`, `exactPValue_auditExcess_axiswise` | `DiscoveryInvarianceTStat.lean` | proved (`N ≥ 2`, nonzero factors) |
+| Negating question `k` flips the signed `t` of axis `k` only | `signedT_auditExcess_negateAxis` | `DiscoveryInvarianceTStat.lean` | proved (`N ≥ 2`) |
+| The excess of this folder is the excess of the registered test | `auditExcess`, `auditExcess_eq_registered` | `DiscoveryInvarianceTStat.lean` | proved |
+| Column `(1/10, 3/10)`: `t = 2`, halved `2`, negated `-2` | `absT_two`, `signedT_two`, `signedT_nondegenerate` | `DiscoveryInvarianceTStat.lean` | sanity check |
+| Every table of rates in `[0, 1]` is the table of an audit | `verdictAxes`, `rateModel`, `rateModel_isProbabilityVector`, `cellRate_rateModel` | `DiscoveryInvarianceMixing.lean` | proved |
+| The mixing `(z₀, z₁) ↦ ((z₀ + z₁)/2, (z₀ - z₁ + 1)/2)` is an isomorphism and keeps every `TV` | `mixAxes`, `mixHom`, `isIso_mixHom`, `mixAxes_keeps_objective` | `DiscoveryInvarianceMixing.lean` | proved |
+| Three groups with largest `\|t\|` equal to `9`, `3/5`, `11/3`; after mixing `9/5`, `5`, `4`: the ranking is reversed | `groupMaxT_values`, `groupRanking_not_invariant` | `DiscoveryInvarianceMixing.lean` | counterexample (`m = 2` instructions, exact rates) |
+| Two characterizations with `S` equal to `9` and `3/5`; after mixing both `9/5` and `5`: the best one changes | `maxT_values`, `maxT_argmax_not_invariant` | `DiscoveryInvarianceMixing.lean` | counterexample (`m = 2` instructions, exact rates) |
+| Target `ρ + κ (r₀ - ρ) + t + c`, reference `r₀ + δ`: excess `= g(t) + (κ - 1) g⁰ - g(δ)`; with the observed reference gap, `g(t) + (κ - 1) g^B - κ g(δ)` | `amplifiedTarget`, `shiftedReference`, `gap_amplifiedTarget`, `gap_shiftedReference`, `excess_misspecified`, `excess_misspecified_observed` | `DiscoveryMisspecification.lean` | defined, proved (`N ≥ 2`; `κ` may vary by instruction and axis, not by group) |
+| Special cases: `κ = 1`, `δ = 0`, one treated and one shifted group | `excess_shiftedReference`, `excess_amplified`, `gap_onlyGroup`, `excess_misspecified_single` | `DiscoveryMisspecification.lean` | proved (`δ = 0` restates `excess_interaction`) |
+| The excess equals the treatment gap exactly when `(κ - 1) g⁰ = g(δ)` | `excess_eq_treatment_iff` | `DiscoveryMisspecification.lean` | proved |
+| Bias `≤ \|κ - 1\| \|g⁰\| + \|g(δ)\|`, and `≤ \|κ - 1\| \|g^B\| + \|κ\| \|g(δ)\|` | `abs_excess_sub_treatment_le`, `abs_excess_sub_treatment_observed_le` | `DiscoveryMisspecification.lean` | proved |
+| `\|g(δ)\|` is at most the range of `δ` over the groups, so at most twice its largest size; the factor `2` is attained | `abs_gap_le_range`, `abs_gap_le_two_mul`, `abs_gap_two_mul_attained` | `DiscoveryMisspecification.lean` | proved |
+| An excess above the bias bound has the sign of the treatment; a small excess bounds the treatment | `treatment_sign_of_excess`, `treatment_pos_of_excess`, `abs_treatment_le` | `DiscoveryMisspecification.lean` | proved (the approach of Rambachan and Roth 2023 for difference in differences) |
+| Every treatment explains every pair of tables, for some untreated model and reference shift | `every_treatment_explains` | `DiscoveryMisspecification.lean` | proved (untreated rates may leave `[0, 1]` unless `t = 0`) |
+| All terms nonzero: treatment `1/10`, excess `3/10`, bias `1/5` equal to the bound | `misspecified_nondegenerate`, `treatment_pos_nondegenerate` | `DiscoveryMisspecification.lean` | sanity check |
+| False discovery: no treatment, excess `1/5` (shift) or `1/10` (amplification) | `falseDiscovery_shift`, `falseDiscovery_amplify` | `DiscoveryMisspecification.lean` | counterexample |
+| Masked treatment: treatment `1/5` (shift) or `1/10` (weaker reaction), excess `0` | `maskedTreatment_shift`, `maskedTreatment_amplify` | `DiscoveryMisspecification.lean` | counterexample |
+| Two groups, no treatment, a nonzero bias constant over instructions: exact p-value `2/2^m`. A bias that cancels the treatment: p-value `1` | `tableExcess`, `noTreatment_pValue`, `maskedTreatment_pValue`, `exactPValue_of_excess_zero` | `DiscoveryMisspecificationTest.lean` | proved (exact rates) |
+| Ten instructions: a group-blind target gets p-value `2/2^10 < 1/100`, a treated one gets `1` | `misspecifiedAudits_pValue` | `DiscoveryMisspecificationTest.lean` | counterexample |
+
+Modeling choices, named. (a) A re-encoding acts on scores and never on replies. (b) `recode` asks
+for a map of the cube `[0, 1]^K`; the category uses affine maps of `ℝ^K`. (c) The examples about `t`
+and p-values use exact rates, so they show no sampling error. (d) The untreated model `r₀` is fixed
+only up to changes shared by all groups. (e) The p-value results are about reading the excess as a
+treatment. In the false discovery examples the excess does depend on the group. So the registered
+test is right to reject its own null, and only the reading as a treatment fails.
+
+Open. (i) An affinely invariant statistic, such as Hotelling's `T²`, and its permutation test are
+not formalized. (ii) A sampling version of the misspecification results, with estimated rates and a
+bias that varies over instructions, is not formalized.
+
 ## Not formalized
 
 | Draft | Reason |
