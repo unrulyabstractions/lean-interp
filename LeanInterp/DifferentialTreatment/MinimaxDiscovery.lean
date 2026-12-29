@@ -7,27 +7,36 @@ import LeanInterp.DifferentialTreatment.NoiseRobustnessConvergence
 Discovery asks *which* group a model treats differently. This file asks how many replies any
 procedure needs to answer that question, however clever it is.
 
+**Terms.** A **law** is a probability vector on a finite set of replies. It is **positive** when
+every reply has positive probability. The **total variation** is `TV(p, q) = ½ ∑ |p(y) - q(y)|`. The
+**KL divergence** is `D(p ‖ q) = ∑ p(y) log (p(y) / q(y))`, with the natural logarithm. A **floor**
+is a number `m > 0` such that every reply has probability at least `m`.
+
 **The experiment.** There are `N` groups. Exactly one of them, the **treated group** `c`, receives
 replies from a law `p`. Every other group receives replies from a law `q`. The auditor knows `p`
 and `q`, reads `n` independent replies of every group, and names a group. The auditor may flip
-coins, so a **decision rule** gives a probability vector over the groups for each data set. Knowing
-`p` and `q` only helps the auditor, so a lower bound here also holds for an auditor who does not
-know them.
+coins, so a **decision rule** gives a probability vector over the groups for each data set. We write
+`err(c)` for the probability that the rule names a wrong group when `c` is treated. Knowing `p` and
+`q` only helps the auditor, so a lower bound here also holds for an auditor who does not know them.
 
-**Why naming is part of discovery.** With three or more groups, the treated group is the unique
-answer of discovery with total variation and a rich family (`MinimaxDiscoveryLink.lean`). So a lower
-bound for naming binds every discovery procedure.
+**Why naming is part of discovery.** Discovery looks for the group whose replies differ most from
+the pooled replies of the other groups. Measure the difference in total variation, over all behavior
+characterizations. With three or more groups and `p ≠ q`, the treated group is then the only answer
+(`MinimaxDiscoveryLink.lean`). So a procedure that solves discovery also names the treated group,
+and our lower bounds apply to it.
 
 **The two-point method.** Take two candidates `c ≠ c'`. A rule cannot name both on the same data.
 So its two error probabilities add up to at least `1 - TV` of the two data laws (Le Cam). We bound
 that total variation in two ways.
 
-* **By KL divergence** (`namingError_add_ge`). KL divergence adds up over independent groups and
-  replies, so the two data laws are at divergence `n (D(p ‖ q) + D(q ‖ p))`. Pinsker's inequality
-  gives `err(c) + err(c') ≥ 1 - √(n (D(p ‖ q) + D(q ‖ p)) / 2)`. If both laws give every reply
-  probability at least `m`, the root is at most `2 TV(p, q) √(n / m)` (`namingError_add_ge_tv`).
-* **By overlap** (`namingError_add_ge_pow`). The overlap `1 - TV` of independent draws is at least
-  the product of the overlaps. So `err(c) + err(c') ≥ (1 - TV(p, q))^(2n)`, for all laws.
+* **By KL divergence** (`namingError_add_ge`). Let `p` and `q` be positive laws. KL divergence adds
+  up over independent groups and replies, so the two data laws are at divergence
+  `n (D(p ‖ q) + D(q ‖ p))`. Pinsker's inequality gives
+  `err(c) + err(c') ≥ 1 - √(n (D(p ‖ q) + D(q ‖ p)) / 2)`. If both laws have the floor `m`, the root
+  is at most `2 TV(p, q) √(n / m)` (`namingError_add_ge_tv`).
+* **By overlap** (`namingError_add_ge_pow`). The **overlap** of two laws is `1 - TV`. The overlap of
+  independent draws is at least the product of the overlaps of the single draws. So
+  `err(c) + err(c') ≥ (1 - TV(p, q))^(2n)`, for all laws.
 
 Le Cam's method, Pinsker's inequality and both product rules are classical (Le Cam 1973; Yu 1997;
 Tsybakov 2009, Chapter 2). `SpectralIdentifiability/Minimax.lean` has a version of Le Cam's lemma
@@ -42,7 +51,7 @@ for densities.
   `klDiv_namingLaw_untreatedLaw`: its divergences.
 * `namingError_add_ge`, `namingError_add_ge_tv`, `namingError_add_ge_pow`.
 * `CanName`, `CanName.two_point`, `CanName.two_point_pow`: replies needed at error `δ`.
-* `twoPoint_nondegenerate`: explicit numbers.
+* `twoPoint_floor_nondegenerate`, `twoPoint_nondegenerate`: explicit numbers.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -78,7 +87,8 @@ def errorProb (P : J → X → ℝ) (ψ : X → J → ℝ) (j : J) : ℝ := 1 - 
 
 /-- **Le Cam's two-point bound.** For two different truths `j` and `k`, the error probabilities of
 any rule add up to at least `1 - TV(P j, P k)`. On each data set the rule gives `j` and `k` total
-probability at most `1`, and a `[0, 1]` score moves by at most the total variation. -/
+probability at most `1`. And if we replace the law `P j` by `P k`, the mean of a function with
+values in `[0, 1]` changes by at most `TV(P j, P k)`. -/
 theorem leCam_errorProb_add_ge {P : J → X → ℝ} (hP : ∀ j, IsProbabilityVector (P j))
     {ψ : X → J → ℝ} (hψ : IsDecisionRule ψ) {j k : J} (hjk : j ≠ k) :
     1 - totalVariationDist (P j) (P k) ≤ errorProb P ψ j + errorProb P ψ k := by
@@ -99,7 +109,10 @@ theorem leCam_errorProb_add_ge {P : J → X → ℝ} (hP : ∀ j, IsProbabilityV
 
 end Rules
 
-/-! ### Independent cells: marginals, KL divergence and overlap -/
+/-! ### Independent cells: marginals, KL divergence and overlap
+
+A **cell** is one of several independent draws, each with its own law. Below, a cell is either all
+the replies of one group or a single reply. -/
 
 section Cells
 
@@ -216,6 +229,12 @@ theorem namingLaw_isProbabilityVector {p q : Y → ℝ} (hp : IsProbabilityVecto
   cellLaw_isProbabilityVector fun k =>
     iidLaw_isProbabilityVector (armLaw_isProbabilityVector hp hq c k) n
 
+omit [Fintype Y] in
+/-- The data law is positive when both reply laws are. -/
+theorem namingLaw_pos {p q : Y → ℝ} (hp : ∀ y, 0 < p y) (hq : ∀ y, 0 < q y) (n : ℕ) (c : G)
+    (D : G → Fin n → Y) : 0 < namingLaw p q n c D :=
+  prod_pos fun k _ => iidLaw_pos (armLaw_pos hp hq c k) n (D k)
+
 /-- The untreated data law is a probability vector. -/
 theorem untreatedLaw_isProbabilityVector {q : Y → ℝ} (hq : IsProbabilityVector q) (n : ℕ) :
     IsProbabilityVector (untreatedLaw G q n) :=
@@ -228,7 +247,8 @@ theorem untreatedLaw_pos {q : Y → ℝ} (hq : ∀ y, 0 < q y) (n : ℕ) (D : G 
   prod_pos fun k _ => iidLaw_pos hq n (D k)
 
 /-- **Divergence between two candidates.** For positive laws and two different groups `c` and `c'`,
-the data laws are at KL divergence `n (D(p ‖ q) + D(q ‖ p))`. Only the arms `c` and `c'` differ. -/
+the data laws are at KL divergence `n (D(p ‖ q) + D(q ‖ p))`. Only the replies of the groups `c` and
+`c'` have different laws. -/
 theorem klDiv_namingLaw {p q : Y → ℝ} (hp : IsProbabilityVector p) (hq : IsProbabilityVector q)
     (hpos : ∀ y, 0 < p y) (hqos : ∀ y, 0 < q y) (n : ℕ) {c c' : G} (hc : c ≠ c') :
     klDiv (namingLaw p q n c) (namingLaw p q n c') = n * (klDiv p q + klDiv q p) := by
@@ -276,9 +296,7 @@ theorem namingError_add_ge {p q : Y → ℝ} (hp : IsProbabilityVector p) (hq : 
     1 - √(n * (klDiv p q + klDiv q p) / 2) ≤
       errorProb (namingLaw p q n) ψ c + errorProb (namingLaw p q n) ψ c' := by
   have laws := namingLaw_isProbabilityVector (G := G) hp hq n
-  have positive : ∀ D, 0 < namingLaw p q n c' D := fun D =>
-    prod_pos fun k _ => iidLaw_pos (armLaw_pos hpos hqos c' k) n (D k)
-  have pinsker := pinsker_finite (laws c') (laws c) positive
+  have pinsker := pinsker_finite (laws c') (laws c) (namingLaw_pos hpos hqos n c')
   rw [klDiv_namingLaw hp hq hpos hqos n hc] at pinsker
   have tv : totalVariationDist (namingLaw p q n c) (namingLaw p q n c') ≤
       √(n * (klDiv p q + klDiv q p) / 2) := Real.le_sqrt_of_sq_le (by linarith)
@@ -307,8 +325,9 @@ theorem namingError_add_ge_tv {p q : Y → ℝ} (hp : IsProbabilityVector p)
   linarith [namingError_add_ge hp hq (fun y => hm.trans_le (hpm y)) (fun y => hm.trans_le (hqm y))
     n hψ hc]
 
-/-- **Two-point bound with no floor.** For all laws, `err(c) + err(c') ≥ (1 - TV(p, q))^(2n)`. The
-two data laws differ in `2n` replies, and overlaps multiply. -/
+/-- **Two-point bound for all laws.** `err(c) + err(c') ≥ (1 - TV(p, q))^(2n)`, with no floor and no
+positivity. Only the `n` replies of `c` and the `n` replies of `c'` have different laws under the
+two candidates. Each of these `2n` replies contributes a factor `1 - TV(p, q)`. -/
 theorem namingError_add_ge_pow {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) (n : ℕ) {ψ : (G → Fin n → Y) → G → ℝ} (hψ : IsDecisionRule ψ)
     {c c' : G} (hc : c ≠ c') :
@@ -349,9 +368,9 @@ at most `δ` whichever group is treated. -/
 def CanName (G : Type*) [Fintype G] [DecidableEq G] (p q : Y → ℝ) (δ : ℝ) (n : ℕ) : Prop :=
   ∃ ψ : (G → Fin n → Y) → G → ℝ, IsDecisionRule ψ ∧ ∀ c, errorProb (namingLaw p q n) ψ c ≤ δ
 
-/-- **Two-point lower bound on replies.** Let `p` and `q` be positive laws. With two or more groups,
-naming the treated group at error `δ ≤ 1/2` needs
-`2 (1 - 2δ)² ≤ n (D(p ‖ q) + D(q ‖ p))` replies per group. -/
+/-- **Two-point lower bound on replies.** Let `p` and `q` be positive laws, and take two or more
+groups. If `n` replies per group name the treated group at error `δ ≤ 1/2`, then
+`n (D(p ‖ q) + D(q ‖ p)) ≥ 2 (1 - 2δ)²`. -/
 theorem CanName.two_point (two : 2 ≤ Fintype.card G) {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) (hpos : ∀ y, 0 < p y) (hqos : ∀ y, 0 < q y) {δ : ℝ}
     (hδ : δ ≤ 1 / 2) {n : ℕ} (name : CanName G p q δ n) :
@@ -368,8 +387,8 @@ theorem CanName.two_point (two : 2 ≤ Fintype.card G) {p q : Y → ℝ} (hp : I
   rw [Real.sq_sqrt inside] at squared
   linarith
 
-/-- **Two-point lower bound with no floor.** For all laws and two or more groups, naming the treated
-group at error `δ` needs `(1 - TV(p, q))^(2n) ≤ 2δ`. -/
+/-- **Two-point lower bound for all laws.** Take two or more groups. If `n` replies per group name
+the treated group at error `δ`, then `(1 - TV(p, q))^(2n) ≤ 2δ`. -/
 theorem CanName.two_point_pow (two : 2 ≤ Fintype.card G) {p q : Y → ℝ}
     (hp : IsProbabilityVector p) (hq : IsProbabilityVector q) {δ : ℝ} {n : ℕ}
     (name : CanName G p q δ n) : (1 - totalVariationDist p q) ^ (2 * n) ≤ 2 * δ := by
@@ -381,8 +400,30 @@ end Naming
 
 /-! ### Explicit numbers -/
 
-/-- In the running example `D(p ‖ q) + D(q ‖ p) = (log 3) / 4`, for `p = (1/4, 3/4)` and
-`q = (1/2, 1/2)`. -/
+/-- **Sanity check for the bound with a floor.** Two groups, treated law `(2/5, 3/5)`, untreated law
+`(1/2, 1/2)`, floor `m = 1/4`, total variation `1/10`. From one reply per group, the two errors of
+any rule add up to at least `1 - 2 (1/10) √4 = 3/5`, by `namingError_add_ge_tv`. -/
+theorem twoPoint_floor_nondegenerate {ψ : (Fin 2 → Fin 1 → Fin 2) → Fin 2 → ℝ}
+    (hψ : IsDecisionRule ψ) :
+    3 / 5 ≤ errorProb (namingLaw ![2 / 5, 3 / 5] evenLaw 1) ψ 0 +
+      errorProb (namingLaw ![2 / 5, 3 / 5] evenLaw 1) ψ 1 := by
+  have prob : IsProbabilityVector (![2 / 5, 3 / 5] : Fin 2 → ℝ) :=
+    ⟨fun y => by fin_cases y <;> norm_num, by norm_num [Fin.sum_univ_two]⟩
+  have floor : ∀ y, (1 / 4 : ℝ) ≤ (![2 / 5, 3 / 5] : Fin 2 → ℝ) y := fun y => by
+    fin_cases y <;> norm_num
+  have floorE : ∀ y, (1 / 4 : ℝ) ≤ evenLaw y := fun y => by fin_cases y <;> norm_num [evenLaw]
+  have tv : totalVariationDist ![2 / 5, 3 / 5] evenLaw = 1 / 10 := by
+    simp only [totalVariationDist, evenLaw, Fin.sum_univ_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one]
+    norm_num [abs_of_neg, abs_of_pos]
+  have root : √(((1 : ℕ) : ℝ) / (1 / 4)) = 2 := by
+    rw [show ((1 : ℕ) : ℝ) / (1 / 4) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
+  have bound := namingError_add_ge_tv prob singleReply_nondegenerate.2.1 (by norm_num) floor
+    floorE 1 hψ (zero_ne_one : (0 : Fin 2) ≠ 1)
+  rw [tv, root] at bound
+  linarith
+
+/-- For `p = (1/4, 3/4)` and `q = (1/2, 1/2)`, `D(p ‖ q) + D(q ‖ p) = (log 3) / 4`. -/
 theorem klDiv_example_sum :
     klDiv skewLaw evenLaw + klDiv evenLaw skewLaw = Real.log 3 / 4 := by
   have quarter : Real.log (1 / 4 / (1 / 2)) = -Real.log 2 := by

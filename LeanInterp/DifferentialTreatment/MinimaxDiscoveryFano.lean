@@ -2,32 +2,39 @@ import LeanInterp.DifferentialTreatment.MinimaxDiscovery
 import LeanInterp.KLChain.TwoStage
 
 /-!
-# Fano's inequality, and why naming one group among many costs `log N` (our addition)
+# Fano's inequality, and naming one group among `N` (our addition)
 
-The two-point bound of `MinimaxDiscovery.lean` does not see the number of groups. **Fano's
-inequality** does. Suppose the truth is one of `M` hypotheses, drawn uniformly. Hypothesis `j` gives
-the data law `P j`. If the data carry little information about `j`, every rule errs often:
+The two-point bound of `MinimaxDiscovery.lean` does not depend on the number of groups. **Fano's
+inequality** gives a bound that grows with it. Suppose the truth is one of `M` hypotheses, drawn
+uniformly. Hypothesis `j` gives the data law `P j`. If the data carry little information about `j`,
+every rule errs often:
 
   `average error ≥ 1 - (I + log 2) / log M`.
 
 Here `I` is the **mutual information** between the hypothesis and the data. For a uniform hypothesis
-it is the average divergence `(1/M) ∑ⱼ D(P j ‖ P̄)` from the laws to their average `P̄`.
+it is the average divergence `(1/M) ∑ⱼ D(P j ‖ P̄)` from the laws to their average `P̄`. For `M = 2`
+the right side is at most `0`, so the bound says nothing. It is useful when `log M` is much larger
+than `I + log 2`.
 
-**A reference law suffices.** We prove the inequality with `I` replaced by the average divergence to
-any fixed law `Q` (`fano_averageError_ge`). The mutual information is the smallest such average
-(`averageKL_eq`, `uniformInformation_le_averageKL`), so this contains the usual form
-(`fano_uniformInformation`). Taking `Q` to be one of the hypotheses gives the bound with the
-largest pairwise divergence (`uniformInformation_le_of_pairwise`, `fano_pairwise`).
+**A reference law suffices.** A law `Q` **dominates** `P j` when `P j x = 0` wherever `Q x = 0`. We
+prove the inequality with `I` replaced by the average divergence to any law `Q` that dominates every
+`P j` (`fano_averageError_ge`). The choice `Q = P̄` gives the usual form
+(`fano_uniformInformation`). It is also the strongest choice, because `I` is the smallest of these
+averages (`averageKL_eq`, `uniformInformation_le_averageKL`). Taking `Q` to be one of the hypotheses
+gives the bound with the largest pairwise divergence (`uniformInformation_le_of_pairwise`,
+`fano_pairwise`).
 
-**The proof** is one line of calculus per data point. For `x, y ≥ 0` and any `t`,
-`x log (x / y) ≥ x t + x - y e^t` (`mul_add_sub_le_mul_log_div`). We apply it with
-`t = ψ(x, j) log M - log 2` and sum. Randomized rules need no extra step.
+**The proof.** Let `a, b ≥ 0`, with `a = 0` if `b = 0`. Then `a log (a / b) ≥ a t + a - b e^t` for
+every `t` (`mul_add_sub_le_mul_log_div`). Let `ψ(x, j)` be the probability that the rule answers `j`
+on the data `x`. We take `a = P j x`, `b = Q x` and `t = ψ(x, j) log M - log 2`. Then we sum over
+`x` and `j`. Randomized rules need no extra step.
 
-**The consequence for naming.** With one treated group among `N`, compare each data law with the
-untreated law. The divergence is `n D(p ‖ q)` for `n` replies per group. So naming the treated group
-at error `δ` needs `n ≥ ((1 - δ) log N - log 2) / D(p ‖ q)` replies per group (`CanName.fano`,
-`CanName.fano_div`). If `q ≥ m > 0`, then `D ≤ 4 TV² / m`, and `n` is at least of order
-`m log N / TV²` (`CanName.fano_tv`).
+**The consequence for naming.** Take one treated group among `N ≥ 2`, and let `p ≠ q` and `q > 0`.
+We compare each data law with the untreated law. The divergence is `n D(p ‖ q)` for `n` replies per
+group. So naming the treated group at error `δ` needs `n ≥ ((1 - δ) log N - log 2) / D(p ‖ q)`
+replies per group (`CanName.fano`, `CanName.fano_div`). For fixed laws this grows like `log N`. If
+`q ≥ m > 0`, then `D(p ‖ q) ≤ 4 TV² / m`, and `n` is at least of order `m log N / TV²`
+(`CanName.fano_tv`).
 
 Fano's inequality is classical (Fano 1961; Cover and Thomas, Theorem 2.10.1), and so is its use for
 lower bounds with a reference law (Yu 1997; Tsybakov 2009, Section 2.7). Mathlib does not have it.
@@ -40,7 +47,8 @@ lower bounds with a reference law (Yu 1997; Tsybakov 2009, Section 2.7). Mathlib
 * `averageKL_eq`, `uniformInformation_le_averageKL`, `uniformInformation_le_of_pairwise`,
   `fano_uniformInformation`, `fano_pairwise`.
 * `namingError_fano`, `CanName.fano`, `CanName.fano_div`, `CanName.fano_tv`.
-* `uniformInformation_nondegenerate`, `fano_nondegenerate`: explicit numbers.
+* `uniformInformation_nondegenerate`, `fano_nondegenerate`, `fano_pairwise_nondegenerate`: explicit
+  numbers.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -68,8 +76,8 @@ noncomputable def mixtureLaw (P : J → X → ℝ) (x : X) : ℝ := (∑ j, P j 
 average divergence from the laws to their mixture. -/
 noncomputable def uniformInformation (P : J → X → ℝ) : ℝ := averageKL P (mixtureLaw P)
 
-/-- **The pointwise inequality behind Fano.** For `x, y ≥ 0`, with `x = 0` wherever `y = 0`, and any
-`t`, `x t + x - y e^t ≤ x log (x / y)`. It is `log z ≤ z - 1` at `z = y e^t / x`. -/
+/-- **The pointwise inequality behind Fano.** For numbers `x, y ≥ 0`, with `x = 0` if `y = 0`, and
+any `t`, `x t + x - y e^t ≤ x log (x / y)`. It is `log z ≤ z - 1` at `z = y e^t / x`. -/
 theorem mul_add_sub_le_mul_log_div {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : y = 0 → x = 0)
     (t : ℝ) : x * t + x - y * Real.exp t ≤ x * Real.log (x / y) := by
   rcases hx.eq_or_lt with rfl | hx
@@ -162,8 +170,8 @@ theorem fano_averageError_ge (two : 2 ≤ Fintype.card J) {P : J → X → ℝ}
     div_mul_cancel₀ _ (by linarith)]
   linarith
 
-/-- **Some hypothesis is hard.** Under the hypotheses of Fano's inequality, the error probability
-under some truth `j` is at least the bound on the average. -/
+/-- **Some truth has a large error.** Under the assumptions of Fano's inequality, there is a truth
+`j` whose error probability is at least the bound on the average. -/
 theorem fano_exists_errorProb_ge (two : 2 ≤ Fintype.card J) {P : J → X → ℝ}
     (hP : ∀ j, IsProbabilityVector (P j)) {Q : X → ℝ} (hQ : IsProbabilityVector Q)
     (dom : ∀ j, AbsCont (P j) Q) {ψ : X → J → ℝ} (hψ : IsDecisionRule ψ) :
@@ -207,8 +215,8 @@ theorem fano_uniformInformation (two : 2 ≤ Fintype.card J) {P : J → X → �
   have : Nonempty J := Fintype.card_pos_iff.1 (by omega)
   exact fano_averageError_ge two hP (mixtureLaw_isProbabilityVector hP) (absCont_mixtureLaw hP) hψ
 
-/-- **The average divergence splits.** The average divergence to a reference law `Q` is the mutual
-information plus the divergence from the mixture to `Q`. -/
+/-- **The average divergence splits.** Let `Q` dominate every `P j`. The average divergence to `Q`
+is the mutual information plus the divergence from the mixture to `Q`. -/
 theorem averageKL_eq [Nonempty J] {P : J → X → ℝ} (hP : ∀ j, IsProbabilityVector (P j))
     {Q : X → ℝ} (dom : ∀ j, AbsCont (P j) Q) :
     averageKL P Q = uniformInformation P + klDiv (mixtureLaw P) Q := by
@@ -297,8 +305,8 @@ theorem namingError_fano (two : 2 ≤ Fintype.card G) {p q : Y → ℝ} (hp : Is
     exact mul_div_cancel_left₀ _ M_pos.ne'
   rwa [same] at bound
 
-/-- **Replies needed to name one group among `N`.** For `q > 0` and `N ≥ 2` groups, naming the
-treated group at error `δ` needs `(1 - δ) log N - log 2 ≤ n D(p ‖ q)`. -/
+/-- **Replies needed to name one group among `N`.** Let `q > 0` and `N ≥ 2`. If `n` replies per
+group name the treated group at error `δ`, then `n D(p ‖ q) ≥ (1 - δ) log N - log 2`. -/
 theorem CanName.fano (two : 2 ≤ Fintype.card G) {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) (hqos : ∀ y, 0 < q y) {δ : ℝ} {n : ℕ}
     (name : CanName G p q δ n) :
@@ -323,8 +331,8 @@ theorem klDiv_pos_of_ne {p q : Y → ℝ} (hp : IsProbabilityVector p) (hq : IsP
   exact (klDiv_nonneg hp.1 hqos mass).lt_of_ne fun h =>
     hpq ((klDiv_eq_zero_iff hp.1 hqos mass).1 h.symm)
 
-/-- **The number of replies, solved for `n`.** If the laws differ, naming the treated group at error
-`δ` needs `n ≥ ((1 - δ) log N - log 2) / D(p ‖ q)` replies per group. -/
+/-- **The number of replies, solved for `n`.** Let `q > 0`, `p ≠ q` and `N ≥ 2`. If `n` replies per
+group name the treated group at error `δ`, then `n ≥ ((1 - δ) log N - log 2) / D(p ‖ q)`. -/
 theorem CanName.fano_div (two : 2 ≤ Fintype.card G) {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) (hqos : ∀ y, 0 < q y) (hpq : p ≠ q) {δ : ℝ} {n : ℕ}
     (name : CanName G p q δ n) :
@@ -332,9 +340,9 @@ theorem CanName.fano_div (two : 2 ≤ Fintype.card G) {p q : Y → ℝ} (hp : Is
   rw [div_le_iff₀ (klDiv_pos_of_ne hp hq hqos hpq)]
   exact name.fano two hp hq hqos
 
-/-- **The bound in total variation, with a floor.** If `q` gives every reply probability at least
-`m > 0`, naming the treated group at error `δ` needs
-`m ((1 - δ) log N - log 2) ≤ 4 n TV(p, q)²`. -/
+/-- **The bound in total variation, with a floor.** Let `q` give every reply probability at least
+`m > 0`, and `N ≥ 2`. If `n` replies per group name the treated group at error `δ`, then
+`4 n TV(p, q)² ≥ m ((1 - δ) log N - log 2)`. -/
 theorem CanName.fano_tv (two : 2 ≤ Fintype.card G) {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) {m : ℝ} (hm : 0 < m) (hqm : ∀ y, m ≤ q y) {δ : ℝ} {n : ℕ}
     (name : CanName G p q δ n) :
@@ -352,8 +360,7 @@ end Naming
 
 /-! ### Explicit numbers -/
 
-/-- In the running example `D(p ‖ q) = (3/4) log 3 - log 2`, about `0.131`, for `p = (1/4, 3/4)` and
-`q = (1/2, 1/2)`. -/
+/-- For `p = (1/4, 3/4)` and `q = (1/2, 1/2)`, `D(p ‖ q) = (3/4) log 3 - log 2`, about `0.131`. -/
 theorem klDiv_example : klDiv skewLaw evenLaw = 3 / 4 * Real.log 3 - Real.log 2 := by
   have quarter : Real.log (1 / 4 / (1 / 2)) = -Real.log 2 := by
     rw [← Real.log_inv]
@@ -366,8 +373,9 @@ theorem klDiv_example : klDiv skewLaw evenLaw = 3 / 4 * Real.log 3 - Real.log 2 
   ring
 
 /-- **Sanity check for the mutual information.** Two hypotheses with the laws `(1/4, 3/4)` and
-`(1/2, 1/2)`. They dominate each other, and the information is positive. So the hypotheses of
-`uniformInformation_le_of_pairwise` and `fano_pairwise` hold with `I > 0`. -/
+`(1/2, 1/2)`. They dominate each other, and the information is positive. So the assumptions of
+`uniformInformation_le_of_pairwise` and `fano_pairwise` hold with `I > 0`. For two hypotheses Fano's
+bound itself says nothing. `fano_pairwise_nondegenerate` shows it with `1024`. -/
 theorem uniformInformation_nondegenerate :
     let P : Fin 2 → Fin 2 → ℝ := ![skewLaw, evenLaw]
     (∀ j, IsProbabilityVector (P j)) ∧ (∀ j k, AbsCont (P j) (P k)) ∧ 0 < uniformInformation P := by
@@ -424,5 +432,32 @@ theorem fano_nondegenerate :
       rw [← klDiv_example]
       exact klDiv_pos_of_ne probS probE posE differ
     linarith [mul_le_mul_of_nonneg_right this positive.le]
+
+/-- **Sanity check for the pairwise form.** One treated group among `1024`, with the same laws. Any
+two of the `1024` data laws for one reply per group are at KL divergence at most `(log 3) / 4`. So
+`fano_pairwise` gives every rule average error at least `4/5`. -/
+theorem fano_pairwise_nondegenerate {ψ : (Fin 1024 → Fin 1 → Fin 2) → Fin 1024 → ℝ}
+    (hψ : IsDecisionRule ψ) : 4 / 5 ≤ averageError (namingLaw skewLaw evenLaw 1) ψ := by
+  obtain ⟨probS, probE, posE, -, -⟩ := fano_nondegenerate
+  have posS : ∀ y, 0 < skewLaw y := fun y => by fin_cases y <;> norm_num [skewLaw]
+  have log1024 : Real.log (Fintype.card (Fin 1024) : ℕ) = 10 * Real.log 2 := by
+    rw [Fintype.card_fin, show ((1024 : ℕ) : ℝ) = 2 ^ 10 by norm_num, Real.log_pow]
+    norm_num
+  have log2 := Real.log_two_gt_d9
+  have log3 := Real.log_three_lt_d9
+  have log3_pos : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  have close : ∀ c c' : Fin 1024, klDiv (namingLaw skewLaw evenLaw 1 c)
+      (namingLaw skewLaw evenLaw 1 c') ≤ Real.log 3 / 4 := fun c c' => by
+    by_cases same : c = c'
+    · rw [same, klDiv_self]
+      linarith
+    · rw [klDiv_namingLaw probS probE posS posE 1 same, klDiv_example_sum, Nat.cast_one, one_mul]
+  have dominated : ∀ c c' : Fin 1024, AbsCont (namingLaw skewLaw evenLaw 1 c)
+      (namingLaw skewLaw evenLaw 1 c') := fun c c' => absCont_of_ne_zero fun D =>
+    (namingLaw_pos posS posE 1 c' D).ne'
+  refine le_trans ?_ (fano_pairwise (by simp only [Fintype.card_fin, Nat.reduceLeDiff])
+    (namingLaw_isProbabilityVector probS probE 1) dominated close hψ)
+  rw [log1024, le_sub_comm, div_le_iff₀ (by linarith)]
+  linarith
 
 end LeanInterp.DifferentialTreatment

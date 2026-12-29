@@ -237,8 +237,8 @@ changes the verdict variance by group, which these results do not address.
 
 ## Lower bounds for discovery (our addition)
 
-How many replies does any procedure need to say which group is treated? One group among `N`
-receives replies from a law `p`, and the others from `q`. The auditor knows `p` and `q`, reads `n`
+How many replies does any procedure need to say which group is treated? One group among `N` receives
+replies from a law `p`, and the others from `q`. The auditor knows `p` and `q`, reads `n`
 independent replies of every group, and names a group, possibly at random. `D = D(p ‖ q)` is KL
 divergence in nats, `TV = TV(p, q)`, `δ` is the error allowed whichever group is treated, `m` is a
 floor on the reply probabilities, and `n*` is the least number of replies per group. The methods are
@@ -246,48 +246,51 @@ classical: Le Cam's two points, Fano's inequality, the union bound with Hoeffdin
 the change of measure behind strong converses. We add their Lean proofs on finite types and their
 use for this problem.
 
-**The answer.** For fixed positive laws and many groups, `n*` grows like `log N / D(p ‖ q)`, at every
-error level `0 < δ < 1`. Fano's bound has the right order and loses the factor `1 - δ`. The bound
-we prove for the counting rule has the right order under a floor `m` and loses the factor
-`2 D / TV²`, which lies between `4` and `8 / m`. In total variation alone, without a floor, no bound of order `log N / TV²` holds.
+**The answer.** For fixed positive laws `p ≠ q` and many groups, `n*` grows like `log N / D(p ‖ q)`,
+at every error level `0 < δ < 1`. Fano's bound has the right order and loses the factor `1 - δ`. The
+bound we prove for the counting rule has the right order under a floor `m` and loses the factor
+`2 D / TV²`, which lies between `4` and `8 / m`. In total variation alone, without a floor, no lower
+bound of order `log N / TV²` holds.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
 | Randomized and deterministic decision rules; error probability under a truth `j`; average error | `IsDecisionRule`, `pointRule`, `pointRule_isDecisionRule`, `errorProb`, `averageError`, `averageError_eq` | `MinimaxDiscovery.lean`, `MinimaxDiscoveryFano.lean` | defined, proved |
 | The naming experiment: arm laws, data law, untreated reference law; `n` replies per group name the treated group at error `δ`; least such `n` | `armLaw`, `namingLaw`, `untreatedLaw`, `CanName`, `minNamingReplies`, `canName_minNamingReplies` | `MinimaxDiscovery.lean`, `MinimaxDiscoveryGap.lean` | defined, proved |
-| Naming is the group part of discovery: for `N ≥ 3`, `D = TV` and all characterizations, the treated group is the unique answer; its value is `TV`, the others' `TV / (N - 1)` | `armModel`, `totalVariationDist_arm`, `discoveryValue_treated_gt` | `MinimaxDiscoveryLink.lean` | proved (one grouping, `p ≠ q`) |
-| With two groups the discovery values tie, so discovery does not say which group is treated | `discoveryValue_two_groups_tie` | `MinimaxDiscoveryLink.lean` | proved |
-| Three groups: discovery values `1/4`, `1/8`, `1/8` | `discoveryLink_nondegenerate` | `MinimaxDiscoveryLink.lean` | sanity check |
+| Naming is the group part of discovery: for `N ≥ 3`, with total variation as the divergence and all characterizations, the treated group is the unique answer; its value is `TV`, the others' `TV / (N - 1)` (the two values hold for `N ≥ 2`) | `armModel`, `totalVariationDist_arm`, `discoveryValue_treated_gt` | `MinimaxDiscoveryLink.lean` | proved (one grouping, `p ≠ q`, at least one axis) |
+| With two groups the discovery values tie, so discovery does not say which group is treated | `discoveryValue_two_groups_tie` | `MinimaxDiscoveryLink.lean` | proved (at least one axis) |
+| Three groups: discovery values `1/4`, `1/8`, `1/8`; two groups: `1/4`, `1/4` | `discoveryLink_nondegenerate`, `discoveryTie_nondegenerate` | `MinimaxDiscoveryLink.lean` | sanity check |
 | Le Cam on a finite data space: `err(j) + err(k) ≥ 1 - TV(P j, P k)` | `leCam_errorProb_add_ge` | `MinimaxDiscovery.lean` | proved (known) |
 | Independent cells: marginals, KL adds up, overlaps `1 - TV` multiply | `sum_cellLaw_mul_apply`, `klDiv_cellLaw`, `one_sub_totalVariationDist`, `prod_one_sub_tv_le` | `MinimaxDiscovery.lean` | proved (known; KL needs `Q > 0`) |
 | Two candidates are at KL divergence `n (D(p ‖ q) + D(q ‖ p))`; a candidate and the untreated law at `n D(p ‖ q)` | `klDiv_namingLaw`, `klDiv_namingLaw_untreatedLaw` | `MinimaxDiscovery.lean` | proved (`p, q > 0`; `q > 0`) |
-| Two-point bound: `err(c) + err(c') ≥ 1 - √(n (D(p ‖ q) + D(q ‖ p)) / 2)`; with a floor `m` on both laws, `≥ 1 - 2 TV √(n / m)` | `namingError_add_ge`, `namingError_add_ge_tv` | `MinimaxDiscovery.lean` | proved (any `N ≥ 2`) |
+| Two-point bound: `err(c) + err(c') ≥ 1 - √(n (D(p ‖ q) + D(q ‖ p)) / 2)`; with a floor `m` on both laws, `≥ 1 - 2 TV √(n / m)` | `namingError_add_ge`, `namingError_add_ge_tv` | `MinimaxDiscovery.lean` | proved (`p, q > 0`, any two groups) |
 | Two-point bound with no floor: `err(c) + err(c') ≥ (1 - TV)^(2n)` | `namingError_add_ge_pow` | `MinimaxDiscovery.lean` | proved (all laws) |
-| Replies needed from two points: `2 (1 - 2δ)² ≤ n (D(p ‖ q) + D(q ‖ p))` for `δ ≤ 1/2`; `(1 - TV)^(2n) ≤ 2δ` | `CanName.two_point`, `CanName.two_point_pow` | `MinimaxDiscovery.lean` | proved |
-| Two groups, laws `(1/4, 3/4)` and `(1/2, 1/2)`: one reply per group gives error sum `≥ 3/5`; error `1/10` needs `≥ 5` replies per group | `klDiv_example_sum`, `twoPoint_nondegenerate` | `MinimaxDiscovery.lean` | sanity check |
+| Replies needed from two points: `2 (1 - 2δ)² ≤ n (D(p ‖ q) + D(q ‖ p))` for `δ ≤ 1/2`; `(1 - TV)^(2n) ≤ 2δ` | `CanName.two_point`, `CanName.two_point_pow` | `MinimaxDiscovery.lean` | proved (`N ≥ 2`; the first needs `p, q > 0`, the second holds for all laws) |
+| Two groups, laws `(1/4, 3/4)` and `(1/2, 1/2)`: one reply per group gives error sum `≥ 3/5`; error `1/10` needs `≥ 5` replies per group. Laws `(2/5, 3/5)` and `(1/2, 1/2)`, floor `1/4`: from one reply per group the floor bound gives error sum `≥ 3/5` | `klDiv_example_sum`, `twoPoint_nondegenerate`, `twoPoint_floor_nondegenerate` | `MinimaxDiscovery.lean` | sanity check |
 | Fano's inequality for a uniform truth among `M ≥ 2`: average error `≥ 1 - (I + log 2) / log M`, with `I` the mutual information, or the average KL to any dominating law | `fano_uniformInformation`, `fano_averageError_ge`, `fano_exists_errorProb_ge`, `sum_success_mul_log_le`, `mul_add_sub_le_mul_log_div` | `MinimaxDiscoveryFano.lean` | proved (known; not in Mathlib) |
-| Average KL to `Q` = mutual information + KL from the mixture to `Q`; so `I` is the least average, and at most the largest pairwise KL; Fano with pairwise KL | `averageKL`, `mixtureLaw`, `uniformInformation`, `averageKL_eq`, `uniformInformation_le_averageKL`, `uniformInformation_le_of_pairwise`, `fano_pairwise` | `MinimaxDiscoveryFano.lean` | proved (known) |
+| Average KL to a dominating `Q` = mutual information + KL from the mixture to `Q`; so `I` is the least average, and at most the largest pairwise KL; Fano with pairwise KL | `averageKL`, `mixtureLaw`, `uniformInformation`, `averageKL_eq`, `uniformInformation_le_averageKL`, `uniformInformation_le_of_pairwise`, `fano_pairwise` | `MinimaxDiscoveryFano.lean` | proved (known) |
 | Two laws with positive information | `uniformInformation_nondegenerate` | `MinimaxDiscoveryFano.lean` | sanity check |
-| Naming one of `N`: average error `≥ 1 - (n D + log 2) / log N`; so `n ≥ ((1 - δ) log N - log 2) / D`; with a floor, `m ((1 - δ) log N - log 2) ≤ 4 n TV²` | `namingError_fano`, `CanName.fano`, `CanName.fano_div`, `CanName.fano_tv` | `MinimaxDiscoveryFano.lean` | proved (`q > 0`, `N ≥ 2`) |
-| `N = 1024`, running example: `10` replies per group give average error `≥ 7/10`; error `1/10` needs `≥ 43` | `klDiv_example`, `fano_nondegenerate` | `MinimaxDiscoveryFano.lean` | sanity check |
+| Naming one of `N`: average error `≥ 1 - (n D + log 2) / log N`; so `n ≥ ((1 - δ) log N - log 2) / D`; with a floor, `m ((1 - δ) log N - log 2) ≤ 4 n TV²` | `namingError_fano`, `CanName.fano`, `CanName.fano_div`, `CanName.fano_tv` | `MinimaxDiscoveryFano.lean` | proved (`q > 0`, `N ≥ 2`; the form solved for `n` needs `p ≠ q`) |
+| `N = 1024`, running example: `10` replies per group give average error `≥ 7/10`; error `1/10` needs `≥ 43`. From one reply per group the pairwise form gives average error `≥ 4/5` | `klDiv_example`, `fano_nondegenerate`, `fano_pairwise_nondegenerate` | `MinimaxDiscoveryFano.lean` | sanity check |
 | Name the group with the largest total score: error `≤ P(treated total ≤ T) + (N - 1) P(untreated total ≥ T)` | `totalScore`, `topGroup`, `topScoreRule`, `topScoreRule_error_le` | `MinimaxDiscoveryGap.lean` | proved |
-| Upper bound: `2 log(N / δ) ≤ n TV²` replies per group suffice, by counting the replies likelier under `p`; error `≤ N exp(-n TV² / 2)` | `topCount_error_le`, `canName_of_le`, `canName_ceil` | `MinimaxDiscoveryGap.lean` | proved (all laws; the rule knows `p` and `q`) |
-| Two-sided: `((1 - δ) log N - log 2) / D ≤ n* ≤ ⌈2 log(N / δ) / TV²⌉` | `naming_two_sided` | `MinimaxDiscoveryGap.lean` | proved (`q > 0`, `p ≠ q`, `δ > 0`) |
-| The order `log N / TV²` under a floor: `(m / 8) log N / TV² ≤ n* ≤ 4 log N / TV² + 1` | `naming_order` | `MinimaxDiscoveryGap.lean` | proved (`N ≥ 16`, `1/N ≤ δ ≤ 1/4`, `q ≥ m > 0`) |
-| The gap in the constants: `4 / D ≤ 2 / TV² ≤ (8 / m) / D` | `naming_constant_gap` | `MinimaxDiscoveryGap.lean` | proved |
+| Upper bound: `2 log(N / δ) ≤ n TV²` replies per group suffice, by counting the replies likelier under `p`; error `≤ N exp(-n TV² / 2)` | `topCount_error_le`, `canName_of_le`, `canName_ceil` | `MinimaxDiscoveryGap.lean` | proved (all laws, `δ > 0`; the closed form needs `p ≠ q`; the rule knows `p` and `q`) |
+| Two-sided: `((1 - δ) log N - log 2) / D ≤ n* ≤ ⌈2 log(N / δ) / TV²⌉` | `naming_two_sided` | `MinimaxDiscoveryGap.lean` | proved (`N ≥ 2`, `q > 0`, `p ≠ q`, `δ > 0`) |
+| The order `log N / TV²` under a floor: `(m / 8) log N / TV² ≤ n* ≤ 4 log N / TV² + 1` | `naming_order` | `MinimaxDiscoveryGap.lean` | proved (`N ≥ 16`, `1/N ≤ δ ≤ 1/4`, `q ≥ m > 0`, `p ≠ q`) |
+| The gap in the constants: `4 / D ≤ 2 / TV² ≤ (8 / m) / D` | `naming_constant_gap` | `MinimaxDiscoveryGap.lean` | proved (`q ≥ m > 0`, `p ≠ q`) |
 | `p = (1 - ε, ε)`, `q = (1, 0)`: `(1 - ε)^n ≤ δ` suffices for every `N`; so no `C > 0` gives `C log N ≤ n TV²` for all laws | `revealing_laws`, `canName_revealing`, `no_log_bound_from_tv` | `MinimaxDiscoveryGap.lean` | counterexample (to a floor-free bound in `TV`, not to the draft) |
 | `N = 1024`, running example, error `1/10`: `43 ≤ n* ≤ 296` | `namingGap_nondegenerate` | `MinimaxDiscoveryGap.lean` | sanity check |
-| Likelihood-ratio rule: error `≤ exp(-s² / (2 M B²)) + N e^{-(n D - s)}`; any rule: average success `≤ exp(-s² / (2 M B²)) + e^{n D + s} / N` (`B` bounds the log-likelihood ratio, `M ≥ n`, `s > 0`) | `logLikelihoodRatio`, `treated_upper_tail`, `treated_lower_tail`, `untreated_tail`, `topRatio_error_le`, `namingLaw_eq_mul_exp`, `average_success_le` | `MinimaxDiscoverySharp.lean` | proved (`p, q > 0`) |
+| Likelihood-ratio rule: error `≤ exp(-s² / (2 n' B²)) + N e^{-(n D - s)}`; any rule: average success `≤ exp(-s² / (2 n' B²)) + e^{n D + s} / N` (`B > 0` bounds the size of the log-likelihood ratio, `n' ≥ n`, `s > 0`) | `logLikelihoodRatio`, `treated_upper_tail`, `treated_lower_tail`, `untreated_tail`, `topRatio_error_le`, `namingLaw_eq_mul_exp`, `average_success_le` | `MinimaxDiscoverySharp.lean` | proved (`p, q > 0`) |
 | The gap closes to first order: `n*(N) / log N → 1 / D(p ‖ q)` for every fixed `0 < δ < 1`; below the threshold no error `δ < 1` is reached (strong converse) | `eventually_canName`, `eventually_not_canName`, `tendsto_minNamingReplies` | `MinimaxDiscoverySharp.lean` | proved (fixed laws `p ≠ q`, both positive) |
+| `N = 1024`, running example: `1000` replies per group give the likelihood-ratio rule error `≤ 1/100`; from `1` reply every rule has average success `≤ 1/10` | `sharpBounds_nondegenerate` | `MinimaxDiscoverySharp.lean` | sanity check |
 | Running example: the constant `1 / D` lies in `(15/2, 8)`, against `2 / TV² = 32` in the bound for the counting rule | `sharp_nondegenerate` | `MinimaxDiscoverySharp.lean` | sanity check |
 
 Limits, named. (a) The auditor knows `p` and `q`. That makes the lower bounds stronger and the upper
-bounds weaker: without this knowledge the replies needed can only grow. (b) Every group gives the same
-number `n` of replies, fixed in advance. An auditor who moves replies between groups along the way is
-not covered. (c) The link to discovery covers `D = TV` with a family that expresses the whole gap, and
-one grouping. The cost of searching over many characterizations or groupings is not treated here.
-(d) The sharp limit fixes `p` and `q` while `N` grows. It says nothing for laws that approach each other
-as `N` grows; `naming_order` covers those under a floor `m`.
+bounds weaker: without this knowledge the replies needed can only grow. (b) Every group gives the
+same number `n` of replies, fixed in advance. An auditor who moves replies between groups along the
+way is not covered. (c) The link to discovery covers total variation as the divergence, the family
+of all characterizations, and one grouping. The cost of searching over many characterizations or
+groupings is not treated here. (d) The sharp limit fixes `p` and `q` while `N` grows. It says
+nothing for laws that approach each other as `N` grows; `naming_order` covers those under a floor
+`m`.
 
 ## Invariance and misspecification (our addition)
 

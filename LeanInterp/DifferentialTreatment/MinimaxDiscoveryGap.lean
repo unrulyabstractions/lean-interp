@@ -6,7 +6,8 @@ import LeanInterp.DifferentialTreatment.MinimaxDiscoveryFano
 `MinimaxDiscoveryFano.lean` shows that naming one treated group among `N` needs of order
 `log N / D(p ‖ q)` replies per group. This file gives a rule that needs of order `log N / TV²`, and
 compares the two. Here `p` is the reply law of the treated group, `q` that of the others, and `TV`
-is their total variation.
+is their total variation. The laws differ, and `δ > 0`. A **floor** is a number `m > 0` with
+`q ≥ m`.
 
 **The rule.** Score each reply, add up the scores of each group, and name a group with the largest
 total (`topScoreRule`). For any score `g` and any threshold `T`, the rule errs only if the treated
@@ -20,13 +21,15 @@ and put `T` halfway between the two expected counts. Hoeffding's inequality boun
 
 **The gap.** Let `n*` be the least number of replies per group (`minNamingReplies`).
 
-* `((1 - δ) log N - log 2) / D(p ‖ q) ≤ n* ≤ ⌈2 log(N / δ) / TV²⌉` (`naming_two_sided`).
+* `((1 - δ) log N - log 2) / D(p ‖ q) ≤ n* ≤ ⌈2 log(N / δ) / TV²⌉` for `N ≥ 2` and `q > 0`
+  (`naming_two_sided`).
 * If `q ≥ m > 0`, both ends are of order `log N / TV²`: for `N ≥ 16` and `1/N ≤ δ ≤ 1/4`,
   `(m / 8) log N / TV² ≤ n* ≤ 4 log N / TV² + 1` (`naming_order`). So the growth in `log N` is
-  settled. The two ends differ by the factor `32 / m`.
-* The constants in front of `log N` are `1 / D` and `2 / TV²`. Their ratio `2 D / TV²` lies between
-  `4` and `8 / m` (`naming_constant_gap`). So these two bounds never meet.
-  `MinimaxDiscoverySharp.lean` closes this gap: `1 / D(p ‖ q)` is the right constant.
+  settled. Up to the `+ 1`, the two ends differ by the factor `32 / m`.
+* The constants in front of `log N` are `(1 - δ) / D` and `2 / TV²`. For small `δ` the first is
+  close to `1 / D`. The ratio of `2 / TV²` to `1 / D` lies between `4` and `8 / m`
+  (`naming_constant_gap`). `MinimaxDiscoverySharp.lean` closes this gap: `1 / D(p ‖ q)` is the right
+  constant.
 * Without a floor `m`, no lower bound of order `log N / TV²` holds (`no_log_bound_from_tv`). Take
   `p = (1 - ε, ε)` and `q = (1, 0)`. Only the treated group can give the second reply, so one such
   reply names it, and the number of replies does not depend on `N` (`canName_revealing`).
@@ -172,8 +175,8 @@ theorem canName_of_le {p q : Y → ℝ} (hp : IsProbabilityVector p) (hq : IsPro
   refine (mul_le_mul_of_nonneg_left small M_pos.le).trans_eq ?_
   field_simp
 
-/-- The upper bound in closed form: with `TV > 0`, `⌈2 log(N / δ) / TV²⌉` replies per group name the
-treated group at error `δ`. -/
+/-- The upper bound in closed form: with `TV > 0` and `δ > 0`, `⌈2 log(N / δ) / TV²⌉` replies per
+group name the treated group at error `δ`. -/
 theorem canName_ceil {p q : Y → ℝ} (hp : IsProbabilityVector p) (hq : IsProbabilityVector q)
     (htv : 0 < totalVariationDist p q) {δ : ℝ} (hδ : 0 < δ) :
     CanName G p q δ ⌈2 * Real.log (Fintype.card G / δ) / totalVariationDist p q ^ 2⌉₊ := by
@@ -268,9 +271,10 @@ theorem naming_order (many : 16 ≤ Fintype.card G) {p q : Y → ℝ} (hp : IsPr
     exact upper.trans ((Nat.ceil_lt_add_one nonneg).le.trans (by linarith))
 
 omit [Fintype G] [DecidableEq G] in
-/-- **The gap in the constants.** Fano's bound has the constant `1 / D(p ‖ q)` in front of `log N`,
-and the union bound with Hoeffding's inequality has `2 / TV²`. The second is at least `4` times the
-first, by Pinsker's inequality. It is at most `8 / m` times the first when `q ≥ m > 0`. -/
+/-- **The gap in the constants.** Fano's bound has the constant `(1 - δ) / D(p ‖ q)` in front of
+`log N`, which tends to `1 / D(p ‖ q)` as `δ → 0`. The union bound with Hoeffding's inequality has
+`2 / TV²`. Let `p ≠ q` and `q ≥ m > 0`. Then `2 / TV²` is at least `4 / D(p ‖ q)`, by Pinsker's
+inequality, and at most `(8 / m) / D(p ‖ q)`. -/
 theorem naming_constant_gap {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) {m : ℝ} (hm : 0 < m) (hqm : ∀ y, m ≤ q y) (hpq : p ≠ q) :
     4 * (1 / klDiv p q) ≤ 2 / totalVariationDist p q ^ 2 ∧
@@ -356,10 +360,10 @@ theorem canName_revealing [Nonempty G] {ε : ℝ} (hε : 0 ≤ ε) (hε' : ε �
 
 end Gap
 
-/-- **Counterexample: no bound of order `log N / TV²` without a floor.** No constant `C > 0` makes
-`C log N ≤ n TV(p, q)²` true for all `N ≥ 2`, all pairs of laws and all numbers `n` of replies that
-name the treated group at error `1/10`. The laws `(3/4, 1/4)` and `(1, 0)` have `TV = 1/4`, and `9`
-replies per group suffice for every `N`. -/
+/-- **Counterexample: no lower bound of order `log N / TV²` without a floor.** No constant `C > 0`
+makes `C log N ≤ n TV(p, q)²` true for all `N ≥ 2`, all pairs of laws and all numbers `n` of replies
+that name the treated group at error `1/10`. The laws `(3/4, 1/4)` and `(1, 0)` have `TV = 1/4`, and
+`9` replies per group suffice for every `N`. -/
 theorem no_log_bound_from_tv :
     ¬ ∃ C : ℝ, 0 < C ∧ ∀ N : ℕ, 2 ≤ N → ∀ p q : Fin 2 → ℝ, IsProbabilityVector p →
       IsProbabilityVector q → ∀ n, CanName (Fin N) p q (1 / 10) n →

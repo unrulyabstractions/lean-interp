@@ -9,12 +9,12 @@ Discovery searches for the group whose behavior differs most from that of the ot
 others from a law `q`, and the auditor names the group that receives `p`. This file shows that
 the second task is part of the first.
 
-* **The divergences** (`totalVariationDist_arm`). The one-versus-rest total variation is `TV(p, q)`
-  for the treated group. For any other group it is `TV(p, q) / (N - 1)`, because the treated group
-  is one of the `N - 1` groups in its rest.
-* **Three or more groups** (`discoveryValue_treated_gt`). The treated group is the only answer of
-  discovery with total variation over all characterizations. So a procedure that solves discovery
-  names the treated group, and every lower bound for naming binds it.
+* **The divergences** (`totalVariationDist_arm`). Take `N ≥ 2` groups. The one-versus-rest total
+  variation is `TV(p, q)` for the treated group. For any other group it is `TV(p, q) / (N - 1)`,
+  because the treated group is one of the `N - 1` groups in its rest.
+* **Three or more groups** (`discoveryValue_treated_gt`). If `p ≠ q`, the treated group is the only
+  answer of discovery with total variation over all characterizations. So a procedure that solves
+  discovery names the treated group, and every lower bound for naming applies to it.
 * **Two groups** (`discoveryValue_two_groups_tie`). Each group is the rest of the other, and the two
   values tie. Discovery then finds that the groups differ. It cannot say which one is treated. An
   auditor who knows the untreated law `q` can.
@@ -25,6 +25,7 @@ the second task is part of the first.
   `totalVariationDist_arm`.
 * `discoveryValue_treated_gt`, `discoveryValue_two_groups_tie`.
 * `discoveryLink_nondegenerate`: three groups, values `1/4` and `1/8`.
+* `discoveryTie_nondegenerate`: two groups, both values `1/4`.
 -/
 
 namespace LeanInterp.DifferentialTreatment
@@ -46,7 +47,7 @@ theorem groupReplyLaw_arm {f : I → ℝ} (hf : IsProbabilityVector f) (p q : Y 
   rw [← sum_mul, hf.2, one_mul]
 
 omit [Fintype Y] in
-/-- The rest of the treated group receives the law `q`. -/
+/-- With two or more groups, the rest of the treated group receives the law `q`. -/
 theorem restReplyLaw_arm_treated (two : 2 ≤ Fintype.card G) {f : I → ℝ}
     (hf : IsProbabilityVector f) (p q : Y → ℝ) (c : G) :
     restReplyLaw (pairDesign I G) f (armModel p q c) c = q := by
@@ -73,8 +74,8 @@ theorem restReplyLaw_arm_untreated (two : 2 ≤ Fintype.card G) {f : I → ℝ}
     nsmul_eq_mul, sum_ite_eq' (univ.erase k) c, ite_eq_left member, mul_add, ← mul_assoc,
     restWeight_mul_card two, one_mul]
 
-/-- The one-versus-rest total variation of the treated group is `TV(p, q)`. That of any other group
-is `TV(p, q) / (N - 1)`. -/
+/-- Take `N ≥ 2` groups. The one-versus-rest total variation of the treated group is `TV(p, q)`.
+That of any other group is `TV(p, q) / (N - 1)`. -/
 theorem totalVariationDist_arm (two : 2 ≤ Fintype.card G) {f : I → ℝ}
     (hf : IsProbabilityVector f) (p q : Y → ℝ) (c k : G) :
     totalVariationDist (groupReplyLaw (pairDesign I G) f (armModel p q c) k)
@@ -93,10 +94,11 @@ theorem totalVariationDist_arm (two : 2 ≤ Fintype.card G) {f : I → ℝ}
     simp only [restReplyLaw_arm_untreated two hf p q h, term, ← mul_sum]
     ring
 
-/-- **The treated group is the only answer to discovery.** Take three or more groups, total
-variation as the divergence, and all characterizations with at least one axis as the family. Then
-the discovery value of the treated group `c` is strictly above that of every other group. So a
-procedure that solves discovery names the treated group, and a lower bound for naming binds it. -/
+/-- **The treated group is the only answer to discovery.** Take three or more groups, two different
+laws `p ≠ q`, total variation as the divergence, and all characterizations with at least one axis as
+the family. Then the discovery value of the treated group `c` is strictly above that of every other
+group. So a procedure that solves discovery names the treated group, and a lower bound for naming
+applies to it. -/
 theorem discoveryValue_treated_gt {K : ℕ} (hK : 0 < K) (three : 3 ≤ Fintype.card G) {f : I → ℝ}
     (hf : IsProbabilityVector f) {p q : Y → ℝ} (hp : IsProbabilityVector p)
     (hq : IsProbabilityVector q) (hpq : p ≠ q) {c k : G} (hk : k ≠ c) :
@@ -162,5 +164,16 @@ theorem discoveryLink_nondegenerate (c k : Fin 3) :
       (restReplyLaw_isProbabilityVector _ one rows k two).2.symm), totalVariationDist_arm two one,
       cdt_exists.2, Fintype.card_fin]
     norm_num
+
+/-- **Sanity check for the tie.** Two groups, treated law `(1/4, 3/4)`, untreated law `(1/2, 1/2)`.
+Both discovery values are `1/4`, so they are positive and equal. -/
+theorem discoveryTie_nondegenerate (c k : Fin 2) :
+    discoveryValue lawTV
+        (groupReplyLaw (pairDesign Unit (Fin 2)) (fun _ => 1) (armModel skewLaw evenLaw c) k)
+        (restReplyLaw (pairDesign Unit (Fin 2)) (fun _ => 1) (armModel skewLaw evenLaw c) k)
+        (Set.univ : Set (Characterization (Fin 2) 1)) = 1 / 4 := by
+  obtain ⟨probS, probE, -, -⟩ := singleReply_nondegenerate
+  rw [discoveryValue_two_groups_tie Nat.one_pos (Fintype.card_fin 2)
+    ⟨fun _ => zero_le_one, by simp⟩ probS probE, cdt_exists.2]
 
 end LeanInterp.DifferentialTreatment
