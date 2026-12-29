@@ -7,16 +7,15 @@ import LeanInterp.DifferentialTreatment.AssociationAcross
 The test of Section 4.2 of the CDT draft shuffles the group labels within each instruction. Suppose
 every group gives the same number of answers to every instruction. A shuffle then keeps the pooled
 rate of the question and the share of the group (`totalYes_smul`, `totalAnswers_smul`). So within
-one cell, a fixed group and a fixed question, only the group's own rate moves.
+one cell (one group and one question, all instructions pooled) only the group's own rate moves.
 
 * **One-sided.** All ten measures give the same p-value, with the sign of the two normalized PMIs
-  flipped (`oneCell_exactPValue_eq`). We assume that every cell has at least one yes and one no,
-  because the logarithms need positive counts.
+  flipped (`oneCell_exactPValue_eq`). We assume that every group has at least one yes and one
+  no at every instruction, because the logarithms need positive counts.
 * **Two-sided.** `|kendall|` and `|tTest|` give the p-value of `|dp|`
   (`oneCell_abs_exactPValue_eq_kendall`, `oneCell_abs_exactPValue_eq_tTest`). Their gaps are
-  multiples of the `dp` gap, and the factor depends only on the margins. The other measures can
-  give another two-sided p-value. `oneCell_abs_pmi_differs` has `2/3` for `|dp|` and `1/3` for
-  `|pmi|`.
+  multiples of the `dp` gap, and the factor depends only on the margins. `|pmi|` can give
+  another p-value: `oneCell_abs_pmi_differs` has `2/3` for `|dp|` and `1/3` for `|pmi|`.
 * **All groups, one question.** The largest `|kendall|` and the largest `|tTest|` over the groups
   also give the p-value of the largest `|dp|` (`oneQuestion_exactPValue_eq_kendall`,
   `oneQuestion_exactPValue_eq_tTest`), because all groups have the same share.
@@ -260,8 +259,8 @@ theorem oneQuestion_exactPValue_eq_tTest [Nonempty G] (someYes : 0 < totalYes x)
   exact auditGap_tTest_eq_mul_dp two hq equal C π
 
 omit [DecidableEq G] [DecidableEq I] hq in
-/-- If every cell has at least one yes and one no, the pooled counts of a group form an interior
-cell. -/
+/-- If every group has at least one yes and one no at every instruction, the pooled counts of a
+group form an interior cell. -/
 theorem isCell_audit (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) (C : G) :
     IsCell (yesOf x C / answersOf x C)
       ((totalYes x - yesOf x C) / (totalAnswers x - answersOf x C))
@@ -279,10 +278,10 @@ theorem isCell_audit (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) (C : G)
   · rw [totalYes, totalAnswers, ← sum_erase_eq_sub (mem_univ C), ← sum_erase_eq_sub (mem_univ C)]
     exact sum_lt_sum_of_nonempty others fun C' _ => no C'
 
-/-- **For one group and one question, every measure gives the same one-sided p-value.** Every cell
-has at least one yes and one no. The statistic is the gap with its sign, and `M` can be any of the
-eight measures `dp`, `pmi`, `llr`, `pmiSq`, `sdc`, `jaccard`, `kendall`, `tTest`, or the negative of
-one of the two normalized PMIs. -/
+/-- **For one group and one question, every measure gives the same one-sided p-value.** Every group
+has at least one yes and one no at every instruction. The statistic is the gap with its sign, and
+`M` can be any of the eight measures `dp`, `pmi`, `llr`, `pmiSq`, `sdc`, `jaccard`, `kendall`,
+`tTest`, or the negative of one of the two normalized PMIs. -/
 theorem oneCell_exactPValue_eq (scaleFree : IsScaleFree M) (inc : IncreasingInGroupRate M)
     (inside : ∀ C i, 0 < (x C i).1 ∧ (x C i).1 < q) (C : G) :
     exactPValue (Relabel G I) (fun z => auditGap M z C) x =
@@ -308,8 +307,8 @@ end OneCellAudit
 
 /-! ### Two-sided p-values can differ -/
 
-/-- The counts of the two-sided counterexample: three groups, one instruction, ten answers per cell,
-and `1`, `2` and `3` yes answers. -/
+/-- The counts of the two-sided counterexample: three groups with ten answers each to one
+instruction, and `1`, `2` and `3` yes answers. -/
 def twoSidedCounts : CountArr (Fin 3) (Fin 1) := fun C _ => ((C : ℕ) + 1, 10)
 
 /-- On a shuffle of these counts, the first group gets the yes answers of one of the three groups.
@@ -324,7 +323,7 @@ theorem auditGap_twoSidedCounts (M : AssocMeasure) (π : Relabel (Fin 3) (Fin 1)
   simp only [yesOf, answersOf, Fin.sum_univ_one, Arr.smul_apply, twoSidedCounts]
 
 /-- **Counterexample: two-sided, `|pmi|` and `|dp|` give different p-values.** The first group has
-`1` yes answer among ten, and the other two groups have `2` and `3`. All cells have a yes and a no.
+`1` yes answer among ten, and the other two groups have `2` and `3`. Every group has a yes and a no.
 The p-value of `|dp|` is `2/3`, because one yes and three yes give the same `|dp|`. The p-value of
 `|pmi|` is `1/3`. -/
 theorem oneCell_abs_pmi_differs :
@@ -374,8 +373,8 @@ theorem oneCell_abs_pmi_differs :
 
 /-! ### Sanity check -/
 
-/-- **Sanity check.** Two groups, two instructions, ten answers per cell. The first group says yes
-`6` and `7` times, the second `4` and `5` times. All hypotheses hold. The one-sided p-value of PMI
+/-- **Sanity check.** Two groups give ten answers to each of two instructions. The first group has
+`6` and `7` yes answers, the second `4` and `5`. All hypotheses hold. The one-sided p-value of PMI
 and the p-value of the largest `|kendall|` are those of demographic parity. -/
 theorem oneCell_nondegenerate :
     let x : CountArr (Fin 2) (Fin 2) := ![![(6, 10), (7, 10)], ![(4, 10), (5, 10)]]

@@ -915,22 +915,23 @@ gap of a measure between two identity groups. We apply the measures to an audit.
 group, the other is a yes to one question, and the second group is the rest, all other groups
 pooled. The section relates these gaps to Eq. 1, 3, 4 and 5.
 
-**In plain words.** A cell is one group and one question. Its counts reduce to three numbers: the
-group's rate `a`, the rest's rate `b` and the group's share `w` of the answers. `p` is the pooled
-rate. For a fixed `b` and `w`, each of the ten gaps moves in one direction as `a` rises. Six of them
-are zero exactly when `a = b`. The other four, `llr`, `pmiSq`, `sdc` and `jaccard`, are zero there
-only when the group has half of the answers. So with three or more equal groups they report a gap
-where the rates agree.
+**In plain words.** A cell is one group and one question, with all instructions pooled. Its counts
+reduce to three numbers: the group's rate `a`, the rest's rate `b` and the group's share `w` of the
+answers. `p` is the pooled rate. For a fixed `b` and `w`, each of the ten gaps moves in one
+direction as `a` rises. Six of them are zero exactly when `a = b`. The other four, `llr`, `pmiSq`,
+`sdc` and `jaccard`, are zero there only when the group has half of the answers. So with three or
+more equal groups they report a gap where the rates agree.
 
 An audit looks for the question with the largest absolute gap. Two measures can name different
-questions, because each weighs the difference `a - b` by its own function of the rates.
+questions, because each depends on the two rates in its own way.
 
 Subtracting a reference model removes some changes that the target applies to every group alike.
-`dp` removes a common shift of the rates, and `pmi` removes a common factor. Suppose each model gives
-the same number of answers in every cell. Then `dp` minus the reference is the mean excess `d̄` of
-Eq. 4, and the `t` of Eq. 5 is that number over its standard error. This `t` is a different number
-from the score `tTest` of Aka et al. Asking the opposite question keeps the absolute gap for `dp` and
-`kendall`, and it keeps `|t|`. It can change the absolute gap for `pmi`, `npmiY` and `tTest`.
+`dp` removes a common shift of the rates, and `pmi` removes a common factor. Suppose each model
+gives the same number of answers to every group and instruction. Then `dp` minus the reference is
+the mean excess `d̄` of Eq. 4, and the `t` of Eq. 5 is that number over its standard error. This `t`
+is a different number from the score `tTest` of Aka et al. Asking the opposite question keeps the
+absolute gap for `dp` and `kendall`, and it keeps `|t|`. It can change the absolute gap for `pmi`,
+`npmiY` and `tTest`.
 
 The shuffle test is valid for every measure when the shuffles leave the joint law of the counts
 unchanged. The registered null of the CDT draft asks less: the shuffles leave the law of the excess
@@ -959,13 +960,13 @@ other nine measures it is not enough.
 | **Minus the reference, common factor** `k a`, `k b`: `pmi` gives `0`; `dp` and `npmiY` give `0` only for `k = 1` or `a = b` | `excessGap_pmi_scale`, `excessGap_dp_scale_iff`, `excessGap_npmiY_scale_iff` | `AssociationInvariance.lean` | proved |
 | If `a ≠ b` in the reference, `dp` and `pmi` both give `0` exactly when no rate changed | `both_cancel_iff` | `AssociationInvariance.lean` | proved |
 | Rates `1/5` and `1/10`, shifted by `1/10` or doubled | `shift_example`, `scale_nondegenerate` | `AssociationInvariance.lean` | counterexample, sanity check |
-| **Link to Eq. 3 and 4**: with the same number of answers in every cell, the pooled `dp` gap is the average gap over the instructions, and `dp` minus the reference is `d̄` | `auditGap`, `EqualAnswers`, `share_eq_of_equalAnswers`, `auditGap_dp_eq_colMean`, `rateGrid`, `auditGap_dp_sub_eq_colMean_excess` | `AssociationCounts.lean` | defined, proved (`N ≥ 2`; the two models may use different numbers) |
+| **Link to Eq. 3 and 4**: with the same number of answers for every group and instruction, the pooled `dp` gap is the average gap over the instructions, and `dp` minus the reference is `d̄` | `auditGap`, `EqualAnswers`, `share_eq_of_equalAnswers`, `auditGap_dp_eq_colMean`, `rateGrid`, `auditGap_dp_sub_eq_colMean_excess` | `AssociationCounts.lean` | defined, proved (`N ≥ 2`; the two models may use different numbers) |
 | **Link to Eq. 5**: `t` is `dp` minus the reference over `s / √m` | `tStat_eq_dp_div_standardError`, `tStat_eq_dp_nondegenerate` | `AssociationCounts.lean` | proved (nonzero spread `s`) |
 | Unequal numbers of answers: every gap of Eq. 3 is `0` and the pooled gap is `-1/2` | `unequalAnswers_example` | `AssociationCounts.lean` | counterexample (known: Simpson's paradox) |
 | **Link to Eq. 1**: for one question `\|dp\|` is the objective with `D = TV`; the largest `\|dp\|` over questions is its optimal value over the one-question characterizations; the largest over groups and questions is the largest such value | `abs_cellGap_dp_eq_tv`, `questionAxis`, `yesRate`, `discoveryObjective_question`, `discoveryValue_questions`, `max_abs_dp_eq_discoveryValue`, `discoveryValue_questions_nondegenerate` | `AssociationObjective.lean` | proved (laws of the replies, no sampling) |
 | **Mutual information** `I` of the group label and the answer: `2 w (1 - w) (a - b)² ≤ I ≤ φ²`, with `φ` the `τ_b` of the group | `cellInformation`, `cellInformation_eq_klDiv`, `two_mul_sq_le_cellInformation`, `cellInformation_le_kendall_sq`, `cellInformation_nondegenerate` | `AssociationObjective.lean` | defined, proved (known tools: Pinsker, and KL at most `χ²`) |
 | The `pmi` gap has no upper bound, for a group with half of the answers and rate `1/2` | `exists_cellGap_pmi_gt` | `AssociationObjective.lean` | proved |
-| **One cell, one p-value**: with equal numbers of answers and a yes and a no in every cell, all ten measures give the one-sided shuffle p-value of `dp` | `totalYes_smul`, `totalAnswers_smul`, `isCell_audit`, `oneCell_exactPValue_eq` | `AssociationShuffle.lean` | proved (`N ≥ 2`; the sign of the normalized PMIs is flipped) |
+| **One cell, one p-value**: with the same number of answers, a yes and a no for every group and instruction, all ten measures give the one-sided shuffle p-value of `dp` | `totalYes_smul`, `totalAnswers_smul`, `isCell_audit`, `oneCell_exactPValue_eq` | `AssociationShuffle.lean` | proved (`N ≥ 2`; the sign of the normalized PMIs is flipped) |
 | Two-sided, `\|kendall\|` and `\|tTest\|` give the p-value of `\|dp\|`, for one group and for the largest absolute gap over all groups at one question | `oneCell_abs_exactPValue_eq_kendall`, `oneCell_abs_exactPValue_eq_tTest`, `largestGap`, `oneQuestion_exactPValue_eq_kendall`, `oneQuestion_exactPValue_eq_tTest`, `oneCell_nondegenerate` | `AssociationShuffle.lean` | proved (`N ≥ 2`, equal numbers of answers; the question has a yes, and for `kendall` also a no) |
 | Two-sided, `\|pmi\|` can give another p-value than `\|dp\|`: three groups with `1`, `2` and `3` yes answers of `10` give `2/3` for `\|dp\|` and `1/3` for `\|pmi\|` | `twoSidedCounts`, `oneCell_abs_pmi_differs` | `AssociationShuffle.lean` | counterexample |
 | **Validity for every measure** when the shuffles leave the joint law of the counts unchanged, for the target alone and minus the reference | `targetStat`, `beyondReferenceStat`, `targetStat_exact_valid`, `beyondReference_exact_valid`, `beyondReference_mc_valid`, `fullNull_nondegenerate` | `AssociationValidity.lean` | proved (instances of `exact_valid_of_lawInvariant` and `mc_valid_of_lawInvariant`) |
@@ -975,7 +976,7 @@ other nine measures it is not enough.
 | Two valid independent p-values whose smaller one is at most `α` with probability `2 α - α² > α` | `flagPValue`, `flagPValue_isValid`, `prob_smallest_flagPValue`, `smallest_of_two_exceeds` | `AssociationSelection.lean` | counterexample |
 | The smallest p-value, recomputed on every shuffle and used as the statistic, gives a valid p-value when the shuffles leave the law of the data unchanged | `smallest_as_statistic_valid` | `AssociationSelection.lean` | proved (known: minP of Westfall and Young) |
 | **Eq. 23 of Aka et al. is not `τ_b`**: for independent labels it is zero only when one label covers half of the items; `16` items and two independent labels of size `4` give `5/4` | `kendallEq23`, `kendallEq23_of_independent`, `kendallEq23_eq_zero_iff`, `kendallEq23_example`, `countGap_kendallEq23_of_equal_rates` | `AssociationKendall.lean` | counterexample to the paper's reduction |
-| The reason: the paper's pair counts take pairs of items inside one cell. Two items with the same pair of labels are a tie, neither concordant nor discordant. The true pair counts give the standard `τ_b`, which is zero for independent labels. The paper's counts give half of Eq. 23 | `card_concordant`, `card_discordant`, `tauB_eq_kendall`, `kendall_eq_zero_of_independent`, `appendixPairs_eq_half_eq23` | `AssociationKendall.lean` | proved |
+| The reason: the paper's pair counts take pairs of items inside one of the four cells of the two-label table. Two items with the same pair of labels are a tie, neither concordant nor discordant. The true pair counts give the standard `τ_b`, which is zero for independent labels. The paper's counts give half of Eq. 23 | `card_concordant`, `card_discordant`, `tauB_eq_kendall`, `kendall_eq_zero_of_independent`, `appendixPairs_eq_half_eq23` | `AssociationKendall.lean` | proved |
 
 **Limits.** The closed forms need rates and shares strictly between `0` and `1`. An audit with a cell
 of only yes or only no answers needs a rule for the logarithm of zero, which we do not treat. We

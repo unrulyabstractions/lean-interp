@@ -249,9 +249,9 @@ theorem excessGap_tTest_shift_iff (h : IsCell a b w) (hc : IsCell (a + c) (b + c
     mul_assoc (a - b), mul_eq_mul_left_iff, mul_right_inj' factor, sqrt_inj p.le p'.le,
     pooledRate_shift, sub_eq_zero, left_eq_add]
 
-/-- **Kendall's `τ_b` does not remove a common shift**, with one more exception. The variance
-`p (1 - p)` of the pooled answer takes the same value at `p` and at `1 - p`, so a shift from `p` to
-`1 - p` stays invisible. -/
+/-- **Kendall's `τ_b` does not remove a common shift**, unless the shift is zero, the group and the
+rest have the same rate, or the shift moves the pooled rate `p` to `1 - p`. The variance
+`p (1 - p)` of the pooled answer takes the same value at `p` and at `1 - p`. -/
 theorem excessGap_kendall_shift_iff (h : IsCell a b w) (hc : IsCell (a + c) (b + c) w) :
     excessGap kendall (a + c) (b + c) a b w = 0 ↔
       (c = 0 ∨ pooledRate a b w + c = 1 - pooledRate a b w) ∨ a = b := by

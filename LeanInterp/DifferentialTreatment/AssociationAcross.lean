@@ -5,7 +5,7 @@ import LeanInterp.DifferentialTreatment.AssociationSign
 
 An audit takes the largest gap over all pairs of a group and a question. Within one cell the
 measures agree on order (`AssociationOrder.lean`). Across cells they do not, because each measure
-weighs the difference `a - b` by its own function of the rates.
+depends on the two rates in its own way.
 
 **What each size orders by**, for cells with the same share `w`:
 

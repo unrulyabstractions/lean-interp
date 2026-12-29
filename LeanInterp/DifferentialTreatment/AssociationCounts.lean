@@ -68,12 +68,13 @@ def auditGap (M : AssocMeasure) (x : CountArr G I) (C : G) : ℝ :=
 def EqualAnswers (q : ℝ) (x : CountArr G I) : Prop := ∀ C i, (x C i).2 = q
 
 omit [Fintype G] in
-/-- With `q` answers per cell and `m` instructions, a group gives `m q` answers. -/
+/-- With `q` answers per group and instruction and `m` instructions, a group gives `m q` answers. -/
 theorem answersOf_eq {q : ℝ} {x : CountArr G I} (equal : EqualAnswers q x) (C : G) :
     answersOf x C = Fintype.card I * q := by
   simp only [answersOf, equal C, sum_const, card_univ, nsmul_eq_mul]
 
-/-- With `q` answers per cell, `m` instructions and `N` groups, there are `N m q` answers. -/
+/-- With `q` answers per group and instruction, `m` instructions and `N` groups, there are `N m q`
+answers. -/
 theorem totalAnswers_eq {q : ℝ} {x : CountArr G I} (equal : EqualAnswers q x) :
     totalAnswers x = Fintype.card G * (Fintype.card I * q) := by
   simp only [totalAnswers, answersOf_eq equal, sum_const, card_univ, nsmul_eq_mul]
@@ -126,13 +127,13 @@ def targetCounts (x : AuditCounts G I J) (j : J) : CountArr G I := x.map fun cou
 def referenceCounts (x : AuditCounts G I J) (j : J) : CountArr G I :=
   x.map fun counts => (counts j).2
 
-/-- The **cell rates of an audit** (Eq. 2): yes answers over all answers, for both models. The test
-of Section 4.2 reads these. -/
+/-- The **rates of an audit** (Eq. 2): for each group, instruction and question, the yes answers
+over all answers, for both models. The test of Section 4.2 reads these. -/
 noncomputable def rateGrid (x : AuditCounts G I J) : RateGrid G I J := x.map fun counts j =>
   ((counts j).1.1 / (counts j).1.2, (counts j).2.1 / (counts j).2.2)
 
 /-- **Demographic parity minus the reference is the mean excess `d̄` of Eq. 4.** Each model gives
-its own fixed number of answers per cell. -/
+its own fixed number of answers to every group and instruction. -/
 theorem auditGap_dp_sub_eq_colMean_excess [Nonempty I] (two : 2 ≤ Fintype.card G) {qT qR : ℝ}
     (hT : 0 < qT) (hR : 0 < qR) {x : AuditCounts G I J} {j : J}
     (equalT : EqualAnswers qT (targetCounts x j)) (equalR : EqualAnswers qR (referenceCounts x j))

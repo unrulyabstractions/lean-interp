@@ -120,8 +120,9 @@ theorem beyondReference_exact_valid (M : AssocMeasure)
       level :=
   DifferentialTreatmentTest.exact_valid_of_lawInvariant (Relabel G I) P data null _ nonneg
 
-/-- **The test stays valid with random shuffles.** The p-value is then `(1 + r) / (1 + R)`, where
-`r` counts the shuffles, among `R` random ones, whose statistic is at least the observed one. -/
+/-- **The test stays valid with random shuffles**, when the shuffles leave the joint law of the
+counts of both models unchanged. The p-value is then `(1 + r) / (1 + R)`, where `r` counts the
+shuffles, among `R` random ones, whose statistic is at least the observed one. -/
 theorem beyondReference_mc_valid (M : AssocMeasure)
     (null : LawInvariant (Relabel G I) P data) (R : ℕ) {level : ℝ} (nonneg : 0 ≤ level) :
     P.expect (fun ω => mcRejectProb (Relabel G I) (beyondReferenceStat M) (data ω) R level) ≤
@@ -170,7 +171,7 @@ end Audit
 
 /-- The audit of the counterexample: two groups, two instructions, one question, ten answers per
 cell. In the reference the first group has `2` yes answers and the second has `1`. In the target
-they have `3` and `2`: the same reaction, and one more yes in every cell. -/
+they have `3` and `2`: the same reaction, and one more yes for each group and instruction. -/
 def sharedReactionAudit : AuditCounts (Fin 2) (Fin 2) Unit := fun C _ _ =>
   if C = 0 then ((3, 10), (2, 10)) else ((2, 10), (1, 10))
 
@@ -349,9 +350,9 @@ theorem scaleFree_of_mem_otherMeasures (hM : M ∈ otherMeasures) : IsScaleFree 
   exacts [pmi_scaleFree, npmiY_scaleFree, npmiXY_scaleFree, pmiSq_scaleFree, sdc_scaleFree,
     jaccard_scaleFree, llr_scaleFree, kendall_scaleFree, tTest_scaleFree]
 
-/-- **For every measure except demographic parity, the registered null does not make the test
-valid.** In the counterexample the registered null holds (`sharedReactionAudit_registeredNull`), and
-the test on the gaps minus the reference rejects at level `1/2` with probability one. -/
+/-- **For each of the other nine measures, the registered null does not make the test valid.** In
+the counterexample the registered null holds (`sharedReactionAudit_registeredNull`), and the test on
+the gaps minus the reference rejects at level `1/2` with probability one. -/
 theorem registeredNull_not_enough_others (hM : M ∈ otherMeasures) {Ω : Type*} [Fintype Ω]
     (P : FinDist Ω) :
     P.probOf (fun _ => exactPValue (Relabel (Fin 2) (Fin 2)) (beyondReferenceStat M)
