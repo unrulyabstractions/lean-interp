@@ -28,10 +28,10 @@ number of edges between a set of vertices and its complement.
 **What follows about approximation.** With `c = 51/52` the cut has at least the share `16/17` of the
 maximum (`cut_of_near_best_group`). It is NP-hard to approximate Max-Cut within any factor above
 `16/17` (Håstad 2001, Theorem 8.2, with a reduction of Trevisan, Sorkin, Sudan and Williamson 2000).
-So it is NP-hard to find a group with more than `51/52` of the best total variation. This last step
-is prose only, since we formalize no statement about running time. The best single prompt has at
-least half of the best value (`best_single_half`). We do not know the best factor between `1/2` and
-`51/52`.
+So for every fixed share above `51/52` it is NP-hard to find a group with that share of the best
+total variation. This last step is prose only, since we formalize no statement about running time.
+The best single prompt has at least half of the best value (`best_single_half`). We do not know the
+best factor between `1/2` and `51/52`.
 
 The joint search of Eq. 1 encodes Max-Cut when `H` has a characterization that tells all replies
 apart. We do not know whether the search stays hard for a fixed small number `K` of yes/no axes. For
@@ -149,7 +149,7 @@ theorem card_dart_le_four_mul_maxCut : Fintype.card G.Dart ≤ 4 * maxCut G := b
 
 /-- **The share of the maximum cut.** Suppose the group `S` has at least the share `c > 0` of the
 best total variation. Then the replies that are likelier under `S` than under the rest have a cut of
-at least `4 - 3 / c` times the maximum cut. -/
+at least `4 - 3 / c` times the maximum cut. The bound says something only for `c > 3/4`. -/
 theorem cut_ratio_of_good_group [Nonempty G.Dart] {S : Finset G.Dart} (hS : IsSplit S) {c : ℝ}
     (hc : 0 < c)
     (good : c * cutValue G (maxCut G) ≤ splitTV (fun _ => 1) (dartModel G) S) :

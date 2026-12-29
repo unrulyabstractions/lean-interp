@@ -22,8 +22,8 @@ sample. Then the sample says nothing about the treated group. To see this, renam
 random. All samples without a repeated reply are then equally likely, whichever group is treated
 (`renamedLaw_eq`). So a rule can only succeed by chance or when some reply repeats. With `N` groups
 and `n` replies each there are at most `(N n)²` pairs of replies, and each pair agrees with
-probability at most the largest reply probability `a`. So the average success is at most
-`1/N + (N n)² a` (`success_unknown_laws_le`).
+probability at most the largest reply probability `a`. So a rule with error at most `δ`
+for every group and every renaming has `1 - δ ≤ 1/N + (N n)² a` (`success_unknown_laws_le`).
 
 **The result** (`replies_unknown_laws_ge`). With three groups, a rule that errs with probability at
 most `1/10` for every pair of laws at total variation at least `1/4` needs `n ≥ √m / 10`. This

@@ -292,7 +292,7 @@ bound of order `log N / TV²` holds.
 | For `δ ≥ 1 - 1/N` no reply is needed: guessing at random reaches this error | `canName_zero`, `minNamingReplies_eq_zero` | `MinimaxDiscoveryEdge.lean` | proved |
 | `N = 1024`, running example, error `1/10`: `43 ≤ n* ≤ 296` | `namingGap_nondegenerate` | `MinimaxDiscoveryGap.lean` | sanity check |
 | Likelihood-ratio rule: error `≤ exp(-s² / (2 n' B²)) + N e^{-(n D - s)}`; any rule: average success `≤ exp(-s² / (2 n' B²)) + e^{n D + s} / N` (`B > 0` bounds the size of the log-likelihood ratio, `n' ≥ n`, `s > 0`) | `logLikelihoodRatio`, `treated_upper_tail`, `treated_lower_tail`, `untreated_tail`, `topRatio_error_le`, `namingLaw_eq_mul_exp`, `average_success_le` | `MinimaxDiscoverySharp.lean` | proved (`p, q > 0`) |
-| The gap closes to first order: `n*(N) / log N → 1 / D(p ‖ q)` for every fixed `0 < δ < 1`; below the threshold no error `δ < 1` is reached (strong converse) | `eventually_canName`, `eventually_not_canName`, `tendsto_minNamingReplies` | `MinimaxDiscoverySharp.lean` | proved (known: Verdú 1990 for the constant, Wolfowitz 1957 and Han 2003 for the method; fixed laws `p ≠ q`, both positive) |
+| The gap closes to first order: `n*(N) / log N → 1 / D(p ‖ q)` for every fixed `0 < δ < 1`; below the threshold no error `δ < 1` is reached (strong converse) | `eventually_canName`, `eventually_not_canName`, `tendsto_minNamingReplies` | `MinimaxDiscoverySharp.lean` | proved (known: Verdú 1990 for the constant, Wolfowitz 1957 for the method; fixed laws `p ≠ q`, both positive) |
 | `N = 1024`, running example: `1000` replies per group give the likelihood-ratio rule error `≤ 1/100`; from `1` reply every rule has average success `≤ 1/10` | `sharpBounds_nondegenerate` | `MinimaxDiscoverySharp.lean` | sanity check |
 | Running example: the constant `1 / D` lies in `(15/2, 8)`, against `2 / TV² = 32` in the bound for the counting rule | `sharp_nondegenerate` | `MinimaxDiscoverySharp.lean` | sanity check |
 | Relabelling the answers of a rule: the error of the new rule is at most the error of the old one | `relabelRule`, `successProb`, `errorProb_relabelRule_le`, `successProb_relabelRule_ge` | `MinimaxDiscoveryReduction.lean` | proved (immediate) |
@@ -319,7 +319,7 @@ advance. An auditor who moves replies between groups along the way is not covere
 takes total variation as the divergence. The upper and lower bounds agree in the growth with `log N`
 and with `log |H|`. They do not agree in the number `m` of score vectors. The plug-in search is
 shown to work with order `m` replies, and order `√m` replies are necessary for every rule that works
-for all laws (`plugin_all_laws_two_sided`). (d) The sharp limit fixes
+for all laws (`plugin_all_laws_two_sided`, `replies_unknown_laws_ge`). (d) The sharp limit fixes
 `p` and `q` while `N` grows. It says nothing for laws that approach each other as `N` grows;
 `naming_order` covers those under a floor `m`.
 
@@ -468,7 +468,7 @@ best group on some model.
 | Parity of `d` attributes: every split described with fewer than `d` attributes has TV `0`, the parity group has `1` | `paritySign`, `DescribedBy`, `splitGap_parity_eq_zero`, `attributeSearch_misses` | `GroupSearchRoster.lean` | counterexample (family in `d`, to greedy attribute splitting) |
 | XOR roster finds `0` against `1`; dropping one of ten prompts out of twenty costs at most `21/110` | `roster_nondegenerate`, `nearMiss_nondegenerate` | `GroupSearchRoster.lean` | sanity check |
 | NP-hardness of the group search over all groups with `D = TV` | none | none | stated in prose only: it follows from the proved encoding, the NP-hardness of Max-Cut and the polynomial size of the instance; the last two are not formalized |
-| NP-hardness of finding a group with more than `51/52` of the best TV | none | none | stated in prose only: it follows from `cut_ratio_of_good_group` and the hardness of approximating Max-Cut above `16/17` (Håstad 2001, Theorem 8.2), which is not formalized |
+| NP-hardness of finding a group with a fixed share above `51/52` of the best TV | none | none | stated in prose only: it follows from `cut_ratio_of_good_group` and the hardness of approximating Max-Cut above `16/17` (Håstad 2001, Theorem 8.2), which is not formalized |
 | How hard the search is under the equal average of Eq. 3, and for `K` yes/no axes with `K` small and fixed. For one axis it is easy (`exists_threshold_best`) | none | none | open |
 
 What is known and what is ours. Searching for subsets with unusual behavior is subgroup discovery
@@ -952,6 +952,7 @@ checked.
 | Max-Cut without weights is NP-hard | Garey, Johnson and Stockmeyer 1976 | second source |
 | Max-Cut and the cut norm | Alon and Naor 2006, Proposition 3.2 | read |
 | Max-Cut is hard to approximate above `16/17` | Håstad 2001, Theorem 8.2 | read |
+| The reduction behind it | Trevisan, Sorkin, Sudan and Williamson 2000 | second source (Håstad 2001) |
 | Best binary split by sorting | Fisher 1958; Breiman, Friedman, Olshen and Stone 1984 | second source |
 | Subgroup discovery | Klösgen 1996; Wrobel 1997 | second source |
 | Tail of the empirical law in total variation | Weissman, Ordentlich, Seroussi, Verdú and Weinberger 2003 | read |
