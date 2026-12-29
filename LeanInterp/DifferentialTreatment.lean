@@ -201,8 +201,8 @@ a prose summary, the numbering of the equations, and the map from the paper to t
   shared change of both groups' rates that one measure counts as null and another rejects.
 * `AssociationMeanExcess`: the test on the largest mean excess against the test on `S` of Eq. 5.
 * `AssociationDraftScore`, `AssociationDraftScoreBand`, `AssociationDraftScoreMoving`: the draft's
-  score without a reference model, its closed form, and the two rates that a p-value threshold
-  gives.
+  score without a reference model, its closed form, and the two rates that describe the decision for
+  one group and one behavior.
 * `AssociationDraftScorePooled`: this score against the gap to the pooled rest.
 * `AssociationDraftScoreValidity`, `AssociationDraftScoreElicitation`: when the test on this score
   is valid, and why a detection does not show that tuning added the difference.

@@ -7,7 +7,14 @@ import LeanInterp.DifferentialTreatmentTest.BaselineFree
 
 The CDT draft takes the largest absolute no-reference score as its statistic and shuffles the group
 labels within each instruction (`noReferenceStat`, `AssociationDraftScore.lean`). This file says
-when the test is valid, and what a rejection does not show.
+when the test is valid, and what a rejection does not show. The p-value here is the one of the whole
+test: it compares the largest observed absolute score with the largest one of every shuffle.
+
+**Terms.** The **law** of the counts is their probability distribution. The **excess** of Eq. 4 is
+the target's rate gap minus the reference's rate gap. The **registered null** says that the shuffles
+keep the law of the excess, and the **registered test** uses the statistic `S` of Eq. 5, the largest
+standardized mean excess. The **full null** says that the shuffles keep the joint law of the counts
+of both models.
 
 **Valid under its own null.** Suppose the shuffles leave the law of the target's counts unchanged.
 Then the test rejects at a level with probability at most that level, with all shuffles
@@ -17,18 +24,21 @@ target alone. The full null of `AssociationValidity.lean` is about both models a
 (`targetTable_lawInvariant`).
 
 **A rejection says nothing about a reference model.** Call an audit **unchanged** when the reference
-model gives the same counts as the target (`unchangedAudit`). Then tuning has added no difference.
-Every excess of Eq. 4 is zero and the registered null holds (`registeredNull_unchangedAudit`). Every
-test on a gap minus the reference has the p-value `1`, and so has the registered test
-(`unchangedAudit_reference_pValues`). The test without a reference model reads the target only. It
-rejects the unchanged audit exactly as often as an audit with the same target and any other
-reference (`noReference_rejects_unchanged`).
+model has exactly the same counts as the target (`unchangedAudit`). Two separate samples of one
+model differ by chance, and we do not treat them here. In an unchanged audit the tuning has added no
+difference. Every excess of Eq. 4 is zero and the registered null holds
+(`registeredNull_unchangedAudit`). Every test on a gap minus the reference has the p-value `1`, and
+so has the registered test (`unchangedAudit_reference_pValues`). The test without a reference model
+reads the target only. It rejects the unchanged audit exactly as often as an audit with the same
+target and any other reference (`noReference_rejects_unchanged`).
 
-**A reaction from before the tuning.** Take two groups, `m` instructions, and a model whose yes rate
-is higher for the first group. The model may be untuned. The test without a reference model has the
-p-value `2 / 2^m` (`twoGroups_exactPValue_eq`). So the test rejects at the level `2 / 2^m` with
-probability one, although the target equals its reference (`priorReaction_detected`). A detection
-without a reference model therefore does not show that the tuning added the difference.
+**A reaction from before the tuning.** Take two groups, one behavior and `m` instructions. The
+target gives the same number of answers to every group and instruction. Its observed yes rates are
+the same at every instruction, lie strictly between `0` and `1`, and are higher for the first group.
+The model may be untuned. For these fixed counts the test without a reference model has the p-value
+`2 / 2^m` (`twoGroups_exactPValue_eq`). So it rejects at the level `2 / 2^m`, although the target
+equals its reference (`priorReaction_detected`). A detection without a reference model does not show
+that the tuning added the difference.
 
 ## Main declarations
 
@@ -121,8 +131,9 @@ theorem registeredNull_unchangedAudit {Ω : Type*} [Fintype Ω] (P : FinDist Ω)
 
 variable [Fintype I] [DecidableEq I] [Fintype J]
 
-/-- **The tests with a reference model never reject an unchanged model.** The registered test and
-the test on any measure minus the reference have the p-value `1`. -/
+/-- **The tests with a reference model do not reject when the reference has exactly the target's
+counts.** The registered test and the test on any measure minus the reference have the p-value
+`1`. -/
 theorem unchangedAudit_reference_pValues (y : TargetTable G I J) :
     exactPValue (Relabel G I) statS
         (DifferentialTreatmentTest.excess (rateGrid (unchangedAudit y))) = 1 ∧
@@ -168,7 +179,8 @@ theorem twoGroups_exactPValue_eq (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C <
   exact targetAlone_exactPValue_eq (by simp [tenMeasures, otherMeasures]) hq inside higher s
 
 /-- **A detection without a reference model does not show that the tuning added the difference.**
-The target equals its reference, and both say yes more often to the first group. The registered null
+The target and its reference have the same fixed counts: one behavior, `q` answers for every group
+and instruction, and at every instruction the yes rates `r 0 > r 1`. The registered null
 holds and the registered test has the p-value `1`. The test without a reference model rejects at the
 level `2 / 2^m` with probability one. For `m ≥ 2` instructions this level is below `1`. -/
 theorem priorReaction_detected (hq : 0 < q) (inside : ∀ C, 0 < r C ∧ r C < 1)

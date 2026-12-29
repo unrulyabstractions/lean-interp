@@ -7,14 +7,15 @@ There are two ways to compare the nPMI of a group with the other groups. The **n
 of the CDT draft subtracts the mean nPMI of the other groups (`noReferenceScore`). The **pooled
 gap** first pools the answers of the other groups and then subtracts the nPMI of the pool
 (`auditGap npmiY`, the version of Aka et al. 2021 for two sides). Write `a` for the group's yes
-rate and `p` for the overall yes rate.
+rate and `p` for the overall yes rate. Outside the part on two groups we assume at least two groups,
+a yes answer in every group and a no in some group.
 
 | | center | value |
 |---|---|---|
-| no-reference score | `G`, geometric mean of the other groups' yes rates | `log (a / G) / log p` |
+| no-reference score | `g`, geometric mean of the other groups' yes rates | `log (a / g) / log p` |
 | pooled gap | `b`, the yes rate of the pooled rest (`restRate`) | `log (a / b) / log p` |
 
-**The difference.** The score minus the pooled gap is `log (b / G) / log p`
+**The difference.** The score minus the pooled gap is `log (b / g) / log p`
 (`noReferenceScore_sub_auditGap`). With equal numbers of answers, `b` is the plain mean of the other
 groups' yes rates (`restRate_eq_mean`). A geometric mean is at most the plain mean, so the score is
 at most the pooled gap (`noReferenceScore_le_auditGap`). They are equal exactly when all other
@@ -87,8 +88,8 @@ theorem restRate_pos (two : 2 ≤ Fintype.card G) (both : HasBothAnswers x) (C :
   exact div_pos (sum_pos (fun C' _ => both.yes_pos C') others)
     (sum_pos (fun C' _ => both.answers_pos C') others)
 
-/-- **The difference of the two numbers** is `log (b / G) / log p`: the rate `b` of the pooled rest
-over the geometric mean `G` of the other rates. The group's own rate cancels in the numerator. -/
+/-- **The difference of the two numbers** is `log (b / g) / log p`: the rate `b` of the pooled rest
+over the geometric mean `g` of the other rates. The group's own rate cancels in the numerator. -/
 theorem noReferenceScore_sub_auditGap (two : 2 ≤ Fintype.card G) (both : HasBothAnswers x) (C : G) :
     noReferenceScore x C - auditGap npmiY x C =
       log (restRate x C / othersGeoMean (groupRate x) C) / log (overallRate x) := by

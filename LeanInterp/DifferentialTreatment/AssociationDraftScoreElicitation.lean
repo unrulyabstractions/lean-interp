@@ -13,11 +13,11 @@ file defines that roster (`targetRoster`) and states two facts about it.
 **The choice keeps the test valid when it reads separate data.** Compute the roster in any way from
 a sample that is independent of the replies of the test. Suppose that for each roster that can come
 out, the shuffles leave the law of the roster's counts unchanged. Then the test of the chosen roster
-is valid (`noReference_independentRoster_valid_of_null`). In particular, take a pool of candidates
-whose counts are exchangeable, and rank the candidates by the target's own naming counts
-(`targetRoster_valid`). The ranking may be as uneven as it likes.
+is valid (`noReference_independentRoster_valid_of_null`). This covers a pool of candidates whose
+counts are exchangeable, ranked by the target's own naming counts (`targetRoster_valid`). The
+ranking may be uneven.
 
-**The choice also picks groups that the model reacted to before the tuning.** Take a target that
+**The choice can also pick groups that the model reacted to before the tuning.** Take a target that
 equals its untuned reference. It names the first of three candidates twice and the second once, and
 it says yes more often to the first. The ranking by the target's own count keeps these two
 candidates in this order. The naming lead is zero for every candidate. The test of this roster has
@@ -136,7 +136,7 @@ theorem targetRoster_valid_nondegenerate :
     norm_num at moved
   · exact priorNaming_roster (firstRoster_keepsFirst _ _)
 
-/-- **The ranking also selects groups that the model reacted to before the tuning.** The target
+/-- **The ranking can also select groups that the model reacted to before the tuning.** The target
 equals its untuned reference, so tuning added nothing. The model names candidate `0` twice and
 candidate `1` once, and it says yes more often to candidate `0`. Ranked by the target's own count,
 the roster of two places is `0, 1`. The naming lead over the reference is zero for every candidate.

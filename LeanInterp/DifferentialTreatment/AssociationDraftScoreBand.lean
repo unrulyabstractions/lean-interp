@@ -3,31 +3,40 @@ import LeanInterp.DifferentialTreatment.AssociationDraftScore
 /-!
 # From a p-value threshold to a lower and an upper rate
 
-The CDT draft says about its test without a reference model: for one group and one behavior, a
-threshold on the p-value becomes a lower and an upper rate around the geometric mean of the other
-groups' rates. This file states and proves a precise version. `AssociationDraftScore.lean` defines
-the no-reference score. Write `a` for the group's yes rate, `G` for the geometric mean of the yes
-rates of the other groups, and `p` for the overall yes rate, with `0 < p < 1`.
+The CDT draft describes the decision of its test without a reference model by two rates for each
+pair of a group and a behavior. One rate lies on each side of a center, and the center is the
+geometric mean of the yes rates of the other groups. This file states and proves a precise version.
+`AssociationDraftScore.lean` defines the no-reference score. Write `a` for the group's yes rate, `g`
+for the geometric mean of the yes rates of the other groups, and `p` for the overall yes rate. We
+assume at least two groups. For every behavior, every group has a yes answer and some answer is a
+no. So `0 < p < 1`. We assume this for the observed counts only, and a shuffle may break it.
 
-**From a score to a rate.** The score is `log (a / G) / log p`. For a cutoff `c`,
+**Two limits.** The **level** is the limit on the p-value. The **cutoff** `c` is the matching limit
+on the absolute score.
 
-  `c ≤ |score|`  exactly when  `a ≤ G p^c`  or  `G p^(-c) ≤ a`
+**From a score to a rate.** The score is `log (a / g) / log p`. For a cutoff `c`,
 
-(`le_abs_noReferenceScore_iff`). For `c > 0` the power `p^c` is below `1`, so `G p^c` is the lower
-rate and `G p^(-c)` the upper rate (`lowerRate_lt`, `lt_upperRate`). On a logarithmic axis both are
-at the distance `c |log p|` from `G` (`log_sub_log_lowerRate`, `log_upperRate_sub_log`), and their
-product is `G²` (`lowerRate_mul_upperRate`). The upper rate can exceed `1`, and then no group
-reaches it.
+  `c ≤ |score|`  exactly when  `a ≤ g p^c`  or  `g p^(-c) ≤ a`
 
-**From a p-value to a score.** The p-value of one group and one behavior is the share of shuffles
-whose largest absolute score is at least the score of this pair (`adjExactP`). Fix the data and a
-level in `[0, 1)`. Then one of the shuffles gives a cutoff `c`, the same for all pairs, and the
-p-value of a pair is at most the level exactly when its absolute score exceeds `c`
-(`exists_critical`). Together the two steps give the draft's sentence for every group and behavior
-(`adjExactP_le_iff_rates`), and for the version with drawn shuffles (`adjMcP_le_iff_rates`).
+(`le_abs_noReferenceScore_iff`). For `c > 0` the power `p^c` is below `1`, so `g p^c` is the lower
+rate and `g p^(-c)` the upper rate (`lowerRate_lt`, `lt_upperRate`). On a logarithmic axis both are
+at the distance `c |log p|` from `g` (`log_sub_log_lowerRate`, `log_upperRate_sub_log`), and their
+product is `g²` (`lowerRate_mul_upperRate`). The upper rate can exceed `1`, and then no group
+reaches it (`upperRate_above_one`).
 
-**What is held fixed.** The cutoff `c`, the mean `G` and the overall rate `p` all come from the
-data. A shuffle keeps `p` (`overallRate_smul`), and it can change `G`. The rate `a` of the group is
+**From a p-value to a score.** A pair is one group and one behavior. The **p-value of a pair** is
+the share of shuffles whose largest absolute score is at least the absolute score of the pair
+(`adjExactP`). The draft defines this p-value for its test with a reference model, and we use the
+same definition here. For the pair with the largest absolute score this is the p-value of the whole
+test (`adjExactP_eq_of_max`). Fix the data and a level in `[0, 1)`, and compute the largest absolute
+score of every shuffle. One of these numbers is the cutoff `c`, the same for all pairs. The p-value
+of a pair is at most the level exactly when its absolute score is strictly above `c`
+(`exists_critical`). The cutoff can be `0`, and then both rates equal `g`. Together the two steps
+give the draft's two rates for every group and behavior (`adjExactP_le_iff_rates`), and for the
+version with drawn shuffles (`adjMcP_le_iff_rates`).
+
+**What is held fixed.** The cutoff `c`, the mean `g` and the overall rate `p` all come from the
+data. A shuffle keeps `p` (`overallRate_smul`), and it can change `g`. The rate `a` of the group is
 itself one of the rates that `p` averages. So the two rates describe the decision for the data at
 hand, with `p` held at its observed value. `AssociationDraftScoreMoving.lean` shows what changes
 when `p` moves with `a`.
@@ -37,7 +46,7 @@ when `p` moves with `a`.
 * `lowerRate`, `upperRate`, `le_log_div_log_iff`, `log_div_log_le_iff`, `le_abs_log_div_log_iff`,
   `lt_abs_log_div_log_iff`.
 * `lowerRate_lt`, `lt_upperRate`, `lowerRate_mul_upperRate`, `log_sub_log_lowerRate`,
-  `log_upperRate_sub_log`.
+  `log_upperRate_sub_log`, `upperRate_above_one`.
 * `le_abs_noReferenceScore_iff`, `lt_abs_noReferenceScore_iff`, `overallRate_smul`.
 * `exists_critical`, `adjExactP_le_iff_rates`, `adjMcP_le_iff_rates`, `rates_nondegenerate`.
 -/
@@ -118,6 +127,12 @@ theorem log_upperRate_sub_log (hg : 0 < g) (hp : 0 < p) (hp1 : p < 1) (c : ℝ) 
   rw [upperRate, log_mul_rpow hg hp, abs_of_neg (log_neg hp hp1)]
   ring
 
+/-- **The upper rate can lie above `1`.** For the center `1/2`, the overall rate `1/2` and the
+cutoff `2` it is `2`. No yes rate reaches it. -/
+theorem upperRate_above_one : upperRate (1 / 2) (1 / 2) 2 = 2 := by
+  rw [upperRate, Real.rpow_neg (by norm_num), Real.rpow_two]
+  norm_num
+
 end Edges
 
 /-! ### The score of a group -/
@@ -147,7 +162,8 @@ theorem lt_abs_noReferenceScore_iff (two : 2 ≤ Fintype.card G) (both : HasBoth
     (othersGeoMean_pos both.groupRate_pos C) both.overallRate_pos both.overallRate_lt_one]
 
 omit [DecidableEq G] in
-/-- **A shuffle keeps the overall yes rate.** It moves answers between groups and changes none. -/
+/-- **A shuffle keeps the overall yes rate.** It moves the counts of whole groups at an
+instruction and changes no answer. -/
 theorem overallRate_smul (π : Relabel G I) (x : CountArr G I) :
     overallRate (π • x) = overallRate x := by
   rw [overallRate, totalYes_smul, totalAnswers_smul, overallRate]
@@ -206,13 +222,14 @@ theorem coe_lt_noReferencePair_iff (two : 2 ≤ Fintype.card G) {y : TargetTable
 
 variable [Fintype J] [Nonempty J]
 
-/-- **The draft's sentence, with all shuffles.** Fix the counts of the target and a level in
+/-- **The draft's two rates, with all shuffles.** Fix the counts of the target and a level in
 `[0, 1)`. There is a cutoff `c ≥ 0` such that the following holds for every group `C` and behavior
 `j`. The p-value of this pair is at most the level exactly when the group's yes rate is below the
-lower rate `G p^c` or above the upper rate `G p^(-c)`. Here `G` is the geometric mean of the yes
+lower rate `g p^c` or above the upper rate `g p^(-c)`. Here `g` is the geometric mean of the yes
 rates of the other groups and `p` is the overall yes rate of the behavior. The p-value of a pair
 compares its absolute score with the largest absolute score of every shuffle. The hypothesis `both`
-is about the observed counts only. -/
+says that for every behavior every group has a yes answer and some answer is a no. It is about the
+observed counts only. -/
 theorem adjExactP_le_iff_rates [DecidableEq I] (two : 2 ≤ Fintype.card G) (y : TargetTable G I J)
     (both : ∀ j, HasBothAnswers (questionCounts y j)) {level : ℝ} (h0 : 0 ≤ level)
     (h1 : level < 1) : ∃ c : ℝ, 0 ≤ c ∧ ∀ (C : G) (j : J),
@@ -229,7 +246,7 @@ theorem adjExactP_le_iff_rates [DecidableEq I] (two : 2 ≤ Fintype.card G) (y :
   rw [adjExactP, div_le_iff₀ shuffles, ← coe_lt_noReferencePair_iff two C j (both j), ← value]
   exact cutoff _
 
-/-- **The draft's sentence, with drawn shuffles.** The p-value of a pair is then
+/-- **The draft's two rates, with drawn shuffles.** The p-value of a pair is then
 `(1 + r) / (1 + R)`, where `r` counts the drawn shuffles, among `R`, whose largest absolute score is
 at least the absolute score of the pair. For a level in `[1 / (R + 1), 1)` there is again a cutoff
 `c ≥ 0`, and the p-value is at most the level exactly when the rate is outside the two rates. Below
@@ -258,14 +275,14 @@ end PValue
 
 /-- **Sanity check: the hypotheses hold and the two rates are inside the unit interval.** Take the
 example with the yes rates `1/10`, `1/5` and `1/2` and the overall yes rate `4/15`. For the third
-group and the cutoff `1/2` the lower rate is `√(4/750)` and the upper rate is `√(3/40)`. The upper
-rate is below `1/2`, so the group's absolute score exceeds `1/2`. -/
+group and the cutoff `1/2` the lower rate is `√(4/750)` and the upper rate is `√(3/40)`. The yes
+rate of the group, `1/2`, is above the upper rate. So its absolute score exceeds the cutoff. -/
 theorem rates_nondegenerate {I : Type*} [Fintype I] [Nonempty I] :
     HasBothAnswers (skewedCounts I) ∧
-      let G := othersGeoMean (groupRate (skewedCounts I)) 2
+      let g := othersGeoMean (groupRate (skewedCounts I)) 2
       let p := overallRate (skewedCounts I)
-      lowerRate G p (1 / 2) = √(4 / 750) ∧ upperRate G p (1 / 2) = √(3 / 40) ∧
-        upperRate G p (1 / 2) < groupRate (skewedCounts I) 2 ∧
+      lowerRate g p (1 / 2) = √(4 / 750) ∧ upperRate g p (1 / 2) = √(3 / 40) ∧
+        upperRate g p (1 / 2) < groupRate (skewedCounts I) 2 ∧
         1 / 2 < |noReferenceScore (skewedCounts I) 2| := by
   have both := skewedCounts_hasBothAnswers (I := I)
   have mean : othersGeoMean (groupRate (skewedCounts I)) 2 = √(1 / 50) :=

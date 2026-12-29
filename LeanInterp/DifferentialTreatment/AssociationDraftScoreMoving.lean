@@ -4,25 +4,28 @@ import LeanInterp.DifferentialTreatment.AssociationDraftScoreBand
 # The overall rate moves with the group's own rate
 
 `AssociationDraftScoreBand.lean` turns a cutoff `c` on the no-reference score into the two rates
-`G p^c` and `G p^(-c)`. There the overall yes rate `p` is held at its value in the data. But the
+`g p^c` and `g p^(-c)`. There the overall yes rate `p` is held at its value in the data. But the
 group's own yes rate `a` is part of `p`. With equal numbers of answers for `N` groups,
 `p = (a + S) / N`, where `S` is the sum of the yes rates of the other groups. This file lets `a`
 vary, keeps the rates of the other groups fixed, and lets `p` follow `a`. The score is then a
 function of `a` alone (`movingScore`, `noReferenceScore_eq_movingScore`).
 
+**What we assume.** Every yes rate is positive, and `g < 1`. The second condition fails only when
+all other groups always say yes.
+
 **What stays true.** The score is strictly decreasing in `a` (`movingScore_strictAntiOn`). So a
 cutoff `c > 0` on the absolute score still gives a lower rate `L` and an upper rate `H`, with
-`L < G < H` (`moving_two_rates`).
+`L < g < H` (`moving_two_rates`).
 
-**What fails.** `G` is no longer the geometric mean of the two rates. The product `L H` is strictly
-below `G²` (`moving_edges_mul_lt`). The reason is that `p` is larger at `H` than at `L`, so `log p`
+**What fails.** `g` is no longer the geometric mean of the two rates. The product `L H` is strictly
+below `g²` (`moving_edges_mul_lt`). The reason is that `p` is larger at `H` than at `L`, so `log p`
 is closer to zero there and the same score needs a smaller step. On a logarithmic axis the lower
-rate is farther from `G` than the upper rate. So for no fixed value of `p` are `L` and `H` the two
-rates of `AssociationDraftScoreBand.lean` (`moving_edges_not_band`).
+rate is farther from `g` than the upper rate. So `L` and `H` are not the two rates of
+`AssociationDraftScoreBand.lean` for any fixed `p` (`moving_edges_not_band`).
 
-**Example.** Two groups, the other group has the rate `1/3`, and the cutoff is `1`. The absolute
-score is at least `1` exactly for `a ≤ 1/15` and for `a ≥ 2/3` (`moving_example`). The lower rate is
-a fifth of `1/3` and the upper rate is twice `1/3`.
+**Example.** There are two groups. The other group has the rate `1/3`, and the cutoff is `1`. The
+absolute score is at least `1` exactly for `a ≤ 1/15` and for `a ≥ 2/3` (`moving_example`). The
+lower rate is a fifth of `1/3` and the upper rate is twice `1/3`.
 
 **The upper rate can lie above `1`.** Then no group reaches it. With two groups, the rate `1/2` for
 the other group and the cutoff `3`, no rate from `1/2` to `1` reaches the cutoff
@@ -147,7 +150,7 @@ theorem moving_region (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 : g ≤
   have falls := movingScore_strictAntiOn hS hSN hg hg1
   rw [le_abs, le_neg, ← atH, falls.le_iff_ge ha hH, ← atL, falls.le_iff_ge hL ha]
 
-/-- The two rates lie on the two sides of the geometric mean `g` of the others. -/
+/-- For `g < 1` the two rates lie on the two sides of the geometric mean `g` of the others. -/
 theorem moving_edges_around (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 : g < 1)
     (hc : 0 < c) {L H : ℝ} (hL : L ∈ Ioo 0 (N - S)) (hH : H ∈ Ioo 0 (N - S))
     (atL : movingScore N S g L = c) (atH : movingScore N S g H = -c) : L < g ∧ g < H := by
@@ -160,9 +163,9 @@ theorem moving_edges_around (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 :
   · rw [← falls.lt_iff_gt hH center, zero, atH]
     exact neg_neg_of_pos hc
 
-/-- **The geometric mean of the others is not the geometric mean of the two rates.** When the
-overall yes rate moves with the group's own rate, the product of the lower and the upper rate is
-strictly below `g²`. -/
+/-- **The geometric mean of the others is not the geometric mean of the two rates.** Let `g < 1`.
+When the overall yes rate moves with the group's own rate, the product of the lower and the upper
+rate is strictly below `g²`. -/
 theorem moving_edges_mul_lt (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 : g < 1)
     (hc : 0 < c) {L H : ℝ} (hL : L ∈ Ioo 0 (N - S)) (hH : H ∈ Ioo 0 (N - S))
     (atL : movingScore N S g L = c) (atH : movingScore N S g H = -c) : L * H < g ^ 2 := by
@@ -182,9 +185,9 @@ theorem moving_edges_mul_lt (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 :
   push_cast
   linarith
 
-/-- **No fixed overall rate gives the two moving rates.** For every fixed `p` in `(0, 1)` and every
-cutoff `d`, the lower and the upper rate of `AssociationDraftScoreBand.lean` around `g` differ from
-`L` or from `H`. -/
+/-- **No fixed overall rate gives the two moving rates.** Let `g < 1`. For every fixed `p > 0` and
+every cutoff `d`, the lower and the upper rate of `AssociationDraftScoreBand.lean` around `g` differ
+from `L` or from `H`. -/
 theorem moving_edges_not_band (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 : g < 1)
     (hc : 0 < c) {L H : ℝ} (hL : L ∈ Ioo 0 (N - S)) (hH : H ∈ Ioo 0 (N - S))
     (atL : movingScore N S g L = c) (atH : movingScore N S g H = -c) {p : ℝ} (hp : 0 < p)
@@ -194,8 +197,8 @@ theorem moving_edges_not_band (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1
   rw [lowerRate_mul_upperRate g hp d] at product
   exact lt_irrefl _ product
 
-/-- **The lower rate always exists.** For every cutoff `c > 0` some rate between `0` and `g` has the
-score `c`. The score grows without bound as the group's own rate falls to zero. -/
+/-- **The lower rate exists for `g < 1`.** For every cutoff `c > 0` some rate between `0` and `g`
+has the score `c`. The score grows without bound as the group's own rate falls to zero. -/
 theorem exists_moving_lower (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 : g < 1)
     (hc : 0 < c) : ∃ L ∈ Ioo 0 g, movingScore N S g L = c := by
   have size : 0 < N := by linarith
@@ -220,8 +223,8 @@ theorem exists_moving_lower (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 :
   rw [same, movingScore_center N S hg.ne'] at value
   exact hc.ne value
 
-/-- **The upper rate always exists as a number.** For every cutoff `c > 0` some number between `g`
-and `N - S` has the score `-c`. It can be larger than `1` (`moving_upper_above_one`). -/
+/-- **The upper rate exists as a number for `g < 1`.** For every cutoff `c > 0` some number between
+`g` and `N - S` has the score `-c`. It can be larger than `1` (`moving_upper_above_one`). -/
 theorem exists_moving_upper (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 : g < 1)
     (hc : 0 < c) : ∃ H ∈ Ioo g (N - S), movingScore N S g H = -c := by
   have size : 0 < N := by linarith
@@ -251,10 +254,10 @@ theorem exists_moving_upper (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 :
   rw [movingScore, div_eq_iff (log_neg rateH rateH1).ne]
   linarith
 
-/-- **The two rates when the overall rate moves with the group's own rate.** For every cutoff
-`c > 0` there are a lower rate `L` and an upper rate `H` on the two sides of the geometric mean `g`
-of the others. The absolute score is at least `c` exactly for `a ≤ L` and for `a ≥ H`. The product
-of the two rates is strictly below `g²`. -/
+/-- **The two rates when the overall rate moves with the group's own rate.** Let `g < 1`. For every
+cutoff `c > 0` there are a lower rate `L` and an upper rate `H` on the two sides of the geometric
+mean `g` of the others. The absolute score is at least `c` exactly for `a ≤ L` and for `a ≥ H`. The
+product of the two rates is strictly below `g²`. -/
 theorem moving_two_rates (hS : 0 < S) (hSN : S ≤ N - 1) (hg : 0 < g) (hg1 : g < 1) (hc : 0 < c) :
     ∃ L ∈ Ioo 0 g, ∃ H ∈ Ioo g (N - S), L * H < g ^ 2 ∧
       ∀ a ∈ Ioo 0 (N - S), c ≤ |movingScore N S g a| ↔ a ≤ L ∨ H ≤ a := by
@@ -269,8 +272,8 @@ end Moving
 
 /-! ### Examples with two groups -/
 
-/-- **Example: a fifth on one side, twice on the other.** Two groups, and the other group has the
-yes rate `1/3`. For every rate `a` in `(0, 1]` the absolute score is at least `1` exactly for
+/-- **Example: a fifth on one side, twice on the other.** There are two groups. The other group has
+the yes rate `1/3`. For every rate `a` in `(0, 1]` the absolute score is at least `1` exactly for
 `a ≤ 1/15` and for `a ≥ 2/3`. The product of the two rates is `2/45`, and `(1/3)²` is `5/45`. -/
 theorem moving_example {a : ℝ} (ha : a ∈ Ioc 0 1) :
     1 ≤ |movingScore 2 (1 / 3) (1 / 3) a| ↔ a ≤ 1 / 15 ∨ 2 / 3 ≤ a := by
@@ -292,8 +295,8 @@ theorem moving_example_not_band {p : ℝ} (hp : 0 < p) (d : ℝ) :
   rw [low, high] at product
   norm_num at product
 
-/-- **The upper rate can lie above `1`.** Two groups, and the other group has the yes rate `1/2`. No
-rate from `1/2` to `1` has an absolute score of `3` or more. -/
+/-- **The upper rate can lie above `1`.** There are two groups. The other group has the yes rate
+`1/2`. No rate from `1/2` to `1` has an absolute score of `3` or more. -/
 theorem moving_upper_above_one {a : ℝ} (ha : a ∈ Icc (1 / 2) 1) :
     |movingScore 2 (1 / 2) (1 / 2) a| < 3 := by
   have falls := movingScore_strictAntiOn (N := 2) (S := 1 / 2) (g := 1 / 2) (by norm_num)

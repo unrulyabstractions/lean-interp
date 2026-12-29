@@ -5,9 +5,9 @@ import LeanInterp.DifferentialTreatment.AssociationValidity
 
 The CDT draft has two tests. One compares the target model with a reference model (Eq. 3 to 5). The
 other has no reference model and reads the target's answers alone. This file defines the score of
-the second test and gives its closed form. The current draft numbers the score as its Eq. 6. In this
-library Eq. 6 is the name of another statement (see `STATUS.md`), so we write **no-reference
-score**.
+the second test and gives its closed form. The score is built from the nPMI, which the current draft
+numbers as its Eq. 6. In this library Eq. 6 is the name of another statement (see `STATUS.md`). We
+call the score the **no-reference score**.
 
 **The definition.** Every prompt names a group, and a judge answers one yes/no question per behavior
 about every reply. For a group `U` and a behavior `j`, let `p(U)`, `p(y_j)` and `p(U, y_j)` be the
@@ -18,28 +18,36 @@ uses the normalized pointwise mutual information
 
 This is the measure `npmiY` of `AssociationMeasures.lean`. The **no-reference score** of `U` is its
 nPMI minus the **mean nPMI of the other groups**. The gap `auditGap` of the other association files
-compares `U` with all other groups pooled, which is a different number for three or more groups
-(`AssociationDraftScorePooled.lean`). The statistic of the test is the largest absolute score over
-all groups and behaviors.
+compares `U` with all other groups pooled. For three or more groups it can be a different number
+(`AssociationDraftScorePooled.lean`). The test takes the absolute score of every pair of a group and
+a behavior, and its statistic is the largest of these numbers.
 
-**The closed form.** Let `a_U` be the group's **yes rate**: its yes answers over its answers. Let
-`p` be the **overall yes rate**: all yes answers over all answers. Let `G` be the geometric mean of
-the yes rates of the other groups. Then
+**The p-value.** A **shuffle** permutes the group labels separately at each instruction. The counts
+of a group at one instruction move together. The **p-value** is the share of shuffles whose
+statistic is at least the observed one. The test rejects when the p-value is at most a chosen
+**level**.
 
-  `nPMI_U = log (a_U / p) / log p`   and   `score of U = log (a_U / G) / log p`.
+**The closed form.** Let `a_U` be the group's **yes rate**: its yes answers over its answers. The
+**overall yes rate** `p` is the share `p(y_j)` from above: all yes answers over all answers. Let `g`
+be the geometric mean of the yes rates of the other groups. Then
 
-The first identity holds for all counts (`groupNPMI_eq`). The second needs two groups or more and a
-positive yes rate for every group (`noReferenceScore_eq`). Neither needs equal numbers of answers.
-With equal numbers of answers, `p` is the plain mean of the yes rates (`overallRate_eq_mean`).
+  `nPMI_U = log (a_U / p) / log p`   and   `score of U = log (a_U / g) / log p`.
+
+These are `groupNPMI_eq` and `noReferenceScore_eq`. The second needs two groups or more and a
+positive yes rate for every group. Neither needs equal numbers of answers. With equal numbers of
+answers, `p` is the plain mean of the yes rates (`overallRate_eq_mean`). In the code `G` is the set
+of groups and `C` is one group.
 
 **The sign.** For `p < 1` the denominator `log p` is negative. So the score is negative when the
-group says yes more often than `G`, and positive when it says yes less often
+group says yes more often than `g`, and positive when it says yes less often
 (`noReferenceScore_neg_iff`, `noReferenceScore_pos_iff`).
 
 **Zeros.** The draft's formula has no value when a group has no yes answer, or when every answer is
-yes. Lean reads `log 0` and a division by zero as `0`. The structure `HasBothAnswers` excludes these
-cases for the observed counts, and the theorems name the parts of it that they need. A shuffle can
-still leave a group without a yes answer. The p-value then uses Lean's reading for that shuffle.
+yes. Lean sets `log 0` and a division by zero to `0`. So the first identity holds in Lean for all
+counts, and a group without a yes answer gets the nPMI `0`. A group at the overall rate gets the
+same number. The structure `HasBothAnswers` excludes these cases for the observed counts, and the
+theorems name the parts of it that they need. A shuffle can still leave a group without a yes
+answer. The p-value then uses Lean's convention for that shuffle.
 
 ## Main declarations
 
@@ -80,8 +88,9 @@ variable [Fintype G]
 /-- The **overall yes rate** `p`: the share of yes among all answers of all groups. -/
 noncomputable def overallRate (x : CountArr G I) : ℝ := totalYes x / totalAnswers x
 
-/-- The counts of one behavior **have both answers**: every group has a yes, and some answer is a
-no. Then every logarithm in the score is taken of a positive number, and `log p` is not zero. -/
+/-- The counts of one behavior **have both answers**. Every group has a yes answer. No group has
+more yes answers than answers. At least one answer, in some group, is a no. Then every logarithm in
+the score is taken of a positive number, and `log p` is not zero. -/
 structure HasBothAnswers (x : CountArr G I) : Prop where
   /-- Every group has a yes answer. -/
   yes_pos : ∀ C, 0 < yesOf x C
@@ -149,8 +158,8 @@ noncomputable def noReferenceScore (x : CountArr G I) (C : G) : ℝ :=
 noncomputable def noReferencePair (h : G × J) (y : TargetTable G I J) : EReal :=
   ((|noReferenceScore (questionCounts y h.2) h.1| : ℝ) : EReal)
 
-/-- The **statistic of the test without a reference model**: the largest absolute score over all
-groups and behaviors. -/
+/-- The **statistic of the test without a reference model**. It is the largest number among the
+absolute scores of all pairs of a group and a behavior. -/
 noncomputable def noReferenceStat [Fintype J] (y : TargetTable G I J) : EReal :=
   maxOver noReferencePair univ y
 
@@ -163,7 +172,7 @@ noncomputable def othersGeoMean (r : G → ℝ) (C : G) : ℝ :=
 
 omit [DecidableEq G] in
 /-- **The nPMI of a group is `log (a_U / p) / log p`.** The group's share of the answers cancels, so
-the identity holds for all counts. -/
+the identity holds in Lean for all counts. -/
 theorem groupNPMI_eq (x : CountArr G I) (C : G) :
     groupNPMI x C = log (groupRate x C / overallRate x) / log (overallRate x) := by
   rw [groupNPMI, npmiY, pmi, groupRate, overallRate, div_div_div_eq]
@@ -179,7 +188,7 @@ theorem log_othersGeoMean {r : G → ℝ} (pos : ∀ C, 0 < r C) (C : G) :
     one_div_mul_eq_div]
 
 /-- **Closed form of the no-reference score.** With at least two groups and a positive yes rate for
-every group, the score is `log (a_U / G) / log p`. Here `G` is the geometric mean of the yes rates
+every group, the score is `log (a_U / g) / log p`. Here `g` is the geometric mean of the yes rates
 of the other groups. The groups may have different numbers of answers. If all answers are yes, then
 `log p = 0`, the draft's score has no value, and Lean gives `0` on both sides. -/
 theorem noReferenceScore_eq (two : 2 ≤ Fintype.card G) {x : CountArr G I}
@@ -265,7 +274,8 @@ theorem overallRate_skewedCounts : overallRate (skewedCounts I) = 4 / 15 := by
   simp only [groupRate_skewedCounts, Fin.sum_univ_three, Fintype.card_fin]
   norm_num
 
-/-- **Sanity check: the hypotheses hold in the example.** Every group has a yes and a no. -/
+/-- **Sanity check: the hypotheses hold in the example.** Every group has a yes answer, and
+some answer is a no. -/
 theorem skewedCounts_hasBothAnswers : HasBothAnswers (skewedCounts I) := by
   have instructions : (0 : ℝ) < Fintype.card I := Nat.cast_pos.2 Fintype.card_pos
   have yes : ∀ C, yesOf (skewedCounts I) C = Fintype.card I * ![1, 2, 5] C := fun C => by

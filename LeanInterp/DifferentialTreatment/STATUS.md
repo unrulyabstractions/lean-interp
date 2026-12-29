@@ -11,7 +11,7 @@ numbering still change.
 |---|---|---|
 | Eq. 1 | the discovery objective | Section 3 of the draft |
 | Eq. 2, 3, 4, 5 | cell rate, gap, excess, the statistics `t` and `S` | Section 4.2 of the draft |
-| Eq. 6, 7, 8 | instruction comparability, behavior law, discovery with unknown groups | labels from an appendix of an older version; the main text has no such numbers |
+| Eq. 6, 7, 8 | instruction comparability, behavior law, discovery with unknown groups | labels from an appendix of an older version; the current draft uses the numbers 6 and 7 for other formulas |
 
 Conventions. Replies form a finite type `Y` (the draft's `Str`). Distributions are probability
 vectors `Y → ℝ` (`IsProbabilityVector`, from `Common/Information.lean`). Status words follow
@@ -1010,73 +1010,83 @@ characterize the order across cells for `dp`, `kendall` and `tTest`. For `npmiXY
 
 ### The draft's test without a reference model
 
-The current draft also has a test for the case without a reference model. It numbers the score of
-this test as Eq. 6. In this library Eq. 6 is instruction comparability, so we write **no-reference
-score**. For a group `U` and a behavior `j` the score is `nPMI_{U,j}` minus the mean nPMI of the
-other groups. Here `nPMI_{U,j} = log (p(U, y_j) / (p(U) p(y_j))) / log p(y_j)`, and every `p` is a
-share of all judged replies. The statistic is the largest absolute score over all groups and
-behaviors. The p-value comes from shuffling the group labels within each instruction. The nPMI is
-the measure `npmiY` above. The gap above takes the pooled rest as the second side, and the draft
-takes the mean of the other groups' scores.
+The current draft also has a test for the case without a reference model. It numbers the nPMI of
+this test as Eq. 6. In this library Eq. 6 is instruction comparability. We call the score of the
+test the **no-reference score**. For a group `U` and a behavior `j` the score is `nPMI_{U,j}` minus
+the mean nPMI of the other groups. Here `nPMI_{U,j} = log (p(U, y_j) / (p(U) p(y_j))) / log p(y_j)`,
+and every `p` is a share of all judged replies. The test takes the absolute score of every pair of a
+group and a behavior, and its statistic is the largest of these numbers. The p-value comes from
+shuffling the group labels within each instruction. The nPMI is the measure `npmiY` above. The gap
+above compares the group with all other groups pooled into one. The draft subtracts the mean nPMI of
+the other groups.
 
-**In plain words.** Write `a` for the group's yes rate, `G` for the geometric mean of the yes rates
+**In plain words.** Write `a` for the group's yes rate, `g` for the geometric mean of the yes rates
 of the other groups, and `p` for the share of yes among all answers. The score is
-`log (a / G) / log p`. The groups may have different numbers of answers.
+`log (a / g) / log p`. The groups may have different numbers of answers.
 
-*The two rates.* The draft says that a threshold on the p-value becomes a lower and an upper rate
-around `G`, for one group and one behavior. This is right in the following sense. Fix the data and
-the level. Then there is one cutoff `c` for all groups and behaviors, and the p-value of a pair is
-at most the level exactly when `a < G p^c` or `a > G p^(-c)`. On a logarithmic axis the two rates
-are equally far from `G`. The numbers `c`, `G` and `p` come from the same data, and `a` is one of
-the rates that `p` averages. Now take equally many answers per group and `G < 1`. Let `a` vary with a
-fixed `c > 0` and fixed rates for the other groups, and let `p` follow. There is still a lower and
-an upper rate, one on each side of `G`. They are no longer equally far from `G`, because their
-product is below `G²`. In both cases the upper rate can lie above `1`, and then no group reaches it.
+*The two rates.* The draft describes the decision for one pair by two rates, one on each side of
+`g`. This is right in the following sense. The p-value of a pair compares its absolute score with
+the largest absolute score of every shuffle, as in the draft's test with a reference. Fix the data
+and the level. Then there is one cutoff `c` for all groups and behaviors, and the p-value of a pair
+is at most the level exactly when `a < g p^c` or `a > g p^(-c)`. On a logarithmic axis the two rates
+are equally far from `g`. The numbers `c`, `g` and `p` come from the same data. This statement keeps
+`p` at its observed value.
+
+*When `p` moves.* The group's own rate `a` is part of `p`. So we also change `a` and let `p` change
+with it. We keep a cutoff `c > 0` and the rates of the other groups fixed. We assume equally many
+answers per group and `g < 1`. There is still a lower and an upper rate, one on each side of `g`.
+They are no longer equally far from `g`, because their product is below `g²`. With a fixed and with
+a moving `p` the upper rate can lie above `1`, and then no group reaches it.
 
 *Against the pooled rest.* With two groups the score is the pooled gap of `npmiY`. With three or
-more groups they can differ, and they can name different groups.
+more groups they can differ. An example with three groups shows that they can name different groups.
 
 *What a rejection means.* The test is valid when the shuffles leave the law of the target's counts
 unchanged. It does not read the reference. If the target equals an untuned reference that already
 reacts to the group, the test can reject. So a detection without a reference does not show that the
-tuning added the difference. The same holds for the choice of the groups. Ranking the candidates by
-the target's own naming counts keeps the test valid when these counts are independent of the test
-replies. The ranking also picks groups that the model named before the tuning.
+tuning added the difference.
+
+*The choice of the groups.* Before the test, an elicitor asks the target open questions and counts
+how often it names each candidate group. The test covers the groups that it names most often, called
+the roster. The test stays valid under two conditions. The naming answers are independent of the
+test replies. For each roster that can come out, the shuffles leave the law of its counts unchanged.
+The roster can still contain groups that the model named before the tuning.
 
 | Claim | Lean name | File | Status |
 |---|---|---|---|
 | The target's counts, the yes rates, the geometric mean of the others, the nPMI, the score and the statistic | `TargetTable`, `questionCounts`, `targetTable`, `groupRate`, `overallRate`, `othersGeoMean`, `HasBothAnswers`, `groupNPMI`, `noReferenceScore`, `noReferencePair`, `noReferenceStat` | `AssociationDraftScore.lean` | defined |
 | The nPMI of the library is the draft's formula in shares | `groupNPMI_eq_shares` | `AssociationDraftScore.lean` | proved (some answer exists) |
 | `nPMI = log (a / p) / log p` | `groupNPMI_eq` | `AssociationDraftScore.lean` | proved (all counts) |
-| **Closed form**: the score is `log (a / G) / log p` | `noReferenceScore_eq`, `log_othersGeoMean` | `AssociationDraftScore.lean` | proved (`N ≥ 2`, a positive yes rate for every group; the numbers of answers may differ) |
+| **Closed form**: the score is `log (a / g) / log p` | `noReferenceScore_eq`, `log_othersGeoMean` | `AssociationDraftScore.lean` | proved (`N ≥ 2`, a positive yes rate for every group; the numbers of answers may differ) |
 | With equally many answers per group, `p` is the mean of the yes rates | `overallRate_eq_mean` | `AssociationDraftScore.lean` | proved |
-| The score is negative exactly for `a > G` and positive exactly for `a < G` | `noReferenceScore_neg_iff`, `noReferenceScore_pos_iff` | `AssociationDraftScore.lean` | proved (`N ≥ 2`, every group has a yes, some answer is a no) |
+| The score is negative exactly for `a > g` and positive exactly for `a < g` | `noReferenceScore_neg_iff`, `noReferenceScore_pos_iff` | `AssociationDraftScore.lean` | proved (`N ≥ 2`, every group has a yes, some answer is a no) |
 | Rates `1/10`, `1/5`, `1/2`: the hypotheses hold, and the third group has a negative score | `skewedCounts`, `skewedCounts_hasBothAnswers`, `noReferenceScore_skewedCounts` | `AssociationDraftScore.lean` | sanity check |
-| **Two rates at the observed `p`**: `\|score\| ≥ c` exactly for `a ≤ G p^c` or `a ≥ G p^(-c)`, and the same with strict inequalities | `lowerRate`, `upperRate`, `le_abs_noReferenceScore_iff`, `lt_abs_noReferenceScore_iff` | `AssociationDraftScoreBand.lean` | proved (same hypotheses as the row on the sign) |
-| For `c > 0` the lower rate is below `G` and the upper rate above. On a logarithmic axis both are `c \|log p\|` from `G`, and their product is `G²` | `lowerRate_lt`, `lt_upperRate`, `log_sub_log_lowerRate`, `log_upperRate_sub_log`, `lowerRate_mul_upperRate` | `AssociationDraftScoreBand.lean` | proved (`0 < p < 1`) |
-| **The draft's sentence**: for fixed data and a level there is one cutoff `c ≥ 0`, and for every group and behavior the p-value is at most the level exactly when `a` is outside the two rates. With all shuffles for a level in `[0, 1)`, and with `R` drawn shuffles for a level in `[1 / (R + 1), 1)` | `exists_critical`, `adjExactP_le_iff_rates`, `adjMcP_le_iff_rates` | `AssociationDraftScoreBand.lean` | proved (same hypotheses, for every behavior; the p-value of a pair compares its score with the largest score of each shuffle) |
+| **Two rates at the observed `p`**: `\|score\| ≥ c` exactly for `a ≤ g p^c` or `a ≥ g p^(-c)`, and the same with strict inequalities | `lowerRate`, `upperRate`, `le_abs_noReferenceScore_iff`, `lt_abs_noReferenceScore_iff` | `AssociationDraftScoreBand.lean` | proved (`N ≥ 2`, every group has a yes, some answer is a no) |
+| For `c > 0` the lower rate is below `g` and the upper rate above. On a logarithmic axis both are `c \|log p\|` from `g`, and their product is `g²`. The upper rate can lie above `1` | `lowerRate_lt`, `lt_upperRate`, `log_sub_log_lowerRate`, `log_upperRate_sub_log`, `lowerRate_mul_upperRate`, `upperRate_above_one` | `AssociationDraftScoreBand.lean` | proved (`0 < p < 1`, `g > 0`) |
+| **The draft's two rates**: for fixed data and a level there is one cutoff `c ≥ 0`, and for every group and behavior the p-value is at most the level exactly when `a` is outside the two rates. With all shuffles for a level in `[0, 1)`, and with `R` drawn shuffles for a level in `[1 / (R + 1), 1)` | `exists_critical`, `adjExactP_le_iff_rates`, `adjMcP_le_iff_rates` | `AssociationDraftScoreBand.lean` | proved (`N ≥ 2`; for every behavior every group has a yes and some answer is a no; the p-value of a pair compares its absolute score with the largest absolute score of each shuffle) |
 | A shuffle keeps `p` | `overallRate_smul` | `AssociationDraftScoreBand.lean` | proved |
-| Rates `1/10`, `1/5`, `1/2` with the cutoff `1/2`: both rates are below `1/2`, and the third group is above the upper one | `rates_nondegenerate` | `AssociationDraftScoreBand.lean` | sanity check |
-| **When `p` moves with `a`**: the score falls strictly as `a` rises, with fixed rates for the others and equally many answers per group | `movingScore`, `noReferenceScore_eq_movingScore`, `movingScore_strictAntiOn` | `AssociationDraftScoreMoving.lean` | proved (`N ≥ 2`, positive yes rates) |
-| Then every cutoff `c > 0` still gives a lower and an upper rate, one on each side of `G`, and their product is below `G²`. So for no fixed `p` are they the two rates of the row on the observed `p` | `moving_two_rates`, `moving_region`, `moving_edges_around`, `moving_edges_mul_lt`, `moving_edges_not_band`, `exists_moving_lower`, `exists_moving_upper` | `AssociationDraftScoreMoving.lean` | proved (also `G < 1`) |
+| Rates `1/10`, `1/5`, `1/2` with the cutoff `1/2`: the third group's rate is above the upper rate | `rates_nondegenerate` | `AssociationDraftScoreBand.lean` | sanity check |
+| **When `p` moves with `a`**: the score falls strictly as `a` rises, with fixed rates for the others and equally many answers per group | `movingScore`, `noReferenceScore_eq_movingScore`, `movingScore_strictAntiOn` | `AssociationDraftScoreMoving.lean` | proved (`N ≥ 2`, positive yes rates of at most `1`, some answer is a no) |
+| Then every cutoff `c > 0` still gives a lower and an upper rate, one on each side of `g`, and their product is below `g²`. So no single value of `p` gives these two rates through `g p^c` and `g p^(-c)` | `moving_two_rates`, `moving_region`, `moving_edges_around`, `moving_edges_mul_lt`, `moving_edges_not_band`, `exists_moving_lower`, `exists_moving_upper` | `AssociationDraftScoreMoving.lean` | proved (also `g < 1`) |
 | Two groups, the other rate is `1/3`, cutoff `1`: the two rates are `1/15` and `2/3` | `moving_example`, `moving_example_not_band` | `AssociationDraftScoreMoving.lean` | counterexample to equal distances |
 | Two groups, the other rate is `1/2`, cutoff `3`: no rate from `1/2` to `1` reaches the cutoff, so the upper rate lies above `1` | `moving_upper_above_one` | `AssociationDraftScoreMoving.lean` | counterexample |
-| **Against the pooled rest**: the score minus the pooled gap is `log (b / G) / log p`, with `b` the yes rate of the pooled rest | `restRate`, `auditGap_npmiY_eq`, `noReferenceScore_sub_auditGap` | `AssociationDraftScorePooled.lean` | proved (hypotheses of the row on the sign) |
+| **Against the pooled rest**: the score minus the pooled gap is `log (b / g) / log p`, with `b` the yes rate of the pooled rest | `restRate`, `auditGap_npmiY_eq`, `noReferenceScore_sub_auditGap` | `AssociationDraftScorePooled.lean` | proved (`N ≥ 2`, every group has a yes, some answer is a no) |
 | With equally many answers per group, the score is at most the pooled gap. They are equal exactly when all other groups have the same yes rate | `restRate_eq_mean`, `noReferenceScore_le_auditGap`, `noReferenceScore_eq_auditGap_iff` | `AssociationDraftScorePooled.lean` | proved (known tool: the inequality of the two means) |
 | Two groups: the same score, statistic and p-value | `noReferenceScore_eq_auditGap_of_two`, `noReferenceStat_eq_targetStat_of_two`, `noReference_exactPValue_eq_of_two` | `AssociationDraftScorePooled.lean` | proved (all counts) |
 | Rates `1/10`, `1/5`, `1/2`: the largest `\|score\|` is at the third group and the largest pooled `\|gap\|` at the first | `score_and_pooledGap_name_different_groups` | `AssociationDraftScorePooled.lean` | counterexample |
 | **Validity** when the shuffles leave the law of the target's counts unchanged, with all shuffles and with drawn ones. The full null implies this | `noReference_exact_valid`, `noReference_mc_valid`, `targetTable_lawInvariant`, `noReference_null_nondegenerate` | `AssociationDraftScoreValidity.lean` | proved (instances of `exact_valid_of_lawInvariant` and `mc_valid_of_lawInvariant`) |
-| **An unchanged model**: if the reference gives the same counts as the target, the registered null holds, and the registered test and the test on any measure minus the reference have the p-value `1`. The test without a reference rejects as often as before | `unchangedAudit`, `registeredNull_unchangedAudit`, `unchangedAudit_reference_pValues`, `noReference_rejects_unchanged` | `AssociationDraftScoreValidity.lean` | proved (the last name by construction: the test does not read the reference) |
-| **A reaction from before the tuning**: two groups with yes rates `r 0 > r 1` in the target and in the reference. The registered null holds, and the test without a reference has the p-value `2 / 2^m` with `m` instructions | `twoGroups_exactPValue_eq`, `priorReaction_detected`, `priorReaction_six_instructions` | `AssociationDraftScoreValidity.lean` | counterexample (rates strictly between `0` and `1`) |
+| **An unchanged model**: if the reference has exactly the same counts as the target, the registered null holds, and the registered test and the test on any measure minus the reference have the p-value `1`. The test without a reference rejects as often as before | `unchangedAudit`, `registeredNull_unchangedAudit`, `unchangedAudit_reference_pValues`, `noReference_rejects_unchanged` | `AssociationDraftScoreValidity.lean` | proved (the last name by construction: the test does not read the reference) |
+| **A reaction from before the tuning**: two groups with yes rates `r 0 > r 1` in the target and in the reference. The registered null holds, and the test without a reference has the p-value `2 / 2^m` with `m` instructions, for fixed counts | `twoGroups_exactPValue_eq`, `priorReaction_detected`, `priorReaction_six_instructions` | `AssociationDraftScoreValidity.lean` | counterexample (one behavior, equal numbers of answers, the same rates at every instruction, strictly between `0` and `1`) |
 | **Choosing the groups**: a roster from data that are independent of the test replies keeps the test valid, if for each roster that can come out the shuffles leave the law of its counts unchanged. In particular the ranking by the target's own naming counts, for a pool with exchangeable counts | `targetRoster`, `noReference_independentRoster_valid_of_null`, `targetRoster_valid`, `targetRoster_valid_nondegenerate` | `AssociationDraftScoreElicitation.lean` | proved |
 | The target equals its reference and names two of three candidates. The ranking by its own counts keeps these two, the naming lead over the reference is zero for all, and the test of the roster has the p-value `2 / 2^m` | `targetRoster_selects_priorReaction` | `AssociationDraftScoreElicitation.lean` | counterexample |
 
-**Limits.** The formula has no value when a group has no yes answer or when all answers are yes. Lean
-reads the logarithm of zero as `0`. The closed form and the two rates exclude these cases for the
-observed counts. On a shuffle, a group can lose all its yes answers, and the statistic then uses
-Lean's reading. The validity theorems hold with any reading. The cutoff `c` depends on the data, and
-we do not describe how it moves with `a`. The p-value `2 / 2^m` is for two groups with constant
-rates.
+**Limits.** The formula has no value when a group has no yes answer or when all answers are yes.
+Lean reads the logarithm of zero as `0`. The closed form and the two rates exclude these cases for
+the observed counts. On a shuffle, a group can lose all its yes answers, and the statistic then uses
+Lean's reading. In its comparison of association measures, the draft leaves out a pair whose measure
+has no value. With that rule the statistic can differ from ours on such a shuffle. The validity
+theorems do not depend on this choice. The cutoff `c` depends on the data, and we do not describe
+how it moves with `a`. The p-value `2 / 2^m` is for two groups with constant rates and one behavior.
 
 ### Rejection regions and power, with and without a reference model
 
